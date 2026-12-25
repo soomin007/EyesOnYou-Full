@@ -4,13 +4,13 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
-const vec3 RED = vec3(0.875, 0.205, 0.160);
-const vec3 RED_DEEP = vec3(0.640, 0.145, 0.135);
-const vec3 CLOTH = vec3(0.640, 0.195, 0.190);
-const vec3 BLACK = vec3(0.195, 0.172, 0.188);
+const vec3 RED = vec3(0.640, 0.200, 0.160);
+const vec3 RED_DEEP = vec3(0.420, 0.150, 0.140);
+const vec3 CLOTH = vec3(0.268, 0.258, 0.285);
+const vec3 BLACK = vec3(0.150, 0.146, 0.162);
 const vec3 STEEL = vec3(0.56, 0.555, 0.58);
-const vec3 BAND = vec3(0.98, 0.80, 0.24);
-const vec3 BONE = vec3(0.830, 0.785, 0.725);
+const vec3 BAND = vec3(0.900, 0.700, 0.220);
+const vec3 BONE = vec3(0.600, 0.580, 0.560);
 const vec3 EYE = vec3(1.0, 0.300, 0.200);
 
 // ── 투구와 얼굴 가리개 ────────────────────────────────────

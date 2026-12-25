@@ -44,7 +44,8 @@ void fragment() {
 	// 드문 블록 노이즈(화자색): 화면 글리치의 바이올렛 블록과 같은 문법.
 	vec2 cell = floor(uv * vec2(20.0, 12.0));
 	if (hash(cell + vec2(floor(t * 3.0), t)) > 1.0 - 0.10 * k) {
-		col.rgb = mix(col.rgb, block_tint * col.a, 0.45);
+		// 어둠 위에는 칸을 띄우지 않는다. 두건의 빈 얼굴 속에 뜬 네모는 켜진 눈으로 읽힌다.
+		col.rgb = mix(col.rgb, block_tint * col.a, 0.45 * smoothstep(0.03, 0.14, max(col.r, max(col.g, col.b))));
 	}
 	col.rgb *= mix(col.a, 1.0, film);
 	COLOR = col * v_fade;

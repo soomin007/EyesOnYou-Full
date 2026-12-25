@@ -8,9 +8,12 @@ extends Node
 # FILM_JOB 은 agent, aim(쏘는 자세), dash(대시. FILM_BOOST=3 이면 강화한 대시, FILM_DODGE=1 이면 총알을 흘려보낸 대시), wall(벽에 붙어 쏘기), patrol, shield, sniper, bomber, grenadier, caller 를 쉼표로 잇는다.
 # 비우면 aim 과 dash 와 wall 을 뺀 전부를 찍는다.
 # 놀이의 계산은 그림과 상관없으므로 자세 코드를 고친 앞뒤의 영상이 프레임마다 짝이 맞는다. 나란히 놓고 견준다.
-# FILM_ROOM(방:번호), FILM_ZOOM(배율, 기본 2), FILM_CLIP=<시작>,<끝> 도 줄 수 있다.
-# exit(달려서 출구로), exit_back(오른쪽에서), exit_drop(뛰어들어), hide(대피 칸에 숨기)는 게임의 카메라 그대로 그 둘레만 오려 찍는다.
+# FILM_ROOM(방:번호), FILM_ZOOM(배율, 기본 2), FILM_CLIP=<시작>,<끝>, FILM_SKILLS(스킬:단계) 도 줄 수 있다.
+# exit(달려서 출구로), exit_back(오른쪽에서), exit_drop(뛰어들어), exit_near(문 앞에 서 있다가), exit_hop(문 앞에서 뛰어), exit_dash(대시로),
+# exit_under(문이 선 발판의 밑에서 뛰어올라), hide(대피 칸에 숨기)는
+# 게임의 카메라 그대로 그 둘레만 오려 찍는다.
 # 문 안과 칸 안의 원근은 카메라의 자리에 따라 달라지므로 카메라를 따로 두지 않는다. 방을 여럿 주려면 FILM_ROOM 에 쉼표로 잇는다.
+# FILM_SPAN=4 이면 네 배 넓게, 곧 화면을 거의 다 찍는다.
 # SHOT_TOUCH=1 이면 폰의 화면으로 찍는다. 카메라가 멈춘 방의 바닥이 올라온 채로 본다.
 
 const Gait = preload("res://tools/GaitSheet.gd")
@@ -55,6 +58,7 @@ var _out: String = ""
 var _zoom: float = 2.0
 var _clip := Vector2i(0, 1 << 30)
 var _cam: Camera2D = null
+var _short: float = 0.0                  # 등을 돌리고 걷는 동안 다리가 짧아 디딘 자리에서 떨어진 가장 먼 거리
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -89,11 +93,12 @@ func _open(room: PackedStringArray) -> Node:
 	GameState.start_main_game()
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
-	GameState.skills = {"dash": 1, "double_jump": 1}
+	GameState.skills = _skills()
 	if OS.get_environment("FILM_BOOST") != "":
 		GameState.skills["dash_boost"] = int(OS.get_environment("FILM_BOOST"))
 	GameState.rival_lock_beat4_shown = true         # 이야기 장면이 끼어들지 않게 한다
 	GameState.rival_lock_beat5_shown = true
+	GameState.pacifist_line_shown = true            # 한 발도 안 쏘고 나가면 대사를 읽을 틈이 더해져 마지막 방의 때가 달라진다
 	for r in RouteData.ALL_ROUTES:
 		var route: Dictionary = r
 		if str(route.get("id", "")) == room[0]:
@@ -113,6 +118,14 @@ func _open(room: PackedStringArray) -> Node:
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
 	return stage
+
+# 요원이 익힌 스킬. FILM_SKILLS=max_hp:2,explosive:1 처럼 주면 그 겉모습으로 찍는다.
+func _skills() -> Dictionary:
+	var out: Dictionary = {"dash": 1, "double_jump": 1}
+	for one in OS.get_environment("FILM_SKILLS").split(",", false):
+		var kv: PackedStringArray = str(one).split(":")
+		out[kv[0]] = int(kv[1]) if kv.size() > 1 else 1
+	return out
 
 # 튜토리얼의 마지막 단계를 연다.
 func _lesson() -> Lesson:
@@ -137,27 +150,48 @@ func _in_place(id: String, room: PackedStringArray) -> void:
 	var at: Vector2 = (stage as Lesson).goal.global_position if lesson else stage.get("_goal_pos") as Vector2
 	var ground: float = Lesson.GROUND_Y if lesson else float(stage.get("GROUND_Y"))
 	var foot: float = ground if lesson else at.y + StageClear.door_foot(stage.get("_map_data"), at)
-	var n: int = 56 if lesson else 66
+	var top: float = foot - 16.0             # 발판에 꼭 맞춰 세우면 밑으로 빠진다. 조금 위에 놓고 내려앉기를 기다린다
+	var n: int = 112
 	var keys: Dictionary = {}
 	if id == "hide":
 		var bays: Array = (stage.get("_map_data") as Dictionary).get("cover_niches", [])
 		at.x = float(bays[int(room[2]) if room.size() > 2 else 0])
 		foot = ground
+		top = foot - 16.0
 		n = 130
-		_seat(hero, Vector2(at.x - 150.0, foot))
+		_seat(hero, Vector2(at.x - 150.0, top))
 		keys = {4: ["+move_right"], 38: ["-move_right"], 46: ["+move_down"], 92: ["-move_down"], 104: ["+move_right"]}
 	elif id == "exit_back":
-		_seat(hero, Vector2(at.x + 110.0, foot))
+		_seat(hero, Vector2(at.x + 110.0, top))
 		keys = {4: ["+move_left"]}
 	elif id == "exit_drop":
-		_seat(hero, Vector2(at.x - 130.0, foot))
+		_seat(hero, Vector2(at.x - 130.0, top))
 		keys = {4: ["+move_right", "+jump"], 26: ["-jump"]}
+		n = 134
+	elif id == "exit_hop":
+		_seat(hero, Vector2(at.x - 56.0, top))
+		keys = {4: ["+jump"], 10: ["+move_right"], 16: ["-move_right"], 22: ["-jump"]}
+		n = 134
+	elif id == "exit_dash":
+		_seat(hero, Vector2(at.x - 260.0, top))
+		keys = {4: ["+move_right"], 30: ["+dash"], 33: ["-dash"]}
+		n = 134
+	elif id == "exit_under":
+		_seat(hero, Vector2(at.x - 85.0, foot + 40.0))
+		keys = {4: ["+move_right"], 6: ["+jump"], 24: ["-jump"], 26: ["-move_right"]}
+		n = 134
+	elif id == "exit_near":
+		_seat(hero, Vector2(at.x - 46.0, top))
+		keys = {4: ["+move_right"], 7: ["-move_right"]}
 	else:
-		_seat(hero, Vector2(at.x - 150.0, foot))
+		_seat(hero, Vector2(at.x - 150.0, top))
 		keys = {4: ["+move_right"]}
 	await _ticks(70)
+	get_tree().current_scene = null         # 튜토리얼과 스테이지의 마지막 방은 끝나면 다음 장면으로 넘어간다. 그때 이 도구까지 지워지지 않게 한다
 	var dir: String = "%s/%s_%s" % [_out, id, "_".join(room)]
 	DirAccess.make_dir_recursive_absolute(dir)
+	var when: Dictionary = {}
+	_short = 0.0
 	for f in n:
 		for k in keys.get(f, []):
 			if str(k).begins_with("+"):
@@ -166,16 +200,50 @@ func _in_place(id: String, room: PackedStringArray) -> void:
 				Input.action_release(str(k).substr(1))
 		await _ticks(1)
 		await RenderingServer.frame_post_draw
+		if get_tree().current_scene != null:
+			when["다음 장면"] = f
+			break
+		_mark(when, f, hero, stage)
 		var to: Transform2D = get_viewport().get_canvas_transform()
 		var mid: Vector2 = to * Vector2(at.x, foot)
 		var img: Image = get_viewport().get_texture().get_image()
-		var wide := Vector2(200.0, 190.0) * to.get_scale().x
+		var wide := Vector2(200.0, 190.0) * to.get_scale().x * maxf(float(OS.get_environment("FILM_SPAN")), 1.0)
 		var box := Rect2i(Vector2i(mid - Vector2(wide.x, wide.y)), Vector2i(Vector2(wide.x * 2.0, wide.y + 40.0 * to.get_scale().x)))
 		img.get_region(box.intersection(Rect2i(Vector2i.ZERO, img.get_size()))).save_jpg("%s/%05d.jpg" % [dir, f], 0.94)
 	for k in ["move_left", "move_right", "jump", "move_down"]:
 		Input.action_release(k)
+	if id.begins_with("exit"):
+		var row: PackedStringArray = PackedStringArray()
+		for k in when:
+			if k != "닿음":
+				row.append("%s %.2f초" % [k, float(int(when[k]) - int(when.get("닿음", 0))) / 60.0])
+		print("[FILM] %s %d번 그림에서 닿은 뒤로 %s. 디딘 자리에서 떨어진 발 %.2f" % [dir.get_file(), int(when.get("닿음", -1)), ", ".join(row), _short])
 	stage.queue_free()
+	if get_tree().current_scene != null:
+		get_tree().current_scene.queue_free()
 	await _ticks(3)
+
+# 출구로 나가는 동안의 때를 프레임으로 적는다. 화면을 덮는 검은 막은 StageClear._do_clear_fade 가 레이어 38 에 만든다.
+func _mark(when: Dictionary, f: int, hero: Player, stage: Node) -> void:
+	var walk: ExitWalk = hero.leaving
+	if walk == null:
+		return
+	if not when.has("닿음"):
+		when["닿음"] = f
+	var rig := hero.visual as AgentRig
+	if rig != null and rig.away != null and rig.away.on:
+		_short = maxf(_short, rig.away.gap)
+	if walk.inside and not when.has("문턱"):
+		when["문턱"] = f
+	if walk.gone and not when.has("가림"):
+		when["가림"] = f
+	for c in stage.get_children():
+		if c is CanvasLayer and (c as CanvasLayer).layer == 38 and c.get_child_count() > 0:
+			var a: float = (c.get_child(0) as ColorRect).color.a
+			if a > 0.0 and not when.has("어두워지기 시작"):
+				when["어두워지기 시작"] = f
+			if a >= 0.845 and not when.has("다 어두움"):
+				when["다 어두움"] = f
 
 func _film(id: String) -> void:
 	var room: PackedStringArray = (OS.get_environment("FILM_ROOM") if OS.get_environment("FILM_ROOM") != "" else "route_freight_lift:0").split(":")

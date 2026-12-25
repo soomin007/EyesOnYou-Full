@@ -18,15 +18,12 @@ const HOLD_SKIP_SEC: float = 0.55
 const ENTER_LOCKOUT: float = 0.3
 const BAR_H: float = 52.0   # 레터박스 한 줄의 높이
 
-# 화자 초상(하데스식 액자 · 2026-08-23 사용자 제공 아트) · 아트가 어두운 배경까지 한 장이라
-# 투명화 대신 프레임에 담는다(글리치판은 배경과 본체 분리 불가 · 사용자 후처리 지침).
-# 라이벌은 정체 공개 전(첫 격파 전 + P3 도달 전)엔 글리치 은닉판.
-const PORTRAIT_RIVAL_HIDDEN: String = "res://assets/portraits/rival_hidden.webp"
-const PORTRAIT_RIVAL_EYE: String = "res://assets/portraits/rival_eye.webp"
+# 말하는 이의 얼굴은 둘 다 살아 움직인다. VEIL 은 VeilFace, 라이벌은 버려진 옛 VEIL(OldVeilFace)이다.
+# 라이벌은 정체가 드러나기 전(첫 격파 전이고 P3 에 닿기 전)에는 눈이 꺼진 채 윤곽만 보인다.
 
 # 줄 서식: {who: "rival"/"veil", text: String, portrait?: "hidden", mood?: VeilFace.MOODS 의 이름}
-#  - portrait "hidden": 라이벌 공개 게이트를 무시하고 은닉판 강제 · 실체가 그 자리에 없는
-#    무전 목소리 비트(막4/5 잠금)용. 다회차 런에서 거대 눈이 뜨던 문제(4차 피드백)도 막는다.
+#  - portrait "hidden": 라이벌이 드러난 뒤에도 윤곽만 보인다. 실체가 그 자리에 없는
+#    무전 목소리(막 4와 막 5의 잠금)에 쓴다.
 var _lines: Array = []
 
 # 쇼케이스 · 대사가 가리키는 실물(예: 잠금 하트 줄)을 컷씬 화면 상단 중앙에 띄운다.
@@ -55,6 +52,7 @@ var _prev_paused: bool = false
 const PORTRAIT_GLITCH: Shader = preload("res://assets/shaders/portrait_glitch.gdshader")
 var _portrait_mat: ShaderMaterial = null
 var _live: VeilFace = null         # 살아 움직이는 VEIL 의 얼굴
+var _old: OldVeilFace = null       # 살아 움직이는 라이벌의 얼굴
 var _glitch_tick_t: float = 0.0
 var _glitch_burst: float = 0.0
 
@@ -225,16 +223,22 @@ func _build_line(ln: Dictionary) -> void:
 
 	# 초상은 판 위에 그린다. 판의 윗변을 넘어온 자리는 셰이더 글리치가 잇는다(2026-08-25 사용자 아이디어).
 	var face := TextureRect.new()
+	# 얼굴은 살아 움직인다. 줄이 바뀌어도 같은 얼굴이 이어 말하고, 듣고 있는 쪽은 찍지 않는다.
 	if rival:
-		face.texture = load(_portrait_path(ln))
+		if _old == null:
+			_old = OldVeilFace.film(self, PORTRAIT_BOX.size.x, _is_masked(ln))
+		_old.speak(true, _is_masked(ln))
+		face.texture = _old.film_texture()
 	else:
-		# VEIL 의 얼굴은 살아 움직인다. 줄이 바뀌어도 같은 얼굴이 이어 말한다.
 		if _live == null:
 			_live = VeilFace.film(self, PORTRAIT_BOX.size.x)
 		_live.speak(true, str(ln.get("mood", "calm")))
 		face.texture = _live.film_texture()
-		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		face.material = VeilFace.plain_film()
+	for f in [_old, _live]:
+		if f != null:
+			((f as Node).get_parent() as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if (f == _old) == rival else SubViewport.UPDATE_DISABLED
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	face.material = VeilFace.plain_film()
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -245,7 +249,7 @@ func _build_line(ln: Dictionary) -> void:
 		pm.shader = PORTRAIT_GLITCH
 		pm.set_shader_parameter("block_tint",
 			Vector3(0.55, 0.30, 0.85) if rival else Vector3(0.30, 0.75, 1.0))
-		pm.set_shader_parameter("film", 0.0 if rival else 1.0)
+		pm.set_shader_parameter("film", 1.0)
 		face.material = pm
 		_portrait_mat = pm
 		_glitch_burst = 1.0   # 줄 시작 버스트 · 경계를 뚫고 들어오는 순간감, _process에서 감쇠
@@ -330,11 +334,9 @@ func _halo(tone: Color) -> TextureRect:
 	_seat_bottom_left(halo, Rect2(8.0, -556.0, 500.0, 500.0))
 	return halo
 
-func _portrait_path(ln: Dictionary) -> String:
-	if str(ln.get("portrait", "")) == "hidden":
-		return PORTRAIT_RIVAL_HIDDEN   # 실체 없는 무전 비트 · 공개 게이트보다 우선
-	var revealed: bool = GameState.rival_kills >= 1 or GameState.rival_phase_reached >= 2
-	return PORTRAIT_RIVAL_EYE if revealed else PORTRAIT_RIVAL_HIDDEN
+# 라이벌이 윤곽으로만 보이는 줄인가.
+func _is_masked(ln: Dictionary) -> bool:
+	return str(ln.get("portrait", "")) == "hidden" or (GameState.rival_kills < 1 and GameState.rival_phase_reached < 2)
 
 func _refresh_dots() -> void:
 	if _dots != null and is_instance_valid(_dots):
@@ -359,6 +361,8 @@ func _said_all() -> void:
 	_typing = false
 	if _live != null:
 		_live.speak(false)
+	if _old != null:
+		_old.speak(false, _old.masked)
 
 func _skip_all() -> void:
 	if _done:

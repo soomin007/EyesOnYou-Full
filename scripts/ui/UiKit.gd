@@ -270,10 +270,12 @@ static func divider(col: Color = EDGE, thick: float = 1.0) -> ColorRect:
 		r.draw.connect(func() -> void: r.draw_rect(Rect2(0.0, r.size.y, r.size.x, 1.0), Color(0.66, 0.80, 1.0, 0.10)))
 	return r
 
-# 말하는 이의 얼굴. veil, rival_eye, rival_hidden, agent.
+# 말하는 이의 얼굴. veil, rival_eye(드러난 옛 VEIL), rival_hidden(아직 숨은 옛 VEIL), agent.
 static func face(who: String, s: float, mood: String = "calm") -> Control:
 	if who == "veil":
 		return VeilFace.bust(s, mood)
+	if who.begins_with("rival"):
+		return OldVeilFace.bust(s, who == "rival_hidden")
 	var t := TextureRect.new()
 	t.texture = load("res://assets/portraits/%s.webp" % who) as Texture2D
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

@@ -23,6 +23,8 @@ uniform float calm_rim : hint_range(0.0, 1.0) = 1.0;
 uniform vec2 screen_px = vec2(1280.0, 720.0);
 uniform float rim_px = 34.0;       // 가장자리 띠의 폭. 맞았을 때의 붉은 띠(Stage._edge_flash)는 이 값을 넓혀 쓴다.
 uniform float corner_dark = 0.34;
+// 어둠 속에서 스스로 빛나는 것 하나(14-1 의 옛 VEIL). 자리(UV), 반지름(화면 높이의 몫), 그 둘레에서 어둠을 걷어 내는 몫.
+uniform vec4 lamp = vec4(0.5, 0.5, 0.3, 0.0);
 
 // 정렬 안 된 해시 디더. 밴딩을 1/255 수준 노이즈로 흩뜨려 그라데이션을 매끄럽게.
 float dither(vec2 p) {
@@ -40,6 +42,11 @@ void fragment() {
 	// 붕괴 중엔 약한 맥동으로 불안정함.
 	float pulse = 1.0 + 0.08 * sin(time * 4.0) * vig;
 	a = a * col.a * pulse;
+	if (lamp.w > 0.0) {
+		vec2 to = UV - lamp.xy;
+		to.x *= aspect;
+		a *= 1.0 - lamp.w * vig * smoothstep(lamp.z, lamp.z * 0.3, length(to));
+	}
 	vec3 rgb = col.rgb * a;
 	float quiet = calm_rim * (1.0 - vig);
 	if (quiet > 0.0) {

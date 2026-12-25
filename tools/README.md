@@ -32,7 +32,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | FxShots (`--scene fx`) | 이펙트를 하나씩 일으켜 시간 순서로 이어 붙인 띠. `--only`는 배경으로 쓸 루트, 무엇을 찍을지는 환경 변수 `FX_ACTS=shoot,guard_fire`로 고른다 |
 | ActorSheet (`tools/ActorSheet.tscn`) | 인물 그림을 크게 확대한 표. 새 인물을 그릴 때 자세와 뼈를 하나씩 본다 |
 | GaitSheet (`tools/gait_sheet.tscn`) | 걸음 한 바퀴를 여덟 칸으로, 출발과 멈춤과 돌아서기와 도약을 시간 순서로 늘어놓은 표(약 8초). 네 배와 실제 크기 두 장씩이다. `GAIT_LEGS=0` 은 다리를 가린다. 딛은 발이 밀린 거리도 잰다. 쏘는 자세는 `GAIT_JOB=aim_stand,aim_walk,aim_start,patrol_fire,sniper_aim` 으로 본다 |
-| MotionFilm (`tools/motion_film.tscn`) | 방에서 요원이 달리고 서고 돌고 뛰고 쏘는 것과 적이 순찰하다 싸우는 것을 매 프레임 찍는다(인물 하나에 10초에서 25초). 앞뒤 코드의 프레임이 짝이 맞아 나란히 놓고 견줄 수 있다. `FILM_JOB=aim` 은 쏘는 자세를 모아 찍고 `wall` 은 벽에 붙어 쏘는 장면을 찍는다. 쏜 순간마다 보이는 총구의 높이를 적는다 |
+| MotionFilm (`tools/motion_film.tscn`) | 방에서 요원이 달리고 서고 돌고 뛰고 쏘는 것과 적이 순찰하다 싸우는 것을 매 프레임 찍는다(인물 하나에 10초에서 25초). 앞뒤 코드의 프레임이 짝이 맞아 나란히 놓고 견줄 수 있다. `FILM_JOB=aim` 은 쏘는 자세를 모아 찍고 `wall` 은 벽에 붙어 쏘는 장면을 찍는다. 쏜 순간마다 보이는 총구의 높이를 적는다. `exit`, `exit_back`, `exit_drop`, `exit_near`, `exit_hop`, `exit_dash`, `exit_under` 는 출구로 걸어 들어가는 장면을 게임의 카메라로 찍고, 닿은 때부터 화면이 다 어두워질 때까지의 시간을 적는다. `FILM_ROOM` 에 방을 여럿 줄 수 있고 `tutorial` 도 된다 |
 | 부품 굽기 (`tools/bake/actors.py`, `tools/bake/room_light.py`) | 3D 로 만든 인물 부품을 굽고 인물마다 파일 하나(`assets/baked/actors/<인물>.room`)로 묶는다(인물 하나에 20초 남짓). 뒤의 것은 방 그림에서 인물이 받을 빛을 잰다(1분 남짓). `EOY_TEX=0` 을 주면 인물이 예전 그림으로 나온다. 순서는 `docs/design/gfx_guide.md` 의 "3D 로 구운 인물" 에 있다 |
 | 기계 굽기 (`tools/bake/machines.py`) | 열차, 드론, 보스 같은 기계의 부품을 인물과 같은 방식으로 굽는다(기계 하나에 10초에서 30초). `--lamp r,g,b` 는 켜진 등이 그 색으로 보이게 할 바탕색을 알려 준다. `docs/design/gfx_guide.md` 의 "3D 로 구운 기계" 에 다른 점이 있다 |
 | SimTrace (`tools/sim_trace.tscn`) | 봇이 전 맵을 15초씩 플레이하는 동안 요원, 적, 탄 상태를 6프레임마다 적는다(약 15초). 동작 보존 증명용 |
@@ -47,6 +47,9 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | `i18n.py` | 스크립트에서 한국어 문장을 뽑아 번역 파일(`locale/*.po`)을 맞추고 자리표시, 줄바꿈, 빈 번역, 남은 한글, 글꼴에 없는 글자를 검사한다. 게임이 읽는 묶음(`locale/book.bin`)과, 쓰인 글자만 남긴 한자 글꼴도 만든다. 쓰는 법은 파일 머리말 |
 | `web_check.py` | 웹 빌드를 이 컴퓨터에서 뽑고(`build <폴더>`) 브라우저로 볼 수 있게 띄운다(`serve <폴더> --port 8933`). 배포하지 않는다. 소리가 나지 않는 빌드가 기본이다 |
 | `web_files.py` | 웹 빌드 옆에 배경음악과 방 그림을 놓는다. 웹에서는 둘을 게임 데이터에 넣지 않고 필요할 때 받는다. `--zip <파일>`을 주면 itch.io에 올릴 묶음까지 만든다 |
+| `sfx_day.py` | 밝은 방의 새 효과음을 짓는다(1분쯤). 다시 지어도 같은 파일이 나온다. `--check` 는 지은 묶음이 예전 소리와 같은 크기로 들리는지 재고(`sfx_level.py --check` 에도 들어 있다), `--table` 은 소리마다 견준 표를 적고, `--wav <폴더>` 는 하나씩 풀어 놓는다. 다시 지은 뒤에는 `--import` 를 한 번 돌린다 |
+| `ear.py` | 소리가 사람의 귀에 얼마나 크게 들리는지 어림한다. 홀로 들을 때의 크기와, 배경음악 위로 도드라지는 만큼을 따로 잰다. `sfx_day.py` 가 불러 쓴다 |
+| `day_mix.py` | 밝은 방 한 판을 창도 스피커도 없이 돌려 그림과 섞인 소리를 받는다. `film <폴더> <방:번호> [--new]` 는 영상으로 남기고, `same <방:번호> <기준.wav>` 는 예전 녹음과 표본까지 같은지 보고, `count` 는 소리마다 1분에 몇 번 나는지 센다 |
 | `load_order.py` | 스테이지에 처음 들어갈 때 스크립트를 읽는 순서를 `scripts/StageLoader.gd`에 다시 적는다. 스크립트를 새로 만들거나 지운 뒤에 한 번 돌린다 |
 | `surface_tex.py`, `gen_grain.py`, `gen_fx_noise.py` | 셰이더가 쓰는 그림을 만든다. 차례로 콘크리트의 결, 배경의 알갱이와 얼룩, 이펙트의 잡음이다 |
 | `ui_audit.py` | `UI_AUDIT=1`로 찍은 화면에서 글자와 바탕의 대비를 재고, 초점이 닿지 못하는 단추를 알린다 |

@@ -48,7 +48,7 @@ const HUNT_V: float = 420.0          # 아는 자리가 없을 때 요원에게 
 const HUNT_T: float = 1.2            # 이만큼 찾아도 없으면 발소리를 듣고 안다. 숨어서 기다리는 싸움이 되지 않게 한다
 const NEAR: Vector2 = Vector2(150.0, 130.0)     # 이만큼 다가오면 고리를 그린다
 const LOSS: float = 0.10             # 함정에 처박혔을 때 깎이는 체력의 몫. 나머지는 요원이 쏘아서 깎는다
-const BELLY: float = 36.0            # 등불이 달린 자리(몸 가운데에서 아래로)
+const BELLY: float = DecoyLamp.BELLY # 등불이 달린 자리(몸 가운데에서 아래로)
 
 # 버릇. 옆으로 ASIDE 만큼은 빠져야 피한 쪽을 본 것으로 친다. 갈 자리까지의 거리는 마지막으로 빠져나간 거리다.
 const ASIDE: float = 70.0

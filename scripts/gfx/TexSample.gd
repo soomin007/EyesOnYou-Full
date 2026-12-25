@@ -4,10 +4,13 @@ extends CanvasLayer
 # 새 질감을 직접 걸어 다니며 견주어 보는 견본의 진행자. 견본 실행 파일이나 주소 끝에 ?tex=room 을 붙인 웹에서만 Main 이 부른다.
 # 방에 바로 세우고, F2 로 예전 그림과 새 그림을, F3 으로 방을 바꾼다. 폰에서는 화면 아래의 단추를 누른다.
 # 새 그림이 있는 방을 앞의 스테이지부터 모두 돈다. ?tex=sewers_1 처럼 방의 이름을 적으면 그 방에서 시작한다.
+# 출구로 나가거나 방을 다 치우면 본편처럼 다음 방으로 넘어간다(StageClear).
 # 하던 판의 저장 자료는 건드리지 않는다.
 
 const FIRST: String = "freight_lift_0"      # 이름을 적지 않았을 때 처음 서는 방
 const PICKS: int = 12          # 화물 승강기에 닿을 무렵까지 고른 기술의 수
+
+static var tour: TexSample = null          # 지금 방을 차례로 둘러보는 중이면 그 진행자
 
 var _rooms: Array = []          # [라우트, 몇째 방, 처음 나오는 스테이지]
 var _at: int = 0
@@ -17,6 +20,7 @@ static func begin(tree: SceneTree) -> void:
 	tree.root.add_child.call_deferred(TexSample.new())
 
 func _ready() -> void:
+	tour = self
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 40
 	GameState.persist_blocked = true
@@ -26,7 +30,8 @@ func _ready() -> void:
 		if RoomPages.id_of(str(_rooms[i][0]), int(_rooms[i][1])) == "rooms/" + TexLook.room(FIRST):
 			_at = i
 	_sign = Label.new()
-	_sign.position = Vector2(20.0, 684.0)
+	# "연습장 (F1)" 단추의 오른쪽. 화면 아래에 두었더니 긴 자막과 겹쳤다. 폰은 그 자리에 단추가 있어 아래에 둔다.
+	_sign.position = Vector2(20.0, 684.0) if OrientationGuard.is_touch_device() else Vector2(122.0, 127.0)
 	_sign.add_theme_font_size_override("font_size", 15)
 	_sign.add_theme_color_override("font_color", Color(0.86, 0.89, 0.92))
 	_sign.add_theme_constant_override("outline_size", 6)
@@ -81,6 +86,9 @@ static func _first(route: Dictionary) -> int:
 			return s
 	return -1
 
+func next_room() -> void:
+	_turn()
+
 func _turn() -> void:
 	_at = (_at + 1) % _rooms.size()
 	_enter(Vector2.INF)
@@ -102,8 +110,10 @@ func _enter(spot: Vector2) -> void:
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
 	GameState.player_level = PICKS + 1
+	GameState.set_block_signals(true)      # 아직 화면에 남은 앞 방의 요원에게 기술을 얻는 빛이 번쩍이지 않게 한다
 	for i in PICKS:
 		GameState.add_skill(str(GameState.STANDARD_BUILD_LV18[i]))
+	GameState.set_block_signals(false)
 	GameState.player_hp = GameState.effective_max_hp()
 	var look: String = "%s     %s" % [place, "새 그림" if TexLook.on() else "예전 그림"]
 	_sign.text = look if OrientationGuard.is_touch_device() else "%s     F2 그림 바꾸기     F3 방 바꾸기" % look

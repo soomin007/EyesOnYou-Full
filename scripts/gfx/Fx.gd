@@ -190,6 +190,39 @@ static func ground_below(parent: Node, at: Vector2, reach: float) -> float:
 		return FxLayer.NO_GROUND
 	return maxf(0.0, (hit["position"] as Vector2).y - at.y)
 
+# 빠르게 나는 것은 한 프레임에 몇십 픽셀을 움직인다. 그래서 부딪힌 줄 알았을 때는 이미 벽이나 발판 속에 들어가 있다.
+# 그 자리에 불이나 연기를 두면 발판 밑에 깔린다. 아래 둘은 파고든 자리에서 겉면을 되찾는다.
+
+# 딛는 면(윗면)의 높이. 떨어진 것이 발판의 모서리만 스쳐도 찾도록 양옆도 본다. 없으면 NAN 이다.
+static func floor_near(parent: Node, at: Vector2, vel: Vector2, side: float = 7.0) -> float:
+	var ci := parent as CanvasItem
+	if ci == null or not ci.is_inside_tree():
+		return NAN
+	var space: PhysicsDirectSpaceState2D = ci.get_world_2d().direct_space_state
+	if space == null:
+		return NAN
+	var up: float = clampf(vel.length() * 0.06, 16.0, 60.0)
+	for dx in [0.0, -side, side]:
+		var x: float = at.x + float(dx)
+		var q := PhysicsRayQueryParameters2D.create(Vector2(x, at.y - up), Vector2(x, at.y + 16.0), 1)
+		var hit: Dictionary = space.intersect_ray(q)
+		if not hit.is_empty() and (hit["normal"] as Vector2).y < -0.7:
+			return (hit["position"] as Vector2).y
+	return NAN
+
+# 날아온 길을 되짚어 처음 닿은 겉면의 자리. 찾지 못하면 있던 자리 그대로다.
+static func touch_point(parent: Node, at: Vector2, vel: Vector2) -> Vector2:
+	var ci := parent as CanvasItem
+	if ci == null or not ci.is_inside_tree() or vel.length_squared() < 1.0:
+		return at
+	var space: PhysicsDirectSpaceState2D = ci.get_world_2d().direct_space_state
+	if space == null:
+		return at
+	var way: Vector2 = vel.normalized()
+	var q := PhysicsRayQueryParameters2D.create(at - way * clampf(vel.length() * 0.06, 16.0, 60.0), at + way * 12.0, 1)
+	var hit: Dictionary = space.intersect_ray(q)
+	return at if hit.is_empty() else hit["position"] as Vector2
+
 # ── 사격과 명중 ──────────────────────────────────────────────
 
 # 총구 불빛. dir은 쏘는 방향이다. 요원처럼 움직이는 총구에는 FxSprite를 붙여 쓴다.
@@ -285,10 +318,11 @@ static func air_jump(parent: Node, feet: Vector2, col: Color = AIR) -> void:
 	if l != null:
 		l.spawn(FxRecipes.R.AIR_JUMP, feet, 1.0, 0.0, col)
 
-static func glide_wisp(parent: Node, at: Vector2, col: Color = AIR) -> void:
+# 활강하는 날개 끝에서 풀리는 공기. going 은 나아가는 쪽이다.
+static func glide_wisp(parent: Node, at: Vector2, going: Vector2, col: Color = AIR) -> void:
 	var l: FxLayer = layer(parent)
 	if l != null:
-		l.spawn(FxRecipes.R.GLIDE, at, 1.0, 0.0, col)
+		l.spawn(FxRecipes.R.GLIDE, at, 1.0, going.angle(), col)
 
 # ── 환경 ─────────────────────────────────────────────────────
 

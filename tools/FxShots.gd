@@ -306,7 +306,7 @@ func _until(done: Callable) -> void:
 			return
 	print("[SHOTS] FAIL 기다린 일이 일어나지 않음")
 
-# 라이벌의 눈은 스스로 자리와 공격을 고르므로, 상태만 손으로 옮겨 가며 찍는다.
+# 라이벌은 스스로 자리와 공격을 고르므로, 상태만 손으로 옮겨 가며 찍는다.
 func _drive_eye(fv: Node2D, at: Vector2) -> void:
 	var home: Vector2 = at + Vector2(0.0, -130.0)
 	for f in 160:
@@ -316,7 +316,6 @@ func _drive_eye(fv: Node2D, at: Vector2) -> void:
 		var t: float = float(f) / 60.0
 		fv.set("_t", t)
 		fv.set("_lid", 0.0)
-		fv.set("_warp_t", maxf(0.0, 0.4 - maxf(0.0, t - 1.9)) if t >= 1.9 else 0.0)
 		fv.set("_hit_flash_t", maxf(0.0, 0.25 - (t - 1.5)) if t >= 1.5 else 0.0)
 		if t < 0.7:
 			fv.set("state", 0 if t < 0.3 else 1)
@@ -331,7 +330,6 @@ func _drive_eye(fv: Node2D, at: Vector2) -> void:
 			elif f > 60:
 				fv.set("_ring_t", t - 1.0)
 		if f == 114:
-			fv.set("_warp_from", home)
 			fv.global_position = home + Vector2(120.0, -20.0)
 			fv.reset_physics_interpolation()
 		fv.queue_redraw()

@@ -4,11 +4,11 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
-const vec3 OLIVE = vec3(0.442, 0.494, 0.210);
-const vec3 OLIVE_DEEP = vec3(0.379, 0.421, 0.182);
-const vec3 BLACK = vec3(0.205, 0.212, 0.180);
-const vec3 RADIO = vec3(0.575, 0.610, 0.455);
-const vec3 RADIO_DARK = vec3(0.180, 0.192, 0.155);
+const vec3 OLIVE = vec3(0.350, 0.372, 0.225);
+const vec3 OLIVE_DEEP = vec3(0.262, 0.280, 0.178);
+const vec3 BLACK = vec3(0.162, 0.166, 0.150);
+const vec3 RADIO = vec3(0.470, 0.490, 0.390);
+const vec3 RADIO_DARK = vec3(0.160, 0.168, 0.142);
 const vec3 SKIN = vec3(0.920, 0.700, 0.560);
 const vec3 AMBER = vec3(1.0, 0.640, 0.220);
 const vec3 ZINC = vec3(0.640, 0.650, 0.600);

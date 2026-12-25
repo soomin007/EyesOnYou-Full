@@ -354,10 +354,10 @@ const TUCK: float = 84.0      # 드라이브가 주머니 속으로 내려가는
 func _pocket() -> void:
 	var down: float = TUCK if phase >= 1 else 0.0
 	org = Vector3(640.0, 304.0 + down, 0.0)
-	_as("chest", _cloth.bind(6, 0.0, 0.0))
+	_as("chest", _garment.bind(6, 0.0, 0.0))
 	_as("drive", _drive.bind(0.9, 0.0))
 	_as("thread", _lit.bind(1.0))
-	_as("pouch", _cloth.bind(7, down, 1.0 if phase == 2 else 0.0))
+	_as("pouch", _garment.bind(7, down, 1.0 if phase == 2 else 0.0))
 	if phase == 2:
 		_as("hand", _reach)
 	# 왼쪽 위에서 비스듬히 든 찬 빛이 주름을 긋고, 오른쪽 뒤에서 든 빛이 어깨의 선을 세운다
@@ -371,7 +371,7 @@ func _pocket() -> void:
 	k.rect_light(Vector3(640.0, 301.0 + TUCK, 13.0), Vector3(58.0, 0.0, 0.0), Vector3(0.0, 7.0, 0.0), Vector3(0.0, 0.0, 1.0), CYAN, 6.5, 70.0, 89.0, G.EYE2)
 	_soft(Vector3(280.0, -120.0, 1250.0), Vector3(640.0, 296.0, 0.0), 140.0, 0.20, Color(0.76, 0.86, 1.0), G.RIM)      # 드라이브의 앞판에만 어리는 빛
 
-func _cloth(what: int, down: float, thru: float) -> void:
+func _garment(what: int, down: float, thru: float) -> void:
 	k.put(Tracer.DRIVE, Vector3(640.0, 304.0, 0.0), Vector3(760.0, 470.0, 420.0) if what == 6 else Vector3(134.0, 326.0, 60.0), Tracer.DRIVE_SKIN,
 		{"a": Vector4(1.0, float(what), down, 0.0), "b": Vector4(thru, 0.0, 0.0, 8.0), "tint": WEAVE * (1.0 if what == 6 else 1.08), "wear": 0.0, "seed": 3 if what == 6 else 8})
 
@@ -1335,6 +1335,7 @@ func _hulk_page() -> void:
 	h.big = 1.60
 	_as("near", func() -> void:
 		h.body()
+		h.skirt()
 		h.head()
 		h.shoulder(1.0)
 		h.shoulder(-1.0)

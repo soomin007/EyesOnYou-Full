@@ -350,7 +350,7 @@ func _sink(dt: float, soft: float = 0.0) -> void:
 			_wisp -= dt
 			if _wisp <= 0.0:
 				_wisp = 0.11
-				_behind.spawn(FxRecipes.R.GLIDE, _body.position + Vector2(3.0 * _way, -26.0), 1.0, 0.0, Fx.AIR)
+				_behind.spawn(FxRecipes.R.GLIDE, _body.position + Vector2(0.0, -30.0), 1.0, 0.0 if _way > 0 else PI, Fx.AIR)
 		_body.position.y += _vy * dt
 		if _body.position.y >= 0.0 and _vy > 0.0:
 			_body.position.y = 0.0

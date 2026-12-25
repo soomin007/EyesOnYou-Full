@@ -3,10 +3,10 @@
 
 #include "res://tools/bake/machine_parts.gdshaderinc"
 
-const vec3 PURPLE = vec3(0.385, 0.185, 0.620);
-const vec3 PURPLE_DEEP = vec3(0.285, 0.155, 0.430);
+const vec3 PURPLE = vec3(0.222, 0.212, 0.262);
+const vec3 PURPLE_DEEP = vec3(0.158, 0.150, 0.190);
 const vec3 DARK = vec3(0.150, 0.110, 0.195);
-const vec3 STEEL = vec3(0.610, 0.580, 0.670);
+const vec3 STEEL = vec3(0.480, 0.470, 0.510);
 const vec3 CERAMIC = vec3(0.720, 0.690, 0.740);
 const vec3 COPPER = vec3(0.720, 0.400, 0.250);
 const vec3 RING = vec3(0.960, 0.200, 0.800);

@@ -30,6 +30,13 @@ func _ensure_talk() -> void:
 		_talk.lift = 40.0 if host.hud.keys_shown() else 0.0
 	_talk_layer.add_child(_talk)
 
+# 위아래에 검은 띠가 걸리는 장면(보스의 등장)에서는 자막을 띠보다 앞에, 아래 띠 속에 놓는다. 그대로 두면 띠에 반쯤 가린다.
+func band(on: bool) -> void:
+	_ensure_talk()
+	_talk_layer.layer = 31 if on else 20
+	_talk.in_band = on
+	_talk._place()
+
 func _floor_on_screen() -> float:
 	var x: float = host.player.global_position.x if is_instance_valid(host.player) else 0.0
 	return (host.get_viewport().get_canvas_transform() * Vector2(0.0, MapData.floor_top(host._map_data, x))).y
