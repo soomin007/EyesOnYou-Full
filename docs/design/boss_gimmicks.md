@@ -38,7 +38,7 @@ SENTINEL의 새 기믹은 시험판으로 만들어 보고 있다. 시험판은 
 
 약한 곳은 셋이다. 첫째 방에서 열차를 피할 줄 모르면 7초마다 치이므로, 쏘기만 하는 봇은 거기서 평균 한 번 넘게 쓰러진다. 셋째 방과 넷째 방은 보스가 요원을 곧장 따라오기 때문에 그냥 걸어 다니다가도 장치에 걸려서, 방법을 아는 사람과 모르는 사람의 차이가 작다. 첫째 방과 둘째 방은 답을 알면 12초 만에 끝나서 짧게 느껴질 수 있다.
 
-코드는 `scripts/drill/` 에 있고, `scripts/stage/StageDecoy.gd` 가 본편의 스테이지에 끼워 넣는다. 방의 어느 구간을 쓰고 무엇을 치우는지는 `DrillRooms.ROOMS` 가 정한다. 보스의 생김새는 `DrillRig.gd` 만 알고, 맞는 자리와 내려치는 너비는 `DrillBoss.BODY` 하나에서 나온다. 봇으로 재는 도구는 `tools/drill_play.py` 다.
+코드는 `scripts/drill/` 에 있고, `scripts/stage/StageDecoy.gd` 가 본편의 스테이지에 끼워 넣는다. 방의 어느 구간을 쓰고 무엇을 치우는지는 `DrillRooms.ROOMS` 가 정한다. 보스의 생김새는 `DrillRig.gd` 만 안다. 본편의 새 몸(`HulkRig`)을 이어받아 자세와 갑옷만 싸움에 맞춘 것이라, 본편의 몸을 고치면 시험판의 몸도 함께 바뀐다. 맞는 자리와 내려치는 너비는 `DrillBoss.BODY` 하나에서 나온다. 봇으로 재는 도구는 `tools/drill_play.py` 다.
 버리기로 하면 `scripts/drill/`, `tools/DrillPlay.gd`, `tools/drill_play.*` 와 `Main.TRIALS` 의 `boss` 줄, `tools/i18n_rules.json` 의 `drill/*` 를 지운다. 이쪽을 남기고 첫 시험판을 버리기로 하면 `StageDecoy`, `DecoyLamp`, `DecoyAim`, `DecoyTrap` 은 함께 쓰는 것이므로 남긴다.
 
 ## 0-1. 첫 시험판, 실루엣으로 꾀기
