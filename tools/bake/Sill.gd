@@ -10,7 +10,7 @@ extends RefCounted
 #   바닥에 묻힌 것(앞면의 흙과 관과 콘크리트)은 통째로 앞으로 옮긴다. 뒤쪽까지 이어진 것은 앞 끝만 낸다
 #   바닥과 단과 발판의 윗면을 이루는 것은 앞 끝만 낸다. 앞 모서리에만 있는 쇠와 흰 칠은 통째로 옮긴다
 #   널을 나란히 깐 발판은 널마다 폭을 넓혀 앞 끝까지 채운다
-#   도랑과 구덩이 속에 든 것은 그대로 두고 앞벽만 옮긴다
+#   도랑과 구덩이 속에 든 것은 그대로 두고 앞벽만 옮긴다. 컨베이어의 고무판과 옆날개는 밟는 면이므로 바닥처럼 앞 끝을 낸다
 #   몸이 지나는 자리에 선 가는 기둥과 매단 줄은 요원의 등 뒤로 물린다. 부딪히지 않는 것이 요원의 줄에 서 있으면 몸이 그것을 뚫고 지나가는 것으로 보인다
 #   발판을 받치는 덩어리는 앞면이 TUCK 에 오게 물린다. 요원은 그 앞의 바닥을 지나고, 뛰어오를 때는 앞으로 나온 상판만 뚫고 지나간다
 #
@@ -37,6 +37,7 @@ var notes: Array[String] = []
 var _floors: Array = []         # [x0, x1, 윗면]
 var _decks: Array = []          # [x0, x1, 윗면]
 var _pits: Array = []           # [x0, x1, 윗면]
+var _belts: Array = []          # [x0, x1, 윗면]
 var _flights: Array = []        # [x0, x1, 위 끝, 아래 끝]
 var _riding: Dictionary = {}    # 움직이는 그림의 이름 → 그것이 그리는 발판 [x0, x1, 윗면]
 var _low: bool = false          # 바닥의 앞 끝을 내는가
@@ -90,6 +91,7 @@ func _read(map: Dictionary, fixed: Array) -> void:
 		_pits.append([float(e["x"]) - w, float(e["x"]) + w, float(e.get("y", gy - 6.0)) + 6.0])
 	for e in map.get("conveyors", []):
 		_pits.append([float(e["x1"]) - 16.0, float(e["x2"]) + 16.0, float(e.get("y", gy))])
+		_belts.append([float(e["x1"]) - 8.0, float(e["x2"]) + 8.0, float(e.get("y", gy))])
 	for e in map.get("flights", []):
 		_flights.append([minf(float(e[0]), float(e[2])), maxf(float(e[0]), float(e[2])), minf(float(e[1]), float(e[3])), maxf(float(e[1]), float(e[3]))])
 
@@ -136,6 +138,13 @@ func _sunk(lo: Vector3, hi: Vector3) -> bool:
 			return true
 	return false
 
+# 컨베이어의 고무판과 그 앞에 달린 옆날개인가. 밑에 앉은 바퀴와 뼈대는 아니다
+func _belting(lo: Vector3, hi: Vector3) -> bool:
+	for b in _belts:
+		if hi.z > 0.5 and lo.x >= float(b[0]) and hi.x <= float(b[1]) and lo.y >= float(b[2]) - 1.0 and hi.y <= float(b[2]) + 20.0:
+			return true
+	return false
+
 # 발판의 상판을 이루는 높이에 있는가
 func _topping(lo: Vector3, hi: Vector3) -> bool:
 	for d in _decks:
@@ -162,6 +171,8 @@ func _way(lo: Vector3, hi: Vector3, who: String = "") -> String:
 	if not _low:
 		return "" if hi.z < NEAR or not _topping(lo, hi) else ("all" if lo.z >= SKIN else "front")
 	var top: Vector2 = _tops(lo.x, hi.x)
+	if _belting(lo, hi):
+		return "all" if lo.z >= SKIN - 1.0 else "front"
 	if _sunk(lo, hi):
 		if lo.y < top.x - 4.0 and not _topping(lo, hi) or hi.z < 5.0:
 			return ""
