@@ -7,6 +7,7 @@ extends Node
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const LESSON: String = "route_training"                       # 훈련장. 라우트가 아니라 튜토리얼 화면이 스스로 짓는 방이다(MapShots 와 같은 이름)
 const LESSON_SCENE: String = "res://scenes/tutorial.tscn"
+const WIRING: String = "route_wiring"                          # 최종 보스전 시험판의 무대. 본편의 목록에 없으므로 따로 부른다
 const STEP := Vector2(256.0, 192.0)
 
 func _ready() -> void:
@@ -30,6 +31,9 @@ func _run() -> void:
 			n += 1
 	if (only.is_empty() or only.has(LESSON)) and n % int(shard[1]) == int(shard[0]):
 		await _probe({}, LESSON, 0)
+	n += 1
+	if (only.is_empty() or only.has(WIRING)) and n % int(shard[1]) == int(shard[0]):
+		await _probe({"id": WIRING, "tags": [], "risk": 1, "available_stages": [3]}, WIRING, 0)
 	print("[PROBE] DONE %.1f초" % (float(Time.get_ticks_msec() - t0) / 1000.0))
 	get_tree().quit()
 
