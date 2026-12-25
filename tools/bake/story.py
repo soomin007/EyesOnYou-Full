@@ -36,30 +36,39 @@ LANDBOX = [-24, 240, 1328, 504]                                    # 결말의 �
 BAND = [-24, 84, 1328, 500]                                        # 처리 화면에서 그림이 보이는 띠. 위의 제목과 아래의 선택지 뒤는 그늘이 덮는다
 NEAR = [340, 150, 600, 340]                                        # 두 눈의 빛이 닿는 데
 
+CASE = [448, 16, 384, 436]                                         # 운반함과 여닫는 뚜껑이 지나는 자리
+SHADE = [-24, -24, 872, 612]                                       # 뚜껑의 그늘이 지나는 작업대
+KILN = [340, 150, 600, 350]                                        # 소각로의 아가리로 보이는 굴
+SHUT = 23                                                          # 뚜껑이 다 닫힌 장의 번호(StoryScene.gd 와 같다)
+
 # 이름 → (StoryScene.gd 의 page, 눈의 자리(SEEN 과 같다), 굽는 그림들)
 PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
     "drive": (0, (464.0, 264.0), [
         {"name": "card", "box": [0, 0, *CARD], "scale": 0.5, "spp": 256, "see": ["table", "drive"], "lights": LAMP | SKY},
         {"name": "led", "box": [0, 0, *CARD], "scale": 0.25, "spp": 256, "see": ["table", "drive"], "lights": EYE2},
     ]),
-    "disposal_extract": (1, (900.0, 232.0), [
-        {"name": "all", "box": BAND, "scale": 1.5, "see": ["room", "bench", "case", "drive"], "lights": LAMP | SKY | MOON, "far": 26000.0},
-        {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["bench", "case", "drive"], "lights": EYE},
+    "disposal_extract": (1, (640.0, 330.0), [
+        {"name": "desk", "box": ALL, "scale": 1.5, "see": ["bench"], "lights": LAMP | SKY, "phase": -2},
+        {"name": "bare", "box": SHADE, "scale": 0.25, "spp": 96, "see": ["bench"], "lights": LAMP | SKY, "phase": -2},
+        {"name": "thing", "box": CASE, "scale": 1.5, "spp": 96, "see": ["case", "lid", "drive"], "lights": LAMP | SKY, "phase": 0},
+        {"name": "eye", "box": CASE, "scale": 0.75, "spp": 128, "see": ["case", "lid", "drive", "thread"], "lights": EYE, "phase": 0},
+        *({"name": f"f{i:02d}", "box": CASE, "scale": 1.0, "see": ["case", "lid", "drive", "thread"], "lights": LAMP | SKY | EYE, "phase": i} for i in range(SHUT + 1)),
+        *({"name": f"s{i:02d}", "box": SHADE, "scale": 0.25, "spp": 96, "see": ["bench"], "lights": LAMP | SKY, "phase": i} for i in range(SHUT + 1)),
     ]),
     "disposal_destroy": (2, (640.0, 226.0), [
-        {"name": "inside", "box": [364, 150, 552, 320], "scale": 1.5, "spp": 128, "see": ["inside"], "lights": LAMP},
-        {"name": "drive", "box": [520, 220, 240, 160], "scale": 1.5, "spp": 128, "see": ["drive"], "lights": LAMP},
-        {"name": "eye", "box": [520, 220, 240, 160], "scale": 0.75, "spp": 128, "see": ["drive"], "lights": EYE},
-        {"name": "front", "box": BAND, "scale": 1.5, "see": ["front"], "lights": LAMP | GLOW | SKY},
+        *({"name": f"inside{i}", "box": KILN, "scale": 1.5, "spp": 128, "see": ["inside"], "lights": LAMP | (GLOW if i else 0), "phase": i} for i in (0, 1)),
+        *({"name": f"drive{i}", "box": [530, 230, 220, 148], "scale": 1.5, "spp": 128, "see": ["drive"], "lights": LAMP | SKY | (GLOW if i else 0), "phase": i} for i in (0, 1, 2)),
+        *({"name": f"front{i}", "box": ALL, "scale": 1.5, "see": ["front"], "lights": LAMP | SKY | (GLOW if i else 0), "phase": i} for i in (0, 1)),
+        {"name": "eye", "box": [530, 230, 220, 148], "scale": 0.75, "spp": 128, "see": ["drive", "thread"], "lights": EYE, "phase": 0},
     ]),
     "disposal_conceal": (3, (600.0, 196.0), [
         {"name": "all", "box": BAND, "scale": 1.5, "see": ["chest", "drive"], "lights": LAMP | SKY},
-        {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["chest", "drive"], "lights": EYE},
+        {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["chest", "drive", "thread"], "lights": EYE},
     ]),
     "disposal_leave": (4, (560.0, 300.0), [
         {"name": "all", "box": BAND, "scale": 1.5, "see": ["hall", "stand", "lamp", "drive", "who"], "lights": LAMP | SKY | MOON, "who": 1, "far": 26000.0},
         {"name": "cone", "box": BAND, "scale": 0.5, "spp": 192, "see": ["hall", "stand", "drive"], "lights": LAMP, "fog": 0.0008, "fog_lights": LAMP, "room": FULL, "air": True, "far": 2400.0},
-        {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["stand", "drive"], "lights": EYE},
+        {"name": "eye", "box": NEAR, "scale": 0.75, "spp": 128, "see": ["stand", "drive", "thread"], "lights": EYE},
     ]),
     "end_extract_hi": (10, (700.0, 424.0), [
         {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 48, "see": ["far"], "lights": SKY, "far": 110000.0},
@@ -212,26 +221,122 @@ def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
 
 
+def film(name: str, shots: list[Pic], cols: int, reel: list, **more) -> Pic:
+    """차례로 넘기는 그림들을 판 하나에 줄지어 담는다. reel 은 [진행(0~1), 몇째 장]의 목록이고, 게임은 이웃한 두 장을 섞어 보인다"""
+    h, w = shots[0].rgb.shape[:2]
+    rows = -(-len(shots) // cols)
+    out = Pic.__new__(Pic)
+    out.rgb = np.zeros((h * rows, w * cols, 3), np.float32)
+    out.al = np.zeros((h * rows, w * cols, 1), np.float32)
+    for i, q in enumerate(shots):
+        y, x = i // cols * h, i % cols * w
+        out.rgb[y:y + h, x:x + w] = q.rgb
+        out.al[y:y + h, x:x + w] = 1.0 if q.al is None else q.al
+    out.name, out.layer, out.kind, out.quality = name, "near", "film", shots[0].quality
+    out.at, out.size, out.more = shots[0].at, shots[0].size, {"film": [cols, rows, len(shots)], "reel": reel, **more}
+    return out
+
+
+def curve(keys: list, p: float) -> list[float]:
+    """[[진행, 값...], ...]을 곧은 선으로 이어 p 에서의 값들을 얻는다. BakedSheet.gd 의 _at 과 같다"""
+    was = keys[0]
+    for e in keys:
+        if e[0] >= p:
+            u = 0.0 if e[0] <= was[0] else (p - was[0]) / (e[0] - was[0])
+            return [a + (b - a) * u for a, b in zip(was[1:], e[1:])]
+        was = e
+    return list(was[1:])
+
+
+def still(pics: list[Pic], p: float) -> list[Pic]:
+    """누르고 있는 정도가 p 일 때 보이는 그림들"""
+    out = []
+    for q in pics:
+        if q.rgb is None:
+            continue
+        n = Pic.__new__(Pic)
+        n.__dict__.update(q.__dict__)
+        if q.kind == "film":
+            cols, rows, many = q.more["film"]
+            f = min(curve(q.more["reel"], p)[0], many - 1.0)
+            h, w = q.rgb.shape[0] // rows, q.rgb.shape[1] // cols
+            pick = lambda img, i: img[i // cols * h:i // cols * h + h, i % cols * w:i % cols * w + w]      # noqa: E731
+            i, j = int(f), min(int(f) + 1, many - 1)
+            n.rgb, n.al = (pick(v, i) * (1.0 - f + i) + pick(v, j) * (f - i) for v in (q.rgb, q.al))
+            n.kind = "pic"
+        on = curve(q.more["on"], p)[0] if "on" in q.more else 1.0
+        if on <= 0.0:
+            continue
+        n.rgb = n.rgb * on
+        if n.kind != "light":
+            n.al = (np.ones(n.rgb.shape[:2] + (1,), np.float32) if n.al is None else n.al) * on
+        if "go" in q.more:
+            dx, dy = curve(q.more["go"], p)
+            n.at = [q.at[0] + dx, q.at[1] + dy]
+        out.append(n)
+    return out
+
+
 def disposal_extract() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.95, "halo": 0.16}
-    r = Raw("disposal_extract", "all")
-    c = r.c * r.al + morning(r, 232.0, 978.0, 1156.0) * (1.0 - r.al)
-    c = c + glare(c, r.scale, look)
-    return [Pic("all", r, bake.tone(c, look) * band(r), None, "near", quality=84), eyes("disposal_extract", c, r, look)]
+    desk, thing, eye, bare = (Raw("disposal_extract", n) for n in ("desk", "thing", "eye", "bare"))
+    c = desk.c * desk.al
+    pics = [Pic("desk", desk, bake.tone(c + glare(c, desk.scale, look), look), None, "near", quality=80)]
+    # 뚜껑이 작업대에 드리운 그늘. 뚜껑이 있을 때와 없을 때의 빛을 견준 검은 그림이다
+    dim, x, y = [], *bare.grid()
+    edge = (ramp(x - bare.x, 0.0, 24.0) * ramp(bare.x + bare.w / bare.scale - x, 0.0, 30.0) * ramp(bare.y + bare.h / bare.scale - y, 0.0, 30.0))[..., None]
+    soft = lambda r: bake.tone(cv2.GaussianBlur(r.c, (0, 0), 0.7), look) @ bake.LUM      # noqa: E731
+    lit = np.maximum(soft(bare), 1e-3)
+    for i in range(SHUT + 1):
+        r = Raw("disposal_extract", f"s{i:02d}")
+        al = np.clip((1.0 - soft(r) / lit - 0.02) / 0.98, 0.0, 1.0)[..., None].astype(np.float32) * edge
+        dim.append(Pic("", r, np.zeros(al.shape[:2] + (3,), np.float32), al, "near", quality=60))
+    reel = [[0.0, 0.0], [0.04, 0.0], [0.45, 7.0], [0.78, SHUT - 4.0], [0.86, SHUT - 4.0], [0.97, SHUT], [1.0, SHUT]]
+    pics.append(film("shade", dim, 6, reel))
+    pics.append(cut_out("thing", thing, look, quality=86, on=[[0.0, 1.0], [0.06, 1.0], [0.07, 0.0]]))
+    glow = eyes("disposal_extract", thing.c * thing.al, thing, look)
+    glow.more["on"] = [[0.0, 1.0], [0.04, 0.0]]
+    pics.append(glow)
+    pics.append(film("lid", [cut_out("", Raw("disposal_extract", f"f{i:02d}"), look, quality=74) for i in range(SHUT + 1)], 6, reel, on=[[0.0, 0.0], [0.04, 1.0]]))
+    return pics
+
+
+FLAME = [350, 146, 580, 316]                                       # 불길이 오르는 자리. 아가리 밖은 앞벽이 가린다
+
+
+def blaze() -> list[tuple[np.ndarray, np.ndarray]]:
+    """불길의 그림들(빛, 가리는 정도). 푸는 데 몇 초가 걸리므로 날것 옆에 담아 둔다"""
+    import burn
+    to = acts.raw_dir("disposal_destroy") / "blaze.npz"
+    n, size = 40, (FLAME[2] // 2, FLAME[3] // 2)
+    if not to.exists() or to.stat().st_mtime < Path(burn.__file__).stat().st_mtime:
+        glow, veil = burn.blaze(*size, n, 0.055, [[0.0, 0.0], [0.30, 0.30], [0.75, 0.85], [1.2, 1.35], [2.4, 1.3]])
+        np.savez(to, glow=glow.astype(np.float16), veil=veil.astype(np.float16))
+    d = np.load(to)
+    return list(zip(d["glow"].astype(np.float32), d["veil"].astype(np.float32)))
 
 
 def disposal_destroy() -> list[Pic]:
-    look = {**NIGHT, "exposure": 1.7, "halo": 0.14}
-    inside, thing, front = (Raw("disposal_destroy", n) for n in ("inside", "drive", "front"))
-    c = inside.c * inside.al
-    _, y = front.grid()
-    front.al = np.where((y > front.y + front.h / front.scale - 2.0)[..., None], 1.0, front.al)
-    lid = cut_out("front", front, look, quality=84)
-    lid.rgb = lid.rgb * band(front)
-    return [Pic("inside", inside, bake.tone(c + glare(c, inside.scale, look), look), None, "near", quality=82),
-            Fire("back", (640.0, 436.0), (470.0, 262.0), seed=3.0, wide=1.06, fine=1.10, tall=1.22, ember=1.0),
-            cut_out("drive", thing, look, quality=88), eyes("disposal_destroy", thing.c, thing, look),
-            Fire("lick", (640.0, 437.0), (450.0, 104.0), seed=8.0, wide=1.04, fine=0.52, tall=0.92, ember=0.0), lid]
+    look = {**NIGHT, "exposure": 1.8, "halo": 0.16}
+    raw = {n: Raw("disposal_destroy", n) for n in ("inside0", "inside1", "drive0", "drive1", "drive2", "front0", "front1", "eye")}
+    pics = []
+    for n, on in (("inside0", None), ("inside1", [[0.0, 0.0], [0.15, 0.0], [0.90, 1.0]])):
+        r = raw[n]
+        c = r.c * r.al
+        pics.append(Pic(n, r, bake.tone(c + glare(c, r.scale, look), look), None, "near", quality=82, **({"on": on} if on else {})))
+    for n, on in (("drive0", None), ("drive2", [[0.0, 0.0], [0.30, 0.0], [0.66, 1.0]]), ("drive1", [[0.0, 0.0], [0.62, 0.0], [0.94, 1.0]])):
+        pics.append(cut_out(n, raw[n], look, quality=86, **({"on": on} if on else {})))
+    glow = eyes("disposal_destroy", raw["drive0"].c, raw["drive0"], look)
+    glow.more["on"] = [[0.0, 1.0], [0.45, 1.0], [0.60, 1.5], [0.84, 0.0]]
+    pics.append(glow)
+    shots = []
+    for light, veil in blaze():
+        r = outside(*(float(v) for v in FLAME), 0.5)
+        shots.append(Pic("", r, bake.tone(light, look), veil[..., None], "near", quality=70))
+    pics.append(film("blaze", shots, 8, [[0.0, 0.0], [0.10, 4.0], [1.0, 23.0], [2.0, 39.0]], on=[[0.0, 0.0], [0.10, 0.0], [0.16, 1.0]]))
+    for n, on in (("front0", None), ("front1", [[0.0, 0.0], [0.15, 0.0], [0.90, 1.0]])):
+        pics.append(cut_out(n, raw[n], look, quality=80, **({"on": on} if on else {})))
+    return pics
 
 
 def disposal_conceal() -> list[Pic]:
@@ -391,7 +496,7 @@ MAKE = {"sentinel": sentinel, "rival_old": rival_old, "end_truth": truth, "end_c
 
 
 def cmd_view(a: argparse.Namespace) -> int:
-    return acts.show(MAKE[a.what](), a, (232, 132) if a.what == "drive" else (1280, 720))
+    return acts.show(still(MAKE[a.what](), a.at), a, (232, 132) if a.what == "drive" else (1280, 720))
 
 
 def home(what: str) -> Path:
@@ -419,6 +524,7 @@ def main() -> int:
     v.add_argument("--scale", type=float, default=1.0)
     v.add_argument("--crop", default="")
     v.add_argument("--gain", type=float, default=1.0)
+    v.add_argument("--at", type=float, default=0.0, help="누르고 있는 정도(0 ~ 1)")
     v.set_defaults(fn=cmd_view)
     k = sp.add_parser("pack")
     k.add_argument("what", choices=list(PAGES))

@@ -10,6 +10,8 @@ extends "res://tools/bake/StreetTracer.gd"
 const PARTS: Array[String] = ["HEAD", "TORSO", "COWL", "BELT", "LEG", "BOOT", "SLEEVE", "PAULDRON", "HAND", "GUN", "PACK", "TAIL"]
 const BODY: int = 64           # 도형 번호. 상자 하나가 격자 전체다
 const SKIN: int = 60           # 재질 번호
+const DRIVE: int = 65          # 드라이브의 모양(gl/shape_drive.comp)과 재질(gl/matter_drive.comp)의 번호
+const DRIVE_SKIN: int = 61
 const VOXEL: float = 0.34      # 격자 한 칸의 크기(px). 그림의 화소 하나가 0.53px 이다. 작게 세운 몸은 칸도 그만큼 작게 한다(fine)
 const CELLS: float = 90.0e6     # 격자의 칸이 이보다 많아지면 칸을 키운다. 한 칸이 6바이트다
 const SLAB: int = 6            # 한 번에 재는 켜의 수
@@ -47,10 +49,13 @@ func _read(piece: String) -> String:
 		"shape_street":
 			text = _into(text, "float street_shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {", "	if (ty == %d) return texture(agent_near, p / (2.0 * h) + 0.5).r * 0.92;" % BODY,
 				"layout(set = 0, binding = 15) uniform sampler3D agent_near;\nlayout(set = 0, binding = 16) uniform sampler3D agent_look;")
+			text = _into(text, "float street_shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {", "	if (ty == %d) return drive_any(p / a.x, int(a.y + 0.5)) * a.x * 0.94;" % DRIVE, _read("shape_drive"))
 		"matter_street":
 			text = _into(text, "void street(uint mt, uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s) {",
 				"	if (mt == %du) { agent_skin(i, lp, b, s); return; }" % SKIN, SKIN_CODE)
-			text = _into(text, "vec3 street_plain(uint mt, vec3 c, vec4 b) {", "	if (mt == %du) return vec3(0.16, 0.17, 0.19);" % SKIN, "")
+			text = _into(text, "vec3 street_plain(uint mt, vec3 c, vec4 b) {", "	if (mt == %du) return vec3(0.16, 0.17, 0.19);\n	if (mt == %du) return c * 0.45;" % [SKIN, DRIVE_SKIN], "")
+			text = _into(text, "void street(uint mt, uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s) {",
+				"	if (mt == %du) { drive_skin(i, lp, wp, wn, edge, seed, b, wear, s); return; }" % DRIVE_SKIN, _read("matter_drive"))
 	return text
 
 # 함수 head 의 앞에 before 를, 그 첫 줄에 line 을 끼운다.

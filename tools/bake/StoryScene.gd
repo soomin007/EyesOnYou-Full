@@ -11,7 +11,7 @@ extends "res://tools/bake/ActsScene.gd"
 # 드라이브는 어느 화면에서나 _drive 하나로 짓는다. 앞판(z 0)이 화면과 나란하면 눈이 어디에 있어도 같은 자리에 같은 크기로 보이므로,
 # 처리 화면은 장마다 눈을 달리 두어도 드라이브의 앞판이 어긋나지 않는다.
 
-const SEEN: Array[Vector2] = [Vector2(464.0, 264.0), Vector2(900.0, 232.0), Vector2(640.0, 226.0), Vector2(600.0, 196.0), Vector2(560.0, 300.0)]
+const SEEN: Array[Vector2] = [Vector2(464.0, 264.0), Vector2(640.0, 330.0), Vector2(640.0, 226.0), Vector2(600.0, 196.0), Vector2(560.0, 300.0)]
 const LAST_SEEN: Array[Vector2] = [Vector2(700.0, 424.0), Vector2(700.0, 424.0), Vector2(700.0, 420.0), Vector2(700.0, 420.0), Vector2(850.0, 398.0), Vector2(780.0, 404.0),
 	Vector2(700.0, 360.0), Vector2(700.0, 360.0), Vector2(720.0, 432.0), Vector2(720.0, 432.0), Vector2(640.0, 400.0)]      # 결말의 눈
 const CYAN := Color(0.13, 0.76, 1.0)
@@ -50,14 +50,17 @@ func _soft(from: Vector3, to: Vector3, wide: float, e: float, col: Color, group:
 	k.rect_light(from, u * wide, d.cross(u).normalized() * wide, d, col, e * from.distance_squared_to(to) / (4.0 * wide * wide), 50.0, 84.0, group)
 
 # ── 드라이브 ──────────────────────────────────────────────
-# 서버에서 뽑아 손에 들고 나올 수 있게 만든 튼튼한 상자다. 단위는 처리 화면의 1px 이고 너비 192, 높이 116, 깊이 140 이다. 원점은 앞판의 가운데다.
-# 앞판의 어두운 유리 너머에 VEIL 의 두 눈이 켜진다. 아래에는 서버에 꽂히던 금빛 단자와 작은 상태등이 있다.
+# 서버에서 뽑아 손에 쥐고 나올 수 있는 납작한 쇠 카트리지다. 단위는 처리 화면의 1px 이고 너비 192, 높이 116, 두께 24 다. 원점은 앞판의 가운데다.
+# 모양과 겉은 gl/shape_drive.comp 와 gl/matter_drive.comp 에 있다. 얼굴도 손잡이도 없다. 가운데의 좁은 틈 속에 VEIL 의 천과 같은 올이 촘촘히 늘어져 있다.
+# 꺼진 올은 _drive 가 걸고 빛나는 올은 _lit 이 건다. 빛나는 올만 다른 층에 담아야 게임에서 숨 쉬게 할 수 있다.
 
 var org := Vector3.ZERO
 var turn := Basis.IDENTITY
 var big: float = 1.0
 
 const SHELL := Color(0.088, 0.098, 0.114)
+const SLIT_Y: float = -3.0       # 틈의 가운데
+const GOLD := Color(0.80, 0.55, 0.23)
 
 func _to(v: Vector3) -> Vector3:
 	return org + turn * (v * big)
@@ -82,59 +85,65 @@ func _dglow(at_: Vector3, half: Vector3, col: Color, power: float) -> void:
 	k.put(Kit.S.BALL, _to(at_), half * big, Kit.M.LAMP, {"quat": turn.get_rotation_quaternion(), "tint": col, "b": Vector4(power, 0.0, 0.0, 0.0)})
 	k.kind = keep
 
-# seen 은 두 눈의 밝기(0 이면 유리가 꺼져 있다), led 는 상태등의 밝기
-func _drive(seen: float, led: float) -> void:
-	var rubber: Dictionary = {"tint": Color(0.030, 0.033, 0.038), "wear": 0.0, "round": 7.0, "b": Vector4(0.0, 0.0, 0.1, 0.0)}      # b 의 셋째 값이 0.1 이면 윗면에 먼지가 앉지 않는다
-	var iron: Dictionary = {"tint": Color(0.30, 0.31, 0.32), "wear": 0.3, "b": Vector4(-0.8, 0.0, 0.0, 0.0)}      # 녹슬지 않은 쇠
-	_db(Vector3(-90.0, -53.0, -137.0), Vector3(90.0, 53.0, -3.0), Kit.M.PLAIN, {"tint": Color(0.012, 0.013, 0.015)})
-	_db(Vector3(-96.0, -58.0, -26.0), Vector3(96.0, 58.0, 0.0), Kit.M.PAINT, {"tint": SHELL * 1.12, "wear": 0.34, "round": 9.0, "seed": 11})
-	_db(Vector3(-95.0, -57.0, -140.0), Vector3(95.0, 57.0, -29.0), Kit.M.PAINT, {"tint": SHELL, "wear": 0.34, "round": 9.0, "seed": 12})
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			var c := Vector3(84.0 * float(sx), 46.0 * float(sy), 0.0)
-			for e in [[-35.0, 3.5], [-143.0, -112.0]]:      # 앞뒤의 네 귀를 감싼 고무
-				_db(c + Vector3(-15.0, -15.0, float(e[0])), c + Vector3(15.0, 15.0, float(e[1])), Kit.M.PAINT, rubber)
-			_dr(c + Vector3(0.0, 0.0, 2.0), c + Vector3(0.0, 0.0, 5.0), 4.2, Kit.M.STEEL, iron)
-			_dr(c + Vector3(0.0, 0.0, 4.6), c + Vector3(0.0, 0.0, 5.3), 2.0, Kit.M.PLAIN, {"tint": Color(0.01, 0.01, 0.012)})
-	# 유리와 둘레의 테
-	var rim: Dictionary = {"tint": Color(0.050, 0.055, 0.064), "wear": 0.25, "r": 1.6}
-	_db(Vector3(-71.0, -34.0, -2.0), Vector3(71.0, -27.0, 5.0), Kit.M.PAINT, rim)
-	_db(Vector3(-71.0, 27.0, -2.0), Vector3(71.0, 34.0, 5.0), Kit.M.PAINT, rim)
-	_db(Vector3(-71.0, -27.0, -2.0), Vector3(-64.0, 27.0, 5.0), Kit.M.PAINT, rim)
-	_db(Vector3(64.0, -27.0, -2.0), Vector3(71.0, 27.0, 5.0), Kit.M.PAINT, rim)
-	_db(Vector3(-64.0, -27.0, -2.0), Vector3(64.0, 27.0, 1.0), Kit.M.PANE, {"tint": Color(0.02, 0.022, 0.026), "b": Vector4(0.0, 0.0, 0.10, 1.0), "r": 0.1})
-	if seen > 0.0:
-		for sx in [-1.0, 1.0]:
-			_dglow(Vector3(17.0 * float(sx), 0.0, 1.0), Vector3(6.4, 10.6, 1.8), CYAN, 1.9 * seen)
-			_dglow(Vector3(17.0 * float(sx), 0.0, 2.0), Vector3(3.6, 7.4, 1.8), Color(0.62, 0.95, 1.0), 2.6 * seen)
-			k.ball_light(_to(Vector3(17.0 * float(sx), 0.0, 9.0)), 6.0 * big, CYAN, 11.0 * seen, G.EYE)
-	# 단자와 상태등
-	_db(Vector3(-43.0, 38.5, -2.0), Vector3(43.0, 54.0, 0.8), Kit.M.PLAIN, {"tint": Color(0.010, 0.011, 0.013)})
-	for i in 9:
-		var x: float = -38.0 + 8.8 * float(i)
-		_db(Vector3(x, 41.0, 0.0), Vector3(x + 4.8, 51.0, 2.2), Kit.M.STEEL, {"tint": Color(0.80, 0.54, 0.22), "r": 0.5})
-	_dr(Vector3(57.0, 45.0, -1.0), Vector3(57.0, 45.0, 1.6), 5.0, Kit.M.STEEL, {"tint": Color(0.16, 0.165, 0.17)})
-	if led > 0.0:
-		_dglow(Vector3(57.0, 45.0, 1.6), Vector3(3.4, 3.4, 2.0), AMBER, 5.0 * led)
-		k.ball_light(_to(Vector3(57.0, 45.0, 8.0)), 3.0 * big, AMBER, 26.0 * led, G.EYE2)
+# seen 은 틈에서 새어 나와 둘레에 닿는 빛의 밝기(0 이면 꺼져 있다), led 는 상태등의 밝기, hot 은 달아오른 정도, soot 는 그을음의 몫이다
+func _drive(seen: float, led: float, hot: float = 0.0, soot: float = 0.0) -> void:
+	k.put(Tracer.DRIVE, _to(Vector3(0.0, 0.0, -12.0)), Vector3(96.0, 58.0, 12.0) * big, Tracer.DRIVE_SKIN,
+		{"quat": turn.get_rotation_quaternion(), "a": Vector4(big, 0.0, 0.0, 0.0), "tint": Color(0.385, 0.392, 0.405), "wear": 0.62, "seed": 11, "b": Vector4(hot, soot, 0.0, 0.0)})
+	if big < 0.3:      # 결말에서는 손톱만 하게 보인다. 올을 낱낱이 걸지 않고 빛나는 줄 하나로 둔다
+		if seen > 0.0:
+			var keep: int = k.kind
+			k.kind = Kit.LENS
+			_db(Vector3(-57.0, SLIT_Y - 6.0, -4.0), Vector3(57.0, SLIT_Y + 6.0, 1.0), Kit.M.LAMP, {"tint": Color(0.30, 0.86, 1.0), "b": Vector4(1.9 * seen, 0.0, 0.0, 0.0), "r": 0.0})
+			k.kind = keep
 	else:
-		k.put(Kit.S.BALL, _to(Vector3(57.0, 45.0, 1.6)), Vector3(3.4, 3.4, 2.0) * big, Kit.M.PLAIN, {"tint": Color(0.10, 0.052, 0.018)})
-	# 윗면. 접히는 손잡이와 열을 내보내는 살, 글을 지운 이름표
-	var z: float = -74.0
-	for sx in [-1.0, 1.0]:
-		_db(Vector3(46.0 * float(sx) - 8.0, -65.0, z - 10.0), Vector3(46.0 * float(sx) + 8.0, -56.0, z + 10.0), Kit.M.PAINT, {"tint": SHELL * 0.7, "wear": 0.4, "r": 1.6})
-		_dr(Vector3(46.0 * float(sx) - 10.0, -61.5, z), Vector3(46.0 * float(sx) + 10.0, -61.5, z), 2.6, Kit.M.STEEL, iron)
-		for i in 5:
-			var x: float = 60.0 * float(sx) + 6.4 * float(i) * float(sx)
-			_db(Vector3(x - 1.5, -62.0, -132.0), Vector3(x + 1.5, -56.0, -38.0), Kit.M.PAINT, {"tint": SHELL * 0.8, "wear": 0.4, "r": 0.8, "seed": 20 + i})
-		for i in 6:
-			_db(Vector3(minf(94.0 * float(sx), 99.0 * float(sx)), -30.0 + 11.0 * float(i), -106.0), Vector3(maxf(94.0 * float(sx), 99.0 * float(sx)), -27.0 + 11.0 * float(i), -40.0), Kit.M.PAINT, {"tint": SHELL * 0.8, "wear": 0.4, "r": 0.8, "seed": 30 + i})
-	st.run([_to(Vector3(-46.0, -58.0, z)), _to(Vector3(-46.0, -71.0, z)), _to(Vector3(46.0, -71.0, z)), _to(Vector3(46.0, -58.0, z))], 3.8 * big, {"bend": 9.0 * big, "mat": Kit.M.STEEL, "tint": Color(0.26, 0.27, 0.28), "wear": 0.3, "b": Vector4(-0.8, 0.0, 0.0, 0.0)})
-	_dr(Vector3(-27.0, -71.0, z), Vector3(27.0, -71.0, z), 5.8, Kit.M.RUBBER, {"tint": Color(0.032, 0.035, 0.040)})
-	_db(Vector3(-38.0, -57.8, -56.0), Vector3(38.0, -56.4, -34.0), Kit.M.PLAIN, {"tint": Color(0.36, 0.37, 0.36), "r": 0.3})
-	for e in [[-33.0, -51.0, 26.0], [-33.0, -45.0, 44.0], [-33.0, -39.0, 18.0]]:
-		_db(Vector3(float(e[0]), -58.1, float(e[1]) - 1.4), Vector3(float(e[0]) + float(e[2]), -57.4, float(e[1]) + 1.4), Kit.M.PLAIN, {"tint": Color(0.07, 0.075, 0.08), "r": 0.1})
-	_db(Vector3(18.0, -58.1, -52.0), Vector3(33.0, -57.4, -38.0), Kit.M.PLAIN, {"tint": Color(0.09, 0.095, 0.10), "r": 0.1})
+		var d: RandomNumberGenerator = st.dice(Vector3(5.0, 8.0, 1.0))
+		var x: float = -61.0
+		while x < 61.0:      # 꺼진 올. 두 겹으로 촘촘하다
+			for z in [-15.5, -11.0]:
+				var r: float = d.randf_range(0.42, 0.74)
+				var lean: float = d.randf_range(-1.1, 1.1)
+				k.bar(Kit.S.CYL, _to(Vector3(x - lean, SLIT_Y - 5.0, float(z) + d.randf_range(-1.6, 1.6))), _to(Vector3(x + lean, SLIT_Y + 5.0, float(z) + d.randf_range(-1.6, 1.6))), r * big, r * big, Kit.M.PLAIN, {"tint": Color(0.045, 0.118, 0.138) * d.randf_range(0.6, 1.4), "b": Vector4(0.0, 0.8, 0.0, 0.0)})
+			x += d.randf_range(1.05, 1.75)
+	if seen > 0.0:      # 틈의 아가리에서 새는 빛. 올이 몰린 데가 밝다
+		for e in [[-48.0, 0.6], [-24.0, 1.3], [0.0, 0.8], [24.0, 1.1], [48.0, 0.7]]:
+			k.rect_light(_to(Vector3(float(e[0]), SLIT_Y, -7.0)), turn.x * 12.0 * big, turn.y * 3.2 * big, turn.z, CYAN, 2.2 * seen * float(e[1]), 70.0, 89.0, G.EYE)
+	# 서버에 꽂히던 금빛 단자. 전원이 지나는 것은 길고 넓다
+	var fx: float = -56.0
+	for i in 12:
+		var wide: float = 7.0 if i < 2 or i == 11 else 4.4
+		_db(Vector3(fx, 47.2 if i < 2 or i == 11 else 48.8 + 0.8 * float(i % 2), -5.2), Vector3(fx + wide, 57.0, -3.5), Kit.M.STEEL, {"tint": GOLD, "r": 0.4, "wear": 0.0, "b": Vector4(-0.8, 0.0, 0.0, 0.0), "seed": 60 + i})
+		fx += wide + 2.2
+	# 작은 상태등
+	if led > 0.0:
+		_dglow(Vector3(56.0, 50.0, -2.6), Vector3(2.3, 2.3, 1.6), AMBER, 5.0 * led)
+		k.ball_light(_to(Vector3(56.0, 50.0, 3.0)), 2.2 * big, AMBER, 26.0 * led, G.EYE2)
+	else:
+		k.put(Kit.S.BALL, _to(Vector3(56.0, 50.0, -2.8)), Vector3(2.3, 2.3, 1.6) * big, Kit.M.PLAIN, {"tint": Color(0.10, 0.052, 0.018)})
+
+# 빛나는 올. 가는 올이 촘촘히 깔리고, 굵고 밝은 올 몇 가닥이 고르지 않게 섞여 그 앞을 지난다. 천의 주름처럼 몰린 데는 더 밝다
+func _lit(seen: float) -> void:
+	var d: RandomNumberGenerator = st.dice(Vector3(7.0, 3.0, 12.0))
+	var keep: int = k.kind
+	k.kind = Kit.LENS
+	var x: float = -60.6
+	while x < 60.6:
+		var fold: float = _fold(x)
+		_ray(d, x, -9.6 + 2.0 * fold, d.randf_range(0.26, 0.40), (0.05 + 0.42 * fold) * d.randf_range(0.3, 1.4) * seen, 0.7)
+		x += d.randf_range(1.2, 2.1)
+	x = -58.0
+	while x < 59.0:
+		var fold: float = _fold(x)
+		_ray(d, x, -6.6, d.randf_range(0.46, 0.80), (0.16 + 1.15 * fold) * d.randf_range(0.5, 1.35) * seen, 0.5)
+		x += d.randf_range(2.6, 7.6) * lerpf(1.35, 0.7, fold)
+	k.kind = keep
+
+func _fold(x: float) -> float:
+	return pow(0.5 + 0.5 * sin(x * 0.131 + 1.7 * sin(x * 0.041 + 2.0) + 0.9), 1.6)
+
+func _ray(d: RandomNumberGenerator, x: float, z: float, r: float, power: float, stray: float) -> void:
+	var lean: float = 0.9 * sin(x * 0.09 + 1.0) + d.randf_range(-stray, stray)
+	k.bar(Kit.S.CYL, _to(Vector3(x - lean, SLIT_Y - 5.0, z)), _to(Vector3(x + lean, SLIT_Y + 5.0, z + d.randf_range(-0.8, 0.8))), r * big, r * big, Kit.M.LAMP,
+		{"tint": CYAN.lerp(Color(0.72, 0.96, 1.0), clampf(power * 0.45, 0.0, 0.8)), "b": Vector4(power, 0.0, 0.0, 0.0)})
 
 # ── 0. 목표 카드 ──────────────────────────────────────────
 # 어두운 작업대에 놓인 드라이브를 비스듬히 위에서 본다. 유리는 꺼져 있고 상태등만 켜져 있다. 카드(232x132)의 네 배로 짓는다.
@@ -154,208 +163,181 @@ func _card() -> void:
 	st.skylight(-400.0, 1400.0, 200.0, 0.10, {"group": G.SKY})
 
 # ── 1. 반출 ───────────────────────────────────────────────
-# 운반 상자에 담긴 드라이브. 뒤로 열 걸음쯤 떨어진 벽에 짐이 드나드는 문이 열려 있고 아침 해가 그 문으로 낮게 들어온다.
-# 문 너머의 하늘과 산은 story.py 가 그려 넣는다. 드라이브의 너비를 30cm 로 보아 1m 가 640 이다.
+# 작업대를 바로 위에서 내려다본다. 드라이브 모양으로 파낸 완충재에 드라이브가 누워 있고, 운반함의 뚜껑은 위쪽 경첩에 걸려 열려 있다.
+# 새벽 해가 오른쪽의 낮은 창으로 들어와 운반함을 스치고 창살의 그림자가 작업대에 눕는다. 의뢰인에게 갈 꼬리표는 손잡이에 묶여 있다.
+# phase 는 뚜껑이 닫힌 정도다. 0 이면 열려 있고 SHUT 이면 다 닫혀 걸쇠까지 채운 것이며 -2 이면 뚜껑이 없다. story.py 가 한 장씩 구워 누르는 동안 넘긴다.
 
 const SUN := Color(1.0, 0.72, 0.42)
-const BENCH: float = 430.0       # 작업대의 윗면
-const GATE_Z: float = -6500.0    # 문이 난 벽
-const GROUND: float = 910.0
-
-func _gate_hole() -> Rect2:
-	var a := Vector2(_x(978.0, GATE_Z), _y(150.0, GATE_Z))
-	return Rect2(a, Vector2(_x(1156.0, GATE_Z) - a.x, GROUND - a.y))
+const DAWN := Color(1.0, 0.60, 0.30)
+const DAY := Vector3(0.815, 0.300, 0.495)      # 해가 있는 쪽
+const NEST := Vector3(640.0, 304.0, 0.0)       # 운반함의 가운데. 아가리가 z 0 이다
+const DESK_Z: float = -46.0
+const SHUT: int = 23
+const LATCH: int = 4                           # 마지막 몇 장에서는 뚜껑이 멎고 걸쇠가 눕는다
+const WIDE: float = 118.0                      # 다 열렸을 때의 각도
+const ALLOY := Color(0.215, 0.226, 0.244)
 
 func _case() -> void:
-	org = Vector3(640.0, 304.0, 0.0)
-	_as("room", _dock)
-	_as("bench", _bench)
-	_as("case", _carry_box)
+	org = NEST
+	var step_: int = clampi(phase, 0, SHUT)
+	var lid: float = WIDE * (1.0 - clampf(float(step_) / float(SHUT - LATCH), 0.0, 1.0))
+	var hook: float = 90.0 * clampf(float(step_ - (SHUT - LATCH)) / float(LATCH), 0.0, 1.0)
+	_as("bench", _desk)
+	_as("bench", _tag)
+	_as("case", _tray.bind(hook))
+	if phase != -2:      # 뚜껑이 없는 그림. 뚜껑이 작업대에 드리운 그늘을 따로 재는 데 쓴다
+		_as("lid", _lid.bind(lid))
+	else:
+		_as("lid", func() -> void: pass)
 	_as("drive", _drive.bind(1.0, 0.0))
-	# 문으로 든 아침 해. 바닥과 작업대를 낮게 스친다
-	var g: Rect2 = _gate_hole()
-	var from := Vector3(g.get_center().x + 700.0, g.position.y - 900.0, GATE_Z - 6000.0)
-	_soft(from, Vector3(760.0, BENCH, 40.0), 420.0, 4.0, SUN, G.LAMP)
-	_soft(Vector3(2500.0, -260.0, -520.0), Vector3(640.0, 304.0, 0.0), 200.0, 13.0, SUN, G.LAMP)      # 문빛이 옆벽에 튕겨 상자의 오른쪽에 닿는 몫
-	_soft(Vector3(1700.0, -500.0, 1200.0), Vector3(640.0, 330.0, 0.0), 300.0, 0.62, Color(1.0, 0.84, 0.66), G.SKY)
-	_soft(Vector3(-900.0, -300.0, 900.0), Vector3(640.0, 330.0, 0.0), 300.0, 0.52, Color(0.60, 0.77, 1.0), G.SKY)
-	_soft(Vector3(-600.0, -2300.0, -2600.0), Vector3(-900.0, 200.0, GATE_Z), 900.0, 0.17, Color(0.66, 0.80, 1.0), G.SKY)      # 뒷벽에 닿는 옅은 빛
-	_soft(Vector3(4300.0, -1500.0, -3300.0), Vector3(2600.0, 200.0, GATE_Z), 700.0, 0.20, Color(1.0, 0.86, 0.68), G.SKY)
-	k.rect_light(Vector3(g.get_center().x, g.get_center().y, GATE_Z + 40.0), Vector3(g.size.x * 0.5, 0.0, 0.0), Vector3(0.0, g.size.y * 0.5, 0.0), Vector3(0.0, 0.0, 1.0), Color(0.92, 0.92, 0.94), 3.4, 80.0, 89.0, G.MOON)      # 문밖의 하늘빛
+	_as("thread", _lit.bind(1.0))
+	_as("sash", _sash)
+	var aim := Vector3(800.0, 330.0, DESK_Z)
+	_spotlight(aim + DAY.normalized() * 2600.0, aim, 24.0, 6.4, DAWN, Vector2(13.0, 17.0))
+	_soft(Vector3(1500.0, 760.0, 1000.0), NEST, 260.0, 0.50, Color(1.0, 0.76, 0.55), G.SKY)      # 해가 닿은 벽에서 되돌아오는 빛
+	_soft(Vector3(-160.0, -620.0, 1500.0), NEST, 420.0, 0.54, Color(0.55, 0.72, 1.0), G.SKY)     # 아직 밤인 쪽의 하늘빛
+	_soft(Vector3(120.0, 420.0, 1280.0), NEST, 150.0, 0.16, Color(0.62, 0.78, 1.0), G.SKY)
 
-func _dock() -> void:
-	var g: Rect2 = _gate_hole()
-	var steel: Dictionary = {"tint": COLD * 0.9, "wear": 0.34, "r": 6.0, "b": Vector4(0.55, 0.0, 0.0, 0.0), "takes": true}
-	st.wall_with(-6500.0, 5200.0, -2600.0, GROUND + 60.0, GATE_Z, Kit.M.CONCRETE, {"tint": CONC * 0.62, "b": Vector4(1280.0, 860.0, 0.6, 0.5), "wear": 0.6, "r": 6.0, "seed": 5, "takes": true}, [g], 320.0)
-	# 벽에 댄 쇠판. 줄마다 이음매가 어긋난다
-	var d: RandomNumberGenerator = st.dice(Vector3(3.0, 7.0, 1.0))
-	for row in [[-1500.0, -700.0], [-690.0, -20.0], [-10.0, 560.0]]:
-		var x: float = -6400.0 + d.randf_range(0.0, 700.0)
-		while x < 5000.0:
-			var w: float = d.randf_range(760.0, 1500.0)
-			if x + w < g.position.x - 120.0 or x > g.end.x + 120.0:
-				k.block(Vector3(x, float(row[0]), GATE_Z), Vector3(x + w - 26.0, float(row[1]) - 14.0, GATE_Z + 26.0), Kit.M.PAINT, steel.merged({"tint": COLD * d.randf_range(0.62, 0.92), "seed": d.randi() % 90}, true))
-			x += w
-	# 문틀과 옆으로 밀어 연 문짝, 그것이 매달린 레일
-	var frame: Dictionary = {"tint": Color(0.110, 0.116, 0.128), "wear": 0.5, "r": 5.0}
-	for x in [g.position.x - 46.0, g.end.x]:
-		k.block(Vector3(float(x), g.position.y - 60.0, GATE_Z - 40.0), Vector3(float(x) + 46.0, GROUND, GATE_Z + 60.0), Kit.M.PAINT, frame)
-	k.block(Vector3(g.position.x - 46.0, g.position.y - 60.0, GATE_Z - 40.0), Vector3(g.end.x + 46.0, g.position.y, GATE_Z + 60.0), Kit.M.PAINT, frame)
-	k.block(Vector3(g.position.x - 1260.0, g.position.y - 130.0, GATE_Z + 50.0), Vector3(g.end.x + 160.0, g.position.y - 90.0, GATE_Z + 110.0), Kit.M.PAINT, frame)
-	k.block(Vector3(g.position.x - 1180.0, g.position.y - 80.0, GATE_Z + 66.0), Vector3(g.position.x - 60.0, GROUND - 26.0, GATE_Z + 104.0), Kit.M.PAINT, {"tint": Color(0.086, 0.098, 0.108), "wear": 0.6, "r": 5.0, "seed": 8, "takes": true})
-	for i in 4:
-		k.block(Vector3(g.position.x - 1130.0, g.position.y + 40.0 + 260.0 * float(i), GATE_Z + 104.0), Vector3(g.position.x - 110.0, g.position.y + 66.0 + 260.0 * float(i), GATE_Z + 124.0), Kit.M.PAINT, {"tint": Color(0.070, 0.080, 0.090), "wear": 0.6, "r": 4.0})
-	k.block(Vector3(-6500.0, GROUND, GATE_Z - 60.0), Vector3(5200.0, GROUND + 60.0, 900.0), Kit.M.CONCRETE, {"tint": CONC * 0.70, "b": Vector4(1900.0, 0.0, 0.5, 0.5), "wear": 0.6, "r": 0.0, "seed": 3, "takes": true})
-	# 기둥 둘과 벽 앞에 쌓아 둔 짐
-	for e in [[-1900.0, -4300.0], [-4100.0, -4300.0], [3300.0, -4300.0]]:
-		for q in [[-120.0, 120.0, 0.0, 34.0], [-22.0, 22.0, 34.0, 206.0], [-120.0, 120.0, 206.0, 240.0]]:
-			k.block(Vector3(float(e[0]) + float(q[0]), -2600.0, float(e[1]) + float(q[2])), Vector3(float(e[0]) + float(q[1]), GROUND, float(e[1]) + float(q[3])), Kit.M.PAINT, steel.merged({"tint": COLD * 0.66}, true))
-	for e in [[-3300.0, 560.0, 470.0, 0.0, 0], [-2700.0, 470.0, 430.0, 4.0, 1], [-3080.0, 430.0, 380.0, -7.0, 2], [2700.0, 520.0, 520.0, 3.0, 0]]:
-		var base_: float = GROUND if int(e[4]) != 2 else GROUND - 474.0
-		k.put(Kit.S.BOX, Vector3(float(e[0]), base_ - float(e[2]) * 0.5, -5700.0), Vector3(float(e[1]) * 0.5, float(e[2]) * 0.5, 230.0), Kit.M.WOOD if int(e[4]) != 1 else Kit.M.PAINT, {"rot": Vector3(0.0, float(e[3]), 0.0), "tint": Color(0.150, 0.118, 0.080) if int(e[4]) != 1 else Color(0.070, 0.082, 0.086), "wear": 0.7, "r": 5.0, "seed": 40 + int(e[4]), "takes": true})
+# 해와 작업대 사이의 창틀. 그림에는 들지 않고 빛만 자른다
+func _sash() -> void:
+	var w: Vector3 = DAY.normalized()
+	var u: Vector3 = Vector3(0.0, 0.0, 1.0).cross(w).normalized()      # 바닥과 나란한 쪽
+	var v: Vector3 = w.cross(u)
+	var at_: Vector3 = Vector3(800.0, 330.0, DESK_Z) + w * 760.0
+	var face := Basis(u, v, w).get_rotation_quaternion()
+	for e in [[-600.0, 0.0, 408.0, 700.0], [560.0, 0.0, 408.0, 700.0], [0.0, -412.0, 200.0, 300.0], [0.0, 466.0, 200.0, 300.0], [-46.0, 0.0, 7.0, 170.0], [0.0, 34.0, 196.0, 6.0]]:
+		k.put(Kit.S.BOX, at_ + u * float(e[0]) + v * float(e[1]), Vector3(float(e[2]), float(e[3]), 6.0), Kit.M.PLAIN, {"quat": face, "tint": Color(0.02, 0.02, 0.022), "r": 0.0})
 
-func _bench() -> void:
-	k.block(Vector3(-900.0, BENCH, -430.0), Vector3(2200.0, BENCH + 20.0, 340.0), Kit.M.PAINT, {"tint": Color(0.046, 0.050, 0.057), "wear": 0.36, "r": 3.0, "seed": 27, "takes": true, "b": Vector4(0.4, 0.0, 0.16, 0.0)})
-	k.block(Vector3(-900.0, BENCH + 20.0, -410.0), Vector3(2200.0, BENCH + 90.0, 322.0), Kit.M.PAINT, _paint(DARK, 0.6))
-	k.mark(Kit.K.SCUFF, Vector3(980.0, BENCH, 120.0), Vector2(240.0, 90.0), Kit.F.TOP, Color(0.04, 0.042, 0.045), 0.5, Vector4(9.0, 0.0, 0.0, 0.0))
+func _desk() -> void:
+	var steel: Dictionary = {"tint": Color(0.050, 0.056, 0.066), "wear": -0.4, "r": 1.6, "takes": true}
+	for e in [[-700.0, -500.0, 262.0, 560.0, 5], [266.0, -500.0, 1330.0, 560.0, 9], [1334.0, -500.0, 2100.0, 560.0, 3], [-700.0, 564.0, 2100.0, 1300.0, 7]]:
+		k.block(Vector3(float(e[0]), float(e[1]), DESK_Z - 14.0), Vector3(float(e[2]), float(e[3]), DESK_Z), Kit.M.PAINT, steel.merged({"seed": int(e[4])}, true))
+	for x in [244.0, 284.0, 1312.0]:
+		for y in [22.0, 200.0, 378.0, 540.0]:
+			k.put(Kit.S.BALL, Vector3(float(x), float(y), DESK_Z), Vector3(4.2, 4.2, 1.6), Kit.M.STEEL, {"tint": Color(0.13, 0.135, 0.145), "b": Vector4(-0.8, 0.0, 0.0, 0.0)})
 
-# 운반 상자. 드라이브 모양으로 파낸 완충재가 들어 있고 뚜껑은 뒤로 젖혀져 있다
-func _carry_box() -> void:
-	var shell := Color(0.100, 0.108, 0.120)
-	var a := Vector3(416.0, 350.0, -192.0)
-	var b := Vector3(864.0, BENCH, 44.0)
-	var hard: Dictionary = {"tint": shell, "wear": 0.42, "r": 3.0, "seed": 14}
-	k.block(Vector3(a.x, a.y, b.z - 11.0), b, Kit.M.PAINT, hard)
-	k.block(a, Vector3(b.x, b.y, a.z + 11.0), Kit.M.PAINT, hard)
-	k.block(a, Vector3(a.x + 11.0, b.y, b.z), Kit.M.PAINT, hard)
-	k.block(Vector3(b.x - 11.0, a.y, a.z), b, Kit.M.PAINT, hard)
-	k.block(Vector3(a.x - 3.0, a.y - 3.0, b.z - 14.0), Vector3(b.x + 3.0, a.y + 7.0, b.z + 4.0), Kit.M.STEEL, {"tint": Color(0.24, 0.25, 0.26), "wear": 0.3, "r": 2.0, "b": Vector4(-0.8, 0.0, 0.0, 0.0)})      # 아가리에 두른 쇠테
-	for x in [a.x - 3.0, b.x - 8.0]:
-		k.block(Vector3(float(x), a.y - 3.0, a.z), Vector3(float(x) + 11.0, a.y + 7.0, b.z), Kit.M.STEEL, {"tint": Color(0.24, 0.25, 0.26), "wear": 0.3, "r": 2.0, "b": Vector4(-0.8, 0.0, 0.0, 0.0)})
-	# 완충재. 드라이브의 둘레는 울퉁불퉁한 스펀지다
-	var foam: Dictionary = {"tint": Color(0.050, 0.054, 0.060), "r": 1.0}
-	k.block(Vector3(a.x + 11.0, 366.0, a.z + 11.0), Vector3(b.x - 11.0, b.y - 4.0, b.z - 11.0), Kit.M.PLAIN, foam)
-	for e in [[a.x + 11.0, 538.0], [742.0, b.x - 11.0]]:
-		k.block(Vector3(float(e[0]), 357.0, a.z + 11.0), Vector3(float(e[1]), 368.0, b.z - 11.0), Kit.M.PLAIN, foam)
-		var x: float = float(e[0]) + 13.0
-		while x < float(e[1]) - 6.0:
-			for i in 9:
-				k.put(Kit.S.BALL, Vector3(x + (6.0 if i % 2 == 1 else 0.0), 359.0, a.z + 24.0 + 24.0 * float(i)), Vector3(11.0, 9.0, 11.0), Kit.M.PLAIN, foam)
-			x += 25.0
-	# 뚜껑. 뒤 모서리의 경첩에 걸려 서른 도쯤 뒤로 누웠다
-	var hinge := Vector3(640.0, a.y - 1.0, a.z - 4.0)
-	var lean := Basis(Vector3.RIGHT, deg_to_rad(33.0))
-	var long_: float = 226.0
-	var lid := func(lo: Vector3, hi: Vector3, mat: int, o: Dictionary) -> void:
-		k.put(Kit.S.BOX, hinge + lean * ((lo + hi) * 0.5), (hi - lo) * 0.5, mat, o.merged({"quat": lean.get_rotation_quaternion()}))
-	lid.call(Vector3(-224.0, -long_, -34.0), Vector3(224.0, 0.0, -24.0), Kit.M.PAINT, hard)
-	for e in [[Vector3(-224.0, -long_, -34.0), Vector3(224.0, -long_ + 12.0, 0.0)], [Vector3(-224.0, -12.0, -34.0), Vector3(224.0, 0.0, 0.0)], [Vector3(-224.0, -long_, -34.0), Vector3(-212.0, 0.0, 0.0)], [Vector3(212.0, -long_, -34.0), Vector3(224.0, 0.0, 0.0)]]:
-		lid.call(e[0], e[1], Kit.M.PAINT, hard)
-	lid.call(Vector3(-212.0, -long_ + 12.0, -25.0), Vector3(212.0, -12.0, -16.0), Kit.M.PLAIN, foam)
-	for r in 7:
-		for c in 15:
-			var x: float = -196.0 + 28.0 * float(c) + (14.0 if r % 2 == 1 else 0.0)
-			if x < 204.0:
-				k.put(Kit.S.BALL, hinge + lean * Vector3(x, -long_ + 28.0 + 28.0 * float(r), -15.0), Vector3(13.0, 13.0, 9.0), Kit.M.PLAIN, foam.merged({"quat": lean.get_rotation_quaternion()}))
-	for x in [-150.0, 0.0, 150.0]:
-		k.bar(Kit.S.CYL, hinge + Vector3(float(x) - 26.0, 0.0, 0.0), hinge + Vector3(float(x) + 26.0, 0.0, 0.0), 5.0, 5.0, Kit.M.STEEL, {"tint": Color(0.22, 0.23, 0.24)})
-	# 앞의 걸쇠 둘과 손잡이
-	var bright: Dictionary = {"tint": Color(0.36, 0.37, 0.38), "wear": 0.3, "r": 1.6, "b": Vector4(-0.8, 0.0, 0.0, 0.0)}
-	for x in [507.0, 773.0]:
-		k.block(Vector3(float(x) - 21.0, 356.0, b.z), Vector3(float(x) + 21.0, 392.0, b.z + 5.0), Kit.M.STEEL, bright)
-		k.block(Vector3(float(x) - 15.0, 366.0, b.z + 4.0), Vector3(float(x) + 15.0, 388.0, b.z + 9.0), Kit.M.STEEL, bright)
-		k.bar(Kit.S.CYL, Vector3(float(x) - 21.0, 361.0, b.z + 6.0), Vector3(float(x) + 21.0, 361.0, b.z + 6.0), 3.6, 3.6, Kit.M.STEEL, bright)
-	for x in [596.0, 684.0]:
-		k.block(Vector3(float(x) - 9.0, 382.0, b.z), Vector3(float(x) + 9.0, 402.0, b.z + 9.0), Kit.M.PAINT, _paint(shell * 0.6, 0.5))
-	st.run([Vector3(596.0, 392.0, b.z + 8.0), Vector3(596.0, 410.0, b.z + 10.0), Vector3(684.0, 410.0, b.z + 10.0), Vector3(684.0, 392.0, b.z + 8.0)], 3.6, {"bend": 8.0, "mat": Kit.M.STEEL, "tint": Color(0.26, 0.27, 0.28), "b": Vector4(-0.8, 0.0, 0.0, 0.0)})
-	k.bar(Kit.S.CYL, Vector3(612.0, 410.0, b.z + 10.0), Vector3(668.0, 410.0, b.z + 10.0), 6.4, 6.4, Kit.M.RUBBER, {"tint": Color(0.035, 0.037, 0.040)})
-	for sx in [-1.0, 1.0]:      # 앞의 두 모서리를 감싼 고무
-		var x: float = 640.0 + 217.0 * float(sx)
-		k.put(Kit.S.PLATES, Vector3(x, 392.0, b.z - 6.0), Vector3(13.0, 38.0, 15.0), Kit.M.PAINT, {"tint": Color(0.030, 0.033, 0.038), "r": 7.0, "a": Vector4(76.1, 0.0, 0.0, 0.0), "wear": 0.0, "b": Vector4(0.0, 0.0, 0.1, 0.0)})
+func _alloy(what: int, at_: Vector3, half: Vector3, q: Quaternion, seed_: int) -> void:
+	k.put(Tracer.DRIVE, at_, half, Tracer.DRIVE_SKIN, {"quat": q, "a": Vector4(1.0, float(what), 0.0, 0.0), "tint": ALLOY, "wear": 0.5, "seed": seed_})
+
+# 운반함의 몸. 앞쪽(아래)에 걸쇠 둘과 손잡이가 있다. hook 은 걸쇠가 일어선 각도다
+func _tray(hook: float) -> void:
+	_alloy(1, NEST, Vector3(153.0, 111.0, 47.0), Quaternion.IDENTITY, 21)
+	var dark: Dictionary = {"tint": Color(0.040, 0.043, 0.050), "wear": 0.0, "r": 1.4, "b": Vector4(-0.8, 0.0, 0.0, 0.0)}
+	var bright: Dictionary = {"tint": Color(0.30, 0.31, 0.33), "wear": 0.0, "r": 1.2, "b": Vector4(-0.8, 0.0, 0.0, 0.0)}
+	var front: float = NEST.y + 110.0
+	for sx in [-1.0, 1.0]:
+		var x: float = NEST.x + 92.0 * float(sx)
+		k.block(Vector3(x - 17.0, front - 1.0, -30.0), Vector3(x + 17.0, front + 4.0, -5.0), Kit.M.STEEL, dark)
+		k.bar(Kit.S.CYL, Vector3(x - 15.0, front + 6.0, -9.0), Vector3(x + 15.0, front + 6.0, -9.0), 2.6, 2.6, Kit.M.STEEL, bright)
+		var up := Basis(Vector3.RIGHT, deg_to_rad(hook))
+		k.put(Kit.S.PLATES, Vector3(x, front + 6.0, -9.0) + up * Vector3(0.0, 15.0, 0.0), Vector3(13.0, 14.0, 1.7), Kit.M.STEEL, bright.merged({"quat": up.get_rotation_quaternion(), "a": Vector4(28.05, 0.0, 0.0, 0.0), "r": 1.5}, true))
+		k.put(Kit.S.BOX, Vector3(x, front + 6.0, -9.0) + up * Vector3(0.0, 25.0, 1.4), Vector3(9.0, 1.0, 0.8), Kit.M.STEEL, dark.merged({"quat": up.get_rotation_quaternion()}, true))
+		k.block(Vector3(NEST.x + 40.0 * float(sx) - 7.0, front - 1.0, -32.0), Vector3(NEST.x + 40.0 * float(sx) + 7.0, front + 8.0, -16.0), Kit.M.STEEL, dark)
+		k.bar(Kit.S.CYL, Vector3(NEST.x + 92.0 * float(sx) - 22.0, NEST.y - 113.0, -1.0), Vector3(NEST.x + 92.0 * float(sx) + 22.0, NEST.y - 113.0, -1.0), 4.4, 4.4, Kit.M.STEEL, bright)
+	st.run([Vector3(NEST.x - 40.0, front + 4.0, -24.0), Vector3(NEST.x - 40.0, front + 27.0, -25.0), Vector3(NEST.x + 40.0, front + 27.0, -25.0), Vector3(NEST.x + 40.0, front + 4.0, -24.0)], 3.4, {"bend": 9.0, "mat": Kit.M.STEEL, "tint": Color(0.085, 0.090, 0.10), "b": Vector4(-0.8, 0.0, 0.0, 0.0)})
+
+# 뚜껑. open_ 은 열린 각도다. 경첩은 위쪽 모서리에 있다
+func _lid(open_: float) -> void:
+	var hinge := Vector3(NEST.x, NEST.y - 113.0, 0.4)
+	var way := Basis(Vector3.RIGHT, deg_to_rad(open_))
+	_alloy(2, hinge + way * (Vector3(NEST.x, NEST.y, 0.4) - hinge), Vector3(153.0, 111.0, 22.0), (way * Basis(Vector3.RIGHT, PI)).get_rotation_quaternion(), 27)
+
+# 의뢰인에게 갈 짐에 묶는 꼬리표
+func _tag() -> void:
+	var way := Basis(Vector3(0.0, 0.0, 1.0), deg_to_rad(17.0))
+	var at_ := Vector3(872.0, 470.0, DESK_Z + 1.6)
+	k.put(Tracer.DRIVE, at_, Vector3(57.0, 28.0, 14.0), Tracer.DRIVE_SKIN, {"quat": way.get_rotation_quaternion(), "a": Vector4(1.0, 3.0, 0.0, 0.0), "tint": Color(0.50, 0.415, 0.285), "seed": 5})
+	var hole: Vector3 = at_ + way * Vector3(-45.0, 0.0, 1.0)
+	_curve([Vector3(680.0, 437.0, -24.0), Vector3(700.0, 492.0, -44.0), Vector3(770.0, 420.0, -44.0), hole], 1.0, Color(0.34, 0.29, 0.21))
+	_curve([Vector3(676.0, 443.0, -28.0), Vector3(716.0, 474.0, -44.0), Vector3(764.0, 484.0, -44.0), hole + Vector3(0.0, 1.0, 0.0)], 1.0, Color(0.34, 0.29, 0.21))
 
 # ── 2. 파기 ───────────────────────────────────────────────
-# 소각로의 아가리를 바로 앞에서 본다. 벽(z 150)에 뚫린 둥근 아가리 속은 벽돌을 두른 굴이고, 드라이브는 쇠살대 위에 놓여 있다.
-# 불꽃은 게임이 그린다(fire.gdshader). 여기서는 불이 비춘 빛만 담는다.
+# 소각로의 아가리를 바로 앞에서 본다. 쇠벽(앞면이 z 150)에 뚫린 네모난 아가리 속은 내화 벽돌을 두른 굴이고, 드라이브는 쇠살 위에 서 있다.
+# 불꽃은 그림에 없다. 달아오른 벽돌과 숯이 빛을 낸다. phase 0 은 숯만 붉은 낮은 불이고, 1 은 다 달아오른 불, 2 는 그 사이의 쇠다.
 
-const FIRE := Color(1.0, 0.30, 0.060)
+const EMBER := Color(1.0, 0.20, 0.035)
+const FIRE := Color(1.0, 0.29, 0.055)
 const MOUTH_Z: float = 150.0
-const MOUTH_R: float = 232.0
-const MOUTH_Y: float = 410.0     # 둥근 천장의 가운데
-const RAKE: float = 366.0        # 쇠살대의 윗면
+const MOUTH := Vector2(640.0, 306.0)      # 아가리의 가운데
+const RAKE: float = 366.0                 # 쇠살의 윗면
+const PIT: float = -430.0
+
+func _heat(low: float, high: float) -> float:
+	return high if phase == 1 else (lerpf(low, high, 0.55) if phase == 2 else low)
+
+func _forged(shape: int, at_: Vector3, half: Vector3, what: int, hot: float, o: Dictionary = {}) -> void:
+	k.put(shape, at_, half, Tracer.DRIVE_SKIN, {"b": Vector4(hot, 0.0, 0.0, float(what)), "tint": Color(0.058, 0.056, 0.058), "wear": 0.5, "r": 2.0}.merged(o, true))
+
+func _mass(lo: Vector3, hi: Vector3, what: int, hot: float, o: Dictionary = {}) -> void:
+	_forged(Kit.S.BOX, (lo + hi) * 0.5, (hi - lo) * 0.5, what, hot, o)
 
 func _furnace() -> void:
 	org = Vector3(640.0, 304.0, 0.0)
-	_as("inside", _vault)
-	_as("drive", _drive.bind(0.62, 0.0))
+	_as("inside", _kiln)
+	_as("drive", _drive.bind(0.62, 0.0, _heat(0.0, 0.60), 0.25))
+	_as("thread", _lit.bind(1.0))
 	_as("front", _mouth)
-	# 살대 밑의 불과 드라이브 뒤의 불, 아가리 바로 안쪽의 불
-	k.rect_light(Vector3(640.0, RAKE + 70.0, -120.0), Vector3(215.0, 0.0, 0.0), Vector3(0.0, 0.0, 200.0), Vector3(0.0, -1.0, 0.0), FIRE, 5.0, 70.0, 89.0, G.LAMP)
-	k.ball_light(Vector3(500.0, 340.0, -250.0), 44.0, FIRE, 26.0, G.LAMP)
-	k.ball_light(Vector3(790.0, 344.0, -260.0), 44.0, FIRE, 26.0, G.LAMP)
-	k.ball_light(Vector3(560.0, 410.0, 96.0), 26.0, FIRE, 40.0, G.LAMP)
-	k.ball_light(Vector3(724.0, 412.0, 92.0), 26.0, FIRE, 40.0, G.LAMP)
-	k.ball_light(Vector3(640.0, 330.0, 330.0), 60.0, FIRE, 9.0, G.GLOW)      # 아가리 밖으로 새어 벽과 테에 닿는 몫
-	_soft(Vector3(200.0, -900.0, 1100.0), Vector3(640.0, 300.0, 150.0), 320.0, 0.16, Color(0.62, 0.76, 1.0), G.SKY)
+	# 숯이 밑에서 비추는 빛
+	k.rect_light(Vector3(640.0, 446.0, -150.0), Vector3(225.0, 0.0, 0.0), Vector3(0.0, 0.0, 240.0), Vector3(0.0, -1.0, 0.0), EMBER, 1.5, 70.0, 89.0, G.LAMP)
+	k.rect_light(Vector3(640.0, 300.0, PIT + 6.0), Vector3(200.0, 0.0, 0.0), Vector3(0.0, 120.0, 0.0), Vector3(0.0, 0.10, 1.0).normalized(), EMBER, 0.34, 70.0, 89.0, G.LAMP)
+	# 불이 오른 뒤의 빛
+	k.rect_light(Vector3(640.0, 440.0, -140.0), Vector3(225.0, 0.0, 0.0), Vector3(0.0, 0.0, 230.0), Vector3(0.0, -1.0, 0.0), FIRE, 3.4, 70.0, 89.0, G.GLOW)
+	k.rect_light(Vector3(640.0, 290.0, PIT + 6.0), Vector3(220.0, 0.0, 0.0), Vector3(0.0, 120.0, 0.0), Vector3(0.0, 0.10, 1.0).normalized(), FIRE, 1.2, 70.0, 89.0, G.GLOW)
+	k.ball_light(Vector3(566.0, 412.0, 92.0), 30.0, FIRE, 8.0, G.GLOW)
+	k.ball_light(Vector3(730.0, 414.0, 88.0), 30.0, FIRE, 8.0, G.GLOW)
+	# 방의 찬 빛. 앞벽의 테만 겨우 드러낸다
+	_soft(Vector3(-300.0, -900.0, 1200.0), Vector3(640.0, 300.0, 150.0), 260.0, 0.62, Color(0.52, 0.68, 1.0), G.SKY)
+	_soft(Vector3(1900.0, -500.0, 900.0), Vector3(760.0, 300.0, 150.0), 200.0, 0.30, Color(0.52, 0.68, 1.0), G.SKY)
 
-func _vault() -> void:
-	var brick: Dictionary = {"tint": Color(0.340, 0.170, 0.095), "b": Vector4(30.0, 13.0, 0.6, 0.5), "wear": 0.7, "r": 0.0, "seed": 9, "takes": true}
-	var deep: float = -430.0
-	var r: float = MOUTH_R + 22.0
-	k.put(Kit.S.ARCH, Vector3(640.0, MOUTH_Y - (r + 30.0) * 0.5, (MOUTH_Z + deep) * 0.5), Vector3(r + 30.0, (r + 30.0) * 0.5, (MOUTH_Z - deep) * 0.5), Kit.M.BRICK, brick.merged({"a": Vector4(30.0, r + 30.0, 0.0, 0.0)}, true))
-	for sx in [-1.0, 1.0]:
-		var x: float = 640.0 + (r + 15.0) * float(sx)
-		k.block(Vector3(x - 15.0, MOUTH_Y, deep), Vector3(x + 15.0, 560.0, MOUTH_Z), Kit.M.BRICK, brick)
-	k.block(Vector3(300.0, 100.0, deep - 40.0), Vector3(980.0, 560.0, deep), Kit.M.BRICK, brick.merged({"seed": 21}, true))
-	k.block(Vector3(300.0, 520.0, deep), Vector3(980.0, 560.0, MOUTH_Z), Kit.M.GRAVEL, {"tint": Color(0.10, 0.09, 0.085), "seed": 6})
-	# 쇠살대. 앞뒤로 놓인 살을 가로보 셋이 받친다. 불에 닿은 살은 붉게 달았다
-	for i in 16:
-		var x: float = 640.0 + (float(i) - 7.5) * 31.0
-		k.block(Vector3(x - 4.4, RAKE, deep + 6.0), Vector3(x + 4.4, RAKE + 12.0, 128.0), Kit.M.PAINT, {"tint": Color(0.56, 0.120, 0.030), "wear": 0.0, "r": 1.4, "b": Vector4(0.0, 0.0, 0.30 + 0.09 * absf(sin(float(i) * 2.3)), 0.0), "seed": i})
-	for z in [106.0, -150.0, -380.0]:
-		k.block(Vector3(392.0, RAKE + 12.0, float(z) - 8.0), Vector3(888.0, RAKE + 26.0, float(z) + 8.0), Kit.M.PAINT, {"tint": Color(0.40, 0.085, 0.024), "wear": 0.0, "r": 1.4, "b": Vector4(0.0, 0.0, 0.26, 0.0)})
+func _kiln() -> void:
+	var hot: float = _heat(0.42, 0.80)
+	var w: float = 274.0
+	_mass(Vector3(640.0 - w - 30.0, 120.0, PIT), Vector3(640.0 - w, 560.0, MOUTH_Z - 20.0), 4, hot, {"seed": 9})
+	_mass(Vector3(640.0 + w, 120.0, PIT), Vector3(640.0 + w + 30.0, 560.0, MOUTH_Z - 20.0), 4, hot, {"seed": 12})
+	_mass(Vector3(300.0, 124.0, PIT), Vector3(980.0, 156.0, MOUTH_Z - 20.0), 4, hot, {"seed": 15})
+	_mass(Vector3(300.0, 100.0, PIT - 40.0), Vector3(980.0, 560.0, PIT), 4, hot, {"seed": 21})
+	_mass(Vector3(300.0, 492.0, PIT), Vector3(980.0, 560.0, MOUTH_Z), 4, hot, {"seed": 23})
+	# 숯 더미. 가운데가 높고 뒤로 갈수록 쌓였다
+	var d: RandomNumberGenerator = st.dice(Vector3(4.0, 6.0, 2.0))
+	for i in 260:
+		var x: float = 640.0 + d.randf_range(-264.0, 264.0)
+		var z: float = d.randf_range(PIT + 14.0, 118.0)
+		var high: float = 34.0 * exp(-pow((x - 640.0) / 210.0, 2.0)) + 22.0 * smoothstep(120.0, -300.0, z)
+		var r: float = d.randf_range(12.0, 25.0)
+		_forged(Kit.S.ROCK, Vector3(x, 484.0 - high * d.randf_range(0.2, 1.0), z), Vector3(r * d.randf_range(0.9, 1.5), r * d.randf_range(0.6, 0.9), r), 5, _heat(0.66, 1.0),
+			{"rot": Vector3(d.randf_range(-30.0, 30.0), d.randf_range(0.0, 180.0), d.randf_range(-30.0, 30.0)), "seed": d.randi() % 1000})
+	# 쇠살. 앞뒤로 놓인 살을 가로보 셋이 받친다
+	var bar_: float = _heat(0.30, 0.80)
+	for i in 15:
+		var x: float = 640.0 + (float(i) - 7.0) * 35.0
+		_mass(Vector3(x - 5.0, RAKE, PIT + 6.0), Vector3(x + 5.0, RAKE + 15.0, 126.0), 6, bar_, {"seed": i, "r": 1.6})
+	for z in [104.0, -150.0, -380.0]:
+		_mass(Vector3(366.0, RAKE + 15.0, float(z) - 9.0), Vector3(914.0, RAKE + 31.0, float(z) + 9.0), 6, bar_, {"seed": 31, "r": 1.6})
 
 func _mouth() -> void:
-	var soot := Color(0.070, 0.062, 0.060)
-	var plate_: Dictionary = {"tint": soot, "wear": 0.5, "r": 2.0, "b": Vector4(0.8, 0.0, 0.0, 0.0), "takes": true}
-	k.put(Kit.S.HOLED, Vector3(640.0, 300.0, MOUTH_Z - 16.0), Vector3(1000.0, 500.0, 14.0), Kit.M.PAINT, plate_.merged({"a": Vector4(0.0, MOUTH_Y - 300.0, MOUTH_R + 14.0, 40.0), "r": 0.5, "seed": 31}, true))
-	# 벽에 덧댄 쇠판. 아가리를 비켜 간다
-	for e in [[-500.0, -60.0, 262.0, 214.0], [-500.0, 226.0, 176.0, 640.0], [188.0, 226.0, 352.0, 640.0], [928.0, 236.0, 1130.0, 640.0], [1142.0, 236.0, 1800.0, 640.0], [1004.0, -60.0, 1800.0, 224.0], [274.0, -60.0, 640.0, 128.0], [652.0, -60.0, 992.0, 128.0]]:
-		k.block(Vector3(float(e[0]), float(e[1]), MOUTH_Z - 4.0), Vector3(float(e[2]), float(e[3]), MOUTH_Z + 4.0), Kit.M.PAINT, plate_.merged({"tint": soot * (0.84 + 0.05 * float(int(e[0]) % 7)), "seed": int(e[0] + e[1]) & 63}, true))
-		for bx in [float(e[0]) + 14.0, float(e[2]) - 14.0]:
-			for by in [float(e[1]) + 14.0, float(e[3]) - 14.0]:
-				k.put(Kit.S.BALL, Vector3(bx, by, MOUTH_Z + 4.0), Vector3(4.6, 4.6, 3.0), Kit.M.STEEL, {"tint": Color(0.14, 0.13, 0.125)})
-	# 두꺼운 무쇠 테와 대갈못, 아래의 문턱
-	var iron: Dictionary = {"tint": Color(0.100, 0.086, 0.080), "wear": 0.5, "r": 2.0, "b": Vector4(0.6, 0.0, 0.0, 0.0)}
-	var out: float = MOUTH_R + 40.0
-	k.put(Kit.S.ARCH, Vector3(640.0, MOUTH_Y - out * 0.5, MOUTH_Z + 8.0), Vector3(out, out * 0.5, 24.0), Kit.M.IRON, iron.merged({"a": Vector4(40.0, out, 0.0, 0.0)}, true))
-	k.put(Kit.S.ARCH, Vector3(640.0, MOUTH_Y - (MOUTH_R + 9.0) * 0.5, MOUTH_Z + 14.0), Vector3(MOUTH_R + 9.0, (MOUTH_R + 9.0) * 0.5, 26.0), Kit.M.IRON, iron.merged({"a": Vector4(9.0, MOUTH_R + 9.0, 0.0, 0.0), "tint": Color(0.13, 0.108, 0.098)}, true))
-	for i in 13:
-		var a: float = PI + PI * (float(i) + 0.0) / 12.0
-		k.put(Kit.S.BALL, Vector3(640.0 + cos(a) * (MOUTH_R + 25.0), MOUTH_Y + sin(a) * (MOUTH_R + 25.0), MOUTH_Z + 32.0), Vector3(6.4, 6.4, 5.0), Kit.M.IRON, {"tint": Color(0.150, 0.128, 0.118), "wear": 0.6})
-	for sx in [-1.0, 1.0]:
-		var x: float = 640.0 + (MOUTH_R + 20.0) * float(sx)
-		k.block(Vector3(x - 20.0, MOUTH_Y, MOUTH_Z - 16.0), Vector3(x + 20.0, 640.0, MOUTH_Z + 32.0), Kit.M.IRON, iron)
-	k.block(Vector3(640.0 - MOUTH_R - 48.0, 420.0, MOUTH_Z - 40.0), Vector3(640.0 + MOUTH_R + 48.0, 446.0, MOUTH_Z + 62.0), Kit.M.IRON, iron.merged({"r": 3.0}, true))
-	k.block(Vector3(640.0 - MOUTH_R, 446.0, MOUTH_Z - 20.0), Vector3(640.0 + MOUTH_R, 640.0, MOUTH_Z + 6.0), Kit.M.IRON, iron)
-	# 왼쪽으로 젖혀 연 문짝의 경첩과 문짝
-	for y in [250.0, 372.0]:
-		k.bar(Kit.S.CYL, Vector3(358.0, float(y) - 18.0, MOUTH_Z + 40.0), Vector3(358.0, float(y) + 18.0, MOUTH_Z + 40.0), 9.0, 9.0, Kit.M.IRON, iron)
-		k.block(Vector3(358.0, float(y) - 9.0, MOUTH_Z + 30.0), Vector3(420.0, float(y) + 9.0, MOUTH_Z + 40.0), Kit.M.IRON, iron)
-	var leaf := Color(0.050, 0.044, 0.042)
-	k.block(Vector3(342.0, 196.0, MOUTH_Z + 40.0), Vector3(356.0, 420.0, MOUTH_Z + 400.0), Kit.M.IRON, iron.merged({"tint": leaf}, true))
-	for e in [[196.0, 212.0, 40.0, 400.0], [404.0, 420.0, 40.0, 400.0], [212.0, 404.0, 40.0, 58.0], [212.0, 404.0, 382.0, 400.0], [300.0, 314.0, 58.0, 382.0]]:
-		k.block(Vector3(356.0, float(e[0]), MOUTH_Z + float(e[2])), Vector3(366.0, float(e[1]), MOUTH_Z + float(e[3])), Kit.M.IRON, iron.merged({"tint": leaf * 1.5}, true))
-	for y in [204.0, 412.0]:
-		for i in 5:
-			k.put(Kit.S.BALL, Vector3(366.0, float(y), MOUTH_Z + 60.0 + 78.0 * float(i)), Vector3(3.0, 5.0, 5.0), Kit.M.IRON, {"tint": Color(0.11, 0.095, 0.088)})
-	# 벽을 타고 오르는 관 둘. 하나에는 이음 고리가 있다
-	for e in [[262.0, 19.0], [1004.0, 28.0]]:
-		k.bar(Kit.S.CYL, Vector3(float(e[0]), -300.0, MOUTH_Z + 34.0), Vector3(float(e[0]), 640.0, MOUTH_Z + 34.0), float(e[1]), float(e[1]), Kit.M.PAINT, {"tint": Color(0.090, 0.076, 0.070), "wear": 0.6, "b": Vector4(1.0, 0.0, 0.0, 1.0)})
-		for y in [208.0, 402.0]:
-			k.block(Vector3(float(e[0]) - float(e[1]) - 12.0, float(y) - 6.0, MOUTH_Z), Vector3(float(e[0]) + float(e[1]) + 12.0, float(y) + 6.0, MOUTH_Z + 10.0), Kit.M.PAINT, _paint(soot * 1.2, 0.6))
-			k.put(Kit.S.TUBE, Vector3(float(e[0]), float(y), MOUTH_Z + 34.0), Vector3(float(e[1]) + 4.0, 6.0, float(e[1]) + 4.0), Kit.M.PAINT, {"tint": soot * 1.3, "a": Vector4(4.0, 0.0, 0.0, 0.0), "wear": 0.6})
-	st.collar(Vector3(1004.0, 300.0, MOUTH_Z + 34.0), 28.0, Vector3.UP, Color(0.10, 0.086, 0.080), 8)
-	k.mark(Kit.K.SOOT, Vector3(640.0, 150.0, MOUTH_Z + 4.0), Vector2(300.0, 160.0), Kit.F.WALL, Color(0.008, 0.007, 0.007), 0.9)
+	var hot: float = _heat(0.0, 0.8)
+	k.put(Tracer.DRIVE, Vector3(MOUTH.x, MOUTH.y, MOUTH_Z), Vector3(1300.0, 700.0, 40.0), Tracer.DRIVE_SKIN, {"a": Vector4(1.0, 4.0, 0.0, 0.0), "b": Vector4(hot, 0.0, 0.0, 7.0), "tint": Color(0.052, 0.052, 0.056), "wear": 0.5, "seed": 31})
+	# 아가리 밑의 받침턱. 드라이브를 밀어 넣을 때 얹는 자리다
+	_mass(Vector3(336.0, 484.0, MOUTH_Z), Vector3(944.0, 502.0, MOUTH_Z + 96.0), 7, 0.0, {"seed": 14, "r": 3.0})
+	for x in [398.0, 882.0]:
+		_mass(Vector3(float(x) - 9.0, 502.0, MOUTH_Z), Vector3(float(x) + 9.0, 610.0, MOUTH_Z + 60.0), 7, 0.0, {"seed": 15, "r": 2.0})
+	# 왼쪽으로 열어 둔 두꺼운 문. 안쪽에 내화재를 대었고 경첩 둘이 벽에 물려 있다
+	var way := Basis(Vector3.UP, deg_to_rad(-104.0))
+	var pin := Vector3(322.0, MOUTH.y, MOUTH_Z + 44.0)
+	var leaf := func(lo: Vector3, hi: Vector3, what: int, glow: float, o: Dictionary) -> void:
+		_forged(Kit.S.BOX, pin + way * ((lo + hi) * 0.5), (hi - lo) * 0.5, what, glow, o.merged({"quat": way.get_rotation_quaternion()}))
+	leaf.call(Vector3(14.0, -178.0, -4.0), Vector3(618.0, 178.0, 22.0), 7, 0.0, {"seed": 17, "r": 4.0})
+	leaf.call(Vector3(78.0, -124.0, -30.0), Vector3(554.0, 124.0, -4.0), 7, 0.0, {"seed": 18, "r": 9.0, "tint": Color(0.150, 0.128, 0.108), "wear": 0.0})
+	for y in [-112.0, 112.0]:
+		k.bar(Kit.S.CYL, pin + Vector3(0.0, float(y) - 26.0, 0.0), pin + Vector3(0.0, float(y) + 26.0, 0.0), 11.0, 11.0, Tracer.DRIVE_SKIN, {"tint": Color(0.058, 0.056, 0.058), "wear": 0.5, "b": Vector4(0.0, 0.0, 0.0, 7.0)})
+		_mass(Vector3(322.0, MOUTH.y + float(y) - 12.0, MOUTH_Z + 26.0), Vector3(372.0, MOUTH.y + float(y) + 12.0, MOUTH_Z + 42.0), 7, 0.0, {"seed": 19})
+		leaf.call(Vector3(0.0, float(y) - 12.0, 0.0), Vector3(150.0, float(y) + 12.0, 34.0), 7, 0.0, {"seed": 20, "r": 3.0})
+	# 오른쪽 벽의 가스관과 잠금 밸브
+	for e in [[1046.0, 15.0], [1092.0, 9.0]]:
+		k.bar(Kit.S.CYL, Vector3(float(e[0]), -300.0, MOUTH_Z + 30.0), Vector3(float(e[0]), 700.0, MOUTH_Z + 30.0), float(e[1]), float(e[1]), Tracer.DRIVE_SKIN, {"tint": Color(0.070, 0.070, 0.075), "wear": 0.4, "b": Vector4(0.0, 0.0, 0.0, 7.0)})
+		for y in [150.0, 470.0]:
+			_mass(Vector3(float(e[0]) - float(e[1]) - 8.0, float(y) - 5.0, MOUTH_Z), Vector3(float(e[0]) + float(e[1]) + 8.0, float(y) + 5.0, MOUTH_Z + 30.0 + float(e[1]) + 3.0), 7, 0.0, {"seed": 40})
+	st.collar(Vector3(1046.0, 300.0, MOUTH_Z + 30.0), 15.0, Vector3.UP, Color(0.075, 0.075, 0.080), 6)
 
 # ── 3. 은닉 ───────────────────────────────────────────────
 # 요원의 가슴을 바로 앞에서 본다. 가슴에 두른 띠에 큰 주머니가 달려 있고 드라이브가 반쯤 들어가 있다. 입구에서 두 눈이 내다본다.
@@ -364,6 +346,7 @@ func _pocket() -> void:
 	org = Vector3(640.0, 304.0, 0.0)
 	_as("chest", _chest)
 	_as("drive", _drive.bind(0.9, 0.0))
+	_as("thread", _lit.bind(1.0))
 	_as("chest", _pouch)
 	_soft(Vector3(-900.0, -900.0, 700.0), Vector3(600.0, 280.0, -100.0), 300.0, 2.0, Color(0.66, 0.80, 1.0), G.LAMP)
 	_soft(Vector3(-1500.0, -200.0, -900.0), Vector3(420.0, 260.0, -200.0), 260.0, 4.4, Color(0.60, 0.78, 1.0), G.LAMP)
@@ -462,6 +445,7 @@ func _pedestal() -> void:
 	_as("stand", _stand)
 	_as("lamp", _hall_lamp)
 	_as("drive", _drive.bind(0.95, 0.0))
+	_as("thread", _lit.bind(1.0))
 	feet = Vector3(_x(262.0, HALL_Z + 500.0), HALL, HALL_Z + 500.0)
 	_tread(feet, 690.0, 6.0)
 	k.rect_light(Vector3(640.0, 116.0, -40.0), Vector3(74.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(0.0, 1.0, 0.0), LAST, 34.0, 26.0, 52.0, G.LAMP)

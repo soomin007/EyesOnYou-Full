@@ -1,0 +1,227 @@
+// 드라이브의 겉(shape_drive.comp). 앞판은 가로로 결을 낸 쇠이고, 둘레의 틀은 검게 구운 쇠다. 조심해서 다룬 정밀 기계라 때와 긁힌 자국은 옅고, 닳은 데는 모서리를 따라가는 가는 줄 하나뿐이다.
+// tint 앞판의 색, wear 모서리가 닳은 정도, b.x 달아오른 정도(0 이면 차갑다. 1 이면 주황), b.y 그을음의 몫
+
+// 달아오른 쇠의 빛. t 가 0 이면 아직 보이지 않고 1 이면 주황이다
+vec3 red_hot(float t) {
+	t = max(t, 0.0);
+	return vec3(1.0, 0.055 + 0.36 * t * t, 0.006 + 0.13 * t * t * t * t) * (1.9 * t * t);
+}
+
+// 새긴 자국. 홈 아래의 눈금, 왼쪽 위의 점무늬, 오른쪽 위의 읽히지 않는 잔글씨
+float drive_etch(vec2 u) {
+	float v = 0.0;
+	float n = round(u.x / 4.0);
+	if (abs(n) < 14.5) {
+		float len = mod(abs(n), 7.0) < 0.5 ? 2.4 : 1.3;
+		v = smoothstep(0.62, 0.30, abs(u.x - n * 4.0)) * smoothstep(0.35, -0.10, abs(u.y - 11.0 - len) - len);
+	}
+	vec2 g = (u - vec2(-70.0, -43.0)) / 1.25;
+	if (g.x > 0.0 && g.y > 0.0 && g.x < 11.0 && g.y < 11.0) {
+		vec2 c = floor(g);
+		bool side = c.x < 0.5 || c.y > 9.5;                          // 왼쪽과 아래는 이어진 줄, 위와 오른쪽은 한 칸씩 건너뛴 줄이다
+		bool step_ = (c.y < 0.5 && mod(c.x, 2.0) < 0.5) || (c.x > 9.5 && mod(c.y, 2.0) > 0.5);
+		bool in_ = c.x > 0.5 && c.y > 0.5 && c.x < 9.5 && c.y < 9.5 && h21(c + 3.0) > 0.52;
+		v = max(v, side || step_ || in_ ? 1.0 : 0.0);
+	}
+	vec2 t = u - vec2(40.0, -42.0);
+	if (t.x > 0.0 && t.x < 31.0 && t.y > 0.0 && t.y < 11.0) {
+		float row = floor(t.y / 4.0), y = t.y - row * 4.0, c = floor(t.x / 1.5);
+		float stop_ = row < 0.5 ? 31.0 : (row < 1.5 ? 22.0 : 27.0);
+		v = max(v, step(t.x, stop_) * step(0.22, h21(vec2(c, row + 11.0))) * smoothstep(0.55, 0.30, abs(fract(t.x / 1.5) - 0.5)) * step(y, 1.5 + 0.7 * h21(vec2(c, row + 5.0))) * step(0.3, y));
+	}
+	return v;
+}
+
+void cartridge(uint i, vec3 lp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s) {
+	float k = prim[i].a.x;
+	vec3 q = lp / k, n = qinv(prim[i].rot, wn);
+	vec2 u = q.xy;
+	float ed = edge / k, slit = drv_slit(u), milled = drv_milled(u), plate = drv_plate(u);
+	float big = fbm(q * 0.028 + seed, 4), mid = fbm(q * 0.15 + seed * 3.0, 3), fine = noise(q * 1.1 + seed);
+	float hot = b.x;
+	s.metal = 0.0;
+	if (slit < 0.3 && q.z < 8.6) {                                                    // 틈의 속
+		s.alb = vec3(0.018, 0.020, 0.023);
+		s.rough = 0.55;
+	} else if (drv_port(u) < 0.05 && q.z < 8.2) {                                     // 단자가 앉은 판
+		s.alb = vec3(0.010, 0.016, 0.015);
+		s.rough = 0.36;
+	} else if (length(u - vec2(56.0, 50.0)) < 3.05 && q.z < 9.0) {
+		s.alb = vec3(0.020);
+		s.rough = 0.5;
+	} else if (plate < 0.3 && q.z > 8.4) {                                            // 깎은 앞판
+		float h1 = noise2(vec2(q.x * 0.011 + seed * 9.0, q.y * 2.1)), h2 = noise2(vec2(q.x * 0.040 + 7.0, q.y * 4.7 + seed));
+		bool top_ = n.z > 0.75;
+		float smear = smoothstep(0.46, 0.70, fbm2(u * vec2(0.030, 0.045) + 20.0 + seed, 4));      // 손이 닿아 흐려진 자리
+		float dirt = exp(-max(-plate, 0.0) / 2.6) * 0.30 + exp(-max(length(drv_screw(u)) - 4.4, 0.0) / 1.8) * 0.30;
+		s.alb *= (0.90 + 0.12 * h1 + 0.07 * h2) * (1.0 + 0.06 * (big - 0.5));
+		s.rough = 0.29 + 0.07 * h1 + 0.02 * mid + 0.05 * smear;
+		s.metal = 0.94;
+		s.hgt = top_ ? k * (0.045 * (h1 - 0.5) + 0.034 * (h2 - 0.5)) : 0.0;
+		float grime = sat(dirt * (0.55 + 0.5 * mid));
+		s.alb *= 1.0 - 0.50 * grime;
+		s.rough += 0.22 * grime;
+		if (top_ && q.z > 11.5) {
+			float et = drive_etch(u);
+			s.alb = mix(s.alb, vec3(0.030, 0.030, 0.032), 0.82 * et);
+			s.metal *= 1.0 - 0.7 * et;
+			s.rough = mix(s.rough, 0.75, et);
+			// 끼우고 뺄 때 생긴 가는 줄 몇
+			float sc = line_scratch(u + 40.0, 83.0, seed + 2.0);
+			s.alb = mix(s.alb, vec3(0.66, 0.66, 0.65), 0.16 * sc);
+		}
+		float rub = smoothstep(1.3, 0.1, ed);                                         // 닳아서 반들거리는 모서리
+		s.alb = mix(s.alb, vec3(0.68, 0.675, 0.665), 0.55 * rub);
+		s.rough = mix(s.rough, 0.20, 0.8 * rub);
+		if (length(drv_screw(u)) < 4.6 && q.z < 11.9) { s.alb *= 0.55; s.rough += 0.06; s.hgt = 0.0; }
+	} else {                                                                          // 검게 구운 틀
+		s.alb = vec3(0.046, 0.049, 0.056) * (0.92 + 0.16 * mid);
+		s.rough = 0.44 + 0.08 * mid;
+		s.metal = 0.35;
+		float line_ = smoothstep(3.4, 0.5, ed) * smoothstep(0.34, 0.60, noise(q * 0.045 + seed * 5.0)) * wear;      // 모서리를 따라가는 가는 줄. 군데군데 끊긴다
+		s.alb = mix(s.alb, vec3(0.36, 0.36, 0.355), 0.62 * line_);
+		s.metal = mix(s.metal, 0.90, line_);
+		s.rough = mix(s.rough, 0.34, line_);
+	}
+	if (b.y > 0.0) {                                                                  // 그을음
+		float soot = b.y * smoothstep(0.30, 0.62, fbm(q * vec3(0.05, 0.028, 0.05) + seed + 2.0, 4) + 0.24 * sat(q.y / 58.0));
+		s.alb = mix(s.alb, vec3(0.014, 0.012, 0.011), 0.9 * soot);
+		s.metal *= 1.0 - 0.9 * soot;
+		s.rough = mix(s.rough, 0.85, soot);
+	}
+	if (hot > 0.0) {                                                                  // 가장자리와 아래부터 달아오른다
+		float rim = exp(drv_outline(u) / 15.0), low = sat(0.5 + q.y / 116.0);
+		s.emit = red_hot(hot * (0.62 + 0.30 * rim + 0.26 * low + 0.34 * (big - 0.5) + 0.10 * (mid - 0.5)));
+	}
+}
+
+// ── 운반함과 꼬리표 ───────────────────────────────────────
+// tint 껍데기의 색, wear 모서리가 닳은 정도
+
+void case_skin(uint i, vec3 lp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s) {
+	float k = prim[i].a.x;
+	vec3 q = lp / k, n = qinv(prim[i].rot, wn);
+	bool lid = prim[i].a.y > 1.5;
+	float ed = edge / k, e = cas_edge(q.xy), foam_top = lid ? -2.6 : -7.0, deep = lid ? 21.0 : 46.0;
+	float mid = fbm(q * 0.10 + seed * 3.0, 3), fine = noise(q * 1.3 + seed);
+	if (e < -8.9 && q.z < foam_top + 1.6 && q.z > -deep + 3.0) {                      // 완충재. 잘게 부푼 고무라 빛을 먹는다
+		s.alb = vec3(0.040, 0.043, 0.048) * (0.94 + 0.12 * mid);
+		s.rough = 0.94;
+		s.metal = 0.0;
+		s.hgt = k * 0.05 * fine;
+	} else if (abs(e + 4.6) < 1.35 && q.z < 0.6 && q.z > -1.6) {                      // 고무줄
+		s.alb = vec3(0.014, 0.015, 0.017);
+		s.rough = 0.55;
+		s.metal = 0.0;
+	} else {                                                                          // 빛깔을 입힌 알루미늄. 고운 알갱이가 있고 모서리만 희미하게 닳았다
+		s.alb *= 0.95 + 0.10 * mid;
+		s.rough = 0.40 + 0.05 * mid;
+		s.metal = 0.72;
+		s.hgt = k * 0.012 * fine;
+		float line_ = smoothstep(3.4, 0.5, ed) * (0.45 + 0.55 * smoothstep(0.32, 0.60, noise(q * 0.040 + seed * 5.0))) * wear;
+		s.alb = mix(s.alb, vec3(0.56, 0.56, 0.55), 0.60 * line_);
+		s.rough = mix(s.rough, 0.28, line_);
+	}
+}
+
+// 종이 꼬리표. 읽히지 않는 글줄과 빈칸, 비스듬히 찍은 도장
+void tag_skin(uint i, vec3 lp, vec3 wn, float seed, inout Skin s) {
+	vec3 q = lp / prim[i].a.x;
+	vec2 u = q.xy;
+	float fib = noise2(u * vec2(0.55, 2.3) + seed), mid = fbm(q * 0.08 + seed, 3);
+	s.alb *= 0.90 + 0.10 * fib + 0.12 * (mid - 0.5);
+	s.rough = 0.88;
+	s.metal = 0.0;
+	float ink = 0.0;
+	float hole = length(u - vec2(-45.0, 0.0));
+	if (hole < 7.4) {                                                                 // 구멍을 감싼 쇠고리
+		s.alb = vec3(0.34, 0.31, 0.25);
+		s.rough = 0.34;
+		s.metal = 0.9;
+		return;
+	}
+	vec2 g = u - vec2(-30.0, -20.0);
+	if (g.x > 0.0 && g.x < 78.0 && g.y > 0.0 && g.y < 40.0) {
+		float row = floor(g.y / 8.0), y = g.y - row * 8.0;
+		ink = smoothstep(0.45, 0.15, abs(y - 6.6));                                     // 밑줄
+		float c = floor(g.x / 1.7), long_ = 18.0 + 44.0 * h21(vec2(row, 3.0 + seed));
+		if (row < 0.5) { c = floor(g.x / 3.4); long_ = 46.0; }
+		float on = step(g.x, long_) * step(0.20, h21(vec2(c, row + 21.0))) * step(y, 5.4) * step(row < 0.5 ? 1.2 : 2.6, y);
+		ink = max(ink, on * 0.9 * smoothstep(0.52, 0.30, abs(fract(g.x / (row < 0.5 ? 3.4 : 1.7)) - 0.5)));
+	}
+	s.alb = mix(s.alb, vec3(0.040, 0.040, 0.046), 0.72 * ink);
+	vec2 c = mat2(0.966, 0.259, -0.259, 0.966) * (u - vec2(33.0, 7.0));
+	float ring = min(abs(length(c) - 12.5), abs(length(c) - 9.6) + 0.25);
+	float bar_ = max(abs(c.x) - 11.0, abs(abs(c.y) - 2.4) - 0.35);
+	float stamp = max(smoothstep(0.75, 0.25, ring), smoothstep(0.5, 0.0, bar_)) * smoothstep(0.30, 0.55, noise2(u * 0.9 + 4.0));
+	s.alb = mix(s.alb, vec3(0.20, 0.045, 0.035), 0.55 * stamp);
+}
+
+// ── 소각로 ────────────────────────────────────────────────
+// 도형이 드라이브의 것이 아닐 때는 b.w 가 무엇의 겉인지를 가리킨다. 4 내화 벽돌, 5 숯, 6 달아오른 쇠살, 7 무쇠. b.x 는 달아오른 정도다
+
+// 굴의 벽돌. 뒷벽은 가로로 쌓였고 옆벽과 천장은 굴을 따라 길게 누웠다. 그을려 어둡고, 불에 가까운 아래와 안쪽부터 달아오른다
+void kiln_skin(vec3 wp, vec3 wn, float seed, vec4 b, inout Skin s) {
+	vec2 uv = abs(wn.z) > 0.7 ? wp.xy : (abs(wn.x) > 0.7 ? wp.zy : wp.zx), sz = vec2(62.0, 21.0);
+	float row = floor(uv.y / sz.y);
+	uv.x += 0.5 * sz.x * mod(row, 2.0);
+	vec2 cell = vec2(floor(uv.x / sz.x), row), f = (fract(uv / sz) - 0.5) * sz;
+	float h = h21(cell + seed * 3.0 + 7.0), mid = fbm(wp * 0.030 + seed, 4), fine = noise(wp * 0.55 + seed);
+	float gap = min(sz.x * 0.5 - abs(f.x), sz.y * 0.5 - abs(f.y)) + 1.1 * (noise(wp * 0.30) - 0.5), joint = smoothstep(1.7, 0.5, gap);
+	s.alb = vec3(0.105, 0.080, 0.068) * (0.86 + 0.28 * h) * (0.70 + 0.60 * mid);
+	s.alb = mix(s.alb, vec3(0.045, 0.038, 0.035), joint);
+	s.rough = 0.92;
+	s.metal = 0.0;
+	s.hgt = -1.1 * joint + 0.28 * fine + 0.5 * h;
+	float low = smoothstep(150.0, 470.0, wp.y), in_ = smoothstep(150.0, -430.0, wp.z), mid_ = exp(-sq((wp.x - 640.0) / 260.0));
+	float t = b.x * (0.16 + 0.66 * low * low + 0.24 * in_ * mid_) + b.x * (0.10 * (h - 0.5) + 0.24 * (mid - 0.5));
+	s.emit = red_hot(t) * (1.0 - 0.55 * joint);
+}
+
+// 숯. 식은 겉은 재로 덮이고 갈라진 사이가 붉다
+void coal_skin(vec3 lp, vec3 wp, vec3 wn, float seed, vec4 b, inout Skin s) {
+	float v = fbm(lp * 0.075 + seed * 9.0, 3), up = smoothstep(-0.25, 0.85, -wn.y), ash = up * smoothstep(0.30, 0.62, noise(lp * 0.16 + seed));
+	s.alb = mix(vec3(0.020, 0.017, 0.016), vec3(0.17, 0.155, 0.145), 0.7 * ash);
+	s.rough = 0.95;
+	s.metal = 0.0;
+	s.hgt = 0.5 * v;
+	float back = smoothstep(150.0, -260.0, wp.z);
+	float crack = smoothstep(0.10, 0.02, abs(noise(lp * 0.11 + seed * 5.0) - 0.5)) * smoothstep(0.35, 0.6, v), low = smoothstep(448.0, 486.0, wp.y);
+	s.emit = red_hot(b.x * (0.16 + 0.34 * (1.0 - up) + 0.62 * low + 0.34 * crack + 0.30 * (v - 0.5) + 0.14 * back + 0.20 * (h11(seed * 31.0) - 0.5)) * (1.0 - 0.45 * ash));
+}
+
+// 불에 걸린 쇠살. 굴의 깊은 데와 가운데가 더 달았다
+void grate_skin(vec3 wp, vec3 wn, float seed, vec4 b, inout Skin s) {
+	float mid = fbm(wp * 0.07 + seed, 3), in_ = smoothstep(140.0, -240.0, wp.z), c = exp(-sq((wp.x - 640.0) / 230.0));
+	s.alb = vec3(0.060, 0.053, 0.050) * (0.8 + 0.4 * mid);
+	s.rough = 0.62;
+	s.metal = 0.6;
+	s.hgt = 0.35 * mid;
+	s.emit = red_hot(b.x * (0.16 + 0.52 * in_ + 0.24 * c + 0.22 * smoothstep(-0.2, 0.8, wn.y)) + 0.16 * (mid - 0.5));
+}
+
+// 무쇠. 부어 만든 결이 고르게 있고 아가리 가까이는 불에 그을려 갈색이 돈다
+void iron_skin(vec3 lp, vec3 wp, float edge, float seed, vec4 b, float wear, bool face, inout Skin s) {
+	float mid = fbm(wp * 0.045 + seed, 3), fine = noise(wp * 0.62 + seed);
+	float o = face ? max(fur_hole(lp.xy), 0.0) : 200.0;
+	s.alb *= 0.86 + 0.28 * mid;
+	s.alb = mix(s.alb, vec3(0.088, 0.058, 0.040) * (0.8 + 0.4 * mid), 0.6 * exp(-o / 24.0));
+	s.rough = 0.50 + 0.10 * mid;
+	s.metal = 0.55;
+	s.hgt = 0.13 * fine;
+	float line_ = smoothstep(3.4, 0.5, edge) * smoothstep(0.34, 0.62, noise(wp * 0.030 + seed * 5.0)) * wear;
+	s.alb = mix(s.alb, vec3(0.30, 0.285, 0.27), 0.45 * line_);
+	s.rough = mix(s.rough, 0.36, line_);
+	s.emit = red_hot(b.x * (0.26 * exp(-o / 5.0) + 0.08 * (mid - 0.5)) * step(o, 30.0));
+}
+
+void drive_skin(uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s) {
+	int what = int(prim[i].a.y + 0.5), of = int(b.w + 0.5);
+	if (of == 4) { kiln_skin(wp, wn, seed, b, s); return; }
+	if (of == 5) { coal_skin(lp, wp, wn, seed, b, s); return; }
+	if (of == 6) { grate_skin(wp, wn, seed, b, s); return; }
+	if (of == 7) { iron_skin(lp, wp, edge, seed, b, wear, int(prim[i].pos.w) == 65, s); return; }
+	if (what == 1 || what == 2) case_skin(i, lp, wn, edge, seed, b, wear, s);
+	else if (what == 3) tag_skin(i, lp, wn, seed, s);
+	else cartridge(i, lp, wn, edge, seed, b, wear, s);
+}

@@ -1,0 +1,149 @@
+// 드라이브의 모양. 손에 쥐는 납작한 쇠 카트리지다. 이야기 화면(StoryScene.gd)만 쓰므로 TitleTracer.gd 가 제 셰이더에만 끼운다.
+// 단위는 처리 화면의 1px 이고 반 크기는 (96, 58, 12), 앞판이 보는 쪽(+z)이다. a.x 는 배율이고 a.y 는 무엇인지다(0 드라이브, 1 운반함의 몸, 2 운반함의 뚜껑, 3 꼬리표, 4 소각로의 앞벽).
+// 한 덩어리로 적는 까닭은, 가운데의 긴 홈과 틈과 나사 자리와 단자가 앉은 턱을 빼기로 파내야 쇠를 깎아 만든 것처럼 보이기 때문이다. 상자를 덧대면 장난감이 된다.
+
+const vec3 DRV = vec3(96.0, 58.0, 12.0);
+const vec2 DRV_EYE = vec2(0.0, -3.0);            // 틈의 가운데
+
+float drv_rect(vec2 p, vec2 b, float r) { vec2 e = abs(p) - b + r; return length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - r; }
+
+// 앞에서 본 윤곽. 오른쪽 아래의 귀는 거꾸로 꽂지 못하게 크게 깎았고, 양옆에는 서버가 물고 있던 걸쇠 자리와 손끝이 걸리는 잔 홈이 있다
+float drv_outline(vec2 p) {
+	float d = drv_rect(p, DRV.xy, 4.0);
+	d = max(d, dot(p - vec2(DRV.x - 13.0, DRV.y), vec2(0.70711)));
+	vec2 s = vec2(DRV.x - abs(p.x), p.y);
+	d = max(d, -drv_rect(s - vec2(0.0, 21.0), vec2(3.2, 6.0), 0.8));
+	d = max(d, -max(max(abs(rep(p.y + 40.0, 4.6)) - 0.95, abs(p.y + 17.0) - 16.5), s.x - 1.3));
+	return d;
+}
+
+float drv_plate(vec2 p) { return drv_rect(p - vec2(0.0, -5.5), vec2(87.0, 46.0), 2.5); }                                   // 깎은 앞판
+float drv_milled(vec2 p) { vec2 q = p - DRV_EYE; return length(vec2(max(abs(q.x) - 63.0, 0.0), q.y)) - 9.4; }              // 틈을 품은 긴 홈
+float drv_slit(vec2 p) { vec2 q = p - DRV_EYE; return length(vec2(max(abs(q.x) - 60.0, 0.0), q.y)) - 3.7; }                 // 틈. 끝이 둥근 것은 날로 파냈기 때문이다
+float drv_port(vec2 p) { return max(abs(p.x + 14.0) - 45.0, 45.6 - p.y); }                                                  // 단자가 앉은 턱. 아래로 트여 있다
+vec2 drv_screw(vec2 p) { return vec2(abs(p.x) - 79.5, abs(p.y + 5.5) - 38.5); }
+
+float drive_form(vec3 p) {
+	float e = drv_outline(p.xy);
+	// 검은 틀. 앞판보다 한 단 낮다
+	float zt = p.z - 10.6, zb = -p.z - DRV.z;
+	float body = max(e, max(zt, zb));
+	body = max(body, max(e + zt + 1.5, e + zb + 1.5) * 0.70711);
+	body = max(body, -max(abs(p.z + 2.0) - 0.5, -e - 1.1));                                                                   // 앞뒤 껍데기가 만나는 줄
+	// 깎은 앞판
+	float s = drv_plate(p.xy), z = p.z - DRV.z;
+	float plate = max(max(s, z), 7.0 - p.z);
+	plate = max(plate, (s + z + 0.9) * 0.70711);
+	body = max(body, -max(abs(s - 0.75) - 0.75, 8.8 - p.z));                                                                  // 앞판 둘레의 틈
+	float d = min(body, plate);
+	// 가운데의 긴 홈은 벽이 비스듬하고, 그 바닥에 틈이 깊이 나 있다
+	float m = drv_milled(p.xy);
+	d = max(d, -max((m - z) * 0.70711, 9.0 - p.z));
+	float c = drv_slit(p.xy);
+	d = max(d, -max(c, -9.0 - p.z));
+	d = max(d, -max((c + 9.0 - p.z - 0.8) * 0.70711, 8.0 - p.z));
+	// 나사. 머리는 앞판보다 조금 낮고 여섯모 구멍이 있다
+	vec2 w = drv_screw(p.xy);
+	float q = length(w);
+	d = max(d, -max(q - 4.5, 11.2 - p.z));
+	d = max(d, -max(abs(q - 4.1) - 0.4, 9.6 - p.z));
+	w = abs(w);
+	d = max(d, -max(max(w.x * 0.866 + w.y * 0.5, w.y) - 1.7, 9.4 - p.z));
+	// 단자의 턱과 표시등 구멍
+	d = max(d, -max(drv_port(p.xy), 7.4 - p.z));
+	d = max(d, -max(length(p.xy - vec2(56.0, 50.0)) - 3.0, 7.6 - p.z));
+	return d;
+}
+
+// ── 운반함 ────────────────────────────────────────────────
+// 드라이브 하나를 위해 깎은 쇠 상자. 원점은 아가리(z = 0)의 가운데이고 속은 +z 로 열려 있다. 반 크기는 (152, 110)이다.
+// 완충재는 드라이브의 윤곽 그대로 파였고, 양옆에는 손끝을 넣어 꺼낼 자리가 있다.
+
+const vec2 CAS = vec2(152.0, 110.0);
+
+float smax(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return max(a, b) + h * h * k * 0.25; }
+
+float cas_edge(vec2 p) { return drv_rect(p, CAS, 15.0); }
+
+// 완충재에 판 자리. 음수면 판 데다
+float cas_nest(vec2 p) {
+	float d = drv_outline(p) - 2.4;
+	return min(d, length(vec2(abs(p.x) - 97.0, p.y + 3.0)) - 19.0);
+}
+
+// deep 은 깊이, soft 는 완충재의 윗면(아가리에서 잰 깊이)이다. 아가리에는 물이 새지 않게 막는 고무줄이 홈에 박혀 있다
+float cas_tray(vec3 p, float deep, float soft_) {
+	float e = cas_edge(p.xy), z = p.z;
+	float d = max(e, max(z, -z - deep));
+	d = max(d, (e + z + 1.7) * 0.70711);
+	d = max(d, (e - z - deep + 3.6) * 0.70711);
+	d = max(d, -max(e + 9.0, -z - deep + 4.0));
+	d = max(d, -max((e + 8.2 - z) * 0.70711, -2.0 - z));
+	d = max(d, -max(abs(e + 4.6) - 1.5, -1.5 - z));
+	return min(d, length(vec2(e + 4.6, z + 0.9)) - 1.25);
+}
+
+float cas_base(vec3 p) {
+	float d = cas_tray(p, 46.0, 7.0), e = cas_edge(p.xy);
+	float foam = max(smax(e + 9.3, p.z + 7.0, 2.2), -p.z - 43.0);
+	foam = smax(foam, -max(cas_nest(p.xy), -27.0 - p.z), 2.0);
+	return min(d, foam);
+}
+
+// 뚜껑. 속은 고른 완충재이고 겉에는 세로로 긴 골이 줄지어 있다. 가운데는 골이 끊기고 판판한 이름 자리가 있다
+float cas_lid(vec3 p) {
+	float d = cas_tray(p, 21.0, 2.0), e = cas_edge(p.xy);
+	float foam = max(smax(e + 9.3, p.z + 2.6, 4.0), -p.z - 18.0);
+	d = min(d, foam);
+	float rib = max(drv_rect(p.xy, vec2(136.0, 92.0), 8.0), -(drv_rect(p.xy, vec2(38.0, 17.0), 4.0) - 3.0));
+	float g = abs(rep(p.x, 17.0)) - 3.1;
+	d = max(d, -max(max(g + 0.8 * (p.z + 21.0), rib), p.z + 19.3));
+	return max(d, -max(drv_rect(p.xy, vec2(38.0, 17.0), 4.0), p.z + 20.2));
+}
+
+// 짐에 묶는 종이 꼬리표. 한쪽 귀 둘을 비스듬히 잘랐고 끈을 꿰는 구멍이 있다. 귀 하나가 살짝 들렸다
+float cas_tag(vec3 p) {
+	p.z -= 0.0016 * sq(max(p.x + 8.0, 0.0)) + 0.6 * sin(p.y * 0.05 + p.x * 0.03);
+	vec2 q = p.xy;
+	float d = drv_rect(q, vec2(56.0, 27.0), 1.5);
+	d = max(d, dot(vec2(-q.x, abs(q.y)) - vec2(56.0, 14.0), vec2(0.70711)));
+	d = max(d, 3.2 - length(q - vec2(-45.0, 0.0)));
+	return max(d, abs(p.z) - 0.5) * 0.8;
+}
+
+// ── 소각로의 앞벽 ─────────────────────────────────────────
+// 두꺼운 쇠벽에 뚫린 네모난 아가리와 그것을 두른 무쇠 테. 원점은 아가리의 가운데이고 벽의 앞면이 z 0 이다.
+// 테에는 문이 닿아 불을 막는 홈이 한 줄 파여 있고, 여섯모 볼트가 고르게 박혀 있다.
+
+const vec2 FUR = vec2(250.0, 128.0);
+
+float fur_hole(vec2 p) { return drv_rect(p, FUR, 36.0); }      // 음수면 열린 데다
+
+float fur_face(vec3 p) {
+	float o = fur_hole(p.xy), z = p.z;
+	float d = max(max(z, -z - 24.0), -o);
+	d = max(d, -max(abs(abs(p.x) - 372.0) - 1.6, -7.0 - z));                                                                  // 쇠판이 만나는 줄
+	d = max(d, -max(abs(p.y + 196.0) - 1.6, -7.0 - z));
+	float ring = max(max(o - 48.0, -o), max(z - 27.0, -z - 34.0));
+	ring = max(ring, (o - 48.0 + z - 27.0 + 5.0) * 0.70711);
+	ring = max(ring, (-o + z - 27.0 + 11.0) * 0.70711);
+	ring = max(ring, -max(abs(o - 18.0) - 3.6, 20.0 - z));
+	d = min(d, ring);
+	vec2 q = vec2(abs(p.x), abs(p.y)) - FUR;
+	vec2 a = vec2(rep(p.x + 31.0, 62.0), q.y - 35.0), b = vec2(q.x - 35.0, rep(p.y + 31.0, 62.0));
+	vec2 h = (q.x < 6.0 && q.y > 0.0) ? a : b;
+	if (q.x < 6.0 || q.y < 6.0) {
+		h = abs(h);
+		float nut = max(max(h.x * 0.866 + h.y * 0.5, h.y) - 6.2, max(z - 32.5, 24.0 - z));
+		d = min(d, max(nut, (length(h) - 7.0 + z - 32.5 + 1.4) * 0.70711));
+	}
+	return d;
+}
+
+float drive_any(vec3 p, int what) {
+	if (what == 4) return fur_face(p);
+	if (what == 1) return cas_base(p);
+	if (what == 2) return cas_lid(p);
+	if (what == 3) return cas_tag(p);
+	return drive_form(p);
+}
