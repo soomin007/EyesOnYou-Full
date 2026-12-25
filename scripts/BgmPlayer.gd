@@ -32,6 +32,8 @@ const TRACKS: Dictionary = {
 	"night_song":    "res://assets/bgm/night/song.mp3",
 	"night_dim":     "res://assets/bgm/night/dim.mp3",
 	"night_fx":      "res://assets/bgm/night/fx.mp3",
+	# 밝은 방의 새 효과음(tools/sfx_day.py). 켠 사람만 받는다(scripts/DaySound.gd).
+	"day_fx":        "res://assets/bgm/day/fx.mp3",
 }
 
 # 루프 복귀 지점(초) · confront는 0~25s가 조용한 빌드업(보스 인트로 전용)이라, 곡이 끝나고

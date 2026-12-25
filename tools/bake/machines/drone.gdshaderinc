@@ -3,8 +3,8 @@
 
 #include "res://tools/bake/machine_parts.gdshaderinc"
 
-const vec3 INDIGO = vec3(0.275, 0.290, 0.860);
-const vec3 INDIGO_DEEP = vec3(0.190, 0.200, 0.620);
+const vec3 INDIGO = vec3(0.262, 0.288, 0.425);
+const vec3 INDIGO_DEEP = vec3(0.175, 0.192, 0.288);
 const vec3 MARK = vec3(0.930, 0.780, 0.180);          // 경비의 어깨에 있는 두 줄과 같은 표시
 const vec3 STEEL = vec3(0.600, 0.620, 0.690);
 const vec3 DARK = vec3(0.145, 0.150, 0.215);

@@ -26,6 +26,9 @@ static func build_false_veil(parent: Node2D) -> Node2D:
 	return OldVeilRig.new().mount(parent)
 
 static func build_sentinel(parent: Node2D) -> Node2D:
+	# 새 몸의 그림이 아직 오지 않았으면(웹) 예전 몸으로 싸운다
+	if HulkRig.able():
+		return HulkRig.new().mount(parent, "sentinel")
 	return SentinelRig.new().mount(parent, "sentinel")
 
 static func build_bomber(parent: Node2D) -> Node2D:

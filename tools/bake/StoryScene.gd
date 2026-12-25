@@ -1371,6 +1371,7 @@ func _hulk_page() -> void:
 	h.big = 1.60
 	_as("near", func() -> void:
 		h.body()
+		h.skirt()
 		h.head()
 		h.shoulder(1.0)
 		h.shoulder(-1.0)

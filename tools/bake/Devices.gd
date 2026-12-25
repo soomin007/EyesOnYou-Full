@@ -45,6 +45,17 @@ func _init(kit: RefCounted) -> void:
 static func lin(r: float, g: float, b: float) -> Color:
 	return Color(r, g, b).srgb_to_linear()
 
+# ── 보스 ──────────────────────────────────────────────────
+
+const Hulk: GDScript = preload("res://tools/bake/Hulk.gd")
+
+# SENTINEL 의 몸 한 조각. 관절이 at_ 에 온다(Hulk.piece)
+func hulk(what: String, broken: int, at_: Vector3) -> void:
+	var h: RefCounted = Hulk.new(k)
+	h.turn = Basis(Vector3.UP, deg_to_rad(17.0))
+	h.big = 2.0
+	h.piece(what, broken, at_)
+
 # ── 자주 쓰는 조각 ─────────────────────────────────────────
 
 func _paint(lo: Vector3, hi: Vector3, tint: Color, wear: float = 0.45, r: float = 0.6, b: Vector4 = Vector4(0.8, 0.4, 0.0, 0.0), more: Dictionary = {}) -> void:
@@ -2214,4 +2225,13 @@ static func sheet() -> Array:
 	out.append({"name": "arc_post", "make": "arc_post", "args": [0.0, FLOOR_Y, 1.0], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-20.0, -37.0, 34.0, 40.0), "dots": 2.0, "page": "hazard", "floor": true})
 	out.append({"name": "arc_cable", "make": "arc_cable", "args": [-64.0, 128.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(0.0, -8.0, 64.0, 11.0), "dots": 2.0, "page": "hazard", "floor": true})
 	out.append({"name": "arc_clamp", "make": "arc_clamp", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-8.0, -11.0, 16.0, 13.0), "dots": 2.0, "page": "hazard"})
+	# 보스는 두 배로 지어 찍고 게임이 반으로 줄여 그린다. 벗겨진 칠과 녹의 결이 반으로 잘아져 그만큼 큰 기계로 보인다
+	for e in [["hulk_body0", "body", 0, Rect2(-68.0, -124.0, 176.0, 168.0)], ["hulk_body1", "body", 1, Rect2(-68.0, -124.0, 176.0, 168.0)], ["hulk_body2", "body", 2, Rect2(-68.0, -124.0, 176.0, 172.0)],
+			["hulk_skirt", "skirt", 0, Rect2(-38.0, -6.0, 76.0, 62.0)], ["hulk_head0", "head", 0, Rect2(-62.0, -36.0, 78.0, 70.0)], ["hulk_head1", "head", 1, Rect2(-62.0, -42.0, 78.0, 100.0)],
+			["hulk_shoulder", "shoulder", 0, Rect2(-74.0, -52.0, 124.0, 80.0)], ["hulk_shoulder_b", "shoulder_b", 0, Rect2(-74.0, -52.0, 124.0, 80.0)], ["hulk_stump", "stump", 0, Rect2(-46.0, -48.0, 92.0, 80.0)],
+			["hulk_upper", "upper", 0, Rect2(-26.0, -23.0, 52.0, 112.0)], ["hulk_barrel", "barrel", 0, Rect2(-42.0, -37.0, 80.0, 98.0)], ["hulk_piston", "piston", 0, Rect2(-28.0, -4.0, 56.0, 70.0)],
+			["hulk_hammer", "hammer", 0, Rect2(-52.0, -26.0, 104.0, 62.0)]]:
+		var area: Rect2 = e[3]
+		out.append({"name": e[0], "make": "hulk", "args": [e[1], e[2], Vector3(0.0, 420.0, 0.0)], "at": Vector2(0.0, 420.0), "box": Rect2(area.position * 2.0, area.size * 2.0), "dots": 1.2, "page": "sentinel",
+			"own": str(e[1]) in ["body", "head", "skirt", "stump"], "peak": 7.0 if str(e[1]) == "head" else 3.4, "reach": 70.0})
 	return out
