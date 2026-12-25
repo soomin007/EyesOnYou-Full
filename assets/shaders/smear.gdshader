@@ -22,10 +22,11 @@ void vertex() {
 	v_at = VERTEX;
 }
 
-vec4 body(sampler2D pic, vec2 p) {
+// 그림에서 읽을 자리(xy)와 그 자리가 그림 안인지(z). TEXTURE 를 함수에 넘기면 엔진의 셰이더 번역기가 오류를 내므로 자리만 셈한다.
+vec3 spot(vec2 p) {
 	vec2 at = (p - mid) / span + 0.5;
 	vec2 in_it = step(vec2(0.0), at) * step(at, vec2(1.0));
-	return texture(pic, at) * in_it.x * in_it.y;
+	return vec3(at, in_it.x * in_it.y);
 }
 
 void fragment() {
@@ -38,9 +39,11 @@ void fragment() {
 		float w = 1.0 - f * f;
 		vec2 p = v_at - tail * f;
 		p.y = mid.y + (p.y - mid.y) * (1.0 + 0.45 * f * f);     // 뒤로 갈수록 가늘어진다
-		sum += body(TEXTURE, p) * w;
+		vec3 s = spot(p);
+		sum += texture(TEXTURE, s.xy) * s.z * w;
 		all += w;
-		vec4 g = body(TEXTURE, v_at - tail * f * 2.0);
+		vec3 l = spot(v_at - tail * f * 2.0);
+		vec4 g = texture(TEXTURE, l.xy) * l.z;
 		lamp += g.rgb * smoothstep(0.18, 0.55, g.b - g.r) * (1.0 - f) * (1.0 - f);
 	}
 	sum /= all;

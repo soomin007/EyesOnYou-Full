@@ -59,6 +59,7 @@ const ORDER: Array = [
 	"scripts/gfx/actors/AgentRig.gd",
 	"scripts/gfx/actors/DummyRig.gd",
 	"scripts/gfx/actors/FalseVeilRig.gd",
+	"scripts/gfx/actors/HulkRig.gd",
 	"scripts/gfx/actors/SentinelRig.gd",
 	"scripts/FirePatch.gd",
 	"scripts/Bomb.gd",

@@ -871,7 +871,7 @@ func _apply_gravity(delta: float) -> void:
 		_glide_wisp_t -= delta
 		if _glide_wisp_t <= 0.0:
 			_glide_wisp_t = 0.09
-			Fx.glide_wisp(get_parent(), global_position + Vector2(velocity.x * 0.04, -26.0))
+			Fx.glide_wisp(get_parent(), global_position + Vector2(0.0, -30.0), velocity)
 
 # attack 은 적이나 보스가 낸 공격이다. 가시, 포탑, 증기처럼 때맞춰 도는 장치는 false 로 두어
 # 같은 자리에서 대시만 되풀이해 조각을 모을 수 없게 한다.

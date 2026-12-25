@@ -419,6 +419,14 @@ func _poses(job: String) -> Array:
 			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
 			return [_with(q, [[60, {}]]), _with(q, [[60, {"_heat": 9}]]), _with(q, [[60, {"phase": 2, "_sweep_state": 1}]]),
 					_with(q, [[60, {"phase": 3, "_sweep_state": 2, "velocity": Vector2(640, 0)}]])]
+		"hulk":
+			var h := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -170.0, "tall": 330.0}
+			return [_with(h, [[60, {}]]), _with(h, [[60, {"_sweep_state": 1, "_sweep_dir": -1}]]), _with(h, [[60, {"_sweep_state": 2, "_sweep_dir": -1, "velocity": Vector2(-640, 0)}]]),
+					_with(h, [[60, {"phase": 2, "_sweep_state": 5}]]), _with(h, [[60, {"phase": 2, "_sweep_state": 6, "velocity": Vector2(-400, 1200)}]]), _with(h, [[60, {"phase": 2, "_sweep_state": 7}]])]
+		"hulk_more":
+			var h := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -170.0, "tall": 330.0}
+			return [_with(h, [[60, {"phase": 3}]]), _with(h, [[60, {"phase": 3, "stall_t": 2.0}]]), _with(h, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]),
+					_with(h, [[60, {"phase": 2, "phase_freeze_t": 1.0}]]), _with(h, [[60, {"phase": 3, "_reignite_t": 0.4}]]), _with(h, [[60, {"intro_hold": 1.0}]])]
 		"sentinel_more":
 			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
 			var dark := _with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])

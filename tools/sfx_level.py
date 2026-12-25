@@ -9,6 +9,7 @@
 
 어두운 방 시험판의 소리(assets/bgm/night/fx.mp3)는 표(scripts/night/NightCues.gd)대로 잘라 같은 잣대로 재고 이름 앞에 night/ 를 붙인다.
 그 방에서는 소리가 정보라서, 소리끼리의 크기도 본다(ORDER). 도는 소리의 이음매는 tools/night_sound.py 의 check 가 본다.
+밝은 방의 새 효과음(assets/bgm/day/fx.mp3)은 예전 소리와 들리는 크기가 같은지를 tools/sfx_day.py 가 재고, 이름 앞에 day/ 를 붙인다.
 """
 
 import argparse
@@ -158,7 +159,9 @@ def main() -> int:
         bad += bool(why)
     bad += night(a.check)
     if a.check:
-        print("[sfx_level] 파일 %d개와 어두운 방의 묶음, 고칠 것 %d개" % (len(files), bad))
+        import sfx_day                 # 저쪽도 이 파일을 읽으므로 쓸 때 부른다
+        bad += sfx_day.compare(False)
+        print("[sfx_level] 파일 %d개와 어두운 방과 밝은 방의 묶음, 고칠 것 %d개" % (len(files), bad))
         return 1 if bad else 0
     return 0
 

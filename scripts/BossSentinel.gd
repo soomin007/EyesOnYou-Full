@@ -165,6 +165,7 @@ const TRAIL_SEG_W: float = 64.0
 const LUNGE_MARKER: float = 0.7
 const LUNGE_SPEED: float = 1300.0
 const LUNGE_SLAM_R: float = 130.0
+const LUNGE_FLOOR: float = 420.0      # 뛰어오른 요원 밑에서 바닥을 찾는 깊이. 이보다 깊으면 발 자리를 그대로 찍는다
 const LUNGE_SLAM_DAMAGE: int = 1
 const LUNGE_DWELL: float = 0.8
 const LUNGE_CYCLE: float = 4.5
@@ -183,6 +184,7 @@ var p2_threshold: int = 36
 var p3_threshold: int = 18
 # 인트로 홀드 · Stage 보스 인트로 컷씬(BGM 빌드업 구간) 동안 AI 정지. Stage가 켜고 끈다.
 var intro_hold: bool = false
+var waking: int = 0       # 등장 장면에서 어디까지 깨어났나. 0 잠듦, 1 눈과 불이 켜짐, 2 울부짖음, 3 어깨의 등이 켜짐. 그림(HulkRig)만 본다
 var phase: int = 1
 # 스토리 모드 · _ready에서 GameState 보고 결정. true면 P2/P3 전환·소환·스윕·열 방출·급습 전부 생략.
 var story_simplified: bool = false
@@ -1117,6 +1119,10 @@ func _begin_lunge() -> void:
 	_lunge_target = p.global_position
 	_free_lunge_marker()
 	var parent: Node = get_parent()
+	# 요원이 뛰어오른 순간이면 바로 밑의 발판이나 지면을 찍는다. 발 자리를 그대로 쓰면 허공을 찍고 허공에서 먼지가 인다.
+	var drop: float = Fx.ground_below(parent, _lunge_target, LUNGE_FLOOR)
+	if drop <= LUNGE_FLOOR:
+		_lunge_target.y += drop
 	if parent != null:
 		var m := _LungeMarker.new()
 		m.boss_ref = self

@@ -96,6 +96,7 @@ extends Node
 #      VEIL 이 한 번 가르친 것은 다른 어두운 방에서 되풀이하지 않고, 이어하기로 다시 와도 그렇다.
 #   레일의 탐조등(12-25): 빛은 걷는 요원과 달리는 요원 모두의 앞을 지키고, 되돌아올 때 걸어서 뚫으면 걸리고 대시로 뚫거나 칸에 숨으면 걸리지 않는다.
 #      걸린 뒤 빛에서 벗어나면 무전이 끊긴다. 눈을 잃은 VEIL 은 빛이 스친 경비만 겨눌 수 있고, 마지막 수색대는 등 뒤의 어둠에서 들어온다.
+#   새 효과음(12-25): 켜지 않으면 예전 소리 그대로다. 켜도 게임의 주사위와 소리 자막은 예전과 같고, 문 소리를 물줄기로 빌려 쓰는 자리는 바뀌지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -104,9 +105,9 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
-	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "broken_save", "demo_save", "fullscreen_switch",
+	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2354,8 +2355,15 @@ func _pause_holds_case() -> void:
 	var sd: Object = stage.get("sentinel_director")
 	await _sit(1.0, 26.0)
 	_check("보스의 등장이 멈춘 자리에 있다", sd.get("_boss_intro_active"))
+	var eye: Camera2D = (stage as Stage).camera
+	var far: float = eye.get_screen_center_position().distance_to((sd.get("boss") as Node2D).global_position)
+	_check("등장하는 동안 카메라가 보스를 비춘다", eye.top_level and far < 80.0, "보스까지 %.0f" % far)
+	_check("등장하는 동안 보석을 감춘다", get_tree().get_nodes_in_group("exp_orb").all(func(n: Node) -> bool: return not (n as CanvasItem).visible))
 	await _go_on(26.0)
 	_check("계속하면 등장이 끝난다", not sd.get("_boss_intro_active"))
+	_check("등장이 끝나면 카메라가 요원에게 돌아온다", not eye.top_level and eye.position_smoothing_enabled)
+	_check("등장이 끝나면 보석이 다시 보인다", get_tree().get_nodes_in_group("exp_orb").all(func(n: Node) -> bool: return (n as CanvasItem).visible))
+	_check("등장이 끝나면 자막이 제자리로 돌아온다", (stage as Stage).subtitles._talk_layer.layer == 20 and not (stage as Stage).subtitles._talk.in_band)
 	# 보스가 쓰러진 뒤의 대화
 	sd.call("_on_boss_killed", Vector2(900.0, 600.0))
 	await _sit(0.5)
@@ -2657,6 +2665,39 @@ func _loud(label: String) -> void:
 	var on: Node = (BgmPlayer.get("_players") as Array)[BgmPlayer.get("_active_idx")]
 	var want: float = BgmPlayer.call("_target_db")
 	_check(label, absf(float(on.get("volume_db")) - want) < 0.5, "%.1f, 맞는 음량 %.1f" % [on.get("volume_db"), want])
+
+# 새 효과음은 들리는 소리만 바꿔야 한다. 게임의 주사위를 한 번이라도 더 굴리면 그 뒤에 나올 적과 보상이 모두 달라진다.
+func _new_sfx_case() -> void:
+	_check("켜지 않으면 효과음을 바꾸지 않는다", not SfxPlayer.swap.is_valid())
+	var before: Array = _play_all()
+	var day := DaySound.new()
+	add_child(day)
+	var after: Array = _play_all()
+	_check("새 효과음을 켜도 게임의 주사위와 소리 자막이 같다", before[0] == after[0] and before[1] == after[1])
+	var stray: Array = DayCues.PACK.keys().filter(func(id: String) -> bool: return not SfxPlayer._streams.has(id) and id != "player_jump_air")
+	_check("새 효과음은 모두 게임이 부르는 이름이다", stray.is_empty(), str(stray))
+	var same: Array = DayCues.PACK.keys().filter(func(id: String) -> bool: return before[2].get(id) == after[2].get(id) and id != "player_jump_air")
+	_check("켜면 모두 새 소리로 난다", same.is_empty(), str(same))
+	_check("문 소리를 물줄기로 빌려 쓰는 자리는 예전 소리다", day._swap("hatch_open", "jet").is_empty() and not day._swap("hatch_open", "").is_empty())
+	day._rung_at = -1000
+	var rungs: Array = range(7).map(func(_i: int) -> int: return day._climb(4))
+	_check("경험치를 이어서 주우면 음이 올라갔다 내려온다", rungs == [0, 1, 2, 3, 2, 1, 0], str(rungs))
+	day.free()
+	_check("끄면 예전 소리로 돌아온다", not SfxPlayer.swap.is_valid())
+
+# 효과음을 하나씩 모두 낸다. [그다음에 나온 주사위, 자막에 넘어간 이름들, 이름마다 튼 소리]
+func _play_all() -> Array:
+	var told: Array = []
+	var used: Dictionary = {}
+	var hear := func(id: String) -> void: told.append(id)
+	SfxPlayer.sfx_played.connect(hear)
+	seed(77)
+	for id: String in SfxPlayer.KNOWN_SFX:
+		SfxPlayer.play(id)
+		used[id] = SfxPlayer._players[posmod(SfxPlayer._next_idx - 1, SfxPlayer._players.size())].stream
+		SfxPlayer.play_at(id, Vector2.ZERO)
+	SfxPlayer.sfx_played.disconnect(hear)
+	return [randi(), told, used]
 
 # ㊱ 저장하는 도중에 게임이나 컴퓨터가 꺼지면 파일은 앞부분만 남는다. 타이틀이 뜨면서 곧바로 다시 저장하므로,
 # 그때 못 읽으면 결말 기록이 영영 사라진다. 줄 끝에서 잘린 파일은 멀쩡해 보여서 스킬만 빠진 채 이어졌다.
@@ -3534,6 +3575,82 @@ func _veil_reason_case() -> void:
 	_check("적어 둔 까닭은 모두 나온다", silent.is_empty(), str(silent))
 	_check("까닭을 고를 때 난수를 한 번만 쓴다", greedy == 0, "%d번" % greedy)
 	GameState.start_main_game()
+
+# 폭탄이 남기는 불. 폭탄은 한 프레임에 몇십 픽셀을 움직여 발판 속으로 파고든 다음에야 부딪힌 줄 안다.
+# 파고든 자리에 불을 두면 발판 밑에 깔린다(2026-12-25 사용자 지적). 느린 것부터 빠른 것까지, 가운데와 끝과 벽에 떨어뜨려 본다.
+func _fire_floor_case() -> void:
+	get_tree().current_scene = null
+	var yard := Node2D.new()
+	add_child(yard)
+	const TOP: float = 300.0
+	for one in [[Rect2(0.0, TOP, 240.0, 16.0), true], [Rect2(-400.0, 700.0, 1200.0, 60.0), false], [Rect2(420.0, 620.0, 60.0, 80.0), false]]:
+		var spec: Array = one
+		var r: Rect2 = spec[0]
+		var body := StaticBody2D.new()
+		body.collision_layer = 1
+		var col := CollisionShape2D.new()
+		var box := RectangleShape2D.new()
+		box.size = r.size
+		col.shape = box
+		col.one_way_collision = bool(spec[1])
+		body.add_child(col)
+		body.position = r.get_center()
+		yard.add_child(body)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	# 이름, 떨어뜨릴 자리, 속도, 불이 깔려야 하는 높이(NAN 이면 남지 않는다), 불의 왼쪽 끝과 오른쪽 끝
+	for row in [
+		["천천히", Vector2(120.0, 260.0), Vector2(0.0, 60.0), TOP, 45.0, 195.0],
+		["빠르게", Vector2(120.0, 100.0), Vector2(0.0, 900.0), TOP, 45.0, 195.0],
+		["비스듬히 빠르게", Vector2(40.0, 120.0), Vector2(420.0, 700.0), TOP, NAN, NAN],
+		["왼쪽 끝", Vector2(12.0, 200.0), Vector2(0.0, 600.0), TOP, 0.0, 87.0],
+		["모서리만 스침", Vector2(244.0, 200.0), Vector2(0.0, 500.0), TOP, 169.0, 240.0],
+		["벽의 옆면", Vector2(380.0, 660.0), Vector2(600.0, -60.0), 700.0, NAN, 420.0],
+	]:
+		var c: Array = row
+		var bomb := Bomb.new()
+		bomb.owner_kind = "boss"
+		bomb.leaves_fire = true
+		var burst: Array = []
+		bomb.bomb_exploded.connect(func(at: Vector2, _who: String, _hit: bool) -> void: burst.append(at))
+		yard.add_child(bomb)
+		bomb.global_position = c[1]
+		bomb.velocity = c[2]
+		var fire: FirePatch = null
+		for i in 90:
+			await get_tree().process_frame
+			for n in get_tree().get_nodes_in_group("fire_patch"):
+				if n.get_parent() == yard and not n.is_queued_for_deletion():
+					fire = n as FirePatch
+			if fire != null:
+				break
+		if fire == null:
+			_check("폭탄의 불, %s: 불이 남는다" % c[0], false, "남지 않았다")
+			continue
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check("폭탄의 불, %s: 발판 윗면에 깔린다" % c[0], absf(fire.surface_y - float(c[3])) <= 1.0, "%.1f, 윗면 %.1f" % [fire.surface_y, float(c[3])])
+		if is_finite(float(c[3])) and float(c[3]) == TOP and not burst.is_empty():
+			_check("폭탄의 불, %s: 폭발도 윗면에서 난다" % c[0], absf((burst[0] as Vector2).y - TOP) <= 1.0, str(burst[0]))
+		var l: float = fire.global_position.x - fire.left
+		var r2: float = fire.global_position.x + fire.right
+		_check("폭탄의 불, %s: 발판 밖 허공에 뜨지 않는다" % c[0], fire.surface_y > TOP + 1.0 or (l >= -1.5 and r2 <= 241.5), "%.1f~%.1f" % [l, r2])
+		if is_finite(float(c[4])):
+			_check("폭탄의 불, %s: 왼쪽 끝" % c[0], absf(l - float(c[4])) <= 2.0, "%.1f" % l)
+		if is_finite(float(c[5])):
+			_check("폭탄의 불, %s: 오른쪽 끝" % c[0], absf(r2 - float(c[5])) <= 2.0, "%.1f" % r2)
+		fire.queue_free()
+		await get_tree().process_frame
+	# 미사일과 수류탄의 폭발 그림도 파고든 자리가 아니라 겉면에 놓인다.
+	for row in [
+		["위에서", Vector2(120.0, TOP + 14.0), Vector2(0.0, 840.0), Vector2(120.0, TOP)],
+		["벽의 왼쪽에서", Vector2(432.0, 660.0), Vector2(720.0, 0.0), Vector2(420.0, 660.0)],
+	]:
+		var c: Array = row
+		var got: Vector2 = Fx.touch_point(yard, c[1], c[2])
+		_check("폭발의 자리, %s: 겉면으로 되돌린다" % c[0], got.distance_to(c[3]) <= 1.0, str(got))
+	yard.queue_free()
+	await get_tree().process_frame
 
 # 지도의 하트. 고른 길로 들어가 게임 화면의 하트와 견준다. 막 안에서는 깎인 채로, 막이 바뀌는 지도에서는 가득 찬 채로 보여야 한다.
 # 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸이 아직 멀쩡하다. 하트가 가장 많아도 어느 말에서나 머리글이 지도 밖으로 나가지 않는지도 잰다.

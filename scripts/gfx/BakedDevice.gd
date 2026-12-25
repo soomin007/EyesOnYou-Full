@@ -10,7 +10,7 @@ extends RefCounted
 # 판(assets/baked/devices/<판>.room)마다 재질 하나를 모든 장치가 함께 쓴다. 방의 빛은 방마다 한 번 셈해 작은 그림으로 넘기므로(light_up) 움직이는 장치도
 # 매 프레임 할 일이 없다. DeviceArt 가 이 클래스를 부르고, 부르는 쪽(장치 스크립트)은 옛 그림을 쓸 때와 똑같이 움직이고 물들인다.
 
-enum Kind { BODY, LIGHT, HALO, COAT, SHADE, CUT }
+enum Kind { BODY, LIGHT, HALO, COAT, SHADE, CUT, LINE }
 
 const SHADER: String = "res://assets/shaders/device_baked.gdshader"
 
@@ -228,6 +228,8 @@ static func needs(room: Dictionary) -> Array[String]:
 		harm = harm or not (room.get(key, []) as Array).is_empty()
 	if harm:
 		out.append("hazard")
+	if str((room.get("boss", {}) as Dictionary).get("type", "")) == "sentinel":
+		out.append("sentinel")
 	var plant: bool = not (room.get("conveyors", []) as Array).is_empty() or str((room.get("mid_gate", {}) as Dictionary).get("mode", "")) == "clear"
 	for e in room.get("hurdles", []):
 		plant = plant or not bool((e as Dictionary).get("floor", false))

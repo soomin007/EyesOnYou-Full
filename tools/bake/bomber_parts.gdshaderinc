@@ -4,12 +4,12 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
-const vec3 SUIT = vec3(0.502, 0.450, 0.560);
-const vec3 SUIT_DEEP = vec3(0.325, 0.288, 0.372);
-const vec3 BLACK = vec3(0.190, 0.175, 0.215);
+const vec3 SUIT = vec3(0.360, 0.342, 0.400);
+const vec3 SUIT_DEEP = vec3(0.235, 0.222, 0.265);
+const vec3 BLACK = vec3(0.150, 0.145, 0.168);
 const vec3 STEEL = vec3(0.560, 0.550, 0.600);
-const vec3 CHARGE = vec3(0.900, 0.195, 0.140);
-const vec3 HAZARD = vec3(0.930, 0.700, 0.170);
+const vec3 CHARGE = vec3(0.760, 0.190, 0.135);
+const vec3 HAZARD = vec3(0.830, 0.620, 0.185);
 const vec3 EYE = vec3(1.0, 0.360, 0.260);
 
 // 빳빳한 방진복의 구김. 천이 당겨져 선 마루는 좁고 그 사이는 넓게 꺼진다. u 가 1 늘 때마다 마루가 하나다.
