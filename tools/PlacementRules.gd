@@ -464,9 +464,17 @@ static func _check_night(layout: Dictionary) -> Array:
 	if plan.is_empty():
 		return []
 	var bad: Array = []
+	var by_lever: bool = str(plan.get("from", "")) == "lever"      # 차단기를 내리기 전까지는 밝은 방이라 적을 enemies 에 적는다(NightBreaker)
 	for key: String in ["enemies", "waves", "ambushes", "deceits", "feigns"]:
-		if layout.has(key) and not layout[key].is_empty():
+		if layout.has(key) and not layout[key].is_empty() and not (by_lever and key == "enemies"):
 			bad.append("어두운 방의 적은 night 에 적는다. %s 에 적은 적은 쓰러졌다가 다시 설 때 되돌아오지 않는다" % key)
+	if by_lever:
+		var at: Vector2 = plan.get("lure", Vector2.ZERO)
+		var floor_at: Dictionary = _footing(layout, at)
+		if str(layout.get("lights", "")) != "lever":
+			bad.append("차단기로 어두워지는 방인데 lights 가 lever 가 아니다")
+		if floor_at.is_empty() or absf(float(floor_at["top"]) - at.y) > 2.0:
+			bad.append("경비가 살피러 올 자리(%d,%d)가 바닥이나 발판의 윗면이 아니다" % [int(at.x), int(at.y)])
 	var acts: Array = plan.get("acts", [])
 	if acts.is_empty():
 		return bad + ["어두운 방에 만남이 없다"]
@@ -499,7 +507,10 @@ static func _check_night(layout: Dictionary) -> Array:
 		if not _surfaces(layout).any(func(s: Dictionary) -> bool: return at.x >= float(s["left"]) and at.x <= float(s["right"]) and absf(float(s["top"]) - floor_y) <= 2.0):
 			bad.append("등(%d,%d)의 빛이 고일 바닥(y%d)이 없다" % [int(at.x), int(at.y), int(floor_y)])
 	for g in plan.get("guards", []):
-		bad.append_array(_check_spot(layout, _unit("patrol", g)))
+		var kind: String = str((g as Dictionary).get("kind", "patrol"))
+		if kind != "patrol" and not NightBlasts.KINDS.has(kind):
+			bad.append("어두운 방에 세울 수 없는 종류(%s)" % kind)
+		bad.append_array(_check_spot(layout, _unit(kind, g)))
 	for j in MapData.night_jammers(plan):
 		bad.append_array(_check_spot(layout, _unit("jammer", j)))
 	return bad + _check_night_rail(layout, plan, acts)
@@ -534,8 +545,8 @@ static func _check_night_start(layout: Dictionary, plan: Dictionary, i: int, sta
 			bad.append("만남 %d의 다시 서는 자리(x%d)가 등불 속이다" % [i, int(start.x)])
 	for g in plan.get("guards", []):
 		var guard: Dictionary = g
-		if bool(guard.get("forged", false)) or bool(guard.get("late", false)):       # 늦게 들어오는 경비는 처음에는 없다
-			continue
+		if bool(guard.get("forged", false)) or bool(guard.get("late", false)) or str(guard.get("kind", "")) == "bomber":
+			continue                     # 거짓 윤곽과 소리만 듣는 자폭병은 아무도 보지 못하고, 늦게 들어오는 경비는 처음에는 없다
 		var at: Vector2 = guard["pos"]
 		var span: float = 0.0 if bool(guard.get("post", false)) else float(guard.get("range", 90.0))
 		var ways: Array = [int(guard["face"])] if bool(guard.get("post", false)) and int(guard.get("face", 0)) != 0 else [-1, 1]

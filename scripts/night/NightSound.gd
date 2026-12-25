@@ -352,7 +352,7 @@ func _tension() -> int:
 	if st._falling:
 		_down_t = 0.5
 		return 0
-	if st.alarm.on:
+	if st.alarm.loud():
 		return ALARM
 	var top: int = 0
 	for e in st.living():

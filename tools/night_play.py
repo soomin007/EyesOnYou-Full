@@ -79,6 +79,7 @@ RULES: dict[str, str] = {
 # 앞에 "with dash,double_jump;" 를 적으면 그 스킬을 들고 들어가고, 적지 않으면 아무 스킬도 없다. check 가 한 번도 쓰러지지 않고 끝까지 가는지 본다.
 # rules 는 그 방에서 새로 겪는 규칙이다. 위의 RULES 와 같은 말로 적고 check 가 함께 돌린다.
 # falls 와 lost 는 odds 로 잰 쓰러진 횟수와 잃은 체력(만남을 모두 더한 평균)이 들어야 할 범위다. 막과 위험도에 맞춰 정한다.
+# begin 은 밝게 시작하는 방에서 odds 가 먼저 하는 일이다. 차단기를 내리고 불이 꺼진 다음부터 잰다.
 ROOMS: dict[str, dict] = {
     "sewers": {
         "ways": {
@@ -120,6 +121,29 @@ ROOMS: dict[str, dict] = {
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
     },
+    "ward": {
+        "ways": {
+            # 스킬 없이 아래로 간다. 등 셋과 방패 하나로 자폭병을 불러 다섯 발에 열둘을 쓰러뜨린다. 터지는 것을 지켜본 다음에 지나간다
+            "lamps": """wait 0.5; chase 0 8; wait 0.3; go 376; until lamp 2; tap attack; until dead 2 3; expect dead 1 0; go 1252; until lamp 2; tap attack; until dead 5 3; expect dead 3 0; expect dead 4 0;
+                go 2080; until man 2; tap attack; until dead 7 4; expect dead 6 0; go 3344; until lamp 2; tap attack; until dead 13 3; expect dead 10 0; expect dead 11 0; expect dead 12 0; go 4320; wait 0.5""",
+            # 같은 길을 스킬 없이 멈추지 않고 달린다. 달리면서 쏘고, 터지는 순간 그 위를 뛰어넘는다. 한 번도 들키지 않아 경보가 울리지 않는다
+            "leap": """chase 0 8; go 376; tap attack; go 610; leap 800; go 1252; tap attack; go 1465; leap 1700; go 2070; tap attack; go 2270; leap 2500; go 3344; tap attack; go 3545; leap 3800;
+                expect not raised 1 0; go 4320; wait 0.5""",
+            # 환기구 위로 건너간다. 등을 돌린 둘만 소리 없이 쓰러뜨리고 자폭병은 하나도 깨우지 않는다. 마지막 셋은 등 위로 뛰어넘어 뒤에 내려선다
+            "vents": """with dash,double_jump; chase 0 8; go 590; hop 800; until floor 1; leap 870; until floor 1; go 1110; leap 1270; go 1490; leap 1650; go 1870; leap 2005; until floor 1; chase 8 2; go 2250;
+                leap 2400; chase 9 3; go 2630; leap 2830; go 3020; leap 3120; until floor 1; go 3465; hop 3880; expect not raised 1 0; expect alive 11 4 0; go 4320; wait 0.5""",
+        },
+        "rules": {
+            "자폭병은 등이 깨진 자리로 달려와 터지고 그 밑의 경비가 함께 쓰러진다": "wait 0.3; slay 0; put 376 600; face r; until lamp 2; tap attack; until dead 2 3; expect dead 1 0; expect not raised 1 0; expect shots 1 0",
+            "등을 깬 다음에 더 쏘아도 자폭병은 정한 자리로 간다": "wait 0.3; slay 0; put 376 600; face r; until lamp 2; tap attack; wait 0.5; tap attack; wait 0.4; tap attack; until dead 2 3; expect dead 1 0; expect hearts 3 0",
+            "자폭병은 요원이 아니라 소리가 난 자리로 온다. 쏘고 비켜서면 다치지 않는다": "wait 0.3; slay 0; put 376 600; face l; wait 0.2; tap attack; go 140; until dead 2 5; expect not raised 1 0; expect hearts 3 0",
+            "방패에 튕긴 소리가 뒤의 자폭병을 부른다": "wait 0.3; put 2080 600; face r; until man 2; tap attack; until dead 7 4; expect dead 6 0; expect shots 1 0",
+            "터지는 소리가 다음 자폭병을 부른다": "wait 3; put 3332 600; face r; until lamp 2; tap attack; go 3200; until dead 13 3; expect dead 10 0; expect dead 11 0; expect dead 12 0; expect not dead 14 0; until dead 14 5; expect dead 14 0; expect hearts 3 0",
+            "앞을 못 보는 자폭병은 코앞에 선 요원도 모른다": "wait 1; put 975 600; face l; wait 1; expect mood 2 UNAWARE 0; until close 2 74 4; tap attack; wait 0.4; expect dead 2 0; expect mood 1 UNAWARE 0; expect hearts 3 0",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
     "relay_station:1": {
         "ways": {
             # 멈추지 않고 달린다. 스킬 없이 장치 둘을 붙어서 부수고, 되돌아온 VEIL 의 한 발로 셋을 쓰러뜨린다. 둘째 장치는 위층으로 지나친다
@@ -147,6 +171,35 @@ ROOMS: dict[str, dict] = {
             "들켜서 상자 뒤에 서 있으면 반대쪽에서 하나가 더 온다": "wait 0.3; slay 0; slay 1; slay 2; hp 30; put 1530 600; face r; until alarm 9; put 1400 600; until crew 3 8; expect crew 3 0; expect alarm 0",
             "보이는 데 서 있으면 더 오지 않는다": "wait 0.3; slay 0; slay 1; slay 2; hp 30; put 1530 600; face r; until alarm 9; wait 8; expect alarm 0; expect not crew 3 0",
             "쓰러지면 앞에서 부순 장치는 부서진 채로 두고, 이번 만남의 장치는 다시 선다": "wait 0.3; slay 0; put 750 600; face r; wait 0.1; tap attack; wait 0.2; expect not box 0 0; go 1230; wait 0.2; put 1720 600; hp 1; until hearts 0 6; wait 1.5; expect not box 0 0; expect box 1 0; expect not cut 0",
+        },
+        "falls": (0.0, 1.5),
+        "lost": (1.0, 4.0),
+    },
+    "substation:2": {
+        "begin": "cut 0 5; until night 3",
+        "ways": {
+            # 스킬 없이 땅으로 간다. 살피러 온 하나는 발판에서 내려서며, 둘은 지나간 뒤에 쫓아가서 쓰러뜨린다. 문 앞의 셋은 크게 한 발 쏘아 불러내고, 못 찾고 돌아설 때 뒤를 친다
+            "quiet": """cut 0 5; until night 3; until before 1 1215 5; go 1262; until floor 2; face l; chase 1 3; go 790; face r; until mood 3 LOST 12; chase 2 6; chase 3 6; go 1880; face r; tap attack;
+                go 1440; face r; until mood 8 LOST 12; chase 6 8; chase 7 8; chase 8 8; expect not raised 1 0; expect hearts 3 0; go 2680; wait 1""",
+            # 멈추지 않고 달린다. 발판에서 발판으로 건너뛰어 살피러 오는 셋과 문 앞의 셋 위로 지나간다. 저격수만 지나가는 길에 쓰러뜨린다
+            "over": """with dash,double_jump; cut 0 5; until night 3; go 1235; hold move_right; hold jump; wait 0.4; free jump; wait 0.03; hold jump; wait 0.3; dash; until floor 2; free jump; wait 0.03; tap attack;
+                go 1772; hold move_right; hold jump; wait 0.4; free jump; wait 0.03; hold jump; until floor 2; free jump; go 2212; hold move_right; hold jump; wait 0.4; free jump; wait 0.03; hold jump; wait 0.36;
+                dash; until floor 2; free move_right; free jump; expect not raised 1 0; expect hearts 3 0; go 2680; wait 1""",
+            # 모두 사냥한다. 저격수, 나란히 온 둘, 불러낸 셋을 차례로 등 뒤에서 쓰러뜨린다
+            "hunt": """with dash,double_jump; cut 0 5; until night 3; go 1235; hold move_right; hold jump; wait 0.4; free jump; wait 0.03; hold jump; wait 0.3; dash; until floor 2; free move_right; free jump;
+                chase 4 2; go 1770; hop 2090; until floor 2; face l; chase 3 3; chase 2 3; face r; wait 0.45; tap attack; go 1960; hop 2120; until floor 2; until before 8 2215 6; go 2262; until floor 2;
+                face l; chase 8 3; chase 7 3; chase 6 3; expect dead 8 0; expect dead 7 0; expect dead 6 0; go 2680; wait 1""",
+        },
+        "rules": {
+            "차단기를 내리면 남은 경비가 하나씩 차단기를 살피러 오고, 맨 뒤의 둘은 나란히 온다": "cut 0 5; until night 3; expect mood 1 UNAWARE 0; until mood 1 SEEKING 1; expect mood 3 UNAWARE 0; until mood 3 SEEKING 2; expect mood 2 UNAWARE 0; until before 1 1215 5; until before 2 1300 12; expect before 3 1400 0; expect hearts 3 0; expect not raised 1 0",
+            "저격수와 드론은 어둠에 숨은 요원을 못 본다": "cut 0 1 2 3; until night 3; put 1640 448; wait 2.5; expect hearts 3 0; put 1000 600; wait 3; expect hearts 3 0; expect mood 4 UNAWARE 0; expect mood 5 UNAWARE 0",
+            "저격수는 한 발만 쏘고 숨은 요원은 못 맞히고, 한자리에서 이어 쏘는 요원은 맞힌다": "cut 0 1 2 3 5; until night 3; put 1420 600; face l; tap attack; wait 2.5; expect hearts 3 0; hold attack; wait 2.5; free attack; expect not hearts 3 0",
+            "무전이 끝나도 불은 켜지지 않고 증원만 온다": "cut 0 5; until night 3; hp 30; put 1300 600; until raised 1 8; expect not alarm 0; until crew 2 5; expect crew 2 0; wait 2; expect not alarm 0",
+            "그 자리를 벗어나면 증원은 못 찾고 돌아간다": "cut 0 5; until night 3; hp 60; put 1300 600; until raised 1 8; slay 1; slay 2; slay 3; until crew 2 5; put 140 600; until not crew 1 40; expect not crew 1 0",
+            "쓰러지면 내린 차단기 앞에 다시 서고, 내리기 전에 쓰러뜨린 적은 다시 서지 않는다": "cut 0 5; until night 3; wait 1; slay 1; slay 4; fall; wait 2; expect level -1 438 0; expect hearts 3 0; expect open 0; expect dead 0 0; expect dead 5 0; expect not dead 1 0; expect not dead 4 0",
+            "아무도 쓰러뜨리지 않고 차단기를 내렸으면 넷이 살피러 오고, 쓰러졌다가 다시 서면 차단기 왼쪽은 비어 있다": "cut; until night 3; until mood 0 SEEKING 1; until mood 1 SEEKING 1; until mood 3 SEEKING 2; fall; wait 2; expect dead 0 0; expect dead 5 0; expect not dead 1 0; expect not dead 2 0; expect not dead 3 0; expect not dead 4 0",
+            "불이 꺼지는 사이에 쓰러져도 내린 차단기 앞에 다시 선다": "cut 0 5; wait 0.4; fall; until night 3; wait 2; expect level -1 438 0; expect hearts 2 0; expect open 0; expect not dead 1 0",
+            "문 앞의 셋은 자리를 지키다가 총소리를 듣고 줄지어 나온다": "cut 0 1 2 3 5; until night 3; put 1860 600; face r; wait 3; expect mood 6 UNAWARE 0; tap attack; go 1440; until before 6 2000 9; expect before 7 2100 0; expect before 8 2150 0; expect not raised 1 0; expect hearts 3 0",
         },
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
@@ -216,7 +269,7 @@ def _odds(a: argparse.Namespace) -> int:
     main_room = a.room not in ("", "alley")
 
     def one(seed: int) -> tuple[int, list[int], float, str, str, list[int], list[int]]:
-        log = _go(f"casual 145 {seed}", a)[1]
+        log = _go("; ".join([*filter(None, [ROOMS.get(a.room, {}).get("begin", "")]), f"casual 145 {seed}"]), a)[1]
         falls, lost, rang, act = [0, 0, 0], [0, 0, 0], [0, 0, 0], 0
         for ln in log.splitlines():
             act = int(m.group(1)) if (m := re.search(r"만남: \d -> (\d)", ln)) else act

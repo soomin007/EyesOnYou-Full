@@ -365,6 +365,7 @@ func _ward() -> void:
 		p.rect(bx, f - 24.0, 11.0, 7.0, Color(0.56, 0.60, 0.57))
 		p.rect(bx - 2.0, f - 28.0, 2.0, 28.0, met.lightened(0.05))
 		p.rect(bx + 46.0, f - 20.0, 2.0, 20.0, met.lightened(0.05))
+		_edge(Vector2(bx, f), 1.0, PackedVector2Array([Vector2(-2, 0), Vector2(-2, -28), Vector2(0, -28), Vector2(0, -24), Vector2(11, -24), Vector2(11, -18), Vector2(46, -18), Vector2(46, -20), Vector2(48, -20), Vector2(48, 0)]))
 	p.poly_v(PackedVector2Array([Vector2(72, 14), Vector2(88, 14), Vector2(86, f - 4), Vector2(80, f - 7), Vector2(73, f - 4)]), 14.0, Color(0.27, 0.32, 0.30), f, Color(0.17, 0.21, 0.19), 0.8)
 	p.rect(20.0, 13.0, 130.0, 1.6, met.lightened(0.05))
 	_tube(28.0, 8.0, 40.0, 0.9)
