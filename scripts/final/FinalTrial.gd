@@ -44,7 +44,7 @@ func _show_start() -> void:
 	if not OrientationGuard.is_touch_device():
 		how = UiHint.of(_keys())
 	_open("중앙 배선실",
-		"시설의 케이블이 모두 모이는 방입니다. 버려진 첫 번째 AI가 이 방에 갇힌 채, 실을 뻗어 시설의 장치를 움직입니다.\n요원은 네 번 맞으면 쓰러집니다. 싸움은 네 단계이고, 쓰러지면 그 단계의 처음부터 다시 시작합니다.",
+		"시설의 케이블이 모두 모이는 방입니다. 가장 먼저 만들어졌다가 버려진 VEIL이 여기에 갇힌 채, 케이블로 시설의 장치를 움직입니다. 장치에 꽂힌 케이블을 쏘아 뽑으면 지금의 VEIL이 그 장치로 되받아칩니다.\n요원은 네 번 맞으면 쓰러집니다. 싸움은 네 단계로 이어지고, 쓰러지면 그 단계의 처음부터 다시 시작합니다.",
 		how, [["시작하기", _start]])
 
 func _keys() -> String:
@@ -60,5 +60,5 @@ func over() -> void:
 	_show_over()
 
 func _show_over() -> void:
-	_open("마지막 실을 끊었습니다", "%s 걸렸습니다. %s" % [_span(FinalRun.secs), "한 번도 쓰러지지 않았습니다." if FinalRun.falls == 0 else "%d번 쓰러졌습니다." % FinalRun.falls], null,
+	_open("마지막 케이블을 끊었습니다", "%s 걸렸습니다. %s" % [_span(FinalRun.secs), "한 번도 쓰러지지 않았습니다." if FinalRun.falls == 0 else "%d번 쓰러졌습니다." % FinalRun.falls], null,
 		[["다시 하기", _enter], ["메인 메뉴로", leave]])
