@@ -316,7 +316,7 @@ func build(kit: RefCounted) -> void:
 | 4 | `freight_lift_0` | 2600 x 720 | 새 그림 |
 | 4 | `freight_lift_1`, `freight_lift_2` | 3000, 3000 x 720 | 새 그림 |
 | 4 | `relay_station_0` | 3200 x 720 | 새 그림 |
-| 4 | `relay_station_1` | 3800 x 720 | 예전 그림. 어두운 방으로 새로 놓은 뒤에 굽는다 |
+| 4 | `relay_station_1` | 3400 x 720 | 새 그림 |
 | 4 | `relay_station_2` | 3200 x 720 | 새 그림 |
 | 4 | `car_cover_0` | 3000 x 720 | 새 그림 |
 | 4 | `car_cover_1` | 2800 x 720 | 새 그림 |
