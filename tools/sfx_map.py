@@ -267,14 +267,14 @@ FAMILY: dict = {
     "열차": ["train_pass", "train_call", "train_stop", "train_go", "train_grab", "train_slam", "shutter_burst"],
     "메뉴": ["ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open", "ui_slider_tick"],
     "종이": ["envelope"],
-    "케이블": ["box_knock", "box_loose", "line_cut", "veil_cut", "box_lid", "box_drop"],
+    "케이블": ["box_knock", "box_loose", "line_cut", "veil_cut", "box_lid", "box_drop", "thread_tug", "thread_hit", "thread_cut", "plug_in", "thread_line", "thread_burn", "last_thread", "letter_pluck"],
     "이어받기": ["veil_take", "lamp_lit", "station_wake"],
     "빼앗기": ["line_retake", "old_breath"],
     "포탑": ["turret_turn", "turret_aim"],
     "우리 편의 총": ["gun_ours"],
     "멈춤": ["station_rest"],
-    "실": ["thread_tug", "thread_hit", "thread_cut", "thread_line", "thread_burn", "letter_pluck", "last_thread"],
-    "옛 VEIL 의 몸": ["hand_slam", "hand_break", "mask_crack", "head_fall", "head_swoop", "eye_gaze"],
+    "옛 VEIL 의 몸": ["arm_run", "arm_sweep", "hand_slam", "hand_break", "mask_crack", "eye_wake", "head_fall", "head_swoop", "eye_gaze", "eyes_stand", "cloth_hit"],
+    "배선 고리": ["ring_snap", "ring_smash", "ring_land"],
 }
 # 어두운 방의 소리들(scripts/night/NightCues.gd 의 이름)
 NIGHT: dict = {
@@ -387,6 +387,11 @@ APIECE: dict = {
     ("line_cut", "veil_cut"): [1.0, "옛 VEIL 의 케이블과 우리 VEIL 의 케이블이다"],
     ("line_retake", "old_breath"): [1.2, "빼앗겼다는 것과 옛 VEIL 이 아직 있다는 것은 다른 말이다"],
     ("gate_up", "gate_down"): [1.0, "문이 열리는지 닫히는지"],
+    ("thread_hit", "thread_cut"): [1.2, "플러그가 뽑혔는지 아직 꽂혀 있는지를 소리로 안다"],
+    ("thread_tug", "thread_line"): [1.2, "집게 하나가 케이블을 쥐면 장치가 치고, 집게 둘이 당기면 그 케이블이 탄다. 피하는 법이 다르다"],
+    ("thread_burn", "thread_cut"): [1.2, "케이블이 타면 요원이 다치고, 플러그가 뽑히면 요원이 해낸 것이다"],
+    ("thread_hit", "letter_pluck"): [1.2, "빛이 플러그에 닿는 소리는 이제 쏘라는 말이고, 플러그가 맞은 소리는 쏜 것이 닿았다는 말이다"],
+    ("thread_cut", "last_thread"): [1.2, "마지막 케이블을 끊는 소리는 싸우는 동안 열 번 넘게 들은 소리와 달라야 한다"],
 }
 # 변주끼리 일부러 다르게 둔 것
 APART = {"xp_collect": "이어서 주우면 음이 한 칸씩 올라간다", "drip": "방울이 하나이거나 둘이다", "groan": "건물의 다른 데서 다른 쇠가 운다"}
@@ -408,6 +413,7 @@ ORDER = [
     (("box_loose",), ("box_knock",), 1.0, "한 발 남은 접속함이 더 또렷해야 한다"),
     (("line_cut",), ("box_loose",), 5.0, "끊기는 순간이 그 앞의 두 발보다 훨씬 커야 한다"),
     (("enemy_patrol_fire",), ("gun_ours",), 2.0, "우리 포탑의 총은 위험하지 않으므로 적의 총보다 작아야 한다"),
+    (("thread_cut",), ("thread_hit",), 5.0, "플러그가 뽑히는 순간이 그 앞의 맞는 소리보다 훨씬 커야 한다"),
 ]
 # 크기가 같아야 하는 짝. 둘의 차이가 이만큼(phon) 안이어야 한다
 EVEN = [(("station_wake",), ("station_rest",), 2.0, "역을 맡기는 쪽과 끊는 쪽이 같은 무게로 들려야 한다. 한쪽이 크면 그쪽이 정답처럼 들린다")]

@@ -45,7 +45,7 @@ func falling() -> bool:
 
 func drop() -> void:
 	_t = 0.0
-	SfxPlayer.play("shutter", 1.0, 0.7)
+	SfxPlayer.play("ring_snap")              # 한쪽이 끊기고 0.32초(SNAP_T) 뒤에 남은 쪽이 끊기는 것까지 이 소리에 들어 있다
 
 func _physics_process(delta: float) -> void:
 	for i in ORDER.size():
@@ -82,6 +82,7 @@ func _break() -> void:
 	for x: float in [-110.0, 0.0, 110.0]:
 		Fx.shards(stage.host, at + Vector2(x, -30.0), Color(0.42, 0.46, 0.53), 1.7, 30.0)
 	Fx.rubble(stage.host, at, 2.2)
+	SfxPlayer.play("ring_land")
 	stage.quake(16.0, 0.5)
 	queue_free()
 

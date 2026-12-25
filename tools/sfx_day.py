@@ -1197,7 +1197,7 @@ def _join() -> None:
             for pack, rows in table.items():
                 into.update(rows)
                 WHERE.update({name: pack for name in rows})
-        for name in ("PLACED", "SPRAY", "SWELL", "ENDS", "WEIGHTY", "LOUDER", "ROOMY", "STAND", "WAS", "SIZE"):
+        for name in ("PLACED", "SPRAY", "SWELL", "ENDS", "WEIGHTY", "LOUDER", "SOFTER", "ROOMY", "STAND", "WAS", "SIZE"):
             globals()[name].update(getattr(part, name, ()))
 
 

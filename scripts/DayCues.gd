@@ -5,8 +5,8 @@ extends RefCounted
 # 묶음(assets/bgm/day/)마다, 소리마다 [시작 바이트, 바이트 수, 예전 소리와 크기를 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
 # day_fx 는 게임이 켜진 뒤에 받고, 나머지는 그 소리가 나는 곳에 들어갈 때 SfxPlayer.bring 으로 받는다.
 
-const BYTES: Dictionary = {"day_fx": 844134, "day_line": 169673, "day_cut": 301268, "day_thread": 256797}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
-const MARK: Dictionary = {"day_fx": "3f1dfaf8", "day_line": "ac0f3c5a", "day_cut": "3decd155", "day_thread": "c7b02483"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
+const BYTES: Dictionary = {"day_fx": 844134, "day_line": 169673, "day_cut": 301268, "day_thread": 316446}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
+const MARK: Dictionary = {"day_fx": "3f1dfaf8", "day_line": "ac0f3c5a", "day_cut": "3decd155", "day_thread": "35deecc4"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 const PACK: Dictionary = {
 	"day_fx": {
 		"bullet_fire": [[0, 7940, 0.8], [7940, 7940, 0.8], [15880, 7940, 0.5], [23820, 7940, 1.7]],
@@ -116,20 +116,29 @@ const PACK: Dictionary = {
 		"station_rest": [[204785, 34743, -3.1]],
 	},
 	"day_thread": {
-		"thread_tug": [[0, 8149, -4.0], [8149, 8149, -4.2], [16298, 8149, -4.1]],
-		"thread_hit": [[24447, 4178, -7.1], [28625, 4178, -7.0], [32803, 4178, -6.6]],
-		"thread_cut": [[36981, 18181, -7.0], [55162, 18181, -6.4]],
-		"thread_line": [[73343, 6059, -5.5], [79402, 6059, -7.2]],
-		"thread_burn": [[85461, 4805, -4.9], [90266, 4805, -4.7]],
-		"hand_slam": [[95071, 10865, -9.2], [105936, 10865, -9.4], [116801, 10865, -9.4]],
-		"hand_break": [[127666, 7522, 7.3], [135188, 7522, 8.1]],
-		"mask_crack": [[142710, 3969, 1.0], [146679, 3969, 0.7]],
-		"head_fall": [[150648, 10865, -1.0]],
-		"head_swoop": [[161513, 9821, -7.6], [171334, 8567, -4.8]],
-		"eye_gaze": [[179901, 5223, -4.2]],
-		"letter_pluck": [[185124, 4022, -15.0], [189146, 4204, -15.8], [193350, 4204, -15.3]],
-		"last_thread": [[197554, 36571, -16.7]],
-		"weight_hoist": [[234125, 11336, 6.8], [245461, 11336, 7.1]],
+		"thread_tug": [[0, 8149, -0.2], [8149, 8149, 0.0], [16298, 8149, 0.2]],
+		"thread_hit": [[24447, 3342, -2.5], [27789, 3342, -2.5], [31131, 3342, -2.8]],
+		"thread_cut": [[34473, 8567, -3.9], [43040, 8567, -3.6]],
+		"plug_in": [[51607, 5014, -0.2]],
+		"thread_line": [[56621, 6059, -9.1], [62680, 6059, -9.1]],
+		"thread_burn": [[68739, 5223, -5.8], [73962, 5223, -6.1]],
+		"last_thread": [[79185, 19643, -17.8]],
+		"letter_pluck": [[98828, 2924, -11.5], [101752, 2924, -11.7], [104676, 2924, -11.5]],
+		"arm_run": [[107600, 5302, -3.2], [112902, 5302, -4.0]],
+		"arm_sweep": [[118204, 10970, 1.3], [129174, 10970, 1.1]],
+		"hand_slam": [[140144, 10865, -9.2], [151009, 10865, -9.4]],
+		"hand_break": [[161874, 11283, 4.6], [173157, 11283, 5.4]],
+		"mask_crack": [[184440, 10448, -1.1]],
+		"eye_wake": [[194888, 9821, -8.3]],
+		"head_fall": [[204709, 11701, -0.2]],
+		"head_swoop": [[216410, 9821, -6.2], [226231, 9821, -5.1]],
+		"eye_gaze": [[236052, 5223, -4.2]],
+		"eyes_stand": [[241275, 14418, -10.2]],
+		"cloth_hit": [[255693, 3290, -1.0], [258983, 3290, -0.8]],
+		"ring_snap": [[262273, 10865, 1.3]],
+		"ring_smash": [[273138, 17763, -7.0]],
+		"ring_land": [[290901, 14209, 0.6]],
+		"weight_hoist": [[305110, 11336, 6.8]],
 	},
 }
 # 끊이지 않고 되풀이되는 소리. 묶음의 끝에 16비트 한 줄로 붙어 있다. [시작 바이트, 바이트 수, 1초에 몇 개, 더하는 dB] 이고 SfxPlayer.loop 로 꺼내 쓴다.
@@ -201,15 +210,24 @@ const STAND: Dictionary = {
 	"thread_tug": ["lever_pull", -2.0, 1.25],
 	"thread_hit": ["bullet_impact_enemy", 1.0, 1.20],
 	"thread_cut": ["skill_active_use", 2.0, 1.30],
+	"plug_in": ["light_clunk", 0.0, 1.50],
 	"thread_line": ["boss_sweep", -6.0, 1.30],
 	"thread_burn": ["beam_near", -2.0, 1.60],
+	"last_thread": ["skill_active_use", -8.0, 0.90],
+	"letter_pluck": ["xp_collect", 8.0, 0.80],
+	"arm_run": ["boss_sweep", -10.0, 1.50],
+	"arm_sweep": ["boss_sweep", 1.0, 1.15],
 	"hand_slam": ["bomb_explode", -7.0, 1.10],
 	"hand_break": ["cover_break", 2.0, 0.80],
 	"mask_crack": ["cover_break", -3.0, 0.70],
+	"eye_wake": ["", 0.0, 1.00],
 	"head_fall": ["bomb_explode", -1.0, 0.70],
 	"head_swoop": ["boss_missile_launch", -5.0, 1.30],
 	"eye_gaze": ["enemy_sniper_charge", -2.0, 1.60],
-	"letter_pluck": ["xp_collect", 8.0, 0.80],
-	"last_thread": ["skill_active_use", -8.0, 0.90],
+	"eyes_stand": ["", 0.0, 1.00],
+	"cloth_hit": ["bullet_impact_enemy", 1.0, 1.20],
+	"ring_snap": ["shutter", 1.0, 0.70],
+	"ring_smash": ["bomb_explode", 0.0, 0.70],
+	"ring_land": ["", 0.0, 1.00],
 	"weight_hoist": ["shutter", 5.0, 1.20],
 }

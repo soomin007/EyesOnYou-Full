@@ -18,7 +18,7 @@ const SKIP: Array[String] = []
 # 음이 있는 소리. 높이를 흔들면 음이 어긋난다
 const TUNED: Array[String] = ["xp_collect", "heal_shard", "hp_collect", "lock_break", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear",
 	"enemy_notice", "enemy_sniper_charge", "enemy_call", "boss_alert_text", "ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open",
-	"thread_hit", "thread_cut", "letter_pluck", "last_thread",
+	"thread_hit", "thread_cut", "letter_pluck", "last_thread", "eye_wake", "eyes_stand",
 	"veil_take", "line_retake", "old_breath", "turret_turn", "turret_aim", "gun_ours", "train_call", "lamp_lit", "station_wake", "station_rest"]
 # 싸우는 중에 처음 트는 순간 화면이 멈칫하지 않게 웹에서 미리 풀어 둘 소리. day_fx 를 모두 풀면 메모리를 37MB 쓰므로, 가끔 나는 것은 처음 틀 때 푼다.
 # 나머지 세 묶음은 짧고 바로 쓸 것이라 받는 대로 모두 푼다

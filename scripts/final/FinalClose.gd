@@ -41,7 +41,7 @@ func _ready() -> void:
 
 func play() -> void:
 	stage.say("mute", "요원, 저쪽이 제 케이블을", 1.3, true)
-	SfxPlayer.play("power_cut", -4.0, 0.8)
+	SfxPlayer.play("line_retake")            # VEIL 의 케이블을 옛 VEIL 이 빼앗았다. 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
 
 func _physics_process(delta: float) -> void:
 	if stage.falling:

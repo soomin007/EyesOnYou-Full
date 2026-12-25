@@ -104,13 +104,13 @@ func _to(next: int) -> void:
 func slam(plant: float) -> void:
 	stay = plant
 	_to(Act.CHASE)
-	SfxPlayer.play_at("boss_sweep", global_position, -10.0, 1.5, "boss_windup")
+	SfxPlayer.play_at("arm_run", global_position, 0.0, 1.0, "boss_windup")      # 팔이 멎는 0.6초(CHASE_T)에 이 소리도 멎고 걸쇠가 물린다
 
 # 바닥을 쓴다. going 은 가로지르는 쪽이다. 요원에게서 먼 끝에서 시작해야 보고 뛸 틈이 있다.
 func sweep(going: int) -> void:
 	run = going
 	_to(Act.WIND)
-	SfxPlayer.play_at("boss_sweep", global_position, -4.0, 0.8, "boss_windup")
+	SfxPlayer.play_at("arm_run", global_position, 3.0, 0.88, "boss_windup")     # 방의 끝까지 0.7초(WIND_T) 동안 달린다
 
 func span(to: Vector3, first: bool) -> void:
 	line = to
@@ -261,7 +261,7 @@ func _plunge() -> void:
 	var at: Vector2 = Depth.seen(palm(), back, Vector2(640.0, 170.0))
 	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.9, 24.0)
 	Fx.land_dust(stage.host, Vector2(at.x, FinalStage.FLOOR), 1.0)
-	SfxPlayer.play_at("hand_break", at, -2.0, 0.9)
+	SfxPlayer.play_at("hand_break", at, -6.0, 0.9)      # 바로 뒤에 배선 고리가 끊긴다. 크면 그 소리를 덮는다
 	stage.quake(8.0, 0.25)
 
 func _fly(to: Vector2, k: float, delta: float) -> void:
@@ -342,7 +342,7 @@ func _wind() -> void:
 		global_position.x = x - 26.0 * float(run) * sin((u - 0.62) / 0.38 * PI * 0.5)
 	if u >= 1.0:
 		_to(Act.SWEEP)
-		SfxPlayer.play_at("boss_sweep", global_position, 1.0, 1.15, "boss_dash")
+		SfxPlayer.play_at("arm_sweep", global_position, 0.0, 1.0, "boss_dash")
 
 func _run_over(delta: float) -> void:
 	_open(true, false)
