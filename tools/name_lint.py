@@ -13,7 +13,7 @@ import sys
 # 엔진이 가진 이름. 글자로 훑는 검사라 엔진 쪽 이름은 여기 적어 둔 것만 안다. 엔진 이름이 걸리면 여기에 더한다.
 NATIVE = set("""new get set call get_node get_tree connect emit_signal has_method has_signal process_mode name is_inside_tree
 queue_free add_child visible position size modulate global_position get_viewport set_process call_deferred add_to_group
-get_child_count get_children set_script resource_path get_script instantiate reload free emit disconnect is_connected
+get_child_count get_children set_script resource_path get_script instantiate reload free emit disconnect is_connected set_block_signals
 set_deferred has_meta get_meta set_meta PRESET_FULL_RECT remove_child tree_exited ready bind z_index get_parent get_class
 can_instantiate source_code notification has_node get_node_or_null find_child layer collision_layer collision_mask grab_focus
 disabled monitoring rotation scale self_modulate material text value color texture playing frame offset zoom volume_db
