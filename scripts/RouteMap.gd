@@ -596,11 +596,11 @@ func _add_rival(fs: int, w: float, shy: int) -> void:
 	var pad: Vector2 = _pane_pad()
 	var row: HBoxContainer = UiKit.row(UiKit.S3)
 	var g: float = float(([56.0, 44.0, 26.0] if not tight else [40.0, 34.0, 22.0])[shy])
-	var ask: float = roundf(g * 0.56) if shy < 2 else 18.0
+	var ask: float = roundf(g * 0.36) if shy < 2 else 18.0
 	var q: UiMark = UiMark.of("unknown", ask, UiKit.RIVAL)
 	if shy < 2:
 		q.size = Vector2(ask, ask)
-		q.position = Vector2(g - ask, g - ask) * 0.5
+		q.position = Vector2((g - ask) * 0.5, g * 0.55 - ask * 0.5)      # 두건의 텅 빈 얼굴 속
 		var hid: Control = UiKit.face("rival_hidden", g)
 		hid.add_child(q)
 		row.add_child(hid)

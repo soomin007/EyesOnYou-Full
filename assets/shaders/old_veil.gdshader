@@ -19,6 +19,9 @@ uniform vec4 at1 = vec4(20.0, 6.0, 7.6, 11.0);           // 꺼져 가는 눈
 uniform vec4 lid0 = vec4(0.10, 0.12, 1.0, 1.0);          // 위 눈꺼풀이 내려온 몫, 그 기울기, 밝기, 일렁이는 정도
 uniform vec4 lid1 = vec4(0.58, -0.10, 0.35, -4.5);       // 일렁임이 음수면 그만큼(px) 흐릿하다
 uniform vec4 lit = vec4(1.0, 1.0, 0.0, 0.0);             // 천에 닿는 방의 빛, 눈이 천에 던지는 빛, 고리, 그림일 뿐인 정도
+uniform float alone = 0.0;                               // 1 이면 대화의 얼굴이다. 방의 불과 빛이 닿지 않고, 고리의 자리에는 뒤에서 오는 빛이 담겨 있다
+uniform float hoop = 0.0;                                // 1 이면 방의 그림이 없어 대화의 얼굴을 빌려 입은 보스다. 고리를 여기서 그린다
+uniform float brow = -1000.0;                            // 이보다 위는 그리지 않는다. 작은 칸에서 타래를 덜어 낸다
 uniform vec3 how = vec3(0.0, 1.0, 0.0);                  // 가로로 찢긴 정도, 남아 있는 정도, 시계
 
 varying vec2 v_p;
@@ -46,7 +49,7 @@ void vertex() {
 	p = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
 	VERTEX = p;
 	v_w = (MODEL_MATRIX * vec4(p, 0.0, 1.0)).xy;
-	v_fx = fx_light(v_w, vec3(0.0, 0.0, 1.0), 0.3);
+	v_fx = fx_light(v_w, vec3(0.0, 0.0, 1.0), 0.3) * (1.0 - alone);
 }
 
 float lump(vec2 q, vec2 r) {
@@ -60,8 +63,9 @@ vec3 eye(vec2 p, vec4 e, vec4 l, float px) {
 	float up = clamp(-q.y / 12.0, 0.0, 1.4);
 	q.y += max(l.w, 0.0) * up * up * 4.5 * soft_noise(vec2(q.x * 0.15 + 9.0, p.y * 0.075 + how.z * 0.80));      // 위쪽 끝만 천천히 피어오른다
 	float d = lump(q, r);
-	float R = r.x * 3.2;
-	d = max(d, length(vec2(q.x, q.y - l.y * q.x + r.y * (1.0 - 2.0 * l.x) - R)) - R);
+	float R = r.x * 3.2, top = length(vec2(q.x, q.y - l.y * q.x + r.y * (1.0 - 2.0 * l.x) - R)) - R;      // 위 눈꺼풀
+	float near = max(3.0 - abs(d - top), 0.0);
+	d = max(d, top) + near * near / 12.0;                // 눈꺼풀과 만나는 모서리를 둥글린다
 	float open = clamp(r.y / 4.0, 0.0, 1.0), soft = max(0.6 * px, -l.w);
 	float body = smoothstep(soft, -soft, d) * l.z * open;
 	float core = body * smoothstep(0.0, -0.60 * min(r.x, r.y), d);
@@ -73,8 +77,11 @@ void fragment() {
 	vec2 p = v_p;
 	float px = max(length(vec2(dFdx(v_p.x), dFdy(v_p.x))), 0.02);
 	p.x += how.x * 28.0 * (hash(floor(v_w.y / 6.0) + floor(how.z * 7.0) * 17.0) - 0.5);
-	vec2 uv = clamp((p - box.xy) / box.zw, vec2(0.003), vec2(0.997));
-	vec4 l = texture(sheet, vec2(uv.x * 0.6666667, row.x + uv.y * row.y)) * smoothstep(box.y + box.w, box.y + box.w - 14.0, p.y);      // 아래 끝은 넓은 천으로 스며든다
+	vec2 uv = (p - box.xy) / box.zw;
+	float edge = smoothstep(0.0, 0.03, min(uv.x, 1.0 - uv.x)) * smoothstep(brow, brow + 14.0, p.y);      // 줄여 그릴 때 옆 칸이 스며드는 것을 막는다
+	uv = clamp(uv, vec2(0.003), vec2(0.997));
+	vec4 l = texture(sheet, vec2(uv.x * 0.6666667, row.x + uv.y * row.y)) * smoothstep(box.y + box.w, box.y + box.w - 14.0, p.y) * edge;      // 아래 끝은 넓은 천으로 스며든다
+	l.rgb = min(l.rgb, l.aaa);                            // 엔진이 다시 압축하면 투명한 데에 엉뚱한 색이 남는다. 투명도를 곱한 밝기는 투명도를 넘을 수 없다
 	float by_eye = texture(sheet, vec2(0.6666667 + uv.x * 0.3333333, row.x + uv.y * 0.5 * row.y)).r;
 	float by_ring = texture(sheet, vec2(0.6666667 + uv.x * 0.3333333, row.x + (0.5 + uv.y * 0.5) * row.y)).r;
 
@@ -87,13 +94,18 @@ void fragment() {
 	float a = v;
 
 	// 천
-	float room = lit.x * (1.0 - 0.82 * lights_out);
+	float room = lit.x * (1.0 - 0.82 * lights_out * (1.0 - alone));
 	c = c * (1.0 - l.a) + cloth(l) * (vec3(room) + v_fx * 0.10);
 	a += l.a * (1.0 - a);
-	c += TONE * by_eye * lit.y * 0.72 + mix(TONE, vec3(1.0, 0.88, 1.0), 0.25) * l.r * swept(v_w);
+	c += TONE * by_eye * lit.y * 0.72 * edge + mix(TONE, vec3(1.0, 0.88, 1.0), 0.25) * l.r * swept(v_w);
 	// 맞는 때에는 얼굴의 단이 고리로 켜진다. 멀리서도 보이도록 둘레에 넓게 번진다
 	float halo = textureLod(sheet, vec2(0.6666667 + uv.x * 0.3333333, row.x + (0.5 + uv.y * 0.5) * row.y), 3.2).r;
-	c += (mix(TONE, vec3(1.0, 0.88, 1.0), smoothstep(0.25, 0.70, by_ring)) * by_ring * 1.5 + TONE * halo * 0.55) * lit.z;
+	if (hoop > 0.5) {
+		float off = (length((p - vec2(-1.0, -3.0)) / vec2(48.0, 45.0)) - 1.0) * 46.0;
+		by_ring = exp(-off * off / 7.0);
+		halo = 0.5 * exp(-abs(off) / 7.0);
+	}
+	c += (mix(TONE, vec3(1.0, 0.88, 1.0), smoothstep(0.25, 0.70, by_ring)) * by_ring * 1.5 + TONE * halo * 0.55) * lit.z * edge;
 
 	// 그려 낸 그림일 때는 가로줄로 성기고 뒤가 비친다. 실물이 되면 메워진다
 	vec2 w = weave(v_w.y, lit.w, px);

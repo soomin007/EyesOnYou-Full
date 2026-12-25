@@ -44,11 +44,11 @@ func mount(parent: Node2D) -> OldVeilRig:
 	z_as_relative = false
 	z_index = LAYER
 	_sheet = RoomPages.now(SHEET)
-	hood = OldVeil.make(_sheet.tex["a"] as Texture2D, _sheet.plan, SHEET)
+	hood = _hood()
 	hood.position.y = LIFT
 	hood.picture = 1.0
 	add_child(hood)
-	left = OldVeil.make(_sheet.tex["a"] as Texture2D, _sheet.plan, SHEET)
+	left = _hood()
 	left.top_level = true
 	left.z_as_relative = false
 	left.z_index = LAYER - 2
@@ -58,6 +58,10 @@ func mount(parent: Node2D) -> OldVeilRig:
 	_was = global_position
 	advance(0.0)
 	return self
+
+# 웹에서 방의 그림이 끝내 오지 않았으면 늘 들어 있는 대화의 얼굴을 빌려 입는다. 방에 걸린 두건은 없다
+func _hood() -> OldVeil:
+	return OldVeil.bust(true) if _sheet == null else OldVeil.make(_sheet.tex["a"] as Texture2D, _sheet.plan, SHEET)
 
 func _f(prop: StringName, fallback: float = 0.0) -> float:
 	var v: Variant = host.get(prop)
@@ -73,7 +77,7 @@ static func _to(now: float, want: float, rate: float, dt: float) -> float:
 # 방에 매달린 두건과 천. 보스가 쓰러져도 남아야 하므로 보스의 옆에 둔다
 func _hang_room() -> void:
 	var anchors: Variant = host.get(&"_anchors")
-	if room != null or anchors == null or (anchors as Array).is_empty() or host.get_parent() == null:
+	if _sheet == null or room != null or anchors == null or (anchors as Array).is_empty() or host.get_parent() == null:
 		return
 	room = OldVeilRoom.make(_sheet.tex["a"] as Texture2D, _sheet.plan, SHEET, (anchors as Array).duplicate(), host)
 	host.get_parent().add_child(room)

@@ -6,15 +6,15 @@ render_mode unshaded, blend_premul_alpha;
 //   VERTEX  = 뿌리의 자리(px)
 //   UV      = x 가로 자리(-1~1), y 뿌리에서 온 몫(0~1)
 //   CUSTOM0 = 그림에서의 네모
-//   CUSTOM1 = x 길이(px), y 반너비(px. 넓은 천의 왼쪽 반은 음수), z 옆으로 벌어지는 몫, w 그림 한 장의 길이(px, 정수)에 제 난수(0~1)를 더한 것
-//   COLOR   = r 밝기, g 종류(0 늘어짐, 1 천장으로 오름, 2 두건, 3 두건 앞에 늘어짐)를 4로 나눈 것, b 끝에 맺힌 빛, a 몇 번째 장에 내려오는가를 4로 나눈 것
+//   CUSTOM1 = x 길이(px), y 반너비(px. 넓은 천의 왼쪽 반은 음수), z 옆으로 벌어지는 몫(바닥의 자락은 위의 천이 내려오는 길이 px), w 그림 한 장의 길이(px, 정수)에 제 난수(0~1)를 더한 것
+//   COLOR   = r 밝기, g 종류(0 늘어짐, 1 천장으로 오름, 2 두건, 3 두건 앞에 늘어짐, 4 바닥에 퍼진 자락)를 4로 나눈 것, b 끝에 맺힌 빛, a 몇 번째 장에 내려오는가를 4로 나눈 것
 
 #include "res://assets/shaders/old_veil_common.gdshaderinc"
 
 uniform sampler2D sheet : filter_linear_mipmap, repeat_disable;
 uniform vec4 pull = vec4(0.0);                           // 몸이 움직인 뒤 늦게 끌려오는 거리. xy 는 가운데, zw 는 끝
 uniform vec3 turn = vec3(0.0);                           // 머리가 갸웃한 각과, 고개를 돌려 뿌리가 옮겨 간 거리
-uniform float ground = 100000.0;                         // 바닥의 높이(월드 y). 거기서부터는 옆으로 눕는다
+uniform float ground = 100000.0;                         // 바닥의 높이(월드 y). 넓은 천은 거기서 바닥의 자락으로 바뀌고, 가는 것은 옆으로 눕는다
 uniform float roof = 0.0;                                // 천장의 높이(월드 y)
 uniform vec4 lit = vec4(0.6, 0.0, 0.0, 1.0);             // 방의 빛, 타는 눈이 던지는 빛, 그림일 뿐인 정도, 남아 있는 정도
 uniform vec4 show = vec4(1.0, 0.0, 0.0, 0.0);            // 천장에서 내려온 만큼(장마다), 꺼진 두건도 그리는가, 시계, 올을 타고 가는 빛의 자리
@@ -33,7 +33,7 @@ void vertex() {
 	float tilt = turn.x + (show.y > 0.5 ? INSTANCE_CUSTOM.y : 0.0);
 	float c = cos(tilt), s = sin(tilt);
 	vec2 p = vec2(c * VERTEX.x - s * VERTEX.y, s * VERTEX.x + c * VERTEX.y) + turn.yz * (kind > 2.5 ? 0.35 : 1.0);
-	bool hangs = kind < 0.5 || kind > 2.5;
+	bool hangs = kind < 0.5 || (kind > 2.5 && kind < 3.5);
 	vec2 across = vec2(UV.x * CUSTOM1.y, 0.0);
 	float broad = step(60.0, abs(CUSTOM1.y));             // 넓은 천
 	float t = show.z;
@@ -48,13 +48,13 @@ void vertex() {
 		p.x += free * (4.5 * sin(t * 0.83 + own * 6.28 - k * 2.2 + ripple) + 2.2 * sin(t * 1.61 + own * 17.0 - k * 4.0 - ripple));
 		p += mix(pull.xy, pull.zw, k) * free * (0.7 + 0.6 * own);
 		p.y -= len * 1.04 * (1.0 - smoothstep(0.0, 1.0, clamp(show.x - COLOR.a * 4.0 + 1.0, 0.0, 1.0)));      // 장이 바뀌면 천장에서 미끄러져 내려온다
-		// 바닥에 닿은 다음은 옆으로 눕는다
-		float lay = broad > 0.5 ? 2.0 + 13.0 * (1.0 + sin(across.x * 0.085 + own * 6.28)) : own * 24.0;
-		float over = max(here.y + p.y - ground + lay, 0.0);
-		float lie = smoothstep(0.0, 24.0, over), way = (broad > 0.5 ? CUSTOM1.y : CUSTOM1.z + VERTEX.x * 0.01) >= 0.0 ? 1.0 : -1.0;
+		// 바닥에 닿은 가는 것은 옆으로 눕고, 넓은 천은 바닥의 자락에 자리를 넘긴다
+		float over = max(here.y + p.y - ground + 12.0 * own * (1.0 - broad), 0.0);
+		float lie = smoothstep(0.0, 24.0, over), way = CUSTOM1.z + VERTEX.x * 0.01 >= 0.0 ? 1.0 : -1.0;
 		v_st.w = lie;
+		v_st.z *= 1.0 - broad * lie;
 		p.y -= over;
-		p.x += way * over * 0.92;
+		p.x += way * 0.92 * over * (1.0 - broad);
 		across = mix(across, vec2(across.x * broad, across.x * 0.26 * way * (1.0 - broad)), lie);
 	} else if (kind < 1.5) {
 		float rise = max(here.y + p.y - roof, 40.0);
@@ -62,6 +62,9 @@ void vertex() {
 		p.x += sin(k * PI) * ((own - 0.5) * 46.0 + 5.0 * sin(t * 0.6 + own * 6.28)) + (1.0 - k) * k * 2.4 * pull.x;
 		v_st.y = k * rise / tile;
 		wake = exp(-pow((k * rise - show.w) / 90.0, 2.0));
+	} else if (kind > 3.5) {
+		p = vec2(VERTEX.x, ground + 4.0 - here.y - (1.0 - k) * len);
+		v_st.z *= smoothstep(4.0, 44.0, here.y + CUSTOM1.z - ground);      // 위의 천이 바닥에 닿을 만큼 내려와 있을 때만 있다
 	} else {
 		p = VERTEX + across;
 		v_px = p;
@@ -72,7 +75,7 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	v_seat = CUSTOM0;
 	float shade = COLOR.r * lit.x * (1.0 - 0.82 * lights_out);
-	if (hangs) shade *= mix(kind > 2.5 ? 0.86 : 0.50, 1.0, smoothstep(0.0, 0.30, k)) * mix(1.0, 0.34, smoothstep(0.35, 1.0, k));
+	if (hangs) shade *= mix(kind > 2.5 ? 0.86 : 0.50, 1.0, smoothstep(0.0, 0.30, k)) * mix(1.0, 0.34, smoothstep(0.35, 1.0, k)) ;
 	if ((kind > 0.5 && kind < 1.5) || COLOR.a > 0.1) shade *= smoothstep(roof + 30.0, roof + 330.0, v_w.y);      // 천장은 어둠에 잠겨 있다
 	v_say = vec4(shade, lit.y * exp(-length(p - vec2(-14.0, 20.0)) / 46.0) + wake * step(1.0, show.w), COLOR.b, kind);
 	v_fx = fx_light(v_w, vec3(0.0, 0.0, 1.0), 0.3) * COLOR.r;
@@ -84,7 +87,7 @@ void fragment() {
 	float along = rope ? abs(fract(v_st.y * 0.5) * 2.0 - 1.0)            // 거울처럼 뒤집어 이어 붙여 이은 자리가 없다
 			: v_st.y < 0.12 && v_say.w < 0.5 ? 0.12 + 0.26 * abs(fract((0.12 - v_st.y) / 0.52 + 0.5) * 2.0 - 1.0) : v_st.y;
 	vec2 uv = mix(v_seat.xy, v_seat.zw, vec2(v_st.x, clamp(along, 0.002, 0.998)));
-	vec4 l = texture(sheet, uv, 2.2 * v_st.w) * (v_say.w > 2.5 ? smoothstep(0.0, 0.15, v_st.y) : 1.0);      // 앞에 걸친 천의 윗단은 목의 주름에 스며든다
+	vec4 l = texture(sheet, uv, 2.2 * v_st.w) * (v_say.w > 2.5 ? smoothstep(0.0, v_say.w > 3.5 ? 0.45 : 0.15, v_st.y) : 1.0);      // 앞에 걸친 천의 윗단은 목의 주름에 스며든다
 	vec3 c = cloth(l) * (vec3(v_say.x) + v_fx * 0.10) + TONE * l.r * v_say.y + mix(TONE, vec3(1.0, 0.88, 1.0), 0.25) * l.r * swept(v_w);
 	float a = l.a;
 	if (v_say.w > 1.5 && v_say.w < 2.5) {                                  // 꺼진 두건의 텅 빈 얼굴

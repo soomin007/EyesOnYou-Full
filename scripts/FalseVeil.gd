@@ -1,10 +1,11 @@
 class_name FalseVeil
 extends CharacterBody2D
 
-# 14-1 P3 본체 · 거짓 VEIL의 눈 (final_boss_rework §9 B안 "3장 구조" · 2026-09-04 재작성).
+# 14-1 P3 본체, 버려진 옛 VEIL (docs/design/final_boss_rework.md 9절의 "3장 구조", 2026-09-04 재작성).
 # 정체성 "렌더를 쥔 자"는 적 복제가 아니라 **무대를 다시 그리는 것**으로 표현한다.
 # '가짜' 어휘 전면 폐지(가짜 눈·가짜 탄·가짜 병사·짝 규칙·억제 미사일 삭제 · 2026-09-03 사용자 확정).
-# 시각 = "인간적인 눈 + 구형 렌더 tell"(곡선·부드러운 깜빡임·시선 추적 · 그로테스크 배제)은 유지.
+# 모습은 천장에 매달린 해진 두건이고 한쪽 눈만 보라로 탄다(scripts/gfx/actors/OldVeilRig.gd, 2026-12-25). 이 파일은 판정과 때만 맡는다.
+# 아래에서 "눈"은 그 두건을 가리킨다. 사람의 눈알처럼 그리지 않는다.
 #
 # 3장 = HP 몫 30/40/30(창당 상한 폐지 · 길이 보장은 구조로):
 #  1장 "겨눔"(~30%): 눈 하나. 짧은 잠복(PHASED) → 응시 예고(TELE · 조준선이 따라온다) → 모습 드러냄
@@ -101,8 +102,6 @@ var _anchor_idx: int = 0
 var _prev_idx: int = -1                 # 직전에 실체화한 자리(다음 창 제외)
 var _perch_idx: int = -1                # 2장 현재 도망 자리
 var _perch_count: int = 0               # 2장 자리 이동 횟수(순서 회전용)
-var _warp_from: Vector2 = Vector2.ZERO
-var _warp_t: float = 0.0                # 워프 파문 연출 잔여
 var _warp_after: String = ""            # 워프 착지 후 상태 · "flee" | "duel"
 var _warp_prev: Vector2 = Vector2.ZERO  # 워프 직전 자리(redraw_requested prev)
 var _volley_t: float = 0.0              # 3장 볼리 타이머
@@ -259,8 +258,6 @@ func _begin_warp(to: Vector2, after: String) -> void:
 	_end_gaze()
 	front_wall = null
 	_warp_prev = global_position
-	_warp_from = global_position
-	_warp_t = 0.4
 	global_position = to
 	reset_physics_interpolation()   # 물리 보간이 두 자리 사이를 미끄러뜨리지 않게 한다
 	state = State.WARP
@@ -357,7 +354,6 @@ func _physics_process(delta: float) -> void:
 	_hit_flash_t = maxf(0.0, _hit_flash_t - delta)
 	_ripple_t = maxf(0.0, _ripple_t - delta)
 	_ripple_cd = maxf(0.0, _ripple_cd - delta)
-	_warp_t = maxf(0.0, _warp_t - delta)
 	# 그림 상태에서 탄이 몸을 지나가면 파문 · "박히지 않고 통과한다"를 그 자리에서 보여준다.
 	if state != State.SOLID and state != State.DYING and _ripple_cd <= 0.0:
 		var btree := get_tree()
@@ -383,14 +379,12 @@ func _physics_process(delta: float) -> void:
 				state = State.TELE
 				_state_t = 0.0
 				# 예고 진입 · 플레이어의 지금 위치로 자리를 다시 고르고 그 자리로 스냅.
-				# 워프 파문(이전 자리 소멸 링)으로 "옮겨 갔다"가 읽힌다.
+				# 옮겨 가는 모습은 OldVeilRig 가 자리가 바뀐 것을 보고 그린다.
 				_pick_near_anchor()
 				_prev_idx = _anchor_idx
 				if not _anchors.is_empty():
 					var dest: Vector2 = _anchors[_anchor_idx]
 					if global_position.distance_to(dest) > 4.0:
-						_warp_from = global_position
-						_warp_t = 0.4
 						global_position = dest
 						reset_physics_interpolation()
 		State.TELE:

@@ -3,11 +3,14 @@ extends Node2D
 
 # 버려진 옛 VEIL 하나. 두건을 쓴 머리와 거기서 뜯겨 늘어진 천, 천장으로 이어진 타래까지다.
 # 최종 보스의 몸(OldVeilRig)과 대화의 얼굴(OldVeilFace)이 함께 쓴다. 지금의 VEIL(VeilFace)과 같은 형태에서 3D 로 구웠다(tools/bake/hood.py).
+# 대화의 얼굴은 방의 그림과 따로 게임에 늘 들어 있다(BUST). 천과 타래까지 한 장이라 띠가 없다. 방의 그림이 늦으면 보스도 이것을 빌려 입는다.
 # 속의 어둠과 두 눈과 고리는 셰이더(old_veil.gdshader)가 그리고, 늘어진 천은 곧게 구운 조각을 띠로 삼아 휜다(old_veil_rag.gdshader).
 # 쓰는 쪽은 아래의 값들만 고치고 wear_look() 을 부른다. 메시는 벌마다 하나를 만들어 나눠 쓴다.
 
 const LOOK: Shader = preload("res://assets/shaders/old_veil.gdshader")
 const RAG: Shader = preload("res://assets/shaders/old_veil_rag.gdshader")
+const BUST: String = "res://assets/portraits/old_veil.webp"                                                        # hood.py face 가 굽는다
+const BUST_PLAN: Dictionary = {"rows": 1, "tall": 1.0, "box": [-126.0, -165.0, 252.0, 318.0]}
 const SKULL: float = 60.0                                   # 머리의 반지름(px)
 const EYE: Vector4 = Vector4(17.0, -5.0, 9.4, 19.5)         # 눈의 자리와 반너비, 반높이. VeilFace 의 눈보다 조금 크고 세로로 길다
 const COLS: int = 20
@@ -20,22 +23,25 @@ const SLIP: int = 1                                         # 비스듬히 뜯�
 const STRAP: int = 2                                        # 좁고 긴 띠
 const ROPE: int = 3                                         # 꼬인 타래
 const YARN: int = 4                                         # 올 한 가닥
+const POOL: int = 5                                         # 바닥에 닿아 양옆으로 퍼진 자락. 표의 길이는 위의 천이 내려오는 길이다. 그만큼 내려와도 바닥에 닿지 않으면 그리지 않는다
 # 아래 표들의 한 줄은 [조각, 뒤집는가, 뿌리 x, 뿌리 y, 길이, 벌어지는 몫, 너비 배율, 밝기, 끝에 맺힌 빛, 몇째 벌부터]다
 # 머리 뒤로 늘어진 천. 한쪽은 길게 끌리고 한쪽은 짧게 뜯겼다
 const HANG: Array[Array] = [
 	[YARN, 0, -52.0, 30.0, 330.0, -0.16, 1.0, 0.60, 0.9, 1],
 	[STRAP, 0, 62.0, 20.0, 300.0, 0.10, 1.10, 0.50, 0.0, 1],
-	[MANTLE, 0, -4.0, 6.0, 318.0, 0.0, 1.06, 0.56, 0.0, 0],
+	[MANTLE, 0, -4.0, 6.0, 324.0, 0.0, 0.98, 0.56, 0.0, 0],
 	[YARN, 1, 36.0, 40.0, 296.0, 0.07, 1.0, 0.66, 0.8, 0],
 	[STRAP, 1, -64.0, 18.0, 352.0, -0.13, 1.15, 0.62, 0.0, 2],
 	[YARN, 0, 70.0, 30.0, 262.0, 0.20, 1.0, 0.60, 0.7, 2],
+	[POOL, 0, -4.0, 0.0, 250.0, 0.0, 1.0, 0.66, 0.0, 0],
 ]
 # 목에서부터 두건 앞을 덮고 내려오는 천
 const FORE: Array[Array] = [
-	[MANTLE, 1, 2.0, 50.0, 226.0, 0.0, 1.10, 0.98, 0.0, 0],
+	[MANTLE, 1, 2.0, 50.0, 232.0, 0.0, 1.00, 0.98, 0.0, 0],
 	[SLIP, 0, -34.0, 64.0, 236.0, -0.06, 0.95, 0.92, 0.0, 1],
 	[YARN, 0, 16.0, 66.0, 238.0, 0.03, 1.0, 0.84, 0.8, 0],
 	[YARN, 1, -14.0, 66.0, 282.0, -0.05, 1.0, 0.84, 0.0, 1],
+	[POOL, 1, 2.0, 0.0, 66.0, 0.0, 0.62, 0.86, 0.0, 0],
 ]
 # 천장으로 오르는 타래. 벌어지는 몫은 위로 갈수록 옆으로 가는 만큼이고, 길이는 쓰지 않는다
 const RISE: Array[Array] = [
@@ -55,11 +61,13 @@ const HUSK: Array[Array] = [
 	[ROPE, 0, -20.0, -92.0, 1.0, -0.34, 0.66, 0.70, 0.0, 0],
 	[ROPE, 0, 20.0, -96.0, 1.0, 0.46, 0.58, 0.62, 0.0, 0],
 	[YARN, 0, 4.0, -90.0, 1.0, -0.20, 1.0, 0.60, 0.0, 0],
-	[MANTLE, 0, -4.0, 6.0, 214.0, 0.0, 1.00, 0.66, 0.0, 0],
+	[MANTLE, 0, -4.0, 6.0, 262.0, 0.0, 0.84, 0.62, 0.0, 0],
 	[YARN, 1, 30.0, 40.0, 214.0, 0.05, 1.0, 0.80, 0.0, 0],
+	[POOL, 0, -4.0, 0.0, 170.0, 0.0, 0.86, 0.74, 0.0, 0],
 ]
 const HUSK_FORE: Array[Array] = [
-	[MANTLE, 1, 2.0, 50.0, 140.0, 0.0, 1.04, 0.94, 0.0, 0],
+	[MANTLE, 1, 2.0, 50.0, 172.0, 0.0, 0.88, 0.94, 0.0, 0],
+	[POOL, 1, 2.0, 0.0, 66.0, 0.0, 0.58, 0.90, 0.0, 0],
 ]
 
 var gaze: Vector2 = Vector2.ZERO          # 눈이 향한 쪽(-1~1). 눈이 먼저 움직이고 고개가 뒤따른다
@@ -95,24 +103,33 @@ static func make(tex: Texture2D, plan: Dictionary, key: String) -> OldVeil:
 	var o := OldVeil.new()
 	o._plan = plan
 	o.set_meta("key", key)
-	o._r = _skin(RAG, tex)
 	o._h = _skin(LOOK, tex)
 	var b: Array = plan["box"]
 	o._h.set_shader_parameter("box", Vector4(float(b[0]), float(b[1]), float(b[2]), float(b[3])))
-	o._rags = MeshInstance2D.new()
-	o._rags.material = o._r
-	o.add_child(o._rags)
-	RenderingServer.canvas_item_set_custom_rect(o._rags.get_canvas_item(), true, Rect2(-420.0, -1400.0, 840.0, 1900.0))
 	o._hood = MeshInstance2D.new()
 	o._hood.mesh = _head(plan, key)
 	o._hood.material = o._h
+	if plan.has("rags"):
+		o._r = _skin(RAG, tex)
+		o._rags = o._cloth(Rect2(-420.0, -1400.0, 840.0, 1900.0))
 	o.add_child(o._hood)
-	o._fore = MeshInstance2D.new()
-	o._fore.material = o._r
-	o.add_child(o._fore)
-	RenderingServer.canvas_item_set_custom_rect(o._fore.get_canvas_item(), true, Rect2(-420.0, -100.0, 840.0, 600.0))
+	if plan.has("rags"):
+		o._fore = o._cloth(Rect2(-420.0, -100.0, 840.0, 600.0))
 	o.dress(0)
 	return o
+
+# 대화의 얼굴로 만든다. room 이면 방의 그림이 없을 때 보스가 빌려 입는 것이라 고리를 셰이더가 그린다
+static func bust(room: bool) -> OldVeil:
+	var o: OldVeil = make(load(BUST) as Texture2D, BUST_PLAN, "bust")
+	o._h.set_shader_parameter("hoop" if room else "alone", 1.0)
+	return o
+
+func _cloth(all: Rect2) -> MeshInstance2D:
+	var m := MeshInstance2D.new()
+	m.material = _r
+	add_child(m)
+	RenderingServer.canvas_item_set_custom_rect(m.get_canvas_item(), true, all)
+	return m
 
 static func _skin(shader: Shader, tex: Texture2D) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -125,22 +142,30 @@ func dress(worn: int) -> void:
 	var n: int = int(_plan["rows"])
 	var tall: float = float(_plan["tall"])
 	_h.set_shader_parameter("row", Vector2(tall * float(clampi(worn, 0, n - 1)), tall))
+	if _r == null:
+		return
 	_rags.mesh = rags(_plan, str(get_meta("key")), worn, 0)
 	_fore.mesh = rags(_plan, str(get_meta("key")), worn, 1)
 
 # 발판과 바닥 뒤로 숨는다. decks 는 월드의 (왼쪽, 위, 오른쪽, 아래)다
 func behind(decks: PackedVector4Array, ground: float, roof: float) -> void:
-	for m in [_h, _r]:
-		(m as ShaderMaterial).set_shader_parameter("decks", decks)
-		(m as ShaderMaterial).set_shader_parameter("deck_n", decks.size())
+	_h.set_shader_parameter("decks", decks)
+	_h.set_shader_parameter("deck_n", decks.size())
+	if _r == null:
+		return
+	_r.set_shader_parameter("decks", decks)
+	_r.set_shader_parameter("deck_n", decks.size())
 	_r.set_shader_parameter("ground", ground)
 	_r.set_shader_parameter("roof", roof)
+
+# 이보다 위(머리에서 잰 px)는 그리지 않는다
+func above(y: float) -> void:
+	_h.set_shader_parameter("brow", y)
 
 func wear_look() -> void:
 	var yaw: float = head.x * 0.24
 	var pitch: float = head.y * 0.11
 	_h.set_shader_parameter("pose", Vector4(yaw, pitch, roll, breath))
-	_r.set_shader_parameter("turn", Vector3(roll, -46.0 * sin(yaw), -46.0 * sin(pitch)))
 	_h.set_shader_parameter("pull", Vector2(pull.x, pull.y) * 0.22)
 	var look := Vector2(gaze.x * 12.0 - head.x * 1.5, gaze.y * 5.0 - head.y * 1.0)
 	var up: float = 1.0 - clampf(lid, 0.0, 1.0)
@@ -154,6 +179,9 @@ func wear_look() -> void:
 	_h.set_shader_parameter("lit", Vector4(cloth, live, ring, picture))
 	_h.set_shader_parameter("how", Vector3(tear, fade, clock))
 	_h.set_shader_parameter("wave", wave)
+	if _r == null:
+		return
+	_r.set_shader_parameter("turn", Vector3(roll, -46.0 * sin(yaw), -46.0 * sin(pitch)))
 	_r.set_shader_parameter("wave", wave)
 	_r.set_shader_parameter("pull", pull)
 	_r.set_shader_parameter("lit", Vector4(cloth, live * 0.24, picture, fade))
@@ -188,7 +216,8 @@ static func _head(plan: Dictionary, key: String) -> ArrayMesh:
 		for i in COLS + 1:
 			var p: Vector2 = from + size * Vector2(float(i) / float(COLS), float(j) / float(ROWS))
 			v.append(p)
-			c.append_array([_depth(p.x / SKULL, p.y / SKULL) * SKULL, smoothstep(46.0, 96.0, p.y), 0.0, 0.0])
+			# 한 장에 담긴 타래는 천장에 걸려 있어 고개를 돌려도 위쪽이 옮겨 가지 않는다
+			c.append_array([lerpf(_depth(p.x / SKULL, p.y / SKULL) * SKULL, 52.0, smoothstep(-92.0, -150.0, p.y)), smoothstep(46.0, 96.0, p.y), 0.0, 0.0])
 	for j in ROWS:
 		for i in COLS:
 			var q: int = j * (COLS + 1) + i
@@ -226,7 +255,9 @@ static func rags(plan: Dictionary, key: String, worn: int, part: int) -> ArrayMe
 static func _weave(w: Weaver, list: Array[Array], worn: int, kind: int, from: int) -> void:
 	for i in list.size():
 		var e: Array = list[i]
-		if int(e[9]) <= worn:
+		if int(e[0]) == POOL:
+			w.pool(int(e[1]) == 1, float(e[2]), float(e[4]) * LONG[worn], float(e[6]), float(e[7]))
+		elif int(e[9]) <= worn:
 			w.band(int(e[0]), int(e[1]) == 1, Vector2(float(e[2]), float(e[3])), float(e[4]) * (LONG[worn] if kind != 1 else 1.0), float(e[5]), float(e[6]), float(e[7]), _own(i + from), kind, float(e[8]), 0, 14)
 
 static func _own(i: int) -> float:
@@ -256,6 +287,11 @@ class Weaver:
 		# 넓은 천은 가운데에서 반으로 나눈다. 바닥에 닿으면 반은 왼쪽으로, 반은 오른쪽으로 눕는다
 		_strip([box[2], box[1], box[0], box[3]], root, Vector2.ZERO, long, -half, splay, tone, tile, kind, bead, chapter, rows, 0.0, 5)
 		_strip(box, root, Vector2.ZERO, long, half, splay, tone, tile, kind, bead, chapter, rows, 0.0, 5)
+
+	func pool(flip: bool, x: float, reach: float, wide: float, tone: float) -> void:
+		var s: Array = (plan["rags"] as Array)[POOL]
+		var box: Array = [s[2], s[1], s[0], s[3]] if flip else [s[0], s[1], s[2], s[3]]
+		_strip(box, Vector2(x, 0.0), Vector2.ZERO, float(s[5]) * wide, float(s[4]) * wide, reach, tone, 0.0, 4, 0.0, 0, 1, -1.0, 2)
 
 	func head(worn: int) -> void:
 		var b: Array = plan["box"]

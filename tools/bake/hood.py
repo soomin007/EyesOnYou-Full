@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """최종 보스(버려진 옛 VEIL)의 두건과 거기서 뜯긴 천을 3D 로 지어 굽고 한 묶음으로 만든다.
 
-    python tools/bake/hood.py shoot [--worn 0,1,2] [--rag 0,1,2,3,4] [--only lamp,eye,ring] [--res 1] [--spp 1]     날것은 BAKE_RAW/hood 에
+    python tools/bake/hood.py shoot [--worn 0,1,2] [--rag 0,1,2,3,4,5] [--only lamp,eye,ring] [--res 1] [--spp 1]     날것은 BAKE_RAW/hood 에
     python tools/bake/hood.py view 그림.png [--worn 0,1,2] [--zoom 3] [--back 화면그림.png --at x,y]
     python tools/bake/hood.py rags 그림.png                    천 조각을 나란히 본다
     python tools/bake/hood.py pack
+    python tools/bake/hood.py face [--shoot] [--res 1] [--spp 1]      대화의 얼굴(assets/portraits/old_veil.webp)
 
 장면은 HoodScene.gd 다. 장마다 한 벌씩 셋이고, 벌마다 빛을 셋으로 나눠 굽는다.
   lamp  뒤 위에서 오는 흰 빛에 드러난 올. 투명도도 여기서 온다
@@ -38,8 +39,11 @@ UNIT = 10.0 / 3.0                # 장면의 몇이 게임의 1px 인가. 머리
 TEXEL = 2.0                      # 게임의 1px 에 화소 몇을 담는가
 BOX = [-300.0, -390.0, 600.0, 700.0]
 RAG_TOP = -12.0
+BUST = [-420.0, -550.0, 840.0, 1060.0]     # 대화의 얼굴이 담는 자리
+BUST_TEXEL = 2.4
 # 천 조각마다 [너비(HoodScene.gd 의 RAGS 와 같다), 양옆 여백, 담는 길이, 게임의 1px 에 담는 화소 수]
-RAGS = [[766.0, 56.0, 1044.0, 1.3], [122.0, 16.0, 816.0, 1.6], [72.0, 12.0, 816.0, 1.6], [84.0, 12.0, 816.0, 1.6], [26.0, 12.0, 816.0, 1.6]]
+RAGS = [[766.0, 56.0, 1044.0, 1.3], [122.0, 16.0, 816.0, 1.6], [72.0, 12.0, 816.0, 1.6], [84.0, 12.0, 816.0, 1.6], [26.0, 12.0, 816.0, 1.6], [1300.0, 30.0, 160.0, 1.3]]
+FLOOR = 5                        # 바닥에 퍼진 자락. 다른 조각과 달리 바닥(0)의 위를 담고, 조금 위에서 내려다본다
 EYE_AT = (0.0, 150.0)            # HoodScene.gd 의 eye 와 같다
 LOOK = {"exposure": 1.9, "lift": 0.0, "halo": 0.0}
 
@@ -59,11 +63,51 @@ def cmd_shoot(a: argparse.Namespace) -> int:
     for r in (int(v) for v in a.rag.split(",") if v):
         wide, pad, long, texel = RAGS[r]
         half = wide * 0.5 + pad
-        shots.append({**SHOTS[0], **base, "name": f"rag{r}", "eye": (0.0, 380.0), "box": [-half, RAG_TOP, half * 2.0, long], "scale": texel / UNIT,
+        shots.append({**SHOTS[0], **base, "name": f"rag{r}", "eye": (0.0, -420.0 if r == FLOOR else 380.0), "box": [-half, -long + 24.0 if r == FLOOR else RAG_TOP, half * 2.0, long], "scale": texel / UNIT,
                       "set": {"page": 19, "who": 0, "phase": -1, "rag": r}})
     names = [s["name"] for s in shots]
     a.only = ",".join(n for n in names if any(n.startswith(o) for o in a.only.split(",") if o)) if a.only else ""
     return acts.shoot(acts.raw_dir("hood"), "res://tools/bake/HoodScene.gd", shots, a)
+
+
+BUSTS = [
+    {**SHOTS[0], "name": "bust_lamp"},
+    {**SHOTS[1], "name": "bust_eye"},
+    {**SHOTS[0], "name": "bust_rim"},
+]
+
+
+def cmd_face(a: argparse.Namespace) -> int:
+    """대화의 얼굴 한 장. 게임의 두건과 같은 셰이더가 그리므로 놓는 차례가 같고, 고리의 자리에는 뒤에서 오는 빛이 온다"""
+    if a.shoot:
+        shots = [{**s, "near": 1240.0, "far": 6000.0, "clean": [[0, 1], [1, 4], [2, 2], [3, 5]], "eye": EYE_AT, "box": BUST, "scale": BUST_TEXEL / UNIT,
+                  "set": {"page": 19, "who": 0, "phase": -1, "worn": 1, "bust": 1, "rim": int(s["name"] == "bust_rim")}} for s in BUSTS]
+        a.only = ",".join(s["name"] for s in shots if s["name"].split("_")[1] in a.only.split(",")) if a.only else ""
+        got = acts.shoot(acts.raw_dir("hood"), "res://tools/bake/HoodScene.gd", shots, a)
+        if got != 0:
+            return got
+    lamp, al, _ = light("bust_lamp")
+    h, wide = (v // 4 * 4 for v in lamp.shape)
+    y = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
+    x = np.linspace(0.0, 1.0, wide, dtype=np.float32)[None, :]
+    soft = lambda v, lo, hi: np.clip((v - lo) / (hi - lo), 0.0, 1.0) ** 2 * (3.0 - 2.0 * np.clip((v - lo) / (hi - lo), 0.0, 1.0))
+    # 타래의 위와 천의 아래와 양옆은 어둠으로 스러진다. 잘린 자리가 보이지 않게 한다
+    keep = soft(y, 0.01, 0.15) * (1.0 - soft(y, 0.70, 0.87)) * soft(np.minimum(x, 1.0 - x), 0.012, 0.055)
+    half = []
+    for n in ("eye", "rim"):
+        v, a_, _ = light(f"bust_{n}")
+        half.append(cv2.resize((v * a_)[:h, :wide] * keep, (wide // 2, h // 2), interpolation=cv2.INTER_AREA))
+    side = np.concatenate(half, 0)
+    al = al[:h, :wide] * keep
+    grey = np.concatenate([lamp[:h, :wide] * al, side], 1)
+    # 오른쪽 칸은 불투명하게 둔다. 엔진이 다시 압축할 때 투명한 데의 색을 버린다
+    img = np.dstack([grey, grey, grey, np.concatenate([al, np.ones_like(side)], 1)])
+    to = acts.ROOT / "assets/portraits/old_veil.webp"
+    b = io.BytesIO()
+    Image.fromarray((np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)).save(b, "WEBP", quality=a.quality, alpha_quality=90, method=6, exact=True)
+    to.write_bytes(b.getvalue())
+    print(f"[hood] {to.name}: {img.shape[1]}x{h}, {len(b.getvalue())} B, box {[round(v / UNIT, 3) for v in BUST]}")
+    return 0
 
 
 def light(name: str) -> tuple[np.ndarray, np.ndarray, Raw]:
@@ -99,14 +143,17 @@ def cmd_pack(a: argparse.Namespace) -> int:
     wide = rows[0].shape[1]
     cells = [light(f"rag{r}")[:2] for r in range(len(RAGS))]
     deep = max(c[0].shape[0] for c in cells)
-    line = np.zeros((deep, wide, 4), np.float32)
+    low = cells[FLOOR][0].shape[0]
+    line = np.zeros((deep + low, wide, 4), np.float32)
     top = sum(r.shape[0] for r in rows)
-    tall = top + deep
+    tall = top + deep + low
     x, seats = 0, []
     for r, (lamp, al) in enumerate(cells):
         h, w = lamp.shape
+        if r == FLOOR:
+            x, top = 0, top + deep
         assert x + w <= wide, "천 조각이 한 줄에 다 들어가지 않는다"
-        line[:h, x:x + w] = np.dstack([lamp * al] * 3 + [al])
+        line[top - tall + deep + low:top - tall + deep + low + h, x:x + w] = np.dstack([lamp * al] * 3 + [al])
         # 그림에서의 자리(0~1)와, 게임에서의 반너비와 길이(px). 게임은 이 네모를 띠로 삼는다
         seats.append([round(v, 5) for v in (x / wide, top / tall, (x + w) / wide, (top + h) / tall, (RAGS[r][0] * 0.5 + RAGS[r][1]) / UNIT, RAGS[r][2] / UNIT)])
         x += w
@@ -187,7 +234,7 @@ def main() -> int:
     sp = ap.add_subparsers(dest="cmd", required=True)
     s = sp.add_parser("shoot")
     s.add_argument("--worn", default="0,1,2")
-    s.add_argument("--rag", default="0,1,2,3,4")
+    s.add_argument("--rag", default="0,1,2,3,4,5")
     s.add_argument("--only", default="")
     s.add_argument("--res", type=float, default=1.0)
     s.add_argument("--spp", type=float, default=1.0)
@@ -196,6 +243,14 @@ def main() -> int:
     q = sp.add_parser("pack")
     q.add_argument("--quality", type=int, default=84)
     q.set_defaults(fn=cmd_pack)
+    f = sp.add_parser("face")
+    f.add_argument("--shoot", action="store_true")
+    f.add_argument("--only", default="")
+    f.add_argument("--res", type=float, default=1.0)
+    f.add_argument("--spp", type=float, default=1.0)
+    f.add_argument("--timeout", type=int, default=600)
+    f.add_argument("--quality", type=int, default=92)
+    f.set_defaults(fn=cmd_face)
     g = sp.add_parser("rags")
     g.add_argument("to")
     g.add_argument("--zoom", type=float, default=1.6)
