@@ -245,7 +245,7 @@ func shed(inside: BareHood, wait: float) -> void:
 
 func _let_go() -> void:
 	shedding = 0.0
-	SfxPlayer.play_at("boss_sweep", Vector2(bare.at.x, bare.at.y), -4.0, 0.7, "boss_dash")
+	SfxPlayer.play_at("hood_shed", Vector2(bare.at.x, bare.at.y))      # 천이 벗겨지는 때와 바닥에 닿는 때까지 이 소리에 들어 있다(tools/sfx_final.py 의 PILE)
 
 var _wait: float = 0.0
 

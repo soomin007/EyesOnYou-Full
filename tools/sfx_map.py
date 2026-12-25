@@ -273,7 +273,7 @@ FAMILY: dict = {
     "포탑": ["turret_turn", "turret_aim"],
     "우리 편의 총": ["gun_ours"],
     "멈춤": ["station_rest"],
-    "옛 VEIL 의 몸": ["arm_run", "arm_sweep", "hand_slam", "hand_break", "mask_crack", "eye_wake", "head_fall", "head_swoop", "eye_gaze", "eyes_stand", "cloth_hit"],
+    "옛 VEIL 의 몸": ["arm_run", "arm_sweep", "hand_slam", "hand_break", "mask_crack", "eye_wake", "head_fall", "hood_shed", "head_swoop", "eye_gaze", "eyes_stand", "cloth_hit"],
     "배선 고리": ["ring_snap", "ring_smash", "ring_land"],
 }
 # 어두운 방의 소리들(scripts/night/NightCues.gd 의 이름)
@@ -391,6 +391,7 @@ APIECE: dict = {
     ("thread_tug", "thread_line"): [1.2, "집게 하나가 케이블을 쥐면 장치가 치고, 집게 둘이 당기면 그 케이블이 탄다. 피하는 법이 다르다"],
     ("thread_burn", "thread_cut"): [1.2, "케이블이 타면 요원이 다치고, 플러그가 뽑히면 요원이 해낸 것이다"],
     ("thread_hit", "letter_pluck"): [1.2, "빛이 플러그에 닿는 소리는 이제 쏘라는 말이고, 플러그가 맞은 소리는 쏜 것이 닿았다는 말이다"],
+    ("hood_shed", "head_swoop"): [1.2, "흘러내리는 천은 요원을 다치게 하지 않고, 덮치는 두건은 다치게 한다"],
     ("thread_cut", "last_thread"): [1.2, "마지막 케이블을 끊는 소리는 싸우는 동안 열 번 넘게 들은 소리와 달라야 한다"],
 }
 # 변주끼리 일부러 다르게 둔 것
