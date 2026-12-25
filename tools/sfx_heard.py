@@ -82,6 +82,17 @@ def read(path: Path) -> tuple[list, dict]:
     return out, loops
 
 
+def doubled(rows: list) -> dict:
+    """같은 소리가 바로 다음 프레임에 또 난 횟수. 한 번만 내려던 소리가 두 번 나면 크고 흐리게 들린다. 한 프레임에 여럿을 맞힌 것은 치지 않는다."""
+    last: dict = {}
+    out: dict = defaultdict(int)
+    for at, cue, _, _ in rows:
+        if 0.008 < at - last.get(cue, -1.0) < 0.025:
+            out[cue] += 1
+        last[cue] = at
+    return dict(out)
+
+
 def lay_loops(y: np.ndarray, loops: dict) -> None:
     """이어지는 소리를 깐다. 0.05초마다 적힌 크기와 높이를 다음 줄까지 그대로 둔다."""
     for name, rows in loops.items():
@@ -162,6 +173,9 @@ def main() -> int:
         v = np.array(v)
         print("%-24s %5d %8.0f%% (%.0f) %8.1f (%.1f)" % (name, len(v), np.median(v[:, 0]), v[:, 0].min(), np.median(v[:, 1]), v[:, 1].min()))
     print("가운데 값이고, 괄호 안은 가장 작은 값이다")
+    twice = doubled(rows)
+    if twice:
+        print("바로 다음 프레임에 또 난 소리: " + ", ".join("%s %d번" % kv for kv in twice.items()))
     return 0
 
 
