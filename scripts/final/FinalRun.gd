@@ -50,6 +50,8 @@ static func open() -> void:
 	want = ""
 	GameState.current_stage = 13
 	GameState.record_route_choice({"id": "route_wiring", "tags": [], "risk": 1}, "")
+	GameState.veil_degraded = false
+	GameState.veil_reversal_pending = false
 	GameState.current_segment = 0
 	GameState.player_hp = GameState.effective_max_hp()
 

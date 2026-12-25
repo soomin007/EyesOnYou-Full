@@ -19,6 +19,7 @@ var _boxes: Array[FinalKnot] = []
 var _body: AnimatableBody2D = null       # 총알을 막는 몸. 요원은 _physics_process 가 따로 튕겨 낸다
 var _hit: bool = false
 var _landed: bool = false
+var _art: TrainArt = null
 
 func build() -> void:
 	lead = 1.45
@@ -40,6 +41,10 @@ func build() -> void:
 	col.shape = box
 	_body.add_child(col)
 	add_child(_body)
+	_art = TrainArt.make(["loco", "car_reel", "car_box", "car_tarp", "car_scrap"], 0.0)
+	if _art != null:
+		_art.z_index = -12
+		add_child(_art)
 
 func knot_of(which: int) -> FinalKnot:
 	return _boxes[0 if which < 0 else 1]
@@ -62,6 +67,11 @@ func _send(dir: float, mine: bool) -> void:
 	_hit = false
 	_landed = false
 	front = -OUT if dir > 0.0 else 1280.0 + OUT
+	if _art != null:
+		_art.scale.x = way
+		_art.position = Vector2(front, FinalStage.FLOOR)
+		_art.reset_physics_interpolation()
+		_art.visible = true
 	SfxPlayer.play("train_pass", -1.0, 1.1)
 
 # 달리는 열차가 차지한 네모.
@@ -77,8 +87,12 @@ func _physics_process(delta: float) -> void:
 	if (way > 0.0 and front - LONG > 1280.0 + OUT) or (way < 0.0 and front + LONG < -OUT):
 		running = false
 		_body.collision_layer = 0
+		if _art != null:
+			_art.visible = false
 		return
 	_body.global_position = hull().get_center()
+	if _art != null:
+		_art.position.x = front
 	stage.quake(2.0, 0.1)
 	if stage.frame().intersects(hull()):
 		if not _hit:
@@ -122,7 +136,7 @@ func _draw() -> void:
 	for k in _boxes:
 		draw_rect(Rect2(k.position - Vector2(18.0, 24.0), Vector2(36.0, 48.0)), Color(0.24, 0.27, 0.32))
 		draw_circle(k.position + Vector2(0.0, -10.0), 7.0, Color(0.95, 0.25, 0.2) if st in [S.PULSE, S.ACT] else Color(0.25, 0.8, 0.45))
-	if running:
+	if running and _art == null:
 		var r: Rect2 = hull()
 		draw_rect(r, Color(0.30, 0.34, 0.40) if not ours else Color(0.26, 0.42, 0.50))
 		draw_rect(Rect2(front - (34.0 if way > 0.0 else 0.0), r.position.y + 14.0, 34.0, 26.0), Color(1.0, 0.9, 0.6))
