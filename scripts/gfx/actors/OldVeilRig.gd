@@ -61,7 +61,7 @@ func mount(parent: Node2D) -> OldVeilRig:
 
 # 웹에서 방의 그림이 끝내 오지 않았으면 늘 들어 있는 대화의 얼굴을 빌려 입는다. 방에 걸린 두건은 없다
 func _hood() -> OldVeil:
-	return OldVeil.bust(true) if _sheet == null else OldVeil.make(_sheet.tex["a"] as Texture2D, _sheet.plan, SHEET)
+	return OldVeil.bust(true) if _sheet == null else OldVeil.make(_sheet.tex, _sheet.plan, SHEET)
 
 func _f(prop: StringName, fallback: float = 0.0) -> float:
 	var v: Variant = host.get(prop)

@@ -34,8 +34,9 @@ const JOBS: Array = [
 	"film_rival_nodes", "film_rival_core", "film_faces", "film_old_veil_move", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
 	"pause_settings", "pause_tree", "pause_map",
 ]
-# 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장이다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "style_old_veil", "intro_sentinel"]
+# 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장,
+# turn_* 는 옛 VEIL 과 지금의 VEIL 이 고개를 끝에서 끝까지 돌리는 것을 늘어놓은 것이다.
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "style_old_veil", "intro_sentinel", "turn_old_veil", "turn_faces"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -901,10 +902,85 @@ func _film_faces(id: String) -> void:
 	await _save(id)
 	await _clean(n)
 
+# 옛 VEIL 이 고개를 끝에서 끝까지 돌리는 것을 두 배로 크게 여덟 칸으로. 벌마다 한 장이고, 넷째 장은 끄덕임과 고리와 찢김과 그림일 때다. 늘어진 천은 넷째 장에만 있다
+func _turn_old_veil(id: String) -> void:
+	var sheet: RoomPages.Room = RoomPages.now("actors/old_veil")
+	for page in 4:
+		var n := Node2D.new()
+		var wall := ColorRect.new()
+		wall.color = Color(0.085, 0.10, 0.12)
+		wall.size = Vector2(1280.0, 720.0)
+		n.add_child(wall)
+		var cam := Camera2D.new()
+		cam.position = Vector2(640.0, 360.0)
+		n.add_child(cam)
+		add_child(n)
+		cam.make_current()
+		for i in 8:
+			var box := Control.new()
+			box.clip_contents = true
+			box.position = Vector2(320.0 * float(i % 4), 360.0 * floorf(float(i) / 4.0))
+			box.size = Vector2(318.0, 358.0)
+			n.add_child(box)
+			var o: OldVeil = OldVeil.make(sheet.tex, sheet.plan, "actors/old_veil")
+			box.add_child(o)
+			o.position = Vector2(160.0, 190.0)
+			o.scale = Vector2(2.0, 2.0) if page < 3 else Vector2(1.6, 1.6)
+			o.dress(mini(page, 2) if page < 3 else i % 3)
+			var u: float = float(i) / 3.5 - 1.0
+			o.head = Vector2(u, 0.0) if page < 3 else [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(0.8, -0.8), Vector2(-0.8, 0.8), Vector2(0.6, 0.0), Vector2(-0.6, 0.0), Vector2(0.4, 0.1), Vector2(-1.0, 0.0)][i]
+			o.gaze = o.head
+			o.cloth = OldVeilRig.CLOTH
+			o.clock = 2.0
+			if page < 3:
+				(o.get("_rags") as Node2D).visible = false
+				(o.get("_fore") as Node2D).visible = false
+			elif i in [4, 5]:
+				o.ring = 1.0
+				o.tear = 0.7 if i == 5 else 0.0
+			elif i == 6:
+				o.picture = 1.0
+			o.wear_look()
+		await _frames(4)
+		await _save("%s%d" % [id, page + 1])
+		await _clean(n)
+
+# 두 얼굴이 고개를 끝에서 끝까지 돌리는 것. 위가 지금의 VEIL, 아래가 옛 VEIL 이다
+func _turn_faces(id: String) -> void:
+	GameState.veil_degraded = false
+	var n := Control.new()
+	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var wall := ColorRect.new()
+	wall.color = Color(0.052, 0.058, 0.070)
+	wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	n.add_child(wall)
+	add_child(n)
+	for j in 2:
+		for i in 4:
+			var u: float = float(i) / 1.5 - 1.0
+			var f: Control = VeilFace.film(n, 420.0) if j == 0 else OldVeilFace.film(n, 420.0, false)
+			f.set("pose", Vector2(u, 0.0))
+			f.set_process(true)
+			var r := TextureRect.new()
+			r.texture = f.call("film_texture")
+			r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			r.material = VeilFace.plain_film()
+			r.position = Vector2(8.0 + 318.0 * float(i), 2.0 + 360.0 * float(j))
+			r.size = Vector2(310.0, 356.0)
+			r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			n.add_child(r)
+	await _frames(150)
+	await _save(id)
+	await _clean(n)
+
 # ─── 화면별 ───
 
 func _job(id: String) -> void:
 	match id:
+		"turn_old_veil":
+			await _turn_old_veil(id)
+		"turn_faces":
+			await _turn_faces(id)
 		"title", "title_mode", "title_patch", "title_language":
 			_fake_saves(false, [])
 			GameState.playthrough_count = 0
