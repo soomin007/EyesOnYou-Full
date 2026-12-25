@@ -502,6 +502,8 @@ func _tap(id: String, at: Vector2, cue: String) -> bool:
 		"player_step":
 			if cue == "guard_step":
 				_guard_step(at)             # 요원의 것은 _feet 가 낸다
+			elif cue == "exit_step":
+				_cue("step", -8.0)          # 출구로 걸어 들어가는 발은 ExitWalk 가 센다
 		"player_land":
 			_cue("land")
 			_settle = 0.12
@@ -627,7 +629,7 @@ func _feet(p: Player, delta: float) -> void:
 	var rig: HumanRig = p.visual as HumanRig if p != null else null
 	if rig != null:
 		var beat: int = int(rig.phase * 2.0)
-		if beat != _beat and _settle <= 0.0 and p.is_on_floor() and absf(p.velocity.x) > 30.0:
+		if beat != _beat and _settle <= 0.0 and p.leaving == null and p.is_on_floor() and absf(p.velocity.x) > 30.0:
 			_agent_step(p)
 			_settle = 0.1
 		_beat = beat

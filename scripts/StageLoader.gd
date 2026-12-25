@@ -87,6 +87,7 @@ const ORDER: Array = [
 	"scripts/VeilSight.gd",
 	"scripts/ui/HeartRow.gd",
 	"scripts/ui/HealShardPips.gd",
+	"scripts/stage/ExitSteps.gd",
 	"scripts/PlaygroundOverlay.gd",
 	"scripts/TouchControls.gd",
 	"scripts/FallingDebris.gd",
