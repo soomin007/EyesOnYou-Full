@@ -15,6 +15,7 @@
 // 한쪽만 쓰는 종류는 #ifdef 로 갈라 두었다. 다른 쪽에서도 쓰려면 갈래를 #ifdef 밖으로 옮긴다.
 
 uniform sampler2D noise_tex : repeat_enable, filter_linear;
+global uniform float lights_out;                    // 방의 불이 꺼진 정도. 먼지와 김은 스스로 빛나지 않으므로 함께 어두워진다
 
 const int K_GLOW = 0;
 const int K_CORE = 1;
@@ -41,6 +42,7 @@ const int K_ROCK = 21;
 const int K_DROP = 22;
 const int K_FLAME = 23;
 const int K_JET = 24;
+const int K_WIND = 25;
 
 #ifdef FX_BURST
 const int F_GROUND = 1;   // 바닥 아래로 내려가지 않는다(파편은 튀고 연기는 옆으로 퍼진다)
@@ -83,6 +85,9 @@ void vertex() {
 	float scl = MODEL_MATRIX[0].y;
 	float ang = MODEL_MATRIX[1].x;
 	float seed = MODEL_MATRIX[1].y;
+	// 왼쪽을 보는 이펙트(FxRecipes.LEFT). 반 바퀴 돌리면 위로 오르던 먼지가 아래로 내려가므로 좌우만 뒤집는다.
+	float side = ang > 50.0 ? -1.0 : 1.0;
+	ang = ang > 50.0 ? 0.0 : ang;
 	vec2 org = MODEL_MATRIX[3].xy;
 	float gy = INSTANCE_CUSTOM.x;
 	float aspect = float(pack & 31) / 16.0;
@@ -115,6 +120,8 @@ void vertex() {
 		v_now = vel;
 	}
 	p += CUSTOM0.xy;
+	p.x *= side;
+	v_now.x *= side;
 	if ((fl & F_WORLD) == 0) {
 		p = rot(p, ang);
 		v_now = rot(v_now, ang);
@@ -136,6 +143,11 @@ void vertex() {
 	} else if (kind == K_SHARD) {
 		size = vec2(CUSTOM1.z, CUSTOM1.z * aspect) * mix(1.0, scl, 0.5) * (1.0 - 0.35 * u * u) * (0.7 + 0.6 * r3);
 		turn = (r2 - 0.5) * 26.0 * t + r1 * TAU;
+	} else if (kind == K_WIND) {
+		// 반길이와 반두께. 태어날 때 짧고 가늘다가 길어지며 두툼하게 풀린다.
+		float grow = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u);
+		size = vec2(CUSTOM1.z * (0.45 + 0.55 * grow) * side, CUSTOM1.w * (0.55 + 0.95 * u)) * scl;
+		turn = ang;
 	} else {
 		float grow = 1.0 - (1.0 - u) * (1.0 - u) * (kind == K_RING ? (1.0 - u) : 1.0);
 		float s = mix(CUSTOM1.z, CUSTOM1.w, grow) * scl;
@@ -299,6 +311,18 @@ void fragment() {
 		float b = smoothstep(1.0, 0.15, y) * smoothstep(0.0, 0.3, tt) * smoothstep(1.0, 0.90, tt);
 		float hot = smoothstep(0.75, 0.0, y) * smoothstep(0.35, 0.95, tt) * (1.0 - u);
 		o = vec4(mix(col, vec3(1.0, 0.98, 0.90), hot * 0.85) * b, b * 0.35) * amt * (1.0 - u * u * u);
+#ifdef FX_BURST
+	} else if (kind == K_WIND) {
+		// 몸이 지나간 자리의 공기. 경계 없이 길게 늘어난 옅은 김이고, 굽이치며 풀어진다. 테두리가 또렷하면 만화의 속도선이나 찢은 종이로 읽힌다.
+		vec2 so = vec2(seed * 0.37, seed * 0.71);
+		float x = c.x * 0.5 + 0.5;                        // 0 뒤, 1 앞
+		float bend = (texture(noise_tex, vec2(x * 0.15 + seed * 0.13, seed * 0.41 + u * 0.04)).r - 0.46) * (0.7 + 1.1 * u);
+		float y = c.y + bend;
+		float n = texture(noise_tex, vec2(c.x * 0.085 - u * 0.03, y * 0.16) + so).r;
+		float a = exp(-y * y * 6.0) * smoothstep(0.0, 0.45, x) * smoothstep(1.0, 0.60, x) * smoothstep(1.0, 0.7, abs(c.y));
+		a *= mix(0.18, 1.25, smoothstep(0.30, 0.66, n)) * smoothstep(0.0, 0.12, u) * (1.0 - u) * (1.0 - u) * amt;
+		o = vec4(col, 0.45) * a;
+#endif
 	} else if (kind == K_SHARD) {
 		// 귀퉁이를 비스듬히 자른 조각. 윗면은 밝고, 막 튀어나왔을 때는 가장자리가 달아 있다.
 		float cut = 0.55 + 0.35 * h1(seed);
@@ -539,6 +563,10 @@ void fragment() {
 		float sheen = smoothstep(0.26, 0.0, abs(c.x * 0.5 + c.y * 0.86 - mix(-1.7, 1.7, u))) * smoothstep(0.35, 0.95, d) * smoothstep(1.0, 0.96, d);
 		o = vec4(col * (rim * rim * (0.35 + 1.0 * n) + sheen * 0.35), rim * 0.08) * amt;
 #endif
+	}
+
+	if (kind == K_SMOKE || kind == K_STEAM || kind == K_WIND) {
+		o.rgb *= 1.0 - 0.62 * lights_out;
 	}
 
 #ifdef FX_BURST

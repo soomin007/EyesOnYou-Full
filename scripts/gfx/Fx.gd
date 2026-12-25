@@ -26,6 +26,7 @@ const ENEMY_SHOT: Color = Color(1.0, 0.25, 0.17)      # 적 탄 빨강
 const ENEMY_FLASH: Color = Color(1.0, 0.56, 0.20)     # 적 총구 불빛 주황(탄의 빨강과 갈라 둔다)
 const DASH_SKY: Color = Color(0.44, 0.85, 1.0)
 const AIR: Color = Color(0.78, 0.90, 1.0)
+const WAKE: Color = Color(0.68, 0.74, 0.80)          # 대시가 끌고 가는 공기와 먼지
 const XP_GREEN: Color = Color(0.40, 0.95, 0.60)
 const SHIELD_STEEL: Color = Color(0.74, 0.88, 1.0)
 const ARC_BLUE: Color = Color(0.66, 0.80, 1.0)      # 전기의 청백. 대시 하늘색과 갈라 둔다
@@ -248,11 +249,20 @@ static func shockwave(parent: Node, at: Vector2, radius: float, col: Color = Col
 # ── 움직임 ───────────────────────────────────────────────────
 
 # 대시가 남기는 바람 줄기. at은 발 자리, dir은 +1이나 -1.
-static func dash_trail(parent: Node, at: Vector2, dir: int, col: Color = DASH_SKY) -> void:
+# 대시가 지나간 자리. 찢긴 공기가 길게 풀어진다. jet 은 발목 분사구를 단 대시(dash_boost)의 뜨거운 줄기다.
+static func dash_trail(parent: Node, at: Vector2, dir: int, on_floor: bool, jet: bool = false) -> void:
 	var l: FxLayer = layer(parent)
 	if l != null:
-		# 왼쪽으로 갈 때는 반 바퀴 돌리므로 몸 높이가 뒤집힌다. 그만큼 원점을 올려 맞춘다.
-		l.spawn(FxRecipes.R.DASH, at if dir >= 0 else at + Vector2(0.0, -49.0), 1.0, 0.0 if dir >= 0 else PI, col)
+		l.spawn(FxRecipes.R.DASH, at, 1.0, 0.0 if dir >= 0 else FxRecipes.LEFT, WAKE, 0.0 if on_floor else FxLayer.NO_GROUND)
+		if jet:
+			l.spawn(FxRecipes.R.DASH_JET, at, 1.0, 0.0 if dir >= 0 else FxRecipes.LEFT, Color.WHITE, 0.0)
+
+# 대시로 박차고 나간 자리. on_floor 면 바닥의 먼지가 뒤로 밀려나고, 떠 있으면 발밑의 공기만 밀린다.
+static func dash_kick(parent: Node, feet: Vector2, dir: int, on_floor: bool) -> void:
+	var l: FxLayer = layer(parent)
+	if l != null:
+		var tone: Color = Color(DUST.r, DUST.g, DUST.b, 1.0) if on_floor else Color(AIR.r, AIR.g, AIR.b, 0.20)
+		l.spawn(FxRecipes.R.DASH_KICK, feet, 1.0, 0.0 if dir >= 0 else FxRecipes.LEFT, tone, 0.0 if on_floor else FxLayer.NO_GROUND)
 
 # 착지 먼지. strength 0~1(낙하 속도 비례).
 static func land_dust(parent: Node, pos: Vector2, strength: float = 0.6) -> void:
