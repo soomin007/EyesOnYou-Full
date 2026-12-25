@@ -15,7 +15,7 @@ extends Node
 # 문 안과 칸 안의 원근은 카메라의 자리에 따라 달라지므로 카메라를 따로 두지 않는다. 방을 여럿 주려면 FILM_ROOM 에 쉼표로 잇는다.
 # FILM_SPAN=4 이면 네 배 넓게, 곧 화면을 거의 다 찍는다.
 # train(선로에 서 있다가 열차에 치이기), train_hide(대피 칸에 숨어 흘려보내기), train_deck(승강장 위에서 내려다보기), train_jump(뛰어올랐다가 치이기), train_foe(적이 치이기),
-# train_shelter(적 셋이 대피 칸으로 피하기)는 게임의 카메라 그대로 화면을 통째로 찍는다. FILM_AT=<x> 로 치이는 자리를, FILM_DIR=-1 로 오른쪽에서 오는 열차를,
+# train_shelter(적 셋이 대피 칸으로 피하기), train_death(치여 쓰러지기. 느려지는 한 박자를 화면 프레임마다)는 게임의 카메라 그대로 화면을 통째로 찍는다. FILM_AT=<x> 로 치이는 자리를, FILM_DIR=-1 로 오른쪽에서 오는 열차를,
 # FILM_HP=<n> 으로 치이는 적의 체력을 고른다.
 # SHOT_TOUCH=1 이면 폰의 화면으로 찍는다. 카메라가 멈춘 방의 바닥이 올라온 채로 본다.
 
@@ -250,6 +250,9 @@ func _on_rails(id: String) -> void:
 	_seat(hero, at)
 	hero.facing = way
 	th._t = INF
+	if id == "train_death":
+		GameState.player_hp = 1
+		stage.set("death_transition_enabled", false)
 	var foe: Node2D = null
 	if id == "train_foe":
 		_seat(hero, Vector2(float((map["cover_niches"] as Array)[2]), at.y))
@@ -280,7 +283,8 @@ func _on_rails(id: String) -> void:
 	for f in 130:
 		if id == "train_jump" and f == 8:
 			Input.action_press("jump")
-		await _ticks(1)
+		if id != "train_death":
+			await _ticks(1)
 		await RenderingServer.frame_post_draw
 		if f >= _clip.x and f < _clip.y:
 			get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [dir, f - _clip.x], 0.92)
