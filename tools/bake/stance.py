@@ -8,7 +8,7 @@
 요원과 적의 판정은 깊이 0 인 면 하나에 있고 방의 그림에는 깊이가 있다. 그림이 다음 넷을 지키면 둘이 어긋나 보이지 않는다
 (까닭과 다른 게임의 예는 docs/design/art_style.md 의 "입체와 판정" 절에 있다).
 
-  발앞    발이 놓이는 바닥은 요원의 줄보다 30 넘게 앞으로 나와 있다. 발판은 28 넘게 나와 있다. 이보다 짧으면 발이 앞 모서리의 흰 줄을 딛는다
+  발앞    발이 놓이는 바닥은 요원의 줄보다 30 넘게 앞으로 나와 있다. 발판과 컨베이어는 28 넘게 나와 있다. 이보다 짧으면 발이 앞 모서리의 흰 줄을 딛는다
   틈      요원의 줄에서 앞 끝까지 윗면이 끊기지 않는다
   길막이  부딪히지 않는 굵은 것은 요원의 줄에 걸쳐 있지 않다. 앞면이 -6 보다 뒤에 있어야 한다
   덩어리  밑에서 뚫고 올라가는 발판을 받치는 덩어리는 앞면이 -12 보다 뒤에 있다. 이보다 앞이면 몸이 덩어리 속을 지나는 것으로 보인다
@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE.parent))
 from hidden_desktop import ROOT, isolated_env, run_headless  # noqa: E402
 
 FLOOR = 30.0          # 바닥의 앞 끝이 나와 있어야 하는 만큼
-DECK = 28.0           # 발판의 앞 끝이 나와 있어야 하는 만큼
+DECK = 28.0           # 발판과 컨베이어의 앞 끝이 나와 있어야 하는 만큼
 LANE = -6.0           # 부딪히지 않는 굵은 것의 앞면이 있어야 하는 데
 BODY = -12.0          # 발판을 받치는 덩어리의 앞면이 있어야 하는 데
 SHARE = 0.10          # 덩어리가 발판 밑의 이만큼을 넘게 막을 때만 센다
@@ -108,7 +108,8 @@ def judge(j: dict) -> dict:
     seen = [p for p in j["prims"] if not p[5]]
     still = [p for p in seen if not p[3]]
     wide = m["world"][0]
-    pits = [(a - 16.0, b + 16.0, y) for a, y, b in m["spikes"]] + [(a - 20.0, b + 20.0, y) for a, y, b in m["belts"]]
+    pits = [(a - 16.0, b + 16.0, y) for a, y, b in m["spikes"]]
+    pits += [(e - 28.0, e + 28.0, y) for a, y, b in m["belts"] for e in (a, b)]      # 컨베이어의 두 끝은 게임이 덮개를 그린다
     got: dict = {"room": j["room"], "발앞": [], "틈": [], "길막이": [], "덩어리": [], "floor": 99.0, "deck": 99.0}
 
     top_of = [p for p in still if p[9] - p[6] > 6.0 and -400.0 < p[7]]
@@ -118,8 +119,9 @@ def judge(j: dict) -> dict:
         if not any(a < x < b and abs(y - t) < 30.0 for a, b, t in pits):
             front, torn = reach(top_of, x, y)
             got["floor"] = min(got["floor"], front)
-            if front < FLOOR:
-                got["틈" if torn else "발앞"].append((x, y, "바닥", round(front, 1)))
+            belt = any(a < x < b for a, _, b in m["belts"])      # 컨베이어는 바닥의 앞 끝보다 6 뒤에 앉아 있다
+            if front < (DECK if belt else FLOOR):
+                got["틈" if torn else "발앞"].append((x, y, "컨베이어" if belt else "바닥", round(front, 1)))
         x += 24.0
     for n, (x0, y0, x1, _) in enumerate(m["platforms"]):
         fronts = []
