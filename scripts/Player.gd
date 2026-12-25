@@ -304,8 +304,9 @@ func _physics_process(delta: float) -> void:
 		_step_t = _STEP_INTERVAL  # 다시 걷기 시작하면 즉시 첫 step 트리거되도록.
 	_update_visual()
 
-# 대시가 남기는 것(2026-08-23). 모든 대시는 몸 높이에 맞춘 하늘색 바람 줄기를 뒤로 흘리고,
-# dash_boost 를 가진 대시는 몸 실루엣도 하늘색으로 남긴다. 발목 분사구의 불빛은 AgentRig 가 속도를 읽어 스스로 켠다.
+# 대시가 남기는 것(2026-12-25). 박차고 나간 자리에 먼지가 밀려나고(_try_dash), 지나간 자리에서 찢긴 공기가 풀어지고,
+# 멈춘 자리에 미끄러진 먼지가 인다. dash_boost 를 가진 대시는 발목에서 뜨거운 줄기도 뻗는다.
+# 몸이 뒤로 번지는 것과 분사구의 불빛은 AgentRig 가 빠르기를 읽어 스스로 그린다.
 func _update_dash_visuals(delta: float) -> void:
 	# 대시 끝자락(잔여 0.05s 미만)엔 안 남긴다 · 대시 직후 낙하하면 마지막 잔상이 허공에
 	# 걸려 "캐릭터 위에 남는 버그"로 읽혔다(연습장 실플레이 2026-08-23). 페이드도 짧게.
@@ -313,10 +314,7 @@ func _update_dash_visuals(delta: float) -> void:
 		_ghost_cd -= delta
 		if _ghost_cd <= 0.0:
 			_ghost_cd = 0.045
-			Fx.dash_trail(get_parent(), global_position, facing)
-			var rig := visual as AgentRig
-			if rig != null and GameState.get_skill_tier("dash_boost") >= 1:
-				rig.leave_ghost(get_parent(), Color(Fx.DASH_SKY.r, Fx.DASH_SKY.g, Fx.DASH_SKY.b, 0.42), 0.15)
+			Fx.dash_trail(get_parent(), global_position, facing, is_on_floor(), GameState.get_skill_tier("dash_boost") >= 1)
 	else:
 		_ghost_cd = 0.0
 
@@ -327,6 +325,8 @@ func _tick_timers(delta: float) -> void:
 		fire_slow_t -= delta
 	if dash_timer > 0.0:
 		dash_timer -= delta
+		if dash_timer <= 0.0 and is_on_floor():
+			Fx.skid_dust(get_parent(), global_position, facing)
 	_update_dash_visuals(delta)
 	if dash_cd > 0.0:
 		dash_cd -= delta
@@ -698,6 +698,7 @@ func _try_dash() -> void:
 	if dash_cd > 0.0:
 		return
 	SfxPlayer.play("player_dash")
+	Fx.dash_kick(get_parent(), global_position, facing, is_on_floor())
 	GameState.profile_note_dash()
 	# dash_boost: T1=쿨다운 -20%, T2=거리 +30%(_handle_input의 dash_timer 분기에서 적용),
 	#            T3=대시 후 무적 추가.
@@ -1022,5 +1023,6 @@ func _update_visual() -> void:
 	var tone: Color = _skin_tint * lit_by * (1.0 - 0.38 * _bay_k)
 	# 1 을 넘는 값은 셰이더가 흰 섬광으로 바꿔 그린다.
 	tone = tone.lerp(Color(1.9, 1.9, 2.0), _flash_k * _flash_k)
-	tone.a = 0.4 if invuln > 0.0 and int(invuln * 20.0) % 2 == 0 else 1.0
+	# 맞은 뒤의 무적만 깜박인다. 대시의 무적은 몸이 번지는 것으로 보인다.
+	tone.a = 0.4 if invuln > 0.0 and _dash_guard_t <= 0.0 and int(invuln * 20.0) % 2 == 0 else 1.0
 	visual.modulate = tone

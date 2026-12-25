@@ -27,6 +27,7 @@ const JOBS: Dictionary = {
 	"agent_double": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2(RUN, -540.0), "ground": false, "jumps_used": 1}], [20, {"velocity": Vector2(RUN, -497.0), "jumps_used": 2}]], [18, 21, 24, 27, 30, 34, 40, 50]],
 	"agent_leap": ["build_player", 0, {}, [[0, {"velocity": Vector2(0.0, -540.0), "ground": false, "jumps_used": 1}], [47, {"ground": true, "velocity": Vector2.ZERO, "jumps_used": 0}]], [1, 4, 12, 23, 34, 46, 49, 60]],
 	"agent_land": ["build_player", 0, {"velocity": Vector2(0.0, 640.0), "ground": false}, [[0, {"ground": true, "velocity": Vector2.ZERO}]], [0, 2, 4, 6, 9, 13, 18, 26]],
+	"agent_dash": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2(720.0, 0.0), "dash_timer": 0.18}], [11, {"velocity": Vector2(RUN, 0.0)}]], [0, 1, 2, 4, 7, 10, 13, 17]],
 	"track_run": ["build_player", 0, {"velocity": Vector2(RUN, 0.0), "aim_up": true, "aim_tilt": 0.0}],
 	"track_up": ["build_player", 0, {"velocity": Vector2(RUN, 0.0), "aim_up": true, "aim_tilt": -0.75}],
 	"track_down": ["build_player", 0, {"velocity": Vector2(RUN, 0.0), "aim_up": true, "aim_tilt": 0.55}],

@@ -25,6 +25,7 @@ class Stance:
 	var hips: float = 0.0              # 골반이 돌아 보는 쪽 엉덩이 관절이 앞으로 나온 거리
 	var drop: float = 0.0              # 두 어깨가 처진 거리
 	var nod: Vector2 = Vector2.ZERO    # 목을 빼거나 움츠려 머리가 옮겨 간 거리. 뺨을 개머리에 댈 때 쓴다
+	var pel: float = 0.35              # 골반이 윗몸의 기울기를 따라가는 정도. 깊이 숙일수록 커야 허리가 꺾여 보이지 않는다
 
 	func copy(o: Stance) -> void:
 		hip = o.hip
@@ -42,6 +43,7 @@ class Stance:
 		hips = o.hips
 		drop = o.drop
 		nod = o.nod
+		pel = o.pel
 
 	func toward(o: Stance, k: float) -> void:
 		if k <= 0.0:
@@ -61,6 +63,7 @@ class Stance:
 		hips = lerpf(hips, o.hips, k)
 		drop = lerpf(drop, o.drop, k)
 		nod = nod.lerp(o.nod, k)
+		pel = lerpf(pel, o.pel, k)
 
 	# 두 발을 맞바꾼다. 어느 발이 앞에 있었는지에 따라 같은 자세를 거울처럼 쓴다.
 	func swap_feet() -> void:
@@ -815,7 +818,7 @@ func solve() -> void:
 				break
 			bk.x += under * 1.1
 			put(FOOT_B, reach(THIGH_B, SHIN_B, hb, bk, thigh, shin, 1.0), st.ba)
-	put(HIP, hip, st.lean * 0.35)
+	put(HIP, hip, st.lean * st.pel)
 	put(CHEST, hip, st.lean)
 	put(HEAD, tip(CHEST, neck) + st.nod, st.lean * 0.25 + st.head)
 	# 가슴이 돌면 두 어깨가 앞뒤로 엇갈린다. 두 손으로 쥔 총은 가슴 앞에 남고, 한 손으로 든 총은 그 어깨를 따라간다.
