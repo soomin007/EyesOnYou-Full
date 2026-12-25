@@ -258,7 +258,7 @@ func _options(tr: RefCounted, j: Dictionary) -> void:
 	var along: int = int(j.get("axis", 1))
 	tr.option(0, Vector4(eye.y, Kit.EYE_D, eye.x, 1.0 if one else 0.0))
 	tr.option(1, Vector4(float(j.get("z", 0.0)), float(j.get("lens", 0.0)), float(j.get("focus", 0.0)), float(j.get("near", 1200.0 if str(j.get("zone", "")) == "front" else 90.0))))
-	var also: int = Kit.MOVER if str(j.get("sprite", "")) != "" else 0
+	var also: int = int(j.get("cast", Kit.MOVER)) if str(j.get("sprite", "")) != "" else 0      # 움직이는 것끼리는 그림자를 주고받는다. 한자리에 겹쳐 지은 것(부서져 가는 단계들)은 kind 와 cast 에 저마다의 비트를 적어 서로 보지 못하게 한다
 	tr.option(2, Vector4(float(_lamps), float(Kit.SEE), float(Kit.SOLID | also), float(j.get("lights", o["lights"]))))
 	# 안개는 자리마다 따로 적을 수 있다. 아주 먼 자리는 방의 값으로는 안개에 다 묻힌다
 	tr.option(3, Vector4(float(j.get("fog", o["fog"])), o["fog_g"], float(j.get("fog_lights", o["fog_lights"])), float(j.get("far", 6000.0))))

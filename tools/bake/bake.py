@@ -1836,6 +1836,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
             jobs[f"a{i}"] = pool.submit(_webp, sheet, 84)
             jobs[f"a{i}_n"] = pool.submit(_webp, body, 80)
     # 그리는 차례대로, 판과 움직이는 것이 같은 동안을 한 덩어리로 묶는다
+    floors = plan.get("rig", {}).get("floors", {})                 # 자리 → 게임에서 그릴 z. 뒤에 매달린 보스와 앞을 지나는 열차를 방의 앞쪽과 뒤쪽 사이에 끼우는 방에서만 적는다
     draw: list[dict] = []
     quads: list[list[float]] = []
     by: dict[tuple[int, int], list[Block]] = {}
@@ -1844,8 +1845,8 @@ def cmd_pack(a: argparse.Namespace) -> int:
     for n, page in sorted(by):
         piece = order[n]
         p = piece.part
-        kind = {"page": f"a{page}", "sprite": p.sprite, **({"front": True} if p.zone == FRONT else {})}
-        if not draw or any(draw[-1].get(k) != kind.get(k) for k in ("page", "sprite", "front")):
+        kind = {"page": f"a{page}", "sprite": p.sprite, **({"front": True} if p.zone == FRONT else {}), **({"z": int(floors[p.zone])} if p.zone in floors and not p.sprite else {})}
+        if not draw or any(draw[-1].get(k) != kind.get(k) for k in ("page", "sprite", "front", "z")):
             draw.append({**kind, "parts": []})
         flag = (FLAG["floor"] if p.look == "floor" else 0) | (FLAG["far"] if p.zone in AWAY else 0) | (FLAG["add"] if p.add else 0) | (FLAG["beam"] if p.kind == "beam" else 0) | WET.get(p.zone, 0)
         if p.axis >= 0 and not p.add:
