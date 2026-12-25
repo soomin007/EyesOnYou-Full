@@ -245,7 +245,8 @@ def _room_of(way: str) -> str:
 
 def _go(plan: str, a: argparse.Namespace, out: Path | None = None, room: str = "") -> tuple[int, str]:
     with tempfile.TemporaryDirectory(prefix="nightplay_", ignore_cleanup_errors=True) as td:
-        env = isolated_env(Path(td), {"NIGHT_PLAN": WAYS.get(plan, plan), "NIGHT_FROM": str(a.frm), "NIGHT_HP": str(a.hp or ""),
+        way = WAYS.get(f"{room or a.room}_{plan}") or WAYS.get(plan, plan)      # 방을 따로 적었으면 길 이름에는 방을 붙이지 않아도 된다
+        env = isolated_env(Path(td), {"NIGHT_PLAN": way, "NIGHT_FROM": str(a.frm), "NIGHT_HP": str(a.hp or ""),
                                       "NIGHT_FILM": a.film, "NIGHT_OUT": str(out.resolve()).replace("\\", "/") if out else "",
                                       "NIGHT_CAPTIONS": "1" if a.captions else "", "NIGHT_PICKS": getattr(a, "picks", ""), "NIGHT_SKILLS": a.skills})
         if a.touch:
