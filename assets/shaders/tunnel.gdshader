@@ -92,7 +92,7 @@ vec3 steel(vec2 uv, float tone, float w) {
 }
 
 // 코어. 벽에 박힌 기계 눈이다. 눈꺼풀은 반쯤 감겨 있다가 목격하는 순간 천천히 뜨이고,
-// 눈동자 자리에 VEIL 과 같은 마름모 드라이브가 물려 있는 것이 그때 드러난다.
+// 눈동자 자리에 회수할 드라이브가 물려 있는 것이 그때 드러난다. 다음 화면에서 어떻게 할지 고르는 바로 그 물건이다.
 // q 는 반지름을 1 로 본 좌표, fw 는 한 픽셀의 크기. 돌려주는 w 가 0 이면 눈 바깥이다.
 vec3 iris(vec2 q, float r, float a, float fw, float glowing) {
 	float turn = clock * 0.05;
@@ -129,31 +129,40 @@ vec3 iris(vec2 q, float r, float a, float fw, float glowing) {
 		col *= 1.0 - 0.78 * edge;
 		return col + vec3(0.74, 0.58, 1.0) * glowing * 0.75 * (1.0 - smoothstep(0.0, 0.014 + seam, r - open));
 	}
-	// 눈동자 구멍과 드라이브
+	// 눈동자 구멍과 드라이브. 회수할 것은 손에 쥐는 납작한 쇠 카트리지다. 치수는 구운 그림의 것(StoryScene.gd 의 _drive)을 그대로 줄였다.
 	col = VIOLET * 0.10 * glowing * smoothstep(open * 0.80, open, r);
-	float m = abs(q.x) + abs(q.y) * 0.90;
-	float md = 0.258;
-	if (m < md) {
-		// 네 면이 서로 다른 밝기로 깎인 껍데기
-		float f = q.x < 0.0 ? (q.y < 0.0 ? 1.30 : 0.55) : (q.y < 0.0 ? 0.86 : 0.34);
-		float g = grain(q * 1.9, fw * 1.9);
+	vec2 u = q / 0.00214;                                          // 드라이브의 자리(px). 가운데가 0 이고 반 크기가 (96, 58)이다
+	float pw = fw / 0.00214;
+	float rim = max(max(abs(u.x) - 96.0, abs(u.y) - 58.0), (u.x + u.y - 140.0) * 0.707);
+	if (rim < 0.0) {
 		float on = 0.10 + 0.90 * look;
-		vec3 shell = vec3(0.105, 0.122, 0.150) * f * (0.45 + 1.0 * g) * (0.35 + 0.65 * look);
-		shell *= 1.0 - 0.80 * (1.0 - smoothstep(0.004, 0.004 + seam, abs(m - md * 0.76)));
-		shell *= 1.0 - 0.70 * (1.0 - smoothstep(0.002, 0.002 + seam, min(abs(q.x), abs(q.y))));
-		shell += vec3(0.20, 0.24, 0.29) * (1.0 - smoothstep(0.0, 0.008 + seam, md - m)) * (q.y < 0.0 ? 1.0 : 0.35) * (0.4 + 0.6 * look);
-		float lens = 0.112;
-		shell += CYAN * 0.34 * on * exp(-max(0.0, r - lens) * 34.0);
-		if (r < lens) {
-			float w = r / lens;
-			float ticks = 0.62 + 0.38 * (1.0 - groove(a - turn * 2.0, 0.5236, 0.10, seam * 4.0));
-			vec3 c = vec3(0.004, 0.010, 0.014);
-			c += CYAN * 0.95 * ticks * smoothstep(0.98, 0.93, w) * smoothstep(0.74, 0.79, w);   // 바깥 고리
-			c += CYAN * 0.70 * smoothstep(0.62, 0.56, w) * (0.45 + 0.55 * w);                    // 안쪽 원판
-			c = mix(c, vec3(0.80, 0.97, 1.0) * 1.5, smoothstep(0.34, 0.12, w));
-			shell = c * on;
+		float dim_ = 0.30 + 0.70 * look;
+		float g = grain(vec2(u.x * 0.0030, u.y * 0.034), pw * 0.012);      // 가로로 깎은 결
+		float sky = 1.0 - 0.0055 * (u.y + 58.0);                   // 위쪽이 조금 밝다
+		vec3 shell = vec3(0.030, 0.033, 0.040) * (0.8 + 0.4 * g) * dim_;       // 검게 구운 틀
+		shell += vec3(0.17, 0.19, 0.23) * (1.0 - smoothstep(0.0, 1.6 + pw, -rim)) * (u.y < 0.0 ? 1.0 : 0.30) * dim_;
+		float face_ = max(abs(u.x) - 88.0, max(-52.0 - u.y, u.y - 41.0));      // 앞판
+		vec3 plate = vec3(0.190, 0.203, 0.226) * (0.55 + 0.90 * g) * sky * dim_;
+		plate += vec3(0.26, 0.29, 0.34) * (1.0 - smoothstep(0.0, 1.4 + pw, -face_)) * (u.y < 0.0 ? 1.0 : 0.25) * dim_;
+		float bolt = length(abs(vec2(u.x, u.y + 5.5)) - vec2(80.0, 38.5));
+		plate *= 1.0 - 0.65 * (1.0 - smoothstep(4.0, 4.0 + pw, bolt));
+		shell = mix(shell, plate, 1.0 - smoothstep(-pw, 0.0, face_));
+		// 아래의 금빛 단자
+		float pin = max(max(-58.0 - u.x, u.x - 30.0), max(47.0 - u.y, u.y - 57.0));
+		float gap_ = 1.0 - groove(u.x + 58.0, 7.3, 1.8, pw);
+		shell = mix(shell, vec3(0.42, 0.29, 0.10) * dim_, (1.0 - smoothstep(-pw, 0.0, pin)) * gap_ * 0.9);
+		// 가운데의 좁은 틈. 빛의 실이 촘촘히 들어 있고 숨 쉬듯 밝아졌다 어두워진다
+		float slot = length(vec2(max(abs(u.x) - 64.0, 0.0), u.y + 3.5)) - 7.5;
+		float breath = 0.80 + 0.20 * sin(clock * 1.35);
+		shell += CYAN * 0.20 * on * breath * exp(-max(slot, 0.0) / 9.0);
+		if (slot < 0.0) {
+			float wire = 0.30 + 1.20 * grain(vec2(u.x * 0.055, 0.37), pw * 0.055);
+			float band = smoothstep(5.2 + pw, 4.0, abs(u.y + 3.5)) * smoothstep(66.0, 60.0, abs(u.x));
+			vec3 c = vec3(0.004, 0.012, 0.016);
+			c += mix(CYAN, vec3(0.80, 0.97, 1.0), 0.55 * smoothstep(0.7, 1.3, wire)) * wire * band * 1.25 * breath;
+			shell = mix(shell, c * on, 1.0 - smoothstep(-1.2 - pw, -1.2, slot));
 		}
-		col = mix(col, shell, 1.0 - smoothstep(md - seam, md, m));
+		col = mix(col, shell, 1.0 - smoothstep(-pw, 0.0, rim));
 	}
 	return col;
 }
