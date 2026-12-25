@@ -179,6 +179,11 @@ func _skin(page: String, flags: int) -> ShaderMaterial:
 			mat.set_shader_parameter("glim", at)
 			mat.set_shader_parameter("glim_col", col)
 			mat.set_shader_parameter("glim_n", mini(4, glim.size()))
+		if _rig.has("bulbs"):
+			var b: Dictionary = _rig["bulbs"]
+			mat.set_shader_parameter("bulb_x", PackedFloat32Array(b["x"]))
+			mat.set_shader_parameter("bulb_n", (b["x"] as Array).size())
+			mat.set_shader_parameter("bulb_how", Vector3(float(b["from"]), float(b["ramp"]), float(b["reach"])))
 		_skins[page] = mat
 	var skin: ShaderMaterial = _skins[page]
 	if flags & FLAG_FLOOR and not _floor.has(skin):
@@ -195,7 +200,9 @@ func _calm(mat: ShaderMaterial) -> void:
 		var b: Array = v
 		box.append(Vector4(float(b[0]), float(b[1]), 1.0 / float(b[2]), 1.0 / float(b[3])))
 	var cut: Array = how["cut"]
-	mat.set_shader_parameter("calm_tex", _tex["calm"])
+	var mean: Texture2D = _tex["calm"]
+	mat.set_shader_parameter("calm_tex", mean)
+	mat.set_shader_parameter("calm_row", 0.125 if mean.get_height() > mean.get_width() else 0.25)
 	mat.set_shader_parameter("calm_box", box)
 	mat.set_shader_parameter("calm_cut", Vector3(float(cut[0]), float(cut[1]), float(cut[2])))
 	var soft: Array = how.get("soft", [0.0, 0.0, 0.0])
@@ -301,6 +308,15 @@ func loose(who: String) -> Node2D:
 		(m.material as ShaderMaterial).set_shader_parameter("calm", 0.0)
 		n.add_child(m)
 	return n
+
+# 게임이 켜고 끄는 등. 방 파일의 rig()["bulbs"] 에 등의 자리가 있고, 등이 켜진 모습은 방에 한 벌 더 구워 두었다(tools/bake/Bake.gd 의 _again).
+# on 은 왼쪽 등부터의 밝기(0~1)다. 그런 등이 없는 방이면 거짓을 돌려준다.
+func bulbs(on: PackedFloat32Array) -> bool:
+	if not _rig.has("bulbs"):
+		return false
+	for page in _skins:
+		(_skins[page] as ShaderMaterial).set_shader_parameter("bulb_on", on)
+	return true
 
 # 열차가 다니는 선로. 방 파일의 rig()["track"] 이 적고 TrainArt 가 읽는다. 선로가 없는 방이면 비어 있다.
 func track() -> Dictionary:

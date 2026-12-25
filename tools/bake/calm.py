@@ -10,6 +10,7 @@
 
 그림 짜임: 깊이를 넷으로 나누어 위에서 아래로 쌓는다. 칸마다 그 깊이에 있는 것만 모은 평균이라, 앞벽의 색이 뒤의 하늘에 번지지 않는다.
 자리는 3D 의 x, y 이다(카메라가 움직여도 그림에 붙어 있다). 색은 방 그림과 같이 화면 색의 제곱근이다.
+게임이 켜고 끄는 등이 있는 방은 네 칸 밑에 등이 켜진 모습의 평균 네 칸을 더 쌓는다. 불 켜진 벽을 꺼진 벽의 평균 쪽으로 당기면 도로 어두워지기 때문이다.
 """
 from __future__ import annotations
 
@@ -37,6 +38,7 @@ FLAT = 0.45                           # 셰이더가 평균색 쪽으로 당기�
 MARGIN = 0.03                         # 칸의 가장자리에서 비워 두는 몫. 셰이더의 clamp 와 같은 수다
 NICHE = -126.0                        # 숨는 칸의 뒷벽(Devices.NICHE_BACK). 칸이 있는 방은 첫 깊이를 이 벽 바로 뒤에서 나눈다
 ADD = 16
+LIT = 256                             # 등이 켜졌을 때만 보이는 것(bake.py 의 FLAG)
 
 
 def quads(plan: dict) -> np.ndarray:
@@ -100,7 +102,7 @@ def seams(plan: dict, strip: np.ndarray, boxes: list, cut: list) -> list[float]:
 
 
 def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]:
-    """깊이 넷의 평균 그림과, 그림마다 덮는 자리, 깊이를 나눈 값."""
+    """깊이 넷의 평균 그림과, 그림마다 덮는 자리, 깊이를 나눈 값. 켜고 끄는 등이 있는 방이면 등이 켜진 모습의 넷을 그 밑에 잇는다."""
     q = quads(plan)
     par = (q[:, 6] + q[:, 7]) / 2
     z = EYE - EYE / (1.0 - par)
@@ -116,6 +118,7 @@ def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]
     late: list = []
     art: dict[str, np.ndarray] = {}
     groups: list[list] = [[], [], [], []]
+    lit: set[int] = set()
     at = 0
     movers = set(plan["rig"].get("hosts", [])) | {str(m["sprite"]) for m in plan["rig"].get("moves", [])}
     for e in plan["draw"]:
@@ -125,6 +128,8 @@ def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]
             first, at = at, at + n
             if int(p["f"]) & ADD or e.get("front") or str(e["sprite"]) in movers:
                 continue
+            if int(p["f"]) & LIT:
+                lit.update(range(first, first + n))
             for i in range(first, first + n):
                 if z[i] > NEAR:
                     continue
@@ -160,7 +165,7 @@ def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]
         col[iy0:iy0 + ny, ix0:ix0 + nx] = col[iy0:iy0 + ny, ix0:ix0 + nx] * keep + small[..., :3]
         cov[iy0:iy0 + ny, ix0:ix0 + nx] = cov[iy0:iy0 + ny, ix0:ix0 + nx] * keep + small[..., 3:]
 
-    strip = np.zeros((H * 4, W, 3), np.float32)
+    strip = np.zeros((H * (8 if lit else 4), W, 3), np.float32)
     boxes = []
     for g, some in enumerate(groups):
         if not some:
@@ -182,31 +187,32 @@ def gather(plan: dict, pages: dict[str, bytes]) -> tuple[np.ndarray, list, list]
         bx0, bx1, by0, by1 = x0.min(), x1.max(), y0.min(), y1.max()
         cell = max(cell, (bx1 - bx0) / 1600.0, (by1 - by0) / 900.0)
         w, h = int(np.ceil((bx1 - bx0) / cell)) + 1, int(np.ceil((by1 - by0) / cell)) + 1
-        col = np.zeros((h, w, 3), np.float32)
-        cov = np.zeros((h, w, 1), np.float32)
-        spot = (bx0, by0, cell)
-        for one in some:
-            lay(one, col, cov, spot)
-        if g == 1 and late:
-            wall, hides = np.zeros_like(col), np.zeros_like(cov)
-            for one in late:
-                lay(one, wall, hides, spot)
-            # 비스듬히 보면 벽의 좌우 끝에서 그 너머가 들여다보인다. 평균이 번지는 폭만큼 안쪽에만 얹어 밝은 벽의 색이 그리로 새지 않게 한다.
-            inner = cv2.erode(hides, np.ones((1, 2 * int(round(SOFT * 1.3 / CELL)) + 1), np.uint8)).reshape(h, w, 1)
-            col = col * (1.0 - inner) + wall * inner / np.maximum(hides, 1e-5)
-            cov = cov * (1.0 - inner) + inner
-        # 그림이 없는 곳은 가까운 색으로 채운다. 넓은 평균부터 깔고 좁은 평균을 얹는다.
-        out = np.broadcast_to((col.sum((0, 1)) / max(1e-6, float(cov.sum()))).astype(np.float32), col.shape).copy()
-        for wide in (SOFT * 6.0, SOFT * 2.5, SOFT):
-            r = wide / CELL
-            c_, k_ = cv2.GaussianBlur(col, (0, 0), r), cv2.GaussianBlur(cov, (0, 0), r).reshape(h, w, 1)
-            t = np.clip(k_ / 0.35, 0.0, 1.0)
-            out = out * (1.0 - t) + c_ / np.maximum(k_, 1e-5) * t
-        # 칸의 가장자리를 조금 비워 이웃한 칸이 비쳐 들지 않게 한다
-        mx, my = (w * cell) * MARGIN / (1 - 2 * MARGIN), (h * cell) * MARGIN / (1 - 2 * MARGIN)
-        px, py = int(round(mx / cell)), int(round(my / cell))
-        out = cv2.copyMakeBorder(out, py, py, px, px, cv2.BORDER_REPLICATE)
-        strip[g * H:(g + 1) * H] = cv2.resize(out, (W, H), interpolation=cv2.INTER_AREA)
+        for top, mine in [(0, [s for s in some if s[0] not in lit])] + ([(4, some)] if lit else []):
+            col = np.zeros((h, w, 3), np.float32)
+            cov = np.zeros((h, w, 1), np.float32)
+            spot = (bx0, by0, cell)
+            for one in mine:
+                lay(one, col, cov, spot)
+            if g == 1 and late:
+                wall, hides = np.zeros_like(col), np.zeros_like(cov)
+                for one in late:
+                    lay(one, wall, hides, spot)
+                # 비스듬히 보면 벽의 좌우 끝에서 그 너머가 들여다보인다. 평균이 번지는 폭만큼 안쪽에만 얹어 밝은 벽의 색이 그리로 새지 않게 한다.
+                inner = cv2.erode(hides, np.ones((1, 2 * int(round(SOFT * 1.3 / CELL)) + 1), np.uint8)).reshape(h, w, 1)
+                col = col * (1.0 - inner) + wall * inner / np.maximum(hides, 1e-5)
+                cov = cov * (1.0 - inner) + inner
+            # 그림이 없는 곳은 가까운 색으로 채운다. 넓은 평균부터 깔고 좁은 평균을 얹는다.
+            out = np.broadcast_to((col.sum((0, 1)) / max(1e-6, float(cov.sum()))).astype(np.float32), col.shape).copy()
+            for wide in (SOFT * 6.0, SOFT * 2.5, SOFT):
+                r = wide / CELL
+                c_, k_ = cv2.GaussianBlur(col, (0, 0), r), cv2.GaussianBlur(cov, (0, 0), r).reshape(h, w, 1)
+                t = np.clip(k_ / 0.35, 0.0, 1.0)
+                out = out * (1.0 - t) + c_ / np.maximum(k_, 1e-5) * t
+            # 칸의 가장자리를 조금 비워 이웃한 칸이 비쳐 들지 않게 한다
+            mx, my = (w * cell) * MARGIN / (1 - 2 * MARGIN), (h * cell) * MARGIN / (1 - 2 * MARGIN)
+            px, py = int(round(mx / cell)), int(round(my / cell))
+            out = cv2.copyMakeBorder(out, py, py, px, px, cv2.BORDER_REPLICATE)
+            strip[(top + g) * H:(top + g + 1) * H] = cv2.resize(out, (W, H), interpolation=cv2.INTER_AREA)
         bw, bh = (w + 2 * px) * cell, (h + 2 * py) * cell
         boxes.append([round(float(bx0 - px * cell), 2), round(float(by0 - py * cell), 2), round(float(bw), 2), round(float(bh), 2)])
     return strip, boxes, cut

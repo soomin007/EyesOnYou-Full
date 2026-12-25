@@ -22,6 +22,8 @@ const int ADD = 16;                       // 더하는 빛
 const int BEAM = 32;                      // 안개 속 빛줄기. 먼지가 흐른다
 const int WAVE = 64;                      // 물의 윗면. 되비친 것이 물결에 흔들린다
 const int FALL = 128;                     // 떨어지는 물. 흰 결이 아래로 흐른다
+const int LIT = 256;                      // 켜고 끄는 등이 켜졌을 때의 그림. 꺼진 그림 바로 위에 얹혀 있다가 등이 켜지는 만큼 드러난다
+const int DIM = 512;                      // 켜진 그림에 제 눈부심이 따로 있는 꺼진 그림의 눈부심. 등이 켜지는 만큼 물러난다
 
 const float CALM_FLAT = 0.45;             // calm 이 1 일 때 잔무늬의 대비에서 덜어 내는 몫
 const float CALM_HIGH = 2.2;              // 밝은 곳을 누르는 세기
@@ -56,6 +58,11 @@ uniform float calm = 0.0;                 // 뒤로 물러난 면을 가라앉�
 uniform sampler2D calm_tex : filter_linear, repeat_disable;      // 둘레의 평균색(제곱근). 깊이 넷을 위에서 아래로 쌓았다(tools/bake/calm.py)
 uniform vec4 calm_box[4];                 // 깊이마다 그 그림이 덮는 자리: x, y, 1/너비, 1/높이
 uniform vec3 calm_cut = vec3(-130.0, -330.0, -800.0);            // 깊이를 나누는 z
+uniform float calm_row = 0.25;            // 평균색 그림에서 한 칸의 높이. 켜고 끄는 등이 있는 방은 켜진 모습의 넷을 더 쌓아 8분의 1 이다
+uniform float bulb_x[6];                  // 게임이 켜고 끄는 등의 x(방 파일의 rig()["bulbs"], scripts/gfx/BakedRoom.gd 의 bulbs)
+uniform float bulb_on[6];                 // 등마다의 밝기(0~1)
+uniform int bulb_n = 0;
+uniform vec3 bulb_how = vec3(0.0, 1.0, 1.0);                     // x 켜진 그림이 드러나기 시작하는 자리, y 거기서부터 다 드러날 때까지의 너비, z 등 하나가 맡는 거리
 uniform vec3 calm_soft = vec3(0.0);       // 나눈 자리를 사이에 두고 두 칸을 섞는 반 폭. 0 이면 딱 잘라 나눈다. 뒤로 뻗은 바닥이나 옆벽에 금이 보이는 방에만 적혀 있다
 
 varying vec2 wp;                          // 화면에 보이는 자리
@@ -64,7 +71,32 @@ varying vec2 eye;
 varying float par;
 varying flat vec4 how;
 varying flat float fade;                  // 연출이 그림을 흐릴 때의 몫(노드의 modulate 알파). 방에 놓인 그림은 늘 1 이다
+varying float shown;                      // LIT 와 DIM 이 비치는 몫
 varying flat float mirror;                // 노드를 좌우로 뒤집었으면 -1(왼쪽으로 달리는 열차). 굴곡도 함께 뒤집어야 빛이 맞는 쪽에서 든다
+
+// 자리 x 가 켜진 모습에 얼마나 가까운가. 켜진 그림은 등을 모두 켜고 구웠으므로, 하나씩 켜질 때는 가까운 등의 밝기를 더 많이 따른다.
+// tools/bake/bake.py 의 bulbs 와 같은 셈이다.
+float bulbs(float x) {
+	float sum = 0.0;
+	float all = 0.00001;
+	for (int i = 0; i < bulb_n; i++) {
+		float d = (x - bulb_x[i]) / bulb_how.z;
+		float near = 1.0 / ((1.0 + d * d) * (1.0 + d * d));
+		sum += near * bulb_on[i];
+		all += near;
+	}
+	return sum / all * smoothstep(bulb_how.x, bulb_how.x + bulb_how.y, x);
+}
+
+// 켜진 등이 하나도 없으면 켜진 그림은 그리지 않는다.
+bool all_dark() {
+	for (int i = 0; i < bulb_n; i++) {
+		if (bulb_on[i] > 0.0) {
+			return false;
+		}
+	}
+	return true;
+}
 
 void vertex() {
 	vec2 cam = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy;
@@ -75,12 +107,18 @@ void vertex() {
 	fade = COLOR.a;
 	lp = VERTEX;
 	mirror = MODEL_MATRIX[0].x < 0.0 ? -1.0 : 1.0;
-	if (dot(CUSTOM0.yz, vec2(rel.x * mirror, rel.y)) + CUSTOM0.w > 0.0) {
+	int f = int(CUSTOM1.x + 0.5);
+	if (dot(CUSTOM0.yz, vec2(rel.x * mirror, rel.y)) + CUSTOM0.w > 0.0 && !((f & LIT) != 0 && all_dark())) {
 		VERTEX += (inverse(MODEL_MATRIX) * vec4(rel * par, 0.0, 0.0)).xy;
 	} else {
 		VERTEX = vec2(0.0);                   // 뒤집힌 면은 한 점으로 접어 버린다
 	}
 	wp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	shown = 1.0;
+	if ((f & (LIT | DIM)) != 0) {
+		shown = bulbs(eye.x + (wp.x - eye.x) / (1.0 - par));
+		shown = (f & DIM) != 0 ? 1.0 - shown : shown;
+	}
 }
 
 // 바닥 아래에서 위의 빛이 보이는 정도. 바닥판에 가리면 0 이다.
@@ -238,7 +276,8 @@ float cast(vec3 at) {
 // 그 깊이의 칸에서 읽은 둘레의 평균색
 vec3 lump(int g, vec2 at) {
 	vec2 q = clamp((at - calm_box[g].xy) * calm_box[g].zw, vec2(0.03), vec2(0.97));
-	return textureLod(calm_tex, vec2(q.x, (q.y + float(g)) * 0.25), 0.0).rgb;
+	float row = float((int(how.x + 0.5) & LIT) != 0 ? g + 4 : g);
+	return textureLod(calm_tex, vec2(q.x, (q.y + row) * calm_row), 0.0).rgb;
 }
 
 // 이 점의 둘레의 평균색. 칸이 바뀌는 깊이 가까이에서는 이웃한 칸과 섞어서, 뒤로 뻗은 면에 금이 가지 않게 한다. 두 번 읽는 것은 그 언저리뿐이다.
@@ -407,4 +446,7 @@ void fragment() {
 	// 어두운 그라디언트가 층층이 끊겨 보이지 않게 반 단계짜리 잡음을 섞는다(색 깊이 8비트).
 	float d = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
 	COLOR = ((f & ADD) != 0 ? vec4(c + d / 255.0, a) : vec4((c + d / 255.0) * a, a)) * fade;
+	if ((f & (LIT | DIM)) != 0) {
+		COLOR *= shown;
+	}
 }

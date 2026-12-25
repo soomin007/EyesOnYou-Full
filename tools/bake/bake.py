@@ -16,6 +16,8 @@
   접힌 면(fold) 덩어리의 옆면, 윗면, 아랫면과 비스듬한 것. 그림의 자리마다 깊이가 다르다. 평면은 눈이 옮겨 가도 늘고 기울기만 하므로
                네모의 꼭짓점마다 제 깊이의 시차를 주면 진짜 원근과 똑같아진다.
   더하는 빛     등마다의 빛줄기와 눈부심. 낮은 해상도로 굽고 더하기로 얹는다.
+게임이 켜고 끄는 등이 있는 방(방 파일의 setting()["again"])에서는 그 등이 켜진 모습을 한 벌 더 굽는다. 그런 그림은 짝이 되는 평소의 그림 바로 위에 놓이고(lit),
+게임 셰이더가 켜진 등에 가까운 만큼만 비쳐 보이게 한다. view 에 --lit 을 적으면 다 켜진 모습을 본다. check, match, seams 는 평소의 모습으로 잰다.
 
 현상하는 순서는 이렇다. 화소에서 광선을 쏘아 등에서 곧장 온 빛, 튕겨 온 빛, 번들거림, 안개를 따로 모은다. 바탕색을 곱하기 전에 잡음을 걷고
 합친 다음, 카메라의 톤 곡선을 입혀 화면 색으로 바꾼다. 어두운 색이 뭉개지지 않게 제곱근으로 펴서 저장하고 게임 셰이더가 되돌린다.
@@ -254,6 +256,9 @@ class Part:
         self.rgba: np.ndarray | None = None
         self.core: tuple[np.ndarray, np.ndarray] | None = None     # 칠해진 자리와, 거기서 가장자리를 깎은 것(cover)
         self.add = self.kind in ("beam", "glow")
+        self.twin = str(e.get("twin", ""))                         # 등이 켜진 모습이면 짝이 되는 평소 그림의 이름
+        self.lit = bool(self.twin) or bool(e.get("lit", False))    # 등이 켜졌을 때만 보이는 것
+        self.dim = False                                           # 평소의 눈부심. 켜진 모습에 제 눈부심이 따로 있으므로 등이 켜지는 만큼 물러난다
         self.axis = int(e["axis"]) if "axis" in e else -1          # 0 이면 x 를 따라, 1 이면 y 를 따라 깊이가 바뀐다
         self.span = [float(v) for v in e.get("span", [0.0, 0.0])]
         self.z = float(e.get("z", 0.0))
@@ -325,7 +330,7 @@ def one_part(d: Path, e: dict, look: dict) -> list[Part]:
             shut = cv2.copyMakeBorder(cv2.resize(al, (ww, hh), interpolation=cv2.INTER_AREA), m, m, m, m, cv2.BORDER_CONSTANT, value=0.0)
             more = np.maximum(tone(glow * (1.0 - shut)[..., None], {**own, **PLAIN}) - FAINT, 0.0)
             if float(more.max()) > 0.012:
-                g = Part({"name": f"{name}_glow", "kind": "glow", "zone": p.zone, "sprite": "", "eye": e["eye"], "z": p.z, "solids": e.get("solids", [])},
+                g = Part({"name": f"{name}_glow", "kind": "glow", "zone": p.zone, "sprite": "", "eye": e["eye"], "z": p.z, "solids": e.get("solids", []), "lit": p.lit},
                          {"x": p.x - pad, "y": p.y - pad, "w": glow.shape[1], "h": glow.shape[0], "scale": k})
                 g.rgba = np.concatenate([more, np.zeros_like(more[..., :1])], -1)
                 out.append(g)
@@ -470,7 +475,9 @@ def develop(d: Path, room: str, only: list[str] | None = None) -> tuple[list[Par
     todo = [e for e in plan["parts"] if (d / f"{e['name']}_color.bin").exists() and (not only or any(s in (e["name"], e["zone"], e["sprite"]) for s in only))]
     with ThreadPoolExecutor(max_workers=5) as pool:
         parts = [p for got in pool.map(lambda e: one_part(d, e, look), todo) for p in got]
+        two = {f"{e['twin']}_glow" for e in plan["parts"] if "twin" in e}
         for p in parts:
+            p.dim = p.name in two
             p.low, p.tall, p.ground = "seats" not in plan, bool(plan.get("lift")), float(plan["rig"].get("ground", 600.0))
         mist(parts)
         list(pool.map(finish, parts))
@@ -660,7 +667,15 @@ def split(solid: list[Part], cuts: dict[int, set[float]]) -> tuple[list[Piece], 
 
 def lay(parts: list[Part], plan: dict) -> list[Piece]:
     """그림들을 그릴 차례로 세운다. 필요하면 접힌 면을 나눈다."""
+    lit = {p.twin: p for p in parts if p.twin and not p.add}       # 등이 켜진 모습은 짝과 자리도 깊이도 같다. 짝의 차례를 정한 다음 바로 위에 놓는다
+    parts = [p for p in parts if not p.twin or p.add]
     solid = [p for p in parts if not p.add]
+    apart = set(plan.get("rig", {}).get("loose", []))              # 방에 놓지 않고 게임이 꺼내 놓는 것(달리는 열차, 보스를 가린 덧문)
+
+    def strange(a: Part, b: Part) -> bool:
+        """앞뒤를 따질 일이 없는 짝인가. 게임이 꺼내 놓는 것은 방과 따로 그려지므로 저희끼리만 따진다. 함께 따지면 그것이 지나는 깊이마다 바닥과 벽의 옆면이 잘게 나뉜다."""
+        return a.sprite != b.sprite and (a.sprite in apart or b.sprite in apart)
+
     moves = {id(p): moves_of(plan, p.sprite) for p in parts}
     near = 0.00055                                                 # 시차가 이만큼 안에서 같으면 맞닿은 것으로 본다
     edge = half_of(plan) + 20.0
@@ -728,7 +743,7 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
                 lo, hi = w.min(0), w.max(0)
                 for j in np.where((at[:, 0] < hi[0]) & (at[:, 2] > lo[0]) & (at[:, 1] < hi[1]) & (at[:, 3] > lo[1]))[0]:
                     g = solid[j]
-                    if g is f:
+                    if g is f or strange(f, g):
                         continue
                     for b, n in enumerate(moves[id(g)]) if g.sprite != f.sprite else [(a, m)]:
                         for q in g.panels:
@@ -805,7 +820,7 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
         return edges
 
     cards = [i for i, p in enumerate(solid) if p.axis < 0]
-    flat = [(x, y) for x in cards for y in cards if solid[x].z < solid[y].z and meet(solid[x], solid[y])]
+    flat = [(x, y) for x in cards for y in cards if solid[x].z < solid[y].z and meet(solid[x], solid[y]) and not strange(solid[x], solid[y])]
     pair = set(flat)
     n_solid = {id(p): i for i, p in enumerate(solid)}
     # 접힌 면은 저를 가리는 앞면보다 먼저, 저에게 가려지는 앞면보다 나중에 그려야 한다
@@ -1059,6 +1074,19 @@ def lay(parts: list[Part], plan: dict) -> list[Piece]:
             last = max((n for n, q in enumerate(out) if not q.part.sprite), default=-1) + 1      # 움직이는 것보다는 먼저 그린다
             n = int(np.argmin(cost[:last + 1]))
             out.insert(n, Piece(g, g.panels, 0.0, float(share)))
+    return paired(out, lit) if lit else out
+
+
+def paired(order: list[Piece], lit: dict[str, Part]) -> list[Piece]:
+    """등이 켜진 모습을 짝의 바로 위에 끼운다. 짝을 나누었으면 같은 자리에서 나누고 같은 끝을 지운다."""
+    out = []
+    for c in order:
+        out.append(c)
+        two = None if c.part.add else lit.get(c.part.name)
+        if two is not None:
+            t = Piece(two, two.panels if two.axis < 0 else c.panels, c.key, c.share)
+            t.cut, t.begun = c.cut, c.begun
+            out.append(t)
     return out
 
 
@@ -1184,16 +1212,25 @@ def stretch(piece: Piece) -> list[dict]:
 
 
 def fade(piece: Piece, along: np.ndarray) -> np.ndarray:
-    """잘린 끝을 지우는 세기. along 은 접힌 방향의 그림 자리다."""
-    if not piece.cut:
+    """잘린 끝을 지우는 세기. along 은 접힌 방향의 그림 자리다. 켜진 모습은 지우지 않는다. 꺼진 모습 위에 겹쳐 그리므로, 지우면 토막이 만나는
+    줄마다 밑의 꺼진 모습이 비쳐 넓은 바닥에 검은 가로줄이 선다. 잘린 끝 너머에는 같은 면의 다음 토막이 이어져 있어 곧게 끝나도 표가 나지 않는다."""
+    if not piece.cut or piece.part.lit:
         return np.ones_like(along)
     q = piece.panels[-1]
     s = 1.0 if q["t1"] > q["t0"] else -1.0
     return np.clip((q["t1"] - along) * s * piece.part.scale + 0.5, 0.0, 1.0)
 
 
-def compose(order: list[Piece], cam: tuple, z: float, depth: bool = False) -> np.ndarray:
-    """카메라 자리에서 보이는 대로 포갠다. 게임 셰이더(assets/shaders/baked.gdshader)가 하는 일과 같다. depth 를 켜면 색 대신 [시차, 그림 번호]를 돌려준다."""
+def bulbs(x: np.ndarray, how: dict, on: list[float]) -> np.ndarray:
+    """등마다의 밝기 on 에서 자리 x 가 켜진 모습에 얼마나 가까운가(0~1). 게임 셰이더의 bulbs 와 같은 셈이다."""
+    near = [1.0 / (1.0 + ((x - at) / how["reach"]) ** 2) ** 2 for at in how["x"]]
+    t = np.clip((x - how["from"]) / how["ramp"], 0.0, 1.0)
+    return sum(n * k for n, k in zip(near, on)) / sum(near) * t * t * (3.0 - 2.0 * t)
+
+
+def compose(order: list[Piece], cam: tuple, z: float, depth: bool = False, lit: tuple[dict, list[float]] | None = None) -> np.ndarray:
+    """카메라 자리에서 보이는 대로 포갠다. 게임 셰이더(assets/shaders/baked.gdshader)가 하는 일과 같다. depth 를 켜면 색 대신 [시차, 그림 번호]를 돌려준다.
+    lit 은 켜고 끄는 등의 자리(rig 의 bulbs)와 등마다의 밝기다. 적지 않으면 모두 꺼져 있다."""
     W, H = int(SCREEN[0] * z), int(SCREEN[1] * z)
     img = np.zeros((H, W, 2 if depth else 3), np.float32)
     if depth:
@@ -1203,7 +1240,7 @@ def compose(order: list[Piece], cam: tuple, z: float, depth: bool = False) -> np
     eye = np.array([cam[0], cam[1] - EYE_UP])
     for n, piece in enumerate(order):
         p = piece.part
-        if p.sprite or (depth and p.add):
+        if p.sprite or (depth and p.add) or (p.lit and not lit):
             continue
         for q in stretch(piece):
             if not p.seen(q, eye):
@@ -1253,6 +1290,9 @@ def compose(order: list[Piece], cam: tuple, z: float, depth: bool = False) -> np
                     one = one * fade(piece, (tx if k == 0 else ty) + o)[..., None]
                 got = one if got is None else got + one
             got = got / many
+            if lit and (p.lit or p.dim):
+                w = bulbs(eye[0] + (WX - eye[0]) / (1.0 - P), *lit)[..., None].astype(np.float32)
+                got = got * (w if p.lit else 1.0 - w)
             part = img[j0:j1, i0:i1]
             if depth:
                 on = got[..., 3] > 0.5
@@ -1280,7 +1320,9 @@ def cmd_view(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     parts, plan = develop(d, a.room, [s for s in (a.only or "").split(",") if s])
     order = lay(parts, plan)
-    rows = [compose(order, c, a.zoom) for c in cams_of(a.cam, d)]
+    how = plan["rig"].get("bulbs")
+    lit = (how, [1.0 if s != "0" else 0.0 for s in (a.lit if len(a.lit) > 1 else a.lit * len(how["x"]))]) if a.lit and how else None
+    rows = [compose(order, c, a.zoom, lit=lit) for c in cams_of(a.cam, d)]
     n = max(1, a.cols)
     while len(rows) % n:
         rows.append(np.zeros_like(rows[0]))
@@ -1589,7 +1631,7 @@ PAGE = 2048
 BLOCK = 128
 GUTTER = 4                     # 조각 둘레에 이웃 화소를 더 담는 너비. 늘려 그릴 때와 압축할 때 옆 조각의 색이 새지 않는다
 CELL = 8.0                     # 가려지는지 살피는 칸의 크기(월드 px)
-FLAG = {"floor": 1, "far": 2, "x": 4, "y": 8, "add": 16, "beam": 32, "wave": 64, "fall": 128}      # 꼭짓점에 적는 표시. 게임 셰이더의 것과 같아야 한다
+FLAG = {"floor": 1, "far": 2, "x": 4, "y": 8, "add": 16, "beam": 32, "wave": 64, "fall": 128, "lit": 256, "dim": 512}      # 꼭짓점에 적는 표시. 게임 셰이더의 것과 같아야 한다
 WET = {"wave": 64, "surf": 64, "fall": 128}      # 게임이 움직이는 물의 자리(zone). wave 와 surf 는 물의 윗면이고 fall 은 떨어지는 물이다. 둘로 나눈 까닭은 자리마다 해상도가 달라서다
 
 
@@ -1642,7 +1684,7 @@ def seen_cells(order: list[Piece], plan: dict) -> list[np.ndarray | None]:
                 yy = np.clip(((np.arange(h) + 0.5) * CELL * p.scale).astype(int), 0, p.h - 1)
                 xx = np.clip(((np.arange(w) + 0.5) * CELL * p.scale).astype(int), 0, p.w - 1)
                 shut = low[np.ix_(yy, xx)] > 0.996
-        solid.append(shut)
+        solid.append(None if p.lit else shut)                      # 켜진 모습은 꺼져 있을 때 비치지 않으므로 뒤의 것을 가리지 않는다
     pad = 32.0                                                    # 화면이 흔들릴 때 드러나는 몫
     for cx, cy, zoom in cams:
         hx, hy = SCREEN[0] / 2 / zoom + pad, SCREEN[1] / 2 / zoom + pad
@@ -1756,6 +1798,17 @@ def surface(p: Part, d: Path) -> tuple[np.ndarray, np.ndarray | None]:
     return np.concatenate([np.sqrt(np.clip(rgb, 0.0, 1.0)), al[..., None]], -1).astype(np.float32), body
 
 
+SAME = 0.012                   # 등이 켜져도 화면의 밝기가 이만큼(0~1)밖에 달라지지 않는 자리는 켜진 모습을 담지 않는다
+
+
+def fresh(p: Part, old: Part) -> np.ndarray:
+    """등이 켜졌을 때 평소의 그림 old 와 달라지는 화소. 잡음을 지우려고 고르게 편 다음 견주고 둘레로 조금 넓힌다. 달라지지 않는 자리에는 밑에 깔린 평소의 그림이 그대로 비친다."""
+    was = old.rgba if old.rgba.shape == p.rgba.shape else cv2.resize(old.rgba, (p.w, p.h), interpolation=cv2.INTER_LINEAR)
+    k = int(10.0 * p.scale) | 1
+    d = np.abs(cv2.blur(p.rgba[..., :3] - was[..., :3], (k, k))).max(2) > SAME
+    return cv2.dilate(d.astype(np.uint8), np.ones((k, k), np.uint8)) > 0
+
+
 def chop(n: int, piece: Piece, there: np.ndarray, seen: np.ndarray | None) -> list[Block]:
     """그리는 단위 하나를 조각으로 자른다. 빈 조각과 보일 때가 없는 조각은 버리고, 앞면은 빈 가장자리도 잘라 겹쳐 칠하는 넓이를 줄인다."""
     p = piece.part
@@ -1830,15 +1883,21 @@ def thread(quads: list[list[float]]) -> list:
 def cmd_pack(a: argparse.Namespace) -> int:
     d = raw_dir(a)
     parts, plan = develop(d, a.room)
-    order = lay(parts, plan)
+    rig = plan.get("rig", {})
+    # 방의 그림 사이에 끼지 않는 것은 뒤로 모은다. 제 z 에 따로 그리는 것(floors, front)과 게임이 꺼내 놓는 것(loose)이다. 사이에 두면 그때마다 덩어리가 끊겨 그리기 호출이 는다
+    away = {s: n for n, s in enumerate(rig.get("loose", []))}
+    order = sorted(lay(parts, plan), key=lambda c: 2 + away[c.part.sprite] if c.part.sprite in away else int(not c.part.sprite and (c.part.zone in rig.get("floors", {}) or c.part.zone == FRONT)))
     seen = seen_cells(order, plan)
     looks = {id(p): p for p in parts}
+    plain = {p.name: p for p in parts}
     with ThreadPoolExecutor(max_workers=5) as pool:
         faces = dict(zip(looks, pool.map(lambda p: surface(p, d), looks.values())))
     blocks: list[Block] = []
     for n, piece in enumerate(order):
         img = faces[id(piece.part)][0]
         there = img[..., :3].max(-1) > 0.04 if piece.part.add else img[..., 3] > 0.004
+        if piece.part.twin and not piece.part.add:
+            there = there & fresh(piece.part, plain[piece.part.twin])
         blocks += chop(n, piece, there, seen[n])
     pages = deal(blocks)
     jobs, pixels, sizes = {}, 0, {}
@@ -1885,6 +1944,7 @@ def cmd_pack(a: argparse.Namespace) -> int:
         if not draw or any(draw[-1].get(k) != kind.get(k) for k in ("page", "sprite", "front", "z")):
             draw.append({**kind, "parts": []})
         flag = (FLAG["floor"] if p.look == "floor" else 0) | (FLAG["far"] if p.zone in AWAY else 0) | (FLAG["add"] if p.add else 0) | (FLAG["beam"] if p.kind == "beam" else 0) | WET.get(p.zone, 0)
+        flag |= (FLAG["lit"] if p.lit else 0) | (FLAG["dim"] if p.dim else 0)
         if p.axis >= 0 and not p.add:
             flag |= FLAG["x"] if p.axis == 0 else FLAG["y"]
         groups: dict[int, list] = {}
@@ -1920,6 +1980,7 @@ def main() -> int:
     v.add_argument("--cols", type=int, default=1)
     v.add_argument("--zoom", type=float, default=1.0)
     v.add_argument("--only")
+    v.add_argument("--lit", default="", help="켜고 끄는 등이 있는 방에서 등을 켜고 본다. 1 이면 모두, 11000 처럼 적으면 왼쪽부터 하나씩이다")
     v.set_defaults(fn=cmd_view)
     t = sp.add_parser("truth")
     t.add_argument("room")

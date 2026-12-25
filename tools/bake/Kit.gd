@@ -112,10 +112,11 @@ func uncard() -> void:
 #   drop   굽지도 그리지도 않을 면. 다른 것이 그 자리를 그린다
 #   hollow 참이면 둘레 상자 속이 차 있지 않다. 다른 덩어리의 면이 이 속에 있어도 가려졌다고 치지 않는다
 #   with   같은 평면으로 이어지는 덩어리. 면을 구울 때 그 덩어리도 함께 보이게 해서 이음매에 틈이 서지 않는다
+#   past   면을 구울 때 앞에 함께 세울 도형들의 번호(PackedInt32Array). 굽은 천장에 파묻힌 데처럼 다른 도형이 비스듬히 가리는 몫은 그 도형 모양대로 뚫린다
 #   look   현상할 때 쓸 이름(look.json 의 layers)
 func mass(lo: Vector3, hi: Vector3, o: Dictionary = {}) -> int:
 	masses.append({"lo": lo, "hi": hi, "cut": float(o.get("cut", 0.0)), "tol": float(o.get("tol", 3.0)), "sides": str(o.get("sides", "lrtb")), "drop": str(o.get("drop", "")),
-		"hollow": bool(o.get("hollow", false)), "with": int(o.get("with", -1)), "of": int(o.get("of", -1)), "lip": bool(o.get("lip", true)), "look": str(o.get("look", "")), "zone": zone, "sprite": sprite})
+		"hollow": bool(o.get("hollow", false)), "with": int(o.get("with", -1)), "past": o.get("past", PackedInt32Array()), "of": int(o.get("of", -1)), "lip": bool(o.get("lip", true)), "look": str(o.get("look", "")), "zone": zone, "sprite": sprite})
 	_own = masses.size() - 1
 	return _own
 
@@ -648,6 +649,7 @@ func _faces() -> Array:
 				near.append(i)
 			elif int(g["with"]) >= 0 and int(_p[i]["own"]) == int(g["with"]):
 				near.append(i)
+		near.append_array(g["past"])
 		var bits: int = OWNED | ((clampi(int(ceilf((float(g["tol"]) - 1.5) / 1.5)), 0, 7)) << 5)
 		for side in str(g["drop"]):
 			bits |= int(CUT[side])

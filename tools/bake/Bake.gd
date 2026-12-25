@@ -20,6 +20,10 @@ const SCREEN := Vector2(1280.0, 720.0)
 #   fog, fog_g           안개의 짙기와, 빛이 나아가는 쪽으로 쏠리는 정도
 #   fog_tint, fog_room   안개의 색과, 안개가 짙어지는 모양(짙어지기 시작하는 깊이, 다 짙어지는 깊이, 앞쪽의 비율, 얼룩의 세기)
 #   amb                  끝까지 튕긴 뒤 남는 빛(빨강, 초록, 파랑)과 안개에 고루 도는 빛
+# again 은 적은 방에만 있다. 게임이 켜고 끄는 등이 있는 방에서, 그 등이 켜진 모습을 한 벌 더 굽는다(_again).
+#   x        한 벌 더 구울 자리의 왼쪽 끝과 오른쪽 끝
+#   lights   켜지는 등의 빛 묶음. 평소의 lights 에서는 빼 둔다
+#   scale    화질의 배율. 적지 않으면 1 이다
 const PLAIN: Dictionary = {
 	"lights": 0xFFFF, "fog_lights": 0xFFFF, "fog": 0.0006, "fog_g": 0.42, "fog_tint": Vector4(0.90, 0.95, 1.0, 0.0),
 	"fog_room": Vector4(240.0, 900.0, 0.22, 0.7), "amb": Vector4(0.0030, 0.0031, 0.0034, 0.024),
@@ -63,6 +67,8 @@ func _run() -> void:
 	var data: Dictionary = kit.pack()
 	_lamps = int(data["n_lamp"])
 	var parts: Array = _name(data["jobs"], zones)
+	if _set.has("again"):
+		parts.append_array(_again(parts, _set["again"]))
 	var still: PackedInt32Array = PackedInt32Array()
 	for i in kit.still():
 		still.append(int((data["slot"] as PackedInt32Array)[i]))
@@ -127,6 +133,43 @@ func _name(jobs: Array, zones: Dictionary) -> Array:
 		out.append(j)
 	return out
 
+# 켜지는 등에 비친 모습을 한 벌 더 굽는다. 게임은 이것을 평소의 그림 위에 얹고, 켜진 등에 가까운 만큼만 보이게 한다(assets/shaders/baked.gdshader 의 LIT).
+# 그래서 다 켜지면 셈으로 흉내 낸 빛이 아니라 정말 그 등들로 비춘 그림이 나온다. 움직이는 것은 여기저기로 다니므로 두 벌로 굽지 않는다.
+# 자리 설정에 lit 을 적은 것(켜진 등의 유리)은 켜졌을 때의 그림에만 있으므로 여기서 다시 뜨지 않는다.
+func _again(parts: Array, how: Dictionary) -> Array:
+	var span: Array = how["x"]
+	var out: Array = []
+	for e in parts:
+		var j: Dictionary = e
+		if str(j["sprite"]) != "" or bool(j.get("lit", false)):
+			continue
+		var box: Rect2 = j["box"]
+		if int(j.get("axis", 1)) == 0:                 # 옆을 보는 면. 깊이를 따라 접혀 있으므로 자르지 않고 통째로 굽는다
+			var some: bool = false
+			for n in j["knots"]:
+				some = some or (float(n[0]) > float(span[0]) and float(n[0]) < float(span[1]))
+			if not some:
+				continue
+		else:
+			var seat: float = (j["eye"] as Vector2).x      # 그림의 네모는 그 그림을 구울 때의 눈에서 잰 자리다. 넓은 면은 저마다 눈이 다르다
+			var q: Array = [Kit.par(float(j["z"]))] if j.has("z") else (j["knots"] as Array).map(func(n: Array) -> float: return Kit.par(float(n[1])))
+			var lo: float = INF
+			var hi: float = -INF
+			for v in q:
+				lo = minf(lo, lerpf(float(span[0]), seat, float(v)))
+				hi = maxf(hi, lerpf(float(span[1]), seat, float(v)))
+			box = box.intersection(Rect2(lo, box.position.y, hi - lo, box.size.y))
+			if box.size.x < 2.0:
+				continue
+		var two: Dictionary = j.duplicate()
+		two["name"] = "%s__on" % j["name"]
+		two["twin"] = j["name"]
+		two["box"] = box
+		two["scale"] = snappedf(float(j["scale"]) * float(how.get("scale", 1.0)), 0.01)
+		two["lights"] = int(j.get("lights", _set["lights"])) | int(how["lights"])
+		out.append(two)
+	return out
+
 # 빛줄기를 구울 때 첫 광선이 보는 것. behind 를 적은 빛줄기는 그 깊이보다 앞에 있는 것을 보지 않는다. 앞의 것은 어차피 빛줄기 위에 다시 그려지는데,
 # 빛줄기 속에 그 자리가 파여 있으면 카메라가 움직일 때 어두운 허깨비가 따로 미끄러진다. 숲이나 창살 너머에서 비치는 안개에 쓴다. 그늘은 그대로 드리운다.
 func _past(e: Dictionary, kit: RefCounted, slot: PackedInt32Array, still: PackedInt32Array) -> PackedInt32Array:
@@ -140,6 +183,7 @@ func _past(e: Dictionary, kit: RefCounted, slot: PackedInt32Array, still: Packed
 
 # 등 하나의 빛줄기. 등에서 겨눈 자리까지 내려가며 깊이가 바뀌므로 그 비스듬한 면에 놓는다. 그래야 카메라가 움직여도 빛줄기의 끝이 빛 웅덩이를 따라간다.
 # from 과 to 는 등과 겨눈 자리, wide 는 빛이 퍼지는 각도의 반(도)이다. eye 는 구울 때 눈이 있는 x 다. 방의 처음 화면에서 먼 곳에 비스듬히 떨어지는 굵은 빛줄기는 그 앞의 x 를 적어야 어긋나지 않는다. behind 는 위의 _past 에 적었다. soft 는 그림의 테두리에서 빛을 지워 가는 길이 [위, 아래, 양옆]이고, 등 없이 번진 안개처럼 상자보다 넓게 퍼지는 빛에 길게 적는다. floor 는 빛줄기를 자를 높이다. 적지 않으면 바닥 조금 밑이다.
+# scale 은 화질이다. 적지 않으면 0.5 인데, 지름이 15px 쯤인 벽등의 번진 빛은 그 화질에서 네모나 보이므로 0.9 로 적는다.
 # fog 는 이 빛줄기에만 쓸 안개의 짙기다. 가는 빛줄기는 방의 안개로는 보이지 않으므로 짙게 적는다.
 # stop 은 이보다 먼 데의 공기를 세지 않는 깊이다. 바깥의 등이 창이나 루버로 들어오는 방에서 벽의 깊이를 적는다. 적지 않으면 구멍 너머의 공기까지 함께 빛나 바깥이 뿌옇게 덮인다.
 # near 는 이보다 가까운 데의 공기를 세지 않는 깊이다. stop 과 함께 적어 얇은 한 겹만 남기면, 유리에 비스듬히 비친 등처럼 면에 붙은 가는 줄이 된다.
@@ -147,7 +191,7 @@ func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) 
 	var a: Vector3 = e["from"]
 	var b: Vector3 = e["to"]
 	var eye := Vector2(float(e.get("eye", kit.rest.x)), kit.abreast(a.y, b.y))
-	var out: Dictionary = {"name": "beam_%s" % e["name"], "kind": "beam", "zone": "beam", "sprite": "", "eye": eye, "see": still, "rects": [], "scale": 0.5, "spp": 128,
+	var out: Dictionary = {"name": "beam_%s" % e["name"], "kind": "beam", "zone": "beam", "sprite": "", "eye": eye, "see": still, "rects": [], "scale": float(e.get("scale", 0.5)), "spp": 128,
 		"fog_lights": e["fog_lights"], "order": e["order"], "axis": 1, "knots": [[a.y, a.z], [b.y, b.z]]}
 	if kit.level:
 		out["one"] = true
@@ -160,6 +204,8 @@ func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) 
 		out["near"] = float(e["near"])
 	if e.has("fog"):
 		out["fog"] = float(e["fog"])
+	if e.has("lit"):                                   # 켜고 끄는 등의 빛줄기
+		out["lit"] = e["lit"]
 	var box := Rect2(Kit.spot(a, eye), Vector2.ZERO)
 	var q0: float = minf(Kit.par(a.z), Kit.par(b.z))
 	var q1: float = maxf(Kit.par(a.z), Kit.par(b.z))
@@ -178,7 +224,7 @@ func _beam(e: Dictionary, kit: RefCounted, still: PackedInt32Array, low: float) 
 func _brief(e: Dictionary) -> Dictionary:
 	var eye: Vector2 = e["eye"]
 	var out: Dictionary = {"name": e["name"], "kind": e["kind"], "zone": e["zone"], "sprite": e["sprite"], "eye": [eye.x, eye.y]}
-	for key in ["z", "side", "look", "axis", "knots", "sees", "span", "own", "order", "soft"]:
+	for key in ["z", "side", "look", "axis", "knots", "sees", "span", "own", "order", "soft", "lit", "twin"]:
 		if e.has(key):
 			out[key] = e[key]
 	if e["kind"] == "card":
