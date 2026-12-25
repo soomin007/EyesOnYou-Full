@@ -191,7 +191,7 @@ class Page:
 
 	func _hint(view: Vector2, tight: bool) -> Control:
 		if OrientationGuard.is_touch_device():
-			return _centered("이름을 길게 눌러 결정", UiKit.NOTE, UiKit.SOFT)
+			return _centered("이름을 길게 눌러 결정", UiKit.read_size(tight), UiKit.SOFT)      # 방 위에 뜨면 배율이 작아지므로 한 단계 큰 글로 적는다
 		var h: UiHint = UiHint.of(_keys(), 0.5, UiKit.NOTE)
 		h.size = Vector2(view.x, 24.0 if tight else 28.0)
 		_face.add_child(h)

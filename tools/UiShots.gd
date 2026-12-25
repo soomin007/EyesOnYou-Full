@@ -21,7 +21,7 @@ const JOBS: Array = [
 	"ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
 	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
 	"credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
-	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "archive",
+	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "disposal_room", "archive",
 	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk", "bestiary", "bestiary_drone",
 	"bestiary_none", "lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive",
 	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "vent_label", "playground", "playground_goal",
@@ -1238,6 +1238,16 @@ func _job(id: String) -> void:
 			push.pressed = false
 			Input.parse_input_event(push)
 			await _clean(hc)
+		"disposal_room":
+			# 스토리 모드에서는 보스를 이긴 방 위에 바로 뜬다. 폰에서는 방의 배율이라 글과 단추의 칸이 메뉴에서 뜰 때와 다르다
+			var lab: Node = _stage("route_hidden", 6)
+			await _frames(30)
+			var rc: CanvasLayer = DisposalChoiceOverlay.show(lab, Callable())
+			await _frames(60)
+			(rc.find_children("*", "Button", true, false)[2] as Button).grab_focus()
+			await _frames(60)
+			await _save(id)
+			await _clean(lab)
 		"archive", "archive_log":
 			var room: Node = _stage("route_hidden", 6)
 			await _frames(30)
