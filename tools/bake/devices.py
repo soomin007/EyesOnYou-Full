@@ -262,7 +262,8 @@ def write_table(sizes: dict, table: list) -> None:
         order = re.findall(r'^\t"(\w+)": Vector2\((\d+)\.0, (\d+)\.0\),$', old, re.M)
         if len(sizes) < len(order):
             new = {p: [t for t in table if t[1] == p] for p in sizes}
-            sizes = {p: sizes.get(p, (int(w), int(h))) for p, w, h in order}
+            fresh = {p: v for p, v in sizes.items() if p not in [o[0] for o in order]}      # 처음 생긴 판
+            sizes = {p: sizes.get(p, (int(w), int(h))) for p, w, h in order} | fresh
             table = [t for p in sizes for t in (new[p] if p in new else [k for k in kept if k[1] == p])]
     out = ["class_name BakedDevices", "",
            "# 구운 장치 그림의 자리표. tools/bake/devices.py 가 적으므로 손으로 고치지 않는다.",

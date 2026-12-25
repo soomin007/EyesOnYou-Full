@@ -10,6 +10,7 @@ const PAGES: Dictionary = {
 	"plant": Vector2(768.0, 372.0),
 	"sealed": Vector2(768.0, 684.0),
 	"hazard": Vector2(256.0, 416.0),
+	"sentinel": Vector2(768.0, 1424.0),
 }
 
 const PARTS: Dictionary = {
@@ -109,4 +110,17 @@ const PARTS: Dictionary = {
 	"arc_post": ["hazard", 131, 211, 68, 80, -20.0, -37.0, 2.0, 0.0],
 	"arc_cable": ["hazard", 3, 367, 128, 22, 0.0, -8.0, 2.0, 0.0],
 	"arc_clamp": ["hazard", 3, 331, 32, 26, -8.0, -11.0, 2.0, 0.0],
+	"hulk_body0": ["sentinel", 3, 423, 423, 404, -136.0, -248.0, 1.2, 3.549],
+	"hulk_body1": ["sentinel", 3, 835, 423, 404, -136.0, -248.0, 1.2, 5.861],
+	"hulk_body2": ["sentinel", 3, 3, 423, 413, -136.0, -248.0, 1.2, 19.318],
+	"hulk_skirt": ["sentinel", 403, 1271, 183, 149, -76.0, -12.0, 1.2, 5.033],
+	"hulk_head0": ["sentinel", 435, 1095, 188, 168, -124.0, -72.0, 1.2, 4.784],
+	"hulk_head1": ["sentinel", 567, 3, 188, 240, -124.0, -84.0, 1.2, 2.811],
+	"hulk_shoulder": ["sentinel", 435, 495, 298, 192, -148.0, -104.0, 1.2, 0.0],
+	"hulk_shoulder_b": ["sentinel", 435, 695, 298, 192, -148.0, -104.0, 1.2, 0.0],
+	"hulk_stump": ["sentinel", 435, 895, 221, 192, -92.0, -96.0, 1.2, 4.443],
+	"hulk_upper": ["sentinel", 435, 3, 125, 269, -52.0, -46.0, 1.2, 0.0],
+	"hulk_barrel": ["sentinel", 567, 251, 192, 236, -84.0, -74.0, 1.2, 0.0],
+	"hulk_piston": ["sentinel", 3, 1247, 135, 168, -56.0, -8.0, 1.2, 0.0],
+	"hulk_hammer": ["sentinel", 147, 1247, 250, 149, -104.0, -52.0, 1.2, 0.0],
 }
