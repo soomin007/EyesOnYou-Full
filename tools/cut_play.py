@@ -55,7 +55,7 @@ def _tell(log: str) -> bool:
 
 
 def _check(a: argparse.Namespace) -> int:
-    jobs = [("cards", 1)] + [("play", s) for s in range(1, a.runs + 1)] + [("lazy", 1)]
+    jobs = [("cards", 1)] + [("play", s) for s in range(1, a.runs + 1)] + [("lazy", 1), ("lost", 1)]
     with ThreadPoolExecutor(4) as ex:
         logs = list(ex.map(lambda j: _go(j[0], argparse.Namespace(**vars(a), pick="" if j[1] % 2 else "cut"), j[1])[1], jobs))      # 짝수 판은 VEIL 의 회선까지 끊는다
     bad = 0

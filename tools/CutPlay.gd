@@ -5,6 +5,7 @@ extends Node
 # 환경 변수
 #   CUT_MODE   play   접속함을 끊고 열차를 타며 끝까지 간다
 #              lazy   접속함은 쏘지 않고 앞으로만 간다. 끊지 않아도 막히지 않는지 본다
+#              lost   선로에서 신호기를 모르고 지나쳐 문까지 걸어갔다가 돌아온다. 문이 막아 주는지, 돌아올 길이 있는지 본다
 #              cards  첫 화면(Main)에서 시작 카드와 끝 카드를 지나가 본다. EOY_TRY=cut 과 함께 준다
 #   CUT_ROOM   이 자리부터 한다(0 환승홀, 1 선로, 2 열차에 올라탄 자리). CUT_ONLY 가 1 이면 그 자리만 한다
 #   CUT_SEED   봇이 망설이는 정도를 바꾸는 씨앗
@@ -21,6 +22,8 @@ var _out: String = OS.get_environment("CUT_OUT")
 var _film: PackedStringArray = OS.get_environment("CUT_FILM").split(",", false)
 var _pick: String = OS.get_environment("CUT_PICK")      # 하역장에서 할 일. "cut" 이면 VEIL 의 회선을 끊는다
 var _talk: bool = OS.get_environment("CUT_TALK") == "1"
+var _lost: bool = false
+var _leap_t: float = -9.0
 var _stage: Stage = null
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _bad: int = 0
@@ -46,6 +49,7 @@ func _ready() -> void:
 		"cards":
 			_cards.call_deferred()
 		_:
+			_lost = OS.get_environment("CUT_MODE") == "lost"
 			_play.call_deferred(OS.get_environment("CUT_MODE") == "lazy")
 
 func _p() -> Player:
@@ -245,6 +249,10 @@ const HALL: Array = [
 const LINE: Array = [
 	[330.0, 420.0, ""], [475.0, 336.0, ""], [640.0, 258.0, ""], [1430.0, 258.0, "box0"], [1530.0, 258.0, "train"], [1660.0, 290.0, ""],
 ]
+const LOST: Array = [
+	[330.0, 420.0, ""], [475.0, 336.0, ""], [640.0, 258.0, "passed"], [1300.0, 420.0, ""], [2500.0, 420.0, "look"], [1450.0, 420.0, ""],
+	[1450.0, 336.0, ""], [1430.0, 258.0, "box0"], [1530.0, 258.0, "train"], [1660.0, 290.0, ""],
+]
 
 func _think(lazy: bool) -> void:
 	var p := _p()
@@ -256,13 +264,15 @@ func _think(lazy: bool) -> void:
 	if l != null and l.train.st >= CutTrain.S.WAIT:
 		_ride(p, l, lazy)
 		return
-	var path: Array = HALL if l == null else LINE
+	var path: Array = HALL if l == null else (LOST if _lost else LINE)
 	if _step >= path.size():
 		_walk(1)
 		return
 	var goal: Array = path[_step]
 	var at := Vector2(float(goal[0]), float(goal[1]))
 	var ready: bool = lazy or _stay(str(goal[2]), s)
+	if l != null and _leap(p, l.train):
+		return
 	if absf(p.global_position.x - at.x) < 16.0 and absf(p.global_position.y - at.y) < 14.0 and p.is_on_floor():
 		if ready:
 			_step += 1
@@ -291,6 +301,10 @@ func _stay(why: String, s: CutStage) -> bool:
 			return _step_t > 9.0 or _left(s, 1350.0, 2100.0) == 0
 		"train":
 			return (s as CutLine).train.st >= CutTrain.S.WAIT
+		"passed":
+			return (s as CutLine).get("_passed")
+		"look":
+			return _step_t > 0.8
 	return true
 
 func _left(s: CutStage, x0: float, x1: float) -> int:
@@ -312,6 +326,8 @@ func _fire(p: Player, s: CutStage) -> bool:
 	for b in s.boxes:
 		if b.tint == CutCable.CYAN and _pick != "cut":
 			continue                         # VEIL 의 회선은 그냥 둔다
+		if _lost and s is CutLine and _step < 7:
+			continue                         # 아직 신호기를 알아보지 못했다
 		var d: Vector2 = b.global_position - (p.global_position + Vector2(0.0, -31.0))
 		if not b.done and absf(d.y) < 22.0 and absf(d.x) < best:
 			best = absf(d.x)
@@ -335,6 +351,20 @@ func _dodge(p: Player) -> void:
 				_met[b.get_instance_id()] = _rng.randf() < 0.82      # 가끔은 못 피한다
 			if _met[b.get_instance_id()]:
 				_hop(p)
+
+# 선로에 서 있는데 옛 VEIL 의 열차가 달려든다. 두 번 뛰어 지붕을 넘긴다.
+func _leap(p: Player, tr: CutTrain) -> bool:
+	var gap: float = tr.tail() - p.global_position.x
+	if tr.st != CutTrain.S.RUSH or p.global_position.y < 200.0 or gap < -CutTrain.LONG or gap > 980.0:
+		return false
+	_walk(0)
+	if p.is_on_floor():
+		if p.global_position.y > 300.0:
+			_hop(p)
+			_leap_t = _t
+	elif _t - _leap_t > 0.25 and _t - _leap_t < 0.32 and not _held.has("jump"):
+		_poke("jump", 12)
+	return p.global_position.y > 300.0 or not p.is_on_floor()
 
 func _hop(p: Player) -> void:
 	if _jump_cd <= 0.0 and p.is_on_floor():

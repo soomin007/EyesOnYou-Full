@@ -5,6 +5,7 @@ extends CutStage
 # 먼저 옛 VEIL 의 열차를 만난다. 제 경비가 선로에 서 있어도 멈추지 않는다. 정비 통로에 올라 신호기의 접속함을 끊으면 VEIL 이 열차를 부른다.
 # 그 열차가 길을 막은 무리를 쓸어 내고 요원 앞에 선다. 올라타면 달린다. 달리는 도중에 옛 VEIL 이 열차를 도로 붙잡아 세우고 경비를 내려보낸다.
 # 앞 신호기의 접속함까지 끊으면 열차는 그대로 셔터를 뚫고 시설 안으로 들어간다.
+# 걸어서는 갈 수 없다. 첫 신호기 너머에 선로의 문(PORTAL)이 있고, 그 문은 열차가 지날 때만 열린다.
 #
 # 열차가 선 하역장에는 하늘빛이 흐르는 접속함이 하나 있다. VEIL 의 회선이 시설로 넘어가는 자리다(CutRelay). 그냥 지나가면 VEIL 이 이 역을
 # 계속 맡아 문 뒤의 경비를 포탑으로 쓸고 문을 열어 준다. 쏘아 끊으면 불이 꺼지고, 경비가 문을 열고 나와 요원 혼자 싸운다.
@@ -17,6 +18,8 @@ const FAR: float = DOOR + 2600.0         # 케이블이 오는 쪽의 끝
 const CALL: Vector2 = Vector2(1640.0, 227.0)
 const GRAB: Vector2 = Vector2(8000.0, 259.0)
 const STOP: float = 2010.0               # 처음 서는 자리. 꼬리가 정비 통로의 오른쪽 끝(1560)에 닿는다
+const PORTAL: float = 2560.0             # 선로의 문. 서 있는 열차의 앞얼굴에서 120 떨어져 있다
+const BLOCK: float = 1790.0              # 선로를 막는 무리의 맨 앞에 선 방패병
 const GRAB_STOP: float = 7440.0          # 도로 붙잡힌 열차가 서는 자리. 앞얼굴이 접속함에서 130 못 미친다
 const WARN_X: float = 300.0
 const BEAMS: Array[float] = [3500.0, 5350.0, 6450.0, 8900.0, 9700.0, 10350.0]
@@ -43,6 +46,8 @@ var call_pole: CutPole = null
 var grab_pole: CutPole = null
 var part: int = LOOK
 var _rush_t: float = INF                 # 옛 VEIL 의 열차가 다시 오기까지
+var _passed: bool = false                # 그 열차가 한 번 지나갔다
+var _blocked: bool = false               # 무리가 선로를 막아섰다
 var _drops: Array = []                   # 다리에서 지붕으로 뛰어내릴 경비 [적, 요원보다 이만큼 앞에 내려선다]
 var _waves: int = 0
 var _wave_t: float = 0.0
@@ -51,6 +56,7 @@ var _runner: float = INF                 # 시설 쪽으로 달아나는 보랏�
 var _runner_art: Node2D = null
 var relay: CutRelay = null
 var gate: CutGate = null
+var portal: CutGate = null
 var gun: CutGun = null
 var gloom: CutGloom = null
 var _guards: Array[Enemy] = []           # 문 뒤의 경비
@@ -69,15 +75,23 @@ func place() -> bool:
 		put("patrol", Vector2(1010.0, 420.0), {"face": -1, "post": true})      # 옛 VEIL 의 열차가 치고 가는 경비
 		put("patrol", Vector2(930.0, 258.0), {"face": -1})
 		put("patrol", Vector2(1330.0, 258.0), {"face": -1, "post": true})
-		put("shield", Vector2(1790.0, 420.0), {"face": -1, "post": true})      # 선로를 막은 무리
-		for i in 4:
-			put("patrol", Vector2(1862.0 + 66.0 * float(i), 420.0), {"face": -1, "post": true})
 	for d: Array in [["patrol", 4640.0, 230.0], ["patrol", 4820.0, 250.0], ["shield", 5940.0, 250.0], ["patrol", 6100.0, 320.0]]:
 		_drops.append([put(str(d[0]), Vector2(float(d[1]), HIGH), {"face": -1, "post": true}), d[2]])
 	for x in TRACK:
 		put("patrol", Vector2(x, 420.0), {"face": -1, "post": true})
 	put("sniper", Vector2(9260.0, HIGH), {"face": -1, "post": true})
 	return true
+
+# 옛 VEIL 의 열차가 지나간 다음, 화면 밖에서 무리가 선로를 막아선다. VEIL 이 부른 열차가 이들을 쓸고 들어온다.
+# 처음부터 세워 두면 옛 VEIL 의 열차가 먼저 모두 쓸어 버린다. 막아선 뒤에 요원이 선로로 내려가 그 열차를 또 부르면 그때는 정말 쓸린다.
+func _block() -> void:
+	_blocked = true
+	var x: float = maxf(BLOCK, view_x().y + 70.0)
+	if x > PORTAL - 480.0:
+		return
+	put("shield", Vector2(x, 420.0), {"face": -1, "post": true})
+	for i in 4:
+		put("patrol", Vector2(x + 72.0 + 66.0 * float(i), 420.0), {"face": -1, "post": true})
 
 # 하역장의 문 뒤에 선 경비. 문이 열릴 때까지는 바깥의 소리를 듣지 못한다.
 func put_inside() -> void:
@@ -97,6 +111,9 @@ func furnish() -> void:
 	shutter = CutShutter.new()
 	host.add_child(shutter)
 	shutter.setup(self, DOOR, CutRun.at >= 3)
+	portal = CutGate.new()
+	host.add_child(portal)
+	portal.setup(self, PORTAL)
 	_furnish_yard()
 	for x in BEAMS:
 		var b := CutBeam.new()
@@ -184,6 +201,7 @@ func run(delta: float) -> void:
 		KEPT, LEFT:
 			_after += delta
 			_go_in(p, delta)
+	_mind_portal(p)
 	_look_ahead(delta)
 	_run_away(delta)
 	_shine(delta)
@@ -211,8 +229,25 @@ func _watch_track(p: Player, delta: float) -> void:
 	var due: bool = train.st == CutTrain.S.WARN
 	call_pole.lamp = 1.0 if due or train.st == CutTrain.S.RUSH else 0.0
 	call_pole.cable.rush = move_toward(call_pole.cable.rush, 1.0 if due else 0.0, delta * 4.0)
-	if told().has("careless") and p.global_position.x > 1000.0:
+	if not _blocked and train.st == CutTrain.S.AWAY and (_passed or p.global_position.x > 900.0):
+		_block()
+	if (_passed or told().has("careless")) and p.global_position.x > 1000.0:
 		say("signal", "저 신호기의 케이블이 열차를 부릅니다. 접속함을 쏘아 끊으십시오.", 4.0)
+	if p.global_position.x > PORTAL - 560.0:
+		say("portal", "이 문은 열차가 지날 때만 열립니다. 지나온 신호기로 돌아가 케이블을 끊어 주십시오. 그러면 열차는 제가 부를 수 있습니다.", 6.0, true)
+
+func on_passed() -> void:
+	_passed = true
+
+# 선로의 문. 열차가 지날 때만 연다. 열린 사이에 문을 넘어간 요원이 있으면 돌아올 때까지 열어 둔다.
+func _mind_portal(p: Player) -> void:
+	var on: bool = part >= RODE or (portal.open_k > 0.0 and p.global_position.x > PORTAL - 48.0)
+	if train.st == CutTrain.S.RUSH and train.tail() < PORTAL + 760.0 and train.front() > PORTAL - 60.0:
+		on = true
+	if on:
+		portal.lift()
+	else:
+		portal.shut()
 
 func on_struck(ours: bool) -> void:
 	if not ours:
