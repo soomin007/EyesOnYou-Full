@@ -98,7 +98,7 @@ func _mount() -> void:
 	var hosts: Array = _rig.get("hosts", [])
 	var last: int = -1
 	for i in draw.size():
-		if not hosts.has(str(draw[i]["sprite"])) and not draw[i].has("front") and not (_rig.get("loose", []) as Array).has(str(draw[i]["sprite"])):
+		if not hosts.has(str(draw[i]["sprite"])) and not draw[i].has("front") and not draw[i].has("z") and not (_rig.get("loose", []) as Array).has(str(draw[i]["sprite"])):
 			last = i
 	var z: int = BOTTOM
 	var lifted: bool = false           # 바로 앞의 덩어리가 발판의 것이었는가
@@ -107,6 +107,9 @@ func _mount() -> void:
 		var who: String = str(e["sprite"])
 		if e.has("front"):
 			add_child(_part(e, FRONT))
+			continue
+		if e.has("z"):                     # 방의 앞쪽(방 파일의 floors). 뒤에 매달린 보스와 앞을 지나는 열차를 게임이 사이에 끼워 그린다
+			add_child(_part(e, int(e["z"])))
 			continue
 		if hosts.has(who):
 			# 발판의 그림은 발판 노드에 붙는다. 붙박이 사이에 끼는 것(승강탑의 두 틀 사이를 지나는 팔)만 z 를 따로 받는다
