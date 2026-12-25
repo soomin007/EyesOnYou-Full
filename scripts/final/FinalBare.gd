@@ -205,7 +205,7 @@ func _go_drift() -> void:
 	_perch = best
 	_to_at = PERCHES[best]
 	anchor = Vector2((_from.x + _to_at.x) * 0.5, -20.0)
-	SfxPlayer.play_at("boss_sweep", global_position, -8.0, 1.6, "boss_dash")
+	SfxPlayer.play_at("boss_sweep", global_position, -8.0, 1.6, "boss_drift")      # 자리를 옮길 뿐이다. 덮칠 때의 자막("보스가 돌진함")이 여기에서 뜨면 안 된다
 
 # 남은 체력이 이 장의 절반 밑으로 내려갔는가.
 func _late() -> bool:

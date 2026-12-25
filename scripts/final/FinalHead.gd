@@ -163,7 +163,7 @@ func _land() -> void:
 	_to(Act.DOWN)
 	stage.shove(body())
 	stage.deck.take_weight()
-	SfxPlayer.play_at("head_fall", LIE, 0.0, 1.0, "boss_slam")
+	SfxPlayer.play_at("head_fall", LIE)
 	Fx.shockwave(stage.host, Vector2(LIE.x, FinalStage.HIGH), 170.0, Color(0.85, 0.75, 1.0))
 	Fx.rubble(stage.host, Vector2(LIE.x, FinalStage.HIGH), 2.0)
 	stage.quake(14.0, 0.45)
