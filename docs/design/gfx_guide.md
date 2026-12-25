@@ -1631,6 +1631,7 @@ python tools/map_shots.py run <폴더> --only "route_pump_station:0@2610:440+313
 | 매달린 포탑 | `CutGun` | `gun_base`, `gun_body`, `gun_tube` |
 | 케이블 | `CutCable` | `cable`, `cable_ring`, `cable_rod`, `cable_tip` |
 | VEIL의 접속함 | `CutRelay` | 접속함과 기둥의 조각에 `arm`을 더한다 |
+| 커넥터 | 최종 보스전의 케이블 | 꽂힌 것은 `plug`, 뽑혀서 흔들리는 끝은 `plug_bare` |
 | 셔터 | `CutShutter` | `shut_*`, 날아가는 판은 `plank_*` |
 | 말려 올라가는 문 | `CutGate` | `roll_*` |
 | 낮은 들보 | `CutBeam` | `girder_*` |
