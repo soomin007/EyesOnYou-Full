@@ -349,6 +349,32 @@ def drape(_: int) -> np.ndarray:
     return here(filt(out, 52, 5200, 2), 0.20, n, 2)
 
 
+PILE = ((1.02, 0.45, 0.6), (1.18, 1.4, 1.0), (1.63, 0.95, 1.5), (1.74, 0.45, 1.3))      # 바닥에 닿는 때, 크기, 얇은 정도. 케이블 고리, 목을 감은 천, 큰 자락, 작은 자락의 차례다
+
+
+def slough(_: int) -> np.ndarray:
+    """셋째 장이 열리고, 껴입은 천이 한 겹씩 흘러내려 작은 두건이 나온다. 남은 솔기가 투둑 터지고, 무거운 천이 스르륵 스르륵 미끄러져 벗겨지고, 허공에서 느리게 나부끼다가 풀썩, 풀썩 바닥에 쌓인다.
+    요원을 다치게 하는 것이 하나도 없는 순간이라 느리고 부드럽다. 천이 벗겨지고 닿는 때는 그림(BigHood)에 맞췄다."""
+    m = Made(1905)
+    n = int(2.15 * R)
+    t = clock(n)
+    out = np.zeros(n)
+    for sec, g in ((0.050, 0.6), (0.092, 0.9), (0.235, 0.7), (0.440, 0.8)):                                   # 솔기가 터진다
+        out += at_(0.50 * g * mass(m, int(0.06 * R), 253, 260, 1500, 10, 0.0095, 1.8, 0.2, 0.6), sec, n)
+    for sec, secs, hz, g in ((0.0, 0.19, 1150.0, 0.85), (0.190, 0.21, 980.0, 0.8), (0.400, 0.34, 820.0, 1.0)):      # 스륵, 스륵, 스르륵 하고 겹겹이 미끄러진다
+        k = int(secs * R)
+        q = clock(k) / secs
+        out += at_(0.27 * g * swoop(m, k, hz * 2 ** (-1.0 * q), 0.42) * np.sin(np.pi * q ** 0.75) ** 1.8 * flicker(m, k, 18, 55, 0.6), sec, n)
+    fall = hump(later(t, 0.40), 0.35, 0.40) * (t < 1.72)
+    out += 0.10 * swoop(m, n, 300 + 90 * np.sin(TAU * 2.6 * t), 0.50) * fall * (0.35 + 0.65 * (0.5 + 0.5 * np.cos(TAU * 5.2 * t)) ** 1.5)      # 떨어지며 느리게 나부낀다
+    for a, (sec, g, thin) in enumerate(PILE):
+        k = int(0.40 * R)
+        q = clock(k)
+        out += at_(1.05 * g * mass(m, k, 264 + a, 74 * thin, 400 * thin, 13, 0.036, 9.0, 0.30, 0.6), sec, n)
+        out += at_(0.24 * g * swoop(m, k, 430 * thin * 2 ** (-1.1 * np.clip(q / 0.3, 0, 1)), 0.50) * hump(q, 0.050, 0.080), sec, n)      # 품었던 공기가 빠진다
+    return here(filt(out, 58, 4600, 2), 0.20, n, 2)
+
+
 def glide(i: int) -> np.ndarray:
     """두건이 케이블에 매달려 날아와 덮친다. 매단 케이블이 무게를 받아 뿌드득 늘어나고, 큰 천이 바람을 퍼덕퍼덕 가르며 다가왔다가 지나간다. 엔진도 빛도 아니다."""
     m = Made(1895 + i)
@@ -506,6 +532,7 @@ PACKS: dict = {"day_thread": {
     "mask_crack": [rip, 1, 72, ""],
     "eye_wake": [awake, 1, 64, ""],
     "head_fall": [drape, 1, 64, ""],
+    "hood_shed": [slough, 1, 56, ""],
     "head_swoop": [glide, 2, 64, ""],
     "eye_gaze": [stare, 1, 64, ""],
     "eyes_stand": [stand, 1, 64, ""],
@@ -531,6 +558,7 @@ STAND = {
     "mask_crack": ["cover_break", -3.0, 0.7],
     "eye_wake": ["", 0.0, 1.0],
     "head_fall": ["bomb_explode", -1.0, 0.7],
+    "hood_shed": ["boss_sweep", -4.0, 0.7],
     "head_swoop": ["boss_missile_launch", -5.0, 1.3],
     "eye_gaze": ["enemy_sniper_charge", -2.0, 1.6],
     "eyes_stand": ["", 0.0, 1.0],
@@ -548,7 +576,7 @@ SIZE: dict = {
     "plug_in": ["light_clunk", 4.0, 1.5, "팔이 케이블을 팽팽히 당기는 소리와 같은 때에 꽂힌다. 빌려 쓰던 소리의 크기로는 그 소리에 묻힌다"],
     "ring_land": ["bomb_explode", -1.0, 0.7, "예전에는 소리가 없었다. 발판을 부수는 소리 바로 뒤에 이어지므로 조금 작다"],
 }
-PLACED = {"thread_tug", "thread_hit", "thread_cut", "plug_in", "arm_run", "arm_sweep", "hand_slam", "hand_break", "head_fall", "head_swoop", "eye_gaze", "cloth_hit", "weight_hoist"}
+PLACED = {"thread_tug", "thread_hit", "thread_cut", "plug_in", "arm_run", "arm_sweep", "hand_slam", "hand_break", "head_fall", "hood_shed", "head_swoop", "eye_gaze", "cloth_hit", "weight_hoist"}
 WEIGHTY = {"head_swoop": 6.0, "hand_slam": 6.0, "head_fall": 6.0, "ring_smash": 6.0, "ring_land": 6.0}
 LOUDER = {
     "eye_gaze": [11.0, "음 하나로 좁아서 같은 힘으로는 곡에 묻힌다"],
@@ -561,8 +589,10 @@ ROOMY = {
     "head_fall": [1.7, "위와 같다"],
     "head_swoop": [1.6, "셋째 장에서 가장 아픈 공격인데, 그 앞에서 케이블을 거는 소리와 걸쇠가 물리는 소리보다 작았다"],
     "eye_gaze": [1.4, "눈길에 닿은 줄 모르면 총알을 피할 수 없다. 곡 위로 거의 올라오지 않았다"],
+    "hood_shed": [1.4, "셋째 장이 열리는 순간이고, 바닥에 쌓이는 뒷부분은 멎었던 곡이 다시 시작하는 때와 겹친다. 빌려 쓰던 소리의 크기로는 그 뒷부분이 묻힌다"],
     "ring_snap": [1.3, "떨어진 두 팔이 바닥에 부딪히는 소리와 겹친다. 고리가 놓였다는 것을 알아야 그 밑을 본다"],
     "ring_smash": [1.7, "예전 폭발은 작은 스피커에서 거의 들리지 않았다"],
     "ring_land": [1.7, "위와 같다"],
 }
+ENDS = {"hood_shed"}                   # 마지막 자락이 바닥에 닿는 소리가 끝에 있다
 SWELL = {"thread_tug", "thread_line", "head_swoop", "eye_gaze", "plug_in", "eyes_stand"}

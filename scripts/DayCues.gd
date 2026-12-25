@@ -5,8 +5,8 @@ extends RefCounted
 # 묶음(assets/bgm/day/)마다, 소리마다 [시작 바이트, 바이트 수, 예전 소리와 크기를 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
 # day_fx 는 게임이 켜진 뒤에 받고, 나머지는 그 소리가 나는 곳에 들어갈 때 SfxPlayer.bring 으로 받는다.
 
-const BYTES: Dictionary = {"day_fx": 844134, "day_line": 169673, "day_cut": 301268, "day_thread": 316446}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
-const MARK: Dictionary = {"day_fx": "3f1dfaf8", "day_line": "ac0f3c5a", "day_cut": "3decd155", "day_thread": "35deecc4"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
+const BYTES: Dictionary = {"day_fx": 844134, "day_line": 169673, "day_cut": 301268, "day_thread": 331622}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
+const MARK: Dictionary = {"day_fx": "3f1dfaf8", "day_line": "ac0f3c5a", "day_cut": "3decd155", "day_thread": "9d4b0165"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 const PACK: Dictionary = {
 	"day_fx": {
 		"bullet_fire": [[0, 7940, 0.8], [7940, 7940, 0.8], [15880, 7940, 0.5], [23820, 7940, 1.7]],
@@ -131,14 +131,15 @@ const PACK: Dictionary = {
 		"mask_crack": [[184440, 10448, -1.1]],
 		"eye_wake": [[194888, 9821, -8.3]],
 		"head_fall": [[204709, 11701, -0.2]],
-		"head_swoop": [[216410, 9821, -3.1], [226231, 9821, -2.6]],
-		"eye_gaze": [[236052, 5223, -0.9]],
-		"eyes_stand": [[241275, 14418, -10.2]],
-		"cloth_hit": [[255693, 3290, -1.0], [258983, 3290, -0.8]],
-		"ring_snap": [[262273, 10865, 1.3]],
-		"ring_smash": [[273138, 17763, -7.0]],
-		"ring_land": [[290901, 14209, 0.6]],
-		"weight_hoist": [[305110, 11336, 6.8]],
+		"hood_shed": [[216410, 15176, -2.6]],
+		"head_swoop": [[231586, 9821, -3.1], [241407, 9821, -2.6]],
+		"eye_gaze": [[251228, 5223, -0.9]],
+		"eyes_stand": [[256451, 14418, -10.2]],
+		"cloth_hit": [[270869, 3290, -1.0], [274159, 3290, -0.8]],
+		"ring_snap": [[277449, 10865, 1.3]],
+		"ring_smash": [[288314, 17763, -7.0]],
+		"ring_land": [[306077, 14209, 0.6]],
+		"weight_hoist": [[320286, 11336, 6.8]],
 	},
 }
 # 끊이지 않고 되풀이되는 소리. 묶음의 끝에 16비트 한 줄로 붙어 있다. [시작 바이트, 바이트 수, 1초에 몇 개, 더하는 dB] 이고 SfxPlayer.loop 로 꺼내 쓴다.
@@ -222,6 +223,7 @@ const STAND: Dictionary = {
 	"mask_crack": ["cover_break", -3.0, 0.70],
 	"eye_wake": ["", 0.0, 1.00],
 	"head_fall": ["bomb_explode", -1.0, 0.70],
+	"hood_shed": ["boss_sweep", -4.0, 0.70],
 	"head_swoop": ["boss_missile_launch", -5.0, 1.30],
 	"eye_gaze": ["enemy_sniper_charge", -2.0, 1.60],
 	"eyes_stand": ["", 0.0, 1.00],
