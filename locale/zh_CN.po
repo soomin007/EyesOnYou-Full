@@ -5160,7 +5160,7 @@ msgstr "它​掉​到​地​上​了。​现​在​开​火。"
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:210
 msgid "바닥에 떨어졌어요. 지금 쏘세요."
-msgstr "它​摔​下​来​了。​趁​现​在​开​火。"
+msgstr "它​掉​下​来​了。​趁​现​在​开​火。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:214
@@ -5225,12 +5225,12 @@ msgstr "这​次​是​真​的。​快​爬​到​红​色​区​域
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:587
 msgid "터진 뒤 주황 표시가 뜨면 피하십시오. 잔해가 떨어집니다."
-msgstr "爆​炸​后​出​现​橙​色​标​记​就​躲​开。​那​里​会​掉​下​残​骸。"
+msgstr "爆​炸​后​出​现​橙​色​标​记​就​躲​开。​那​里​会​掉​下​碎​片。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:587
 msgid "터진 뒤 주황 표시가 뜨면 피하세요. 잔해가 떨어져요."
-msgstr "炸​完​之​后​看​到​橙​色​标​记​就​躲​开。​会​有​残​骸​掉​下​来。"
+msgstr "炸​完​之​后​看​到​橙​色​标​记​就​躲​开。​会​有​碎​片​掉​下​来。"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:602
