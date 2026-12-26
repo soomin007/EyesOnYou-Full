@@ -62,10 +62,10 @@ func _crackle(delta: float, every: float) -> void:
 	_arc_t = every
 	_n += 1
 	var x: float = fposmod(float(_n) * 397.0, 1200.0) + 20.0
-	Fx.electric_arc(stage.host, Vector2(x, FinalStage.FLOOR - 3.0), Vector2(x + 90.0, FinalStage.FLOOR - 4.0))
+	Fx.electric_arc(stage.host, Vector2(x, FinalStage.FLOOR - 3.0), Vector2(x + 90.0, FinalStage.FLOOR - 4.0), ElectricArc.LIVE)
 	var y: float = FinalStage.LOW - 3.0
 	var side_x: float = 100.0 + fposmod(float(_n) * 211.0, 150.0) + (864.0 if _n % 2 == 0 else 0.0)
-	Fx.electric_arc(stage.host, Vector2(side_x, y), Vector2(side_x + 64.0, y))
+	Fx.electric_arc(stage.host, Vector2(side_x, y), Vector2(side_x + 64.0, y), ElectricArc.LIVE)
 
 func halt() -> void:
 	pass
@@ -91,16 +91,17 @@ func turn_on_hand(h: FinalHand) -> void:
 func land(h: FinalHand) -> void:
 	_shock = 1.0
 	var from: Vector2 = knot.global_position
+	var c: Color = HOT if kept else CYAN          # 끊기로 한 장치는 VEIL 이 쏘는 것이 아니라 제풀에 터진다
 	for i in 5:
-		Fx.electric_arc(stage.host, from + Vector2(0.0, 8.0 * float(i)), h.palm() + Vector2(-24.0 + 12.0 * float(i), -10.0))
-	FxLight.flash(h.palm(), Fx.ARC_BLUE, 3.4, 620.0, 0.6, 60.0, 4.0)
+		Fx.electric_arc(stage.host, from + Vector2(0.0, 8.0 * float(i)), h.palm() + Vector2(-24.0 + 12.0 * float(i), -10.0), c)
+	FxLight.flash(h.palm(), c, 3.4, 620.0, 0.6, 60.0, 4.0)
 
 func fire_at(at: Vector2) -> bool:
 	var from: Vector2 = COIL if at.x < 640.0 else Vector2(1280.0 - COIL.x, COIL.y)
 	if absf(from.x - at.x) > 590.0:           # 방의 한가운데까지 닿는다
 		return false
 	for i in 4:
-		Fx.electric_arc(stage.host, from + Vector2(0.0, -12.0 + 8.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0))
+		Fx.electric_arc(stage.host, from + Vector2(0.0, -12.0 + 8.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0), CYAN)
 	SfxPlayer.play_at("spike_hit", at, 5.0, 1.0, "arc_hit")
 	return true
 
@@ -117,7 +118,7 @@ func _paint(ci: Node2D) -> void:
 	var x: float = COIL.x + 10.0 if side < 0 else 1270.0 - COIL.x
 	var hum: float = maxf(creep, live)
 	if hum > 0.02 or _shock > 0.02:            # 변압기의 애자 사이에서 먼저 튄다
-		var c: Color = CYAN if taken() and not kept else HOT.lerp(Fx.ARC_BLUE, live)
+		var c: Color = CYAN if taken() and not kept else HOT.lerp(ElectricArc.LIVE, live)
 		var k: float = maxf(hum, _shock)
 		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(x, 330.0), Vector2(40.0, 34.0), Color(c.r, c.g, c.b, 0.75 * k))
 		Fx.bolt(ci, Vector2(x - 13.0, 328.0), Vector2(x + 13.0, 326.0), 9.0, Color(c.r, c.g, c.b, 0.9 * k), int(_run * 9.0))
@@ -134,7 +135,8 @@ func _paint(ci: Node2D) -> void:
 	if live < 0.98 and creep < 0.98 and creep > 0.02:
 		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(to, FinalStage.FLOOR), Vector2(46.0, 26.0), Color(HOT.r, HOT.g, HOT.b, 0.9))
 
-# 한 줄을 따라 흐르는 전기. 예고는 구리를 달구는 주황이고, 흐르기 시작하면 푸른 전기가 디디는 윗면을 덮는다.
+# 한 줄을 따라 흐르는 전기. 예고는 구리를 달구는 가는 주황 줄이고, 흐르기 시작하면 속이 흰 불꽃이 디디는 윗면을 덮는다.
+# 요원을 해치는 전기는 어느 방에서나 주황이다. 하늘빛은 VEIL 이 이어받은 전기에만 쓴다.
 func _creep_along(ci: Node2D, a: float, b: float, rail_y: float, top: float, form: int) -> void:
 	var warn_k: float = creep * (1.0 - live)
 	if warn_k > 0.01:
@@ -143,17 +145,17 @@ func _creep_along(ci: Node2D, a: float, b: float, rail_y: float, top: float, for
 		Fx.shape(ci, FxRecipes.K_GLOW, Vector2((a + b) * 0.5, top), Vector2((b - a) * 0.54, 15.0), Color(HOT.r, HOT.g, HOT.b, 0.28 + 0.36 * warn_k))
 	if live <= 0.01:
 		return
-	var blue: Color = Fx.ARC_BLUE
-	Fx.shape(ci, FxRecipes.K_GLOW, Vector2((a + b) * 0.5, top - 2.0), Vector2((b - a) * 0.54, 24.0), Color(blue.r, blue.g, blue.b, 0.60 * live))
-	ci.draw_line(Vector2(a, rail_y), Vector2(b, rail_y), Color(blue.r, blue.g, blue.b, 0.85 * live), 2.5)
+	var hot: Color = ElectricArc.LIVE
+	Fx.shape(ci, FxRecipes.K_GLOW, Vector2((a + b) * 0.5, top - 2.0), Vector2((b - a) * 0.54, 24.0), Color(hot.r, hot.g, hot.b, 0.60 * live))
+	ci.draw_line(Vector2(a, rail_y), Vector2(b, rail_y), Color(hot.r, hot.g, hot.b, 0.85 * live), 2.5)
 	var n: int = maxi(2, int(round((b - a) / 105.0)))
 	var one: float = (b - a) / float(n)
 	var step: int = int(_run * 10.0) + form
 	for i in n:                                # 꺾인 모양만 바뀌고 밝기는 그대로다
-		Fx.bolt(ci, Vector2(a + one * float(i), top - 5.0), Vector2(a + one * float(i + 1), top - 5.0), 12.0, Color(blue.r, blue.g, blue.b, 0.95 * live), step + i * 7)
+		Fx.bolt(ci, Vector2(a + one * float(i), top - 5.0), Vector2(a + one * float(i + 1), top - 5.0), 12.0, Color(hot.r, hot.g, hot.b, 0.95 * live), step + i * 7)
 	for i in maxi(1, n - 1):
 		var m: float = one * (float(i) + 0.5)
-		Fx.bolt(ci, Vector2(a + m, top - 9.0), Vector2(a + m + one, top - 7.0), 15.0, Color(blue.r, blue.g, blue.b, 0.55 * live), int(_run * 7.0) + form + i * 11 + 29)
+		Fx.bolt(ci, Vector2(a + m, top - 9.0), Vector2(a + m + one, top - 7.0), 15.0, Color(hot.r, hot.g, hot.b, 0.55 * live), int(_run * 7.0) + form + i * 11 + 29)
 
 func _draw() -> void:
 	if BakedRoom.live != null:
