@@ -35,6 +35,7 @@ const ORDER: Array = [
 	"scripts/gfx/Fx.gd",
 	"scripts/gfx/RoomCtx.gd",
 	"scripts/gfx/BakedRoom.gd",
+	"scripts/TextUtil.gd",
 	"scripts/ui/BakedSheet.gd",
 	"scripts/gfx/OldVeil.gd",
 	"scripts/ui/OldVeilFace.gd",
@@ -157,7 +158,6 @@ const ORDER: Array = [
 	"scripts/cut/CutRoom.gd",
 	"scripts/cut/CutGate.gd",
 	"scripts/cut/CutLine.gd",
-	"scripts/cut/CutRoom.gd",
 ]
 
 static var _begun: bool = false
