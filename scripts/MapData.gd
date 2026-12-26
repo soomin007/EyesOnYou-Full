@@ -234,9 +234,6 @@ static func _layout_raw(route_id: String) -> Dictionary:
 		"route_dark_alley": return MapsTrial._dark_alley()
 	return {}
 
-# 보스 감사 도구(SentinelAudit, RivalAudit)가 무대 배치를 바로 읽을 때 부르는 이름.
+# 보스 감사 도구(SentinelAudit)가 무대 배치를 바로 읽을 때 부르는 이름.
 static func _lab() -> Dictionary:
 	return MapsFacility._lab()
-
-static func _core_recovery() -> Dictionary:
-	return MapsHazard._core_recovery()

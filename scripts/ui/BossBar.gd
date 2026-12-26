@@ -2,7 +2,7 @@ class_name BossBar
 extends PanelContainer
 
 # 보스의 체력 막대. 전투 화면 위 가운데 띠(StageHud.strip)의 첫 줄에 놓이고, 이름은 막대 왼쪽에 쓴다.
-# 길이와 색은 싸움을 맡은 쪽(SentinelDirector, RivalBossDirector)이 fill 에 바로 쓴다. 전체 폭은 W 다.
+# 길이와 색은 싸움을 맡은 쪽(SentinelDirector, TrialHall)이 fill 에 바로 쓴다. 전체 폭은 W 다.
 # 방금 깎인 몫은 옅은 색으로 남았다가 따라 줄어든다. 한 방이 얼마나 들어갔는지 눈으로 잰다.
 
 const W: float = 400.0

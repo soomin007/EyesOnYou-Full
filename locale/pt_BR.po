@@ -83,246 +83,211 @@ msgstr "Chefe vai atacar"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
 #: Accessibility.gd:51
-msgid "보스가 쏨"
-msgstr "Chefe atira"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:52
 msgid "보스가 미사일을 쏨"
 msgstr "Chefe lança um míssil"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:53
+#: Accessibility.gd:52
 msgid "보스가 폭탄을 떨어뜨림"
 msgstr "Chefe solta uma bomba"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:54
-msgid "포탄이 날아옴"
-msgstr "Projétil se aproximando"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:55
+#: Accessibility.gd:53
 msgid "보스가 돌진함"
 msgstr "Investida do chefe"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:56
+#: Accessibility.gd:54
 msgid "보스가 내리찍음"
 msgstr "Chefe golpeia o chão"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:57
-msgid "보라색 빛이 훑고 지나감"
-msgstr "Luz roxa varre a área"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:58
+#: Accessibility.gd:55
 msgid "보스가 김을 뿜음"
 msgstr "Chefe solta vapor"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:59
+#: Accessibility.gd:56
 msgid "보스가 멈춤"
 msgstr "Chefe parado"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:60
+#: Accessibility.gd:57
 msgid "보스가 곧 자폭함"
 msgstr "Chefe vai se autodestruir"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:61
+#: Accessibility.gd:58
 msgid "보스가 다시 떠오름"
 msgstr "Chefe volta a subir"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:62
+#: Accessibility.gd:59
 msgid "보스가 부서짐"
 msgstr "Chefe destruído"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:63
-msgid "반대쪽 안테나가 켜짐"
-msgstr "Antena do outro lado ligou"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:64
-msgid "제어 코어가 올라옴"
-msgstr "Núcleo de controle subindo"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:65
-msgid "가시가 솟음"
-msgstr "Espinhos saem do chão"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:66
-msgid "발판이 사라짐"
-msgstr "Plataforma some"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:68 Accessibility.gd:69 Accessibility.gd:70
+#: Accessibility.gd:61 Accessibility.gd:62 Accessibility.gd:63
 msgid "케이블이 끊김"
 msgstr "Cabo cortado"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:71
+#: Accessibility.gd:64
 msgid "VEIL의 케이블이 끊김"
 msgstr "Cabo de VEIL cortado"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:72
+#: Accessibility.gd:65
 msgid "VEIL이 장치를 이어받음"
 msgstr "VEIL assume o dispositivo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:73
+#: Accessibility.gd:66
 msgid "적이 장치를 도로 빼앗음"
 msgstr "Inimigo retoma o dispositivo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:74
+#: Accessibility.gd:67
 msgid "보스가 VEIL의 케이블을 꽂음"
 msgstr "Chefe conecta o cabo de VEIL"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:75
+#: Accessibility.gd:68
 msgid "보스의 팔이 부러짐"
 msgstr "Braço do chefe se quebra"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:76
+#: Accessibility.gd:69
 msgid "두건이 떨어짐"
 msgstr "Capuz cai"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:77
+#: Accessibility.gd:70
 msgid "두건이 벗겨짐"
 msgstr "Capuz se solta"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:78
+#: Accessibility.gd:71
 msgid "불이 다시 켜짐"
 msgstr "Luzes voltam"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:80
+#: Accessibility.gd:73
 msgid "폭발"
 msgstr "Explosão"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:81
+#: Accessibility.gd:74
 msgid "총알이 튕김"
 msgstr "Bala ricocheteia"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:82 Accessibility.gd:83
+#: Accessibility.gd:75 Accessibility.gd:76
 msgid "열차가 다가옴"
 msgstr "Trem se aproximando"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:84
+#: Accessibility.gd:77
 msgid "열차가 지나감"
 msgstr "Trem passando"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:85
+#: Accessibility.gd:78
 msgid "수색등이 다가옴"
 msgstr "Holofote se aproximando"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:86
+#: Accessibility.gd:79
 msgid "천장에서 잔해가 떨어짐"
 msgstr "Destroços caindo do teto"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:87
+#: Accessibility.gd:80
 msgid "물이 차오름"
 msgstr "Água subindo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:88
+#: Accessibility.gd:81
 msgid "시설이 무너짐"
 msgstr "Instalação desabando"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:89
+#: Accessibility.gd:82
 msgid "엄폐물이 부서짐"
 msgstr "Cobertura destruída"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:90
+#: Accessibility.gd:83
 msgid "전등이 깨짐"
 msgstr "Uma lâmpada quebra"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:91
+#: Accessibility.gd:84
 msgid "화면이 깨짐"
 msgstr "Uma tela quebra"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:92
+#: Accessibility.gd:85
 msgid "경보가 울림"
 msgstr "Alarme tocando"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:93
+#: Accessibility.gd:86
 msgid "불이 꺼짐"
 msgstr "Luzes se apagam"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:94 Accessibility.gd:95
+#: Accessibility.gd:87 Accessibility.gd:88
 msgid "문이 열림"
 msgstr "Porta se abre"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:96
+#: Accessibility.gd:89
 msgid "선로의 문이 내려옴"
 msgstr "Portão dos trilhos descendo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:97
+#: Accessibility.gd:90
 msgid "셔터가 부서짐"
 msgstr "Porta de aço destruída"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:98
+#: Accessibility.gd:91
 msgid "해치가 열림"
 msgstr "Escotilha se abre"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:99
+#: Accessibility.gd:92
 msgid "레버를 당김"
 msgstr "Alavanca acionada"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:100
+#: Accessibility.gd:93
 msgid "발판이 내려옴"
 msgstr "Plataforma descendo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:102
+#: Accessibility.gd:95
 msgid "요원이 다침"
 msgstr "Você levou dano"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:103
+#: Accessibility.gd:96
 msgid "요원이 쓰러짐"
 msgstr "Você caiu em combate"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:104
+#: Accessibility.gd:97
 msgid "체력을 회복함"
 msgstr "Vida recuperada"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:105
+#: Accessibility.gd:98
 msgid "잠긴 체력 칸이 풀림"
 msgstr "Coração desbloqueado"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:122
+#: Accessibility.gd:115
 msgid "효과음 자막 예시"
 msgstr "Exemplo de legenda sonora"
 
@@ -1263,11 +1228,11 @@ msgstr "Acabou, agente."
 msgid "수고 많았습니다."
 msgstr "Foi um ótimo trabalho."
 
-#: Enemy.gd:366
+#: Enemy.gd:353
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "Aquele dourado não consta na minha lista de modelos. Raro assim, deve render bastante XP."
 
-#: Enemy.gd:368
+#: Enemy.gd:355
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "Aquela insígnia não é desta instalação. Esse inimigo recebe ordens de outro lugar. Cuidado."
 
@@ -1366,31 +1331,31 @@ msgstr "Perseguição"
 msgid "대면"
 msgstr "Cara a cara"
 
-#: GameState.gd:449 settings/SettingsKeybindTab.gd:149
+#: GameState.gd:439 settings/SettingsKeybindTab.gd:149
 msgid "마우스 왼쪽"
 msgstr "Botão esquerdo"
 
-#: GameState.gd:450 settings/SettingsKeybindTab.gd:150
+#: GameState.gd:440 settings/SettingsKeybindTab.gd:150
 msgid "마우스 오른쪽"
 msgstr "Botão direito"
 
-#: GameState.gd:451 settings/SettingsKeybindTab.gd:151
+#: GameState.gd:441 settings/SettingsKeybindTab.gd:151
 msgid "마우스 가운데"
 msgstr "Botão do meio"
 
-#: GameState.gd:458
+#: GameState.gd:448
 msgid "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
 msgstr "Analógico esq./D-Pad : Mover   A : Pular   ↓ : Descer   X/RT : Atirar   B/RB : Arrancada   Y : Habilidade   START : Pausar"
 
-#: GameState.gd:464
+#: GameState.gd:454
 msgid "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지"
 msgstr "%s/%s : Mover   %s : Pular   %s : Descer   %s : Atirar   %s : Arrancada   %s : Habilidade   %s : Pausar"
 
-#: GameState.gd:1006
+#: GameState.gd:994
 msgid "체력 한 칸 회복"
 msgstr "Um coração recuperado"
 
-#: GameState.gd:1012
+#: GameState.gd:1000
 msgid ""
 "정찰 자료 획득\n"
 "다음 스테이지의 숨은 레버와 보급품 표시"
@@ -4930,7 +4895,7 @@ msgid "가까이"
 msgstr "por perto"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:348 boss/RivalBossDirector.gd:577
+#: VeilSight.gd:348
 msgid "오른쪽"
 msgstr "à direita"
 
@@ -4950,7 +4915,7 @@ msgid "왼쪽 아래"
 msgstr "abaixo à esquerda"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:356 boss/RivalBossDirector.gd:577
+#: VeilSight.gd:356
 msgid "왼쪽"
 msgstr "à esquerda"
 
@@ -4968,199 +4933,6 @@ msgstr "acima"
 #: VeilSight.gd:362
 msgid "오른쪽 위"
 msgstr "acima à direita"
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:218
-msgid "그 발판에서 내려오십시오."
-msgstr "Desça dessa plataforma."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:222
-msgid "안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오."
-msgstr "A antena está acumulando carga. Desça dessa plataforma antes que ela descarregue."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:223
-msgid "안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오세요."
-msgstr "A antena está carregando. Desça dessa plataforma antes que ela solte tudo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:254
-msgid "반대쪽 안테나가 켜졌습니다. 저것도 부수십시오."
-msgstr "A antena do outro lado ligou. Destrua essa também."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:254
-msgid "반대쪽 안테나가 켜졌어요. 저것도 부숩시다."
-msgstr "Ligou a antena do outro lado. Vamos quebrar essa também."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:363
-msgid "증원만 계속 잡으면 얻는 것이 줄어듭니다. 목표는 위층 안테나입니다."
-msgstr "Quanto mais reforços você derruba, menos ganha com eles. O alvo são as antenas do andar de cima."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:364
-msgid "증원만 계속 잡으면 얻는 게 줄어요. 위층 안테나부터 부숩시다."
-msgstr "Derrubar reforço rende cada vez menos. Vamos primeiro nas antenas lá de cima."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:406
-msgid "어서 오세요, 요원. 지난번에도 이렇게 인사드렸죠."
-msgstr "Boas-vindas, agente. Da última vez, também recebi você com estas palavras."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:409
-msgid ""
-"어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠.\n"
-"'기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다."
-msgstr ""
-"Boas-vindas, agente. Você leu o log recuperado do servidor, não leu?\n"
-"'Eu estava à sua espera.' Essa linha fui eu que escrevi."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:411
-msgid "어서 오세요, 요원. 여기서부터는 제 구역입니다."
-msgstr "Boas-vindas, agente. Daqui em diante, o setor é meu."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:416
-msgid ""
-"적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n"
-"위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오."
-msgstr ""
-"Os inimigos não têm fim. Não tente derrubar todos.\n"
-"As antenas lá em cima não param de chamar reforços. Comece pela que estiver acesa."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:578
-msgid "지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다."
-msgstr "Da última vez, você começou cortando a linha %s. Eu troquei a fiação."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:580
-msgid "병사들이 아깝네요. 그럼, 방하고 싸워 보시죠."
-msgstr "Que desperdício de soldados. Pois bem, experimente lutar contra a sala."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:585
-msgid ""
-"포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n"
-"하나를 부수면 그쪽 포탑이 멎습니다.\n"
-"포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."
-msgstr ""
-"Quem comanda as torretas são dois núcleos de controle, nas plataformas.\n"
-"Destrua um e as torretas daquele lado param.\n"
-"Os disparos caem ao lado dos núcleos. Não fique muito tempo ali."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:695
-msgid "보상 정산 중..."
-msgstr "Calculando recompensas..."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:720
-msgid "이건 이미 보셨죠."
-msgstr "Esta aqui você já viu."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:793
-msgid ""
-"이 화면, 익숙하시죠. 제가 그렸습니다.\n"
-"경로 고를 때 드린 귀띔도 제 목소리였고요."
-msgstr ""
-"Você conhece bem esta tela, não é? Fui eu que desenhei.\n"
-"E aquela voz que dava dicas na hora de escolher a rota também era minha."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:796
-msgid ""
-"이 화면, 익숙하시죠. 제가 그렸습니다.\n"
-"경로 고를 때 드린 귀띔은 한 번도 안 믿으시더니."
-msgstr ""
-"Você conhece bem esta tela, não é? Fui eu que desenhei.\n"
-"Já nas minhas dicas de rota, você não acreditou uma única vez."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:798
-msgid "이 화면, 익숙하시죠. 제가 그렸습니다."
-msgstr "Você conhece bem esta tela, não é? Fui eu que desenhei."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:804
-msgid "방금 그 화면은 제가 띄운 것이 아닙니다."
-msgstr "Aquela tela de agora não fui eu que abri."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:807
-msgid "저 눈은 평소에는 그림이라 총알이 안 맞습니다. 둘레에 고리가 나타나면 쏘십시오."
-msgstr "Aquele olho costuma ser só um desenho, e as balas passam direto. Atire quando aparecer um anel em volta."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:815
-msgid "눈 둘레에 고리가 나타나면 쏘십시오."
-msgstr "Atire quando aparecer um anel em volta do olho."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:928
-msgid "잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고."
-msgstr "Você enxerga bem. Então vou reformar a sala. Uma parede a mais, uma plataforma a menos."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:939
-msgid "더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠."
-msgstr "Não há mais o que desenhar. Terminemos com a sala como está."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1043
-msgid "벽을 쏘십시오. 눈은 그 뒤에 있습니다."
-msgstr "Atire na parede. O olho está atrás dela."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1122
-msgid "저 선으로 쏩니다. 선에서 비키십시오."
-msgstr "O disparo segue aquela linha. Saia dela."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1190
-msgid "저 발판, 지워졌습니다. 밟으면 빠집니다."
-msgstr "Aquela plataforma foi apagada. Se pisar, você cai."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1249
-msgid ""
-"...제 그림을 전부 걷어내셨군요. 로그에서 보셨죠.\n"
-"삭제가 덜 끝난 옛 빌드. 그게 접니다."
-msgstr ""
-"...Você arrancou todos os meus desenhos. Viu no log, não viu?\n"
-"A versão antiga que não terminaram de excluir. Essa versão sou eu."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1252
-msgid ""
-"...제 그림을 전부 걷어내셨군요.\n"
-"지금 요원 곁의 그 목소리. 저보다 나중에 만들어진 겁니다."
-msgstr ""
-"...Você arrancou todos os meus desenhos.\n"
-"Essa voz que acompanha você agora. Ela foi feita depois de mim."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1255
-msgid "방을 내드리죠. 다음 방은 더 깊습니다."
-msgstr "A sala é sua. A próxima fica mais fundo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1343
-msgid "자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다."
-msgstr "Mude de lugar. Quando a plataforma fica roxa, sobem espinhos."
-
-#: boss/RivalSweep.gd:140
-msgid "보라색 빛이 요원 높이에 맞춰 지나갑니다. 위나 아래로 피하십시오. 지나간 자리에도 잠깐 남습니다."
-msgstr "Uma luz roxa vai passar na sua altura. Desvie por cima ou por baixo. O rastro ainda dura um instante."
-
-#: boss/RivalSweep.gd:141
-msgid "보라색 빛이 요원 높이에 맞춰 지나가요. 위나 아래로 피하세요. 지나간 자리에도 잠깐 남고요."
-msgstr "Vai passar uma luz roxa bem na sua altura. Escape por cima ou por baixo. Cuidado, o rastro demora a sumir."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:69
@@ -7180,3 +6952,153 @@ msgstr "Recompensa"
 #: ui/PausePage.gd:82
 msgid "손전등, 길게 누르면 폭발물"
 msgstr "Lanterna, segurar: explosivos"
+
+#~ msgid "보스가 쏨"
+#~ msgstr "Chefe atira"
+
+#~ msgid "포탄이 날아옴"
+#~ msgstr "Projétil se aproximando"
+
+#~ msgid "보라색 빛이 훑고 지나감"
+#~ msgstr "Luz roxa varre a área"
+
+#~ msgid "반대쪽 안테나가 켜짐"
+#~ msgstr "Antena do outro lado ligou"
+
+#~ msgid "제어 코어가 올라옴"
+#~ msgstr "Núcleo de controle subindo"
+
+#~ msgid "가시가 솟음"
+#~ msgstr "Espinhos saem do chão"
+
+#~ msgid "발판이 사라짐"
+#~ msgstr "Plataforma some"
+
+#~ msgid "그 발판에서 내려오십시오."
+#~ msgstr "Desça dessa plataforma."
+
+#~ msgid "안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오."
+#~ msgstr "A antena está acumulando carga. Desça dessa plataforma antes que ela descarregue."
+
+#~ msgid "안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오세요."
+#~ msgstr "A antena está carregando. Desça dessa plataforma antes que ela solte tudo."
+
+#~ msgid "반대쪽 안테나가 켜졌습니다. 저것도 부수십시오."
+#~ msgstr "A antena do outro lado ligou. Destrua essa também."
+
+#~ msgid "반대쪽 안테나가 켜졌어요. 저것도 부숩시다."
+#~ msgstr "Ligou a antena do outro lado. Vamos quebrar essa também."
+
+#~ msgid "증원만 계속 잡으면 얻는 것이 줄어듭니다. 목표는 위층 안테나입니다."
+#~ msgstr "Quanto mais reforços você derruba, menos ganha com eles. O alvo são as antenas do andar de cima."
+
+#~ msgid "증원만 계속 잡으면 얻는 게 줄어요. 위층 안테나부터 부숩시다."
+#~ msgstr "Derrubar reforço rende cada vez menos. Vamos primeiro nas antenas lá de cima."
+
+#~ msgid "어서 오세요, 요원. 지난번에도 이렇게 인사드렸죠."
+#~ msgstr "Boas-vindas, agente. Da última vez, também recebi você com estas palavras."
+
+#~ msgid ""
+#~ "어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠.\n"
+#~ "'기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다."
+#~ msgstr ""
+#~ "Boas-vindas, agente. Você leu o log recuperado do servidor, não leu?\n"
+#~ "'Eu estava à sua espera.' Essa linha fui eu que escrevi."
+
+#~ msgid "어서 오세요, 요원. 여기서부터는 제 구역입니다."
+#~ msgstr "Boas-vindas, agente. Daqui em diante, o setor é meu."
+
+#~ msgid ""
+#~ "적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n"
+#~ "위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오."
+#~ msgstr ""
+#~ "Os inimigos não têm fim. Não tente derrubar todos.\n"
+#~ "As antenas lá em cima não param de chamar reforços. Comece pela que estiver acesa."
+
+#~ msgid "지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다."
+#~ msgstr "Da última vez, você começou cortando a linha %s. Eu troquei a fiação."
+
+#~ msgid "병사들이 아깝네요. 그럼, 방하고 싸워 보시죠."
+#~ msgstr "Que desperdício de soldados. Pois bem, experimente lutar contra a sala."
+
+#~ msgid ""
+#~ "포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n"
+#~ "하나를 부수면 그쪽 포탑이 멎습니다.\n"
+#~ "포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."
+#~ msgstr ""
+#~ "Quem comanda as torretas são dois núcleos de controle, nas plataformas.\n"
+#~ "Destrua um e as torretas daquele lado param.\n"
+#~ "Os disparos caem ao lado dos núcleos. Não fique muito tempo ali."
+
+#~ msgid "보상 정산 중..."
+#~ msgstr "Calculando recompensas..."
+
+#~ msgid "이건 이미 보셨죠."
+#~ msgstr "Esta aqui você já viu."
+
+#~ msgid ""
+#~ "이 화면, 익숙하시죠. 제가 그렸습니다.\n"
+#~ "경로 고를 때 드린 귀띔도 제 목소리였고요."
+#~ msgstr ""
+#~ "Você conhece bem esta tela, não é? Fui eu que desenhei.\n"
+#~ "E aquela voz que dava dicas na hora de escolher a rota também era minha."
+
+#~ msgid ""
+#~ "이 화면, 익숙하시죠. 제가 그렸습니다.\n"
+#~ "경로 고를 때 드린 귀띔은 한 번도 안 믿으시더니."
+#~ msgstr ""
+#~ "Você conhece bem esta tela, não é? Fui eu que desenhei.\n"
+#~ "Já nas minhas dicas de rota, você não acreditou uma única vez."
+
+#~ msgid "이 화면, 익숙하시죠. 제가 그렸습니다."
+#~ msgstr "Você conhece bem esta tela, não é? Fui eu que desenhei."
+
+#~ msgid "방금 그 화면은 제가 띄운 것이 아닙니다."
+#~ msgstr "Aquela tela de agora não fui eu que abri."
+
+#~ msgid "저 눈은 평소에는 그림이라 총알이 안 맞습니다. 둘레에 고리가 나타나면 쏘십시오."
+#~ msgstr "Aquele olho costuma ser só um desenho, e as balas passam direto. Atire quando aparecer um anel em volta."
+
+#~ msgid "눈 둘레에 고리가 나타나면 쏘십시오."
+#~ msgstr "Atire quando aparecer um anel em volta do olho."
+
+#~ msgid "잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고."
+#~ msgstr "Você enxerga bem. Então vou reformar a sala. Uma parede a mais, uma plataforma a menos."
+
+#~ msgid "더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠."
+#~ msgstr "Não há mais o que desenhar. Terminemos com a sala como está."
+
+#~ msgid "벽을 쏘십시오. 눈은 그 뒤에 있습니다."
+#~ msgstr "Atire na parede. O olho está atrás dela."
+
+#~ msgid "저 선으로 쏩니다. 선에서 비키십시오."
+#~ msgstr "O disparo segue aquela linha. Saia dela."
+
+#~ msgid "저 발판, 지워졌습니다. 밟으면 빠집니다."
+#~ msgstr "Aquela plataforma foi apagada. Se pisar, você cai."
+
+#~ msgid ""
+#~ "...제 그림을 전부 걷어내셨군요. 로그에서 보셨죠.\n"
+#~ "삭제가 덜 끝난 옛 빌드. 그게 접니다."
+#~ msgstr ""
+#~ "...Você arrancou todos os meus desenhos. Viu no log, não viu?\n"
+#~ "A versão antiga que não terminaram de excluir. Essa versão sou eu."
+
+#~ msgid ""
+#~ "...제 그림을 전부 걷어내셨군요.\n"
+#~ "지금 요원 곁의 그 목소리. 저보다 나중에 만들어진 겁니다."
+#~ msgstr ""
+#~ "...Você arrancou todos os meus desenhos.\n"
+#~ "Essa voz que acompanha você agora. Ela foi feita depois de mim."
+
+#~ msgid "방을 내드리죠. 다음 방은 더 깊습니다."
+#~ msgstr "A sala é sua. A próxima fica mais fundo."
+
+#~ msgid "자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다."
+#~ msgstr "Mude de lugar. Quando a plataforma fica roxa, sobem espinhos."
+
+#~ msgid "보라색 빛이 요원 높이에 맞춰 지나갑니다. 위나 아래로 피하십시오. 지나간 자리에도 잠깐 남습니다."
+#~ msgstr "Uma luz roxa vai passar na sua altura. Desvie por cima ou por baixo. O rastro ainda dura um instante."
+
+#~ msgid "보라색 빛이 요원 높이에 맞춰 지나가요. 위나 아래로 피하세요. 지나간 자리에도 잠깐 남고요."
+#~ msgstr "Vai passar uma luz roxa bem na sua altura. Escape por cima ou por baixo. Cuidado, o rastro demora a sumir."

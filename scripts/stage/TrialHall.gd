@@ -18,6 +18,7 @@ var _other: float = 0.0                  # 옛 VEIL 이 말하고 있는 남은 
 var _duck: float = 0.0                   # 음악을 낮춘 정도(dB)
 var _duck_to: float = 0.0
 var _thaw: Tween = null                  # 느린 화면이 풀리는 중
+var _frost: int = 0                      # 몇 번째로 건 느린 화면인가
 
 # ─── 물려받은 쪽이 채우는 것 ───
 
@@ -56,16 +57,22 @@ func quake(px: float, secs: float) -> void:
 	host.quake(px, secs, _t)
 
 # 잠깐 멈춰 맞은 느낌을 싣고, 이어서 slow 배의 빠르기로 long 초 동안 보여 준 다음 풀어 준다. 초는 모두 실제 시간이다.
+# 앞에 건 것이 남아 있으면 끊고 새로 시작한다. 요원이 방금 맞아 느려져 있던 것도 같다. 남겨 두면 그쪽이 도중에 속도를 되돌려 큰 박자가 짧아진다.
 func freeze(secs: float, slow: float = 1.0, long: float = 0.0) -> void:
 	if falling:
 		return
+	_frost += 1
+	var mine: int = _frost
+	if _thaw != null:
+		_thaw.kill()
+	host.player.call("cancel_hit_slowmo")
 	Engine.time_scale = 0.04
-	if not await _beat(secs) or falling:
+	if not await _beat(secs) or falling or mine != _frost:
 		return
 	Engine.time_scale = slow
 	if long <= 0.0:
 		return
-	if not await _beat(long) or falling:
+	if not await _beat(long) or falling or mine != _frost:
 		return
 	_thaw = host.create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_thaw.tween_property(Engine, "time_scale", 1.0, 0.30)

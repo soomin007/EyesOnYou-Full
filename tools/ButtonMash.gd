@@ -275,8 +275,6 @@ func _assist(sc: Node) -> void:
 	elif r < 0.70:
 		note("적을 친다")
 		var done: Dictionary = {}
-		for w in get_tree().get_nodes_in_group("drawn_wall"):
-			w.call("hit_by_bullet")
 		for g in ["enemy", "boss", "boss_hittable"]:
 			for n in get_tree().get_nodes_in_group(g):
 				if done.has(n) or not n.has_method("take_damage") or n.is_queued_for_deletion():

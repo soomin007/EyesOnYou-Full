@@ -255,8 +255,7 @@ func _build_player() -> void:
 	player = CharacterBody2D.new()
 	player.set_script(load("res://scripts/Player.gd"))
 	player.collision_layer = 2
-	# 마스크 1(월드) + 8(14-1 P3 그려진 벽 · 요원과 내 탄만 막는 전용 레이어 · scripts/boss/DrawnWall.gd).
-	player.collision_mask = 1 | 8
+	player.collision_mask = 1
 	var col := CollisionShape2D.new()
 	col.name = "Collision"
 	var shape := RectangleShape2D.new()
@@ -398,12 +397,6 @@ func _input(event: InputEvent) -> void:
 	if sentinel_director != null:
 		sentinel_director._boss_intro_input(event)
 
-# ─── 14-1 라이벌 보스전. 상태기는 scripts/boss/RivalBossDirector.gd(2026-09-11 분리) ───
-# rival_boss 맵(route_core_recovery)에서 StageClear._build_goal 이 디렉터를 생성해 자식으로 붙인다. 디렉터에 닿는 자리:
-# StageWaves 의 _spawn_enemy(p1_trickle 수확 체감), _on_enemy_killed(페이즈 전환), _can_arena_clear(_rival_hold),
-# StageSubtitles._show_veil_subtitle(P3 억압), 아래 _process(_tick_p3_camp).
-var rival_director: RivalBossDirector = null
-
 @warning_ignore("unused_private_class_variable")   # 모듈이 host._enemies_remaining 로 쓴다
 var _enemies_remaining: int = 0  # ARENA enemy_clear 카운트
 
@@ -511,8 +504,6 @@ func _process(delta: float) -> void:
 	night.tick(delta)
 	hall.tick(delta)
 	waves.tick_ambushes()
-	if rival_director != null:
-		rival_director._tick_p3_camp(delta)
 	terrain._tick_hide_zone()
 	_follow_floor(delta)
 	_tick_lift(delta)
@@ -653,9 +644,6 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 func _tell(line: String, secs: float, about: Variant = null, how: Dictionary = {}) -> void:
 	subtitles.tell(line, secs, about, how)
 
-func _show_rival_subtitle(message: String, duration: float) -> void:
-	subtitles._show_rival_subtitle(message, duration)
-
 func _purge_subtitles() -> void:
 	subtitles._purge_subtitles()
 
@@ -680,20 +668,11 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 func _can_arena_clear() -> bool:
 	return waves._can_arena_clear()
 
-func _new_wave_telegraph(lifetime: float, pos: Vector2) -> Node2D:
-	return waves._new_wave_telegraph(lifetime, pos)
-
 func request_caller_summon(caller: Node2D) -> void:
 	waves.request_caller_summon(caller)
 
 func gate_blocks_sound(x0: float, x1: float) -> bool:
 	return mid_gate.blocks_sound(x0, x1)
-
-func _dir_from_str(s: String) -> Vector2:
-	return terrain._dir_from_str(s)
-
-func _spawn_toggleable_spike(center_x: float, w: float, base_y: float, dmg: int = 1) -> Node2D:
-	return terrain._spawn_toggleable_spike(center_x, w, base_y, dmg)
 
 func _debris_mark_platforms() -> Array:
 	return gimmicks._debris_mark_platforms()
@@ -701,17 +680,11 @@ func _debris_mark_platforms() -> Array:
 func _run_glitch(duration: float, peak: float) -> void:
 	rival_marks._run_glitch(duration, peak)
 
-func _rival_interference_flash(layer: CanvasLayer) -> void:
-	rival_marks._rival_interference_flash(layer)
-
 func _break_rival_lock(count: int) -> void:
 	rival_marks._break_rival_lock(count)
 
 func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	rival_marks._play_rival_lock_beat(act_num, tries_left)
-
-func _build_goal_position() -> void:
-	stage_clear._build_goal_position()
 
 func _show_clear_banner(lines: Array, veil_line: String) -> void:
 	stage_clear._show_clear_banner(lines, veil_line)
