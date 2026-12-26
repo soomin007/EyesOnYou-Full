@@ -1263,11 +1263,11 @@ msgstr "Es ist vorbei, Agent."
 msgid "수고 많았습니다."
 msgstr "Das war gute Arbeit."
 
-#: Enemy.gd:349
+#: Enemy.gd:366
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "Dieses goldene Modell steht nicht auf meiner Liste. So selten, wie es ist, bringt es bestimmt viel XP."
 
-#: Enemy.gd:351
+#: Enemy.gd:368
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "Dieses Abzeichen gehört nicht zur Anlage. Der Gegner erhält seine Befehle von woanders. Vorsicht."
 
@@ -2393,7 +2393,7 @@ msgstr "Patrouillenweg"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:466
-msgid "외벽을 따라 난 순찰 도로. 망루마다 경계등이 바닥을 비춘다."
+msgid "외벽을 따라 난 순찰 도로. 망루마다 탐조등이 바닥을 비춘다."
 msgstr "Eine Straße entlang der Außenmauer. Von jedem Wachturm aus tastet ein Suchlicht den Boden ab."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
@@ -5447,27 +5447,27 @@ msgstr "In Ordnung. Von den Geschütztürmen und Zügen lasse ich die Finger."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "Auch ich habe mit einem einzigen Zug angefangen."
 
-#: cut/CutRoom.gd:40
+#: cut/CutRoom.gd:44
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "Wie an der Station übergeben, steuere ich diesen Geschützturm. Ich gebe Ihnen Deckung."
 
-#: cut/CutRoom.gd:40
+#: cut/CutRoom.gd:44
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "Sie haben ihn mir an der Station überlassen, also übernehme ich diesen Geschützturm. Ich gebe Ihnen Deckung."
 
-#: cut/CutRoom.gd:41
+#: cut/CutRoom.gd:45
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "Sie haben den Anschlusskasten an der Station gekappt, also kann niemand diesen Geschützturm steuern."
 
-#: cut/CutRoom.gd:41
+#: cut/CutRoom.gd:45
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "Sie haben den Kasten an der Station gekappt, jetzt steuert diesen Geschützturm niemand mehr."
 
-#: enemy/ShieldBehavior.gd:209
+#: enemy/ShieldBehavior.gd:217
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "Gegen diese Schildwache helfen keine Explosionen. Gehen Sie um sie herum und schießen Sie von hinten."
 
-#: enemy/ShieldBehavior.gd:233
+#: enemy/ShieldBehavior.gd:241
 msgid "무효"
 msgstr "Immun"
 
@@ -5587,15 +5587,31 @@ msgstr "Vorsicht bei Wachen, die rot flimmern. Die sind nicht, was sie scheinen.
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "Vor dem Tor sind gelbe Linien. Schalten Sie nur die Wachen dazwischen aus, dann geht es auf."
 
+#: maps/MapsGarage.gd:70
+msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다."
+msgstr "Wenn Sie auf den Kasten schießen, kann ich das Licht wieder ausschalten."
+
+#: maps/MapsGarage.gd:70
+msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요."
+msgstr "Schießen Sie auf den Kasten, dann mache ich das Licht wieder aus."
+
+#: maps/MapsGarage.gd:71
+msgid "불을 끄겠습니다."
+msgstr "Ich schalte das Licht aus."
+
+#: maps/MapsGarage.gd:71
+msgid "불을 끌게요."
+msgstr "Ich mache das Licht aus."
+
 #: maps/MapsHazard.gd:237
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Der Hebel für die Tür ist dort auf der Plattform. Steigen Sie hinauf und legen Sie ihn um."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "Der Geschützturm wird über ein Kabel gesteuert. Schießen Sie auf den Anschlusskasten darunter."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "Der Geschützturm hängt an einem Kabel. Schießen Sie auf den Kasten darunter."
 
@@ -5619,25 +5635,37 @@ msgstr "Ich habe den Geschützturm übernommen. Den Scharfschützen gegenüber s
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "Der Geschützturm hört jetzt auf mich. Um den Scharfschützen drüben kümmere ich mich."
 
-#: maps/MapsOutskirts.gd:231
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
+msgstr "Auch der Suchscheinwerfer hängt an einem Kabel. Schießen Sie auf den Kasten dort."
+
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
+msgstr "Der Suchscheinwerfer läuft auch über Kabel. Schießen Sie auf den Kasten da."
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+msgid "탐조등으로 저격수의 눈을 비추겠습니다."
+msgstr "Ich blende den Scharfschützen mit dem Suchscheinwerfer."
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+msgid "탐조등으로 저격수의 눈을 비출게요."
+msgstr "Ich leuchte dem Scharfschützen direkt in die Augen."
+
+#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:613
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie das Suchlicht, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "Ich schieße den Schildwachen mit dem Geschützturm in den Rücken."
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "Die Schildwachen erwische ich mit dem Turm von hinten."
 
-#: maps/MapsOutskirts.gd:483
+#: maps/MapsOutskirts.gd:493
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Von oben fallen ständig Trümmer. Sehen Sie am Boden einen Schatten, gehen Sie dort weg."
-
-#: maps/MapsOutskirts.gd:589
-msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
-msgstr "Erwischt Sie eines der Suchlichter, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 
 #: maps/MapsSubway.gd:238
 msgid "신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오."
@@ -5672,32 +5700,32 @@ msgid "앞에 있는 레버를 당기면 잠긴 문이 열립니다."
 msgstr "Der Hebel dort vorn öffnet die verriegelte Tür."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:51
+#: night/NightAlarm.gd:53
 msgid "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다."
 msgstr "Die Wache funkt. Schalten Sie sie vorher aus, dann kommt keine Verstärkung."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:113
+#: night/NightAlarm.gd:123
 msgid "들켰습니다. 5초만 버티십시오. 제가 불을 다시 끄겠습니다."
 msgstr "Sie wurden entdeckt. Halten Sie 5 Sekunden durch. Ich lösche das Licht wieder."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:114
+#: night/NightAlarm.gd:124
 msgid "들켰습니다. 10초만 버티십시오. 제가 불을 다시 끄겠습니다."
 msgstr "Sie wurden entdeckt. Halten Sie 10 Sekunden durch. Ich lösche das Licht wieder."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:143
+#: night/NightAlarm.gd:153
 msgid "밝으면 방탄조끼의 틈이 보입니다. 이제 앞에서 쏘아도 한 발이면 됩니다."
 msgstr "Bei Licht sieht man die Lücken der Weste. Jetzt reicht auch von vorn ein Schuss."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:173
+#: night/NightAlarm.gd:171
 msgid "불을 껐습니다. 지금 그 자리를 벗어나십시오."
 msgstr "Das Licht ist aus. Verlassen Sie jetzt diese Stelle."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:211
+#: night/NightAlarm.gd:225
 msgid "VEIL이 불을 끄는 중"
 msgstr "VEIL löscht das Licht"
 
@@ -6727,62 +6755,62 @@ msgid "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 �
 msgstr "Das Tor geht nur auf, wenn der Scanstrahl vorbeizieht. Einfach dem Strahl hinterher."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:279
+#: stage/StageNight.gd:281
 msgid "다시 연결됐습니다. 이제 보입니다."
 msgstr "Verbindung wiederhergestellt. Ich kann wieder sehen."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:290
+#: stage/StageNight.gd:292
 msgid "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오."
 msgstr "Störsender voraus. In seiner Nähe reißt unsere Verbindung ab. Zerstören Sie ihn zuerst."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:452
+#: stage/StageNight.gd:466
 msgid "보입니다. 이제 겨눌 수 있습니다."
 msgstr "Ich sehe sie. Jetzt kann ich zielen."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:501
+#: stage/StageNight.gd:515
 msgid "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다."
 msgstr "Eine andere Wache hat die gefallene entdeckt. Sie wird dort bald suchen."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:522
+#: stage/StageNight.gd:536
 msgid "저 윤곽은 제가 그린 것이 아닙니다."
 msgstr "Diesen Umriss habe ich nicht gezeichnet."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:548
+#: stage/StageNight.gd:562
 msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주십시오."
 msgstr "Ich öffne die Tür. Sichern Sie die Umgebung, während sie aufgeht."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:704
+#: stage/StageNight.gd:718
 msgid "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다."
 msgstr "Die Weste stoppt Kugeln von vorn. Von hinten genügt ein Schuss."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:873
+#: stage/StageNight.gd:887
 msgid "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
 msgstr "Die Wache kehrt Ihnen den Rücken zu. Aus nächster Nähe hört den Schuss niemand."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1011
+#: stage/StageNight.gd:1029
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
 msgstr "Die Wache hat ein Geräusch gehört und kommt prüfen. Räumen Sie die Stelle."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1014
+#: stage/StageNight.gd:1032
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Schießen Sie auf den Bildschirm, wird es dunkel. Allerdings klirrt es dabei."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1016
+#: stage/StageNight.gd:1034
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Schießen Sie auf die Lampe, wird es dunkel. Allerdings klirrt es dabei."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1018
+#: stage/StageNight.gd:1036
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
 msgstr "Ich höre Schritte, kann aber nichts sehen. Leuchten Sie mit der Taschenlampe hin."
 

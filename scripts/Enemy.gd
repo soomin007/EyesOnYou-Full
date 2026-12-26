@@ -105,7 +105,8 @@ var alert: bool:
 var stairs: Flight.Feet = Flight.Feet.new()      # 계단을 딛는 발. 계단이 있는 방에서만 일한다
 var lantern: bool = false            # 손전등을 켜고 있는가(StageNight). 켜면 총을 수평으로 들고 비춘다
 var calling: bool = false            # 무전을 치고 있는가(NightAlarm)
-var glared: bool = false             # 탐조등이 스쳐 눈이 부신가(NightRail). 팔로 눈을 가린다
+var glared: bool = false             # 탐조등에 눈이 부신가(NightRail, dazzle). 팔로 눈을 가린다
+var reels: bool = false              # 그 빛이 얼굴에 쏟아져 아무것도 하지 못하는가(dazzle). 열차의 등이 스친 경비는 걷던 길을 계속 걷는다
 var lantern_tilt: float = 0.0        # 손전등이 위아래로 기운 각(라디안, 아래가 양수)
 var gaze: float:
 	get: return senses.gaze() if senses != null and behavior.wakes else 0.0
@@ -260,11 +261,27 @@ func _physics_process(delta: float) -> void:
 		_update_disguise()
 	if behavior.wakes:
 		senses.tick(delta, find_player())
-	behavior.tick(delta)
+	elif reels:
+		senses.dazed -= delta
+	if reels and senses.dazed <= 0.0:
+		reels = false
+		glared = false
+	if reels:
+		behavior.reel(delta)
+	else:
+		behavior.tick(delta)
 	_check_touch_player()
 
+# 센 불빛이 얼굴에 닿는다(CutLight). 비추는 쪽이 매 틱 부르고, 빛이 떠난 뒤에도 secs 동안은 앞을 보지 못한다.
+# from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다. 눈을 가린 적에게는 부딪쳐도 다치지 않는다.
+func dazzle(secs: float, from_x: float) -> void:
+	glared = true
+	reels = true
+	senses.dazed = maxf(senses.dazed, secs)
+	dir = 1 if from_x > global_position.x else -1
+
 func _check_touch_player() -> void:
-	if harmless or touch_cd > 0.0 or NightRules.on or not behavior.can_touch():
+	if harmless or reels or touch_cd > 0.0 or NightRules.on or not behavior.can_touch():
 		return
 	var player := find_player()
 	if player == null or not behavior.touches(player):

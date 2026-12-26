@@ -107,7 +107,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "phone_words", "held_gun"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3181,6 +3181,167 @@ func _held_gun_case() -> void:
 			_check("%s" % ("끊은 판: 까닭을 한 번 말한다" if how == 2 else "정하지 않은 판: 아무 말도 하지 않는다"), said == (how == 2))
 		stage.queue_free()
 		await _frames(3)
+
+# 감시탑의 탐조등. 접속함을 끊은 등은 요원을 찾지 않고 저격수의 눈을 가린다. 끊지 않은 등과 빛이 닿지 않는 저격수는 예전 그대로다.
+func _cable_light_case() -> void:
+	var stage: Stage = await _boot("route_watchtower", 2) as Stage
+	var room := stage.hall as CutRoom
+	_check("탐조등 셋 가운데 둘에 접속함이 달려 있다", room != null and room.devices.size() == 2 and get_tree().get_nodes_in_group("searchlight").size() == 3)
+	if room == null:
+		stage.queue_free()
+		return
+	var light := room.devices[0] as CutLight
+	var p: Player = stage.player as Player
+	var near: Enemy = _sniper_at(Vector2(1150.0, 1872.0))
+	var left: Enemy = _sniper_at(Vector2(120.0, 1442.0))
+	p.set_physics_process(false)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Enemy).behavior.id == "patrol":
+			GameState.player_hp = 3
+			p.global_position = (e as Enemy).global_position
+			for i in 40:
+				(e as Enemy).dazzle(0.1, 0.0)
+				await _ticks(1)
+			_check("눈을 가린 경비에게는 부딪쳐도 다치지 않는다", GameState.player_hp == 3, str(GameState.player_hp))
+			p.global_position = (e as Enemy).global_position
+			await _ticks(40)
+			_check("눈을 뜬 경비에게 부딪치면 다친다", GameState.player_hp < 3, str(GameState.player_hp))
+			break
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Enemy).behavior.id != "sniper":
+			(e as Enemy).queue_free()
+	p.global_position = Vector2(620.0, 1983.0)
+	GameState.player_hp = 3
+	var aimed: bool = false
+	for i in 300:
+		await _ticks(1)
+		if near.behavior.is_telegraphing():
+			aimed = true
+			break
+	_check("끊기 전에는 저격수가 요원을 겨눈다", aimed and not light.ours)
+	for i in 3:
+		light.box.take_damage(1, 1)
+		await _ticks(4)
+	_check("세 번 맞으면 등이 꺼진다", light.box.done and light.lamp.held and not light.ours)
+	await _ticks(100)
+	_check("VEIL이 탐조등을 이어받아 저격수의 눈을 비춘다", light.ours and light.foe == near and light.lit and near.reels)
+	_check("이어받은 등은 피해야 할 빛이 아니다", get_tree().get_nodes_in_group("searchlight").size() == 2)
+	var shots: int = near.behavior.shots
+	aimed = false
+	for i in 420:
+		await _ticks(1)
+		aimed = aimed or near.behavior.is_telegraphing()
+	_check("빛을 받는 저격수는 겨누지도 쏘지도 못한다", not aimed and near.behavior.shots == shots)
+	p.global_position = Vector2(1195.0, 1830.0)
+	await _ticks(90)
+	_check("이어받은 빛에 들어가도 들키지 않는다", int(stage.gimmicks._searchlight_reinforced) == 0)
+	p.global_position = Vector2(560.0, 1543.0)
+	shots = left.behavior.shots
+	await _ticks(420)
+	_check("빛이 닿지 않는 저격수는 그대로 쏜다", left.behavior.shots > shots, str(left.behavior.shots - shots))
+	p.global_position = Vector2(620.0, 403.0)
+	for i in 3:
+		GameState.player_hp = 99
+		await _ticks(480)
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if (e as Enemy).behavior.id == "shield":
+				(e as Enemy).queue_free()
+	_check("끊지 않은 등은 요원을 찾고, 등을 이어받은 방에는 경비가 하나까지만 온다", int(stage.gimmicks._searchlight_reinforced) == 1, str(stage.gimmicks._searchlight_reinforced))
+	stage.queue_free()
+	await _frames(3)
+
+# 외곽 순찰로의 경계등 둘. 멀리 지나온 저격수는 비추지 않고, 그럴 때는 저격수를 비추겠다고 말하지도 않는다. 가까이 덤비는 경비는 어느 등이든 눈을 가린다.
+func _cable_yard_case() -> void:
+	GameState.explained = []
+	var stage: Stage = await _boot("route_perimeter", 2) as Stage
+	var room := stage.hall as CutRoom
+	_check("경계등 둘에 모두 접속함이 달려 있다", room != null and room.devices.size() == 2)
+	if room == null or room.devices.size() < 2:
+		stage.queue_free()
+		return
+	var near := room.devices[0] as CutLight
+	var far := room.devices[1] as CutLight
+	var p: Player = stage.player as Player
+	var sniper: Enemy = _sniper_at(Vector2(1680.0, 448.0))
+	var guard: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if absf((e as Enemy).global_position.x - 3200.0) < 60.0:
+			guard = e as Enemy
+	p.set_physics_process(false)
+	GameState.player_hp = 99
+	p.global_position = Vector2(2780.0, 467.0)
+	await _real(5.0)                    # 들어서며 하는 말이 끝나기를 기다린다
+	for i in 3:
+		far.box.take_damage(1, -1)
+		await _ticks(4)
+	await _ticks(100)
+	_check("멀리 지나온 저격수는 비추지 않고, 비추겠다고 말하지도 않는다", far.ours and far.foe != sniper and not GameState.knows("cut_blind"))
+	p.global_position = Vector2(2860.0, 599.0)
+	await _ticks(90)
+	_check("출구 앞의 경비가 눈을 가린다", guard != null and far.foe == guard and guard.reels)
+	p.global_position = Vector2(1120.0, 457.0)
+	await _ticks(200)
+	_check("이 방에서 스스로 끊어 본 사람에게는 다음 접속함 앞에서 쏘라고 하지 않는다", near.cue() and not GameState.knows("cut_light"))
+	for i in 3:
+		near.box.take_damage(1, 1)
+		await _ticks(4)
+	await _ticks(160)
+	_check("가까이 온 망루의 저격수는 눈을 가리고, VEIL이 그렇게 말한다", sniper.reels and GameState.knows("cut_blind"))
+	_check("두 등은 한 얼굴에 모이지 않는다", near.foe != null and far.foe != null and near.foe != far.foe and sniper in [near.foe, far.foe])
+	stage.queue_free()
+	await _frames(3)
+
+# 지하 주차장의 조명. 접속함을 뜯으면 켜져 있던 불이 꺼지고, 그 뒤로는 무전을 끝까지 쳐도 불도 증원도 없다. 쓰러졌다가 다시 서도 그대로다.
+func _cable_lamps_case() -> void:
+	GameState.explained = []
+	var stage: Stage = await _dark_room()
+	var p: Player = stage.player as Player
+	var room: StageNight = stage.night
+	var g := room.cord as CutLamps
+	_check("어두운 방에 조명의 접속함이 하나 있다", g != null and (stage.hall as CutRoom).devices.size() == 1 and _hung(room) > 0)
+	if g == null:
+		stage.queue_free()
+		return
+	await _dark_act(p, stage._map_data["night"]["acts"], 1)
+	p.global_position.y = 600.0
+	await _real(0.8)
+	_check("들키기 전에는 접속함을 쏘라고 하지 않는다", not GameState.knows("cut_lamps") and g.cable.rush == 0.0)
+	room.alarm._raise(p)
+	await _real(0.6)
+	_check("불이 켜지면 케이블에 빛이 몰리고, 접속함을 쏘라고 한다", room.alarm.on and g.cable.rush > 0.9 and GameState.knows("cut_lamps"), "%.2f" % g.cable.rush)
+	for i in 3:
+		g.box.take_damage(1, 1)
+		await _ticks(4)
+	_check("뜯기기만 해서는 아직 불이 켜져 있다", g.box.done and room.alarm.on and not g.ours)
+	for i in 200:
+		await _ticks(1)
+		if g.ours:
+			break
+	var near: Array = room.living().filter(func(e: Enemy) -> bool: return e.on_screen(-40.0))
+	_check("VEIL이 조명을 이어받으면 켜져 있던 불과 매달린 등이 모두 꺼진다", room.unlit and not room.alarm.on and _hung(room) == 0 and room.alarm._due.is_empty(), "켜진 등 %d" % _hung(room))
+	_check("그 순간 눈앞의 경비는 모두 눈을 가린다", not near.is_empty() and near.all(func(e: Enemy) -> bool: return e.reels), "경비 %d" % near.size())
+	await _real(CutLamps.BLIND + 0.4)
+	_check("눈을 뜬 경비는 요원을 놓쳤다", room.living().all(func(e: Enemy) -> bool: return not e.reels) and not room.living().any(func(e: Enemy) -> bool: return e.senses.engaged()))
+	var rang: int = room.alarm.times
+	var had: int = room.living().size()
+	room.alarm._raise(p)
+	await _real(2.2)
+	_check("다음 무전은 헛일이다. 불도 켜지지 않고 증원도 오지 않는다", not room.alarm.on and room.alarm.times == rang and room.living().size() <= had, "경비 %d → %d" % [had, room.living().size()])
+	_die_now()
+	await _real(1.2)
+	_check("쓰러졌다가 다시 서도 조명은 VEIL의 것이다", room.unlit and g.ours and _hung(room) == 0)
+	stage.queue_free()
+	await _frames(3)
+
+# 아직 켜져 있는 매달린 등의 수
+func _hung(room: StageNight) -> int:
+	return room.lamps.filter(func(l: NightLamp) -> bool: return l.lit).size()
+
+func _sniper_at(at: Vector2) -> Enemy:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Enemy).behavior.id == "sniper" and (e as Enemy).global_position.distance_to(at) < 40.0:
+			return e as Enemy
+	return null
 
 # 점프에는 키가 여럿 묶여 있다. 하나를 누르고 있는 채로 다른 키를 눌러도 뛰어야 한다. 전에는 W 를 누른 채 누른 Space 가 먹지 않았다(2026-12-26 사용자).
 func _two_keys_case() -> void:

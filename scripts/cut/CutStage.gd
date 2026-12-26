@@ -90,6 +90,16 @@ func reach(at: Vector2) -> void:
 	FxLight.flash(at, CutCable.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)
 	Fx.shockwave(host, at, 90.0, CutCable.CYAN)
 
+# 장치로 나가는 케이블(CutCable.out)의 접속함이 뜯겼다. VEIL 이 빠진 끝에 제 빛을 흘려 넣고, 그 빛이 장치에 닿으면 참을 준다.
+# 그사이에 방이 없어졌으면 거짓이다.
+func refill(b: CutBox, line: CutCable) -> bool:
+	on_cut(b, line)
+	await reach(b.home + Vector2(0.0, -CutBox.SIZE.y * 0.5))
+	if not host.is_inside_tree():
+		return false
+	await line.feed(CutCable.CYAN)
+	return host.is_inside_tree()
+
 # 접속함과 장치가 떨어져 있으면, 소켓에 닿은 빛이 거기에서 장치까지 한 번 더 뻗는다.
 func pass_on(from: Vector2, to: Vector2) -> void:
 	var r := CutReach.new()

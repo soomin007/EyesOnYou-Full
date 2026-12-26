@@ -135,6 +135,13 @@ func tick(delta: float) -> void:
 	e.flip_visual(e.dir < 0)
 	e.walk()
 
+func reel(delta: float) -> void:
+	if is_telegraphing():
+		e.untint()
+	state = State.ROAMING
+	fire_armed = false
+	super(delta)
+
 # ─── 상태별 ───
 
 func _tick_roaming(delta: float, p: Node2D) -> void:

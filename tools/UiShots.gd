@@ -1816,7 +1816,7 @@ func _job(id: String) -> void:
 				p.reset_physics_interpolation()
 			await _frames(40)
 			s.call("_purge_subtitles")
-			s.call("_show_veil_subtitle", "경계등이 바닥을 훑습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다.", 6.0)
+			s.call("_show_veil_subtitle", "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오.", 6.0)
 			await _frames(70)
 			await _save(id)
 			await _clean(s)

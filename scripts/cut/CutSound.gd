@@ -46,7 +46,7 @@ func _loudest(ear: Vector2, tint: Color) -> Array:
 	if stage.hushed():
 		return best
 	for c in _cables:
-		if c.alive and c.tint == tint:
+		if c.lit() and c.tint == tint:
 			best = _louder(best, ear, _beside(c.path, ear), c.rush)
 	if tint == CutCable.CYAN:
 		for g in _guns:

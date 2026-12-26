@@ -20,6 +20,7 @@ extends Node
 #                                       자리 뒤에 ~20 을 붙이면 걸어 다니는 적 하나를 요원의 20px 오른쪽에 함께 세운다. 두 몸이 엇갈리는 모습을 볼 때 쓴다
 #   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
 #   SHOT_RUN=lit 또는 dark        도전 방의 시작 판을 밟은 뒤를 찍는다. lit 은 막과 문만 걷고 어둠은 덮지 않는다. dark 는 어둠까지 덮고 요원을 찍을 자리에 세운다
+#   SHOT_CUT=1                    방의 접속함을 모두 끊고 VEIL 이 장치를 이어받은 다음에 찍는다
 #   SHOT_SEAMS=1                  구운 방에서 가까운 것만 남기고 그 뒤에 자홍색 판을 깐다. 벽과 벽 사이가 벌어지면 자홍색 줄이 비친다(bake.py seams)
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
@@ -147,6 +148,13 @@ func _shoot(j: Dictionary) -> void:
 				(p0 as Node2D).reset_physics_interpolation()
 	if _watch != null:
 		_watch.set("on", false)
+	if OS.get_environment("SHOT_CUT") == "1":
+		for i in 3:
+			get_tree().call_group("cut_box", "take_damage", 1, 1)
+			for k in 4:
+				await get_tree().physics_frame
+		for i in 220:
+			await get_tree().physics_frame
 	if str(j["at"]).begins_with("!"):
 		await _shoot_stands(stage, "%s_s%d" % [rid, seg], str(j["at"]).substr(1))
 		return
@@ -222,7 +230,7 @@ func _shoot_stands(stage: Node, head: String, want: String) -> void:
 		if c is CanvasLayer and not _hud:
 			(c as CanvasLayer).visible = false
 	for e in get_tree().get_nodes_in_group("enemy"):
-		e.set("harmless", true)
+		e.set("harmless", OS.get_environment("SHOT_CUT") != "1")      # 이어받은 장치가 하는 일을 볼 때는 적도 하던 대로 둔다
 		if not _actors:
 			(e as CanvasItem).visible = false
 	var spots: PackedStringArray = want.split("+")
