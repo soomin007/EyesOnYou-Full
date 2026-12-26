@@ -107,7 +107,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "phone_words"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3218,6 +3218,43 @@ func _veil_call_case() -> void:
 	_check("머리 위의 적은 말로 알린다", heard.size() == 2 and str(heard[-1]).contains(Loc.t("위쪽")), str(heard))
 	Engine.time_scale = 1.0
 	stage.queue_free()
+	await get_tree().process_frame
+
+# 폰의 자막은 한 줄이 스무 글자쯤이다(배율 1.1, 양옆에 단추). 방에 들어서자마자 뜨는 말도 그 폭에 맞춰 접히고, 붙어 다니는 낱말은 갈라지지 않는다.
+func _phone_words_case() -> void:
+	const LINES: Array = ["문 닫은 지하철역입니다. 오른쪽 끝의 문으로 나가면 선로가 나옵니다.", "경비가 차단기를 살피러 와요. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 맡겠습니다.",
+		"심장부입니다. 드라이브 옆에 신호가 하나 더 있네요. 우리를 따라오던 게 먼저 와 있습니다.", "여기는 저격수가 있어도 제 화면에 안 잡힐 수 있어요. 높은 데를 직접 봐 주세요.",
+		"옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.", "변전소예요. 바닥 전선이 전부 살아 있으니까, 밟을 자리부터 보세요.",
+		"드라이브는 더 안쪽이었습니다. 제가 구역 수를 잘못 셌습니다. 여섯 구역이 남았고, 등록되지 않은 신호 하나가 뒤를 따라옵니다."]
+	const TIED: Array = ["잡힐|수", "끌|수", "하나|더", "안|잡힐", "살아|있으니까,", "지나가게|두고", "들어오는|빛은", "봐|주세요."]
+	var win: Window = get_window()
+	var was: float = win.content_scale_factor
+	var finger: int = OrientationGuard._touch_cached
+	OrientationGuard._touch_cached = 1
+	win.content_scale_factor = OrientationGuard.MENU_UI_SCALE
+	OrientationGuard.fit(true)
+	var box: TalkBox = TalkBox.bottom()
+	add_child(box)
+	var room: float = box._room()
+	_check("방으로 들어가기 앞에서 화면의 배율이 방의 것으로 바뀐다", is_equal_approx(win.content_scale_factor, OrientationGuard.PLAY_UI_SCALE) and room > 340.0, "배율 %.2f, 한 줄 %.0fpx" % [win.content_scale_factor, room])
+	var wide: Array = []
+	var torn: Array = []
+	var lost: Array = []
+	for body: String in LINES:
+		var rows: PackedStringArray = UiKit.fold(body, UiKit.BODY, room).split("\n")
+		for k in rows.size():
+			if UiKit.text_width(rows[k], UiKit.BODY) > room:
+				wide.append(rows[k])
+			if k > 0 and "%s|%s" % [rows[k - 1].get_slice(" ", rows[k - 1].get_slice_count(" ") - 1), rows[k].get_slice(" ", 0)] in TIED:
+				torn.append("%s / %s" % [rows[k - 1], rows[k]])
+		if " ".join(rows) != body or rows.size() > 3:
+			lost.append(" / ".join(rows))
+	_check("폰의 자막은 모든 줄이 폭에 들어간다", wide.is_empty(), str(wide))
+	_check("붙어 다니는 낱말은 줄이 갈라지지 않는다", torn.is_empty(), str(torn))
+	_check("접어도 글은 그대로이고 세 줄을 넘지 않는다", lost.is_empty(), str(lost))
+	box.queue_free()
+	OrientationGuard._touch_cached = finger
+	win.content_scale_factor = was
 	await get_tree().process_frame
 
 # VEIL 의 말은 화면에 있는 것에 매인다(StageSubtitles.tell). 전에는 시계와 자리에만 매여, 화면에 없는 드론을 설명하고 이미 부순 장치를 부수라고 했다.
