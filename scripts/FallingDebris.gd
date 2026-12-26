@@ -28,6 +28,7 @@ var x_min: float = 400.0
 var x_max: float = 1200.0
 var interval: float = 5.5
 var damage: int = 1
+var hold: bool = false               # 켜 두면 새로 떨어뜨리지 않는다. 이미 예고한 것은 그대로 떨어진다
 var ground_y: float = 600.0
 var top_y: float = -40.0
 # 낙하선이 지나는 발판들 [{x_min, x_max, y}] · 예고 그림자를 그 표면에도 그린다.
@@ -93,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	match _state:
 		S.IDLE:
-			if _t >= interval:
+			if _t >= interval and not hold:
 				_state = S.TELE
 				_t = 0.0
 				_hit_done = false

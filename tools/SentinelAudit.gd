@@ -1499,6 +1499,14 @@ class _DodgeBot extends _BotBase:
 	func _combat(feet: Vector2, delta: float) -> void:
 		var bpos: Vector2 = boss.global_position
 		var toward: int = 1 if bpos.x > feet.x else -1
+		# 증기에 맞아 떨어진 보스는 바닥에서만 맞는다. 사람이라면 내려가 쏘므로 봇도 내려가 옆에 선다
+		if boss.get("down") in [1, 2]:
+			_perch = {}
+			if feet.y < 1190.0:
+				_nav_to(Vector2(clampf(bpos.x - float(toward) * 200.0, 140.0, 2060.0), 1220.0), delta)
+			else:
+				_hold_range(feet, bpos, toward, 120.0, 2080.0)
+			return
 		var perch: Dictionary = _choose_perch(feet)
 		var lo: float = 120.0
 		var hi: float = 2080.0

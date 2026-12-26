@@ -19,6 +19,7 @@ signal phase_changed(new_phase: int)
 signal self_destruct_started
 signal self_destruct_disarmed
 signal overheat_stalled
+signal fell(pos: Vector2)                # 증기에 맞아 떨어진 몸이 바닥에 닿았다
 signal sweep_telegraphed
 # 2차 리워크 계측 계약(impl_plan) · 하니스(SentinelAudit)가 에지를 센다.
 signal purge_started
@@ -62,7 +63,15 @@ const BLACKOUT_DURATION: float = 1.0      # 위장 폭발 뒤 기만(HP바 0 · 
 const REIGNITE_RAMP: float = 0.6          # 글로우·HP바 램프업
 
 # 증기 과열 실속(2026-08-22 카운터플레이) · 증기 기둥(분출 중 열기둥 포함)에 걸리면 잠깐 멎는다 = 보상 창.
-const STALL_DURATION: float = 2.4
+const STALL_DURATION: float = 2.4      # 바닥에 닿은 때부터 센다. 위쪽 발판에 있던 요원이 내려오는 데 1초 남짓 걸린다
+# 증기에 맞으면 그 자리의 바닥까지 떨어져 눕는다. 발판 사이에 떠 있으면 옆에서 쏠 자리가 없다
+const FALL_JERK: float = 0.14          # 몸이 한 번 뒤틀리는 시간
+const FALL_ACCEL: float = 4600.0
+const FALL_MAX: float = 2000.0
+const LIE_Y: float = 42.0              # 누웠을 때 바닥에서 몸 가운데까지. 바닥에 선 요원의 총구(31 위)가 몸통 상자에 든다
+const RISE_T: float = 0.5              # 몸을 일으켜 떠오르는 시간. 아직 아프지 않다
+const RISE_V: float = 420.0
+const SHOVE_V: float = 330.0           # 떨어지는 몸에 닿은 요원이 옆으로 밀리는 빠르기
 const STALL_COOLDOWN: float = 9.0     # 연쇄 스턴 방지(분출 주기 3.2s × 분출구 2기)
 const STALL_HALF_X: float = 60.0      # 기둥 x 겹침 판정 반폭(기둥 32 + 몸체 35)
 
@@ -210,7 +219,10 @@ var phase_freeze_t: float = 0.0  # 페이즈 전환 시 잠깐 정지 (시각적
 var summoned_minions: Array = []  # 페이즈 소환 잔당 · 보스 처치 시 함께 정리.
 var self_destruct_fall_v: float = 0.0  # 자폭 중 추락 속도 누적 (gravity-like)
 var spark_t: float = 0.0  # 파지직 spawn 타이머
-var stall_t: float = 0.0            # >0: 증기 과열 실속 중(공격 정지 · 가라앉음 · 피격 가능)
+var stall_t: float = 0.0            # >0: 증기에 맞아 멈춘 동안(공격 정지, 피격 가능). 떨어지는 동안에는 줄지 않는다
+var down: int = 0                   # 0 아니다, 1 떨어진다, 2 누워 있다, 3 일어난다
+var _down_t: float = 0.0
+var _down_y: float = 0.0            # 몸 가운데가 멈출 높이
 var _stall_cd: float = 0.0
 var _fake_destruct_done: bool = false   # 위장 자폭 소진 여부(true = P4)
 var _speed_mul: float = 1.0         # 재점화 후 이동 배속
@@ -570,22 +582,10 @@ func _physics_process(delta: float) -> void:
 	_stall_cd = maxf(0.0, _stall_cd - delta)
 	if _purge_t <= 0.0:
 		_purge_cd = maxf(0.0, _purge_cd - delta)
-	# 증기 과열 실속 · 제어를 잃고 살짝 가라앉는다. 공격 정지 · 피해는 그대로 박힌다(보상 창).
-	if stall_t > 0.0:
-		stall_t -= delta
-		velocity = velocity.move_toward(Vector2(0.0, 55.0), 360.0 * delta)
-		move_and_slide()
-		_emit_sparks(delta)
-		_set_heat(1.0)
-		if visual != null:
-			visual.position = Vector2(randf_range(-2.5, 2.5), randf_range(-2.5, 2.5))
-		if stall_t <= 0.0:
-			_stall_cd = STALL_COOLDOWN
-			_set_heat(_heat_ratio())
-			if visual != null:
-				visual.position = Vector2.ZERO
-			_reset_label()
-		_bomb_tick(delta, false)   # 실속 = 공격 정지(보상 창) · 타이머만 누적
+	# 증기에 맞아 떨어지고, 눕고, 일어난다. 공격이 멎고 피해는 그대로 박힌다(보상 창).
+	if down != 0:
+		_down_process(delta)
+		_bomb_tick(delta, false)
 		return
 	# 열 방출 · 예고 0.5 + 방출 1.6 · 제자리 감속 · 피격 가능. 폭탄 쌍은 계속 떨어진다(제자리에서 아래로 투하 ·
 	# 열 방출이 폭탄 주기를 잠식해 P1 폭탄 0이 되던 기아 해소). 접촉 판정은 쉰다: 멈춘 보스에 붙은 플레이어는 기둥·
@@ -655,10 +655,15 @@ func _check_steam_overheat() -> void:
 			return
 
 func _enter_stall() -> void:
-	if stall_t > 0.0 or _purge_t > 0.0 or self_destruct_active or dead or phase_freeze_t > 0.0:
+	if down != 0 or _purge_t > 0.0 or self_destruct_active or dead or phase_freeze_t > 0.0:
 		return
 	_cancel_sweep()
 	stall_t = STALL_DURATION
+	down = 1
+	_down_t = FALL_JERK
+	velocity = Vector2(0.0, -70.0)
+	_down_y = _floor_here() - LIE_Y
+	_hold_debris(true)
 	_clear_telegraphs(true)   # 폭탄 예고는 _bomb_tick 보류 분기가 밀린 쌍으로 돌린다(실속이 끝나면 즉시)
 	SfxPlayer.play_at("boss_hurt", global_position)
 	SfxPlayer.play_at("hatch_open", global_position, -4.0, 1.0, "boss_stall")
@@ -668,6 +673,84 @@ func _enter_stall() -> void:
 		_vent_label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
 		_vent_label.visible = true
 	emit_signal("overheat_stalled")
+
+# 그 자리의 바닥. 지면이거나 지면에 놓인 잔해 발판의 윗면이다. 위쪽 발판은 뒤로 지나간다
+func _floor_here() -> float:
+	var d: float = Fx.ground_below(get_parent(), Vector2(global_position.x, GROUND_Y_LAB - 60.0), 90.0)
+	return GROUND_Y_LAB - 60.0 + d if d <= 90.0 else GROUND_Y_LAB
+
+func _down_process(delta: float) -> void:
+	match down:
+		1:
+			_down_t -= delta
+			if _down_t <= 0.0:
+				velocity = Vector2(0.0, minf(maxf(velocity.y, 0.0) + FALL_ACCEL * delta, FALL_MAX))
+			move_and_slide()
+			_shove_aside()
+			if global_position.y >= _down_y:
+				_touch_down()
+		2:
+			stall_t -= delta
+			velocity = Vector2.ZERO
+			if stall_t > STALL_DURATION - 0.25:
+				_shove_aside()
+			if stall_t <= 0.0:
+				down = 3
+				_down_t = RISE_T
+				_reset_label()
+				_set_heat(_heat_ratio())
+				return
+		3:
+			# 두 팔로 바닥을 짚고 몸을 일으킨 다음 떠오른다
+			_down_t -= delta
+			velocity = Vector2(0.0, -RISE_V * smoothstep(0.65, 0.0, _down_t / RISE_T))
+			move_and_slide()
+			if _down_t <= 0.0:
+				_end_down()
+			return
+	_emit_sparks(delta)
+	_set_heat(1.0)
+
+func _touch_down() -> void:
+	down = 2
+	global_position.y = _down_y
+	velocity = Vector2.ZERO
+	var at := Vector2(global_position.x, _down_y + LIE_Y)
+	SfxPlayer.play_at("bomb_explode", at, -6.0, 1.0, "boss_slam")
+	Fx.rubble(get_parent(), at, 0.9)
+	for dx in [-62.0, 0.0, 62.0]:
+		Fx.land_dust(get_parent(), at + Vector2(float(dx), 0.0), 1.5)
+	emit_signal("fell", at)
+
+# 다시 싸울 수 있게 된다. 일어나는 도중에 페이즈가 바뀌거나 자폭이 시작되어도 여기로 온다
+func _end_down() -> void:
+	if down == 0:
+		return
+	down = 0
+	stall_t = 0.0
+	_stall_cd = STALL_COOLDOWN
+	touch_cd = maxf(touch_cd, 0.5)       # 바로 옆에서 쏘던 요원이 비켜날 틈
+	# 누워 있는 동안 밀린 폭탄은 갚지 않는다. 예고 없이 떨어지면 다가와 있던 요원의 발밑에서 터진다. 예고부터 새로 한다
+	_bomb_owed = false
+	bomb_cd = 0.0
+	_hold_debris(false)
+	_set_heat(_heat_ratio())
+	_reset_label()
+
+# 누워 있는 동안에는 천장에서 새 잔해가 떨어지지 않는다. 다가가 쏠 바닥이 비어 있어야 한다
+func _hold_debris(on: bool) -> void:
+	for n in _debris_nodes:
+		if is_instance_valid(n):
+			(n as FallingDebris).hold = on
+
+# 떨어지는 몸에 깔릴 요원을 옆으로 민다. 다치지는 않는다
+func _shove_aside() -> void:
+	var p := _find_player() as Player
+	if p == null:
+		return
+	var gap: Vector2 = p.global_position + Vector2(0.0, -28.0) - global_position
+	if absf(gap.x) < 66.0 and gap.y > -62.0 and gap.y < 120.0:
+		p.apply_knockback(Vector2(SHOVE_V * (1.0 if gap.x >= 0.0 else -1.0), 0.0), 0.10)
 
 # 플레이어 마지막 착지 y 표본 · 스윕 조준(_aim_y)이 공중 미끼 대신 이 값을 본다.
 func _track_player_ground() -> void:
@@ -704,7 +787,7 @@ func _try_begin_purge() -> void:
 		return
 	# 쿨다운/스윕/실속/freeze 중이면 보류 · 풀린 직후 첫 평시 프레임에 개시(_physics_process의 pending 분기).
 	# 쿨다운을 보류 없이 return하면 쿨다운 중 heat==cap에 닿은 뒤 추가 피격이 없을 때 영구 미개시(2회차 purge_probe).
-	if _purge_cd > 0.0 or _sweep_state != 0 or stall_t > 0.0 or phase_freeze_t > 0.0:
+	if _purge_cd > 0.0 or _sweep_state != 0 or down != 0 or phase_freeze_t > 0.0:
 		_purge_pending = true
 		return
 	_begin_purge()
@@ -863,7 +946,7 @@ func _emit_sparks(delta: float) -> void:
 	spark_t -= delta
 	if spark_t > 0.0:
 		return
-	spark_t = SPARK_INTERVAL
+	spark_t = SPARK_INTERVAL * (2.2 if down == 2 else 1.0)      # 누운 몸은 드문드문 튄다. 불꽃의 빛이 이어지면 몸이 통째로 노랗게 보인다
 	var n: int = 3
 	for i in n:
 		var ang: float = randf() * TAU
@@ -1013,7 +1096,7 @@ func _emit_trail() -> void:
 	var parent: Node = get_parent()
 	if parent == null:
 		return
-	while absf(global_position.x - _trail_last_x) >= TRAIL_SEG_W:
+	while (global_position.x - _trail_last_x) * float(_sweep_dir) >= TRAIL_SEG_W:      # 거리만 보면 몸이 반대쪽으로 옮겨졌을 때 끝나지 않는다
 		var x1: float = _trail_last_x + TRAIL_SEG_W * float(_sweep_dir)
 		var seg := _SweepTrail.new()
 		seg.band_y = global_position.y
@@ -1503,6 +1586,7 @@ func _transition_to(new_phase: int) -> void:
 	phase = new_phase
 	phase_freeze_t = PHASE_FREEZE_DURATION
 	_cancel_sweep()
+	_end_down()
 	# 진행 중인 열 방출은 끊지 않는다(freeze 동안 계속 · _physics_process freeze 분기). 보류분만 버린다.
 	_heat = 0
 	_purge_pending = false
@@ -1672,8 +1756,7 @@ func _arm_self_destruct() -> void:
 	_anchor_sweep_armed = false
 	_cancel_sweep()
 	_abort_purge()
-	# 실속 잔여 정리 · 자폭 시퀀스 뒤(위장 자폭 재점화 포함)에 실속이 되살아나지 않게.
-	stall_t = 0.0
+	_end_down()                # 자폭 뒤(재점화 포함)에 누운 자세가 되살아나지 않게
 	_clear_telegraphs()
 	_reset_label()
 	SfxPlayer.play_at("boss_self_destruct_alarm", global_position)

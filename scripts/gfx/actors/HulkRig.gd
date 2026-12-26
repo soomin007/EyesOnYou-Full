@@ -4,7 +4,7 @@ extends ActorRig
 # 막 3의 보스 SENTINEL. 어깨가 머리보다 높은 무쇠 덩어리가 분사구로 떠 있고, 두 팔 끝이 말뚝 박는 망치다.
 # 3D 로 구운 조각(tools/bake/Hulk.gd)을 관절로 이어 움직인다. 그림이 오지 않았으면 예전 몸(SentinelRig)이 대신한다.
 #
-# 팔이 곧 상태다. 가슴 앞에 모으면 맞지 않는 때, 축 늘어지면 멈춘 때(때릴 때), 뒤로 당기면 돌진하기 직전, 머리 위로 들면 내리찍기 직전이다.
+# 팔이 곧 상태다. 가슴 앞에 모으면 맞지 않는 때, 바닥에 떨어져 팔을 벌리고 누우면 멈춘 때(때릴 때), 뒤로 당기면 돌진하기 직전, 머리 위로 들면 내리찍기 직전이다.
 # 맞는 몸은 몸통(95x68)과 두 망치와 아래팔의 통이다. 팔의 상자는 그려진 관절에서 그때그때 가져온다(arms). 총알이 맞는 자리와 요원이 다치는 자리가 같다.
 # 페이즈가 바뀌면 갑옷이 떨어져 나가 바닥에 구르고, 속불과 눈이 더 뜨거운 색이 된다.
 #
@@ -45,6 +45,8 @@ const POSE: Dictionary = {
 	"dive": [138.0, 162.0, 40.0, 130.0, 156.0, 40.0, 8.0, 14.0, 0.5],
 	"plant": [104.0, 2.0, -4.0, 116.0, -6.0, -4.0, 5.0, 10.0, 1.0],
 	"limp": [10.0, -6.0, 36.0, 20.0, 2.0, 40.0, 12.0, 22.0, 0.0],
+	"fall": [104.0, 142.0, 26.0, -96.0, -138.0, 26.0, -16.0, -20.0, 0.0],
+	"down": [62.0, 87.0, 12.0, -56.0, -86.0, 14.0, 9.0, 26.0, 1.0],
 	"vent": [76.0, 40.0, 18.0, -58.0, -28.0, 18.0, -6.0, -12.0, 0.0],
 	"guard": [30.0, 128.0, 0.0, 10.0, 142.0, 0.0, -4.0, 8.0, 0.3],
 	"sleep": [6.0, 0.0, 4.0, 12.0, 6.0, 4.0, 8.0, 24.0, 0.0],
@@ -52,7 +54,7 @@ const POSE: Dictionary = {
 	"clutch": [-8.0, 112.0, 0.0, 4.0, 104.0, 0.0, 6.0, 12.0, 0.0],
 }
 # 자세를 잡는 빠르기. 무거운 팔이라 조금 지나쳤다가 돌아온다
-const PACE: Dictionary = {"hover": 5.0, "coil": 11.0, "ram": 24.0, "raise": 10.0, "dive": 15.0, "plant": 36.0, "limp": 6.0, "vent": 9.0, "guard": 15.0, "sleep": 3.0,
+const PACE: Dictionary = {"hover": 5.0, "coil": 11.0, "ram": 24.0, "raise": 10.0, "dive": 15.0, "plant": 36.0, "limp": 6.0, "fall": 13.0, "down": 17.0, "vent": 9.0, "guard": 15.0, "sleep": 3.0,
 	"roar": 13.0, "clutch": 8.0}
 
 static var _forms: Dictionary = {}
@@ -78,6 +80,7 @@ var _eye_col: Color = EYES[0]
 var _fire: float = 0.4
 var _fire_col: Color = FIRES[0]
 var _jet: float = 0.0
+var _thrust: float = 1.0                     # 허리 밑 분사구의 불. 증기에 맞아 떨어지면 꺼진다
 var _tuck: float = 0.0                       # 머리를 어깨 사이로 집어넣은 정도
 var _pod: float = 0.0
 var _bay: float = 0.0
@@ -256,6 +259,8 @@ func _stance() -> String:
 		return "vent"
 	if f("phase_freeze_t") > 0.0:
 		return "roar" if f("phase_freeze_t") < 0.45 else "guard"
+	if f("down") > 0.0:
+		return ["fall", "down", "plant"][clampi(int(f("down")) - 1, 0, 2)] if f("down") < 3.0 or f("_down_t") > 0.24 else "hover"
 	if f("stall_t") > 0.0:
 		return "limp"
 	return "hover"
@@ -264,7 +269,7 @@ func _stance() -> String:
 func _facing() -> float:
 	if int(f("_sweep_state")) in [1, 2, 3, 4, 8]:
 		return -signf(f("_sweep_dir", 1.0))
-	if _act in ["plant", "dive", "limp", "sleep", "clutch"] or not is_inside_tree():
+	if _act in ["plant", "dive", "limp", "fall", "down", "sleep", "clutch"] or not is_inside_tree():
 		return _side
 	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	if hero == null or absf(hero.global_position.x - global_position.x) < 46.0:
@@ -284,7 +289,7 @@ func _pose(dt: float) -> void:
 	_wake = maxf(0.0, _wake - dt)
 	if _wake > 0.0 and _act == "hover":
 		_act = "roar"
-	if _act == "plant" and was != "plant" and dt > 0.0:
+	if _act in ["plant", "down"] and was != _act and dt > 0.0:
 		_jolt = 1.0
 	_side = _facing()
 	_spin = move_toward(_spin, _side, dt * 9.0)
@@ -359,7 +364,7 @@ func _foot(at: Vector2, up: float, fore: float, out: float, big: float, lean: fl
 # 목표 자세를 바닥에 맞추는 것(_reach)만으로는 몇 픽셀씩 파묻힌다. 떠 있거나 떨어지는 동안에는 하지 않는다. 데크를 지나갈 때마다 몸이 튀어 오른다.
 func _seat() -> void:
 	var up: float = 0.0
-	if _gap < 320.0 and vel().y < 160.0 and _act in ["plant", "limp", "clutch", "guard"]:
+	if _gap < 320.0 and vel().y < 160.0 and _act in ["plant", "limp", "down", "clutch", "guard"]:
 		var body: Transform2D = _yaw.transform * _hull.transform
 		var low: float = -INF
 		for n in [_near[3], _far[3]]:
@@ -397,6 +402,12 @@ func _feel(dt: float, tier: int) -> void:
 			var out: bool = f("_blackout_t") > 0.0
 			eye = 0.0 if out else 0.28 + 0.16 * sin(clock * 7.0)
 			fire = 0.0 if out else 1.0
+		"fall":
+			eye = 0.10
+			fire = 0.30
+		"down":
+			eye = 0.28 + 0.16 * sin(clock * 7.0)
+			fire = 1.0
 		"roar":
 			eye = 1.7
 			fire = 1.1
@@ -419,6 +430,7 @@ func _feel(dt: float, tier: int) -> void:
 	_tuck = ease_to(_tuck, 1.0 if _act in ["ram", "guard", "clutch"] else (0.5 if _act == "coil" else 0.0), 14.0, dt)
 	_jet = ease_to(_jet, 1.0 if _act in ["ram", "dive"] else (0.30 if _act == "coil" else 0.0), 14.0, dt)
 	var shown: bool = b("intro_hold") and int(f("waking")) == 3      # 등장 장면에서 VEIL 이 어깨의 등을 설명하는 동안
+	_thrust = ease_to(_thrust, 0.0 if _act in ["fall", "down"] else 1.0, 16.0, dt) if dt > 0.0 else 1.0
 	_pod = ease_to(_pod, 1.0 if f("missile_telegraph_t") > 0.0 or _act == "coil" or shown else 0.0, 16.0, dt)
 	_bay = ease_to(_bay, 1.0 if f("bomb_telegraph_t") > 0.0 else 0.0, 16.0, dt)
 	_jolt = maxf(0.0, _jolt - dt * 4.0)
@@ -431,7 +443,7 @@ func _smoke(dt: float) -> void:
 	_puff -= dt
 	if _puff > 0.0 or not is_inside_tree() or _fire < 0.2:
 		return
-	_puff = 0.16 if _act in ["ram", "vent", "roar"] else (0.30 if _act == "limp" else 0.70)
+	_puff = 0.16 if _act in ["ram", "vent", "roar"] else (0.30 if _act in ["limp", "down"] else 0.70)
 	var at: Vector2 = _hull.global_transform * Vector2(74.0, -112.0)
 	Fx.smoke_pop(host.get_parent(), at, 0.42 if _puff > 0.5 else 0.6, Color(0.16, 0.155, 0.16, 0.75))
 
@@ -440,11 +452,11 @@ func _smoke(dt: float) -> void:
 func _depth(dt: float) -> void:
 	if host.z_index > -2:
 		return
-	var to: float = 0.0 if _act == "ram" else (LANDED if _act in ["dive", "plant"] else BEHIND)
+	var to: float = 0.0 if _act == "ram" else (LANDED if _act in ["dive", "plant", "down"] else BEHIND)
 	_set_aside(move_toward(aside, to, dt * 420.0) if dt > 0.0 else to)
 
 func _put(v: Vector2) -> void:
-	var shake: float = 1.1 if _act in ["limp", "clutch", "vent"] else (0.5 if _act == "coil" else 0.0)
+	var shake: float = 1.1 if _act in ["limp", "down", "clutch", "vent"] else (0.5 if _act == "coil" else 0.0)
 	var bob: float = sin(clock * 1.5) * 2.4 if _act in ["hover", "sleep", "vent"] else 0.0
 	_yaw.position = Vector2(sin(clock * 47.0), sin(clock * 41.0 + 1.0)) * shake * 0.6 + Vector2(0.0, bob + hurt * 1.6 + _jolt * _jolt * 5.0)
 	var turn: float = _spin if absf(_spin) > 0.001 else _side
@@ -466,7 +478,7 @@ func _put(v: Vector2) -> void:
 	var dim: float = lerpf(0.22, 1.0, a)
 	_yaw.modulate = Color(dim, dim, dim, 1.0 / maxf(a, 0.05)) if a < 0.999 else Color.WHITE
 	_burn(_torso, _fire_col, _fire)
-	_burn(_skirt, _fire_col, 0.55 + 0.5 * _fire if _fire > 0.05 else 0.0)
+	_burn(_skirt, _fire_col, (0.55 + 0.5 * _fire) * _thrust if _fire > 0.05 else 0.0)
 	_burn(_near[4], _fire_col, _fire if _worn >= 4 else 0.0)
 	_burn(_far[4], _fire_col, _fire if _worn >= 1 else 0.0)
 	_burn(_skull, _eye_col, _eye)
@@ -519,7 +531,7 @@ func _paint_back(ci: Node2D) -> void:
 	var c: Color = _fire_col
 	if _fire > 0.02:
 		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(4.0, 6.0), Vector2(150.0, 118.0), Color(c.r, c.g, c.b, 0.10 + 0.20 * _fire))
-	var lift: float = (0.0 if _fire < 0.05 else 1.0) * (1.0 - 0.75 * clampf(_now[8], 0.0, 1.0))
+	var lift: float = (0.0 if _fire < 0.05 else _thrust) * (1.0 - 0.75 * clampf(_now[8], 0.0, 1.0))
 	if lift > 0.02:
 		var tall: float = (46.0 + 10.0 * _fire + 5.0 * sin(clock * 23.0)) * lift
 		ci.draw_set_transform(_skirt.position + Vector2(0.0, 40.0), PI + _skirt.rotation, Vector2.ONE)

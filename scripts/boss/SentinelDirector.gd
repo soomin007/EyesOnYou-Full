@@ -48,6 +48,7 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 	boss.detonated.connect(_on_boss_detonated)
 	boss.lunge_slam.connect(_on_boss_lunge_slam)
 	boss.overheat_stalled.connect(_on_boss_overheat_stalled)
+	boss.fell.connect(func(_at: Vector2) -> void: host._camera_shake(7.0, 0.3))
 	boss.sweep_telegraphed.connect(_on_boss_sweep_telegraphed)
 	_build_boss_hp_bar()
 	# 플레이어 성장 스케일(2026-08-10) · 15스테이지 확장으로 s8 시점 화력이 원 설계(9스테이지)보다
@@ -205,7 +206,7 @@ func _on_boss_sweep_telegraphed() -> void:
 	host._show_veil_subtitle(VeilDialogue.banded("적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오.", "적이 붉은 선 높이로 돌진해요. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨누죠. 높이만 바꾸면 돼요."), 5.5)
 
 func _on_boss_overheat_stalled() -> void:
-	host._camera_shake(9.0, 0.4)
+	host._camera_shake(4.0, 0.2)
 	if _boss_stall_line_shown:
 		return
 	_boss_stall_line_shown = true
