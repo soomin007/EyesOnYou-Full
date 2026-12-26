@@ -254,7 +254,7 @@ func _build_map() -> void:
 		if MapRooms.zone_of(str(id)) == art.zone:
 			art.light(str(id), "past", 0.0)
 	if art.has_train():
-		art.light(MapRooms.YARD, "open" if _by_train() else "past", 0.0)
+		art.light(RouteMapArt.ARRIVE[art.zone], "open" if _by_train() else "past", 0.0)
 	way = MapPieces.Way.new()
 	way.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	way.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -304,14 +304,14 @@ func _sign_here() -> Rect2:
 			return Rect2()
 	return took
 
-# 지하철역에서 열차를 타고 이 구역에 막 들어왔는가.
+# 열차를 타고 이 구역에 막 들어왔는가. 이 구역에서 지나온 방이 아직 없을 때이다.
 func _by_train() -> bool:
-	return art.zone == 1 and not GameState.route_history.is_empty() and str(GameState.route_history.back()) == "route_subway"
+	return RouteMapArt.came_by_train(art.zone) and not GameState.route_history.is_empty() and MapRooms.zone_of(str(GameState.route_history.back())) < art.zone
 
-# 지금 선 방(구역 좌표). 이 구역에 막 들어섰으면 크기가 0 이다. 열차로 왔으면 그 열차가 선 하역장이다.
+# 지금 선 방(구역 좌표). 이 구역에 막 들어섰으면 크기가 0 이다. 열차로 왔으면 그 열차가 선 자리이다.
 func _here() -> Rect2:
 	if _by_train():
-		return MapRooms.rect_of(MapRooms.YARD)
+		return MapRooms.rect_of(RouteMapArt.ARRIVE[art.zone])
 	var id: String = str(GameState.route_history.back()) if not GameState.route_history.is_empty() else ""
 	return MapRooms.rect_of(id) if MapRooms.PLACES.has(id) and MapRooms.zone_of(id) == art.zone else Rect2()
 
