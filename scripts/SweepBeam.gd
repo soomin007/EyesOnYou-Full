@@ -279,7 +279,7 @@ func _check_hit() -> void:
 			if absf(px - float(band)) <= safe_half:
 				return
 	if p.has_method("take_hit"):
-		p.call("take_hit", DMG)
+		p.call("take_hit", DMG, false, "스캔 빔")
 	_dmg_cd = 0.35
 
 # ─── 렌더 ──────────────────────────────────────────────────────

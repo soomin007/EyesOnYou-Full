@@ -86,7 +86,7 @@ func _physics_process(_delta: float) -> void:
 	var p: Player = stage.agent()
 	if not _met.has(0) and _touches(p.global_position, 12.0):
 		_met[0] = true
-		p.take_hit(1, true)
+		p.take_hit(1, true, "노란 들보")
 		SfxPlayer.play_at("beam_knock", p.global_position)
 		p.apply_knockback(Vector2(-330.0, -250.0), 0.20)
 		Fx.impact(stage.host, p.global_position + Vector2(10.0, -26.0), Vector2.LEFT, Fx.Mat.METAL)

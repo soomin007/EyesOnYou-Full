@@ -671,7 +671,7 @@ func _lock() -> void:
 	var u: float = clampf((t - held) / FALL_T, 0.0, 1.0)
 	_put(Vector2(spot.x, lerpf(_from.y - up, spot.y, u * u)))
 	if not _struck and stage.frame().intersects(body()):
-		_struck = stage.strike(Vector2(330.0 * signf(stage.feet().x - spot.x + 0.01), -210.0), 0.22, true)
+		_struck = stage.strike(Vector2(330.0 * signf(stage.feet().x - spot.x + 0.01), -210.0), 0.22, true, "보스의 팔")
 	if u >= 1.0:
 		_to(Act.PLANT)
 		stage.shove(body())
@@ -716,7 +716,7 @@ func _run_over(delta: float) -> void:
 	_put(global_position + Vector2(RUN * float(run) * delta, 0.0))
 	goal = global_position
 	if not _struck and stage.frame().intersects(body().grow_individual(-8.0, -14.0, -8.0, 0.0)):      # 손끝을 스친 만큼은 봐준다
-		_struck = stage.strike(Vector2(420.0 * float(run), -300.0), 0.25, true)
+		_struck = stage.strike(Vector2(420.0 * float(run), -300.0), 0.25, true, "보스의 팔")
 	if (run > 0 and global_position.x > 1250.0) or (run < 0 and global_position.x < 30.0):
 		_open(false, false)
 		_to(Act.HOVER)
@@ -763,7 +763,7 @@ func _string(delta: float) -> void:
 	if leads and u >= DIM_T and u < DIM_T + BURN_T and not _struck:
 		var r: Rect2 = stage.frame()
 		if line.z > r.position.y + 4.0 and line.z < r.end.y - 2.0 and r.end.x > line.x and r.position.x < line.y:
-			_struck = stage.strike(Vector2(160.0 * float(-stage.agent().facing), -300.0), 0.2, true)
+			_struck = stage.strike(Vector2(160.0 * float(-stage.agent().facing), -300.0), 0.2, true, "달아오른 케이블")
 	if u >= DIM_T + BURN_T + 0.12:
 		_open(false, false)
 		_to(Act.HOVER)

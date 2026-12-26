@@ -102,7 +102,7 @@ func burst(from: Enemy) -> void:
 				rig._fell_forward = way * looked > 0.0
 	var p: Node2D = night.host.player
 	if p.global_position.distance_to(at) <= HURT:
-		p.take_hit(BomberBehavior.BLAST_DAMAGE, true)
+		p.take_hit(BomberBehavior.BLAST_DAMAGE, true, "자폭병")
 	Fx.explosion(night.host, at, RADIUS)
 	night.host._camera_shake(7.0 if down == 0 else 11.0, 0.30)
 	night.marks.ring(at + Vector2(0.0, -20.0), EnemySenses.HEAR_BLAST)

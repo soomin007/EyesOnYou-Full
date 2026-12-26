@@ -331,7 +331,9 @@ func _flow(room: String) -> void:
 	GameState.persist_blocked = false            # 저장 폴더는 도구가 따로 떼어 놓았다
 	while GameState.current_stage < first:       # 앞의 스테이지는 다른 길로 지나온 것으로 적는다
 		for r in RouteData.get_route_pool_for_stage(GameState.current_stage, GameState.route_history):
-			if str((r as Dictionary)["id"]) != rid:
+			# 같은 장치를 빼앗는 곳을 먼저 지나오면 막 2의 지도에 이 방이 나오지 않는다(RouteData._device_pool)
+			var kind: String = str((r as Dictionary).get("device", ""))
+			if str((r as Dictionary)["id"]) != rid and (kind == "" or kind != RouteData.device_of(rid)):
 				GameState.record_route_choice(r, "")
 				break
 		GameState.current_stage += 1
@@ -345,6 +347,10 @@ func _flow(room: String) -> void:
 		if at >= 0:
 			break
 	_expect("지도에 이 방이 나온다", at >= 0, "%d번째" % at)
+	if at < 0:                                   # 들어가지 못하면 뒤는 볼 것이 없다. 전에는 여기서 끝나지 않고 시간이 다 되도록 기다렸다
+		print("[NIGHT] %d FAIL" % _bad)
+		get_tree().quit()
+		return
 	await _frames(80)                            # 지도가 뜨고 1초는 고르지 못한다
 	((get_tree().current_scene.get("buttons") as Array)[at] as Control).grab_focus()
 	await _frames(45)

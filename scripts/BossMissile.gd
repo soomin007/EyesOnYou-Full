@@ -72,7 +72,7 @@ func _on_body_entered(body: Node) -> void:
 		return
 	consumed = true
 	if body.is_in_group("player") and body.has_method("take_hit"):
-		body.take_hit(DAMAGE, true)
+		body.take_hit(DAMAGE, true, "보스의 미사일")
 	# 폭발 피해는 없다. 부딪힌 자리에서 작게 터지는 그림만 남긴다.
 	Fx.explosion(get_parent(), Fx.touch_point(get_parent(), global_position, velocity), 34.0)
 	queue_free()

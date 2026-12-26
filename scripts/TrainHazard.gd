@@ -202,7 +202,7 @@ func _check_player_hit() -> void:
 	if p.has_method("apply_knockback"):
 		p.call("apply_knockback", Vector2(KNOCKBACK_X * float(_dir), KNOCKBACK_Y), 0.28)
 	if p.has_method("take_hit"):
-		p.call("take_hit", dmg)
+		p.call("take_hit", dmg, false, "열차")
 	if _art != null:
 		p.set("flung", _throw(pos.x, KNOCKBACK_X))
 

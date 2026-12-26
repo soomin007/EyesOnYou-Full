@@ -570,7 +570,37 @@
 | 어디서 다시 시작하는지, 폐쇄 지하철의 달리는 열차 | 열차에 올라탄 자리부터 다시 시작 | Restart from where you boarded the train |
 | 어디서 다시 시작하는지, 폐쇄 지하철의 하역장 | 하역장부터 다시 시작 | Restart from the loading yard |
 
-### 5.2 쓰러진 뒤 VEIL 의 말 (`VeilDialogue.gd` `DEATH_BY_BAND`)
+### 5.2 사망 원인 (`Death.gd` `_layout`)
+
+제목 바로 밑에 한 줄로 나온다. 적의 이름(정찰병, 저격수, 드론, 자폭병, 방패병, 유탄병)과 장치의 이름(포탑, 열차, 증기, 전기, 화물 추, 스캔 빔)은 도감과 지도의 카드에서 쓰는 말을 그대로 쓴다.
+그 밖의 이름은 아래와 같다. 요원을 때리는 코드가 `Player.take_hit` 의 셋째 값으로 이름을 대고, 대지 않으면 `tools/name_lint.py` 가 알려 준다.
+
+| 자리 | KO | EN |
+|---|---|---|
+| 이름 앞의 라벨 | 사망 원인 | Killed by |
+| 반응로 제어실의 코어가 부서졌을 때, 라벨 없이 | 지키던 코어가 부서짐 | The core was destroyed |
+| 바닥의 가시 | 가시 | Spikes |
+| 바닥에 붙은 불 | 불길 | Fire |
+| 천장이 부서져 떨어지는 조각 | 떨어지는 잔해 | Falling debris |
+| 붕괴 갱도의 바위 | 떨어지는 바위 | Falling rock |
+| 붕괴 갱도와 붕괴 회랑에서 뒤쫓아 오는 잔해 | 붕괴에 휩쓸림 | The cave-in |
+| 응축기 구역의 배관 | 배관의 뜨거운 물 | Scalding water from the pipes |
+| 배수 펌프장의 방류구 | 방류구의 물줄기 | Water from an outlet |
+| 옛 배수로의 물 | 차오른 물 | Rising water |
+| 폐쇄 지하철의 들보 | 노란 들보 | Yellow beam |
+| 붕괴 갱도에서 뛰어내릴 때 | 구덩이에 떨어짐 | A fall into the pit |
+| 최종 보스 | 보스의 팔 | Boss's arm |
+| 최종 보스 | 보스의 머리 | Boss's head |
+| 최종 보스 | 보스의 총알 | Boss's gunfire |
+| 최종 보스 | 달아오른 케이블 | Red-hot cable |
+| SENTINEL | 보스의 폭탄 | Boss's bomb |
+| SENTINEL | 보스의 미사일 | Boss's missile |
+| SENTINEL | 보스가 뿜은 김 | Boss's steam |
+| SENTINEL | 보스의 내리찍기 | Boss's slam |
+| SENTINEL | 보스와 부딪힘 | Running into the boss |
+| SENTINEL | 보스의 자폭 | Boss's self-destruct |
+
+### 5.3 쓰러진 뒤 VEIL 의 말 (`VeilDialogue.gd` `DEATH_BY_BAND`)
 
 화자는 VEIL 이다. 화면에는 쓰러진 요원의 그림과 VEIL 의 초상, 글 상자가 있다. 신뢰 단계와 상황에 맞는 두 줄 가운데 하나가 무작위로 나온다.
 추천이 뜨지 않던 방에서 쓰러져도 '추천을 따르지 않았을 때'의 줄이 나오므로, 그 줄들은 추천을 말하지 않고도 뜻이 통하게 적었다.
@@ -596,7 +626,7 @@
 | 높음 | 추천을 따르지 않았을 때 | 어디까지 통하는지는 알았네요. 다음엔 그 앞에서 한 번 쉬어 가요. | Well, now we know how far that gets us. Take a breath before that spot next time. |
 | 높음 | 추천을 따르지 않았을 때 | 요원 방식이 틀린 건 아니에요. 운이 없었죠. 다시 가요. | Nothing wrong with how you did it. Just bad luck. Let's go again. |
 
-### 5.3 실력에 따라 달라지는 말 (`VeilDialogue.gd` `DEATH_STRUGGLE` `DEATH_SKILLED`)
+### 5.4 실력에 따라 달라지는 말 (`VeilDialogue.gd` `DEATH_STRUGGLE` `DEATH_SKILLED`)
 
 화자는 VEIL 이다. 조건에 맞으면 5.2 의 줄을 대신한다.
 

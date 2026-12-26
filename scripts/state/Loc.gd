@@ -43,6 +43,10 @@ static func t(s: String) -> String:
 	var got: String = str(_book.get_message(s))
 	return s if got == "" else got
 
+# 낱말을 늘어놓는다. 일본어와 중국어는 쉼표의 모양이 다르다.
+static func row(words: Array) -> String:
+	return ("、" if lang.begins_with("ja") or lang.begins_with("zh") else ", ").join(PackedStringArray(words))
+
 static func name_of(code: String) -> String:
 	for l in LANGS:
 		if str((l as Array)[0]) == code:

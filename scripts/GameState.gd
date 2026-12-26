@@ -174,6 +174,7 @@ var reentry_line_pending: bool = false
 # 밖 · 유일하게 회차를 기억한다. §9 간파율 게이트의 데이터 기초를 겸한다(이중 목적).
 var rival_last_disposal: String = ""          # 직전 완주 런의 처리 선택
 var rival_disposal_counts: Dictionary = {}    # 처리 id → 누적 횟수
+var rival_last_held: Dictionary = {}          # 직전 완주 런에서 맡기거나 끊은 장치(held 와 같은 꼴)
 var rival_lure_shown_total: int = 0           # 상충 추천 누적 노출(간파율 분모)
 var rival_lure_followed_total: int = 0        # 그중 따른 횟수(간파율 분자)
 var rival_kills: int = 0                      # 14-1 처치 누적
@@ -269,6 +270,8 @@ var current_route_hidden: bool = false     # 히든 맵 여부 · 고비 판정�
 
 var player_max_hp: int = 3
 var player_hp: int = 3
+var hurt_by: String = ""       # 마지막으로 맞은 것의 이름(Player.take_hit). 쓰러진 화면이 보여 준다
+var core_lost: bool = false     # 요원이 아니라 지키던 코어가 부서져서 끝났다(StageDeath)
 # 회복 조각(docs/design/fun_pass.md 3.4). 가까이에서 잡은 적이나 대시로 흘려보낸 공격에서 하나씩 얻고, 네 개가 체력 한 칸이다.
 # 언제 얻는지는 HealShard 와 Player.take_hit 이, 언제 쓰는지는 Player 가 정한다. 여기서는 세기만 한다.
 const HEAL_SHARDS_PER_HP: int = 4
@@ -580,6 +583,8 @@ func effective_max_hp() -> int:
 
 func reset() -> void:
 	current_stage = 0
+	hurt_by = ""
+	core_lost = false
 	death_count = 0
 	score = 0
 	trust_score = 0
@@ -662,6 +667,8 @@ func reset() -> void:
 # (이전엔 튜토리얼에서 고른 스킬을 본편에 들고갔지만, 사용자 피드백으로 분리)
 func start_main_game() -> void:
 	current_stage = 0
+	hurt_by = ""
+	core_lost = false
 	death_count = 0
 	score = 0
 	trust_score = 0

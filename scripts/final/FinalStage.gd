@@ -272,12 +272,12 @@ func line_at() -> Vector3:
 
 # 요원을 한 번 때리고 push 로 날린다. 대시나 방금 맞은 무적으로 흘려보냈으면 false 다.
 # parry 는 대시로 흘려보냈을 때 회복 조각을 주는 공격이라는 뜻이다. 박자가 정해진 장치는 주지 않는다.
-func strike(push: Vector2, secs: float, parry: bool) -> bool:
+func strike(push: Vector2, secs: float, parry: bool, by: String) -> bool:
 	var p: Player = agent()
 	if falling or scene or p.clear_protect or GameState.is_dead():
 		return false
 	var open: bool = p.invuln <= 0.0
-	p.take_hit(1, parry)
+	p.take_hit(1, parry, by)
 	if open and not GameState.is_dead():
 		p.apply_knockback(push, secs)
 	return open

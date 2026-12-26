@@ -395,7 +395,7 @@ class _SweepTrail extends Node2D:
 			if pid != null and int(pid) == pass_id:
 				(n as Node).set("_hit_done", true)
 		if p.has_method("take_hit"):
-			p.call("take_hit", damage)
+			p.call("take_hit", damage, false, "보스가 뿜은 김")
 			SfxPlayer.play_at("spike_hit", pos, -6.0, 1.0, "steam_hit")
 	func _draw() -> void:
 		# 띠 하나가 64px이고 김 덩이는 그보다 커서 이웃 띠와 이어진 한 줄기로 보인다.
@@ -889,7 +889,7 @@ func _purge_check_hit() -> void:
 	elif dx <= purge_cloud_reach_now and bot >= global_position.y - PURGE_CLOUD_HALF_H and top <= global_position.y + PURGE_CLOUD_HALF_H:
 		hit = true
 	if hit and p.has_method("take_hit"):
-		p.call("take_hit", PURGE_DAMAGE, true)
+		p.call("take_hit", PURGE_DAMAGE, true, "보스가 뿜은 김")
 		SfxPlayer.play_at("spike_hit", p.global_position, -4.0, 1.0, "steam_hit")
 
 func _end_purge() -> void:
@@ -1251,7 +1251,7 @@ func _lunge_slam() -> void:
 	SfxPlayer.play_at("bomb_explode", slam_pos, -3.0, 1.0, "boss_slam")
 	var p: Node2D = _find_player()
 	if p != null and p.global_position.distance_to(slam_pos) <= LUNGE_SLAM_R and p.has_method("take_hit"):
-		p.call("take_hit", LUNGE_SLAM_DAMAGE, true)
+		p.call("take_hit", LUNGE_SLAM_DAMAGE, true, "보스의 내리찍기")
 	Fx.shockwave(get_parent(), slam_pos, LUNGE_SLAM_R, Color(1.0, 0.40, 0.26))
 	Fx.rubble(get_parent(), slam_pos, 1.25)
 	Fx.impact(get_parent(), slam_pos + Vector2(0.0, -8.0), Vector2.UP, Fx.Mat.METAL, Color.WHITE, 2.0)
@@ -1424,7 +1424,7 @@ func _check_touch_player() -> void:
 	if p == null:
 		return
 	if _overlaps(p.global_position) and p.has_method("take_hit"):
-		p.take_hit(TOUCH_DAMAGE)
+		p.take_hit(TOUCH_DAMAGE, false, "보스와 부딪힘")
 		touch_cd = TOUCH_COOLDOWN
 
 # 발이 foot 에 있는 요원의 몸이 보이는 몸통이나 망치와 겹치는가
@@ -1846,7 +1846,7 @@ func _detonate() -> void:
 			continue
 		var p := n as Node2D
 		if p.global_position.y >= SD_BAND_Y and p.has_method("take_hit"):
-			p.take_hit(SD_BAND_DAMAGE)
+			p.take_hit(SD_BAND_DAMAGE, false, "보스의 자폭")
 	# 띠 안 소환수도 정리(env_killed · XP 없음) · P4 무대를 비운다. 일반 Enemy만(enemy_type 게이트 · bool(null) 금지).
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or not (e is Node2D):
