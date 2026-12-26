@@ -326,13 +326,20 @@ func _spawn_toggleable_spike(center_x: float, w: float, base_y: float, dmg: int 
 	group.set_meta("active", true)
 	return group
 
-func _set_spike_group_active(group: Node2D, active: bool) -> void:
+# wait 는 그림이 움직이기 시작하기까지의 시간이다(레버에서 떠난 빛이 닿는 때). 판정은 부른 때에 곧바로 바뀐다.
+func _set_spike_group_active(group: Node2D, active: bool, wait: float = 0.0) -> void:
 	if group == null or not is_instance_valid(group):
 		return
 	group.set_meta("active", active)
-	# 시각 · 활성=원래 색, 비활성=어두운 회색 페이드.
+	# 가시가 홈으로 들어가고 구멍 난 판만 남는다. 판이 없는 예전 그림은 어두운 회색으로 가라앉힌다.
 	var tw := group.create_tween()
-	tw.tween_property(group, "modulate", Color(1, 1, 1, 1) if active else Color(0.30, 0.30, 0.32, 0.45), 0.45)
+	tw.tween_interval(wait)
+	var beds: Array = group.get_children().filter(func(c: Node) -> bool: return c.has_meta("spikes"))
+	for e in beds:
+		var bed: Node2D = e
+		tw.tween_method(func(v: float) -> void: DeviceArt.raise(bed, v), 0.0 if active else 1.0, 1.0 if active else 0.0, 0.45)
+	if beds.is_empty():
+		tw.tween_property(group, "modulate", Color(1, 1, 1, 1) if active else Color(0.30, 0.30, 0.32, 0.45), 0.45)
 	# 콜리전 · Area2D 자식의 CollisionShape2D를 disabled 토글.
 	var zone: Area2D = group.get_meta("zone", null)
 	if zone != null and is_instance_valid(zone):

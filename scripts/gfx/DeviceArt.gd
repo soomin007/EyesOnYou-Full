@@ -10,6 +10,7 @@ extends RefCounted
 # - 배경 메시는 알파를 미리 곱해 그린다. 서서히 지울 때 modulate.a 만 내리면 오히려 밝아지므로 fade 를 쓴다.
 
 const AMBER: Color = Color(0.96, 0.70, 0.25)
+const CHIP: Color = Color(0.80, 0.79, 0.75)     # 밟는 끝에 두른 바랜 흰 칠
 const SAFE: Color = Color(0.40, 0.86, 0.97)
 const DANGER: Color = Color(1.0, 0.30, 0.25)
 const GO: Color = Color(0.42, 0.96, 0.66)
@@ -223,18 +224,14 @@ static func signal_line(host: Node, pts: PackedVector2Array, z: int, col: Color)
 	n.modulate = col
 	return n
 
-# 지켜야 하는 구역. 바닥 앞면에 칠한 사선 띠와 양 끝의 꺾쇠. 원점은 구역 왼쪽 끝의 바닥 높이.
-static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
+# 지켜야 하는 구역을 두른 노란 선. 노랑과 검정의 빗금은 움직이는 문과 바닥의 표시라 쓰지 않는다. 원점은 구역 왼쪽 끝의 바닥 높이.
+# pits 는 구역에 걸친 컨베이어들의 왼쪽과 오른쪽 끝(at 기준)이다.
+static func zone_paint(host: Node, at: Vector2, w: float, z: int, pits: Array[Vector2] = []) -> Node2D:
 	if BakedDevice.here("plant"):
-		return DeviceBaked.zone_paint(host, at, w, z)
+		return DeviceBaked.zone_paint(host, at, w, z, pits)
 	var p := MeshPainter.new()
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_GRIME, 0.42)
-	var x: float = 0.0
-	while x < w - 4.0:
-		var x2: float = minf(x + 15.0, w)
-		p.poly(PackedVector2Array([Vector2(x, 13.0), Vector2(minf(x + 9.0, w), 2.0), Vector2(minf(x2 + 9.0, w), 2.0), Vector2(x2, 13.0)]), _a(AMBER, 0.62))
-		x += 30.0
-	p.rect(0.0, 0.0, w, 2.4, _a(AMBER, 0.95))
+	p.rect(0.0, 0.0, w, 4.0, _a(AMBER, 0.95))
 	p.grain = 0.0
 	for side in [0.0, 1.0]:
 		var ex: float = w * float(side)
@@ -380,7 +377,6 @@ static func _cover_van(p: MeshPainter, w: float, h: float, col: Color, dir: floa
 		var gx: float = x0 + 10.0 + float(k) * (w - 54.0) / 3.0
 		p.rect(gx, -h + 9.0, 1.4, belt + h - 11.0, Color(0, 0, 0, 0.28))
 		p.rect(gx + 1.4, -h + 9.0, 1.0, belt + h - 11.0, Color(1, 1, 1, 0.10))
-	p.rect(x0 + 2.0, belt + 9.0, w - 40.0, 3.4, _a(AMBER.darkened(0.20), 0.72))
 	# 앞뒤 등과 범퍼
 	p.rect(x1 - 5.0, belt + 7.0, 5.0, 7.0, Color(0.90, 0.92, 0.86) if dmg < 2 else INK)
 	p.rect(x0, belt + 5.0, 3.0, 11.0, Color(0.62, 0.10, 0.08))
@@ -410,7 +406,6 @@ static func _cover_container(p: MeshPainter, w: float, h: float, col: Color) -> 
 	p.rect(-w * 0.5 + 15.0, -h * 0.80 + 10.0, 11.0, 2.0, Color(0, 0, 0, 0.45))
 	p.rect(-w * 0.5 + 15.0, -h * 0.80 + 18.0, 16.0, 5.0, Color(0, 0, 0, 0.62))
 	p.grain = 0.0
-	BackdropProps.hazard_band(p, -w * 0.5 + 8.0, -20.0, w - 16.0, 9.0, AMBER.darkened(0.18), INK, 12.0)
 	_cover_top(p, w, h)
 
 # 방벽. 두꺼운 강판을 틀에 끼워 세운 것. 양쪽 어디서 와도 같은 모양이다.
@@ -438,12 +433,15 @@ static func _cover_barricade(p: MeshPainter, w: float, h: float, s: Color) -> vo
 		for by in [-h + 10.0, -h + 30.0, -14.0]:
 			p.disc(Vector2(float(bx), float(by)), 2.0, s.lightened(0.34))
 	p.grain = 0.0
-	BackdropProps.hazard_band(p, x0, -9.0, w, 9.0, AMBER.darkened(0.16), INK, 13.0)
 	_cover_top(p, w, h)
 
-# 윗면의 호박색 테두리. 모든 엄폐물이 같은 말을 한다. 밟을 수 있고 뒤에 숨을 수 있다.
+# 윗면의 금이 간 하얀 띠. 모든 엄폐물이 같은 말을 한다. 하얀 끝이라 밟을 수 있고, 조각조각 끊겨 있어 부서진다.
 static func _cover_top(p: MeshPainter, w: float, h: float) -> void:
-	p.rect_v(-w * 0.5, -h, w, 4.0, AMBER.lightened(0.18), AMBER.darkened(0.12))
+	var at: Array[float] = [0.0, 0.19, 0.415, 0.625, 0.835, 1.0]
+	for i in at.size() - 1:
+		var a: float = w * at[i] + (1.2 if i > 0 else 0.0)
+		var b: float = w * at[i + 1] - (1.2 if i < at.size() - 2 else 0.0)
+		p.rect_v(-w * 0.5 + a, -h + 0.4 * float(i % 2), b - a, 4.0, CHIP, CHIP.darkened(0.22))
 	p.rect_v(-w * 0.5, -h + 4.0, w, 4.0, Color(0, 0, 0, 0.42), Color(0, 0, 0, 0.0))
 
 # 맞은 자국. 탄흔은 자리마다 정해져 있어 맞을 때마다 늘어난다. 한 발 남으면 연기가 난다.
@@ -513,6 +511,8 @@ static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int
 static func spikes(host: Node, at: Vector2, w: float, hot: bool) -> Node2D:
 	if baked_in("spikes"):
 		return _blank(host)
+	if BakedDevice.here("common"):
+		return DeviceBaked.spikes(host, at, w)
 	var p := MeshPainter.new()
 	var tip: Color = Color(1.0, 0.56, 0.22) if hot else Color(1.0, 0.33, 0.30)
 	var base: Color = Color(0.50, 0.16, 0.05) if hot else Color(0.40, 0.07, 0.09)
@@ -536,6 +536,13 @@ static func spikes(host: Node, at: Vector2, w: float, hot: bool) -> Node2D:
 	var n: Node2D = p.commit(host, 0, "Spikes")
 	n.position = at
 	return n
+
+# 가시를 넣고 뺀다. rise 는 솟은 몫이다. 구운 가시는 홈이 난 판을 남기고 들어가고, 판이 없는 예전 그림은 통째로 사라진다.
+static func raise(n: Node2D, rise: float) -> void:
+	if n.has_meta("spikes"):
+		DeviceBaked.raise_spikes(n as MeshInstance2D, rise)
+	else:
+		n.visible = rise > 0.5
 
 # ── 레버와 압력판 ─────────────────────────────────────────
 
@@ -900,9 +907,9 @@ static func drop_deck(host: Node, w: float, roof: float = -INF) -> Node2D:
 		p.rect(gx, 0.5, 5.0, 5.0, Color(0, 0, 0, 0.62))
 		gx += 9.0
 	p.grain = 0.0
-	p.rect(x0, -8.0, w, 2.2, SAFE.lightened(0.25))
+	p.rect(x0, -8.0, w, 2.2, GO.lightened(0.25))
 	p.begin_light(MeshPainter.STEADY)
-	p.glow(Vector2(0.0, -8.0), w * 0.54, 12.0, _a(SAFE, 0.30), 1.2)
+	p.glow(Vector2(0.0, -8.0), w * 0.54, 12.0, _a(GO, 0.30), 1.2)
 	p.end_light()
 	return p.commit(host, 0, "DropDeck")
 

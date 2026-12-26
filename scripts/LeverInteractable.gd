@@ -10,7 +10,7 @@ signal pulled(lever_id: String)
 
 @export var lever_id: String = ""
 @export var one_shot: bool = true
-@export var hint_color: Color = Color(0.55, 0.85, 0.95):  # ARCTURUS 청색 · 기본 hint. 만든 뒤에 바꿔도 손잡이 색에 반영된다
+@export var hint_color: Color = DeviceArt.AMBER:  # 당길 수 있는 레버는 모두 노랑이다. 하늘색은 VEIL 이 하는 일의 색이라 쓰지 않는다. 만든 뒤에 바꿔도 손잡이 색에 반영된다
 	set(v):
 		hint_color = v
 		if not active:

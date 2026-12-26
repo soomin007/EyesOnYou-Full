@@ -7,11 +7,15 @@ extends "res://tools/bake/parts/Common.gd"
 # 싸움터를 비우는 일을 어둠이 아니라 깊이가 맡는다. 끝 벽도 비스듬히 넓게 보이므로 적이 들어오는 문을 거기에 낸다.
 # 치수의 근거(1 m 는 32px): 화물차가 드나드는 문은 높이 8 m 안팎, 화물차의 전조등은 땅에서 1.5 m, 책상은 1.1 m, 난간은 1.1 m 다.
 
+const Devices: GDScript = preload("res://tools/bake/Devices.gd")
+
 const FLOOD: Color = Color(1.0, 0.982, 0.920)          # 투광 백(#f1efe6)
 const STONE: Color = Color(0.300, 0.298, 0.292)        # 콘크리트
 const IRON: Color = Color(0.105, 0.105, 0.106)         # 철골의 칠
 const PALE: Color = Color(0.560, 0.555, 0.535)         # 벽과 문에 칠한 흰 글씨
 const GLARE: Color = Color(0.814, 0.839, 1.0)          # 코어 백(#e9ecff)
+const SHUT: Color = Color(1.0, 0.085, 0.050)           # 문이 잠겼을 때와 풀렸을 때 문틀을 두르는 등
+const FREE: Color = Color(0.10, 0.86, 0.30)
 
 var hue: Color = Color.WHITE        # 철과 콘크리트에 섞는 색. 막 5의 방은 남회 쪽으로 조금 기운다
 
@@ -37,8 +41,8 @@ func clean(tone: float = 1.0, o: Dictionary = {}) -> Dictionary:
 # ── 끝 벽의 차량 문 ─────────────────────────────────────────
 
 # 끝 벽 하나와 거기에 난 차량 문. x 는 방 쪽의 면이고 dir 은 그 면이 바라보는 쪽(왼쪽 벽이면 1)이다. 문은 z0(뒤)에서 z1(앞)까지이고 위 끝은 top 이다.
-# 말아 올리는 셔터가 low 까지 내려와 있고, 그 밑으로 바깥의 빛이 들어온다. tilt 는 셔터가 걸려 기운 각도다. word 를 적으면 셔터에 흰 글씨를 칠한다.
-func gate_wall(x: float, dir: float, lid: float, foot: float, back: float, z0: float, z1: float, top: float, low: float, tilt: float = 0.0, word: String = "") -> void:
+# 말아 올리는 셔터가 바닥까지 내려와 있다. 셔터는 "gate" 라는 조각에 따로 담기므로 게임이 들어 올릴 수 있다(BakedRoom.bolt). word 를 적으면 셔터에 흰 글씨를 칠한다.
+func gate_wall(x: float, dir: float, lid: float, foot: float, back: float, z0: float, z1: float, top: float, word: String = "") -> void:
 	const DEEP_: float = 72.0      # 벽의 두께
 	var side: String = "r" if dir > 0.0 else "l"
 	var out: float = x - DEEP_ * dir
@@ -62,20 +66,51 @@ func gate_wall(x: float, dir: float, lid: float, foot: float, back: float, z0: f
 	lump(Vector3(x, top - 60.0, z0 - 18.0), Vector3(x + 40.0 * dir, top + 2.0, z1 + 14.0), Kit.M.PAINT, iron(1.15), {"sides": side + "t"})
 	lump(Vector3(x, top - 44.0, z1 + 14.0), Vector3(x + 26.0 * dir, top - 12.0, z1 + 36.0), Kit.M.PAINT, iron(1.7), {"sides": side + "t"})      # 감는 모터
 	# 셔터
-	var at: float = x - 30.0 * dir
 	var mid: float = (z0 + z1) * 0.5
-	var half: float = (z1 - z0) * 0.5
-	var slope_: float = tan(deg_to_rad(tilt))
-	k.mass(Vector3(at - 4.0, top - 40.0, z0), Vector3(at + 4.0, low + absf(slope_) * half + 8.0, z1), {"sides": side, "tol": 7.0})
-	var y: float = low
-	while y > top - 34.0:      # 살은 아래에서부터 쌓는다. 맨 아래 살이 온전해야 셔터의 끝이 또렷하다
-		k.put(Kit.S.BOX, Vector3(at, y - 8.0, mid), Vector3(2.4, 7.2, half), Kit.M.PAINT, {"rot": Vector3(tilt, 0.0, 0.0), "tint": STONE * 0.44, "wear": 0.25, "r": 2.2, "takes": true, "b": Vector4(0.5, 0.0, 0.0, 0.0), "seed": 71})
+	var half: float = (z1 - z0) * 0.5 - 0.4
+	k.sprite = "gate"
+	k.kind = Kit.MOVER
+	k.mass(Vector3(slot - 4.0, top - 4.0, mid - half), Vector3(slot + 4.0, foot, mid + half), {"sides": side, "tol": 7.0})
+	k.block(Vector3(slot - 1.6, top - 4.0, mid - half), Vector3(slot + 1.6, foot, mid + half), Kit.M.PLAIN, HOLE)      # 살 사이의 틈을 막는다
+	var y: float = foot - 16.0
+	while y > top + 8.0:
+		k.put(Kit.S.BOX, Vector3(slot, y - 8.0, mid), Vector3(2.4, 7.2, half), Kit.M.PAINT, {"tint": STONE * 0.44, "wear": 0.25, "r": 2.2, "takes": true, "b": Vector4(0.5, 0.0, 0.0, 0.0), "seed": 71})
 		y -= 16.0
-	k.put(Kit.S.BOX, Vector3(at, low + 3.0, mid), Vector3(3.8, 5.0, half), Kit.M.PAINT, iron(1.6, {"rot": Vector3(tilt, 0.0, 0.0), "r": 1.0}))
-	k.block(Vector3(at - 1.6, top - 40.0, z0), Vector3(at + 1.6, low - 40.0, z1), Kit.M.PLAIN, HOLE)      # 살 사이의 틈을 막는다. 맨 아래 두 칸만 바깥의 빛이 샌다
-	k.close()
+	k.block(Vector3(slot - 4.0, foot - 16.0, mid - half), Vector3(slot + 4.0, foot - 3.0, mid + half), Kit.M.PAINT, {"tint": Devices.SAFETY * 0.55, "wear": 0.2, "r": 0.5, "takes": true})      # 빗금을 두른 맨 밑의 가로대
+	k.mark(Kit.K.HAZARD, Vector3(slot + 4.0 * dir, foot - 9.5, mid), Vector2(half + 4.0, 6.5), Kit.F.SIDE, Devices.INK, 1.0, Vector4(22.0, 1.0, 0.0, 0.0))
+	k.block(Vector3(slot - 3.0, foot - 3.0, mid - half), Vector3(slot + 3.0, foot, mid + half), Kit.M.PLAIN, HOLE)
 	if word != "":
-		_side_word(word, Vector3(at + 2.4 * dir, (top + low) * 0.5 + 2.0, mid), minf(low - top - 44.0, 92.0), dir, PALE * 0.62, 0.86, tilt)
+		_side_word(word, Vector3(slot + 2.4 * dir, (top + foot) * 0.5 - 24.0, mid), 92.0, dir, PALE * 0.62, 0.86, 0.0)
+	k.close()
+	k.sprite = ""
+	k.kind = Kit.SOLID
+
+# 차량 문의 틀을 두른 등. 두 벌이다. 붉은 띠는 제 몸이 빛나지 않고 앞에 놓인 등(shut 묶음)이 비춰서 밝으므로, 문이 풀린 모습에서는 그 등과 함께 꺼진다.
+# 초록 띠(free 묶음)는 문이 풀린 모습에만 있고 붉은 띠의 바로 앞에 겹친다. 띠는 "lock" 과 "go" 자리에 담는다.
+func gate_lamps(x: float, dir: float, foot: float, z0: float, z1: float, top: float, shut: int, free: int) -> void:
+	var was: String = k.zone
+	# [위, 아래, 뒤, 앞, 벽에서 나온 만큼]. 뒤의 둘은 셔터가 오르내리는 홈의 겉이고 마지막은 셔터를 감는 통의 겉이다
+	for e in [[top + 10.0, foot - 4.0, z0 + 2.0, z0 + 7.0, 10.0], [top + 10.0, foot - 4.0, z1 - 7.0, z1 - 3.0, 10.0], [top - 8.0, top - 4.2, z0 - 12.0, z1 + 8.0, 40.0]]:
+		var face: float = x + float(e[4]) * dir
+		var lo := Vector3(minf(face, face + 2.0 * dir), float(e[0]), float(e[2]))
+		var hi := Vector3(maxf(face, face + 2.0 * dir), float(e[1]), float(e[3]))
+		k.zone = "lock"
+		k.card(hi.z)
+		k.block(lo, hi, Kit.M.PLAIN, {"tint": Color(0.90, 0.16, 0.12), "r": 0.6, "takes": false, "b": Vector4.ZERO})
+		k.uncard()
+		k.zone = "go"
+		k.kind = Kit.MOVER      # 잠긴 모습의 바닥에 비치지 않게 한다
+		k.card(hi.z + 0.5)
+		k.block(lo - Vector3(0.6, 0.3, 0.3), hi + Vector3(0.6, 0.3, 0.3), Kit.M.GLOW, {"tint": FREE, "b": Vector4(0.62, 0.0, 0.0, 0.0), "takes": false})
+		k.uncard()
+		k.kind = Kit.SOLID
+		k.zone = was
+		var mid: Vector3 = (lo + hi) * 0.5
+		var half: Vector3 = (hi - lo) * 0.5
+		k.rect_light(Vector3(face + 7.0 * dir, mid.y, mid.z), Vector3(0.0, half.y, 0.0), Vector3(0.0, 0.0, half.z), Vector3(-dir, 0.0, 0.0), SHUT, 2.6, 70.0, 89.0, shut)
+		k.rect_light(Vector3(face + 7.0 * dir, mid.y, mid.z), Vector3(0.0, half.y, 0.0), Vector3(0.0, 0.0, half.z), Vector3(-dir, 0.0, 0.0), FREE, 1.6, 70.0, 89.0, free)
+	for e in [[SHUT, 13.0, shut], [FREE, 13.0, free]]:      # 문 위의 띠가 문 앞의 바닥에 던지는 빛
+		k.rect_light(Vector3(x + 46.0 * dir, top, (z0 + z1) * 0.5), Vector3(0.0, 0.0, (z1 - z0) * 0.5), Vector3(2.0, 0.0, 0.0), Vector3(0.36 * dir, 0.93, 0.0).normalized(), e[0], float(e[1]), 40.0, 86.0, int(e[2]))
 
 # 옆을 보는 면에 쓴 글씨. 왼쪽 벽에서는 깊은 쪽이 오른쪽에 보이므로 글자판을 뒤집어 넣어야 바로 읽힌다
 func _side_word(word: String, at: Vector3, height: float, dir: float, col: Color, left: float, tilt: float) -> void:

@@ -27,7 +27,7 @@ const DETECT_RADIUS: float = 1400.0           # 이 안의 위협을 VEIL이 본
 # 레버·비밀 칸·미리 놓인 보급품)를 청색 POI 마커로 짚는다. 재밍·간섭·붕괴 관통은 유지
 # (사전 좌표 확보 서사). 음성 위협 콜은 근접 밴드 규칙(240px) 그대로.
 var _recon: bool = false
-const POI: Color = Color(0.55, 0.85, 0.95)    # 정찰 POI · ARCTURUS 청색(레버 hint glow와 통일)
+const POI: Color = Color(0.55, 0.85, 0.95)    # 정찰해 둔 것의 표식. VEIL 이 짚어 주는 것이라 VEIL 의 하늘색 갈래를 쓴다(레버 자체는 노랑이다)
 # 전파 간섭 펄스(중계소 · Interference가 매 틱 세팅) · 0~1, 마커 알파를 깎는다. recon은 관통.
 var interference: float = 0.0
 const CALM: Color = Color(0.42, 0.86, 1.0)    # 평시 · VEIL 시안 (자막 색과 통일감)
@@ -171,7 +171,8 @@ func _update_vignette(delta: float) -> void:
 	var lit: Node2D = get_tree().get_first_node_in_group("veil_lamp") as Node2D
 	if lit != null and vsize.x > 0.0 and vsize.y > 0.0:
 		var at: Vector2 = get_viewport().get_canvas_transform() * lit.global_position
-		lamp = Vector4(at.x / vsize.x, at.y / vsize.y, VIG_LAMP_RADIUS, float(lit.call("lamp_now")))
+		var reach: float = float(lit.call("lamp_reach")) if lit.has_method("lamp_reach") else VIG_LAMP_RADIUS
+		lamp = Vector4(at.x / vsize.x, at.y / vsize.y, reach, float(lit.call("lamp_now")))
 	_vig_mat.set_shader_parameter("lamp", lamp)
 
 # ACT3 자막("여기서부터는 잘 안 보여요")과 동기 호출 · 그 순간 마커가 무너진다.
@@ -481,6 +482,8 @@ func _draw() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var view: Vector2 = get_viewport_rect().size
+	# 세계가 멈춘 사이에는 _look 이 돌지 않는데 그리기는 다시 불릴 수 있다(고르는 창이 닫힐 때). 그동안 사라진 적은 여기에서 뺀다.
+	_marks = _marks.filter(func(m: Dictionary) -> bool: return is_instance_valid(m["who"]))
 	if LightsOut.hides() or NightRules.on:
 		for m in _marks:
 			if m["on"]:

@@ -4,6 +4,7 @@ extends RefCounted
 # 줄기는 층마다 가지를 내어 랙 위의 케이블 받침으로 간다. 발판은 철골 기둥 둘과 천장에서 내린 봉에 나눠 매달려 있다.
 #
 # 이 방의 빛은 천장의 광창 하나다. 가운데 줄기와 그 둘레의 바닥이 가장 밝고 양끝으로 갈수록 어두워진다. 랙 사이의 통로 한 곳에만 먼 랙실의 불빛이 남아 있다.
+# 양끝 벽의 셔터는 적을 다 정리할 때까지 내려와 있고, 문틀을 두른 등이 붉다. 다 정리하면 등이 초록으로 바뀌고 셔터가 올라간다(BakedRoom.bolt).
 #
 # 카메라가 움직이지 않는 방이라 눈이 하나뿐이다. 그래서 뒤의 둥근 벽과 줄기를 저마다 그림 한 장에 담아도 원근이 어긋나지 않는다.
 # 그림을 놓는 깊이(PLANE_…)는 그리는 차례를 정할 뿐이고, 물건의 진짜 깊이는 도형이 갖고 있다.
@@ -48,8 +49,15 @@ const PLANE_GLOW: float = -45.0      # 광창과 통로 끝의 빛. -90 보다 �
 const PLANE_STEM: float = -44.0      # 줄기에서 가운데 발판의 뒤 끝보다 위에 보이는 데. 광창의 앞을 지나므로 광창보다 나중에 그린다
 const PART: float = 600.0            # 거기까지의 높이. 이 자리는 가운데 발판의 뒤 끝에 가린다
 
+# 양끝 벽의 셔터
+const GATE := Vector2(-176.0, -30.0)      # 문이 난 데의 뒤 끝과 앞 끝(깊이)
+const GATE_Y: float = 700.0               # 문의 위 끝
+const RISE: float = 116.0                 # 풀렸을 때 셔터가 올라가는 높이. 아래 끝이 문 위에 조금 남는다
+const RED := Color(1.0, 0.085, 0.050)     # 잠겼을 때와 풀렸을 때 문틀을 두르는 등
+const GREEN := Color(0.10, 0.86, 0.30)
+
 # 빛 묶음(비트)
-enum G { KEY = 1, SPOT = 2, FILL = 8, LOW = 32, LANE = 64 }
+enum G { KEY = 1, SPOT = 2, FILL = 8, LOW = 32, LANE = 64, LOCK = 128, OPEN = 256 }
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -61,7 +69,8 @@ var units: Array = []               # 랙 한 묶음마다 [각도, 몇째 자�
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.LOW, "fog_lights": 0,
+		"view": Kit.view_of(map), "lights": 0xFFFF & ~(G.LOW | G.OPEN), "fog_lights": 0,
+		"again": {"x": [LEFT, RIGHT], "lights": G.OPEN, "off": G.LOCK},      # 문이 풀린 모습
 		"fog": 0.00036, "fog_g": 0.42, "amb": Vector4(0.0030, 0.0036, 0.0054, 0.026),
 		"fog_tint": Vector4(0.74, 0.84, 1.0, 0.0), "fog_room": Vector4(240.0, 900.0, 0.22, 0.7),
 	}
@@ -71,6 +80,7 @@ func zones() -> Dictionary:
 		"mid": {"scale": 1.25, "spp": 72, "far": 9000.0},
 		"lane": {"scale": 1.3, "spp": 72, "far": 9000.0},
 		"lit": {"scale": 1.3, "spp": 72, "far": 9000.0},
+		"go": {"scale": 1.3, "spp": 72, "far": 9000.0, "lights": 0xFFFF & ~(G.LOW | G.LOCK), "lit": true},      # 문이 풀렸을 때 켜지는 등의 유리
 		"wire": {"scale": 1.4, "spp": 80, "far": 9000.0},
 		"near": {"scale": 1.3, "spp": 72},
 		"low": {"scale": 1.0, "spp": 64, "lights": G.LOW, "fog_lights": 0},
@@ -82,10 +92,12 @@ func beams() -> Array:
 	]
 
 func rig() -> Dictionary:
-	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE], "moves": []}
+	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE],
+		"gates": [0.45, 0.9], "bulbs": {"x": [WALL_L, WALL_R], "from": LEFT - 100.0, "ramp": 1.0, "reach": 300.0},
+		"moves": [{"sprite": "gate", "at": [CX, GROUND], "lift": [0.0, -RISE]}]}
 
 func spots() -> Dictionary:
-	return {}
+	return {"gate": {"at": [CX, GROUND], "moves": [[0.0, 0.0], [0.0, -RISE * 0.5], [0.0, -RISE]]}}
 
 func build(kit: RefCounted) -> void:
 	k = kit
@@ -141,25 +153,60 @@ func _shell() -> void:
 	w.bed(LEFT, RIGHT, GROUND + 58.0, GROUND + 330.0, CUT, EDGE)
 	w.ceiling(LEFT, RIGHT, TOP, CUT + 30.0, EDGE)
 	var skin_: Dictionary = {"tint": DataParts.SHELL * 0.62, "r": 0.0, "takes": true, "b": Vector4(0.0, 0.6, 0.0, 0.0)}
-	k.solid(Vector3(LEFT, TOP, -210.0), Vector3(WALL_L, GROUND, -6.0), Kit.M.PLAIN, skin_, {"sides": "r"})
-	k.solid(Vector3(WALL_R, TOP, -210.0), Vector3(RIGHT, GROUND, -6.0), Kit.M.PLAIN, skin_, {"sides": "l"})
+	for e in [[LEFT, WALL_L, "r"], [WALL_R, RIGHT, "l"]]:      # 문의 위와 뒤와 앞
+		for b in [[TOP, GATE_Y, -210.0, -6.0], [GATE_Y, GROUND, -210.0, GATE.x], [GATE_Y, GROUND, GATE.y, -6.0]]:
+			k.solid(Vector3(float(e[0]), float(b[0]), float(b[2])), Vector3(float(e[1]), float(b[1]), float(b[3])), Kit.M.PLAIN, skin_, {"sides": str(e[2])})
 	# 포탑을 다는 철판
 	k.solid(Vector3(WALL_L, 508.0, -52.0), Vector3(WALL_L + 5.0, 592.0, -8.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.9, "wear": 0.3, "r": 0.6}, {"sides": "r"})
 	k.solid(Vector3(WALL_R - 5.0, 508.0, -52.0), Vector3(WALL_R, 592.0, -8.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.9, "wear": 0.3, "r": 0.6}, {"sides": "l"})
 	_gate(WALL_L, 1.0)
 	_gate(WALL_R, -1.0)
 
-# 양끝 벽의 두 짝 문. VEIL 이 "문이 잠겼습니다"라고 말하는 그 문이다. 왼쪽은 들어온 문이고 오른쪽은 경비를 다 정리하면 나갈 문이다.
-# 왼쪽 문은 첫 장비함의 앞면보다 왼쪽에 보여야 하므로 벽의 앞쪽에 붙인다
+# 양끝 벽의 셔터. VEIL 이 "문이 잠겼습니다"라고 말하는 그 문이다. 왼쪽은 들어온 문이고 오른쪽은 경비를 다 정리하면 나갈 문이다.
+# 문틀을 두른 등은 두 벌이다. 붉은 띠는 제 몸이 빛나지 않고 앞에 놓인 등(LOCK)이 비춰서 밝으므로, 문이 풀린 모습에서는 그 등과 함께 꺼진다.
+# 초록 띠는 문이 풀린 모습에만 있고 붉은 띠의 바로 앞에 겹친다.
 func _gate(x: float, dir: float) -> void:
-	var face: Dictionary = {"sides": "r" if dir > 0.0 else "l"}
-	var top: float = GROUND - 98.0
-	k.solid(_near(x, dir, 0.0, 4.0, top, -80.0), _far(x, dir, 0.0, 4.0, GROUND, -14.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.5, "wear": 0.1, "r": 0.6}, face)
-	for e in [[-76.0, -47.8], [-46.2, -18.0]]:
-		k.solid(_near(x, dir, 4.0, 6.0, top + 5.0, float(e[0])), _far(x, dir, 4.0, 6.0, GROUND - 1.0, float(e[1])), Kit.M.PAINT, {"tint": DataParts.CAB * 3.0, "wear": 0.1, "r": 0.45}, face)
-	# 문 위의 등
-	k.solid(_near(x, dir, 0.0, 9.0, top - 14.0, -62.0), _far(x, dir, 0.0, 9.0, top - 8.0, -32.0), Kit.M.GLOW, {"tint": DataParts.LIT, "b": Vector4(0.42, 0.0, 0.0, 0.0), "takes": false}, face)
-	k.rect_light(Vector3(x + 16.0 * dir, top - 6.0, -47.0), Vector3(5.0, 0.0, 0.0), Vector3(0.0, 0.0, 15.0), Vector3(-0.34 * dir, 0.94, 0.0).normalized(), DataParts.ICE, 9.0, 30.0, 80.0, G.LANE)
+	var side: String = "r" if dir > 0.0 else "l"
+	# 셔터. 벽 속의 홈을 타고 오르내린다
+	k.sprite = "gate"
+	k.kind = Kit.MOVER
+	k.mass(_near(x, dir, -12.0, -6.0, GATE_Y - 4.0, GATE.x + 0.4), _far(x, dir, -12.0, -6.0, GROUND, GATE.y + 3.0), {"sides": side, "tol": 5.0})
+	k.block(_near(x, dir, -12.0, -8.4, GATE_Y - 4.0, GATE.x + 0.4), _far(x, dir, -12.0, -8.4, GROUND, GATE.y + 3.0), Kit.M.PLAIN, w.black())
+	var y: float = GATE_Y - 4.0
+	while y < GROUND - 16.0:
+		k.block(_near(x, dir, -9.0, -6.6, y, GATE.x + 0.4), _far(x, dir, -9.0, -6.6, y + 8.4, GATE.y + 3.0), Kit.M.PAINT, {"tint": DataParts.CAB * 2.3, "wear": 0.12, "r": 0.5})
+		y += 10.0
+	k.block(_near(x, dir, -9.0, -6.0, GROUND - 14.0, GATE.x + 0.4), _far(x, dir, -9.0, -6.0, GROUND - 3.0, GATE.y + 3.0), Kit.M.PAINT, {"tint": Devices.SAFETY * 0.55, "wear": 0.2, "r": 0.5, "takes": true})
+	k.mark(Kit.K.HAZARD, Vector3(x - 6.0 * dir, GROUND - 8.5, (GATE.x + GATE.y) * 0.5), Vector2((GATE.y - GATE.x) * 0.5 + 4.0, 6.0), Kit.F.SIDE, Devices.INK, 1.0, Vector4(16.0, 1.0, 0.0, 0.0))
+	k.block(_near(x, dir, -9.0, -6.4, GROUND - 3.0, GATE.x + 0.4), _far(x, dir, -9.0, -6.4, GROUND, GATE.y + 3.0), Kit.M.PLAIN, w.black())
+	k.close()
+	k.sprite = ""
+	k.kind = Kit.SOLID
+	# 문틀을 두른 등
+	for e in [[GATE_Y - 5.0, GROUND - 2.0, GATE.x - 6.0, GATE.x - 2.0], [GATE_Y - 5.0, GROUND - 2.0, GATE.y + 2.0, GATE.y + 6.0], [GATE_Y - 5.0, GATE_Y - 1.4, GATE.x - 6.0, GATE.y + 6.0]]:
+		var lo := Vector2(float(e[0]), float(e[2]))      # 높이와 깊이
+		var hi := Vector2(float(e[1]), float(e[3]))
+		k.zone = "lit"
+		k.card(hi.y)
+		k.block(_near(x, dir, 0.0, 2.0, lo.x, lo.y), _far(x, dir, 0.0, 2.0, hi.x, hi.y), Kit.M.PLAIN, {"tint": Color(0.90, 0.16, 0.12), "r": 0.6, "takes": false, "b": Vector4.ZERO})
+		k.uncard()
+		k.zone = "go"
+		k.kind = Kit.MOVER      # 잠긴 모습의 바닥에 비치지 않게 한다
+		k.card(hi.y + 0.5)
+		k.block(_near(x, dir, 0.0, 2.6, lo.x - 0.3, lo.y - 0.3), _far(x, dir, 0.0, 2.6, hi.x + 0.3, hi.y + 0.3), Kit.M.GLOW, {"tint": GREEN, "b": Vector4(0.62, 0.0, 0.0, 0.0), "takes": false})
+		k.uncard()
+		k.kind = Kit.SOLID
+		k.zone = "near"
+		var mid: Vector2 = (lo + hi) * 0.5
+		var half: Vector2 = (hi - lo) * 0.5
+		k.rect_light(Vector3(x + 7.0 * dir, mid.x, mid.y), Vector3(0.0, half.x, 0.0), Vector3(0.0, 0.0, half.y), Vector3(-dir, 0.0, 0.0), RED, 2.6, 70.0, 89.0, G.LOCK)
+		k.rect_light(Vector3(x + 7.0 * dir, mid.x, mid.y), Vector3(0.0, half.x, 0.0), Vector3(0.0, 0.0, half.y), Vector3(-dir, 0.0, 0.0), GREEN, 1.6, 70.0, 89.0, G.OPEN)
+	# 문 위의 띠가 문 앞의 바닥에 던지는 빛
+	for e in [[RED, 22.0, G.LOCK], [GREEN, 15.0, G.OPEN]]:
+		k.rect_light(Vector3(x + 9.0 * dir, GATE_Y - 3.0, (GATE.x + GATE.y) * 0.5), Vector3(0.0, 0.0, (GATE.y - GATE.x) * 0.5), Vector3(2.0, 0.0, 0.0), Vector3(0.50 * dir, 0.87, 0.0).normalized(), e[0], float(e[1]), 40.0, 86.0, int(e[2]))
+	# 셔터 너머의 복도. 문이 풀린 모습에서만 불이 들어온다
+	k.rect_light(Vector3(x - 70.0 * dir, GATE_Y + 6.0, (GATE.x + GATE.y) * 0.5), Vector3(44.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(0.0, 1.0, 0.0), DataParts.ICE, 5.0, 60.0, 88.0, G.OPEN)
+	k.rect_light(Vector3(x - 14.0 * dir, GATE_Y + 8.0, (GATE.x + GATE.y) * 0.5), Vector3(0.0, 0.0, 60.0), Vector3(3.0, 0.0, 0.0), Vector3(0.70 * dir, 0.71, 0.0).normalized(), DataParts.ICE, 26.0, 40.0, 84.0, G.OPEN)
 
 # 벽 x 에서 방의 안쪽으로 a 부터 b 까지 나온 상자의 두 모서리
 func _near(x: float, dir: float, a: float, b: float, y: float, z: float) -> Vector3:

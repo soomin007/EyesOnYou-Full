@@ -26,9 +26,13 @@ static func go(tree: SceneTree, path: String) -> void:
 	# 구운 방 그림을 아직 받는 중이면(웹) 다 받은 다음에 넘어간다.
 	var rid: String = "tutorial" if path == TUTORIAL else GameState.current_route_id
 	if path in [STAGE, TUTORIAL] and RoomPages.hold(RoomPages.needs(rid, GameState.current_segment),
-			func() -> void: tree.change_scene_to_file.call_deferred(path)):
+			func() -> void: _turn.call_deferred(tree, path)):
 		return
-	tree.change_scene_to_file.call_deferred(path)
+	_turn.call_deferred(tree, path)
+
+static func _turn(tree: SceneTree, path: String) -> void:
+	OrientationGuard.fit(path in [STAGE, TUTORIAL])
+	tree.change_scene_to_file(path)
 
 # 브리핑이 끝나면 지도에서 길을 고른다. 게임을 처음 켠 사람만은 첫 스테이지에서 지도를 거치지 않는다. 두 길을 견줄 것을 아직
 # 아무것도 모르고, VEIL 의 첫인사도 "외곽부터 들어갑니다"로 끝난다. 고르는 일은 길이 셋으로 늘어나는 둘째 스테이지부터 한다.

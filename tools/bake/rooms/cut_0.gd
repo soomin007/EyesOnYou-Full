@@ -1,6 +1,6 @@
 extends RefCounted
 
-# 끊고 잇기 시험판의 선로 방(route_cut 의 첫 토막). 환승홀에서 선로로 내려온 요원이 옛 VEIL의 무인 열차를 빼앗아 시설의 하역장까지 달린다.
+# 폐쇄 지하철의 선로 방(route_subway 의 둘째 토막, 그림의 이름은 cut_0). 환승홀에서 선로로 내려온 요원이 옛 VEIL의 무인 열차를 빼앗아 시설의 하역장까지 달린다.
 # 지하철의 둘째 방(subway_1)과 같은 선로이고 그 다음 구간이다. 더 낡고 물이 새는 굴에서 시작해, 시설에 가까워질수록 새 케이블과 정비 설비가 늘어난다.
 #
 # 열차의 차체(깊이 LANE)가 요원의 줄(깊이 0)을 앞뒤로 덮으므로, 바닥에서 지붕까지(y 290 부터 420) 그 깊이에는 아무것도 서 있지 않는다.
@@ -26,7 +26,7 @@ extends RefCounted
 #     11000 ~ 12600   하역장
 #     12600 ~ 13400   문 안쪽의 통로
 #
-# 게임과 맞물리는 자리는 배치 자료(MapsTrial 의 _cut_line)와 CutLine, CutGate, CutShutter, CutTrain 의 상수에서 읽는다. 바닥은 y = 420 이다.
+# 게임과 맞물리는 자리는 배치 자료(MapsSubway 의 _subway_line)와 CutLine, CutGate, CutShutter, CutTrain 의 상수에서 읽는다. 바닥은 y = 420 이다.
 #     python tools/bake/bake.py shoot cut_0 --res 0.5 --spp 0.3
 #     python tools/bake/bake.py view cut_0 <그림.jpg> --cam "640,260;1700,260;2440,260" --zoom 0.625
 
@@ -107,7 +107,7 @@ var co: RefCounted = null
 var so: RefCounted = null
 var wa: RefCounted = null
 var dev: RefCounted = null
-var map: Dictionary = MapData.room("route_cut", 0)
+var map: Dictionary = MapData.room("route_subway", 1)
 var placed: Array[String] = []
 var hung: Array = []             # 매단 발판의 판과 봉. rig() 의 moves 로 넘긴다
 var floors: Array[int] = []      # 왼쪽부터 적은 바닥 덩어리들

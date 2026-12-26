@@ -40,9 +40,12 @@ func clock() -> float:
 # 매 프레임 부른다. 흔들림과 음악과 말이 여기서 나아간다.
 func pass_time(delta: float) -> void:
 	_t += delta
+	_duck_music(delta)
+	_speak(delta)
+
+func _duck_music(delta: float) -> void:
 	_duck = move_toward(_duck, _duck_to, delta * (90.0 if _duck_to < _duck else 14.0))
 	BgmPlayer.set_extra_attenuation_db(_duck)
-	_speak(delta)
 
 func quake(px: float, secs: float) -> void:
 	host.quake(px, secs, _t)
@@ -174,12 +177,17 @@ func unsay(key: String) -> void:
 		_other = 0.0
 		host.subtitles.hush()
 
+# 다른 목소리가 끼어들었다. 듣는 동안 VEIL 은 눈빛을 낮추고 그쪽을 본다.
+func _listen(delta: float) -> void:
+	if _other <= 0.0:
+		return
+	_other = maxf(0.0, _other - delta)
+	var from: Vector2 = rival_at()
+	VeilFace.listen(host.get_viewport().get_canvas_transform() * from if from.is_finite() else host.get_viewport().get_visible_rect().size * Vector2(0.5, 0.4))
+
 func _speak(delta: float) -> void:
 	_hush = maxf(0.0, _hush - delta)
-	if _other > 0.0:                         # 다른 목소리가 끼어들었다. 듣는 동안 VEIL 은 눈빛을 낮추고 그쪽을 본다
-		_other = maxf(0.0, _other - delta)
-		var from: Vector2 = rival_at()
-		VeilFace.listen(host.get_viewport().get_canvas_transform() * from if from.is_finite() else host.get_viewport().get_visible_rect().size * Vector2(0.5, 0.4))
+	_listen(delta)
 	if not _next.is_empty():
 		_next[4] = float(_next[4]) - delta
 		if float(_next[4]) <= 0.0:

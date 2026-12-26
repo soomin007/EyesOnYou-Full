@@ -101,75 +101,15 @@ static func _chip(body: String, fs: int) -> PanelContainer:
 	return c
 
 # ── 글의 줄바꿈 ───────────────────────────────────────────
-# 한국어를 폭에 맞춰 그냥 꺾으면 "도울 수 / 없습니다"처럼 한 덩어리가 갈라진다. 줄 수는 그대로 두고, 붙어 다니는 낱말을 떼지 않으면서
-# 문장이나 쉼표에서 나뉘는 자리를 고른다. 떼지 않고는 앉힐 수 없을 때만 한 줄을 더 쓴다. 다른 말은 그대로 돌려준다.
-const LEAN: Array = ["수", "때", "것", "겁", "거", "쪽", "줄", "뿐", "만큼", "곳", "칸", "채", "듯", "적", "번", "전에", "뒤에", "안에", "앞에",
-	"위에", "밑에", "만에", "사이", "동안", "있", "없", "않", "말고", "하지", "하고", "하는", "합니다", "해요", "됩니다", "돼요"]      # 앞말에 기대는 낱말의 첫머리
-const LEAD: Array = ["안", "못", "잘", "더", "덜", "한", "두", "세", "네", "제", "그", "이", "저", "다", "꼭", "첫", "새", "몇", "숨은"]      # 뒷말에 기대는 낱말
+# 한국어만 뜻이 끊기는 자리에서 나눈다(TextUtil.fold). 다른 말은 그대로 돌려준다.
 static func fold(raw: String, fs: int, width: float) -> String:
 	var body: String = Loc.t(raw)
 	if Loc.lang != "ko":
 		return body
 	var out: PackedStringArray = PackedStringArray()
 	for line in body.split("\n"):
-		out.append(_fold_line(line, fs, width - 2.0))
+		out.append(line if UiKit.text_width(line, fs) <= width - 2.0 else TextUtil.fold(line, UiKit.font(0), fs, width - 2.0))
 	return "\n".join(out)
-
-static func _fold_line(line: String, fs: int, width: float) -> String:
-	var f: Font = UiKit.font(0)
-	var words: PackedStringArray = line.split(" ", false)
-	var n: int = words.size()
-	var gap: float = f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var to := PackedFloat32Array([0.0])      # 앞에서부터 쌓은 폭
-	for w in words:
-		to.append(to[to.size() - 1] + f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + gap)
-	if to[n] - gap <= width:
-		return line
-	var least: int = 1
-	var head: int = 0
-	for k in range(1, n):
-		if to[k + 1] - to[head] - gap > width:
-			least += 1
-			head = k
-	var first: String = ""
-	for rows in [least, least + 1]:
-		var wide: int = n + 1
-		var cost := PackedFloat32Array()     # cost[q * wide + j] = 낱말 j 개를 q 줄에 앉힌 값. 작을수록 좋다
-		cost.resize((rows + 1) * wide)
-		cost.fill(INF)
-		cost[0] = 0.0
-		var cut := PackedInt32Array()
-		cut.resize((rows + 1) * wide)
-		for q in range(1, rows + 1):
-			for j in range(q, n + 1):
-				for i in range(q - 1, j):
-					var x: float = to[j] - to[i] - gap
-					if cost[(q - 1) * wide + i] == INF or (x > width and j - i > 1):
-						continue
-					var slack: float = (width - x) / width
-					var c: float = cost[(q - 1) * wide + i] + slack * slack * (1.0 if j < n else 0.35)
-					if j < n:
-						c += _seam(words[j - 1], words[j])
-					if c < cost[q * wide + j]:
-						cost[q * wide + j] = c
-						cut[q * wide + j] = i
-		var got: String = ""
-		var end: int = n
-		for q in range(rows, 0, -1):
-			var from: int = cut[q * wide + end]
-			got = " ".join(words.slice(from, end)) + ("\n" + got if got != "" else "")
-			end = from
-		if first == "":
-			first = got
-		if cost[rows * wide + n] < 2.0:
-			return got
-	return first
-
-static func _seam(before: String, after: String) -> float:
-	var tail: String = before.right(1)
-	if ".?!,".contains(tail):
-		return -0.12 if tail == "," else -0.30
-	return 3.0 if before in LEAD or LEAN.any(func(t: String) -> bool: return after.begins_with(t)) else 0.0
 
 # ── 지도의 방 ─────────────────────────────────────────────
 # 불이 켜진 방 하나. 방 그림이 조작반의 창 속에 들어앉고 이름만 단다. 고른 방은 창 둘레의 등이 켜진다.

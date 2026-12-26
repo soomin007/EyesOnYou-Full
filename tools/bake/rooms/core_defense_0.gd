@@ -27,7 +27,8 @@ const LINTEL: float = 592.0         # 문의 위 끝
 const GUARD: float = 360.0          # 지키는 구역의 반지름(MapsHazard 의 defense_core)
 
 # 빛 묶음(비트)
-enum G { CORE = 1, LEFT = 2, RIGHT = 4, FILL = 8, HALL = 16, LOW = 32, GLOW = 64 }
+enum G { CORE = 1, LEFT = 2, RIGHT = 4, FILL = 8, HALL = 16, LOW = 32, GLOW = 64, WORK = 128, COVE = 256 }
+const WORK := Color(0.95, 0.97, 1.0)         # 단 밑에 매단 작업등. 코어의 빛보다 덜 푸르다
 
 var k: RefCounted = null
 var c: RefCounted = null
@@ -158,8 +159,15 @@ func _terraces() -> void:
 			k.block(Vector3(minf(a, b), D[1].z + 26.0, float(z) - 11.0), Vector3(maxf(a, b), D[1].z + 48.0, float(z) + 11.0), Kit.M.PAINT, c.iron(1.15, {"takes": true}))
 		c.pillar(HUB.x + (high0 + 18.0) * float(s), -150.0, D[1].z + 48.0, GROUND, 11.0, 1.2)
 	k.uncard()
+	k.card(1.8)
+	for e in [[-1.0, 1.0], [1.0, 0.86]]:      # 경비가 들어서는 양쪽 바닥을 비춘다. 이 등이 없으면 문 앞에 선 경비가 바닥에 묻힌다
+		_batten(HUB.x + (high0 + high1) * 0.5 * float(e[0]), 84.0, D[1].z + 26.0, -58.0, 20.0, 52.0 * float(e[1]))
+	k.uncard()
+	_cove(high1, D[1].z)
 	k.card(4.6)
 	c.terrace(HUB, low0, low1, D[3].z, 20.0, 0.0, 1.0)
+	for e in [[-1.0, 0.9], [1.0, 1.0]]:
+		_batten(HUB.x + (low0 + low1) * 0.5 * float(e[0]), 58.0, D[3].z + 20.0, -52.0, 12.0, 17.0 * float(e[1]))
 	mid = (low0 + low1) * 0.5 / cos(PI / 8.0)
 	for deg in [-157.5, -112.5, -67.5, -22.5]:
 		var a: float = deg_to_rad(float(deg))
@@ -170,6 +178,30 @@ func _terraces() -> void:
 	k.uncard()
 	for e in D:
 		c.lip(e.x, e.y, e.z, 3.8, 6.4)
+
+# 단의 밑면에 짧은 봉 둘로 매단 띠등. x 는 가운데, half 는 반 길이, under 는 단의 밑면, drop 은 매단 길이다. 유리가 앞으로 조금 기울어 있어 보는 쪽에서도 등이 보인다.
+func _batten(x: float, half: float, under: float, z: float, drop: float, power: float) -> void:
+	var way := Vector3(0.0, 0.86, 0.51).normalized()
+	var side: Vector3 = way.cross(Vector3.RIGHT)
+	var at := Vector3(x, under + drop, z)
+	for s in [-0.7, 0.7]:
+		k.bar(Kit.S.CYL, Vector3(x + half * float(s), under - 1.0, z), Vector3(x + half * float(s), under + drop - 4.0, z), 1.6, 1.6, Kit.M.PAINT, c.iron(1.2))
+	k.put(Kit.S.BOX, at - way * 4.2, Vector3(half + 5.0, 9.0, 3.8), Kit.M.PAINT, c.iron(1.5, {"quat": Basis(Vector3.RIGHT, side, Vector3.RIGHT.cross(side)).get_rotation_quaternion()}))
+	c.lens(at, Vector3(half, 0.0, 0.0), side * 6.0, way, power, {"group": G.WORK, "col": WORK, "glass": WORK, "shine": 3.4, "inner": 56.0, "outer": 86.0})
+
+# 높은 단의 바깥 모서리 뒤에 숨긴 등. 벽을 아래에서 위로 훑어 올려, 단에 선 사람과 난간이 밝은 벽 앞의 윤곽으로 보이게 한다.
+func _cove(r: float, y: float) -> void:
+	k.card(1.0)
+	for deg in [-135.0, -90.0, -45.0]:
+		c.facet(HUB, deg, r + 1.0, r + 4.0, r * Core.OCT, y - 9.0, y + 12.0, Kit.M.PAINT, c.iron(1.1))      # 등을 가린 턱
+	k.uncard()
+	for e in [[-135.0, 1.0], [-90.0, 0.8], [-45.0, 0.86]]:
+		var a: float = deg_to_rad(float(e[0]))
+		var out := Vector3(cos(a), 0.0, sin(a))
+		k.rect_light(HUB + out * (r + 12.0) + Vector3(0.0, y - HUB.y - 2.0, 0.0), Vector3(-out.z, 0.0, out.x) * r * Core.OCT * 0.84, out * 5.0, out * 0.66 + Vector3(0.0, -0.75, 0.0), Core.GLARE, 9.0 * float(e[1]), 56.0, 88.0, G.COVE)
+	for e in [[-1.0, 0.9], [1.0, 1.0]]:      # 앞으로 뻗은 두 팔의 뒤쪽 벽
+		var s: float = float(e[0])
+		k.rect_light(Vector3(HUB.x + (r + 12.0) * s, y - 2.0, -196.0), Vector3(0.0, 0.0, 120.0), Vector3(5.0, 0.0, 0.0), Vector3(0.66 * s, -0.75, 0.0), Core.GLARE, 9.0 * float(e[1]), 56.0, 88.0, G.COVE)
 
 # 들어 올린 차폐 덮개와 그것을 매단 권양기
 func _cover() -> void:
@@ -193,9 +225,9 @@ func _lights() -> void:
 	k.ball_light(Vector3(HUB.x, 606.0, HUB.z - 8.0), 26.0, Core.GLARE, 64.0, G.GLOW)      # 핵에서 덮개까지 솟은 빛기둥. 핵 하나로만 비추면 발치만 타고 둘레가 꺼진다
 	for e in [[-1.0, G.LEFT, 1.0], [1.0, G.RIGHT, 0.86]]:
 		var s: float = float(e[0])
-		k.rect_light(Vector3(HUB.x + (WALL + 190.0) * s, LINTEL + 16.0, -250.0), Vector3(70.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(-0.42 * s, 0.9, 0.10).normalized(), Core.GLARE, 17.0 * float(e[2]), 50.0, 86.0, int(e[1]))
-		k.rect_light(Vector3(HUB.x + (WALL + 40.0) * s, LINTEL + 10.0, -200.0), Vector3(30.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(-0.62 * s, 0.78, 0.0).normalized(), Core.GLARE, 9.0 * float(e[2]), 44.0, 80.0, int(e[1]))
-	c.fill(-200.0, 2120.0, 60.0, 0.19, {"group": G.FILL, "col": Color(0.90, 0.94, 1.0)})
+		k.rect_light(Vector3(HUB.x + (WALL + 190.0) * s, LINTEL + 16.0, -250.0), Vector3(70.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(-0.42 * s, 0.9, 0.10).normalized(), Core.GLARE, 30.0 * float(e[2]), 50.0, 86.0, int(e[1]))
+		k.rect_light(Vector3(HUB.x + (WALL + 40.0) * s, LINTEL + 10.0, -200.0), Vector3(30.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(-0.62 * s, 0.78, 0.0).normalized(), Core.GLARE, 20.0 * float(e[2]), 44.0, 80.0, int(e[1]))
+	c.fill(-200.0, 2120.0, 60.0, 0.36, {"group": G.FILL, "col": Color(0.90, 0.94, 1.0)})
 	k.zone = "mid"
 	k.rect_light(Vector3(960.0, -420.0, -1180.0), Vector3(520.0, 0.0, 0.0), Vector3(0.0, 0.0, 60.0), Vector3(0.0, 0.86, -0.5).normalized(), Core.GLARE, 3.2, 50.0, 86.0, G.HALL)
 	k.zone = "low"

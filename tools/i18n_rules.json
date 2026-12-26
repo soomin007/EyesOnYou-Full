@@ -6,7 +6,6 @@
   "DecoyStage.gd",
   "drill/*",
   "final/*",
-  "cut/*",
   "AimTrial.gd",
   "AimStage.gd",
   "AimPlate.gd",
@@ -30,10 +29,10 @@
     "const TIPS"
    ]
   ],
-  "MapPieces.gd": [
+  "TextUtil.gd": [
    [
     "const LEAN",
-    "static func fold"
+    "const STOPS"
    ]
   ]
  },

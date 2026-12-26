@@ -21,8 +21,8 @@ func _run() -> void:
 		if plan_of == null or not plan_of.can_instantiate():
 			print("[STANCE] FAIL %s 의 방 파일을 읽지 못했다" % name_)
 			continue
-		var at: PackedStringArray = name_.rsplit("_", true, 1)
-		var map: Dictionary = MapData.room("route_" + at[0], int(at[1]))
+		var home: Array = RoomMark.room_of(name_)
+		var map: Dictionary = {} if home.is_empty() else MapData.room(str(home[0]), int(home[1]))
 		var kit: RefCounted = Kit.new()
 		var room: RefCounted = plan_of.new()
 		var set_: Dictionary = room.setting()

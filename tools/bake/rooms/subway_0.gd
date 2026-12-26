@@ -74,7 +74,7 @@ var st: RefCounted = null
 var rl: RefCounted = null
 var wt: RefCounted = null
 var ru: RefCounted = null
-var map: Dictionary = MapData.room("route_subway", 0)
+var map: Dictionary = MapData.room("route_subway_old", 0)
 var placed: Array[String] = []
 var floor_: int = -1             # 바닥의 덩어리 번호
 

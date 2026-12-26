@@ -16,7 +16,7 @@ render_mode blend_premul_alpha;
 //             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽.
 //               소수점 밑은 요원의 줄보다 앞으로 내놓는 깊이의 1000분의 1 이다(BakedDevice 의 ahead)
 //             w 8 과 9 는 케이블 속을 흐르는 빛이다. 8 은 케이블의 유리심과 그 둘레, 9 는 겉으로 번지는 빛이고, z 는 빛이 나오는 곳에서 잰 거리다
-//             w 가 10 보다 크면 입체의 한 면이다(BakedDevice.plane). 100 을 뺀 값이 꼭짓점의 깊이이고, xyz 는 그림이 놓인 방향을 적은 사원수다.
+//             w 가 10 보다 크면 입체의 한 면이다(BakedDevice.plane). SOLID 를 뺀 값이 꼭짓점의 깊이이고, xyz 는 그림이 놓인 방향을 적은 사원수다.
 //             방의 그림과 같은 눈으로 꼭짓점마다 제 깊이만큼 밀고, 눈을 등진 면은 접어 버린다. 그래서 문의 앞면이나 뒷면이 카메라를 따라 열리고 닫힌다
 //   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색과 훑고 지나가는 반짝임의 때(0 이면 없음),
 //             5 는 제 등의 색과 잘리는 높이(월드 y). 감겨 올라가는 문은 이 높이보다 위를 그리지 않아 상자 속으로 들어가 보인다
@@ -33,6 +33,7 @@ global uniform float lights_out;                             // 방의 불이 �
 global uniform float view_lift;                              // 폰에서 멈춘 방을 위로 올려 보여 주는 만큼. 눈은 그대로 있다(baked.gdshader)
 const float EYE_D = 1300.0;                                  // 눈이 게임 면에서 떨어진 거리와 화면 가운데보다 높은 만큼. baked.gdshader 와 같은 값이다
 const float EYE_UP = 190.0;
+const float SOLID = 1000.0;                                  // 입체의 한 면을 알리는 값(BakedDevice.SOLID)
 uniform vec3 room = vec3(80.0, 1.0, 1.0);                     // 칸의 크기(월드 px), 가로 칸 수, 세로 칸 수
 // 여기부터는 조각을 이어 붙인 큰 적(HulkRig)만 쓴다. 다른 장치에서는 모두 0 이다
 uniform vec3 back_light = vec3(0.0);                          // 뒤 위에서 오는 빛. 어두운 방에서도 덩어리의 가장자리가 배경에서 떨어진다
@@ -93,7 +94,7 @@ void vertex() {
 		vec4 q = vec4(CUSTOM0.xyz, sqrt(max(0.0, 1.0 - dot(CUSTOM0.xyz, CUSTOM0.xyz))));
 		vec3 tx = vec3(1.0 - 2.0 * (q.y * q.y + q.z * q.z), 2.0 * (q.x * q.y + q.w * q.z), 2.0 * (q.x * q.z - q.w * q.y));
 		vec3 ty = vec3(2.0 * (q.x * q.y - q.w * q.z), 1.0 - 2.0 * (q.x * q.x + q.z * q.z), 2.0 * (q.y * q.z + q.w * q.x));
-		float z = CUSTOM0.w - 100.0;
+		float z = CUSTOM0.w - SOLID;
 		if (pose != vec4(0.0)) {
 			vec3 at = posed(vec3(VERTEX, z));
 			tx = posed(tx);

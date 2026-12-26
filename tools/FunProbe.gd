@@ -149,6 +149,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	var bot := BotDriver.new()
 	bot.style = style if style != "fighter" else ""
 	bot.setup(stage)
+	if OS.get_environment("FUN_HUMAN") == "1":
+		bot.falter(sd)
 	add_child(bot)
 	var kills0: int = GameState.kills_total
 	var total: int = 0

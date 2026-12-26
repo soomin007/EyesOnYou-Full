@@ -308,7 +308,8 @@ func build(kit: RefCounted) -> void:
 | 1 | `rooftops_0` (세로) | 1280 x 2500 | 새 그림 |
 | 1 | `sewers_0` | 2200 x 720 | 새 그림 |
 | 1 | `sewers_1` (세로) | 1280 x 2400 | 새 그림 |
-| 1 | `subway_0`, `subway_1`, `subway_2` | 2000, 4600, 2600 x 480 | 새 그림 |
+| 1 | `subway_2`(환승홀), `cut_0`(선로와 하역장) | 2600 x 480, 13200 x 720 | 새 그림. 게임의 `route_subway` 두 방이 쓴다. 방의 이름과 그림의 이름이 다르므로 `RoomMark.MOVED` 에 적어 두었다. 하역장의 등 다섯은 게임이 하나씩 켜고 끈다 |
+| 시험판 | `subway_0`, `subway_1` | 2000, 4600 x 480 | 새 그림. 예전의 승강장과 선로다. 지금은 `route_subway_old` 이고, 중간 보스의 시험판이 선로를 빌려 쓴다. 막 4에서 다시 쓰려고 남겨 두었다 |
 | 1 | `watchtower_0` (세로) | 1280 x 2500 | 새 그림 |
 | 1 | `parking_lot_0` | 3000 x 720 | 새 그림 |
 | 1 | `demolition_zone_0` | 3200 x 720 | 새 그림 |
@@ -346,7 +347,6 @@ func build(kit: RefCounted) -> void:
 | 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 새 그림 |
 | 5 | `escape_conceal_0` | 4000 x 1420, 떨어짐 | 새 그림 |
 | 시험판 | `dark_trial_0` | 3600 x 720, 카메라 1.4배 | 새 그림. 게임이 어둡게 그리고 등 밑과 손전등이 닿은 자리만 드러낸다 |
-| 시험판 | `cut_0` | 13200 x 720 | 새 그림. 끊고 잇기의 선로다. 하역장의 등 다섯을 게임이 하나씩 켜고 끈다. 찍을 때는 `route_cut:0`이라고 적는다 |
 | 5 | `escape_leave_0` | 3800 x 880, 다섯 단 내림 | 새 그림 |
 | 5 | `core_recovery_0` (싸움터) | 2400 x 1300 | 새 그림 |
 

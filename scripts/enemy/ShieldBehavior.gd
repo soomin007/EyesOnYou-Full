@@ -139,6 +139,11 @@ func _tick_open(delta: float) -> void:
 		shove_cd = SHOVE_REST
 		e.touch_cd = maxf(e.touch_cd, REGRIP_TIME)
 
+# secs 초 동안 방패를 내린다. 다른 데에 눈이 팔린 방패병이다.
+func lower(secs: float) -> void:
+	state = State.OPEN
+	state_timer = secs
+
 # 방패 면이 요원을 쳤는가. 요원이 대시 무적으로 흘려보내면 맞지 않은 것이고 방패병은 그대로 지나간다.
 func _shove_lands(p: Node2D) -> bool:
 	if p == null or e.harmless or not p.has_method("take_hit"):

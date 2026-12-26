@@ -1,17 +1,15 @@
 class_name CutStage
 extends TrialHall
 
-# 끊고 잇기 시험판의 방. 규칙은 하나다. 시설의 장치는 옛 VEIL 이 케이블로 움직인다. 요원이 접속함을 쏘아 끊으면
-# VEIL 이 이어받고, 그 장치는 방이 끝날 때까지 우리 편이 되어 적을 친다(docs/design/new_spine.md 3절).
-# 여기에는 두 방에 함께 쓰는 것만 둔다. 방마다 다른 것은 CutHall 과 CutLine 에 있다.
+# 끊고 잇는 방의 규칙. 시설의 장치는 옛 VEIL 이 케이블로 움직인다. 요원이 접속함을 쏘아 끊으면 VEIL 이 이어받고,
+# 그 장치는 방이 끝날 때까지 우리 편이 되어 적을 친다(docs/design/new_spine.md 3절).
+# 여기에는 규칙만 둔다. 방 자료를 읽어 장치를 세우고 본편의 흐름을 따르는 일은 CutRoom, 열차가 달리는 선로는 CutLine 이 맡는다.
 
 static var live: CutStage = null
 
 var boxes: Array[CutBox] = []
 var idle_t: float = 0.0                  # 접속함을 하나도 끊지 못하고 흐른 시간
 var cuts: int = 0                        # 이 방에서 끊은 접속함
-var parting: String = ""                 # 요원이 문으로 들어가는 동안에도 거두지 않을 말의 이름
-var _light: Node2D = null
 
 # ─── 방마다 다른 것 ───
 
@@ -25,132 +23,30 @@ func run(_delta: float) -> void:
 func run_out(_delta: float) -> void:
 	pass
 
-# 요원이 문으로 들어간 다음, 화면을 어둡게 하기 전에 마저 들려줄 말이 있으면 여기서 기다린다. 그사이에 방이 없어졌으면 거짓을 준다.
-func last_words() -> bool:
-	return true
-
 # 지금은 장치가 요원을 건드리지 않는가. 장면이 흐르는 동안이다.
 func quiet() -> bool:
 	return falling or host.goal_reached
+
+# VEIL 의 회선까지 끊겨 누구도 장치를 움직이지 못하는가. 케이블의 울림도 남지 않는다(CutSound).
+func hushed() -> bool:
+	return false
 
 # VEIL 이 지금 말로 이 접속함을 가리키고 있는가. 그러면 멀리 있어도 표시를 띄운다(CutMark).
 func points_at(_b: CutBox) -> bool:
 	return false
 
-# 장치를 이어받았다. what 은 CutGun 이나 CutTrain 이다.
+# 장치를 이어받았다. what 은 CutGun 같은 장치다.
 func on_taken(_what: Node2D) -> void:
 	pass
 
-# ─── 방을 여는 일 ───
-
-func told() -> Dictionary:
-	return CutRun.told
-
-func reopen() -> void:
-	CutRun.falls += 1
-	CutRun.tries += 1
-	go("again")
-
 func agent() -> Player:
 	return host.player as Player
-
-func open_room() -> bool:
-	live = self
-	trim_hud()
-	var p: Player = agent()
-	p.damaged.connect(func() -> void:
-		CutRun.hurt += 1
-		quake(6.0, 0.24))
-	if CutRun.at + 1 < CutRooms.ROOMS.size():
-		var r: Dictionary = CutRooms.ROOMS[CutRun.at + 1]
-		RoomPages.want(RoomPages.needs(str(r["route"]), int(r["seg"])))      # 웹에서는 노는 동안 다음 방의 그림을 받아 둔다
-	furnish()
-	var m := CutMark.new()
-	m.stage = self
-	host.add_child(m)
-	for pack: String in ["day_line", "day_cut"]:
-		SfxPlayer.bring(pack)            # 이 시험판에서만 나는 소리
-	host.add_child(CutSound.of(self))
-	# 본편에서는 VEIL 이 등 뒤의 적을 말로도 알린다. 이 시험판에서는 장치를 두고 하는 말만 남긴다. 화면 끝의 화살표는 그대로 뜬다.
-	var sight: VeilSight = host.veil_beats._veil_sight
-	if sight != null:
-		for c: Dictionary in sight.veil_calls_threat.get_connections():
-			sight.veil_calls_threat.disconnect(c["callable"])
-	dawn()
-	return true
 
 func _exit_tree() -> void:
 	if live == self:
 		live = null
 		Engine.time_scale = 1.0
 		BgmPlayer.set_extra_attenuation_db(0.0)
-
-func fall() -> bool:
-	collapse()
-	return true
-
-func finish() -> bool:
-	if parting == "" or not saying(parting):
-		silence()
-	GameState.restrict_combat_input = true
-	agent().clear_protect = true
-	SfxPlayer.play("hatch_open")
-	_walk_on()
-	return true
-
-func _walk_on() -> void:
-	var last: bool = CutRun.at >= 1
-	if not last:
-		var r: Dictionary = CutRooms.ROOMS[CutRun.at + 1]
-		RoomPages.open(RoomPages.needs(str(r["route"]), int(r["seg"])))
-	var walk: ExitWalk = host.stage_clear._walk_out()
-	if walk != null and not await walk.until_inside(host):
-		return
-	if not await last_words():
-		return
-	host.stage_clear._do_clear_fade(0.45)
-	if not await rest(0.50):
-		return
-	if last:
-		go("end")
-	else:
-		CutRun.enter(CutRun.at + 1)
-		go("next")
-
-# 재는 도구는 다음 방을 스스로 연다. 여기서 장면을 바꾸면 도구가 함께 사라진다.
-func go(what: String) -> void:
-	CutRun.want = what
-	if what == "again":
-		CutRun.open()
-		CutRun.want = what
-	if GameState.bot_headless:
-		return
-	if what == "end":
-		(Trial.live as CutTrial).over()
-	else:
-		SceneRouter.go(host.get_tree(), SceneRouter.STAGE)
-
-func tick(delta: float) -> void:
-	if live != self:
-		return
-	pass_time(delta)
-	if falling:
-		return
-	if not host.goal_reached:
-		CutRun.secs += delta
-		idle_t += delta
-		run(delta)
-	else:
-		run_out(delta)
-
-# 적을 세운다. 시험판에는 경험치가 없다. 주우면 스킬을 고르는 창이 떠서 싸움이 끊긴다.
-# 쓰러지며 회복 조각을 남기는 것은 본편과 같다. 옛 VEIL 의 장치에 쓰러진 적은 남기지 않는다.
-func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
-	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, true, traits) as Enemy
-	e.killed.connect(func(where: Vector2) -> void:
-		if not e.env_killed:
-			HealShard.drop(host, where, host.player))
-	return e
 
 # ─── 끊고 잇기 ───
 
@@ -219,16 +115,8 @@ static func strike(e: Enemy, n: int, dir: int, ours: bool) -> void:
 	if not ours:
 		e.env_killed = true
 	e.take_damage(n, dir)
-	if e.dead:
-		if ours:
-			CutRun.swept += 1
-			if live != null:
-				live.on_swept()
-	elif not ours:
+	if not ours and not e.dead:
 		e.env_killed = false
-
-func on_swept() -> void:
-	pass
 
 func foes() -> Array[Enemy]:
 	var out: Array[Enemy] = []

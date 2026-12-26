@@ -15,19 +15,31 @@ const UNSEEN: Array[String] = [
 # 어두운 방의 "night" 는 등까지 함께 구운 방에서만 센다. 이미 구운 방에 나중에 어둠을 입혔으면 등마다 "bare" 를 적는다.
 # 참이면 그림에 없는 등이라 게임이 그리고(NightLamp), 거짓이면 그림 속의 등 자리에 맞춘 것이다. 어느 쪽이든 그림은 그대로다.
 
+# 그림의 이름은 "<라우트>_<토막>" 이고, 방은 제 이름의 그림을 쓴다. 그렇지 않은 방만 여기에 적는다.
+# 다시 굽지 않고 차례를 바꾸거나 다른 곳으로 옮긴 방(방 → 그림). 지하철은 2026-12-26 에 환승홀과 선로 두 토막으로 바뀌었고, 예전의 승강장과 선로는 route_subway_old 에 두었다.
+const MOVED: Dictionary = {"subway_0": "subway_2", "subway_1": "cut_0", "subway_old_0": "subway_0", "subway_old_1": "subway_1"}
 # 배치는 같고 규칙만 다른 방이 빌려 쓰는 그림. 어두운 방 시험판이 본편의 첫 방을 그대로 쓴다(scripts/maps/MapsTrial.gd).
-const WORN: Dictionary = {"route_dark_alley": "route_back_alley"}
+const LENT: Dictionary = {"dark_alley_0": "back_alley_0"}
 
-static var _same: Dictionary = {}      # 방 이름 → 구울 때와 배치가 같은가
+static var _same: Dictionary = {}      # 그림의 이름 → 구울 때와 배치가 같은가
 
-static func look(rid: String) -> String:
-	return str(WORN.get(rid, rid))
+# 이 방에 까는 그림의 이름.
+static func look(rid: String, seg: int) -> String:
+	var own: String = "%s_%d" % [rid.trim_prefix("route_"), seg]
+	return str(MOVED.get(own, LENT.get(own, own)))
 
-static func fresh(route: String, seg: int) -> bool:
-	var rid: String = look(route)
-	var id: String = "%s_%d" % [rid.trim_prefix("route_"), seg]
+# 이 그림의 배치를 정하는 방 [라우트, 토막]. 빌려 쓰는 방은 치지 않는다. 맵 자료에 그런 방이 없으면(훈련장) 빈 배열이다.
+static func room_of(picture: String) -> Array:
+	var own: Variant = MOVED.find_key(picture)
+	var at: PackedStringArray = (picture if own == null else str(own)).rsplit("_", true, 1)
+	var rid: String = "route_" + at[0]
+	return [] if MapData.room(rid, int(at[1])).is_empty() else [rid, int(at[1])]
+
+static func fresh(rid: String, seg: int) -> bool:
+	var id: String = look(rid, seg)
 	if not _same.has(id):
-		_same[id] = not RoomList.LAID.has(id) or int(RoomList.LAID[id]) == of(MapData.room(rid, seg))
+		var home: Array = room_of(id)
+		_same[id] = home.is_empty() or not RoomList.LAID.has(id) or int(RoomList.LAID[id]) == of(MapData.room(str(home[0]), int(home[1])))
 	return bool(_same[id])
 
 static func of(room: Dictionary) -> int:

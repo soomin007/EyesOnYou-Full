@@ -135,7 +135,7 @@ const KNOWN_SFX: Array[String] = [
 
 # 그림이나 VEIL의 말이 내는 소리. 쓰러진 몸이 바닥에 닿을 때처럼 규칙과 상관없는 때에 나므로, 게임이 함께 쓰는 주사위 대신 제 주사위로 고른다.
 # 함께 쓰는 주사위를 한 번 더 굴리면 그 뒤에 나올 적과 보상이 모두 달라진다. VEIL이 한마디를 더 하거나 덜 한다고 떨어지는 잔해의 자리가 바뀌어서는 안 된다.
-const BY_PICTURE: Array[String] = ["body_fall", "shell_fall", "exit_step", "veil_subtitle_in"]
+const BY_PICTURE: Array[String] = ["body_fall", "shell_fall", "exit_step", "room_shut", "room_free", "veil_subtitle_in"]
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var _players: Array[AudioStreamPlayer] = []

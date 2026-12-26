@@ -478,6 +478,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		e.set_meta("avoid_only", true)
 	if wave_idx >= 0:
 		e.set_meta("wave_idx", wave_idx)
+	var bare: bool = traits.get("gem") == false      # 쓰러져도 경험치를 남기지 않는 적. 열차가 한 번에 쓸어 내는 무리는 둘에 하나만 남긴다
 	# no_reward는 스폰 시점 값이라 bind로 굳으면 안 된다 · 환경 처치(열차)는 죽는 순간에
 	# 정해지므로 그 시점의 적 상태를 읽어 합친다. 트리클 증원(p1_trickle)은 수확 체감 정산을
 	# 죽는 순간에 돌려 오브만 성기게 한다(점수·집계는 유지).
@@ -491,7 +492,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 				suppressed = true
 			if e.has_meta("p1_trickle") and not suppressed and host.rival_director != null:
 				thin_orb = not host.rival_director._p1_harvest_tick()
-		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb, far)
+		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb or bare, far)
 		# 회복 조각은 요원이 잡은 적만 낸다. 스스로 터진 자폭병은 맞아 준 것이지 잡은 것이 아니다.
 		if not suppressed and not thin_orb and is_instance_valid(e) and not (e as Enemy).behavior.blew_up():
 			HealShard.drop(host, at_pos, host.player))

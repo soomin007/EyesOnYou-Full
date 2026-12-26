@@ -99,7 +99,7 @@ const MEANT: Array[String] = ["ExitSign", "GateField", "Back", "DoorShade"]
 # 구운 몸(BakedProp) 뒤에 까는 어둠. 곁에 구운 몸이 없으면 그것이 곧 예전 그림의 몸이다
 const BEHIND: Array[String] = ["ChaseHazard 의 Body"]
 # 몸을 _draw 로 그리는 장치. 구운 몸이 달려 있지 않으면 예전 그림이다
-const BY_HAND: Array[String] = ["BulletTrap", "Searchlight", "DefenseCore", "DisguisedSpike"]
+const BY_HAND: Array[String] = ["BulletTrap", "Searchlight", "DefenseCore"]
 
 # 방 하나를 띄워 [판으로 그리는 것, 예전 그림으로 그리는 것]의 이름을 모은다.
 func _drawn(route: Dictionary, seg: int) -> Array:

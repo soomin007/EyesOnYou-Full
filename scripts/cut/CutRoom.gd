@@ -1,8 +1,8 @@
 class_name CutRoom
 extends CutStage
 
-# 본편의 방에 놓인 접속함과 장치. 방 자료의 "boxes" 를 읽어 세운다. 끊고 잇는 규칙은 CutStage 의 것 그대로이고, 판의 흐름은 본편을 따른다.
-# 적과 보상은 방 자료대로 서고, 쓰러지면 본편의 사망 화면으로 가고, 출구에 닿으면 본편의 클리어로 이어진다.
+# 방에 놓인 접속함과 장치. 방 자료의 "boxes" 를 읽어 세운다. 끊고 잇는 규칙은 CutStage 에 있고, 판의 흐름은 다른 방과 같다.
+# 적과 보상은 방 자료대로 서고, 쓰러지면 사망 화면으로 가고, 출구에 닿으면 클리어로 이어진다.
 #
 # "boxes" 의 한 항목. 어느 장치에나 있는 것:
 #   what   장치의 종류. makers 의 이름
@@ -13,13 +13,15 @@ extends CutStage
 #   rods   케이블을 매단 자리의 x. 케이블 받침이 방의 그림에 들어 있으면 적지 않는다
 #   hint   접속함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 합쇼체, 해요체, 초]. 이름이 같은 말은 한 번만 한다
 #   won    이어받았을 때 하는 말. 꼴은 hint 와 같다. 눈으로 보면 아는 것은 적지 않는다
-#   crowd  이어받은 다음 줄을 타고 내려오는 적 [[종류, 발이 닿을 자리, 특징, 이어받고 나서 몇 초 뒤], …]
+#   crowd  이어받은 다음 줄을 타고 내려오는 적 [[종류, 발이 닿을 자리, 특징, 이어받고 나서 몇 초 뒤], …]. 그 자리의 위에 발판이 있으면 거기에 걸린다
 # 포탑에만 있는 것:
 #   look   할 일이 없을 때 총구가 보는 쪽(라디안). 반 바퀴는 왼쪽이다
 #   roof   기둥이 박힌 천장의 높이. 발판의 밑면에 매달 때 적는다
 #   stand  땅의 높이. 적으면 매다는 대신 그 땅에 기둥을 세우고 꼭대기에 앉힌다
+#   hang   접속함이 포탑의 기둥에서 떨어져 있을 때, 그 접속함을 매단 짧은 기둥이 박힌 높이. 발판의 밑면이나 천장이다
 #   miss   처음 한 번은 요원의 발에서 이만큼 위를 쏘아 머리 위로 빗나간다. 적지 않으면 84 이다
-#   wake   요원이 이 x 를 지나야 움직인다. 위아래로 난 방에서는 wake_y 를 적는다. 발이 그 높이보다 올라와야 한다
+#   wake   요원이 이 x 를 지나야 움직인다. 위로 오르는 방에서는 wake_y 를 적는다. 발이 그 높이보다 올라와야 한다.
+#          아래로 내려가는 방에서는 적지 않아도 된다. 포탑은 축보다 위에 있는 요원을 겨누지 않는다
 #   pace   겨누고 쉬는 시간에 곱하는 수. 1 보다 크면 느리다
 #   first  이어받으면 맨 먼저 쏠 적의 종류. 그 적이 이미 쓰러졌으면 won 의 말도 하지 않는다
 #
@@ -34,6 +36,7 @@ static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLa
 var devices: Array[Node2D] = []
 var _of: Dictionary = {}                 # 접속함 → 방 자료의 항목
 var _cued: Dictionary = {}               # 때를 가려 말하는 장치 → 지금 말할 때인가
+var _tried: Dictionary = {}              # 이 방에서 끊어 본 접속함의 hint 이름
 var _until: float = 0.0                  # 지금 하는 말이 끝나는 때
 
 func furnish() -> void:
@@ -64,45 +67,41 @@ func open_room() -> bool:
 	m.stage = self
 	host.add_child(m)
 	SfxPlayer.bring("day_cut")
-	host.add_child(CutSound.of(self))
+	if MapData.room(GameState.current_route_id, GameState.current_segment + 1).has("hall"):
+		SfxPlayer.bring("day_line")          # 다음 방이나 이 방에 열차가 있다. 웹에서는 앞 방에서부터 받아 두어야 늦지 않는다
+	host.add_child(_ears())
 	return false
 
-func place() -> bool:
-	return false
+# 이어지는 소리를 돌보는 귀.
+func _ears() -> CutSound:
+	return CutSound.of(self)
 
 func fall() -> bool:
+	falling = true                       # 장치와 열차가 멎는다. 쓰러지는 박자와 사망 화면은 본편의 것이다(StageDeath)
 	return false
-
-func finish() -> bool:
-	return false
-
-func quiet() -> bool:
-	return host.goal_reached or host._death_beat_active
 
 func tick(delta: float) -> void:
 	if live != self:
 		return
 	_t += delta
-	if not quiet():
+	if _duck != 0.0 or _duck_to != 0.0:
+		_duck_music(delta)
+	_listen(delta)
+	if host.goal_reached:
+		run_out(delta)
+	elif not quiet():
 		idle_t += delta
 		run(delta)
-
-func freeze(secs: float, slow: float = 1.0, long: float = 0.0) -> void:
-	if not host._death_beat_active:
-		super(secs, slow, long)
 
 # 본편의 적은 경험치를 남긴다.
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 	return host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy
 
 # 말하던 접속함이 뜯겼으면 가리키던 실을 거둔다. 그냥 두면 떨어지는 함을 따라 바닥까지 내려간다.
-# 스스로 쏘아 본 사람에게는 다음 접속함 앞에서도 쏘라고 하지 않는다.
 func on_cut(b: CutBox, line: CutCable) -> void:
 	if points_at(b):
 		host.veil_beats.let_go()
-	var words: Array = (_of.get(b, {}) as Dictionary).get("hint", [])
-	if not words.is_empty():
-		GameState.learn(str(words[0]))
+	_tried[_lesson(b)] = true
 	super(b, line)
 
 func on_taken(what: Node2D) -> void:
@@ -129,21 +128,37 @@ func _drop(c: Array) -> void:
 	CutWire.of(host, put(str(c[0]), Vector2((c[1] as Vector2).x, top), c[2]), top)
 
 # ─── 말 ───
-# 본편에서는 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). 장치의 규칙은 한 번 들으면 다음 판에서도 되풀이하지 않는다.
+# 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). words 는 [이름, 합쇼체, 해요체, 초] 이다.
+# 장치의 규칙은 한 번 들으면 다음 판에서도 되풀이하지 않는다. how 에 "once" 를 적으면 한 판에 한 번, "again" 을 적으면 맡길 때마다 한다.
 
 func _tell(words: Array, about: Variant, how: Dictionary = {}) -> void:
 	if words.size() < 4:
 		return
 	var key: String = str(words[0])
 	var secs: float = float(words[3])
-	how.merge({"key": key, "topic": key, "then": func() -> void:
+	var rule: Dictionary = how.duplicate()
+	rule["key"] = key
+	if how.has("once"):
+		rule["once"] = key
+	elif not how.has("again"):
+		rule["topic"] = key
+	rule["then"] = func() -> void:
 		_saying = key
-		_until = _t + secs})
-	host.subtitles.tell(VeilDialogue.banded(str(words[1]), str(words[2])), secs, about, how)
+		_until = _t + secs
+		if how.has("then"):
+			(how["then"] as Callable).call()
+	host.subtitles.tell(VeilDialogue.banded(str(words[1]), str(words[2])), secs, about, rule)
 
-# 접속함을 쏘라는 말. 말하기 전에 이미 끊었거나 말할 때가 지났으면 거둔다.
+# 접속함을 쏘라는 말. 다른 말에 밀린 사이에 이미 끊었거나 말할 때가 지났으면 거둔다.
+# 같은 말을 단 접속함을 이 방에서 스스로 끊어 본 사람에게도 하지 않는다. 우연히 끊었을 수도 있어서 배운 것으로 적지는 않는다. 다른 방에서는 한 번 말해 준다.
 func _hint(d: Node2D, b: CutBox) -> void:
-	_tell((_of[b] as Dictionary).get("hint", []), b, {"over": func() -> bool: return b.done or (_cued.has(d) and not d.call("cue"))})
+	_tell((_of[b] as Dictionary).get("hint", []), b, {"over": func() -> bool:
+		return b.done or _tried.has(_lesson(b)) or (_cued.has(d) and not d.call("cue"))})
+
+# 접속함의 hint 이름. 없으면 빈 글이다.
+func _lesson(b: CutBox) -> String:
+	var words: Array = (_of.get(b, {}) as Dictionary).get("hint", [])
+	return "" if words.is_empty() else str(words[0])
 
 func speaking() -> bool:
 	return host.subtitles.wait_left(false) > 0.0
@@ -152,8 +167,7 @@ func saying(key: String) -> bool:
 	return _saying == key and _t < _until
 
 func points_at(b: CutBox) -> bool:
-	var words: Array = (_of.get(b, {}) as Dictionary).get("hint", [])
-	return not words.is_empty() and saying(str(words[0]))
+	return _lesson(b) != "" and saying(_lesson(b))
 
 # 뜯긴 함이 떨어질 바닥. 위아래로 난 방에서는 바로 밑의 발판이다.
 func ground_under(at: Vector2) -> float:

@@ -36,6 +36,7 @@ func _build_goal() -> void:
 			_build_goal_position()
 		"ENEMY_CLEAR":
 			_setup_arena_clear_tracking()
+			_bolt(true)
 			if bool(host._map_data.get("rival_boss", false)):
 				host.rival_director = RivalBossDirector.new()
 				host.rival_director.name = "RivalBossDirector"
@@ -64,6 +65,11 @@ static func door_foot(map: Dictionary, pos: Vector2) -> float:
 	# 발판 위 출구는 판정 하단이 발판 윗면보다 조금 떠 있다. 문턱이 허공에 뜨지 않게 그림만 윗면까지 내린다.
 	var sill: float = (support_y - (0.0 if support_y >= floor_y else 12.0)) - pos.y
 	return sill if sill > vbot and sill - vbot < 40.0 else vbot
+
+# 적을 다 정리해야 열리는 방의 문을 잠그고 푼다. 문이 그려진 방(BakedRoom.bolt)에서만 하고, 그림과 소리뿐이라 판정은 없다.
+func _bolt(shut: bool) -> void:
+	if BakedRoom.live != null and BakedRoom.live.bolt(shut):
+		SfxPlayer.play("shutter" if shut else "gate_unlock", -10.0, 1.0, "room_shut" if shut else "room_free")      # 그림이 내는 소리라 제 주사위로 고른다(SfxPlayer.BY_PICTURE)
 
 # 요원이 출구의 문 안으로 걸어 들어간다. 문에 닿아서 끝난 방에서만 한다.
 func _walk_out() -> ExitWalk:
@@ -214,6 +220,7 @@ func _on_arena_cleared() -> void:
 	if host.goal_reached or host._death_beat_active:
 		return
 	host.goal_reached = true
+	_bolt(false)
 	GameState.profile_stage_end(_profile_alive_enemies())
 	# 방어 맵 · 코어를 "확보" 상태로 굳혀 잔여 드레인/경보 정지.
 	if host.gimmicks._defense_core != null and is_instance_valid(host.gimmicks._defense_core):
@@ -332,6 +339,8 @@ func _begin_clear_sequence() -> void:
 		if spent < 0.0:
 			return
 		delay = maxf(delay - spent, 0.75)        # 문턱을 넘은 뒤에 화면이 어두워져야 들어가는 것이 보인다
+	if not await host.hall.last_words():
+		return
 	if not doc_next:
 		_do_clear_fade(delay)
 	if not await rest(delay):
@@ -518,7 +527,7 @@ func _play_final_epilogue() -> void:
 	# 엔딩별 에필로그 · ENDING 씬과 같은 입력으로 resolve해 동일 id의 에필로그를 고른다.
 	# effective_followed = 엔딩 화면과 같은 분자(감사 A-5 · 유인 감점 반영). followed_count를
 	# 그대로 쓰면 에필로그 hi/lo와 직후 엔딩 화면 판정이 서로 모순될 수 있다.
-	var eid: String = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.rec_count)
+	var eid: String = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.trust_chances())
 	var lines: Array = EndingResolver.get_epilogue_lines(eid)
 	for ln in lines:
 		label.text = TextUtil.keep_all(UiKit.fold(str(ln), UiKit.HEAD, minf(900.0, host.get_viewport().get_visible_rect().size.x - 160.0)))

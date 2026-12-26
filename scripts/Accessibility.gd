@@ -92,6 +92,7 @@ const CAPTION_MAP: Dictionary = {
 	"siren_flash": "경보가 울림",
 	"blackout_fade_in": "불이 꺼짐",
 	"gate_unlock": "문이 열림",
+	"room_free": "문이 열림",      # 싸움터의 셔터(StageClear._bolt)
 	"gate_down": "선로의 문이 내려옴",
 	"shutter_burst": "셔터가 부서짐",
 	"hatch_open": "해치가 열림",

@@ -52,11 +52,11 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 	# "pause만 걸리고 카드는 안 보이는" 정지 화면이 됐다(2026-08-14).
 	layer.layer = 46
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	# 안전판: layer가 _on_levelup_picked 콜백 없이 외부 경로(scene 전환, host free 등)로
-	# 사라져도 paused 누락 차단. host(Stage)가 set한 paused=true가 carry되어 다음 씬 freeze 방지.
+	# 안전판: 고르지 않은 채 사라지면(scene 전환, host free 등) 멈춘 세계를 풀어 준다. host(Stage)가 켠 멈춤이 다음 씬까지 따라가지 않게 한다.
+	# 고른 다음에는 부른 쪽이 정한다. 여기서도 풀면, 사망 화면이 멈춰 둔 세계가 카드 한 장을 고르는 사이에 다시 움직인다.
 	layer.tree_exited.connect(func() -> void:
 		var tree := Engine.get_main_loop() as SceneTree
-		if tree != null:
+		if tree != null and not layer.has_meta("picked"):
 			tree.paused = false
 	)
 
@@ -285,4 +285,5 @@ static func _finish(layer: CanvasLayer, picked_id: String, on_picked: Callable) 
 		GameState.add_skill(picked_id)
 	layer.queue_free()
 	if on_picked.is_valid():
+		layer.set_meta("picked", true)
 		on_picked.call(picked_id)

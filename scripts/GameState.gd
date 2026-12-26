@@ -56,7 +56,7 @@ const ACT_CHECKPOINT_FIELDS: Array = [
 	"rec_count", "followed_count", "aggression_score", "trust_score", "shared_hardship",
 	"score", "rival_lure_shown", "rival_lure_followed",
 	"veilsight_recon_active", "veilsight_recon_next", "recon_note_pending",
-	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards",
+	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards", "held",
 ]
 var act_checkpoint: Dictionary = {}
 
@@ -202,6 +202,32 @@ var current_route_challenge: bool = false  # 도전 맵 여부 · 고비 판정�
 # 플래그만 본다 · current_route_id로 판정하면 막 되감기 후 "직전에 깬 맵"이 보스방(lab)일 때
 # 막4 사망이 SENTINEL로 끌려간다(2026-08-29 실사고 · 8/25 A-2 재고정 + lab 예외의 결합).
 var death_restart_in_place: bool = false
+
+# 시설의 장치를 VEIL 에게 맡겼는가. 장치의 이름(gun 포탑, train 열차) → 1 맡겼다, 2 끊었다. 없으면 아직 정하지 않았다.
+# 막 끝의 접속함(CutRelay)을 지나가면 맡긴 것이고, 쏘아 끊으면 끊은 것이다. 맡긴 장치는 그 뒤의 방에서 처음부터 우리 편이고, 끊은 장치는 아무도 움직이지 못한다.
+var held: Dictionary = {}
+
+func hold(devices: Array, how: int) -> void:
+	held = held.duplicate()              # 막 시작 때 담아 둔 사본(act_checkpoint)까지 바뀌지 않게 새로 만든다
+	for d in devices:
+		if how == 0:
+			held.erase(str(d))           # 아직 정하지 않은 것으로 되돌린다(하역장에서 다시 할 때)
+		else:
+			held[str(d)] = how
+
+# 방 하나가 통째로 한 장면인 곳(StageHall, scripts/cut/CutLine.gd)에서 쓰러졌을 때 다시 설 자리. 0 이면 보통 방이라 막의 첫 스테이지로 돌아간다.
+# 저장하지 않는다. 게임을 껐다가 이어 하면 그 스테이지의 첫 방부터다.
+var hall_place: int = 0
+var hall_falls: int = 0                  # 그 장면에서 쓰러진 횟수
+var hall_foes: Dictionary = {}           # 그 장면에서 만난 적 → 이미 값을 치렀는가. 다시 세운 적에게서 경험치를 또 벌지 못하고, 적의 수를 두 번 세지도 않는다
+
+func leave_hall() -> void:
+	hall_place = 0
+	hall_falls = 0
+	hall_foes = {}
+
+# 레벨이 올랐는데 아직 고르지 못한 카드의 수. 달리는 열차에서는 카드를 미루므로(StageHall.busy) 그사이에 쓰러져도 잃지 않게 판에 둔다.
+var cards_due: int = 0
 var challenge_failed_this_stage: bool = false  # 도전 실패(시간 초과) · Stage가 set · 완수 프리미엄 차단(2026-08-29)
 var current_route_hidden: bool = false     # 히든 맵 여부 · 고비 판정용
 
@@ -566,6 +592,9 @@ func reset() -> void:
 	rival_phase_reached = 0
 	boss_phase_reached = 0
 	death_restart_in_place = false
+	held = {}
+	leave_hall()
+	cards_due = 0
 	core_tunnel_live = false
 	rival_lure_shown = 0
 	rival_lure_followed = 0
@@ -643,6 +672,9 @@ func start_main_game() -> void:
 	rival_phase_reached = 0
 	boss_phase_reached = 0
 	death_restart_in_place = false
+	held = {}
+	leave_hall()
+	cards_due = 0
 	core_tunnel_live = false
 	rival_lure_shown = 0
 	rival_lure_followed = 0
@@ -673,6 +705,7 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	route_history.append(rid)
 	current_route_id = rid
 	current_segment = 0
+	leave_hall()
 	current_route_tags = route.get("tags", [])
 	current_route_risk = int(route.get("risk", 1))
 	current_route_reward_type = str(route.get("reward_type", ""))
@@ -764,8 +797,13 @@ func veil_tone_color() -> Color:
 # 엔딩 신뢰 축 분자 · 추천 수용에 라이벌 유인 가중치를 얹은 유효 수용 횟수(사용자 승인 2026-08-14).
 # 가짜 목소리(? 추천)를 따라간 선택은 "안 따름"(분모만 참)에 더해 한 번 더 깎인다 · 막4 두 목소리
 # 선택이 보통 선택보다 두 배로 무겁다. 게이지와 엔딩 판정이 같은 값을 봐야 하므로 여기가 단일 소스.
+# 시설의 장치를 맡긴 결정도 여기에 실린다(2026-12-26). 맡긴 장치 하나는 추천을 한 번 따른 것과, 끊은 장치 하나는 한 번 무시한 것과 무게가 같다.
 func effective_followed() -> int:
-	return maxi(0, followed_count - rival_lure_followed)
+	return maxi(0, followed_count - rival_lure_followed + held.values().count(1))
+
+# 엔딩 신뢰 축 분모 · 추천을 받은 횟수에, 맡길지 끊을지를 정한 장치의 수를 더한 것.
+func trust_chances() -> int:
+	return rec_count + held.size()
 
 # 신뢰 게이지 5점 문자열 · HUD/루트맵/레벨업/엔딩 공용(드리프트 방지).
 # 2026-08-14 통일: 게이지 = 엔딩 신뢰 축과 같은 지표(유효 수용률). 이전엔 어투 trust(고비 공유로도
@@ -774,8 +812,8 @@ func effective_followed() -> int:
 # 3칸 이상(50%+) = 유대(hi) 결말. trust_score는 대사 톤 전용 내부 값.
 func veil_trust_gauge_dots() -> String:
 	var filled: int = 0
-	if rec_count > 0:
-		filled = int(round(5.0 * float(effective_followed()) / float(rec_count)))
+	if trust_chances() > 0:
+		filled = int(round(5.0 * float(effective_followed()) / float(trust_chances())))
 		# 소표본 착시 방지(2026-08-21 사용자 "새 게임인데 게이지가 꽉 참"): 비율만 보면 첫 추천
 		# 하나만 따라도 1/1=100%로 5칸이 다 찬다. 그래서 칸은 추천을 따른 횟수보다 많이 차지 않는다.
 		# 고른 횟수(rec_count)로 막으면, 추천을 무시해도 상한이 한 칸 올라가 눈금이 도로 늘었다(2026-12-24).
@@ -890,7 +928,10 @@ func is_dead() -> bool:
 
 func register_death() -> void:
 	death_count += 1
-	current_segment = 0   # 방 체인 · 사망 재개는 체인 첫 방부터(스토리·연습장 포함)
+	if hall_place > 0:
+		hall_falls += 1       # 방 전체가 한 장면이면 닿은 자리부터 다시 한다(StageHall)
+	else:
+		current_segment = 0   # 이어진 방. 쓰러지면 첫 방부터 다시 한다(스토리와 연습장도 같다)
 	# 사망 = 그 막 첫 스테이지로 후퇴(2026-08-23 통일 · 자원은 HP 하나). 여기서 즉시 후퇴·저장을
 	# 마쳐 타이틀 이탈 후 이어하기로도 무를 수 없게 한다(이어하기 무름 방지). 예외 = 보스전:
 	# 같은 스테이지, 도달한 페이즈부터(§9.4 · rival_phase_reached/boss_phase_reached 유지).
@@ -900,7 +941,7 @@ func register_death() -> void:
 	# 보스전 사망 = 그 자리(보스전 처음)부터 · 14-1과 SENTINEL(lab) 공통(2026-08-23 통일
 	# "보스전만 같은 자리"가 14-1에만 구현돼 lab은 막3 처음으로 끌려갔다 · 7차 갤러리 지적).
 	# 판정은 "죽은 맵"(되감기 전 current_route_id)으로만 · 결과는 플래그로 Death에 전달.
-	death_restart_in_place = current_route_id == "route_core_recovery" or current_route_id == "route_lab"
+	death_restart_in_place = hall_place > 0 or current_route_id == "route_core_recovery" or current_route_id == "route_lab"
 	if not death_restart_in_place:
 		current_stage = act_start_stage(act_for_stage(current_stage))
 		rival_phase_reached = 0

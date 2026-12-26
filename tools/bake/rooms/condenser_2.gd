@@ -25,6 +25,7 @@ const LEFT: float = 436.0           # 수조 속의 왼쪽 끝과 오른쪽 끝
 const RIGHT: float = 2064.0
 const LEVEL: float = 484.0          # 수면
 const RIM: float = 466.0            # 유리벽의 위 끝
+const SILL: float = 500.0           # 유리를 위에서 누르는 테의 아래 끝
 const GLASS: float = -114.0         # 유리면
 const BED: float = 596.0            # 수조의 바닥
 const WEIR: float = 1868.0          # 넘침 턱의 왼쪽 끝
@@ -169,14 +170,12 @@ func _basin() -> void:
 	for x in [LEFT - 18.0, RIGHT]:      # 물 위로 나온 테두리와 앞의 기둥
 		k.solid(Vector3(float(x), RIM, BACK), Vector3(float(x) + 18.0, LEVEL, LIP + 4.0), Kit.M.CONCRETE, _conc(0.9), {"sides": "lrt"})
 		k.solid(Vector3(float(x) - 1.0, RIM - 0.6, LIP - 8.0), Vector3(float(x) + 19.0, foot, LIP + 5.0), Kit.M.CONCRETE, _conc(0.9), {"sides": "lrt"})
-	# 유리벽. 콘크리트 턱 위에 유리를 세우고 가는 쇠기둥과 테로 눌렀다
+	# 유리벽. 콘크리트 턱 위에 유리를 세우고 가는 쇠기둥과 깊은 테로 눌렀다. 테는 발판과 높이가 같으므로 어둡게 칠하고 수면을 넘어 내려오게 했다.
+	# 테가 얇으면 물속의 빛과 만나는 자리가 밝은 줄이 되어, 앞에 달린 발판이 끝까지 이어진 것으로 보인다
 	k.solid(Vector3(LEFT, 576.0, GLASS - 2.0), Vector3(WEIR, foot, GLASS + 22.0), Kit.M.CONCRETE, _conc(0.8), {"sides": "t"})
-	k.solid(Vector3(LEFT, RIM - 7.0, GLASS - 5.0), Vector3(WEIR, RIM, GLASS + 11.0), Kit.M.PAINT, _steel(1.1), {"sides": "t"})
+	k.solid(Vector3(LEFT, RIM - 7.0, GLASS - 5.0), Vector3(WEIR, SILL, GLASS + 11.0), Kit.M.PAINT, _steel(0.7), {"sides": "tb"})
 	for x in [690.0, 962.0, 1096.0, 1204.0, 1478.0, 1640.0, 1760.0]:
-		c.steel(Vector3(float(x), RIM, GLASS + 6.0), Vector3(float(x), 575.4, GLASS + 6.0), 4.6, 5.0, Cool.MACHINE * 1.1)
-	k.card(GLASS + 1.0)      # 유리에 닿은 물의 가장자리
-	k.block(Vector3(LEFT, LEVEL - 0.7, GLASS), Vector3(WEIR, LEVEL + 0.7, GLASS + 1.0), Kit.M.GLOW, {"tint": Cool.TUBE, "takes": false, "b": Vector4(0.085, 0.0, 0.0, 0.0)})
-	k.uncard()
+		c.steel(Vector3(float(x), SILL, GLASS + 6.0), Vector3(float(x), 575.4, GLASS + 6.0), 4.6, 5.0, Cool.MACHINE * 1.1)
 
 # 물속의 관과 등
 func _sunk() -> void:

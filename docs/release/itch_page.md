@@ -168,7 +168,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 채도가 높은 점을 여러 번 세어 고른 색 143가지를 `paletteuse` 에 준다.
 
 ```powershell
-$env:EOY_LANG='en'; python tools/fun_probe.py film shot.jpg --only route_subway:1 --style fighter --clean --at 212,512,4
+$env:EOY_LANG='en'; python tools/fun_probe.py film shot.jpg --only route_subway_old:1 --style fighter --clean --at 212,512,4
 ```
 
 어두운 방은 `tools/night_play.py` 로 찍는다. 방마다 적어 둔 길의 이름은 그 파일의 `ROOMS` 에 있다.

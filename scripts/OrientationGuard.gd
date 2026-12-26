@@ -118,7 +118,13 @@ func _process(_delta: float) -> void:
 		_refresh()
 	# 씬 전환으로 stage 등장/이탈은 size_changed와 무관 → 매 프레임 pause 조건 재확인(상태 변화 시에만 동작).
 	_update_portrait_pause()
-	var play: bool = get_tree().get_first_node_in_group("stage") != null
+	fit(get_tree().get_first_node_in_group("stage") != null)
+
+# 화면의 배율을 이 장면에 맞춘다. 장면을 바꾸기 바로 앞에서도 부른다(SceneRouter). 매 프레임 맞추는 것만으로는 새 장면의 첫 화면이 앞 장면의 배율로
+# 그려지고, 방에 들어서자마자 뜨는 첫 자막이 메뉴의 좁은 폭에 맞춰 접힌다.
+func fit(play: bool) -> void:
+	if not is_touch_device():
+		return
 	var target: float = PLAY_UI_SCALE if play else MENU_UI_SCALE
 	var win: Window = get_window()
 	if win != null and not is_equal_approx(win.content_scale_factor, target):

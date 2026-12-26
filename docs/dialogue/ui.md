@@ -568,6 +568,9 @@
 | 어디서 다시 시작하는지, 보스전 첫 단계 | 보스전 처음부터 다시 시작 | Restart the boss fight from the beginning |
 | 어디서 다시 시작하는지, 보스전 2, 3단계 | 보스전 %d단계부터 다시 시작 | Restart the boss fight from phase %d |
 | 어디서 다시 시작하는지, SENTINEL 의 가짜 자폭 뒤 | 보스전, 가짜 자폭 뒤부터 다시 시작 | Restart the boss fight after the fake self-destruct |
+| 어디서 다시 시작하는지, 폐쇄 지하철의 선로 | 터널 입구부터 다시 시작 | Restart from the tunnel entrance |
+| 어디서 다시 시작하는지, 폐쇄 지하철의 달리는 열차 | 열차에 올라탄 자리부터 다시 시작 | Restart from where you boarded the train |
+| 어디서 다시 시작하는지, 폐쇄 지하철의 하역장 | 하역장부터 다시 시작 | Restart from the loading yard |
 
 ### 5.2 쓰러진 뒤 VEIL 의 말 (`VeilDialogue.gd` `DEATH_BY_BAND`)
 

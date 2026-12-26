@@ -235,8 +235,10 @@ func view(r: Rect2, z: float, kind: int, e: float, group: int, deep: float = 19.
 
 # 벽에 건 화면 한 벌. 큰 화면 하나와 그 밑의 둘, 옆의 셋이다. x0 은 왼쪽 끝, w 는 너비, y0 과 y1 은 위아래 끝, z 는 화면의 앞면이다.
 # on 은 큰 것, 밑의 둘, 옆의 셋(위에서 아래로)의 밝기다. 0 이면 꺼진 유리이고, 음수면 화면을 떼어 낸 자리다. kinds 는 비치는 방의 번호다.
+# 켜진 화면들의 유리 [왼쪽, 위, 오른쪽, 아래]를 돌려준다. 어두운 방에서 화면을 끄려면 이것을 rig()["screens"] 에 담는다.
 # o: big(큰 화면이 차지하는 너비의 몫 0.56), flip(큰 화면이 오른쪽), power(앞을 비추는 세기 6), group, wall(뒷벽의 z), halo(벽으로 새는 빛), halo_group, feeds(천장에서 내려오는 전선의 x 들), top(천장)
-func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds: Array, o: Dictionary = {}) -> void:
+func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds: Array, o: Dictionary = {}) -> Array:
+	var out: Array = []
 	const GAP: float = 5.0
 	const RIM: float = 4.0
 	var h: float = y1 - y0
@@ -270,6 +272,7 @@ func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds:
 			k.block(Vector3(float(s[0]), float(s[1]), z - (24.0 if e > 0.0 else 6.0)), Vector3(float(s[2]), float(s[3]), z), Kit.M.PLAIN, {"tint": DUSK * (1.5 if e > 0.0 else 4.2), "r": 0.8, "takes": false})
 		var glass: Rect2 = r.grow(-RIM)
 		if e > 0.0:
+			out.append([glass.position.x, glass.position.y, glass.end.x, glass.end.y])
 			view(glass, z - 1.5, int(kinds[i]), e, int(o.get("view", 64)))
 			lit += r.get_area() * e
 			k.rect_light(Vector3(mid.x, mid.y, z + 2.5), Vector3(glass.size.x * 0.48, 0.0, 0.0), Vector3(0.0, glass.size.y * 0.48, 0.0), Vector3(0.0, 0.20, 1.0), ICE, float(o.get("power", 6.0)) * e, 58.0, 88.0, group)
@@ -287,6 +290,7 @@ func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds:
 			k.bar(Kit.S.CYL, Vector3(x + r, float(o.get("top", 112.0)) - 2.0, z - 14.0), Vector3(x + r + d.randf_range(-3.0, 3.0), y0 + 8.0, z - 14.0), r, r, Kit.M.PLAIN, {"tint": DUSK * d.randf_range(0.6, 1.3), "takes": false, "r": 0.1})
 			x += r * 2.0 + 0.3
 		k.uncard()
+	return out
 
 # ── 매단 발판 ───────────────────────────────────────────────
 
@@ -576,6 +580,7 @@ func hoop(x: float, y: float, z: float, big: float, small: float, thick: float, 
 # 카메라가 지나가면 겹친 판이 저마다 다르게 움직인다. 구멍들은 밑이 가지런해서 그 위로 사람이 걸어 들어가는 길이 놓인다. 안쪽일수록 밝고, 맨 안쪽의 빛이 구멍을 지나 복도의 바닥까지 나온다.
 # x 와 y 는 가운데, z 는 벽의 앞면, r 은 앞테의 안쪽 반지름, wall 은 게이트가 난 벽 [왼쪽, 오른쪽, 위, 아래]다.
 # o: plates(판의 수 5), step(판마다 줄어드는 반지름 15), gap(판과 판의 앞뒤 사이 60), glow(판을 비추는 세기 3.6), core(맨 안쪽의 밝기 0.20), line(앞테를 도는 판독 띠의 밝기 0.62), out(복도로 나오는 빛의 세기), group(판을 비추는 빛의 묶음), out_group, rams(잠금쇠의 각도들), tint
+# 못 지나가는 게이트는 glow 와 core 와 line 을 0 으로 두어 불을 끄고 grille 로 막는다. 안쪽이 환하면 배경의 구멍이 진짜 문보다 문처럼 보인다.
 func iris(x: float, y: float, z: float, r: float, wall: Array, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", SLATE)
 	var many: int = int(o.get("plates", 5))
@@ -602,7 +607,7 @@ func iris(x: float, y: float, z: float, r: float, wall: Array, o: Dictionary = {
 		var at: float = z - 40.0 - gap * float(i)
 		var from: float = z + 16.0 if i == 0 else at + gap - 8.0      # 바로 앞 판의 뒤
 		hoop(x, y + r - before + step, at, before + 52.0, before - step, 6.0, tint * lerpf(1.5, 1.1, float(i) / float(many)), {"r": 1.2})
-		for j in 8:
+		for j in (8 if float(o.get("glow", 3.6)) > 0.0 else 0):
 			var a: float = TAU * (float(j) + 0.25 + 0.5 * float(i % 2)) / 8.0
 			var way := Vector3(cos(a), sin(a), 0.0)
 			k.rect_light(Vector3(was.x, was.y, from) + way * (before + 14.0), Vector3(-way.y, way.x, 0.0) * (PI * (before + 14.0) / 8.0 * 0.86), way * 5.0, Vector3(0.0, 0.0, -1.0) - way * 0.35, ICE, float(o.get("glow", 3.6)) * lerpf(0.55, 1.5, float(i) / float(maxi(many - 1, 1))), 62.0, 89.0, group)
@@ -630,6 +635,32 @@ func iris(x: float, y: float, z: float, r: float, wall: Array, o: Dictionary = {
 		k.bar(Kit.S.CYL, c0 + way * (r + 58.0), c0 + way * (r + 96.0), 10.0, 10.0, Kit.M.PLAIN, {"tint": tint * 0.85, "takes": false, "r": 0.8})
 		k.bar(Kit.S.BOX, c0 + way * (r + 88.0) - Vector3(0.0, 0.0, 6.0), c0 + way * (r + 104.0) - Vector3(0.0, 0.0, 6.0), 15.0, 9.0, Kit.M.PLAIN, {"tint": tint * 0.7, "takes": false, "r": 1.0})
 		k.uncard()
+
+# 둥근 구멍을 막은 쇠창살. 마름모로 엇갈린 납작한 살을 굵은 팔 넷이 가운데의 잠금통에서 뻗어 나와 누르고, 팔의 끝은 게이트의 앞테에 박혀 있다.
+# 뒤가 어두울수록 살이 또렷하다. x 와 y 는 구멍의 가운데, z 는 살의 앞면, r 은 구멍의 반지름, lean 은 살이 기운 각도다.
+func grille(x: float, y: float, z: float, r: float, lean: float = 38.0, tint: Color = SLATE) -> void:
+	k.card(z)
+	for side in 2:
+		var a: float = deg_to_rad(lean if side == 0 else -lean)
+		var way := Vector2(cos(a), sin(a))
+		var off: float = -r + 26.0
+		while off < r:
+			var at: Vector2 = Vector2(x, y) + Vector2(-way.y, way.x) * off
+			k.put(Kit.S.BOX, Vector3(at.x, at.y, z - 1.6 - 3.4 * float(side)), Vector3(sqrt((r + 8.0) * (r + 8.0) - off * off), 3.6, 1.5), Kit.M.PLAIN,
+				{"rot": Vector3(0.0, 0.0, rad_to_deg(a)), "tint": tint * 1.25, "r": 0.4, "takes": false})
+			off += 49.0
+	k.uncard()
+	k.card(z + 12.0)
+	for e in [lean, -lean, 180.0 - lean, 180.0 + lean]:
+		var a: float = deg_to_rad(float(e))
+		var way := Vector3(cos(a), sin(a), 0.0)
+		k.put(Kit.S.BOX, Vector3(x, y, z + 6.0) + way * (r + 38.0) * 0.5, Vector3((r - 28.0) * 0.5, 11.0, 5.0), Kit.M.PLAIN, {"rot": Vector3(0.0, 0.0, float(e)), "tint": tint * 1.6, "r": 1.2, "takes": false})
+	disc(Vector3(x, y, z + 7.0), 47.0, 7.0, Kit.M.PLAIN, {"tint": tint * 1.3, "r": 1.6, "takes": false})
+	for i in 9:      # 잠금통의 뚜껑을 조인 볼트. 열쇠 구멍이나 손잡이를 달면 열 수 있는 것으로 읽히므로 달지 않는다
+		var a: float = TAU * (float(i) + 0.3) / 9.0
+		disc(Vector3(x + cos(a) * 38.0, y + sin(a) * 38.0, z + 15.0), 3.4, 1.4, Kit.M.PLAIN, {"tint": tint * 1.9, "r": 0.4, "takes": false})
+	disc(Vector3(x, y, z + 15.0), 20.0, 3.0, Kit.M.PLAIN, {"tint": tint * 1.7, "r": 1.0, "takes": false})
+	k.uncard()
 
 # 게이트에서 빼내 옆으로 굴려 놓은 둥근 문짝. 마개처럼 앞으로 올수록 좁아지는 세 단이라 두께가 어디서나 보인다. y 는 가운데, z 는 가장 큰 단의 앞면이다.
 func plug(x: float, y: float, z: float, r: float, tint: Color = SLATE) -> void:
