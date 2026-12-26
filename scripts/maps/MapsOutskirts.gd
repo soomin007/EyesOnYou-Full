@@ -610,6 +610,6 @@ static func _perimeter() -> Dictionary:
 				"won": ["cut_blind", "탐조등으로 저격수의 눈을 비추겠습니다.", "탐조등으로 저격수의 눈을 비출게요.", 2.4]},
 		],
 		"route_lines": [
-			{"x": 300.0, "about": "light", "who": "veil", "text": "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오.", "dur": 4.0, "topic": "light"},
+			{"x": 300.0, "about": "light", "who": "veil", "text": "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오.", "dur": 4.0, "topic": "light"},
 		],
 	}

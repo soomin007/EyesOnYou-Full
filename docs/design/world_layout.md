@@ -224,6 +224,8 @@ platform layout:
 
 ### 2.4 폐쇄 지하철 (subway) · HORIZONTAL (변형)
 
+이 절은 예전 방의 설계이다. 본편의 폐쇄 지하철은 2026년 12월 26일에 처음부터 새로 지었고([`act1_spine.md`](act1_spine.md)), 예전 방은 `route_subway_old` 로 옮겨 막 4의 열차가 쓴다.
+
 ```
 world_size:   (5600, 480)   [매우 긴 가로, 낮은 천장 강조]
 start:        (140, 380)

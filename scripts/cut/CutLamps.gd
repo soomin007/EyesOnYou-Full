@@ -6,6 +6,7 @@ extends Node2D
 # 빠진 끝으로 들어가 등까지 가고, 그때부터 조명은 VEIL 의 것이다.
 #
 #   켜져 있던 등은 한꺼번에 번쩍이고 꺼진다. 밑에 있던 경비는 눈을 가리고 섰다가, 요원을 마지막으로 본 자리를 뒤지러 간다.
+#   그 뒤로 방이 끝날 때까지, 요원에게 덤비는 경비가 있으면 그 머리 위의 등이 한 번 번쩍여 눈을 가린다(_guard).
 #   다시 들켜도 불은 켜지지 않고 증원도 오지 않는다. 총소리와 총구의 불빛은 그대로 경비를 부른다.
 #
 # 불을 켜고 끄는 셈은 어두운 방의 규칙이 그대로 한다(NightAlarm, StageNight.take_lights). 여기서는 그것을 케이블의 빛으로 보이고,
@@ -15,6 +16,9 @@ const CALLED: float = 0.75               # 무전이 끝나기 직전에 보랏�
 const BLIND: float = 1.7                 # 등이 번쩍이고 꺼진 다음 경비가 눈을 가리고 서 있는 시간
 const APART: float = 300.0               # 한꺼번에 번쩍이는 천장의 등 사이
 const BURST: Color = Color(0.80, 0.96, 1.0)
+const GUARD_NEAR: float = 420.0          # 요원에게서 이만큼 안에 들어와 덤비는 경비의 머리 위에서 번쩍인다
+const GUARD_STUN: float = 1.5
+const GUARD_REST: float = 3.0            # 한 번 번쩍인 등이 다시 달아오르기까지. 늘 눈을 가려 주면 숨을 까닭이 없다
 
 var stage: CutStage = null
 var night: StageNight = null
@@ -24,6 +28,7 @@ var ours: bool = false
 var hum: float = 0.0                     # VEIL 의 빛이 몰려 흐르는 정도(0~1)
 var _seen: bool = false                  # 이어받는 순간 눈앞에서 꺼진 등이 있었는가
 var _lesson: String = ""                 # 접속함을 쏘라는 말의 이름
+var _rest: float = 0.0
 
 # 본편의 방 자료 한 항목으로 세운다(항목의 뜻은 CutRoom 의 머리말). at 은 케이블이 닿는 등의 자리다.
 static func place(s: CutStage, one: Dictionary) -> CutLamps:
@@ -64,6 +69,28 @@ func _physics_process(delta: float) -> void:
 	if not ours:
 		heat = 1.0 if a.on else (CALLED * clampf(a.call_t / NightRules.CALL, 0.0, 1.0) if a.calling else 0.0)
 	cable.rush = move_toward(cable.rush, heat, delta * 5.0)
+	if ours:
+		_guard(delta)
+
+# 덤비는 경비의 눈을 가려 준다. 요원과 가장 가까운 한 사람에게만 한다.
+func _guard(delta: float) -> void:
+	_rest = maxf(0.0, _rest - delta)
+	if _rest > 0.0:
+		return
+	var at: Vector2 = stage.agent().global_position
+	var who: Enemy = null
+	for e: Enemy in night.living():
+		if not e.senses.engaged() or e.senses.dazed > 0.0 or not e.on_screen(-20.0) or e.global_position.distance_to(at) > GUARD_NEAR:
+			continue
+		if who == null or e.global_position.distance_to(at) < who.global_position.distance_to(at):
+			who = e
+	if who == null:
+		return
+	_rest = GUARD_REST
+	hum = 1.0
+	who.dazzle(GUARD_STUN, who.global_position.x + float(who.dir))
+	SfxPlayer.play_at("light_clunk", who.global_position, -3.0, 1.25)
+	FxLight.flash(Vector2(who.global_position.x, who.global_position.y - 150.0), BURST, 5.0, 320.0, 0.34, 110.0, 8.0)
 
 # 시설이 불을 켜려고 했지만 케이블은 VEIL 의 것이다. 하늘빛이 한 번 몰려 등 밑에서 번쩍이고 만다.
 func spurn() -> void:

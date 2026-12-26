@@ -186,8 +186,8 @@
 |---|---|---|---|
 | 맡김 | 낮음, 중간 | 역에서 제 회선에 잡음이 한 번 섞였습니다. 무슨 말이 들렸다면, 제가 한 말은 아닙니다. | There was a burst of noise on my line at the station. If you heard someone speak, it was not me. |
 | 맡김 | 높음 | 역에서 제 회선에 잡음이 한 번 섞였어요. 무슨 말이 들렸다면, 제가 한 말은 아니에요. | Something crackled on my line back at the station. If you heard a voice, it wasn't mine. |
-| 끊음 | 낮음, 중간 | 역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌습니다. 계속 가십시오. | The signal that took the train at the station showed up ahead for a moment, then vanished. Keep moving. |
-| 끊음 | 높음 | 역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌어요. 계속 가세요. | That signal that took the train at the station popped up ahead for a second and vanished. Keep going. |
+| 끊음 | 낮음, 중간 | 역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 나타났다가 사라졌습니다. 계속 가십시오. | The signal that took the train at the station showed up ahead for a moment, then vanished. Keep moving. |
+| 끊음 | 높음 | 역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 나타났다가 사라졌어요. 계속 가세요. | That signal that took the train at the station popped up ahead for a second and vanished. Keep going. |
 
 이 규칙이 들어가기 전에 저장한 판처럼 고른 적이 없으면 아래에서 고른다.
 
@@ -873,10 +873,10 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 외곽 순찰로 | Perimeter Road |
-| 설명 |  | 외벽을 따라 난 순찰 도로. 망루마다 경계등이 바닥을 비춘다. | The patrol road along the outer wall. Every guard post sweeps the ground with a light. |
+| 설명 |  | 외벽을 따라 난 순찰 도로. 망루마다 탐조등이 바닥을 비춘다. | The patrol road along the outer wall. Every guard post sweeps the ground with a light. |
 | 카드 속 한마디 |  | 지금 있는 경비는 상대할 만합니다. 대신 불빛에 걸리면 경비가 더 옵니다. | You can handle the guards already out there. But if a light catches you, more will come. |
 | 들어간 직후 |  | 외벽을 따라 끝까지 가면 출구입니다. 망루에 저격수가 있으니 위도 보십시오. | Follow the wall to the end and you're out. There's a sniper in one of the posts, so look up too. |
-| 걸어가다가 |  | 경계등이 바닥을 훑습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다. | Lights sweep the ground here. When one comes, get under a platform. If it catches you, you'll have guards on you. |
+| 걸어가다가 |  | 탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오. | Lights sweep the ground here. When one comes, get under a platform. If it catches you, you'll have guards on you. |
 
 #### 함정 통로 (`route_gauntlet`)
 
