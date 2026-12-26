@@ -28,12 +28,14 @@ const HERALD: float = 1.5                # 앞얼굴이 화면에 들어오기 �
 const GAUGE: float = 24.1                # 열차의 가운데 줄에서 레일까지의 깊이
 const RAIL: float = 5.0                  # 바닥에서 레일의 윗면까지
 
-var stage: CutLine = null
+var stage: CutStage = null
 var st: int = S.AWAY
 var t: float = 0.0
 var x: float = -2000.0
 var v: float = 0.0
 var ours: bool = false
+var lit: float = 1.0                     # 등과 옆줄의 밝기. 잠들어 있는 열차는 0 이다(wake)
+var by_hand: bool = false                # VEIL 이 아니라 요원이 레버로 움직이는 열차인가. 옆줄에 하늘빛이 흐르지 않는다
 var aboard: bool = false                 # 요원이 타고 있는가. 지붕에서 뛰어 떠 있는 동안도 그렇다
 var stop_x: float = 0.0                  # VEIL 이 세우려는 자리
 var body: CutRoof = null
@@ -93,7 +95,7 @@ class Nose extends Node2D:
 
 # parked 를 주면 거기에 서 있다. 열차에 올라탄 자리나 하역장에서 다시 시작할 때 쓴다. 몸을 붙이기 전에 자리를 정해야 한다.
 # 붙인 다음에 옮기면 물리 엔진이 그 거리를 한 틱의 속도로 읽어, 지붕에 선 요원을 방 끝까지 밀어 버린다.
-func setup(s: CutLine, parked: float = INF, how: int = S.WAIT) -> void:
+func setup(s: CutStage, parked: float = INF, how: int = S.WAIT) -> void:
 	stage = s
 	add_to_group("cut_train")
 	process_physics_priority = -10       # 요원보다 먼저 옮긴다
@@ -120,6 +122,22 @@ func setup(s: CutLine, parked: float = INF, how: int = S.WAIT) -> void:
 	_nose.train = self
 	s.host.add_child(_nose)
 	s.host.child_entered_tree.connect(_on_child)
+
+# 불을 끄고 서 있는다. 올라타도 떠나지 않는다.
+func sleep() -> void:
+	lit = 0.0
+	_go(S.DONE)
+	_glow(0.0)
+
+# 불을 켜고 요원이 올라타기를 기다린다.
+func wake() -> void:
+	_go(S.WAIT)
+	create_tween().tween_method(_glow, lit, 1.0, 0.5)
+
+func _glow(k: float) -> void:
+	lit = k
+	if _art != null:
+		_art.power = k
 
 # 지금 하는 일의 이름. 봇이 이 이름으로 가려 움직인다(scripts/BotRail.gd).
 func phase() -> String:
@@ -419,7 +437,7 @@ func _process(delta: float) -> void:
 	if _art == null:
 		queue_redraw()
 	else:
-		_art.clear = maxf(0.0, CutLine.DOCK - front()) if v >= 0.0 else INF      # 전조등의 빛은 하역 승강장의 옆면에서 끊긴다
+		_art.clear = maxf(0.0, stage.line_end() - front()) if v >= 0.0 else INF      # 전조등의 빛은 앞을 막아선 것에서 끊긴다
 
 # ─── 그림 ───
 
@@ -509,5 +527,5 @@ func _draw() -> void:
 func _draw_light(ci: Node2D) -> void:
 	if not visible:
 		return
-	var c: Color = CutCable.CYAN if ours else CutCable.VIOLET
-	Fx.thread(ci, Vector2(-HALF + 6.0, -20.0), Vector2(HALF - 6.0, -20.0), 5.0, Color(c.r, c.g, c.b, 0.75), 1.4)
+	var c: Color = TrainArt.GLARE if by_hand else CutCable.CYAN if ours else CutCable.VIOLET
+	Fx.thread(ci, Vector2(-HALF + 6.0, -20.0), Vector2(HALF - 6.0, -20.0), 5.0, Color(c.r, c.g, c.b, 0.75 * lit), 1.4)

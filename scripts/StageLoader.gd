@@ -154,11 +154,14 @@ const ORDER: Array = [
 	"scripts/stage/TrialHall.gd",
 	"scripts/cut/CutBox.gd",
 	"scripts/cut/CutGun.gd",
+	"scripts/cut/CutLamps.gd",
 	"scripts/cut/CutLight.gd",
 	"scripts/cut/CutSound.gd",
 	"scripts/cut/CutRoom.gd",
 	"scripts/cut/CutGate.gd",
+	"scripts/cut/CutGloom.gd",
 	"scripts/cut/CutLine.gd",
+	"scripts/cut/CutDock.gd",
 ]
 
 static var _begun: bool = false

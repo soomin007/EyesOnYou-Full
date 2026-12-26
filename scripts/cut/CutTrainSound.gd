@@ -20,7 +20,7 @@ func _hear(ear: Vector2, hush: float, delta: float) -> void:
 
 func _loudest(ear: Vector2, tint: Color) -> Array:
 	var best: Array = super(ear, tint)
-	if not stage.hushed() and _train.st >= CutTrain.S.COME and _train.ours == (tint == CutCable.CYAN):
+	if not stage.hushed() and _train.lit > 0.5 and not _train.by_hand and _train.st >= CutTrain.S.COME and _train.ours == (tint == CutCable.CYAN):
 		best = _louder(best, ear, _on_train(ear), 0.0 if _train.ours else 0.35)
 	return best
 

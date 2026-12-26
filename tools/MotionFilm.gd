@@ -105,7 +105,7 @@ func _open(room: PackedStringArray) -> Node:
 	GameState.rival_lock_beat4_shown = true         # 이야기 장면이 끼어들지 않게 한다
 	GameState.rival_lock_beat5_shown = true
 	GameState.pacifist_line_shown = true            # 한 발도 안 쏘고 나가면 대사를 읽을 틈이 더해져 마지막 방의 때가 달라진다
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		if str(route.get("id", "")) == room[0]:
 			for s in 15:

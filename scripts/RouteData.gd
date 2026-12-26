@@ -1057,6 +1057,20 @@ static func get_route_by_id(rid: String) -> Dictionary:
 			return route
 	return {}
 
+# 지도에 나오지 않는 본편의 방. 막 2의 마지막 장소에 이어진다(GameState.enter_dock).
+const OFF_MAP: Array = [{"id": "route_dock", "name": "지하 승강장", "tags": [], "risk": 1, "available_stages": [5]}]
+
+# 본편에 있는 방 모두. 방을 하나씩 열어 보는 도구들이 쓴다.
+static func every_place() -> Array:
+	return ALL_ROUTES + OFF_MAP
+
+# 지금 서 있는 방의 이름. 튜토리얼처럼 장소가 없으면 빈 글이다.
+static func place_name(rid: String) -> String:
+	for r: Dictionary in every_place():
+		if str(r["id"]) == rid:
+			return str(r["name"])
+	return ""
+
 # id → 표시용 맵 이름. 스토리 모드면 override 명칭(예: route_escape="최종 탈출")을 반영한다.
 static func name_for_id(rid: String) -> String:
 	var route: Dictionary = get_route_by_id(rid)

@@ -107,7 +107,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3994,6 +3994,52 @@ func _route_mix_case() -> void:
 		if (told == "") != kinds.is_empty() or (told != "" and not str((q as Dictionary)["device"]) in kinds):
 			lied.append("%s %s %s" % [rid, told, kinds])
 	_check("지도의 카드에 적힌 장치가 그 방의 접속함과 같다", lied.is_empty(), str(lied))
+	GameState.start_main_game()
+
+# 막 2의 끝에 붙는 지하 승강장. 언제 이어지는지, 멈췄다가 돌아와도 그 자리인지, 막의 처음부터 다시 할 때 빼앗은 장치를 도로 잃는지 본다.
+# 방에서 하는 일은 tools/cut_play.py 가 봇으로 해 본다.
+func _dock_case() -> void:
+	GameState.start_main_game()
+	var when: Array = range(GameState.TOTAL_STAGES).filter(func(s: int) -> bool:
+		GameState.current_stage = s
+		return GameState.dock_due())
+	_check("승강장은 막 2의 마지막 스테이지에만 붙는다", when == [5], str(when))
+	GameState.current_stage = 5
+	GameState.story_mode = true
+	_check("스토리 모드에는 승강장이 없다", not GameState.dock_due())
+	GameState.story_mode = false
+	var lost: Array = []
+	for q in RouteData.ALL_ROUTES:
+		if not RouteData._stage_in_range(q, 5):
+			continue
+		GameState.record_route_choice(q, "")
+		var last: int = MapData.segment_count(GameState.current_route_id) - 1
+		for seg in last + 1:
+			GameState.current_segment = seg
+			if (str(GameState.room_ahead()[0]) == GameState.DOCK) != (seg == last):
+				lost.append("%s:%d" % [GameState.current_route_id, seg])
+	_check("어느 장소든 마지막 방의 문이 승강장으로 이어진다", lost.is_empty(), str(lost))
+	GameState.current_stage = 3
+	GameState.capture_act_checkpoint()
+	GameState.current_stage = 5
+	GameState.take("steam")
+	GameState.take("weight")
+	GameState.take("steam")
+	_check("빼앗은 장치는 한 번씩만 적힌다", GameState.taken == ["steam", "weight"], str(GameState.taken))
+	GameState.enter_dock()
+	_check("승강장에 서 있는 동안에는 문 너머에 이어지는 방이 없다", GameState.current_route_id == GameState.DOCK and GameState.room_ahead().is_empty() and not GameState.dock_due())
+	_check("승강장의 이름을 안다", RouteData.place_name(GameState.current_route_id) != "" and RouteData.place_name("route_cooling") != "", RouteData.place_name(GameState.current_route_id))
+	# 껐다 켜면 갈림길부터 다시 하지만, 빼앗아 둔 장치는 남아 있다.
+	var cf := ConfigFile.new()
+	RunStore.store_run_state(cf, "run")
+	var from: String = GameState.dock_from
+	GameState.leave_dock()
+	_check("열차를 타면 스테이지는 지나온 장소의 것으로 셈한다", GameState.current_route_id == from and from != GameState.DOCK, GameState.current_route_id)
+	_check("같은 스테이지에서 승강장이 두 번 이어지지 않는다", not GameState.dock_due())
+	GameState.reset()
+	_check("새 판에는 빼앗은 장치가 없다", GameState.taken.is_empty() and GameState.dock_from == "")
+	RunStore.restore_run_state(cf, "run")
+	_check("저장한 판을 이으면 빼앗은 장치가 그대로다", GameState.taken == ["steam", "weight"], str(GameState.taken))
 	GameState.start_main_game()
 
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.

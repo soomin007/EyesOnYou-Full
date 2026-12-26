@@ -11,6 +11,7 @@ const PAUSE: float = 0.9                 # 첫 발을 맞고 잠깐은 더 맞�
 const MEND: float = 3.0                  # 이만큼 쏘지 않으면 도로 닫힌다
 const ROOF: float = -190.0               # 하역장의 천장은 화면 밖에 있다. 그림의 기둥도 화면 밖까지 올라간다
 
+var stage: CutStage = null
 var box: CutBox = null
 var into: CutCable = null                # 열차 쪽에서 오는 케이블
 var out: CutCable = null                 # 시설로 나가는 케이블
@@ -19,6 +20,7 @@ var _baked: bool = false
 # near 는 왼쪽 케이블이 시작하는 자리, far 는 오른쪽 케이블이 끝나는 자리이다.
 static func of(s: CutStage, at: Vector2, ceiling: float, near: float, far: float) -> CutRelay:
 	var r := CutRelay.new()
+	r.stage = s
 	r.position = Vector2(at.x, 0.0)
 	r.z_index = -1
 	r.into = r._line(s, near, -1.0, at, ceiling)
@@ -43,6 +45,29 @@ func _line(s: CutStage, end: float, side: float, at: Vector2, ceiling: float) ->
 	c.z_index = -2
 	s.host.add_child(c)
 	return c
+
+# ─── 정하는 일 ───
+# 고르는 두 소리는 길이와 크기가 같고 곡도 똑같이 물러난다. 어느 쪽도 정답처럼 들리지 않게 한다.
+
+# 요원이 그냥 지나갔다. 신뢰 눈금이 이 자리에서 움직인다.
+func keep(devices: Array) -> void:
+	GameState.hold(devices, 1)
+	out.rush = 1.0
+	SfxPlayer.play("station_wake")
+	stage.hush_music(-9.0, 2.4)
+
+# 요원이 쏘아 끊었다. 지나간 다음에 돌아서서 쏘아도 된다.
+func lose(devices: Array) -> void:
+	stage.on_cut(box, out)
+	into.snap(signf(box.home.x - stage.agent().global_position.x))
+	GameState.hold(devices, 2)
+	SfxPlayer.play("station_rest")
+	stage.hush_music(-9.0, 2.4)
+
+# 방을 나선다. 이제 바뀌지 않으므로 VEIL 의 말투(trust_score)에도 적는다. 추천을 한 번 따른 것과 같은 크기이다.
+static func settle(devices: Array, cut: bool) -> void:
+	GameState.hold(devices, 2 if cut else 1)
+	GameState.trust_score = maxi(0, GameState.trust_score + (-2 if cut else 2))
 
 func _ready() -> void:
 	_baked = BakedDevice.here(CutBox.PAGE)

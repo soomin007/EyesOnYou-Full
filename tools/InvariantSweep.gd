@@ -230,7 +230,7 @@ func _sweep_overlay_pause() -> void:
 func _sweep_placement() -> void:
 	var rooms: int = 0
 	var broken: Array = []
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
 		var act: int = GameState.act_for_stage(int(route.get("min_stage", (route.get("available_stages", [0]) as Array)[0])))

@@ -886,6 +886,8 @@ func _box_stand(b: Node2D) -> Vector2:
 	var room: Variant = _stage.get("_map_data")
 	var feet: Vector2 = _player.global_position
 	var pick := Vector2(b.global_position.x + (170.0 if feet.x > b.global_position.x else -170.0), feet.y)
+	if room is Dictionary:
+		pick.y = minf(pick.y, MapData.floor_top(room, pick.x))      # 접속함이 단 위에 매달려 있으면 그 단에 올라선다
 	var best: float = INF
 	for entry in ((room as Dictionary).get("platforms", []) if room is Dictionary else []):
 		var at: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)

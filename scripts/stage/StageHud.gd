@@ -202,12 +202,7 @@ static var _named: PackedStringArray = PackedStringArray(["", ""])   # 마지막
 
 static func route_name() -> String:
 	if _named[0] != GameState.current_route_id:
-		_named = PackedStringArray([GameState.current_route_id, ""])
-		for r in RouteData.ALL_ROUTES:
-			var route: Dictionary = r
-			if str(route.get("id", "")) == GameState.current_route_id:
-				_named[1] = str(route.get("name", ""))
-				break
+		_named = PackedStringArray([GameState.current_route_id, RouteData.place_name(GameState.current_route_id)])
 	return _named[1]
 
 # 잠금 컷씬 뒤의 맥동을 멈춘다(StageRivalMarks 의 타이머가 부른다).

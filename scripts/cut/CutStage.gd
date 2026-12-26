@@ -39,6 +39,25 @@ func points_at(_b: CutBox) -> bool:
 func on_taken(_what: Node2D) -> void:
 	pass
 
+# ─── 열차가 있는 방에서 ───
+
+# 열차(CutTrain)가 알리는 일. 지나가 버렸다, 섰다, 요원을 태우고 떠난다, 다 왔다.
+func on_passed() -> void:
+	pass
+
+func on_stopped() -> void:
+	pass
+
+func on_depart() -> void:
+	pass
+
+func on_arrived() -> void:
+	pass
+
+# 선로가 끝나거나 막힌 자리. 전조등의 빛이 거기에서 끊긴다.
+func line_end() -> float:
+	return INF
+
 func agent() -> Player:
 	return host.player as Player
 

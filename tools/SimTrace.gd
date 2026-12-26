@@ -43,7 +43,7 @@ func _run() -> void:
 		si = int(shard[0])
 		sn = maxi(1, int(shard[1]))
 	var k: int = 0
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
 		for seg in MapData.segment_count(rid):

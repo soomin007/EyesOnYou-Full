@@ -105,7 +105,7 @@ func _status(pw: float, tight: bool) -> PanelContainer:
 	p.custom_minimum_size.x = pw
 	var v: VBoxContainer = UiKit.column(UiKit.S4 if not tight else UiKit.S2)
 	p.add_child(v)
-	var room: String = str(RouteData.get_route_by_id(GameState.current_route_id).get("name", ""))
+	var room: String = RouteData.place_name(GameState.current_route_id)
 	if scene_kind == "stage" and room != "":
 		var where: VBoxContainer = UiKit.column(UiKit.S1)
 		v.add_child(where)

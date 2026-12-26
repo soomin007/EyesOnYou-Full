@@ -21,6 +21,7 @@ from hidden_desktop import fresh, run_hidden  # noqa: E402
 from map_shots import ROOT, WINDOW_ARGS, cmd_sheet, isolated_env, run_headless  # noqa: E402
 
 SCENE = "tools/cut_play.tscn"
+DOCKS = [("", "", "steam,spark,weight"), ("cut", "", "steam,spark,weight"), ("", "cut", "steam"), ("cut", "cut", "steam,spark"), ("", "cut", "")]      # 승강장에서 할 일, 막 1의 열차, 막 2에서 빼앗은 장치
 
 
 def _go(mode: str, a: argparse.Namespace, seed: int = 1, out: Path | None = None, movie: Path | None = None) -> tuple[int, str]:
@@ -28,6 +29,7 @@ def _go(mode: str, a: argparse.Namespace, seed: int = 1, out: Path | None = None
         env = isolated_env(Path(td), {"CUT_MODE": mode, "CUT_SEED": str(seed), "CUT_FILM": getattr(a, "film", ""),
                                       "CUT_ROOM": str(getattr(a, "room", 0)), "CUT_ONLY": "1" if getattr(a, "only", False) else "",
                                       "CUT_TALK": "1" if getattr(a, "talk", False) else "", "CUT_PICK": getattr(a, "pick", ""), "CUT_EARS": "1" if getattr(a, "ears", "") else "",
+                                      "CUT_TRAIN": getattr(a, "rail", ""), "CUT_TAKEN": getattr(a, "taken", "steam,spark,weight"),
                                       "CUT_OUT": str(out.resolve()).replace("\\", "/") if out else ""})
         if getattr(a, "touch", False):
             env["SHOT_TOUCH"] = "1"
@@ -60,20 +62,26 @@ def _tell(log: str) -> bool:
 
 def _check(a: argparse.Namespace) -> int:
     jobs = [("rules", 1)] + [("play", s) for s in range(1, a.runs + 1)] + [("run", 1), ("lost", 1)]
+    # 짝수 판은 VEIL 의 회선을 끊는다. 승강장은 접속함을 어떻게 하는가, 막 1에서 열차를 어떻게 했는가, 무엇을 빼앗아 왔는가를 바꾸어 가며 본다
+    plans = [{"pick": "" if s % 2 else "cut"} for _, s in jobs]
+    for pick, rail, taken in DOCKS:
+        jobs.append(("play", len(jobs)))
+        plans.append({"pick": pick, "room": 4, "rail": rail, "taken": taken})
     with ThreadPoolExecutor(4) as ex:
-        logs = list(ex.map(lambda j: _go(j[0], argparse.Namespace(**vars(a), pick="" if j[1] % 2 else "cut"), j[1])[1], jobs))      # 짝수 판은 VEIL 의 회선까지 끊는다
+        logs = list(ex.map(lambda i: _go(jobs[i][0], argparse.Namespace(**{**vars(a), **plans[i]}), jobs[i][1])[1], range(len(jobs))))
     bad = 0
     rooms: list[list[tuple[float, int, int]]] = []
-    for (mode, seed), log in zip(jobs, logs):
+    for (mode, seed), plan, log in zip(jobs, plans, logs):
+        dock = plan.get("room") == 4
         broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln or "FAIL 열차가 다른 것을" in ln]
         for ln in log.splitlines():
             if "[CUT] PASS" in ln or "[CUT] FAIL" in ln:
                 print(ln.split("[CUT] ", 1)[1].rstrip())
         end = next((ln.split("[CUT] ", 1)[1].strip() for ln in reversed(log.splitlines()) if "끝. " in ln), "")
         good = "[CUT] DONE" in log and not broken
-        print("PASS" if good else "FAIL", mode, seed, end, *broken[:3])
+        print("PASS" if good else "FAIL", f"승강장 {plan['pick'] or 'stay'} {plan['rail'] or '-'} {plan['taken']}" if dock else mode, seed, end, *broken[:3])
         bad += not good
-        if mode == "play":
+        if mode == "play" and not dock:
             rooms.append([(float(m[1]), int(m[2]), int(m[3])) for m in re.finditer(r"방 끝\. ([\d.]+)초, 맞은 횟수 (\d+), 쓰러진 횟수 (\d+)", log)])
     for i in range(max((len(g) for g in rooms), default=0)):
         rows = [g[i] for g in rooms if len(g) > i]
@@ -110,6 +118,8 @@ def main() -> int:
         x.add_argument("--seed", type=int, default=1)
         x.add_argument("--talk", action="store_true")
         x.add_argument("--pick", default="", choices=["", "cut", "stay"])      # stay 는 문 너머에 멈춰 서서 옛 VEIL 의 말을 다 듣고 나간다
+        x.add_argument("--rail", default="", choices=["", "cut"])               # 승강장(--room 4)에서만 쓴다. cut 이면 막 1에서 열차를 끊은 판이다
+        x.add_argument("--taken", default="steam,spark,weight")
         x.add_argument("--film", default="")
     for x in (c, g, p, v):
         x.add_argument("--timeout", type=int, default=300)

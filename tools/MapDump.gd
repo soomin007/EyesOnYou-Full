@@ -50,7 +50,7 @@ func _set_condition(story: bool, stage_idx: int) -> void:
 
 func _route_ids() -> PackedStringArray:
 	var seen: Dictionary = {}
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		seen[str(route.get("id", ""))] = true
 	var rx := RegEx.new()

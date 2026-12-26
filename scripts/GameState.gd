@@ -56,7 +56,7 @@ const ACT_CHECKPOINT_FIELDS: Array = [
 	"rec_count", "followed_count", "aggression_score", "trust_score", "shared_hardship",
 	"score", "rival_lure_shown", "rival_lure_followed",
 	"veilsight_recon_active", "veilsight_recon_next", "recon_note_pending",
-	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards", "held",
+	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards", "held", "taken",
 ]
 var act_checkpoint: Dictionary = {}
 
@@ -214,6 +214,38 @@ func hold(devices: Array, how: int) -> void:
 			held.erase(str(d))           # 아직 정하지 않은 것으로 되돌린다(하역장에서 다시 할 때)
 		else:
 			held[str(d)] = how
+
+# 이 판에서 VEIL 이 케이블을 끊고 이어받아 본 장치들(방 자료의 "boxes" 에 적힌 what). 막 2의 끝에서 맡길지 고를 것은 이 가운데에서만 나온다.
+var taken: Array = []
+
+func take(device: String) -> void:
+	if device != "" and not taken.has(device):
+		taken = taken + [device]         # 막 시작 때 담아 둔 사본과 섞이지 않게 새로 만든다
+
+# 막 2의 마지막 장소를 나서면 지하 승강장으로 이어지고, 거기에서 열차를 타야 스테이지가 끝난다(scripts/cut/CutDock.gd).
+# 지도에서 고르는 곳이 아니어서, 거기에 서 있는 동안만 current_route_id 를 바꿔 두고 지나온 장소를 여기에 적어 둔다.
+const DOCK: String = "route_dock"
+var dock_from: String = ""
+
+func dock_due() -> bool:
+	return dock_from == "" and not story_mode and not bot_headless and not is_side_trip() \
+		and act_for_stage(current_stage) == 1 and act_for_stage(current_stage + 1) == 2
+
+func enter_dock() -> void:
+	dock_from = current_route_id
+	current_route_id = DOCK
+	current_segment = 0
+
+# 열차를 타고 떠났다. 스테이지의 정산은 지나온 장소의 것이다.
+func leave_dock() -> void:
+	if dock_from != "":
+		current_route_id = dock_from
+
+# 이 방의 문 너머에 이어지는 방 [장소, 몇 번째 방]. 스테이지의 마지막 방이면 빈 배열이다.
+func room_ahead() -> Array:
+	if current_segment + 1 < MapData.segment_count(current_route_id):
+		return [current_route_id, current_segment + 1]
+	return [DOCK, 0] if dock_due() else []
 
 # 방 하나가 통째로 한 장면인 곳(StageHall, scripts/cut/CutLine.gd)에서 쓰러졌을 때 다시 설 자리. 0 이면 보통 방이라 막의 첫 스테이지로 돌아간다.
 # 저장하지 않는다. 게임을 껐다가 이어 하면 그 스테이지의 첫 방부터다.
@@ -593,6 +625,8 @@ func reset() -> void:
 	boss_phase_reached = 0
 	death_restart_in_place = false
 	held = {}
+	taken = []
+	dock_from = ""
 	leave_hall()
 	cards_due = 0
 	core_tunnel_live = false
@@ -673,6 +707,8 @@ func start_main_game() -> void:
 	boss_phase_reached = 0
 	death_restart_in_place = false
 	held = {}
+	taken = []
+	dock_from = ""
 	leave_hall()
 	cards_due = 0
 	core_tunnel_live = false
@@ -705,6 +741,7 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	route_history.append(rid)
 	current_route_id = rid
 	current_segment = 0
+	dock_from = ""
 	leave_hall()
 	current_route_tags = route.get("tags", [])
 	current_route_risk = int(route.get("risk", 1))

@@ -306,3 +306,13 @@ func _draw_beads(ci: Node2D) -> void:
 	var left: float = _far[hook] - _gone
 	if left > 0.0 and not outward:
 		_bead(ci, left, 1.0)
+
+# 케이블을 달리는 빛 한 덩이. 뒤로 꼬리를 끈다. ci 는 빛을 더해 그리는 노드이다(Fx.canvas).
+static func comet(ci: Node2D, x: float, y: float, c: Color, k: float) -> void:
+	var a := Vector2(x - 150.0, y)
+	for i in range(1, 7):
+		var u: float = float(i) / 6.0
+		var b := Vector2(x - 150.0 * (1.0 - u), y)
+		Fx.thread(ci, a, b, 6.0 + 9.0 * u, Color(c.r, c.g, c.b, (0.1 + 0.85 * u) * k), 1.8)
+		a = b
+	Fx.shape(ci, FxRecipes.K_GLOW, a, Vector2(64.0, 64.0) * k, Color(c.r, c.g, c.b, 0.9))

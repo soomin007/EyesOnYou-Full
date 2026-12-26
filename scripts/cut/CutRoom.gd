@@ -98,8 +98,9 @@ func open_room() -> bool:
 	m.stage = self
 	host.add_child(m)
 	SfxPlayer.bring("day_cut")
-	if MapData.room(GameState.current_route_id, GameState.current_segment + 1).has("hall"):
-		SfxPlayer.bring("day_line")          # 다음 방이나 이 방에 열차가 있다. 웹에서는 앞 방에서부터 받아 두어야 늦지 않는다
+	var ahead: Array = GameState.room_ahead()
+	if not ahead.is_empty() and MapData.room(ahead[0], ahead[1]).has("hall"):
+		SfxPlayer.bring("day_line")          # 다음 방에 열차가 있다. 웹에서는 앞 방에서부터 받아 두어야 늦지 않는다
 	host.add_child(_ears())
 	return false
 
@@ -137,6 +138,7 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 
 func on_taken(what: Node2D) -> void:
 	var one: Dictionary = _of.get(what.get("box"), {})
+	GameState.take(str(one.get("what", "")))
 	if not what.has_method("keeps_word") or what.call("keeps_word"):
 		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
 	for c: Array in one.get("crowd", []):
@@ -193,6 +195,12 @@ func _lesson(b: CutBox) -> String:
 
 func speaking() -> bool:
 	return host.subtitles.wait_left(false) > 0.0
+
+# 옛 VEIL 이 말한다(CutGhost). 그동안 VEIL 의 얼굴은 비켜 있는다. begun 은 자막이 뜨는 순간에 부른다.
+func speak_for(words: Array, begun: Callable) -> void:
+	_tell(words, null, {"again": true, "first": true, "who": "rival", "wait": 4.0, "then": func() -> void:
+		begun.call()
+		_other = float(words[3]) + 0.5})
 
 func saying(key: String) -> bool:
 	return _saying == key and _t < _until
