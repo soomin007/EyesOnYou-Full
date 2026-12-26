@@ -24,6 +24,7 @@ const SCREEN := Vector2(1280.0, 720.0)
 # again 은 적은 방에만 있다. 게임이 켜고 끄는 등이 있는 방에서, 그 등이 켜진 모습을 한 벌 더 굽는다(_again).
 #   x        한 벌 더 구울 자리의 왼쪽 끝과 오른쪽 끝
 #   lights   켜지는 등의 빛 묶음. 평소의 lights 에서는 빼 둔다
+#   off      그때 꺼지는 등의 빛 묶음. 문이 풀리면 붉은 등이 꺼지고 초록 등이 켜지는 방에서 붉은 등을 적는다
 #   scale    화질의 배율. 적지 않으면 1 이다
 const PLAIN: Dictionary = {
 	"lights": 0xFFFF, "fog_lights": 0xFFFF, "fog": 0.0006, "fog_g": 0.42, "fog_tint": Vector4(0.90, 0.95, 1.0, 0.0),
@@ -191,7 +192,7 @@ func _again(parts: Array, how: Dictionary) -> Array:
 		two["twin"] = j["name"]
 		two["box"] = box
 		two["scale"] = snappedf(float(j["scale"]) * float(how.get("scale", 1.0)), 0.01)
-		two["lights"] = int(j.get("lights", _set["lights"])) | int(how["lights"])
+		two["lights"] = (int(j.get("lights", _set["lights"])) | int(how["lights"])) & ~int(how.get("off", 0))
 		out.append(two)
 	return out
 
