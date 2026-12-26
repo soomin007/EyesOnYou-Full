@@ -580,30 +580,27 @@ func _add_veil(route: Dictionary, fs: int, w: float, shy: int) -> void:
 	var said: VBoxContainer = UiKit.column(UiKit.S1 if not tight else 1)
 	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.add_child(said)
-	# 게이지 = 추천 수용률(엔딩 신뢰 축과 동일 지표, 2026-08-14 통일).
 	var head: HBoxContainer = UiKit.row(UiKit.S2)
 	head.custom_minimum_size.x = room
 	said.add_child(head)
 	head.add_child(UiKit.label("VEIL", fs, tone, 1))
-	var push: Control = UiKit.gap(0.0)
-	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(push)
-	head.add_child(UiKit.label("신뢰", UiKit.NOTE, UiKit.SOFT))
-	head.add_child(UiMark.gauge("trust", GameState.veil_trust_gauge_dots().count("●"), 5, 13.0, tone))
+	if not GameState.held.is_empty():
+		var push: Control = UiKit.gap(0.0)
+		push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(push)
+		head.add_child(UiKit.label("맡긴 장치", UiKit.NOTE, UiKit.SOFT))
+		head.add_child(UiMark.devices(13.0, UiKit.VEIL))
 	# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 _warm 변형(없으면 기본).
 	var line: String = recommended_reason if picked else VeilDialogue.banded(str(route.get("veil_comment", "")), str(route.get("veil_comment_warm", "")))
 	said.add_child(_say(UiKit.plain(line), fs, tone.lerp(UiKit.TEXT, 0.25), room))
-	# 후보가 하나뿐인 방은 세지 않으므로(recommended_reason 이 비어 있다) 신뢰 이야기를 적지 않는다.
-	if recommended_reason != "":
+	# 막 끝에서 맡기거나 끊은 바로 다음의 지도에서만, 그것이 어디에 쓰이는지 적는다.
+	if not GameState.held.is_empty() and GameState.current_stage in [GameState.act_start_stage(1), GameState.act_start_stage(2)]:
 		var seam := ColorRect.new()
 		seam.color = Color(tone.r, tone.g, tone.b, 0.22)
 		seam.custom_minimum_size.y = 1.0
 		seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		into.add_child(seam)
-		var after: VBoxContainer = UiKit.column(1)
-		after.add_child(_say(_trust_turn(picked), fs, UiKit.TEXT, w - pad.x * 2.0))
-		after.add_child(_say("신뢰에 따라 결말이 달라집니다.", fs, UiKit.SOFT, w - pad.x * 2.0))
-		into.add_child(after)
+		into.add_child(_say("맡긴 장치가 많은지\n끊은 장치가 많은지에 따라 결말이 달라집니다.", fs, UiKit.SOFT, w - pad.x * 2.0))
 
 # 상충 추천, 화자 ?와 보라색이 이미 말한다. 화자 이름을 풀어 쓰지 않는다.
 func _add_rival(fs: int, w: float, shy: int) -> void:
@@ -630,13 +627,6 @@ func _add_rival(fs: int, w: float, shy: int) -> void:
 
 func _pane_pad() -> Vector2:
 	return Vector2(14.0, 12.0) if not _tight() else Vector2(10.0, 7.0)
-
-# 눈금이 이미 끝에 닿아 있으면 오르거나 내린다고 적지 않는다.
-func _trust_turn(picked: bool) -> String:
-	var dots: int = GameState.veil_trust_gauge_dots().count("●")
-	if picked:
-		return "이 길로 가면 VEIL과의 신뢰가 쌓입니다." if dots < 5 else "이 길로 가면 VEIL과의 신뢰가 유지됩니다."
-	return "이 길로 가면 VEIL과의 신뢰가 떨어집니다." if dots > 0 else "이 길로 가면 VEIL과의 신뢰가 쌓이지 않습니다."
 
 # 설명 밑에 뜨는 작은 바이저 창. 말을 담을 묶음을 돌려준다.
 func _pane(tone: Color, pad: Vector2, stolen: bool) -> VBoxContainer:

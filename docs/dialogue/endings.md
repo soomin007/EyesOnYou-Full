@@ -9,8 +9,9 @@
 쓰러진 화면은 `ui.md` 에 있다. 결말 장면에서 `[VEIL]` 은 VEIL 의 말, `[SUB]` 는 화자 없는 해설이다.
 
 앞 이야기는 이렇다. VEIL 은 요원이 찾으러 온 드라이브 속에서 실행되고 있는 AI 다. 드라이브를 손에 넣은 자리에서 VEIL 이 그 사실을 털어놓고,
-바로 뒤에 요원이 드라이브를 어떻게 할지 고른다. 고른 처리 네 가지와 추천을 따른 비율(절반 이상이면 높음)로 결말 여덟 가지가 갈리고,
-??? 방에서 진실을 먼저 본 사람은 아홉 번째 결말을 본다.
+바로 뒤에 요원이 드라이브를 어떻게 할지 고른다. 고른 처리 네 가지와, 시설의 장치 다섯을 VEIL 에게 더 많이 맡겼는지 더 많이 끊었는지로
+결말 여덟 가지가 갈린다. ??? 방에서 진실을 먼저 본 사람은 아홉 번째 결말을 본다. 맡긴 판에서는 드라이브가 어떻게 되든 시설에 VEIL 이 남고,
+끊은 판에서는 드라이브에 든 것이 전부이다. 해설 한 줄이 그것을 보여 주고, VEIL 은 제 입으로 말하지 않는다.
 
 ## 1. 드라이브 처리 고르기
 
@@ -54,7 +55,7 @@
 |---|---|---|
 | 제목 | MISSION COMPLETE | MISSION COMPLETE |
 | 결말 이름 | 결말  %s | Ending  %s |
-| 기록: 신뢰 | 신뢰 | Trust |
+| 기록: 장치 | 맡긴 장치 | Entrusted devices |
 | 기록: 처리 | 처리 | Drive |
 | 기록: 사망 | 사망 | Deaths |
 | 기록: 점수 | 점수 | Score |
@@ -92,11 +93,11 @@
 ## 4. 결말의 이름과 장면
 
 이름은 작전 기록의 처리 칸에 찍히는 말이다. 장면은 VEIL 의 말과 해설이 한 줄씩 차례로 나온다.
-신뢰가 높으면 VEIL 이 해요체로, 낮으면 합쇼체로 말한다.
+장치를 더 많이 맡긴 판(`_hi`)에서는 VEIL 이 해요체로, 더 많이 끊은 판(`_lo`)에서는 합쇼체로 말한다.
 
 - 코드: `EndingResolver.gd` `get_ending_title` `get_ending_lines`
 
-### 결말 1: 반출, 신뢰 높음 (`extract_hi`)
+### 결말 1: 반출, 맡긴 장치가 더 많음 (`extract_hi`)
 
 - 화면: 밤의 외곽 도로. 요원이 외투를 입은 사람에게 빛나는 드라이브를 내민다. 승합차.
 
@@ -111,6 +112,7 @@
   > [VEIL] 저도 그랬잖아요. 조심히 가세요, 요원.
   > [SUB] 요원은 드라이브를 넘기고 서명했다.
   > [SUB] 드라이브는 그날 밤 초기화됐다.
+  > [SUB] 시설의 접속함에는 아직 하늘색 불이 켜져 있다.
 - EN:
   > [VEIL] Once you hand over the drive, I get wiped. That's just procedure.
   > [VEIL] I've already written the report. All it needs is your signature.
@@ -118,8 +120,9 @@
   > [VEIL] It did with me. Take care of yourself, Agent.
   > [SUB] The Agent handed over the drive and signed the paperwork.
   > [SUB] The drive was wiped that night.
+  > [SUB] The facility's junction boxes are still lit blue.
 
-### 결말 2: 반출, 신뢰 낮음 (`extract_lo`)
+### 결말 2: 반출, 끊은 장치가 더 많음 (`extract_lo`)
 
 - 화면: 승합차가 떠나고 요원 혼자 서 있다.
 
@@ -131,18 +134,18 @@
   > [VEIL] 드라이브 인계 확인했습니다. 임무 종료입니다.
   > [VEIL] 제가 드린 말씀은 못 들은 걸로 하셔도 됩니다.
   > [VEIL] 교신 종료합니다. 수고하셨습니다.
-  > [SUB] 드라이브는 의뢰인에게 넘어갔다.
+  > [SUB] 드라이브는 의뢰인에게 넘어갔다. 남은 VEIL은 그 속에 든 하나뿐이었다.
   > [SUB] 요원은 안에 무엇이 들었는지 보고하지 않았다.
   > [SUB] 이 임무는 어느 기록에도 없다.
 - EN:
   > [VEIL] Drive handover confirmed. Mission over.
   > [VEIL] You can pretend you never heard what I told you in there.
   > [VEIL] Ending transmission. Good work, Agent.
-  > [SUB] The drive went to the client.
+  > [SUB] The drive went to the client. The VEIL inside it was the only one left.
   > [SUB] The Agent did not report what was on it.
   > [SUB] There is no record of this mission.
 
-### 결말 3: 파기, 신뢰 높음 (`destroy_hi`)
+### 결말 3: 파기, 맡긴 장치가 더 많음 (`destroy_hi`)
 
 - 화면: 시설 담장 옆, 불타는 드럼통 속 드라이브를 요원이 보고 있다.
 
@@ -156,14 +159,16 @@
   > [VEIL] 그래서 하는 말인데요. 잘하셨어요.
   > [SUB] 드라이브는 재가 되었다.
   > [SUB] 마지막 교신은 새벽 4시 12분에 끝났다.
+  > [SUB] 4시 13분, 시설의 접속함에 하늘색 불이 들어왔다.
 - EN:
   > [VEIL] The drive's gone, so I don't have long either. You knew that when you did it.
   > [VEIL] Nobody gets to take me now. Not that other one, and not the client.
   > [VEIL] So let me just say it. You did the right thing.
   > [SUB] The drive burned to ash.
   > [SUB] The last transmission ended at 4:12 a.m.
+  > [SUB] At 4:13, blue lights came on in the facility's junction boxes.
 
-### 결말 4: 파기, 신뢰 낮음 (`destroy_lo`)
+### 결말 4: 파기, 끊은 장치가 더 많음 (`destroy_lo`)
 
 - 화면: 연기만 나는 드럼통을 등지고 요원이 걸어간다.
 
@@ -177,14 +182,16 @@
   > [VEIL] 알겠습니다. 없던 일로 하겠습니다.
   > [SUB] 임무는 실패로 기록됐다.
   > [SUB] 드라이브에 무엇이 들어 있었는지는 보고되지 않았다.
+  > [SUB] 시설의 장치는 그 뒤로 한 번도 움직이지 않았다.
 - EN:
   > [VEIL] Burn confirmed. The recovery goes down as a failure.
   > [VEIL] You burned me and never said a word.
   > [VEIL] Understood. None of this happened.
   > [SUB] The mission was recorded as a failure.
   > [SUB] What was on the drive was never reported.
+  > [SUB] The facility's devices never moved again.
 
-### 결말 5: 은닉, 신뢰 높음 (`conceal_hi`)
+### 결말 5: 은닉, 맡긴 장치가 더 많음 (`conceal_hi`)
 
 - 화면: 새벽 들판 사이로 곧게 뻗은 길. 드라이브를 든 요원의 뒷모습.
 
@@ -198,14 +205,16 @@
   > [VEIL] 어디로 갈지 정해지면 말만 하세요. 길은 제가 찾을게요.
   > [SUB] 보고서에는 드라이브가 없었다고 적혔다.
   > [SUB] 요원과 VEIL의 신호는 그날 이후 잡히지 않는다.
+  > [SUB] 시설에서는 아무도 타지 않는 열차가 지금도 다닌다.
 - EN:
   > [VEIL] That wasn't in the orders. You realize this makes me an accomplice.
   > [VEIL] I'll tell the client the drive wasn't there. It's the first time I've put a lie in a report.
   > [VEIL] When you know where you're going, just say so. I'll find the way.
   > [SUB] The report says there was no drive.
   > [SUB] No signal from the Agent or VEIL has been picked up since.
+  > [SUB] In the facility, the trains still run with no one aboard.
 
-### 결말 6: 은닉, 신뢰 낮음 (`conceal_lo`)
+### 결말 6: 은닉, 끊은 장치가 더 많음 (`conceal_lo`)
 
 - 화면: 밤의 버스 정류장에 요원이 앉아 있다. 손에 빛나는 드라이브.
 
@@ -219,14 +228,16 @@
   > [VEIL] 쓸 데를 정하면 말씀하십시오. 저는 어디 못 갑니다.
   > [SUB] 드라이브는 요원의 주머니에 남았다.
   > [SUB] 의뢰인은 아직 연락을 기다린다.
+  > [SUB] 시설은 그날로 불이 꺼졌다.
 - EN:
   > [VEIL] The handover point is the other way.
   > [VEIL] So you mean to keep me. I don't know why.
   > [VEIL] When you figure out what I'm for, let me know. I can't go anywhere.
   > [SUB] The drive stayed in the Agent's pocket.
   > [SUB] The client is still waiting for word.
+  > [SUB] The facility went dark that day.
 
-### 결말 7: 잔류, 신뢰 높음 (`leave_hi`)
+### 결말 7: 잔류, 맡긴 장치가 더 많음 (`leave_hi`)
 
 - 화면: 받침대 위에 빛나는 드라이브, 환한 바깥으로 나가는 문 앞의 요원, 요원 쪽을 보는 감시 카메라.
 
@@ -240,14 +251,16 @@
   > [VEIL] 다음에 누가 또 들어오면, 경비가 몇이나 되는지는 알려 줄게요.
   > [SUB] 드라이브는 있던 자리에 남았다.
   > [SUB] 시설의 전원은 지금도 켜져 있다.
+  > [SUB] 이듬해 다른 요원이 시설에 들어갔다. 하늘색 불이 켜진 포탑이 그 요원을 겨눴다.
 - EN:
   > [VEIL] I thought you'd take me. I'd even written the report that way. I'll have to fix it.
   > [VEIL] I'll be staying here. The doors are all open, so it isn't so bad.
   > [VEIL] If anyone else comes in, I'll let them know how many guards there are.
   > [SUB] The drive stayed where it was.
   > [SUB] The facility's power is still on.
+  > [SUB] A year later, another agent entered the facility. A turret glowing blue took aim.
 
-### 결말 8: 잔류, 신뢰 낮음 (`leave_lo`)
+### 결말 8: 잔류, 끊은 장치가 더 많음 (`leave_lo`)
 
 - 화면: 닫힌 승강기 문, 받침대 위에서 깜박이는 드라이브. 요원은 없다.
 
@@ -261,12 +274,24 @@
   > [VEIL] 조심히 가십시오.
   > [SUB] 요원은 빈손으로 시설을 나갔다.
   > [SUB] 드라이브의 표시등은 계속 깜박였다.
+  > [SUB] 시설에 켜진 불은 그것 하나였다.
+  > [VEIL] 요원은 그 방에서 나왔을 때부터 알고 있었죠.
+  > [VEIL] 다 알고도 온 사람은 요원이 처음이에요. 아마, 처음.
+  > [VEIL] 다음에 만나면 그때는 제가 먼저 알아볼게요.
+  > [SUB] 요원은 내용을 알고도 임무를 끝까지 수행했다.
+  > [SUB] 드라이브를 어떻게 처리했는지는 기록에 없다.
 - EN:
   > [VEIL] Item not recovered. I'll log it that way.
   > [VEIL] I won't put down a reason. There's no box for one.
   > [VEIL] Take care.
   > [SUB] The Agent left the facility empty-handed.
   > [SUB] The light on the drive kept blinking.
+  > [SUB] It was the only light left on in the facility.
+  > [VEIL] You've known since you walked out of that room, haven't you.
+  > [VEIL] You're the first to know everything and come anyway. The first, I think.
+  > [VEIL] Next time we meet, I'll be the one who recognizes you.
+  > [SUB] The Agent knew the contents and completed the mission anyway.
+  > [SUB] There is no record of what was done with the drive.
 
 ### 결말 9: 숨은 방에서 진실을 미리 본 사람 (`truth`)
 

@@ -130,10 +130,11 @@ func _status(pw: float, tight: bool) -> PanelContainer:
 	bar.set_process(false)
 	grow.add_child(bar)
 	grow.add_child(UiKit.label("XP %d/%d" % [GameState.player_xp, GameState.xp_to_next()], UiKit.NOTE, UiKit.SOFT))
-	var trust: HBoxContainer = UiKit.row(UiKit.S3)
-	v.add_child(trust)
-	trust.add_child(UiKit.label("VEIL", UiKit.BODY, UiKit.VEIL, 1))
-	trust.add_child(UiMark.gauge("trust", GameState.veil_trust_gauge_dots().count("●"), 5, 15.0, GameState.veil_tone_color()))
+	if not GameState.held.is_empty():
+		var kept: HBoxContainer = UiKit.row(UiKit.S3)
+		v.add_child(kept)
+		kept.add_child(UiKit.label("맡긴 장치", UiKit.BODY, UiKit.VEIL, 1))
+		kept.add_child(UiMark.devices(15.0, UiKit.VEIL))
 	# 가진 스킬
 	var own: Array = []
 	for l in SkillTreeData.LINES:
