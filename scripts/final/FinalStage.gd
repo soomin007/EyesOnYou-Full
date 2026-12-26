@@ -13,6 +13,8 @@ const GUN: float = 31.0                  # 발에서 총구까지
 const WALL: float = 40.0                 # 양쪽 벽의 두께. 아래 발코니보다 낮은 곳은 터널이라 뚫려 있다
 const THICK: float = 24.0                # 발판의 두께
 const REACH: float = FinalHand.WIDE * 0.5 + 2.0      # 내려오는 집게의 반 너비
+const LIP: float = 22.0                  # 발판의 앞 모서리가 요원의 줄에서 나와 있는 깊이. 구운 방(tools/bake/parts/Loom.gd)과 같다
+const RAIL: float = 56.0                 # 두 팔이 매달린 레일의 밑면. 요원의 머리가 여기에 닿는다
 
 const PATIENCE: float = 20.0             # 이만큼 케이블을 하나도 끊지 못하면 VEIL 이 방법을 짚어 준다
 const FALLS: int = 2                     # 같은 장에서 이만큼 쓰러져도 짚어 준다
@@ -35,6 +37,7 @@ var scene: bool = true                   # 장이 넘어가는 장면. 그동안
 var bar: BossBar = null
 var _pads: Array[Rect2] = []             # 맵 자료의 발판. 윗면이 position.y 다
 var _dry: float = 0.0                    # 케이블을 끊지 못하고 흐른 시간
+var _wasted: int = 0                     # 셋째 장에서 발판에 막힌 탄
 
 func told() -> Dictionary:
 	return FinalRun.told
@@ -61,6 +64,7 @@ func open_room() -> bool:
 		_block(Rect2(x - WALL * 0.5, -400.0, WALL, LOW + 400.0))
 	for x: float in [-60.0, 1280.0]:              # 터널 속으로는 화면 밖까지 들어가지 못한다
 		_block(Rect2(x, LOW, 60.0, 200.0))
+	_block(Rect2(WALL, RAIL - 40.0, 1280.0 - WALL * 2.0, 40.0))      # 팔의 등을 딛고 뛰면 머리가 화면 밖으로 나갔다
 	if FinalRun.chapter < 2:
 		deck = FinalDeck.of()
 		deck.dents = FinalRun.chapter
@@ -319,7 +323,20 @@ func go(what: String) -> void:
 # ─── 장치와 케이블 ───
 
 func on_tug(_w: FinalWork) -> void:
-	say("tug", "보랏빛 케이블이 꽂힌 곳을 쏘아 뽑으십시오. 그러면 그 장치는 제가 움직이겠습니다.", 4.2, true)
+	say("tug", "제가 표시한 플러그를 쏘아 뽑으십시오. 그러면 그 장치를 제가 움직이겠습니다.", 4.2, true)
+
+func on_face_down() -> void:
+	say("down", "저쪽 얼굴이 내려왔습니다. 다시 올라가기 전에 쏘십시오.", 3.0, true)
+
+# 셋째 장에서 눈이 방을 비추기 시작한다.
+func on_gaze() -> void:
+	say("gaze", "저 빛에 닿으면 저쪽이 쏩니다. 발판 밑에는 빛이 닿지 않습니다.", 3.0, true)
+
+# 셋째 장에서 쏜 탄이 보스 앞의 발판에 막혔다.
+func on_blocked() -> void:
+	_wasted += 1
+	if _wasted >= 4:
+		say("blocked", "탄이 발판에 막힙니다. 옆으로 나와서 쏘십시오.", 2.8)
 
 func on_cut(w: FinalWork) -> void:
 	FinalRun.cuts += 1
@@ -411,18 +428,24 @@ func _give_heart(at: Vector2) -> void:
 # 첫째 장이 끝났다. 두건이 찢겨 벌어지고 꺼져 있던 눈이 되살아난다.
 func _crack() -> void:
 	var at: Vector2 = boss.head.global_position
-	Fx.explosion(host, at, 120.0, Color(0.85, 0.75, 1.0))
+	Fx.explosion(host, at, 78.0, Color(0.85, 0.75, 1.0))
 	Fx.shards(host, at, Color(0.94, 0.93, 0.92), 2.2, FLOOR - at.y)
 	SfxPlayer.play("mask_crack")
-	boss.hands[1].cover()                    # 찢긴 쪽을 팔로 가렸다가 내린다. 팔이 내려가면 되살아난 눈이 드러난다
-	if not await rest(1.0):
+	boss.head.dozing = true
+	boss.hands[1].cover()                    # 찢긴 쪽을 팔로 가렸다가 내린다. 팔이 다 비킨 다음에 되살아난 눈이 켜진다
+	if not await rest(0.8):
 		return
 	boss.head.worn = 1
 	_give_heart(Vector2(640.0, FinalDeck.AT.z - 40.0))
-	if not await rest(0.5):
+	if not await rest(0.3):
 		return
 	boss.hands[1].away()
+	if not await rest(0.75):
+		return
+	boss.head.dozing = false
 	SfxPlayer.play("eye_wake")
+	if not await rest(0.9):                  # 눈이 켜지는 것을 보고 난 다음에 말이 온다
+		return
 	say("two", "하나씩은 금방 배우시네요. 그럼 둘씩 움직여 보겠습니다.", 3.4, false, "rival")
 	if not await rest(1.6) or falling:
 		return
@@ -471,14 +494,23 @@ func _go_dark(again: bool) -> void:
 	boss.head.visible = false
 	for h in boss.hands:
 		h.visible = false
-	host.dark._said = true
-	host.dark._warned = true
-	host.dark.cut()
+	_lights_off()
 	bare = FinalBare.new()
 	bare.stage = self
 	bare.boss = boss
 	host.add_child(bare)
 	bare.come(again)
+
+# 불을 끈다. VEIL 이 긋는 줄은 바닥판의 앞 끝에 앉는데, 이 방의 바닥판은 선로의 자갈까지 60 이나 나와 있다. 발판의 앞 모서리로 물려 둔다.
+func _lights_off() -> void:
+	for n in host.get_children():
+		if n is StaticBody2D:
+			n.set_meta("set_back", maxf(0.0, BakedRoom.brink() - LIP))
+	if RingArt.able():
+		RingArt.lie(host, FLOOR)              # 떨어진 고리의 토막은 불이 꺼진 뒤에도 그 자리에 있다
+	host.dark._said = true
+	host.dark._warned = true
+	host.dark.cut()
 
 # 셋째 장. 불이 꺼진 방에서 VEIL 이 윤곽을 긋고 총구를 맞춘다.
 func _open_dark(again: bool) -> void:
@@ -490,8 +522,8 @@ func _open_dark(again: bool) -> void:
 			return
 	if falling:
 		return
-	say("draw", "발판은 제가 선으로 표시하고 조준도 맡겠습니다. 요원은 움직이면서 쏘기만 하십시오.", 4.4)
-	if not await rest(0.9 if not again else 0.7):
+	say("draw", "발판은 제가 선으로 표시했습니다. 조준은 맡기고 쏘기만 하십시오.", 3.2)
+	if not await rest(2.4 if not again else 0.7):
 		return
 	scene = false
 	boss.calm = false
@@ -512,9 +544,7 @@ func _open_close(_again: bool) -> void:
 	for h in boss.hands:
 		h.visible = false
 	if not LightsOut.on:
-		host.dark._said = true
-		host.dark._warned = true
-		host.dark.cut()
+		_lights_off()
 	if bare != null:
 		bare.queue_free()
 		bare = null

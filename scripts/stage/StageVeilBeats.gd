@@ -86,6 +86,14 @@ func _fire_drone_intro() -> void:
 		return      # 불이 막 꺼졌으면 그 이야기만 한다. 드론 이야기는 드론이 있는 다음 방에서 한다
 	GameState.drone_intro_seen = true
 	host.subtitles._show_veil_subtitle(_drone_intro_line(), 4.0)
+	var near: Enemy = null
+	for node in host.get_tree().get_nodes_in_group("enemy"):
+		var one := node as Enemy
+		if one != null and not one.dead and one.behavior.flies and host.player != null and (near == null
+				or one.global_position.distance_to(host.player.global_position) < near.global_position.distance_to(host.player.global_position)):
+			near = one
+	if near != null:
+		_point_at(near, 2.8)
 
 # 재작성(2026-08-22 사용자: "떨어뜨려요"의 목적어 누락 + "위도 같이 봐요"는 요원에게 할 말이
 # 아님) · 전 밴드 보고체 정합: 떨어뜨리는 것 = 폭탄을 명시, 지시는 "확인하십시오/챙기세요".
@@ -316,27 +324,65 @@ class _RouteLineTriggers extends Node:
 				host.call("_show_veil_subtitle", txt, dur)
 
 var _trap_warned: bool = false
+var _wire_warned: bool = false
 var _avoid_warned: bool = false
+const WIRE_LOW: float = 120.0      # 이보다 짧은 감지선은 뛰어넘을 수 있다
 
 # 발사 함정에 처음 가까워지면 VEIL이 "파괴 불가, 회피" 1회 안내(못 잡는 함정 명시).
 func _tick_trap_warning() -> void:
-	if not host.terrain._traps_present or _trap_warned or host.player == null or not is_instance_valid(host.player):
+	if not host.terrain._traps_present or host.player == null or not is_instance_valid(host.player):
 		return
-	for grp in ["bullet_trap", "laser_tripwire"]:
-		for t in host.get_tree().get_nodes_in_group(grp):
-			if t is Node2D and host.player.global_position.distance_to((t as Node2D).global_position) < 320.0:
-				_trap_warned = true
-				# 시야 붕괴(ACT3) 후엔 마커로 못 짚어주니 "잘 안 보인다"는 톤으로.
-				if GameState.veil_degraded:
-					host.subtitles._show_veil_subtitle("앞에 함정이 있는 것 같은데, 제 화면으로는 확실하지 않습니다. 발밑과 천장을 보십시오.", 3.4)
-				else:
-					# 런당 2회까지만 · 함정 맵마다 같은 멘트가 반복돼 지겹다는 피드백(2026-08-11).
-					# 붕괴 경고는 상황성(그 맵의 시야 상태)이라 제한 없이 유지. 어투 = 전술 보고체.
-					if GameState.trap_warn_count >= 2:
-						return
-					GameState.trap_warn_count += 1
-					host.subtitles._show_veil_subtitle("저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오.", 3.2)
+	if not _trap_warned:
+		for t in host.get_tree().get_nodes_in_group("bullet_trap"):
+			var gun := t as BulletTrap
+			# 감지선에 묶인 포탑은 건드리기 전에는 쏘지 않는다. 그 포탑 이야기는 감지선 앞에서 한다
+			if gun != null and (gun.mode != "triggered" or GameState.veil_degraded) and _near(gun.global_position):
+				_warn_gun(gun)
 				return
+	if not _wire_warned:
+		for t in host.get_tree().get_nodes_in_group("laser_tripwire"):
+			var wire := t as LaserTripwire
+			if wire != null and _near(wire.global_position + wire.direction * wire.length * 0.5):
+				_warn_wire(wire)
+				return
+
+func _near(at: Vector2) -> bool:
+	return host.player.global_position.distance_to(at) < 320.0
+
+func _warn_gun(gun: BulletTrap) -> void:
+	_trap_warned = true
+	# 시야 붕괴(ACT3) 후엔 마커로 못 짚어주니 "잘 안 보인다"는 톤으로.
+	if GameState.veil_degraded:
+		_wire_warned = true
+		host.subtitles._show_veil_subtitle("앞에 함정이 있는 것 같은데, 제 화면으로는 확실하지 않습니다. 발밑과 천장을 보십시오.", 3.4)
+		return
+	# 런당 2회까지만 · 함정 맵마다 같은 멘트가 반복돼 지겹다는 피드백(2026-08-11).
+	# 붕괴 경고는 상황성(그 맵의 시야 상태)이라 제한 없이 유지. 어투 = 전술 보고체.
+	if GameState.trap_warn_count >= 2:
+		return
+	GameState.trap_warn_count += 1
+	host.subtitles._show_veil_subtitle("저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오.", 3.2)
+	_point_at(gun, 2.2)
+
+# 감지선은 포탑과 따로 말한다. 지하철의 포탑 둘은 붉은 빛을 건드리기 전에는 쏘지 않는데 "쏘고 나서 쉴 때 지나가십시오"라고만 해서,
+# 처음 하는 사람은 쏘지 않는 포탑 앞에서 기다렸다(2026-12-26). 한 판에 한 번만 말하고, 방이 따로 설명하는 곳에서는 말하지 않는다.
+func _warn_wire(wire: LaserTripwire) -> void:
+	_wire_warned = true
+	if GameState.veil_degraded or GameState.wire_told or not (host._map_data.get("route_lines", []) as Array).is_empty():
+		return
+	GameState.wire_told = true
+	if wire.length < WIRE_LOW:
+		# EN: "Touch that red beam and the turrets fire. It's low. Jump over it."
+		host.subtitles._show_veil_subtitle("저 붉은 빛줄기에 몸이 닿으면 포탑이 쏩니다. 낮으니 뛰어넘으십시오.", 3.2)
+	else:
+		# EN: "Touch that red beam and the turrets fire. Set it off on purpose, let them fire, then go through."
+		host.subtitles._show_veil_subtitle("저 붉은 빛줄기에 몸이 닿으면 포탑이 쏩니다. 일부러 한 번 건드리고, 다 쏜 뒤에 지나가십시오.", 4.0)
+	_point_at(wire, 2.6, wire.direction * wire.length * 0.5)
+
+# 말로 가리키는 것에 VEIL 의 얼굴에서 실을 뻗는다.
+func _point_at(who: Node2D, secs: float, off: Vector2 = Vector2.ZERO) -> void:
+	if _veil_sight != null and is_instance_valid(_veil_sight):
+		_veil_sight.point(who, secs, off)
 
 # 측면 단독 둥지 저격수(회피 전용)에 처음 가까워지면 VEIL이 1회 안내 · "정면으론 못 잡으니
 # 사선 피하거나 글라이드로 덮쳐라". 못 잡는 적 명시 + 글라이드-저격 상성 학습.
@@ -354,5 +400,6 @@ func _tick_avoid_warning() -> void:
 			if GameState.veil_degraded:
 				host.subtitles._show_veil_subtitle("저 위 저격수는 제 화면에 흐리게 잡힙니다. 조준선을 피하거나, 활강으로 위에서 덮치십시오.", 3.6)
 			else:
+				_point_at(en, 2.6)
 				host.subtitles._show_veil_subtitle("저 저격수는 아래에서 쏴도 안 맞습니다. 조준선을 피해 지나가거나, 활강으로 위에서 덮치십시오.", 3.6)
 			return

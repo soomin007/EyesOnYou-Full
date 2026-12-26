@@ -32,6 +32,8 @@ func _on_child(n: Node) -> void:
 		b.lifetime_mult = 1.4
 		b.global_position = player.aim_from(angle)
 		player.aim_tilt = angle
+		if not clear and FinalStage.live != null:
+			FinalStage.live.on_blocked()
 
 func _physics_process(_delta: float) -> void:
 	held = false

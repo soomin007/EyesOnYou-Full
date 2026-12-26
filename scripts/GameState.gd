@@ -139,10 +139,11 @@ var elite_line_shown: bool = false
 var shield_immune_line_shown: bool = false
 # 포탑 "못 부숴요" 안내 발화 횟수 · 런당 2회까지만(함정 맵마다 반복돼 지겹다는 피드백 2026-08-11).
 var trap_warn_count: int = 0
+var wire_told: bool = false          # 붉은 감지선을 건드리면 포탑이 쏜다는 것을 이번 판에 말했는가
 # VEIL 마킹 소개("위험한 건 제가 먼저 볼게요") · 런당 1회. VeilSight 인스턴스 변수였을 땐 맵마다
 # 재생돼 "뜬금없이 자주 나온다"(2026-08-14). 비영속, reset에서 초기화.
 var veilsight_intro_shown: bool = false
-# 런 첫 마커 "VEIL" 서명 태그(인지 강화 ①, 2026-08-14) · 런당 1회. 비영속, reset에서 초기화.
+# 이번 판에서 처음 짚는 적에게 VEIL 의 얼굴에서 실을 뻗었는가(VeilSight.point). 런당 1회. 비영속, reset에서 초기화.
 var veilsight_tag_shown: bool = false
 # 정찰 보상(reward_type "recon") · 클리어 시 next를 켜고, 다음 record_route_choice에서
 # active로 승격(그 스테이지 전체 유효 · 사망 재시도 포함). run.cfg 저장으로 이어하기 생존.
@@ -583,6 +584,7 @@ func reset() -> void:
 	elite_line_shown = false
 	shield_immune_line_shown = false
 	trap_warn_count = 0
+	wire_told = false
 	veilsight_intro_shown = false
 	veilsight_tag_shown = false
 	disposal_choice = ""
@@ -668,6 +670,7 @@ func start_main_game() -> void:
 	elite_line_shown = false
 	shield_immune_line_shown = false
 	trap_warn_count = 0
+	wire_told = false
 	veilsight_intro_shown = false
 	veilsight_tag_shown = false
 	disposal_choice = ""

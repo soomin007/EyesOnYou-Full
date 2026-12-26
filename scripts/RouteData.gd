@@ -92,7 +92,9 @@ const ALL_ROUTES: Array = [
 		"veil_comment": "역은 닫혔는데 열차는 아직 다닙니다. 선로에 내려가면 신호등부터 보십시오.",
 		# 하강 진입 한 문장 = 고도 전이 정당화(C안, 2026-08-25). 필터로 지상→지하 전이만 남으니 항상 참.
 		# 열차 규칙은 방2 진입 route_line이 전담(entry는 방1 승강장 홀에서 재생 · 무맥락 검수 FAIL① 수정).
-		"entry_comment": "문 닫은 지하철역입니다. 승강장 끝에서 선로로 내려가면, 출구는 그 너머입니다.",
+		# 전에는 "승강장 끝에서 선로로 내려가면"이라고 했는데 이 방의 끝에는 문이 있고, 환한 지상 계단이 나가는 길처럼 보였다(2026-12-26).
+		# EN: "A closed subway station. The stairs up are blocked. Take the door at the far right."
+		"entry_comment": "문 닫은 지하철역입니다. 지상으로 가는 계단은 막혔으니, 오른쪽 끝에 있는 문으로 가십시오.",
 	},
 	{
 		"id": "route_cooling",

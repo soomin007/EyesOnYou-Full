@@ -24,6 +24,7 @@ var look: Vector2 = Vector2.ZERO         # 바라보는 점. 요원보다 조금
 var lean: float = 0.0                    # 기운 각
 var flash: float = 0.0
 var worn: int = 0                        # 가면. 0 은 온전하고 눈을 감았다. 1 은 금이 가고 한쪽 눈이 탄다
+var dozing: bool = false                 # 찢겼지만 눈은 아직 켜지지 않았다. 가린 팔이 비킨 다음에 켠다
 var _from: Vector2 = Vector2.ZERO
 var _deep_from: float = 0.0
 var _struck: bool = false
@@ -172,6 +173,7 @@ func _land() -> void:
 	_to(Act.DOWN)
 	stage.shove(body())
 	stage.deck.take_weight()
+	stage.on_face_down()
 	SfxPlayer.play_at("head_fall", LIE)
 	Fx.shockwave(stage.host, Vector2(LIE.x, FinalDeck.AT.z), 170.0, Color(0.85, 0.75, 1.0))
 	Fx.rubble(stage.host, Vector2(LIE.x, FinalDeck.AT.z), 2.0)

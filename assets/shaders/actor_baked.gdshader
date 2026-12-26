@@ -230,6 +230,14 @@ vec3 burst(vec4 p, vec3 col, vec3 n, vec3 r, vec2 way, vec3 skin, vec3 gloss, ve
 	return c * (skin * max(dot(n, to) * 0.96 + 0.04, 0.0) + gloss * max(dot(r, to) * 3.57 - 2.57, 0.0) + brink * smoothstep(0.10, 0.75, dot(way, d / far)));
 }
 
+// 물든 몸의 색. 흰 번쩍임(맞은 순간)은 몸 전체를 한 색으로 덮고, 색이 있는 예고(겨누는 동안)는 몸의 밝고 어두움을 남긴다.
+// 오래 보이는 색으로 몸을 메우면 구운 그림이 납작한 딱지로 바뀐다.
+vec3 dyed(vec3 s, vec3 hue) {
+	float body = dot(s, vec3(0.30, 0.59, 0.11));
+	float full = clamp((1.0 - min(hue.r, min(hue.g, hue.b))) * 2.2, 0.0, 1.0);
+	return hue * mix(1.0, mix(0.34, 1.30, smoothstep(0.02, 0.58, body)), full);
+}
+
 void fragment() {
 	float kind = v_mat.w;
 	float a = v_mod.a * fade;
@@ -379,7 +387,7 @@ void fragment() {
 				c += vec3(0.70, 0.46, 0.14) * gild * smoothstep(0.045, 0.0, abs(sweep - 0.5));
 			}
 			vec3 s = to_screen(c);
-			s = mix(s * min(v_mod.rgb, vec3(1.0)), hue, flash);
+			s = mix(s * min(v_mod.rgb, vec3(1.0)), dyed(s, hue), flash);
 			s = mix(s, solid.rgb, solid.a);
 			o = vec4(s * a, a);
 		}
@@ -399,7 +407,7 @@ void fragment() {
 		a *= v_col.a;
 		vec3 c = v_col.rgb;
 		if (kind > 0.5) c = mix(c * 0.28, c, clamp(chan[int(kind - 0.5)], 0.0, 1.0));
-		c = mix(c * min(v_mod.rgb, vec3(1.0)), hue, flash);
+		c = mix(c * min(v_mod.rgb, vec3(1.0)), dyed(c, hue), flash);
 		o = vec4(mix(c, solid.rgb, solid.a) * a, a);
 	}
 	if (glitch > 0.0) {

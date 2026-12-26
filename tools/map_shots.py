@@ -22,6 +22,7 @@ perf 는 맵마다 그리기 호출 수, 겹쳐 칠한 면적, 노드 수를 잰
 
 import argparse
 import json
+import subprocess
 import sys
 import tempfile
 import time
@@ -105,6 +106,65 @@ def cmd_trace(args: argparse.Namespace) -> int:
     n = len(list(out.glob("*.txt")))
     (out / "_run.json").write_text(json.dumps({"shards": args.shards, "only": args.only or "", "frames": args.frames}), encoding="utf-8")
     print(f"[trace] saved={n} bad_shards={bad} {time.time() - t0:.0f}s -> {out}")
+    return 1 if bad else 0
+
+
+def cmd_solid(args: argparse.Namespace) -> int:
+    """봇이 전 맵을 플레이하는 동안과 요원이 가만히 선 동안, 움직이는 것이 벽이나 발판 속에 들어간 틱을 센다(tools/SolidWatch.gd).
+    방마다 프로세스를 따로 띄운다. 한 방이 늦어도 다른 방의 결과를 잃지 않는다."""
+    rows: list[str] = []
+    late: list[str] = []
+    bad = 0
+    with tempfile.TemporaryDirectory(prefix="solid_", ignore_cleanup_errors=True) as td:
+        def go(job: tuple[int, bool]) -> tuple[bool, int, str]:
+            i, still = job
+            env = isolated_env(Path(td) / f"ud{i}{still}", {"TRACE_OUT": f"{td}/o", "TRACE_SHARD": f"{i}/{args.shards}", "TRACE_ONLY": args.only,
+                                                            "TRACE_FRAMES": str(args.frames), "TRACE_SOLID": "1", "TRACE_STILL": "1" if still else ""})
+            try:
+                rc, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/sim_trace.tscn"], env, args.timeout)
+            except subprocess.TimeoutExpired as e:
+                rc, log = -1, str(e.output or "") + "\n[SOLID-LATE]"
+            return still, rc, log
+        with ThreadPoolExecutor(max_workers=args.par) as ex:
+            for still, rc, log in ex.map(go, [(i, s) for i in range(args.shards) for s in (False, True)]):
+                here = [("가만히 " if still else "봇     ") + ln.split("[SOLID] ", 1)[1] for ln in log.splitlines() if "[SOLID] " in ln]
+                rows += here
+                for ln in here:
+                    print(ln, flush=True)
+                if "[SOLID-LATE]" in log:
+                    late += [ln.split("[ROOM] ", 1)[1] for ln in log.splitlines() if "[ROOM] " in ln][-1:] or ["?"]
+                elif rc != 0 or "SCRIPT ERROR" in log or "[TRACE] DONE" not in log:
+                    bad += 1
+                    print(f"[solid] rc={rc}", "\n".join(ln for ln in log.splitlines() if "ERROR" in ln)[:600] or log[-600:], flush=True)
+    print(f"[solid] {len(rows)}줄, 못 돈 조각 {bad}, 늦은 방 {', '.join(late) or '없음'}")
+    return 1 if bad or late else 0
+
+
+def cmd_film(args: argparse.Namespace) -> int:
+    """봇이 방을 지나가는 모습을 그대로 찍는다. 방마다 폴더 하나에 <프레임>.jpg 로 남는다."""
+    out = Path(args.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    window = [args.size if a == "1280x720" else a for a in WINDOW_ARGS]
+    bad = 0
+    with tempfile.TemporaryDirectory(prefix="film_", ignore_cleanup_errors=True) as td:
+        def go(i: int) -> tuple[int, str]:
+            env = isolated_env(Path(td) / f"ud{i}", {"TRACE_OUT": f"{td}/o", "TRACE_SHARD": f"{i}/{args.shards}", "TRACE_ONLY": args.only,
+                                                     "TRACE_FRAMES": str(args.frames), "TRACE_EVERY": str(args.every), "TRACE_FILM": str(out).replace("\\", "/"),
+                                                     "SHOT_TOUCH": "1" if args.touch else ""})
+            for _ in range(12):
+                rc, log = run_hidden(window + ["tools/sim_trace.tscn"], env, args.timeout)
+                if rc != 3221225794:                          # 창을 띄울 빈자리가 없다. 다른 촬영이 끝나기를 기다린다
+                    break
+                time.sleep(10)
+            return rc, log
+        with ThreadPoolExecutor(max_workers=args.shards) as ex:
+            for rc, log in ex.map(go, range(args.shards)):
+                errs = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "SHADER ERROR" in ln]
+                if rc != 0 or errs:
+                    bad += 1
+                    print(f"[film] rc={rc}", "\n".join(errs[:8]) or log[-600:])
+    for d in sorted(p for p in out.iterdir() if p.is_dir()):
+        print(f"[film] {d.name} {len(list(d.glob('*.jpg')))}장")
     return 1 if bad else 0
 
 
@@ -314,6 +374,23 @@ def main() -> int:
     t.add_argument("--frames", type=int, default=900)
     t.add_argument("--timeout", type=int, default=280)
     t.set_defaults(fn=cmd_trace)
+    so = sp.add_parser("solid")
+    so.add_argument("--only", default="")
+    so.add_argument("--shards", type=int, default=64, help="방의 수보다 많으면 방마다 하나씩 띄운다")
+    so.add_argument("--par", type=int, default=5)
+    so.add_argument("--frames", type=int, default=1500)
+    so.add_argument("--timeout", type=int, default=240)
+    so.set_defaults(fn=cmd_solid)
+    fi = sp.add_parser("film")
+    fi.add_argument("out")
+    fi.add_argument("--only", required=True, help="route_a:0,route_a:1 처럼 방을 적는다")
+    fi.add_argument("--every", type=int, default=20)
+    fi.add_argument("--frames", type=int, default=3600)
+    fi.add_argument("--shards", type=int, default=2)
+    fi.add_argument("--size", default="1280x720")
+    fi.add_argument("--touch", action="store_true")
+    fi.add_argument("--timeout", type=int, default=570)
+    fi.set_defaults(fn=cmd_film)
     td = sp.add_parser("tracediff")
     td.add_argument("a")
     td.add_argument("b")

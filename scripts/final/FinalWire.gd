@@ -24,6 +24,7 @@ const LIE: float = FinalStage.FLOOR + 4.0      # 떨어진 케이블이 눕는 �
 const REST_Z: int = -14                  # 기둥(-15)의 앞이고 발판(-6)의 뒤
 const REAR_Z: int = -19                  # 고리에서 집게까지. 팔(-18)의 뒤로 들어간다
 const PLUG_Z: int = -4                   # 포탑(-5)의 앞
+const LOW_Z: int = -13                   # 열차(-12)의 뒤. 증기의 밸브는 선로 너머의 벽에 있어서, 열차가 지나갈 때 케이블의 끝도 함께 가려져야 한다
 const DARK: Color = Color(0.050, 0.053, 0.064)
 const EDGE: Color = Color(0.21, 0.225, 0.262)
 
@@ -321,7 +322,6 @@ func _lay(pts: PackedVector2Array) -> void:
 		_dress(Cap.LIT if light >= 0.98 else Cap.DARK)
 		_plug.position = end + way * _slip
 		_plug.rotation = way.angle()
-	_plug.z_index = 0 if st in [St.HELD, St.LOOSE, St.FALLEN] else PLUG_Z
 	if _knee > 0:
 		_rear.z_index = REAR_Z
 		var a: PackedVector2Array = run.slice(0, _knee + 1)
@@ -341,6 +341,14 @@ func _lay(pts: PackedVector2Array) -> void:
 	else:
 		_glow.visible = false
 
+# 무엇의 앞에 그릴지. 가만히 있는 케이블은 다시 놓지 않으므로 틀마다 따로 본다.
+func _order() -> void:
+	var behind: bool = tip.y > FinalTrain.ROOF and stage.train != null and stage.train.running and FinalRing.ORDER[which] == "steam"
+	var front: int = LOW_Z if behind else 0
+	_fore.z_index = front
+	_glow.z_index = front
+	_plug.z_index = LOW_Z if behind else (0 if st in [St.HELD, St.LOOSE, St.FALLEN] else PLUG_Z)
+
 static func _length(pts: PackedVector2Array) -> float:
 	var d: float = 0.0
 	for i in range(1, pts.size()):
@@ -357,6 +365,8 @@ func _process(_delta: float) -> void:
 			for i in _pts.size():
 				pts.append(_last[i].lerp(_pts[i], k))
 		_lay(pts)
+	if _art:
+		_order()
 	if _flow == null or not _glow.visible:
 		return
 	var from: float = _length(_drawn.slice(0, _knee + 1)) if _knee > 0 else 0.0
