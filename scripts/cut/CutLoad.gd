@@ -49,6 +49,7 @@ var stage: CutStage = null
 var who: int = Who.NONE
 var st: int = S.HANG
 var ground: float = 600.0                # 레일의 높이를 재는 바닥
+var high: float = HIGH                   # 높이 매달려 있을 때 밑면의 높이. 그 밑에서 높이 뛰는 방에서는 더 올려 둔다
 var lift: float = 0.0                    # 요원을 태우고 올라가 멈추는 윗면의 y
 var early: bool = false                  # 앞질러 떨어지는 추인가
 var lets: bool = false                   # 옛 VEIL 이 제 경비는 지나보내고 요원에게만 떨어뜨린다. 경비가 이 밑의 문으로 들어오는 방에서 쓴다
@@ -73,14 +74,15 @@ var _shade: MeshInstance2D = null
 var _light: Node2D = null
 var _shown := Vector2i(-1, -1)
 
-static func of(s: CutStage, x: float, floor_y: float, top: float = INF) -> CutLoad:
+static func of(s: CutStage, x: float, floor_y: float, top: float = INF, up: float = HIGH) -> CutLoad:
 	var w := CutLoad.new()
 	w.stage = s
+	w.high = up
 	w.ground = floor_y
 	w._land = floor_y
 	w._home = x
 	w.lift = minf(top, floor_y - LIFT) if is_finite(top) else floor_y - LIFT
-	w.position = Vector2(x, floor_y - HIGH - BODY.y * 0.5)
+	w.position = Vector2(x, floor_y - up - BODY.y * 0.5)
 	w.sync_to_physics = false
 	w.collision_layer = 1
 	w.collision_mask = 0
@@ -215,12 +217,12 @@ func _hang(p: Player, delta: float) -> void:
 	var to: float = position.y
 	var fast: float = REEL_V
 	if who == Who.OLD:
-		to = ground - HIGH - BODY.y * 0.5
+		to = ground - high - BODY.y * 0.5
 	elif who == Who.OURS and ridden():
 		to = lift + BODY.y * 0.5
 		fast = RIDE_V
 	elif who == Who.OURS:
-		to = ground - (LOW if span == Vector2.ZERO else HIGH) - BODY.y * 0.5
+		to = ground - (LOW if span == Vector2.ZERO else high) - BODY.y * 0.5
 	_v = move_toward(_v, clampf((to - position.y) * 7.0, -fast, fast), PULL * delta)
 	if absf(to - position.y) < 0.4 and absf(_v) < 8.0:
 		position.y = to

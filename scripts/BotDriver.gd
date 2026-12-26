@@ -72,13 +72,15 @@ var _aa_id: int = 0                 # 대공 표적(드론) 교착 추적
 var _aa_t: float = 0.0
 var _perch: Node2D = null           # 접속함을 쏠 자리. 사냥 목적지처럼 찾아간다
 var _cross_count: Dictionary = {}   # 방패병당 크로스 시도 횟수(2회 제한 · 초과 시 포기 경로)
-var _rail: BotRail = BotRail.new()  # 달리는 열차가 있는 방에서 할 일
+var _rail: BotRail = BotRail.new()  # 달리는 열차가 있는 방에서 할 일. 승강대로 구덩이를 건너는 방이면 BotFerry
 var _hands: RandomNumberGenerator = null      # 있으면 가끔 손을 놓는다(falter)
 var _off_t: float = 0.0             # 손을 놓고 있는 남은 시간
 var _box_id: int = 0                # 지금 노리는 접속함
 
 func setup(stage: Node) -> void:
 	_stage = stage
+	if BotFerry.wanted(stage.get("_map_data")):
+		_rail = BotFerry.new()
 	var prof: Dictionary = GameState.get_playstyle()
 	hunt = float(prof.get("hunt_ratio", 0.9)) >= 0.6
 	engage_range = clampf(float(prof.get("avg_fire_dist", 420.0)) * 1.25, 320.0, 700.0)

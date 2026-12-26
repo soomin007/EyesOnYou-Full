@@ -28,7 +28,7 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 	var roam: Vector2 = one.get("roam", Vector2.ZERO)
 	for e in one["weights"]:
 		var at: Vector2 = e if e is Vector2 else Vector2(float(e), INF)
-		var w: CutLoad = CutLoad.of(s, at.x, g.ground, at.y)
+		var w: CutLoad = CutLoad.of(s, at.x, g.ground, at.y, float(one.get("high", CutLoad.HIGH)))
 		w.who = CutLoad.Who.OLD
 		w.early = (one.get("early", []) as Array).any(func(x: Variant) -> bool: return absf(float(x) - at.x) < 2.0)
 		w.lets = one.has("lets")
@@ -87,7 +87,7 @@ static func asleep(s: CutStage, at: Vector2, one: Dictionary = {}) -> CutWeight:
 	g.roof = float(one.get("roof", INF))
 	g.position = at
 	g.ground = at.y
-	var w: CutLoad = CutLoad.of(s, at.x, at.y)
+	var w: CutLoad = CutLoad.of(s, at.x, at.y, INF, float(one.get("high", CutLoad.HIGH)))
 	s.host.add_child(w)
 	g._ends = [w]
 	g._due = PackedByteArray([1])

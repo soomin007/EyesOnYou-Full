@@ -220,7 +220,7 @@ static func _freight_yard() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(1204, 336), "box": Vector2(1204, 556), "look": PI,
 				"feed": [Vector2(2980, 34), Vector2(1230, 34), Vector2(1212, 50)], "rods": [1312.0, 1498.0, 1655.0, 1862.0, 2034.0, 2246.0, 2418.0], "with": [
-				{"what": "weight", "back": true, "weights": [1462.0, 2200.0]}]},
+				{"what": "weight", "back": true, "weights": [1462.0, 2320.0], "high": 384.0}]},
 		],
 		"no_spike_fallback": true,
 		"platforms": [
@@ -240,7 +240,9 @@ static func _freight_yard() -> Dictionary:
 				{"pos": Vector2(1370, 268), "face": 1, "post": true},   # 높은 칸의 보상을 지킨다
 				{"pos": Vector2(2390, 600), "face": -1},
 			],
-			"shield": [{"pos": Vector2(2230, 600), "face": -1}],   # 승강대에서 머리 위로 뛰어넘을 수 있다. 추를 되찾으면 바로 머리 위에 매달려 있다
+			# 내리는 자리에서 조금 떨어져 선다. 땅에 막 내린 요원을 밀치면(약 95px 밀린다) 가시 구덩이로 도로 떨어지므로, 밀려도 땅 위에 남을 만큼 물렸다.
+			# 추를 되찾으면 바로 머리 위에 매달려 있다
+			"shield": [{"pos": Vector2(2320, 600), "face": -1, "post": true, "range": 40.0}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1390, 270.0)],
@@ -266,8 +268,8 @@ static func _freight_relay() -> Dictionary:
 		# 땅과 가까운 틈에는 매달지 않는다. 구덩이에 빠진 사람이 뛰어 나오려다 추의 밑면에 머리를 부딪힌다.
 		"devices": ["link", "weight"],
 		"boxes": [
-			{"what": "weight", "back": true, "box": Vector2(560, 556), "weights": [1330.0]},
-			{"what": "gun", "at": Vector2(2100, 200), "box": Vector2(2100, 417), "look": PI,
+			{"what": "weight", "back": true, "box": Vector2(560, 556), "weights": [1330.0], "high": 384.0},
+			{"what": "gun", "at": Vector2(2100, 200), "box": Vector2(2100, 442), "look": PI,
 				"feed": [Vector2(3380, 34), Vector2(2126, 34), Vector2(2108, 50)], "rods": [2214.0, 2402.0, 2560.0, 2771.0, 2935.0]},
 		],
 		"no_spike_fallback": true,
@@ -276,10 +278,12 @@ static func _freight_relay() -> Dictionary:
 			{"pos": Vector2(2200, 430), "w": 130.0},
 		],
 		"moving_platforms": [
-			# 릴레이 · 페리 1이 오른끝에 설 때 페리 2가 왼끝으로 들어온다(위상 0.0/0.5).
-			# 둘 사이의 틈(170px)은 그냥 뛰어 건널 수 있다. 추가 매달리는 자리(1330)이기도 하다.
-			{"from": Vector2(700, 500),  "to": Vector2(1160, 500), "w": 170.0, "cycle": 5.2, "phase": 0.0},
-			{"from": Vector2(1500, 460), "to": Vector2(1830, 460), "w": 170.0, "cycle": 5.2, "phase": 0.5},
+			# 승강대 1이 오른쪽 끝에 설 때 승강대 2도 왼쪽 끝에 와 선다(위상 0.0 과 0.5, 주기는 같다).
+			# 둘 사이의 틈은 130px 이다. 추(1330)가 오르내릴 만큼은 벌어져 있고, 두 번 뛰면 넉넉히 건넌다. 170px 로 벌렸을 때는
+			# 뛰는 동안 두 승강대가 서로 멀어져서, 끝을 정확히 딛고 뛰어도 닿지 않았다(BotFerry 로 재서 알았다).
+			# 승강대 2는 485 보다 높이지 않는다. 거기서 두 번 뛰면 매달린 추의 밑면(바닥에서 384)에 머리를 부딪혀 구덩이로 떨어진다.
+			{"from": Vector2(700, 520),  "to": Vector2(1180, 520), "w": 170.0, "cycle": 5.6, "phase": 0.0},
+			{"from": Vector2(1480, 485), "to": Vector2(1830, 485), "w": 170.0, "cycle": 5.6, "phase": 0.5},
 			# 마무리 단일 페리.
 			{"from": Vector2(2400, 520), "to": Vector2(2680, 520), "w": 170.0, "cycle": 5.0, "phase": 0.3},
 		],
@@ -318,7 +322,7 @@ static func _freight_gantry() -> Dictionary:
 		# 둘째 칸과 같은 짜임이 길어진다. 포탑은 마지막 승강대의 끝에서 내리는 사람을 기다리고, 접속함은 그 승강대에 탄 채로 쏜다.
 		"devices": ["link", "weight"],
 		"boxes": [
-			{"what": "weight", "back": true, "box": Vector2(400, 556), "weights": [1180.0, 1930.0]},
+			{"what": "weight", "back": true, "box": Vector2(400, 556), "weights": [1180.0, 1930.0], "high": 384.0},
 			{"what": "gun", "at": Vector2(2690, 250), "box": Vector2(2690, 467), "look": PI,
 				"feed": [Vector2(3380, 34), Vector2(2716, 34), Vector2(2698, 50)], "rods": [2806.0, 2948.0]},
 		],
@@ -329,10 +333,11 @@ static func _freight_gantry() -> Dictionary:
 			{"pos": Vector2(2350, 400), "w": 120.0},
 		],
 		"moving_platforms": [
-			# 3연속 릴레이 · 위상 0.0/0.5/0.15로 "기다렸다 두 번 갈아타기"의 정점.
-			{"from": Vector2(550, 510),  "to": Vector2(1010, 510), "w": 170.0, "cycle": 5.2, "phase": 0.0},
-			{"from": Vector2(1350, 460), "to": Vector2(1760, 460), "w": 170.0, "cycle": 5.2, "phase": 0.5},
-			{"from": Vector2(2100, 510), "to": Vector2(2540, 510), "w": 170.0, "cycle": 5.0, "phase": 0.15},
+			# 셋을 잇달아 갈아탄다. 주기가 같고 앞의 것이 오른쪽 끝에 설 때마다 다음 것이 왼쪽 끝에 와 서므로, 때를 놓치지 않으면 멈추지 않고 건넌다.
+			# 주기가 서로 다르면(전에는 5.2 와 5.0) 만나는 때가 조금씩 어긋나서, 셋째 승강대를 1분 넘게 기다리는 판이 나온다.
+			{"from": Vector2(550, 520),  "to": Vector2(1030, 520), "w": 170.0, "cycle": 5.6, "phase": 0.0},
+			{"from": Vector2(1330, 485), "to": Vector2(1780, 485), "w": 170.0, "cycle": 5.6, "phase": 0.5},
+			{"from": Vector2(2080, 510), "to": Vector2(2540, 510), "w": 170.0, "cycle": 5.6, "phase": 0.0},
 		],
 		"route_lines": [
 		],

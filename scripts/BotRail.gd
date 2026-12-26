@@ -124,7 +124,7 @@ func _fire(bot: BotDriver, p: CharacterBody2D) -> bool:
 	for n in bot.get_tree().get_nodes_in_group("cut_box"):
 		var b := n as Node2D
 		var d: Vector2 = b.global_position - (p.global_position + Vector2(0.0, -31.0))
-		if b.get("done") != true and b.get("veils") != true and absf(d.y) < 22.0 and absf(d.x) < best:
+		if (bot.cuts or here()) and b.get("done") != true and b.get("veils") != true and absf(d.y) < 22.0 and absf(d.x) < best:
 			best = absf(d.x)
 			_aim = signf(d.x)
 	if _aim == 0.0:
