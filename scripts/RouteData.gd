@@ -160,6 +160,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 진입 전투(핵심부 직전, 시야붕괴 실연). server_hall·control_corridor·??? 와 함께 막3 전투 풀(s6-7).
 		"min_stage": 6, "max_stage": 7,
+		"device": "weight",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "경비를 전부 정리해야 문이 열리는 방입니다. 드론과 저격수는 위쪽에 있습니다.",
 		"veil_comment_warm": "경비를 전부 정리해야 문이 열리는 방이에요. 드론하고 저격수는 위쪽에 있고요.",

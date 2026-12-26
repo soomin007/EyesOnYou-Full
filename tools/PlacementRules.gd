@@ -206,7 +206,7 @@ static func _check_boxes(layout: Dictionary) -> Array:
 			if z is Dictionary:
 				var from: float = float(z["x"]) - float(z["w"]) * 0.5
 				var to: float = from + float(z["w"])
-				if _footing(layout, Vector2(float(z["x"]), float(z.get("y", 600.0)))).is_empty() or from < 0.0 or to > world.x:
+				if _footing(layout, Vector2(float(z["x"]), float(z.get("y", layout.get("ground_y", 600.0))))).is_empty() or from < 0.0 or to > world.x:
 					bad.append("%s의 %s 에 바닥이 없다" % [name, key])
 				if arcs.any(func(g: Dictionary) -> bool: return from < float(g["x2"]) and to > float(g["x1"])):
 					bad.append("%s의 %s 이 방의 전기 구역과 겹친다" % [name, key])
@@ -264,6 +264,9 @@ static func _check_held(layout: Dictionary) -> Array:
 	for one: Dictionary in layout.get("held", []):
 		var at: Vector2 = one["at"]
 		var name: String = "맡긴 %s(%d,%d)" % [one["what"], int(at.x), int(at.y)]
+		if str(one["what"]) != "gun":
+			bad.append_array(_check_held_floor(layout, one, name))
+			continue
 		for s in _surfaces(layout):
 			if at.x + 20.0 > float(s["left"]) and at.x - 20.0 < float(s["right"]) and at.y + 24.0 > float(s["top"]) and at.y - 20.0 < float(s["bottom"]):
 				bad.append("%s이 %s(윗면 %d)에 박혔다" % [name, s["what"], int(float(s["top"]))])
@@ -277,6 +280,29 @@ static func _check_held(layout: Dictionary) -> Array:
 				seen += 1
 		if seen < 2:
 			bad.append("%s이 닿는 적이 %d뿐이다" % [name, seen])
+	return bad
+
+# 바닥에 선 맡긴 장치(증기, 전기, 추). at 은 바닥의 자리이다. 디딜 바닥에 있고, 깨어날 때 화면에 보이고, 그 바닥에 선 적 둘이 걸어서 닿을 만한 데 있다.
+# 카메라가 멈춰 있는 방(ARENA)은 처음부터 모두 보이므로 깨는 자리를 묻지 않는다.
+const HELD_NEAR: float = 520.0
+static func _check_held_floor(layout: Dictionary, one: Dictionary, name: String) -> Array:
+	var bad: Array = []
+	var at: Vector2 = one["at"]
+	if absf(MapData.floor_top(layout, at.x) - at.y) > 1.0:
+		bad.append("%s이 바닥에 있지 않다" % name)
+	var half: float = LOAD_HALF if str(one["what"]) == "weight" else 14.0
+	for s in _surfaces(layout):
+		if str(one["what"]) != "spark" and at.x + half + LOAD_AIR > float(s["left"]) and at.x - half - LOAD_AIR < float(s["right"]) and float(s["bottom"]) > at.y - 422.0 and float(s["top"]) < at.y - 1.0:
+			bad.append("%s의 위를 %s(윗면 %d)이 막는다" % [name, s["what"], int(float(s["top"]))])
+	var ahead: float = at.x - float(one["wake"])
+	if str(layout.get("world_type", "")) != "ARENA" and (ahead < 200.0 or ahead > 620.0):
+		bad.append("%s이 깨어날 때 화면에 보이지 않거나 너무 가깝다(%d)" % [name, int(ahead)])
+	var walks: int = 0
+	for u in _entries(layout.get("enemies", {})):
+		if absf((u["at"] as Vector2).y - at.y) < 40.0 and absf((u["at"] as Vector2).x - at.x) < HELD_NEAR:
+			walks += 1
+	if walks < 2:
+		bad.append("%s에 걸어서 닿을 적이 %d뿐이다" % [name, walks])
 	return bad
 
 # 접속함을 쏠 수 있는 자리들. [면의 이름, 윗면, 가장 가까운 x, 서서(0) 한 번 뛰어(1) 두 번 뛰어(2)] 를 가까운 차례로 준다.

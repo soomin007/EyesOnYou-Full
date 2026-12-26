@@ -51,6 +51,7 @@ var st: int = S.HANG
 var ground: float = 600.0                # 레일의 높이를 재는 바닥
 var lift: float = 0.0                    # 요원을 태우고 올라가 멈추는 윗면의 y
 var early: bool = false                  # 앞질러 떨어지는 추인가
+var lets: bool = false                   # 옛 VEIL 이 제 경비는 지나보내고 요원에게만 떨어뜨린다. 경비가 이 밑의 문으로 들어오는 방에서 쓴다
 var burnt: bool = false                  # 합선으로 쇠줄이 끊어졌다
 var span := Vector2.ZERO                 # 이어받은 다음 레일을 따라 구르는 범위. 비어 있으면 제자리에 있다
 var lead: float = 0.0                    # 요원의 앞에서 이만큼 떨어진 자리를 지킨다
@@ -236,7 +237,7 @@ func _hang(p: Player, delta: float) -> void:
 	if stage.quiet() or who == Who.NONE or (who == Who.OLD and position.y > to + 24.0):
 		return
 	if who == Who.OLD:
-		if _seen(p) or stage.foes().any(func(e: Enemy) -> bool: return _fits(e) and not e.behavior.flies and _under(e, TRIP, ground, WARN + DROP)):
+		if _seen(p) or not lets and stage.foes().any(func(e: Enemy) -> bool: return _fits(e) and not e.behavior.flies and _under(e, TRIP, ground, WARN + DROP)):
 			_shake()
 		return
 	if ridden() or _spares(p):
@@ -387,7 +388,10 @@ func _atop(e: Enemy) -> bool:
 	return not e.behavior.flies and absf(e.global_position.y - top()) < 10.0 and absf(e.global_position.x - position.x) < BODY.x * 0.5 + 18.0
 
 # 추에 올라선 적은 가까운 쪽으로 미끄러져 내려간다. 매달려 있는 추에 뛰어오른 적도 그렇다.
+# 쇠줄이 끊어져 다시는 움직이지 않는 추는 그냥 디딤돌이다. 넘어오려는 적을 밀어내면 그 모서리에서 영영 버둥거린다.
 func _push_off(delta: float) -> void:
+	if burnt:
+		return
 	for e in stage.foes():
 		if _atop(e):
 			e.global_position.x += (1.0 if e.global_position.x >= position.x else -1.0) * 90.0 * delta

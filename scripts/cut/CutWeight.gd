@@ -13,6 +13,7 @@ const OVER: float = 92.0                 # 레일은 맨 끝의 추에서 이만
 const RODS: Array[float] = [236.0, 166.0, 253.0, 183.0, 258.0, 194.0]      # 레일을 매단 봉과 봉 사이. 되풀이되는 무늬로 보이지 않게 고르지 않다
 
 var ground: float = 600.0
+var roof: float = INF                    # 레일을 매단 봉이 박힌 천장. 적지 않으면 레일에서 110 위에서 끊긴다(화면 맨 위에 걸린 레일)
 var rail := Vector2.ZERO                 # 레일의 왼쪽 끝과 오른쪽 끝
 var _next: Array[CutLoad] = []           # 하늘빛이 닿아 떨어질 차례를 기다리는 추
 var _wait: float = 0.0
@@ -22,6 +23,7 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 	var g := CutWeight.new()
 	g.stage = s
 	g.ground = s.host.GROUND_Y
+	g.roof = float(one.get("roof", INF))
 	var ends: Array[Node2D] = []
 	var roam: Vector2 = one.get("roam", Vector2.ZERO)
 	for e in one["weights"]:
@@ -29,6 +31,7 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 		var w: CutLoad = CutLoad.of(s, at.x, g.ground, at.y)
 		w.who = CutLoad.Who.OLD
 		w.early = (one.get("early", []) as Array).any(func(x: Variant) -> bool: return absf(float(x) - at.x) < 2.0)
+		w.lets = one.has("lets")
 		w.span = roam
 		w.lead = 230.0 + 150.0 * float(ends.size())
 		w.berth = Vector2(roam.x + BERTH * float(ends.size()), roam.y - BERTH * float((one["weights"] as Array).size() - 1 - ends.size()))
@@ -61,7 +64,8 @@ func _lay_rail() -> void:
 	var i: int = 0
 	var x: float = rail.x + 26.0
 	while x < rail.y - 20.0:
-		b.column("load_rod", Vector2(x, y - 110.0) - position, 92.0)
+		var from: float = minf(roof, y - 110.0)
+		b.column("load_rod", Vector2(x, from) - position, y - 18.0 - from)
 		b.part("load_shackle", Vector2(x, y - 13.0) - position)
 		x += RODS[i % RODS.size()]
 		i += 1

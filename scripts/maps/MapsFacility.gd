@@ -8,17 +8,31 @@ extends RefCounted
 # ─── 8. 데이터 센터 (ARENA, 웨이브) ───────────────────────────
 # 지면 → step → mid(서버 랙) → step → 상층(드론) 단계화로 도달성 보장.
 # waves 필드가 있으면 StageWaves._spawn_enemies가 웨이브 모드로 동작 (enemies는 폴백용).
-# 웨이브 트리거: w2=w1 절반 처치 후, w3=w2 전원 처치 후. 모두 처치 시 ENEMY_CLEAR.
-# 라이벌 VEIL: 최종 웨이브에 재머 1기(막3 s6 확산 · server_hall/control_corridor와 함께).
+#
+# 묻는 것: 어느 문부터 막을까(docs/design/act345_spine.md 3절). 경비는 양쪽 벽의 문으로 들어오고, 문마다 접속함 하나가 그 문과 그 위의 랙을 함께 지킨다.
+# 끊은 쪽은 VEIL 이 맡으므로, 요원은 남은 쪽과 가운데와 위층을 맡는다. 요원은 두 문의 한가운데에서 시작한다.
+#   왼쪽   바닥의 전기와 포탑. 접속함은 랙과 같은 높이에 있어서 랙 위에서 쏜다. 왼쪽 문 앞에는 랙과 디딤판이 있어 추가 오르내릴 자리가 없다.
+#   오른쪽 화물 추와 포탑. 옛 VEIL 의 추는 제 경비를 지나보내므로, 끊지 않은 문으로는 모두 걸어 들어온다.
+#          추가 떨어져 서 있는 자리에서 적이 나오면 바닥에 박힌다. 오른쪽 문의 적은 추(1762)의 오른쪽 끝보다 바깥(1836 부터)에서 나온다.
+# 포탑은 제 축보다 위를 겨누지 못한다. 위층과 드론은 끝까지 요원의 몫이다.
 static func _datacenter() -> Dictionary:
 	return {
 		"world_type":   "ARENA",
 		"world_size":   Vector2(1920.0, 900.0),
-		"player_start": Vector2(200.0, 760.0),
+		"player_start": Vector2(900.0, 760.0),
 		"goal_type":    "ENEMY_CLEAR",
 		"goal_pos":     Vector2.ZERO,
 		"camera_mode":  "FIXED",
 		"ground_y":     820.0,
+		"devices": ["link", "hazard", "weight"],
+		# 물결로 이어지는 방이라 crowd 를 적지 않는다. 줄을 타고 내려온 적은 남은 수에 들지 않아서, 쓰러지면 방이 일찍 끝난다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(28, 537), "zones": [{"x": 330.0, "w": 180.0, "y": 820.0}],
+				"with": [{"what": "gun", "at": Vector2(28, 372), "stand": 820.0, "look": 0.35, "pace": 1.25}]},
+			{"what": "weight", "box": Vector2(1892, 537), "weights": [1762], "lets": true, "roof": 0.0,
+				"with": [{"what": "gun", "at": Vector2(1892, 372), "stand": 820.0, "look": PI - 0.35, "pace": 1.25}]},
+		],
+		"held": [{"what": "spark", "at": Vector2(900, 820), "wake": 560.0}],      # 막 2의 끝에서 맡긴 전기. 문이 아니라 한가운데를 지킨다
 		"platforms": [
 			# Step 발판 (지면 820 → mid 580 도약용, gap 100)
 			{"pos": Vector2(150, 720),  "w": 100.0},
@@ -41,99 +55,88 @@ static func _datacenter() -> Dictionary:
 			{"pos": Vector2(800, 340),  "w": 140.0},
 			{"pos": Vector2(1200, 340), "w": 140.0},
 		],
-		# waves: 트리거 조건과 함께 웨이브 단위 spawn.
+		# waves: 트리거 조건과 함께 웨이브 단위 spawn. 땅의 경비는 두 문(왼쪽 60~150, 오른쪽 1836~1880)에서 들어온다.
+		# 소프트락 규칙: 드론 단독 웨이브 금지(스토리 모드 드론 스킵 = 빈 웨이브 = 체인 정지).
+		# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 		"waves": [
 			{
-				"trigger": "immediate",  # 진입 즉시
+				# 두 문을 둘씩 지키고 서 있다. 어느 쪽이든 접속함을 끊으면 그 앞의 둘이 한꺼번에 쓰러진다.
+				"trigger": "immediate",
 				"banner":  "WAVE 1",
 				"enemies": {
-					# 첫 순찰 400→800(2026-08-25 사용자 "스폰 앞 패트롤 치워줄 것") · 스폰(200)
-					# 코앞 개전 대신 들어서며 살펴볼 여유를 준다.
-					"patrol": [Vector2(800, 790.0), Vector2(1200, 790.0), Vector2(1700, 790.0)],
+					"patrol": [
+						{"pos": Vector2(285, 790), "face": 1, "post": true, "range": 30.0},
+						{"pos": Vector2(375, 790), "face": 1, "post": true, "range": 30.0},
+						{"pos": Vector2(1728, 790), "face": -1, "post": true, "range": 20.0},
+						{"pos": Vector2(1806, 790), "face": -1, "post": true, "range": 20.0},
+					],
 				},
 			},
 			{
-				"trigger": "prev_half",  # 직전 웨이브 절반 처치 시
+				# 랙 위의 둘은 포탑의 눈앞이다. 끊어 두었으면 나오자마자 쓰러지고, 드론은 요원이 맡는다.
+				"trigger": "prev_half",
 				"banner":  "WAVE 2",
 				"enemies": {
-					# 오른쪽 저격수는 랙(1260~1540) 위에 세운다. 전에는 x1700이라 밑에 랙이 없어 158px 아래 디딤판 끝에 서 있었다.
 					"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
 					"drone":  [Vector2(960, 200.0)],
 				},
 			},
-			# ── 배치 3 확장(2026-08-19): 웨이브 3 → 6. ARENA는 체인 대신 웨이브 수·구성으로
-			# 시간을 번다(room_chain_expansion §3 · 목표 막3 90~120s). 전개 아크: 지상 개전 →
-			# 원거리 → 혼성 스쿼드 → 대공+호출 → 스쿼드 협공 → 재머 절정.
-			# 소프트락 규칙: 드론 단독 웨이브 금지(스토리 모드 드론 스킵 = 빈 웨이브 = 체인 정지).
-			# ── 혼성 진형(2026-08-20 사용자): 같은 타입끼리 몰려와 관통에 쓸리던 것을 스쿼드로 재편.
-			# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 			{
+				# 왼쪽 문으로 방패와 호위 둘, 오른쪽 문으로 자폭병.
 				"trigger": "prev_clear",
 				"banner":  "WAVE 3",
 				"enemies": {
-					# 좌측 스쿼드: 방패 선두 + 정찰 2 후위(호위 대형) · 우측에서 자폭 협공.
-					"shield": [Vector2(560, 790.0)],
-					"patrol": [Vector2(470, 790.0), Vector2(410, 790.0)],
-					"bomber": [Vector2(1700, 790.0)],
+					"shield": [Vector2(150, 790.0)],
+					"patrol": [Vector2(100, 790.0), Vector2(60, 790.0)],
+					"bomber": [Vector2(1860, 790.0)],
 				},
 			},
 			{
-				"trigger": "prev_half",   # 스쿼드가 반쯤 정리되면 위가 열린다 - 겹침 압박
+				# 위에는 드론 둘. 왼쪽 문 앞의 호출병은 살려 두면 계속 부른다. 부른 것은 문과 전기 구역에서 나오므로, 끊어 두었으면 전기가 맡는다.
+				"trigger": "prev_half",
 				"banner":  "WAVE 4",
 				"enemies": {
-					# 대공 국면 + 호출병: 드론에 시선이 묶인 사이 지상 증원이 계속 불려 온다.
 					"drone":  [Vector2(600, 200.0), Vector2(1320, 200.0)],
-					"caller": [Vector2(1620, 790.0)],
+					"caller": [Vector2(130, 790.0)],
 				},
 			},
 			{
+				# 오른쪽 문으로 셋이 나란히, 왼쪽 문으로 자폭병. 오른쪽 랙의 유탄병은 한자리에 머무는 요원에게 던진다.
 				"trigger": "prev_clear",
 				"banner":  "WAVE 5",
 				"enemies": {
-					# 바닥에서는 방패병과 호위 순찰병이 오른쪽을 막고 왼쪽에서 폭탄병이 온다.
-					# 랙 위로 피하면 오른쪽 랙의 유탄병이 그 자리로 던진다. 한자리에 머무는 답이 여기서 깨진다.
-					"shield": [Vector2(1420, 790.0)],
-					"patrol": [Vector2(1510, 790.0)],
+					"patrol": [Vector2(1838, 790.0), Vector2(1858, 790.0), Vector2(1878, 790.0)],
 					"grenadier": [Vector2(1400, 550.0)],
-					"bomber": [Vector2(200, 790.0)],
+					"bomber": [Vector2(80, 790.0)],
 				},
 			},
 			{
+				# 두 문으로 한꺼번에 들어온다. 한가운데에는 전파 방해 장치. 끊지 않은 문이 있으면 여기에서 앞뒤로 몰린다.
 				"trigger": "prev_clear",
 				"banner":  "FINAL WAVE",
 				"enemies": {
-					# 중앙 스쿼드 + 양익 저격 + 재머 절정.
-					"shield": [Vector2(960, 790.0)],
-					"patrol": [Vector2(880, 790.0), Vector2(1040, 790.0)],
-					"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
-					# 라이벌 VEIL 확산(§5·§6, 막3 s6) - server_hall 재머를 ARENA로 옮긴 새 쓰임새.
-					# 절정(근접 웨이브)에 클러스터 마커가 반경(340) 안에서 꺼지고 시야가 무너진다.
-					# ENEMY_CLEAR = 반드시 부숴야 클리어 - "우선 표적" 손맛 강제. 막3 = 맵당 1기.
+					"shield": [Vector2(150, 790.0)],
+					"patrol": [Vector2(60, 790.0), Vector2(100, 790.0), Vector2(1840, 790.0), Vector2(1876, 790.0)],
+					"sniper": [Vector2(1480, 550.0)],
+					# 부숴야만 끝나는 우선 표적. 이 막에서는 맵에 하나만 놓는다.
 					"jammer": [Vector2(1080, 790.0)],
 				},
 			},
 		],
 		# 폴백 enemies (waves 미인식 환경에서도 비슷한 도전이 되도록 합집합 유지)
 		"enemies": {
-			"patrol": [Vector2(400, 790.0), Vector2(1200, 790.0), Vector2(1700, 790.0)],
+			"patrol": [Vector2(285, 790.0), Vector2(375, 790.0), Vector2(1728, 790.0), Vector2(1806, 790.0)],
 			"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
 			"drone":  [Vector2(960, 200.0)],
-			"bomber": [Vector2(200, 790.0), Vector2(1700, 790.0)],
+			"bomber": [Vector2(80, 790.0), Vector2(1860, 790.0)],
 			"grenadier": [Vector2(1400, 550.0)],
 			"shield": [Vector2(960, 790.0)],
 			"jammer": [Vector2(1080, 790.0)],
-			"caller": [Vector2(1620, 790.0)],
+			"caller": [Vector2(130, 790.0)],
 		},
 		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(960, 310.0)]},   # 상층 중앙 · 6웨이브 장기전 유지력
 		"spikes": [],
 		"arena_clear_xp": 5,   # 웨이브 3→6 확장 상향(2026-08-19)
-		# 후반 ARENA 압박 · 양 벽 중층(서버 랙 높이)에서 가로 교차 발사. 랙 위 캠핑 차단, 타이밍 회피.
-		# 탄 사거리 ~736px라 좌 포탑은 좌측 랙(200/600), 우 포탑은 우측 랙(1400/1000)을 견제 → 중앙은 상대 안전지대.
-		"traps": [
-			# 랙 top(580)이 아니라 랙 위 body 높이(550)에 둬 랙 캠퍼 몸통을 지나가게(같은 높이면 무해).
-			{"x": 40,   "y": 550.0, "dir": "right", "interval": 2.2, "phase": 0.0, "telegraph": 0.6},
-			{"x": 1880, "y": 550.0, "dir": "left",  "interval": 2.2, "phase": 1.1, "telegraph": 0.6},
-		],
 	}
 
 # ─── 10. 핵심부 (ARENA, 보스 챔버) ────────────────────────────
