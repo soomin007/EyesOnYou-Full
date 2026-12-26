@@ -1,4 +1,4 @@
-// 방패병의 부품. 제 키만 한 휜 강철 방패와 두툼한 푸른 진압복.
+// 방패병의 부품. 짙은 무광의 네모난 방탄 방패와 두툼한 푸른 진압복.
 // 앞에는 판을 대고 등은 누빈 천뿐이다. 앞은 막히고 뒤는 뚫린다는 규칙이 재질로 보인다.
 // 치수는 scripts/gfx/actors/ShieldRig.gd 와 같다. 재질과 손과 장화는 human_parts.gdshaderinc 에 있다.
 
@@ -11,6 +11,8 @@ const vec3 BLACK = vec3(0.145, 0.152, 0.172);
 const vec3 STEEL = vec3(0.800, 0.820, 0.850);
 const vec3 STEEL_DEEP = vec3(0.420, 0.450, 0.500);
 const vec3 EYE = vec3(1.0, 0.300, 0.200);
+const vec3 PLATE = vec3(0.272, 0.288, 0.320);        // 방패의 무광 칠. 진압복보다 어둡고 푸른 기가 적다
+const vec3 RUBBER = vec3(0.262, 0.272, 0.292);       // 방패의 가장자리와 창틀을 감싼 고무
 
 // 짙게 칠한 판. 새로 지급받은 물건이 아니지만 붉은 정찰병의 갑옷보다는 덜 벗겨졌다.
 void panel(vec3 p, vec3 base, float rough, float worn, float pit, inout vec3 col, inout float shine) {
@@ -377,105 +379,96 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 }
 #endif
 
-// ── 방패. 세로로 선 둥근 통의 한 조각처럼 휜 강철판 ────────
+// ── 방패. 모서리를 굴린 네모난 방탄판. 세로로 선 둥근 통에서 오려 낸 것처럼 살짝 휘었다 ──
+// 경찰이 쓰는 방탄 방패를 따랐다. 짙은 무광의 판, 가장자리를 감싼 고무 테, 눈높이의 가로로 긴 유리창, 손잡이를 조인 볼트.
 #ifdef SHIELD_PLATE
-// 보는 쪽으로 많이 돌려 세운다. 둥근 면의 가까운 쪽이 정면을 보므로 빛이 어느 쪽에서 와도 한쪽은 밝다.
-const float TURN = 0.86;
-const float ROUND = 7.5;
-const int HITS = 4;
-const vec3 HIT[4] = {vec3(0.9, -8.2, 1.45), vec3(-3.3, 3.0, 0.95), vec3(3.2, 6.4, 1.25), vec3(-2.2, -21.2, 0.90)};
+// 굽힘 자리에 방패의 앞면이 보는 사람 쪽으로 돌아선 각도가 온다. 앞세우면 좁게, 옆으로 늘어뜨리면 넓게 보인다.
+const float ROUND = 16.0;
+const float FRONT = 3.4;                  // 손잡이에서 앞면까지
+const float DOWN = 0.15;                  // 조금 위에서 내려다본 각도. 윗모서리와 가로줄이 휘어 보여 판이 휜 것이 드러난다
+const float THICK = 1.6;
+const vec2 MID = vec2(0.0, 2.6);          // 손잡이에서 판의 한가운데까지
+const vec2 HALF = vec2(9.4, 18.6);
+const vec2 PANE = vec2(0.0, -9.4);
+const vec2 PANE_HALF = vec2(6.3, 2.5);
+const int HITS = 3;
+const vec3 HIT[3] = {vec3(2.6, 4.4, 1.15), vec3(-2.8, 9.0, 0.80), vec3(5.6, 16.6, 0.85)};     // 막아 낸 총알 자국. xy 자리, z 크기
 
-// x 둥근 면을 편 가로 자리(0 이 앞 한가운데, 양수가 보는 쪽), y 높이, z 바깥 면에서 떨어진 거리
+// x 휜 면을 편 가로 자리(0 이 한가운데, 양수가 보는 쪽), y 높이, z 앞면에서 떨어진 거리
 vec3 unroll(vec3 p) {
-	vec3 q = toward(p, TURN);
-	float bow = (q.y + 2.5) / 25.0;
-	q.x += 0.15 + 3.6 * bow * bow;
+	float c = cos(DOWN);
+	float s = sin(DOWN);
+	vec3 q = toward(vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c), bend);
+	q.x += ROUND - FRONT;
 	return vec3(atan(q.z, q.x) * ROUND, q.y, length(q.xz) - ROUND);
 }
 
-float outline_(vec2 w) {
-	float r = w.y < -2.5 ? 5.0 : 3.4;
-	float dome_ = 0.070 * w.x * w.x;                 // 위아래 가장자리는 가운데가 부른 활 모양이다
-	vec2 k = abs(w - vec2(0.0, -2.5)) - vec2(7.2, 25.2 - dome_) + r;
+float card(vec2 w, vec2 c, vec2 h, float r) {
+	vec2 k = abs(w - c) - h + r;
 	return length(max(k, vec2(0.0))) + min(max(k.x, k.y), 0.0) - r;
-}
-
-// 내다보는 틈. 음수면 뚫린 자리다.
-float slot_(vec2 w) {
-	vec2 k = abs(w - vec2(-0.7, -14.8)) - vec2(4.9, 2.0) + 0.7;
-	return length(max(k, vec2(0.0))) + min(max(k.x, k.y), 0.0) - 0.7;
 }
 
 vec2 shape(vec3 p) {
 	vec3 w = unroll(p);
-	float side = outline_(w.xy);
-	float hole = slot_(w.xy);
+	float side = card(w.xy, MID, HALF, 3.4);
+	float pane = card(w.xy, PANE, PANE_HALF, 0.9);
 	float skin = w.z;
 	for (int i = 0; i < HITS; i++) {
-		// 탄이 맞아 우묵하게 들어간 자리. 둘레가 살짝 솟는다.
+		// 막아 낸 총알이 우묵하게 눌러 놓은 자리
 		float t = length(w.xy - HIT[i].xy) / HIT[i].z;
-		skin += HIT[i].z * (0.30 * exp(-t * t * 1.3) - 0.05 * exp(-(t - 1.35) * (t - 1.35) * 7.0));
+		skin += HIT[i].z * (0.26 * exp(-t * t * 1.3) - 0.05 * exp(-(t - 1.35) * (t - 1.35) * 7.0));
 	}
-	float d = smax(max(skin, -(w.z + 0.95)), side, 0.3);
-	d = max(d, -hole);
+	float d = smax(max(skin, -(w.z + THICK)), side, 0.35);
+	d = max(d, -pane);
 	vec2 r = vec2(d, 1.0);
 	// 가장자리를 감싼 고무 테
-	r = both(r, vec2(length(vec2(w.z + 0.35, side + 0.10)) - 0.66, 2.0));
-	// 가로 보강대 둘과 리벳
-	for (int i = 0; i < 2; i++) {
-		float y = i == 0 ? -3.1 : 13.6;
-		float rib = smax(smax(abs(w.z) - 0.52, abs(w.y - y) - 1.45, 0.35), side + 1.1, 0.3);
-		r = both(r, vec2(rib, 3.0));
-		for (int k = 0; k < 4; k++) {
-			float u = -4.7 + 3.3 * float(k);
-			r = both(r, vec2(length(vec3(w.x - u, w.y - y, (w.z - 0.45) * 1.5)) - 0.62, 4.0));
-		}
+	r = both(r, vec2(slab(vec3(w.z + THICK * 0.5, side + 0.35, 0.0), vec3(0.0), vec3(THICK * 0.5 + 0.55, 0.95, 1.0), 0.55), 2.0));
+	// 유리창과 그 둘레의 틀
+	float rim = slab(vec3(w.z + 0.2, pane - 0.65, 0.0), vec3(0.0), vec3(0.85, 0.80, 1.0), 0.35);
+	r = both(r, vec2(rim, 3.0));
+	r = both(r, vec2(smax(abs(w.z + 0.55) - 0.35, pane - 0.2, 0.2), 5.0));
+	// 손잡이와 팔 받침을 조인 볼트 여섯
+	for (int i = 0; i < 6; i++) {
+		vec2 at = vec2(i % 2 == 0 ? -5.9 : 5.9, -3.2 + 5.4 * float(i / 2));
+		r = both(r, vec2(length(vec3(w.xy - at, (w.z - 0.05) * 1.7)) - 0.68, 4.0));
 	}
-	// 틈을 두른 테와 두꺼운 유리, 안에서 새는 붉은 빛
-	r = both(r, vec2(length(vec2(w.z - 0.05, hole - 0.15)) - 0.62, 3.0));
-	float glass = smax(abs(w.z + 0.75) - 0.30, hole - 0.2, 0.2);
-	float line = max(abs(w.y + 14.55) - 0.62, abs(w.x + 0.7) - 3.7);
-	r = both(r, vec2(glass, line < 0.0 ? 6.0 : 5.0));
-	return vec2(r.x * 0.85, r.y);
+	return vec2(r.x * 0.88, r.y);
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
 	vec3 w = unroll(p);
 	glow = 0.0;
 	if (id < 1.5) {
-		col = STEEL * (0.93 + 0.12 * cloudy(p * vec3(0.5, 0.22, 0.5) + 17.0));
-		shine = 0.56;
-		// 위아래로 닦은 결
-		col *= 0.965 + 0.07 * grit(vec3(w.x * 3.4, w.y * 0.22, 2.0));
-		// 보강대와 리벳 밑으로 흘러내린 녹물, 바닥에 끌린 아랫단
-		float under_ = w.y > 15.0 ? w.y - 15.0 : (w.y > -1.6 ? w.y + 1.6 : (w.y > -12.6 ? w.y + 12.6 : 40.0));
-		float run = smoothstep(0.52, 0.74, cloudy(vec3(w.x * 1.25, w.y * 0.13, 5.0))) * exp(-under_ * 0.24);
-		col = mix(col, col * vec3(0.66, 0.60, 0.56), run * 0.62);
-		float mud = smoothstep(14.5, 21.5, w.y + 3.0 * (cloudy(p * 0.7 + 8.0) - 0.5));
-		col = mix(col, DUST * 1.05, mud * 0.55);
-		shine = mix(shine, 0.30, max(mud * 0.8, run * 0.5));
+		hard(w, PLATE, 0.24, worn * 0.7, pit, col, shine);
+		// 진압복과 같은 푸른 칠을 한 가로띠. 판이 휜 만큼 띠도 휘어 보인다. 낡은 자국을 크게 넣으면 멀리서 글씨로 보인다.
+		float belt = smoothstep(0.20, -0.05, abs(w.y - 13.0) - 1.35 + 0.35 * cloudy(vec3(w.x * 1.7, w.y * 0.6, 21.0)));
+		col = mix(col, ARMOR * 0.94, belt * (0.92 - 0.18 * worn));
+		// 바닥에 끌린 아랫단의 흙먼지와 밀치며 긁힌 자국
+		float mud = smoothstep(13.5, 21.5, w.y + 3.0 * (cloudy(w * 0.7 + 8.0) - 0.5));
+		col = mix(col, DUST * 0.62, mud * 0.42);
+		float hair = smoothstep(0.80, 0.94, grit(vec3((w.x + w.y * 0.35) * 4.6, (w.y - w.x * 0.35) * 0.15, 4.0))) * smoothstep(-5.0, 0.0, w.y);
+		col = mix(col, vec3(0.40, 0.42, 0.45), hair * 0.45);
 		for (int i = 0; i < HITS; i++) {
 			float t = length(w.xy - HIT[i].xy) / HIT[i].z;
-			// 가운데는 납이 묻어 어둡고 둘레는 쇠가 벗겨져 반짝인다. 부챗살처럼 튄 자국이 남는다.
+			// 칠이 떨어져 밝은 쇠가 드러나고, 가운데에는 납이 묻었다
 			float ray = atan(w.y - HIT[i].y, w.x - HIT[i].x);
-			col = mix(col, vec3(0.40, 0.41, 0.44), smoothstep(0.85, 0.25, t) * 0.62);
-			float splash = smoothstep(2.6, 1.1, t + 0.9 * grit(vec3(ray * 2.4, float(i) * 3.0, 1.0))) * smoothstep(0.75, 1.05, t);
-			col = mix(col, vec3(0.62, 0.64, 0.68), splash * 0.40);
+			float splash = smoothstep(1.9, 0.9, t + 0.9 * grit(vec3(ray * 2.4, float(i) * 3.0, 1.0)));
+			col = mix(col, vec3(0.44, 0.46, 0.49), splash * 0.60);
+			col = mix(col, vec3(0.16, 0.165, 0.18), smoothstep(0.70, 0.25, t) * 0.7);
 		}
-		// 밀치며 긁힌 비스듬한 자국
-		float rub = smoothstep(0.60, 0.72, cloudy(vec3((w.x + w.y * 0.35) * 2.1, (w.y - w.x * 0.35) * 0.30, 9.0))) * smoothstep(-12.0, -4.0, w.y);
-		float hair = smoothstep(0.72, 0.90, grit(vec3((w.x + w.y * 0.35) * 5.5, (w.y - w.x * 0.35) * 0.16, 4.0)));
-		col = mix(col, col * 0.86, rub * 0.7);
-		col = mix(col, col * 0.62, hair * rub * 0.8);
-		col = mix(col, vec3(0.95, 0.96, 0.98), smoothstep(0.25, 0.55, worn) * 0.5);
-		col = mix(col, col * 0.55, pit * 0.5);
 	} else if (id < 2.5) {
-		hard(p, BLACK * 1.55, 0.24, worn, pit, col, shine);
-		col = mix(col, DUST * 0.75, 0.55 * smoothstep(12.0, 20.0, w.y + 3.0 * (cloudy(p * 0.9) - 0.5)));
-	} else if (id < 3.5) {
-		hard(p, STEEL_DEEP, 0.46, worn, pit, col, shine);
-	} else if (id < 4.5) metal(p, STEEL, worn * 0.6, pit, col, shine);
-	else if (id < 5.5) { col = vec3(0.045, 0.055, 0.080); shine = 0.95; }
-	else { col = EYE * vec3(0.86, 0.62, 0.60); shine = 0.95; glow = 0.75; }
+		hard(w, RUBBER, 0.34, worn, pit, col, shine);
+		col = mix(col, DUST * 0.70, 0.45 * smoothstep(14.0, 20.0, w.y + 3.0 * (cloudy(w * 0.9) - 0.5)));
+	} else if (id < 3.5) hard(w, RUBBER * 1.25, 0.44, worn, pit, col, shine);
+	else if (id < 4.5) hard(w, vec3(0.315, 0.33, 0.36), 0.38, worn, pit, col, shine);
+	else {
+		// 두꺼운 유리. 위쪽이 방의 빛을 받아 밝고, 비스듬한 빛줄기 둘이 비친다.
+		vec2 g = w.xy - PANE;
+		col = mix(vec3(0.150, 0.178, 0.198), vec3(0.060, 0.074, 0.088), smoothstep(-2.4, 2.0, g.y));
+		float slant = g.x + g.y * 0.75;
+		float ray = smoothstep(1.35, 1.0, abs(slant + 1.2)) + 0.7 * smoothstep(0.62, 0.36, abs(slant - 1.6));
+		col = mix(col, vec3(0.40, 0.45, 0.48), ray * 0.75);
+		shine = 0.95;
+	}
 }
 #endif

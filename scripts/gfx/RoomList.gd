@@ -20,7 +20,7 @@ const FILES: Dictionary = {
 	"actors/rival_antenna": [116444, "1372ee77"],
 	"actors/rival_socket": [194242, "523edb1a"],
 	"actors/sentinel": [363002, "f502252f"],
-	"actors/shield": [215606, "e0a3f999"],
+	"actors/shield": [246000, "74729f89"],
 	"actors/shroud": [157722, "19574836"],
 	"actors/sniper": [197296, "7a59697d"],
 	"acts/act1": [238760, "6feaf781"],

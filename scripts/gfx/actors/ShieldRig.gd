@@ -1,8 +1,10 @@
 class_name ShieldRig
 extends HumanRig
 
-# 방패병. 제 키만 한 강철 방패를 앞에 세운 푸른 진압복의 거구.
-# 방패는 밝고 등은 어두운 천이다. 앞은 막히고 뒤는 뚫린다는 규칙이 밝기만으로 보이게 했다.
+# 방패병. 네모난 방탄 방패를 앞에 세운 푸른 진압복의 거구.
+# 순찰할 때는 방패를 턱 밑까지 내려 들고 걷고, 요원을 알아채면 눈높이로 들어 유리창 너머로 내다본다.
+# 밀치고 나면 방패가 몸 뒤로 돌아가 가슴이 드러난다. 언제 막히고 언제 뚫리는지가 방패의 높이와 각도로 보인다.
+# 막고 있는 동안 방패의 앞쪽 모서리는 판정이 탄을 막는 자리(앞으로 16)에 온다.
 # 방패 앞면은 판정이 탄을 막는 자리(앞으로 16)에 온다.
 
 const SUIT := Color(0.195, 0.315, 0.485)
@@ -11,6 +13,8 @@ const ARMOR := Color(0.25, 0.405, 0.62)
 const BLACK := Color(0.16, 0.185, 0.235)
 const STEEL := Color(0.70, 0.745, 0.80)
 const STEEL_DEEP := Color(0.43, 0.475, 0.545)
+const PLATE := Color(0.265, 0.285, 0.325)
+const RUBBER := Color(0.215, 0.225, 0.25)
 const EYE := Color(1.0, 0.36, 0.30)
 
 # 주인(ShieldBehavior.State)의 상태 번호
@@ -26,6 +30,7 @@ var _walk: float = 0.0
 var _bash: float = 0.0
 var _touch: float = 0.0
 var _parry: float = 0.0
+var _up: float = 0.0                 # 방패를 눈높이로 들어 올린 정도. 요원을 모르는 동안에는 턱 밑까지 내려 들고 걷는다
 var _march: Gait = Gait.new(1.9, 0.05, 0.055, 0.24, 0.50, 1.4)      # 방패를 밀고 가는 걸음. 발이 닿을 때마다 온몸이 내려앉는다
 var _ram: Gait = Gait.new(2.4, 0.125, 0.070, 0.28, 0.30, 1.6)       # 밀치기
 
@@ -76,19 +81,18 @@ func _paint_baked(p: BakedPainter) -> void:
 	p.part("sleeve", UARM_F, FARM_F, uarm, 7.0, 1.9, true)
 	p.part("grip", FARM_F, HAND_F, farm, 7.6, 1.2, true)
 	p.part("pauldron", UARM_F, -1, 0.0, 8.4, 0.0, true)
-	p.part("shield", GUN, -1, 0.0, 9.0, 0.0, true)
+	p.pick("shield", GUN, 9.0, true)          # 앞면이 보는 사람 쪽으로 돌아선 각도마다 구웠다. TAIL 이 그 각도만큼 벌어진다
 	# 눈에서 번지는 빛, 탄을 막은 순간 방패 앞면에 번지는 빛(채널 1)
 	p.bone = HEAD
 	p.glow(Vector2(5.2, -5.2), 7.0, 5.0, Color(EYE.r, EYE.g * 0.8, EYE.b * 0.7, 0.46), 2.2)
 	p.bone = GUN
-	p.glow(Vector2(4.6, -14.6), 5.4, 3.6, Color(EYE.r, EYE.g * 0.8, EYE.b * 0.7, 0.30), 2.2)
 	p.chan = 1
-	p.glow(Vector2(6.0, -4.0), 10.0, 23.0, Color(1.0, 0.90, 0.62, 0.80), 1.8)
+	p.glow(Vector2(4.0, 1.0), 10.0, 21.0, Color(1.0, 0.90, 0.62, 0.80), 1.8)
 	p.chan = 0
 
 func _dress_baked() -> void:
 	mat.set_shader_parameter("bars", PackedVector4Array([
-		Vector4(UARM_F, -1.5, 7.2, 4.0), Vector4(FARM_F, 0.0, 7.6, 2.7), Vector4(GUN, -23.0, 18.0, 4.4), Vector4(HEAD, -8.0, -2.0, 5.0),
+		Vector4(UARM_F, -1.5, 7.2, 4.0), Vector4(FARM_F, 0.0, 7.6, 2.7), Vector4(GUN, -10.0, 15.0, 6.4), Vector4(HEAD, -8.0, -2.0, 5.0),
 		Vector4(THIGH_F, 0.5, 11.4, 4.0), Vector4(SHIN_F, 0.0, 10.8, 3.0), Vector4(CHEST, -14.0, -3.0, 5.8), Vector4(0, 0, 0, 0)]))
 	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(7.0, 7.0, 9.0, 1.8), Vector4(3.4, 3.5, 0.0, 0.0)]))
 	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, 5.9, -5.1, 4.5), Vector4.ZERO]))
@@ -153,36 +157,32 @@ func _paint_head(p: ActorPainter) -> void:
 	p.glow(Vector2(5.2, -5.2), 6.0, 4.2, Color(EYE.r, EYE.g, EYE.b, 0.42), 2.2)
 	p.outline = true
 
-# 방패. 살짝 휜 강철판을 비스듬히 본 모양이다. 손잡이가 원점이다.
+# 방패. 모서리를 굴린 네모난 방탄판을 비스듬히 본 모양이다. 손잡이가 원점이다.
 func _paint_shield(p: ActorPainter) -> void:
 	p.bone = GUN
 	p.sep = 0.6
-	p.plate(1.0)
-	# 두께가 보이는 안쪽 면
-	p.shape(p.smooth([Vector2(-1.6, -26.0), Vector2(2.4, -27.6), Vector2(4.8, -22.0), Vector2(5.4, 0.0), Vector2(4.4, 19.6), Vector2(1.6, 22.6), Vector2(-2.2, 21.0), Vector2(-1.2, 0.0)], 4), STEEL_DEEP.darkened(0.35))
-	# 바깥 판
+	p.plate(1.2)
+	# 가장자리를 감싼 고무 테
+	p.shape(p.rounded([Vector2(-5.4, -15.0), Vector2(8.8, -16.8), Vector2(9.0, 19.4), Vector2(-5.4, 21.4)], 3.0), RUBBER)
+	# 바깥 판과 푸른 띠
 	p.sep = 0.0
-	p.plate(1.5)
-	p.dome = 0.62
-	p.shape(p.smooth([Vector2(0.4, -26.4), Vector2(3.6, -26.8), Vector2(6.4, -21.6), Vector2(7.4, -10.0), Vector2(7.4, 6.0), Vector2(6.2, 18.0), Vector2(3.6, 22.0), Vector2(0.4, 21.4), Vector2(1.4, 8.0), Vector2(1.4, -12.0)], 4), STEEL)
 	p.outline = false
-	# 테두리와 가로 보강대. 보강대가 있어야 유리창이 아니라 강철판으로 보인다.
-	p.plate(0.5)
+	p.plate(0.8)
 	p.dome = 0.3
-	p.shape(p.rounded([Vector2(1.3, -4.4), Vector2(7.4, -4.6), Vector2(7.5, -1.8), Vector2(1.4, -1.6)], 0.4), STEEL_DEEP)
-	p.shape(p.rounded([Vector2(1.2, 12.4), Vector2(6.9, 12.0), Vector2(6.6, 14.8), Vector2(1.0, 15.2)], 0.4), STEEL_DEEP)
-	for y in [-3.1, 13.6]:
-		p.disc(Vector2(2.6, float(y)), 0.7, 0.7, STEEL.lightened(0.3), 0.0, 8)
-		p.disc(Vector2(5.8, float(y) - 0.1), 0.7, 0.7, STEEL.lightened(0.3), 0.0, 8)
-	# 내다보는 틈
-	p.plate(0.4)
+	p.shape(p.rounded([Vector2(-3.8, -13.4), Vector2(7.7, -14.9), Vector2(7.9, 18.0), Vector2(-3.8, 19.6)], 1.8), PLATE)
+	p.shape(p.rounded([Vector2(-3.8, 12.2), Vector2(7.8, 11.0), Vector2(7.8, 13.6), Vector2(-3.8, 14.8)], 0.2), ARMOR.darkened(0.12))
+	for y in [-2.8, 2.6, 8.0]:
+		p.disc(Vector2(-2.2, float(y)), 0.7, 0.7, STEEL_DEEP, 0.0, 8)
+		p.disc(Vector2(6.4, float(y) - 0.8), 0.6, 0.7, STEEL_DEEP, 0.0, 8)
+	# 눈높이의 가로로 긴 유리창
+	p.shape(p.rounded([Vector2(-2.9, -11.4), Vector2(7.0, -12.6), Vector2(7.0, -5.8), Vector2(-2.9, -5.0)], 1.2), RUBBER.lightened(0.10))
+	p.plate(0.3)
 	p.dome = 0.0
-	p.shape(p.rounded([Vector2(1.5, -17.0), Vector2(6.8, -17.6), Vector2(7.1, -12.6), Vector2(1.5, -12.0)], 0.6), Color(0.055, 0.07, 0.10))
-	p.lit()
-	p.shape(p.rounded([Vector2(2.2, -15.2), Vector2(6.4, -15.6), Vector2(6.5, -14.2), Vector2(2.2, -13.8)], 0.3), EYE.darkened(0.25))
+	p.shape(p.rounded([Vector2(-1.8, -10.2), Vector2(6.0, -11.2), Vector2(6.0, -7.0), Vector2(-1.8, -6.2)], 0.7), Color(0.055, 0.07, 0.085))
+	p.shape(PackedVector2Array([Vector2(3.0, -10.6), Vector2(4.2, -10.8), Vector2(5.6, -7.1), Vector2(4.4, -7.0)]), Color(0.16, 0.20, 0.23))
 	# 탄을 막은 순간 앞면에 번지는 빛(채널 1)
 	p.chan = 1
-	p.glow(Vector2(7.0, -4.0), 9.0, 22.0, Color(1.0, 0.90, 0.62, 0.80), 1.8)
+	p.glow(Vector2(4.0, 1.0), 10.0, 21.0, Color(1.0, 0.90, 0.62, 0.80), 1.8)
 	p.chan = 0
 	p.emit = 0.0
 	p.outline = true
@@ -208,20 +208,22 @@ func _pose(dt: float) -> void:
 	_shove = ease_to(_shove, 1.0 if state == SHOVE else 0.0, 30.0, dt)
 	_open = ease_to(_open, 1.0 if state == OPEN else 0.0, 12.0, dt)
 	read_mood(dt)
+	var ready: bool = b("startled") or b("alert") or state != GUARD
+	_up = ease_to(_up, 1.0 if ready else 0.0, 15.0 if ready else 6.0, dt)
 	var moved: float = gone(v.x, dt) * face()
 	var run: bool = _shove > 0.5
 	var stride: float = 104.0 if run else 44.0
 	stir(fwd, 430.0 if run else 50.0, run, stride, ground, dt)
 
-	# 방패 뒤로 몸을 낮추고 버틴 자세
+	# 요원을 모르는 동안에는 서서 방패를 내려 들고, 알아채면 방패 뒤로 몸을 낮추고 버틴다.
 	var breath: float = sin(clock * 1.8)
-	_g.hip = Vector2(-5.6, -21.4 + breath * 0.3)
-	_g.lean = 0.26 + breath * 0.01
-	_g.head = -0.06
-	_g.ff = Vector2(3.6, 0.0)
+	_g.hip = Vector2(lerpf(-2.4, -5.8, _up), lerpf(-23.2, -21.0, _up) + breath * 0.3)
+	_g.lean = lerpf(0.06, 0.27, _up) + breath * 0.01
+	_g.head = lerpf(0.03, -0.06, _up)
+	_g.ff = Vector2(lerpf(4.2, 3.6, _up), 0.0)
 	_g.fa = 0.0
-	_g.bf = Vector2(-12.4, 0.0)
-	_g.ba = 0.18
+	_g.bf = Vector2(lerpf(-6.8, -12.4, _up), 0.0)
+	_g.ba = lerpf(0.06, 0.18, _up)
 	_g.turn = 0.0
 	_g.hips = 0.0
 	_g.drop = 0.0
@@ -235,11 +237,11 @@ func _pose(dt: float) -> void:
 	var u: float = fposmod(phase * 2.0 - 0.02, 1.0)
 	var clank: float = smoothstep(0.0, 0.12, u) * exp(-u * 4.0) * _walk * (1.0 - _shove)
 	var ahead: float = fore(run, stride, fwd, dt)
-	_g.hip = _g.hip.lerp(Vector2(-4.8, -20.8), _walk)
-	_g.hip.x += push_off * 1.3
+	_g.hip = _g.hip.lerp(Vector2(lerpf(-1.8, -4.8, _up), lerpf(-22.8, -20.8, _up)), _walk)
+	_g.hip.x += push_off * lerpf(0.7, 1.3, _up)
 	_g.lean += 0.05 * _walk
-	_g.ff.x -= 3.6 * _walk
-	_g.bf.x -= 3.6 * _walk
+	_g.ff.x -= lerpf(1.2, 3.6, _up) * _walk
+	_g.bf.x -= lerpf(1.2, 3.6, _up) * _walk
 	st.copy(_g)
 	hover(22.6, 0.7, 0.6, -3.4)
 	# 들이받기. 몸을 실어 방패를 내밀었다가 거둔다.
@@ -247,8 +249,10 @@ func _pose(dt: float) -> void:
 	st.hip.x += push * 3.6 - _parry * 1.4 - hurt * 1.4
 	st.lean += push * 0.20 - _parry * 0.07 - hurt * 0.28
 	st.head -= hurt * 0.25
-	var at := Vector2(9.8 + push * 6.0 - _parry * 2.0 - turned * 5.0 + push_off * 1.5 + go * 1.6 - halt * 1.4,
-			-25.4 - turned * 3.0 - push * 1.5 - 0.7 * _walk * (1.0 - _shove) + clank * 3.4 + absf(halt) * 1.4)
+	var at := Vector2(lerpf(7.4, 9.6, _up) + push * 6.0 - _parry * 2.0 - turned * 8.0 + push_off * 1.5 + go * 1.6 - halt * 1.4,
+			lerpf(-24.8, -32.6, _up) - turned * 1.0 - push * 1.5 - 0.7 * _walk * (1.0 - _shove) + clank * lerpf(1.8, 3.0, _up) + absf(halt) * 1.4)
+	var wide: float = lerpf(1.02, 0.76, _up)          # 방패의 앞면이 보는 사람 쪽으로 돌아선 각도
+	wide = lerpf(wide, 1.57, turned)
 	# 솟을 때는 방패가 처졌다가 떨어질 때 떠오르고, 내려앉는 순간 바닥을 찍는다.
 	at.y += lerpf(1.4, -3.4, sink) * lifted + land * 3.0
 	st.ga = land * 0.10 - lifted * 0.08 + 0.02 + push * 0.12 - _parry * 0.05 + breath * 0.004 - turned * 0.18 + push_off * 0.04 - clank * 0.09 - halt * 0.07
@@ -257,7 +261,7 @@ func _pose(dt: float) -> void:
 	st.hip += Vector2(-1.2, -1.4) * start
 	st.lean -= 0.09 * start
 	st.head -= 0.10 * start
-	at.y -= 3.0 * start
+	at.y -= 2.0 * start
 	# 밀치기 준비. 방패를 가슴까지 당기고 몸을 뒤로 깊이 웅크린다.
 	if _tell > 0.01:
 		var coil: float = sin(clock * 44.0) * 0.4 * _tell
@@ -265,23 +269,27 @@ func _pose(dt: float) -> void:
 		st.lean = lerpf(st.lean, -0.20, _tell)
 		st.head = lerpf(st.head, 0.06, _tell)
 		st.bf.x = lerpf(st.bf.x, -19.0, _tell)
-		at = at.lerp(Vector2(-1.0 + coil, -23.0), _tell)
-		st.ga = lerpf(st.ga, -0.36, _tell)
+		at = at.lerp(Vector2(-1.0 + coil, -26.0), _tell)
+		st.ga = lerpf(st.ga, -0.34, _tell)
+		wide = lerpf(wide, 0.95, _tell)
 	# 밀치기. 온몸을 실어 방패를 앞으로 뻗는다.
 	if _shove > 0.01:
 		st.hip = st.hip.lerp(Vector2(-0.6 + ahead, -19.0), _shove)
 		st.lean = lerpf(st.lean, 0.72, _shove)
 		st.head = lerpf(st.head, -0.40, _shove)
-		at = at.lerp(Vector2(20.0, -25.6 + cos(2.0 * TAU * (phase - 0.17)) * 1.6 * _walk), _shove)
+		at = at.lerp(Vector2(19.0, -29.0 + cos(2.0 * TAU * (phase - 0.17)) * 1.6 * _walk), _shove)
 		st.ga = lerpf(st.ga, 0.12, _shove)
-	# 빈틈. 내지른 방패가 앞으로 처지고, 가슴이 드러난 채 어깨로 숨을 쉰다.
+		wide = lerpf(wide, 0.70, _shove)
+	# 빈틈. 내지른 힘에 방패를 든 팔이 문처럼 열려 뒤로 돌아가고, 가슴이 드러난 채 어깨로 숨을 쉰다.
 	if _open > 0.01:
 		var pant: float = sin(clock * 8.4)
-		st.hip = st.hip.lerp(Vector2(-6.0, -20.6 + pant * 0.6), _open)
+		st.hip = st.hip.lerp(Vector2(-4.0, -20.6 + pant * 0.6), _open)
 		st.lean = lerpf(st.lean, 0.40 + pant * 0.035, _open)
-		st.head = lerpf(st.head, 0.24 - pant * 0.05, _open)
-		at = at.lerp(Vector2(10.0, -13.4 + pant * 0.5), _open)
-		st.ga = lerpf(st.ga, 1.22, _open)
+		st.head = lerpf(st.head, 0.16 - pant * 0.05, _open)
+		st.turn = lerpf(st.turn, -0.45, _open)
+		at = at.lerp(Vector2(-12.0, -23.0 + pant * 0.5), _open)
+		st.ga = lerpf(st.ga, 0.26, _open)
+		wide = lerpf(wide, 1.48, _open)
 	sway_into(st, _march, _walk * (1.0 - _shove))
 	sway_into(st, _ram, _walk * _shove)
 	brace(0.7)
@@ -296,6 +304,7 @@ func _pose(dt: float) -> void:
 	solve()
 	# 방패는 팔 길이에 묶이지 않고 제자리를 지킨다.
 	put(GUN, at, st.ga)
+	put(TAIL, at, st.ga + wide)
 	put(X1, tip(FARM_B, Vector2(0.2, farm)), 0.95 + s * 0.14 * _walk + clank * 0.16 + push * 0.5)
 	if baked != "":
 		# 뒤쪽 손은 진압봉과 같은 각도로 서고, 봉은 손아귀를 지난다.
@@ -313,3 +322,4 @@ func _pose_dying(t: float, dt: float) -> void:
 	var after: float = maxf(0.0, t - 0.55)
 	var hop: float = absf(sin(after * 16.0)) * exp(-after * 9.0) * 2.0
 	put(GUN, Vector2(lerpf(12.0, 34.0, k), lerpf(-25.0, -4.6, k) - hop), lerpf(0.02, 1.50, k))
+	put(TAIL, Vector2.ZERO, bone_angle(GUN) + lerpf(0.76, 0.25, k))
