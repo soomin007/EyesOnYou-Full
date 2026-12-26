@@ -298,8 +298,8 @@ static func _cooling_core() -> Dictionary:
 		"no_spike_fallback": true,   # 증기와 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 	}
 
-# 방3 · 배기 스택. 증기 최밀 구간을 뚫고 배기 밸브 레버(상단 배관)를 당겨야 격벽이 열린다
-# (mid_gate lever = 펌프장 ⓐ 재사용 · 배관 수직 동선). 체인의 절정.
+# 방3 · 배기 스택. 배기 밸브 레버(상단 배관)를 당겨야 격벽이 열린다(mid_gate lever = 펌프장 ⓐ 재사용). 접속함 하나가 방의 증기를 모두 거느린다.
+# 접속함은 빛이 떨어지는 스택의 가운데에, 레버는 1080px 떨어진 밸브실에 있어 한 화면에 함께 오래 보이지 않는다. 앞에서 이어받아 두면 문 앞의 싸움을 증기가 돕는다.
 static func _cooling_exhaust() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -308,6 +308,11 @@ static func _cooling_exhaust() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		# 높은 기둥에 달려 있다. 발판(1150,440)에 올라서면 총구와 나란하다.
+		"boxes": [
+			{"what": "steam", "box": Vector2(1480, 396), "vents": [420, 820, 1300, 1660, 2060, 2700, 2960]},
+		],
 		# 레버 y = 발판 top(440) - 22(레버 받침 바닥 오프셋) · 공중 부양 금지(사용자 2026-08-18).
 		"mid_gate": {"x": 2840.0, "mode": "lever", "lever": Vector2(2560.0, 418.0), "own_hint": true},
 		"platforms": [
@@ -328,17 +333,24 @@ static func _cooling_exhaust() -> Dictionary:
 			{"x": 2700, "h": 300.0},
 			{"x": 2960, "h": 260.0},
 		],
-		# 묻는 것: 레버를 당기기 전에 뒤를 비웠는가. 레버로 오르는 순간 뒤에서 폭탄병이 달려온다.
+		# 묻는 것: 레버를 당기기 전에 뒤를 비웠는가. 레버로 오르는 순간 뒤에서 폭탄병이 달려온다. 증기를 빼앗아 두었으면 폭탄병은 구멍(2060)을 넘다가 김에 걸린다.
 		"enemies": {
-			"patrol": [Vector2(980, 600), {"pos": Vector2(2280, 600), "face": -1}],
+			"patrol": [
+				{"pos": Vector2(900, 600), "face": 1},
+				{"pos": Vector2(1360, 600), "face": -1, "post": true},
+				{"pos": Vector2(1600, 600), "face": -1, "post": true},
+				{"pos": Vector2(2640, 600), "face": -1},
+				{"pos": Vector2(2770, 600), "face": -1},
+			],
+			"shield": [{"pos": Vector2(1725, 600), "face": -1}, {"pos": Vector2(3000, 600), "face": -1}],
 			# 드론은 레버(2560) 상공 초기 점유 금지 · 호버 고도가 레버 발판과 겹쳐 당기기
 			# 소프트락 위험(봇 실측 · 유도 없는 실플레이어도 동형).
-			"drone":  [Vector2(1150, 250), Vector2(1860, 240)],
+			"drone":  [Vector2(1860, 240)],
 			"grenadier": [{"pos": Vector2(1800, 438), "face": -1, "post": true}],
 		},
-		"ambushes": [{"x": 2480.0, "enemies": {"bomber": [Vector2(2180, 600)]}}],
+		"ambushes": [{"x": 2480.0, "enemies": {"bomber": [Vector2(1980, 600)]}}],
 		"rewards": {
-			"xp_orbs":    [Vector2(1150, 410.0), Vector2(2560, 350.0)],
+			"xp_orbs":    [Vector2(1150, 410.0), Vector2(1300, 210.0), Vector2(2560, 350.0)],      # 가운데 것은 하늘빛 김을 타야 닿는다
 			"hp_pickups": [Vector2(1855, 430.0)],   # 유탄병의 자리
 		},
 		"spikes": [],
