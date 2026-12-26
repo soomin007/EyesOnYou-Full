@@ -244,14 +244,14 @@ func _ride(p: Node2D, line: CutLine) -> bool:
 	p.set("velocity", Vector2.ZERO)
 	return true
 
-# 최종 보스전. 케이블과 두건은 _hurt_all 이 친다. 마지막 케이블은 두건의 곁까지 걸어가야 끊기고, 이기면 오른쪽 터널로 걸어 나간다.
+# 최종 보스전. 케이블과 두건은 _hurt_all 이 친다. 마지막 케이블은 두건의 곁까지 걸어가야 끊기고, 이기면 바닥으로 내려와 오른쪽 터널로 걸어 나간다.
 func _last_fight(p: Node2D, fight: FinalStage) -> void:
-	var to: float = p.global_position.x
+	var to: Vector2 = p.global_position
 	if fight.way_out.open:
-		to = FinalExit.MOUTH.get_center().x
+		to = Vector2(FinalExit.MOUTH.get_center().x, FinalStage.FLOOR)
 	elif is_instance_valid(fight.close):
-		to = 640.0 - FinalClose.NEAR * 0.7
-	p.global_position.x = move_toward(p.global_position.x, to, STEP * 0.3)
+		to.x = 640.0 - FinalClose.NEAR * 0.7
+	p.global_position = p.global_position.move_toward(to, STEP * 0.3)
 
 # 접속함만은 총알이 닿는 거리에서 친다. 방에 들어서자마자 멀리 있는 것까지 끊으면 하역장의 접속함이 먼저 끊겨서 열차가 가야 할 차례가 뒤섞인다.
 func _hurt_all(from: Vector2) -> void:

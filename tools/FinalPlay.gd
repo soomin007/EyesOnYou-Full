@@ -10,6 +10,7 @@ extends Node
 #                shoots   보이는 대로 쏘고 비키기만 하는 사람. 매듭은 겨누지 않는다
 #                still    가만히 서서 쏘기만 하는 사람
 #                cards    첫 화면(Main)에서 시작 카드와 끝 카드를 지나가 본다. EOY_TRY=final 과 함께 준다
+#                seams    본편의 화면을 그대로 지나간다. 브리핑과 지도를 거쳐 방이 열리고, 둘째 장에서 쓰러져 사망 화면을 지나고, 이기고 걸어 나가 터널이 뜬다. 가운데의 싸움은 건너뛴다
 #   FINAL_ROOM   이 장부터 한다(0부터). FINAL_ONLY 가 1 이면 그 장만 한다
 #   FINAL_BUILD  weak(기본 총), usual(본편에서 여기까지 온 보통의 판), strong(기술을 다 키운 판). 비우면 usual
 #   FINAL_HELD   막 1의 끝에서 포탑과 열차를 1 맡겼다, 2 끊었다. 비우면 정하지 않았다
@@ -93,6 +94,8 @@ func _ready() -> void:
 			_rules.call_deferred()
 		"cards":
 			_cards.call_deferred()
+		"seams":
+			_seams.call_deferred()
 		_:
 			_play.call_deferred(mode)
 
@@ -171,6 +174,8 @@ func _tick() -> void:
 	_frame += 1
 	var s: FinalStage = _s()
 	if s == null or s.boss == null:
+		if _due():                               # 앞뒤의 화면(브리핑, 지도, 터널)도 찍는다
+			await _shoot("f%05d" % _frame)
 		return
 	if not _sunk and _p() != null and _p().global_position.y > FinalStage.FLOOR + 5.0:
 		_sunk = true
@@ -513,10 +518,7 @@ func _leave() -> void:
 		if now != null and now.scene_file_path == SceneRouter.CORE_TUNNEL:
 			there = true
 			break
-		if is_instance_valid(_stage):
-			await _tick()
-		else:
-			await get_tree().process_frame
+		await _tick()
 	_marks["tunnel"] = _frame
 	_expect("다음 장면(터널)이 뜬다", there and GameState.current_stage == FinalRun.STAGE + 1 and GameState.core_tunnel_live, "(스테이지 %d)" % GameState.current_stage)
 	_expect("다음에 이 방에 오면 처음부터 싸운다", GameState.rival_phase_reached == 0)
@@ -1076,6 +1078,99 @@ func _key(k: Key) -> void:
 		e.pressed = down
 		Input.parse_input_event(e)
 		await _frames(2)
+
+# 지금 떠 있는 장면이 그것인가.
+func _on(path: String) -> bool:
+	var now: Node = get_tree().current_scene
+	return now != null and now.scene_file_path == path
+
+# 되었을 때까지 기다린다. 누를 것을 주면 그동안 0.4초마다 한 번씩 눌러 글을 넘긴다.
+func _pass(ok: Callable, most: float, k: Key = KEY_NONE) -> bool:
+	for i in int(most * 60.0):
+		if ok.call():
+			return true
+		if k != KEY_NONE and i % 24 == 12:
+			_key(k)
+		await _tick()
+	return ok.call()
+
+# 떠 있던 방이 사라지고 새로 열린 방을 잡는다.
+func _anew(last: int) -> bool:
+	var ok: bool = await _pass(func() -> bool: return not is_instance_id_valid(last) and _on(SceneRouter.STAGE), 10.0)
+	_stage = get_tree().current_scene as Stage
+	_was.clear()
+	_hp_was = GameState.player_hp
+	return ok
+
+# 이 장까지 넘긴 판으로 그 장을 연다.
+func _open_at(chapter: int) -> void:
+	GameState.rival_phase_reached = chapter
+	GameState.rival_locks_broken = mini(chapter, 2)
+	GameState.player_hp = GameState.effective_max_hp()
+	var last: int = _stage.get_instance_id()
+	SceneRouter.go(get_tree(), SceneRouter.STAGE)
+	await _anew(last)
+
+# 둘째 장에서 쓰러져 본다. 사망 화면을 지나면 막의 처음이 아니라 그 장의 처음에서 하트를 다 채우고 서야 한다.
+func _fall_and_rise() -> void:
+	await _open_at(1)
+	await _until(func() -> bool: return _s() != null and _s().boss != null and not _s().scene, 8.0)
+	await _wait(0.5)
+	var deaths: int = GameState.death_count
+	_p().invuln = 0.0
+	_p().take_hit(99)
+	var down: Stage = _stage
+	var last: int = down.get_instance_id()
+	_expect("쓰러지면 사망 화면이 뜬다", await _pass(func() -> bool: return down.death.screen != null, 5.0) and GameState.death_count == deaths + 1)
+	var page: Node = down.death.screen.get_child(0)
+	_expect("사망 화면은 그 장부터 다시 한다고 적는다", str(page.get("resume_text")) == Loc.t("보스전 %d단계부터 다시 시작") % 2, "(%s)" % str(page.get("resume_text")))
+	await _wait(1.6)                         # 쓰러지던 손이 다음 화면을 넘기지 않게 1초 동안 누르는 것을 받지 않는다
+	await _key(KEY_SPACE)                    # 말을 다 보인다
+	await _wait(0.5)
+	await _key(KEY_SPACE)                    # 다시 시작한다
+	_expect("다시 시작하면 그 장의 처음에서 하트를 다 채우고 선다", await _anew(last) and FinalRun.chapter == 1 and GameState.current_stage == FinalRun.STAGE
+		and GameState.player_hp == GameState.effective_max_hp() and _s() != null and _s().boss.hp == FinalRun.hp_in(),
+		"(%d번째 장, 체력 %d/%d, 보스 %d)" % [FinalRun.chapter + 1, GameState.player_hp, GameState.effective_max_hp(), _s().boss.hp if _s() != null and _s().boss != null else -1])
+
+# 본편의 화면을 그대로 지나간다. 싸움은 여는 장면만 보고, 둘째 장에서 한 번 쓰러져 본 다음 끝 장면으로 건너뛴다.
+# FLASH_WATCH=1 이면 그동안 그려진 장면을 하나도 빼지 않고 앞뒤와 견준다.
+func _seams() -> void:
+	FinalRun.arm(0, BUILDS.get(OS.get_environment("FINAL_BUILD"), BUILDS["usual"]), _how)
+	GameState.route_history.clear()              # 이 방은 지도에서 고른다. 이미 다녀온 곳은 지도에 나오지 않는다
+	if _flash != null:
+		_flash.call("cut", "seams")
+	SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
+	_expect("브리핑을 다 읽으면 지도가 뜬다", await _pass(_on.bind(SceneRouter.ROUTE_MAP), 60.0, KEY_SPACE))
+	await _wait(1.5)
+	get_tree().current_scene.call("_on_button_pressed", 0)
+	_expect("지도에서 길을 고르면 방으로 들어간다", await _pass(_on.bind(SceneRouter.STAGE), 15.0))
+	_marks["scene"] = _frame
+	_stage = get_tree().current_scene as Stage
+	await _wait(0.1)
+	_expect("그 방에서 최종 보스전이 첫째 장부터 열린다", _s() != null and _s().boss != null and FinalRun.chapter == 0 and GameState.current_stage == FinalRun.STAGE)
+	_hp_was = GameState.player_hp
+	for i in 60 * 12:                        # 여는 장면과 첫 장치까지 본다
+		_think("reads")
+		_ease_hands()
+		await _tick()
+	_free_hands()
+	_marks["fell"] = _frame
+	await _fall_and_rise()
+	await _open_at(3)
+	for i in 60 * 60:
+		if FinalRun.want == "end":
+			break
+		_think("reads")
+		_ease_hands()
+		await _tick()
+	_free_hands()
+	_expect("끝 장면에서 마지막 케이블을 끊으면 이긴다", FinalRun.want == "end")
+	await _leave()
+	await _wait(3.0)
+	if _flash != null:
+		_expect("한두 장만 번쩍이는 장면이 없다", int(_flash.get("found")) == 0, "(%d곳)" % int(_flash.get("found")))
+	print("[FINAL] DONE" if _bad == 0 else "[FINAL] FAIL %d" % _bad)
+	get_tree().quit(1 if _bad > 0 else 0)
 
 func _cards() -> void:
 	SceneRouter.go(get_tree(), "res://scenes/main.tscn")

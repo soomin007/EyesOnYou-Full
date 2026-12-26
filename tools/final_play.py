@@ -1,11 +1,12 @@
 """본편의 14-1 최종 보스전을 봇으로 해 본다(tools/FinalPlay.gd).
 
-    python tools/final_play.py check [--runs 6]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 세 봇과 기술이 다른 세 판과 장치를 맡긴 판과 끊은 판을 견준다
+    python tools/final_play.py check [--runs 6]                     규칙을 하나씩 떼어 보고, 시험 주소의 카드와 본편의 앞뒤 화면을 지나가 보고, 세 봇과 기술이 다른 세 판과 장치를 맡긴 판과 끊은 판을 견준다
     python tools/final_play.py pace [--runs 6] [--build weak,usual,strong] [--held 0]      케이블을 읽는 봇으로 장마다 걸린 시간과 총이 깎은 몫만 잰다
     python tools/final_play.py log reads|shoots|still|rules [--room 0] [--only] [--seed 1] [--react 0.26] [--talk]      그림 없이. 무슨 일이 있었는지 적는다
     python tools/final_play.py log reads --ears <파일>              난 소리를 모두 파일에 적는다(때, 이름, 크기, 높이, 자리). 이어지는 소리의 크기와 도중에 멎은 소리도 나온다
     python tools/final_play.py movie <이름> <하는 법> [--old]        엔진이 섞은 소리를 그림과 함께 <이름>.wav 와 <이름>.mp4 로 남긴다. 스피커로는 나지 않는다. --old 는 예전 소리로 듣는다
-    python tools/final_play.py pics <폴더> reads|cards [--room 0] [--film cut-30,cut+90,6] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
+    python tools/final_play.py log seams                            브리핑과 지도를 거쳐 방이 열리고, 둘째 장에서 쓰러지면 사망 화면을 지나 그 장부터 다시 하고, 이기고 나가면 터널이 뜨는지 본편의 화면 그대로 지나가 본다. FLASH_WATCH=1 을 주고 pics 로 돌리면 그동안 번쩍이는 장면이 없는지도 본다
+    python tools/final_play.py pics <폴더> reads|cards|seams [--room 0] [--film cut-30,cut+90,6] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
     log, movie, pics 에는 --build weak|usual|strong 과 --held 1|2 를 더할 수 있다. 1 은 막 1의 끝에서 장치를 VEIL 에게 맡긴 판, 2 는 끊은 판이다.
 """
 from __future__ import annotations
@@ -23,6 +24,7 @@ from map_shots import ROOT, WINDOW_ARGS, cmd_sheet, isolated_env, run_headless  
 
 SCENE = "tools/final_play.tscn"
 BOTS = ("reads", "shoots", "still")
+ALONE = ("rules", "cards", "seams")      # 한 번만 돌면 되는 것
 BUILDS = {"weak": "약한 판", "usual": "보통의 판", "strong": "센 판"}
 ROW = re.compile(r"번째 장 끝\. ([\d.]+)초, 맞은 횟수 (\d+), 쓰러진 횟수 (\d+), 끊은 매듭 (\d+), 총으로 깎은 것 (\d+)/(\d+)")
 
@@ -105,7 +107,7 @@ def _table(name: str, logs: list[str]) -> None:
 
 def _judge(mode: str, log: str) -> tuple[bool, str]:
     broken = [ln for ln in log.splitlines() if "SCRIPT ERROR" in ln or "ERROR: 미리" in ln or "[FINAL] FAIL" in ln]
-    if mode in ("rules", "cards"):
+    if mode in ALONE:
         return "[FINAL] DONE" in log and not broken, " ".join(broken[:3])
     end = next((ln.split("[FINAL] ", 1)[1].strip() for ln in reversed(log.splitlines()) if "끝. " in ln), "로그 없음")
     return ("끝. 이김" in end or mode == "still") and "[FINAL] DONE" in log and not broken, " ".join([end, *broken[:3]])
@@ -113,14 +115,14 @@ def _judge(mode: str, log: str) -> tuple[bool, str]:
 
 def _check(a: argparse.Namespace) -> int:
     runs = range(1, a.runs + 1)
-    jobs = [("rules", 1, "usual", 0), ("cards", 1, "usual", 0)]
+    jobs = [(mode, 1, "usual", 0) for mode in ALONE]
     sets = [("reads", "usual", 0)] + [("reads", b, 0) for b in ("weak", "strong")] + [("reads", "usual", h) for h in (1, 2)] + [("shoots", "usual", 0), ("still", "usual", 0)]
     jobs += [(k, s, b, h) for k, b, h in sets for s in runs]
     logs = _play(a, jobs)
     bad = 0
     for (mode, seed, build, held), log in zip(jobs, logs):
         good, say = _judge(mode, log)
-        if mode in ("rules", "cards"):
+        if mode in ALONE:
             for ln in log.splitlines():
                 if "[FINAL] PASS" in ln or "[FINAL] FAIL" in ln:
                     print(ln.split("[FINAL] ", 1)[1].rstrip())
