@@ -531,7 +531,7 @@ func _deal_cards() -> void:
 	_show_levelup()
 
 func _show_levelup() -> void:
-	while night.down() or hall.busy():     # 어두운 방에서 쓰러졌다가 다시 서는 사이와, 달리는 열차 위에서는 고르게 하지 않는다
+	while _death_beat_active or night.down() or hall.busy():     # 쓰러지는 느린 화면과, 다시 서는 사이와, 달리는 열차 위에서는 고르게 하지 않는다
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
