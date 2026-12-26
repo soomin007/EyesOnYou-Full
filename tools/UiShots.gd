@@ -630,6 +630,13 @@ func _hide_layers(stage: Node) -> void:
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
 
+# 케이블과 접속함, 거기에 물린 장치를 감춘다. 케이블의 빛은 세계가 멈춰도 흘러서, 두 사진의 차이로 윤곽을 재는 일에 섞여 든다.
+func _hide_cables(stage: Node) -> void:
+	for n in stage.find_children("*", "Node2D", true, false):
+		var of: Script = n.get_script() as Script
+		if of != null and of.resource_path.begins_with("res://scripts/cut/"):
+			(n as Node2D).visible = false
+
 # 그림체 재기. 물건마다 제자리에 세워 두고 있는 사진(_a)과 없는 사진(_b)을 같은 자리에서 실제 크기로 찍는다.
 # 두 장의 차이가 그 물건의 윤곽이다. 숫자는 tools/style_check.py 가 낸다.
 func _style_family() -> void:
@@ -687,6 +694,7 @@ func _style_family() -> void:
 		await _frames(30)
 		_protect()
 		_hide_layers(s)
+		_hide_cables(s)
 		_remove_enemies()
 		_player().visible = false
 		await _frames(4)

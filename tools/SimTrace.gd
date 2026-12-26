@@ -20,6 +20,8 @@ var _frames: int = 900
 var _every: int = 6
 
 func _ready() -> void:
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)   # 폰에서 보이는 대로 찍는다(MapShots 와 같다)
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = 1000   # 모든 노드가 움직인 뒤에 적는다
