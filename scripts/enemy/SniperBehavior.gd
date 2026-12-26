@@ -265,7 +265,7 @@ func _chest(p: Node2D) -> Vector2:
 # 시야 · 지형(층 1)만 본다. 자기가 선 발판도 막는다 = 의도(2026-08-30 사용자 "바닥을 뚫고 쏘는 건
 # 비상식"). 가려지면 _walk_to_open_shot 이 가장자리로 데려가 사선을 연다.
 func _has_line_of_sight(p: Node2D) -> bool:
-	return e.is_clear(_muzzle(), _chest(p))
+	return e.is_clear(_muzzle(), _chest(p)) and not SteamCloud.hides(_muzzle(), _chest(p))
 
 # 측면 단독 둥지(회피 전용) 저격수 식별 · Stage가 spawn 직후 avoid_only 메타를 붙인다.
 func _is_nest() -> bool:

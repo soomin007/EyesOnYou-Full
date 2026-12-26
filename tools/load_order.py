@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "scripts" / "StageLoader.gd"
 START = "scripts/Stage.gd"
-ALSO = ["scripts/cut/CutRoom.gd", "scripts/cut/CutLine.gd"]      # Stage 가 경로로 읽는 것(StageHall). 첫 스테이지부터 쓰이므로 미리 읽어 둔다
+ALSO = ["scripts/cut/CutRoom.gd", "scripts/cut/CutLine.gd", "scripts/cut/CutDock.gd", "scripts/cut/CutMine.gd"]      # Stage 가 경로로 읽는 것(StageHall). 첫 스테이지부터 쓰이므로 미리 읽어 둔다
 SMALL = 2500          # 이보다 작은 묶음은 다른 것이 읽힐 때 딸려 오게 둔다
 TIED = 34             # Stage 와 서로 물고 있어 한 번에 읽히는 스크립트의 수(지금 27개). 이보다 늘면 스테이지에 처음 들어갈 때 화면이 멈춘다
 BEFORE = ["main", "title", "briefing", "route_map", "settings", "credits"]      # 스테이지보다 먼저 뜨는 화면. 여기서 Stage 를 읽으면 그 화면이 늦게 뜬다
@@ -97,12 +97,23 @@ def groups(deps: dict[str, set[str]]) -> list[list[str]]:
     return out
 
 
+def rows_of(src: dict, deps: dict) -> list[str]:
+    return [max(g, key=lambda p: len(src[p])) for g in groups(deps) if sum(len(src[p]) for p in g) >= SMALL]
+
+
 def main() -> int:
     text = OUT.read_text(encoding="utf-8")
     if "--check" in sys.argv:
-        gone = [p for p in re.findall(r'"(scripts/[^"]+\.gd)"', text) if not (ROOT / p).exists()]
-        print("[load_order] 사라진 파일: " + ", ".join(gone) if gone else "[load_order] 맞음")
-        deps = graph()[1]
+        listed = re.findall(r'"(scripts/[^"]+\.gd)"', text)
+        src, deps = graph()
+        gone = [p for p in listed if not (ROOT / p).exists()]
+        if gone:
+            print("[load_order] 사라진 파일: " + ", ".join(gone))
+        lost = [p for p in rows_of(src, deps) if p not in listed]       # 새로 만든 스크립트. 빠져 있으면 방에 들어서는 순간에 한꺼번에 읽는다
+        if lost:
+            print("[load_order] 목록에 없는 스크립트: " + ", ".join(lost) + " (python tools/load_order.py 를 다시 돌린다)")
+        if not gone and not lost:
+            print("[load_order] 맞음")
         early = {s: way_to_stage(deps, s) for s in BEFORE}
         for scene, way in early.items():
             if way:
@@ -112,9 +123,9 @@ def main() -> int:
         if len(big) > TIED:
             # 그림이나 그림자처럼 밑에서 쓰이는 것이 Player 나 Stage 를 이름으로 부르면 그 위의 것까지 한 묶음이 된다. get("...")으로 읽으면 묶이지 않는다.
             print(f"[load_order] 서로 물고 있는 스크립트가 {len(big)}개로 늘었다(한도 {TIED}개): " + ", ".join(sorted(big)))
-        return 1 if gone or len(big) > TIED or any(early.values()) else 0
+        return 1 if gone or lost or len(big) > TIED or any(early.values()) else 0
     src, deps = graph()
-    rows = [max(g, key=lambda p: len(src[p])) for g in groups(deps) if sum(len(src[p]) for p in g) >= SMALL]
+    rows = rows_of(src, deps)
     body = "".join(f'\t"{p}",\n' for p in rows)
     new = re.sub(r"(const ORDER: Array = \[\n).*?(\n?\])", lambda m: m[1] + body + "]", text, count=1, flags=re.S)
     OUT.write_text(new, encoding="utf-8", newline="")

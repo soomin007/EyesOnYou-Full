@@ -13,14 +13,14 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
-	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
+	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_arrive4", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
+	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
 	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
 	"ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
 	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
-	"credits_over", "reentry", "reentry_last", "reentry_few", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
+	"credits_over", "reentry", "reentry_last", "reentry_few", "endingbook", "endingbook_full", "ending_again", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
 	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "disposal_room", "archive",
 	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk", "bestiary", "bestiary_drone",
 	"bestiary_none", "lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive",
@@ -36,8 +36,9 @@ const JOBS: Array = [
 ]
 # 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장,
 # turn_faces 는 옛 VEIL 과 지금의 VEIL 의 얼굴이 고개를 끝에서 끝까지 돌리는 것을 늘어놓은 것이다.
+# ending_tiles 는 결말 표(EndingBook)에 놓을 작은 그림 아홉 장이다. python tools/bake/story.py tiles <이 그림> 이 게임의 파일로 만든다.
 # film_sentinel_near 는 요원이 보스의 몸에 닿아 있는 네 때(떠 있을 때, 김을 뿜을 때, 내리찍고 선 때, 바닥에서 터지기 전)를 석 장씩 찍는다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near"]
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -207,6 +208,11 @@ func _fresh(stage_idx: int = 1) -> void:
 	GameState.player_level = 10 if OS.get_environment("UI_CLEAN") == "1" else 99
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = stage_idx
+	# 그때까지 지나온 막 끝에서 정한 것. 지하철역에서는 맡기고 승강장에서는 끊은 판으로 두어, 눈금의 두 모습이 함께 보이게 한다.
+	if stage_idx >= GameState.act_start_stage(1):
+		GameState.hold(["gun", "train"], 1)
+	if stage_idx >= GameState.act_start_stage(2):
+		GameState.hold(["steam", "spark", "weight"], 2)
 	seed(SEED)
 
 func _frames(n: int) -> void:
@@ -423,7 +429,11 @@ func _fake_saves(run: bool, acts: Array) -> void:
 			pf.set_value(sec, "skills", {"fire_boost": 1, "glide": 1, "hp": 1} if int(a) > 0 else {})
 			pf.set_value(sec, "rec_count", int(a) * 3)
 			pf.set_value(sec, "followed_count", int(a) * 2)
-			pf.set_value(sec, "truth_seen", int(a) >= 3)
+			pf.set_value(sec, "truth_seen", int(a) == 3)
+			var kept: Dictionary = {}
+			for k in GameState.DEVICES.slice(0, [0, 2, 5, 5, 5, 5][int(a)]):
+				kept[k] = 1 if k in ["gun", "train", "spark"] else 2
+			pf.set_value(sec, "held", kept)
 		pf.save(PalimpsestStore.PALIMPSEST_PATH)
 
 func _title(state_name: String, settle: int = 60) -> Node:
@@ -443,12 +453,15 @@ const WALK: Array = ["route_back_alley", "route_parking_lot", "route_subway", "r
 
 func _route_map(id: String, stage_idx: int, want: String) -> void:
 	_fresh(stage_idx)
-	GameState.story_mode = id == "routemap_story"
+	GameState.story_mode = id.begins_with("routemap_story")
 	GameState.player_level = 3
-	GameState.hold(["gun", "train"], 2 if id == "routemap_arrive_cut" else (1 if stage_idx > 2 else 0))
+	if id.ends_with("_cut"):
+		GameState.hold(["gun", "train"], 2)
+	elif id == "routemap_arrive3":
+		GameState.hold(GameState.DEVICES, 1)
 	GameState.map_extension_seen = id != "routemap_act4"      # 숨은 단계가 드러나는 연출은 막4 첫 지도에서만 찍는다
-	GameState.route_history = WALK.slice(0, stage_idx)
-	GameState.current_route_id = str(WALK[stage_idx - 1]) if stage_idx > 0 else ""
+	GameState.route_history = WALK.slice(0, stage_idx) if id != "routemap_story_end" else ["route_back_alley", "route_subway", "route_testing_grounds", "route_lab"]
+	GameState.current_route_id = str(GameState.route_history.back()) if stage_idx > 0 else ""
 	GameState.recent_stage_hits = [[], [2, 3, 1], [0, 1, 1]][mini(1, stage_idx) if stage_idx < 12 else 2]      # 앞의 방에서 맞은 횟수. VEIL 이 이것을 보고 권한다
 	GameState.recent_stage_deaths = [0, 0, 0] if stage_idx > 0 else []
 	GameState.rec_count = mini(5, stage_idx)
@@ -540,7 +553,7 @@ func _route_names(id: String) -> void:
 			if MapRooms.zone_of(str(rid)) == zone and (not str(rid).begins_with("route_escape") or str(rid) == "route_escape_extract"):
 				rooms.append(MapRooms.rect_of(str(rid)))
 		var walls: Array = rooms + (RouteMapArt.IDLE.get(zone, []) as Array)
-		for here in [Rect2()] + rooms:
+		for here in ([Rect2()] if zone < 3 else []) + rooms:      # 막 4의 구역에는 어귀가 없고 갱도의 끝(SIDING)에서 시작한다
 			for goal in rooms:
 				if here != goal and MapPieces.Way.find(walls, here, MapPieces.Way.DOORS[zone], goal).is_empty():
 					print("[SHOTS] FAIL 갈 길이 없다 구역 ", zone, " ", here, " ", goal)
@@ -617,6 +630,13 @@ func _hide_layers(stage: Node) -> void:
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
 
+# 케이블과 접속함, 거기에 물린 장치를 감춘다. 케이블의 빛은 세계가 멈춰도 흘러서, 두 사진의 차이로 윤곽을 재는 일에 섞여 든다.
+func _hide_cables(stage: Node) -> void:
+	for n in stage.find_children("*", "Node2D", true, false):
+		var of: Script = n.get_script() as Script
+		if of != null and of.resource_path.begins_with("res://scripts/cut/"):
+			(n as Node2D).visible = false
+
 # 그림체 재기. 물건마다 제자리에 세워 두고 있는 사진(_a)과 없는 사진(_b)을 같은 자리에서 실제 크기로 찍는다.
 # 두 장의 차이가 그 물건의 윤곽이다. 숫자는 tools/style_check.py 가 낸다.
 func _style_family() -> void:
@@ -674,6 +694,7 @@ func _style_family() -> void:
 		await _frames(30)
 		_protect()
 		_hide_layers(s)
+		_hide_cables(s)
 		_remove_enemies()
 		_player().visible = false
 		await _frames(4)
@@ -962,6 +983,10 @@ func _job(id: String) -> void:
 			await _route_map(id, 2, "")
 		"routemap_arrive", "routemap_arrive_cut":      # 지하철역에서 열차를 타고 온 첫 지도. 열차를 맡긴 판과 끊은 판
 			await _route_map(id, 3, "")
+		"routemap_arrive3", "routemap_arrive3_cut":      # 지하 승강장에서 열차를 타고 온 막 3의 첫 지도
+			await _route_map(id, 6, "")
+		"routemap_arrive4":      # 저장고를 지나온 열차가 갱도의 끝에 선 막 4의 첫 지도
+			await _route_map(id, 9, "")
 		"routemap_act2":                       # 체력이 깎인 채로 회복이 있는 길을 보는 자리
 			await _route_map(id, 4, "route_testing_grounds")
 		"routemap_challenge":
@@ -980,6 +1005,8 @@ func _job(id: String) -> void:
 			await _route_map(id, 14, "")
 		"routemap_story":
 			await _route_map(id, 2, "")
+		"routemap_story_end":                  # 열차 없이 갱도의 끝에서 시작하는 마지막 지도
+			await _route_map(id, 4, "")
 		"briefing_first", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5":
 			# 막 카드를 먼저 찍고, 이어서 첫 말이 다 찍힌 모습을 찍는다.
 			var act: int = {"briefing_act2": 1, "briefing_act3": 2, "briefing_act4": 3, "briefing_act5": 4}.get(id, 0)
@@ -1153,8 +1180,7 @@ func _job(id: String) -> void:
 			GameState.hits_taken = 128
 			GameState.kills_total = 306
 			GameState.run_play_secs = 6157.0
-			GameState.rec_count = 12
-			GameState.followed_count = 11 if id.ends_with("_hi") or id == "ending_truth" else 3
+			GameState.hold(GameState.DEVICES, 1 if id.ends_with("_hi") or id == "ending_truth" else 2)
 			GameState.debug_preview_run = true
 			if id == "ending_truth":
 				for l in SkillTreeData.LINES:
@@ -1213,6 +1239,7 @@ func _job(id: String) -> void:
 		"reentry", "reentry_last", "reentry_few":
 			_fake_saves(id == "reentry", [0, 1, 2, 3, 4] if id != "reentry_few" else [0, 1])
 			var seen1: Array = GameState.endings_seen.duplicate()
+			GameState.endings_seen.assign(["extract_hi"])
 			var t: Node = await _title("", 20)
 			var ov: CanvasLayer = ReentryOverlay.show(t)
 			await _frames(30)
@@ -1229,6 +1256,52 @@ func _job(id: String) -> void:
 			GameState.endings_seen.assign(seen1)
 			await _clean(t)
 			_fake_saves(false, [])
+		"endingbook", "endingbook_full":
+			# 셋을 본 표와 다 본 표. 앞의 것은 하던 판이 없고 드라이브 앞의 기록이 있다
+			_fake_saves(id != "endingbook", [0, 1, 2, 3, 4, 5])
+			var seen2: Array = GameState.endings_seen.duplicate()
+			var went: int = GameState.hidden_visit_count
+			var bt: Node = await _title("", 20)
+			GameState.endings_seen.assign(EndingBook.ORDER if id != "endingbook" else ["extract_hi", "conceal_hi", "destroy_lo"])
+			GameState.hidden_visit_count = 0 if id == "endingbook" else 1
+			EndingBook.show(bt)
+			await _frames(60)
+			await _save(id)
+			GameState.endings_seen.assign(seen2)
+			GameState.hidden_visit_count = went
+			await _clean(bt)
+			_fake_saves(false, [])
+		"ending_again":
+			# 표에서 고른 결말을 다시 볼 때. 기록 줄이 없어야 한다
+			_fresh(0)
+			GameState.debug_preview_run = true
+			GameState.disposal_choice = "leave"
+			GameState.hold(GameState.DEVICES, 2)
+			var again := _scene("res://scenes/ending.tscn")
+			await _frames(20)
+			again.call("_on_sequence_done")
+			await _frames(70)
+			await _save(id)
+			await _clean(again)
+			GameState.debug_preview_run = false
+			GameState.disposal_choice = ""
+		"ending_tiles":
+			(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+			var to := Vector2i(EndingBook.TILE)
+			var sheet := Image.create(to.x * 3, to.y * 3, false, Image.FORMAT_RGB8)
+			for k in EndingBook.ORDER.size():
+				var pic := EndingArt.new(str(EndingBook.ORDER[k]))
+				get_tree().root.add_child(pic)
+				await _frames(100)
+				await RenderingServer.frame_post_draw
+				var one: Image = get_viewport().get_texture().get_image()
+				one.convert(Image.FORMAT_RGB8)
+				one.resize(to.x, to.y, Image.INTERPOLATE_LANCZOS)
+				sheet.blit_rect(one, Rect2i(Vector2i.ZERO, to), Vector2i(k % 3, int(k / 3.0)) * to)
+				pic.queue_free()
+				await _frames(2)
+			sheet.save_png("%s/%s.png" % [_out, id])
+			_saved += 1
 		"disposal", "disposal_destroy", "disposal_conceal", "disposal_leave":
 			_fresh(13)
 			var dc: CanvasLayer = DisposalChoiceOverlay.show(self, Callable())

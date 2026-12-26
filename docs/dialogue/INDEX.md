@@ -59,7 +59,10 @@
 
 ## 5. 소스마다 어디에 실렸는가
 
-대사집을 만들 때 센 글자열 수다. 이야기 대사가 든 소스에서 빠진 줄은 없다.
+대사집을 만들 때 센 글자열 수다. 그 뒤로 바뀐 것은 다시 세지 않았다.
+
+방마다 있는 표는 `python tools/dialogue_doc.py` 가 코드와 영어판에서 다시 쓴다. 손으로 적은 줄까지 코드와 맞는지는
+`python tools/dialogue_doc.py --check` 로 본다. 대사를 바꾼 커밋에서 둘을 함께 돌린다.
 
 | 소스 | briefing_routes | veil_ingame | rival | endings | story_docs | ui |
 |---|---|---|---|---|---|---|

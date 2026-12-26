@@ -39,12 +39,9 @@ const GATE: float = DOOR + 1600.0
 const GUN_IN: Vector2 = Vector2(DOOR + 1820.0, 150.0)
 const DAZE: float = 2.6                  # 회선을 끊은 판에서 문 뒤의 경비가 멈춘 포탑을 올려다보는 시간
 const LAMPS: Array[float] = [DOOR + 690.0, DOOR + 1260.0, DOOR + 1490.0, DOOR + 1730.0, DOOR + 1980.0]
-const LAMP_Y: float = -34.0
+const LAMP_Y: float = CutGloom.LAMP_Y
 const SURGE_V: float = 900.0             # 하늘빛이 시설로 번지는 빠르기
 const BREAK: float = 1800.0              # 열차의 앞이 셔터에서 이만큼 남았을 때 뚫고 들어간다고 알린다. 달리는 빠르기로 3초 가까이 전이다
-const HOVER: float = 4.4                 # 옛 VEIL 의 빛이 요원의 머리 위로 다가와 말하고 물러나기까지
-const HEARD: float = 2.0                 # 남은 시간이 이만큼이면 마지막 말을 다 읽었을 때다. 요원이 문으로 나가는 중이면 여기까지 기다린다
-const FACE_X: float = 330.0              # 화면의 오른쪽 끝에서 여기까지는 VEIL 의 얼굴이 가리므로 그 빛을 두지 않는다
 const CHASE: float = 170.0               # 달아나는 보랏빛이 화면 가운데보다 이만큼 앞서 간다. 오른쪽 위에 있는 VEIL 의 얼굴과 겹치지 않는다
 
 enum { LOOK, CALLED, RODE, HELD, FREE, SMASHED, IN, KEPT, LEFT }
@@ -89,10 +86,7 @@ var gun: CutGun = null
 var gloom: CutGloom = null
 var _guards: Array[Enemy] = []           # 문 뒤의 경비
 var _surge: float = INF                  # 시설로 번지는 하늘빛의 자리
-var _ghost: float = 0.0                  # 옛 VEIL 의 빛이 천장에 머무는 남은 시간
-var _ghost_x: float = 0.0
-var _voiced: bool = false                # 그 빛이 말을 시작했다
-var _mute: float = 0.0                   # 빛이 와서 말할 차례를 기다린 시간
+var ghost: CutGhost = null               # 맡긴 사람에게 찾아오는 옛 VEIL 의 빛
 var _still: float = 0.0                  # 문 너머의 싸움이 끝난 뒤 흐른 시간
 var _stuck: float = 0.0                  # 할 일을 앞에 두고 머문 시간
 var _after: float = 0.0                  # 정한 뒤 흐른 시간
@@ -119,22 +113,9 @@ func place() -> bool:
 					_drops.append([e, float(one["lead"])])
 	return true
 
-# 적을 세운다. 이 방은 쓰러진 자리에서 다시 하고, 멈춘 열차 위의 무리는 접속함을 끊을 때까지 되풀이해서 온다.
-# 그래서 같은 적(tag 나 종류와 자리로 가린다)에게서는 경험치와 점수를 한 번만 준다. 회복 조각은 그때마다 남긴다.
+# 이 방은 쓰러진 자리에서 다시 하고, 멈춘 열차 위의 무리는 접속함을 끊을 때까지 되풀이해서 온다.
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
-	var id: String = str(traits.get("tag", "%s:%d" % [kind, int(at.x)]))
-	var paid: bool = GameState.hall_foes.get(id) == true
-	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, paid, traits) as Enemy
-	if not paid and (GameState.hall_foes.has(id) or traits.has("lost")):
-		GameState.stage_enemies_spawned -= 1      # 앞서 세웠을 때 이미 셌거나, 요원의 몫이 아니다
-	GameState.hall_foes[id] = paid
-	e.killed.connect(func(where: Vector2) -> void:
-		if e.env_killed:
-			return
-		if paid:
-			HealShard.drop(host, where, host.player)
-		GameState.hall_foes[id] = true)
-	return e
+	return put_once(kind, at, traits)
 
 # 옛 VEIL 의 열차가 지나간 다음, 화면 밖에서 무리가 선로를 막아선다. VEIL 이 부른 열차가 이들을 쓸고 들어온다.
 # 처음부터 세워 두면 옛 VEIL 의 열차가 먼저 모두 쓸어 버린다. 막아선 뒤에 요원이 선로로 내려가 그 열차를 또 부르면 그때는 정말 쓸린다.
@@ -188,7 +169,7 @@ func _ears() -> CutSound:
 	return ears
 
 func _furnish_yard() -> void:
-	gloom = CutGloom.of(host, DOOR + 20.0, DOOR + 2400.0)
+	gloom = CutGloom.of(host, DOOR + 20.0, DOOR + 2400.0, LAMPS, RELAY.x)
 	relay = CutRelay.of(self, RELAY, CEILING + 12.0, DOOR + 30.0, FAR)
 	relay.box.cut.connect(_on_relay_cut)
 	relay.box.jolted.connect(_on_relay_hit)
@@ -196,14 +177,11 @@ func _furnish_yard() -> void:
 	host.add_child(gate)
 	gate.setup(self, GATE)
 	gun = CutGun.asleep(self, GUN_IN)
+	ghost = CutGhost.of(self, CEILING, ["rail_ghost"] + (LINES["rail_ghost"] as Array))
 
 # 이미 끊은 신호기로 둔다.
 func _already(pole: CutPole) -> void:
-	pole.box.done = true
-	pole.box.collision_layer = 0
-	pole.box.visible = false
-	pole.cable.snap(1.0)
-	pole.lamp = 2.0
+	pole.quit(true)
 
 func _stand(x: float) -> void:
 	var p: Player = agent()
@@ -261,7 +239,7 @@ func run(delta: float) -> void:
 			if _stuck > STUCK * 0.6:
 				_say("rail_board", train, {"over": func() -> bool: return part != CALLED})
 		RODE:
-			_let_drop(p)
+			train.let_drop(_drops, p)
 			_tell_beam(p)
 			if train.front() > GRAB.x - 1180.0:
 				_grab()
@@ -271,7 +249,7 @@ func run(delta: float) -> void:
 			if _stuck > STUCK * 1.4:
 				_say("rail_box", grab_pole.box)
 		FREE:
-			_let_drop(p)
+			train.let_drop(_drops, p)
 			if train.front() > DOOR - BREAK:
 				_say("rail_break", null, {"once": true, "first": true, "wait": 1.2, "over": func() -> bool: return part != FREE})
 			if train.front() >= DOOR:
@@ -362,6 +340,15 @@ func _reach(place_: int) -> void:
 
 func on_stopped() -> void:
 	_reach(2)
+
+func line_end() -> float:
+	return DOCK
+
+func mouth() -> float:
+	return PORTAL
+
+func mouth_open() -> float:
+	return portal.open_k
 
 func on_depart() -> void:
 	part = RODE
@@ -462,11 +449,8 @@ func _offer(p: Player) -> void:
 
 func _keep() -> void:
 	part = KEPT
-	GameState.hold(BOTH, 1)                      # 신뢰 눈금이 이 자리에서 움직인다
+	relay.keep(BOTH)
 	_surge = RELAY.x
-	relay.out.rush = 1.0
-	SfxPlayer.play("station_wake")
-	hush_music(-9.0, 2.4)
 
 # 처음 맞힌 순간에만 말한다. 이미 끊기로 한 사람을 말리지는 않는다. 다음 발까지 1초가 되지 않으므로 줄을 서지 않고 바로 말한다.
 func _on_relay_hit() -> void:
@@ -477,16 +461,12 @@ func _on_relay_hit() -> void:
 	host.subtitles._show_veil_subtitle(VeilDialogue.banded(str(words[0]), str(words[1])), float(words[2]), false, true)
 
 func _on_relay_cut() -> void:
-	on_cut(relay.box, relay.out)
-	relay.into.snap(signf(RELAY.x - agent().global_position.x))
 	part = LEFT
-	GameState.hold(BOTH, 2)
+	relay.lose(BOTH)
 	_after = 0.0
 	_surge = INF
 	gun.sleep()
 	gloom.all(CutGloom.OFF, 1.6)
-	SfxPlayer.play("station_rest")           # 고르는 두 소리는 길이와 크기가 같고 곡도 똑같이 물러난다. 어느 쪽도 정답처럼 들리지 않게 한다
-	hush_music(-9.0, 2.4)
 
 func _go_in(p: Player, delta: float) -> void:
 	if part == KEPT:
@@ -500,7 +480,7 @@ func _go_in(p: Player, delta: float) -> void:
 				_guards.append(put("patrol", Vector2(DOOR + x, 419.0), {"gem": x == 2160.0}))
 		_still = _still + delta if _more and _standing() == 0 else 0.0
 		if _still > 0.3 and not speaking():
-			_haunt()
+			ghost.come()
 	else:
 		if _after > 0.9:                         # 등이 다 꺼진 다음이다
 			_say("rail_last", null, {"again": true, "wait": 3.0})
@@ -511,54 +491,26 @@ func _standing() -> int:
 	return _guards.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Enemy).dead).size()
 
 # ─── 옛 VEIL 의 한마디 ───
-# 맡긴 사람에게만 한다. 문 너머의 싸움이 끝나 조용해지면, 천장의 끊긴 케이블을 따라 보랏빛이 요원의 머리 위로 다가와 말하고 물러난다.
+# 맡긴 사람에게만 한다. 문 너머의 싸움이 끝나 조용해지면 온다(CutGhost).
 # 싸움이 끝나기 전에 출구에 닿은 사람은 문으로 들어가는 동안 듣는다.
 
-func _haunt() -> void:
-	if _ghost > 0.0 or _asked.has("rail_ghost"):
-		return
-	_ghost = HOVER
-	_ghost_x = view_x().y + 60.0
-	SfxPlayer.play("old_breath")
-
 func rival_at() -> Vector2:
-	return Vector2(_ghost_x, CEILING) if _ghost > 0.0 else Vector2.INF
-
-func _hover(delta: float) -> void:
-	if _ghost <= 0.0:
-		return
-	_ghost = maxf(0.0, _ghost - delta)
-	if _ghost < HOVER - 0.35 and not _voiced:    # 빛이 먼저 오고 말이 뒤따른다. 앞의 말이 끝나지 않았으면 빛도 머물러 기다린다
-		_say("rail_ghost", null, {"again": true, "first": true, "who": "rival", "wait": 4.0, "then": func() -> void:
-			_voiced = true
-			_other = HOVER - 0.5})
-		_ghost = HOVER - 0.35
-		_mute += delta
-		_voiced = _voiced or _mute > 4.5         # 끝내 차례가 오지 않으면 말없이 물러난다. 요원을 문 앞에 붙잡아 두지 않는다
-	var edge: float = view_x().y
-	var to: float = minf(agent().global_position.x + 30.0, edge - FACE_X) if _ghost > 0.6 else edge + 500.0
-	_ghost_x = lerpf(_ghost_x, to, 1.0 - exp(-(5.0 if _ghost > 0.6 else 2.4) * delta))
-	FxLight.hold(Vector2(_ghost_x, CEILING + 46.0), CutCable.VIOLET, 1.5 * _ghost_k(), 420.0, 60.0)
-
-# 빛의 세기. 서서히 밝아졌다가 서서히 스러진다.
-func _ghost_k() -> float:
-	return smoothstep(0.0, 0.5, HOVER - _ghost) * smoothstep(0.0, 0.7, _ghost)
+	return ghost.spot()
 
 func run_out(delta: float) -> void:
 	if part == KEPT:
-		_haunt()
-	_hover(delta)
+		ghost.come()
+	ghost.hover(delta)
 	_runner_art.queue_redraw()
 	_shine(delta)
 
 # 요원이 출구에 닿았다. 접속함을 두고 왔으면 포탑과 열차는 이제부터 VEIL 의 것이다.
 func finish() -> bool:
-	GameState.hold(BOTH, 2 if part == LEFT else 1)
-	GameState.trust_score = maxi(0, GameState.trust_score + (-2 if part == LEFT else 2))      # VEIL 의 말투. 추천을 한 번 따른 것과 같은 크기이다
+	CutRelay.settle(BOTH, part == LEFT)
 	return false
 
 func last_words() -> bool:
-	while _ghost > HEARD:
+	while ghost.left > CutGhost.HEARD:
 		await host.get_tree().physics_frame
 		if not host.is_inside_tree():
 			return false
@@ -618,32 +570,11 @@ func _shine(_delta: float) -> void:
 	if part >= SMASHED:
 		gloom.shine(agent().global_position.x)
 
-# ─── 경비가 지붕으로 뛰어내린다 ───
-
-func _let_drop(p: Player) -> void:
-	for d: Array in _drops.duplicate():
-		if not is_instance_valid(d[0]) or (d[0] as Enemy).dead:      # 이미 치워진 것은 Enemy 로 받는 것만으로도 오류가 난다
-			_drops.erase(d)
-			continue
-		var e: Enemy = d[0]
-		if e.global_position.x - p.global_position.x < train.v * 0.45 + float(d[1]):
-			_drops.erase(d)
-			e.post = false
-			e.senses.rouse()
-			e.collision_mask = 0
-			e.velocity.y = 40.0
-			_catch(e)
-
-# 다리를 뚫고 내려선 다음 다시 바닥을 딛게 한다.
-func _catch(e: Enemy) -> void:
-	if await rest(0.24) and is_instance_valid(e):
-		e.collision_mask = 1
-
 # ─── 달아나는 보랏빛 ───
 # 끊긴 케이블에서 물러난 빛은 시설 쪽으로 달아난다. 달리는 동안 화면의 앞쪽 천장에 늘 보여서, 요원이 무엇을 쫓는지 알 수 있다.
 
 func _run_away(delta: float) -> void:
-	_hover(delta)
+	ghost.hover(delta)
 	if part >= SMASHED:
 		_runner_art.queue_redraw()
 		return
@@ -660,29 +591,8 @@ func _run_away(delta: float) -> void:
 func _draw_runner(ci: Node2D) -> void:
 	if part < SMASHED:
 		if not is_inf(_runner):
-			_comet(ci, _runner, CEILING, CutCable.VIOLET, 0.8 + 0.2 * sin(clock() * 23.0))
+			CutCable.comet(ci, _runner, CEILING, CutCable.VIOLET, 0.8 + 0.2 * sin(clock() * 23.0))
 		return
 	gloom.glow(ci)
 	if part == KEPT and _surge < FAR:
-		_comet(ci, _surge, CEILING + 12.0, CutCable.CYAN, 1.0)
-	if _ghost > 0.0:                             # 끊긴 케이블에 스며 있는 빛. 숨 쉬듯 천천히 밝아졌다 어두워진다
-		var k: float = _ghost_k() * (0.88 + 0.12 * sin(clock() * 3.1))
-		var c: Color = CutCable.VIOLET
-		for s: float in [-1.0, 1.0]:
-			var a := Vector2(_ghost_x, CEILING)
-			for i in 6:
-				var u: float = 1.0 - float(i) / 6.0
-				var b := Vector2(_ghost_x + s * 27.0 * float(i + 1), CEILING)
-				Fx.thread(ci, a, b, 4.0 + 9.0 * u, Color(c.r, c.g, c.b, 0.9 * u * u * k), 1.8)
-				a = b
-		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(_ghost_x, CEILING), Vector2(150.0, 84.0), Color(c.r, c.g, c.b, 0.55 * k))
-		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(_ghost_x, CEILING), Vector2(46.0, 40.0), Color(c.r, c.g, c.b, 0.95 * k))
-
-func _comet(ci: Node2D, x: float, y: float, c: Color, k: float) -> void:
-	var a := Vector2(x - 150.0, y)
-	for i in range(1, 7):
-		var u: float = float(i) / 6.0
-		var b := Vector2(x - 150.0 * (1.0 - u), y)
-		Fx.thread(ci, a, b, 6.0 + 9.0 * u, Color(c.r, c.g, c.b, (0.1 + 0.85 * u) * k), 1.8)
-		a = b
-	Fx.shape(ci, FxRecipes.K_GLOW, a, Vector2(64.0, 64.0) * k, Color(c.r, c.g, c.b, 0.9))
+		CutCable.comet(ci, _surge, CEILING + 12.0, CutCable.CYAN, 1.0)

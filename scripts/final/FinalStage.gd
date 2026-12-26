@@ -381,14 +381,12 @@ func on_cut(w: FinalWork) -> void:
 	say("cut", VeilDialogue.banded("케이블이 뽑혔습니다. 이제 이 장치로 저 팔을 치겠습니다.", "케이블이 뽑혔어요. 이제 이 장치로 저 팔을 칠게요."), 2.8, true)
 	_reach(at)
 
-# 장치가 팔을 부러뜨렸다. 요원이 막 1의 끝에서 끊은 장치에는 VEIL 이 손대지 않았는데도 팔이 탔다. 한 판에 한 번 그 까닭을 말한다.
+# 장치가 팔을 부러뜨렸다. 요원이 끊은 장치에는 VEIL 이 손대지 않았는데도 팔이 탔다. 한 판에 한 번 그 까닭을 말한다.
 func on_bitten(w: FinalWork) -> void:
 	if not w.kept or not await rest(0.4) or scene:
 		return
-	if w == gun:
-		say("kept_word", VeilDialogue.banded("약속대로 저는 포탑에 손대지 않았습니다.", "약속대로 저는 포탑에 손대지 않았어요."), 2.6)
-	else:
-		say("kept_word", VeilDialogue.banded("약속대로 저는 열차에 손대지 않았습니다.", "약속대로 저는 열차에 손대지 않았어요."), 2.6)
+	var two: Array = VeilDialogue.KEPT[w.id]
+	say("kept_word", VeilDialogue.banded(two[0], two[1]), 2.6)
 
 # VEIL 이 요원의 등에서 장치까지 빛을 뻗는다. 닿으면 그 장치는 VEIL 의 것이다.
 func _reach(at: Vector2) -> void:

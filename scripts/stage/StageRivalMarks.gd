@@ -96,13 +96,21 @@ func _maybe_rival_lock_beat() -> void:
 		else:
 			GameState.rival_lock_beat5_shown = true
 
+# 지금 장면을 열면 하던 것이 끊기는가. 뛰어 있는 동안에는 착지한 다음에, 방금 맞았으면 몸을 추스른 다음에, 누가 말하는 중이면 그 말이 끝난 다음에 연다.
+# 맡긴 장치를 되빼앗기는 순간(CutRoom)도 이 방에서 온다. 그것을 먼저 보여 준다.
+func _mid_step() -> bool:
+	var p: Player = host.player as Player
+	if p != null and is_instance_valid(p) and (not p.is_on_floor() or p.invuln > 0.0):
+		return true
+	return host.subtitles.wait_left(false) > 0.0 or (host.hall != null and host.hall.has_method("reclaiming") and bool(host.hall.call("reclaiming")))
+
 func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	if host.goal_reached or not host.is_inside_tree():
 		return
 	# 발화 유예(2026-08-23 "대사가 전투와 겹쳐 못 읽는다") · 교전 한복판이면 조용한 창(근접
 	# 520px 내 적 없음)을 0.5s 간격으로 기다렸다 말한다. 상한 12s(각본 비트 유실 방지) ·
 	# 이 비트는 라이벌 + VEIL 해설 합쳐 ~8s짜리 각본이라 읽을 자리가 필요하다.
-	if tries_left > 0 and _combat_near_player(520.0):
+	if tries_left > 0 and (_combat_near_player(520.0) or _mid_step()):
 		host.get_tree().create_timer(0.5, false).timeout.connect(_play_rival_lock_beat.bind(act_num, tries_left - 1))
 		return
 	_run_glitch(0.5, 0.28)

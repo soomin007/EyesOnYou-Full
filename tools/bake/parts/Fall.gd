@@ -156,11 +156,12 @@ func set_line(thick: float = 7.0) -> Array:
 
 # 강재 버팀틀 하나. H형강 세 토막을 이음판으로 이었다. x 는 가운데이고, line 은 가운데 줄의 꺾이는 점들(x 의 어긋남, y, z)을 밑에서부터 적은 것이다.
 # 비우면 성한 틀이다. 앞에서 보이는 안쪽 플랜지는 꺾인 면 한 장에, 양 옆은 저마다 한 장에 담는다.
-# o: w(플랜지의 반 폭 9), d(형강 높이의 반 7), tint, apart(천장의 보를 기둥과 다른 깊이에 둔다)
+# o: w(플랜지의 반 폭 9), d(형강 높이의 반 7), tint, apart(천장의 보를 기둥과 다른 깊이에 둔다), log(강재 대신 통나무로 짠 동발. 토막의 끝을 쐐기로 조였다)
 func steel_set(x: float, line: Array = [], o: Dictionary = {}) -> void:
 	var w: float = float(o.get("w", 9.0))
 	var d: float = float(o.get("d", 7.0))
 	var tint: Color = o.get("tint", steel)
+	var log_: bool = bool(o.get("log", false))
 	var pts: Array = line if not line.is_empty() else set_line(d)
 	var knots: Array = []      # 안쪽 플랜지의 줄을 위에서부터
 	var lo: float = 0.0
@@ -195,6 +196,9 @@ func steel_set(x: float, line: Array = [], o: Dictionary = {}) -> void:
 	for i in pts.size() - 1:
 		var a: Vector3 = Vector3(x, 0.0, 0.0) + (pts[i] as Vector3)
 		var b: Vector3 = Vector3(x, 0.0, 0.0) + (pts[i + 1] as Vector3)
+		if log_:
+			k.bar(Kit.S.CYL, a, b + (b - a).normalized() * 3.0, w, d, Kit.M.BOARD, timber(0.92 + 0.10 * float(i % 2), 90 + i))
+			continue
 		p.beam(a, b, w, d, tint, 0.78, 0.0, 1.4, 1.8, 0.0, 0.3)
 	for i in range(1, pts.size() - 1):      # 이음판과 볼트
 		var a: Vector3 = pts[i - 1]
@@ -202,6 +206,9 @@ func steel_set(x: float, line: Array = [], o: Dictionary = {}) -> void:
 		var b: Vector3 = pts[i + 1]
 		var u: Vector2 = (Vector2(q.y - a.y, q.z - a.z).normalized() + Vector2(b.y - q.y, b.z - q.z).normalized()).normalized()
 		var turn: float = rad_to_deg(atan2(u.y, u.x))
+		if log_:
+			k.put(Kit.S.BOX, Vector3(x + q.x, q.y, q.z), Vector3(w + 3.0, 2.6, d + 1.6), Kit.M.BOARD, timber(0.66, 95).merged({"rot": Vector3(turn, 0.0, 0.0)}))
+			continue
 		k.put(Kit.S.BOX, Vector3(x + q.x, q.y, q.z), Vector3(w + 2.4, 1.6, d + 3.0), Kit.M.PAINT, {"rot": Vector3(turn, 0.0, 0.0), "tint": tint * 0.80, "wear": 0.8, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 0.3)})
 	k.unfold()
 	var zs: Array = pts.map(func(e: Vector3) -> float: return e.z)
@@ -216,7 +223,22 @@ func steel_set(x: float, line: Array = [], o: Dictionary = {}) -> void:
 		k.unfold()
 	var base_: Vector3 = pts[0]      # 밑판은 옆면의 평면보다 넓어서 따로 담는다
 	k.card(base_.z + d)
-	k.put(Kit.S.BOX, Vector3(x + base_.x, base_.y - 1.6, base_.z), Vector3(w + 6.0, 1.8, d + 5.0), Kit.M.PAINT, {"tint": tint * 0.84, "wear": 0.8, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 0.3)})
+	if log_:
+		k.put(Kit.S.BOX, Vector3(x + base_.x, base_.y - 2.6, base_.z), Vector3(w + 9.0, 2.8, d + 4.0), Kit.M.BOARD, timber(0.7, 96))
+	else:
+		k.put(Kit.S.BOX, Vector3(x + base_.x, base_.y - 1.6, base_.z), Vector3(w + 6.0, 1.8, d + 5.0), Kit.M.PAINT, {"tint": tint * 0.84, "wear": 0.8, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 0.3)})
+	k.uncard()
+
+# 껍질을 벗긴 통나무의 재질값. 흙막이 널보다 밝다
+func timber(gain: float, seed_: int = 0) -> Dictionary:
+	return {"tint": boards * 1.55 * gain, "wear": 0.6, "r": 1.4, "b": Vector4(0.0, 1.0, 0.5, 0.3), "seed": seed_}
+
+# 갱도 한가운데에 세운 통나무 동발. 바닥에서 top 까지이고, 머리에는 널을 괴고 발치에는 쐐기를 박았다. lean 은 머리가 비켜난 만큼, r 은 반지름이다.
+func prop(x: float, z: float, top: float, lean: float = 0.0, r: float = 8.0) -> void:
+	k.card(z)
+	k.bar(Kit.S.CYL, Vector3(x, foot - 1.0, z), Vector3(x + lean, top + 9.0, z), r, r, Kit.M.BOARD, timber(dice(Vector3(x, top, z)).randf_range(0.80, 1.10), int(absf(x)) % 251))
+	k.put(Kit.S.BOX, Vector3(x + lean, top + 4.6, z), Vector3(r * 2.3, 4.4, r * 1.2), Kit.M.BOARD, timber(0.74, 97))
+	k.put(Kit.S.BOX, Vector3(x + r * 1.1, foot - 3.0, z + 2.0), Vector3(r * 1.1, 2.6, r * 0.9), Kit.M.BOARD, timber(0.66, 98).merged({"rot": Vector3(0.0, 0.0, -13.0)}))
 	k.uncard()
 
 # 밑에서 위로 가는 토막이 갱도 속을 보는 쪽 (y, z)

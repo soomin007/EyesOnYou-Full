@@ -28,7 +28,7 @@ ZIP 규정은 압축을 풀었을 때 500MB 이하, 파일 1,000개 이하, 파�
 | 칸 | 값 |
 |---|---|
 | Title | Eyes on You |
-| Short description | Break into a robot-guarded facility with a first-day AI in your ear. Listening to it is optional. |
+| Short description | Shoot out the cables and the rookie AI on your radio takes over the facility's machines. How many should it keep? |
 | Classification | Games |
 | Release status | In development 또는 Released (직접 정한다) |
 | Pricing | No payments 또는 Donate (직접 정한다. 브라우저 게임은 유료로 팔 수 없다) |
@@ -49,23 +49,23 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 
 목록에서 제목 밑에 뜨는 한 줄이다. 첫 번째를 골랐다. 무엇을 하는지, 무엇이 다른지, 분위기가 어떤지가 한 줄에 다 들어간다.
 
-1. Break into a robot-guarded facility with a first-day AI in your ear. Listening to it is optional.
-2. An AI counts the guards for you. It miscounts sometimes, and it will admit it.
-3. A side-scrolling break-in where the voice on your radio is learning the job too.
-4. Shoot, dash and double-jump through a facility while a rookie AI tells you what it can see.
-5. The AI on your radio recommends a route before every stage. You don't have to take it.
-6. Fifteen stages, one voice on the radio. How much you trust it decides how the job ends.
-7. A 2D action game about working with an AI that is honest about what it doesn't know.
+1. Shoot out the cables and the rookie AI on your radio takes over the facility's machines. How many should it keep?
+2. Break into a robot-guarded facility with a first-day AI in your ear. Listening to it is optional.
+3. Cut a turret's cable and it changes sides. Your AI has been waiting for you to ask.
+4. A side-scrolling break-in where the voice on your radio is learning the job too.
+5. Shoot, dash and double-jump through a facility while a rookie AI turns its own machines on it.
+6. The AI on your radio recommends a route before every stage. You don't have to take it.
+7. Fifteen stages, one voice on the radio. How much you leave in its hands decides how the job ends.
 
 ## 본문 (English)
 
 > **You're breaking into a facility guarded by robots. The voice on your radio is VEIL, a tactical AI on its first day in the field.**
 >
-> VEIL draws a line around every guard it can find, including the ones standing in the dark, and recommends a route before every stage. It's usually right. When it isn't, it says so.
+> The turrets, steam vents and freight trains in here run on cables, and whatever is at the far end doesn't want you around. Put three shots into a junction box and the cable snaps. VEIL grabs the loose end, and the turret that had you pinned swings around and starts on the guards.
 >
-> You don't have to listen. Follow its advice and it slowly stops sounding like a manual. Ignore it and it keeps things short and formal. How well the two of you worked together, and what you decide to do with the thing you came for, picks one of nine endings.
+> Twice on the way in, you decide what happens to those machines. Leave them with VEIL and they wake up to help you further down. Cut VEIL's cable too, and they're dead metal for everybody, you included. What you left in its hands, and what you do with the thing you came for, picks one of nine endings.
 >
-> Partway in, the map starts showing recommendations that VEIL didn't make.
+> VEIL also draws a line around every guard it can find and recommends a route before every stage. It's usually right. When it isn't, it says so. Partway in, the map starts showing recommendations that VEIL didn't make.
 >
 > ### Fighting
 >
@@ -85,7 +85,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 >
 > ### Getting through
 >
-> Before each stage you choose between two or three places. There are 36, and most of them are built around one problem: cover that breaks while you hide behind it, a tunnel that collapses behind you, a corridor swept by a searchlight, a lift full of guards. One playthrough shows you less than half.
+> Before each stage you choose between two or three places. There are 36, and most of them are built around one problem: cover that breaks while you hide behind it, a tunnel caving in behind the train you just stole, a corridor swept by a scanner you can turn on the guards, a lift shaft full of them. One playthrough shows you less than half.
 >
 > ### In the game
 >
@@ -100,7 +100,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 > | | Keyboard | Gamepad |
 > |---|---|---|
 > | Move | A / D or arrow keys | Left stick |
-> | Jump, double jump | Space or W | A |
+> | Jump, double jump | Space, Z or Up | A |
 > | Drop down | S | Down |
 > | Shoot | J or X | X |
 > | Dash | K, C or Shift | B |
@@ -121,11 +121,11 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 
 > **로봇이 지키는 시설에 침투합니다. 무전기 너머에는 오늘이 첫 현장인 전술 AI, VEIL이 있습니다.**
 >
-> VEIL은 찾아낸 경비마다 몸을 따라 윤곽을 그려 줍니다. 어둠 속에 서 있는 경비도 마찬가지입니다. 스테이지마다 갈 길도 하나씩 추천합니다. 대개는 맞습니다. 틀리면 틀렸다고 말합니다.
+> 시설의 포탑과 증기 배관과 화물 열차는 케이블로 움직입니다. 케이블 저편에는 요원을 반기지 않는 무언가가 있습니다. 접속함을 세 번 쏘면 케이블이 끊기고, 그 끝을 VEIL이 붙잡습니다. 방금까지 요원을 쏘던 포탑이 돌아서서 경비들을 쏘기 시작합니다.
 >
-> 꼭 그 말을 들을 필요는 없습니다. 추천을 따르다 보면 말투가 조금씩 풀리고, 따르지 않으면 끝까지 짧고 딱딱하게 보고합니다. 둘이 얼마나 손발을 맞췄는지, 그리고 찾아낸 물건을 어떻게 하기로 했는지에 따라 아홉 가지 결말 가운데 하나를 보게 됩니다.
+> 시설로 들어가는 동안 두 번, 빼앗은 장치를 어떻게 할지 정합니다. VEIL에게 맡겨 두면 더 깊은 곳에서 요원을 도우러 깨어납니다. VEIL의 케이블까지 끊어 버리면 요원도 VEIL도 쓰지 못합니다. 무엇을 맡겼는지, 그리고 찾아낸 물건을 어떻게 하기로 했는지에 따라 아홉 가지 결말 가운데 하나를 보게 됩니다.
 >
-> 시설 깊은 곳에 들어서면, VEIL이 올리지 않은 추천이 지도에 뜨기 시작합니다.
+> VEIL은 찾아낸 경비마다 몸을 따라 윤곽을 그려 주고, 스테이지마다 갈 길을 하나씩 추천합니다. 대개는 맞습니다. 틀리면 틀렸다고 말합니다. 시설 깊은 곳에 들어서면, VEIL이 올리지 않은 추천이 지도에 뜨기 시작합니다.
 >
 > **전투**
 >
@@ -141,7 +141,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 >
 > **길**
 >
-> 스테이지마다 두세 곳 가운데 하나를 고릅니다. 맵은 모두 36곳이고, 저마다 다른 문제를 냅니다. 숨어 있는 동안 부서지는 엄폐물, 뒤에서 무너져 오는 갱도, 탐조등이 훑고 지나가는 복도, 경비가 가득한 화물 승강기가 있습니다. 한 번 끝내서는 절반도 다 못 봅니다.
+> 스테이지마다 두세 곳 가운데 하나를 고릅니다. 맵은 모두 36곳이고, 저마다 다른 문제를 냅니다. 숨어 있는 동안 부서지는 엄폐물이 있고, 열차를 빼앗아 타야 빠져나갈 수 있는 무너지는 갱도가 있고, 스캔 빔이 훑고 지나가는 복도와 경비가 가득한 화물 승강기가 있습니다. 한 번 끝내서는 절반도 다 못 봅니다.
 >
 > **구성**
 >

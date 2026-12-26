@@ -67,6 +67,9 @@ static func store_run_state(cf: ConfigFile, section: String) -> void:
 	cf.set_value(section, "rival_phase_reached", GameState.rival_phase_reached)
 	cf.set_value(section, "boss_phase_reached", GameState.boss_phase_reached)
 	cf.set_value(section, "held", GameState.held)
+	cf.set_value(section, "taken", GameState.taken)
+	# 기록의 어느 자리에서 다시 시작한 판인가. 드라이브 앞에서 시작한 판은 쓰러져도 막의 처음으로 돌아가지 않는데, 이어 해도 그래야 한다.
+	cf.set_value(section, "reentry_act", GameState.reentry_act)
 	# 막 시작 검문 스냅샷(감사 A-1) · 이어하기 후의 사망 되감기도 같은 기준점을 쓰게.
 	cf.set_value(section, "act_checkpoint", GameState.act_checkpoint)
 
@@ -173,6 +176,9 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 	var held_raw: Dictionary = cf.get_value(section, "held", {})
 	for k in held_raw:
 		GameState.held[str(k)] = int(held_raw[k])
+	GameState.taken = cf.get_value(section, "taken", [])
+	GameState.reentry_act = int(cf.get_value(section, "reentry_act", -1))
+	GameState.reentry_run = GameState.reentry_act >= 0
 	GameState.current_route_tags = []
 	for t in cf.get_value(section, "current_route_tags", []):
 		GameState.current_route_tags.append(str(t))

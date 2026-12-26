@@ -4,7 +4,8 @@ extends RefCounted
 # 기록 재진입(팔림프세스트), 타이틀에서 진입(replay_support_plan §2).
 # 완주한 런의 막 경계 스냅샷(act0~4)을 골라 그 지점부터 재개한다. 재진입 지점이 곧 전략:
 # 늦게 들어가면 빠르지만 바꿀 수 있는 게 적고(막5 = 처리 선택뿐), 일찍 들어가면 느리지만
-# 신뢰, 진실(???)까지 갈아탈 수 있다(§2.3 속도 vs 가변성). Zero Escape "보이되 잠김" 문법.
+# 맡길 장치와 진실(???)까지 갈아탈 수 있다(§2.3 속도 vs 가변성). Zero Escape "보이되 잠김" 문법.
+# 처리만 다시 고르는 가장 짧은 길(드라이브 앞)은 본 결말을 모아 보는 표(EndingBook)에 있다. 아래의 "결말 기록" 단추로 연다.
 # 구조는 DisposalChoiceOverlay 계열(static show → CanvasLayer). 문구는 초안(dialogue_review 대상).
 # 기록 하나에 초점이 오면 화면 전체가 그 막의 장소(ActScene)로 바뀐다. 기록이 없는 막은 장소도 보이지 않는다.
 
@@ -25,13 +26,13 @@ static func show(host: Node) -> CanvasLayer:
 static func _mutable_hint(act: int, snap: Dictionary) -> String:
 	if bool(snap.get("truth_seen", false)):
 		return "없음. 이미 진실을 본 기록이라 결말이 정해져 있습니다."
-	if act >= 4:
+	if act >= 3:
 		return "드라이브 처리"
-	if act == 3:
-		return "드라이브 처리, 신뢰(남은 구간만큼)"
-	return "드라이브 처리, 신뢰, 기록에 없는 방(???)에 갈지 말지"
+	if act == 2:
+		return "드라이브 처리, ??? 방에 갈지 말지"
+	return "드라이브 처리, 장치를 맡길지 끊을지, ??? 방에 갈지 말지"
 
-static func _pick(layer: CanvasLayer, act: int) -> void:
+static func pick(layer: CanvasLayer, act: int) -> void:
 	if layer.is_queued_for_deletion() or not GameState.start_reentry(act):
 		return
 	SfxPlayer.play("skill_pick")
@@ -39,7 +40,7 @@ static func _pick(layer: CanvasLayer, act: int) -> void:
 	if is_instance_valid(layer):
 		layer.queue_free()
 	if tree != null:
-		SceneRouter.go(tree, SceneRouter.BRIEFING)
+		SceneRouter.go(tree, SceneRouter.CORE_TUNNEL if act == PalimpsestStore.DRIVE else SceneRouter.BRIEFING)
 
 # ── 화면 ──────────────────────────────────────────────────
 class Page:
@@ -93,10 +94,7 @@ class Page:
 		v.custom_minimum_size.x = wide
 		_list.add_child(v)
 		v.add_child(UiKit.label("기록 재진입", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
-		var sub: HBoxContainer = UiKit.row(UiKit.S5)
-		sub.add_child(UiKit.label("덮어쓴 기록에서 막 하나를 골라 그 지점부터 다시 시작합니다.", UiKit.read_size(tight), UiKit.SOFT))
-		sub.add_child(UiKit.label(Loc.t("기록된 결말  %d / 9") % GameState.endings_seen.size(), UiKit.read_size(tight), UiKit.TEXT))
-		v.add_child(sub)
+		v.add_child(UiKit.label("덮어쓴 기록에서 막 하나를 골라 그 지점부터 다시 시작합니다.", UiKit.read_size(tight), UiKit.SOFT))
 		if GameState.has_run():
 			v.add_child(UiKit.label("진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다.", UiKit.read_size(tight), UiKit.DANGER))
 		v.add_child(UiKit.gap(4.0 if not tight else 0.0))
@@ -126,6 +124,14 @@ class Page:
 		_list.add_child(back)
 		var edge: Vector2 = Vector2(32.0, 28.0) if not tight else Vector2(20.0, 16.0)
 		back.position = view - Vector2(180.0, UiKit.touch()) - edge
+		if not GameState.endings_seen.is_empty():
+			var book: Button = UiKit.button(Loc.t("결말 기록  %d / %d") % [GameState.endings_seen.size(), EndingBook.ORDER.size()], UiKit.NORMAL, UiKit.BODY, 180.0)
+			book.pressed.connect(func() -> void: EndingBook.show(self))
+			_list.add_child(book)
+			# 폰에서는 목록이 화면 아래까지 내려와서 옆에 놓으면 마지막 막을 가린다. 위에 쌓는다.
+			var by: Vector2 = book.get_combined_minimum_size()
+			book.position = back.position - (Vector2(by.x + 14.0, 0.0) if not tight else Vector2(by.x - 180.0, UiKit.touch() + 10.0))
+			_rows.append(book)
 		_rows.append(back)
 		UiKit.ring_focus(_rows, true)
 		for b in _rows:
@@ -169,14 +175,19 @@ class Page:
 			none.add_child(UiKit.label("이 구간을 지나 완주하면 기록이 남습니다", small, UiKit.SOFT))
 			v.add_child(none)
 			return b
-		b.pressed.connect(func() -> void: ReentryOverlay._pick(host_layer, act))
+		b.pressed.connect(func() -> void: ReentryOverlay.pick(host_layer, act))
 		b.focus_entered.connect(_show_act.bind(act))
 		var facts: HBoxContainer = UiKit.row(UiKit.S4)
 		v.add_child(facts)
-		var items: Array = ["Lv %d" % int(snap.get("level", 1)), Loc.t("체력 %d") % int(snap.get("max_hp", 3)), Loc.t("스킬 %d") % int(snap.get("skill_count", 0)),
-			Loc.t("따른 추천 %d/%d") % [int(snap.get("followed_count", 0)), int(snap.get("rec_count", 0))]]
+		var items: Array = ["Lv %d" % int(snap.get("level", 1)), Loc.t("체력 %d") % int(snap.get("max_hp", 3)), Loc.t("스킬 %d") % int(snap.get("skill_count", 0))]
 		for e in items:
 			facts.add_child(UiKit.label(str(e), small, UiKit.TEXT))
+		var held: Dictionary = snap.get("held", {})
+		if not held.is_empty():
+			var kept: HBoxContainer = UiKit.row(UiKit.S2)
+			kept.add_child(UiKit.label("맡긴 장치", small, UiKit.TEXT))
+			kept.add_child(UiMark.devices(13.0 if not tight else 11.0, UiKit.VEIL, held))
+			facts.add_child(kept)
 		if bool(snap.get("truth_seen", false)):
 			facts.add_child(UiKit.label("진실 목격", small, UiKit.VEIL, 1))
 		v.add_child(UiKit.label(Loc.t("여기서 바꿀 수 있는 것: %s") % Loc.t(ReentryOverlay._mutable_hint(act, snap)), small, UiKit.SOFT))

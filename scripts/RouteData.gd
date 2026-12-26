@@ -143,7 +143,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		# 격리 병동은 ??? 맵 복선 트리거 · 막2 풀에 보장(guaranteed).
-		"guaranteed_in_stages": [4],
+		"guaranteed_in_stages": [4, 5],
 		"tags": ["우회", "어두운_환경", "은폐"],
 		# 막 2 의 어두운 방(docs/design/dark_rooms.md). 자폭병이 소리를 쫓는다는 것까지만 알려 주고, 그것을 쓸 수 있다는 것은 방에서 겪게 한다.
 		"veil_comment": "자폭병들이 총소리를 듣고 달려옵니다. 쏠 자리를 잘 고르십시오.",
@@ -160,11 +160,12 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 진입 전투(핵심부 직전, 시야붕괴 실연). server_hall·control_corridor·??? 와 함께 막3 전투 풀(s6-7).
 		"min_stage": 6, "max_stage": 7,
+		"device": "weight",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "경비를 전부 정리해야 문이 열리는 방입니다. 드론과 저격수는 위쪽에 있습니다.",
 		"veil_comment_warm": "경비를 전부 정리해야 문이 열리는 방이에요. 드론하고 저격수는 위쪽에 있고요.",
-		"entry_comment": "문이 잠겼습니다. 경비가 계속 들어옵니다. 저격수부터 잡으십시오.",
-		"entry_comment_warm": "문이 잠겼어요. 경비가 계속 들어오니까, 저격수부터 잡으세요.",
+		"entry_comment": "나갈 길이 막혔습니다. 경비가 들어오는 두 문 위에 접속함이 하나씩 있습니다.",
+		"entry_comment_warm": "나갈 길이 막혔어요. 경비가 들어오는 두 문 위에 접속함이 하나씩 있네요.",
 	},
 	{
 		"id": "route_escape",
@@ -265,17 +266,17 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_blackout",
 		"name": "블랙아웃 런",
-		"description": "통신과 전기가 모두 끊긴 봉쇄 구역. 안에서는 VEIL의 목소리도 들리지 않는다.",
+		"description": "통신이 끊기고 불이 꺼진 봉쇄 구역. 안에서는 VEIL의 목소리도 들리지 않는다.",
 		"risk": 3,
 		"reward_type": "xp",
 		"device": "spark",
 		"hidden": false,
 		"challenge": true,
-		"available_stages": [5],
+		"available_stages": [4, 5],
 		"guaranteed_in_stages": [5],
 		"tags": ["도전", "어두운_환경"],
-		"veil_comment": "안에서는 통신이 끊겨 제가 도울 수 없습니다. 33초 안에 나오셔야 하고, 맞을 때마다 남은 시간이 줄어듭니다.",
-		"veil_comment_warm": "안에서는 통신이 끊겨서 제가 못 도와드려요. 33초 안에 나와야 하는데, 맞을 때마다 남은 시간이 줄거든요.",
+		"veil_comment": "안에서는 통신이 끊겨 제 말이 들리지 않을 겁니다. 33초 안에 나오셔야 하고, 맞을 때마다 남은 시간이 줄어듭니다.",
+		"veil_comment_warm": "안에서는 통신이 끊겨서 제 말이 안 들릴 거예요. 33초 안에 나와야 하는데, 맞을 때마다 남은 시간이 줄거든요.",
 		"entry_comment": "문 안쪽은 제 화면에도 안 나옵니다. 나오시면 제가 먼저 부르겠습니다.",
 		"entry_comment_warm": "문 안쪽은 저도 안 보여요. 나오면 제가 먼저 부를게요.",
 	},
@@ -305,6 +306,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 진입 전투(핵심부 직전). datacenter·control_corridor·??? 와 함께 막3 전투 풀(s6-7).
 		"min_stage": 6, "max_stage": 7,
+		"device": "spark",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "저격수와 드론이 같이 있는 복도입니다. 아래로만 다니면 계속 맞습니다.",
 		"veil_comment_warm": "저격수랑 드론이 같이 있는 복도라, 아래로만 다니면 계속 맞아요.",
@@ -362,10 +364,10 @@ const ALL_ROUTES: Array = [
 		# 막2 잠입 혼합 전투 · 시설 내부 단계(s3~5) 풀.
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["근접전", "함정", "전투"],
-		"veil_comment": "자폭병과 방패병, 포탑이 한데 있습니다. 뭘 시험했는지는 알 것 같습니다.",
-		"veil_comment_warm": "자폭병이랑 방패병, 포탑이 한데 있어요. 뭘 시험했는지는 알 것 같네요.",
-		"entry_comment": "실험실이 1번부터 5번까지 이어집니다. 위에서 포탑이 쏘니 머리 위를 보면서 가십시오.",
-		"entry_comment_warm": "실험실이 1번부터 5번까지 이어져요. 위에서 포탑이 쏘니까 머리 위를 보면서 가세요.",
+		"veil_comment": "천장에 매달린 추 밑을 방패병이 지킵니다. 여기서 뭘 시험했는지 알 것 같습니다.",
+		"veil_comment_warm": "천장에 매달린 추 밑을 방패병이 지켜요. 여기서 뭘 시험했는지 알 것 같네요.",
+		"entry_comment": "실험실이 1번부터 5번까지 이어집니다. 천장에 매달린 추를 조심하십시오.",
+		"entry_comment_warm": "실험실이 1번부터 5번까지 이어져요. 천장에 매달린 추를 조심하세요.",
 	},
 	{
 		"id": "route_demolition_zone",
@@ -404,6 +406,7 @@ const ALL_ROUTES: Array = [
 		"description": "시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다.",
 		"risk": 3,
 		"reward_type": "record",
+		"device": "gun",
 		"hidden": false,
 		# 막4 램프 s10 전개(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
 		# 가운데 칸이 막 4 의 어두운 방이다(docs/design/dark_rooms.md). 막 5 에는 내지 않는다. 그때는 VEIL 의 시야가 무너져 있어서, 끊겼던 줄이 다시 그어지는 이 방의 뜻이 사라진다.
@@ -433,17 +436,17 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_checkpoint",
 		"name": "보안 검문소",
-		"description": "구역과 구역 사이의 검문소. 레이저에 걸리면 포탑이 한꺼번에 쏜다.",
+		"description": "구역과 구역 사이의 검문소. 바닥에 전기를 흘려 놓았다.",
 		"risk": 2,
 		"reward_type": "recon",
 		"device": "spark",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "원거리", "전투"],
-		"veil_comment": "붉은 레이저만 안 건드리면 포탑은 안 쏩니다. 문제는 경비가 그 앞에 서 있다는 겁니다.",
-		"veil_comment_warm": "붉은 레이저만 안 건드리면 포탑은 안 쏴요. 문제는 그 앞에 경비가 서 있다는 거죠.",
-		"entry_comment": "레이저가 요원 키보다 높습니다. 걸어서는 못 지나가니 뛰어넘으십시오.",
-		"entry_comment_warm": "레이저가 요원 키보다 높아요. 걸어서는 못 지나가니까 뛰어넘으세요.",
+		"veil_comment": "길목마다 바닥에 전기가 흐릅니다. 저격수들은 발판 위에서 그 자리를 내려다보고 있습니다.",
+		"veil_comment_warm": "길목마다 바닥에 전기가 흘러요. 저격수들은 발판 위에서 그 자리를 내려다보고 있고요.",
+		"entry_comment": "바닥에서 주황색으로 달아오르는 자리에는 곧 전기가 흐릅니다. 밟지 말고 뛰어넘으십시오.",
+		"entry_comment_warm": "바닥에서 주황색으로 달아오르는 자리에는 곧 전기가 흘러요. 밟지 말고 뛰어넘으세요.",
 	},
 	{
 		"id": "route_control_corridor",
@@ -454,6 +457,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 전투 풀(s6-7) · datacenter/server_hall과 같은 통과형. ???(guaranteed)와 함께 선택.
 		"min_stage": 6, "max_stage": 7,
+		"device": "steam",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "복도가 곧아서 저격수가 멀리서부터 겨눕니다. 드론도 같이 있습니다.",
 		"veil_comment_warm": "복도가 곧아서 저격수가 멀리서부터 겨눠요. 드론도 같이 있고요.",
@@ -465,7 +469,7 @@ const ALL_ROUTES: Array = [
 		"name": "응축기 구역",
 		"description": "증기를 물로 되돌리는 응축 설비. 배관 이음새에서 끓는 물이 떨어진다.",
 		"risk": 2,
-		"reward_type": "xp",
+		"reward_type": "record",
 		"device": "steam",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
@@ -492,17 +496,17 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_gauntlet",
 		"name": "함정 통로",
-		"description": "포탑과 감지선으로 채운 좁은 통로. 경비보다 함정이 많다.",
+		"description": "천장에서 추를 떨어뜨리는 좁은 통로. 경비보다 함정이 많다.",
 		"risk": 2,
 		"reward_type": "xp",
 		"device": "weight",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "이동"],
-		"veil_comment": "포탑은 쏴도 부서지지 않습니다. 싸우려고 하지 말고 지나갈 틈만 보십시오.",
-		"veil_comment_warm": "포탑은 쏴도 안 부서져요. 싸우려고 하지 말고 지나갈 틈만 보세요.",
-		"entry_comment": "벽 안쪽이 전부 탄띠입니다. 포탑 탄이 떨어질 때까지 기다려도 소용없습니다.",
-		"entry_comment_warm": "벽 안쪽이 전부 탄띠예요. 포탑 탄이 떨어지길 기다리는 건 포기하세요.",
+		"veil_comment": "천장에 추를 줄지어 매달아 놓았습니다. 밑에 멈춰 서지만 않으면 지나갈 수 있습니다.",
+		"veil_comment_warm": "천장에 추를 줄지어 매달아 놨어요. 밑에서 멈추지만 마세요.",
+		"entry_comment": "추는 요원이 밑에 들어서면 떨어집니다. 떨어지기 전에 빠져나가십시오.",
+		"entry_comment_warm": "추는 요원이 밑에 들어서면 떨어져요. 떨어지기 전에 빠져나가세요.",
 	},
 	{
 		"id": "route_freight_lift",
@@ -510,6 +514,7 @@ const ALL_ROUTES: Array = [
 		"description": "화물을 나르던 리프트 구역. 가시 구덩이 위로 아직도 리프트가 오간다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		# 막4 램프 s9-10 도입(act_identity §6): 전투 최소 타이밍 학습 · 막4의 순한 문.
 		"min_stage": 9, "max_stage": 10,
@@ -525,6 +530,7 @@ const ALL_ROUTES: Array = [
 		"description": "버려진 정비 차량이 줄지어 선 통로. 육교 위 저격수가 길 전체를 내려다본다.",
 		"risk": 3,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		# 막4 램프 s10 전개~막5 s12(act_identity §6): 저격 레이스 · 재머 금지 맵(블라인드 unfair).
 		"min_stage": 10, "max_stage": 12,
@@ -542,7 +548,10 @@ const ALL_ROUTES: Array = [
 		"reward_type": "xp",
 		"hidden": false,
 		# 막4 램프 s11 고조~막5 s12(act_identity §6): 추격 절정 · 막4 "추적"의 시그니처. 재머 금지.
+		# 막 4의 마지막 장소에 늘 나온다. 막 1에서 맡긴 열차를 이 방에서 되찾는다(docs/design/act345_spine.md).
 		"min_stage": 11, "max_stage": 12,
+		"guaranteed_in_stages": [11],
+		"device": "train", "lent": true,
 		"tags": ["이동", "노출"],
 		"veil_comment": "뒤에서부터 무너집니다. 경비를 상대할 시간은 없을 겁니다.",
 		"veil_comment_warm": "뒤에서부터 무너져요. 경비는 웬만하면 그냥 지나치세요.",
@@ -552,6 +561,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_core_defense",
 		"name": "반응로 제어실",
+		"device": "steam",
 		"description": "시설 한가운데의 반응로 제어실. 덮개도 없는 코어가 방 중앙에서 돌아간다.",
 		"risk": 3,
 		"reward_type": "record",
@@ -567,6 +577,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_scanner_sweep",
 		"name": "감시 회랑",
+		"device": "scan",
 		"description": "천장 레일을 따라 스캔 장비가 오가는 통로. 벽에 정비용 대피 칸이 파여 있다.",
 		"risk": 3,
 		"reward_type": "recon",
@@ -588,6 +599,7 @@ const ALL_ROUTES: Array = [
 		"description": "침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 철제 바리케이드가 서 있다.",
 		"risk": 3,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		# 막4 램프 s11 고조~막5 s12(act_identity §6): 발각 농성 + FINAL WAVE 재머.
 		"min_stage": 11, "max_stage": 12,
@@ -631,8 +643,8 @@ const STORY_SCHEDULE: Dictionary = {
 # guaranteed_in_stages가 있는 맵은 셔플 전 우선 포함된다.
 # 방에 들어서며 하는 첫 말(entry_comment)이 가리키는 것. 그것이 화면에 있으면 VEIL 의 실이 닿는다(StageSubtitles.seek).
 const ENTRY_ABOUT: Dictionary = {
-	"route_testing_grounds": "turret", "route_checkpoint": "wire", "route_condenser": "drip", "route_freight_lift": "lift",
-	"route_scanner_sweep": "bay", "route_pump_station": "jet", "route_gauntlet": "turret", "route_car_cover": "sniper",
+	"route_testing_grounds": "weight", "route_condenser": "drip", "route_freight_lift": "lift", "route_checkpoint": "floor", "route_datacenter": "box",
+	"route_scanner_sweep": "bay", "route_pump_station": "jet", "route_gauntlet": "weight", "route_car_cover": "sniper",
 }
 
 static func entry_about(route_id: String) -> String:
@@ -676,6 +688,8 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 		else:
 			others.append(route)
 	others.shuffle()
+	if GameState.act_for_stage(stage_index) == 1:
+		return _device_pool(guaranteed, others, visited)
 	var pick_count: int = 3 if stage_index >= 1 else 2
 	var pool: Array = []
 	for r in guaranteed:
@@ -701,6 +715,37 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 				pool[2] = r
 				break
 	return pool
+
+# 막 2 의 세 스테이지에서는 증기와 전기와 화물 추를 하나씩 빼앗는다. 이미 빼앗은 장치의 장소는 나오지 않고, 남은 장치는
+# 적어도 한 곳씩 나온다. 그래서 어떤 차례로 골라도 막이 끝나면 셋을 모두 만난 것이 된다(docs/design/act2_spine.md 1절).
+# 보장된 방(due)은 제 장치가 아직 남아 있을 때 먼저 든다.
+static func _device_pool(due: Array, others: Array, visited: Array) -> Array:
+	var had: Array = visited.map(func(rid: Variant) -> String: return device_of(str(rid)))
+	var fresh: Callable = func(r: Dictionary) -> bool: return not str(r.get("device", "")) in had
+	var first: Array = due.filter(fresh)
+	var rest: Array = others.filter(fresh)
+	var pool: Array = []
+	for turn in 12:                      # 셋의 위험과 보상이 모두 같으면 다시 섞는다
+		var by: Dictionary = {}
+		for r in first + rest:
+			(by.get_or_add(str((r as Dictionary).get("device", "")), []) as Array).append(r)
+		var kinds: Array = by.keys()
+		kinds.shuffle()
+		pool = []
+		while pool.size() < 3 and kinds.any(func(k: String) -> bool: return not (by[k] as Array).is_empty()):
+			for k in kinds:
+				if pool.size() < 3 and not (by[k] as Array).is_empty():
+					pool.append((by[k] as Array).pop_front())
+		if pool.size() < 2 or not pool.all(func(r: Dictionary) -> bool: return _worth(r) == _worth(pool[0])):
+			break
+		rest.shuffle()
+	return pool
+
+static func device_of(route_id: String) -> String:
+	for r in ALL_ROUTES:
+		if str((r as Dictionary).get("id", "")) == route_id:
+			return str((r as Dictionary).get("device", ""))
+	return ""
 
 # 카드에 적히는 위험과 보상. 숨은 방은 물음표로 적히므로 어느 방과도 같지 않다.
 static func _worth(route: Dictionary) -> String:
@@ -794,11 +839,14 @@ static func reward_type_label(t: String) -> String:
 
 # 그곳에서 케이블을 끊어 빼앗을 수 있는 장치. 라우트의 "device" 를 카드에 적는 이름이다(MapPieces.choice).
 const DEVICE_LABELS: Dictionary = {
-	"gun": "포탑", "beam": "탐조등", "lamps": "조명", "train": "열차", "steam": "증기", "spark": "전기", "weight": "화물 추",
+	"gun": "포탑", "beam": "탐조등", "scan": "스캔 빔", "lamps": "조명", "train": "열차", "steam": "증기", "spark": "전기", "weight": "화물 추",
 }
 
 # 방에 접속함이 아직 없는 곳은 빈 글자를 준다. 카드가 없는 것을 약속하지 않게 한다.
+# "lent" 가 적힌 곳은 그 장치를 맡겼던 판에서만 되찾을 것이 있다. 끊은 판에는 접속함 대신 레버가 있다(CutMine).
 static func device_label(route: Dictionary) -> String:
+	if route.get("lent", false) == true and int(GameState.held.get(str(route["device"]), 0)) != 1:
+		return ""
 	return str(DEVICE_LABELS.get(str(route.get("device", "")), "")) if MapData.cabled(str(route.get("id", ""))) else ""
 
 # VEIL 추천. 플레이어의 실제 수행(GameState.competence_tier)과 현재 필요(체력 소모 여부)에
@@ -1023,6 +1071,20 @@ static func get_route_by_id(rid: String) -> Dictionary:
 		if str(route.get("id", "")) == rid:
 			return route
 	return {}
+
+# 지도에 나오지 않는 본편의 방. 막 2의 마지막 장소에 이어진다(GameState.enter_dock).
+const OFF_MAP: Array = [{"id": "route_dock", "name": "지하 승강장", "tags": [], "risk": 1, "available_stages": [5]}]
+
+# 본편에 있는 방 모두. 방을 하나씩 열어 보는 도구들이 쓴다.
+static func every_place() -> Array:
+	return ALL_ROUTES + OFF_MAP
+
+# 지금 서 있는 방의 이름. 튜토리얼처럼 장소가 없으면 빈 글이다.
+static func place_name(rid: String) -> String:
+	for r: Dictionary in every_place():
+		if str(r["id"]) == rid:
+			return str(r["name"])
+	return ""
 
 # id → 표시용 맵 이름. 스토리 모드면 override 명칭(예: route_escape="최종 탈출")을 반영한다.
 static func name_for_id(rid: String) -> String:

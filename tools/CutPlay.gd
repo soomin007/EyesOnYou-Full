@@ -9,6 +9,7 @@ extends Node
 #              lost   선로에서 신호기를 모르고 지나쳐 문까지 걸어갔다가 돌아온다. 문이 막아 주는지, 돌아올 길이 있는지 본다
 #              rules  VEIL 의 접속함, 쓰러진 자리에서 다시 하기, 다시 세운 적의 경험치, 미루는 레벨업 카드, 맡긴 장치의 기록을 하나씩 본다
 #   CUT_ROOM   이 자리부터 한다(0 환승홀, 1 선로, 2 열차에 올라탄 자리, 3 하역장). CUT_ONLY 가 1 이면 그 방만 한다
+#              4 는 막 2의 끝에 있는 승강장이다. CUT_TRAIN=cut 이면 막 1에서 열차를 끊은 판이고, CUT_TAKEN 에는 막 2에서 빼앗은 장치를 쉼표로 적는다
 #   CUT_SEED   방의 우연과 봇이 총알을 못 피하는 우연의 씨앗
 #   CUT_PICK   하역장에서 할 일. "cut" 이면 VEIL 의 회선을 끊고, "stay" 면 문 너머에 멈춰 서서 말을 다 듣고 나간다
 #   CUT_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
@@ -21,6 +22,7 @@ extends Node
 
 const LIMIT: float = 260.0
 const ROUTE: String = "route_subway"
+const DOCK: int = 4                      # 막 2의 끝에 있는 승강장(CutDock). 지하철과는 따로 연다
 
 var _t: float = 0.0
 var _frame: int = 0
@@ -97,9 +99,13 @@ func _shoot(tag: String) -> void:
 func _new_run(at: int) -> void:
 	GameState.start_main_game()
 	GameState.seen_enemies = BestiaryData.all_ids()
-	GameState.current_stage = 2
-	GameState.record_route_choice(RouteData.get_route_by_id(ROUTE), "")
+	GameState.current_stage = 5 if at == DOCK else 2
+	GameState.record_route_choice(RouteData.get_route_by_id("route_cooling" if at == DOCK else ROUTE), "")
 	GameState.bot_headless = true
+	if at == DOCK:
+		GameState.hold(["gun", "train"], 2 if OS.get_environment("CUT_TRAIN") == "cut" else 1)
+		GameState.taken = Array(OS.get_environment("CUT_TAKEN").split(",", false)) if OS.has_environment("CUT_TAKEN") else ["steam", "spark", "weight"]
+		GameState.enter_dock()
 	var kit: Dictionary = (load("res://tools/FunProbe.gd") as GDScript).get_script_constant_map()["BUILDS"][0]
 	for id: String in kit:
 		GameState.skills[id] = int(kit[id])
@@ -107,8 +113,8 @@ func _new_run(at: int) -> void:
 	if _mode in ["run", "camp"]:
 		GameState.player_max_hp = 60         # 싸우지 않고 지나갈 수 있는지만 본다. 몇 번 맞는지는 세어서 적는다
 	GameState.player_hp = GameState.effective_max_hp()
-	GameState.current_segment = mini(at, 1)
-	GameState.hall_place = at
+	GameState.current_segment = mini(at, 1) if at != DOCK else 0
+	GameState.hall_place = at if at != DOCK else 0
 
 # 지금의 판으로 방을 세운다.
 func _boot(bot: bool = true) -> void:
@@ -147,7 +153,7 @@ func _close() -> void:
 
 # 0 환승홀, 1 선로, 2 열차에 올라탄 자리, 3 하역장
 func _place() -> int:
-	return GameState.hall_place if GameState.current_segment > 0 else 0
+	return DOCK if _s() is CutDock else GameState.hall_place if GameState.current_segment > 0 else 0
 
 # 그림을 찍을 프레임인가.
 func _due() -> bool:
@@ -306,6 +312,7 @@ func _play() -> void:
 	var began: float = _t
 	var hits0: int = _hits
 	var falls0: int = _falls
+	var dock: bool = _place() == DOCK
 	while _t < LIMIT:
 		await _tick()
 		_mind()
@@ -321,7 +328,7 @@ func _play() -> void:
 			await _boot()
 			continue
 		var next_room: bool = _s() != null and _line() == null and GameState.current_segment > 0
-		var over: bool = GameState.current_stage != 2
+		var over: bool = GameState.current_stage != (5 if dock else 2)
 		if not next_room and not over:
 			continue
 		_note("방 끝. %.1f초, 맞은 횟수 %d, 쓰러진 횟수 %d, 잡은 적 %d/%d, 레벨 %d, 한자리에 %.1f초" % [_t - began, _hits - hits0, _falls - falls0,
@@ -329,7 +336,12 @@ func _play() -> void:
 		if over or OS.get_environment("CUT_ONLY") == "1":
 			_tell_pierced()
 			if over:
-				_expect("맡긴 장치가 판에 남는다", GameState.held.get("gun", 0) == (2 if _pick == "cut" else 1) and GameState.held.get("train", 0) == (2 if _pick == "cut" else 1), str(GameState.held))
+				var how: int = 2 if _pick == "cut" else 1
+				if dock:
+					_expect("맡긴 장치가 판에 남는다", CutDock.KINDS.all(func(k: String) -> bool: return GameState.held.get(k, 0) == (how if how == 2 or GameState.taken.has(k) else 0)), str(GameState.held))
+					_expect("지나온 장소의 스테이지로 끝난다", GameState.current_route_id == "route_cooling", GameState.current_route_id)
+				else:
+					_expect("맡긴 장치가 판에 남는다", GameState.held.get("gun", 0) == how and GameState.held.get("train", 0) == how, str(GameState.held))
 			_note("끝. 지나감 %.1f초, 카드 %d장" % [_t, _cards])
 			print("[CUT] DONE" if _bad == 0 else "[CUT] FAIL")
 			await _close()
@@ -358,7 +370,7 @@ func _mind() -> void:
 		_bot.lost = false                    # 문에 막히고 나서야 신호기를 떠올린다
 		_note("문에 막혀 돌아간다")
 	if _pick == "stay":                      # 문 너머에 멈춰 서서 말을 다 듣는다
-		var wait: bool = l.part == CutLine.KEPT and _p().global_position.x > CutLine.GATE + 170.0 and (not l._voiced or l.saying("rail_ghost"))
+		var wait: bool = l.part == CutLine.KEPT and _p().global_position.x > CutLine.GATE + 170.0 and (not l.ghost.voiced or l.saying("rail_ghost"))
 		if wait == _bot.is_physics_processing():
 			_bot.set_physics_process(not wait)
 			if wait:

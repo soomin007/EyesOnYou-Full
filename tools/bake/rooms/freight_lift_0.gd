@@ -453,7 +453,7 @@ func _tracks() -> void:
 	p.stand(b[1], GROUND)
 	# 안쪽 끝은 승강탑의 다리와 1번 기둥에서 내민 팔이 잡는다
 	var t: Vector3 = a[1]
-	p.chunk(Vector3(t.x - 5.0, t.y - 6.0, -44.0), Vector3(t.x + 16.0, t.y + 6.0, -28.0), Parts.STEEL * 0.8, 0.45)
+	p.chunk(Vector3(t.x - 5.0, t.y - 6.0, -44.0), Vector3(1237.0, t.y + 6.0, -28.0), Parts.STEEL * 0.8, 0.45)
 	var q: Vector3 = b[0]
 	p.bolted(Vector3(q.x, q.y, -82.0), Vector2(15.0, 17.0), 2.0, Parts.STEEL * 0.9, Vector2(13.0, 15.0))
 	p.chunk(Vector3(q.x - 5.0, q.y - 6.0, -82.0), Vector3(q.x + 5.0, q.y + 6.0, -28.0), Parts.STEEL * 0.8, 0.45)

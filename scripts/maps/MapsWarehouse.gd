@@ -23,13 +23,19 @@ static func _warehouse_dock() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"devices": ["link"],
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "box": Vector2(1400, 560), "weights": [880, Vector2(1610, 238), 2498],
+				"won": ["cut_weight", "추를 낮게 내려 두겠습니다. 딛고 서시면 위로 올려 드리겠습니다.", "추를 낮게 내려 둘게요. 딛고 서시면 위로 올려 드릴게요.", 3.0],
+				"crowd": [["patrol", Vector2(490, 600), {"face": 1}, 1.4], ["patrol", Vector2(760, 600), {"face": 1}, 2.6]]},
+		],
 		"held": [{"what": "gun", "at": Vector2(1500, 290), "wake": 930.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 200.0},   # 하역 단
 			{"pos": Vector2(1240, 450), "w": 180.0},
 			{"pos": Vector2(1780, 470), "w": 180.0},
 			{"pos": Vector2(2350, 450), "w": 180.0},
+			{"pos": Vector2(1800, 250), "w": 200.0},   # 둘째 추를 타야 닿는 위층. 아래 발판에서는 두 번 뛰어도 닿지 않는다
 		],
 		# 묻는 것: 벨트에 실려 누구 앞으로 가는가. 벨트 끝마다 앞을 막는 적과 위에서 내려다보는 적을 짝지었다.
 		# 예전 배치는 "별거 없이 쉽게 지나왔어"(사용자 2026-08-18)라는 말을 들었다. 수를 줄이지 않는다.
@@ -37,15 +43,16 @@ static func _warehouse_dock() -> Dictionary:
 			"patrol": [
 				{"pos": Vector2(700, 600), "face": 1},
 				{"pos": Vector2(1240, 428), "face": -1, "post": true},
+				{"pos": Vector2(1665, 600), "face": 1, "post": true},
 				{"pos": Vector2(2660, 600), "face": -1},
 			],
-			"bomber": [Vector2(1640, 600), Vector2(2560, 600)],
+			"bomber": [{"pos": Vector2(1560, 600), "face": 1, "post": true}, Vector2(2600, 600)],
 			"shield": [{"pos": Vector2(1320, 600), "face": -1}],
 			"grenadier": [{"pos": Vector2(2350, 428), "face": -1, "post": true}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1295, 420.0), Vector2(2405, 420.0)],   # 둘 다 발판 위 적의 등 뒤
-			"hp_pickups": [],
+			"xp_orbs":    [Vector2(1295, 420.0), Vector2(2405, 420.0), Vector2(1760, 208.0)],   # 앞의 둘은 발판 위 적의 등 뒤
+			"hp_pickups": [Vector2(1850, 208.0)],
 		},
 		"spikes": [],
 		"no_spike_fallback": true,   # 벨트 리듬이 시그니처 · 가시 소음 금지(지하철 동형)
@@ -67,6 +74,13 @@ static func _warehouse_racks() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "box": Vector2(1390, 560), "weights": [Vector2(890, 318), Vector2(1700, 238)],
+				"crowd": [["patrol", Vector2(2210, 600), {"face": -1}, 1.8]]},
+			{"what": "weight", "box": Vector2(2400, 560), "weights": [Vector2(2780, 238), Vector2(3430, 318), Vector2(3970, 238)],
+				"crowd": [["patrol", Vector2(3120, 600), {"face": -1}, 1.8]]},
+		],
 		"platforms": [
 			# 적재함 + 적재탑 3개(수칙 3·5) · 벨트와 결합: 순방향(700~1350) 탄력으로 탑 A,
 			# 역방향(1650~2350) 상공은 탑 B가 전투 배점, 후반 순방향(2600~3350) 위 탑 C(저격).
@@ -77,35 +91,38 @@ static func _warehouse_racks() -> Dictionary:
 			{"pos": Vector2(1860, 330), "w": 110.0},   # 적재탑 B(역벨트 상공 배점)
 			{"pos": Vector2(2060, 440), "w": 180.0},
 			{"pos": Vector2(2560, 460), "w": 220.0},
-			{"pos": Vector2(1320, 548), "w": 120.0},
-			{"pos": Vector2(2300, 548), "w": 120.0},
 			{"pos": Vector2(2980, 450), "w": 180.0},
 			{"pos": Vector2(3300, 330), "w": 120.0},   # 적재탑 C(저격 배점)
 			{"pos": Vector2(3250, 548), "w": 120.0},
 			{"pos": Vector2(3760, 460), "w": 200.0},
 			{"pos": Vector2(4180, 450), "w": 160.0},
+			# 추를 타야 닿는 위층 셋. 아래 발판에서는 두 번 뛰어도 닿지 않는다
+			{"pos": Vector2(1515, 250), "w": 190.0},
+			{"pos": Vector2(2960, 250), "w": 200.0},
+			{"pos": Vector2(4180, 250), "w": 170.0},
 		],
-		# 묻는 것: 밀려나는 발밑에서 무엇부터 쏠 것인가. 벨트마다 방향이 다르고, 구간마다 앞, 위, 달려오는 적을 하나씩 섞었다.
-		# 거꾸로 흐르는 구간(1650~2350, 3600~4300)에 방패병을 둔다. 저항을 몰아 둔 자리다(사용자 2026-08-18).
+		# 묻는 것: 벨트가 어느 추 밑으로 누구를 실어 오는가. 접속함 둘이 추를 다섯 거느리고, 추는 모두 벨트의 끝이나 탑의 곁에 있다.
+		# 폭탄병 셋 가운데 둘은 추의 바로 곁에 등을 보이고 서 있다. 케이블을 끊는 순간 깔려서 곁의 경비까지 함께 터진다.
+		# 거꾸로 흐르는 벨트(1700~2350, 3600~4300)는 방패병과 마지막 폭탄병을 추 밑으로 싣고 온다. 저항을 몰아 둔 자리다(사용자 2026-08-18).
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(860, 600), "face": 1},
-				{"pos": Vector2(1500, 428), "face": -1},
+				{"pos": Vector2(780, 600), "face": 1},
+				{"pos": Vector2(1755, 600), "face": 1, "post": true},     # 첫 접속함의 추 곁
 				{"pos": Vector2(1860, 308), "face": -1, "post": true},   # 적재탑 B
-				{"pos": Vector2(2980, 428), "face": -1},
-				{"pos": Vector2(4180, 428), "face": -1, "post": true},
+				{"pos": Vector2(2726, 600), "face": 1, "post": true},     # 둘째 접속함의 추 곁
+				{"pos": Vector2(3300, 308), "face": -1, "post": true},   # 적재탑 C
 			],
-			"sniper": [Vector2(3300, 308)],                              # 적재탑 C
-			"bomber": [Vector2(2440, 600), Vector2(3440, 600), Vector2(4300, 600)],
-			"shield": [
-				{"pos": Vector2(2120, 600), "face": -1},
-				{"pos": Vector2(3860, 600), "face": -1},
+			"sniper": [Vector2(4180, 428)],                              # 마지막 벨트의 정면. 건너편 발판과 추 위에서 총이 닿는다
+			"bomber": [
+				{"pos": Vector2(1646, 600), "face": 1, "post": true},
+				{"pos": Vector2(2834, 600), "face": 1, "post": true},
+				{"pos": Vector2(4300, 600), "face": -1},
 			],
-			"grenadier": [{"pos": Vector2(1180, 308), "face": -1, "post": true}],   # 적재탑 A
+			"shield": [{"pos": Vector2(2160, 600), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1215, 300.0), Vector2(2060, 410.0), Vector2(3335, 300.0)],
-			"hp_pickups": [Vector2(1895, 300.0), Vector2(4230, 420.0)],   # 적재탑 B와 마지막 발판, 경비의 등 뒤
+			"xp_orbs":    [Vector2(1180, 300.0), Vector2(1515, 208.0), Vector2(2060, 410.0), Vector2(3335, 300.0), Vector2(4150, 208.0)],
+			"hp_pickups": [Vector2(1895, 300.0), Vector2(2960, 208.0), Vector2(4215, 208.0)],   # 적재탑 B와 위층 둘
 		},
 		"spikes": [],
 		# 시그니처 · 컨베이어 바닥(§8 확산 6호, 2026-08-17): 지면 구간이 흐른다.
@@ -113,8 +130,8 @@ static func _warehouse_racks() -> Dictionary:
 		# 벨트 C = 순방향(탑 C 저격 아래 질주) / 벨트 D = 역방향(막판 저항).
 		"conveyors": [
 			{"x1": 700.0,  "x2": 1350.0, "dir": 1,  "speed": 120.0},
-			{"x1": 1650.0, "x2": 2350.0, "dir": -1, "speed": 140.0},
-			{"x1": 2600.0, "x2": 3350.0, "dir": 1,  "speed": 130.0},
+			{"x1": 1700.0, "x2": 2350.0, "dir": -1, "speed": 140.0},
+			{"x1": 2840.0, "x2": 3420.0, "dir": 1,  "speed": 130.0},
 			{"x1": 3600.0, "x2": 4300.0, "dir": -1, "speed": 140.0},
 		],
 		"route_lines": [
@@ -131,6 +148,11 @@ static func _warehouse_shipping() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "box": Vector2(1600, 560), "weights": [Vector2(1060, 428), Vector2(1752, 438), Vector2(2290, 428), Vector2(2800, 448)],
+				"crowd": [["patrol", Vector2(2130, 600), {"face": -1}, 1.4]]},
+		],
 		"mid_gate": {"x": 2950.0, "mode": "clear", "zone": [2300.0, 2900.0], "own_hint": true},
 		"platforms": [
 			{"pos": Vector2(700, 460),  "w": 200.0},
@@ -143,13 +165,16 @@ static func _warehouse_shipping() -> Dictionary:
 		"enemies": {
 			"patrol": [
 				Vector2(900, 600),
-				{"pos": Vector2(1900, 428), "face": -1},
+				{"pos": Vector2(1300, 418), "face": -1, "post": true},     # 거꾸로 흐르는 벨트를 내려다본다
+				{"pos": Vector2(1658, 600), "face": 1, "post": true},      # 둘째 추에 폭탄병이 깔리면 함께 쓰러진다
+				{"pos": Vector2(1900, 428), "face": -1, "post": true},
 				{"pos": Vector2(2400, 600), "face": -1},
 				{"pos": Vector2(2540, 600), "face": -1},
 			],
+			"bomber": [{"pos": Vector2(1700, 600), "face": 1, "post": true}],
 			"sniper": [Vector2(2640, 428)],
 			"shield": [{"pos": Vector2(1420, 600), "face": -1}],
-			"grenadier": [{"pos": Vector2(2680, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(2744, 600), "face": -1, "post": true}],   # 마지막 추의 바로 곁. 접속함을 끊어 두면 VEIL 이 맡는다
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1300, 410.0), Vector2(1955, 420.0)],
@@ -158,8 +183,8 @@ static func _warehouse_shipping() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"conveyors": [
-			{"x1": 600.0,  "x2": 1500.0, "dir": -1, "speed": 140.0},
-			{"x1": 1800.0, "x2": 2500.0, "dir": -1, "speed": 130.0},
+			{"x1": 600.0,  "x2": 1500.0, "dir": -1, "speed": 120.0},
+			{"x1": 1800.0, "x2": 2500.0, "dir": -1, "speed": 100.0},
 		],
 		"route_lines": [
 			# own_hint로 공통 게이트 힌트를 껐으므로, 거기에만 있던 "노란 선" 시각 안내를 이 줄이 흡수.
@@ -189,12 +214,20 @@ static func _freight_yard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		# 구덩이 건너편의 포탑이 승강대에 탄 요원을 노린다. 접속함은 이쪽 땅에서 구덩이 너머로 쏠 수 있다.
+		# 화물 추는 막 2에서 맡긴 판에만 보랏빛으로 깨어난다. 내리는 자리마다 하나씩 매달려 있고, 되찾으면 거기 서 있던 경비 위로 떨어진다.
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "gun", "at": Vector2(1204, 336), "box": Vector2(1204, 556), "look": PI,
+				"feed": [Vector2(2980, 34), Vector2(1230, 34), Vector2(1212, 50)], "rods": [1312.0, 1498.0, 1655.0, 1862.0, 2034.0, 2246.0, 2418.0], "with": [
+				{"what": "weight", "back": true, "weights": [1462.0, 2320.0], "high": 384.0}]},
+		],
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(1330, 300), "w": 150.0},   # 수직 리프트 상단 보너스 알코브
 		],
 		"moving_platforms": [
-			{"from": Vector2(800, 520), "to": Vector2(1120, 520), "w": 180.0, "cycle": 5.0, "phase": 0.0},
+			{"from": Vector2(800, 520), "to": Vector2(1064, 520), "w": 180.0, "cycle": 4.6, "phase": 0.0},
 			# 보너스 · 중앙 수직 리프트(지면→알코브). 선택(메인 동선 아님).
 			{"from": Vector2(1330, 580), "to": Vector2(1330, 340), "w": 130.0, "cycle": 4.5, "phase": 0.2},
 			{"from": Vector2(1660, 480), "to": Vector2(2040, 480), "w": 180.0, "cycle": 5.5, "phase": 0.35},
@@ -207,7 +240,9 @@ static func _freight_yard() -> Dictionary:
 				{"pos": Vector2(1370, 268), "face": 1, "post": true},   # 높은 칸의 보상을 지킨다
 				{"pos": Vector2(2390, 600), "face": -1},
 			],
-			"shield": [{"pos": Vector2(2270, 600), "face": -1}],   # 승강대에서 머리 위로 뛰어넘을 수 있다
+			# 내리는 자리에서 조금 떨어져 선다. 땅에 막 내린 요원을 밀치면(약 95px 밀린다) 가시 구덩이로 도로 떨어지므로, 밀려도 땅 위에 남을 만큼 물렸다.
+			# 추를 되찾으면 바로 머리 위에 매달려 있다
+			"shield": [{"pos": Vector2(2320, 600), "face": -1, "post": true, "range": 40.0}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1390, 270.0)],
@@ -228,15 +263,27 @@ static func _freight_relay() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		# 포탑의 접속함은 둘째 승강대에 탄 채로 앞을 쏘면 맞는다. 이어받으면 거치대의 저격수와 내리는 자리의 경비를 VEIL 이 맡는다.
+		# 추의 접속함은 막 2에서 추를 맡긴 판에만 있다. 추는 두 승강대 사이의 틈에 매달려 있어서, 되찾으면 기다리지 않고 딛고 건너는 디딤돌이 된다.
+		# 땅과 가까운 틈에는 매달지 않는다. 구덩이에 빠진 사람이 뛰어 나오려다 추의 밑면에 머리를 부딪힌다.
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "back": true, "box": Vector2(560, 556), "weights": [1330.0], "high": 384.0},
+			{"what": "gun", "at": Vector2(2100, 200), "box": Vector2(2100, 442), "look": PI,
+				"feed": [Vector2(3380, 34), Vector2(2126, 34), Vector2(2108, 50)], "rods": [2214.0, 2402.0, 2560.0, 2771.0, 2935.0]},
+		],
 		"no_spike_fallback": true,
 		"platforms": [
 			# 감시 저격 거치대 · 오르면 저격 정면 처치 + HP(리스크-리워드).
 			{"pos": Vector2(2200, 430), "w": 130.0},
 		],
 		"moving_platforms": [
-			# 릴레이 · 페리 1이 오른끝에 설 때 페리 2가 왼끝으로 들어온다(위상 0.0/0.5).
-			{"from": Vector2(700, 500),  "to": Vector2(1250, 500), "w": 170.0, "cycle": 5.5, "phase": 0.0},
-			{"from": Vector2(1400, 460), "to": Vector2(1950, 460), "w": 170.0, "cycle": 5.5, "phase": 0.5},
+			# 승강대 1이 오른쪽 끝에 설 때 승강대 2도 왼쪽 끝에 와 선다(위상 0.0 과 0.5, 주기는 같다).
+			# 둘 사이의 틈은 130px 이다. 추(1330)가 오르내릴 만큼은 벌어져 있고, 두 번 뛰면 넉넉히 건넌다. 170px 로 벌렸을 때는
+			# 뛰는 동안 두 승강대가 서로 멀어져서, 끝을 정확히 딛고 뛰어도 닿지 않았다(BotFerry 로 재서 알았다).
+			# 승강대 2는 485 보다 높이지 않는다. 거기서 두 번 뛰면 매달린 추의 밑면(바닥에서 384)에 머리를 부딪혀 구덩이로 떨어진다.
+			{"from": Vector2(700, 520),  "to": Vector2(1180, 520), "w": 170.0, "cycle": 5.6, "phase": 0.0},
+			{"from": Vector2(1480, 485), "to": Vector2(1830, 485), "w": 170.0, "cycle": 5.6, "phase": 0.5},
 			# 마무리 단일 페리.
 			{"from": Vector2(2400, 520), "to": Vector2(2680, 520), "w": 170.0, "cycle": 5.0, "phase": 0.3},
 		],
@@ -247,7 +294,7 @@ static func _freight_relay() -> Dictionary:
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(590, 600), "face": 1, "range": 40.0},
-				{"pos": Vector2(2310, 600), "face": -1},
+				{"pos": Vector2(2256, 600), "face": -1, "post": true, "range": 40.0},   # 내리는 자리를 지킨다. 다음 승강대의 밑으로는 들어가지 않는다
 			],
 			"sniper": [Vector2(2200, 398.0)],
 			"drone": [Vector2(1150, 230)],   # 첫 승강대를 기다리는 사람에게 온다. 기다리는 시간이 비지 않는다
@@ -272,17 +319,25 @@ static func _freight_gantry() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		# 둘째 칸과 같은 짜임이 길어진다. 포탑은 마지막 승강대의 끝에서 내리는 사람을 기다리고, 접속함은 그 승강대에 탄 채로 쏜다.
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "back": true, "box": Vector2(400, 556), "weights": [1180.0, 1930.0], "high": 384.0},
+			{"what": "gun", "at": Vector2(2690, 250), "box": Vector2(2690, 467), "look": PI,
+				"feed": [Vector2(3380, 34), Vector2(2716, 34), Vector2(2698, 50)], "rods": [2806.0, 2948.0]},
+		],
 		"no_spike_fallback": true,
 		"platforms": [
 			# 저격 크로스 거치대 2 · 구덩이 상공 좌/우에서 릴레이 동선을 교차로 조준.
-			{"pos": Vector2(1250, 380), "w": 120.0},
+			{"pos": Vector2(1340, 380), "w": 120.0},
 			{"pos": Vector2(2350, 400), "w": 120.0},
 		],
 		"moving_platforms": [
-			# 3연속 릴레이 · 위상 0.0/0.5/0.15로 "기다렸다 두 번 갈아타기"의 정점.
-			{"from": Vector2(550, 510),  "to": Vector2(1150, 510), "w": 170.0, "cycle": 5.5, "phase": 0.0},
-			{"from": Vector2(1300, 460), "to": Vector2(1900, 460), "w": 170.0, "cycle": 5.5, "phase": 0.5},
-			{"from": Vector2(2050, 510), "to": Vector2(2560, 510), "w": 170.0, "cycle": 5.0, "phase": 0.15},
+			# 셋을 잇달아 갈아탄다. 주기가 같고 앞의 것이 오른쪽 끝에 설 때마다 다음 것이 왼쪽 끝에 와 서므로, 때를 놓치지 않으면 멈추지 않고 건넌다.
+			# 주기가 서로 다르면(전에는 5.2 와 5.0) 만나는 때가 조금씩 어긋나서, 셋째 승강대를 1분 넘게 기다리는 판이 나온다.
+			{"from": Vector2(550, 520),  "to": Vector2(1030, 520), "w": 170.0, "cycle": 5.6, "phase": 0.0},
+			{"from": Vector2(1330, 485), "to": Vector2(1780, 485), "w": 170.0, "cycle": 5.6, "phase": 0.5},
+			{"from": Vector2(2080, 510), "to": Vector2(2540, 510), "w": 170.0, "cycle": 5.6, "phase": 0.0},
 		],
 		"route_lines": [
 		],
@@ -292,7 +347,7 @@ static func _freight_gantry() -> Dictionary:
 				{"pos": Vector2(2750, 600), "face": -1},
 				{"pos": Vector2(2830, 600), "face": -1},
 			],
-			"sniper": [Vector2(1250, 348.0), Vector2(2350, 368.0)],
+			"sniper": [Vector2(1340, 348.0), Vector2(2350, 368.0)],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1600, 430.0)],

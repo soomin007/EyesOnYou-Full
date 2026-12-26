@@ -31,7 +31,7 @@ static var cuts: int = 0                 # 끊은 매듭
 static var by_gun: int = 0               # 보스의 체력 가운데 총으로 깎은 몫. 나머지는 빼앗은 장치가 깎았다
 
 # 본편에서 여기까지 온 것처럼 판을 차린다. 시험 주소와 재는 도구가 쓰고, 방을 여는 것은 부르는 쪽이 한다. from 은 처음 열 장,
-# skills 는 기술의 이름과 단계, how 는 막 1의 끝에서 포탑과 열차를 VEIL 에게 맡겼는지(1) 끊었는지(2)이다. 0 이면 정하지 않은 것이다.
+# skills 는 기술의 이름과 단계, how 는 장치 다섯을 VEIL 에게 맡겼는지(1) 끊었는지(2)이다. 0 이면 정하지 않은 것이다.
 static func arm(from: int = 0, skills: Dictionary = {}, how: int = 0) -> void:
 	want = ""
 	falls = 0
@@ -46,7 +46,7 @@ static func arm(from: int = 0, skills: Dictionary = {}, how: int = 0) -> void:
 			GameState.add_skill(id)
 			GameState.player_level += 1
 	if how > 0:
-		GameState.hold(["gun", "train"], how)
+		GameState.hold(GameState.DEVICES, how)
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
 	GameState.veil_degraded = true           # 막 4부터 VEIL 의 화면은 무너져 있다

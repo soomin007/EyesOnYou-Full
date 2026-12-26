@@ -214,7 +214,8 @@ func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 			boxed = true
 			cornered = false
 	elif gap < want - GAP_SLACK and not cornered and not boxed:
-		cornered = not _fight_walk(-e.dir, p)
+		# 등 뒤의 턱은 뛰어넘지 않는다. 넘으면 요원과 높이가 달라져 도로 다가오고, 내려서면 또 물러서기를 끝없이 되풀이한다.
+		cornered = _walled(-e.dir) or not _fight_walk(-e.dir, p)
 	else:
 		e.velocity.x = 0.0
 
@@ -341,14 +342,18 @@ func _fight_walk(way: int, p: Node2D) -> bool:
 		return e.try_hop(way)
 	return true
 
-# 앞에 같은 쪽으로 가는 동료가 바싹 있으면 뒤에서 기다린다.
+# 앞에 같은 쪽으로 가는 동료가 바싹 있으면 뒤에서 기다린다. 뛰어넘으려는 턱 위에 동료가 서 있을 때도 밑에서 기다린다. 올라서면 둘이 한자리에 선다.
 func _friend_ahead(way: int) -> bool:
+	var below: bool = _walled(way)
 	for node in e.get_tree().get_nodes_in_group("enemy"):
 		var o := node as Enemy
 		if o == null or o == e or o.dead or not o.behavior.wakes:
 			continue   # 저격수나 교란기처럼 자리를 지키는 것 뒤에서는 기다리지 않는다
 		var ahead: float = (o.global_position.x - e.global_position.x) * float(way)
-		if ahead > 0.0 and ahead < FRIEND_GAP and absf(o.global_position.y - e.global_position.y) < LEVEL_DY:
+		var up: float = e.global_position.y - o.global_position.y
+		if ahead > 0.0 and ahead < FRIEND_GAP and absf(up) < LEVEL_DY:
+			return true
+		if below and ahead > 0.0 and ahead < FRIEND_GAP * 2.0 and up >= LEVEL_DY and up <= Enemy.HOP_CLEAR:
 			return true
 	return false
 

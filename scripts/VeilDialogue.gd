@@ -167,6 +167,22 @@ static func banded(neutral: String, warm: String = "") -> String:
 		return warm
 	return neutral
 
+# 방에서 하는 안내와 경고는 어느 단계에서나 짧은 보고이되, 가까운 사이에서는 시키는 말만 "-세요"로 바뀐다(docs/design/dialogue_voice.md 2절).
+# 따뜻한 줄을 따로 적지 않은 말도 자막에 뜰 때 여기를 거친다. 다른 언어에는 이런 구별이 없고 고친 글에는 번역도 없으므로 그대로 둔다.
+static func softened(line: String) -> String:
+	if Loc.lang != "ko" or GameState.veil_register_band() != "warm":
+		return line
+	return line.replace("십시오", "세요")
+
+# 요원이 끊기로 한 장치가 합선으로 터졌을 때. 막 4의 방(CutRoom)과 최종 보스전(FinalStage)이 한 판에 한 번 말한다.
+const KEPT: Dictionary = {
+	"gun": ["약속대로 저는 포탑에 손대지 않았습니다.", "약속대로 저는 포탑에 손대지 않았어요."],
+	"train": ["약속대로 저는 열차에 손대지 않았습니다.", "약속대로 저는 열차에 손대지 않았어요."],
+	"steam": ["약속대로 저는 증기에 손대지 않았습니다.", "약속대로 저는 증기에 손대지 않았어요."],
+	"spark": ["약속대로 저는 전기에 손대지 않았습니다.", "약속대로 저는 전기에 손대지 않았어요."],
+	"weight": ["약속대로 저는 화물 추에 손대지 않았습니다.", "약속대로 저는 화물 추에 손대지 않았어요."],
+}
+
 # 레벨업 fallback · 특정 추천(★)이 없을 때. 그래서 카드에 ★가 안 붙으니, 멘트도 "딱 집어줄 게
 # 없다 / 요원 선택을 따른다"로 일관되게(위치 참조 금지 · "두 번째" 같은 건 ★ 앵커가 없어 혼란).
 # 기본 = 중립 보고체, warm 밴드는 아래 _WARM 풀(어투 밴드 스윕).
@@ -239,7 +255,16 @@ static func get_act_entry_line(stage_index: int) -> String:
 
 # 지하철역에서 열차를 타고 온 다음의 첫 브리핑. 접속함을 두고 온 사람은 하역장에서 옛 VEIL 의 말을 들었고(scripts/cut/CutLine.gd), 끊은 사람은 듣지 못했다.
 # VEIL 은 제 회선에 무엇이 끼어든 것까지만 안다. 목소리의 주인은 막 3의 끝에서 드러난다.
+# 막 2의 승강장에서 온 다음(scripts/cut/CutDock.gd)도 같다. 거기에서 맡긴 것이 없으면 여느 브리핑을 한다.
 static func _off_the_train(stage_index: int) -> String:
+	if stage_index == GameState.act_start_stage(2) and not GameState.story_mode:
+		match GameState.dock_choice():
+			1 when int(GameState.held.get("train", 0)) == 1:
+				return banded("터널에서 그 잡음이 제 회선에 또 섞였습니다. 이번에는 막아 보려 했지만, 제 쪽에서는 막을 수가 없었습니다.", "터널에서 그 잡음이 제 회선에 또 섞였어요. 이번엔 막아 보려 했는데, 제 쪽에선 안 막히더라고요.")
+			1:
+				return banded("승강장에 남겨 두신 접속함에 정체 모를 신호가 끼어들려 했습니다. 장치는 아직 제가 맡고 있습니다.", "승강장에 남겨 두신 접속함에 정체 모를 신호가 끼어들려 했어요. 장치는 아직 제가 맡고 있고요.")
+			2:
+				return banded("승강장에서 끊으신 장치는 그대로 멈춰 있습니다. 누구도 다시 켜지 못했습니다.", "승강장에서 끊으신 장치는 그대로 멈춰 있어요. 누구도 다시 켜지 못했네요.")
 	if GameState.route_history.find("route_subway") != stage_index - 1:
 		return ""
 	match int(GameState.held.get("train", 0)):

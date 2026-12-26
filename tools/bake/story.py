@@ -4,6 +4,7 @@
     python tools/bake/story.py shoot drive [--only near,who] [--res 1] [--spp 1]     날것은 BAKE_RAW/<이름> 에
     python tools/bake/story.py view drive 그림.jpg [--none] [--crop x,y,w,h]
     python tools/bake/story.py pack drive
+    python tools/bake/story.py tiles <사진>     결말 표의 작은 그림 아홉(assets/baked/ending_tiles.webp)
 
 이름: drive(브리핑의 목표 카드), disposal_extract, disposal_destroy, disposal_conceal, disposal_leave(드라이브를 처리하는 화면)
       end_extract_hi, end_extract_lo, end_destroy_hi, end_destroy_lo, end_conceal_hi, end_conceal_lo, end_leave_hi, end_leave_lo, end_truth(결말)
@@ -20,6 +21,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -635,9 +637,20 @@ def cmd_pack(a: argparse.Namespace) -> int:
     return acts.bundle(MAKE[a.what](), home(a.what), 45_000 if a.what == "drive" else acts.MOST)
 
 
+def cmd_tiles(a: argparse.Namespace) -> int:
+    """결말 표(scripts/EndingBook.gd)의 작은 그림 아홉. python tools/map_shots.py run <폴더> --scene ui --only ending_tiles 가 찍은 것을 받는다."""
+    to = ROOT / "assets/baked/ending_tiles.webp"
+    Image.open(a.shot).convert("RGB").save(to, quality=86, method=6)
+    print(f"{to.relative_to(ROOT)} {to.stat().st_size} 바이트")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
+    t = sp.add_parser("tiles")
+    t.add_argument("shot")
+    t.set_defaults(fn=cmd_tiles)
     s = sp.add_parser("shoot")
     s.add_argument("what", choices=list(PAGES))
     s.add_argument("--only", default="")

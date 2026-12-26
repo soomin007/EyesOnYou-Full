@@ -109,7 +109,7 @@ func _ready() -> void:
 		add_child(PlaygroundOverlay.new())
 	if GameState.cards_due > 0:
 		_deal_cards.call_deferred()              # 카드를 미루던 자리에서 쓰러졌다가 돌아왔다
-	RoomPages.want(RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1))      # 웹에서는 노는 동안 다음 방의 그림을 받아 둔다
+	RoomPages.want(RoomPages.ahead())             # 웹에서는 노는 동안 다음 방의 그림을 받아 둔다
 	# 시야 역전 onset 멘트/연출은 이번 _ready에서 1회 소비 · 이후(재시도·다음 맵)엔 일반 degraded 처리.
 	GameState.veil_reversal_pending = false
 	# 정찰 보상 발동 안내(1회) · 강화가 조용히 켜지면 보상이 안 보인다. 효과는 VeilSight가 처리.
@@ -171,7 +171,7 @@ func _apply_bgm_for_current_route() -> void:
 	if StageHall.song != "":
 		BgmPlayer.play(StageHall.song)
 		return
-	var rid: String = GameState.current_route_id
+	var rid: String = GameState.current_route_id if GameState.dock_from == "" else GameState.dock_from      # 승강장에서는 지나온 곳의 곡이 이어진다
 	# 14-1 최종보스전 · 전용 트랙(Chrome Grit, 구 boss 슬롯 복권). confront(Violet Signal)는
 	# 막5 전체와 공유돼 고유성이 없었다(사용자 확인 2026-08-16, final_boss_rework §4-③).
 	if rid == "route_core_recovery":

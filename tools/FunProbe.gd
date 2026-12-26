@@ -112,7 +112,7 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> void:
 	GameState.start_main_game()
-	GameState.hold(["gun", "train"], int(OS.get_environment("HELD")))      # 1 맡긴 판, 2 끊은 판. 적지 않으면 정하지 않은 판
+	HeldPlan.from_env(_stage_index_for(route))
 	GameState.playthrough_count = int(OS.get_environment("FUN_PLAYS"))
 	# 플레이 습관은 판마다 새로 시작한다. 평소 봇은 이 기록을 읽어 적을 찾아가 잡을지 정하는데, 앞서 달리기 봇이 돈 판의 습관이
 	# 남아서 "싸우지 않는 사람"을 흉내 내며 지나갔다. 같은 방이 7초에 0대가 되기도 하고 30초에 9대가 되기도 했다.
@@ -276,6 +276,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		var one: Dictionary = snipers[id]
 		var did: String = "겨누지도 못함" if int(one["aims"]) == 0 else ("겨누기만 함" if int(one["shots"]) == 0 else "쏨")
 		print("[FUN] HIT %s:%d %s %d %d (저격수가 %s)" % [rid, seg, style, one["at"].x, one["at"].y, did])
+	for c in get_tree().get_nodes_in_group("veil_lamp"):
+		if c is DefenseCore:                  # 코어가 얼마나 얻어맞았는가. 요원이 맞은 수만 보면 이 방의 위험이 반만 보인다
+			print("[FUN] CORE %s:%d %s %d/%d" % [rid, seg, style, int((c as DefenseCore)._hp), int((c as DefenseCore).max_hp)])
 	if done == "TIME":
 		print("[FUN] STUCK %s:%d %s, %s" % [rid, seg, style, _who_is_left()])
 	bot.stop()

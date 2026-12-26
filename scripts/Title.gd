@@ -59,6 +59,9 @@ func _ready() -> void:
 	_set_state(STATE_MAIN)
 	# 폰(키보드 없음)용 디버그 잠금 해제. 좌상단 숨은 영역 연속 탭. _set_state 뒤에 추가해 최상위(입력 우선).
 	_build_debug_hotzone()
+	if EndingBook.back:
+		EndingBook.back = false
+		EndingBook.show(self)
 
 # ── 단계 ──────────────────────────────────────────────────
 
@@ -170,8 +173,8 @@ func _build_main() -> void:
 	# 이어하기. 저장된 진행(run.cfg)이나 연습장에 가느라 내려놓은 판이 있을 때만. 웹에서 닫았다 와도 스테이지 사이부터 재개.
 	if GameState.has_run():
 		big.append(_item("이어하기", UiKit.QUIET, lead, h, _on_continue_pressed))
-	# 기록 재진입(팔림프세스트). 완주 1회 이상 + 확정 스냅샷 보유 시에만 노출(그 전엔 숨김).
-	if GameState.playthrough_count >= 1 and GameState.has_any_confirmed_snapshot():
+	# 기록 재진입(팔림프세스트). 한 번이라도 끝까지 간 다음부터 보인다. 스토리 모드만 마친 사람에게는 막의 기록이 없지만, 본 결말의 표가 이 속에 있다.
+	if GameState.playthrough_count >= 1 and (GameState.has_any_confirmed_snapshot() or not GameState.endings_seen.is_empty()):
 		big.append(_item("기록 재진입", UiKit.QUIET, lead, h, _on_reentry_pressed))
 	small.append(_item("설정", UiKit.QUIET, fs, low, _on_settings_pressed))
 	if _has_news():

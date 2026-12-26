@@ -141,6 +141,7 @@ def judge(j: dict) -> dict:
     still = [p for p in seen if not p[3]]
     wide = m["world"][0]
     pits = [(a - 16.0, b + 16.0, y) for a, y, b in m["spikes"]]
+    pits += [(a, b, y) for a, y, b in m["pits"]]
     pits += [(e - 28.0, e + 28.0, y) for a, y, b in m["belts"] for e in (a, b)]      # 컨베이어의 두 끝은 게임이 덮개를 그린다
     got: dict = {"room": j["room"], "발앞": [], "틈": [], "길막이": [], "덩어리": [], "묻힘": buried(j), "floor": 99.0, "deck": 99.0}
 

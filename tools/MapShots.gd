@@ -81,7 +81,7 @@ func _collect_jobs() -> Array:
 			var cut: PackedStringArray = item.split(mark)
 			only[cut[0]] = (mark if mark == "!" else "") + cut[1] if cut.size() > 1 else ""
 	var jobs: Array = []
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
 		for seg in MapData.segment_count(rid):
@@ -112,7 +112,7 @@ func _shoot(j: Dictionary) -> void:
 	var rid: String = str(j["rid"])
 	var seg: int = int(j["seg"])
 	GameState.start_main_game()
-	GameState.hold(["gun", "train"], int(OS.get_environment("HELD")))      # 1 맡긴 판, 2 끊은 판. 적지 않으면 정하지 않은 판
+	HeldPlan.from_env(_stage_index_for(route))
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	GameState.seen_enemies = BestiaryData.all_ids()
 	if rid == NightRules.ROUTE or rid == NightRules.ALLEY:

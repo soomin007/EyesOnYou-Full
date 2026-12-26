@@ -19,7 +19,7 @@ func _ready() -> void:
 	var tight: int = 0
 	var over: int = 0
 	var ids: Array[String] = TRIALS.duplicate()
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		ids.append(str((r as Dictionary).get("id", "")))
 	for rid in ids:
 		for seg in MapData.segment_count(rid):

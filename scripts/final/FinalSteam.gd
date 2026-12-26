@@ -32,6 +32,7 @@ func build() -> void:
 	tail = 0.9
 	bite = 0.22
 	after = 0.7
+	short_t = 0.95
 	for s: float in [-1.0, 1.0]:
 		var k := FinalKnot.of(Vector2(46.0, 48.0))
 		k.position = VALVE if s < 0.0 else Vector2(1280.0 - VALVE.x, VALVE.y)
@@ -110,7 +111,7 @@ func wane(delta: float) -> void:
 	for i in 5:
 		if not _own.has(i):
 			force[i] = move_toward(force[i], 0.0, delta * 6.0)
-	_jet = move_toward(_jet, 1.0 if st == S.STRIKE and t < bite + 0.35 else 0.0, delta * 9.0)
+	_jet = move_toward(_jet, 1.0 if st == S.STRIKE and not kept and t < bite + 0.35 else 0.0, delta * 9.0)
 
 func settle(delta: float) -> void:
 	wane(delta)
@@ -145,7 +146,7 @@ func _process(delta: float) -> void:
 			_own.erase(i)
 	_run += delta
 	for i in _wheel.size():                   # 김이 새기 시작하면 손잡이가 열리고, 잦아들면 되돌아 잠긴다
-		var mine: bool = side == (-1 if i == 0 else 1)
+		var mine: bool = side == (-1 if i == 0 else 1) and not (kept and taken())
 		var open_k: float = 1.0 if mine and st in [S.PULSE, S.ACT, S.TAKEN, S.STRIKE] and (st != S.PULSE or t > FLOW) else 0.0
 		_turn[i] = move_toward(_turn[i], open_k, delta * 1.5)
 		_wheel[i].rotation = smoothstep(0.0, 1.0, _turn[i]) * TAU * 1.25 * (1.0 if i == 0 else -1.0)

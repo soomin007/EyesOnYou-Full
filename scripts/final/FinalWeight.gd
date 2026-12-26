@@ -43,6 +43,7 @@ func build() -> void:
 	tail = 0.9
 	bite = 0.62
 	after = 0.8
+	short_t = 0.95
 	for i in 2:
 		var k := FinalKnot.of(BODY, true)
 		k.position = Vector2(XS[i], HANG + BODY.y * 0.5)
@@ -132,7 +133,7 @@ func halt() -> void:
 
 # 쉬는 자리로 돌아간다. VEIL 이 쥔 동안에는 VEIL 이 정한 대로 움직인다.
 func wane(delta: float) -> void:
-	if st == S.STRIKE:
+	if st == S.STRIKE and not kept:
 		var up: float = bite - 0.16
 		if t < up:
 			_raise(_i(), lerpf(tops[_i()], 300.0, 1.0 - exp(-14.0 * delta)))
@@ -169,7 +170,8 @@ func land(_h: FinalHand) -> void:
 
 # 바깥쪽 갈고리가 깔린 집게는 안쪽으로 빠져나온다.
 func after_bite() -> void:
-	hand.drag(Vector2(-720.0 * float(side), 0.0))
+	if not kept:
+		hand.drag(Vector2(-720.0 * float(side), 0.0))
 
 func fire_at(at: Vector2) -> bool:
 	if gone or _own >= 0:

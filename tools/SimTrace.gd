@@ -20,6 +20,8 @@ var _frames: int = 900
 var _every: int = 6
 
 func _ready() -> void:
+	if OS.get_environment("SHOT_TOUCH") == "1":
+		OrientationGuard.set("_touch_cached", 1)   # 폰에서 보이는 대로 찍는다(MapShots 와 같다)
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = 1000   # 모든 노드가 움직인 뒤에 적는다
@@ -43,7 +45,7 @@ func _run() -> void:
 		si = int(shard[0])
 		sn = maxi(1, int(shard[1]))
 	var k: int = 0
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
 		for seg in MapData.segment_count(rid):
@@ -77,7 +79,7 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	GameState.start_main_game()
-	GameState.hold(["gun", "train"], int(OS.get_environment("HELD")))      # 1 맡긴 판, 2 끊은 판. 적지 않으면 정하지 않은 판
+	HeldPlan.from_env(_stage_index_for(route))
 	GameState._habits = PlaystyleProfile.new()      # 앞 방에서 싸운 버릇을 봇이 읽지 않게 한다. 방의 차례만 달라져도 기록이 어긋났다(2026-12-26)
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
@@ -92,6 +94,9 @@ func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	var film: String = OS.get_environment("TRACE_FILM")
 	if film != "":
 		film = "%s/%s_%d" % [film, rid, seg]
+		# 이 도구는 세계가 멈춰도 돈다. 하트가 잠기는 장면이 열리면 요원이 그 뒤에서 계속 움직이는 필름이 되므로 이미 본 것으로 둔다.
+		GameState.rival_lock_beat4_shown = true
+		GameState.rival_lock_beat5_shown = true
 		_as_newcomer(film)
 	seed(SEED)
 	if OS.get_environment("TRACE_SOLID") == "1":

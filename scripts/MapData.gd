@@ -216,6 +216,7 @@ static func _layout_raw(route_id: String) -> Dictionary:
 		"route_control_corridor": return MapsFacility._control_corridor()
 		# 지하철
 		"route_subway": return MapsSubway._subway()
+		"route_dock": return MapsSubway._dock()                   # 막 2의 마지막 장소에 이어지는 승강장. 지도에 나오지 않는다(GameState.enter_dock)
 		"route_subway_old": return MapsSubway._subway_old()      # 갈림길에 나오지 않는다. 시험판이 빌려 쓰고, 막 4에서 다시 쓰려고 빼 두었다
 		# 위험 시설
 		"route_testing_grounds": return MapsHazard._testing_grounds()

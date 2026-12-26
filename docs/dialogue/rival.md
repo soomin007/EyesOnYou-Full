@@ -99,6 +99,12 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 | 뽑은 포탑의 전기가 팔을 부러뜨린 뒤 | VEIL | 높음 | 약속대로 저는 포탑에 손대지 않았어요. | I kept my promise. I never touched that turret. |
 | 뽑은 신호함의 전기가 팔을 부러뜨린 뒤 | VEIL | 낮음과 중간 | 약속대로 저는 열차에 손대지 않았습니다. | As promised, I didn't touch the train. |
 | 뽑은 신호함의 전기가 팔을 부러뜨린 뒤 | VEIL | 높음 | 약속대로 저는 열차에 손대지 않았어요. | I kept my promise. I never touched that train. |
+| 뽑은 증기의 전기가 팔을 부러뜨린 뒤 | VEIL | 낮음과 중간 | 약속대로 저는 증기에 손대지 않았습니다. | As promised, I didn't touch the steam. |
+| 뽑은 증기의 전기가 팔을 부러뜨린 뒤 | VEIL | 높음 | 약속대로 저는 증기에 손대지 않았어요. | I kept my promise. I never touched the steam. |
+| 뽑은 전기 단자가 팔을 부러뜨린 뒤 | VEIL | 낮음과 중간 | 약속대로 저는 전기에 손대지 않았습니다. | As promised, I didn't touch the electricity. |
+| 뽑은 전기 단자가 팔을 부러뜨린 뒤 | VEIL | 높음 | 약속대로 저는 전기에 손대지 않았어요. | I kept my promise. I never touched the electricity. |
+| 뽑은 화물 추의 전기가 팔을 부러뜨린 뒤 | VEIL | 낮음과 중간 | 약속대로 저는 화물 추에 손대지 않았습니다. | As promised, I didn't touch the weights. |
+| 뽑은 화물 추의 전기가 팔을 부러뜨린 뒤 | VEIL | 높음 | 약속대로 저는 화물 추에 손대지 않았어요. | I kept my promise. I never touched the weights. |
 
 ### 가짜 클리어 화면
 
