@@ -562,7 +562,7 @@ func _open_dark(again: bool) -> void:
 			return
 	if falling:
 		return
-	say("draw", VeilDialogue.banded("발판은 제가 선으로 표시했습니다. 조준은 맡기고 쏘기만 하십시오.", "발판은 제가 선으로 표시했어요. 조준은 맡기고 쏘기만 하세요."), 3.2)
+	say("draw", VeilDialogue.banded("발판은 제가 선으로 표시했습니다. 조준은 제가 할 테니 쏘기만 하십시오.", "발판은 제가 선으로 표시했어요. 조준은 제가 할 테니 쏘기만 하세요."), 3.2)
 	if not await rest(2.4 if not again else 0.7):
 		return
 	scene = false

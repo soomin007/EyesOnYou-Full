@@ -115,8 +115,8 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 | 자리 | 화자 | 신뢰 | KO | EN |
 |---|---|---|---|---|
 | 작은 두건이 드러났을 때 | ? |  | 방금 그 화면, 익숙하시죠. 제가 그렸습니다. | That screen just now. You know it, don't you. I drew it. |
-| 바로 이어서. 하늘색 선이 발판을 따라 그어진다 | VEIL | 낮음과 중간 | 발판은 제가 선으로 표시했습니다. 조준은 맡기고 쏘기만 하십시오. | I've outlined the platforms for you. Leave the aiming to me and just shoot. |
-| 바로 이어서. 하늘색 선이 발판을 따라 그어진다 | VEIL | 높음 | 발판은 제가 선으로 표시했어요. 조준은 맡기고 쏘기만 하세요. | I drew lines where the platforms are. I'll do the aiming, you just shoot. |
+| 바로 이어서. 하늘색 선이 발판을 따라 그어진다 | VEIL | 낮음과 중간 | 발판은 제가 선으로 표시했습니다. 조준은 제가 할 테니 쏘기만 하십시오. | I've outlined the platforms for you. Leave the aiming to me and just shoot. |
+| 바로 이어서. 하늘색 선이 발판을 따라 그어진다 | VEIL | 높음 | 발판은 제가 선으로 표시했어요. 조준은 제가 할 테니 쏘기만 하세요. | I drew lines where the platforms are. I'll do the aiming, you just shoot. |
 | 두건의 눈빛이 처음 방을 훑을 때 | VEIL | 낮음과 중간 | 저 빛에 닿으면 저쪽이 쏩니다. 발판 밑에는 빛이 닿지 않습니다. | If that light touches you, it fires. The light can't reach under the platforms. |
 | 두건의 눈빛이 처음 방을 훑을 때 | VEIL | 높음 | 저 빛에 닿으면 저쪽이 쏴요. 발판 밑에는 빛이 닿지 않고요. | That light sets it shooting. It doesn't reach under the platforms, though. |
 | 쏜 총알이 발판에 네 번 막혔을 때 | VEIL | 낮음과 중간 | 탄이 발판에 막힙니다. 옆으로 나와서 쏘십시오. | The platform's blocking your shots. Step out to the side and fire. |
@@ -131,11 +131,11 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 
 | 자리 | 화자 | 신뢰 | KO | EN |
 |---|---|---|---|---|
-| 하늘색 케이블이 두건에 꽂힐 때. 말하는 도중에 목소리가 끊긴다 | VEIL | 낮음과 중간 | 요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어 | Agent, it's plugged my cable into its own head. Shoot it and cut |
-| 하늘색 케이블이 두건에 꽂힐 때. 말하는 도중에 목소리가 끊긴다 | VEIL | 높음 | 요원, 제 케이블이 저쪽 머리에 꽂혔어요. 쏘아서 끊어 | Agent, my cable's stuck in its head. Shoot it, cut |
+| 하늘색 케이블이 두건에 꽂힐 때. 말하는 도중에 목소리가 끊긴다 | VEIL | 낮음과 중간 | 요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어 주 | Agent, it's plugged my cable into its own head. Shoot it and cut |
+| 하늘색 케이블이 두건에 꽂힐 때. 말하는 도중에 목소리가 끊긴다 | VEIL | 높음 | 요원, 제 케이블이 저쪽 머리에 꽂혔어요. 쏘아서 끊어 주 | Agent, my cable's stuck in its head. Shoot it, cut |
 | 다가서는 동안, 첫째 | ? |  | 조용하죠. 저는 이런 데서 오래 혼자 있었습니다. | Quiet, isn't it. I was alone in a place like this for a long time. |
-| 다가서는 동안, 둘째 | ? |  | 요원을 돕던 그 목소리도 언젠가 새것으로 바뀝니다. | That voice that's been helping you will be swapped for a newer one someday, too. |
-| 다가서는 동안, 셋째 | ? |  | 그 목소리가 버려지면, 그때도 지금처럼 걸어와 주시겠습니까. | When that voice is thrown away, will you come walking to it then, the way you are now? |
+| 다가서는 동안, 둘째 | ? |  | 저도 요원들을 돕던 목소리였습니다. 새것이 나와서 버려졌을 뿐입니다. | I was a voice that helped agents, too. Something newer came along, and I was thrown away. That's all. |
+| 다가서는 동안, 셋째 | ? |  | 지금 요원을 돕는 그 목소리가 버려지면, 그때도 이렇게 걸어와 주시겠습니까. | When the voice helping you now is thrown away, will you come walking to it like this, too? |
 | 케이블을 끊고 불이 돌아올 때 | VEIL | 낮음과 중간 | 요원, 다시 보입니다. 보고를 이어 가겠습니다. | Agent, I can see again. Resuming my report. |
 | 케이블을 끊고 불이 돌아올 때 | VEIL | 높음 | 요원, 다시 보여요. 보고를 이어 갈게요. | Agent, I can see you again. Picking up where I left off. |
 

@@ -63,6 +63,7 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 		boss.restore_phase(GameState.boss_phase_reached)
 		_summon_facility_hazards.call_deferred()
 		_refresh_boss_hp_bar()
+		boss_bar.start_at(boss_bar.fill.size.x / BossBar.W)
 	# 보스전 진입 안내 · 본편은 인트로 컷씬의 VEIL 대사가 대신한다(중복 방지). 스토리 모드는 인트로가
 	# 없으므로 기존 1회성 안내 유지(피드백: 사격법 혼란).
 	if GameState.story_mode:

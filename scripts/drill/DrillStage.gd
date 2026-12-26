@@ -121,7 +121,7 @@ func open_room() -> bool:
 	_bar = BossBar.of("SENTINEL", Color(1.0, 0.62, 0.58), Color(0.95, 0.30, 0.30), marks)
 	host.hud.strip.add_child(_bar)
 	host.hud.strip.move_child(_bar, 0)
-	_bar.fill.size.x = BossBar.W * float(boss.hp) / float(DrillRun.TOUGH)
+	_bar.start_at(float(boss.hp) / float(DrillRun.TOUGH))
 	if DrillRun.at == 0 and DrillRun.falls == 0 and DrillRun.secs == 0.0:
 		BgmPlayer.seek_current(25.0)              # 이 곡의 앞 25초는 조용한 쌓기다. 바로 싸우므로 건너뛴다
 	_trim_hud()
