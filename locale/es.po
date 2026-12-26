@@ -1257,77 +1257,77 @@ msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 
 msgstr "Esa insignia no es de esta instalación. El que la lleva recibe órdenes de otra parte. Tenga cuidado."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:686
+#: GameInfo.gd:695
 msgid "공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요."
 msgstr "Saltar otra vez en el aire da más altura. Con el doble salto se llega a las plataformas altas."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:687
+#: GameInfo.gd:696
 msgid "적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다."
 msgstr "Un signo de exclamación sobre un enemigo indica alerta. Por la espalda es posible acercarse sin que se entere."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:688
+#: GameInfo.gd:697
 msgid "대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다."
 msgstr "Al iniciar un impulso no se recibe daño. Si se usa justo cuando llega una bala, se pasa a través de ella."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:689
+#: GameInfo.gd:698
 msgid "적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다."
 msgstr "No hace falta acabar con todos los enemigos. En la mayoría de las salas basta con llegar a la salida."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:690
+#: GameInfo.gd:699
 msgid "방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요."
 msgstr "Los guardias con escudo paran los disparos de frente. Mejor por la espalda, o con un explosivo."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:691
+#: GameInfo.gd:700
 msgid "가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다."
 msgstr "Abatir a un enemigo de cerca da un fragmento de vida. Con cuatro se recupera un corazón."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:692
+#: GameInfo.gd:701
 msgid "적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다."
 msgstr "Un impulso justo antes de que llegue un ataque enemigo ralentiza el tiempo un momento y da un fragmento de vida."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:693
+#: GameInfo.gd:702
 msgid "저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다."
 msgstr "Cuando la línea del francotirador se vuelve blanca, dispara. Saltar o bajar de la plataforma lo hace fallar."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:694
+#: GameInfo.gd:703
 msgid "드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "Los drones no suben detrás de quien salta. Conviene apartarse, igualar su altura con un doble salto y disparar."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:695
+#: GameInfo.gd:704
 msgid "방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요."
 msgstr "Tras su empujón, el guardia con escudo queda al descubierto: hay que esquivarlo y disparar enseguida."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:696
+#: GameInfo.gd:705
 msgid "레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다."
 msgstr "Al subir de nivel, la carta marcada \"VEIL recomienda\" es una habilidad que va bien en la ruta actual."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:697
+#: GameInfo.gd:706
 msgid "쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요."
 msgstr "Al disparar se avanza más despacio. Para moverse rápido, conviene dejar de disparar un momento."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:698
+#: GameInfo.gd:707
 msgid "체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다."
 msgstr "Con la salud al máximo se guardan hasta cuatro fragmentos de vida, que se usan solos al recibir daño."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:699
+#: GameInfo.gd:708
 msgid "활강은 점프를 누르고 있는 동안만 이어집니다. 손을 떼면 바로 떨어집니다."
 msgstr "El planeo dura mientras se mantiene pulsado el salto. Al soltarlo, la caída es inmediata."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:700
+#: GameInfo.gd:709
 msgid "결말은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요."
 msgstr "Hay más de un final. Hacer otra cosa con el disco lleva a uno distinto."
 
@@ -5994,10 +5994,10 @@ msgstr "Mando Xbox"
 #: settings/SettingsKeybindTab.gd:64
 msgid ""
 "칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.\n"
-"칸에 없는 %s와 위쪽 화살표(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)도 쓸 수 있습니다."
+"칸에 적혀 있지 않아도 위 방향키(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)은 쓸 수 있습니다."
 msgstr ""
 "Para cambiar una tecla, pulsar su casilla y luego la nueva tecla o un botón del ratón.\n"
-"Aunque no aparezcan, también sirven %s y flecha arriba (saltar), clic izquierdo (disparar), Shift (impulso) y clic derecho (habilidad)."
+"Aunque no aparezcan, también sirven flecha arriba (saltar), clic izquierdo (disparar), Shift (impulso) y clic derecho (habilidad)."
 
 #. 설정의 조작법 탭. 행동 이름과 키, 마우스, 패드 단추 이름(짧게)
 #: settings/SettingsKeybindTab.gd:65

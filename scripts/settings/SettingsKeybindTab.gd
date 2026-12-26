@@ -61,7 +61,7 @@ func _init() -> void:
 		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(pad)
 
-	v.add_child(SettingsWidgets.note(Loc.t("칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.\n칸에 없는 %s와 위쪽 화살표(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)도 쓸 수 있습니다.") % KeyNames.of(KEY_Z)))
+	v.add_child(SettingsWidgets.note("칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.\n칸에 적혀 있지 않아도 위 방향키(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)은 쓸 수 있습니다."))
 	_reset_btn = SettingsWidgets.button("기본값으로 되돌리기")
 	_reset_btn.pressed.connect(reset_to_default)
 	v.add_child(_reset_btn)
@@ -285,7 +285,7 @@ func _apply_default_keybindings() -> void:
 	var defaults := {
 		"move_left":  [["key", KEY_A], ["key", KEY_LEFT], ["pad", JOY_BUTTON_DPAD_LEFT], ["axis", JOY_AXIS_LEFT_X, -1.0]],
 		"move_right": [["key", KEY_D], ["key", KEY_RIGHT], ["pad", JOY_BUTTON_DPAD_RIGHT], ["axis", JOY_AXIS_LEFT_X, 1.0]],
-		"jump":       [["key", KEY_W], ["key", KEY_SPACE], ["key", KEY_Z], ["key", KEY_UP], ["pad", JOY_BUTTON_A]],
+		"jump":       [["key", KEY_SPACE], ["key", KEY_Z], ["key", KEY_UP], ["pad", JOY_BUTTON_A]],
 		"attack":     [["key", KEY_J], ["key", KEY_X], ["mouse", MOUSE_BUTTON_LEFT], ["pad", JOY_BUTTON_X], ["axis", JOY_AXIS_TRIGGER_RIGHT, 1.0]],
 		"dash":       [["key", KEY_K], ["key", KEY_C], ["key", KEY_SHIFT], ["pad", JOY_BUTTON_B], ["pad", JOY_BUTTON_RIGHT_SHOULDER]],
 		"skill":      [["key", KEY_L], ["key", KEY_V], ["mouse", MOUSE_BUTTON_RIGHT], ["pad", JOY_BUTTON_Y]],

@@ -452,7 +452,7 @@ func controls_hint_line() -> String:
 		stop += "/P"
 	return Loc.t("%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지") % [
 		action_label("move_left", "A"), action_label("move_right", "D"),
-		action_label("jump", "W"), action_label("move_down", "S"),
+		action_label("jump", "Space"), action_label("move_down", "S"),
 		action_label("attack", "J"), action_label("dash", "K"),
 		action_label("skill", "L"), stop]
 

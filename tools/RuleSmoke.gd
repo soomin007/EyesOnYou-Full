@@ -106,7 +106,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
 var fails: int = 0
 
@@ -3055,7 +3055,7 @@ func _key_guide_case() -> void:
 		InputMap.action_add_event("attack", e)
 	await _tap_key(KEY_D)
 	said = GameState.controls_hint_line()
-	_check("A 와 D 로 움직이면 되돌아온다", said.begins_with("A/D : 이동   W : 점프   S : 내려가기   J : 사격   K : 대시   L : 스킬"), said)
+	_check("A 와 D 로 움직이면 되돌아온다", said.begins_with("A/D : 이동   Space : 점프   S : 내려가기   J : 사격   K : 대시   L : 스킬"), said)
 	stage.queue_free()
 	await get_tree().process_frame
 	await _tap_key(KEY_LEFT)
@@ -3070,7 +3070,7 @@ func _key_guide_case() -> void:
 		first[str((RouteData.get_route_pool_for_stage(0)[0] as Dictionary).get("id", ""))] = true
 	_check("첫 지도에서는 VEIL 이 권하는 길이 골라져 있다", first.keys() == [str(map.get("recommended_id"))], str(first.keys()))
 	for when in ["지도가 뜨자마자", "지도에 초점이 온 뒤에"]:
-		for code in [KEY_SPACE, KEY_Z, KEY_W, KEY_UP]:
+		for code in [KEY_SPACE, KEY_Z, KEY_UP]:
 			await get_tree().create_timer(0.02).timeout
 			await _tap_key(code)
 			var lit: bool = is_instance_valid(map) and (map.get("_hint") as Control).scale.x > 1.01
@@ -3092,6 +3092,58 @@ func _tap_key(code: Key) -> void:
 		Input.parse_input_event(e)
 		await get_tree().process_frame
 		await get_tree().process_frame
+
+# 점프에는 키가 여럿 묶여 있다. 하나를 누르고 있는 채로 다른 키를 눌러도 뛰어야 한다. 전에는 W 를 누른 채 누른 Space 가 먹지 않았다(2026-12-26 사용자).
+func _two_keys_case() -> void:
+	var stage: Node = await _boot("route_subway", 2, Callable(), 0)
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	p.clear_protect = true
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Node).queue_free()
+	await get_tree().create_timer(0.6).timeout
+	var hold: InputEventKey = _key(KEY_UP)
+	hold.pressed = true
+	Input.parse_input_event(hold)
+	await get_tree().create_timer(0.1).timeout
+	_check("위 방향키로 뛴다", p.velocity.y < 0.0, str(p.velocity.y))
+	await get_tree().create_timer(1.2).timeout
+	_check("누르고 있어도 저절로 다시 뛰지 않는다", p.is_on_floor())
+	await _press_once(KEY_SPACE)
+	_check("위 방향키를 누른 채 Space 를 눌러도 뛴다", not p.is_on_floor() and p.velocity.y < 0.0, str(p.velocity.y))
+	_check("한 번 누르면 한 번만 뛴다", p.jumps_used == 1, str(p.jumps_used))
+	var up: InputEventKey = _key(KEY_UP)
+	up.pressed = false
+	Input.parse_input_event(up)
+	await get_tree().create_timer(1.4).timeout
+	await _press_once(KEY_W)
+	_check("W 는 점프가 아니다", p.is_on_floor(), str(p.velocity.y))
+	# W 를 뺀 것은 저장된 파일에도 미친다. 스스로 고친 배정은 그대로 둔다.
+	var path_was: String = SettingsStore.path
+	SettingsStore.path = "user://smoke_keys.cfg"
+	for was in [[KEY_W, KEY_SPACE, KEY_Z, KEY_UP], [KEY_W, KEY_X], [KEY_E, KEY_W, KEY_Z], [KEY_W]]:
+		var cf := ConfigFile.new()
+		cf.set_value("meta", "version", 4)
+		cf.set_value("input", "jump", (was as Array).map(func(c: int) -> Dictionary: return {"type": "key", "code": c}))
+		SaveFile.write(cf, SettingsStore.path)
+		SettingsStore.load_settings()
+		var w: InputEventKey = _key(KEY_W)
+		var stays: bool = (was as Array)[0] != KEY_W or (was as Array).size() == 1
+		_check("저장된 배정 %s 에서 W 는 %s" % [str((was as Array).map(OS.get_keycode_string)), "남는다" if stays else "빠진다"],
+			InputMap.event_is_action(w, "jump") == stays and InputMap.action_get_events("jump").size() == (was as Array).size() - (0 if stays else 1))
+	SaveFile.erase(SettingsStore.path)
+	SettingsStore.path = path_was
+	InputMap.load_from_project_settings()
+	stage.queue_free()
+	await get_tree().process_frame
+
+func _press_once(code: Key) -> void:
+	for down in [true, false]:
+		var e: InputEventKey = _key(code)
+		e.pressed = down
+		Input.parse_input_event(e)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		await get_tree().physics_frame
 
 # ㊻ VEIL 이 말로 알리는 방향. 8월 15일부터 12월 24일까지 거리 조건 둘이 어긋나 한 번도 나오지 않았는데, 나오는지 세는 검사가 없어 아무도 몰랐다.
 # 앞에서 오는 적은 곧 눈에 들어오니 말하지 않고, 등 뒤와 위아래의 적만 한 번씩 말한다.

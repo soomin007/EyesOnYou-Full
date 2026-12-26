@@ -248,7 +248,30 @@ func fall(delta: float) -> void:
 	gliding = false
 	velocity.y = 0.0 if is_on_floor() else minf(velocity.y + GRAVITY * delta, MAX_FALL_SPEED)
 
+# 한 동작에 키가 여럿 묶여 있다. 그 가운데 하나를 누르고 있는 동안에는 다른 키를 눌러도 엔진이 새로 누른 것으로 치지 않는다.
+# 그래서 점프가 W 와 Space 에 함께 묶여 있을 때, W 에 손가락을 얹은 채 Space 를 누르면 점프가 나가지 않았다(2026-12-26 사용자).
+# 그렇게 누른 것을 여기에 적어 다음 틱에 함께 센다.
+const TAPS: Array[StringName] = [&"jump", &"dash", &"skill"]
+var _held: Dictionary = {}               # 지난 틱에 눌려 있던 동작
+var _again: Array[StringName] = []       # 이미 눌려 있는 동작의 다른 키를 새로 누른 것
+
+func _input(event: InputEvent) -> void:
+	if not is_physics_processing() or event is InputEventMouseMotion or event is InputEventJoypadMotion:
+		return   # 패드의 스틱과 방아쇠는 조금만 움직여도 누른 것으로 또 들어온다
+	for act in TAPS:
+		if _held.get(act) == true and event.is_action_pressed(act) and not _again.has(act):
+			_again.append(act)
+
+func _tapped(act: StringName) -> bool:
+	return Input.is_action_just_pressed(act) or _again.has(act)
+
 func _physics_process(delta: float) -> void:
+	_step(delta)
+	_again.clear()
+	for act in TAPS:
+		_held[act] = Input.is_action_pressed(act)
+
+func _step(delta: float) -> void:
 	if leaving != null:
 		_tick_timers(delta)
 		dash_timer = 0.0
@@ -446,7 +469,7 @@ func _handle_input(delta: float) -> void:
 
 	# 점프 입력은 버퍼에 기억해 두고 매 프레임 소비를 시도(jump buffer). 착지 직전 입력도
 	# 착지 순간 발동하고, coyote 윈도우 안이면 가장자리 이탈 직후에도 지상 점프가 나간다.
-	if Input.is_action_just_pressed("jump"):
+	if _tapped(&"jump"):
 		_jump_buffer_t = JUMP_BUFFER_TIME
 	if _jump_buffer_t > 0.0:
 		_jump_buffer_t = maxf(_jump_buffer_t - delta, 0.0)
@@ -464,13 +487,13 @@ func _handle_input(delta: float) -> void:
 		# 공격 · 꾹 누르면 쿨다운마다 자동 연발. _try_attack이 cd 체크해 자체 무시.
 		elif Input.is_action_pressed("attack"):
 			_try_attack()
-		if Input.is_action_just_pressed("dash"):
+		if _tapped(&"dash"):
 			_try_dash()
 		# 폭발(explosive) = 수류탄 투척: 홀드로 사거리 차징 → 놓으면 투척(궤도 미리보기).
 		if NightRules.on:
 			_night_button(delta)
 		elif GameState.get_skill_tier("explosive") > 0:
-			if Input.is_action_just_pressed("skill"):
+			if _tapped(&"skill"):
 				_begin_grenade_charge()
 			elif _charging and Input.is_action_pressed("skill"):
 				_grenade_charge = minf(_grenade_charge + delta / GRENADE_CHARGE_TIME, 1.0)
@@ -492,10 +515,10 @@ func _handle_input(delta: float) -> void:
 # 폭발물이 없으면 길게 누를 까닭이 없으므로 누르는 순간에 켜진다. 시험판의 요원도 그렇다.
 func _night_button(delta: float) -> void:
 	if NightRules.trial or GameState.get_skill_tier("explosive") == 0:
-		if Input.is_action_just_pressed("skill"):
+		if _tapped(&"skill"):
 			NightRules.stage.flip_torch()
 		return
-	if Input.is_action_just_pressed("skill"):
+	if _tapped(&"skill"):
 		_press_t = 0.0
 	if Input.is_action_pressed("skill"):
 		if _press_t >= 0.0:

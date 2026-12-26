@@ -25,7 +25,9 @@ const _LEGACY_WINDOW_SIZES: Array[Vector2i] = [
 # v3 (현): v2 + joy_button/joy_motion 타입 · 게임패드 매핑 보존
 # 구 버전 cfg 로드 시 input 섹션은 무시 (project.godot 기본값 유지), 다음 저장에서 v3로 전환
 
-const SETTINGS_VERSION: int = 4  # 4: 키 기본배열 개편(JKL+ZXC+화살표). 구 cfg 키바인드 무효화→새 기본 적용.
+const SETTINGS_VERSION: int = 5
+const KEYS_SINCE: int = 4          # 이보다 앞선 파일의 키 배정은 버린다. 4 에서 기본 배열을 새로 짰다(JKL, ZXC, 화살표)
+const NO_W_SINCE: int = 5          # 여기서부터 점프의 기본 키에 W 가 없다. 앞선 파일에서도 한 번 뺀다
 
 static func load_settings() -> void:
 	var cf: ConfigFile = SaveFile.read(path)
@@ -70,7 +72,7 @@ static func load_settings() -> void:
 		var legacy_i: int = int(cf.get_value("display", "window_size_index", -1))
 		if legacy_i >= 0 and legacy_i < _LEGACY_WINDOW_SIZES.size():
 			GameState.window_size_index = maxi(GameState.WINDOW_SIZES.find(_LEGACY_WINDOW_SIZES[legacy_i]), 1)
-	if version < SETTINGS_VERSION:
+	if version < KEYS_SINCE:
 		# 구 스키마 · 키바인드 폐기, project.godot + Main.gd 기본값 유지
 		return
 	for action in KEYBIND_ACTIONS:
@@ -79,6 +81,8 @@ static func load_settings() -> void:
 		var stored: Array = cf.get_value("input", action, [])
 		if stored.size() == 0:
 			continue
+		if version < NO_W_SINCE and action == "jump":
+			stored = _without_w(stored)
 		InputMap.action_erase_events(action)
 		for entry in stored:
 			if not (entry is Dictionary):
@@ -104,6 +108,13 @@ static func load_settings() -> void:
 				ev4.axis = int(d.get("axis", 0))
 				ev4.axis_value = float(d.get("value", 1.0))
 				InputMap.action_add_event(action, ev4)
+
+# 옛 기본값의 W 는 첫 칸에 있었다. 첫 칸의 W 만 빼므로, 다른 칸에 스스로 넣은 W 는 남는다. 점프할 키가 W 하나뿐이면 그대로 둔다.
+static func _without_w(stored: Array) -> Array:
+	var keys: Array = stored.filter(func(d: Variant) -> bool: return d is Dictionary and str((d as Dictionary).get("type", "")) == "key")
+	if keys.size() < 2 or int((keys[0] as Dictionary).get("code", 0)) != KEY_W:
+		return stored
+	return stored.filter(func(d: Variant) -> bool: return not is_same(d, keys[0]))
 
 static func _may_write() -> bool:
 	return not GameState.persist_blocked or path != SETTINGS_PATH

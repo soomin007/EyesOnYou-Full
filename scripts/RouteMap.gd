@@ -647,7 +647,7 @@ func _input(event: InputEvent) -> void:
 			set_deferred("_down_at", -1)
 	# 스페이스(점프 키)로는 맵 확정 금지, 플레이 중 점프 습관 탓에 맵이 뜨자마자 의도치 않게
 	# 카드가 선택돼버리는 것 방지(사용자). _input은 GUI, _unhandled_input보다 먼저 처리되므로
-	# 여기서 소비하면 버튼의 ui_accept도 막힌다. 다른 점프 키(Z, W, 위쪽 화살표)는 _unhandled_input 이 막는다.
+	# 여기서 소비하면 버튼의 ui_accept도 막힌다. 다른 점프 키(Z, 위쪽 화살표)는 _unhandled_input 이 막는다.
 	# 브리핑을 점프 키로 넘기고 온 사람은 여기서도 그것을 누른다. 아무 일이 없으면 멈춘 줄 아니까 눌러야 할 키를 짚어 준다.
 	if event is InputEventKey and event.pressed and (event as InputEventKey).physical_keycode == KEY_SPACE:
 		get_viewport().set_input_as_handled()

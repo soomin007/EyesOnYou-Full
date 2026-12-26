@@ -211,7 +211,7 @@ func _build_signs() -> void:
 	# show-don't-tell · 글쇠 그림 + 한 단어. 부연 설명은 환경/연출에 맡김.
 	# 더블 점프의 표지는 그것이 필요한 자리에 섰을 때 건다(_teach_double).
 	sign_move = _sign(["@move_left", "@move_right"], ["←", "→"], ["move_left", "move_right"], "이동", Vector2(280.0, GROUND_Y - 200.0))
-	# 점프는 W 와 SPACE 둘 다 가능 (패드는 A 한 버튼).
+	# 점프는 SPACE 하나로 가르친다. 화살표를 쓰는 사람에게는 Z 를 함께 적는다 (패드는 A 한 버튼).
 	sign_jump = _sign(_jump_keys(), ["A"], ["jump"], "점프", Vector2(950.0, GROUND_Y - 280.0))
 	# 발판 아래쪽에 표시한다. JUMP_PICKUP(초록 보석, y=270)이 위에 있어 위쪽에 두면 겹친다. 맨 위까지 오른 다음에 보인다.
 	sign_drop = _sign(["@move_down"], ["↓"], ["move_down"], "내려가기", Vector2(JUMP_PLATFORM_3.x, JUMP_PLATFORM_3.y + 90.0))
@@ -590,12 +590,12 @@ func _jump_keys() -> Array:
 	space.physical_keycode = KEY_SPACE
 	if not InputMap.event_is_action(space, "jump"):
 		return ["@jump"]
-	return ["SPACE"] if GameState.action_label("jump") == "Space" else ["@jump", "/", "SPACE"]
+	return ["@jump"] if GameState.action_label("jump") == KeyNames.of(KEY_SPACE) else ["@jump", "/", KeyNames.of(KEY_SPACE)]
 
 # 점프에는 글쇠가 여럿 묶여 있다. 두 번 누르라는 표지에는 이 사람이 조금 전에 쓴 것을 적는다.
 func _note_jump_key(ev: InputEventKey) -> void:
 	var spot: int = ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
-	jump_cap = str({KEY_SPACE: "SPACE", KEY_UP: "↑"}.get(spot, KeyNames.of(spot)))
+	jump_cap = str({KEY_UP: "↑"}.get(spot, KeyNames.of(spot)))
 	for s in [sign_double, press_cue]:
 		if s != null and is_instance_valid(s) and str((s as KeySign).kb[0]) != jump_cap:
 			(s as KeySign).kb.fill(jump_cap)
