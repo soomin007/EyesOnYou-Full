@@ -7068,14 +7068,14 @@ msgid "위험"
 msgstr "Risco"
 
 #. 루트 선택 화면의 갈림길 카드. 한 줄에 방 이름과 함께 들어가므로 아주 짧게(영어 16자 안쪽)
-#: ui/MapPieces.gd:39 ui/MapPieces.gd:50 ui/MapPieces.gd:53
+#: ui/MapPieces.gd:39 ui/MapPieces.gd:51 ui/MapPieces.gd:54
 msgid "보상"
 msgstr "Recompensa"
 
 #. 루트 선택 화면의 갈림길 카드. 한 줄에 방 이름과 함께 들어가므로 아주 짧게(영어 16자 안쪽)
-#: ui/MapPieces.gd:47
-msgid "장치"
-msgstr "Aparelho"
+#: ui/MapPieces.gd:81 ui/MapPieces.gd:85
+msgid "빼앗을 장치"
+msgstr "Capturável"
 
 #: ui/PausePage.gd:82
 msgid "손전등, 길게 누르면 폭발물"
