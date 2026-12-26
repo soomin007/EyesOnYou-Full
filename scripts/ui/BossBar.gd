@@ -43,6 +43,12 @@ static func _strip_of(track: ColorRect, col: Color, w: float) -> ColorRect:
 	track.add_child(c)
 	return c
 
+# 싸움을 도중의 단계부터 다시 시작할 때의 길이. 방금 깎인 것이 아니므로 옅은 몫을 남기지 않는다.
+func start_at(k: float) -> void:
+	fill.size.x = W * k
+	_late.size.x = fill.size.x
+	_seen = fill.size.x
+
 func _process(delta: float) -> void:
 	var w: float = fill.size.x
 	if w < _seen - 0.5:

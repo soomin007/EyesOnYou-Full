@@ -112,7 +112,7 @@ func open_room() -> bool:
 	bar = BossBar.of("?", Color(0.82, 0.66, 1.0), Color(0.66, 0.36, 1.0), steps)
 	host.hud.strip.add_child(bar)
 	host.hud.strip.move_child(bar, 0)
-	bar.fill.size.x = BossBar.W * float(boss.hp) / float(FinalRun.TOUGH)
+	bar.start_at(float(boss.hp) / float(FinalRun.TOUGH))
 	way_out = FinalExit.new()
 	way_out.stage = self
 	host.add_child(way_out)
