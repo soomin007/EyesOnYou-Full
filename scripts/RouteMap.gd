@@ -253,8 +253,8 @@ func _build_map() -> void:
 	for id in GameState.route_history:
 		if MapRooms.zone_of(str(id)) == art.zone:
 			art.light(str(id), "past", 0.0)
-	if art.has_train():
-		art.light(RouteMapArt.ARRIVE[art.zone], "open" if _by_train() else "past", 0.0)
+	if art.has_train() or _at_stop():
+		art.light(RouteMapArt.ARRIVE[art.zone], "open" if _at_stop() else "past", 0.0)
 	way = MapPieces.Way.new()
 	way.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	way.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -308,12 +308,20 @@ func _sign_here() -> Rect2:
 func _by_train() -> bool:
 	return RouteMapArt.came_by_train(art.zone) and not GameState.route_history.is_empty() and MapRooms.zone_of(str(GameState.route_history.back())) < art.zone
 
-# 지금 선 방(구역 좌표). 이 구역에 막 들어섰으면 크기가 0 이다. 열차로 왔으면 그 열차가 선 자리이다.
-func _here() -> Rect2:
-	if _by_train():
-		return MapRooms.rect_of(RouteMapArt.ARRIVE[art.zone])
+# 이 구역에 막 들어와 열차가 서는 자리에 서 있는가. 막 4와 막 5의 구역에는 갱도의 끝 말고 들어서는 어귀가 없다. 열차가 없는 스토리 모드에서도 거기에서 시작한다.
+func _at_stop() -> bool:
+	return _by_train() or (art.zone == 3 and _room_here() == "")
+
+# 이 구역에서 마지막으로 지나온 방의 이름. 막 들어섰으면 비어 있다.
+func _room_here() -> String:
 	var id: String = str(GameState.route_history.back()) if not GameState.route_history.is_empty() else ""
-	return MapRooms.rect_of(id) if MapRooms.PLACES.has(id) and MapRooms.zone_of(id) == art.zone else Rect2()
+	return id if MapRooms.PLACES.has(id) and MapRooms.zone_of(id) == art.zone else ""
+
+# 지금 선 자리(구역 좌표). 왼쪽 어귀로 막 들어섰으면 크기가 0 이다.
+func _here() -> Rect2:
+	if _at_stop():
+		return MapRooms.rect_of(RouteMapArt.ARRIVE[art.zone])
+	return MapRooms.rect_of(_room_here()) if _room_here() != "" else Rect2()
 
 # 길이 지나갈 수 없는 자리. 이 구역의 방 전부와 빈 설비실이다.
 func _walls() -> Array:
@@ -597,7 +605,7 @@ func _add_veil(route: Dictionary, fs: int, w: float, shy: int) -> void:
 	var line: String = recommended_reason if picked else VeilDialogue.banded(str(route.get("veil_comment", "")), str(route.get("veil_comment_warm", "")))
 	said.add_child(_say(UiKit.plain(line), fs, tone.lerp(UiKit.TEXT, 0.25), room))
 	# 막 끝에서 맡기거나 끊은 바로 다음의 지도에서만, 그것이 어디에 쓰이는지 적는다.
-	if not GameState.held.is_empty() and GameState.current_stage in [GameState.act_start_stage(1), GameState.act_start_stage(2)]:
+	if not GameState.held.is_empty() and GameState.current_stage in ([2] if GameState.story_mode else [GameState.act_start_stage(1), GameState.act_start_stage(2)]):
 		var seam := ColorRect.new()
 		seam.color = Color(tone.r, tone.g, tone.b, 0.22)
 		seam.custom_minimum_size.y = 1.0

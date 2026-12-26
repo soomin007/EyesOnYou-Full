@@ -26,24 +26,31 @@ static func of(k: String, s: float, c: Color) -> UiMark:
 # 시설의 장치 다섯. VEIL 에게 맡긴 것은 차 있고, 끊은 것은 빈 칸에 금이 가 있고, 아직 정하지 않은 것은 비어 있다.
 # of_run 은 그것을 적어 둔 사전이다. 적지 않으면 지금 하는 판의 것이다.
 static func devices(s: float, c: Color, of_run: Dictionary = GameState.held) -> UiMark:
-	var m: UiMark = gauge("device", 0, GameState.DEVICES.size(), s, c)
-	m.marks = GameState.device_marks(of_run)
+	var how: Array = GameState.device_marks(of_run)
+	var m: UiMark = gauge("device", 0, how.size(), s, c)
+	m.marks = how
 	return m
 
 func mark(to: Array) -> void:
 	if to != marks:
 		marks = to
+		_lay(to.size())
 		queue_redraw()
 
 # 칸으로 된 눈금. risk = 경고 띠 조각, device = 마름모, tier = 네모 칸, seg = 가로 토막
 static func gauge(k: String, filled: int, count: int, s: float, c: Color) -> UiMark:
 	var m: UiMark = UiMark.of(k, s, c)
 	m.n = filled
-	m.total = count
-	var w: float = {"risk": 0.95, "device": 0.92, "tier": 1.0, "seg": 2.4}.get(k, 1.0) * s
-	m.gap = maxf(3.0, s * (0.26 if k != "seg" else 0.62))
-	m.custom_minimum_size = Vector2(w * count + m.gap * (count - 1) + (s * 0.36 if k == "risk" else 0.0), s)
+	m._lay(count)
 	return m
+
+# 칸의 수에 맞춰 폭을 잡는다.
+func _lay(count: int) -> void:
+	total = count
+	var s: float = custom_minimum_size.y
+	var w: float = {"risk": 0.95, "device": 0.92, "tier": 1.0, "seg": 2.4}.get(kind, 1.0) * s
+	gap = maxf(3.0, s * (0.26 if kind != "seg" else 0.62))
+	custom_minimum_size.x = w * count + gap * (count - 1) + (s * 0.36 if kind == "risk" else 0.0)
 
 func fill_to(k: int) -> void:
 	if k != n:

@@ -847,8 +847,10 @@ func facility_kept() -> bool:
 
 # 장치 다섯을 어떻게 했는가. 0 아직 정하지 않았다, 1 맡겼다, 2 끊었다. 화면의 눈금(UiMark.devices)이 이 차례로 그린다.
 # 눈금과 결말이 같은 것을 보아야 한다. 어긋나면 눈금을 보고 결말을 노린 사람이 속는다(2026-08-14 사용자 지적).
+# 스토리 모드에는 지하 승강장이 없어 포탑과 열차만 정한다. 채울 수 없는 칸은 그리지 않는다.
 func device_marks(of_run: Dictionary = held) -> Array:
-	return DEVICES.map(func(k: String) -> int: return int(of_run.get(k, 0)))
+	var asked: Array = DEVICES.slice(0, 2) if story_mode and is_same(of_run, held) else DEVICES
+	return asked.map(func(k: String) -> int: return int(of_run.get(k, 0)))
 
 func is_high_risk() -> bool:
 	return current_route_risk >= 3

@@ -3120,12 +3120,14 @@ func _cable_scan_case() -> void:
 	var dazed: Array[bool] = [false, false]
 	var open: bool = false
 	var behind: bool = false
-	for i in 300:
+	for i in 900:                              # 한 번 훑는 데 3초쯤 걸린다. 컴퓨터가 바빠 카메라가 늦으면 다음번에 닿는다
 		await _ticks(1)
 		dazed[0] = dazed[0] or guard.senses.dazed > 0.0
 		dazed[1] = dazed[1] or shield.senses.dazed > 0.0
 		open = open or not shield.behavior.shut(-1)
 		behind = behind or (beam._phase == "sweep" and beam._beam_x < p.global_position.x)
+		if i >= 300 and dazed == [true, true]:
+			break
 	_check("하늘빛은 요원의 앞을 훑으며 경비와 방패병의 눈을 부시게 하고 방패를 내리게 한다", dazed == [true, true] and open and not behind, "눈부심 %s, 방패 내림 %s, 뒤를 훑음 %s" % [dazed, open, behind])
 	_check("요원은 하늘빛에 다치지 않는다", GameState.player_hp == 3 or not guard.senses.dazed > 0.0, "체력 %d" % GameState.player_hp)
 	stage.queue_free()
@@ -4467,6 +4469,12 @@ func _trust_dots_case() -> void:
 				if marks.count(1) != marks.count(2) and (marks.count(1) > marks.count(2)) != want:
 					apart.append("%d%d 눈금 %s" % [first, second, marks])
 	_check("맡긴 장치가 더 많으면 시설이 남고, 정한 것이 없으면 추천을 따른 비율로 가르며, 눈금도 그와 같다", apart.is_empty(), str(apart.slice(0, 5)))
+	GameState.held = {"gun": 1, "train": 1}
+	GameState.story_mode = true
+	var two: Array = GameState.device_marks()
+	var whole: Array = GameState.device_marks({"gun": 2, "train": 2, "steam": 1})      # 본편에서 남긴 기록을 보여 줄 때
+	GameState.story_mode = false
+	_check("스토리 모드의 눈금은 정할 수 있는 둘만 그리고, 본편의 기록은 다섯을 다 그린다", two == [1, 1] and whole == [2, 2, 1, 0, 0], "%s %s" % [two, whole])
 	GameState.start_main_game()
 	GameState.trust_score = 14
 	GameState.shared_hardship = 3

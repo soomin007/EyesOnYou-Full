@@ -14,7 +14,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_arrive4", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
+	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
 	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
@@ -453,15 +453,15 @@ const WALK: Array = ["route_back_alley", "route_parking_lot", "route_subway", "r
 
 func _route_map(id: String, stage_idx: int, want: String) -> void:
 	_fresh(stage_idx)
-	GameState.story_mode = id == "routemap_story"
+	GameState.story_mode = id.begins_with("routemap_story")
 	GameState.player_level = 3
 	if id.ends_with("_cut"):
 		GameState.hold(["gun", "train"], 2)
 	elif id == "routemap_arrive3":
 		GameState.hold(GameState.DEVICES, 1)
 	GameState.map_extension_seen = id != "routemap_act4"      # 숨은 단계가 드러나는 연출은 막4 첫 지도에서만 찍는다
-	GameState.route_history = WALK.slice(0, stage_idx)
-	GameState.current_route_id = str(WALK[stage_idx - 1]) if stage_idx > 0 else ""
+	GameState.route_history = WALK.slice(0, stage_idx) if id != "routemap_story_end" else ["route_back_alley", "route_subway", "route_testing_grounds", "route_lab"]
+	GameState.current_route_id = str(GameState.route_history.back()) if stage_idx > 0 else ""
 	GameState.recent_stage_hits = [[], [2, 3, 1], [0, 1, 1]][mini(1, stage_idx) if stage_idx < 12 else 2]      # 앞의 방에서 맞은 횟수. VEIL 이 이것을 보고 권한다
 	GameState.recent_stage_deaths = [0, 0, 0] if stage_idx > 0 else []
 	GameState.rec_count = mini(5, stage_idx)
@@ -553,7 +553,7 @@ func _route_names(id: String) -> void:
 			if MapRooms.zone_of(str(rid)) == zone and (not str(rid).begins_with("route_escape") or str(rid) == "route_escape_extract"):
 				rooms.append(MapRooms.rect_of(str(rid)))
 		var walls: Array = rooms + (RouteMapArt.IDLE.get(zone, []) as Array)
-		for here in [Rect2()] + rooms:
+		for here in ([Rect2()] if zone < 3 else []) + rooms:      # 막 4의 구역에는 어귀가 없고 갱도의 끝(SIDING)에서 시작한다
 			for goal in rooms:
 				if here != goal and MapPieces.Way.find(walls, here, MapPieces.Way.DOORS[zone], goal).is_empty():
 					print("[SHOTS] FAIL 갈 길이 없다 구역 ", zone, " ", here, " ", goal)
@@ -1005,6 +1005,8 @@ func _job(id: String) -> void:
 			await _route_map(id, 14, "")
 		"routemap_story":
 			await _route_map(id, 2, "")
+		"routemap_story_end":                  # 열차 없이 갱도의 끝에서 시작하는 마지막 지도
+			await _route_map(id, 4, "")
 		"briefing_first", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5":
 			# 막 카드를 먼저 찍고, 이어서 첫 말이 다 찍힌 모습을 찍는다.
 			var act: int = {"briefing_act2": 1, "briefing_act3": 2, "briefing_act4": 3, "briefing_act5": 4}.get(id, 0)
