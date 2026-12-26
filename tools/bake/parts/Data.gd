@@ -14,11 +14,13 @@ const LIT: Color = Color(0.80, 0.87, 1.0)            # 켜진 유리와 화면
 const CAB: Color = Color(0.050, 0.058, 0.080)        # 랙과 기둥의 칠
 const SHELL: Color = Color(0.150, 0.172, 0.226)      # 벽판
 const FRAME: Color = Color(0.060, 0.069, 0.094)      # 창틀과 문틀
+const SIGN: Color = Color(0.80, 0.86, 0.98)          # 벽 글씨. 벽판의 네 배쯤 밝아야 어두운 복도에서 읽힌다
 const TOPS: Color = Color(0.300, 0.330, 0.400)       # 열람대의 윗판
 const DARK3: Color = Color(0.016, 0.019, 0.027)
 const CORD: Color = Color(0.034, 0.039, 0.053)       # 케이블
 const HIGH: float = 92.0                             # 쌓은 랙의 한 층
 const RACK: float = 19.0
+const WIDE: float = 25.6                             # 장비가 앞으로 보이는 랙 한 대의 너비(800 mm)
 const WALK: float = 22.0                             # 층마다 낸 복도의 깊이
 
 func flat(tint: Color, o: Dictionary = {}) -> Dictionary:
@@ -39,13 +41,45 @@ func _spans(x0: float, x1: float, gaps: Array) -> Array:
 
 # ── 쌓은 랙 ────────────────────────────────────────────────
 
+# 장비를 채운 랙 한 대의 앞면. 문틀 속에 장비가 층층이 누워 있고, 켜진 장비마다 작은 등이 한 줄씩 있다.
+# 세로 골만 늘어선 면은 책꽂이로 읽힌다. 가로로 누운 장비와 등이 보여야 서버로 읽힌다. 다만 골이 진하면 앞에 선 인물이 묻히므로 장비와 골의 밝기를 가깝게 둔다.
+# a 와 e 는 랙의 양옆, y 는 그 층의 바닥, z 는 문틀의 앞면이다. on 은 등이 켜진 장비의 몫, lit 은 등의 밝기다.
+func servers(a: float, e: float, y: float, z: float, tint: Color, on: float, lit: float, d: RandomNumberGenerator) -> void:
+	k.block(Vector3(a + 0.35, y - 70.0, z - 4.0), Vector3(e - 0.35, y - 2.0, z), Kit.M.PLAIN, flat(tint))
+	k.block(Vector3(a + 2.4, y - 66.0, z - 3.0), Vector3(e - 2.4, y - 6.0, z + 0.2), Kit.M.PLAIN, flat(tint * 0.72))
+	var u: float = y - 65.0
+	var dy: float = d.randf_range(0.0, 3.0)      # 장비의 줄이 옆 랙과 나란하면 방을 가로지르는 줄로 보인다
+	var most: int = d.randi() % 4      # 한 랙에는 같은 장비가 몰려 있다
+	while u < y - 10.0:
+		var h: float = minf(float([7.2, 7.2, 10.4, 14.0][d.randi() % 4]) + dy, y - 6.6 - u)
+		dy = 0.0
+		k.block(Vector3(a + 2.8, u, z - 2.0), Vector3(e - 2.8, u + h, z + 0.6), Kit.M.PLAIN, flat(tint * d.randf_range(0.90, 1.06)))
+		if d.randf() < on:
+			var at: float = u + minf(h * 0.5, 4.4)
+			var m: float = lit * d.randf_range(0.35, 1.15)
+			match most if d.randf() < 0.75 else d.randi() % 4:      # 왼쪽 끝의 등, 오른쪽 끝의 등, 저장 장치에 늘어선 등, 가운데의 짧은 등
+				0:
+					_led(a + 5.0, at, z, d.randf_range(0.9, 2.6), m)
+				1:
+					_led(e - 9.6, at, z, d.randf_range(0.9, 2.0), m)
+				2:
+					for i in 5:
+						if d.randf() < 0.8:
+							_led(a + 5.0 + (e - a - 12.0) * 0.25 * float(i), at, z, 0.7, m * 0.62)
+				_:
+					_led(lerpf(a, e, d.randf_range(0.35, 0.6)), at, z, d.randf_range(0.9, 2.4), m)
+		u += h + 1.3
+
+func _led(x: float, y: float, z: float, r: float, m: float) -> void:
+	k.put(Kit.S.BOX, Vector3(x + r, y, z + 0.9), Vector3(r, 0.7, 0.4), Kit.M.GLOW, {"tint": LIT, "b": Vector4(m, 0.0, 0.0, 0.0), "takes": false})
+
 # 층층이 쌓은 랙을 앞에서 본 면. 층마다 앞에 난간 달린 복도가 있다. z 는 복도의 앞 끝이고 랙의 문은 WALK 만큼 뒤에 있다. gaps 는 통로가 뚫린 [왼쪽, 오른쪽] 들이다.
-# o: lit(켜진 표시등의 밝기 0.5), few(표시등이 켜진 랙의 몫 0.3), tone(칠의 밝기), high(한 층의 높이), rail(난간을 그릴지)
+# o: lit(켜진 표시등의 밝기 0.5), few(등이 켜진 장비의 몫 0.85), tone(칠의 밝기), high(한 층의 높이), rail(난간을 그릴지)
 func stack_front(x0: float, x1: float, foot: float, n: int, z: float, gaps: Array = [], o: Dictionary = {}) -> void:
 	var high: float = float(o.get("high", HIGH))
 	var tone: float = float(o.get("tone", 1.0))
 	var lit: float = float(o.get("lit", 0.5))
-	var few: float = float(o.get("few", 0.3))
+	var few: float = float(o.get("few", 0.85))
 	var top: float = foot - high * float(n)
 	for s in _spans(x0, x1, gaps):
 		var a: float = float(s[0])
@@ -58,18 +92,12 @@ func stack_front(x0: float, x1: float, foot: float, n: int, z: float, gaps: Arra
 			var x: float = a
 			var shade: float = 1.0
 			while x < b - 4.0:
-				var e: float = minf(b, x + RACK)
+				var e: float = x + WIDE
+				if b - e < WIDE * 0.6:      # 끝에 남은 자투리는 마지막 랙에 붙인다
+					e = b
 				if d.randf() < 0.22:
 					shade = d.randf_range(0.88, 1.10)
-				if d.randf() < 0.05:      # 장비를 빼 간 자리. 문이 없고 속이 검다
-					k.block(Vector3(x + 0.6, y - 70.0, z - WALK - 4.0), Vector3(e - 0.6, y - 66.0, z - WALK), Kit.M.PLAIN, flat(CAB * tone))
-					x = e
-					continue
-				k.block(Vector3(x + 0.35, y - 70.0, z - WALK - 4.0), Vector3(e - 0.35, y - 2.0, z - WALK), Kit.M.PLAIN, flat(CAB * tone * shade))
-				k.block(Vector3(x + 2.6, y - 64.0, z - WALK - 0.4), Vector3(e - 2.6, y - 8.0, z - WALK + 0.3), Kit.M.PLAIN, flat(CAB * tone * shade * 0.94))
-				if d.randf() < few and e - x > 12.0:      # 표시등은 어느 랙이나 같은 높이에 짧은 가로줄로 켜진다
-					var h: float = [y - 60.0, y - 60.0, y - 38.0][d.randi() % 3]
-					k.put(Kit.S.BOX, Vector3(x + 6.0 + d.randf_range(0.0, 6.0), h, z - WALK + 0.6), Vector3(d.randf_range(1.6, 3.6), 0.8, 0.5), Kit.M.GLOW, {"tint": LIT, "b": Vector4(lit * d.randf_range(0.6, 1.2), 0.0, 0.0, 0.0), "takes": false})
+				servers(x, e, y, z - WALK, CAB * tone * shade, few, lit, d)
 				x = e
 		k.uncard()
 		k.card(z)
@@ -109,9 +137,9 @@ func stack_side(x: float, dir: float, foot: float, n: int, z1: float, z0: float,
 			if d.randf() < 0.22:
 				shade = d.randf_range(0.88, 1.10)
 			box.call(5.4, y - 70.0, z + 0.7, 3.4, y - 2.0, e - 0.7, Kit.M.PLAIN, flat(CAB * tone * shade))
-			if d.randf() < few:
-				var h: float = [y - 60.0, y - 60.0, y - 38.0][d.randi() % 3]
-				k.put(Kit.S.BOX, Vector3(at.call(3.0), h, z + 6.0 + d.randf_range(0.0, 6.0)), Vector3(0.5, 0.8, d.randf_range(2.0, 4.0)), Kit.M.GLOW, {"tint": LIT, "b": Vector4(lit * d.randf_range(0.6, 1.2), 0.0, 0.0, 0.0), "takes": false})
+			for h in [62.0, 49.0, 36.0, 22.0]:      # 켜진 장비의 등
+				if d.randf() < few:
+					k.put(Kit.S.BOX, Vector3(at.call(3.0), y - float(h) + d.randf_range(-4.0, 4.0), z + 4.0 + d.randf_range(0.0, 8.0)), Vector3(0.5, 0.8, d.randf_range(1.2, 3.4)), Kit.M.GLOW, {"tint": LIT, "b": Vector4(lit * d.randf_range(0.4, 1.2), 0.0, 0.0, 0.0), "takes": false})
 			z = e
 		if j > 0:
 			box.call(5.4, y, z0, 0.0, y + 6.0, z1, Kit.M.PLAIN, flat(CAB * tone * 1.5))
@@ -364,18 +392,29 @@ func recessed(at: Vector3, half: float, power: float, group: int, o: Dictionary 
 	if power > 0.0:
 		k.rect_light(at + Vector3(0.0, 11.0, 0.0), Vector3(half, 0.0, 0.0), Vector3(0.0, 0.0, 6.0), Vector3(0.0, 1.0, float(o.get("lean", -0.2))).normalized(), ICE, power, float(o.get("inner", 56.0)), float(o.get("outer", 82.0)), group)
 
+# 벽 글씨를 비추는 등. 벽에서 팔로 내민 가는 통이 아래의 글씨를 본다. x 와 y 는 통의 가운데, half 는 반 길이, z 는 벽의 앞면이다.
+# 게임이 뒷벽을 가라앉히므로 칠만으로는 글씨가 벽보다 40쯤 밝을 뿐이다. 등을 달면 두 배로 벌어져 지나가며 읽힌다.
+func sign_lamp(x: float, y: float, half: float, z: float, power: float, group: int) -> void:
+	k.card(z + 26.0)
+	for s in [-0.62, 0.62]:
+		k.block(Vector3(x + half * float(s) - 1.0, y - 1.2, z), Vector3(x + half * float(s) + 1.0, y + 0.8, z + 22.0), Kit.M.PLAIN, flat(CAB))
+	k.block(Vector3(x - half, y - 2.4, z + 20.0), Vector3(x + half, y + 1.6, z + 26.0), Kit.M.PLAIN, flat(CAB * 1.3))
+	k.uncard()
+	k.rect_light(Vector3(x, y + 2.6, z + 22.0), Vector3(half * 0.94, 0.0, 0.0), Vector3(0.0, 1.2, 1.8), Vector3(0.0, 0.83, -0.56).normalized(), ICE, power, 46.0, 78.0, group)
+
 # ── 본실: 통로와 간선 ─────────────────────────────────────────
 
 # 유리 너머로 곧게 들어가는 랙 통로. 양쪽이 층층이 쌓은 랙이고, 꼭대기 높이에 매단 등이 깊이마다 빛을 떨군다. x0 과 x1 은 통로의 양옆, z1 은 어귀, z0 은 끝이다. lamps 는 등마다 [z, 세기] 다.
+# 바닥은 어둡고 무광이다. 밝거나 번들거리면 유리의 살과 랙의 모서리가 그것을 비스듬히 잘라, 흰 종이를 오린 세모로 보인다.
 # o: tone(랙의 밝기 1.8), few, lit, end([통로로 나오는 빛, 끝 벽을 훑는 빛])
 func canyon(x0: float, x1: float, foot: float, n: int, z1: float, z0: float, lamps: Array, group: int, o: Dictionary = {}) -> void:
-	var side: Dictionary = {"few": float(o.get("few", 0.12)), "lit": float(o.get("lit", 0.45)), "tone": float(o.get("tone", 1.8))}
+	var side: Dictionary = {"few": float(o.get("few", 0.34)), "lit": float(o.get("lit", 0.45)), "tone": float(o.get("tone", 1.8))}
 	var top: float = foot - HIGH * float(n)
 	var end_: Array = o.get("end", [3.0, 6.0])
 	stack_side(x0, 1.0, foot, n, z1, z0, side)
 	stack_side(x1, -1.0, foot, n, z1, z0, side)
 	aisle_end(x0 + 6.0, x1 - 6.0, top + 70.0, foot, z0, float(end_[0]), float(end_[1]), group)
-	k.solid(Vector3(x0, foot, z0 - 4.0), Vector3(x1, foot + 8.0, z1), Kit.M.TILE, {"tint": Color(0.130, 0.148, 0.190), "b": Vector4(38.0, 38.0, 0.06, -0.5), "r": 0.0, "takes": true, "seed": 72}, {"sides": "t", "look": "floor"})
+	lane_floor(x0, x1, foot, z1, z0)
 	var was: String = k.zone
 	k.zone = "lane"
 	for e in lamps:
@@ -389,21 +428,26 @@ func canyon(x0: float, x1: float, foot: float, n: int, z1: float, z0: float, lam
 		k.rect_light(Vector3(c, top - 14.0, z - 7.0), Vector3(half, 0.0, 0.0), Vector3(0.0, 0.0, 7.0), Vector3(0.0, 1.0, 0.10).normalized(), ICE, float(e[1]), 58.0, 86.0, group)
 	k.zone = was
 
-# 통로와 통로 사이에 선 랙 묶음의 옆구리. 유리 쪽에서는 문도 표시등도 보이지 않고, 층마다 판이 몇 장씩 붙은 어두운 막이벽이다.
-func pod(x0: float, x1: float, foot: float, n: int, z: float, tone: float = 1.8) -> void:
+# 통로의 바닥. 판마다 줄눈만 옅게 보인다.
+func lane_floor(x0: float, x1: float, foot: float, z1: float, z0: float) -> void:
+	k.solid(Vector3(x0, foot, z0 - 4.0), Vector3(x1, foot + 8.0, z1), Kit.M.PLAIN, {"tint": CAB * 0.62, "r": 0.0, "takes": false, "b": Vector4(0.0, 0.8, 0.0, 0.0)}, {"sides": "t", "look": "floor"})
+
+# 통로와 통로 사이에 선 랙 묶음. 복도 쪽으로 장비가 든 앞면이 층층이 보인다. on 은 등이 켜진 장비의 몫, lit 은 등의 밝기다.
+func pod(x0: float, x1: float, foot: float, n: int, z: float, tone: float = 1.8, on: float = 0.8, lit: float = 0.42) -> void:
 	var top: float = foot - HIGH * float(n)
 	var d: RandomNumberGenerator = dice(Vector3(x0, top, z))
 	k.card(z)
-	k.block(Vector3(x0, top, z - 10.0), Vector3(x1, foot, z - 2.0), Kit.M.PLAIN, flat(CAB * tone * 0.45))
+	k.block(Vector3(x0, top, z - 10.0), Vector3(x1, foot, z - 3.0), Kit.M.PLAIN, flat(CAB * tone * 0.45))
+	for j in n:
+		var y: float = foot - HIGH * float(j)
+		k.block(Vector3(x0, y - HIGH + 5.0, z - 3.0), Vector3(x1, y - 71.0, z - 0.6), Kit.M.PLAIN, flat(CAB * tone * 0.86))      # 층과 층 사이의 케이블 통
 	var x: float = x0
 	while x < x1 - 4.0:
-		var e: float = x + RACK * float([4, 5, 7][d.randi() % 3])
-		if x1 - e < 50.0:
+		var e: float = x + WIDE
+		if x1 - e < WIDE * 0.6:
 			e = x1
-		var shade: float = d.randf_range(0.88, 1.10)
 		for j in n:
-			var y: float = foot - HIGH * float(j)
-			k.block(Vector3(x + 0.6, y - HIGH + 5.0, z - 2.0), Vector3(e - 0.6, y - 1.0, z), Kit.M.PLAIN, flat(CAB * tone * shade))
+			servers(x, e, foot - HIGH * float(j), z, CAB * tone * d.randf_range(0.92, 1.08), on, lit, d)
 		x = e
 	k.block(Vector3(x0 - 1.0, top - 2.0, z - 4.0), Vector3(x1 + 1.0, top + 5.0, z + 1.0), Kit.M.PLAIN, flat(CAB * tone * 1.1))
 	k.uncard()
@@ -568,8 +612,8 @@ func steel_door(x0: float, x1: float, top: float, foot: float, z: float) -> void
 # ── 스위치룸: 패치 패널과 광섬유 ───────────────────────────────
 
 # 패치 패널을 채운 열린 랙 한 칸. 위쪽은 같은 높이로 늘어선 패널이고, 요원이 걷는 높이의 아래쪽은 민 문짝이다. z 는 앞면, low 는 패널이 끝나고 문짝이 시작하는 높이다.
-# lit 는 켜진 포트의 무리마다 [몇째 단, 왼쪽에서 잰 몫 0~1, 몇 개] 다. 돌려주는 것은 광섬유가 꽂힐 수 있는 단의 높이들이다.
-func patch_frame(x0: float, x1: float, top: float, foot: float, z: float, low: float, lit: Array = [], tone: float = 1.9) -> Array:
+# lit 는 밝게 켜진 포트의 무리마다 [몇째 단, 왼쪽에서 잰 몫 0~1, 몇 개] 다. hum 은 그 밖에 어둑하게 켜진 무리가 있는 단의 몫(0~1)이다. 돌려주는 것은 광섬유가 꽂힐 수 있는 단의 높이들이다.
+func patch_frame(x0: float, x1: float, top: float, foot: float, z: float, low: float, lit: Array = [], tone: float = 1.9, hum: float = 0.0) -> Array:
 	const PITCH: float = 29.0
 	var d: RandomNumberGenerator = dice(Vector3(x0, top, z))
 	var rows: Array = []
@@ -601,6 +645,16 @@ func patch_frame(x0: float, x1: float, top: float, foot: float, z: float, low: f
 			if d.randf() < 0.2:
 				continue
 			lamps.append([Vector3(a + 6.6 * float(n), float(rows[int(e[0])]), z + 1.4), d.randf_range(0.5, 1.0)])
+	var g: RandomNumberGenerator = dice(Vector3(x1, low, z))
+	for y_ in rows:
+		var a: float = x0 + 20.0
+		while hum > 0.0 and a < x1 - 40.0:
+			var many: int = g.randi_range(2, 7)
+			if g.randf() < hum * 0.55:
+				for n in many:
+					if g.randf() < 0.8 and a + 6.6 * float(n) < x1 - 18.0:
+						lamps.append([Vector3(a + 6.6 * float(n), float(y_), z + 1.4), g.randf_range(0.10, 0.34)])
+			a += 6.6 * float(many) + g.randf_range(14.0, 60.0)
 	var mid: float = (x0 + x1) * 0.5 if x1 - x0 > 190.0 else x1 - 7.6
 	for e in [[x0 + 7.6, mid - 0.8], [mid + 0.8, x1 - 7.6]]:
 		if float(e[1]) - float(e[0]) < 20.0:

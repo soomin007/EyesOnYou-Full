@@ -109,8 +109,9 @@ func _shell() -> void:
 	k.solid(Vector3(SIDE, GROUND - 94.0, -136.0), Vector3(SIDE + 4.0, GROUND, -76.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.3, "wear": 0.1, "r": 0.6}, {"sides": "r"})
 	k.solid(Vector3(SIDE + 4.0, GROUND - 88.0, -130.0), Vector3(SIDE + 6.0, GROUND - 2.0, -82.0), Kit.M.PAINT, {"tint": DataParts.CAB * 2.6, "wear": 0.1, "r": 0.4}, {"sides": "r"})
 	w.ceiling(LEFT, RIGHT, CEIL, BACK, EDGE)
-	k.letters("name", Vector3(80.0, 222.0, BACK), 25.0, Kit.F.WALL, Color(0.46, 0.51, 0.63), 1.0)
-	k.letters("lost", Vector3(80.0, 258.0, BACK), 18.0, Kit.F.WALL, Color(0.42, 0.46, 0.57), 1.0)
+	k.letters("name", Vector3(77.0, 222.0, BACK), 25.0, Kit.F.WALL, DataParts.SIGN, 1.0)
+	k.letters("lost", Vector3(77.0, 258.0, BACK), 21.0, Kit.F.WALL, DataParts.SIGN * 0.9, 1.0)
+	w.sign_lamp(77.0, 196.0, 64.0, BACK, 8.0, G.LAMP)
 
 # ── 인입구와 그 너머의 수직 덕트 ────────────────────────────────
 
@@ -133,7 +134,7 @@ func _wires() -> void:
 	var from: Array = []
 	var d: RandomNumberGenerator = w.dice(Vector3(ROUND, HEAD, LOW))
 	for e in FRAMES:
-		var rows: Array = w.patch_frame(float(e[0]), float(e[1]), HEAD, GROUND, RACKS, LOW, e[2])
+		var rows: Array = w.patch_frame(float(e[0]), float(e[1]), HEAD, GROUND, RACKS, LOW, e[2], 1.9, 0.9)
 		var many: int = 2 if float(e[1]) - float(e[0]) < 230.0 else 3
 		for i in many:
 			from.append([lerpf(float(e[0]) + 24.0, float(e[1]) - 24.0, (float(i) + d.randf_range(0.1, 0.9)) / float(many)), rows[d.randi() % mini(7, rows.size())]])      # 위쪽 단에서만 나온다. 아래에서 나온 가닥은 발판에 선 요원의 뒤를 지난다

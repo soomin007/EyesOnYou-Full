@@ -1,6 +1,6 @@
 {
- "name": ["서버실 07", 60, false, 3],
- "core_way": ["코어 접근", 44, false, 3],
- "zone": ["C 구역", 60, false, 3],
- "core": ["코어", 60, false, 3]
+ "name": ["서버실 07", 72, false, 1],
+ "core_way": ["코어 접근", 72, false, 1],
+ "zone": ["C 구역", 72, false, 1],
+ "core": ["코어", 72, false, 2]
 }
