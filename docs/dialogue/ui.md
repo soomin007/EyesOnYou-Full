@@ -57,13 +57,11 @@
 | 오른쪽 문, 셋째 줄 | 보스전 1단계만 | 1-phase boss fight |
 | 오른쪽 문, 넷째 줄 | 드론 없음 | No drones |
 | 단추 | 뒤로 | Back |
-| 뒤로 단추를 고르면 그 옆에 뜨는 글 | 메인 메뉴로 돌아갑니다. | Back to the main menu. |
 
-### 1.3 튜토리얼을 할지, 새로 시작할지 (`Title.gd` `_build_tutor` `_build_confirm`)
+### 1.3 문마다 있는 시작 단추와 새로 시작할지 묻는 창 (`Title.gd` `_start_keys` `_build_confirm`)
 
 | 자리 | KO | EN |
 |---|---|---|
-| 모드를 고른 뒤의 물음 | 튜토리얼부터 할까요? | Play the tutorial first? |
 | 단추 | 튜토리얼부터 | Play Tutorial |
 | 단추 | 바로 시작 | Skip Tutorial |
 | 이어서 할 기록이 있는데 게임 시작을 눌렀을 때 | 하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다. | You have a game in progress. Starting a new one erases it. |
@@ -387,7 +385,7 @@
 | 4 | 적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다. | You don't have to take down every enemy. In most rooms, getting to the exit is enough. |
 | 5 | 방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요. | Shield guards block bullets from the front. Get behind them and shoot, or throw an explosive if you have one. |
 | 6 | 가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다. | Take down an enemy up close and a heal shard flies to you. Four of them restore one heart. |
-| 7 | 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다. | Dash right before an attack lands and time slows for a moment. You also get a heal shard. |
+| 7 | 적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다. | Dash right before an enemy's attack lands and time slows for a moment. You also get a heal shard. |
 | 8 | 저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다. | When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses. |
 | 9 | 드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요. | Drones don't rise when you jump. Step aside, double jump to their level, then shoot. |
 | 10 | 방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요. | A shield guard's front is open right after it shoves. Dodge the shove, then shoot. |
@@ -430,7 +428,7 @@
 | 동작 | 일시정지 | Pause |
 | 표의 둘째 칸 이름 | Xbox 컨트롤러 | Xbox Controller |
 | 이동 줄의 패드 칸 | 왼쪽 스틱/D-Pad | Left Stick/D-Pad |
-| 표 아래의 설명 | 칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.⏎칸에 없는 Z와 위쪽 화살표(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)도 쓸 수 있습니다. | Select a box, then press a new key or mouse button to change it.⏎Z and Up (jump), left click (shoot), Shift (dash) and right click (skill) work too. |
+| 표 아래의 설명 | 칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.⏎칸에 적혀 있지 않아도 위 방향키(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)은 쓸 수 있습니다. | Select a box, then press a new key or mouse button to change it.⏎Up (jump), left click (shoot), Shift (dash) and right click (skill) work too. |
 | 단추 | 기본값으로 되돌리기 | Reset to Defaults |
 | 키를 기다리는 칸 | 새 키를 누르세요 | Press a new key |
 | 키 이름 | 마우스 왼쪽 | Left Click |
@@ -629,7 +627,7 @@
 |---|---|---|
 | 제목 옆 | 스킬을 고르세요 | Choose a Skill |
 | 제목 옆, 스킬을 모두 익혔을 때 | 보상을 받으세요 | Claim Your Reward |
-| 신뢰 눈금의 이름 | VEIL 신뢰 | VEIL Trust |
+| 장치 다섯 칸의 이름(하나라도 정한 다음부터) | 맡긴 장치 | Entrusted devices |
 | VEIL 이 권하는 카드 위 | VEIL 추천 | VEIL's pick |
 | 단추 | 스킬 트리 보기 | View Skill Tree |
 
