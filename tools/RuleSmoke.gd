@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"map_hands", "double_pick", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -4286,7 +4286,7 @@ func _route_mix_case() -> void:
 		for seg in MapData.segment_count(rid):
 			var here: Dictionary = MapData.room(rid, seg)
 			kinds.append_array((here.get("boxes", []) as Array).map(func(b: Dictionary) -> String: return str(as_card.get(b["what"], b["what"]))))
-			if str(here.get("hall", "")).ends_with("CutLine.gd"):
+			if str(here.get("hall", "")).get_file() in ["CutLine.gd", "CutMine.gd"]:
 				kinds.append("train")
 		var told: String = RouteData.device_label(q)
 		if (told == "") != kinds.is_empty() or (told != "" and not str((q as Dictionary)["device"]) in kinds):
@@ -4353,6 +4353,84 @@ func _dock_case() -> void:
 				said["7"] = line
 	_check("막 3의 첫 브리핑이 맡긴 것과 끊은 것에 따라 다르다", said["10"] == "" and said["20"] == "" and said["11"] != "" and said["12"] != "" \
 		and said["11"] != said["12"] and said["21"] != said["11"] and said["21"] != said["12"] and said["12"] == said["22"] and not said.has("7"), str(said))
+	GameState.start_main_game()
+
+# 붕괴 갱도. 막 1에서 열차를 맡겼으면 신호기의 접속함을 끊어서, 아니면 레버를 당겨서 열차를 타고 간다. 벽에 삼켜진 칸은 없어지고, 낭떠러지에 떨어지면 건너편 턱에 올라온다.
+func _mine_case() -> void:
+	for kept: bool in [true, false]:
+		var how: String = "맡긴 판" if kept else "끊은 판"
+		var stage: Stage = await _boot("route_collapse", 11, func() -> void: GameState.hold(["gun", "train"], 1 if kept else 2)) as Stage
+		var mine := stage.hall as CutMine
+		_check(how + ": 갱도의 대본이 선다", mine != null and mine.ours == kept and (mine.lever == null) == kept)
+		if mine == null:
+			stage.queue_free()
+			return
+		_check(how + ": 배치에 적은 구덩이가 대본이 비우는 바닥과 같다", MapData.room("route_collapse", 0).get("pits", []) == [Vector2(CutMine.BRINK, CutMine.LAND)])
+		stage.set("death_transition_enabled", false)
+		var p: Player = stage.player as Player
+		var t: CutTrain = mine.train
+		p.set_physics_process(false)
+		p.clear_protect = true
+		GameState.player_max_hp = 9
+		GameState.player_hp = 9
+		if kept:
+			p.global_position = Vector2(935.0, 439.0)
+			for i in 400:
+				await _ticks(1)
+				if t.phase() == "AWAY" and mine._buried > 0:
+					break
+			_check("옛 VEIL의 열차가 선로의 잔해를 부수고 뒤의 벽에 처박힌다", mine._buried >= 4 and mine.heaps[0].st == CutMine.Heap.GONE, "묻힌 칸 %d" % mine._buried)
+			p.global_position = Vector2(2560.0, 439.0)
+			await _ticks(5)
+			for i in 3:
+				mine.pole.box.take_damage(1, 1)
+				await _ticks(3)
+		else:
+			_check("끊은 판에는 달려드는 열차가 없고 불 꺼진 열차가 서 있다", t.phase() == "DONE" and absf(t.x - CutMine.STOP) < 1.0)
+			p.global_position = CutMine.LEVER
+			await _ticks(5)
+			mine.lever.try_pull()
+		for i in 1500:
+			await _ticks(1)
+			if t.phase() == "WAIT":
+				break
+		_check(how + ": 열차가 요원 앞에 선다", t.phase() == "WAIT" and absf(t.x - CutMine.STOP) < 30.0 and ("train" in GameState.taken) == kept, "%s %d" % [t.phase(), int(t.x)])
+		p.global_position = Vector2(t.front() - 90.0, t.roof() - 2.0)
+		p.set_physics_process(true)
+		for i in 1200:
+			await _ticks(1)
+			if t.phase() == "RIDE" and t.x > 6500.0:
+				break
+		_check(how + ": 올라타면 떠나고, 무너지는 벽이 맨 뒤 칸부터 삼킨다", t.x > 6500.0 and t.left < 5 and t.left >= 2 and t.aboard, "남은 칸 %d" % t.left)
+		var space := p.get_world_2d().direct_space_state
+		var over := func(x: float) -> bool: return not space.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(x, t.roof() - 20.0), Vector2(x, t.roof() + 12.0), 1)).is_empty()
+		_check(how + ": 없어진 칸의 지붕은 딛지 못한다", over.call(t.front() - 60.0) and not over.call(t.tail() - 60.0))
+		for i in 1200:
+			await _ticks(1)
+			p.global_position.x = maxf(p.global_position.x, minf(t.front() - 90.0, CutMine.BRINK - 100.0)) if t.phase() == "RIDE" else p.global_position.x
+			if t.phase() == "FALL":
+				break
+		_check(how + ": 선로가 끊긴 데서 열차가 떨어진다", t.phase() == "FALL")
+		p.clear_protect = false
+		p.invuln = 0.0
+		GameState.player_hp = 5
+		p.global_position = Vector2((CutMine.BRINK + CutMine.LAND) * 0.5, 720.0)
+		p.velocity = Vector2.ZERO
+		await _ticks(2)
+		var hp: int = GameState.player_hp
+		await _ticks(30)
+		_check(how + ": 구덩이에 떨어지면 한 번 다치고 건너편 턱에 선다", GameState.player_hp == hp - 1 and p.global_position.x > CutMine.LAND and absf(p.global_position.y - 600.0) < 3.0, "체력 %d, %s" % [GameState.player_hp, str(p.global_position.round())])
+		await _ticks(150)
+		_check(how + ": 떨어진 열차는 없어진다", t.phase() == "AWAY" and not t.visible)
+		mine.part = CutMine.LEAP                 # 뛰어내린 기세로 땅을 딛지 않고 문에 닿은 것과 같다
+		p.global_position = stage.get("_goal_pos")
+		for i in 20:
+			await _ticks(1)
+			if bool(stage.get("goal_reached")):
+				break
+		_check(how + ": 턱의 문이 출구고, 뜬 채로 닿아도 끝난다", bool(stage.get("goal_reached")) and not p.is_on_floor() and not mine.busy(), "딛고 있음 %s, 바쁨 %s" % [str(p.is_on_floor()), str(mine.busy())])
+		stage.queue_free()
+		await _frames(3)
 	GameState.start_main_game()
 
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.

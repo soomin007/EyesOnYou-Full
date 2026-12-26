@@ -1,12 +1,16 @@
 class_name BotRail
 extends RefCounted
 
-# 달리는 열차가 있는 방(scripts/cut/CutLine.gd)에서 봇이 하는 일. BotDriver 가 매 틱 부르고, 참을 돌려주면 그 틱의 손은 여기서 다 쓴 것이다.
+# 달리는 열차가 있는 방(scripts/cut/CutLine.gd, CutMine.gd)에서 봇이 하는 일. BotDriver 가 매 틱 부르고, 참을 돌려주면 그 틱의 손은 여기서 다 쓴 것이다.
 # 열차가 서면 지붕에 올라타고, 들보를 뛰어넘고, 지붕으로 뛰어든 적과 싸운다. 선로에 서 있는데 옛 VEIL 의 열차가 달려들면 두 번 뛰어 넘긴다.
-# 선로를 걷는 일과 하역장은 여느 방과 같아 BotDriver 가 한다. 스테이지의 스크립트를 이름으로 부르지 않으려고 열차와 들보는 무리로 찾는다(tools/load_order.py).
+# 붕괴 갱도에서는 뒤에서 무너지는 벽보다 앞에 서고, 떨어지는 바위의 그늘에서 비키고, 선로가 끊긴 데서 건너편으로 뛴다.
+# 선로를 걷는 일과 하역장은 여느 방과 같아 BotDriver 가 한다. 스테이지의 스크립트를 이름으로 부르지 않으려고 열차와 들보와 바위와 벽은 무리로 찾는다(tools/load_order.py).
 
 const REACH: float = 470.0               # 이보다 가까운 것을 쏜다
 const DUCK: float = 0.82                 # 날아오는 총알을 보고 뛰는 비율. 가끔은 못 피한다
+const CLEAR: float = 48.0                # 바위가 떨어질 자리에서 이만큼 비켜선다
+const AHEAD: float = 210.0               # 무너지는 벽에서 이만큼 앞에 선다
+const CHASED: float = 340.0
 
 var _train: Node2D = null
 var _looked: bool = false
@@ -14,6 +18,8 @@ var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 var _met: Dictionary = {}                # 이미 보고 뛸지 정한 총알
 var _cool: float = 0.0                   # 다시 뛰기까지
 var _since: float = 9.0                  # 선로에서 뛰어오른 뒤 흐른 시간
+var _wall: Node2D = null                 # 뒤에서 무너져 오는 벽
+var _ways: Array = []                    # 벽에 쫓기기 전의 버릇 [style, hunt]
 
 # 열차가 있는 방인가.
 func here() -> bool:
@@ -24,14 +30,25 @@ func drive(bot: BotDriver, p: CharacterBody2D, delta: float) -> bool:
 		_looked = true
 		_dice.seed = 9100 + bot.luck
 		_train = bot.get_tree().get_first_node_in_group("cut_train") as Node2D
+		_wall = bot.get_tree().get_first_node_in_group("chase_hazard") as Node2D
+		_ways = [bot.style, bot.hunt]
 	if not here():
 		return false
+	if is_instance_valid(_wall):             # 벽이 바짝 오면 싸우던 것을 두고 달린다
+		var chased: bool = p.global_position.x - float(_wall.call("front")) < CHASED
+		bot.style = "runner" if chased else _ways[0]
+		bot.hunt = not chased and _ways[1]
 	_cool = maxf(0.0, _cool - delta)
 	_since += delta
 	var now: String = _train.call("phase")
 	if now in ["WARN", "RUSH"] and p.global_position.y < float(_train.call("roof")) + 10.0:
 		bot.set("_drop_t", 0.0)              # 신호가 빨간 동안에는 통로에서 선로로 뛰어내리지 않는다
 	match now:
+		"WARN":                              # 선로 위의 턱에 서 있으면 지나갈 때까지 거기서 기다린다
+			if is_instance_valid(_wall) and bot.style != "runner" and p.is_on_floor() and p.global_position.y < float(_train.call("roof")) + 10.0 and float(_train.get("t")) > 0.6:
+				_walk(0.0)
+				_hold(false)
+				return true
 		"RUSH":
 			return _leap(bot, p)
 		"COME":
@@ -44,6 +61,13 @@ func drive(bot: BotDriver, p: CharacterBody2D, delta: float) -> bool:
 			return true
 		"DONE":
 			return _pull(bot, p)
+		"FALL":                              # 선로가 끊겼다. 앞으로 뛴다
+			if p.global_position.x > float(_train.call("brink")) + 300.0:
+				return false
+			_hold(false)
+			_walk(1.0)
+			_hop(bot)
+			return true
 	return false
 
 # 불이 꺼진 열차를 깨우는 레버(승강장). 앞에 서서 사격 단추를 누른다.
@@ -52,8 +76,14 @@ func _pull(bot: BotDriver, p: CharacterBody2D) -> bool:
 		var off: float = (n as Node2D).global_position.x - p.global_position.x
 		if n.get("locked") == true or absf(off) > 260.0:
 			continue
+		var up: bool = p.global_position.y - (n as Node2D).global_position.y > 60.0      # 레버가 머리 위의 턱에 있다. 두 번 뛰어 오른다
 		_walk(0.0 if absf(off) < 14.0 else signf(off))
-		_hold(absf(off) < 14.0)
+		_hold(absf(off) < 14.0 and not up)
+		if up and p.is_on_floor():
+			if absf(off) < 60.0 and _hop(bot):
+				_since = 0.0
+		elif _since > 0.25 and _since < 0.32:
+			_jump(bot, 12)
 		return true
 	return false
 
@@ -101,11 +131,29 @@ func _ride(bot: BotDriver, p: CharacterBody2D) -> void:
 	if not shot:
 		_hold(false)
 	_duck_shots(bot, p)
-	var off: float = (front - 190.0 if held else mid + 120.0) - p.global_position.x
-	if shot and (held or absf(off) <= 160.0):
+	var to: float = front - 190.0 if held else mid + 120.0
+	if is_instance_valid(_wall):
+		to = minf(maxf(to, float(_wall.call("front")) + AHEAD), front - 40.0)
+	var off: float = to - p.global_position.x
+	var way: float = _off_rocks(bot, p, front)
+	if way != 0.0:
+		_hold(false)
+		_walk(way)
+	elif shot and (held or absf(off) <= 160.0):
 		_face_only(p)
 	else:
 		_walk(0.0 if absf(off) < 20.0 else signf(off))
+
+# 머리 위에서 바위가 떨어질 자리에 서 있으면 비켜설 쪽을 준다. 앞머리의 끝에 몰리지 않는 한 가까운 쪽으로 비킨다.
+func _off_rocks(bot: BotDriver, p: CharacterBody2D, front: float) -> float:
+	for n in bot.get_tree().get_nodes_in_group("cut_rock"):
+		var id: int = n.get_instance_id()
+		if not _met.has(id):
+			_met[id] = _dice.randf() < DUCK
+		var d: float = p.global_position.x - float(n.call("spot"))
+		if _met[id] and absf(d) < CLEAR:
+			return 1.0 if d >= 0.0 and p.global_position.x + CLEAR - d < front - 16.0 else -1.0
+	return 0.0
 
 var _aim: float = 0.0                    # 쏘려는 쪽
 

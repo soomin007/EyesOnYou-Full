@@ -89,7 +89,7 @@ func _map(map: Dictionary) -> Dictionary:
 	var world: Vector2 = map.get("world_size", Vector2(4400.0, 720.0))
 	var gy: float = MapData.ground_y(map)
 	var out: Dictionary = {"world": [world.x, world.y], "ground": gy, "platforms": [], "moving": [], "flights": map.get("flights", []).size(), "terraces": [], "hurdles": [], "ceilings": [], "covers": [],
-		"spikes": [], "belts": [], "niches": map.get("cover_niches", []), "niche_half": float(map.get("niche_half", 90.0))}
+		"spikes": [], "belts": [], "pits": map.get("pits", []).map(func(e: Vector2) -> Array: return [e.x, gy, e.y]), "niches": map.get("cover_niches", []), "niche_half": float(map.get("niche_half", 90.0))}
 	for e in map.get("platforms", []):
 		var d: Dictionary = e
 		var p: Vector2 = d.get("pos", Vector2.ZERO)

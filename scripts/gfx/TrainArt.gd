@@ -23,6 +23,11 @@ var tail: float = 0.0                  # 원점에서 맨 뒤까지(음수)
 var power: float = 1.0                 # 전조등의 세기. 앞얼굴에 무엇이 눌려 빛을 가리면 부르는 쪽이 낮춘다
 var clear: float = INF                 # 앞얼굴 앞에 비어 있는 거리. 단단한 것이 가로막으면 빛이 거기서 끊긴다. 부르는 쪽이 적는다
 var _cars: Array[Node2D] = []
+var _home: PackedFloat32Array = PackedFloat32Array()     # 량마다의 제자리와 길이. 기울였다가 되돌리거나 떼어 낼 때 쓴다
+var _long: PackedFloat32Array = PackedFloat32Array()
+var _many: int = 0                     # 량의 수. 그 뒤의 것은 꼬리에 매단 발판이다
+var _lost: Dictionary = {}             # 벽에 묻혀 떼어 낸 량
+var _ends: Vector2 = Vector2.ZERO      # 다 이어져 있을 때의 앞얼굴과 맨 뒤(nose, tail)
 var _light: Node2D = null
 var _front: int = -1                   # 눈에 가장 가까운 량
 var _swing: Dictionary = {}            # 매단 발판의 이름 → [젖힌 각, 놓인 뒤 지난 시간]
@@ -50,6 +55,11 @@ static func make(names: Array[String], ahead: float) -> TrainArt:
 		t._cars.append(car)
 		t.add_child(car)
 	t.tail = x + float(t.track["link"])
+	t._ends = Vector2(t.nose, t.tail)
+	t._many = names.size()
+	for i in names.size():
+		t._home.append(t._cars[i].position.x)
+		t._long.append(float((t.track["long"] as Dictionary)[names[i]]))
 	t._light = Fx.canvas(t, t._draw_light)
 	t.visible = false
 	return t
@@ -61,9 +71,43 @@ func hook(id: String, long: float) -> void:
 		return
 	it.position.x = tail - long * 0.5
 	_cars.append(it)
+	_home.append(it.position.x)
+	_long.append(long)
 	add_child(it)
 	move_child(_light, -1)
 	_front = -1
+
+# ── 량을 잃는 일 ──────────────────────────────────────────
+
+# i 번째 량이 없어졌다. 남은 량만 그리고 그늘도 그만큼 줄인다. 맨 뒤 량이 없어지면 꼬리에 매단 것도 함께 없어진다.
+func drop(i: int) -> void:
+	_lost[i] = true
+	if i == _many - 1:
+		for k in range(_many, _cars.size()):
+			_lost[k] = true
+	if not _lost.has(0):
+		tail = _home[i - 1] - _long[i - 1] * 0.5
+	elif i + 1 < _many:
+		nose = _home[i + 1] + _long[i + 1] * 0.5
+
+# 잃은 량을 모두 되돌려 다음에 달릴 열차로 만든다.
+func whole() -> void:
+	_lost.clear()
+	nose = _ends.x
+	tail = _ends.y
+	power = 1.0
+	for i in _cars.size():
+		pose(i, Vector2(_home[i], 0.0), 0.0)
+
+# i 번째 량을 이 노드의 자리 at 에 a 만큼 기울여 놓는다.
+func pose(i: int, at: Vector2, a: float) -> void:
+	_cars[i].position = at
+	_cars[i].rotation = a
+
+# i 번째 량의 뒤를 앞쪽 연결부를 축으로 들어 올린다.
+func tilt(i: int, a: float) -> void:
+	var half := Vector2(_long[i] * 0.5, 0.0)
+	pose(i, Vector2(_home[i], 0.0) + half - half.rotated(a), a)
 
 func _physics_process(_delta: float) -> void:
 	_was = _now if absf(global_position.x - _now) < 400.0 else global_position.x
@@ -93,7 +137,7 @@ func _process(delta: float) -> void:
 	var best: float = INF
 	for i in _cars.size():
 		var at: float = x + _cars[i].position.x * s
-		_cars[i].visible = absf(at - eye.x) < SEEN
+		_cars[i].visible = absf(at - eye.x) < SEEN and not _lost.has(i)
 		if absf(at - eye.x) < best:
 			best = absf(at - eye.x)
 			near = i

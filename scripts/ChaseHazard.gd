@@ -53,6 +53,7 @@ var _surge_t: float = SURGE_DWELL
 var _surging: bool = false
 
 func setup(start: float, spd: float, gap: float = 700.0, stop: float = INF, ax: String = "x", catchup_spd: float = 340.0) -> void:
+	add_to_group("chase_hazard")
 	axis = ax
 	_edge = start
 	speed = maxf(spd, 20.0)
@@ -67,6 +68,13 @@ func setup(start: float, spd: float, gap: float = 700.0, stop: float = INF, ax: 
 		return
 	_build_body()
 	_front = Fx.canvas(self, _draw_front)
+
+# 선두가 지금 와 있는 자리. 방의 대본(scripts/cut/CutMine.gd)이 읽고, 도중에서 다시 시작할 때 옮긴다.
+func front() -> float:
+	return _edge
+
+func start_at(edge: float) -> void:
+	_edge = edge
 
 # 전진·피해 완전 정지(클리어 시퀀스/세그먼트 전환 진입 시 Stage가 호출). 시각은 그대로 남는다.
 func halt() -> void:

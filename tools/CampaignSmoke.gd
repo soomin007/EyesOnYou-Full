@@ -179,6 +179,8 @@ func _on_stage(sc: Node) -> void:
 	var goal: Vector2 = sc.get("_goal_pos")
 	if sc.get("hall") is CutLine and _ride(p, sc.get("hall") as CutLine):
 		return
+	if sc.get("hall") is CutMine and _flee(p, sc.get("hall") as CutMine):
+		return
 	if sc.get("hall") is CutDock:
 		_board(p, sc.get("hall") as CutDock)
 		return
@@ -244,6 +246,27 @@ func _ride(p: Node2D, line: CutLine) -> bool:
 			p.global_position.x = move_toward(p.global_position.x, t.front() - 60.0, STEP * 0.3)
 		return true
 	p.global_position = p.global_position.move_toward(Vector2(CutLine.CALL.x - 160.0, 110.0), STEP)      # 지붕보다 낮으면 열차가 요원 뒤에 서서 기다린다
+	p.set("velocity", Vector2.ZERO)
+	return true
+
+# 붕괴 갱도. 마지막 턱에 서서 접속함을 끊거나 레버를 당기고, 열차의 앞머리에 서 있다가 선로가 끊기면 건너편까지 날아간다.
+func _flee(p: Node2D, mine: CutMine) -> bool:
+	var t: CutTrain = mine.train
+	if OS.get_environment("CAMP_LOG") != "" and _tick % int(OS.get_environment("CAMP_LOG")) == 0:
+		print("[CAMP] 갱도의 열차 %s %d 요원 %s 탐=%s 단계 %d" % [t.phase(), int(t.x), str(p.global_position.round()), str(t.aboard), mine.part])
+	if t.phase() == "FALL" or p.global_position.x > CutMine.BRINK:
+		return false
+	_held = 0
+	if t.phase() in ["WAIT", "RIDE"]:
+		if p.global_position.x < t.front() - 150.0 or (not t.aboard and p.global_position.y < t.roof() - 200.0):      # 뛰다가 선로 위의 다리에 올라섰으면 도로 지붕에 놓는다
+			p.global_position = Vector2(t.front() - 60.0, t.roof() - 24.0)
+			p.set("velocity", Vector2.ZERO)
+		return true
+	var to: Vector2 = CutMine.LEVER
+	if t.phase() == "DONE" and p.global_position.distance_to(to) < 30.0 and _tick % 30 == 0:
+		_press("attack", true)
+		_up.append("attack")
+	p.global_position = p.global_position.move_toward(to, STEP)
 	p.set("velocity", Vector2.ZERO)
 	return true
 
