@@ -4148,6 +4148,7 @@ func _mine_case() -> void:
 		if mine == null:
 			stage.queue_free()
 			return
+		_check(how + ": 배치에 적은 구덩이가 대본이 비우는 바닥과 같다", MapData.room("route_collapse", 0).get("pits", []) == [Vector2(CutMine.BRINK, CutMine.LAND)])
 		stage.set("death_transition_enabled", false)
 		var p: Player = stage.player as Player
 		var t: CutTrain = mine.train

@@ -278,6 +278,7 @@ static func _collapse() -> Dictionary:
 			_deck(4900.0, 5180.0, 330.0),
 			_deck(6560.0, 6840.0, 330.0),
 		],
+		"pits": [Vector2(8500.0, 8820.0)],      # 바닥이 비는 데(처음 x, 끝 x). 비우는 일은 대본(CutMine.BRINK, LAND)이 하고, 여기에는 굽는 도구가 보라고 적는다
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(1060, 600), "face": -1},
