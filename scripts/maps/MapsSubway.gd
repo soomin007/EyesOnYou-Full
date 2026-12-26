@@ -147,7 +147,7 @@ static func _subway_transfer() -> Dictionary:
 			"shield": [{"pos": Vector2(1500, 420), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(2000, 200.0), Vector2(2050, 200.0)],
+			"xp_orbs":    [Vector2(2000, 188.0), Vector2(2050, 188.0)],
 			"hp_pickups": [],
 		},
 		"spikes": [],

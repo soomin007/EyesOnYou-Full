@@ -121,7 +121,7 @@ static func _escape_extract() -> Dictionary:
 			{"x": 2150.0, "who": "rival", "text": "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "dur": 3.4},
 			{"x": 3150.0, "who": "veil",  "text": "마지막 셔터가 보입니다. 멈추지 말고 나가십시오.", "dur": 3.0},
 		],
-		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2400, 612.0)]},
+		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2400, 580.0)]},
 		"spikes": [],
 	}
 

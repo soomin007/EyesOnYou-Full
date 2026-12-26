@@ -337,8 +337,8 @@ static func _ward() -> Dictionary:
 		"rewards": {
 			# 글라이드 알코브(1380,200) 위 보상 · 삼단점프/활강으로만 회수(gate_orbs=흡인 반경 축소).
 			"xp_orbs":    [],
-			"gate_orbs":  [Vector2(1355, 178.0), Vector2(1405, 178.0)],
-			"hp_pickups": [Vector2(2640, 400.0)],   # 환기구 끝, 경비의 눈앞
+			"gate_orbs":  [Vector2(1355, 168.0), Vector2(1405, 168.0)],
+			"hp_pickups": [Vector2(2640, 388.0)],   # 환기구 끝, 경비의 눈앞
 		},
 		"spikes": [],      # 환기구 밑의 포탑 둘은 뺐다. 쏘는 사이를 서서 기다리게 할 뿐이고, 어두운 방에서는 서 있는 것이 가장 재미없다
 		# 숨은 방으로 가는 잠긴 문의 자리(StageSecrets)

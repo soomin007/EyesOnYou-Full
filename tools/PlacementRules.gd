@@ -31,6 +31,7 @@ const THROW_NEAR: float = 200.0   # 유탄병이 던지는 거리(GrenadierBehav
 const THROW_FAR: float = 540.0
 const THROW_HAND: float = 47.0    # 발밑에서 손까지
 const THROW_SHARE: float = 0.35   # 요원이 다가오는 바닥 가운데 유탄이 닿아야 하는 몫
+const GEM: float = 11.0           # 구슬과 회복 십자의 반너비
 const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 반폭 14에 한 걸음을 더했다
 # 바닥에 선 요원의 탄은 34~28px, 순찰병의 탄은 21~15px 높이로 난다. 발판의 두께가 요원의 탄만 가리는 높이가 있다.
 const SHOT_HIGH: float = 34.0
@@ -99,6 +100,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 		bad.append_array(_check_throw(layout, u))
 	bad.append_array(_check_start_ground(layout))
 	bad.append_array(_check_low_platforms(layout))
+	bad.append_array(_check_gems(layout))
 	bad.append_array(_check_tripwires(layout))
 	bad.append_array(_check_kinds(rid, act, standing))
 	bad.append_array(_check_crowd(layout, standing))
@@ -156,6 +158,17 @@ static func _surfaces(layout: Dictionary) -> Array:
 		var hhw: float = float(d3.get("w", 50.0)) * 0.5
 		out.append({"top": gy - float(d3.get("h", 100.0)), "left": hx - hhw, "right": hx + hhw, "bottom": gy, "what": "단" if d3.get("floor", false) else "잔해"})
 	return out
+
+# 미리 놓아 둔 구슬과 회복 십자가 발판이나 바닥에 박히지 않는다. 3D 로 그린 발판은 앞면의 띠가 있어서, 조금만 낮게 놓아도 아래 반이 띠에 가린다.
+static func _check_gems(layout: Dictionary) -> Array:
+	var bad: Array = []
+	var rewards: Dictionary = layout.get("rewards", {})
+	for kind: String in ["xp_orbs", "gate_orbs", "hp_pickups"]:
+		for at: Vector2 in rewards.get(kind, []):
+			for s in _surfaces(layout):
+				if at.x + GEM > float(s["left"]) and at.x - GEM < float(s["right"]) and at.y + GEM > float(s["top"]) and at.y - GEM < float(s["bottom"]):
+					bad.append("%s(%d,%d)이 %s(윗면 %d)에 박혔다" % [kind, int(at.x), int(at.y), s["what"], int(float(s["top"]))])
+	return bad
 
 # 바닥 위의 낮은 발판이 요원의 탄만 막고 적의 탄은 밑으로 보내면, 서로 마주 보고 쏘는데 한쪽만 맞는다.
 static func _check_low_platforms(layout: Dictionary) -> Array:

@@ -30,6 +30,7 @@ func _put_orb(script: GDScript, pos: Vector2, tint: Color = Fx.XP_GREEN, half: f
 	if script == EXP_ORB:
 		orb.set("tint", tint)
 		orb.set("half", half)
+	(orb as Node2D).position = pos      # 트리에 넣기 전에 놓아야 구슬마다 다른 때에 반짝인다(_ready 가 자리를 본다)
 	host.add_child(orb)
 	orb.global_position = pos
 	orb.reset_physics_interpolation()

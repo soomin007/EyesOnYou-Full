@@ -26,6 +26,7 @@ var tint: Color = Fx.XP_GREEN
 var half: float = 14.6
 var _shine: float = 0.0
 var _pull: Vector2 = Vector2.ZERO    # 빨려 가는 방향과 빠르기(꼬리 그림용)
+const REST: float = 17.0             # 떨어진 구슬은 바닥에서 이만큼 떠서 멎는다. 보석의 반너비보다 조금 크다
 var _art: Node2D = null              # 3D 로 구운 보석. 있으면 _draw 는 꼬리만 그린다
 
 func _ready() -> void:
@@ -45,6 +46,8 @@ func _process(delta: float) -> void:
 	if spawn_anim_t < 0.45:
 		bounce_velocity.y += 900.0 * delta
 		position += bounce_velocity * delta
+		if bounce_velocity.y > 0.0:
+			_land()
 		return
 	var player := _find_player()
 	if player == null:
@@ -75,6 +78,18 @@ func _draw() -> void:
 	if _art != null:
 		return
 	Fx.shape(self, FxRecipes.K_GEM, Vector2.ZERO, Vector2(half, half), tint, clampf(fposmod(_shine, 1.9) / 0.45, 0.0, 1.0))
+
+# 떨어지다가 바닥이나 발판에 닿으면 낮게 튄다. 전에는 바닥을 보지 않아서, 발판 위의 적이 떨어뜨린 구슬이 발판 속에 반쯤 박혔다(2026-12-26).
+func _land() -> void:
+	var world := get_world_2d()
+	if world == null:
+		return
+	var from: Vector2 = global_position - Vector2(0.0, 26.0)
+	var hit: Dictionary = world.direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, global_position + Vector2(0.0, REST), 1))
+	if hit.is_empty() or (hit["normal"] as Vector2).y > -0.7:
+		return
+	global_position.y = (hit["position"] as Vector2).y - REST
+	bounce_velocity = Vector2(bounce_velocity.x * 0.55, -bounce_velocity.y * 0.38)
 
 # 오브 → 플레이어 직선에 막힌 지형(layer 1: 발판/바닥)이 없는지. 게이트 오브 흡인 게이팅용.
 func _has_clear_path(p: Node2D) -> bool:

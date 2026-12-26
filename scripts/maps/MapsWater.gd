@@ -265,7 +265,7 @@ static func _cooling_core() -> Dictionary:
 		"rewards": {
 			"xp_orbs":    [Vector2(1200, 410.0), Vector2(1950, 430.0), Vector2(2580, 410.0), Vector2(3850, 410.0)],
 			# 글라이드 게이트 알코브(2120,180) · 흡인 반경 축소(직접 도달 필요). XP 3.
-			"gate_orbs":  [Vector2(2095, 158.0), Vector2(2120, 158.0), Vector2(2145, 158.0)],
+			"gate_orbs":  [Vector2(2095, 148.0), Vector2(2120, 148.0), Vector2(2145, 148.0)],
 			"hp_pickups": [Vector2(3050, 440.0)],   # 발판 위 경비의 등 뒤
 		},
 		"spikes": [],
