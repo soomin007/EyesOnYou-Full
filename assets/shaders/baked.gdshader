@@ -49,6 +49,9 @@ uniform vec4 lit_box = vec4(0.0);         // 불이 꺼져도 켜져 있는 자�
 uniform vec4 lamp_at[6];                  // xy 등의 자리, z 바닥에 고인 빛의 반너비, w 그 바닥의 높이
 uniform float lamp_on[6];                 // 켜진 정도(0~1)
 uniform int lamp_n = 0;
+uniform vec4 ember_at[4];                 // 불이 꺼져도 옅게 남는 벽등(방 파일의 rig()["embers"]): xy 유리의 자리, z 그 등이 비추는 바닥의 높이, w 바닥에 번진 빛의 반너비
+uniform float ember_on[4];                // 그 등이 남는 정도(0~1)
+uniform int ember_n = 0;
 uniform vec4 torch_at[4];                 // xy 손전등의 자리, z 위아래로 기운 각, w 비추는 쪽(-1 이나 1)
 uniform vec4 torch_near[4];               // 빛줄기를 여덟 갈래로 나눠 갈래마다 빛이 닿는 거리
 uniform vec4 torch_far[4];
@@ -259,6 +262,18 @@ float relit(vec3 at) {
 	return k;
 }
 
+// 불이 꺼져도 옅게 남는 벽등이 비추는 정도(0~1). 갓 밑에서 바닥으로 벌어진다. 들어서면 들키는 빛(relit)과 달리 가장자리에 금을 긋지 않는다.
+float embers(vec3 at) {
+	float k = 0.0;
+	for (int i = 0; i < ember_n; i++) {
+		vec4 e = ember_at[i];
+		float down = at.y - e.y;
+		float side = (at.x - e.x) / mix(36.0, e.w, clamp(down / (e.z - e.y), 0.0, 1.0));
+		k = max(k, exp(-side * side + min(down, 0.0) / 14.0 - max(at.y - e.z, 0.0) / 10.0) * ember_on[i]);
+	}
+	return k;
+}
+
 // 바닥에 지는 그림자. 높이 뜰수록 넓고 옅다.
 float cast(vec3 at) {
 	float open = 1.0;
@@ -376,7 +391,7 @@ void fragment() {
 				c *= 1.0 + 2.6 / (1.0 + calm) * smoothstep(0.03, 0.22, lit) * (motes(lp, 46.0, TIME) + 0.6 * motes(lp + 17.0, 31.0, TIME * 1.3));
 			}
 		}
-		c *= how.w * (1.0 - lights_out * (1.0 - shaft_air));
+		c *= how.w * (1.0 - lights_out * (1.0 - (ember_n > 0 ? max(shaft_air, embers(at)) : shaft_air)));
 		a = max(c.r, max(c.g, c.b));
 	} else {
 		float wet = 0.0;                               // 창살의 빛이 물에 되비쳐 어둠 속에서도 어른거리는 정도
@@ -384,6 +399,9 @@ void fragment() {
 			// 켜져 있던 등과 그 빛이 사라지고, 어디선가 새어 드는 푸른 기운만 남는다
 			vec2 q = max(abs(at.xy - lit_box.xy) - lit_box.zw, 0.0);
 			float kept = lit_box.z > 0.0 ? 0.80 * exp(-dot(q, q) / 1400.0) : 0.0;
+			if (ember_n > 0) {
+				kept = max(kept, embers(at));
+			}
 			if (glass_n > 0) {
 				vec3 glass;
 				float dead = panel_dead(at, glass);

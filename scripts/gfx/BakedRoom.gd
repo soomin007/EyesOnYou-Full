@@ -233,6 +233,17 @@ func _skin(page: String, flags: int) -> ShaderMaterial:
 			mat.set_shader_parameter("glim", at)
 			mat.set_shader_parameter("glim_col", col)
 			mat.set_shader_parameter("glim_n", mini(4, glim.size()))
+		var embers: Array = _rig.get("embers", [])      # 불이 꺼져도 옅게 남는 벽등. [유리의 x, y, 비추는 바닥의 높이, 바닥에 번진 빛의 반너비, 남는 정도]
+		if not embers.is_empty():
+			var spot := PackedVector4Array()
+			var left := PackedFloat32Array()
+			for v in embers:
+				var e: Array = v
+				spot.append(Vector4(float(e[0]), float(e[1]), float(e[2]), float(e[3])))
+				left.append(float(e[4]))
+			mat.set_shader_parameter("ember_at", spot)
+			mat.set_shader_parameter("ember_on", left)
+			mat.set_shader_parameter("ember_n", mini(4, embers.size()))
 		if _rig.has("bulbs"):
 			var b: Dictionary = _rig["bulbs"]
 			mat.set_shader_parameter("bulb_x", PackedFloat32Array(b["x"]))
