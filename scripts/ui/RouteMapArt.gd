@@ -19,7 +19,8 @@ var _rooms: Dictionary = {}              # id -> MeshInstance2D
 var _exit_id: String = ""
 var _guest: String = ""                  # 다른 구역에서 와 자리를 빌린 방
 var _train: Node2D = null                # 막 1의 끝에서 타고 온 열차. 하역장에 들어와 선다
-var _panes: MeshInstance2D = null        # 그 열차의 창에 켜진 빛
+var _line: MeshInstance2D = null         # 그 열차의 차대를 따라 이어지는 빛의 줄
+var _head: MeshInstance2D = null         # 그 열차의 앞등
 var _stops_in: float = 0.0               # 열차가 설 때까지 남은 초
 
 func _init(zone_index: int, exit_id: String, guest: String = "") -> void:
@@ -78,36 +79,40 @@ func light(id: String, state: String, dur: float = 0.16) -> void:
 
 # ── 열차 ──────────────────────────────────────────────────
 # 막 1은 지하철역에서 열차를 타고 끝난다. 막 2의 첫 지도에서는 그 열차가 왼쪽의 굴에서 들어와 하역장에 서고, 그다음에 현재 위치와 갈 길이 뜬다.
-# 역에서 열차를 VEIL 에게 맡겼으면 창에 하늘빛이 들어오고, 끊었으면 불이 꺼진다. 고른 것이 지도에서도 그대로 남는다.
+# 들어올 때는 앞등만 켜져 있다. 역에서 열차를 VEIL 에게 맡겼으면 선 다음에 방에서와 같은 하늘빛 줄이 켜지고, 끊었으면 앞등까지 꺼진다. 고른 것이 지도에서도 그대로 남는다.
 const TRAIN: Vector2 = Vector2(-200.0, 72.0)      # 하역장의 왼쪽 벽에서 잰 꼬리와 코끝
 const FROM: float = -176.0                          # 들어오기 전에 물러나 있는 거리. 코끝이 화면 밖이다
 const RUN_T: float = 1.15
-const WARM: Color = Color(1.0, 0.72, 0.40)
+const HEAD: Color = Color(1.0, 0.86, 0.62)
+const VEILS: Color = Color(0.42, 0.86, 1.0)
+const DARK: Color = Color(0.0, 0.0, 0.0)
 
 func _board() -> void:
 	_train = Node2D.new()
 	_train.position = MapRooms.rect_of(MapRooms.YARD).position
 	world.add_child(_train)
-	for glass in [false, true]:
+	var got: Array[MeshInstance2D] = []
+	for k in 3:
 		var p: MeshPainter = layer()
 		var r := MapRooms.new(p, rng)
 		r.tone(0)
-		if glass:
-			r.carriage_light(TRAIN.x, TRAIN.y)
+		if k == 0:
+			r.freight(TRAIN.x, TRAIN.y)
 		else:
-			r.carriage(TRAIN.x, TRAIN.y)
-		var m: MeshInstance2D = p.commit(_train, 0, "Panes" if glass else "Cars")
-		m.modulate = Color(0.86, 0.90, 0.95)
-		if glass:
-			_panes = m
-	_panes.modulate = _pane_tint()
+			r.freight_light(TRAIN.x, TRAIN.y, k == 1)
+		got.append(p.commit(_train, 0, ["Cars", "Line", "Head"][k]))
+	got[0].modulate = Color(0.86, 0.90, 0.95)
+	_line = got[1]
+	_head = got[2]
+	_line.modulate = _line_tint()
+	_head.modulate = _head_tint()
 
-# 서 있는 열차의 창빛. 맡겼으면 하늘빛, 끊었으면 꺼짐, 아직 정하지 않았으면 노란빛이다.
-func _pane_tint() -> Color:
-	match int(GameState.held.get("train", 0)):
-		1: return Color(0.42, 0.86, 1.0)
-		2: return Color(0.0, 0.0, 0.0)
-	return WARM
+# 서 있는 열차의 빛. 맡겼으면 하늘빛 줄과 앞등, 끊었으면 둘 다 꺼짐, 고른 적이 없으면 앞등만 켜져 있다.
+func _line_tint() -> Color:
+	return VEILS if int(GameState.held.get("train", 0)) == 1 else DARK
+
+func _head_tint() -> Color:
+	return DARK if int(GameState.held.get("train", 0)) == 2 else HEAD
 
 # 열차가 들어와 선다. 멎을 때까지의 초를 돌려준다.
 func pull_in() -> float:
@@ -115,13 +120,15 @@ func pull_in() -> float:
 		return 0.0
 	var home: float = _train.position.x
 	_train.position.x = home + FROM
-	_panes.modulate = WARM
+	_line.modulate = DARK
+	_head.modulate = HEAD
 	_stops_in = RUN_T
 	var tw: Tween = _train.create_tween()
 	tw.tween_property(_train, "position:x", home, RUN_T).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(self, "_stops_in", 0.0, RUN_T)
 	tw.tween_callback(SfxPlayer.play.bind("train_stop", -6.0))
-	tw.tween_property(_panes, "modulate", _pane_tint(), 0.22)
+	tw.tween_property(_line, "modulate", _line_tint(), 0.30)
+	tw.parallel().tween_property(_head, "modulate", _head_tint(), 0.30)
 	return RUN_T
 
 func has_train() -> bool:

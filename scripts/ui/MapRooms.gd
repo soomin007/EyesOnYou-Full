@@ -332,14 +332,44 @@ func carriage(x0: float, x1: float) -> void:
 		p.oval(Vector2(x1 - 28.0 - k * 30.0 + (5.0 if k % 2 == 0 else -6.0), 80.0), 6.0, 6.0, met.darkened(0.45))
 		k += 1
 
-# 열차의 창과 전조등에서 나오는 빛. 하얗게 그려 두고 부르는 쪽에서 물들인다.
-func carriage_light(x0: float, x1: float) -> void:
+# 요원이 지붕에 타고 온 화물 열차(CutTrain). 기관차가 앞머리이고 뒤로 컨테이너가 이어진다. 역에 서 있는 객차와는 다른 열차이다.
+const LOCO: float = 62.0
+const BOX: float = 52.0
+
+func freight(x0: float, x1: float) -> void:
+	var nose: float = x1 - LOCO
+	p.rect_v(nose, 36.0, LOCO, 40.0, met.lightened(0.20), met.darkened(0.16))
+	p.rect_v(nose + 14.0, 30.0, 30.0, 6.0, met.lightened(0.06), met.darkened(0.12))
+	for k in 5:
+		p.rect(nose + 10.0, 45.0 + k * 4.0, 18.0, 1.8, met.darkened(0.48))
+	p.rect_v(x1 - 17.0, 42.0, 11.0, 13.0, Color(0.030, 0.042, 0.056), Color(0.060, 0.080, 0.100))
+	p.rect(nose, 73.0, LOCO, 3.4, Color(0.44, 0.34, 0.15))
+	var paint: Array = [Color(0.150, 0.215, 0.290), Color(0.150, 0.215, 0.290), Color(0.300, 0.165, 0.125)]
+	var x: float = nose - 5.0 - BOX
+	var i: int = 0
+	while x > x0 - BOX:
+		var c: Color = paint[i % paint.size()]
+		p.rect_v(x, 36.0, BOX, 38.0, c.lightened(0.10), c.darkened(0.34))
+		for k in 9:
+			p.rect(x + 4.0 + k * 5.4, 39.0, 1.4, 32.0, c.darkened(0.26))
+		x -= BOX + 5.0
+		i += 1
+	p.rect_v(x0, 76.0, x1 - x0 - 2.0, 5.0, met.darkened(0.30), met.darkened(0.58))
+	var w0: float = x1 - 12.0
+	while w0 > x0 + 6.0:
+		p.oval(Vector2(w0, 82.0), 5.4, 5.4, met.darkened(0.45))
+		w0 -= 14.0 if int(x1 - w0) % 3 != 0 else 22.0
+
+# 그 열차의 앞등, 그리고 차대를 따라 이어지는 빛의 줄. 하얗게 그려 두고 부르는 쪽에서 물들인다.
+func freight_light(x0: float, x1: float, line: bool) -> void:
 	p.begin_light()
-	for e in WINDOWS:
-		if x1 - float(e[0]) >= x0 + 4.0:
-			p.rect(x1 - float(e[0]), 35.0, float(e[1]), 18.0, Color(1.0, 1.0, 1.0, 0.44))
-			p.glow(Vector2(x1 - float(e[0]) + float(e[1]) * 0.5, 45.0), 34.0, 26.0, Color(1.0, 1.0, 1.0, 0.20))
-	p.glow(Vector2(x1 - 2.0, 64.0), 30.0, 16.0, Color(1.0, 1.0, 1.0, 0.50))
+	if line:
+		p.rect(x0, 77.0, x1 - x0 - 4.0, 2.2, Color(1.0, 1.0, 1.0, 0.95))
+		p.rect_v(x0, 70.0, x1 - x0 - 4.0, 7.0, Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 1.0, 0.16))
+		p.rect_v(x0, 79.2, x1 - x0 - 4.0, 7.0, Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.0))
+	else:
+		p.glow(Vector2(x1 - 1.0, 62.0), 40.0, 22.0, Color(1.0, 1.0, 1.0, 0.62))
+		p.glow(Vector2(x1 - 3.0, 62.0), 9.0, 8.0, Color(1.0, 1.0, 1.0, 0.95))
 	p.end_light()
 
 # 벽에 뚫린 굴의 입구. 벽 두께만큼 어둡게 파낸다.
