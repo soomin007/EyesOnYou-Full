@@ -41,6 +41,7 @@ uniform float glare = 1.0;                                    // 폭발과 총�
 uniform float ember = 1.0;                                    // 빛나는 자리의 바탕을 어둡게 구운 판에서 켜진 빛에 되돌려 곱하는 값(BakedDevice.DIM)
 uniform vec4 pose = vec4(0.0);                                // 입체를 통째로 돌리는 사원수(xyz)와 깊이에 더하는 값. 마디가 앞뒤로 기우는 팔(CraneArm)만 쓴다. 메시를 매 프레임 다시 짓지 않아도 된다
 uniform vec3 live = vec3(1.0);                                // 입체에 박힌 제 등에 곱하는 색. 검정이면 꺼진다
+uniform vec3 hush = vec3(0.0);                                // 요원의 몸 가운데(월드 px)와, 그 둘레에서 가라앉는 정도. 요원의 뒤를 지나는 큰 팔(CraneArm)이 요원의 윤곽을 삼키지 않게 한다
 uniform vec4 line_col = vec4(0.0);                            // VEIL 이 긋는 윤곽의 색
 uniform vec4 line_how = vec4(1.0, 0.0, 1.5, 1.2);             // 위에서부터 그어 내려온 만큼, 신호가 무너진 정도, 굵기(px), 화면 1px 에 든 그림의 점 수
 uniform vec2 line_span = vec2(0.0, 1.0);                      // 윤곽을 긋기 시작하는 높이와 끝나는 높이(월드 y)
@@ -267,6 +268,11 @@ void fragment() {
 			if (coat && v_own.a > 0.0) {
 				float s = (v_at.x * 0.8 + v_at.y * 0.5 - mix(-34.0, 110.0, fract(TIME * 0.42 + v_own.a))) / 5.0;
 				shine_ += (base * 1.6 + 0.10) * exp(-s * s);
+			}
+			if (hush.z > 0.0) {
+				float by = hush.z * smoothstep(104.0, 26.0, length((v_w - hush.xy) * vec2(1.25, 1.0)));
+				c *= 1.0 - by;
+				shine_ *= 1.0 - 0.6 * by;
 			}
 			c = mix(c, shine_, glow);
 			// 물들인 등은 가장 밝은 속만 하얗게 남긴다. 색을 그대로 곱하면 빛나는 유리가 아니라 색칠한 원판으로 보인다

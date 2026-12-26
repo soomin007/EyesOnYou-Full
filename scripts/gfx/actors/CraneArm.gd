@@ -25,6 +25,7 @@ const RAIL: float = 62.0                    # 기둥이 대차에 매달린 높�
 const REAR: Array[int] = [-17, -20]         # 물러난 팔의 층. 왼팔은 레일(-19)의 앞, 오른팔은 레일의 뒤다
 const LIMB: Array[int] = [-13, -14]         # 집게가 요원의 줄로 나왔을 때 팔뚝의 층. 기둥(-15)의 앞이고 열차와 추와 발판(-12~-4)의 뒤다
 const SHADE: float = 0.5                    # 뒤쪽 레일의 깊이에 있는 것의 밝기
+const HUSH: float = 0.72                    # 요원의 몸 바로 뒤를 지나는 자리가 가라앉는 정도. 흰 옷을 입은 요원이 녹회색 팔에 묻히지 않게 한다
 const HANG: float = 47.0                    # 가장 안쪽 기둥의 끝에서 어깨의 축까지
 const HIGH: float = 131.0                   # 어깨가 가장 높이 올라간 자리와 가장 낮게 내려온 자리
 const DEEP: float = 321.0
@@ -71,6 +72,7 @@ var _t: float = 0.0
 var _seen_at := Vector2.ZERO                # 지난 프레임에 그린 자리
 var _going := Vector2.ZERO                  # 집게가 움직이는 빠르기
 var _spit: float = 0.0                      # 다음 불꽃까지 남은 시간
+var _foe := Vector2(-9999.0, 0.0)           # 요원의 몸 가운데
 var _at := Vector3.ZERO                     # 이번 프레임에 그린 집게의 자리와 깊이
 var _lamp: Node2D = null                    # 집게의 등이 번지는 빛
 var _cast: Node2D = null                    # 떨어질 자리와 쓸고 지나갈 바닥에 비친 빛
@@ -506,6 +508,8 @@ func _lay(id: String, at: Vector3, turn: Basis) -> void:
 	p.node.modulate = Color(k * lerpf(1.0, 0.94, far), k * lerpf(1.0, 0.98, far), k, 1.0)
 
 func _glow(act: String, dt: float) -> void:
+	var foe: Vector2 = hand.stage.feet() + Vector2(0.0, -28.0)
+	_foe = foe if _foe.distance_to(foe) > 60.0 else _foe.lerp(foe, 1.0 - exp(-34.0 * dt))
 	var to: float = 1.0 + 0.12 * sin(_t * 2.3 + way)
 	match act:
 		"TUG", "HOLD":
@@ -526,6 +530,7 @@ func _glow(act: String, dt: float) -> void:
 			continue
 		var m: ShaderMaterial = (parts[id] as Part).mat
 		m.set_shader_parameter("live", lamp)
+		m.set_shader_parameter("hush", Vector3(_foe.x, _foe.y, HUSH))
 		m.set_shader_parameter("struck", hand.flinch * 0.6 if id in ["palm", "face", "claw0", "claw1", "thumb", "neck"] else 0.0)
 	_lamp.z_index = (parts["face"] as Part).node.z_index
 	_lamp.queue_redraw()
