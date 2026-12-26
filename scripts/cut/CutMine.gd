@@ -22,7 +22,7 @@ const HOLD: float = 1990.0               # 동발이 촘촘한 데. 요원이 �
 const BRINK: float = 8500.0              # 선로가 끊긴 자리와 건너편 턱의 끝. 지붕에서는 한 번 뛰어 건넌다
 const LAND: float = 8820.0
 const CABLE: float = 9300.0              # 케이블이 오는 쪽의 끝. 출구가 난 격벽 속이다
-const WARN_X: float = 420.0
+const WARN_X: float = 480.0              # 첫 열차를 부르는 자리. 걸어서 첫 턱에 올라설 만한 때에 온다
 const LEAD: float = 130.0                # 달리는 동안 카메라가 앞을 더 보여 주는 거리. 뒤의 벽도 보여야 하므로 지하철보다 짧다
 const LEAD_END: float = 260.0            # 낭떠러지가 다가올 때
 const SLOW: float = 560.0                # 앞머리가 낭떠러지에서 이만큼 남았을 때 제동한다. 멈추지는 못한다
@@ -30,6 +30,7 @@ const SLOW_V: float = 440.0
 
 # 벽의 걸음
 const WALK: float = 205.0
+const WALK_QUIET: float = 188.0          # 열차가 달려들지 않는 판. 벽을 멎게 할 것이 없으므로 그만큼 느리다
 const GAP: float = 620.0                 # 앞서 달아나도 이보다 멀어지지 않는다
 const PATIENCE: float = 14.0             # 버티는 시간. 지나면 천천히 다시 밀려온다
 const CREEP: float = 45.0
@@ -38,7 +39,7 @@ const BITE: float = 130.0
 const MOST: float = 480.0                # 앞의 두 칸은 낭떠러지까지 남는다
 
 # 선로의 잔해 [x, 종류, 처음에는 천장에 매달려 있는가]. 종류의 치수는 Heap.SIZE 이다.
-const HEAPS: Array = [[780.0, 0, false], [1130.0, 1, false], [1500.0, 0, false], [1890.0, 1, true], [2240.0, 0, true], [5650.0, 1, false], [7180.0, 0, false], [7270.0, 1, false]]
+const HEAPS: Array = [[690.0, 0, false], [1130.0, 1, false], [1500.0, 0, false], [1890.0, 1, true], [2240.0, 0, true], [5650.0, 1, false], [7180.0, 0, false], [7270.0, 1, false]]
 # 달리는 동안 바위가 떨어지는 때 [앞머리의 자리, [요원에게서 이만큼 떨어진 데…]]
 const FALLS: Array = [[4350.0, [0.0]], [5150.0, [0.0, 130.0]], [6000.0, [0.0]], [6500.0, [70.0, -90.0]], [7450.0, [0.0, 140.0]], [7800.0, [0.0]]]
 # 열차가 달려들지 않는 판에서 걷는 동안 떨어지는 바위 [요원이 지나는 자리, 떨어지는 자리…]
@@ -309,7 +310,7 @@ func _haul(p: Player) -> void:
 func _press_on(p: Player, delta: float) -> void:
 	_stall = maxf(0.0, _stall - delta)
 	var edge: float = chase.front()
-	var to: float = WALK
+	var to: float = WALK if ours else WALK_QUIET
 	var far: float = GAP
 	var in_tow: float = edge - (train.x - CutTrain.HALF)      # 열차의 맨 뒤 끝에서 잰 벽의 앞
 	if edge > BRINK - 40.0:
@@ -326,7 +327,7 @@ func _press_on(p: Player, delta: float) -> void:
 	elif _stall > 0.0:
 		to = 0.0
 		far = INF
-	elif part <= CALLED and edge >= HOLD and p.global_position.x < train.front() + 260.0:
+	elif part <= CALLED and edge >= HOLD and p.global_position.x < STOP + CutTrain.HALF + 260.0:
 		_wait += delta
 		to = 0.0 if _wait < PATIENCE else CREEP
 		far = INF

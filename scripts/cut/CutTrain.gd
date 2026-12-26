@@ -477,10 +477,11 @@ func _strike_agent(was: float) -> void:
 		return
 	SfxPlayer.play_at("train_slam", p.global_position)
 	_hit[0] = true
-	p.apply_knockback(Vector2(signf(v) * TrainHazard.KNOCKBACK_X, TrainHazard.KNOCKBACK_Y), 0.28)
+	var push: float = TrainHazard.KNOCKBACK_X * clampf((p.global_position.x - stage.line_from() - 110.0) / 200.0, 0.0, 1.0)      # 무너지는 벽 속으로는 밀어 넣지 않는다
+	p.apply_knockback(Vector2(signf(v) * push, TrainHazard.KNOCKBACK_Y), 0.28)
 	p.take_hit(2)
 	if _art != null:
-		p.flung = Flung.new(_art, x, p.global_position.x, absf(v), TrainHazard.KNOCKBACK_X)
+		p.flung = Flung.new(_art, x, p.global_position.x, absf(v), push)
 
 # ─── 태우는 일 ───
 
@@ -497,7 +498,7 @@ func _carry(dx: float) -> void:
 		return
 	if p.is_on_floor():
 		aboard = _stands(p)
-	elif aboard and (p.global_position.y > roof() + 70.0 or p.global_position.x < tail() - 150.0 or p.global_position.x > front() + 150.0):
+	elif aboard and st != S.FALL and (p.global_position.y > roof() + 70.0 or p.global_position.x < tail() - 150.0 or p.global_position.x > front() + 150.0):
 		aboard = false
 	if aboard and not p.is_on_floor():
 		p.global_position.x += dx

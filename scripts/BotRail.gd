@@ -10,6 +10,7 @@ const REACH: float = 470.0               # 이보다 가까운 것을 쏜다
 const DUCK: float = 0.82                 # 날아오는 총알을 보고 뛰는 비율. 가끔은 못 피한다
 const CLEAR: float = 48.0                # 바위가 떨어질 자리에서 이만큼 비켜선다
 const AHEAD: float = 210.0               # 무너지는 벽에서 이만큼 앞에 선다
+const CHASED: float = 340.0
 
 var _train: Node2D = null
 var _looked: bool = false
@@ -17,6 +18,8 @@ var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 var _met: Dictionary = {}                # 이미 보고 뛸지 정한 총알
 var _cool: float = 0.0                   # 다시 뛰기까지
 var _since: float = 9.0                  # 선로에서 뛰어오른 뒤 흐른 시간
+var _wall: Node2D = null                 # 뒤에서 무너져 오는 벽
+var _ways: Array = []                    # 벽에 쫓기기 전의 버릇 [style, hunt]
 
 # 열차가 있는 방인가.
 func here() -> bool:
@@ -27,14 +30,25 @@ func drive(bot: BotDriver, p: CharacterBody2D, delta: float) -> bool:
 		_looked = true
 		_dice.seed = 9100 + bot.luck
 		_train = bot.get_tree().get_first_node_in_group("cut_train") as Node2D
+		_wall = bot.get_tree().get_first_node_in_group("chase_hazard") as Node2D
+		_ways = [bot.style, bot.hunt]
 	if not here():
 		return false
+	if is_instance_valid(_wall):             # 벽이 바짝 오면 싸우던 것을 두고 달린다
+		var chased: bool = p.global_position.x - float(_wall.call("front")) < CHASED
+		bot.style = "runner" if chased else _ways[0]
+		bot.hunt = not chased and _ways[1]
 	_cool = maxf(0.0, _cool - delta)
 	_since += delta
 	var now: String = _train.call("phase")
 	if now in ["WARN", "RUSH"] and p.global_position.y < float(_train.call("roof")) + 10.0:
 		bot.set("_drop_t", 0.0)              # 신호가 빨간 동안에는 통로에서 선로로 뛰어내리지 않는다
 	match now:
+		"WARN":                              # 선로 위의 턱에 서 있으면 지나갈 때까지 거기서 기다린다
+			if is_instance_valid(_wall) and bot.style != "runner" and p.is_on_floor() and p.global_position.y < float(_train.call("roof")) + 10.0 and float(_train.get("t")) > 0.6:
+				_walk(0.0)
+				_hold(false)
+				return true
 		"RUSH":
 			return _leap(bot, p)
 		"COME":
@@ -118,9 +132,8 @@ func _ride(bot: BotDriver, p: CharacterBody2D) -> void:
 		_hold(false)
 	_duck_shots(bot, p)
 	var to: float = front - 190.0 if held else mid + 120.0
-	var wall := bot.get_tree().get_first_node_in_group("chase_hazard")
-	if wall != null:
-		to = minf(maxf(to, float(wall.call("front")) + AHEAD), front - 40.0)
+	if is_instance_valid(_wall):
+		to = minf(maxf(to, float(_wall.call("front")) + AHEAD), front - 40.0)
 	var off: float = to - p.global_position.x
 	var way: float = _off_rocks(bot, p, front)
 	if way != 0.0:
