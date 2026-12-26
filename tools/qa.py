@@ -5,7 +5,7 @@
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
     python tools/qa.py --bosses                 막 3의 보스 감사까지(SentinelAudit)
-    python tools/qa.py --all                    위의 것에 더해, 어두운 방의 길과 시험판을 끝까지 해 보는 검사까지. 웹에 올리기 전에 돌린다
+    python tools/qa.py --all                    위의 것에 더해, 어두운 방의 길과 시험판을 끝까지 해 보는 검사와 지도의 카드까지. 웹에 올리기 전에 돌린다
     python tools/qa.py --only bosses            보스 감사만. 회피 봇의 판을 출발을 달리해 여덟 번씩 동시에 돌리고 모아서 판정한다
     python tools/qa.py --only final             14-1 최종 보스전의 규칙만. 봇으로 끝까지 싸워 보는 것은 python tools/final_play.py check 이고 --all 에 들어 있다
     python tools/qa.py --logs <폴더>            Godot 이 찍은 글을 검사마다 파일로 남긴다(통과한 검사의 측정값까지 볼 때)
@@ -67,10 +67,10 @@ def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int, *
     return name, ok, detail, time.time() - t0
 
 
-def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
+def py_job(name: str, cmd: list[str], env_extra: dict = {}) -> tuple[str, bool, str, float]:
     t0 = time.time()
     p = subprocess.run([sys.executable] + cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                       env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                       env={**os.environ, "PYTHONIOENCODING": "utf-8", **env_extra})
     out = p.stdout + p.stderr
     tail = "\n      ".join(out.strip().splitlines()[-14:])
     return name, p.returncode == 0, "" if p.returncode == 0 else tail, time.time() - t0
@@ -78,7 +78,7 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,final,play,bosses")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,final,play,cards,solid,bosses")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
@@ -171,9 +171,13 @@ def main() -> int:
                 res += g.result()
         if args.all or "play" in only:
             res += [py_job(p, [f"tools/{p}.py", "check"]) for p in PLAYS]
+        if args.all or "cards" in only:
+            res.append(py_job("cards", ["tools/card_check.py"]))
         if args.all or "solid" in only:
             # 적과 문과 움직이는 바닥이 벽이나 발판 속에 들어가지 않는가. 방마다 봇이 지나가는 판과 가만히 선 판을 돌린다.
-            res.append(py_job("solid", ["tools/map_shots.py", "solid", "--check", "--par", "6"]))
+            # 장치를 맡긴 판과 끊은 판에서는 방에 서는 것과 적이 움직이는 길이 달라서 셋을 모두 본다(tools/HeldPlan.gd).
+            for held, how in (("0", "아직 고르지 않은 판"), ("1", "맡긴 판"), ("2", "끊은 판")):
+                res.append(py_job(f"solid:{how}", ["tools/map_shots.py", "solid", "--check", "--par", "6"], {"HELD": held}))
     bad = [r for r in res if not r[1]]
     for name, ok, detail, sec in res:
         print(f"[qa] {'PASS' if ok else 'FAIL'} {name} {sec:.0f}s" + (f"\n      {detail}" if detail else ""))
