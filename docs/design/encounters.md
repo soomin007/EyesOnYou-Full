@@ -26,7 +26,7 @@
 **매복**은 요원이 `x`(세로 방은 `y`)를 지나는 순간 시작한다. 증원과 똑같은 예고 표시가 0.85초 뜬 뒤에 나온다.
 나오자마자 요원을 알고 있으며, 이야기 모드에서는 나오지 않는다.
 
-`python tools/hidden_desktop.py --env SHOT_ONLY=route_subway:1 -- --headless --path . --audio-driver Dummy tools/layout_dump.tscn`
+`python tools/hidden_desktop.py --env SHOT_ONLY=route_back_alley:0 -- --headless --path . --audio-driver Dummy tools/layout_dump.tscn`
 이 방의 발판과 기믹과 적을 글로 뽑아 준다.
 
 ## 2. 배치 규칙
