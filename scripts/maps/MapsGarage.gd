@@ -79,12 +79,11 @@ static func _parking_lot() -> Dictionary:
 		"shutters": [{"x": 760.0, "open": 1.0e9, "closed": 1.0}, {"x": 1750.0, "open": 1.0e9, "closed": 1.0}],
 	}
 
-# ─── 21. 보안 검문소 (HORIZONTAL, 막2) · 저격 + 트립와이어 연동 포탑 ──
-# subway 트립와이어 패턴 재사용: 검문선(레이저)을 가로지르면 앞쪽 포탑 일제 발사.
+# ─── 21. 보안 검문소 (HORIZONTAL, 막2). 전기가 흐르는 검색대와 저격수 ──
 static func _checkpoint() -> Dictionary:
 	# 페이싱 확장 파일럿(2026-08-16): 3200→6400 + 중간 관문 ⓑ(국소 전멸 = 검문 게이트).
 	# 관문 텍스처 = 서사 그대로 "검문": 게이트 앞 통제 구역(2780~3330) 경비를 정리해야 개방.
-	# 후반은 검문선 2차 비트(cp2) + 막2 기계 도입(드론)로 전반과 결이 달라진다.
+	# 전기가 흐르는 검색대가 관문의 앞과 뒤에 둘씩 있고 접속함도 앞과 뒤에 하나씩이다. 관문 구역에는 전기가 없다. 거기는 요원이 제힘으로 치운다.
 	return {
 		"world_type":   "HORIZONTAL",
 		"world_size":   Vector2(6400.0, 720.0),
@@ -92,7 +91,15 @@ static func _checkpoint() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(6260.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"devices": ["link"],
+		"devices": ["link", "hazard"],
+		# 앞의 접속함은 땅에서 쏜다. 뒤의 것은 두 발판 사이에 높이 매달려 있어서 발판(4420)에 올라서거나 두 번 뛰어야 맞는다.
+		# 검색대마다 저격수의 발판으로 올라가는 쇠 받침이 하나씩 물려 있다. 이어받은 전기는 그 위까지 간다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(1230, 560), "zones": [{"x": 1420.0, "w": 180.0}, {"x": 1910.0, "w": 200.0}], "legs": [[0, 1552.0, Vector2(1640, 470)], [1, 2084.0, Vector2(2160, 460)]],
+				"crowd": [["patrol", Vector2(1430, 600), {"face": -1}, 1.6], ["patrol", Vector2(1785, 600), {"face": -1}, 2.6]]},
+			{"what": "spark", "box": Vector2(4660, 417), "zones": [{"x": 4860.0, "w": 180.0}, {"x": 5290.0, "w": 200.0}], "legs": [[1, 5416.0, Vector2(5460, 460)]],
+				"crowd": [["patrol", Vector2(5110, 600), {"face": -1}, 2.0], ["patrol", Vector2(5320, 600), {"face": -1}, 3.0]]},
+		],
 		"held": [{"what": "gun", "at": Vector2(1900, 290), "wake": 1320.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"mid_gate": {"x": 3350.0, "mode": "clear", "zone": [2780.0, 3330.0]},
 		"platforms": [
@@ -110,22 +117,29 @@ static func _checkpoint() -> Dictionary:
 			{"pos": Vector2(5460, 460), "w": 180.0},
 			{"pos": Vector2(5940, 470), "w": 200.0},
 		],
-		# 묻는 것: 저 선을 언제 끊을 것인가. 선을 넘으면 포탑이 쏘고, 선 앞에 서 있으면 저격수와 유탄병이 노린다.
-		# 관문 구역(2780~3330)에는 경비 둘과 저격수를 둔다. 방패병은 구역 밖(1900, 5000)에만 둔다(정면 교착에서 문이 안 열린다).
+		# 묻는 것: 검색대의 전기를 뛰어넘을 것인가, 빼앗아서 경비를 치게 할 것인가. 경비는 저마다 검색대의 가장자리에 서 있다.
+		#   앞(1230): 첫 검색대 양쪽의 둘과 발판의 저격수, 둘째 검색대 너머의 방패병과 발판의 경비. 방패병은 검색대를 건너와야 요원에게 닿는다.
+		#   관문 구역(2780~3330): 경비 둘과 저격수. 문은 이들을 다 쓰러뜨려야 열린다. 방패병은 구역 밖에만 둔다(정면 교착에서 문이 안 열린다).
+		#   뒤(4660): 셋째 검색대 양쪽의 경비와 방패병, 넷째 검색대의 경비와 그 위의 저격수. 자폭병은 달려오다가 넷째 검색대를 밟는다.
 		"enemies": {
 			"patrol": [
 				Vector2(820, 600),
+				{"pos": Vector2(1300, 600), "face": -1, "post": true},
+				{"pos": Vector2(1545, 600), "face": -1, "post": true},
 				{"pos": Vector2(2160, 438), "face": -1},
 				{"pos": Vector2(2900, 600), "face": -1}, {"pos": Vector2(3200, 600), "face": -1},
-				{"pos": Vector2(4200, 600), "face": 1},
-				{"pos": Vector2(5240, 600), "face": -1},
+				{"pos": Vector2(3780, 600), "face": -1},
+				{"pos": Vector2(4440, 438), "face": -1, "post": true},   # 뒤의 접속함을 쏠 자리에 서 있다
+				{"pos": Vector2(4735, 600), "face": -1, "post": true},
+				{"pos": Vector2(5160, 600), "face": -1, "post": true},
+				{"pos": Vector2(5965, 448), "face": -1, "post": true},   # 출구 앞의 발판. 회복 앞을 지킨다
 			],
-			"sniper": [Vector2(1640, 438), Vector2(3120, 428)],
+			"sniper": [Vector2(1640, 438), Vector2(3120, 428), Vector2(5460, 428)],
 			"drone":  [Vector2(4700, 240), Vector2(5700, 230)],
-			"bomber": [Vector2(5600, 600)],
+			"bomber": [Vector2(5640, 600)],
 			"shield": [
-				{"pos": Vector2(1900, 600), "face": -1},
-				{"pos": Vector2(5000, 600), "face": -1},
+				{"pos": Vector2(2050, 600), "face": -1},
+				{"pos": Vector2(4985, 600), "face": -1},
 			],
 			"grenadier": [{"pos": Vector2(2640, 448), "face": -1, "post": true}],
 		},
@@ -135,19 +149,7 @@ static func _checkpoint() -> Dictionary:
 			"hp_pickups": [Vector2(2720, 440.0), Vector2(5940, 440.0)],   # 앞의 것은 유탄병의 등 뒤
 		},
 		"spikes": [],
-		"no_spike_fallback": true,   # 감지선과 짜 놓은 조우 사이에 자동 가시가 끼지 않게
-		# 검문선(세로 레이저) 밟으면 앞쪽 triggered 포탑 일제 발사 → 달려들며 회피.
-		# 전반 cp1(기존) + 후반 cp2(2차 검문 · 관문 넘은 뒤 같은 문법의 고조 반복).
-		"traps": [
-			{"x": 1500, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp1", "burst": 3},
-			{"x": 1760, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp1", "burst": 3},
-			{"x": 4820, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp2", "burst": 3},
-			{"x": 5080, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "cp2", "burst": 3},
-		],
-		"tripwires": [
-			{"x": 1340, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "cp1", "cooldown": 2.4},
-			{"x": 4660, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "cp2", "cooldown": 2.4},
-		],
+		"no_spike_fallback": true,   # 검색대와 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 	}
 
 # ─── 차량 엄폐 통로 (HORIZONTAL) · 부서지는 엄폐 기믹 맵 (막4~막5 첫 스테이지) ─────────
