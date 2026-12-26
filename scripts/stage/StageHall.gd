@@ -5,6 +5,7 @@ extends StageModule
 #   시험판의 방(on)              play 에 적힌 대본이 맡는다. 시험판마다 제 것으로 바꾸고, 나갈 때 돌려놓는다
 #   방 전체가 한 장면인 본편의 방    방 자료의 "hall" 에 대본의 경로를 적는다
 #   접속함이 있는 본편의 방        방 자료의 "boxes" 에 접속함과 장치를 적는다. ROOM 이 그것을 세운다
+#   맡긴 장치가 돕는 방            방 자료의 "held" 에 장치의 자리를 적는다. 이것도 ROOM 이 세운다
 # 대본을 이름으로 부르지 않는다. 부르면 그 스크립트가 모두 Stage 와 한 묶음이 되어, 스테이지에 처음 들어갈 때마다
 # 함께 읽히느라 화면이 더 멈춘다(tools/load_order.py).
 
@@ -23,7 +24,7 @@ static func of(stage: Stage) -> StageHall:
 static func keeper(room: Dictionary) -> String:
 	if room.has("hall"):
 		return str(room["hall"])
-	return ROOM if room.has("boxes") else ""
+	return ROOM if room.has("boxes") or room.has("held") else ""
 
 # 보스를 세운다(StageWaves). 이 방을 맡았으면 참을 준다. 아래도 같다.
 func place() -> bool:

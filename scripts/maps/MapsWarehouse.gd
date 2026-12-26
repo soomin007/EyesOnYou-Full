@@ -23,6 +23,8 @@ static func _warehouse_dock() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(1500, 290), "wake": 930.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 200.0},   # 하역 단
 			{"pos": Vector2(1240, 450), "w": 180.0},

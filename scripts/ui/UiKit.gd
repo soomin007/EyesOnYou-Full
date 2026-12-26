@@ -174,9 +174,9 @@ static func text_width(raw: String, size: int, weight: int = 0) -> float:
 
 # 폭을 넘치는 글을 되도록 적은 줄로 접는다. 나누는 자리는 TextUtil 이 고른다. 폭에 들어가는 글은 그대로 돌려준다.
 # 일본어와 중국어는 띄어 쓰지 않으므로, 번역 파일에 넣어 둔 폭 없는 빈칸(U+200B)에서 접는다.
-static func fold(raw: String, size: int, room: float) -> String:
+static func fold(raw: String, size: int, room: float, most: int = 0) -> String:
 	var body: String = Loc.t(raw)
-	return body if text_width(body, size) <= room else TextUtil.fold(body, font(0), size, room)
+	return body if text_width(body, size) <= room else TextUtil.fold(body, font(0), size, room, most)
 
 # 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
 const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}

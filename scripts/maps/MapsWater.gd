@@ -182,6 +182,8 @@ static func _cooling_intake() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(1180, 290), "wake": 600.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 180.0},
 			{"pos": Vector2(1350, 460), "w": 180.0},
@@ -441,6 +443,8 @@ static func _condenser_inlet() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(1460, 290), "wake": 880.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 180.0},

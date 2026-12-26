@@ -350,7 +350,7 @@ func _warn_gun(gun: BulletTrap) -> void:
 	_trap_warned = true
 	if GameState.veil_degraded or _covered("turret"):      # VEIL 의 화면이 꺼진 방에서는 방에 들어설 때 이미 말했다(_arm_degraded_hazard_warning)
 		return
-	host.subtitles.tell("저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오.", 3.2, gun, {"first": true, "topic": "turret"})
+	host.subtitles.tell(VeilDialogue.banded("저 포탑은 케이블 없이 혼자 움직입니다. 쏘고 나서 잠깐 쉴 때 지나가십시오.", "저 포탑은 케이블 없이 혼자 움직여요. 쏘고 나서 잠깐 쉴 때 지나가세요."), 3.6, gun, {"first": true, "topic": "turret"})
 
 # 감지선은 포탑과 따로 말한다. 지하철의 포탑 둘은 붉은 빛을 건드리기 전에는 쏘지 않는데 "쏘고 나서 쉴 때 지나가십시오"라고만 해서,
 # 처음 하는 사람은 쏘지 않는 포탑 앞에서 기다렸다(2026-12-26).
