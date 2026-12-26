@@ -65,11 +65,11 @@ MACHINES: dict[str, tuple] = {
     }),
     # 방에 놓여 움직이거나 쏘는 작은 기계들. 한 방에 여럿이 섞여 나오므로 한 벌로 굽는다.
     "gear": (4, {
-        "gun_down": ("GEAR_GUN", [-19, -19, 38, 30], STILL, [0, 0, 0, 0]),
-        "gun_up": ("GEAR_GUN", [-19, -11, 38, 30], STILL, [1, 0, 0, 0]),
-        "gun_right": ("GEAR_GUN", [-19, -19, 30, 38], STILL, [2, 0, 0, 0]),
-        "gun_left": ("GEAR_GUN", [-11, -19, 30, 38], STILL, [3, 0, 0, 0]),
-        "barrel": ("GEAR_BARREL", [-1, -8, 17, 16], STILL, PLAIN),
+        "gun_down": ("GEAR_GUN", [-19, -24, 38, 38], STILL, [0, 0, 0, 0]),
+        "gun_up": ("GEAR_GUN", [-19, -14, 38, 33], STILL, [1, 0, 0, 0]),
+        "gun_right": ("GEAR_GUN", [-19, -19, 34, 38], STILL, [2, 0, 0, 0]),
+        "gun_left": ("GEAR_GUN", [-15, -19, 34, 38], STILL, [3, 0, 0, 0]),
+        "barrel": ("GEAR_BARREL", [2, -7, 35, 14], STILL, PLAIN),
         "stand": ("GEAR_STAND", [-13, -35, 26, 38], STILL, PLAIN),
         "arm": ("GEAR_ARM", [-3, -13, 48, 26], STILL, PLAIN),
         "lamp": ("GEAR_LAMP", [-23, -18, 42, 36], STILL, PLAIN),

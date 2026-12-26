@@ -53,7 +53,7 @@ func _ready() -> void:
 # 로컬 +x = 진행 방향. 그림이 판정(10x5)보다 1px쯤 커서 스쳤을 때 억울하지 않다.
 func _draw() -> void:
 	var past: float = _flown - _lead
-	if past < 0.0:
+	if past < 0.0 or muzzle.is_valid():      # 보이는 총구를 아직 묻지 않은 첫 프레임. 그리면 쏘는 쪽의 몸 한가운데에 붉은 점이 한 번 박힌다
 		return
 	if _lift != Vector2.ZERO:
 		draw_set_transform(Fx.merge(_lift, past / MERGE).rotated(-rotation))

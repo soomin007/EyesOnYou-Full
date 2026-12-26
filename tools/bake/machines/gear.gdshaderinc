@@ -14,6 +14,8 @@ const vec3 DARK = vec3(0.165, 0.172, 0.196);
 const vec3 ORANGE = vec3(0.860, 0.420, 0.120);
 
 // ── 포탑의 몸통. opt.x 0 아래, 1 위, 2 오른쪽, 3 왼쪽을 쏜다. 원점은 옛 그림과 같다(붙은 면에서 16px) ──
+// 예전에는 위로 갈수록 좁아지는 주황 상자였다. 총열이 없으니 경광등이나 공사장 고깔로 보였다. 그래서 총의 얼개를 그대로 드러낸다:
+// 면에 박은 판, 그 위의 회전대, 총을 무는 볼판과 축, 검은 총몸, 옆에 단 탄약통. 총열(GEAR_BARREL)은 몸보다 길고 가늘다.
 #ifdef GEAR_GUN
 const float FRONT = 8.0;
 
@@ -24,76 +26,128 @@ vec3 seat(vec3 q) {
 	return vec3(opt.x < 2.5 ? q.x : -q.x, q.y, q.z);
 }
 
-float hull(vec3 q) {
-	float d = side_of(vec2(q.x, abs(q.y)), vec2(-9.4, 11.8), vec2(3.0, 16.0));
-	d = smax(d, side_of(vec2(q.x, abs(q.y)), vec2(4.2, 9.4), vec2(3.0, 2.4)), 0.8);
-	d = smax(d, max(-9.4 - q.x, q.x - 6.6), 1.2);
-	return d;
+// 총을 무는 볼판. 밑이 넓고 축으로 갈수록 좁아진다.
+float cheek(vec2 a) {
+	float d = side_of(vec2(a.x, abs(a.y)), vec2(-10.8, 11.4), vec2(5.0, 12.4));
+	d = smax(d, a.x - 7.4, 4.4);
+	return max(d, -11.0 - a.x);
+}
+
+// 볼판에 붙인 세모 표지. 어느 쪽을 쏘는 포탑이든 화면에서 바로 선다. 결과는 (세모의 테까지, 느낌표까지)
+vec2 sign_(vec3 q) {
+	vec2 t = (q.xy - (opt.x < 0.5 ? vec2(0.0, -5.0) : (opt.x < 1.5 ? vec2(0.0, 6.6) : vec2(opt.x < 2.5 ? -5.4 : 5.4, 0.4)))) * 1.08;
+	vec2 k = vec2(abs(t.x), t.y);
+	float d = smax(side_of(k, vec2(0.0, -5.7), vec2(8.8, -5.1)), k.y - 3.5, 0.9);
+	float bang = min(box2(t, vec2(0.0, -0.9), vec2(0.72, 1.75), 0.3), length(t - vec2(0.0, 2.0)) - 0.78);
+	return vec2(d, bang);
 }
 
 vec2 shape(vec3 p) {
 	vec3 q = seat(above(p, FRONT));
 	float s = abs(q.y);
 	vec3 k = vec3(s, q.z, q.x);
-	// 면에 볼트로 박은 판과 그 위의 회전대
+	float side = opt.x > 1.5 ? -q.y : q.y;                                                     // 탄약통이 달린 쪽. 옆을 쏘는 포탑은 위에 단다
+	// 면에 볼트로 박은 판
 	vec2 r = vec2(slab(q, vec3(-14.6, 0.0, 0.0), vec3(1.5, 16.0, 8.2), 0.5), 2.0);
-	r = both(r, vec2(bolt(k, vec3(13.0, 4.8, -13.2), 1.35), 4.0));
-	r = both(r, vec2(bolt(k, vec3(13.0, -4.4, -13.2), 1.35), 4.0));
-	float ring = drum(q, vec3(-13.4, 0.0, 0.0), vec3(-9.0, 0.0, 0.0), 8.8, 0.6);
-	r = both(r, vec2(groove(ring, q.x + 11.3, 0.7, 0.8), 3.0));
-	// 몸통. 앞으로 갈수록 좁아지고 모서리를 크게 깎았다.
-	float body = hull(q);
-	float lean = FRONT - 0.10 * (q.x + 9.4);
-	float d = smax(body, abs(q.z) - lean, 2.2);
-	d = groove(d, q.x + 5.6, 0.42, 0.55);                                                    // 뒤 덮개의 이음매
-	float hatch = box2(q.xy, vec2(0.2, 0.0), vec2(3.7, 6.0), 1.0);
-	d += 0.55 * smoothstep(0.35, -0.35, hatch) * step(4.0, q.z);                              // 한 겹 들어간 점검창
-	for (int i = 0; i < 3; i++) d = max(d, -max(box2(q.xy, vec2(-1.7 + 1.9 * float(i), 0.0), vec2(0.48, 4.3), 0.45), 4.6 - q.z));      // 열을 빼는 틈
-	r = both(r, vec2(d, 1.0));
-	r = both(r, vec2(bolt(vec3(q.x, s, q.z), vec3(-7.4, 7.6, lean - 0.1), 0.85), 4.0));
-	// 총열을 감싸는 앞테
-	r = both(r, vec2(drum(q, vec3(5.0, 0.0, 0.0), vec3(8.4, 0.0, 0.0), 6.9, 0.9), 3.0));
-	// 벽에서 들어오는 전선
-	vec2 hose = along(q, vec3(-13.0, 9.6, 5.4), vec3(-9.0, 18.4, 7.0), vec3(-2.6, 10.6, 3.6));
-	r = both(r, vec2(hose.x - 1.30 - 0.22 * sin(hose.y * 52.0), 5.0));
-	r = both(r, vec2(drum(q, vec3(-4.2, 10.0, 4.0), vec3(-1.2, 10.0, 3.4), 2.0, 0.5), 4.0));
+	r = both(r, vec2(bolt(k, vec3(13.4, 4.8, -13.2), 1.35), 4.0));
+	r = both(r, vec2(bolt(k, vec3(13.4, -4.4, -13.2), 1.35), 4.0));
+	if (opt.x < 0.5) {                                                                         // 천장에 매다는 것은 판 위로 걸개가 올라가 발판의 밑면에 물린다
+		r = both(r, vec2(slab(q, vec3(-18.0, 0.0, -2.0), vec3(3.0, 6.4, 4.6), 0.4), 2.0));
+		r = both(r, vec2(drum(vec3(q.x, s, q.z), vec3(-20.8, 11.0, 0.0), vec3(-15.0, 11.0, 0.0), 1.5, 0.3), 4.0));
+	}
+	// 도는 자리. 이가 난 테
+	float ring = drum(q, vec3(-13.4, 0.0, 0.0), vec3(-10.4, 0.0, 0.0), 10.6, 0.5);
+	r = both(r, vec2(ring + 0.5 * smoothstep(-0.2, 0.5, sin(atan(q.z, q.y) * 30.0)), 3.0));
+	// 볼판 둘과 그 사이의 총몸
+	float plate = raise(cheek(q.xy), abs(q.z) - 6.6, 1.35, 0.45);
+	r = both(r, vec2(plate, 1.0));
+	float gun = slab(q, vec3(1.2, 0.0, 0.0), vec3(8.6, 6.8, 5.0), 0.9);
+	gun = smax(gun, side_of(vec2(q.x, s), vec2(5.4, 6.8), vec2(4.0, 3.2)), 0.8);
+	gun = groove(gun, q.x - 4.6, 0.4, 0.5);
+	r = both(r, vec2(gun, 5.0));
+	r = both(r, vec2(drum(q, vec3(8.6, 0.0, 0.0), vec3(11.6, 0.0, 0.0), 5.3, 0.6), 3.0));             // 총열을 무는 목
+	// 총이 기우는 축
+	r = both(r, vec2(drum(q, vec3(2.9, 0.0, 6.0), vec3(2.9, 0.0, 9.0), 3.1, 0.5), 3.0));
+	r = both(r, vec2(bolt(q, vec3(2.9, 0.0, 9.0), 1.6), 4.0));
+	// 탄약통과 총몸으로 넘어가는 탄띠
+	vec3 m = vec3(q.x, side, q.z);
+	float box = slab(m, vec3(-3.6, 12.2, 0.4), vec3(5.6, 3.9, 5.6), 0.7);
+	box = groove(box, q.x - 0.4, 0.35, 0.5);
+	r = both(r, vec2(box, 6.0));
+	r = both(r, vec2(slab(m, vec3(-3.6, 12.2, 6.2), vec3(1.7, 1.5, 0.5), 0.2), 4.0));
+	vec2 belt = along(m, vec3(1.6, 12.4, 1.0), vec3(6.8, 12.6, 1.6), vec3(5.2, 6.0, 1.6));
+	r = both(r, vec2(belt.x - 1.55 - 0.42 * sin(belt.y * 40.0), 7.0));
+	// 반대쪽 옆구리로 들어오는 전선
+	vec2 hose = along(m, vec3(-13.0, -10.4, 4.6), vec3(-8.0, -14.6, 6.0), vec3(-2.0, -6.2, 3.4));
+	r = both(r, vec2(hose.x - 1.15 - 0.20 * sin(hose.y * 46.0), 8.0));
+	// 옆을 쏘는 포탑은 다리나 까치발에 얹힌다. 총몸 밑의 받침
+	if (opt.x > 1.5) r = both(r, vec2(drum(vec3(q.x, q.y, q.z), vec3(-3.0, 5.0, 0.0), vec3(-3.0, 13.6, 0.0), 5.0, 0.5), 3.0));
 	return r;
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	vec3 q = seat(above(p, FRONT));
+	vec3 o = above(p, FRONT);
+	vec3 q = seat(o);
 	glow = 0.0;
 	if (id < 1.5) {
-		painted(q, AMBER, 0.44, 0.85, worn * 1.1, pit, col, shine);
-		if (hull(q) < -1.0 && q.z < FRONT - 2.4) { col = vec3(0.030, 0.026, 0.026); shine = 0.2; }                       // 틈 속
-		col = mix(col, col * vec3(0.40, 0.36, 0.36), smoothstep(2.6, 6.4, q.x + 2.0 * (cloudy(q * 0.9) - 0.5)) * 0.66);       // 총구 쪽의 그을음
+		painted(q, GREY * 0.74, 0.44, 0.75, worn, pit, col, shine);
+		if (q.z > 7.2) {
+			vec2 t = sign_(o);
+			vec3 mark = mix(vec3(0.96, 0.66, 0.07), vec3(0.035, 0.032, 0.030), max(smoothstep(-1.15, -0.85, t.x), smoothstep(0.15, -0.15, t.y)));
+			float on = smoothstep(0.15, -0.15, t.x);
+			col = mix(col, mark * (0.92 + 0.14 * cloudy(q * 1.3)), on);
+			shine = mix(shine, 0.40, on);
+			glow = 0.34 * on * smoothstep(0.30, 0.60, mark.r);                                     // 되비추는 표지라 어두운 방에서도 읽힌다
+		}
 	}
 	else if (id < 2.5) painted(q + 9.0, DARK * 1.45, 0.42, 0.5, worn, pit, col, shine);
-	else if (id < 3.5) steel(q, GUN * 1.25, worn, pit, col, shine);
+	else if (id < 3.5) steel(q, GUN * 1.30, worn, pit, col, shine);
 	else if (id < 4.5) steel(q, STEEL * 0.72, worn, pit, col, shine);
+	else if (id < 5.5) steel(q, GUN * 0.86, worn, pit, col, shine);
+	else if (id < 6.5) painted(q + 23.0, vec3(0.400, 0.190, 0.062), 0.42, 0.8, worn, pit, col, shine);
+	else if (id < 7.5) steel(q, vec3(0.52, 0.37, 0.16), worn, pit, col, shine);
 	else rubber(q, vec3(0.085, 0.082, 0.088), worn, pit, col, shine);
 }
 #endif
 
-// ── 총열. 쏘면 뒤로 물러났다 나온다. +x 가 총구 쪽 ──
+// ── 총열. 쏘면 뒤로 물러났다 나온다. +x 가 총구 쪽이고 끝은 34. 구멍 난 덮개, 가는 총열, 불꽃을 옆으로 흘리는 총구 ──
+//    끝의 빛나는 자리는 게임이 채널 1 로 켜고 lamp_tint 로 물들인다(BulletTrap). 꺼져 있으면 그을린 쇠이고, 쏘기 전에 달아오른다.
 #ifdef GEAR_BARREL
+
+float vents(vec3 p) {              // 덮개의 구멍까지의 거리
+	float d = 1e3;
+	for (int k = -1; k <= 1; k++) {
+		float x = p.x - 11.2 - (k == 0 ? 0.0 : 1.9);
+		x -= 3.8 * clamp(round(x / 3.8), 0.0, k == 0 ? 2.0 : 1.0);
+		d = min(d, length(vec2(x, p.y - 2.5 * float(k))) - 1.05);
+	}
+	return p.z > 0.0 ? d : 1e3;
+}
+
 vec2 shape(vec3 p) {
 	float rim = length(p.yz);
-	float d = drum(p, vec3(1.0, 0.0, 0.0), vec3(12.0, 0.0, 0.0), 4.5, 0.4);
-	float g = atan(p.z, p.y);
-	d += 0.8 * smoothstep(0.55, 0.95, cos(g * 6.0)) * smoothstep(0.3, 0.9, p.x - 7.6) * smoothstep(0.3, 0.9, 10.6 - p.x);          // 세로 골
-	// 불꽃을 옆으로 흘리는 총구
-	float brake = max(max(rim - 6.2, 3.1 - rim), abs(p.x - 12.3) - 1.55);
-	brake = smax(brake, rim - 6.2 + (p.x - 12.6) * 0.45, 0.4);
-	vec2 r = both(vec2(max(d, 3.1 - rim - max(0.0, 10.0 - p.x) * 4.0), 1.0), vec2(brake * 0.9, 2.0));
+	float d = drum(p, vec3(5.0, 0.0, 0.0), vec3(21.6, 0.0, 0.0), 4.3, 0.6);
+	d = max(d, -max(vents(p), 2.2 - rim));
+	vec2 r = vec2(d, 1.0);
+	r = both(r, vec2(drum(p, vec3(4.0, 0.0, 0.0), vec3(31.0, 0.0, 0.0), 2.35, 0.2), 3.0));
+	// 총구. 옆으로 난 틈 둘
+	float brake = drum(p, vec3(26.8, 0.0, 0.0), vec3(34.0, 0.0, 0.0), 4.7, 0.7);
+	brake = smax(brake, side_of(vec2(p.x, rim), vec2(26.8, 3.0), vec2(-6.0, 4.0)), 0.4);
+	for (int i = 0; i < 2; i++) brake = max(brake, -max(abs(p.x - 29.7 - 2.3 * float(i)) - 0.55, 2.5 - rim));
+	brake = max(brake, -max(rim - 2.5, 31.5 - p.x));
+	r = both(r, vec2(brake, 2.0));
 	return r;
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	glow = 0.0;
-	steel(p, id < 1.5 ? GUN * 1.10 : STEEL * 0.80, worn, pit, col, shine);
-	float hot = smoothstep(9.0, 13.5, p.x + 1.4 * (cloudy(p * 1.1) - 0.5));
-	col = mix(col, col * vec3(0.62, 0.46, 0.42), hot * 0.75);                               // 달아올랐다 식은 자국
+	float rim = length(p.yz);
+	steel(p, id < 1.5 ? GUN * 1.25 : (id < 2.5 ? STEEL * 0.78 : GUN * 0.95), worn, pit, col, shine);
+	if (id < 1.5 && rim < 3.9 && p.x < 21.0) { col = vec3(0.030, 0.028, 0.030); shine = 0.25; }                        // 구멍 속
+	// 겉은 조금만 빛나게 두어야 식었을 때도 쇠로 보인다. 틈 속만 온전히 빛나는 자리라, 식으면 검은 틈이고 달면 가장 밝다.
+	float hot = smoothstep(22.0, 26.4, p.x + 1.6 * (cloudy(p * 0.9) - 0.5));
+	bool gap = id > 1.5 && id < 2.5 && rim < 3.9;
+	glow = hot * (gap ? 1.0 : 0.56);
+	col = mix(col, gap ? vec3(0.50) : clamp(col, vec3(0.24), vec3(0.40)), hot);
 }
 #endif
 
