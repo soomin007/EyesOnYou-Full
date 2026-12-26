@@ -3142,10 +3142,22 @@ func _cable_light_case() -> void:
 	var p: Player = stage.player as Player
 	var near: Enemy = _sniper_at(Vector2(1150.0, 1872.0))
 	var left: Enemy = _sniper_at(Vector2(120.0, 1442.0))
+	p.set_physics_process(false)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Enemy).behavior.id == "patrol":
+			GameState.player_hp = 3
+			p.global_position = (e as Enemy).global_position
+			for i in 40:
+				(e as Enemy).dazzle(0.1, 0.0)
+				await _ticks(1)
+			_check("눈을 가린 경비에게는 부딪쳐도 다치지 않는다", GameState.player_hp == 3, str(GameState.player_hp))
+			p.global_position = (e as Enemy).global_position
+			await _ticks(40)
+			_check("눈을 뜬 경비에게 부딪치면 다친다", GameState.player_hp < 3, str(GameState.player_hp))
+			break
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if (e as Enemy).behavior.id != "sniper":
 			(e as Enemy).queue_free()
-	p.set_physics_process(false)
 	p.global_position = Vector2(620.0, 1983.0)
 	GameState.player_hp = 3
 	var aimed: bool = false

@@ -273,7 +273,7 @@ func _physics_process(delta: float) -> void:
 	_check_touch_player()
 
 # 센 불빛이 얼굴에 닿는다(CutLight). 비추는 쪽이 매 틱 부르고, 빛이 떠난 뒤에도 secs 동안은 앞을 보지 못한다.
-# from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다.
+# from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다. 눈을 가린 적에게는 부딪쳐도 다치지 않는다.
 func dazzle(secs: float, from_x: float) -> void:
 	glared = true
 	reels = true
@@ -281,7 +281,7 @@ func dazzle(secs: float, from_x: float) -> void:
 	dir = 1 if from_x > global_position.x else -1
 
 func _check_touch_player() -> void:
-	if harmless or touch_cd > 0.0 or NightRules.on or not behavior.can_touch():
+	if harmless or reels or touch_cd > 0.0 or NightRules.on or not behavior.can_touch():
 		return
 	var player := find_player()
 	if player == null or not behavior.touches(player):
