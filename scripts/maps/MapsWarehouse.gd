@@ -166,10 +166,12 @@ static func _warehouse_shipping() -> Dictionary:
 			"patrol": [
 				Vector2(900, 600),
 				{"pos": Vector2(1300, 418), "face": -1, "post": true},     # 거꾸로 흐르는 벨트를 내려다본다
+				{"pos": Vector2(1658, 600), "face": 1, "post": true},      # 둘째 추에 폭탄병이 깔리면 함께 쓰러진다
 				{"pos": Vector2(1900, 428), "face": -1, "post": true},
 				{"pos": Vector2(2400, 600), "face": -1},
 				{"pos": Vector2(2540, 600), "face": -1},
 			],
+			"bomber": [{"pos": Vector2(1700, 600), "face": 1, "post": true}],
 			"sniper": [Vector2(2640, 428)],
 			"shield": [{"pos": Vector2(1420, 600), "face": -1}],
 			"grenadier": [{"pos": Vector2(2744, 600), "face": -1, "post": true}],   # 마지막 추의 바로 곁. 접속함을 끊어 두면 VEIL 이 맡는다

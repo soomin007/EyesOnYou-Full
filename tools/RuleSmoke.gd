@@ -3152,14 +3152,14 @@ func _held_gun_case() -> void:
 		var stage: Stage = await _boot("route_warehouse", 3, func() -> void: GameState.hold(["gun", "train"], how)) as Stage
 		var room := stage.hall as CutRoom
 		var what: String = ["정하지 않은 판", "맡긴 판", "끊은 판"][how]
-		_check("%s: 포탑이 방에 있고 접속함은 없다" % what, room != null and room.boxes.is_empty() and get_tree().get_nodes_in_group("cut_box").is_empty())
-		if room == null:
-			stage.queue_free()
-			continue
 		var gun: CutGun = null
 		for n in stage.get_children():
 			if n is CutGun:
 				gun = n
+		_check("%s: 포탑이 방에 있고 그 포탑에는 접속함이 없다" % what, room != null and gun != null and gun.box == null)      # 방에 있는 접속함은 화물 추의 것이다
+		if room == null or gun == null:
+			stage.queue_free()
+			continue
 		var p: Player = stage.player as Player
 		p.set_physics_process(false)
 		p.clear_protect = true
