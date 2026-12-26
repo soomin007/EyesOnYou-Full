@@ -457,7 +457,8 @@ func _rules() -> void:
 		var rid: String = str(r["route"])
 		var id: String = "%s_%d" % [rid.trim_prefix("route_"), int(r["seg"])]
 		var laid: Dictionary = DrillRooms.dress(rid, int(r["seg"]), _plain(rid, int(r["seg"])))
-		_expect("%s 이 구운 그림으로 나온다" % id, RoomList.LAID.has(id) and RoomMark.of(laid) == int(RoomList.LAID[id]))
+		var picture: String = RoomMark.look(rid, int(r["seg"]))      # 옛 지하철의 두 방은 그림의 이름이 방의 이름과 다르다
+		_expect("%s 이 구운 그림으로 나온다" % id, RoomList.LAID.has(picture) and RoomMark.of(laid) == int(RoomList.LAID[picture]))
 	var only: String = OS.get_environment("DRILL_ROOM") if OS.get_environment("DRILL_ONLY") == "1" else ""
 	if only in ["", "0"]:
 		await _rules_subway()

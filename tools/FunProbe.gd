@@ -112,6 +112,7 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> void:
 	GameState.start_main_game()
+	GameState.hold(["gun", "train"], int(OS.get_environment("HELD")))      # 1 맡긴 판, 2 끊은 판. 적지 않으면 정하지 않은 판
 	GameState.playthrough_count = int(OS.get_environment("FUN_PLAYS"))
 	# 플레이 습관은 판마다 새로 시작한다. 평소 봇은 이 기록을 읽어 적을 찾아가 잡을지 정하는데, 앞서 달리기 봇이 돈 판의 습관이
 	# 남아서 "싸우지 않는 사람"을 흉내 내며 지나갔다. 같은 방이 7초에 0대가 되기도 하고 30초에 9대가 되기도 했다.

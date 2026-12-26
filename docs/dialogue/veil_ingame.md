@@ -123,13 +123,27 @@
 
 ### 벽 포탑
 
-- 자리: 발사 함정에 처음 가까이 갔을 때. 한 번 시작한 작전에서 두 번까지만 나온다.
-- 화면: 벽이나 발판 밑에 붙은 포탑. 총으로 부술 수 없다.
+- 자리: 발사 함정에 처음 가까이 갔을 때. 한 번 들은 사람에게는 다시 나오지 않는다.
+- 화면: 벽이나 발판 밑에 붙어 일정한 박자로 쏘는 포탑. 케이블도 접속함도 없고, 총으로 부술 수 없다.
 - 코드: `stage/StageVeilBeats.gd` `_tick_trap_warning`
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 모두 | 저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오. | That turret's bulletproof. It pauses after it fires. Go then. |
+| 낮음과 중간 | 저 포탑은 케이블 없이 혼자 움직입니다. 쏘고 나서 잠깐 쉴 때 지나가십시오. | That turret runs on its own, no cable. It pauses after it fires. Go then. |
+| 높음 | 저 포탑은 케이블 없이 혼자 움직여요. 쏘고 나서 잠깐 쉴 때 지나가세요. | That one's got no cable, it runs by itself. It rests a moment after firing. Slip through then. |
+
+### 지하철역에서 맡기거나 끊은 포탑
+
+- 자리: 막 2의 방에서 천장에 매달린 포탑이 화면에 들어왔을 때. 한 판에 한 번만 나온다.
+- 화면: 맡긴 판에서는 포탑의 총열이 들리고 하늘색 불이 들어와 앞의 경비들을 쏘기 시작한다. 끊은 판에서는 불이 꺼진 채 총열을 늘어뜨리고 있다. VEIL의 실이 그 포탑까지 뻗는다.
+- 코드: `cut/CutRoom.gd` `HELD_SAY`
+
+| 고른 것 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 맡김 | 낮음과 중간 | 지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다. | You left it to me at the station, so that turret's mine to run. I'll cover you. |
+| 맡김 | 높음 | 지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요. | You trusted me with it back at the station, so that turret's mine now. I've got you covered. |
+| 끊음 | 낮음과 중간 | 지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다. | You cut the junction box at the station, so no one can control that turret. |
+| 끊음 | 높음 | 지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요. | You cut that box back at the station, so nobody's able to run that turret now. |
 
 ### VEIL 이 함정을 못 볼 때
 

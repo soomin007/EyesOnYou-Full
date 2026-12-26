@@ -86,6 +86,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 	if layout.is_empty() or layout.has("boss"):
 		return bad
 	bad.append_array(_check_boxes(layout))
+	bad.append_array(_check_held(layout))
 	var waves: Array = layout.get("waves", [])
 	if not waves.is_empty():
 		# 한자리에서 막는 방. 적이 나오는 순간의 요원 자리를 모르므로, 딛고 설 곳이 있는지와 유탄병의 수만 본다.
@@ -190,6 +191,27 @@ static func _check_boxes(layout: Dictionary) -> Array:
 			var words: Array = one.get(key, [])
 			if not words.is_empty() and words.size() != 4:
 				bad.append("%s의 %s 는 [이름, 합쇼체, 해요체, 초] 넷이어야 한다" % [name, key])
+	return bad
+
+# 맡긴 장치가 돕는 자리. 깨어날 때 화면에 보이고, 처음부터 서 있는 적 가운데 둘은 닿아야 한다.
+static func _check_held(layout: Dictionary) -> Array:
+	var bad: Array = []
+	for one: Dictionary in layout.get("held", []):
+		var at: Vector2 = one["at"]
+		var name: String = "맡긴 %s(%d,%d)" % [one["what"], int(at.x), int(at.y)]
+		for s in _surfaces(layout):
+			if at.x + 20.0 > float(s["left"]) and at.x - 20.0 < float(s["right"]) and at.y + 24.0 > float(s["top"]) and at.y - 20.0 < float(s["bottom"]):
+				bad.append("%s이 %s(윗면 %d)에 박혔다" % [name, s["what"], int(float(s["top"]))])
+		var ahead: float = at.x - float(one["wake"])
+		if ahead < 200.0 or ahead > 620.0:
+			bad.append("%s이 깨어날 때 화면에 보이지 않거나 너무 가깝다(%d)" % [name, int(ahead)])
+		var seen: int = 0
+		for u in _entries(layout.get("enemies", {})):
+			var chest: Vector2 = (u["at"] as Vector2) + Vector2(0.0, -28.0)
+			if chest.distance_to(at) < 680.0 and chest.y > at.y - 24.0 and _in_sight(layout, at, chest):
+				seen += 1
+		if seen < 2:
+			bad.append("%s이 닿는 적이 %d뿐이다" % [name, seen])
 	return bad
 
 # 접속함을 쏠 수 있는 자리들. [면의 이름, 윗면, 가장 가까운 x, 서서(0) 한 번 뛰어(1) 두 번 뛰어(2)] 를 가까운 차례로 준다.

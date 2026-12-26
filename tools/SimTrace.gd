@@ -77,6 +77,8 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	GameState.start_main_game()
+	GameState.hold(["gun", "train"], int(OS.get_environment("HELD")))      # 1 맡긴 판, 2 끊은 판. 적지 않으면 정하지 않은 판
+	GameState._habits = PlaystyleProfile.new()      # 앞 방에서 싸운 버릇을 봇이 읽지 않게 한다. 방의 차례만 달라져도 기록이 어긋났다(2026-12-26)
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
 	GameState.record_route_choice(route, "")
