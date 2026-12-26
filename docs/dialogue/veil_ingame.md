@@ -131,6 +131,17 @@
 | 낮음과 중간 | 저 포탑은 케이블 없이 혼자 움직입니다. 쏘고 나서 잠깐 쉴 때 지나가십시오. | That turret runs on its own, no cable. It pauses after it fires. Go then. |
 | 높음 | 저 포탑은 케이블 없이 혼자 움직여요. 쏘고 나서 잠깐 쉴 때 지나가세요. | That one's got no cable, it runs by itself. It rests a moment after firing. Slip through then. |
 
+### 지난 판에 맡긴 장치의 접속함
+
+- 자리: 본편을 끝까지 간 사람이 다시 시작한 판에서, 지난 판에 VEIL에게 맡긴 장치의 접속함을 처음 만났을 때. 깜박임은 장치마다 한 번이고 말은 한 판에 한 번만 나온다.
+- 화면: 접속함의 불과 케이블이 0.6초 동안 하늘색으로 바뀌었다가 보라색으로 돌아온다. 그 직후에 말이 나오고, VEIL의 실이 그 접속함까지 뻗는다.
+- 코드: `cut/CutRoom.gd` `ECHO_SAY`
+
+| 신뢰 | KO | EN |
+|---|---|---|
+| 낮음과 중간 | 저 접속함에 방금 하늘색 불이 잠깐 들어왔습니다. 저는 아직 저기에 연결한 적이 없습니다. | A blue light just came on in that junction box for a moment. I haven't connected to it yet. |
+| 높음 | 저 접속함에 방금 하늘색 불이 잠깐 들어왔어요. 저는 아직 저기에 연결한 적이 없는데요. | A blue light just came on in that junction box for a second. Thing is, I haven't connected to it yet. |
+
 ### 지하철역에서 맡기거나 끊은 포탑
 
 - 자리: 막 2의 방에서 천장에 매달린 포탑이 화면에 들어왔을 때. 한 판에 한 번만 나온다.

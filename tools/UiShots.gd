@@ -14,7 +14,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_arrive4", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
+	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
 	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
@@ -1028,6 +1028,26 @@ func _job(id: String) -> void:
 			GameState.veil_degraded = false
 			GameState.playthrough_count = 0
 			GameState.rival_last_disposal = ""
+		"briefing_last":                       # 끝까지 가 본 사람의 의뢰서 뒷장. 지난 판의 처리와 장치가 적혀 있다
+			_fresh(0)
+			GameState.playthrough_count = 1
+			GameState.rival_last_disposal = "destroy"
+			GameState.rival_last_held = {"gun": 1, "train": 2, "steam": 1, "spark": 2, "weight": 2}
+			var n := _scene("res://scenes/briefing.tscn")
+			await _frames(30)
+			n.call("_finish_card")
+			await _frames(40)
+			for page in 3:
+				n.call("_show_all", str((n.get("lines") as Array)[int(n.get("line_idx"))]["text"]))
+				await _frames(20)
+				if page > 0:
+					await _save("%s_%d" % [id, page + 1])
+				n.call("_advance")
+				await _frames(20)
+			await _clean(n)
+			GameState.playthrough_count = 0
+			GameState.rival_last_disposal = ""
+			GameState.rival_last_held = {}
 		"briefing_talk":
 			_fresh(0)
 			var n := _scene("res://scenes/briefing.tscn")

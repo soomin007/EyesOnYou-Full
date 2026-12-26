@@ -153,6 +153,7 @@ const FIRST_PATROL: String = "정찰병입니다. 저 하늘색 윤곽은 제가
 # 어쩐지 낯익어한다(4번째 벽 금지 · "플레이어가 전에 했다"가 아니라 VEIL의 흔적/기억으로 처리). trust 0=COLD.
 # 화면당 3줄 유지(우측 MissionVisual 겹침 회피). 어미는 1회차와 같은 격식체.
 const INTRO_SYSTEM_REPLAY: String = "임무: 보안 시설 SILO-7 침투\n목표: 심장부의 데이터 드라이브 회수 후 탈출\n이전 작전 기록: 덮어쓰기됨 (잔여 흔적 검출)\n현장 지원 AI: VEIL\n작전명: PALIMPSEST"
+const INTRO_SYSTEM_LAST: String = "작전명: PALIMPSEST\n현장 지원 AI: VEIL\n이전 작전 기록: 덮어쓰기됨 (일부 복구)"
 const INTRO_VEIL_REPLAY: Array[String] = [
 	"통신 연결됐습니다. 들리십니까, 요원?\n기록상 요원과는 처음인데, 요원 장비가 벌써 제 목록에 있습니다.\n등록 날짜만 지워져 있습니다.",
 	"심장부로 들어가 드라이브를 꺼내고, 살아서 나오면 됩니다.\n이 설명, 처음 드리는 게 맞습니다. 방금 기록을 두 번 확인했습니다.\n외곽부터 들어갑니다.",
@@ -398,8 +399,21 @@ static func _resolve_band_cell(pools: Dictionary, band: String, stage_index: int
 # (웹 개인 플레이라 닫았다 와도 영속). replaying(즉시 리플레이)도 다회차다.
 static func get_intro_records() -> Array[String]:
 	if GameState.is_replay_run():
-		return [INTRO_CONTRACT, INTRO_SYSTEM_REPLAY]
+		return [INTRO_CONTRACT, INTRO_SYSTEM_REPLAY if GameState.story_mode or GameState.rival_last_disposal == "" else _last_record()]
 	return [INTRO_CONTRACT_FIRST]
+
+# 덮어쓴 지난 작전의 기록에서 되살아난 줄. 본편을 끝까지 간 사람이면 그때 고른 드라이브 처리와, VEIL 에게 맡기고 끊은 장치가 적혀 있다.
+# 결말을 하나 더 보려는 사람이 무엇을 다르게 할지 여기에서 떠올린다. 스토리 모드의 판은 적지 않는다(RivalMemory).
+static func _last_record() -> String:
+	var rows: Array[String] = [Loc.t(INTRO_SYSTEM_LAST), Loc.t("드라이브 처리: %s") % Loc.t(EndingResolver.disposal_label(GameState.rival_last_disposal))]
+	for how: int in [1, 2]:
+		var names: Array[String] = []
+		for d: String in GameState.DEVICES:
+			if int(GameState.rival_last_held.get(d, 0)) == how:
+				names.append(Loc.t(str(RouteData.DEVICE_LABELS[d])))
+		if not names.is_empty():
+			rows.append((Loc.t("맡긴 장치: %s") if how == 1 else Loc.t("끊은 장치: %s")) % Loc.row(names))
+	return "\n".join(rows)
 
 # 튜토리얼에서 VEIL 과 이미 통신했는가. 그 사람에게 통신이 연결됐다는 인사를 되풀이하지 않는다.
 static func met_in_training() -> bool:

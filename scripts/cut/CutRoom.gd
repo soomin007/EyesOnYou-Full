@@ -88,6 +88,11 @@ const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 끊어 두신 
 # 끊기로 한 장치의 접속함을 쏘았을 때. 이름이 같아서 어느 장치이든 한 판에 한 번이다. 마지막 보스전에서도 같은 말을 한다(FinalStage).
 static var seen_for: float = 0.6            # 맡긴 장치가 화면에 들어오고 이만큼 뒤에 되빼앗긴다
 
+# 지난 판에 맡긴 장치의 접속함은 이번 판에서 처음 만났을 때 하늘빛으로 한 번 깜박인다. 기록은 덮어썼지만 VEIL 의 자국이 남았다(docs/design/new_spine.md 8절).
+# 장치마다 한 판에 한 번이고, VEIL 은 맨 처음 것에만 한마디 한다.
+const ECHO_SAY: Array = ["echo", "저 접속함에 방금 하늘색 불이 잠깐 들어왔습니다. 저는 아직 저기에 연결한 적이 없습니다.", "저 접속함에 방금 하늘색 불이 잠깐 들어왔어요. 저는 아직 저기에 연결한 적이 없는데요.", 4.0]
+const ECHO_LONG: float = 0.65            # 깜박이는 시간
+
 var devices: Array[Node2D] = []
 var _of: Dictionary = {}                 # 접속함과 장치 → 방 자료의 항목
 var _cued: Dictionary = {}               # 때를 가려 말하는 장치 → 지금 말할 때인가
@@ -99,6 +104,7 @@ var _lent_t: float = 0.0                 # 그 장치가 화면에 보인 시간
 var _slipped: bool = false               # 전파 간섭이 지나가서 VEIL 의 손이 장치에서 떨어져 있다
 var _tower: Interference = null          # 이 방의 송신탑. 레버로 끄기 전에는 VEIL 의 빛이 접속함까지 닿지 않는다
 var _hooked: bool = true                 # 지난 틱에 VEIL 의 빛이 닿았는가
+var _echoes: Array = []                  # 깜박일 접속함 [장치 이름, 접속함, 케이블들, 화면에 보인 시간]
 
 func furnish() -> void:
 	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("boxes", []):
@@ -108,6 +114,7 @@ func furnish() -> void:
 		var b: CutBox = d.get("box")
 		add_box(b)
 		_of[b] = one
+		echo(str(one["what"]), b, d.get("lines") if d.get("lines") != null else [d.get("cable")])
 		for more: Dictionary in one.get("with", []):
 			var next: Dictionary = more.duplicate()
 			next["box"] = one["box"]
@@ -165,6 +172,7 @@ func _stand_by(one: Dictionary) -> void:
 func run(delta: float) -> void:
 	_watch_lent(delta)
 	_watch_signal()
+	_watch_echo(delta)
 	for d: Node2D in _cued:
 		var now: bool = d.call("cue")
 		if now and not bool(_cued[d]):
@@ -178,6 +186,48 @@ func run(delta: float) -> void:
 			(one[0] as Node2D).call("wake")
 			devices.append(one[0])
 			_tell(one[2], one[0], {"once": true, "wait": 12.0 if spot.has("wave") else 5.0})
+
+# 이 접속함의 장치가 지난 판에 맡긴 것이면 깜박일 것으로 적어 둔다. 이번 판에서 이미 맡기거나 끊은 장치에는 하지 않는다.
+func echo(kind: String, b: CutBox, lines: Array) -> void:
+	if int(GameState.rival_last_held.get(kind, 0)) == 1 and not GameState.held.has(kind) and not ("echo_" + kind) in GameState.said_this_run \
+			and not GameState.story_mode and not GameState.is_side_trip():
+		_echoes.append([kind, b, lines, 0.0])
+
+# 접속함이 화면에 들어오고 아무도 말하지 않을 때 깜박인다. 요원이 쏘아 끊기 전에 보여야 하므로 오래 기다리지 않는다.
+func _watch_echo(delta: float) -> void:
+	if _echoes.is_empty():
+		return
+	_echoes = _echoes.filter(func(o: Array) -> bool: return is_instance_valid(o[1]) and not (o[1] as CutBox).done)
+	var v: Vector2 = view_x()
+	for one: Array in _echoes:
+		var b: CutBox = one[1]
+		one[3] = float(one[3]) + delta if b.home.x > v.x + 30.0 and b.home.x < v.y - 30.0 else 0.0
+		if float(one[3]) < 0.25 or speaking():
+			continue
+		for o: Array in _echoes:
+			if o[0] == one[0]:
+				_blink(o[1], o[2])           # 같은 장치가 화면에 둘 있으면 함께 깜박인다
+		GameState.said_this_run.append("echo_" + str(one[0]))
+		_echoes = _echoes.filter(func(o: Array) -> bool: return o[0] != one[0])
+		if not await rest(ECHO_LONG):
+			return
+		_tell(ECHO_SAY, b, {"once": true, "first": true, "wait": 2.0, "over": func() -> bool: return b.done})
+		return
+
+func _blink(b: CutBox, lines: Array) -> void:
+	SfxPlayer.play_at("light_clunk", b.home, -6.0, 1.7)
+	FxLight.flash(b.home, CutCable.CYAN, 1.5, 280.0, ECHO_LONG, 45.0, 6.0)
+	var paint: Callable = func(k: float) -> void:
+		if b.done:
+			return
+		var c: Color = CutCable.VIOLET.lerp(CutCable.CYAN, k)      # 다 하늘빛이 되지는 않는다. 다 되면 VEIL 의 접속함이라는 뜻이다(CutBox.veils)
+		b.tint = c
+		for line: CutCable in lines:
+			line.paint(c)
+	var tw: Tween = b.create_tween()
+	tw.tween_method(paint, 0.0, 0.92, 0.08)
+	tw.tween_interval(ECHO_LONG - 0.33)
+	tw.tween_method(paint, 0.92, 0.0, 0.25)
 
 # 곧 되빼앗길 장치가 요원의 눈앞에 하늘빛으로 서 있는가.
 func reclaiming() -> bool:

@@ -174,6 +174,7 @@ var reentry_line_pending: bool = false
 # 밖 · 유일하게 회차를 기억한다. §9 간파율 게이트의 데이터 기초를 겸한다(이중 목적).
 var rival_last_disposal: String = ""          # 직전 완주 런의 처리 선택
 var rival_disposal_counts: Dictionary = {}    # 처리 id → 누적 횟수
+var rival_last_held: Dictionary = {}          # 직전 완주 런에서 맡기거나 끊은 장치(held 와 같은 꼴)
 var rival_lure_shown_total: int = 0           # 상충 추천 누적 노출(간파율 분모)
 var rival_lure_followed_total: int = 0        # 그중 따른 횟수(간파율 분자)
 var rival_kills: int = 0                      # 14-1 처치 누적
