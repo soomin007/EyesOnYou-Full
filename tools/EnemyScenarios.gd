@@ -94,6 +94,8 @@ class World extends Node2D:
 		return is_finite(gate_x) and (x0 - gate_x) * (x1 - gate_x) < 0.0
 	func _show_veil_subtitle(text: String, dur: float) -> void:
 		note.call("veil:%s/%.1f" % [text, dur])
+	func _tell(text: String, secs: float, _about: Variant = null, _how: Dictionary = {}) -> void:
+		note.call("veil:%s/%.1f" % [text, secs])
 	func request_caller_summon(caller: Node2D) -> void:
 		summon.call(caller)
 

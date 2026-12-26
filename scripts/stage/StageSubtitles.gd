@@ -13,6 +13,26 @@ var low: bool = false              # 한 화면에 담기는 방이어도 바닥
 var _talk_layer: CanvasLayer = null
 var _talk: TalkBox = null
 
+# ─── 차례를 기다리는 말 ───
+# VEIL 이 하려는 말은 tell 에 맡긴다. 네 가지를 지킨다. 전에는 말이 시계와 자리에만 묶여 있어서, 드론이 없는 화면에서 드론을 설명하고
+# 이미 부서진 장치를 부수라고 했다(2026-12-26, 처음 보는 눈의 검토 네 편이 모두 첫째로 꼽았다).
+#  - 가리키는 것이 화면에 들어온 다음에 말한다. 그 전에 사라지면 말하지 않는다.
+#  - 앞의 말을 읽을 시간이 지난 다음에 말한다. 가리키는 것이 없는 말은 너무 오래 기다리면 버린다.
+#  - 말하는 동안 VEIL 의 실이 그것에 닿는다. 실은 다음 말이 나오면 거둔다.
+#  - 그것이 사라지면 말도 걷는다. 막 뜬 말은 읽을 만큼은 보인 뒤에 걷는다.
+# 지금 당장 해야 하는 말(보스전의 콜, 들켰다는 말)만 _show_veil_subtitle 로 바로 한다.
+const PATIENCE: float = 8.0        # 가리키는 것이 없는 말이 차례를 기다리는 한도(초)
+const SETTLE: float = 0.7          # 방에 들어서고 이만큼은 둘러볼 틈을 준다. 무엇을 가리키는 말은 그 뒤에 한다
+const EDGE: float = 34.0           # 화면 끝에서 이만큼 안쪽에 들어와야 보이는 것으로 친다
+const KINDS: Dictionary = {        # 말이 가리키는 장치의 이름과 그 장치들이 든 그룹
+	"turret": "bullet_trap", "wire": "laser_tripwire", "steam": "steam_vent", "drip": "condensate_drip", "belt": "conveyor_belt",
+	"jet": "discharge_jet", "arc": "electric_arc", "light": "searchlight", "signal": "train_hazard", "lift": "moving_platform", "lever": "lever",
+}
+var _waiting: Array[Dictionary] = []
+var _told: Dictionary = {}         # 지금 떠 있는 말. line 은 자막 한 덩이, who 는 가리키는 것
+var _seek: Dictionary = {}         # 이미 하고 있는 말이 가리킬 것이 화면에 들어오면 그때 실을 뻗는다(방에 들어서며 하는 첫 말)
+var _clock: float = 0.0
+
 # 자막은 바닥 선 아래 가운데에 둔다. 요원을 보는 눈 가까이라 놓치지 않고, 발밑의 띠라 움직임을 가리지 않는다.
 # 맵 전체가 한 화면에 담기는 방(카메라 고정)과 도전 방은 바닥의 함정까지 봐야 해서 위쪽에 둔다(2026-08-15 보고).
 # 폰에서는 고정된 방도 바닥을 단추 위로 올려 보여 주므로(Stage.view_lift) 다른 방처럼 아래에 둔다.
@@ -44,15 +64,18 @@ func _floor_on_screen() -> float:
 
 # 자막창을 흔들거나 지직거리게 하지 않는다(2026-08-14 2차: 잠깐의 떨림조차 "글씨를 읽을 수 없다" 반려).
 func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false) -> void:
-	if not host.is_inside_tree():
-		return   # 방을 떠난 뒤에 도착한 말
+	if not host.is_inside_tree() or host.challenge.cut_off():
+		return   # 방을 떠난 뒤에 도착한 말이거나, 교신이 끊긴 방이다
+	host.veil_beats.let_go()
+	_told = {}
+	_seek = {}
 	SfxPlayer.play("veil_subtitle_in")
 	_ensure_talk()
 	# 14-1 가짜 클리어 이후(라이벌이 렌더를 쥔 구간) · 내 VEIL 의 말은 치는 도중에 끊긴다.
 	# 온전한 문장은 보라색(라이벌)만 나온다(사용자 2026-08-14). 정보 전달은 시각 tell이 담당.
 	VeilFace.blink()
 	var choked: bool = host.rival_director != null and host.rival_director._rival_phase >= 2 and not host.goal_reached
-	_talk.say("VEIL", message, minf(duration, 1.4) if choked else duration, 0.12 if fast_in else 0.3, choked)
+	_told = {"line": _talk.say("VEIL", message, minf(duration, 1.4) if choked else duration, 0.12 if fast_in else 0.3, choked)}
 
 # §7 라이벌 VEIL 자막 · 내 VEIL(시안)과 색과 테두리로 가른다. 아직 정체를 모르므로 이름은 "?" 다.
 # 말할 때마다 화면을 번쩍이지 않는다(사용자 2026-08-14 2차). 글리치는 구조 비트(P2 진입, 가짜 클리어 찢김)에만 쓴다.
@@ -61,7 +84,199 @@ func _show_rival_subtitle(message: String, duration: float) -> void:
 		return
 	SfxPlayer.play("veil_subtitle_in")
 	_ensure_talk()
+	host.veil_beats.let_go()
+	_told = {}
+	_seek = {}
 	_talk.say("?", message, duration, 0.35)
+
+# 말 한 줄을 맡긴다. about 은 가리키는 것이다. 노드를 주거나, 장치의 이름(KINDS, 적의 종류, "gate", "line", "bay")을 주면 가까운 것을 찾는다.
+# how: first 눈앞의 위험을 알리는 말이라 먼저 한다, who "rival" 이면 옛 VEIL 의 말, off 실이 닿을 자리의 어긋남, wait 기다리는 한도, over 할 까닭이 없어졌는지 묻는 함수,
+#      calm 둘레에 적이 없을 때만 한다, key 같은 이름의 말이 이미 줄에 있으면 더하지 않는다, then 말하는 순간에 부르는 함수
+# VEIL 은 되도록 말하지 않는다(2026-12-26 "너무 열심히 알려주고, 쓸데없는 대사도 많아서"). 그래서 말마다 다음 셋 가운데 하나를 적는다.
+#      topic 설명의 이름. 한 번 들은 설명은 판이 바뀌어도 다시 하지 않는다, once 한 판에 한 번만 하는 말의 이름,
+#      hint 거드는 말. 가리키는 것이 화면에 든 채로 이만큼(초) 지나도 풀지 못했을 때에만 한다. 스스로 알아낸 사람은 듣지 않는다
+func tell(line: String, secs: float, about: Variant = null, how: Dictionary = {}) -> void:
+	var topic: String = str(how.get("topic", ""))
+	var once: String = str(how.get("once", ""))
+	if line == "" or GameState.knows(topic) or once in GameState.said_this_run:
+		return
+	var key: String = str(how.get("key", topic + once))
+	if key != "":
+		for w in _waiting:
+			if w["key"] == key:
+				return
+	var one: Dictionary = {"line": line, "secs": secs, "about": about, "how": how, "key": key, "at": _clock, "seen": false, "stuck": 0.0}
+	var i: int = _waiting.size()
+	if how.get("first") == true:            # 눈앞의 위험을 알리는 말은 다른 말보다 먼저 한다
+		i = 0
+		while i < _waiting.size() and (_waiting[i]["how"] as Dictionary).get("first") == true:
+			i += 1
+	_waiting.insert(i, one)
+
+# 하고 있는 말이 가리킬 것을 알려 준다. 지금 화면에 있으면 바로, 말하는 동안 들어오면 그때 실을 뻗는다.
+func seek(about: Variant, secs: float) -> void:
+	_seek = {"about": about, "until": _clock + secs, "end": _clock + secs}
+
+func tick(delta: float) -> void:
+	_clock += delta
+	if host.challenge.cut_off():
+		_waiting.clear()
+		_seek = {}
+		return
+	if not _seek.is_empty():
+		var at: Array = _spot(_seek["about"])
+		if _clock > float(_seek["until"]):
+			_seek = {}
+		elif not at.is_empty() and VeilFace.seat != Vector2.INF:
+			host.veil_beats._point_at(at[0], clampf(float(_seek["end"]) - _clock, 1.6, 2.8), at[1])
+			_seek = {}
+	_fold()
+	if _waiting.is_empty():
+		return
+	for i in range(_waiting.size() - 1, -1, -1):
+		var one: Dictionary = _waiting[i]
+		if _too_late(one):
+			_waiting.remove_at(i)
+		elif (one["how"] as Dictionary).has("hint") and (one["about"] == null or not _spot(one["about"]).is_empty()):
+			one["stuck"] = float(one["stuck"]) + delta
+	for i in _waiting.size():
+		var w: Dictionary = _waiting[i]
+		var how: Dictionary = w["how"]
+		if w["about"] != null and _clock < SETTLE:
+			continue
+		if wait_left(how.get("first") == true) > 0.0:
+			continue
+		if float(w["stuck"]) < float(how.get("hint", 0.0)) or (how.get("calm") == true and not _calm()):
+			continue
+		var spot: Array = []
+		if w["about"] != null:
+			spot = _spot(w["about"])
+			if spot.is_empty():
+				continue
+		_waiting.remove_at(i)
+		GameState.learn(str(how.get("topic", "")))
+		if how.has("once"):
+			GameState.said_this_run.append(str(how["once"]))
+		if how.get("who") == "rival":
+			_show_rival_subtitle(w["line"], w["secs"])
+		else:
+			_show_veil_subtitle(w["line"], w["secs"])
+			if not spot.is_empty():
+				_told["who"] = spot[0]
+				host.veil_beats._point_at(spot[0], clampf(float(w["secs"]) * 0.7, 1.6, 2.8), spot[1] + (how.get("off", Vector2.ZERO) as Vector2))
+			_told["over"] = how.get("over", Callable())
+		if how.has("then"):
+			(how["then"] as Callable).call()
+		return
+
+# 앞의 말을 읽는 데 남은 시간. 눈앞의 위험을 알리는 말(rush)은 앞의 말이 뜨고 조금 뒤면 나온다. 앞의 말은 흐려진 채 한 줄 위에 남는다.
+func wait_left(rush: bool) -> float:
+	if _talk == null or not is_instance_valid(_talk):
+		return 0.0
+	var top: TalkLine = _talk.newest()
+	return 0.0 if top == null else maxf(0.0, (minf(top.due, 1.8) if rush else top.due) - top.age)
+
+func _too_late(w: Dictionary) -> bool:
+	var how: Dictionary = w["how"]
+	if how.get("over") is Callable and (how["over"] as Callable).is_valid() and (how["over"] as Callable).call():
+		return true
+	if w["about"] is String:
+		return how.has("wait") and _clock - float(w["at"]) > float(how["wait"])
+	if w["about"] != null:
+		if _spent(w["about"]):
+			return true
+		if _in_view((w["about"] as Node2D).global_position):
+			w["seen"] = true
+		return w["seen"] and not _in_view((w["about"] as Node2D).global_position)      # 이미 지나쳤다
+	return _clock - float(w["at"]) > float(how.get("wait", PATIENCE))
+
+# 가리키던 것이 사라졌으면 말을 걷는다.
+func _fold() -> void:
+	var line: TalkLine = _told.get("line") as TalkLine if is_instance_valid(_told.get("line")) else null
+	if line == null or line.gone or line.receding:
+		return
+	var over: bool = _told.has("who") and _spent(_told["who"])
+	if not over and _told.get("over") is Callable and (_told["over"] as Callable).is_valid():
+		over = (_told["over"] as Callable).call()
+	if over and line.age >= minf(line.due, 2.2):
+		line.leave(0.35)
+		host.veil_beats.let_go()
+
+# 이미 죽었거나 부서졌거나 다 쓴 것인가.
+static func _spent(who: Variant) -> bool:
+	if not is_instance_valid(who) or (who as Node).is_queued_for_deletion() or who.get("dead") == true:
+		return true
+	return who is LeverInteractable and (who as LeverInteractable).active
+
+# 말이 가리키는 것이 화면에 있으면 [노드, 실이 닿을 자리의 어긋남] 을 준다. 없으면 빈 배열이다.
+func _spot(about: Variant) -> Array:
+	if about is Node2D:
+		return [about, Vector2.ZERO] if not _spent(about) and _in_view((about as Node2D).global_position) else []
+	if not about is String or not is_instance_valid(host.player):
+		return []
+	var me: Vector2 = host.player.global_position
+	var best: Array = []
+	var near: float = INF
+	for c in _candidates(about, me):
+		var at: Vector2 = (c[0] as Node2D).global_position + (c[1] as Vector2)
+		if _in_view(at) and at.distance_to(me) < near:
+			near = at.distance_to(me)
+			best = c
+	return best
+
+func _candidates(kind: String, me: Vector2) -> Array:
+	var out: Array = []
+	match kind:
+		"gate":
+			var door: Node2D = host.mid_gate.door()
+			if door != null:
+				out.append([door, Vector2(0.0, 150.0)])
+		"line":
+			out.append_array(host.mid_gate.line_ends())
+		"bay":
+			for x in host.terrain._hide_niche_xs:
+				out.append([host, Vector2(float(x), host.GROUND_Y - 60.0)])
+		_:
+			for n in host.get_tree().get_nodes_in_group(str(KINDS.get(kind, "enemy"))):
+				var one := n as Node2D
+				if one == null or _spent(one):
+					continue
+				if KINDS.has(kind):
+					out.append([one, _touch(one, me)])
+				elif one is Enemy and ((one as Enemy).behavior.id == kind or (kind == "fake" and (one as Enemy).is_disguised())):
+					out.append([one, Vector2.ZERO])
+	return out
+
+# 장치마다 자리(position)가 뜻하는 곳이 달라, 실이 그림에 닿게 고친다.
+func _touch(one: Node2D, me: Vector2) -> Vector2:
+	if one is ConveyorBelt:
+		var belt := one as ConveyorBelt
+		return Vector2(clampf(me.x + 150.0, belt.x1 + 30.0, belt.x2 - 30.0), belt.ground_y) - one.global_position
+	if one is CondensateDrip:
+		return Vector2(0.0, (one as CondensateDrip).src_y)
+	if one is ElectricArc:
+		var arc := one as ElectricArc
+		return Vector2(clampf(me.x + 120.0 - arc.global_position.x, -arc.half + 20.0, arc.half - 20.0), 0.0)
+	if one is LaserTripwire:
+		return (one as LaserTripwire).direction * (one as LaserTripwire).length * 0.5
+	if one is DischargeJet:
+		return Vector2(0.0, -40.0)
+	if one is TrainHazard:
+		var lamp: Vector2 = (one as TrainHazard).signal_near(me.x)
+		return lamp - one.global_position
+	return Vector2.ZERO
+
+func _in_view(at: Vector2) -> bool:
+	var p: Vector2 = host.get_viewport().get_canvas_transform() * at
+	return host.get_viewport().get_visible_rect().grow(-EDGE).has_point(p)
+
+# 둘레에 살아 있는 적이 없는가.
+func _calm() -> bool:
+	for n in host.get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e != null and not e.dead and e.global_position.distance_to(host.player.global_position) < 900.0:
+			return false
+	return true
 
 # 하던 말을 거둔다. 말이 가리키던 것이 사라졌을 때 쓴다.
 func hush() -> void:
@@ -75,6 +290,9 @@ func hush() -> void:
 # 하는 상황에서 호출. paused 동안 멈춘 fade-out이 outro 자막 위에 잔재로 남는 문제
 # 차단(사용자 보고).
 func _purge_subtitles() -> void:
+	_waiting.clear()
+	_told = {}
+	_seek = {}
 	if _talk_layer != null and is_instance_valid(_talk_layer):
 		_talk_layer.queue_free()
 	_talk_layer = null

@@ -39,6 +39,9 @@ static func load_settings() -> void:
 	GameState.seen_enemies = []
 	for v in cf.get_value("flags", "seen_enemies", []):
 		GameState.seen_enemies.append(str(v))
+	GameState.explained = []
+	for v in cf.get_value("flags", "explained", []):
+		GameState.explained.append(str(v))
 	GameState.hidden_visit_count = int(cf.get_value("flags", "hidden_visit_count", 0))
 	GameState.visited_arcturus = bool(cf.get_value("flags", "visited_arcturus", false))
 	GameState.endings_seen = []
@@ -119,6 +122,7 @@ static func save_settings() -> void:
 	cf.set_value("meta", "version", SETTINGS_VERSION)
 	cf.set_value("flags", "tutorial_done", GameState.tutorial_done)
 	cf.set_value("flags", "seen_enemies", GameState.seen_enemies)
+	cf.set_value("flags", "explained", GameState.explained)
 	cf.set_value("flags", "hidden_visit_count", GameState.hidden_visit_count)
 	cf.set_value("flags", "visited_arcturus", GameState.visited_arcturus)
 	cf.set_value("flags", "endings_seen", GameState.endings_seen)

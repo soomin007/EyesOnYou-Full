@@ -106,7 +106,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "lights_out",
+	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
 var fails: int = 0
 
@@ -3102,9 +3102,9 @@ func _veil_call_case() -> void:
 	p.set("clear_protect", true)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		(e as Node).queue_free()
-	GameState.veilsight_intro_shown = true
+	GameState.learn("marks")
 	var heard: Array = []
-	sight.veil_calls_threat.connect(func(line: String) -> void: heard.append(line))
+	sight.veil_calls_threat.connect(func(line: String, _who: Node2D) -> void: heard.append(line))
 	Engine.time_scale = 8.0
 	await get_tree().create_timer(VeilSight.MIN_CALL_TIME + 1.0).timeout
 	var seen: Rect2 = get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
@@ -3118,8 +3118,64 @@ func _veil_call_case() -> void:
 	_check("같은 적을 되풀이해 말하지 않는다", heard.size() == 1, str(heard))
 	_stand_still(stage, Vector2(p.global_position.x, seen.position.y - 120.0))
 	await get_tree().create_timer(4.0).timeout
+	_check("한 방에서는 한 번만 말로 짚는다", heard.size() == VeilSight.CALLS, str(heard))
+	sight._called = 0
+	await get_tree().create_timer(4.0).timeout
 	_check("머리 위의 적은 말로 알린다", heard.size() == 2 and str(heard[-1]).contains(Loc.t("위쪽")), str(heard))
 	Engine.time_scale = 1.0
+	stage.queue_free()
+	await get_tree().process_frame
+
+# VEIL 의 말은 화면에 있는 것에 매인다(StageSubtitles.tell). 전에는 시계와 자리에만 매여, 화면에 없는 드론을 설명하고 이미 부순 장치를 부수라고 했다.
+func _speech_case() -> void:
+	var stage: Stage = await _boot("route_subway", 2, Callable(), 0) as Stage
+	var sight: VeilSight = stage.veil_beats._veil_sight
+	var p: Player = stage.player as Player
+	p.clear_protect = true
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Node).queue_free()
+	var subs: StageSubtitles = stage.subtitles
+	subs._purge_subtitles()
+	await get_tree().create_timer(1.0).timeout
+	var now_up: Callable = func() -> String:
+		var top: TalkLine = subs._talk.newest() if is_instance_valid(subs._talk) else null
+		return top._raw if top != null else ""
+	var seen: Rect2 = get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
+	var foe: CharacterBody2D = _stand_still(stage, Vector2(seen.end.x + 300.0, p.global_position.y))
+	subs.tell("저 경비를 보십시오.", 3.0, foe)
+	await get_tree().create_timer(1.0).timeout
+	_check("화면 밖에 있는 것을 두고는 말하지 않는다", now_up.call() == "", str(now_up.call()))
+	foe.global_position.x = p.global_position.x + 300.0
+	await get_tree().create_timer(0.4).timeout
+	_check("화면에 들어오면 말하고 실이 그것에 닿는다", now_up.call() == "저 경비를 보십시오." and sight._held == foe, str(now_up.call()))
+	subs.tell("다음 말입니다.", 3.0)
+	await get_tree().create_timer(0.3).timeout
+	_check("앞의 말을 읽는 동안에는 다음 말이 기다린다", now_up.call() == "저 경비를 보십시오.", str(now_up.call()))
+	await get_tree().create_timer(2.2).timeout
+	_check("다 읽을 때가 되면 다음 말이 나오고 실은 거둔다", now_up.call() == "다음 말입니다." and (sight._held_at < 0.0 or sight._t - sight._held_at >= sight._held_for), str(now_up.call()))
+	var gone: CharacterBody2D = _stand_still(stage, Vector2(seen.end.x + 300.0, p.global_position.y))
+	subs.tell("저 경비는 이미 쓰러졌습니다.", 3.0, gone)
+	await get_tree().process_frame
+	gone.queue_free()
+	await get_tree().create_timer(2.0).timeout
+	_check("가리키던 것이 사라지면 말하지 않는다", subs._waiting.is_empty() and now_up.call() != "저 경비는 이미 쓰러졌습니다.", str(now_up.call()))
+	# 되도록 말하지 않는다(2026-12-26). 거드는 말은 막혀 있을 때에만, 설명은 평생 한 번만 한다.
+	subs._purge_subtitles()
+	await get_tree().create_timer(0.6).timeout
+	var solved: Array = [false]
+	subs.tell("거드는 말입니다.", 2.0, foe, {"hint": 1.5, "topic": "smoke", "over": func() -> bool: return solved[0]})
+	await get_tree().create_timer(1.0).timeout
+	_check("거드는 말은 바로 하지 않는다", now_up.call() == "", str(now_up.call()))
+	await get_tree().create_timer(1.0).timeout
+	_check("보고도 풀지 못하고 있으면 거든다", now_up.call() == "거드는 말입니다." and GameState.knows("smoke"), str(now_up.call()))
+	subs._purge_subtitles()
+	await get_tree().create_timer(0.6).timeout
+	subs.tell("거드는 말입니다.", 2.0, null, {"topic": "smoke"})
+	subs.tell("그새 풀었습니다.", 2.0, foe, {"hint": 1.0, "over": func() -> bool: return solved[0]})
+	await get_tree().create_timer(0.5).timeout
+	solved[0] = true
+	await get_tree().create_timer(1.5).timeout
+	_check("이미 들은 설명과 스스로 푼 일은 말하지 않는다", now_up.call() == "" and subs._waiting.is_empty(), str(now_up.call()))
 	stage.queue_free()
 	await get_tree().process_frame
 
@@ -3369,22 +3425,16 @@ func _hold_skill(n: int) -> void:
 	await _ticks(2)
 
 func _dark_words_case() -> void:
+	GameState.explained = []
 	var stage: Stage = await _dark_room()
-	_check("첫 어두운 방에서는 이 방이 어떤 곳인지 들어서며 말한다", GameState.night_told.has("dark"), str(GameState.night_told))
+	_check("첫 어두운 방에서는 이 방이 어떤 곳인지 들어서며 말한다", GameState.knows("dark_dark"), str(GameState.explained))
 	_check("한 번 말했으면 첫 말에 다시 붙이지 않는다", stage.night.greet("가") == "가")
-	RunStore.path = SMOKE_RUN
-	GameState.night_told = ["dark", "first"]
-	GameState.save_run()
 	stage.queue_free()
 	await _frames(3)
 	GameState.start_main_game()
-	_check("새 판에서는 처음부터 다시 배운다", GameState.night_told.is_empty())
-	RunStore.load_run()
-	_check("이어하기로 돌아와도 배운 것을 안다", GameState.night_told == ["dark", "first"], str(GameState.night_told))
-	GameState.clear_run()
-	RunStore.path = RunStore.RUN_PATH
-	stage = await _dark_room(func() -> void: GameState.night_told = ["dark", "first"])
-	_check("둘째 어두운 방에서는 이미 배운 것을 말하지 않는다", stage.night.greet("가") == "가" and GameState.night_told == ["dark", "first"], str(GameState.night_told))
+	_check("새 판에서도 배운 것을 안다", GameState.knows("dark_dark"), str(GameState.explained))
+	stage = await _dark_room()
+	_check("다음 판의 어두운 방에서는 이미 배운 것을 말하지 않는다", stage.night._told.has("dark") and stage.night.greet("가") == "가" and GameState.explained.count("dark_dark") == 1, str(GameState.explained))
 	stage.queue_free()
 	await _frames(3)
 

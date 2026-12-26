@@ -99,6 +99,15 @@ func _draw_post(lx: float) -> void:
 	p.rect_v(lx - 8.0, ground_y - 172.0, 16.0, 6.0, Color(0.22, 0.24, 0.28), Color(0.11, 0.12, 0.14))
 	p.commit(self, -3, "SignalPost")
 
+# x 에서 가장 가까운 신호등의 자리(세계 좌표). VEIL 이 신호등을 두고 말할 때 실이 닿는다.
+func signal_near(x: float) -> Vector2:
+	var best := Vector2(-9999.0, 0.0)
+	for lamp in _lights:
+		var at: Vector2 = global_position + (lamp as ColorRect).position + (lamp as ColorRect).size * 0.5
+		if absf(at.x - x) < absf(best.x - x):
+			best = at
+	return best
+
 func _draw_lamp(ci: Node2D, lamp: ColorRect) -> void:
 	var c: Color = lamp.color
 	var at: Vector2 = lamp.position + lamp.size * 0.5

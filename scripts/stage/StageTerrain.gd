@@ -393,4 +393,4 @@ func _tick_hide_zone() -> void:
 	if inz and not _hide_hint_shown:
 		_hide_hint_shown = true
 		# EN: "You can hide in the alcoves with the blue stripe. Step inside and hold Down."
-		host.subtitles._show_veil_subtitle("파란 띠가 있는 칸에는 숨을 수 있습니다. 안에 들어가서 아래 키를 누르고 계십시오.", 3.6)
+		host.subtitles.tell("파란 띠가 있는 칸에는 숨을 수 있습니다. 안에 들어가서 아래 키를 누르고 계십시오.", 3.6, null, {"first": true, "topic": "bay", "wait": 5.0})

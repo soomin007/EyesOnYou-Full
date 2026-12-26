@@ -342,40 +342,27 @@ func _check_first_encounter() -> void:
 	if stage_node == null:
 		return
 	encountered = true
-	# 처음 마주친 것을 VEIL 이 한마디로 알려 준다(한 런에 한 번씩, 2026-08-11 사용자 제안).
+	# 처음 마주친 것을 VEIL 이 한마디로 알려 준다(2026-08-11 사용자 제안). 한 번 들은 말은 다음 판에서 되풀이하지 않는다(2026-12-26).
 	# 황금과 엘리트는 어느 신뢰 단계에서나 같은 보고다(사용자 지시 2026-08-11). 드론일 수도 있으므로 경비라고 부르지
 	# 않고, 엘리트의 말은 라이벌이 따로 부리는 군대라는 복선이다. 유탄병은 드론의 첫 줄처럼 신뢰 단계마다 다르다.
-	if shiny and not GameState.shiny_line_shown:
-		GameState.shiny_line_shown = true
-		stage_node.call("_show_veil_subtitle", "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다.", 4.0)
-		get_tree().call_group("veil_sight", "point", self, 2.6)
-	elif elite and not GameState.elite_line_shown:
-		GameState.elite_line_shown = true
-		stage_node.call("_show_veil_subtitle", "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오.", 4.2)
-		get_tree().call_group("veil_sight", "point", self, 2.6)
-	elif behavior.id == "grenadier" and not GameState.grenadier_intro_seen and not GameState.playground_active:
-		GameState.grenadier_intro_seen = true
-		stage_node.call("_show_veil_subtitle", VeilDialogue.get_grenadier_intro(), 4.4)
-		get_tree().call_group("veil_sight", "point", self, 2.6)
+	if shiny:
+		stage_node.call("_tell", "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다.", 4.0, self, {"first": true, "topic": "shiny"})
+	elif elite:
+		stage_node.call("_tell", "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오.", 4.2, self, {"first": true, "topic": "elite"})
+	elif behavior.id == "grenadier" and not GameState.playground_active:
+		stage_node.call("_tell", VeilDialogue.get_grenadier_intro(), 4.4, self, {"first": true, "topic": "grenadier"})
 	if GameState.mark_enemy_seen(behavior.id):
 		# 정찰병은 보이는 대로 쏘면 되는 적이라 게임을 멈추지 않는다. "바로 시작"을 고른 사람은 첫 방에 들어서고 4초도 안 되어
 		# 읽을 카드를 만나고 있었다(2026-12-24). 대신 VEIL 이 방금 그은 윤곽을 두고 한마디 한다. 윤곽을 긋지 못하는 곳에서는 카드를 띄운다.
 		if behavior.id == "patrol" and not GameState.veil_degraded and not GameState.current_route_challenge:
 			if not shiny and not elite:
-				stage_node.call("_show_veil_subtitle", VeilDialogue.FIRST_PATROL, 5.0)
-				get_tree().call_group("veil_sight", "point", self, 3.2)
-				GameState.veilsight_tag_shown = true
+				stage_node.call("_tell", VeilDialogue.FIRST_PATROL, 5.0, self, {"first": true})
 			return
 		# 기반 타입 카드 우선 · 같은 조우에서 elite 카드까지 겹치면 과함(다음 조우로 미룸).
 		BestiaryOverlay.show_card(stage_node, behavior.id)
 		return
 	if elite and GameState.mark_enemy_seen("elite"):
 		BestiaryOverlay.show_card(stage_node, "elite")
-
-# VEIL 이 곧 이 적을 처음으로 소개한다. 그때까지는 실을 뻗지 않는다. 다른 말을 하는 동안 실이 뻗으면 그 말이 이 적의 이야기로 들린다.
-func intro_to_come() -> bool:
-	return behavior.id == "patrol" and not encountered and not shiny and not elite and not GameState.veil_degraded \
-		and not GameState.current_route_challenge and not "patrol" in GameState.seen_enemies
 
 # ─── 위장과 지직거림 ────────────────────────────────────────
 
