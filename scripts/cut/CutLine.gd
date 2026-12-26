@@ -386,7 +386,7 @@ func on_arrived() -> void:
 func _offer(p: Player) -> void:
 	if view_x().y > RELAY.x + CutBox.SIZE.x:     # 접속함이 화면에 들어온 다음이다
 		point_out("relay", relay.box)
-		say("relay", "저 접속함에는 제가 연결돼 있습니다. 그대로 두고 가시면 이 역의 장치는 계속 제가 움직이고,\n쏴서 케이블을 끊으시면 저도 저쪽도 더는 움직이지 못합니다.", 5.8)
+		say("relay", "저 접속함에는 제가 연결돼 있습니다.\n그대로 두시면 이 역의 장치는 계속 제가 움직이고,\n쏴서 케이블을 끊으시면 저도 저쪽도 못 움직입니다.", 5.8)
 	if told().has("relay") and not speaking():
 		say("choose", "어떻게 할지는 요원께서 정해 주십시오.", 2.4)
 	if p.global_position.x > PASSED:
