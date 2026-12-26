@@ -213,6 +213,13 @@ func _pose(dt: float) -> void:
 		line.set_point_position(0, host.global_position + AXIS + to.normalized() * gap)
 	elif speed > 5.0:
 		_side = signf(v.x)
+	else:
+		var gaze: Variant = mind.get("gaze") if mind != null else null
+		if gaze is float and not is_nan(gaze):      # 눈길의 부채꼴이 떠 있다. 총이 그 쪽을 보고 있어야 부채꼴이 총구에서 나온 것으로 보인다
+			var out: Vector2 = Vector2.from_angle(gaze)
+			if absf(out.x) > 0.1:
+				_side = signf(out.x)
+			want = clampf(Vector2(out.x * _side, out.y).angle(), -0.9, 0.9)
 	if just_fired():
 		_kick = 1.0
 	_kick = maxf(0.0, _kick - dt * 5.0)

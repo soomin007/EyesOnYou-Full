@@ -838,14 +838,15 @@ func _draw_aim(node: Node2D) -> void:
 		dots.append(p)
 		landing = p
 		prev = p
-	# 궤도 점선
+	# 궤도 점선. 요원이 하는 일이므로 탄과 같은 노랑이다. 주황은 적의 유탄이 떨어질 자리(LandingMark)의 색이라 쓰지 않는다
 	for i in dots.size():
 		if i % 2 == 0:
-			node.draw_circle(dots[i], 3.0, Color(1.0, 0.72, 0.32, 0.5))
+			node.draw_circle(dots[i], 3.0, Color(Fx.PLAYER_SHOT, 0.60))
 	# 착탄점 + 폭발 반경 미리보기(어느 적이 걸리는지)
 	var r: float = _grenade_blast_radius()
-	node.draw_arc(landing, r, 0.0, TAU, 32, Color(1.0, 0.55, 0.30, 0.30), 3.25, true)
-	node.draw_circle(landing, 6.0, Color(1.0, 0.60, 0.30, 0.55))
+	node.draw_arc(landing, r, 0.0, TAU, 72, Color(Fx.PLAYER_SHOT, 0.50), 3.25, true)
+	node.draw_circle(landing, 6.0, Color(Fx.PLAYER_SHOT, 0.75))
+	node.draw_circle(landing, 2.6, Color(1.0, 0.98, 0.90))
 
 # T3에서 max 2 charges. 매 _ready/_try_skill 진입 시 호출해 티어 갱신을 반영.
 func _refresh_skill_charges() -> void:

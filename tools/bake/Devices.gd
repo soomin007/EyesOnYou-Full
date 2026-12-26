@@ -21,10 +21,9 @@ enum D { RBOX = 40, RCYL, VAN, TYRE, GEM, CROSS, TORUS, SHEET, SHARD, SPRING, BA
 enum X { GLASS = 40, COAT, CHROME, PLASTIC, CRYSTAL, CATCH }                       # device.comp 의 재질
 enum J { BULLET = 40, DENT, STAR, SCRAPE, SCORCH, TREAD, SEAM, POCK, TAPE }              # device.comp 의 얼룩
 
-# 칠의 색은 뜻이 하나씩이다. 노랑은 움직이는 것(발판과 레일의 끝, 문짝의 빗금과 문턱), 주황은 부서지는 엄폐물,
-# 바랜 흰색은 밟는 끝, 붉은색은 다치는 것과 막힌 것, 하늘색은 안전한 곳이다.
+# 칠의 색은 뜻이 하나씩이다. 노랑은 움직이는 것(발판과 레일의 끝, 문짝의 빗금과 문턱), 바랜 흰색은 밟는 끝(금이 가 끊긴 것은 부서지는 엄폐물),
+# 붉은색은 다치는 것과 막힌 것, 하늘색은 안전한 곳이다. 주황은 게임이 비킬 자리와 뜨거운 것에 쓰므로 몸에 칠하지 않는다.
 const SAFETY: Color = Color(0.80, 0.38, 0.014)
-const BREAK: Color = Color(0.74, 0.190, 0.012)
 const LIP: Color = Color(0.56, 0.545, 0.505)
 const DANGER: Color = Color(0.29, 0.042, 0.020)
 const INK: Color = Color(0.022, 0.022, 0.023)
@@ -63,6 +62,8 @@ const Link: GDScript = preload("res://tools/bake/Link.gd")
 const Barrier: GDScript = preload("res://tools/bake/Barrier.gd")
 const Crane: GDScript = preload("res://tools/bake/Crane.gd")
 const Ring: GDScript = preload("res://tools/bake/Ring.gd")
+const Spikes: GDScript = preload("res://tools/bake/Spikes.gd")
+const Zone: GDScript = preload("res://tools/bake/Zone.gd")
 
 # 접속함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
 func link(what: String, args: Array) -> void:
@@ -79,6 +80,14 @@ func crane(what: String, args: Array) -> void:
 # 그 방의 배선 고리와 갈라진 토막
 func ring(what: String, args: Array) -> void:
 	Ring.new(k).callv(what, args)
+
+# 바닥에 묻은 가시판과 가시
+func spikes(what: String, args: Array) -> void:
+	Spikes.new(k).callv(what, args)
+
+# 지켜야 하는 구역을 두른 노란 선
+func zone(what: String, args: Array) -> void:
+	Zone.new(k).callv(what, args)
 
 # ── 자주 쓰는 조각 ─────────────────────────────────────────
 
@@ -305,7 +314,7 @@ func rail_end(at: Vector2, d: Vector2) -> void:
 # ── 부서지는 엄폐물 ────────────────────────────────────────
 # dmg 는 맞은 횟수, hp 는 처음 내구. 그림은 판정 상자(w x h)를 채운다. 원점은 바닥 가운데.
 # 맞을 때마다 같은 자리에 흠이 하나씩 더해진다. 흠이 없던 자리의 칠과 때는 단계가 바뀌어도 그대로다.
-# 세 종류 모두 윗단과 띠 하나를 닳은 주황으로 칠했다. 부서지지 않는 상자나 턱과 가려 보는 표시이므로 어느 단계에서도 지우지 않는다.
+# 세 종류 모두 윗단에 금이 간 흰 띠를 둘렀다. 부서지지 않는 상자나 턱과 가려 보는 표시이므로 어느 단계에서도 다 지우지 않는다.
 
 func cover(x: float, foot: float, w: float, h: float, style: String, dmg: int, hp: int) -> void:
 	var hurt: float = clampf(float(dmg) / maxf(1.0, float(hp - 1)), 0.0, 1.0)
@@ -317,13 +326,23 @@ func cover(x: float, foot: float, w: float, h: float, style: String, dmg: int, h
 		_:
 			_van(x, foot, w, h, dmg, hurt)
 
-# 부서지는 물건의 윗단. 발을 딛는 모서리를 주황으로 칠했다. 망가질수록 칠이 벗겨진다.
+# 부서지는 물건의 윗단. 발을 디딜 수 있으므로 다른 발판처럼 바랜 흰 칠을 두르되, 금이 가서 조각조각 끊겨 있다. 맞을수록 틈이 벌어지고 조각이 빠진다.
+# 전에는 주황으로 칠하고 빗금 띠를 둘렀는데, 주황은 비킬 자리의 색이고 빗금은 움직이는 것의 표시라 뜻이 겹쳤다(2026-12-26).
 func _brow(x: float, y: float, half: float, z: float, hurt: float, seed_: int) -> void:
-	k.put(D.RBOX, Vector3(x, y, z), Vector3(half, 2.0, 2.2), Kit.M.PAINT, {"tint": BREAK, "wear": 0.50 + 0.12 * hurt, "r": 0.7, "b": Vector4(0.6, 0.0, 0.20, 0.0), "takes": true, "seed": seed_})
-
-# 주황과 검정 빗금 띠
-func _band(at: Vector3, half: Vector2, hurt: float, step: float = 13.0) -> void:
-	k.mark(J.TAPE, at, half, Kit.F.WALL, BREAK, 0.96 - 0.20 * hurt, Vector4(step, 1.0, 0.18, 0.0))
+	var at: Array[float] = [-1.0, -0.71, -0.41, -0.32, 0.26, 0.69, 1.0]      # 띠가 갈라진 자리
+	var lean: Array[float] = [0.5, -0.7, 0.0, 0.5, -0.9, 0.7]
+	for i in lean.size():
+		if i == 2 or (i == 4 and hurt > 0.45) or (i == 1 and hurt > 0.85):
+			continue                                                   # 떨어져 나간 조각. 하나는 처음부터 없다
+		k.put(D.RBOX, Vector3(x + half * (at[i] + at[i + 1]) * 0.5, y, z), Vector3(half * (at[i + 1] - at[i]) * 0.5, 2.0, 2.2), Kit.M.PAINT,
+			{"tint": LIP, "wear": 0.46 + 0.14 * hurt, "r": 0.3, "rot": Vector3(0.0, 0.0, lean[i] * 1.5 * hurt), "b": Vector4(0.6, 0.0, 0.20, 0.0), "takes": true, "seed": seed_ + i * 100})
+	# 금은 꺾이며 띠를 가로지른다. 곧게 끊으면 나란한 흰 토막으로, 엇갈리게 그으면 글자로 보인다. [자리, 위 끝이 벗어난 만큼, 아래 끝이 벗어난 만큼, 반너비]
+	for e in [[-0.71, 2.2, -0.5, 0.75], [-0.41, -0.6, 1.6, 0.95], [-0.32, 0.9, 2.4, 0.95], [0.05, 1.9, 0.3, 0.45], [0.26, -2.0, 0.5, 0.85], [0.69, 0.4, -2.1, 0.80]]:
+		var mid := Vector3(x + half * float(e[0]), y + 0.3, z + 0.2)
+		var o: Dictionary = {"tint": Color(0.013, 0.013, 0.013), "takes": false, "seed": seed_ + 600}
+		var wide: float = float(e[3]) * (1.0 + 0.8 * hurt)
+		k.bar(Kit.S.BOX, mid + Vector3(float(e[1]), -2.4, 0.0), mid, wide, 2.3, Kit.M.PLAIN, o)
+		k.bar(Kit.S.BOX, mid, mid + Vector3(float(e[2]), 1.9, 0.0), wide * 0.8, 2.3, Kit.M.PLAIN, o)
 
 # 탄구멍. 자리는 황금비로 흩뿌린다. 한 방에 셋씩 늘어난다.
 func _holes(x: float, foot: float, w: float, h: float, z: float, dmg: int, shift: float, big: float = 1.0) -> void:
@@ -332,7 +351,7 @@ func _holes(x: float, foot: float, w: float, h: float, z: float, dmg: int, shift
 		var r: float = (1.35 + 0.75 * fposmod(float(i) * 0.37 + shift, 1.0)) * big
 		k.mark(J.BULLET, at, Vector2(r * 4.0, r * 4.0), Kit.F.WALL, Color.WHITE, 1.0, Vector4.ZERO, 37.0 * float(i))
 
-# 작은 정비 승합차. 짐칸 옆면이 이쪽을 보고 있고, 지붕 짐받이의 앞 모서리와 허리의 띠가 주황이다.
+# 작은 정비 승합차. 짐칸 옆면이 이쪽을 보고 있고, 지붕 짐받이의 앞 모서리가 밟는 끝이다.
 func _van(x: float, foot: float, w: float, h: float, dmg: int, hurt: float) -> void:
 	var L: float = w * 0.5 - 1.0
 	var sill: float = foot - 11.0
@@ -387,7 +406,6 @@ func _van(x: float, foot: float, w: float, h: float, dmg: int, hurt: float) -> v
 	_paint(Vector3(x - w * 0.5 + 0.5, foot - h + 0.3, -26.0), Vector3(x + w * 0.5 - 0.5, foot - h + 2.2, 0.4), Color(0.046, 0.047, 0.047), 0.60, 0.4, Vector4(0.6, 0.0, 0.0, 0.6), {"takes": true, "seed": 71})
 	k.mark(J.TREAD, Vector3(x, foot - h + 0.3, -13.0), Vector2(w * 0.5, 13.0), Kit.F.TOP, Color.WHITE, 1.0, Vector4(4.6, 0.0, 0.0, 0.0))
 	_brow(x, foot - h + 1.9, w * 0.5, -0.2, hurt, 72)
-	_band(Vector3(x - 7.0, minf(belt + 10.4, foot - 26.4), 0.0), Vector2(L - 22.0, 2.9), hurt)      # 바퀴집에 걸리지 않는 높이
 	# 아래로 갈수록 튄 흙과 물때
 	k.mark(Kit.K.SPLASH, Vector3(x, sill - 7.0, 0.0), Vector2(L, 10.0), Kit.F.WALL, Color(0.105, 0.092, 0.074), 0.75)
 	k.mark(Kit.K.RUN, Vector3(x - L * 0.45, belt + 6.0, 0.0), Vector2(L * 0.5, 17.0), Kit.F.WALL, Color(0.13, 0.105, 0.080), 0.45, Vector4(6.0, 0.0, 0.0, 0.0))
@@ -407,7 +425,7 @@ func _sag(from: int, pivot: Vector3, deg: float) -> void:
 	var q := Quaternion(Vector3(0.0, 0.0, 1.0), deg_to_rad(deg))
 	for i in range(from, k._p.size()):
 		var e: Dictionary = k._p[i]
-		if int(e["s"]) == D.TYRE or int(e["s"]) == Kit.S.SHEAVE or int(e["s"]) == D.RCYL or int(e["seed"]) in [71, 72, 73]:
+		if int(e["s"]) == D.TYRE or int(e["s"]) == Kit.S.SHEAVE or int(e["s"]) == D.RCYL or int(e["seed"]) % 100 in [71, 72, 73]:
 			continue
 		e["at"] = pivot + q * ((e["at"] as Vector3) - pivot)
 		e["q"] = q * (e["q"] as Quaternion)
@@ -424,7 +442,6 @@ func _container(x: float, foot: float, w: float, h: float, dmg: int, hurt: float
 	_paint(Vector3(x - w * 0.5 + 1.0, foot - h + 0.3, -34.0), Vector3(x + w * 0.5 - 1.0, foot - h + 3.0, 0.0), Color(0.050, 0.051, 0.050), 0.55, 0.4, Vector4(0.9, 0.0, 0.0, 0.6), {"takes": true, "seed": 281})
 	k.mark(Kit.K.SCUFF, Vector3(x, foot - h + 0.3, -14.0), Vector2(w * 0.4, 12.0), Kit.F.TOP, Color(0.11, 0.105, 0.095), 0.5)
 	_brow(x, foot - h + 1.9, w * 0.5, -0.4, hurt, 282)
-	_band(Vector3(x, foot - 3.2, -0.8), Vector2(w * 0.5 - 8.0, 2.8), hurt, 12.0)
 	k.mark(Kit.K.SPLASH, Vector3(x, foot - 7.0, 0.0), Vector2(w * 0.5, 11.0), Kit.F.WALL, Color(0.105, 0.092, 0.074), 0.7)
 	_holes(x, foot, w, h, -3.4, dmg, 0.17, 1.08)
 	if hurt > 0.4:
@@ -450,7 +467,7 @@ func _unit(x: float, foot: float, w: float, tall: float, tint: Color, mat: int, 
 	for s in [-1.0, 1.0]:
 		for y in [y0 + 3.2, foot - 3.2]:
 			var at := Vector3(x + (half - 3.7) * float(s), float(y), -3.6)
-			k.put(D.RBOX, at, Vector3(3.7, 3.4, 4.2), Kit.M.PAINT, {"tint": BREAK * 0.86, "wear": 0.56, "r": 0.8, "b": Vector4(0.9, 0.0, 0.18, 0.0), "seed": seed_ + 3})
+			k.put(D.RBOX, at, Vector3(3.7, 3.4, 4.2), Kit.M.PAINT, {"tint": Parts.STEEL_L * 1.1, "wear": 0.56, "r": 0.8, "b": Vector4(0.9, 0.0, 0.0, 0.0), "seed": seed_ + 3})
 			k.put(D.RBOX, at + Vector3(0.0, 0.0, 4.0), Vector3(1.9, 1.2, 0.5), Kit.M.PLAIN, {"tint": Color(0.006, 0.006, 0.006), "r": 0.4, "takes": false})
 	# 문짝
 	var dw: float = half - 6.6
@@ -530,7 +547,6 @@ func _barricade(x: float, foot: float, w: float, h: float, dmg: int, hurt: float
 	k.block(Vector3(x - half + 6.4, top + 2.6, -7.0), Vector3(x + half - 6.4, slit - 5.6, -2.4), Kit.M.PAINT, _with(plate, {"tint": steel * 0.92, "seed": 323}))
 	k.mark(J.SEAM, Vector3(x, mid + 2.8, -3.0), Vector2(half - 7.0, 1.9), Kit.F.WALL, Color(0.17, 0.155, 0.14), 0.55)
 	k.mark(J.SEAM, Vector3(x, slit - 6.6, -2.4), Vector2(half - 7.0, 1.7), Kit.F.WALL, Color(0.17, 0.155, 0.14), 0.45)
-	_band(Vector3(x, (top + slit) * 0.5 - 1.6, -2.4), Vector2(half - 8.0, 3.8), hurt)
 	# 틈. 양 끝을 막는 쇠와 두꺼운 유리, 위에 덮은 챙
 	for s in [-1.0, 1.0]:
 		k.block(Vector3(x + (half - 10.5) * float(s) - 4.4, slit - 6.0, -7.0), Vector3(x + (half - 10.5) * float(s) + 4.4, slit + 7.0, -3.0), Kit.M.PAINT, _with(plate, {"tint": steel * 0.95, "seed": 330 + int(s)}))
@@ -715,7 +731,7 @@ func drop_deck(x: float, y: float, w: float) -> void:
 	for i in 5:
 		var rx: float = lerpf(x0 + 14.0, x1 - 14.0, float(i) / 4.0)
 		_paint(Vector3(rx - 1.0, y - 4.0, -0.8), Vector3(rx + 1.0, y + 5.4, 0.8), Parts.STEEL * 0.6, 0.3, 0.4)
-	# 하늘색 띠등. 레버로 부른 발판임을 색으로 알린다
+	# 띠등. 색은 게임이 입힌다(초록, 레버가 열어 준 길)
 	k.put(Kit.S.BOX, Vector3(x, y - 3.6, 0.6), Vector3(w * 0.5 - 17.0, 0.9, 0.9), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.0, 0.0, 0.0, 0.0), "r": 0.5})
 	# 줄을 거는 고리
 	for s in [-1.0, 1.0]:
@@ -1585,26 +1601,6 @@ func hurdle(x: float, y: float, w: float, h: float, key: int) -> void:
 		k.put(Kit.S.ROCK, Vector3(fx, y - s * 0.62, -4.0 + 6.0 * sin(float(i) * 4.1)), Vector3(s, s * 0.72, s * 0.9), Kit.M.CONCRETE, _with(core, {"tint": Parts.CONC * (0.66 + 0.10 * float(i % 3)), "rot": Vector3(0.0, 31.0 * float(i), 14.0 * sin(float(i) * 2.2)), "a": Vector4(3.0, 5.0, 0.0, 0.0), "seed": 1010 + i + key * 11}))
 	k.uncard()
 
-# ── 지켜야 하는 구역 ───────────────────────────────────────
-# 바닥에 볼트로 박은 노란 띠와 양 끝의 꺾인 푯대. 안내 글의 "노란 선"이 이것이다.
-func zone_strip(x0: float, x1: float, y: float) -> void:
-	_paint(Vector3(x0, y - 2.0, -13.0), Vector3(x1, y + 0.4, -1.6), SAFETY, 0.40, 0.6, Vector4(0.5, 0.0, 0.20, 0.0), {"seed": 1050, "takes": true})
-	k.mark(Kit.K.HAZARD, Vector3((x0 + x1) * 0.5, y - 2.0, -7.6), Vector2((x1 - x0) * 0.5 + 20.0, 7.0), Kit.F.TOP, INK, 0.95, Vector4(24.0, 1.0, 0.0, 0.0))
-	var x: float = ceilf(x0 / 60.0) * 60.0 + 6.0
-	while x < x1:
-		k.put(Kit.S.CYL, Vector3(x, y - 2.4, -7.0), Vector3(1.6, 0.6, 1.6), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.8, "wear": 0.6, "r": 0.3})
-		x += 60.0
-
-# 구역 끝의 푯대. 원점은 끝의 바닥이고 팔은 구역 속(오른쪽)을 가리킨다.
-func zone_post(x: float, y: float) -> void:
-	var o: Dictionary = {"tint": SAFETY, "wear": 0.36, "r": 0.8, "b": Vector4(0.6, 0.0, 0.20, 0.0), "takes": true, "seed": 1060}
-	_paint(Vector3(x - 5.0, y - 1.8, -15.0), Vector3(x + 11.0, y + 0.4, -2.0), Parts.STEEL * 0.7, 0.36, 0.5)
-	for bx in [-2.4, 8.4]:
-		k.put(Kit.S.CYL, Vector3(x + float(bx), y - 2.6, -5.0), Vector3(1.4, 1.0, 1.4), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.8, "wear": 0.6, "r": 0.3})
-	k.block(Vector3(x, y - 28.0, -10.0), Vector3(x + 5.4, y - 1.0, -6.0), Kit.M.PAINT, o)
-	k.block(Vector3(x, y - 28.0, -10.4), Vector3(x + 23.0, y - 22.6, -5.6), Kit.M.PAINT, _with(o, {"seed": 1061}))
-	k.bar(Kit.S.BOX, Vector3(x + 4.4, y - 14.0, -8.0), Vector3(x + 13.0, y - 23.0, -8.0), 1.2, 1.4, Kit.M.PAINT, _with(o, {"seed": 1062}))
-
 # ── 발판 단추 ─────────────────────────────────────────────
 # 바닥 틀 위에 틈을 두고 뜬 철판이다. 밟으면 그 틈만큼 내려앉는다. 양 끝은 발이 걸리지 않게 비스듬하다.
 # x, y 는 철판의 가운데이고 w 와 t 는 밟는 너비와 두께다(PressurePlate).
@@ -2246,15 +2242,13 @@ static func sheet() -> Array:
 	out.append({"name": "rail_rod", "make": "rail_rods", "args": [0.0, 490.0, 48.0], "at": Vector2(0.0, 490.0), "box": Rect2(-24.0, -4.0, 48.0, 18.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "rail_tie", "make": "rail_tie", "args": [Vector2(0.0, 494.6), Vector2.RIGHT], "at": Vector2(0.0, 490.0), "box": Rect2(-4.0, -5.0, 8.0, 20.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "rail_end", "make": "rail_end", "args": [Vector2(0.0, 494.6), Vector2.RIGHT], "at": Vector2(0.0, 490.0), "box": Rect2(-2.0, -7.0, 22.0, 24.0), "dots": 2.0, "page": "still"})
-	# 컨베이어, 길을 막은 콘크리트, 지켜야 하는 구역
+	# 컨베이어, 길을 막은 콘크리트. 지켜야 하는 구역의 선도 이 판에 담는다(Zone.rows)
 	out.append({"name": "belt_run", "make": "belt_run", "args": [-140.0, 280.0, FLOOR_Y, -9.0], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(0.0, -4.0, 140.0, 26.0), "dots": 2.0, "page": "plant"})
 	out.append({"name": "belt_arrow", "make": "belt_arrow", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-12.0, 2.0, 30.0, 15.0), "dots": 2.0, "page": "plant"})
 	for i in 2:
 		out.append({"name": "belt_cap%d" % i, "make": "belt_cap", "args": [0.0, FLOOR_Y, i == 1], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-20.0, -5.0, 40.0, 29.0), "dots": 2.0, "page": "plant"})
 	for e in HURDLES:
 		out.append({"name": "hurdle%d" % int(e.y), "make": "hurdle", "args": [0.0, FLOOR_Y, e.x, e.y, int(e.y) / 7], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-e.x * 0.5 - 18.0, -e.y - 34.0, e.x + 36.0, e.y + 38.0), "dots": 2.0, "page": "plant", "floor": true})
-	out.append({"name": "zone_strip", "make": "zone_strip", "args": [-240.0, 480.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(0.0, -7.0, 240.0, 9.0), "dots": 2.0, "page": "plant"})
-	out.append({"name": "zone_post", "make": "zone_post", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-7.0, -34.0, 33.0, 36.0), "dots": 2.0, "page": "plant", "floor": true})
 	# 발판 단추, 도면에 없는 문, 옛 기록 단말, 봉쇄 구역
 	for e in [Vector2(60.0, 8.0), Vector2(70.0, 10.0)]:
 		out.append({"name": "plate%d" % int(e.x), "make": "press_plate", "args": [0.0, FLOOR_Y - e.y * 0.5, e.x, e.y], "at": Vector2(0.0, FLOOR_Y - e.y * 0.5), "box": Rect2(-e.x * 0.5 - 10.0, -e.y * 0.5 - 5.0, e.x + 20.0, e.y + 7.0), "dots": 2.0, "page": "sealed"})
@@ -2303,6 +2297,8 @@ static func sheet() -> Array:
 			out.append({"name": "hulk_%s_t%d" % [e[0], int(deg)], "make": "hulk", "args": [e[1], e[2], Vector3(0.0, 420.0, 0.0), deg], "at": Vector2(0.0, 420.0),
 				"box": Rect2(x0 * 2.0, float(e[6]) * 2.0, (x1 - x0) * 2.0, (float(e[7]) - float(e[6])) * 2.0), "dots": 0.66, "page": "sentinel",
 				"own": str(e[1]) in ["body", "head", "stump"], "peak": 7.0 if str(e[1]) == "head" else 3.4, "reach": 70.0})
+	out.append_array(Spikes.rows())
+	out.append_array(Zone.rows())
 	out.append_array(Link.rows())
 	out.append_array(Barrier.rows())
 	out.append_array(Crane.rows())

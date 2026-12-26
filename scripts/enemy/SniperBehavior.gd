@@ -60,6 +60,9 @@ var aim_lock_point: Vector2 = Vector2.INF   # 조준 고정 지점(고정 창 �
 var home_x: float = NAN   # 초소 x(첫 틱에 기록) · 자리 이동 반경의 기준
 var foe_at_foot: bool = false   # 요원이 발판 밑에 붙어 있는가
 var _ring: SniperRangeRing = null
+var gaze: float = NAN:           # 눈길이 향하는 각. 부채꼴이 떠 있는 동안만 있다. 몸 그림이 보고 총을 그쪽으로 돌린다
+	get:
+		return _ring.look if is_instance_valid(_ring) else NAN
 var _charge: int = 0            # 겨누는 소리의 번호. 겨눔이 끝나거나 깨지면 이것으로 멎게 한다
 
 func _init() -> void:
@@ -88,7 +91,7 @@ func is_telegraphing() -> bool:
 func tick(delta: float) -> void:
 	var p := e.find_player()
 	_walk_to_open_shot(delta, p)
-	_ring.queue_redraw()  # 사거리 고리를 다시 그린다. 요원이 사거리를 벗어나거나 사라져도 지워지게 맨 앞에서 부른다
+	_ring.follow(p)  # 눈길이 닿는 데까지를 다시 그린다. 요원이 사거리를 벗어나거나 사라져도 지워지게 맨 앞에서 부른다
 	if p == null:
 		_clear_aim()
 		return

@@ -86,6 +86,7 @@ const ORDER: Array = [
 	"scripts/night/NightBomber.gd",
 	"scripts/night/NightLamp.gd",
 	"scripts/night/NightBlasts.gd",
+	"scripts/gfx/SignalRun.gd",
 	"scripts/WebMusic.gd",
 	"scripts/night/NightCues.gd",
 	"scripts/ElectricArc.gd",
@@ -135,7 +136,6 @@ const ORDER: Array = [
 	"scripts/CycleShutter.gd",
 	"scripts/DefenseCore.gd",
 	"scripts/DischargeJet.gd",
-	"scripts/DrawnWatcher.gd",
 	"scripts/Searchlight.gd",
 	"scripts/TrainHazard.gd",
 	"scripts/WindGust.gd",
@@ -147,9 +147,11 @@ const ORDER: Array = [
 	"scripts/LaserTripwire.gd",
 	"scripts/StoryDialogue.gd",
 	"scripts/DisguisedSpike.gd",
+	"scripts/Interference.gd",
 	"scripts/stage/StageNight.gd",
 	"scripts/stage/TrialHall.gd",
 	"scripts/cut/CutLine.gd",
+	"scripts/cut/CutRoom.gd",
 ]
 
 static var _begun: bool = false

@@ -513,6 +513,43 @@ void fragment() {
 		float bevel = smoothstep(-0.42, -0.04, sd);
 		float lit = 0.62 + 0.42 * up * bevel - c.y * 0.10 + (n - 0.45) * 0.55 + (n2 - 0.5) * 0.30;
 		o = vec4(col * clamp(lit, 0.16, 1.5), 1.0) * a * amt;
+	} else if (kind == K_DROP && seed > 2.0) {
+		// 끓는 물. 속이 비쳐 어둡고 가장자리와 거품이 밝다. 고르게 하얗게 칠하면 매달린 것은 전구로, 떨어지는 것은 불씨로 읽힌다.
+		if (seed > 3.5) {
+			// 씨앗 3: 관의 끝에 매달려 부푸는 물. 사각형 40 x 44px, 관의 구멍은 윗변에서 2px 아래다. 진행도는 부푼 정도다.
+			// 관의 끝을 두껍게 적시며 처진다. 목을 가늘게 하면 소켓에 끼운 전구로 보이므로 떨어지기 직전에만 잘록해진다.
+			vec2 p = c * vec2(20.0, 22.0) + vec2(0.0, 20.0);
+			float l = 7.0 + 22.0 * u;
+			float at = clamp(p.y / l, 0.0, 1.0);
+			float x = p.x - sin(u * 19.0 + p.y * 0.12) * 1.8 * u * at;
+			float low = max(0.0, (at - 0.56) / 0.44);
+			float wide = mix(6.2 - 2.4 * smoothstep(0.80, 1.0, u), 5.8 + 3.8 * u, smoothstep(0.0, 0.60, at)) * sqrt(max(0.0, 1.0 - low * low));
+			wide *= 1.0 + 0.13 * sin(p.y * 0.62 - u * 34.0) * (1.0 - low);
+			float sd = max(abs(x) - wide, max(-3.0 - p.y, p.y - l));
+			float a = smoothstep(0.7, -0.7, sd);
+			float rim = smoothstep(-3.0, -0.4, sd);
+			float n = texture(noise_tex, vec2(x * 0.026 + 0.3, p.y * 0.020 - u * 0.9)).g;
+			float boil = smoothstep(0.46, 0.62, n);
+			float spec = smoothstep(2.6, 0.7, length(vec2(x + wide * 0.42, p.y - l * 0.60)));
+			vec3 s = col * (mix(0.34, 0.80, rim) + 0.36 * boil + 0.16 * at) + spec * 0.6;
+			o = vec4(s, 0.88) * a * amt;
+		} else {
+			// 씨앗 2: 떨어지는 물덩이. 사각형 48 x 124px, 머리의 가운데는 사각형 가운데에서 46px 아래다. 진행도는 물이 흐르는 정도(0~1이 한 바퀴)다.
+			vec2 p = c * vec2(24.0, 62.0) - vec2(0.0, 46.0);
+			float r = 9.0;
+			float t = clamp(-p.y / 104.0, 0.0, 1.0);
+			float n = texture(noise_tex, vec2(t * 0.62 - u, 0.31)).r;
+			float n2 = texture(noise_tex, vec2(p.x * 0.017 + 0.2, t * 1.5 - u * 2.0)).g;
+			float x = p.x - sin(t * 8.0 + u * TAU) * 4.0 * t;
+			float wide = p.y > 0.0 ? sqrt(max(0.0, r * r - p.y * p.y)) : r * pow(1.0 - t, 0.70) * mix(1.0, 0.50 + 0.95 * n, smoothstep(0.02, 0.20, t));
+			float sd = abs(x) - wide;
+			float a = smoothstep(0.8, -0.7, sd) * step(p.y, r + 0.5) * smoothstep(0.0, 0.14, n2 * 0.75 + 0.40 - t);
+			float rim = smoothstep(-3.6, -0.5, sd);
+			float foam = smoothstep(0.50, 0.66, n2) * (0.20 + 0.55 * t);
+			float spec = smoothstep(3.0, 0.8, length(p + vec2(3.4, 1.6)));
+			vec3 s = col * (mix(0.30, 0.80, rim) + foam) + spec * 0.75;
+			o = vec4(s, 0.84) * a * (1.0 - 0.45 * t) * amt;
+		}
 	} else if (kind == K_DROP) {
 		// 물방울. 사각형 24 x 48px, 방울 중심은 사각형 중심에서 아래로 12px. 씨앗이 0이면 맺히는 방울(진행도 = 굵기), 아니면 떨어지는 방울이다.
 		vec2 p = c * vec2(12.0, 24.0) - vec2(0.0, 12.0);

@@ -656,12 +656,12 @@ func _draw_nade(ci: Node2D, from: float, to: Vector2) -> void:
 		var at: float = 0.0225 * float(i)
 		if t < FLY and at < t:
 			continue
-		Fx.shape(ci, FxRecipes.K_DISC, _nade_at(to, at), Vector2(2.6, 2.6), Color(1.0, 0.72, 0.32, 0.50 * (seen if from == 0.0 or t >= 0.0 else 0.0)))
+		Fx.shape(ci, FxRecipes.K_DISC, _nade_at(to, at), Vector2(2.6, 2.6), Color(Fx.PLAYER_SHOT, 0.60 * (seen if from == 0.0 or t >= 0.0 else 0.0)))
 	if t < 0.0 or t >= FLY:
 		return
 	var here: Vector2 = _nade_at(to, t)
 	var way: Vector2 = here - _nade_at(to, t - 0.01)
 	ci.draw_set_transform(here, way.angle(), Vector2.ONE)
-	Fx.shape(ci, FxRecipes.K_STREAK, Vector2(-14.0, 0.0), Vector2(14.0, 4.5), Color(1.0, 0.74, 0.34, 0.42))
+	Fx.shape(ci, FxRecipes.K_STREAK, Vector2(-14.0, 0.0), Vector2(14.0, 4.5), Color(Fx.PLAYER_SHOT, 0.42))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	Fx.shape(ci, FxRecipes.K_ORB, here, Vector2(18.0, 18.0), Color(1.0, 0.72, 0.26), 0.7)
+	Fx.shape(ci, FxRecipes.K_ORB, here, Vector2(18.0, 18.0), Fx.PLAYER_SHOT, 0.7)
