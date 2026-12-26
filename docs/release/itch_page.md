@@ -157,18 +157,25 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 |---|---|---|
 | Cover image | `docs/release/itch/cover.png` | 630 x 500 |
 | Screenshots | `docs/release/itch/shot_1.png` ~ `shot_8.png` | 1280 x 720 |
-| 본문 맨 위 영상 | `docs/release/itch/play.gif` | 480 x 270, 4.4초 |
+| 본문 맨 위 영상 | `docs/release/itch/play.gif` | 480 x 270, 4.3초 |
 
-사진은 차례대로 빛줄기를 대시로 가로지르는 옛 배수로, 폭발물이 터지는 화물 승강기, 깨어나는 보스 SENTINEL, 지하철에 지나가는 열차, 가짜 윤곽이 찢어지는 통제실 복도, 외벽 옥상, 길 고르기, 스킬 고르기다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
-맨 앞의 사진이 가장 먼저 보이므로, 이 게임에만 있는 장면을 둔다. 어둠 속에서 VEIL 이 길과 적을 그려 주는 장면이다. 어두운 방은 일곱 곳뿐이고 나머지는 밝으니 바로 뒤에는 밝은 방의 싸움을 놓는다.
-영상은 배수로의 대시, 찢어지는 윤곽, 승강기의 폭발로 이어진다.
-2026-12-25 오후에 적의 옷과 보스의 몸이 바뀐 다음 다시 찍었다. 표지는 2026-12-24에 VEIL 의 새 얼굴로 그린 것이다(`tools/CoverShot.gd`).
-그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 2.1MB로 줄여 두었다.
+사진은 차례대로 서버 복도에서 VEIL 이 전기 장치를 빼앗아 경비를 쓰러뜨리는 장면, 최종 보스의 팔을 열차로 들이받는 장면, 붕괴 갱도에서 떨어지는 열차를 두고 구덩이를 뛰어넘는 장면, 옛 배수로의 빛줄기를 대시로 가로지르는 장면, 함정 통로에서 화물 추를 빼앗는 장면, 깨어나는 보스 SENTINEL, 열차가 들어온 길 고르기 화면, 장치를 맡길지 끊을지 고르는 지하 승강장이다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
+맨 앞의 사진이 가장 먼저 보이므로, 이 게임에만 있는 장면을 둔다. 요원이 접속함을 부수고 VEIL 이 그 장치를 이어받는 장면이다. 어두운 방은 일곱 곳뿐이라 사진도 한 장만 넣는다.
+영상은 서버 복도에서 장치를 빼앗는 장면, 붕괴 갱도의 도약, 최종 보스를 들이받는 열차로 이어진다.
+2026-12-27에 막 2부터 막 5까지 케이블로 움직이는 장치가 들어간 다음 다시 찍었다. 표지는 2026-12-24에 VEIL 의 새 얼굴로 그린 것이다(`tools/CoverShot.gd`).
+그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 2.6MB로 줄여 두었다.
 게임 화면이 바뀌면 아래처럼 다시 찍는다. 영상은 찍은 장면들을 ffmpeg 로 이어 만든다. 어두운 방은 ffmpeg 가 고르는 색에 빨강과 초록이 거의 들지 않으므로,
 채도가 높은 점을 여러 번 세어 고른 색 143가지를 `paletteuse` 에 준다.
 
 ```powershell
-$env:EOY_LANG='en'; python tools/fun_probe.py film shot.jpg --only route_subway_old:1 --style fighter --clean --at 212,512,4
+$env:EOY_LANG='en'; python tools/fun_probe.py film shot.jpg --only route_server_hall:1 --style fighter --clean --at 156,260,4
+```
+
+붕괴 갱도는 앞선 막에서 장치를 맡긴 판으로 찍어야 열차가 마주 온다. 이때는 `HELD=1` 을 함께 준다.
+최종 보스전은 `tools/final_play.py` 로 찍는다. 팔을 들이받는 장면은 첫째 단계의 1500번째 프레임부터 나온다.
+
+```powershell
+$env:EOY_LANG='en'; $env:UI_CLEAN='1'; python tools/final_play.py pics shots reads --room 0 --film 1500,1620,4 --sheet shot.jpg
 ```
 
 어두운 방은 `tools/night_play.py` 로 찍는다. 방마다 적어 둔 길의 이름은 그 파일의 `ROOMS` 에 있다.
@@ -178,7 +185,7 @@ $env:EOY_LANG='en'; python tools/night_play.py pics shots roof --room sewers --f
 ```
 
 ```powershell
-$env:EOY_LANG='en'; $env:UI_CLEAN='1'; python tools/map_shots.py run shots --scene ui --only routemap_act2
+$env:EOY_LANG='en'; $env:UI_CLEAN='1'; python tools/map_shots.py run shots --scene ui --only routemap_arrive,intro_sentinel
 ```
 
 페이지 색은 게임 화면과 맞춘다. 배경 `#0b0e16`, 글 상자 `#11151f`, 글자 `#d6dde8`, 링크 `#5fd4e6`.
