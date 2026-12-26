@@ -3416,6 +3416,20 @@ func _route_mix_case() -> void:
 	_check("보장된 방은 빠지지 않고 같은 방이 두 번 나오지 않는다", broken.is_empty(), str(broken.slice(0, 6)))
 	_check("골목에서 시작하면 막 1에서 어두운 길을 한 번은 보고, 어두운 길의 곁에는 밝은 길이 있다", dark.is_empty(), str(dark.slice(0, 6)))
 	_check("막 1의 둘째에는 곁길 셋이 나오고, 셋째는 누구에게나 폐쇄 지하철이다", train.is_empty(), str(train.slice(0, 6)))
+	# 카드는 거기에서 빼앗을 장치를 적는다. 방에 놓인 접속함과 다르면 거짓말이 된다.
+	var lied: Array = []
+	for q in RouteData.ALL_ROUTES:
+		var rid: String = str((q as Dictionary)["id"])
+		var kinds: Array = []
+		for seg in MapData.segment_count(rid):
+			var here: Dictionary = MapData.room(rid, seg)
+			kinds.append_array((here.get("boxes", []) as Array).map(func(b: Dictionary) -> String: return str(b["what"])))
+			if str(here.get("hall", "")).ends_with("CutLine.gd"):
+				kinds.append("train")
+		var told: String = RouteData.device_label(q)
+		if (told == "") != kinds.is_empty() or (told != "" and not str((q as Dictionary)["device"]) in kinds):
+			lied.append("%s %s %s" % [rid, told, kinds])
+	_check("지도의 카드에 적힌 장치가 그 방의 접속함과 같다", lied.is_empty(), str(lied))
 	GameState.start_main_game()
 
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.

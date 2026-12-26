@@ -39,6 +39,7 @@ const ALL_ROUTES: Array = [
 		"description": "SILO-7 외벽을 따라 난 정비 통로. 경비망 사각이라 침투 시작점으로 쓴다.",
 		"risk": 1,
 		"reward_type": "recon",
+		"device": "gun",
 		"hidden": false,
 		"min_stage": 0, "max_stage": 0,
 		# 첫 지도는 스토리 모드처럼 늘 이 길이 골라진 채로 열린다. 섞어 두었을 때는 읽지 않고 확인을 누른 사람의
@@ -56,6 +57,7 @@ const ALL_ROUTES: Array = [
 		"description": "통신 안테나와 환풍기가 모인 외벽 옥상. 난간 없는 정비 발판을 타고 올라간다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		"min_stage": 0, "max_stage": 0,
 		"tags": ["원거리", "노출", "이동"],
@@ -69,6 +71,7 @@ const ALL_ROUTES: Array = [
 		"description": "시설이 들어서기 전부터 있던 도시 배수로. 입구 쪽은 불이 꺼져 있고, 안쪽에는 지금도 물이 흐른다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		# 옥상 다음에는 높이가 맞지 않아 나오지 않는다(_elev_jump).
 		"min_stage": 1, "max_stage": 1,
@@ -85,6 +88,7 @@ const ALL_ROUTES: Array = [
 		"description": "SILO-7을 지으면서 묻어 버린 지하철역. 객차 두 대가 불을 켠 채 그대로 서 있다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "train",
 		"hidden": false,
 		# 막 1 의 마지막. 누구나 지나간다. 여기에서 맡기거나 끊은 장치가 판에 남고(GameState.held), 뺏은 열차로 시설에 들어간다.
 		"min_stage": 2, "max_stage": 2,
@@ -103,6 +107,7 @@ const ALL_ROUTES: Array = [
 		"description": "서버 열을 빼내는 냉각 설비. 배관 곳곳에서 증기가 샌다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "steam",
 		"hidden": false,
 		# 드론 첫 등장 · 막2(잠입) 전반.
 		"min_stage": 3, "max_stage": 5,
@@ -120,6 +125,7 @@ const ALL_ROUTES: Array = [
 		"description": "외곽을 내려다보는 높은 탑. 탐조등이 돌고, 저격수가 층마다 자리를 잡고 있다.",
 		"risk": 3,
 		"reward_type": "recon",
+		"device": "beam",
 		"hidden": false,
 		# 막 1 의 곁길 가운데 가장 어렵다. 위험 셋이라고 적혀 있고, 곁에는 늘 쉬운 길이 둘 있다.
 		"min_stage": 1, "max_stage": 1,
@@ -133,6 +139,7 @@ const ALL_ROUTES: Array = [
 		"description": "오래 봉인되어 불이 꺼진 격리 구역. 무엇을 가뒀는지 기록이 지워졌다.",
 		"risk": 2,
 		"reward_type": "recon",
+		"device": "spark",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		# 격리 병동은 ??? 맵 복선 트리거 · 막2 풀에 보장(guaranteed).
@@ -261,6 +268,7 @@ const ALL_ROUTES: Array = [
 		"description": "통신과 전기가 모두 끊긴 봉쇄 구역. 안에서는 VEIL의 목소리도 들리지 않는다.",
 		"risk": 3,
 		"reward_type": "xp",
+		"device": "spark",
 		"hidden": false,
 		"challenge": true,
 		"available_stages": [5],
@@ -310,6 +318,7 @@ const ALL_ROUTES: Array = [
 		"description": "외곽과 시설을 잇는 지하 주차장. 불이 거의 다 꺼져 있다.",
 		"risk": 1,
 		"reward_type": "recon",
+		"device": "lamps",
 		"hidden": false,
 		# 첫 스테이지는 걷고 뛰고 쏘는 것을 익히는 곳이라 두지 않는다.
 		"min_stage": 1, "max_stage": 1,
@@ -327,6 +336,7 @@ const ALL_ROUTES: Array = [
 		"description": "시설에 전기를 대는 변전소. 전선 피복이 벗겨져 바닥 곳곳에서 불꽃이 튄다.",
 		"risk": 3,
 		"reward_type": "xp",
+		"device": "spark",
 		"hidden": false,
 		# 막2 고조(난이도 램프) · risk3(저격+드론 동시). 막2 첫 stage(s3) 제외해 문턱 직후 스파이크 제거.
 		# act_identity.md §4: s3 도입(r2 기계 입문) / s4 전개 / s5 고조. s4~5 전개·고조 구간에 배치.
@@ -347,6 +357,7 @@ const ALL_ROUTES: Array = [
 		"description": "실험실 다섯 칸이 나란히 붙은 구역. 무엇을 시험했는지는 기록에 없다.",
 		"risk": 2,
 		"reward_type": "record",
+		"device": "weight",
 		"hidden": false,
 		# 막2 잠입 혼합 전투 · 시설 내부 단계(s3~5) 풀.
 		"min_stage": 3, "max_stage": 5,
@@ -363,6 +374,7 @@ const ALL_ROUTES: Array = [
 		"description": "헐다 만 외곽 건물들. 철거가 멈춘 뒤로 굴착기와 철구가 그대로 서 있다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["근접전", "어두운_환경", "전투"],
@@ -376,6 +388,7 @@ const ALL_ROUTES: Array = [
 		"description": "외곽의 빗물을 퍼내는 펌프장. 방류구가 일정한 간격으로 물을 쏟아 낸다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["원거리", "노출", "전투"],
@@ -408,6 +421,7 @@ const ALL_ROUTES: Array = [
 		"description": "시설 보급품을 쌓아 둔 창고. 사람은 없는데 바닥 컨베이어는 돌아간다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "weight",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["근접전", "전투"],
@@ -422,6 +436,7 @@ const ALL_ROUTES: Array = [
 		"description": "구역과 구역 사이의 검문소. 레이저에 걸리면 포탑이 한꺼번에 쏜다.",
 		"risk": 2,
 		"reward_type": "recon",
+		"device": "spark",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "원거리", "전투"],
@@ -451,6 +466,7 @@ const ALL_ROUTES: Array = [
 		"description": "증기를 물로 되돌리는 응축 설비. 배관 이음새에서 끓는 물이 떨어진다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "steam",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["드론", "함정", "전투"],
@@ -466,6 +482,7 @@ const ALL_ROUTES: Array = [
 		"description": "외벽을 따라 난 순찰 도로. 망루마다 탐조등이 바닥을 비춘다.",
 		"risk": 2,
 		"reward_type": "recon",
+		"device": "beam",
 		"hidden": false,
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["우회", "이동"],
@@ -478,6 +495,7 @@ const ALL_ROUTES: Array = [
 		"description": "포탑과 감지선으로 채운 좁은 통로. 경비보다 함정이 많다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "weight",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "이동"],
@@ -773,6 +791,15 @@ const REWARD_TYPE_LABELS: Dictionary = {
 
 static func reward_type_label(t: String) -> String:
 	return str(REWARD_TYPE_LABELS.get(t, "-"))
+
+# 그곳에서 케이블을 끊어 빼앗을 수 있는 장치. 라우트의 "device" 를 카드에 적는 이름이다(MapPieces.choice).
+const DEVICE_LABELS: Dictionary = {
+	"gun": "포탑", "beam": "탐조등", "lamps": "조명", "train": "열차", "steam": "증기", "spark": "전기", "weight": "화물 추",
+}
+
+# 방에 접속함이 아직 없는 곳은 빈 글자를 준다. 카드가 없는 것을 약속하지 않게 한다.
+static func device_label(route: Dictionary) -> String:
+	return str(DEVICE_LABELS.get(str(route.get("device", "")), "")) if MapData.cabled(str(route.get("id", ""))) else ""
 
 # VEIL 추천. 플레이어의 실제 수행(GameState.competence_tier)과 현재 필요(체력 소모 여부)에
 # 반응해 맵을 고르고, 사유는 짧은 대사(REC_REASON)로 돌려준다. 우선순위:

@@ -282,7 +282,8 @@ P 를 일시정지에 더한다. 터치 기기에서는 화면을 만지는 것�
 | 훑는 빔 | `sweep_beam`, `SweepBeam.gd` | 세로 빔이 통로를 훑는다. 빔이 올 때는 대피 칸에 숨고, 지나가면 달린다 | 감시 회랑 |
 | 레일의 탐조등 | `night_rail`, `night/NightRail.gd` | 어두운 방의 하나뿐인 빛이다. 요원의 앞을 훑고 가며 경비를 드러내고, 끝에서 되돌아온다. 그 빛에 걸리면 등이 무전을 친다([`design/dark_rooms.md`](design/dark_rooms.md)) | 정비 갱도 |
 | 추격 붕괴 | `chase_hazard`, `ChaseHazard.gd` | 뒤나 아래에서 붕괴가 따라온다. 멈추면 삼켜진다 | 붕괴 갱도, 붕괴 회랑의 첫 방 |
-| 탐조등 | `searchlights`, `Searchlight.gd` | 빛은 아프지 않지만, 오래 잡혀 있으면 경비가 더 온다 | 감시탑, 외곽 순찰로 |
+| 탐조등 | `searchlights`, `Searchlight.gd` | 빛은 아프지 않지만, 오래 잡혀 있으면 경비가 더 온다. 접속함(`boxes` 의 `beam`)이 달린 것은 케이블을 끊으면 VEIL이 이어받아 적의 눈을 비춘다 | 감시탑, 외곽 순찰로 |
+| 방의 조명 | `boxes` 의 `lamps`, `cut/CutLamps.gd` | 어두운 방에서 들켰을 때 불을 켜는 케이블이다. 끊으면 VEIL이 불을 끄고, 그 뒤로는 들켜도 켜지지 않는다 | 지하 주차장 |
 
 움직임을 바꾸거나 길을 막는 것들이다.
 
@@ -460,7 +461,7 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 | `title` | `Title.gd` | 메뉴, 모드와 언어 고르기, 업데이트 내역. 기록 재진입 창은 `ReentryOverlay.gd` 가 맡는다 |
 | `tutorial` | `Tutorial.gd` | 조작을 익히는 방 |
 | `briefing` | `Briefing.gd` | 막의 이름과, 스테이지에 들어가기 전의 무전 |
-| `route_map` | `RouteMap.gd` | 갈림길 지도. 들어서는 순간 진행을 저장한다 |
+| `route_map` | `RouteMap.gd` | 갈림길 지도. 들어서는 순간 진행을 저장한다. 막 1을 마치고 오면 요원이 탄 열차가 선로를 따라 들어온 다음에 갈 길이 뜬다 |
 | `stage` | `Stage.gd` | 전투. 코드가 나뉜 모양은 11.3에 있다 |
 | `death` | `Death.gd` | 쓰러진 뒤의 화면. 멈춘 스테이지 위에 겹쳐 뜬다 |
 | `core_tunnel` | `CoreTunnel.gd` | 14-2 의 복도 |

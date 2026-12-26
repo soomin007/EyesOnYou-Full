@@ -4,7 +4,7 @@
                                     [--size 1600x720] [--touch]      창 크기 바꾸기, 터치 기기인 척하기(메뉴 글씨 1.4배)
     python tools/map_shots.py diff  <이전 폴더> <이후 폴더> [--out <비교 그림 폴더>] [--tol 0]
     python tools/map_shots.py sheet <폴더> <묶음 그림 경로> [--cols 3] [--width 640] [--match 문자열]
-    python tools/map_shots.py trace <출력 폴더> [--only route_a] [--shards 8] [--frames 900]
+    python tools/map_shots.py trace <출력 폴더> [--only route_a] [--shards 64] [--frames 900]     # 64 = 방마다 따로 켠다. 더 적게 나누면 앞 방의 상태가 뒷방의 기록에 섞인다
     python tools/map_shots.py tracediff <이전 폴더> <이후 폴더>
     python tools/map_shots.py perf  <저장.json> [--only route_a] [--shards 3] [--act 4]
     python tools/map_shots.py perfdiff <이전.json> <이후.json> [--all]

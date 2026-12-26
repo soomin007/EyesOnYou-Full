@@ -480,13 +480,18 @@ func on_burst(at: Vector2, caught: bool) -> void:
 # 터지는 순간을 천천히 보여 준다.
 func _slow_down() -> void:
 	Engine.time_scale = 0.06
-	if not await _real(0.10):
+	if not await _steady(0.10):
 		return
 	Engine.time_scale = 0.26
-	if not await _real(0.85):
+	if not await _steady(0.85):
 		return
-	var tw: Tween = host.create_tween().set_ignore_time_scale(true)
+	var tw: Tween = host.create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(Engine, "time_scale", 1.0, 0.35)
+
+# 느린 화면을 세는 초. 방이 멈춘 동안에도 센다. 그러지 않으면 바로 그때 연 메뉴가 끝까지 느리게 움직인다.
+func _steady(secs: float) -> bool:
+	await host.get_tree().create_timer(secs, true, false, true).timeout
+	return is_instance_valid(host) and host.is_inside_tree()
 
 # 지금 실루엣이 서 있는 자리. 붉은 고리가 멈춘 실루엣도 센다. 없으면 INF 다.
 func _believed() -> Vector2:
@@ -558,8 +563,7 @@ func _freeze(secs: float) -> void:
 	if falling:
 		return
 	Engine.time_scale = 0.05
-	await host.get_tree().create_timer(secs, false, false, true).timeout
-	if host.is_inside_tree() and not falling:
+	if await _steady(secs) and not falling:
 		Engine.time_scale = 1.0
 
 func quake(px: float, secs: float) -> void:

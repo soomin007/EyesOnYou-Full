@@ -147,6 +147,11 @@ static func night_jammers(plan: Dictionary) -> Array:
 	var listed: Variant = plan.get("jammer", [])
 	return listed if listed is Array else [listed]
 
+# 이 라우트에 케이블을 끊어 빼앗을 장치가 있는가(scripts/cut).
+static func cabled(route_id: String) -> bool:
+	var raw: Dictionary = _layout_raw(route_id)
+	return (raw.get("segments", [raw]) as Array).any(func(layout: Dictionary) -> bool: return layout.has("boxes") or layout.has("hall"))
+
 # 이 라우트에 불이 꺼진 방이 있는가(StageNight). 지도가 어두운 길임을 알려 줄 때 쓴다. 요원이 스스로 불을 끄는 방("from")은 미리 알리지 않는다.
 static func is_dark(route_id: String) -> bool:
 	var raw: Dictionary = _layout_raw(route_id)
