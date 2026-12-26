@@ -92,6 +92,7 @@ static var seen_for: float = 0.6            # 맡긴 장치가 화면에 들어�
 # 장치마다 한 판에 한 번이고, VEIL 은 맨 처음 것에만 한마디 한다.
 const ECHO_SAY: Array = ["echo", "저 접속함에 방금 하늘색 불이 잠깐 들어왔습니다. 저는 아직 저기에 연결한 적이 없습니다.", "저 접속함에 방금 하늘색 불이 잠깐 들어왔어요. 저는 아직 저기에 연결한 적이 없는데요.", 4.0]
 const ECHO_LONG: float = 0.65            # 깜박이는 시간
+const ECHO_LATE: float = 1.2             # 누가 말하는 동안에는 접속함이 이만큼 보인 뒤에 깜박인다
 
 var devices: Array[Node2D] = []
 var _of: Dictionary = {}                 # 접속함과 장치 → 방 자료의 항목
@@ -114,7 +115,8 @@ func furnish() -> void:
 		var b: CutBox = d.get("box")
 		add_box(b)
 		_of[b] = one
-		echo(str(one["what"]), b, d.get("lines") if d.get("lines") != null else [d.get("cable")])
+		# 뜨거운 물도 지도의 카드에는 증기로 적히고, 맡기거나 끊을 때도 증기로 센다
+		echo("steam" if str(one["what"]) == "drip" else str(one["what"]), b, d.get("lines") if d.get("lines") != null else [d.get("cable")])
 		for more: Dictionary in one.get("with", []):
 			var next: Dictionary = more.duplicate()
 			next["box"] = one["box"]
@@ -193,7 +195,7 @@ func echo(kind: String, b: CutBox, lines: Array) -> void:
 			and not GameState.story_mode and not GameState.is_side_trip():
 		_echoes.append([kind, b, lines, 0.0])
 
-# 접속함이 화면에 들어오고 아무도 말하지 않을 때 깜박인다. 요원이 쏘아 끊기 전에 보여야 하므로 오래 기다리지 않는다.
+# 접속함이 화면에 들어오면 깜박인다. 들어서자마자 VEIL 이 길게 말하는 방이 있어, 요원이 쏘아 끊기 전에 보이도록 말이 끝날 때까지 기다리지는 않는다.
 func _watch_echo(delta: float) -> void:
 	if _echoes.is_empty():
 		return
@@ -202,7 +204,7 @@ func _watch_echo(delta: float) -> void:
 	for one: Array in _echoes:
 		var b: CutBox = one[1]
 		one[3] = float(one[3]) + delta if b.home.x > v.x + 30.0 and b.home.x < v.y - 30.0 else 0.0
-		if float(one[3]) < 0.25 or speaking():
+		if float(one[3]) < (ECHO_LATE if speaking() else 0.25):
 			continue
 		for o: Array in _echoes:
 			if o[0] == one[0]:
