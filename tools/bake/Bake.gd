@@ -161,13 +161,14 @@ func _first(j: Dictionary) -> float:
 
 # 켜지는 등에 비친 모습을 한 벌 더 굽는다. 게임은 이것을 평소의 그림 위에 얹고, 켜진 등에 가까운 만큼만 보이게 한다(assets/shaders/baked.gdshader 의 LIT).
 # 그래서 다 켜지면 셈으로 흉내 낸 빛이 아니라 정말 그 등들로 비춘 그림이 나온다. 움직이는 것은 여기저기로 다니므로 두 벌로 굽지 않는다.
-# 자리 설정에 lit 을 적은 것(켜진 등의 유리)은 켜졌을 때의 그림에만 있으므로 여기서 다시 뜨지 않는다.
+# 자리 설정에 lit 을 적은 것(켜진 등의 유리)은 켜졌을 때의 그림에만 있으므로 여기서 다시 뜨지 않는다. how 에 zones 를 적으면 그 자리들만 다시 뜬다.
+# never 는 자리마다 켜졌을 때도 받지 않는 빛 묶음이다. 빛을 받은 탑이 마당으로 되비추는 빛은 탑 자신에게 들지 않는다.
 func _again(parts: Array, how: Dictionary) -> Array:
 	var span: Array = how["x"]
 	var out: Array = []
 	for e in parts:
 		var j: Dictionary = e
-		if str(j["sprite"]) != "" or bool(j.get("lit", false)):
+		if str(j["sprite"]) != "" or bool(j.get("lit", false)) or (how.has("zones") and not (how["zones"] as Array).has(str(j["zone"]))):
 			continue
 		var box: Rect2 = j["box"]
 		if int(j.get("axis", 1)) == 0:                 # 옆을 보는 면. 깊이를 따라 접혀 있으므로 자르지 않고 통째로 굽는다
@@ -192,7 +193,7 @@ func _again(parts: Array, how: Dictionary) -> Array:
 		two["twin"] = j["name"]
 		two["box"] = box
 		two["scale"] = snappedf(float(j["scale"]) * float(how.get("scale", 1.0)), 0.01)
-		two["lights"] = (int(j.get("lights", _set["lights"])) | int(how["lights"])) & ~int(how.get("off", 0))
+		two["lights"] = (int(j.get("lights", _set["lights"])) | int(how["lights"])) & ~int(how.get("off", 0)) & ~int((how.get("never", {}) as Dictionary).get(str(j["zone"]), 0))
 		out.append(two)
 	return out
 

@@ -154,6 +154,25 @@ func feed(d: Dictionary, power: float, o: Dictionary = {}) -> void:
 		k.uncard()
 		p.flood(low, (d["root"] as Vector3).lerp(at, 0.1), Vector2(24.0, 16.0) * maxf(z, 0.55), power, 48.0, 70.0, int(o.get("group", 1)), o.get("col", WHITE), BOLD)
 
+# 신호를 보내는 동안 켜지는 등. 급전부의 앞 끝에 박힌 둥근 유리이고, 급전부의 뒤로는 접시의 속면을 비춘다. gain 은 접시의 한가운데에 더해지는 빛이다.
+# group 은 켜고 끄는 등의 빛 묶음, zone 은 켜진 모습에만 있는 자리의 이름이다(gfx_guide.md 의 "게임이 켜고 끄는 등").
+func beacon(d: Dictionary, gain: float, group: int, zone: String) -> void:
+	var n: Vector3 = d["n"]
+	var z: float = float(d["r"]) / 280.0
+	var at: Vector3 = d["focus"]
+	var tip: Vector3 = at + n * 43.0 * z
+	var r: float = 8.5 * maxf(z, 0.62)
+	k.card(tip.z)
+	k.put(Kit.S.BALL, tip, Vector3(r, r, r), Kit.M.PANE, {"tint": Color(0.030, 0.030, 0.030), "b": Vector4(0.0, 0.0, 0.8, 1.0), "r": 0.1})
+	k.uncard()
+	k.rect_light(at - n * 13.0 * z, (d["u"] as Vector3) * 10.0 * z, (d["w"] as Vector3) * 10.0 * z, -n, WHITE, gain * 138.0, 40.0, 82.0, group)
+	var was: String = k.zone
+	k.zone = zone
+	k.card(tip.z + r)
+	k.put(Kit.S.BALL, tip, Vector3(r, r, r) * 1.03, Kit.M.GLOW, {"tint": TUBE_, "b": Vector4(3.4, 0.0, 0.0, 0.0), "takes": false})
+	k.uncard()
+	k.zone = was
+
 # 어느 쪽으로든 비스듬히 뻗은 곧은 막대. 막대를 지나는 세로 면에 담으므로 카메라가 어디에 서든 두 끝이 제자리에 있다.
 func strut(a: Vector3, b: Vector3, r: float, tint: Color = ZINC, o: Dictionary = {}) -> void:
 	k.fold(Vector2(a.x, a.z), Vector2(b.x, b.z), minf(a.y, b.y) - r - 1.0, maxf(a.y, b.y) + r + 1.0)

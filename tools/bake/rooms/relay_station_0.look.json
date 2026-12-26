@@ -33,6 +33,11 @@
   },
   "land": {
    "sharp": 0.0
+  },
+  "on": {
+   "halo": 1.3,
+   "halo_from": 0.04,
+   "halo_top": 1.0
   }
  }
 }

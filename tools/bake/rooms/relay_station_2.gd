@@ -6,9 +6,11 @@ extends RefCounted
 # 발판은 앵커 블록 둘, 투광등의 배전함, 차단기 함, 관리동 앞의 콘크리트 단이다.
 #
 # 잿빛의 막이라 색이 없다. 주광은 기단의 네 모서리에서 탑을 올려다보는 투광등이다. 빛을 받은 탑이 마당을 은은하게 되비춘다.
+# 차단기를 내리면 이 등이 모두 꺼지고 탑은 하늘에 검은 골조로만 남는다. 그래서 등이 켜진 모습을 한 벌 더 굽는다. 게임은 켜 둔 채로 시작한다
+# (scripts/Interference.gd). 신호를 보내는 동안에는 탑의 꼭대기에서 옅은 물결이 퍼진다.
 # 하늘은 저격수의 조준선과 드론이 지나는 자리라 비워 둔다. 항공 장애등은 두지 않는다. 화면의 붉은 신호와 겹치기 때문이다.
 #     python tools/bake/bake.py shoot relay_station_2 --res 0.5 --spp 0.2
-#     python tools/bake/bake.py view relay_station_2 <그림.jpg> --cam "640,440;1146,440;1652,440;2100,440;2560,440"
+#     python tools/bake/bake.py view relay_station_2 <그림.jpg> --cam "640,440;1146,440;1652,440;2100,440;2560,440" --lit 1
 
 const Kit: GDScript = preload("res://tools/bake/Kit.gd")
 const Parts: GDScript = preload("res://tools/bake/Parts.gd")
@@ -41,6 +43,7 @@ const LEVEL: float = 552.0          # 도파관의 가운데 높이
 
 # 빛 묶음(비트)
 enum G { KEY = 1, GLOW = 2, WALL = 4, SKY = 8, DOOR = 16, EARTH = 32, HALL = 64, BACK = 128, FILL = 256 }
+const POWER: int = G.KEY | G.GLOW | G.BACK      # 차단기를 내리면 꺼지는 것
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -54,7 +57,8 @@ var floor_: int = -1
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.EARTH, "fog_lights": 0,
+		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.EARTH ^ POWER, "fog_lights": 0,
+		"again": {"x": [600.0, 3600.0], "lights": POWER, "zones": ["mid", "mast", "near"], "never": {"mast": G.GLOW}},      # 탑이 마당으로 되비추는 빛은 탑 자신에게는 들지 않는다
 		"fog": 0.00040, "fog_g": 0.42, "amb": Vector4(0.0058, 0.0060, 0.0064, 0.030),
 		"fog_tint": Vector4(0.97, 0.985, 1.0, 0.0), "fog_room": Vector4(240.0, 1700.0, 0.30, 0.6),
 	}
@@ -63,7 +67,8 @@ func zones() -> Dictionary:
 	var out: Dictionary = {
 		"land": {"scale": 1.2, "spp": 16, "fog": 0.0, "fog_lights": 0, "far": 60000.0, "together": 0.02, "clean": []},
 		"mid": {"scale": 1.6, "spp": 72, "far": 9000.0, "together": 0.006},
-		"mast": {"scale": 1.6, "spp": 72, "far": 9000.0, "together": 0.004, "lights": 0xFFFF ^ G.EARTH ^ G.GLOW},      # 탑이 마당으로 되비추는 빛은 탑 자신에게는 들지 않는다
+		"mast": {"scale": 1.6, "spp": 72, "far": 9000.0, "together": 0.004},
+		"on": {"scale": 1.6, "spp": 72, "far": 9000.0, "lights": 0xFFFF ^ G.EARTH, "lit": true},      # 켜진 등의 유리
 		"near": {"scale": 1.7, "spp": 64},
 		"low": {"scale": 1.0, "spp": 64, "lights": G.EARTH, "fog_lights": 0},
 	}.merged(Night.zones())
@@ -75,13 +80,16 @@ func beams() -> Array:
 	var out: Array = []
 	for e in [["left", -1.0], ["right", 1.0]]:
 		var a: Vector3 = _lamp(float(e[1]), 1.0)
-		out.append({"name": str(e[0]), "from": a, "to": Vector3(FOOT.x - 60.0 * float(e[1]), -120.0, FOOT.z), "wide": 20.0, "fog_lights": G.KEY, "fog": 0.00034, "eye": FOOT.x, "soft": [60.0, 6.0, 90.0], "floor": FOOT.y + 30.0, "order": [[FOOT.z, 1.0]]})
+		out.append({"name": str(e[0]), "lit": true, "from": a, "to": Vector3(FOOT.x - 60.0 * float(e[1]), -120.0, FOOT.z), "wide": 20.0, "fog_lights": G.KEY, "fog": 0.00034, "eye": FOOT.x, "soft": [60.0, 6.0, 90.0], "floor": FOOT.y + 30.0, "order": [[FOOT.z, 1.0]]})
 		# 유리 바로 앞의 공기가 가장 밝다. 등이 켜져 있는 것이 이것으로 보인다
-		out.append({"name": "glare_" + str(e[0]), "from": a + Vector3(0.0, 4.0, 0.0), "to": a + Vector3(-52.0 * float(e[1]), -236.0, 4.0), "wide": 24.0, "fog_lights": G.KEY, "fog": 0.00026, "behind": -600.0, "eye": FOOT.x, "soft": [170.0, 4.0, 60.0], "floor": BASE.y + 2.0, "order": [[-620.0, 1.0]]})
+		out.append({"name": "glare_" + str(e[0]), "lit": true, "from": a + Vector3(0.0, 4.0, 0.0), "to": a + Vector3(-52.0 * float(e[1]), -236.0, 4.0), "wide": 24.0, "fog_lights": G.KEY, "fog": 0.00026, "behind": -600.0, "eye": FOOT.x, "soft": [170.0, 4.0, 60.0], "floor": BASE.y + 2.0, "order": [[-620.0, 1.0]]})
 	return out
 
 func rig() -> Dictionary:
-	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE], "moves": []}
+	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE], "moves": [],
+		"bulbs": {"x": [FOOT.x], "from": -9000.0, "ramp": 1.0, "reach": 100000.0, "rest": 0.82},      # 네 등이 함께 켜지고 꺼진다. 신호를 보내는 동안 조금 더 밝다
+		"air": [[FOOT.x, SPIRE - 40.0, FOOT.z, 150.0, 1300.0]],
+		"hides": [[HOUSE, TOP, -900.0, STEP, GROUND, DEEP], [STEP, TOP, -900.0, 4200.0, GROUND, FRONT], [LEFT, TOP, -900.0, HALL, GROUND, FRONT]]}
 
 func spots() -> Dictionary:
 	return {}
@@ -192,9 +200,9 @@ func _base() -> void:
 	k.letters("base", Vector3(FOOT.x, 545.0, FOOT.z + BASE.z), 34.0, Kit.F.WALL, Color(0.42, 0.417, 0.405), 0.6)
 	for side in [-1.0, 1.0]:
 		var a: Vector3 = _lamp(float(side), 1.0)
-		t.uplight(a, BASE.y, Vector3(FOOT.x - 40.0 * float(side), 40.0, FOOT.z + 70.0), 700.0, {"group": G.KEY, "inner": 22.0, "outer": 46.0, "shine": 14.0})
+		t.uplight(a, BASE.y, Vector3(FOOT.x - 40.0 * float(side), 40.0, FOOT.z + 70.0), 700.0, {"group": G.KEY, "inner": 22.0, "outer": 46.0, "shine": 14.0, "on": "on"})
 		var b: Vector3 = _lamp(float(side), -1.0)
-		t.uplight(b, BASE.y, Vector3(FOOT.x - 10.0 * float(side), 40.0, FOOT.z + 60.0), 460.0, {"group": G.BACK, "inner": 22.0, "outer": 46.0, "shine": 14.0, "size": Vector2(18.0, 13.0)})
+		t.uplight(b, BASE.y, Vector3(FOOT.x - 10.0 * float(side), 40.0, FOOT.z + 60.0), 460.0, {"group": G.BACK, "inner": 22.0, "outer": 46.0, "shine": 14.0, "size": Vector2(18.0, 13.0), "on": "on"})
 
 # ── 도파관 ──────────────────────────────────────────────────
 

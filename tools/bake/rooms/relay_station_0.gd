@@ -7,6 +7,7 @@ extends RefCounted
 #
 # 잿빛의 막이라 색이 없다. 주광은 큰 접시의 급전부에 달린 작업등 하나이고, 이 등이 접시의 속면을 비추면 접시가 마당을 환히 되비춘다.
 # 하늘은 저격수의 조준선과 드론이 지나는 자리라 비워 둔다. 항공 장애등은 두지 않는다. 화면의 붉은 신호와 겹치기 때문이다.
+# 신호를 보내는 동안에는 접시마다 급전부의 등이 켜져 접시의 속면이 환해지고, 옅은 물결이 접시에서 떨어져 나간다(scripts/Interference.gd).
 #     python tools/bake/bake.py shoot relay_station_0 --res 0.5 --spp 0.2
 #     python tools/bake/bake.py view relay_station_0 <그림.jpg> --cam "640,440;1300,440;1960,440;2560,440"
 
@@ -26,6 +27,7 @@ const EDGE: float = 9.0             # 바닥 앞 끝이 게임 면보다 나온 
 const REAR: float = -1500.0         # 마당의 뒤 끝. 울타리가 선다
 const WALL: float = 2930.0          # 송신기실의 왼쪽 옆면
 const FRONT: float = -16.0          # 송신기실의 앞면
+const HALL: float = 214.0           # 그 지붕의 높이
 const DOOR := Vector2(3046.0, 3114.0)
 const RUN: float = -196.0           # 도파관이 마당을 가로지르는 깊이
 const LEVELS: Array[float] = [566.0, 552.0, 538.0, 524.0]      # 도파관 넷의 가운데 높이. 접시를 지날 때마다 위에 하나씩 얹힌다
@@ -37,7 +39,7 @@ const WAY := Vector3(0.45, -0.55, 0.704)
 const FEW: Array = [[2080.0, 432.0, -1000.0, 118.0, 0.0], [2390.0, 458.0, -1230.0, 104.0, 60.0], [2720.0, 440.0, -1020.0, 112.0, 84.0], [3060.0, 464.0, -1230.0, 96.0, 0.0]]
 
 # 빛 묶음(비트)
-enum G { KEY = 1, MID = 2, WALL = 4, SKY = 8, DOOR = 16, EARTH = 32, FEW = 64, GLOW = 128 }
+enum G { KEY = 1, MID = 2, WALL = 4, SKY = 8, DOOR = 16, EARTH = 32, FEW = 64, GLOW = 128, AIR = 256 }      # AIR 는 신호를 보내는 동안에만 켜진다
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -48,10 +50,12 @@ var map: Dictionary = MapData.room("route_relay_station", 0)
 var D: Array[Vector3] = []          # 발판들(왼쪽 끝, 오른쪽 끝, 밟는 윗면)
 var placed: Array[String] = []
 var floor_: int = -1
+var airs: Array = []                # 신호를 보내는 접시들 [가운데 x, y, z, 반지름, 겨누는 쪽 x, y, z]
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.EARTH, "fog_lights": 0,
+		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.EARTH ^ G.AIR, "fog_lights": 0,
+		"again": {"x": [-400.0, 3600.0], "lights": G.AIR, "zones": ["dish"], "scale": 0.85},      # 접시만 한 벌 더 굽는다
 		"fog": 0.00040, "fog_g": 0.42, "amb": Vector4(0.0058, 0.0060, 0.0064, 0.030),
 		"fog_tint": Vector4(0.97, 0.985, 1.0, 0.0), "fog_room": Vector4(240.0, 1700.0, 0.30, 0.6),
 	}
@@ -60,7 +64,8 @@ func zones() -> Dictionary:
 	var out: Dictionary = {
 		"land": {"scale": 1.2, "spp": 16, "fog": 0.0, "fog_lights": 0, "far": 60000.0, "together": 0.02, "clean": []},
 		"mid": {"scale": 1.7, "spp": 72, "far": 9000.0, "together": 0.006},
-		"dish": {"scale": 1.7, "spp": 72, "far": 9000.0, "together": 0.006, "lights": 0xFFFF ^ G.EARTH ^ G.GLOW},      # 접시가 마당으로 되비추는 빛은 접시 자신에게는 들지 않는다
+		"dish": {"scale": 1.7, "spp": 72, "far": 9000.0, "together": 0.006, "lights": 0xFFFF ^ G.EARTH ^ G.GLOW ^ G.AIR},      # 접시가 마당으로 되비추는 빛은 접시 자신에게는 들지 않는다
+		"on": {"scale": 1.7, "spp": 72, "far": 9000.0, "lights": 0xFFFF ^ G.EARTH ^ G.GLOW, "lit": true},      # 켜진 등의 유리
 		"near": {"scale": 1.8, "spp": 64},
 		"low": {"scale": 1.2, "spp": 64, "lights": G.EARTH, "fog_lights": 0},
 	}.merged(Night.zones())
@@ -71,7 +76,9 @@ func beams() -> Array:
 	return []
 
 func rig() -> Dictionary:
-	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE], "moves": []}
+	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE], "moves": [],
+		"bulbs": {"x": [1600.0], "from": -9000.0, "ramp": 1.0, "reach": 100000.0},      # 접시의 등은 모두 함께 켜진다
+		"air": airs, "hides": [[WALL, HALL, -900.0, 4200.0, GROUND, FRONT]]}
 
 func spots() -> Dictionary:
 	return {}
@@ -151,14 +158,23 @@ func _dishes() -> void:
 	m.pedestal(a, GROUND, {"lamp": 190.0, "group": G.FEW})
 	m.feed(a, 330.0, {"group": G.KEY})
 	_glow(a, 17.0)
+	_send(a, 1.15)
 	var b: Dictionary = m.dish(MID, 196.0, WAY + Vector3(0.02, 0.01, 0.0))
 	m.pedestal(b, GROUND)
 	m.feed(b, 170.0, {"group": G.MID})
 	_glow(b, 17.0)
+	_send(b, 0.95)
 	for e in FEW:
 		var c: Dictionary = m.dish(Vector3(float(e[0]), float(e[1]), float(e[2])), float(e[3]), WAY, {"rows": [[0.0, 0.2, 8], [0.2, 0.62, 16], [0.62, 1.0, 24]]})
 		m.pedestal(c, GROUND, {"door": false})
 		m.feed(c, float(e[4]), {"group": G.FEW})
+		_send(c, 0.75)
+
+func _send(d: Dictionary, gain: float) -> void:
+	var at: Vector3 = d["at"]
+	var n: Vector3 = d["n"]
+	m.beacon(d, gain, G.AIR, "on")
+	airs.append([at.x, at.y, at.z, d["r"], n.x, n.y, n.z])
 
 # 등을 받은 접시가 마당으로 되비추는 빛. 접시의 앞에 놓은 넓고 무른 빛이라 발판의 그림자가 오른쪽으로 부드럽게 진다
 func _glow(d: Dictionary, power: float) -> void:
@@ -251,7 +267,7 @@ func _sign() -> void:
 # ── 송신기실의 외벽과 문 ──────────────────────────────────────
 
 func _hall() -> void:
-	const TOP: float = 214.0
+	const TOP: float = HALL
 	var skin: Dictionary = {"tint": Parts.CONC * 0.72, "b": Vector4(118.0, 104.0, 0.9, 0.6), "wear": 0.5, "r": 0.8, "seed": 71, "takes": true}
 	k.mass(Vector3(WALL, TOP, -900.0), Vector3(4200.0, GROUND, FRONT), {"sides": "lt", "hollow": true})
 	for e in [[WALL, TOP, DOOR.x, GROUND], [DOOR.y, TOP, 4200.0, GROUND], [DOOR.x, TOP, DOOR.y, 438.0]]:

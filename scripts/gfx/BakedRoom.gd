@@ -238,6 +238,10 @@ func _skin(page: String, flags: int) -> ShaderMaterial:
 			mat.set_shader_parameter("bulb_x", PackedFloat32Array(b["x"]))
 			mat.set_shader_parameter("bulb_n", (b["x"] as Array).size())
 			mat.set_shader_parameter("bulb_how", Vector3(float(b["from"]), float(b["ramp"]), float(b["reach"])))
+			var on := PackedFloat32Array()
+			on.resize((b["x"] as Array).size())
+			on.fill(bulb_rest())
+			mat.set_shader_parameter("bulb_on", on)
 		_skins[page] = mat
 	var skin: ShaderMaterial = _skins[page]
 	if flags & FLAG_FLOOR and not _floor.has(skin):
@@ -377,6 +381,14 @@ func bulbs(on: PackedFloat32Array) -> bool:
 	for page in _skins:
 		(_skins[page] as ShaderMaterial).set_shader_parameter("bulb_on", on)
 	return true
+
+# 아무도 켜거나 끄지 않았을 때의 밝기. 평소에 켜져 있다가 꺼지는 등(중계소의 송신탑)은 rig()["bulbs"] 의 rest 에 적는다.
+func bulb_rest() -> float:
+	return float((_rig.get("bulbs", {}) as Dictionary).get("rest", 0.0))
+
+# 신호를 보내는 접시와 탑의 자리, 그 물결을 앞에서 가리는 건물들. 방 파일의 rig()["air"] 와 ["hides"] 가 적고 Interference 가 읽는다.
+func antennas() -> Array:
+	return [_rig.get("air", []), _rig.get("hides", [])]
 
 # ── 잠기는 문. 방 파일의 rig()["gates"] 에 [닫히는 데 걸리는 초, 열리는 데 걸리는 초]를 적은 방에만 있다 ──
 # 적을 다 정리해야 나가는 싸움터의 셔터다. 판정은 없고 그림만 움직인다. 들어서면 등 뒤에서 내려와 붉은 등이 켜지고, 다 정리하면 초록 등이 켜지며 올라간다.

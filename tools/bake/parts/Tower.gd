@@ -76,6 +76,12 @@ func uplight(at: Vector3, seat: float, aim: Vector3, power: float, o: Dictionary
 		var pin: Vector3 = hub + u * (size.x + 4.0) * float(e)
 		k.block(Vector3(pin.x - 1.5, pin.y - 5.0, at.z - 4.0), Vector3(pin.x + 1.5, seat, at.z + 4.0), Kit.M.PAINT, paint(BOLD * 0.8, 0.5))
 	k.block(Vector3(hub.x - size.x - 7.0, seat - 3.0, at.z - 9.0), Vector3(hub.x + size.x + 7.0, seat, at.z + 9.0), Kit.M.PAINT, paint(BOLD * 0.8, 0.6))
+	var was: String = k.zone
+	if o.has("on"):      # 켜고 끄는 등. 꺼진 유리는 여기에, 켜진 유리는 켜진 모습에만 있는 자리 on 에 담는다
+		lens(at, u * size.x, v * size.y, d, 0.0)
+		k.uncard()
+		k.zone = str(o["on"])
+		k.card(at.z + 1.0)
 	lens(at, u * size.x, v * size.y, d, power, {"group": int(o.get("group", 1)), "col": WHITE, "glass": TUBE_, "shine": float(o.get("shine", 9.0)), "inner": float(o.get("inner", 26.0)), "outer": float(o.get("outer", 52.0))})
 	if power > 0.0:      # 볼록한 유리. 등이 위를 보고 있어도 켜져 있는 것이 보인다
 		var keep: int = k.kind
@@ -83,6 +89,7 @@ func uplight(at: Vector3, seat: float, aim: Vector3, power: float, o: Dictionary
 		k.put(Kit.S.BALL, at - d * 3.0, Vector3(size.x * 0.82, size.x * 0.52, size.y * 0.82), Kit.M.LAMP, {"tint": TUBE_, "b": Vector4(float(o.get("shine", 9.0)), 0.0, 0.0, 0.0)})
 		k.kind = keep
 	k.uncard()
+	k.zone = was
 
 # ── 지선 ────────────────────────────────────────────────────
 
