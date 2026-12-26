@@ -25,6 +25,7 @@ func build() -> void:
 	span = 1.6
 	tail = 0.8
 	bite = 0.3
+	short_t = 1.1
 	for s: float in [-1.0, 1.0]:
 		var k := FinalKnot.of(Vector2(40.0, 56.0))
 		k.position = COIL if s < 0.0 else Vector2(1280.0 - COIL.x, COIL.y)
@@ -96,7 +97,7 @@ func land(h: FinalHand) -> void:
 
 func fire_at(at: Vector2) -> bool:
 	var from: Vector2 = COIL if at.x < 640.0 else Vector2(1280.0 - COIL.x, COIL.y)
-	if absf(from.x - at.x) > 590.0:           # 방의 한가운데까지 닿는다. 요원이 포탑을 끊은 판에서는 이것과 증기만으로 친다
+	if absf(from.x - at.x) > 590.0:           # 방의 한가운데까지 닿는다
 		return false
 	for i in 4:
 		Fx.electric_arc(stage.host, from + Vector2(0.0, -12.0 + 8.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0))
@@ -116,7 +117,7 @@ func _paint(ci: Node2D) -> void:
 	var x: float = COIL.x + 10.0 if side < 0 else 1270.0 - COIL.x
 	var hum: float = maxf(creep, live)
 	if hum > 0.02 or _shock > 0.02:            # 변압기의 애자 사이에서 먼저 튄다
-		var c: Color = CYAN if taken() else HOT.lerp(Fx.ARC_BLUE, live)
+		var c: Color = CYAN if taken() and not kept else HOT.lerp(Fx.ARC_BLUE, live)
 		var k: float = maxf(hum, _shock)
 		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(x, 330.0), Vector2(40.0, 34.0), Color(c.r, c.g, c.b, 0.75 * k))
 		Fx.bolt(ci, Vector2(x - 13.0, 328.0), Vector2(x + 13.0, 326.0), 9.0, Color(c.r, c.g, c.b, 0.9 * k), int(_run * 9.0))

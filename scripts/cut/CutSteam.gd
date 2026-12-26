@@ -139,7 +139,7 @@ func _over(v: Node2D, e: Enemy, half: float) -> bool:
 	return absf(e.global_position.x - v.global_position.x) <= half and up >= -24.0 and up <= (v as SteamVent).height + 20.0
 
 func _fits(e: Enemy) -> bool:
-	return not e.harmless and not e.pinned and not e.has_meta("avoid_only") and e.on_screen()
+	return not e.harmless and not e.has_meta("avoid_only") and e.on_screen()
 
 func _work(delta: float) -> void:
 	for end in _ends:
@@ -203,7 +203,7 @@ func _blast(v: SteamVent) -> void:
 # 적 하나를 띄운다. 떠 있는 동안에는 아무것도 하지 못한다.
 func _fling(e: Enemy, k: float) -> void:
 	e.dazzle(1.0 * k, e.global_position.x + float(e.dir))
-	e.velocity = Vector2(0.0, -TOSS * k * (0.94 + 0.12 * fposmod(float(e.get_instance_id()) * 0.618, 1.0)))
+	e.velocity = Vector2(0.0, -TOSS * k * (0.94 + 0.12 * fposmod(e.global_position.x * 0.0618, 1.0)))
 	e.move_and_slide()                   # 바닥에서 발을 뗀 것으로 만든다. 딛고 있는 몸에는 빠르기가 남지 않는다(Enemy.apply_gravity)
 
 func _flying(e: Enemy) -> bool:

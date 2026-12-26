@@ -13,7 +13,6 @@ const RUN: float = 1000.0
 const ROOF: float = FinalStage.FLOOR - TALL
 const OUT: float = 70.0                  # 화면 끝에서 이만큼 밖에서 나타난다
 const BOX: Vector2 = Vector2(62.0, FinalStage.LOW - FinalStage.GUN)
-const SHORT_T: float = 1.50              # 요원이 끊은 열차일 때, 플러그를 던진 다음 전기가 팔에 닿기까지. 앞의 0.30초는 플러그가 날아가는 시간이다. 끊고 나서 맞기까지가 맡긴 판(2.73초)과 같다
 
 var front: float = 0.0                   # 앞머리의 자리
 var way: float = 1.0
@@ -25,7 +24,6 @@ var _hit: bool = false
 var _landed: bool = false
 var _art: TrainArt = null
 var _light: Node2D = null
-var _shorted: bool = false               # 도로 꽂힌 플러그에서 합선이 났다
 
 const GLASS: Array[Vector2] = [Vector2(57.0, 434.0), Vector2(76.0, 434.0)]      # 신호등의 유리. 앞이 붉은 등, 뒤가 푸른 등이다
 
@@ -138,22 +136,8 @@ func mend_at() -> Vector2:
 func carried() -> float:
 	return super() if st == S.STRIKE else 0.0
 
-func caught() -> bool:
-	return hand.t >= FinalHand.FLING_T if kept else super()
-
-func wane(_delta: float) -> void:
-	if kept and st == S.STRIKE and not _shorted and t >= FinalWire.THROW_T:
-		_shorted = true
-		short_out(bite - t)
-
 # VEIL 의 열차는 신호함의 반대쪽 터널에서 온다. 선로에 떨어진 플러그를 집는 동안 방을 가로질러 달려든다.
 func turn_on_hand(h: FinalHand) -> void:
-	if kept:
-		_shorted = false
-		bite = SHORT_T
-		if wire != null:
-			wire.grab(h)
-		return
 	var dir: float = float(side)
 	_send(dir, true)
 	bite = absf(mend_at().x - 46.0 * dir - front) / RUN

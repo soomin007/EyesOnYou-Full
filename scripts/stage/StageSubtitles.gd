@@ -26,7 +26,7 @@ const SETTLE: float = 0.7          # 방에 들어서고 이만큼은 둘러볼 
 const EDGE: float = 34.0           # 화면 끝에서 이만큼 안쪽에 들어와야 보이는 것으로 친다
 const KINDS: Dictionary = {        # 말이 가리키는 장치의 이름과 그 장치들이 든 그룹
 	"turret": "bullet_trap", "wire": "laser_tripwire", "steam": "steam_vent", "drip": "condensate_drip", "belt": "conveyor_belt",
-	"jet": "discharge_jet", "arc": "electric_arc", "light": "searchlight", "signal": "train_hazard", "lift": "moving_platform", "lever": "lever",
+	"jet": "discharge_jet", "arc": "electric_arc", "light": "searchlight", "signal": "train_hazard", "lift": "moving_platform", "lever": "lever", "weight": "cut_load",
 }
 var _waiting: Array[Dictionary] = []
 var _told: Dictionary = {}         # 지금 떠 있는 말. line 은 자막 한 덩이, who 는 가리키는 것

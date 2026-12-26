@@ -362,10 +362,10 @@ const ALL_ROUTES: Array = [
 		# 막2 잠입 혼합 전투 · 시설 내부 단계(s3~5) 풀.
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["근접전", "함정", "전투"],
-		"veil_comment": "자폭병과 방패병, 포탑이 한데 있습니다. 뭘 시험했는지는 알 것 같습니다.",
-		"veil_comment_warm": "자폭병이랑 방패병, 포탑이 한데 있어요. 뭘 시험했는지는 알 것 같네요.",
-		"entry_comment": "실험실이 1번부터 5번까지 이어집니다. 위에서 포탑이 쏘니 머리 위를 보면서 가십시오.",
-		"entry_comment_warm": "실험실이 1번부터 5번까지 이어져요. 위에서 포탑이 쏘니까 머리 위를 보면서 가세요.",
+		"veil_comment": "천장에 매달린 추 밑을 방패병이 지킵니다. 여기서 뭘 시험했는지 알 것 같습니다.",
+		"veil_comment_warm": "천장에 매달린 추 밑을 방패병이 지켜요. 여기서 뭘 시험했는지 알 것 같네요.",
+		"entry_comment": "실험실이 1번부터 5번까지 이어집니다. 천장에 매달린 추를 조심하십시오.",
+		"entry_comment_warm": "실험실이 1번부터 5번까지 이어져요. 천장에 매달린 추를 조심하세요.",
 	},
 	{
 		"id": "route_demolition_zone",
@@ -493,17 +493,17 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_gauntlet",
 		"name": "함정 통로",
-		"description": "포탑과 감지선으로 채운 좁은 통로. 경비보다 함정이 많다.",
+		"description": "천장에서 추를 떨어뜨리는 좁은 통로. 경비보다 함정이 많다.",
 		"risk": 2,
 		"reward_type": "xp",
 		"device": "weight",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "이동"],
-		"veil_comment": "포탑은 쏴도 부서지지 않습니다. 싸우려고 하지 말고 지나갈 틈만 보십시오.",
-		"veil_comment_warm": "포탑은 쏴도 안 부서져요. 싸우려고 하지 말고 지나갈 틈만 보세요.",
-		"entry_comment": "벽 안쪽이 전부 탄띠입니다. 포탑 탄이 떨어질 때까지 기다려도 소용없습니다.",
-		"entry_comment_warm": "벽 안쪽이 전부 탄띠예요. 포탑 탄이 떨어지길 기다리는 건 포기하세요.",
+		"veil_comment": "천장에 추를 줄지어 매달아 놓았습니다. 밑에 멈춰 서지만 않으면 지나갈 수 있습니다.",
+		"veil_comment_warm": "천장에 추를 줄지어 매달아 놨어요. 밑에서 멈추지만 마세요.",
+		"entry_comment": "추는 요원이 밑에 들어서면 떨어집니다. 떨어지기 전에 빠져나가십시오.",
+		"entry_comment_warm": "추는 요원이 밑에 들어서면 떨어져요. 떨어지기 전에 빠져나가세요.",
 	},
 	{
 		"id": "route_freight_lift",
@@ -633,8 +633,8 @@ const STORY_SCHEDULE: Dictionary = {
 # guaranteed_in_stages가 있는 맵은 셔플 전 우선 포함된다.
 # 방에 들어서며 하는 첫 말(entry_comment)이 가리키는 것. 그것이 화면에 있으면 VEIL 의 실이 닿는다(StageSubtitles.seek).
 const ENTRY_ABOUT: Dictionary = {
-	"route_testing_grounds": "turret", "route_checkpoint": "wire", "route_condenser": "drip", "route_freight_lift": "lift",
-	"route_scanner_sweep": "bay", "route_pump_station": "jet", "route_gauntlet": "turret", "route_car_cover": "sniper",
+	"route_testing_grounds": "weight", "route_checkpoint": "wire", "route_condenser": "drip", "route_freight_lift": "lift",
+	"route_scanner_sweep": "bay", "route_pump_station": "jet", "route_gauntlet": "weight", "route_car_cover": "sniper",
 }
 
 static func entry_about(route_id: String) -> String:

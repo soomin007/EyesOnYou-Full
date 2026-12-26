@@ -151,7 +151,7 @@ static func _dock() -> Dictionary:
 		"elite_chance": 0.0,
 		"no_spike_fallback": true,
 		"hall":         "res://scripts/cut/CutDock.gd",
-		"devices":      ["link", "barrier", "hazard"],
+		"devices":      ["link", "barrier", "hazard", "weight"],
 		"platforms":    [],
 		# 승강장은 바닥까지 꽉 찬 단이다. 그 위에 놓인 화물 상자에 올라서면 총구가 접속함과 같은 높이에 온다
 		"hurdles":      [MapData.terrace(1120.0, 1800.0, 336.0, 420.0), MapData.terrace(1185.0, 1275.0, 252.0, 420.0)],

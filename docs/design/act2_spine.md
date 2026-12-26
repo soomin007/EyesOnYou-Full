@@ -112,3 +112,34 @@
 - 응축기 구역은 관의 자리를 옮기지 않아서 다시 굽지 않았다. 냉각 시설의 첫 칸과 둘째 칸만 다시 구웠다.
 - 맡긴 증기는 `CutSteam.asleep(stage, at)` 으로 세우고 `wake()` 와 `sleep()` 으로 깨우고 멎게 한다. 그 방의 `devices` 에 `"hazard"` 가 있어야 구운 그림이 뜬다.
   그때 할 말은 `CutRoom.HELD_SAY` 에, 맡겼는지는 `GameState.held` 에 `steam` 이라는 열쇠로 넣는다.
+
+### 화물 추(물류 창고, 실험 구역, 함정 통로)
+
+- 추 하나의 움직임은 `scripts/cut/CutLoad.gd` 에, 접속함과 레일과 이어받는 물결은 `scripts/cut/CutWeight.gd` 에 있다.
+  `CutWeight` 는 증기와 물의 바탕인 `CutPipes` 를 물려받고 박자(`_beat`)만 바꾸었다. 추는 박자가 아니라 밑에 들어온 것을 보고 움직인다.
+  접속함이 있는 추와 혼자 선 추가 같은 몸을 쓰므로, 막 4에서 옛 VEIL 이 되빼앗아 떨어뜨릴 때도 `belong(CutLoad.Who.OLD)` 한 줄이면 된다.
+- 멈추지 않고 달리는 요원에게는 추가 늘 발뒤꿈치에 떨어진다. 벨트를 거슬러 느리게 지나가는 요원에게는 그만큼 늦게 떨어진다.
+  밑에 멈춰 서면 한 칸을 잃고 옆으로 밀려난다. 가운데 48px 안에서만 다치고, 그 밖에서는 밀려나기만 한다.
+  `early` 에 적은 추만 앞질러 떨어진다. 이 추는 뛰어넘거나 딛고 간다.
+- 떨어질 자리는 보랏빛 기둥과 바닥의 그림자로 알린다. 적의 표시가 아니라서 방해 장치의 그늘 속에서도 그대로 보인다.
+- 이어받은 추는 폭탄병을 깔면 그 폭탄까지 터뜨린다. 그래서 접속함 곁에 폭탄병과 경비를 붙여 세우면 케이블이 끊기는 순간 함께 쓰러진다.
+- 컨베이어는 이제까지 요원만 밀었다. 땅에 선 적도 싣게 했고(`ConveyorBelt._carry`), 화면 밖의 적이 미리 벨트 끝에 몰리지 않게
+  요원에게서 760 안에 든 적만 싣는다. 그래서 이어받은 다음에는 벨트가 적을 추 밑으로 실어 온다.
+- 창고에는 추를 타야 닿는 위층을 첫 칸에 하나, 둘째 칸에 셋 지었다. 구슬과 회복 조각은 거기에 있고, 가지 않아도 방은 끝난다.
+- 함정 통로의 둘째와 셋째 칸에서는 이어받은 추가 레일을 굴러 요원의 앞을 따라간다(`roam`). 높이 매달려 있어서 타지 못하므로
+  "딛고 서시면"이라는 말은 첫 칸에만 달았다. 셋째 칸의 문 앞 저격수에게는 추가 닿지 않게 레일의 끝을 짧게 잡았다.
+- 접속함을 쏘려고 멈춰 서기 쉬운 자리(접속함에서 400~460 앞)에는 추를 두지 않는다. 거기에 추가 있으면 끊는 사람만 맞는다.
+- 맡긴 추는 `CutWeight.asleep(stage, at)` 으로 세우고 `wake()` 와 `sleep()` 으로 움직인다. `at` 은 추의 바로 밑 바닥이다.
+  그 방의 `devices` 에 `"weight"` 가 있어야 구운 그림이 뜬다. 맡겼는지는 `GameState.held` 의 `weight` 에 들어 있다.
+- 창고의 첫 칸과 둘째 칸만 다시 구웠다. 추는 방 그림에 들어 있지 않아서 자리를 옮겨도 다시 굽지 않는다.
+
+찾아본 게임은 넷이다. 네 가지 모두 검색 결과에 나온 요약만 읽었다.
+
+- 슈퍼 마리오의 쿵쿵: 밑으로 들어오면 떨어지고 천천히 올라간다. 같은 장애물을 조금씩 바꾸어 되풀이하는 짜임을 함정 통로의 세 칸에 썼다
+  ([되풀이와 발전](https://code.tutsplus.com/the-super-mario-world-method-using-evolutions-and-expansions--cms-25295a), [쿵쿵](https://www.mariowiki.com/Thwomps)).
+- 셀레스트의 케빈 블록: 위험한 덩어리를 요원이 부려서 발판으로 쓴다. 이어받은 추를 딛고 위층으로 가는 데에서 따랐다
+  ([블록의 이름과 움직임](https://tcrf.net/Celeste), [방 짜기](https://primedpixel.github.io/posts/lessons-ive-learnt-from-celestes-level-design/)).
+- 스펠렁키의 함정: 함정이 요원과 적을 가리지 않는다. 옛 VEIL 의 추가 제 경비도 깔게 했다
+  ([함정 목록](https://spelunky.fandom.com/wiki/Traps?oldid=7655), [규칙이 얽히는 재미](https://gamedeveloper.com/design/how-i-spelunky-i-s-designer-set-out-to-create-complexity-with-simplicity)).
+- 마크 오브 더 닌자: 매달린 물건을 떨어뜨려 경비를 쓰러뜨린다. 총으로 뜯은 순간 머리 위의 것이 떨어지는 장면에서 따랐다
+  ([잠입 게임의 짜임](https://pcgamer.com/stealth-game-design-mark-of-the-ninja)).

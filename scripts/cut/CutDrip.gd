@@ -90,7 +90,7 @@ func _under(v: Node2D, e: Enemy, half: float) -> bool:
 	return absf(e.global_position.x - d.global_position.x) <= half and e.global_position.y > d.src_y and e.global_position.y <= d.ground_y + 24.0
 
 func _fits(e: Enemy) -> bool:
-	return not e.harmless and not e.pinned and not e.has_meta("avoid_only") and e.on_screen()
+	return not e.harmless and not e.has_meta("avoid_only") and e.on_screen()
 
 func _work(delta: float) -> void:
 	var foes: Array[Enemy] = stage.foes()

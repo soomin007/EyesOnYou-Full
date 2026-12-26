@@ -2,7 +2,7 @@ class_name CutPipes
 extends Node2D
 
 # 접속함 하나가 거느린 배관. 접속함에서 케이블이 두 쪽으로 뻗어 여러 끝(분출구나 관)을 차례로 지난다. 끝을 어떻게 쓰는지는 물려받은 쪽이 적는다
-# (바닥의 증기는 CutSteam, 천장의 뜨거운 물은 CutDrip). 여기서는 박자와 케이블의 빛과 이어받는 물결만 돌본다.
+# (바닥의 증기는 CutSteam, 천장의 뜨거운 물은 CutDrip, 레일에 매달린 추는 CutWeight). 여기서는 박자와 케이블의 빛과 이어받는 물결만 돌본다.
 #
 #   빼앗기 전: 끝을 두 패로 나누어 번갈아 부른다. 부를 때마다 보랏빛이 접속함에서 바깥으로 몰려간다.
 #   이어받는 순간: 하늘빛이 빠진 케이블의 끝으로 들어가 바깥으로 나아가고, 그 빛이 닿은 끝부터 차례로 크게 일한다. 어디까지 VEIL 의 것이 되었는지가 빛으로 보인다.
@@ -67,6 +67,19 @@ func _blast_out(end: Node2D) -> void:
 	if await stage.rest(0.9) and is_inside_tree():
 		_quench(end)
 
+# 옛 VEIL 이 쥔 동안 매 틱. 두 패를 번갈아 부른다. 박자가 아니라 밑으로 들어온 것을 보고 움직이는 장치(CutWeight)는 이것을 바꾼다.
+func _beat(delta: float) -> void:
+	_t += delta
+	if _t >= beat:
+		_t -= beat
+		_turn = 1 - _turn
+		for i in _ends.size():
+			if i % 2 == _turn:
+				_call(_ends[i])
+	var hot: float = 1.0 if _t < call_k else 0.0
+	for c in lines:
+		c.rush = move_toward(c.rush, hot, delta * 6.0)
+
 # ─── 세우기 ───
 
 # 끝들을 케이블로 잇는다. run_y 는 케이블이 지나는 높이, tip_y 는 맨 끝에서 장치로 꽂히는 높이, turn_y 는 접속함 쪽에서 마지막으로 붙들린 높이, apart 는 거기에서 접속함의 가운데까지 떨어진 거리다.
@@ -124,16 +137,7 @@ func _physics_process(delta: float) -> void:
 	if stage.falling:
 		return
 	if box != null and not ours and not box.done:
-		_t += delta
-		if _t >= beat:
-			_t -= beat
-			_turn = 1 - _turn
-			for i in _ends.size():
-				if i % 2 == _turn:
-					_call(_ends[i])
-		var hot: float = 1.0 if _t < call_k else 0.0
-		for c in lines:
-			c.rush = move_toward(c.rush, hot, delta * 6.0)
+		_beat(delta)
 	elif _waving:
 		_wave()
 	for c in lines:

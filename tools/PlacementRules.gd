@@ -43,6 +43,9 @@ const NIGHT_SEEN: float = 200.0   # 어둠에 선 요원이 보이는 거리(Nig
 const NIGHT_BEAM: float = 370.0   # 손전등의 빛이 닿는 거리(재어 보니 363px)에 한 걸음을 더했다
 
 const CUT_BOX: Vector2 = Vector2(40.0, 46.0)      # 접속함의 크기(CutBox.SIZE)
+const LOAD_HALF: float = 52.0        # 화물 추의 반 너비(CutLoad.BODY)
+const LOAD_TOP: float = 178.0        # 가장 높이 올라간 추의 윗면(CutLoad.HIGH)
+const LOAD_AIR: float = 5.0          # 오르내리는 추와 발판 사이의 틈
 const CUT_FAR: float = 470.0      # 요원의 총알이 닿는 거리(495)에서 한 걸음을 뺐다
 const CUT_NEAR: float = 30.0
 const MUZZLE: float = 31.0        # 발에서 총구까지
@@ -191,6 +194,8 @@ static func _check_boxes(layout: Dictionary) -> Array:
 				led.append(key)
 				if layout.has(pair[1]) and not layout.get(pair[1], []).any(func(g: Dictionary) -> bool: return absf(float(g.get("x", 0.0)) - float(x)) < 2.0):
 					bad.append("%s이 거느리는 %s 이 방에 없다" % [name, key])
+		if one.has("weights"):
+			bad.append_array(_check_loads(layout, one, name))
 		for c: Array in one.get("crowd", []):
 			var foot: Vector2 = c[1]
 			var under: Dictionary = _footing(layout, foot)
@@ -200,6 +205,33 @@ static func _check_boxes(layout: Dictionary) -> Array:
 			var words: Array = one.get(key, [])
 			if not words.is_empty() and words.size() != 4:
 				bad.append("%s의 %s 는 [이름, 합쇼체, 해요체, 초] 넷이어야 한다" % [name, key])
+	return bad
+
+# 레일에 매달린 추(CutWeight). 오르내리는 길에 발판이나 맡긴 포탑이 없고, 접속함으로 내려오는 케이블을 가리지 않고, 추끼리 닿지 않고, 밑에 떨어질 바닥이 있다.
+static func _check_loads(layout: Dictionary, one: Dictionary, name: String) -> Array:
+	var bad: Array = []
+	var xs: Array = []
+	for e in one["weights"]:
+		var at: Vector2 = e if e is Vector2 else Vector2(float(e), INF)
+		var what: String = "%s의 추 %d" % [name, int(at.x)]
+		for s in _surfaces(layout):
+			var over: bool = at.x + LOAD_HALF + LOAD_AIR > float(s["left"]) and at.x - LOAD_HALF - LOAD_AIR < float(s["right"])
+			if over and float(s["bottom"]) > LOAD_TOP and float(s["top"]) < MapData.floor_top(layout, at.x) - 1.0:
+				bad.append("%s이 %s(윗면 %d)에 걸린다" % [what, s["what"], int(float(s["top"]))])
+		for h: Dictionary in layout.get("held", []):
+			if absf((h["at"] as Vector2).x - at.x) < LOAD_HALF + 28.0:
+				bad.append("%s이 맡긴 %s 와 겹친다" % [what, h["what"]])
+		if absf((one["box"] as Vector2).x - at.x) < LOAD_HALF + 36.0:
+			bad.append("%s이 접속함의 케이블을 가린다" % what)
+		if is_finite(at.y) and at.y < LOAD_TOP:
+			bad.append("%s이 요원을 레일보다 높이 올린다" % what)
+		for x in xs:
+			if absf(float(x) - at.x) < LOAD_HALF * 2.0 + 16.0:
+				bad.append("%s이 추 %d 와 닿는다" % [what, int(x)])
+		xs.append(at.x)
+	for x in one.get("early", []):
+		if not xs.has(float(x)):
+			bad.append("%s의 early 에 적은 %d 은 추의 자리가 아니다" % [name, int(x)])
 	return bad
 
 # 맡긴 장치가 돕는 자리. 깨어날 때 화면에 보이고, 처음부터 서 있는 적 가운데 둘은 닿아야 한다.

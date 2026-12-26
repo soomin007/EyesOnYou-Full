@@ -39,6 +39,10 @@ extends CutStage
 #   vents  거느린 분출구의 x 들. "steam_vents" 에 있으면 그 구멍을 쓰고, 없으면 바닥에 새로 낸다. 왼쪽부터 번갈아 두 패로 나뉘어 뿜는다
 # 천장의 뜨거운 물(drip)도 같다. 케이블은 천장의 관들 위를 지난다.
 #   drips  거느린 관의 x 들. "drips" 에 있는 자리여야 한다
+# 레일에 매달린 화물 추(weight)도 같다. 추는 방 자료에 따로 있지 않고 여기에만 적으므로, 자리를 옮겨도 방을 다시 굽지 않는다. "devices" 에 "link" 와 "weight" 를 적는다.
+#   weights 거느린 추들. x 만 적거나, 이어받은 다음 요원을 태우고 올라갈 높이까지 Vector2(x, 윗면의 y) 로 적는다. 추 밑에는 발판을 두지 않는다
+#   early   달려오는 요원을 멀리서 보고 앞질러 떨어지는 추의 x 들. 나머지는 밑에 들어왔을 때 떨어진다
+#   roam    이어받은 다음 추들이 레일을 따라 요원의 앞을 지키며 구르는 범위 Vector2(왼쪽, 오른쪽). 이때는 높이 매달려 있고 요원이 타지 않는다
 #
 # "held" 의 한 항목. 앞선 막의 끝에서 VEIL 에게 맡겼는지 끊었는지(GameState.held)에 따라 달라지는 장치이다. 접속함이 없다.
 #   what   장치의 종류. GameState.held 의 열쇠와 같다
@@ -52,7 +56,7 @@ extends CutStage
 #   slip(켬) 전파 간섭이 지나가는 동안 손을 놓친다, lend() 와 lose() 맡긴 장치로 서 있다가 눈앞에서 되빼앗긴다, static cold(stage, 항목) 끊은 장치로 세운다
 # 앞선 막의 끝에서 요원이 끊기로 한 장치(stage.sworn)이면, 접속함이 뜯겼을 때 이어받지 않고 한 번 크게 터뜨린 다음 stage.on_burnt(self) 를 부른다.
 
-static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip}
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight}
 
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 지하철역에서 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 const HELD_SAY: Dictionary = {
@@ -66,9 +70,6 @@ const NONE_SAY: Array = ["take_none", "아무것도 맡기지 않으셨군요. �
 const OURS_SAY: Array = ["take_ours", "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다.", "장치를 되찾았어요. 이번에는 안 뺏겨요.", 3.0]
 const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다.", "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요.", 3.4]
 # 끊기로 한 장치의 접속함을 쏘았을 때. 이름이 같아서 어느 장치이든 한 판에 한 번이다. 마지막 보스전에서도 같은 말을 한다(FinalStage).
-const KEPT_SAY: Dictionary = {
-	"gun": ["kept_word", "약속대로 저는 포탑에 손대지 않았습니다.", "약속대로 저는 포탑에 손대지 않았어요.", 2.6],
-}
 static var seen_for: float = 0.6            # 맡긴 장치가 화면에 들어오고 이만큼 뒤에 되빼앗긴다
 
 var devices: Array[Node2D] = []
@@ -201,6 +202,8 @@ func open_room() -> bool:
 	m.stage = self
 	host.add_child(m)
 	SfxPlayer.bring("day_cut")
+	if devices.any(func(d: Node2D) -> bool: return d is CutWeight) or GameState.held.values().has(2):
+		SfxPlayer.bring("day_thread")        # 추를 감아올리는 소리와, 전기가 케이블을 타고 가는 소리가 들어 있다
 	var ahead: Array = GameState.room_ahead()
 	if not ahead.is_empty() and MapData.room(ahead[0], ahead[1]).has("hall"):
 		SfxPlayer.bring("day_line")          # 다음 방에 열차가 있다. 웹에서는 앞 방에서부터 받아 두어야 늦지 않는다
@@ -252,7 +255,9 @@ func on_taken(what: Node2D) -> void:
 
 # 끊기로 한 장치가 터졌다. VEIL 이 이어받지 않은 까닭을 한 판에 한 번만 말한다.
 func on_burnt(what: Node2D) -> void:
-	_tell(KEPT_SAY.get(str((_of.get(what, {}) as Dictionary).get("what", "")), []), null, {"once": true, "first": true, "wait": 2.0})
+	var kind: String = str((_of.get(what, {}) as Dictionary).get("what", ""))
+	if VeilDialogue.KEPT.has(kind):
+		_tell(["kept_word"] + VeilDialogue.KEPT[kind] + [2.6], null, {"once": true, "first": true, "wait": 2.0})
 
 # 이어받으면 장치가 맡을 적인가. 그런 적을 두고 VEIL 이 피해 가라고 따로 말하지 않는다.
 func covers(e: Enemy) -> bool:

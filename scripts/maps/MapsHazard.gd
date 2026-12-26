@@ -15,7 +15,13 @@ static func _testing_grounds() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"devices": ["link"],
+		"devices": ["link", "weight"],
+		# 시험용 누름틀이 천장에 줄지어 매달려 있다. 하나뿐인 접속함이 다섯을 모두 거느린다
+		"boxes": [
+			{"what": "weight", "box": Vector2(1325, 560), "weights": [Vector2(795, 438), Vector2(1170, 330), Vector2(1660, 330), Vector2(2130, 438), Vector2(2685, 330)],
+				"won": ["cut_weight", "추를 낮게 내려 두겠습니다. 딛고 서시면 위로 올려 드리겠습니다.", "추를 낮게 내려 둘게요. 딛고 서시면 위로 올려 드릴게요.", 3.0],
+				"crowd": [["patrol", Vector2(1840, 600), {"face": -1}, 1.8], ["patrol", Vector2(2316, 600), {"face": -1}, 3.4]]},
+		],
 		"held": [{"what": "gun", "at": Vector2(2240, 290), "wake": 1680.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			# 실험 베이 칸막이/관측 발판.
@@ -26,35 +32,32 @@ static func _testing_grounds() -> Dictionary:
 			{"pos": Vector2(2460, 470), "w": 200.0},
 			{"pos": Vector2(2900, 470), "w": 180.0},
 		],
-		# 묻는 것: 가려진 그늘에 누가 있는지 모르고 쏠 것인가. 방패병 뒤의 방해 장치가 그 뒤 폭탄병의 표시를 지운다.
+		# 묻는 것: 표시가 가려진 그늘에서 무엇을 보고 움직일 것인가. 방해 장치가 표시를 지워도, 떨어질 추의 빛과 그림자는 바닥에 그대로 그려진다.
+		# 방해 장치와 폭탄병은 둘째 추의 양옆에 붙어 서 있다. 케이블을 끊으면 한꺼번에 깔리고 표시가 돌아온다.
 		"enemies": {
 			"patrol": [
-				Vector2(820, 600),
+				{"pos": Vector2(900, 600), "face": -1},
 				{"pos": Vector2(1980, 428), "face": -1, "post": true},
+				{"pos": Vector2(2900, 448), "face": -1, "post": true},       # 마지막 추를 타고 오르면 내려다보인다
 			],
 			# 자폭병 · 붙기 전에 화력으로(상성=fire_boost).
-			"bomber": [Vector2(1720, 600)],
+			"bomber": [{"pos": Vector2(1718, 600), "face": 1, "post": true}],
 			# 방패병 · 정면 차단(상성=폭발물).
 			"shield": [
-				{"pos": Vector2(1400, 600), "face": -1},
+				{"pos": Vector2(1420, 600), "face": -1},
 				{"pos": Vector2(2460, 600), "face": -1},
 			],
 			# 재머 · "부재로 가르치기"(인지 강화 ③, 2026-08-14): 중반 재밍 그늘에서 마커가 꺼지는
 			# 대비를 초반부(s3~5)에 한 번 겪게 한다. 봉인 실험 베이의 관측 차단 장치라는 설정과도 맞물린다.
-			"jammer": [Vector2(1560, 600)],
+			"jammer": [Vector2(1606, 600)],
 			"grenadier": [{"pos": Vector2(2500, 448), "face": -1, "post": true}],   # 방패병 앞에 멈춰 선 자리로 던진다
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1020, 420.0), Vector2(2035, 420.0)],
-			"hp_pickups": [Vector2(2430, 440.0)],   # 마지막 방패병의 머리 위, 유탄병의 곁
+			"xp_orbs":    [Vector2(1020, 420.0), Vector2(1240, 180.0), Vector2(2035, 420.0), Vector2(2755, 180.0)],   # 높이 뜬 둘은 추를 타고 올라가 뛰면 쉽게 닿는다
+			"hp_pickups": [Vector2(1735, 180.0), Vector2(2430, 440.0)],   # 셋째 추의 위, 그리고 유탄병의 곁
 		},
 		"spikes": [],
 		"no_spike_fallback": true,   # 짜 놓은 조우 사이에 자동 가시가 끼지 않게
-		# 하향 포탑 · 관측 발판 밑면 주기 발사(subway 포탑 패턴). 통로 체류 견제.
-		"traps": [
-			{"x": 1020, "y": 468.0, "dir": "down", "interval": 1.8, "phase": 0.0},
-			{"x": 1980, "y": 468.0, "dir": "down", "interval": 1.8, "phase": 0.6},
-		],
 	}
 
 # ─── 24. 중앙 배선실 (ARENA, 막5 s13), 14-1 최종 보스전 ──
@@ -95,13 +98,14 @@ static func _deck(x0: float, x1: float, top: float) -> Dictionary:
 	return {"pos": Vector2((x0 + x1) * 0.5, top + 12.0), "w": x1 - x0}
 
 # ─── 25. 함정 통로 (HORIZONTAL, 막2) · 함정 내비게이션(적 적음, 포탑 다수) ──
-# 방 체인 3방(2026-08-21 배치 4 · "밀도 램프 3방"): 진입 회랑(학습: 하향 포탑 + 감지선
-# 1회) → 본 통로(원형 계승) → 격자 사로(절정: 포탑열 안 동력 레버 관문). 적은 끝까지 최소 ·
-# "적보다 함정" 정체성 유지, 압박 램프는 포탑 밀도·위상으로만 올린다.
+# 방 셋이 이어진다(2026-08-21 배치 4). 적보다 함정이 많은 방이라는 성격은 그대로 두고, 함정을 천장의 추로 바꾸었다(2026-12-26).
+# 접속함을 쏘려고 멈춰 서기 쉬운 자리(400에서 460 앞)에는 추를 두지 않는다. 멈춰 서서 쏘는 자리가 늘 추 밑이면 끊지 말라는 말이 된다.
+# 추는 달리는 요원의 발뒤꿈치에 차례로 떨어지고, 몇 개는 앞질러 떨어져서 뛰어넘거나 딛고 가게 한다. 멈추지 않으면 다치지 않는다.
+# 접속함을 뜯으면 둘째와 셋째 칸의 추는 레일을 굴러 요원의 앞을 따라가며 적을 친다.
 static func _gauntlet() -> Dictionary:
 	return {"segments": [_gauntlet_entry(), _gauntlet_main(), _gauntlet_grid()]}
 
-# 방1 · 진입 회랑. 하향 포탑 2(간격 여유) + 감지선-상향 연동 1조 학습.
+# 방1 · 진입 회랑. 차례로 떨어지는 추 사이를 달리는 것을 배운다. 앞질러 떨어지는 추는 맨 끝에 하나뿐이다.
 static func _gauntlet_entry() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -111,27 +115,27 @@ static func _gauntlet_entry() -> Dictionary:
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"no_spike_fallback": true,
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "box": Vector2(1430, 560), "weights": [785, 908, Vector2(1097, 438), Vector2(1610, 448), Vector2(2070, 448), 2220], "early": [2220],
+				"won": ["cut_weight", "추를 낮게 내려 두겠습니다. 딛고 서시면 위로 올려 드리겠습니다.", "추를 낮게 내려 둘게요. 딛고 서시면 위로 올려 드릴게요.", 3.0],
+				"crowd": [["patrol", Vector2(2145, 600), {"face": -1}, 1.4], ["patrol", Vector2(2320, 600), {"face": -1}, 2.6]]},
+		],
 		"platforms": [
 			{"pos": Vector2(620, 460),  "w": 190.0},
 			{"pos": Vector2(1250, 450), "w": 180.0},
 			{"pos": Vector2(1900, 460), "w": 190.0},
 		],
-		"traps": [
-			{"x": 1250, "y": 468.0, "dir": "down", "interval": 2.0, "phase": 0.0},
-			{"x": 1900, "y": 478.0, "dir": "down", "interval": 2.0, "phase": 0.5},
-			{"x": 2250, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "ge1", "burst": 3},
-		],
-		"tripwires": [
-			{"x": 2110, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "ge1", "cooldown": 2.6},
-		],
 		"route_lines": [
 		],
-		# 묻는 것: 포탑의 박자에 적을 끼워 넣을 수 있는가. 적보다 함정이 많은 방이라 둘만 둔다.
+		# 묻는 것: 떨어지는 추 사이를 멈추지 않고 달릴 것인가, 접속함부터 뜯을 것인가. 넷째 추의 양옆에 선 둘은 케이블이 끊기는 순간 함께 깔린다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(1400, 600), "face": -1},
-				{"pos": Vector2(1900, 438), "face": -1, "post": true},   # 둘째 포탑이 달린 발판 위
+				{"pos": Vector2(1660, 600), "face": 1, "post": true},
+				{"pos": Vector2(1900, 438), "face": -1, "post": true},
 			],
+			"bomber": [{"pos": Vector2(1565, 600), "face": 1, "post": true}],
+			"shield": [{"pos": Vector2(2330, 600), "face": -1}],         # 요원을 따라 추 둘의 밑을 지나온다
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1250, 420.0)],
@@ -140,7 +144,7 @@ static func _gauntlet_entry() -> Dictionary:
 		"spikes": [],
 	}
 
-# 방2 · 본 통로(원형 계승). 하향 2 + 감지선-상향 2 연동 · 본 손맛.
+# 방2 · 본 통로. 앞질러 떨어지는 추가 섞인다. 이어받은 추 다섯은 요원의 앞을 구르며 따라오고, 끝에는 케이블로 이어진 포탑이 기다린다.
 static func _gauntlet_main() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -149,7 +153,14 @@ static func _gauntlet_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"devices": ["link"],
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "box": Vector2(1242, 560), "weights": [725, 900, 1385, 1745, 1885], "early": [900, 1885], "roam": Vector2(730, 2170),
+				"crowd": [["patrol", Vector2(1700, 600), {"face": -1}, 1.6], ["patrol", Vector2(1910, 600), {"face": -1}, 2.6]]},
+			{"what": "gun", "at": Vector2(2930, 270), "box": Vector2(2930, 417), "look": PI - 0.4, "wake": 2330.0,
+				"feed": [Vector2(3380, 34), Vector2(2956, 34), Vector2(2938, 50)], "pace": 1.45, "first": "shield",
+				"crowd": [["patrol", Vector2(3120, 600), {"face": -1}, 1.6]]},
+		],
 		"held": [{"what": "gun", "at": Vector2(2300, 290), "wake": 1720.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"no_spike_fallback": true,
 		"platforms": [
@@ -159,13 +170,16 @@ static func _gauntlet_main() -> Dictionary:
 			{"pos": Vector2(2060, 440), "w": 180.0},
 			{"pos": Vector2(2560, 460), "w": 200.0},
 		],
-		# 묻는 것: 포탑이 쉬기를 기다릴 자리가 남아 있는가. 감지선을 넘은 뒤 포탑의 박자를 기다리면 마지막 발판의 유탄병이 그 자리로 던진다.
+		# 묻는 것: 앞을 막는 추를 뛰어넘을 것인가, 딛고 갈 것인가. 발판 위의 경비는 달리는 요원을 내려다보고, 유탄병은 멈춘 자리로 던진다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(900, 600), "face": 1},
-				{"pos": Vector2(1510, 438), "face": -1, "post": true},   # 감지선(1660) 바로 앞의 발판
+				{"pos": Vector2(1060, 600), "face": 1},
+				{"pos": Vector2(1500, 600), "face": 1, "post": true},        # 셋째 추에 폭탄병이 깔리면 함께 쓰러진다
+				{"pos": Vector2(1510, 438), "face": -1, "post": true},
 				{"pos": Vector2(2300, 600), "face": -1},
 			],
+			"bomber": [{"pos": Vector2(1445, 600), "face": 1, "post": true}],
+			"shield": [{"pos": Vector2(2820, 600), "face": -1}],         # 케이블에 달린 포탑이 등을 쏘아 줄 수 있다
 			"grenadier": [{"pos": Vector2(2540, 438), "face": -1, "post": true}],
 		},
 		"rewards": {
@@ -173,22 +187,16 @@ static func _gauntlet_main() -> Dictionary:
 			"hp_pickups": [Vector2(2610, 430.0)],   # 유탄병의 등 뒤
 		},
 		"spikes": [],
-		# 상·하향 주기 포탑 + 트립와이어 연동 일제 발사. 통로 체류·점프 경로 견제.
+		# 감지선이 부르는 바닥 포탑은 하나만 둔다. 추의 레일이 끝난 다음에 있다. 발판 밑에 두면 총알이 발판에 먹힌다(2026-08-24)
 		"traps": [
-			{"x": 1060, "y": 458.0, "dir": "down", "interval": 1.7, "phase": 0.0},
-			{"x": 2060, "y": 458.0, "dir": "down", "interval": 1.7, "phase": 0.5},
-			# 상향 쌍(gt1)은 발판 2060(스팬 1970~2150)을 좌우에서 포위 · 구 2000은 발판 정하방이라
-			# 탄이 122px 만에 슬래브에 먹혔다(트랩 스윕 2026-08-24, 발판이 탄 먹는 배치 금지).
-			{"x": 1820, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gt1", "burst": 3},
-			{"x": 2180, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gt1", "burst": 3},
+			{"x": 2230, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gt1", "burst": 3},
 		],
 		"tripwires": [
-			{"x": 1660, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gt1", "cooldown": 2.6},
+			{"x": 2060.0, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gt1", "cooldown": 2.6},
 		],
 	}
 
-# 방3 · 격자 사로(절정). 하향 3(위상 1/3 엇갈림) + 감지선-상향 2조 + 포탑열 안 동력 레버 관문 ·
-# 레버 당기기가 포탑 리듬 읽기의 최종 시험.
+# 방3 · 격자 사로(절정). 추 여섯이 둘씩 잇따라 떨어지는 통로의 끝에 레버로 여는 문이 있다. 이어받으면 추들이 레버까지 길을 열고, 문 앞의 저격수는 요원의 몫으로 남는다.
 static func _gauntlet_grid() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -198,6 +206,12 @@ static func _gauntlet_grid() -> Dictionary:
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"no_spike_fallback": true,
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "box": Vector2(1350, 560), "weights": [800, 1008, 1470, 1600, 1915, 2060], "early": [800, 1600, 2060], "roam": Vector2(710, 2400),
+				# 폭탄병은 요원의 뒤로 내려와 등을 떠민다. 추는 앞에 있으므로 달리거나 돌아서서 쏘아야 한다
+				"crowd": [["patrol", Vector2(1890, 600), {"face": -1}, 1.6], ["patrol", Vector2(2120, 600), {"face": -1}, 2.6], ["bomber", Vector2(1290, 600), {"face": 1}, 3.6]]},
+		],
 		# 레버 y = 발판 top(440) - 22 · Δ160 · 상공 드론 없음(규칙 준수).
 		"mid_gate": {"x": 2600.0, "mode": "lever", "lever": Vector2(2300.0, 418.0), "own_hint": true},
 		"platforms": [
@@ -207,32 +221,22 @@ static func _gauntlet_grid() -> Dictionary:
 			{"pos": Vector2(2300, 440), "w": 150.0},   # 동력 레버 발판(하향 포탑 아래)
 		],
 		"traps": [
-			{"x": 1150, "y": 458.0, "dir": "down", "interval": 1.6, "phase": 0.0},
-			{"x": 1750, "y": 478.0, "dir": "down", "interval": 1.6, "phase": 0.33},
-			# 레버 발판 위 하향 포탑 · 당기기 = 발사 틈 읽기(절정). telegraph 기본 0.5 유지.
+			# 레버가 있는 발판의 밑에 달린 포탑. 올라가기 전에 쏘는 틈을 읽는다
 			{"x": 2300, "y": 458.0, "dir": "down", "interval": 1.7, "phase": 0.66},
-			# 상향 쌍(gg1)은 발판 1150(스팬 1065~1235)을 좌우에서 포위 · 구 1150은 발판 정하방이라
-			# 탄이 122px 만에 슬래브에 먹혔다(트랩 스윕 2026-08-24, 발판이 탄 먹는 배치 금지).
-			{"x": 1000, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gg1", "burst": 3},
-			{"x": 1300, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gg1", "burst": 3},
-			{"x": 2050, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gg2", "burst": 3},
-			{"x": 2200, "y": 588.0, "dir": "up", "mode": "triggered", "trigger_id": "gg2", "burst": 3},
-		],
-		"tripwires": [
-			{"x": 850.0,  "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gg1", "cooldown": 2.6},
-			{"x": 1900.0, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gg2", "cooldown": 2.6},
 		],
 		"route_lines": [
 			{"x": 2000.0, "about": "lever", "who": "veil", "text": "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오.", "dur": 3.6, "hint": 6.0},
 		],
-		# 묻는 것: 감지선의 어느 쪽에서 방패병을 맞을 것인가. 선을 넘어가면 저격수의 조준선 안이고, 물러나 기다리면 방패병이 따라온다.
+		# 묻는 것: 떨어지는 추의 어느 쪽에서 방패병을 맞을 것인가. 추를 지나가면 저격수의 조준선에 들고, 물러나면 방패병이 추 밑으로 따라온다.
 		# 저격수만 있으면 겨누기 전에 멀리서 쏘아 끝난다. 앞의 방패병이 총알을 막아 주어야 조준선이 살아 있다.
 		# 레버 발판에 올라서면 발판이 저격수의 조준선을 가려 준다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(700, 600), "face": 1},
+				{"pos": Vector2(1625, 600), "face": 1, "post": true},
 				{"pos": Vector2(1750, 438), "face": -1},
 			],
+			"bomber": [{"pos": Vector2(1530, 600), "face": 1, "post": true}],
 			"sniper": [Vector2(2490, 600)],   # 닫힌 문 앞. 레버로 가는 바닥을 훑는다
 			"shield": [{"pos": Vector2(2140, 600), "face": -1}],
 		},

@@ -4,7 +4,7 @@ extends AnimatableBody2D
 # 셋째 장의 보스. 천도 팔도 잃은 작은 두건이 케이블을 타고 불 꺼진 방을 날아다닌다. 요원의 줄에 나와 있으므로 언제나 맞는다.
 #   DRIFT 케이블에 매달려 다음 자리로 건너간다      LOOK 타는 눈으로 방을 비춘다. 빛에 오래 들면 쏜다
 #   MARK → SWOOP 케이블을 요원 쪽으로 던지고, 줄이 요원을 따라다니다 굳으면 그 줄을 타고 덮친다      STRING 두 층에 케이블을 건다
-# 요원의 총에 DUE 만큼 깎일 때마다 VEIL 이 빼앗은 장치로 그 자리를 친다. 케이블은 FinalCords 가, 눈이 비추는 빛은 FinalGaze 가 그린다.
+# 요원의 총에 DUE 만큼 깎일 때마다 VEIL 이 빼앗은 장치로 그 자리를 친다. 요원이 끊기로 한 장치이면 끊긴 소켓에서 전기가 튄다. 케이블은 FinalCords 가, 눈이 비추는 빛은 FinalGaze 가 그린다.
 
 enum Act { COME, DRIFT, LOOK, MARK, SWOOP, STRING, REEL, FALL, AWAY }
 
@@ -130,18 +130,17 @@ func take_damage(amount: int, _from_dir: int = 0) -> void:
 
 # VEIL 이 빼앗은 장치로 친다. 같은 장치를 잇달아 쓰지 않는다.
 func _call_in() -> void:
-	var order: Array[FinalWork] = [stage.steam, stage.spark]      # 열차는 부르고 나서 닿기까지 길어 이 자리에 맞지 않는다
-	if not stage.gun.kept:                    # 요원이 끊은 포탑에는 손대지 않는다
-		order.append(stage.gun)
+	var order: Array[FinalWork] = [stage.steam, stage.spark, stage.gun]      # 열차는 부르고 나서 닿기까지 길어 이 자리에 맞지 않는다
+	order.erase(_last)
+	if _last != null:
+		order.append(_last)
 	for w in order:
-		if w != _last and w.fire_at(global_position):
+		if w.leap(global_position) if w.kept else w.fire_at(global_position):
 			_last = w
 			due = 0.0
 			_blast_t = 0.16
+			stage.on_bitten(w)
 			return
-	if _last != null and _last.fire_at(global_position):
-		due = 0.0
-		_blast_t = 0.16
 
 func _physics_process(delta: float) -> void:
 	if stage.falling:
@@ -200,7 +199,7 @@ func _push() -> Vector2:
 func _blast() -> void:
 	flash = 1.0
 	boss.hurt(BLAST, global_position, true)
-	Fx.explosion(stage.host, global_position, 90.0, Color(0.7, 0.95, 1.0))
+	Fx.explosion(stage.host, global_position, 90.0, FinalSurge.HOT if _last != null and _last.kept else Color(0.7, 0.95, 1.0))
 	stage.quake(9.0, 0.3)
 	stage.freeze(0.05, 0.5, 0.1)
 	if stage.scene:
