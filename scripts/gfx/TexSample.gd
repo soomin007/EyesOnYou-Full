@@ -86,7 +86,7 @@ func _flip() -> void:
 static func _list() -> Array:
 	var out: Array = []
 	for s in 15:
-		for r in RouteData.ALL_ROUTES:
+		for r in RouteData.every_place():
 			var route: Dictionary = r
 			if _first(route) != s:
 				continue
@@ -123,7 +123,7 @@ func _enter(spot: Vector2) -> void:
 	GameState.start_main_game()
 	GameState.playground_active = true
 	GameState.seen_enemies = BestiaryData.all_ids()
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		if str(route.get("id", "")) == rid:
 			GameState.current_stage = int(room[2])
