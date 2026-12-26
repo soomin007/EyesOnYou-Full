@@ -90,6 +90,10 @@ func can_touch() -> bool:
 func touches(player: Node2D) -> bool:
 	return e.global_position.distance_to(player.global_position) < 36.0
 
+# 지금 그쪽에서 날아오는 총알을 막을 자세인가. 그림도 소리도 내지 않고 묻기만 한다.
+func shut(_from_dir: int) -> bool:
+	return false
+
 # 이번 공격을 통째로 막는가. from_dir 은 탄이 날아가는 방향이고 0이면 폭발이나 스킬이다. 막는 연출과 소리도 여기서 낸다.
 func blocks_hit(_from_dir: int) -> bool:
 	return false

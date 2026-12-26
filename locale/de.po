@@ -5260,11 +5260,11 @@ msgstr ""
 "Diese Stimme kam über meine Leitung, steht aber auf keiner meiner Listen.\n"
 "Seit wann sie mithört, weiß ich auch nicht."
 
-#: enemy/ShieldBehavior.gd:201
+#: enemy/ShieldBehavior.gd:204
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "Gegen diese Schildwache helfen keine Explosionen. Gehen Sie um sie herum und schießen Sie von hinten."
 
-#: enemy/ShieldBehavior.gd:225
+#: enemy/ShieldBehavior.gd:228
 msgid "무효"
 msgstr "Immun"
 
@@ -5388,11 +5388,11 @@ msgstr "Vor dem Tor sind gelbe Linien. Schalten Sie nur die Wachen dazwischen au
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Der Hebel für die Tür ist dort auf der Plattform. Steigen Sie hinauf und legen Sie ihn um."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "Der Geschützturm wird über ein Kabel gesteuert. Schießen Sie auf den Anschlusskasten darunter."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "Der Geschützturm hängt an einem Kabel. Schießen Sie auf den Kasten darunter."
 
@@ -5420,11 +5420,19 @@ msgstr "Der Geschützturm hört jetzt auf mich. Um den Scharfschützen drüben k
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie das Suchlicht, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 
-#: maps/MapsOutskirts.gd:478
+#: maps/MapsOutskirts.gd:479
+msgid "포탑으로 방패병의 등을 쏘겠습니다."
+msgstr "Ich schieße den Schildwachen mit dem Geschützturm in den Rücken."
+
+#: maps/MapsOutskirts.gd:479
+msgid "포탑으로 방패병의 등을 쏠게요."
+msgstr "Die Schildwachen erwische ich mit dem Turm von hinten."
+
+#: maps/MapsOutskirts.gd:483
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Von oben fallen ständig Trümmer. Sehen Sie am Boden einen Schatten, gehen Sie dort weg."
 
-#: maps/MapsOutskirts.gd:577
+#: maps/MapsOutskirts.gd:589
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie eines der Suchlichter, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 

@@ -17,6 +17,8 @@ static func _deck(x0: float, x1: float, top: float) -> Dictionary:
 # 등은 본편의 그림에서 이미 빛이 고여 있는 자리(셔터 밑, 열린 문, 가게 앞)에 맞췄다.
 static func _dark_alley() -> Dictionary:
 	var d: Dictionary = MapsOutskirts._back_alley()
+	d.erase("boxes")
+	d.erase("devices")
 	d["player_start"] = Vector2(140.0, GROUND)
 	d["elite_chance"] = 0.0
 	d["no_spike_fallback"] = true

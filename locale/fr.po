@@ -5260,11 +5260,11 @@ msgstr ""
 "Cette voix est passée par ma ligne, mais elle ne figure dans aucune de mes listes.\n"
 "J'ignore même depuis quand elle nous écoute."
 
-#: enemy/ShieldBehavior.gd:201
+#: enemy/ShieldBehavior.gd:204
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "Les explosifs ne font rien à ce garde au bouclier. Contournez-le et tirez-lui dans le dos."
 
-#: enemy/ShieldBehavior.gd:225
+#: enemy/ShieldBehavior.gd:228
 msgid "무효"
 msgstr "Sans effet"
 
@@ -5388,11 +5388,11 @@ msgstr "Il y a des lignes jaunes devant le portail. Pour l'ouvrir, il suffit d'a
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Le levier de la porte est sur cette plateforme. Montez l'actionner."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "Cette tourelle est commandée par un câble. Tirez sur le boîtier accroché en dessous."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "Cette tourelle marche au câble. Tirez sur le boîtier en dessous."
 
@@ -5420,11 +5420,19 @@ msgstr "La tourelle est à moi. Le sniper d'en face, je m'en charge."
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si le projecteur vous touche, les gardes arrivent. Quand la lumière approche, cachez-vous sous une plateforme."
 
-#: maps/MapsOutskirts.gd:478
+#: maps/MapsOutskirts.gd:479
+msgid "포탑으로 방패병의 등을 쏘겠습니다."
+msgstr "Avec la tourelle, je vais tirer dans le dos des gardes au bouclier."
+
+#: maps/MapsOutskirts.gd:479
+msgid "포탑으로 방패병의 등을 쏠게요."
+msgstr "Les gardes au bouclier, je les prends dans le dos avec la tourelle."
+
+#: maps/MapsOutskirts.gd:483
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Des débris tombent sans arrêt. Si une ombre apparaît au sol, quittez cet endroit."
 
-#: maps/MapsOutskirts.gd:577
+#: maps/MapsOutskirts.gd:589
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si un projecteur vous touche, les gardes arrivent. Quand la lumière approche, cachez-vous sous une plateforme."
 

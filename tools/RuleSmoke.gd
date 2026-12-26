@@ -3128,7 +3128,7 @@ func _cable_room_case() -> void:
 	_check("쓰러짐과 클리어는 본편의 흐름을 따른다", not room.fall() and not room.finish())
 	stage.queue_free()
 	await _frames(3)
-	_check("케이블이 없는 방은 아무도 맡지 않는다", StageHall.keeper(MapData.get_layout("route_rooftops")) == "" or MapData.get_layout("route_rooftops").has("boxes"))
+	_check("케이블이 없는 방은 아무도 맡지 않는다", StageHall.keeper(MapData.get_layout("route_checkpoint")) == "")
 
 # 점프에는 키가 여럿 묶여 있다. 하나를 누르고 있는 채로 다른 키를 눌러도 뛰어야 한다. 전에는 W 를 누른 채 누른 Space 가 먹지 않았다(2026-12-26 사용자).
 func _two_keys_case() -> void:

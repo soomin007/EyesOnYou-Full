@@ -194,6 +194,14 @@ func reach(at: Vector2) -> void:
 	FxLight.flash(at, CutCable.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)
 	Fx.shockwave(host, at, 90.0, CutCable.CYAN)
 
+# 접속함과 장치가 떨어져 있으면, 소켓에 닿은 빛이 거기에서 장치까지 한 번 더 뻗는다.
+func pass_on(from: Vector2, to: Vector2) -> void:
+	var r := CutReach.new()
+	r.to = to
+	r.from = func() -> Vector2: return from
+	host.add_child(r)
+	await r.there
+
 # 장치가 적 하나를 친다. 옛 VEIL 이 움직인 장치에 쓰러진 적은 요원의 몫이 아니다.
 static func strike(e: Enemy, n: int, dir: int, ours: bool) -> void:
 	if e.dead:

@@ -178,12 +178,15 @@ func touches(player: Node2D) -> bool:
 
 # ─── 막기와 피해 ───
 
+func shut(from_dir: int) -> bool:
+	return from_dir * e.dir < 0 and state != State.OPEN
+
 func blocks_hit(from_dir: int) -> bool:
 	# 방패병 · 정면(enemy.dir이 가리키는 쪽)으로 날아오는 사격은 막힘. 밀친 뒤 앞이 열린 동안만 예외다.
 	# 즉 bullet의 진행 방향(from_dir)과 enemy의 dir이 반대 부호일 때 head-on이라 막음.
 	# 예: enemy.dir=-1(왼쪽 향함), bullet.dir=+1(오른쪽으로 날아옴) → head-on → 막음.
 	# enemy.dir=-1, bullet.dir=-1(같은 방향, 즉 뒤에서 옴) → 통과.
-	if from_dir * e.dir < 0 and state != State.OPEN:
+	if shut(from_dir):
 		e.reveal_disguise()   # 정찰병인 줄 알고 쏜 정면 사격이 튕김 = 정체 노출(§4 교전 리빌)
 		if e.visual is ShieldRig:
 			(e.visual as ShieldRig).parry()   # 방패가 밀리는 몸짓. 불꽃은 탄(Bullet)이 닿은 자리에 그린다

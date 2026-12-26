@@ -424,7 +424,7 @@ static func _blackout() -> Dictionary:
 static func _demolition_zone() -> Dictionary:
 	return {"segments": [_demo_street(), _demo_yard()]}
 
-# 방1 · 철거 가로 · 기존 단일 맵 유지(잔해 스텝 + 계단 세트피스 + 상향 포탑 1). 기믹 학습 방.
+# 방1 · 철거 가로 · 기존 단일 맵 유지(잔해 스텝 + 계단 세트피스). 방패병의 등 뒤에 케이블로 움직이는 포탑이 서 있다.
 static func _demo_street() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -460,12 +460,8 @@ static func _demo_street() -> Dictionary:
 			"hp_pickups": [],
 		},
 		"spikes": [],
-		# 바닥 상향 포탑 · 갭(점프 경로) 높이에서 견제. 발판 사이 통과 시 맞음.
-		# x 1300 → 1190(2026-08-23 실플레이): 1300은 발판(1300,520) 바로 밑이라 탄이 발판에
-		# 막혀 무용지물이었다. 1040~1300 발판 사이 열린 갭(1130~1250) 중앙으로.
-		"traps": [
-			{"x": 1190, "y": 588.0, "dir": "up", "interval": 1.8, "phase": 0.0},
-		],
+		# 바닥에서 위로 쏘던 예전 포탑은 뺐다. 케이블로 움직이는 포탑 옆에 쏴도 부서지지 않는 포탑이 있으면 포탑이 두 가지 뜻이 된다.
+		"traps": [],
 		# 시그니처 · 낙하 잔해(§5 확산 5호, 2026-08-17): 철거 중 구조물이 주기적으로 떨어진다.
 		# 예고 = 바닥 그림자 마커 0.9s + 천장 먼지 · 회피 = 마커 비키기. dmg 1 · 즉사 없음.
 		# 빈도 2배(2026-08-20 사용자 "최소 2배는 자주") · 실주기 = interval + 예고 0.9 + 낙하 0.65
@@ -473,6 +469,15 @@ static func _demo_street() -> Dictionary:
 		"debris_zones": [
 			{"x_min": 700.0, "x_max": 1500.0, "interval": 1.6},
 			{"x_min": 1800.0, "x_max": 2800.0, "interval": 2.0, "phase": 0.45},
+		],
+		"devices": ["link"],
+		# 방패병의 등 뒤에 포탑이 서 있고, 접속함은 그 기둥의 허리에 달려 있다. 1300 발판에 올라서면 방패 너머로 접속함이 맞는다.
+		"boxes": [
+			{"what": "gun", "at": Vector2(1740, 350), "box": Vector2(1740, 477), "stand": 600.0, "look": PI - 0.35, "wake": 1130.0, "first": "shield",
+				"feed": [Vector2(3300, 594), Vector2(1772, 594), Vector2(1759, 580), Vector2(1759, 446), Vector2(1748, 438)],
+				"hint": ["cut_gun", "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오.", "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요.", 3.2],
+				"won": ["cut_back", "포탑으로 방패병의 등을 쏘겠습니다.", "포탑으로 방패병의 등을 쏠게요.", 2.2],
+				"crowd": [["patrol", Vector2(1950, 600), {"face": -1}, 1.8], ["patrol", Vector2(2230, 600), {"face": -1}, 2.5]]},
 		],
 		"route_lines": [
 			{"x": 300.0, "who": "veil", "text": "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오.", "dur": 3.8, "topic": "debris"},
@@ -525,6 +530,13 @@ static func _demo_yard() -> Dictionary:
 		"debris_zones": [
 			{"x_min": 480.0, "x_max": 1240.0, "interval": 1.1},
 			{"x_min": 1480.0, "x_max": 2620.0, "interval": 1.3, "phase": 0.5},
+		],
+		"devices": ["link"],
+		# 처마 밑의 포탑. 접속함은 처마의 왼쪽 다리에 따로 달려 있어서, 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다. 1000 발판에서 마주 보인다.
+		# 빼앗은 포탑은 뒤쪽 방패병의 앞에 있다. 방패병을 넘어가면 그가 요원을 돌아보고, 포탑에게 등을 보인다.
+		"boxes": [
+			{"what": "gun", "at": Vector2(1462, 330), "box": Vector2(1238, 420), "roof": 292.0, "look": PI - 0.35, "wake": 820.0,
+				"feed": [Vector2(1500, 140), Vector2(1500, 300), Vector2(1256, 300), Vector2(1243, 330)]},
 		],
 		"route_lines": [
 		],

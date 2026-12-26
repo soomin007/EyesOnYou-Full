@@ -5260,11 +5260,11 @@ msgstr ""
 "Этот голос пришел по моей линии, но в моих списках его нет.\n"
 "С какого момента нас слушают, мне тоже неизвестно."
 
-#: enemy/ShieldBehavior.gd:201
+#: enemy/ShieldBehavior.gd:204
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "Этого щитоносца взрывы не берут. Зайдите ему за спину и стреляйте."
 
-#: enemy/ShieldBehavior.gd:225
+#: enemy/ShieldBehavior.gd:228
 msgid "무효"
 msgstr "Без урона"
 
@@ -5388,11 +5388,11 @@ msgstr "Перед воротами желтые линии. Уберите ох
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Рычаг от двери вон на той платформе. Поднимитесь и потяните."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "Этой турелью управляют по кабелю. Стреляйте в распределительную коробку под ней."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "Эта турель работает по кабелю. Стреляйте в коробку под ней."
 
@@ -5420,11 +5420,19 @@ msgstr "Турель теперь у меня. Снайпером напроти
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Попадете в луч прожектора, набежит охрана. Когда луч подойдет, прячьтесь под платформу."
 
-#: maps/MapsOutskirts.gd:478
+#: maps/MapsOutskirts.gd:479
+msgid "포탑으로 방패병의 등을 쏘겠습니다."
+msgstr "Из турели буду бить щитоносцам в спину."
+
+#: maps/MapsOutskirts.gd:479
+msgid "포탑으로 방패병의 등을 쏠게요."
+msgstr "Щитоносцев достану из турели со спины."
+
+#: maps/MapsOutskirts.gd:483
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Сверху всё время падают обломки. Как увидите на земле тень, уходите с этого места."
 
-#: maps/MapsOutskirts.gd:577
+#: maps/MapsOutskirts.gd:589
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Попадете под прожектор, набежит охрана. Когда луч подойдет, прячьтесь под платформу."
 

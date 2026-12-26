@@ -11,15 +11,16 @@ extends CutStage
 #   feed   케이블이 시설 쪽에서 접속함까지 지나는 점들
 #   rods   케이블을 매단 자리의 x. 케이블 받침이 방의 그림에 들어 있으면 적지 않는다
 #   hint   접속함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 합쇼체, 해요체, 초]. 이름이 같은 말은 한 번만 한다
-#   won    이어받았을 때 하는 말. 꼴은 hint 와 같다
+#   won    이어받았을 때 하는 말. 꼴은 hint 와 같다. 눈으로 보면 아는 것은 적지 않는다
 #   crowd  이어받은 다음 줄을 타고 내려오는 적 [[종류, 발이 닿을 자리, 특징, 이어받고 나서 몇 초 뒤], …]
 # 포탑에만 있는 것:
 #   look   할 일이 없을 때 총구가 보는 쪽(라디안). 반 바퀴는 왼쪽이다
 #   roof   기둥이 박힌 천장의 높이. 발판의 밑면에 매달 때 적는다
+#   stand  땅의 높이. 적으면 매다는 대신 그 땅에 기둥을 세우고 꼭대기에 앉힌다
 #   miss   처음 한 번은 요원의 발에서 이만큼 위를 쏘아 머리 위로 빗나간다. 적지 않으면 84 이다
 #   wake   요원이 이 x 를 지나야 움직인다. 위아래로 난 방에서는 wake_y 를 적는다. 발이 그 높이보다 올라와야 한다
 #   pace   겨누고 쉬는 시간에 곱하는 수. 1 보다 크면 느리다
-#   first  이어받으면 맨 먼저 쏠 적의 종류
+#   first  이어받으면 맨 먼저 쏠 적의 종류. 그 적이 이미 쓰러졌으면 won 의 말도 하지 않는다
 #
 # 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
 # 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다.
@@ -81,7 +82,8 @@ func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 
 func on_taken(what: Node2D) -> void:
 	var one: Dictionary = _of.get(what.get("box"), {})
-	_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
+	if not (what is CutGun) or (what as CutGun).keeps_word():
+		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
 	for c: Array in one.get("crowd", []):
 		_drop(c)
 
