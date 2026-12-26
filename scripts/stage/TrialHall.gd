@@ -55,15 +55,20 @@ func freeze(secs: float, slow: float = 1.0, long: float = 0.0) -> void:
 	if falling:
 		return
 	Engine.time_scale = 0.04
-	if not await real(secs) or falling:
+	if not await _beat(secs) or falling:
 		return
 	Engine.time_scale = slow
 	if long <= 0.0:
 		return
-	if not await real(long) or falling:
+	if not await _beat(long) or falling:
 		return
-	var tw: Tween = host.create_tween().set_ignore_time_scale(true)
+	var tw: Tween = host.create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(Engine, "time_scale", 1.0, 0.30)
+
+# 느린 화면을 세는 초. 방이 멈춘 동안에도 센다. 그러지 않으면 바로 그때 뜬 레벨업 카드나 메뉴가 끝까지 느리게 움직인다.
+func _beat(secs: float) -> bool:
+	await host.get_tree().create_timer(secs, true, false, true).timeout
+	return is_instance_valid(host) and host.is_inside_tree()
 
 # 늦춘 속도와 상관없이 secs 초를 기다린다.
 func real(secs: float) -> bool:

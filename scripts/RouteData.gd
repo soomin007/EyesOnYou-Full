@@ -463,7 +463,7 @@ const ALL_ROUTES: Array = [
 		"id": "route_perimeter",
 		"name": "외곽 순찰로",
 		"elev": "ground",
-		"description": "외벽을 따라 난 순찰 도로. 망루마다 경계등이 바닥을 비춘다.",
+		"description": "외벽을 따라 난 순찰 도로. 망루마다 탐조등이 바닥을 비춘다.",
 		"risk": 2,
 		"reward_type": "recon",
 		"hidden": false,

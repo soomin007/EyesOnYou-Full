@@ -2393,7 +2393,7 @@ msgstr "Patrouillenweg"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:466
-msgid "외벽을 따라 난 순찰 도로. 망루마다 경계등이 바닥을 비춘다."
+msgid "외벽을 따라 난 순찰 도로. 망루마다 탐조등이 바닥을 비춘다."
 msgstr "Eine Straße entlang der Außenmauer. Von jedem Wachturm aus tastet ein Suchlicht den Boden ab."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
@@ -5651,7 +5651,7 @@ msgstr "Ich blende den Scharfschützen mit dem Suchscheinwerfer."
 msgid "탐조등으로 저격수의 눈을 비출게요."
 msgstr "Ich leuchte dem Scharfschützen direkt in die Augen."
 
-#: maps/MapsOutskirts.gd:247
+#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:613
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie das Suchlicht, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 
@@ -5666,10 +5666,6 @@ msgstr "Die Schildwachen erwische ich mit dem Turm von hinten."
 #: maps/MapsOutskirts.gd:493
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Von oben fallen ständig Trümmer. Sehen Sie am Boden einen Schatten, gehen Sie dort weg."
-
-#: maps/MapsOutskirts.gd:613
-msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
-msgstr "Erwischt Sie eines der Suchlichter, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 
 #: maps/MapsSubway.gd:238
 msgid "신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오."
