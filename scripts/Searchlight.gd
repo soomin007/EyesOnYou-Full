@@ -9,6 +9,9 @@ extends Node2D
 #
 # 사용: MapData "searchlights" = [{x, y, from_deg, to_deg, period?, len?}]. 각도는 도 단위
 # (0=오른쪽, 90=아래). Stage가 alerted를 받아 증원을 처리한다(막1 = 인간 경비만 계약).
+#
+# 케이블로 조종되는 등은 접속함이 뜯기면 VEIL 이 이어받는다(scripts/cut/CutLight.gd). 그때부터는 잡은 쪽이 held 묶음을 매 틱 적고,
+# 등은 스스로 훑지도 요원을 찾지도 않는다. 아무도 잡지 않은 등은 처음 그대로 움직인다.
 
 signal alerted(player_pos: Vector2)
 
@@ -16,12 +19,20 @@ const HALF_ANGLE: float = 0.15
 const EXPOSE_NEED: float = 0.45
 const ALERT_DUR: float = 2.4
 const COOLDOWN: float = 8.0
+const WARM: Color = Color(1.0, 0.93, 0.72)
 
 var from_ang: float = PI - 0.4
 var to_ang: float = PI + 0.4
 var period: float = 7.0
 var length: float = 950.0
 var pole_h: float = 0.0   # >0이면 하우징 아래 지주를 그린다(지상 경계등 · 외곽 순찰로)
+
+var held: bool = false                   # 다른 쪽이 잡고 있는가
+var lean: float = 0.0                    # 그동안 등이 보는 쪽
+var tint: Color = WARM                   # 빛의 색
+var spread: float = HALF_ANGLE           # 빛살이 퍼지는 반각
+var power: float = 1.0                   # 빛의 세기. 0 이면 꺼져 있다
+var thru: Array[RID] = []                # 빛이 막히지 않고 지나가는 바닥(쇠창살로 된 둥지)
 
 var _t: float = 0.0
 var _exposure: float = 0.0
@@ -45,7 +56,13 @@ func setup(cfg: Dictionary) -> void:
 	_light = Fx.canvas(self, _draw_beam)
 	add_to_group("searchlight")
 
+# 요원을 거의 다 찾았는가(0~1). 이만큼 케이블에 빛이 몰린다.
+func heat() -> float:
+	return 1.0 if _alert_t > 0.0 else clampf(_exposure / EXPOSE_NEED, 0.0, 1.0)
+
 func _current_angle() -> float:
+	if held:
+		return lean
 	# 사인 핑퐁 · 양 끝에서 자연 감속(타이밍 읽기 쉬움).
 	var k: float = 0.5 - 0.5 * cos(TAU * fmod(_t / period, 1.0))
 	return lerpf(from_ang, to_ang, k)
@@ -58,7 +75,9 @@ func _physics_process(delta: float) -> void:
 	_cd = maxf(0.0, _cd - delta)
 	var p: Node = get_tree().get_first_node_in_group("player")
 	var caught: bool = false
-	if p is Node2D and not bool(p.get("clear_protect")):
+	if held:
+		_alert_t = 0.0
+	elif p is Node2D and not bool(p.get("clear_protect")):
 		var rel: Vector2 = (p as Node2D).global_position + Vector2(0.0, -24.0) - global_position
 		if rel.length() < length and absf(angle_difference(rel.angle(), _current_angle())) < HALF_ANGLE:
 			# 발판/바닥이 사이에 있으면 그림자 = 세이프(원웨이 발판도 레이엔 걸린다).
@@ -87,23 +106,23 @@ func _physics_process(delta: float) -> void:
 # 각도 샘플별 도달 거리 갱신 · 빛이 실제로 닿는 곳까지만 그려진다(물리 차폐).
 func _update_fan() -> void:
 	var world := get_world_2d()
-	if world == null:
+	if world == null or power <= 0.0:
 		return
 	var space := world.direct_space_state
 	var ang: float = _current_angle()
 	_fan_r.resize(FAN_RAYS + 1)
 	_fan_top.resize(FAN_RAYS + 1)
 	for i in FAN_RAYS + 1:
-		var a: float = lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, float(i) / float(FAN_RAYS))
+		var a: float = lerpf(ang - spread, ang + spread, float(i) / float(FAN_RAYS))
 		var to: Vector2 = global_position + Vector2.from_angle(a) * length
-		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, to, 1))
+		var hit: Dictionary = space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, to, 1, thru))
 		_fan_r[i] = length if hit.is_empty() else (Vector2(hit.get("position", to)) - global_position).length()
 		_fan_top[i] = 1 if not hit.is_empty() and Vector2(hit.get("normal", Vector2.ZERO)).y < -0.5 else 0
 
 var _light: Node2D = null
 
 func _tint() -> Color:
-	return Color(1.0, 0.40, 0.28) if _alert_t > 0.0 else Color(1.0, 0.93, 0.72)
+	return Color(1.0, 0.40, 0.28) if _alert_t > 0.0 else tint
 
 var _kit: BakedProp = null           # 3D 로 구운 몸(TexLook). 없으면 _draw 가 예전 그림을 그린다
 
@@ -151,9 +170,12 @@ func _draw() -> void:
 
 # 빛 원뿔: 레이마다 실제로 닿는 곳까지만 채운다. 가장자리도 눈에 보여야 하므로(빛 속이 곧 판정이다) 옅게만 풀고 끝선을 남긴다.
 func _draw_beam(ci: Node2D) -> void:
+	if power <= 0.0:
+		return
 	var ang: float = _current_angle()
 	var col: Color = _tint()
-	var base_a: float = 0.26 + 0.16 * clampf(_exposure / EXPOSE_NEED, 0.0, 1.0)
+	var base_a: float = (0.26 + 0.16 * clampf(_exposure / EXPOSE_NEED, 0.0, 1.0)) * power
+	var dim: float = minf(power, 1.0)
 	if _fan_r.size() == FAN_RAYS + 1:
 		var rows: Array[float] = [0.0, 0.16, 0.42, 0.72, 1.0]
 		var pts := PackedVector2Array()
@@ -165,7 +187,7 @@ func _draw_beam(ci: Node2D) -> void:
 		var eye: Vector2 = Depth.eye(self) - global_position
 		for i in FAN_RAYS + 1:
 			var t: float = float(i) / float(FAN_RAYS)
-			var v := Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, t))
+			var v := Vector2.from_angle(lerpf(ang - spread, ang + spread, t))
 			var soft: float = 0.50 + 0.50 * (1.0 - pow(absf(t * 2.0 - 1.0), 2.2))
 			for k in rows.size():
 				var reach: float = _fan_r[i] * rows[k]
@@ -182,7 +204,7 @@ func _draw_beam(ci: Node2D) -> void:
 				var lit: bool = BakedRoom.live == null or (_fan_top[i] == 1 and _fan_top[i + 1] == 1)
 				if lit and near < length - 1.0 and absf(_fan_r[i] - _fan_r[i + 1]) < 40.0:
 					rim.append(v * _fan_r[i])
-					rim.append(Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, float(i + 1) / float(FAN_RAYS))) * _fan_r[i + 1])
+					rim.append(Vector2.from_angle(lerpf(ang - spread, ang + spread, float(i + 1) / float(FAN_RAYS))) * _fan_r[i + 1])
 					lap.append(i)
 		# 구운 방의 바닥과 발판은 요원의 줄보다 앞으로 나와 있다. 빛이 요원의 줄에서 끊기면 바닥 한가운데에 줄이 뜬다.
 		if brow > 0.0:
@@ -196,21 +218,21 @@ func _draw_beam(ci: Node2D) -> void:
 				idx.append_array(PackedInt32Array([o, o + 1, o + 2, o + 1, o + 3, o + 2]))
 		RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
 		if rim.size() >= 2:
-			ci.draw_multiline(rim, Color(col.r, col.g, col.b, 0.50), 2.0)
+			ci.draw_multiline(rim, Color(col.r, col.g, col.b, 0.50 * dim), 2.0)
 		for side in [0, FAN_RAYS]:
 			var e: int = side
-			var ev := Vector2.from_angle(ang - HALF_ANGLE if e == 0 else ang + HALF_ANGLE)
-			ci.draw_line(ev * 14.0, ev * _fan_r[e], Color(col.r, col.g, col.b, 0.10), 2.25, true)
+			var ev := Vector2.from_angle(ang - spread if e == 0 else ang + spread)
+			ci.draw_line(ev * 14.0, ev * _fan_r[e], Color(col.r, col.g, col.b, 0.10 * power), 2.25, true)
 		# 빛 속을 떠도는 먼지
 		for i in 14:
 			var far: float = fposmod(float(i) * 137.0 + _t * (9.0 + float(i % 4) * 4.0), length)
 			var u: float = 0.5 + 0.46 * sin(float(i) * 1.7 + _t * 0.31)
 			if far < _fan_r[int(u * float(FAN_RAYS))] - 6.0:
-				Fx.shape(ci, FxRecipes.K_CORE, Vector2.from_angle(lerpf(ang - HALF_ANGLE, ang + HALF_ANGLE, u)) * far, Vector2.ONE * (1.1 + 0.5 * float(i % 3)),
-					Color(col.r, col.g, col.b, 0.60 * (1.0 - far / length)))
+				Fx.shape(ci, FxRecipes.K_CORE, Vector2.from_angle(lerpf(ang - spread, ang + spread, u)) * far, Vector2.ONE * (1.1 + 0.5 * float(i % 3)),
+					Color(col.r, col.g, col.b, 0.60 * dim * (1.0 - far / length)))
 	# 렌즈
 	var lens: Vector2 = Vector2.from_angle(ang) * 13.0
-	Fx.shape(ci, FxRecipes.K_GLOW, lens + Vector2.from_angle(ang) * 16.0, Vector2(52.0, 52.0), Color(col.r, col.g, col.b, 0.42))
+	Fx.shape(ci, FxRecipes.K_GLOW, lens + Vector2.from_angle(ang) * 16.0, Vector2(52.0, 52.0), Color(col.r, col.g, col.b, 0.42 * power))
 	ci.draw_set_transform(lens, ang, Vector2.ONE)
-	Fx.shape(ci, FxRecipes.K_CORE, Vector2(1.0, 0.0), Vector2(3.5, 12.0), Color(col.r, col.g, col.b, 1.0))
+	Fx.shape(ci, FxRecipes.K_CORE, Vector2(1.0, 0.0), Vector2(3.5, 12.0), Color(col.r, col.g, col.b, dim))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

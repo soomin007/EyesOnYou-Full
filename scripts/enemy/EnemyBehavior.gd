@@ -65,6 +65,13 @@ func setup() -> void:
 func tick(_delta: float) -> void:
 	pass
 
+# 센 불빛이 얼굴에 쏟아지는 동안(Enemy.dazzle) tick 대신 불린다. 하던 공격을 접고 그 자리에서 눈을 가린다.
+func reel(delta: float) -> void:
+	e.apply_gravity(delta)
+	e.velocity.x = 0.0
+	e.flip_visual(e.dir < 0)
+	e.walk()
+
 # 지금 공격을 예고하는 중인가.
 func is_telegraphing() -> bool:
 	return false

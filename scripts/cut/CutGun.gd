@@ -185,6 +185,10 @@ func _shut(e: Enemy) -> bool:
 func keeps_word() -> bool:
 	return first == "" or _nearest(int(StageWaves.KIND_IDS[first])) != null
 
+# 이어받으면 이 포탑이 쏘아 쓰러뜨릴 적인가(CutRoom.covers).
+func covers(e: Enemy) -> bool:
+	return _sees(e)
+
 func _sees(e: Enemy) -> bool:
 	var chest: Vector2 = e.global_position + Vector2(0.0, -28.0)
 	return chest.distance_to(global_position) < REACH and chest.y > global_position.y - 24.0 and _open_to(chest)

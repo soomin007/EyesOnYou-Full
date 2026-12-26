@@ -1263,11 +1263,11 @@ msgstr "结​束​了，​特​工。"
 msgid "수고 많았습니다."
 msgstr "您​辛​苦​了。"
 
-#: Enemy.gd:349
+#: Enemy.gd:366
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "那​台​金​色​的，​不​在​我​的​清​单​上。​既​然​少​见，​解​决​掉​它，​经​验​值​应​该​也​不​少。"
 
-#: Enemy.gd:351
+#: Enemy.gd:368
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "那​枚​徽​章​不​是​这​座​设​施​的。​这​个​敌​人​听​的​是​别​处​的​命​令。​请​小​心。"
 
@@ -5447,27 +5447,27 @@ msgstr "好​的。​炮​塔​和​列​车，​我​不​碰。"
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "起​初，​我​也​只​管​着​一​列​车。"
 
-#: cut/CutRoom.gd:40
+#: cut/CutRoom.gd:44
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "您​在​地​铁​站​交​给​了​我，​所​以​那​座​炮​塔​由​我​来​控​制。​我​掩​护​您。"
 
-#: cut/CutRoom.gd:40
+#: cut/CutRoom.gd:44
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "您​在​地​铁​站​交​给​我​了，​那​座​炮​塔​就​由​我​来​控​制。​我​来​掩​护​您。"
 
-#: cut/CutRoom.gd:41
+#: cut/CutRoom.gd:45
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "您​在​地​铁​站​切​断​了​接​线​箱，​所​以​谁​都​无​法​控​制​那​座​炮​塔。"
 
-#: cut/CutRoom.gd:41
+#: cut/CutRoom.gd:45
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "您​在​地​铁​站​把​接​线​箱​切​断​了，​那​座​炮​塔​谁​也​控​制​不​了​了。"
 
-#: enemy/ShieldBehavior.gd:209
+#: enemy/ShieldBehavior.gd:217
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "爆​炸​对​那​台​盾​卫​没​用。​绕​到​背​后​开​火。"
 
-#: enemy/ShieldBehavior.gd:233
+#: enemy/ShieldBehavior.gd:241
 msgid "무효"
 msgstr "无​效"
 
@@ -5587,15 +5587,31 @@ msgstr "看​到​闪​着​红​色​噪​点​的​守​卫，​请
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "闸​门​前​有​黄​线。​只​要​清​掉​线​内​的​守​卫，​门​就​会​开。"
 
+#: maps/MapsGarage.gd:70
+msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다."
+msgstr "打​掉​那​个​接​线​箱，​我​就​能​再​把​灯​关​掉。"
+
+#: maps/MapsGarage.gd:70
+msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요."
+msgstr "打​掉​那​个​接​线​箱，​我​就​能​再​关​灯。"
+
+#: maps/MapsGarage.gd:71
+msgid "불을 끄겠습니다."
+msgstr "现​在​关​灯。"
+
+#: maps/MapsGarage.gd:71
+msgid "불을 끌게요."
+msgstr "我​关​灯​了。"
+
 #: maps/MapsHazard.gd:237
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "开​门​的​拉​杆​就​在​那​个​平​台​上。​请​上​去​拉​下​它。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "那​座​炮​塔​由​电​缆​控​制。​请​射​击​它​下​面​的​接​线​箱。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "那​座​炮​塔​是​用​电​缆​控​制​的。​打​它​下​面​的​接​线​箱。"
 
@@ -5619,23 +5635,39 @@ msgstr "炮​塔​由​我​接​管​了。​我​来​解​决​对
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "炮​塔​归​我​管​了。​对​面​的​狙​击​手​交​给​我。"
 
-#: maps/MapsOutskirts.gd:231
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
+msgstr "探​照​灯​也​由​电​缆​控​制。​请​射​击​那​个​接​线​箱。"
+
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
+msgstr "探​照​灯​也​是​用​电​缆​控​制​的。​打​那​个​接​线​箱。"
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+msgid "탐조등으로 저격수의 눈을 비추겠습니다."
+msgstr "我​用​探​照​灯​照​狙​击​手​的​眼​睛。"
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+msgid "탐조등으로 저격수의 눈을 비출게요."
+msgstr "我​把​探​照​灯​对​准​狙​击​手​的​眼​睛。"
+
+#: maps/MapsOutskirts.gd:247
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "被​探​照​灯​照​到，​守​卫​就​会​过​来。​光​照​过​来​时，​就​躲​到​平​台​下​面。"
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "我​用​炮​塔​射​击​盾​卫​的​背​后。"
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "盾​卫​的​背​后，​我​用​炮​塔​来​打。"
 
-#: maps/MapsOutskirts.gd:483
+#: maps/MapsOutskirts.gd:493
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "上​面​不​停​有​碎​块​掉​下​来。​地​上​出​现​影​子，​就​离​开​那​里。"
 
-#: maps/MapsOutskirts.gd:589
+#: maps/MapsOutskirts.gd:613
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "被​警​戒​灯​照​到，​守​卫​就​会​过​来。​光​照​过​来​时，​就​躲​到​平​台​下​面。"
 
@@ -5672,32 +5704,32 @@ msgid "앞에 있는 레버를 당기면 잠긴 문이 열립니다."
 msgstr "拉​下​前​面​的​拉​杆，​锁​着​的​门​就​会​打​开。"
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:51
+#: night/NightAlarm.gd:53
 msgid "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다."
 msgstr "守​卫​正​在​用​无​线​电​呼​叫。​趁​还​没​说​完​击​败​它，​增​援​就​不​会​来。"
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:113
+#: night/NightAlarm.gd:123
 msgid "들켰습니다. 5초만 버티십시오. 제가 불을 다시 끄겠습니다."
 msgstr "您​被​发​现​了。​请​撑​住​5​秒。​我​会​重​新​关​灯。"
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:114
+#: night/NightAlarm.gd:124
 msgid "들켰습니다. 10초만 버티십시오. 제가 불을 다시 끄겠습니다."
 msgstr "您​被​发​现​了。​请​撑​住​10​秒。​我​会​重​新​关​灯。"
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:143
+#: night/NightAlarm.gd:153
 msgid "밝으면 방탄조끼의 틈이 보입니다. 이제 앞에서 쏘아도 한 발이면 됩니다."
 msgstr "灯​亮​时​能​看​见​防​弹​背​心​的​缝​隙。​现​在​从​正​面​射​击，​一​枪​就​够。"
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:173
+#: night/NightAlarm.gd:171
 msgid "불을 껐습니다. 지금 그 자리를 벗어나십시오."
 msgstr "灯​已​关​闭。​请​立​刻​离​开​原​地。"
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:211
+#: night/NightAlarm.gd:225
 msgid "VEIL이 불을 끄는 중"
 msgstr "VEIL​正​在​关​灯"
 
@@ -6727,62 +6759,62 @@ msgid "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 �
 msgstr "闸​门​只​在​扫​描​光​束​经​过​时​才​开。​跟​在​光​束​后​面​过​去​吧。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:279
+#: stage/StageNight.gd:281
 msgid "다시 연결됐습니다. 이제 보입니다."
 msgstr "连​接​已​恢​复。​现​在​能​看​见​了。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:290
+#: stage/StageNight.gd:292
 msgid "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오."
 msgstr "前​方​有​干​扰​器。​一​旦​靠​近，​与​我​的​连​接​就​会​中​断。​请​先​摧​毁​它。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:452
+#: stage/StageNight.gd:466
 msgid "보입니다. 이제 겨눌 수 있습니다."
 msgstr "看​见​了。​现​在​可​以​瞄​准。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:501
+#: stage/StageNight.gd:515
 msgid "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다."
 msgstr "另​一​名​守​卫​发​现​了​倒​下​的​守​卫。​它​很​快​会​搜​查​那​一​带。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:522
+#: stage/StageNight.gd:536
 msgid "저 윤곽은 제가 그린 것이 아닙니다."
 msgstr "那​道​线​不​是​我​画​的。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:548
+#: stage/StageNight.gd:562
 msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주십시오."
 msgstr "门​由​我​来​开。​开​启​期​间，​请​警​戒​周​围。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:704
+#: stage/StageNight.gd:718
 msgid "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다."
 msgstr "防​弹​背​心​能​挡​住​正​面​射​来​的​子​弹。​从​背​后​射​击，​一​枪​即​倒。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:873
+#: stage/StageNight.gd:887
 msgid "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
 msgstr "守​卫​正​背​对​这​边。​贴​身​射​击，​不​会​有​人​听​见。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1011
+#: stage/StageNight.gd:1029
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
 msgstr "守​卫​听​到​声​响，​正​过​来​查​看。​请​离​开​原​位。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1014
+#: stage/StageNight.gd:1032
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "射​击​那​个​屏​幕，​周​围​会​变​暗。​但​会​发​出​破​碎​声。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1016
+#: stage/StageNight.gd:1034
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "射​击​那​个​灯，​周​围​会​变​暗。​但​会​发​出​破​碎​声。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1018
+#: stage/StageNight.gd:1036
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
 msgstr "能​听​到​脚​步​声，​但​我​看​不​到。​请​用​手​电​照​过​去。"
 

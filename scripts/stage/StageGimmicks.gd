@@ -131,7 +131,9 @@ func _on_searchlight_alert(ppos: Vector2) -> void:
 		# 위압감 재작업(사용자 2026-08-17 "파밍용 졸개라 오히려 좋아") · 진압 경비 = 무보상 고지.
 		host.subtitles.tell(VeilDialogue.banded("불빛에 걸렸습니다. 경비가 더 옵니다. 잡아도 얻는 게 없으니 불빛부터 피하십시오.", "불빛에 걸려서 경비가 더 와요. 잡아도 얻는 게 없으니까 불빛부터 피하세요."), 3.8, null, {"first": true, "topic": "light_caught"})
 	# 앞서 온 경비가 살아 있으면 더 보내지 않는다. 좁은 발판에서 방패 둘 사이에 끼면 빠져나갈 길이 없다.
-	if _searchlight_reinforced >= 2 or (is_instance_valid(_searchlight_guard) and _searchlight_guard.get("dead") != true):
+	# 한 방에 둘까지 오고, VEIL 이 등을 이어받으면(CutLight) 하나까지만 온다.
+	var most: int = 1 if host.get_tree().get_first_node_in_group("cut_light") != null else 2
+	if _searchlight_reinforced >= most or (is_instance_valid(_searchlight_guard) and _searchlight_guard.get("dead") != true):
 		return
 	_searchlight_reinforced += 1
 	# 증원 지점 · 플레이어보다 살짝 위의 넓은 발판(내려오며 압박 = 등반 저지 문법).

@@ -1263,11 +1263,11 @@ msgstr "Se acabó, agente."
 msgid "수고 많았습니다."
 msgstr "Hizo un buen trabajo."
 
-#: Enemy.gd:349
+#: Enemy.gd:366
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "Ese modelo dorado no está en mi lista. Si es tan raro, abatirlo debería dar mucha experiencia."
 
-#: Enemy.gd:351
+#: Enemy.gd:368
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "Esa insignia no es de esta instalación. El que la lleva recibe órdenes de otra parte. Tenga cuidado."
 
@@ -5447,27 +5447,27 @@ msgstr "De acuerdo. No me meteré con las torretas ni con los trenes."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "Yo también empecé con un solo tren."
 
-#: cut/CutRoom.gd:40
+#: cut/CutRoom.gd:44
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "Como me confió en la estación, esa torreta la manejo yo. Le cubro."
 
-#: cut/CutRoom.gd:40
+#: cut/CutRoom.gd:44
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "Me lo confió en la estación, así que de esa torreta me encargo yo. Yo le cubro."
 
-#: cut/CutRoom.gd:41
+#: cut/CutRoom.gd:45
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "Cortó la caja de conexiones en la estación, así que nadie puede controlar esa torreta."
 
-#: cut/CutRoom.gd:41
+#: cut/CutRoom.gd:45
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "Como cortó la caja en la estación, esa torreta ya no la controla nadie."
 
-#: enemy/ShieldBehavior.gd:209
+#: enemy/ShieldBehavior.gd:217
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "A ese guardia con escudo no le afectan las explosiones. Dispárele por la espalda."
 
-#: enemy/ShieldBehavior.gd:233
+#: enemy/ShieldBehavior.gd:241
 msgid "무효"
 msgstr "Inmune"
 
@@ -5587,15 +5587,31 @@ msgstr "Si ve un guardia con interferencias rojas, cuidado. No es lo que parece.
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "Delante de la puerta hay unas líneas amarillas. Elimine a los guardias que estén entre ellas y se abrirá."
 
+#: maps/MapsGarage.gd:70
+msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다."
+msgstr "Si dispara a esa caja, podré volver a apagar las luces."
+
+#: maps/MapsGarage.gd:70
+msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요."
+msgstr "Dispárele a esa caja y vuelvo a apagar las luces."
+
+#: maps/MapsGarage.gd:71
+msgid "불을 끄겠습니다."
+msgstr "Apago las luces."
+
+#: maps/MapsGarage.gd:71
+msgid "불을 끌게요."
+msgstr "Voy a apagar las luces."
+
 #: maps/MapsHazard.gd:237
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "La palanca de la puerta está en esa plataforma. Suba y tire de ella."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "Esa torreta se controla por cable. Dispare a la caja de conexiones que cuelga debajo."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "Esa torreta va por cable. Dispárele a la caja que cuelga debajo."
 
@@ -5619,23 +5635,39 @@ msgstr "Tengo el control de la torreta. Voy a abatir al francotirador de enfrent
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "Ya tengo la torreta. Del francotirador de enfrente me encargo yo."
 
-#: maps/MapsOutskirts.gd:231
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
+msgstr "El reflector también se controla por cable. Dispare a esa caja."
+
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
+msgstr "El reflector también va por cable. Dispárele a esa caja."
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+msgid "탐조등으로 저격수의 눈을 비추겠습니다."
+msgstr "Voy a deslumbrar al francotirador con el reflector."
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+msgid "탐조등으로 저격수의 눈을 비출게요."
+msgstr "Le pongo el reflector en los ojos al francotirador."
+
+#: maps/MapsOutskirts.gd:247
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si le enfoca el reflector, vendrán los guardias. Cuando venga la luz, escóndase bajo una plataforma."
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "Voy a disparar a los guardias con escudo por la espalda con la torreta."
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "A los del escudo les doy yo por la espalda con la torreta."
 
-#: maps/MapsOutskirts.gd:483
+#: maps/MapsOutskirts.gd:493
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "No dejan de caer escombros. Si ve una sombra en el suelo, quítese de ahí."
 
-#: maps/MapsOutskirts.gd:589
+#: maps/MapsOutskirts.gd:613
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si le enfoca un reflector, vendrán los guardias. Cuando venga la luz, escóndase bajo una plataforma."
 
@@ -5672,32 +5704,32 @@ msgid "앞에 있는 레버를 당기면 잠긴 문이 열립니다."
 msgstr "Con la palanca de ahí delante se abre la puerta bloqueada."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:51
+#: night/NightAlarm.gd:53
 msgid "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다."
 msgstr "El guardia está llamando por radio. Abátalo antes de que termine y no habrá refuerzos."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:113
+#: night/NightAlarm.gd:123
 msgid "들켰습니다. 5초만 버티십시오. 제가 불을 다시 끄겠습니다."
 msgstr "Le han visto. Aguante 5 segundos. Volveré a apagar las luces."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:114
+#: night/NightAlarm.gd:124
 msgid "들켰습니다. 10초만 버티십시오. 제가 불을 다시 끄겠습니다."
 msgstr "Le han visto. Aguante 10 segundos. Volveré a apagar las luces."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:143
+#: night/NightAlarm.gd:153
 msgid "밝으면 방탄조끼의 틈이 보입니다. 이제 앞에서 쏘아도 한 발이면 됩니다."
 msgstr "Con luz se ven los huecos del chaleco. Ahora basta un disparo, incluso de frente."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:173
+#: night/NightAlarm.gd:171
 msgid "불을 껐습니다. 지금 그 자리를 벗어나십시오."
 msgstr "Luces apagadas. Salga de ahí ahora."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:211
+#: night/NightAlarm.gd:225
 msgid "VEIL이 불을 끄는 중"
 msgstr "VEIL apaga las luces"
 
@@ -6727,62 +6759,62 @@ msgid "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 �
 msgstr "La puerta solo se abre al pasar el haz del escáner. Vaya detrás y cruce."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:279
+#: stage/StageNight.gd:281
 msgid "다시 연결됐습니다. 이제 보입니다."
 msgstr "Conexión restablecida. Ya puedo ver."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:290
+#: stage/StageNight.gd:292
 msgid "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오."
 msgstr "Hay un inhibidor más adelante. Si se acerca, perderemos la conexión. Destrúyalo primero."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:452
+#: stage/StageNight.gd:466
 msgid "보입니다. 이제 겨눌 수 있습니다."
 msgstr "Lo veo. Ya puedo apuntar."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:501
+#: stage/StageNight.gd:515
 msgid "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다."
 msgstr "Otro guardia ha encontrado al caído. Pronto registrará la zona."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:522
+#: stage/StageNight.gd:536
 msgid "저 윤곽은 제가 그린 것이 아닙니다."
 msgstr "Ese contorno no lo he dibujado yo."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:548
+#: stage/StageNight.gd:562
 msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주십시오."
 msgstr "Yo abriré la puerta. Vigile los alrededores mientras se abre."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:704
+#: stage/StageNight.gd:718
 msgid "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다."
 msgstr "El chaleco detiene las balas de frente. Por la espalda, cae de un disparo."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:873
+#: stage/StageNight.gd:887
 msgid "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
 msgstr "El guardia le da la espalda. Dispare a quemarropa y nadie lo oirá."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1011
+#: stage/StageNight.gd:1029
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
 msgstr "El guardia ha oído un ruido y viene a comprobarlo. Apártese de ahí."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1014
+#: stage/StageNight.gd:1032
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Si dispara a esa pantalla, quedará a oscuras. Pero hará ruido al romperse."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1016
+#: stage/StageNight.gd:1034
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Si dispara a esa lámpara, quedará a oscuras. Pero hará ruido al romperse."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1018
+#: stage/StageNight.gd:1036
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
 msgstr "Oigo pasos, pero no logro verlo. Ilumínelo con la linterna."
 

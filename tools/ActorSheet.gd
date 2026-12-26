@@ -26,6 +26,7 @@ class Puppet extends Node2D:
 	# 적의 종류별 행동이 들고 있는 것. 표에서는 인형이 행동 객체 노릇까지 한다.
 	var behavior: Object = null
 	var id: String = ""
+	var flies: bool = false
 	var state_timer: float = 0.0
 	var shots: int = 0
 	var crouching: bool = false
@@ -34,6 +35,8 @@ class Puppet extends Node2D:
 	var gaze: float = 0.0
 	var startled: bool = false
 	var alert: bool = false
+	var glared: bool = false
+	var reels: bool = false
 	var elite: bool = false
 	var shiny: bool = false
 	var harmless: bool = false
@@ -84,6 +87,9 @@ class Puppet extends Node2D:
 
 	func is_on_floor() -> bool:
 		return ground
+
+	func turn() -> int:
+		return 0
 
 const DT: float = 1.0 / 60.0
 
@@ -441,6 +447,16 @@ func _poses(job: String) -> Array:
 			var qs := {"make": "rival_socket", "box": Vector2(44.0, 44.0), "tall": 236.0}
 			return [_with(qa, [[60, {}]]), _with(qa, [[60, {"powered": false}]]), _with(qa, [[60, {}], [30, {"_collapsed": true}]]), _with(qa, [[60, {}], [120, {"_collapsed": true}]]),
 					_with(qs, [[60, {}]]), _with(qs, [[60, {}], [80, {"_collapsed": true}]])]
+		"dazzled":      # 탐조등을 얼굴에 받은 적. 서 있다가, 겨누다가, 방패를 세우고 있다가 눈을 가린다
+			var lit := {"glared": true, "reels": true}
+			return [
+				{"make": "build_sniper", "type": 1, "script": [[40, {}], [40, lit]]},
+				{"make": "build_sniper", "type": 1, "elite": true, "script": [[40, {}], [90, lit]]},
+				{"make": "build_patrol", "script": [[40, {"alert": true}], [40, lit]]},
+				{"make": "build_shield", "type": 4, "dx": -4.0, "script": [[40, {}]]},
+				{"make": "build_shield", "type": 4, "dx": -4.0, "script": [[40, {"alert": true}], [6, lit.merged({"state": 3})]]},
+				{"make": "build_shield", "type": 4, "dx": -4.0, "script": [[40, {"alert": true}], [40, lit.merged({"state": 3})]]},
+			]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
 			return [
