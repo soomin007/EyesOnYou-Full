@@ -11,7 +11,8 @@ extends CutRoom
 #
 # 열차는 막 1에서 정한 대로다. 맡겼으면 VEIL 이 불을 켜고 선로의 문을 열어 준다. 끊었으면 승강장 끝의 레버를 요원이 당긴다.
 # 지붕에 올라타면 열차가 굴로 들어가고, 달리는 채로 화면이 어두워지며 스테이지가 끝난다.
-# 두 막에서 모두 맡긴 사람에게는 굴에서 옛 VEIL 의 빛이 다시 찾아와 한마디 한다(CutGhost).
+# 굴의 유리창 너머로 막 3의 서버실이 지나가는 동안 한마디를 듣는다. 두 막에서 모두 맡긴 사람에게는 옛 VEIL 의 빛이 다시 찾아와 말한다(CutGhost).
+# 그 밖에는 VEIL 이 말한다. 장치를 맡겨 준 사람에게는 떠오른 것을 먼저 말하고, 끊은 사람에게는 말하지 않은 것이 있다고만 한다.
 
 const CEILING: float = CutLine.CEILING
 const DECK: Vector3 = Vector3(1120.0, 1800.0, 336.0)     # 승강장의 왼쪽 끝과 오른쪽 끝, 그리고 윗면
@@ -26,6 +27,9 @@ const LAMPS: Array[float] = [1590.0, 1830.0, 2090.0, 2370.0, 2640.0]
 const SURGE_V: float = 900.0                             # 하늘빛이 천장을 따라 번지는 빠르기
 const LEAD: float = 250.0                                # 달리는 동안 카메라가 앞을 더 보여 주는 거리
 const STUCK: float = 4.0                                 # 할 일을 앞에 두고 이만큼 머물면 VEIL 이 거든다
+const PANE: float = 2700.0                               # 요원이 여기까지 오면 굴의 유리창이 화면에 들어온다. VEIL 은 그때 말한다
+const TALK: float = 3.4                                  # 말할 차례가 오지 않더라도 그 뒤로 이만큼 달리면 스테이지가 끝난다
+const HEARD: float = 1.3                                 # 말이 이만큼 남으면 끝내기 시작한다. 남은 말은 어두워지는 동안 마저 보인다
 const KINDS: Array = ["steam", "spark", "weight"]        # 이 막의 끝에서 맡기거나 끊는 장치
 # 승강장 앞에 세우는 장치와 그 자리. 만드는 이는 CutRoom.makers 이다
 const SHOWN: Array = [["steam", Vector2(700.0, 420.0)], ["spark", Vector2(860.0, 420.0)], ["weight", Vector2(1020.0, 420.0)]]
@@ -39,6 +43,8 @@ const LINES: Dictionary = {
 	"dock_last": ["알겠습니다. 여기 장치에도 손대지 않겠습니다.", "알겠어요. 여기 장치에도 손대지 않을게요.", 2.8],
 	"dock_lever": ["저 열차는 제가 움직일 수 없습니다. 레버를 당기십시오.", "저 열차는 제가 움직일 수 없어요. 레버를 당기세요.", 3.0],
 	"dock_board": ["열차가 떠날 준비를 마쳤습니다. 지붕에 올라타십시오.", "열차가 떠날 준비를 마쳤어요. 지붕에 올라타세요.", 3.0],
+	"dock_known": ["저 서버실은 처음 봅니다. 그런데 처음 온 곳 같지가 않습니다.", "저 서버실은 처음 봐요. 그런데 처음 온 곳 같지가 않네요.", 3.6],
+	"dock_untold": ["저 서버실에 대해 아직 보고하지 않은 것이 있습니다. 확실해지면 말씀드리겠습니다.", "저 서버실에 대해 아직 말씀드리지 않은 게 있어요. 확실해지면 말씀드릴게요.", 4.0],
 	"dock_ghost": ["저도 열차 다음에 증기와 전기를 맡았습니다.", "저도 열차 다음에 증기와 전기를 맡았습니다.", 3.4],      # 옛 VEIL 의 말. 말투는 요원과의 사이를 따르지 않는다
 }
 
@@ -55,6 +61,8 @@ var _surge: float = INF                  # 번지는 하늘빛의 자리
 var _after: float = 0.0                  # 정한 뒤 흐른 시간
 var _stuck: float = 0.0
 var _rode: float = 0.0                   # 떠난 뒤 흐른 시간
+var _talk: float = 0.0                   # 유리창이 보이고부터 흐른 시간
+var _heard: bool = false                 # VEIL 이 그 말을 시작했다
 var _lead: float = 0.0
 var _asked: Dictionary = {}
 var _glow: Node2D = null
@@ -126,7 +134,7 @@ func run(delta: float) -> void:
 			_ready_train(p, delta)
 		RODE:
 			_rode += delta
-			_leave()
+			_leave(delta)
 	_look_ahead(delta)
 	_shine(delta)
 
@@ -230,14 +238,20 @@ func on_depart() -> void:
 	SfxPlayer.play("train_go")
 	quake(4.0, 0.4)
 
-# 굴에 들어서면 스테이지가 끝난다. 두 막에서 모두 맡긴 사람은 옛 VEIL 의 말을 다 들은 다음이다.
-func _leave() -> void:
-	if agent().global_position.x < MOUTH + 120.0:
-		return
+# 굴에 들어서면 스테이지가 끝난다. 달리는 동안의 말을 다 들은 다음이다.
+func _leave(delta: float) -> void:
+	var x: float = agent().global_position.x
+	var rail: int = int(GameState.held.get("train", 0))
 	var kept: bool = relay != null and not relay.box.done
-	if kept and int(GameState.held.get("train", 0)) == 1:
-		ghost.come()
-	if ghost.left > CutGhost.HEARD:
+	if kept and rail == 1:
+		if x > MOUTH + 120.0:
+			ghost.come()
+	elif x > PANE:
+		_say("dock_known" if kept or (relay == null and rail == 1) else "dock_untold", null, {"again": true, "first": true, "wait": 1.5, "then": func() -> void: _heard = true})
+		_talk += delta
+		if _talk < TALK and (not _heard or host.subtitles.wait_left(false) > HEARD):
+			return
+	if x < MOUTH + 120.0 or ghost.left > CutGhost.HEARD:
 		return
 	if relay != null:
 		CutRelay.settle(mine if kept else KINDS, not kept)

@@ -4040,6 +4040,21 @@ func _dock_case() -> void:
 	_check("새 판에는 빼앗은 장치가 없다", GameState.taken.is_empty() and GameState.dock_from == "")
 	RunStore.restore_run_state(cf, "run")
 	_check("저장한 판을 이으면 빼앗은 장치가 그대로다", GameState.taken == ["steam", "weight"], str(GameState.taken))
+	# 막 3의 첫 브리핑은 승강장에서 정한 것을 두고 말한다. 정한 것이 없거나 스토리 모드이면 여느 브리핑이다.
+	var said: Dictionary = {}
+	for rail in [1, 2]:
+		for dock in [0, 1, 2]:
+			GameState.start_main_game()
+			GameState.hold(["gun", "train"], rail)
+			GameState.hold(["steam", "weight"], dock)
+			GameState.current_stage = 6
+			var usual: Array = VeilDialogue._resolve_band_cell(VeilDialogue.BRIEFINGS_BY_BAND, GameState.veil_register_band(), 6)
+			var line: String = VeilDialogue.get_briefing(6)
+			said["%d%d" % [rail, dock]] = "" if usual.has(line) else line
+			if dock > 0 and VeilDialogue.get_briefing(7) == line:
+				said["7"] = line
+	_check("막 3의 첫 브리핑이 맡긴 것과 끊은 것에 따라 다르다", said["10"] == "" and said["20"] == "" and said["11"] != "" and said["12"] != "" \
+		and said["11"] != said["12"] and said["21"] != said["11"] and said["21"] != said["12"] and said["12"] == said["22"] and not said.has("7"), str(said))
 	GameState.start_main_game()
 
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.

@@ -201,8 +201,10 @@ func _refresh_hud() -> void:
 static var _named: PackedStringArray = PackedStringArray(["", ""])   # 마지막으로 찾은 경로와 그 이름
 
 static func route_name() -> String:
-	if _named[0] != GameState.current_route_id:
-		_named = PackedStringArray([GameState.current_route_id, RouteData.place_name(GameState.current_route_id)])
+	# 승강장에서 열차가 떠나면 스테이지는 지나온 장소의 것으로 셈하지만, 화면이 어두워질 때까지 보이는 곳은 승강장이다.
+	var rid: String = GameState.DOCK if GameState.dock_from != "" else GameState.current_route_id
+	if _named[0] != rid:
+		_named = PackedStringArray([rid, RouteData.place_name(rid)])
 	return _named[1]
 
 # 잠금 컷씬 뒤의 맥동을 멈춘다(StageRivalMarks 의 타이머가 부른다).

@@ -241,6 +241,13 @@ func leave_dock() -> void:
 	if dock_from != "":
 		current_route_id = dock_from
 
+# 승강장의 접속함에서 정한 것. 1 맡겼다, 2 끊었다, 0 맡길 장치가 없었다.
+func dock_choice() -> int:
+	for d in ["steam", "spark", "weight"]:
+		if held.has(d):
+			return int(held[d])
+	return 0
+
 # 이 방의 문 너머에 이어지는 방 [장소, 몇 번째 방]. 스테이지의 마지막 방이면 빈 배열이다.
 func room_ahead() -> Array:
 	if current_segment + 1 < MapData.segment_count(current_route_id):

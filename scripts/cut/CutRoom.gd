@@ -138,7 +138,8 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 
 func on_taken(what: Node2D) -> void:
 	var one: Dictionary = _of.get(what.get("box"), {})
-	GameState.take(str(one.get("what", "")))
+	var place: String = RouteData.device_of(GameState.current_route_id)       # 카드에 적힌 이름으로 센다. 한 장소에서 끊는 것의 모습은 여럿일 수 있다(증기와 뜨거운 물)
+	GameState.take(place if place != "" else str(one.get("what", "")))
 	if not what.has_method("keeps_word") or what.call("keeps_word"):
 		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
 	for c: Array in one.get("crowd", []):
