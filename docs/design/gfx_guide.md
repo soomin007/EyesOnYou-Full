@@ -886,7 +886,7 @@ for x in [420.0, 1290.0, 1850.0, 2430.0, 2880.0, 3290.0]: st.shade_lamp(Vector3(
 | `bank(x0, w, y0, y1, z, 밝기 여섯, 종류 여섯, {big, flip, power, halo, feeds})`, `monitor(네모, z, 종류, 밝기, 세기)` | 화면 여섯이 모인 한 벌, 화면 하나. 밝기가 0이면 꺼진 유리이고, `bank`에서 음수면 화면을 떼어 낸 자리다 |
 | `console(x0, x1, 바닥, z, {legs, sets, keys})`, `seat(x, 바닥, z, 돌린 각도)` | 조작대, 바퀴 달린 의자 |
 | `casement(x0, x1, y0, y1, z, 세로 살들, 가로 살들)` | 벽에 뚫은 긴 창의 틀. 벽에 뚫을 네모를 돌려준다 |
-| `iris(x, y, z, r, 벽, {plates, step, gap, glow, core, line, out, rams})`, `plug(x, y, z, r)`, `hoop(x, y, z, 바깥, 안쪽, 두께, 색)` | 둥근 검증 게이트, 빼내어 옆으로 굴려 놓은 문짝, 앞을 보는 둥근 테 |
+| `iris(x, y, z, r, 벽, {plates, step, gap, glow, core, line, out, rams})`, `grille(x, y, z, r, 기운 각도)`, `plug(x, y, z, r)`, `hoop(x, y, z, 바깥, 안쪽, 두께, 색)` | 둥근 검증 게이트, 구멍을 막은 쇠창살, 빼내어 옆으로 굴려 놓은 문짝, 앞을 보는 둥근 테. 갈 수 없는 게이트는 `glow`와 `core`와 `line`을 0으로 두어 불을 끄고 창살로 막는다. 배경의 환한 구멍은 진짜 문보다 문처럼 보인다 |
 | `lining(x0, x1, z, 줄들)`, `tiles(바닥 번호, map, 뒤, 앞, 이음매들, 가로 이음매들, 바람구멍들)` | 볼트가 보이지 않는 마감판, 이중 바닥의 이음매와 바람구멍 |
 | `gondola(x0, x1, y, 천장, 막대의 x들)`, `hooks(x0, x1, y, 천장)`, `drive_deck(x0, x1, y, [왼쪽 천장, 오른쪽 천장])` | 발판 셋. 화면을 갈아 끼우는 점검대, 천장의 덕트에서 내려온 띠쇠가 든 판, 게이트를 움직이는 기계의 덮개 |
 | `under_tiles(map, 등, 채움 빛, {feet, tray, lines, lamps})`, `batteries(map, 등, 채움 빛, {racks, piers, lamps})`, `gearway(map, 등, 채움 빛, {motor, shaft, rests, gears, piers, lamps})` | 바닥 밑 셋. 전선이 지나는 낮은 틈, 축전지를 쌓은 방, 문짝을 굴리는 전동기와 긴 축 |

@@ -49,7 +49,7 @@ const FILES: Dictionary = {
 	"rooms/condenser_2": [1048184, "c1a6bcee"],
 	"rooms/control_corridor_0": [537168, "72b90705"],
 	"rooms/control_corridor_1": [899338, "ff1e2f54"],
-	"rooms/control_corridor_2": [598272, "fd47898c"],
+	"rooms/control_corridor_2": [626530, "026f9428"],
 	"rooms/cooling_0": [1411460, "0beb8165"],
 	"rooms/cooling_1": [1671350, "5b36a34b"],
 	"rooms/cooling_2": [1505256, "05dd7f3c"],
