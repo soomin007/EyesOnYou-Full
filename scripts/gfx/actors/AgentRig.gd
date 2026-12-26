@@ -40,6 +40,11 @@ var _feel: PhysicsRayQueryParameters2D = null
 var _run: float = 0.0
 var _land: float = 0.0
 var _hop: float = 0.0
+var _rise: float = 0.0               # 그림이 따라가는 세로 빠르기. 위가 음수다
+var _drift: float = 0.0              # 그림이 따라가는 앞쪽 빠르기. 맞고 뒤로 밀려나면 음수다
+var _reach: float = 0.0              # 곧 닿을 바닥으로 두 발을 뻗은 정도
+var _gap: float = 0.0                # 발밑의 바닥까지 남은 거리
+var _below: PhysicsRayQueryParameters2D = null
 var _land_t: float = 9.0
 var _land_k: float = 0.0
 var _flip: float = 0.0               # 두 번째 도약의 공중제비. 0 에서 1 까지 한 바퀴다
@@ -118,10 +123,6 @@ func _init() -> void:
 	_glide_pose.head = 0.02
 	_glide_pose.nod = Vector2(1.6, 0.8)
 	_glide_pose.pel = 0.60
-	_glide_pose.ff = Vector2(-4.0, -6.0)
-	_glide_pose.fa = 0.95
-	_glide_pose.bf = Vector2(-11.0, -9.0)
-	_glide_pose.ba = 1.25
 	_glide_pose.gun = Vector2(6.4, 7.4)
 	_glide_pose.ga = 0.30
 	_glide_pose.off = Vector2(4.0, 8.0)
@@ -668,9 +669,12 @@ func _pose(dt: float) -> void:
 
 	_stand_pose()
 	stand_on_stairs(_g)
-	_run = ease_to(_run, clampf(speed / 150.0, 0.0, 1.0) if ground else 0.0, 20.0, dt)
-	if ground:
-		stride_between(_g, _low, moved, run_stride, stalk_stride, _run)
+	# 땅을 막 떠난 동안에는 달리던 발을 그대로 두고 공중의 자세로 넘어간다. 선 자세로 되돌리면 끌어 올리던 무릎이 한 번 떨어진다.
+	var leaving: bool = not ground and _air < 0.97
+	if not leaving:
+		_run = ease_to(_run, clampf(speed / 150.0, 0.0, 1.0) if ground else 0.0, 20.0, dt)
+	if ground or leaving:
+		stride_between(_g, _low, moved if ground else 0.0, run_stride, stalk_stride, _run)
 	var ahead: float = fore(speed > 30.0, run_stride, fwd, dt)
 	if _run > 0.01:
 		_run_pose(_run * (1.0 - _low), ahead)
@@ -678,17 +682,17 @@ func _pose(dt: float) -> void:
 
 	st.copy(_g)
 	if _air > 0.002:
-		_air_pose(v, speed)
+		_air_pose()
 		st.toward(_a, _air)
-	st.toward(_glide_pose, _glide)
-	if _low > 0.0:
-		# 떠서 쏠 때도 윗몸은 땅에서와 같다. 몸을 움츠려 총구를 낮춘다.
-		var off_floor: float = maxf(_air, _glide)
-		st.lean = lerpf(st.lean, _fire_pose.lean - 0.06 * _air + 0.10 * _glide, _low * off_floor)
-		st.head = lerpf(st.head, _fire_pose.head, _low * off_floor)
-		st.turn = lerpf(st.turn, _fire_pose.turn, _low * off_floor)
-		st.drop = lerpf(st.drop, _fire_pose.drop, _low * off_floor)
-		st.hip.y += 4.4 * _low * off_floor
+		if _glide > 0.0:
+			_glide_legs()
+			st.toward(_glide_pose, _glide * _air)
+		# 떠서 쏠 때도 윗몸은 땅에서와 같다. 골반을 낮춰 총구를 낮추되 다리는 떠 있는 모양 그대로다.
+		var held: float = _low * _air
+		st.lean = lerpf(st.lean, _fire_pose.lean - 0.06 + 0.10 * _glide - 0.20 * clampf(-_drift / 240.0, 0.0, 1.0), held)
+		st.head = lerpf(st.head, _fire_pose.head, held)
+		st.turn = lerpf(st.turn, _fire_pose.turn, held)
+		st.drop = lerpf(st.drop, _fire_pose.drop, held)
 	var free: float = _aim * (1.0 - _low)
 	if free > 0.0:
 		# 달리거나 떠 있는 채로 겨눈다. 두 손이 총을 잡고 있으므로 가슴은 표적 쪽에 머물고 고개는 조준경 뒤에 온다.
@@ -746,6 +750,10 @@ func _pose(dt: float) -> void:
 	if away != null:
 		st.turn = lerpf(st.turn, 0.55, away.turned)
 	climb_into()
+	# 뻗은 발이 몸보다 먼저 바닥에 닿으면 바닥 위에 남고 무릎이 접힌다.
+	var under: float = 0.0 if ground else _gap
+	st.ff.y = minf(st.ff.y, under)
+	st.bf.y = minf(st.bf.y, under)
 	plant(moved, dt, ground and _dash < 0.3)
 	on_treads(ground and _dash < 0.3)
 	solve()
@@ -821,42 +829,94 @@ func _run_pose(k: float, ahead: float) -> void:
 	_g.two = lerpf(_g.two, 0.0, k)
 	sway_into(_g, _gait, k)
 
-# 공중. 뛰어오를 때는 디딘 다리로 땅을 밀고 반대쪽 무릎을 당기며 총 든 팔을 앞으로 던지고 빈 팔을 뒤로 젖힌다.
-# 내려올 때는 빈 팔이 앞으로 떠올라 균형을 잡고, 발을 뻗어 땅을 찾는다.
-func _air_pose(v: Vector2, speed: float) -> void:
-	var down: float = smoothstep(-260.0, 320.0, v.y)
-	var fast: float = clampf(speed / 240.0, 0.0, 1.0)
-	# 달리다 뛰면 몸을 앞으로 던진 채 앞무릎을 들고 뒷다리를 길게 남긴다. 두 다리가 모두 몸 앞에 오면 앉은 채 떠 있는 것처럼 보인다.
-	_a.hip = Vector2(0.4 + 2.6 * fast, lerpf(-26.0, -27.0, down))
-	_a.lean = lerpf(0.15, 0.02, down) + fast * lerpf(0.22, 0.17, down)
-	_a.head = lerpf(-0.06, 0.16, down) + fast * 0.05
+# 공중의 다리. 한 칸은 (허벅지를 앞으로 든 각도, 무릎을 굽힌 각도, 발목을 편 각도)이고, 차례로 바닥을 찬 뒤, 꼭대기, 바닥을 찾을 때다.
+# 발의 자리가 아니라 관절의 각도로 적는다. 자리로 적으면 겨누느라 골반을 낮춘 만큼 무릎이 더 접혀 의자에 앉은 몸이 된다.
+const LEAP_FORE: Array[Vector3] = [Vector3(74.0, 92.0, 12.0), Vector3(56.0, 82.0, 10.0), Vector3(31.0, 20.0, 4.0)]        # 달리다 뛸 때 앞으로 나간 다리
+const LEAP_HIND: Array[Vector3] = [Vector3(-24.0, 14.0, 42.0), Vector3(4.0, 66.0, 16.0), Vector3(-14.0, 52.0, 14.0)]     # 땅을 찬 다리
+const HOP_FORE: Array[Vector3] = [Vector3(38.0, 58.0, 24.0), Vector3(44.0, 72.0, 14.0), Vector3(20.0, 20.0, 4.0)]        # 제자리에서 뛸 때
+const HOP_HIND: Array[Vector3] = [Vector3(-7.0, 10.0, 42.0), Vector3(12.0, 62.0, 18.0), Vector3(-4.0, 34.0, 12.0)]
+const SHOVED_FORE: Array[Vector3] = [Vector3(36.0, 26.0, 10.0), Vector3(40.0, 36.0, 8.0), Vector3(22.0, 24.0, 4.0)]      # 맞고 뒤로 밀려날 때. 두 다리가 몸보다 늦어 앞에 남는다
+const SHOVED_HIND: Array[Vector3] = [Vector3(12.0, 30.0, 22.0), Vector3(14.0, 44.0, 14.0), Vector3(-14.0, 26.0, 10.0)]
+const GLIDE_FORE: Vector3 = Vector3(8.0, 42.0, 18.0)      # 활강. 두 다리를 뒤로 늘어뜨린다
+const GLIDE_HIND: Vector3 = Vector3(-14.0, 40.0, 22.0)
+
+# 공중. 바닥을 찬 다리를 곧게 펴 뒤에 남기고 반대쪽 무릎을 끌어 올린다. 꼭대기에서는 두 무릎이 가볍게 모이고, 떨어질 때는 앞다리를
+# 바닥으로 뻗고 뒷다리를 조금 뒤에 둔다. 두 팔은 다리와 엇갈린다.
+func _air_pose() -> void:
+	var fast: float = clampf(_drift / 240.0, 0.0, 1.0)
+	var aback: float = clampf(-_drift / 240.0, 0.0, 1.0)
+	var top: float = maxf(smoothstep(-470.0, -40.0, _rise), _reach)
+	var down: float = maxf(smoothstep(20.0, 430.0, _rise), _reach)
+	_a.hip = Vector2(0.2 + 2.2 * fast - 2.2 * aback, lerpf(lerpf(-25.6, -24.2, top), -25.2, down) + 2.2 * _low)
+	_a.lean = lerpf(lerpf(0.10, 0.14, top), 0.16, down) + fast * lerpf(lerpf(0.24, 0.16, top), 0.08, down) - aback * 0.24
+	_a.head = lerpf(0.05, 0.10, down) + aback * 0.12
 	_a.nod = Vector2(1.6, 0.7) * fast
 	_a.pel = 0.35 + 0.25 * fast
-	_a.ff = Vector2(lerpf(7.2, 5.0, down) + fast * lerpf(2.4, 2.8, down), lerpf(-9.2, -3.2, down))
-	_a.fa = lerpf(0.40, 0.18, down)
-	_a.bf = Vector2(lerpf(-7.0, -6.6, down) - fast * lerpf(7.0, 5.4, down), lerpf(-3.0, -9.0, down) - fast * lerpf(2.0, 0.4, down))
-	_a.ba = lerpf(1.00, 1.10, down) + fast * 0.22
-	if lead < 0.0:
-		_a.swap_feet()
-	_a.gun = hand_at(lerpf(0.42, 0.20, down), lerpf(1.95, 1.55, down))
-	_a.ga = lerpf(-0.14, 0.16, down)
-	_a.off = hand_at(lerpf(-0.62, 1.00, down), lerpf(0.85, 0.75, down))
+	var tread := Vector3(sin(clock * 6.5) * 4.0, 0.0, 0.0) * smoothstep(420.0, 800.0, _rise) * (1.0 - _reach)       # 오래 떨어지면 두 다리가 허공을 조금씩 젓는다
+	_put_legs(_a, _joints(HOP_FORE, top, down).lerp(_joints(LEAP_FORE, top, down), fast).lerp(_joints(SHOVED_FORE, top, down), aback) + tread,
+			_joints(HOP_HIND, top, down).lerp(_joints(LEAP_HIND, top, down), fast).lerp(_joints(SHOVED_HIND, top, down), aback) - tread)
+	# 팔은 다리와 엇갈린다. 보는 쪽 무릎이 앞에 있으면 총을 당기고 빈 팔을 앞으로 내밀며, 반대면 총을 앞으로 내밀고 빈 팔을 뒤로 젖힌다.
+	var cross: float = lead * 0.5 + 0.5
+	_a.gun = hand_at(lerpf(lerpf(0.50, 0.12, cross), lerpf(0.30, 0.06, cross), down), lerpf(1.90, 1.55, down))
+	_a.ga = lerpf(-0.14, 0.14, down)
+	_a.off = hand_at(lerpf(lerpf(-1.00, 0.86, cross), lerpf(-1.12, 1.02, cross), down), lerpf(lerpf(0.85, 1.20, cross), lerpf(0.42, 0.70, cross), down))
 	_a.two = 0.0
-	_a.turn = lerpf(-0.20, -0.42, down)
+	_a.turn = lerpf(0.06, -0.36, cross)
 	_a.hips = 0.0
 	_a.drop = lerpf(-0.6, -1.4, down)
-	if _hop > 0.0:
-		# 땅을 차는 순간. 몸을 길게 편다.
-		_a.hip.y -= _hop * 1.6
-		if lead < 0.0:
-			_a.ff = _a.ff.lerp(Vector2(-8.5, -0.6), _hop)
-			_a.fa = lerpf(_a.fa, 1.05, _hop)
-		else:
-			_a.bf = _a.bf.lerp(Vector2(-8.5, -0.6), _hop)
-			_a.ba = lerpf(_a.ba, 1.05, _hop)
 	if _flip > 0.0:
-		# 두 번째 도약. 몸을 말아 앞으로 한 바퀴 돈다.
-		_a.toward(_tuck_pose, smoothstep(0.0, 0.22, _flip) * smoothstep(1.0, 0.66, _flip))
+		# 두 번째 도약. 몸을 말아 앞으로 한 바퀴 돈다. 겨눈 몸은 돌지 않으므로 무릎만 조금 당긴다.
+		_a.toward(_tuck_pose, smoothstep(0.0, 0.22, _flip) * smoothstep(1.0, 0.66, _flip) * (1.0 - 0.70 * _aim))
+
+# 활강. 두 다리를 뒤로 늘어뜨리고 바람에 조금씩 흔들린다. 바닥이 가까우면 앞다리를 내민다.
+func _glide_legs() -> void:
+	var sway: float = sin(clock * 2.6) * 3.0
+	_glide_pose.hip.y = -25.4 + 2.2 * _low
+	_put_legs(_glide_pose, (GLIDE_FORE + Vector3(sway, 0.0, 0.0)).lerp(LEAP_FORE[2], _reach), (GLIDE_HIND - Vector3(sway * 0.7, 0.0, 0.0)).lerp(LEAP_HIND[2], _reach))
+
+# 세 때를 지금에 맞게 섞는다.
+func _joints(keys: Array[Vector3], top: float, down: float) -> Vector3:
+	return keys[0].lerp(keys[1], top).lerp(keys[2], down)
+
+# 앞으로 나간 다리와 뒤에 남은 다리의 각도에서 두 발의 자리를 낸다. 어느 쪽 다리가 앞인지는 lead 가 정한다.
+func _put_legs(s: Stance, fore: Vector3, hind: Vector3) -> void:
+	for i in 2:
+		var near: bool = i == 0
+		var a: Vector3 = (fore if near == (lead > 0.0) else hind) * (PI / 180.0)
+		var low: float = a.x - a.y                  # 정강이의 각도
+		var ang: float = a.z - low
+		var joint: Vector2 = s.hip + Vector2(hip_gap * (0.5 if near else -0.5), 0.0)
+		var sole: Vector2 = joint + Vector2(sin(a.x), cos(a.x)) * thigh + Vector2(sin(low), cos(low)) * shin - _ankle_of(Vector2.ZERO, ang)
+		if near:
+			s.ff = sole
+			s.fa = ang
+		else:
+			s.bf = sole
+			s.ba = ang
+
+# 발밑의 바닥까지 남은 거리를 재고, 곧 닿을 바닥이면 두 발을 뻗게 한다. 떨어지는 빠르기만 보면 높은 발판에 올라설 때와
+# 활강으로 내려앉을 때 무릎을 접은 채 닿는다. 화면의 몸은 지난 물리 박자와 이번 물리 박자 사이에 그려지므로 더 낮은 쪽을 본다.
+const REACH_FAR: float = 0.17        # 바닥에 닿기 이만큼(초) 앞에서 발을 뻗기 시작한다
+const PULL: float = 1400.0           # 중력. Player.GRAVITY 와 같다. 그 스크립트를 여기서 부르면 그림이 스테이지까지 끌고 들어온다(load_order)
+func _feel_below(v: Vector2, left: bool, dt: float) -> void:
+	if left:
+		_reach = 0.0
+	_gap = maxf(_ground - global_position.y - maxf(-v.y, 0.0) * get_physics_process_delta_time(), 0.0)
+	var near: float = 0.0
+	if v.y > 0.0 and host != null and is_inside_tree():
+		if _below == null:
+			_below = PhysicsRayQueryParameters2D.new()
+			_below.collision_mask = 1 | Flight.LAYER
+		var deep: float = v.y * REACH_FAR + 0.5 * PULL * REACH_FAR * REACH_FAR
+		_below.from = global_position + Vector2(8.0 * signf(v.x), -6.0)
+		_below.to = _below.from + Vector2(0.0, 6.0 + deep)
+		var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(_below)
+		_gap = INF
+		if not hit.is_empty():
+			_gap = maxf((hit["position"] as Vector2).y - global_position.y, 0.0)
+			var fall: float = (sqrt(v.y * v.y + 2.0 * PULL * _gap) - v.y) / PULL
+			near = smoothstep(REACH_FAR, 0.05, fall)
+	_reach = ease_to(_reach, near, 40.0, dt)
 
 func _flip_angle() -> float:
 	var t: float = _flip
@@ -901,12 +961,17 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_land_t += dt
 	_hop = maxf(0.0, _hop - dt * 7.0)
 	_kick = maxf(0.0, _kick - dt * 9.0)
+	var left: bool = not ground and _was_ground
 	if ground and not _was_ground:
 		_land_t = 0.0
 		_land_k = clampf(_fall / 640.0, 0.30, 1.0)
-		phase = 0.0 if lead > 0.0 else 0.5           # 뻗은 발이 먼저 닿는다
-	elif not ground and _was_ground:
-		if absf(v.x) > 60.0:
+		# 뻗은 발이 먼저 닿는다. 걸음은 그 발이 놓인 자리에서 이어진다.
+		var duty: float = lerpf(RUN_DUTY, STALK_DUTY, _low)
+		var half: float = lerpf(STRIDE, STALK, _low) * duty * 0.5
+		var x: float = clampf((st.ff.x if lead > 0.0 else st.bf.x) / half, 0.0, 1.0)
+		phase = (1.0 - x) * duty * 0.5 + (0.0 if lead > 0.0 else 0.5)
+	elif left:
+		if _run > 0.35:
 			lead = -1.0 if phase < 0.5 else 1.0         # 땅을 딛던 발이 밀고, 반대쪽 무릎이 앞으로 나간다
 		if v.y < -100.0:
 			_hop = 1.0
@@ -922,7 +987,11 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 			_flip = 0.0
 	if not ground:
 		_fall = maxf(v.y, 0.0)
-	_air = ease_to(_air, 0.0 if ground else 1.0, 26.0 if ground else 18.0, dt)
+		# 두 번째 도약과 대시는 빠르기를 한 박자에 바꾼다. 그림은 조금 늦게 따라가 자세가 튀지 않는다.
+		_rise = v.y if left else ease_to(_rise, v.y, 28.0, dt)
+		_drift = v.x * face() if left else ease_to(_drift, v.x * face(), 14.0, dt)
+		_feel_below(v, left, dt)
+	_air = ease_to(_air, 0.0 if ground else 1.0, 26.0 if ground else lerpf(18.0, 30.0, _hop), dt)
 	_dash = ease_to(_dash, 1.0 if f("dash_timer") > 0.0 else 0.0, 52.0 if f("dash_timer") > 0.0 else 14.0, dt)
 	_hide = clampf(f("_hide_k"), 0.0, 1.0)
 	_bay = clampf(f("_bay_k"), 0.0, 1.0)

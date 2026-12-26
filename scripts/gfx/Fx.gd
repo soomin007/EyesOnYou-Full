@@ -48,6 +48,9 @@ static var _layer_host: int = 0
 static var contact: Vector2 = Vector2.INF
 # hit_sparks가 불릴 때마다 늘어난다. Bullet이 "맞은 쪽이 스스로 불꽃을 그렸는지"를 이 값으로 안다.
 static var hit_serial: int = 0
+# 이번 틱에 솟은 불덩이들(xy 자리, z 닿는 거리). 쓰러진 몸이 불에 휩싸였는지를 in_fire로 묻는다.
+static var _fires: Array[Vector3] = []
+static var _fires_at: int = -1
 
 # ── 바탕 ─────────────────────────────────────────────────────
 
@@ -254,11 +257,29 @@ static func impact(parent: Node, at: Vector2, out: Vector2, mat: int = Mat.WALL,
 
 # ── 폭발 ─────────────────────────────────────────────────────
 
+static func _note_fire(at: Vector2, reach: float) -> void:
+	var now: int = Engine.get_physics_frames()
+	if now != _fires_at:
+		_fires.clear()
+		_fires_at = now
+	_fires.append(Vector3(at.x, at.y, reach))
+
+# 방금 솟은 불덩이가 이 자리까지 닿는가.
+static func in_fire(at: Vector2) -> bool:
+	if Engine.get_physics_frames() - _fires_at > 1:
+		return false
+	for one in _fires:
+		if at.distance_to(Vector2(one.x, one.y)) <= one.z:
+			return true
+	return false
+
 # radius는 피해 반경이다. 충격파 고리가 정확히 이 반지름까지 펴진다.
 static func explosion(parent: Node, at: Vector2, radius: float, tint: Color = Color.WHITE, delay: float = 0.0) -> void:
 	var l: FxLayer = layer(parent)
 	if l == null:
 		return
+	if delay <= 0.0:
+		_note_fire(at, radius + 30.0)          # 피해는 발에서 재고 그을음은 몸 가운데에서 잰다. 그 차이만큼 넉넉히 본다
 	var ground: float = ground_below(parent, at, radius * 0.75)
 	var turn: float = l.rng().randf() * TAU
 	l.spawn(FxRecipes.R.BLAST_BACK, at, radius / 100.0, 0.0, tint, ground, null, delay)
@@ -388,6 +409,7 @@ static func enemy_death(parent: Node, at: Vector2, elite: bool = false, shiny: b
 	var l: FxLayer = layer(parent)
 	if l == null:
 		return
+	_note_fire(at, 60.0)
 	var ground: float = ground_below(parent, at, 90.0)
 	var accent: Color = ENEMY_ACCENT
 	if elite:

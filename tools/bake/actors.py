@@ -125,7 +125,7 @@ SHIELD: dict[str, tuple] = {
     "pauldron": ("SHIELD_PAULDRON", [-9, -9, 18, 18], [0.0], [0, 0, 0, 0]),
     "grip": ("SHIELD_HAND", [-8, -8, 16, 16], bends(30, 150, 8), [0, 0, 0, 0]),
     "baton": ("SHIELD_BATON", [-5, -7, 12, 23], [0.0], [0, 0, 0, 0]),
-    "shield": ("SHIELD_PLATE", [-6, -32, 18, 60], [0.0], [0, 0, 0, 0]),
+    "shield": ("SHIELD_PLATE", [-13, -21, 28, 48], bends(14, 90, 8), [0, 0, 0, 0]),       # 각도는 앞면이 보는 쪽으로 돌아선 정도다
 }
 
 SNIPER: dict[str, tuple] = {
