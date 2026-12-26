@@ -404,7 +404,10 @@ func _flow(room: String) -> void:
 	await _shoot("practice")
 	await _key(KEY_F1)
 	await _wait_for(func() -> bool: return not get_tree().paused, 60)
-	_expect("연습장에서는 출구에서 멈춘다", await _walk_out(func() -> bool: return get_tree().paused))
+	# 레벨이 올라 카드가 떠도 방은 멈춘다. 카드를 고르고 출구까지 가야 한다. 고르지 않은 카드는 다음 방에서 다시 떠서 그 방을 세운다.
+	_expect("연습장에서는 출구에서 멈춘다", await _walk_out(func() -> bool:
+		var st := get_tree().current_scene as Stage
+		return get_tree().paused and st.goal_reached and st.levelup_overlay == null and GameState.cards_due == 0))
 	await _frames(20)
 	await _shoot("practice_end")
 	for n in get_tree().current_scene.find_children("*", "", true, false):
