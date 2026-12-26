@@ -31,7 +31,7 @@ func _go() -> void:
 		OrientationGuard.set("_touch_cached", 1)
 	seed(7)
 	GameState.bot_headless = true
-	FinalRun.start(int(job.get("chapter", 0)))
+	FinalRun.arm(int(job.get("chapter", 0)), FinalTrial.BUILD, int(job.get("held", 0)))
 	FinalRun.tries = 1
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
 	add_child(_stage)

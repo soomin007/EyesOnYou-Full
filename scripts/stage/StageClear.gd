@@ -37,12 +37,6 @@ func _build_goal() -> void:
 		"ENEMY_CLEAR":
 			_setup_arena_clear_tracking()
 			_bolt(true)
-			if bool(host._map_data.get("rival_boss", false)):
-				host.rival_director = RivalBossDirector.new()
-				host.rival_director.name = "RivalBossDirector"
-				host.rival_director.host = host
-				host.add_child(host.rival_director)
-				host.rival_director._init_rival_boss()
 		"SEQUENCE":
 			pass  # ??? 등 · 자체 종료 로직
 		_:
@@ -71,10 +65,13 @@ func _bolt(shut: bool) -> void:
 	if BakedRoom.live != null and BakedRoom.live.bolt(shut):
 		SfxPlayer.play("shutter" if shut else "gate_unlock", -10.0, 1.0, "room_shut" if shut else "room_free")      # 그림이 내는 소리라 제 주사위로 고른다(SfxPlayer.BY_PICTURE)
 
-# 요원이 출구의 문 안으로 걸어 들어간다. 문에 닿아서 끝난 방에서만 한다.
+# 요원이 출구의 문 안으로 걸어 들어간다. 문에 닿아서 끝난 방에서만 한다. 문이 없는 방은 대본이 걸려 보낸다(StageHall.walk_out).
 func _walk_out() -> ExitWalk:
-	if _door == Vector2.ZERO or host.player == null or not is_instance_valid(host.player):
+	if host.player == null or not is_instance_valid(host.player):
 		return null
+	var own: ExitWalk = host.hall.walk_out()
+	if own != null or _door == Vector2.ZERO:
+		return own
 	return ExitWalk.lead(host.player as Player, _door)
 
 # 문턱을 넘는 것을 보여 주고 나서 화면을 어둡게 한다. dark 는 어두워지는 데 드는 시간이다.

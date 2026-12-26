@@ -72,9 +72,8 @@ const VOLUME_OFFSETS: Dictionary = {
 	"body_fall": -5.5,
 	"shell_fall": -4.5,
 	"cover_break": -2.0,
-	"debris_near": -3.0,          # 아래 일곱은 20Hz 의 울림 하나를 함께 써서 들리지 않던 것을 나눴다(tools/sfx_site.py)
+	"debris_near": -3.0,          # 아래 여섯은 20Hz 의 울림 하나를 함께 써서 들리지 않던 것을 나눴다(tools/sfx_site.py)
 	"shutter": -8.0,
-	"platform_gone": -4.0,
 	"water_rise": -4.0,
 	"boss_sweep": -2.0,
 	"drop_platform_descend": -4.0,
@@ -120,7 +119,7 @@ const KNOWN_SFX: Array[String] = [
 	"siren_flash", "blackout_fade_in", "challenge_clear", "challenge_fail",
 	# 화면 밖에서 다가오는 것들. 저격수가 겨누는 소리를 빌려 쓰던 것을 저마다의 소리로 나눴다. 직접 만든 wav(tools/sfx_make.py, 2026-12-24).
 	"train_near", "train_pass", "beam_near",
-	"debris_near", "shutter", "platform_gone", "water_rise", "boss_sweep",
+	"debris_near", "shutter", "water_rise", "boss_sweep",
 	"power_cut",   # 차단기가 떨어지고 변압기의 울림이 가라앉는 소리(tools/sfx_make.py)
 	# 어두운 방. 등이 깨지는 소리, 손전등을 누르는 소리, 붙어서 쏜 소리 없는 한 발. 직접 만든 wav(tools/sfx_night.py, 2026-12-24).
 	"lamp_break", "torch_click", "hush_shot",

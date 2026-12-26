@@ -2,7 +2,7 @@ class_name BossBar
 extends PanelContainer
 
 # 보스의 체력 막대. 전투 화면 위 가운데 띠(StageHud.strip)의 첫 줄에 놓이고, 이름은 막대 왼쪽에 쓴다.
-# 길이와 색은 싸움을 맡은 쪽(SentinelDirector, RivalBossDirector)이 fill 에 바로 쓴다. 전체 폭은 W 다.
+# 길이와 색은 싸움을 맡은 쪽(SentinelDirector, TrialHall)이 fill 에 바로 쓴다. 전체 폭은 W 다.
 # 방금 깎인 몫은 옅은 색으로 남았다가 따라 줄어든다. 한 방이 얼마나 들어갔는지 눈으로 잰다.
 
 const W: float = 400.0
@@ -42,6 +42,12 @@ static func _strip_of(track: ColorRect, col: Color, w: float) -> ColorRect:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	track.add_child(c)
 	return c
+
+# 싸움을 도중의 단계부터 다시 시작할 때의 길이. 방금 깎인 것이 아니므로 옅은 몫을 남기지 않는다.
+func start_at(k: float) -> void:
+	fill.size.x = W * k
+	_late.size.x = fill.size.x
+	_seen = fill.size.x
 
 func _process(delta: float) -> void:
 	var w: float = fill.size.x

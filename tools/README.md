@@ -8,11 +8,10 @@
 실행마다 `APPDATA`를 따로 줘서 `user://`를 나누므로 동시에 돌려도 되고 실제 세이브를 건드리지 않는다.
 `--fixed-fps 60`이라 게임 시간 대기가 실시간을 쓰지 않는다.
 
-보스나 회피 봇을 건드렸으면 `python tools/qa.py --only bosses`를 따로 돌린다(1분 반쯤, 한쪽만 보려면 `--only rival`이나 `--only sentinel`).
+막 3의 보스나 회피 봇을 건드렸으면 `python tools/qa.py --only bosses`를 따로 돌린다(1분쯤). 14-1 최종 보스전은 `python tools/final_play.py check`로 본다.
 회피 봇의 판은 출발이 조금만 달라도 갈라지므로, 보스와 빌드마다 출발을 달리한 여덟 판을 동시에 돌리고 모아서 판정한다. 번호가 같은 판은
-언제 돌려도 같은 판이라 전과 후의 숫자를 그대로 견줄 수 있다. 통과한 검사의 측정값까지 보려면 `--logs <폴더>`를 준다. `KNOWN`으로 찍히는
-줄은 고치기 전부터 있던 실패이고, 까닭이 옆에 적혀 있다(목록은 `RivalAudit.gd`의 `KNOWN`). 졸병의 행동을 고쳤으면 `맞은 피해는 분당` 줄을
-고치기 전과 견줘 본다. 상한은 보스의 공격만 보므로, 졸병에게 맞는 것이 몇 배로 늘어도 검사는 모두 통과한다.
+언제 돌려도 같은 판이라 전과 후의 숫자를 그대로 견줄 수 있다. 통과한 검사의 측정값까지 보려면 `--logs <폴더>`를 준다. 졸병의 행동을 고쳤으면 `맞은 피해는 분당` 줄을 고치기 전과
+견줘 본다. 상한은 보스의 공격만 보므로, 졸병에게 맞는 것이 몇 배로 늘어도 검사는 모두 통과한다.
 
 리팩토링할 때는 고치기 **전에** 기준을 떠 두고, 고친 뒤 비교한다. 코드를 옮기기만 했다면 다름이 0이어야 한다.
 
@@ -31,7 +30,6 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | UiShots의 `lineup_*`, `film_*` | 적과 요원을 줄 세운 표, 움직임을 여러 장 이어 붙인 띠 |
 | UiShots의 `fight_*` | 봇이 실제로 싸우는 장면. 방 여섯 곳과 SENTINEL, 라이벌전 세 장(약 20초). 싸우는 동안은 그리지 않고 찍기 직전에만 그린다 |
 | FxShots (`--scene fx`) | 이펙트를 하나씩 일으켜 시간 순서로 이어 붙인 띠. `--only`는 배경으로 쓸 루트, 무엇을 찍을지는 환경 변수 `FX_ACTS=shoot,guard_fire`로 고른다 |
-| WiringShots (`--scene wiring`) | 최종 보스의 무대에 움직이는 부품(추, 포탑, 열차, 부서지는 발판)을 놓고 여섯 장면을 찍는다(약 10초). 부품의 이름과 기준점은 `docs/design/final_boss.md` 의 "무대의 부품"에 있다. 보스의 대역을 빼려면 환경 변수 `SHOT_BOSS=0` 을 준다 |
 | ActorSheet (`tools/ActorSheet.tscn`) | 인물 그림을 크게 확대한 표. 새 인물을 그릴 때 자세와 뼈를 하나씩 본다 |
 | GaitSheet (`tools/gait_sheet.tscn`) | 걸음 한 바퀴를 여덟 칸으로, 출발과 멈춤과 돌아서기와 도약을 시간 순서로 늘어놓은 표(약 8초). 네 배와 실제 크기 두 장씩이다. `GAIT_LEGS=0` 은 다리를 가린다. 딛은 발이 밀린 거리도 잰다. 쏘는 자세는 `GAIT_JOB=aim_stand,aim_walk,aim_start,patrol_fire,sniper_aim` 으로 본다 |
 | MotionFilm (`tools/motion_film.tscn`) | 방에서 요원이 달리고 서고 돌고 뛰고 쏘는 것과 적이 순찰하다 싸우는 것을 매 프레임 찍는다(인물 하나에 10초에서 25초). 앞뒤 코드의 프레임이 짝이 맞아 나란히 놓고 견줄 수 있다. `FILM_JOB=aim` 은 쏘는 자세를 모아 찍고 `wall` 은 벽에 붙어 쏘는 장면을 찍는다. 쏜 순간마다 보이는 총구의 높이를 적는다. `exit`, `exit_back`, `exit_drop`, `exit_near`, `exit_hop`, `exit_dash`, `exit_under` 는 출구로 걸어 들어가는 장면을 게임의 카메라로 찍고, 닿은 때부터 화면이 다 어두워질 때까지의 시간을 적는다. `FILM_ROOM` 에 방을 여럿 줄 수 있고 `tutorial` 도 된다 |
@@ -54,7 +52,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | `sfx_map.py` | 소리마다의 모양을 재고, 소리끼리 얼마나 다르게 들리는지와 요원의 총과 얼마나 닮았는지를 낸다. 소리를 더하거나 고치면 이것부터 본다. `--pairs` 는 가까운 짝을, `--fight` 는 싸움 한복판에서 얼마나 살아남는지를, `--sheet` 와 `--plan` 은 그림을 낸다. `--check` 는 맞힌 소리가 빗나간 소리보다 큰지 같은 크기의 차례까지 보며, lint 에 들어 있다 |
 | `sfx_heard.py` | 두 시험판의 하니스가 남긴 기록(`--ears`)을 곡과 함께 다시 섞어, 소리마다 다른 소리에 덮이지 않고 얼마나 들리는지를 잰다. `--only` 에 이름을 주면 난 때마다 한 줄씩 적는다 |
 | `day_mix.py` | 밝은 방 한 판을 창도 스피커도 없이 돌려 그림과 섞인 소리를 받는다. `film <폴더> <방:번호> [--old]` 는 영상으로 남기고, `same <방:번호> <기준.wav>` 는 예전 효과음으로 돌린 소리가 예전 녹음과 표본까지 같은지 보고, `count` 는 소리마다 1분에 몇 번 나는지 센다 |
-| `cut_play.py`, `final_play.py` | 두 시험판을 봇으로 해 본다. `check` 는 여러 판을 돌려 끝까지 가는지 보고, `log` 는 무슨 일이 언제 있었는지 적고, `pics` 는 그림을 찍는다. `log` 에 `--ears <파일>` 을 주면 난 소리를 모두 적는다(`tools/Ears.gd`). `movie <이름> <하는 법>` 은 게임이 실제로 섞은 소리를 그림과 함께 남긴다. 스피커로는 나지 않는다 |
+| `cut_play.py`, `final_play.py` | 폐쇄 지하철과 14-1 최종 보스전을 본편의 길로 들어가 봇으로 해 본다. `check` 는 여러 판을 돌려 끝까지 가는지 보고, `log` 는 무슨 일이 언제 있었는지 적고, `pics` 는 그림을 찍는다. `log` 에 `--ears <파일>` 을 주면 난 소리를 모두 적는다(`tools/Ears.gd`). `movie <이름> <하는 법>` 은 게임이 실제로 섞은 소리를 그림과 함께 남긴다. 스피커로는 나지 않는다 |
 | `load_order.py` | 스테이지에 처음 들어갈 때 스크립트를 읽는 순서를 `scripts/StageLoader.gd`에 다시 적는다. 스크립트를 새로 만들거나 지운 뒤에 한 번 돌린다 |
 | `surface_tex.py`, `gen_grain.py`, `gen_fx_noise.py` | 셰이더가 쓰는 그림을 만든다. 차례로 콘크리트의 결, 배경의 알갱이와 얼룩, 이펙트의 잡음이다 |
 | `ui_audit.py` | `UI_AUDIT=1`로 찍은 화면에서 글자와 바탕의 대비를 재고, 초점이 닿지 못하는 단추를 알린다 |
@@ -73,9 +71,8 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | InvariantSweep | `godot --headless --path . tools/invariant_sweep.tscn` | 런 상태 불변식 12항목: 전 스테이지 사망 불변식(막 시작·기록 절단·풀 보존·hp 복원) · 14-1 제자리 예외 · 처리 4종 그리디 완주 풀 하한 · 실효 최대 HP ≥ 2 · 런 직렬화 왕복 · 오버레이 pause/time_scale 복원 · 적 배치 규칙(발밑, 겹침, 출발점과의 거리, 한 화면 인원, 관문 구역, 매복이 화면 안에서 예고되는가. 규칙은 `tools/PlacementRules.gd`, 이유는 `docs/design/encounters.md`) |
 | TrapSweep | `godot --headless --path . tools/trap_sweep.tscn` | 전 라우트·전 방 포탑 사선 vs 플랫폼 기하(탄이 발판에 먹혀 죽는 배치) |
 | BootSweep | `godot --headless --path . tools/boot_sweep.tscn` | 전 라우트 × 전 방(61맵) 실제 Stage 인스턴스화 · 맵 구성 붕괴/스폰 크래시/플레이어 미생성 감시 |
-| RuleSmoke | `godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn` | 실플레이 규칙 3종 실인스턴스 단언: 저격 조준 고정(비키면 빗나감·제자리 명중·사거리 600·거치대 하향 사각) · 도전방(피격 -5s·비상등·시간 초과 = 조명 복구+방 계속+프리미엄 없음) · 방류구(판정 = 플랜지 입구부터·하우징 z) · 이동 발판 탑승(수평 흔들림 0 · 수직 접지 유지) · ⑩ 14-1 P1 순차 가동·덮개 창·P2 단순화(09-11) · ⑪ 타이틀 pause 안전망(09-11) · ⑫ 매복(예고 0.85초, 한 번만, 이야기 모드 제외) · ⑦ 끝 SENTINEL 3페이즈 복원 + 4페이즈(재점화) 복원(09-11), ⑱ 하던 판 내려놓기(연습장과 검증 직행과 결말 미리보기에 다녀온 뒤의 이어하기, 저장 파일, 회차를 넘는 기록), ⑲ 결말 기록(미리보기는 남기지 않고 진짜 완주는 남긴다), ⑳ 느려지는 연출(여섯 가지를 둘씩 겹쳐도 속도가 돌아오고 큰 박자가 잘리지 않는다), ⑥ 끝 쓰러지는 사이의 일(박자의 길이, 출구와 마지막 적과 보스와 레벨업 카드) · 전체 목록 = RuleSmoke.gd 머리 주석 |
+| RuleSmoke | `godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn` | 실플레이 규칙 3종 실인스턴스 단언: 저격 조준 고정(비키면 빗나감, 제자리 명중, 사거리 600, 거치대 하향 사각), 도전방(피격 -5s, 비상등, 시간 초과 = 조명 복구+방 계속+프리미엄 없음), 방류구(판정 = 플랜지 입구부터, 하우징 z), 이동 발판 탑승(수평 흔들림 0, 수직 접지 유지), ⑪ 타이틀 pause 안전망(09-11), ⑫ 매복(예고 0.85초, 한 번만, 이야기 모드 제외), ⑦ 보스전에서 쓰러지면 그때의 단계에서 다시 하기(14-1, SENTINEL 3단계와 4단계), ⑱ 하던 판 내려놓기(연습장과 검증 직행과 결말 미리보기에 다녀온 뒤의 이어하기, 저장 파일, 회차를 넘는 기록), ⑲ 결말 기록(미리보기는 남기지 않고 진짜 완주는 남긴다), ⑳ 느려지는 연출(일곱 가지를 둘씩 겹쳐도 속도가 돌아오고 큰 박자가 잘리지 않는다), ⑥ 끝 쓰러지는 사이의 일(박자의 길이, 출구와 마지막 적과 보스와 레벨업 카드). 전체 목록 = RuleSmoke.gd 머리 주석 |
 | SentinelAudit | `godot --headless --path . --audio-driver Dummy tools/sentinel_audit.tscn` (옵션 `AUDIT_BUILDS=standard,weak,base` 기본 standard,base · `AUDIT_CASES=A,B,C,D,E` · `AUDIT_VERBOSE=1` · `AUDIT_TIME_SCALE=1.0` · `AUDIT_TIME_CAP=120` · `AUDIT_STARTS=8`(`tools/AuditRuns.gd`)) | SENTINEL 2차 리워크(위협 밀도) 지표 5종 + 불변식 8종을 실제 Stage·실탄 경로로 측정: ① 회피 안 하는 봇 피해/분 + 출처 분해(폭탄·불·열 방출·접촉·김·미사일·자폭·급습·증원·시설) ② 회피 봇 딜 가동률(전체·P1·스윕 구간) ③ 분당 강제 회피 ④ 자폭 전 패턴·기믹 노출 카운트 + 증원 유효성 ⑤ 자폭 치명성 8시나리오(지면·중층·상층·데크 2단·대시 도주·3단 등반·급습 제자리/대시) · 격파 시간(빌드별 밴드 · 결과) · 불변식 floor_hold·purge_deadlock(런 폴링 + 케이스 E 결정적 프로브)·hidden_invuln(프로브 피해는 hp·_heat 원복 · probe_net_dmg == 0 검산)·story_simple·geometry_eq·grep_purge·flash_rate·restore4. 계약 시그널·필드가 없으면 SKIP(미계측) · ① 필수 출처는 체류 시간 게이트(부족하면 SKIP "체류 부족") · ② 가동률 = "기하 사격 가능 ∧ 봇이 방아쇠를 쥔 프레임"(회피 봇은 사람처럼 이동·점프·회피 중에도 보스가 사거리·시야 안이면 쏜다 · 부채꼴 반각은 multishot 티어 0/10°/20°) · 상한 + 하한(0.10 · fire_ratio 0.08 · 봇 무능 검출) ③ forced는 목표 도달 시 확정(aborted 별도 · 불 이탈은 "불 밖에 섰다"가 도달) · 회피 봇 내비 = 발판 그래프 최단 경로 + 가장자리 점프 + 발판 단위 사격 자리(히스테리시스) · base 변형은 봇 런 캡 ×1.5(기본 180s)이고 격파 실패 시 미도달 페이즈의 노출·증원 항목은 FAIL 대신 SKIP(가동률·forced/min·P1 노출은 그대로 FAIL) · 종료 코드 0/1/2(감시견 = builds×cases 예산 + 120s · 발화 시 그때까지 요약 출력 · `AUDIT_BUILDS`에 weak를 더하면 봇 런 2개분(2×time_cap) 늘어나므로 개발 루프에선 `AUDIT_TIME_CAP`을 줄인다). 새 `class_name`(FirePatch)이 추가됐으면 `godot --headless --path . --import` 1회 선행 |
-| RivalAudit | `godot --headless --path . --audio-driver Dummy tools/rival_audit.tscn` (옵션 `AUDIT_BUILDS=standard,weak,base` 기본 standard,base · `AUDIT_CASES=A,B,C,D,E,F,I` · `AUDIT_VERBOSE=1` · `AUDIT_TIME_SCALE=1.0` · `AUDIT_TIME_CAP=150` · `AUDIT_STARTS=8`(`tools/AuditRuns.gd`) · `AUDIT_P3_NEAR=1` · `AUDIT_LOG_FILE=<path>`) | 14-1 라이벌 3차 리워크(위협 밀도) 지표 6종 + 불변식 12종을 실제 Stage·실탄 경로로 측정: A ① 회피 안 하는 더미(표적 hp 999 · 페이즈별 앵커) 피해/분 + 출처 분해(방전·드론 폭탄·포탄·불·스윕 전연/잔류/두 번째 벽·빔·파문·5연·잔해·캠핑 가시·접촉) · B ② 회피 봇 딜 가동률(전체·P1·P2·P3) · C ③ 분당 강제 회피 · D ④ 패턴 노출 카운트(spec §11.8 · 판정 rect 안 체류 ≥ 1프레임 또는 피격) · E ⑤ 증원·포탑·스윕 정의(§11.7 · 데크 드론 가동률·장판 점유율·틈 폭·밴드 추종·코어 격파 반응) · F 격파 시간 밴드(WARN) · I 불변식(grep_purge · retracted_silent · hidden_invuln · floor_hold · beam_fair · geometry_eq · dash_meet · sliver · erase_guard · front_wall_span · deferred_spawn · restart_phases). 계약 시그널·필드가 없으면 SKIP(미계측) · 제자리 더미가 구조적으로 못 보는 출처는 위치 트리거 프로브로 측정한다(스윕 잔류·두 번째 벽 = 밴드가 정해진 뒤 층을 비켜 전연을 보내고 지나간 자리로 내려 꽂기 · 빔·파문 = 매 프레임 invuln 0 + 캠핑 타이머 정지 · 잔해 = 예고된 낙하선으로 걸어 들어가기) · 종료 코드 0/1/2(감시견 = builds×cases 예산 + 150s). 새 `class_name`(RivalDeckDischarge · RivalMortar · RivalGazeBeam · P3ErasedPlatform)이 추가됐으면 `godot --headless --path . --import` 1회 선행 |
 | text_lint | `python tools/text_lint.py` | em dash(U+2014) 재유입(ERROR) · en dash(WARN) · .gd 문자열 내 노출 금지 조어(격벽·실체화·사선·벽감·차폐) |
 | spawn_lint | `python tools/spawn_lint.py` | add_child 후 global_position 대입에 reset_physics_interpolation 누락(원점 잔상 함정) |
 | name_lint | `python tools/name_lint.py` | 옮기거나 지운 이름을 부르는 자리(`GameState.옮긴상수`, `has_method("없는함수")`). 임포트로는 드러나지 않는다. 이름을 옮겼거나 브랜치를 합쳤으면 돌린다 |
@@ -99,7 +96,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 
 - 창모드 Godot을 직접 실행하지 않는다. 사용자가 하던 일 위에 창이 뜬다. 그림이 필요하면
   `python tools/hidden_desktop.py --env KEY=VALUE -- --path . <장면>`으로 실행한다(known_issues 2026-12-22).
-- 보스 감사로 전과 후를 견줄 때는 고치기 전 커밋의 사본을 만들어 임포트하고, 지금의 감사 도구(`SentinelAudit.gd`, `RivalAudit.gd`,
+- 보스 감사로 전과 후를 견줄 때는 고치기 전 커밋의 사본을 만들어 임포트하고, 지금의 감사 도구(`SentinelAudit.gd`,
   `AuditRuns.gd`, `qa.py`, `hidden_desktop.py`)를 옮겨 넣은 다음 두 곳에서 같은 명령을 돌린다. 한 판씩 견주지 않는다(known_issues 2026-12-23).
 - 새 하니스/스모크 씬은 `_ready` 첫 줄에서 `GameState.persist_blocked = true` 의무
   (실사용자 세이브 오염 방지 · known_issues 2026-08-24).

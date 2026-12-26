@@ -118,7 +118,6 @@ var dead: bool = false
 var encountered: bool = false
 var visual: Node2D
 var _flash: Tween = null        # 맞거나 막아서 번쩍이는 중인 트윈
-var pinned: bool = false        # 맵이 놓은 높이를 그대로 지킨다. 바닥에 붙이지 않는다(14-1의 관측 안테나)
 var _settled: bool = false      # 자리를 잡았는가. 첫 물리 틱에 한 번 잡는다
 var _disguised: bool = false   # §4 거짓 렌더로 위장 중인가
 var _glitch: Node2D = null     # 지직거림 tell 노드(위장/거짓 렌더 공용)
@@ -156,7 +155,7 @@ func _ready() -> void:
 func _settle() -> void:
 	_settled = true
 	# 지면형 적은 spawn pos가 발판 살짝 위/아래여도 발판 top에 정확히 붙도록 snap. 드론은 늘 떠 있어 붙이지 않는다.
-	if not behavior.flies and not pinned:
+	if not behavior.flies:
 		_snap_to_floor()
 	home = global_position
 	origin_x = home.x
@@ -298,14 +297,6 @@ func _check_touch_player() -> void:
 func take_damage(amount: int, from_dir: int = 0) -> bool:
 	if dead:
 		return false
-	# 꺼진 장치(14-1 가동 전 관측 안테나 · 2026-09-11) · 탄·폭발·유도 전부 무시한다. 스파크도 튕김
-	# 소리도 없다: "뭔가 막혔다"가 아니라 "아직 저건 표적이 아니다"로 읽혀야 한다(어두운 장치 · 그림 문법).
-	# 수류탄·폭발의 그룹 스캔 경로(Grenade.gd)도 take_damage를 거치므로 여기서 함께 차단된다.
-	# 14-1 목표물 덮개(2026-09-10 도입 · 2026-09-11 폐지). 켜진 목표물은 이제 항상 맞는다: 한 창에
-	# 상한까지만 박히고 2.4s 닫히던 규칙은 "한 번 쏘면 튕기는 소리 들으며 대기"만 남겼다(사용자 판정).
-	# 가동 전 장치는 덮개가 아니라 "꺼진 장치"(retracted 메타)로 표현한다.
-	if has_meta("retracted"):
-		return true
 	if behavior.blocks_hit(from_dir):
 		senses.hurt(from_dir)
 		return true
@@ -344,11 +335,6 @@ func _check_first_encounter() -> void:
 	if _disguised:
 		return   # 위장 중엔 도감 스포일 방지 · 리빌 후 참 종류로 등록
 	if encountered or harmless:
-		return
-	# 14-1 페이즈 목표(재머 시각 재사용, rival_node)는 도감 조우 제외 · 보스 연출 중 도감
-	# 팝업이 pause를 걸면 가짜 클리어 타이머 체인이 동결돼 P3가 영영 안 온다(하니스 재현
-	# 2026-08-14). 재머 카드는 일반 맵 재머에서 등록된다.
-	if has_meta("rival_node"):
 		return
 	if BestiaryOverlay.is_active():
 		return

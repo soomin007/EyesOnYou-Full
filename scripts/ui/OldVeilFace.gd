@@ -2,7 +2,7 @@ class_name OldVeilFace
 extends Control
 
 # 버려진 옛 VEIL 의 얼굴. 대화 창과 브리핑과 지도에서 "?" 가 말할 때 뜬다. 지금의 VEIL(VeilFace)과 짝이라 부르는 법이 같다.
-# 최종 보스의 몸(OldVeilRig)과 같은 두건이고, 한쪽 눈만 타고 다른 눈은 꺼져 간다.
+# 최종 보스의 몸(BareHood)과 같은 두건이고, 한쪽 눈만 타고 다른 눈은 꺼져 간다.
 # 아직 모습을 드러내지 않았을 때(masked)는 두 눈이 꺼진 채, 뒤에서 오는 빛에 두건의 윤곽만 보인다.
 # 말할 때 흔들리거나 번쩍이지 않는다. 눈이 조금 더 타고, 천천히 감았다 뜰 뿐이다.
 
@@ -65,7 +65,7 @@ func speak(now: bool, hide_: bool) -> void:
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_rng.seed = 11
-	_hood = OldVeil.bust(false)
+	_hood = OldVeil.bust()
 	_hood.above(brow)
 	add_child(_hood)
 	move_child(_hood, 0)                                 # 얼굴 위에 얹은 표시("?")가 앞에 온다

@@ -1,7 +1,7 @@
 class_name JammerField
 extends Node2D
 # 원래 Enemy.gd 내부 클래스(_JamField), 2026-12-22 분리.
-# 교란기의 자식이고 노드 이름은 JamField 다. RivalBossDirector 와 RuleSmoke 가 그 이름으로 찾는다.
+# 교란기의 자식이다.
 # 재밍 필드 · 마커가 소등되는 구역을 라이벌 바이올렛 링으로 그린다.
 # 작가성(known_issues): "마커가 그냥 사라진다"가 아니라 "여기가 가로막혔다"로 읽히게, 반경을 눈에 보이게.
 # 중심 = 재머 발밑(local 0,0) · VeilSight 소등 판정도 global_position(발) 기준이라 시각/판정 일치.

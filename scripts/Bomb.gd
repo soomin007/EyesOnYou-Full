@@ -5,15 +5,14 @@ extends Area2D
 # 퓨즈 시간 내 충돌이 없으면 공중에서 자동 폭발.
 # 보스 폭탄(owner_kind "boss" · leaves_fire)은 발판/지면 착탄 시 FirePatch(잔류 불)를 남긴다
 # (sentinel_v2_spec §9.5(e)). 퓨즈 공중 폭발·플레이어 직격은 불 없음. 드론 폭탄은 false.
-# 14-1 P2의 벽 포탄(RivalMortar · owner_kind "mortar")도 이 폭탄을 쏜다: fire_surface_y를 주면
-# 불을 착탄 원 중심이 아니라 그 표면 높이에 깔아 발판 윗면과 판정을 맞춘다(rival_v3_spec §11.4).
 
 const GRAVITY: float = 900.0
 const FUSE: float = 1.6
 const RADIUS: float = 70.0
 const DAMAGE: int = 1
+const LAMP: Color = Color(1.0, 0.34, 0.16)
 
-# 피해 출처 분해용 계측 시그널(rival_v3_harness_spec §3) · hit_player = 폭발 반경 안에 요원이 있었는가.
+# 피해 출처를 나누어 재는 시그널. hit_player = 폭발 반경 안에 요원이 있었는가.
 # 이름이 `exploded`가 아닌 이유: 같은 이름의 상태 변수(아래)가 이미 있고 GDScript는 시그널·변수
 # 동명을 금지한다. 변수 쪽은 SentinelAudit이 읽으므로 건드리지 않았다.
 signal bomb_exploded(pos: Vector2, owner_kind_s: String, hit_player: bool)
@@ -23,8 +22,7 @@ var fuse: float = FUSE
 var exploded: bool = false
 var leaves_fire: bool = false          # 보스 폭탄만 true · 착탄 자리에 FirePatch
 var fire_cb: Callable = Callable()     # FirePatch 생성 시 (pos) 콜백 · 보스가 fire_patch_ignited로 중계
-var owner_kind: String = "drone"       # "boss" / "drone" / "mortar" · 하니스 출처 분해용
-var fire_surface_y: float = NAN        # 유효하면 FirePatch를 이 높이에 깐다(포탄 전용 · 기본은 착탄 자리)
+var owner_kind: String = "drone"       # "boss" / "drone". 재는 도구가 출처를 나눌 때 쓴다
 
 const WALL_DROP: float = 96.0         # 벽의 옆면에 부딪힌 보스 폭탄의 불이 떨어져 붙을 수 있는 높이
 
@@ -45,20 +43,17 @@ func _ready() -> void:
 	# 투척 SFX는 spawner에서 호출 · 드론은 enemy_drone_drop, 보스는 bomb_throw.
 	# 자동 재생하면 두 사운드가 겹치고 보스/드론 구분이 안 됨.
 
-# 외형: 요원 수류탄과 같은 쇠구슬이지만 불빛이 붉고 떨어질수록 빠르게 뛴다. 벽 포탄은 modulate가 보라라 보라로 보인다.
+# 외형: 요원 수류탄과 같은 쇠구슬이지만 불빛이 붉고 떨어질수록 빠르게 뛴다.
 func _draw() -> void:
 	var speed: float = velocity.length()
 	if speed > 80.0:
 		draw_set_transform(Vector2.ZERO, velocity.angle(), Vector2.ONE)
 		var reach: float = clampf(speed * 0.040, 9.0, 30.0)
-		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 5.0), Color(_lamp().r, _lamp().g, _lamp().b, 0.45))
+		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 5.0), Color(LAMP, 0.45))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var burnt: float = FUSE - fuse
 	var beat: float = 0.5 + 0.5 * sin(burnt * (10.0 + 2.5 * burnt))   # 터지기 직전에도 초당 2.9회를 넘지 않는다
-	Fx.shape(self, FxRecipes.K_ORB, Vector2.ZERO, Vector2(20.0, 20.0), _lamp(), beat)
-
-func _lamp() -> Color:
-	return Color(0.95, 0.74, 1.0) if owner_kind == "mortar" else Color(1.0, 0.34, 0.16)
+	Fx.shape(self, FxRecipes.K_ORB, Vector2.ZERO, Vector2(20.0, 20.0), LAMP, beat)
 
 func _process(delta: float) -> void:
 	if exploded:
@@ -96,10 +91,6 @@ func _on_body_entered(body: Node) -> void:
 			var drop: float = Fx.ground_below(get_parent(), fire_pos, WALL_DROP)
 			leave = drop <= WALL_DROP
 			fire_pos.y += drop
-		# 포탄은 쏜 쪽이 표면 높이를 알려준다 · 착탄 원 중심(발판 윗면 −7)에 깔면 불 판정 상단
-		# 경계에 요원 발이 걸쳐 "발판에 서 있는데 안 타는" 자리가 생긴다.
-		if is_finite(fire_surface_y):
-			fire_pos.y = fire_surface_y
 		var parent: Node = get_parent()
 		if leave and parent != null:
 			var fp := FirePatch.new()
@@ -123,6 +114,4 @@ func _explode() -> void:
 				p.take_hit(DAMAGE, true)
 	emit_signal("bomb_exploded", global_position, owner_kind, covered)
 	Fx.explosion(get_parent(), global_position, RADIUS)
-	if owner_kind == "mortar":
-		Fx.shockwave(get_parent(), global_position, RADIUS, Fx.ELITE_ACCENT)
 	queue_free()

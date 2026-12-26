@@ -40,7 +40,7 @@ func _setup_veil_mistakes() -> void:
 	# 겹침 없이 깔끔하게(VeilSight는 이미 degraded로 시작). 그 외 맵은 평소대로 entry_comment.
 	if GameState.veil_reversal_pending:
 		host.subtitles._show_veil_subtitle(_act3_vision_line(GameState.current_stage), 4.4, false, true)
-	elif GameState.current_segment == 0:
+	elif GameState.current_segment == 0 and host.hall.greets():
 		# 방 체인 중간 방(세그먼트 1+)은 진입 멘트 반복 안 함 · 첫 방에서 이미 들었다.
 		var entry: String = ""
 		var entry_rep: String = ""

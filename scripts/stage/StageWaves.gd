@@ -197,8 +197,6 @@ class _WaveSpawnTelegraph extends Node2D:
 		var beam := Color(1.0, 0.55, 0.40, 0.10 + 0.22 * k)
 		draw_rect(Rect2(Vector2(-10.0, -86.0), Vector2(20.0, 86.0)), beam, true)
 
-# 외부 스크립트(scripts/boss/RivalBossDirector.gd)용 생성 진입점. Stage 의 같은 이름 함수가 여기로 넘긴다.
-# 원 호출 순서(lifetime → position → add_child) 그대로.
 func _new_wave_telegraph(lifetime: float, pos: Vector2) -> Node2D:
 	var tel := _WaveSpawnTelegraph.new()
 	tel.lifetime = lifetime
@@ -480,21 +478,17 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		e.set_meta("wave_idx", wave_idx)
 	var bare: bool = traits.get("gem") == false      # 쓰러져도 경험치를 남기지 않는 적. 열차가 한 번에 쓸어 내는 무리는 둘에 하나만 남긴다
 	# no_reward는 스폰 시점 값이라 bind로 굳으면 안 된다 · 환경 처치(열차)는 죽는 순간에
-	# 정해지므로 그 시점의 적 상태를 읽어 합친다. 트리클 증원(p1_trickle)은 수확 체감 정산을
-	# 죽는 순간에 돌려 오브만 성기게 한다(점수·집계는 유지).
+	# 정해지므로 그 시점의 적 상태를 읽어 합친다.
 	e.killed.connect(func(at_pos: Vector2) -> void:
 		var suppressed: bool = no_reward
-		var thin_orb: bool = false
 		var far: bool = false        # 요원이 갈 수 없는 둥지에서 쓰러졌다. 구슬이 그 자리에서 날아온다
 		if is_instance_valid(e):
 			far = e.has_meta("avoid_only")
 			if e.get("env_killed") == true:
 				suppressed = true
-			if e.has_meta("p1_trickle") and not suppressed and host.rival_director != null:
-				thin_orb = not host.rival_director._p1_harvest_tick()
-		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb or bare, far)
+		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, bare, far)
 		# 회복 조각은 요원이 잡은 적만 낸다. 스스로 터진 자폭병은 맞아 준 것이지 잡은 것이 아니다.
-		if not suppressed and not thin_orb and is_instance_valid(e) and not (e as Enemy).behavior.blew_up():
+		if not suppressed and is_instance_valid(e) and not (e as Enemy).behavior.blew_up():
 			HealShard.drop(host, at_pos, host.player))
 	return e
 
@@ -512,7 +506,7 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 	if not no_reward:
 		GameState.register_kill(elite, shiny)
 		host.hud._refresh_hud()   # 킬 점수 실시간 반영(우상단 SCORE)
-		# skip_orb = P1 트리클 수확 체감(_p1_harvest_tick) · 점수는 유지, 이번 처치만 드롭 없음.
+		# skip_orb = 경험치를 남기지 않는 적(gem: false). 점수는 그대로 준다.
 		if not skip_orb:
 			host.rewards._spawn_orb(at_position + Vector2(0, -20.0), false, 999999.0 if far else -1.0)
 			# 엘리트 · 오브 1개 추가(총 가치 2, 위험 증가에 보상 동행 §2).
@@ -527,24 +521,12 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 	# ARENA enemy_clear 모드 · 모든 웨이브 spawn + 적 0이면 클리어
 	if host._goal_type == "ENEMY_CLEAR":
 		host._enemies_remaining -= 1
-		# 14-1 라이벌 보스(§7.2 재설계) · 페이즈 목표 = rival_node 파괴. 전멸형이 아니라 목표형
-		# (P1은 증원이 끝없어 전멸 자체가 불가능 · "몰살 빌드로 재미없음" 반려 2026-08-12).
-		if host.rival_director != null and host.rival_director._rival_nodes_alive() == 0:
-			if host.rival_director._rival_phase == 0:
-				host.rival_director.call_deferred("_start_rival_p2")
-				return
-			elif host.rival_director._rival_phase == 1:
-				host.rival_director.call_deferred("_start_fake_clear")
-				return
 		if _can_arena_clear():
 			host.stage_clear.call_deferred("_on_arena_cleared")
 
 # 웨이브가 있을 때는 모든 웨이브가 spawn된 뒤에야 클리어 가능.
 # 일반 ARENA에서는 _enemies_remaining만 보면 됨.
 func _can_arena_clear() -> bool:
-	# 14-1 보스 · P2 종료 연출(조명 복구 + 라이벌 퇴장 대사) 동안 클리어 보류.
-	if host.rival_director != null and host.rival_director._rival_hold:
-		return false
 	if host._enemies_remaining > 0:
 		return false
 	# 예고(텔레그래프) 중인 증원이 있으면 대기 · _wave_spawned는 예고 시작 시점에 켜지므로

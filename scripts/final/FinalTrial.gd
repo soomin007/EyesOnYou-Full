@@ -1,14 +1,17 @@
 class_name FinalTrial
 extends Trial
 
-# 새로 지은 최종 보스전의 시험판을 여는 곳. 주소 끝에 ?try=final 을 붙여 열었을 때만 Main 이 경로로 읽어 부른다(Main.TRIALS).
-# 카드의 모양과 저장을 지키는 방법은 어두운 방 시험판(Trial)에서 물려받는다. 싸움은 scripts/final/FinalStage.gd 가 맡는다.
+# 최종 보스전만 따로 해 보는 곳. 주소 끝에 ?try=final 을 붙여 열었을 때만 Main 이 경로로 읽어 부른다(Main.TRIALS).
+# 방도 싸움도 본편의 14-1 그대로이고, 앞뒤에 카드를 한 장씩 붙일 뿐이다. 카드의 모양과 저장을 지키는 방법은 어두운 방 시험판(Trial)에서 물려받는다.
 # 주소에 &part=2 를 더하면 둘째 단계부터, 3 은 불이 꺼진 단계부터, 4 는 끝 장면부터 시작한다.
+
+# 본편에서 여기까지 온 보통의 판이 들고 있는 기술(tools/FunProbe.gd 의 BUILDS 가운데 막 5의 것)
+const BUILD: Dictionary = {"dash": 2, "double_jump": 1, "fire_boost": 3, "multishot": 3, "explosive": 2, "glide": 2}
 
 static func begin(tree: SceneTree) -> void:
 	tree.root.add_child.call_deferred(FinalTrial.new())
 
-# Trial._ready 를 부르지 않고 필요한 것만 다시 적는다. 어두운 방 시험판은 거기서 제 소리를 켜는데, 이 싸움은 본편의 곡과 소리로 한다.
+# Trial._ready 를 부르지 않고 필요한 것만 다시 적는다. 어두운 방 시험판은 거기서 제 소리를 켠다.
 func _ready() -> void:
 	Trial.live = self
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -23,14 +26,17 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	super()
-	FinalRun.close()
+	FinalRun.done = Callable()
 
 var _from: int = 0                       # 이번 판을 시작한 단계. 처음부터 한 판이 아니면 걸린 시간을 적지 않는다
 
 func _enter(from: int = 0) -> void:
 	_close()
 	_from = from
-	FinalRun.start(from)
+	FinalRun.arm(from, BUILD)
+	FinalRun.done = over
+	GameState.playground_active = true
+	GameState.seen_enemies = BestiaryData.all_ids()
 	var last: Node = get_tree().get_first_node_in_group("player")
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
 	while is_instance_valid(last):       # 다시 하기를 눌렀다. 앞 판의 방이 치워진 다음부터 센다
@@ -48,7 +54,7 @@ func _show_start() -> void:
 	if not OrientationGuard.is_touch_device():
 		how = UiHint.of(_keys())
 	_open("중앙 배선실",
-		"시설의 케이블이 모두 모이는 방입니다.\n가장 먼저 만들어졌다가 버려진 VEIL이 여기에 갇힌 채,\n케이블로 시설의 장치를 움직입니다.\n장치에 꽂힌 케이블을 쏘아 뽑으면\n지금의 VEIL이 그 장치로 되받아칩니다.\n\n요원은 네 번 맞으면 쓰러집니다.\n싸움은 네 단계로 이어지고,\n쓰러지면 그 단계의 처음부터 다시 시작합니다.",
+		"시설의 케이블이 모두 모이는 방입니다.\n가장 먼저 만들어졌다가 버려진 VEIL이 여기에 갇힌 채,\n케이블로 시설의 장치를 움직입니다.\n장치에 꽂힌 케이블을 쏘아 뽑으면\n지금의 VEIL이 그 장치로 되받아칩니다.\n\n싸움은 네 단계로 이어지고,\n쓰러지면 그 단계의 처음부터 다시 시작합니다.",
 		how, [["시작하기", _start]])
 
 func _keys() -> String:

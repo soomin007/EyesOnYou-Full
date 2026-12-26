@@ -43,7 +43,7 @@ enum G { SKY = 1, FILL = 2, WORK = 4, DOOR = 8, LOW = 16, YARD = 32 }
 var k: RefCounted = null
 var c: RefCounted = null
 var p: RefCounted = null
-var map: Dictionary = MapData.room("route_wiring", 0)
+var map: Dictionary = MapData.room("route_core_recovery", 0)
 
 func setting() -> Dictionary:
 	return {

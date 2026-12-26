@@ -42,7 +42,7 @@ const GRIP: Dictionary = {
 	"LOCK": [0.0, 0.0, 0.0, 0.0], "PLANT": [0.0, 0.0, 0.0, 0.0], "LIFT": [9.0, 9.0, 12.0, 0.0], "WIND": [6.0, 6.0, 30.0, 0.0], "SWEEP": [6.0, 6.0, 18.0, 0.0],
 	"SPAN": [2.0, 2.0, -7.0, 0.0], "REACH": [46.0, 46.0, 62.0, 0.0], "GRIP": [7.0, 7.0, 4.0, 0.0], "STRUCK": [40.0, 40.0, 70.0, 26.0],
 	"BROKEN": [24.0, 9.0, 34.0, 24.0], "MEND": [30.0, 30.0, 44.0, 0.0], "AWAY": [10.0, 10.0, 10.0, 8.0], "OPEN": [48.0, 48.0, 66.0, 20.0],
-	"COVER": [30.0, 12.0, 8.0, -14.0], "DROP": [30.0, 30.0, 50.0, 16.0], "FLEE": [34.0, 34.0, 52.0, -12.0],
+	"COVER": [30.0, 12.0, 8.0, -14.0], "DROP": [30.0, 30.0, 50.0, 16.0], "FLEE": [34.0, 34.0, 52.0, -12.0], "FLING": [3.0, 3.0, -7.0, 0.0],
 }
 # 단단한 몸이 요원의 줄에 나와 있는 일. 이때 그림의 겉면은 맞는 네모와 같아야 하므로 기울거나 출렁이지 않는다
 const FIRM: Array[String] = ["LOCK", "PLANT", "SWEEP", "SPAN", "GRIP"]
@@ -273,6 +273,8 @@ func grip() -> Vector3:
 	return Vector3(at.x, at.y, -lerpf(float(_was[1]), float(_now[1]), u))
 
 func _name() -> String:
+	if hand.act == FinalHand.Act.FLEE and hand.work != null and hand.work.kept:      # 요원이 끊은 포탑의 케이블은 놓지 않은 채 달아난다
+		return "FLING"
 	return FinalHand.Act.keys()[hand.act]
 
 func _drop_to(at: Vector2) -> float:

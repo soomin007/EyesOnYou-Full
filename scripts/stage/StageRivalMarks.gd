@@ -2,7 +2,7 @@ class_name StageRivalMarks
 extends StageModule
 # 라이벌이 화면과 체력에 남기는 흔적: 막4와 막5의 보랏빛 색조와 간섭 띠, 최대 체력 칸 잠금과 그 컷씬, 화면 글리치.
 # 색조는 배경을 다 그린 뒤 StageBackdrop 이, 잠금 비트는 HUD 를 지으면서 StageHud 가 부른다.
-# 글리치, 간섭 띠, 잠금 풀기는 14-1 보스전(RivalBossDirector)도 쓴다.
+# 잠금 풀기는 14-1 최종 보스전(scripts/final/FinalStage.gd)이 장이 넘어갈 때마다 부른다.
 
 # ─── 막4/5 라이벌 침식 · 고유색(바이올렛 캐스트) + 가끔 화면 간섭 플래시 (act_identity §6·§7) ───
 # 막4(추적)부터 라이벌이 렌더를 만지기 시작한다: 월드 전체에 옅은 바이올렛 캐스트(CanvasModulate ·

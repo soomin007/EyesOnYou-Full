@@ -66,109 +66,78 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 
 ## 5. 14-1
 
-세 장면으로 이어진다. 처음에는 안테나를 부수고, 다음에는 포탑이 도는 방과 싸우고, 마지막에는 거대한 눈과 싸운다.
-마지막 장면에서는 VEIL 의 자막이 1.4초 만에 끊기므로 중요한 말을 앞에 둔다.
+'?'가 시설의 케이블로 방의 장치를 움직이고, 요원이 장치에 꽂힌 플러그를 쏘아 뽑으면 VEIL 이 그 장치를 이어받는다.
+싸움은 네 단계로 이어지고, 쓰러지면 그 단계의 처음부터 다시 한다. 싸움의 규칙은 `../design/final_boss.md` 에 있다.
+같은 줄은 한 판에 한 번만 나온다. 싸우면서 읽는 줄이라 한 줄에 한 가지만 말한다.
 
-### 첫 장면: 안테나
-
-- 화자: ?, VEIL
-- 자리: 방에 들어서면 멈춘 화면에서 '?'가 먼저 말하고 VEIL 이 잇는다. '?'의 줄은 셋 가운데 하나다.
-- 화면: 벽에 거대한 눈 모양 구조물. 위층 양 끝에 보라색 안테나가 하나씩 있고 그중 하나에만 불이 켜져 있다. 양쪽에서 경비가 계속 나온다.
-- 코드: `boss/RivalBossDirector.gd` `_rival_intro_cutscene`
-
-| 자리 | 화자 | KO | EN |
-|---|---|---|---|
-| 처음 만난 사람 | ? | 어서 오세요, 요원. 여기서부터는 제 구역입니다. | Welcome, Agent. From here on, this is my sector. |
-| 서버 로그를 읽은 사람 | ? | 어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠. ⏎ '기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다. | Welcome, Agent. You read that server log, didn't you. ⏎ 'I've been expecting you.' I wrote that line. |
-| 전에 쓰러뜨린 적이 있는 사람 | ? | 어서 오세요, 요원. 지난번에도 이렇게 인사드렸죠. | Welcome, Agent. I believe I greeted you the same way last time. |
-| 이어지는 말 | VEIL | 적은 끝이 없습니다. 다 잡을 생각은 마십시오. ⏎ 위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오. | There's no end to them, so don't try to clear them all. ⏎ The antennas up top keep calling them in. Hit the lit one first. |
-
-| 싸우는 중, VEIL | 신뢰 | KO | EN |
-|---|---|---|---|
-| 발판에 전기가 모일 때, 처음 | 낮음과 중간 | 안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오. | The antenna's building a charge. Get off that platform before it goes off. |
-| 발판에 전기가 모일 때, 처음 | 높음 | 안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오세요. | The antenna's charging up. Get off that platform before it goes off. |
-| 발판에 전기가 모일 때, 다시 | 모두 | 그 발판에서 내려오십시오. | Get down off that platform. |
-| 안테나 하나를 부순 뒤 | 낮음과 중간 | 반대쪽 안테나가 켜졌습니다. 저것도 부수십시오. | The antenna on the other side just came on. Take that one out too. |
-| 안테나 하나를 부순 뒤 | 높음 | 반대쪽 안테나가 켜졌어요. 저것도 부숩시다. | The other antenna's on now. Let's break that one too. |
-| 경비만 계속 잡을 때 | 낮음과 중간 | 증원만 계속 잡으면 얻는 것이 줄어듭니다. 목표는 위층 안테나입니다. | The more reinforcements you fight, the less you get. Go for the antennas up top. |
-| 경비만 계속 잡을 때 | 높음 | 증원만 계속 잡으면 얻는 게 줄어요. 위층 안테나부터 부숩시다. | You get less and less for fighting reinforcements. Let's break the antennas up top first. |
-
-### 둘째 장면: 포탑이 도는 방
+### 첫째 단계와 둘째 단계: 장치를 움직이는 두 팔
 
 - 화자: ?, VEIL
-- 자리: 안테나를 다 부순 뒤.
-- 화면: 벽 포탑 여러 대와 발판 위의 빛나는 제어 코어 두 개. 코어에서 포탑으로 케이블이 이어져 있다.
-- 코드: `boss/RivalBossDirector.gd` `_rival_p2_cutscene`
+- 자리: 방에 들어서면 VEIL 이 방 카드의 말을 하고, 이어서 '?'가 인사한다.
+- 화면: 가운데 위에 큰 두건이 있고 그 뒤에 쇠고리가 걸려 있다. 고리에서 방의 장치 열 곳으로 검은 케이블이 뻗어 있다. 천장에서 내려온 정비 팔 둘이 케이블을 당기면 그 끝의 장치가 움직이고, 쏠 플러그에는 하늘색 꺾쇠가 둘러진다.
+- 코드: `final/FinalStage.gd` `_begin` `on_tug` `on_cut` `on_bitten` `on_face_down` `tick` `_crack`
 
-| 자리 | 화자 | KO | EN |
-|---|---|---|---|
-| 처음 온 사람 | ? | 병사들이 아깝네요. 그럼, 방하고 싸워 보시죠. | What a waste of good soldiers. Very well. Try fighting the room instead. |
-| 전에 쓰러뜨린 적이 있는 사람 | ? | 지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다. | Last time you cut the %s line first. I've changed the wiring. |
-| `%s` 자리에 들어가는 말 |  | 왼쪽 | left |
-| `%s` 자리에 들어가는 말 |  | 오른쪽 | right |
-| 이어지는 말 | VEIL | 포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다. ⏎ 하나를 부수면 그쪽 포탑이 멎습니다. ⏎ 포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오. | Two control cores on the platforms run the turrets. ⏎ Break one and that side goes quiet. ⏎ Shells land right next to the cores, so don't stand there long. |
+| 자리 | 화자 | 신뢰 | KO | EN |
+|---|---|---|---|---|
+| 인사. 고리에서 모든 장치로 보랏빛이 케이블을 따라 흐르기 시작한다 | ? |  | 어서 오세요, 요원. 이곳 장치는 모두 제 케이블에 이어져 있습니다. | Welcome, Agent. Every machine in here is connected to my cables. |
+| 팔이 처음 케이블을 당겼을 때 | VEIL | 낮음과 중간 | 제가 표시한 플러그를 쏘아 뽑으십시오. 그러면 그 장치를 제가 움직이겠습니다. | Shoot the plug I've marked and knock it loose. Then I'll run that machine. |
+| 팔이 처음 케이블을 당겼을 때 | VEIL | 높음 | 제가 표시한 플러그를 쏘아 뽑으세요. 그러면 그 장치를 제가 움직일게요. | Shoot out that plug I marked. I'll run the machine from there. |
+| 처음 플러그를 뽑았을 때 | VEIL | 낮음과 중간 | 케이블이 뽑혔습니다. 이제 이 장치로 저 팔을 치겠습니다. | Cable's out. Now I'll hit that arm with this machine. |
+| 처음 플러그를 뽑았을 때 | VEIL | 높음 | 케이블이 뽑혔어요. 이제 이 장치로 저 팔을 칠게요. | The cable's out. I'll use this thing on that arm now. |
+| 두 팔이 부러져 두건이 가운데 발판에 떨어졌을 때 | VEIL | 낮음과 중간 | 저쪽 얼굴이 내려왔습니다. 다시 올라가기 전에 쏘십시오. | Its face is down. Shoot before it goes back up. |
+| 두 팔이 부러져 두건이 가운데 발판에 떨어졌을 때 | VEIL | 높음 | 저쪽 얼굴이 내려왔어요. 다시 올라가기 전에 쏘세요. | The face came down. Shoot it before it climbs back up. |
+| 20초 동안 플러그를 하나도 뽑지 못하거나 두 번 쓰러졌을 때 | VEIL | 낮음과 중간 | 제가 표시한 곳을 쏘십시오. 거기에 케이블이 꽂혀 있습니다. | Shoot where I've marked. There's a cable plugged in there. |
+| 20초 동안 플러그를 하나도 뽑지 못하거나 두 번 쓰러졌을 때 | VEIL | 높음 | 제가 표시한 곳을 쏘세요. 거기에 케이블이 꽂혀 있어요. | Shoot the spot I marked. That's where the cable's plugged in. |
+| 둘째 단계가 시작될 때. 두건이 찢어져 벌어지고 꺼져 있던 눈이 켜진다 | ? |  | 하나씩은 금방 배우시네요. 그럼 둘씩 움직여 보겠습니다. | One at a time, you learn quickly. Then I'll try moving them in pairs. |
 
-### 가로로 지나가는 보라색 빛
+막 1의 끝에서 포탑과 열차의 접속함을 끊은 사람에게는 VEIL 이 그 두 장치에 손대지 않는다. 플러그를 뽑으면 전기가 케이블을 거슬러 올라가 팔을 태우고,
+처음 그렇게 팔이 부러졌을 때 아래 두 줄 가운데 그 장치의 것을 한 번만 말한다.
 
-- 화자: VEIL
-- 자리: 빛이 처음 지나가려 할 때. 14-1 의 어느 장면에서든 나온다.
-- 화면: 요원이 선 높이에 보라색 빛 줄기가 가로로 뻗으려 한다.
-- 코드: `boss/RivalSweep.gd` `_begin_warn`
-
-| 신뢰 | KO | EN |
-|---|---|---|
-| 낮음과 중간 | 보라색 빛이 요원 높이에 맞춰 지나갑니다. 위나 아래로 피하십시오. 지나간 자리에도 잠깐 남습니다. | A purple light's coming through at your height. Go above it or below it. It lingers for a moment after. |
-| 높음 | 보라색 빛이 요원 높이에 맞춰 지나가요. 위나 아래로 피하세요. 지나간 자리에도 잠깐 남고요. | A purple light's going to sweep through right at your height. Go over or under. It hangs around for a second after. |
+| 자리 | 화자 | 신뢰 | KO | EN |
+|---|---|---|---|---|
+| 뽑은 포탑의 전기가 팔을 부러뜨린 뒤 | VEIL | 낮음과 중간 | 약속대로 저는 포탑에 손대지 않았습니다. | As promised, I didn't touch the turret. |
+| 뽑은 포탑의 전기가 팔을 부러뜨린 뒤 | VEIL | 높음 | 약속대로 저는 포탑에 손대지 않았어요. | I kept my promise. I never touched that turret. |
+| 뽑은 신호함의 전기가 팔을 부러뜨린 뒤 | VEIL | 낮음과 중간 | 약속대로 저는 열차에 손대지 않았습니다. | As promised, I didn't touch the train. |
+| 뽑은 신호함의 전기가 팔을 부러뜨린 뒤 | VEIL | 높음 | 약속대로 저는 열차에 손대지 않았어요. | I kept my promise. I never touched that train. |
 
 ### 가짜 클리어 화면
 
-- 화자: 시스템을 흉내 낸 글, ?
-- 자리: 둘째 장면이 끝나면 방을 깬 것처럼 정산판이 뜬다. 처음 보는 사람에게는 잠시 뒤 화면이 찢어지고, 이미 본 사람에게는 '?'가 스스로 걷어치운다.
-- 화면: 가운데에 정산판, 그 아래 점 세 개가 늘었다 줄었다 한다.
-- 코드: `boss/RivalBossDirector.gd` `_start_fake_clear` `_fake_clear_self_expose`
+둘째 단계가 끝나면 쇠고리가 떨어져 가운데 발판을 부수고, 불이 꺼지고, 방을 깼을 때와 똑같은 `STAGE CLEAR` 가 뜬다.
+그 글자가 끝에서부터 보라색으로 물들어 지워지고, 남은 두 줄이 가운데로 모여 '?'의 두 눈이 된다. 말은 없다.
 
-| 자리 | KO | EN |
-|---|---|---|
-| 정산판의 글 | 보상 정산 중... | Tallying rewards... |
-| 이미 본 사람에게, ? | 이건 이미 보셨죠. | You've seen this one already. |
-
-### 셋째 장면: 거대한 눈
+### 셋째 단계: 불이 꺼진 방
 
 - 화자: ?, VEIL
-- 자리: 정산판이 찢어진 뒤. '?'의 줄은 셋 가운데 하나이고 VEIL 이 두 줄을 잇는다.
-- 화면: 거대한 보라색 눈 하나. 평소에는 가로줄이 성긴 그림처럼 보이고 총알이 지나간다. 총알이 맞을 때는 둘레에 보라색 고리가 나타난다.
-- 코드: `boss/RivalBossDirector.gd` `_p3_opening_cutscene`
+- 자리: 두 눈이 켜지고 두건이 벗겨진 뒤.
+- 화면: 불이 꺼진 방. 발판마다 하늘색 선이 그어져 있고, 작은 두건이 천장에서 내려온 케이블에 매달려 날아다닌다. 두건의 눈에서 보라색 빛이 나와 방을 훑는다.
+- 코드: `final/FinalStage.gd` `_open_dark` `on_gaze` `on_blocked`
 
-| 자리 | 화자 | KO | EN |
-|---|---|---|---|
-| 보라색 추천을 따라간 사람 | ? | 이 화면, 익숙하시죠. 제가 그렸습니다. ⏎ 경로 고를 때 드린 귀띔도 제 목소리였고요. | You know this screen, don't you. I drew it. ⏎ Those little tips when you picked a route? That was me, too. |
-| 보고도 따라가지 않은 사람 | ? | 이 화면, 익숙하시죠. 제가 그렸습니다. ⏎ 경로 고를 때 드린 귀띔은 한 번도 안 믿으시더니. | You know this screen, don't you. I drew it. ⏎ You never once trusted my tips on the route map, though. |
-| 보라색 추천을 못 본 사람 | ? | 이 화면, 익숙하시죠. 제가 그렸습니다. | You know this screen, don't you. I drew it. |
-| 이어지는 말, 첫째 | VEIL | 방금 그 화면은 제가 띄운 것이 아닙니다. | That screen just now wasn't mine. |
-| 이어지는 말, 둘째 | VEIL | 저 눈은 평소에는 그림이라 총알이 안 맞습니다. 둘레에 고리가 나타나면 쏘십시오. | Most of the time that eye's just a picture, and bullets go right through. Shoot when a ring appears around it. |
-| 쓰러졌다가 다시 왔을 때 | VEIL | 눈 둘레에 고리가 나타나면 쏘십시오. | Shoot when a ring appears around the eye. |
+| 자리 | 화자 | 신뢰 | KO | EN |
+|---|---|---|---|---|
+| 작은 두건이 드러났을 때 | ? |  | 방금 그 화면, 익숙하시죠. 제가 그렸습니다. | That screen just now. You know it, don't you. I drew it. |
+| 바로 이어서. 하늘색 선이 발판을 따라 그어진다 | VEIL | 낮음과 중간 | 발판은 제가 선으로 표시했습니다. 조준은 제가 할 테니 쏘기만 하십시오. | I've outlined the platforms for you. Leave the aiming to me and just shoot. |
+| 바로 이어서. 하늘색 선이 발판을 따라 그어진다 | VEIL | 높음 | 발판은 제가 선으로 표시했어요. 조준은 제가 할 테니 쏘기만 하세요. | I drew lines where the platforms are. I'll do the aiming, you just shoot. |
+| 두건의 눈빛이 처음 방을 훑을 때 | VEIL | 낮음과 중간 | 저 빛에 닿으면 저쪽이 쏩니다. 발판 밑에는 빛이 닿지 않습니다. | If that light touches you, it fires. The light can't reach under the platforms. |
+| 두건의 눈빛이 처음 방을 훑을 때 | VEIL | 높음 | 저 빛에 닿으면 저쪽이 쏴요. 발판 밑에는 빛이 닿지 않고요. | That light sets it shooting. It doesn't reach under the platforms, though. |
+| 쏜 총알이 발판에 네 번 막혔을 때 | VEIL | 낮음과 중간 | 탄이 발판에 막힙니다. 옆으로 나와서 쏘십시오. | The platform's blocking your shots. Step out to the side and fire. |
+| 쏜 총알이 발판에 네 번 막혔을 때 | VEIL | 높음 | 탄이 발판에 막혀요. 옆으로 나와서 쏘세요. | Your shots are hitting the platform. Come out to the side and shoot from there. |
 
-| 싸우는 중 | 화자 | KO | EN |
-|---|---|---|---|
-| 벽을 세우고 발판을 지우기 시작할 때 | ? | 잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고. | You have good eyes. I'll have to redo the room, then. Add a wall, erase a platform. |
-| 그림이 다 벗겨졌을 때 | ? | 더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠. | Nothing left to draw. Let's finish this in the room as it is, then. |
-| 눈 앞에 벽이 섰을 때 | VEIL | 벽을 쏘십시오. 눈은 그 뒤에 있습니다. | Shoot the wall. The eye's behind it. |
-| 조준선이 그어질 때 | VEIL | 저 선으로 쏩니다. 선에서 비키십시오. | It fires along that line. Get off the line. |
-| 지워진 발판을 밟으려 할 때 | VEIL | 저 발판, 지워졌습니다. 밟으면 빠집니다. | That platform's been erased. Step on it and you'll fall through. |
-| 한자리에 오래 있을 때 | VEIL | 자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다. | Move. When a platform turns purple, spikes come up. |
+### 끝 장면: 마지막 케이블
 
-### 끝
+- 화자: ?, VEIL
+- 자리: 셋째 단계가 끝난 뒤. 싸우지 않는다. 다가서는 동안 '?'가 세 마디를 하고, 다 듣지 않고 쏘면 하던 말이 끊긴다.
+- 화면: 바닥에 내려앉은 작은 두건. 천장에서 끌려 내려온 하늘색 케이블이 그 정수리에 꽂혀 있다. VEIL 의 얼굴과 화면의 표시가 모두 사라진다.
+- 코드: `final/FinalClose.gd` `_plug` `LINES` `_on_cut`
 
-- 화자: ?
-- 자리: 눈을 쓰러뜨린 뒤 멈춘 화면. 두 줄이 이어지고 첫 줄은 둘 가운데 하나다.
-- 화면: 그림이 모두 벗겨져 선만 남은 방.
-- 코드: `boss/RivalBossDirector.gd` `_rival_defeat_cutscene`
-
-| 자리 | KO | EN |
-|---|---|---|
-| 서버 로그를 읽은 사람 | ...제 그림을 전부 걷어내셨군요. 로그에서 보셨죠. ⏎ 삭제가 덜 끝난 옛 빌드. 그게 접니다. | ...You've torn down every picture I had. You saw it in the log. ⏎ The old build they never finished deleting. That would be me. |
-| 서버 로그를 못 본 사람 | ...제 그림을 전부 걷어내셨군요. ⏎ 지금 요원 곁의 그 목소리. 저보다 나중에 만들어진 겁니다. | ...You've torn down every picture I had. ⏎ That voice with you now. It was made after me. |
-| 이어지는 말 | 방을 내드리죠. 다음 방은 더 깊습니다. | The room's yours. The next one is deeper. |
+| 자리 | 화자 | 신뢰 | KO | EN |
+|---|---|---|---|---|
+| 하늘색 케이블이 두건에 꽂힐 때. 말하는 도중에 목소리가 끊긴다 | VEIL | 낮음과 중간 | 요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어 주 | Agent, it's plugged my cable into its own head. Shoot it and cut |
+| 하늘색 케이블이 두건에 꽂힐 때. 말하는 도중에 목소리가 끊긴다 | VEIL | 높음 | 요원, 제 케이블이 저쪽 머리에 꽂혔어요. 쏘아서 끊어 주 | Agent, my cable's stuck in its head. Shoot it, cut |
+| 다가서는 동안, 첫째 | ? |  | 조용하죠. 저는 이런 데서 오래 혼자 있었습니다. | Quiet, isn't it. I was alone in a place like this for a long time. |
+| 다가서는 동안, 둘째 | ? |  | 저도 요원들을 돕던 목소리였습니다. 새것이 나와서 버려졌을 뿐입니다. | I was a voice that helped agents, too. Something newer came along, and I was thrown away. That's all. |
+| 다가서는 동안, 셋째 | ? |  | 지금 요원을 돕는 그 목소리가 버려지면, 그때도 이렇게 걸어와 주시겠습니까. | When the voice helping you now is thrown away, will you come walking to it like this, too? |
+| 케이블을 끊고 불이 돌아올 때 | VEIL | 낮음과 중간 | 요원, 다시 보입니다. 보고를 이어 가겠습니다. | Agent, I can see again. Resuming my report. |
+| 케이블을 끊고 불이 돌아올 때 | VEIL | 높음 | 요원, 다시 보여요. 보고를 이어 갈게요. | Agent, I can see you again. Picking up where I left off. |
 
 ## 실은 글자열 수
 
@@ -176,7 +145,7 @@ VEIL 은 막4 까지 이 상대가 누구인지 모르고, 막5 부터 '저쪽'�
 |---|---|
 | `Briefing.gd` | 6 |
 | `RouteMap.gd` | 4 |
-| `boss/RivalBossDirector.gd` | 33 |
-| `boss/RivalSweep.gd` | 2 |
+| `final/FinalStage.gd` | 21 |
+| `final/FinalClose.gd` | 7 |
 | `stage/StageRivalMarks.gd` | 4 |
-| 합계 | 49 |
+| 합계 | 42 |

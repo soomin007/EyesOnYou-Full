@@ -963,8 +963,11 @@
 |---|---|---|
 | `enemy_notice` | 적에게 들킴 | Spotted |
 | `enemy_patrol_fire` | 적이 쏨 | Enemy gunfire |
+| `turret_aim` | 포탑이 겨눔 | Turret aiming |
 | `turret_fire` | 포탑이 쏨 | Turret fire |
 | `enemy_sniper_charge` | 저격수가 겨눔 | Sniper aiming |
+| `sniper_quick` | 저격수가 겨눔 | Sniper aiming |
+| `sniper_nest` | 저격수가 겨눔 | Sniper aiming |
 | `enemy_sniper_fire` | 저격수가 쏨 | Sniper shot |
 | `enemy_call` | 적이 증원을 부름 | Enemy calling for backup |
 | `guards_in` | 적이 더 나타남 | More enemies arrive |
@@ -975,34 +978,44 @@
 | `enemy_death` | 적이 쓰러짐 | Enemy down |
 | `boss_phase_change` | 보스의 공격이 바뀜 | Boss enters a new phase |
 | `boss_windup` | 보스가 곧 공격함 | Boss about to attack |
-| `boss_shot` | 보스가 쏨 | Boss fires |
 | `boss_missile_launch` | 보스가 미사일을 쏨 | Boss fires a missile |
 | `bomb_throw` | 보스가 폭탄을 떨어뜨림 | Boss drops a bomb |
-| `boss_shell` | 포탄이 날아옴 | Shell incoming |
 | `boss_dash` | 보스가 돌진함 | Boss charges |
 | `boss_slam` | 보스가 내리찍음 | Boss slams down |
-| `boss_sweep` | 보라색 빛이 훑고 지나감 | Purple light sweeps past |
 | `boss_steam` | 보스가 김을 뿜음 | Boss vents steam |
 | `boss_stall` | 보스가 멈춤 | Boss stops |
 | `boss_self_destruct_alarm` | 보스가 곧 자폭함 | Boss about to self-destruct |
 | `boss_self_destruct_disarm` | 보스가 다시 떠오름 | Boss rises again |
 | `boss_death` | 보스가 부서짐 | Boss destroyed |
-| `antenna_on` | 반대쪽 안테나가 켜짐 | Other antenna powers on |
-| `core_up` | 제어 코어가 올라옴 | Control core rises |
-| `spike_rise` | 가시가 솟음 | Spikes come up |
-| `platform_gone` | 발판이 사라짐 | Platform vanishes |
+| `line_cut` | 케이블이 끊김 | Cable cut |
+| `thread_cut` | 케이블이 끊김 | Cable cut |
+| `last_thread` | 케이블이 끊김 | Cable cut |
+| `veil_cut` | VEIL의 케이블이 끊김 | VEIL's cable cut |
+| `veil_take` | VEIL이 장치를 이어받음 | VEIL takes over the device |
+| `line_retake` | 적이 장치를 도로 빼앗음 | Enemy retakes the device |
+| `boss_plug` | 보스가 VEIL의 케이블을 꽂음 | Boss plugs in VEIL's cable |
+| `boss_break` | 보스의 팔이 부러짐 | Boss's arm breaks off |
+| `head_fall` | 두건이 떨어짐 | The hood falls |
+| `hood_shed` | 두건이 벗겨짐 | The hood comes off |
+| `lights_back` | 불이 다시 켜짐 | Lights back on |
 | `bomb_explode` | 폭발 | Explosion |
 | `bullet_deflect_shield` | 총알이 튕김 | Bullet deflected |
 | `train_near` | 열차가 다가옴 | Train approaching |
+| `train_call` | 열차가 다가옴 | Train approaching |
 | `train_pass` | 열차가 지나감 | Train passing |
 | `beam_near` | 수색등이 다가옴 | Searchlight approaching |
 | `debris_near` | 천장에서 잔해가 떨어짐 | Debris falling |
 | `water_rise` | 물이 차오름 | Water rising |
 | `collapse` | 시설이 무너짐 | Facility collapsing |
 | `cover_break` | 엄폐물이 부서짐 | Cover destroyed |
+| `lamp_break` | 전등이 깨짐 | A lamp breaks |
+| `screen_break` | 화면이 깨짐 | A screen breaks |
 | `siren_flash` | 경보가 울림 | Alarm |
 | `blackout_fade_in` | 불이 꺼짐 | Lights out |
 | `gate_unlock` | 문이 열림 | Door opens |
+| `room_free` | 문이 열림 | Door opens |
+| `gate_down` | 선로의 문이 내려옴 | Track gate coming down |
+| `shutter_burst` | 셔터가 부서짐 | Shutter smashed |
 | `hatch_open` | 해치가 열림 | Hatch opens |
 | `lever_pull` | 레버를 당김 | Lever pulled |
 | `drop_platform_descend` | 발판이 내려옴 | Platform coming down |

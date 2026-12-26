@@ -102,29 +102,6 @@ MACHINES: dict[str, tuple] = {
         "crest2": ("SENTINEL_CREST", [-20, -50, 40, 32], STILL, [2, 0, 0, 0]),
         "sleeve": ("SENTINEL_SLEEVE", [-10, -50, 20, 32], STILL, PLAIN),
     }),
-    # 라이벌의 안테나 탑. 꺾이는 마디와 떨어지는 접시를 따로 굽는다.
-    "rival_antenna": (3, {
-        "legs": ("ANTENNA_LEGS", [-54, -84, 108, 86], STILL, PLAIN),
-        "horn": ("ANTENNA_HORN", [-11, -74, 22, 17], STILL, PLAIN),
-        "mast_l": ("ANTENNA_MAST_L", [-14, -132, 28, 58], STILL, PLAIN),
-        "mast_u": ("ANTENNA_MAST_U", [-12, -78, 24, 82], STILL, PLAIN),
-        "dish": ("ANTENNA_DISH", [-36, -26, 72, 40], STILL, PLAIN),
-        "feed": ("ANTENNA_FEED", [-26, -24, 52, 32], STILL, PLAIN),
-    }),
-    # 라이벌의 제어 코어가 앉은 받침
-    "rival_socket": (4, {
-        "base": ("SOCKET_BASE", [-74, -20, 148, 22], STILL, PLAIN),
-        "out_l": ("SOCKET_OUT", [-12, -48, 34, 56], STILL, [-1, 0, 0, 0]),
-        "out_r": ("SOCKET_OUT", [-22, -48, 34, 56], STILL, [1, 0, 0, 0]),
-        "in_l": ("SOCKET_IN", [-10, -32, 26, 39], STILL, [-1, 0, 0, 0]),
-        "in_r": ("SOCKET_IN", [-16, -32, 26, 39], STILL, [1, 0, 0, 0]),
-        "core": ("SOCKET_CORE", [-17, -37, 34, 38], STILL, PLAIN),
-        "mort_base": ("MORTAR_BASE", [-26, -50, 52, 52], STILL, PLAIN),
-        "mort_in_l": ("MORTAR_INLET", [-16, -48, 24, 50], STILL, [-1, 0, 0, 0]),
-        "mort_in_r": ("MORTAR_INLET", [-8, -48, 24, 50], STILL, [1, 0, 0, 0]),
-        "mort_cheek": ("MORTAR_CHEEK", [-10, -10, 20, 34], STILL, PLAIN),
-        "mort_tube": ("MORTAR_TUBE", [-22, -13, 49, 26], STILL, PLAIN),
-    }),
     # 지켜야 할 코어. 움직이는 마디가 없어 한 덩어리로 굽는다.
     "defense_core": (3, {
         "body": ("CORE_BODY", [-66, -148, 132, 150], STILL, PLAIN),

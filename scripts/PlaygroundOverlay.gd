@@ -108,7 +108,7 @@ func _open_panel() -> void:
 	ch14.add_theme_constant_override("separation", 6)
 	ch14.add_child(_make_row_label("14장"))
 	var first14: Button = null
-	for entry in [["14-1 P1", 0], ["14-1 P2", 1], ["14-1 P3", 2]]:
+	for entry in [["14-1 두 팔", 0], ["두 눈", 1], ["어둠", 2], ["마지막 케이블", 3]]:
 		var e14: Array = entry
 		var b14 := _mini_button(str(e14[0]))
 		b14.pressed.connect(_on_ch14_phase.bind(int(e14[1])))
@@ -480,7 +480,7 @@ func _on_ending_escape(rid: String, disposal: String) -> void:
 			break
 	_reload()
 
-# 14-1 보스 페이즈 직행(0=P1 1=P2 2=P3) · 체크포인트 경로(RivalBossDirector._init_rival_boss)가 해당 페이즈부터 연다.
+# 14-1 최종 보스전의 단계로 곧장 간다. 방의 대본(scripts/final/FinalStage.gd)이 rival_phase_reached 를 읽어 그 단계부터 연다.
 func _on_ch14_phase(phase: int) -> void:
 	GameState.current_route_id = "route_core_recovery"
 	GameState.current_segment = 0
@@ -489,6 +489,9 @@ func _on_ch14_phase(phase: int) -> void:
 	GameState.current_route_reward_type = "xp"
 	GameState.current_route_tags = ["전투"]
 	GameState.rival_phase_reached = phase
+	GameState.rival_locks_broken = mini(phase, 2)
+	GameState.leave_hall()                   # 단추로 다시 열 때마다 처음 온 것처럼 인사와 이야기의 말까지 본다
+	GameState.said_this_run = []
 	_reload()
 
 # 14-2 실런 비트(목격→리드아웃→고백→처리 선택) 테스트 · 선택 후 탈출 브리핑으로 이어지니

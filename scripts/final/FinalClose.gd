@@ -20,8 +20,8 @@ const CREEP: Vector2 = Vector2(0.86, 16.0)      # 보랏빛이 거슬러 오르�
 const TALK: Array[float] = [430.0, 320.0, 210.0]
 const LINES: Array[String] = [
 	"조용하죠. 저는 이런 데서 오래 혼자 있었습니다.",
-	"요원을 돕던 그 목소리도 언젠가 새것으로 바뀝니다.",
-	"그 목소리가 버려지면, 그때도 지금처럼 걸어와 주시겠습니까.",
+	"저도 요원들을 돕던 목소리였습니다. 새것이 나와서 버려졌을 뿐입니다.",
+	"지금 요원을 돕는 그 목소리가 버려지면, 그때도 이렇게 걸어와 주시겠습니까.",
 ]
 
 var stage: FinalStage = null
@@ -72,7 +72,7 @@ func play() -> void:
 
 func _plug() -> void:
 	plugged = true
-	stage.say("mute", "요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어", 2.6, true)
+	stage.say("mute", VeilDialogue.banded("요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어 주", "요원, 제 케이블이 저쪽 머리에 꽂혔어요. 쏘아서 끊어 주"), 2.6, true)
 	_cord.visible = true
 	if _drop != null:
 		_drop.queue_free()
@@ -165,7 +165,7 @@ func _on_cut() -> void:
 	create_tween().tween_method(stage.host.hud.fade, 0.0, 1.0, 0.6)
 	stage.light_up(2.6)
 	SfxPlayer.play("veil_take", -4.0, 1.0, "lights_back")      # 방의 불은 VEIL 이 되찾아 켠다. 장치를 이어받을 때와 같은 소리다
-	stage.say("back", "요원, 다시 보입니다. 보고를 이어 가겠습니다.", 3.2, true)
+	stage.say("back", VeilDialogue.banded("요원, 다시 보입니다. 보고를 이어 가겠습니다.", "요원, 다시 보여요. 보고를 이어 갈게요."), 3.2, true)
 	if not await stage.rest(5.2):
 		return
 	stage.over()

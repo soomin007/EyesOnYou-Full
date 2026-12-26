@@ -115,7 +115,7 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **소리**: 안전 고리가 튕기는 쇳소리에 팔을 휘두르는 바람 소리를 겹쳤다. 터지는 소리는 `bomb_explode` 를 함께 쓴다.
 
 ### `enemy_patrol_fire` ✅ P0 (0.62s, 셋, 직접 만든 wav, 2026-12-24)
-- **트리거**: `enemy/PatrolBehavior.gd::_fire` (Patrol FIRING 상태에서 `EnemyBullet` 발사 시), `BulletTrap.gd`, `FalseVeil.gd`
+- **트리거**: `enemy/PatrolBehavior.gd::_fire` (Patrol FIRING 상태에서 `EnemyBullet` 발사 시), `BulletTrap.gd`
 - **현재 보정**: `-10dB`
 - **소리**: 요원의 총보다 낮고 마른 총성. 벽에서 돌아오는 짧은 메아리와 노리쇠 소리가 뒤따른다. 만드는 방법은 `tools/sfx_guard.py` 에 있다.
 - 받아서 쓰던 파일은 가장 큰 순간도 요원의 총보다 20dB 작아서 게임에서는 들리지 않았다.
@@ -265,8 +265,8 @@ ElevenLabs는 음악 용어를 그대로 해석한다 · **모호한 단어는 �
 - **트리거**: `StageSecrets.gd::_descend_drop_platform`
 - **소리**: 유압이 빠지는 소리와 함께 발판이 내려와 자리를 잡는다.
 
-### `debris_near`, `shutter`, `platform_gone`, `water_rise`, `boss_sweep` ✅ P1 (직접 만든 wav, 2026-12-24)
-- **트리거**: 차례로 `FallingDebris.gd`(천장이 갈라짐), `CycleShutter.gd`(셔터가 내려옴), `boss/P3ErasedPlatform.gd`(발판이 꺼짐), `WaterLevel.gd`(물이 차오름), `boss/RivalSweep.gd`(보랏빛이 훑고 지나감)
+### `debris_near`, `shutter`, `water_rise`, `boss_sweep` ✅ P1 (직접 만든 wav, 2026-12-24)
+- **트리거**: 차례로 `FallingDebris.gd`(천장이 갈라짐), `CycleShutter.gd`(셔터가 내려옴), `WaterLevel.gd`(물이 차오름), `drill/DrillBoss.gd` 와 `final/FinalBare.gd`(보스가 자리를 옮김)
 - 예전에는 모두 `drop_platform_descend` 를 작게 틀었는데, 그 파일이 20Hz 의 울림이라 노트북과 폰에서는 들리지 않았다. 만드는 방법은 `tools/sfx_site.py` 에 있다.
 
 ### `gate_unlock` ✅ P0 (0.55s) · **이벤트성**

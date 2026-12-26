@@ -121,7 +121,7 @@ func open_room() -> bool:
 	_bar = BossBar.of("SENTINEL", Color(1.0, 0.62, 0.58), Color(0.95, 0.30, 0.30), marks)
 	host.hud.strip.add_child(_bar)
 	host.hud.strip.move_child(_bar, 0)
-	_bar.fill.size.x = BossBar.W * float(boss.hp) / float(DrillRun.TOUGH)
+	_bar.start_at(float(boss.hp) / float(DrillRun.TOUGH))
 	if DrillRun.at == 0 and DrillRun.falls == 0 and DrillRun.secs == 0.0:
 		BgmPlayer.seek_current(25.0)              # 이 곡의 앞 25초는 조용한 쌓기다. 바로 싸우므로 건너뛴다
 	_trim_hud()
@@ -288,15 +288,20 @@ func freeze(secs: float, slow: float = 1.0, long: float = 0.0) -> void:
 	if falling:
 		return
 	Engine.time_scale = 0.04
-	if not await _real(secs) or falling:
+	if not await _steady(secs) or falling:
 		return
 	Engine.time_scale = slow
 	if long <= 0.0:
 		return
-	if not await _real(long) or falling:
+	if not await _steady(long) or falling:
 		return
-	var tw: Tween = host.create_tween().set_ignore_time_scale(true)
+	var tw: Tween = host.create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(Engine, "time_scale", 1.0, 0.30)
+
+# 느린 화면을 세는 초. 방이 멈춘 동안에도 센다. 그러지 않으면 바로 그때 연 메뉴가 끝까지 느리게 움직인다.
+func _steady(secs: float) -> bool:
+	await host.get_tree().create_timer(secs, true, false, true).timeout
+	return is_instance_valid(host) and host.is_inside_tree()
 
 # 늦춘 속도와 상관없이 secs 초를 기다린다.
 func _real(secs: float) -> bool:

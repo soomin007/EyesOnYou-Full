@@ -3,7 +3,7 @@
 `docs/design/fun_pass.md` 3.5를 방 하나하나에 적용한 결과다. 방의 목적과 조우의 구성은 이 문서가 단일 소스이고,
 정확한 좌표는 `scripts/maps/*.gd` 에 있다. 배치를 바꾸면 이 표의 그 줄도 함께 고친다.
 
-보스방 둘(`route_lab`, `route_core_recovery`)과 숨은 방은 여기서 다루지 않는다.
+보스방 둘(`route_lab`, `route_core_recovery`)과 숨은 방은 여기서 다루지 않는다. `route_core_recovery` 의 무대는 [`final_boss.md`](final_boss.md) 에 있다.
 
 배치를 바꾸기 전과 뒤에 방마다 몇 대를 맞는지 잰 표는 `docs/design/fun_pass.md` 3.6에 있다.
 

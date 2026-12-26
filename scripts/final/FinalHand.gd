@@ -9,11 +9,11 @@ extends AnimatableBody2D
 #   쓸기     WIND 한쪽 끝에서 모은다 → SWEEP 바닥을 가로지른다
 #   실 튕기기  SPAN 흐린 줄을 건다 → 탄다
 #   장치     TUG 실을 당긴다 → HOLD 쥐고 있다. 매듭이 끊기면 REACH 되찾으러 뻗는다 → GRIP 쥔다 → STRUCK 장치에 맞는다 → BROKEN
-#            포탑의 매듭이 끊기면 FLEE 달아나다가 맞는다
+#            포탑의 매듭이 끊기면 FLEE 달아나다가 맞는다. 요원이 막 1의 끝에서 끊은 열차이면 FLING 쥔 케이블을 휘둘러 플러그를 도로 던져 꽂고, 그 케이블을 타고 온 전기에 탄다
 
 #   몸짓      OPEN 손바닥을 펴 보인다, 첫인사다      COVER 금이 간 얼굴을 가린다
 
-enum Act { HOVER, TUG, HOLD, CHASE, LOCK, PLANT, LIFT, WIND, SWEEP, SPAN, REACH, GRIP, STRUCK, BROKEN, MEND, AWAY, OPEN, COVER, DROP, FLEE }
+enum Act { HOVER, TUG, HOLD, CHASE, LOCK, PLANT, LIFT, WIND, SWEEP, SPAN, REACH, GRIP, STRUCK, BROKEN, MEND, AWAY, OPEN, COVER, DROP, FLEE, FLING }
 
 const WIDE: float = 110.0
 const TALL: float = 64.0
@@ -28,6 +28,7 @@ const FALL_T: float = 0.14               # 그 끝에 실제로 떨어지는 시
 const OVER: float = 230.0                # 내려치기 전에 떠 있는 높이
 const LIFT_T: float = 0.35
 const PATIENT: float = 1.8               # 이만큼 더 따라다녀도 치지 못하면 그만둔다
+const STALL: float = 4.0                 # 예고를 시작할 자리에 이만큼 가지 못하면 하던 일을 그만둔다
 const STANDOFF: float = 5.0              # 플러그를 집으러 가는 팔이 다른 팔이 비키기를 기다리는 가장 긴 시간. 서로 기다리다가 싸움이 멎는 일이 없게 한다
 const WIND_T: float = 0.7
 const RUN: float = 900.0
@@ -36,6 +37,7 @@ const DIM_T: float = 0.65                # 실이 흐리게 보이는 시간
 const BURN_T: float = 0.3
 const SETTLE_T: float = 0.35             # 실을 걸 자리로 가는 시간
 const MEND_T: float = 0.8
+const FLING_T: float = 1.15              # 뽑힌 플러그를 뒤로 끌어 올렸다가 도로 던지기까지
 
 # 무거운 기계라 빠르기와, 빠르기가 붙고 줄어드는 정도에 한계가 있다. 대차가 레일을 먼저 미끄러지고 집게는 그 밑에서 끌려간다.
 const HAUL: float = 860.0                # 집게가 옮겨 가는 빠르기의 한계
@@ -86,6 +88,7 @@ var cart: Vector2 = Vector2.ZERO         # 대차가 레일에 있는 자리와 
 var bend: float = -1.0                   # 팔꿈치가 향하는 쪽
 var order: int = 0                       # 몇 번째로 받은 일인가. 재는 봇이 같은 일을 알아본다
 var late: bool = false                   # 멀리서 오느라 예고를 아직 시작하지 못했다. 그동안 예고의 시계도 싸움의 박자도 멈춰 있다
+var _stall: float = 0.0                  # 그렇게 늦어진 시간
 var _seat: Vector2 = Vector2.ZERO        # 몸짓을 뺀 집게의 자리
 var _off: Vector2 = Vector2.ZERO         # 잡아채기나 떨림처럼 그 자리에 더하는 몸짓
 var _pace: Vector2 = Vector2.ZERO        # 집게가 옮겨 가는 빠르기
@@ -276,7 +279,7 @@ func slack() -> void:
 # 매듭이 끊겼다. 실이 튕겨 돌아오고, 장치를 되찾으러 뻗는다. 포탑이면 겨누어지기 전에 달아난다.
 func recoil() -> void:
 	_take_turn()
-	_to(Act.FLEE if work.aims else Act.REACH)
+	_to(Act.FLEE if work.aims else (Act.FLING if work.kept else Act.REACH))
 	_sunk = 0.0
 
 # 장치에 맞아 부러졌다.
@@ -331,7 +334,7 @@ func _open(hit: bool, solid: bool) -> void:
 
 func take_damage(amount: int, _from_dir: int = 0) -> void:
 	flinch = 1.0
-	boss.hurt(amount, palm(), false)
+	boss.shot(amount, palm(), false)
 
 # ─── 매 프레임 ───
 
@@ -347,6 +350,10 @@ func _physics_process(delta: float) -> void:
 	_slide(delta)
 	_work(delta)
 	_tether(was, delta)
+	_stall = _stall + delta if late else 0.0
+	if _stall > STALL:                        # 가야 할 자리가 끝내 비지 않는다
+		_open(false, false)
+		_to(Act.HOVER)
 
 # 대차는 팔이 닿는 데까지만 앞서 가고, 거기서부터는 집게와 함께 간다. was 는 대차가 이번 틱에 움직이기 전의 자리다.
 func _tether(was: float, delta: float) -> void:
@@ -393,6 +400,9 @@ func _work(delta: float) -> void:
 		Act.FLEE:                                 # 포탑에서 멀어지는 쪽 위로 끌어올린다. VEIL 의 총구가 뒤를 쫓는다. 머리의 앞은 가리지 않는다
 			if not _flung(delta):
 				_go(Vector2(640.0 + 168.0 * float(way), HIGHEST + 6.0), delta, false, Vector2.ZERO, 1.25)
+		Act.FLING:                                # 발판에 가리지 않는 높은 자리에서 한다
+			if not _flung(delta):
+				_go(Vector2(640.0 + 196.0 * float(way), 336.0), delta, false, _cast())
 		Act.GRIP:                                 # 물고 나서 소켓 쪽으로 나른다
 			_open(true, false)
 			goal = work.mend_at()
@@ -790,6 +800,15 @@ func _flung(delta: float) -> bool:
 	if t < 0.22:
 		_haul(_from, delta, Vector2(34.0 * float(way), -30.0) * sin(t / 0.22 * PI))
 	return t < 0.22
+
+# 플러그를 던지는 몸짓. 뒤로 끌어 올렸다가 소켓 쪽으로 채고, 꽂힌 다음에는 다시 당긴다.
+func _cast() -> Vector2:
+	if t < FLING_T:
+		var u: float = smoothstep(0.22, FLING_T - 0.10, t)
+		return Vector2(-34.0 * float(way), -52.0) * u
+	var out: float = sin(clampf((t - FLING_T) / 0.26, 0.0, 1.0) * PI)
+	var pull: float = smoothstep(FLING_T + FinalWire.THROW_T, FLING_T + FinalWire.THROW_T + 0.22, t)
+	return Vector2(44.0 * float(way), 26.0) * out + Vector2(-26.0 * float(way), -40.0) * pull + Vector2(0.0, 3.0 * sin(t * 31.0)) * pull
 
 # 집은 플러그를 소켓까지 나를 길이 비어 있는가. 앞줄에 나온 다른 팔이 그 사이를 짚고 있으면 뚫고 지나가게 된다.
 func _road_open() -> bool:

@@ -22,9 +22,6 @@ static func build_sniper(parent: Node2D) -> Node2D:
 static func build_drone(parent: Node2D) -> Node2D:
 	return DroneRig.new().mount(parent, "drone")
 
-static func build_false_veil(parent: Node2D) -> Node2D:
-	return OldVeilRig.new().mount(parent)
-
 static func build_sentinel(parent: Node2D) -> Node2D:
 	# 새 몸의 그림이 아직 오지 않았으면(웹) 예전 몸으로 싸운다
 	if HulkRig.able():

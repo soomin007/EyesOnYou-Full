@@ -78,11 +78,11 @@ static func light(b: Button, on: bool) -> void:
 # 낱말까지 적을 자리가 없는 말(독일어, 러시아어)에서는 접속함 표시와 이름만 남긴다. 카드마다 다르면 어수선하므로
 # 가장 긴 이름을 기준으로 모든 카드가 함께 정한다.
 static func _device(body: String, room: float, fs: int, tight: bool) -> HBoxContainer:
-	var lead: float = UiKit.text_width("장치", fs) + (14.0 if not tight else 10.0)
+	var lead: float = UiKit.text_width("빼앗을 장치", fs) + (14.0 if not tight else 10.0)
 	var longest: float = 0.0
 	for k in RouteData.DEVICE_LABELS:
 		longest = maxf(longest, UiKit.text_width(str(RouteData.DEVICE_LABELS[k]), fs, 1))
-	var r: HBoxContainer = _fact("장치", lead, fs, UiMark.of("box", fs, UiKit.VEIL), body)
+	var r: HBoxContainer = _fact("빼앗을 장치", lead, fs, UiMark.of("box", fs, UiKit.VEIL), body)
 	(r.get_child(0) as Control).visible = lead + float(fs) + 11.0 + longest <= room
 	return r
 

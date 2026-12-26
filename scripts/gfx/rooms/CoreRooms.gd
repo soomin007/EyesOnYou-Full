@@ -1,8 +1,8 @@
 class_name CoreRooms
 extends RefCounted
 
-# 코어를 마주하는 두 방(막5 색). 반응로 제어실은 유리 원통 속 노출 코어, 핵심 회수는 눈동자처럼 보이는 거대 코어 링.
-# 지켜야 하는 코어 장치와 방어막, 보스의 공격은 게임 쪽이 그린다. 그 앞의 배경은 탄이 묻히지 않게 어둡게 둔다.
+# 코어를 마주하는 방(막5 색). 반응로 제어실은 유리 원통 속 노출 코어다.
+# 지켜야 하는 코어 장치와 방어막은 게임 쪽이 그린다. 그 앞의 배경은 탄이 묻히지 않게 어둡게 둔다.
 
 const CORE: Color = Escapes.CORE
 const AIR: Color = Escapes.AIR
@@ -15,8 +15,6 @@ static func build(c: RoomCtx) -> bool:
 	match "%s:%d" % [c.rid, c.seg]:
 		"route_core_defense:0":
 			reactor(c)
-		"route_core_recovery:0":
-			eye_hall(c)
 		_:
 			return false
 	return true
@@ -154,163 +152,3 @@ static func _vessel(p: MeshPainter, x: float, gy: float) -> void:
 	for s in [-1.0, 1.0]:
 		for k in 3:
 			p.path(PackedVector2Array([Vector2(x + float(s) * (r + 6.0), bot + 14.0 + 9.0 * k), Vector2(x + float(s) * (r + 90.0 + 20.0 * k), bot + 60.0 + 12.0 * k), Vector2(x + float(s) * (r + 150.0 + 34.0 * k), gy)]), 7.0, Color(0.044, 0.046, 0.058))
-
-# ── 핵심 회수 ─────────────────────────────────────────────
-# 시설 한가운데의 수직 공동에 눈동자 같은 코어 링이 떠 있다. 링 높이에서 가장 밝고 아래층은 어둡다.
-static func eye_hall(c: RoomCtx) -> void:
-	var rng: RandomNumberGenerator = c.rng
-	var gy: float = c.gy
-	var far: float = 0.30
-	var b: MeshPainter = c.layer(far, AIR, 0.20)
-	var s: Rect2 = c.span(far, 80.0)
-	b.sky(s.position.x, s.position.y, s.size.x, s.size.y, [[0.0, Color(0.060, 0.061, 0.080)], [0.44, Color(0.150, 0.152, 0.188)], [0.62, Color(0.138, 0.140, 0.172)], [1.0, Color(0.062, 0.063, 0.080)]])
-	# 공동을 두른 층들. 높이가 제각각이고 군데군데 창에 불이 있다.
-	var y: float = s.position.y + 40.0
-	while y < s.end.y:
-		var fh: float = rng.randf_range(74.0, 138.0)
-		var near: float = 1.0 - clampf(absf(y - 600.0) / 560.0, 0.0, 1.0)
-		var slab: Color = Color(0.104, 0.106, 0.130).lerp(Color(0.196, 0.199, 0.238), near)
-		b.rect_v(s.position.x, y, s.size.x, 13.0, slab.lightened(0.05), slab.darkened(0.46))
-		var x: float = s.position.x
-		while x < s.end.x:
-			var w: float = rng.randf_range(90.0, 260.0)
-			if rng.randf() < 0.62:
-				b.rect_v(x, y + 13.0, w - 14.0, fh - 13.0, slab.darkened(0.70), slab.darkened(0.48))
-				if rng.randf() < 0.16:
-					b.begin_light()
-					b.rect(x + 20.0, y + 30.0, minf(44.0, w - 40.0), 5.0, _a(CORE, 0.34))
-					b.end_light()
-			x += w
-		y += fh
-	b.commit(c.host, -22, "ArtFar")
-
-	# 코어 링. 조금 뒤에 있어 오르내릴 때 천천히 따라온다.
-	var d: float = 0.12
-	var e: MeshPainter = c.layer(d, AIR, 0.0)
-	_eye(e, Vector2(c.par(d, 1200.0), 552.0), rng)
-	e.commit(c.host, -18, "ArtEye")
-
-	var p: MeshPainter = c.layer(0.0)
-	_side_wall(p, c, -1.0, rng)
-	_side_wall(p, c, 1.0, rng)
-	# 링 아래 중앙 관제탑. 가운데 발판 두 장을 받친다.
-	p.grain = _metal(0.16)
-	p.poly_v(PackedVector2Array([Vector2(1148.0, 880.0), Vector2(1252.0, 880.0), Vector2(1290.0, 1010.0), Vector2(1346.0, gy), Vector2(1054.0, gy), Vector2(1110.0, 1010.0)]), 880.0, STEEL.lightened(0.02), gy, STEEL.darkened(0.30), 1.0)
-	p.grain = 0.0
-	for k in 3:
-		p.rect_v(1166.0, 906.0 + 30.0 * k, 68.0, 15.0, Color(0.024, 0.025, 0.033), Color(0.044, 0.046, 0.058))
-	p.rect_v(1158.0, 1060.0, 84.0, 160.0, Color(0.026, 0.027, 0.036), Color(0.040, 0.042, 0.054))
-	# 바닥 가까이 낮은 벽과 단말
-	p.grain = _metal(0.12)
-	BackdropProps.panel_wall(p, 236.0, 1100.0, 700.0, gy - 1100.0, PANEL.lightened(0.05), rng, 1)
-	BackdropProps.panel_wall(p, 1464.0, 1100.0, 700.0, gy - 1100.0, PANEL.lightened(0.05), rng, 1)
-	p.grain = 0.0
-	for q in [236.0, 1464.0]:
-		p.rect_v(float(q) - 6.0, 1090.0, 712.0, 12.0, STEEL.darkened(0.20), STEEL.darkened(0.58))
-	for q in [560.0, 840.0, 1570.0, 1850.0]:
-		MachineProps.console(p, float(q), gy, 150.0, STEEL.darkened(0.34), CORE, rng, 0.22)
-	p.grain = _conc(0.22)
-	p.text(Vector2(480.0, 980.0), "코어 관제홀", 32.0, Color(0.330, 0.332, 0.376), 0.5, 1.0, 1.4, 0.4)
-	p.text(Vector2(2262.0, 662.0), "OBSERVATION DECK", 20.0, Color(0.300, 0.302, 0.340), 0.5, 1.0, 0.8, 0.4)
-	p.text(Vector2(146.0, 662.0), "최상위 권한 구역", 25.0, Color(0.300, 0.302, 0.340), 0.5, 1.0, 1.0, 0.4)
-	p.grain = 0.0
-	p.commit(c.host, -12, "ArtWall")
-
-	var sk: TerrainSkin = Escapes.skin()
-	var t: MeshPainter = c.layer(0.0)
-	sk.end_wall(t, -40.0, -300.0, gy + 300.0, -1.0)
-	sk.end_wall(t, c.w + 40.0, -300.0, gy + 300.0, 1.0)
-	sk.hall_floor(t, -260.0, c.w + 260.0, gy, rng, 0.9)
-	for q in c.platforms():
-		var pd: Dictionary = q
-		var pos: Vector2 = pd.get("pos", Vector2.ZERO)
-		var w: float = float(pd.get("w", 200.0))
-		var side: float = -1.0 if pos.x < 1200.0 else 1.0
-		if absf(pos.x - 1200.0) > 600.0:
-			# 옆벽에서 내민 관제 데크
-			var wall_x: float = 0.0 if side < 0.0 else c.w
-			t.line(Vector2(pos.x - side * w * 0.34, pos.y + 16.0), Vector2(wall_x, pos.y + 190.0), 11.0, STEEL.darkened(0.46), STEEL.darkened(0.62))
-			t.line(Vector2(pos.x + side * w * 0.20, pos.y + 16.0), Vector2(wall_x, pos.y + 92.0), 8.0, STEEL.darkened(0.50), STEEL.darkened(0.64))
-			t.rect_v(minf(pos.x, wall_x), pos.y + 1.0, absf(pos.x - wall_x) - w * 0.45, 10.0, STEEL.darkened(0.44), STEEL.darkened(0.66))
-		elif absf(pos.x - 1200.0) > 300.0:
-			for k in [-0.36, 0.36]:
-				var hx: float = pos.x + w * float(k)
-				t.line(Vector2(hx, pos.y - 8.0), Vector2(hx + side * -60.0, 300.0), 3.4, STEEL.darkened(0.40), STEEL.darkened(0.66))
-		sk.deck(t, pos.x, pos.y, w, false)
-	t.commit(c.host, 0, "ArtGround")
-
-# 눈동자처럼 보이는 코어 링. 동공은 비어 있고 그 둘레가 밝다. 바깥 테두리의 한쪽은 시안, 한쪽은 보라다.
-static func _eye(p: MeshPainter, at: Vector2, rng: RandomNumberGenerator) -> void:
-	p.begin_light()
-	p.glow(at, 640.0, 520.0, _a(CORE, 0.15), 1.5)
-	p.end_light()
-	# 링을 붙드는 팔과 굵은 케이블
-	for s in [-1.0, 1.0]:
-		var dir: float = float(s)
-		p.quad(at + Vector2(dir * 372.0, -66.0), at + Vector2(dir * 1500.0, -190.0), at + Vector2(dir * 1500.0, -110.0), at + Vector2(dir * 372.0, 10.0), STEEL.darkened(0.44), STEEL.darkened(0.70), STEEL.darkened(0.82), STEEL.darkened(0.64))
-		for k in 3:
-			p.cable(at + Vector2(dir * 350.0, 90.0 + 34.0 * k), at + Vector2(dir * 1300.0, -40.0 + 70.0 * k), 120.0 + 46.0 * k, 12.0 - 2.0 * k, Color(0.040, 0.041, 0.054), 26)
-	# 바깥 고리. 조각마다 밝기가 조금씩 다르다.
-	var n: int = 40
-	for k in n:
-		var a0: float = TAU * k / n + 0.012
-		var a1: float = TAU * (k + 1) / n - 0.012
-		var lit: float = 0.14 + 0.20 * sin(a0 - 0.6) + rng.randf_range(-0.05, 0.05)
-		var col: Color = STEEL.lightened(0.10).darkened(clampf(lit, 0.0, 1.0))
-		p.quad(at + Vector2.from_angle(a0) * 392.0, at + Vector2.from_angle(a1) * 392.0, at + Vector2.from_angle(a1) * 330.0, at + Vector2.from_angle(a0) * 330.0, col, col, col.darkened(0.36), col.darkened(0.36))
-	p.ring(at, 398.0, 406.0, STEEL.darkened(0.52), 72)
-	# 홍채. 가운데로 모이는 가는 살
-	p.ring(at, 176.0, 326.0, Color(0.078, 0.080, 0.100), 72)
-	for k in 84:
-		var a: float = TAU * k / 84.0 + rng.randf_range(-0.02, 0.02)
-		var r0: float = rng.randf_range(176.0, 196.0)
-		var r1: float = rng.randf_range(236.0, 322.0)
-		var g: float = rng.randf_range(0.15, 0.30)
-		p.line(at + Vector2.from_angle(a) * r0, at + Vector2.from_angle(a + 0.05) * r1, rng.randf_range(2.0, 5.0), Color(g, g * 1.01, g * 1.16), Color(g * 0.36, g * 0.36, g * 0.44))
-	# 안쪽 빛. 한 바퀴 도는 느린 박동
-	p.begin_light()
-	p.ring(at, 158.0, 174.0, _a(CORE, 0.20), 64, 5.0)
-	p.glow(at, 270.0, 270.0, _a(CORE, 0.17), 1.2)
-	p.end_light()
-	for k in 24:
-		var a0: float = TAU * k / 24.0
-		p.begin_light(MeshPainter.PULSE, k / 24.0)
-		p.quad(at + Vector2.from_angle(a0) * 172.0, at + Vector2.from_angle(a0 + TAU / 24.0) * 172.0, at + Vector2.from_angle(a0 + TAU / 24.0) * 160.0, at + Vector2.from_angle(a0) * 160.0, _a(CORE, 0.24), _a(CORE, 0.24), _a(CORE, 0.24), _a(CORE, 0.24))
-		p.end_light()
-	# 동공. 비어 있고 속에 가는 원이 하나 더 있다.
-	p.disc(at, 157.0, Color(0.014, 0.014, 0.021))
-	p.ring(at, 92.0, 95.0, Color(0.120, 0.122, 0.150), 48)
-	p.begin_light(MeshPainter.PULSE, 0.5)
-	p.glow(at, 74.0, 74.0, _a(CORE, 0.30))
-	p.end_light()
-	# 테두리 빛
-	p.begin_light()
-	for k in 30:
-		var u: float = k / 30.0
-		var a0: float = PI * 0.56 + PI * 0.88 * u
-		var a1: float = PI * 0.56 + PI * 0.88 * (u + 1.0 / 30.0)
-		var f: float = sin(PI * (u + 0.016))
-		p.line(at + Vector2.from_angle(a0) * 395.0, at + Vector2.from_angle(a1) * 395.0, 3.4, _a(CYAN, 0.46 * f))
-		p.line(at + Vector2.from_angle(a0 + PI) * 395.0, at + Vector2.from_angle(a1 + PI) * 395.0, 3.4, _a(VIOLET, 0.52 * f))
-	p.end_light()
-
-# 옆벽. 공동 쪽으로 층층이 데크 단면이 나와 있다.
-static func _side_wall(p: MeshPainter, c: RoomCtx, side: float, rng: RandomNumberGenerator) -> void:
-	var edge: float = 236.0 if side < 0.0 else c.w - 236.0
-	var pts: PackedVector2Array = PackedVector2Array()
-	var lv: Array = [[-300.0, 40.0], [250.0, 40.0], [262.0, 0.0], [560.0, 0.0], [574.0, -46.0], [846.0, -46.0], [860.0, 10.0], [1220.0, 10.0]]
-	for e in lv:
-		pts.append(Vector2(edge + side * float(e[1]), float(e[0])))
-	pts.append(Vector2(-260.0 if side < 0.0 else c.w + 260.0, 1220.0))
-	pts.append(Vector2(-260.0 if side < 0.0 else c.w + 260.0, -300.0))
-	p.grain = _metal(0.15)
-	p.poly_v(pts, 200.0, PANEL.lightened(0.02), 1220.0, PANEL.lightened(0.05), 1.0)
-	p.grain = 0.0
-	for e in [[262.0, 0.0], [574.0, -46.0], [860.0, 10.0]]:
-		var ex: float = edge + side * float(e[1])
-		p.rect_v(minf(ex, ex + side * 500.0), float(e[0]), 500.0, 15.0, STEEL.darkened(0.26), STEEL.darkened(0.62))
-		p.line(Vector2(ex, float(e[0]) + 7.0), Vector2(ex, float(e[0]) + 160.0), 4.0, STEEL.darkened(0.30), STEEL.darkened(0.70))
-	for k in 4:
-		var wy: float = [330.0, 400.0, 912.0, 980.0][k]
-		var wx: float = (60.0 + rng.randf_range(0.0, 60.0)) if side < 0.0 else c.w - 60.0 - rng.randf_range(60.0, 120.0)
-		p.rect_v(wx, wy, 58.0, 26.0, Color(0.020, 0.021, 0.028), Color(0.042, 0.043, 0.056))

@@ -122,6 +122,12 @@ func _build_vignette() -> void:
 	_vignette.material = _vig_mat
 	add_child(_vignette)
 
+# 무너져 있던 화면이 이 방에서만은 멀쩡하다. 최종 보스전(FinalStage)이 부른다. 가장자리가 어두우면 양쪽 벽의 장치와 케이블이 보이지 않는다.
+func clear_up() -> void:
+	_degrade_t = -1.0
+	_vig = 0.0
+	_update_vignette(0.0)
+
 func _update_vignette(delta: float) -> void:
 	if _vig_mat == null:
 		return

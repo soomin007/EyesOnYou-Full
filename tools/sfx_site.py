@@ -2,7 +2,6 @@
 # 노트북과 폰에서는 아무 소리도 나지 않았다. 낙석처럼 미리 알려야 하는 것도 있으므로 저마다의 소리로 나눴다.
 #   debris_near            천장이 갈라지고 부스러기가 떨어진다
 #   shutter                모터가 사슬을 감고, 다 내려온 문이 쿵 닿는다
-#   platform_gone          발판을 이루던 힘이 꺼진다. 음이 떨어지며 사라진다
 #   water_rise             물이 밀려들고 거품이 올라온다
 #   boss_sweep             커다란 것이 공기를 가르며 지나간다
 #   drop_platform_descend  발판이 유압으로 내려와 자리를 잡는다
@@ -70,13 +69,8 @@ for k in range(11):
 out += knock(t, 0.69, 1.0, 96.0, 0.5, 24) + metal(t, 0.69, 0.30, 236, 13) + puff(t, 0.69, 0.55, 300, 2300, 48)
 save('shutter', out, 0.15)
 
-# 발판이 꺼진다
-n, t = span(0.62)
-hz = 96 + 560 * np.exp(-t * 6.5)
-ph = 2 * np.pi * np.cumsum(hz) / SR
-buzz = sum(np.sin(h * ph) / h for h in range(1, 9))
-out = 0.75 * band(buzz, 90, 2600, 1) * np.minimum(t / 0.004, 1) * np.exp(-t * 6.0) + puff(t, 0.0, 0.6, 1100, 5200, 40) + 0.16 * noise(n, 700, 2600) * np.exp(-t * 9)
-save('platform_gone', out, 0.17)
+# 이 자리에 있던 소리(발판이 꺼짐)는 쓰는 곳이 없어져 뺐다. 그 소리가 뽑던 난수만큼을 그냥 흘려보내야 아래의 소리가 지금 파일과 같게 나온다
+rng.standard_normal(2 * span(0.62)[0])
 
 # 물이 밀려든다. 거친 물살 위로 거품이 올라온다
 n, t = span(1.9)
