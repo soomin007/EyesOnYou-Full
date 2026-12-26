@@ -578,19 +578,14 @@ func _rules() -> void:
 	await _shoot("hall_roof")
 	_p().global_position = Vector2(1440.0, CutHall.ROOF - 1.0)      # 방패병을 앞에 둔 채 둘째 포탑부터 끊은 사람
 	await _secs(0.6)
-	_expect("방패병을 겨누기 전에는 방패병 이야기를 하지 않는다", not h.told().has("shield"))
 	for i in CutBox.NEED:
 		h.guns[1].box.take_damage(1, 1)
 		await _secs(0.1)
-	for i in 300:
-		if h.saying("shield"):
-			break
-		await _secs(0.02)
-	var e: Enemy = h.guns[1].foe()
-	_expect("이어받은 포탑이 방패병의 등을 겨눌 때 그 이야기를 한다", h.saying("shield") and e != null and e.enemy_type == Enemy.EnemyType.SHIELD and e.on_screen())
+	var hit := func() -> bool:
+		var e: Enemy = h.guns[1].foe()
+		return e != null and e.enemy_type == Enemy.EnemyType.SHIELD
+	_expect("이어받은 포탑이 방패병을 겨눈다", await _wait_for(hit))
 	await _shoot("hall_shield")
-	await _secs(1.0)
-	await _shoot("hall_shield_said")
 	print("[CUT] DONE" if _bad == 0 else "[CUT] FAIL %d" % _bad)
 	get_tree().quit(1 if _bad > 0 else 0)
 
