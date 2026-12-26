@@ -108,6 +108,8 @@ const ORDER: Array = [
 	"scripts/boss/RivalSweep.gd",
 	"scripts/boss/RivalBossDirector.gd",
 	"scripts/SteamVent.gd",
+	"scripts/BossSentinel.gd",
+	"scripts/boss/SentinelDirector.gd",
 	"scripts/gfx/rooms/Cooling.gd",
 	"scripts/gfx/rooms/Relay.gd",
 	"scripts/gfx/rooms/Hauling.gd",
@@ -145,7 +147,7 @@ const ORDER: Array = [
 	"scripts/BulletTrap.gd",
 	"scripts/DisguisedSpike.gd",
 	"scripts/LaserTripwire.gd",
-	"scripts/BossSentinel.gd",
+	"scripts/stage/StageNight.gd",
 ]
 
 static var _begun: bool = false

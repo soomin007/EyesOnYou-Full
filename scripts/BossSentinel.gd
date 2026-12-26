@@ -745,12 +745,12 @@ func _hold_debris(on: bool) -> void:
 
 # 떨어지는 몸에 깔릴 요원을 옆으로 민다. 다치지는 않는다
 func _shove_aside() -> void:
-	var p := _find_player() as Player
-	if p == null:
+	var p: Node2D = _find_player()         # Player 라고 적으면 이 파일이 스테이지의 묶음에 끌려 들어간다(tools/load_order.py)
+	if p == null or not p.has_method("apply_knockback"):
 		return
 	var gap: Vector2 = p.global_position + Vector2(0.0, -28.0) - global_position
 	if absf(gap.x) < 66.0 and gap.y > -62.0 and gap.y < 120.0:
-		p.apply_knockback(Vector2(SHOVE_V * (1.0 if gap.x >= 0.0 else -1.0), 0.0), 0.10)
+		p.call("apply_knockback", Vector2(SHOVE_V * (1.0 if gap.x >= 0.0 else -1.0), 0.0), 0.10)
 
 # 플레이어 마지막 착지 y 표본 · 스윕 조준(_aim_y)이 공중 미끼 대신 이 값을 본다.
 func _track_player_ground() -> void:
