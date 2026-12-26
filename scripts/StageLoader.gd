@@ -136,7 +136,6 @@ const ORDER: Array = [
 	"scripts/CycleShutter.gd",
 	"scripts/DefenseCore.gd",
 	"scripts/DischargeJet.gd",
-	"scripts/DrawnWatcher.gd",
 	"scripts/Searchlight.gd",
 	"scripts/TrainHazard.gd",
 	"scripts/WindGust.gd",
