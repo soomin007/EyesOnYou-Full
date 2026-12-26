@@ -117,6 +117,64 @@ static func niche(host: Node, at: Vector2, half: float, h: float, z: int) -> voi
 	var n: Node2D = b.commit(host, z, "Niche")
 	n.position = at
 
+# ── 바닥에 묻은 가시 ───────────────────────────────────────
+
+# 홈이 난 철판이 바닥에 묻혀 있고 가시는 그 홈에서 솟는다. 들어가 있을 때도 판은 남으므로 어디에서 솟는지 늘 보인다.
+# 조각을 굽는 tools/bake/Spikes.gd 가 이 값들을 읽는다.
+const SPIKE_PITCH: float = 24.0
+const SPIKE_CELLS: int = 5                          # 구운 판 한 장에 든 칸
+const SPIKE_BED := Vector2(136.0, 64.0)             # 판의 가로와 앞뒤
+const SPIKE_ROWS := Vector2(16.0, -18.0)            # 판의 가운데에서 본 앞줄과 뒷줄의 자리. 뒷줄은 반 칸 어긋난다
+const SPIKE_DEEP: float = -2.0                      # 판의 가운데가 요원의 줄에서 물러난 깊이. 앞 끝이 바닥의 하얀 턱 바로 뒤에 온다
+const SPIKE_TALL: float = 29.0                      # 다 솟은 높이. 판정의 윗끝과 같다
+const SPIKE_FOOT: float = 9.0                       # 노드의 원점에서 바닥까지
+
+# w 는 배치 자료의 너비다. 가시는 판정(w - 14)에 드는 자리에만 선다. 돌려주는 노드의 가시를 raise_spikes 로 넣고 뺀다.
+static func spikes(host: Node, at: Vector2, w: float) -> MeshInstance2D:
+	var n: MeshInstance2D = BakedDevice.blank(host, 0, "Spikes")
+	n.position = at
+	n.set_meta("spikes", maxi(2, int((w - 14.0) / SPIKE_PITCH) + 1))
+	raise_spikes(n, 1.0)
+	return n
+
+# rise 는 솟은 몫이다. 0 이면 홈이 난 판만 남는다.
+static func raise_spikes(n: MeshInstance2D, rise: float) -> void:
+	var b := BakedDevice.new()
+	var cells: int = int(n.get_meta("spikes"))
+	var half: float = SPIKE_BED.x * 0.5
+	var edge: float = half - SPIKE_PITCH * float(SPIKE_CELLS) * 0.5      # 첫 칸의 바깥에 남는 테
+	var flat := Basis(Vector3.RIGHT, Vector3(0.0, 0.0, 1.0), Vector3.UP)
+	# 판. 구운 한 장과 칸의 수가 다르면 양 끝을 떼어 놓고 그 사이를 가운데 칸으로 채운다. 하나가 구운 판에서 쓸 자리의 두 끝이다
+	var runs: Array[Vector2] = [Vector2(-half, half)]
+	if cells != SPIKE_CELLS:
+		var a: int = mini(SPIKE_CELLS - 1, (cells + 1) / 2)
+		var c: int = mini(SPIKE_CELLS - 1, cells - a)
+		runs = [Vector2(-half, -half + edge + SPIKE_PITCH * float(a))]
+		var rest: int = cells - a - c
+		while rest > 0:
+			var some: int = mini(rest, SPIKE_CELLS - 2)
+			runs.append(Vector2(-half + edge + SPIKE_PITCH, -half + edge + SPIKE_PITCH * float(1 + some)))
+			rest -= some
+		runs.append(Vector2(half - edge - SPIKE_PITCH * float(c), half))
+	var x: float = -SPIKE_PITCH * float(cells) * 0.5 - edge
+	for r in runs:
+		b.plane("spike_bed", Transform3D(flat, Vector3(x - r.x, SPIKE_FOOT, SPIKE_DEEP)), {"crop": Rect2(r.x, -SPIKE_BED.y * 0.5, r.y - r.x, SPIKE_BED.y), "cut": Vector2i(2, 1)})
+		x += r.y - r.x
+	if rise > 0.01:
+		for p in spike_spots(cells):
+			var up: float = SPIKE_TALL * rise
+			b.plane("spike", Transform3D(Basis.IDENTITY, Vector3(p.x, SPIKE_FOOT + SPIKE_TALL - up, p.z)), {"crop": Rect2(-6.0, -SPIKE_TALL - 1.0, 12.0, up + 1.0)})
+	b.into(n)
+
+# 가시가 솟는 자리들. x 는 판의 가운데에서 잰 자리이고 z 는 깊이다. 뒷줄부터 적는다.
+static func spike_spots(cells: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in cells - 1:
+		out.append(Vector3((float(i) - float(cells - 2) * 0.5) * SPIKE_PITCH, 0.0, SPIKE_DEEP + SPIKE_ROWS.y))
+	for i in cells:
+		out.append(Vector3((float(i) - float(cells - 1) * 0.5) * SPIKE_PITCH, 0.0, SPIKE_DEEP + SPIKE_ROWS.x))
+	return out
+
 # ── 레버와 표지판 ─────────────────────────────────────────
 
 static func lever_base(host: Node, z: int) -> Node2D:

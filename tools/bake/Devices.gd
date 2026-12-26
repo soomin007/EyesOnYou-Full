@@ -63,6 +63,7 @@ const Link: GDScript = preload("res://tools/bake/Link.gd")
 const Barrier: GDScript = preload("res://tools/bake/Barrier.gd")
 const Crane: GDScript = preload("res://tools/bake/Crane.gd")
 const Ring: GDScript = preload("res://tools/bake/Ring.gd")
+const Spikes: GDScript = preload("res://tools/bake/Spikes.gd")
 
 # 접속함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
 func link(what: String, args: Array) -> void:
@@ -79,6 +80,10 @@ func crane(what: String, args: Array) -> void:
 # 그 방의 배선 고리와 갈라진 토막
 func ring(what: String, args: Array) -> void:
 	Ring.new(k).callv(what, args)
+
+# 바닥에 묻은 가시판과 가시
+func spikes(what: String, args: Array) -> void:
+	Spikes.new(k).callv(what, args)
 
 # ── 자주 쓰는 조각 ─────────────────────────────────────────
 
@@ -2303,6 +2308,7 @@ static func sheet() -> Array:
 			out.append({"name": "hulk_%s_t%d" % [e[0], int(deg)], "make": "hulk", "args": [e[1], e[2], Vector3(0.0, 420.0, 0.0), deg], "at": Vector2(0.0, 420.0),
 				"box": Rect2(x0 * 2.0, float(e[6]) * 2.0, (x1 - x0) * 2.0, (float(e[7]) - float(e[6])) * 2.0), "dots": 0.66, "page": "sentinel",
 				"own": str(e[1]) in ["body", "head", "stump"], "peak": 7.0 if str(e[1]) == "head" else 3.4, "reach": 70.0})
+	out.append_array(Spikes.rows())
 	out.append_array(Link.rows())
 	out.append_array(Barrier.rows())
 	out.append_array(Crane.rows())

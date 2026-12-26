@@ -513,6 +513,8 @@ static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int
 static func spikes(host: Node, at: Vector2, w: float, hot: bool) -> Node2D:
 	if baked_in("spikes"):
 		return _blank(host)
+	if BakedDevice.here("common"):
+		return DeviceBaked.spikes(host, at, w)
 	var p := MeshPainter.new()
 	var tip: Color = Color(1.0, 0.56, 0.22) if hot else Color(1.0, 0.33, 0.30)
 	var base: Color = Color(0.50, 0.16, 0.05) if hot else Color(0.40, 0.07, 0.09)
@@ -536,6 +538,13 @@ static func spikes(host: Node, at: Vector2, w: float, hot: bool) -> Node2D:
 	var n: Node2D = p.commit(host, 0, "Spikes")
 	n.position = at
 	return n
+
+# 가시를 넣고 뺀다. rise 는 솟은 몫이다. 구운 가시는 홈이 난 판을 남기고 들어가고, 판이 없는 예전 그림은 통째로 사라진다.
+static func raise(n: Node2D, rise: float) -> void:
+	if n.has_meta("spikes"):
+		DeviceBaked.raise_spikes(n as MeshInstance2D, rise)
+	else:
+		n.visible = rise > 0.5
 
 # ── 레버와 압력판 ─────────────────────────────────────────
 
