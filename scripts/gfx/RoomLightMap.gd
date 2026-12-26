@@ -23,7 +23,7 @@ const ROOMS: Dictionary = {
 	"route_cooling:1": [159, 56, 59, 10],
 	"route_cooling:2": [0, 66, 41, 10],
 	"route_core_defense:0": [228, 0, 25, 13],
-	"route_core_recovery:0": [119, 0, 31, 18],
+	"route_core_recovery:0": [41, 126, 17, 10],
 	"route_datacenter:0": [0, 33, 25, 13],
 	"route_demolition_zone:0": [41, 66, 41, 10],
 	"route_demolition_zone:1": [82, 66, 36, 10],
@@ -70,5 +70,4 @@ const ROOMS: Dictionary = {
 	"route_warehouse:1": [188, 116, 59, 10],
 	"route_warehouse:2": [0, 126, 41, 10],
 	"route_watchtower:0": [17, 0, 17, 33],
-	"route_wiring:0": [41, 126, 17, 10],
 }

@@ -171,12 +171,10 @@ func _on_stage(sc: Node) -> void:
 	p.set("clear_protect", true)
 	if _tick % 12 == 0:
 		_hurt_all(p.global_position)
-	# 마지막 보스는 요원이 다가가 그려 낸 벽을 쏴 찢어야 모습을 드러낸다.
-	for b in _veils():
-		var at: Vector2 = (b as Node2D).global_position
-		p.global_position = p.global_position.move_toward(at + Vector2(-260.0 if at.x > 700.0 else 260.0, 20.0), STEP)
-		p.set("velocity", Vector2.ZERO)
-	if bool(sc.get("goal_reached")) or _boss_here():
+	if bool(sc.get("goal_reached")) or not get_tree().get_nodes_in_group("boss").is_empty():
+		return
+	if sc.get("hall") is FinalStage:
+		_last_fight(p, sc.get("hall") as FinalStage)
 		return
 	var goal: Vector2 = sc.get("_goal_pos")
 	if sc.get("hall") is CutLine and _ride(p, sc.get("hall") as CutLine):
@@ -246,18 +244,18 @@ func _ride(p: Node2D, line: CutLine) -> bool:
 	p.set("velocity", Vector2.ZERO)
 	return true
 
-func _boss_here() -> bool:
-	return get_tree().get_nodes_in_group("boss").size() > 0 or _veils().size() > 0
-
-# 마지막 보스의 몸. 어두운 방의 등도 총알을 맞는 것이라 boss_hittable 에 들어 있어서, 묶음만 보고는 가릴 수 없다.
-func _veils() -> Array:
-	return get_tree().get_nodes_in_group("boss_hittable").filter(func(n: Node) -> bool: return n is FalseVeil)
+# 최종 보스전. 케이블과 두건은 _hurt_all 이 친다. 마지막 케이블은 두건의 곁까지 걸어가야 끊기고, 이기면 바닥으로 내려와 오른쪽 터널로 걸어 나간다.
+func _last_fight(p: Node2D, fight: FinalStage) -> void:
+	var to: Vector2 = p.global_position
+	if fight.way_out.open:
+		to = Vector2(FinalExit.MOUTH.get_center().x, FinalStage.FLOOR)
+	elif is_instance_valid(fight.close):
+		to.x = 640.0 - FinalClose.NEAR * 0.7
+	p.global_position = p.global_position.move_toward(to, STEP * 0.3)
 
 # 접속함만은 총알이 닿는 거리에서 친다. 방에 들어서자마자 멀리 있는 것까지 끊으면 하역장의 접속함이 먼저 끊겨서 열차가 가야 할 차례가 뒤섞인다.
 func _hurt_all(from: Vector2) -> void:
 	var done: Dictionary = {}
-	for w in get_tree().get_nodes_in_group("drawn_wall"):
-		w.call("hit_by_bullet")
 	for g in ["enemy", "boss", "boss_hittable"]:
 		for n in get_tree().get_nodes_in_group(g):
 			if done.has(n) or not n.has_method("take_damage") or n.is_queued_for_deletion() or n is NightLamp:
@@ -327,6 +325,9 @@ func _progress(sc: Node) -> String:
 	for g in ["boss", "boss_hittable"]:
 		for n in get_tree().get_nodes_in_group(g):
 			hp += str(n.get("hp")) + ","
+	var fight := sc.get("hall") as FinalStage
+	if fight != null and is_instance_valid(fight.boss):
+		hp += str(fight.boss.hp)
 	return "%s:%d:%s:%s:%d:%s" % [GameState.current_route_id, GameState.current_segment, at, hp, get_tree().get_nodes_in_group("enemy").size(), _words()]
 
 # 화면에 떠 있는 글의 앞부분. 글이 바뀌면 나아가고 있는 것이다.
@@ -355,9 +356,9 @@ func _describe(sc: Node) -> String:
 		d += " %s 방%d 요원=%s 골=%s 멈춤=%s 관문=%s 적=%s" % [GameState.current_route_id, GameState.current_segment,
 			str(p.global_position.round()) if p != null and is_instance_valid(p) else "없음", str(sc.get("_goal_pos")), str(get_tree().paused),
 			str(sc.get("mid_gate").get("_mid_gate_mode")), ",".join(foes.slice(0, 8))]
-		var rd: Object = sc.get("rival_director")
-		if rd != null:
-			d += " 라이벌 단계=%s 대기 안테나=%s 보스=%s" % [str(rd.get("_rival_phase")), str(rd.get("_p1_dormant")), str(_veils())]
+		var fight := sc.get("hall") as FinalStage
+		if fight != null and is_instance_valid(fight.boss):
+			d += " 최종 보스 단계=%d 체력=%d 장면=%s 나가는 길=%s" % [FinalRun.chapter, fight.boss.hp, str(fight.scene), str(fight.way_out.open)]
 		var ch: Object = sc.get("challenge")
 		if ch != null and (bool(ch.get("challenge_active")) or bool(ch.get("challenge_pending"))):
 			d += " 도전 대기=%s 진행=%s 남은 시간=%s" % [str(ch.get("challenge_pending")), str(ch.get("challenge_active")), str(ch.get("challenge_time_remaining"))]

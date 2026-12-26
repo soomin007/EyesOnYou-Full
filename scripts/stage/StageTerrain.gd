@@ -273,9 +273,8 @@ func _build_disguised_spikes() -> void:
 		_spawn_disguised_spike(float(d.get("x", 0.0)), float(d.get("y", host.GROUND_Y - 6.0)),
 			float(d.get("w", 120.0)), int(d.get("dmg", 2)))   # 하드 페널티 기본 dmg2(§4.1)
 
-# 위장 함정 1개 스폰 · 맵 빌드(deceit_spikes)와 런타임 소환(14-1 P2 빙의) 공용.
-# 반환 [zone(Area2D), ds(DisguisedSpike)] · 런타임 소환자는 이걸로 종료 시 해제한다.
-func _spawn_disguised_spike(sx: float, sy: float, sw: float, sd: int) -> Array:
+# 위장 함정 하나를 놓는다.
+func _spawn_disguised_spike(sx: float, sy: float, sw: float, sd: int) -> void:
 	# 진짜 가시를 만들고, _build_spike가 Stage에 붙인 자식(시각 + Area2D zone)을 캡처.
 	var before: int = host.get_child_count()
 	_build_spike(sx, sw, sy, sd)
@@ -296,7 +295,6 @@ func _spawn_disguised_spike(sx: float, sy: float, sw: float, sd: int) -> Array:
 	# 밟는 순간 정체 노출 · zone에 컨트롤러 참조.
 	if zone != null:
 		zone.set_meta("disguised_ref", ds)
-	return [zone, ds]
 
 # 토글 가능한 가시 · 시각 + 콜리전을 그룹으로 묶어 한 번에 on/off.
 # datacenter 측면 레버에서 메인 통로 가시를 끄는 데 사용.

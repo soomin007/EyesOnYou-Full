@@ -604,7 +604,7 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
-		# 막5 회수 스테이지(s14=내부13) · 14-1 라이벌 보스전(P1 지휘→P2 빙의, MapData rival_boss).
+		# 막5 회수 스테이지(s14=내부13). 14-1 최종 보스전(방의 대본은 scripts/final/FinalStage.gd).
 		# 클리어 후 회수 문서 + 처리 선택(B2, 막3서 이주 · 이후 14-2 터널로 이주 예정).
 		# 배타 배치(다른 route가 겹치면 엔드게임 우회 가능).
 		"min_stage": 13, "max_stage": 13,

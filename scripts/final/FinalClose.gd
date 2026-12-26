@@ -72,7 +72,7 @@ func play() -> void:
 
 func _plug() -> void:
 	plugged = true
-	stage.say("mute", "요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어", 2.6, true)
+	stage.say("mute", VeilDialogue.banded("요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어", "요원, 제 케이블이 저쪽 머리에 꽂혔어요. 쏘아서 끊어"), 2.6, true)
 	_cord.visible = true
 	if _drop != null:
 		_drop.queue_free()
@@ -165,7 +165,7 @@ func _on_cut() -> void:
 	create_tween().tween_method(stage.host.hud.fade, 0.0, 1.0, 0.6)
 	stage.light_up(2.6)
 	SfxPlayer.play("veil_take", -4.0, 1.0, "lights_back")      # 방의 불은 VEIL 이 되찾아 켠다. 장치를 이어받을 때와 같은 소리다
-	stage.say("back", "요원, 다시 보입니다. 보고를 이어 가겠습니다.", 3.2, true)
+	stage.say("back", VeilDialogue.banded("요원, 다시 보입니다. 보고를 이어 가겠습니다.", "요원, 다시 보여요. 보고를 이어 갈게요."), 3.2, true)
 	if not await stage.rest(5.2):
 		return
 	stage.over()

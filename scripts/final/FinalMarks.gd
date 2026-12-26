@@ -79,7 +79,7 @@ func _paint(ci: Node2D) -> void:
 		var k: float = float(_k.get(w, 0.0))
 		if k > 0.01 and w.knot != null:
 			_bracket(ci, w.knot, w.seen_at(), k * _late(w.left_t() if w.knot.open else 9.0))
-		if w.taken():
+		if w.taken() and not w.kept:
 			var at: Vector2 = w.ring_of(w.side) + w.seen_at() - w.knot.global_position
 			var c: Color = FinalWork.CYAN
 			Fx.shape(ci, FxRecipes.K_GLOW, at, Vector2(40.0, 40.0), Color(c.r, c.g, c.b, 0.8))

@@ -713,14 +713,6 @@ def spike(i: int) -> np.ndarray:
     return here(filt(out, 90, 7000, 2), 0.14, n, i)
 
 
-def blade(_: int) -> np.ndarray:
-    """가시가 바닥에서 솟는 소리. 스르릉 미끄러져 올라와 챙 하고 선다. 찔린 소리에서 몸에 박히는 층만 뺐다."""
-    n = int(0.62 * R)
-    t = clock(n)
-    slide = reed(Made(1565), n, 1250 * 2 ** (1.3 * np.clip(t / 0.090, 0, 1)), 0.08) * hump(t, 0.085, 0.012)
-    return here(filt(0.30 * slide + at_(0.80 * strike(Made(1566), n, BLADE, 0.4), 0.088, n), 300, 7000, 2), 0.14, n, 1)
-
-
 def jet(_: int) -> np.ndarray:
     """관에서 물줄기가 쏴아 뿜어 나오는 소리. 물줄기가 서 있는 1.3초 동안 이어지고, 거품이 쉴 새 없이 꾸르륵거린다."""
     m = Made(1570)
@@ -823,20 +815,6 @@ def outage(_: int) -> np.ndarray:
     whine = 420 + 2300 * np.exp(-later(t, 0.05) / 0.26)
     out += 0.17 * np.sin(TAU * np.cumsum(whine) / R) * np.exp(-t / 0.33) * np.minimum(t / 0.02, 1)
     return here(filt(out, 60, 5000, 2), 0.24, n, 2)
-
-
-def gone(_: int) -> np.ndarray:
-    """발판이 사라지는 소리. 줄 하나가 스윽 그어지고, 유리가 사그라들듯 여린 울림이 아래로 꺼진다."""
-    m = Made(1720)
-    n = int(0.95 * R)
-    t = clock(n)
-    line = 900 * 2 ** (1.5 * np.clip(t / 0.21, 0, 1))
-    out = 0.30 * reed(m, n, line, 0.10) * hump(t, 0.19, 0.012)
-    fade = np.zeros(n)
-    for a, r in enumerate((1.0, 1.335, 1.79, 2.42, 3.05)):
-        fade += (1.0 - 0.12 * a) * np.sin(TAU * np.cumsum(740 * r * 2 ** (-1.0 * np.clip(later(t, 0.21) / 0.42, 0, 1))) / R + a) * np.exp(-later(t, 0.21) / (0.16 / r**0.4))
-    out += 0.36 * fade * np.clip(later(t, 0.20) / 0.012, 0, 1)
-    return here(filt(out, 250, 6000, 2), 0.22, n, 3)
 
 
 # ── 보스의 몸. 큰 쇠통이 운다 ───────────────────────────────────
@@ -1101,7 +1079,6 @@ CUES: dict = {
     "boss_alert_text": [horn, 1, 56, ""],
     "beam_near": [lamp, 1, 56, ""],
     "spike_hit": [spike, 2, 64, ""],
-    "spike_rise": [blade, 1, 64, "spike_hit"],
     "arc_hit": [arc, 3, 72, "spike_hit"],
     "steam_hit": [steam, 2, 64, "spike_hit"],
     "water_hit": [splash, 2, 56, "spike_hit"],
@@ -1116,7 +1093,6 @@ CUES: dict = {
     "plate_step_active": [plate_on, 1, 56, ""],
     "light_clunk": [switch, 1, 56, ""],
     "power_cut": [outage, 1, 56, ""],
-    "platform_gone": [gone, 1, 56, ""],
     "boss_hurt": [hull, 2, 56, ""],
     "boss_missile_launch": [rocket, 2, 56, ""],
     "boss_dash": [rush, 2, 56, "boss_missile_launch"],
@@ -1138,7 +1114,7 @@ SHARE = {"rumble": "collapse"}
 # 화면 안의 자리에서 나는 소리. AudioStreamPlayer2D 는 가운데에서 두 귀에 절반씩 보내므로 6dB 작다
 PLACED = {"bullet_impact_enemy", "bullet_impact_wall", "bullet_deflect_shield", "enemy_hurt", "enemy_death", "body_fall", "bomb_explode", "enemy_bomber_explode",
           "enemy_patrol_fire", "enemy_sniper_charge", "enemy_sniper_fire", "enemy_notice", "cover_break", "lamp_break", "enemy_grenade_throw", "bomb_throw",
-          "enemy_drone_drop", "spike_hit", "boss_hurt", "boss_missile_launch", "boss_phase_change", "boss_death", "shell_fall", "beam_near", "platform_gone", "boss_lock"}
+          "enemy_drone_drop", "spike_hit", "boss_hurt", "boss_missile_launch", "boss_phase_change", "boss_death", "shell_fall", "beam_near", "boss_lock"}
 # 띠의 힘은 이만큼(dB)까지 더 쓴다. 힘이 좁은 음역에 모인 소리는 같은 힘이라도 작게 들린다. 귀가 띠마다의 크기를 더해서 듣기 때문이다.
 # 그래서 부딪히는 잡음을 물건이 우는 소리로 바꾸면 힘을 더 줘야 예전만큼 들린다. 들리는 크기(over 와 alone)는 그대로 지킨다
 NEAR = 6.0
@@ -1176,7 +1152,7 @@ ROOMY = {
 # 게임이 늘 높이를 바꿔 트는 소리와 그 배. 들리는 크기는 바꾼 뒤의 것으로 맞춘다
 BENT = {"collapse": 0.66, "boss_lock": 1.35}
 # 천천히 차오르는 것이 뜻인 소리. 그 밖의 것은 나야 할 순간에 바로 커져야 한다
-SWELL = {"enemy_sniper_charge", "sniper_quick", "sniper_nest", "boss_windup", "spike_rise", "jet", "boss_steam", "platform_gone", "boss_missile_launch", "boss_dash"}
+SWELL = {"enemy_sniper_charge", "sniper_quick", "sniper_nest", "boss_windup", "jet", "boss_steam", "boss_missile_launch", "boss_dash"}
 # 스스로 끝을 맺는 소리. 멎는 때에 뜻이 있어서 끝을 더 줄이지 않는다
 ENDS = {"enemy_sniper_charge", "sniper_quick", "sniper_nest"}
 # 예전보다 덜 도드라지는 채로 두는 것

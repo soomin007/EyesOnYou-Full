@@ -14,7 +14,6 @@ extends Node
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const LESSON: String = "route_training"                       # 훈련장. 튜토리얼 화면이 스스로 짓는 방이므로, 이름을 적었을 때만 잰다(MapShots 와 같다)
 const LESSON_SCENE: String = "res://scenes/tutorial.tscn"
-const WIRING: String = "route_wiring"                          # 최종 보스전 시험판의 무대. 본편의 목록에 없으므로 이름을 적었을 때만 잰다(MapShots 와 같다)
 const SEED: int = 20261222
 const WARM_FRAMES: int = 40
 const MEASURE_FRAMES: int = 12
@@ -51,8 +50,6 @@ func _run() -> void:
 	for dark in [NightRules.ROUTE, NightRules.ALLEY]:      # 어두운 방 시험판도 이름을 적었을 때만 잰다
 		if only.has(dark):
 			jobs.append({"route": {}, "rid": dark, "seg": 0})
-	if only.has(WIRING):
-		jobs.append({"route": {"id": WIRING, "tags": [], "risk": 1, "available_stages": [3]}, "rid": WIRING, "seg": 0})
 	var shard: PackedStringArray = OS.get_environment("SHOT_SHARD").split("/")
 	var si: int = 0
 	var sn: int = 1

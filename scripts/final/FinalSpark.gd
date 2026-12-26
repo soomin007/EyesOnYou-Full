@@ -96,7 +96,7 @@ func land(h: FinalHand) -> void:
 
 func fire_at(at: Vector2) -> bool:
 	var from: Vector2 = COIL if at.x < 640.0 else Vector2(1280.0 - COIL.x, COIL.y)
-	if absf(from.x - at.x) > 560.0:
+	if absf(from.x - at.x) > 590.0:           # 방의 한가운데까지 닿는다. 요원이 포탑을 끊은 판에서는 이것과 증기만으로 친다
 		return false
 	for i in 4:
 		Fx.electric_arc(stage.host, from + Vector2(0.0, -12.0 + 8.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0))

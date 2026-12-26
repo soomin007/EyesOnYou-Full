@@ -9,7 +9,11 @@ extends Node2D
 #   steam, gun, train, spark, weight 장치를 부린다. 둘을 함께 적으면 두 팔이 하나씩 부린다
 # 한 바퀴를 돌면 장치의 차례를 섞어 다시 돈다. 같은 장치가 잇달아 나오지 않는다. 포탑이 요원을 찾는 동안에는 남은 팔이 계속 친다.
 
-const BITE: int = 28                     # 빼앗긴 장치에 맞았을 때. 총알 열네 발의 몫이다
+const BITE: int = 28                     # 빼앗긴 장치에 맞았을 때
+# 총이 세진 만큼을 그대로 받지 않는다. 기술을 다 키운 총은 기본 총보다 열네 배까지 세다. 그대로 받으면 플러그를 하나도 뽑지 않고 총만으로 장이
+# 넘어가고, 똑같아지게 깎으면 키운 보람이 없다. 세진 배율에 이 지수를 얹은 만큼만 세게 받는다.
+const PUNCH: float = 0.2
+const GRAZE: float = 1.68                # 기본 총의 한 발이 깎는 체력
 const CUTS: Array[int] = [2, 3]          # 장마다 플러그를 뽑는 데 드는 총알
 const PLANT: Array[float] = [1.05, 0.8]  # 장마다 손이 바닥을 짚고 있는 시간
 const MERCY: float = 0.9                 # 요원이 맞은 다음 새 일을 시작하지 않는 시간. 날아가는 동안 잇달아 맞지 않게 한다
@@ -47,6 +51,7 @@ var _again: float = -1.0                 # 층을 바꿔 다시 걸 실까지 �
 var _put_off: int = 0                    # 포탑의 차례를 미룬 횟수
 var _blind: bool = false                 # 포탑의 차례를 미뤄 두었다
 var _camp: float = 0.0                   # 장치가 도는 동안 가운데 발판에 머문 시간
+var _crumb: float = 0.0                  # 총에 맞은 것 가운데 아직 1이 되지 못한 몫
 var dice := RandomNumberGenerator.new()
 
 func setup(s: FinalStage) -> void:
@@ -88,17 +93,29 @@ func hurt(n: int, at: Vector2, big: bool) -> void:
 	if hp <= floor_hp:
 		stage.chapter_over()
 
+# 요원의 총에 맞았다. 총알이 가진 피해 n 을 이 싸움의 크기로 바꾸어 깎고, 깎은 몫을 돌려준다.
+func shot(n: int, at: Vector2, big: bool) -> float:
+	var worth: float = float(n) * GRAZE * pow(GameState.offense_factor(), PUNCH - 1.0)
+	_crumb += worth
+	var whole: int = int(_crumb)
+	_crumb -= float(whole)
+	var was: int = hp
+	hurt(whole, at, big)
+	FinalRun.by_gun += was - hp
+	return worth
+
 # 빼앗긴 장치가 손을 쳤다.
 func bitten(h: FinalHand, w: FinalWork) -> void:
 	h.wreck()
 	w.after_bite()
 	var at: Vector2 = h.seen()
-	Fx.explosion(stage.host, at, 84.0, Color(0.75, 0.95, 1.0))
+	Fx.explosion(stage.host, at, 84.0, FinalSurge.HOT if w.kept else Color(0.75, 0.95, 1.0))
 	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.7, FinalStage.FLOOR - at.y)
 	SfxPlayer.play_at("hand_break", at, 0.0, 1.0, "boss_break")
 	stage.quake(12.0, 0.4)
 	stage.freeze(0.07, 0.4, 0.22)
 	hurt(BITE, at, true)
+	stage.on_bitten(w)
 	_wait = maxf(_wait, BEAT)
 	if not calm and hands[0].broken and hands[1].broken:
 		for other in stage.works:
@@ -245,17 +262,20 @@ func _play(cue: Array) -> bool:
 			_wait = 1.75
 		"sweep":
 			if not stage.on_ground():
-				_strike(h)
+				if not _strike(h):
+					return false
 				_wait = 1.25
 			elif _sweep(h):
 				_wait = 1.5
 			else:
 				return false
 		"line":
-			_string(h)
+			if not _string(h):
+				return false
 			_wait = 1.6
 		"twice":
-			_string(h)
+			if not _string(h):
+				return false
 			_again = FinalHand.SETTLE_T + FinalHand.DIM_T + FinalHand.BURN_T + 0.2
 			_wait = 2.9
 	return true
@@ -266,26 +286,29 @@ func _strike(h: FinalHand) -> bool:
 	elif stage.on_ground():
 		return not stage.train.running and _sweep(h)
 	else:
-		_string(h)
+		return _string(h)
 	return true
 
-# 요원에게서 먼 쪽 끝에서 쓴다. 그쪽 손이 성하면 그 손이 맡는다. 다른 팔이 바닥을 쓸고 있으면 다 지나갈 때까지 기다린다.
+# 요원에게서 먼 쪽 끝에서 쓴다. 그쪽 손이 성하면 그 손이 맡는다. 다른 팔이 바닥을 쓸거나 케이블을 걸고 있으면 끝날 때까지 기다린다.
 func _sweep(h: FinalHand) -> bool:
 	var far: int = 1 if stage.feet().x < 640.0 else 0
 	if hands[far].idle():
 		h = hands[far]
-	if h.other().act in [FinalHand.Act.WIND, FinalHand.Act.SWEEP]:
+	if h.other().act in [FinalHand.Act.WIND, FinalHand.Act.SWEEP, FinalHand.Act.SPAN]:
 		return false
 	h.sweep(1 if far == 0 else -1)
 	return true
 
-# 두 손이 다 성하면 양쪽에서 걸고, 한 손뿐이면 벽에 건다.
-func _string(h: FinalHand) -> void:
+# 두 손이 다 성하면 양쪽에서 걸고, 한 손뿐이면 벽에 건다. 다른 팔이 바닥을 쓸러 방의 끝에 가 있으면 다 지나갈 때까지 기다린다.
+# 쓰는 일과 거는 일은 모두 방의 끝에서 시작한다. 함께 시키면 두 팔이 한자리에서 서로 비키기를 기다리다가 싸움이 멎는다.
+func _string(h: FinalHand) -> bool:
+	if h.other().act in [FinalHand.Act.WIND, FinalHand.Act.SWEEP]:
+		return false
 	var at: Vector3 = stage.line_at()
 	h.span(at, true)
-	var other: FinalHand = hands[1 - hands.find(h)]
-	if other.idle():
-		other.span(at, false)
+	if h.other().idle():
+		h.other().span(at, false)
+	return true
 
 func _follow_up(delta: float) -> void:
 	if _second >= 0.0:
@@ -298,9 +321,7 @@ func _follow_up(delta: float) -> void:
 		_again -= delta
 		if _again < 0.0:
 			var h: FinalHand = _hand()
-			if h != null:
-				_string(h)
-			elif not (hands[0].broken and hands[1].broken):
+			if (h == null or not _string(h)) and not (hands[0].broken and hands[1].broken):
 				_again = 0.0
 
 # 가운데 발판은 어느 장치도 닿지 않는 자리다. 첫째 장에서는 숨을 고르는 곳으로 두고, 둘째 장에서는 오래 머물면 남는 손이 내려친다.

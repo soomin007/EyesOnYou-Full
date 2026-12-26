@@ -147,10 +147,8 @@ const DISPOSAL_DESTROY: String = "destroy"   # 파기 · 드라이브를 소각�
 const DISPOSAL_CONCEAL: String = "conceal"   # 은닉 · 빼돌려 요원이 보관한다(의뢰 배신).
 const DISPOSAL_LEAVE: String = "leave"       # 잔류 · 건드리지 않고 그 자리에 둔다(시설에 남김).
 var disposal_choice: String = ""
-# 14-1 라이벌 보스 페이즈 체크포인트(§7.2 확정: 사망 시 현 페이즈부터 재시작, 전체 재시작 없음).
-# 0=미도달/P1, 1=P2(빙의), 2=P3(눈) 도달. 사망 재시작은 도달 페이즈부터(final_boss_rework §9.4 ·
-# 2026-09-04 · Death가 더는 리셋하지 않는다). run.cfg에 저장 · 이어하기도 같은 페이즈에서.
-# 해제: 보스 처치(_on_false_veil_defeated) + reset()/start_main_game()(지속 플래그 경계 원칙).
+# 14-1 최종 보스전에서 닿은 단계(0~3, scripts/final/FinalRun.gd). 쓰러지면 처음이 아니라 닿은 단계의 처음부터 다시 한다.
+# run.cfg 에 저장하고, 이어 해도 같은 단계에서 시작한다. 보스를 이기면(FinalStage)과 reset(), start_main_game() 에서 0 으로 돌린다.
 var rival_phase_reached: int = 0
 # SENTINEL(lab) 도달 페이즈(0~4 · 0=미도달 · 4=위장 자폭 뒤 재점화 P4) · 같은 규약.
 # SentinelDirector._on_boss_phase_changed(2·3)·_on_boss_self_destruct_disarmed(4)가 올리고 격파가 지운다.
@@ -179,11 +177,7 @@ var rival_disposal_counts: Dictionary = {}    # 처리 id → 누적 횟수
 var rival_lure_shown_total: int = 0           # 상충 추천 누적 노출(간파율 분모)
 var rival_lure_followed_total: int = 0        # 그중 따른 횟수(간파율 분자)
 var rival_kills: int = 0                      # 14-1 처치 누적
-var rival_fake_clear_seen: bool = false       # 가짜 클리어 목격 · 재방문 시 자기 폭로 후 P3 직행
 var rival_reentry_count: int = 0              # 기록 재진입 사용 누적
-# 다회차 보스 변주(2026-08-19) · 지난 "격파" 런의 공략 방식. 실패한 시도는 기억 안 됨.
-var rival_boss_first_side: int = -1           # P2 노드를 먼저 부순 쪽(0=좌 1=우 · -1=기록 없음)
-var rival_boss_explosive: bool = false        # P3 결정타가 폭발(수류탄)이었나
 
 var skills: Dictionary = {}
 var current_route_id: String = ""
@@ -260,10 +254,6 @@ var act_line_told: int = -1
 # 보스 인트로(막3 lab, Violet Signal 빌드업 컷씬)를 이번 런에서 봤는가 · 죽고 재도전 시 인트로를
 # 생략하고 음악만 비트 구간으로 점프하기 위한 세션 플래그. reset()/start_main_game()에서 해제.
 var boss_intro_seen_run: bool = false
-# 14-1 대사 컷씬 3종(인트로·P2·P3 오프닝)을 이번 런에서 봤는가 · 보스전 사망 재시작(P1 리셋)에서
-# 같은 컷씬을 다시 읽지 않는다(사용자 2026-08-30 "죽어서 다시 시작하면 대사 컷씬 생략"). 판별 정보는
-# 전투 중 짧은 자막(tell)이 대신 준다. 런 저장에 포함(이어하기 후 재시작도 동일).
-var rival_cutscenes_seen_run: Array = []   # "intro" | "p2" | "p3"
 
 var tutorial_done: bool = false
 var bgm_volume: float = 1.0
@@ -486,11 +476,11 @@ func _ready() -> void:
 
 # --- 사망 규칙(2026-08-23 통일 · "자원은 HP 하나로") · 덮어쓰기 한도 시스템 폐지 ---
 # 사망 = 그 막 첫 스테이지에서 재개(성장·스킬 유지, 되감기는 위치·진행뿐). 예외 = 14-1
-# 보스전(같은 스테이지 P1부터 · 보스 자체 체크포인트 문법, 08-15 확정 유지). 배경: 사용자
+# 보스전(같은 스테이지의 닿은 단계부터, 보스 자체 체크포인트 문법, 08-15 확정 유지). 배경: 사용자
 # 2026-08-23 "HP와 별개의 두 번째 자원은 첫 플레이어가 이해 불가 · 데모식 무페널티 회귀는
 # 반려 · 어차피 깰 사람은 어려워도 깬다" · 자원은 HP 하나, 페널티는 막 되감기로 무겁게.
-# 라이벌 강탈은 최대 HP 잠금으로 이식: 막4/5 진입 시 1칸씩 잠기고(보라 하트), 14-1 P2/P3
-# 도달로 부순다. rival_locks_broken은 런 영속 · 한 번 부순 잠금은 사망(P1 리셋)에도 다시
+# 라이벌 강탈은 최대 HP 잠금으로 이식: 막4/5 진입 시 1칸씩 잠기고(보라 하트), 14-1 의 단계가
+# 넘어갈 때마다 부순다. rival_locks_broken은 런 영속이다. 한 번 부순 잠금은 사망에도 다시
 # 안 잠긴다(팔림프세스트: 지워도 흔적은 남는다). 스토리 모드·연습장은 시스템 제외.
 var rival_locks_broken: int = 0
 var rival_lock_beat4_shown: bool = false
@@ -581,7 +571,6 @@ func reset() -> void:
 	map_extension_seen = false
 	act_line_told = -1
 	boss_intro_seen_run = false
-	rival_cutscenes_seen_run = []
 	story_mode = false
 	veil_degraded = false
 	veil_reversal_pending = false
@@ -661,7 +650,6 @@ func start_main_game() -> void:
 	map_extension_seen = false
 	act_line_told = -1
 	boss_intro_seen_run = false
-	rival_cutscenes_seen_run = []
 	skills = STARTING_SKILLS.duplicate()
 	veil_degraded = false
 	veil_reversal_pending = false
@@ -1302,10 +1290,3 @@ func profile_note_grenade() -> void:
 
 func profile_note_damage(amount: int) -> void:
 	_habits.profile_note_damage(amount)
-
-# 14-1 컷씬 재생 게이트 · 이번 런에서 처음이면 true를 돌려주고 본 것으로 기록한다.
-func rival_cutscene_first_time(key: String) -> bool:
-	if rival_cutscenes_seen_run.has(key):
-		return false
-	rival_cutscenes_seen_run.append(key)
-	return true

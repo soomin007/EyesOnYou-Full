@@ -62,7 +62,7 @@ func _physics_process(delta: float) -> void:
 			var here: bool = w != null and w.side == (-1 if n == 0 else 1)
 			var on: float = 0.0
 			var ours: float = 0.0
-			if w != null and here and w.st in [FinalWork.S.TAKEN, FinalWork.S.STRIKE]:
+			if w != null and here and w.taken() and not w.kept:
 				ours = 1.0
 			elif w != null and here and w.st != FinalWork.S.REST:
 				on = 1.0

@@ -82,20 +82,38 @@ func _cells(img: Image) -> PackedFloat32Array:
 		v[i] /= many
 	return v
 
-# 맨 뒤의 장면 바로 앞에 n 장짜리로 튄 것이 있는가. 화면이 막 바뀌어 앞 장면이 없으면 뒤와만 견준다.
-func _odd(n: int) -> bool:
-	var last: int = _ring.size() - 1
-	var first: int = maxi(0, last - n - 1) if _frame > n + 1 else last
-	var a: PackedFloat32Array = _ring[first][0]
-	var e: PackedFloat32Array = _ring[last][0]
+# 칸을 통째로 잰 밝기. 점으로 읽는 것보다 느려서, 튄 것 같을 때만 부른다.
+func _whole(img: Image) -> PackedFloat32Array:
+	var small: Image = img.duplicate()
+	while small.get_width() > 320:
+		small.shrink_x2()
+	var w: int = small.get_width()
+	var h: int = small.get_height()
+	var v := PackedFloat32Array()
+	var many := PackedInt32Array()
+	v.resize(GRID.x * GRID.y)
+	many.resize(v.size())
+	for y in h:
+		for x in w:
+			var i: int = (y * GRID.y / h) * GRID.x + x * GRID.x / w
+			v[i] += small.get_pixel(x, y).get_luminance()
+			many[i] += 1
+	for i in v.size():
+		v[i] /= float(many[i])
+	return v
+
+# 앞과 뒤와 그 사이의 장면들을 차례로 받아 [밝아진 칸, 어두워진 칸, 가장 큰 차이]를 낸다.
+func _judge(v: Array) -> Array:
+	var a: PackedFloat32Array = v[0]
+	var e: PackedFloat32Array = v[1]
 	var up: int = 0
 	var down: int = 0
 	var most: float = 0.0
 	for i in a.size():
 		var low: float = INF
 		var high: float = -INF
-		for k in n:
-			var m: float = (_ring[last - 1 - k][0] as PackedFloat32Array)[i]
+		for k in range(2, v.size()):
+			var m: float = (v[k] as PackedFloat32Array)[i]
 			low = minf(low, m)
 			high = maxf(high, m)
 		var over: float = low - maxf(a[i], e[i])
@@ -103,7 +121,21 @@ func _odd(n: int) -> bool:
 		up += 1 if over > STEP else 0
 		down += 1 if under > STEP else 0
 		most = maxf(most, maxf(over, under))
+	return [up, down, most]
+
+# 맨 뒤의 장면 바로 앞에 n 장짜리로 튄 것이 있는가. 화면이 막 바뀌어 앞 장면이 없으면 뒤와만 견준다.
+func _odd(n: int) -> bool:
+	var last: int = _ring.size() - 1
+	var first: int = maxi(0, last - n - 1) if _frame > n + 1 else last
+	var at: Array = [first, last] + range(last - n, last)
+	var got: Array = _judge(at.map(func(i: int) -> PackedFloat32Array: return _ring[i][0]))
+	var up: int = got[0]
+	var down: int = got[1]
+	var most: float = got[2]
 	if maxi(up, down) < CELLS:
+		return false
+	# 점으로 읽은 밝기는 가는 빛줄기가 점과 점 사이를 오갈 때에도 튄다(흔들리는 화면 속의 레이저). 칸을 통째로 재어도 달라졌을 때만 적는다.
+	if float(_judge(at.map(func(i: int) -> PackedFloat32Array: return _whole(_ring[i][1])))[2]) < STEP * 0.5:
 		return false
 	found += 1
 	_rest = 6

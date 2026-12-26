@@ -5,8 +5,9 @@ extends Node2D
 # 쉬는 동안에는 빛이 없는 검은 줄이다. 정비 팔의 집게가 쥐고 잡아채면 보랏빛이 집게에서 장치로 흐르고, 그동안 플러그를 쏘면 뽑힌다.
 # 뽑힌 플러그는 장치의 발치에 떨어져 눕는다(LYING). 팔이 도로 꽂으려고 집어 드는데(CARRIED), 그때 VEIL 이 이어받은 장치가 팔을 친다.
 # 놓친 케이블은 고리로 감겨 올라가 짧게 매달려 있다가, 보스가 그 장치를 다시 부릴 때 날아와 꽂힌다.
+# 요원이 막 1의 끝에서 끊은 장치(FinalWork.kept)는 다르다. 플러그가 뽑혀도 집게가 케이블을 놓지 않고(HUNG), 그 케이블을 전기가 거슬러 오른다(surge).
 
-enum St { PLUGGED, HELD, LOOSE, REELED, FALLEN, LYING, CARRIED }
+enum St { PLUGGED, HELD, HUNG, LOOSE, REELED, FALLEN, LYING, CARRIED }
 enum Cap { NONE, DARK, LIT, BARE }       # 플러그의 그림. 꺼진 것, 빛이 닿은 것, 뽑혀서 핀이 드러난 것
 
 const PAGE: String = "link"
@@ -55,6 +56,8 @@ var _slip_v: float = 0.0
 var _slip_to: float = 0.0
 var _run: float = 0.0
 var _gone: float = -1.0                  # 뽑힌 뒤 빛이 물러난 거리. 음수면 물러나지 않는다
+var surge: float = -1.0                  # 전기가 케이블의 끝에서 집게까지 거슬러 오른 정도(0~1). 음수면 오르지 않는다. FinalSurge 가 정한다
+var _hot: bool = false                   # 케이블 속의 빛이 거슬러 오르는 전기의 색이다
 var _work: FinalWork = null              # 플러그가 뽑힌 장치. 플러그가 누울 자리를 정한다
 var _drop: float = 0.0                   # 뽑힌 플러그가 떨어지는 빠르기
 var _lie: float = 0.0                    # 플러그 밑에 있는 바닥의 높이
@@ -110,9 +113,9 @@ func place(at: Vector2) -> void:
 
 # ─── 시키는 일 ───
 
-# 집게가 이 케이블을 쥐었다. 뽑혀 있었으면 날아와 꽂힌다.
+# 집게가 이 케이블을 쥐었다. 뽑혀 있었으면 날아와 꽂힌다. 이미 쥐고 있던 집게가 도로 던져 꽂을 때에도 부른다.
 func grab(h: FinalHand) -> void:
-	_from_reel = st in [St.REELED, St.LOOSE]
+	_from_reel = st in [St.REELED, St.LOOSE, St.HUNG]
 	if _from_reel:
 		SfxPlayer.play_at("plug_in", tip)      # 날아오는 0.30초(THROW_T)와 꽂히는 순간이 이 소리에 들어 있다
 	_morph()
@@ -121,6 +124,7 @@ func grab(h: FinalHand) -> void:
 	st = St.HELD
 	light = 0.0
 	_gone = -1.0
+	surge = -1.0
 	_low = 34.0
 	_low_v = 0.0
 	_slip = 0.0
@@ -128,7 +132,7 @@ func grab(h: FinalHand) -> void:
 
 # 팔이 놓았다. 플러그는 꽂힌 채로 늘어진다. 뽑혀 있던 것은 고리로 감겨 올라간다.
 func let_go() -> void:
-	if st in [St.LYING, St.CARRIED]:
+	if st in [St.LYING, St.CARRIED, St.HUNG]:
 		reel(0.0)
 	if st != St.HELD:
 		return
@@ -144,11 +148,18 @@ func jolt() -> void:
 # 플러그가 뽑혔다. 튀어나와 장치의 발치로 떨어진다. push 는 총알이 밀어낸 쪽이다.
 func cut(push: float, w: FinalWork) -> void:
 	_turn = (_pts[_pts.size() - 1] - _pts[_pts.size() - 2]).angle()
-	_loosen(push * 9.0)
-	hand = null
-	st = St.LYING
 	light = 0.0
 	_work = w
+	if w.kept:                                # 집게가 놓지 않는다. 집게에서 플러그까지만 늘어져 흔들린다
+		_loosen(push * 9.0, _pulled().slice(_knee))
+		st = St.HUNG
+		_slip = 0.0
+		_slip_to = 0.0
+		_gone = 0.0
+		return
+	_loosen(push * 9.0, _pulled())
+	hand = null
+	st = St.LYING
 	_drop = -210.0
 	_gone = 0.0
 	_t = 0.0
@@ -168,19 +179,32 @@ func pick(h: FinalHand) -> void:
 
 # 집게가 놓쳤거나 싸움이 멎었다. 고리로 감겨 올라간다. kick 은 튕겨 나가는 빠르기다.
 func reel(kick: float) -> void:
+	if st in [St.HUNG, St.HELD]:
+		_loosen(0.0, _pts if st == St.HUNG else _pulled())
 	for i in range(1, _rope.size()):
 		_rope_was[i] = _rope[i] - Vector2(kick, -4.0) * pow(float(i) / float(LINKS), 2.0)
 	hand = null
 	st = St.LOOSE
 	z_index = 0
 	_t = 0.0
-	if light > 0.0:
+	if light > 0.0 or surge >= 0.0:
 		light = 0.0
+		surge = -1.0
 		_gone = 0.0
+
+# 케이블의 끝에서 집게까지를 k(0~1) 만큼 거슬러 오른 자리
+func surge_at(k: float) -> Vector2:
+	var d: float = _length(_drawn.slice(_knee)) * k
+	for i in range(_drawn.size() - 1, _knee, -1):
+		var one: float = _drawn[i].distance_to(_drawn[i - 1])
+		if d <= one:
+			return _drawn[i].move_toward(_drawn[i - 1], d)
+		d -= one
+	return _drawn[_knee]
 
 # 고리가 떨어지며 케이블도 함께 떨어진다.
 func fall() -> void:
-	_loosen(0.0)
+	_loosen(0.0, _pulled())
 	hand = null
 	z_index = 0
 	st = St.FALLEN
@@ -242,8 +266,13 @@ func _mixed(to: PackedVector2Array, k: float) -> PackedVector2Array:
 		out.append(_was[i].lerp(to[i], k))
 	return out
 
-func _loosen(kick: float) -> void:
-	_rope = _even(_short(_pts, NECK + _slip), LINKS)
+# 플러그가 뽑혔을 때 남는 줄. 소켓에서 플러그의 목까지를 뺀 것이다.
+func _pulled() -> PackedVector2Array:
+	return _short(_pts, NECK + _slip)
+
+# 이 줄이 이제 제 무게로 흔들린다.
+func _loosen(kick: float, pts: PackedVector2Array) -> void:
+	_rope = _even(pts, LINKS)
 	_rope_was = _rope.duplicate()
 	for i in range(1, _rope.size()):
 		var u: float = float(i) / float(LINKS)
@@ -253,8 +282,8 @@ func _loosen(kick: float) -> void:
 		_link += _rope[i].distance_to(_rope[i - 1]) / float(LINKS)
 	_still = false
 
-# 줄을 한 틱 흔든다. pinned 이면 고리에 매여 있고, tied 이면 끝의 플러그도 누워 있거나 집혀 있어서 줄에 끌려가지 않는다.
-func _swing(delta: float, pinned: bool, tied: bool = false) -> void:
+# 줄을 한 틱 흔든다. pinned 이면 고리에 매여 있고, tied 이면 끝의 플러그도 누워 있거나 집혀 있어서 줄에 끌려가지 않는다. 집게가 쥐고 있으면 top 이 그 자리다.
+func _swing(delta: float, pinned: bool, tied: bool = false, top: Vector2 = Vector2.INF) -> void:
 	for i in range(1 if pinned else 0, _rope.size() - (1 if tied else 0)):
 		var p: Vector2 = _rope[i]
 		_rope[i] += (p - _rope_was[i]) * 0.985 + Vector2(0.0, FALLS) * delta * delta
@@ -263,7 +292,7 @@ func _swing(delta: float, pinned: bool, tied: bool = false) -> void:
 		if (tied or not pinned) and _rope[i].y > low:
 			_rope[i] = Vector2(lerpf(p.x, _rope[i].x, 0.4), low)
 	if pinned:
-		_rope[0] = root()
+		_rope[0] = top if top.is_finite() else root()
 	for n in 5:
 		for i in range(1, _rope.size()):
 			var d: Vector2 = _rope[i] - _rope[i - 1]
@@ -373,6 +402,11 @@ func _physics_process(delta: float) -> void:
 			_knee = 0
 			_pts = _mixed(_seat(), 1.0 - exp(-4.6 * _t) * cos(13.0 * _t)) if _t < 1.3 and not _was.is_empty() else _seat()
 			_still = _t >= 1.3 or _was.is_empty()
+		St.HUNG:
+			_knee = NEAR
+			var grip: Vector2 = Depth.seen(hand.palm(), hand.back, FinalRing.EYE)
+			_swing(delta, true, false, grip)
+			_pts = _bow(root(), grip, 14.0, NEAR) + _soft(_rope).slice(1)
 		St.LYING:
 			_knee = 0
 			_tumble(delta)
@@ -437,7 +471,7 @@ func _lay(pts: PackedVector2Array) -> void:
 		queue_redraw()
 		return
 	var run: PackedVector2Array = pts
-	if st in [St.LOOSE, St.REELED, St.FALLEN, St.LYING, St.CARRIED] or (st == St.HELD and _from_reel):
+	if st in [St.LOOSE, St.REELED, St.FALLEN, St.LYING, St.CARRIED, St.HUNG] or (st == St.HELD and _from_reel):
 		if st == St.HELD:                      # 고리에서 날아오는 동안에는 핀을 앞세우고 온다
 			run = _short(pts, BARE)
 		var end: Vector2 = run[run.size() - 1]
@@ -461,12 +495,16 @@ func _lay(pts: PackedVector2Array) -> void:
 		_rear.z_index = REST_Z
 		BakedDevice.new().ribbon("cable", run, 0.0, CORE).into(_rear)
 		BakedDevice.new().into(_fore)
-	if light > 0.0 or (_gone >= 0.0 and _gone < 1400.0):
+	if light > 0.0 or surge >= 0.0 or (_gone >= 0.0 and _gone < 1400.0):
 		BakedDevice.new().aura(run, BLOOM, 0.0, 1.0).ribbon("cable", run, 0.0, {"kind": BakedDevice.Kind.FLOW, "start": 0.0, "way": 1.0, "wide": WIDE}).into(_glow)
 		if _flow == null:
 			_flow = _glow.material.duplicate() as ShaderMaterial
 			_flow.set_shader_parameter("flow_col", CutCable._linear(FinalWork.VIOLET, 0.42))
 			_glow.material = _flow
+		var hot: bool = surge >= 0.0 or (_hot and _gone >= 0.0)      # 다 오르고 물러나는 빛도 같은 색이다
+		if hot != _hot:
+			_hot = hot
+			_flow.set_shader_parameter("flow_col", CutCable._linear(FinalWork.VIOLET.lerp(FinalSurge.HOT, 0.4), 0.8) if hot else CutCable._linear(FinalWork.VIOLET, 0.42))
 		_glow.visible = true
 	else:
 		_glow.visible = false
@@ -477,7 +515,7 @@ func _order() -> void:
 	var front: int = LOW_Z if behind else 0
 	_fore.z_index = front
 	_glow.z_index = front
-	_plug.z_index = LOW_Z if behind else (0 if st in [St.HELD, St.LOOSE, St.FALLEN] else PLUG_Z)
+	_plug.z_index = LOW_Z if behind else (0 if st in [St.HELD, St.HUNG, St.LOOSE, St.FALLEN] else PLUG_Z)
 
 static func _length(pts: PackedVector2Array) -> float:
 	var d: float = 0.0
@@ -501,6 +539,10 @@ func _process(_delta: float) -> void:
 		return
 	var from: float = _length(_drawn.slice(0, _knee + 1)) if _knee > 0 else 0.0
 	var all: float = _length(_drawn)
+	if surge >= 0.0:
+		_flow.set_shader_parameter("flow", Vector4(CutCable.GAP - fmod(_run * 1.6, CutCable.GAP), 1.0, 1.0, 0.0))
+		_flow.set_shader_parameter("flow_span", Vector2(lerpf(all, from, surge), all))
+		return
 	if _gone >= 0.0:
 		_flow.set_shader_parameter("flow", Vector4(fmod(_run, CutCable.GAP), 1.0, 0.0, 1.0))
 		_flow.set_shader_parameter("flow_span", Vector2(-1000000.0, all - _gone))

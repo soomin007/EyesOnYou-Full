@@ -123,7 +123,7 @@ var hide_zone: bool = false
 var hiding: bool = false
 # 클리어 연출 보호: 연출 동안 게임이 pause되지 않아 잔여 위협(추격 벽·탄·빔)이 플레이어를
 # 죽일 수 있다(사용자 2026-08-16, 붕괴 회랑 엔딩 멘트 중 사망). invuln과 달리 깜빡임 없음.
-# StageClear._begin_clear_sequence가 켜고 씬 전환까지 유지. 라이벌 방은 쓰러뜨린 순간 RivalBossDirector가 켠다.
+# StageClear._begin_clear_sequence가 켜고 씬 전환까지 유지.
 var clear_protect: bool = false
 # 외부 넉백(열차 등) · _handle_input이 지속 시간 동안 입력 대신 이 속도를 쓴다.
 var _knockback_v: Vector2 = Vector2.ZERO

@@ -40,7 +40,7 @@ var was: Vector2 = Vector2.INF  # 앞 프레임의 자리. 빠른 총알이 지�
 
 func _ready() -> void:
 	collision_layer = 0
-	collision_mask = 1 | 4 | 8  # 벽 + 적 + 14-1 P3 그려진 벽(레이어 8 · scripts/boss/DrawnWall.gd · 2회로 찢긴다)
+	collision_mask = 1 | 4  # 벽 + 적
 	monitoring = not swift
 	# 그림 상태의 눈·배웅 실루엣이 "탄이 통과하는 그림"임을 보여주기 위한 근접 감지용 그룹.
 	add_to_group("player_bullet")
@@ -156,20 +156,13 @@ func _apply_tracking(delta: float) -> void:
 	angle = lerp(angle, target_angle, blend)
 
 func _find_nearest_enemy() -> Node2D:
-	# "enemy" + "boss_hittable"(그룹 밖 보스체, 14-1 거짓 VEIL 실체 등) 둘 다 추적 대상.
-	# 충돌(131행)·수류탄(Grenade)은 이미 두 그룹을 보는데 유도 타깃 스캔만 enemy뿐이라
-	# P3 실체에 유도가 안 먹혔다(사용자 2026-08-16, 동형 오류 스윕으로 수정).
-	# ("homing_decoy" 미끼 그룹은 2026-09-04 P3 B안 개편으로 소멸 · 가짜 눈·가짜 병사 폐지.)
+	# "enemy" 와 "boss_hittable"(적의 무리에 들지 않는 보스의 팔과 얼굴) 둘 다 쫓는다. 충돌과 수류탄(Grenade)도 두 무리를 본다.
 	var nearest: Node2D = null
 	var min_d: float = 99999.0
 	for e in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("boss_hittable"):
 		if not (e is Node2D):
 			continue
 		if e in hit_enemies:
-			continue
-		# 꺼진 장치(14-1 가동 전 관측 안테나)는 탄이 통과한다 · 유도까지 빨려 들면 "안 맞는 표적"에
-		# 화력을 버리게 된다(2026-09-11 덮개 폐지와 한 묶음).
-		if (e as Node).has_meta("retracted"):
 			continue
 		var d: float = global_position.distance_to((e as Node2D).global_position)
 		if d < min_d:
@@ -178,8 +171,7 @@ func _find_nearest_enemy() -> Node2D:
 	return nearest
 
 func _on_body_entered(body: Node) -> void:
-	# boss_hittable = "enemy" 그룹 밖 보스체(FalseVeil 등). 그룹 스캔 데미지 경로(Grenade)만
-	# 뚫려 있고 총알이 조용히 통과하던 버그 수정(2026-08-13 실플레이 "보스가 공격을 안 받아").
+	# boss_hittable 은 적의 무리에 들지 않는 보스의 팔과 얼굴이다(scripts/final).
 	if body.is_in_group("enemy") or body.is_in_group("boss_hittable"):
 		if body in hit_enemies:
 			return
@@ -261,7 +253,7 @@ func _show_wall_hit(mat: int) -> void:
 
 # 맞은 쪽(Enemy)은 스스로 불꽃을 그린다. 방패에 막혔거나, 불꽃을 그리지 않는 보스류를 맞혔을 때만 여기서 채운다.
 func _show_enemy_hit(body: Node, blocked: bool, already: bool) -> void:
-	if already or body.has_meta("retracted") or not (body is Node2D):
+	if already or not (body is Node2D):
 		return
 	if blocked:
 		var col: Color = Fx.ELITE_ACCENT if body.get("elite") == true else Fx.SHIELD_STEEL

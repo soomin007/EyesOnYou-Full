@@ -1,8 +1,8 @@
 class_name TrialHall
 extends StageHall
 
-# 시험판의 방이면 어디서나 쓰는 것을 모았다. 화면 흔들림과 멈칫, 음악 낮추기, 말을 한 줄씩 내보내는 일, 쓰러졌을 때의 어둠이다.
-# 싸움의 규칙은 이것을 물려받은 쪽이 적는다(scripts/final/FinalStage.gd).
+# 방 하나가 통째로 한 장면인 대본이면 어디서나 쓰는 것을 모았다. 화면 흔들림과 멈칫, 음악 낮추기, 말을 한 줄씩 내보내는 일, 쓰러졌을 때의 어둠이다.
+# 싸움의 규칙은 이것을 물려받은 쪽이 적는다(scripts/final/FinalStage.gd). 쓰러졌을 때의 어둠과 다시 여는 일은 시험판만 쓴다. 본편은 제 사망 화면을 쓴다.
 
 const DAWN: float = 0.18                 # 방을 새로 열 때 어둠이 걷히는 시간
 const STALE: float = 3.0                 # 이만큼 기다린 말은 버린다
@@ -17,12 +17,18 @@ var _about: Dictionary = {}              # 말의 이름 → 그 말이 가리�
 var _other: float = 0.0                  # 옛 VEIL 이 말하고 있는 남은 시간. 그동안 VEIL 의 얼굴이 그쪽을 본다
 var _duck: float = 0.0                   # 음악을 낮춘 정도(dB)
 var _duck_to: float = 0.0
+var _thaw: Tween = null                  # 느린 화면이 풀리는 중
+var _frost: int = 0                      # 몇 번째로 건 느린 화면인가
 
 # ─── 물려받은 쪽이 채우는 것 ───
 
 # 이미 한 말을 적어 두는 사전. 방을 새로 열어도 남아야 한다.
 func told() -> Dictionary:
 	return {}
+
+# 이 말이 지금 화면에 떴다. 밀려 있다가 버려진 말에는 부르지 않는다.
+func spoke(_key: String) -> void:
+	pass
 
 # 쓰러진 다음에 방을 새로 연다.
 func reopen() -> void:
@@ -51,19 +57,25 @@ func quake(px: float, secs: float) -> void:
 	host.quake(px, secs, _t)
 
 # 잠깐 멈춰 맞은 느낌을 싣고, 이어서 slow 배의 빠르기로 long 초 동안 보여 준 다음 풀어 준다. 초는 모두 실제 시간이다.
+# 앞에 건 것이 남아 있으면 끊고 새로 시작한다. 요원이 방금 맞아 느려져 있던 것도 같다. 남겨 두면 그쪽이 도중에 속도를 되돌려 큰 박자가 짧아진다.
 func freeze(secs: float, slow: float = 1.0, long: float = 0.0) -> void:
 	if falling:
 		return
+	_frost += 1
+	var mine: int = _frost
+	if _thaw != null:
+		_thaw.kill()
+	host.player.call("cancel_hit_slowmo")
 	Engine.time_scale = 0.04
-	if not await _beat(secs) or falling:
+	if not await _beat(secs) or falling or mine != _frost:
 		return
 	Engine.time_scale = slow
 	if long <= 0.0:
 		return
-	if not await _beat(long) or falling:
+	if not await _beat(long) or falling or mine != _frost:
 		return
-	var tw: Tween = host.create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(Engine, "time_scale", 1.0, 0.30)
+	_thaw = host.create_tween().set_ignore_time_scale(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_thaw.tween_property(Engine, "time_scale", 1.0, 0.30)
 
 # 느린 화면을 세는 초. 방이 멈춘 동안에도 센다. 그러지 않으면 바로 그때 뜬 레벨업 카드나 메뉴가 끝까지 느리게 움직인다.
 func _beat(secs: float) -> bool:
@@ -86,14 +98,6 @@ func view_x() -> Vector2:
 	var half: float = host.get_viewport().get_visible_rect().size.x * 0.5 / host.camera.zoom.x
 	var mid: float = host.camera.get_screen_center_position().x
 	return Vector2(mid - half, mid + half)
-
-# 체력과 VEIL 의 얼굴만 남긴다. 경험치와 점수와 스테이지 번호는 시험판에 없다.
-func trim_hud() -> void:
-	var h: StageHud = host.hud
-	for c: Control in [h.xp_bar.get_parent(), (h.slots["fire_boost"] as Control).get_parent(), h.stage_label.get_parent(), h.score_label, h.trust_mark]:
-		c.visible = false
-	for c in h.hp_hearts.get_parent().get_children():
-		(c as Control).visible = c == h.hp_hearts
 
 # 체력과 자막은 남기고 방만 덮는 어둠.
 func cover(a: float) -> ColorRect:
@@ -205,6 +209,7 @@ func _speak(delta: float) -> void:
 				if is_instance_valid(what):
 					host.get_tree().call_group("veil_sight", "point", what, minf(float(_next[2]), 3.4))
 			_next = []
+			spoke(_saying)
 	while _hush <= 0.0 and not _later.is_empty():
 		var q: Array = _later.pop_front()
 		told().erase(q[0])

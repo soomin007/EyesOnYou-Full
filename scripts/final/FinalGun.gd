@@ -6,6 +6,7 @@ extends FinalWork
 # 숨은 동안에는 흐린 겨눔 줄이 발판에 막힌 채로 요원을 따라다닌다. 줄이 끊긴 발판 뒤가 몸을 숨길 자리다.
 # 총구가 수평보다 위로는 거의 들리지 않아서 맨 위 발판은 겨누지 못한다. 거기 올라서면 포탑의 몸통이 총구 앞에 있다.
 # VEIL 이 이어받으면 케이블을 쥐었던 팔을 찾아 겨눈다. 팔은 이리로 오지 않고 달아난다(FinalHand 의 FLEE).
+# 요원이 끊은 포탑이면 총열은 늘어진 채로 있고, 플러그가 뽑힌 자리에서 튄 전기가 케이블을 타고 달아나는 팔을 따라간다.
 
 const SEAT: Vector2 = Vector2(60.0, FinalStage.TOP - FinalStage.GUN)
 const AIM: float = 0.62                  # 요원이 보이기 시작해서 쏘기까지
@@ -183,8 +184,9 @@ func wane(delta: float) -> void:
 	var i: int = _i()
 	if st == S.EASE:
 		lean[i] = lerp_angle(lean[i], 0.35, 1.0 - exp(-4.0 * delta))
-	elif st == S.TAKEN and t < LIMP_T:        # 전기가 끊겨 총열이 늘어진다
-		lean[i] = lerp_angle(lean[i], 1.10 + 0.25 * sin(t * 24.0), 1.0 - exp(-13.0 * delta))
+	elif kept or (st == S.TAKEN and t < LIMP_T):        # 전기가 끊겨 총열이 늘어진다
+		var sway: float = 0.25 * sin(t * 24.0) if t < LIMP_T and st == S.TAKEN else 0.0
+		lean[i] = lerp_angle(lean[i], 1.10 + sway, 1.0 - exp(-13.0 * delta))
 	elif not _bitten:
 		if not _woke:
 			_woke = true
@@ -204,7 +206,11 @@ func caught() -> bool:
 	return t >= TURN_T
 
 func turn_on_hand(h: FinalHand) -> void:
-	_strafe(side, h.seen(), bite + 0.12)
+	if not kept:
+		_strafe(side, h.seen(), bite + 0.12)
+
+func backfire() -> void:
+	short_out(TURN_T + bite)
 
 # VEIL 이 which 쪽 포탑으로 at 을 secs 초 동안 갈긴다.
 func _strafe(which: int, at: Vector2, secs: float) -> void:

@@ -1484,7 +1484,7 @@ func _recalc_thresholds() -> void:
 	p2_threshold = int(round(float(max_hp) * HP_PHASE2_RATIO))
 	p3_threshold = int(round(float(max_hp) * HP_PHASE3_RATIO))
 
-# 페이즈 몫 바닥 · 한 볼리가 페이즈를 관통하지 못한다(FalseVeil 문법 이식 · §9.5(a)).
+# 페이즈 몫 바닥. 한 볼리가 페이즈를 관통하지 못한다(§9.5(a)).
 func _phase_floor() -> int:
 	if story_simplified:
 		return HP_SELF_DESTRUCT_STORY

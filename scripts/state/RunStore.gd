@@ -63,8 +63,7 @@ static func store_run_state(cf: ConfigFile, section: String) -> void:
 	cf.set_value(section, "rival_lock_beat4_shown", GameState.rival_lock_beat4_shown)
 	cf.set_value(section, "rival_lock_beat5_shown", GameState.rival_lock_beat5_shown)
 	cf.set_value(section, "boss_intro_seen_run", GameState.boss_intro_seen_run)
-	cf.set_value(section, "rival_cutscenes_seen_run", GameState.rival_cutscenes_seen_run)
-	# 보스전 페이즈 체크포인트(§9.4 · 2026-09-04) · 이어하기도 도달 페이즈에서 다시 선다.
+	# 보스전에서 닿은 단계(§9.4, 2026-09-04). 이어하기도 닿은 단계에서 다시 선다.
 	cf.set_value(section, "rival_phase_reached", GameState.rival_phase_reached)
 	cf.set_value(section, "boss_phase_reached", GameState.boss_phase_reached)
 	cf.set_value(section, "held", GameState.held)
@@ -218,9 +217,6 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 	GameState.boss_intro_seen_run = bool(cf.get_value(section, "boss_intro_seen_run", false))
 	GameState.rival_phase_reached = int(cf.get_value(section, "rival_phase_reached", 0))
 	GameState.boss_phase_reached = int(cf.get_value(section, "boss_phase_reached", 0))
-	GameState.rival_cutscenes_seen_run = []
-	for k in cf.get_value(section, "rival_cutscenes_seen_run", []):
-		GameState.rival_cutscenes_seen_run.append(str(k))
 	GameState.act_checkpoint = {}
 	var saved_cp: Dictionary = cf.get_value(section, "act_checkpoint", {})
 	for k in saved_cp:
