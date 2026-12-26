@@ -4,6 +4,7 @@ extends HumanRig
 # 저격수. 겨자색 판초를 두르고 무릎 쏴 자세로 앉은 사람. 몸보다 긴 총이 정체성이다.
 # 총이 어디를 향하는지가 곧 정보라서, 총은 판정이 쏘는 점(발에서 위로 20)을 축으로 돌고 조준선은 총구에서 시작한다.
 # 쏘기 전에는 조준경 앞알이 점점 밝아진다. 멀리서 번쩍이는 조준경이 저격수를 알아보는 오래된 신호다.
+# 탐조등에 눈이 부시면 총구를 발판에 떨구고 빈 팔로 눈을 가린다.
 
 const CLOAK := Color(0.80, 0.615, 0.185)
 const CLOAK_DEEP := Color(0.60, 0.44, 0.135)
@@ -25,7 +26,9 @@ var _ang: float = 0.24
 var _kick: float = 0.0
 var _walk: float = 0.0
 var _prog: float = 0.0
+var _glare: float = 0.0                 # 눈이 부신 정도(0~1)
 var _up: Stance = Stance.new()
+var _shy: Stance = Stance.new()
 var _creep: Gait = Gait.new(0.8, 0.05, 0.050, 0.36, 0.50, 1.4)      # 몸을 낮춘 살금걸음. 머리 높이는 그대로 두고 어깨만 번갈아 나간다
 
 func _init() -> void:
@@ -213,6 +216,11 @@ func _pose(dt: float) -> void:
 		line.set_point_position(0, host.global_position + AXIS + to.normalized() * gap)
 	elif speed > 5.0:
 		_side = signf(v.x)
+	var glared: bool = b("reels")
+	if glared:
+		_side = f("dir")                                          # 빛이 오는 쪽
+		want = 0.36
+	_glare = ease_to(_glare, 1.0 if glared else 0.0, 15.0 if glared else 5.0, dt)
 	if just_fired():
 		_kick = 1.0
 	_kick = maxf(0.0, _kick - dt * 5.0)
@@ -255,6 +263,15 @@ func _pose(dt: float) -> void:
 	var thud: float = cos(2.0 * TAU * (phase - 0.11))
 	st.copy(_g)
 	st.toward(_up, _walk)
+	if _glare > 0.0:
+		# 윗몸을 뒤로 물리고 턱을 당긴 채 빈 팔을 눈앞에 든다. 빛을 피하려고 고개를 자꾸 튼다.
+		_shy.copy(_g)
+		_shy.lean = 0.02 + sin(clock * 2.3) * 0.03
+		_shy.head = 0.30 + sin(clock * 3.1) * 0.05
+		_shy.two = 0.0
+		_shy.off = Vector2(9.4, -6.4 + sin(clock * 3.1 + 0.6) * 0.5)
+		_shy.turn = -0.15
+		st.toward(_shy, _glare)
 	hover(19.6, 0.7, 0.6, -1.0)
 	st.lean -= hurt * 0.30 + _kick * 0.12
 	st.head -= hurt * 0.25 + _kick * 0.08
@@ -266,15 +283,15 @@ func _pose(dt: float) -> void:
 	var drop: Vector2 = Vector2(0.0, -3.0 * _walk)
 	var grip: Vector2 = AXIS + drop + Vector2(GRIP_ALONG - _kick * 4.0, 2.0).rotated(ga)
 	# 걷는 동안에는 총이 축이 아니라 몸을 따라간다. 총구를 내린 채 어깨와 함께 앞뒤로 밀린다.
-	var loose: float = maxf(_walk, lifted) * (1.0 - _aim)
+	var loose: float = maxf(maxf(_walk, lifted) * (1.0 - _aim), _glare)
 	# 총의 자리가 정해져 있으므로 몸이 총으로 간다. 개머리가 어깨에 닿도록 골반을 옮기고, 반동은 어깨와 몸이 나누어 받는다.
 	var seat: Vector2 = grip + Vector2(_kick * 1.6, 0.0).rotated(ga) - grip_from_hip(ga, 0.0)
 	seat = Vector2(clampf(seat.x, -14.0, -6.0), clampf(seat.y + breath * 0.25, -14.0, -9.4))
 	st.hip = st.hip.lerp(seat, (1.0 - loose) * (1.0 - hurt * 0.5))
 	lay_cheek(_aim, grip - st.hip, ga, 3.4)
 	var chest: Vector2 = st.hip + shoulder.rotated(st.lean) + Vector2(0.0, st.drop)
-	grip = grip.lerp(chest + Vector2(3.4 + s * 1.5, 7.8 + thud * 0.8), loose)
-	st.ga = ga + (0.10 + 0.08 * s + 0.03 * thud) * loose
+	grip = grip.lerp(chest + Vector2(3.4 + s * 1.5, 7.8 + thud * 0.8).lerp(Vector2(1.4, 9.6), _glare), loose)
+	st.ga = ga + (0.10 + 0.08 * s + 0.03 * thud) * loose * (1.0 - _glare)
 	st.gun = grip - chest
 	plant(moved, dt, ground)
 	solve()

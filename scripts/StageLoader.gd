@@ -150,6 +150,8 @@ const ORDER: Array = [
 	"scripts/stage/StageNight.gd",
 	"scripts/stage/TrialHall.gd",
 	"scripts/cut/CutLine.gd",
+	"scripts/cut/CutLight.gd",
+	"scripts/cut/CutRoom.gd",
 ]
 
 static var _begun: bool = false

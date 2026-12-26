@@ -1248,11 +1248,11 @@ msgstr "It's over, Agent."
 msgid "수고 많았습니다."
 msgstr "You did well."
 
-#: Enemy.gd:349
+#: Enemy.gd:366
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "That gold one isn't on my list. Something that rare should be worth a lot of XP if you take it down."
 
-#: Enemy.gd:351
+#: Enemy.gd:368
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "That insignia isn't from this facility. Whatever's wearing it answers to someone else. Be careful."
 
@@ -5260,11 +5260,11 @@ msgstr ""
 "That voice came in on my line. It isn't on any list I have.\n"
 "I don't know how long it's been listening."
 
-#: enemy/ShieldBehavior.gd:204
+#: enemy/ShieldBehavior.gd:212
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "Explosives don't work on that shield guard. Get behind it and shoot."
 
-#: enemy/ShieldBehavior.gd:228
+#: enemy/ShieldBehavior.gd:236
 msgid "무효"
 msgstr "Immune"
 
@@ -5388,11 +5388,11 @@ msgstr "There are yellow lines in front of the gate. Clear the guards inside the
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "The lever for the door is up on that platform. Climb up and pull it."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:494
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "That turret is run through a cable. Shoot the junction box hanging under it."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:494
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "That turret's run through a cable. Shoot the box under it."
 
@@ -5416,23 +5416,39 @@ msgstr "I have the turret. I'll take out the sniper on the far side."
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "I've got the turret. I'll handle the sniper across the way."
 
-#: maps/MapsOutskirts.gd:231
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242
+msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
+msgstr "The searchlight runs on a cable too. Shoot that junction box."
+
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242
+msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
+msgstr "The searchlight's on a cable too. Shoot that box."
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243
+msgid "탐조등으로 저격수의 눈을 비추겠습니다."
+msgstr "I'll put the searchlight in the sniper's eyes."
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243
+msgid "탐조등으로 저격수의 눈을 비출게요."
+msgstr "I'll shine the light right in the sniper's eyes."
+
+#: maps/MapsOutskirts.gd:247
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "If the searchlight catches you, you'll have guards on you. When the beam comes, get under a platform."
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:495
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "I'll use the turret to shoot the shield guards in the back."
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:495
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "I'll hit the shield guards from behind with the turret."
 
-#: maps/MapsOutskirts.gd:483
+#: maps/MapsOutskirts.gd:499
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Debris keeps falling from above. If a shadow shows up on the ground, get out of it."
 
-#: maps/MapsOutskirts.gd:589
+#: maps/MapsOutskirts.gd:605
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "If one of those lights catches you, you'll have guards on you. When it comes, get under a platform."
 

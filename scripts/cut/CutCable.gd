@@ -4,7 +4,9 @@ extends Node2D
 # 시설 쪽에서 장치의 접속함까지 내려오는 케이블. 속에 빛이 흐른다.
 # 보라는 옛 VEIL 의 것으로 시설에서 장치로 내려온다. 그 빛이 잦아지면 곧 장치가 움직인다. 끊기면 빛은 시설 쪽으로 물러나고,
 # 접속함에 꽂혀 있던 끝은 마지막 고리에 매달려 흔들린다. 하늘빛은 VEIL 의 것이다. 접속함에서 시설로 나가는 케이블(outward)이 끊기면
-# 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다.
+# 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다. 접속함과 멀리 떨어진 등으로 나가는 케이블이면 VEIL 이 빠진 끝에 제 빛을 흘려 넣어(feed) 되살린다.
+
+signal fed_through                       # 흘려 넣은 빛이 장치에 닿았다
 
 const VIOLET: Color = Color(0.66, 0.34, 1.0)
 const CYAN: Color = Color(0.42, 0.90, 1.0)
@@ -13,6 +15,7 @@ const EDGE: Color = Color(0.21, 0.225, 0.262)
 const HALF: float = 3.4                  # 케이블의 반 굵기
 const PACE: float = 560.0                # 빛이 흐르는 빠르기(px/초)
 const GAP: float = 330.0                 # 한가할 때 빛알 사이의 거리
+const FEED: float = 1500.0               # 되살리는 빛이 나아가는 빠르기
 const LONG: float = 74.0                 # 빛알의 길이
 const LINKS: int = 9
 const PAGE: String = "link"              # 구운 그림이 든 판
@@ -26,6 +29,7 @@ var rush: float = 0.0                    # 0 이면 가끔 한 알, 1 이면 잇
 var tint: Color = VIOLET
 var outward: bool = false                # 빛이 접속함에서 시설 쪽으로 나간다
 var alive: bool = true
+var fed: float = -1.0                    # 끊긴 뒤 VEIL 이 흘려 넣은 빛이 나아간 거리. 음수면 넣지 않았다
 var _far: PackedFloat32Array = PackedFloat32Array()      # 점마다 처음부터 잰 거리
 var _run: float = 0.0                    # 흐른 거리
 var _gone: float = 0.0                   # 끊긴 뒤 빛이 물러난 거리
@@ -34,6 +38,7 @@ var _rope: PackedVector2Array = PackedVector2Array()     # 끊긴 끝. 매달려
 var _rope_was: PackedVector2Array = PackedVector2Array()
 var _link: float = 0.0
 var rods: Array = []                     # 천장에서 봉으로 매단 자리의 x. 케이블 받침이 방의 그림에 없는 방에서만 채운다
+var grips: Array = []                    # 벽이나 기둥에 고리로 붙든 자리. path 의 몇 번째 점인가
 var clip: bool = true                    # 마지막 고리를 이 케이블이 그리는가. 고리가 팔에 달린 접속함(CutRelay)에서는 끈다
 var _body: MeshInstance2D = null         # 구운 케이블. 없으면 선으로 그린다
 var _loose: MeshInstance2D = null        # 끊겨서 흔들리는 끝
@@ -128,8 +133,8 @@ func _lay() -> void:
 	b.ribbon("cable", pts, 0.0, CORE)
 	for x in rods:
 		b.part("cable_ring", Vector2(float(x), path[0].y))
-	if clip:
-		b.part("cable_ring", path[hook], {"turn": (path[hook] - path[hook - 1]).angle() + PI})
+	for i in (grips + [hook] if clip else grips):
+		b.part("cable_ring", path[i], {"turn": (path[i] - path[i - 1]).angle() + PI})
 	b.into(_body)
 
 func long() -> float:
@@ -159,17 +164,40 @@ func snap(push: float) -> void:
 		_hang()
 	queue_redraw()
 
+# 접속함에서 장치로 나가는 케이블이 끊긴 다음, 빠진 끝에 VEIL 이 제 빛을 흘려 넣는다. 빛이 장치에 닿을 때까지 기다린다.
+# 그 뒤로 이 케이블에는 VEIL 의 빛이 흐른다. 누가 그 장치를 쥐고 있는지 케이블의 색으로도 안다.
+func feed(c: Color) -> void:
+	tint = c
+	fed = 0.0
+	_stale = true
+	if _flow != null:
+		_flow.set_shader_parameter("flow_col", _linear(tint, 0.42))
+	await fed_through
+
+# 빛이 흐르고 있는가.
+func lit() -> bool:
+	return alive or fed >= 0.0
+
+# 끊긴 뒤에도 매달려 있는 길이.
+func _kept() -> float:
+	return _held if _body != null else _far[hook]
+
 # 흔들리는 끝을 지금 모양대로 다시 놓는다.
 func _hang() -> void:
 	var n: int = _rope.size()
 	var out: Vector2 = _rope[n - 1] - _rope[n - 2]
-	BakedDevice.new().ribbon("cable", _rope, _held, CORE).part("cable_tip", _rope[n - 1], {"turn": out.angle(), "own": CORE["own"]}).into(_loose)
+	var core: Dictionary = CORE if fed < 0.0 else {"own": Color(tint.r * 0.62, tint.g * 0.62, tint.b * 0.62)}
+	BakedDevice.new().ribbon("cable", _rope, _held, core).part("cable_tip", _rope[n - 1], {"turn": out.angle(), "own": core["own"]}).into(_loose)
 
 func _physics_process(delta: float) -> void:
 	_run += PACE * (1.0 + rush * 0.9) * delta
 	if alive:
 		return
 	_gone += 2600.0 * delta
+	if fed >= 0.0 and fed < _kept():
+		fed += FEED * delta
+		if fed >= _kept():
+			fed_through.emit()
 	for i in range(1, _rope.size()):
 		var p: Vector2 = _rope[i]
 		_rope[i] += (p - _rope_was[i]) * 0.985 + Vector2(0.0, 1500.0) * delta * delta
@@ -195,7 +223,12 @@ func _process(_delta: float) -> void:
 	if _flow != null:
 		var edge: float = 0.0
 		var span := Vector2(-1000000.0, 1000000.0)
-		if not alive and outward:                                    # 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다
+		if fed >= 0.0:                                               # 빠진 끝에서 VEIL 의 빛이 나아간다
+			span.x = _all - _held
+			if fed < _held:
+				span.y = span.x + fed
+				edge = 1.0
+		elif not alive and outward:                                  # 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다
 			span.x = maxf(_all - _held, _gone * 0.25)
 		elif not alive:                                              # 빛이 시설 쪽으로 물러난다
 			span.y = _held - _gone
@@ -253,8 +286,9 @@ func _draw_beads(ci: Node2D) -> void:
 	if alive or outward:
 		var gap: float = lerpf(GAP, 104.0, rush)
 		var d: float = fmod(_run, gap)
+		var cut: float = long() - _far[hook]
 		while d < long() + LONG:
-			if alive or d - LONG > _gone * 0.25:
+			if (d - LONG > cut and d < cut + fed) if fed >= 0.0 else (alive or d - LONG > _gone * 0.25):
 				_bead(ci, d, 0.62 + 0.38 * rush)
 			d += gap
 		if alive:

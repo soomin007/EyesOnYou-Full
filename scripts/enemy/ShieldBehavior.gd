@@ -81,6 +81,14 @@ func tick(delta: float) -> void:
 	e.flip_visual(e.dir < 0)
 	e.move_and_slide()
 
+# 눈을 가리느라 방패를 든 팔이 벌어진다. 밀친 뒤처럼 앞이 열려서, 빛을 비추는 동안에는 정면에서 쏴도 통한다.
+func reel(delta: float) -> void:
+	if state == State.TELL:
+		e.untint()
+	state = State.OPEN
+	state_timer = REGRIP_TIME
+	super(delta)
+
 # ─── 상태별 ───
 
 func _tick_guard(delta: float, p: Node2D) -> void:

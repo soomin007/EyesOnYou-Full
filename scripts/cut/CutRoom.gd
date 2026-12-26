@@ -6,9 +6,10 @@ extends CutStage
 #
 # "boxes" 의 한 항목. 어느 장치에나 있는 것:
 #   what   장치의 종류. makers 의 이름
-#   at     장치의 자리. 포탑이면 총이 도는 축
+#   at     장치의 자리. 포탑이면 총이 도는 축, 탐조등이면 "searchlights" 에 적힌 등의 자리
 #   box    접속함의 자리
-#   feed   케이블이 시설 쪽에서 접속함까지 지나는 점들
+#   feed   케이블이 시설 쪽에서 접속함까지 지나는 점들. 탐조등은 등에서 시작하고, 빛은 접속함에서 등으로 흐른다
+#   grips  케이블을 기둥에 고리로 붙든 자리. feed 의 몇 번째 점인가(0 부터). 꺾이지 않는 곳에 둔다
 #   rods   케이블을 매단 자리의 x. 케이블 받침이 방의 그림에 들어 있으면 적지 않는다
 #   hint   접속함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 합쇼체, 해요체, 초]. 이름이 같은 말은 한 번만 한다
 #   won    이어받았을 때 하는 말. 꼴은 hint 와 같다. 눈으로 보면 아는 것은 적지 않는다
@@ -23,12 +24,14 @@ extends CutStage
 #   first  이어받으면 맨 먼저 쏠 적의 종류. 그 적이 이미 쓰러졌으면 won 의 말도 하지 않는다
 #
 # 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
-# 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다.
+# 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음 셋은 있으면 쓴다.
+#   covers(적) 이어받으면 이 장치가 맡을 적인가, keeps_word() won 의 말을 지킬 수 있는가, cue() 지금 hint 를 꺼내도 되는가. 거짓이면 기다린다
 
-static var makers: Dictionary = {"gun": CutGun}
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight}
 
 var devices: Array[Node2D] = []
 var _of: Dictionary = {}                 # 접속함 → 방 자료의 항목
+var _cued: Dictionary = {}               # 때를 가려 말하는 장치 → 지금 말할 때인가
 var _until: float = 0.0                  # 지금 하는 말이 끝나는 때
 
 func furnish() -> void:
@@ -38,7 +41,17 @@ func furnish() -> void:
 		devices.append(d)
 		add_box(b)
 		_of[b] = one
-		_tell(one.get("hint", []), b)
+		if d.has_method("cue"):
+			_cued[d] = false
+		else:
+			_hint(d, b)
+
+func run(_delta: float) -> void:
+	for d: Node2D in _cued:
+		var now: bool = d.call("cue")
+		if now and not bool(_cued[d]):
+			_hint(d, d.get("box"))
+		_cued[d] = now
 
 # ─── 본편의 흐름 ───
 
@@ -80,17 +93,23 @@ func freeze(secs: float, slow: float = 1.0, long: float = 0.0) -> void:
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 	return host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy
 
+# 말하던 접속함이 뜯겼으면 가리키던 실을 거둔다. 그냥 두면 떨어지는 함을 따라 바닥까지 내려간다.
+func on_cut(b: CutBox, line: CutCable) -> void:
+	if points_at(b):
+		host.veil_beats.let_go()
+	super(b, line)
+
 func on_taken(what: Node2D) -> void:
 	var one: Dictionary = _of.get(what.get("box"), {})
-	if not (what is CutGun) or (what as CutGun).keeps_word():
+	if not what.has_method("keeps_word") or what.call("keeps_word"):
 		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
 	for c: Array in one.get("crowd", []):
 		_drop(c)
 
-# 이어받으면 장치가 대신 쓰러뜨릴 적인가. 그런 적을 두고 VEIL 이 피해 가라고 따로 말하지 않는다.
+# 이어받으면 장치가 맡을 적인가. 그런 적을 두고 VEIL 이 피해 가라고 따로 말하지 않는다.
 func covers(e: Enemy) -> bool:
 	for d in devices:
-		if d is CutGun and (d as CutGun)._sees(e):
+		if d.has_method("covers") and d.call("covers", e):
 			return true
 	return false
 
@@ -115,6 +134,10 @@ func _tell(words: Array, about: Variant, how: Dictionary = {}) -> void:
 		_saying = key
 		_until = _t + secs})
 	host.subtitles.tell(VeilDialogue.banded(str(words[1]), str(words[2])), secs, about, how)
+
+# 접속함을 쏘라는 말. 말하기 전에 이미 끊었거나 말할 때가 지났으면 거둔다.
+func _hint(d: Node2D, b: CutBox) -> void:
+	_tell((_of[b] as Dictionary).get("hint", []), b, {"over": func() -> bool: return b.done or (_cued.has(d) and not d.call("cue"))})
 
 func speaking() -> bool:
 	return host.subtitles.wait_left(false) > 0.0

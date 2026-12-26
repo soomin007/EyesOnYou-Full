@@ -52,7 +52,7 @@ func _loudest(ear: Vector2, tint: Color) -> Array:
 	if stage is CutLine and (stage as CutLine).part == CutLine.LEFT:
 		return best                      # VEIL 의 회선까지 끊은 역은 누구도 움직이지 못한다. 울림도 남지 않는다
 	for c in _cables:
-		if c.alive and c.tint == tint:
+		if c.lit() and c.tint == tint:
 			best = _louder(best, ear, _beside(c.path, ear), c.rush)
 	if tint == CutCable.CYAN:
 		for g in _guns:

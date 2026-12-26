@@ -1248,11 +1248,11 @@ msgstr "終わりましたよ、​エージェント。"
 msgid "수고 많았습니다."
 msgstr "お​疲れさまでした。"
 
-#: Enemy.gd:349
+#: Enemy.gd:366
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "あの​金色の​警備は、​私の​リストにない​機種です。​珍しいぶん、​倒せば​経験値も​多いはずです。"
 
-#: Enemy.gd:351
+#: Enemy.gd:368
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "あの​階級章は、​この​施設のものではありません。​別のところから​命令を​受けている​敵です。​ご​注意を。"
 
@@ -5260,11 +5260,11 @@ msgstr ""
 "今の​声は​私の​回線に​入ってきました。​リストにない​相手です。\n"
 "いつから​聞いていたのかも、​わかりません。"
 
-#: enemy/ShieldBehavior.gd:204
+#: enemy/ShieldBehavior.gd:212
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "あの​盾兵に​爆発は​効きません。​後ろに​回って​撃って​ください。"
 
-#: enemy/ShieldBehavior.gd:228
+#: enemy/ShieldBehavior.gd:236
 msgid "무효"
 msgstr "無効"
 
@@ -5388,11 +5388,11 @@ msgstr "ゲートの​前に​黄色い​線があります。​その​内
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "扉を​開ける​レバーは、​あの​足場の​上です。​登って​引いて​ください。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:494
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "あの​タレットは​ケーブルで​操られています。​下の​接続箱を​撃って​ください。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:478
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:494
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "あの​タレット、​ケーブルで​操られています。​下の​接続箱を​撃ちましょう。"
 
@@ -5416,23 +5416,39 @@ msgstr "タレットの​操作を​引き​継ぎました。​向かいの
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "タレット、​引き​継ぎました。​向かいの​狙撃手は​私が​撃ちます。"
 
-#: maps/MapsOutskirts.gd:231
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242
+msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
+msgstr "サーチライトも​ケーブルで​操られています。​あの​接続箱を​撃って​ください。"
+
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242
+msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
+msgstr "サーチライトも​ケーブルで​動いています。​あの​接続箱を​撃ちましょう。"
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243
+msgid "탐조등으로 저격수의 눈을 비추겠습니다."
+msgstr "サーチライトで​狙撃手の​目をくらませます。"
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243
+msgid "탐조등으로 저격수의 눈을 비출게요."
+msgstr "サーチライトで​狙撃手の​目をくらませますね。"
+
+#: maps/MapsOutskirts.gd:247
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "サーチライトに​見つかると​警備が​来ます。​光が​来たら、​足場の​下に​隠れて​ください。"
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:495
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "タレットで​盾兵の​背中を​撃ちます。"
 
-#: maps/MapsOutskirts.gd:479
+#: maps/MapsOutskirts.gd:495
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "盾兵の​背中は、​タレットで​私が​撃ちます。"
 
-#: maps/MapsOutskirts.gd:483
+#: maps/MapsOutskirts.gd:499
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "上から​瓦礫が​落ち​続けています。​床に​影が​差したら、​そこから​離れて​ください。"
 
-#: maps/MapsOutskirts.gd:589
+#: maps/MapsOutskirts.gd:605
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "サーチライトに​照らされると​警備が​来ます。​光が​来たら、​足場の​下に​隠れて​ください。"
 

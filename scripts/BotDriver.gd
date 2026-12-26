@@ -850,8 +850,12 @@ func _box_stand(b: Node2D) -> Vector2:
 		var half: float = float((entry as Dictionary).get("w", 220.0)) * 0.5 - 20.0
 		if absf(at.y - 12.0 - 31.0 - b.global_position.y) > 20.0:
 			continue
-		var x: float = clampf(feet.x, at.x - half, at.x + half)
-		if absf(x - b.global_position.x) < 440.0 and absf(x - feet.x) < best:
+		var from: float = maxf(at.x - half, b.global_position.x - 430.0)      # 총알이 닿는 데까지만
+		var to: float = minf(at.x + half, b.global_position.x + 430.0)
+		if from > to:
+			continue
+		var x: float = clampf(feet.x, from, to)
+		if absf(x - feet.x) < best:
 			best = absf(x - feet.x)
 			pick = Vector2(x, at.y - 12.0)
 	return pick

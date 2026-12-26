@@ -26,6 +26,7 @@ const OPEN: int = 3
 var _tell: float = 0.0
 var _shove: float = 0.0
 var _open: float = 0.0
+var _glare: float = 0.0                  # 탐조등에 눈이 부신 정도
 var _walk: float = 0.0
 var _bash: float = 0.0
 var _touch: float = 0.0
@@ -207,6 +208,7 @@ func _pose(dt: float) -> void:
 	_tell = ease_to(_tell, 1.0 if state == TELL else 0.0, 13.0 if state == TELL else 26.0, dt)
 	_shove = ease_to(_shove, 1.0 if state == SHOVE else 0.0, 30.0, dt)
 	_open = ease_to(_open, 1.0 if state == OPEN else 0.0, 12.0, dt)
+	_glare = ease_to(_glare, 1.0 if b("reels") else 0.0, 16.0 if b("reels") else 7.0, dt)
 	read_mood(dt)
 	var ready: bool = b("startled") or b("alert") or state != GUARD
 	_up = ease_to(_up, 1.0 if ready else 0.0, 15.0 if ready else 6.0, dt)
@@ -290,6 +292,10 @@ func _pose(dt: float) -> void:
 		at = at.lerp(Vector2(-12.0, -23.0 + pant * 0.5), _open)
 		st.ga = lerpf(st.ga, 0.26, _open)
 		wide = lerpf(wide, 1.48, _open)
+	# 탐조등에 눈이 부시다. 앞이 열린 채로 윗몸을 젖히고 진압봉을 든 팔로 눈을 가린다.
+	if _glare > 0.01:
+		st.lean = lerpf(st.lean, -0.06 + breath * 0.02, _glare)
+		st.head = lerpf(st.head, 0.32 + sin(clock * 3.1) * 0.05, _glare)
 	sway_into(st, _march, _walk * (1.0 - _shove))
 	sway_into(st, _ram, _walk * _shove)
 	brace(0.7)
@@ -298,6 +304,8 @@ func _pose(dt: float) -> void:
 	st.two = 0.0
 	# 진압봉을 든 팔은 걸음과 엇갈려 흔들린다. 밀칠 때는 뒤로 크게 젓는다.
 	st.off = Vector2(-9.0 - push * 3.0, 8.4 + breath * 0.2) + Vector2(-2.2 * s, 0.7 * s + clank * 0.9) * _walk * (1.0 - _shove)
+	if _glare > 0.01:
+		st.off = st.off.lerp(Vector2(8.4, -11.0 + sin(clock * 3.1 + 0.6) * 0.5), _glare)
 	st.off = st.off.lerp(hand_at(-0.75 - 0.85 * s, 0.85 - 0.25 * s), _walk * _shove)
 	st.off.y -= lerpf(-1.0, 4.0, sink) * lifted
 	plant(moved, dt, ground)
@@ -307,9 +315,10 @@ func _pose(dt: float) -> void:
 	put(TAIL, at, st.ga + wide)
 	put(X1, tip(FARM_B, Vector2(0.2, farm)), 0.95 + s * 0.14 * _walk + clank * 0.16 + push * 0.5)
 	if baked != "":
-		# 뒤쪽 손은 진압봉과 같은 각도로 서고, 봉은 손아귀를 지난다.
-		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), bone_angle(X1))
-		put(X1, tip(HAND_B, Vector2(1.1, 1.2)), bone_angle(X1))
+		# 뒤쪽 손은 진압봉과 같은 각도로 서고, 봉은 손아귀를 지난다. 눈을 가릴 때는 손목을 펴고 봉을 팔뚝에 붙인다.
+		var stick: float = lerp_angle(bone_angle(X1), bone_angle(FARM_B) + PI - 0.25, _glare)
+		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), lerp_angle(bone_angle(X1), bone_angle(FARM_B), _glare))
+		put(X1, tip(HAND_B, Vector2(1.1, 1.2)), stick)
 	glow.x = _parry
 
 func _pose_dying(t: float, dt: float) -> void:

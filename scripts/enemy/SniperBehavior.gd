@@ -6,6 +6,7 @@ extends EnemyBehavior
 # 맵이 제자리 경비(post)로 세운 저격수는 걷지 않는다. face 는 겨누기 전까지 바라보는 쪽이다.
 # 상태 이름 대신 fire_timer 하나로 돈다. 줄어들다가 조준 시간 아래로 내려가면 겨누고, LOCK_TIME 아래면 선을 고정하고,
 # 0이 되면 쏜다. 측면 둥지의 저격수(avoid_only 메타)는 더 느긋한 수치를 쓴다.
+# 탐조등에 눈이 부신 동안(reel)에는 겨누지도 걷지도 못하고, 빛이 떠나면 처음부터 다시 겨눈다.
 # 원래 Enemy.gd 의 _tick_sniper, 2026-12-22 분리.
 
 # Sniper · 시야가 트여 있을 때만 발사
@@ -109,6 +110,15 @@ func tick(delta: float) -> void:
 		fire_timer = _reaim_timer()
 		_fire()
 		_clear_aim()
+
+# 몸을 돌리는 것은 그림이 맡는다(SniperRig).
+func reel(delta: float) -> void:
+	e.velocity.x = 0.0
+	e.apply_gravity(delta)
+	e.move_and_slide()
+	_ring.queue_redraw()
+	_clear_aim()
+	fire_timer = _reaim_timer()
 
 # 저격수 · 조준 중(고정 포함) 피격 = 조준 취소 · "쏴서 끊는다"가 성립(2026-08-29).
 func on_damaged() -> void:

@@ -25,7 +25,7 @@ var sniper: SniperBehavior = null
 
 func _draw() -> void:
 	var e: Enemy = sniper.e
-	if e.dead or e.harmless:
+	if e.dead or e.harmless or e.reels:
 		return
 	var p := e.find_player()
 	if p == null:
