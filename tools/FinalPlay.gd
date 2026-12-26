@@ -55,6 +55,8 @@ var _joints: int = 0                     # 이음매를 잰 틱의 수
 var _lit: Dictionary = {}                # 팔마다 [등이 주황으로 켜져 있은 시간, 이번 일에서 이미 맞혔는가]
 var _blows: int = 0                      # 팔이 맞힌 횟수
 var _unsaid: PackedStringArray = []      # 그 가운데 등을 켜자마자 맞힌 것
+var _robbed: Dictionary = {}             # 장치를 빼앗긴 팔마다 [끊긴 때, 앞줄에 멈춰 있은 시간, 가장 길게 멈춘 시간, 지난 자리]
+var _paid: Array = [0, 0.0, 0.0, "", 0.0]      # 빼앗긴 장치에 맞은 횟수, 끊기고 맞기까지 가장 오래 걸린 시간, 그동안 앞줄에 가장 길게 멈춘 시간, 그 장치와 때, 멈춘 채로 맞은 것 가운데 가장 긴 시간
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -175,6 +177,7 @@ func _tick() -> void:
 	_pierced(s)
 	_jointed(s)
 	_warned(s)
+	_loiter(s)
 	_stalled(s)
 	if _talk and s.train.running != bool(_was.get("train", false)):
 		_was["train"] = s.train.running
@@ -223,7 +226,7 @@ func _pierced(s: FinalStage) -> void:
 			if (h == null and str(b[0]) == "발판") or not ra.intersects(rb):
 				continue
 			if h != null and i < solid:
-				if not h.fore() or (str(a[0]) != "발판" and h.act == FinalHand.Act.STRUCK):      # 장치에 맞아 튕겨 나가는 중이다
+				if not h.fore() or (str(a[0]) != "발판" and (h.act == FinalHand.Act.STRUCK or (h.act == FinalHand.Act.AWAY and h.broken))):      # 장치에 맞아 튕겨 나가는 중이다. 그 한 방에 장이 끝나면 곧바로 물러난다
 					continue
 				if h.work != null and h.work.st == FinalWork.S.STRIKE and str(a[0]) == ("열차" if h.work == s.train else "추"):
 					continue
@@ -247,7 +250,8 @@ func _jointed(s: FinalStage) -> void:
 		var was: Array = _spots.get(h.way, [])
 		_spots[h.way] = [h.get_instance_id(), h.global_position, h.cart.x]
 		if not was.is_empty() and int(was[0]) == h.get_instance_id() and not h.act in [FinalHand.Act.LOCK, FinalHand.Act.PLANT, FinalHand.Act.LIFT, FinalHand.Act.SWEEP, FinalHand.Act.STRUCK, FinalHand.Act.DROP]:
-			_apart("%s의 집게가 한 틱에 간 거리(%s)" % [who, FinalHand.Act.keys()[h.act]], h.global_position.distance_to(was[1]), 20.0)
+			if h.work != s.weight or s.weight.st != FinalWork.S.STRIKE:      # 떨어지는 추에 눌린 집게는 추의 빠르기로 내려간다
+				_apart("%s의 집게가 한 틱에 간 거리(%s)" % [who, FinalHand.Act.keys()[h.act]], h.global_position.distance_to(was[1]), 20.0)
 			_apart("%s의 대차가 한 틱에 간 거리(%s)" % [who, FinalHand.Act.keys()[h.act]], absf(h.cart.x - float(was[2])), 27.0)
 		if h.arm == null or not h.arm.visible:
 			continue
@@ -269,6 +273,31 @@ func _warned(s: FinalStage) -> void:
 			if float(was[0]) < 0.45:
 				_unsaid.append("%s %.2f초(%.1f초)" % [FinalHand.Act.keys()[h.act], float(was[0]), _t])
 		_lit[h.way] = [on, h._struck]
+
+# 장치를 빼앗긴 팔이 맞으려고 앞줄에 멈춰 서 있으면, 요원이 해낸 일이 보스의 실수로 보인다. 플러그를 집은 다음부터 맞을 때까지를 잰다.
+func _loiter(s: FinalStage) -> void:
+	for h in s.boss.hands:
+		if h.work != null and h.work.taken():
+			var at := Vector3(h.global_position.x, h.global_position.y, h.back)      # 발판의 뒤에서 앞줄로 나오는 것도 움직이는 것이다
+			var row: Array = _robbed.get(h.way, [_t, 0.0, 0.0, at, ""])
+			var slow: bool = h.fore() and (h.act == FinalHand.Act.GRIP or h._sunk >= 1.0) and at.distance_to(row[3]) < 40.0 / 60.0 * Engine.time_scale
+			var now: float = float(row[1]) + Engine.time_scale / 60.0 if slow else 0.0
+			_robbed[h.way] = [row[0], now, maxf(float(row[2]), now), at, h.work.id]
+		elif _robbed.has(h.way):
+			var row: Array = _robbed[h.way]
+			_robbed.erase(h.way)
+			if h.act != FinalHand.Act.STRUCK:
+				continue
+			_paid[0] = int(_paid[0]) + 1
+			_paid[1] = maxf(float(_paid[1]), _t - float(row[0]))
+			_paid[4] = maxf(float(_paid[4]), float(row[1]))
+			if float(row[2]) > float(_paid[2]):
+				_paid[2] = row[2]
+				_paid[3] = "%s %.1f초" % [row[4], _t]
+
+# 플러그를 물기까지는 0.2초쯤 멈춘다. 그보다 오래 멈춰 있거나, 멈춘 채로 맞으면 맞아 주러 온 것으로 보인다.
+func _unposed() -> bool:
+	return float(_paid[2]) < 0.35 and float(_paid[4]) < 0.12
 
 # 두 팔이 서로 비키기를 기다리면 싸움이 영영 멎는다.
 func _stalled(s: FinalStage) -> void:
@@ -297,6 +326,7 @@ func _tell_joints() -> void:
 		bad.append("%s %d틱(가장 멀 때 %.0fpx, %.1f초부터)" % [k, int(_torn[k][0]), float(_torn[k][1]), float(_torn[k][2])])
 	_expect("팔의 이음매가 떨어지지 않고 집게가 순간 이동하지 않는다", bad.is_empty(), ", ".join(bad) if not bad.is_empty() else "(%d틱)" % _joints)
 	_expect("팔은 등을 주황으로 켠 다음에만 맞힌다", _unsaid.is_empty(), "맞힌 횟수 %d %s" % [_blows, ", ".join(_unsaid)])
+	_expect("팔이 장치에 맞으려고 앞줄에 멈춰 서 있지 않는다", _unposed(), "(%d번 맞음, 가장 길게 멈춘 것 %.2f초 %s, 멈춘 채로 맞은 것 %.2f초, 끊기고 맞기까지 가장 오래 걸린 것 %.1f초)" % [_paid[0], _paid[2], _paid[3], _paid[4], _paid[1]])
 	_expect("싸움이 멎지 않는다", float(_lull[1]) < 8.0, "(가장 오래 그대로인 때 %.1f초, %s)" % [float(_lull[1]), str(_lull[2])])
 
 # 두 틱까지는 스친 것으로 본다.
@@ -757,10 +787,12 @@ func _rule_knots() -> void:
 			var from: float = absf(h.global_position.x - w.knot.global_position.x)
 			var near: float = from
 			var t0: float = _t
+			_paid = [0, 0.0, 0.0, "", 0.0]
 			while not h.broken and _t - t0 < 6.0:
 				await _tick()
 				near = minf(near, absf(h.global_position.x - w.knot.global_position.x))
 			_expect("%s %s: 이어받은 장치가 손을 부러뜨린다" % ["왼쪽" if side < 0 else "오른쪽", row[0]], h.broken and hp - s.boss.hp == FinalBoss.BITE, "(%.1f초 만에, 깎인 체력 %d)" % [_t - t0, hp - s.boss.hp])
+			_expect("%s %s: 팔이 맞으려고 앞줄에 멈춰 서 있지 않는다" % ["왼쪽" if side < 0 else "오른쪽", row[0]], _unposed(), "(%.2f초, 맞을 때 %.2f초)" % [float(_paid[2]), float(_paid[4])])
 			if w.aims:
 				_expect("%s %s: 팔이 장치 쪽으로 오지 않는다" % ["왼쪽" if side < 0 else "오른쪽", row[0]], near > from - 60.0, "(%.0fpx 떨어져 있다가 가장 가까울 때 %.0fpx)" % [from, near])
 			await _until(func() -> bool: return not w.busy(), 5.0)

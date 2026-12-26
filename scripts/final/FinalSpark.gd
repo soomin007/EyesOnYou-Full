@@ -80,8 +80,9 @@ func settle(delta: float) -> void:
 func grab() -> Vector2:
 	return Vector2(640.0 + 408.0 * float(side), FinalStage.LOW)
 
+# 변압기의 높이까지 들어 올린다. 위 발코니의 끝에 막혀 그 옆으로는 더 가지 못한다.
 func mend_at() -> Vector2:
-	return Vector2(640.0 + 408.0 * float(side), FinalStage.LOW - 32.0)
+	return Vector2(640.0 + 408.0 * float(side), FinalStage.HIGH + 2.0)
 
 func turn_on_hand(h: FinalHand) -> void:
 	SfxPlayer.play_at("spike_hit", h.palm(), 6.0, 1.0, "arc_hit")

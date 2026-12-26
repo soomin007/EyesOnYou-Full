@@ -154,8 +154,15 @@ func grab() -> Vector2:
 func lies_at() -> Vector2:
 	return Vector2(RINGS[_i()] - 14.0 * float(side), FinalStage.FLOOR) if tops[_i()] + BODY.y > FinalStage.FLOOR - 30.0 else super()
 
+# 추는 VEIL 이 들어 올렸고 소켓도 함께 올라갔다. 집게는 그것을 쫓아 플러그를 들어 올린다.
 func mend_at() -> Vector2:
-	return Vector2(XS[_i()] - 26.0 * float(side), FinalStage.FLOOR)
+	return Vector2(XS[_i()] - 34.0 * float(side), FinalStage.FLOOR - 84.0)
+
+# 떨어지는 추에 닿으면 그 밑에 깔린 채로 바닥까지 눌린다.
+func carry(from: Vector2) -> Vector2:
+	var at: Vector2 = super(from)
+	at.y = minf(maxf(at.y, tops[_i()] + BODY.y + FinalHand.TALL - 26.0), FinalStage.FLOOR)
+	return at
 
 func land(_h: FinalHand) -> void:
 	_thud(_i(), false)

@@ -28,6 +28,7 @@ const FALL_T: float = 0.14               # 그 끝에 실제로 떨어지는 시
 const OVER: float = 230.0                # 내려치기 전에 떠 있는 높이
 const LIFT_T: float = 0.35
 const PATIENT: float = 1.8               # 이만큼 더 따라다녀도 치지 못하면 그만둔다
+const STANDOFF: float = 5.0              # 플러그를 집으러 가는 팔이 다른 팔이 비키기를 기다리는 가장 긴 시간. 서로 기다리다가 싸움이 멎는 일이 없게 한다
 const WIND_T: float = 0.7
 const RUN: float = 900.0
 const SWEEP_TALL: float = 70.0
@@ -150,9 +151,10 @@ func _aside(x: float) -> float:
 # x 로 가려는 집게가 r 의 폭에 들어서지 않으려면 설 자리. 지금 선 쪽에 머물고 건너가지 않는다. 벽과 그 팔 사이에 설 자리가 없을 때만 반대쪽으로 나간다.
 func _beyond(x: float, r: Vector2) -> float:
 	var mid: float = (r.x + r.y) * 0.5
+	var far: float = WIDE + GAP + 8.0         # r 의 가운데는 팔꿈치 때문에 집게의 자리와 8px 다르다. 그만큼 모자란 자리에 서면 두 팔이 서로 비키기를 기다린다
 	var left: bool = _seat.x < mid
-	if absf(_seat.x - mid) < WIDE + GAP:
-		left = (left or mid + WIDE + GAP > 1184.0) and mid - WIDE - GAP >= 96.0
+	if absf(_seat.x - mid) < far:
+		left = (left or mid + far > 1184.0) and mid - far >= 96.0
 	return minf(x, maxf(r.x, minf(_seat.x, 96.0))) if left else maxf(x, minf(r.y, maxf(_seat.x, 1184.0)))
 
 func palm() -> Vector2:
@@ -391,10 +393,10 @@ func _work(delta: float) -> void:
 		Act.FLEE:                                 # 포탑에서 멀어지는 쪽 위로 끌어올린다. VEIL 의 총구가 뒤를 쫓는다. 머리의 앞은 가리지 않는다
 			if not _flung(delta):
 				_go(Vector2(640.0 + 168.0 * float(way), HIGHEST + 6.0), delta, false, Vector2.ZERO, 1.25)
-		Act.GRIP:                                 # 물고 나서 장치 쪽으로 내민다
+		Act.GRIP:                                 # 물고 나서 소켓 쪽으로 나른다
 			_open(true, false)
-			if t >= PICK_T:
-				_haul(work.mend_at(), delta, Vector2.ZERO, 0.32)
+			goal = work.mend_at()
+			_put(work.carry(_from))
 		Act.STRUCK:                               # 맞은 힘에 발판의 뒤로 밀려나면서 날아간다
 			_vel = _vel.lerp(Vector2.ZERO, 1.0 - exp(-7.0 * delta))
 			_sink(lane(), 1100.0, delta)
@@ -461,7 +463,7 @@ func _glide(delta: float) -> void:
 # 지금 자리에서 to 까지 가는 폭에 다른 팔이 없는가. 나보다 뒤에 있는 팔은 세지 않는다. 팔은 위에서부터 내려오므로 높이가 달라도 겹친 것이다.
 func _past_other(to: Vector2) -> bool:
 	var o: FinalHand = other()
-	if o == self or not o.visible or o.back >= back + THICK:
+	if o == self or not o.visible or o.back >= back + THICK or (act == Act.REACH and t > STANDOFF):
 		return true
 	var lo: float = minf(o.global_position.x, 1184.0) - WIDE - GAP + 1.0      # 터널까지 쓸고 나간 집게는 곧 방으로 돌아온다
 	var hi: float = maxf(o.global_position.x, 96.0) + WIDE + GAP - 1.0
@@ -789,13 +791,22 @@ func _flung(delta: float) -> bool:
 		_haul(_from, delta, Vector2(34.0 * float(way), -30.0) * sin(t / 0.22 * PI))
 	return t < 0.22
 
+# 집은 플러그를 소켓까지 나를 길이 비어 있는가. 앞줄에 나온 다른 팔이 그 사이를 짚고 있으면 뚫고 지나가게 된다.
+func _road_open() -> bool:
+	var o: FinalHand = other()
+	if o == self or not o.fore() or t > STANDOFF:
+		return true
+	var a: float = work.grab().x
+	var b: float = work.mend_at().x
+	return o.global_position.x < minf(a, b) - WIDE - GAP or o.global_position.x > maxf(a, b) + WIDE + GAP
+
 func _reach(delta: float) -> void:
 	if _flung(delta):
 		return
 	_open(back < 30.0, false)
 	var to: Vector2 = work.grab()
 	var low: bool = to.y > FinalTrain.ROOF
-	var wait: bool = (low and stage.track_busy()) or not (work.wire == null or work.wire.lies())
+	var wait: bool = not work.open_to(self) or not _road_open() or not (work.wire == null or work.wire.lies())
 	_sunk = move_toward(_sunk, 0.0 if wait else 1.0, delta / 0.16)
 	to.y = lerpf(FinalTrain.ROOF - 14.0 if low else to.y - 84.0, to.y, _sunk * _sunk)
 	_there = _go(to, delta, _sunk >= 1.0)      # 뽑힌 플러그가 떨어져 멎고 열차도 다 지나갈 때까지 발판의 뒤에서 내려다보며 기다린다

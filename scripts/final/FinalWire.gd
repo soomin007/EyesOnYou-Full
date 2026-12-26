@@ -21,6 +21,7 @@ const BARE: float = 33.0                 # 뽑힌 플러그의 목에서 핀 끝
 const TAIL: float = 92.0                 # 감긴 다음 매달려 있는 길이
 const THROW_T: float = 0.30              # 감겨 있던 플러그가 날아와 꽂히는 시간
 const GRAB_T: float = 0.20               # 꽂혀 있던 케이블을 집게가 쥐는 시간
+const WAKE_T: float = 0.26               # 집게가 집은 플러그까지 보랏빛이 다시 흘러오는 시간
 const LIE: float = FinalStage.FLOOR + 4.0      # 떨어진 케이블이 눕는 높이
 const FAT: float = 8.0                   # 누운 플러그의 가운데가 바닥에서 떠 있는 높이
 const FALLS: float = 1500.0
@@ -57,6 +58,7 @@ var _work: FinalWork = null              # 플러그가 뽑힌 장치. 플러그
 var _drop: float = 0.0                   # 뽑힌 플러그가 떨어지는 빠르기
 var _lie: float = 0.0                    # 플러그 밑에 있는 바닥의 높이
 var _turn: float = 0.0                   # 누웠거나 집힌 플러그의 핀이 향한 각
+var _spit: float = 0.0                   # 집힌 플러그의 핀에서 다음 불똥이 튀기까지
 var _rope: PackedVector2Array = PackedVector2Array()
 var _rope_was: PackedVector2Array = PackedVector2Array()
 var _link: float = 0.0
@@ -160,6 +162,8 @@ func pick(h: FinalHand) -> void:
 		hand = h
 		st = St.CARRIED
 		z_index = LIFTED
+		light = 0.0
+		_gone = -1.0
 
 # 집게가 놓쳤거나 싸움이 멎었다. 고리로 감겨 올라간다. kick 은 튕겨 나가는 빠르기다.
 func reel(kick: float) -> void:
@@ -169,6 +173,9 @@ func reel(kick: float) -> void:
 	st = St.LOOSE
 	z_index = 0
 	_t = 0.0
+	if light > 0.0:
+		light = 0.0
+		_gone = 0.0
 
 # 고리가 떨어지며 케이블도 함께 떨어진다.
 func fall() -> void:
@@ -315,6 +322,25 @@ func _tumble(delta: float) -> void:
 	_rope_was[LINKS] = at
 	_turn = lerp_angle(_turn, PI if side < 0 else 0.0, 1.0 - exp(-9.0 * delta))
 
+# 집게가 플러그를 집으면 고리에서 보랏빛이 다시 흘러온다. 핀까지 닿으면 불똥이 튀고, 소켓이 가까우면 그리로 건너뛴다. 도로 꽂으려는 것이 이 빛으로 보인다.
+func _wake(delta: float) -> void:
+	var was: float = light
+	light = minf(light + delta / WAKE_T, 1.0)
+	if light < 1.0:
+		return
+	var pins: Vector2 = _rope[LINKS] + Vector2.from_angle(_turn) * BARE
+	if was < 1.0:
+		_spit = 0.0
+		SfxPlayer.play_at("letter_pluck", pins, 6.0, 0.9)
+	_spit -= delta
+	if _spit > 0.0:
+		return
+	_spit = 0.075
+	Fx.hit_sparks(stage.host, pins, 0, FinalWork.VIOLET)
+	var to: Vector2 = _work.ring_of(side)
+	if pins.distance_to(to) < 130.0 and _work.id != "weight":      # 추의 소켓은 추와 함께 떨어지는 중이다
+		Fx.electric_arc(stage.host, pins, to, FinalWork.VIOLET)
+
 # 줄의 느슨한 만큼을 고리가 감아 들인다.
 func _wind(delta: float) -> void:
 	_link = move_toward(_link, maxf(_rope[0].distance_to(_rope[LINKS]) * 1.09, TAIL) / float(LINKS), 34.0 * delta)
@@ -358,6 +384,7 @@ func _physics_process(delta: float) -> void:
 			_turn = lerp_angle(_turn, PI if side < 0 else 0.0, 1.0 - exp(-9.0 * delta))
 			_wind(delta)
 			_swing(delta, true, true)
+			_wake(delta)
 		St.LOOSE:
 			_knee = 0
 			_link = maxf(_link - delta * 66.0, TAIL / float(LINKS))

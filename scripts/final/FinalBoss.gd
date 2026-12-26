@@ -14,6 +14,8 @@ const CUTS: Array[int] = [2, 3]          # 장마다 플러그를 뽑는 데 드
 const PLANT: Array[float] = [1.05, 0.8]  # 장마다 손이 바닥을 짚고 있는 시간
 const MERCY: float = 0.9                 # 요원이 맞은 다음 새 일을 시작하지 않는 시간. 날아가는 동안 잇달아 맞지 않게 한다
 const BRISK: float = 1.2                 # 팔이 발판의 뒤로 돌아서 다니는 만큼 일과 일 사이를 당겨, 싸움의 박자를 지킨다
+const OWED: float = 4.0                  # 장치를 빼앗긴 팔이 맞기를 이보다 오래 기다리지는 않는다
+const BEAT: float = 0.5                  # 그 팔이 부러진 다음 새 일을 시작하기까지. 부러지는 것을 볼 틈이다
 const PUT_OFF: int = 2                   # 요원이 포탑에서 보이지 않는 자리에 있으면 다른 일을 이만큼까지 먼저 한다
 const PERCH: float = 0.9                 # 둘째 장에서 장치가 도는 동안 가운데 발판에 이만큼 머물면 남는 손이 내려친다
 
@@ -97,6 +99,7 @@ func bitten(h: FinalHand, w: FinalWork) -> void:
 	stage.quake(12.0, 0.4)
 	stage.freeze(0.07, 0.4, 0.22)
 	hurt(BITE, at, true)
+	_wait = maxf(_wait, BEAT)
 	if not calm and hands[0].broken and hands[1].broken:
 		for other in stage.works:
 			if other != w:
@@ -167,9 +170,10 @@ func _near() -> int:
 
 # 아직 움직이는 장치가 있어 다음 일을 시작할 수 없는가. 열차가 비키기를 기다리는 추처럼, 제때보다 늦게 끝나는 장치가 있다.
 # 포탑은 요원이 발판 뒤에 숨으면 쏘지 못한다. 그래서 포탑이 켜져 있는 동안에는 남은 팔이 숨은 자리를 쳐서 나오게 한다.
+# 장치를 빼앗긴 팔이 맞을 때까지도 기다린다. 남은 팔이 앞을 막으면 갚아 주는 때가 늦어지고, 요원은 피하느라 그것을 보지 못한다.
 func _occupied() -> bool:
 	for w in stage.works:
-		if w.st in [FinalWork.S.PULSE, FinalWork.S.ACT] and not (w.aims and _is_blow(_cues[0])):
+		if w.st in [FinalWork.S.PULSE, FinalWork.S.ACT] and not (w.aims and _is_blow(_cues[0])) or w.owed() and w.t < OWED:
 			return true
 	return false
 
