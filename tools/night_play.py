@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -274,7 +275,12 @@ def _go(plan: str, a: argparse.Namespace, out: Path | None = None, room: str = "
         if plan == "flow":
             env["NIGHT_FLOW"] = "1"
         if out is None:
-            return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/night_play.tscn"], env, a.timeout)
+            try:
+                return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/night_play.tscn"], env, a.timeout)
+            except subprocess.TimeoutExpired as late:       # 멈춘 데까지를 읽을 수 있어야 까닭을 안다
+                log = str(late.output or "") + str(late.stderr or "")
+                last = next((ln for ln in reversed(log.splitlines()) if "[NIGHT]" in ln), "로그 없음").replace("[NIGHT] ", "")
+                return -1, f"{log}\n[NIGHT] FAIL: {a.timeout}초를 넘겼다. 마지막 말은 {last}\n"
         window = [a.size if x == "1280x720" else x for x in WINDOW_ARGS]
         return run_hidden(window + ["tools/night_play.tscn"], env, a.timeout)
 
