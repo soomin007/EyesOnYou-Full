@@ -4204,9 +4204,13 @@ func _mine_case() -> void:
 		_check(how + ": 구덩이에 떨어지면 한 번 다치고 건너편 턱에 선다", GameState.player_hp == hp - 1 and p.global_position.x > CutMine.LAND and absf(p.global_position.y - 600.0) < 3.0, "체력 %d, %s" % [GameState.player_hp, str(p.global_position.round())])
 		await _ticks(150)
 		_check(how + ": 떨어진 열차는 없어진다", t.phase() == "AWAY" and not t.visible)
+		mine.part = CutMine.LEAP                 # 뛰어내린 기세로 땅을 딛지 않고 문에 닿은 것과 같다
 		p.global_position = stage.get("_goal_pos")
-		await _ticks(20)
-		_check(how + ": 턱의 문이 출구다", bool(stage.get("goal_reached")))
+		for i in 20:
+			await _ticks(1)
+			if bool(stage.get("goal_reached")):
+				break
+		_check(how + ": 턱의 문이 출구고, 뜬 채로 닿아도 끝난다", bool(stage.get("goal_reached")) and not p.is_on_floor() and not mine.busy(), "딛고 있음 %s, 바쁨 %s" % [str(p.is_on_floor()), str(mine.busy())])
 		stage.queue_free()
 		await _frames(3)
 	GameState.start_main_game()

@@ -282,9 +282,8 @@ static func _collapse() -> Dictionary:
 			"patrol": [
 				{"pos": Vector2(1060, 600), "face": -1},
 				{"pos": Vector2(1330, 440), "face": -1, "post": true},
-				{"pos": Vector2(1710, 600), "face": -1},
+				{"pos": Vector2(1710, 600), "face": -1, "post": true},
 				{"pos": Vector2(4960, 330), "face": -1, "post": true, "lead": 210.0},
-				{"pos": Vector2(5120, 330), "face": -1, "post": true, "lead": 250.0},
 				{"pos": Vector2(6780, 330), "face": -1, "post": true, "lead": 230.0},
 			],
 			"shield": [{"pos": Vector2(6640, 330), "face": -1, "post": true, "lead": 250.0}],
