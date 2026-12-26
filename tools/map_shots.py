@@ -109,6 +109,15 @@ def cmd_trace(args: argparse.Namespace) -> int:
     return 1 if bad else 0
 
 
+# 겹쳐 있어도 되는 것. (방, 줄에 들어 있는 글). `solid --check` 는 이 밖의 줄이 하나라도 나오면 실패한다.
+SOLID_OK = [
+    ("route_lab:0", "BossSentinel"),                 # 천장에 매달린 차체는 발판보다 뒤에 그린다(HulkRig.BEHIND)
+    ("route_freight_lift", "요원 이(가) 움직이는 발판"),   # 리프트도 밑에서 뛰어 통과해 올라서는 발판이다
+    ("route_parking_lot:0", "겹쳐 선 두 적"),           # 어두운 방에서는 순찰하던 둘이 만나는 자리에서 함께 쉰다
+    ("route_relay_station:1", "겹쳐 선 두 적"),
+]
+
+
 def cmd_solid(args: argparse.Namespace) -> int:
     """봇이 전 맵을 플레이하는 동안과 요원이 가만히 선 동안, 움직이는 것이 벽이나 발판 속에 들어간 틱을 센다(tools/SolidWatch.gd).
     방마다 프로세스를 따로 띄운다. 한 방이 늦어도 다른 방의 결과를 잃지 않는다."""
@@ -136,7 +145,13 @@ def cmd_solid(args: argparse.Namespace) -> int:
                 elif rc != 0 or "SCRIPT ERROR" in log or "[TRACE] DONE" not in log:
                     bad += 1
                     print(f"[solid] rc={rc}", "\n".join(ln for ln in log.splitlines() if "ERROR" in ln)[:600] or log[-600:], flush=True)
-    print(f"[solid] {len(rows)}줄, 못 돈 조각 {bad}, 늦은 방 {', '.join(late) or '없음'}")
+    odd = [r for r in rows if not any(room in r and what in r for room, what in SOLID_OK)]
+    print(f"[solid] {len(rows)}줄, 처음 보는 줄 {len(odd)}, 못 돈 조각 {bad}, 늦은 방 {', '.join(late) or '없음'}")
+    if args.check:
+        for r in odd:
+            print("FAIL", r)
+        print("FAIL" if odd or bad or late else "PASS", "단단한 것끼리 뚫고 지나가지 않는다")
+        return 1 if odd or bad or late else 0
     return 1 if bad or late else 0
 
 
@@ -380,6 +395,7 @@ def main() -> int:
     so.add_argument("--par", type=int, default=5)
     so.add_argument("--frames", type=int, default=1500)
     so.add_argument("--timeout", type=int, default=240)
+    so.add_argument("--check", action="store_true", help="겹쳐 있어도 되는 것(SOLID_OK) 밖의 줄이 나오면 실패한다")
     so.set_defaults(fn=cmd_solid)
     fi = sp.add_parser("film")
     fi.add_argument("out")

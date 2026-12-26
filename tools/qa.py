@@ -170,6 +170,9 @@ def main() -> int:
                 res += g.result()
         if args.all or "play" in only:
             res += [py_job(p, [f"tools/{p}.py", "check"]) for p in PLAYS]
+        if args.all or "solid" in only:
+            # 적과 문과 움직이는 바닥이 벽이나 발판 속에 들어가지 않는가. 방마다 봇이 지나가는 판과 가만히 선 판을 돌린다.
+            res.append(py_job("solid", ["tools/map_shots.py", "solid", "--check", "--par", "6"]))
     bad = [r for r in res if not r[1]]
     for name, ok, detail, sec in res:
         print(f"[qa] {'PASS' if ok else 'FAIL'} {name} {sec:.0f}s" + (f"\n      {detail}" if detail else ""))
