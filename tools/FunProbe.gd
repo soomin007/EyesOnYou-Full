@@ -276,6 +276,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		var one: Dictionary = snipers[id]
 		var did: String = "겨누지도 못함" if int(one["aims"]) == 0 else ("겨누기만 함" if int(one["shots"]) == 0 else "쏨")
 		print("[FUN] HIT %s:%d %s %d %d (저격수가 %s)" % [rid, seg, style, one["at"].x, one["at"].y, did])
+	for c in get_tree().get_nodes_in_group("veil_lamp"):
+		if c is DefenseCore:                  # 코어가 얼마나 얻어맞았는가. 요원이 맞은 수만 보면 이 방의 위험이 반만 보인다
+			print("[FUN] CORE %s:%d %s %d/%d" % [rid, seg, style, int((c as DefenseCore)._hp), int((c as DefenseCore).max_hp)])
 	if done == "TIME":
 		print("[FUN] STUCK %s:%d %s, %s" % [rid, seg, style, _who_is_left()])
 	bot.stop()

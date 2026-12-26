@@ -130,6 +130,7 @@ static func asleep(s: CutStage, at: Vector2, one: Dictionary = {}) -> CutGun:
 	g.position = at
 	g.roof = float(one.get("roof", CutPole.ROOF))
 	g.stand = float(one.get("stand", INF))
+	g.lag = float(one.get("lag", 1.0))
 	g.st = S.LIMP
 	g.t = 9.0
 	g.z_index = -1

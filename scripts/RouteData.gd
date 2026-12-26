@@ -555,6 +555,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_core_defense",
 		"name": "반응로 제어실",
+		"device": "steam",
 		"description": "시설 한가운데의 반응로 제어실. 덮개도 없는 코어가 방 중앙에서 돌아간다.",
 		"risk": 3,
 		"reward_type": "record",

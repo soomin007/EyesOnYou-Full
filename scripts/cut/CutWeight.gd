@@ -58,13 +58,17 @@ func _lay_rail() -> void:
 		return
 	var y: float = ground - CutLoad.RAIL
 	var b := BakedDevice.new()
-	var i: int = 0
+	var at: Array[float] = []
 	var x: float = rail.x + 26.0
 	while x < rail.y - 20.0:
-		b.column("load_rod", Vector2(x, y - 110.0) - position, 92.0)
-		b.part("load_shackle", Vector2(x, y - 13.0) - position)
-		x += RODS[i % RODS.size()]
-		i += 1
+		at.append(x)
+		x += RODS[(at.size() - 1) % RODS.size()]
+	if rail.y - at[-1] > 120.0:              # 짧은 레일도 두 끝을 매단다. 한쪽만 매달면 기울 것처럼 보인다
+		at.append(rail.y - 26.0)
+	var long: float = maxf(92.0, y - 18.0 - CutPole.ROOF)      # 바닥이 낮은 방(아레나)은 천장이 높다. 봉이 거기까지 올라간다
+	for r: float in at:
+		b.column("load_rod", Vector2(r, y - 18.0 - long) - position, long)
+		b.part("load_shackle", Vector2(r, y - 13.0) - position)
 	b.strip("load_rail", Vector2(rail.x, y) - position, rail.y - rail.x, 0.0)
 	b.part("load_stop", Vector2(rail.x, y) - position)
 	b.part("load_stop", Vector2(rail.y, y) - position, {"flip": true})

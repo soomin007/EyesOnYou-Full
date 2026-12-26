@@ -335,7 +335,7 @@ static func _relay_mast() -> Dictionary:
 				"feed": [Vector2(3260, 617), Vector2(1191, 617), Vector2(1191, 512)], "low": true, "grips": [1, 2]},
 			{"what": "gun", "at": Vector2(2520, 336), "box": Vector2(2520, 556), "stand": 600.0, "look": PI, "crowd": [
 				["patrol", Vector2(2790, 600), {"face": -1, "post": true}, 0.1], ["patrol", Vector2(2150, 600), {"face": 1, "hunt": true}, 0.4],
-				["shield", Vector2(2960, 600), {"face": -1}, 0.7], ["patrol", Vector2(2060, 600), {"face": 1, "hunt": true}, 1.1]],
+				["shield", Vector2(2960, 600), {"face": -1, "post": true, "range": 60.0}, 0.7], ["patrol", Vector2(2060, 600), {"face": 1, "hunt": true}, 1.1]],
 				"feed": [Vector2(3260, 617), Vector2(2551, 617), Vector2(2551, 512)], "low": true, "grips": [1, 2]},
 		],
 		"mid_gate": {"x": 2620.0, "mode": "lever", "lever": Vector2(2340.0, 418.0), "own_hint": true},

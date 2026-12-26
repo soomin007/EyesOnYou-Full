@@ -290,7 +290,7 @@ static func _freight_relay() -> Dictionary:
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(590, 600), "face": 1, "range": 40.0},
-				{"pos": Vector2(2310, 600), "face": -1},
+				{"pos": Vector2(2256, 600), "face": -1, "post": true, "range": 40.0},   # 내리는 자리를 지킨다. 다음 승강대의 밑으로는 들어가지 않는다
 			],
 			"sniper": [Vector2(2200, 398.0)],
 			"drone": [Vector2(1150, 230)],   # 첫 승강대를 기다리는 사람에게 온다. 기다리는 시간이 비지 않는다

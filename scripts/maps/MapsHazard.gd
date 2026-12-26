@@ -318,6 +318,15 @@ static func _core_defense() -> Dictionary:
 		# 타격 기반(2026-08-12): 적 1기가 1.5s 와인드업마다 1피해. hp 14 ≈ 적 1기 방치 21초(구 드레인
 		# 120/6=20초와 등가) · 예고·요격 여지만큼 실질은 관대해짐. 밸런스 실플레이 대상.
 		"defense_core": {"pos": Vector2(960.0, 820.0), "hp": 14.0, "radius": 360.0, "interval": 1.5},
+		# 앞에서 맡긴 장치들이 함께 코어를 지키는 방. 맡긴 것은 웨이브가 시작될 때마다 하나씩 깨어나고, 끊은 것은 멎은 채로 있다.
+		# 코어로 드는 길목의 증기만은 아직 옛 VEIL 이 쥐고 있다. 접속함은 왼쪽 발판에 올라서서 바깥쪽으로 쏘아야 맞으므로, 끊으러 간 동안 오른쪽이 빈다.
+		"devices": ["link", "hazard", "weight"],
+		"boxes": [{"what": "steam", "box": Vector2(420, 647), "vents": [690.0, 1230.0]}],
+		"held": [
+			{"what": "gun", "at": Vector2(1190, 300), "wave": 1, "look": PI * 0.3, "lag": 3.0},
+			{"what": "spark", "at": Vector2(560, 820), "wave": 2},
+			{"what": "weight", "at": Vector2(1497, 820), "wave": 3},
+		],
 		"platforms": [
 			# 좌우 상단 저격 발판(dome 밖, 중앙과 수평거리 700) · 플레이어만 압박, 코어는 못 깎음.
 			{"pos": Vector2(260, 560),  "w": 200.0},
@@ -351,7 +360,15 @@ static func _core_defense() -> Dictionary:
 				},
 			},
 			{
-				"trigger": "prev_clear",  # 2웨이브 전멸 시 · 최고조: 방패병 + 순찰 + 저격 + 드론
+				"trigger": "prev_half",   # 무거운 쪽이 왼쪽으로 옮겨 온다. 유탄병은 오른쪽 뒤에서 코어 곁의 요원에게 던진다
+				"banner":  "WAVE 3",
+				"enemies": {
+					"patrol": [Vector2(120, 790.0), Vector2(200, 790.0)],
+					"grenadier": [Vector2(1790, 790.0)],
+				},
+			},
+			{
+				"trigger": "prev_clear",  # 앞 웨이브 전멸 시 · 최고조: 방패병 + 순찰 + 저격 + 드론
 				"banner":  "FINAL WAVE",
 				"enemies": {
 					"shield": [Vector2(1700, 790.0)],

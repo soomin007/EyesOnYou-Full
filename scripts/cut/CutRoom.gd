@@ -54,6 +54,8 @@ extends CutStage
 #   what   장치의 종류. GameState.held 의 열쇠와 같다
 #   at     장치의 자리
 #   wake   맡겼으면 요원이 이 x 를 지날 때 깨어나 함께 싸운다. 끊었으면 매달린 채 움직이지 않는다
+#   wave   wake 대신 적는다. 이만큼의 웨이브가 시작되면 깨어난다. 문이 잠긴 방에서 쓴다
+#   lag    포탑에만 적는다. 뜻은 "boxes" 와 같다
 #   look   깨어난 다음 할 일이 없을 때 총구가 보는 쪽
 #
 # 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
@@ -83,7 +85,7 @@ var _of: Dictionary = {}                 # 접속함과 장치 → 방 자료의
 var _cued: Dictionary = {}               # 때를 가려 말하는 장치 → 지금 말할 때인가
 var _tried: Dictionary = {}              # 이 방에서 끊어 본 접속함의 hint 이름
 var _until: float = 0.0                  # 지금 하는 말이 끝나는 때
-var _asleep: Array = []                  # 맡겼지만 아직 요원이 다가오지 않은 장치 [장치, 깨어날 x, 할 말]
+var _asleep: Array = []                  # 맡겼지만 아직 깨어날 때가 되지 않은 장치 [장치, 방 자료의 항목, 할 말]
 var _lent: Array[Node2D] = []            # 막 4의 첫 방에서 하늘빛으로 서 있다가 곧 되빼앗길 장치. 접속함 하나에 달린 것은 함께 빼앗긴다
 var _lent_t: float = 0.0                 # 그 장치가 화면에 보인 시간
 var _slipped: bool = false               # 전파 간섭이 지나가서 VEIL 의 손이 장치에서 떨어져 있다
@@ -147,9 +149,10 @@ func _stand_by(one: Dictionary) -> void:
 	var kind: String = str(one["what"])
 	var d: Node2D = (makers[kind] as GDScript).callv("asleep", [self, one["at"], one] if kind == "gun" else [self, one["at"]])
 	d.set("idle", float(one.get("look", PI * 0.25)))
+	var say: Array = [[], []] if GameState.act_for_stage(GameState.current_stage) == 4 else HELD_SAY.get(kind, [[], []])   # 막 5에서는 막 2의 말을 되풀이하지 않는다
 	match int(GameState.held.get(kind, 0)):
-		1: _asleep.append([d, float(one["wake"]), HELD_SAY.get(kind, [[], []])[0]])
-		2: _tell(HELD_SAY.get(kind, [[], []])[1], d, {"once": true})
+		1: _asleep.append([d, one, say[0]])
+		2: _tell(say[1], d, {"once": true})
 
 func run(delta: float) -> void:
 	_watch_lent(delta)
@@ -161,11 +164,12 @@ func run(delta: float) -> void:
 		_cued[d] = now
 	for k in range(_asleep.size() - 1, -1, -1):
 		var one: Array = _asleep[k]
-		if agent().global_position.x > float(one[1]):
+		var spot: Dictionary = one[1]
+		if host.waves.begun() >= int(spot["wave"]) if spot.has("wave") else agent().global_position.x > float(spot["wake"]):
 			_asleep.remove_at(k)
 			(one[0] as Node2D).call("wake")
 			devices.append(one[0])
-			_tell(one[2], one[0], {"once": true, "wait": 5.0})
+			_tell(one[2], one[0], {"once": true, "wait": 12.0 if spot.has("wave") else 5.0})
 
 # 곧 되빼앗길 장치가 요원의 눈앞에 하늘빛으로 서 있는가.
 func reclaiming() -> bool:

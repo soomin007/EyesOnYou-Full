@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"map_hands", "double_pick", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3113,6 +3113,8 @@ func _cable_scan_case() -> void:
 	p.velocity = Vector2.ZERO
 	p.set_physics_process(true)
 	await _ticks(20)
+	stage.camera.reset_smoothing()             # 빛은 화면의 폭만큼 훑는다. 컴퓨터가 바쁘면 카메라가 늦게 따라와서 빛이 경비에 못 미친다
+	await _frames(3)
 	var guard: Enemy = room.put("patrol", Vector2(4250.0, 599.0), {"face": -1, "post": true})
 	var shield: Enemy = room.put("shield", Vector2(4400.0, 599.0), {"face": -1, "post": true})
 	var dazed: Array[bool] = [false, false]
@@ -3128,6 +3130,38 @@ func _cable_scan_case() -> void:
 	_check("요원은 하늘빛에 다치지 않는다", GameState.player_hp == 3 or not guard.senses.dazed > 0.0, "체력 %d" % GameState.player_hp)
 	stage.queue_free()
 	await get_tree().process_frame
+
+# 막 5의 반응로 제어실. 맡긴 장치는 웨이브가 시작될 때마다 하나씩 깨어나고, 끊은 장치는 끝까지 멎어 있다. 증기의 접속함은 어느 판에나 있다.
+func _cable_core_case() -> void:
+	for how: int in [1, 2]:
+		var stage: Stage = await _boot("route_core_defense", 12, func() -> void:
+			for d: String in GameState.DEVICES:
+				GameState.held[d] = how) as Stage
+		var room := stage.hall as CutRoom
+		var p: Player = stage.player as Player
+		p.set_physics_process(false)
+		p.clear_protect = true
+		await _ticks(3)
+		var up: Array[int] = [room.devices.size() - 1]      # 처음부터 서 있는 증기는 뺀다
+		for i in [1, 2]:
+			stage.waves._wave_spawned[i] = true
+			await _ticks(3)
+			up.append(room.devices.size() - 1)
+		var steam := room.devices[0] as CutSteam
+		if how == 1:
+			_check("맡긴 장치는 웨이브마다 하나씩 깨어난다", up == [1, 2, 3] and room._asleep.is_empty(), str(up))
+			_check("깨어난 장치는 모두 VEIL의 것이다", room.devices.slice(1).all(func(d: Node2D) -> bool: return d.get("ours") == true))
+		else:
+			_check("끊은 장치는 웨이브가 시작되어도 깨어나지 않는다", up == [0, 0, 0] and room._asleep.is_empty(), str(up))
+		for i in 3:
+			steam.box.take_damage(1, 1)
+			await _ticks(3)
+		await _ticks(240)
+		var vents: Array = steam._ends
+		_check(["", "맡긴 판에서는 증기를 VEIL이 이어받는다", "끊은 판에서는 증기가 한 번 솟고 꺼진다"][how],
+			vents.all(func(v: Node2D) -> bool: return (v as SteamVent).ours == (how == 1) and (v as SteamVent).dark == (how == 2)), "솟은 뒤 꺼짐 %s" % steam.spent)
+		stage.queue_free()
+		await get_tree().process_frame
 
 # 때를 기다리는 것 둘. 저지선의 오른쪽 포탑은 넷째 웨이브부터 겨누고, 하트가 잠기는 장면은 요원이 땅을 딛고 말이 끝난 다음에 열린다.
 func _cable_wait_case() -> void:

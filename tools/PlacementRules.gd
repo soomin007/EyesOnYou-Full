@@ -266,9 +266,22 @@ static func _check_held(layout: Dictionary) -> Array:
 	for one: Dictionary in layout.get("held", []):
 		var at: Vector2 = one["at"]
 		var name: String = "맡긴 %s(%d,%d)" % [one["what"], int(at.x), int(at.y)]
+		if str(one["what"]) == "weight":     # 접속함이 거느린 추와 같은 자리를 지킨다. 저 자신과는 견주지 않는다
+			var rest: Dictionary = layout.duplicate()
+			rest["held"] = (layout["held"] as Array).filter(func(h: Dictionary) -> bool: return h != one)
+			for b: Dictionary in layout.get("boxes", [{"box": Vector2(-9999.0, 0.0)}]):
+				bad.append_array(_check_loads(rest, {"weights": [at.x]}, name, b["box"]))
+		if str(one["what"]) != "gun":        # 바닥에 놓는 장치이다
+			if absf(at.y - MapData.floor_top(layout, at.x)) > 1.0:
+				bad.append("%s이 바닥에 놓이지 않았다" % name)
+			continue
 		for s in _surfaces(layout):
 			if at.x + 20.0 > float(s["left"]) and at.x - 20.0 < float(s["right"]) and at.y + 24.0 > float(s["top"]) and at.y - 20.0 < float(s["bottom"]):
 				bad.append("%s이 %s(윗면 %d)에 박혔다" % [name, s["what"], int(float(s["top"]))])
+		if one.has("wave"):                  # 문이 잠긴 방에서는 웨이브에 맞추어 깨어난다. 적은 그때마다 새로 온다
+			if int(one["wave"]) > (layout.get("waves", []) as Array).size():
+				bad.append("%s이 깨어날 웨이브가 없다" % name)
+			continue
 		var ahead: float = at.x - float(one["wake"])
 		if ahead < 200.0 or ahead > 620.0:
 			bad.append("%s이 깨어날 때 화면에 보이지 않거나 너무 가깝다(%d)" % [name, int(ahead)])
