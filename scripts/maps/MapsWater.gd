@@ -279,7 +279,7 @@ static func _cooling_core() -> Dictionary:
 				{"pos": Vector2(960, 600), "face": 1, "post": true},
 				{"pos": Vector2(2750, 600), "face": -1, "post": true},
 				{"pos": Vector2(2860, 600), "face": -1, "post": true},
-				{"pos": Vector2(2570, 418), "face": -1},
+				{"pos": Vector2(2570, 418), "face": -1, "post": true},     # 케이블이 끊기는 느린 순간에 발판을 뚫고 내려서면 몸이 발판에 낀 채로 보인다
 				{"pos": Vector2(4220, 438), "face": -1},
 			],
 			"drone":  [Vector2(1180, 320), Vector2(3850, 250)],
