@@ -5404,11 +5404,11 @@ msgstr "Je coupe les lumières."
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Le levier de la porte est sur cette plateforme. Montez l'actionner."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:494
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "Cette tourelle est commandée par un câble. Tirez sur le boîtier accroché en dessous."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:494
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "Cette tourelle marche au câble. Tirez sur le boîtier en dessous."
 
@@ -5432,19 +5432,19 @@ msgstr "J'ai repris la tourelle. Je m'occupe du sniper d'en face."
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "La tourelle est à moi. Le sniper d'en face, je m'en charge."
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
 msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
 msgstr "Le projecteur aussi est commandé par câble. Tirez sur ce boîtier."
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
 msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
 msgstr "Le projecteur aussi marche au câble. Tirez sur ce boîtier."
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
 msgid "탐조등으로 저격수의 눈을 비추겠습니다."
 msgstr "Je vais éblouir le sniper avec le projecteur."
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
 msgid "탐조등으로 저격수의 눈을 비출게요."
 msgstr "Je braque le projecteur dans les yeux du sniper."
 
@@ -5452,19 +5452,19 @@ msgstr "Je braque le projecteur dans les yeux du sniper."
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si le projecteur vous touche, les gardes arrivent. Quand la lumière approche, cachez-vous sous une plateforme."
 
-#: maps/MapsOutskirts.gd:495
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "Avec la tourelle, je vais tirer dans le dos des gardes au bouclier."
 
-#: maps/MapsOutskirts.gd:495
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "Les gardes au bouclier, je les prends dans le dos avec la tourelle."
 
-#: maps/MapsOutskirts.gd:499
+#: maps/MapsOutskirts.gd:493
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Des débris tombent sans arrêt. Si une ombre apparaît au sol, quittez cet endroit."
 
-#: maps/MapsOutskirts.gd:605
+#: maps/MapsOutskirts.gd:613
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si un projecteur vous touche, les gardes arrivent. Quand la lumière approche, cachez-vous sous une plateforme."
 

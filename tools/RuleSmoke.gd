@@ -107,7 +107,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_lamps"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3195,6 +3195,46 @@ func _cable_light_case() -> void:
 			if (e as Enemy).behavior.id == "shield":
 				(e as Enemy).queue_free()
 	_check("끊지 않은 등은 요원을 찾고, 등을 이어받은 방에는 경비가 하나까지만 온다", int(stage.gimmicks._searchlight_reinforced) == 1, str(stage.gimmicks._searchlight_reinforced))
+	stage.queue_free()
+	await _frames(3)
+
+# 외곽 순찰로의 경계등 둘. 멀리 지나온 저격수는 비추지 않고, 그럴 때는 저격수를 비추겠다고 말하지도 않는다. 가까이 덤비는 경비는 어느 등이든 눈을 가린다.
+func _cable_yard_case() -> void:
+	GameState.explained = []
+	var stage: Stage = await _boot("route_perimeter", 2) as Stage
+	var room := stage.hall as CutRoom
+	_check("경계등 둘에 모두 접속함이 달려 있다", room != null and room.devices.size() == 2)
+	if room == null or room.devices.size() < 2:
+		stage.queue_free()
+		return
+	var near := room.devices[0] as CutLight
+	var far := room.devices[1] as CutLight
+	var p: Player = stage.player as Player
+	var sniper: Enemy = _sniper_at(Vector2(1680.0, 448.0))
+	var guard: Enemy = null
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if absf((e as Enemy).global_position.x - 3200.0) < 60.0:
+			guard = e as Enemy
+	p.set_physics_process(false)
+	GameState.player_hp = 99
+	p.global_position = Vector2(2780.0, 467.0)
+	await _real(5.0)                    # 들어서며 하는 말이 끝나기를 기다린다
+	for i in 3:
+		far.box.take_damage(1, -1)
+		await _ticks(4)
+	await _ticks(100)
+	_check("멀리 지나온 저격수는 비추지 않고, 비추겠다고 말하지도 않는다", far.ours and far.foe != sniper and not GameState.knows("cut_blind"))
+	_check("스스로 쏘아 본 사람에게는 접속함을 쏘라고 하지 않는다", GameState.knows("cut_light"))
+	p.global_position = Vector2(2860.0, 599.0)
+	await _ticks(90)
+	_check("출구 앞의 경비가 눈을 가린다", guard != null and far.foe == guard and guard.reels)
+	p.global_position = Vector2(1120.0, 457.0)
+	for i in 3:
+		near.box.take_damage(1, 1)
+		await _ticks(4)
+	await _ticks(160)
+	_check("가까이 온 망루의 저격수는 눈을 가리고, VEIL이 그렇게 말한다", sniper.reels and GameState.knows("cut_blind"))
+	_check("두 등은 한 얼굴에 모이지 않는다", near.foe != null and far.foe != null and near.foe != far.foe and sniper in [near.foe, far.foe])
 	stage.queue_free()
 	await _frames(3)
 

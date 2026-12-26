@@ -96,9 +96,13 @@ func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 	return host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy
 
 # 말하던 접속함이 뜯겼으면 가리키던 실을 거둔다. 그냥 두면 떨어지는 함을 따라 바닥까지 내려간다.
+# 스스로 쏘아 본 사람에게는 다음 접속함 앞에서도 쏘라고 하지 않는다.
 func on_cut(b: CutBox, line: CutCable) -> void:
 	if points_at(b):
 		host.veil_beats.let_go()
+	var words: Array = (_of.get(b, {}) as Dictionary).get("hint", [])
+	if not words.is_empty():
+		GameState.learn(str(words[0]))
 	super(b, line)
 
 func on_taken(what: Node2D) -> void:

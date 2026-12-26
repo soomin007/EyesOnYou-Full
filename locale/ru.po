@@ -5404,11 +5404,11 @@ msgstr "Сейчас погашу свет."
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Рычаг от двери вон на той платформе. Поднимитесь и потяните."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:494
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "Этой турелью управляют по кабелю. Стреляйте в распределительную коробку под ней."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:494
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "Эта турель работает по кабелю. Стреляйте в коробку под ней."
 
@@ -5432,19 +5432,19 @@ msgstr "Турель под моим управлением. Снайпера н
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "Турель теперь у меня. Снайпером напротив займусь я."
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
 msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
 msgstr "Прожектором тоже управляют по кабелю. Стреляйте в ту коробку."
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
 msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
 msgstr "Прожектор тоже работает по кабелю. Стреляйте в ту коробку."
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
 msgid "탐조등으로 저격수의 눈을 비추겠습니다."
 msgstr "Направлю прожектор снайперу в глаза."
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
 msgid "탐조등으로 저격수의 눈을 비출게요."
 msgstr "Посвечу снайперу прямо в глаза."
 
@@ -5452,19 +5452,19 @@ msgstr "Посвечу снайперу прямо в глаза."
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Попадете в луч прожектора, набежит охрана. Когда луч подойдет, прячьтесь под платформу."
 
-#: maps/MapsOutskirts.gd:495
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "Из турели буду бить щитоносцам в спину."
 
-#: maps/MapsOutskirts.gd:495
+#: maps/MapsOutskirts.gd:489
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "Щитоносцев достану из турели со спины."
 
-#: maps/MapsOutskirts.gd:499
+#: maps/MapsOutskirts.gd:493
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Сверху всё время падают обломки. Как увидите на земле тень, уходите с этого места."
 
-#: maps/MapsOutskirts.gd:605
+#: maps/MapsOutskirts.gd:613
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Попадете под прожектор, набежит охрана. Когда луч подойдет, прячьтесь под платформу."
 

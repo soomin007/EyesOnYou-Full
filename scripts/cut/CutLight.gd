@@ -10,14 +10,16 @@ extends Node2D
 enum S { HUNT, LIMP, OURS }
 
 const REACH: float = 1500.0              # 이보다 먼 얼굴에는 빛이 닿지 않는다
-const FACE: Vector2 = Vector2(0.0, -30.0)
+const FACE: float = 42.0                 # 선 사람의 얼굴 높이
+const FACE_LOW: float = 30.0             # 엎드려 겨누는 저격수의 얼굴 높이
 const WIDE: float = 46.0                 # 얼굴에 닿은 빛의 반 너비. 가까우면 넓게 퍼지고 멀면 가는 기둥이 된다
 const TURN: float = 5.0                  # 고개를 돌리는 빠르기의 한도(라디안/초)
 const AFTER: float = 1.6                 # 빛이 떠난 뒤에도 앞을 보지 못하는 시간
 const KEEP: float = 90.0                 # 같은 급한 정도라면 이만큼은 더 가까워져야 빛을 옮긴다
 const HOLD: float = 0.7                  # 한 번 비추면 이만큼은 머문다. 그사이에는 겨누기 시작한 저격수만 빛을 데려간다
 const VOW: float = 2.6                   # 이어받고 이만큼은 저격수만 비춘다. VEIL 이 그렇게 말했다
-const CLOSE: Vector2 = Vector2(480.0, 200.0)      # 요원과 이만큼 가까운 경비만 비춘다. 위아래로는 한 층이다
+const WATCH: float = 750.0               # 요원과 이보다 먼 저격수는 비추지 않는다. 저격수의 사거리(600)에 들기 조금 전부터다
+const CLOSE: Vector2 = Vector2(560.0, 200.0)      # 요원과 이만큼 가까운 경비만 비춘다. 경비가 앞을 알아보는 거리(EnemySenses.SIGHT_AHEAD)이고, 위아래로는 한 층이다
 const KINDS: Array[String] = ["sniper", "patrol", "shield"]      # 눈을 가리는 몸짓이 있는 적
 const BRIGHT: float = 1.4                # 이어받은 빛의 세기. 켜진 순간에는 이보다 훨씬 밝다
 const GLOW: Color = Color(0.72, 0.95, 1.0)      # 얼굴에 닿은 빛
@@ -64,9 +66,10 @@ func cue() -> bool:
 func covers(e: Enemy) -> bool:
 	return e.behavior.id == "sniper" and _fits(e) and _open_to(e)
 
-# 저격수의 눈을 비추겠다고 한 말을 지킬 수 있는가. 닿는 저격수가 없으면 그 말을 하지 않는다.
+# 저격수의 눈을 비추겠다고 한 말을 지킬 수 있는가. 닿는 저격수가 없거나 이미 멀리 지나왔으면 그 말을 하지 않는다.
 func keeps_word() -> bool:
-	return stage.foes().any(covers)
+	var me: Vector2 = stage.agent().global_position
+	return stage.foes().any(func(e: Enemy) -> bool: return covers(e) and _rank(e, e.global_position - me) >= 0)
 
 # ─── 비출 얼굴 ───
 
@@ -74,7 +77,7 @@ func _fits(e: Enemy) -> bool:
 	return KINDS.has(e.behavior.id) and not e.dead and not e.harmless
 
 static func _face(e: Enemy) -> Vector2:
-	return e.global_position + FACE
+	return e.global_position - Vector2(0.0, FACE_LOW if e.behavior.id == "sniper" else FACE)
 
 # 빛이 그 얼굴까지 가는가. 저격수의 둥지는 바닥이 쇠창살이라 빛이 지나간다. 다른 발판은 막는다.
 func _open_to(e: Enemy) -> bool:
@@ -96,7 +99,7 @@ func _open_to(e: Enemy) -> bool:
 # 저격수는 빛이 떠난 뒤 몇 초가 지나야 다시 겨누고, 겨누기 시작하면 빛이 쏘기 전에 돌아온다. 그래서 등 하나가 저격수와 경비를 함께 붙들 수 있다.
 func _rank(e: Enemy, off: Vector2) -> int:
 	if e.behavior.id == "sniper":
-		return 0 if e.behavior.is_telegraphing() else 2
+		return -1 if off.length() > WATCH else (0 if e.behavior.is_telegraphing() else 2)
 	if absf(off.x) > CLOSE.x or absf(off.y) > CLOSE.y:
 		return -1
 	return 1 if e.senses.engaged() and t > VOW else 3
