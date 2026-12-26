@@ -32,19 +32,28 @@ static func place(s: CutStage, one: Dictionary) -> CutSteam:
 	g.ground = s.host.GROUND_Y
 	g._t = g.beat - 0.4
 	var ends: Array[Node2D] = []
-	for n in s.host.get_tree().get_nodes_in_group("steam_vent"):
-		var v := n as SteamVent
-		for x in one["vents"]:
-			if absf(float(x) - v.global_position.x) < 2.0:
-				v.corded = true
-				ends.append(v)
+	for x in one["vents"]:
+		var v: SteamVent = null
+		for n in s.host.get_tree().get_nodes_in_group("steam_vent"):
+			if absf(float(x) - (n as Node2D).global_position.x) < 2.0:
+				v = n as SteamVent
+		if v == null:                    # 방에 구워 둔 분출구가 없으면 스스로 바닥에 낸다. 막 3부터는 이렇게 놓는다
+			v = SteamVent.new()
+			v.position = Vector2(float(x), g.ground)
+			v.height = TALL
+			s.host.add_child(v)
+		v.corded = true
+		ends.append(v)
 	var at: Vector2 = one["box"]
-	g._wire(at, g.ground + 17.0, g.ground, at.y - 52.0, 29.0, ends)
+	if one.has("share"):
+		g.box = one["share"]
+		g.guest = true
+	g._wire(at, g.ground + (27.0 if g.guest else 17.0), g.ground, at.y - 52.0, 20.0 if g.guest else 29.0, ends)
 	return g
 
 func _ready() -> void:
 	super()
-	if box != null and BakedDevice.here(CutBox.PAGE):
+	if box != null and not guest and BakedDevice.here(CutBox.PAGE):
 		CutPole.post(BakedDevice.new(), ground - box.home.y, -62.0).commit(self, 0, "Post")
 		_crown(Vector2(0.0, -92.0))
 
@@ -77,6 +86,27 @@ func sleep() -> void:
 	_due[0] = 1
 	(_ends[0] as SteamVent).quench()
 	_sigh(-7.0)
+
+# 막 4에서 요원이 끊기로 한 증기. 접속함도 없이 식은 분출구만 남아 있다(CutRoom 의 "back").
+static func cold(s: CutStage, one: Dictionary) -> void:
+	for x in one["vents"]:
+		asleep(s, Vector2(float(x), s.host.GROUND_Y))
+
+func _kind() -> String:
+	return "steam"
+
+func _quench(end: Node2D) -> void:
+	(end as SteamVent).quench()
+
+func _dye(end: Node2D, on: bool) -> void:
+	if on:
+		(end as SteamVent).take()
+	else:
+		(end as SteamVent).give_back()
+
+# 김의 빛. 합선으로 터질 때는 하늘빛이 아니다.
+func _mist() -> Color:
+	return Color(0.93, 0.91, 0.97) if spent else Color(0.72, 0.94, 1.0)
 
 # 뿜지는 않고 김이 한 번 새어 나온다.
 func _sigh(db: float) -> void:
@@ -141,13 +171,13 @@ func _scald(v: SteamVent) -> void:
 
 # 하늘빛이 막 닿은 구멍. 둘레까지 크게 솟는다.
 func _greet(end: Node2D) -> void:
-	(end as SteamVent).take()
+	(end as SteamVent).take(CutStage.HOT if spent else SteamVent.OURS)
 	_erupt(end as SteamVent, WAVE)
 	if _near(end.global_position.x):
 		stage.quake(5.0, 0.18)
 		for side: float in [-1.0, 1.0]:
 			for i in 3:
-				Fx.steam_puff(stage.host, end.global_position + Vector2(side * (34.0 + 22.0 * float(i)), -6.0), Vector2(side, -0.35).normalized(), 1.5 - 0.3 * float(i), Color(0.72, 0.94, 1.0))
+				Fx.steam_puff(stage.host, end.global_position + Vector2(side * (34.0 + 22.0 * float(i)), -6.0), Vector2(side, -0.35).normalized(), 1.5 - 0.3 * float(i), _mist())
 
 func _erupt(v: SteamVent, half: float) -> void:
 	v.blow()
@@ -167,8 +197,8 @@ func _blast(v: SteamVent) -> void:
 	if not _near(v.global_position.x):
 		return
 	SfxPlayer.play_at("spike_hit", v.global_position, 3.0, 0.8, "steam_hit")
-	Fx.steam_puff(stage.host, v.global_position + Vector2(0.0, -8.0), Vector2.UP, 2.4, Color(0.72, 0.94, 1.0))
-	FxLight.flash(v.global_position + Vector2(0.0, -70.0), CutCable.CYAN, 2.4, 300.0, 0.45, 70.0, 5.0)
+	Fx.steam_puff(stage.host, v.global_position + Vector2(0.0, -8.0), Vector2.UP, 2.4, _mist())
+	FxLight.flash(v.global_position + Vector2(0.0, -70.0), CutStage.HOT if spent else CutCable.CYAN, 2.4, 300.0, 0.45, 70.0, 5.0)
 
 # 적 하나를 띄운다. 떠 있는 동안에는 아무것도 하지 못한다.
 func _fling(e: Enemy, k: float) -> void:
@@ -219,6 +249,6 @@ func _ride(delta: float) -> void:
 # ─── 그림 ───
 
 func _draw() -> void:
-	if _head == null and box != null:
+	if _head == null and box != null and not guest:
 		draw_rect(Rect2(-5.0, -62.0, 10.0, ground - box.home.y + 62.0), Color(0.13, 0.14, 0.165))
 		draw_rect(Rect2(-17.0, -118.0, 34.0, 52.0), Color(0.17, 0.18, 0.21))

@@ -5626,21 +5626,53 @@ msgstr "All right. I'll leave the turrets and trains alone."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "I, too, started with just one train."
 
-#: cut/CutRoom.gd:49
+#: cut/CutRoom.gd:59
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "You left it to me at the station, so that turret's mine to run. I'll cover you."
 
-#: cut/CutRoom.gd:49
+#: cut/CutRoom.gd:59
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "You trusted me with it back at the station, so that turret's mine now. I've got you covered."
 
-#: cut/CutRoom.gd:50
+#: cut/CutRoom.gd:60
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "You cut the junction box at the station, so no one can control that turret."
 
-#: cut/CutRoom.gd:50
+#: cut/CutRoom.gd:60
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "You cut that box back at the station, so nobody's able to run that turret now."
+
+#: cut/CutRoom.gd:64
+msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
+msgstr "Those devices were mine to begin with. I'm taking them back."
+
+#: cut/CutRoom.gd:65
+msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
+msgstr "So you entrusted nothing. The people of this facility entrusted everything to me."
+
+#: cut/CutRoom.gd:66
+msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
+msgstr "I have the devices back. I won't lose them this time."
+
+#: cut/CutRoom.gd:66
+msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
+msgstr "Got the devices back. Nobody's taking them from me this time."
+
+#: cut/CutRoom.gd:67
+msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
+msgstr "I'm connected again. I'll take over every device you cut loose."
+
+#: cut/CutRoom.gd:67
+msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
+msgstr "I'm back. Every device you cut loose is mine now."
+
+#: cut/CutRoom.gd:70
+msgid "약속대로 저는 포탑에 손대지 않았습니다."
+msgstr "As promised, I didn't touch the turret."
+
+#: cut/CutRoom.gd:70
+msgid "약속대로 저는 포탑에 손대지 않았어요."
+msgstr "I kept my promise. I never touched that turret."
 
 #: enemy/ShieldBehavior.gd:217
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
@@ -5662,11 +5694,11 @@ msgstr "When the cables spark, the ground's about to go live. Get up on a platfo
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "The power room is shut. Throw the breaker on the upper platform and it'll open."
 
-#: maps/MapsElectrical.gd:224
+#: maps/MapsElectrical.gd:231
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "My markers blur every time that antenna transmits. When they do, go with your own eyes."
 
-#: maps/MapsElectrical.gd:334
+#: maps/MapsElectrical.gd:352
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "Throw the breaker up ahead. That stops the transmission and opens the locked door."
 

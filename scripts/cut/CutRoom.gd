@@ -24,11 +24,19 @@ extends CutStage
 #          아래로 내려가는 방에서는 적지 않아도 된다. 포탑은 축보다 위에 있는 요원을 겨누지 않는다
 #   pace   겨누고 쉬는 시간에 곱하는 수. 1 보다 크면 느리다
 #   first  이어받으면 맨 먼저 쏠 적의 종류. 그 적이 이미 쓰러졌으면 won 의 말도 하지 않는다
+#   floor  접속함이 포탑에서 멀리 떨어진 땅에 서 있고, 케이블이 바닥판의 앞면을 따라 둘을 잇는다. stand 를 함께 적고 feed 는 적지 않는다
+#   low    시설에서 오는 케이블이 바닥판의 앞면을 지난다. 매달 천장이 없는 바깥에서 쓴다
+#   siege  부서지는 엄폐물 뒤에 숨은 요원에게도 한 발씩 쏘아 엄폐물을 깎는다
+#
+#   with   이 접속함이 함께 거느리는 다른 장치들. 항목의 모양은 같고 box 만 적지 않는다. 하나를 끊으면 모두 넘어온다. crowd 와 말은 앞의 항목에만 적는다
+#
+# 막 4에서(되빼앗긴다, docs/design/act345_spine.md 4절):
+#   back   앞선 막의 끝에서 맡긴 장치일 때만 옛 VEIL 이 움직인다. 끊은 장치이면 접속함도 없이 꺼진 채로 있다
 #
 # 방의 조명(lamps)은 어두운 방에만 놓고, 한 방에 하나다. 따로 적을 것은 없다.
 #
 # 바닥의 증기(steam)에는 at 과 feed 를 적지 않는다. 접속함은 땅에 세운 기둥에 달리고, 케이블은 바닥판의 앞면을 따라 분출구마다 이어진다.
-#   vents  거느린 분출구의 x 들. "steam_vents" 에 있는 자리여야 한다. 왼쪽부터 번갈아 두 패로 나뉘어 뿜는다
+#   vents  거느린 분출구의 x 들. "steam_vents" 에 있으면 그 구멍을 쓰고, 없으면 바닥에 새로 낸다. 왼쪽부터 번갈아 두 패로 나뉘어 뿜는다
 # 천장의 뜨거운 물(drip)도 같다. 케이블은 천장의 관들 위를 지난다.
 #   drips  거느린 관의 x 들. "drips" 에 있는 자리여야 한다
 #
@@ -39,8 +47,10 @@ extends CutStage
 #   look   깨어난 다음 할 일이 없을 때 총구가 보는 쪽
 #
 # 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
-# 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음 셋은 있으면 쓴다.
+# 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음은 있으면 쓴다.
 #   covers(적) 이어받으면 이 장치가 맡을 적인가, keeps_word() won 의 말을 지킬 수 있는가, cue() 지금 hint 를 꺼내도 되는가. 거짓이면 기다린다
+#   slip(켬) 전파 간섭이 지나가는 동안 손을 놓친다, lend() 와 lose() 맡긴 장치로 서 있다가 눈앞에서 되빼앗긴다, static cold(stage, 항목) 끊은 장치로 세운다
+# 앞선 막의 끝에서 요원이 끊기로 한 장치(stage.sworn)이면, 접속함이 뜯겼을 때 이어받지 않고 한 번 크게 터뜨린 다음 stage.on_burnt(self) 를 부른다.
 
 static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip}
 
@@ -50,37 +60,92 @@ const HELD_SAY: Dictionary = {
 		["held_gun_cut", "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다.", "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요.", 3.6]],
 }
 
+# 막 4에서 옛 VEIL 이 하는 말. 맡긴 장치를 되가져갈 때와, 아무것도 맡기지 않은 요원을 만났을 때다. 한 판에 한 번만 한다.
+const BACK_SAY: Array = ["take_back", "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다.", "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다.", 3.6]
+const NONE_SAY: Array = ["take_none", "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다.", "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다.", 4.4]
+const OURS_SAY: Array = ["take_ours", "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다.", "장치를 되찾았어요. 이번에는 안 뺏겨요.", 3.0]
+const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다.", "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요.", 3.4]
+# 끊기로 한 장치의 접속함을 쏘았을 때. 이름이 같아서 어느 장치이든 한 판에 한 번이다. 마지막 보스전에서도 같은 말을 한다(FinalStage).
+const KEPT_SAY: Dictionary = {
+	"gun": ["kept_word", "약속대로 저는 포탑에 손대지 않았습니다.", "약속대로 저는 포탑에 손대지 않았어요.", 2.6],
+}
+static var seen_for: float = 0.6            # 맡긴 장치가 화면에 들어오고 이만큼 뒤에 되빼앗긴다
+
 var devices: Array[Node2D] = []
-var _of: Dictionary = {}                 # 접속함 → 방 자료의 항목
+var _of: Dictionary = {}                 # 접속함과 장치 → 방 자료의 항목
 var _cued: Dictionary = {}               # 때를 가려 말하는 장치 → 지금 말할 때인가
 var _tried: Dictionary = {}              # 이 방에서 끊어 본 접속함의 hint 이름
 var _until: float = 0.0                  # 지금 하는 말이 끝나는 때
 var _asleep: Array = []                  # 맡겼지만 아직 요원이 다가오지 않은 장치 [장치, 깨어날 x, 할 말]
+var _lent: Array[Node2D] = []            # 막 4의 첫 방에서 하늘빛으로 서 있다가 곧 되빼앗길 장치. 접속함 하나에 달린 것은 함께 빼앗긴다
+var _lent_t: float = 0.0                 # 그 장치가 화면에 보인 시간
+var _slipped: bool = false               # 전파 간섭이 지나가서 VEIL 의 손이 장치에서 떨어져 있다
+var _tower: Interference = null          # 이 방의 송신탑. 레버로 끄기 전에는 VEIL 의 빛이 접속함까지 닿지 않는다
+var _hooked: bool = true                 # 지난 틱에 VEIL 의 빛이 닿았는가
 
 func furnish() -> void:
 	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("boxes", []):
-		var d: Node2D = (makers[str(one["what"])] as GDScript).call("place", self, one)
+		var d: Node2D = _place(one)
+		if d == null:
+			continue
 		var b: CutBox = d.get("box")
-		devices.append(d)
 		add_box(b)
 		_of[b] = one
+		for more: Dictionary in one.get("with", []):
+			var next: Dictionary = more.duplicate()
+			next["box"] = one["box"]
+			next["share"] = b
+			_place(next)
 		if d.has_method("cue"):
 			_cued[d] = false
 		else:
 			_hint(d, b)
 	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("held", []):
 		_stand_by(one)
+	if GameState.act_for_stage(GameState.current_stage) == 3:
+		_claim()
+
+# 방 자료의 한 항목을 세운다. 끊은 장치라 옛 VEIL 이 쓰지 않으면(back) 꺼진 것을 세우고 null 을 준다.
+func _place(one: Dictionary) -> Node2D:
+	var maker: GDScript = makers[str(one["what"])]
+	if one.has("back") and int(GameState.held.get(str(one["what"]), 0)) != 1:
+		maker.call("cold", self, one)
+		return null
+	var d: Node2D = maker.call("place", self, one)
+	devices.append(d)
+	_of[d] = one
+	return d
+
+# 막 4에 들어섰다. 앞에서 맡긴 장치 가운데 요원이 맨 처음 볼 하나를 하늘빛으로 세워 두었다가 눈앞에서 빼앗기게 한다. 한 판에 한 번이다.
+# 하나도 맡기지 않은 판이면 옛 VEIL 이 다른 말을 한다.
+func _claim() -> void:
+	if GameState.said_this_run.has(BACK_SAY[0]) or GameState.said_this_run.has(NONE_SAY[0]):
+		return
+	var from: float = agent().global_position.x
+	var near: Node2D = null
+	for d in devices:
+		if d.has_method("lend") and int(GameState.held.get(str((_of[d] as Dictionary)["what"]), 0)) == 1:
+			if near == null or absf(d.global_position.x - from) < absf(near.global_position.x - from):
+				near = d
+	if near != null:
+		_lent = devices.filter(func(d: Node2D) -> bool: return d.has_method("lend") and is_same(d.get("box"), near.get("box")))
+		for d in _lent:
+			d.call("lend")
+	elif not GameState.held.is_empty() and not GameState.held.values().has(1):
+		_tell(NONE_SAY, null, {"once": true, "who": "rival", "calm": true, "wait": 30.0})
 
 # 맡긴 것은 요원이 다가오면 깨어나고, 끊은 것은 매달려만 있다. 아직 정하지 않은 판(디버그로 막 2부터 시작한 판)에서는 말없이 매달려만 있다.
 func _stand_by(one: Dictionary) -> void:
 	var kind: String = str(one["what"])
-	var d: Node2D = (makers[kind] as GDScript).call("asleep", self, one["at"])
+	var d: Node2D = (makers[kind] as GDScript).callv("asleep", [self, one["at"], one] if kind == "gun" else [self, one["at"]])
 	d.set("idle", float(one.get("look", PI * 0.25)))
 	match int(GameState.held.get(kind, 0)):
 		1: _asleep.append([d, float(one["wake"]), HELD_SAY.get(kind, [[], []])[0]])
 		2: _tell(HELD_SAY.get(kind, [[], []])[1], d, {"once": true})
 
-func run(_delta: float) -> void:
+func run(delta: float) -> void:
+	_watch_lent(delta)
+	_watch_signal()
 	for d: Node2D in _cued:
 		var now: bool = d.call("cue")
 		if now and not bool(_cued[d]):
@@ -94,10 +159,43 @@ func run(_delta: float) -> void:
 			devices.append(one[0])
 			_tell(one[2], one[0], {"once": true, "wait": 5.0})
 
+# 하늘빛으로 서 있던 장치가 화면에 들어오면 옛 VEIL 이 도로 가져간다.
+func _watch_lent(delta: float) -> void:
+	if _lent.is_empty():
+		return
+	var v: Vector2 = view_x()
+	if _lent.any(func(d: Node2D) -> bool: return d.global_position.x > v.x + 40.0 and d.global_position.x < v.y - 40.0):
+		_lent_t += delta
+	if _lent_t < seen_for:
+		return
+	_tell(BACK_SAY, null, {"once": true, "first": true, "who": "rival", "wait": 6.0})
+	for d in _lent:
+		d.call("lose")
+	_lent.clear()
+
+# 전파 간섭이 지나가면 이어받은 장치를 잠깐 놓치고, 그치면 다시 쥔다(통신 중계소).
+func _watch_signal() -> void:
+	if linked() and not _hooked and not _far_off.is_empty():
+		_tell(LINK_SAY, null, {"once": true, "first": true, "wait": 2.0})
+	_hooked = linked()
+	var sight: VeilSight = host.veil_beats._veil_sight
+	var now: bool = _tower == null and sight != null and is_instance_valid(sight) and sight.interference > 0.5
+	if now == _slipped:
+		return
+	_slipped = now
+	for d in devices:
+		if d.has_method("slip") and d.get("ours") == true:
+			d.call("slip", now)
+
+func linked() -> bool:
+	return _tower == null or not is_instance_valid(_tower) or _tower.halted()
+
 # ─── 본편의 흐름 ───
 
 func open_room() -> bool:
 	live = self
+	if bool((host._map_data.get("interference", {}) as Dictionary).get("lever_stops", false)):
+		_tower = host.get_tree().get_first_node_in_group("interference") as Interference
 	furnish()
 	var m := CutMark.new()
 	m.stage = self
@@ -142,13 +240,19 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 	super(b, line)
 
 func on_taken(what: Node2D) -> void:
-	var one: Dictionary = _of.get(what.get("box"), {})
+	var one: Dictionary = _of.get(what, {})
+	if _tower == null and GameState.act_for_stage(GameState.current_stage) == 3 and int(GameState.held.get(str(one.get("what", "")), 0)) == 1:
+		_tell(OURS_SAY, null, {"once": true, "first": true, "wait": 2.0})
 	var place: String = RouteData.device_of(GameState.current_route_id)       # 카드에 적힌 이름으로 센다. 한 장소에서 끊는 것의 모습은 여럿일 수 있다(증기와 뜨거운 물)
 	GameState.take(place if place != "" else str(one.get("what", "")))
 	if not what.has_method("keeps_word") or what.call("keeps_word"):
 		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
 	for c: Array in one.get("crowd", []):
 		_drop(c)
+
+# 끊기로 한 장치가 터졌다. VEIL 이 이어받지 않은 까닭을 한 판에 한 번만 말한다.
+func on_burnt(what: Node2D) -> void:
+	_tell(KEPT_SAY.get(str((_of.get(what, {}) as Dictionary).get("what", "")), []), null, {"once": true, "first": true, "wait": 2.0})
 
 # 이어받으면 장치가 맡을 적인가. 그런 적을 두고 VEIL 이 피해 가라고 따로 말하지 않는다.
 func covers(e: Enemy) -> bool:

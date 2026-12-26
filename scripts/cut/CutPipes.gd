@@ -12,8 +12,10 @@ const QUIET: float = 0.9                 # 요원에게서 이만큼(화면의 �
 
 var stage: CutStage = null
 var box: CutBox = null                   # 맡긴 장치에는 없다
+var guest: bool = false                  # 다른 장치의 접속함을 함께 쓴다. 기둥과 신호등은 그 장치의 것이다
 var lines: Array[CutCable] = []          # 접속함에서 왼쪽과 오른쪽으로 뻗은 케이블
 var ours: bool = false
+var spent: bool = false                  # 요원이 끊기로 한 장치라 VEIL 이 잇지 않고, 합선으로 한 번 크게 터지고 멎는다
 var hum: float = 0.0                     # 이어받은 순간의 빛(0~1)
 var beat: float = 1.6                    # 두 패가 번갈아 일하는 사이(초)
 var call_k: float = 0.7                  # 그 가운데 보랏빛이 몰려가는 동안
@@ -47,6 +49,24 @@ func _greet(_end: Node2D) -> void:
 func _work(_delta: float) -> void:
 	pass
 
+# 장치의 종류(GameState.held 의 열쇠).
+func _kind() -> String:
+	return ""
+
+# 맡긴 배관의 끝 하나를 끈다.
+func _quench(_end: Node2D) -> void:
+	pass
+
+# 끝 하나의 임자가 싸움 없이 바뀐다. on 이면 VEIL 의 것이 되고, 아니면 옛 VEIL 의 것으로 돌아간다(lend, lose).
+func _dye(_end: Node2D, _on: bool) -> void:
+	pass
+
+# 합선이 닿은 끝. 이어받을 때와 똑같이 크게 한 번 일하되 곧 꺼진다.
+func _blast_out(end: Node2D) -> void:
+	_greet(end)
+	if await stage.rest(0.9) and is_inside_tree():
+		_quench(end)
+
 # ─── 세우기 ───
 
 # 끝들을 케이블로 잇는다. run_y 는 케이블이 지나는 높이, tip_y 는 맨 끝에서 장치로 꽂히는 높이, turn_y 는 접속함 쪽에서 마지막으로 붙들린 높이, apart 는 거기에서 접속함의 가운데까지 떨어진 거리다.
@@ -55,8 +75,9 @@ func _wire(at: Vector2, run_y: float, tip_y: float, turn_y: float, apart: float,
 	z_index = -1
 	_ends = ends
 	_ends.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.x < b.global_position.x)
-	box = CutBox.of(at)
-	box.plugs = []
+	if not guest:
+		box = CutBox.of(at)
+		box.plugs = []
 	for e in _ends:
 		_far.append(0.0)
 		_of.append(0)
@@ -88,7 +109,8 @@ func _wire(at: Vector2, run_y: float, tip_y: float, turn_y: float, apart: float,
 			_far[mine[k]] = minf(end - c._far[k + lead], end - 30.0)      # 그림에서는 굽은 데가 둥글려져 조금 짧다
 			_of[mine[k]] = lines.size()
 		lines.append(c)
-	stage.host.add_child(box)
+	if not box.is_inside_tree():
+		stage.host.add_child(box)
 	box.cut.connect(_on_cut)
 	stage.host.add_child(self)
 
@@ -130,13 +152,56 @@ func _wave() -> void:
 			left = true
 			continue
 		_due[i] = 0
-		_greet(_ends[i])
+		if spent:
+			_blast_out(_ends[i])
+		else:
+			_greet(_ends[i])
 	if not left:
 		_waving = false
-		stage.on_taken(self)
+		if spent:
+			_go_dark()
+		else:
+			stage.on_taken(self)
+
+# 터진 다음에는 아무도 움직이지 못한다. 케이블의 빛도 꺼진다.
+func _go_dark() -> void:
+	if not await stage.rest(0.9) or not is_inside_tree():
+		return
+	ours = false
+	for i in _ends.size():
+		_due[i] = 1
+	for c in lines:
+		c.paint(Color(0.0, 0.0, 0.0))
+	stage.on_burnt(self)
 
 func taken(end: Node2D) -> bool:
 	return _due[_ends.find(end)] == 0
+
+# 맡긴 배관이 막 4에 들어선 요원의 눈앞에서 하늘빛으로 서 있다. 곧 lose 가 온다(CutRoom).
+func lend() -> void:
+	ours = true
+	_turn_over(CutCable.CYAN)
+
+# 옛 VEIL 이 도로 가져간다. 보랏빛이 접속함에서 바깥으로 몰려가고, 한 박자 쉰 다음부터 다시 번갈아 일한다.
+func lose() -> void:
+	ours = false
+	_turn_over(CutCable.VIOLET)
+	_t = -0.5
+	for c in lines:
+		c.rush = 1.0
+	SfxPlayer.play_at("line_retake", box.home)
+	Fx.electric_arc(stage.host, box.home, _ends[0].global_position, CutCable.VIOLET)
+	Fx.shockwave(stage.host, box.home, 110.0, CutCable.VIOLET)
+	FxLight.flash(box.home, CutCable.VIOLET, 3.0, 420.0, 0.6, 70.0, 5.0)
+
+func _turn_over(c: Color) -> void:
+	box.tint = c
+	box.guard(ours)
+	for i in _ends.size():
+		_due[i] = 0 if ours else 1
+		_dye(_ends[i], ours)
+	for l in lines:
+		l.paint(c)
 
 # ─── 끊고 잇기 ───
 
@@ -146,18 +211,24 @@ func _on_cut() -> void:
 	stage.on_cut(box, lines[0])
 	for c in lines.slice(1):
 		c.snap(signf(box.home.x - stage.agent().global_position.x))
-	await stage.reach(box.home + Vector2(0.0, -CutBox.SIZE.y * 0.5))
+	spent = stage.sworn(_kind())
+	if spent:
+		if not await stage.rest(0.12):
+			return
+		SfxPlayer.play_at("thread_burn", box.home, 0.0, 0.85)
+	else:
+		await stage.reach(box.home + Vector2(0.0, -CutBox.SIZE.y * 0.5))
 	if not is_inside_tree():
 		return
 	ours = true
 	hum = 1.0
 	_waving = true
 	for c in lines:
-		c.feed(CutCable.CYAN)
+		c.feed(CutStage.HOT if spent else CutCable.CYAN)
 
 func _process(_delta: float) -> void:
 	_light.queue_redraw()
-	var lit: int = 2 if ours else (0 if box == null or box.done else 1)
+	var lit: int = 2 if ours and not spent else (0 if box == null or box.done else 1)
 	if _head != null and lit != _lit:
 		_lit = lit
 		BakedDevice.new().part("head", _head_at, {"own": [Color(0.05, 0.05, 0.06), CutCable.VIOLET, CutCable.CYAN][lit]}).into(_head)
@@ -168,9 +239,9 @@ func _near(x: float) -> bool:
 	return absf(x - (v.x + v.y) * 0.5) < (v.y - v.x) * 0.5 * QUIET
 
 func _draw_light(ci: Node2D) -> void:
-	if _head == null or (box.done and not ours):
+	if _head == null or (box.done and (not ours or spent)):
 		return
-	var c: Color = CutCable.CYAN if ours else CutCable.VIOLET
+	var c: Color = CutCable.CYAN if ours else box.tint
 	var k: float = 0.45 + 0.4 * (hum if ours else lines[0].rush)
 	Fx.shape(ci, FxRecipes.K_GLOW, _head_at, Vector2(58.0, 58.0), Color(c.r, c.g, c.b, k))
 

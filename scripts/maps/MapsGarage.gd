@@ -170,8 +170,15 @@ static func _carcover_row() -> Dictionary:
 		"world_size":   Vector2(3000.0, 720.0),
 		"player_start": Vector2(130.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2960.0, 540.0),   # 포탑(2900) 너머 오른쪽 = 좌향 사선 밖(출구에선 안 맞음)
+		"goal_pos":     Vector2(2960.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		# 길 가운데의 기둥에 선 포탑이 양쪽을 다 내려다본다. 차 뒤에 숨어도 한 발씩 쏘아 차를 깎는다. 접속함은 포탑을 지나 다음 차의 등 뒤에 있다.
+		# 포탑 밑까지 갈수록 차의 그늘이 짧아진다. 거기까지 가서 끊으면 남은 저격수와 유탄병을 VEIL 이 함께 맡는다.
+		"boxes": [
+			{"what": "gun", "at": Vector2(1540, 372), "box": Vector2(1850, 556), "stand": 600.0, "floor": true, "siege": true, "look": PI,
+				"crowd": [["patrol", Vector2(1420, 600), {"face": 1, "hunt": true}, 0.8], ["patrol", Vector2(2160, 600), {"face": -1}, 1.3]]},
+		],
 		"no_spike_fallback": true,
 		# 엘리트 잠금 · 저격 레이스 맵이라 강화 개체가 unfair(재머 금지와 같은 원칙).
 		"elite_chance": 0.0,
@@ -193,16 +200,11 @@ static func _carcover_row() -> Dictionary:
 				{"pos": Vector2(880, 600), "face": -1},
 				{"pos": Vector2(1560, 600), "face": -1},
 			],
-			"sniper": [Vector2(1200, 600), Vector2(1900, 600), Vector2(2600, 600)],
+			"sniper": [Vector2(1200, 600), Vector2(1990, 600), Vector2(2600, 600)],
 			"grenadier": [{"pos": Vector2(2270, 600), "face": -1}],
 		},
-		# 발사 함정 · 오른쪽 벽에서 통로를 왼쪽으로 훑어 먼 쪽 차량부터 침식(목표 근처 노출 압박).
-		# 출구(2960)는 이 포탑(2900)의 오른쪽 = 좌향 탄이 안 닿음. "마지막 포탑을 지나 탈출".
-		"traps": [
-			{"x": 2900.0, "y": 560.0, "dir": "left", "interval": 1.8, "phase": 0.0, "telegraph": 0.6, "dmg": 1},
-		],
 		"rewards": {
-			# 차와 차 사이, 저격수와 순찰병이 선 칸에 둔다. 회복은 마지막 차를 지나 포탑이 훑는 자리에 있다.
+			# 차와 차 사이, 저격수와 순찰병이 선 칸에 둔다. 회복은 마지막 차를 지나 숨을 데가 없는 자리에 있다.
 			"xp_orbs":    [Vector2(1130, 560.0), Vector2(1560, 560.0), Vector2(1960, 560.0)],
 			"hp_pickups": [Vector2(2720, 560.0)],
 		},
@@ -220,8 +222,18 @@ static func _carcover_yard() -> Dictionary:
 		"world_size":   Vector2(2800.0, 720.0),
 		"player_start": Vector2(130.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2760.0, 540.0),   # 좌향 포탑(2700) 오른쪽 = 사선 밖
+		"goal_pos":     Vector2(2760.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard"],
+		# 접속함 하나가 포탑 둘을 거느린다. 왼쪽 포탑의 총이 닿는 데를 다 지나야 접속함이 있고, 거기서 끊으면 앞을 막은 오른쪽 포탑까지 함께 넘어온다.
+		# 증기는 막 2에서 맡긴 것이다. 두 육교 밑에서 솟고, 육교는 철망이라 김이 위에 선 저격수에게까지 닿는다.
+		# 포탑과 증기를 끊은 판에는 오른쪽 포탑이 늘어져 있고 구멍은 식어 있다. 왼쪽 포탑은 접속함을 끊으면 터진다.
+		"boxes": [
+			{"what": "gun", "at": Vector2(820, 372), "box": Vector2(1640, 556), "stand": 600.0, "floor": true, "siege": true, "look": PI, "with": [
+				{"what": "gun", "back": true, "at": Vector2(2390, 372), "stand": 600.0, "floor": true, "siege": true, "look": PI},
+				{"what": "steam", "back": true, "vents": [1420.0, 2320.0]}],
+				"crowd": [["patrol", Vector2(1960, 600), {"face": -1}, 0.9], ["patrol", Vector2(2260, 600), {"face": -1}, 1.4]]},
+		],
 		"no_spike_fallback": true,
 		"elite_chance": 0.0,
 		"platforms": [
@@ -246,16 +258,10 @@ static func _carcover_yard() -> Dictionary:
 				{"pos": Vector2(560, 600), "face": 1, "range": 40.0},
 				{"pos": Vector2(2600, 600), "face": -1},
 			],
-			"sniper": [Vector2(1100, 600), Vector2(1700, 600),
+			"sniper": [Vector2(1100, 600), Vector2(1790, 600),
 				Vector2(1420, 348.0), Vector2(2320, 428.0)],
 			"bomber": [{"pos": Vector2(1990, 600), "face": -1}],
 		},
-		# 양방향 침식 · 앞(2700 좌향)은 진행을 조준하고, 뒤(100 우향)는 지나온 엄폐의
-		# 등을 깎는다. 눌러앉으면 숨을 자리부터 사라진다.
-		"traps": [
-			{"x": 2700.0, "y": 560.0, "dir": "left",  "interval": 1.7, "phase": 0.0, "telegraph": 0.6, "dmg": 1},
-			{"x": 100.0,  "y": 560.0, "dir": "right", "interval": 1.9, "phase": 0.5, "telegraph": 0.6, "dmg": 1},
-		],
 		"route_lines": [
 		],
 		"rewards": {

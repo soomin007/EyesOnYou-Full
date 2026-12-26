@@ -196,6 +196,13 @@ static func _relay_yard() -> Dictionary:
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"interference": {"period": 12.0, "blur": 2.2},
+		"devices": ["link"],
+		# 마당 가운데의 기둥에 선 포탑. 왼쪽과 오른쪽의 저격수를 다 겨눈다. 이어받은 다음에도 안테나가 신호를 보내는 동안에는 VEIL 이 놓친다.
+		"boxes": [
+			{"what": "gun", "at": Vector2(1450, 336), "box": Vector2(1450, 556), "stand": 600.0, "look": PI,
+				"feed": [Vector2(3260, 617), Vector2(1481, 617), Vector2(1481, 512)], "low": true, "grips": [1, 2],
+				"crowd": [["patrol", Vector2(1240, 600), {"face": 1}, 1.0], ["patrol", Vector2(1770, 600), {"face": -1}, 1.5]]},
+		],
 		"platforms": [
 			{"pos": Vector2(620, 460),  "w": 220.0},   # 안테나 기단 A(랜드마크·저격)
 			{"pos": Vector2(1050, 520), "w": 150.0},   # 저단차 정비 단
@@ -303,6 +310,17 @@ static func _relay_mast() -> Dictionary:
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"interference": {"period": 7.0, "blur": 2.8, "lever_stops": true},
+		"devices": ["link"],
+		# 송신탑이 켜져 있는 동안에는 접속함을 끊어도 VEIL 의 빛이 닿지 않아 포탑이 멎기만 한다. 차단기를 내리면 끊어 둔 포탑이 모두 VEIL 의 것이 된다.
+		# 둘째 포탑은 잠긴 문 앞에서 차단기의 발판까지 지킨다. 문이 열리는 순간 증원이 문 너머와 등 뒤로 줄을 타고 내려오고, 하늘빛이 된 포탑이 길을 연다.
+		"boxes": [
+			{"what": "gun", "at": Vector2(1160, 336), "box": Vector2(1160, 556), "stand": 600.0, "look": PI,
+				"feed": [Vector2(3260, 617), Vector2(1191, 617), Vector2(1191, 512)], "low": true, "grips": [1, 2]},
+			{"what": "gun", "at": Vector2(2520, 336), "box": Vector2(2520, 556), "stand": 600.0, "look": PI, "crowd": [
+				["patrol", Vector2(2790, 600), {"face": -1, "post": true}, 0.1], ["patrol", Vector2(2150, 600), {"face": 1, "hunt": true}, 0.4],
+				["shield", Vector2(2960, 600), {"face": -1}, 0.7], ["patrol", Vector2(2060, 600), {"face": 1, "hunt": true}, 1.1]],
+				"feed": [Vector2(3260, 617), Vector2(2551, 617), Vector2(2551, 512)], "low": true, "grips": [1, 2]},
+		],
 		"mid_gate": {"x": 2620.0, "mode": "lever", "lever": Vector2(2340.0, 418.0), "own_hint": true},
 		"platforms": [
 			{"pos": Vector2(600, 470),  "w": 180.0},

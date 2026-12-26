@@ -5626,21 +5626,53 @@ msgstr "In Ordnung. Von den Geschütztürmen und Zügen lasse ich die Finger."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "Auch ich habe mit einem einzigen Zug angefangen."
 
-#: cut/CutRoom.gd:49
+#: cut/CutRoom.gd:59
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "Wie an der Station übergeben, steuere ich diesen Geschützturm. Ich gebe Ihnen Deckung."
 
-#: cut/CutRoom.gd:49
+#: cut/CutRoom.gd:59
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "Sie haben ihn mir an der Station überlassen, also übernehme ich diesen Geschützturm. Ich gebe Ihnen Deckung."
 
-#: cut/CutRoom.gd:50
+#: cut/CutRoom.gd:60
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "Sie haben den Anschlusskasten an der Station gekappt, also kann niemand diesen Geschützturm steuern."
 
-#: cut/CutRoom.gd:50
+#: cut/CutRoom.gd:60
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "Sie haben den Kasten an der Station gekappt, jetzt steuert diesen Geschützturm niemand mehr."
+
+#: cut/CutRoom.gd:64
+msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
+msgstr "Diese Geräte waren ursprünglich meine Aufgabe. Ich nehme sie zurück."
+
+#: cut/CutRoom.gd:65
+msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
+msgstr "Sie haben also nichts anvertraut. Die Menschen dieser Anlage haben mir alles anvertraut."
+
+#: cut/CutRoom.gd:66
+msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
+msgstr "Ich habe die Geräte zurück. Diesmal lasse ich sie mir nicht nehmen."
+
+#: cut/CutRoom.gd:66
+msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
+msgstr "Die Geräte gehören wieder mir. Diesmal gebe ich sie nicht her."
+
+#: cut/CutRoom.gd:67
+msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
+msgstr "Die Verbindung steht wieder. Ich übernehme alle Geräte, die Sie getrennt haben."
+
+#: cut/CutRoom.gd:67
+msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
+msgstr "Ich bin wieder da. Alles, was Sie getrennt haben, übernehme ich."
+
+#: cut/CutRoom.gd:70
+msgid "약속대로 저는 포탑에 손대지 않았습니다."
+msgstr "Wie versprochen habe ich den Geschützturm nicht angerührt."
+
+#: cut/CutRoom.gd:70
+msgid "약속대로 저는 포탑에 손대지 않았어요."
+msgstr "Versprochen ist versprochen. Den Geschützturm habe ich nicht angefasst."
 
 #: enemy/ShieldBehavior.gd:217
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
@@ -5662,11 +5694,11 @@ msgstr "Sprühen Funken, steht gleich der Boden unter Strom. Gehen Sie dann auf 
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "Die Tür zum Schaltraum ist zu. Legen Sie den Schalter auf der oberen Plattform um, dann geht sie auf."
 
-#: maps/MapsElectrical.gd:224
+#: maps/MapsElectrical.gd:231
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "Sendet die Antenne, verschwimmen meine Markierungen. Verlassen Sie sich dann auf Ihre Augen."
 
-#: maps/MapsElectrical.gd:334
+#: maps/MapsElectrical.gd:352
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "Legen Sie den Schalter dort vorn um. Das stoppt den Sender und öffnet auch die verriegelte Tür."
 

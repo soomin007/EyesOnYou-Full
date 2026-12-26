@@ -46,11 +46,17 @@ func blow() -> void:
 func hush() -> void:
 	_beat = PERIOD
 
-# VEIL 이 이어받았다. 구멍 둘레의 등이 하늘빛으로 바뀐다.
-func take() -> void:
+# VEIL 이 이어받았다. 구멍 둘레의 등이 하늘빛으로 바뀐다. 합선으로 한 번 터질 때는 다른 빛(c)을 준다.
+func take(c: Color = OURS) -> void:
 	ours = true
 	dark = false
-	_glow(OURS)
+	_glow(c)
+
+# 옛 VEIL 이 도로 가져갔다. 등이 처음의 빛으로 돌아가고, 시킬 때만 뿜는다.
+func give_back() -> void:
+	ours = false
+	hush()
+	_glow(DeviceBaked.HEAT_GLASS)
 
 # 아무도 쥐지 않은 분출구가 된다. 등이 꺼지고 더는 뿜지 않는다.
 func quench() -> void:

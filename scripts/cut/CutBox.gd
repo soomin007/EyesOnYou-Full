@@ -31,7 +31,11 @@ var veils: bool:                         # VEIL 의 회선이 지나는 접속�
 	get:
 		return tint == CutCable.CYAN
 var glow: float = 0.0                    # 방금 맞은 빛(0~1)
-var tint: Color = CutCable.VIOLET        # 꽂힌 케이블의 빛
+var tint: Color = CutCable.VIOLET:       # 꽂힌 케이블의 빛
+	set(c):
+		tint = c
+		_moved = true                    # 다음 틱에 이 빛으로 다시 그린다
+		queue_redraw()
 var home: Vector2 = Vector2.ZERO         # 달려 있던 자리. VEIL 의 빛은 떨어진 함이 아니라 이 자리의 소켓으로 간다
 var _lean: float = 0.0                   # 맞을 때마다 조금씩 비뚤어진다
 var _v: Vector2 = Vector2.ZERO
@@ -109,6 +113,14 @@ func take_damage(_amount: int, from_dir: int = 0) -> void:
 	collision_layer = 0
 	remove_from_group("boss_hittable")
 	cut.emit()
+
+# 요원의 총알과 폭발을 받지 않는다. 맡긴 장치의 함은 옛 VEIL 에게 빼앗기기 전까지 이렇게 둔다.
+func guard(on: bool) -> void:
+	collision_layer = 0 if on else 4
+	if on:
+		remove_from_group("boss_hittable")
+	else:
+		add_to_group("boss_hittable")
 
 # 뜯겨서 떨어진다. push 는 총알이 밀어낸 쪽, floor_y 는 바닥이다.
 func drop(push: float, floor_y: float) -> void:

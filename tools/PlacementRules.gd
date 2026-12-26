@@ -184,12 +184,12 @@ static func _check_boxes(layout: Dictionary) -> Array:
 		if how.is_empty():
 			bad.append("%s을 쏠 자리가 없다" % name)
 		for pair: Array in [["vents", "steam_vents"], ["drips", "drips"]]:
-			for x in one.get(pair[0], []):
+			for x in one.get("with", []).reduce(func(all: Array, w: Dictionary) -> Array: return all + w.get(pair[0], []), one.get(pair[0], [])):
 				var key: String = "%s %d" % [pair[1], int(x)]
 				if led.has(key):
 					bad.append("%s의 %s 을 다른 접속함도 거느린다" % [name, key])
 				led.append(key)
-				if not layout.get(pair[1], []).any(func(g: Dictionary) -> bool: return absf(float(g.get("x", 0.0)) - float(x)) < 2.0):
+				if layout.has(pair[1]) and not layout.get(pair[1], []).any(func(g: Dictionary) -> bool: return absf(float(g.get("x", 0.0)) - float(x)) < 2.0):
 					bad.append("%s이 거느리는 %s 이 방에 없다" % [name, key])
 		for c: Array in one.get("crowd", []):
 			var foot: Vector2 = c[1]

@@ -404,6 +404,7 @@ const ALL_ROUTES: Array = [
 		"description": "시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다.",
 		"risk": 3,
 		"reward_type": "record",
+		"device": "gun",
 		"hidden": false,
 		# 막4 램프 s10 전개(act_identity §6): 저격·드론·재머 복합 · s9 도입 금지.
 		# 가운데 칸이 막 4 의 어두운 방이다(docs/design/dark_rooms.md). 막 5 에는 내지 않는다. 그때는 VEIL 의 시야가 무너져 있어서, 끊겼던 줄이 다시 그어지는 이 방의 뜻이 사라진다.
@@ -525,6 +526,7 @@ const ALL_ROUTES: Array = [
 		"description": "버려진 정비 차량이 줄지어 선 통로. 육교 위 저격수가 길 전체를 내려다본다.",
 		"risk": 3,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		# 막4 램프 s10 전개~막5 s12(act_identity §6): 저격 레이스 · 재머 금지 맵(블라인드 unfair).
 		"min_stage": 10, "max_stage": 12,

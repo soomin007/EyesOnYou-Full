@@ -5626,21 +5626,53 @@ msgstr "De acuerdo. No me meteré con las torretas ni con los trenes."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "Yo también empecé con un solo tren."
 
-#: cut/CutRoom.gd:49
+#: cut/CutRoom.gd:59
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "Como me confió en la estación, esa torreta la manejo yo. Le cubro."
 
-#: cut/CutRoom.gd:49
+#: cut/CutRoom.gd:59
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "Me lo confió en la estación, así que de esa torreta me encargo yo. Yo le cubro."
 
-#: cut/CutRoom.gd:50
+#: cut/CutRoom.gd:60
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "Cortó la caja de conexiones en la estación, así que nadie puede controlar esa torreta."
 
-#: cut/CutRoom.gd:50
+#: cut/CutRoom.gd:60
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "Como cortó la caja en la estación, esa torreta ya no la controla nadie."
+
+#: cut/CutRoom.gd:64
+msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
+msgstr "Esos equipos eran míos desde el principio. Los recupero."
+
+#: cut/CutRoom.gd:65
+msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
+msgstr "Así que no confió nada. La gente de esta instalación me lo confió todo."
+
+#: cut/CutRoom.gd:66
+msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
+msgstr "He recuperado los equipos. Esta vez no me los quitarán."
+
+#: cut/CutRoom.gd:66
+msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
+msgstr "Los equipos vuelven a ser míos. Esta vez no se los llevan."
+
+#: cut/CutRoom.gd:67
+msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
+msgstr "Vuelvo a tener conexión. Me hago cargo de todos los equipos que ha desconectado."
+
+#: cut/CutRoom.gd:67
+msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
+msgstr "Ya estoy de vuelta. Todo lo que ha desconectado queda en mis manos."
+
+#: cut/CutRoom.gd:70
+msgid "약속대로 저는 포탑에 손대지 않았습니다."
+msgstr "Como le prometí, no he tocado la torreta."
+
+#: cut/CutRoom.gd:70
+msgid "약속대로 저는 포탑에 손대지 않았어요."
+msgstr "Se lo prometí, y la torreta no la he tocado."
 
 #: enemy/ShieldBehavior.gd:217
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
@@ -5662,11 +5694,11 @@ msgstr "Si saltan chispas, el suelo está a punto de electrificarse. Súbase a u
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "El cuarto eléctrico está cerrado. Se abre bajando el interruptor de la plataforma de arriba."
 
-#: maps/MapsElectrical.gd:224
+#: maps/MapsElectrical.gd:231
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "Cada vez que la antena emite, mis marcas se vuelven borrosas. Cuando pase, guíese por sus ojos."
 
-#: maps/MapsElectrical.gd:334
+#: maps/MapsElectrical.gd:352
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "Baje el interruptor de ahí delante: cortará la transmisión y abrirá la puerta bloqueada."
 

@@ -179,12 +179,16 @@ func snap(push: float) -> void:
 # 접속함에서 장치로 나가는 케이블이 끊긴 다음, 빠진 끝에 VEIL 이 제 빛을 흘려 넣는다. 빛이 장치에 닿을 때까지 기다린다.
 # 그 뒤로 이 케이블에는 VEIL 의 빛이 흐른다. 누가 그 장치를 쥐고 있는지 케이블의 색으로도 안다.
 func feed(c: Color) -> void:
-	tint = c
+	paint(c)
 	fed = 0.0
 	_stale = true
+	await fed_through
+
+# 케이블의 임자가 바뀌었다. 흐르던 빛이 이 색으로 바뀐다.
+func paint(c: Color) -> void:
+	tint = c
 	if _flow != null:
 		_flow.set_shader_parameter("flow_col", _linear(tint, 0.42))
-	await fed_through
 
 # 빛이 흐르고 있는가.
 func lit() -> bool:
