@@ -318,7 +318,7 @@ func tick(delta: float) -> void:
 		_dry += delta
 		if (_dry > PATIENCE or FinalRun.tries >= FALLS) and _dry > 6.0 and _open_knot() != null:
 			_dry = 0.0
-			say("hint", "제가 표시한 곳을 쏘십시오. 거기에 케이블이 꽂혀 있습니다.", 3.6)
+			say("hint", VeilDialogue.banded("제가 표시한 곳을 쏘십시오. 거기에 케이블이 꽂혀 있습니다.", "제가 표시한 곳을 쏘세요. 거기에 케이블이 꽂혀 있어요."), 3.6)
 
 func _open_knot() -> FinalKnot:
 	for w in works:
@@ -341,24 +341,24 @@ func fall() -> bool:
 
 func on_tug(w: FinalWork) -> void:
 	if not w.kept:
-		say("tug", "제가 표시한 플러그를 쏘아 뽑으십시오. 그러면 그 장치를 제가 움직이겠습니다.", 4.2, true)
+		say("tug", VeilDialogue.banded("제가 표시한 플러그를 쏘아 뽑으십시오. 그러면 그 장치를 제가 움직이겠습니다.", "제가 표시한 플러그를 쏘아 뽑으세요. 그러면 그 장치를 제가 움직일게요."), 4.2, true)
 
 func on_face_down() -> void:
 	while saying("kept_word"):                   # 하던 말을 끊지 않는다. 얼굴은 5초 동안 내려와 있다
 		if not await rest(0.1):
 			return
 	if boss.head.down():
-		say("down", "저쪽 얼굴이 내려왔습니다. 다시 올라가기 전에 쏘십시오.", 3.0, true)
+		say("down", VeilDialogue.banded("저쪽 얼굴이 내려왔습니다. 다시 올라가기 전에 쏘십시오.", "저쪽 얼굴이 내려왔어요. 다시 올라가기 전에 쏘세요."), 3.0, true)
 
 # 셋째 장에서 눈이 방을 비추기 시작한다.
 func on_gaze() -> void:
-	say("gaze", "저 빛에 닿으면 저쪽이 쏩니다. 발판 밑에는 빛이 닿지 않습니다.", 3.0, true)
+	say("gaze", VeilDialogue.banded("저 빛에 닿으면 저쪽이 쏩니다. 발판 밑에는 빛이 닿지 않습니다.", "저 빛에 닿으면 저쪽이 쏴요. 발판 밑에는 빛이 닿지 않고요."), 3.0, true)
 
 # 셋째 장에서 쏜 탄이 보스 앞의 발판에 막혔다.
 func on_blocked() -> void:
 	_wasted += 1
 	if _wasted >= 4:
-		say("blocked", "탄이 발판에 막힙니다. 옆으로 나와서 쏘십시오.", 2.8)
+		say("blocked", VeilDialogue.banded("탄이 발판에 막힙니다. 옆으로 나와서 쏘십시오.", "탄이 발판에 막혀요. 옆으로 나와서 쏘세요."), 2.8)
 
 func on_cut(w: FinalWork) -> void:
 	FinalRun.cuts += 1
@@ -376,7 +376,7 @@ func on_cut(w: FinalWork) -> void:
 	freeze(0.05)
 	if w.kept:                                   # VEIL 은 손대지 않는다(FinalWork.backfire)
 		return
-	say("cut", "케이블이 뽑혔습니다. 이제 이 장치로 저 팔을 치겠습니다.", 2.8, true)
+	say("cut", VeilDialogue.banded("케이블이 뽑혔습니다. 이제 이 장치로 저 팔을 치겠습니다.", "케이블이 뽑혔어요. 이제 이 장치로 저 팔을 칠게요."), 2.8, true)
 	_reach(at)
 
 # 장치가 팔을 부러뜨렸다. 요원이 막 1의 끝에서 끊은 장치에는 VEIL 이 손대지 않았는데도 팔이 탔다. 한 판에 한 번 그 까닭을 말한다.
@@ -560,7 +560,7 @@ func _open_dark(again: bool) -> void:
 			return
 	if falling:
 		return
-	say("draw", "발판은 제가 선으로 표시했습니다. 조준은 맡기고 쏘기만 하십시오.", 3.2)
+	say("draw", VeilDialogue.banded("발판은 제가 선으로 표시했습니다. 조준은 맡기고 쏘기만 하십시오.", "발판은 제가 선으로 표시했어요. 조준은 맡기고 쏘기만 하세요."), 3.2)
 	if not await rest(2.4 if not again else 0.7):
 		return
 	scene = false

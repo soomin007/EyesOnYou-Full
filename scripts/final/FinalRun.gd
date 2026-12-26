@@ -9,7 +9,7 @@ extends RefCounted
 
 const ROOM: String = "route_core_recovery"
 const STAGE: int = 13                    # 막 5의 둘째 스테이지
-const TOUGH: int = 680                   # 첫째 장은 240 이다. 장치를 다섯 번쯤 빼앗고 나머지를 총으로 깎으면 끝난다
+const TOUGH: int = 700                   # 첫째 장은 260 이다. 장치를 대여섯 번 빼앗고 나머지를 총으로 깎으면 끝난다(재는 것은 python tools/final_play.py pace)
 const ENDS: Array[int] = [440, 190, 20, 0]     # 보스의 체력이 여기까지 내려가면 그 장이 끝난다. 넷째는 싸우지 않는 끝 장면이다
 
 static var chapter: int:

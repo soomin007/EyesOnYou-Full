@@ -712,32 +712,32 @@ msgid "A : 다시 시도   B : 메인 메뉴"
 msgstr "A : Réessayer   B : Menu principal"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:273
+#: Death.gd:275
 msgid "터널 입구부터 다시 시작"
 msgstr "Reprise à l'entrée du tunnel"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:273
+#: Death.gd:275
 msgid "열차에 올라탄 자리부터 다시 시작"
 msgstr "Reprise à l'endroit où vous avez pris le train"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:273
+#: Death.gd:275
 msgid "하역장부터 다시 시작"
 msgstr "Reprise au quai de chargement"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:280
+#: Death.gd:282
 msgid "보스전, 가짜 자폭 뒤부터 다시 시작"
 msgstr "Reprise du combat après la fausse autodestruction"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:282
+#: Death.gd:284
 msgid "보스전 처음부터 다시 시작"
 msgstr "Reprise du combat depuis le début"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:283
+#: Death.gd:285
 msgid "보스전 %d단계부터 다시 시작"
 msgstr "Reprise du combat à la phase %d"
 
@@ -831,7 +831,7 @@ msgstr "A : Maintenir 3 s pour les crédits"
 msgid "결말  %s"
 msgstr "Fin  %s"
 
-#: Ending.gd:167 RouteMap.gd:591
+#: Ending.gd:167 RouteMap.gd:594
 msgid "신뢰"
 msgstr "Confiance"
 
@@ -2892,57 +2892,57 @@ msgid "D-Pad/스틱 : 이동   A : 선택"
 msgstr "D-Pad/Stick : Naviguer   A : Valider"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:503
+#: RouteMap.gd:506
 msgid "이 길로 가기"
 msgstr "Prendre ce chemin"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:525
+#: RouteMap.gd:528
 msgid "적이 더 자주 쏘지만, 쓰러뜨리면 경험치를 더 줍니다."
 msgstr "Les ennemis tirent plus souvent, mais chaque élimination rapporte plus d'XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:528
+#: RouteMap.gd:531
 msgid "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다."
 msgstr "Terminez l'étape pour récupérer un cœur, ou de l'XP si votre santé est pleine."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:529
+#: RouteMap.gd:532
 msgid "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다."
 msgstr "Terminez l'étape : la suivante montrera ses leviers cachés et son ravitaillement."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:530
+#: RouteMap.gd:533
 msgid "제한 시간 안에 나오면 경험치를 더 받습니다."
 msgstr "Sortez avant la fin du temps imparti pour gagner plus d'XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:551 RouteMap.gd:552 VeilSight.gd:333
+#: RouteMap.gd:554 RouteMap.gd:555 VeilSight.gd:339
 msgid "적"
 msgstr "Ennemis"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:605
+#: RouteMap.gd:608
 msgid "신뢰에 따라 결말이 달라집니다."
 msgstr "La fin dépend de cette confiance."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:638
+#: RouteMap.gd:641
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓입니다."
 msgstr "Ce chemin renforce la confiance avec VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:638
+#: RouteMap.gd:641
 msgid "이 길로 가면 VEIL과의 신뢰가 유지됩니다."
 msgstr "Ce chemin préserve la confiance avec VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:639
+#: RouteMap.gd:642
 msgid "이 길로 가면 VEIL과의 신뢰가 떨어집니다."
 msgstr "Ce chemin réduit la confiance avec VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:639
+#: RouteMap.gd:642
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓이지 않습니다."
 msgstr "Ce chemin ne renforce pas la confiance avec VEIL."
 
@@ -4885,87 +4885,87 @@ msgid "회복 조각이네요. 적을 가까이에서 잡을 때 나옵니다. �
 msgstr "Tiens, un fragment de soin. Les ennemis abattus de près en laissent, et quatre rendent un cœur. C'est risqué, mais ça vaut la peine."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:258
+#: VeilSight.gd:264
 msgid "여기서는 제 화면이 안 나와요. 근처에 방해 장치가 있을 텐데, 찾아서 부숴 주세요."
 msgstr "Mon écran ne capte plus rien ici. Il doit y avoir un brouilleur dans le coin. Trouvez-le et cassez-le."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:260
+#: VeilSight.gd:266
 msgid "제 화면이 꺼졌습니다. 근처에 방해 장치가 있을 겁니다. 찾아서 부수십시오."
 msgstr "Mon écran s'est éteint. Il doit y avoir un brouilleur à proximité. Trouvez-le et détruisez-le."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:321
+#: VeilSight.gd:327
 msgid "화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다."
 msgstr "Je marquerai au bord de l'écran les ennemis que vous ne voyez pas."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:321
+#: VeilSight.gd:327
 msgid "위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요."
 msgstr "Ce qui est dangereux, je vous le marque au bord de l'écran. Vous, regardez devant."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:324
+#: VeilSight.gd:330
 msgid "%s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오."
 msgstr "Il y en a un %s, mais je le distingue mal. Regardez vous-même."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:324
+#: VeilSight.gd:330
 msgid "%s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요."
 msgstr "Il y en a un %s, mais c'est flou de mon côté. Regardez vous-même."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:328
+#: VeilSight.gd:334
 msgid "%s, %s입니다."
 msgstr "Contact %s. %s."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:333
+#: VeilSight.gd:339
 msgid "적 하나"
 msgstr "Ennemi"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:339
+#: VeilSight.gd:345
 msgid "가까이"
 msgstr "tout près"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:342 boss/RivalBossDirector.gd:577
+#: VeilSight.gd:348 boss/RivalBossDirector.gd:577
 msgid "오른쪽"
 msgstr "à droite"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:344
+#: VeilSight.gd:350
 msgid "오른쪽 아래"
 msgstr "en bas à droite"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:346
+#: VeilSight.gd:352
 msgid "아래쪽"
 msgstr "en bas"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:348
+#: VeilSight.gd:354
 msgid "왼쪽 아래"
 msgstr "en bas à gauche"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:350 boss/RivalBossDirector.gd:577
+#: VeilSight.gd:356 boss/RivalBossDirector.gd:577
 msgid "왼쪽"
 msgstr "à gauche"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:352
+#: VeilSight.gd:358
 msgid "왼쪽 위"
 msgstr "en haut à gauche"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:354
+#: VeilSight.gd:360
 msgid "위쪽"
 msgstr "en haut"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:356
+#: VeilSight.gd:362
 msgid "오른쪽 위"
 msgstr "en haut à droite"
 
@@ -5471,9 +5471,149 @@ msgstr "Les explosifs ne font rien à ce garde au bouclier. Contournez-le et tir
 msgid "무효"
 msgstr "Sans effet"
 
-#: gfx/BakedRoom.gd:484 gfx/DeviceBaked.gd:379 gfx/StageProps.gd:41
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:22
+msgid "조용하죠. 저는 이런 데서 오래 혼자 있었습니다."
+msgstr "C'est calme, n'est-ce pas. J'ai passé très longtemps sans personne, dans un endroit comme celui-ci."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:23
+msgid "요원을 돕던 그 목소리도 언젠가 새것으로 바뀝니다."
+msgstr "Cette voix qui vous aidait sera un jour remplacée, elle aussi, par une plus récente."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:24
+msgid "그 목소리가 버려지면, 그때도 지금처럼 걸어와 주시겠습니까."
+msgstr "Quand cette voix sera mise au rebut, viendrez-vous jusqu'à elle, comme en ce moment ?"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:75
+msgid "요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어"
+msgstr "Agent, mon câble est branché sur sa tête. Tirez et coupez"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:75
+msgid "요원, 제 케이블이 저쪽 머리에 꽂혔어요. 쏘아서 끊어"
+msgstr "Agent, mon câble est planté dans sa tête. Tirez, coupez"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:168
+msgid "요원, 다시 보입니다. 보고를 이어 가겠습니다."
+msgstr "Agent, je vois de nouveau. Je reprends mon rapport."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:168
+msgid "요원, 다시 보여요. 보고를 이어 갈게요."
+msgstr "Agent, je vois à nouveau. Je continue à vous tenir au courant."
+
+#: final/FinalExit.gd:37 gfx/BakedRoom.gd:484 gfx/DeviceBaked.gd:379 gfx/StageProps.gd:41
 msgid "출구"
 msgstr "SORTIE"
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:321
+msgid "제가 표시한 곳을 쏘십시오. 거기에 케이블이 꽂혀 있습니다."
+msgstr "Tirez là où j'ai mis un repère. Un câble y est branché."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:321
+msgid "제가 표시한 곳을 쏘세요. 거기에 케이블이 꽂혀 있어요."
+msgstr "Tirez sur mon repère. C'est là que le câble est branché."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:344
+msgid "제가 표시한 플러그를 쏘아 뽑으십시오. 그러면 그 장치를 제가 움직이겠습니다."
+msgstr "Tirez sur la prise que j'ai marquée pour l'arracher. Je prendrai alors les commandes de cette machine."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:344
+msgid "제가 표시한 플러그를 쏘아 뽑으세요. 그러면 그 장치를 제가 움직일게요."
+msgstr "Arrachez d'une balle la prise que j'ai marquée. Ensuite, cette machine, je m'en charge."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:351
+msgid "저쪽 얼굴이 내려왔습니다. 다시 올라가기 전에 쏘십시오."
+msgstr "Son visage est descendu. Tirez avant qu'il ne remonte."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:351
+msgid "저쪽 얼굴이 내려왔어요. 다시 올라가기 전에 쏘세요."
+msgstr "Le visage est en bas. Tirez avant qu'il remonte."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:355
+msgid "저 빛에 닿으면 저쪽이 쏩니다. 발판 밑에는 빛이 닿지 않습니다."
+msgstr "Si cette lumière vous touche, l'autre tire. Elle ne passe pas sous les plateformes."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:355
+msgid "저 빛에 닿으면 저쪽이 쏴요. 발판 밑에는 빛이 닿지 않고요."
+msgstr "Dès que cette lumière vous touche, ça tire. Sous les plateformes, elle n'arrive pas."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:361
+msgid "탄이 발판에 막힙니다. 옆으로 나와서 쏘십시오."
+msgstr "La plateforme arrête vos balles. Décalez-vous sur le côté et tirez."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:361
+msgid "탄이 발판에 막혀요. 옆으로 나와서 쏘세요."
+msgstr "Vos balles tapent dans la plateforme. Mettez-vous sur le côté pour tirer."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:379
+msgid "케이블이 뽑혔습니다. 이제 이 장치로 저 팔을 치겠습니다."
+msgstr "Câble arraché. Je vais frapper ce bras avec cette machine."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:379
+msgid "케이블이 뽑혔어요. 이제 이 장치로 저 팔을 칠게요."
+msgstr "Le câble est sorti. À moi de frapper ce bras avec cette machine."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:387
+msgid "약속대로 저는 포탑에 손대지 않았습니다."
+msgstr "Comme promis, je n'ai pas touché à la tourelle."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:387
+msgid "약속대로 저는 포탑에 손대지 않았어요."
+msgstr "J'ai tenu parole. La tourelle, je n'y ai pas touché."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:389
+msgid "약속대로 저는 열차에 손대지 않았습니다."
+msgstr "Comme promis, je n'ai pas touché au train."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:389
+msgid "약속대로 저는 열차에 손대지 않았어요."
+msgstr "J'ai tenu parole. Le train, je n'y ai pas touché."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:419
+msgid "어서 오세요, 요원. 이곳 장치는 모두 제 케이블에 이어져 있습니다."
+msgstr "Bienvenue, Agent. Ici, toutes les machines sont reliées à mes câbles."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:486
+msgid "하나씩은 금방 배우시네요. 그럼 둘씩 움직여 보겠습니다."
+msgstr "Une par une, vous apprenez vite. Je vais donc essayer de les bouger deux par deux."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:558
+msgid "방금 그 화면, 익숙하시죠. 제가 그렸습니다."
+msgstr "Cet écran, à l'instant, vous est familier. C'est moi qui l'ai dessiné."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:563
+msgid "발판은 제가 선으로 표시했습니다. 조준은 맡기고 쏘기만 하십시오."
+msgstr "J'ai tracé le contour des plateformes. Laissez-moi viser et contentez-vous de tirer."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:563
+msgid "발판은 제가 선으로 표시했어요. 조준은 맡기고 쏘기만 하세요."
+msgstr "Je vous ai dessiné les plateformes. Je m'occupe de viser, vous n'avez qu'à tirer."
 
 #: maps/MapsElectrical.gd:55
 msgid "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오."
@@ -5603,7 +5743,7 @@ msgstr "J'éteins les lumières."
 msgid "불을 끌게요."
 msgstr "Je coupe les lumières."
 
-#: maps/MapsHazard.gd:237
+#: maps/MapsHazard.gd:226
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Le levier de la porte est sur cette plateforme. Montez l'actionner."
 
@@ -6390,31 +6530,31 @@ msgstr "Atteindre la sortie en %d secondes / Coup reçu : -%d secondes"
 msgid "타이머 초과"
 msgstr "Temps écoulé"
 
-#: stage/StageClear.gd:126
+#: stage/StageClear.gd:123
 msgid "통신 돌아왔습니다. 혼자서 빠져나오셨네요."
 msgstr "Liaison rétablie. Vous avez réussi sans mon aide."
 
-#: stage/StageClear.gd:126
+#: stage/StageClear.gd:123
 msgid "통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요."
 msgstr "La liaison est revenue. Vous vous en sortez bien sans moi. Je vais quand même continuer à parler."
 
-#: stage/StageClear.gd:143
+#: stage/StageClear.gd:140
 msgid "출구에 닿았습니다. F1 패널에서 계속할 수 있습니다."
 msgstr "Sortie atteinte. Vous pouvez continuer depuis le panneau F1."
 
-#: stage/StageClear.gd:143 stage/StageClear.gd:546
+#: stage/StageClear.gd:140 stage/StageClear.gd:543
 msgid "연습장"
 msgstr "Terrain d'entraînement"
 
-#: stage/StageClear.gd:331
+#: stage/StageClear.gd:328
 msgid "한 발도 안 쏘고 지나오셨습니다. 탄약 기록이 깨끗합니다."
 msgstr "Vous avez traversé le secteur sans un seul tir. Le relevé de munitions est vierge."
 
-#: stage/StageClear.gd:331
+#: stage/StageClear.gd:328
 msgid "한 발도 안 쏘고 지나왔네요. 보고서에 쓸 게 없어졌어요."
 msgstr "Tout ça sans un seul tir. Je n'ai plus rien à mettre dans mon rapport."
 
-#: stage/StageClear.gd:379
+#: stage/StageClear.gd:376
 msgid ""
 "도전 완수\n"
 "보상 추가"
@@ -6422,31 +6562,31 @@ msgstr ""
 "Défi réussi\n"
 "Récompense ajoutée"
 
-#: stage/StageClear.gd:385
+#: stage/StageClear.gd:382
 msgid "한 번도 맞지 않음  +150"
 msgstr "Aucun coup reçu  +150"
 
-#: stage/StageClear.gd:387
+#: stage/StageClear.gd:384
 msgid "경비 모두 처치  +150"
 msgstr "Tous les gardes abattus  +150"
 
-#: stage/StageClear.gd:396
+#: stage/StageClear.gd:393
 msgid "이번 구역에서 한 대도 안 맞으셨습니다."
 msgstr "Vous n'avez pas reçu un seul coup dans ce secteur."
 
-#: stage/StageClear.gd:396
+#: stage/StageClear.gd:393
 msgid "한 대도 안 맞았네요. 제가 할 말이 없는데요."
 msgstr "Pas un seul coup reçu. Là, je ne sais plus quoi dire."
 
-#: stage/StageClear.gd:399
+#: stage/StageClear.gd:396
 msgid "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다."
 msgstr "Tous les gardes du secteur sont hors de combat. Il n'y a plus d'ennemis derrière nous."
 
-#: stage/StageClear.gd:399
+#: stage/StageClear.gd:396
 msgid "경비를 전부 정리했네요. 뒤는 안 봐도 되겠어요."
 msgstr "Plus un garde debout dans le secteur. On n'aura pas besoin de surveiller nos arrières."
 
-#: stage/StageClear.gd:546
+#: stage/StageClear.gd:543
 msgid "출구에 닿았습니다. 패널에서 다음 설정을 고르세요."
 msgstr "Sortie atteinte. Choisissez les réglages suivants dans le panneau."
 

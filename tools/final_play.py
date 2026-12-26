@@ -69,8 +69,27 @@ def _play(a: argparse.Namespace, jobs: list[tuple[str, int, str, int]]) -> list[
         return list(ex.map(one, jobs))
 
 
+def _games(logs: list[str]) -> list[list[tuple[float, ...]]]:
+    return [g for g in ([tuple(map(float, m.groups())) for m in ROW.finditer(log)] for log in logs) if g]
+
+
+def _goals(logs: dict[str, list[str]]) -> int:
+    """본편에서 바라는 세기. 보통의 판은 3분에서 4분 반에 끝나고, 첫째 장에서 장치를 넷 넘게 빼앗고, 총은 체력의 3분의 1에서 절반을 깎는다. 가장 센 판도 첫째 장에서 장치를 셋은 빼앗는다."""
+    usual, strong = _games(logs["usual"]), _games(logs["strong"])
+    secs = sum(r[0] for g in usual for r in g) / max(1, len(usual))
+    first = sum(g[0][3] for g in usual) / max(1, len(usual))
+    gun = sum(r[4] for g in usual for r in g) / max(1.0, sum(r[5] for g in usual for r in g)) * 100.0
+    least = min((g[0][3] for g in strong), default=0.0)
+    bad = 0
+    for ok, say in ((180.0 <= secs <= 270.0, f"보통의 판은 3분에서 4분 반에 끝난다 ({secs:.0f}초)"), (first > 4.0, f"보통의 판은 첫째 장에서 장치를 넷 넘게 빼앗는다 (평균 {first:.1f})"),
+                    (33.0 <= gun <= 50.0, f"총이 깎은 몫은 3분의 1에서 절반 사이이다 ({gun:.0f}%)"), (least >= 3.0, f"센 판도 첫째 장에서 장치를 셋은 빼앗는다 (가장 적을 때 {least:.0f})")):
+        print("PASS" if ok else "FAIL", say)
+        bad += not ok
+    return bad
+
+
 def _table(name: str, logs: list[str]) -> None:
-    games = [g for g in ([tuple(map(float, m.groups())) for m in ROW.finditer(log)] for log in logs) if g]
+    games = _games(logs)
     if not games:
         return
     print(f"{name}:")
@@ -109,6 +128,7 @@ def _check(a: argparse.Namespace) -> int:
         bad += not good
     for k, b, h in sets:
         _table(f"{k} {BUILDS[b]}{['', ', 맡긴 장치', ', 끊은 장치'][h]}", [log for j, log in zip(jobs, logs) if j[0] == k and j[2:] == (b, h)])
+    bad += _goals({b: [log for j, log in zip(jobs, logs) if j[0] == "reads" and j[2] == b] for b in ("usual", "strong")})
     return 1 if bad else 0
 
 
