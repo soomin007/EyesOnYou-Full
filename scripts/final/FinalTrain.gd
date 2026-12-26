@@ -121,13 +121,16 @@ func ready_to_bite() -> bool:
 	return not running and not stage.track_blocked(hand)
 
 func grab() -> Vector2:
-	return Vector2(640.0 + 190.0 * float(side), FinalStage.FLOOR)
+	return Vector2(640.0 + 236.0 * float(side), FinalStage.FLOOR)
 
-# VEIL 의 열차는 손이 짚은 자리의 반대쪽에서 온다.
-func turn_on_hand(h: FinalHand) -> void:
+func mend_at() -> Vector2:
+	return Vector2(640.0 + 264.0 * float(side), FinalStage.FLOOR - 6.0)
+
+# VEIL 의 열차는 신호함의 반대쪽 터널에서 온다. 선로에 떨어진 플러그를 집는 동안 방을 가로질러 달려든다.
+func turn_on_hand(_h: FinalHand) -> void:
 	var dir: float = float(side)
 	_send(dir, true)
-	bite = absf(h.global_position.x - 46.0 * dir - front) / RUN
+	bite = absf(mend_at().x - 46.0 * dir - front) / RUN
 
 func land(h: FinalHand) -> void:
 	Fx.spark_shower(stage.host, h.palm(), 2.0)

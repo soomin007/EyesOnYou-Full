@@ -13,6 +13,7 @@ const BITE: int = 28                     # 빼앗긴 장치에 맞았을 때. �
 const CUTS: Array[int] = [2, 3]          # 장마다 플러그를 뽑는 데 드는 총알
 const PLANT: Array[float] = [1.05, 0.8]  # 장마다 손이 바닥을 짚고 있는 시간
 const MERCY: float = 0.9                 # 요원이 맞은 다음 새 일을 시작하지 않는 시간. 날아가는 동안 잇달아 맞지 않게 한다
+const BRISK: float = 1.2                 # 팔이 발판의 뒤로 돌아서 다니는 만큼 일과 일 사이를 당겨, 싸움의 박자를 지킨다
 const PERCH: float = 0.9                 # 둘째 장에서 장치가 도는 동안 가운데 발판에 이만큼 머물면 남는 손이 내려친다
 
 const OPENING: Array = [
@@ -127,8 +128,8 @@ func _physics_process(delta: float) -> void:
 	_rouse(delta)
 	if late:
 		return
-	_wait -= delta
-	if _wait > 0.0 or head.act != FinalHead.Act.HOVER or GameState.is_dead():
+	_wait -= delta * BRISK
+	if _wait > _early() or head.act != FinalHead.Act.HOVER or GameState.is_dead():
 		return
 	for w in stage.works:                     # 열차가 비키기를 기다리는 추처럼, 제때보다 늦게 끝나는 장치가 있다
 		if w.st in [FinalWork.S.PULSE, FinalWork.S.ACT]:
@@ -171,6 +172,11 @@ func _hand() -> FinalHand:
 	if hands[near].idle():
 		return hands[near]
 	return hands[1 - near] if hands[1 - near].idle() else null
+
+# 다음 일을 맡을 팔이 먼 데 있으면 그만큼 일찍 떠나보낸다. 치는 박자가 팔이 오는 길이만큼 늘어지지 않는다.
+func _early() -> float:
+	var h: FinalHand = null if _cues.is_empty() else _hand()
+	return h.lag(str((_cues[0] as Array)[0])) if h != null and stage.work_of(str((_cues[0] as Array)[0])) == null else 0.0
 
 # 낱말 하나를 한다. 아직 할 수 없으면 false 를 주고 다음 프레임에 다시 묻는다.
 func _play(cue: Array) -> bool:

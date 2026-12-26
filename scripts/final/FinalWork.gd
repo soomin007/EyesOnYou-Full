@@ -13,6 +13,7 @@ extends Node2D
 enum S { REST, PULSE, ACT, EASE, TAKEN, STRIKE }
 
 const FLOW: float = 0.55                 # 잡아챈 집게에서 플러그까지 빛이 흐르는 시간. 이때부터 플러그가 맞는다
+const SHOWN: float = 0.62                # 집게가 플러그를 집은 뒤 장치에 맞기까지의 가장 짧은 시간
 const VIOLET: Color = Color(0.72, 0.42, 1.0)
 const CYAN: Color = Color(0.40, 0.88, 1.0)
 
@@ -70,9 +71,17 @@ func wane(_delta: float) -> void:
 func settle(_delta: float) -> void:
 	pass
 
-# 되찾으려는 손이 짚을 자리.
+# 뽑힌 플러그를 집으려는 집게가 내려설 자리.
 func grab() -> Vector2:
 	return Vector2(640.0, FinalStage.FLOOR)
+
+# 뽑힌 플러그가 떨어져 눕는 자리. 집게가 grab 에 내려서면 바깥쪽 갈고리에 닿는다.
+func lies_at() -> Vector2:
+	return grab() + Vector2(FinalHand.PLUG.x * float(side), 0.0)
+
+# 집은 플러그를 도로 꽂으려고 집게가 내미는 자리. 여기까지 가기 전에 장치가 친다.
+func mend_at() -> Vector2:
+	return grab()
 
 # 이어받은 장치가 손을 치기 시작한다. bite 초 뒤에 land 가 불린다.
 func turn_on_hand(_h: FinalHand) -> void:
@@ -190,6 +199,8 @@ func _physics_process(delta: float) -> void:
 			wane(delta)
 			if not _bitten and t >= bite:
 				_bitten = true
+				if wire != null:
+					wire.reel(-7.0 * float(side))
 				land(hand)
 				stage.boss.bitten(hand, self)
 			if t >= bite + after:
@@ -199,9 +210,9 @@ func _physics_process(delta: float) -> void:
 func ready_to_go() -> bool:
 	return true
 
-# 손이 쥐었을 때 장치가 칠 채비가 되었는가. 바닥에서 쥐는 장치는 달리는 열차가 다 지나간 다음에 친다.
+# 손이 쥐었을 때 장치가 칠 채비가 되었는가. 플러그를 집어 장치 쪽으로 내미는 것이 보인 다음에 친다. 바닥에서 쥐는 장치는 달리는 열차가 다 지나간 다음에 친다.
 func ready_to_bite() -> bool:
-	return not stage.train.running or grab().y <= FinalTrain.ROOF
+	return hand.t >= SHOWN - bite and (not stage.train.running or grab().y <= FinalTrain.ROOF)
 
 func _on_jolt() -> void:
 	if wire != null:
@@ -215,8 +226,7 @@ func _on_cut() -> void:
 	st = S.TAKEN
 	t = 0.0
 	if wire != null:
-		wire.cut(signf(ring_of(side).x - stage.feet().x))
-		wire = null
+		wire.cut(signf(ring_of(side).x - stage.feet().x), self)
 	stage.on_cut(self)
 
 # 보스가 케이블을 놓았다. 장치는 하던 일을 마치고 쉰다.

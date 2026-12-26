@@ -116,7 +116,10 @@ func wane(delta: float) -> void:
 		lean[_i()] = lerp_angle(lean[_i()], 0.35, 1.0 - exp(-4.0 * delta))
 
 func grab() -> Vector2:
-	return Vector2(640.0 + 500.0 * float(side), FinalStage.TOP + 22.0)
+	return Vector2(640.0 + 488.0 * float(side), FinalStage.HIGH)
+
+func mend_at() -> Vector2:
+	return Vector2(640.0 + 494.0 * float(side), FinalStage.HIGH - 60.0)
 
 func turn_on_hand(h: FinalHand) -> void:
 	_strafe(side, h.palm(), bite + 0.35)
