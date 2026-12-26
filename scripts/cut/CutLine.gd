@@ -622,10 +622,10 @@ func _shine(_delta: float) -> void:
 
 func _let_drop(p: Player) -> void:
 	for d: Array in _drops.duplicate():
-		var e: Enemy = d[0]
-		if not is_instance_valid(e) or e.dead:
+		if not is_instance_valid(d[0]) or (d[0] as Enemy).dead:      # 이미 치워진 것은 Enemy 로 받는 것만으로도 오류가 난다
 			_drops.erase(d)
 			continue
+		var e: Enemy = d[0]
 		if e.global_position.x - p.global_position.x < train.v * 0.45 + float(d[1]):
 			_drops.erase(d)
 			e.post = false

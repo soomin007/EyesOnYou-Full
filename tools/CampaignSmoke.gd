@@ -6,7 +6,7 @@ extends Node
 #
 # 실행: python tools/campaign.py [--cases destroy_lo,story_hi,...] [--lang en]. 전체 검사(tools/qa.py)에도 들어 있다.
 # 환경: CAMP_CASE=<갈래>. 결말의 이름(extract_hi 부터 leave_lo 까지와 truth)이면 그 결말을 보러 간다. story_hi 와 story_lo 는 스토리 모드다.
-#       _hi 는 VEIL이 권한 길을 늘 따르고 _lo 는 늘 마다한다. 끝에 나온 결말이 보러 간 것과 다르면 떨어진다.
+#       _hi 는 VEIL이 권한 길을 늘 따르고 장치를 맡기며, _lo 는 늘 마다하고 VEIL의 접속함을 끊는다. 끝에 나온 결말이 보러 간 것과 다르면 떨어진다.
 #       CAMP_WALL=<실제 시간 제한(초)>,
 #       CAMP_CASE=tour 와 CAMP_TOUR=<맵,맵,...> 이면 갈림길에서 그 맵들을 차례로 골라 전부 지나간다,
 #       CAMP_LOG=<틱> 이면 그만큼마다 요원의 자리를 적는다(어디서 막히는지 볼 때).
@@ -170,7 +170,7 @@ func _on_stage(sc: Node) -> void:
 	GameState.player_hp = GameState.player_max_hp
 	p.set("clear_protect", true)
 	if _tick % 12 == 0:
-		_hurt_all()
+		_hurt_all(p.global_position)
 	# 마지막 보스는 요원이 다가가 그려 낸 벽을 쏴 찢어야 모습을 드러낸다.
 	for b in _veils():
 		var at: Vector2 = (b as Node2D).global_position
@@ -179,6 +179,8 @@ func _on_stage(sc: Node) -> void:
 	if bool(sc.get("goal_reached")) or _boss_here():
 		return
 	var goal: Vector2 = sc.get("_goal_pos")
+	if sc.get("hall") is CutLine and _ride(p, sc.get("hall") as CutLine):
+		return
 	if GameState.current_route_id == "route_hidden":
 		# 숨은 방. 첫 단말기를 켜 놓고, 말이 끝나기 전에 두 번째 단말기 앞에 먼저 가서 기다린다.
 		var ar: Object = sc.get("archive")
@@ -221,6 +223,29 @@ func _on_stage(sc: Node) -> void:
 	p.global_position = to
 	p.set("velocity", Vector2.ZERO)
 
+# 지하철의 선로. 하역장의 셔터는 열차가 들이받아야 부서지므로 날아서는 넘지 못한다. 신호기 앞의 지붕보다 높은 자리에서 열차를 기다렸다가 지붕에 타고, 열차가 다 설 때까지 내리지 않는다.
+func _ride(p: Node2D, line: CutLine) -> bool:
+	var t: CutTrain = line.train
+	if OS.get_environment("CAMP_LOG") != "" and _tick % int(OS.get_environment("CAMP_LOG")) == 0:
+		print("[CAMP] 열차 %s %d 요원 %s 탐=%s 단계 %d" % [t.phase() if t != null else "없음", int(t.x) if t != null else 0, str(p.global_position.round()), str(t.aboard) if t != null else "", line.part])
+	if t == null or t.phase() == "DONE" or line.part > CutLine.SMASHED:
+		if not case_id.ends_with("_lo") or line.relay == null or line.relay.box.done or p.global_position.x < CutLine.RELAY.x - 200.0:
+			return false
+		_held = 0                                # VEIL의 접속함이 끊길 때까지 그 앞에서 기다린다
+		p.set("velocity", Vector2.ZERO)
+		return true
+	_held = 0
+	if t.phase() in ["WAIT", "RIDE", "GRAB", "HALT"]:
+		if not t.aboard and absf(p.global_position.x - t.x) > 200.0:      # 한 번 올려놓고, 내려앉는 것은 제 무게에 맡긴다
+			p.global_position = Vector2(t.x, t.roof() - 24.0)
+			p.set("velocity", Vector2.ZERO)
+		elif t.phase() == "GRAB":                # 열차가 붙잡히면 지붕 앞쪽으로 가야 접속함이 총알에 닿는다
+			p.global_position.x = move_toward(p.global_position.x, t.front() - 60.0, STEP * 0.3)
+		return true
+	p.global_position = p.global_position.move_toward(Vector2(CutLine.CALL.x - 160.0, 110.0), STEP)      # 지붕보다 낮으면 열차가 요원 뒤에 서서 기다린다
+	p.set("velocity", Vector2.ZERO)
+	return true
+
 func _boss_here() -> bool:
 	return get_tree().get_nodes_in_group("boss").size() > 0 or _veils().size() > 0
 
@@ -228,13 +253,16 @@ func _boss_here() -> bool:
 func _veils() -> Array:
 	return get_tree().get_nodes_in_group("boss_hittable").filter(func(n: Node) -> bool: return n is FalseVeil)
 
-func _hurt_all() -> void:
+# 접속함만은 총알이 닿는 거리에서 친다. 방에 들어서자마자 멀리 있는 것까지 끊으면 하역장의 접속함이 먼저 끊겨서 열차가 가야 할 차례가 뒤섞인다.
+func _hurt_all(from: Vector2) -> void:
 	var done: Dictionary = {}
 	for w in get_tree().get_nodes_in_group("drawn_wall"):
 		w.call("hit_by_bullet")
 	for g in ["enemy", "boss", "boss_hittable"]:
 		for n in get_tree().get_nodes_in_group(g):
 			if done.has(n) or not n.has_method("take_damage") or n.is_queued_for_deletion() or n is NightLamp:
+				continue
+			if n is CutBox and ((n as CutBox).veils and not case_id.ends_with("_lo") or (n as Node2D).global_position.distance_to(from) > 495.0):
 				continue
 			done[n] = true
 			var hard: bool = n.is_in_group("boss") or n.is_in_group("boss_hittable")
