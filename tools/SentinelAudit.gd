@@ -364,6 +364,7 @@ class _RunState extends RefCounted:
 	var floor_hold_max: float = 0.0
 	var floor_hold_viol: int = 0
 	var purge_wait_t: float = 0.0
+	var purge_reach: int = 0              # 열 방출의 틱이 봇의 몸에 닿은 수. 폭탄이나 불을 맞은 무적에 가려진 것까지 센다
 	var purge_deadlock: int = 0
 	var probe_t: float = 0.0
 	var probe_n: int = 0
@@ -600,7 +601,8 @@ func _attribute_source(st: _RunState) -> String:
 	# 급습 슬램 · 돌입/체류 상태에서 반경 안.
 	if boss_ok:
 		var sw: int = int(boss.get("_sweep_state"))
-		if (sw == 6 or sw == 7 or st.lunge_slam_frame == Engine.get_physics_frames()) and bpos.distance_to(pos) <= 140.0:
+		# 내리꽂히는 망치가 먼저 닿는 수도 있다. 그 무적 동안 바닥을 찍으므로 아픈 것은 한 번이다
+		if (sw == 6 or sw == 7 or st.lunge_slam_frame == Engine.get_physics_frames()) and (bpos.distance_to(pos) <= 140.0 or boss.call("_overlaps", pos) == true):
 			return "lunge"
 	# 폭탄 · 이 프레임에 터진(exploded) Bomb이 반경 안 · 소유자로 보스/증원 분기.
 	if stage != null and is_instance_valid(stage):
@@ -633,7 +635,7 @@ func _attribute_source(st: _RunState) -> String:
 	if boss_ok and _purge_hit_geometry(boss, pos):
 		return "purge"
 	if boss_ok:
-		if bpos.distance_to(pos) < 52.0:
+		if boss.call("_overlaps", pos) == true:
 			return "touch"
 		var minions: Array = boss.get("summoned_minions") if boss.get("summoned_minions") is Array else []
 		for m in minions:
@@ -901,12 +903,14 @@ func _poll_frame(st: _RunState, dt: float, stage: Node, boss: Node, p: Node, bot
 		st.fallback["detonated"] = true
 		_note_detonation(st)
 	st.prev_sd_active = sd_active
+	if p != null and _purge_hit_geometry(boss, (p as Node2D).global_position):
+		st.purge_reach += 1
 	# ── floor_hold 불변식 ──
 	var fh_v: Variant = boss.get("floor_hold_t")
 	if fh_v != null:
 		var fh: float = float(fh_v)
 		st.floor_hold_max = maxf(st.floor_hold_max, fh)
-		if fh > 0.0 and not (sw == 2 or sw == 4 or sw == 7 or sw == 8):
+		if fh > 0.0 and not (sw == 2 or sw == 4 or sw == 6 or sw == 7 or sw == 8):      # 팔에도 판정이 생겨 내리꽂히는 동안(6)에도 맞는다
 			st.floor_hold_viol += 1
 	var fhm_v: Variant = boss.get("floor_hold_max")
 	if fhm_v != null:
@@ -2049,6 +2053,10 @@ func _audit_stand(b: Dictionary) -> void:
 	for s in STAND_SRC_REQUIRED:
 		var k: String = s
 		if int(src[k]) >= 1:
+			continue
+		# 1초마다 불을 밟고 있으면 그 무적에 열 방출이 통째로 가려지기도 한다. 몸에 닿았는지를 본다
+		if k == "purge" and st.purge_reach > 0:
+			_info("PASS %s.stand.src.purge 틱 %d번이 닿았으나 다른 피해의 무적에 가렸다" % [label, st.purge_reach])
 			continue
 		var g: Dictionary = gates.get(k, {})
 		if not g.is_empty() and float(g["have"]) < float(g["need"]):

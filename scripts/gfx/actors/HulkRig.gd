@@ -5,7 +5,7 @@ extends ActorRig
 # 3D 로 구운 조각(tools/bake/Hulk.gd)을 관절로 이어 움직인다. 그림이 오지 않았으면 예전 몸(SentinelRig)이 대신한다.
 #
 # 팔이 곧 상태다. 가슴 앞에 모으면 맞지 않는 때, 축 늘어지면 멈춘 때(때릴 때), 뒤로 당기면 돌진하기 직전, 머리 위로 들면 내리찍기 직전이다.
-# 맞는 몸(95x68)은 몸통이고 팔에는 판정이 없다. 그래서 돌진할 때는 망치를 가슴 앞에 접어 그 앞면이 닿는 거리(68px)쯤에 오게 한다.
+# 맞는 몸은 몸통(95x68)과 두 망치와 아래팔의 통이다. 팔의 상자는 그려진 관절에서 그때그때 가져온다(arms). 총알이 맞는 자리와 요원이 다치는 자리가 같다.
 # 페이즈가 바뀌면 갑옷이 떨어져 나가 바닥에 구르고, 속불과 눈이 더 뜨거운 색이 된다.
 #
 # 조각의 앞은 -x 다. 오른쪽을 볼 때는 전체를 뒤집는다.
@@ -18,6 +18,9 @@ const GRIP: float = 18.0                    # 통의 끝에서 망치 가운데�
 const FACE: float = 34.0                    # 망치 가운데에서 앞면의 이빨 끝까지
 const SOLE: float = 46.0                    # 망치 앞면의 반너비. 팔이 비스듬하면 모서리가 가운데보다 한참 낮다
 const SHAFT: float = 74.0                   # 쇠봉의 위 끝에서 망치 가운데까지
+# 망치와 아래팔의 통에서 맞는 상자. 그려진 바깥선의 8할쯤이고, 조각의 관절이 원점이다
+const HIT_HEAD := Rect2(-31.0, -13.0, 62.0, 38.0)
+const HIT_TUBE := Rect2(-20.0, -18.0, 40.0, 66.0)
 const NEAR_AT := Vector2(5.2, -38.0)
 const FAR_AT := Vector2(-35.8, -38.0)
 const NECK_AT := Vector2(-48.0, -6.0)
@@ -317,7 +320,8 @@ func _sway(goal: PackedFloat32Array, ahead: float) -> void:
 		goal[6] += 5.0 * sin(clock * 2.1)
 		goal[7] += 4.0 * sin(clock * 2.1 - 0.6)
 
-# 망치가 바닥 밑으로 들어가지 않게 한다. 쇠봉을 먼저 넣고, 그래도 길면 팔꿈치를 앞으로 벌린다
+# 망치가 바닥 밑으로 들어가지 않게 한다. 쇠봉을 먼저 넣고, 그래도 길면 팔꿈치를 앞으로 벌린다.
+# 돌진하는 동안에는 팔꿈치를 등 뒤로 더 치켜들고 망치를 가슴 앞에 눕혀 둔다. 앞으로 벌리면 두 팔이 바닥을 뚫고 늘어진 채 달려온다.
 func _reach(goal: PackedFloat32Array, dt: float) -> void:
 	_gap_t -= dt
 	if _gap_t <= 0.0 and is_inside_tree():
@@ -328,6 +332,7 @@ func _reach(goal: PackedFloat32Array, dt: float) -> void:
 		return
 	var low: float = maxf(_gap, 42.0)
 	goal[8] = maxf(goal[8], clampf((78.0 - low) / FOLD, 0.0, 1.0))
+	var tight: bool = _act == "ram" or _act == "coil"
 	for k in [0, 3]:
 		var at: Vector2 = NEAR_AT if k == 0 else FAR_AT
 		var big: float = NEAR_BIG if k == 0 else FAR_BIG
@@ -335,7 +340,11 @@ func _reach(goal: PackedFloat32Array, dt: float) -> void:
 			var over: float = _foot(at, goal[k], goal[k + 1], goal[k + 2], big, goal[6]) - low
 			if over <= 0.5:
 				break
-			if goal[k + 2] > -4.0:
+			if tight:
+				goal[k] = maxf(goal[k] - 5.0, -104.0)
+				goal[k + 1] = move_toward(goal[k + 1], 94.0 + goal[6], 5.0)
+				goal[k + 2] = minf(goal[k + 2] + 3.0, 24.0)
+			elif goal[k + 2] > -4.0:
 				goal[k + 2] = maxf(-4.0, goal[k + 2] - over / big)
 			else:
 				goal[k] = minf(goal[k] + 7.0, 150.0)
@@ -490,6 +499,19 @@ func _arm(a: Array[Node2D], at: Vector2, up: float, fore: float, out: float, big
 	a[2].transform = Transform2D(w, size, 0.0, el)
 	a[3].transform = Transform2D(w, size, 0.0, hit)
 	a[4].transform = Transform2D(-0.10 * clampf(sin(u), -1.0, 1.0), size, 0.0, at)
+
+# 두 팔에서 맞는 상자들. 주인의 자리에서 잰 [가운데, 도는 각도, 크기] 이다. 그려진 조각의 자리를 그대로 옮기므로 그림과 판정이 어긋나지 않는다
+func arms() -> Array[Array]:
+	var out: Array[Array] = []
+	if _gone or _near.is_empty():
+		return out
+	var body: Transform2D = transform * _yaw.transform * _hull.transform
+	for e in [[_near[3], HIT_HEAD], [_near[2], HIT_TUBE], [_far[3], HIT_HEAD], [_far[2], HIT_TUBE]]:
+		var box: Rect2 = e[1]
+		var at: Transform2D = body * (e[0] as Node2D).transform
+		var along: Vector2 = at.basis_xform(Vector2.DOWN)
+		out.append([at * box.get_center(), along.angle() - PI * 0.5, box.size * Vector2(at.basis_xform(Vector2.RIGHT).length(), along.length())])
+	return out
 
 # ── 불과 빛 ───────────────────────────────────────────────
 
