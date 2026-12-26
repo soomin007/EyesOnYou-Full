@@ -1616,7 +1616,7 @@ func _side_trip_case() -> void:
 	GameState.start_main_game()
 	GameState.seen_enemies = ["patrol"]
 	GameState.current_stage = 3       # 막의 첫 방이라, 새로 들어가면 체력이 가득 찬다
-	GameState.route_history = ["route_back_alley", "route_rooftops", "route_subway"]
+	GameState.route_history = ["route_back_alley", "route_perimeter", "route_subway"]
 	GameState.player_level = 5
 	GameState.replaying = true        # 크레딧에서 "다시 플레이하기"로 시작한 판. 결말 미리보기를 나올 때 꺼진다
 	for id in ["dash", "fire_boost", "fire_boost"]:
@@ -3660,12 +3660,12 @@ func _route_mix_case() -> void:
 	var missed: Dictionary = {}        # 그 가운데 다른 방이 남아 있던 횟수
 	var broken: Array = []
 	var dark: Array = []
+	var train: Array = []              # 막 1 은 누구나 폐쇄 지하철로 끝난다
 	GameState.start_main_game()
 	for run in RUNS:
 		seed(run)
 		GameState.route_history = []
 		GameState.current_route_id = ""
-		var owed: Array = []           # 높이가 맞지 않아 이번 지도에서 빠진 보장된 방. 다음 지도에는 들어야 한다
 		var shown: bool = false
 		for s in GameState.TOTAL_STAGES:
 			GameState.current_stage = s
@@ -3674,20 +3674,20 @@ func _route_mix_case() -> void:
 			for q in RouteData.ALL_ROUTES:
 				var room: Dictionary = q
 				var id: String = str(room["id"])
-				var due: bool = s in (room.get("guaranteed_in_stages", []) as Array) or owed.has(id)
-				if due and not id in GameState.route_history and not id in ids:
-					if not owed.has(id) and RouteData._elev_jump(RouteData._route_elev(GameState.current_route_id), RouteData._route_elev_of(room)):
-						owed.append(id)
-						continue
+				var due: bool = s in (room.get("guaranteed_in_stages", []) as Array)
+				var apart: bool = RouteData._elev_jump(RouteData._route_elev(GameState.current_route_id), RouteData._route_elev_of(room))
+				if due and not apart and not id in GameState.route_history and not id in ids:
 					broken.append("STAGE %d 보장된 %s 빠짐" % [s + 1, id])
-				owed.erase(id)
 				if ids.count(id) > 1:
 					broken.append("STAGE %d %s 두 번" % [s + 1, id])
 			var unlit: Array = ids.filter(func(id: String) -> bool: return MapData.is_dark(id))
 			shown = shown or (GameState.act_for_stage(s) == 0 and not unlit.is_empty())
-			if GameState.act_for_stage(s) == 1 and not shown:
+			if s == 3 and not shown and str(GameState.route_history[0]) == "route_back_alley":
 				dark.append("%d번째 판의 막 1에 어두운 길이 없음" % run)
-				shown = true
+			if (s == 2) != ids.has("route_subway") or (s == 2 and ids.size() != 1):
+				train.append("%d번째 판의 STAGE %d %s" % [run, s + 1, ids])
+			if s == 1 and ids.size() != 3:
+				train.append("%d번째 판의 STAGE 2 후보가 %d곳" % [run, ids.size()])
 			if not unlit.is_empty() and unlit.size() == ids.size():
 				dark.append("STAGE %d 어두운 길만 있음" % [s + 1])
 			var next: String = str(ids[randi() % ids.size()])
@@ -3715,7 +3715,8 @@ func _route_mix_case() -> void:
 			rates.append("STAGE %d %.1f%%" % [s + 1, 100.0 * float(same[s]) / float(RUNS)])
 	_check("다른 방이 남아 있으면 후보 셋의 위험과 보상이 모두 같지 않다", missed.is_empty(), "셋이 같았던 비율: %s" % (", ".join(rates) if not rates.is_empty() else "없음"))
 	_check("보장된 방은 빠지지 않고 같은 방이 두 번 나오지 않는다", broken.is_empty(), str(broken.slice(0, 6)))
-	_check("막 1에서 어두운 길을 한 번은 보고, 어두운 길의 곁에는 밝은 길이 있다", dark.is_empty(), str(dark.slice(0, 6)))
+	_check("골목에서 시작하면 막 1에서 어두운 길을 한 번은 보고, 어두운 길의 곁에는 밝은 길이 있다", dark.is_empty(), str(dark.slice(0, 6)))
+	_check("막 1의 둘째에는 곁길 셋이 나오고, 셋째는 누구에게나 폐쇄 지하철이다", train.is_empty(), str(train.slice(0, 6)))
 	GameState.start_main_game()
 
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.

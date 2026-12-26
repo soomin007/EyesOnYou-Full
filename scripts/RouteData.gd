@@ -5,7 +5,7 @@ extends RefCounted
 #   min_stage / max_stage : 등장 가능 stage 범위 (양 끝 포함)
 #   available_stages       : 명시적 리스트 (있으면 우선, 없으면 min/max 사용)
 #   guaranteed_in_stages   : 해당 stage 풀 빌드 시 항상 포함되는 맵 (셔플 전 fix-slot). 맨 앞이라 지도가 열릴 때 골라져 있다.
-#                            앞 방과 높이가 맞지 않아 그 자리에서 빠졌으면(옥상 다음의 지하) 그다음 지도에 든다
+#                            앞 방과 높이가 맞지 않으면(옥상 다음의 지하) 빠진다
 #   hidden                 : VEIL 추천 대상에서 제외 (??? 전용)
 #
 # ─── 어투 밴드 스윕(2026-08-21 사용자 승인) ───
@@ -15,11 +15,11 @@ extends RefCounted
 #   warm 키는 warm 도달이 가능한 맵(스테이지 4+ 등장)에만 · 막1 전용 맵은 구조적으로 불가(trust 적립 속도).
 #
 # ─── 막 정체성 계약 (단일 소스 = docs/design/act_identity.md) · 새 맵 추가 시 지킬 것 ───
-#   막1(침투, s0~2) 팔레트 = **인간 경비만**(patrol/방패병/저격). 드론·자폭병·증기·포탑·레이저는 막2+ 전용.
-#     → 막2 진입의 "기계가 깨어난다" 문턱(첫 드론 반응, B-4)이 성립하려면 막1엔 기계 위협이 없어야 한다.
-#     (현재 막1 맵 8종 전부 drone/bomber [] · 누수 없음. 막1 맵에 drone/bomber 넣지 말 것.)
-#   막1 난이도 램프 = s0 안전(검증 오프너만) / s1 변형(risk≤2) / s2 고조(risk3 watchtower 등). 오프닝 막에
-#     risk3 스파이크 금지 · 새 막1 맵의 등장 stage는 이 램프에 맞춰 배치.
+#   막1(침투, s0~2) 팔레트 = 사람 경비(patrol/방패병/저격)와, 옛 VEIL 이 케이블로 조종하는 포탑과 열차와 등. 드론과 자폭병과 증기는 막2+ 전용.
+#     → 막2 진입의 "기계가 깨어난다" 문턱(첫 드론 반응, B-4)이 성립하려면 막1엔 스스로 움직이는 기계가 없어야 한다.
+#     (막1 맵 9종 모두 drone/bomber 없음. 막1 맵에 drone/bomber 넣지 말 것.)
+#   막1의 세 자리(docs/design/act1_spine.md, 2026-12-26) = s0 포탑을 처음 만나는 외곽 진입로나 외벽 옥상 / s1 곁길 여섯 가운데 셋 /
+#     s2 폐쇄 지하철 하나. 지하철의 끝에서 장치를 맡기거나 끊고, 그 열차로 시설에 들어간다. 그래서 새 막1 맵은 s1 에만 놓는다.
 #   막2(잠입, s3~5) 팔레트 = **기계·함정 도입**(드론/자폭병/증기/포탑/레이저). 위협의 장치화 = 막2 정체성.
 #     램프 = s3 도입(risk2, 기계 입문) / s4 전개(ward ??? 복선 보장) / s5 고조(risk3 substation·relay + blackout
 #     도전 보장). risk3 맵은 막2 첫 stage(s3) 금지 · 문턱 직후 스파이크 방지.
@@ -40,7 +40,7 @@ const ALL_ROUTES: Array = [
 		"risk": 1,
 		"reward_type": "recon",
 		"hidden": false,
-		"min_stage": 0, "max_stage": 1,
+		"min_stage": 0, "max_stage": 0,
 		# 첫 지도는 스토리 모드처럼 늘 이 길이 골라진 채로 열린다. 섞어 두었을 때는 읽지 않고 확인을 누른 사람의
 		# 절반이 첫 싸움을 저격수가 있는 옥상에서 했다.
 		"guaranteed_in_stages": [0],
@@ -57,7 +57,7 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"min_stage": 0, "max_stage": 1,
+		"min_stage": 0, "max_stage": 0,
 		"tags": ["원거리", "노출", "이동"],
 		"veil_comment": "바람이 세고 숨을 데가 적습니다. 저격수도 자리를 잡고 있습니다.",
 		"entry_comment": "출구는 옥상입니다. 위로만 가면 되니 길 걱정은 없습니다.",
@@ -70,8 +70,8 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		# 지상(rooftops) 직후 깊은 지하로 가는 게 어색해 stage 2 이후로 한정. 5막: 막1(0-2) 안에 유지.
-		"min_stage": 2, "max_stage": 2,
+		# 옥상 다음에는 높이가 맞지 않아 나오지 않는다(_elev_jump).
+		"min_stage": 1, "max_stage": 1,
 		"tags": ["근접전", "어두운_환경", "함정", "전투"],
 		"veil_comment": "입구 쪽은 어두워서 경비도 멀리 보지 못합니다. 더 내려가면 물이 찼다 빠졌다 합니다.",
 		"veil_comment_warm": "입구 쪽은 어두워서 경비도 멀리 보지 못해요. 더 내려가면 물이 찼다 빠졌다 합니다.",
@@ -86,8 +86,8 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		# 막1(외곽) 진입 bridge · 외벽 단계 안에서만. 막2부터는 내부 맵.
-		"min_stage": 1, "max_stage": 2,
+		# 막 1 의 마지막. 누구나 지나간다. 여기에서 맡기거나 끊은 장치가 판에 남고(GameState.held), 뺏은 열차로 시설에 들어간다.
+		"min_stage": 2, "max_stage": 2,
 		"tags": ["근접전", "함정", "전투"],
 		"veil_comment": "역은 닫혔는데 열차는 아직 다닙니다. 선로가 시설 안까지 이어져 있습니다.",
 		"veil_comment_warm": "역은 닫혔는데 열차는 아직 다녀요. 선로가 시설 안까지 이어져 있어요.",
@@ -121,9 +121,8 @@ const ALL_ROUTES: Array = [
 		"risk": 3,
 		"reward_type": "recon",
 		"hidden": false,
-		# 막1 고조(B-3 난이도 램프) · 막1 유일 risk3(저격 둥지 3). s2 전용으로 빼 오프닝 막 s1 스파이크 제거.
-		# act_identity.md §2-3: s0 안전 / s1 변형(risk≤2) / s2 고조(이 맵 = 막1 클라이맥스, 노출결).
-		"min_stage": 2, "max_stage": 2,
+		# 막 1 의 곁길 가운데 가장 어렵다. 위험 셋이라고 적혀 있고, 곁에는 늘 쉬운 길이 둘 있다.
+		"min_stage": 1, "max_stage": 1,
 		"tags": ["원거리", "전투", "노출"],
 		"veil_comment": "저격수가 많습니다. 조준선이 보이면 쏘기 전에 움직이십시오.",
 		"entry_comment": "꼭대기 관제실이 출구입니다. 위로 갈수록 저격수 눈에 잘 띕니다.",
@@ -312,9 +311,9 @@ const ALL_ROUTES: Array = [
 		"risk": 1,
 		"reward_type": "recon",
 		"hidden": false,
-		# 막 1 의 둘째와 셋째 스테이지에 나온다. 첫 스테이지는 걷고 뛰고 쏘는 것을 익히는 곳이라 두지 않는다.
-		"min_stage": 1, "max_stage": 2,
-		# 본편의 첫 어두운 방(docs/design/dark_rooms.md). 고르지 않아도 되지만 막 1에서 한 번은 보게 한다. 곁에는 늘 밝은 길이 있다.
+		# 첫 스테이지는 걷고 뛰고 쏘는 것을 익히는 곳이라 두지 않는다.
+		"min_stage": 1, "max_stage": 1,
+		# 본편의 첫 어두운 방(docs/design/dark_rooms.md). 골목에서 시작한 사람의 지도에는 늘 들고, 곁에는 밝은 길이 있다. 옥상에서는 이어지지 않는다.
 		"guaranteed_in_stages": [1],
 		"tags": ["우회", "근접전", "어두운_환경"],
 		"veil_comment": "불이 꺼져 있어서 경비도 멀리 보지 못합니다. 조용히 지나가야 하는 길입니다.",
@@ -365,7 +364,7 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"min_stage": 1, "max_stage": 2,
+		"min_stage": 1, "max_stage": 1,
 		"tags": ["근접전", "어두운_환경", "전투"],
 		"veil_comment": "건물이 아직도 조금씩 무너집니다. 바닥에 그림자가 보이면 피하십시오.",
 		"entry_comment": "철거하다 만 건물입니다. 안을 지나 뒷마당 끝까지 가면 출구입니다.",
@@ -378,7 +377,7 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
-		"min_stage": 1, "max_stage": 2,
+		"min_stage": 1, "max_stage": 1,
 		"tags": ["원거리", "노출", "전투"],
 		# EN: "When the water comes, the floor's dangerous. Up on the pipes, there are snipers. There's no good place
 		#      to stand still."
@@ -468,7 +467,7 @@ const ALL_ROUTES: Array = [
 		"risk": 2,
 		"reward_type": "recon",
 		"hidden": false,
-		"min_stage": 1, "max_stage": 2,
+		"min_stage": 1, "max_stage": 1,
 		"tags": ["우회", "이동"],
 		"veil_comment": "지금 있는 경비는 상대할 만합니다. 대신 불빛에 걸리면 경비가 더 옵니다.",
 		"entry_comment": "외벽을 따라 끝까지 가면 출구입니다. 망루에 저격수가 있으니 위도 보십시오.",
@@ -602,7 +601,7 @@ const ALL_ROUTES: Array = [
 # 사용자 의도: 비상탈출로는 보스 잡고 나가는 길.
 const STORY_SCHEDULE: Dictionary = {
 	0: ["route_back_alley", "route_rooftops"],
-	1: ["route_subway", "route_watchtower"],
+	1: ["route_subway"],
 	# 셋째 스테이지에서 VEIL 의 화면이 무너지기 시작한다. 격리 병동은 이야기의 복선이라 두고(불 꺼진 방), 곁에는 늘 밝은 길을 하나 놓는다.
 	2: ["route_ward", "route_testing_grounds"],
 	3: ["route_lab"],
@@ -654,7 +653,7 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 			var want: String = GameState.disposal_choice if GameState.disposal_choice != "" else GameState.DISPOSAL_EXTRACT
 			if str(route.get("disposal", "")) != want:
 				continue
-		if stage_index in (route.get("guaranteed_in_stages", []) as Array) or _put_off(route, stage_index, visited):
+		if stage_index in (route.get("guaranteed_in_stages", []) as Array):
 			guaranteed.append(route)
 		else:
 			others.append(route)
@@ -684,12 +683,6 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 				pool[2] = r
 				break
 	return pool
-
-# 바로 앞 지도에 꼭 들었어야 하는데 높이가 맞지 않아 빠진 방인가. 옥상으로 시작한 판도 막 1의 어두운 길을 한 번은 본다.
-static func _put_off(route: Dictionary, stage_index: int, visited: Array) -> bool:
-	if not (stage_index - 1) in (route.get("guaranteed_in_stages", []) as Array) or stage_index < 2 or visited.size() < stage_index:
-		return false
-	return _elev_jump(_route_elev(str(visited[stage_index - 2])), _route_elev_of(route))
 
 # 카드에 적히는 위험과 보상. 숨은 방은 물음표로 적히므로 어느 방과도 같지 않다.
 static func _worth(route: Dictionary) -> String:

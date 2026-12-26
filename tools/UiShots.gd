@@ -437,7 +437,7 @@ func _title(state_name: String, settle: int = 60) -> Node:
 
 # 경로 지도. 이력은 실제로 지나올 수 있는 순서로 채워 불변식(이력 수 == 스테이지 번호)을 지킨다.
 # want 를 주면 그 맵이 후보에 드는 씨앗을 찾아 쓴다.
-const WALK: Array = ["route_back_alley", "route_parking_lot", "route_sewers", "route_warehouse", "route_checkpoint", "route_substation",
+const WALK: Array = ["route_back_alley", "route_parking_lot", "route_subway", "route_warehouse", "route_checkpoint", "route_substation",
 	"route_server_hall", "route_control_corridor", "route_lab", "route_freight_lift", "route_scanner_sweep", "route_collapse",
 	"route_core_defense", "route_core_recovery"]
 
@@ -1032,7 +1032,7 @@ func _job(id: String) -> void:
 		"routemap":
 			await _route_map(id, 1, "")
 		"routemap_s2":
-			await _route_map(id, 2, "route_watchtower")
+			await _route_map(id, 2, "")
 		"routemap_act2":                       # 체력이 깎인 채로 회복이 있는 길을 보는 자리
 			await _route_map(id, 4, "route_testing_grounds")
 		"routemap_challenge":
