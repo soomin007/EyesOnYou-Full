@@ -15,7 +15,13 @@ static func _testing_grounds() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"devices": ["link"],
+		"devices": ["link", "weight"],
+		# 시험용 누름틀이 천장에 줄지어 매달려 있다. 하나뿐인 접속함이 다섯을 모두 거느린다
+		"boxes": [
+			{"what": "weight", "box": Vector2(1325, 560), "weights": [Vector2(795, 438), Vector2(1170, 330), Vector2(1660, 330), Vector2(2130, 438), Vector2(2685, 330)],
+				"won": ["cut_weight", "추를 낮게 내려 두겠습니다. 딛고 서시면 위로 올려 드리겠습니다.", "추를 낮게 내려 둘게요. 딛고 서시면 위로 올려 드릴게요.", 3.0],
+				"crowd": [["patrol", Vector2(1840, 600), {"face": -1}, 1.8], ["patrol", Vector2(2316, 600), {"face": -1}, 3.4]]},
+		],
 		"held": [{"what": "gun", "at": Vector2(2240, 290), "wake": 1680.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			# 실험 베이 칸막이/관측 발판.
@@ -26,35 +32,32 @@ static func _testing_grounds() -> Dictionary:
 			{"pos": Vector2(2460, 470), "w": 200.0},
 			{"pos": Vector2(2900, 470), "w": 180.0},
 		],
-		# 묻는 것: 가려진 그늘에 누가 있는지 모르고 쏠 것인가. 방패병 뒤의 방해 장치가 그 뒤 폭탄병의 표시를 지운다.
+		# 묻는 것: 표시가 가려진 그늘에서 무엇을 보고 움직일 것인가. 방해 장치가 표시를 지워도, 떨어질 추의 빛과 그림자는 바닥에 그대로 그려진다.
+		# 방해 장치와 폭탄병은 둘째 추의 양옆에 붙어 서 있다. 케이블을 끊으면 한꺼번에 깔리고 표시가 돌아온다.
 		"enemies": {
 			"patrol": [
-				Vector2(820, 600),
+				{"pos": Vector2(900, 600), "face": -1},
 				{"pos": Vector2(1980, 428), "face": -1, "post": true},
+				{"pos": Vector2(2900, 448), "face": -1, "post": true},       # 마지막 추를 타고 오르면 내려다보인다
 			],
 			# 자폭병 · 붙기 전에 화력으로(상성=fire_boost).
-			"bomber": [Vector2(1720, 600)],
+			"bomber": [{"pos": Vector2(1718, 600), "face": 1, "post": true}],
 			# 방패병 · 정면 차단(상성=폭발물).
 			"shield": [
-				{"pos": Vector2(1400, 600), "face": -1},
+				{"pos": Vector2(1420, 600), "face": -1},
 				{"pos": Vector2(2460, 600), "face": -1},
 			],
 			# 재머 · "부재로 가르치기"(인지 강화 ③, 2026-08-14): 중반 재밍 그늘에서 마커가 꺼지는
 			# 대비를 초반부(s3~5)에 한 번 겪게 한다. 봉인 실험 베이의 관측 차단 장치라는 설정과도 맞물린다.
-			"jammer": [Vector2(1560, 600)],
+			"jammer": [Vector2(1606, 600)],
 			"grenadier": [{"pos": Vector2(2500, 448), "face": -1, "post": true}],   # 방패병 앞에 멈춰 선 자리로 던진다
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1020, 420.0), Vector2(2035, 420.0)],
-			"hp_pickups": [Vector2(2430, 440.0)],   # 마지막 방패병의 머리 위, 유탄병의 곁
+			"xp_orbs":    [Vector2(1020, 420.0), Vector2(1240, 180.0), Vector2(2035, 420.0), Vector2(2755, 180.0)],   # 높이 뜬 둘은 추를 타고 올라가 뛰면 쉽게 닿는다
+			"hp_pickups": [Vector2(1735, 180.0), Vector2(2430, 440.0)],   # 셋째 추의 위, 그리고 유탄병의 곁
 		},
 		"spikes": [],
 		"no_spike_fallback": true,   # 짜 놓은 조우 사이에 자동 가시가 끼지 않게
-		# 하향 포탑 · 관측 발판 밑면 주기 발사(subway 포탑 패턴). 통로 체류 견제.
-		"traps": [
-			{"x": 1020, "y": 468.0, "dir": "down", "interval": 1.8, "phase": 0.0},
-			{"x": 1980, "y": 468.0, "dir": "down", "interval": 1.8, "phase": 0.6},
-		],
 	}
 
 # ─── 24. 핵심 회수 (ARENA, 막5 s13) · 14-1 라이벌 보스전 ──
