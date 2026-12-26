@@ -363,12 +363,19 @@ func _check_first_encounter() -> void:
 		if behavior.id == "patrol" and not GameState.veil_degraded and not GameState.current_route_challenge:
 			if not shiny and not elite:
 				stage_node.call("_show_veil_subtitle", VeilDialogue.FIRST_PATROL, 5.0)
+				get_tree().call_group("veil_sight", "point", self, 3.2)
+				GameState.veilsight_tag_shown = true
 			return
 		# 기반 타입 카드 우선 · 같은 조우에서 elite 카드까지 겹치면 과함(다음 조우로 미룸).
 		BestiaryOverlay.show_card(stage_node, behavior.id)
 		return
 	if elite and GameState.mark_enemy_seen("elite"):
 		BestiaryOverlay.show_card(stage_node, "elite")
+
+# VEIL 이 곧 이 적을 처음으로 소개한다. 그때까지는 실을 뻗지 않는다. 다른 말을 하는 동안 실이 뻗으면 그 말이 이 적의 이야기로 들린다.
+func intro_to_come() -> bool:
+	return behavior.id == "patrol" and not encountered and not shiny and not elite and not GameState.veil_degraded \
+		and not GameState.current_route_challenge and not "patrol" in GameState.seen_enemies
 
 # ─── 위장과 지직거림 ────────────────────────────────────────
 
