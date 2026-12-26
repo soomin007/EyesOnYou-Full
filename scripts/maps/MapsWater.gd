@@ -512,7 +512,7 @@ static func _condenser_inlet() -> Dictionary:
 		"spikes": [],
 	}
 
-# 방2 · 응축기 홀(원형 계승). 낙수 6 + 드론 3 · 이 맵의 본 손맛.
+# 방2 · 응축기 홀. 접속함 둘이 관 여섯을 셋씩 거느린다. 앞의 것은 땅에서, 뒤의 것은 매달린 발판(2040,460)에 올라서면 총구와 나란하다.
 static func _condenser_hall() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -521,6 +521,13 @@ static func _condenser_hall() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"boxes": [
+			{"what": "drip", "box": Vector2(990, 560), "drips": [420, 880, 1340],
+				"crowd": [["patrol", Vector2(1780, 600), {"face": -1}, 2.0]]},
+			{"what": "drip", "box": Vector2(2200, 417), "drips": [1820, 2300, 2760],
+				"crowd": [["patrol", Vector2(2420, 600), {"face": -1}, 2.0], ["patrol", Vector2(2720, 600), {"face": -1}, 4.5], ["patrol", Vector2(3090, 600), {"face": -1}, 6.5]]},
+		],
 		"no_spike_fallback": true,
 		"platforms": [
 			# 상부 코일 포켓 + 저단차(수칙 3·4) · 낙수점(420~2760)과 간섭 없는 x 유지.
@@ -543,15 +550,19 @@ static func _condenser_hall() -> Dictionary:
 			{"x": 2300.0, "interval": 2.6, "phase": 0.55},
 			{"x": 2760.0, "interval": 3.0, "phase": 0.85},
 		],
-		# 묻는 것: 윗길로 갈 것인가. 코일 위(1560,340)에는 낙수가 없지만 드론과 가깝고, 꼭대기를 경비가 지킨다.
+		# 묻는 것: 윗길로 갈 것인가. 코일 위(1560,340)는 드론과 가깝고 꼭대기를 경비가 지킨다. 아랫길에서는 접속함을 뜯을 때까지 물이 양쪽에서 떨어지고, 뜯은 다음에는 드론까지 그 물에 맞는다.
 		"enemies": {
 			"patrol": [
-				Vector2(820, 600), Vector2(1250, 600),
+				{"pos": Vector2(840, 600), "face": 1},
+				{"pos": Vector2(1290, 600), "face": -1, "post": true},
+				{"pos": Vector2(1385, 600), "face": -1, "post": true},
 				{"pos": Vector2(1560, 318), "face": -1, "post": true},
-				{"pos": Vector2(2200, 600), "face": -1},
+				{"pos": Vector2(1870, 600), "face": -1, "post": true},
+				{"pos": Vector2(2370, 600), "face": -1, "post": true},
 				{"pos": Vector2(3000, 600), "face": -1},
 			],
-			"drone":  [Vector2(1100, 250), Vector2(2040, 240), Vector2(2760, 250)],
+			"shield": [{"pos": Vector2(2280, 600), "face": -1}],
+			"drone":  [Vector2(1130, 250), Vector2(2040, 240), Vector2(2800, 250)],
 			"grenadier": [{"pos": Vector2(2520, 418), "face": -1, "post": true}],
 		},
 		"rewards": {
