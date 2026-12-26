@@ -3095,7 +3095,7 @@ func _tap_key(code: Key) -> void:
 
 # 본편의 방에 놓인 접속함(CutRoom). 첫 방의 포탑은 처음 한 번을 빗나가게 쏘고, 접속함을 세 번 맞히면 우리 편이 된다. 적을 쏘면 요원의 몫이다.
 func _cable_room_case() -> void:
-	var stage: Stage = await _boot("route_back_alley", 0) as Stage
+	var stage: Stage = await _boot("route_back_alley", 0, func() -> void: GameState.explained.erase("cut_gun")) as Stage
 	var room := stage.hall as CutRoom
 	_check("접속함이 있는 방은 CutRoom 이 맡는다", room != null and room.devices.size() == 1 and room.boxes.size() == 1)
 	if room == null:
@@ -3104,6 +3104,9 @@ func _cable_room_case() -> void:
 	var gun := room.devices[0] as CutGun
 	var p: Player = stage.player as Player
 	GameState.player_hp = 3
+	stage.subtitles._show_veil_subtitle("앞의 말입니다.", 60.0)
+	stage.subtitles._talk.newest().due = 60.0      # 접속함을 알려 주는 말을 뒤로 밀어 둔다
+	var asks: Callable = func() -> bool: return stage.subtitles._waiting.any(func(w: Dictionary) -> bool: return w["key"] == "cut_gun")
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if (e as Enemy).global_position.x < 1900.0:
 			(e as Enemy).queue_free()
@@ -3116,12 +3119,14 @@ func _cable_room_case() -> void:
 	_check("포탑은 처음 한 번을 빗나가게 쏜다", gun.miss == 0.0 and GameState.player_hp == 3, "빗나감 %.0f, 체력 %d" % [gun.miss, GameState.player_hp])
 	p.global_position = Vector2(1900.0, 508.0)
 	var kills: int = GameState.kills_total
+	_check("접속함을 알려 주는 말은 앞의 말이 끝나기를 기다린다", asks.call())
 	for i in 3:
 		get_tree().call_group("cut_box", "take_damage", 1, 1)
 		await _ticks(4)
 	_check("세 번 맞으면 케이블이 끊긴다", gun.box.done and gun.st == CutGun.S.LIMP and not gun.ours)
 	await _ticks(70)
 	_check("VEIL이 포탑을 이어받는다", gun.ours)
+	_check("이미 끊은 접속함은 쏘라고 하지 않는다", not asks.call() and not GameState.knows("cut_gun"))
 	p.global_position = Vector2(1620.0, stage.GROUND_Y)
 	await _ticks(200)
 	_check("이어받은 포탑이 경비를 쏘고, 쓰러진 경비는 요원의 몫이다", GameState.kills_total > kills, str(GameState.kills_total - kills))

@@ -38,7 +38,7 @@ func furnish() -> void:
 		devices.append(d)
 		add_box(b)
 		_of[b] = one
-		_tell(one.get("hint", []), b)
+		_tell(one.get("hint", []), b, {"over": func() -> bool: return b.done})      # 다른 말에 밀린 사이에 이미 끊었으면 쏘라고 하지 않는다
 
 # ─── 본편의 흐름 ───
 
