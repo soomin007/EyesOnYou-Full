@@ -8,6 +8,7 @@ extends CutPipes
 # 박자가 아니라 밑에 들어온 것을 보고 움직이므로 CutPipes 의 박자(_beat)만 바꾸고, 케이블과 이어받는 물결과 신호등은 그대로 쓴다.
 
 const GAP: float = 0.12                  # 이어받는 순간 추와 추 사이의 한 박자
+const BERTH: float = 190.0               # 구르는 추들이 레일 끝에서 벌려 서는 사이
 const OVER: float = 92.0                 # 레일은 맨 끝의 추에서 이만큼 더 나간다
 const RODS: Array[float] = [236.0, 166.0, 253.0, 183.0, 258.0, 194.0]      # 레일을 매단 봉과 봉 사이. 되풀이되는 무늬로 보이지 않게 고르지 않다
 
@@ -30,6 +31,7 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 		w.early = (one.get("early", []) as Array).any(func(x: Variant) -> bool: return absf(float(x) - at.x) < 2.0)
 		w.span = roam
 		w.lead = 230.0 + 150.0 * float(ends.size())
+		w.berth = Vector2(roam.x + BERTH * float(ends.size()), roam.y - BERTH * float((one["weights"] as Array).size() - 1 - ends.size()))
 		s.host.add_child(w)
 		ends.append(w)
 	var box_at: Vector2 = one["box"]

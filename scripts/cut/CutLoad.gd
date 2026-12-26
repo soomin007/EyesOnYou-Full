@@ -35,6 +35,7 @@ const SHOOK: float = 1.5                 # 깔리고도 쓰러지지 않은 적�
 const JOLT: float = 0.8                  # 곁에서 충격을 받은 적이 비틀거리는 시간
 const EDGE: float = 14.0                 # 요원의 반 너비
 const HEELS: float = 20.0                # 내내 달린 요원은 추가 떨어질 때 적어도 이만큼은 벗어나 있다
+const ROPED: float = 78.0                # 구르는 추가 줄을 타고 내려오는 적에게서 비켜 서는 거리
 const LINK: float = 48.0                 # 쇠줄 그림 한 토막의 길이
 
 enum Who { NONE, OLD, OURS }
@@ -50,6 +51,7 @@ var lift: float = 0.0                    # 요원을 태우고 올라가 멈추�
 var early: bool = false                  # 앞질러 떨어지는 추인가
 var span := Vector2.ZERO                 # 이어받은 다음 레일을 따라 구르는 범위. 비어 있으면 제자리에 있다
 var lead: float = 0.0                    # 요원의 앞에서 이만큼 떨어진 자리를 지킨다
+var berth := Vector2.ZERO                # 칠 적이 없을 때 머무는 범위. 추마다 조금씩 어긋나서 레일 끝에 한데 몰리지 않는다
 var heat: float = 0.0                    # 등의 세기(0~1)
 var _t: float = 0.0
 var _v: float = 0.0                      # 오르내리는 빠르기
@@ -213,7 +215,10 @@ func _hang(p: Player, delta: float) -> void:
 		_clear_path(p)
 	_push_off(delta)
 	if who == Who.OURS and span != Vector2.ZERO:
-		_follow(p, delta)
+		if position.y < to + 30.0:
+			_follow(p, delta)
+		else:                            # 낮은 데서 구르면 발판의 옆구리를 뚫고 지나간다. 다 감아올린 다음에 구른다
+			_roll = 0.0
 	if stage.quiet() or who == Who.NONE or (who == Who.OLD and position.y > to + 24.0):
 		return
 	if who == Who.OLD:
@@ -391,7 +396,7 @@ static func aside(b: CharacterBody2D, half: float, tall: float, r: Rect2) -> flo
 
 # 요원의 앞을 지키며 따라간다. 떨어질 만한 적이 앞에 있으면 그 위로 간다.
 func _follow(p: Player, delta: float) -> void:
-	var to: float = clampf(p.global_position.x + lead, span.x, span.y)
+	var to: float = clampf(p.global_position.x + lead, berth.x, berth.y)
 	var best: float = 260.0
 	for e in stage.foes():
 		var far: float = absf(e.global_position.x - to)
@@ -401,13 +406,25 @@ func _follow(p: Player, delta: float) -> void:
 	for other: CutLoad in _mates():
 		if absf(other.position.x - to) < BODY.x + 16.0 and absf(other.position.x - to) < absf(position.x - to):
 			to = other.position.x + signf(position.x - other.position.x + 0.01) * (BODY.x + 16.0)
+	for e in stage.foes():
+		if _roping(e) and absf(e.global_position.x - to) < ROPED:
+			to = clampf(e.global_position.x + signf(position.x - e.global_position.x + 0.01) * ROPED, span.x, span.y)
 	_roll = move_toward(_roll, clampf((to - position.x) * 6.0, -ROLL_V, ROLL_V), 1400.0 * delta)
 	var next: float = position.x + _roll * delta
+	for e in stage.foes():
+		var gap: float = absf(position.x - e.global_position.x)
+		if _roping(e) and gap >= ROPED - 6.0 and absf(next - e.global_position.x) < ROPED - 6.0:
+			_roll = 0.0
+			return
 	for other: CutLoad in _mates():
 		if absf(next - other.position.x) < BODY.x + 8.0 and absf(next - other.position.x) < absf(position.x - other.position.x):
 			_roll = 0.0
 			return
 	position.x = next
+
+# 줄을 타고 추의 높이를 지나 내려오는 적인가. 추가 길을 비켜 주지 않으면 그 위에 내려앉는다.
+func _roping(e: Enemy) -> bool:
+	return not e.behavior.flies and not e.is_on_floor() and e.global_position.y - 56.0 < bottom()
 
 func _mates() -> Array:
 	return get_parent().get_children().filter(func(n: Node) -> bool: return n is CutLoad and n != self and (n as CutLoad).span != Vector2.ZERO)
