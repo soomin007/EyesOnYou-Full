@@ -11,7 +11,7 @@ extends Node
 const APEX_DOUBLE: float = 192.0
 const TIGHT_FROM: float = 176.0
 const H_REACH: float = 150.0
-const TRIALS: Array[String] = ["route_wiring", "route_cut"]      # 시험판의 방. 본편의 길 목록에는 없다
+const TRIALS: Array[String] = ["route_wiring", "route_subway_old"]      # 시험판이 쓰는 방. 본편의 길 목록에는 없다
 
 func _ready() -> void:
 	GameState.persist_blocked = true

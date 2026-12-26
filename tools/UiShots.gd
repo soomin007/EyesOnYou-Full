@@ -437,7 +437,7 @@ func _title(state_name: String, settle: int = 60) -> Node:
 
 # 경로 지도. 이력은 실제로 지나올 수 있는 순서로 채워 불변식(이력 수 == 스테이지 번호)을 지킨다.
 # want 를 주면 그 맵이 후보에 드는 씨앗을 찾아 쓴다.
-const WALK: Array = ["route_back_alley", "route_parking_lot", "route_sewers", "route_warehouse", "route_checkpoint", "route_substation",
+const WALK: Array = ["route_back_alley", "route_parking_lot", "route_subway", "route_warehouse", "route_checkpoint", "route_substation",
 	"route_server_hall", "route_control_corridor", "route_lab", "route_freight_lift", "route_scanner_sweep", "route_collapse",
 	"route_core_defense", "route_core_recovery"]
 
@@ -564,7 +564,7 @@ func _route(rid: String) -> Dictionary:
 		var rd: Dictionary = r
 		if str(rd.get("id", "")) == rid:
 			return rd
-	return {}
+	return {"id": rid}      # 갈림길에 나오지 않는 방
 
 func _stage(rid: String, stage_idx: int, seg: int = 0) -> Node:
 	_fresh(stage_idx)
@@ -667,7 +667,7 @@ func _style_family() -> void:
 	await _clean(s)
 	await _style_old_veil()
 	# 방마다 서 있는 장치. 무리의 이름으로 찾는다.
-	for one in [["route_subway", 1, "train_hazard", "train"], ["route_pump_station", 0, "discharge_jet", "discharge_jet"], ["route_warehouse", 0, "conveyor_belt", "conveyor"],
+	for one in [["route_subway_old", 1, "train_hazard", "train"], ["route_pump_station", 0, "discharge_jet", "discharge_jet"], ["route_warehouse", 0, "conveyor_belt", "conveyor"],
 			["route_gauntlet", 0, "bullet_trap", "turret"], ["route_watchtower", 0, "searchlight", "searchlight"], ["route_freight_lift", 0, "moving_platform", "lift"]]:
 		var spec: Array = one
 		s = _stage(str(spec[0]), 5, int(spec[1]))
@@ -1032,7 +1032,7 @@ func _job(id: String) -> void:
 		"routemap":
 			await _route_map(id, 1, "")
 		"routemap_s2":
-			await _route_map(id, 2, "route_watchtower")
+			await _route_map(id, 2, "")
 		"routemap_act2":                       # 체력이 깎인 채로 회복이 있는 길을 보는 자리
 			await _route_map(id, 4, "route_testing_grounds")
 		"routemap_challenge":

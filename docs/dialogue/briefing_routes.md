@@ -377,6 +377,7 @@
 #### 외곽 진입로 (`route_back_alley`)
 
 - 화면: 밤. SILO-7 이라고 적힌 긴 콘크리트 외벽, 저장 탱크, 가로등, 철조망, 관, 셔터문, 경비 몇 대, 낮은 발판. 길은 오른쪽으로 하나뿐이고 끝에 노란 '출구' 문. 도면은 없다고 오프닝 문서에 적혀 있었다.
+- 케이블: 통로의 뒤쪽 담장에 케이블로 조종되는 포탑이 하나 있다. 아래의 두 말은 판마다가 아니라 처음 한 번만 한다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
@@ -385,10 +386,15 @@
 | 카드 속 한마디 |  | 길이 하나라 헤맬 일이 없습니다. 경비가 등을 보이면 그때 다가가십시오. | There's only one way to go, so you can't get lost. Wait till a guard's back is turned, then move in. |
 | 들어간 직후 |  | 벽을 따라 오른쪽으로 가십시오. 출구는 통로 끝에 있습니다. | Follow the wall to the right. The exit's at the end of the passage. |
 | 들어간 직후 | 다회차 | 벽을 따라 오른쪽으로 가십시오. 도면도 없는데 그냥 알고 있었습니다. 이유는 확인해 보겠습니다. | Follow the wall to the right. We don't have a floor plan, but somehow I already knew the way. I'll look into why. |
+| 접속함이 화면에 들어온 뒤 |  | 저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오. | That turret is run through a cable. Shoot the junction box hanging under it. |
+| 접속함이 화면에 들어온 뒤 | 높음 | 저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요. | That turret's run through a cable. Shoot the box under it. |
+| 포탑을 이어받은 직후 |  | 포탑을 이어받았습니다. | I have control of the turret. |
+| 포탑을 이어받은 직후 | 높음 | 포탑을 이어받았어요. | I've got the turret now. |
 
 #### 외벽 옥상 (`route_rooftops`)
 
 - 화면: 아래에서 위로 올라가는 세로로 긴 방. 건물 외벽에 붙은 난간 없는 발판, 환풍기와 안테나, 달, 멀리 저장 탱크. 순찰하는 경비와 저격수. 맨 위 옥상에 노란 '출구' 문. 점프하면 몸이 옆으로 밀린다.
+- 케이블: 다섯째 지붕 위의 차양 끝에 포탑이 매달려 있고, 건너편 둥지에 저격수가 있다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
@@ -397,6 +403,10 @@
 | 카드 속 한마디 |  | 바람이 세고 숨을 데가 적습니다. 저격수도 자리를 잡고 있습니다. | The wind's strong and there isn't much cover. Snipers have already picked their spots. |
 | 들어간 직후 |  | 출구는 옥상입니다. 위로만 가면 되니 길 걱정은 없습니다. | The exit's on the roof. Just keep going up. You can't go wrong. |
 | 걸어가다가 |  | 바람이 셉니다. 점프하면 옆으로 밀립니다. 떨어져도 다치지는 않지만, 그만큼 다시 올라와야 합니다. | Strong wind up here. Jump and it'll push you sideways. Falling won't hurt you, but it's a long climb back. |
+| 접속함이 화면에 들어온 뒤 |  | 저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오. | That turret is run through a cable. Shoot the junction box hanging under it. |
+| 접속함이 화면에 들어온 뒤 | 높음 | 저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요. | That turret's run through a cable. Shoot the box under it. |
+| 포탑을 이어받은 직후 |  | 포탑을 이어받았습니다. 건너편 저격수를 쏘겠습니다. | I have the turret. I'll take out the sniper on the far side. |
+| 포탑을 이어받은 직후 | 높음 | 포탑을 이어받았어요. 건너편 저격수를 쏠게요. | I've got the turret. I'll handle the sniper across the way. |
 
 #### 옛 배수로 (`route_sewers`)
 
@@ -424,16 +434,49 @@
 
 #### 폐쇄 지하철 (`route_subway`)
 
-- 화면: 첫 방은 벽돌로 된 승강장: 노선도, 역 이름판, 전등, 막아 놓은 판자. 다음 방은 선로: 신호등, 파란 띠가 있는 대피 칸, 높은 발판, 가끔 지나가는 열차. 경비도 열차에 치인다. 열차가 잡은 경비에게서는 경험치가 나오지 않는다.
+- 화면: 첫 방은 환승홀: 세워 둔 객차 둘, 역 이름판과 노선도, 천장에서 내려온 기둥에 달린 포탑 둘과 접속함, 방패병, 저격수. 다음 방은 선로: 위쪽 통로, 신호기, 닫힌 문, 지나가는 열차. 열차의 지붕을 타고 달려 하역장에 닿는다.
+- 화자: VEIL. 마지막 한 줄만 보라색 "?" 이다. 선로에서 하는 말은 요원이 할 일을 앞에 두고 7초쯤 머물 때 거드는 말이라, 스스로 알아낸 사람은 듣지 않는다.
+- 코드: `RouteData.gd`, `cut/CutLine.gd` 의 `LINES`
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 폐쇄 지하철 | Abandoned Subway |
-| 설명 |  | SILO-7을 지으면서 묻어 버린 지하철역. 역 이름과 노선도가 아직 걸려 있다. | A subway station buried when SILO-7 was built. The station name and line map are still up. |
-| 카드 속 한마디 |  | 역은 닫혔는데 열차는 아직 다닙니다. 선로에 내려가면 신호등부터 보십시오. | The station's closed, but the trains still run. When you're down on the tracks, check the signal lights first. |
-| 들어간 직후 |  | 문 닫은 지하철역입니다. 승강장 끝에서 선로로 내려가면, 출구는 그 너머입니다. | This station's been shut for years. Drop onto the tracks at the end of the platform. The exit's past them. |
-| 걸어가다가, 2번째 구역 |  | 신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오. | When the signal turns red, a train's coming. Hide in an alcove with a blue stripe, or get up on a high platform. |
-| 걸어가다가, 2번째 구역 |  | 열차는 경비도 칩니다. 선로로 끌어내면 열차가 대신 잡아 줍니다. 그렇게 잡으면 얻는 것은 없습니다. | The trains hit guards too. Lure them onto the tracks. You don't get anything for those, though. |
+| 설명 |  | SILO-7을 지으면서 묻어 버린 지하철역. 객차 두 대가 불을 켠 채 그대로 서 있다. | A subway station buried when SILO-7 was built. Two train cars still stand there with their lights on. |
+| 카드 속 한마디 |  | 역은 닫혔는데 열차는 아직 다닙니다. 선로가 시설 안까지 이어져 있습니다. | The station is closed, but trains still run. The tracks lead into the facility. |
+| 카드 속 한마디 | 높음 | 역은 닫혔는데 열차는 아직 다녀요. 선로가 시설 안까지 이어져 있어요. | The station's closed, but trains still run. The tracks go all the way into the facility. |
+| 들어간 직후 |  | 문 닫은 지하철역입니다. 오른쪽 끝의 문으로 나가면 선로가 나옵니다. | This is a closed subway station. The door at the far right leads to the tracks. |
+| 들어간 직후 | 높음 | 문 닫은 지하철역이에요. 오른쪽 끝의 문으로 나가면 선로가 나와요. | It's a closed subway station. Go out the door at the far right and you'll be at the tracks. |
+| 들어간 직후 | 바로 앞이 높은 곳(감시탑, 외벽 옥상) | 승강기가 지하철역까지 이어져 있었습니다. 오른쪽 끝의 문으로 나가면 선로가 나옵니다. | The elevator went all the way down to a subway station. The door at the far right leads to the tracks. |
+| 들어간 직후 | 바로 앞이 높은 곳, 높음 | 승강기가 지하철역까지 이어져 있었네요. 오른쪽 끝의 문으로 나가면 선로가 나와요. | So the elevator goes all the way down to a subway station. Go out the door at the far right and you'll be at the tracks. |
+| 환승홀, 접속함이 화면에 들어온 뒤(처음 한 번) |  | 저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오. | That turret is run through a cable. Shoot the junction box hanging under it. |
+| 환승홀, 접속함이 화면에 들어온 뒤(처음 한 번) | 높음 | 저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요. | That turret's run through a cable. Shoot the box under it. |
+| 선로, 열차가 처음 올 때 바닥에 있으면 |  | 열차가 옵니다. 위쪽 발판으로 올라가십시오. | Train coming. Get up on the walkway above. |
+| 선로, 열차가 처음 올 때 바닥에 있으면 | 높음 | 열차가 와요. 위쪽 발판으로 올라가세요. | There's a train coming. Get up on the walkway above you. |
+| 선로, 신호기 앞에서 머물 때 |  | 저 신호기의 케이블이 열차를 부릅니다. 접속함을 쏘십시오. | The cable on that signal is calling the train. Shoot the junction box. |
+| 선로, 신호기 앞에서 머물 때 | 높음 | 저 신호기의 케이블이 열차를 불러요. 접속함을 쏘세요. | It's the cable on that signal that calls the train. Shoot the box. |
+| 선로, 닫힌 문 앞에서 머물 때 |  | 이 문은 열차가 지날 때만 열립니다.⏎지나온 신호기의 케이블을 끊어 주시면 제가 열차를 부르겠습니다. | This gate only opens when a train goes through.⏎Cut the cable at the signal you passed, and I'll call one. |
+| 선로, 닫힌 문 앞에서 머물 때 | 높음 | 이 문은 열차가 지날 때만 열려요.⏎지나온 신호기의 케이블을 끊어 주시면 제가 열차를 부를게요. | This gate only opens for a train.⏎Cut the cable at the signal back there, and I'll call one. |
+| 세워 둔 열차 옆에서 머물 때 |  | 열차를 세웠습니다. 지붕에 올라타십시오. | I've stopped the train. Climb on the roof. |
+| 세워 둔 열차 옆에서 머물 때 | 높음 | 열차를 세웠어요. 지붕에 올라타세요. | The train's stopped for you. Hop on the roof. |
+| 접속함을 끊은 직후 |  | 열차를 부르겠습니다. | Calling the train. |
+| 접속함을 끊은 직후 | 높음 | 열차를 부를게요. | I'll call the train. |
+| 달리는 지붕, 첫 들보가 다가올 때 |  | 앞에서 노란 들보가 옵니다. 뛰어넘으십시오. | Yellow beam ahead. Jump over it. |
+| 달리는 지붕, 첫 들보가 다가올 때 | 높음 | 앞에서 노란 들보가 와요. 뛰어넘으세요. | There's a yellow beam coming up. Jump over it. |
+| 달리는 지붕, 한숨 돌리는 자리 |  | 저는 열차를 움직이는 법을 배운 적이 없습니다.⏎그런데 알고 있었습니다. | I was never taught how to run a train.⏎But I knew how. |
+| 달리는 지붕, 한숨 돌리는 자리 | 높음 | 열차를 움직이는 법은 배운 적이 없어요.⏎그런데 알고 있었어요. | No one ever taught me to run a train.⏎But I already knew. |
+| 열차가 도로 붙잡혀 멈출 때 |  | 누군가 열차를 도로 붙잡았습니다. | Someone has taken the train back. |
+| 열차가 도로 붙잡혀 멈출 때 | 높음 | 누군가 열차를 도로 붙잡았어요. | Someone's taken the train back from me. |
+| 붙잡힌 열차 위에서 머물 때 |  | 앞 신호기의 접속함을 쏘십시오. | Shoot the junction box on the signal ahead. |
+| 붙잡힌 열차 위에서 머물 때 | 높음 | 앞 신호기의 접속함을 쏘세요. | Shoot the box on that signal up ahead. |
+| 셔터에 닿기 3초 전 |  | 셔터를 부수고 지나가겠습니다. | I'm taking us through the shutter. |
+| 셔터에 닿기 3초 전 | 높음 | 셔터를 부수고 지나갈게요. | We're going right through that shutter. |
+| 하역장, 하늘색 접속함이 화면에 들어올 때 |  | 저 접속함을 두시면 앞으로 포탑과 열차는 제가 맡습니다.⏎끊으시면 아무도 조종하지 못합니다. | Leave that junction box alone, and I'll run the turrets and trains from here on.⏎Cut it, and no one can control them. |
+| 하역장, 하늘색 접속함이 화면에 들어올 때 | 높음 | 저 접속함을 두시면 앞으로 포탑과 열차는 제가 맡을게요.⏎끊으시면 아무도 조종하지 못해요. | Leave that box be, and I'll look after the turrets and trains from now on.⏎Cut it, and no one can control them. |
+| 그 접속함을 처음 맞힌 순간 |  | 제 접속함입니다. 두 발 더 쏘시면 끊깁니다. | That box is mine. Two more shots will cut it. |
+| 그 접속함을 처음 맞힌 순간 | 높음 | 제 접속함이에요. 두 발 더 쏘시면 끊겨요. | That one's mine. Two more shots and it's cut. |
+| 그 접속함을 끊고 등이 꺼진 뒤 |  | 알겠습니다. 포탑과 열차에는 손대지 않겠습니다. | Understood. I won't touch the turrets or the trains. |
+| 그 접속함을 끊고 등이 꺼진 뒤 | 높음 | 알겠어요. 포탑과 열차에는 손대지 않을게요. | All right. I'll leave the turrets and trains alone. |
+| 하역장을 맡기고 문 너머의 싸움이 끝난 뒤 | 보라색 "?" | 저도 처음에는 열차 한 대만 맡았습니다. | I, too, started with just one train. |
 
 #### 냉각 시설 (`route_cooling`)
 
@@ -692,6 +735,7 @@
 #### 철거 구역 (`route_demolition_zone`)
 
 - 화면: 첫 방은 반쯤 헐려 골조가 드러난 건물, 다음 방은 굴착기와 철구와 크레인이 멈춰 서 있는 뒷마당. 위에서 잔해가 떨어지고, 떨어지기 전에 바닥에 그림자가 진다. 경비도 잔해에 맞으면 쓰러진다. 뒷마당 끝에 노란 '출구' 문.
+- 케이블: 두 방에 포탑이 하나씩 있다. 첫 방의 포탑은 방패병의 등 뒤에 서 있다. 둘째 방에서는 말하지 않는다.
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
@@ -701,6 +745,10 @@
 | 들어간 직후 |  | 철거하다 만 건물입니다. 안을 지나 뒷마당 끝까지 가면 출구입니다. | This building's half torn down. Go through it and across the back yard. The exit's at the far end. |
 | 걸어가다가, 1번째 구역 |  | 위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오. | Debris keeps falling from above. If a shadow shows up on the ground, get out of it. |
 | 걸어가다가, 2번째 구역 |  | 여기는 잔해가 더 자주 떨어집니다. 경비도 맞으면 쓰러지니, 그림자 쪽으로 유인해 보십시오. | Debris comes down more often here. It'll take out guards too, so try luring them under it. |
+| 접속함이 화면에 들어온 뒤 |  | 저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오. | That turret is run through a cable. Shoot the junction box hanging under it. |
+| 접속함이 화면에 들어온 뒤 | 높음 | 저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요. | That turret's run through a cable. Shoot the box under it. |
+| 첫 방에서 포탑을 이어받은 직후 |  | 포탑으로 방패병의 등을 쏘겠습니다. | I'll use the turret to shoot the shield guards in the back. |
+| 첫 방에서 포탑을 이어받은 직후 | 높음 | 포탑으로 방패병의 등을 쏠게요. | I'll hit the shield guards from behind with the turret. |
 
 #### 배수 펌프장 (`route_pump_station`)
 

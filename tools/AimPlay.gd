@@ -124,6 +124,7 @@ func _boot() -> void:
 	GameState.bot_headless = true
 	seed(20261225 + AimRun.at + 10 * int(OS.get_environment("AIM_SEED")))
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE       # 이 도구는 세계가 멈춰도 돈다. 물려받게 두면 멈춘 세계가 계속 움직인다
 	add_child(_stage)
 	await get_tree().physics_frame
 	_hp_was = GameState.player_hp
@@ -289,15 +290,12 @@ func _kit() -> PackedStringArray:
 # 카드 셋 가운데 하나를 고른다. 씨앗마다 다른 것을 고른다.
 func _pick() -> void:
 	if OS.get_environment("AIM_SKILLS") != "":
-		_stage.levelup_overlay.queue_free()
-		_stage._on_levelup_picked("")
+		LevelUpOverlay._finish(_stage.levelup_overlay, "", _stage._on_levelup_picked)
 		return
 	var cards: Array = SkillSystem.roll_choices(GameState.skills, 3, GameState.current_route_id)
 	var c: Dictionary = cards[_rng.randi() % cards.size()]
 	_picked.append("%s%d" % [c["id"], c["tier"]])
-	GameState.add_skill(str(c["id"]))
-	_stage.levelup_overlay.queue_free()
-	_stage._on_levelup_picked(str(c["id"]))
+	LevelUpOverlay._finish(_stage.levelup_overlay, str(c["id"]), _stage._on_levelup_picked)      # 단추를 누른 것과 같은 길로 닫는다
 
 # 방금 무엇에 맞았는지 둘레를 보고 짐작한다.
 func _guess() -> String:

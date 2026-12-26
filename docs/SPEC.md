@@ -266,8 +266,9 @@ P 를 일시정지에 더한다. 터치 기기에서는 화면을 만지는 것�
 
 | 장치 | 열쇠와 스크립트 | 하는 일 | 나오는 맵 |
 |---|---|---|---|
-| 발사 포탑 | `traps`, `BulletTrap.gd` | 벽에 붙어 정해진 쪽으로 쏜다. 부술 수 없다. 박자대로 쏘는 것과 감지선에 이어진 것이 있다 | 감시탑, 철거 구역, 폐쇄 지하철, 격리 병동, 실험 구역, 보안 검문소, 함정 통로, 데이터 센터, 차량 엄폐 통로, 저지선 |
-| 감지선 | `tripwires`, `LaserTripwire.gd` | 지나가면 같은 `trigger_id` 를 가진 포탑이 한꺼번에 쏜다. 밟은 곳이 아니라 다른 곳에서 불을 뿜는다 | 폐쇄 지하철, 보안 검문소, 함정 통로 |
+| 포탑과 접속함 | `boxes`, `cut/CutRoom.gd` | 케이블로 조종되는 포탑이다. 접속함을 세 발 쏘면 케이블이 끊기고 VEIL이 이어받아 적을 쏜다([`design/act1_spine.md`](design/act1_spine.md)) | 외곽 진입로, 외벽 옥상, 철거 구역, 폐쇄 지하철 |
+| 발사 포탑 | `traps`, `BulletTrap.gd` | 벽에 붙어 정해진 쪽으로 쏜다. 부술 수 없다. 박자대로 쏘는 것과 감지선에 이어진 것이 있다. 접속함이 있는 방에는 두지 않는다 | 실험 구역, 보안 검문소, 함정 통로, 데이터 센터, 차량 엄폐 통로, 저지선 |
+| 감지선 | `tripwires`, `LaserTripwire.gd` | 지나가면 같은 `trigger_id` 를 가진 포탑이 한꺼번에 쏜다. 밟은 곳이 아니라 다른 곳에서 불을 뿜는다 | 보안 검문소, 함정 통로 |
 | 가시 | `spikes`, `StageTerrain.gd` | 닿으면 다친다. 데이터 센터의 가시는 레버로 끌 수 있다 | 옛 배수로, 블랙아웃 런, 화물 리프트, 데이터 센터 |
 | 낙하 잔해 | `debris_zones`, `FallingDebris.gd` | 그림자가 뜬 자리에 콘크리트가 떨어진다. 적도 맞는다 | 철거 구역 |
 | 증기 | `steam_vents`, `SteamVent.gd` | 바닥에서 증기가 솟는다. 이웃한 것끼리 엇갈려 터진다 | 냉각 시설 |
@@ -275,7 +276,8 @@ P 를 일시정지에 더한다. 터치 기기에서는 화면을 만지는 것�
 | 방류구 | `discharge_jets`, `DischargeJet.gd` | 바닥의 배관이 옆으로 물줄기를 뿜는다. 발판 위로 피한다 | 배수 펌프장 |
 | 통전 바닥 | `arc_zones`, `ElectricArc.gd` | 두 기둥 사이의 바닥에 전기가 흐른다. 발판 위로 피한다 | 변전소 |
 | 수위 | `water_level`, `WaterLevel.gd` | 물이 차올랐다가 빠진다. 완전히 잠기면 다친다 | 옛 배수로 |
-| 열차 | `train_hazard`, `TrainHazard.gd` | 신호등이 바뀐 뒤 선로를 지나간다. 대피 칸에 숨거나 높은 곳으로 피한다 | 폐쇄 지하철의 둘째 방 |
+| 열차 | `hall` 의 `cut/CutLine.gd`, `cut/CutTrain.gd` | 선로를 지나가며 모두 친다. 신호기의 접속함을 끊으면 VEIL이 불러 세우고, 요원이 지붕에 올라타 시설 안까지 달린다 | 폐쇄 지하철의 둘째 방 |
+| 예전의 열차 | `train_hazard`, `TrainHazard.gd` | 신호등이 바뀐 뒤 선로를 지나간다. 대피 칸에 숨거나 높은 곳으로 피한다 | 지금은 중간 보스의 시험판에만 나온다. 막 4의 붕괴 갱도에서 다시 쓴다 |
 | 훑는 빔 | `sweep_beam`, `SweepBeam.gd` | 세로 빔이 통로를 훑는다. 빔이 올 때는 대피 칸에 숨고, 지나가면 달린다 | 감시 회랑 |
 | 레일의 탐조등 | `night_rail`, `night/NightRail.gd` | 어두운 방의 하나뿐인 빛이다. 요원의 앞을 훑고 가며 경비를 드러내고, 끝에서 되돌아온다. 그 빛에 걸리면 등이 무전을 친다([`design/dark_rooms.md`](design/dark_rooms.md)) | 정비 갱도 |
 | 추격 붕괴 | `chase_hazard`, `ChaseHazard.gd` | 뒤나 아래에서 붕괴가 따라온다. 멈추면 삼켜진다 | 붕괴 갱도, 붕괴 회랑의 첫 방 |
@@ -294,7 +296,7 @@ P 를 일시정지에 더한다. 터치 기기에서는 화면을 만지는 것�
 | 바닥의 단 | `hurdles` 의 `floor`, `StageTerrain.gd` | 바닥의 높이가 구간마다 다르다. 단의 앞면은 탄과 몸을 모두 막는다 | 봉쇄 게이트, 정비 갱도, 무인 회랑 |
 | 낮은 천장 | `ceilings`, `StageTerrain.gd` | 머리 위를 막아 굴을 만든다. 밑면 위로는 화면 밖까지 단단하다 | 정비 갱도 |
 | 부서지는 엄폐물 | `destructible_covers`, `DestructibleCover.gd` | 적의 총알에도 요원의 총알에도 깎이다가 무너진다. 오래 숨어 있을수록 숨을 곳이 줄어든다 | 차량 엄폐 통로, 저지선 |
-| 대피 칸 | `cover_niches`, `StageTerrain.gd` | 안에서 아래 키를 누르고 있으면 몸을 숨긴다(`Player.hiding`) | 폐쇄 지하철의 둘째 방, 감시 회랑, 정비 갱도 |
+| 대피 칸 | `cover_niches`, `StageTerrain.gd` | 안에서 아래 키를 누르고 있으면 몸을 숨긴다(`Player.hiding`) | 감시 회랑, 정비 갱도 |
 
 싸움의 모양을 바꾸는 것들이다.
 
@@ -371,8 +373,9 @@ VEIL 은 요원이 보지 못하는 적을 짚어 준다. 표시는 `VeilSight.g
 ### 8.2 말과 신뢰
 
 VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_register_band()` 의 `cold`, `thaw`, `warm`).
-신뢰는 스테이지를 깰 때만 쌓인다. 추천한 길로 가서 깼을 때, 그리고 쓰러졌다가 다시 깨거나 위험도가 가장 높은 길,
+신뢰는 스테이지를 깰 때 쌓인다. 추천한 길로 가서 깼을 때, 그리고 쓰러졌다가 다시 깨거나 위험도가 가장 높은 길,
 도전 방, 숨은 방을 지났을 때다. 뒤의 것은 함께 넘긴 고비로도 세는데, 가장 가까운 단계에는 이 고비가 한 번은 있어야 이른다.
+막의 끝에서 장치를 맡기면 한 번 더 쌓이고, 끊으면 그만큼 준다.
 
 대사는 `VeilDialogue.gd` 에 있고, 단계마다 다른 말은 `banded()` 나 이름이 `_BY_BAND` 로 끝나는 묶음에서 고른다.
 맵을 지나며 나오는 말은 `StageVeilBeats.gd` 와 맵 자료의 `route_lines` 가 맡는다. 한 번 끝까지 간 뒤에는 오프닝과
@@ -380,7 +383,8 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 [`dialogue/INDEX.md`](dialogue/INDEX.md)에서 볼 수 있다.
 
 화면에 보이는 신뢰 눈금과 결말은 말투의 신뢰가 아니라 추천을 얼마나 따랐는지를 본다. 따른 횟수에서 라이벌의 꾐에 넘어간 횟수를
-뺀 값이고(`effective_followed()`), 눈금과 결말이 같은 값을 쓴다. 두 축을 나눈 까닭은 [`design/veil_trust_arc.md`](design/veil_trust_arc.md)에 있다.
+뺀 값이고(`effective_followed()`), 눈금과 결말이 같은 값을 쓴다. 막의 끝에서 장치를 맡기거나 끊은 결정도 하나에 추천 한 번의 무게로
+함께 센다(`GameState.held`). 두 축을 나눈 까닭은 [`design/veil_trust_arc.md`](design/veil_trust_arc.md)에 있다.
 
 ## 9. 라이벌과 보스
 
@@ -573,7 +577,8 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 | `record_ending()` | 완주 기록을 남기고 이어하기를 지운다. 디버그 탭에서 연 결말 미리보기에서는 아무것도 하지 않는다 |
 | `add_xp()`, `xp_to_next()` | 경험치와 레벨 |
 | `effective_max_hp()`, `rival_locks_active()` | 지금 채울 수 있는 체력과 잠긴 칸 |
-| `effective_followed()` | 결말과 신뢰 눈금이 보는 값 |
+| `effective_followed()`, `trust_chances()` | 결말과 신뢰 눈금이 보는 값과, 그것을 나누는 수 |
+| `hold()` | 장치를 VEIL 에게 맡겼는지 끊었는지를 판에 적는다 |
 | `veil_register_band()` | VEIL 의 말투 |
 | `offense_factor()` | 보스의 체력에 곱하는 요원의 화력 |
 | `act_for_stage()`, `is_act_start()`, `is_late_act()` | 스테이지가 어느 막에 드는지 |

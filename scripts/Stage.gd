@@ -107,6 +107,9 @@ func _ready() -> void:
 	taken = hall.open_room() or taken
 	if not taken and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
 		add_child(PlaygroundOverlay.new())
+	if GameState.cards_due > 0:
+		_deal_cards.call_deferred()              # 카드를 미루던 자리에서 쓰러졌다가 돌아왔다
+	RoomPages.want(RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1))      # 웹에서는 노는 동안 다음 방의 그림을 받아 둔다
 	# 시야 역전 onset 멘트/연출은 이번 _ready에서 1회 소비 · 이후(재시도·다음 맵)엔 일반 degraded 처리.
 	GameState.veil_reversal_pending = false
 	# 정찰 보상 발동 안내(1회) · 강화가 조용히 켜지면 보상이 안 보인다. 효과는 VeilSight가 처리.
@@ -515,13 +518,20 @@ func _process(delta: float) -> void:
 	_tick_lift(delta)
 	_tick_quake(delta)
 
+# 카드를 고르기 전에 한 번 더 오르면 다음 카드로 이어서 띄운다. 전에는 뒤의 것이 말없이 사라졌다.
 func _on_xp_collected(leveled_up: bool) -> void:
-	if leveled_up and not pending_levelup:
-		pending_levelup = true
-		_show_levelup()
+	if not leveled_up:
+		return
+	GameState.cards_due += 1
+	if not pending_levelup:
+		_deal_cards()
+
+func _deal_cards() -> void:
+	pending_levelup = true
+	_show_levelup()
 
 func _show_levelup() -> void:
-	while night.down():               # 어두운 방에서 쓰러졌다가 다시 서는 사이에는 고르게 하지 않는다
+	while night.down() or hall.busy():     # 어두운 방에서 쓰러졌다가 다시 서는 사이와, 달리는 열차 위에서는 고르게 하지 않는다
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
@@ -530,7 +540,15 @@ func _show_levelup() -> void:
 	levelup_overlay = LevelUpOverlay.show(self, advice, _on_levelup_picked)
 
 func _on_levelup_picked(_picked_id: String) -> void:
+	var was: CanvasLayer = levelup_overlay
 	levelup_overlay = null
+	GameState.cards_due = maxi(0, GameState.cards_due - 1)
+	if GameState.cards_due > 0:
+		while is_instance_valid(was):        # 앞의 카드가 걷힌 다음에 띄운다. 겹쳐 띄우면 앞의 카드가 사라지면서 체력 표시를 새 카드 위에 도로 켠다
+			await get_tree().process_frame
+		if is_inside_tree():
+			_show_levelup()
+		return
 	pending_levelup = false
 	# 쓰러지는 사이에 조각을 먹어 뜬 카드면, 사망 화면이 멈춰 둔 세계를 다시 움직이지 않는다.
 	get_tree().paused = death.screen != null

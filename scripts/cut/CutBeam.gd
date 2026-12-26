@@ -23,6 +23,7 @@ var _met: Dictionary = {}
 var _baked: bool = false
 
 func _ready() -> void:
+	add_to_group("cut_beam")
 	_baked = BakedDevice.here(PAGE)
 	if not _baked:
 		return

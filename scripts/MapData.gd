@@ -121,7 +121,7 @@ static func enemy_pos(entry: Variant) -> Vector2:
 static func enemy_traits(entry: Variant) -> Dictionary:
 	return entry if entry is Dictionary else {}
 
-# 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복과 어두운 방의 경비를 모두 더한다.
+# 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복과 어두운 방의 경비와 접속함을 끊으면 내려오는 적을 모두 더한다.
 static func enemy_counts(layout: Dictionary) -> Dictionary:
 	var night: Dictionary = layout.get("night", {})
 	var groups: Array = [layout.get("enemies", {}), {"jammer": night_jammers(night)}]
@@ -130,6 +130,9 @@ static func enemy_counts(layout: Dictionary) -> Dictionary:
 	for key: String in ["waves", "ambushes"]:
 		for w in layout.get(key, []):
 			groups.append((w as Dictionary).get("enemies", {}))
+	for b in layout.get("boxes", []):                 # 장치를 이어받은 다음 줄을 타고 내려오는 적
+		for c in (b as Dictionary).get("crowd", []):
+			groups.append({str((c as Array)[0]): [c]})
 	var out: Dictionary = {}
 	for g in groups:
 		var by_kind: Dictionary = g
@@ -208,6 +211,7 @@ static func _layout_raw(route_id: String) -> Dictionary:
 		"route_control_corridor": return MapsFacility._control_corridor()
 		# 지하철
 		"route_subway": return MapsSubway._subway()
+		"route_subway_old": return MapsSubway._subway_old()      # 갈림길에 나오지 않는다. 시험판이 빌려 쓰고, 막 4에서 다시 쓰려고 빼 두었다
 		# 위험 시설
 		"route_testing_grounds": return MapsHazard._testing_grounds()
 		"route_core_recovery": return MapsHazard._core_recovery()
@@ -230,8 +234,6 @@ static func _layout_raw(route_id: String) -> Dictionary:
 		"route_dark_alley": return MapsTrial._dark_alley()
 		# 최종 보스전 시험판(scripts/final)
 		"route_wiring": return MapsTrial._wiring()
-		# 끊고 잇기 시험판(scripts/cut)
-		"route_cut": return MapsTrial._cut_line()
 	return {}
 
 # 보스 감사 도구(SentinelAudit, RivalAudit)가 무대 배치를 바로 읽을 때 부르는 이름.

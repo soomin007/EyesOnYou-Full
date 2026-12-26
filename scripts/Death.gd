@@ -269,6 +269,8 @@ func _restart_stage() -> void:
 # SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11), 번호 대신 말로. "재점화"와 "위장"은 대사에 없는 설계 용어라
 # 플레이어가 본 일 그대로 "가짜 자폭"이라고 부른다.
 func _boss_resume_line() -> String:
+	if GameState.hall_place > 0:
+		return ["터널 입구부터 다시 시작", "열차에 올라탄 자리부터 다시 시작", "하역장부터 다시 시작"][clampi(GameState.hall_place, 1, 3) - 1]
 	var ph: int = 1
 	if GameState.current_route_id == "route_core_recovery":
 		ph = GameState.rival_phase_reached + 1

@@ -482,6 +482,8 @@ func _draw() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var view: Vector2 = get_viewport_rect().size
+	# 세계가 멈춘 사이에는 _look 이 돌지 않는데 그리기는 다시 불릴 수 있다(고르는 창이 닫힐 때). 그동안 사라진 적은 여기에서 뺀다.
+	_marks = _marks.filter(func(m: Dictionary) -> bool: return is_instance_valid(m["who"]))
 	if LightsOut.hides() or NightRules.on:
 		for m in _marks:
 			if m["on"]:

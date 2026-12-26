@@ -122,7 +122,7 @@ func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: in
 		pre.call()
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.player_level = 99
-	var route: Dictionary = {}
+	var route: Dictionary = {"id": route_id}      # 갈림길에 나오지 않는 방도 이름으로 연다
 	for r in RouteData.ALL_ROUTES:
 		var rd: Dictionary = r
 		if str(rd.get("id", "")) == route_id:
@@ -1152,7 +1152,9 @@ func _death_beat_case() -> void:
 	_die_now()
 	last.call("_on_xp_collected", true)
 	await get_tree().create_timer(1.1, true, false, true).timeout
-	last.call("_on_levelup_picked", "")
+	LevelUpOverlay._finish(last.get("levelup_overlay"), "", Callable(last, "_on_levelup_picked"))
+	for i in 3:
+		await get_tree().process_frame               # 카드가 정말로 걷힌 다음에 본다. 걷히면서 세계를 푼 적이 있다
 	_check("쓰러지는 사이에 뜬 레벨업 카드를 골라도 세계는 멈춘 채다", get_tree().paused and (last.get("death") as StageDeath).screen != null)
 	get_tree().paused = false
 	last.queue_free()
@@ -1614,7 +1616,7 @@ func _side_trip_case() -> void:
 	GameState.start_main_game()
 	GameState.seen_enemies = ["patrol"]
 	GameState.current_stage = 3       # 막의 첫 방이라, 새로 들어가면 체력이 가득 찬다
-	GameState.route_history = ["route_back_alley", "route_rooftops", "route_subway"]
+	GameState.route_history = ["route_back_alley", "route_perimeter", "route_subway"]
 	GameState.player_level = 5
 	GameState.replaying = true        # 크레딧에서 "다시 플레이하기"로 시작한 판. 결말 미리보기를 나올 때 꺼진다
 	for id in ["dash", "fire_boost", "fire_boost"]:
@@ -3137,7 +3139,7 @@ func _cable_room_case() -> void:
 
 # 점프에는 키가 여럿 묶여 있다. 하나를 누르고 있는 채로 다른 키를 눌러도 뛰어야 한다. 전에는 W 를 누른 채 누른 Space 가 먹지 않았다(2026-12-26 사용자).
 func _two_keys_case() -> void:
-	var stage: Node = await _boot("route_subway", 2, Callable(), 0)
+	var stage: Node = await _boot("route_subway_old", 2, Callable(), 0)
 	var p: Player = get_tree().get_first_node_in_group("player") as Player
 	p.clear_protect = true
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -3190,7 +3192,7 @@ func _press_once(code: Key) -> void:
 # ㊻ VEIL 이 말로 알리는 방향. 8월 15일부터 12월 24일까지 거리 조건 둘이 어긋나 한 번도 나오지 않았는데, 나오는지 세는 검사가 없어 아무도 몰랐다.
 # 앞에서 오는 적은 곧 눈에 들어오니 말하지 않고, 등 뒤와 위아래의 적만 한 번씩 말한다.
 func _veil_call_case() -> void:
-	var stage: Node = await _boot("route_subway", 2, Callable(), 0)      # 열차가 없는 방에서 본다. 선로 방에서는 세워 둔 적이 열차에 치인다
+	var stage: Node = await _boot("route_subway_old", 2, Callable(), 0)      # 열차도 접속함도 없는 방에서 본다. 세워 둔 적이 열차에 치이거나 VEIL 의 포탑에 맞지 않는다
 	var sight: VeilSight = (stage.get("veil_beats") as Object).get("_veil_sight") as VeilSight
 	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	p.set("clear_protect", true)
@@ -3259,7 +3261,7 @@ func _phone_words_case() -> void:
 
 # VEIL 의 말은 화면에 있는 것에 매인다(StageSubtitles.tell). 전에는 시계와 자리에만 매여, 화면에 없는 드론을 설명하고 이미 부순 장치를 부수라고 했다.
 func _speech_case() -> void:
-	var stage: Stage = await _boot("route_subway", 2, Callable(), 0) as Stage
+	var stage: Stage = await _boot("route_subway_old", 2, Callable(), 0) as Stage
 	var sight: VeilSight = stage.veil_beats._veil_sight
 	var p: Player = stage.player as Player
 	p.clear_protect = true
@@ -3436,8 +3438,7 @@ func _dark_fall_case() -> void:
 	await _real(1.0)
 	_check("다시 서서 숨을 돌린 뒤에 레벨업 화면이 뜬다", stage.levelup_overlay != null and get_tree().paused)
 	if stage.levelup_overlay != null:
-		stage.levelup_overlay.queue_free()
-		stage._on_levelup_picked("")
+		LevelUpOverlay._finish(stage.levelup_overlay, "", stage._on_levelup_picked)
 	await _frames(2)
 	room.silence(room._guards[0])
 	await _frames(3)
@@ -3701,12 +3702,12 @@ func _route_mix_case() -> void:
 	var missed: Dictionary = {}        # 그 가운데 다른 방이 남아 있던 횟수
 	var broken: Array = []
 	var dark: Array = []
+	var train: Array = []              # 막 1 은 누구나 폐쇄 지하철로 끝난다
 	GameState.start_main_game()
 	for run in RUNS:
 		seed(run)
 		GameState.route_history = []
 		GameState.current_route_id = ""
-		var owed: Array = []           # 높이가 맞지 않아 이번 지도에서 빠진 보장된 방. 다음 지도에는 들어야 한다
 		var shown: bool = false
 		for s in GameState.TOTAL_STAGES:
 			GameState.current_stage = s
@@ -3715,20 +3716,20 @@ func _route_mix_case() -> void:
 			for q in RouteData.ALL_ROUTES:
 				var room: Dictionary = q
 				var id: String = str(room["id"])
-				var due: bool = s in (room.get("guaranteed_in_stages", []) as Array) or owed.has(id)
-				if due and not id in GameState.route_history and not id in ids:
-					if not owed.has(id) and RouteData._elev_jump(RouteData._route_elev(GameState.current_route_id), RouteData._route_elev_of(room)):
-						owed.append(id)
-						continue
+				var due: bool = s in (room.get("guaranteed_in_stages", []) as Array)
+				var apart: bool = RouteData._elev_jump(RouteData._route_elev(GameState.current_route_id), RouteData._route_elev_of(room))
+				if due and not apart and not id in GameState.route_history and not id in ids:
 					broken.append("STAGE %d 보장된 %s 빠짐" % [s + 1, id])
-				owed.erase(id)
 				if ids.count(id) > 1:
 					broken.append("STAGE %d %s 두 번" % [s + 1, id])
 			var unlit: Array = ids.filter(func(id: String) -> bool: return MapData.is_dark(id))
 			shown = shown or (GameState.act_for_stage(s) == 0 and not unlit.is_empty())
-			if GameState.act_for_stage(s) == 1 and not shown:
+			if s == 3 and not shown and str(GameState.route_history[0]) == "route_back_alley":
 				dark.append("%d번째 판의 막 1에 어두운 길이 없음" % run)
-				shown = true
+			if (s == 2) != ids.has("route_subway") or (s == 2 and ids.size() != 1):
+				train.append("%d번째 판의 STAGE %d %s" % [run, s + 1, ids])
+			if s == 1 and ids.size() != 3:
+				train.append("%d번째 판의 STAGE 2 후보가 %d곳" % [run, ids.size()])
 			if not unlit.is_empty() and unlit.size() == ids.size():
 				dark.append("STAGE %d 어두운 길만 있음" % [s + 1])
 			var next: String = str(ids[randi() % ids.size()])
@@ -3756,7 +3757,8 @@ func _route_mix_case() -> void:
 			rates.append("STAGE %d %.1f%%" % [s + 1, 100.0 * float(same[s]) / float(RUNS)])
 	_check("다른 방이 남아 있으면 후보 셋의 위험과 보상이 모두 같지 않다", missed.is_empty(), "셋이 같았던 비율: %s" % (", ".join(rates) if not rates.is_empty() else "없음"))
 	_check("보장된 방은 빠지지 않고 같은 방이 두 번 나오지 않는다", broken.is_empty(), str(broken.slice(0, 6)))
-	_check("막 1에서 어두운 길을 한 번은 보고, 어두운 길의 곁에는 밝은 길이 있다", dark.is_empty(), str(dark.slice(0, 6)))
+	_check("골목에서 시작하면 막 1에서 어두운 길을 한 번은 보고, 어두운 길의 곁에는 밝은 길이 있다", dark.is_empty(), str(dark.slice(0, 6)))
+	_check("막 1의 둘째에는 곁길 셋이 나오고, 셋째는 누구에게나 폐쇄 지하철이다", train.is_empty(), str(train.slice(0, 6)))
 	GameState.start_main_game()
 
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.
@@ -3768,11 +3770,13 @@ func _trust_dots_case() -> void:
 	var fell: Array = []
 	var rose: Array = []
 	var apart: Array = []
+	var moved: Array = []
 	GameState.start_main_game()
-	for n in 729:                      # 3 의 여섯제곱
+	for n in 729 * 3:                  # 3 의 여섯제곱. 셋째 다음에 장치를 정하지 않는 판, 맡기는 판, 끊는 판
 		GameState.rec_count = 0
 		GameState.followed_count = 0
 		GameState.rival_lure_followed = 0
+		GameState.held = {}
 		var walk: String = ""
 		var was: int = GameState.veil_trust_gauge_dots().count("●")
 		for k in 6:
@@ -3786,10 +3790,19 @@ func _trust_dots_case() -> void:
 				fell.append("%s%d>%d" % [walk, was, now])
 			if way != 0 and now > was:
 				rose.append("%s%d>%d" % [walk, was, now])
-			if k >= 4 and (now >= 3) != (float(GameState.effective_followed()) / float(GameState.rec_count) >= 0.5):
+			if k >= 4 and (now >= 3) != (float(GameState.effective_followed()) / float(GameState.trust_chances()) >= 0.5):
 				apart.append("%s%d칸" % [walk, now])
 			was = now
+			if k == 2 and n >= 729:
+				var kept: bool = n < 1458
+				GameState.hold(["gun", "train"], 1 if kept else 2)
+				walk += "맡김 " if kept else "끊음 "
+				now = GameState.veil_trust_gauge_dots().count("●")
+				if now < was if kept else now > was:
+					moved.append("%s%d>%d" % [walk, was, now])
+				was = now
 	_check("추천을 무시하거나 라이벌을 따르면 신뢰 눈금이 늘지 않는다", rose.is_empty(), "%d번 %s" % [rose.size(), ", ".join(rose.slice(0, 5))])
+	_check("장치를 맡기면 신뢰 눈금이 줄지 않고, 끊으면 늘지 않는다", moved.is_empty(), "%d번 %s" % [moved.size(), ", ".join(moved.slice(0, 5))])
 	_check("추천을 따르면 신뢰 눈금이 줄지 않는다", fell.is_empty(), "%d번 %s" % [fell.size(), ", ".join(fell.slice(0, 5))])
 	_check("다섯 번 넘게 고른 뒤에는 세 칸 이상이면 결말이 보는 절반을 넘는다", apart.is_empty(), "%d번 %s" % [apart.size(), ", ".join(apart.slice(0, 5))])
 	GameState.start_main_game()

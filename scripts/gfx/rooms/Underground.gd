@@ -1,7 +1,7 @@
 class_name Underground
 extends RefCounted
 
-# 막1 지하 맵(폐쇄 지하철 세 방, 지하 주차장). 전기가 끊긴 도시 시설에 누군가 호박빛 작업등만 걸어 두었다.
+# 막1 지하 맵(폐쇄 지하철, 지하 주차장). 전기가 끊긴 도시 시설에 누군가 호박빛 작업등만 걸어 두었다.
 # 원래 있던 형광등은 꺼진 모습으로만 그린다. 차가운 흰빛은 막2의 색으로 남겨 둔다.
 
 const SODIUM: Color = Color(1.0, 0.72, 0.40)
@@ -15,11 +15,11 @@ const RUST: Color = Color(0.300, 0.180, 0.130)
 static func build(c: RoomCtx) -> bool:
 	match "%s:%d" % [c.rid, c.seg]:
 		"route_subway:0":
-			subway_platform(c)
-		"route_subway:1":
-			subway_tracks(c)
-		"route_subway:2":
 			subway_transfer(c)
+		"route_subway:1", "route_subway_old:1":
+			subway_tracks(c)
+		"route_subway_old:0":
+			subway_platform(c)
 		"route_parking_lot:0":
 			parking_lot(c)
 		_:
