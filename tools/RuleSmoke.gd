@@ -107,7 +107,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "cable_weight"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3494,6 +3494,128 @@ func _cable_drip_case() -> void:
 	_check("저격수가 겨누면 VEIL이 김을 쳐서 겨누던 선을 지운다", aimed and veiled and GameState.player_hp == 3, "겨눔 %s, 가림 %s, 체력 %d" % [aimed, veiled, GameState.player_hp])
 	stage.queue_free()
 	await _frames(3)
+
+# 화물 추. 옛 VEIL 이 쥔 동안에는 밑에 멈춰 선 것만 깔리고, 내내 달리면 벗어난다. 접속함을 뜯으면 밑의 적을 깔고, 그 뒤로는 요원을 위층까지 태워 올린다.
+func _cable_weight_case() -> void:
+	var stage: Stage = await _boot("route_warehouse", 3) as Stage
+	var room := stage.hall as CutRoom
+	_check("물류 창고의 첫 칸은 접속함 하나가 추 셋을 거느린다", room != null and room.devices.size() == 1 and (room.devices[0] as CutWeight)._ends.size() == 3)
+	if room == null or room.devices.is_empty():
+		stage.queue_free()
+		return
+	var g := room.devices[0] as CutWeight
+	var p: Player = stage.player as Player
+	var first: CutLoad = g.load_of(0)
+	var second: CutLoad = g.load_of(1)
+	_clear_foes()
+	GameState.player_hp = 3
+	p.global_position = Vector2(560.0, 599.0)
+	p.velocity = Vector2.ZERO
+	await _ticks(20)
+	Input.action_press("move_right")
+	var fell: bool = false
+	for i in 200:
+		await _ticks(1)
+		fell = fell or first.st == CutLoad.S.DOWN
+		if p.global_position.x > 1180.0:
+			break
+	Input.action_release("move_right")
+	_check("추 밑을 내내 달려 지나가면 추가 떨어져도 다치지 않는다", fell and GameState.player_hp == 3, "떨어짐 %s, 체력 %d" % [fell, GameState.player_hp])
+	p.set_physics_process(false)
+	p.velocity = Vector2.ZERO
+	p.global_position = Vector2(1180.0, 599.0)
+	await _ticks(140)
+	p.global_position = Vector2(second.position.x + 20.0, 599.0)      # 첫 추의 밑은 벨트라 가만히 있어도 실려 나간다
+	p.set_physics_process(true)
+	for i in 80:
+		await _ticks(1)
+		if second.st == CutLoad.S.DOWN:
+			break
+	var out: float = absf(p.global_position.x - second.position.x)
+	_check("추 밑에 멈춰 서 있으면 한 칸을 잃고 옆으로 밀려난다", GameState.player_hp == 2 and out >= CutLoad.BODY.x * 0.5 + 13.0 and p.global_position.y < 602.0, "체력 %d, 떨어진 거리 %d, y %d" % [GameState.player_hp, int(out), int(p.global_position.y)])
+	p.set_physics_process(false)
+	p.global_position = Vector2(1180.0, 599.0)
+	await _ticks(140)
+	var guard: Enemy = room.put("patrol", Vector2(1610.0, 599.0), {"face": 1, "post": true})
+	var score: int = GameState.score
+	await _ticks(70)
+	_check("옛 VEIL의 추는 제 경비도 깔고, 그것은 요원의 몫이 아니다", (not is_instance_valid(guard) or guard.dead) and GameState.score == score, "점수 %d에서 %d" % [score, GameState.score])
+	_clear_foes()
+	await _ticks(140)
+	# 폭탄병은 추의 바로 곁, 순찰병 하나는 추에서 벗어난 자리에 세운다. 깔린 폭탄병이 터지며 함께 쓰러져야 한다
+	var set_up: Array = [room.put("bomber", Vector2(1560.0, 599.0), {"face": 1, "post": true}), room.put("patrol", Vector2(1665.0, 599.0), {"face": 1, "post": true}), room.put("patrol", Vector2(1484.0, 599.0), {"face": 1, "post": true})]
+	for e: Enemy in set_up:
+		e.set_physics_process(false)      # 제 발로 자리를 벗어나지 않게 세워 둔다
+	for i in 3:
+		g.box.take_damage(1, 1)
+		await _ticks(3)
+	await _ticks(100)
+	_check("이어받는 순간 추가 떨어져 곁의 적이 쓰러지고, 깔린 폭탄병이 터져 둘레까지 쓰러진다", g.ours and set_up.all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead),
+			str(set_up.map(func(e: Variant) -> Variant: return [(e as Enemy).hp, int((e as Enemy).global_position.x)] if is_instance_valid(e) else 0)))
+	_check("쓰러진 적은 요원의 몫이다", GameState.score > score)
+	_clear_foes()
+	GameState.player_hp = 3
+	p.global_position = Vector2(1200.0, 599.0)
+	await _ticks(200)
+	_check("이어받은 추는 낮게 매달려 남는다", second.st == CutLoad.S.HANG and absf(second.bottom() - (600.0 - CutLoad.LOW)) < 2.0, "밑면 %d" % int(second.bottom()))
+	p.global_position = Vector2(second.position.x, 599.0)
+	await _ticks(3)
+	guard = room.put("patrol", Vector2(second.position.x + 34.0, 599.0), {"face": 1, "post": true})
+	await _ticks(30)
+	_check("요원이 밑에 있으면 적이 있어도 추를 떨어뜨리지 않는다", second.st == CutLoad.S.HANG and is_instance_valid(guard) and not guard.dead)
+	p.global_position = Vector2(1200.0, 599.0)
+	await _ticks(60)
+	_check("요원이 비켜서면 적 위로 떨어진다", not is_instance_valid(guard) or guard.dead)
+	await _ticks(200)
+	GameState.player_hp = 3
+	var ride: Array = await _ride_load(p, second, 238.0)
+	_check("추를 딛고 서면 위층 발판의 높이까지 올라가고, 요원이 끼거나 떨어지지 않는다", absf(second.top() - 238.0) < 2.0 and bool(ride[0]) and GameState.player_hp == 3, "윗면 %d, 내내 딛고 섬 %s" % [int(second.top()), ride[0]])
+	p.global_position = Vector2(1800.0, 237.0)
+	await _ticks(200)
+	_check("요원이 내리면 도로 낮게 내려온다", absf(second.bottom() - (600.0 - CutLoad.LOW)) < 2.0, "밑면 %d" % int(second.bottom()))
+	# 접속함 없이 혼자 선 추(승강장). 깨우기 전에는 멎어 있고, 깨우면 이어받은 추와 똑같이 움직인다
+	_clear_foes()
+	var lone: CutWeight = CutWeight.asleep(room, Vector2(340.0, 600.0))
+	var it: CutLoad = lone.load_of()
+	var was: float = it.position.y
+	p.global_position = Vector2(170.0, 599.0)
+	await _ticks(20)
+	guard = room.put("patrol", Vector2(340.0, 599.0), {"face": 1, "post": true})
+	guard.set_physics_process(false)
+	await _ticks(90)
+	var still: bool = it.position.y == was and is_instance_valid(guard) and not guard.dead
+	lone.wake()
+	await _ticks(150)
+	_check("맡긴 추는 깨우기 전에는 멎어 있고, 깨우면 내려와 적 위로 떨어진다", still and (not is_instance_valid(guard) or guard.dead), "멎어 있음 %s" % still)
+	_clear_foes()
+	GameState.player_hp = 3
+	await _ticks(200)
+	ride = await _ride_load(p, it, 600.0 - CutLoad.LIFT)
+	lone.sleep()
+	await _ticks(60)
+	var at: float = it.position.y
+	await _ticks(30)
+	_check("요원이 탄 채로 맡긴 추를 멎게 해도 그 자리에 서 있을 뿐 떨어지거나 끼지 않는다", it.position.y == at and p.is_on_floor() and absf(p.global_position.y - it.top()) < 4.0, "윗면 %d, 요원 %d" % [int(it.top()), int(p.global_position.y)])
+	stage.queue_free()
+	await _frames(3)
+
+func _clear_foes() -> void:
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Enemy).queue_free()
+
+# 추에 올라타 윗면이 to 에 닿거나 5초가 지날 때까지 기다린다. [내내 딛고 섰는가]
+func _ride_load(p: Player, w: CutLoad, to: float) -> Array:
+	p.velocity = Vector2.ZERO
+	p.global_position = Vector2(w.position.x, w.top() - 4.0)
+	p.set_physics_process(true)
+	await _ticks(6)
+	var on: bool = true
+	for i in 300:
+		await _ticks(1)
+		on = on and absf(p.global_position.y - w.top()) < 5.0
+		if absf(w.top() - to) < 1.0:
+			break
+	return [on]
 
 func _sniper_at(at: Vector2) -> Enemy:
 	for e in get_tree().get_nodes_in_group("enemy"):

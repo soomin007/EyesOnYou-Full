@@ -31,6 +31,10 @@ extends CutStage
 #   vents  거느린 분출구의 x 들. "steam_vents" 에 있는 자리여야 한다. 왼쪽부터 번갈아 두 패로 나뉘어 뿜는다
 # 천장의 뜨거운 물(drip)도 같다. 케이블은 천장의 관들 위를 지난다.
 #   drips  거느린 관의 x 들. "drips" 에 있는 자리여야 한다
+# 레일에 매달린 화물 추(weight)도 같다. 추는 방 자료에 따로 있지 않고 여기에만 적으므로, 자리를 옮겨도 방을 다시 굽지 않는다. "devices" 에 "link" 와 "weight" 를 적는다.
+#   weights 거느린 추들. x 만 적거나, 이어받은 다음 요원을 태우고 올라갈 높이까지 Vector2(x, 윗면의 y) 로 적는다. 추 밑에는 발판을 두지 않는다
+#   early   달려오는 요원을 멀리서 보고 앞질러 떨어지는 추의 x 들. 나머지는 밑에 들어왔을 때 떨어진다
+#   roam    이어받은 다음 추들이 레일을 따라 요원의 앞을 지키며 구르는 범위 Vector2(왼쪽, 오른쪽). 이때는 높이 매달려 있고 요원이 타지 않는다
 #
 # "held" 의 한 항목. 앞선 막의 끝에서 VEIL 에게 맡겼는지 끊었는지(GameState.held)에 따라 달라지는 장치이다. 접속함이 없다.
 #   what   장치의 종류. GameState.held 의 열쇠와 같다
@@ -42,7 +46,7 @@ extends CutStage
 # 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음 셋은 있으면 쓴다.
 #   covers(적) 이어받으면 이 장치가 맡을 적인가, keeps_word() won 의 말을 지킬 수 있는가, cue() 지금 hint 를 꺼내도 되는가. 거짓이면 기다린다
 
-static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip}
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight}
 
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 지하철역에서 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 const HELD_SAY: Dictionary = {
