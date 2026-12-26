@@ -433,6 +433,9 @@ func _hang(i: int, s: Vector3, ends: Array) -> void:
 	k.mass(Vector3(s.x, s.z, -9.0), Vector3(s.y, s.z + 4.0, 6.4), {"sides": "tb"})
 	k.block(Vector3(s.x, s.z, -9.0), Vector3(s.y, s.z + 3.4, 6.0), Kit.M.PAINT, {"tint": Parts.STEEL * 0.6, "wear": 0.6})
 	rl.lip(s.x, s.y, s.z, 3.6, 6.4)
+	# 열차가 지나가면 젖혀지는 판이다. 하얀 테두리만 있으면 열차를 피할 수 있는 발판으로 보인다. 움직이는 것에 두르는 노란 빗금을 그 밑에 단다
+	k.block(Vector3(s.x + 1.0, s.z + 4.4, 3.0), Vector3(s.y - 1.0, s.z + 11.6, 5.8), Kit.M.PAINT, {"tint": Color(0.62, 0.33, 0.022), "wear": 0.5, "r": 0.6, "takes": true, "seed": 85})
+	k.mark(Kit.K.HAZARD, Vector3((s.x + s.y) * 0.5, s.z + 8.0, 5.8), Vector2((s.y - s.x) * 0.5 - 1.6, 3.4), Kit.F.WALL, Parts.INK, 1.0, Vector4(9.0, 1.0, 0.0, 0.0))
 	k.close()
 	hung.append({"sprite": id, "at": [(s.x + s.y) * 0.5, s.z], "hang": id, "rod": s.z - HOOK, "half": (s.y - s.x) * 0.5})
 	k.sprite = ""
