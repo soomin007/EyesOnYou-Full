@@ -147,6 +147,7 @@ const ORDER: Array = [
 	"scripts/cut/CutGun.gd",
 	"scripts/cut/CutLamps.gd",
 	"scripts/cut/CutLight.gd",
+	"scripts/cut/CutScan.gd",
 	"scripts/cut/CutSound.gd",
 	"scripts/cut/CutArc.gd",
 	"scripts/cut/CutSpark.gd",
