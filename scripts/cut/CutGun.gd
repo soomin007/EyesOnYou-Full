@@ -32,6 +32,10 @@ var kick: float = 0.0                    # 쏜 반동(0~1)
 var _shot: int = 0
 var _aim: int = 0                        # 겨누는 소리의 번호. 겨눔이 깨지면 그 소리도 멎는다
 var _foe: Enemy = null
+var miss: float = 0.0                    # 처음 한 번은 요원의 머리 위를 지나 이만큼 뒤의 바닥에 맞는다. 어디서 쏘는지 다치기 전에 안다
+var wake_x: float = -INF                 # 요원이 여기를 지나기 전에는 움직이지 않는다
+var pace: float = 1.0                    # 겨누고 쉬는 시간에 곱한다. 처음 만나는 포탑은 1 보다 크게 두어 느리게 움직인다
+var _cued: bool = false                  # 이번에 겨누는 소리를 냈는가
 var _light: Node2D = null
 var _tube: MeshInstance2D = null         # 구운 총열과 총몸. 없으면 네모와 원으로 그린다
 var _body: MeshInstance2D = null
@@ -56,6 +60,14 @@ static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float
 	s.host.add_child(g.box)
 	g.box.cut.connect(g._on_cut)
 	s.host.add_child(g)
+	return g
+
+# 본편의 방 자료 한 항목으로 세운다(항목의 뜻은 CutRoom 의 머리말).
+static func place(s: CutStage, one: Dictionary) -> CutGun:
+	var g: CutGun = of(s, one["at"], one["box"], one["feed"], float(one.get("look", PI)), one.get("rods", []))
+	g.miss = float(one.get("miss", 180.0))
+	g.wake_x = float(one.get("wake", -INF))
+	g.pace = float(one.get("pace", 1.0))
 	return g
 
 # 회선이 아직 오지 않아 늘어져 있는 포탑. VEIL 이 wake 로 깨우고, 회선이 끊기면 sleep 으로 멎는다.
@@ -116,10 +128,14 @@ func _open_to(at: Vector2) -> bool:
 func _target() -> Vector2:
 	if not ours:
 		var p: Player = stage.agent()
+		if p.global_position.x < wake_x:
+			return Vector2.INF
 		var chest: Vector2 = p.global_position + Vector2(0.0, -28.0)
 		if stage.quiet() or chest.distance_to(global_position) > REACH or chest.y < global_position.y - 24.0:
 			return Vector2.INF
-		return chest if _open_to(chest) else Vector2.INF
+		if not _open_to(chest):
+			return Vector2.INF
+		return chest if miss == 0.0 else p.global_position + Vector2(miss * signf(p.global_position.x - global_position.x), 0.0)
 	if is_instance_valid(_foe) and not _foe.dead and _sees(_foe):
 		return _foe.global_position + Vector2(0.0, -28.0)
 	_foe = null
@@ -154,14 +170,16 @@ func _physics_process(delta: float) -> void:
 			line_k = move_toward(line_k, 0.0, delta * 6.0)
 			at = _target()
 			if at != Vector2.INF:
+				_cued = false
 				_go(S.AIM)
-				if not ours:
-					_aim = SfxPlayer.play_at("turret_aim", global_position)      # 줄이 멈추는 0.44초에 물리고 쏘는 0.62초에 멎는다
 			else:
 				lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
 		S.AIM:
 			at = _target()
-			var long: float = OUR_AIM if ours else AIM
+			var long: float = OUR_AIM if ours else AIM * pace
+			if not ours and not _cued and t >= long - AIM:
+				_cued = true
+				_aim = SfxPlayer.play_at("turret_aim", global_position)      # 소리는 0.44초에 물리고 0.62초에 멎는다. 줄이 멈추는 때와 쏘는 때에 맞춘다
 			line_k = move_toward(line_k, 1.0, delta * 9.0)
 			if at == Vector2.INF and t < long - LOCK:
 				_go(S.WATCH)
@@ -176,9 +194,10 @@ func _physics_process(delta: float) -> void:
 				_shot += 1
 				_fire()
 			if _shot >= SHOTS and t >= float(SHOTS) * EVERY:
+				miss = 0.0
 				_go(S.REST)
 		S.REST:
-			if t >= (OUR_REST if ours else REST):
+			if t >= (OUR_REST if ours else REST * pace):
 				_go(S.WATCH)
 		S.LIMP:
 			line_k = 0.0

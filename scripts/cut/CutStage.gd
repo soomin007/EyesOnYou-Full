@@ -163,16 +163,21 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 	cuts += 1
 	var push: float = signf(b.home.x - agent().global_position.x)
 	line.snap(push)
-	b.drop(push, host.GROUND_Y)
 	var at: Vector2 = b.home
+	var low: float = ground_under(at)
+	b.drop(push, low)
 	Fx.spark_shower(host, at, 2.0, b.tint)
-	Fx.shards(host, at, Color(0.46, 0.48, 0.54), 1.1, host.GROUND_Y - at.y)
+	Fx.shards(host, at, Color(0.46, 0.48, 0.54), 1.1, low - at.y)
 	Fx.electric_arc(host, at, at + Vector2(push * 46.0, -58.0), b.tint)
 	Fx.shockwave(host, at, 120.0, b.tint)
 	FxLight.flash(at, b.tint, 3.4, 460.0, 0.45, 70.0, 5.0)
 	SfxPlayer.play_at("veil_cut" if b.tint == CutCable.CYAN else "line_cut", at)
 	quake(6.0, 0.22)
 	freeze(0.07, 0.45, 0.16)
+
+# at 에서 떨어진 것이 닿을 바닥.
+func ground_under(_at: Vector2) -> float:
+	return host.GROUND_Y
 
 # VEIL 이 요원의 등에서 at 까지 빛을 뻗는다. 닿을 때까지 기다린다.
 func reach(at: Vector2) -> void:

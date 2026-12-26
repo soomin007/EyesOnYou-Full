@@ -3269,11 +3269,11 @@ msgstr "(gesperrt)"
 msgid "눌러서 사용"
 msgstr "Aktiv"
 
-#: Stage.gd:116
+#: Stage.gd:118
 msgid "정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다."
 msgstr "Zu diesem Sektor liegen Aufklärungsdaten vor. Ich markiere versteckte Hebel und Vorräte in Blau."
 
-#: Stage.gd:116
+#: Stage.gd:118
 msgid "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."
 msgstr "Für diesen Sektor haben wir Aufklärungsdaten. Versteckte Hebel und Vorräte zeige ich Ihnen in Blau."
 
@@ -5388,19 +5388,35 @@ msgstr "Vor dem Tor sind gelbe Linien. Schalten Sie nur die Wachen dazwischen au
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Der Hebel für die Tür ist dort auf der Plattform. Steigen Sie hinauf und legen Sie ihn um."
 
-#: maps/MapsOutskirts.gd:106
+#: maps/MapsOutskirts.gd:44
+msgid "저 포탑은 케이블로 조종됩니다. 기둥에 달린 접속함을 쏘십시오."
+msgstr "Der Geschützturm wird über ein Kabel gesteuert. Schießen Sie auf den Anschlusskasten am Mast."
+
+#: maps/MapsOutskirts.gd:44
+msgid "저 포탑은 케이블로 조종돼요. 기둥에 달린 접속함을 쏘세요."
+msgstr "Der Geschützturm hängt an einem Kabel. Schießen Sie auf den Kasten am Mast."
+
+#: maps/MapsOutskirts.gd:45
+msgid "포탑을 이어받았습니다."
+msgstr "Ich habe den Geschützturm übernommen."
+
+#: maps/MapsOutskirts.gd:45
+msgid "포탑을 이어받았어요."
+msgstr "Der Geschützturm hört jetzt auf mich."
+
+#: maps/MapsOutskirts.gd:116
 msgid "바람이 셉니다. 점프하면 옆으로 밀립니다."
 msgstr "Der Wind ist stark. Beim Springen drückt er Sie zur Seite."
 
-#: maps/MapsOutskirts.gd:212
+#: maps/MapsOutskirts.gd:222
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie das Suchlicht, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 
-#: maps/MapsOutskirts.gd:459
+#: maps/MapsOutskirts.gd:469
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Von oben fallen ständig Trümmer. Sehen Sie am Boden einen Schatten, gehen Sie dort weg."
 
-#: maps/MapsOutskirts.gd:558
+#: maps/MapsOutskirts.gd:568
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie eines der Suchlichter, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 

@@ -107,7 +107,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3092,6 +3092,43 @@ func _tap_key(code: Key) -> void:
 		Input.parse_input_event(e)
 		await get_tree().process_frame
 		await get_tree().process_frame
+
+# 본편의 방에 놓인 접속함(CutRoom). 첫 방의 포탑은 처음 한 번을 빗나가게 쏘고, 접속함을 세 번 맞히면 우리 편이 된다. 적을 쏘면 요원의 몫이다.
+func _cable_room_case() -> void:
+	var stage: Stage = await _boot("route_back_alley", 0) as Stage
+	var room := stage.hall as CutRoom
+	_check("접속함이 있는 방은 CutRoom 이 맡는다", room != null and room.devices.size() == 1 and room.boxes.size() == 1)
+	if room == null:
+		stage.queue_free()
+		return
+	var gun := room.devices[0] as CutGun
+	var p: Player = stage.player as Player
+	GameState.player_hp = 3
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Enemy).global_position.x < 1900.0:
+			(e as Enemy).queue_free()
+	p.set_physics_process(false)
+	p.global_position = Vector2(1460.0, stage.GROUND_Y)
+	await _ticks(100)
+	_check("요원이 다가오기 전에는 포탑이 움직이지 않는다", gun.st == CutGun.S.WATCH and gun.miss > 0.0)
+	p.global_position = Vector2(1620.0, stage.GROUND_Y)
+	await _ticks(170)
+	_check("포탑은 처음 한 번을 빗나가게 쏜다", gun.miss == 0.0 and GameState.player_hp == 3, "빗나감 %.0f, 체력 %d" % [gun.miss, GameState.player_hp])
+	p.global_position = Vector2(1900.0, 508.0)
+	var kills: int = GameState.kills_total
+	for i in 3:
+		get_tree().call_group("cut_box", "take_damage", 1, 1)
+		await _ticks(4)
+	_check("세 번 맞으면 케이블이 끊긴다", gun.box.done and gun.st == CutGun.S.LIMP and not gun.ours)
+	await _ticks(70)
+	_check("VEIL이 포탑을 이어받는다", gun.ours)
+	p.global_position = Vector2(1620.0, stage.GROUND_Y)
+	await _ticks(200)
+	_check("이어받은 포탑이 경비를 쏘고, 쓰러진 경비는 요원의 몫이다", GameState.kills_total > kills, str(GameState.kills_total - kills))
+	_check("쓰러짐과 클리어는 본편의 흐름을 따른다", not room.fall() and not room.finish())
+	stage.queue_free()
+	await _frames(3)
+	_check("케이블이 없는 방은 아무도 맡지 않는다", StageHall.keeper(MapData.get_layout("route_rooftops")) == "" or MapData.get_layout("route_rooftops").has("boxes"))
 
 # 점프에는 키가 여럿 묶여 있다. 하나를 누르고 있는 채로 다른 키를 눌러도 뛰어야 한다. 전에는 W 를 누른 채 누른 Space 가 먹지 않았다(2026-12-26 사용자).
 func _two_keys_case() -> void:

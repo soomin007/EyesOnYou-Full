@@ -3269,11 +3269,11 @@ msgstr "(Locked)"
 msgid "눌러서 사용"
 msgstr "Active"
 
-#: Stage.gd:116
+#: Stage.gd:118
 msgid "정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다."
 msgstr "We've got recon on this sector. I'm marking the hidden levers and supplies in blue."
 
-#: Stage.gd:116
+#: Stage.gd:118
 msgid "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."
 msgstr "We've got recon on this one. Hidden levers and supplies will show up in blue."
 
@@ -5388,19 +5388,35 @@ msgstr "There are yellow lines in front of the gate. Clear the guards inside the
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "The lever for the door is up on that platform. Climb up and pull it."
 
-#: maps/MapsOutskirts.gd:106
+#: maps/MapsOutskirts.gd:44
+msgid "저 포탑은 케이블로 조종됩니다. 기둥에 달린 접속함을 쏘십시오."
+msgstr "That turret is run through a cable. Shoot the junction box on the pole."
+
+#: maps/MapsOutskirts.gd:44
+msgid "저 포탑은 케이블로 조종돼요. 기둥에 달린 접속함을 쏘세요."
+msgstr "That turret's run through a cable. Shoot the box on the pole."
+
+#: maps/MapsOutskirts.gd:45
+msgid "포탑을 이어받았습니다."
+msgstr "I have control of the turret."
+
+#: maps/MapsOutskirts.gd:45
+msgid "포탑을 이어받았어요."
+msgstr "I've got the turret now."
+
+#: maps/MapsOutskirts.gd:116
 msgid "바람이 셉니다. 점프하면 옆으로 밀립니다."
 msgstr "Strong wind up here. Jump and it'll push you sideways."
 
-#: maps/MapsOutskirts.gd:212
+#: maps/MapsOutskirts.gd:222
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "If the searchlight catches you, you'll have guards on you. When the beam comes, get under a platform."
 
-#: maps/MapsOutskirts.gd:459
+#: maps/MapsOutskirts.gd:469
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Debris keeps falling from above. If a shadow shows up on the ground, get out of it."
 
-#: maps/MapsOutskirts.gd:558
+#: maps/MapsOutskirts.gd:568
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "If one of those lights catches you, you'll have guards on you. When it comes, get under a platform."
 

@@ -3269,11 +3269,11 @@ msgstr "(verrouillée)"
 msgid "눌러서 사용"
 msgstr "Active"
 
-#: Stage.gd:116
+#: Stage.gd:118
 msgid "정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다."
 msgstr "Nous avons des données de repérage sur ce secteur. Je marque en bleu les leviers cachés et le ravitaillement."
 
-#: Stage.gd:116
+#: Stage.gd:118
 msgid "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."
 msgstr "On a des données de repérage sur ce secteur. Je vous marque en bleu les leviers cachés et le ravitaillement."
 
@@ -5388,19 +5388,35 @@ msgstr "Il y a des lignes jaunes devant le portail. Pour l'ouvrir, il suffit d'a
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Le levier de la porte est sur cette plateforme. Montez l'actionner."
 
-#: maps/MapsOutskirts.gd:106
+#: maps/MapsOutskirts.gd:44
+msgid "저 포탑은 케이블로 조종됩니다. 기둥에 달린 접속함을 쏘십시오."
+msgstr "Cette tourelle est commandée par un câble. Tirez sur le boîtier fixé au poteau."
+
+#: maps/MapsOutskirts.gd:44
+msgid "저 포탑은 케이블로 조종돼요. 기둥에 달린 접속함을 쏘세요."
+msgstr "Cette tourelle marche au câble. Tirez sur le boîtier du poteau."
+
+#: maps/MapsOutskirts.gd:45
+msgid "포탑을 이어받았습니다."
+msgstr "J'ai repris la tourelle."
+
+#: maps/MapsOutskirts.gd:45
+msgid "포탑을 이어받았어요."
+msgstr "La tourelle est à moi."
+
+#: maps/MapsOutskirts.gd:116
 msgid "바람이 셉니다. 점프하면 옆으로 밀립니다."
 msgstr "Le vent est fort. Si vous sautez, il vous pousse sur le côté."
 
-#: maps/MapsOutskirts.gd:212
+#: maps/MapsOutskirts.gd:222
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si le projecteur vous touche, les gardes arrivent. Quand la lumière approche, cachez-vous sous une plateforme."
 
-#: maps/MapsOutskirts.gd:459
+#: maps/MapsOutskirts.gd:469
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Des débris tombent sans arrêt. Si une ombre apparaît au sol, quittez cet endroit."
 
-#: maps/MapsOutskirts.gd:558
+#: maps/MapsOutskirts.gd:568
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si un projecteur vous touche, les gardes arrivent. Quand la lumière approche, cachez-vous sous une plateforme."
 

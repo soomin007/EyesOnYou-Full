@@ -70,6 +70,7 @@ static func of(at: Vector2) -> CutBox:
 	b.collision_layer = 4
 	b.collision_mask = 0
 	b.add_to_group("boss_hittable")
+	b.add_to_group("cut_box")
 	var col := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
 	r.size = SIZE

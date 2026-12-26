@@ -4,30 +4,38 @@ extends CutStage
 # 본편의 방에 놓인 접속함과 장치. 방 자료의 "boxes" 를 읽어 세운다. 끊고 잇는 규칙은 CutStage 의 것 그대로이고, 판의 흐름은 본편을 따른다.
 # 적과 보상은 방 자료대로 서고, 쓰러지면 본편의 사망 화면으로 가고, 출구에 닿으면 본편의 클리어로 이어진다.
 #
-# "boxes" 의 한 항목:
-#   what   장치의 종류. 지금은 "gun"(포탑) 하나다
+# "boxes" 의 한 항목. 어느 장치에나 있는 것:
+#   what   장치의 종류. makers 의 이름
 #   at     장치의 자리. 포탑이면 총이 도는 축
 #   box    접속함의 자리
 #   feed   케이블이 시설 쪽에서 접속함까지 지나는 점들
-#   look   할 일이 없을 때 총구가 보는 쪽(라디안). 반 바퀴는 왼쪽이다
 #   rods   케이블을 매단 자리의 x. 케이블 받침이 방의 그림에 들어 있으면 적지 않는다
-#   hint   접속함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 합쇼체, 해요체, 초]
+#   hint   접속함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 합쇼체, 해요체, 초]. 이름이 같은 말은 한 번만 한다
 #   won    이어받았을 때 하는 말. 꼴은 hint 와 같다
-#   crowd  이어받은 다음 뛰어오는 적 [[종류, 자리, 특징], …]
+#   crowd  이어받은 다음 줄을 타고 내려오는 적 [[종류, 발이 닿을 자리, 특징, 이어받고 나서 몇 초 뒤], …]
+# 포탑에만 있는 것:
+#   look   할 일이 없을 때 총구가 보는 쪽(라디안). 반 바퀴는 왼쪽이다
+#   miss   처음 한 번은 요원의 머리 위를 지나 이만큼 뒤에 맞는다. 적지 않으면 180 이다
+#   wake   요원이 이 x 를 지나야 움직인다
+#   pace   겨누고 쉬는 시간에 곱하는 수. 1 보다 크면 느리다
+#
+# 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
+# 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다.
 
-var guns: Array[CutGun] = []
-var _what: Dictionary = {}               # 장치 → 방 자료의 항목
+static var makers: Dictionary = {"gun": CutGun}
+
+var devices: Array[Node2D] = []
+var _of: Dictionary = {}                 # 접속함 → 방 자료의 항목
 var _until: float = 0.0                  # 지금 하는 말이 끝나는 때
 
 func furnish() -> void:
 	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("boxes", []):
-		match str(one["what"]):
-			"gun":
-				var g: CutGun = CutGun.of(self, one["at"], one["box"], one["feed"], float(one.get("look", PI)), one.get("rods", []))
-				guns.append(g)
-				add_box(g.box)
-				_what[g] = one
-				_tell(one.get("hint", []), g.box)
+		var d: Node2D = (makers[str(one["what"])] as GDScript).call("place", self, one)
+		var b: CutBox = d.get("box")
+		devices.append(d)
+		add_box(b)
+		_of[b] = one
+		_tell(one.get("hint", []), b)
 
 # ─── 본편의 흐름 ───
 
@@ -70,10 +78,16 @@ func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 	return host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy
 
 func on_taken(what: Node2D) -> void:
-	var one: Dictionary = _what.get(what, {})
+	var one: Dictionary = _of.get(what.get("box"), {})
 	_tell(one.get("won", []), null)
 	for c: Array in one.get("crowd", []):
-		put(str(c[0]), c[1], c[2])
+		_drop(c)
+
+# 화면 위에서 줄을 타고 내려온다. 맨땅에 갑자기 서지 않는다.
+func _drop(c: Array) -> void:
+	if not await rest(float(c[3])) or quiet():
+		return
+	CutWire.of(host, put(str(c[0]), Vector2((c[1] as Vector2).x, CutWire.TOP), c[2]))
 
 # ─── 말 ───
 # 본편에서는 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). 장치의 규칙은 한 번 들으면 다음 판에서도 되풀이하지 않는다.
@@ -94,7 +108,11 @@ func saying(key: String) -> bool:
 	return _saying == key and _t < _until
 
 func points_at(b: CutBox) -> bool:
-	for g: CutGun in guns:
-		if g.box == b and not (_what[g] as Dictionary).get("hint", []).is_empty():
-			return saying(str(_what[g]["hint"][0]))
-	return false
+	var words: Array = (_of.get(b, {}) as Dictionary).get("hint", [])
+	return not words.is_empty() and saying(str(words[0]))
+
+# 뜯긴 함이 떨어질 바닥. 위아래로 난 방에서는 바로 밑의 발판이다.
+func ground_under(at: Vector2) -> float:
+	var q := PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 1400.0), 1)
+	var hit: Dictionary = host.get_world_2d().direct_space_state.intersect_ray(q)
+	return host.GROUND_Y if hit.is_empty() else float((hit["position"] as Vector2).y)

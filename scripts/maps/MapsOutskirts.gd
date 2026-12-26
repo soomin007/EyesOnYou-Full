@@ -35,6 +35,16 @@ static func _back_alley() -> Dictionary:
 		},
 		"rewards": {"xp_orbs": [Vector2(1550, 430)], "hp_pickups": []},   # 발판 위 경비의 눈앞
 		"spikes": [],
+		# 시설의 담장에서 처음 만나는 포탑(docs/design/act1_spine.md). 처음 한 번은 요원의 머리 위로 빗나간다.
+		# 1900 발판의 그늘(1750~1973)에서는 포탑이 요원을 보지 못한다. 접속함은 그 발판에 선 요원의 총구와 같은 높이이다.
+		"devices": ["link"],
+		"boxes": [
+			{"what": "gun", "at": Vector2(2064, 300), "box": Vector2(2064, 477), "look": PI - 0.5, "wake": 1500.0, "pace": 1.45,
+				"feed": [Vector2(2900, 34), Vector2(2090, 34), Vector2(2072, 50)],
+				"hint": ["cut_gun", "저 포탑은 케이블로 조종됩니다. 기둥에 달린 접속함을 쏘십시오.", "저 포탑은 케이블로 조종돼요. 기둥에 달린 접속함을 쏘세요.", 3.2],
+				"won": ["cut_won", "포탑을 이어받았습니다.", "포탑을 이어받았어요.", 1.8],
+				"crowd": [["patrol", Vector2(2440, 600), {"face": -1}, 0.9], ["patrol", Vector2(2610, 600), {"face": -1}, 1.3], ["patrol", Vector2(2330, 460), {"face": -1}, 2.0]]},
+		],
 	}
 
 # ─── 2. 외벽 옥상 (VERTICAL_UP) · 옥상답게 + 비밀 통로 ────────

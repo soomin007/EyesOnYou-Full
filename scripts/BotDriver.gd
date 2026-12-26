@@ -20,6 +20,7 @@ var hunt: bool = true               # 전멸 성향(프로필 hunt_ratio ≥ 0.6
 var hunt_range: float = 760.0       # 사냥 탐지 반경(통과형 맵에서 우회 한도)
 var style: String = ""             # "" 평소 / "runner" 싸우지 않고 달리기 / "camper" 멀리 서서 쏘기(tools/FunProbe.gd)
 var hunt_dy: float = 280.0          # 사냥 목적지 높이 한도(등반 불가 지형 제외)
+var cuts: bool = OS.get_environment("BOT_CUTS") != "0"      # 시설의 접속함이 보이면 뜯는다. 0 이면 못 본 체하고 지나간다
 
 var _stage: Node = null
 var _player: Node2D = null
@@ -66,6 +67,7 @@ var _cross_dir: float = 0.0
 var _cross_id: int = 0
 var _aa_id: int = 0                 # 대공 표적(드론) 교착 추적
 var _aa_t: float = 0.0
+var _perch: Node2D = null           # 접속함을 쏠 자리. 사냥 목적지처럼 찾아간다
 var _cross_count: Dictionary = {}   # 방패병당 크로스 시도 횟수(2회 제한 · 초과 시 포기 경로)
 
 func setup(stage: Node) -> void:
@@ -159,7 +161,7 @@ func _physics_process(delta: float) -> void:
 	# 스왑되어 교착 타이머가 리셋 → 포기가 안 온다. 기존 목적지가 유효하면 유지.
 	if _nav_id != 0 and (arena or hunt):
 		var heldn: Node2D = instance_from_id(_nav_id) as Node2D
-		if heldn != null and is_instance_valid(heldn) and not (heldn.get("dead") == true) \
+		if heldn != null and heldn != _perch and is_instance_valid(heldn) and not (heldn.get("dead") == true) \
 				and not (heldn.get("harmless") == true) \
 				and not (_ignore.has(_nav_id) and _clock < float(_ignore[_nav_id])):
 			var reln: Vector2 = heldn.global_position - _player.global_position
@@ -198,6 +200,14 @@ func _physics_process(delta: float) -> void:
 			if absf(rel0.x) < nav_dx:
 				nav_dx = absf(rel0.x)
 				nav = e0
+	# 접속함은 총구가 같은 높이에 오는 발판에 올라서서 쏜다. 그런 발판이 없으면 밑에서 뛰어오르며 쏜다.
+	var box: Node2D = _box_ahead() if cuts and style != "runner" else null
+	var box_dx: float = 1e9
+	if box != null:
+		_perch.global_position = _box_stand(box)
+		nav = _perch
+		nav_dx = absf(_perch.global_position.x - _player.global_position.x)
+		box_dx = absf(box.global_position.x - _player.global_position.x)
 	if nav != null:
 		goal_dir = signf(nav.global_position.x - _player.global_position.x)
 		if goal_dir == 0.0:
@@ -205,8 +215,8 @@ func _physics_process(delta: float) -> void:
 		# 목적지 교착(공중 적 밑 대치 · 못 오르는 단차 등) 7s → 12s 무시하고 지나간다.
 		if nav.get_instance_id() == _nav_id:
 			_nav_t += delta
-			if _nav_t > 7.0:
-				_mark_giveup(nav.get_instance_id())
+			if _nav_t > (12.0 if box != null else 7.0):
+				_mark_giveup(box.get_instance_id() if box != null else nav.get_instance_id())
 				_nav_t = 0.0
 				nav = null
 		else:
@@ -233,6 +243,10 @@ func _physics_process(delta: float) -> void:
 			target = e
 	if style == "runner" and not arena and not _gate_wants_kills():
 		target = null
+	# 접속함이 총구와 같은 높이에 왔고 더 가까이에 적이 없으면 접속함을 쏜다.
+	if box != null and box_dx < 470.0 and best > minf(box_dx, 300.0) and absf(_player.global_position.y - _perch.global_position.y) < 18.0:
+		target = box
+		best = maxf(box_dx, 60.0)
 	# 같은 표적 6s 교착 = 포기(방패병 정면 등 · 사람도 지나친다). 10s 뒤 재고려 ·
 	# 2회 포기면 영구(hunt 성향이 못 잡는 적에게 무한 회귀하던 TIMEOUT 차단).
 	if target != null:
@@ -808,6 +822,40 @@ func _gate_wants_kills() -> bool:
 	return absf(_player.global_position.x - float(gate.get("x", 0.0))) < 1000.0
 
 # 포기 등록 · 1회차는 10~12s 무시 후 재고려, 2회차부터 영구 무시(못 잡는 적 무한 회귀 차단).
+# 화면에 들어와 있고 아직 뜯지 않은 접속함 가운데 가장 가까운 것.
+func _box_ahead() -> Node2D:
+	var best: float = 620.0
+	var pick: Node2D = null
+	for n in get_tree().get_nodes_in_group("cut_box"):
+		var b := n as Node2D
+		if b == null or b.get("done") == true or (_ignore.has(b.get_instance_id()) and _clock < float(_ignore[b.get_instance_id()])):
+			continue
+		var d: Vector2 = b.global_position - _player.global_position
+		if absf(d.x) < best and absf(d.y) < 330.0:
+			best = absf(d.x)
+			pick = b
+	if pick != null and _perch == null:
+		_perch = Node2D.new()
+		add_child(_perch)
+	return pick
+
+# 접속함을 쏠 때 발을 디딜 자리. 총구는 발에서 31 위에 있다.
+func _box_stand(b: Node2D) -> Vector2:
+	var room: Variant = _stage.get("_map_data")
+	var feet: Vector2 = _player.global_position
+	var pick := Vector2(b.global_position.x + (170.0 if feet.x > b.global_position.x else -170.0), feet.y)
+	var best: float = INF
+	for entry in ((room as Dictionary).get("platforms", []) if room is Dictionary else []):
+		var at: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)
+		var half: float = float((entry as Dictionary).get("w", 220.0)) * 0.5 - 20.0
+		if absf(at.y - 12.0 - 31.0 - b.global_position.y) > 20.0:
+			continue
+		var x: float = clampf(feet.x, at.x - half, at.x + half)
+		if absf(x - b.global_position.x) < 440.0 and absf(x - feet.x) < best:
+			best = absf(x - feet.x)
+			pick = Vector2(x, at.y - 12.0)
+	return pick
+
 func _mark_giveup(id: int) -> void:
 	_giveup[id] = int(_giveup.get(id, 0)) + 1
 	_ignore[id] = _clock + (999999.0 if int(_giveup[id]) >= 2 else 11.0)
