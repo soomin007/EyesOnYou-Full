@@ -123,8 +123,8 @@ func _marks() -> void:
 func _rails() -> void:
 	_in("near")
 	var y: Array = (map["moving_platforms"] as Array).map(func(m: Dictionary) -> float: return (m["from"] as Vector2).y)
-	h.transfer(-400.0, 2820.0, 84.0, BEAM_Z, [[846.0, y[0]], [1098.0, y[0]], [1572.0, y[1]], [1822.0, y[1]], [2486.0, y[2]], [2632.0, y[2]]], [[214.0, BACK], [650.0, BACK], [1325.0, FIN], [2084.0, PIER], [2336.0, PIER], [2744.0, BACK]])
-	# 레일의 양 끝. 턱 위에 오는 끝은 받침대가, 벽 앞에 오는 끝은 벽에서 내민 팔이 잡는다
+	h.transfer(-400.0, 2820.0, 84.0, BEAM_Z, [[846.0, y[0]], [1060.0, y[0]], [1572.0, y[1]], [1746.0, y[1]], [2486.0, y[2]], [2632.0, y[2]]], [[214.0, BACK], [650.0, BACK], [1325.0, FIN], [2084.0, PIER], [2336.0, PIER], [2744.0, BACK]])
+	# 레일의 양 끝. 턱 위에 오는 끝은 받침대가, 벽 앞에 오는 끝은 벽에서 내민 팔이, 갱 위에 뜬 끝은 큰 보에서 내려온 쇠가 잡는다
 	for i in 3:
 		var m: Dictionary = (map["moving_platforms"] as Array)[i]
 		var half: float = float(m["w"]) * 0.5 + 11.5
@@ -133,6 +133,8 @@ func _rails() -> void:
 			var wall: float = FIN if absf(at.x - 1325.0) < 40.0 else PIER
 			if at.x < 660.0 or at.x > 2700.0:
 				p.stand(at, gy)
+			elif wall == PIER and (at.x < 2040.0 or at.x > 2380.0):
+				h.hanger_rod(at.x, 84.0 + 30.0, at.y, BEAM_Z)
 			else:
 				p.bolted(Vector3(at.x, at.y, wall), Vector2(12.0, 15.0), 2.0, Hoist.IRON, Vector2(9.0, 12.0))
 				p.chunk(Vector3(at.x - 4.0, at.y - 5.0, wall + 2.0), Vector3(at.x + 4.0, at.y + 5.0, -28.0), Hoist.IRON, 0.45)

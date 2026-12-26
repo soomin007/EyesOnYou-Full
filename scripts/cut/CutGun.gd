@@ -39,6 +39,8 @@ var wake_x: float = -INF                 # 요원이 여기를 지나기 전에�
 var wake_y: float = INF                  # 위아래로 난 방에서는 요원의 발이 이 높이보다 올라와야 움직인다
 var first: String = ""                   # 이어받으면 이 종류부터 겨눈다. VEIL 이 말로 먼저 알린 적이다
 var pace: float = 1.0                    # 겨누고 쉬는 시간에 곱한다. 처음 만나는 포탑은 1 보다 크게 두어 느리게 움직인다
+var lag: float = 1.0                     # VEIL 이 이어받은 다음 겨누고 쉬는 시간에 곱한다. 문이 잠긴 방에서는 크게 두어, 포탑 혼자 무리를 다 정리하지 않는다
+var after: int = 0                       # 이만큼의 웨이브가 시작된 다음에야 요원을 겨눈다
 var _cued: bool = false                  # 이번에 겨누는 소리를 냈는가
 var roof: float = CutPole.ROOF           # 기둥이 박힌 천장. 발판의 밑면에 매단 포탑은 그 높이를 적는다
 var stand: float = INF                   # 땅에 세운 기둥이면 그 땅의 높이. 포탑은 기둥의 꼭대기에 앉는다
@@ -94,6 +96,8 @@ static func place(s: CutStage, one: Dictionary) -> CutGun:
 	g.miss = float(one.get("miss", 84.0))
 	g.wake_x = float(one.get("wake", -INF))
 	g.pace = float(one.get("pace", 1.0))
+	g.lag = float(one.get("lag", 1.0))
+	g.after = int(one.get("after", 0))
 	g.wake_y = float(one.get("wake_y", INF))
 	g.first = str(one.get("first", ""))
 	if one.has("hang") and BakedDevice.here(CutBox.PAGE):      # 떨어진 접속함은 제 기둥에 매달린다
@@ -223,10 +227,10 @@ func _behind_cover(at: Vector2) -> bool:
 func _target() -> Vector2:
 	if not ours:
 		var p: Player = stage.agent()
-		if p.global_position.x < wake_x or p.global_position.y > wake_y:
+		if p.global_position.x < wake_x or p.global_position.y > wake_y or (after > 0 and stage.host.waves.begun() < after):
 			return Vector2.INF
 		var chest: Vector2 = p.global_position + Vector2(0.0, -28.0)
-		if stage.quiet() or chest.distance_to(global_position) > REACH or chest.y < global_position.y - 24.0:
+		if stage.quiet() or p.hiding or chest.distance_to(global_position) > REACH or chest.y < global_position.y - 24.0:
 			return Vector2.INF
 		_carving = false
 		if not _open_to(chest):
@@ -293,7 +297,7 @@ func _physics_process(delta: float) -> void:
 				lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
 		S.AIM:
 			at = _target()
-			var long: float = OUR_AIM if ours else AIM * pace
+			var long: float = OUR_AIM * lag if ours else AIM * pace
 			if not ours and not _cued and t >= long - AIM:
 				_cued = true
 				_aim = SfxPlayer.play_at("turret_aim", global_position)      # 소리는 0.44초에 물리고 0.62초에 멎는다. 줄이 멈추는 때와 쏘는 때에 맞춘다
@@ -315,7 +319,7 @@ func _physics_process(delta: float) -> void:
 				miss = 0.0
 				_go(S.REST)
 		S.REST:
-			if t >= (OUR_REST if ours else REST * pace):
+			if t >= (OUR_REST * lag if ours else REST * pace):
 				_go(S.WATCH)
 		S.LIMP:
 			line_k = 0.0

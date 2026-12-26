@@ -186,6 +186,8 @@ static func _check_boxes(layout: Dictionary) -> Array:
 		var how: Array = box_stands(layout, at)
 		if how.is_empty():
 			bad.append("%s을 쏠 자리가 없다" % name)
+		if str(one["what"]) == "gun" and not one.has("floor") and (one.get("feed", []) as Array).size() < 2:
+			bad.append("%s에 닿는 케이블(feed)이 없다" % name)
 		for pair: Array in [["vents", "steam_vents"], ["drips", "drips"]]:
 			for x in one.get("with", []).reduce(func(all: Array, w: Dictionary) -> Array: return all + w.get(pair[0], []), one.get(pair[0], [])):
 				var key: String = "%s %d" % [pair[1], int(x)]

@@ -154,7 +154,7 @@ func _work(delta: float) -> void:
 		(w as CutLoad).step(delta)
 
 func _draw() -> void:
-	if _head == null and box != null:
+	if _head == null and box != null and not guest:
 		draw_rect(Rect2(-5.0, ground - CutLoad.RAIL - position.y, 10.0, CutLoad.RAIL), Color(0.13, 0.14, 0.165))
 		draw_rect(Rect2(-17.0, -118.0, 34.0, 52.0), Color(0.17, 0.18, 0.21))
 	if rail != Vector2.ZERO and not BakedDevice.here(CutLoad.PAGE):

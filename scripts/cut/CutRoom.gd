@@ -23,6 +23,8 @@ extends CutStage
 #   wake   요원이 이 x 를 지나야 움직인다. 위로 오르는 방에서는 wake_y 를 적는다. 발이 그 높이보다 올라와야 한다.
 #          아래로 내려가는 방에서는 적지 않아도 된다. 포탑은 축보다 위에 있는 요원을 겨누지 않는다
 #   pace   겨누고 쉬는 시간에 곱하는 수. 1 보다 크면 느리다
+#   lag    이어받은 다음 VEIL 이 겨누고 쉬는 시간에 곱하는 수. 문이 잠긴 방에서 포탑 혼자 무리를 다 정리하지 않게 한다
+#   after  이만큼의 웨이브가 시작된 다음에야 요원을 겨눈다. 그 전에 끊어 둘 수도 있다
 #   first  이어받으면 맨 먼저 쏠 적의 종류. 그 적이 이미 쓰러졌으면 won 의 말도 하지 않는다
 #   floor  접속함이 포탑에서 멀리 떨어진 땅에 서 있고, 케이블이 바닥판의 앞면을 따라 둘을 잇는다. stand 를 함께 적고 feed 는 적지 않는다
 #   low    시설에서 오는 케이블이 바닥판의 앞면을 지난다. 매달 천장이 없는 바깥에서 쓴다
@@ -43,6 +45,7 @@ extends CutStage
 #   weights 거느린 추들. x 만 적거나, 이어받은 다음 요원을 태우고 올라갈 높이까지 Vector2(x, 윗면의 y) 로 적는다. 추 밑에는 발판을 두지 않는다
 #   early   달려오는 요원을 멀리서 보고 앞질러 떨어지는 추의 x 들. 나머지는 밑에 들어왔을 때 떨어진다
 #   roam    이어받은 다음 추들이 레일을 따라 요원의 앞을 지키며 구르는 범위 Vector2(왼쪽, 오른쪽). 이때는 높이 매달려 있고 요원이 타지 않는다
+# 레일을 따라 훑는 스캔 빔(scan)은 "sweep_beam" 이 있는 방에 하나만 놓는다. box 만 적는다. 케이블은 레일을 따라간다.
 # 바닥의 전기(spark)도 땅에 세운 기둥과 바닥판의 앞면을 지나는 케이블을 쓴다. 전극이 없는 방이면 "devices" 에 "hazard" 도 적는다
 #   zones  거느린 구역들. 수이면 "arc_zones" 의 몇 번째인가이고, {"x", "w"} 이면 가운데와 너비를 적은 그 자리에 전극부터 세운다(다시 굽지 않는다)
 #   legs   구역에서 발판으로 올라가는 쇠 받침 [[zones 의 몇 번째, 받침의 x, 발판의 "pos"], …]. 이어받은 전기는 이것을 타고 발판 위의 적도 친다
@@ -59,7 +62,7 @@ extends CutStage
 #   slip(켬) 전파 간섭이 지나가는 동안 손을 놓친다, lend() 와 lose() 맡긴 장치로 서 있다가 눈앞에서 되빼앗긴다, static cold(stage, 항목) 끊은 장치로 세운다
 # 앞선 막의 끝에서 요원이 끊기로 한 장치(stage.sworn)이면, 접속함이 뜯겼을 때 이어받지 않고 한 번 크게 터뜨린 다음 stage.on_burnt(self) 를 부른다.
 
-static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight, "spark": CutSpark}
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight, "spark": CutSpark, "scan": CutScan}
 
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 지하철역에서 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 const HELD_SAY: Dictionary = {
@@ -128,7 +131,8 @@ func _claim() -> void:
 	var from: float = agent().global_position.x
 	var near: Node2D = null
 	for d in devices:
-		if d.has_method("lend") and int(GameState.held.get(str((_of[d] as Dictionary)["what"]), 0)) == 1:
+		# 접속함 하나에 맡기지 않은 장치가 함께 달려 있으면 고르지 않는다. 반은 하늘빛이고 반은 보랏빛인 접속함은 누구의 것인지 읽히지 않는다
+		if devices.all(func(o: Node2D) -> bool: return not is_same(o.get("box"), d.get("box")) or int(GameState.held.get(str((_of[o] as Dictionary)["what"]), 0)) == 1):
 			if near == null or absf(d.global_position.x - from) < absf(near.global_position.x - from):
 				near = d
 	if near != null:
@@ -162,6 +166,10 @@ func run(delta: float) -> void:
 			(one[0] as Node2D).call("wake")
 			devices.append(one[0])
 			_tell(one[2], one[0], {"once": true, "wait": 5.0})
+
+# 곧 되빼앗길 장치가 요원의 눈앞에 하늘빛으로 서 있는가.
+func reclaiming() -> bool:
+	return not _lent.is_empty() and _lent_t > 0.0
 
 # 하늘빛으로 서 있던 장치가 화면에 들어오면 옛 VEIL 이 도로 가져간다.
 func _watch_lent(delta: float) -> void:

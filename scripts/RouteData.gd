@@ -511,6 +511,7 @@ const ALL_ROUTES: Array = [
 		"description": "화물을 나르던 리프트 구역. 가시 구덩이 위로 아직도 리프트가 오간다.",
 		"risk": 2,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		# 막4 램프 s9-10 도입(act_identity §6): 전투 최소 타이밍 학습 · 막4의 순한 문.
 		"min_stage": 9, "max_stage": 10,
@@ -569,6 +570,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_scanner_sweep",
 		"name": "감시 회랑",
+		"device": "scan",
 		"description": "천장 레일을 따라 스캔 장비가 오가는 통로. 벽에 정비용 대피 칸이 파여 있다.",
 		"risk": 3,
 		"reward_type": "recon",
@@ -590,6 +592,7 @@ const ALL_ROUTES: Array = [
 		"description": "침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 철제 바리케이드가 서 있다.",
 		"risk": 3,
 		"reward_type": "xp",
+		"device": "gun",
 		"hidden": false,
 		# 막4 램프 s11 고조~막5 s12(act_identity §6): 발각 농성 + FINAL WAVE 재머.
 		"min_stage": 11, "max_stage": 12,

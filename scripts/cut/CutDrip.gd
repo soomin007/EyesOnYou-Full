@@ -189,6 +189,6 @@ func _between(eye: Vector2, chest: Vector2) -> CondensateDrip:
 # ─── 그림 ───
 
 func _draw() -> void:
-	if _head == null and box != null:
+	if _head == null and box != null and not guest:
 		draw_rect(Rect2(-5.0, -62.0, 10.0, ground - position.y + 62.0), Color(0.13, 0.14, 0.165))
 		draw_rect(Rect2(-17.0, -118.0, 34.0, 52.0), Color(0.17, 0.18, 0.21))

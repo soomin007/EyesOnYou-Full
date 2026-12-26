@@ -246,6 +246,11 @@ func _set_mid_gate_pass(open_now: bool) -> void:
 	if open_now:
 		SfxPlayer.play("gate_unlock", -10.0)
 
+# 빔을 이어받은 VEIL 이 관문을 열어 둔다(CutScan).
+func keep_open() -> void:
+	_set_mid_gate_pass(true)
+	_mid_gate_opened = true
+
 # 닫힌 관문이 두 자리 사이에 있는가. 총소리와 쓰러지는 소리는 닫힌 관문 너머로 가지 않는다.
 # 관문 너머의 적은 어차피 넘어오지 못하므로, 소리로 깨우면 문 앞에 몰려 서기만 한다.
 func blocks_sound(x0: float, x1: float) -> bool:

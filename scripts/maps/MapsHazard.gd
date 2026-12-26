@@ -415,6 +415,16 @@ static func _scanner_sweep() -> Dictionary:
 			"speed": 380.0, "rest": 1.2, "telegraph": 0.7, "beam_half": 24.0,
 			"near": true, "gate_open": [3740.0, 4640.0],
 		},
+		# 관문 앞의 대기 칸(3520) 오른쪽 벽기둥에 접속함이 있다. 칸에 숨었다가 빔이 지나간 사이에 쏘아 끊으면 빔은 VEIL 의 것이 되고 관문도 열린 채로 남는다.
+		# 뒤쪽 절반은 하늘빛 빔이 요원의 앞을 훑으며 경비의 눈을 부시게 하는 구간이다. 끊지 않은 요원은 예전처럼 빔을 뒤쫓아 관문을 지나고 끝까지 피해 다닌다.
+		# 막 1과 막 2에서 맡긴 포탑과 전기가 있으면 뒤쪽 절반에서 옛 VEIL 의 것으로 기다리다가, 이 접속함 하나에 함께 넘어온다.
+		"devices": ["link", "hazard"],
+		"boxes": [
+			{"what": "scan", "box": Vector2(3636, 556), "with": [
+				{"what": "gun", "back": true, "at": Vector2(5130, 372), "stand": 600.0, "floor": true, "look": PI, "pace": 1.3},
+				{"what": "spark", "back": true, "zones": [{"x": 4480.0, "w": 160.0}, {"x": 5690.0, "w": 180.0}]}],
+				"crowd": [["shield", Vector2(4180, 600), {"face": -1}, 1.5], ["patrol", Vector2(4290, 600), {"face": -1}, 1.9], ["patrol", Vector2(5060, 600), {"face": -1}, 2.4]]},
+		],
 		# 차폐 니치(세이프 밴드 중심 x) · 빔이 지날 때 이 x구간(±niche_half)에 있으면 스캔 사각.
 		# 첫 니치(480)는 시작점(180) 가까이 둬 첫 빔(rest 1.2+tele 0.7=1.9s) 전에 도달 가능.
 		# 3520 = 게이트(3700) 대기 니치. 후반 4140~6000은 간격 620(전반 440)으로 고조.
@@ -471,11 +481,18 @@ static func _holdout() -> Dictionary:
 			{"pos": Vector2(470.0, 820.0),  "w": 84.0, "h": 78.0, "hp": 8},
 			{"pos": Vector2(1450.0, 820.0), "w": 84.0, "h": 78.0, "hp": 8},
 		],
-		# 좌우 벽 포탑 · 안쪽으로 훑어 바리케이드를 갉는다(LoS 무관). 엄폐 몸통 높이(y782)로 발사.
-		# 엄폐가 다 부서지면 이 탄이 플레이어에게 도달 → "엄폐 소모 = 노출" 압박.
-		"traps": [
-			{"x": 110.0,  "y": 782.0, "dir": "right", "interval": 2.2, "phase": 0.0, "telegraph": 0.7, "dmg": 1},
-			{"x": 1810.0, "y": 782.0, "dir": "left",  "interval": 2.2, "phase": 1.1, "telegraph": 0.7, "dmg": 1},
+		# 저격 발판 밑에 매달린 포탑 둘. 바리케이드 뒤에 숨은 요원에게도 한 발씩 쏘아 바리케이드를 깎는다. 왼쪽은 처음부터, 오른쪽은 넷째 웨이브부터 쏜다.
+		# 접속함은 계단 발판에 올라서면 눈앞이다. 가운데의 엄폐를 버리고 나가야 끊을 수 있으므로, 어느 쪽을 언제 끊을지가 이 방의 물음이다.
+		# 앞에서 맡긴 증기와 전기는 왼쪽에, 화물 추는 오른쪽에 딸려 온다.
+		"devices": ["link", "hazard", "weight"],
+		"boxes": [
+			{"what": "gun", "at": Vector2(300, 592), "box": Vector2(400, 657), "roof": 544.0, "hang": 544.0, "look": 0.4, "siege": true, "pace": 2.2, "lag": 4.0,
+				"feed": [Vector2(434, -40), Vector2(434, 600), Vector2(420, 618)], "with": [
+				{"what": "spark", "back": true, "zones": [{"x": 612.0, "w": 140.0}]},
+				{"what": "steam", "back": true, "vents": [860.0, 1060.0]}]},
+			{"what": "gun", "at": Vector2(1620, 592), "box": Vector2(1520, 657), "roof": 544.0, "hang": 544.0, "look": PI - 0.4, "siege": true, "pace": 2.2, "lag": 4.0, "after": 4,
+				"feed": [Vector2(1484, -40), Vector2(1484, 600), Vector2(1498, 618)], "with": [
+				{"what": "weight", "back": true, "weights": [960.0]}]},
 		],
 		"platforms": [
 			# 좌우 상단 저격 발판 · 엄폐 위 각으로 플레이어만 압박(pop 타이밍을 좁힘).
@@ -537,9 +554,10 @@ static func _holdout() -> Dictionary:
 				"enemies": {
 					# 오른쪽에서 방패병과 호위 순찰병이 오고, 그 뒤의 유탄병이 방벽 너머로 던진다.
 					# 여기까지 방벽 뒤에서 버틴 요원이 처음으로 자리를 옮겨야 하는 웨이브다.
-					"shield": [Vector2(1600, 790.0)],
-					"patrol": [Vector2(1680, 790.0)],
-					"grenadier": [Vector2(1780, 790.0)],
+					# 오른쪽 접속함을 끊으러 나온 요원의 코앞에 나타나지 않게 셔터 앞에서 들어온다.
+					"shield": [Vector2(1690, 790.0)],
+					"patrol": [Vector2(1770, 790.0)],
+					"grenadier": [Vector2(1840, 790.0)],
 				},
 			},
 			{

@@ -817,7 +817,7 @@ func _cover_dir() -> float:
 	var pos: Vector2 = _player.global_position
 	var gim := _stage.get("gimmicks") as StageGimmicks
 	var beam: SweepBeam = gim._sweep_beam_node if gim != null else null
-	if beam != null and beam._phase == "sweep":
+	if beam != null and beam._phase == "sweep" and not beam.ours:
 		# 화면에 들어온 빔을 보고 나서 움직인다.
 		var gap: float = pos.x - beam._beam_x
 		if gap > -beam.beam_half - 16.0 and gap < 640.0 - beam.speed * reaction_s:

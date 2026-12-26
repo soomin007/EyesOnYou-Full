@@ -214,12 +214,20 @@ static func _freight_yard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		# 구덩이 건너편의 포탑이 승강대에 탄 요원을 노린다. 접속함은 이쪽 땅에서 구덩이 너머로 쏠 수 있다.
+		# 화물 추는 막 2에서 맡긴 판에만 보랏빛으로 깨어난다. 내리는 자리마다 하나씩 매달려 있고, 되찾으면 거기 서 있던 경비 위로 떨어진다.
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "gun", "at": Vector2(1204, 336), "box": Vector2(1204, 556), "look": PI,
+				"feed": [Vector2(2980, 34), Vector2(1230, 34), Vector2(1212, 50)], "rods": [1312.0, 1498.0, 1655.0, 1862.0, 2034.0, 2246.0, 2418.0], "with": [
+				{"what": "weight", "back": true, "weights": [1462.0, 2200.0]}]},
+		],
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(1330, 300), "w": 150.0},   # 수직 리프트 상단 보너스 알코브
 		],
 		"moving_platforms": [
-			{"from": Vector2(800, 520), "to": Vector2(1120, 520), "w": 180.0, "cycle": 5.0, "phase": 0.0},
+			{"from": Vector2(800, 520), "to": Vector2(1064, 520), "w": 180.0, "cycle": 4.6, "phase": 0.0},
 			# 보너스 · 중앙 수직 리프트(지면→알코브). 선택(메인 동선 아님).
 			{"from": Vector2(1330, 580), "to": Vector2(1330, 340), "w": 130.0, "cycle": 4.5, "phase": 0.2},
 			{"from": Vector2(1660, 480), "to": Vector2(2040, 480), "w": 180.0, "cycle": 5.5, "phase": 0.35},
@@ -232,7 +240,7 @@ static func _freight_yard() -> Dictionary:
 				{"pos": Vector2(1370, 268), "face": 1, "post": true},   # 높은 칸의 보상을 지킨다
 				{"pos": Vector2(2390, 600), "face": -1},
 			],
-			"shield": [{"pos": Vector2(2270, 600), "face": -1}],   # 승강대에서 머리 위로 뛰어넘을 수 있다
+			"shield": [{"pos": Vector2(2230, 600), "face": -1}],   # 승강대에서 머리 위로 뛰어넘을 수 있다. 추를 되찾으면 바로 머리 위에 매달려 있다
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1390, 270.0)],
@@ -253,6 +261,15 @@ static func _freight_relay() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		# 포탑의 접속함은 둘째 승강대에 탄 채로 앞을 쏘면 맞는다. 이어받으면 거치대의 저격수와 내리는 자리의 경비를 VEIL 이 맡는다.
+		# 추의 접속함은 막 2에서 추를 맡긴 판에만 있다. 추는 두 승강대 사이의 틈에 매달려 있어서, 되찾으면 기다리지 않고 딛고 건너는 디딤돌이 된다.
+		# 땅과 가까운 틈에는 매달지 않는다. 구덩이에 빠진 사람이 뛰어 나오려다 추의 밑면에 머리를 부딪힌다.
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "back": true, "box": Vector2(560, 556), "weights": [1330.0]},
+			{"what": "gun", "at": Vector2(2100, 200), "box": Vector2(2100, 417), "look": PI,
+				"feed": [Vector2(3380, 34), Vector2(2126, 34), Vector2(2108, 50)], "rods": [2214.0, 2402.0, 2560.0, 2771.0, 2935.0]},
+		],
 		"no_spike_fallback": true,
 		"platforms": [
 			# 감시 저격 거치대 · 오르면 저격 정면 처치 + HP(리스크-리워드).
@@ -260,8 +277,9 @@ static func _freight_relay() -> Dictionary:
 		],
 		"moving_platforms": [
 			# 릴레이 · 페리 1이 오른끝에 설 때 페리 2가 왼끝으로 들어온다(위상 0.0/0.5).
-			{"from": Vector2(700, 500),  "to": Vector2(1250, 500), "w": 170.0, "cycle": 5.5, "phase": 0.0},
-			{"from": Vector2(1400, 460), "to": Vector2(1950, 460), "w": 170.0, "cycle": 5.5, "phase": 0.5},
+			# 둘 사이의 틈(170px)은 그냥 뛰어 건널 수 있다. 추가 매달리는 자리(1330)이기도 하다.
+			{"from": Vector2(700, 500),  "to": Vector2(1160, 500), "w": 170.0, "cycle": 5.2, "phase": 0.0},
+			{"from": Vector2(1500, 460), "to": Vector2(1830, 460), "w": 170.0, "cycle": 5.2, "phase": 0.5},
 			# 마무리 단일 페리.
 			{"from": Vector2(2400, 520), "to": Vector2(2680, 520), "w": 170.0, "cycle": 5.0, "phase": 0.3},
 		],
@@ -297,17 +315,24 @@ static func _freight_gantry() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		# 둘째 칸과 같은 짜임이 길어진다. 포탑은 마지막 승강대의 끝에서 내리는 사람을 기다리고, 접속함은 그 승강대에 탄 채로 쏜다.
+		"devices": ["link", "weight"],
+		"boxes": [
+			{"what": "weight", "back": true, "box": Vector2(400, 556), "weights": [1180.0, 1930.0]},
+			{"what": "gun", "at": Vector2(2690, 250), "box": Vector2(2690, 467), "look": PI,
+				"feed": [Vector2(3380, 34), Vector2(2716, 34), Vector2(2698, 50)], "rods": [2806.0, 2948.0]},
+		],
 		"no_spike_fallback": true,
 		"platforms": [
 			# 저격 크로스 거치대 2 · 구덩이 상공 좌/우에서 릴레이 동선을 교차로 조준.
-			{"pos": Vector2(1250, 380), "w": 120.0},
+			{"pos": Vector2(1340, 380), "w": 120.0},
 			{"pos": Vector2(2350, 400), "w": 120.0},
 		],
 		"moving_platforms": [
 			# 3연속 릴레이 · 위상 0.0/0.5/0.15로 "기다렸다 두 번 갈아타기"의 정점.
-			{"from": Vector2(550, 510),  "to": Vector2(1150, 510), "w": 170.0, "cycle": 5.5, "phase": 0.0},
-			{"from": Vector2(1300, 460), "to": Vector2(1900, 460), "w": 170.0, "cycle": 5.5, "phase": 0.5},
-			{"from": Vector2(2050, 510), "to": Vector2(2560, 510), "w": 170.0, "cycle": 5.0, "phase": 0.15},
+			{"from": Vector2(550, 510),  "to": Vector2(1010, 510), "w": 170.0, "cycle": 5.2, "phase": 0.0},
+			{"from": Vector2(1350, 460), "to": Vector2(1760, 460), "w": 170.0, "cycle": 5.2, "phase": 0.5},
+			{"from": Vector2(2100, 510), "to": Vector2(2540, 510), "w": 170.0, "cycle": 5.0, "phase": 0.15},
 		],
 		"route_lines": [
 		],
@@ -317,7 +342,7 @@ static func _freight_gantry() -> Dictionary:
 				{"pos": Vector2(2750, 600), "face": -1},
 				{"pos": Vector2(2830, 600), "face": -1},
 			],
-			"sniper": [Vector2(1250, 348.0), Vector2(2350, 368.0)],
+			"sniper": [Vector2(1340, 348.0), Vector2(2350, 368.0)],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1600, 430.0)],

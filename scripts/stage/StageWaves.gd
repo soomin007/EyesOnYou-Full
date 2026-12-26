@@ -158,6 +158,10 @@ var _wave_spawned: Array = []        # bool · spawn 이미 됐는지(예고 시
 var _wave_banners_played: Array = [] # bool · 배너 표시 여부
 var _wave_pending_spawns: int = 0    # 예고(텔레그래프) 중이라 아직 투입 전인 웨이브 수 · 조기 클리어 방지
 
+# 지금까지 시작된 웨이브의 수.
+func begun() -> int:
+	return _wave_spawned.count(true)
+
 func _init_waves(waves: Array) -> void:
 	_waves_data = waves
 	_wave_initial_count.clear()

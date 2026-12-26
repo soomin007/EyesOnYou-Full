@@ -92,6 +92,9 @@ func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	var film: String = OS.get_environment("TRACE_FILM")
 	if film != "":
 		film = "%s/%s_%d" % [film, rid, seg]
+		# 이 도구는 세계가 멈춰도 돈다. 하트가 잠기는 장면이 열리면 요원이 그 뒤에서 계속 움직이는 필름이 되므로 이미 본 것으로 둔다.
+		GameState.rival_lock_beat4_shown = true
+		GameState.rival_lock_beat5_shown = true
 		_as_newcomer(film)
 	seed(SEED)
 	if OS.get_environment("TRACE_SOLID") == "1":
