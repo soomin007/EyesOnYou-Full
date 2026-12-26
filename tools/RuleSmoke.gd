@@ -2891,6 +2891,12 @@ func _phone_words_case() -> void:
 	add_child(box)
 	var room: float = box._room()
 	_check("방으로 들어가기 앞에서 화면의 배율이 방의 것으로 바뀐다", is_equal_approx(win.content_scale_factor, OrientationGuard.PLAY_UI_SCALE) and room > 340.0, "배율 %.2f, 한 줄 %.0fpx" % [win.content_scale_factor, room])
+	# 앞 장면은 떨어졌고 새 장면은 아직 붙지 않은 때
+	var here: Node = get_tree().current_scene
+	get_tree().current_scene = null
+	OrientationGuard._process(0.0)
+	get_tree().current_scene = here
+	_check("장면이 바뀌는 사이에 메뉴의 배율로 되돌아가지 않는다", is_equal_approx(win.content_scale_factor, OrientationGuard.PLAY_UI_SCALE), "배율 %.2f" % win.content_scale_factor)
 	var wide: Array = []
 	var torn: Array = []
 	var lost: Array = []
