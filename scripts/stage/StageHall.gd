@@ -36,6 +36,10 @@ func open_room() -> bool:
 func tick(_delta: float) -> void:
 	pass
 
+# 이 적은 방의 장치가 맡을 수 있는가. 그러면 VEIL 이 피해 가라고 말하지 않는다(StageVeilBeats).
+func covers(_e: Enemy) -> bool:
+	return false
+
 # 요원이 쓰러졌다(StageDeath).
 func fall() -> bool:
 	return false

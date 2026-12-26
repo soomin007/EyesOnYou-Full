@@ -484,18 +484,20 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.killed.connect(func(at_pos: Vector2) -> void:
 		var suppressed: bool = no_reward
 		var thin_orb: bool = false
+		var far: bool = false        # 요원이 갈 수 없는 둥지에서 쓰러졌다. 구슬이 그 자리에서 날아온다
 		if is_instance_valid(e):
+			far = e.has_meta("avoid_only")
 			if e.get("env_killed") == true:
 				suppressed = true
 			if e.has_meta("p1_trickle") and not suppressed and host.rival_director != null:
 				thin_orb = not host.rival_director._p1_harvest_tick()
-		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb)
+		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, thin_orb, far)
 		# 회복 조각은 요원이 잡은 적만 낸다. 스스로 터진 자폭병은 맞아 준 것이지 잡은 것이 아니다.
 		if not suppressed and not thin_orb and is_instance_valid(e) and not (e as Enemy).behavior.blew_up():
 			HealShard.drop(host, at_pos, host.player))
 	return e
 
-func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false) -> void:
+func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false, far: bool = false) -> void:
 	# 처치 파편(그래픽 패키지 1차) · 보상 여부와 무관한 그림(환경 처치도 부서지는 건 같다).
 	# 엘리트·황금은 짧은 히트스톱까지(일반 처치는 빈도가 높아 제외 · 피로 방지).
 	if not host.night.hushing:
@@ -511,7 +513,7 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 		host.hud._refresh_hud()   # 킬 점수 실시간 반영(우상단 SCORE)
 		# skip_orb = P1 트리클 수확 체감(_p1_harvest_tick) · 점수는 유지, 이번 처치만 드롭 없음.
 		if not skip_orb:
-			host.rewards._spawn_orb(at_position + Vector2(0, -20.0))
+			host.rewards._spawn_orb(at_position + Vector2(0, -20.0), false, 999999.0 if far else -1.0)
 			# 엘리트 · 오브 1개 추가(총 가치 2, 위험 증가에 보상 동행 §2).
 			if elite:
 				host.rewards._spawn_orb(at_position + Vector2(14.0, -26.0))

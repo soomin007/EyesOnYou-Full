@@ -5388,13 +5388,13 @@ msgstr "Vor dem Tor sind gelbe Linien. Schalten Sie nur die Wachen dazwischen au
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Der Hebel für die Tür ist dort auf der Plattform. Steigen Sie hinauf und legen Sie ihn um."
 
-#: maps/MapsOutskirts.gd:44
-msgid "저 포탑은 케이블로 조종됩니다. 기둥에 달린 접속함을 쏘십시오."
-msgstr "Der Geschützturm wird über ein Kabel gesteuert. Schießen Sie auf den Anschlusskasten am Mast."
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
+msgstr "Der Geschützturm wird über ein Kabel gesteuert. Schießen Sie auf den Anschlusskasten darunter."
 
-#: maps/MapsOutskirts.gd:44
-msgid "저 포탑은 케이블로 조종돼요. 기둥에 달린 접속함을 쏘세요."
-msgstr "Der Geschützturm hängt an einem Kabel. Schießen Sie auf den Kasten am Mast."
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
+msgstr "Der Geschützturm hängt an einem Kabel. Schießen Sie auf den Kasten darunter."
 
 #: maps/MapsOutskirts.gd:45
 msgid "포탑을 이어받았습니다."
@@ -5408,15 +5408,23 @@ msgstr "Der Geschützturm hört jetzt auf mich."
 msgid "바람이 셉니다. 점프하면 옆으로 밀립니다."
 msgstr "Der Wind ist stark. Beim Springen drückt er Sie zur Seite."
 
-#: maps/MapsOutskirts.gd:222
+#: maps/MapsOutskirts.gd:127
+msgid "포탑을 이어받았습니다. 건너편 저격수를 쏘겠습니다."
+msgstr "Ich habe den Geschützturm übernommen. Den Scharfschützen gegenüber schalte ich aus."
+
+#: maps/MapsOutskirts.gd:127
+msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
+msgstr "Der Geschützturm hört jetzt auf mich. Um den Scharfschützen drüben kümmere ich mich."
+
+#: maps/MapsOutskirts.gd:231
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie das Suchlicht, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 
-#: maps/MapsOutskirts.gd:469
+#: maps/MapsOutskirts.gd:478
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Von oben fallen ständig Trümmer. Sehen Sie am Boden einen Schatten, gehen Sie dort weg."
 
-#: maps/MapsOutskirts.gd:568
+#: maps/MapsOutskirts.gd:577
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie eines der Suchlichter, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 

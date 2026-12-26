@@ -15,9 +15,11 @@ extends CutStage
 #   crowd  이어받은 다음 줄을 타고 내려오는 적 [[종류, 발이 닿을 자리, 특징, 이어받고 나서 몇 초 뒤], …]
 # 포탑에만 있는 것:
 #   look   할 일이 없을 때 총구가 보는 쪽(라디안). 반 바퀴는 왼쪽이다
-#   miss   처음 한 번은 요원의 머리 위를 지나 이만큼 뒤에 맞는다. 적지 않으면 180 이다
-#   wake   요원이 이 x 를 지나야 움직인다
+#   roof   기둥이 박힌 천장의 높이. 발판의 밑면에 매달 때 적는다
+#   miss   처음 한 번은 요원의 발에서 이만큼 위를 쏘아 머리 위로 빗나간다. 적지 않으면 84 이다
+#   wake   요원이 이 x 를 지나야 움직인다. 위아래로 난 방에서는 wake_y 를 적는다. 발이 그 높이보다 올라와야 한다
 #   pace   겨누고 쉬는 시간에 곱하는 수. 1 보다 크면 느리다
+#   first  이어받으면 맨 먼저 쏠 적의 종류
 #
 # 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
 # 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다.
@@ -79,27 +81,38 @@ func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 
 func on_taken(what: Node2D) -> void:
 	var one: Dictionary = _of.get(what.get("box"), {})
-	_tell(one.get("won", []), null)
+	_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
 	for c: Array in one.get("crowd", []):
 		_drop(c)
+
+# 이어받으면 장치가 대신 쓰러뜨릴 적인가. 그런 적을 두고 VEIL 이 피해 가라고 따로 말하지 않는다.
+func covers(e: Enemy) -> bool:
+	for d in devices:
+		if d is CutGun and (d as CutGun)._sees(e):
+			return true
+	return false
 
 # 화면 위에서 줄을 타고 내려온다. 맨땅에 갑자기 서지 않는다.
 func _drop(c: Array) -> void:
 	if not await rest(float(c[3])) or quiet():
 		return
-	CutWire.of(host, put(str(c[0]), Vector2((c[1] as Vector2).x, CutWire.TOP), c[2]))
+	var top: float = CutWire.TOP
+	if host._camera_mode == "VERTICAL":
+		top += (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
+	CutWire.of(host, put(str(c[0]), Vector2((c[1] as Vector2).x, top), c[2]), top)
 
 # ─── 말 ───
 # 본편에서는 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). 장치의 규칙은 한 번 들으면 다음 판에서도 되풀이하지 않는다.
 
-func _tell(words: Array, about: Variant) -> void:
+func _tell(words: Array, about: Variant, how: Dictionary = {}) -> void:
 	if words.size() < 4:
 		return
 	var key: String = str(words[0])
 	var secs: float = float(words[3])
-	host.subtitles.tell(VeilDialogue.banded(str(words[1]), str(words[2])), secs, about, {"key": key, "topic": key, "then": func() -> void:
+	how.merge({"key": key, "topic": key, "then": func() -> void:
 		_saying = key
 		_until = _t + secs})
+	host.subtitles.tell(VeilDialogue.banded(str(words[1]), str(words[2])), secs, about, how)
 
 func speaking() -> bool:
 	return host.subtitles.wait_left(false) > 0.0

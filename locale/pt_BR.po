@@ -5388,13 +5388,13 @@ msgstr "Há linhas amarelas diante do portão. Derrube só os guardas que estão
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "A alavanca da porta fica naquela plataforma. Suba e puxe."
 
-#: maps/MapsOutskirts.gd:44
-msgid "저 포탑은 케이블로 조종됩니다. 기둥에 달린 접속함을 쏘십시오."
-msgstr "Aquela torreta é controlada por um cabo. Atire na caixa de conexão do poste."
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
+msgstr "Aquela torreta é controlada por um cabo. Atire na caixa de conexão pendurada embaixo dela."
 
-#: maps/MapsOutskirts.gd:44
-msgid "저 포탑은 케이블로 조종돼요. 기둥에 달린 접속함을 쏘세요."
-msgstr "Aquela torreta funciona por cabo. Atire na caixa do poste."
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
+msgstr "Aquela torreta funciona por cabo. Atire na caixa embaixo dela."
 
 #: maps/MapsOutskirts.gd:45
 msgid "포탑을 이어받았습니다."
@@ -5408,15 +5408,23 @@ msgstr "A torreta agora é comigo."
 msgid "바람이 셉니다. 점프하면 옆으로 밀립니다."
 msgstr "O vento está forte e, quando você pula, empurra para o lado."
 
-#: maps/MapsOutskirts.gd:222
+#: maps/MapsOutskirts.gd:127
+msgid "포탑을 이어받았습니다. 건너편 저격수를 쏘겠습니다."
+msgstr "Assumi a torreta. Vou abater o atirador do outro lado."
+
+#: maps/MapsOutskirts.gd:127
+msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
+msgstr "A torreta agora é comigo. Deixe o atirador do outro lado por minha conta."
+
+#: maps/MapsOutskirts.gd:231
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Se o holofote pegar você, virão guardas. Quando a luz vier, fique embaixo de uma plataforma."
 
-#: maps/MapsOutskirts.gd:469
+#: maps/MapsOutskirts.gd:478
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Não param de cair destroços. Se surgir uma sombra no chão, saia dali."
 
-#: maps/MapsOutskirts.gd:568
+#: maps/MapsOutskirts.gd:577
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Se um holofote pegar você, virão guardas. Quando a luz vier, fique embaixo de uma plataforma."
 

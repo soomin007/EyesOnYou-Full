@@ -385,7 +385,7 @@ func _tick_avoid_warning() -> void:
 		var en: Node2D = e as Node2D
 		if not en.has_meta("avoid_only") or bool(en.get("dead")):
 			continue
-		if host.player.global_position.distance_to(en.global_position) < 430.0 and host.subtitles._in_view(en.global_position):
+		if host.player.global_position.distance_to(en.global_position) < 430.0 and host.subtitles._in_view(en.global_position) and not host.hall.covers(en as Enemy):
 			_avoid_warned = true
 			if not GameState.veil_degraded:
 				host.subtitles.tell("저 저격수는 아래에서 쏴도 안 맞습니다. 조준선을 피해 지나가거나, 활강으로 위에서 덮치십시오.", 3.6, en, {"first": true, "topic": "nest"})

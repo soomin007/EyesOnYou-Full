@@ -12,6 +12,7 @@ const DARK: Color = Color(0.030, 0.032, 0.038)
 const STEEL: Color = Color(0.50, 0.53, 0.58)
 
 var who: Enemy = null
+var top: float = TOP                     # 줄이 나오는 높이. 위아래로 난 방에서는 화면의 윗변을 따른다
 var _top: float = 0.0                    # 줄이 나오는 자리의 x
 var _low: Vector2 = Vector2.ZERO         # 줄의 아래 끝
 var _was: Vector2 = Vector2.ZERO         # 지난 물리 틱과 이번 물리 틱의 발 자리. 화면에는 그 사이가 보인다
@@ -19,8 +20,9 @@ var _now: Vector2 = Vector2.ZERO
 var _side: float = 0.0
 var _off: float = -1.0                   # 고리가 풀린 뒤 흐른 시간. 아직 걸려 있으면 음수다
 
-static func of(host: Node, e: Enemy) -> CutWire:
+static func of(host: Node, e: Enemy, from: float = TOP) -> CutWire:
 	var w := CutWire.new()
+	w.top = from
 	w.who = e
 	w._top = e.global_position.x
 	w._side = float(e.dir)
@@ -50,12 +52,12 @@ func _process(delta: float) -> void:
 	elif _off >= 0.0:
 		_off += delta
 		_low.y -= WIND * delta
-		if _low.y < TOP:
+		if _low.y < top:
 			queue_free()
 	queue_redraw()
 
 func _draw() -> void:
-	var a := Vector2(_top, TOP)
+	var a := Vector2(_top, top)
 	var pts := PackedVector2Array()
 	var free: float = maxf(0.0, _off)
 	for i in 13:                         # 풀린 줄은 아래로 갈수록 크게 출렁인다

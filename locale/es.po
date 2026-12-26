@@ -5388,13 +5388,13 @@ msgstr "Delante de la puerta hay unas líneas amarillas. Elimine a los guardias 
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "La palanca de la puerta está en esa plataforma. Suba y tire de ella."
 
-#: maps/MapsOutskirts.gd:44
-msgid "저 포탑은 케이블로 조종됩니다. 기둥에 달린 접속함을 쏘십시오."
-msgstr "Esa torreta se controla por cable. Dispare a la caja de conexiones del poste."
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
+msgstr "Esa torreta se controla por cable. Dispare a la caja de conexiones que cuelga debajo."
 
-#: maps/MapsOutskirts.gd:44
-msgid "저 포탑은 케이블로 조종돼요. 기둥에 달린 접속함을 쏘세요."
-msgstr "Esa torreta va por cable. Dispárele a la caja del poste."
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126
+msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
+msgstr "Esa torreta va por cable. Dispárele a la caja que cuelga debajo."
 
 #: maps/MapsOutskirts.gd:45
 msgid "포탑을 이어받았습니다."
@@ -5408,15 +5408,23 @@ msgstr "Ya tengo la torreta."
 msgid "바람이 셉니다. 점프하면 옆으로 밀립니다."
 msgstr "Hay mucho viento. Si salta, le empujará de lado."
 
-#: maps/MapsOutskirts.gd:222
+#: maps/MapsOutskirts.gd:127
+msgid "포탑을 이어받았습니다. 건너편 저격수를 쏘겠습니다."
+msgstr "Tengo el control de la torreta. Voy a abatir al francotirador de enfrente."
+
+#: maps/MapsOutskirts.gd:127
+msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
+msgstr "Ya tengo la torreta. Del francotirador de enfrente me encargo yo."
+
+#: maps/MapsOutskirts.gd:231
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si le enfoca el reflector, vendrán los guardias. Cuando venga la luz, escóndase bajo una plataforma."
 
-#: maps/MapsOutskirts.gd:469
+#: maps/MapsOutskirts.gd:478
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "No dejan de caer escombros. Si ve una sombra en el suelo, quítese de ahí."
 
-#: maps/MapsOutskirts.gd:568
+#: maps/MapsOutskirts.gd:577
 msgid "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Si le enfoca un reflector, vendrán los guardias. Cuando venga la luz, escóndase bajo una plataforma."
 
