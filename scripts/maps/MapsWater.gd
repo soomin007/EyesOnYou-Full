@@ -572,7 +572,8 @@ static func _condenser_hall() -> Dictionary:
 		"spikes": [],
 	}
 
-# 방3 · 집수조(절정). 낙수 밀집 + 파이프 위 저격 + 배수 밸브 레버 관문.
+# 방3 · 집수조(절정). 접속함 하나가 방의 관을 모두 거느린다. 파이프 위의 저격수가 겨누면 VEIL 이 그 사이에 물을 쏟아 김으로 가리고,
+# 레버가 여는 문 앞에서는 관 밑으로 들어온 적이 물을 맞는다. 접속함과 레버는 1370px 떨어져 있다.
 static func _condenser_basin() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -582,6 +583,11 @@ static func _condenser_basin() -> Dictionary:
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"no_spike_fallback": true,
+		"devices": ["link"],
+		"boxes": [
+			{"what": "drip", "box": Vector2(1010, 560), "drips": [480, 900, 1320, 1740, 2120, 2560],
+				"crowd": [["patrol", Vector2(1430, 600), {"face": -1}, 2.0], ["patrol", Vector2(1560, 600), {"face": -1}, 3.2]]},
+		],
 		# 레버 y = 발판 top(440) - 22 · Δ160(더블점프 직행) · 상공 드론 초기 배치 금지 규칙 준수.
 		"mid_gate": {"x": 2700.0, "mode": "lever", "lever": Vector2(2380.0, 418.0), "own_hint": true},
 		"platforms": [
@@ -602,14 +608,22 @@ static func _condenser_basin() -> Dictionary:
 		"route_lines": [
 			{"x": 1900.0, "about": "lever", "who": "veil", "text": "앞에 있는 레버를 당기면 잠긴 문이 열립니다.", "dur": 3.6, "hint": 5.0},
 		],
-		# 묻는 것: 멈추면 낙수, 움직이면 조준선. 어느 쪽을 맞을 것인가.
-		# 압력 절정은 레버 접근(1900~2380)이다. 낙수 2120과 2560의 박자, 발판 위 저격수 1700의 사선, 앞을 막는 방패병이 겹친다.
+		# 묻는 것: 저격수의 사선으로 언제 나설 것인가. 이어받은 다음에는 겨누는 선이 뜰 때마다 김이 일고, 그사이에 발판 밑까지 달릴 수 있다.
+		# 압력 절정은 레버 접근(1900~2380)이다. 앞에는 방패병과 문을 지키는 둘이 있고, 뒤에서는 둘이 쫓아와 관(2120) 밑을 지난다.
 		"enemies": {
-			"patrol": [Vector2(950, 600), Vector2(2250, 600)],
-			"sniper": [Vector2(1700, 428)],
-			"drone":  [Vector2(1150, 240)],
+			"patrol": [
+				{"pos": Vector2(870, 600), "face": 1},
+				{"pos": Vector2(1290, 600), "face": -1, "post": true},
+				{"pos": Vector2(1365, 600), "face": -1, "post": true},
+				{"pos": Vector2(2200, 600), "face": -1},
+				{"pos": Vector2(2600, 600), "face": -1},
+				{"pos": Vector2(2810, 600), "face": -1},
+			],
+			"sniper": [Vector2(1640, 428)],
+			"drone":  [Vector2(1150, 240), Vector2(2000, 250)],
 			"shield": [{"pos": Vector2(2060, 600), "face": -1}],
 		},
+		"ambushes": [{"x": 2300.0, "enemies": {"patrol": [Vector2(1960, 600), Vector2(1880, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0)],
 			"hp_pickups": [Vector2(1530, 570.0)],   # 저격수의 사선 안, 낙수 둘(1320, 1740) 사이의 바닥

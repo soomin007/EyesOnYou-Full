@@ -17,6 +17,7 @@ const DROP: float = 22.0                 # 옛 VEIL 이 떨어뜨린 한 덩이�
 const REST: float = 2.2                  # 한 관이 다시 쏟기까지
 const HURT: int = 2                      # 정예와 방패병이 다치는 정도. 나머지는 쓰러진다
 const SHOOK: float = 1.5                 # 물을 맞고도 쓰러지지 않은 적이 정신을 못 차리는 시간. 방패도 내려가 있다
+const LEAD: float = 0.5                  # 저격수의 선이 굳기까지 걸리는 시간(SniperBehavior 의 AIM_TIME - LOCK_TIME)
 const BLIND: float = 1.8                 # 김에 휩싸인 적이 요원을 놓치고 있는 시간
 
 var ground: float = 600.0
@@ -158,21 +159,32 @@ func _on_landed(v: CondensateDrip) -> void:
 		e.senses.go_blind()
 
 # 저격수가 요원을 겨누기 시작하면 그 사이에 김을 친다. 겨누는 데 0.8초가 걸리고 물은 그 전에 바닥에 닿는다.
+# 요원이 달리고 있으면 선이 굳을 때 있을 자리를 가리고, 그럴 관이 없으면 지금 자리를 가린다.
 func _shade(foes: Array[Enemy]) -> void:
 	var p: Player = stage.agent()
 	var chest: Vector2 = p.global_position + Vector2(0.0, -28.0)
 	for e in foes:
 		if not is_instance_valid(e) or e.dead or e.behavior.id != "sniper" or not e.behavior.is_telegraphing():
 			continue
-		var best: CondensateDrip = null
-		for end in _ends:
-			var v := end as CondensateDrip
-			if not taken(v) or float(_cool.get(v, 0.0)) > 0.0 or not SteamCloud.would_hide(Vector2(v.global_position.x, v.ground_y), e.global_position + Vector2(0.0, -20.0), chest):
-				continue
-			if best == null or absf(v.global_position.x - p.global_position.x) < absf(best.global_position.x - p.global_position.x):
-				best = v
-		if best != null:
-			_pour(best, WIDE)
+		var eye: Vector2 = e.global_position + Vector2(0.0, -20.0)
+		if SteamCloud.hides(eye, chest):
+			continue
+		var v: CondensateDrip = _between(eye, chest + Vector2(p.velocity.x * LEAD, 0.0))
+		if v == null:
+			v = _between(eye, chest)
+		if v != null:
+			_pour(v, WIDE)
+
+# 두 자리 사이를 김으로 가릴 수 있는 관. 여럿이면 요원에게 가까운 것을 쓴다.
+func _between(eye: Vector2, chest: Vector2) -> CondensateDrip:
+	var best: CondensateDrip = null
+	for end in _ends:
+		var v := end as CondensateDrip
+		if not taken(v) or float(_cool.get(v, 0.0)) > 0.0 or not SteamCloud.would_hide(Vector2(v.global_position.x, v.ground_y), eye, chest):
+			continue
+		if best == null or absf(v.global_position.x - chest.x) < absf(best.global_position.x - chest.x):
+			best = v
+	return best
 
 # ─── 그림 ───
 
