@@ -1,5 +1,5 @@
 class_name TrialHall
-extends StageDecoy
+extends StageHall
 
 # 시험판의 방이면 어디서나 쓰는 것을 모았다. 화면 흔들림과 멈칫, 음악 낮추기, 말을 한 줄씩 내보내는 일, 쓰러졌을 때의 어둠이다.
 # 싸움의 규칙은 이것을 물려받은 쪽이 적는다(scripts/final/FinalStage.gd).

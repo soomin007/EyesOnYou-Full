@@ -19,9 +19,9 @@ static var cuts: int = 0                 # 끊은 매듭
 
 # 처음부터 다시 시작한다. 방을 여는 것은 부르는 쪽이 한다. 재는 도구(tools/FinalPlay.gd)도 이것을 부른다.
 static func start(from: int = 0) -> void:
-	StageDecoy.on = true
-	StageDecoy.play = "res://scripts/final/FinalStage.gd"
-	StageDecoy.song = "confront"
+	StageHall.on = true
+	StageHall.play = "res://scripts/final/FinalStage.gd"
+	StageHall.song = "confront"
 	SfxPlayer.bring("day_thread")            # 이 싸움에서만 나는 소리
 	SfxPlayer.bring("day_line")              # VEIL 이 이어받는 소리와 포탑의 소리. 지하철 시험판과 함께 쓴다
 	told = {}
@@ -64,6 +64,6 @@ static func hp_out() -> int:
 	return ENDS[chapter]
 
 static func close() -> void:
-	StageDecoy.on = false
-	StageDecoy.song = ""
-	StageDecoy.play = StageDecoy.PLAY
+	StageHall.on = false
+	StageHall.song = ""
+	StageHall.play = StageHall.PLAY

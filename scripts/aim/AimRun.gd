@@ -15,8 +15,8 @@ static var _kept: Dictionary = {}        # 방에 들어설 때의 요원
 
 # 처음부터 다시 시작한다. 방을 여는 것은 부르는 쪽이 한다. 재는 도구(tools/AimPlay.gd)도 이것을 부른다.
 static func start(aim: bool) -> void:
-	StageDecoy.on = true
-	StageDecoy.play = PLAY
+	StageHall.on = true
+	StageHall.play = PLAY
 	MapData.dress = AimRooms.dress
 	on = aim
 	told = {}
@@ -54,8 +54,8 @@ static func rewind() -> void:
 	enter(at)
 
 static func close() -> void:
-	StageDecoy.on = false
-	StageDecoy.play = StageDecoy.PLAY
+	StageHall.on = false
+	StageHall.play = StageHall.PLAY
 	MapData.dress = Callable()
 
 # ─── 재는 것 ───

@@ -14,7 +14,7 @@ static func begin(tree: SceneTree) -> void:
 
 # 요원을 막 3의 보스 앞에 선 모습으로 맞춘다. 기술은 그때쯤 흔히 가진 셋이다. 화면을 찍는 도구도 이것을 부른다.
 static func ready_run() -> void:
-	StageDecoy.on = true
+	StageHall.on = true
 	took = 0.0
 	GameState.start_main_game()
 	GameState.playground_active = true
@@ -45,7 +45,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	super()
-	StageDecoy.on = false
+	StageHall.on = false
 
 func _enter() -> void:
 	_close()

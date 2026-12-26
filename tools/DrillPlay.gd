@@ -65,7 +65,7 @@ func _p() -> Player:
 	return get_tree().get_first_node_in_group("player") as Player
 
 func _d() -> DrillStage:
-	return _stage.decoy as DrillStage if is_instance_valid(_stage) else null
+	return _stage.hall as DrillStage if is_instance_valid(_stage) else null
 
 func _boss() -> DrillBoss:
 	var d: DrillStage = _d()

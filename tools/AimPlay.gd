@@ -712,7 +712,7 @@ func _rules() -> void:
 
 	# 나가기
 	AimRun.close()
-	_expect("나가면 본편의 방 자료가 그대로다", var_to_str(MapData.room("route_demolition_zone", 0)) == raw and not StageDecoy.on and StageDecoy.play == StageDecoy.PLAY)
+	_expect("나가면 본편의 방 자료가 그대로다", var_to_str(MapData.room("route_demolition_zone", 0)) == raw and not StageHall.on and StageHall.play == StageHall.PLAY)
 	print("[AIM] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
 	get_tree().quit()
 
@@ -916,7 +916,7 @@ func _left() -> void:
 	var title: bool = await _until(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == SceneRouter.TITLE, 900)
 	await _frames(40)
 	_expect("메인 메뉴로 나간다", title and Trial.live == null and AimStage.live == null and not get_tree().paused)
-	_expect("본편의 깃발이 모두 돌아왔다", not StageDecoy.on and StageDecoy.play == StageDecoy.PLAY and not MapData.dress.is_valid() and not GameState.playground_active)
+	_expect("본편의 깃발이 모두 돌아왔다", not StageHall.on and StageHall.play == StageHall.PLAY and not MapData.dress.is_valid() and not GameState.playground_active)
 	_expect("도감과 저장이 들어오기 전으로 돌아왔다", GameState.seen_enemies == ["patrol"] and not GameState.persist_blocked, str(GameState.seen_enemies))
 	print("[AIM] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
 	get_tree().quit()

@@ -1,7 +1,7 @@
 class_name DecoyStage
-extends StageDecoy
+extends StageHall
 
-# 불 꺼진 격납고에서 보스를 꾀는 시험판의 진행. DecoyTrial 이 연 방에서만 StageDecoy.of 가 이것을 세운다.
+# 불 꺼진 격납고에서 보스를 꾀는 시험판의 진행. DecoyTrial 이 연 방에서만 StageHall.of 가 이것을 세운다.
 # 맵은 본편의 격납고(route_lab)를 그대로 쓴다.
 #
 #   LIT     보스는 요원이 있는 자리를 내리찍는다. 붉은 고리와 0.7초를 여기서 배운다

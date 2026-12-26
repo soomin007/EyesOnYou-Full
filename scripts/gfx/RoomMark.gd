@@ -7,7 +7,7 @@ class_name RoomMark
 # 그림과 상관없는 항목. 적과 대사와 보상, 그리고 장치가 움직이는 때와 세기이다. 여기에 없는 새 항목이 생기면 지문이 달라져 검사(tools/InvariantSweep.gd)가 알려 준다.
 const UNSEEN: Array[String] = [
 	"enemies", "waves", "waves_hunt", "ambushes", "crowd_max", "elite_chance", "boss", "is_boss_room", "rival_boss", "nest_snipers", "no_spike_fallback",
-	"deceits", "deceits_alt", "deceit_spikes", "deceit_spikes_alt", "feigns", "feigns_alt", "fake_watchers", "interference", "chase_hazard", "defense_core", "destructible_covers",
+	"boxes", "hall", "deceits", "deceits_alt", "deceit_spikes", "deceit_spikes_alt", "feigns", "feigns_alt", "fake_watchers", "interference", "chase_hazard", "defense_core", "destructible_covers",
 	"rewards", "arena_clear_xp", "challenge", "challenge_time", "challenge_xp_clear", "route_lines", "arrival_beat", "player_start", "wind", "traps", "tripwires", "lights",
 	"acts", "devices", "guards", "jammer", "crew", "tough", "hunt", "call", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
 ]

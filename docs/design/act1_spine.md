@@ -58,7 +58,7 @@
 
 시험판의 부품(`scripts/cut/`)을 본편의 방에서도 그대로 쓴다. 다시 짓지 않는다.
 
-1. **방을 맡는 대본.** 지금 `Stage.decoy`(`StageDecoy`)는 시험판이 켜졌을 때만 방을 맡는다. 이름을 `StageHall` 로 바꾸고, 방 자료에 `"hall": "res://scripts/cut/…"` 이
+1. **방을 맡는 대본.** `Stage.hall`(`StageHall`)이 방을 맡는 대본을 읽어 들인다. 시험판이 켜졌을 때뿐 아니라, 방 자료에 `"hall": "res://scripts/cut/…"` 이
    적힌 방에서는 본편에서도 그 대본을 읽어 들인다. 이름으로 부르지 않고 경로로 읽으므로, 케이블이 없는 방에 들어갈 때는 `scripts/cut` 을 읽지 않는다(`tools/load_order.py`).
 2. **케이블이 있는 보통 방.** 방 자료에 `"boxes"` 를 적으면 `CutRoom`(새로 만든다, `CutStage` 를 물려받는다)이 접속함과 케이블과 장치를 세운다. 한 항목은 장치의 종류(`gun`, `light`, …),
    장치의 자리, 접속함의 자리, 케이블이 지나는 점들이다. `"boxes"` 와 `"hall"` 은 `RoomMark.UNSEEN` 에 넣는다.

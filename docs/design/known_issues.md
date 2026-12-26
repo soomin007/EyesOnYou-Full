@@ -3914,7 +3914,7 @@ Stage.gd(8,898줄)를 `scripts/stage/`로 나누면서 배운 것. 화면과 봇
 - **시험판의 스크립트를 Stage 에 이름으로 붙이면 본편이 함께 무거워진다.**
   증상: 시험판의 모듈 하나를 `Stage.gd` 에 붙이자, 스테이지에 처음 들어갈 때 한 번에 읽히는 스크립트가 65개에서 73개로 늘었다.
   원인: Stage 가 부르는 모듈이 다시 시험판의 보스와 함정을 이름으로 부르면 모두 Stage 와 서로 물린 묶음이 된다.
-  규칙: Stage 에는 아무 일도 하지 않는 짧은 모듈만 붙이고, 진행은 그것을 물려받은 스크립트에 적어 시험판을 열었을 때 경로로 읽어 들인다(`scripts/stage/StageDecoy.gd`). `python tools/load_order.py` 로 묶음이 커지지 않았는지 본다.
+  규칙: Stage 에는 아무 일도 하지 않는 짧은 모듈만 붙이고, 진행은 그것을 물려받은 스크립트에 적어 시험판을 열었을 때 경로로 읽어 들인다(`scripts/stage/StageHall.gd`). `python tools/load_order.py` 로 묶음이 커지지 않았는지 본다.
 - **`Main.gd` 가 시험판을 이름으로 부르면 게임을 켤 때 스테이지까지 모두 읽힌다.**
   증상: 이 PC에서 `Main.gd` 를 읽는 데 0.5~0.8초면 될 것이 5.7~6.7초 걸렸다. 읽고 나면 `Stage.gd` 와 `Player.gd` 까지 들어와 있다.
   원인: `Trial` 이 `NightRules` 를, `NightRules` 가 `StageNight` 를, `StageNight` 가 `Stage` 를 이름으로 부른다. 이름으로 부른 스크립트는 부르는 쪽을 읽을 때 함께 읽힌다.

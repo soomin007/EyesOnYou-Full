@@ -1,7 +1,7 @@
 class_name AimStage
-extends StageDecoy
+extends StageHall
 
-# 총구를 겨눠 주는 시험판의 방 하나. AimTrial 이 연 방에서만 StageDecoy.of 가 이것을 세운다. 방과 적은 AimRooms 에 적혀 있다.
+# 총구를 겨눠 주는 시험판의 방 하나. AimTrial 이 연 방에서만 StageHall.of 가 이것을 세운다. 방과 적은 AimRooms 에 적혀 있다.
 # 적은 본편의 것 그대로다. 방패병만 위에서 내려오는 총알에 맞는다(AimShield).
 # 쓰러지면 사망 화면으로 가지 않고 그 방의 처음에서 다시 선다. 방을 새로 여는 것이라 적과 보상도 모두 제자리로 돌아온다.
 

@@ -1,7 +1,7 @@
 class_name DrillStage
-extends StageDecoy
+extends StageHall
 
-# 지나온 방들이 보스를 부수는 시험판의 방 하나. DrillTrial 이 연 방에서만 StageDecoy.of 가 이것을 물려받은 방마다의 스크립트를 세운다.
+# 지나온 방들이 보스를 부수는 시험판의 방 하나. DrillTrial 이 연 방에서만 StageHall.of 가 이것을 물려받은 방마다의 스크립트를 세운다.
 # 여기에는 어느 방에나 있는 것만 둔다: 싸움터의 양 끝, 닫힌 출구, 보스의 체력 막대, 화면 흔들림과 멈칫, VEIL 의 말, 쓰러지고 다시 서기.
 #
 # 싸움의 규칙은 한 문장이다. 보스는 언제나 요원이 있는 곳으로 곧장 온다(DrillBoss). 방마다 장치가 하나 있고, 보스가 거기까지 따라오면 부서진다.

@@ -123,7 +123,7 @@ func _on_goal_reached(body: Node) -> void:
 	if NightRules.trial:
 		host.night.finish()
 		return
-	if host.decoy.finish():
+	if host.hall.finish():
 		return
 	GameState.profile_stage_end(_profile_alive_enemies())
 	# 연습장 · 출구 도달 = 세계 정지(설정 조작 중 수위·열차 등 해저드에 죽는 것 방지,

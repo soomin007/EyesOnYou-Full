@@ -23,7 +23,7 @@ func _ready() -> void:
 	_go.call_deferred()
 
 func _s() -> FinalStage:
-	return _stage.decoy as FinalStage
+	return _stage.hall as FinalStage
 
 func _go() -> void:
 	var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("POSE_JOB")))

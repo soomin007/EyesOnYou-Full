@@ -20,14 +20,14 @@ var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
 var dark: StageDark = StageDark.new(self)                        # 레버를 당기면 불이 꺼지는 방
 var night: StageNight = StageNight.new(self)                     # 어두운 방. 밝은 방에서는 아무것도 하지 않는다
-var decoy: StageDecoy = StageDecoy.of(self)                      # 불 꺼진 격납고의 보스 시험판. 본편의 방에서는 아무것도 하지 않는다
+var hall: StageHall = StageHall.of(self)                         # 방을 맡는 대본. 케이블이 있는 방과 시험판의 방에만 있다
 var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
 		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
-		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, decoy, death,
+		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, hall, death,
 	]:
 		add_child(module)
 
@@ -103,7 +103,7 @@ func _ready() -> void:
 	veil_beats._build_interference()
 	challenge._setup_challenge_mode()
 	secrets._build_lever_puzzles()
-	if not night.open_room() and not decoy.open_room() and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
+	if not night.open_room() and not hall.open_room() and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
 		add_child(PlaygroundOverlay.new())
 	# 시야 역전 onset 멘트/연출은 이번 _ready에서 1회 소비 · 이후(재시도·다음 맵)엔 일반 degraded 처리.
 	GameState.veil_reversal_pending = false
@@ -163,8 +163,8 @@ const _ROUTE_TRACKS: Dictionary = {
 }
 
 func _apply_bgm_for_current_route() -> void:
-	if StageDecoy.song != "":
-		BgmPlayer.play(StageDecoy.song)
+	if StageHall.song != "":
+		BgmPlayer.play(StageHall.song)
 		return
 	var rid: String = GameState.current_route_id
 	# 14-1 최종보스전 · 전용 트랙(Chrome Grit, 구 boss 슬롯 복권). confront(Violet Signal)는
@@ -504,7 +504,7 @@ func _process(delta: float) -> void:
 	mid_gate._tick_mid_gate(delta)
 	dark.tick(delta)
 	night.tick(delta)
-	decoy.tick(delta)
+	hall.tick(delta)
 	waves.tick_ambushes()
 	if rival_director != null:
 		rival_director._tick_p3_camp(delta)

@@ -1,0 +1,45 @@
+class_name StageHall
+extends StageModule
+
+# 방을 맡는 대본이 Stage 에 끼어드는 자리. 보통 방에서는 아무 일도 하지 않는다. 맡는 방은 셋이다.
+#   시험판의 방(on)              play 에 적힌 대본이 맡는다. 시험판마다 제 것으로 바꾸고, 나갈 때 돌려놓는다
+#   방 전체가 한 장면인 본편의 방    방 자료의 "hall" 에 대본의 경로를 적는다
+#   접속함이 있는 본편의 방        방 자료의 "boxes" 에 접속함과 장치를 적는다. ROOM 이 그것을 세운다
+# 대본을 이름으로 부르지 않는다. 부르면 그 스크립트가 모두 Stage 와 한 묶음이 되어, 스테이지에 처음 들어갈 때마다
+# 함께 읽히느라 화면이 더 멈춘다(tools/load_order.py).
+
+const PLAY: String = "res://scripts/decoy/DecoyStage.gd"
+const ROOM: String = "res://scripts/cut/CutRoom.gd"
+
+static var on: bool = false          # 시험판의 방인가
+static var play: String = PLAY       # 어느 시험판이 방을 맡는가
+static var song: String = ""         # 방을 옮겨도 이어지는 곡(BgmPlayer 의 이름). 비어 있으면 방마다 제 곡을 쓴다
+
+static func of(stage: Stage) -> StageHall:
+	var who: String = play if on else keeper(MapData.get_layout(GameState.current_route_id))
+	return StageHall.new(stage) if who == "" else (load(who) as GDScript).new(stage)
+
+# 본편의 방을 맡을 대본. 없으면 빈 글자다.
+static func keeper(room: Dictionary) -> String:
+	if room.has("hall"):
+		return str(room["hall"])
+	return ROOM if room.has("boxes") else ""
+
+# 보스를 세운다(StageWaves). 이 방을 맡았으면 참을 준다. 아래도 같다.
+func place() -> bool:
+	return false
+
+# 요원과 카메라와 화면 표시가 다 선 뒤에 부른다(Stage._ready).
+func open_room() -> bool:
+	return false
+
+func tick(_delta: float) -> void:
+	pass
+
+# 요원이 쓰러졌다(StageDeath).
+func fall() -> bool:
+	return false
+
+# 요원이 출구에 닿았다(StageClear). 참이면 본편의 클리어로 이어지지 않는다.
+func finish() -> bool:
+	return false

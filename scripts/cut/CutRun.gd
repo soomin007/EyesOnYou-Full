@@ -18,8 +18,8 @@ static var kept: int = 0                 # 하역장의 회선. 0 아직 정하�
 
 # 처음부터 다시 시작한다. 방을 여는 것은 부르는 쪽이 한다. 재는 도구(tools/CutPlay.gd)도 이것을 부른다.
 static func start(from: int = 0) -> void:
-	StageDecoy.on = true
-	StageDecoy.song = ""
+	StageHall.on = true
+	StageHall.song = ""
 	MapData.dress = CutRooms.dress
 	told = {}
 	falls = 0
@@ -44,14 +44,14 @@ static func enter(room: int) -> void:
 static func open() -> void:
 	want = ""
 	var r: Dictionary = CutRooms.ROOMS[at]
-	StageDecoy.play = str(r["play"])
+	StageHall.play = str(r["play"])
 	GameState.current_stage = 1
 	GameState.record_route_choice({"id": str(r["route"]), "tags": [], "risk": 1}, "")
 	GameState.current_segment = int(r["seg"])
 	GameState.player_hp = GameState.effective_max_hp()
 
 static func close() -> void:
-	StageDecoy.on = false
-	StageDecoy.song = ""
-	StageDecoy.play = StageDecoy.PLAY
+	StageHall.on = false
+	StageHall.song = ""
+	StageHall.play = StageHall.PLAY
 	MapData.dress = Callable()
