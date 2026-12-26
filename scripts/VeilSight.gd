@@ -171,7 +171,8 @@ func _update_vignette(delta: float) -> void:
 	var lit: Node2D = get_tree().get_first_node_in_group("veil_lamp") as Node2D
 	if lit != null and vsize.x > 0.0 and vsize.y > 0.0:
 		var at: Vector2 = get_viewport().get_canvas_transform() * lit.global_position
-		lamp = Vector4(at.x / vsize.x, at.y / vsize.y, VIG_LAMP_RADIUS, float(lit.call("lamp_now")))
+		var reach: float = float(lit.call("lamp_reach")) if lit.has_method("lamp_reach") else VIG_LAMP_RADIUS
+		lamp = Vector4(at.x / vsize.x, at.y / vsize.y, reach, float(lit.call("lamp_now")))
 	_vig_mat.set_shader_parameter("lamp", lamp)
 
 # ACT3 자막("여기서부터는 잘 안 보여요")과 동기 호출 · 그 순간 마커가 무너진다.
