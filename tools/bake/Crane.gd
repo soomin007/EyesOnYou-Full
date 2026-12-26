@@ -6,8 +6,8 @@ extends "res://tools/bake/Carve.gd"
 # 케이블을 걷어 내면 낡은 기계로 보여야 하므로 몸은 시설의 녹회색 칠이고, 옛 VEIL 의 것은 검은 케이블과 이음매로 새는 빛뿐이다.
 # 빛은 흰빛으로 찍고 게임이 물들인다(CraneArm). 부러지면 그 빛만 꺼져서 남의 몸이었다는 것이 보인다.
 #
-# 팔의 마디는 저마다 앞면 한 장이고, 게임이 그 윤곽을 앞뒤로 늘여 두께를 만든다(crane.py 가 윤곽을 뽑는다). 그래서 옆면은 따로 찍지 않고
-# 옆에 두를 띠(wall)만 찍는다. 기둥과 집게의 몸통은 상자라 면마다 찍는다.
+# 팔의 마디는 저마다 앞면 한 장이고, 게임이 그 윤곽을 앞뒤로 늘여 두께를 만든다(crane.py 가 윤곽을 셈한다). 위팔과 아래팔과 갈고리의 옆면은
+# 위 끝에서 아래 끝까지 펼쳐 한 장으로 찍고(skin), 얇은 판의 옆면은 되풀이되는 띠(wall_dark)를 두른다. 기둥과 집게의 몸통은 상자라 면마다 찍는다.
 # 마디의 원점은 위쪽 관절이고 아래로 늘어뜨린 자세로 짓는다.
 
 const UPPER: float = 128.0                          # 어깨에서 팔꿈치까지
@@ -290,6 +290,15 @@ func palm(side: String, at: Vector3) -> void:
 		k.mark(TAPE, _to(Vector3(0.0, y0 + 10.4, hz + 0.2)), Vector2(17.6, 2.6), Kit.F.WALL, STRIPE, 0.86, Vector4(7.0, 1.0, 0.3, 0.0))
 		_cable([Vector3(-19.0, y0 - 6.0, 6.0), Vector3(-24.0, y0 - 1.0, hz - 6.0), Vector3(-28.0, y0 + 6.0, hz + 3.0), Vector3(-27.0, y0 + 14.0, hz + 4.0), Vector3(-30.0, y1 + 3.0, hz - 2.0)], 2.8)
 		_cable([Vector3(-13.0, y0 - 6.0, 6.0), Vector3(-15.0, y0 - 0.6, hz - 4.0), Vector3(-20.0, y0 + 8.0, hz + 3.2), Vector3(-21.0, y0 + 17.0, hz + 3.4), Vector3(-15.0, y1 + 3.0, hz - 2.0)], 2.4)
+	if side in ["left", "right"]:                         # 갈고리를 여닫는 모터의 점검 뚜껑과, 앞면으로 돌아 나가는 배관
+		var s: float = -1.0 if side == "left" else 1.0
+		_iron(Vector3(54.0 * s, y0 + 7.6, -18.0), Vector3(56.0 * s, y1 - 3.0, 8.0), SAGE * 0.86, 0.30, 0.8)
+		for z in [-14.6, 4.6]:
+			for y in [y0 + 10.8, y1 - 6.2]:
+				_put(Kit.S.CYL, Vector3(56.2 * s, float(y), float(z)), Vector3(1.4, 0.7, 1.4), Kit.M.PAINT, {"tint": GUNMETAL * 2.0, "wear": 0.3, "r": 0.3}, Vector3(0.0, 0.0, 90.0))
+		for i in 3:
+			_iron(Vector3(55.6 * s, y0 + 11.4 + 3.6 * float(i), -10.0), Vector3(56.6 * s, y0 + 13.2 + 3.6 * float(i), 0.0), GUNMETAL * 0.9, 0.16, 0.4)
+		_cable([Vector3(56.4 * s, y0 + 5.0, 16.0), Vector3(57.0 * s, y0 + 12.0, 15.0), Vector3(57.0 * s, y1 - 7.0, 17.0), Vector3(55.6 * s, y1 + 2.0, 20.0)], 2.2)
 	if side == "base":
 		_iron(Vector3(-24.0, y1 - 1.0, -hz + 6.0), Vector3(24.0, y1 + 0.8, hz - 6.0), GUNMETAL * 0.8, 0.16, 1.0)
 		_leak(Vector3(0.0, y1 + 1.0, 0.0), Vector3(13.0, 0.6, 2.0), 0.0, 1.6, 30.0)
@@ -342,22 +351,102 @@ func thumb(side: String, at: Vector3) -> void:
 
 # ── 옆에 두르는 띠 ───────────────────────────────────────────
 
-# 마디의 앞면을 뒤로 늘인 옆면. 가로로 이어지고, 위가 앞 모서리다. 앞뒤의 두꺼운 두 판 사이에 우묵한 속판이 있다
-func wall(at: Vector3) -> void:
+# 마디의 옆면을 위 끝에서 아래 끝까지 펼친 그림. 가로가 마디를 따라가고(0 이 위쪽 관절이다) 위가 앞 모서리다. 게임은 이 한 장을 앞뒤로 뒤집어
+# 양쪽에 두른다(CraneArm._around). 앞면에서 몸을 감은 케이블과 띠쇠와 빛이 새는 틈은 여기서도 같은 자리를 지나서, 앞에서 옆으로 돌아가 보인다.
+# 처음에는 앞뒤의 두꺼운 판 사이가 우묵한 띠 하나를 되풀이해 둘렀는데, 밝고 어두운 줄무늬만 보여서 골판지 상자 같았다
+func skin(who: String, at: Vector3) -> void:
 	org = at
-	const FAR: float = 200.0
-	_iron(Vector3(-FAR, -20.0, -4.0), Vector3(FAR, 20.0, -1.8), SAGE * 0.62, 0.18, 0.4)
-	for s in [-1.0, 1.0]:
-		_iron(Vector3(-FAR, 20.0 * s, -4.0), Vector3(FAR, 13.0 * s, 0.0), SAGE * 0.98, 0.34, 1.2)
-		for i in range(-9, 10):
-			_put(Kit.S.CYL, Vector3(20.0 * float(i) + 6.0, 9.4 * s, -1.4), Vector3(1.5, 0.7, 1.5), Kit.M.PAINT, {"tint": GUNMETAL * 2.2, "wear": 0.3, "r": 0.3}, Vector3(90.0, 0.0, 0.0))
+	match who:
+		"upper":
+			_skin_upper()
+		"fore":
+			_skin_fore()
+		"claw":
+			_skin_claw()
 
-# 이음쇠와 갈고리의 옆면
+# 펼친 옆면에 깔린 판. a 와 b 는 마디를 따라 잰 자리, hz 는 반두께, up 은 솟은 높이다
+func _sheet(a: float, b: float, hz: float, up: float, tint: Color, r: float = 1.6, wear: float = 0.30) -> void:
+	_paint(Vector3(a, -hz, -4.0), Vector3(b, hz, up), tint, r, wear)
+
+# 두 쪽을 맞대어 볼트로 조인 통의 겉. 관절마다 있다
+func _casing(a: float, b: float, bolts: Array) -> void:
+	_iron(Vector3(a, -3.4, -1.0), Vector3(b, 3.4, 1.0), SAGE * 0.84, 0.30, 0.9)
+	for x in bolts:
+		_peg(Vector3(float(x), 0.0, 1.3), 1.7, 0.8, Kit.M.PAINT, {"tint": GUNMETAL * 2.1, "wear": 0.3})
+
+# 앞면의 _wrap 이 감은 케이블이 옆을 지나가는 토막
+func _cross(y: float, dive: float, hz: float, r: float) -> void:
+	_cable([Vector3(y + dive * 0.12, -hz - 5.0, r * 0.1), Vector3(y + dive * 0.18, -hz, r * 0.62), Vector3(y + dive * 0.36, -hz * 0.45, r * 0.92), Vector3(y + dive * 0.67, hz * 0.45, r * 0.92),
+		Vector3(y + dive * 0.85, hz, r * 0.62), Vector3(y + dive * 0.91, hz + 5.0, r * 0.1)], r)
+
+func _corners(lo: Vector2, hi: Vector2, z: float, size: float = 1.4) -> void:
+	for x in [lo.x, hi.x]:
+		for y in [lo.y, hi.y]:
+			_peg(Vector3(float(x), float(y), z), size, 0.7, Kit.M.PAINT, {"tint": GUNMETAL * 2.1, "wear": 0.3})
+
+func _skin_upper() -> void:
+	const HZ: float = 20.0
+	_sheet(-70.0, 15.0, HZ, 0.0, SAGE * 0.90, 2.6, 0.28)
+	_sheet(13.0, UPPER - 11.0, HZ - 0.6, -0.5, SAGE, 1.4, 0.32)
+	_sheet(UPPER - 13.0, UPPER + 70.0, HZ, 0.0, SAGE * 0.90, 2.4, 0.28)
+	_casing(-70.0, 10.0, [-36.0, -23.0, -10.0, 3.0])
+	_casing(UPPER - 7.0, UPPER + 70.0, [UPPER, UPPER + 12.0, UPPER + 24.0, UPPER + 36.0])
+	# 손잡이가 달린 점검 뚜껑과, 뒤를 따라 내려가는 배관
+	_iron(Vector3(22.0, -14.0, -1.0), Vector3(54.0, 7.0, 0.9), SAGE * 1.05, 0.30, 1.0)
+	_corners(Vector2(25.0, -11.0), Vector2(51.0, 4.0), 1.2)
+	_rod(Vector3(33.0, -3.5, 3.2), Vector3(43.0, -3.5, 3.2), 1.1, BRIGHT * 0.8)
+	for x in [33.0, 43.0]:
+		_peg(Vector3(float(x), -3.5, 1.6), 1.3, 1.6, Kit.M.STEEL, {"tint": BRIGHT * 0.7})
+	_rod(Vector3(14.0, 12.8, 1.6), Vector3(UPPER - 12.0, 12.8, 1.6), 2.0, GUNMETAL * 1.9, Kit.M.PAINT, {"wear": 0.26})
+	for x in [19.0, 58.0, 106.0]:
+		_iron(Vector3(float(x) - 1.8, 9.4, -1.0), Vector3(float(x) + 1.8, 16.2, 4.2), GUNMETAL * 1.6, 0.28, 0.8)
+	for e in [[66.0, 13.0, 3.6], [76.0, 14.0, 3.2], [88.0, 12.0, 3.8]]:
+		_cross(float(e[0]), float(e[1]), HZ, float(e[2]))
+	_leak(Vector3(UPPER - 15.6, 0.0, 0.5), Vector3(1.2, 9.0, 0.8), 0.0, 1.5, 20.0)
+
+func _skin_fore() -> void:
+	const HZ: float = 18.0
+	_sheet(-70.0, 13.0, HZ, 0.0, SAGE * 0.86, 2.2, 0.28)
+	_sheet(11.0, FORE - 9.0, HZ - 0.6, -0.5, SAGE, 1.4, 0.32)
+	_sheet(FORE - 11.0, FORE + 70.0, HZ, 0.0, SAGE * 0.92, 2.0, 0.30)
+	_casing(-70.0, 9.0, [-28.0, -16.0, -4.0])
+	_casing(FORE - 6.0, FORE + 70.0, [FORE + 1.0, FORE + 12.0, FORE + 23.0])
+	# 손목을 돌리는 모터가 든 몸통과 바람구멍
+	_sheet(58.0, 96.0, HZ, 0.8, SAGE * 1.04, 1.6, 0.30)
+	for x in [56.0, 93.0]:
+		_iron(Vector3(float(x), -HZ, -2.0), Vector3(float(x) + 5.0, HZ, 1.9), GUNMETAL * 1.5, 0.30, 1.0)
+	_iron(Vector3(65.5, -10.0, 0.0), Vector3(88.5, 10.0, 1.7), SAGE * 0.86, 0.28, 0.8)
+	for i in 4:
+		_iron(Vector3(68.4 + 5.0 * float(i), -7.0, 1.0), Vector3(71.0 + 5.0 * float(i), 7.0, 2.5), GUNMETAL * 1.0, 0.16, 0.5)
+	_corners(Vector2(64.0, -13.6), Vector2(90.0, 13.6), 1.2, 1.5)
+	for e in [[20.0, 12.0, 3.4], [31.0, 14.0, 3.0], [100.0, 11.0, 3.2], [110.0, 13.0, 3.6], [122.0, 10.0, 2.8]]:
+		_cross(float(e[0]), float(e[1]), HZ, float(e[2]))
+	_cable([Vector3(33.0, 7.0, 0.6), Vector3(40.0, -2.0, 4.2), Vector3(56.0, -13.0, 4.8), Vector3(78.0, -16.0, 3.6), Vector3(96.0, -12.0, 4.8), Vector3(107.0, -2.0, 4.2), Vector3(113.0, 6.0, 0.6)], 3.2)
+	_leak(Vector3(54.4, 0.0, 0.5), Vector3(1.1, 9.0, 0.8), 0.0, 1.5, 20.0)
+	_leak(Vector3(99.6, 0.0, 0.5), Vector3(1.1, 8.0, 0.8), 0.0, 1.5, 18.0)
+
+# 갈고리는 축의 꼭대기에서 바깥쪽으로 돌아 이빨을 지나 안쪽으로 올라온다. 자리는 crane.py 가 적어 주는 윤곽의 길이다
+func _skin_claw() -> void:
+	const HZ: float = 18.0
+	_sheet(-20.0, 63.0, HZ, 0.0, SAGE * 0.84, 2.0, 0.32)
+	_sheet(123.0, 215.0, HZ, 0.0, SAGE * 0.84, 2.0, 0.32)
+	# 닳은 쇠 이빨. 모서리를 깎으면 그 반짝이는 선이 비스듬히 보일 때 점점이 끊겨 깜박인다
+	_put(RBOX, Vector3(93.4, 0.0, -2.0), Vector3(31.4, HZ, 2.6), Kit.M.STEEL, {"tint": BRIGHT * 0.42, "wear": 0.16, "r": 0.3, "b": Vector4(-0.1, 0.0, 0.0, 0.0)})
+	# 바깥쪽에 볼트로 박은 덧판. 길이를 따라가는 힘살을 세우면 팔이 누웠을 때 골판지의 골처럼 보인다
+	_iron(Vector3(28.0, -11.0, -1.0), Vector3(58.0, 11.0, 0.8), SAGE * 0.92, 0.32, 1.4)
+	_corners(Vector2(32.0, -7.4), Vector2(54.0, 7.4), 1.1, 1.7)
+	_casing(-20.0, 18.0, [2.0, 12.0])
+	_casing(174.0, 215.0, [180.0, 189.0])
+	# 안쪽의 미끄럼막이 고무
+	_iron(Vector3(131.0, -14.0, -1.0), Vector3(163.0, 14.0, 0.8), Color(0.040, 0.040, 0.042), 0.12, 0.8)
+	for i in 6:
+		_iron(Vector3(133.4 + 5.0 * float(i), -13.0, 0.2), Vector3(135.8 + 5.0 * float(i), 13.0, 1.8), Color(0.055, 0.055, 0.058), 0.14, 0.5)
+
+# 이음쇠와 손목처럼 얇은 판의 옆면. 가로로 되풀이되고, 모서리만 닳은 민판이다
 func wall_dark(at: Vector3) -> void:
 	org = at
 	const FAR: float = 200.0
-	_iron(Vector3(-FAR, -12.0, -4.0), Vector3(FAR, 12.0, 0.0), SAGE * 0.80, 0.34, 1.0)
-	_iron(Vector3(-FAR, -1.0, -1.0), Vector3(FAR, 1.0, 0.3), GUNMETAL * 1.4, 0.2, 0.3)
+	_iron(Vector3(-FAR, -12.0, -4.0), Vector3(FAR, 12.0, 0.0), SAGE * 0.88, 0.30, 1.4)
 
 # ── 찍을 조각의 목록 ─────────────────────────────────────────
 
@@ -390,6 +479,8 @@ static func rows() -> Array:
 	out.append(part("crane", "arm_claw_r", "claw", [1.0, HERE], Rect2(10.0, -61.0, 48.0, 62.0), lit))
 	out.append(part("crane", "arm_thumb", "thumb", ["front", HERE], Rect2(-17.0, -10.0, 34.0, 54.0), lit))
 	out.append(part("crane", "arm_thumb_back", "thumb", ["back", HERE], Rect2(-17.0, -10.0, 34.0, 54.0), dull))
-	out.append(part("crane", "arm_wall", "wall", [HERE], Rect2(0.0, -21.0, 100.0, 42.0), dull))
+	out.append(part("crane", "arm_upper_skin", "skin", ["upper", HERE], Rect2(-44.0, -21.0, 210.0, 42.0), lit))
+	out.append(part("crane", "arm_fore_skin", "skin", ["fore", HERE], Rect2(-35.0, -19.0, 212.0, 38.0), lit))
+	out.append(part("crane", "arm_claw_skin", "skin", ["claw", HERE], Rect2(0.0, -19.0, 192.5, 38.0), dull))
 	out.append(part("crane", "arm_wall_dark", "wall_dark", [HERE], Rect2(0.0, -13.0, 60.0, 26.0), dull))
 	return out

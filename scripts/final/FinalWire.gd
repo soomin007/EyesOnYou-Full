@@ -3,9 +3,10 @@ extends Node2D
 
 # 배선 고리의 소켓에서 장치의 쇠고리까지 늘어진 제어 케이블 하나. 장치마다 양쪽에 하나씩, 모두 열이다.
 # 쉬는 동안에는 빛이 없는 검은 줄이다. 정비 팔의 집게가 쥐고 잡아채면 보랏빛이 집게에서 장치로 흐르고, 그동안 플러그를 쏘면 뽑힌다.
-# 뽑힌 케이블은 고리로 감겨 올라가 짧게 매달려 있다가, 보스가 그 장치를 다시 부릴 때 날아와 꽂힌다.
+# 뽑힌 플러그는 장치의 발치에 떨어져 눕는다(LYING). 팔이 도로 꽂으려고 집어 드는데(CARRIED), 그때 VEIL 이 이어받은 장치가 팔을 친다.
+# 놓친 케이블은 고리로 감겨 올라가 짧게 매달려 있다가, 보스가 그 장치를 다시 부릴 때 날아와 꽂힌다.
 
-enum St { PLUGGED, HELD, LOOSE, REELED, FALLEN }
+enum St { PLUGGED, HELD, LOOSE, REELED, FALLEN, LYING, CARRIED }
 enum Cap { NONE, DARK, LIT, BARE }       # 플러그의 그림. 꺼진 것, 빛이 닿은 것, 뽑혀서 핀이 드러난 것
 
 const PAGE: String = "link"
@@ -20,10 +21,14 @@ const BARE: float = 33.0                 # 뽑힌 플러그의 목에서 핀 끝
 const TAIL: float = 92.0                 # 감긴 다음 매달려 있는 길이
 const THROW_T: float = 0.30              # 감겨 있던 플러그가 날아와 꽂히는 시간
 const GRAB_T: float = 0.20               # 꽂혀 있던 케이블을 집게가 쥐는 시간
+const WAKE_T: float = 0.26               # 집게가 집은 플러그까지 보랏빛이 다시 흘러오는 시간
 const LIE: float = FinalStage.FLOOR + 4.0      # 떨어진 케이블이 눕는 높이
+const FAT: float = 8.0                   # 누운 플러그의 가운데가 바닥에서 떠 있는 높이
+const FALLS: float = 1500.0
 const REST_Z: int = -14                  # 기둥(-15)의 앞이고 발판(-6)의 뒤
-const REAR_Z: int = -19                  # 고리에서 집게까지. 팔(-18)의 뒤로 들어간다
+const REAR_Z: Array[int] = [-19, -20]    # 고리에서 집게까지. 왼팔(-18)과 오른팔(-20, 나무에서 더 뒤)의 바로 뒤로 들어간다
 const PLUG_Z: int = -4                   # 포탑(-5)의 앞
+const LIFTED: int = 6                    # 집게가 집은 동안에는 이만큼 앞에 그린다. 플러그가 집게(1)의 앞으로 온다
 const LOW_Z: int = -13                   # 열차(-12)의 뒤. 증기의 밸브는 선로 너머의 벽에 있어서, 열차가 지나갈 때 케이블의 끝도 함께 가려져야 한다
 const DARK: Color = Color(0.050, 0.053, 0.064)
 const EDGE: Color = Color(0.21, 0.225, 0.262)
@@ -34,6 +39,7 @@ var side: int = -1
 var tip: Vector2 = Vector2.ZERO          # 쇠고리의 자리
 var st: int = St.PLUGGED
 var hand: FinalHand = null
+var _rear_z: int = REAR_Z[0]
 var light: float = 0.0                   # 빛이 장치까지 닿은 정도(0~1)
 var _pts: PackedVector2Array = PackedVector2Array()
 var _last: PackedVector2Array = PackedVector2Array()      # 지난 틱의 줄. 팔과 추가 두 틱 사이를 이어 그려지므로 케이블도 그렇게 그린다
@@ -49,6 +55,11 @@ var _slip_v: float = 0.0
 var _slip_to: float = 0.0
 var _run: float = 0.0
 var _gone: float = -1.0                  # 뽑힌 뒤 빛이 물러난 거리. 음수면 물러나지 않는다
+var _work: FinalWork = null              # 플러그가 뽑힌 장치. 플러그가 누울 자리를 정한다
+var _drop: float = 0.0                   # 뽑힌 플러그가 떨어지는 빠르기
+var _lie: float = 0.0                    # 플러그 밑에 있는 바닥의 높이
+var _turn: float = 0.0                   # 누웠거나 집힌 플러그의 핀이 향한 각
+var _spit: float = 0.0                   # 집힌 플러그의 핀에서 다음 불똥이 튀기까지
 var _rope: PackedVector2Array = PackedVector2Array()
 var _rope_was: PackedVector2Array = PackedVector2Array()
 var _link: float = 0.0
@@ -106,6 +117,7 @@ func grab(h: FinalHand) -> void:
 		SfxPlayer.play_at("plug_in", tip)      # 날아오는 0.30초(THROW_T)와 꽂히는 순간이 이 소리에 들어 있다
 	_morph()
 	hand = h
+	_rear_z = REAR_Z[0 if h.way < 0 else 1]
 	st = St.HELD
 	light = 0.0
 	_gone = -1.0
@@ -114,8 +126,10 @@ func grab(h: FinalHand) -> void:
 	_slip = 0.0
 	_slip_to = 0.0
 
-# 팔이 놓았다. 플러그는 꽂힌 채로 늘어진다.
+# 팔이 놓았다. 플러그는 꽂힌 채로 늘어진다. 뽑혀 있던 것은 고리로 감겨 올라간다.
 func let_go() -> void:
+	if st in [St.LYING, St.CARRIED]:
+		reel(0.0)
 	if st != St.HELD:
 		return
 	_morph()
@@ -127,18 +141,48 @@ func jolt() -> void:
 	_slip_to += 4.0
 	_slip_v += 130.0
 
-# 플러그가 뽑혔다. push 는 총알이 밀어낸 쪽이다.
-func cut(push: float) -> void:
+# 플러그가 뽑혔다. 튀어나와 장치의 발치로 떨어진다. push 는 총알이 밀어낸 쪽이다.
+func cut(push: float, w: FinalWork) -> void:
+	_turn = (_pts[_pts.size() - 1] - _pts[_pts.size() - 2]).angle()
 	_loosen(push * 9.0)
 	hand = null
-	st = St.LOOSE
+	st = St.LYING
+	light = 0.0
+	_work = w
+	_drop = -210.0
 	_gone = 0.0
 	_t = 0.0
+
+# 떨어진 플러그가 다 굴러가 멎었는가.
+func lies() -> bool:
+	return st != St.LYING or _t > 5.0 or (_t > 0.4 and absf(_drop) < 1.0 and _lie >= _work.lies_at().y - 1.0)
+
+# 집게가 떨어진 플러그를 집었다.
+func pick(h: FinalHand) -> void:
+	if st == St.LYING:
+		hand = h
+		st = St.CARRIED
+		z_index = LIFTED
+		light = 0.0
+		_gone = -1.0
+
+# 집게가 놓쳤거나 싸움이 멎었다. 고리로 감겨 올라간다. kick 은 튕겨 나가는 빠르기다.
+func reel(kick: float) -> void:
+	for i in range(1, _rope.size()):
+		_rope_was[i] = _rope[i] - Vector2(kick, -4.0) * pow(float(i) / float(LINKS), 2.0)
+	hand = null
+	st = St.LOOSE
+	z_index = 0
+	_t = 0.0
+	if light > 0.0:
+		light = 0.0
+		_gone = 0.0
 
 # 고리가 떨어지며 케이블도 함께 떨어진다.
 func fall() -> void:
 	_loosen(0.0)
 	hand = null
+	z_index = 0
 	st = St.FALLEN
 	light = 0.0
 	_t = 0.0
@@ -209,13 +253,15 @@ func _loosen(kick: float) -> void:
 		_link += _rope[i].distance_to(_rope[i - 1]) / float(LINKS)
 	_still = false
 
-func _swing(delta: float, pinned: bool) -> void:
-	for i in range(1 if pinned else 0, _rope.size()):
+# 줄을 한 틱 흔든다. pinned 이면 고리에 매여 있고, tied 이면 끝의 플러그도 누워 있거나 집혀 있어서 줄에 끌려가지 않는다.
+func _swing(delta: float, pinned: bool, tied: bool = false) -> void:
+	for i in range(1 if pinned else 0, _rope.size() - (1 if tied else 0)):
 		var p: Vector2 = _rope[i]
-		_rope[i] += (p - _rope_was[i]) * 0.985 + Vector2(0.0, 1500.0) * delta * delta
+		_rope[i] += (p - _rope_was[i]) * 0.985 + Vector2(0.0, FALLS) * delta * delta
 		_rope_was[i] = p
-		if not pinned and _rope[i].y > LIE:     # 바닥에 닿아 눕는다
-			_rope[i] = Vector2(lerpf(p.x, _rope[i].x, 0.4), LIE)
+		var low: float = _lie + 3.0 if tied and absf(_rope[i].x - _rope[LINKS].x) < 60.0 else LIE      # 플러그 가까이의 줄은 플러그가 누운 발판에 함께 눕는다
+		if (tied or not pinned) and _rope[i].y > low:
+			_rope[i] = Vector2(lerpf(p.x, _rope[i].x, 0.4), low)
 	if pinned:
 		_rope[0] = root()
 	for n in 5:
@@ -224,10 +270,81 @@ func _swing(delta: float, pinned: bool) -> void:
 			var off: Vector2 = d.normalized() * (d.length() - _link)
 			if i == 1 and pinned:
 				_rope[i] -= off
+			elif i == LINKS and tied:
+				_rope[i - 1] += off
 			else:
 				_rope[i] -= off * 0.5
 				_rope[i - 1] += off * 0.5
-	_pts = _rope.duplicate()
+	if pinned and not tied:                   # 감겨 올라가는 줄은 고리의 바깥쪽에서만 흔들린다. 안쪽에는 보스의 얼굴이 있어서 플러그가 눈에 꽂힌 것처럼 보인다
+		var edge: float = _rope[0].x * float(side) - 5.0
+		for i in range(1, _rope.size()):
+			if _rope[i].x * float(side) < edge:
+				_rope[i].x = edge * float(side)
+				_rope_was[i].x = _rope[i].x
+	_pts = _soft(_rope)
+
+# 마디마다 꺾인 줄의 모서리를 깎아 둥글게 만든다.
+static func _soft(rope: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array([rope[0]])
+	for i in range(1, rope.size()):
+		if i > 1:
+			out.append(rope[i - 1].lerp(rope[i], 0.25))
+		if i < rope.size() - 1:
+			out.append(rope[i - 1].lerp(rope[i], 0.75))
+	out.append(rope[rope.size() - 1])
+	return out
+
+# 뽑힌 플러그가 장치의 발치까지 구르며 떨어진다. 선로에 떨어진 것은 열차가 지나가는 동안 지붕 위로 튕겨 올라가 긁힌다.
+func _tumble(delta: float) -> void:
+	var at: Vector2 = _rope[LINKS]
+	var to: Vector2 = _work.lies_at()
+	at.x = lerpf(at.x, to.x, 1.0 - exp(-7.0 * delta))
+	_lie = FinalStage.FLOOR
+	for r in stage._pads:
+		if at.y + FAT <= r.position.y + 2.0 and at.x > r.position.x and at.x < r.end.x:
+			_lie = minf(_lie, r.position.y)
+	z_index = LIFTED if _work.hand != null and _work.hand.fore() else 0      # 집게가 앞줄로 나와 플러그를 덮으면 플러그는 갈고리 사이에 보인다
+	var roof: Rect2 = stage.train.hull().grow_individual(10.0, 0.0, 10.0, 0.0)
+	var riding: bool = stage.train.running and at.x > roof.position.x and at.x < roof.end.x
+	if riding:
+		_lie = minf(_lie, roof.position.y)
+	_drop += FALLS * delta
+	at.y += _drop * delta
+	if at.y >= _lie - FAT:
+		if at.y > _lie:                       # 달려온 열차에 받혔다
+			at.y = maxf(at.y - 24.0, _lie - FAT)
+			_drop = -330.0
+		else:
+			at.y = _lie - FAT
+			if _drop > 130.0 or riding and int(_t * 60.0) % 5 == 0:
+				Fx.hit_sparks(stage.host, at + Vector2(0.0, FAT), side)
+			_drop = -0.34 * _drop if _drop > 130.0 else 0.0
+	_rope[LINKS] = at
+	_rope_was[LINKS] = at
+	_turn = lerp_angle(_turn, PI if side < 0 else 0.0, 1.0 - exp(-9.0 * delta))
+
+# 집게가 플러그를 집으면 고리에서 보랏빛이 다시 흘러온다. 핀까지 닿으면 불똥이 튀고, 소켓이 가까우면 그리로 건너뛴다. 도로 꽂으려는 것이 이 빛으로 보인다.
+func _wake(delta: float) -> void:
+	var was: float = light
+	light = minf(light + delta / WAKE_T, 1.0)
+	if light < 1.0:
+		return
+	var pins: Vector2 = _rope[LINKS] + Vector2.from_angle(_turn) * BARE
+	if was < 1.0:
+		_spit = 0.0
+		SfxPlayer.play_at("letter_pluck", pins, 6.0, 0.9)
+	_spit -= delta
+	if _spit > 0.0:
+		return
+	_spit = 0.075
+	Fx.hit_sparks(stage.host, pins, 0, FinalWork.VIOLET)
+	var to: Vector2 = _work.ring_of(side)
+	if pins.distance_to(to) < 130.0 and _work.id != "weight":      # 추의 소켓은 추와 함께 떨어지는 중이다
+		Fx.electric_arc(stage.host, pins, to, FinalWork.VIOLET)
+
+# 줄의 느슨한 만큼을 고리가 감아 들인다.
+func _wind(delta: float) -> void:
+	_link = move_toward(_link, maxf(_rope[0].distance_to(_rope[LINKS]) * 1.09, TAIL) / float(LINKS), 34.0 * delta)
 
 func _physics_process(delta: float) -> void:
 	_last = _pts
@@ -256,6 +373,19 @@ func _physics_process(delta: float) -> void:
 			_knee = 0
 			_pts = _mixed(_seat(), 1.0 - exp(-4.6 * _t) * cos(13.0 * _t)) if _t < 1.3 and not _was.is_empty() else _seat()
 			_still = _t >= 1.3 or _was.is_empty()
+		St.LYING:
+			_knee = 0
+			_tumble(delta)
+			_wind(delta)
+			_swing(delta, true, true)
+		St.CARRIED:
+			_rope[LINKS] = Depth.seen(hand.plug(), hand.back, FinalRing.EYE)
+			_rope_was[LINKS] = _rope[LINKS]
+			_lie = LIE
+			_turn = lerp_angle(_turn, PI if side < 0 else 0.0, 1.0 - exp(-9.0 * delta))
+			_wind(delta)
+			_swing(delta, true, true)
+			_wake(delta)
 		St.LOOSE:
 			_knee = 0
 			_link = maxf(_link - delta * 66.0, TAIL / float(LINKS))
@@ -307,11 +437,11 @@ func _lay(pts: PackedVector2Array) -> void:
 		queue_redraw()
 		return
 	var run: PackedVector2Array = pts
-	if st in [St.LOOSE, St.REELED, St.FALLEN] or (st == St.HELD and _from_reel):
+	if st in [St.LOOSE, St.REELED, St.FALLEN, St.LYING, St.CARRIED] or (st == St.HELD and _from_reel):
 		if st == St.HELD:                      # 고리에서 날아오는 동안에는 핀을 앞세우고 온다
 			run = _short(pts, BARE)
 		var end: Vector2 = run[run.size() - 1]
-		var ahead: Vector2 = (end - run[run.size() - 2]).normalized()
+		var ahead: Vector2 = Vector2.from_angle(_turn) if st in [St.LYING, St.CARRIED] else (end - run[run.size() - 2]).normalized()
 		_dress(Cap.BARE)
 		_plug.position = end - ahead * 3.0
 		_plug.rotation = ahead.angle()
@@ -323,7 +453,7 @@ func _lay(pts: PackedVector2Array) -> void:
 		_plug.position = end + way * _slip
 		_plug.rotation = way.angle()
 	if _knee > 0:
-		_rear.z_index = REAR_Z
+		_rear.z_index = _rear_z
 		var a: PackedVector2Array = run.slice(0, _knee + 1)
 		BakedDevice.new().ribbon("cable", a, 0.0, CORE).into(_rear)
 		BakedDevice.new().ribbon("cable", run.slice(_knee), _length(a), CORE).into(_fore)
