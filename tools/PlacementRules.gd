@@ -172,6 +172,7 @@ static func _surfaces(layout: Dictionary) -> Array:
 static func _check_boxes(layout: Dictionary) -> Array:
 	var bad: Array = []
 	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
+	var led: Array = []                  # 이미 다른 접속함이 거느린 분출구나 낙수
 	for one: Dictionary in layout.get("boxes", []):
 		var at: Vector2 = one["box"]
 		var name: String = "접속함(%d,%d)" % [int(at.x), int(at.y)]
@@ -182,6 +183,14 @@ static func _check_boxes(layout: Dictionary) -> Array:
 		var how: Array = box_stands(layout, at)
 		if how.is_empty():
 			bad.append("%s을 쏠 자리가 없다" % name)
+		for pair: Array in [["vents", "steam_vents"], ["drips", "drips"]]:
+			for x in one.get(pair[0], []):
+				var key: String = "%s %d" % [pair[1], int(x)]
+				if led.has(key):
+					bad.append("%s의 %s 을 다른 접속함도 거느린다" % [name, key])
+				led.append(key)
+				if not layout.get(pair[1], []).any(func(g: Dictionary) -> bool: return absf(float(g.get("x", 0.0)) - float(x)) < 2.0):
+					bad.append("%s이 거느리는 %s 이 방에 없다" % [name, key])
 		for c: Array in one.get("crowd", []):
 			var foot: Vector2 = c[1]
 			var under: Dictionary = _footing(layout, foot)

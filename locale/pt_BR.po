@@ -5577,19 +5577,19 @@ msgstr "Tudo bem. Das torretas e dos trens eu fico longe."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "Eu também comecei com um único trem."
 
-#: cut/CutRoom.gd:44
+#: cut/CutRoom.gd:49
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "Como você me confiou na estação, aquela torreta quem controla sou eu. Vou dar cobertura."
 
-#: cut/CutRoom.gd:44
+#: cut/CutRoom.gd:49
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "Você deixou comigo lá na estação, então aquela torreta é por minha conta. Eu te dou cobertura."
 
-#: cut/CutRoom.gd:45
+#: cut/CutRoom.gd:50
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "Você cortou a caixa de conexão na estação, então ninguém pode controlar aquela torreta."
 
-#: cut/CutRoom.gd:45
+#: cut/CutRoom.gd:50
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "Como você cortou a caixa lá na estação, ninguém mais controla aquela torreta."
 
@@ -5813,19 +5813,31 @@ msgstr "Este caminho é de descida. A saída fica no ponto mais baixo."
 msgid "물이 오르내립니다. 머리까지 잠기면 체력이 깎이니, 차오르면 높은 발판에서 기다리십시오."
 msgstr "A água sobe e baixa. Se cobrir sua cabeça, você perde vida. Quando subir, espere numa plataforma alta."
 
-#: maps/MapsWater.gd:218
-msgid "바닥 구멍에서 증기가 올라옵니다. 간격이 일정하니, 멎었을 때 지나가십시오."
-msgstr "Sai vapor das aberturas no chão, sempre no mesmo intervalo. Passe quando parar."
+#: maps/MapsWater.gd:189
+msgid "김이 나오는 구멍을 밟고 뛰십시오. 위로 올려 드리겠습니다."
+msgstr "Pise em uma saída de vapor e pule. O vapor vai erguer você."
 
-#: maps/MapsWater.gd:332
+#: maps/MapsWater.gd:189
+msgid "김이 나오는 구멍을 밟고 뛰세요. 위로 올려 드릴게요."
+msgstr "Pise numa saída de vapor e pule. O vapor leva você para cima."
+
+#: maps/MapsWater.gd:359
 msgid "배기구 문이 닫혀 있습니다. 위쪽 배관의 밸브 레버를 당기면 열립니다."
 msgstr "A porta da exaustão está fechada. Puxe a alavanca da válvula, nos canos de cima, e ela abre."
 
-#: maps/MapsWater.gd:386
+#: maps/MapsWater.gd:413
 msgid "방류구가 덜컹거리면 곧 물을 뿜습니다. 발판 위로 올라가십시오."
 msgstr "Quando um duto tremer, vai soltar água. Suba numa plataforma."
 
-#: maps/MapsWater.gd:557
+#: maps/MapsWater.gd:477
+msgid "적이 배관 밑을 지나면 뜨거운 물을 쏟겠습니다."
+msgstr "Quando o inimigo passar sob um cano, vou despejar água quente nele."
+
+#: maps/MapsWater.gd:477
+msgid "적이 배관 밑을 지나면 뜨거운 물을 쏟을게요."
+msgstr "Se o inimigo passar embaixo de um cano, eu despejo água quente."
+
+#: maps/MapsWater.gd:609
 msgid "앞에 있는 레버를 당기면 잠긴 문이 열립니다."
 msgstr "Puxe a alavanca à frente e a porta trancada abre."
 

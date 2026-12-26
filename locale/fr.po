@@ -5577,19 +5577,19 @@ msgstr "D'accord. Les tourelles et les trains, je n'y touche pas."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "Moi aussi, j'ai commencé par un seul train."
 
-#: cut/CutRoom.gd:44
+#: cut/CutRoom.gd:49
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "Vous me l'avez confiée à la station : cette tourelle, c'est moi qui la commande. Je vous couvre."
 
-#: cut/CutRoom.gd:44
+#: cut/CutRoom.gd:49
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "Vous me l'avez confiée à la station, alors cette tourelle, je m'en charge. Je vous couvre."
 
-#: cut/CutRoom.gd:45
+#: cut/CutRoom.gd:50
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "Vous avez coupé le boîtier à la station : personne ne peut plus commander cette tourelle."
 
-#: cut/CutRoom.gd:45
+#: cut/CutRoom.gd:50
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "Vous avez coupé le boîtier à la station, alors plus personne ne commande cette tourelle."
 
@@ -5813,19 +5813,31 @@ msgstr "Ce chemin descend. La sortie est tout en bas."
 msgid "물이 오르내립니다. 머리까지 잠기면 체력이 깎이니, 차오르면 높은 발판에서 기다리십시오."
 msgstr "L'eau monte et descend. La tête sous l'eau, vous perdez de la santé. Quand elle monte, attendez sur une plateforme haute."
 
-#: maps/MapsWater.gd:218
-msgid "바닥 구멍에서 증기가 올라옵니다. 간격이 일정하니, 멎었을 때 지나가십시오."
-msgstr "De la vapeur sort des bouches au sol. Le rythme est régulier, passez quand elle s'arrête."
+#: maps/MapsWater.gd:189
+msgid "김이 나오는 구멍을 밟고 뛰십시오. 위로 올려 드리겠습니다."
+msgstr "Montez sur une grille qui fume et sautez. La vapeur vous portera."
 
-#: maps/MapsWater.gd:332
+#: maps/MapsWater.gd:189
+msgid "김이 나오는 구멍을 밟고 뛰세요. 위로 올려 드릴게요."
+msgstr "Montez sur une grille qui fume et sautez. La vapeur fera le reste."
+
+#: maps/MapsWater.gd:359
 msgid "배기구 문이 닫혀 있습니다. 위쪽 배관의 밸브 레버를 당기면 열립니다."
 msgstr "La porte d'évacuation est fermée. Actionnez le levier de la vanne, sur les tuyaux du haut, et elle s'ouvrira."
 
-#: maps/MapsWater.gd:386
+#: maps/MapsWater.gd:413
 msgid "방류구가 덜컹거리면 곧 물을 뿜습니다. 발판 위로 올라가십시오."
 msgstr "Quand une bouche d'évacuation tremble, l'eau va jaillir. Montez sur une plateforme."
 
-#: maps/MapsWater.gd:557
+#: maps/MapsWater.gd:477
+msgid "적이 배관 밑을 지나면 뜨거운 물을 쏟겠습니다."
+msgstr "Quand l'ennemi passera sous un tuyau, je verserai de l'eau brûlante."
+
+#: maps/MapsWater.gd:477
+msgid "적이 배관 밑을 지나면 뜨거운 물을 쏟을게요."
+msgstr "Dès que l'ennemi passe sous un tuyau, je verse l'eau brûlante."
+
+#: maps/MapsWater.gd:609
 msgid "앞에 있는 레버를 당기면 잠긴 문이 열립니다."
 msgstr "Le levier, droit devant, ouvre la porte verrouillée."
 
