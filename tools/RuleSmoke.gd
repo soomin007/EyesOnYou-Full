@@ -105,7 +105,7 @@ func _check(label: String, ok: bool, detail: String = "") -> void:
 func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: int = 0) -> Node:
 	GameState.start_main_game()
 	GameState.current_stage = stage_idx
-	# 막 4와 막 5의 첫 방에서 하트가 잠기는 장면이 재는 도중에 게임을 멈추지 않게 한다. 그 장면을 보는 규칙(lock_scene)은 pre 에서 되돌린다.
+	# 막 4와 막 5의 첫 방에서 하트가 잠기는 장면이 재는 도중에 게임을 멈추지 않게 한다. 그 장면을 보는 규칙(lock_scene, cable_wait)은 pre 에서 되돌린다.
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
 	if pre.is_valid():
@@ -3186,7 +3186,9 @@ func _cable_wait_case() -> void:
 	_check("오른쪽 포탑은 넷째 웨이브가 시작된 다음에야 겨눈다", seen == [true, false, true, true], str(seen))
 	stage.queue_free()
 	await get_tree().process_frame
-	stage = await _boot("route_freight_lift", 9, func() -> void: GameState.player_max_hp = 3) as Stage
+	stage = await _boot("route_freight_lift", 9, func() -> void:
+		GameState.rival_lock_beat4_shown = false
+		GameState.player_max_hp = 3) as Stage
 	p = stage.player as Player
 	for e in get_tree().get_nodes_in_group("enemy"):
 		(e as Enemy).queue_free()
