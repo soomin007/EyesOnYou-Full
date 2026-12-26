@@ -850,11 +850,13 @@ func _box_stand(b: Node2D) -> Vector2:
 		var half: float = float((entry as Dictionary).get("w", 220.0)) * 0.5 - 20.0
 		if absf(at.y - 12.0 - 31.0 - b.global_position.y) > 20.0:
 			continue
-		var from: float = maxf(at.x - half, b.global_position.x - 430.0)      # 총알이 닿는 데까지만
-		var to: float = minf(at.x + half, b.global_position.x + 430.0)
-		if from > to:
-			continue
-		var x: float = clampf(feet.x, from, to)
+		var x: float = clampf(feet.x, at.x - half, at.x + half)
+		var off: float = x - b.global_position.x
+		if absf(off) >= 440.0:
+			# 넓은 발판의 먼 끝이면 총알이 닿는 데까지 걸어간다. 닿는 자리가 한 뼘뿐인 발판은 넘어간다.
+			x = b.global_position.x + signf(off) * 430.0
+			if half + (x - at.x) * signf(off) < 60.0:
+				continue
 		if absf(x - feet.x) < best:
 			best = absf(x - feet.x)
 			pick = Vector2(x, at.y - 12.0)
