@@ -237,7 +237,20 @@ static func get_act_entry_line(stage_index: int) -> String:
 		return str(by_band[band])
 	return str(by_band.get("thaw", ""))
 
+# 지하철역에서 열차를 타고 온 다음의 첫 브리핑. 접속함을 두고 온 사람은 하역장에서 옛 VEIL 의 말을 들었고(scripts/cut/CutLine.gd), 끊은 사람은 듣지 못했다.
+# VEIL 은 제 회선에 무엇이 끼어든 것까지만 안다. 목소리의 주인은 막 3의 끝에서 드러난다.
+static func _off_the_train(stage_index: int) -> String:
+	if GameState.route_history.find("route_subway") != stage_index - 1:
+		return ""
+	match int(GameState.held.get("train", 0)):
+		1: return banded("역에서 제 회선에 잡음이 한 번 섞였습니다. 무슨 말이 들렸다면, 제가 한 말은 아닙니다.", "역에서 제 회선에 잡음이 한 번 섞였어요. 무슨 말이 들렸다면, 제가 한 말은 아니에요.")
+		2: return banded("역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌습니다. 계속 가십시오.", "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌어요. 계속 가세요.")
+	return ""
+
 static func get_briefing(stage_index: int) -> String:
+	var fresh: String = _off_the_train(stage_index)
+	if fresh != "":
+		return fresh
 	# 어투 밴드(신뢰)로 풀 선택, 진행도(stage)로 비트 행 선택. 빈 셀은 인접 밴드 폴백.
 	var pools: Dictionary = STORY_BRIEFINGS_BY_BAND if GameState.story_mode else BRIEFINGS_BY_BAND
 	var pool: Array = _resolve_band_cell(pools, GameState.veil_register_band(), stage_index)

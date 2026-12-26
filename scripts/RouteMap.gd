@@ -96,6 +96,8 @@ func _ready() -> void:
 	_setup_rival_lure()
 	art = RouteMapArt.new(_zone(), _exit_id(), _guest_id())
 	add_child(art)
+	if _by_train():
+		art.pull_in()
 	# 막4 첫 진입, 숨어 있던 확장 구간의 첫 공개(런당 1회, run.cfg 영속로 재개 시 반복 방지).
 	if not GameState.story_mode and GameState.current_stage >= GameState.stages_through_act3() and not GameState.map_extension_seen:
 		GameState.map_extension_seen = true
@@ -251,12 +253,19 @@ func _build_map() -> void:
 	for id in GameState.route_history:
 		if MapRooms.zone_of(str(id)) == art.zone:
 			art.light(str(id), "past", 0.0)
+	if art.has_train():
+		art.light(MapRooms.YARD, "open" if _by_train() else "past", 0.0)
 	way = MapPieces.Way.new()
 	way.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	way.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	way.tone = GameState.veil_tone_color()
 	page.add_child(way)
 	var sign_at: Rect2 = _sign_here()
+	if art.stops_in() > 0.0:             # 열차가 서고 나서 현재 위치와 갈 길이 뜬다
+		way.modulate.a = 0.0
+		var tw: Tween = way.create_tween()
+		tw.tween_interval(art.stops_in())
+		tw.tween_property(way, "modulate:a", 1.0, 0.18)
 	spots.clear()
 	_ways.clear()
 	for i in pool.size():
@@ -278,7 +287,7 @@ func _build_map() -> void:
 func _sign_here() -> Rect2:
 	var here: Rect2 = _here()
 	var l: Label = UiKit.ground(UiKit.label("현재 위치", UiKit.NOTE, UiKit.SOFT), 6, 0.9)
-	page.add_child(l)
+	way.add_child(l)
 	l.reset_size()
 	if here.size.x > 0.0:
 		# 방 가운데의 표시에서 길은 가로나 세로로만 나가므로, 오른쪽 아래에 적으면 어느 쪽으로 가든 글과 겹치지 않는다.
@@ -295,8 +304,14 @@ func _sign_here() -> Rect2:
 			return Rect2()
 	return took
 
-# 지금 선 방(구역 좌표). 이 구역에 막 들어섰으면 크기가 0 이다.
+# 지하철역에서 열차를 타고 이 구역에 막 들어왔는가.
+func _by_train() -> bool:
+	return art.zone == 1 and not GameState.route_history.is_empty() and str(GameState.route_history.back()) == "route_subway"
+
+# 지금 선 방(구역 좌표). 이 구역에 막 들어섰으면 크기가 0 이다. 열차로 왔으면 그 열차가 선 하역장이다.
 func _here() -> Rect2:
+	if _by_train():
+		return MapRooms.rect_of(MapRooms.YARD)
 	var id: String = str(GameState.route_history.back()) if not GameState.route_history.is_empty() else ""
 	return MapRooms.rect_of(id) if MapRooms.PLACES.has(id) and MapRooms.zone_of(id) == art.zone else Rect2()
 

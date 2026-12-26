@@ -13,7 +13,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
-	"routemap_first", "routemap", "routemap_s2", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
+	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
@@ -445,6 +445,7 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 	_fresh(stage_idx)
 	GameState.story_mode = id == "routemap_story"
 	GameState.player_level = 3
+	GameState.hold(["gun", "train"], 2 if id == "routemap_arrive_cut" else (1 if stage_idx > 2 else 0))
 	GameState.map_extension_seen = id != "routemap_act4"      # 숨은 단계가 드러나는 연출은 막4 첫 지도에서만 찍는다
 	GameState.route_history = WALK.slice(0, stage_idx)
 	GameState.current_route_id = str(WALK[stage_idx - 1]) if stage_idx > 0 else ""
@@ -1033,6 +1034,8 @@ func _job(id: String) -> void:
 			await _route_map(id, 1, "")
 		"routemap_s2":
 			await _route_map(id, 2, "")
+		"routemap_arrive", "routemap_arrive_cut":      # 지하철역에서 열차를 타고 온 첫 지도. 열차를 맡긴 판과 끊은 판
+			await _route_map(id, 3, "")
 		"routemap_act2":                       # 체력이 깎인 채로 회복이 있는 길을 보는 자리
 			await _route_map(id, 4, "route_testing_grounds")
 		"routemap_challenge":
