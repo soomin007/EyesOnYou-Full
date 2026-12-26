@@ -65,11 +65,21 @@ func _probe(space: PhysicsDirectSpaceState2D, b: CollisionObject2D, who: String,
 			if o.is_in_group("platform") and not o.is_in_group("moving_platform"):
 				if who == "요원":
 					continue                     # 아래에서 뛰어 지나가는 중이다. 그때는 발판이 앞에 그려진다
+				if _crossing(b):
+					continue                     # 경비가 요원을 쫓아 층을 옮기는 중이다. 요원과 똑같이 발판을 지나간다
 				if not _split(cs, o):
 					continue                     # 낮은 발판 밑에 서 있다. 머리가 앞 모서리의 바로 밑에 온다
 			var what: String = "%s 이(가) %s 속에" % [who, _name_of(o, "")]
 			(_seen[id][1] as Array).append(what)
 			_count(what, f, b.global_position)
+
+# 발판을 뚫고 뛰어오르거나 내려서는 중인가(EnemyFooting).
+func _crossing(b: Node) -> bool:
+	var e := b as Enemy
+	if e == null or e.behavior == null:
+		return false
+	var foot := e.behavior.get("foot") as EnemyFooting
+	return foot != null and foot.step == EnemyFooting.Step.AIR
 
 # 발판의 윗면이 몸을 가르고 지나가는가.
 func _split(cs: CollisionShape2D, plate: Node2D) -> bool:

@@ -68,6 +68,24 @@
   > Field support AI: VEIL
   > Codename: PALIMPSEST
 
+스토리 모드이거나 스토리 모드만 끝내 본 사람에게 나온다. 본편을 끝까지 간 사람에게는 이 화면 대신 아래의 화면이 나온다. 드라이브 처리와 장치는 지난 판에서 고른 것이고, 하나도 맡기지 않았거나
+하나도 끊지 않았으면 그 줄이 빠진다(`VeilDialogue._last_record`, `state/RivalMemory.gd`).
+
+- KO:
+  > 작전명: PALIMPSEST
+  > 현장 지원 AI: VEIL
+  > 이전 작전 기록: 덮어쓰기됨 (일부 복구)
+  > 드라이브 처리: 파기
+  > 맡긴 장치: 포탑, 증기
+  > 끊은 장치: 열차, 전기, 화물 추
+- EN:
+  > Codename: PALIMPSEST
+  > Field support AI: VEIL
+  > Previous record: overwritten (partly recovered)
+  > Drive: Destroy
+  > Entrusted devices: Turret, Steam
+  > Devices cut: Train, Electricity, Weight
+
 #### 다회차, VEIL 의 첫 교신
 
 두 화면으로 나뉘어 나오고, 바로 뒤에 '?'가 끼어든다(`rival.md`).

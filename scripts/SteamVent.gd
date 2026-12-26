@@ -129,7 +129,7 @@ func _check_hit() -> void:
 		var up: float = global_position.y - p.global_position.y
 		if dx <= WIDTH * 0.5 and up >= -24.0 and up <= height:
 			if p.has_method("take_hit"):
-				p.take_hit(damage)
+				p.take_hit(damage, false, "증기")
 				_hit_this_burst = true
 				SfxPlayer.play_at("spike_hit", global_position, 0.0, 1.0, "steam_hit")
 			return

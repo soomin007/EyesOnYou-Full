@@ -71,7 +71,7 @@ func act(delta: float) -> void:
 	_hiss(delta)
 	for i in 5:
 		if force[i] > 0.5 and stage.frame().intersects(column(i)):
-			stage.strike(Vector2(240.0 * signf(stage.feet().x - VENTS[i] + 0.01), -320.0), 0.2, false)
+			stage.strike(Vector2(240.0 * signf(stage.feet().x - VENTS[i] + 0.01), -320.0), 0.2, false, "증기")
 
 # 김이 솟는 높이의 끝. 위에 걸린 추와 가운데 발판에는 막히고, 아래 발코니의 격자는 뚫고 올라간다.
 func roof(i: int) -> float:

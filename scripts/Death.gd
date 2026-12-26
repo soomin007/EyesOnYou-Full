@@ -92,6 +92,14 @@ func _layout() -> void:
 	v.offset_bottom = v.offset_top
 	_page.add_child(v)
 	v.add_child(UiKit.label("MISSION FAILED", UiKit.DISPLAY, UiKit.DANGER, 1))
+	# 무엇에 쓰러졌는지. 다음에 무엇을 다르게 할지는 여기에서 시작된다. 까닭을 모르면 적지 않는다.
+	if GameState.core_lost:
+		v.add_child(UiKit.label("지키던 코어가 부서짐", UiKit.BODY if not tight else UiKit.read_size(tight), UiKit.TEXT, 1))
+	elif GameState.hurt_by != "":
+		var why: HBoxContainer = UiKit.row(UiKit.S3)
+		why.add_child(UiKit.label("사망 원인", UiKit.BODY if not tight else UiKit.read_size(tight), UiKit.SOFT))
+		why.add_child(UiKit.label(GameState.hurt_by, UiKit.BODY if not tight else UiKit.read_size(tight), UiKit.TEXT, 1))
+		v.add_child(why)
 	var say: HBoxContainer = UiKit.row(UiKit.S4)
 	var pane: VisorPane = null      # 이름은 창의 윗선에 걸친다
 	if UiKit.steel():

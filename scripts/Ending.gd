@@ -202,7 +202,7 @@ func _build_record(tight: bool, width: float) -> Control:
 	var cap: Label = UiKit.label("익힌 스킬", fs, UiKit.SOFT)
 	cap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	gear.add_child(cap)
-	var body: String = ", ".join(names) if names.size() > 0 else Loc.t("없음")
+	var body: String = Loc.row(names) if names.size() > 0 else Loc.t("없음")
 	# 이름표의 폭은 언어마다 다르므로 재서 뺀다.
 	var most: float = width - UiKit.font(0).get_string_size(Loc.t(cap.text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - float(UiKit.S4)
 	var wide: bool = UiKit.font(0).get_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > most

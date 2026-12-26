@@ -479,7 +479,7 @@ func _strike_agent(was: float) -> void:
 	_hit[0] = true
 	var push: float = TrainHazard.KNOCKBACK_X * clampf((p.global_position.x - stage.line_from() - 110.0) / 200.0, 0.0, 1.0)      # 무너지는 벽 속으로는 밀어 넣지 않는다
 	p.apply_knockback(Vector2(signf(v) * push, TrainHazard.KNOCKBACK_Y), 0.28)
-	p.take_hit(2)
+	p.take_hit(2, false, "열차")
 	if _art != null:
 		p.flung = Flung.new(_art, x, p.global_position.x, absf(v), push)
 

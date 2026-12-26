@@ -81,7 +81,7 @@ func _check_hit() -> void:
 	var rel: Vector2 = (p as Node2D).global_position - global_position
 	if absf(rel.x) <= half and rel.y > -BAND_H and rel.y <= 8.0:
 		if p.has_method("take_hit"):
-			p.call("take_hit", damage)
+			p.call("take_hit", damage, false, "전기")
 			_hit_this_burst = true
 			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position, 0.0, 1.0, "arc_hit")
 

@@ -983,7 +983,7 @@ func _rule_falls() -> void:
 	var hearts: int = GameState.effective_max_hp()
 	for i in hearts:
 		_p().invuln = 0.0
-		s.strike(Vector2.ZERO, 0.0, false)
+		s.strike(Vector2.ZERO, 0.0, false, "")
 		await _wait(0.2)
 	_expect("하트 수만큼 맞으면 쓰러진다", s.falling, "(하트 %d)" % hearts)
 	_expect("막의 처음이 아니라 이 자리에서 다시 한다", GameState.death_restart_in_place and GameState.current_stage == FinalRun.STAGE and GameState.current_route_id == FinalRun.ROOM)

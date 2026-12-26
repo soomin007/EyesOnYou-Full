@@ -53,7 +53,7 @@ func act(delta: float) -> void:
 	_crackle(delta, 0.05)
 	var p: Player = stage.agent()
 	if live > 0.6 and not _stung and p.is_on_floor() and stage.under(p.global_position) >= FinalStage.LOW - 2.0:
-		_stung = stage.strike(Vector2(0.0, -520.0), 0.1, false)
+		_stung = stage.strike(Vector2(0.0, -520.0), 0.1, false, "전기")
 
 func _crackle(delta: float, every: float) -> void:
 	_arc_t -= delta

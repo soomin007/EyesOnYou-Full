@@ -296,7 +296,7 @@ func _ride(p: Player) -> void:
 # 구덩이에 떨어진 요원을 건너편 턱에 올려 준다. 다치기는 한다.
 func _haul(p: Player) -> void:
 	pit_hits += 1
-	p.take_hit(1)
+	p.take_hit(1, false, "구덩이에 떨어짐")
 	if GameState.is_dead():
 		return
 	p.global_position = Vector2(LAND + 46.0, host.GROUND_Y - 1.0)
@@ -462,7 +462,7 @@ class Heap extends StaticBody2D:
 		var p: Player = stage.agent()
 		var off: float = p.global_position.x - position.x
 		if absf(off) < size.x * 0.5 + 14.0 and p.global_position.y > position.y - size.y:
-			p.take_hit(1)
+			p.take_hit(1, false, "떨어지는 바위")
 			p.global_position.x = position.x + (1.0 if off > 0.0 else -1.0) * (size.x * 0.5 + 15.0)
 
 	func _smash(train: CutTrain) -> void:
@@ -546,7 +546,7 @@ class Rock extends Node2D:
 		stage.quake(4.0, 0.2)
 		var p: Player = stage.agent()
 		if roofed and absf(p.global_position.x - at.x) < R + 11.0 and p.global_position.y > at.y - R * 2.0 - 4.0:
-			p.take_hit(1)
+			p.take_hit(1, false, "떨어지는 바위")
 			SfxPlayer.play_at("spike_hit", at, 0.0, 1.0, "rock_hit")
 		for e in stage.foes():
 			if absf(e.global_position.x - at.x) < R + 14.0 and absf(e.global_position.y - at.y) < 30.0:

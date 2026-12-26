@@ -90,7 +90,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_beat",
 	"boss_phases", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
+	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
@@ -321,7 +321,7 @@ func _discharge_case() -> void:
 class FakePlayer extends Node2D:
 	var hits: int = 0
 	var clear_protect: bool = false
-	func take_hit(d: int, _attack: bool = false) -> void:
+	func take_hit(d: int, _attack: bool = false, _by: String = "") -> void:
 		hits += d
 
 # ⑫ 회복 조각과 아슬아슬하게 피하기(docs/design/fun_pass.md 3.4).
@@ -1159,6 +1159,99 @@ func _ending_record_case() -> void:
 	GameState.replaying = false
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
+
+# 쓰러진 화면이 마지막으로 맞은 것을 적는다. 지키던 코어를 잃었을 때는 그것을 적는다.
+func _death_cause_case() -> void:
+	var stage: Stage = await _boot("route_back_alley", 0) as Stage
+	stage.death_transition_enabled = false
+	_clear_foes()
+	var p: Player = stage.player as Player
+	var got: Array = []
+	for who: String in ["", "포탑"]:
+		var b := EnemyBullet.new()
+		if who != "":
+			b.from = who
+		stage.add_child(b)
+		GameState.player_hp = 3
+		GameState.core_lost = true
+		p.invuln = 0.0
+		b._on_body_entered(p)
+		got.append(GameState.hurt_by)
+	for kind: String in ["drone", "boss"]:
+		var bomb := Bomb.new()
+		bomb.owner_kind = kind
+		bomb.global_position = p.global_position
+		stage.add_child(bomb)
+		GameState.player_hp = 3
+		p.invuln = 0.0
+		bomb._explode()
+		got.append(GameState.hurt_by)
+	_check("누구의 총알과 폭탄인지 적어 둔다", got == ["정찰병", "포탑", "드론", "보스의 폭탄"] and not GameState.core_lost, str(got))
+	stage.queue_free()
+	await _frames(3)
+	GameState.death_count = 2
+	for row: Array in [["가시", false, "사망 원인", "가시"], ["", false, "", ""], ["가시", true, "", "지키던 코어가 부서짐"]]:
+		GameState.hurt_by = str(row[0])
+		GameState.core_lost = bool(row[1])
+		var scr: Node = (load(SceneRouter.DEATH) as PackedScene).instantiate()
+		add_child(scr)
+		await _frames(3)
+		var said: Array = []
+		for n in scr.find_children("*", "Label", true, false):
+			if (n as Label).text in ["사망 원인", "가시", "지키던 코어가 부서짐"]:
+				said.append((n as Label).text)
+		var want: Array = [row[2], row[3]].filter(func(s: String) -> bool: return s != "")
+		_check("쓰러진 화면이 까닭을 적는다: %s" % (str(row[3]) if row[3] != "" else "모르면 비워 둔다"), said == want, str(said))
+		scr.queue_free()
+		await _frames(3)
+	GameState.hurt_by = ""
+	GameState.core_lost = false
+
+# 끝까지 간 판의 드라이브 처리와 장치가 다음 판의 의뢰서와 접속함에 남는다.
+func _last_run_case() -> void:
+	RunStore.path = SMOKE_RUN
+	var was: Dictionary = {"gun": 1, "steam": 1, "train": 2, "spark": 2, "weight": 2}
+	GameState.start_main_game()
+	GameState.disposal_choice = "destroy"
+	for d: String in was:
+		GameState.hold([d], int(was[d]))
+	GameState.record_ending("destroy_lo")
+	var cf := ConfigFile.new()
+	RivalMemory.save_to(cf)
+	RivalMemory.clear()
+	RivalMemory.load_from(cf)
+	_check("끝까지 간 판의 처리와 장치를 적어 두었다가 다시 읽는다", GameState.rival_last_held == was and GameState.rival_last_disposal == "destroy", str(GameState.rival_last_held))
+	GameState.start_main_game()
+	var page: String = VeilDialogue.get_intro_records()[1]
+	_check("다음 판의 의뢰서 뒷장에 그것이 적혀 있다", "처리: 파기" in page and "맡긴 장치: 포탑, 증기" in page and "끊은 장치: 열차, 전기, 화물 추" in page, page.replace("\n", " / "))
+	GameState.story_mode = true
+	_check("스토리 모드의 의뢰서에는 적지 않는다", VeilDialogue.get_intro_records()[1] == VeilDialogue.INTRO_SYSTEM_REPLAY)
+	GameState.story_mode = false
+	for how: String in ["맡겼던 장치", "끊었던 장치", "이번 판에서 이미 본 장치"]:
+		var stage: Stage = await _boot("route_back_alley", 0, func() -> void:
+			GameState.rival_last_held = {"gun": 2 if how == "끊었던 장치" else 1}
+			if how == "이번 판에서 이미 본 장치":
+				GameState.said_this_run = ["echo_gun"]) as Stage
+		var gun := (stage.hall as CutRoom).devices[0] as CutGun
+		_clear_foes()
+		var p: Player = stage.player as Player
+		p.set_physics_process(false)
+		p.global_position = Vector2(1500.0, stage.GROUND_Y)
+		var lit: int = 0
+		var on: bool = false
+		for i in 900:
+			await get_tree().physics_frame
+			var now: bool = gun.box.tint.g > 0.8 and gun.cable.tint.g > 0.8
+			lit += 1 if now and not on else 0
+			on = now
+		var due: bool = how == "맡겼던 장치"
+		_check("%s: 접속함과 케이블이 %s" % [how, "하늘빛으로 한 번 깜박인다" if due else "깜박이지 않는다"], lit == (1 if due else 0), "%d번" % lit)
+		_check("%s: VEIL 이 %s" % [how, "그 일을 한 번 말한다" if due else "아무 말도 하지 않는다"], GameState.said_this_run.has("echo") == due)
+		_check("%s: 접속함은 여전히 옛 VEIL 의 것이다" % how, gun.box.tint == CutCable.VIOLET and gun.cable.tint == CutCable.VIOLET and not gun.ours and not gun.box.veils)
+		stage.queue_free()
+		await get_tree().process_frame
+	RivalMemory.clear()
+	RunStore.path = RunStore.RUN_PATH
 
 # 방에서 일시정지 메뉴, 설정, 디버그 탭의 단추를 차례로 눌러 다른 판에 갔다가 타이틀로 나온다.
 func _side_trip(stage: Node, label: String, saved: PackedByteArray) -> void:
