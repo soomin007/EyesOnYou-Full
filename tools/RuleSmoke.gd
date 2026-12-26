@@ -4389,6 +4389,15 @@ func _trust_dots_case() -> void:
 		GameState.held = way.duplicate()
 		tones.append(GameState.veil_register_band())
 	_check("장치를 더 많이 끊은 요원에게는 점수가 쌓여도 VEIL이 보고하는 말투를 지킨다", tones == ["warm", "warm", "thaw", "warm", "thaw"], str(tones))
+	# 방에서 하는 안내는 어느 단계에서나 짧은 보고이고, 가까운 사이에서는 시키는 말만 "-세요"로 바뀐다. 다른 언어의 번역은 원문으로 찾으므로 원문을 그대로 둔다.
+	var plain: String = "드론입니다. 떨어지는 걸 보고 비키십시오."
+	var said: Array = []
+	for way: Array in [[{}, "ko"], [{"gun": 2, "train": 2}, "ko"], [{}, "en"]]:
+		GameState.held = way[0]
+		Loc.use(str(way[1]))
+		said.append(VeilDialogue.softened(plain))
+	Loc.use("ko")
+	_check("가까운 사이에서는 시키는 말만 '-세요'로 바뀐다", said == ["드론입니다. 떨어지는 걸 보고 비키세요.", plain, plain], str(said))
 	GameState.start_main_game()
 
 # VEIL 이 권하는 까닭. 솜씨와 말투와 체력을 바꿔 가며 판을 여럿 걸어 보고, 그 말이 카드에 적힌 것과 맞는 자리에서만 나오는지 본다.

@@ -164,8 +164,8 @@ const ALL_ROUTES: Array = [
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "경비를 전부 정리해야 문이 열리는 방입니다. 드론과 저격수는 위쪽에 있습니다.",
 		"veil_comment_warm": "경비를 전부 정리해야 문이 열리는 방이에요. 드론하고 저격수는 위쪽에 있고요.",
-		"entry_comment": "문이 잠겼습니다. 경비가 계속 들어옵니다. 저격수부터 잡으십시오.",
-		"entry_comment_warm": "문이 잠겼어요. 경비가 계속 들어오니까, 저격수부터 잡으세요.",
+		"entry_comment": "나갈 길이 막혔습니다. 경비가 들어오는 두 문 위에 접속함이 하나씩 있습니다.",
+		"entry_comment_warm": "나갈 길이 막혔어요. 경비가 들어오는 두 문 위에 접속함이 하나씩 있네요.",
 	},
 	{
 		"id": "route_escape",
@@ -266,7 +266,7 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_blackout",
 		"name": "블랙아웃 런",
-		"description": "통신과 전기가 모두 끊긴 봉쇄 구역. 안에서는 VEIL의 목소리도 들리지 않는다.",
+		"description": "통신이 끊기고 불이 꺼진 봉쇄 구역. 안에서는 VEIL의 목소리도 들리지 않는다.",
 		"risk": 3,
 		"reward_type": "xp",
 		"device": "spark",
@@ -275,8 +275,8 @@ const ALL_ROUTES: Array = [
 		"available_stages": [4, 5],
 		"guaranteed_in_stages": [5],
 		"tags": ["도전", "어두운_환경"],
-		"veil_comment": "안에서는 통신이 끊겨 제가 도울 수 없습니다. 33초 안에 나오셔야 하고, 맞을 때마다 남은 시간이 줄어듭니다.",
-		"veil_comment_warm": "안에서는 통신이 끊겨서 제가 못 도와드려요. 33초 안에 나와야 하는데, 맞을 때마다 남은 시간이 줄거든요.",
+		"veil_comment": "안에서는 통신이 끊겨 제 말이 들리지 않을 겁니다. 33초 안에 나오셔야 하고, 맞을 때마다 남은 시간이 줄어듭니다.",
+		"veil_comment_warm": "안에서는 통신이 끊겨서 제 말이 안 들릴 거예요. 33초 안에 나와야 하는데, 맞을 때마다 남은 시간이 줄거든요.",
 		"entry_comment": "문 안쪽은 제 화면에도 안 나옵니다. 나오시면 제가 먼저 부르겠습니다.",
 		"entry_comment_warm": "문 안쪽은 저도 안 보여요. 나오면 제가 먼저 부를게요.",
 	},
@@ -436,17 +436,17 @@ const ALL_ROUTES: Array = [
 	{
 		"id": "route_checkpoint",
 		"name": "보안 검문소",
-		"description": "구역과 구역 사이의 검문소. 레이저에 걸리면 포탑이 한꺼번에 쏜다.",
+		"description": "구역과 구역 사이의 검문소. 바닥에 전기를 흘려 놓았다.",
 		"risk": 2,
 		"reward_type": "recon",
 		"device": "spark",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "원거리", "전투"],
-		"veil_comment": "붉은 레이저만 안 건드리면 포탑은 안 쏩니다. 문제는 경비가 그 앞에 서 있다는 겁니다.",
-		"veil_comment_warm": "붉은 레이저만 안 건드리면 포탑은 안 쏴요. 문제는 그 앞에 경비가 서 있다는 거죠.",
-		"entry_comment": "레이저가 요원 키보다 높습니다. 걸어서는 못 지나가니 뛰어넘으십시오.",
-		"entry_comment_warm": "레이저가 요원 키보다 높아요. 걸어서는 못 지나가니까 뛰어넘으세요.",
+		"veil_comment": "길목마다 바닥에 전기가 흐릅니다. 저격수들은 발판 위에서 그 자리를 내려다보고 있습니다.",
+		"veil_comment_warm": "길목마다 바닥에 전기가 흘러요. 저격수들은 발판 위에서 그 자리를 내려다보고 있고요.",
+		"entry_comment": "바닥에서 주황색으로 달아오르는 자리에는 곧 전기가 흐릅니다. 밟지 말고 뛰어넘으십시오.",
+		"entry_comment_warm": "바닥에서 주황색으로 달아오르는 자리에는 곧 전기가 흘러요. 밟지 말고 뛰어넘으세요.",
 	},
 	{
 		"id": "route_control_corridor",
@@ -640,7 +640,7 @@ const STORY_SCHEDULE: Dictionary = {
 # guaranteed_in_stages가 있는 맵은 셔플 전 우선 포함된다.
 # 방에 들어서며 하는 첫 말(entry_comment)이 가리키는 것. 그것이 화면에 있으면 VEIL 의 실이 닿는다(StageSubtitles.seek).
 const ENTRY_ABOUT: Dictionary = {
-	"route_testing_grounds": "weight", "route_condenser": "drip", "route_freight_lift": "lift",
+	"route_testing_grounds": "weight", "route_condenser": "drip", "route_freight_lift": "lift", "route_checkpoint": "floor", "route_datacenter": "box",
 	"route_scanner_sweep": "bay", "route_pump_station": "jet", "route_gauntlet": "weight", "route_car_cover": "sniper",
 }
 
@@ -836,7 +836,7 @@ static func reward_type_label(t: String) -> String:
 
 # 그곳에서 케이블을 끊어 빼앗을 수 있는 장치. 라우트의 "device" 를 카드에 적는 이름이다(MapPieces.choice).
 const DEVICE_LABELS: Dictionary = {
-	"gun": "포탑", "beam": "탐조등", "lamps": "조명", "train": "열차", "steam": "증기", "spark": "전기", "weight": "화물 추",
+	"gun": "포탑", "beam": "탐조등", "scan": "스캔 빔", "lamps": "조명", "train": "열차", "steam": "증기", "spark": "전기", "weight": "화물 추",
 }
 
 # 방에 접속함이 아직 없는 곳은 빈 글자를 준다. 카드가 없는 것을 약속하지 않게 한다.

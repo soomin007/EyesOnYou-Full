@@ -47,6 +47,7 @@ extends CutStage
 #   early   달려오는 요원을 멀리서 보고 앞질러 떨어지는 추의 x 들. 나머지는 밑에 들어왔을 때 떨어진다
 #   lets    옛 VEIL 이 제 경비는 지나보내고 요원에게만 떨어뜨린다. 추 밑의 문으로 경비가 들어오는 방에서 쓴다
 #   roof    레일을 매단 봉이 박힌 천장. 레일이 화면의 한가운데에 걸리는 높은 방에서만 적는다
+#   high    높이 매달려 있을 때 밑면의 높이(바닥에서). 승강대에서 뛰는 사람의 머리가 닿는 방에서만 더 높이 적는다(CutLoad.HIGH)
 #   roam    이어받은 다음 추들이 레일을 따라 요원의 앞을 지키며 구르는 범위 Vector2(왼쪽, 오른쪽). 이때는 높이 매달려 있고 요원이 타지 않는다
 # 레일을 따라 훑는 스캔 빔(scan)은 "sweep_beam" 이 있는 방에 하나만 놓는다. box 만 적는다. 케이블은 레일을 따라간다.
 # 바닥의 전기(spark)도 땅에 세운 기둥과 바닥판의 앞면을 지나는 케이블을 쓴다. 전극이 없는 방이면 "devices" 에 "hazard" 도 적는다
@@ -69,11 +70,15 @@ extends CutStage
 
 static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight, "spark": CutSpark, "scan": CutScan}
 
-# 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 지하철역에서 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
+# 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
+# 포탑은 지하철역에서, 증기와 전기와 화물 추는 지하 승강장에서 한꺼번에 골랐다. 셋 가운데 먼저 깨어난 것에 한 번만 말한다.
 const HELD_SAY: Dictionary = {
 	"gun": [["held_gun", "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다.", "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요.", 3.6],
 		["held_gun_cut", "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다.", "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요.", 3.6]],
+	"dock": [["held_dock", "승강장에서 맡기신 것과 같은 장치가 여기에도 있습니다. 적이 오면 제가 쓰겠습니다.", "승강장에서 맡기신 것과 같은 장치가 여기에도 있네요. 적이 오면 제가 쓸게요.", 4.0], []],
 }
+# 막 5에서는 맡긴 장치들이 한 방에서 함께 싸운다. 앞에서 한 말을 되풀이하지 않고 이 말을 한 번만 한다.
+const LAST_SAY: Array = ["held_all", "맡기신 장치로 코어를 함께 지키겠습니다.", "맡기신 장치로 코어를 같이 지킬게요.", 3.0]
 
 # 막 4에서 옛 VEIL 이 하는 말. 맡긴 장치를 되가져갈 때와, 아무것도 맡기지 않은 요원을 만났을 때다. 한 판에 한 번만 한다.
 const BACK_SAY: Array = ["take_back", "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다.", "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다.", 3.6]
@@ -152,7 +157,7 @@ func _stand_by(one: Dictionary) -> void:
 	var kind: String = str(one["what"])
 	var d: Node2D = (makers[kind] as GDScript).callv("asleep", [self, one["at"], one] if kind in ["gun", "weight"] else [self, one["at"]])
 	d.set("idle", float(one.get("look", PI * 0.25)))
-	var say: Array = [[], []] if GameState.act_for_stage(GameState.current_stage) == 4 else HELD_SAY.get(kind, [[], []])   # 막 5에서는 막 2의 말을 되풀이하지 않는다
+	var say: Array = [LAST_SAY, []] if GameState.act_for_stage(GameState.current_stage) == 4 else HELD_SAY["gun" if kind == "gun" else "dock"]
 	match int(GameState.held.get(kind, 0)):
 		1: _asleep.append([d, one, say[0]])
 		2: _tell(say[1], d, {"once": true})

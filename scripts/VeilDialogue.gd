@@ -167,6 +167,13 @@ static func banded(neutral: String, warm: String = "") -> String:
 		return warm
 	return neutral
 
+# 방에서 하는 안내와 경고는 어느 단계에서나 짧은 보고이되, 가까운 사이에서는 시키는 말만 "-세요"로 바뀐다(docs/design/dialogue_voice.md 2절).
+# 따뜻한 줄을 따로 적지 않은 말도 자막에 뜰 때 여기를 거친다. 다른 언어에는 이런 구별이 없고 고친 글에는 번역도 없으므로 그대로 둔다.
+static func softened(line: String) -> String:
+	if Loc.lang != "ko" or GameState.veil_register_band() != "warm":
+		return line
+	return line.replace("십시오", "세요")
+
 # 요원이 끊기로 한 장치가 합선으로 터졌을 때. 막 4의 방(CutRoom)과 최종 보스전(FinalStage)이 한 판에 한 번 말한다.
 const KEPT: Dictionary = {
 	"gun": ["약속대로 저는 포탑에 손대지 않았습니다.", "약속대로 저는 포탑에 손대지 않았어요."],

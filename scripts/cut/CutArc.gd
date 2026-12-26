@@ -55,6 +55,7 @@ static func bare(host: Node, at: Vector2, w: float) -> CutArc:
 
 static func _at(host: Node, at: Vector2, h: float) -> CutArc:
 	var z := CutArc.new()
+	z.add_to_group("cut_arc")            # VEIL 의 말이 가리킬 때 찾는 이름(StageSubtitles.KINDS)
 	z.position = at
 	z.half = h
 	z.z_index = 1

@@ -584,8 +584,8 @@
 | 설명 |  | 핵심부 앞의 원형 서버 홀. 시설의 데이터가 전부 여기를 지난다. | A round server room just outside the core sector. All of the facility's data passes through here. |
 | 카드 속 한마디 |  | 경비를 전부 정리해야 문이 열리는 방입니다. 드론과 저격수는 위쪽에 있습니다. | The door in there won't open until every guard is down. Drones and snipers are up high. |
 | 카드 속 한마디 | 높음 | 경비를 전부 정리해야 문이 열리는 방이에요. 드론하고 저격수는 위쪽에 있고요. | That door won't open till every guard is down. The drones and snipers are up high. |
-| 들어간 직후 |  | 문이 잠겼습니다. 경비가 계속 들어옵니다. 저격수부터 잡으십시오. | The door's locked, and more are coming in. Take the snipers first. |
-| 들어간 직후 | 높음 | 문이 잠겼어요. 경비가 계속 들어오니까, 저격수부터 잡으세요. | Door's locked, and they keep coming. Snipers first. |
+| 들어간 직후 |  | 나갈 길이 막혔습니다. 경비가 들어오는 두 문 위에 접속함이 하나씩 있습니다. | The way out is blocked. The guards come in through two doors, and there's a junction box above each one. |
+| 들어간 직후 | 높음 | 나갈 길이 막혔어요. 경비가 들어오는 두 문 위에 접속함이 하나씩 있네요. | The way out's blocked. There's a junction box above each of the two doors the guards are using. |
 
 #### 비상 탈출로 (`route_escape`)
 
@@ -698,9 +698,9 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 블랙아웃 런 | Blackout Run |
-| 설명 |  | 통신과 전기가 모두 끊긴 봉쇄 구역. 안에서는 VEIL의 목소리도 들리지 않는다. | A sealed sector with no comms and no power. Even VEIL's voice doesn't reach inside. |
-| 카드 속 한마디 |  | 안에서는 통신이 끊겨 제가 도울 수 없습니다. 33초 안에 나오셔야 하고, 맞을 때마다 남은 시간이 줄어듭니다. | We lose comms in there, so I can't help you. You have 33 seconds to get out, and every hit costs you time. |
-| 카드 속 한마디 | 높음 | 안에서는 통신이 끊겨서 제가 못 도와드려요. 33초 안에 나와야 하는데, 맞을 때마다 남은 시간이 줄거든요. | Comms cut out in there, so I can't help. You've got 33 seconds to get out, and every hit takes some off. |
+| 설명 |  | 통신이 끊기고 불이 꺼진 봉쇄 구역. 안에서는 VEIL의 목소리도 들리지 않는다. | A sealed sector with no comms and no lights. Even VEIL's voice doesn't reach inside. |
+| 카드 속 한마디 |  | 안에서는 통신이 끊겨 제 말이 들리지 않을 겁니다. 33초 안에 나오셔야 하고, 맞을 때마다 남은 시간이 줄어듭니다. | We lose comms in there, so you won't hear me. You have 33 seconds to get out, and every hit costs you time. |
+| 카드 속 한마디 | 높음 | 안에서는 통신이 끊겨서 제 말이 안 들릴 거예요. 33초 안에 나와야 하는데, 맞을 때마다 남은 시간이 줄거든요. | Comms cut out in there, so you won't be hearing from me. You've got 33 seconds to get out, and every hit takes some off. |
 | 들어간 직후 |  | 문 안쪽은 제 화면에도 안 나옵니다. 나오시면 제가 먼저 부르겠습니다. | I can't see past that door either. I'll call you the second you're out. |
 | 들어간 직후 | 높음 | 문 안쪽은 저도 안 보여요. 나오면 제가 먼저 부를게요. | I can't see past that door either. The second you're out, I'll call you. |
 
@@ -864,11 +864,11 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 보안 검문소 | Security Checkpoint |
-| 설명 |  | 구역과 구역 사이의 검문소. 레이저에 걸리면 포탑이 한꺼번에 쏜다. | The checkpoint between sectors. Trip a laser and every turret fires at once. |
-| 카드 속 한마디 |  | 붉은 레이저만 안 건드리면 포탑은 안 쏩니다. 문제는 경비가 그 앞에 서 있다는 겁니다. | The turrets won't fire unless you touch a red laser. The trouble is, there are guards standing right in front of the lasers. |
-| 카드 속 한마디 | 높음 | 붉은 레이저만 안 건드리면 포탑은 안 쏴요. 문제는 그 앞에 경비가 서 있다는 거죠. | Don't touch the red lasers and the turrets stay quiet. The problem is who's standing in front of those lasers. |
-| 들어간 직후 |  | 레이저가 요원 키보다 높습니다. 걸어서는 못 지나가니 뛰어넘으십시오. | The lasers stand taller than you. You can't walk through, so jump over them. |
-| 들어간 직후 | 높음 | 레이저가 요원 키보다 높아요. 걸어서는 못 지나가니까 뛰어넘으세요. | The lasers are taller than you are. Walking won't get you through, so jump over them. |
+| 설명 |  | 구역과 구역 사이의 검문소. 바닥에 전기를 흘려 놓았다. | The checkpoint between sectors. They keep a current running through the floor. |
+| 카드 속 한마디 |  | 길목마다 바닥에 전기가 흐릅니다. 저격수들은 발판 위에서 그 자리를 내려다보고 있습니다. | The floor is electrified at every choke point. Snipers on the platforms watch over those spots. |
+| 카드 속 한마디 | 높음 | 길목마다 바닥에 전기가 흘러요. 저격수들은 발판 위에서 그 자리를 내려다보고 있고요. | There's current in the floor at every choke point, and snipers up on the platforms watching each one. |
+| 들어간 직후 |  | 바닥에서 주황색으로 달아오르는 자리에는 곧 전기가 흐릅니다. 밟지 말고 뛰어넘으십시오. | Where the floor glows orange, the current is about to hit. Don't step there. Jump over it. |
+| 들어간 직후 | 높음 | 바닥에서 주황색으로 달아오르는 자리에는 곧 전기가 흘러요. 밟지 말고 뛰어넘으세요. | When a patch of floor glows orange, it's about to go live. Don't step on it, just jump over. |
 
 #### 통제실 복도 (`route_control_corridor`)
 
