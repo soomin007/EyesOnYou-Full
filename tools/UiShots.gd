@@ -13,7 +13,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
 	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
-	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
+	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_arrive4", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_names", "briefing_first", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
@@ -1051,6 +1051,8 @@ func _job(id: String) -> void:
 			await _route_map(id, 3, "")
 		"routemap_arrive3", "routemap_arrive3_cut":      # 지하 승강장에서 열차를 타고 온 막 3의 첫 지도
 			await _route_map(id, 6, "")
+		"routemap_arrive4":      # 저장고를 지나온 열차가 갱도의 끝에 선 막 4의 첫 지도
+			await _route_map(id, 9, "")
 		"routemap_act2":                       # 체력이 깎인 채로 회복이 있는 길을 보는 자리
 			await _route_map(id, 4, "route_testing_grounds")
 		"routemap_challenge":

@@ -11,8 +11,8 @@ const LIGHT: Dictionary = {
 	"off": Color(0.28, 0.32, 0.37), "past": Color(0.46, 0.51, 0.57), "open": Color(1.14, 1.14, 1.14), "on": Color(1.62, 1.62, 1.62),
 }
 const IDLE: Dictionary = {1: [Rect2(656.0, 430.0, 32.0, 82.0), Rect2(796.0, 276.0, 46.0, 100.0), Rect2(-60.0, 430.0, 80.0, 82.0)],
-	2: [Rect2(-60.0, 430.0, 80.0, 82.0)]}   # 빈 설비실과 열차가 선 굴. 고를 수 없고 길도 지나가지 않는다
-const ARRIVE: Dictionary = {1: MapRooms.YARD, 2: MapRooms.HALT}      # 구역마다 앞의 막에서 타고 온 열차가 서는 자리
+	2: [Rect2(-60.0, 430.0, 80.0, 82.0), Rect2(660.0, 430.0, 200.0, 82.0)], 3: [Rect2(-60.0, 430.0, 80.0, 82.0)]}   # 빈 설비실과 열차가 다니는 굴. 고를 수 없고 길도 지나가지 않는다
+const ARRIVE: Dictionary = {1: MapRooms.YARD, 2: MapRooms.HALT, 3: MapRooms.SIDING}      # 구역마다 앞의 막에서 타고 온 열차가 서는 자리
 const BASE: Color = Color(0.68, 0.73, 0.80)   # 흙과 벽과 관의 밝기. 불이 켜진 방보다 앞에 나서지 않는다
 
 var zone: int = 0
@@ -89,11 +89,11 @@ const HEAD: Color = Color(1.0, 0.86, 0.62)
 const VEILS: Color = Color(0.42, 0.86, 1.0)
 const DARK: Color = Color(0.0, 0.0, 0.0)
 
-# 이 구역에 열차를 타고 들어왔는가. 스토리 모드에는 지하 승강장이 없다.
+# 이 구역에 열차를 타고 들어왔는가. 스토리 모드에는 지하 승강장이 없다. 막 3에서 막 4로 가는 열차는 지도에서만 달린다. 새로 빼앗은 장치가 없어 고를 것이 없다.
 static func came_by_train(at_zone: int) -> bool:
 	match at_zone:
 		1: return "route_subway" in GameState.route_history
-		2: return not GameState.story_mode and GameState.current_stage >= GameState.act_start_stage(2)
+		2, 3: return not GameState.story_mode and GameState.current_stage >= GameState.act_start_stage(at_zone)
 	return false
 
 func _board() -> void:
@@ -147,6 +147,7 @@ func stops_in() -> float:
 	return _stops_in
 
 # 열차가 다니는 굴. 막 1의 역에서 오른쪽으로 나가 막 2의 하역장에 왼쪽에서 들어오고, 막 2의 승강장에서 다시 오른쪽으로 나가 막 3으로 간다.
+# 막 3에서는 핵심부 옆을 지나 막 4의 갱도 끝까지 간다.
 func _tunnel(p: MeshPainter, x0: float, x1: float, col: Color) -> void:
 	p.rect(x0, 430.0, x1 - x0, 4.0, col.lightened(0.05))
 	p.rect_v(x0, 434.0, x1 - x0, 65.0, Color(0.010, 0.013, 0.018), Color(0.024, 0.029, 0.035))
@@ -281,9 +282,10 @@ func _silo() -> void:
 	for e in [[365.0, 118.0, 24.0], [471.0, 118.0, 24.0], [365.0, 284.0, 24.0], [471.0, 284.0, 24.0]]:
 		p.rect_v(float(e[0]), float(e[1]) + 14.0, float(e[2]), 6.0, c.lightened(0.10), c.darkened(0.3))
 	_tunnel(p, X0, 26.0, c)
+	_tunnel(p, 660.0, X1, c)
 	BackdropProps.tube_v(p, 128.0, 322.0, 86.0, 8.0, c.darkened(0.12))
 	BackdropProps.tube_v(p, 162.0, 322.0, 86.0, 5.0, c.darkened(0.20))
-	BackdropProps.tube_v(p, 716.0, 322.0, 200.0, 8.0, c.darkened(0.12))
+	BackdropProps.tube_v(p, 716.0, 322.0, 108.0, 8.0, c.darkened(0.12))      # 굴의 천장에서 끝난다
 	p.rect_v(X0, 522.0, X1 - X0, 130.0, Color(0.050, 0.060, 0.090), Color(0.024, 0.030, 0.050))
 	p.commit(world, 0, "Base").modulate = BASE
 
@@ -306,6 +308,7 @@ func _deep() -> void:
 	_passage(p, 700.0, 238.0, 16.0, 38.0, c.darkened(0.2))
 	_passage(p, 300.0, 376.0, 16.0, 36.0, c.darkened(0.2))
 	BackdropProps.tube_h(p, 834.0, 60.0, 520.0, 7.0, c.lightened(0.02))
+	_tunnel(p, X0, 26.0, c)
 	p.commit(world, 0, "Base").modulate = BASE
 
 # 머리글과 아래 줄 뒤를 어둡게 누른다.
