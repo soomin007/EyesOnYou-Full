@@ -52,7 +52,7 @@ func _keys() -> String:
 	if GameState.is_pad_mode():
 		return "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 숨기/내려가기   X/RT : 사격   B/RB : 대시"
 	return "%s/%s : 이동   %s : 점프   %s : 숨기/내려가기   %s : 사격   %s : 대시" % [
-		GameState.action_label("move_left", "A"), GameState.action_label("move_right", "D"), GameState.action_label("jump", "W"),
+		GameState.action_label("move_left", "A"), GameState.action_label("move_right", "D"), GameState.action_label("jump", "Space"),
 		GameState.action_label("move_down", "S"), GameState.action_label("attack", "J"), GameState.action_label("dash", "K")]
 
 # 마지막 방의 일이 끝났다(DrillStage.go).
