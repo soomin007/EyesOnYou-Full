@@ -3139,6 +3139,15 @@ func _cable_room_case() -> void:
 
 # 막 1의 끝에서 고른 것이 막 2의 방에 남아 있다. 맡긴 포탑은 요원이 다가오면 깨어나 함께 싸우고, 끊은 포탑은 매달려만 있다. 까닭은 한 판에 한 번만 말한다.
 func _held_gun_case() -> void:
+	GameState.start_main_game()
+	GameState.route_history = ["route_back_alley", "route_parking_lot", "route_subway", "route_warehouse"]
+	var told: Array = []
+	for how: int in [1, 2, 0]:
+		GameState.hold(["gun", "train"], how)
+		told.append(VeilDialogue.get_briefing(3))
+	_check("역에서 고른 것에 따라 다음 브리핑의 말이 다르다", "잡음" in str(told[0]) and "열차를 붙잡았던" in str(told[1]) and not told[2] in ["", told[0], told[1]], str(told))
+	GameState.hold(["gun", "train"], 1)
+	_check("그 말은 바로 다음 브리핑에서만 한다", not "잡음" in VeilDialogue.get_briefing(4))
 	for how: int in [1, 2, 0]:
 		var stage: Stage = await _boot("route_warehouse", 3, func() -> void: GameState.hold(["gun", "train"], how)) as Stage
 		var room := stage.hall as CutRoom
