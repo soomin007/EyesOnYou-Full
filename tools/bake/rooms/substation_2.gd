@@ -271,7 +271,6 @@ func _decks() -> void:
 	k.letters("breaker", Vector3((D[1].x + D[1].y) * 0.5, 498.5, FRONT), 17.0, Kit.F.WALL, Color(0.40, 0.42, 0.40), 0.9)
 	# 오른쪽 끝의 발판. 제 다리로 서고, 밑에는 쓰지 않는 예비 함이 있다
 	c.stand(D[3].x, D[3].y, D[3].z, GROUND, -66.0, 6.4, {"rail": 33.0, "brace": false, "feet": [D[3].x + 11.0, D[3].y - 11.0]})
-	p.ladder(D[3].y - 24.0, D[3].z + 6.0, GROUND, -60.0, 8.0, PowerParts.MAST * 0.8)
 	w.switchgear([D[3].x + 22.0, D[3].x + 116.0], 470.0, GROUND, -76.0, -150.0, "w", {"glow": 0.34, "spill": 1.0, "group": G.CELL})
 	k.letters("spare", Vector3(D[3].x + 69.0, 489.0, -76.0), 17.0, Kit.F.WALL, Color(0.40, 0.42, 0.40), 0.9)
 

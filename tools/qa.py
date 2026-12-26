@@ -1,13 +1,13 @@
 """자동 검증을 한 번에, 동시에 돌린다. 끝에 한 줄씩 요약만 찍는다.
 
-    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 첫 몇 분 + 결말까지 한 판 + 규칙
+    python tools/qa.py                          린트 3종 + 전부 불러오기 + 부팅 + 불변식 + 포탑 + 점프 + 적 규칙 + 첫 몇 분 + 결말까지 한 판 + 규칙 + 최종 보스전의 규칙
     python tools/qa.py --only rule,boot         일부만
     python tools/qa.py --shots <기준 폴더>      전 맵과 UI 를 다시 찍어 기준과 픽셀 비교(리팩토링 = 다름 0)
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
-    python tools/qa.py --bosses                 보스 감사 2종까지(SentinelAudit, RivalAudit)
+    python tools/qa.py --bosses                 막 3의 보스 감사까지(SentinelAudit)
     python tools/qa.py --all                    위의 것에 더해, 어두운 방의 길과 시험판을 끝까지 해 보는 검사까지. 웹에 올리기 전에 돌린다
     python tools/qa.py --only bosses            보스 감사만. 회피 봇의 판을 출발을 달리해 여덟 번씩 동시에 돌리고 모아서 판정한다
-                                                (--only rival, --only sentinel 이면 한쪽만)
+    python tools/qa.py --only final             14-1 최종 보스전의 규칙만. 봇으로 끝까지 싸워 보는 것은 python tools/final_play.py check 이고 --all 에 들어 있다
     python tools/qa.py --logs <폴더>            Godot 이 찍은 글을 검사마다 파일로 남긴다(통과한 검사의 측정값까지 볼 때)
 
 기준 폴더는 고치기 전에 만들어 둔다:
@@ -38,8 +38,7 @@ RULES = re.findall(r'"([a-z0-9_]+)"', re.search(r"const CASES: Array = \[(.*?)\]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script", "SHADER ERROR", "shader_compiler.cpp")
 BROKEN = ("SCRIPT ERROR", "SHADER ERROR", "shader_compiler.cpp")      # 한 줄만 나와도 떨어진다. 셰이더 오류는 게임이 멈추지 않아 놓치기 쉽다
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
-BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B"),
-          ("rival", "standard", "A,I", "B,C,D,E,F"), ("rival", "base", "A", "B,C,D,E,F")]
+BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B")]
 # 봇이 방 하나나 싸움 하나를 끝까지 해 보는 검사. 저마다 여러 판을 동시에 띄우므로 하나씩 차례로 돌린다.
 PLAYS = ["night_play", "drill_play", "decoy_play", "cut_play", "final_play"]
 BOSS_STARTS = int(os.environ.get("AUDIT_STARTS")
@@ -79,7 +78,7 @@ def py_job(name: str, cmd: list[str]) -> tuple[str, bool, str, float]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,play,bosses,rival,sentinel")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,final,play,bosses")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
@@ -164,12 +163,17 @@ def main() -> int:
             if want("rule"):
                 for r in RULES:
                     fs.append(ex.submit(godot_job, f"rule:{r}", "tools/rule_smoke.tscn", {"SMOKE_ONLY": r}, tmp, 120))
+            if want("final"):
+                fs.append(ex.submit(godot_job, "final", "tools/final_play.tscn", {"FINAL_MODE": "rules"}, tmp, 280))
             gs += [ex2.submit(boss, *b) for b in BOSSES if args.bosses or args.all or {"bosses", b[0]} & only]
             res = [f.result() for f in fs]
             for g in gs:
                 res += g.result()
         if args.all or "play" in only:
             res += [py_job(p, [f"tools/{p}.py", "check"]) for p in PLAYS]
+        if args.all or "solid" in only:
+            # 적과 문과 움직이는 바닥이 벽이나 발판 속에 들어가지 않는가. 방마다 봇이 지나가는 판과 가만히 선 판을 돌린다.
+            res.append(py_job("solid", ["tools/map_shots.py", "solid", "--check", "--par", "6"]))
     bad = [r for r in res if not r[1]]
     for name, ok, detail, sec in res:
         print(f"[qa] {'PASS' if ok else 'FAIL'} {name} {sec:.0f}s" + (f"\n      {detail}" if detail else ""))

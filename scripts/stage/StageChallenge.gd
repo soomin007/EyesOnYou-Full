@@ -260,7 +260,13 @@ func _build_challenge_timer_hud() -> void:
 	host.hud.strip.add_child(challenge_timer)
 	host.hud.strip.move_child(challenge_timer, 0)
 
+# 교신이 끊긴 동안인가. 그동안 VEIL 은 말하지 않고, 얼굴에는 잡음만 낀다(StageSubtitles, VeilFace).
+func cut_off() -> bool:
+	return challenge_active and not challenge_failed and not host.goal_reached
+
 func _tick_challenge(delta: float) -> void:
+	if challenge_active:
+		VeilFace.lose(1.0 if cut_off() else 0.0)
 	if not challenge_active or challenge_failed or host.goal_reached:
 		return
 	_aim_blackout()

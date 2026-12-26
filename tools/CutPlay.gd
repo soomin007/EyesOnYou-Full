@@ -1,44 +1,50 @@
 extends Node
 
-# 끊고 잇기 시험판을 사람처럼 해 보는 하니스(tools/cut_play.py 가 부른다).
+# 폐쇄 지하철(route_subway)의 두 방을 봇으로 해 보는 하니스(tools/cut_play.py 가 부른다). 본편의 판을 그대로 열고, 다른 방에서 쓰는 봇(BotDriver)이 지나간다.
 #
 # 환경 변수
-#   CUT_MODE   play   접속함을 끊고 열차를 타며 끝까지 간다
-#              lazy   접속함은 쏘지 않고 앞으로만 간다. 끊지 않아도 막히지 않는지 본다
+#   CUT_MODE   play   적을 잡고 접속함을 끊으며 끝까지 간다
+#              run    싸우지 않고 앞으로만 간다. 열차를 부르는 접속함만 끊는다
+#              camp   멀리 서서 쏘기만 한다
 #              lost   선로에서 신호기를 모르고 지나쳐 문까지 걸어갔다가 돌아온다. 문이 막아 주는지, 돌아올 길이 있는지 본다
-#              cards  첫 화면(Main)에서 시작 카드와 끝 카드를 지나가 본다. EOY_TRY=cut 과 함께 준다
-#              rules  VEIL 의 접속함이 첫 발에 반응하고 도로 닫히는지 본다
-#   CUT_ROOM   이 자리부터 한다(0 환승홀, 1 선로, 2 열차에 올라탄 자리). CUT_ONLY 가 1 이면 그 자리만 한다
-#   CUT_SEED   봇이 망설이는 정도를 바꾸는 씨앗
+#              rules  VEIL 의 접속함, 쓰러진 자리에서 다시 하기, 다시 세운 적의 경험치, 미루는 레벨업 카드, 맡긴 장치의 기록을 하나씩 본다
+#   CUT_ROOM   이 자리부터 한다(0 환승홀, 1 선로, 2 열차에 올라탄 자리, 3 하역장). CUT_ONLY 가 1 이면 그 방만 한다
+#   CUT_SEED   방의 우연과 봇이 총알을 못 피하는 우연의 씨앗
+#   CUT_PICK   하역장에서 할 일. "cut" 이면 VEIL 의 회선을 끊고, "stay" 면 문 너머에 멈춰 서서 말을 다 듣고 나간다
 #   CUT_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
 #   CUT_FILM   처음,끝,간격(프레임). "cut-30,cut+120,8" 처럼 쓰면 접속함을 끊은 순간부터 센다. cut2 는 그 방의 둘째 접속함이다.
-#              rush 는 옛 VEIL 의 열차가 달려든 순간, ride 는 열차가 떠난 순간, smash 는 셔터를 뚫은 순간이다
+#              warn 은 옛 VEIL 이 열차를 부른 순간, rush 는 그 열차가 달려든 순간, come 은 VEIL 의 열차가 들어오는 순간, ride 는 열차가 떠난 순간,
+#              thrown 은 떨어진 접속함이 열차에 치인 순간, grab 은 열차가 붙잡힌 순간, wave 는 경비가 지붕으로 내려오기 시작한 순간, smash 는 셔터를 뚫은 순간,
+#              in 은 하역장에 선 순간, pick 은 접속함을 어떻게 할지 정한 순간, gate 는 하역장의 문이 열리는 순간, ghost 는 옛 VEIL 이 말하는 순간, out 은 출구에 닿은 순간이다
 #   CUT_EARS   1 이면 난 소리를 모두 적는다(tools/Ears.gd)
 #   SHOT_TOUCH 1 이면 폰에서 보이는 대로
 
-const LIMIT: float = 150.0
+const LIMIT: float = 260.0
+const ROUTE: String = "route_subway"
 
 var _t: float = 0.0
 var _frame: int = 0
 var _out: String = OS.get_environment("CUT_OUT")
 var _film: PackedStringArray = OS.get_environment("CUT_FILM").split(",", false)
 var _flash: Node = null                   # FLASH_WATCH=1 이면 그림을 찍을 때 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
-var _pick: String = OS.get_environment("CUT_PICK")      # 하역장에서 할 일. "cut" 이면 VEIL 의 회선을 끊는다
+var _pick: String = OS.get_environment("CUT_PICK")
 var _talk: bool = OS.get_environment("CUT_TALK") == "1"
-var _lost: bool = false
-var _leap_t: float = -9.0
+var _mode: String = OS.get_environment("CUT_MODE")
 var _stage: Stage = null
-var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _bot: BotDriver = null
+var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 var _bad: int = 0
 var _hits: int = 0
+var _falls: int = 0
 var _hp_was: int = 0
 var _marks: Dictionary = {}              # 이름 → 그 일이 일어난 프레임
 var _heard: Dictionary = {}
-var _held: Dictionary = {}               # 잠깐 누르고 있는 단추 → 남은 프레임
-var _step: int = 0                       # 봇이 밟고 있는 길의 몇 번째 자리인가
-var _step_t: float = 0.0
-var _jump_cd: float = 0.0
-var _met: Dictionary = {}
+var _said: PackedStringArray = []        # 지금까지 나온 말
+var _card_t: int = 0                     # 레벨업 카드를 보고 있는 프레임
+var _cards: int = 0
+var _still: float = 0.0
+var _longest: float = 0.0                # 한자리에 가장 오래 머문 시간
+var _spot: Vector2 = Vector2.ZERO
 var _ears: Node = null                   # 난 소리를 모두 적는 귀
 var _through: Dictionary = {}            # 열차가 뚫고 지나간 것 → [틱의 수, 처음 본 때]
 
@@ -48,7 +54,7 @@ func _ready() -> void:
 	get_tree().current_scene = null
 	if OS.get_environment("SHOT_TOUCH") == "1":
 		OrientationGuard.set("_touch_cached", 1)
-	_rng.seed = 9100 + int(OS.get_environment("CUT_SEED"))
+	_dice.seed = 9100 + int(OS.get_environment("CUT_SEED"))
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	if OS.get_environment("FLASH_WATCH") == "1" and _out != "":
 		_flash = (load("res://tools/FlashWatch.gd") as GDScript).call("attach", self, _out)
@@ -57,20 +63,16 @@ func _ready() -> void:
 	if OS.get_environment("CUT_EARS") == "1":
 		_ears = (load("res://tools/Ears.gd") as GDScript).new()
 		add_child(_ears)
-	match OS.get_environment("CUT_MODE"):
-		"cards":
-			_cards.call_deferred()
-		"rules":
-			_rules.call_deferred()
-		_:
-			_lost = OS.get_environment("CUT_MODE") == "lost"
-			_play.call_deferred(OS.get_environment("CUT_MODE") == "lazy")
+	if _mode == "rules":
+		_rules.call_deferred()
+	else:
+		_play.call_deferred()
 
 func _p() -> Player:
 	return get_tree().get_first_node_in_group("player") as Player
 
-func _s() -> CutStage:
-	return _stage.decoy as CutStage if is_instance_valid(_stage) else null
+func _s() -> CutRoom:
+	return _stage.hall as CutRoom if is_instance_valid(_stage) else null
 
 func _line() -> CutLine:
 	return _s() as CutLine
@@ -91,30 +93,61 @@ func _shoot(tag: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, tag])
 
-# 방을 연다. at 이 0 이상이면 그 자리부터 새로 시작하고, 아니면 CutRun 이 열어 둔 방을 세운다.
-func _boot(at: int = -1) -> void:
-	_free_hands()
+# 지하철을 고른 판을 새로 연다. 막 1 의 마지막 스테이지이고, 앞의 두 스테이지에서 얻었을 만큼의 기술을 갖춘다(FunProbe 와 같은 것이다).
+func _new_run(at: int) -> void:
+	GameState.start_main_game()
+	GameState.seen_enemies = BestiaryData.all_ids()
+	GameState.current_stage = 2
+	GameState.record_route_choice(RouteData.get_route_by_id(ROUTE), "")
+	GameState.bot_headless = true
+	var kit: Dictionary = (load("res://tools/FunProbe.gd") as GDScript).get_script_constant_map()["BUILDS"][0]
+	for id: String in kit:
+		GameState.skills[id] = int(kit[id])
+	GameState.player_level = 2
+	if _mode in ["run", "camp"]:
+		GameState.player_max_hp = 60         # 싸우지 않고 지나갈 수 있는지만 본다. 몇 번 맞는지는 세어서 적는다
+	GameState.player_hp = GameState.effective_max_hp()
+	GameState.current_segment = mini(at, 1)
+	GameState.hall_place = at
+
+# 지금의 판으로 방을 세운다.
+func _boot(bot: bool = true) -> void:
+	await _close()
+	seed(20261225 + int(OS.get_environment("CUT_SEED")) + _falls * 7919)      # 다시 할 때마다 우연이 달라야 한다. 같으면 같은 자리에서 똑같이 쓰러진다
+	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE       # 이 도구는 세계가 멈춰도 돈다. 물려받게 두면 카드가 떠 있는 동안에도 열차가 떠난다
+	add_child(_stage)
+	if _flash != null:
+		_flash.call("cut", "cut%d" % _place())
+		_flash.call("hold", _stage)
+	if _ears != null:
+		_ears.set("host", _stage)
+	if bot:
+		_bot = BotDriver.new()
+		_bot.process_mode = Node.PROCESS_MODE_PAUSABLE
+		_bot.style = str({"run": "runner", "camp": "camper"}.get(_mode, ""))
+		_bot.severs = _pick == "cut"
+		_bot.lost = _mode == "lost"
+		_bot.luck = int(OS.get_environment("CUT_SEED")) + _falls * 7919
+		_bot.falter(_bot.luck)
+		_stage.add_child(_bot)
+		_bot.setup(_stage)
+	await get_tree().physics_frame
+	_hp_was = GameState.player_hp
+
+func _close() -> void:
+	if is_instance_valid(_bot):
+		_bot.stop()
 	if is_instance_valid(_stage):
 		_stage.queue_free()
 		await get_tree().process_frame
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
-	if at >= 0:
-		CutRun.start(at)
-	GameState.bot_headless = true
-	seed(20261225)
-	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
-	add_child(_stage)
-	if _flash != null:
-		_flash.call("cut", "cut%d" % CutRun.at)
-		_flash.call("hold", _stage)
-	if _ears != null:
-		_ears.set("host", _stage)
-	await get_tree().physics_frame
-	_hp_was = GameState.player_hp
-	_step = 0
-	_step_t = 0.0
-	_met = {}
+	get_tree().paused = false
+
+# 0 환승홀, 1 선로, 2 열차에 올라탄 자리, 3 하역장
+func _place() -> int:
+	return GameState.hall_place if GameState.current_segment > 0 else 0
 
 # 그림을 찍을 프레임인가.
 func _due() -> bool:
@@ -141,29 +174,43 @@ func _tick() -> void:
 	await get_tree().physics_frame
 	_t += 1.0 / 60.0
 	_frame += 1
-	_step_t += 1.0 / 60.0
-	_jump_cd = maxf(_jump_cd - 1.0 / 60.0, 0.0)
-	for a: String in _held.keys():
-		_held[a] = int(_held[a]) - 1
-		if int(_held[a]) <= 0:
-			_held.erase(a)
-			_press(a, false)
-	var s: CutStage = _s()
-	if s == null:
+	var s: CutRoom = _s()
+	var p := _p()
+	if s == null or p == null:
 		return
+	if _stage.levelup_overlay != null and get_tree().paused:
+		_card_t += 1
+		if _card_t == 1 and _line() != null:
+			_expect("달리는 열차 위에서는 레벨업 카드가 뜨지 않는다", not _line().train.riding() or _line().train.st == CutTrain.S.DONE)
+		if _card_t > 20:
+			_choose()
 	if GameState.player_hp < _hp_was:
 		_hits += 1
 		_note("맞음(남은 체력 %d) %s" % [GameState.player_hp, _blame()])
 	_hp_was = GameState.player_hp
+	_still = _still + 1.0 / 60.0 if p.global_position.distance_to(_spot) < 40.0 and not get_tree().paused and not _stage.goal_reached else 0.0
+	if _still == 0.0:
+		_spot = p.global_position
+	_longest = maxf(_longest, _still)
 	if s.cuts >= 1:
 		_stamp("cut")
 	if s.cuts >= 2:
 		_stamp("cut2")
+	if _stage.goal_reached:
+		_stamp("out")
 	var l: CutLine = _line()
 	if l != null and l.train != null:
 		_pierced(l)
+		if l.train.st == CutTrain.S.WARN:
+			_stamp("warn")
 		if l.train.st == CutTrain.S.RUSH:
 			_stamp("rush")
+		if l.boxes.any(func(b: CutBox) -> bool: return b._hit[0] != null):
+			_stamp("thrown")
+		if l._waves > 0:
+			_stamp("wave")
+		if l.saying("rail_ghost"):
+			_stamp("ghost")
 		if l.train.st == CutTrain.S.COME:
 			_stamp("come")
 		if l.part >= CutLine.RODE:
@@ -178,16 +225,27 @@ func _tick() -> void:
 			_stamp("pick")
 		if l.gate.opening:
 			_stamp("gate")
-	if _talk and is_instance_valid(_stage.subtitles._talk):
+	if is_instance_valid(_stage.subtitles._talk):
 		for c in _stage.subtitles._talk.get_children():
 			if c is TalkLine and not _heard.has(c.get_instance_id()):
 				_heard[c.get_instance_id()] = true
-				_note("VEIL: %s" % str(c.get("_raw")))
+				_said.append(str(c.get("_raw")))
+				if _talk:
+					_note("말: %s" % str(c.get("_raw")))
 	if _due():
 		await _shoot("%05d" % _frame)
 
-# 열차가 문짝과 셔터와 서 있는 적을 뚫고 지나가지 않는가.
-# 치여서 날아가는 적과, 화면 밖에 있어 VEIL 의 열차 몫으로 남겨 둔 경비는 세지 않는다.
+# 카드 셋 가운데 하나를 고른다. 씨앗마다 다른 것을 고른다.
+func _choose() -> void:
+	_card_t = 0
+	_cards += 1
+	var cards: Array = SkillSystem.roll_choices(GameState.skills, 3, GameState.current_route_id)
+	var id: String = str((cards[_dice.randi() % cards.size()] as Dictionary)["id"]) if not cards.is_empty() else ""
+	LevelUpOverlay._finish(_stage.levelup_overlay, id, _stage._on_levelup_picked)      # 단추를 누른 것과 같은 길로 닫는다
+	_note("카드 %s, 레벨 %d" % [id, GameState.player_level])
+
+# 열차가 문짝과 셔터와 서 있는 적과 선로에 떨어진 접속함과 뚜껑을 뚫고 지나가지 않는가.
+# 치여서 날아가는 적과 조각, 화면 밖에 있어 VEIL 의 열차 몫으로 남겨 둔 경비는 세지 않는다.
 func _pierced(l: CutLine) -> void:
 	var tr: CutTrain = l.train
 	if not tr.visible or l.falling:
@@ -200,6 +258,9 @@ func _pierced(l: CutLine) -> void:
 		_cross(str(g[0]), hull, step, Rect2(d.global_position.x - CutGate.THICK * 0.5, -200.0, CutGate.THICK, low + 200.0))
 	if not l.shutter.gone:
 		_cross("셔터", hull, step, Rect2(CutLine.DOOR - CutShutter.THICK * 0.5, CutShutter.TOP, CutShutter.THICK, l.shutter.ground() - CutShutter.TOP))
+	for i in l.boxes.size():
+		for one: Array in l.boxes[i].loose():
+			_cross("%s %d" % [["접속함", "뚜껑"][int(one[0])], i], hull, step, one[1])
 	for e in l.foes():
 		var rig: ActorRig = e.visual as ActorRig
 		if e.on_screen() and (rig == null or rig.flung == null):
@@ -237,305 +298,117 @@ func _blame() -> String:
 		near.append("열차 위 v=%d" % int(l.train.v))
 	return ", ".join(near)
 
-# ─── 손 ───
-
-func _press(action: String, down: bool) -> void:
-	if down and not Input.is_action_pressed(action):
-		Input.action_press(action)
-	elif not down and Input.is_action_pressed(action):
-		Input.action_release(action)
-
-func _walk(way: int) -> void:
-	_press("move_left", way < 0)
-	_press("move_right", way > 0)
-
-func _free_hands() -> void:
-	_held.clear()
-	for a: String in ["move_left", "move_right", "move_down", "jump", "attack", "dash"]:
-		_press(a, false)
-
-func _poke(action: String, frames: int = 3) -> void:
-	if not _held.has(action) and not Input.is_action_pressed(action):
-		_press(action, true)
-		_held[action] = frames
-
 # ─── 끝까지 해 보기 ───
 
-func _play(lazy: bool) -> void:
-	var first: int = int(OS.get_environment("CUT_ROOM"))
-	var only: bool = OS.get_environment("CUT_ONLY") == "1"
-	await _boot(first)
+func _play() -> void:
+	_new_run(int(OS.get_environment("CUT_ROOM")))
+	await _boot()
 	var began: float = _t
 	var hits0: int = _hits
-	var falls0: int = 0
+	var falls0: int = _falls
 	while _t < LIMIT:
 		await _tick()
-		_think(lazy)
-		if CutRun.want == "":
-			continue
-		var what: String = CutRun.want
-		CutRun.want = ""
-		if what == "again":
-			_note("쓰러짐. 자리 %d 에서 다시" % CutRun.at)
-			if CutRun.falls > 12:
+		_mind()
+		if _stage._death_beat_active:
+			if _stage.death.screen == null:
+				continue
+			_falls += 1
+			_note("쓰러짐. %s" % str((_stage.death.screen.get_child(0) as Node).get("resume_text")))
+			if _falls > 12:
 				break
+			if not GameState.death_restart_in_place:
+				_new_run(0)                      # 막의 처음부터 다시 온 셈 친다
 			await _boot()
 			continue
-		_note("방 끝. %.1f초, 맞은 횟수 %d, 쓰러진 횟수 %d, 설비가 쓰러뜨린 적 %d" % [_t - began, _hits - hits0, CutRun.falls - falls0, CutRun.swept])
-		if what == "end" or only:
+		var next_room: bool = _s() != null and _line() == null and GameState.current_segment > 0
+		var over: bool = GameState.current_stage != 2
+		if not next_room and not over:
+			continue
+		_note("방 끝. %.1f초, 맞은 횟수 %d, 쓰러진 횟수 %d, 잡은 적 %d/%d, 레벨 %d, 한자리에 %.1f초" % [_t - began, _hits - hits0, _falls - falls0,
+			GameState.kills_total, GameState.stage_enemies_spawned, GameState.player_level, _longest])
+		if over or OS.get_environment("CUT_ONLY") == "1":
 			_tell_pierced()
-			_note("끝. 지나감 %.1f초" % CutRun.secs)
-			print("[CUT] DONE")
-			_free_hands()
-			get_tree().quit(0)
+			if over:
+				_expect("맡긴 장치가 판에 남는다", GameState.held.get("gun", 0) == (2 if _pick == "cut" else 1) and GameState.held.get("train", 0) == (2 if _pick == "cut" else 1), str(GameState.held))
+			_note("끝. 지나감 %.1f초, 카드 %d장" % [_t, _cards])
+			print("[CUT] DONE" if _bad == 0 else "[CUT] FAIL")
+			await _close()
+			get_tree().quit(0 if _bad == 0 else 1)
 			return
 		began = _t
 		hits0 = _hits
-		falls0 = CutRun.falls
+		falls0 = _falls
+		_longest = 0.0
 		_marks.erase("cut")
 		_marks.erase("cut2")
+		_marks.erase("out")
 		await _boot()
-	_note("끝. 못 지나감 (자리 %d, 길 %d, 목표 %s %s, 닿음 %s, 떠나는 중 %s, 남은 적 %d)" % [CutRun.at, _step, _stage._goal_type, _stage._goal_pos,
-		_stage.goal_reached, _p().leaving != null, _s().foes().size()])
+	var l: CutLine = _line()
+	_note("끝. 못 지나감 (자리 %d, 닿음 %s, 떠나는 중 %s, 남은 적 %d, 장면 %s, 열차 %s)" % [_place(), _stage.goal_reached, _p() != null and _p().leaving != null, _s().foes().size(),
+		str(l.part) if l != null else "-", l.train.phase() if l != null else "-"])
 	print("[CUT] FAIL")
 	get_tree().quit(1)
 
-# 길. [x, 딛는 높이, 이 자리에서 기다릴 까닭]
-const HALL: Array = [
-	[500.0, 420.0, ""], [560.0, 308.0, ""], [640.0, 208.0, ""], [850.0, 208.0, "box0"], [935.0, 208.0, "gap"], [1110.0, 420.0, ""],
-	[1380.0, 360.0, ""], [1420.0, 208.0, ""], [1870.0, 208.0, "box1"], [2030.0, 208.0, "under"], [2150.0, 420.0, ""], [2480.0, 420.0, ""],
-]
-const LINE: Array = [
-	[330.0, 420.0, ""], [475.0, 336.0, ""], [640.0, 258.0, ""], [1430.0, 258.0, "box0"], [1530.0, 258.0, "train"], [1660.0, 290.0, ""],
-]
-const LOST: Array = [
-	[330.0, 420.0, ""], [475.0, 336.0, ""], [640.0, 258.0, "passed"], [1300.0, 420.0, ""], [2500.0, 420.0, "look"], [1450.0, 420.0, ""],
-	[1450.0, 336.0, ""], [1430.0, 258.0, "box0"], [1530.0, 258.0, "train"], [1660.0, 290.0, ""],
-]
-
-func _think(lazy: bool) -> void:
-	var p := _p()
-	var s: CutStage = _s()
-	if p == null or s == null or s.falling or _stage.goal_reached:
-		_free_hands()
-		return
+# 봇에게 사람의 사정을 입힌다.
+func _mind() -> void:
 	var l: CutLine = _line()
-	if l != null and l.train.st >= CutTrain.S.WAIT:
-		_ride(p, l, lazy)
+	if l == null or not is_instance_valid(_bot):
 		return
-	var path: Array = HALL if l == null else (LOST if _lost else LINE)
-	if _step >= path.size():
-		_walk(1)
-		return
-	var goal: Array = path[_step]
-	var at := Vector2(float(goal[0]), float(goal[1]))
-	var ready: bool = lazy or _stay(str(goal[2]), s)
-	if l != null and _leap(p, l.train):
-		return
-	if absf(p.global_position.x - at.x) < 16.0 and absf(p.global_position.y - at.y) < 14.0 and p.is_on_floor():
-		if ready:
-			_step += 1
-			_step_t = 0.0
-		else:
-			_walk(0)
-			_fire(p, s)
-		return
-	if _fire(p, s):
-		_walk(0)
-		_dodge(p)
-		return
-	_dodge(p)
-	_toward(p, at)
+	if _mode == "lost" and _bot.lost and l._passed and _p().global_position.x > CutLine.PORTAL - 80.0 and _p().is_on_wall():
+		_bot.lost = false                    # 문에 막히고 나서야 신호기를 떠올린다
+		_note("문에 막혀 돌아간다")
+	if _pick == "stay":                      # 문 너머에 멈춰 서서 말을 다 듣는다
+		var wait: bool = l.part == CutLine.KEPT and _p().global_position.x > CutLine.GATE + 170.0 and (not l._voiced or l.saying("rail_ghost"))
+		if wait == _bot.is_physics_processing():
+			_bot.set_physics_process(not wait)
+			if wait:
+				_bot.stop()
 
-# 여기서 볼일이 끝났는가.
-func _stay(why: String, s: CutStage) -> bool:
-	match why:
-		"box0":
-			return s.boxes[0].done
-		"box1":
-			return s.boxes[1].done
-		"gap":
-			return _step_t > 9.0 or _left(s, 950.0, 1350.0) == 0
-		"under":
-			return _step_t > 9.0 or _left(s, 1350.0, 2100.0) == 0
-		"train":
-			return (s as CutLine).train.st >= CutTrain.S.WAIT
-		"passed":
-			return (s as CutLine).get("_passed")
-		"look":
-			return _step_t > 0.8
-	return true
-
-func _left(s: CutStage, x0: float, x1: float) -> int:
-	var n: int = 0
-	for e in s.foes():
-		if e.global_position.x > x0 and e.global_position.x < x1 and e.global_position.y > 400.0:
-			n += 1
-	return n
-
-# 같은 높이에 쏠 것이 있으면 그쪽을 보고 쏜다. 쏘는 중이면 참이다.
-func _fire(p: Player, s: CutStage) -> bool:
-	var best: float = 470.0
-	var to: Vector2 = Vector2.INF
-	for e in s.foes():
-		var d: Vector2 = e.global_position - p.global_position
-		if absf(d.y) < 26.0 and absf(d.x) < best and not (e.enemy_type == Enemy.EnemyType.SHIELD and signf(d.x) == -signf(float(e.dir))):
-			best = absf(d.x)
-			to = e.global_position
-	for b in s.boxes:
-		if b.tint == CutCable.CYAN and _pick != "cut":
-			continue                         # VEIL 의 회선은 그냥 둔다
-		if _lost and s is CutLine and _step < 7:
-			continue                         # 아직 신호기를 알아보지 못했다
-		var d: Vector2 = b.global_position - (p.global_position + Vector2(0.0, -31.0))
-		if not b.done and absf(d.y) < 22.0 and absf(d.x) < best:
-			best = absf(d.x)
-			to = b.global_position
-	if to == Vector2.INF:
-		_press("attack", false)
-		return false
-	var way: int = 1 if to.x > p.global_position.x else -1
-	if p.facing != way:
-		_walk(way)
-	_press("attack", true)
-	return true
-
-func _dodge(p: Player) -> void:
-	for n in get_tree().get_nodes_in_group("enemy_bullet"):
-		var b := n as Node2D
-		var d: Vector2 = b.global_position - p.global_position
-		var v: Vector2 = b.get("velocity")
-		if d.y > -60.0 and d.y < 4.0 and signf(v.x) == -signf(d.x) and absf(d.x) < 105.0 and p.is_on_floor():
-			if not _met.has(b.get_instance_id()):
-				_met[b.get_instance_id()] = _rng.randf() < 0.82      # 가끔은 못 피한다
-			if _met[b.get_instance_id()]:
-				_hop(p)
-
-# 선로에 서 있는데 옛 VEIL 의 열차가 달려든다. 두 번 뛰어 지붕을 넘긴다.
-func _leap(p: Player, tr: CutTrain) -> bool:
-	var gap: float = tr.tail() - p.global_position.x
-	if tr.st != CutTrain.S.RUSH or p.global_position.y < 200.0 or gap < -CutTrain.LONG or gap > 980.0:
-		return false
-	_walk(0)
-	if p.is_on_floor():
-		if p.global_position.y > 300.0:
-			_hop(p)
-			_leap_t = _t
-	elif _t - _leap_t > 0.25 and _t - _leap_t < 0.32 and not _held.has("jump"):
-		_poke("jump", 12)
-	return p.global_position.y > 300.0 or not p.is_on_floor()
-
-func _hop(p: Player) -> void:
-	if _jump_cd <= 0.0 and p.is_on_floor():
-		_jump_cd = 0.3
-		_poke("jump", 14)
-
-func _toward(p: Player, at: Vector2) -> void:
-	var d: Vector2 = at - p.global_position
-	var way: int = 0 if absf(d.x) < 7.0 else (1 if d.x > 0.0 else -1)
-	_walk(way)
-	if d.y < -20.0 and absf(d.x) < 130.0:
-		if p.is_on_floor():
-			_hop(p)
-		elif p.velocity.y > -40.0 and p.global_position.y > at.y - 6.0 and _jump_cd <= 0.0:
-			_jump_cd = 0.35
-			_poke("jump", 10)
-	elif d.y > 20.0 and absf(d.x) < 20.0 and p.is_on_floor():
-		_poke("move_down", 4)
-
-# 열차에 탄 다음.
-func _ride(p: Player, l: CutLine, lazy: bool) -> void:
-	var tr: CutTrain = l.train
-	if tr.st == CutTrain.S.DONE:
-		_yard(p, l, lazy)
-		return
-	var spot: float = tr.x + 120.0
-	if tr.st == CutTrain.S.GRAB:
-		spot = tr.front() - 190.0
-	if not tr.aboard and p.is_on_floor():
-		if p.global_position.y > 400.0:
-			_toward(p, Vector2(tr.tail() - 24.0, 354.0) if p.global_position.x < tr.x else Vector2(tr.front() - 30.0, 290.0))
-		else:
-			_toward(p, Vector2(tr.tail() + 80.0, 290.0))
-		return
-	for b in _stage.get_children():
-		if b is CutBeam:
-			var gap: float = b.global_position.x - p.global_position.x
-			if gap > 0.0 and gap < maxf(tr.v, 120.0) * 0.27 and p.is_on_floor():
-				_hop(p)
-	var shot: bool = _fire(p, l) if not lazy or tr.st == CutTrain.S.GRAB else false      # 달리기만 하는 사람도 막히면 쏜다
-	_dodge(p)
-	if shot and tr.st == CutTrain.S.GRAB:
-		_walk(0)
-		return
-	var d: float = spot - p.global_position.x
-	if not shot or absf(d) > 160.0:
-		_walk(0 if absf(d) < 20.0 else (1 if d > 0.0 else -1))
-	else:
-		_walk(0)
-
-# 하역장. _pick 이 "cut" 이면 승강장에 서서 하늘빛 접속함을 쏘고, 아니면 그냥 지나간다.
-func _yard(p: Player, l: CutLine, lazy: bool) -> void:
-	if p.global_position.x < CutLine.DOCK + 40.0:
-		_press("attack", false)
-		_walk(1)
-		return
-	if _pick == "cut" and not l.relay.box.done:
-		var spot: float = CutLine.DOCK + 270.0
-		_toward(p, Vector2(spot, 336.0))
-		if absf(p.global_position.x - spot) < 18.0:
-			_walk(1 if p.facing < 0 else 0)
-			_press("attack", true)
-		return
-	var shot: bool = _fire(p, l) if not lazy else false
-	_dodge(p)
-	if shot:
-		_walk(0)
-		return
-	_walk(1 if l.gate.open_k >= 1.0 or p.global_position.x < CutLine.GATE - 90.0 else 0)
-
-# ─── 카드 ───
-
-func _card_up() -> bool:
-	return Trial.live != null and is_instance_valid(Trial.live.get("_card"))
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame
-
-func _wait_for(ok: Callable, most: int = 900) -> bool:
-	for i in most:
-		if ok.call():
-			return true
-		await get_tree().process_frame
-	return false
-
-func _key(k: Key) -> void:
-	for down: bool in [true, false]:
-		var e := InputEventKey.new()
-		e.keycode = k
-		e.physical_keycode = k
-		e.pressed = down
-		Input.parse_input_event(e)
-		await _frames(2)
+# ─── 규칙 ───
 
 func _secs(t: float) -> void:
 	for i in int(t * float(Engine.physics_ticks_per_second)):
-		await get_tree().physics_frame
+		await _tick()
+
+func _wait_for(ok: Callable, most: float = 15.0) -> bool:
+	for i in int(most * 60.0):
+		if ok.call():
+			return true
+		await _tick()
+	return false
+
+func _heard_line(part: String) -> bool:
+	return Array(_said).any(func(w: String) -> bool: return w.contains(part))
+
+func _put(x: float, y: float) -> void:
+	_p().global_position = Vector2(x, y - 1.0)
+	_p().velocity = Vector2.ZERO
+	_p().reset_physics_interpolation()
+
+func _rules() -> void:
+	await _rule_relay()
+	await _rule_kept()
+	await _rule_hurry()
+	await _rule_falls()
+	await _rule_cards()
+	await _rule_guns()
+	print("[CUT] DONE" if _bad == 0 else "[CUT] FAIL %d" % _bad)
+	await _close()
+	get_tree().quit(1 if _bad > 0 else 0)
 
 # VEIL 의 접속함. 쏘며 달려오다가 모르고 맞힌 사람이 멈출 수 있어야 하고, 끊기로 한 사람은 끊을 수 있어야 한다.
-func _rules() -> void:
-	await _boot(3)
-	await _secs(0.5)
+func _rule_relay() -> void:
+	_new_run(3)
+	await _boot(false)
+	_p().clear_protect = true
 	var l: CutLine = _line()
 	var b: CutBox = l.relay.box
-	_expect("하역장에 들어서면 VEIL 이 접속함 이야기를 한다", l.told().has("relay"))
+	_expect("하역장에 들어서면 VEIL 이 접속함 이야기를 한다", await _wait_for(func() -> bool: return l.saying("rail_relay"), 4.0) and l.view_x().y > CutLine.RELAY.x)
 	b.take_damage(1, 1)
 	await _secs(0.42)
 	b.take_damage(1, 1)
 	_expect("쏘던 손을 멈출 틈이 있다. 첫 발 바로 다음 발은 세지 않는다", b.left == 2)
-	_expect("첫 발에 VEIL 이 말한다", l.told().has("mine"))
-	_expect("끊긴 말은 다시 한다", not l.told().has("relay") or l._later.any(func(e: Array) -> bool: return str(e[0]) == "relay"))
+	_expect("첫 발에 VEIL 이 말한다", _heard_line("제 접속함"))
 	await _shoot("relay_hit")
 	await _secs(CutRelay.MEND + 0.6)
 	_expect("그만 쏘면 뚜껑이 도로 닫힌다", b.left == CutBox.NEED and absf(b._lean) < 0.01 and b._ajar.length() < 0.05, "%d %.2f %.2f" % [b.left, b._lean, b._ajar.length()])
@@ -543,37 +416,115 @@ func _rules() -> void:
 	for i in CutBox.NEED:
 		b.take_damage(1, 1)
 		await _secs(CutRelay.PAUSE + 0.1)
-	_expect("이어서 쏘면 세 발에 끊긴다", b.done and CutRun.kept == 2)
-	print("[CUT] DONE" if _bad == 0 else "[CUT] FAIL %d" % _bad)
-	get_tree().quit(1 if _bad > 0 else 0)
+	_expect("이어서 쏘면 세 발에 끊기고, 포탑이 잠든다", b.done and l.part == CutLine.LEFT and not l.gun.ours and l.hushed())
+	_expect("끊은 다음에는 잠기지 않은 문이 저절로 열린다", await _wait_for(func() -> bool: return l.gate.open_k >= 1.0, 6.0))
+	_expect("VEIL 이 손대지 않겠다고 말한다", await _wait_for(func() -> bool: return _heard_line("손대지 않"), 4.0))
+	_put(CutLine.GATE + 430.0, 420.0)
+	_expect("끊고 나가면 끊은 것으로 남는다", await _wait_for(func() -> bool: return GameState.current_stage == 3, 14.0) and GameState.held == {"gun": 2, "train": 2}, str(GameState.held))
 
-func _cards() -> void:
-	SceneRouter.go(get_tree(), "res://scenes/main.tscn")
-	_expect("?try=cut 으로 시험판이 열린다", await _wait_for(func() -> bool: return _card_up() and CutStage.live != null))
-	await _frames(30)
-	await _shoot("card_start")
-	_expect("카드가 떠 있는 동안 멈춰 있다", get_tree().paused)
-	await _key(KEY_ENTER)
-	_expect("시작하기를 누르면 시작된다", await _wait_for(func() -> bool: return not get_tree().paused and not _card_up()))
-	await _frames(20)
-	CutRun.secs = 143.0
-	CutRun.swept = 17
-	(Trial.live as CutTrial).over()
-	_expect("끝 카드가 뜬다", await _wait_for(func() -> bool: return _card_up()))
-	await _frames(30)
-	await _shoot("card_over")
-	await _key(KEY_RIGHT)
-	await _key(KEY_ENTER)
-	_expect("하역장부터 다시 하기를 누르면 카드 없이 하역장에서 시작한다", await _wait_for(func() -> bool:
-		return CutRun.at == 3 and not get_tree().paused and not _card_up() and CutStage.live != null and CutRun.secs < 1.0))
-	await _frames(20)
-	CutRun.kept = 2
-	CutRun.secs = 143.0
-	(Trial.live as CutTrial).over()
-	await _wait_for(func() -> bool: return _card_up())
-	await _frames(30)
-	await _shoot("card_over_cut")
-	await _key(KEY_ENTER)
-	_expect("다시 하기를 누르면 처음부터 다시 연다", await _wait_for(func() -> bool: return _card_up() and CutRun.secs < 1.0 and CutRun.at == 0))
-	print("[CUT] DONE" if _bad == 0 else "[CUT] FAIL %d" % _bad)
-	get_tree().quit(1 if _bad > 0 else 0)
+# 접속함을 두고 지나간 사람. VEIL 의 포탑이 문 뒤를 쓸고 문을 연다. 싸움이 끝나면 옛 VEIL 이 한마디 한다.
+func _rule_kept() -> void:
+	_new_run(3)
+	await _boot(false)
+	_said.clear()
+	var l: CutLine = _line()
+	_p().clear_protect = true
+	_put(CutLine.PASSED + 20.0, 420.0)
+	_expect("지나가면 맡긴 것이고, 포탑이 문 뒤의 경비를 쓴다", await _wait_for(func() -> bool: return l._standing() == 0, 8.0) and l.gun.ours)
+	_expect("문이 열린다", await _wait_for(func() -> bool: return l.gate.open_k >= 1.0, 4.0))
+	_put(CutLine.GATE - 120.0, 420.0)
+	await _secs(0.4)
+	for e in l.foes():
+		CutStage.strike(e, 99, 0, true)
+	_expect("조용해지면 옛 VEIL 이 말한다", await _wait_for(func() -> bool: return _heard_line("열차 한 대만"), 9.0))
+	await _shoot("ghost")
+	_put(CutLine.GATE + 430.0, 420.0)
+	_expect("두고 나가면 맡긴 것으로 남는다", await _wait_for(func() -> bool: return GameState.current_stage == 3, 14.0) and GameState.held == {"gun": 1, "train": 1}, str(GameState.held))
+
+# 싸움이 끝나기 전에 출구로 뛰어든 사람. 문으로 들어가는 동안 그 말을 듣고, 오래 붙잡혀 있지는 않는다.
+func _rule_hurry() -> void:
+	_new_run(3)
+	await _boot(false)
+	_said.clear()
+	var l: CutLine = _line()
+	_p().clear_protect = true
+	_put(CutLine.PASSED + 20.0, 420.0)
+	await _wait_for(func() -> bool: return l.gate.open_k >= 1.0, 9.0)
+	_put(CutLine.GATE + 420.0, 420.0)
+	await _wait_for(func() -> bool: return _stage.goal_reached, 3.0)
+	var from: float = _t
+	var done: bool = await _wait_for(func() -> bool: return GameState.current_stage == 3, 14.0)
+	_expect("서둘러 나가도 옛 VEIL 의 말을 듣고, 9초 안에 넘어간다", done and _heard_line("열차 한 대만") and _t - from < 9.0, "%.1f초" % (_t - from))
+
+# 선로에서 쓰러지면 닿은 자리에서 다시 한다. 환승홀에서 쓰러지면 다른 방처럼 막의 처음으로 돌아간다.
+func _rule_falls() -> void:
+	_new_run(2)
+	await _boot(false)
+	var l: CutLine = _line()
+	var count: int = GameState.stage_enemies_spawned
+	var first: Enemy = null
+	for e in l.foes():
+		first = e if absf(e.global_position.x - 3000.0) < 4.0 else first
+	await _secs(0.3)
+	CutStage.strike(first, 99, 0, true)
+	await _secs(0.8)
+	var gems: int = get_tree().get_nodes_in_group("exp_orb").size()
+	_expect("VEIL 의 열차가 친 적은 경험치를 남긴다", gems == 1 and GameState.kills_total == 1, "%d, %d" % [gems, GameState.kills_total])
+	_p().invuln = 0.0
+	_p().take_hit(9, true)
+	_expect("열차에서 쓰러지면 사망 화면이 뜬다", await _wait_for(func() -> bool: return _stage.death.screen != null, 4.0))
+	var said: String = str((_stage.death.screen.get_child(0) as Node).get("resume_text")) if _stage.death.screen != null else ""
+	_expect("열차에 올라탄 자리부터 다시 한다", GameState.death_restart_in_place and GameState.current_segment == 1 and GameState.hall_place == 2 and said.begins_with("열차"), said)
+	_expect("체력이 가득 찬다", GameState.player_hp == GameState.effective_max_hp())
+	await _shoot("death")
+	await _boot(false)
+	l = _line()
+	await _secs(0.3)
+	_expect("그 자리는 서 있는 열차의 지붕이다", l.train.st >= CutTrain.S.WAIT and absf(_p().global_position.y - l.train.roof()) < 3.0, str(_p().global_position))
+	_expect("다시 세운 적은 두 번 세지 않는다", GameState.stage_enemies_spawned == count, "%d → %d" % [count, GameState.stage_enemies_spawned])
+	for e in l.foes():
+		if absf(e.global_position.x - 3000.0) < 4.0:
+			CutStage.strike(e, 99, 0, true)
+	await _secs(0.8)
+	_expect("한 번 잡은 적에게서 경험치를 또 벌지 못한다", get_tree().get_nodes_in_group("exp_orb").is_empty() and GameState.kills_total == 1)
+	_new_run(0)
+	await _boot(false)
+	_p().take_hit(9, true)
+	await _wait_for(func() -> bool: return _stage.death.screen != null, 4.0)
+	_expect("환승홀에서 쓰러지면 막의 처음으로 돌아간다", not GameState.death_restart_in_place and GameState.current_segment == 0 and GameState.current_stage == 0, "%d" % GameState.current_stage)
+
+# 달리는 동안 오른 레벨은 하역장에 선 다음에 하나씩 고른다.
+func _rule_cards() -> void:
+	_new_run(2)
+	await _boot(false)
+	_p().clear_protect = true
+	var l: CutLine = _line()
+	await _wait_for(func() -> bool: return l.part == CutLine.RODE, 3.0)
+	_cards = 0
+	_stage._on_xp_collected(true)
+	_stage._on_xp_collected(true)
+	await _secs(1.0)
+	_expect("달리는 동안에는 레벨업 카드를 미룬다", _stage.levelup_overlay == null and GameState.cards_due == 2 and not get_tree().paused)
+	await _boot(false)
+	l = _line()
+	_expect("그사이에 쓰러져 다시 서도 카드를 잃지 않는다", await _wait_for(func() -> bool: return _cards == 2, 3.0) and GameState.cards_due == 0, "%d장" % _cards)
+
+# 환승홀. 접속함이 화면에 들어오면 쏘라고 한 번 말하고, 이어받은 둘째 포탑은 앞을 막은 방패병의 등을 노린다.
+func _rule_guns() -> void:
+	_new_run(0)
+	GameState.unlearn("cut_gun")
+	await _boot(false)
+	_p().clear_protect = true
+	var h: CutRoom = _s()
+	_put(850.0, 208.0)
+	_expect("접속함이 화면에 들어오면 쏘라고 말한다", await _wait_for(func() -> bool: return h.saying("cut_gun"), 9.0) and h.points_at(h.boxes[0]))
+	_put(1440.0, 208.0)
+	await _secs(0.6)
+	for i in CutBox.NEED:
+		h.boxes[1].take_damage(1, 1)
+		await _secs(0.1)
+	var gun := h.devices[1] as CutGun
+	var down := func() -> bool:
+		return gun.ours and not h.foes().any(func(e: Enemy) -> bool: return e.enemy_type == Enemy.EnemyType.SHIELD)
+	_expect("요원이 쏘지 않아도 이어받은 포탑이 방패병을 뒤에서 쓰러뜨린다", await _wait_for(down))
+	await _shoot("hall_shield")

@@ -6,6 +6,7 @@
 
 film 은 봇 하나가 싸우는 모습을 일정한 간격(처음, 끝, 간격 프레임)으로 찍어 한 장으로 묶는다. 낱장은 같은 이름의 폴더에 남는다.
 시드마다 봇이 조금씩 늦게 나서므로 판이 갈린다. 방 하나를 고치고 전과 견줄 때는 --seeds 6 으로 둘 다 잰다. 한 판으로는 우연과 가려지지 않는다.
+run 의 --human 은 봇이 시드마다 다른 때에 잠깐씩 손을 놓게 한다. 늘 똑같이 움직이는 봇이 용케 피하던 자리가 드러난다.
 run 과 film 의 --plays 는 지금까지 완주한 횟수다. 홀수이면 거짓 표시가 다른 자리에 선다(맵 자료의 deceits_alt, feigns_alt).
 
 표 읽는 법: runner 는 싸우지 않고 달리기만 한 봇, camper 는 멀리 서서 쏘기만 한 봇, fighter 는 평소 봇이다.
@@ -36,7 +37,7 @@ def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple
     env = isolated_env(tmp / f"ud{i}", {
         "FUN_OUT": str(out / f"part{i}.csv").replace("\\", "/"), "FUN_SHARD": f"{i}/{n}",
         "FUN_ONLY": a.only or "", "FUN_STYLES": a.styles or "", "FUN_SEEDS": str(a.seeds),
-        "FUN_HITS": "1" if a.hits else "", "FUN_PLAYS": str(a.plays),
+        "FUN_HITS": "1" if a.hits else "", "FUN_PLAYS": str(a.plays), "FUN_HUMAN": "1" if getattr(a, "human", False) else "",
     })
     return run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/fun_probe.tscn"], env, a.timeout)
 
@@ -146,6 +147,7 @@ def main() -> int:
     r.add_argument("out")
     r.add_argument("--only")
     r.add_argument("--hits", action="store_true", help="맞은 자리와 때린 스크립트를 방마다 모아 적는다")
+    r.add_argument("--human", action="store_true", help="봇이 시드마다 다른 때에 잠깐씩 손을 놓게 한다")
     r.add_argument("--styles")
     r.add_argument("--seeds", type=int, default=1)
     r.add_argument("--plays", type=int, default=0, help="지금까지 완주한 횟수. 홀수이면 거짓 표시가 다른 자리에 선다")

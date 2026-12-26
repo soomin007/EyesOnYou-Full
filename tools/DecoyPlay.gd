@@ -57,7 +57,7 @@ func _p() -> Player:
 	return get_tree().get_first_node_in_group("player") as Player
 
 func _d() -> DecoyStage:
-	return _stage.decoy as DecoyStage if is_instance_valid(_stage) else null
+	return _stage.hall as DecoyStage if is_instance_valid(_stage) else null
 
 func _boss() -> DecoyBoss:
 	var d: DecoyStage = _d()
@@ -87,6 +87,7 @@ func _boot() -> void:
 	GameState.bot_headless = true
 	seed(20261224)
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE       # 이 도구는 세계가 멈춰도 돈다. 물려받게 두면 멈춘 세계가 계속 움직인다
 	add_child(_stage)
 	await get_tree().physics_frame
 	_t = 0.0
@@ -852,7 +853,7 @@ func _chosen() -> String:
 
 func _find_stage() -> DecoyStage:
 	var s := get_tree().get_first_node_in_group("stage") as Stage
-	return s.decoy as DecoyStage if s != null else null
+	return s.hall as DecoyStage if s != null else null
 
 func _cards() -> void:
 	GameState.seen_enemies = ["patrol"]         # 나갈 때 되돌아오는지 보려고 심어 둔다. 저장 폴더는 도구가 따로 떼어 놓았다
@@ -900,7 +901,7 @@ func _cards() -> void:
 	await _key(KEY_ENTER)
 	var title: bool = await _wait_for(func() -> bool: return get_tree().current_scene != null and get_tree().current_scene.scene_file_path == SceneRouter.TITLE)
 	await _frames(40)
-	_expect("메인 메뉴로 나간다", title and Trial.live == null and not StageDecoy.on and not LightsOut.on and LightsOut.dark == 0.0 and not get_tree().paused)
+	_expect("메인 메뉴로 나간다", title and Trial.live == null and not StageHall.on and not LightsOut.on and LightsOut.dark == 0.0 and not get_tree().paused)
 	_expect("도감과 저장이 들어오기 전으로 돌아왔다", GameState.seen_enemies == ["patrol"] and not GameState.persist_blocked and not GameState.playground_active, str(GameState.seen_enemies))
 	print("[DECOY] %s" % ("DONE" if _bad == 0 else "%d FAIL" % _bad))
 	get_tree().quit()

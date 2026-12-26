@@ -20,13 +20,13 @@ extends Node
 #                                       자리 뒤에 ~20 을 붙이면 걸어 다니는 적 하나를 요원의 20px 오른쪽에 함께 세운다. 두 몸이 엇갈리는 모습을 볼 때 쓴다
 #   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
 #   SHOT_RUN=lit 또는 dark        도전 방의 시작 판을 밟은 뒤를 찍는다. lit 은 막과 문만 걷고 어둠은 덮지 않는다. dark 는 어둠까지 덮고 요원을 찍을 자리에 세운다
+#   SHOT_CUT=1                    방의 접속함을 모두 끊고 VEIL 이 장치를 이어받은 다음에 찍는다
 #   SHOT_SEAMS=1                  구운 방에서 가까운 것만 남기고 그 뒤에 자홍색 판을 깐다. 벽과 벽 사이가 벌어지면 자홍색 줄이 비친다(bake.py seams)
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const LESSON: String = "route_training"                       # 훈련장. 라우트가 아니라 튜토리얼 화면이 스스로 짓는 방이므로, 이름을 적었을 때만 찍는다
 const LESSON_SCENE: String = "res://scenes/tutorial.tscn"
-const WIRING: String = "route_wiring"                          # 최종 보스전 시험판의 무대(중앙 배선실). 본편의 목록에 없으므로 이름을 적었을 때만 찍는다. 움직이는 조각은 WiringShots 가 놓는다
-const LINE: String = "route_cut"                               # 끊고 잇기 시험판의 선로. 이것도 이름을 적었을 때만 찍는다
+const OLD: String = "route_subway_old"                         # 예전의 지하철. 갈림길에 나오지 않으므로 이것도 이름을 적었을 때만 찍는다
 const SEED: int = 20261222
 
 var _out: String = "user://map_shots"
@@ -94,10 +94,9 @@ func _collect_jobs() -> Array:
 	for dark in [NightRules.ROUTE, NightRules.ALLEY]:      # 어두운 방 시험판. 본편의 목록에 없으므로 이름을 적었을 때만 찍는다
 		if only.has(dark + ":0"):
 			jobs.append({"route": {}, "rid": dark, "seg": 0, "at": str(only[dark + ":0"])})
-	if only.has(WIRING + ":0"):
-		jobs.append({"route": {"id": WIRING, "tags": [], "risk": 1, "available_stages": [3]}, "rid": WIRING, "seg": 0, "at": str(only[WIRING + ":0"])})
-	if only.has(LINE + ":0"):
-		jobs.append({"route": {}, "rid": LINE, "seg": 0, "at": str(only[LINE + ":0"])})
+	for seg in MapData.segment_count(OLD):
+		if only.has("%s:%d" % [OLD, seg]):
+			jobs.append({"route": {"id": OLD, "tags": [], "risk": 1, "available_stages": [1]}, "rid": OLD, "seg": seg, "at": str(only["%s:%d" % [OLD, seg]])})
 	return jobs
 
 func _stage_index_for(route: Dictionary) -> int:
@@ -113,18 +112,13 @@ func _shoot(j: Dictionary) -> void:
 	var rid: String = str(j["rid"])
 	var seg: int = int(j["seg"])
 	GameState.start_main_game()
+	GameState.hold(["gun", "train"], int(OS.get_environment("HELD")))      # 1 맡긴 판, 2 끊은 판. 적지 않으면 정하지 않은 판
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	GameState.seen_enemies = BestiaryData.all_ids()
 	if rid == NightRules.ROUTE or rid == NightRules.ALLEY:
 		Trial.to = rid
 		Trial.arm()
-	elif rid == LINE:
-		CutRun.start(1)
 	elif rid != LESSON:
-		if rid == WIRING:      # 이야기의 장면이 끼어들어 불을 끄지 않게 한다(Trial.arm 과 같다)
-			GameState.playground_active = true
-			GameState.rival_lock_beat4_shown = true
-			GameState.rival_lock_beat5_shown = true
 		GameState.current_stage = _stage_index_for(route)
 		GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
@@ -147,6 +141,13 @@ func _shoot(j: Dictionary) -> void:
 				(p0 as Node2D).reset_physics_interpolation()
 	if _watch != null:
 		_watch.set("on", false)
+	if OS.get_environment("SHOT_CUT") == "1":
+		for i in 3:
+			get_tree().call_group("cut_box", "take_damage", 1, 1)
+			for k in 4:
+				await get_tree().physics_frame
+		for i in 220:
+			await get_tree().physics_frame
 	if str(j["at"]).begins_with("!"):
 		await _shoot_stands(stage, "%s_s%d" % [rid, seg], str(j["at"]).substr(1))
 		return
@@ -222,7 +223,7 @@ func _shoot_stands(stage: Node, head: String, want: String) -> void:
 		if c is CanvasLayer and not _hud:
 			(c as CanvasLayer).visible = false
 	for e in get_tree().get_nodes_in_group("enemy"):
-		e.set("harmless", true)
+		e.set("harmless", OS.get_environment("SHOT_CUT") != "1")      # 이어받은 장치가 하는 일을 볼 때는 적도 하던 대로 둔다
 		if not _actors:
 			(e as CanvasItem).visible = false
 	var spots: PackedStringArray = want.split("+")
@@ -267,8 +268,6 @@ func _clean(stage: Node) -> void:
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	GameState.restrict_combat_input = false
-	if MapData.dress.is_valid():      # 끊고 잇기 시험판을 열었다
-		CutRun.close()
 	await get_tree().process_frame
 	await get_tree().process_frame
 

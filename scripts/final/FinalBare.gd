@@ -4,13 +4,13 @@ extends AnimatableBody2D
 # 셋째 장의 보스. 천도 팔도 잃은 작은 두건이 케이블을 타고 불 꺼진 방을 날아다닌다. 요원의 줄에 나와 있으므로 언제나 맞는다.
 #   DRIFT 케이블에 매달려 다음 자리로 건너간다      LOOK 타는 눈으로 방을 비춘다. 빛에 오래 들면 쏜다
 #   MARK → SWOOP 케이블을 요원 쪽으로 던지고, 줄이 요원을 따라다니다 굳으면 그 줄을 타고 덮친다      STRING 두 층에 케이블을 건다
-# 요원이 HITS 번 맞힐 때마다 VEIL 이 빼앗은 장치로 그 자리를 친다. 케이블은 FinalCords 가, 눈이 비추는 빛은 FinalGaze 가 그린다.
+# 요원의 총에 DUE 만큼 깎일 때마다 VEIL 이 빼앗은 장치로 그 자리를 친다. 케이블은 FinalCords 가, 눈이 비추는 빛은 FinalGaze 가 그린다.
 
 enum Act { COME, DRIFT, LOOK, MARK, SWOOP, STRING, REEL, FALL, AWAY }
 
 const R: float = 62.0                    # 맞는 몸의 반지름
-const PERCHES: Array[Vector2] = [Vector2(190, 200), Vector2(420, 236), Vector2(640, 178), Vector2(860, 236), Vector2(1090, 200)]
-const HITS: int = 4
+const PERCHES: Array[Vector2] = [Vector2(208, 214), Vector2(420, 236), Vector2(640, 178), Vector2(860, 236), Vector2(1056, 224)]      # 맨 오른쪽은 VEIL 의 얼굴 칸 밑에 붙지 않게 조금 안쪽이다
+const DUE: float = 8.0
 const BLAST: int = 12                    # 장치에 맞았을 때
 const DRIFT_T: Array[float] = [0.75, 0.55]        # 앞 절반과 뒤 절반. 뒤 절반에서는 덮치기도 두 번 잇달아 한다
 const LOOK_T: float = 2.0
@@ -18,6 +18,7 @@ const BEAM: float = 620.0                # 빛이 닿는 거리
 const HALF: float = 0.20                 # 빛의 반각(라디안)
 const TURN: float = 1.7                  # 눈을 돌리는 빠르기(라디안/초)
 const SEEN: float = 0.40                 # 이만큼 빛 속에 있으면 쏜다
+const FIRST: float = 1.1                 # 처음 비출 때는 이만큼 기다려 준다. 빛이 무엇인지 알기 전에 맞지 않게 한다
 const MARK_T: Array[float] = [0.80, 0.66]
 const FIX: float = 0.25                  # 덮치기 전에 길이 굳어 있는 시간
 const FAST: float = 940.0
@@ -31,7 +32,7 @@ var t: float = 0.0
 var eye_a: float = PI * 0.5              # 눈이 비추는 쪽
 var beam: float = 0.0                    # 빛의 세기(0~1)
 var lit: float = 0.0                     # 요원이 빛 속에 있은 시간
-var hits: int = 0                        # 이번에 모은 맞은 횟수
+var due: float = 0.0                     # 장치가 친 다음부터 총에 깎인 몫
 var flash: float = 0.0
 var lines: Array[Vector3] = []
 var anchor: Vector2 = Vector2(640.0, -20.0)      # 매달린 케이블의 위쪽 끝
@@ -52,6 +53,7 @@ var _last: FinalWork = null
 var _live: bool = false
 var _locked: bool = false
 var _more: int = 0                       # 이어서 더 덮칠 횟수
+var _looks: int = 0                      # 지금까지 비춘 횟수
 var _bump: float = 0.0
 var _fell: bool = false                  # 바닥에 떨어지는 소리를 냈다
 var hood: BareHood = null                # 그림. 없으면 동그라미로 그린다
@@ -122,22 +124,23 @@ func fall_down() -> void:
 
 func take_damage(amount: int, _from_dir: int = 0) -> void:
 	flash = 1.0
-	hits += 1
-	boss.hurt(amount, global_position, false)
-	if hits >= HITS and _live and not stage.scene:
+	due += boss.shot(amount, global_position, false)
+	if due >= DUE and _live and not stage.scene:
 		_call_in()
 
 # VEIL 이 빼앗은 장치로 친다. 같은 장치를 잇달아 쓰지 않는다.
 func _call_in() -> void:
-	var order: Array[FinalWork] = [stage.steam, stage.spark, stage.gun]      # 열차는 부르고 나서 닿기까지 길어 이 자리에 맞지 않는다
+	var order: Array[FinalWork] = [stage.steam, stage.spark]      # 열차는 부르고 나서 닿기까지 길어 이 자리에 맞지 않는다
+	if not stage.gun.kept:                    # 요원이 끊은 포탑에는 손대지 않는다
+		order.append(stage.gun)
 	for w in order:
 		if w != _last and w.fire_at(global_position):
 			_last = w
-			hits = 0
+			due = 0.0
 			_blast_t = 0.16
 			return
 	if _last != null and _last.fire_at(global_position):
-		hits = 0
+		due = 0.0
 		_blast_t = 0.16
 
 func _physics_process(delta: float) -> void:
@@ -250,6 +253,8 @@ func _drift() -> void:
 		elif act == Act.LOOK:
 			eye_a = PI * 0.5
 			lit = 0.0
+			_looks += 1
+			stage.on_gaze()
 
 func _hover() -> void:
 	global_position = _from + Vector2(9.0 * sin(t * 2.4), 6.0 * sin(t * 3.7))
@@ -267,7 +272,7 @@ func _look(delta: float) -> void:
 		lit += delta
 	else:
 		lit = maxf(0.0, lit - delta * 1.5)
-	if lit >= SEEN:
+	if lit >= seen_t():
 		lit = 0.0
 		_shots = 4
 		_shot_t = 0.16
@@ -276,6 +281,10 @@ func _look(delta: float) -> void:
 		SfxPlayer.play_at("light_clunk", global_position, 2.0, 1.6, "boss_lock")
 	if t >= LOOK_T and _shots <= 0:
 		_go_drift()
+
+# 쏘기까지 빛 속에 있어도 되는 시간.
+func seen_t() -> float:
+	return FIRST if _looks <= 1 and FinalRun.tries == 0 else SEEN
 
 # 요원이 빛 속에 있는가. 발판에 가리면 아니다.
 func sees() -> bool:

@@ -26,6 +26,7 @@ class Puppet extends Node2D:
 	# 적의 종류별 행동이 들고 있는 것. 표에서는 인형이 행동 객체 노릇까지 한다.
 	var behavior: Object = null
 	var id: String = ""
+	var flies: bool = false
 	var state_timer: float = 0.0
 	var shots: int = 0
 	var crouching: bool = false
@@ -34,6 +35,8 @@ class Puppet extends Node2D:
 	var gaze: float = 0.0
 	var startled: bool = false
 	var alert: bool = false
+	var glared: bool = false
+	var reels: bool = false
 	var elite: bool = false
 	var shiny: bool = false
 	var harmless: bool = false
@@ -84,6 +87,9 @@ class Puppet extends Node2D:
 
 	func is_on_floor() -> bool:
 		return ground
+
+	func turn() -> int:
+		return 0
 
 const DT: float = 1.0 / 60.0
 
@@ -177,11 +183,7 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 	who.id = maker.trim_prefix("build_")
 	who.behavior = who
 	var art: GDScript = load("res://scripts/CharacterArt.gd") as GDScript
-	var rig: Node2D = null
-	match maker:
-		"rival_antenna": rig = RivalAntennaRig.new().mount(who, maker)
-		"rival_socket": rig = RivalSocketRig.new().mount(who, maker)
-		_: rig = art.call(maker, who)
+	var rig: Node2D = art.call(maker, who)
 	if pose.has("skills"):
 		CharacterArt.attach_player_skill_parts(rig.get_node("Torso"), pose["skills"])
 	rig.scale = Vector2(float(side), 1.0)
@@ -432,15 +434,16 @@ func _poses(job: String) -> Array:
 			var dark := _with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])
 			dark["tint"] = Color(1.0, 1.0, 1.0, 0.18)      # 터진 척 불을 끄고 숨을 때 보스가 스스로 낮추는 투명도
 			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]), dark]
-		"false_veil":
-			var q := {"make": "build_false_veil", "type": 0, "box": Vector2(104.0, 104.0), "lift": -104.0, "tall": 208.0}
-			return [_with(q, [[60, {"state": 0}]]), _with(q, [[60, {"state": 2, "_gaze": Vector2(-9, 3)}]]), _with(q, [[60, {"state": 2, "chapter": 2, "_gaze": Vector2(8, 6)}]]),
-					_with(q, [[60, {"state": 2, "chapter": 3, "_gaze": Vector2(0, 8)}]]), _with(q, [[60, {"state": 3, "chapter": 2, "_lid": 0.5}]]), _with(q, [[60, {"state": 5, "chapter": 3, "_lid": 1.0}]])]
-		"rival_nodes":
-			var qa := {"make": "rival_antenna", "box": Vector2(44.0, 44.0), "tall": 236.0}
-			var qs := {"make": "rival_socket", "box": Vector2(44.0, 44.0), "tall": 236.0}
-			return [_with(qa, [[60, {}]]), _with(qa, [[60, {"powered": false}]]), _with(qa, [[60, {}], [30, {"_collapsed": true}]]), _with(qa, [[60, {}], [120, {"_collapsed": true}]]),
-					_with(qs, [[60, {}]]), _with(qs, [[60, {}], [80, {"_collapsed": true}]])]
+		"dazzled":      # 탐조등을 얼굴에 받은 적. 서 있다가, 겨누다가, 방패를 세우고 있다가 눈을 가린다
+			var lit := {"glared": true, "reels": true}
+			return [
+				{"make": "build_sniper", "type": 1, "script": [[40, {}], [40, lit]]},
+				{"make": "build_sniper", "type": 1, "elite": true, "script": [[40, {}], [90, lit]]},
+				{"make": "build_patrol", "script": [[40, {"alert": true}], [40, lit]]},
+				{"make": "build_shield", "type": 4, "dx": -4.0, "script": [[40, {}]]},
+				{"make": "build_shield", "type": 4, "dx": -4.0, "script": [[40, {"alert": true}], [6, lit.merged({"state": 3})]]},
+				{"make": "build_shield", "type": 4, "dx": -4.0, "script": [[40, {"alert": true}], [40, lit.merged({"state": 3})]]},
+			]
 		"patrol_more":
 			var bx2 := Vector2(36.0, 52.0)
 			return [

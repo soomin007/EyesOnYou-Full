@@ -1,17 +1,147 @@
 class_name MapsSubway
 extends RefCounted
 
-# 지하철 계열 맵의 배치 자료. 폐쇄 지하철.
+# 지하철 계열 맵의 배치 자료. 폐쇄 지하철과, 그 자리에 전에 있던 두 방.
 # 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
 # scripts/MapData.gd 머리말에 있다.
 
-# ─── 4. 폐쇄 지하철 · **노선 체인 3방**(map_identity_rework §4, 2026-08-16 재설계) ─────
-# 정체성 = "SILO-7이 덮어쓴 폐역"(캐논). 지하철에서만 가능한 것 = 열차와 선로:
-# 방1 승강장(전투·개찰 잔해) → 방2 선로(무인 화물 열차 해저드 = 시그니처) → 방3 환승홀
-# (정차 차량 지붕 + 하향 포탑 + 트립와이어 = 원 지하철 전투 문법 압축). 낮은 천장(480) 유지.
-# 원 맵의 "끝 ~1000px 공백"(7/2 정리 잔재)은 체인 재구성으로 해소.
+# ─── 4. 폐쇄 지하철, 막 1의 끝(docs/design/act1_spine.md) ─────
+# "SILO-7이 덮어쓴 폐역". 2026-12-26 에 "요원이 끊고 VEIL이 잇는다"는 규칙(docs/design/new_spine.md)으로 새로 지었다.
+# 환승홀에서 포탑 둘을 빼앗고, 선로에서 열차를 빼앗아 시설 안까지 타고 들어간다.
+# 그 전의 승강장과 선로(열차를 피해 숨는 두 방)는 아래의 _subway_old 에 남아 있다. 막 4의 붕괴 갱도에서 다시 쓰려고 빼 둔 것이라, 지금은 갈림길에 나오지 않는다.
 static func _subway() -> Dictionary:
-	return {"segments": [_subway_platform(), _subway_tracks(), _subway_transfer()]}
+	return {"segments": [_subway_transfer(), _subway_line()]}
+
+# 첫째 방, 환승홀. 천장에서 내려온 기둥 둘에 포탑이 하나씩 달려 있다. 지붕에 올라서면 접속함이 총구와 같은 높이이다.
+# 첫째는 앞에서 끊는다. 이어받은 포탑이 바로 밑의 무리를 쓸어 버린다. 둘째는 뒤에서 끊는다. 방패병이 아랫길을 막고 포탑이 그 뒤에서 거드는데,
+# 지붕으로 돌아가 접속함을 끊으면 포탑이 방패병의 등을 쏜다.
+const HANGERS: Array = [1246.0, 1428.0, 1662.0, 1846.0, 2068.0, 2262.0, 2470.0, 2672.0]      # 케이블을 천장에 매단 자리. 고르게 놓지 않는다
+
+static func _subway_transfer() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(2600.0, 480.0),
+		"player_start": Vector2(140.0, 380.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2480.0, 380.0),
+		"camera_mode":  "HORIZONTAL",
+		"ground_y":     420.0,
+		"platforms": [
+			# 정차 차량 지붕 2량 + 진입 발판 + 지면 잔해
+			{"pos": Vector2(600, 220),  "w": 700.0},
+			{"pos": Vector2(1700, 220), "w": 700.0},
+			{"pos": Vector2(560, 320),  "w": 60.0},
+			{"pos": Vector2(1660, 320), "w": 60.0},
+			{"pos": Vector2(1380, 372), "w": 100.0},
+		],
+		"crowd_max":    8,            # 포탑 하나가 한 번에 쓸어 낼 무리를 모아 둔다
+		"enemies": {
+			"patrol": [
+				{"pos": Vector2(560, 420), "face": 1},                       # 처음 만나는 경비. 등을 보이고 섰다
+				{"pos": Vector2(820, 208), "face": -1, "post": true},        # 첫 지붕
+				{"pos": Vector2(1215, 420), "face": -1},                     # 첫 포탑 밑의 무리
+				{"pos": Vector2(1262, 420), "face": -1},
+				{"pos": Vector2(1308, 420), "face": -1},
+				{"pos": Vector2(1790, 420), "face": -1, "post": true, "range": 40.0},      # 방패의 뒤. 멀리서 방패만 쏘는 요원에게는 이 총알이 닿지 않는다
+				{"pos": Vector2(2215, 420), "face": -1, "post": true, "range": 40.0},      # 둘째 포탑의 밑
+			],
+			"shield": [{"pos": Vector2(1590, 420), "face": -1, "post": true, "range": 30.0}],
+			"sniper": [{"pos": Vector2(1940, 208), "face": -1, "post": true}],
+		},
+		"devices": ["link"],
+		# 두 케이블이 나란히 가는 자리에서 겹치지 않게 11 을 띄운다. 둘째 포탑은 첫째보다 느리게 겨눈다. 두 줄이 번갈아 와야 어느 쪽부터 끊을지를 고른다.
+		"boxes": [
+			{"what": "gun", "at": Vector2(1150, 112), "box": Vector2(1150, 177), "look": 0.0, "pace": 1.45,
+				"feed": [Vector2(2760, -74), Vector2(1176, -74), Vector2(1158, -58)], "rods": HANGERS.slice(0),
+				"hint": ["cut_gun", "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오.", "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요.", 3.2]},
+			{"what": "gun", "at": Vector2(2130, 318), "box": Vector2(2130, 177), "look": PI, "pace": 1.6,
+				"feed": [Vector2(2760, -85), Vector2(2156, -85), Vector2(2138, -69)], "rods": HANGERS.slice(5),
+				"crowd": [["patrol", Vector2(2330, 420), {"face": -1}, 1.6], ["patrol", Vector2(2425, 420), {"face": -1}, 2.3]]},
+		],
+		"rewards": {
+			"xp_orbs":    [Vector2(2000, 188.0), Vector2(2050, 188.0)],
+			"hp_pickups": [],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,
+	}
+
+# 둘째 방, 선로. 걸어서는 갈 수 없다. 신호기의 접속함을 끊으면 VEIL 이 열차를 부르고, 그 지붕에 올라타 시설 안의 하역장까지 달린다.
+# 방 전체가 한 장면이라 scripts/cut/CutLine.gd 가 맡는다. 열차와 문과 들보와 셔터와 하역장의 접속함은 거기에서 세운다.
+# 여기에는 처음부터 서 있는 적만 적는다. 자리와 특징의 뜻:
+#   x 가 2560(선로의 문)보다 작은 적은 방을 처음부터 할 때만 선다. 12600(하역장의 문)보다 큰 적은 문 뒤에 서 있다가 문이 열리면 나온다
+#   "lead" 는 높은 정비 다리에 선 적이 달리는 열차의 지붕으로 뛰어내리는 때다. 요원보다 이만큼 앞에 내려선다
+#   "gem": false 는 쓰러져도 경험치를 남기지 않는다. 열차가 쓸어 내는 무리는 열하나 가운데 셋만 남긴다. 손으로 싸운 적은 모두 남긴다.
+#   모두 남기게 하면 이 스테이지 하나가 막 1 의 다른 두 스테이지를 합친 것보다 많이 준다
+#   "lost" 는 옛 VEIL 의 열차가 치고 가는 경비다. 요원의 몫으로 세지 않는다
+# 높이: 레일 420, 열차의 지붕 290, 정비 통로 258. 지붕에 선 요원의 몸은 234~290 이므로 달리는 길의 202~290 에는 아무것도 두지 않는다.
+static func _subway_line() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(13200.0, 480.0),
+		"player_start": Vector2(140.0, 380.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(13040.0, 380.0),
+		"camera_mode":  "HORIZONTAL",
+		"ground_y":     420.0,
+		"elite_chance": 0.0,
+		"no_spike_fallback": true,
+		"hall":         "res://scripts/cut/CutLine.gd",
+		"devices":      ["link", "barrier"],
+		"platforms": [
+			_deck(420.0, 530.0, 336.0),
+			_deck(580.0, 1560.0, 258.0),
+			_deck(1400.0, 1500.0, 336.0),                                  # 선로의 문에서 돌아온 사람이 통로로 곧장 올라가는 디딤판
+			_deck(4560.0, 4900.0, 150.0),
+			_deck(5860.0, 6180.0, 150.0),
+			_deck(9180.0, 9340.0, 150.0),
+		],
+		"hurdles": [MapData.terrace(11500.0, 11860.0, 336.0, 420.0)],      # 하역 승강장
+		"crowd_max":    8,
+		"enemies": {
+			"patrol": [
+				{"pos": Vector2(1010, 420), "face": -1, "post": true, "lost": true},
+				{"pos": Vector2(930, 258), "face": 1, "post": true},             # 등을 보인다. 요원이 첫 열차를 바라보는 동안 총에 맞지 않는다
+				{"pos": Vector2(1330, 258), "face": -1, "post": true},
+				# 열차가 쓸고 가는 무리
+				{"pos": Vector2(3000, 420), "face": -1, "post": true},
+				{"pos": Vector2(3070, 420), "face": -1, "post": true, "gem": false},
+				{"pos": Vector2(4640, 150), "face": -1, "post": true, "lead": 230.0},
+				{"pos": Vector2(4820, 150), "face": -1, "post": true, "lead": 250.0},
+				{"pos": Vector2(5080, 420), "face": -1, "post": true, "gem": false},
+				{"pos": Vector2(6100, 150), "face": -1, "post": true, "lead": 320.0},
+				{"pos": Vector2(6250, 420), "face": -1, "post": true},
+				{"pos": Vector2(6320, 420), "face": -1, "post": true, "gem": false},
+				{"pos": Vector2(9480, 420), "face": -1, "post": true, "gem": false},
+				{"pos": Vector2(9560, 420), "face": -1, "post": true, "gem": false},
+				{"pos": Vector2(10560, 420), "face": -1, "post": true},
+				{"pos": Vector2(10640, 420), "face": -1, "post": true, "gem": false},
+				{"pos": Vector2(10720, 420), "face": -1, "post": true, "gem": false},
+				{"pos": Vector2(10790, 420), "face": -1, "post": true, "gem": false},
+				# 하역장의 문 뒤
+				{"pos": Vector2(12736, 420), "face": -1, "post": true, "deaf": true},
+				{"pos": Vector2(12800, 420), "face": -1, "post": true, "deaf": true},
+				{"pos": Vector2(12872, 420), "face": -1, "post": true, "deaf": true},
+			],
+			"shield": [
+				{"pos": Vector2(5940, 150), "face": -1, "post": true, "lead": 250.0},
+				{"pos": Vector2(12676, 420), "face": -1, "post": true, "deaf": true},
+			],
+			"sniper": [{"pos": Vector2(9260, 150), "face": -1, "post": true}],
+		},
+		# 회복 십자 둘. 하나는 정비 통로의 끝, 열차를 기다리는 자리에 있고 하나는 하역장의 승강장 위에 있다.
+		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(1470, 230.0), Vector2(11800, 308.0)]},
+		"spikes": [],
+	}
+
+static func _deck(x0: float, x1: float, top: float) -> Dictionary:
+	return {"pos": Vector2((x0 + x1) * 0.5, top + 12.0), "w": x1 - x0}
+
+# ─── 예전의 폐쇄 지하철 ───
+# 지하철에서만 가능한 것은 열차와 선로라는 생각으로 지은 두 방이다(map_identity_rework §4, 2026-08-16). 무인 화물 열차가 지나가는 동안 벽의 대피 칸에 숨거나
+# 승강장에 오른다. 중간 보스 시험판(scripts/drill/DrillRooms.gd)이 선로를 빌려 쓴다.
+static func _subway_old() -> Dictionary:
+	return {"segments": [_subway_platform(), _subway_tracks()]}
 
 # 방1 · 승강장. 폐역 홀 전투: 트인 홀 + 경비. 승강장 단(낮은 발판)이 지형.
 # 2026-08-17 정리(사용자): 무릎 높이 솔리드 잔해 제거(총알만 먹고 이동만 불편) +
@@ -105,8 +235,7 @@ static func _subway_tracks() -> Dictionary:
 		"route_lines": [
 			# EN: "When the signal turns red, a train's coming. Hide in an alcove with a blue stripe, or get up on a
 			#      high platform."
-			{"x": 260.0, "who": "veil", "text": "신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오.", "dur": 4.0},
-			{"x": 1400.0, "who": "veil", "text": "열차는 경비도 칩니다. 선로로 끌어내면 열차가 대신 잡아 줍니다. 그렇게 잡으면 얻는 것은 없습니다.", "dur": 4.0},
+			{"x": 260.0, "about": "signal", "who": "veil", "text": "신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오.", "dur": 4.0, "topic": "train"},
 		],
 		"rewards": {
 			# 위험 보상 · 벽감 사이 선로 위(열차 리스크를 지나야 먹는다).
@@ -115,52 +244,5 @@ static func _subway_tracks() -> Dictionary:
 		},
 		"spikes": [],
 		# 자동 가시 폴백 차단 · 열차+벽감 리듬이 시그니처라 가시 소음 금지(벽감 옆 가시 오염 방지).
-		"no_spike_fallback": true,
-	}
-
-# 방3 · 환승홀. 원 지하철의 전투 문법 압축: 정차 차량 지붕 + 하향 포탑 + 트립와이어.
-static func _subway_transfer() -> Dictionary:
-	return {
-		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(2600.0, 480.0),
-		"player_start": Vector2(140.0, 380.0),
-		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2480.0, 380.0),
-		"camera_mode":  "HORIZONTAL",
-		"ground_y":     420.0,
-		"platforms": [
-			# 정차 차량 지붕 2량 + 진입 발판 + 지면 잔해
-			{"pos": Vector2(600, 220),  "w": 700.0},
-			{"pos": Vector2(1700, 220), "w": 700.0},
-			{"pos": Vector2(560, 320),  "w": 60.0},
-			{"pos": Vector2(1660, 320), "w": 60.0},
-			{"pos": Vector2(1380, 372), "w": 100.0},
-		],
-		# 묻는 것: 포탑이 지키는 아랫길인가, 저격수가 지키는 지붕인가. 두 지붕 사이(950~1350)에서 길을 바꿀 수 있다.
-		"enemies": {
-			"patrol": [
-				{"pos": Vector2(800, 420), "face": -1},
-				{"pos": Vector2(1900, 198), "face": -1},   # 둘째 지붕, 경험치 앞
-				Vector2(2000, 420),
-			],
-			"sniper": [Vector2(900, 200)],
-			"shield": [{"pos": Vector2(1500, 420), "face": -1}],
-		},
-		"rewards": {
-			"xp_orbs":    [Vector2(2000, 200.0), Vector2(2050, 200.0)],
-			"hp_pickups": [],
-		},
-		"spikes": [],
-		# 하향 포탑 + 탐지선 · 원 지하철 배치 압축(x1350 레이저 → 앞쪽 1550/1780 일제 발사).
-		"traps": [
-			{"x": 700,  "y": 238.0, "dir": "down", "interval": 1.6, "phase": 0.0},
-			{"x": 1550, "y": 238.0, "dir": "down", "mode": "triggered", "trigger_id": "tw1", "burst": 3},
-			{"x": 1780, "y": 238.0, "dir": "down", "mode": "triggered", "trigger_id": "tw1", "burst": 3},
-			{"x": 2100, "y": 238.0, "dir": "down", "interval": 1.6, "phase": 0.6},
-		],
-		"tripwires": [
-			{"x": 1350, "y": 235.0, "dir": "down", "len": 200.0, "trigger_id": "tw1", "cooldown": 2.4},
-		],
-		# 자동 가시 폴백 차단 · 방1과 동형(체인 세그먼트 전부 명시, known_issues).
 		"no_spike_fallback": true,
 	}

@@ -236,6 +236,9 @@ func _input(event: InputEvent) -> void:
 	var home: bool = tap and done and _title_btn != null and _title_btn.get_global_rect().has_point((event as InputEventScreenTouch).position)
 	if home or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
+		if Trial.live != null:      # 시험 주소로 들어온 판이다. 시험판이 제 카드와 저장 막기를 걷고 타이틀로 보낸다
+			Trial.live.leave()
+			return
 		GameState.reset()
 		get_tree().paused = false   # 오버레이 모드의 pause 해제(비오버레이에선 이미 false, 무해)
 		SceneRouter.go(get_tree(), SceneRouter.TITLE)
@@ -254,8 +257,7 @@ func _restart_stage() -> void:
 	if GameState.story_mode or GameState.playground_active:
 		SceneRouter.go(get_tree(), SceneRouter.STAGE)
 		return
-	# 보스전 사망 = 같은 자리, 도달한 페이즈부터(§9.4, 2026-09-04, 14-1 rival_phase_reached /
-	# SENTINEL boss_phase_reached는 그대로 둔다. 구 규칙 "14-1 P1 리셋"(08-15) 폐지).
+	# 보스전 사망 = 같은 자리, 도달한 단계부터(14-1 은 rival_phase_reached, SENTINEL 은 boss_phase_reached 를 그대로 둔다).
 	# 판정은 register_death가 "죽은 맵" 기준으로 세운 플래그만 본다. current_route_id로 보면 막
 	# 되감기 뒤 직전 맵이 lab인 막4 사망이 보스전으로 오인된다(2026-08-29 실사고).
 	if GameState.death_restart_in_place:
@@ -265,10 +267,12 @@ func _restart_stage() -> void:
 	# 이미 마쳤고, 여기선 브리핑으로 보낸다(막 첫 구역의 루트 재선택부터).
 	SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
-# 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 지휘/빙의/눈, SENTINEL = 1/2/3페이즈).
+# 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 두 팔/두 눈/어둠/마지막 케이블, SENTINEL = 1/2/3페이즈).
 # SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11), 번호 대신 말로. "재점화"와 "위장"은 대사에 없는 설계 용어라
 # 플레이어가 본 일 그대로 "가짜 자폭"이라고 부른다.
 func _boss_resume_line() -> String:
+	if GameState.hall_place > 0:
+		return ["터널 입구부터 다시 시작", "열차에 올라탄 자리부터 다시 시작", "하역장부터 다시 시작"][clampi(GameState.hall_place, 1, 3) - 1]
 	var ph: int = 1
 	if GameState.current_route_id == "route_core_recovery":
 		ph = GameState.rival_phase_reached + 1

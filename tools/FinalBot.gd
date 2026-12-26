@@ -56,8 +56,7 @@ func look(now: float) -> Array[Threat]:
 	var out: Array[Threat] = []
 	for h in s.boss.hands:
 		_look_hand(out, now, h)
-	_look_head(out, now)
-	_look_works(out, now)
+	_look_works(out, now)                    # 떨어지는 머리는 위험이 아니다. 밑에 있으면 밀려나기만 한다
 	if is_instance_valid(s.bare):
 		_look_bare(out, now, s.bare)
 	for n in s.host.get_tree().get_nodes_in_group("enemy_bullet"):
@@ -82,28 +81,28 @@ func _reach(from: Vector2, dir: Vector2, most: float) -> float:
 	return most if hit.is_empty() else from.distance_to(hit["position"])
 
 func _look_hand(out: Array[Threat], now: float, h: FinalHand) -> void:
-	var id: String = "%d" % h.way
+	var id: String = "%d_%d" % [h.way, h.order]
+	var far: float = h.coming()              # 예고를 시작할 자리까지 더 올 시간
 	match h.act:
 		FinalHand.Act.LOCK:
 			var tb: float = FinalHand.lock_t() - FinalHand.FALL_T - h.t
-			var from: Vector2 = h._from + Vector2(0.0, -24.0)
+			var from := Vector2(h.spot.x, h._from.y - 24.0)
 			var to: float = h.spot.y
-			_add(out, now, "slam%s%d" % [id, int(h.spot.x)], "내려치기", func(t: float, r: Rect2, _st: float) -> bool:
+			_add(out, now, "slam" + id, "내려치기", func(t: float, r: Rect2, _st: float) -> bool:
 				if t < tb or t > tb + FinalHand.FALL_T + STEP:
 					return false
 				var u: float = clampf((t - tb) / FinalHand.FALL_T, 0.0, 1.0)
 				return r.intersects(Rect2(from.x - FinalHand.WIDE * 0.5, lerpf(from.y, to, u * u) - FinalHand.TALL, FinalHand.WIDE, FinalHand.TALL)))
 		FinalHand.Act.WIND, FinalHand.Act.SWEEP:
-			var tb: float = FinalHand.WIND_T - h.t if h.act == FinalHand.Act.WIND else 0.0
+			var tb: float = FinalHand.WIND_T - h.t + maxf(far - maxf(FinalHand.WIND_T * 0.62 - h.t, 0.0), 0.0) if h.act == FinalHand.Act.WIND else 0.0
 			var x0: float = h.global_position.x if h.act == FinalHand.Act.SWEEP else ((52.0 if h.run > 0 else 1228.0) - 26.0 * float(h.run))
 			var v: float = FinalHand.RUN * float(h.run)
-			var key: String = "sweep%s%d" % [id, int(s.clock() - h.t - (FinalHand.WIND_T if h.act == FinalHand.Act.SWEEP else 0.0) + 0.5)]
-			_add(out, now, key, "쓸기", func(t: float, r: Rect2, _st: float) -> bool:
+			_add(out, now, "sweep" + id, "쓸기", func(t: float, r: Rect2, _st: float) -> bool:
 				return t >= tb and r.intersects(Rect2(x0 + v * (t - tb) - FinalHand.WIDE * 0.5 + 8.0, FinalStage.FLOOR - FinalHand.SWEEP_TALL + 14.0, FinalHand.WIDE - 16.0, FinalHand.SWEEP_TALL - 14.0)))
 		FinalHand.Act.SPAN:
 			if h.leads:
-				var a: float = FinalHand.SETTLE_T + FinalHand.DIM_T - h.t
-				_line(out, now, "span%d" % int(h.line.z * 10.0 + s.clock() - h.t), [h.line], a, a + FinalHand.BURN_T)
+				var a: float = FinalHand.SETTLE_T + FinalHand.DIM_T - h.t + maxf(far - maxf(FinalHand.SETTLE_T - h.t, 0.0), 0.0)
+				_line(out, now, "span" + id, [h.line], a, a + FinalHand.BURN_T)
 
 func _line(out: Array[Threat], now: float, key: String, lines: Array[Vector3], a: float, b: float) -> void:
 	var all: Array[Vector3] = lines.duplicate()
@@ -114,15 +113,6 @@ func _line(out: Array[Threat], now: float, key: String, lines: Array[Vector3], a
 			if l.z > r.position.y + 2.0 and l.z < r.end.y and r.end.x > l.x and r.position.x < l.y:
 				return true
 		return false)
-
-func _look_head(out: Array[Threat], now: float) -> void:
-	var h: FinalHead = s.boss.head
-	if not (h.act in [FinalHead.Act.SHAKE, FinalHead.Act.FALL]):
-		return
-	var land: float = FinalHead.FALL_T - h.t if h.act == FinalHead.Act.FALL else FinalHead.SHAKE_T - h.t + FinalHead.FALL_T
-	var box := Rect2(FinalHead.LIE - Vector2(FinalHead.R - 6.0, 96.0), Vector2(FinalHead.R * 2.0 - 12.0, 190.0))
-	_add(out, now, "head%d" % int(s.clock() - h.t), "머리", func(t: float, r: Rect2, _st: float) -> bool:
-		return t > land - FinalHead.FALL_T * 0.5 and t < land + 0.05 and r.intersects(box))
 
 func _look_works(out: Array[Threat], now: float) -> void:
 	var w: FinalSteam = s.steam
@@ -166,13 +156,9 @@ func _vents(out: Array[Threat], now: float, key: String, w: FinalSteam, which: A
 		return false)
 
 func _look_gun(out: Array[Threat], now: float, g: FinalGun) -> void:
-	if g.st != FinalWork.S.ACT:
+	if g.st != FinalWork.S.ACT or not g.locked:      # 총구가 멈춘 다음에야 어디로 쏠지가 보인다
 		return
-	var one: float = FinalGun.AIM + float(FinalGun.SHOTS) * FinalGun.EVERY
-	var n: int = int(g.t / one)
-	var u: float = g.t - float(n) * one
-	if u < FinalGun.AIM - FinalGun.LOCK:
-		return
+	var u: float = FinalGun.AIM + g.burst if g.burst >= 0.0 else g.eye
 	var b: Array[Vector2] = g.barrel(g._i())
 	var far: float = _reach(b[0], b[1], 1500.0)
 	var left: Array[float] = []
@@ -180,7 +166,7 @@ func _look_gun(out: Array[Threat], now: float, g: FinalGun) -> void:
 		var tb: float = FinalGun.AIM + float(i) * FinalGun.EVERY - u
 		if tb > -0.001:
 			left.append(tb)
-	_add(out, now, "gun%d" % n, "포탑", func(t: float, r: Rect2, _st: float) -> bool:
+	_add(out, now, "gun%d" % g.rounds, "포탑", func(t: float, r: Rect2, _st: float) -> bool:
 		for tb in left:
 			var d: float = (t - tb) * FinalGun.FAST
 			if d >= 0.0 and d <= far and r.grow(6.0).has_point(b[0] + b[1] * d):

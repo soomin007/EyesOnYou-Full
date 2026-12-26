@@ -31,6 +31,7 @@ const THROW_NEAR: float = 200.0   # 유탄병이 던지는 거리(GrenadierBehav
 const THROW_FAR: float = 540.0
 const THROW_HAND: float = 47.0    # 발밑에서 손까지
 const THROW_SHARE: float = 0.35   # 요원이 다가오는 바닥 가운데 유탄이 닿아야 하는 몫
+const GEM: float = 11.0           # 구슬과 회복 십자의 반너비
 const START_APART: float = 60.0   # 출발점과 기믹 사이. 요원 몸의 반폭 14에 한 걸음을 더했다
 # 바닥에 선 요원의 탄은 34~28px, 순찰병의 탄은 21~15px 높이로 난다. 발판의 두께가 요원의 탄만 가리는 높이가 있다.
 const SHOT_HIGH: float = 34.0
@@ -40,6 +41,13 @@ const NIGHT_LAMPS: int = 6        # 방의 셰이더가 받는 등의 수(StageN
 const NIGHT_VEST: int = 5         # 방탄조끼(tough)의 상한. 이보다 두꺼우면 사격 강화를 익히지 않은 요원은 앞에서 쏠 까닭이 없다
 const NIGHT_SEEN: float = 200.0   # 어둠에 선 요원이 보이는 거리(NightRules.DARK_SEE)에 한 걸음을 더했다
 const NIGHT_BEAM: float = 370.0   # 손전등의 빛이 닿는 거리(재어 보니 363px)에 한 걸음을 더했다
+
+const CUT_BOX: Vector2 = Vector2(40.0, 46.0)      # 접속함의 크기(CutBox.SIZE)
+const CUT_FAR: float = 470.0      # 요원의 총알이 닿는 거리(495)에서 한 걸음을 뺐다
+const CUT_NEAR: float = 30.0
+const MUZZLE: float = 31.0        # 발에서 총구까지
+const HOP: float = 100.0          # 한 번 뛰어 오르는 높이(104)에서 조금 뺐다
+const TWICE: float = 172.0        # 두 번 뛰어 오르는 높이. 꼭대기에 닿아야만 되는 자리는 치지 않는다
 
 static func check(rid: String, act: int, layout: Dictionary) -> Array:
 	var bad: Array = _check_room(rid, act, layout)
@@ -77,6 +85,8 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 	var bad: Array = []
 	if layout.is_empty() or layout.has("boss"):
 		return bad
+	bad.append_array(_check_boxes(layout))
+	bad.append_array(_check_held(layout))
 	var waves: Array = layout.get("waves", [])
 	if not waves.is_empty():
 		# 한자리에서 막는 방. 적이 나오는 순간의 요원 자리를 모르므로, 딛고 설 곳이 있는지와 유탄병의 수만 본다.
@@ -99,6 +109,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 		bad.append_array(_check_throw(layout, u))
 	bad.append_array(_check_start_ground(layout))
 	bad.append_array(_check_low_platforms(layout))
+	bad.append_array(_check_gems(layout))
 	bad.append_array(_check_tripwires(layout))
 	bad.append_array(_check_kinds(rid, act, standing))
 	bad.append_array(_check_crowd(layout, standing))
@@ -156,6 +167,80 @@ static func _surfaces(layout: Dictionary) -> Array:
 		var hhw: float = float(d3.get("w", 50.0)) * 0.5
 		out.append({"top": gy - float(d3.get("h", 100.0)), "left": hx - hhw, "right": hx + hhw, "bottom": gy, "what": "단" if d3.get("floor", false) else "잔해"})
 	return out
+
+# 시설의 접속함(CutRoom). 발판에 박히지 않고, 요원의 총알이 닿는 자리에서 쏠 수 있고, 이어받은 다음 내려오는 적은 딛고 설 곳이 있다.
+static func _check_boxes(layout: Dictionary) -> Array:
+	var bad: Array = []
+	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
+	for one: Dictionary in layout.get("boxes", []):
+		var at: Vector2 = one["box"]
+		var name: String = "접속함(%d,%d)" % [int(at.x), int(at.y)]
+		var body := Rect2(at - CUT_BOX * 0.5, CUT_BOX)
+		for s in _surfaces(layout):
+			if at.x + CUT_BOX.x * 0.5 > float(s["left"]) and at.x - CUT_BOX.x * 0.5 < float(s["right"]) and body.end.y > float(s["top"]) and body.position.y < float(s["bottom"]):
+				bad.append("%s이 %s(윗면 %d)에 박혔다" % [name, s["what"], int(float(s["top"]))])
+		var how: Array = box_stands(layout, at)
+		if how.is_empty():
+			bad.append("%s을 쏠 자리가 없다" % name)
+		for c: Array in one.get("crowd", []):
+			var foot: Vector2 = c[1]
+			var under: Dictionary = _footing(layout, foot)
+			if under.is_empty() or absf(float(under["top"]) - foot.y) > SNAP_UP or foot.x < BODY_HALF_W or foot.x > world.x - BODY_HALF_W:
+				bad.append("%s을 끊으면 내려오는 적(%d,%d)이 디딜 곳이 없다" % [name, int(foot.x), int(foot.y)])
+		for key: String in ["hint", "won"]:
+			var words: Array = one.get(key, [])
+			if not words.is_empty() and words.size() != 4:
+				bad.append("%s의 %s 는 [이름, 합쇼체, 해요체, 초] 넷이어야 한다" % [name, key])
+	return bad
+
+# 맡긴 장치가 돕는 자리. 깨어날 때 화면에 보이고, 처음부터 서 있는 적 가운데 둘은 닿아야 한다.
+static func _check_held(layout: Dictionary) -> Array:
+	var bad: Array = []
+	for one: Dictionary in layout.get("held", []):
+		var at: Vector2 = one["at"]
+		var name: String = "맡긴 %s(%d,%d)" % [one["what"], int(at.x), int(at.y)]
+		for s in _surfaces(layout):
+			if at.x + 20.0 > float(s["left"]) and at.x - 20.0 < float(s["right"]) and at.y + 24.0 > float(s["top"]) and at.y - 20.0 < float(s["bottom"]):
+				bad.append("%s이 %s(윗면 %d)에 박혔다" % [name, s["what"], int(float(s["top"]))])
+		var ahead: float = at.x - float(one["wake"])
+		if ahead < 200.0 or ahead > 620.0:
+			bad.append("%s이 깨어날 때 화면에 보이지 않거나 너무 가깝다(%d)" % [name, int(ahead)])
+		var seen: int = 0
+		for u in _entries(layout.get("enemies", {})):
+			var chest: Vector2 = (u["at"] as Vector2) + Vector2(0.0, -28.0)
+			if chest.distance_to(at) < 680.0 and chest.y > at.y - 24.0 and _in_sight(layout, at, chest):
+				seen += 1
+		if seen < 2:
+			bad.append("%s이 닿는 적이 %d뿐이다" % [name, seen])
+	return bad
+
+# 접속함을 쏠 수 있는 자리들. [면의 이름, 윗면, 가장 가까운 x, 서서(0) 한 번 뛰어(1) 두 번 뛰어(2)] 를 가까운 차례로 준다.
+static func box_stands(layout: Dictionary, at: Vector2) -> Array:
+	var out: Array = []
+	for s in _surfaces(layout):
+		var up: float = float(s["top"]) - MUZZLE - at.y      # 선 채로 총구가 함보다 얼마나 낮은가
+		var how: int = 0 if absf(up) < 20.0 else (1 if up > 0.0 and up < HOP + 20.0 else (2 if up > 0.0 and up < TWICE + 20.0 else -1))
+		if how < 0:
+			continue
+		for side: float in [-1.0, 1.0]:
+			var x: float = clampf(at.x + side * 90.0, float(s["left"]) + 14.0, float(s["right"]) - 14.0)
+			var d: float = absf(x - at.x)
+			if d < CUT_NEAR or d > CUT_FAR or signf(x - at.x) != side or not _in_sight(layout, Vector2(x, at.y), at):
+				continue
+			out.append([s["what"], float(s["top"]), x, how])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return int(a[3]) * 1000 + absf(float(a[2]) - at.x) < int(b[3]) * 1000 + absf(float(b[2]) - at.x))
+	return out
+
+# 미리 놓아 둔 구슬과 회복 십자가 발판이나 바닥에 박히지 않는다. 3D 로 그린 발판은 앞면의 띠가 있어서, 조금만 낮게 놓아도 아래 반이 띠에 가린다.
+static func _check_gems(layout: Dictionary) -> Array:
+	var bad: Array = []
+	var rewards: Dictionary = layout.get("rewards", {})
+	for kind: String in ["xp_orbs", "gate_orbs", "hp_pickups"]:
+		for at: Vector2 in rewards.get(kind, []):
+			for s in _surfaces(layout):
+				if at.x + GEM > float(s["left"]) and at.x - GEM < float(s["right"]) and at.y + GEM > float(s["top"]) and at.y - GEM < float(s["bottom"]):
+					bad.append("%s(%d,%d)이 %s(윗면 %d)에 박혔다" % [kind, int(at.x), int(at.y), s["what"], int(float(s["top"]))])
+	return bad
 
 # 바닥 위의 낮은 발판이 요원의 탄만 막고 적의 탄은 밑으로 보내면, 서로 마주 보고 쏘는데 한쪽만 맞는다.
 static func _check_low_platforms(layout: Dictionary) -> Array:

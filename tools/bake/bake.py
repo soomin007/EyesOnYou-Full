@@ -30,6 +30,7 @@ import io
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -1540,11 +1541,18 @@ def drifts(true: np.ndarray, shot: np.ndarray) -> tuple[list[tuple], int]:
     return out, lost
 
 
+def home_of(picture: str) -> str:
+    """이 그림이 깔리는 방을 map_shots.py 가 읽는 꼴(route_x:n)로 준다. 제 이름과 다른 방에 옮긴 그림은 scripts/gfx/RoomMark.gd 의 MOVED 에 적혀 있다."""
+    moved = re.search(r"const MOVED: Dictionary = \{(.*?)\}", (ROOT / "scripts/gfx/RoomMark.gd").read_text(encoding="utf-8"), re.S)[1]
+    back = {to: own for own, to in re.findall(r'"(\w+)": "(\w+)"', moved)}
+    name, n = back.get(picture, picture).rsplit("_", 1)
+    return f"route_{name}:{n}"
+
+
 def film(room: str, cams: list[tuple], out: Path, more: list[str]) -> list[Path]:
     """싸 둔 그림을 단 게임을 카메라 자리마다 찍는다. 구운 원본과 견주는 데 쓰므로 배경은 가라앉히지 않고, 도전 방은 입구의 막을 걷고 찍는다."""
     shutil.rmtree(out, ignore_errors=True)
-    name, n = room.rsplit("_", 1)
-    only = f"route_{name}:{n}@" + "+".join(f"{x:.2f}:{y:.2f}:{zoom:.4f}" for x, y, zoom in cams)      # 배율을 적지 않으면 어두운 방은 게임이 당겨 둔 배율로 찍힌다
+    only = home_of(room) + "@" + "+".join(f"{x:.2f}:{y:.2f}:{zoom:.4f}" for x, y, zoom in cams)      # 배율을 적지 않으면 어두운 방은 게임이 당겨 둔 배율로 찍힌다
     subprocess.run([sys.executable, str(HERE.parent / "map_shots.py"), "run", str(out), "--only", only, "--no-hud", "--size", "1920x1080", "--shards", "1", *more],
                    env={"EOY_CALM": "0", "SHOT_RUN": "lit", **os.environ, "EOY_TEX": "1"}, check=True, stdout=subprocess.DEVNULL)
     shots = sorted(out.glob("*.png"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))

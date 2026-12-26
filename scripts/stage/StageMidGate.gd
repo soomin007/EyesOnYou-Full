@@ -10,11 +10,13 @@ extends StageModule
 #   "모든 적과 싸울 필요 없다" 정체성 보존) · beam = 스캔 빔이 게이트를 지나는 동안만 개방
 #   (빔을 피하는 대신 꽁무니를 쫓아 통과하는 리듬 역전, scanner 전용).
 # 구성 중복 금지(2026-08-16 사용자): 파일럿 4맵이 서로 다른 모드/텍스처를 쓴다.
+const STUCK: float = 5.0                # 문 앞에서 이만큼 막혀 있으면 VEIL 이 거든다. 스스로 여는 사람에게는 말하지 않는다
 var _mid_gate_body: StaticBody2D = null
 var _mid_gate_col: CollisionShape2D = null
 var _mid_gate_visual: Node2D = null
 var _mid_gate_lamp: Node2D = null       # 문의 상태등. beam 관문에서는 차단막 전체
 var _mid_gate_wire: Node2D = null       # 레버에서 문까지 이어진 전선의 등(lever 관문)
+var _mid_gate_run: SignalRun = null     # 레버를 당기면 그 전선을 달려가는 빛
 var _mid_gate_mode: String = ""
 var _mid_gate_x: float = 0.0
 var _mid_gate_guards: Array = []
@@ -43,6 +45,31 @@ static func wire_of(g: Dictionary, ground: float) -> PackedVector2Array:
 		return PackedVector2Array(g["wire"])
 	var x: float = float(g.get("x", 0.0))
 	return wire(g.get("lever", Vector2(x - 480.0, ground - 32.0)), x, ground)
+
+# 말이 가리킬 문(StageSubtitles). 이미 열렸으면 없는 것으로 친다.
+func door() -> Node2D:
+	return _mid_gate_body if _mid_gate_mode != "" and not _mid_gate_opened and is_instance_valid(_mid_gate_body) else null
+
+# 노란 선이 지나는 길에 있는 컨베이어들의 왼쪽과 오른쪽 끝. from 에서 잰 거리다. 선은 그 구간에서 고무판 뒤로 돌아간다(DeviceBaked.zone_paint)
+func _belts(from: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for e: Dictionary in host._map_data.get("conveyors", []):
+		out.append(Vector2(float(e["x1"]) - from, float(e["x2"]) - from))
+	return out
+
+# 말이 가리킬 노란 선의 양 끝
+func line_ends() -> Array:
+	var zone: Array = (host._map_data.get("mid_gate", {}) as Dictionary).get("zone", [])
+	if zone.size() < 2 or _mid_gate_opened or not is_instance_valid(_mid_gate_zone_visual):
+		return []
+	var out: Array = []
+	for x: float in [float(zone[0]) + 8.0, minf(float(zone[1]), _mid_gate_x - 40.0) - 8.0]:
+		var on_belt: bool = _belts(x).any(func(p: Vector2) -> bool: return p.x <= 0.0 and p.y >= 0.0)
+		out.append([_mid_gate_zone_visual, Vector2(x, host.GROUND_Y - (24.0 if on_belt else 0.0))])      # 고무판 뒤의 바닥은 화면에서 그만큼 위에 있다
+	return out
+
+func opened() -> bool:
+	return _mid_gate_opened
 
 func _build_mid_gate() -> void:
 	var g: Dictionary = host._map_data.get("mid_gate", {})
@@ -86,7 +113,9 @@ func _build_mid_gate() -> void:
 		var lever := host.secrets._spawn_lever(lv, "mid_gate_power")
 		lever.hint_color = DeviceArt.AMBER
 		# 레버에서 문까지 벽을 따라가는 전선. 무엇이 무엇을 여는지 눈으로 따라갈 수 있다.
-		_mid_gate_wire = DeviceArt.signal_line(host, wire_of(g, host.GROUND_Y), -5, DeviceArt.AMBER)
+		var way: PackedVector2Array = wire_of(g, host.GROUND_Y)
+		_mid_gate_wire = DeviceArt.signal_line(host, way, -5, DeviceArt.AMBER)
+		_mid_gate_run = SignalRun.on(host, -4, [way], [_mid_gate_wire], DeviceArt.AMBER)
 		lever.pulled.connect(func(_id: String) -> void:
 			_open_mid_gate())
 	elif _mid_gate_mode == "clear":
@@ -105,7 +134,7 @@ func _build_mid_gate_zone(zone: Array) -> void:
 		return
 	_mid_gate_zone_visual = Node2D.new()
 	host.add_child(_mid_gate_zone_visual)
-	DeviceArt.zone_paint(_mid_gate_zone_visual, Vector2(z0, host.GROUND_Y), z1 - z0, -1)
+	DeviceArt.zone_paint(_mid_gate_zone_visual, Vector2(z0, host.GROUND_Y), z1 - z0, -1, _belts(z0))
 	# 남은 경비 수 · 구역 위 표기. 숫자가 줄면 문이 언제 열릴지 예측 가능해진다.
 	# 인물과 발판 위로 띄운다. 교전 중에 가려지면 셈이 안 읽힌다.
 	var holder := CenterContainer.new()
@@ -190,7 +219,10 @@ func _open_mid_gate() -> void:
 		_mid_gate_col.set_deferred("disabled", true)
 	if _mid_gate_lamp != null and is_instance_valid(_mid_gate_lamp):
 		DeviceArt.set_lamp(_mid_gate_lamp, DeviceArt.GO)
-	DeviceArt.set_lamp(_mid_gate_wire, Color(0.05, 0.05, 0.06) if host.dark.by_lever() else DeviceArt.GO)
+	if host.dark.by_lever():
+		DeviceArt.set_lamp(_mid_gate_wire, Color(0.05, 0.05, 0.06))
+	elif _mid_gate_run != null:
+		_mid_gate_run.send(DeviceArt.GO, 0.35, 1.0)
 	if _mid_gate_visual != null and is_instance_valid(_mid_gate_visual):
 		# 막던 것은 이 순간에 사라진다. 처음에 빨리 들려야 곧장 지나가는 요원이 닫힌 문을 뚫고 가는 것처럼 보이지 않는다.
 		var tw := _mid_gate_visual.create_tween()
@@ -230,7 +262,7 @@ func _tick_mid_gate(_delta: float) -> void:
 	if not _mid_gate_far_told and not _mid_gate_opened and host.dark.by_lever() and host.player != null \
 			and is_instance_valid(host.player) and host.player.global_position.x > _mid_gate_x - 460.0:
 		_mid_gate_far_told = true
-		host.subtitles._show_veil_subtitle("문이 닫혀 있습니다. 차단기는 왼쪽 발판 위입니다.", 3.0)
+		host.subtitles.tell("문이 닫혀 있습니다. 차단기는 왼쪽 발판 위입니다.", 3.0, "gate", {"hint": STUCK, "over": opened})
 	# 접근 힌트(맵당 1회) · 관문의 목표를 모드별로 전달.
 	if not _mid_gate_hint_shown and not _mid_gate_opened and host.player != null \
 			and is_instance_valid(host.player) and absf(host.player.global_position.x - _mid_gate_x) < 520.0:
@@ -238,11 +270,11 @@ func _tick_mid_gate(_delta: float) -> void:
 		# 문구는 화면에 보이는 것의 일상어만 · 설계 용어(격벽·동기) 노출 금지(사용자 2026-08-17).
 		match _mid_gate_mode:
 			"lever":
-				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오.", "게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요."), 3.2)
+				host.subtitles.tell(VeilDialogue.banded("게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오.", "게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요."), 3.2, "gate", {"hint": STUCK, "over": opened})
 			"clear":
-				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트가 잠겨 있습니다. 바닥의 노란 선 안에 있는 경비만 정리하면 열립니다.", "게이트가 잠겨 있는데, 바닥의 노란 선 안에 있는 경비만 정리하면 열려요."), 3.6)
+				host.subtitles.tell(VeilDialogue.banded("게이트가 잠겨 있습니다. 바닥의 노란 선 안에 있는 경비만 정리하면 열립니다.", "게이트가 잠겨 있는데, 바닥의 노란 선 안에 있는 경비만 정리하면 열려요."), 3.6, "line", {"hint": STUCK, "over": opened})
 			"beam":
-				host.subtitles._show_veil_subtitle(VeilDialogue.banded("게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오.", "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."), 3.6)
+				host.subtitles.tell(VeilDialogue.banded("게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오.", "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."), 3.6, "gate", {"hint": STUCK, "over": opened})
 	if _mid_gate_mode == "beam" and host.gimmicks._sweep_beam_node != null and is_instance_valid(host.gimmicks._sweep_beam_node):
 		var bx: float = float(host.gimmicks._sweep_beam_node.get("_beam_x"))
 		_set_mid_gate_pass(bx > _mid_gate_x + 40.0 and bx < _mid_gate_x + 940.0)

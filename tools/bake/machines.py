@@ -65,11 +65,11 @@ MACHINES: dict[str, tuple] = {
     }),
     # 방에 놓여 움직이거나 쏘는 작은 기계들. 한 방에 여럿이 섞여 나오므로 한 벌로 굽는다.
     "gear": (4, {
-        "gun_down": ("GEAR_GUN", [-19, -19, 38, 30], STILL, [0, 0, 0, 0]),
-        "gun_up": ("GEAR_GUN", [-19, -11, 38, 30], STILL, [1, 0, 0, 0]),
-        "gun_right": ("GEAR_GUN", [-19, -19, 30, 38], STILL, [2, 0, 0, 0]),
-        "gun_left": ("GEAR_GUN", [-11, -19, 30, 38], STILL, [3, 0, 0, 0]),
-        "barrel": ("GEAR_BARREL", [-1, -8, 17, 16], STILL, PLAIN),
+        "gun_down": ("GEAR_GUN", [-19, -24, 38, 38], STILL, [0, 0, 0, 0]),
+        "gun_up": ("GEAR_GUN", [-19, -14, 38, 33], STILL, [1, 0, 0, 0]),
+        "gun_right": ("GEAR_GUN", [-19, -19, 34, 38], STILL, [2, 0, 0, 0]),
+        "gun_left": ("GEAR_GUN", [-15, -19, 34, 38], STILL, [3, 0, 0, 0]),
+        "barrel": ("GEAR_BARREL", [2, -7, 35, 14], STILL, PLAIN),
         "stand": ("GEAR_STAND", [-13, -35, 26, 38], STILL, PLAIN),
         "arm": ("GEAR_ARM", [-3, -13, 48, 26], STILL, PLAIN),
         "lamp": ("GEAR_LAMP", [-23, -18, 42, 36], STILL, PLAIN),
@@ -101,29 +101,6 @@ MACHINES: dict[str, tuple] = {
         "crest0": ("SENTINEL_CREST", [-20, -50, 40, 32], STILL, PLAIN),
         "crest2": ("SENTINEL_CREST", [-20, -50, 40, 32], STILL, [2, 0, 0, 0]),
         "sleeve": ("SENTINEL_SLEEVE", [-10, -50, 20, 32], STILL, PLAIN),
-    }),
-    # 라이벌의 안테나 탑. 꺾이는 마디와 떨어지는 접시를 따로 굽는다.
-    "rival_antenna": (3, {
-        "legs": ("ANTENNA_LEGS", [-54, -84, 108, 86], STILL, PLAIN),
-        "horn": ("ANTENNA_HORN", [-11, -74, 22, 17], STILL, PLAIN),
-        "mast_l": ("ANTENNA_MAST_L", [-14, -132, 28, 58], STILL, PLAIN),
-        "mast_u": ("ANTENNA_MAST_U", [-12, -78, 24, 82], STILL, PLAIN),
-        "dish": ("ANTENNA_DISH", [-36, -26, 72, 40], STILL, PLAIN),
-        "feed": ("ANTENNA_FEED", [-26, -24, 52, 32], STILL, PLAIN),
-    }),
-    # 라이벌의 제어 코어가 앉은 받침
-    "rival_socket": (4, {
-        "base": ("SOCKET_BASE", [-74, -20, 148, 22], STILL, PLAIN),
-        "out_l": ("SOCKET_OUT", [-12, -48, 34, 56], STILL, [-1, 0, 0, 0]),
-        "out_r": ("SOCKET_OUT", [-22, -48, 34, 56], STILL, [1, 0, 0, 0]),
-        "in_l": ("SOCKET_IN", [-10, -32, 26, 39], STILL, [-1, 0, 0, 0]),
-        "in_r": ("SOCKET_IN", [-16, -32, 26, 39], STILL, [1, 0, 0, 0]),
-        "core": ("SOCKET_CORE", [-17, -37, 34, 38], STILL, PLAIN),
-        "mort_base": ("MORTAR_BASE", [-26, -50, 52, 52], STILL, PLAIN),
-        "mort_in_l": ("MORTAR_INLET", [-16, -48, 24, 50], STILL, [-1, 0, 0, 0]),
-        "mort_in_r": ("MORTAR_INLET", [-8, -48, 24, 50], STILL, [1, 0, 0, 0]),
-        "mort_cheek": ("MORTAR_CHEEK", [-10, -10, 20, 34], STILL, PLAIN),
-        "mort_tube": ("MORTAR_TUBE", [-22, -13, 49, 26], STILL, PLAIN),
     }),
     # 지켜야 할 코어. 움직이는 마디가 없어 한 덩어리로 굽는다.
     "defense_core": (3, {

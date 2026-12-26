@@ -121,7 +121,7 @@ static func _escape_extract() -> Dictionary:
 			{"x": 2150.0, "who": "rival", "text": "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "dur": 3.4},
 			{"x": 3150.0, "who": "veil",  "text": "마지막 셔터가 보입니다. 멈추지 말고 나가십시오.", "dur": 3.0},
 		],
-		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2400, 612.0)]},
+		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2400, 580.0)]},
 		"spikes": [],
 	}
 
@@ -242,7 +242,7 @@ static func _escape_destroy_surface() -> Dictionary:
 		},
 		"route_lines": [
 			{"x": 260.0,  "who": "veil", "text": "나왔습니다. 저 하늘은 진짜입니다. 이번에는 확인했습니다.", "text_warm": "나왔네요. 저 하늘은 진짜예요. 두 번 확인했거든요.", "dur": 3.4},
-			{"x": 1750.0, "who": "veil", "text": "우리를 따라오던 신호가 끊겼습니다. 시설 쪽도 전부 조용합니다. 이제 뒤는 안 보셔도 됩니다.", "text_warm": "우리를 따라오던 신호, 끊겼어요. 시설도 조용하고요. 이제 뒤는 안 봐도 돼요.", "dur": 3.2},
+			{"x": 1750.0, "calm": true, "who": "veil", "text": "우리를 따라오던 신호가 끊겼습니다. 시설 쪽도 전부 조용합니다. 이제 뒤는 안 보셔도 됩니다.", "text_warm": "우리를 따라오던 신호, 끊겼어요. 시설도 조용하고요. 이제 뒤는 안 봐도 돼요.", "dur": 3.2},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],

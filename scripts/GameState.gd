@@ -56,7 +56,7 @@ const ACT_CHECKPOINT_FIELDS: Array = [
 	"rec_count", "followed_count", "aggression_score", "trust_score", "shared_hardship",
 	"score", "rival_lure_shown", "rival_lure_followed",
 	"veilsight_recon_active", "veilsight_recon_next", "recon_note_pending",
-	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards",
+	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards", "held",
 ]
 var act_checkpoint: Dictionary = {}
 
@@ -123,27 +123,15 @@ var veil_reversal_pending: bool = false
 # 런 단위(run.cfg 영속) · reset()/start_main_game()에서 해제. 영속 카운트 hidden_visit_count(도감류)와는 별개.
 var truth_seen: bool = false
 
-# 막1→막2 문턱(B-4) · 런에서 드론이 처음 등장하는 맵(막2+)에 들어서면 VEIL이 1회 반응. 막1=인간 경비만이라
-# 첫 드론 = 시설 내부 진입의 페이오프. 런 단위 비영속(reset/start_main_game 해제) · 재개 시 1회 재발동은 무해.
-var drone_intro_seen: bool = false
-# 유탄병을 처음 마주쳤을 때와 회복 조각을 처음 얻었을 때의 VEIL 한마디. 드론과 같이 한 런에 한 번이고 저장하지 않는다.
-var grenadier_intro_seen: bool = false
-var heal_shard_line_shown: bool = false
+# VEIL 이 한 번 설명한 것들. 판이 바뀌어도 남아서, 이미 들은 사람에게는 되풀이하지 않는다(2026-12-26 "베일이 너무 열심히 알려주고,
+# 쓸데없는 대사도 많아서"). 전에는 저마다 다른 변수로 한 판에 한 번씩 말해, 판을 새로 시작할 때마다 드론과 포탑을 처음부터 다시 배웠다.
+# 훈련 구역을 다시 하면 비운다. 어두운 방에서 배운 것은 이름이 "dark_" 로 시작한다(StageNight.LESSONS).
+var explained: Array = []
+var _side_trip_topics: Array = []      # 시험판과 디버그 판에서 들은 것. 기록에는 남기지 않는다
 # 이스터에그 · 평화주의(발포 0 클리어) VEIL 대사를 이번 런에 이미 띄웠는가(런당 1회). 비영속, reset에서 초기화.
 var pacifist_line_shown: bool = false
-# 특별 개체 조우 VEIL 한마디 · 황금(shiny)/엘리트 각각 런당 1회(2026-08-11 사용자 제안).
-# 엘리트 대사는 "다른 신호" 복선(라이벌의 군대, rival_veil_concept §6). 비영속, reset에서 초기화.
-var shiny_line_shown: bool = false
-var elite_line_shown: bool = false
-# 엘리트 방패병 폭발 무효를 처음 목격했을 때 VEIL 상황 멘트(런당 1회) · "상황에 맞는 멘트" 피드백.
-var shield_immune_line_shown: bool = false
-# 포탑 "못 부숴요" 안내 발화 횟수 · 런당 2회까지만(함정 맵마다 반복돼 지겹다는 피드백 2026-08-11).
-var trap_warn_count: int = 0
-# VEIL 마킹 소개("위험한 건 제가 먼저 볼게요") · 런당 1회. VeilSight 인스턴스 변수였을 땐 맵마다
-# 재생돼 "뜬금없이 자주 나온다"(2026-08-14). 비영속, reset에서 초기화.
-var veilsight_intro_shown: bool = false
-# 런 첫 마커 "VEIL" 서명 태그(인지 강화 ①, 2026-08-14) · 런당 1회. 비영속, reset에서 초기화.
-var veilsight_tag_shown: bool = false
+# 한 판에 한 번만 하는 말의 이름. 설명이 아니라 그때의 사정을 알리는 말이라 다음 판에서는 다시 한다.
+var said_this_run: Array = []
 # 정찰 보상(reward_type "recon") · 클리어 시 next를 켜고, 다음 record_route_choice에서
 # active로 승격(그 스테이지 전체 유효 · 사망 재시도 포함). run.cfg 저장으로 이어하기 생존.
 var veilsight_recon_next: bool = false
@@ -159,10 +147,8 @@ const DISPOSAL_DESTROY: String = "destroy"   # 파기 · 드라이브를 소각�
 const DISPOSAL_CONCEAL: String = "conceal"   # 은닉 · 빼돌려 요원이 보관한다(의뢰 배신).
 const DISPOSAL_LEAVE: String = "leave"       # 잔류 · 건드리지 않고 그 자리에 둔다(시설에 남김).
 var disposal_choice: String = ""
-# 14-1 라이벌 보스 페이즈 체크포인트(§7.2 확정: 사망 시 현 페이즈부터 재시작, 전체 재시작 없음).
-# 0=미도달/P1, 1=P2(빙의), 2=P3(눈) 도달. 사망 재시작은 도달 페이즈부터(final_boss_rework §9.4 ·
-# 2026-09-04 · Death가 더는 리셋하지 않는다). run.cfg에 저장 · 이어하기도 같은 페이즈에서.
-# 해제: 보스 처치(_on_false_veil_defeated) + reset()/start_main_game()(지속 플래그 경계 원칙).
+# 14-1 최종 보스전에서 닿은 단계(0~3, scripts/final/FinalRun.gd). 쓰러지면 처음이 아니라 닿은 단계의 처음부터 다시 한다.
+# run.cfg 에 저장하고, 이어 해도 같은 단계에서 시작한다. 보스를 이기면(FinalStage)과 reset(), start_main_game() 에서 0 으로 돌린다.
 var rival_phase_reached: int = 0
 # SENTINEL(lab) 도달 페이즈(0~4 · 0=미도달 · 4=위장 자폭 뒤 재점화 P4) · 같은 규약.
 # SentinelDirector._on_boss_phase_changed(2·3)·_on_boss_self_destruct_disarmed(4)가 올리고 격파가 지운다.
@@ -191,11 +177,7 @@ var rival_disposal_counts: Dictionary = {}    # 처리 id → 누적 횟수
 var rival_lure_shown_total: int = 0           # 상충 추천 누적 노출(간파율 분모)
 var rival_lure_followed_total: int = 0        # 그중 따른 횟수(간파율 분자)
 var rival_kills: int = 0                      # 14-1 처치 누적
-var rival_fake_clear_seen: bool = false       # 가짜 클리어 목격 · 재방문 시 자기 폭로 후 P3 직행
 var rival_reentry_count: int = 0              # 기록 재진입 사용 누적
-# 다회차 보스 변주(2026-08-19) · 지난 "격파" 런의 공략 방식. 실패한 시도는 기억 안 됨.
-var rival_boss_first_side: int = -1           # P2 노드를 먼저 부순 쪽(0=좌 1=우 · -1=기록 없음)
-var rival_boss_explosive: bool = false        # P3 결정타가 폭발(수류탄)이었나
 
 var skills: Dictionary = {}
 var current_route_id: String = ""
@@ -214,6 +196,32 @@ var current_route_challenge: bool = false  # 도전 맵 여부 · 고비 판정�
 # 플래그만 본다 · current_route_id로 판정하면 막 되감기 후 "직전에 깬 맵"이 보스방(lab)일 때
 # 막4 사망이 SENTINEL로 끌려간다(2026-08-29 실사고 · 8/25 A-2 재고정 + lab 예외의 결합).
 var death_restart_in_place: bool = false
+
+# 시설의 장치를 VEIL 에게 맡겼는가. 장치의 이름(gun 포탑, train 열차) → 1 맡겼다, 2 끊었다. 없으면 아직 정하지 않았다.
+# 막 끝의 접속함(CutRelay)을 지나가면 맡긴 것이고, 쏘아 끊으면 끊은 것이다. 맡긴 장치는 그 뒤의 방에서 처음부터 우리 편이고, 끊은 장치는 아무도 움직이지 못한다.
+var held: Dictionary = {}
+
+func hold(devices: Array, how: int) -> void:
+	held = held.duplicate()              # 막 시작 때 담아 둔 사본(act_checkpoint)까지 바뀌지 않게 새로 만든다
+	for d in devices:
+		if how == 0:
+			held.erase(str(d))           # 아직 정하지 않은 것으로 되돌린다(하역장에서 다시 할 때)
+		else:
+			held[str(d)] = how
+
+# 방 하나가 통째로 한 장면인 곳(StageHall, scripts/cut/CutLine.gd)에서 쓰러졌을 때 다시 설 자리. 0 이면 보통 방이라 막의 첫 스테이지로 돌아간다.
+# 저장하지 않는다. 게임을 껐다가 이어 하면 그 스테이지의 첫 방부터다.
+var hall_place: int = 0
+var hall_falls: int = 0                  # 그 장면에서 쓰러진 횟수
+var hall_foes: Dictionary = {}           # 그 장면에서 만난 적 → 이미 값을 치렀는가. 다시 세운 적에게서 경험치를 또 벌지 못하고, 적의 수를 두 번 세지도 않는다
+
+func leave_hall() -> void:
+	hall_place = 0
+	hall_falls = 0
+	hall_foes = {}
+
+# 레벨이 올랐는데 아직 고르지 못한 카드의 수. 달리는 열차에서는 카드를 미루므로(StageHall.busy) 그사이에 쓰러져도 잃지 않게 판에 둔다.
+var cards_due: int = 0
 var challenge_failed_this_stage: bool = false  # 도전 실패(시간 초과) · Stage가 set · 완수 프리미엄 차단(2026-08-29)
 var current_route_hidden: bool = false     # 히든 맵 여부 · 고비 판정용
 
@@ -246,12 +254,6 @@ var act_line_told: int = -1
 # 보스 인트로(막3 lab, Violet Signal 빌드업 컷씬)를 이번 런에서 봤는가 · 죽고 재도전 시 인트로를
 # 생략하고 음악만 비트 구간으로 점프하기 위한 세션 플래그. reset()/start_main_game()에서 해제.
 var boss_intro_seen_run: bool = false
-# 14-1 대사 컷씬 3종(인트로·P2·P3 오프닝)을 이번 런에서 봤는가 · 보스전 사망 재시작(P1 리셋)에서
-# 같은 컷씬을 다시 읽지 않는다(사용자 2026-08-30 "죽어서 다시 시작하면 대사 컷씬 생략"). 판별 정보는
-# 전투 중 짧은 자막(tell)이 대신 준다. 런 저장에 포함(이어하기 후 재시작도 동일).
-var rival_cutscenes_seen_run: Array = []   # "intro" | "p2" | "p3"
-# 어두운 방에서 VEIL 이 가르친 것 가운데 이미 들은 말의 열쇠(StageNight.LESSONS). 다른 어두운 방에서는 되풀이하지 않는다. 런 단위로 저장한다.
-var night_told: Array = []
 
 var tutorial_done: bool = false
 var bgm_volume: float = 1.0
@@ -474,11 +476,11 @@ func _ready() -> void:
 
 # --- 사망 규칙(2026-08-23 통일 · "자원은 HP 하나로") · 덮어쓰기 한도 시스템 폐지 ---
 # 사망 = 그 막 첫 스테이지에서 재개(성장·스킬 유지, 되감기는 위치·진행뿐). 예외 = 14-1
-# 보스전(같은 스테이지 P1부터 · 보스 자체 체크포인트 문법, 08-15 확정 유지). 배경: 사용자
+# 보스전(같은 스테이지의 닿은 단계부터, 보스 자체 체크포인트 문법, 08-15 확정 유지). 배경: 사용자
 # 2026-08-23 "HP와 별개의 두 번째 자원은 첫 플레이어가 이해 불가 · 데모식 무페널티 회귀는
 # 반려 · 어차피 깰 사람은 어려워도 깬다" · 자원은 HP 하나, 페널티는 막 되감기로 무겁게.
-# 라이벌 강탈은 최대 HP 잠금으로 이식: 막4/5 진입 시 1칸씩 잠기고(보라 하트), 14-1 P2/P3
-# 도달로 부순다. rival_locks_broken은 런 영속 · 한 번 부순 잠금은 사망(P1 리셋)에도 다시
+# 라이벌 강탈은 최대 HP 잠금으로 이식: 막4/5 진입 시 1칸씩 잠기고(보라 하트), 14-1 의 단계가
+# 넘어갈 때마다 부순다. rival_locks_broken은 런 영속이다. 한 번 부순 잠금은 사망에도 다시
 # 안 잠긴다(팔림프세스트: 지워도 흔적은 남는다). 스토리 모드·연습장은 시스템 제외.
 var rival_locks_broken: int = 0
 var rival_lock_beat4_shown: bool = false
@@ -569,26 +571,19 @@ func reset() -> void:
 	map_extension_seen = false
 	act_line_told = -1
 	boss_intro_seen_run = false
-	rival_cutscenes_seen_run = []
-	night_told = []
 	story_mode = false
 	veil_degraded = false
 	veil_reversal_pending = false
 	truth_seen = false
-	drone_intro_seen = false
-	grenadier_intro_seen = false
-	heal_shard_line_shown = false
 	pacifist_line_shown = false
-	shiny_line_shown = false
-	elite_line_shown = false
-	shield_immune_line_shown = false
-	trap_warn_count = 0
-	veilsight_intro_shown = false
-	veilsight_tag_shown = false
+	said_this_run = []
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
 	death_restart_in_place = false
+	held = {}
+	leave_hall()
+	cards_due = 0
 	core_tunnel_live = false
 	rival_lure_shown = 0
 	rival_lure_followed = 0
@@ -614,6 +609,7 @@ func reset() -> void:
 	debug_preview_run = false
 	resume_in_room = false
 	_side_trip_cards = []
+	_side_trip_topics = []
 	act_checkpoint = {}
 	_metrics.reset_perf_metrics()
 
@@ -654,26 +650,19 @@ func start_main_game() -> void:
 	map_extension_seen = false
 	act_line_told = -1
 	boss_intro_seen_run = false
-	rival_cutscenes_seen_run = []
-	night_told = []
 	skills = STARTING_SKILLS.duplicate()
 	veil_degraded = false
 	veil_reversal_pending = false
 	truth_seen = false
-	drone_intro_seen = false
-	grenadier_intro_seen = false
-	heal_shard_line_shown = false
 	pacifist_line_shown = false
-	shiny_line_shown = false
-	elite_line_shown = false
-	shield_immune_line_shown = false
-	trap_warn_count = 0
-	veilsight_intro_shown = false
-	veilsight_tag_shown = false
+	said_this_run = []
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
 	death_restart_in_place = false
+	held = {}
+	leave_hall()
+	cards_due = 0
 	core_tunnel_live = false
 	rival_lure_shown = 0
 	rival_lure_followed = 0
@@ -694,6 +683,7 @@ func start_main_game() -> void:
 	debug_preview_run = false
 	resume_in_room = false
 	_side_trip_cards = []
+	_side_trip_topics = []
 	restrict_combat_input = false
 	_metrics.reset_perf_metrics()
 	capture_act_checkpoint()   # 막0 시작 검문 · 사망 되감기의 파생 상태 복원 기준점
@@ -703,6 +693,7 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	route_history.append(rid)
 	current_route_id = rid
 	current_segment = 0
+	leave_hall()
 	current_route_tags = route.get("tags", [])
 	current_route_risk = int(route.get("risk", 1))
 	current_route_reward_type = str(route.get("reward_type", ""))
@@ -794,8 +785,13 @@ func veil_tone_color() -> Color:
 # 엔딩 신뢰 축 분자 · 추천 수용에 라이벌 유인 가중치를 얹은 유효 수용 횟수(사용자 승인 2026-08-14).
 # 가짜 목소리(? 추천)를 따라간 선택은 "안 따름"(분모만 참)에 더해 한 번 더 깎인다 · 막4 두 목소리
 # 선택이 보통 선택보다 두 배로 무겁다. 게이지와 엔딩 판정이 같은 값을 봐야 하므로 여기가 단일 소스.
+# 시설의 장치를 맡긴 결정도 여기에 실린다(2026-12-26). 맡긴 장치 하나는 추천을 한 번 따른 것과, 끊은 장치 하나는 한 번 무시한 것과 무게가 같다.
 func effective_followed() -> int:
-	return maxi(0, followed_count - rival_lure_followed)
+	return maxi(0, followed_count - rival_lure_followed + held.values().count(1))
+
+# 엔딩 신뢰 축 분모 · 추천을 받은 횟수에, 맡길지 끊을지를 정한 장치의 수를 더한 것.
+func trust_chances() -> int:
+	return rec_count + held.size()
 
 # 신뢰 게이지 5점 문자열 · HUD/루트맵/레벨업/엔딩 공용(드리프트 방지).
 # 2026-08-14 통일: 게이지 = 엔딩 신뢰 축과 같은 지표(유효 수용률). 이전엔 어투 trust(고비 공유로도
@@ -804,8 +800,8 @@ func effective_followed() -> int:
 # 3칸 이상(50%+) = 유대(hi) 결말. trust_score는 대사 톤 전용 내부 값.
 func veil_trust_gauge_dots() -> String:
 	var filled: int = 0
-	if rec_count > 0:
-		filled = int(round(5.0 * float(effective_followed()) / float(rec_count)))
+	if trust_chances() > 0:
+		filled = int(round(5.0 * float(effective_followed()) / float(trust_chances())))
 		# 소표본 착시 방지(2026-08-21 사용자 "새 게임인데 게이지가 꽉 참"): 비율만 보면 첫 추천
 		# 하나만 따라도 1/1=100%로 5칸이 다 찬다. 그래서 칸은 추천을 따른 횟수보다 많이 차지 않는다.
 		# 고른 횟수(rec_count)로 막으면, 추천을 무시해도 상한이 한 칸 올라가 눈금이 도로 늘었다(2026-12-24).
@@ -920,7 +916,10 @@ func is_dead() -> bool:
 
 func register_death() -> void:
 	death_count += 1
-	current_segment = 0   # 방 체인 · 사망 재개는 체인 첫 방부터(스토리·연습장 포함)
+	if hall_place > 0:
+		hall_falls += 1       # 방 전체가 한 장면이면 닿은 자리부터 다시 한다(StageHall)
+	else:
+		current_segment = 0   # 이어진 방. 쓰러지면 첫 방부터 다시 한다(스토리와 연습장도 같다)
 	# 사망 = 그 막 첫 스테이지로 후퇴(2026-08-23 통일 · 자원은 HP 하나). 여기서 즉시 후퇴·저장을
 	# 마쳐 타이틀 이탈 후 이어하기로도 무를 수 없게 한다(이어하기 무름 방지). 예외 = 보스전:
 	# 같은 스테이지, 도달한 페이즈부터(§9.4 · rival_phase_reached/boss_phase_reached 유지).
@@ -930,7 +929,7 @@ func register_death() -> void:
 	# 보스전 사망 = 그 자리(보스전 처음)부터 · 14-1과 SENTINEL(lab) 공통(2026-08-23 통일
 	# "보스전만 같은 자리"가 14-1에만 구현돼 lab은 막3 처음으로 끌려갔다 · 7차 갤러리 지적).
 	# 판정은 "죽은 맵"(되감기 전 current_route_id)으로만 · 결과는 플래그로 Death에 전달.
-	death_restart_in_place = current_route_id == "route_core_recovery" or current_route_id == "route_lab"
+	death_restart_in_place = hall_place > 0 or current_route_id == "route_core_recovery" or current_route_id == "route_lab"
 	if not death_restart_in_place:
 		current_stage = act_start_stage(act_for_stage(current_stage))
 		rival_phase_reached = 0
@@ -1095,6 +1094,26 @@ func has_overflow_hp_room() -> bool:
 func is_final_stage_done() -> bool:
 	return current_stage >= effective_total_stages()
 
+# VEIL 이 이것을 이미 설명했는가.
+func knows(topic: String) -> bool:
+	return topic in explained or topic in _side_trip_topics
+
+func learn(topic: String) -> void:
+	if topic == "" or knows(topic):
+		return
+	if is_side_trip():
+		_side_trip_topics.append(topic)
+		return
+	explained.append(topic)
+	save_settings()
+
+# 다 하지 못한 설명은 듣지 않은 것으로 되돌린다.
+func unlearn(topic: String) -> void:
+	_side_trip_topics.erase(topic)
+	if topic in explained:
+		explained.erase(topic)
+		save_settings()
+
 func mark_enemy_seen(id: String) -> bool:
 	if id == "" or id in seen_enemies or id in _side_trip_cards:
 		return false
@@ -1133,8 +1152,10 @@ func is_replay_run() -> bool:
 func reset_meta_memory() -> void:
 	_habits.forget()
 	tutorial_done = false
+	explained = []
 	seen_enemies = []
 	_side_trip_cards = []
+	_side_trip_topics = []
 	hidden_visit_count = 0
 	visited_arcturus = false
 	endings_seen = []
@@ -1269,10 +1290,3 @@ func profile_note_grenade() -> void:
 
 func profile_note_damage(amount: int) -> void:
 	_habits.profile_note_damage(amount)
-
-# 14-1 컷씬 재생 게이트 · 이번 런에서 처음이면 true를 돌려주고 본 것으로 기록한다.
-func rival_cutscene_first_time(key: String) -> bool:
-	if rival_cutscenes_seen_run.has(key):
-		return false
-	rival_cutscenes_seen_run.append(key)
-	return true

@@ -94,6 +94,8 @@ class World extends Node2D:
 		return is_finite(gate_x) and (x0 - gate_x) * (x1 - gate_x) < 0.0
 	func _show_veil_subtitle(text: String, dur: float) -> void:
 		note.call("veil:%s/%.1f" % [text, dur])
+	func _tell(text: String, secs: float, _about: Variant = null, _how: Dictionary = {}) -> void:
+		note.call("veil:%s/%.1f" % [text, secs])
 	func request_caller_summon(caller: Node2D) -> void:
 		summon.call(caller)
 
@@ -755,17 +757,13 @@ func _sc_shield_touch() -> void:
 
 func _sc_jammer() -> void:
 	_spawn(JAMMER, Vector2(300.0, 590.0))
-	_spawn(JAMMER, Vector2(620.0, 590.0), {"meta": "rival_node"})
-	_spawn(JAMMER, Vector2(900.0, 560.0), {"meta": "retracted"})
+	_spawn(JAMMER, Vector2(900.0, 590.0))
 	await _play(420, func(f: int) -> void:
-		_walk([[0, 310], [120, 310], [150, 630], [230, 630], [260, 900]], f)
+		_walk([[0, 310], [120, 310], [260, 900]], f)
 		if f == 100 or f == 200:
 			_hit(0, 1, 1)
-			_hit(2, 1, 1)
-			_hit(2, 2, 0)
 		if f == 280:
-			_foe(2).remove_meta("retracted")
-			_hit(2, 1, -1)
+			_hit(1, 1, -1)
 		if f == 300:
 			_hit(0, 3, 0))
 
@@ -922,7 +920,6 @@ func _sc_encounter() -> void:
 	_spawn(SNIPER, Vector2(700.0, 590.0), {"elite": true})
 	_spawn(PATROL, Vector2(900.0, 590.0), {"elite": true})
 	_spawn(DRONE, Vector2(1000.0, 300.0), {"disguise_as": PATROL})
-	_spawn(JAMMER, Vector2(1100.0, 590.0), {"meta": "rival_node"})
 	_spawn(JAMMER, Vector2(1200.0, 590.0))
 	var open: Array = [0]
 	await _play(700, func(f: int) -> void:
@@ -1620,7 +1617,7 @@ func _sc_rule_turns_act5() -> void:
 # 보스와 싸우는 방에서는 막 5라도 졸병이 한 번에 하나만 겨눈다.
 func _sc_rule_turns_boss() -> void:
 	_act(5)
-	var fight := RivalBossDirector.new()
+	var fight := SentinelDirector.new()
 	add_child(fight)
 	for x in [240.0, 330.0, 960.0, 1060.0]:
 		_spawn(PATROL, Vector2(float(x), 590.0), {"roused": true})

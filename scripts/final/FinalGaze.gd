@@ -83,20 +83,28 @@ func _process(_delta: float) -> void:
 	mesh.clear_surfaces()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, NightBeam._arrays(pts, idx))
 	var m: ShaderMaterial = _fan.material
-	_hot = clampf(bare.lit / FinalBare.SEEN, 0.0, 1.0)      # 눈길이 닿아 있는 동안 점점 진해진다
+	_hot = clampf(bare.lit / bare.seen_t(), 0.0, 1.0)      # 눈길이 닿아 있는 동안 점점 진해진다
 	m.set_shader_parameter("axis", Vector2.from_angle(a))
 	m.set_shader_parameter("gain", 0.36 + 0.54 * _hot)
+	var c: Color = _tone()
+	m.set_shader_parameter("tone", Vector3(c.r, c.g, c.b))
 	_fan.modulate.a = k
 	_pts = pts
 	_pool.modulate.a = k
 	_pool.queue_redraw()
 
+# 요원에게 닿아 있으면 보라에서 주황으로 달아오른다. 주황은 이 싸움에서 다칠 것의 색이다.
+func _tone() -> Color:
+	return FinalWork.VIOLET.lerp(FinalStrand.HOT, smoothstep(0.1, 0.9, _hot))
+
 # 빛이 끝까지 닿지 않고 막힌 자리마다 그 면을 따라 밝은 줄이 고인다. 막은 것이 없으면 그리지 않는다.
 func _paint(ci: Node2D) -> void:
-	var c: Color = FinalWork.VIOLET.lerp(Color(1.0, 0.92, 1.0), 0.25 + 0.4 * _hot)
+	var c: Color = _tone().lerp(Color(1.0, 0.92, 1.0), 0.25)
 	for i in range(1, _pts.size() - 1):
 		var a: Vector2 = _pts[i]
 		var b: Vector2 = _pts[i + 1]
+		if absf(a.y - b.y) < 16.0 and absf(a.x - b.x) > absf(a.y - b.y):      # 두 갈래가 같은 윗면에 닿았다. 갈래를 조금 넓혀 그리므로 끝의 높이가 어긋난다
+			b.y = a.y
 		var far: float = maxf(a.length(), b.length())
 		if far >= FinalBare.BEAM * 1.02 or absf(a.length() - b.length()) > 46.0:
 			continue

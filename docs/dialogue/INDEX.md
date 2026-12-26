@@ -15,10 +15,10 @@
 | [briefing_routes.md](briefing_routes.md) | 오프닝과 첫 교신, 막과 방 앞의 브리핑, 스토리 모드 브리핑, 지도의 방 카드와 방에 들어설 때의 말, 방 안을 걸어갈 때의 말, 추천 까닭, 지도 화면의 고정 문구 | 426 |
 | [veil_ingame.md](veil_ingame.md) | 방 안에서 VEIL 이 하는 무전. 처음 만나는 적과 장치, 함정, 화면이 꺼지는 비트, 게이트와 레버, 특별한 경비, 정산판, 도전방, SENTINEL 보스전, 배경 표지판 | 119 |
 | [dark_rooms.md](dark_rooms.md) | 막마다 몇 곳만 있는 불 꺼진 방에서 VEIL 이 하는 짧은 무전 가운데 어느 방에서나 나오는 말. 한 방에서만 나오는 말은 `briefing_routes.md` 의 그 방 항목에 있다 | 25 |
-| [rival.md](rival.md) | 라이벌 '?' 의 말. 지도의 보라색 추천, 지난 결말을 기억하는 말, 체력 한 칸을 잠글 때, 14-1 보스전과 그때 VEIL 이 하는 안내 | 49 |
+| [rival.md](rival.md) | 라이벌 '?' 의 말. 지도의 보라색 추천, 지난 결말을 기억하는 말, 체력 한 칸을 잠글 때, 14-1 최종 보스전과 그때 VEIL 이 하는 말 | 42 |
 | [endings.md](endings.md) | 드라이브 처리 고르기, 결말 아홉 가지의 이름과 장면, 탈출 직후의 말, 크레딧 | 129 |
 | [story_docs.md](story_docs.md) | 수임 기록, 드라이브의 화면과 VEIL 의 고백, 14-2 복도, 이름 없는 층, 격리 병동의 회사 문서, 서버 로그, 기록 재진입 화면 | 142 |
-| [ui.md](ui.md) | 타이틀, 최근 업데이트, 요령, 설정, 일시정지, 쓰러진 뒤의 화면, 레벨 업, 스킬, 도감, 튜토리얼, 놀이 중의 표시, 효과음 자막 | 이야기 대사 76, 화면 문구 329 |
+| [ui.md](ui.md) | 타이틀, 최근 업데이트, 요령, 설정, 일시정지, 쓰러진 뒤의 화면, 레벨 업, 스킬, 도감, 튜토리얼, 놀이 중의 표시, 효과음 자막 | 이야기 대사 76, 화면 문구 342 |
 
 `ui.md` 의 이야기 대사는 VEIL 이 말하는 5절과 6.1b 를 센 것이다. 2.1절의 최근 업데이트는 날짜가 있는 기록이라 번역하지 않고, 위의 수에도 넣지 않았다.
 
@@ -78,10 +78,10 @@
 | `Stage.gd` |  | 2 |  |  |  |  |
 | `VeilDialogue.gd` | 107 | 6 |  |  | 59 | 66 |
 | `VeilSight.gd` |  | 17 |  |  |  |  |
-| `boss/RivalBossDirector.gd` |  |  | 33 |  |  |  |
-| `boss/RivalSweep.gd` |  |  | 2 |  |  |  |
 | `boss/SentinelDirector.gd` |  | 31 |  |  |  |  |
 | `enemy/ShieldBehavior.gd` |  | 2 |  |  |  |  |
+| `final/FinalClose.gd` |  |  | 7 |  |  |  |
+| `final/FinalStage.gd` |  |  | 21 |  |  |  |
 | `maps/MapsElectrical.gd` | 6 |  |  |  |  |  |
 | `maps/MapsEscape.gd` | 17 |  |  |  |  |  |
 | `maps/MapsFacility.gd` | 4 |  |  |  |  |  |

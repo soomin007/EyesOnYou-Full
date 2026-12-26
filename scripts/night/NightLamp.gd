@@ -73,6 +73,11 @@ func smash() -> void:
 	if NightRules.stage != null:
 		NightRules.stage.on_lamp_broken(self)
 
+# VEIL 이 조명을 이어받아 껐다(StageNight.take_lights). 깨진 것이 아니라서 소리가 나지 않고, 경비가 살피러 오지도 않는다.
+func douse() -> void:
+	lit = false
+	set_deferred("collision_layer", 0)
+
 # 만남을 다시 시작할 때 제 모습으로 돌아온다.
 func mend(whole: bool) -> void:
 	lit = whole

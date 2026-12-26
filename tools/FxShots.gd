@@ -58,17 +58,10 @@ const ACTS: Array = [
 	{"id": "boss_mark", "ages": [4, 22, 40], "cell": Vector2i(420, 260), "off": Vector2(40.0, -90.0)},
 	{"id": "boss_slam", "ages": [1, 4, 8, 14, 22, 32], "cell": Vector2i(320, 180), "off": Vector2(0.0, -50.0)},
 	{"id": "boss_blast", "ages": [1, 4, 8, 13, 19, 27, 36], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
-	{"id": "deck", "ages": [5, 24, 40, 46, 70, 104], "cell": Vector2i(360, 350), "off": Vector2(0.0, -140.0)},
-	{"id": "gaze", "ages": [6, 20, 32, 38, 41, 44, 48], "cell": Vector2i(460, 280), "off": Vector2(0.0, -110.0)},
-	{"id": "mortar", "ages": [4, 20, 40, 44, 50, 70], "cell": Vector2i(520, 330), "off": Vector2(20.0, -120.0)},
-	{"id": "rsweep", "ages": [10, 60, 94, 140, 160], "cell": Vector2i(700, 330), "off": Vector2(60.0, -130.0)},
 	{"id": "chase", "ages": [20, 60, 100, 140], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
 	{"id": "chase_up", "ages": [20, 60, 110, 150], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
 	{"id": "train", "ages": [2, 18, 21, 24, 27, 30, 36], "cell": Vector2i(760, 300), "off": Vector2(0.0, -100.0)},
 	{"id": "core", "ages": [4, 40, 60, 66, 74], "cell": Vector2i(760, 330), "off": Vector2(0.0, -110.0)},
-	{"id": "eye", "ages": [4, 30, 44, 50, 58, 66, 92, 120, 134, 150], "cell": Vector2i(380, 330), "off": Vector2(0.0, -130.0)},
-	{"id": "antenna", "ages": [4, 40, 62, 70, 80, 100], "cell": Vector2i(300, 380), "off": Vector2(0.0, -150.0)},
-	{"id": "socket", "ages": [4, 40, 62, 70, 80, 100], "cell": Vector2i(300, 220), "off": Vector2(0.0, -70.0)},
 	{"id": "sdband", "ages": [2, 60], "cell": Vector2i(900, 360), "off": Vector2(0.0, -120.0)},
 	{"id": "hatch", "ages": [1, 5, 12, 30, 55], "cell": Vector2i(320, 180), "off": Vector2(0.0, -50.0)},
 	{"id": "intro", "ages": [2, 30, 50, 80], "cell": Vector2i(900, 460), "off": Vector2(0.0, -150.0)},
@@ -306,36 +299,6 @@ func _until(done: Callable) -> void:
 			return
 	print("[SHOTS] FAIL 기다린 일이 일어나지 않음")
 
-# 라이벌은 스스로 자리와 공격을 고르므로, 상태만 손으로 옮겨 가며 찍는다.
-func _drive_eye(fv: Node2D, at: Vector2) -> void:
-	var home: Vector2 = at + Vector2(0.0, -130.0)
-	for f in 160:
-		await get_tree().physics_frame
-		if not is_instance_valid(fv):
-			return
-		var t: float = float(f) / 60.0
-		fv.set("_t", t)
-		fv.set("_lid", 0.0)
-		fv.set("_hit_flash_t", maxf(0.0, 0.25 - (t - 1.5)) if t >= 1.5 else 0.0)
-		if t < 0.7:
-			fv.set("state", 0 if t < 0.3 else 1)
-			fv.set("_state_t", t)
-		else:
-			fv.set("state", 2)
-			fv.set("_state_t", t - 0.7)
-			fv.set("_gaze_on", t < 1.0)
-			fv.set("_gaze_t", t - 0.7)
-			if f == 60:
-				fv.call("_fire_near_ring")
-			elif f > 60:
-				fv.set("_ring_t", t - 1.0)
-		if f == 114:
-			fv.global_position = home + Vector2(120.0, -20.0)
-			fv.reset_physics_interpolation()
-		fv.queue_redraw()
-		(fv.get("_glow") as Node2D).queue_redraw()
-		(fv.get("_light") as Node2D).queue_redraw()
-
 func _prepare(id: String, at: Vector2) -> void:
 	match id:
 		"shoot", "shoot_t2", "shoot_t3":
@@ -512,39 +475,6 @@ func _action(id: String, at: Vector2) -> void:
 				"rest": 0.2, "telegraph": 0.7, "beam_half": 24.0}, [], 90.0)
 			_stage.add_child(sb)
 			_temp.append(sb)
-		"deck":
-			var rd := RivalDeckDischarge.new()
-			rd.setup(at.x, at.y)
-			rd.rest_dur = 0.0
-			_stage.add_child(rd)
-			_temp.append(rd)
-		"gaze":
-			var ga := Node2D.new()
-			var gb := Node2D.new()
-			for g in [ga, gb]:
-				_stage.add_child(g)
-				_temp.append(g)
-			ga.global_position = at + Vector2(-190.0, -200.0)
-			gb.global_position = at + Vector2(170.0, 0.0)
-			var gz := RivalGazeBeam.new()
-			_stage.add_child(gz)
-			_temp.append(gz)
-			gz.aim(ga, gb)
-			get_tree().create_timer(0.5, true).timeout.connect(gz.lock)
-		"mortar":
-			var mo := RivalMortar.new()
-			mo.setup(Vector2.RIGHT, at.x - 60.0, at.x + 260.0, at.y)
-			_stage.add_child(mo)
-			mo.global_position = at + Vector2(-190.0, -170.0)
-			_temp.append(mo)
-		"rsweep":
-			var rs := RivalSweep.new()
-			_stage.add_child(rs)
-			rs.position = Vector2(at.x - 260.0, at.y - RivalSweep.H + 60.0)
-			rs.ground_known = true
-			rs.from_left = false        # 경고가 시작될 때 뒤집혀 왼쪽에서 들어온다
-			rs.t = 99.0
-			_temp.append(rs)
 		"chase", "chase_up":
 			var ch := ChaseHazard.new()
 			_stage.add_child(ch)
@@ -566,20 +496,6 @@ func _action(id: String, at: Vector2) -> void:
 			dc.setup(14.0, 330.0, 1.0)
 			_temp.append(dc)
 			_dummy(0, at + Vector2(150.0, 0.0), -1, false, 99)
-		"eye":
-			var fv := FalseVeil.new()
-			_stage.add_child(fv)
-			_temp.append(fv)
-			fv.global_position = at + Vector2(0.0, -130.0)
-			fv.reset_physics_interpolation()
-			fv.set_physics_process(false)
-			_drive_eye(fv, at)
-		"antenna", "socket":
-			var dev: Node2D = RivalAntenna.new() if id == "antenna" else RivalCoreSocket.new()
-			_stage.add_child(dev)
-			_temp.append(dev)
-			dev.position = at
-			get_tree().create_timer(1.0, true).timeout.connect(func() -> void: dev.call("collapse"))
 		"water":
 			var wl := WaterLevel.new()
 			_stage.add_child(wl)

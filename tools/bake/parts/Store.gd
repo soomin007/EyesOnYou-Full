@@ -643,10 +643,6 @@ func crane(masts: Vector2, z: float, foot: float, top: float, lift: float, rail:
 	for x in [a, b]:
 		p.chunk(Vector3(float(x) - 11.0, top - 33.0, zc - 9.0), Vector3(float(x) + 11.0, top - 20.0, zc + 9.0), tint * 0.7, 0.5, 1.0)
 	k.uncard()
-	# 왼쪽 기둥을 오르는 사다리
-	k.card(zc)
-	p.ladder(a - 19.0, top + 20.0, foot - 33.0, zc, 11.0, tint * 0.9)
-	k.uncard()
 	# 승강대. 기둥 안쪽을 타는 두 옆틀과, 깔판을 얹는 갈래, 그 밑의 보
 	k.card(z - 4.0)
 	for e in [[a + 9.6, a + 16.0], [b - 16.0, b - 9.6]]:
@@ -902,9 +898,10 @@ func roll_cage(x: float, foot: float, z: float, o: Dictionary = {}) -> void:
 
 # ── 발판 ──────────────────────────────────────────────────
 
-# 컨베이어를 건너다니며 손보는 발판. 구덩이 뒤에 선 두 기둥이 앞으로 팔을 뻗어 판을 든다. 뒤쪽에 바닥으로 내려가는 사다리가 있다.
-# x0~x1 은 판의 양 끝, y 는 밟는 윗면, foot 은 기둥이 선 바닥, at 은 기둥의 x 들, from 은 기둥의 앞면(z)이다. ladder 는 사다리의 x 다.
-func gantry(x0: float, x1: float, y: float, foot: float, at: Array, from: float, ladder: float) -> void:
+# 컨베이어를 건너다니며 손보는 발판. 구덩이 뒤에 선 두 기둥이 앞으로 팔을 뻗어 판을 든다.
+# x0~x1 은 판의 양 끝, y 는 밟는 윗면, foot 은 기둥이 선 바닥, at 은 기둥의 x 들, from 은 기둥의 앞면(z)이다.
+# 사다리는 달지 않는다. 요원은 사다리를 타지 못하는데, 발판 밑에 사다리가 서 있으면 타고 오를 수 있는 줄 안다.
+func gantry(x0: float, x1: float, y: float, foot: float, at: Array, from: float) -> void:
 	for e in at:
 		steel(Vector3(float(e), y + 4.0, from - 13.0), Vector3(float(e), foot - SOLE, from - 13.0), 11.0, 13.0, MACHINE * 1.1)
 		# 받침판은 기둥의 앞면을 경계로 둘로 나눈다. 한 장으로 담으면 기둥이 선 자리가 도려내진 판이 기둥의 발등에 겹쳐 그려진다
@@ -916,9 +913,6 @@ func gantry(x0: float, x1: float, y: float, foot: float, at: Array, from: float,
 		k.uncard()
 		p.plate(Vector3(float(e) - 13.0, y + 2.0, from - 28.0), Vector3(float(e) + 13.0, y + 4.4, from + 2.0), MACHINE * 0.8, 0.5)
 	arm_deck(x0, x1, y, at, from, from + 6.0, 84.0)
-	k.card(from - 4.0)
-	p.ladder(ladder, y - 34.0, foot - SOLE, from - 4.0, 9.0, MACHINE * 1.4)
-	k.uncard()
 
 # ── 출하 ──────────────────────────────────────────────────
 

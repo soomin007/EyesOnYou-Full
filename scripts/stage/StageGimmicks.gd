@@ -46,9 +46,8 @@ func _build_chase_hazard() -> void:
 	hz.setup(float(cfg.get("start_x", -300.0)), float(cfg.get("speed", 210.0)), float(cfg.get("max_gap", 700.0)), float(cfg.get("stop_x", INF)), str(cfg.get("axis", "x")), float(cfg.get("catchup", 340.0)))
 	_chase_hazard = hz
 
-# 구형 렌더 배웅 실루엣 · MapData "fake_watchers": [Vector2]. 잔류 탈출의 정체성(§3.2):
-# 옛 렌더러풍 병사 실루엣(DrawnWatcher · 2026-09-04 P3 B안 개편으로 FalseVeil에서 분리)이 길가에 서서
-# 플레이어를 겨눈 채 배웅한다. 콜리전 없음 · 쏘면 렌더가 찢겼다 재조립(2회면 흩어진다).
+# 배웅하는 병사. MapData "fake_watchers": [Vector2]. 잔류 탈출의 정체성(§3.2): 옛 VEIL 이 그려 넣은 병사(DrawnWatcher)가
+# 길가에 서서 요원을 겨눈 채 배웅한다. 판정이 없고, 쏘면 그림이 찢겼다가 다시 붙는다. 두 번 찢기면 흩어진다.
 func _build_fake_watchers() -> void:
 	var arr: Array = host._map_data.get("fake_watchers", [])
 	if arr.is_empty() or GameState.story_mode:
@@ -83,6 +82,7 @@ func _build_sweep_beam() -> void:
 	var niches: Array = host._map_data.get("cover_niches", [])
 	var s_half: float = float(host._map_data.get("niche_half", 90.0))
 	var beam := SweepBeam.new()
+	beam.foot = host.GROUND_Y
 	host.add_child(beam)
 	beam.setup(cfg, niches, s_half)
 	_sweep_beam_node = beam   # 중간 관문 beam 모드가 빔 위치를 읽는다(페이싱 §1)
@@ -129,9 +129,11 @@ func _on_searchlight_alert(ppos: Vector2) -> void:
 		_searchlight_line_shown = true
 		# "감시등" = 감시탑 탐조등·순찰로 경계등의 상위 일상어(맵 공용 콜아웃).
 		# 위압감 재작업(사용자 2026-08-17 "파밍용 졸개라 오히려 좋아") · 진압 경비 = 무보상 고지.
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("불빛에 걸렸습니다. 경비가 더 옵니다. 잡아도 얻는 게 없으니 불빛부터 피하십시오.", "불빛에 걸려서 경비가 더 와요. 잡아도 얻는 게 없으니까 불빛부터 피하세요."), 3.8)
+		host.subtitles.tell(VeilDialogue.banded("불빛에 걸렸습니다. 경비가 더 옵니다. 잡아도 얻는 게 없으니 불빛부터 피하십시오.", "불빛에 걸려서 경비가 더 와요. 잡아도 얻는 게 없으니까 불빛부터 피하세요."), 3.8, null, {"first": true, "topic": "light_caught"})
 	# 앞서 온 경비가 살아 있으면 더 보내지 않는다. 좁은 발판에서 방패 둘 사이에 끼면 빠져나갈 길이 없다.
-	if _searchlight_reinforced >= 2 or (is_instance_valid(_searchlight_guard) and _searchlight_guard.get("dead") != true):
+	# 한 방에 둘까지 오고, VEIL 이 등을 이어받으면(CutLight) 하나까지만 온다.
+	var most: int = 1 if host.get_tree().get_first_node_in_group("cut_light") != null else 2
+	if _searchlight_reinforced >= most or (is_instance_valid(_searchlight_guard) and _searchlight_guard.get("dead") != true):
 		return
 	_searchlight_reinforced += 1
 	# 증원 지점 · 플레이어보다 살짝 위의 넓은 발판(내려오며 압박 = 등반 저지 문법).

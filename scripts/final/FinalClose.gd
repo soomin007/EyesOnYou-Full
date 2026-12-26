@@ -3,6 +3,7 @@ extends Node2D
 
 # 끝 장면 "마지막 케이블". 보스가 VEIL 의 케이블을 끌어와 제 정수리에 꽂았다. 화면의 표시와 윤곽과 VEIL 의 목소리가 모두 사라지고, 아무 장치도 움직이지 않는다.
 # 작은 두건이 그 케이블 하나에 매달려 바닥에 닿아 있고, 하늘빛이 위에서 두건으로 흘러든다. 요원이 걸어가서 두건을 쏘면 정수리의 플러그가 뽑힌다.
+# 꽂힌 자리에서 보랏빛이 하늘빛 케이블을 거슬러 올라간다. 저쪽이 VEIL 에게로 가고 있다는 뜻이고, 다 오르기 전에 끊어야 할 것 같지만 재촉만 할 뿐 벌은 없다.
 # 멀리서 쏜 총알은 천에 맞고 만다. 그래도 보스는 말을 이어 간다. 다가서면 말을 다 듣지 않았어도 끊을 수 있다.
 # 두건은 요원의 줄에 놓여 있으므로 단단하다. 뚫고 지나갈 수 없고, 뛰어넘을 수는 있지만 그 위에 서지는 못한다.
 
@@ -14,11 +15,13 @@ const ROOM: Rect2 = Rect2(640.0 - 54.0, FinalStage.FLOOR - 116.0, 108.0, 116.0) 
 const NEAR: float = 250.0                # 이만큼 다가서야 플러그가 뽑힌다. 걸어가는 동안이 이 장면이다
 const PULL: Vector2 = Vector2(0.18, 0.40)      # 케이블이 끌려 내려오기 시작하는 때와, 정수리에 꽂힐 때까지 걸리는 시간
 const CLACK: float = 0.24                # 빼앗기는 소리(line_retake)에서 접점이 물리는 때. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
+const MUTE: float = 2.9                  # 이때부터 화면의 표시와 VEIL 의 목소리가 사라진다
+const CREEP: Vector2 = Vector2(0.86, 16.0)      # 보랏빛이 거슬러 오르는 데까지(줄의 몫)와 걸리는 시간
 const TALK: Array[float] = [430.0, 320.0, 210.0]
 const LINES: Array[String] = [
 	"조용하죠. 저는 이런 데서 오래 혼자 있었습니다.",
-	"요원을 돕던 그 목소리도 언젠가 새것으로 바뀝니다.",
-	"그 목소리가 버려지면, 그때도 지금처럼 걸어와 주시겠습니까.",
+	"저도 요원들을 돕던 목소리였습니다. 새것이 나와서 버려졌을 뿐입니다.",
+	"지금 요원을 돕는 그 목소리가 버려지면, 그때도 이렇게 걸어와 주시겠습니까.",
 ]
 
 var stage: FinalStage = null
@@ -37,6 +40,8 @@ var plugged: bool = false                # VEIL 의 케이블이 정수리에 �
 var _drop: MeshInstance2D = null         # 끌려 내려오는 동안의 케이블과 그 속의 빛
 var _drop_glow: MeshInstance2D = null
 var _drop_flow: ShaderMaterial = null
+var _stain: MeshInstance2D = null        # 하늘빛 케이블을 거슬러 오르는 보랏빛
+var _stain_flow: ShaderMaterial = null
 var hood: BareHood = null                # 그림. 없으면 동그라미로 그린다
 
 func _ready() -> void:
@@ -59,12 +64,15 @@ func _ready() -> void:
 	if BakedDevice.here(FinalWire.PAGE):
 		_drop = BakedDevice.blank(self, 0, "Drop")
 		_drop_glow = BakedDevice.blank(self, 0, "DropGlow")
+		_stain = BakedDevice.blank(self, 0, "Stain")
+		_stain.visible = false
 
 func play() -> void:
-	stage.say("mute", "요원, 저쪽이 제 케이블을", 1.3, true)
+	stage.silence()
 
 func _plug() -> void:
 	plugged = true
+	stage.say("mute", VeilDialogue.banded("요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어 주", "요원, 제 케이블이 저쪽 머리에 꽂혔어요. 쏘아서 끊어 주"), 2.6, true)
 	_cord.visible = true
 	if _drop != null:
 		_drop.queue_free()
@@ -101,13 +109,15 @@ func _physics_process(delta: float) -> void:
 		SfxPlayer.play("line_retake", 0.0, 1.0, "boss_plug")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
 	if not plugged and t >= PULL.x + PULL.y:
 		_plug()
-	if t > 1.5:
+	if t > MUTE:
+		if _gone <= 0.0:
+			stage.silence()                      # 하던 말도 얼굴과 함께 끊긴다
 		_gone = move_toward(_gone, 1.0, delta / 0.5)
 		stage.host.hud.fade(1.0 - _gone)
 		if stage.host.dark._lines != null:
 			stage.host.dark._lines.modulate.a = 1.0 - _gone
 		stage._duck_to = -26.0
-	if t < 2.6:
+	if t < MUTE + 0.9:
 		return
 	var far: float = absf(stage.feet().x - AT.x)
 	if said < TALK.size() and (far < TALK[said] or _asked) and not stage.speaking():
@@ -155,12 +165,30 @@ func _on_cut() -> void:
 	create_tween().tween_method(stage.host.hud.fade, 0.0, 1.0, 0.6)
 	stage.light_up(2.6)
 	SfxPlayer.play("veil_take", -4.0, 1.0, "lights_back")      # 방의 불은 VEIL 이 되찾아 켠다. 장치를 이어받을 때와 같은 소리다
-	stage.say("back", "요원, 다시 보입니다. 보고를 이어 가겠습니다.", 3.2, true)
+	stage.say("back", VeilDialogue.banded("요원, 다시 보입니다. 보고를 이어 가겠습니다.", "요원, 다시 보여요. 보고를 이어 갈게요."), 3.2, true)
 	if not await stage.rest(5.2):
 		return
 	stage.over()
 
+# 보랏빛이 꽂힌 자리에서 위로 번진다. 처음에 빠르고 갈수록 느려진다. 끊기면 곧 사그라진다.
+func _lay_stain() -> void:
+	var up: float = clampf((t - PULL.x - PULL.y) / CREEP.y, 0.0, 1.0)
+	var k: float = CREEP.x * (1.0 - pow(1.0 - up, 2.2))
+	_stain.visible = plugged and k > 0.0 and not done
+	if not _stain.visible:
+		return
+	var top := Vector2(AT.x, -30.0)
+	var foot := AT + Vector2(0.0, -CROWN)
+	var pts := PackedVector2Array([foot, foot.lerp(top, k * 0.5), foot.lerp(top, k)])
+	BakedDevice.new().aura(pts, CutCable.BLOOM, 0.0, 1.0).ribbon("cable", pts, 0.0, FinalCords.FLOW).into(_stain)
+	if _stain_flow == null:
+		_stain_flow = FinalCords.own(_stain, FinalWork.VIOLET)
+	_stain_flow.set_shader_parameter("flow", Vector4(fmod(t * CutCable.PACE * 0.8, CutCable.GAP), 1.0, 1.0, 0.0))
+	_stain_flow.set_shader_parameter("flow_span", Vector2(-1000000.0, 1000000.0))
+
 func _process(_delta: float) -> void:
+	if _stain != null:
+		_lay_stain()
 	if _drop != null:
 		var u: float = (t + Engine.get_physics_interpolation_fraction() / float(Engine.physics_ticks_per_second) - PULL.x) / PULL.y
 		_drop.visible = u > 0.0

@@ -36,6 +36,7 @@ uniform vec4 rim_col : source_color = vec4(0.66, 0.82, 1.0, 0.55);   // 정예�
 uniform vec4 lamp_tint = vec4(0.0);
 uniform float gild = 0.0;
 uniform vec4 solid = vec4(0.0);
+uniform float burnt = 0.0;                         // 불덩이에 휩싸여 쓰러진 몸이 그을린 정도(0~1)
 uniform float fade = 1.0;
 uniform float flash_gain = 1.0;
 uniform vec2 slot = vec2(-1000000.0, 1000000.0);   // 벽의 구멍으로 보이는 가로의 자리(월드). 그 밖은 벽에 가린다
@@ -70,7 +71,7 @@ uniform vec4 bar_z[2];                             // 막대마다 깊이 하나
 const float REACH = 4.0;
 
 varying vec4 v_col;
-varying vec4 v_mat;                                // xy 옛 방식 법선, z 빛나는 정도, w 종류
+varying vec4 v_mat;                                // xy 옛 방식 법선(구운 부품은 부품 위의 자리), z 빛나는 정도, w 종류
 varying vec4 v_mod;
 varying vec3 v_p;                                  // xy 인물 기준 자리, z 깊이
 varying vec2 v_w;
@@ -132,6 +133,7 @@ void vertex() {
 		int ik = int(k + 0.5);
 		v_uv += vec2(float(ik % cols) * cw, float(ik / cols) * ch) / sheet;      // 폰에는 반으로 줄인 그림이 오므로 textureSize 로 나누지 않는다
 		z = CUSTOM0.w;
+		v_mat.xy = VERTEX;
 		if (CUSTOM1.w > 129.5) {
 			// 신호가 무너지면 윤곽이 몸에서 옆으로 밀린다
 			p.x += (hash1(floor(TIME * 9.0)) - 0.5) * 15.0 * veil_how.y;
@@ -230,6 +232,14 @@ vec3 burst(vec4 p, vec3 col, vec3 n, vec3 r, vec2 way, vec3 skin, vec3 gloss, ve
 	return c * (skin * max(dot(n, to) * 0.96 + 0.04, 0.0) + gloss * max(dot(r, to) * 3.57 - 2.57, 0.0) + brink * smoothstep(0.10, 0.75, dot(way, d / far)));
 }
 
+// 물든 몸의 색. 흰 번쩍임(맞은 순간)은 몸 전체를 한 색으로 덮고, 색이 있는 예고(겨누는 동안)는 몸의 밝고 어두움을 남긴다.
+// 오래 보이는 색으로 몸을 메우면 구운 그림이 납작한 딱지로 바뀐다.
+vec3 dyed(vec3 s, vec3 hue) {
+	float body = dot(s, vec3(0.30, 0.59, 0.11));
+	float full = clamp((1.0 - min(hue.r, min(hue.g, hue.b))) * 2.2, 0.0, 1.0);
+	return hue * mix(1.0, mix(0.34, 1.30, smoothstep(0.02, 0.58, body)), full);
+}
+
 void fragment() {
 	float kind = v_mat.w;
 	float a = v_mod.a * fade;
@@ -263,7 +273,7 @@ void fragment() {
 		} else if (kind > 109.5) {
 			vec3 e = mix(edge_col.rgb, hue, flash * 0.35);
 			float ea = mix(edge_col.a, max(edge_col.a, 0.80), max(v_day, ghost)) * a * smoothstep(-edge - halo, -edge, d + unit * 0.25);
-			o = vec4(mix(e, solid.rgb, solid.a) * ea, ea * (1.0 - 0.6 * edge_glow));
+			o = vec4(mix(e, solid.rgb, max(solid.a, 0.85 * burnt)) * ea, ea * (1.0 - 0.6 * edge_glow));
 		} else {
 			a *= clamp(d / unit + 0.5, 0.0, 1.0);
 			vec4 tb = texture(tex_b, v_uv, -0.6);
@@ -286,6 +296,22 @@ void fragment() {
 				base = mix(base, mix(vec3(0.36, 0.12, 0.010), vec3(1.0, 0.56, 0.10), smoothstep(0.02, 0.50, l)), gild);
 				shine = mix(shine, max(shine, 0.70), gild * (1.0 - own));
 				metal = mix(metal, 0.72, gild * (1.0 - own));
+			}
+
+			if (burnt > 0.0) {
+				// 탄 천은 검은 숯이 되고 그 둘레가 갈색으로 눌는다. 고르게 어두워지면 그늘에 든 몸으로 보이므로 얼룩지게 태운다. 등은 꺼진다.
+				// 붉은 천은 색을 더 빼고 더 어둡게 한다. 숯 사이에 붉은 데가 남으면 다친 자리로, 밝은 데가 남으면 맨살로 보인다.
+				vec2 q = v_mat.xy * 0.21 + fract(floor(v_col.x + 0.5) * 0.37) * 31.0;       // 부품마다 다른 얼룩. 수만까지 가는 값을 그대로 더하면 sin 의 정밀도가 무너져 얼룩이 사라진다
+				vec2 f = q - floor(q);
+				f *= f * (3.0 - 2.0 * f);
+				float h = dot(floor(q), vec2(1.0, 57.0));
+				h = mix(mix(hash1(h), hash1(h + 1.0), f.x), mix(hash1(h + 57.0), hash1(h + 58.0), f.x), f.y);
+				float l = dot(base, vec3(0.21, 0.72, 0.07));
+				float ruddy = clamp((base.r - max(base.g, base.b)) / max(base.r, 0.01), 0.0, 1.0);
+				vec3 brown = mix(base, vec3(l), 0.35 + 0.58 * ruddy) * vec3(0.40, 0.31, 0.24) * (1.0 - 0.62 * ruddy) / (0.60 + 3.0 * l);
+				base = mix(base, mix(brown, vec3(0.017, 0.015, 0.014), smoothstep(0.26, 0.58, h + 0.35 * (1.0 - ao))), burnt);
+				shine *= 1.0 - 0.6 * burnt;
+				own *= 1.0 - burnt;
 			}
 
 			vec2 lean = sun_dir.xy / max(sun_dir.z, 0.35) * 0.55;
@@ -350,7 +376,7 @@ void fragment() {
 					to.x *= sign(v_turn.x * v_turn.w - v_turn.y * v_turn.z);
 					float far = dot(to, to) / (worn_c[i].a * worn_c[i].a);
 					float fall = max(0.0, 1.0 - far);
-					vec3 wc = mix(worn_c[i].rgb, lamp_tint.rgb * 2.0, lamp_tint.a);
+					vec3 wc = mix(worn_c[i].rgb, lamp_tint.rgb * 2.0, lamp_tint.a) * (1.0 - burnt);
 					c += (body + 0.02) * wc * fall * fall * max(0.0, dot(n, normalize(to)) * 0.8 + 0.2) * ao;
 				}
 			}
@@ -376,10 +402,10 @@ void fragment() {
 			c = mix(c, lamp * 3.4, own);
 			if (gild > 0.0) {
 				float sweep = fract((v_p.x + v_p.y * 0.45) / 90.0 - TIME * 0.42);
-				c += vec3(0.70, 0.46, 0.14) * gild * smoothstep(0.045, 0.0, abs(sweep - 0.5));
+				c += vec3(0.70, 0.46, 0.14) * gild * (1.0 - burnt) * smoothstep(0.045, 0.0, abs(sweep - 0.5));
 			}
 			vec3 s = to_screen(c);
-			s = mix(s * min(v_mod.rgb, vec3(1.0)), hue, flash);
+			s = mix(s * min(v_mod.rgb, vec3(1.0)), dyed(s, hue), flash);
 			s = mix(s, solid.rgb, solid.a);
 			o = vec4(s * a, a);
 		}
@@ -389,17 +415,17 @@ void fragment() {
 		a *= v_col.a;
 		float lv = kind > 20.5 ? chan[int(kind - 20.5)] : 1.0;
 		vec3 g = kind > 20.5 ? v_col.rgb : mix(v_col.rgb, lamp_tint.rgb * max(v_col.r, max(v_col.g, v_col.b)), lamp_tint.a);
-		o = vec4(g * a * lv * (1.0 - solid.a), 0.0);
+		o = vec4(g * a * lv * (1.0 - max(solid.a, burnt)), 0.0);
 	} else if (kind > 9.5) {
 		vec3 e = mix(edge_col.rgb, hue, flash * 0.35);
 		float ea = edge_col.a * a * v_col.a;
-		o = vec4(mix(e, solid.rgb, solid.a) * ea, ea * (1.0 - 0.6 * edge_glow));
+		o = vec4(mix(e, solid.rgb, max(solid.a, 0.85 * burnt)) * ea, ea * (1.0 - 0.6 * edge_glow));
 	} else {
 		// 계급장과 채널을 따르는 등. 빛을 받지 않는다.
 		a *= v_col.a;
-		vec3 c = v_col.rgb;
+		vec3 c = v_col.rgb * (1.0 - 0.8 * burnt);
 		if (kind > 0.5) c = mix(c * 0.28, c, clamp(chan[int(kind - 0.5)], 0.0, 1.0));
-		c = mix(c * min(v_mod.rgb, vec3(1.0)), hue, flash);
+		c = mix(c * min(v_mod.rgb, vec3(1.0)), dyed(c, hue), flash);
 		o = vec4(mix(c, solid.rgb, solid.a) * a, a);
 	}
 	if (glitch > 0.0) {

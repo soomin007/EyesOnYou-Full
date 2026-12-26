@@ -4,14 +4,14 @@ extends Area2D
 # 발판(pressure plate) 인터랙션. 플레이어가 위에 올라서면 stepped(plate_id)을 emit.
 # - one_shot=true(기본)면 한 번만 트리거된 뒤 잠김.
 # - require_armed=true면 armed=true가 될 때까지는 step 무시 (예: 레버를 먼저 당겨야 활성).
-# - LeverInteractable과 같은 시각 톤(헛광 + ARCTURUS 청색 hint)을 따름.
+# - 켜졌을 때의 색은 LeverInteractable 과 같은 노랑이다.
 
 signal stepped(plate_id: String)
 
 @export var plate_id: String = ""
 @export var one_shot: bool = true
 @export var require_armed: bool = false
-@export var hint_color: Color = Color(0.55, 0.85, 0.95)
+@export var hint_color: Color = DeviceArt.AMBER
 # 발판 외형 · 폭/두께. 베이스 사이즈에 맞춰 visual + collision 둘 다 조절.
 @export var plate_width: float = 60.0
 @export var plate_thickness: float = 8.0

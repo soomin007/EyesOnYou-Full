@@ -501,11 +501,13 @@ func lift_gate(x: float, sill: float, gap: float, z: float, o: Dictionary = {}) 
 	k.uncard()
 	return Rect2(a, top, GATE.x * 2.0, GATE.y) if open else Rect2()
 
-# 멈춰 선 승강기 카. 지붕이 밟는 자리이고 앞뒤의 문이 열려 속이 보인다. 천장등 하나가 아직 켜져 있다. 매단 줄은 지붕의 뒤쪽 보에서 위로 간다.
+# 멈춰 선 승강기 카. 지붕이 밟는 자리다. 문은 다 닫히지 못하고 gap 만큼 벌어져 있고, 그 틈으로 불 꺼진 속이 보인다. 매단 줄은 지붕의 뒤쪽 보에서 위로 간다.
+# 문이 활짝 열린 환한 칸으로 두면 타고 나가는 출구로 보인다. 속의 등은 power 로 켜고, 0 이면 꺼진 등이다.
 # x0 x1 은 지붕의 양 끝이고 몸통은 eave 만큼 안에 있다. roof_ 는 지붕의 윗면, low 는 바닥의 아랫면, up 은 줄이 올라가는 높이, see 는 보이는 쪽 옆면("l" 이나 "r")이다.
-func lift_car(x0: float, x1: float, roof_: float, low: float, z0: float, z1: float, up: float, see: String, power: float, group: int, eave: float = 15.0) -> void:
+func lift_car(x0: float, x1: float, roof_: float, low: float, z0: float, z1: float, up: float, see: String, power: float, group: int, gap: float = 26.0, eave: float = 15.0) -> void:
 	var a: float = x0 + eave
 	var b: float = x1 - eave
+	var mid: float = (x0 + x1) * 0.5
 	k.mass(Vector3(x0, roof_, z0), Vector3(x1, roof_ + 13.0, z1), {"sides": "tb" + see})
 	k.block(Vector3(x0, roof_, z0), Vector3(x1, roof_ + 13.0, z1 - 1.0), Kit.M.PAINT, hull(1.9, {"seed": 91}))
 	lip(x0 + 1.0, x1 - 1.0, roof_, 3.6, z1)
@@ -520,9 +522,14 @@ func lift_car(x0: float, x1: float, roof_: float, low: float, z0: float, z1: flo
 	k.close()
 	for e in [[a, a + 8.0], [b - 8.0, b]]:      # 옆벽
 		k.solid(Vector3(float(e[0]), roof_ + 13.0, z0), Vector3(float(e[1]), low - 13.0, z1 - 8.0), Kit.M.PAINT, hull(2.0, {"seed": 93}), {"sides": "lr"})
-	k.card(z1 - 8.0)      # 앞쪽 문. 두 짝이 양옆으로 접혀 들어갔다
-	for e in [[a, a + 13.0], [b - 13.0, b]]:
-		k.block(Vector3(float(e[0]), roof_ + 22.0, z1 - 14.0), Vector3(float(e[1]), low - 12.0, z1 - 8.0), Kit.M.PAINT, hull(1.7, {"seed": 96}))
+	k.card(z1 - 8.0)      # 앞쪽 문 두 짝. 오른쪽 짝은 레일에서 빠져 조금 기울었다
+	for e in [[a, mid - gap * 0.5, 0.0], [mid + gap * 0.5, b, -1.1]]:
+		var c := Vector3((float(e[0]) + float(e[1])) * 0.5, (roof_ + low + 10.0) * 0.5, z1 - 11.0)
+		var half := Vector2((float(e[1]) - float(e[0])) * 0.5, (low - roof_ - 34.0) * 0.5)
+		var turn := Vector3(0.0, 0.0, float(e[2]))
+		k.put(Kit.S.BOX, c, Vector3(half.x, half.y, 3.0), Kit.M.PAINT, hull(1.25, {"seed": 96, "rot": turn}))
+		for q in [[-0.5, 0.42], [0.47, 0.40]]:      # 문짝에 눌러 새긴 판
+			k.put(Kit.S.BOX, c + Vector3(0.0, half.y * float(q[0]), 3.0), Vector3(half.x - 6.0, half.y * float(q[1]), 0.8), Kit.M.PAINT, hull(1.05, {"r": 1.6, "seed": 98, "rot": turn}))
 	k.block(Vector3(a, roof_ + 13.0, z1 - 14.0), Vector3(b, roof_ + 25.0, z1 - 7.0), Kit.M.PAINT, hull(1.7, {"seed": 97}))
 	k.uncard()
 	k.card(z0 + 3.0)      # 조작반
@@ -537,7 +544,6 @@ func lift_car(x0: float, x1: float, roof_: float, low: float, z0: float, z1: flo
 	for e in [a - 7.0, b + 7.0]:
 		p.beam(Vector3(float(e), low + 8.0, zc), Vector3(float(e), roof_ - 20.0, zc), 6.0, 5.0, HULL * 1.5, 0.6, 0.0, 1.4, 1.8)
 	p.beam(Vector3(a - 14.0, roof_ - 18.0, zc), Vector3(b + 14.0, roof_ - 18.0, zc), 8.0, 6.0, HULL * 1.6, 0.6, 90.0, 1.4, 1.8)
-	var mid: float = (x0 + x1) * 0.5
 	for i in 4:
 		var rx: float = mid + (float(i) - 1.5) * 11.0
 		p.rope(Vector3(rx, up, zc), Vector3(rx, roof_ - 26.0, zc), 1.7, Parts.BARE * 0.34)
@@ -547,7 +553,7 @@ func lift_car(x0: float, x1: float, roof_: float, low: float, z0: float, z1: flo
 		k.card(z0 + 74.0)
 		var keep: int = k.kind
 		k.kind = Kit.LENS
-		k.block(Vector3(mid - 34.0, roof_ + 13.0, z0 + 54.0), Vector3(mid + 34.0, roof_ + 17.0, z0 + 74.0), Kit.M.LAMP, {"tint": Color(0.93, 0.95, 1.0), "b": Vector4(6.0, 0.0, 0.0, 0.0)})
+		k.block(Vector3(mid - 34.0, roof_ + 13.0, z0 + 54.0), Vector3(mid + 34.0, roof_ + 17.0, z0 + 74.0), Kit.M.LAMP, {"tint": Color(0.93, 0.95, 1.0), "b": Vector4(minf(power * 0.06, 6.0), 0.0, 0.0, 0.0)})
 		k.kind = keep
 		k.uncard()
 		k.rect_light(Vector3(mid, roof_ + 18.0, z0 + 64.0), Vector3(32.0, 0.0, 0.0), Vector3(0.0, 0.0, 9.0), Vector3(0.0, 1.0, 0.0), CORE, power, 62.0, 88.0, group)

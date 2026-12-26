@@ -85,6 +85,9 @@ var _steps: Flight = null              # 계단 위에서 쓰러졌으면 그 �
 var _tilt: float = 0.0
 var _basis: Transform2D = Transform2D.IDENTITY      # 눕기 전의 방향과 크기. 좌우로 뒤집힌 그림은 rotation 만 바꿔서는 바로 돌지 않는다
 var _fell_forward: bool = false        # 등 뒤에서 맞으면 앞으로 넘어진다
+var _burnt: bool = false               # 불덩이에 휩싸여 쓰러졌는가. 몸이 그을리고 가는 연기가 잠깐 오른다
+var _wisps: int = 0                    # 지금까지 피어오른 연기의 수
+var _smoke_in: Node = null             # 그 연기가 떠 있을 무대. 몸은 움직이는 발판에 실려 갈 수 있어 따로 적어 둔다
 var thud: String = "body_fall"         # 바닥에 닿을 때 나는 소리
 var thud_at: float = 0.34              # 선 채로 쓰러지면 이만큼 뒤에 몸이 바닥에 닿는다. 떨어지는 중이면 닿는 순간이다
 var _thudded: bool = false
@@ -476,6 +479,7 @@ func _on_killed(_at: Vector2) -> void:
 	var stage: Node = host.get_parent()
 	if stage == null:
 		return
+	_smoke_in = stage
 	var v: Vector2 = vel()
 	var at: Vector2 = global_position
 	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
@@ -516,8 +520,24 @@ func _on_killed(_at: Vector2) -> void:
 	hide_bone(AURA)
 	_fell_forward = away * side > 0.0
 	_basis = Transform2D(keep.x, keep.y, Vector2.ZERO)
+	_feel_fire.call_deferred()         # 불덩이는 이 신호를 함께 받는 무대가 그린다. 다 그려진 뒤에 묻는다
 
 const LIE_TIME: float = 1.5
+const WISPS: Array[float] = [0.30, 0.42, 0.56, 0.70, 0.86, 1.02]      # 쓰러지기 시작한 뒤 연기가 피어오르는 때
+
+# 불이 없던 죽음에는 그을음을 입히지 않는다. 어두운 방에서 총이나 손에 쓰러진 적이 그렇다. 열차에 치인 몸은 불에서 곧바로 튕겨 나간다.
+func _feel_fire() -> void:
+	_burnt = flung == null and Fx.in_fire(global_position + Vector2(0.0, middle))
+
+# 그을린 몸에서 오르는 연기. 가슴과 허리(기계는 몸통)에서 번갈아 가늘게 오른다.
+func _smoulder() -> void:
+	mat.set_shader_parameter("burnt", (0.7 if stay else 1.0) * smoothstep(0.0, 0.10, _dying))      # 어두운 방에서는 새까맣게 태우면 몸이 어디 있는지 보이지 않는다
+	if _wisps < WISPS.size() and _dying >= WISPS[_wisps]:
+		var from: Vector2 = tip(CHEST, Vector2(0.0, middle * 0.4)) if _wisps % 2 == 0 else tip(HIP, Vector2.ZERO)
+		var r: Vector4 = _root()
+		var at: Vector2 = global_transform * Vector2(from.x * r.x + r.z, from.y * r.y + r.w)
+		Fx.steam_puff(_smoke_in, at, Vector2(0.10 - 0.16 * float(_wisps % 2), -1.0).normalized(), 0.46, Color(0.36, 0.35, 0.36, 0.55))
+		_wisps += 1
 
 func _advance_dying(delta: float) -> void:
 	_dying += delta
@@ -548,7 +568,11 @@ func _advance_dying(delta: float) -> void:
 		_set_aside(move_toward(aside, 0.0, delta * 60.0))
 	flush()
 	# 쓰러진 몸은 어두워지며 빛을 잃고 사라진다.
-	mat.set_shader_parameter("solid", Color(0.05, 0.06, 0.08, (0.22 if stay else 0.55) * smoothstep(0.15, 0.7, _dying)))
+	var dim: float = (0.22 if stay else 0.55) * smoothstep(0.15, 0.7, _dying)
+	if _burnt:
+		_smoulder()
+		dim = 0.20 * smoothstep(0.15, 0.7, _dying) if baked != "" else 0.74 * smoothstep(0.0, 0.2, _dying)      # 옛 그림에는 그을음이 없어 어둡게만 한다
+	mat.set_shader_parameter("solid", Color(0.05, 0.06, 0.08, dim))
 	if stay:
 		set_process(_dying < LIE_TIME or global_position.y < _floor)
 		return

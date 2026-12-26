@@ -226,20 +226,20 @@ func _decks() -> void:
 	var at: Array[Vector3] = c.decks(map)
 	c.rolling(at[0].x, at[0].y, at[0].z, gy, -84.0, 6.4, -1.0)
 	# 첫 통로 어귀의 점검 탑. 두 층의 발판이 기둥을 나누어 쓴다
-	c.gantry(at[1].x, at[1].y, at[1].z, gy, [1014.0, 1146.0], -92.0, 1002.0)
-	c.gantry(at[2].x, at[2].y, at[2].z, gy, [1146.0, 1222.0], -92.0, 1184.0)
-	c.gantry(at[3].x, at[3].y, at[3].z, gy, [1452.0, 1548.0], -92.0, 1500.0)
+	c.gantry(at[1].x, at[1].y, at[1].z, gy, [1014.0, 1146.0], -92.0)
+	c.gantry(at[2].x, at[2].y, at[2].z, gy, [1146.0, 1222.0], -92.0)
+	c.gantry(at[3].x, at[3].y, at[3].z, gy, [1452.0, 1548.0], -92.0)
 	# 크레인의 승강대에 달린 발판
 	c.arm_deck(at[4].x, at[4].y, at[4].z, [1822.0, 1898.0], -168.0, -80.0, 40.0)
-	c.gantry(at[5].x, at[5].y, at[5].z, gy, [1996.0, 2124.0], -92.0, 2104.0)
-	c.gantry(at[6].x, at[6].y, at[6].z, gy, [2476.0, 2644.0], -92.0, 2496.0)
+	c.gantry(at[5].x, at[5].y, at[5].z, gy, [1996.0, 2124.0], -92.0)
+	c.gantry(at[6].x, at[6].y, at[6].z, gy, [2476.0, 2644.0], -92.0)
 	for i in [7, 8]:
-		c.gantry(at[i].x, at[i].y, at[i].z, gy, [at[i].x + 24.0, at[i].y - 24.0], -92.0, at[i].y - 44.0)
+		c.gantry(at[i].x, at[i].y, at[i].z, gy, [at[i].x + 24.0, at[i].y - 24.0], -92.0)
 	c.hung(at[9].x, at[9].y, at[9].z, UP, [at[9].x + 24.0, at[9].y - 24.0])
 	# 저격수가 선 탑
-	c.gantry(at[10].x, at[10].y, at[10].z, gy, [3256.0, 3344.0], -92.0, 3300.0)
-	c.gantry(at[11].x, at[11].y, at[11].z, gy, [3210.0, 3256.0], -92.0, 3226.0)
-	c.gantry(at[12].x, at[12].y, at[12].z, gy, [3684.0, 3836.0], -92.0, 3818.0)
+	c.gantry(at[10].x, at[10].y, at[10].z, gy, [3256.0, 3344.0], -92.0)
+	c.gantry(at[11].x, at[11].y, at[11].z, gy, [3210.0, 3256.0], -92.0)
+	c.gantry(at[12].x, at[12].y, at[12].z, gy, [3684.0, 3836.0], -92.0)
 	c.hung(at[13].x, at[13].y, at[13].z, UP, [at[13].x + 22.0, at[13].y - 22.0])
 	c.sleeves(at[13].z, UP, [at[13].x + 22.0, at[13].y - 22.0])      # 뒤가 어두운 마지막 통로라 봉이 묻힌다
 

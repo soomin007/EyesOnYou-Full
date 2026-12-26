@@ -8,7 +8,7 @@ extends Node
 #   POSE_OUT   그림을 둘 폴더
 # takes 의 한 줄
 #   {"tag": "slam", "put": [640, 596], "do": [["L", "slam", [1.0]], ["R", "=back", 0]], "shots": [10, 20, 30]}
-#   put 은 요원을 세울 자리, do 는 부를 것이다(L 왼손, R 오른손, H 머리, V 머리의 그림, B 맨몸, C 끝 장면, S 무대, K 단단한 요원). "=" 으로 시작하면 값을 넣는다.
+#   put 은 요원을 세울 자리, do 는 부를 것이다(L 왼손, R 오른손, H 머리, V 머리의 그림, B 맨몸, C 끝 장면, S 무대, K 단단한 요원, "@steam" 처럼 적으면 장치). "=" 으로 시작하면 값을 넣는다.
 #   shots 는 그 뒤로 몇 번째 물리 걸음에서 찍을지다. 다음 줄은 앞줄의 상태를 이어받는다. "home" 이 참이면 두 손을 쉬는 자리로 돌려놓고 시작한다
 #   "meter": true 를 더하면 그 자리에서 그리는 값을 재어 적는다. 보스를 켠 줄과 끈 줄(["H", "hide", []] 처럼)을 견주면 보스의 몫이 나온다
 
@@ -23,7 +23,7 @@ func _ready() -> void:
 	_go.call_deferred()
 
 func _s() -> FinalStage:
-	return _stage.decoy as FinalStage
+	return _stage.hall as FinalStage
 
 func _go() -> void:
 	var job: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("POSE_JOB")))
@@ -31,7 +31,7 @@ func _go() -> void:
 		OrientationGuard.set("_touch_cached", 1)
 	seed(7)
 	GameState.bot_headless = true
-	FinalRun.start(int(job.get("chapter", 0)))
+	FinalRun.arm(int(job.get("chapter", 0)), FinalTrial.BUILD, int(job.get("held", 0)))
 	FinalRun.tries = 1
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
 	add_child(_stage)
@@ -69,7 +69,7 @@ func _who(s: String) -> Object:
 			return _s().close
 		"K":
 			return _s().agent()
-	return _s()
+	return _s().work_of(s.substr(1)) if s.begins_with("@") else _s()
 
 static func _read(v: Variant) -> Variant:
 	if v is Array:

@@ -23,6 +23,8 @@ static func _warehouse_dock() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(1500, 290), "wake": 930.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 200.0},   # 하역 단
 			{"pos": Vector2(1240, 450), "w": 180.0},
@@ -52,7 +54,6 @@ static func _warehouse_dock() -> Dictionary:
 			{"x1": 1750.0, "x2": 2450.0, "dir": 1, "speed": 120.0},
 		],
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "컨베이어가 아직 돕니다. 벨트가 가는 쪽으로 뛰면 빠르고, 거슬러 뛰면 느립니다. 발밑 화살표를 보십시오.", "dur": 4.0},
 		],
 	}
 
@@ -117,7 +118,6 @@ static func _warehouse_racks() -> Dictionary:
 			{"x1": 3600.0, "x2": 4300.0, "dir": -1, "speed": 140.0},
 		],
 		"route_lines": [
-			{"x": 1550.0, "who": "veil", "text": "여기부터는 벨트가 거꾸로 흐릅니다. 버티고 서서 쏠 자리를 먼저 잡으십시오.", "dur": 3.5},
 		],
 	}
 
@@ -164,7 +164,7 @@ static func _warehouse_shipping() -> Dictionary:
 		"route_lines": [
 			# own_hint로 공통 게이트 힌트를 껐으므로, 거기에만 있던 "노란 선" 시각 안내를 이 줄이 흡수.
 			# "검수 인원" → "경비": 구역 라벨("남은 경비 N")과 호칭 통일(무맥락 검수 FAIL① 수정, 2026-08-24).
-			{"x": 1250.0, "who": "veil", "text": "출하 게이트 앞에 경비가 몰려 있습니다. 노란 선 안쪽만 정리하면 문이 열립니다.", "dur": 3.6},
+			{"x": 1250.0, "about": "line", "who": "veil", "text": "출하 게이트 앞에 경비가 몰려 있습니다. 노란 선 안쪽만 정리하면 문이 열립니다.", "dur": 3.6, "hint": 5.0},
 		],
 	}
 
@@ -241,7 +241,6 @@ static func _freight_relay() -> Dictionary:
 			{"from": Vector2(2400, 520), "to": Vector2(2680, 520), "w": 170.0, "cycle": 5.0, "phase": 0.3},
 		],
 		"route_lines": [
-			{"x": 500.0, "who": "veil", "text": "여기부터는 리프트를 공중에서 갈아탑니다. 다음 리프트가 들어올 때를 보고 건너뛰십시오.", "dur": 3.8},
 		],
 		# 묻는 것: 갈아타며 저격수를 먼저 끊을 것인가. 거치대의 저격수는 갈아타는 자리(700~1950)를 겨누고,
 		# 마지막 승강대를 기다리는 자리에는 건너편 유탄병의 유탄이 떨어진다.
@@ -286,7 +285,6 @@ static func _freight_gantry() -> Dictionary:
 			{"from": Vector2(2050, 510), "to": Vector2(2560, 510), "w": 170.0, "cycle": 5.0, "phase": 0.15},
 		],
 		"route_lines": [
-			{"x": 400.0, "who": "veil", "text": "마지막 구간입니다. 리프트 세 대를 이어 타야 합니다. 저격수가 갈아타는 순간을 노리니 조준선부터 보십시오.", "dur": 4.0},
 		],
 		# 묻는 것: 두 조준선 사이에서 언제 뛸 것인가. 첫 섬은 비워 둔다. 승강대를 기다리며 조준선이 도는 때를 재는 자리다.
 		"enemies": {

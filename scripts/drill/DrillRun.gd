@@ -24,8 +24,8 @@ static var hurt: int = 0
 
 # 처음부터 다시 시작한다. 방을 여는 것은 부르는 쪽이 한다. 재는 도구(tools/DrillPlay.gd)도 이것을 부른다.
 static func start(from: int = 0) -> void:
-	StageDecoy.on = true
-	StageDecoy.song = "confront"
+	StageHall.on = true
+	StageHall.song = "confront"
 	MapData.dress = DrillRooms.dress
 	told = {}
 	falls = 0
@@ -36,8 +36,7 @@ static func start(from: int = 0) -> void:
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
-	GameState.veilsight_intro_shown = true
-	GameState.veilsight_tag_shown = true
+	GameState.learn("marks")
 	for id: String in ["dash", "double_jump", "fire_boost"]:
 		GameState.add_skill(id)
 	GameState.player_max_hp = HEARTS
@@ -55,7 +54,7 @@ static func enter(room: int) -> void:
 static func open() -> void:
 	want = ""
 	var r: Dictionary = DrillRooms.ROOMS[at]
-	StageDecoy.play = str(r["play"])
+	StageHall.play = str(r["play"])
 	GameState.current_stage = int(r["stage"])
 	GameState.record_route_choice({"id": str(r["route"]), "tags": [], "risk": 1}, "")
 	GameState.current_segment = int(r["seg"])
@@ -69,7 +68,7 @@ static func plates_at(left: int) -> int:
 	return clampi(ceili(float(left - CORE) / float(CELL)), 0, PLATES)
 
 static func close() -> void:
-	StageDecoy.on = false
-	StageDecoy.song = ""
-	StageDecoy.play = StageDecoy.PLAY
+	StageHall.on = false
+	StageHall.song = ""
+	StageHall.play = StageHall.PLAY
 	MapData.dress = Callable()

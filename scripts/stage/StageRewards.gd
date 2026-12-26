@@ -19,7 +19,7 @@ func _reward_shiny_kill(pos: Vector2) -> void:
 	# 폰 경로 · 키보드 없는 기기에서도 코나미 대신 황금 3처치로 숨은 색 잠금 해제.
 	if GameState.shiny_kills >= 3 and not GameState.alt_skin_unlocked:
 		GameState.alt_skin_unlocked = true
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("황금색 경비를 세 번째 잡으셨습니다. 장비 색을 하나 열어 드리겠습니다.", "황금색 경비만 벌써 세 번째네요. 장비 색 하나 열어 드릴게요."), 3.0)
+		host.subtitles.tell(VeilDialogue.banded("황금색 경비를 세 번째 잡으셨습니다. 장비 색을 하나 열어 드리겠습니다.", "황금색 경비만 벌써 세 번째네요. 장비 색 하나 열어 드릴게요."), 3.0)
 	GameState.save_settings()
 	SfxPlayer.play_at("bestiary_first_seen", pos)
 
@@ -30,6 +30,7 @@ func _put_orb(script: GDScript, pos: Vector2, tint: Color = Fx.XP_GREEN, half: f
 	if script == EXP_ORB:
 		orb.set("tint", tint)
 		orb.set("half", half)
+	(orb as Node2D).position = pos      # 트리에 넣기 전에 놓아야 구슬마다 다른 때에 반짝인다(_ready 가 자리를 본다)
 	host.add_child(orb)
 	orb.global_position = pos
 	orb.reset_physics_interpolation()

@@ -145,7 +145,7 @@ func _hall() -> void:
 		var c: float = (float(e[0]) + float(e[1])) * 0.5      # 통로 어귀의 등. 랙 묶음의 모서리가 빛의 양옆을 자르고, 유리의 살이 바닥에 그림자를 놓는다
 		k.rect_light(Vector3(c, 224.0, FRONT - 130.0), Vector3(22.0, 0.0, 0.0), Vector3(0.0, 0.0, 8.0), Vector3(0.0, 0.676, 0.737).normalized(), DataParts.ICE, 1050.0 * float(e[3]), 12.0, 27.0, G.FAN)
 	for e in DIM:
-		w.canyon(float(e[0]), float(e[1]), GROUND, TIERS, FRONT, float(e[2]), [], G.AISLE, {"end": [2.6, 5.0], "few": 0.18})
+		w.canyon(float(e[0]), float(e[1]), GROUND, TIERS, FRONT, float(e[2]), [], G.AISLE, {"end": [2.6, 5.0]})
 	# 유리와 랙 사이를 가로지르는 바닥과 그 위의 케이블 선반
 	k.solid(Vector3(180.0, GROUND, FRONT - 2.0), Vector3(4640.0, GROUND + 8.0, BACK - 40.0), Kit.M.TILE, {"tint": Color(0.150, 0.170, 0.216), "b": Vector4(38.0, 38.0, 0.25, -0.5), "r": 0.0, "takes": true, "seed": 72}, {"sides": "t", "look": "floor"})
 	# 홀의 먼 벽. 랙의 머리 위로만 보인다
@@ -173,22 +173,23 @@ func _trunk() -> void:
 # ── 창과 창 사이의 벽 ────────────────────────────────────────
 
 func _piers() -> void:
-	k.letters("name", Vector3(140.0, 250.0, BACK), 34.0, Kit.F.WALL, Color(0.46, 0.51, 0.63), 1.0)
-	k.letters("core_way", Vector3(140.0, 296.0, BACK), 21.0, Kit.F.WALL, Color(0.42, 0.46, 0.57), 1.0)
+	k.letters("name", Vector3(140.0, 250.0, BACK), 34.0, Kit.F.WALL, DataParts.SIGN, 1.0)
+	k.letters("core_way", Vector3(140.0, 293.0, BACK), 24.0, Kit.F.WALL, DataParts.SIGN * 0.9, 1.0)
+	w.sign_lamp(140.0, 220.0, 72.0, BACK, 7.0, G.LAMP)
 	w.steel_door(DOOR.position.x, DOOR.end.x, DOOR.position.y, DOOR.end.y, BACK)
 	w.wall_screen(Vector3(1916.0, 418.0, BACK), 22.0, 15.0, 0.9, G.READ)      # 숨은 레버 옆의 단말
-	k.letters("zone", Vector3(3004.0, 262.0, BACK), 40.0, Kit.F.WALL, Color(0.46, 0.51, 0.63), 1.0)
+	k.letters("zone", Vector3(2898.0, 262.0, BACK), 40.0, Kit.F.WALL, DataParts.SIGN, 1.0)      # 벽을 타는 가닥과 매단 발판 사이의 빈 벽
 	w.counter(2856.0, 3040.0, 566.0, GROUND, -96.0, -142.0, [2940.0])      # 관리대. 두 화면 가운데 하나만 살아 있다
 	w.reader(Vector3(2900.0, 566.0, -128.0), 0.9, G.READ)
 	w.reader(Vector3(2984.0, 566.0, -128.0), 0.0, G.READ)
 	w.stool(2922.0, GROUND, -74.0)
-	k.letters("core", Vector3(4716.0, 292.0, -16.0), 42.0, Kit.F.WALL, Color(0.46, 0.51, 0.63), 1.0)
+	k.letters("core", Vector3(4716.0, 292.0, -16.0), 42.0, Kit.F.WALL, DataParts.SIGN * 0.8, 1.0)
 
 # ── 발판과 나가는 문 ─────────────────────────────────────────
 
 func _decks() -> void:
 	# 매단 발판: [봉의 x 들(왼쪽 끝에서 잰 것), 간선에서 가닥이 내려오는 자리와 들어가는 쪽]
-	var how: Array = [[[26.0, 190.0], [24.0, 1.0]], [[22.0, 172.0], []], [[30.0, 188.0], [160.0, -1.0]], [[28.0, 170.0], []], [[24.0, 186.0], [30.0, 1.0]], [[26.0, 176.0], [16.0, 1.0]], [[34.0, 194.0], []], [[24.0, 184.0], [28.0, 1.0]]]
+	var how: Array = [[[26.0, 190.0], [24.0, 1.0]], [[22.0, 172.0], []], [[30.0, 188.0], [160.0, -1.0]], [[28.0, 170.0], []], [[24.0, 186.0], [30.0, 1.0]], [[26.0, 176.0], []], [[34.0, 194.0], []], [[24.0, 184.0], [28.0, 1.0]]]
 	var i: int = 0
 	for e in D:
 		if e.z > 500.0:

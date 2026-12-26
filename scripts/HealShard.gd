@@ -14,7 +14,7 @@ const ACCEL: float = 3000.0          # 200px 를 0.3초 안에 온다. 싸움이
 const SPEED_MAX: float = 1300.0
 const REACH: float = 20.0
 const BODY: Vector2 = Vector2(0.0, -28.0)
-const TINT: Color = Color(1.0, 0.52, 0.50)   # 화면 위 하트 조각과 같은 산호색. 적의 탄은 더 짙은 주홍이고 길쭉하다
+const TINT: Color = UiKit.HEAL       # 화면 위 하트 조각과 같은 흰빛. 적의 탄은 붉고 길쭉하다
 
 var _t: float = 0.0
 var _v: Vector2 = Vector2.ZERO
@@ -36,7 +36,7 @@ static func drop(host: Node, at: Vector2, player: Node2D) -> void:
 
 func _ready() -> void:
 	add_to_group("heal_shard")
-	z_index = 6
+	z_index = 5                    # 요원보다 앞, 달리는 열차(6)보다는 뒤다
 	material = Fx.material()
 	if BakedDevice.here("common"):
 		_art = DeviceBaked.cross(self, 7.9, TINT)
@@ -69,17 +69,16 @@ func _arrive(player: Node2D) -> void:
 	_introduce()
 	queue_free()
 
-# 이번 런에서 처음 얻은 조각이면 VEIL 이 무엇이고 어떻게 얻는지 알려 준다. 공격을 대시로 흘려 얻은 조각은
+# 처음 얻은 조각이면 VEIL 이 무엇이고 어떻게 얻는지 알려 준다. 공격을 대시로 흘려 얻은 조각은
 # 쓰러진 적도 날아오는 것도 없어 이 말과 맞지 않으므로, 적에게서 나온 조각이 닿은 여기서만 부른다.
 # 방해 장치가 VEIL 을 끊은 동안에는 말할 수 없으므로 다음 조각까지 미룬다.
 func _introduce() -> void:
-	if GameState.heal_shard_line_shown or GameState.playground_active or NightRules.cut_off():
+	if GameState.playground_active or NightRules.cut_off():
 		return
 	var stage_node := get_tree().get_first_node_in_group("stage")
 	if stage_node == null:
 		return
-	GameState.heal_shard_line_shown = true
-	stage_node.call("_show_veil_subtitle", VeilDialogue.get_heal_shard_intro(), 4.4)
+	stage_node.call("_tell", VeilDialogue.get_heal_shard_intro(), 4.4, null, {"topic": "heal"})
 
 func _draw() -> void:
 	if _t >= POP_TIME:

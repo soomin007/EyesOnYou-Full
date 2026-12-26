@@ -15,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "scripts" / "StageLoader.gd"
 START = "scripts/Stage.gd"
+ALSO = ["scripts/cut/CutRoom.gd", "scripts/cut/CutLine.gd"]      # Stage 가 경로로 읽는 것(StageHall). 첫 스테이지부터 쓰이므로 미리 읽어 둔다
 SMALL = 2500          # 이보다 작은 묶음은 다른 것이 읽힐 때 딸려 오게 둔다
 TIED = 34             # Stage 와 서로 물고 있어 한 번에 읽히는 스크립트의 수(지금 27개). 이보다 늘면 스테이지에 처음 들어갈 때 화면이 멈춘다
 BEFORE = ["main", "title", "briefing", "route_map", "settings", "credits"]      # 스테이지보다 먼저 뜨는 화면. 여기서 Stage 를 읽으면 그 화면이 늦게 뜬다
@@ -90,6 +91,9 @@ def groups(deps: dict[str, set[str]]) -> list[list[str]]:
             out.append(comp)
 
     go(START)
+    for p in ALSO:
+        if p not in idx:
+            go(p)
     return out
 
 

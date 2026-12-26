@@ -1,105 +1,81 @@
 class_name DrawnWatcher
 extends Node2D
 
-# 구형 렌더 문법의 병사 실루엣 · 잔류 탈출(§3.2) 길가의 배웅 실루엣 전용.
-# 2026-09-04 P3 B안 개편으로 FalseVeil._FakeMarker에서 분리(P3의 '가짜' 어휘 전면 폐지 ·
-# 본체 통지 경로 삭제). 디더 스캔라인으로 짜인 옛 렌더러풍 병사가 서서 플레이어를 겨눈다.
-# 콜리전 없음 · 쏘면 탄이 통과하며 렌더가 찢겼다 재조립(2회면 흩어진다). MapData "fake_watchers".
-# "대기열 등록 #N" 라벨과 발사 없는 조준 점선은 스폰/사격 예고로 오독돼 제거(실플레이 2026-08-13).
+# 옛 VEIL 이 그려 넣은 병사. 잔류 탈출(escape_leave)의 길가에 서서 요원을 겨눈 채 배웅한다. MapData "fake_watchers".
+# 몸도 그림자도 없다. 정찰병의 모양을 보라 한 색으로 옅게 물들인 것이라 뒤의 방이 비쳐 보이고, 이따금 그림이 옆으로 미끄러진다.
+# 판정이 없어 쏘면 탄이 지나간다. 그때 그림이 찢겼다가 다시 붙고, 두 번 찢기면 흩어진다. 겨누기만 하고 쏘지 않는다.
+#
+# VEIL 이 진짜 적을 짚는 표시는 하늘색 윤곽과 네 모서리의 틀이다(VeilSight). 전에는 여기에도 보라색 꺾쇠를 둘렀는데 처음 보는 사람이
+# 같은 표시로 읽었다(2026-12-26). 그래서 틀을 두르지 않고, 그림이 스스로 낸 윤곽만 둔다.
+
+const LOOK: Shader = preload("res://assets/shaders/decoy_husk.gdshader")
+const TINT: Color = Color(0.80, 0.52, 1.0)
+const FILL: float = 0.24               # 물들이는 정도. 1 이면 뒤의 방이 비치지 않는다
+const BOX: Rect2 = Rect2(-64.0, -92.0, 128.0, 104.0)
+const SLIP_EVERY: float = 1.7          # 이만큼마다 한 번 그림이 미끄러진다
+const SLIP_T: float = 0.11
+const DRAW_T: float = 0.45             # 머리부터 발끝까지 그려지는 시간
+const TEAR_T: float = 0.32             # 탄이 지나간 뒤 다시 붙기까지
+const GONE_T: float = 0.45
 
 var lifetime: float = 99999.0
 var t: float = 0.0
 var erasing: bool = false
-var tear_hits: int = 0           # 탄 통과 누적 · 2회면 그림이 못 버티고 흩어진다
-var _erase_t: float = 0.0
-var _slip_burst_t: float = 0.0   # 탄 통과 순간의 찢김(회복되는 약한 tear)
-var _aim_to: Vector2 = Vector2.ZERO
+var tear_hits: int = 0                 # 탄이 지나간 횟수
+var alert: bool = true                 # 그림(GuardRig)이 읽는다. 총을 들고 겨눈 자세로 선다
+var gaze: float = 0.0                  # 요원이 있는 높이 쪽으로 기운 각도. 이것도 그림이 읽는다
+var _gone: float = 0.0
+var _tear: float = 0.0
+var _rig: ActorRig = null
+var _copy: BackBufferCopy = null
 
 func _ready() -> void:
-	z_index = 6
+	z_index = 1
+	_copy = BackBufferCopy.new()       # 속을 비우려면 뒤의 방을 먼저 떠 두어야 한다
+	_copy.copy_mode = BackBufferCopy.COPY_MODE_RECT
+	add_child(_copy)
+	_rig = CharacterArt.build_patrol(self) as ActorRig
+	if _rig.baked != "":
+		_rig.mat.shader = LOOK
+		_rig.mat.set_shader_parameter("fill", FILL)
+	else:                              # 구운 그림이 아직 오지 않았다(웹)
+		_rig.mat.set_shader_parameter("edge_col", Color(TINT, 0.0))
+		_rig.mat.set_shader_parameter("solid", Color(TINT, 0.7))
+	_show()
 
 func _process(delta: float) -> void:
 	t += delta
-	_slip_burst_t = maxf(0.0, _slip_burst_t - delta)
+	_tear = maxf(0.0, _tear - delta)
 	if erasing:
-		_erase_t += delta
-		if _erase_t > 0.4:
+		_gone += delta
+		if _gone >= GONE_T:
 			queue_free()
 			return
 	elif t >= lifetime:
 		erase()
-	var tree := get_tree()
-	if tree != null:
-		# 겨누는 척 · 실루엣이 플레이어를 계속 향한다(발사는 없다).
-		var arr := tree.get_nodes_in_group("player")
-		if arr.size() > 0:
-			_aim_to = (arr[0] as Node2D).global_position - global_position
-		# 탄이 실루엣을 지나가면 렌더가 찢겼다 재조립 · "쏘면 뚫리는 그림"을 즉석에서 학습.
-		if not erasing and _slip_burst_t <= 0.0:
-			for b in tree.get_nodes_in_group("player_bullet"):
-				if b is Node2D:
-					var lp: Vector2 = (b as Node2D).global_position - global_position
-					if absf(lp.x) < 26.0 and lp.y > -60.0 and lp.y < 6.0:
-						_slip_burst_t = 0.32
-						tear_hits += 1
-						if tear_hits >= 2:
-							erase()
-						break
-	queue_redraw()
+	var hero := get_tree().get_first_node_in_group("player") as Node2D
+	if hero != null:
+		var way: Vector2 = hero.global_position - global_position
+		_rig.scale.x = -1.0 if way.x < 0.0 else 1.0
+		gaze = clampf(atan2(way.y, maxf(absf(way.x), 60.0)), -0.8, 0.8)
+	if not erasing and _tear <= 0.0:
+		for b: Node in get_tree().get_nodes_in_group("player_bullet"):
+			if b is Node2D and Rect2(-26.0, -60.0, 52.0, 66.0).has_point((b as Node2D).global_position - global_position):
+				_tear = TEAR_T
+				tear_hits += 1
+				if tear_hits >= 2:
+					erase()
+				break
+	_show()
 
 func erase() -> void:
-	if erasing:
-		return
 	erasing = true
-	_erase_t = 0.0
 
-func _draw() -> void:
-	var appear: float = clampf(t / 0.3, 0.0, 1.0)
-	var a: float = appear
-	if erasing:
-		a = maxf(0.0, 1.0 - _erase_t / 0.4)
-	var vi := Color(0.82, 0.58, 1.0, 0.9 * a)
-	# 글리치 슬립 · 드물게(1.7s 주기) 한순간 실루엣이 옆으로 밀린다(구형 렌더의 미끄러짐).
-	var slip: float = 3.0 if fmod(t, 1.7) < 0.1 else 0.0
-	# 소멸 = 슬라이스 흩어짐 / 탄 통과 = 같은 문법의 약한 찢김(회복됨).
-	var tear: float = 0.0
-	if erasing:
-		tear = _erase_t / 0.4
-	elif _slip_burst_t > 0.0:
-		tear = 0.35 * (_slip_burst_t / 0.32)
-	# ① 병사 실루엣(발 기준, 높이 ~52) · 2px 가로 스트립 디더(CRT 짜임).
-	var seg_defs: Array = [
-		{"y0": -52.0, "y1": -40.0, "hw": 6.0},    # 머리
-		{"y0": -40.0, "y1": -16.0, "hw": 9.0},    # 몸통
-		{"y0": -16.0, "y1": 0.0, "hw": 7.0},      # 다리
-	]
-	for sd_raw in seg_defs:
-		var sd: Dictionary = sd_raw
-		var y: float = float(sd.get("y0", 0.0))
-		var y1: float = float(sd.get("y1", 0.0))
-		var hw: float = float(sd.get("hw", 6.0))
-		while y < y1:
-			var band_off: float = slip + tear * (24.0 if fmod(y, 8.0) < 4.0 else -24.0)
-			draw_rect(Rect2(Vector2(-hw + band_off, y), Vector2(hw * 2.0, 2.0)),
-				Color(vi.r, vi.g, vi.b, 0.55 * a), true)
-			y += 4.0
-	# 팔(총 든 자세) · 조준 방향으로 뻗은 짧은 스트립(발사는 없다 · 긴 조준선은 제거).
-	var aim_dir: Vector2 = _aim_to.normalized() if _aim_to.length() > 1.0 else Vector2.RIGHT
-	var shoulder := Vector2(0.0, -32.0)
-	draw_line(shoulder, shoulder + aim_dir * 14.0, Color(vi.r, vi.g, vi.b, 0.55 * a), 3.0)
-	# ② 표적 브래킷(굵음 = 구형 문법) · 실루엣을 감싼다.
-	var bw: float = 22.0
-	var top: float = -58.0
-	var arm: float = 10.0
-	for corner in [Vector2(-bw, top), Vector2(bw, top), Vector2(-bw, 0.0), Vector2(bw, 0.0)]:
-		var c: Vector2 = corner
-		var sx: float = -1.0 if c.x > 0.0 else 1.0
-		var sy: float = 1.0 if c.y < -20.0 else -1.0
-		draw_line(c, c + Vector2(sx * arm, 0.0), vi, 4.0)
-		draw_line(c, c + Vector2(0.0, sy * arm), vi, 4.0)
-	# ③ 스캔라인 스윕 + 깜빡이는 커서(1.6Hz 소면적 · 광과민성 기준 내).
-	var scan: float = fmod(t, 1.4) / 1.4
-	var sy2: float = lerpf(top + 4.0, -4.0, scan)
-	draw_line(Vector2(-bw + 3.0, sy2), Vector2(bw - 3.0, sy2), Color(vi.r, vi.g, vi.b, 0.40 * a), 1.5)
-	if fmod(t, 0.62) < 0.34:
-		draw_line(Vector2(-8.0, 10.0), Vector2(8.0, 10.0), vi, 3.0)
+func _show() -> void:
+	var broken: float = 0.30 if t > 1.0 and fmod(t + position.x * 0.0013, SLIP_EVERY) < SLIP_T else 0.0      # 셋이 함께 미끄러지지 않는다
+	broken = maxf(broken, maxf(0.75 * _tear / TEAR_T, _gone / GONE_T))
+	var a: float = 0.92 * (1.0 - _gone / GONE_T)
+	if _rig.veil_line(Color(TINT, a), clampf(t / DRAW_T, 0.0, 1.0), broken, 1.9):
+		_copy.rect = (get_viewport().get_final_transform() * get_global_transform_with_canvas() * BOX).grow(24.0)      # GL Compatibility 는 rect 를 화면 좌표로 읽는다
+	else:
+		modulate.a = a * clampf(t / DRAW_T, 0.0, 1.0) * (1.0 - 0.6 * broken)

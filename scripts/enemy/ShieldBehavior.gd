@@ -81,6 +81,14 @@ func tick(delta: float) -> void:
 	e.flip_visual(e.dir < 0)
 	e.move_and_slide()
 
+# 눈을 가리느라 방패를 든 팔이 벌어진다. 밀친 뒤처럼 앞이 열려서, 빛을 비추는 동안에는 정면에서 쏴도 통한다.
+func reel(delta: float) -> void:
+	if state == State.TELL:
+		e.untint()
+	state = State.OPEN
+	state_timer = REGRIP_TIME
+	super(delta)
+
 # ─── 상태별 ───
 
 func _tick_guard(delta: float, p: Node2D) -> void:
@@ -131,6 +139,11 @@ func _tick_open(delta: float) -> void:
 		shove_cd = SHOVE_REST
 		e.touch_cd = maxf(e.touch_cd, REGRIP_TIME)
 
+# secs 초 동안 방패를 내린다. 다른 데에 눈이 팔린 방패병이다.
+func lower(secs: float) -> void:
+	state = State.OPEN
+	state_timer = secs
+
 # 방패 면이 요원을 쳤는가. 요원이 대시 무적으로 흘려보내면 맞지 않은 것이고 방패병은 그대로 지나간다.
 func _shove_lands(p: Node2D) -> bool:
 	if p == null or e.harmless or not p.has_method("take_hit"):
@@ -178,12 +191,15 @@ func touches(player: Node2D) -> bool:
 
 # ─── 막기와 피해 ───
 
+func shut(from_dir: int) -> bool:
+	return from_dir * e.dir < 0 and state != State.OPEN
+
 func blocks_hit(from_dir: int) -> bool:
 	# 방패병 · 정면(enemy.dir이 가리키는 쪽)으로 날아오는 사격은 막힘. 밀친 뒤 앞이 열린 동안만 예외다.
 	# 즉 bullet의 진행 방향(from_dir)과 enemy의 dir이 반대 부호일 때 head-on이라 막음.
 	# 예: enemy.dir=-1(왼쪽 향함), bullet.dir=+1(오른쪽으로 날아옴) → head-on → 막음.
 	# enemy.dir=-1, bullet.dir=-1(같은 방향, 즉 뒤에서 옴) → 통과.
-	if from_dir * e.dir < 0 and state != State.OPEN:
+	if shut(from_dir):
 		e.reveal_disguise()   # 정찰병인 줄 알고 쏜 정면 사격이 튕김 = 정체 노출(§4 교전 리빌)
 		if e.visual is ShieldRig:
 			(e.visual as ShieldRig).parry()   # 방패가 밀리는 몸짓. 불꽃은 탄(Bullet)이 닿은 자리에 그린다
@@ -195,12 +211,10 @@ func blocks_hit(from_dir: int) -> bool:
 	if e.elite and from_dir == 0:
 		_show_explosion_immune_flash()
 		SfxPlayer.play_at("bullet_deflect_shield", e.global_position)
-		# 폭발이 막히는 것을 처음 본 순간 VEIL 이 까닭과 할 일을 알려 준다(한 런에 한 번, 2026-08-11 사용자 제안).
-		if not GameState.shield_immune_line_shown:
-			GameState.shield_immune_line_shown = true
-			var sn := e.get_tree().get_first_node_in_group("stage")
-			if sn != null:
-				sn.call("_show_veil_subtitle", "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오.", 3.8)
+		# 폭발이 막히는 것을 처음 본 순간 VEIL 이 까닭과 할 일을 알려 준다(2026-08-11 사용자 제안).
+		var sn := e.get_tree().get_first_node_in_group("stage")
+		if sn != null:
+			sn.call("_tell", "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오.", 3.8, e, {"first": true, "topic": "shield_blast"})
 		return true
 	return false
 

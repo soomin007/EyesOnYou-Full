@@ -117,6 +117,21 @@ ROOMS: dict[str, dict] = {
             # 멈추지 않고 달린다. 들키지만 불이 켜질 즈음에는 이미 멀리 가 있다
             "run": """with dash,double_jump; chase 0 8; go 755; hop 940; go 1165; leap 1290; leap 1420; until floor 1; go 1530; hold move_right; hold jump; wait 0.7; free jump; dash; until floor 2;
                 go 2150; leap 2240; leap 2400; go 2540; hop 2860; go 2880; wait 1""",
+            # 스킬 없이, 한 번 들켰다가 다시 숨는다. 등불에 드러나 불이 켜지면 접속함을 쏘아 불을 끄고, 승합차 지붕을 디뎌 발판 위로 올라간다. 살피러 온 증원이 돌아간 다음에는 끝까지 다시 들키지 않는다
+            "caught": """wait 0.5; chase 0 8; until toward 1 6; until away 1 6; chase 1 6; go 1420; until alarm 5; hold attack; until taken 5; free attack; expect not alarm 0;
+                go 1345; leap 1262; until floor 2; leap 1420; until floor 2; go 1470; until calm 12; expect calm 0; until toward 4 5; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
+                hold attack; until dead 8 4; free attack; expect not raised 2 0; go 2880; wait 0.5""",
+        },
+        "rules": {
+            "불이 켜졌을 때 접속함을 쏘면 불이 곧 꺼지고, 몰려오던 경비가 요원을 놓친다": """wait 0.3; hp 30; slay 2; slay 3; put 1420 600; face r; until raised 1 5; until crew 2 4; expect alarm 0; until plug 2; expect tells cut_lamps 0; hold attack; until taken 4; free attack;
+                expect taken 0; expect not alarm 0; expect not lamp 0; wait 0.1; expect tells cut_dark 0; put 520 600; until calm 20; expect calm 0""",
+            "들키기 전에 접속함을 쏘면, 무전이 끝나도 불이 켜지지 않고 증원도 오지 않는다": """wait 0.3; hp 30; slay 2; slay 3; slay 4; put 1556 338; face r; until plug 2; expect plug 0; hold attack; until taken 4; free attack; expect taken 0; expect not raised 1 0;
+                put 2150 600; face r; until spurned 8; expect spurned 0; expect not alarm 0; wait 4; expect not raised 1 0; expect not crew 1 0; expect not alarm 0""",
+            "불이 꺼지는 순간 가까이 있던 경비는 눈을 가리고, 앞에서 쏘아도 한 발에 쓰러진다": """wait 0.3; hp 30; slay 2; slay 4; put 1420 600; face r; until alarm 5; put 1420 600; seat 3 1300 600; until plug 2; hold attack; until taken 4; free attack; expect not alarm 0;
+                expect reels 3 0; wait 0.5; expect reels 3 0; seat 3 1600 600; face r; until man 1; tap attack; wait 0.35; expect dead 3 0""",
+            "접속함을 쏘지 않으면 10초 뒤에 불이 꺼지고, 다시 들키면 또 켜진다": """wait 0.3; hp 60; slay 4; put 1420 600; face r; until alarm 5; put 520 600; wait 5; expect alarm 0; until not alarm 8; expect not alarm 0; expect not taken 0;
+                put 2150 600; face r; until raised 2 9; expect alarm 0""",
+            "이어받은 조명은 쓰러졌다가 다시 서도 VEIL 의 것이다": "wait 0.3; hp 3; slay 2; slay 3; slay 4; put 1556 338; face r; until plug 2; hold attack; until taken 4; free attack; fall; wait 3; expect level -1 600 0; expect taken 0; expect not lamp 0; expect not plug 0",
         },
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),

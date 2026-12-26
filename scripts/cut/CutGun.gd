@@ -32,6 +32,14 @@ var kick: float = 0.0                    # 쏜 반동(0~1)
 var _shot: int = 0
 var _aim: int = 0                        # 겨누는 소리의 번호. 겨눔이 깨지면 그 소리도 멎는다
 var _foe: Enemy = null
+var miss: float = 0.0                    # 처음 한 번은 요원의 발에서 이만큼 위를 쏘아 머리 위로 빗나간다. 어디서 쏘는지 다치기 전에 안다
+var wake_x: float = -INF                 # 요원이 여기를 지나기 전에는 움직이지 않는다
+var wake_y: float = INF                  # 위아래로 난 방에서는 요원의 발이 이 높이보다 올라와야 움직인다
+var first: String = ""                   # 이어받으면 이 종류부터 겨눈다. VEIL 이 말로 먼저 알린 적이다
+var pace: float = 1.0                    # 겨누고 쉬는 시간에 곱한다. 처음 만나는 포탑은 1 보다 크게 두어 느리게 움직인다
+var _cued: bool = false                  # 이번에 겨누는 소리를 냈는가
+var roof: float = CutPole.ROOF           # 기둥이 박힌 천장. 발판의 밑면에 매단 포탑은 그 높이를 적는다
+var stand: float = INF                   # 땅에 세운 기둥이면 그 땅의 높이. 포탑은 기둥의 꼭대기에 앉는다
 var _light: Node2D = null
 var _tube: MeshInstance2D = null         # 구운 총열과 총몸. 없으면 네모와 원으로 그린다
 var _body: MeshInstance2D = null
@@ -39,9 +47,11 @@ var _eye: int = -1                       # 눈의 빛. 0 꺼짐, 1 보라, 2 하
 
 # at 은 총이 도는 축, plug 은 접속함의 자리, feed 는 시설 쪽에서 기둥 꼭대기까지 오는 케이블의 점들이다.
 # rods 는 케이블을 천장에 매단 자리의 x 다. 케이블 받침이 방의 그림에 들어 있으면 비워 둔다.
-static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float, rods: Array = []) -> CutGun:
+static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float, rods: Array = [], top: float = CutPole.ROOF, ground: float = INF) -> CutGun:
 	var g := CutGun.new()
 	g.stage = s
+	g.roof = top
+	g.stand = ground
 	g.position = at
 	g.idle = look
 	g.lean = look
@@ -57,6 +67,24 @@ static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float
 	g.box.cut.connect(g._on_cut)
 	s.host.add_child(g)
 	return g
+
+# 본편의 방 자료 한 항목으로 세운다(항목의 뜻은 CutRoom 의 머리말).
+static func place(s: CutStage, one: Dictionary) -> CutGun:
+	var g: CutGun = of(s, one["at"], one["box"], one["feed"], float(one.get("look", PI)), one.get("rods", []),
+		float(one.get("roof", CutPole.ROOF)), float(one.get("stand", INF)))
+	g.miss = float(one.get("miss", 84.0))
+	g.wake_x = float(one.get("wake", -INF))
+	g.pace = float(one.get("pace", 1.0))
+	g.wake_y = float(one.get("wake_y", INF))
+	g.first = str(one.get("first", ""))
+	if one.has("hang") and BakedDevice.here(CutBox.PAGE):      # 떨어진 접속함은 제 기둥에 매달린다
+		var to: Vector2 = g.box.home - g.position
+		CutPole.post(BakedDevice.new(), to.y - CutPole.KEEP, float(one["hang"]) - g.position.y, to.x).commit(g, 0, "BoxPost")
+	return g
+
+# 접속함이 이 포탑과 같은 기둥에 달려 있는가. 떨어져 있으면 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다.
+func _on_post() -> bool:
+	return box != null and absf(box.home.x - global_position.x) < 30.0
 
 # 회선이 아직 오지 않아 늘어져 있는 포탑. VEIL 이 wake 로 깨우고, 회선이 끊기면 sleep 으로 멎는다.
 static func asleep(s: CutStage, at: Vector2) -> CutGun:
@@ -83,8 +111,11 @@ func sleep() -> void:
 func _ready() -> void:
 	if BakedDevice.here(CutBox.PAGE):
 		var b := BakedDevice.new()
-		var low: float = box.home.y - global_position.y - CutPole.KEEP if box != null else 0.0
-		CutPole.post(b, low if low > 0.0 else 24.0, CutPole.ROOF - global_position.y - (0.0 if box != null else 6.0))      # 하역장 안쪽 통로의 천장은 6 높다
+		if stand < INF:
+			CutPole.post(b, stand - global_position.y, 0.0)
+		else:
+			var low: float = box.home.y - global_position.y - CutPole.KEEP if _on_post() else 0.0
+			CutPole.post(b, low if low > 0.0 else 24.0, roof - global_position.y - (0.0 if box != null else 6.0))      # 하역장 안쪽 통로의 천장은 6 높다
 		b.part("gun_base").commit(self, 0, "Post")
 		_tube = BakedDevice.new().part("gun_tube").commit(self, 0, "Tube")
 		_body = BakedDevice.blank(self, 0, "Body")
@@ -102,6 +133,10 @@ func _aim_art() -> void:
 		_eye = lit
 		BakedDevice.new().part("gun_body", Vector2.ZERO, {"own": [Color(0.05, 0.05, 0.06), CutCable.VIOLET, CutCable.CYAN][lit]}).into(_body)
 
+# 지금 겨누고 있는 적. 없으면 null 이다.
+func foe() -> Enemy:
+	return _foe if is_instance_valid(_foe) and not _foe.dead else null
+
 func muzzle() -> Vector2:
 	return global_position + Vector2.from_angle(lean) * LONG
 
@@ -112,23 +147,47 @@ func _open_to(at: Vector2) -> bool:
 func _target() -> Vector2:
 	if not ours:
 		var p: Player = stage.agent()
+		if p.global_position.x < wake_x or p.global_position.y > wake_y:
+			return Vector2.INF
 		var chest: Vector2 = p.global_position + Vector2(0.0, -28.0)
 		if stage.quiet() or chest.distance_to(global_position) > REACH or chest.y < global_position.y - 24.0:
 			return Vector2.INF
-		return chest if _open_to(chest) else Vector2.INF
-	if is_instance_valid(_foe) and not _foe.dead and _sees(_foe):
+		if not _open_to(chest):
+			return Vector2.INF
+		return chest if miss == 0.0 else p.global_position + Vector2(0.0, -miss)
+	if is_instance_valid(_foe) and not _foe.dead and _sees(_foe) and not _shut(_foe):
 		return _foe.global_position + Vector2(0.0, -28.0)
-	_foe = null
+	_foe = _nearest(int(StageWaves.KIND_IDS.get(first, -1)))
+	first = ""
+	if _foe == null:
+		_foe = _nearest(-1)
+	return _foe.global_position + Vector2(0.0, -28.0) if _foe != null else Vector2.INF
+
+# 화면에 보이고 총이 닿는 적 가운데 가장 가까운 것. kind 가 음수가 아니면 그 종류에서만 고른다.
+func _nearest(kind: int) -> Enemy:
+	var out: Enemy = null
 	var best: float = REACH
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
-		if e == null or e.dead or e.harmless or not e.on_screen():
+		if e == null or e.dead or e.harmless or not e.on_screen() or (kind >= 0 and int(e.enemy_type) != kind):
 			continue
 		var d: float = e.global_position.distance_to(global_position)
-		if d < best and _sees(e):
+		if d < best and _sees(e) and not _shut(e):
 			best = d
-			_foe = e
-	return _foe.global_position + Vector2(0.0, -28.0) if _foe != null else Vector2.INF
+			out = e
+	return out
+
+# 방패로 이쪽을 막고 있는가. VEIL 은 막힐 총을 쏘지 않고 등을 보일 때까지 다른 적을 겨눈다.
+func _shut(e: Enemy) -> bool:
+	return e.behavior.shut(1 if e.global_position.x > global_position.x else -1)
+
+# 맨 먼저 쏘겠다고 말해 둔 적을 정말로 쏠 수 있는가. 이미 쓰러졌으면 그 말을 하지 않는다.
+func keeps_word() -> bool:
+	return first == "" or _nearest(int(StageWaves.KIND_IDS[first])) != null
+
+# 이어받으면 이 포탑이 쏘아 쓰러뜨릴 적인가(CutRoom.covers).
+func covers(e: Enemy) -> bool:
+	return _sees(e)
 
 func _sees(e: Enemy) -> bool:
 	var chest: Vector2 = e.global_position + Vector2(0.0, -28.0)
@@ -150,14 +209,16 @@ func _physics_process(delta: float) -> void:
 			line_k = move_toward(line_k, 0.0, delta * 6.0)
 			at = _target()
 			if at != Vector2.INF:
+				_cued = false
 				_go(S.AIM)
-				if not ours:
-					_aim = SfxPlayer.play_at("turret_aim", global_position)      # 줄이 멈추는 0.44초에 물리고 쏘는 0.62초에 멎는다
 			else:
 				lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
 		S.AIM:
 			at = _target()
-			var long: float = OUR_AIM if ours else AIM
+			var long: float = OUR_AIM if ours else AIM * pace
+			if not ours and not _cued and t >= long - AIM:
+				_cued = true
+				_aim = SfxPlayer.play_at("turret_aim", global_position)      # 소리는 0.44초에 물리고 0.62초에 멎는다. 줄이 멈추는 때와 쏘는 때에 맞춘다
 			line_k = move_toward(line_k, 1.0, delta * 9.0)
 			if at == Vector2.INF and t < long - LOCK:
 				_go(S.WATCH)
@@ -172,9 +233,10 @@ func _physics_process(delta: float) -> void:
 				_shot += 1
 				_fire()
 			if _shot >= SHOTS and t >= float(SHOTS) * EVERY:
+				miss = 0.0
 				_go(S.REST)
 		S.REST:
-			if t >= (OUR_REST if ours else REST):
+			if t >= (OUR_REST if ours else REST * pace):
 				_go(S.WATCH)
 		S.LIMP:
 			line_k = 0.0
@@ -202,6 +264,8 @@ func _on_cut() -> void:
 	_go(S.LIMP)
 	stage.on_cut(box, cable)
 	await stage.reach(box.home)
+	if not _on_post():
+		await stage.pass_on(box.home, global_position)
 	if not is_inside_tree():
 		return
 	wake()
@@ -217,10 +281,12 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _tube != null:
 		return
-	var top: float = -global_position.y - 120.0
+	if stand < INF:
+		draw_rect(Rect2(-5.0, 0.0, 10.0, stand - global_position.y), Color(0.13, 0.14, 0.165))
+	var top: float = 0.0 if stand < INF else roof - global_position.y
 	draw_rect(Rect2(-5.0, top, 10.0, -top), Color(0.13, 0.14, 0.165))
 	draw_rect(Rect2(-5.0, top, 2.0, -top), Color(0.30, 0.32, 0.37))
-	if box != null:
+	if _on_post():
 		var low: Vector2 = box.home - global_position - Vector2(0.0, CutPole.KEEP if box.done else 0.0)
 		if low.y > 0.0:
 			draw_rect(Rect2(-5.0, 0.0, 10.0, low.y), Color(0.13, 0.14, 0.165))

@@ -13,6 +13,7 @@ const CINEMA_TOP: float = 78.0        # 컷씬의 검은 띠(64px) 아래
 
 var canvas: CanvasLayer
 var strip: VBoxContainer
+var _corners: Array[Control] = []        # 구석의 칸들. 화면 끝 표시가 여기를 비켜 선다(VeilFace.plates)
 var hp_hearts: HeartRow = null
 var xp_bar: XpBar
 var level_label: Label
@@ -22,6 +23,7 @@ var map_label: Label
 var score_label: Label
 var trust_mark: UiMark
 var slots: Dictionary = {}            # 스킬 라인 -> HudSlot
+var told: Array = []                  # 칸을 세우지 않는 스킬. 폰의 단추가 대신 알려 준다(slim)
 
 func _build_hud() -> void:
 	canvas = CanvasLayer.new()
@@ -41,6 +43,7 @@ func _corner(preset: int, pad: Vector2) -> PanelContainer:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.set_anchors_preset(preset)
 	canvas.add_child(p)
+	_corners.append(p)
 	return p
 
 func _build_vitals() -> void:
@@ -175,6 +178,10 @@ func keys_shown() -> bool:
 		and not OrientationGuard.is_touch_device()
 
 func _refresh_hud() -> void:
+	VeilFace.plates.clear()
+	for c in _corners:
+		if canvas.visible and c.modulate.a > 0.1:
+			VeilFace.plates.append(c.get_global_rect())
 	# 실효 최대 체력(잠금 반영)만큼의 하트와, 잠긴 칸만큼의 보라 하트. 빼앗긴 칸은 사라지지 않고 보인다.
 	hp_hearts.set_state(GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
 	level_label.text = "LV %d" % GameState.player_level
@@ -185,7 +192,9 @@ func _refresh_hud() -> void:
 	stage_label.text = "STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()]
 	map_label.text = route_name()
 	map_label.visible = map_label.text != ""
-	trust_mark.fill_to(GameState.veil_trust_gauge_dots().count("●"))
+	var dots: int = GameState.veil_trust_gauge_dots().count("●")
+	trust_mark.fill_to(dots)
+	trust_mark.modulate.a = 1.0 if dots > 0 else 0.0      # 하나도 차지 않은 눈금은 무엇인지 알 길이 없다. 처음 차는 순간에 나타난다
 	trust_mark.recolor(GameState.veil_tone_color())
 	_refresh_slots()
 
@@ -208,9 +217,18 @@ func _calm_hearts() -> void:
 		hp_hearts.pulse_locks = false
 		hp_hearts.queue_redraw()
 
+# 폰에서 화면 위의 두 칸을 줄인다. 중요한 것이 그 뒤에 놓이는 방에서 부른다. 체력과 VEIL 의 얼굴은 남고, 단추가 이미 알려 주는 스킬과
+# 경험치와 방의 이름은 거둔다. 방의 이름과 번호는 일시정지 화면에도 있다.
+func slim() -> void:
+	told = ["fire_boost", "dash", "explosive"]
+	_refresh_slots()
+	(map_label.get_parent() as Control).visible = false
+	(xp_bar.get_parent() as Control).visible = false
+	((slots["fire_boost"] as Control).get_parent() as Control).visible = slots.values().any(func(s: HudSlot) -> bool: return s.visible)
+
 func _refresh_slots() -> void:
 	for line in slots:
-		(slots[line] as HudSlot).visible = str(line) == "fire_boost" or GameState.has_skill(str(line))
+		(slots[line] as HudSlot).visible = not line in told and (str(line) == "fire_boost" or GameState.has_skill(str(line)))
 	var p: Player = host.player as Player
 	if p == null or not is_instance_valid(p):
 		return

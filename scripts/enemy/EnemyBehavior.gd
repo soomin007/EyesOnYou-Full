@@ -65,6 +65,13 @@ func setup() -> void:
 func tick(_delta: float) -> void:
 	pass
 
+# 센 불빛이 얼굴에 쏟아지는 동안(Enemy.dazzle) tick 대신 불린다. 하던 공격을 접고 그 자리에서 눈을 가린다.
+func reel(delta: float) -> void:
+	e.apply_gravity(delta)
+	e.velocity.x = 0.0
+	e.flip_visual(e.dir < 0)
+	e.walk()
+
 # 지금 공격을 예고하는 중인가.
 func is_telegraphing() -> bool:
 	return false
@@ -89,6 +96,10 @@ func can_touch() -> bool:
 # 지금 요원과 닿았는가.
 func touches(player: Node2D) -> bool:
 	return e.global_position.distance_to(player.global_position) < 36.0
+
+# 지금 그쪽에서 날아오는 총알을 막을 자세인가. 그림도 소리도 내지 않고 묻기만 한다.
+func shut(_from_dir: int) -> bool:
+	return false
 
 # 이번 공격을 통째로 막는가. from_dir 은 탄이 날아가는 방향이고 0이면 폭발이나 스킬이다. 막는 연출과 소리도 여기서 낸다.
 func blocks_hit(_from_dir: int) -> bool:

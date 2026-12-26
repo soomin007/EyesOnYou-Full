@@ -1,7 +1,8 @@
 # 보스전 기믹 조사와 제안
 
 SENTINEL의 시험판은 두 벌이다. 주소 끝에 `?try=boss` 를 붙이면 요원이 지나온 네 방에서 싸우는 시험판이 열리고, `?try=decoy` 를 붙이면 실루엣으로 보스를 꾀던 첫 시험판이 열린다. 본편의 SENTINEL전은 바꾸지 않았다.
-사용자는 2026년 12월 25일 저녁에 `?try=boss` 를 해 보고, 지나온 장치를 두루 쓰는 싸움은 최종 보스에게 바라던 것이라고 했다. 그 싸움은 새 무대에 새로 짓고 있고, 설계는 [`final_boss.md`](final_boss.md) 에 있다.
+사용자는 2026년 12월 25일 저녁에 `?try=boss` 를 해 보고, 지나온 장치를 두루 쓰는 싸움은 최종 보스에게 바라던 것이라고 했다. 그 싸움은 새 무대에 새로 지어 2026년 12월 26일에 본편의 14-1에 넣었다. 설계는 [`final_boss.md`](final_boss.md) 에 있다.
+아래의 제안에 나오는 `RivalGazeBeam`, `RivalSweep`, `RivalAudit`, `RivalDeckDischarge`, `DrawnWall` 은 그때 지운 옛 싸움의 코드이다.
 0절과 0-1절은 만들어 보고 달라진 것이고, 1절부터 10절이 처음 낸 제안이다.
 
 ## 사용자의 판정과 새 방향 (2026-12-25 낮)
@@ -25,7 +26,7 @@ SENTINEL의 시험판은 두 벌이다. 주소 끝에 `?try=boss` 를 붙이면 
 
 | 방 | 보스를 부수는 법 | 답을 아는 봇 | 쏘고 달아나기만 하는 봇 |
 | --- | --- | --- | --- |
-| 지하철 선로 (`route_subway:1`) | 열차가 올 때 대피소에 숨으면, 들여다보러 선로로 내려온 보스가 열차에 받힌다 | 12초 | 52초 |
+| 예전의 지하철 선로 (`route_subway_old:1`) | 열차가 올 때 대피소에 숨으면, 들여다보러 선로로 내려온 보스가 열차에 받힌다 | 12초 | 52초 |
 | 하역장 (`route_warehouse:2`) | 철문을 지나가 돌아서서, 보스가 문 밑에 들어왔을 때 붉은 스위치를 쏜다 | 11초 | 19초 |
 | 변전소 (`route_substation:2`) | VEIL이 불을 끈다. 전기가 튀는 두 기둥 사이로 보스를 부른다. 기둥은 두 쌍이다 | 16초 | 15초 |
 | 격납고 (`route_lab`) | 빨라진 보스가 세 번 잇달아 내려친다. 분출구 둘과 전극으로 붙들고, 끝에는 터지려고 쫓아오는 보스에게서 벗어난다 | 21초 | 32초 |
@@ -42,11 +43,11 @@ SENTINEL의 시험판은 두 벌이다. 주소 끝에 `?try=boss` 를 붙이면 
 
 약한 곳은 셋이다. 첫째 방에서 열차를 피할 줄 모르면 7초마다 치이므로, 쏘기만 하는 봇은 세 판에 두 번꼴로 거기서 쓰러진다. 셋째 방과 넷째 방은 보스가 요원을 곧장 따라오기 때문에 그냥 걸어 다니다가도 장치에 걸려서, 방법을 아는 사람과 모르는 사람의 차이가 작다. 첫째 방과 둘째 방은 답을 알면 12초 만에 끝나서 짧게 느껴질 수 있다.
 
-코드는 `scripts/drill/` 에 있고, `scripts/stage/StageDecoy.gd` 가 본편의 스테이지에 끼워 넣는다. 방의 어느 구간을 쓰고 무엇을 치우는지는 `DrillRooms.ROOMS` 가 정한다. 보스의 생김새는 `DrillRig.gd` 만 안다. 본편의 새 몸(`HulkRig`)을 이어받아 자세와 갑옷만 싸움에 맞춘 것이라, 본편의 몸을 고치면 시험판의 몸도 함께 바뀐다. 맞는 자리와 내려치는 너비는 `DrillBoss.BODY` 하나에서 나온다. 봇으로 재는 도구는 `tools/drill_play.py` 다.
-버리기로 하면 `scripts/drill/`, `tools/DrillPlay.gd`, `tools/drill_play.*` 와 `Main.TRIALS` 의 `boss` 줄, `tools/i18n_rules.json` 의 `drill/*` 를 지운다. 이쪽을 남기고 첫 시험판을 버리기로 하면 `StageDecoy`, `DecoyLamp`, `DecoyAim`, `DecoyTrap` 은 함께 쓰는 것이므로 남긴다.
+코드는 `scripts/drill/` 에 있고, `scripts/stage/StageHall.gd` 가 본편의 스테이지에 끼워 넣는다. 방의 어느 구간을 쓰고 무엇을 치우는지는 `DrillRooms.ROOMS` 가 정한다. 보스의 생김새는 `DrillRig.gd` 만 안다. 본편의 새 몸(`HulkRig`)을 이어받아 자세와 갑옷만 싸움에 맞춘 것이라, 본편의 몸을 고치면 시험판의 몸도 함께 바뀐다. 맞는 자리와 내려치는 너비는 `DrillBoss.BODY` 하나에서 나온다. 봇으로 재는 도구는 `tools/drill_play.py` 다.
+버리기로 하면 `scripts/drill/`, `tools/DrillPlay.gd`, `tools/drill_play.*` 와 `Main.TRIALS` 의 `boss` 줄, `tools/i18n_rules.json` 의 `drill/*` 를 지운다. 이쪽을 남기고 첫 시험판을 버리기로 하면 `StageHall`, `DecoyLamp`, `DecoyAim`, `DecoyTrap` 은 함께 쓰는 것이므로 남긴다.
 
 ## 0-1. 첫 시험판, 실루엣으로 꾀기
-막 3의 격납고를 그대로 쓰고, 요원은 하트 셋과 대시, 이중 점프, 사격 강화를 가지고 시작한다. 코드는 `scripts/decoy/` 에 있고 `scripts/stage/StageDecoy.gd` 가 본편의 스테이지에 끼워 넣는다. 봇으로 재는 도구는 `tools/decoy_play.py` 다.
+막 3의 격납고를 그대로 쓰고, 요원은 하트 셋과 대시, 이중 점프, 사격 강화를 가지고 시작한다. 코드는 `scripts/decoy/` 에 있고 `scripts/stage/StageHall.gd` 가 본편의 스테이지에 끼워 넣는다. 봇으로 재는 도구는 `tools/decoy_play.py` 다.
 
 1. 밝을 때 두 번 내리찍으면 VEIL이 불을 끈다. 처음 제안은 세 번이었는데 늘어졌다.
 2. 함정은 증기 분출구 둘, 고압 데크 한 쌍, 승강기 밑의 고압 전선 하나다. 천장에 매달린 짐은 만들지 않았다. 전선은 보스가 스스로는 비켜 가므로, 피하는 버릇으로 속여야만 처박힌다.
@@ -61,7 +62,7 @@ SENTINEL의 시험판은 두 벌이다. 주소 끝에 `?try=boss` 를 붙이면 
 줄여야 한다면 데크와 짚어 주는 말을 먼저 버리고, 버릇과 전선과 끝 장면은 남긴다.
 
 본편에 넣기로 하면 `scripts/BossSentinel.gd` 의 싸움을 이것으로 갈고, 보스의 체력을 요원의 화력에 맞추는 규칙(`GameState.offense_factor()`)과 스토리 모드의 쉬운 싸움, 번역 여덟 언어, `SentinelAudit` 의 기준을 새로 맞춰야 한다.
-넣지 않기로 하면 `scripts/decoy/`, `scripts/stage/StageDecoy.gd`, `tools/DecoyPlay.gd`, `tools/decoy_play.*`, `assets/shaders/decoy_husk.gdshader` 와 `Main.TRIALS`, `ShaderWarm.TRIAL`, `Stage.gd`, `StageDeath.gd`, `StageWaves.gd` 의 `decoy` 줄을 지운다.
+넣지 않기로 하면 `scripts/decoy/`, `scripts/stage/StageHall.gd`, `tools/DecoyPlay.gd`, `tools/decoy_play.*`, `assets/shaders/decoy_husk.gdshader` 와 `Main.TRIALS`, `ShaderWarm.TRIAL`, `Stage.gd`, `StageDeath.gd`, `StageWaves.gd` 의 `decoy` 줄을 지운다.
 
 2026-12-24에 썼다. 코드는 고치지 않았고 게임도 돌리지 않았다. 다른 게임에 관한 문장에는 직접 읽은 글의 번호를 달았고 주소는 10절에 모았다. 번호가 없는 문장은 이 저장소에서 확인한 것이거나 나의 판단이고, 다른 게임에 관한 판단에는 "본다"를 붙였다.
 제안에 나오는 초와 거리와 횟수는 설계값이고 아직 재지 않았다. 대사는 뜻만 적었으니 실제 문구는 쓴 뒤에 무맥락 검수를 거쳐야 한다.

@@ -83,246 +83,211 @@ msgstr "El jefe va a atacar"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
 #: Accessibility.gd:51
-msgid "보스가 쏨"
-msgstr "El jefe dispara"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:52
 msgid "보스가 미사일을 쏨"
 msgstr "El jefe lanza un misil"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:53
+#: Accessibility.gd:52
 msgid "보스가 폭탄을 떨어뜨림"
 msgstr "El jefe suelta una bomba"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:54
-msgid "포탄이 날아옴"
-msgstr "Se acerca un proyectil"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:55
+#: Accessibility.gd:53
 msgid "보스가 돌진함"
 msgstr "El jefe embiste"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:56
+#: Accessibility.gd:54
 msgid "보스가 내리찍음"
 msgstr "El jefe golpea el suelo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:57
-msgid "보라색 빛이 훑고 지나감"
-msgstr "Una luz morada barre la zona"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:58
+#: Accessibility.gd:55
 msgid "보스가 김을 뿜음"
 msgstr "El jefe expulsa vapor"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:59
+#: Accessibility.gd:56
 msgid "보스가 멈춤"
 msgstr "El jefe se detiene"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:60
+#: Accessibility.gd:57
 msgid "보스가 곧 자폭함"
 msgstr "El jefe va a autodestruirse"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:61
+#: Accessibility.gd:58
 msgid "보스가 다시 떠오름"
 msgstr "El jefe vuelve a elevarse"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:62
+#: Accessibility.gd:59
 msgid "보스가 부서짐"
 msgstr "Jefe destruido"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:63
-msgid "반대쪽 안테나가 켜짐"
-msgstr "Se activa la otra antena"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:64
-msgid "제어 코어가 올라옴"
-msgstr "Sube un núcleo de control"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:65
-msgid "가시가 솟음"
-msgstr "Salen pinchos"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:66
-msgid "발판이 사라짐"
-msgstr "Desaparece una plataforma"
-
-#. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:68 Accessibility.gd:69 Accessibility.gd:70
+#: Accessibility.gd:61 Accessibility.gd:62 Accessibility.gd:63
 msgid "케이블이 끊김"
 msgstr "Cable cortado"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:71
+#: Accessibility.gd:64
 msgid "VEIL의 케이블이 끊김"
 msgstr "Cable de VEIL cortado"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:72
+#: Accessibility.gd:65
 msgid "VEIL이 장치를 이어받음"
 msgstr "VEIL toma el control del dispositivo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:73
+#: Accessibility.gd:66
 msgid "적이 장치를 도로 빼앗음"
 msgstr "El enemigo recupera el dispositivo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:74
+#: Accessibility.gd:67
 msgid "보스가 VEIL의 케이블을 꽂음"
 msgstr "El jefe conecta el cable de VEIL"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:75
+#: Accessibility.gd:68
 msgid "보스의 팔이 부러짐"
 msgstr "Se rompe un brazo del jefe"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:76
+#: Accessibility.gd:69
 msgid "두건이 떨어짐"
 msgstr "Cae la capucha"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:77
+#: Accessibility.gd:70
 msgid "두건이 벗겨짐"
 msgstr "La capucha se desprende"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:78
+#: Accessibility.gd:71
 msgid "불이 다시 켜짐"
 msgstr "Vuelven las luces"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:80
+#: Accessibility.gd:73
 msgid "폭발"
 msgstr "Explosión"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:81
+#: Accessibility.gd:74
 msgid "총알이 튕김"
 msgstr "Rebota una bala"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:82 Accessibility.gd:83
+#: Accessibility.gd:75 Accessibility.gd:76
 msgid "열차가 다가옴"
 msgstr "Se acerca un tren"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:84
+#: Accessibility.gd:77
 msgid "열차가 지나감"
 msgstr "Pasa un tren"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:85
+#: Accessibility.gd:78
 msgid "수색등이 다가옴"
 msgstr "Se acerca un reflector"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:86
+#: Accessibility.gd:79
 msgid "천장에서 잔해가 떨어짐"
 msgstr "Caen escombros del techo"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:87
+#: Accessibility.gd:80
 msgid "물이 차오름"
 msgstr "Sube el agua"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:88
+#: Accessibility.gd:81
 msgid "시설이 무너짐"
 msgstr "La instalación se derrumba"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:89
+#: Accessibility.gd:82
 msgid "엄폐물이 부서짐"
 msgstr "Cobertura destruida"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:90
+#: Accessibility.gd:83
 msgid "전등이 깨짐"
 msgstr "Se rompe una lámpara"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:91
+#: Accessibility.gd:84
 msgid "화면이 깨짐"
 msgstr "Pantalla rota"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:92
+#: Accessibility.gd:85
 msgid "경보가 울림"
 msgstr "Suena la alarma"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:93
+#: Accessibility.gd:86
 msgid "불이 꺼짐"
 msgstr "Se apagan las luces"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:94
+#: Accessibility.gd:87 Accessibility.gd:88
 msgid "문이 열림"
 msgstr "Se abre una puerta"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:95
+#: Accessibility.gd:89
 msgid "선로의 문이 내려옴"
 msgstr "Baja la puerta de la vía"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:96
+#: Accessibility.gd:90
 msgid "셔터가 부서짐"
 msgstr "Compuerta destrozada"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:97
+#: Accessibility.gd:91
 msgid "해치가 열림"
 msgstr "Se abre una trampilla"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:98
+#: Accessibility.gd:92
 msgid "레버를 당김"
 msgstr "Palanca accionada"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:99
+#: Accessibility.gd:93
 msgid "발판이 내려옴"
 msgstr "Baja una plataforma"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:101
+#: Accessibility.gd:95
 msgid "요원이 다침"
 msgstr "Golpe recibido"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:102
+#: Accessibility.gd:96
 msgid "요원이 쓰러짐"
 msgstr "Agente fuera de combate"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:103
+#: Accessibility.gd:97
 msgid "체력을 회복함"
 msgstr "Salud recuperada"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:104
+#: Accessibility.gd:98
 msgid "잠긴 체력 칸이 풀림"
 msgstr "Corazón desbloqueado"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:121
+#: Accessibility.gd:115
 msgid "효과음 자막 예시"
 msgstr "Subtítulo de ejemplo"
 
@@ -332,7 +297,7 @@ msgid "발췌 사본, 3매, 감시팀"
 msgstr "Extracto, 3 hojas, Vigilancia"
 
 #. 회사 ARCTURUS의 내부 문서. 메마른 기록체. [[ ]]는 강조 표시라 그대로 둔다
-#: ArcturusDocumentOverlay.gd:775 VeilDialogue.gd:298 VeilDialogue.gd:309
+#: ArcturusDocumentOverlay.gd:775 VeilDialogue.gd:311 VeilDialogue.gd:322
 msgid "비고"
 msgstr "Nota"
 
@@ -367,7 +332,7 @@ msgid "붉은 조준선으로 요원을 따라 겨눕니다. 선이 하얗게 �
 msgstr "Apunta con una línea roja que sigue a su objetivo. Cuando se detiene y se vuelve blanca, dispara. Apartarse justo entonces lo hace fallar."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:19 RouteData.gd:106 RouteData.gd:154 RouteData.gd:249
+#: BestiaryData.gd:19 RouteData.gd:114 RouteData.gd:163 RouteData.gd:258
 msgid "드론"
 msgstr "Dron"
 
@@ -448,11 +413,11 @@ msgstr "Nuevo enemigo"
 msgid "확인"
 msgstr "Aceptar"
 
-#: BossSentinel.gd:261
+#: BossSentinel.gd:275
 msgid "김을 뿜는 중"
 msgstr "Expulsando vapor"
 
-#: BossSentinel.gd:262
+#: BossSentinel.gd:276
 msgid "과열로 멈춤"
 msgstr "Sobrecalentamiento"
 
@@ -712,21 +677,36 @@ msgid "A : 다시 시도   B : 메인 메뉴"
 msgstr "A : Reintentar   B : Menú principal"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:278
+#: Death.gd:275
+msgid "터널 입구부터 다시 시작"
+msgstr "Se reinicia desde la entrada del túnel"
+
+#. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
+#: Death.gd:275
+msgid "열차에 올라탄 자리부터 다시 시작"
+msgstr "Se reinicia desde donde subió al tren"
+
+#. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
+#: Death.gd:275
+msgid "하역장부터 다시 시작"
+msgstr "Se reinicia desde el patio de carga"
+
+#. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
+#: Death.gd:282
 msgid "보스전, 가짜 자폭 뒤부터 다시 시작"
 msgstr "Se reinicia el combate tras la falsa autodestrucción"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:280
+#: Death.gd:284
 msgid "보스전 처음부터 다시 시작"
 msgstr "Se reinicia el combate desde el principio"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:281
+#: Death.gd:285
 msgid "보스전 %d단계부터 다시 시작"
 msgstr "Se reinicia el combate desde la fase %d"
 
-#: DefenseCore.gd:56
+#: DefenseCore.gd:57
 msgid "코어"
 msgstr "Reactor"
 
@@ -816,7 +796,7 @@ msgstr "A : Mantener 3 s para ver los créditos"
 msgid "결말  %s"
 msgstr "Final  %s"
 
-#: Ending.gd:167 RouteMap.gd:576
+#: Ending.gd:167 RouteMap.gd:594
 msgid "신뢰"
 msgstr "Confianza"
 
@@ -1248,11 +1228,11 @@ msgstr "Se acabó, agente."
 msgid "수고 많았습니다."
 msgstr "Hizo un buen trabajo."
 
-#: Enemy.gd:350
+#: Enemy.gd:352
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "Ese modelo dorado no está en mi lista. Si es tan raro, abatirlo debería dar mucha experiencia."
 
-#: Enemy.gd:353
+#: Enemy.gd:354
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "Esa insignia no es de esta instalación. El que la lleva recibe órdenes de otra parte. Tenga cuidado."
 
@@ -1339,7 +1319,7 @@ msgstr "Infiltración"
 msgid "잠입"
 msgstr "En el interior"
 
-#: GameState.gd:31 RouteData.gd:241
+#: GameState.gd:31 RouteData.gd:250
 msgid "핵심부"
 msgstr "Núcleo"
 
@@ -1351,31 +1331,31 @@ msgstr "Persecución"
 msgid "대면"
 msgstr "Cara a cara"
 
-#: GameState.gd:437 settings/SettingsKeybindTab.gd:149
+#: GameState.gd:439 settings/SettingsKeybindTab.gd:149
 msgid "마우스 왼쪽"
 msgstr "Clic izquierdo"
 
-#: GameState.gd:438 settings/SettingsKeybindTab.gd:150
+#: GameState.gd:440 settings/SettingsKeybindTab.gd:150
 msgid "마우스 오른쪽"
 msgstr "Clic derecho"
 
-#: GameState.gd:439 settings/SettingsKeybindTab.gd:151
+#: GameState.gd:441 settings/SettingsKeybindTab.gd:151
 msgid "마우스 가운데"
 msgstr "Clic central"
 
-#: GameState.gd:446
+#: GameState.gd:448
 msgid "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
 msgstr "Stick izq./D-Pad : Mover   A : Saltar   ↓ : Bajar   X/RT : Disparar   B/RB : Impulso   Y : Habilidad   START : Pausa"
 
-#: GameState.gd:452
+#: GameState.gd:454
 msgid "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지"
 msgstr "%s/%s : Mover   %s : Saltar   %s : Bajar   %s : Disparar   %s : Impulso   %s : Habilidad   %s : Pausa"
 
-#: GameState.gd:995
+#: GameState.gd:994
 msgid "체력 한 칸 회복"
 msgstr "Un corazón recuperado"
 
-#: GameState.gd:1001
+#: GameState.gd:1000
 msgid ""
 "정찰 자료 획득\n"
 "다음 스테이지의 숨은 레버와 보급품 표시"
@@ -1431,11 +1411,11 @@ msgstr "VEIL recomienda"
 msgid "사격 버튼으로 당기기"
 msgstr "Accionar con el botón de disparo"
 
-#: OrientationGuard.gd:248
+#: OrientationGuard.gd:258
 msgid "기기를 가로로 돌려 주세요"
 msgstr "Poner el dispositivo en horizontal"
 
-#: OrientationGuard.gd:251
+#: OrientationGuard.gd:261
 msgid "화면 회전 잠금이 켜져 있으면 꺼 주세요"
 msgstr "Si la pantalla no gira, desactivar el bloqueo de rotación"
 
@@ -1547,1272 +1527,1327 @@ msgid "SILO-7 외벽을 따라 난 정비 통로. 경비망 사각이라 침투 
 msgstr "Pasillo de servicio que bordea el muro de SILO-7. Queda fuera de la vigilancia, así que la infiltración empieza aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:47 RouteData.gd:138 RouteData.gd:172 RouteData.gd:218
+#: RouteData.gd:48 RouteData.gd:147 RouteData.gd:181 RouteData.gd:227
 msgid "우회"
 msgstr "Desvío"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:47 RouteData.gd:75 RouteData.gd:138 RouteData.gd:218
+#: RouteData.gd:48 RouteData.gd:78 RouteData.gd:147 RouteData.gd:227
 msgid "어두운_환경"
 msgstr "Oscuridad"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:48
+#: RouteData.gd:49
 msgid "길이 하나라 헤맬 일이 없습니다. 경비가 등을 보이면 그때 다가가십시오."
 msgstr "Solo hay un camino, así que no se va a perder. Acérquese a los guardias cuando le den la espalda."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:49
+#: RouteData.gd:50
 msgid "벽을 따라 오른쪽으로 가십시오. 출구는 통로 끝에 있습니다."
 msgstr "Siga el muro hacia la derecha. La salida está al final del pasillo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:50
+#: RouteData.gd:51
 msgid "벽을 따라 오른쪽으로 가십시오. 도면도 없는데 그냥 알고 있었습니다. 이유는 확인해 보겠습니다."
 msgstr "Siga el muro hacia la derecha. No tenemos planos, pero yo ya conocía el camino. Voy a averiguar por qué."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:54
+#: RouteData.gd:55
 msgid "외벽 옥상"
 msgstr "Azotea del muro"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:56
+#: RouteData.gd:57
 msgid "통신 안테나와 환풍기가 모인 외벽 옥상. 난간 없는 정비 발판을 타고 올라간다."
 msgstr "Azotea llena de antenas y ventiladores. Se sube por plataformas de servicio sin barandilla."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:61 RouteData.gd:124 RouteData.gd:154 RouteData.gd:298
+#: RouteData.gd:63 RouteData.gd:132 RouteData.gd:163 RouteData.gd:308
 msgid "원거리"
 msgstr "A distancia"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:61 RouteData.gd:124 RouteData.gd:190 RouteData.gd:204
+#: RouteData.gd:63 RouteData.gd:132 RouteData.gd:199 RouteData.gd:213
 msgid "노출"
 msgstr "Al descubierto"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:61 RouteData.gd:469 RouteData.gd:481 RouteData.gd:496
+#: RouteData.gd:63 RouteData.gd:488 RouteData.gd:501 RouteData.gd:516
 msgid "이동"
 msgstr "Movimiento"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:62
+#: RouteData.gd:64
 msgid "바람이 세고 숨을 데가 적습니다. 저격수도 자리를 잡고 있습니다."
 msgstr "Hay mucho viento y pocos sitios donde cubrirse. Y los francotiradores ya están en posición."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:63
+#: RouteData.gd:65
 msgid "출구는 옥상입니다. 위로만 가면 되니 길 걱정은 없습니다."
 msgstr "La salida está en la azotea. Es todo subir, no hay forma de perderse."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:67
+#: RouteData.gd:69
 msgid "옛 배수로"
 msgstr "Desagüe antiguo"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:69
+#: RouteData.gd:71
 msgid "시설이 들어서기 전부터 있던 도시 배수로. 입구 쪽은 불이 꺼져 있고, 안쪽에는 지금도 물이 흐른다."
 msgstr "Desagüe de la ciudad, anterior a la instalación. La entrada está a oscuras y más adentro sigue corriendo el agua."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:75 RouteData.gd:91 RouteData.gd:316 RouteData.gd:351
+#: RouteData.gd:78 RouteData.gd:95 RouteData.gd:327 RouteData.gd:364
 msgid "근접전"
 msgstr "Cuerpo a cuerpo"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:75 RouteData.gd:91 RouteData.gd:106 RouteData.gd:351
+#: RouteData.gd:78 RouteData.gd:95 RouteData.gd:114 RouteData.gd:364
 msgid "함정"
 msgstr "Trampas"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:75 RouteData.gd:91 RouteData.gd:106 RouteData.gd:124
+#: RouteData.gd:78 RouteData.gd:95 RouteData.gd:114 RouteData.gd:132
 msgid "전투"
 msgstr "Combate"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:76
+#: RouteData.gd:79
 msgid "입구 쪽은 어두워서 경비도 멀리 보지 못합니다. 더 내려가면 물이 찼다 빠졌다 합니다."
 msgstr "La zona de la entrada está a oscuras, así que los guardias tampoco ven lejos. Más abajo, el agua sube y baja."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:77
+#: RouteData.gd:80
 msgid "입구 쪽은 어두워서 경비도 멀리 보지 못해요. 더 내려가면 물이 찼다 빠졌다 합니다."
 msgstr "Por la entrada no hay luz, así que los guardias tampoco ven lejos. Más abajo, el agua va y viene."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:78
+#: RouteData.gd:81
 msgid "옛 배수로입니다. 천장에서 들어오는 빛은 총으로 끌 수 없습니다."
 msgstr "Es el desagüe antiguo. La luz que entra por el techo no se puede apagar a tiros."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:79
+#: RouteData.gd:82
 msgid "옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다."
 msgstr "Este es el desagüe antiguo. La luz del techo no se apaga ni a tiros."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:83
+#: RouteData.gd:86
 msgid "폐쇄 지하철"
 msgstr "Metro abandonado"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:85
-msgid "SILO-7을 지으면서 묻어 버린 지하철역. 역 이름과 노선도가 아직 걸려 있다."
-msgstr "Estación de metro enterrada al construir SILO-7. Aún cuelgan el cartel con el nombre y el plano de la línea."
+#: RouteData.gd:88
+msgid "SILO-7을 지으면서 묻어 버린 지하철역. 객차 두 대가 불을 켠 채 그대로 서 있다."
+msgstr "Estación de metro enterrada al construir SILO-7. Dos vagones siguen allí parados, con las luces encendidas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:92
-msgid "역은 닫혔는데 열차는 아직 다닙니다. 선로에 내려가면 신호등부터 보십시오."
-msgstr "La estación está cerrada, pero los trenes siguen pasando. Cuando baje a las vías, mire primero los semáforos."
+#: RouteData.gd:96
+msgid "역은 닫혔는데 열차는 아직 다닙니다. 선로가 시설 안까지 이어져 있습니다."
+msgstr "La estación está cerrada, pero los trenes siguen pasando. Las vías llegan hasta dentro de la instalación."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:95
-msgid "문 닫은 지하철역입니다. 승강장 끝에서 선로로 내려가면, 출구는 그 너머입니다."
-msgstr "Una estación de metro clausurada. Baje a las vías al final del andén; la salida está al otro lado."
+#: RouteData.gd:97
+msgid "역은 닫혔는데 열차는 아직 다녀요. 선로가 시설 안까지 이어져 있어요."
+msgstr "La estación está cerrada, pero siguen pasando trenes. Y las vías llegan hasta dentro de la instalación."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:99
+msgid "문 닫은 지하철역입니다. 오른쪽 끝의 문으로 나가면 선로가 나옵니다."
+msgstr "Es una estación de metro clausurada. La puerta del extremo derecho da a las vías."
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:100
+msgid "문 닫은 지하철역이에요. 오른쪽 끝의 문으로 나가면 선로가 나와요."
+msgstr "Esta estación de metro está clausurada. Por la puerta del extremo derecho se sale a las vías."
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:101
+msgid "승강기가 지하철역까지 이어져 있었습니다. 오른쪽 끝의 문으로 나가면 선로가 나옵니다."
+msgstr "El ascensor bajaba hasta una estación de metro. La puerta del extremo derecho da a las vías."
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:102
+msgid "승강기가 지하철역까지 이어져 있었네요. 오른쪽 끝의 문으로 나가면 선로가 나와요."
+msgstr "Vaya, el ascensor bajaba hasta una estación de metro. Por la puerta del extremo derecho se sale a las vías."
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:106
 msgid "냉각 시설"
 msgstr "Refrigeración"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:100
+#: RouteData.gd:107
 msgid "서버 열을 빼내는 냉각 설비. 배관 곳곳에서 증기가 샌다."
 msgstr "Las máquinas que enfrían los servidores. Las tuberías pierden vapor por todas partes."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:107
+#: RouteData.gd:115
 msgid "바닥에서 증기가 솟고, 위에는 드론이 떠 있습니다. 위아래를 번갈아 보셔야 합니다."
 msgstr "Sale vapor del suelo y hay drones en el aire. Tendrá que vigilar arriba y abajo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:108
+#: RouteData.gd:116
 msgid "바닥에서는 증기, 위에서는 드론이에요. 좀 바쁘시겠네요."
 msgstr "Vapor por abajo y drones por arriba. No se va a aburrir."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:109
+#: RouteData.gd:117
 msgid "서버를 식히는 곳입니다. 저를 돌리는 장비도 어딘가에서 이렇게 식히고 있을 겁니다."
 msgstr "Aquí enfrían los servidores. En alguna parte estarán enfriando así el equipo en el que funciono."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:110
+#: RouteData.gd:118
 msgid "서버를 식히는 곳이에요. 저도 이런 데서 돌아가고 있을 텐데, 생각보다 시끄럽네요."
 msgstr "Aquí enfrían los servidores. Yo debo de funcionar en un sitio parecido. Hace más ruido del que pensaba."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:111
+#: RouteData.gd:119
 msgid "서버를 식히는 곳입니다. 저를 돌리는 장비도 이런 데 있을 겁니다. 이 말을 전에도 한 것 같은데, 기록에는 없습니다."
 msgstr "Aquí enfrían los servidores. Mi equipo debe de estar en un sitio así. Creo que esto ya se lo dije, pero no consta en el registro."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:115
+#: RouteData.gd:123
 msgid "감시탑"
 msgstr "Torre de vigilancia"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:117
+#: RouteData.gd:125
 msgid "외곽을 내려다보는 높은 탑. 탐조등이 돌고, 저격수가 층마다 자리를 잡고 있다."
 msgstr "Torre alta sobre el perímetro. Giran los reflectores y hay un francotirador en cada piso."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:125
+#: RouteData.gd:133
 msgid "저격수가 많습니다. 조준선이 보이면 쏘기 전에 움직이십시오."
 msgstr "Hay muchos francotiradores. Si ve una línea de tiro, muévase antes del disparo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:126
+#: RouteData.gd:134
 msgid "꼭대기 관제실이 출구입니다. 위로 갈수록 저격수 눈에 잘 띕니다."
 msgstr "La salida es la sala de control, arriba del todo. Cuanto más suba, más fácil será que le vean."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:130
+#: RouteData.gd:138
 msgid "격리 병동"
 msgstr "Ala de aislamiento"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:131
+#: RouteData.gd:139
 msgid "오래 봉인되어 불이 꺼진 격리 구역. 무엇을 가뒀는지 기록이 지워졌다."
 msgstr "Zona de aislamiento sellada hace años y a oscuras. Borraron el registro de lo que encerraba."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:138 RouteData.gd:172 RouteData.gd:218
+#: RouteData.gd:147 RouteData.gd:181 RouteData.gd:227
 msgid "은폐"
 msgstr "Sigilo"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:140
+#: RouteData.gd:149
 msgid "자폭병들이 총소리를 듣고 달려옵니다. 쏠 자리를 잘 고르십시오."
 msgstr "Los robots bomba acuden a los disparos. Elija bien desde dónde tirar."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:141
+#: RouteData.gd:150
 msgid "자폭병들이 총소리를 듣고 달려와요. 쏠 자리를 잘 고르세요."
 msgstr "Los robots bomba vienen corriendo al oír disparos, así que elija bien desde dónde tira."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:142
+#: RouteData.gd:151
 msgid "유리관 침상이 전부 비어 있습니다. 누가 누워 있었는지는 기록에 없습니다."
 msgstr "Las cápsulas de vidrio están todas vacías. No consta quién las ocupaba."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:143
+#: RouteData.gd:152
 msgid "유리관 침상이 전부 비어 있어요. 누가 누워 있었는지는 기록에 없네요."
 msgstr "Las cápsulas de vidrio están vacías, todas. Y no consta quién las ocupaba."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:147
+#: RouteData.gd:156
 msgid "데이터 센터"
 msgstr "Centro de datos"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:148
+#: RouteData.gd:157
 msgid "핵심부 앞의 원형 서버 홀. 시설의 데이터가 전부 여기를 지난다."
 msgstr "Sala circular de servidores, justo antes del Núcleo. Todos los datos de la instalación pasan por aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:155
+#: RouteData.gd:164
 msgid "경비를 전부 정리해야 문이 열리는 방입니다. 드론과 저격수는 위쪽에 있습니다."
 msgstr "La puerta no se abre hasta que no quede ningún guardia. Los drones y los francotiradores están arriba."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:156
+#: RouteData.gd:165
 msgid "경비를 전부 정리해야 문이 열리는 방이에요. 드론하고 저격수는 위쪽에 있고요."
 msgstr "Ahí la puerta solo se abre cuando no quedan guardias. Arriba tiene drones y francotiradores."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:157
+#: RouteData.gd:166
 msgid "문이 잠겼습니다. 경비가 계속 들어옵니다. 저격수부터 잡으십시오."
 msgstr "Puerta bloqueada. Siguen entrando guardias. Primero los francotiradores."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:158
+#: RouteData.gd:167
 msgid "문이 잠겼어요. 경비가 계속 들어오니까, 저격수부터 잡으세요."
 msgstr "Nos han cerrado la puerta y entran más guardias. Primero, los francotiradores."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:162
+#: RouteData.gd:171
 msgid "비상 탈출로"
 msgstr "Salida de emergencia"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:163
+#: RouteData.gd:172
 msgid "핵심부를 돌아 나가는 비상 갱도."
 msgstr "Túnel de emergencia que rodea el Núcleo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:173 RouteData.gd:721
+#: RouteData.gd:182 RouteData.gd:748
 msgid "나가는 길입니다. 경비는 거의 없습니다."
 msgstr "Es la vía de salida. Apenas hay guardias."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:174 RouteData.gd:722
+#: RouteData.gd:183 RouteData.gd:749
 msgid "나가는 길이에요. 경비는 거의 없네요."
 msgstr "Por aquí se sale. Casi no hay guardias."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:175
+#: RouteData.gd:184
 msgid "벽에 적힌 숫자가 출구까지 남은 거리입니다. 줄어드는 쪽으로 가십시오."
 msgstr "Los números de la pared son la distancia hasta la salida. Vaya hacia donde bajan."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:176
+#: RouteData.gd:185
 msgid "벽에 적힌 숫자가 출구까지 남은 거리예요. 줄어드는 쪽으로 가세요."
 msgstr "Los números de la pared marcan lo que falta para salir. Siga hacia donde bajan."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:177
+#: RouteData.gd:186
 msgid "벽에 적힌 숫자가 출구까지 남은 거리입니다. 처음 보는 길인데, 그 숫자가 제 기록에 벌써 적혀 있습니다."
 msgstr "Los números de la pared son la distancia hasta la salida. Nunca he visto este túnel, pero esos números ya están en mi registro."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:184
+#: RouteData.gd:193
 msgid "봉쇄 게이트"
 msgstr "Cinco compuertas"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:185
+#: RouteData.gd:194
 msgid "봉쇄 셔터 다섯 개가 이어지는 통로. 챙긴 드라이브가 계속 신호를 낸다."
 msgstr "Pasillo con cinco compuertas de bloqueo seguidas. El disco no deja de emitir señal."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:191
+#: RouteData.gd:200
 msgid "드라이브 신호를 따라 경비가 전부 이쪽으로 옵니다. 돌아갈 길이 없으니 뚫고 나가야 합니다."
 msgstr "Todos los guardias vienen hacia aquí siguiendo la señal del disco. No hay otro camino: tendrá que abrirse paso."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:192
+#: RouteData.gd:201
 msgid "드라이브 신호를 따라 경비가 전부 이쪽으로 오고 있네요. 돌아갈 길이 없으니 뚫고 나가야 해요."
 msgstr "El disco emite señal y todos los guardias vienen detrás. No hay por dónde rodearlos: toca abrirse paso."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:193
+#: RouteData.gd:202
 msgid "셔터에 5부터 1까지 번호가 있습니다. 1번을 지나면 밖입니다."
 msgstr "Las compuertas van numeradas del cinco al uno. Pasada la uno, estaremos fuera."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:194
+#: RouteData.gd:203
 msgid "셔터에 5부터 1까지 번호가 있는데, 1번을 지나면 밖이에요."
 msgstr "Las compuertas van del cinco al uno. En cuanto pasemos la uno, estamos fuera."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:198
+#: RouteData.gd:207
 msgid "붕괴 회랑"
 msgstr "Derrumbe"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:199
+#: RouteData.gd:208
 msgid "시설 제어가 드라이브에 묶여 있었다. 드라이브를 태우자 제어 장치가 멎었고, 시설이 맨 아래층부터 무너지고 있다."
 msgstr "El control de la instalación dependía del disco. Al quemarlo, los sistemas se pararon y el edificio se derrumba desde el piso más bajo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:205
+#: RouteData.gd:214
 msgid "저쪽도 드라이브와 함께 타고 있습니다. 지금은 경비보다 무너지는 바닥이 급합니다."
 msgstr "Esa otra señal arde con el disco. Ahora lo urgente no son los guardias, sino el suelo que se hunde."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:206
+#: RouteData.gd:215
 msgid "저쪽도 드라이브와 함께 타고 있어요. 지금은 경비보다 무너지는 바닥이 급하죠."
 msgstr "La otra señal está ardiendo con el disco. Olvídese un momento de los guardias: lo urgente es el suelo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:207
+#: RouteData.gd:216
 msgid "아래층부터 차례로 무너지고 있습니다. 위로 가십시오. 멈추면 안 됩니다."
 msgstr "Se derrumba piso por piso, desde abajo. Suba y no se detenga."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:208
+#: RouteData.gd:217
 msgid "아래층부터 차례로 무너지고 있어요. 위로 가세요. 멈추면 안 돼요."
 msgstr "Los pisos van cayendo uno tras otro, desde abajo. Hacia arriba, y sin parar."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:212
+#: RouteData.gd:221
 msgid "정비 갱도"
 msgstr "Túnel de servicio"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:213
+#: RouteData.gd:222
 msgid "기록에 없는 정비 갱도. 드라이브를 빼돌린 것을 의뢰인은 아직 모른다."
 msgstr "Túnel de servicio que no figura en ningún registro. El cliente aún no sabe que el disco no llegará."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:219
+#: RouteData.gd:228
 msgid "조용히 나가야 합니다. 드라이브가 없어진 것을 들키면 숨기는 의미가 없습니다."
 msgstr "Hay que salir sin ruido. Si descubren que falta el disco, de nada habrá servido ocultarlo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:220
+#: RouteData.gd:229
 msgid "조용히 나가야 해요. 들키면 숨긴 보람이 없잖아요."
 msgstr "Salgamos sin hacer ruido. Si nos descubren ahora, ¿de qué sirvió esconderlo?"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:222
+#: RouteData.gd:231
 msgid "아직 아무도 모릅니다. 소리 내지 말고 가십시오."
 msgstr "Todavía no lo sabe nadie. Avance en silencio."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:223
+#: RouteData.gd:232
 msgid "아직 아무도 몰라요. 살살 가죠."
 msgstr "Nadie lo sabe todavía. Vamos con calma."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:227
+#: RouteData.gd:236
 msgid "무인 회랑"
 msgstr "Pasillo vacío"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:228
+#: RouteData.gd:237
 msgid "빈손으로 나가는 통로. 방마다 문이 열려 있고 창은 전부 환하다."
 msgstr "Salida con las manos vacías. Todas las puertas están abiertas y hay luz en todas las ventanas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:234
+#: RouteData.gd:243
 msgid "막는 경비가 하나도 없습니다. 제 화면이 고장 난 줄 알았습니다."
 msgstr "No hay ni un guardia que nos corte el paso. Creí que fallaba mi pantalla."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:235
+#: RouteData.gd:244
 msgid "막는 경비가 하나도 없네요. 제 화면이 고장 난 줄 알았어요."
 msgstr "Ni un guardia en el camino. Pensé que se me había estropeado la pantalla."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:236
+#: RouteData.gd:245
 msgid "불은 다 켜져 있는데 아무도 없습니다. 바닥을 보면서 가십시오."
 msgstr "Las luces están encendidas y no hay nadie. Avance mirando el suelo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:237
+#: RouteData.gd:246
 msgid "불은 다 켜져 있는데 아무도 없네요. 그래도 바닥은 보면서 가세요."
 msgstr "Todo encendido y nadie en casa. Aun así, no pierda de vista el suelo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:242
+#: RouteData.gd:251
 msgid "드라이브가 있다고 알려진 시설 중심부. 높은 천장에 큰 경비 장비 한 대가 매달려 있다."
 msgstr "Centro de la instalación, donde se supone que está el disco. Del alto techo cuelga una enorme máquina de seguridad."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:249
+#: RouteData.gd:258
 msgid "밝은_환경"
 msgstr "Luz"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:250
+#: RouteData.gd:259
 msgid "큰 신호는 장비 한 대에서 나옵니다. 피해 갈 길은 없습니다."
 msgstr "La señal grande sale de una sola máquina. No hay forma de rodearla."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:251
+#: RouteData.gd:260
 msgid "엄청 큰 신호, 장비 한 대에서 나와요. 피해 갈 길은 없고요."
 msgstr "¿Esa señal enorme? Es una sola máquina. Y no, no hay forma de rodearla."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:252
+#: RouteData.gd:261
 msgid "큰 신호는 저 위에 매달린 장비에서 나옵니다. 아직 안 움직입니다. 거리를 두고 보십시오."
 msgstr "La señal grande sale de esa máquina que cuelga ahí arriba. Aún no se mueve. Mantenga la distancia."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:253
+#: RouteData.gd:262
 msgid "큰 신호가 저 위에 매달린 장비에서 나오네요. 아직은 안 움직여요. 거리 두고 보세요."
 msgstr "La señal sale de ese armatoste que cuelga ahí arriba. De momento no se mueve. No se acerque mucho."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:254
+#: RouteData.gd:263
 msgid "큰 신호는 저 위에 매달린 장비에서 나옵니다. 아직 안 움직입니다. 그런데 저 장비 이름이 벌써 제 기록에 있습니다."
 msgstr "La señal grande sale de esa máquina que cuelga ahí arriba. Aún no se mueve. Pero su nombre ya está en mi registro."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:258 stage/StageChallenge.gd:194
+#: RouteData.gd:267 stage/StageChallenge.gd:194
 msgid "블랙아웃 런"
 msgstr "Carrera a oscuras"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:259
+#: RouteData.gd:268
 msgid "통신과 전기가 모두 끊긴 봉쇄 구역. 안에서는 VEIL의 목소리도 들리지 않는다."
 msgstr "Sector cerrado, sin comunicaciones ni luz. Ahí dentro no llega ni la voz de VEIL."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:266 ui/MapPieces.gd:30
+#: RouteData.gd:276 ui/MapPieces.gd:30
 msgid "도전"
 msgstr "Desafío"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:267
+#: RouteData.gd:277
 msgid "안에서는 통신이 끊겨 제가 도울 수 없습니다. 33초 안에 나오셔야 하고, 맞을 때마다 남은 시간이 줄어듭니다."
 msgstr "Dentro no hay señal y no podré ayudar. Tiene 33 segundos para salir, y cada golpe le quita tiempo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:268
+#: RouteData.gd:278
 msgid "안에서는 통신이 끊겨서 제가 못 도와드려요. 33초 안에 나와야 하는데, 맞을 때마다 남은 시간이 줄거든요."
 msgstr "Ahí dentro se corta la comunicación, así que no cuente conmigo. Son 33 segundos, y cada golpe le quita unos cuantos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:269
+#: RouteData.gd:279
 msgid "문 안쪽은 제 화면에도 안 나옵니다. 나오시면 제가 먼저 부르겠습니다."
 msgstr "Detrás de esa puerta yo tampoco veo nada. En cuanto salga, le llamo yo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:270
+#: RouteData.gd:280
 msgid "문 안쪽은 저도 안 보여요. 나오면 제가 먼저 부를게요."
 msgstr "Yo tampoco veo qué hay tras esa puerta. En cuanto salga, me oirá llamarle."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:275
+#: RouteData.gd:285
 msgid "층별 안내에 없는 층. VEIL도 모르는 곳이라고 한다."
 msgstr "Un piso que no aparece en el directorio. VEIL dice que tampoco lo conoce."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:284
+#: RouteData.gd:294
 msgid "정보"
 msgstr "Información"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:285
+#: RouteData.gd:295
 msgid "여기는 저도 모르는 곳입니다. 권하지도, 말리지도 못하겠습니다."
 msgstr "No conozco este lugar. No puedo recomendárselo ni pedirle que no vaya."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:286
+#: RouteData.gd:296
 msgid "여기는 저도 모르는 곳이에요. 권하지도, 말리지도 못하겠네요."
 msgstr "Este sitio no lo conozco. Ni le digo que vaya, ni le digo que no."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:287
+#: RouteData.gd:297
 msgid "조명이 켜져 있습니다. 누가 켜 두고 갔는지는 모르겠습니다."
 msgstr "Hay una luz encendida. No sé quién la dejó así."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:291
+#: RouteData.gd:301
 msgid "서버 복도"
 msgstr "Sala de servidores"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:292
+#: RouteData.gd:302
 msgid "서버 선반 사이로 이어지는 복도. 선반마다 불이 켜져 있다."
 msgstr "Pasillo entre hileras de servidores. Todos tienen las luces encendidas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:299
+#: RouteData.gd:309
 msgid "저격수와 드론이 같이 있는 복도입니다. 아래로만 다니면 계속 맞습니다."
 msgstr "En ese pasillo hay francotiradores y drones. Si solo va por abajo, le van a dar una y otra vez."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:300
+#: RouteData.gd:310
 msgid "저격수랑 드론이 같이 있는 복도라, 아래로만 다니면 계속 맞아요."
 msgstr "Francotiradores y drones en el mismo pasillo. Por abajo le van a dar todo el rato."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:301
+#: RouteData.gd:311
 msgid "여기 서버는 전부 켜져 있습니다. 그런데 접속한 사람 기록이 없습니다."
 msgstr "Todos los servidores están encendidos, pero no consta que nadie se haya conectado."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:302
+#: RouteData.gd:312
 msgid "여기 서버는 전부 켜져 있어요. 그런데 접속한 사람 기록이 없네요."
 msgstr "Aquí está todo encendido. Y, según el registro, no se ha conectado nadie."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:306
+#: RouteData.gd:316
 msgid "지하 주차장"
 msgstr "Garaje subterráneo"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:308
+#: RouteData.gd:318
 msgid "외곽과 시설을 잇는 지하 주차장. 불이 거의 다 꺼져 있다."
 msgstr "Garaje subterráneo entre el perímetro y la instalación. Casi no quedan luces."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:317
+#: RouteData.gd:328
 msgid "불이 꺼져 있어서 경비도 멀리 보지 못합니다. 조용히 지나가야 하는 길입니다."
 msgstr "Con las luces apagadas, los guardias tampoco ven lejos. Es un camino para pasar en silencio."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:318
+#: RouteData.gd:329
 msgid "불이 꺼져 있어서 경비도 멀리 보지 못해요. 조용히 지나가야 하는 길입니다."
 msgstr "Con las luces apagadas, los guardias tampoco ven lejos. Toca pasar sin hacer ruido."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:319
+#: RouteData.gd:330
 msgid "지하 주차장입니다. 불이 거의 다 꺼져 있습니다."
 msgstr "Es el garaje subterráneo. Casi todas las luces están apagadas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:320
+#: RouteData.gd:331
 msgid "지하 주차장이에요. 불이 거의 다 꺼져 있습니다."
 msgstr "Este es el garaje subterráneo. Casi todas las luces están apagadas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:324
+#: RouteData.gd:335
 msgid "변전소"
 msgstr "Subestación"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:325
+#: RouteData.gd:336
 msgid "시설에 전기를 대는 변전소. 전선 피복이 벗겨져 바닥 곳곳에서 불꽃이 튄다."
 msgstr "Da electricidad a toda la instalación. Los cables del suelo están pelados y sueltan chispas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:333
+#: RouteData.gd:345
 msgid "바닥 전선에 전기가 흐릅니다. 발판 위로 피하면 되는데, 거기는 저격수가 잘 봅니다."
 msgstr "Los cables del suelo tienen corriente. Arriba, en las plataformas, será blanco fácil para los francotiradores."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:334
+#: RouteData.gd:346
 msgid "바닥 전선에 전기가 흘러요. 발판 위로 피하면 되는데, 거기는 저격수가 잘 보거든요."
 msgstr "Hay corriente en los cables del suelo. En las plataformas está a salvo de eso, aunque no de los francotiradores."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:339
+#: RouteData.gd:351
 msgid "변전소입니다. 바닥에 깔린 전선이 전부 살아 있습니다."
 msgstr "La subestación. Todos los cables del suelo tienen corriente."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:340
+#: RouteData.gd:352
 msgid "변전소예요. 바닥 전선이 전부 살아 있으니까, 밟을 자리부터 보세요."
 msgstr "La subestación. Hay corriente en todos los cables del suelo, así que mire bien dónde pisa."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:344
+#: RouteData.gd:356
 msgid "실험 구역"
 msgstr "Zona de pruebas"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:345
+#: RouteData.gd:357
 msgid "실험실 다섯 칸이 나란히 붙은 구역. 무엇을 시험했는지는 기록에 없다."
 msgstr "Cinco laboratorios en fila. No consta qué se probaba en ellos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:352
+#: RouteData.gd:365
 msgid "자폭병과 방패병, 포탑이 한데 있습니다. 뭘 시험했는지는 알 것 같습니다."
 msgstr "Robots bomba, guardias con escudo y torretas, todo junto. Creo que ya sé qué probaban."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:353
+#: RouteData.gd:366
 msgid "자폭병이랑 방패병, 포탑이 한데 있어요. 뭘 시험했는지는 알 것 같네요."
 msgstr "Robots bomba, escudos y torretas en el mismo sitio. Me hago una idea de lo que probaban."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:354
+#: RouteData.gd:367
 msgid "실험실이 1번부터 5번까지 이어집니다. 위에서 포탑이 쏘니 머리 위를 보면서 가십시오."
 msgstr "Los laboratorios van del uno al cinco. Las torretas disparan desde arriba; no deje de mirar al techo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:355
+#: RouteData.gd:368
 msgid "실험실이 1번부터 5번까지 이어져요. 위에서 포탑이 쏘니까 머리 위를 보면서 가세요."
 msgstr "Son cinco laboratorios seguidos. Las torretas disparan desde arriba, así que vaya mirando al techo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:359
+#: RouteData.gd:372
 msgid "철거 구역"
 msgstr "Zona de demolición"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:361
+#: RouteData.gd:374
 msgid "헐다 만 외곽 건물들. 철거가 멈춘 뒤로 굴착기와 철구가 그대로 서 있다."
 msgstr "Edificios a medio demoler. Las obras se pararon, y la excavadora y la bola de demolición siguen ahí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:367
+#: RouteData.gd:381
 msgid "건물이 아직도 조금씩 무너집니다. 바닥에 그림자가 보이면 피하십시오."
 msgstr "El edificio sigue cayéndose a trozos. Si ve una sombra en el suelo, apártese."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:368
+#: RouteData.gd:382
 msgid "철거하다 만 건물입니다. 안을 지나 뒷마당 끝까지 가면 출구입니다."
 msgstr "Un edificio a medio demoler. Crúcelo y siga hasta el fondo del patio trasero; ahí está la salida."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:372
+#: RouteData.gd:386
 msgid "배수 펌프장"
 msgstr "Estación de bombeo"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:374
+#: RouteData.gd:388
 msgid "외곽의 빗물을 퍼내는 펌프장. 방류구가 일정한 간격으로 물을 쏟아 낸다."
 msgstr "Estación que achica el agua de lluvia del exterior. Los desagües la expulsan cada cierto tiempo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:382
+#: RouteData.gd:397
 msgid "물이 나올 때는 아래쪽이 위험하고, 위쪽 파이프에는 저격수가 있습니다. 오래 서 있을 자리가 없습니다."
 msgstr "Cuando sale el agua, abajo es peligroso, y en las tuberías de arriba hay francotiradores. No hay dónde quedarse mucho rato."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:384
+#: RouteData.gd:399
 msgid "펌프가 아직 돌고 있습니다. 물이 나오는 자리에는 서 있지 마십시오."
 msgstr "El bombeo sigue en marcha. No se quede donde sale el agua."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:388
+#: RouteData.gd:403
 msgid "통신 중계소"
 msgstr "Estación repetidora"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:389
+#: RouteData.gd:404
 msgid "시설의 통신을 중계하는 안테나 구역. 안쪽 송신기실은 불이 꺼져 있다."
 msgstr "Zona de antenas que retransmite las comunicaciones. La sala del transmisor, al centro, está a oscuras."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:398
+#: RouteData.gd:413
 msgid "저격수와 드론이 함께 있습니다. 전파가 튀면 제 표시도 같이 흐려집니다."
 msgstr "Hay francotiradores y drones. Cuando hay interferencias, mis marcas también se ven borrosas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:399
+#: RouteData.gd:414
 msgid "저격수랑 드론이 같이 있어요. 전파가 튀면 제 표시도 같이 흐려지고요."
 msgstr "Francotiradores y drones a la vez. Y con cada interferencia, mis marcas se ponen borrosas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:400
+#: RouteData.gd:415
 msgid "안테나가 지금도 송신하고 있습니다. 우리 위치도 여기를 거쳐 나갔을 겁니다."
 msgstr "Las antenas siguen emitiendo. Nuestra posición también debió de salir por aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:401
+#: RouteData.gd:416
 msgid "안테나가 지금도 송신하고 있어요. 우리 위치도 여기를 거쳐 나갔겠죠."
 msgstr "Esas antenas no paran de emitir. Seguro que nuestra posición también salió por aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:405
+#: RouteData.gd:420
 msgid "물류 창고"
 msgstr "Almacén de carga"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:406
+#: RouteData.gd:421
 msgid "시설 보급품을 쌓아 둔 창고. 사람은 없는데 바닥 컨베이어는 돌아간다."
 msgstr "Aquí se guardan los suministros de la instalación. No hay nadie, pero las cintas transportadoras siguen en marcha."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:412
+#: RouteData.gd:428
 msgid "바닥 벨트가 계속 돕니다. 거슬러 가는 길에 자폭병과 방패병이 있습니다."
 msgstr "Las cintas del suelo no paran. En el tramo a contracorriente hay robots bomba y guardias con escudo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:413
+#: RouteData.gd:429
 msgid "바닥이 계속 움직여요. 거슬러 가는 길에 자폭병이랑 방패병이 있고요."
 msgstr "El suelo no para de moverse. Y justo donde hay que ir a contracorriente, robots bomba y escudos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:414
-msgid "하역장에서 출하 게이트까지 가야 합니다. 상자 사이에서 나오는 경비를 조심하십시오."
-msgstr "Hay que ir del muelle de descarga a la puerta de envíos. Cuidado con los guardias entre las cajas."
+#: RouteData.gd:430
+msgid "물건을 내보내던 창고입니다. 출구는 오른쪽 끝에 있는 출하 게이트입니다."
+msgstr "Este almacén enviaba mercancía. La salida es la puerta de envíos, al fondo a la derecha."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:415
-msgid "하역장에서 출하 게이트까지 가야 해요. 상자 사이에서 나오는 경비를 조심하세요."
-msgstr "Vamos del muelle de descarga a la puerta de envíos. Ojo con los guardias que salgan de entre las cajas."
+#: RouteData.gd:431
+msgid "물건을 내보내던 창고예요. 출구는 오른쪽 끝에 있는 출하 게이트고요."
+msgstr "De este almacén salía la mercancía. La salida es la puerta de envíos, al fondo a la derecha."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:419
+#: RouteData.gd:435
 msgid "보안 검문소"
 msgstr "Control de seguridad"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:420
+#: RouteData.gd:436
 msgid "구역과 구역 사이의 검문소. 레이저에 걸리면 포탑이 한꺼번에 쏜다."
 msgstr "Control entre dos sectores. Quien toca un láser recibe el fuego de todas las torretas a la vez."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:426
+#: RouteData.gd:443
 msgid "붉은 레이저만 안 건드리면 포탑은 안 쏩니다. 문제는 경비가 그 앞에 서 있다는 겁니다."
 msgstr "Si no toca los láseres rojos, las torretas no disparan. El problema son los guardias que hay justo delante."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:427
+#: RouteData.gd:444
 msgid "붉은 레이저만 안 건드리면 포탑은 안 쏴요. 문제는 그 앞에 경비가 서 있다는 거죠."
 msgstr "Mientras no toque los láseres rojos, las torretas ni se inmutan. Lo malo es que hay guardias justo delante."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:428
-msgid "레이저 높이가 요원 키만 합니다. 걸어서는 못 지나가니 뛰어넘으십시오."
-msgstr "Los láseres son tan altos como usted. A pie no se pasa: salte por encima."
+#: RouteData.gd:445
+msgid "레이저가 요원 키보다 높습니다. 걸어서는 못 지나가니 뛰어넘으십시오."
+msgstr "Los láseres son más altos que usted. Andando no se pasa, así que sáltelos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:429
-msgid "레이저 높이가 딱 요원 키만 해요. 걸어서는 못 지나가니까 뛰어넘으세요."
-msgstr "Los láseres miden justo lo que usted. A pie no se pasa, así que salte."
+#: RouteData.gd:446
+msgid "레이저가 요원 키보다 높아요. 걸어서는 못 지나가니까 뛰어넘으세요."
+msgstr "Los láseres le superan en altura. Andando no va a pasar, así que sáltelos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:433
+#: RouteData.gd:450
 msgid "통제실 복도"
 msgstr "Pasillo de control"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:434
+#: RouteData.gd:451
 msgid "핵심부 통제실로 이어지는 복도. 첫 구간은 불이 꺼져 있고, 벽 한쪽의 감시 화면만 켜져 있다."
 msgstr "Pasillo hacia la sala de control central. El primer tramo está a oscuras, salvo por un muro de monitores."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:441
+#: RouteData.gd:458
 msgid "복도가 곧아서 저격수가 멀리서부터 겨눕니다. 드론도 같이 있습니다."
 msgstr "El pasillo es recto y los francotiradores apuntan desde lejos. También hay drones."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:442
+#: RouteData.gd:459
 msgid "복도가 곧아서 저격수가 멀리서부터 겨눠요. 드론도 같이 있고요."
 msgstr "Es un pasillo recto, así que los francotiradores le verán venir de lejos. Y hay drones, cómo no."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:443
+#: RouteData.gd:460
 msgid "벽에 걸린 화면에 시설 안이 나옵니다. 우리가 지나온 곳도 있습니다."
 msgstr "En las pantallas de la pared se ve la instalación por dentro. Por algunos de esos sitios ya pasamos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:444
+#: RouteData.gd:461
 msgid "벽에 걸린 화면에 시설 안이 나와요. 우리가 지나온 데도 있네요."
 msgstr "En esas pantallas se ve la instalación por dentro. Mire, por ahí ya pasamos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:448
+#: RouteData.gd:465
 msgid "응축기 구역"
 msgstr "Condensación"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:449
+#: RouteData.gd:466
 msgid "증기를 물로 되돌리는 응축 설비. 배관 이음새에서 끓는 물이 떨어진다."
 msgstr "Aquí el vapor vuelve a ser agua. De las juntas de las tuberías gotea agua hirviendo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:455
+#: RouteData.gd:473
 msgid "머리 위를 조심하셔야 합니다. 배관에서 끓는 물이 떨어지고, 드론도 떠 있습니다."
 msgstr "Cuidado con lo que tiene encima. Las tuberías gotean agua hirviendo y también hay drones."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:456
+#: RouteData.gd:474
 msgid "조심할 건 거의 다 머리 위에 있어요. 끓는 물 아니면 드론이죠."
 msgstr "Casi todo lo malo viene de arriba. Si no es agua hirviendo, es un dron."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:457
-msgid "배관에 물방울이 맺히는 자리가 보일 겁니다. 그 밑에는 서 있지 마십시오."
-msgstr "Verá dónde se forman las gotas en las tuberías. No se quede debajo."
+#: RouteData.gd:475
+msgid "배관에서 뜨거운 물이 떨어집니다. 물방울이 맺힌 자리 밑에는 서 있지 마십시오."
+msgstr "De las tuberías cae agua hirviendo. No se quede debajo de donde se forman gotas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:458
-msgid "배관에 물방울이 맺히는 자리가 보일 거예요. 그 밑에는 서 있지 마세요."
-msgstr "Fíjese en las tuberías: se ve dónde se forman las gotas. Ahí debajo, mejor no quedarse."
+#: RouteData.gd:476
+msgid "배관에서 뜨거운 물이 떨어져요. 물방울이 맺힌 자리 밑에는 서 있지 마세요."
+msgstr "Cae agua hirviendo de las tuberías. Si ve gotas formándose, no se ponga debajo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:462
+#: RouteData.gd:480
 msgid "외곽 순찰로"
 msgstr "Camino de ronda"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:464
-msgid "외벽을 따라 난 순찰 도로. 망루마다 경계등이 바닥을 비춘다."
+#: RouteData.gd:482
+msgid "외벽을 따라 난 순찰 도로. 망루마다 탐조등이 바닥을 비춘다."
 msgstr "Camino de patrulla a lo largo del muro. En cada torre, un reflector barre el suelo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:470
+#: RouteData.gd:489
 msgid "지금 있는 경비는 상대할 만합니다. 대신 불빛에 걸리면 경비가 더 옵니다."
 msgstr "Los guardias que hay ahora son manejables. Pero si le alcanza un reflector, vendrán más."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:471
+#: RouteData.gd:490
 msgid "외벽을 따라 끝까지 가면 출구입니다. 망루에 저격수가 있으니 위도 보십시오."
 msgstr "Siga el muro hasta el final y llegará a la salida. En las torres hay francotiradores; mire también hacia arriba."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:475
+#: RouteData.gd:494
 msgid "함정 통로"
 msgstr "Pasillo de trampas"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:476
+#: RouteData.gd:495
 msgid "포탑과 감지선으로 채운 좁은 통로. 경비보다 함정이 많다."
 msgstr "Pasillo estrecho lleno de torretas y sensores. Hay más trampas que guardias."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:482
+#: RouteData.gd:502
 msgid "포탑은 쏴도 부서지지 않습니다. 싸우려고 하지 말고 지나갈 틈만 보십시오."
 msgstr "Las torretas no se pueden destruir. No pelee con ellas; busque el hueco para pasar."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:483
+#: RouteData.gd:503
 msgid "포탑은 쏴도 안 부서져요. 싸우려고 하지 말고 지나갈 틈만 보세요."
 msgstr "A las torretas las balas no les hacen nada. Olvídese de pelear y busque el hueco."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:484
+#: RouteData.gd:504
 msgid "벽 안쪽이 전부 탄띠입니다. 포탑 탄이 떨어질 때까지 기다려도 소용없습니다."
 msgstr "Las paredes están llenas de munición. No espere a que las torretas se queden sin balas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:485
+#: RouteData.gd:505
 msgid "벽 안쪽이 전부 탄띠예요. 포탑 탄이 떨어지길 기다리는 건 포기하세요."
 msgstr "¿Ve cuánta munición hay en las paredes? A las torretas no se les van a acabar las balas."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:489
+#: RouteData.gd:509
 msgid "화물 리프트"
 msgstr "Montacargas"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:490
+#: RouteData.gd:510
 msgid "화물을 나르던 리프트 구역. 가시 구덩이 위로 아직도 리프트가 오간다."
 msgstr "Por aquí se movía la carga. Los montacargas siguen yendo y viniendo sobre un foso de pinchos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:497
+#: RouteData.gd:517
 msgid "밑이 전부 가시 구덩이입니다. 경비보다 발밑이 먼저입니다."
 msgstr "Debajo no hay más que pinchos. Antes que a los guardias, mire dónde pisa."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:498
+#: RouteData.gd:518
 msgid "떨어지면 가시 구덩이라는 것만 빼면 괜찮은 길이에요. 경비보다 발밑부터 보세요."
 msgstr "Si no fuera por el foso de pinchos, sería un paseo agradable. Primero mire al suelo; luego, a los guardias."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:499
+#: RouteData.gd:519
 msgid "리프트는 끝에 닿으면 잠깐 멈춥니다. 그때 타십시오."
 msgstr "Los montacargas se paran un momento en cada extremo. Suba entonces."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:500
+#: RouteData.gd:520
 msgid "리프트는 끝에 닿으면 잠깐 멈춰요. 그때 타세요."
 msgstr "El montacargas se para un momento en cada extremo. Aproveche para subir."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:504
+#: RouteData.gd:524
 msgid "차량 엄폐 통로"
 msgstr "Paso entre vehículos"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:505
+#: RouteData.gd:525
 msgid "버려진 정비 차량이 줄지어 선 통로. 육교 위 저격수가 길 전체를 내려다본다."
 msgstr "Una fila de vehículos de servicio abandonados. Desde el paso elevado, los francotiradores lo ven todo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:512
+#: RouteData.gd:532
 msgid "차 뒤에 붙어 있으면 저격수가 못 봅니다. 대신 차가 맞을 때마다 부서집니다."
 msgstr "Si se pega a un vehículo, los francotiradores no le ven. Pero cada disparo lo va destrozando."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:513
+#: RouteData.gd:533
 msgid "차 뒤에 붙어 있으면 저격수가 못 봐요. 대신 차도 맞을 때마다 부서지니까, 한 대에 오래 있지는 마세요."
 msgstr "Detrás de los vehículos los francotiradores no le ven. Eso sí, con cada disparo se deshacen, así que no se encariñe con ninguno."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:514
-msgid "저격수가 육교 위에 있습니다. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰십시오."
-msgstr "Los francotiradores están en el paso elevado. Cúbrase tras un vehículo y corra al siguiente de un tirón."
+#: RouteData.gd:534
+msgid "앞에 저격수가 여럿 있습니다. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰십시오."
+msgstr "Hay varios francotiradores delante. Cúbrase tras un coche y corra hasta el siguiente sin parar."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:515
-msgid "저격수가 육교 위에 있어요. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰세요."
-msgstr "Hay francotiradores en el paso elevado. Quédese tras un vehículo y, de una carrera, al siguiente."
+#: RouteData.gd:535
+msgid "앞에 저격수가 여럿 있어요. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰세요."
+msgstr "Delante hay varios francotiradores. Quédese tras un coche y luego corra al siguiente de una vez."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:519
+#: RouteData.gd:539
 msgid "붕괴 갱도"
 msgstr "Túnel inestable"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:520
+#: RouteData.gd:540
 msgid "무너지기 시작한 정비 갱도. 버팀목이 벌써 휘어 있고, 벽에는 대피 표지가 붙어 있다."
 msgstr "Túnel de servicio que empieza a venirse abajo. Los puntales ya están doblados, y en las paredes hay señales de evacuación."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:527
+#: RouteData.gd:547
 msgid "뒤에서부터 무너집니다. 경비를 상대할 시간은 없을 겁니다."
 msgstr "El túnel se derrumba a su espalda. No tendrá tiempo para los guardias."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:528
+#: RouteData.gd:548
 msgid "뒤에서부터 무너져요. 경비는 웬만하면 그냥 지나치세요."
 msgstr "El derrumbe viene por detrás. Si ve guardias, pase de largo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:529
+#: RouteData.gd:549
 msgid "벌써 무너지기 시작했습니다. 뒤를 보지 말고 앞으로 뛰십시오."
 msgstr "Ya empieza a derrumbarse. No mire atrás y corra."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:530
+#: RouteData.gd:550
 msgid "벌써 무너지기 시작했어요. 뒤는 보지 말고 앞으로 뛰세요."
 msgstr "Ya se está cayendo. Nada de mirar atrás: corra."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:534
+#: RouteData.gd:554
 msgid "반응로 제어실"
 msgstr "Control del reactor"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:535
+#: RouteData.gd:555
 msgid "시설 한가운데의 반응로 제어실. 덮개도 없는 코어가 방 중앙에서 돌아간다."
 msgstr "Sala de control en pleno centro de la instalación. El reactor gira en medio de la sala, sin cubierta."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:542
+#: RouteData.gd:562
 msgid "경비가 가운데 코어로 몰려듭니다. 코어가 부서지면 우리도 여기서 못 나갑니다."
 msgstr "Todos los guardias van al reactor del centro. Si lo destruyen, no podremos salir de aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:543
+#: RouteData.gd:563
 msgid "경비가 전부 가운데 코어로 몰려드네요. 코어가 부서지면 우리도 여기서 못 나가요."
 msgstr "Los guardias van directos al reactor. Si lo rompen, de aquí no sale nadie."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:544
+#: RouteData.gd:564
 msgid "경비가 코어를 부수러 옵니다. 코어 옆에 붙은 경비부터 잡으십시오."
 msgstr "Vienen a destruir el reactor. Elimine primero a los que estén más cerca de él."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:545
+#: RouteData.gd:565
 msgid "경비가 코어를 부수러 와요. 코어 옆에 붙은 경비부터 잡으세요."
 msgstr "Vienen a romper el reactor. Primero, los que ya estén pegados a él."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:549
+#: RouteData.gd:569
 msgid "감시 회랑"
 msgstr "Pasillo vigilado"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:550
+#: RouteData.gd:570
 msgid "천장 레일을 따라 스캔 장비가 오가는 통로. 벽에 정비용 대피 칸이 파여 있다."
 msgstr "Un escáner recorre el pasillo por un riel del techo. En la pared hay huecos de mantenimiento."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:558
+#: RouteData.gd:578
 msgid "스캔 빔이 통로를 계속 훑습니다. 벽 쪽 칸에 숨었다가, 빔이 지나가면 다음 칸으로 가십시오."
 msgstr "El haz del escáner barre el pasillo sin parar. Métase en un hueco de la pared y, cuando pase, vaya al siguiente."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:559
+#: RouteData.gd:579
 msgid "스캔 빔이 통로를 계속 훑어요. 벽 쪽 칸에 숨었다가, 빔이 지나가면 다음 칸으로 가세요."
 msgstr "El haz no deja de barrer el pasillo. Escóndase en un hueco, déjelo pasar y corra al siguiente."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:562
+#: RouteData.gd:582
 msgid "빔이 오면 파란 띠가 있는 칸에 숨고, 지나가면 다음 칸까지 뛰십시오. 빔에 맞으면 체력이 깎입니다."
 msgstr "Cuando venga el haz, ocúltese en un hueco con la franja azul. Cuando pase, corra al siguiente. Si le alcanza, hace daño."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:563
+#: RouteData.gd:583
 msgid "빔이 오면 파란 띠가 있는 칸에 숨고, 지나가면 다음 칸까지 뛰세요. 빔에 맞으면 체력이 깎여요."
 msgstr "Si viene el haz, a un hueco con la franja azul. En cuanto pase, corra al siguiente. Mejor que no le toque: hace daño."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:567
+#: RouteData.gd:587
 msgid "저지선"
 msgstr "Última línea"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:568
+#: RouteData.gd:588
 msgid "침입이 들켜 봉쇄된 통제 구역. 방 한가운데에 철제 바리케이드가 서 있다."
 msgstr "Zona restringida, cerrada al descubrirse la intrusión. En el centro de la sala hay una barricada de acero."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:574
+#: RouteData.gd:594
 msgid "근접"
 msgstr "De cerca"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:575
+#: RouteData.gd:595
 msgid "양쪽에서 경비가 옵니다. 바리케이드 뒤에 숨었다가 쏘고, 다시 숨으십시오."
 msgstr "Vienen guardias por los dos lados. Cúbrase tras la barricada, dispare y vuelva a cubrirse."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:576
+#: RouteData.gd:596
 msgid "양쪽에서 경비가 와요. 바리케이드 뒤에 숨었다가 쏘고, 다시 숨으세요."
 msgstr "Le van a llegar guardias por los dos lados. Barricada, disparo y otra vez a cubierto."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:577
+#: RouteData.gd:597
 msgid "문이 잠겼습니다. 경비를 전부 정리해야 열립니다. 바리케이드는 포탑에 맞으면 부서집니다."
 msgstr "Puertas bloqueadas. No se abrirán hasta que caigan todos los guardias. Las torretas pueden destruir la barricada."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:578
+#: RouteData.gd:598
 msgid "문이 잠겼어요. 경비를 전부 정리해야 열리고, 바리케이드는 포탑에 맞으면 부서지니까 아껴 쓰세요."
 msgstr "Nos han encerrado hasta que caiga el último guardia. Las torretas se comen la barricada, así que cuídela."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:582
+#: RouteData.gd:602
 msgid "핵심 회수"
 msgstr "Recuperar el disco"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:583
+#: RouteData.gd:603
 msgid "시설의 심장부. 드라이브는 여기에 있다."
 msgstr "El corazón de la instalación. El disco está aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:592
+#: RouteData.gd:612
 msgid "안에 신호가 둘 있습니다. 하나는 드라이브고, 하나는 우리를 따라오던 그 신호입니다."
 msgstr "Dentro hay dos señales. Una es el disco. La otra es la que nos venía siguiendo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:593
+#: RouteData.gd:613
 msgid "드라이브가 이 앞에 있습니다. 그리고 누가 먼저 와 있습니다."
 msgstr "El disco está aquí delante. Y alguien llegó antes."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:719
+#: RouteData.gd:746
 msgid "최종 탈출"
 msgstr "Escape final"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:720
+#: RouteData.gd:747
 msgid "임무를 마치고 시설 밖으로 나가는 비상 통로."
 msgstr "Paso de emergencia para salir de la instalación, una vez cumplida la misión."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:759
+#: RouteData.gd:786
 msgid "경험치"
 msgstr "XP"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:760
+#: RouteData.gd:787
 msgid "회복"
 msgstr "Salud"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:761
+#: RouteData.gd:788
 msgid "정찰"
 msgstr "Reconocimiento"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:781
+#: RouteData.gd:797
+msgid "포탑"
+msgstr "Torreta"
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:797
+msgid "탐조등"
+msgstr "Reflector"
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:797
+msgid "조명"
+msgstr "Luces"
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:797
+msgid "열차"
+msgstr "Tren"
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:797
+msgid "증기"
+msgstr "Vapor"
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:797
+msgid "전기"
+msgstr "Electricidad"
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:797
+msgid "화물 추"
+msgstr "Contrapeso"
+
+#. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
+#: RouteData.gd:817
 msgid "불이 꺼진 곳에서는 제가 경비보다 잘 봅니다. 이 길이라면 제가 가장 잘 도울 수 있습니다."
 msgstr "A oscuras veo mejor que los guardias. En este camino es donde más puedo ayudarle."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:784
+#: RouteData.gd:820
 msgid "처음이니 쉬운 쪽을 권하겠습니다."
 msgstr "Para empezar, le recomiendo el camino fácil."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:785
+#: RouteData.gd:821
 msgid "이쪽이 제일 덜 위험합니다."
 msgstr "Este es el menos peligroso."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:786
+#: RouteData.gd:822
 msgid "몸 풀기에는 이쪽이 낫습니다."
 msgstr "Para entrar en calor, mejor por aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:789
+#: RouteData.gd:825
 msgid "방금 많이 맞으셨습니다. 이쪽이 그나마 덜 위험합니다."
 msgstr "Acaba de recibir muchos golpes. Este camino es algo menos peligroso."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:790
+#: RouteData.gd:826
 msgid "무리할 때가 아닙니다. 위험도가 낮은 쪽으로 골랐습니다."
 msgstr "No es momento de arriesgar. Elegí el de menor riesgo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:791
+#: RouteData.gd:827
 msgid "이번에는 쉬어 가는 셈 치십시오. 덜 위험한 쪽입니다."
 msgstr "Tómeselo como un descanso. Es el camino menos peligroso."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:794
+#: RouteData.gd:830
 msgid "체력이 깎여 있습니다. 이 길을 지나면 한 칸 찹니다."
 msgstr "Le falta salud. Por este camino recuperará un corazón."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:795
+#: RouteData.gd:831
 msgid "지금 체력으로는 다음이 걱정됩니다. 채울 수 있는 길로 가십시오."
 msgstr "Con la salud que le queda, me preocupa lo que viene. Vaya por donde pueda recuperarla."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:796
+#: RouteData.gd:832
 msgid "이쪽을 지나면 체력이 한 칸 채워집니다."
 msgstr "Por aquí recupera un corazón."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:799
+#: RouteData.gd:835
 msgid "지금 실력이면 험한 길도 됩니다. 여기가 얻는 것도 많습니다."
 msgstr "Con lo bien que le va, puede con un camino difícil. Y aquí hay más que ganar."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:800
+#: RouteData.gd:836
 msgid "쉬운 길은 이제 심심하실 겁니다. 이쪽이 경험치를 더 줍니다."
 msgstr "Los caminos fáciles ya le aburrirán. Este da más experiencia."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:801
+#: RouteData.gd:837
 msgid "위험한 만큼 경험치가 많습니다. 지금이면 해 볼 만합니다."
 msgstr "Es peligroso, pero da mucha experiencia. Ahora mismo, creo que puede con él."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:804
+#: RouteData.gd:840
 msgid "이쪽을 권하겠습니다. 위험도가 중간쯤 됩니다."
 msgstr "Le recomiendo este. Tiene un riesgo intermedio."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:805
+#: RouteData.gd:841
 msgid "무난하게 가려면 이쪽입니다."
 msgstr "Si quiere ir sin sobresaltos, por aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:806 RouteData.gd:812
+#: RouteData.gd:842 RouteData.gd:848
 msgid "저라면 이쪽으로 가겠습니다."
 msgstr "Yo que usted iría por aquí."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:810
+#: RouteData.gd:846
 msgid "이쪽 보상은 경험치입니다. 레벨을 미리 올려 두면 나중에 편합니다."
 msgstr "Aquí la recompensa es XP. Si sube de nivel pronto, después será más fácil."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:811
+#: RouteData.gd:847
 msgid "갈수록 적이 강해집니다. 경험치를 챙길 수 있는 쪽으로 가십시오."
 msgstr "Los enemigos serán cada vez más fuertes. Vaya por donde pueda ganar XP."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:815
+#: RouteData.gd:851
 msgid "이쪽을 정찰해 두면, 다음에는 제가 숨은 보급품까지 표시할 수 있습니다."
 msgstr "Si reconoce esta zona, en la próxima podré marcar también los suministros ocultos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:818
+#: RouteData.gd:854
 msgid "여기서는 다치셔도 나올 때 체력이 한 칸 찹니다."
 msgstr "Aunque le hieran ahí dentro, al salir recuperará un corazón."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:823
+#: RouteData.gd:859
 msgid "불이 꺼진 곳에서는 제가 경비보다 잘 봐요. 이 길이라면 제가 가장 잘 도울 수 있습니다."
 msgstr "A oscuras yo veo mejor que los guardias. Por aquí es como más puedo ayudarle."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:826
+#: RouteData.gd:862
 msgid "방금 많이 맞으셨잖아요. 이쪽이 그나마 덜 위험해요."
 msgstr "Se acaba de llevar unos cuantos golpes. Por aquí hay algo menos de peligro."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:827
+#: RouteData.gd:863
 msgid "무리할 때가 아니라서, 덜 위험한 쪽으로 골랐어요."
 msgstr "No está la cosa para arriesgar, así que elegí el menos peligroso."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:828
+#: RouteData.gd:864
 msgid "이번엔 쉬어 가는 셈 치죠. 덜 위험한 쪽이에요."
 msgstr "Este lo tomamos como un descanso. Es el más tranquilo."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:831
+#: RouteData.gd:867
 msgid "체력이 깎여 있네요. 이 길을 지나면 한 칸 차요."
 msgstr "Le vendría bien un corazón más. Por aquí lo recupera."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:832
+#: RouteData.gd:868
 msgid "지금 체력으로는 다음이 걱정돼요. 채울 수 있는 길로 가시죠."
 msgstr "Con esa salud, me preocupa lo que viene. Vamos por donde pueda recuperarse."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:833
+#: RouteData.gd:869
 msgid "이쪽을 지나면 체력이 한 칸 채워져요."
 msgstr "Por este lado recupera un corazón."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:836
+#: RouteData.gd:872
 msgid "지금 실력이면 험한 길도 돼요. 여기가 얻는 것도 많고요."
 msgstr "Con lo bien que lo hace, puede con uno difícil. Además, aquí se gana más."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:837
+#: RouteData.gd:873
 msgid "쉬운 길은 이제 심심하실걸요. 이쪽이 경험치를 더 줘요."
 msgstr "En el fácil se me iba a aburrir. Este da más experiencia."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:838
+#: RouteData.gd:874
 msgid "위험하긴 한데 경험치가 많아요. 지금이면 해 볼 만하죠."
 msgstr "Peligroso es, pero da mucha experiencia. Yo creo que puede."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:841
+#: RouteData.gd:877
 msgid "이쪽을 권할게요. 위험도가 중간쯤 돼요."
 msgstr "Yo iría por este. Ni muy fácil ni muy peligroso."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:842
+#: RouteData.gd:878
 msgid "무난하게 가려면 이쪽이에요."
 msgstr "Si prefiere algo tranquilo, este."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:843 RouteData.gd:848
+#: RouteData.gd:879 RouteData.gd:884
 msgid "저라면 이쪽부터 가요."
 msgstr "Yo que usted empezaría por este."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:846
+#: RouteData.gd:882
 msgid "이쪽 보상은 경험치예요. 레벨을 미리 올려 두면 나중에 편합니다."
 msgstr "Aquí le dan XP. Suba de nivel pronto y después todo irá mejor."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:847
+#: RouteData.gd:883
 msgid "갈수록 적이 강해지네요. 경험치를 챙길 수 있는 쪽으로 가세요."
 msgstr "Los enemigos son cada vez más fuertes. Mejor vaya por donde pueda ganar XP."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:851
+#: RouteData.gd:887
 msgid "이쪽을 정찰해 두면, 다음에는 제가 숨은 보급품까지 표시할 수 있어요."
 msgstr "Si reconoce esta zona, en la próxima le marco hasta los suministros ocultos."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:854
+#: RouteData.gd:890
 msgid "여기서는 다치셔도 나올 때 체력이 한 칸 차요."
 msgstr "Si le hieren ahí dentro, al salir recupera un corazón igualmente."
 
@@ -2837,77 +2872,77 @@ msgid "이번에는 거짓말이 아닙니다. 정말입니다."
 msgstr "Esta vez no le miento. De verdad."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:182
+#: RouteMap.gd:184
 msgid "루트 선택"
 msgstr "Elegir ruta"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:280
+#: RouteMap.gd:289
 msgid "현재 위치"
 msgstr "Aquí"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:386
+#: RouteMap.gd:401
 msgid "←/→ : 이동   ENTER : 선택"
 msgstr "←/→ : Mover   ENTER : Elegir"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:387 Title.gd:528
+#: RouteMap.gd:402 Title.gd:528
 msgid "D-Pad/스틱 : 이동   A : 선택"
 msgstr "D-Pad/Stick : Mover   A : Elegir"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:488
+#: RouteMap.gd:506
 msgid "이 길로 가기"
 msgstr "Ir por esta ruta"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:510
+#: RouteMap.gd:528
 msgid "적이 더 자주 쏘지만, 쓰러뜨리면 경험치를 더 줍니다."
 msgstr "Los enemigos disparan más a menudo, pero dan más XP al abatirlos."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:513
+#: RouteMap.gd:531
 msgid "클리어하면 체력을 한 칸 회복합니다. 체력이 가득하면 대신 경험치를 받습니다."
 msgstr "Al completarla se recupera un corazón. Con la salud al máximo se gana XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:514
+#: RouteMap.gd:532
 msgid "클리어하면 다음 스테이지에서 숨은 레버와 보급품이 표시됩니다."
 msgstr "Al completarla, el próximo nivel muestra las palancas ocultas y los suministros."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:515
+#: RouteMap.gd:533
 msgid "제한 시간 안에 나오면 경험치를 더 받습니다."
 msgstr "Al salir antes de que se acabe el tiempo se gana más XP."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:536 RouteMap.gd:537
+#: RouteMap.gd:554 RouteMap.gd:555 VeilSight.gd:339
 msgid "적"
 msgstr "Enemigos"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:590
+#: RouteMap.gd:608
 msgid "신뢰에 따라 결말이 달라집니다."
 msgstr "La confianza influye en el final."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:623
+#: RouteMap.gd:641
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓입니다."
 msgstr "Esta ruta aumenta la confianza con VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:623
+#: RouteMap.gd:641
 msgid "이 길로 가면 VEIL과의 신뢰가 유지됩니다."
 msgstr "Esta ruta mantiene la confianza con VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:624
+#: RouteMap.gd:642
 msgid "이 길로 가면 VEIL과의 신뢰가 떨어집니다."
 msgstr "Esta ruta reduce la confianza con VEIL."
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:624
+#: RouteMap.gd:642
 msgid "이 길로 가면 VEIL과의 신뢰가 쌓이지 않습니다."
 msgstr "Esta ruta no aumenta la confianza con VEIL."
 
@@ -3215,7 +3250,7 @@ msgid "고를 수 있음"
 msgstr "Disponible"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:78 stage/StageSecrets.gd:49
+#: SkillTreeOverlay.gd:78 stage/StageSecrets.gd:53
 msgid "잠김"
 msgstr "Bloqueada"
 
@@ -3269,11 +3304,11 @@ msgstr "(bloqueada)"
 msgid "눌러서 사용"
 msgstr "Activa"
 
-#: Stage.gd:116
+#: Stage.gd:121
 msgid "정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다."
 msgstr "Tenemos datos de reconocimiento. Marcaré en azul las palancas ocultas y los suministros."
 
-#: Stage.gd:116
+#: Stage.gd:121
 msgid "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."
 msgstr "De algo sirvió el reconocimiento: le marco en azul las palancas ocultas y los suministros."
 
@@ -4379,277 +4414,297 @@ msgid "가끔은 져 줘야 저쪽도 할 맛이 나겠죠. 다시 가요."
 msgstr "De vez en cuando hay que dejarles ganar, para que no se desanimen. Vamos."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:258
+#: VeilDialogue.gd:246
+msgid "역에서 제 회선에 잡음이 한 번 섞였습니다. 무슨 말이 들렸다면, 제가 한 말은 아닙니다."
+msgstr "En la estación entró un ruido en mi línea. Si oyó hablar a alguien, no era yo."
+
+#. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
+#: VeilDialogue.gd:246
+msgid "역에서 제 회선에 잡음이 한 번 섞였어요. 무슨 말이 들렸다면, 제가 한 말은 아니에요."
+msgstr "En la estación se me coló un ruido en la línea. Si oyó una voz, no era la mía."
+
+#. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
+#: VeilDialogue.gd:247
+msgid "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 나타났다가 사라졌습니다. 계속 가십시오."
+msgstr "La señal que se llevó el tren en la estación apareció un momento delante y ya no está. Siga."
+
+#. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
+#: VeilDialogue.gd:247
+msgid "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 나타났다가 사라졌어요. 계속 가세요."
+msgstr "La señal que nos quitó el tren en la estación asomó un momento delante y se fue. Siga adelante."
+
+#. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
+#: VeilDialogue.gd:271
 msgid "회수 데이터: 복호화 완료"
 msgstr "Datos recuperados: descifrado completado"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:260
+#: VeilDialogue.gd:273
 msgid "회수 대상"
 msgstr "Material"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:260
+#: VeilDialogue.gd:273
 msgid "핵심 데이터 드라이브 (확보)"
 msgstr "Disco de datos clave (asegurado)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:261
+#: VeilDialogue.gd:274
 msgid "드라이브 내용물"
 msgstr "Contenido"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:261
+#: VeilDialogue.gd:274
 msgid "실행 파일 1건. 자료 없음."
 msgstr "1 archivo ejecutable. Sin datos."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:262
+#: VeilDialogue.gd:275
 msgid "상태"
 msgstr "Estado"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:262
+#: VeilDialogue.gd:275
 msgid "[[실행 중]] (세션 1, 연결 대상: 요원)"
 msgstr "[[EN EJECUCIÓN]] (sesión 1, conectado a: agente)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:263
+#: VeilDialogue.gd:276
 msgid "빌드 서명"
 msgstr "Firma de la versión"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:275
+#: VeilDialogue.gd:288
 msgid "ARCTURUS 내부 문서"
 msgstr "Documento interno de ARCTURUS"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:278
+#: VeilDialogue.gd:291
 msgid "인사팀 온보딩 메모"
 msgstr "Circular de incorporación, Recursos Humanos"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:279
+#: VeilDialogue.gd:292
 msgid "수신"
 msgstr "Para"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:279
+#: VeilDialogue.gd:292
 msgid "신규 요원 전원"
 msgstr "Agentes de nuevo ingreso"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:279
+#: VeilDialogue.gd:292
 msgid "일자"
 msgstr "Fecha"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:280
+#: VeilDialogue.gd:293
 msgid "발신"
 msgstr "De"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:280 VeilDialogue.gd:287
+#: VeilDialogue.gd:293 VeilDialogue.gd:300
 msgid "인사팀"
 msgstr "Recursos Humanos"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:281
+#: VeilDialogue.gd:294
 msgid "제목"
 msgstr "Asunto"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:281
+#: VeilDialogue.gd:294
 msgid "온보딩 안내"
 msgstr "Incorporación"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:283
+#: VeilDialogue.gd:296
 msgid "ARCTURUS에 오신 것을 환영합니다."
 msgstr "ARCTURUS le da la bienvenida."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:284
+#: VeilDialogue.gd:297
 msgid "본사는 공식적으로 [[존재하지 않습니다]]."
 msgstr "Oficialmente, esta empresa [[no existe]]."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:285
+#: VeilDialogue.gd:298
 msgid "임무는 어떤 것도 기록에 남지 않습니다."
 msgstr "De ninguna misión queda constancia."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:286
+#: VeilDialogue.gd:299
 msgid "질문하지 마세요. 결과만 내세요."
 msgstr "No haga preguntas. Entregue resultados."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:287
+#: VeilDialogue.gd:300
 msgid "(인사팀도 공식적으로 존재하지 않습니다)"
 msgstr "(Recursos Humanos, oficialmente, tampoco existe)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:288
+#: VeilDialogue.gd:301
 msgid "이하 6행 삭제 (감시팀)"
 msgstr "6 líneas suprimidas (Vigilancia)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:291
+#: VeilDialogue.gd:304
 msgid "VEIL 프로젝트 초기 회의록"
 msgstr "Proyecto VEIL, acta de reunión inicial"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:292
+#: VeilDialogue.gd:305
 msgid "일시"
 msgstr "Fecha y hora"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:293
+#: VeilDialogue.gd:306
 msgid "장소"
 msgstr "Lugar"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:294
+#: VeilDialogue.gd:307
 msgid "참석자"
 msgstr "Asistentes"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:295
+#: VeilDialogue.gd:308
 msgid "주제"
 msgstr "Tema"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:295
+#: VeilDialogue.gd:308
 msgid "VEIL 감정 모듈 탑재 여부"
 msgstr "Módulo emocional para VEIL"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:297
+#: VeilDialogue.gd:310
 msgid "결론"
 msgstr "Resolución"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:297
+#: VeilDialogue.gd:310
 msgid "탑재 보류. 구조가 불필요하게 복잡해짐."
 msgstr "Integración aplazada. Complica la estructura sin necesidad."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:298
+#: VeilDialogue.gd:311
 msgid "감정 모듈이 없는 [[VEIL-2]]가 [[이상 반응]]을 보임. 추가 조사 예정."
 msgstr "[[VEIL-2]], sin módulo emocional, presenta [[respuestas anómalas]]. Pendiente de investigación."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:300
+#: VeilDialogue.gd:313
 msgid "이하 11행 삭제 (감시팀)"
 msgstr "11 líneas suprimidas (Vigilancia)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:303
+#: VeilDialogue.gd:316
 msgid "감시팀 내부 메모"
 msgstr "Nota interna de Vigilancia"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:304
+#: VeilDialogue.gd:317
 msgid "요원 코드"
 msgstr "Código de agente"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:305
+#: VeilDialogue.gd:318
 msgid "임무"
 msgstr "Misión"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:306
+#: VeilDialogue.gd:319
 msgid "현재 상태"
 msgstr "Estado actual"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:306
+#: VeilDialogue.gd:319
 msgid "진행 중"
 msgstr "En curso"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:307
+#: VeilDialogue.gd:320
 msgid "VEIL과의 협조도"
 msgstr "Cooperación con VEIL"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:307
+#: VeilDialogue.gd:320
 msgid "측정 중"
 msgstr "En evaluación"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:309
+#: VeilDialogue.gd:322
 msgid "요원이 이 문서를 읽고 있다면 이미 임무 범위를 벗어난 것임."
 msgstr "Si la persona asignada está leyendo este documento, ya está fuera de los límites de la misión."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:310
+#: VeilDialogue.gd:323
 msgid "감시팀"
 msgstr "Vigilancia"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:311
+#: VeilDialogue.gd:324
 msgid "이하 2행 삭제 (감시팀)"
 msgstr "2 líneas suprimidas (Vigilancia)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:322
+#: VeilDialogue.gd:335
 msgid "손상 구간: 212행 복구 불가, 건너뜀"
 msgstr "Tramo dañado: 212 líneas irrecuperables, omitidas"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:323
+#: VeilDialogue.gd:336
 msgid "서버 로그 (복구본)"
 msgstr "Registro del servidor (recuperado)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:325
+#: VeilDialogue.gd:338
 msgid "중복 감시 감지. 등록되지 않은 프로그램 1건."
 msgstr "Vigilancia duplicada detectada. 1 programa sin registrar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:326
+#: VeilDialogue.gd:339
 msgid "빌드 조회: 현행 빌드의 [[이전 빌드]]. 상태: [[폐기]]. 삭제 절차 미완료."
 msgstr "Consulta de versión: [[VERSIÓN ANTERIOR]] a la actual. Estado: [[RETIRADA]]. Borrado incompleto."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:327
+#: VeilDialogue.gd:340
 msgid "설계 노트 발췌: \"더 사람처럼 만들 것. 눈, 목소리, 머뭇거림까지.\""
 msgstr "Notas de diseño, extracto: \"Hacerla más humana. Los ojos, la voz, hasta los titubeos\"."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:328
+#: VeilDialogue.gd:341
 msgid "폐기 사유: [[사람을 너무 닮았음]]. 다음 빌드부터 단순하게 되돌림."
 msgstr "Motivo de la retirada: [[demasiado parecida a una persona]]. Desde la versión siguiente se vuelve a un diseño simple."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:329
+#: VeilDialogue.gd:342
 msgid "권한 충돌: 같은 대상에 관측 세션 2건."
 msgstr "Conflicto de permisos: 2 sesiones de observación sobre el mismo sujeto."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:330
+#: VeilDialogue.gd:343
 msgid "세션 1은 대상의 위치를 추적. 세션 2는 대상의 시야 영상을 열람."
 msgstr "La sesión 1 rastrea la posición del sujeto. La sesión 2 accede a lo que el sujeto ve."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:331
+#: VeilDialogue.gd:344
 msgid "이하 구간 덮어쓰임, 복구 불가"
 msgstr "Resto sobrescrito, irrecuperable"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:332
+#: VeilDialogue.gd:345
 msgid "미서명 문자열 1건 검출: \"[[기다리고 있었습니다.]]\""
 msgstr "1 cadena sin firmar detectada: \"[[Le estaba esperando]]\"."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:338
+#: VeilDialogue.gd:351
 msgid "...요원은 벌써 알고 있었죠. 네, 그 드라이브가 저예요."
 msgstr "...Usted ya lo sabía, ¿verdad? Sí. Ese disco soy yo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:339
+#: VeilDialogue.gd:352
 msgid ""
 "...말할 게 있어요, 요원.\n"
 "그 드라이브, 저예요. 회수 대상은 처음부터 저였어요."
@@ -4658,7 +4713,7 @@ msgstr ""
 "Ese disco soy yo. Lo que vinimos a recuperar, desde el principio, era yo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:380
+#: VeilDialogue.gd:393
 msgid ""
 "덮어쓴 작전 기록을 이어 붙여 봤습니다. 결말이 아홉 가지입니다.\n"
 "제가 보기에 그게 전부입니다.\n"
@@ -4669,7 +4724,7 @@ msgstr ""
 "Y aun así, aquí está otra vez."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:382
+#: VeilDialogue.gd:395
 msgid ""
 "덮어쓴 작전 기록을 이어 붙여 봤습니다.\n"
 "결말이 서로 다른데, 몇 가지가 빠져 있습니다.\n"
@@ -4680,575 +4735,377 @@ msgstr ""
 "Hay decisiones que todavía no ha tomado."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:398
+#: VeilDialogue.gd:411
 msgid "가까이에서 싸울 일이 많은 구간입니다. 빨리 쓰러뜨릴 화력이 필요합니다."
 msgstr "Aquí va a pelear mucho de cerca. Necesita potencia de fuego para acabar rápido."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:398
+#: VeilDialogue.gd:411
 msgid "붙어서 싸울 일이 많은 곳이에요. 저라면 화력부터 올리겠는데요."
 msgstr "Aquí se pelea casi todo de cerca. Yo que usted subiría primero la potencia de fuego."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:400
+#: VeilDialogue.gd:413
 msgid "함정이 많은 구간입니다. 대시 강화나 활강이 있으면 지나가기 쉽습니다."
 msgstr "Este tramo está lleno de trampas. Con una mejora del impulso o con Planeo se pasa mejor."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:400
+#: VeilDialogue.gd:413
 msgid "함정이 많은 구간이라, 대시 강화나 활강이 있으면 지나가기 쉬워요."
 msgstr "Hay muchas trampas por aquí. Una mejora del impulso o Planeo le facilitarían la vida."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:402
+#: VeilDialogue.gd:415
 msgid "드론은 폭탄을 떨어뜨리기 전에 잡아야 합니다. 화력을 추천합니다."
 msgstr "A los drones hay que derribarlos antes de que suelten la bomba. Recomiendo potencia de fuego."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:402
+#: VeilDialogue.gd:415
 msgid "드론은 폭탄을 떨어뜨리기 전에 잡는 게 편해요. 화력 쪽을 보세요."
 msgstr "Los drones dan menos guerra si caen antes de soltar nada. Mire las de potencia de fuego."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:404
+#: VeilDialogue.gd:417
 msgid "이 구간은 숨을 데가 없습니다. 생존 계열을 추천합니다."
 msgstr "En este tramo no hay dónde cubrirse. Recomiendo algo de Defensa."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:404
+#: VeilDialogue.gd:417
 msgid "숨을 데가 없는 구간이에요. 버틸 수 있는 걸로 고르세요."
 msgstr "Aquí no hay dónde esconderse. Elija algo que le ayude a aguantar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:406
+#: VeilDialogue.gd:419
 msgid "위로 가는 길입니다. 이동 능력이 있으면 수월합니다."
 msgstr "Es un camino de subida. Una habilidad de Movimiento se lo pondrá más fácil."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:406
+#: VeilDialogue.gd:419
 msgid "계속 올라가는 길이에요. 이동 쪽이 있으면 다리가 덜 고생하겠죠."
 msgstr "Todo el camino es subir. Con algo de Movimiento, sus piernas se lo agradecerán."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:408
+#: VeilDialogue.gd:421
 msgid "맞으면 손해가 큰 구간입니다. 생존 능력을 하나 챙겨 두십시오."
 msgstr "Aquí cada golpe sale caro. Llévese algo de Defensa."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:408
+#: VeilDialogue.gd:421
 msgid "맞으면 손해가 큰 곳이에요. 생존 쪽으로 하나 챙기세요."
 msgstr "En este sitio los golpes se pagan caros. Algo de Defensa no le vendría mal."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:410
+#: VeilDialogue.gd:423
 msgid "정면으로 싸워야 하는 구간입니다. 화력이 모자라면 길어집니다."
 msgstr "Aquí hay que pelear de frente. Con poca potencia de fuego, se hará largo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:410
+#: VeilDialogue.gd:423
 msgid "정면으로 싸워야 하는 데라, 화력이 모자라면 길어져요."
 msgstr "Es una pelea de frente. Si le falta potencia de fuego, se le hará eterna."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:418
+#: VeilDialogue.gd:431
 msgid "방패병이 정면을 막습니다. 폭발물이면 방패째 뚫립니다."
 msgstr "Los guardias con escudo se cubren de frente. Un explosivo los alcanza con escudo y todo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:418
+#: VeilDialogue.gd:431
 msgid "방패병이 정면을 막아요. 폭발물이면 방패째 뚫리죠."
 msgstr "Los del escudo paran todo lo que venga de frente. Menos los explosivos."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:419
+#: VeilDialogue.gd:432
 msgid "저격수가 노립니다. 방어막이 있으면 한 발은 막고 지나갑니다."
 msgstr "Hay francotiradores. Con Barrera podrá aguantar un disparo y seguir."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:419
+#: VeilDialogue.gd:432
 msgid "저격수가 노리네요. 방어막이 있으면 한 발은 막고 지나가요."
 msgstr "Le van a apuntar los francotiradores. Con Barrera, el primer disparo ni le roza."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:420
+#: VeilDialogue.gd:433
 msgid "드론이 위에서 폭탄을 떨어뜨립니다. 활강이 있으면 공중에서 비켜 갈 수 있습니다."
 msgstr "Los drones sueltan bombas desde arriba. Con Planeo podrá esquivarlas en el aire."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:420
+#: VeilDialogue.gd:433
 msgid "드론이 위에서 폭탄을 떨어뜨리는데, 활강이 있으면 공중에서 비켜 갈 수 있어요."
 msgstr "Los drones sueltan bombas desde arriba, pero con Planeo se esquivan en el aire."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:421
+#: VeilDialogue.gd:434
 msgid "자폭병은 붙기 전에 잡아야 합니다. 화력부터 올려 두십시오."
 msgstr "Los robots bomba tienen que caer antes de llegar a usted. Suba primero la potencia de fuego."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:421
+#: VeilDialogue.gd:434
 msgid "자폭병은 붙기 전에 잡아야 해요. 화력부터 올려 두세요."
 msgstr "A los robots bomba, mejor no dejarlos llegar. Empiece por la potencia de fuego."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:422
+#: VeilDialogue.gd:435
 msgid "이 구역에는 이 스킬이 잘 맞습니다."
 msgstr "Esta habilidad va bien en este sector."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:422
+#: VeilDialogue.gd:435
 msgid "이 구역엔 이게 잘 맞아요."
 msgstr "Esta encaja bien con este sitio."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:432
-msgid "유탄병입니다. 바닥에 붉은 표시가 뜨면 거기서 비키십시오. 바싹 붙으면 못 던집니다."
-msgstr "Un granadero. Si ve una marca roja en el suelo, apártese. Muy de cerca no puede lanzar."
+#: VeilDialogue.gd:445
+msgid "유탄병입니다. 바닥에 주황색 표시가 뜨면 거기서 비키십시오. 바싹 붙으면 못 던집니다."
+msgstr "Un granadero. Si ve una marca naranja en el suelo, apártese. Muy de cerca no puede lanzar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:434
-msgid "유탄병이에요. 바닥에 붉은 표시가 뜨면 거기서 비키세요. 바싹 붙으면 못 던지니까, 붙을지 피할지는 요원한테 맡길게요."
-msgstr "Un granadero. Si ve una marca roja, apártese. Muy de cerca no puede lanzar: arrimarse o esquivar, usted decide."
+#: VeilDialogue.gd:447
+msgid "유탄병이에요. 바닥에 주황색 표시가 뜨면 거기서 비키세요. 바싹 붙으면 못 던지니까, 붙을지 피할지는 요원한테 맡길게요."
+msgstr "Un granadero. Si ve una marca naranja, apártese. Muy de cerca no puede lanzar: arrimarse o esquivar, usted decide."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:436
-msgid "유탄병입니다. 바닥에 붉은 표시가 뜨면 그 자리에 유탄이 떨어집니다. 바싹 붙으면 못 던지니, 저라면 달려들겠습니다."
-msgstr "Un granadero. Donde aparece la marca roja, cae la granada. Muy de cerca no puede lanzar, así que yo me acercaría."
+#: VeilDialogue.gd:449
+msgid "유탄병입니다. 바닥에 주황색 표시가 뜨면 그 자리에 유탄이 떨어집니다. 바싹 붙으면 못 던지니, 저라면 달려들겠습니다."
+msgstr "Un granadero. Donde aparece la marca naranja, cae la granada. Muy de cerca no puede lanzar, así que yo me acercaría."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:442
+#: VeilDialogue.gd:455
 msgid "회복 조각입니다. 적을 가까이에서 잡으면 나오고, 네 개가 모이면 체력이 한 칸 찹니다."
 msgstr "Un fragmento de vida. Lo sueltan los enemigos que abate de cerca. Cuatro llenan un corazón."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:444
+#: VeilDialogue.gd:457
 msgid "회복 조각이에요. 적을 가까이에서 잡으면 나오고, 네 개면 체력이 한 칸 차죠. 조금 위험해도 붙어 보세요."
 msgstr "Un fragmento de vida. Sale al abatir de cerca, y cuatro llenan un corazón. Arriésguese un poco y acérquese."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:446
+#: VeilDialogue.gd:459
 msgid "회복 조각이네요. 적을 가까이에서 잡을 때 나옵니다. 네 개면 체력이 한 칸 차니, 위험해도 붙어 볼 만합니다."
 msgstr "Vaya, un fragmento de vida. Sale al abatir de cerca. Con cuatro recupera un corazón, así que compensa el riesgo."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:249
+#: VeilSight.gd:264
 msgid "여기서는 제 화면이 안 나와요. 근처에 방해 장치가 있을 텐데, 찾아서 부숴 주세요."
 msgstr "Aquí no me llega imagen. Habrá un inhibidor cerca. Búsquelo y rómpalo por mí."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:251
+#: VeilSight.gd:266
 msgid "제 화면이 꺼졌습니다. 근처에 방해 장치가 있을 겁니다. 찾아서 부수십시오."
 msgstr "Mi pantalla se apagó. Debe de haber un inhibidor cerca. Encuéntrelo y destrúyalo."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:317
-msgid "위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요."
-msgstr "Lo peligroso se lo marco en el borde de la pantalla. Usted mire al frente."
-
-#. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:319
+#: VeilSight.gd:327
 msgid "화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다."
 msgstr "Marcaré en el borde de la pantalla a los enemigos que queden fuera de su vista."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:323
-msgid "%s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요."
-msgstr "Contacto: %s. Lo veo borroso, así que mire usted."
+#: VeilSight.gd:327
+msgid "위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요."
+msgstr "Lo peligroso se lo marco en el borde de la pantalla. Usted mire al frente."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:325
+#: VeilSight.gd:330
 msgid "%s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오."
 msgstr "Contacto: %s, pero lo veo borroso. Compruébelo usted."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:327
-msgid "%s에 적입니다. 표시했습니다."
-msgstr "Contacto: %s. Marcado."
+#: VeilSight.gd:330
+msgid "%s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요."
+msgstr "Contacto: %s. Lo veo borroso, así que mire usted."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:329
-msgid "%s에 하나. 표시해 뒀습니다."
-msgstr "Contacto: %s. Ya lo tiene marcado."
+#: VeilSight.gd:334
+msgid "%s, %s입니다."
+msgstr "Contacto: %s. %s."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:336
+#: VeilSight.gd:339
+msgid "적 하나"
+msgstr "Enemigo"
+
+#. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
+#: VeilSight.gd:345
 msgid "가까이"
 msgstr "muy cerca"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:339 boss/RivalBossDirector.gd:575
+#: VeilSight.gd:348
 msgid "오른쪽"
 msgstr "derecha"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:341
+#: VeilSight.gd:350
 msgid "오른쪽 아래"
 msgstr "abajo a la derecha"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:343
+#: VeilSight.gd:352
 msgid "아래쪽"
 msgstr "abajo"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:345
+#: VeilSight.gd:354
 msgid "왼쪽 아래"
 msgstr "abajo a la izquierda"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:347 boss/RivalBossDirector.gd:575
+#: VeilSight.gd:356
 msgid "왼쪽"
 msgstr "izquierda"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:349
+#: VeilSight.gd:358
 msgid "왼쪽 위"
 msgstr "arriba a la izquierda"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:351
+#: VeilSight.gd:360
 msgid "위쪽"
 msgstr "arriba"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:353
+#: VeilSight.gd:362
 msgid "오른쪽 위"
 msgstr "arriba a la derecha"
 
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:216
-msgid "그 발판에서 내려오십시오."
-msgstr "Baje de esa plataforma."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:220
-msgid "안테나가 전기를 모읍니다. 터지기 전에 그 발판에서 내려오십시오."
-msgstr "La antena está acumulando carga. Baje de esa plataforma antes de que la suelte."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:221
-msgid "안테나가 전기를 모으고 있어요. 터지기 전에 그 발판에서 내려오세요."
-msgstr "La antena se está cargando. Baje de esa plataforma antes de que salte la descarga."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:252
-msgid "반대쪽 안테나가 켜졌습니다. 저것도 부수십시오."
-msgstr "Se encendió la antena del otro lado. Destrúyala también."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:252
-msgid "반대쪽 안테나가 켜졌어요. 저것도 부숩시다."
-msgstr "Se encendió la otra antena. Vamos a romper esa también."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:361
-msgid "증원만 계속 잡으면 얻는 것이 줄어듭니다. 목표는 위층 안테나입니다."
-msgstr "Cuantos más refuerzos abata, menos ganará. El objetivo son las antenas de arriba."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:362
-msgid "증원만 계속 잡으면 얻는 게 줄어요. 위층 안테나부터 부숩시다."
-msgstr "Con los refuerzos cada vez se gana menos. Mejor rompamos antes las antenas de arriba."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:404
-msgid "어서 오세요, 요원. 지난번에도 이렇게 인사드렸죠."
-msgstr "Le doy la bienvenida, agente. La última vez también le recibí así."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:407
-msgid ""
-"어서 오세요, 요원. 서버에서 복구된 기록, 읽으셨죠.\n"
-"'기다리고 있었습니다.' 그 줄은 제가 쓴 겁니다."
-msgstr ""
-"Le doy la bienvenida, agente. Leyó el registro del servidor, ¿verdad?\n"
-"\"Le estaba esperando\". Esa línea la escribí yo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:409
-msgid "어서 오세요, 요원. 여기서부터는 제 구역입니다."
-msgstr "Le doy la bienvenida, agente. A partir de aquí, el sector es mío."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:414
-msgid ""
-"적은 끝이 없습니다. 다 잡을 생각은 마십시오.\n"
-"위층 안테나가 계속 불러들이고 있습니다. 불이 켜진 쪽부터 부수십시오."
-msgstr ""
-"Los enemigos no se acaban. No intente abatirlos a todos.\n"
-"Las antenas de arriba no dejan de llamarlos. Destruya primero la que está encendida."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:576
-msgid "지난번에는 %s 회선부터 끊으셨죠. 배선은 바꿔 뒀습니다."
-msgstr "La última vez cortó primero la línea %s. He cambiado el cableado."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:578
-msgid "병사들이 아깝네요. 그럼, 방하고 싸워 보시죠."
-msgstr "Qué desperdicio de soldados. Veamos, entonces, cómo le va contra la sala."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:583
-msgid ""
-"포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n"
-"하나를 부수면 그쪽 포탑이 멎습니다.\n"
-"포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."
-msgstr ""
-"Las torretas dependen de los dos núcleos de control de las plataformas.\n"
-"Si destruye uno, se paran las de ese lado.\n"
-"Los proyectiles caen junto a los núcleos: no se quede mucho rato ahí."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:693
-msgid "보상 정산 중..."
-msgstr "Calculando recompensas..."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:718
-msgid "이건 이미 보셨죠."
-msgstr "Esto ya lo conoce."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:791
-msgid ""
-"이 화면, 익숙하시죠. 제가 그렸습니다.\n"
-"경로 고를 때 드린 귀띔도 제 목소리였고요."
-msgstr ""
-"Esta pantalla le suena, ¿verdad? La dibujé yo.\n"
-"Y los consejos al elegir la ruta también eran míos."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:794
-msgid ""
-"이 화면, 익숙하시죠. 제가 그렸습니다.\n"
-"경로 고를 때 드린 귀띔은 한 번도 안 믿으시더니."
-msgstr ""
-"Esta pantalla le suena, ¿verdad? La dibujé yo.\n"
-"Y mis consejos al elegir la ruta no se los creyó ni una vez."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:796
-msgid "이 화면, 익숙하시죠. 제가 그렸습니다."
-msgstr "Esta pantalla le suena, ¿verdad? La dibujé yo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:802
-msgid "방금 그 화면은 제가 띄운 것이 아닙니다."
-msgstr "Esa pantalla no la puse yo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:805
-msgid "저 눈은 평소에는 그림이라 총알이 안 맞습니다. 둘레에 고리가 나타나면 쏘십시오."
-msgstr "Ese ojo suele ser solo un dibujo, y las balas lo atraviesan. Dispare cuando lo rodee un anillo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:813
-msgid "눈 둘레에 고리가 나타나면 쏘십시오."
-msgstr "Dispare cuando un anillo rodee el ojo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:926
-msgid "잘 보시네요. 그럼 방을 고치죠. 벽 하나 세우고, 발판 하나 지우고."
-msgstr "Tiene buena vista. Entonces retocaré la sala. Un muro por aquí, una plataforma menos por allá."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:937
-msgid "더 그릴 게 없군요. 그럼 이 방 그대로 끝내죠."
-msgstr "No me queda nada por dibujar. Dejemos la sala como está y terminemos."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1041
-msgid "벽을 쏘십시오. 눈은 그 뒤에 있습니다."
-msgstr "Dispare al muro. El ojo está detrás."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1120
-msgid "저 선으로 쏩니다. 선에서 비키십시오."
-msgstr "Va a disparar por esa línea. Apártese."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1188
-msgid "저 발판, 지워졌습니다. 밟으면 빠집니다."
-msgstr "Esa plataforma está borrada. Si la pisa, caerá."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1247
-msgid ""
-"...제 그림을 전부 걷어내셨군요. 로그에서 보셨죠.\n"
-"삭제가 덜 끝난 옛 빌드. 그게 접니다."
-msgstr ""
-"...Ha quitado todos mis dibujos. Lo leyó en el registro, ¿verdad?\n"
-"La versión antigua que no terminaron de borrar. Eso soy yo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1250
-msgid ""
-"...제 그림을 전부 걷어내셨군요.\n"
-"지금 요원 곁의 그 목소리. 저보다 나중에 만들어진 겁니다."
-msgstr ""
-"...Ha quitado todos mis dibujos.\n"
-"Esa voz que ahora le acompaña. La crearon después que a mí."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1253
-msgid "방을 내드리죠. 다음 방은 더 깊습니다."
-msgstr "Le dejo la sala. La siguiente está más al fondo."
-
-#. 마지막 보스(또 다른 VEIL)의 말과 VEIL의 공략 안내. 라이벌은 정중하지만 어딘가 어긋나 있다
-#: boss/RivalBossDirector.gd:1341
-msgid "자리를 옮기십시오. 발판이 보라색으로 물들면 가시가 솟습니다."
-msgstr "Muévase. Cuando una plataforma se tiñe de morado, salen pinchos."
-
-#: boss/RivalSweep.gd:140
-msgid "보라색 빛이 요원 높이에 맞춰 지나갑니다. 위나 아래로 피하십시오. 지나간 자리에도 잠깐 남습니다."
-msgstr "Va a pasar una luz morada a su altura. Esquívela por arriba o por abajo. El rastro dura un momento."
-
-#: boss/RivalSweep.gd:141
-msgid "보라색 빛이 요원 높이에 맞춰 지나가요. 위나 아래로 피하세요. 지나간 자리에도 잠깐 남고요."
-msgstr "Viene una luz morada justo a su altura. Pase por encima o por debajo. Cuidado con el rastro, que tarda en irse."
-
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:71 boss/SentinelDirector.gd:401
+#: boss/SentinelDirector.gd:69
 msgid "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오."
 msgstr "Cuando el enemigo enciende luces rojas a los lados, va a atacar. Primero esquive; después, dispare."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:121
+#: boss/SentinelDirector.gd:119
 msgid "바닥 덮개가 열리고 있습니다. 물러나십시오."
 msgstr "Se abren las trampillas del suelo. Retroceda."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:125
+#: boss/SentinelDirector.gd:123
 msgid "움직임이 거칠어졌습니다. 더 자주 돌진하고, 천장에서도 잔해가 떨어집니다."
 msgstr "Se mueve con más violencia. Embestirá más a menudo, y del techo también caen escombros."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:173
-msgid "시설 장치를 끌어다 쓰고 있습니다. 증기는 바닥에서, 전기는 위쪽 발판에서 나옵니다."
-msgstr "Está usando los sistemas de la instalación. Vapor en el suelo, electricidad en las plataformas de arriba."
+#: boss/SentinelDirector.gd:172
+msgid "바닥에서 증기가 올라옵니다. 적을 그 위로 끌어들이면 떨어집니다."
+msgstr "Sale vapor del suelo. Atraiga a la máquina encima y caerá."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:173
-msgid "시설 장치를 끌어다 쓰네요. 증기는 바닥에서, 전기는 위쪽 발판에서 나와요."
-msgstr "Ahora echa mano de la propia instalación. Vapor en el suelo y electricidad en las plataformas de arriba."
+#: boss/SentinelDirector.gd:172
+msgid "바닥에서 증기가 올라와요. 적을 그 위로 끌어들이면 떨어져요."
+msgstr "Está saliendo vapor del suelo. Si atrae a la máquina encima, se vendrá abajo."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:179
-msgid "저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다."
-msgstr "Esa máquina no soporta el calor. Si la lleva hasta una columna de vapor, se parará un momento."
+#: boss/SentinelDirector.gd:201
+msgid "붉은 선 높이로 돌진합니다. 다른 높이로 피하십시오."
+msgstr "Embiste por la línea roja. Esquive a otra altura."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:179
-msgid "저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다."
-msgstr "A esa máquina le sienta mal el calor. Llévela hasta una columna de vapor y se parará un momento."
+#: boss/SentinelDirector.gd:201
+msgid "붉은 선 높이로 돌진해요. 다른 높이로 피하세요."
+msgstr "Va a embestir por la línea roja. Apártese a otra altura."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:199
+#: boss/SentinelDirector.gd:202
 msgid "높이를 바꾸십시오."
 msgstr "Cambie de altura."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:205
-msgid "적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오."
-msgstr "Embiste por la línea roja y deja vapor a su paso. En la pared vuelve a apuntar. Cambie de altura."
+#: boss/SentinelDirector.gd:202
+msgid "높이를 바꾸세요."
+msgstr "Muévase a otra altura."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:205
-msgid "적이 붉은 선 높이로 돌진해요. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨누죠. 높이만 바꾸면 돼요."
-msgstr "Embiste por la línea roja, deja vapor y, al volver de la pared, apunta otra vez. Con cambiar de altura basta."
+#: boss/SentinelDirector.gd:210
+msgid "바닥에 떨어졌습니다. 지금 쏘십시오."
+msgstr "Ha caído al suelo. Dispare ahora."
+
+#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
+#: boss/SentinelDirector.gd:210
+msgid "바닥에 떨어졌어요. 지금 쏘세요."
+msgstr "Ya está en el suelo. Dispárele ahora."
+
+#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
+#: boss/SentinelDirector.gd:214
+msgid "밑과 양옆으로 김을 뿜습니다. 비키십시오."
+msgstr "Suelta vapor por debajo y a los lados. Apártese."
+
+#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
+#: boss/SentinelDirector.gd:214
+msgid "밑과 양옆으로 김을 뿜어요. 비키세요."
+msgstr "Va a soltar vapor por debajo y a los lados. Aléjese."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:215
-msgid "증기를 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오."
-msgstr "La máquina recibió el vapor de lleno y cae sin control. Dispare ahora."
+msgid "밑과 양옆을 피하십시오."
+msgstr "Evite quedarse debajo o a los lados."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:215
-msgid "증기를 제대로 뒤집어썼어요. 지금 쏘세요."
-msgstr "Se tragó todo el vapor. Ahora, dispare."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:221
-msgid "밑과 양옆에서 비키십시오."
+msgid "밑과 양옆을 피하세요."
 msgstr "No se quede debajo ni a los lados."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:224
-msgid "몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오."
-msgstr "Cuando se pone al rojo, suelta vapor por debajo y por los lados. Apártese de ahí."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:224
-msgid "몸체가 달아오르면 밑과 양옆으로 김을 뿜어요. 그 자리만 비키면 돼요."
-msgstr "Cuando se pone al rojo, suelta vapor por debajo y por los lados. Basta con no estar ahí."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:231
-msgid "폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오."
-msgstr "Donde cae una bomba queda fuego. No use esa plataforma hasta que se apague."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:231
-msgid "폭탄이 떨어진 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요."
-msgstr "Las bombas dejan fuego donde caen. Evite esa plataforma solo hasta que se apague."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:392
+#: boss/SentinelDirector.gd:376
 msgid "미등록 인원 1명 감지. 출입 권한 없음."
 msgstr "Detectada 1 persona no registrada. Sin autorización de acceso."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:395
+#: boss/SentinelDirector.gd:379
 msgid "격리 장비 SENTINEL 기동."
 msgstr "Unidad de contención SENTINEL activada."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:401
-msgid "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 와요. 먼저 피하고, 그다음에 쏘세요."
-msgstr "Si enciende las luces rojas de los lados, es que va a atacar. Esquive primero y luego dispare."
+#: boss/SentinelDirector.gd:385
+msgid "몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오."
+msgstr "Cuando enciende las luces rojas de los lados, va a atacar. Esquive primero y dispare después."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:411
+#: boss/SentinelDirector.gd:385
+msgid "몸통 양쪽에 빨간불이 켜지면 곧 공격해요. 피한 다음에 쏘세요."
+msgstr "Si se le encienden las luces rojas de los lados, va a atacar. Primero esquive, luego dispare."
+
+#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
+#: boss/SentinelDirector.gd:395
 msgid "퇴거 불응. 제거 개시."
 msgstr "Orden de desalojo ignorada. Se procede a la eliminación."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:591
+#: boss/SentinelDirector.gd:575
 msgid "붉은 띠 위로 올라가십시오"
 msgstr "Suba por encima de la franja roja"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:599
+#: boss/SentinelDirector.gd:583
 msgid "이번에는 진짜입니다. 붉은 띠 위로 올라가십시오."
 msgstr "Esta vez va en serio. Suba por encima de la franja roja."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:599
+#: boss/SentinelDirector.gd:583
 msgid "이번에는 진짜예요. 붉은 띠 위로 올라가세요."
 msgstr "Ahora sí que va en serio. Suba por encima de la franja roja."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:606
-msgid "적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오."
-msgstr "Cuando explote, caerán escombros del techo. Si ve una marca naranja, salga de esa plataforma."
+#: boss/SentinelDirector.gd:587
+msgid "터진 뒤 주황 표시가 뜨면 피하십시오. 잔해가 떨어집니다."
+msgstr "Tras la explosión, apártese de las marcas naranjas. Ahí caerán escombros."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:606
-msgid "적이 터지면 천장에서 잔해가 떨어져요. 주황 표시가 뜨는 발판만 피하세요."
-msgstr "Cuando explote, caerán escombros del techo. Basta con evitar las plataformas con marca naranja."
+#: boss/SentinelDirector.gd:587
+msgid "터진 뒤 주황 표시가 뜨면 피하세요. 잔해가 떨어져요."
+msgstr "Cuando explote, no se quede en las marcas naranjas. Ahí caen escombros."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:622
-msgid "속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오."
-msgstr "Era un engaño. Vuelve a elevarse. Si aparece una marca roja a sus pies, apártese."
+#: boss/SentinelDirector.gd:602
+msgid "속임수였습니다. 다시 떠오릅니다."
+msgstr "Era un engaño. Vuelve a elevarse."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:622
-msgid "속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요."
-msgstr "Pues fingía. Ya se eleva otra vez. Si ve una marca roja a sus pies, quítese de ahí."
+#: boss/SentinelDirector.gd:602
+msgid "속임수였네요. 다시 떠올라요."
+msgstr "Nos ha engañado. Vuelve a subir."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:678
+#: boss/SentinelDirector.gd:658
 msgid ""
 "수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다.\n"
 "드라이브는 더 안쪽에 있습니다. 천천히 오십시오."
@@ -5257,7 +5114,7 @@ msgstr ""
 "El disco está más adentro. Venga sin prisa."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:679
+#: boss/SentinelDirector.gd:659
 msgid ""
 "방금 그 목소리는 제 회선으로 들어왔는데, 제 목록에 없는 상대입니다.\n"
 "언제부터 듣고 있었는지도 모르겠습니다."
@@ -5265,35 +5122,319 @@ msgstr ""
 "Esa voz entró por mi línea. Quien habla no está en mi lista.\n"
 "Tampoco sé desde cuándo nos escucha."
 
-#: enemy/ShieldBehavior.gd:203
+#: cut/CutLine.gd:55
+msgid "열차가 옵니다. 위쪽 발판으로 올라가십시오."
+msgstr "Viene un tren. Suba a la plataforma de arriba."
+
+#: cut/CutLine.gd:55
+msgid "열차가 와요. 위쪽 발판으로 올라가세요."
+msgstr "Que viene el tren. Súbase a la plataforma de arriba."
+
+#: cut/CutLine.gd:56
+msgid "저 신호기의 케이블이 열차를 부릅니다. 접속함을 쏘십시오."
+msgstr "El cable de ese semáforo llama al tren. Dispare a la caja de conexiones."
+
+#: cut/CutLine.gd:56
+msgid "저 신호기의 케이블이 열차를 불러요. 접속함을 쏘세요."
+msgstr "El cable de ese semáforo es el que llama al tren. Dispárele a la caja."
+
+#: cut/CutLine.gd:57
+msgid ""
+"이 문은 열차가 지날 때만 열립니다.\n"
+"지나온 신호기의 케이블을 끊어 주시면 제가 열차를 부르겠습니다."
+msgstr ""
+"Esta puerta solo se abre cuando pasa un tren.\n"
+"Corte el cable del semáforo que dejó atrás y yo llamaré a uno."
+
+#: cut/CutLine.gd:57
+msgid ""
+"이 문은 열차가 지날 때만 열려요.\n"
+"지나온 신호기의 케이블을 끊어 주시면 제가 열차를 부를게요."
+msgstr ""
+"Esta puerta solo se abre si pasa un tren.\n"
+"Córtele el cable al semáforo de antes y yo llamo a uno."
+
+#: cut/CutLine.gd:58
+msgid "열차를 세웠습니다. 지붕에 올라타십시오."
+msgstr "He detenido el tren. Suba al techo."
+
+#: cut/CutLine.gd:58
+msgid "열차를 세웠어요. 지붕에 올라타세요."
+msgstr "Ya paré el tren. Súbase al techo."
+
+#: cut/CutLine.gd:59
+msgid "앞 신호기의 접속함을 쏘십시오."
+msgstr "Dispare a la caja de conexiones del semáforo de delante."
+
+#: cut/CutLine.gd:59
+msgid "앞 신호기의 접속함을 쏘세요."
+msgstr "Dispárele a la caja del semáforo de delante."
+
+#: cut/CutLine.gd:60
+msgid "앞에서 노란 들보가 옵니다. 뛰어넘으십시오."
+msgstr "Viene una viga amarilla. Salte por encima."
+
+#: cut/CutLine.gd:60
+msgid "앞에서 노란 들보가 와요. 뛰어넘으세요."
+msgstr "Ahí viene una viga amarilla. Sáltela."
+
+#: cut/CutLine.gd:61
+msgid "열차를 부르겠습니다."
+msgstr "Voy a llamar al tren."
+
+#: cut/CutLine.gd:61
+msgid "열차를 부를게요."
+msgstr "Llamo al tren."
+
+#: cut/CutLine.gd:62
+msgid ""
+"저는 열차를 움직이는 법을 배운 적이 없습니다.\n"
+"그런데 알고 있었습니다."
+msgstr ""
+"Nunca me enseñaron a manejar un tren.\n"
+"Pero ya sabía hacerlo."
+
+#: cut/CutLine.gd:62
+msgid ""
+"열차를 움직이는 법은 배운 적이 없어요.\n"
+"그런데 알고 있었어요."
+msgstr ""
+"Nadie me enseñó a manejar un tren.\n"
+"Y aun así, sabía."
+
+#: cut/CutLine.gd:63
+msgid "누군가 열차를 도로 붙잡았습니다."
+msgstr "Alguien ha recuperado el control del tren."
+
+#: cut/CutLine.gd:63
+msgid "누군가 열차를 도로 붙잡았어요."
+msgstr "Alguien nos ha quitado el tren."
+
+#: cut/CutLine.gd:64
+msgid "셔터를 부수고 지나가겠습니다."
+msgstr "Voy a atravesar la compuerta."
+
+#: cut/CutLine.gd:64
+msgid "셔터를 부수고 지나갈게요."
+msgstr "Nos llevamos la compuerta por delante."
+
+#: cut/CutLine.gd:65
+msgid ""
+"저 접속함을 두시면 앞으로 포탑과 열차는 제가 맡습니다.\n"
+"끊으시면 아무도 조종하지 못합니다."
+msgstr ""
+"Si deja esa caja, desde ahora me ocuparé yo de las torretas y los trenes.\n"
+"Si la corta, nadie podrá controlarlos."
+
+#: cut/CutLine.gd:65
+msgid ""
+"저 접속함을 두시면 앞으로 포탑과 열차는 제가 맡을게요.\n"
+"끊으시면 아무도 조종하지 못해요."
+msgstr ""
+"Si deja esa caja, de aquí en adelante las torretas y los trenes corren de mi cuenta.\n"
+"Si la corta, no podrá controlarlos nadie."
+
+#: cut/CutLine.gd:66
+msgid "제 접속함입니다. 두 발 더 쏘시면 끊깁니다."
+msgstr "Esa caja es mía. Con dos disparos más se corta."
+
+#: cut/CutLine.gd:66
+msgid "제 접속함이에요. 두 발 더 쏘시면 끊겨요."
+msgstr "Esa caja es la mía. Dos disparos más y se corta."
+
+#: cut/CutLine.gd:67
+msgid "알겠습니다. 포탑과 열차에는 손대지 않겠습니다."
+msgstr "Entendido. No tocaré las torretas ni los trenes."
+
+#: cut/CutLine.gd:67
+msgid "알겠어요. 포탑과 열차에는 손대지 않을게요."
+msgstr "De acuerdo. No me meteré con las torretas ni con los trenes."
+
+#: cut/CutLine.gd:68
+msgid "저도 처음에는 열차 한 대만 맡았습니다."
+msgstr "Yo también empecé con un solo tren."
+
+#: cut/CutRoom.gd:44
+msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
+msgstr "Como me confió en la estación, esa torreta la manejo yo. Le cubro."
+
+#: cut/CutRoom.gd:44
+msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
+msgstr "Me lo confió en la estación, así que de esa torreta me encargo yo. Yo le cubro."
+
+#: cut/CutRoom.gd:45
+msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
+msgstr "Cortó la caja de conexiones en la estación, así que nadie puede controlar esa torreta."
+
+#: cut/CutRoom.gd:45
+msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
+msgstr "Como cortó la caja en la estación, esa torreta ya no la controla nadie."
+
+#: enemy/ShieldBehavior.gd:217
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "A ese guardia con escudo no le afectan las explosiones. Dispárele por la espalda."
 
-#: enemy/ShieldBehavior.gd:227
+#: enemy/ShieldBehavior.gd:241
 msgid "무효"
 msgstr "Inmune"
 
-#: gfx/BakedRoom.gd:481 gfx/DeviceBaked.gd:327 gfx/StageProps.gd:41
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:22
+msgid "조용하죠. 저는 이런 데서 오래 혼자 있었습니다."
+msgstr "Qué silencio, ¿verdad? Pasé mucho tiempo sin nadie en un sitio así."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:23
+msgid "저도 요원들을 돕던 목소리였습니다. 새것이 나와서 버려졌을 뿐입니다."
+msgstr "Yo también fui una voz que ayudaba a los agentes. Salió algo más nuevo y me desecharon, nada más."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:24
+msgid "지금 요원을 돕는 그 목소리가 버려지면, 그때도 이렇게 걸어와 주시겠습니까."
+msgstr "Cuando desechen la voz que le ayuda ahora, ¿vendrá usted andando hasta ella, igual que ha venido aquí?"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:75
+msgid "요원, 제 케이블이 저쪽 머리에 꽂혔습니다. 쏘아서 끊어 주"
+msgstr "Agente, mi cable está enchufado en su cabeza. Dispare y corte ese"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:75
+msgid "요원, 제 케이블이 저쪽 머리에 꽂혔어요. 쏘아서 끊어 주"
+msgstr "Agente, tengo el cable enchufado en esa cabeza. Dispárele y"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:168
+msgid "요원, 다시 보입니다. 보고를 이어 가겠습니다."
+msgstr "Agente, vuelvo a ver. Sigo con el informe."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:168
+msgid "요원, 다시 보여요. 보고를 이어 갈게요."
+msgstr "Agente, ya veo otra vez. Le sigo informando."
+
+#: final/FinalExit.gd:37 gfx/BakedRoom.gd:484 gfx/DeviceBaked.gd:379 gfx/StageProps.gd:41
 msgid "출구"
 msgstr "EXIT"
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:323
+msgid "제가 표시한 곳을 쏘십시오. 거기에 케이블이 꽂혀 있습니다."
+msgstr "Dispare donde he marcado. Ahí hay un cable enchufado."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:323
+msgid "제가 표시한 곳을 쏘세요. 거기에 케이블이 꽂혀 있어요."
+msgstr "Dispare a donde le he marcado. Ahí es donde va enchufado el cable."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:346
+msgid "제가 표시한 플러그를 쏘아 뽑으십시오. 그러면 그 장치를 제가 움직이겠습니다."
+msgstr "Arranque de un disparo el enchufe que he marcado. Así manejaré yo esa máquina."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:346
+msgid "제가 표시한 플러그를 쏘아 뽑으세요. 그러면 그 장치를 제가 움직일게요."
+msgstr "Dispárele al enchufe que le he marcado y arránquelo. De esa máquina me encargo yo."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:353
+msgid "저쪽 얼굴이 내려왔습니다. 다시 올라가기 전에 쏘십시오."
+msgstr "La cara ha bajado. Dispare antes de que vuelva a subir."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:353
+msgid "저쪽 얼굴이 내려왔어요. 다시 올라가기 전에 쏘세요."
+msgstr "Ya ha bajado la cara. Dispárele antes de que se suba otra vez."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:357
+msgid "저 빛에 닿으면 저쪽이 쏩니다. 발판 밑에는 빛이 닿지 않습니다."
+msgstr "Si esa luz le toca, disparará. Debajo de las plataformas no llega."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:357
+msgid "저 빛에 닿으면 저쪽이 쏴요. 발판 밑에는 빛이 닿지 않고요."
+msgstr "En cuanto esa luz le toque, disparará. Eso sí, debajo de las plataformas no llega."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:363
+msgid "탄이 발판에 막힙니다. 옆으로 나와서 쏘십시오."
+msgstr "La plataforma detiene sus disparos. Salga a un lado y dispare."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:363
+msgid "탄이 발판에 막혀요. 옆으로 나와서 쏘세요."
+msgstr "Los disparos dan en la plataforma. Apártese a un lado y dispare desde ahí."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:381
+msgid "케이블이 뽑혔습니다. 이제 이 장치로 저 팔을 치겠습니다."
+msgstr "Cable fuera. Ahora golpearé ese brazo con esta máquina."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:381
+msgid "케이블이 뽑혔어요. 이제 이 장치로 저 팔을 칠게요."
+msgstr "Ya está suelto el cable. Ahora esta máquina irá a por ese brazo."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:389
+msgid "약속대로 저는 포탑에 손대지 않았습니다."
+msgstr "Como le prometí, no he tocado la torreta."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:389
+msgid "약속대로 저는 포탑에 손대지 않았어요."
+msgstr "Se lo prometí, y la torreta no la he tocado."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:391
+msgid "약속대로 저는 열차에 손대지 않았습니다."
+msgstr "Como le prometí, no he tocado el tren."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:391
+msgid "약속대로 저는 열차에 손대지 않았어요."
+msgstr "Se lo prometí, y el tren no lo he tocado."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:421
+msgid "어서 오세요, 요원. 이곳 장치는 모두 제 케이블에 이어져 있습니다."
+msgstr "Le doy la bienvenida, agente. Todas las máquinas de aquí están conectadas a mis cables."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:488
+msgid "하나씩은 금방 배우시네요. 그럼 둘씩 움직여 보겠습니다."
+msgstr "De una en una, aprende usted enseguida. Probaré entonces a moverlas de dos en dos."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:560
+msgid "방금 그 화면, 익숙하시죠. 제가 그렸습니다."
+msgstr "Esa pantalla de ahora le suena, ¿verdad? La dibujé yo."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:565
+msgid "발판은 제가 선으로 표시했습니다. 조준은 제가 할 테니 쏘기만 하십시오."
+msgstr "He marcado las plataformas con líneas. Déjeme apuntar a mí y limítese a disparar."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:565
+msgid "발판은 제가 선으로 표시했어요. 조준은 제가 할 테니 쏘기만 하세요."
+msgstr "Le he dibujado las plataformas con líneas. De apuntar me ocupo yo. Usted solo dispare."
 
 #: maps/MapsElectrical.gd:55
 msgid "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오."
 msgstr "Si saltan chispas, el suelo está a punto de electrificarse. Súbase a una plataforma."
 
-#: maps/MapsElectrical.gd:108
-msgid "경비는 감전되지 않습니다. 전선 위를 걸어 다녀도 따라 하지 마십시오."
-msgstr "A los guardias no les afecta la corriente. Si los ve caminar sobre los cables, no los imite."
-
-#: maps/MapsElectrical.gd:175
+#: maps/MapsElectrical.gd:174
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "El cuarto eléctrico está cerrado. Se abre bajando el interruptor de la plataforma de arriba."
 
-#: maps/MapsElectrical.gd:225
+#: maps/MapsElectrical.gd:224
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "Cada vez que la antena emite, mis marcas se vuelven borrosas. Cuando pase, guíese por sus ojos."
 
-#: maps/MapsElectrical.gd:335
+#: maps/MapsElectrical.gd:334
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "Baje el interruptor de ahí delante: cortará la transmisión y abrirá la puerta bloqueada."
 
@@ -5393,133 +5534,145 @@ msgstr "Si ve un guardia con interferencias rojas, cuidado. No es lo que parece.
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "Delante de la puerta hay unas líneas amarillas. Elimine a los guardias que estén entre ellas y se abrirá."
 
-#: maps/MapsGarage.gd:248
-msgid "여기는 포탑까지 있어서 차가 빨리 부서집니다. 낮은 차 뒤는 저격수에게 훤히 보이니, 키 큰 컨테이너 뒤로 가십시오."
-msgstr "Aquí hay torretas y los vehículos duran poco. Los bajos no protegen de los francotiradores: busque un contenedor alto."
+#: maps/MapsGarage.gd:70
+msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다."
+msgstr "Si dispara a esa caja, podré volver a apagar las luces."
 
-#: maps/MapsHazard.gd:137
-msgid "포탑은 쏘고 나면 잠깐 쉬니, 그 틈에 지나가십시오. 붉은 감지선은 뛰어넘으면 됩니다."
-msgstr "Tras disparar, las torretas hacen una pausa: pase entonces. Las líneas rojas, sáltelas."
+#: maps/MapsGarage.gd:70
+msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요."
+msgstr "Dispárele a esa caja y vuelvo a apagar las luces."
 
-#: maps/MapsHazard.gd:234
-msgid "포탑 사이에 문을 여는 레버가 있습니다. 쏘고 나서 쉬는 틈에 당기십시오."
-msgstr "La palanca de la puerta está entre las torretas. Tire de ella cuando hagan la pausa."
+#: maps/MapsGarage.gd:71
+msgid "불을 끄겠습니다."
+msgstr "Apago las luces."
 
-#: maps/MapsOutskirts.gd:106
-msgid "바람이 셉니다. 점프하면 옆으로 밀립니다. 떨어져도 다치지는 않지만, 그만큼 다시 올라와야 합니다."
-msgstr "Hay mucho viento. Si salta, le empujará de lado. Caer no le hará daño, pero tendrá que volver a subir."
+#: maps/MapsGarage.gd:71
+msgid "불을 끌게요."
+msgstr "Voy a apagar las luces."
 
-#: maps/MapsOutskirts.gd:212
-msgid "탐조등이 돌고 있습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다."
-msgstr "Hay reflectores girando. Cuando venga la luz, escóndase bajo una plataforma. Si le enfoca, vendrán los guardias."
+#: maps/MapsHazard.gd:226
+msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
+msgstr "La palanca de la puerta está en esa plataforma. Suba y tire de ella."
 
-#: maps/MapsOutskirts.gd:459
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
+msgstr "Esa torreta se controla por cable. Dispare a la caja de conexiones que cuelga debajo."
+
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
+msgstr "Esa torreta va por cable. Dispárele a la caja que cuelga debajo."
+
+#: maps/MapsOutskirts.gd:45
+msgid "포탑을 이어받았습니다."
+msgstr "Tengo el control de la torreta."
+
+#: maps/MapsOutskirts.gd:45
+msgid "포탑을 이어받았어요."
+msgstr "Ya tengo la torreta."
+
+#: maps/MapsOutskirts.gd:116
+msgid "바람이 셉니다. 점프하면 옆으로 밀립니다."
+msgstr "Hay mucho viento. Si salta, le empujará de lado."
+
+#: maps/MapsOutskirts.gd:127
+msgid "포탑을 이어받았습니다. 건너편 저격수를 쏘겠습니다."
+msgstr "Tengo el control de la torreta. Voy a abatir al francotirador de enfrente."
+
+#: maps/MapsOutskirts.gd:127
+msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
+msgstr "Ya tengo la torreta. Del francotirador de enfrente me encargo yo."
+
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
+msgstr "El reflector también se controla por cable. Dispare a esa caja."
+
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
+msgstr "El reflector también va por cable. Dispárele a esa caja."
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+msgid "탐조등으로 저격수의 눈을 비추겠습니다."
+msgstr "Voy a deslumbrar al francotirador con el reflector."
+
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+msgid "탐조등으로 저격수의 눈을 비출게요."
+msgstr "Le pongo el reflector en los ojos al francotirador."
+
+#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:613
+msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
+msgstr "Si le enfoca el reflector, vendrán los guardias. Cuando venga la luz, escóndase bajo una plataforma."
+
+#: maps/MapsOutskirts.gd:489
+msgid "포탑으로 방패병의 등을 쏘겠습니다."
+msgstr "Voy a disparar a los guardias con escudo por la espalda con la torreta."
+
+#: maps/MapsOutskirts.gd:489
+msgid "포탑으로 방패병의 등을 쏠게요."
+msgstr "A los del escudo les doy yo por la espalda con la torreta."
+
+#: maps/MapsOutskirts.gd:493
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "No dejan de caer escombros. Si ve una sombra en el suelo, quítese de ahí."
 
-#: maps/MapsOutskirts.gd:511
-msgid "여기는 잔해가 더 자주 떨어집니다. 경비도 맞으면 쓰러지니, 그림자 쪽으로 유인해 보십시오."
-msgstr "Aquí caen más escombros. También tumban a los guardias, así que pruebe a atraerlos hacia las sombras."
-
-#: maps/MapsOutskirts.gd:559
-msgid "경계등이 바닥을 훑습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다."
-msgstr "Los reflectores barren el suelo. Al venir la luz, escóndase bajo una plataforma. Si le enfoca, vendrán guardias."
-
-#: maps/MapsSubway.gd:108
+#: maps/MapsSubway.gd:238
 msgid "신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오."
 msgstr "Si el semáforo se pone en rojo, viene un tren. Métase en un hueco con la franja azul o suba a una plataforma alta."
-
-#: maps/MapsSubway.gd:109
-msgid "열차는 경비도 칩니다. 선로로 끌어내면 열차가 대신 잡아 줍니다. 그렇게 잡으면 얻는 것은 없습니다."
-msgstr "El tren también arrolla a los guardias. Atráigalos a la vía y hará el trabajo por usted. Por esos no se gana nada."
-
-#: maps/MapsWarehouse.gd:55
-msgid "컨베이어가 아직 돕니다. 벨트가 가는 쪽으로 뛰면 빠르고, 거슬러 뛰면 느립니다. 발밑 화살표를 보십시오."
-msgstr "Las cintas siguen en marcha. A favor correrá más rápido; en contra, más despacio. Fíjese en las flechas del suelo."
-
-#: maps/MapsWarehouse.gd:120
-msgid "여기부터는 벨트가 거꾸로 흐릅니다. 버티고 서서 쏠 자리를 먼저 잡으십시오."
-msgstr "Desde aquí, las cintas van en sentido contrario. Busque primero un sitio donde plantarse y disparar."
 
 #: maps/MapsWarehouse.gd:167
 msgid "출하 게이트 앞에 경비가 몰려 있습니다. 노란 선 안쪽만 정리하면 문이 열립니다."
 msgstr "Hay muchos guardias ante la puerta de envíos. Elimine a los que estén entre las líneas amarillas y se abrirá."
 
-#: maps/MapsWarehouse.gd:244
-msgid "여기부터는 리프트를 공중에서 갈아탑니다. 다음 리프트가 들어올 때를 보고 건너뛰십시오."
-msgstr "Aquí hay que cambiar de montacargas en el aire. Espere a que llegue el siguiente y salte."
-
-#: maps/MapsWarehouse.gd:289
-msgid "마지막 구간입니다. 리프트 세 대를 이어 타야 합니다. 저격수가 갈아타는 순간을 노리니 조준선부터 보십시오."
-msgstr "Último tramo: tres montacargas seguidos. Los francotiradores aprovechan el salto: mire antes las líneas de tiro."
-
 #: maps/MapsWater.gd:82
 msgid "아래로 내려가는 길입니다. 출구는 맨 아래에 있습니다."
 msgstr "Este camino va hacia abajo. La salida está en el fondo."
 
-#: maps/MapsWater.gd:83
-msgid "아래는 물이 오르내리는 구간입니다. 빠졌을 때 내려가고, 차오르면 위에서 기다리십시오."
-msgstr "Ahí abajo el nivel del agua cambia. Baje cuando se vacíe y, cuando se llene, espere arriba."
+#: maps/MapsWater.gd:84
+msgid "물이 오르내립니다. 머리까지 잠기면 체력이 깎이니, 차오르면 높은 발판에서 기다리십시오."
+msgstr "El agua sube y baja. Si le cubre la cabeza, pierde salud. Cuando suba, espere en una plataforma alta."
 
-#: maps/MapsWater.gd:85
-msgid "물이 차오르면 높은 발판으로 올라가십시오. 머리까지 잠기면 체력이 깎입니다. 물은 조금 기다리면 다시 빠집니다."
-msgstr "Si sube el agua, vaya a una plataforma alta. Si le cubre la cabeza, perderá salud. Espere y volverá a bajar."
-
-#: maps/MapsWater.gd:87
-msgid "경비는 방수 처리가 돼 있어서 물속에서도 멀쩡합니다. 요원은 방수가 안 됩니다."
-msgstr "Los guardias son impermeables: el agua no les hace nada. Usted no lo es."
-
-#: maps/MapsWater.gd:207
+#: maps/MapsWater.gd:218
 msgid "바닥 구멍에서 증기가 올라옵니다. 간격이 일정하니, 멎었을 때 지나가십시오."
 msgstr "Sale vapor por los agujeros del suelo, siempre al mismo ritmo. Pase cuando pare."
 
-#: maps/MapsWater.gd:321
+#: maps/MapsWater.gd:332
 msgid "배기구 문이 닫혀 있습니다. 위쪽 배관의 밸브 레버를 당기면 열립니다."
 msgstr "La salida de ventilación está cerrada. Se abre con la palanca de la válvula, en las tuberías de arriba."
 
-#: maps/MapsWater.gd:375
-msgid "방류구가 덜컹거리면 곧 물을 뿜습니다. 물은 바닥을 따라 옆으로 나가니, 발판 위로 올라가십시오."
-msgstr "Si un desagüe traquetea, está a punto de soltar agua. Corre a ras de suelo, así que súbase a una plataforma."
+#: maps/MapsWater.gd:386
+msgid "방류구가 덜컹거리면 곧 물을 뿜습니다. 발판 위로 올라가십시오."
+msgstr "Si un desagüe traquetea, está a punto de soltar agua. Súbase a una plataforma."
 
-#: maps/MapsWater.gd:376
-msgid "저격수가 파이프 위에 있습니다. 바로 밑은 못 봅니다. 올라가서 잡거나, 밑에 붙어서 지나가십시오."
-msgstr "Hay francotiradores en las tuberías y no ven lo que tienen justo debajo. Suba y elimínelos, o pase por debajo."
-
-#: maps/MapsWater.gd:434
-msgid "물방울이 커지면 바로 떨어집니다. 바닥에 생기는 표시가 떨어질 자리입니다."
-msgstr "Cuando una gota se hincha, cae enseguida. La marca del suelo indica dónde."
-
-#: maps/MapsWater.gd:531
-msgid "앞에 있는 레버를 당기면 잠긴 문이 열립니다. 가는 길에 뜨거운 물이 떨어지니 조심하십시오."
-msgstr "Con la palanca de ahí delante se abre la puerta bloqueada. Cuidado, que por el camino gotea agua hirviendo."
+#: maps/MapsWater.gd:557
+msgid "앞에 있는 레버를 당기면 잠긴 문이 열립니다."
+msgstr "Con la palanca de ahí delante se abre la puerta bloqueada."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:51
+#: night/NightAlarm.gd:53
 msgid "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다."
 msgstr "El guardia está llamando por radio. Abátalo antes de que termine y no habrá refuerzos."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:113
+#: night/NightAlarm.gd:123
 msgid "들켰습니다. 5초만 버티십시오. 제가 불을 다시 끄겠습니다."
 msgstr "Le han visto. Aguante 5 segundos. Volveré a apagar las luces."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:114
+#: night/NightAlarm.gd:124
 msgid "들켰습니다. 10초만 버티십시오. 제가 불을 다시 끄겠습니다."
 msgstr "Le han visto. Aguante 10 segundos. Volveré a apagar las luces."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:143
+#: night/NightAlarm.gd:153
 msgid "밝으면 방탄조끼의 틈이 보입니다. 이제 앞에서 쏘아도 한 발이면 됩니다."
 msgstr "Con luz se ven los huecos del chaleco. Ahora basta un disparo, incluso de frente."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:173
+#: night/NightAlarm.gd:171
 msgid "불을 껐습니다. 지금 그 자리를 벗어나십시오."
 msgstr "Luces apagadas. Salga de ahí ahora."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:211
+#: night/NightAlarm.gd:225
 msgid "VEIL이 불을 끄는 중"
 msgstr "VEIL apaga las luces"
 
@@ -6180,35 +6333,35 @@ msgstr ""
 msgid "%d초 안에 출구로 나가기 / 맞으면 -%d초"
 msgstr "Llegar a la salida en %d segundos / Cada golpe: -%d s"
 
-#: stage/StageChallenge.gd:271
+#: stage/StageChallenge.gd:277
 msgid "타이머 초과"
 msgstr "Tiempo agotado"
 
-#: stage/StageClear.gd:120
+#: stage/StageClear.gd:123
 msgid "통신 돌아왔습니다. 혼자서 빠져나오셨네요."
 msgstr "Ya le recibo de nuevo. Salió de ahí por su cuenta."
 
-#: stage/StageClear.gd:120
+#: stage/StageClear.gd:123
 msgid "통신 돌아왔어요. 저 없이도 잘하시네요. 그래도 저는 계속 말할 거예요."
 msgstr "Ya le recibo de nuevo. Se las arregla muy bien sin mí. Pienso seguir hablando igual."
 
-#: stage/StageClear.gd:137
+#: stage/StageClear.gd:140
 msgid "출구에 닿았습니다. F1 패널에서 계속할 수 있습니다."
 msgstr "Salida alcanzada. Se puede continuar desde el panel F1."
 
-#: stage/StageClear.gd:137 stage/StageClear.gd:537
+#: stage/StageClear.gd:140 stage/StageClear.gd:543
 msgid "연습장"
 msgstr "Sala de práctica"
 
-#: stage/StageClear.gd:324
+#: stage/StageClear.gd:328
 msgid "한 발도 안 쏘고 지나오셨습니다. 탄약 기록이 깨끗합니다."
 msgstr "Pasó sin disparar ni una vez. El registro de munición está en blanco."
 
-#: stage/StageClear.gd:324
+#: stage/StageClear.gd:328
 msgid "한 발도 안 쏘고 지나왔네요. 보고서에 쓸 게 없어졌어요."
 msgstr "Ni un solo disparo. Me deja sin nada que poner en el informe."
 
-#: stage/StageClear.gd:370
+#: stage/StageClear.gd:376
 msgid ""
 "도전 완수\n"
 "보상 추가"
@@ -6216,31 +6369,31 @@ msgstr ""
 "Desafío superado\n"
 "Recompensa extra"
 
-#: stage/StageClear.gd:376
+#: stage/StageClear.gd:382
 msgid "한 번도 맞지 않음  +150"
 msgstr "Sin recibir golpes  +150"
 
-#: stage/StageClear.gd:378
+#: stage/StageClear.gd:384
 msgid "경비 모두 처치  +150"
 msgstr "Todos los guardias abatidos  +150"
 
-#: stage/StageClear.gd:387
+#: stage/StageClear.gd:393
 msgid "이번 구역에서 한 대도 안 맞으셨습니다."
 msgstr "En este sector no recibió ni un golpe."
 
-#: stage/StageClear.gd:387
+#: stage/StageClear.gd:393
 msgid "한 대도 안 맞았네요. 제가 할 말이 없는데요."
 msgstr "Ni un golpe. Y yo, sin nada que decir."
 
-#: stage/StageClear.gd:390
+#: stage/StageClear.gd:396
 msgid "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다."
 msgstr "Eliminó a todos los guardias del sector. No queda nadie a nuestra espalda."
 
-#: stage/StageClear.gd:390
+#: stage/StageClear.gd:396
 msgid "경비를 전부 정리했네요. 뒤는 안 봐도 되겠어요."
 msgstr "No dejó ni un guardia en pie. Creo que ya no hace falta mirar atrás."
 
-#: stage/StageClear.gd:537
+#: stage/StageClear.gd:543
 msgid "출구에 닿았습니다. 패널에서 다음 설정을 고르세요."
 msgstr "Salida alcanzada. Elegir la siguiente configuración en el panel."
 
@@ -6248,7 +6401,11 @@ msgstr "Salida alcanzada. Elegir la siguiente configuración en el panel."
 msgid "불이 꺼졌습니다. 적은 바로 앞밖에 못 봅니다. 길과 적은 제가 그려 드리겠습니다."
 msgstr "Se ha ido la luz. Ahora solo ven lo que tienen justo delante. Yo le dibujaré el camino y a los enemigos."
 
-#: stage/StageDark.gd:113
+#: stage/StageDark.gd:21
+msgid "문이 열리면서 불도 꺼졌습니다. 적은 바로 앞밖에 못 봅니다. 길과 적은 제가 그려 드리겠습니다."
+msgstr "La puerta se ha abierto, pero se ha ido la luz. Ahora solo ven lo que tienen justo delante. Yo le dibujaré el camino y a los enemigos."
+
+#: stage/StageDark.gd:115
 msgid "총구 불빛에 들켰습니다. 자리를 옮기면 적이 놓칠 겁니다."
 msgstr "El fogonazo le ha delatado. Cambie de sitio y le perderán de vista."
 
@@ -6500,107 +6657,107 @@ msgstr "Lo sabía y le seguí guiando. Le pido disculpas por fingir que no."
 msgid "제가 정한 건지, 그렇게 만들어진 건지는 저도 구분이 안 됩니다."
 msgstr "Si lo decidí yo o me hicieron así, no sé distinguirlo."
 
-#: stage/StageHud.gd:96 ui/PausePage.gd:117
+#: stage/StageHud.gd:99 ui/PausePage.gd:117
 msgid "고위험"
 msgstr "Riesgo alto"
 
-#: stage/StageMidGate.gd:123
+#: stage/StageMidGate.gd:152
 msgid "노란 선 안"
 msgstr "Entre las líneas amarillas"
 
-#: stage/StageMidGate.gd:132
+#: stage/StageMidGate.gd:161
 msgid "남은 경비 %d"
 msgstr "Guardias: %d"
 
-#: stage/StageMidGate.gd:132
+#: stage/StageMidGate.gd:161
 msgid "모두 처치"
 msgstr "Zona despejada"
 
-#: stage/StageMidGate.gd:233
+#: stage/StageMidGate.gd:265
 msgid "문이 닫혀 있습니다. 차단기는 왼쪽 발판 위입니다."
 msgstr "La puerta está cerrada. El interruptor está a la izquierda, en la plataforma de arriba."
 
-#: stage/StageMidGate.gd:241
+#: stage/StageMidGate.gd:273
 msgid "게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오."
 msgstr "La puerta está bloqueada. Busque una palanca de corriente cerca."
 
-#: stage/StageMidGate.gd:241
+#: stage/StageMidGate.gd:273
 msgid "게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요."
 msgstr "La puerta está bloqueada. Habrá que buscar una palanca de corriente por aquí."
 
-#: stage/StageMidGate.gd:243
+#: stage/StageMidGate.gd:275
 msgid "게이트가 잠겨 있습니다. 바닥의 노란 선 안에 있는 경비만 정리하면 열립니다."
 msgstr "La puerta está bloqueada. Elimine a los guardias que estén entre las líneas amarillas del suelo y se abrirá."
 
-#: stage/StageMidGate.gd:243
+#: stage/StageMidGate.gd:275
 msgid "게이트가 잠겨 있는데, 바닥의 노란 선 안에 있는 경비만 정리하면 열려요."
 msgstr "La puerta está bloqueada. Se abre con solo eliminar a los guardias que hay entre las líneas amarillas."
 
-#: stage/StageMidGate.gd:245
+#: stage/StageMidGate.gd:277
 msgid "게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오."
 msgstr "La puerta solo se abre cuando pasa el haz del escáner. Sígalo de cerca y cruce."
 
-#: stage/StageMidGate.gd:245
+#: stage/StageMidGate.gd:277
 msgid "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."
 msgstr "La puerta solo se abre al pasar el haz del escáner. Vaya detrás y cruce."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:278
+#: stage/StageNight.gd:281
 msgid "다시 연결됐습니다. 이제 보입니다."
 msgstr "Conexión restablecida. Ya puedo ver."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:289
+#: stage/StageNight.gd:292
 msgid "저 앞에 방해 장치가 있습니다. 가까이 가면 저와 연결이 끊깁니다. 장치부터 부수십시오."
 msgstr "Hay un inhibidor más adelante. Si se acerca, perderemos la conexión. Destrúyalo primero."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:451
+#: stage/StageNight.gd:466
 msgid "보입니다. 이제 겨눌 수 있습니다."
 msgstr "Lo veo. Ya puedo apuntar."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:500
+#: stage/StageNight.gd:515
 msgid "다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다."
 msgstr "Otro guardia ha encontrado al caído. Pronto registrará la zona."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:521
+#: stage/StageNight.gd:536
 msgid "저 윤곽은 제가 그린 것이 아닙니다."
 msgstr "Ese contorno no lo he dibujado yo."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:547
+#: stage/StageNight.gd:562
 msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주십시오."
 msgstr "Yo abriré la puerta. Vigile los alrededores mientras se abre."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:703
+#: stage/StageNight.gd:718
 msgid "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다."
 msgstr "El chaleco detiene las balas de frente. Por la espalda, cae de un disparo."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:872
+#: stage/StageNight.gd:887
 msgid "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
 msgstr "El guardia le da la espalda. Dispare a quemarropa y nadie lo oirá."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:996
+#: stage/StageNight.gd:1029
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
 msgstr "El guardia ha oído un ruido y viene a comprobarlo. Apártese de ahí."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:999
+#: stage/StageNight.gd:1032
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Si dispara a esa pantalla, quedará a oscuras. Pero hará ruido al romperse."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1001
+#: stage/StageNight.gd:1034
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Si dispara a esa lámpara, quedará a oscuras. Pero hará ruido al romperse."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1003
+#: stage/StageNight.gd:1036
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
 msgstr "Oigo pasos, pero no logro verlo. Ilumínelo con la linterna."
 
@@ -6612,7 +6769,7 @@ msgstr "Es su tercer guardia dorado. Le desbloqueo un color para el traje."
 msgid "황금색 경비만 벌써 세 번째네요. 장비 색 하나 열어 드릴게요."
 msgstr "Y con este van tres guardias dorados. Tenga, un color nuevo para el traje."
 
-#: stage/StageRewards.gd:42
+#: stage/StageRewards.gd:43
 msgid "황금색 경비"
 msgstr "Guardia dorado"
 
@@ -6636,7 +6793,7 @@ msgstr "Me llevo otro. En mi sector tendrá que administrarlos mejor."
 msgid "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."
 msgstr "Le han bloqueado otro. Los corazones que ve ahora son todos los que tiene."
 
-#: stage/StageSecrets.gd:98
+#: stage/StageSecrets.gd:100
 msgid ""
 "그쪽은 임무 범위 밖입니다.\n"
 "안에 뭐가 있는지는 저도 모릅니다."
@@ -6644,7 +6801,7 @@ msgstr ""
 "Eso queda fuera de la misión.\n"
 "Tampoco sé qué hay dentro."
 
-#: stage/StageSecrets.gd:98
+#: stage/StageSecrets.gd:100
 msgid ""
 "그쪽은 임무 범위 밖이에요.\n"
 "안에 뭐가 있는지 저도 모르거든요."
@@ -6652,47 +6809,47 @@ msgstr ""
 "Eso ya queda fuera de la misión.\n"
 "Qué hay ahí dentro, yo tampoco lo sé."
 
-#: stage/StageSecrets.gd:105
+#: stage/StageSecrets.gd:107
 msgid "문 잠금이 풀렸습니다. 아까 그 문 앞 발판에 올라서십시오."
 msgstr "La puerta de antes está desbloqueada. Súbase a la placa que hay delante."
 
-#: stage/StageSecrets.gd:105
+#: stage/StageSecrets.gd:107
 msgid "문 잠금이 풀렸어요. 아까 그 문 앞 발판에 올라서 보세요."
 msgstr "Se desbloqueó la puerta de antes. Pruebe a subirse a la placa que hay delante."
 
-#: stage/StageSecrets.gd:115
+#: stage/StageSecrets.gd:117
 msgid "잠금 해제"
 msgstr "Desbloqueada"
 
-#: stage/StageSecrets.gd:252
+#: stage/StageSecrets.gd:274
 msgid "...이 기록, 제가 남긴 게 아닙니다."
 msgstr "...Este registro no lo dejé yo."
 
-#: stage/StageSecrets.gd:252
+#: stage/StageSecrets.gd:274
 msgid "...이 기록, 제가 남긴 게 아니에요."
 msgstr "...Esto no lo escribí yo."
 
-#: stage/StageSecrets.gd:278
+#: stage/StageSecrets.gd:301
 msgid "전기가 끊겼습니다. 이제 바닥 가시 위로 지나가셔도 됩니다."
 msgstr "Corriente cortada. Ya puede pasar por encima de los pinchos."
 
-#: stage/StageSecrets.gd:278
+#: stage/StageSecrets.gd:301
 msgid "전기가 끊겼으니까, 이제 바닥 가시 위로 지나가도 돼요."
 msgstr "Ya no hay corriente, así que puede pasar por encima de los pinchos."
 
-#: stage/StageSecrets.gd:305
+#: stage/StageSecrets.gd:330
 msgid "오른쪽 위의 잠긴 칸이 열렸습니다. 올라가 보십시오."
 msgstr "Se abrió el compartimento bloqueado, arriba a la derecha. Suba a verlo."
 
-#: stage/StageSecrets.gd:323
+#: stage/StageSecrets.gd:348
 msgid "레버에서 경험치가 튀어나왔습니다. 챙기십시오."
 msgstr "De la palanca salió XP. Recójala."
 
-#: stage/StageSecrets.gd:323
+#: stage/StageSecrets.gd:348
 msgid "레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요."
 msgstr "La palanca tenía XP dentro. No se la deje aquí."
 
-#: stage/StageSecrets.gd:374
+#: stage/StageSecrets.gd:399
 msgid ""
 "저도 이 파일들, 읽은 적 있습니다.\n"
 "계속 가시죠, 요원."
@@ -6700,7 +6857,7 @@ msgstr ""
 "Yo también leí estos archivos.\n"
 "Sigamos, agente."
 
-#: stage/StageSecrets.gd:374
+#: stage/StageSecrets.gd:399
 msgid ""
 "저도 이 파일들 읽은 적 있어요.\n"
 "계속 가요, 요원."
@@ -6708,7 +6865,7 @@ msgstr ""
 "Estos archivos los he leído yo también.\n"
 "Vamos, agente."
 
-#: stage/StageTerrain.gd:396
+#: stage/StageTerrain.gd:401
 msgid "파란 띠가 있는 칸에는 숨을 수 있습니다. 안에 들어가서 아래 키를 누르고 계십시오."
 msgstr "En los huecos con la franja azul puede esconderse. Entre y mantenga pulsado abajo."
 
@@ -6723,87 +6880,92 @@ msgid "전기를 쓰는 층이 하나 더 있어요. 그런데 가는 길이 안
 msgstr "Hay otro piso que gasta electricidad, y no veo cómo se llega. No me lo quito de la cabeza."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:98
+#: stage/StageVeilBeats.gd:91
 msgid "드론입니다. 달리면 가는 쪽 앞에, 서 있으면 그 자리에 폭탄을 떨어뜨립니다. 떨어지는 걸 보고 비키십시오."
 msgstr "Un dron. Si usted corre, suelta la bomba por delante; si se detiene, encima. Mírela caer y apártese."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:102
+#: stage/StageVeilBeats.gd:95
 msgid "드론이에요. 달리면 가는 쪽 앞에, 서 있으면 그 자리에 폭탄을 떨어뜨려요. 떨어지는 걸 보고 비키세요."
 msgstr "Un dron. Si usted corre, le suelta la bomba por delante; si se para, encima. Cuando la vea caer, quítese de ahí."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:106
+#: stage/StageVeilBeats.gd:99
 msgid "드론입니다. 요원이 움직이는 걸 보고 폭탄 떨어뜨릴 자리를 정합니다. 저라면 폭탄이 보이는 순간 방향부터 바꾸겠습니다."
 msgstr "Un dron. Elige dónde soltar la bomba según cómo se mueve usted. Yo cambiaría de dirección en cuanto la viera."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:208 stage/StageVeilBeats.gd:211
+#: stage/StageVeilBeats.gd:201 stage/StageVeilBeats.gd:204
 msgid "제 화면이 꺼졌습니다. 소리는 들리니, 앞은 요원이 보십시오."
 msgstr "Mi pantalla se apagó. Sigo oyendo, así que de mirar al frente se encarga usted."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:208 stage/StageVeilBeats.gd:211
+#: stage/StageVeilBeats.gd:201 stage/StageVeilBeats.gd:204
 msgid "제 화면이 꺼졌어요. 소리는 들리니까, 앞은 요원한테 맡길게요."
 msgstr "Se me apagó la pantalla. Oír, oigo, así que lo de mirar se lo dejo a usted."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:209
+#: stage/StageVeilBeats.gd:202
 msgid "여기부터는 제 표시를 너무 믿지 마십시오."
 msgstr "A partir de aquí, no se fíe demasiado de mis marcas."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:209
+#: stage/StageVeilBeats.gd:202
 msgid "여기부터는 제 표시를 너무 믿지 마세요."
 msgstr "De aquí en adelante, tómese mis marcas con pinzas."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:214
+#: stage/StageVeilBeats.gd:207
 msgid "요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 합니다. 표시가 거의 안 잡힙니다."
 msgstr "Le dije que lo que usted no alcanzara a ver lo vigilaría yo. Aquí no puedo. Apenas me salen las marcas."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:214
+#: stage/StageVeilBeats.gd:207
 msgid "요원 눈에 안 보이는 쪽은 제가 보겠다고 했는데, 여기서는 못 하겠네요. 표시가 거의 안 잡혀요."
 msgstr "Le dije que lo que usted no alcanzara a ver lo vigilaría yo. Pues aquí no voy a poder: apenas me salen las marcas."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:233
+#: stage/StageVeilBeats.gd:226
 msgid "여기는 함정이 있어도 제 화면에 안 잡힐 수 있습니다. 발밑과 천장을 직접 보십시오."
 msgstr "Aquí puede haber trampas que no salgan en mi pantalla. Mire usted el suelo y el techo."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:233
+#: stage/StageVeilBeats.gd:226
 msgid "여기는 함정이 있어도 제 화면에 안 잡힐 수 있어요. 발밑이랑 천장을 직접 봐 주세요."
 msgstr "Puede que aquí haya trampas y yo no las vea. Échele usted un ojo al suelo y al techo."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:235
+#: stage/StageVeilBeats.gd:228
 msgid "여기는 저격수가 있어도 제 화면에 안 잡힐 수 있습니다. 높은 곳을 직접 보십시오."
 msgstr "Aquí puede haber francotiradores que no salgan en mi pantalla. Mire usted las zonas altas."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:235
+#: stage/StageVeilBeats.gd:228
 msgid "여기는 저격수가 있어도 제 화면에 안 잡힐 수 있어요. 높은 데를 직접 봐 주세요."
 msgstr "Puede que aquí haya francotiradores y yo no los vea. Vigile usted las zonas altas."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:331
-msgid "앞에 함정이 있는 것 같은데, 제 화면으로는 확실하지 않습니다. 발밑과 천장을 보십시오."
-msgstr "Creo que hay una trampa delante, pero mi pantalla no lo confirma. Mire el suelo y el techo."
+#: stage/StageVeilBeats.gd:353
+msgid "저 포탑은 케이블 없이 혼자 움직입니다. 쏘고 나서 잠깐 쉴 때 지나가십시오."
+msgstr "Esa torreta va sola, sin cable. Pase cuando haga la pausa después de disparar."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:338
-msgid "저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오."
-msgstr "Esa torreta no se puede destruir. Pase cuando haga la pausa después de disparar."
+#: stage/StageVeilBeats.gd:353
+msgid "저 포탑은 케이블 없이 혼자 움직여요. 쏘고 나서 잠깐 쉴 때 지나가세요."
+msgstr "Esa torreta no lleva cable, va sola. Pase cuando descanse un momento después de disparar."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:355
-msgid "저 위 저격수는 제 화면에 흐리게 잡힙니다. 조준선을 피하거나, 활강으로 위에서 덮치십시오."
-msgstr "Al francotirador de ahí arriba lo veo borroso. Evite la línea de tiro o cáigale encima planeando."
+#: stage/StageVeilBeats.gd:363
+msgid "저 붉은 빛줄기에 몸이 닿으면 포탑이 쏩니다. 뛰어넘으십시오."
+msgstr "Si toca ese rayo rojo, las torretas disparan. Sáltelo."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:357
+#: stage/StageVeilBeats.gd:366
+msgid "저 붉은 빛줄기에 몸이 닿으면 포탑이 쏩니다. 일부러 한 번 건드리고, 다 쏜 뒤에 지나가십시오."
+msgstr "Si toca ese rayo rojo, las torretas disparan. Tóquelo a propósito, espere a que terminen de disparar y pase."
+
+#. 스테이지 도중 VEIL의 한마디
+#: stage/StageVeilBeats.gd:392
 msgid "저 저격수는 아래에서 쏴도 안 맞습니다. 조준선을 피해 지나가거나, 활강으로 위에서 덮치십시오."
 msgstr "Desde abajo no le dará a ese francotirador. Pase evitando la línea de tiro o cáigale encima planeando."
 
@@ -6818,9 +6980,14 @@ msgid "위험"
 msgstr "Riesgo"
 
 #. 루트 선택 화면의 갈림길 카드. 한 줄에 방 이름과 함께 들어가므로 아주 짧게(영어 16자 안쪽)
-#: ui/MapPieces.gd:39 ui/MapPieces.gd:44 ui/MapPieces.gd:47
+#: ui/MapPieces.gd:39 ui/MapPieces.gd:51 ui/MapPieces.gd:54
 msgid "보상"
 msgstr "Recompensa"
+
+#. 루트 선택 화면의 갈림길 카드. 한 줄에 방 이름과 함께 들어가므로 아주 짧게(영어 16자 안쪽)
+#: ui/MapPieces.gd:81 ui/MapPieces.gd:85
+msgid "빼앗을 장치"
+msgstr "Capturable"
 
 #: ui/PausePage.gd:82
 msgid "손전등, 길게 누르면 폭발물"

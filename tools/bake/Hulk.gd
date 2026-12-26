@@ -15,6 +15,8 @@ const NECK := Vector3(-42.0, -128.0, 0.0)
 const SHOULDER := Vector3(-8.0, -160.0, 70.0)       # 앞팔의 어깨. 뒷팔은 z 의 부호가 반대다
 const UPPER: float = 68.0                           # 어깨에서 팔꿈치까지
 
+const REST: float = 0.296706                       # 늘 보이는 옆모습의 각도(17도)
+
 const GUN := Color(0.062, 0.066, 0.077)
 const WORN := Color(0.122, 0.129, 0.146)
 const OCHRE := Color(0.260, 0.135, 0.018)
@@ -34,6 +36,9 @@ var big: float = 1.0
 var eye_tint: Color = RED                           # 조각으로 찍을 때는 흰빛으로 두고 게임이 물들인다
 var fire_tint: Color = HOT
 var glow_mat: int = Kit.M.LAMP
+# 옆모습에서는 보이지 않아 짓지 않은 안쪽 면까지 짓는다. 몸을 돌려 정면에 가깝게 찍을 때 켠다. 좌우가 같아야 정면에서 그림을 뒤집어도
+# 이어져 보인다(HulkRig 는 왼쪽을 보는 각도만 굽고 오른쪽은 뒤집어 쓴다)
+var both: bool = false
 
 func _init(kit: RefCounted) -> void:
 	k = kit
@@ -50,9 +55,14 @@ func _box(lo: Vector3, hi: Vector3, mat: int, o: Dictionary) -> void:
 func _iron(lo: Vector3, hi: Vector3, round_: float, tint: Color = GUN, wear: float = 0.55) -> void:
 	_box(lo, hi, Kit.M.PAINT, {"tint": tint, "wear": wear * CARE, "r": round_, "b": Vector4(RUSTY, 0.0, 0.0, 0.0), "seed": int(absf(lo.x * 7.0 + lo.y * 3.0 + lo.z)) % 97})
 
-# 비스듬히 놓인 판. a 와 b 를 잇는 축으로 길고 w 와 d 가 반너비다
+# 비스듬히 놓인 판. a 와 b 를 잇는 축으로 길고 w 와 d 가 반너비다.
+# Kit.bar 는 화면을 기준으로 판을 세우므로 몸을 돌려도 판은 따라 돌지 않는다. 옆모습에서는 판이 그만큼(17도) 틀어져 있어도 보이지 않지만
+# 정면에서는 투구의 챙이 비뚤어져 보인다. 몸을 돌려 찍을 때는 판도 함께 돌리고, 틀어진 것은 54도까지 차츰 바로잡는다.
 func _plank(a: Vector3, b: Vector3, w: float, d: float, tint: Color = GUN, wear: float = 0.55, r: float = 1.4) -> void:
-	k.bar(Kit.S.BOX, _to(a), _to(b), w * big, d * big, Kit.M.PAINT, {"tint": tint, "wear": wear * CARE, "r": r * big, "b": Vector4(RUSTY, 0.0, 0.0, 0.0), "seed": int(absf(a.x + b.y * 3.0 + a.z)) % 91})
+	var rest := Basis(Vector3.UP, REST * clampf((deg_to_rad(54.0) - turn.get_euler().y) / (deg_to_rad(54.0) - REST), 0.0, 1.0)) if both else turn
+	var dir: Vector3 = rest * (b - a).normalized()
+	var q := Quaternion(Vector3.UP, dir) if dir.dot(Vector3.UP) > -0.9999 else Quaternion(Vector3.RIGHT, PI)
+	k.put(Kit.S.BOX, _to((a + b) * 0.5), Vector3(w, (b - a).length() * 0.5, d) * big, Kit.M.PAINT, {"quat": (turn * rest.inverse()).get_rotation_quaternion() * q if both else q, "tint": tint, "wear": wear * CARE, "r": r * big, "b": Vector4(RUSTY, 0.0, 0.0, 0.0), "seed": int(absf(a.x + b.y * 3.0 + a.z)) % 91})
 
 func _rod(a: Vector3, b: Vector3, r: float, tint: Color = Color(0.30, 0.31, 0.33), mat: int = Kit.M.STEEL, wear: float = 0.3) -> void:
 	k.bar(Kit.S.CYL, _to(a), _to(b), r * big, r * big, mat, {"tint": tint, "wear": wear * CARE, "b": BARE if mat == Kit.M.STEEL else Vector4.ZERO})
@@ -83,68 +93,89 @@ func _disc(a: Vector3, b: Vector3, r: float, col: Color, power: float) -> void:
 	k.bar(Kit.S.CYL, _to(a), _to(b), r * big, r * big, glow_mat, {"tint": col, "b": Vector4(power, 0.0, 0.0, 0.0)})
 	k.kind = keep
 
+# 몸 바깥에 붙은 것을 반대쪽에도 붙인다. make 는 z 의 부호를 받아 짓는다
+func _sides(make: Callable) -> void:
+	make.call(1.0)
+	if both:
+		make.call(-1.0)
+
 # ── 몸통 ──────────────────────────────────────────────────
 
 # broken 이 1 이면 옆판 한 장이 뜯겨 속이 비치고, 2 면 앞가슴까지 뜯겨 화로가 드러난다
 func body(broken: int = 0) -> void:
-	_iron(Vector3(-40.0, -160.0, -44.0), Vector3(50.0, -112.0, 44.0 if broken < 2 else 30.0), 3.0)
+	_iron(Vector3(-40.0, -160.0, -30.0 if both and broken > 1 else -44.0), Vector3(50.0, -112.0, 44.0 if broken < 2 else 30.0), 3.0)
 	_iron(Vector3(-28.0, -114.0, -35.0), Vector3(40.0, -84.0, 35.0), 3.0, GUN * 0.7)
 	if broken < 2:
 		_plank(Vector3(-34.0, -158.0, 0.0), Vector3(-50.0, -118.0, 0.0), 7.0, 32.0, WORN, 0.75)
 		_plank(Vector3(-50.0, -120.0, 0.0), Vector3(-26.0, -92.0, 0.0), 6.0, 27.0, WORN * 0.8, 0.75)
-		if broken == 0:
-			_plank(Vector3(-20.0, -156.0, 44.0), Vector3(-26.0, -120.0, 44.0), 15.0, 3.0, WORN, 0.75)
-		else:
-			_torn_side()
-		_plank(Vector3(20.0, -156.0, 44.0), Vector3(16.0, -118.0, 44.0), 17.0, 3.0, WORN * 0.85, 0.75)
-		for y in [-150.0, -126.0]:
-			for x in [6.0, 32.0]:
-				_knob(Vector3(float(x), float(y), 47.5), 2.4, Color(0.17, 0.175, 0.19))
+		_sides(_flank.bind(broken))
 	else:
-		_open_chest()
-	# 옆구리의 화로. 살 사이로 속불이 보인다
-	_iron(Vector3(-14.0, -112.0, 33.0), Vector3(32.0, -88.0, 38.0), 1.0, Color(0.008, 0.007, 0.007), 0.0)
-	for i in 6:
-		_slot(Vector3(-10.0 + 7.0 * float(i), -108.0, 37.4), Vector3(-6.6 + 7.0 * float(i), -92.0, 38.6), fire_tint, 2.6)
+		_sides(_open_chest)
+		_open_front()
+	_sides(_grate)
 	_back()
 
+func _flank(s: float, broken: int) -> void:
+	if broken == 0:
+		_plank(Vector3(-20.0, -156.0, 44.0 * s), Vector3(-26.0, -120.0, 44.0 * s), 15.0, 3.0, WORN, 0.75)
+	else:
+		_torn_side(s)
+	_plank(Vector3(20.0, -156.0, 44.0 * s), Vector3(16.0, -118.0, 44.0 * s), 17.0, 3.0, WORN * 0.85, 0.75)
+	for y in [-150.0, -126.0]:
+		for x in [6.0, 32.0]:
+			_knob(Vector3(float(x), float(y), 47.5 * s), 2.4, Color(0.17, 0.175, 0.19))
+
+# 옆구리의 화로. 살 사이로 속불이 보인다
+func _grate(s: float) -> void:
+	_iron(Vector3(-14.0, -112.0, 35.5 * s - 2.5), Vector3(32.0, -88.0, 35.5 * s + 2.5), 1.0, Color(0.008, 0.007, 0.007), 0.0)
+	for i in 6:
+		_slot(Vector3(-10.0 + 7.0 * float(i), -108.0, 38.0 * s - 0.6), Vector3(-6.6 + 7.0 * float(i), -92.0, 38.0 * s + 0.6), fire_tint, 2.6)
+
 # 앞쪽 옆판이 뜯겨 나간 자리. 그을린 구멍 속으로 속불이 새고 판의 귀퉁이만 남는다
-func _torn_side() -> void:
-	_iron(Vector3(-37.0, -154.0, 43.0), Vector3(-8.0, -121.0, 45.0), 1.0, SOOT, 0.0)
+func _torn_side(s: float) -> void:
+	_iron(Vector3(-37.0, -154.0, 44.0 * s - 1.0), Vector3(-8.0, -121.0, 44.0 * s + 1.0), 1.0, SOOT, 0.0)
 	for e in [[-32.0, -150.0, -29.0, -127.0], [-24.0, -152.0, -22.0, -138.0], [-15.0, -141.0, -14.0, -125.0]]:
-		_slot(Vector3(float(e[0]), float(e[1]), 45.0), Vector3(float(e[2]), float(e[3]), 45.8), fire_tint, 2.0)
-	_plank(Vector3(-20.0, -158.0, 46.0), Vector3(-24.0, -149.0, 47.0), 13.0, 2.2, WORN, 0.95, 0.6)
-	_plank(Vector3(-36.0, -140.0, 47.0), Vector3(-10.0, -131.0, 48.0), 1.8, 1.8, WORN * 0.8, 0.95, 0.4)
-	_hose(Vector3(-13.0, -132.0, 46.0), Vector3(-20.0, -118.0, 55.0), Vector3(-10.0, -106.0, 56.0), Vector3(-15.0, -92.0, 52.0), 1.8)
+		_slot(Vector3(float(e[0]), float(e[1]), 45.4 * s - 0.4), Vector3(float(e[2]), float(e[3]), 45.4 * s + 0.4), fire_tint, 2.0)
+	_plank(Vector3(-20.0, -158.0, 46.0 * s), Vector3(-24.0, -149.0, 47.0 * s), 13.0, 2.2, WORN, 0.95, 0.6)
+	_plank(Vector3(-36.0, -140.0, 47.0 * s), Vector3(-10.0, -131.0, 48.0 * s), 1.8, 1.8, WORN * 0.8, 0.95, 0.4)
+	_hose(Vector3(-13.0, -132.0, 46.0 * s), Vector3(-20.0, -118.0, 55.0 * s), Vector3(-10.0, -106.0, 56.0 * s), Vector3(-15.0, -92.0, 52.0 * s), 1.8)
 
 # 판이 뜯긴 앞가슴. 부러진 갈빗대 사이로 화로가 타고, 끊어진 호스가 늘어진다
-func _open_chest() -> void:
-	_iron(Vector3(-36.0, -156.0, 29.0), Vector3(46.0, -116.0, 33.0), 1.0, SOOT, 0.0)
-	_disc(Vector3(6.0, -136.0, 31.0), Vector3(6.0, -136.0, 34.0), 15.0, fire_tint, 3.4)
+func _open_chest(s: float) -> void:
+	_iron(Vector3(-36.0, -156.0, 31.0 * s - 2.0), Vector3(46.0, -116.0, 31.0 * s + 2.0), 1.0, SOOT, 0.0)
+	_disc(Vector3(6.0, -136.0, 31.0 * s), Vector3(6.0, -136.0, 34.0 * s), 15.0, fire_tint, 3.4)
 	for i in 7:      # 화로 앞의 날개. 불빛을 잘라 주어 하얀 동그라미로 보이지 않는다
 		var a: float = TAU * float(i) / 7.0 + 0.2
-		_plank(Vector3(6.0, -136.0, 36.0) + Vector3(cos(a), sin(a), 0.0) * 4.0, Vector3(6.0, -136.0, 36.0) + Vector3(cos(a + 0.35), sin(a + 0.35), 0.0) * 17.0, 1.5, 0.8, GUN * 0.7, 0.3, 0.3)
-	k.bar(Kit.S.CYL, _to(Vector3(6.0, -136.0, 34.0)), _to(Vector3(6.0, -136.0, 39.0)), 5.0 * big, 5.0 * big, Kit.M.STEEL, {"tint": Color(0.10, 0.09, 0.085), "wear": 0.6})
-	k.bar(Kit.S.TUBE, _to(Vector3(6.0, -136.0, 32.0)), _to(Vector3(6.0, -136.0, 40.0)), 20.0 * big, 20.0 * big, Kit.M.STEEL, {"tint": Color(0.12, 0.10, 0.095), "wear": 0.6, "a": Vector4(4.4 * big, 0.0, 0.0, 0.0)})
+		_plank(Vector3(6.0, -136.0, 36.0 * s) + Vector3(cos(a), sin(a), 0.0) * 4.0, Vector3(6.0, -136.0, 36.0 * s) + Vector3(cos(a + 0.35), sin(a + 0.35), 0.0) * 17.0, 1.5, 0.8, GUN * 0.7, 0.3, 0.3)
+	k.bar(Kit.S.CYL, _to(Vector3(6.0, -136.0, 34.0 * s)), _to(Vector3(6.0, -136.0, 39.0 * s)), 5.0 * big, 5.0 * big, Kit.M.STEEL, {"tint": Color(0.10, 0.09, 0.085), "wear": 0.6})
+	k.bar(Kit.S.TUBE, _to(Vector3(6.0, -136.0, 32.0 * s)), _to(Vector3(6.0, -136.0, 40.0 * s)), 20.0 * big, 20.0 * big, Kit.M.STEEL, {"tint": Color(0.12, 0.10, 0.095), "wear": 0.6, "a": Vector4(4.4 * big, 0.0, 0.0, 0.0)})
 	for e in [[-30.0, -159.0, -25.0, -112.0, 4.0], [-15.0, -160.0, -13.0, -131.0, 3.6], [27.0, -160.0, 25.0, -112.0, 4.0], [41.0, -160.0, 40.0, -140.0, 3.6]]:
-		_plank(Vector3(float(e[0]), float(e[1]), 41.0), Vector3(float(e[2]), float(e[3]), 41.0), float(e[4]), 2.6, WORN * 0.8, 0.95, 0.8)
-	_plank(Vector3(-40.0, -158.0, 6.0), Vector3(-45.0, -141.0, 4.0), 5.0, 25.0, WORN * 0.8, 0.95)      # 남은 앞판의 뿌리
+		_plank(Vector3(float(e[0]), float(e[1]), 41.0 * s), Vector3(float(e[2]), float(e[3]), 41.0 * s), float(e[4]), 2.6, WORN * 0.8, 0.95, 0.8)
+	_hose(Vector3(-22.0, -128.0, 40.0 * s), Vector3(-30.0, -112.0, 50.0 * s), Vector3(-20.0, -96.0, 52.0 * s), Vector3(-26.0, -80.0, 48.0 * s), 2.0)
+	_hose(Vector3(34.0, -138.0, 40.0 * s), Vector3(40.0, -120.0, 50.0 * s), Vector3(28.0, -106.0, 52.0 * s), Vector3(34.0, -86.0, 48.0 * s), 2.4)
+
+func _open_front() -> void:
+	_plank(Vector3(-40.0, -158.0, 0.0 if both else 6.0), Vector3(-45.0, -141.0, 0.0 if both else 4.0), 5.0, 25.0, WORN * 0.8, 0.95)      # 남은 앞판의 뿌리
 	_plank(Vector3(-41.0, -106.0, 0.0), Vector3(-28.0, -92.0, 0.0), 5.0, 22.0, WORN * 0.7, 0.95)
 	_slot(Vector3(-41.4, -134.0, -20.0), Vector3(-40.2, -112.0, 20.0), fire_tint, 1.5)
-	_hose(Vector3(-22.0, -128.0, 40.0), Vector3(-30.0, -112.0, 50.0), Vector3(-20.0, -96.0, 52.0), Vector3(-26.0, -80.0, 48.0), 2.0)
-	_hose(Vector3(34.0, -138.0, 40.0), Vector3(40.0, -120.0, 50.0), Vector3(28.0, -106.0, 52.0), Vector3(34.0, -86.0, 48.0), 2.4)
+	if both:      # 정면에서는 통째로 빛나는 판으로 보이므로 살로 가른다
+		for i in 6:
+			_plank(Vector3(-42.4, -135.0, -17.5 + 7.0 * float(i)), Vector3(-42.4, -111.0, -17.5 + 7.0 * float(i)), 0.8, 1.7, GUN * 0.7, 0.3, 0.3)
 
 # 등의 기관과 배기관
 func _back() -> void:
 	_iron(Vector3(24.0, -190.0, -34.0), Vector3(82.0, -126.0, 34.0), 4.0, GUN * 0.85)
-	_iron(Vector3(30.0, -184.0, 33.0), Vector3(76.0, -132.0, 38.0), 1.6, WORN * 0.8, 0.7)
-	for i in 6:
-		_iron(Vector3(35.0 + 6.4 * float(i), -178.0, 37.0), Vector3(37.6 + 6.4 * float(i), -140.0, 40.0), 0.5, GUN * 0.6, 0.3)
+	_sides(_louver)
 	for i in 3:
 		var z: float = -22.0 + 22.0 * float(i)
 		_rod(Vector3(58.0, -184.0, z), Vector3(86.0, -232.0, z), 7.0, Color(0.075, 0.046, 0.032), Kit.M.RUST, 0.8)
 		_rod(Vector3(80.0, -221.0, z), Vector3(87.5, -234.0, z), 8.6, Color(0.10, 0.10, 0.11), Kit.M.STEEL, 0.7)
 		_disc(Vector3(87.0, -233.6, z), Vector3(87.8, -234.8, z), 6.4, fire_tint, 1.6)
+
+func _louver(s: float) -> void:
+	_iron(Vector3(30.0, -184.0, 35.5 * s - 2.5), Vector3(76.0, -132.0, 35.5 * s + 2.5), 1.6, WORN * 0.8, 0.7)
+	for i in 6:
+		_iron(Vector3(35.0 + 6.4 * float(i), -178.0, 38.5 * s - 1.5), Vector3(37.6 + 6.4 * float(i), -140.0, 38.5 * s + 1.5), 0.5, GUN * 0.6, 0.3)
 
 # 허리 밑의 분사구. 다리 없이 이것으로 뜬다. 바닥에 내려앉을 때는 몸통 뒤로 접혀 들어간다(HulkRig)
 func skirt() -> void:
@@ -161,18 +192,25 @@ func head(broken: int = 0) -> void:
 	_iron(Vector3(-84.0, -140.0, -19.0), Vector3(-40.0, -108.0, 19.0), 2.4, WORN * 0.7, 0.6)
 	_iron(Vector3(-85.4, -133.0, -20.0), Vector3(-58.0, -124.6, 20.0), 0.6, Color(0.006, 0.005, 0.005), 0.0)
 	_slot(Vector3(-86.2, -130.6, -17.0), Vector3(-85.2, -127.4, 17.0), eye_tint, 7.0)
-	_slot(Vector3(-84.6, -130.6, 19.8), Vector3(-66.0, -127.4, 20.8), eye_tint, 7.0)
-	for i in 3:
-		_slot(Vector3(-63.0 + 4.4 * float(i), -129.8, 19.8), Vector3(-60.6 + 4.4 * float(i), -128.2, 20.6), eye_tint, 3.0)
+	_sides(_temple)
 	if broken == 0:
 		_plank(Vector3(-36.0, -153.0, 0.0), Vector3(-96.0, -138.0, 0.0), 5.5, 24.0, WORN, 0.8)
 		_plank(Vector3(-90.0, -124.0, 0.0), Vector3(-72.0, -100.0, 0.0), 5.0, 17.0, WORN * 0.9, 0.8)
 		return
-	_plank(Vector3(-36.0, -153.0, -4.0), Vector3(-62.0, -146.0, -4.0), 5.0, 19.0, WORN * 0.8, 0.95)
+	_plank(Vector3(-36.0, -153.0, 0.0 if both else -4.0), Vector3(-62.0, -146.0, 0.0 if both else -4.0), 5.0, 19.0, WORN * 0.8, 0.95)
 	_iron(Vector3(-80.0, -146.0, -12.0), Vector3(-52.0, -139.0, 12.0), 1.0, GUN * 0.7, 0.8)
 	for e in [[-74.0, 8.0], [-66.0, -4.0], [-58.0, 10.0]]:
 		_rod(Vector3(float(e[0]), -146.0, float(e[1])), Vector3(float(e[0]) + 3.0, -157.0, float(e[1]) + 2.0), 1.4, Color(0.12, 0.10, 0.09), Kit.M.RUST, 0.8)
-	_hose(Vector3(-70.0, -110.0, 14.0), Vector3(-78.0, -98.0, 22.0), Vector3(-66.0, -88.0, 24.0), Vector3(-72.0, -76.0, 20.0), 1.6)
+	_sides(_loose)
+
+# 머리 옆으로 이어지는 눈틈
+func _temple(s: float) -> void:
+	_slot(Vector3(-84.6, -130.6, 20.3 * s - 0.5), Vector3(-66.0, -127.4, 20.3 * s + 0.5), eye_tint, 7.0)
+	for i in 3:
+		_slot(Vector3(-63.0 + 4.4 * float(i), -129.8, 20.2 * s - 0.4), Vector3(-60.6 + 4.4 * float(i), -128.2, 20.2 * s + 0.4), eye_tint, 3.0)
+
+func _loose(s: float) -> void:
+	_hose(Vector3(-70.0, -110.0, 14.0 * s), Vector3(-78.0, -98.0, 22.0 * s), Vector3(-66.0, -88.0, 24.0 * s), Vector3(-72.0, -76.0, 20.0 * s), 1.6)
 
 # ── 어깨와 팔 ─────────────────────────────────────────────
 
@@ -183,10 +221,13 @@ func shoulder(side: float) -> void:
 	_plank(Vector3(30.0, -199.0, z), Vector3(-46.0, -190.0, z), 5.0, 27.0, WORN, 0.8)
 	_plank(Vector3(-42.0, -192.0, z), Vector3(-56.0, -150.0, z), 5.0, 26.0, WORN, 0.85)
 	_plank(Vector3(-47.0, -178.0, z), Vector3(-50.5, -167.0, z), 6.4, 26.6, OCHRE, 0.95)
-	_iron(Vector3(-24.0, -186.0, z + 23.0), Vector3(22.0, -154.0, z + 27.0), 1.2, WORN * 0.9, 0.8)
+	_sides(_boss_plate.bind(z))
+
+func _boss_plate(s: float, z: float) -> void:
+	_iron(Vector3(-24.0, -186.0, z + 25.0 * s - 2.0), Vector3(22.0, -154.0, z + 25.0 * s + 2.0), 1.2, WORN * 0.9, 0.8)
 	for x in [-18.0, 16.0]:
 		for y in [-180.0, -160.0]:
-			_knob(Vector3(float(x), float(y), z + 27.5), 2.2, Color(0.17, 0.175, 0.19))
+			_knob(Vector3(float(x), float(y), z + 27.5 * s), 2.2, Color(0.17, 0.175, 0.19))
 
 # 판이 뜯겨 나간 어깨. 관절을 물고 있던 틀과 끊어진 볼트만 남는다
 func stump() -> void:
@@ -195,9 +236,12 @@ func stump() -> void:
 	_plank(Vector3(4.0, -190.0, 60.0), Vector3(24.0, -186.0, 60.0), 2.6, 13.0, WORN * 0.7, 0.95, 0.8)
 	for e in [[-16.0, 56.0], [-4.0, 74.0], [12.0, 66.0]]:
 		_rod(Vector3(float(e[0]), -184.0, float(e[1])), Vector3(float(e[0]) - 2.0, -194.0, float(e[1])), 1.6, Color(0.13, 0.10, 0.085), Kit.M.RUST, 0.8)
-	_slot(Vector3(-14.0, -170.0, 82.0), Vector3(-2.0, -166.8, 82.8), fire_tint, 1.6)
-	_slot(Vector3(4.0, -162.0, 82.0), Vector3(11.0, -159.4, 82.8), fire_tint, 1.4)
-	_hose(Vector3(16.0, -176.0, 78.0), Vector3(30.0, -168.0, 88.0), Vector3(22.0, -150.0, 90.0), Vector3(28.0, -136.0, 86.0), 2.0)
+	_sides(_socket)
+
+func _socket(s: float) -> void:
+	_slot(Vector3(-14.0, -170.0, 64.0 + 18.4 * s - 0.4), Vector3(-2.0, -166.8, 64.0 + 18.4 * s + 0.4), fire_tint, 1.6)
+	_slot(Vector3(4.0, -162.0, 64.0 + 18.4 * s - 0.4), Vector3(11.0, -159.4, 64.0 + 18.4 * s + 0.4), fire_tint, 1.4)
+	_hose(Vector3(16.0, -176.0, 64.0 + 14.0 * s), Vector3(30.0, -168.0, 64.0 + 24.0 * s), Vector3(22.0, -150.0, 64.0 + 26.0 * s), Vector3(28.0, -136.0, 64.0 + 22.0 * s), 2.0)
 
 const FRONT := Vector3(0.0, 0.0, 1.0)
 
@@ -206,10 +250,10 @@ func upper(sh: Vector3, el: Vector3) -> void:
 	var up: Vector3 = (el - sh).normalized()
 	_knob(sh, 19.0)
 	_plank(sh, el, 11.5, 11.0, GUN * 0.9)
-	_plank(sh + up * 16.0 + FRONT * 9.0, el - up * 15.0 + FRONT * 9.0, 8.0, 5.0, WORN, 0.7)
-	var side: Vector3 = Vector3(-up.y, up.x, 0.0) * 14.0
-	_rod(sh + side + up * 6.0 + FRONT * 4.0, el + side - up * 4.0 + FRONT * 4.0, 3.6)
-	_rod(sh + side + up * 6.0 + FRONT * 4.0, (sh + el) * 0.5 + side + FRONT * 4.0, 5.4, Color(0.085, 0.09, 0.10))
+	_sides(func(s: float) -> void: _plank(sh + up * 16.0 + FRONT * 9.0 * s, el - up * 15.0 + FRONT * 9.0 * s, 8.0, 5.0, WORN, 0.7))
+	var side: Vector3 = Vector3(-up.y, up.x, 0.0) * 14.0 + FRONT * (0.0 if both else 4.0)
+	_rod(sh + side + up * 6.0, el + side - up * 4.0, 3.6)
+	_rod(sh + side + up * 6.0, (sh + el) * 0.5 + side, 5.4, Color(0.085, 0.09, 0.10))
 	_knob(el, 16.0)
 	k.bar(Kit.S.CYL, _to(el - FRONT * 19.0), _to(el + FRONT * 19.0), 8.5 * big, 8.5 * big, Kit.M.STEEL, {"tint": Color(0.20, 0.205, 0.22), "wear": 0.5, "b": BARE})
 
@@ -229,7 +273,7 @@ func barrel(el: Vector3, along: Vector3, long_: float) -> void:
 func piston(from: Vector3, along: Vector3, long_: float) -> void:
 	var off := Vector3(-along.y, along.x, 0.0)
 	for side in [-1.0, 1.0]:
-		var o: Vector3 = off * 19.0 * float(side) + FRONT * 13.0
+		var o: Vector3 = off * 19.0 * float(side) + FRONT * (0.0 if both else 13.0)
 		_rod(from + o, from + along * long_ + o * 0.92, 3.4)
 	_rod(from, from + along * long_, 13.0, Color(0.34, 0.35, 0.37))
 
@@ -263,17 +307,20 @@ func piece(what: String, broken: int, at_: Vector3) -> void:
 	eye_tint = Color.WHITE
 	fire_tint = Color.WHITE
 	glow_mat = Kit.M.GLOW
-	var joint: Vector3 = {"body": MID, "head": NECK, "skirt": WAIST, "shoulder": SHOULDER, "stump": SHOULDER, "shoulder_b": SHOULDER * Vector3(1.0, 1.0, -1.0)}.get(what, Vector3.ZERO)
+	both = absf(turn.get_euler().y) > deg_to_rad(20.0)
+	var joint: Vector3 = {"body": MID, "head": NECK, "skirt": WAIST, "shoulder": Vector3(SHOULDER.x, SHOULDER.y, 64.0) if both else SHOULDER, "stump": Vector3(SHOULDER.x, SHOULDER.y, 64.0) if both else SHOULDER, "shoulder_b": SHOULDER * Vector3(1.0, 1.0, -1.0)}.get(what, Vector3.ZERO)
 	org = at_ - turn * joint * big
 	match what:
 		"body":
 			body(broken)
 			k.ball_light(_to(Vector3(8.0, -66.0, 0.0)), 16.0 * big, Color.WHITE, 26.0)
-			k.ball_light(_to(Vector3(8.0, -100.0, 50.0)), 6.0 * big, Color.WHITE, 16.0)
-			if broken == 1:
-				k.ball_light(_to(Vector3(-22.0, -138.0, 54.0)), 6.0 * big, Color.WHITE, 16.0)
-			elif broken > 1:
-				k.ball_light(_to(Vector3(6.0, -136.0, 50.0)), 10.0 * big, Color.WHITE, 28.0)
+			_sides(func(s: float) -> void:
+				k.ball_light(_to(Vector3(8.0, -100.0, 50.0 * s)), 6.0 * big, Color.WHITE, 16.0)
+				if broken == 1:
+					k.ball_light(_to(Vector3(-22.0, -138.0, 54.0 * s)), 6.0 * big, Color.WHITE, 16.0)
+				elif broken > 1:
+					k.ball_light(_to(Vector3(6.0, -136.0, 50.0 * s)), 10.0 * big, Color.WHITE, 28.0))
+			if broken > 1:
 				k.ball_light(_to(Vector3(-52.0, -124.0, 0.0)), 7.0 * big, Color.WHITE, 14.0)
 		"skirt":
 			skirt()
@@ -281,11 +328,11 @@ func piece(what: String, broken: int, at_: Vector3) -> void:
 			k.ball_light(_to(Vector3(-20.0, -40.0, 30.0)), 8.0 * big, Color.WHITE, 16.0)
 		"stump":
 			stump()
-			k.ball_light(_to(Vector3(-4.0, -164.0, 90.0)), 5.0 * big, Color.WHITE, 12.0)
+			_sides(func(s: float) -> void: k.ball_light(_to(Vector3(-4.0, -164.0, 64.0 + 26.0 * s)), 5.0 * big, Color.WHITE, 12.0))
 		"head":
 			head(broken)
-			k.ball_light(_to(Vector3(-94.0, -128.0, 8.0)), 4.0 * big, Color.WHITE, 16.0)
-			k.ball_light(_to(Vector3(-75.0, -128.0, 27.0)), 3.0 * big, Color.WHITE, 8.0)
+			k.ball_light(_to(Vector3(-94.0, -128.0, 0.0 if both else 8.0)), 4.0 * big, Color.WHITE, 16.0)
+			_sides(func(s: float) -> void: k.ball_light(_to(Vector3(-75.0, -128.0, 27.0 * s)), 3.0 * big, Color.WHITE, 8.0))
 		"shoulder":
 			shoulder(1.0)
 		"shoulder_b":

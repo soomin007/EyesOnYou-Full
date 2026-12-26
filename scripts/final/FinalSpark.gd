@@ -78,7 +78,11 @@ func settle(delta: float) -> void:
 	wane(delta)
 
 func grab() -> Vector2:
-	return Vector2(640.0 + 432.0 * float(side), FinalStage.LOW)
+	return Vector2(640.0 + 408.0 * float(side), FinalStage.LOW)
+
+# 변압기의 높이까지 들어 올린다. 위 발코니의 끝에 막혀 그 옆으로는 더 가지 못한다.
+func mend_at() -> Vector2:
+	return Vector2(640.0 + 408.0 * float(side), FinalStage.HIGH + 2.0)
 
 func turn_on_hand(h: FinalHand) -> void:
 	SfxPlayer.play_at("spike_hit", h.palm(), 6.0, 1.0, "arc_hit")
@@ -92,7 +96,7 @@ func land(h: FinalHand) -> void:
 
 func fire_at(at: Vector2) -> bool:
 	var from: Vector2 = COIL if at.x < 640.0 else Vector2(1280.0 - COIL.x, COIL.y)
-	if absf(from.x - at.x) > 560.0:
+	if absf(from.x - at.x) > 590.0:           # 방의 한가운데까지 닿는다. 요원이 포탑을 끊은 판에서는 이것과 증기만으로 친다
 		return false
 	for i in 4:
 		Fx.electric_arc(stage.host, from + Vector2(0.0, -12.0 + 8.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0))

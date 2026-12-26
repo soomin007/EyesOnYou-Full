@@ -123,7 +123,7 @@ var hide_zone: bool = false
 var hiding: bool = false
 # 클리어 연출 보호: 연출 동안 게임이 pause되지 않아 잔여 위협(추격 벽·탄·빔)이 플레이어를
 # 죽일 수 있다(사용자 2026-08-16, 붕괴 회랑 엔딩 멘트 중 사망). invuln과 달리 깜빡임 없음.
-# StageClear._begin_clear_sequence가 켜고 씬 전환까지 유지. 라이벌 방은 쓰러뜨린 순간 RivalBossDirector가 켠다.
+# StageClear._begin_clear_sequence가 켜고 씬 전환까지 유지.
 var clear_protect: bool = false
 # 외부 넉백(열차 등) · _handle_input이 지속 시간 동안 입력 대신 이 속도를 쓴다.
 var _knockback_v: Vector2 = Vector2.ZERO
@@ -838,14 +838,15 @@ func _draw_aim(node: Node2D) -> void:
 		dots.append(p)
 		landing = p
 		prev = p
-	# 궤도 점선
+	# 궤도 점선. 요원이 하는 일이므로 탄과 같은 노랑이다. 주황은 적의 유탄이 떨어질 자리(LandingMark)의 색이라 쓰지 않는다
 	for i in dots.size():
 		if i % 2 == 0:
-			node.draw_circle(dots[i], 3.0, Color(1.0, 0.72, 0.32, 0.5))
+			node.draw_circle(dots[i], 3.0, Color(Fx.PLAYER_SHOT, 0.60))
 	# 착탄점 + 폭발 반경 미리보기(어느 적이 걸리는지)
 	var r: float = _grenade_blast_radius()
-	node.draw_arc(landing, r, 0.0, TAU, 32, Color(1.0, 0.55, 0.30, 0.30), 3.25, true)
-	node.draw_circle(landing, 6.0, Color(1.0, 0.60, 0.30, 0.55))
+	node.draw_arc(landing, r, 0.0, TAU, 72, Color(Fx.PLAYER_SHOT, 0.50), 3.25, true)
+	node.draw_circle(landing, 6.0, Color(Fx.PLAYER_SHOT, 0.75))
+	node.draw_circle(landing, 2.6, Color(1.0, 0.98, 0.90))
 
 # T3에서 max 2 charges. 매 _ready/_try_skill 진입 시 호출해 티어 갱신을 반영.
 func _refresh_skill_charges() -> void:

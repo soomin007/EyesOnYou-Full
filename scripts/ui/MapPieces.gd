@@ -8,7 +8,7 @@ extends RefCounted
 const REWARD_MARK: Dictionary = {"xp": "xp", "record": "heal", "recon": "recon"}
 
 # ── 후보 카드 ─────────────────────────────────────────────
-# 이름, 위험, 보상. 오른쪽 위에는 누가 권하는 길인지 적는다. 단추 노릇과 켜지는 모양은 UiKit.card 가 맡는다.
+# 이름, 위험, 보상, 빼앗을 장치. 오른쪽 위에는 누가 권하는 길인지 적는다. 단추 노릇과 켜지는 모양은 UiKit.card 가 맡는다.
 static func choice(route: Dictionary, by_veil: bool, by_rival: bool, box: Vector2, tight: bool) -> Button:
 	var hidden: bool = bool(route.get("hidden", false))
 	var fs: int = UiKit.read_size(tight)
@@ -38,7 +38,14 @@ static func choice(route: Dictionary, by_veil: bool, by_rival: bool, box: Vector
 	# 낱말의 폭을 맞춰 두 줄의 값이 같은 자리에서 시작한다.
 	var lead: float = maxf(UiKit.text_width("위험", fs), UiKit.text_width("보상", fs)) + (14.0 if not tight else 10.0)
 	var risk: int = clampi(int(route.get("risk", 0)), 0, 3)
-	v.add_child(_fact("위험", lead, fs, UiMark.of("unknown", fs, UiKit.TEXT) if hidden else UiMark.gauge("risk", risk, 3, fs - 2.0, UiKit.RISK[risk]), ""))
+	var first: HBoxContainer = _fact("위험", lead, fs, UiMark.of("unknown", fs, UiKit.TEXT) if hidden else UiMark.gauge("risk", risk, 3, fs - 2.0, UiKit.RISK[risk]), "")
+	v.add_child(first)
+	var device: String = RouteData.device_label(route)
+	if device != "" and not hidden:                  # 어느 카드에서나 같은 자리에서 시작한다. 카드가 하나뿐이라 넓을 때는 위험 옆에 붙여 둔다
+		var used: float = first.get_combined_minimum_size().x + 14.0
+		var from: float = maxf(used, minf((box.x - pad * 2.0) * 0.5, 200.0))
+		first.add_child(UiKit.gap(0.0, from - used))
+		first.add_child(_device(device, box.x - pad * 2.0 - from, fs, tight))
 	var kind: String = str(route.get("reward_type", ""))
 	if hidden:
 		v.add_child(_fact("보상", lead, fs, UiMark.of("unknown", fs, UiKit.TEXT), ""))
@@ -67,6 +74,17 @@ static func settle(b: Button) -> float:
 # 가리키는 카드는 초점이 오기 전에도 켜져 있다. 지도가 뜬 뒤 1초 동안에는 초점이 없기 때문이다.
 static func light(b: Button, on: bool) -> void:
 	b.add_theme_stylebox_override("normal", SteelBox.of("key_on" if on else "key_rest") if UiKit.steel() else UiKit.plate("focus" if on else "normal"))
+
+# 낱말까지 적을 자리가 없는 말(독일어, 러시아어)에서는 접속함 표시와 이름만 남긴다. 카드마다 다르면 어수선하므로
+# 가장 긴 이름을 기준으로 모든 카드가 함께 정한다.
+static func _device(body: String, room: float, fs: int, tight: bool) -> HBoxContainer:
+	var lead: float = UiKit.text_width("빼앗을 장치", fs) + (14.0 if not tight else 10.0)
+	var longest: float = 0.0
+	for k in RouteData.DEVICE_LABELS:
+		longest = maxf(longest, UiKit.text_width(str(RouteData.DEVICE_LABELS[k]), fs, 1))
+	var r: HBoxContainer = _fact("빼앗을 장치", lead, fs, UiMark.of("box", fs, UiKit.VEIL), body)
+	(r.get_child(0) as Control).visible = lead + float(fs) + 11.0 + longest <= room
+	return r
 
 static func _fact(what: String, lead: float, fs: int, mark: UiMark, value: String) -> HBoxContainer:
 	var r: HBoxContainer = UiKit.row(7)
@@ -101,75 +119,15 @@ static func _chip(body: String, fs: int) -> PanelContainer:
 	return c
 
 # ── 글의 줄바꿈 ───────────────────────────────────────────
-# 한국어를 폭에 맞춰 그냥 꺾으면 "도울 수 / 없습니다"처럼 한 덩어리가 갈라진다. 줄 수는 그대로 두고, 붙어 다니는 낱말을 떼지 않으면서
-# 문장이나 쉼표에서 나뉘는 자리를 고른다. 떼지 않고는 앉힐 수 없을 때만 한 줄을 더 쓴다. 다른 말은 그대로 돌려준다.
-const LEAN: Array = ["수", "때", "것", "겁", "거", "쪽", "줄", "뿐", "만큼", "곳", "칸", "채", "듯", "적", "번", "전에", "뒤에", "안에", "앞에",
-	"위에", "밑에", "만에", "사이", "동안", "있", "없", "않", "말고", "하지", "하고", "하는", "합니다", "해요", "됩니다", "돼요"]      # 앞말에 기대는 낱말의 첫머리
-const LEAD: Array = ["안", "못", "잘", "더", "덜", "한", "두", "세", "네", "제", "그", "이", "저", "다", "꼭", "첫", "새", "몇", "숨은"]      # 뒷말에 기대는 낱말
+# 한국어만 뜻이 끊기는 자리에서 나눈다(TextUtil.fold). 다른 말은 그대로 돌려준다.
 static func fold(raw: String, fs: int, width: float) -> String:
 	var body: String = Loc.t(raw)
 	if Loc.lang != "ko":
 		return body
 	var out: PackedStringArray = PackedStringArray()
 	for line in body.split("\n"):
-		out.append(_fold_line(line, fs, width - 2.0))
+		out.append(line if UiKit.text_width(line, fs) <= width - 2.0 else TextUtil.fold(line, UiKit.font(0), fs, width - 2.0))
 	return "\n".join(out)
-
-static func _fold_line(line: String, fs: int, width: float) -> String:
-	var f: Font = UiKit.font(0)
-	var words: PackedStringArray = line.split(" ", false)
-	var n: int = words.size()
-	var gap: float = f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var to := PackedFloat32Array([0.0])      # 앞에서부터 쌓은 폭
-	for w in words:
-		to.append(to[to.size() - 1] + f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + gap)
-	if to[n] - gap <= width:
-		return line
-	var least: int = 1
-	var head: int = 0
-	for k in range(1, n):
-		if to[k + 1] - to[head] - gap > width:
-			least += 1
-			head = k
-	var first: String = ""
-	for rows in [least, least + 1]:
-		var wide: int = n + 1
-		var cost := PackedFloat32Array()     # cost[q * wide + j] = 낱말 j 개를 q 줄에 앉힌 값. 작을수록 좋다
-		cost.resize((rows + 1) * wide)
-		cost.fill(INF)
-		cost[0] = 0.0
-		var cut := PackedInt32Array()
-		cut.resize((rows + 1) * wide)
-		for q in range(1, rows + 1):
-			for j in range(q, n + 1):
-				for i in range(q - 1, j):
-					var x: float = to[j] - to[i] - gap
-					if cost[(q - 1) * wide + i] == INF or (x > width and j - i > 1):
-						continue
-					var slack: float = (width - x) / width
-					var c: float = cost[(q - 1) * wide + i] + slack * slack * (1.0 if j < n else 0.35)
-					if j < n:
-						c += _seam(words[j - 1], words[j])
-					if c < cost[q * wide + j]:
-						cost[q * wide + j] = c
-						cut[q * wide + j] = i
-		var got: String = ""
-		var end: int = n
-		for q in range(rows, 0, -1):
-			var from: int = cut[q * wide + end]
-			got = " ".join(words.slice(from, end)) + ("\n" + got if got != "" else "")
-			end = from
-		if first == "":
-			first = got
-		if cost[rows * wide + n] < 2.0:
-			return got
-	return first
-
-static func _seam(before: String, after: String) -> float:
-	var tail: String = before.right(1)
-	if ".?!,".contains(tail):
-		return -0.12 if tail == "," else -0.30
-	return 3.0 if before in LEAD or LEAN.any(func(t: String) -> bool: return after.begins_with(t)) else 0.0
 
 # ── 지도의 방 ─────────────────────────────────────────────
 # 불이 켜진 방 하나. 방 그림이 조작반의 창 속에 들어앉고 이름만 단다. 고른 방은 창 둘레의 등이 켜진다.

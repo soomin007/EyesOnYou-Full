@@ -65,7 +65,7 @@ func _p() -> Player:
 	return get_tree().get_first_node_in_group("player") as Player
 
 func _d() -> DrillStage:
-	return _stage.decoy as DrillStage if is_instance_valid(_stage) else null
+	return _stage.hall as DrillStage if is_instance_valid(_stage) else null
 
 func _boss() -> DrillBoss:
 	var d: DrillStage = _d()
@@ -98,6 +98,7 @@ func _boot(room: int = -1) -> void:
 	GameState.bot_headless = true
 	seed(20261225)
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE       # 이 도구는 세계가 멈춰도 돈다. 물려받게 두면 멈춘 세계가 계속 움직인다
 	add_child(_stage)
 	await get_tree().physics_frame
 	_act_was = -1
@@ -456,7 +457,8 @@ func _rules() -> void:
 		var rid: String = str(r["route"])
 		var id: String = "%s_%d" % [rid.trim_prefix("route_"), int(r["seg"])]
 		var laid: Dictionary = DrillRooms.dress(rid, int(r["seg"]), _plain(rid, int(r["seg"])))
-		_expect("%s 이 구운 그림으로 나온다" % id, RoomList.LAID.has(id) and RoomMark.of(laid) == int(RoomList.LAID[id]))
+		var picture: String = RoomMark.look(rid, int(r["seg"]))      # 옛 지하철의 두 방은 그림의 이름이 방의 이름과 다르다
+		_expect("%s 이 구운 그림으로 나온다" % id, RoomList.LAID.has(picture) and RoomMark.of(laid) == int(RoomList.LAID[picture]))
 	var only: String = OS.get_environment("DRILL_ROOM") if OS.get_environment("DRILL_ONLY") == "1" else ""
 	if only in ["", "0"]:
 		await _rules_subway()

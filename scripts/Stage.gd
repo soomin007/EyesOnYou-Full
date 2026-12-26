@@ -20,14 +20,14 @@ var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
 var dark: StageDark = StageDark.new(self)                        # 레버를 당기면 불이 꺼지는 방
 var night: StageNight = StageNight.new(self)                     # 어두운 방. 밝은 방에서는 아무것도 하지 않는다
-var decoy: StageDecoy = StageDecoy.of(self)                      # 불 꺼진 격납고의 보스 시험판. 본편의 방에서는 아무것도 하지 않는다
+var hall: StageHall = StageHall.of(self)                         # 방을 맡는 대본. 케이블이 있는 방과 시험판의 방에만 있다
 var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
 		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
-		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, decoy, death,
+		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, hall, death,
 	]:
 		add_child(module)
 
@@ -103,8 +103,13 @@ func _ready() -> void:
 	veil_beats._build_interference()
 	challenge._setup_challenge_mode()
 	secrets._build_lever_puzzles()
-	if not night.open_room() and not decoy.open_room() and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
+	var taken: bool = night.open_room()          # 어두운 방에 접속함이 있을 수도 있어 둘 다 묻는다
+	taken = hall.open_room() or taken
+	if not taken and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
 		add_child(PlaygroundOverlay.new())
+	if GameState.cards_due > 0:
+		_deal_cards.call_deferred()              # 카드를 미루던 자리에서 쓰러졌다가 돌아왔다
+	RoomPages.want(RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1))      # 웹에서는 노는 동안 다음 방의 그림을 받아 둔다
 	# 시야 역전 onset 멘트/연출은 이번 _ready에서 1회 소비 · 이후(재시도·다음 맵)엔 일반 degraded 처리.
 	GameState.veil_reversal_pending = false
 	# 정찰 보상 발동 안내(1회) · 강화가 조용히 켜지면 보상이 안 보인다. 효과는 VeilSight가 처리.
@@ -113,7 +118,7 @@ func _ready() -> void:
 		if GameState.veilsight_recon_active:
 			get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 				if is_inside_tree():
-					subtitles._show_veil_subtitle(VeilDialogue.banded("정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다.", "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."), 3.6))
+					subtitles.tell(VeilDialogue.banded("정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다.", "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."), 3.6, null, {"once": "recon"}))
 
 # 맵 → BGM 트랙 매핑.
 # BPM 점진 증가 (Glass→Cold Gear→Cold Wire→Chrome Grit) 순서를 stage 진행과 매칭.
@@ -163,8 +168,8 @@ const _ROUTE_TRACKS: Dictionary = {
 }
 
 func _apply_bgm_for_current_route() -> void:
-	if StageDecoy.song != "":
-		BgmPlayer.play(StageDecoy.song)
+	if StageHall.song != "":
+		BgmPlayer.play(StageHall.song)
 		return
 	var rid: String = GameState.current_route_id
 	# 14-1 최종보스전 · 전용 트랙(Chrome Grit, 구 boss 슬롯 복권). confront(Violet Signal)는
@@ -250,8 +255,7 @@ func _build_player() -> void:
 	player = CharacterBody2D.new()
 	player.set_script(load("res://scripts/Player.gd"))
 	player.collision_layer = 2
-	# 마스크 1(월드) + 8(14-1 P3 그려진 벽 · 요원과 내 탄만 막는 전용 레이어 · scripts/boss/DrawnWall.gd).
-	player.collision_mask = 1 | 8
+	player.collision_mask = 1
 	var col := CollisionShape2D.new()
 	col.name = "Collision"
 	var shape := RectangleShape2D.new()
@@ -393,12 +397,6 @@ func _input(event: InputEvent) -> void:
 	if sentinel_director != null:
 		sentinel_director._boss_intro_input(event)
 
-# ─── 14-1 라이벌 보스전. 상태기는 scripts/boss/RivalBossDirector.gd(2026-09-11 분리) ───
-# rival_boss 맵(route_core_recovery)에서 StageClear._build_goal 이 디렉터를 생성해 자식으로 붙인다. 디렉터에 닿는 자리:
-# StageWaves 의 _spawn_enemy(p1_trickle 수확 체감), _on_enemy_killed(페이즈 전환), _can_arena_clear(_rival_hold),
-# StageSubtitles._show_veil_subtitle(P3 억압), 아래 _process(_tick_p3_camp).
-var rival_director: RivalBossDirector = null
-
 @warning_ignore("unused_private_class_variable")   # 모듈이 host._enemies_remaining 로 쓴다
 var _enemies_remaining: int = 0  # ARENA enemy_clear 카운트
 
@@ -500,25 +498,31 @@ func _process(delta: float) -> void:
 	backdrop.tick(delta)
 	veil_beats._tick_trap_warning()
 	veil_beats._tick_avoid_warning()
+	subtitles.tick(delta)
 	mid_gate._tick_mid_gate(delta)
 	dark.tick(delta)
 	night.tick(delta)
-	decoy.tick(delta)
+	hall.tick(delta)
 	waves.tick_ambushes()
-	if rival_director != null:
-		rival_director._tick_p3_camp(delta)
 	terrain._tick_hide_zone()
 	_follow_floor(delta)
 	_tick_lift(delta)
 	_tick_quake(delta)
 
+# 카드를 고르기 전에 한 번 더 오르면 다음 카드로 이어서 띄운다. 전에는 뒤의 것이 말없이 사라졌다.
 func _on_xp_collected(leveled_up: bool) -> void:
-	if leveled_up and not pending_levelup:
-		pending_levelup = true
-		_show_levelup()
+	if not leveled_up:
+		return
+	GameState.cards_due += 1
+	if not pending_levelup:
+		_deal_cards()
+
+func _deal_cards() -> void:
+	pending_levelup = true
+	_show_levelup()
 
 func _show_levelup() -> void:
-	while night.down():               # 어두운 방에서 쓰러졌다가 다시 서는 사이에는 고르게 하지 않는다
+	while _death_beat_active or night.down() or hall.busy():     # 쓰러지는 느린 화면과, 다시 서는 사이와, 달리는 열차 위에서는 고르게 하지 않는다
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
@@ -527,7 +531,15 @@ func _show_levelup() -> void:
 	levelup_overlay = LevelUpOverlay.show(self, advice, _on_levelup_picked)
 
 func _on_levelup_picked(_picked_id: String) -> void:
+	var was: CanvasLayer = levelup_overlay
 	levelup_overlay = null
+	GameState.cards_due = maxi(0, GameState.cards_due - 1)
+	if GameState.cards_due > 0:
+		while is_instance_valid(was):        # 앞의 카드가 걷힌 다음에 띄운다. 겹쳐 띄우면 앞의 카드가 사라지면서 체력 표시를 새 카드 위에 도로 켠다
+			await get_tree().process_frame
+		if is_inside_tree():
+			_show_levelup()
+		return
 	pending_levelup = false
 	# 쓰러지는 사이에 조각을 먹어 뜬 카드면, 사망 화면이 멈춰 둔 세계를 다시 움직이지 않는다.
 	get_tree().paused = death.screen != null
@@ -629,8 +641,8 @@ var _wave_spawned: Array:
 func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false) -> void:
 	subtitles._show_veil_subtitle(message, duration, _plain_prefix, fast_in)
 
-func _show_rival_subtitle(message: String, duration: float) -> void:
-	subtitles._show_rival_subtitle(message, duration)
+func _tell(line: String, secs: float, about: Variant = null, how: Dictionary = {}) -> void:
+	subtitles.tell(line, secs, about, how)
 
 func _purge_subtitles() -> void:
 	subtitles._purge_subtitles()
@@ -656,20 +668,11 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 func _can_arena_clear() -> bool:
 	return waves._can_arena_clear()
 
-func _new_wave_telegraph(lifetime: float, pos: Vector2) -> Node2D:
-	return waves._new_wave_telegraph(lifetime, pos)
-
 func request_caller_summon(caller: Node2D) -> void:
 	waves.request_caller_summon(caller)
 
 func gate_blocks_sound(x0: float, x1: float) -> bool:
 	return mid_gate.blocks_sound(x0, x1)
-
-func _dir_from_str(s: String) -> Vector2:
-	return terrain._dir_from_str(s)
-
-func _spawn_toggleable_spike(center_x: float, w: float, base_y: float, dmg: int = 1) -> Node2D:
-	return terrain._spawn_toggleable_spike(center_x, w, base_y, dmg)
 
 func _debris_mark_platforms() -> Array:
 	return gimmicks._debris_mark_platforms()
@@ -677,17 +680,11 @@ func _debris_mark_platforms() -> Array:
 func _run_glitch(duration: float, peak: float) -> void:
 	rival_marks._run_glitch(duration, peak)
 
-func _rival_interference_flash(layer: CanvasLayer) -> void:
-	rival_marks._rival_interference_flash(layer)
-
 func _break_rival_lock(count: int) -> void:
 	rival_marks._break_rival_lock(count)
 
 func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	rival_marks._play_rival_lock_beat(act_num, tries_left)
-
-func _build_goal_position() -> void:
-	stage_clear._build_goal_position()
 
 func _show_clear_banner(lines: Array, veil_line: String) -> void:
 	stage_clear._show_clear_banner(lines, veil_line)

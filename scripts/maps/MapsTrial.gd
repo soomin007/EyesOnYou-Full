@@ -11,12 +11,14 @@ const UPPER: float = 440.0
 static func _deck(x0: float, x1: float, top: float) -> Dictionary:
 	return {"pos": Vector2((x0 + x1) * 0.5, top + 12.0), "w": x1 - x0}
 
-# 본편의 첫 방(외곽 진입로)에 같은 규칙을 입힌 것. 발판과 출구와 그림은 본편의 것을 그대로 쓰고(RoomMark.WORN), 경비와 등만 새로 놓았다.
+# 본편의 첫 방(외곽 진입로)에 같은 규칙을 입힌 것. 발판과 출구와 그림은 본편의 것을 그대로 쓰고(RoomMark.LENT), 경비와 등만 새로 놓았다.
 # 본편의 경비 다섯을 그대로 세워 보니 셋이 등을 돌리고 있어서, 걸어가며 쏘기만 해도 아무도 요원을 못 보고 12초 만에 끝났다.
 # 그래서 경비가 오는 쪽을 보게 돌려세우고, 지붕을 타고 넘어가 등 뒤로 떨어지는 길을 빠른 길로 삼았다.
 # 등은 본편의 그림에서 이미 빛이 고여 있는 자리(셔터 밑, 열린 문, 가게 앞)에 맞췄다.
 static func _dark_alley() -> Dictionary:
 	var d: Dictionary = MapsOutskirts._back_alley()
+	d.erase("boxes")
+	d.erase("devices")
 	d["player_start"] = Vector2(140.0, GROUND)
 	d["elite_chance"] = 0.0
 	d["no_spike_fallback"] = true
@@ -108,60 +110,4 @@ static func _dark_trial() -> Dictionary:
 			# VEIL 을 끊는 방해 장치. 출구를 지키는 경비의 뒤에 있다.
 			"jammer": {"act": 2, "pos": Vector2(3330.0, GROUND)},
 		},
-	}
-
-# 최종 보스전 시험판의 무대, 중앙 배선실(docs/design/final_boss.md). 카메라가 움직이지 않는 한 화면이라 요원과 보스와 장치가 늘 함께 보인다.
-# 여기에는 방에 붙박인 발판만 적는다. 싸움 가운데 부서지는 가운데 발판(500~780, 윗면 404)과 매단 디딤판 둘(376~452, 828~904, 윗면 452),
-# 그리고 보스와 장치는 scripts/final 이 세운다. 층과 층 사이를 96px 로 두어 이중 점프가 없어도 한 번 뛰어 오른다.
-static func _wiring() -> Dictionary:
-	return {
-		"world_type":   "ARENA",
-		"world_size":   Vector2(1280.0, 720.0),
-		"player_start": Vector2(220.0, 566.0),
-		"goal_type":    "ENEMY_CLEAR",
-		"goal_pos":     Vector2.ZERO,
-		"camera_mode":  "FIXED",
-		"ground_y":     596.0,
-		"elite_chance": 0.0,
-		"no_spike_fallback": true,
-		"platforms": [
-			_deck(96.0, 320.0, 500.0),
-			_deck(960.0, 1184.0, 500.0),
-			_deck(40.0, 170.0, 404.0),
-			_deck(1110.0, 1240.0, 404.0),
-			_deck(230.0, 380.0, 308.0),
-			_deck(900.0, 1050.0, 308.0),
-		],
-		"enemies": {},
-		"rewards": {"xp_orbs": [], "hp_pickups": []},
-		"spikes": [],
-		"devices": ["link", "crane", "ring"],             # 케이블과 접속함, 보스가 빼앗은 정비 팔, 배선 고리(BakedDevice.needs)
-	}
-
-# 끊고 잇기 시험판의 선로(scripts/cut/CutLine.gd). 요원이 빼앗은 열차에 올라타 시설 안까지 달리는 방이다.
-# 정비 통로 하나로 시작해서, 그 뒤로는 열차의 지붕이 바닥이다. 달리는 길 위에는 높은 정비 다리만 둔다. 적과 열차와 들보와 셔터는
-# CutLine 이 세운다.
-static func _cut_line() -> Dictionary:
-	return {
-		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(13200.0, 480.0),
-		"player_start": Vector2(140.0, 380.0),
-		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(13040.0, 380.0),
-		"camera_mode":  "HORIZONTAL",
-		"ground_y":     420.0,
-		"elite_chance": 0.0,
-		"no_spike_fallback": true,
-		"platforms": [
-			_deck(420.0, 530.0, 336.0),
-			_deck(580.0, 1560.0, 258.0),
-			_deck(1400.0, 1500.0, 336.0),                                  # 선로의 문에서 돌아온 사람이 통로로 곧장 올라가는 디딤판
-			_deck(4560.0, 4900.0, 150.0),
-			_deck(5860.0, 6180.0, 150.0),
-			_deck(9180.0, 9340.0, 150.0),
-		],
-		"hurdles": [MapData.terrace(11500.0, 11860.0, 336.0, 420.0)],      # 하역 승강장
-		"enemies": {},
-		"rewards": {"xp_orbs": [], "hp_pickups": []},
-		"spikes": [],
 	}

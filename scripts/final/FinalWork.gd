@@ -4,6 +4,8 @@ extends Node2D
 # 보스가 케이블로 부리는 장치의 바탕. 장치 다섯(FinalSteam, FinalGun, FinalTrain, FinalSpark, FinalWeight)이 물려받는다.
 # 정비 팔이 케이블을 잡아채면 빛이 장치로 흐르고(PULSE), 장치가 움직이고(ACT), 잦아든다(EASE). 그동안 꽂힌 플러그(FinalKnot)가 총알에 맞는다.
 # 플러그가 뽑히면 VEIL 이 장치를 이어받는다(TAKEN). 되찾으려고 뻗은 집게가 장치를 쥐면 그 장치가 집게를 친다(STRIKE).
+# 돌릴 수 있는 포탑은 집게가 오기를 기다리지 않는다. 달아나는 팔을 찾아 겨누어 친다.
+# 막 1의 끝에서 요원이 끊은 장치(kept)에는 VEIL 이 손대지 않는다. 대신 전기가 케이블을 거슬러 올라가 그것을 쥔 집게를 태운다(FinalSurge). 때와 피해는 같다.
 #
 # 층마다 장치가 하나다. 장치를 피해 간 층에서 곧장 쏘면 그 장치의 플러그가 맞는다.
 #   증기  바닥의 기둥 사이, 벽의 밸브         열차  아래 발코니, 벽 앞의 신호함
@@ -13,6 +15,7 @@ extends Node2D
 enum S { REST, PULSE, ACT, EASE, TAKEN, STRIKE }
 
 const FLOW: float = 0.55                 # 잡아챈 집게에서 플러그까지 빛이 흐르는 시간. 이때부터 플러그가 맞는다
+const SHOWN: float = 0.70                # 집게가 플러그를 집은 뒤 장치에 맞기까지의 가장 짧은 시간
 const VIOLET: Color = Color(0.72, 0.42, 1.0)
 const CYAN: Color = Color(0.40, 0.88, 1.0)
 
@@ -31,6 +34,8 @@ var span: float = 1.8                    # 움직이는 시간
 var tail: float = 0.8                    # 잦아드는 시간. 매듭은 아직 열려 있다
 var bite: float = 0.35                   # 손이 장치를 쥔 뒤 장치가 치기까지
 var after: float = 0.55                  # 친 다음 장치가 쉬기까지
+var kept: bool = false                   # 요원이 막 1의 끝에서 끊은 장치인가. "포탑과 열차에는 손대지 않겠습니다"라고 VEIL 이 약속했다
+var aims: bool = false                   # 팔이 어디에 있든 겨누어 칠 수 있는가. 그러면 팔은 이리로 오지 않고 달아난다
 var _bitten: bool = false
 
 # ─── 장치마다 다른 것 ───
@@ -70,9 +75,27 @@ func wane(_delta: float) -> void:
 func settle(_delta: float) -> void:
 	pass
 
-# 되찾으려는 손이 짚을 자리.
+# 뽑힌 플러그를 집으려는 집게가 내려설 자리.
 func grab() -> Vector2:
 	return Vector2(640.0, FinalStage.FLOOR)
+
+# 뽑힌 플러그가 떨어져 눕는 자리. 집게가 grab 에 내려서면 바깥쪽 갈고리에 닿는다.
+func lies_at() -> Vector2:
+	return grab() + Vector2(FinalHand.PLUG.x * float(side), 0.0)
+
+# 집은 플러그를 도로 꽂으려고 집게가 나르는 끝자리. 여기에 다 닿는 때에 장치가 친다.
+func mend_at() -> Vector2:
+	return grab()
+
+# 집은 플러그를 소켓 쪽으로 나른 정도(0~1). 1 이 되는 때가 장치에 맞는 때라서, 팔이 멈춰 서서 맞기를 기다리는 일이 없다.
+func carried() -> float:
+	var whole: float = maxf(SHOWN, bite) - FinalHand.PICK_T
+	var left: float = bite - t if st == S.STRIKE else bite + maxf(SHOWN - bite - hand.t, 0.0)
+	return clampf(1.0 - left / whole, 0.0, 1.0)
+
+# from 에서 플러그를 집은 집게가 지금 있을 자리. 갈수록 서두른다.
+func carry(from: Vector2) -> Vector2:
+	return from.lerp(mend_at(), pow(carried(), 1.25))
 
 # 이어받은 장치가 손을 치기 시작한다. bite 초 뒤에 land 가 불린다.
 func turn_on_hand(_h: FinalHand) -> void:
@@ -89,6 +112,32 @@ func after_bite() -> void:
 func fire_at(_at: Vector2) -> bool:
 	return false
 
+# 요원이 끊은 장치의 플러그가 뽑혔다.
+func backfire() -> void:
+	pass
+
+# ─── 거슬러 오르는 전기 ───
+
+# 소켓에서 합선이 나고, 전기가 secs 초 만에 케이블을 거슬러 올라가 집게에 닿는다. VEIL 이 이어받는 소리는 나지 않는다.
+func short_out(secs: float) -> void:
+	var at: Vector2 = ring_of(side)
+	stage.host.add_child(FinalSurge.of(self, secs))
+	SfxPlayer.play_at("spike_hit", at, 5.0, 0.9, "arc_hit")
+	SfxPlayer.play_at("thread_burn", at, 0.0, 0.72)
+	Fx.spark_shower(stage.host, at, 1.8, FinalSurge.HOT)
+	FxLight.flash(at, FinalSurge.HOT, 3.0, 440.0, 0.5, 60.0, 5.0)
+
+# 집게에 닿았다.
+func _scorch(h: FinalHand) -> void:
+	var at: Vector2 = h.seen()
+	SfxPlayer.play_at("spike_hit", at, 6.0, 0.8, "arc_hit")
+	for i in 6:
+		var out := Vector2.from_angle(TAU * float(i) / 6.0 + 0.4)
+		Fx.electric_arc(stage.host, at + out * 16.0, at + out * 78.0, VIOLET if i % 2 == 0 else FinalSurge.HOT)
+	Fx.spark_shower(stage.host, at, 2.2, VIOLET)
+	FxLight.flash(at, FinalSurge.HOT, 3.4, 620.0, 0.6, 60.0, 4.0)
+	h.drag(Vector2(-90.0 * float(side), 330.0))      # 맞은 쪽으로 조금 밀리며 늘어진다
+
 # ─── 차례 ───
 
 # 총알에 맞는 자리가 지금 화면에 보이는 가운데. 오르내리는 추는 두 틱 사이를 이어 그려지므로 따로 센다.
@@ -97,6 +146,7 @@ func seen_at() -> Vector2:
 
 func setup(s: FinalStage) -> void:
 	stage = s
+	kept = int(GameState.held.get(id, 0)) == 2
 	build()
 	if stage.ring == null:
 		return
@@ -124,6 +174,10 @@ func taken() -> bool:
 func busy() -> bool:
 	return st != S.REST
 
+# 플러그가 뽑혔고 아직 팔을 치지 않았는가.
+func owed() -> bool:
+	return taken() and not _bitten
+
 # 케이블의 빛이 장치에 닿은 정도(0~1). 케이블을 그리는 쪽이 읽는다.
 func flow() -> float:
 	match st:
@@ -133,6 +187,17 @@ func flow() -> float:
 			return 1.0
 		S.EASE:
 			return 1.0 - clampf(t / tail, 0.0, 1.0)
+	return 0.0
+
+# 플러그를 뽑을 수 있는 시간이 얼마나 남았는가. 쏠 자리의 표시가 읽는다.
+func left_t() -> float:
+	match st:
+		S.PULSE:
+			return lead - t + span + tail
+		S.ACT:
+			return span - t + tail
+		S.EASE:
+			return tail - t
 	return 0.0
 
 func pull(h: FinalHand, which: int, hits: int) -> void:
@@ -182,7 +247,7 @@ func _physics_process(delta: float) -> void:
 				_let_go()
 		S.TAKEN:
 			wane(delta)
-			if hand.act == FinalHand.Act.GRIP and ready_to_bite():
+			if caught():
 				st = S.STRIKE
 				t = 0.0
 				turn_on_hand(hand)
@@ -190,7 +255,12 @@ func _physics_process(delta: float) -> void:
 			wane(delta)
 			if not _bitten and t >= bite:
 				_bitten = true
-				land(hand)
+				if wire != null:
+					wire.reel(-7.0 * float(side))
+				if kept:
+					_scorch(hand)
+				else:
+					land(hand)
 				stage.boss.bitten(hand, self)
 			if t >= bite + after:
 				_rest()
@@ -199,9 +269,17 @@ func _physics_process(delta: float) -> void:
 func ready_to_go() -> bool:
 	return true
 
-# 손이 쥐었을 때 장치가 칠 채비가 되었는가. 바닥에서 쥐는 장치는 달리는 열차가 다 지나간 다음에 친다.
+# 플러그를 집으려는 집게가 지금 내려와도 되는가. 내려와서 기다리면 맞아 주러 온 것처럼 보인다. 바닥에서 집는 장치는 열차가 다 지나갈 때까지 발판의 뒤에서 기다린다.
+func open_to(_h: FinalHand) -> bool:
+	return grab().y <= FinalTrain.ROOF or not stage.track_busy()
+
+# 손이 쥐었을 때 장치가 칠 채비가 되었는가. 플러그를 집어 장치 쪽으로 내미는 것이 보인 다음에 친다. 바닥에서 쥐는 장치는 달리는 열차가 다 지나간 다음에 친다.
 func ready_to_bite() -> bool:
-	return not stage.train.running or grab().y <= FinalTrain.ROOF
+	return hand.t >= SHOWN - bite and (not stage.train.running or grab().y <= FinalTrain.ROOF)
+
+# 이어받은 장치가 이제 칠 수 있는가.
+func caught() -> bool:
+	return hand.act == FinalHand.Act.GRIP and ready_to_bite()
 
 func _on_jolt() -> void:
 	if wire != null:
@@ -215,9 +293,10 @@ func _on_cut() -> void:
 	st = S.TAKEN
 	t = 0.0
 	if wire != null:
-		wire.cut(signf(ring_of(side).x - stage.feet().x))
-		wire = null
+		wire.cut(signf(ring_of(side).x - stage.feet().x), self)
 	stage.on_cut(self)
+	if kept:
+		backfire()
 
 # 보스가 케이블을 놓았다. 장치는 하던 일을 마치고 쉰다.
 func _let_go() -> void:

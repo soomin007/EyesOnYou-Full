@@ -35,6 +35,8 @@ func _dress() -> void:
 	add_theme_constant_override("separation", 6)
 
 func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool = false) -> TalkLine:
+	if OS.has_environment("EOY_SAY_LOG"):      # 한 판에 몇 마디를 하는지 센다(python tools/campaign.py --say)
+		print("[SAY] %s %d %s" % [who, GameState.current_stage, body.replace("\n", " / ")])
 	_place()
 	var live: Array = []   # 오래된 것부터
 	for c in get_children():
@@ -57,6 +59,15 @@ func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool
 		move_child(t, 0)
 	t.run(hold, fade_in, cut)
 	return t
+
+# 지금 또렷하게 떠 있는 말. 없으면 null
+func newest() -> TalkLine:
+	var last: TalkLine = null
+	for c in get_children():
+		var t := c as TalkLine
+		if t != null and not t.gone and not t.receding and (last == null or t.age < last.age):
+			last = t
+	return last
 
 # 글이 쓸 수 있는 폭. 터치 기기는 두 엄지의 버튼 사이만 쓴다.
 func _room() -> float:

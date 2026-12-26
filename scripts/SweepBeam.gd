@@ -52,6 +52,7 @@ var _lit: int = -1                  # 구운 레일과 스캐너의 밝기를 �
 var arm_x: float = 0.0
 var near: bool = false
 var gate_open: Array = []
+var foot: float = INF               # 방의 바닥. 빛은 여기서 끝난다. 적지 않으면 y_bot 이다(맞는 구간은 y_bot 그대로다)
 var _from: float = 0.0              # 이번 훑기가 시작하는 자리
 var _stop: float = 0.0              # 지난 훑기가 멈춘 자리
 
@@ -80,6 +81,8 @@ func setup(cfg: Dictionary, niches: Array, s_half: float) -> void:
 	_rail.show_behind_parent = true
 	_rail.draw.connect(_draw_rail.bind(_rail))
 	add_child(_rail)
+	foot = minf(foot, y_bot)
+	_cast = Fx.canvas(self, _draw_cast, -4)
 	_dress()
 
 const SPAN: float = 560.0            # 구운 레일 한 벌의 길이. 긴 레일은 여러 벌로 나눠 저마다 제자리의 빛을 받는다
@@ -162,7 +165,13 @@ func _physics_process(delta: float) -> void:
 				_phase = "rest"
 			else:
 				_check_hit()
+	_met = move_toward(_met, 1.0 if _stands_before() else 0.0, delta * 8.0)
 	_redraw()
+
+# 요원이 숨지 않은 채로 빛이 지나는 대피 칸의 앞에 서 있고, 빛이 곧 닿거나 닿아 있는가.
+func _stands_before() -> bool:
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	return p != null and not bool(p.get("hiding")) and absf(p.global_position.x - _beam_x) <= beam_half + 64.0
 
 # 훑기를 시작할 자리와 끝낼 자리. 긴 방을 처음부터 끝까지 훑으면 한 바퀴에 19초가 걸려 요원은 빔을 한두 번밖에 만나지 못했다.
 # near 방에서는 화면 밖에서 켜지고, 화면 밖으로 나가면 꺼진다. 화면 폭은 기기마다 달라(20:9 폰은 1600) 카메라에서 잰다.
@@ -189,6 +198,7 @@ func _head_x() -> float:
 
 func _redraw() -> void:
 	queue_redraw()
+	_cast.queue_redraw()
 	if _cart != null:
 		_cart.position = Vector2(_head_x(), y_top)
 		if _lit != int(_armed):
@@ -270,48 +280,232 @@ func _draw_rail(ci: CanvasItem) -> void:
 
 func _draw_telegraph() -> void:
 	# 광선이 켜질 자리를 1px 점선으로 먼저 긋는다(예고는 가늘게, 광선은 굵게). 밝기는 오르기만 하고 깜빡이지 않는다.
+	# 훑고 갈 쪽으로 번지는 주황 기운은 벽과 바닥에 맺힌다(_draw_cast).
 	var k: float = clampf(_t / tele_dur, 0.0, 1.0)
 	var top: float = y_top + 18.0
 	var dash := PackedVector2Array()
 	var y: float = top + 4.0
-	while y < y_bot:
+	while y < foot:
 		dash.append(Vector2(_from, y))
-		dash.append(Vector2(_from, minf(y + 8.0, y_bot)))
+		dash.append(Vector2(_from, minf(y + 8.0, foot)))
 		y += 14.0
 	draw_multiline(dash, Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.50 + 0.30 * k), 1.0)
-	# 훑고 갈 쪽으로 번지는 주황 기운.
-	var wide: float = 40.0 + 50.0 * k
-	var warm := Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.10 + 0.24 * k)
-	var clear := Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.0)
-	draw_polygon(PackedVector2Array([Vector2(_from, top), Vector2(_from + wide, top), Vector2(_from + wide, y_bot), Vector2(_from, y_bot)]),
-		PackedColorArray([warm, clear, clear, warm]))
 	Fx.shape(self, FxRecipes.K_GLOW, Vector2(_from, top), Vector2.ONE * (20.0 + 26.0 * k), Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.45 + 0.50 * k))
 	Fx.shape(self, FxRecipes.K_CORE, Vector2(_from, top), Vector2.ONE * (4.0 + 3.0 * k), Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, 0.9))
 	for i in 3:
-		_chevron(_from + 16.0 + 13.0 * float(i), top + 26.0, Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, clampf(k * 3.0 - float(i) * 0.7, 0.0, 1.0) * 0.85))
+		_chevron(_from + 16.0 + 13.0 * float(i), y_top + SIGN, Color(COL_WARN.r, COL_WARN.g, COL_WARN.b, clampf(k * 3.0 - float(i) * 0.7, 0.0, 1.0) * 0.85))
 
 # 훑는 방향을 가리키는 꺾쇠.
 func _chevron(x: float, y: float, col: Color) -> void:
 	draw_polyline(PackedVector2Array([Vector2(x, y - 6.0), Vector2(x + 6.0, y), Vector2(x, y + 6.0)]), col, 3.25, true)
 
+# 게임 면을 지나는 빛. 렌즈에서 나와 바닥에서 판정 폭(beam_half)이 되도록 조금 벌어지고, 양 끝에 가는 선을 세워 어디까지 위험한지 보인다.
+# 대피 칸의 구멍 앞에서는 인방 아래로 거의 사라지고 가는 줄만 남는다. 빛이 맺힐 것이 없는 빈 데를 지나기 때문이다.
+# 요원이 숨지 않고 그 앞에 서 있으면 맞으므로, 그때는 빛이 바닥까지 그대로 내려온다.
 func _draw_beam() -> void:
 	var top: float = y_top + 18.0   # 헤드 렌즈에서 광선이 나온다(실물 출처 일치)
-	var tall: float = y_bot - top
+	var tall: float = foot - top
 	var breathe: float = 0.92 + 0.08 * sin(_pulse * 6.0)      # 초당 1회의 느린 숨. 예전 깜빡임(초당 4.8회)은 한도를 넘었다
-	# 빛 장막의 폭이 판정 폭(beam_half)이다. 양 끝에 가는 선을 세워 어디까지 위험한지 분명히 보인다.
-	var mid := Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.38 * breathe)
-	var rim := Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.13)
+	var lintel: float = foot - HOLE
+	var b := Brush.new()
+	for p in _pieces(_beam_x - beam_half, _beam_x + beam_half, _beam_x):
+		var l: float = p[0]
+		var r: float = p[1]
+		var rows: Array = [[top, 0.46], [foot, 0.30]]
+		if int(p[2]) == HOLLOW:
+			rows = [[top, 0.46], [lintel - 6.0, 0.35], [lintel + FADE, 0.34 * _met], [foot, 0.30 * _met]]
+		b.sheet(rows.map(func(e: Array) -> Array:
+			var y: float = e[0]
+			var a: float = float(e[1]) * breathe
+			return [Vector2(_spread(l, y), y), Vector2(_spread(r, y), y), Color(COL_BEAM, a * _weight(l)), Color(COL_BEAM, a * _weight(r))]))
+	b.lay(self)
 	for side in [-1.0, 1.0]:
 		var ex: float = _beam_x + float(side) * beam_half
-		draw_polygon(PackedVector2Array([Vector2(_beam_x, top), Vector2(ex, top), Vector2(ex, y_bot), Vector2(_beam_x, y_bot)]),
-			PackedColorArray([mid, rim, rim, mid]))
-		draw_line(Vector2(ex, top), Vector2(ex, y_bot), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.55), 1.0)
-	Fx.beam(self, Vector2(_beam_x, top), Vector2(_beam_x, y_bot), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, breathe))
+		var hollow: bool = _face(ex - float(side)) == HOLLOW
+		var at := PackedFloat32Array([top, lintel - 160.0, lintel - 6.0, lintel + FADE, foot])
+		var low: float = lerpf(FAINT, 0.55, _met) if hollow else 0.55
+		var on := PackedFloat32Array([0.0, 0.55, 0.55, low, low])
+		var pts := PackedVector2Array()
+		var cols := PackedColorArray()
+		for i in at.size():
+			pts.append(Vector2(_spread(ex, at[i]), at[i]))
+			cols.append(Color(COL_BEAM, on[i]))
+		draw_polyline_colors(pts, cols, 1.5, true)
+	var shut: bool = _face(_beam_x) == HOLLOW and _met < 1.0
+	Fx.beam(self, Vector2(_beam_x, top), Vector2(_beam_x, lintel if shut else foot), Color(COL_BEAM, breathe))
+	if shut:
+		Fx.beam(self, Vector2(_beam_x, lintel - 14.0), Vector2(_beam_x, foot), Color(COL_BEAM, lerpf(FAINT, 1.0, _met) * breathe))
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(_beam_x, foot), Vector2(beam_half * 1.9, 11.0), Color(COL_BEAM, 0.75 * breathe))      # 빛이 떨어진 바닥
 	# 빛줄기 속을 떠다니는 먼지.
 	for i in 9:
 		var my: float = top + tall * fposmod(float(i) * 0.377 + _pulse * 0.045 * float(1 + i % 3), 1.0)
+		if shut and my > lintel and _met < 0.5:
+			continue
 		Fx.shape(self, FxRecipes.K_GLOW, Vector2(_beam_x + sin(float(i) * 2.4 + _pulse * 1.3) * beam_half * 0.8, my), Vector2(3.0, 3.0), Color(1.0, 0.72, 0.62, 0.9))
 	Fx.shape(self, FxRecipes.K_GLOW, Vector2(_beam_x, top), Vector2(46.0, 40.0), Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.95))
 	Fx.shape(self, FxRecipes.K_CORE, Vector2(_beam_x, top), Vector2(8.0, 8.0), COL_BEAM)
 	for i in 2:
-		_chevron(_beam_x + beam_half + 7.0 + 11.0 * float(i), top + 26.0, Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.90 - 0.35 * float(i)))
+		_chevron(_beam_x + beam_half + 7.0 + 11.0 * float(i), y_top + SIGN, Color(COL_BEAM.r, COL_BEAM.g, COL_BEAM.b, 0.90 - 0.35 * float(i)))
+
+# ─── 빛이 맺히는 면 ─────────────────────────────────────────────
+# 빛은 레일에서 뒷벽까지 세로로 선 얇은 막이다. 게임 면에서는 요원을 스쳐 지나가고, 그 뒤에서는 벽과 벽기둥과 바닥에 줄로 맺힌다.
+# 대피 칸은 벽기둥에 파인 구멍이라 빛이 그 앞을 지나갈 뿐 속에는 들지 않는다. 그래서 구멍에는 아무것도 맺히지 않고 문턱에서 끊긴다.
+# 수는 감시 회랑의 방 파일(tools/bake/rooms/scanner_sweep_0.gd 의 BACK, CROWN, _block, EDGE)과 같다. 빛을 켜고 다니는 방은 그곳뿐이다.
+const WALL: float = 212.0            # 뒷벽의 깊이
+const PIER: float = 15.0             # 대피 칸을 품은 벽기둥의 앞면
+const PIER_TALL: float = 300.0       # 벽기둥의 키
+const PIER_SIDE: Array[float] = [24.0, 30.0, 26.0, 34.0, 24.0, 28.0]      # 구멍 옆에 남은 벽기둥의 폭. 칸의 차례대로 돌아간다
+const HOLE: float = 149.0            # 구멍의 키
+const BRINK: float = 9.0             # 바닥이 게임 면보다 앞으로 나온 길이
+const FADE: float = 26.0             # 구멍에 들어서며 빛이 스러지는 길이
+const FAINT: float = 0.20            # 구멍 앞을 지나는 가는 줄의 밝기
+const SIGN: float = 140.0            # 훑는 쪽을 가리키는 꺾쇠의 자리(레일에서). 화면 위쪽 두 구석의 정보 칸보다 아래이다. 폰에서는 칸이 더 크다
+enum { BARE, PILLAR, HOLLOW }        # 빛이 닿는 것: 뒷벽, 벽기둥의 앞면, 대피 칸의 구멍
+
+var _cast: Node2D = null             # 벽과 바닥에 맺힌 빛. 인물의 뒤에 그린다
+var _met: float = 0.0                # 숨지 않은 요원에게 빛이 닿은 정도(0~1). 닿기 조금 앞에서 오르기 시작한다
+
+# 세모를 모았다가 한 번에 그린다. 색이 다른 네모를 줄줄이 이어 붙일 때 쓴다.
+class Brush:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+
+	# 위에서 아래로 이어지는 띠. 한 줄은 [왼쪽 점, 오른쪽 점, 왼쪽 색, 오른쪽 색]이다.
+	func sheet(rows: Array) -> void:
+		for i in rows.size():
+			var e: Array = rows[i]
+			var k: int = pts.size()
+			pts.append_array([e[0], e[1]])
+			cols.append_array([e[2], e[3]])
+			if i > 0:
+				idx.append_array([k - 2, k - 1, k, k - 1, k + 1, k])
+
+	func lay(ci: CanvasItem) -> void:
+		if not idx.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, pts, cols)
+
+# 이 자리에서 빛이 무엇에 닿는가.
+func _face(x: float) -> int:
+	for i in safe_bands.size():
+		var off: float = absf(x - float(safe_bands[i])) - safe_half - 2.0
+		if off < 0.0:
+			return HOLLOW
+		if off < PIER_SIDE[i % PIER_SIDE.size()]:
+			return PILLAR
+	return BARE
+
+# a 와 b 사이를 벽기둥과 구멍의 모서리와 mid 에서 자른다. 조각은 [왼쪽, 오른쪽, 닿는 것]이다.
+func _pieces(a: float, b: float, mid: float) -> Array:
+	var cuts: Array[float] = [a, b]
+	if mid > a and mid < b:
+		cuts.append(mid)
+	for i in safe_bands.size():
+		for e: float in [safe_half + 2.0, safe_half + 2.0 + PIER_SIDE[i % PIER_SIDE.size()]]:
+			for s: float in [-e, e]:
+				var x: float = float(safe_bands[i]) + s
+				if x > a and x < b:
+					cuts.append(x)
+	cuts.sort()
+	var out: Array = []
+	for i in cuts.size() - 1:
+		if cuts[i + 1] - cuts[i] > 0.01:
+			out.append([cuts[i], cuts[i + 1], _face((cuts[i] + cuts[i + 1]) * 0.5)])
+	return out
+
+# 바닥에서 x 에 떨어지는 빛이 높이 y 에서 있는 자리. 렌즈의 너비에서 시작해 바닥에서 제 폭이 된다.
+func _spread(x: float, y: float) -> float:
+	var top: float = y_top + 18.0
+	return _beam_x + (x - _beam_x) * lerpf(11.0 / beam_half, 1.0, (y - top) / (foot - top))
+
+# 빛의 가운데가 밝고 가장자리가 옅다.
+func _weight(x: float) -> float:
+	return lerpf(1.0, 0.36, clampf(absf(x - _beam_x) / beam_half, 0.0, 1.0))
+
+func _draw_cast(ci: Node2D) -> void:
+	if not _armed or BakedRoom.live == null:
+		return
+	var from: Vector2 = Depth.eye(self)
+	if _phase == "sweep":
+		_throw(ci, from, _beam_x - beam_half, _beam_x + beam_half, _beam_x, COL_BEAM, _weight, 0.34, _spread)
+		_throw_line(ci, from)
+	elif _phase == "telegraph":
+		var k: float = clampf(_t / tele_dur, 0.0, 1.0)
+		var wide: float = 40.0 + 50.0 * k
+		var rise: float = 16.0
+		_throw(ci, from, _from, _from + wide, _from + rise, COL_WARN, func(x: float) -> float: return minf((x - _from) / rise, (_from + wide - x) / (wide - rise)), 0.10 + 0.24 * k,
+			func(x: float, _y: float) -> float: return x)
+
+# 벽기둥의 윗면 너머로 보이기 시작하는 뒷벽의 높이
+func _over(x: float, from: Vector2) -> float:
+	return (Depth.seen(Vector2(x, foot - PIER_TALL), PIER, from).y - from.y * Depth.pull(WALL)) / (1.0 - Depth.pull(WALL))
+
+# x 에 선 빛이 뒷벽에 맺힌 자리는 화면 가운데 쪽으로 당겨져 보인다. 그 자리가 이 가로 구간을 벗어나면 옆에 선 벽기둥에 가린다.
+func _gap(x: float, from: Vector2) -> Vector2:
+	var out := Vector2(-INF, INF)
+	for i in safe_bands.size():
+		var at: float = float(safe_bands[i])
+		var side: float = safe_half + 2.0 + PIER_SIDE[i % PIER_SIDE.size()]
+		if at > x:
+			out.y = minf(out.y, Depth.seen(Vector2(at - side, foot), PIER, from).x)
+		else:
+			out.x = maxf(out.x, Depth.seen(Vector2(at + side, foot), PIER, from).x)
+	return out
+
+# a 에서 b 까지의 빛을 벽과 벽기둥과 바닥에 맺는다. on 은 자리마다의 세기, gain 은 전체의 세기, at 은 바닥에서 x 에 떨어지는 빛이 높이 y 에서 있는 자리다.
+func _throw(ci: CanvasItem, from: Vector2, a: float, b: float, mid: float, col: Color, on: Callable, gain: float, at: Callable) -> void:
+	var brush := Brush.new()
+	var crown: float = foot - PIER_TALL
+	for p in _pieces(a, b, mid):
+		var l: float = p[0]
+		var r: float = p[1]
+		var what: int = p[2]
+		var gap: Vector2 = _gap((l + r) * 0.5, from)
+		var row := func(y: float, back: float, k: float, hides: bool) -> Array:
+			var p0: Vector2 = Depth.seen(Vector2(at.call(l, y), y), back, from)
+			var p1: Vector2 = Depth.seen(Vector2(at.call(r, y), y), back, from)
+			if hides:
+				p0.x = clampf(p0.x, gap.x, gap.y)
+				p1.x = clampf(p1.x, gap.x, gap.y)
+			return [p0, p1, Color(col, gain * k * float(on.call(l))), Color(col, gain * k * float(on.call(r)))]
+		# 벽기둥 위로 보이는 뒷벽. 기둥 앞의 빛은 뒷벽에 거의 닿지 않으므로 옅게 둔다. 또렷하면 옆에 빛이 하나 더 있는 것으로 보인다
+		var over: float = _over(l, from)
+		var thin: float = 0.64 if what == BARE else 0.20
+		var dim: float = thin * clampf((over - y_top - 34.0) / 166.0, 0.0, 1.0)
+		brush.sheet([row.call(y_top + 34.0, WALL, 0.0, false), row.call(over, WALL, dim, false)])
+		match what:
+			BARE:
+				brush.sheet([row.call(over, WALL, dim, true), row.call(maxf(over, y_top + 200.0), WALL, thin, true), row.call(foot, WALL, thin, true)])
+				brush.sheet([WALL, 150.0, 90.0, 45.0, PIER].map(func(z: float) -> Array: return row.call(foot, z, lerpf(1.7, 0.9, z / WALL), true)))
+				brush.sheet([row.call(foot, PIER, 1.65, false), row.call(foot, -BRINK, 1.7, false)])
+			PILLAR:
+				brush.sheet([row.call(crown, PIER, 1.0, false), row.call(foot, PIER, 1.0, false)])
+				brush.sheet([row.call(foot, PIER, 1.7, false), row.call(foot, -BRINK, 1.7, false)])
+			HOLLOW:
+				brush.sheet([row.call(crown, PIER, 1.0, false), row.call(foot - HOLE, PIER, 1.0, false)])
+				brush.sheet([row.call(foot, 0.0, 1.7, false), row.call(foot, -BRINK, 1.7, false)])
+	brush.lay(ci)
+
+# 게임 면에서 뒷벽까지 펼쳐진 막과, 막의 한가운데가 벽과 바닥에 맺힌 밝은 줄.
+func _throw_line(ci: CanvasItem, from: Vector2) -> void:
+	var bare: bool = _face(_beam_x) == BARE
+	var hi: Vector2 = Depth.seen(Vector2(_beam_x, y_top + 34.0), WALL, from)
+	var turn: Vector2 = Depth.seen(Vector2(_beam_x, _over(_beam_x, from)), WALL, from)
+	var haze := Brush.new()
+	if not bare:      # 벽기둥 위로 넘겨다보이는 몫. 기둥의 윗면에서 네모로 잘려 보이지 않게 내려가며 스러진다
+		haze.sheet([[Vector2(_beam_x, y_top + 18.0), hi, Color(COL_BEAM, 0.22), Color(COL_BEAM, 0.05)], [Vector2(_beam_x, turn.y), turn, Color(COL_BEAM, 0.04), Color(COL_BEAM, 0.0)]])
+		haze.lay(ci)
+		return
+	var lo: Vector2 = Depth.seen(Vector2(_beam_x, foot), WALL, from)
+	var gap: Vector2 = _gap(_beam_x, from)
+	var shown: float = 1.0                # 막이 벽기둥에 가리기 전까지 보이는 몫. 1 이면 뒷벽까지 다 보인다
+	if lo.x < gap.x or lo.x > gap.y:
+		shown = clampf(((gap.x if lo.x < gap.x else gap.y) - _beam_x) / (lo.x - _beam_x), 0.0, 1.0)
+	haze.sheet([[Vector2(_beam_x, y_top + 18.0), hi, Color(COL_BEAM, 0.30), Color(COL_BEAM, 0.06)], [Vector2(_beam_x, turn.y), turn, Color(COL_BEAM, 0.28), Color(COL_BEAM, 0.12)]])
+	haze.sheet([[Vector2(_beam_x, turn.y), Vector2(_beam_x, turn.y).lerp(turn, shown), Color(COL_BEAM, 0.28), Color(COL_BEAM, lerpf(0.28, 0.12, shown))],
+		[Vector2(_beam_x, foot), Vector2(_beam_x, foot).lerp(lo, shown), Color(COL_BEAM, 0.26), Color(COL_BEAM, lerpf(0.26, 0.17, shown))]])
+	haze.lay(ci)
+	ci.draw_polyline_colors(PackedVector2Array([hi, turn]), PackedColorArray([Color(COL_BEAM, 0.0), Color(COL_BEAM, 0.42)]), 1.6, true)
+	if shown == 1.0:
+		ci.draw_polyline_colors(PackedVector2Array([turn, lo]), PackedColorArray([Color(COL_BEAM, 0.42), Color(COL_BEAM, 0.55)]), 1.6, true)
+	ci.draw_line(Vector2(_beam_x, foot).lerp(lo, shown), Depth.seen(Vector2(_beam_x, foot), -BRINK, from), Color(COL_BEAM, 0.9), 2.2, true)

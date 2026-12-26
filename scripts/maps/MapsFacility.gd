@@ -257,7 +257,7 @@ static func _server_stacks() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 340.0, "who": "veil", "text": "저격수는 아래에서 쏘면 잘 안 맞습니다. 위쪽 발판으로 올라가 같은 높이에서 쏘십시오.", "dur": 3.4},
+			{"x": 340.0, "about": "sniper", "who": "veil", "text": "저격수는 아래에서 쏘면 잘 안 맞습니다. 위쪽 발판으로 올라가 같은 높이에서 쏘십시오.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
 		],
 	}
 
@@ -502,7 +502,7 @@ static func _control_main() -> Dictionary:
 		"spikes": [],
 		# 불이 꺼진 앞방에서는 딴청을 부리는 경비가 없어졌다. 이 길에서 처음 만나는 데가 여기(900)이므로 앞방에 있던 말을 옮겨 왔다.
 		"route_lines": [
-			{"x": 340.0, "who": "veil", "text": "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다.", "dur": 3.4},
+			{"x": 340.0, "about": "fake", "who": "veil", "text": "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다.", "dur": 3.4, "topic": "fake"},
 		],
 	}
 
@@ -555,6 +555,6 @@ static func _control_checkgate() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 1250.0, "who": "veil", "text": "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다.", "dur": 3.6},
+			{"x": 1250.0, "about": "line", "who": "veil", "text": "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다.", "dur": 3.6, "hint": 5.0},
 		],
 	}

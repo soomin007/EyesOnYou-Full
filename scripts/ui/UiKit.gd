@@ -25,7 +25,8 @@ const VEIL: Color = Color(0.50, 0.88, 0.98)            # 강조색은 이것 하
 const DANGER: Color = Color(1.0, 0.56, 0.27)
 const RIVAL: Color = Color(0.85, 0.50, 1.0)
 const XP: Color = Color(0.36, 0.92, 0.56)
-const HEAL: Color = Color(0.98, 0.42, 0.40)
+const HEAL: Color = Color(0.93, 0.98, 1.0)       # 회복하는 것. 화면 위 하트와 같은 흰빛이다
+const HURT: Color = Color(0.98, 0.42, 0.40)      # 잃은 칸과 마지막 한 칸
 const RECON: Color = Color(0.62, 0.82, 1.0)
 # 위험도 0~3. 높을수록 주황이 짙어진다.
 const RISK: Array = [Color(0.604, 0.651, 0.710), Color(0.71, 0.74, 0.78), Color(0.98, 0.76, 0.50), Color(1.0, 0.56, 0.27)]
@@ -171,27 +172,11 @@ static func text_width(raw: String, size: int, weight: int = 0) -> float:
 		w = maxf(w, f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
 	return w
 
-# 폭을 넘치는 글을 두 줄로 접는다. 문장이 끝나는 곳, 쉼표, 띄어쓰기 순으로 고르고 두 줄의 길이를 비슷하게 맞춘다.
-# 두 줄로도 모자라면 그대로 돌려주고, 줄을 바꾸는 일은 라벨에 맡긴다.
+# 폭을 넘치는 글을 되도록 적은 줄로 접는다. 나누는 자리는 TextUtil 이 고른다. 폭에 들어가는 글은 그대로 돌려준다.
 # 일본어와 중국어는 띄어 쓰지 않으므로, 번역 파일에 넣어 둔 폭 없는 빈칸(U+200B)에서 접는다.
-static func fold(raw: String, size: int, room: float) -> String:
+static func fold(raw: String, size: int, room: float, most: int = 0) -> String:
 	var body: String = Loc.t(raw)
-	if body.contains("\n") or text_width(body, size) <= room:
-		return body
-	var best: int = -1
-	var best_cost: float = INF
-	for i in range(1, body.length() - 1):
-		if body[i] != " " and body[i] != "\u200b":
-			continue
-		var w: float = maxf(text_width(body.substr(0, i), size), text_width(body.substr(i + 1), size))
-		if w > room:
-			continue
-		var before: String = body[i - 1]
-		w += 0.0 if ".?!…。？！".contains(before) else (room * 0.12 if ",，、".contains(before) else room * 0.24)
-		if w < best_cost:
-			best_cost = w
-			best = i
-	return body if best < 0 else body.substr(0, best) + "\n" + body.substr(best + 1)
+	return body if text_width(body, size) <= room else TextUtil.fold(body, font(0), size, room, most)
 
 # 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
 const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}

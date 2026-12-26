@@ -97,25 +97,25 @@ func _shell() -> void:
 	k.solid(Vector3(SIDE, GROUND - 94.0, -136.0), Vector3(SIDE + 4.0, GROUND, -76.0), Kit.M.PAINT, {"tint": DataParts.CAB * 1.3, "wear": 0.1, "r": 0.6}, {"sides": "r"})
 	k.solid(Vector3(SIDE + 4.0, GROUND - 88.0, -130.0), Vector3(SIDE + 6.0, GROUND - 2.0, -82.0), Kit.M.PAINT, {"tint": DataParts.CAB * 2.6, "wear": 0.1, "r": 0.4}, {"sides": "r"})
 	w.ceiling(LEFT, RIGHT, CEIL, BACK, EDGE)
-	k.letters("name", Vector3(116.0, 222.0, BACK), 32.0, Kit.F.WALL, Color(0.46, 0.51, 0.63), 1.0)
-	k.letters("log", Vector3(116.0, 264.0, BACK), 20.0, Kit.F.WALL, Color(0.42, 0.46, 0.57), 1.0)
+	k.letters("name", Vector3(122.0, 222.0, BACK), 34.0, Kit.F.WALL, DataParts.SIGN, 1.0)
+	k.letters("log", Vector3(122.0, 264.0, BACK), 23.0, Kit.F.WALL, DataParts.SIGN * 0.9, 1.0)
+	w.sign_lamp(122.0, 192.0, 78.0, BACK, 7.5, G.ENTRY)
 
 # ── 유리 너머의 서고 ─────────────────────────────────────────
 
 func _stacks() -> void:
 	k.zone = "mid"
-	w.stack_front(520.0, 1790.0, GROUND, 4, ROW, [[LANE.x, LANE.y]], {"few": 0.10, "lit": 0.42, "tone": 1.9})
-	w.stack_side(LANE.x, 1.0, GROUND, 4, ROW - 2.0, FAR_, {"few": 0.2, "lit": 0.5, "tone": 1.8})
-	w.stack_side(LANE.y, -1.0, GROUND, 4, ROW - 2.0, FAR_, {"few": 0.2, "lit": 0.5, "tone": 1.8})
+	w.stack_front(520.0, 1790.0, GROUND, 4, ROW, [[LANE.x, LANE.y]], {"few": 0.7, "lit": 0.46, "tone": 1.9})
+	w.stack_side(LANE.x, 1.0, GROUND, 4, ROW - 2.0, FAR_, {"few": 0.34, "lit": 0.42, "tone": 1.8})
+	w.stack_side(LANE.y, -1.0, GROUND, 4, ROW - 2.0, FAR_, {"few": 0.34, "lit": 0.42, "tone": 1.8})
 	w.aisle_end(LANE.x + 6.0, LANE.y - 6.0, GROUND - 276.0, GROUND, FAR_, 9.0, 20.0, G.LANE)
 	# 서고의 먼 벽. 랙의 머리 위로만 보인다
 	k.block(Vector3(-400.0, -260.0, -1760.0), Vector3(2900.0, GROUND, -1740.0), Kit.M.PLAIN, {"tint": DataParts.SHELL * 1.1, "r": 0.0, "takes": false, "b": Vector4(0.0, 0.5, 0.0, 0.0)})
 	k.rect_light(Vector3(1160.0, 210.0, -1560.0), Vector3(1100.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(0.0, -0.45, -0.9).normalized(), DataParts.ICE, 2.6, 60.0, 88.0, G.HALL)
 	k.rect_light(Vector3(1160.0, 128.0, BACK - 62.0), Vector3(640.0, 0.0, 0.0), Vector3(0.0, 0.0, 18.0), Vector3(0.0, 0.66, -0.75).normalized(), DataParts.ICE, 3.0, 62.0, 88.0, G.HALL)      # 유리벽 위에서 서고를 비추는 약한 등
-	p.ladder(904.0, GROUND - 184.0 - 40.0, GROUND - 92.0, ROW - 6.0, 8.0, DataParts.CAB * 1.6)      # 복도와 복도를 잇는 사다리
 	for e in [[-560.0, 196.0], [-900.0, 170.0]]:      # 랙의 머리 위를 지나는 케이블 선반
 		k.block(Vector3(300.0, float(e[1]), float(e[0]) - 34.0), Vector3(2100.0, float(e[1]) + 13.0, float(e[0])), Kit.M.PLAIN, w.flat(DataParts.CAB * 0.7))
-	k.solid(Vector3(300.0, GROUND, FAR_ - 40.0), Vector3(2100.0, GROUND + 8.0, BACK - 40.0), Kit.M.TILE, {"tint": Color(0.150, 0.170, 0.216), "b": Vector4(38.0, 38.0, 0.25, -0.5), "r": 0.0, "takes": true, "seed": 72}, {"sides": "t", "look": "floor"})
+	w.lane_floor(500.0, 1920.0, GROUND, BACK - 40.0, FAR_ - 36.0)      # 양옆의 두 문 너머까지 깔면 그 방의 바닥과 한 높이에서 겹쳐, 밝은 바닥이 비스듬히 잘려 보인다
 	k.zone = "near"
 
 # ── 출입 통제문 ─────────────────────────────────────────────

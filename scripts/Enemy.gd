@@ -105,7 +105,8 @@ var alert: bool:
 var stairs: Flight.Feet = Flight.Feet.new()      # 계단을 딛는 발. 계단이 있는 방에서만 일한다
 var lantern: bool = false            # 손전등을 켜고 있는가(StageNight). 켜면 총을 수평으로 들고 비춘다
 var calling: bool = false            # 무전을 치고 있는가(NightAlarm)
-var glared: bool = false             # 탐조등이 스쳐 눈이 부신가(NightRail). 팔로 눈을 가린다
+var glared: bool = false             # 탐조등에 눈이 부신가(NightRail, dazzle). 팔로 눈을 가린다
+var reels: bool = false              # 그 빛이 얼굴에 쏟아져 아무것도 하지 못하는가(dazzle). 열차의 등이 스친 경비는 걷던 길을 계속 걷는다
 var lantern_tilt: float = 0.0        # 손전등이 위아래로 기운 각(라디안, 아래가 양수)
 var gaze: float:
 	get: return senses.gaze() if senses != null and behavior.wakes else 0.0
@@ -117,7 +118,6 @@ var dead: bool = false
 var encountered: bool = false
 var visual: Node2D
 var _flash: Tween = null        # 맞거나 막아서 번쩍이는 중인 트윈
-var pinned: bool = false        # 맵이 놓은 높이를 그대로 지킨다. 바닥에 붙이지 않는다(14-1의 관측 안테나)
 var _settled: bool = false      # 자리를 잡았는가. 첫 물리 틱에 한 번 잡는다
 var _disguised: bool = false   # §4 거짓 렌더로 위장 중인가
 var _glitch: Node2D = null     # 지직거림 tell 노드(위장/거짓 렌더 공용)
@@ -155,7 +155,7 @@ func _ready() -> void:
 func _settle() -> void:
 	_settled = true
 	# 지면형 적은 spawn pos가 발판 살짝 위/아래여도 발판 top에 정확히 붙도록 snap. 드론은 늘 떠 있어 붙이지 않는다.
-	if not behavior.flies and not pinned:
+	if not behavior.flies:
 		_snap_to_floor()
 	home = global_position
 	origin_x = home.x
@@ -260,11 +260,27 @@ func _physics_process(delta: float) -> void:
 		_update_disguise()
 	if behavior.wakes:
 		senses.tick(delta, find_player())
-	behavior.tick(delta)
+	elif reels:
+		senses.dazed -= delta
+	if reels and senses.dazed <= 0.0:
+		reels = false
+		glared = false
+	if reels:
+		behavior.reel(delta)
+	else:
+		behavior.tick(delta)
 	_check_touch_player()
 
+# 센 불빛이 얼굴에 닿는다(CutLight). 비추는 쪽이 매 틱 부르고, 빛이 떠난 뒤에도 secs 동안은 앞을 보지 못한다.
+# from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다. 눈을 가린 적에게는 부딪쳐도 다치지 않는다.
+func dazzle(secs: float, from_x: float) -> void:
+	glared = true
+	reels = true
+	senses.dazed = maxf(senses.dazed, secs)
+	dir = 1 if from_x > global_position.x else -1
+
 func _check_touch_player() -> void:
-	if harmless or touch_cd > 0.0 or NightRules.on or not behavior.can_touch():
+	if harmless or reels or touch_cd > 0.0 or NightRules.on or not behavior.can_touch():
 		return
 	var player := find_player()
 	if player == null or not behavior.touches(player):
@@ -281,14 +297,6 @@ func _check_touch_player() -> void:
 func take_damage(amount: int, from_dir: int = 0) -> bool:
 	if dead:
 		return false
-	# 꺼진 장치(14-1 가동 전 관측 안테나 · 2026-09-11) · 탄·폭발·유도 전부 무시한다. 스파크도 튕김
-	# 소리도 없다: "뭔가 막혔다"가 아니라 "아직 저건 표적이 아니다"로 읽혀야 한다(어두운 장치 · 그림 문법).
-	# 수류탄·폭발의 그룹 스캔 경로(Grenade.gd)도 take_damage를 거치므로 여기서 함께 차단된다.
-	# 14-1 목표물 덮개(2026-09-10 도입 · 2026-09-11 폐지). 켜진 목표물은 이제 항상 맞는다: 한 창에
-	# 상한까지만 박히고 2.4s 닫히던 규칙은 "한 번 쏘면 튕기는 소리 들으며 대기"만 남겼다(사용자 판정).
-	# 가동 전 장치는 덮개가 아니라 "꺼진 장치"(retracted 메타)로 표현한다.
-	if has_meta("retracted"):
-		return true
 	if behavior.blocks_hit(from_dir):
 		senses.hurt(from_dir)
 		return true
@@ -328,11 +336,6 @@ func _check_first_encounter() -> void:
 		return   # 위장 중엔 도감 스포일 방지 · 리빌 후 참 종류로 등록
 	if encountered or harmless:
 		return
-	# 14-1 페이즈 목표(재머 시각 재사용, rival_node)는 도감 조우 제외 · 보스 연출 중 도감
-	# 팝업이 pause를 걸면 가짜 클리어 타이머 체인이 동결돼 P3가 영영 안 온다(하니스 재현
-	# 2026-08-14). 재머 카드는 일반 맵 재머에서 등록된다.
-	if has_meta("rival_node"):
-		return
 	if BestiaryOverlay.is_active():
 		return
 	var p := find_player()
@@ -342,24 +345,21 @@ func _check_first_encounter() -> void:
 	if stage_node == null:
 		return
 	encountered = true
-	# 처음 마주친 것을 VEIL 이 한마디로 알려 준다(한 런에 한 번씩, 2026-08-11 사용자 제안).
+	# 처음 마주친 것을 VEIL 이 한마디로 알려 준다(2026-08-11 사용자 제안). 한 번 들은 말은 다음 판에서 되풀이하지 않는다(2026-12-26).
 	# 황금과 엘리트는 어느 신뢰 단계에서나 같은 보고다(사용자 지시 2026-08-11). 드론일 수도 있으므로 경비라고 부르지
 	# 않고, 엘리트의 말은 라이벌이 따로 부리는 군대라는 복선이다. 유탄병은 드론의 첫 줄처럼 신뢰 단계마다 다르다.
-	if shiny and not GameState.shiny_line_shown:
-		GameState.shiny_line_shown = true
-		stage_node.call("_show_veil_subtitle", "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다.", 4.0)
-	elif elite and not GameState.elite_line_shown:
-		GameState.elite_line_shown = true
-		stage_node.call("_show_veil_subtitle", "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오.", 4.2)
-	elif behavior.id == "grenadier" and not GameState.grenadier_intro_seen and not GameState.playground_active:
-		GameState.grenadier_intro_seen = true
-		stage_node.call("_show_veil_subtitle", VeilDialogue.get_grenadier_intro(), 4.4)
+	if shiny:
+		stage_node.call("_tell", "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다.", 4.0, self, {"first": true, "topic": "shiny"})
+	elif elite:
+		stage_node.call("_tell", "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오.", 4.2, self, {"first": true, "topic": "elite"})
+	elif behavior.id == "grenadier" and not GameState.playground_active:
+		stage_node.call("_tell", VeilDialogue.get_grenadier_intro(), 4.4, self, {"first": true, "topic": "grenadier"})
 	if GameState.mark_enemy_seen(behavior.id):
 		# 정찰병은 보이는 대로 쏘면 되는 적이라 게임을 멈추지 않는다. "바로 시작"을 고른 사람은 첫 방에 들어서고 4초도 안 되어
 		# 읽을 카드를 만나고 있었다(2026-12-24). 대신 VEIL 이 방금 그은 윤곽을 두고 한마디 한다. 윤곽을 긋지 못하는 곳에서는 카드를 띄운다.
 		if behavior.id == "patrol" and not GameState.veil_degraded and not GameState.current_route_challenge:
 			if not shiny and not elite:
-				stage_node.call("_show_veil_subtitle", VeilDialogue.FIRST_PATROL, 5.0)
+				stage_node.call("_tell", VeilDialogue.FIRST_PATROL, 5.0, self, {"first": true})
 			return
 		# 기반 타입 카드 우선 · 같은 조우에서 elite 카드까지 겹치면 과함(다음 조우로 미룸).
 		BestiaryOverlay.show_card(stage_node, behavior.id)

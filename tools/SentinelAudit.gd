@@ -194,6 +194,7 @@ func _ready() -> void:
 		_audit_static()
 		await _audit_restore4(_pick_build("standard"))
 		await _audit_purge_probe(_pick_build("standard"))
+		await _audit_hurts(_pick_build("standard"))
 	if batch.only >= 0 and fails == 0:
 		_info("%d번 판을 적었다" % batch.only)
 	elif fails == 0:
@@ -217,7 +218,7 @@ func _watchdog_budget() -> float:
 	if cases.has("D"):
 		total += STORY_OBSERVE_SEC + WATCHDOG_BOOT_SEC
 	if cases.has("E"):
-		total += WATCHDOG_STATIC_SEC + 2.0 * WATCHDOG_BOOT_SEC + 6.0
+		total += WATCHDOG_STATIC_SEC + 3.0 * WATCHDOG_BOOT_SEC + 16.0
 	return total + WATCHDOG_MARGIN_SEC
 
 # 봇 런 1회 상한 · base는 격파 밴드 상한(120)이 캡과 같아 1.5배(AUDIT_TIME_CAP을 줄이면 그에 비례).
@@ -364,6 +365,7 @@ class _RunState extends RefCounted:
 	var floor_hold_max: float = 0.0
 	var floor_hold_viol: int = 0
 	var purge_wait_t: float = 0.0
+	var purge_reach: int = 0              # 열 방출의 틱이 봇의 몸에 닿은 수. 폭탄이나 불을 맞은 무적에 가려진 것까지 센다
 	var purge_deadlock: int = 0
 	var probe_t: float = 0.0
 	var probe_n: int = 0
@@ -600,7 +602,8 @@ func _attribute_source(st: _RunState) -> String:
 	# 급습 슬램 · 돌입/체류 상태에서 반경 안.
 	if boss_ok:
 		var sw: int = int(boss.get("_sweep_state"))
-		if (sw == 6 or sw == 7 or st.lunge_slam_frame == Engine.get_physics_frames()) and bpos.distance_to(pos) <= 140.0:
+		# 내리꽂히는 망치가 먼저 닿는 수도 있다. 그 무적 동안 바닥을 찍으므로 아픈 것은 한 번이다
+		if (sw == 6 or sw == 7 or st.lunge_slam_frame == Engine.get_physics_frames()) and (bpos.distance_to(pos) <= 140.0 or boss.call("_overlaps", pos) == true):
 			return "lunge"
 	# 폭탄 · 이 프레임에 터진(exploded) Bomb이 반경 안 · 소유자로 보스/증원 분기.
 	if stage != null and is_instance_valid(stage):
@@ -633,7 +636,7 @@ func _attribute_source(st: _RunState) -> String:
 	if boss_ok and _purge_hit_geometry(boss, pos):
 		return "purge"
 	if boss_ok:
-		if bpos.distance_to(pos) < 52.0:
+		if boss.call("_overlaps", pos) == true:
 			return "touch"
 		var minions: Array = boss.get("summoned_minions") if boss.get("summoned_minions") is Array else []
 		for m in minions:
@@ -901,12 +904,14 @@ func _poll_frame(st: _RunState, dt: float, stage: Node, boss: Node, p: Node, bot
 		st.fallback["detonated"] = true
 		_note_detonation(st)
 	st.prev_sd_active = sd_active
+	if p != null and _purge_hit_geometry(boss, (p as Node2D).global_position):
+		st.purge_reach += 1
 	# ── floor_hold 불변식 ──
 	var fh_v: Variant = boss.get("floor_hold_t")
 	if fh_v != null:
 		var fh: float = float(fh_v)
 		st.floor_hold_max = maxf(st.floor_hold_max, fh)
-		if fh > 0.0 and not (sw == 2 or sw == 4 or sw == 7 or sw == 8):
+		if fh > 0.0 and not (sw == 2 or sw == 4 or sw == 6 or sw == 7 or sw == 8):      # 팔에도 판정이 생겨 내리꽂히는 동안(6)에도 맞는다
 			st.floor_hold_viol += 1
 	var fhm_v: Variant = boss.get("floor_hold_max")
 	if fhm_v != null:
@@ -1495,6 +1500,14 @@ class _DodgeBot extends _BotBase:
 	func _combat(feet: Vector2, delta: float) -> void:
 		var bpos: Vector2 = boss.global_position
 		var toward: int = 1 if bpos.x > feet.x else -1
+		# 증기에 맞아 떨어진 보스는 바닥에서만 맞는다. 사람이라면 내려가 쏘므로 봇도 내려가 옆에 선다
+		if boss.get("down") in [1, 2]:
+			_perch = {}
+			if feet.y < 1190.0:
+				_nav_to(Vector2(clampf(bpos.x - float(toward) * 200.0, 140.0, 2060.0), 1220.0), delta)
+			else:
+				_hold_range(feet, bpos, toward, 120.0, 2080.0)
+			return
 		var perch: Dictionary = _choose_perch(feet)
 		var lo: float = 120.0
 		var hi: float = 2080.0
@@ -2049,6 +2062,10 @@ func _audit_stand(b: Dictionary) -> void:
 	for s in STAND_SRC_REQUIRED:
 		var k: String = s
 		if int(src[k]) >= 1:
+			continue
+		# 1초마다 불을 밟고 있으면 그 무적에 열 방출이 통째로 가려지기도 한다. 몸에 닿았는지를 본다
+		if k == "purge" and st.purge_reach > 0:
+			_info("PASS %s.stand.src.purge 틱 %d번이 닿았으나 다른 피해의 무적에 가렸다" % [label, st.purge_reach])
 			continue
 		var g: Dictionary = gates.get(k, {})
 		if not g.is_empty() and float(g["have"]) < float(g["need"]):
@@ -2629,6 +2646,73 @@ func _audit_purge_probe(b: Dictionary) -> void:
 		"hp %d→%d heat=%d/%d pending=%s cd_now=%.2f purge_t=%.2f" % [hp0, int(boss.get("hp")) if is_instance_valid(boss) else -1, heat_after, cap, str(pending_v), cd_now, pt])
 	_end_run()
 	await _teardown(stage)
+
+# 보스가 쏘고 떨어뜨리는 것에 맞으면 체력이 준다. 봇의 싸움만으로는 어느 하나가 아프지 않게 되어도 다른 피해에 묻혀 모른다.
+# 보스의 다른 공격을 멈추고 몸을 멀리 둔 채 하나씩 맞혀 본다. 무기는 보스가 쓰는 함수로 낸다.
+func _audit_hurts(b: Dictionary) -> void:
+	var boot: Dictionary = await _boot_lab(b, 0)
+	var stage: Node = boot["stage"]
+	var boss := boot["boss"] as BossSentinel
+	var p := boot["p"] as Player
+	if boss == null or p == null:
+		await _teardown(stage)
+		return
+	_check("hurts.요원이 무적이 아니다", not GameState.debug_invincible and not p.clear_protect)
+	var spot := Vector2(970.0, GROUND_Y)          # 위에 발판이 없어 폭탄이 바닥까지 떨어지는 자리
+	var far := Vector2(970.0, 560.0)
+	boss._spawn_missile(await _hurt_ready(boss, p, spot, far) + Vector2(-240.0, -28.0), 1, false)
+	await _hurt_wait("미사일이 닿으면", boss, p, spot, far, 1.6)
+	await _hurt_ready(boss, p, spot, spot + Vector2(0.0, -260.0))
+	boss._drop_bomb(0.0)
+	await _hurt_wait("폭탄이 터지면", boss, p, spot, spot + Vector2(0.0, -260.0), 1.6)
+	# 불은 폭탄이 바닥에 남긴 것을 밟아 본다. 폭탄이 터질 때는 멀리 서 있는다
+	var aside: Vector2 = spot + Vector2(-260.0, 0.0)
+	await _hurt_ready(boss, p, aside, spot + Vector2(0.0, -260.0))
+	boss._drop_bomb(0.0)
+	var lit: Node2D = null
+	for i in 120:
+		_hurt_hold(boss, p, aside, spot + Vector2(0.0, -260.0))
+		await get_tree().physics_frame
+		for n in get_tree().get_nodes_in_group("fire_patch"):
+			if absf((n as Node2D).global_position.x - spot.x) < 20.0:
+				lit = n as Node2D
+		if lit != null:
+			break
+	_check("hurts.폭탄이 바닥에 불을 남긴다", lit != null)
+	if lit != null:
+		p.invuln = 0.0
+		await _hurt_wait("불 위에 서면", boss, p, spot, far, 1.2)
+	await _teardown(stage)
+
+func _hurt_hold(boss: BossSentinel, p: Player, stand: Vector2, hover: Vector2) -> void:
+	boss.bomb_cd = 99.0
+	boss.missile_cd = 99.0
+	boss._sweep_cd = 99.0
+	boss._lunge_cd = 99.0
+	boss.touch_cd = 99.0
+	boss.velocity = Vector2.ZERO
+	boss.global_position = hover
+	p.velocity = Vector2.ZERO
+	p.global_position = stand
+
+# 앞의 것이 남긴 불과 무적이 가실 때까지 기다렸다가 자리를 잡는다
+func _hurt_ready(boss: BossSentinel, p: Player, stand: Vector2, hover: Vector2) -> Vector2:
+	for i in 150:
+		_hurt_hold(boss, p, stand + Vector2(-420.0, 0.0), hover)
+		await get_tree().physics_frame
+	GameState.player_hp = GameState.effective_max_hp()
+	_hurt_hold(boss, p, stand, hover)
+	p.invuln = 0.0
+	return stand
+
+func _hurt_wait(what: String, boss: BossSentinel, p: Player, stand: Vector2, hover: Vector2, secs: float) -> void:
+	var had: int = GameState.player_hp
+	for i in int(secs * 60.0):
+		_hurt_hold(boss, p, stand, hover)
+		await get_tree().physics_frame
+		if GameState.player_hp < had:
+			break
+	_check("hurts.%s 체력이 준다" % what, GameState.player_hp < had, "%d -> %d" % [had, GameState.player_hp])
 
 func _audit_restore4(b: Dictionary) -> void:
 	var boot: Dictionary = await _boot_lab(b, 4)

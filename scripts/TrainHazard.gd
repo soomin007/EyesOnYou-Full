@@ -37,6 +37,8 @@ var triggers: Array = []         # 조우 보장 위치 트리거 x들(오름차
 # 통과 후 최소 간격 · 위치 트리거가 연달아 걸려도 열차가 "거의 계속 지나다니는" 느낌이
 # 안 나게 숨을 강제한다(사용자 2026-08-18). 조우 보장(트리거 수)은 그대로 · 리듬만 벌린다.
 const MIN_GAP: float = 6.5
+# 첫 열차는 신호가 이만큼 먼저 바뀐다. 방에 들어서면 VEIL 이 신호등과 대피 칸을 설명하는데, 다 읽기 전에 열차가 와서 처음 하는 사람이 치였다(2026-12-26).
+const FIRST_MORE: float = 1.8
 # 한 벽감으로 피한 적들이 나란히 서는 간격. 적은 자리에서 12px 안에 들면 서므로 이만큼 벌려야 양쪽에서 와도 겹치지 않는다.
 const SHELTER_GAP: float = 48.0
 
@@ -47,6 +49,8 @@ var _gap_t: float = 0.0          # 직전 통과 후 남은 최소 간격
 var _dir: int = 1                # 통과 방향 · 매회 교대
 var _train_x: float = 0.0
 var _hit_done: bool = false      # 통과당 플레이어 피해 1회
+var _first: bool = true          # 이 방의 첫 열차인가
+var _heard: bool = false         # 이번 열차가 다가오는 소리를 냈는가
 var _hit_enemies: Dictionary = {}  # 통과당 개체별 피해 1회(instance_id)
 var _lights: Array = []          # 신호등 램프 노드들
 
@@ -95,6 +99,15 @@ func _draw_post(lx: float) -> void:
 	p.rect_v(lx - 8.0, ground_y - 172.0, 16.0, 6.0, Color(0.22, 0.24, 0.28), Color(0.11, 0.12, 0.14))
 	p.commit(self, -3, "SignalPost")
 
+# x 에서 가장 가까운 신호등의 자리(세계 좌표). VEIL 이 신호등을 두고 말할 때 실이 닿는다.
+func signal_near(x: float) -> Vector2:
+	var best := Vector2(-9999.0, 0.0)
+	for lamp in _lights:
+		var at: Vector2 = global_position + (lamp as ColorRect).position + (lamp as ColorRect).size * 0.5
+		if absf(at.x - x) < absf(best.x - x):
+			best = at
+	return best
+
 func _draw_lamp(ci: Node2D, lamp: ColorRect) -> void:
 	var c: Color = lamp.color
 	var at: Vector2 = lamp.position + lamp.size * 0.5
@@ -103,12 +116,20 @@ func _draw_lamp(ci: Node2D, lamp: ColorRect) -> void:
 	Fx.shape(ci, FxRecipes.K_CORE, at + Vector2(-1.5, -1.5), Vector2(4.5, 4.5), Color(c.r, c.g, c.b, 0.8))
 
 func _set_lights_red(red: bool) -> void:
-	for l in _lights:
-		if is_instance_valid(l):
-			(l as ColorRect).color = Color(0.95, 0.25, 0.2, 1.0) if red else Color(0.25, 0.85, 0.45, 0.9)
-	for c in get_children():
-		if str(c.name).begins_with("SignalLight"):
-			(c as CanvasItem).queue_redraw()
+	for i in _lights.size():
+		_set_light(i, red)
+
+func _set_light(i: int, red: bool) -> void:
+	(_lights[i] as ColorRect).color = Color(0.95, 0.25, 0.2, 1.0) if red else Color(0.25, 0.85, 0.45, 0.9)
+	(get_node("SignalLight%d" % (i + 1)) as CanvasItem).queue_redraw()
+
+# 꼬리가 지나간 신호등은 곧바로 초록으로 돌아온다. 열차가 맵 끝까지 다 빠져나갈 때까지 켜 두면, 언제 나가도 되는지 신호만 보고는 알 수 없다.
+func _clear_lights() -> void:
+	var tail: float = _train_x - TRAIN_W * 0.5 * float(_dir)
+	for i in _lights.size():
+		var lamp := _lights[i] as ColorRect
+		if lamp.color.r > lamp.color.g and (tail - lamp.position.x - 8.0) * float(_dir) > 0.0:
+			_set_light(i, false)
 
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
@@ -126,11 +147,15 @@ func _physics_process(delta: float) -> void:
 			# 최소 간격(_gap_t)이 남았으면 예고를 미룬다 · 트리거 연쇄여도 숨은 보장.
 			if _t <= 0.0 and _gap_t <= 0.0:
 				_state = S.TELEGRAPH
-				_t = telegraph
+				_t = telegraph + (FIRST_MORE if _first else 0.0)
 				_set_lights_red(true)
+				_heard = false
+		S.TELEGRAPH:
+			if not _heard and _t <= telegraph:
+				_heard = true
+				_first = false
 				SfxPlayer.play("train_near")
 				_assign_shelters()
-		S.TELEGRAPH:
 			if _t <= 0.0:
 				_state = S.PASS
 				_hit_done = false
@@ -144,6 +169,7 @@ func _physics_process(delta: float) -> void:
 			_check_player_hit()
 			_check_enemy_hits()
 			_move_car(delta)
+			_clear_lights()
 			if (_dir > 0 and _train_x > x_max) or (_dir < 0 and _train_x < x_min):
 				_state = S.IDLE
 				_t = interval

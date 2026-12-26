@@ -31,6 +31,7 @@ const MOODS: Dictionary = {
 	"alarm": [0.94, 0.34, 0.0, -0.16, 0.0],
 	"glad": [1.0, 0.0, 0.46, 0.0, 0.10],
 	"worry": [1.0, 0.24, 0.0, 0.42, -0.06],
+	"hear": [0.96, 0.30, 0.0, 0.10, -0.03],   # 다른 목소리를 듣고 있다. 눈빛도 함께 낮아진다(_meek)
 }
 
 # 정수리에서 끝단까지의 줄. 위아래 몫(0~1), 높이, 옆 반지름, 앞뒤 반지름, 앞뒤로 밀린 자리, 앞이 벌어진 각의 반
@@ -91,7 +92,10 @@ static var _lost: float = 0.0             # 전파 방해로 앞이 안 보이�
 static var _blink: float = 0.0            # 깜빡임의 남은 시간
 static var _mood: String = ""             # 잠깐 짓는 표정
 static var _mood_t: float = 0.0
+static var _hear_t: float = 0.0           # 다른 목소리를 듣고 있는 남은 시간
 static var _mesh: ArrayMesh = null
+static var plates: Array[Rect2] = []      # 화면 구석에 떠 있는 정보 칸들(화면 좌표). 화면 끝 표시가 여기를 비켜 선다(VeilSight)
+static var seat: Vector2 = Vector2.INF     # 게임 화면에 떠 있는 얼굴의 한가운데(화면 좌표). VeilSight 가 여기에서 실을 뻗는다. 얼굴이 안 보이면 INF
 
 var watch: bool = true                    # 요원을 지켜본다. 끄면 pose 쪽을 본다
 var own: bool = true                      # 지금의 VEIL 이다. 시야가 무너지면 실이 꺼진다. 끄면 늘 멀쩡하다(결말의 그림)
@@ -112,6 +116,7 @@ var _head: Vector2 = Vector2.ZERO
 var _roll: float = 0.0
 var _idle: float = 4.0                    # 다음에 저절로 깜빡일 때까지
 var _dim: float = 1.0                     # 흐려진 한쪽 눈의 밝기
+var _meek: float = 0.0                    # 다른 목소리를 듣느라 두 눈의 빛을 낮춘 정도(0~1)
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 # 화면 귀퉁이의 작은 창에 앉은 얼굴
@@ -239,17 +244,28 @@ static func feel(what: String, hold: float) -> void:
 	_mood = what
 	_mood_t = hold
 
+# 다른 목소리가 끼어들었다. 그쪽을 보며 눈빛을 낮춘다. 말하는 쪽이 움직일 수 있으므로 듣는 동안 매 프레임 부른다. at 은 화면 좌표다.
+static func listen(at: Vector2) -> void:
+	_look_at = at
+	_look_t = maxf(_look_t, 0.1)
+	_hear_t = 0.1
+	_mood_t = 0.0                         # 하던 표정을 거둔다
+
 func _exit_tree() -> void:
 	if not watch:
 		return
+	seat = Vector2.INF
 	_look_t = 0.0
+	_hear_t = 0.0
 	_alarm = 0.0
 	_lost = 0.0
 	_mood_t = 0.0
+	plates.clear()
 
 func _process(delta: float) -> void:
 	var weak: bool = GameState.veil_degraded or NightRules.blind
 	_look_t = maxf(0.0, _look_t - delta)
+	_hear_t = maxf(0.0, _hear_t - delta)
 	_mood_t = maxf(0.0, _mood_t - delta)
 	_alarm = move_toward(_alarm, 0.0, delta * 3.0)
 	var want: Vector2 = pose
@@ -261,14 +277,17 @@ func _process(delta: float) -> void:
 		now = "worry"
 	elif watch:
 		var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+		var here: Vector2 = get_global_transform_with_canvas() * (size * 0.5)
+		seat = here if is_visible_in_tree() else Vector2.INF
 		if _look_t > 0.0 or (p != null and is_instance_valid(p)):
-			var here: Vector2 = get_global_transform_with_canvas() * (size * 0.5)
 			var to: Vector2 = (_look_at if _look_t > 0.0 else p.get_global_transform_with_canvas().origin) - here
 			want = to.normalized() * clampf(to.length() / 420.0, 0.0, 1.0) * (1.0 if _look_t > 0.0 else 0.78)
 		if GameState.player_hp <= 1:
 			now = "worry"
 		if _mood_t > 0.0:
 			now = _mood
+		elif _hear_t > 0.0:
+			now = "hear"
 		elif _alarm > 0.05:
 			now = "alarm"
 		elif _look_t > 0.0:
@@ -287,10 +306,13 @@ func _process(delta: float) -> void:
 		_idle = _rng.randf_range(3.2, 7.0)
 		blink()
 	_blink = maxf(0.0, _blink - delta)
-	if (weak and own) or (watch and _lost > 0.35):
+	if watch and _lost > 0.35:           # 앞이 안 보이는 동안에는 두 눈의 빛이 거의 꺼진다
+		_dim = lerpf(_dim, 0.10 + 0.05 * sin(Time.get_ticks_msec() * 0.0021), k)
+	elif weak and own:
 		_dim = 0.42 + 0.22 * sin(Time.get_ticks_msec() * 0.0021) + 0.12 * sin(Time.get_ticks_msec() * 0.0053)
 	else:
 		_dim = lerpf(_dim, 1.0, k)
+	_meek = lerpf(_meek, 1.0 if watch and _hear_t > 0.0 else 0.0, 1.0 - exp(-delta * 5.0))
 	_apply()
 
 func _apply() -> void:
@@ -312,7 +334,7 @@ func _apply() -> void:
 		var w: float = absf(_seen(at + Vector3(0.1, 0.0, -0.10 * absf(at.x)), turn).x - c.x) * 10.0
 		var h: float = absf(_seen(at + Vector3(0.0, 0.1, 0.0), turn).y - c.y) * 10.0
 		e.set_shader_parameter("at%d" % i, Vector4(c.x, c.y, EYE_R.x * w * wide_eyed * lerpf(1.18, 1.0, shut), EYE_R.y * h * wide_eyed * _face[0] * shut))
-		e.set_shader_parameter("lid%d" % i, Vector4(_face[1], _face[2], _face[3] * way, _dim if i == 0 else maxf(_dim, 0.86)))
+		e.set_shader_parameter("lid%d" % i, Vector4(_face[1], _face[2], _face[3] * way, (_dim if i == 0 or (watch and _lost > 0.35) else maxf(_dim, 0.86)) * lerpf(1.0, 0.45, _meek)))
 
 # 돌린 뒤의 화면 자리. 셰이더의 spin 과 같은 차례다.
 func _seen(p: Vector3, turn: Vector3) -> Vector2:

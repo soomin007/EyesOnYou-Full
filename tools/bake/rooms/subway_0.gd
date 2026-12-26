@@ -74,7 +74,7 @@ var st: RefCounted = null
 var rl: RefCounted = null
 var wt: RefCounted = null
 var ru: RefCounted = null
-var map: Dictionary = MapData.room("route_subway", 0)
+var map: Dictionary = MapData.room("route_subway_old", 0)
 var placed: Array[String] = []
 var floor_: int = -1             # 바닥의 덩어리 번호
 
@@ -290,12 +290,42 @@ func _stairs() -> void:
 		k.fold(Vector2(float(x), STAIR_Z), Vector2(float(x), last), top - 40.0, GROUND)
 		rl.dull(Vector3(float(x), GROUND - 30.0, STAIR_Z), Vector3(float(x), top - 30.0, last), 1.5)
 		k.unfold()
-	st.fence(928.0, 1223.0, GROUND, STAIR_Z + 38.0, {"h": 82.0, "coil": false, "barb": false, "posts": [929.0, 1016.0, 1128.0, 1222.0]})
+	_folding_gate(930.0, 1221.0, 1084.0, GROUND, STAIR_Z + 38.0, 132.0)
 	# 틈으로 보이는 땅 위의 밤
 	k.zone = "far"
 	for i in 5:      # 안개 낀 거리. 아래로 갈수록 밝다
 		k.block(Vector3(560.0, 40.0 + 76.0 * float(i), -1960.0), Vector3(1700.0, 116.0 + 76.0 * float(i), -1950.0), Kit.M.GLOW, {"tint": Color(1.0, 0.56, 0.24), "b": Vector4(0.10 + 0.07 * float(i), 0.0, 0.0, 0.0), "r": 0.0})
 	k.zone = "near"
+
+# 옛 지하철 입구를 닫는 접이식 쇠살 문. 양쪽에서 당겨 와 가운데에서 쇠사슬로 묶었다. 마름모로 엇갈린 살이 계단의 빛을 등지고 서서,
+# 올라갈 수 없는 계단임을 멀리서도 알 수 있게 한다. 당겨진 정도가 자리마다 달라 살의 사이가 고르지 않다.
+func _folding_gate(x0: float, x1: float, meet: float, y: float, z: float, h: float) -> void:
+	var iron := Color(0.100, 0.116, 0.106)
+	var o: Dictionary = {"tint": iron, "wear": 0.7, "r": 0.3, "b": Vector4(0.30, 0.0, 0.0, 0.0)}
+	var was: int = k._p.size()
+	k.block(Vector3(x0 - 3.0, y - h - 5.0, z - 2.4), Vector3(x1 + 3.0, y - h, z + 2.4), Kit.M.PAINT, o)      # 위의 레일
+	k.block(Vector3(x0 - 3.0, y - 1.6, z - 2.4), Vector3(x1 + 3.0, y, z + 2.4), Kit.M.PAINT, o)
+	for x: float in [x0, x1]:
+		k.block(Vector3(x - 3.0, y - h - 5.0, z - 3.0), Vector3(x + 3.0, y, z + 3.0), Kit.M.PAINT, o)
+	for leaf: Array in [[x0 + 4.0, meet - 1.6, [0.0, 0.10, 0.23, 0.38, 0.54, 0.70, 0.85, 1.0]], [x1 - 4.0, meet + 1.6, [0.0, 0.08, 0.17, 0.30, 0.46, 0.64, 0.83, 1.0]]]:
+		var at: Array = []
+		for t: float in leaf[2]:
+			at.append(lerpf(float(leaf[0]), float(leaf[1]), t))
+		for i in at.size():
+			var x: float = float(at[i])
+			var thick: float = 2.2 if i == at.size() - 1 else 1.1
+			k.block(Vector3(x - thick, y - h, z - 1.2), Vector3(x + thick, y - 1.6, z + 0.2), Kit.M.PAINT, o)
+			if i == 0:
+				continue
+			var a: float = float(at[i - 1])
+			for j in 4:                          # 세로살 사이의 마름모. 위아래 넷이고, 많이 당겨진 자리일수록 납작하다
+				var top: float = y - h + 3.0 + (h - 8.0) * float(j) / 4.0
+				var low: float = y - h + 3.0 + (h - 8.0) * float(j + 1) / 4.0
+				rl.dull(Vector3(a, top, z + 1.4), Vector3(x, low, z + 1.4), 0.95)
+				rl.dull(Vector3(a, low, z + 0.6), Vector3(x, top, z + 0.6), 0.95)
+	for i in 5:                                  # 두 짝을 묶은 쇠사슬
+		rl.dull(Vector3(meet - 7.0 + float(i) * 3.4, y - 62.0 + (3.0 if i % 2 == 0 else 0.0), z + 3.4), Vector3(meet - 3.6 + float(i) * 3.4, y - 62.0 + (0.0 if i % 2 == 0 else 3.0), z + 3.4), 1.3)
+	st.settle(was)
 
 # ── SILO-7 접근 통로 ───────────────────────────────────────
 
@@ -433,8 +463,8 @@ func _signs() -> void:
 	_hung("gate", Vector3(744.0, 156.0, -400.0), Vector2(62.0, 15.0), 18.0)
 	k.zone = "near"
 	k.card(STAIR_Z + 44.0)      # 울타리에 건 판. 철망의 앞에 걸려 있다
-	k.block(Vector3(1025.0, 355.0, STAIR_Z + 42.6), Vector3(1121.0, 378.0, STAIR_Z + 44.0), Kit.M.PAINT, {"tint": ENAMEL, "wear": 0.5, "r": 0.4, "b": Vector4(0.7, 0.0, 0.0, 0.3), "takes": true})
-	k.letters("shut", Vector3(1073.0, 367.0, STAIR_Z + 44.0), 13.0, Kit.F.WALL, Color(0.10, 0.030, 0.022), 0.9)
+	k.block(Vector3(1018.0, 316.0, STAIR_Z + 42.6), Vector3(1150.0, 347.0, STAIR_Z + 44.0), Kit.M.PAINT, {"tint": Color(0.62, 0.60, 0.53), "wear": 0.4, "r": 0.4, "b": Vector4(0.5, 0.0, 0.0, 0.3), "takes": true})
+	k.letters("shut", Vector3(1084.0, 332.0, STAIR_Z + 44.0), 19.0, Kit.F.WALL, Color(0.20, 0.022, 0.016), 0.94)
 	k.uncard()
 
 # 벽에 붙인 법랑 표지판. at 은 앞면의 가운데다

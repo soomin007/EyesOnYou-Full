@@ -6,6 +6,10 @@ extends Node
 #
 # 실행: python tools/map_shots.py trace <출력 폴더> [--only route_a] 그리고 python tools/map_shots.py tracediff <이전> <이후>
 # 환경 변수: TRACE_OUT, TRACE_ONLY, TRACE_SHARD(0/4), TRACE_FRAMES(기본 900 = 15초), TRACE_EVERY(기본 6)
+#   TRACE_SOLID=1 이면 궤적을 적는 대신 움직이는 것이 벽과 발판을 뚫는 틱을 센다(tools/SolidWatch.gd)
+#   TRACE_STILL=1 이면 요원이 들어온 자리에 가만히 서 있는다
+#   TRACE_FILM=<폴더> 이면 창으로 띄워 방을 지나가는 모습을 TRACE_EVERY 프레임마다 남긴다(python tools/map_shots.py film).
+#     체력과 레벨과 스킬은 그 방에 처음 온 사람만큼만 주고, 쓰러질 것 같으면 채운다
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261222
@@ -48,6 +52,20 @@ func _run() -> void:
 			if k % sn == si:
 				await _trace(route, rid, seg)
 			k += 1
+	_done = true
+	print("[TRACE] DONE")
+	get_tree().quit()
+
+# 임무에 실패하면 게임이 결과 화면으로 넘어가면서 이 장면을 치운다. 그때까지 센 것을 적고 끝낸다. 남은 방은 재지 못한다.
+var _told: Callable = Callable()
+var _done: bool = false
+
+func _exit_tree() -> void:
+	if _done:
+		return
+	if _told.is_valid():
+		_told.call()
+	print("[TRACE] LEFT")
 	print("[TRACE] DONE")
 	get_tree().quit()
 
@@ -59,6 +77,8 @@ func _stage_index_for(route: Dictionary) -> int:
 
 func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	GameState.start_main_game()
+	GameState.hold(["gun", "train"], int(OS.get_environment("HELD")))      # 1 맡긴 판, 2 끊은 판. 적지 않으면 정하지 않은 판
+	GameState._habits = PlaystyleProfile.new()      # 앞 방에서 싸운 버릇을 봇이 읽지 않게 한다. 방의 차례만 달라져도 기록이 어긋났다(2026-12-26)
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
 	GameState.record_route_choice(route, "")
@@ -69,12 +89,21 @@ func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	GameState.player_level = 99
 	GameState.player_max_hp = HP_POOL
 	GameState.player_hp = HP_POOL
+	var film: String = OS.get_environment("TRACE_FILM")
+	if film != "":
+		film = "%s/%s_%d" % [film, rid, seg]
+		_as_newcomer(film)
 	seed(SEED)
+	if OS.get_environment("TRACE_SOLID") == "1":
+		print("[ROOM] %s:%d" % [rid, seg])
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
+	var solid: RefCounted = (load("res://tools/SolidWatch.gd") as GDScript).new() if OS.get_environment("TRACE_SOLID") == "1" else null
+	_told = Callable() if solid == null else Callable(solid, "tell").bind("%s:%d" % [rid, seg], 12)
 	var bot := BotDriver.new()
 	bot.setup(stage)
-	add_child(bot)
+	if OS.get_environment("TRACE_STILL") != "1":
+		add_child(bot)
 	var lines: PackedStringArray = PackedStringArray()
 	for f in _frames:
 		await get_tree().physics_frame
@@ -82,22 +111,65 @@ func _trace(route: Dictionary, rid: String, seg: int) -> void:
 			lines.append("f%d STAGE GONE" % f)
 			break
 		GameState.player_xp = 0
+		if film != "":
+			if GameState.player_hp <= 1:
+				GameState.player_hp = GameState.player_max_hp
+			if f % _every == 0:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [film, f], 0.92)
+			if bool(stage.get("goal_reached")) and f > 90 and _left(f):
+				break
+			continue
 		if GameState.player_hp < HP_POOL:
 			lines.append("f%d HIT %d" % [f, HP_POOL - GameState.player_hp])
 			GameState.player_hp = HP_POOL
-		if f % _every == 0:
+		if solid != null:
+			solid.call("look", stage, f)
+		elif f % _every == 0:
 			lines.append(_snapshot(f))
 		if bool(stage.get("goal_reached")):
 			lines.append("f%d GOAL" % f)
 			break
 	bot.stop()
 	bot.queue_free()
+	if film != "":
+		await _clear(stage)
+		return
+	if solid != null:
+		_told.call()
+		await _clear(stage)
+		return
 	var fa: FileAccess = FileAccess.open("%s/%s_s%d.txt" % [_out, rid, seg], FileAccess.WRITE)
 	if fa != null:
 		fa.store_string("\n".join(lines))
 		fa.close()
 	else:
 		print("[TRACE] FAIL open ", rid)
+	await _clear(stage)
+
+# 그 방에 처음 온 사람만큼만 준다. 레벨 99 의 화면은 아무도 보지 않는다.
+func _as_newcomer(film: String) -> void:
+	DirAccess.make_dir_recursive_absolute(film)
+	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+	var at: int = GameState.current_stage
+	GameState.player_level = 1 + at
+	GameState.player_max_hp = 3 + (1 if at > 5 else 0)
+	GameState.player_hp = GameState.player_max_hp
+	var k: int = 0
+	for id: String in ["fire_boost", "multishot", "explosive"]:
+		GameState.skills[id] = 1 if k * 3 < at else 0
+		k += 1
+	_gone_at = -1
+
+var _gone_at: int = -1
+
+# 문에 닿은 뒤로 1.5초를 더 찍는다. 출구로 들어가는 모습까지 본다.
+func _left(f: int) -> bool:
+	if _gone_at < 0:
+		_gone_at = f
+	return f - _gone_at > 90
+
+func _clear(stage: Node) -> void:
 	GameState.bot_headless = false
 	get_tree().paused = false
 	Engine.time_scale = 1.0

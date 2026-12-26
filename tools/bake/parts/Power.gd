@@ -408,7 +408,7 @@ func oil_drum(x0: float, x1: float, y: float, z: float, r: float, floor_y: float
 	k.uncard()
 
 # 대형 변압기의 몸통. 앞면에 보강재가 서고 기초 위에 얹혀 있다. z1 은 앞면, z0 은 뒷면이다.
-# o: ribs(보강재의 x 들), box([x0, x1] 몸통에 붙은 단자함), ladder(사다리의 x), low([x, x, ...] 저압 전선이 땅으로 내려가는 x 들)
+# o: ribs(보강재의 x 들), box([x0, x1] 몸통에 붙은 단자함), ladder(사다리의 x. 요원이 지나는 바로 뒤의 것에는 달지 않는다. 타고 오를 수 있는 줄 안다), low([x, x, ...] 저압 전선이 땅으로 내려가는 x 들)
 func transformer(x0: float, x1: float, top: float, foot: float, z1: float, z0: float, o: Dictionary = {}) -> void:
 	var tint: Color = o.get("tint", CASE)
 	k.solid(Vector3(x0 - 20.0, foot - 9.0, z0 - 14.0), Vector3(x1 + 20.0, foot + 1.0, z1 + 18.0), Kit.M.CONCRETE, {"tint": Parts.CONC_DARK * 0.62, "b": Vector4(0.0, 0.0, 0.9, 0.7), "r": 1.6, "takes": true}, {"sides": "tlr"})

@@ -1,7 +1,7 @@
 class_name MapsHazard
 extends RefCounted
 
-# 위험 시설 계열 맵의 배치 자료. 실험 구역, 핵심 회수(라이벌 보스), 함정 통로, 붕괴 갱도, 반응로 제어실, 감시 회랑, 저지선.
+# 위험 시설 계열 맵의 배치 자료. 실험 구역, 중앙 배선실(최종 보스), 함정 통로, 붕괴 갱도, 반응로 제어실, 감시 회랑, 저지선.
 # 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
 # scripts/MapData.gd 머리말에 있다.
 
@@ -15,6 +15,8 @@ static func _testing_grounds() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(2240, 290), "wake": 1680.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			# 실험 베이 칸막이/관측 발판.
 			{"pos": Vector2(560, 470),  "w": 200.0},
@@ -55,53 +57,42 @@ static func _testing_grounds() -> Dictionary:
 		],
 	}
 
-# ─── 24. 핵심 회수 (ARENA, 막5 s13) · 14-1 라이벌 보스전 ──
-# 5막 엔드게임 진입. 클리어(ENEMY_CLEAR, 페이즈 완주)하면 14-2 터널로 잇는다.
-# **2026-08-16 리워크(final_boss_rework §2.1, 사용자 확정)**: 1920×900 단층 → 2400×1300
-# **수직 복층 코어 관제홀**(지상층 + 중층 발판 링 + 상층 관측 데크). 카메라 FIXED → 완만 추적.
-# 시그니처 배경 = HazardBackdrop._ambience_core_arena(거대 코어 링 + 회전 관측 링 + 데이터 폭포).
-# P1 = 목표형 전투: 상층 데크의 **관측 안테나** 2기(재머 격상 · 잡몹은 끝없는 소규모 투입).
-# P2(Stage._start_rival_p2) = 소등 + 벽 포탑 4기(하/중층) + 위장 함정 + 중계 안테나 2기 +
-# 층별 교대 스윕. P3 = 거짓 VEIL + 가짜 눈 동반(변주 3단).
-# 점프 등급(known_issues 도달 보장, 더블점프 245): 지상 1220→중층 1040(Δ180)→계단 880(Δ160)
-# →데크 720(Δ160) / 중앙 1000→860(Δ140).
+# ─── 24. 중앙 배선실 (ARENA, 막5 s13), 14-1 최종 보스전 ──
+# 시설의 모든 케이블이 내려오는 갱이다. 카메라가 움직이지 않는 한 화면이라 요원과 보스와 장치가 늘 함께 보인다(docs/design/final_boss.md).
+# 여기에는 방에 붙박인 발판만 적는다. 싸움 가운데 부서지는 가운데 발판(500~780, 윗면 404)과 매단 디딤판 둘(376~452, 828~904, 윗면 452),
+# 보스와 장치와 나가는 길은 대본(scripts/final/FinalStage.gd)이 세운다. 층과 층 사이를 96px 로 두어 이중 점프가 없어도 한 번 뛰어 오른다.
+# 싸움에서 이기고 오른쪽 터널로 걸어 나가면 14-2 터널로 이어진다(StageClear._transition_after_clear).
 static func _core_recovery() -> Dictionary:
 	return {
 		"world_type":   "ARENA",
-		"world_size":   Vector2(2400.0, 1300.0),
-		"player_start": Vector2(1200.0, 1150.0),
+		"world_size":   Vector2(1280.0, 720.0),
+		"player_start": Vector2(220.0, 566.0),
 		"goal_type":    "ENEMY_CLEAR",
 		"goal_pos":     Vector2.ZERO,
-		"camera_mode":  "ARENA_FOLLOW",
-		"ground_y":     1220.0,
-		"rival_boss":   true,
-		"waves_hunt":   true,
-		"elite_chance": 1.0,
+		"camera_mode":  "FIXED",
+		"ground_y":     596.0,
+		"elite_chance": 0.0,
 		"arena_clear_xp": 4,
+		"no_spike_fallback": true,
+		"hall": "res://scripts/final/FinalStage.gd",
+		"sounds": ["day_thread", "day_line"],               # 이 방에서만 나는 소리. 웹에서는 길을 고르는 동안 미리 받는다(RouteMap)
 		"platforms": [
-			# 중층 링
-			{"pos": Vector2(350, 1052),  "w": 230.0},
-			{"pos": Vector2(1200, 1000), "w": 280.0},
-			{"pos": Vector2(2050, 1052), "w": 230.0},
-			# 중앙 상단(회복 지점 · P1 소모 보전)
-			{"pos": Vector2(1200, 860),  "w": 220.0},
-			# 상층 연결 계단
-			{"pos": Vector2(700, 892),   "w": 160.0},
-			{"pos": Vector2(1700, 892),  "w": 160.0},
-			# 상층 관측 데크(안테나 자리)
-			{"pos": Vector2(450, 736),   "w": 300.0},
-			{"pos": Vector2(1950, 736),  "w": 300.0},
+			_deck(96.0, 320.0, 500.0),
+			_deck(960.0, 1184.0, 500.0),
+			_deck(40.0, 170.0, 404.0),
+			_deck(1110.0, 1240.0, 404.0),
+			_deck(230.0, 380.0, 308.0),
+			_deck(900.0, 1050.0, 308.0),
 		],
-		# P1 목표형 전투: 초기 스폰 = 상층 데크의 관측 안테나(jammer 로직 재사용) 2기뿐.
-		# 잡몹은 Stage가 끝없이 소규모 투입(_p1_trickle_tick · 전멸 불가). 출구 = 안테나 파괴뿐.
-		# 안테나의 재밍 그늘이 좌우 절반의 마커를 지운다(§7.2 "재밍 그늘").
-		"enemies": {
-			"patrol": [], "sniper": [], "drone": [], "bomber": [], "shield": [],
-			"jammer": [Vector2(450, 706.0), Vector2(1950, 706.0)],
-		},
-		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(1200, 830.0)]},
+		"enemies": {},
+		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
+		"devices": ["link", "crane", "ring"],             # 케이블과 접속함, 보스가 빼앗은 정비 팔, 배선 고리(BakedDevice.needs)
 	}
+
+# 왼쪽 끝과 오른쪽 끝과 윗면의 높이로 적는 발판
+static func _deck(x0: float, x1: float, top: float) -> Dictionary:
+	return {"pos": Vector2((x0 + x1) * 0.5, top + 12.0), "w": x1 - x0}
 
 # ─── 25. 함정 통로 (HORIZONTAL, 막2) · 함정 내비게이션(적 적음, 포탑 다수) ──
 # 방 체인 3방(2026-08-21 배치 4 · "밀도 램프 3방"): 진입 회랑(학습: 하향 포탑 + 감지선
@@ -134,7 +125,6 @@ static func _gauntlet_entry() -> Dictionary:
 			{"x": 2110, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "ge1", "cooldown": 2.6},
 		],
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "포탑은 쏘고 나면 잠깐 쉬니, 그 틈에 지나가십시오. 붉은 감지선은 뛰어넘으면 됩니다.", "dur": 4.0},
 		],
 		# 묻는 것: 포탑의 박자에 적을 끼워 넣을 수 있는가. 적보다 함정이 많은 방이라 둘만 둔다.
 		"enemies": {
@@ -159,6 +149,8 @@ static func _gauntlet_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(2300, 290), "wake": 1720.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(560, 460),  "w": 200.0},
@@ -231,7 +223,7 @@ static func _gauntlet_grid() -> Dictionary:
 			{"x": 1900.0, "y": 606.0, "dir": "up", "len": 80.0, "trigger_id": "gg2", "cooldown": 2.6},
 		],
 		"route_lines": [
-			{"x": 2000.0, "who": "veil", "text": "포탑 사이에 문을 여는 레버가 있습니다. 쏘고 나서 쉬는 틈에 당기십시오.", "dur": 3.6},
+			{"x": 2000.0, "about": "lever", "who": "veil", "text": "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오.", "dur": 3.6, "hint": 6.0},
 		],
 		# 묻는 것: 감지선의 어느 쪽에서 방패병을 맞을 것인가. 선을 넘어가면 저격수의 조준선 안이고, 물러나 기다리면 방패병이 따라온다.
 		# 저격수만 있으면 겨누기 전에 멀리서 쏘아 끝난다. 앞의 방패병이 총알을 막아 주어야 조준선이 살아 있다.

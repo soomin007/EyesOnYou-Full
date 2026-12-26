@@ -3,7 +3,7 @@ extends Node2D
 
 # 셋째 장의 케이블. 팔을 잃은 보스는 케이블을 타고 다닌다.
 #   매달린 줄   천장에서 정수리로 내려온다. 보랏빛이 이 줄을 타고 두건으로 흐른다
-#   덮칠 길     보스가 요원 쪽으로 케이블을 던져 걸고, 팽팽해지면 그 줄을 타고 미끄러져 온다. 줄이 곧 지나갈 길이다
+#   덮칠 길     보스가 요원 쪽으로 케이블을 던져 걸고, 팽팽해지면 그 줄을 타고 미끄러져 온다. 줄이 곧 지나갈 길이라 피할 것의 색(주황)이다
 #   건 줄       두 층에 하나씩 팽팽히 걸린 다음 탄다(FinalStrand)
 
 const ROOF: float = -30.0
@@ -137,7 +137,7 @@ func _lay_way() -> void:
 	BakedDevice.new().ribbon("cable", out, 0.0, FinalWire.CORE).into(_way)
 	BakedDevice.new().aura(out, CutCable.BLOOM, 0.0, 1.0).ribbon("cable", out, 0.0, FLOW).into(_way_glow)
 	if _way_flow == null:
-		_way_flow = own(_way_glow, FinalWork.VIOLET)
+		_way_flow = own(_way_glow, FinalStrand.HOT)
 	var hot: bool = bare.fixed()
 	_way_flow.set_shader_parameter("flow", Vector4(fmod(_run * 1.4, CutCable.GAP), 1.0, 1.0 if hot else 0.34, 0.0))
 	_way_flow.set_shader_parameter("flow_span", Vector2(ahead, all))
@@ -148,4 +148,4 @@ func _draw() -> void:
 	if bare.act != FinalBare.Act.FALL:
 		draw_line(Vector2(_top, ROOF), bare.crown(), Color(FinalWork.VIOLET, 0.8), 2.0)
 	if bare.path.size() == 3:
-		draw_polyline(_rail_of(), Color(FinalWork.VIOLET, 0.95 if bare.fixed() else 0.35), 5.0 if bare.fixed() else 2.0, true)
+		draw_polyline(_rail_of(), Color(FinalStrand.HOT, 0.95 if bare.fixed() else 0.35), 5.0 if bare.fixed() else 2.0, true)

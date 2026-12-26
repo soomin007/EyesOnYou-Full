@@ -10,6 +10,9 @@ extends RefCounted
 # 불이 꺼진 방(맵 자료에 "night" 가 있는 방)은 등을 켜지 않고, 들어가서 보는 것과 같이 VEIL 이 그어 준 선만 밝게 남긴다. 바닥의 선은 저절로 그어지고,
 # 물건의 윤곽은 그 방을 그리는 함수가 _edge 로 적는다.
 
+# 지하철역에서 온 열차가 서는 하역장. 고르는 곳이 아니라 막 2가 시작되는 자리이다. 열차는 RouteMapArt 가 따로 그려서 움직인다.
+const YARD: String = "yard"
+
 # 방의 자리. [구역, x, y, 폭, 높이]. 구역은 0 외곽, 1 시설 안, 2 저장고, 3 지하 깊은 곳이다.
 const PLACES: Dictionary = {
 	"route_rooftops": [0, 30.0, 4.0, 236.0, 100.0],
@@ -19,8 +22,8 @@ const PLACES: Dictionary = {
 	"route_perimeter": [0, 300.0, 138.0, 244.0, 100.0],
 	"route_parking_lot": [0, 30.0, 276.0, 246.0, 100.0],
 	"route_pump_station": [0, 318.0, 276.0, 226.0, 100.0],
-	"route_subway": [0, 30.0, 412.0, 330.0, 100.0],
-	"route_sewers": [0, 400.0, 412.0, 330.0, 100.0],
+	"route_sewers": [0, 30.0, 412.0, 330.0, 100.0],
+	"route_subway": [0, 400.0, 412.0, 330.0, 100.0],
 	"route_cooling": [1, 30.0, 4.0, 270.0, 100.0],
 	"route_ward": [1, 330.0, 4.0, 230.0, 100.0],
 	"route_testing_grounds": [1, 590.0, 4.0, 244.0, 100.0],
@@ -30,6 +33,7 @@ const PLACES: Dictionary = {
 	"route_gauntlet": [1, 30.0, 276.0, 380.0, 100.0],
 	"route_substation": [1, 440.0, 276.0, 250.0, 100.0],
 	"route_blackout": [1, 200.0, 412.0, 430.0, 100.0],
+	YARD: [1, 30.0, 412.0, 140.0, 100.0],
 	"route_datacenter": [2, 60.0, 30.0, 300.0, 108.0],
 	"route_server_hall": [2, 60.0, 196.0, 300.0, 108.0],
 	"route_control_corridor": [2, 500.0, 30.0, 300.0, 108.0],
@@ -93,15 +97,11 @@ static func zone_of(id: String) -> int:
 
 # look 은 벽과 등의 색을 빌릴 구역. 다른 구역에 끼어든 방은 그 구역의 색을 따른다.
 func draw(id: String, at: Vector2, ww: float, hh: float, look: int = -1) -> void:
+	tone(look if look >= 0 else zone_of(id))
 	w = ww
 	h = hh
 	f = h - FLOOR
-	var t: Array = TONES[look if look >= 0 else zone_of(id)]
-	hi = t[0]
-	lo = t[1]
-	met = t[2]
-	lamp = t[3]
-	dark = MapData.is_dark(id)
+	dark = id != YARD and MapData.is_dark(id)
 	p.push(at)
 	if not id in OPEN_AIR:
 		_shell()
@@ -115,6 +115,16 @@ func draw(id: String, at: Vector2, ww: float, hh: float, look: int = -1) -> void
 	if dark:
 		_veil_lines()
 	p.pop()
+
+# 벽과 쇠와 빛의 색을 구역에 맞춘다. 방이 아니라 열차만 그릴 때에도 먼저 부른다.
+func tone(zone: int) -> void:
+	var t: Array = TONES[zone]
+	hi = t[0]
+	lo = t[1]
+	met = t[2]
+	lamp = t[3]
+	h = 100.0
+	f = h - FLOOR
 
 # ── 공통 ──────────────────────────────────────────────────
 
@@ -295,21 +305,101 @@ func _pump_station() -> void:
 
 func _subway() -> void:
 	p.poly_v(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, 26), Vector2(w * 0.7, 10), Vector2(w * 0.35, 9), Vector2(0, 28)]), 0.0, lo.darkened(0.5), 28.0, hi.darkened(0.3), 0.8)
-	var x: float = 118.0
-	p.rect_v(x, 26.0, w - x, 50.0, met.lightened(0.08), met.darkened(0.30))
-	p.poly_v(PackedVector2Array([Vector2(x, 26), Vector2(x, 76), Vector2(x - 12, 76), Vector2(x - 14, 46), Vector2(x - 6, 28)]), 26.0, met.lightened(0.10), 76.0, met.darkened(0.28), 0.8)
-	p.rect(x - 10.0, 60.0, w - x + 10.0, 3.0, Color(0.42, 0.30, 0.17))
-	for e in [[128.0, 24.0], [160.0, 16.0], [184.0, 30.0], [226.0, 30.0], [264.0, 16.0], [288.0, 34.0]]:
-		p.rect_v(float(e[0]), 35.0, float(e[1]), 18.0, Color(0.030, 0.042, 0.056), Color(0.060, 0.080, 0.100))
+	mouth(w, 5.0)
+	_rail(92.0, w + 5.0)
+	carriage(100.0, w - 18.0)
 	p.begin_light()
-	p.rect(184.0, 35.0, 30.0, 18.0, _a(lamp, 0.46))
-	p.glow(Vector2(199.0, 46.0), 62.0, 34.0, _a(lamp, 0.36))
+	p.rect(w - 126.0, 35.0, 30.0, 18.0, _a(lamp, 0.46))
+	p.glow(Vector2(w - 111.0, 46.0), 62.0, 34.0, _a(lamp, 0.36))
 	p.end_light()
-	for k in 7:
-		p.oval(Vector2(132.0 + k * 30.0 + (6.0 if k % 2 == 0 else -5.0), 80.0), 6.0, 6.0, met.darkened(0.45))
 	p.rect_v(0.0, f - 20.0, 92.0, 20.0, met.lightened(0.02), met.darkened(0.35))
 	p.rect(0.0, f - 20.0, 92.0, 1.4, met.lightened(0.30))
 	_bulb(46.0, 22.0, 0.9, 96.0)
+
+# 열차 한 줄. 앞머리는 오른쪽이다. x0 은 꼬리, x1 은 코끝이고 높이는 방의 바닥에 맞춘다. 창의 자리는 코끝에서 센다(WINDOWS).
+const WINDOWS: Array = [[46.0, 24.0], [70.0, 16.0], [108.0, 30.0], [150.0, 30.0], [176.0, 16.0], [214.0, 30.0], [256.0, 30.0], [282.0, 16.0]]
+
+func carriage(x0: float, x1: float) -> void:
+	var x: float = x1 - 14.0
+	p.rect_v(x0, 26.0, x - x0, 50.0, met.lightened(0.08), met.darkened(0.30))
+	p.poly_v(PackedVector2Array([Vector2(x, 26), Vector2(x, 76), Vector2(x + 12, 76), Vector2(x + 14, 46), Vector2(x + 6, 28)]), 26.0, met.lightened(0.10), 76.0, met.darkened(0.28), 0.8)
+	p.rect(x0, 60.0, x1 - 4.0 - x0, 3.0, Color(0.42, 0.30, 0.17))
+	for e in WINDOWS:
+		if x1 - float(e[0]) >= x0 + 4.0:
+			p.rect_v(x1 - float(e[0]), 35.0, float(e[1]), 18.0, Color(0.030, 0.042, 0.056), Color(0.060, 0.080, 0.100))
+	var k: int = 0
+	while x1 - 28.0 - k * 30.0 > x0 + 8.0:
+		p.oval(Vector2(x1 - 28.0 - k * 30.0 + (5.0 if k % 2 == 0 else -6.0), 80.0), 6.0, 6.0, met.darkened(0.45))
+		k += 1
+
+# 요원이 지붕에 타고 온 화물 열차(CutTrain). 기관차가 앞머리이고 뒤로 컨테이너가 이어진다. 역에 서 있는 객차와는 다른 열차이다.
+const LOCO: float = 62.0
+const BOX: float = 52.0
+
+func freight(x0: float, x1: float) -> void:
+	var nose: float = x1 - LOCO
+	p.rect_v(nose, 36.0, LOCO, 40.0, met.lightened(0.20), met.darkened(0.16))
+	p.rect_v(nose + 14.0, 30.0, 30.0, 6.0, met.lightened(0.06), met.darkened(0.12))
+	for k in 5:
+		p.rect(nose + 10.0, 45.0 + k * 4.0, 18.0, 1.8, met.darkened(0.48))
+	p.rect_v(x1 - 17.0, 42.0, 11.0, 13.0, Color(0.030, 0.042, 0.056), Color(0.060, 0.080, 0.100))
+	p.rect(nose, 73.0, LOCO, 3.4, Color(0.44, 0.34, 0.15))
+	var paint: Array = [Color(0.150, 0.215, 0.290), Color(0.150, 0.215, 0.290), Color(0.300, 0.165, 0.125)]
+	var x: float = nose - 5.0 - BOX
+	var i: int = 0
+	while x > x0 - BOX:
+		var c: Color = paint[i % paint.size()]
+		p.rect_v(x, 36.0, BOX, 38.0, c.lightened(0.10), c.darkened(0.34))
+		for k in 9:
+			p.rect(x + 4.0 + k * 5.4, 39.0, 1.4, 32.0, c.darkened(0.26))
+		x -= BOX + 5.0
+		i += 1
+	p.rect_v(x0, 76.0, x1 - x0 - 2.0, 5.0, met.darkened(0.30), met.darkened(0.58))
+	var w0: float = x1 - 12.0
+	while w0 > x0 + 6.0:
+		p.oval(Vector2(w0, 82.0), 5.4, 5.4, met.darkened(0.45))
+		w0 -= 14.0 if int(x1 - w0) % 3 != 0 else 22.0
+
+# 그 열차의 앞등, 그리고 차대를 따라 이어지는 빛의 줄. 하얗게 그려 두고 부르는 쪽에서 물들인다.
+func freight_light(x0: float, x1: float, line: bool) -> void:
+	p.begin_light()
+	if line:
+		p.rect(x0, 77.0, x1 - x0 - 4.0, 2.2, Color(1.0, 1.0, 1.0, 0.95))
+		p.rect_v(x0, 70.0, x1 - x0 - 4.0, 7.0, Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 1.0, 0.16))
+		p.rect_v(x0, 79.2, x1 - x0 - 4.0, 7.0, Color(1.0, 1.0, 1.0, 0.16), Color(1.0, 1.0, 1.0, 0.0))
+	else:
+		p.glow(Vector2(x1 - 1.0, 62.0), 40.0, 22.0, Color(1.0, 1.0, 1.0, 0.62))
+		p.glow(Vector2(x1 - 3.0, 62.0), 9.0, 8.0, Color(1.0, 1.0, 1.0, 0.95))
+	p.end_light()
+
+# 벽에 뚫린 굴의 입구. 벽 두께만큼 어둡게 파낸다.
+func mouth(x: float, wide: float) -> void:
+	p.rect_v(x, 22.0, wide, f - 22.0, Color(0.010, 0.013, 0.018), Color(0.022, 0.027, 0.033))
+
+func _rail(x0: float, x1: float) -> void:
+	p.rect_v(x0, 87.0, x1 - x0, f - 87.0, met.darkened(0.62), met.darkened(0.74))
+	p.rect(x0, 86.0, x1 - x0, 1.6, met.lightened(0.34))
+
+# 하역장. 왼쪽 벽은 열차가 뚫고 들어온 셔터이고, 오른쪽의 승강장에 접속함이 있다. 맡겼으면 하늘빛이고 끊었으면 꺼져 있다.
+func _yard() -> void:
+	mouth(-5.0, 5.0)
+	p.rect_v(-7.0, 12.0, 16.0, 12.0, met.lightened(0.05), met.darkened(0.30))
+	for e in [[0.0, 24.0, 5.0, 34.0], [2.0, 24.0, 9.0, 30.0]]:      # 찢겨서 안으로 휜 셔터의 자락
+		p.line(Vector2(float(e[0]), float(e[1])), Vector2(float(e[2]), float(e[3])), 1.6, met.lightened(0.12))
+	_rail(-5.0, 82.0)
+	p.rect_v(82.0, f - 20.0, w - 82.0, 20.0, met.lightened(0.02), met.darkened(0.35))
+	p.rect(82.0, f - 20.0, w - 82.0, 1.4, met.lightened(0.30))
+	var how: int = int(GameState.held.get("train", 0))
+	var post: float = w - 18.0
+	p.rect(post - 1.0, 14.0, 2.0, 24.0, met.darkened(0.10))
+	p.rect_v(post - 6.0, 38.0, 12.0, 14.0, met.lightened(0.16), met.darkened(0.10))
+	if how == 1:
+		p.begin_light()
+		p.rect(post - 3.0, 42.0, 6.0, 5.0, Color(0.42, 0.86, 1.0, 0.95))
+		p.glow(Vector2(post, 45.0), 26.0, 24.0, Color(0.42, 0.86, 1.0, 0.42))
+		p.end_light()
+	else:
+		p.rect(post - 3.0, 42.0, 6.0, 5.0, Color(0.030, 0.040, 0.050))
 
 func _sewers() -> void:
 	for e in [[64.0, 42.0], [196.0, 50.0], [298.0, 28.0]]:
@@ -648,20 +738,38 @@ func _core_defense() -> void:
 	_put(24.0, f, 0.44, func() -> void: MachineProps.console(p, 0.0, 0.0, 170.0, met, lamp, rng, 0.7))
 	_put(236.0, f, 0.42, func() -> void: MachineProps.switchgear(p, 0.0, 0.0, 3, 46.0, 140.0, met, [lamp], rng, 0.6))
 
+# 중앙 배선실. 케이블이 정수리에서 모였다가 두건처럼 양옆으로 갈라지고, 가운데에 배선 고리가 걸려 있다. 발판의 자리는 방과 같다(MapsHazard._core_recovery).
 func _core_recovery() -> void:
 	var c: float = w * 0.5
+	var sx: float = w / 1280.0
+	var sy: float = f / 596.0
+	p.rect_v(c - 62.0, 0.0, 124.0, f, lo.darkened(0.30), lo.darkened(0.55))
 	p.begin_light()
-	p.shaft(Vector2(c, -2.0), PI * 0.5, f, 22.0, 90.0, _a(lamp, 0.46), 1.3, 0.4)
-	p.glow(Vector2(c, f - 34.0), 60.0, 36.0, _a(lamp, 0.42))
-	p.glow(Vector2(c, f), 92.0, 9.0, _a(lamp, 0.44))
+	p.shaft(Vector2(c, -2.0), PI * 0.5, f, 30.0, 96.0, _a(lamp, 0.36), 1.3, 0.4)
+	p.glow(Vector2(c, f), 96.0, 9.0, _a(lamp, 0.42))
 	p.end_light()
-	p.poly_v(PackedVector2Array([Vector2(c - 26, f), Vector2(c - 16, f - 20), Vector2(c + 16, f - 20), Vector2(c + 26, f)]), f - 20.0, met.lightened(0.14), f, met.darkened(0.3), 0.8)
-	p.rect_v(c - 9.0, f - 42.0, 18.0, 13.0, Color(0.86, 0.88, 0.96), Color(0.56, 0.60, 0.70))
-	p.rect(c - 6.0, f - 38.0, 12.0, 1.4, Color(0.20, 0.23, 0.30))
-	for s in [-1.0, 1.0]:
-		p.poly_v(PackedVector2Array([Vector2(c + s * 78.0, f), Vector2(c + s * 62.0, 26.0), Vector2(c + s * 44.0, 16.0), Vector2(c + s * 46.0, 24.0), Vector2(c + s * 56.0, 32.0), Vector2(c + s * 68.0, f)]), 16.0, met.lightened(0.10), f, met.darkened(0.3), 0.8)
-	_box(22.0, 34.0, 40.0, met.darkened(0.08))
-	_box(248.0, 30.0, 52.0, met.darkened(0.08))
+	for s: float in [-1.0, 1.0]:
+		for i in 6:
+			var from := Vector2(c + s * (2.0 + float(i) * 2.2), 0.0)
+			var out := Vector2(c + s * (26.0 + float(i) * 9.0), 20.0 + float(i) * 1.5)
+			var tie := Vector2(c + s * (36.0 + float(i) * 2.4), 56.0)
+			var pts := PackedVector2Array()
+			for j in 13:
+				pts.append(from.bezier_interpolate(Vector2(from.x, 14.0), out, tie, float(j) / 12.0))
+			pts.append(Vector2(c + s * (38.0 + float(i) * 4.2), f))
+			p.path(pts, 2.0 if i % 2 == 0 else 1.4, met.darkened(0.10 + 0.09 * float((i * 5) % 6)))
+		p.rect(c + s * 42.0 - 9.0, 54.0, 18.0, 3.0, met.lightened(0.10))
+		for y: float in [565.0, 469.0, 373.0, 277.0]:      # 고리에서 양쪽 벽의 장치로
+			p.cable(Vector2(c + s * 13.0, 30.0), Vector2(c + s * (c - 14.0), y * sy), 9.0, 0.9, met.darkened(0.45))
+		for d: Array in [[208.0, 224.0, 500.0], [105.0, 130.0, 404.0], [305.0, 150.0, 308.0]]:      # 가운데 x, 너비, 윗면
+			var x: float = 640.0 + s * (640.0 - float(d[0]))
+			p.box((x - float(d[1]) * 0.5) * sx, float(d[2]) * sy, float(d[1]) * sx, 3.0, met.lightened(0.10), 2.0)
+		p.box((640.0 + s * 200.0 - 38.0) * sx, 452.0 * sy, 76.0 * sx, 6.0, met.lightened(0.02), 2.0)      # 매단 추
+		p.rect((640.0 + s * 200.0) * sx - 0.5, 0.0, 1.0, 452.0 * sy, met.darkened(0.30))
+	p.box(500.0 * sx, 424.0 * sy, 280.0 * sx, 3.6, met.lightened(0.14), 2.0)
+	p.ring(Vector2(c, 30.0), 10.5, 14.0, met.lightened(0.20), 32, 1.0)
+	for i in 10:
+		p.disc(Vector2(c, 30.0) + Vector2.from_angle(TAU * float(i) / 10.0) * 12.2, 1.3, met.darkened(0.45))
 
 # 굴 천장의 레일에 매달린 탐조등과 바닥까지 내려온 빛
 func _rail_light(x: float, y: float) -> void:

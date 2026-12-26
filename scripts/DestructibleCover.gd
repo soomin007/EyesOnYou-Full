@@ -107,11 +107,11 @@ func _break() -> void:
 	if _col != null:
 		_col.set_deferred("disabled", true)
 	SfxPlayer.play_at("cover_break", global_position)
-	# 강판과 앰버 띠가 조각나 흩어지고 먼지가 깔린다. 남은 몸체는 그 뒤에서 짧게 주저앉는다.
+	# 강판과 윗단의 하얀 띠가 조각나 흩어지고 먼지가 깔린다. 남은 몸체는 그 뒤에서 짧게 주저앉는다.
 	var body: Color = DeviceArt.cover_paint(_style, _key())
 	Fx.rubble(get_parent(), global_position, 1.25, body.lightened(0.16))
 	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.62), body.lightened(0.10), 1.35, _h * 0.62)
-	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.85), DeviceArt.AMBER, 1.0, _h * 0.85)
+	Fx.shards(get_parent(), global_position + Vector2(0.0, -_h * 0.85), DeviceArt.CHIP, 1.0, _h * 0.85)
 	var tw := create_tween()
 	if _art != null:
 		tw.tween_property(_art, "modulate", DeviceArt.fade(0.0), 0.16)
