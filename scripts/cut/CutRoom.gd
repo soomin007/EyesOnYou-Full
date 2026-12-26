@@ -259,7 +259,7 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 
 func on_taken(what: Node2D) -> void:
 	var one: Dictionary = _of.get(what, {})
-	if _tower == null and GameState.act_for_stage(GameState.current_stage) == 3 and int(GameState.held.get(str(one.get("what", "")), 0)) == 1:
+	if _tower == null and GameState.said_this_run.has(BACK_SAY[0]) and int(GameState.held.get(str(one.get("what", "")), 0)) == 1:      # 빼앗기는 것을 본 다음에만 되찾았다고 말한다
 		_tell(OURS_SAY, null, {"once": true, "first": true, "wait": 2.0})
 	var place: String = RouteData.device_of(GameState.current_route_id)       # 카드에 적힌 이름으로 센다. 한 장소에서 끊는 것의 모습은 여럿일 수 있다(증기와 뜨거운 물)
 	GameState.take(place if place != "" else str(one.get("what", "")))

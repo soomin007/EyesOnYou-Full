@@ -791,7 +791,7 @@ func competence_tier() -> String:
 # 재설계(2026-06-13): trust는 음수가 안 되므로 "거리감"은 낮은 값(broken/cool)으로 표현.
 # 대사 풀 밴드 선택은 veil_register_band() · 취약함 게이트 포함이라 별도.
 func veil_trust_tier() -> String:
-	var t: int = trust_score
+	var t: int = mini(trust_score, 7) if mostly_cut() else trust_score
 	if t >= 12:
 		return "high"
 	if t >= 8:
@@ -804,8 +804,10 @@ func veil_trust_tier() -> String:
 
 # 대사 풀 어투 밴드(COLD/THAW/WARM) · veil_pool_remap.md. WARM은 취약함 게이트(§3.5):
 # trust가 충분해도 "같이 고비를 넘긴 적"이 없으면 THAW에 머문다(무사망 고수=COLD 가능).
+# 장치를 맡긴 것보다 많이 끊은 요원에게는 점수가 쌓여도 끝까지 보고하는 말투를 지킨다. 막 4와 5는 위험한 방이 많아 누구나 점수가 차서,
+# 끊은 판에서도 끝에 가면 살가워졌다(2026-12-27). 결말의 말투도 같은 것으로 갈린다.
 func veil_register_band() -> String:
-	if trust_score >= 8 and shared_hardship >= 1:
+	if trust_score >= 8 and shared_hardship >= 1 and not mostly_cut():
 		return "warm"
 	if trust_score >= 4:
 		return "thaw"
@@ -828,6 +830,10 @@ func veil_tone_color() -> Color:
 
 # (구 TONE_PREFIXES / veil_tone_prefix 제거 · 2026-06-13. 어투는 신뢰밴드 대사 풀로 운반,
 #  레벨업 추천 앞 lead-in은 VeilDialogue.levelup_leadin. 미사용 dead code였음.)
+
+# 장치를 끊은 쪽이 맡긴 쪽보다 많은가. 하나도 정하지 않았으면 아니다.
+func mostly_cut() -> bool:
+	return held.values().count(2) > held.values().count(1)
 
 # 시설이 VEIL 의 손에 남는가. 결말을 가르는 두 물음 가운데 하나이다(다른 하나는 드라이브의 처리).
 # 맡긴 장치가 끊은 장치보다 많으면 남는다. 정한 것이 없거나 수가 같으면 추천을 따른 비율이 절반을 넘는지로 가른다.

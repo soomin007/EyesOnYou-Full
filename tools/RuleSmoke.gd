@@ -4299,6 +4299,14 @@ func _trust_dots_case() -> void:
 					apart.append("%d%d 눈금 %s" % [first, second, marks])
 	_check("맡긴 장치가 더 많으면 시설이 남고, 정한 것이 없으면 추천을 따른 비율로 가르며, 눈금도 그와 같다", apart.is_empty(), str(apart.slice(0, 5)))
 	GameState.start_main_game()
+	GameState.trust_score = 14
+	GameState.shared_hardship = 3
+	var tones: Array = []
+	for way: Dictionary in [{}, {"gun": 1, "train": 1}, {"gun": 2, "train": 2}, {"gun": 2, "train": 2, "steam": 1, "spark": 1, "weight": 1}, {"gun": 1, "train": 1, "steam": 2, "spark": 2, "weight": 2}]:
+		GameState.held = way.duplicate()
+		tones.append(GameState.veil_register_band())
+	_check("장치를 더 많이 끊은 요원에게는 점수가 쌓여도 VEIL이 보고하는 말투를 지킨다", tones == ["warm", "warm", "thaw", "warm", "thaw"], str(tones))
+	GameState.start_main_game()
 
 # VEIL 이 권하는 까닭. 솜씨와 말투와 체력을 바꿔 가며 판을 여럿 걸어 보고, 그 말이 카드에 적힌 것과 맞는 자리에서만 나오는지 본다.
 func _veil_reason_case() -> void:
