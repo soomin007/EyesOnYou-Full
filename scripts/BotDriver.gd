@@ -431,6 +431,10 @@ func _physics_process(delta: float) -> void:
 			move_dir = aside
 		if not is_nan(cover) and cover != 0.0:
 			move_dir = cover
+	if _leap == 0.0 and not (_player as CharacterBody2D).is_on_floor():
+		var clear: float = _fall_clear()
+		if clear != 0.0:
+			move_dir = clear
 	if _leap != 0.0:
 		_leap_age += 1
 		if _leap_age > 4 and (_player as CharacterBody2D).is_on_floor():
@@ -640,8 +644,8 @@ func _brink() -> bool:
 	var at: Vector2 = _player.global_position + Vector2(150.0 * float(int(_player.get("facing"))), -8.0)
 	return _player.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 40.0), 1)).is_empty()
 
-# 지금 선 높이에 놓인, 눈에 보이는 가시. 가운데 x 와 반폭을 준다.
-func _spikes_here() -> Array[Vector2]:
+# 지금 선 높이에서 below 만큼 아래까지 놓인, 눈에 보이는 가시. 가운데 x 와 반폭을 준다.
+func _spikes_here(below: float = 40.0) -> Array[Vector2]:
 	if not _spikes_read:
 		_spikes_read = true
 		for n in _stage.find_children("*", "Area2D", true, false):
@@ -649,7 +653,7 @@ func _spikes_here() -> Array[Vector2]:
 				_spikes.append(n as Area2D)
 	var out: Array[Vector2] = []
 	for z in _spikes:
-		if not is_instance_valid(z) or absf(z.global_position.y - _player.global_position.y) > 40.0:
+		if not is_instance_valid(z) or z.global_position.y - _player.global_position.y < -40.0 or z.global_position.y - _player.global_position.y > below:
 			continue
 		var col := z.get_child(0) as CollisionShape2D
 		if col == null or col.disabled:
@@ -667,6 +671,16 @@ func _spike_ahead(way: float) -> bool:
 		if near > 0.0 and near < 44.0:
 			return true
 	return false
+
+# 떨어지는 발밑에 가시가 있으면 가까운 쪽으로 몸을 옮긴다. 사람은 내려설 자리를 보고 떨어진다. 한 번에 비킬 수 없는 넓은 구덩이는 보지 않는다.
+func _fall_clear() -> float:
+	if float(_player.velocity.y) < 0.0:
+		return 0.0
+	for s in _spikes_here(280.0):
+		var off: float = _player.global_position.x - s.x
+		if s.y < 120.0 and absf(off) < s.y + 30.0:
+			return 1.0 if off >= 0.0 else -1.0
+	return 0.0
 
 # 발판의 가시 위에 내려섰으면 디딜 곳이 남아 있는 쪽으로 비킨다. 밟고 있지 않으면 0. 바닥의 가시와 구덩이는 가던 쪽으로 뛰어 나온다.
 func _off_spikes() -> float:
