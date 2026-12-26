@@ -66,6 +66,9 @@ func _play_death_beat() -> void:
 	Engine.time_scale = 1.0
 	if not host.death_transition_enabled:
 		return
+	if TexSample.tour != null:            # 방을 차례로 둘러보는 중이면 사망 화면 대신 그 방을 처음부터 다시 연다
+		TexSample.tour.again()
+		return
 	_open_death_overlay()
 
 # 사망 화면 오버레이 · 세계를 pause로 얼리고(desat·줌 유지) 그 위에 death.tscn을 얹는다.

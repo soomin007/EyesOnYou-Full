@@ -3,6 +3,8 @@ extends CanvasLayer
 
 # 새 질감을 직접 걸어 다니며 견주어 보는 견본의 진행자. 견본 실행 파일이나 주소 끝에 ?tex=room 을 붙인 웹에서만 Main 이 부른다.
 # 방에 바로 세우고, F2 로 예전 그림과 새 그림을, F3 으로 방을 바꾼다. 폰에서는 화면 아래의 단추를 누른다.
+# 맞으면 본편처럼 체력이 줄고, 쓰러지면 그 방을 처음부터 다시 연다. 그림만 보고 싶으면 F4 로 무적을 켠다.
+# 처음에는 늘 무적이었는데 화면에 그 말이 없어서, 보스의 불과 미사일에 판정이 없는 것으로 보였다(2026-12-26 사용자 보고).
 # 새 그림이 있는 방을 앞의 스테이지부터 모두 돈다. ?tex=sewers_1 처럼 방의 이름을 적으면 그 방에서 시작한다.
 # 출구로 나가거나 방을 다 치우면 본편처럼 다음 방으로 넘어간다(StageClear).
 # 하던 판의 저장 자료는 건드리지 않는다.
@@ -15,6 +17,7 @@ static var tour: TexSample = null          # 지금 방을 차례로 둘러보�
 var _rooms: Array = []          # [라우트, 몇째 방, 처음 나오는 스테이지]
 var _at: int = 0
 var _sign: Label = null
+var _guard: Button = null       # 폰에서 무적을 켜고 끄는 단추
 
 static func begin(tree: SceneTree) -> void:
 	tree.root.add_child.call_deferred(TexSample.new())
@@ -24,7 +27,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 40
 	GameState.persist_blocked = true
-	GameState.debug_invincible = true      # 그림을 둘러보는 자리라 쓰러지지 않는다. 연습장 창(F1)에서 끌 수 있다
+	GameState.debug_invincible = false
 	_rooms = _list()
 	for i in _rooms.size():
 		if RoomPages.id_of(str(_rooms[i][0]), int(_rooms[i][1])) == "rooms/" + TexLook.room(FIRST):
@@ -43,12 +46,14 @@ func _ready() -> void:
 		row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 14)
 		row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		row.grow_vertical = Control.GROW_DIRECTION_BEGIN      # 단추가 들어가 키가 커져도 화면 아래로 나가지 않게 위로 늘어난다
-		for e in [["그림 바꾸기", _flip], ["방 바꾸기", _turn]]:
+		for e in [["그림 바꾸기", _flip], ["방 바꾸기", _turn], ["무적 켜기", _shield]]:
 			var pair: Array = e
 			var b: Button = UiKit.button(str(pair[0]))
 			b.focus_mode = Control.FOCUS_NONE
 			b.pressed.connect(pair[1] as Callable)
 			row.add_child(b)
+			if pair[1] == _shield:
+				_guard = b
 		add_child(row)
 	_enter(Vector2.INF)
 
@@ -60,6 +65,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_flip()
 	elif k.keycode == KEY_F3:
 		_turn()
+	elif k.keycode == KEY_F4:
+		_shield()
+
+func _shield() -> void:
+	GameState.debug_invincible = not GameState.debug_invincible
+	_tell()
+
+# 쓰러진 방을 처음부터 다시 연다. StageDeath 가 쓰러지는 박자를 다 보여 준 다음에 부른다.
+func again() -> void:
+	_enter(Vector2.INF)
 
 func _flip() -> void:
 	TexLook.flip = 0 if TexLook.on() else 1
@@ -86,6 +101,15 @@ static func _first(route: Dictionary) -> int:
 			return s
 	return -1
 
+var _place: String = ""
+
+func _tell() -> void:
+	var look: String = "%s     %s" % [_place, "새 그림" if TexLook.on() else "예전 그림"]
+	var guard: String = "무적 끄기" if GameState.debug_invincible else "무적 켜기"
+	_sign.text = look if OrientationGuard.is_touch_device() else "%s     F2 그림 바꾸기     F3 방 바꾸기     F4 %s" % [look, guard]
+	if _guard != null:
+		_guard.text = guard
+
 func next_room() -> void:
 	_turn()
 
@@ -96,7 +120,6 @@ func _turn() -> void:
 func _enter(spot: Vector2) -> void:
 	var room: Array = _rooms[_at]
 	var rid: String = str(room[0])
-	var place: String = ""
 	GameState.start_main_game()
 	GameState.playground_active = true
 	GameState.seen_enemies = BestiaryData.all_ids()
@@ -105,7 +128,7 @@ func _enter(spot: Vector2) -> void:
 		if str(route.get("id", "")) == rid:
 			GameState.current_stage = int(room[2])
 			GameState.record_route_choice(route, "")
-			place = "%s %d  (%d/%d)" % [str(route.get("name", "")), int(room[1]) + 1, _at + 1, _rooms.size()]
+			_place = "%s %d  (%d/%d)" % [str(route.get("name", "")), int(room[1]) + 1, _at + 1, _rooms.size()]
 	GameState.current_segment = int(room[1])
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
@@ -115,8 +138,7 @@ func _enter(spot: Vector2) -> void:
 		GameState.add_skill(str(GameState.STANDARD_BUILD_LV18[i]))
 	GameState.set_block_signals(false)
 	GameState.player_hp = GameState.effective_max_hp()
-	var look: String = "%s     %s" % [place, "새 그림" if TexLook.on() else "예전 그림"]
-	_sign.text = look if OrientationGuard.is_touch_device() else "%s     F2 그림 바꾸기     F3 방 바꾸기" % look
+	_tell()
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
 	if spot == Vector2.INF:
 		return
