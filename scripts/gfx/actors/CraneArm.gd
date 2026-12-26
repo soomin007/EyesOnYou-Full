@@ -9,6 +9,7 @@ extends Node2D
 # 자리는 모두 방의 px 이고 z 는 깊이다(요원의 줄이 0, 뒤로 갈수록 작다). 토막은 저마다 두께가 있는 메시 하나이고,
 # 매 프레임 셰이더에 자리와 돌아간 정도만 넘긴다(device_baked.gdshader 의 pose). 그림은 tools/bake/Crane.gd 가 굽는다.
 # 레일이 하나라 왼팔의 대차는 레일의 앞쪽 날개에, 오른팔의 대차는 뒤쪽 날개에 매달았다. 그래서 두 팔이 서로 지나칠 수 있다.
+# 오른팔은 언제나 왼팔보다 뒤에 있고 더 어둡다. 물러난 팔은 기둥과 발판의 뒤로 다닌다(FinalHand 의 LANE).
 
 const PAGE: String = "crane"
 const UPPER: float = 128.0                  # 어깨에서 팔꿈치까지
@@ -21,12 +22,15 @@ const OFF: float = 38.0                     # 레일의 가운데에서 기둥�
 const TUBES: Array[Vector3] = [Vector3(54.0, 132.0, 50.0), Vector3(43.0, 118.0, 40.0), Vector3(33.0, 118.0, 31.0)]
 const COLLAR: float = 90.0                  # 가장 바깥 기둥의 아래 끝
 const RAIL: float = 62.0                    # 기둥이 대차에 매달린 높이
+const REAR: Array[int] = [-17, -20]         # 물러난 팔의 층. 왼팔은 레일(-19)의 앞, 오른팔은 레일의 뒤다
+const LIMB: Array[int] = [-13, -14]         # 집게가 요원의 줄로 나왔을 때 팔뚝의 층. 기둥(-15)의 앞이고 열차와 추와 발판(-12~-4)의 뒤다
+const SHADE: float = 0.5                    # 뒤쪽 레일의 깊이에 있는 것의 밝기
 const HANG: float = 47.0                    # 가장 안쪽 기둥의 끝에서 어깨의 축까지
 const HIGH: float = 131.0                   # 어깨가 가장 높이 올라간 자리와 가장 낮게 내려온 자리
 const DEEP: float = 321.0
 const BESIDE: float = 46.0                  # 대차가 집게에서 바깥으로 비켜선 거리
 const HINGE := Vector2(41.0, -46.0)         # 옆 갈고리의 축
-const LIMP := Vector2(-78.0, 160.0)         # 부러진 팔의 집게가 제자리에서 늘어지는 거리. 가로는 바깥이 양수다
+const LIMP: float = 160.0                   # 부러진 팔의 집게가 제자리에서 아래로 늘어지는 거리
 const VIOLET := Vector3(0.62, 0.30, 1.0)
 const HOT := Color(1.0, 0.50, 0.16)         # 닿으면 다치는 것의 색. 치기 전에 집게의 등과 떨어질 자리의 빛이 이 색으로 짙어지고, 바닥을 짚으면 꺼진다
 const HOT_LAMP := Vector3(1.0, 0.20, 0.03)  # 같은 색을 셰이더에 넘기는 값(선형)
@@ -106,22 +110,23 @@ static func of(h: FinalHand) -> CraneArm:
 # ── 짓기 ──────────────────────────────────────────────────
 
 func _build() -> void:
-	var mast: int = -18 if way < 0.0 else -20
+	var mast: int = -18 if way < 0.0 else REAR[1]
 	if way < 0.0:
 		_add("rail", -19, _rail)
 	_add("cart", mast, _cart)
 	for i in [2, 1, 0]:
 		_add("tube%d" % i, mast, _tube.bind(i))
-	_add("upper", -17, _limb.bind("arm_upper", 20.0))
-	_add("yoke", -17, _cheek.bind("arm_yoke", 26.6))
-	_add("palm", -17, _box.bind(["left", "right", "top", "bottom"]))
-	_add("claw0", -17, _claw.bind("arm_claw_l", -1.0))
-	_add("claw1", -17, _claw.bind("arm_claw_r", 1.0))
-	_add("face", -17, _box.bind(["front"]))
-	_add("neck", -17, _neck)
-	_add("fore", -17, _limb.bind("arm_fore", 18.0))
-	_add("fork", -17, _cheek.bind("arm_fork", 26.6))
-	_add("thumb", -17, _thumb)
+	var rear: int = REAR[0 if way < 0.0 else 1]
+	_add("upper", rear, _limb.bind("arm_upper", 20.0))
+	_add("yoke", rear, _cheek.bind("arm_yoke", 26.6))
+	_add("palm", rear, _box.bind(["left", "right", "top", "bottom"]))
+	_add("claw0", rear, _claw.bind("arm_claw_l", -1.0))
+	_add("claw1", rear, _claw.bind("arm_claw_r", 1.0))
+	_add("face", rear, _box.bind(["front"]))
+	_add("neck", rear, _neck)
+	_add("fore", rear, _limb.bind("arm_fore", 18.0))
+	_add("fork", rear, _cheek.bind("arm_fork", 26.6))
+	_add("thumb", rear, _thumb)
 	_cast = Fx.canvas(self, _paint_cast, 0)
 	_lamp = Fx.canvas(self, _paint_lamp, 1)
 
@@ -291,7 +296,7 @@ func _process(delta: float) -> void:
 	var at: Vector3 = grip()
 	# 부러진 팔은 늘어져 흔들린다. 이때 집게는 맞지도 막지도 않으므로 그림만 아래로 내린다
 	sag = _spring(sag, 1.0, 5.2, 0.24, delta) if act == "BROKEN" else _spring(sag, 0.0, 9.0, 1.0, delta)
-	at += Vector3(LIMP.x * way * sag.x, LIMP.y * sag.x, 0.0)
+	at.y += LIMP * sag.x
 	if sag.x > 0.001:                                       # 늘어진 집게도 팔의 길이보다 멀리 떨어지지 않는다
 		var low: float = GIRDER.y - OFF * way - at.z + 28.0
 		at.x = clampf(at.x, cart.x - 200.0, cart.x + 200.0)
@@ -349,7 +354,7 @@ func _place(at: Vector3, act: String) -> void:
 		drop = Vector2(long + RAIL, 0.0)
 	shoulder = top + down * long
 	_bend(act)
-	_join(at, lean, top, hang, long, Vector3(cart.x, GIRDER.x + 13.0, GIRDER.y - 4.0 * way), Basis.IDENTITY)
+	_join(at, lean, top, hang, long, Vector3(cart.x, GIRDER.x + 13.0, GIRDER.y - 20.0 * way), Basis.IDENTITY)
 
 # 이음매의 자리가 정해지면 토막을 그 사이에 얹는다. long 은 대차에서 어깨까지의 길이다
 func _join(at: Vector3, lean: Basis, top: Vector3, hang: Basis, long: float, cart_at: Vector3, cart_turn: Basis) -> void:
@@ -372,15 +377,17 @@ func _join(at: Vector3, lean: Basis, top: Vector3, hang: Basis, long: float, car
 	_lay("fore", elbow, Basis(low.cross(axis), low, axis))
 	for id: String in ["palm", "face", "neck"]:
 		_lay(id, _held(Vector3.ZERO, at, lean), lean)
-	for i in 2:
-		var s: float = float(i) * 2.0 - 1.0
-		_lay("claw%d" % i, _held(Vector3(HINGE.x * s, HINGE.y, -25.0), at, lean), lean * Basis(Vector3(0.0, 0.0, 1.0), -claws[i].x * s))
+	for c in 2:
+		var s: float = float(c) * 2.0 - 1.0
+		_lay("claw%d" % c, _held(Vector3(HINGE.x * s, HINGE.y, -25.0), at, lean), lean * Basis(Vector3(0.0, 0.0, 1.0), -claws[c].x * s))
 	_lay("thumb", _held(Vector3(0.0, -42.0, 8.0), at, lean), lean * Basis(Vector3(1.0, 0.0, 0.0), thumb.x))
-	var near: bool = at.z > -60.0
-	for id: String in ["palm", "claw0", "claw1", "face", "neck", "fore", "fork", "thumb"]:
-		(parts[id] as Part).node.z_index = 1 if near else -17
-	for id: String in ["upper", "yoke"]:
-		(parts[id] as Part).node.z_index = 1 if near and elbow.z > -76.0 else -17
+	# 집게만 요원의 줄로 나오고, 팔뚝은 발판의 뒤에서 넘어온다. 위팔과 기둥은 늘 뒤에 있다
+	var near: bool = at.z > -FinalHand.SHELF
+	var i: int = 0 if way < 0.0 else 1
+	for id: String in ["palm", "claw0", "claw1", "face", "thumb"]:
+		(parts[id] as Part).node.z_index = 1 if near else REAR[i]
+	for id: String in ["neck", "fore", "fork"]:
+		(parts[id] as Part).node.z_index = LIMB[i] if near else REAR[i]
 
 # along 으로 뻗은 마디가 앞면을 보이려면 향해야 하는 쪽
 static func _facing(along: Vector3) -> Vector3:
@@ -482,7 +489,7 @@ func _bend(act: String) -> void:
 	var ahead: float = clampf((wrist.z + 178.0) / 150.0, 0.0, 1.0)
 	# 뒤에서 오갈 때는 어깨와 손목을 잇는 줄의 옆으로 굽는다. 집게가 대차에 끌려 뒤로 처질수록 팔꿈치가 들린다. 한 방향으로 못박으면 그 줄과 나란해지는 순간 팔이 끊어진다
 	var pole: Vector3 = (Vector3(u.y, -u.x, 0.0) * side.x).lerp(Vector3(side.x, -0.32, 0.0), ahead)
-	pole.z -= 0.7 * maxf(1.0 - absf(side.x), 0.0)              # 굽는 쪽을 바꿀 때는 뒤로 돌아 넘어간다
+	pole.z -= 0.7 * maxf(1.0 - absf(side.x), 0.0) + 0.4 * ahead      # 굽는 쪽을 바꿀 때는 뒤로 돌아 넘어간다. 집게가 요원의 줄로 나와도 팔꿈치는 발판의 뒤에 남는다
 	if act in ["BROKEN", "STRUCK"]:
 		pole = Vector3(side.x * 0.8, 0.7, 0.2)
 	pole = pole - u * pole.dot(u)
@@ -495,7 +502,7 @@ func _lay(id: String, at: Vector3, turn: Basis) -> void:
 	var p: Part = parts[id]
 	p.put(at, turn)
 	var far: float = clampf(-at.z / 190.0, 0.0, 1.0)
-	var k: float = lerpf(1.0, 0.66, far)
+	var k: float = lerpf(1.0, SHADE, far)
 	p.node.modulate = Color(k * lerpf(1.0, 0.94, far), k * lerpf(1.0, 0.98, far), k, 1.0)
 
 func _glow(act: String, dt: float) -> void:

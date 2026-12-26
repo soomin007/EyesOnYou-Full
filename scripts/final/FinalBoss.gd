@@ -36,7 +36,6 @@ var calm: bool = true                    # 장이 바뀌는 장면이거나 아�
 var hot: float = 0.0                     # 방금 맞은 빛(0~1)
 var _cues: Array = []
 var _wait: float = 0.0
-var _next_hand: int = 0
 var _last: Array = []                    # 방금 부린 장치
 var _second: float = -1.0                # 잇달아 내려칠 두 번째 손까지 남은 시간
 var _again: float = -1.0                 # 층을 바꿔 다시 걸 실까지 남은 시간
@@ -166,16 +165,8 @@ func _deal() -> void:
 		_cues.append(w)
 	_last = works[-1]
 
+# 요원과 같은 쪽의 팔이 먼저 맡고, 그 팔이 일하고 있으면 다른 팔이 맡는다. 두 팔이 한가운데에서 엇갈리지 않고, 부리는 장치의 매듭도 닿는 거리에 있다.
 func _hand() -> FinalHand:
-	for i in 2:
-		var h: FinalHand = hands[(_next_hand + i) % 2]
-		if h.idle():
-			_next_hand = (hands.find(h) + 1) % 2
-			return h
-	return null
-
-# 장치는 요원에게 가까운 쪽 손이 부린다. 그래야 매듭이 닿는 거리에 있다.
-func _hand_near() -> FinalHand:
 	var near: int = 0 if stage.feet().x < 640.0 else 1
 	if hands[near].idle():
 		return hands[near]
@@ -192,19 +183,22 @@ func _play(cue: Array) -> bool:
 	var c: int = FinalRun.chapter
 	match what:
 		"slam":
-			_strike(h)
+			if not _strike(h):
+				return false
 			_wait = 1.25 if c == 0 else 1.0
 		"pair":
-			_strike(h)
+			if not _strike(h):
+				return false
 			_second = 0.62
 			_wait = 1.75
 		"sweep":
-			if stage.on_ground():
-				_sweep(h)
-				_wait = 1.5
-			else:
+			if not stage.on_ground():
 				_strike(h)
 				_wait = 1.25
+			elif _sweep(h):
+				_wait = 1.5
+			else:
+				return false
 		"line":
 			_string(h)
 			_wait = 1.6
@@ -214,21 +208,24 @@ func _play(cue: Array) -> bool:
 			_wait = 2.9
 	return true
 
-func _strike(h: FinalHand) -> void:
+func _strike(h: FinalHand) -> bool:
 	if stage.can_drop():
 		h.slam(PLANT[FinalRun.chapter])
 	elif stage.on_ground():
-		if not stage.train.running:
-			_sweep(h)
+		return not stage.train.running and _sweep(h)
 	else:
 		_string(h)
+	return true
 
-# 요원에게서 먼 쪽 끝에서 쓴다. 그쪽 손이 성하면 그 손이 맡는다.
-func _sweep(h: FinalHand) -> void:
+# 요원에게서 먼 쪽 끝에서 쓴다. 그쪽 손이 성하면 그 손이 맡는다. 다른 팔이 바닥을 쓸고 있으면 다 지나갈 때까지 기다린다.
+func _sweep(h: FinalHand) -> bool:
 	var far: int = 1 if stage.feet().x < 640.0 else 0
 	if hands[far].idle():
 		h = hands[far]
+	if h.other().act in [FinalHand.Act.WIND, FinalHand.Act.SWEEP]:
+		return false
 	h.sweep(1 if far == 0 else -1)
+	return true
 
 # 두 손이 다 성하면 양쪽에서 걸고, 한 손뿐이면 벽에 건다.
 func _string(h: FinalHand) -> void:
@@ -243,14 +240,16 @@ func _follow_up(delta: float) -> void:
 		_second -= delta
 		if _second < 0.0:
 			var h: FinalHand = _hand()
-			if h != null:
-				_strike(h)
+			if (h == null or not _strike(h)) and not (hands[0].broken and hands[1].broken):      # 노는 팔이 생길 때까지 기다린다
+				_second = 0.0
 	if _again >= 0.0:
 		_again -= delta
 		if _again < 0.0:
 			var h: FinalHand = _hand()
 			if h != null:
 				_string(h)
+			elif not (hands[0].broken and hands[1].broken):
+				_again = 0.0
 
 # 가운데 발판은 어느 장치도 닿지 않는 자리다. 첫째 장에서는 숨을 고르는 곳으로 두고, 둘째 장에서는 오래 머물면 남는 손이 내려친다.
 func _rouse(delta: float) -> void:
@@ -262,9 +261,8 @@ func _rouse(delta: float) -> void:
 		_camp = maxf(0.0, _camp - delta * 2.0)
 	if _camp >= PERCH:
 		var h: FinalHand = _hand()
-		if h != null:
+		if h != null and _strike(h):
 			_camp = -1.4
-			_strike(h)
 
 func _pull(cue: Array) -> bool:
 	var used: int = 0
@@ -272,7 +270,7 @@ func _pull(cue: Array) -> bool:
 		var w: FinalWork = stage.work_of(name)
 		if w.busy():
 			return used > 0
-		var h: FinalHand = _hand_near()
+		var h: FinalHand = _hand()
 		if h == null:
 			if used == 0:
 				return false

@@ -22,7 +22,7 @@ const THROW_T: float = 0.30              # 감겨 있던 플러그가 날아와 
 const GRAB_T: float = 0.20               # 꽂혀 있던 케이블을 집게가 쥐는 시간
 const LIE: float = FinalStage.FLOOR + 4.0      # 떨어진 케이블이 눕는 높이
 const REST_Z: int = -14                  # 기둥(-15)의 앞이고 발판(-6)의 뒤
-const REAR_Z: int = -19                  # 고리에서 집게까지. 팔(-18)의 뒤로 들어간다
+const REAR_Z: Array[int] = [-19, -20]    # 고리에서 집게까지. 왼팔(-18)과 오른팔(-20, 나무에서 더 뒤)의 바로 뒤로 들어간다
 const PLUG_Z: int = -4                   # 포탑(-5)의 앞
 const DARK: Color = Color(0.050, 0.053, 0.064)
 const EDGE: Color = Color(0.21, 0.225, 0.262)
@@ -33,6 +33,7 @@ var side: int = -1
 var tip: Vector2 = Vector2.ZERO          # 쇠고리의 자리
 var st: int = St.PLUGGED
 var hand: FinalHand = null
+var _rear_z: int = REAR_Z[0]
 var light: float = 0.0                   # 빛이 장치까지 닿은 정도(0~1)
 var _pts: PackedVector2Array = PackedVector2Array()
 var _last: PackedVector2Array = PackedVector2Array()      # 지난 틱의 줄. 팔과 추가 두 틱 사이를 이어 그려지므로 케이블도 그렇게 그린다
@@ -105,6 +106,7 @@ func grab(h: FinalHand) -> void:
 		SfxPlayer.play_at("plug_in", tip)      # 날아오는 0.30초(THROW_T)와 꽂히는 순간이 이 소리에 들어 있다
 	_morph()
 	hand = h
+	_rear_z = REAR_Z[0 if h.way < 0 else 1]
 	st = St.HELD
 	light = 0.0
 	_gone = -1.0
@@ -323,7 +325,7 @@ func _lay(pts: PackedVector2Array) -> void:
 		_plug.rotation = way.angle()
 	_plug.z_index = 0 if st in [St.HELD, St.LOOSE, St.FALLEN] else PLUG_Z
 	if _knee > 0:
-		_rear.z_index = REAR_Z
+		_rear.z_index = _rear_z
 		var a: PackedVector2Array = run.slice(0, _knee + 1)
 		BakedDevice.new().ribbon("cable", a, 0.0, CORE).into(_rear)
 		BakedDevice.new().ribbon("cable", run.slice(_knee), _length(a), CORE).into(_fore)

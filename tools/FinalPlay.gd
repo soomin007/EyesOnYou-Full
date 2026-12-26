@@ -48,6 +48,8 @@ var _cue: String = OS.get_environment("FINAL_CUE")
 var _through: Dictionary = {}            # 서로 뚫고 지나간 단단한 것들 → [틱의 수, 처음 본 때]
 var _torn: Dictionary = {}               # 떨어진 팔의 이음매 → [틱의 수, 가장 벌어진 거리, 처음 본 때]
 var _spots: Dictionary = {}              # 팔마다 지난 틱에 있던 자리
+var _fronts: int = 0                     # 집게가 요원의 줄에 나와 있던 틱의 수
+var _lull: Array = [0.0, 0.0, ""]        # 두 팔도 장치도 하던 일이 그대로인 시간. 지금, 가장 길었던 것, 그때 하던 일
 var _joints: int = 0                     # 이음매를 잰 틱의 수
 var _lit: Dictionary = {}                # 팔마다 [등이 주황으로 켜져 있은 시간, 이번 일에서 이미 맞혔는가]
 var _blows: int = 0                      # 팔이 맞힌 횟수
@@ -172,6 +174,7 @@ func _tick() -> void:
 	_pierced(s)
 	_jointed(s)
 	_warned(s)
+	_stalled(s)
 	if _talk and s.train.running != bool(_was.get("train", false)):
 		_was["train"] = s.train.running
 		if s.train.running:
@@ -193,41 +196,47 @@ func _tick() -> void:
 	if _due():
 		await _shoot("f%05d" % _frame)
 
-# 단단한 것끼리는 서로 뚫고 지나가지 않아야 한다. 열차와 추와, 요원의 줄까지 나온 팔을 매 틱 견준다.
+# 단단한 것끼리는 서로 뚫고 지나가지 않아야 한다. 열차와 추와 발판과, 그것과 같은 깊이까지 나온 집게를 매 틱 견준다. 발판의 뒤로 물러난 집게는 세지 않는다.
 # VEIL 이 되찾은 장치로 그 팔을 칠 때만 닿는다.
 func _pierced(s: FinalStage) -> void:
 	var things: Array = []                   # [이름, 네모]
 	if s.train.running:
 		things.append(["열차", s.train.hull().grow(-3.0)])
-	if not s.weight.gone:
-		for i in 2:
-			things.append(["추", Rect2(FinalWeight.XS[i] - FinalWeight.BODY.x * 0.5, s.weight.tops[i], FinalWeight.BODY.x, FinalWeight.BODY.y).grow(-3.0)])
+	for r in s.pads():
+		things.append(["추" if r.size == FinalWeight.BODY else "발판", r.grow(-3.0)])
+	var solid: int = things.size()
 	for h in s.boss.hands:
-		if h.visible and h.back < 30.0 and not h.act in [FinalHand.Act.STRUCK, FinalHand.Act.BROKEN]:
-			things.append(["왼팔" if h.way < 0 else "오른팔", h.body().grow(-3.0), h])
+		if h.visible and h.act != FinalHand.Act.DROP:
+			things.append(["왼팔" if h.way < 0 else "오른팔", h.hull().grow(-3.0), h])
+			if h.fore():
+				_fronts += 1
 	for i in things.size():
 		for j in range(i + 1, things.size()):
 			var a: Array = things[i]
 			var b: Array = things[j]
-			if not (a[1] as Rect2).intersects(b[1] as Rect2):
-				continue
 			var h: FinalHand = b[2] if b.size() > 2 else null
-			if h != null and str(a[0]) == "추" and not h.act in [FinalHand.Act.LOCK, FinalHand.Act.PLANT, FinalHand.Act.SPAN, FinalHand.Act.SWEEP, FinalHand.Act.GRIP]:
-				continue                          # 앞쪽 레일에 매달린 팔이 추의 앞으로 지나간다. 그림도 그렇게 겹친다
-			var set_down: Array = [FinalHand.Act.LOCK, FinalHand.Act.PLANT, FinalHand.Act.GRIP, FinalHand.Act.SWEEP]
-			if a.size() > 2 and not ((a[2] as FinalHand).act in set_down and h.act in set_down):
-				continue                          # 두 팔은 레일이 앞뒤로 다르다. 오갈 때는 엇갈려도 된다
-			if h != null and h.act == FinalHand.Act.SPAN and h.t < FinalHand.SETTLE_T:
+			var ra: Rect2 = a[1]
+			var rb: Rect2 = b[1]
+			if i >= solid and (a[2] as FinalHand).fore() and h.fore():      # 앞줄에 함께 나온 두 집게는 높이가 달라도 가로로 겹치지 않는다
+				ra.position.y = rb.position.y
+			if (h == null and str(b[0]) == "발판") or not ra.intersects(rb):
 				continue
-			if a.size() == 2 and h != null and h.work != null and h.work.st == FinalWork.S.STRIKE and str(a[0]) == ("열차" if h.work == s.train else "추"):
+			if h != null and i < solid:
+				if not h.fore() or (str(a[0]) != "발판" and h.act == FinalHand.Act.STRUCK):      # 장치에 맞아 튕겨 나가는 중이다
+					continue
+				if h.work != null and h.work.st == FinalWork.S.STRIKE and str(a[0]) == ("열차" if h.work == s.train else "추"):
+					continue
+			elif h != null and absf((a[2] as FinalHand).back - h.back) >= FinalHand.THICK:      # 두 집게의 깊이가 다르다
 				continue
 			var key: String = "%s와 %s" % [a[0], b[0]] if h == null else "%s와 %s(%s)" % [a[0], b[0], FinalHand.Act.keys()[h.act]]
+			if h != null and i >= solid:
+				key = "왼팔(%s)과 오른팔(%s)" % [FinalHand.Act.keys()[(a[2] as FinalHand).act], FinalHand.Act.keys()[h.act]]
 			if not _through.has(key):
 				_through[key] = [0.0, _t]
 			var n: float = float(_through[key][0])
 			_through[key][0] = n + Engine.time_scale      # 맞는 순간 시간이 느려지는 동안에는 한 틱에 조금씩만 움직인다
 			if _talk and n <= 2.0 and n + Engine.time_scale > 2.0:
-				_note("뚫고 지나감: %s  %s %s 요원 %s" % [key, a[1], b[1], s.feet()])
+				_note("뚫고 지나감: %s  %s %s 깊이 %s 요원 %s" % [key, a[1], b[1], str(s.boss.hands.map(func(o: FinalHand) -> int: return int(o.back))), s.feet()])
 
 # 팔의 이음매를 매 틱 잰다. 어깨는 기둥의 끝에, 팔뚝의 끝은 집게의 손목에 붙어 있어야 한다.
 # 집게와 대차가 한 틱에 옮겨 간 거리도 본다. 치거나 맞을 때가 아니면 무거운 기계답게 움직여야 한다.
@@ -260,6 +269,17 @@ func _warned(s: FinalStage) -> void:
 				_unsaid.append("%s %.2f초(%.1f초)" % [FinalHand.Act.keys()[h.act], float(was[0]), _t])
 		_lit[h.way] = [on, h._struck]
 
+# 두 팔이 서로 비키기를 기다리면 싸움이 영영 멎는다.
+func _stalled(s: FinalStage) -> void:
+	var now: String = " ".join(s.boss.hands.map(func(h: FinalHand) -> String: return FinalHand.Act.keys()[h.act]) + s.works.map(func(w: FinalWork) -> String: return FinalWork.S.keys()[w.st]))
+	if s.boss.calm or s.scene or FinalRun.chapter >= 2 or s.boss.head.act != FinalHead.Act.HOVER or str(_was.get("lull", "")) != now:
+		_lull[0] = 0.0
+	_was["lull"] = now
+	_lull[0] = float(_lull[0]) + Engine.time_scale / 60.0
+	if float(_lull[0]) > float(_lull[1]):
+		_lull[1] = _lull[0]
+		_lull[2] = "%s, %.1f초" % [now, _t]
+
 func _apart(what: String, far: float, most: float) -> void:
 	if far <= most:
 		return
@@ -276,6 +296,7 @@ func _tell_joints() -> void:
 		bad.append("%s %d틱(가장 멀 때 %.0fpx, %.1f초부터)" % [k, int(_torn[k][0]), float(_torn[k][1]), float(_torn[k][2])])
 	_expect("팔의 이음매가 떨어지지 않고 집게가 순간 이동하지 않는다", bad.is_empty(), ", ".join(bad) if not bad.is_empty() else "(%d틱)" % _joints)
 	_expect("팔은 등을 주황으로 켠 다음에만 맞힌다", _unsaid.is_empty(), "맞힌 횟수 %d %s" % [_blows, ", ".join(_unsaid)])
+	_expect("싸움이 멎지 않는다", float(_lull[1]) < 8.0, "(가장 오래 그대로인 때 %.1f초, %s)" % [float(_lull[1]), str(_lull[2])])
 
 # 두 틱까지는 스친 것으로 본다.
 func _tell_pierced() -> void:
@@ -283,7 +304,7 @@ func _tell_pierced() -> void:
 	for k: String in _through:
 		if float(_through[k][0]) > 2.01:
 			bad.append("%s %.0f틱(%.1f초부터)" % [k, float(_through[k][0]), float(_through[k][1])])
-	_expect("단단한 것끼리 서로 뚫고 지나가지 않는다", bad.is_empty(), ", ".join(bad))
+	_expect("단단한 것끼리 서로 뚫고 지나가지 않는다", bad.is_empty(), ", ".join(bad) if not bad.is_empty() else "(집게가 앞줄에 나온 %d틱)" % _fronts)
 
 func _watch(n: Object, _key: String, now: String, who: String, s: FinalStage) -> void:
 	var id: int = n.get_instance_id()

@@ -83,7 +83,7 @@ func _reach(from: Vector2, dir: Vector2, most: float) -> float:
 
 func _look_hand(out: Array[Threat], now: float, h: FinalHand) -> void:
 	var id: String = "%d_%d" % [h.way, h.order]
-	var far: float = 0.0 if h._there else maxf(h._seat.distance_to(h.goal) / FinalHand.HAUL, h.back / 330.0)      # 예고를 시작할 자리까지 더 올 시간
+	var far: float = h.coming()              # 예고를 시작할 자리까지 더 올 시간
 	match h.act:
 		FinalHand.Act.LOCK:
 			var tb: float = FinalHand.lock_t() - FinalHand.FALL_T - h.t
