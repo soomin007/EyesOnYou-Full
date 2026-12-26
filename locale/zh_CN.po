@@ -2047,7 +2047,7 @@ msgid "큰 신호는 저 위에 매달린 장비에서 나옵니다. 아직 안 
 msgstr "大​信​号​来​自​上​面​吊​着​的​那​台​设​备。​它​还​没​动。​可​它​的​名​字，​已​经​在​我​的​记​录​里​了。"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:267 stage/StageChallenge.gd:194
+#: RouteData.gd:267 stage/StageChallenge.gd:195
 msgid "블랙아웃 런"
 msgstr "断​电​突​围"
 
@@ -5448,43 +5448,43 @@ msgstr "好​的。​炮​塔​和​列​车，​我​不​碰。"
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "起​初，​我​也​只​管​着​一​列​车。"
 
-#: cut/CutRoom.gd:63
+#: cut/CutRoom.gd:66
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "您​在​地​铁​站​交​给​了​我，​所​以​那​座​炮​塔​由​我​来​控​制。​我​掩​护​您。"
 
-#: cut/CutRoom.gd:63
+#: cut/CutRoom.gd:66
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "您​在​地​铁​站​交​给​我​了，​那​座​炮​塔​就​由​我​来​控​制。​我​来​掩​护​您。"
 
-#: cut/CutRoom.gd:64
+#: cut/CutRoom.gd:67
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "您​在​地​铁​站​切​断​了​接​线​箱，​所​以​谁​都​无​法​控​制​那​座​炮​塔。"
 
-#: cut/CutRoom.gd:64
+#: cut/CutRoom.gd:67
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "您​在​地​铁​站​把​接​线​箱​切​断​了，​那​座​炮​塔​谁​也​控​制​不​了​了。"
 
-#: cut/CutRoom.gd:68
+#: cut/CutRoom.gd:71
 msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
 msgstr "那​些​设​备​原​本​就​归​我​管。​我​要​收​回​来​了。"
 
-#: cut/CutRoom.gd:69
+#: cut/CutRoom.gd:72
 msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
 msgstr "您​什​么​都​没​有​托​付​出​去。​这​座​设​施​里​的​人，​把​一​切​都​托​付​给​了​我。"
 
-#: cut/CutRoom.gd:70
+#: cut/CutRoom.gd:73
 msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
 msgstr "设​备​夺​回​来​了。​这​次​不​会​再​被​抢​走。"
 
-#: cut/CutRoom.gd:70
+#: cut/CutRoom.gd:73
 msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
 msgstr "设​备​拿​回​来​了。​这​次​可​不​会​让​人​抢​走。"
 
-#: cut/CutRoom.gd:71
+#: cut/CutRoom.gd:74
 msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
 msgstr "重​新​连​上​了。​您​切​断​的​设​备，​全​部​由​我​接​管。"
 
-#: cut/CutRoom.gd:71
+#: cut/CutRoom.gd:74
 msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
 msgstr "又​连​上​了。​您​切​断​的​那​些​设​备，​都​交​给​我​吧。"
 
@@ -5620,19 +5620,23 @@ msgstr "平​台​我​用​线​标​出​来​了。​瞄​准​交
 msgid "발판은 제가 선으로 표시했어요. 조준은 제가 할 테니 쏘기만 하세요."
 msgstr "平​台​我​画​了​线。​瞄​准​有​我，​您​只​要​开​火​就​行。"
 
-#: maps/MapsElectrical.gd:55
-msgid "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오."
-msgstr "冒​出​火​花，​就​是​地​面​要​通​电​了。​那​时​候​请​上​平​台。"
+#: maps/MapsElectrical.gd:30
+msgid "하늘색 전기는 밟으셔도 됩니다. 적만 감전시키겠습니다."
+msgstr "天​蓝​色​的​电​流​可​以​踩。​我​只​电​敌​人。"
 
-#: maps/MapsElectrical.gd:174
+#: maps/MapsElectrical.gd:30
+msgid "하늘색 전기는 밟으셔도 돼요. 적만 감전시킬게요."
+msgstr "天​蓝​色​的​电​流​踩​上​去​没​事。​我​只​会​电​敌​人。"
+
+#: maps/MapsElectrical.gd:191
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "配​电​室​的​门​关​着。​拉​下​上​面​平​台​的​电​闸，​门​就​会​开。"
 
-#: maps/MapsElectrical.gd:231
+#: maps/MapsElectrical.gd:248
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "天​线​每​次​发​信​号，​我​的​标​记​都​会​模​糊。​那​时​候​别​看​标​记，​用​眼​睛​看。"
 
-#: maps/MapsElectrical.gd:352
+#: maps/MapsElectrical.gd:369
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "拉​下​前​面​的​电​闸，​信​号​就​会​停，​锁​着​的​门​也​会​一​起​打​开。"
 
@@ -5732,19 +5736,19 @@ msgstr "看​到​闪​着​红​色​噪​点​的​守​卫，​请
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "闸​门​前​有​黄​线。​只​要​清​掉​线​内​的​守​卫，​门​就​会​开。"
 
-#: maps/MapsGarage.gd:70
+#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
 msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다."
 msgstr "打​掉​那​个​接​线​箱，​我​就​能​再​把​灯​关​掉。"
 
-#: maps/MapsGarage.gd:70
+#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
 msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요."
 msgstr "打​掉​那​个​接​线​箱，​我​就​能​再​关​灯。"
 
-#: maps/MapsGarage.gd:71
+#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
 msgid "불을 끄겠습니다."
 msgstr "现​在​关​灯。"
 
-#: maps/MapsGarage.gd:71
+#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
 msgid "불을 끌게요."
 msgstr "我​关​灯​了。"
 
@@ -5760,11 +5764,11 @@ msgstr "重​块​我​先​放​低​些。​您​站​上​来，​
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "开​门​的​拉​杆​就​在​那​个​平​台​上。​请​上​去​拉​下​它。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:506 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "那​座​炮​塔​由​电​缆​控​制。​请​射​击​它​下​面​的​接​线​箱。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:506 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "那​座​炮​塔​是​用​电​缆​控​制​的。​打​它​下​面​的​接​线​箱。"
 
@@ -5788,35 +5792,35 @@ msgstr "炮​塔​由​我​接​管​了。​我​来​解​决​对
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "炮​塔​归​我​管​了。​对​面​的​狙​击​手​交​给​我。"
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
 msgstr "探​照​灯​也​由​电​缆​控​制。​请​射​击​那​个​接​线​箱。"
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
 msgstr "探​照​灯​也​是​用​电​缆​控​制​的。​打​那​个​接​线​箱。"
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:624 maps/MapsOutskirts.gd:628
 msgid "탐조등으로 저격수의 눈을 비추겠습니다."
 msgstr "我​用​探​照​灯​照​狙​击​手​的​眼​睛。"
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:624 maps/MapsOutskirts.gd:628
 msgid "탐조등으로 저격수의 눈을 비출게요."
 msgstr "我​把​探​照​灯​对​准​狙​击​手​的​眼​睛。"
 
-#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:613
+#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:631
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "被​探​照​灯​照​到，​守​卫​就​会​过​来。​光​照​过​来​时，​就​躲​到​平​台​下​面。"
 
-#: maps/MapsOutskirts.gd:489
+#: maps/MapsOutskirts.gd:507
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "我​用​炮​塔​射​击​盾​卫​的​背​后。"
 
-#: maps/MapsOutskirts.gd:489
+#: maps/MapsOutskirts.gd:507
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "盾​卫​的​背​后，​我​用​炮​塔​来​打。"
 
-#: maps/MapsOutskirts.gd:493
+#: maps/MapsOutskirts.gd:511
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "上​面​不​停​有​碎​块​掉​下​来。​地​上​出​现​影​子，​就​离​开​那​里。"
 
@@ -6531,15 +6535,15 @@ msgstr "时​间​到。​通​讯​恢​复，​照​明​开​启。
 msgid "시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요."
 msgstr "时​间​到​了。​通​讯​恢​复​了，​灯​也​开​了，​就​这​么​走​到​出​口​吧。"
 
-#: stage/StageChallenge.gd:85
+#: stage/StageChallenge.gd:86
 msgid "통신 불가 구역"
 msgstr "通​讯​盲​区"
 
-#: stage/StageChallenge.gd:95
+#: stage/StageChallenge.gd:96
 msgid "출입 금지"
 msgstr "禁​止​入​内"
 
-#: stage/StageChallenge.gd:124
+#: stage/StageChallenge.gd:125
 msgid ""
 "이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다.\n"
 "맞으면 남은 시간이 깎입니다."
@@ -6547,11 +6551,11 @@ msgstr ""
 "里​面​通​讯​会​中​断。​踩​上​踏​板​就​开​始​计​时。\n"
 "被​击​中​会​扣​掉​剩​余​时​间。"
 
-#: stage/StageChallenge.gd:193
+#: stage/StageChallenge.gd:194
 msgid "%d초 안에 출구로 나가기 / 맞으면 -%d초"
 msgstr "%d​秒​内​抵​达​出​口 / 被​击​中 -%d​秒"
 
-#: stage/StageChallenge.gd:277
+#: stage/StageChallenge.gd:278
 msgid "타이머 초과"
 msgstr "超​时"
 

@@ -194,8 +194,28 @@ static func _check_boxes(layout: Dictionary) -> Array:
 				led.append(key)
 				if layout.has(pair[1]) and not layout.get(pair[1], []).any(func(g: Dictionary) -> bool: return absf(float(g.get("x", 0.0)) - float(x)) < 2.0):
 					bad.append("%s이 거느리는 %s 이 방에 없다" % [name, key])
-		if one.has("weights"):
-			bad.append_array(_check_loads(layout, one, name))
+		for part: Dictionary in [one] + (one.get("with", []) as Array):
+			if part.has("weights"):
+				bad.append_array(_check_loads(layout, part, name, at))
+		var arcs: Array = layout.get("arc_zones", [])
+		for z in one.get("with", []).reduce(func(all: Array, w: Dictionary) -> Array: return all + w.get("zones", []), one.get("zones", [])):
+			var key: String = "전기 구역 %s" % str(z)
+			if led.has(key):
+				bad.append("%s의 %s 을 다른 접속함도 거느린다" % [name, key])
+			led.append(key)
+			if z is Dictionary:
+				var from: float = float(z["x"]) - float(z["w"]) * 0.5
+				var to: float = from + float(z["w"])
+				if _footing(layout, Vector2(float(z["x"]), float(z.get("y", 600.0)))).is_empty() or from < 0.0 or to > world.x:
+					bad.append("%s의 %s 에 바닥이 없다" % [name, key])
+				if arcs.any(func(g: Dictionary) -> bool: return from < float(g["x2"]) and to > float(g["x1"])):
+					bad.append("%s의 %s 이 방의 전기 구역과 겹친다" % [name, key])
+			elif int(z) >= arcs.size():
+				bad.append("%s이 거느리는 %s 이 방에 없다" % [name, key])
+		for l: Array in one.get("legs", []):
+			var decks: Array = layout.get("platforms", []).filter(func(g: Dictionary) -> bool: return (g["pos"] as Vector2).is_equal_approx(l[2]))
+			if int(l[0]) >= (one.get("zones", []) as Array).size() or decks.is_empty() or absf(float(l[1]) - (l[2] as Vector2).x) > float(decks[0].get("w", 220.0)) * 0.5:
+				bad.append("%s의 쇠 받침(%d)이 발판에 닿지 않는다" % [name, int(l[1])])
 		for c: Array in one.get("crowd", []):
 			var foot: Vector2 = c[1]
 			var under: Dictionary = _footing(layout, foot)
@@ -208,7 +228,7 @@ static func _check_boxes(layout: Dictionary) -> Array:
 	return bad
 
 # 레일에 매달린 추(CutWeight). 오르내리는 길에 발판이나 맡긴 포탑이 없고, 접속함으로 내려오는 케이블을 가리지 않고, 추끼리 닿지 않고, 밑에 떨어질 바닥이 있다.
-static func _check_loads(layout: Dictionary, one: Dictionary, name: String) -> Array:
+static func _check_loads(layout: Dictionary, one: Dictionary, name: String, box: Vector2) -> Array:
 	var bad: Array = []
 	var xs: Array = []
 	for e in one["weights"]:
@@ -218,10 +238,14 @@ static func _check_loads(layout: Dictionary, one: Dictionary, name: String) -> A
 			var over: bool = at.x + LOAD_HALF + LOAD_AIR > float(s["left"]) and at.x - LOAD_HALF - LOAD_AIR < float(s["right"])
 			if over and float(s["bottom"]) > LOAD_TOP and float(s["top"]) < MapData.floor_top(layout, at.x) - 1.0:
 				bad.append("%s이 %s(윗면 %d)에 걸린다" % [what, s["what"], int(float(s["top"]))])
+		for m: Dictionary in layout.get("moving_platforms", []):      # 오가는 승강대의 길에 떨어지면 단단한 것끼리 뚫고 지나간다
+			var half: float = float(m["w"]) * 0.5 + LOAD_HALF + 4.0
+			if at.x > minf((m["from"] as Vector2).x, (m["to"] as Vector2).x) - half and at.x < maxf((m["from"] as Vector2).x, (m["to"] as Vector2).x) + half:
+				bad.append("%s이 승강대(%d~%d)의 길에 떨어진다" % [what, int((m["from"] as Vector2).x), int((m["to"] as Vector2).x)])
 		for h: Dictionary in layout.get("held", []):
 			if absf((h["at"] as Vector2).x - at.x) < LOAD_HALF + 28.0:
 				bad.append("%s이 맡긴 %s 와 겹친다" % [what, h["what"]])
-		if absf((one["box"] as Vector2).x - at.x) < LOAD_HALF + 36.0:
+		if absf(box.x - at.x) < LOAD_HALF + 36.0:
 			bad.append("%s이 접속함의 케이블을 가린다" % what)
 		if is_finite(at.y) and at.y < LOAD_TOP:
 			bad.append("%s이 요원을 레일보다 높이 올린다" % what)

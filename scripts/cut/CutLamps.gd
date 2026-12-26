@@ -6,6 +6,7 @@ extends Node2D
 # 빠진 끝으로 들어가 등까지 가고, 그때부터 조명은 VEIL 의 것이다.
 #
 #   켜져 있던 등은 한꺼번에 번쩍이고 꺼진다. 밑에 있던 경비는 눈을 가리고 섰다가, 요원을 마지막으로 본 자리를 뒤지러 간다.
+#   방의 자료에 "glare" 가 있으면, 불이 켜져 있지 않을 때 끊어도 눈앞에 매달린 등이 하나하나 번쩍이고 꺼져 그 밑의 경비가 눈을 가린다(_glare).
 #   그 뒤로 방이 끝날 때까지, 요원에게 덤비는 경비가 있으면 그 머리 위의 등이 한 번 번쩍여 눈을 가린다(_guard).
 #   다시 들켜도 불은 켜지지 않고 증원도 오지 않는다. 총소리와 총구의 불빛은 그대로 경비를 부른다.
 #
@@ -16,6 +17,7 @@ const CALLED: float = 0.75               # 무전이 끝나기 직전에 보랏�
 const BLIND: float = 1.7                 # 등이 번쩍이고 꺼진 다음 경비가 눈을 가리고 서 있는 시간
 const APART: float = 300.0               # 한꺼번에 번쩍이는 천장의 등 사이
 const BURST: Color = Color(0.80, 0.96, 1.0)
+const GLARE_SIDE: float = 30.0           # 매달린 등이 번쩍일 때 빛의 가장자리 밖으로 이만큼까지 눈이 부시다
 const GUARD_NEAR: float = 420.0          # 요원에게서 이만큼 안에 들어와 덤비는 경비의 머리 위에서 번쩍인다
 const GUARD_STUN: float = 1.5
 const GUARD_REST: float = 3.0            # 한 번 번쩍인 등이 다시 달아오르기까지. 늘 눈을 가려 주면 숨을 까닭이 없다
@@ -27,6 +29,7 @@ var cable: CutCable = null
 var ours: bool = false
 var hum: float = 0.0                     # VEIL 의 빛이 몰려 흐르는 정도(0~1)
 var _seen: bool = false                  # 이어받는 순간 눈앞에서 꺼진 등이 있었는가
+var _glares: bool = false
 var _lesson: String = ""                 # 접속함을 쏘라는 말의 이름
 var _rest: float = 0.0
 
@@ -37,6 +40,7 @@ static func place(s: CutStage, one: Dictionary) -> CutLamps:
 	g.night = s.host.night
 	g.position = one["at"]
 	g._lesson = str((one.get("hint", [""]) as Array)[0])
+	g._glares = bool(one.get("glare", false))
 	g.cable = CutCable.out(one)
 	s.host.add_child(g.cable)
 	g.box = CutBox.of(one["box"])
@@ -108,11 +112,28 @@ func wake() -> void:
 	ours = true
 	hum = 1.0
 	var blaze: bool = night.alarm.on
+	var lit: Array = night.lamps.filter(func(l: NightLamp) -> bool: return l.lit)
 	_seen = night.take_lights()
 	SfxPlayer.play_at("light_clunk", global_position)
 	FxLight.flash(global_position, CutCable.CYAN, 2.2, 260.0, 0.4, 60.0, 5.0)
 	if blaze:
 		_burst()
+	elif _glares:
+		for l: NightLamp in lit:
+			_glare(l)
+
+# 매달린 등 하나가 번쩍이고 꺼진다. 그 밑의 경비는 눈을 가리고 서고, 방패병은 방패를 내린다. 이제 그 등은 요원을 드러내지 않는다.
+func _glare(l: NightLamp) -> void:
+	if not stage.host.subtitles._in_view(l.global_position):
+		return
+	FxLight.flash(l.global_position, BURST, 6.0, 420.0, 0.5, 130.0, 7.0)
+	for e in night.living():
+		if e.behavior.flies or absf(e.global_position.x - l.global_position.x) > l.reach + GLARE_SIDE or absf(e.global_position.y - l.foot) > 40.0:
+			continue
+		if e.behavior is ShieldBehavior:
+			(e.behavior as ShieldBehavior).lower(BLIND)
+		else:
+			e.dazzle(BLIND, e.global_position.x + float(e.dir))
 
 # 켜져 있던 등이 한꺼번에 번쩍이고 꺼진다. 어둠에 눈이 익은 요원과 달리, 밝은 데서 달려오던 경비는 아무것도 보지 못한다.
 func _burst() -> void:

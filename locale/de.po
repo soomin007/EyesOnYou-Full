@@ -2047,7 +2047,7 @@ msgid "큰 신호는 저 위에 매달린 장비에서 나옵니다. 아직 안 
 msgstr "Das große Signal kommt von der Maschine, die dort oben hängt. Noch bewegt sie sich nicht. Allerdings steht ihr Name schon in meinem Protokoll."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:267 stage/StageChallenge.gd:194
+#: RouteData.gd:267 stage/StageChallenge.gd:195
 msgid "블랙아웃 런"
 msgstr "Blackout-Lauf"
 
@@ -5448,43 +5448,43 @@ msgstr "In Ordnung. Von den Geschütztürmen und Zügen lasse ich die Finger."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "Auch ich habe mit einem einzigen Zug angefangen."
 
-#: cut/CutRoom.gd:63
+#: cut/CutRoom.gd:66
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "Wie an der Station übergeben, steuere ich diesen Geschützturm. Ich gebe Ihnen Deckung."
 
-#: cut/CutRoom.gd:63
+#: cut/CutRoom.gd:66
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "Sie haben ihn mir an der Station überlassen, also übernehme ich diesen Geschützturm. Ich gebe Ihnen Deckung."
 
-#: cut/CutRoom.gd:64
+#: cut/CutRoom.gd:67
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "Sie haben den Anschlusskasten an der Station gekappt, also kann niemand diesen Geschützturm steuern."
 
-#: cut/CutRoom.gd:64
+#: cut/CutRoom.gd:67
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "Sie haben den Kasten an der Station gekappt, jetzt steuert diesen Geschützturm niemand mehr."
 
-#: cut/CutRoom.gd:68
+#: cut/CutRoom.gd:71
 msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
 msgstr "Diese Geräte waren ursprünglich meine Aufgabe. Ich nehme sie zurück."
 
-#: cut/CutRoom.gd:69
+#: cut/CutRoom.gd:72
 msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
 msgstr "Sie haben also nichts anvertraut. Die Menschen dieser Anlage haben mir alles anvertraut."
 
-#: cut/CutRoom.gd:70
+#: cut/CutRoom.gd:73
 msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
 msgstr "Ich habe die Geräte zurück. Diesmal lasse ich sie mir nicht nehmen."
 
-#: cut/CutRoom.gd:70
+#: cut/CutRoom.gd:73
 msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
 msgstr "Die Geräte gehören wieder mir. Diesmal gebe ich sie nicht her."
 
-#: cut/CutRoom.gd:71
+#: cut/CutRoom.gd:74
 msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
 msgstr "Die Verbindung steht wieder. Ich übernehme alle Geräte, die Sie getrennt haben."
 
-#: cut/CutRoom.gd:71
+#: cut/CutRoom.gd:74
 msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
 msgstr "Ich bin wieder da. Alles, was Sie getrennt haben, übernehme ich."
 
@@ -5620,19 +5620,23 @@ msgstr "Die Plattformen habe ich mit Linien markiert. Das Zielen übernehme ich,
 msgid "발판은 제가 선으로 표시했어요. 조준은 제가 할 테니 쏘기만 하세요."
 msgstr "Wo die Plattformen sind, habe ich Linien gezogen. Ich ziele, Sie müssen nur schießen."
 
-#: maps/MapsElectrical.gd:55
-msgid "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오."
-msgstr "Sprühen Funken, steht gleich der Boden unter Strom. Gehen Sie dann auf eine Plattform."
+#: maps/MapsElectrical.gd:30
+msgid "하늘색 전기는 밟으셔도 됩니다. 적만 감전시키겠습니다."
+msgstr "Auf den hellblauen Strom können Sie treten. Ich treffe damit nur die Gegner."
 
-#: maps/MapsElectrical.gd:174
+#: maps/MapsElectrical.gd:30
+msgid "하늘색 전기는 밟으셔도 돼요. 적만 감전시킬게요."
+msgstr "Der hellblaue Strom tut Ihnen nichts. Den Schlag bekommen nur die anderen."
+
+#: maps/MapsElectrical.gd:191
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "Die Tür zum Schaltraum ist zu. Legen Sie den Schalter auf der oberen Plattform um, dann geht sie auf."
 
-#: maps/MapsElectrical.gd:231
+#: maps/MapsElectrical.gd:248
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "Sendet die Antenne, verschwimmen meine Markierungen. Verlassen Sie sich dann auf Ihre Augen."
 
-#: maps/MapsElectrical.gd:352
+#: maps/MapsElectrical.gd:369
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "Legen Sie den Schalter dort vorn um. Das stoppt den Sender und öffnet auch die verriegelte Tür."
 
@@ -5732,19 +5736,19 @@ msgstr "Vorsicht bei Wachen, die rot flimmern. Die sind nicht, was sie scheinen.
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "Vor dem Tor sind gelbe Linien. Schalten Sie nur die Wachen dazwischen aus, dann geht es auf."
 
-#: maps/MapsGarage.gd:70
+#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
 msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다."
 msgstr "Wenn Sie auf den Kasten schießen, kann ich das Licht wieder ausschalten."
 
-#: maps/MapsGarage.gd:70
+#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
 msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요."
 msgstr "Schießen Sie auf den Kasten, dann mache ich das Licht wieder aus."
 
-#: maps/MapsGarage.gd:71
+#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
 msgid "불을 끄겠습니다."
 msgstr "Ich schalte das Licht aus."
 
-#: maps/MapsGarage.gd:71
+#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
 msgid "불을 끌게요."
 msgstr "Ich mache das Licht aus."
 
@@ -5760,11 +5764,11 @@ msgstr "Ich lasse die Gewichte unten. Steigen Sie auf eines, dann bringe ich Sie
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "Der Hebel für die Tür ist dort auf der Plattform. Steigen Sie hinauf und legen Sie ihn um."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:506 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "Der Geschützturm wird über ein Kabel gesteuert. Schießen Sie auf den Anschlusskasten darunter."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:506 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "Der Geschützturm hängt an einem Kabel. Schießen Sie auf den Kasten darunter."
 
@@ -5788,35 +5792,35 @@ msgstr "Ich habe den Geschützturm übernommen. Den Scharfschützen gegenüber s
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "Der Geschützturm hört jetzt auf mich. Um den Scharfschützen drüben kümmere ich mich."
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
 msgstr "Auch der Suchscheinwerfer hängt an einem Kabel. Schießen Sie auf den Kasten dort."
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
 msgstr "Der Suchscheinwerfer läuft auch über Kabel. Schießen Sie auf den Kasten da."
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:624 maps/MapsOutskirts.gd:628
 msgid "탐조등으로 저격수의 눈을 비추겠습니다."
 msgstr "Ich blende den Scharfschützen mit dem Suchscheinwerfer."
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:624 maps/MapsOutskirts.gd:628
 msgid "탐조등으로 저격수의 눈을 비출게요."
 msgstr "Ich leuchte dem Scharfschützen direkt in die Augen."
 
-#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:613
+#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:631
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "Erwischt Sie das Suchlicht, kommen Wachen. Kommt das Licht, gehen Sie unter eine Plattform."
 
-#: maps/MapsOutskirts.gd:489
+#: maps/MapsOutskirts.gd:507
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "Ich schieße den Schildwachen mit dem Geschützturm in den Rücken."
 
-#: maps/MapsOutskirts.gd:489
+#: maps/MapsOutskirts.gd:507
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "Die Schildwachen erwische ich mit dem Turm von hinten."
 
-#: maps/MapsOutskirts.gd:493
+#: maps/MapsOutskirts.gd:511
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Von oben fallen ständig Trümmer. Sehen Sie am Boden einen Schatten, gehen Sie dort weg."
 
@@ -6531,15 +6535,15 @@ msgstr "Die Zeit ist um. Verbindung steht wieder, Licht geht an. Gehen Sie einfa
 msgid "시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요."
 msgstr "Die Zeit ist um. Ich bin wieder da und das Licht ist an, also einfach weiter bis zum Ausgang."
 
-#: stage/StageChallenge.gd:85
+#: stage/StageChallenge.gd:86
 msgid "통신 불가 구역"
 msgstr "FUNKLOCH"
 
-#: stage/StageChallenge.gd:95
+#: stage/StageChallenge.gd:96
 msgid "출입 금지"
 msgstr "GESPERRT"
 
-#: stage/StageChallenge.gd:124
+#: stage/StageChallenge.gd:125
 msgid ""
 "이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다.\n"
 "맞으면 남은 시간이 깎입니다."
@@ -6547,11 +6551,11 @@ msgstr ""
 "Dort drinnen reißt die Verbindung ab. Sobald Sie auf die Bodenplatte treten, läuft die Zeit.\n"
 "Jeder Treffer kostet Sie Sekunden."
 
-#: stage/StageChallenge.gd:193
+#: stage/StageChallenge.gd:194
 msgid "%d초 안에 출구로 나가기 / 맞으면 -%d초"
 msgstr "In %d Sekunden zum Ausgang / Jeder Treffer kostet %d Sekunden"
 
-#: stage/StageChallenge.gd:277
+#: stage/StageChallenge.gd:278
 msgid "타이머 초과"
 msgstr "Zeit abgelaufen"
 

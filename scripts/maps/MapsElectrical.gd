@@ -14,7 +14,7 @@ extends RefCounted
 static func _substation() -> Dictionary:
 	return {"segments": [_substation_switchyard(), _substation_yard(), _substation_control()]}
 
-# 방1 · 인입 개폐소. 아크 2기 엇갈림 · "불꽃 튀면 비켜선다"를 배우는 곳.
+# 방1, 인입 개폐소. 접속함 하나가 전기 구역 둘을 거느린다. 케이블을 끊으면 바닥의 전기가 우리 편이 된다는 것을 여기서 배운다.
 static func _substation_switchyard() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -23,6 +23,13 @@ static func _substation_switchyard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		# 끊고 나면 하나는 하늘빛 구역 위로, 하나는 그 너머로 줄을 타고 내려온다. 적이 밟으면 흐른다는 것을 이때 본다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(840, 560), "zones": [0, 1],
+				"won": ["cut_spark", "하늘색 전기는 밟으셔도 됩니다. 적만 감전시키겠습니다.", "하늘색 전기는 밟으셔도 돼요. 적만 감전시킬게요.", 2.6],
+				"crowd": [["patrol", Vector2(1110, 600), {"face": -1}, 1.2], ["patrol", Vector2(1230, 600), {"face": -1}, 1.9]]},
+		],
 		"platforms": [
 			{"pos": Vector2(700, 460),  "w": 200.0},
 			{"pos": Vector2(1350, 450), "w": 180.0},
@@ -32,18 +39,20 @@ static func _substation_switchyard() -> Dictionary:
 			{"x1": 950.0,  "x2": 1150.0, "phase": 0.0},
 			{"x1": 1650.0, "x2": 1850.0, "phase": 0.5},
 		],
-		# 묻는 것: 저쪽은 방전 위에 서 있다. 내려갈 것인가. 경비와 방패병이 방전 구간을 밟고 서서 기다린다(절연 몸체라 멀쩡하다).
-		# 아크2(1650~1850)에서 방전의 박자, 저격수의 사선, 방패병이 겹친다(압력 파일럿 2026-08-21 구도 유지).
+		# 묻는 것: 전기가 흐르는 바닥을 뛰어넘을 것인가, 빼앗아서 쓸 것인가. 경비는 저마다 구역의 가장자리에 서 있다. 옛 VEIL 의 전기에는 저희도 감전되므로 한가운데에는 서지 않는다.
+		# 둘째 구역의 방패병은 앞에서 쏘아도 막지만, 전기에 닿으면 방패를 떨어뜨린다.
 		# 저격수는 발판의 왼쪽 끝에 세운다. 가운데(2000)에 있으면 방패병을 멀리서 상대하는 자리(1360)에 사거리(600)가 닿지 않는다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(700, 438), "face": 1},
-				{"pos": Vector2(1050, 600), "face": -1, "post": true},   # 아크1 위
-				{"pos": Vector2(1350, 428), "face": -1},
+				{"pos": Vector2(725, 438), "face": -1, "post": true},
+				{"pos": Vector2(925, 600), "face": 1, "post": true},
+				{"pos": Vector2(1180, 600), "face": -1, "post": true},
+				{"pos": Vector2(1350, 428), "face": -1, "post": true},
+				{"pos": Vector2(1615, 600), "face": -1, "post": true},
 				{"pos": Vector2(2250, 600), "face": -1},
 			],
 			"sniper": [Vector2(1920, 428)],
-			"shield": [{"pos": Vector2(1750, 600), "face": -1}],          # 아크2 위
+			"shield": [{"pos": Vector2(1885, 600), "face": -1}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1410, 420.0)],   # 발판 위 경비의 등 뒤
@@ -51,12 +60,9 @@ static func _substation_switchyard() -> Dictionary:
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
-		"route_lines": [
-			{"x": 320.0, "about": "arc", "who": "veil", "text": "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오.", "dur": 3.8, "topic": "arc"},
-		],
 	}
 
-# 방2 · 변압기 마당(원형 계승). 아크 + 저격 + 드론 · 이 맵의 본 손맛.
+# 방2, 변압기 마당. 접속함 둘이 구역을 둘씩 거느리고, 구역마다 저격수의 둥지로 올라가는 쇠 받침이 하나씩 물려 있다.
 static func _substation_yard() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -65,6 +71,15 @@ static func _substation_yard() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		# 접속함은 둘 다 변압기 발판과 같은 높이에 있다. 발판에 올라서거나 두 번 뛰어서 쏜다. 그 자리는 저격수가 보는 자리이기도 하다.
+		# 이어받은 전기가 받침을 타고 올라 그 저격수를 친다. 마지막 저격수(3020)에게는 받침이 없다. 그와 방패병은 요원의 몫이다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(1130, 407), "zones": [{"x": 850.0, "w": 150.0}, 0], "legs": [[1, 1436.0, Vector2(1520, 460)]],
+				"crowd": [["patrol", Vector2(1395, 600), {"face": -1}, 1.6], ["patrol", Vector2(1710, 600), {"face": -1}, 3.4]]},
+			{"what": "spark", "box": Vector2(1860, 417), "zones": [1, {"x": 2770.0, "w": 170.0}], "legs": [[0, 2436.0, Vector2(2520, 460)]],
+				"crowd": [["patrol", Vector2(2188, 600), {"face": -1}, 1.8]]},
+		],
 		"platforms": [
 			# 변압기 뱅크 + 아크 상공 우회 2층(레벨 디자인 수칙 3·6 · 등간격 해체, 2026-08-17).
 			{"pos": Vector2(620, 460),  "w": 200.0},   # 기
@@ -76,19 +91,21 @@ static func _substation_yard() -> Dictionary:
 			{"pos": Vector2(2520, 460), "w": 200.0},
 			{"pos": Vector2(3020, 470), "w": 200.0},   # 결
 		],
-		# 묻는 것: 조준선과 방전 사이 어디에서 멈출 것인가. 교전 구역은 셋이다.
-		#   아크1(1210~1400): 방전 위의 경비, 상공 우회 발판 위의 드론, 저격수 1520의 사선이 한 구간에 겹친다.
-		#   아크2(2160~2400): 변압기 위 유탄병이 선 자리를 흔들고, 드론과 저격수 2520이 상공 발판을 노린다.
-		#   골 앞: 저격수 3020 아래를 방패병이 막는다(후반이 비어 쉽다는 피드백 2026-08-10).
+		# 묻는 것: 저격수의 조준선 속으로 올라가 접속함을 쏠 것인가. 구역은 넷이고 경비는 저마다 그 가장자리에 서 있다.
+		#   앞의 접속함(1130): 첫 구역 너머의 경비, 아크1 양쪽의 경비 둘, 둥지의 저격수 1520. 상공 우회 발판 위의 드론은 전기가 닿지 않는다.
+		#   뒤의 접속함(1860): 변압기 위의 유탄병이 쏠 자리를 흔든다. 아크2 너머의 경비와 저격수 2520, 그다음 구역의 경비.
+		#   골 앞: 저격수 3020 아래를 방패병이 막는다. 물러서면 방패병이 마지막 구역(2685~2855)을 밟고 따라온다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(880, 600), "face": 1},
-				{"pos": Vector2(1300, 600), "range": 80.0},
-				Vector2(2280, 600), Vector2(2800, 600),
+				{"pos": Vector2(965, 600), "face": -1, "post": true},
+				{"pos": Vector2(1180, 600), "face": -1, "post": true},
+				{"pos": Vector2(1440, 600), "face": -1, "post": true},
+				{"pos": Vector2(2440, 600), "face": -1, "post": true},
+				{"pos": Vector2(2890, 600), "face": -1, "post": true},
 			],
 			"sniper": [Vector2(1520, 428), Vector2(2520, 428), Vector2(3020, 438)],
 			"drone":  [Vector2(1300, 230), Vector2(2280, 235)],
-			"grenadier": [{"pos": Vector2(2080, 418), "face": -1, "post": true}],
+			"grenadier": [{"pos": Vector2(2020, 418), "face": -1, "post": true}],
 			"shield": [{"pos": Vector2(3250, 600), "face": -1}],
 		},
 		"rewards": {
@@ -97,19 +114,14 @@ static func _substation_yard() -> Dictionary:
 			"hp_pickups": [Vector2(1520, 430.0)],
 		},
 		"spikes": [],
-		# 시그니처 · 감전 아크(§5 확산 4호, 2026-08-17): 노출 지면 구간이 주기 통전.
-		# 회피 = 변압기 발판 위(수평 위협이라 위가 답 · 증기와 역방향). 순찰병이 방전 위를
-		# 태연히 걷는 게 절연 캐논의 실연(환경 내성 = 방수와 같은 결).
 		"arc_zones": [
 			{"x1": 1210.0, "x2": 1400.0, "phase": 0.0},
 			{"x1": 2160.0, "x2": 2400.0, "phase": 0.5},
 		],
-		"route_lines": [
-		],
 	}
 
-# 방3 · 배전 제어실. 아크 3구간 밀집을 뚫고 차단기 레버를 내려야 격벽이 열린다(절정).
-# 레버 y = 발판 top(440) - 22 · 상공 드론 초기 배치 금지(레버 소프트락 규칙).
+# 방3, 배전 제어실. 전기 구역 셋을 지나 차단기의 레버를 내려야 문이 열린다(절정).
+# 레버의 y 는 발판의 윗면에서 22 위이고, 그 위에는 드론을 처음부터 두지 않는다(레버 소프트락 규칙).
 static func _substation_control() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -120,6 +132,11 @@ static func _substation_control() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		# 레버가 곧 이 방의 전기다. 당기면 방전이 멎고 불이 모두 꺼지면서, 전기로 잠겨 있던 문이 열린다(scripts/stage/StageDark.gd).
 		# 문의 전선은 레버가 아니라 천장에서 내려온 케이블 묶음에서 갈라져 나온다.
+		"devices": ["link"],
+		# 케이블을 끊어 두었으면 차단기를 내린 뒤에도 구역 셋은 VEIL 의 것이라 하늘빛으로 남는다. 차단기를 살피러 오는 경비가 둘째 구역을 건너다 감전된다.
+		# 끊지 않았으면 차단기를 내리는 순간 전기도 함께 죽는다.
+		"boxes": [{"what": "spark", "box": Vector2(840, 560), "zones": [0, 1, 2],
+			"crowd": [["patrol", Vector2(740, 600), {"face": -1}, 1.4], ["patrol", Vector2(1010, 600), {"face": -1}, 2.2]]}],
 		"mid_gate": {"x": 2440.0, "mode": "lever", "lever": Vector2(1150.0, 428.0), "own_hint": true, "wire": [Vector2(2296.0, 372.0), Vector2(2400.0, 372.0)]},
 		"lights": "lever",
 		"platforms": [
@@ -139,7 +156,7 @@ static func _substation_control() -> Dictionary:
 		"enemies": {
 			"patrol": [
 				Vector2(950, 600),
-				{"pos": Vector2(1440, 600), "face": -1, "post": true},   # 아크2 위
+				{"pos": Vector2(1590, 600), "face": -1, "post": true},   # 둘째 구역의 가장자리. 차단기를 살피러 올 때 그 구역을 건넌다
 				{"pos": Vector2(1960, 600), "face": 1},
 				{"pos": Vector2(2250, 600), "face": -1},
 			],

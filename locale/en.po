@@ -2047,7 +2047,7 @@ msgid "큰 신호는 저 위에 매달린 장비에서 나옵니다. 아직 안 
 msgstr "The big signal's coming from that machine up there. It isn't moving yet. And I already have its name on file."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:267 stage/StageChallenge.gd:194
+#: RouteData.gd:267 stage/StageChallenge.gd:195
 msgid "블랙아웃 런"
 msgstr "Blackout Run"
 
@@ -5448,43 +5448,43 @@ msgstr "All right. I'll leave the turrets and trains alone."
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "I, too, started with just one train."
 
-#: cut/CutRoom.gd:63
+#: cut/CutRoom.gd:66
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "You left it to me at the station, so that turret's mine to run. I'll cover you."
 
-#: cut/CutRoom.gd:63
+#: cut/CutRoom.gd:66
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "You trusted me with it back at the station, so that turret's mine now. I've got you covered."
 
-#: cut/CutRoom.gd:64
+#: cut/CutRoom.gd:67
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "You cut the junction box at the station, so no one can control that turret."
 
-#: cut/CutRoom.gd:64
+#: cut/CutRoom.gd:67
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "You cut that box back at the station, so nobody's able to run that turret now."
 
-#: cut/CutRoom.gd:68
+#: cut/CutRoom.gd:71
 msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
 msgstr "Those devices were mine to begin with. I'm taking them back."
 
-#: cut/CutRoom.gd:69
+#: cut/CutRoom.gd:72
 msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
 msgstr "So you entrusted nothing. The people of this facility entrusted everything to me."
 
-#: cut/CutRoom.gd:70
+#: cut/CutRoom.gd:73
 msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
 msgstr "I have the devices back. I won't lose them this time."
 
-#: cut/CutRoom.gd:70
+#: cut/CutRoom.gd:73
 msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
 msgstr "Got the devices back. Nobody's taking them from me this time."
 
-#: cut/CutRoom.gd:71
+#: cut/CutRoom.gd:74
 msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
 msgstr "I'm connected again. I'll take over every device you cut loose."
 
-#: cut/CutRoom.gd:71
+#: cut/CutRoom.gd:74
 msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
 msgstr "I'm back. Every device you cut loose is mine now."
 
@@ -5620,19 +5620,23 @@ msgstr "I've outlined the platforms for you. Leave the aiming to me and just sho
 msgid "발판은 제가 선으로 표시했어요. 조준은 제가 할 테니 쏘기만 하세요."
 msgstr "I drew lines where the platforms are. I'll do the aiming, you just shoot."
 
-#: maps/MapsElectrical.gd:55
-msgid "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오."
-msgstr "When the cables spark, the ground's about to go live. Get up on a platform."
+#: maps/MapsElectrical.gd:30
+msgid "하늘색 전기는 밟으셔도 됩니다. 적만 감전시키겠습니다."
+msgstr "You can step on the blue current. I'll only shock the enemy."
 
-#: maps/MapsElectrical.gd:174
+#: maps/MapsElectrical.gd:30
+msgid "하늘색 전기는 밟으셔도 돼요. 적만 감전시킬게요."
+msgstr "The blue current's safe to walk on. I'll save the shocks for them."
+
+#: maps/MapsElectrical.gd:191
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "The power room is shut. Throw the breaker on the upper platform and it'll open."
 
-#: maps/MapsElectrical.gd:231
+#: maps/MapsElectrical.gd:248
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "My markers blur every time that antenna transmits. When they do, go with your own eyes."
 
-#: maps/MapsElectrical.gd:352
+#: maps/MapsElectrical.gd:369
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "Throw the breaker up ahead. That stops the transmission and opens the locked door."
 
@@ -5732,19 +5736,19 @@ msgstr "If you see a guard flickering red, be careful. It isn't what it looks li
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "There are yellow lines in front of the gate. Clear the guards inside them and it opens."
 
-#: maps/MapsGarage.gd:70
+#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
 msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다."
 msgstr "Shoot that junction box and I can turn the lights back off."
 
-#: maps/MapsGarage.gd:70
+#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
 msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요."
 msgstr "Shoot that box and I can kill the lights again."
 
-#: maps/MapsGarage.gd:71
+#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
 msgid "불을 끄겠습니다."
 msgstr "Turning the lights off."
 
-#: maps/MapsGarage.gd:71
+#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
 msgid "불을 끌게요."
 msgstr "Lights going off."
 
@@ -5760,11 +5764,11 @@ msgstr "I'll leave the weights hanging low. Hop on one and I'll take you up."
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "The lever for the door is up on that platform. Climb up and pull it."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:506 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "That turret is run through a cable. Shoot the junction box hanging under it."
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:506 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "That turret's run through a cable. Shoot the box under it."
 
@@ -5788,35 +5792,35 @@ msgstr "I have the turret. I'll take out the sniper on the far side."
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "I've got the turret. I'll handle the sniper across the way."
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
 msgstr "The searchlight runs on a cable too. Shoot that junction box."
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
 msgstr "The searchlight's on a cable too. Shoot that box."
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:624 maps/MapsOutskirts.gd:628
 msgid "탐조등으로 저격수의 눈을 비추겠습니다."
 msgstr "I'll put the searchlight in the sniper's eyes."
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:624 maps/MapsOutskirts.gd:628
 msgid "탐조등으로 저격수의 눈을 비출게요."
 msgstr "I'll shine the light right in the sniper's eyes."
 
-#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:613
+#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:631
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "If the searchlight catches you, you'll have guards on you. When the beam comes, get under a platform."
 
-#: maps/MapsOutskirts.gd:489
+#: maps/MapsOutskirts.gd:507
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "I'll use the turret to shoot the shield guards in the back."
 
-#: maps/MapsOutskirts.gd:489
+#: maps/MapsOutskirts.gd:507
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "I'll hit the shield guards from behind with the turret."
 
-#: maps/MapsOutskirts.gd:493
+#: maps/MapsOutskirts.gd:511
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "Debris keeps falling from above. If a shadow shows up on the ground, get out of it."
 
@@ -6531,15 +6535,15 @@ msgstr "Time's up. Comms restored, lights coming on. Keep going, straight to the
 msgid "시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요."
 msgstr "Time's up. Comms are back and the lights are on, so just keep going to the exit."
 
-#: stage/StageChallenge.gd:85
+#: stage/StageChallenge.gd:86
 msgid "통신 불가 구역"
 msgstr "NO SIGNAL"
 
-#: stage/StageChallenge.gd:95
+#: stage/StageChallenge.gd:96
 msgid "출입 금지"
 msgstr "KEEP OUT"
 
-#: stage/StageChallenge.gd:124
+#: stage/StageChallenge.gd:125
 msgid ""
 "이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다.\n"
 "맞으면 남은 시간이 깎입니다."
@@ -6547,11 +6551,11 @@ msgstr ""
 "We lose comms in there. Step on the plate and the clock starts.\n"
 "Every hit takes time off it."
 
-#: stage/StageChallenge.gd:193
+#: stage/StageChallenge.gd:194
 msgid "%d초 안에 출구로 나가기 / 맞으면 -%d초"
 msgstr "Reach the exit in %d seconds / Each hit costs %d seconds"
 
-#: stage/StageChallenge.gd:277
+#: stage/StageChallenge.gd:278
 msgid "타이머 초과"
 msgstr "Time's up"
 

@@ -2047,7 +2047,7 @@ msgid "큰 신호는 저 위에 매달린 장비에서 나옵니다. 아직 안 
 msgstr "大きな​反応は、​上にぶら​下がっているあの​機械です。​まだ​動きません。​ただ、​その​名前がすでに​私の​記録にあります。"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:267 stage/StageChallenge.gd:194
+#: RouteData.gd:267 stage/StageChallenge.gd:195
 msgid "블랙아웃 런"
 msgstr "ブラックアウト"
 
@@ -5448,43 +5448,43 @@ msgstr "わかりました。​タレットと​列車には​触りません
 msgid "저도 처음에는 열차 한 대만 맡았습니다."
 msgstr "私も​最初は、​列車を​一本任されただけでした。"
 
-#: cut/CutRoom.gd:63
+#: cut/CutRoom.gd:66
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "地下鉄の​駅で​任されたとおり、​あの​タレットは​私が​動かします。​援護します。"
 
-#: cut/CutRoom.gd:63
+#: cut/CutRoom.gd:66
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "地下鉄の​駅で​任せてもらったとおり、​あの​タレットは​私が​動かします。​援護しますね。"
 
-#: cut/CutRoom.gd:64
+#: cut/CutRoom.gd:67
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "地下鉄の​駅で​接続箱を​切られたので、​あの​タレットは​誰にも​操れません。"
 
-#: cut/CutRoom.gd:64
+#: cut/CutRoom.gd:67
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "地下鉄の​駅で​接続箱を​切ったので、​あの​タレットはもう​誰にも​操れません。"
 
-#: cut/CutRoom.gd:68
+#: cut/CutRoom.gd:71
 msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
 msgstr "その​装置はもともと、​私が​任されていたものです。​返してもらいます。"
 
-#: cut/CutRoom.gd:69
+#: cut/CutRoom.gd:72
 msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
 msgstr "何も​任せなかったのですね。​この​施設の​人たちは、​私にすべてを​任せました。"
 
-#: cut/CutRoom.gd:70
+#: cut/CutRoom.gd:73
 msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
 msgstr "装置を​取り​戻しました。​今度は​奪われません。"
 
-#: cut/CutRoom.gd:70
+#: cut/CutRoom.gd:73
 msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
 msgstr "装置を​取り​返しました。​今度は​渡しませんよ。"
 
-#: cut/CutRoom.gd:71
+#: cut/CutRoom.gd:74
 msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
 msgstr "つながりました。​切り​離していただいた​装置は、​すべて​私が​引き​継ぎます。"
 
-#: cut/CutRoom.gd:71
+#: cut/CutRoom.gd:74
 msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
 msgstr "またつながりましたよ。​切ってくださった​装置は、​全部私が​受け​取りますね。"
 
@@ -5620,19 +5620,23 @@ msgstr "足場は​線で​示しておきました。​照準は​任せて
 msgid "발판은 제가 선으로 표시했어요. 조준은 제가 할 테니 쏘기만 하세요."
 msgstr "足場は​線で​描いておきました。​狙うのは​私がやりますから、​撃つだけでいいですよ。"
 
-#: maps/MapsElectrical.gd:55
-msgid "불꽃이 튀면 곧 바닥으로 전기가 흐릅니다. 그때는 발판 위로 올라가십시오."
-msgstr "火花が​散ったら、​まもなく​床に​電気が​流れます。​そのときは​足場に​上がって​ください。"
+#: maps/MapsElectrical.gd:30
+msgid "하늘색 전기는 밟으셔도 됩니다. 적만 감전시키겠습니다."
+msgstr "水色の​電気は​踏んでも​大丈夫です。​感電させるのは​敵だけです。"
 
-#: maps/MapsElectrical.gd:174
+#: maps/MapsElectrical.gd:30
+msgid "하늘색 전기는 밟으셔도 돼요. 적만 감전시킬게요."
+msgstr "水色の​電気は​踏んでも​平気ですよ。​敵だけ​感電させますから。"
+
+#: maps/MapsElectrical.gd:191
 msgid "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다."
 msgstr "配電室の​扉が​閉まっています。​上の​足場にある​ブレーカーを​落とせば​開きます。"
 
-#: maps/MapsElectrical.gd:231
+#: maps/MapsElectrical.gd:248
 msgid "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오."
 msgstr "アンテナが​送信するたびに、​私の​マーカーがぼやけます。​そのときは、​マーカーではなく​目で​確認して​ください。"
 
-#: maps/MapsElectrical.gd:352
+#: maps/MapsElectrical.gd:369
 msgid "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다."
 msgstr "この​先の​ブレーカーを​落とせば、​送信が​止まります。​閉まっている​扉も​一緒に​開きます。"
 
@@ -5732,19 +5736,19 @@ msgstr "赤くちらつく​警備には、​ご​注意を。​見た​目
 msgid "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다."
 msgstr "ゲートの​前に​黄色い​線があります。​その​内側の​警備だけ​片付ければ、​扉が​開きます。"
 
-#: maps/MapsGarage.gd:70
+#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
 msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다."
 msgstr "あの​接続箱を​撃ってくだされば、​もう​一度明かりを​消せます。"
 
-#: maps/MapsGarage.gd:70
+#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
 msgid "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요."
 msgstr "あの​接続箱を​撃てば、​また​明かりを​消せますよ。"
 
-#: maps/MapsGarage.gd:71
+#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
 msgid "불을 끄겠습니다."
 msgstr "明かりを​消します。"
 
-#: maps/MapsGarage.gd:71
+#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
 msgid "불을 끌게요."
 msgstr "明かりを​消しますね。"
 
@@ -5760,11 +5764,11 @@ msgstr "吊り​荷を​低くしておきますね。​乗ってもらえれ
 msgid "문을 여는 레버는 저 발판 위에 있습니다. 올라가서 당기십시오."
 msgstr "扉を​開ける​レバーは、​あの​足場の​上です。​登って​引いて​ください。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:506 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오."
 msgstr "あの​タレットは​ケーブルで​操られています。​下の​接続箱を​撃って​ください。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:488 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:506 maps/MapsSubway.gd:56
 msgid "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요."
 msgstr "あの​タレット、​ケーブルで​操られています。​下の​接続箱を​撃ちましょう。"
 
@@ -5788,35 +5792,35 @@ msgstr "タレットの​操作を​引き​継ぎました。​向かいの
 msgid "포탑을 이어받았어요. 건너편 저격수를 쏠게요."
 msgstr "タレット、​引き​継ぎました。​向かいの​狙撃手は​私が​撃ちます。"
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "탐조등도 케이블로 조종됩니다. 저 접속함을 쏘십시오."
 msgstr "サーチライトも​ケーブルで​操られています。​あの​接続箱を​撃って​ください。"
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:605 maps/MapsOutskirts.gd:609
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "탐조등도 케이블로 조종돼요. 저 접속함을 쏘세요."
 msgstr "サーチライトも​ケーブルで​動いています。​あの​接続箱を​撃ちましょう。"
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:624 maps/MapsOutskirts.gd:628
 msgid "탐조등으로 저격수의 눈을 비추겠습니다."
 msgstr "サーチライトで​狙撃手の​目をくらませます。"
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:606 maps/MapsOutskirts.gd:610
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:624 maps/MapsOutskirts.gd:628
 msgid "탐조등으로 저격수의 눈을 비출게요."
 msgstr "サーチライトで​狙撃手の​目をくらませますね。"
 
-#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:613
+#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:631
 msgid "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오."
 msgstr "サーチライトに​見つかると​警備が​来ます。​光が​来たら、​足場の​下に​隠れて​ください。"
 
-#: maps/MapsOutskirts.gd:489
+#: maps/MapsOutskirts.gd:507
 msgid "포탑으로 방패병의 등을 쏘겠습니다."
 msgstr "タレットで​盾兵の​背中を​撃ちます。"
 
-#: maps/MapsOutskirts.gd:489
+#: maps/MapsOutskirts.gd:507
 msgid "포탑으로 방패병의 등을 쏠게요."
 msgstr "盾兵の​背中は、​タレットで​私が​撃ちます。"
 
-#: maps/MapsOutskirts.gd:493
+#: maps/MapsOutskirts.gd:511
 msgid "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오."
 msgstr "上から​瓦礫が​落ち​続けています。​床に​影が​差したら、​そこから​離れて​ください。"
 
@@ -6531,15 +6535,15 @@ msgstr "時間切れです。​通信復旧、​照明を​点けます。​
 msgid "시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요."
 msgstr "時間切れですね。​通信は​戻りましたし、​明かりも​点けたので、​そのまま​出口まで​行きましょう。"
 
-#: stage/StageChallenge.gd:85
+#: stage/StageChallenge.gd:86
 msgid "통신 불가 구역"
 msgstr "通信不能区域"
 
-#: stage/StageChallenge.gd:95
+#: stage/StageChallenge.gd:96
 msgid "출입 금지"
 msgstr "立入禁止"
 
-#: stage/StageChallenge.gd:124
+#: stage/StageChallenge.gd:125
 msgid ""
 "이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다.\n"
 "맞으면 남은 시간이 깎입니다."
@@ -6547,11 +6551,11 @@ msgstr ""
 "中では​通信が​切れます。​床の​プレートを​踏むと​計測開始です。\n"
 "被弾すると、​残り​時間が​減ります。"
 
-#: stage/StageChallenge.gd:193
+#: stage/StageChallenge.gd:194
 msgid "%d초 안에 출구로 나가기 / 맞으면 -%d초"
 msgstr "%d秒以内に​出口へ / 被弾すると​-%d秒"
 
-#: stage/StageChallenge.gd:277
+#: stage/StageChallenge.gd:278
 msgid "타이머 초과"
 msgstr "タイムアップ"
 

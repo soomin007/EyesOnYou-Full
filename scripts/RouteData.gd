@@ -633,7 +633,7 @@ const STORY_SCHEDULE: Dictionary = {
 # guaranteed_in_stages가 있는 맵은 셔플 전 우선 포함된다.
 # 방에 들어서며 하는 첫 말(entry_comment)이 가리키는 것. 그것이 화면에 있으면 VEIL 의 실이 닿는다(StageSubtitles.seek).
 const ENTRY_ABOUT: Dictionary = {
-	"route_testing_grounds": "weight", "route_checkpoint": "wire", "route_condenser": "drip", "route_freight_lift": "lift",
+	"route_testing_grounds": "weight", "route_condenser": "drip", "route_freight_lift": "lift",
 	"route_scanner_sweep": "bay", "route_pump_station": "jet", "route_gauntlet": "weight", "route_car_cover": "sniper",
 }
 
