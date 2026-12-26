@@ -31,7 +31,7 @@ func place() -> bool:
 func furnish() -> void:
 	_pole(1150.0, 112.0, 0.0, CEILING)
 	_pole(2130.0, 318.0, PI, CEILING - 11.0)
-	say("start", "저 포탑은 케이블로 움직입니다. 기둥에 달린 접속함을 쏘아 케이블을 끊으십시오.", 3.8)
+	say("start", "저 포탑은 케이블로 조종됩니다. 기둥에 달린 접속함을 쏘아 케이블을 끊으십시오.", 3.8)
 
 # high 는 이 포탑의 케이블이 천장 밑을 지나는 높이다. 두 케이블이 나란히 가는 자리에서 겹치지 않게 조금 띄운다
 func _pole(x: float, gun_y: float, look: float, high: float) -> void:
@@ -46,7 +46,7 @@ func points_at(b: CutBox) -> bool:
 
 func on_taken(what: Node2D) -> void:
 	if what == guns[0]:
-		say("taken", "포탑을 이어받았습니다. 이제 경비를 쏩니다.", 3.2, true)
+		say("taken", "포탑을 이어받았습니다. 이제 경비를 쏘겠습니다.", 3.2, true)
 
 # 들어서자마자 무엇을 쏘면 되는지부터 말한다. 케이블의 빛은 포탑이 처음 겨눌 때, 장치를 움직이는 쪽의 이야기는 첫 포탑을 이어받고 조용해졌을 때 한다.
 func run(delta: float) -> void:

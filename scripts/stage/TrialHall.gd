@@ -13,6 +13,7 @@ var _next: Array = []                    # 앞의 말이 사라지면 꺼낼 말
 var _later: Array = []                   # 말하는 중에 생긴 말 [이름, 누구, 글, 초, 버릴 때]
 var _hush: float = 0.0
 var _saying: String = ""                 # 지금 나오는 말의 이름
+var _about: Dictionary = {}              # 말의 이름 → 그 말이 가리키는 것
 var _other: float = 0.0                  # 옛 VEIL 이 말하고 있는 남은 시간. 그동안 VEIL 의 얼굴이 그쪽을 본다
 var _duck: float = 0.0                   # 음악을 낮춘 정도(dB)
 var _duck_to: float = 0.0
@@ -147,6 +148,10 @@ func say(key: String, line: String, secs: float, urgent: bool = false, who: Stri
 func speaking() -> bool:
 	return _hush > 0.0
 
+# VEIL 이 이 말을 할 때 얼굴에서 실을 뻗어 이것을 짚게 한다. 말을 하기 전에 불러 둔다.
+func point_out(key: String, what: Node2D) -> void:
+	_about[key] = what
+
 # 이 말이 지금 나오고 있는가.
 func saying(key: String) -> bool:
 	return speaking() and _saying == key
@@ -183,6 +188,9 @@ func _speak(delta: float) -> void:
 				_other = float(_next[2]) + 0.5
 			else:
 				host.subtitles._show_veil_subtitle(str(_next[1]), float(_next[2]), false, bool(_next[3]))
+				var what: Variant = _about.get(_saying)
+				if is_instance_valid(what):
+					host.get_tree().call_group("veil_sight", "point", what, minf(float(_next[2]), 3.4))
 			_next = []
 	while _hush <= 0.0 and not _later.is_empty():
 		var q: Array = _later.pop_front()

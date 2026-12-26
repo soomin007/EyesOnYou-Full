@@ -38,7 +38,7 @@ const GUN_IN: Vector2 = Vector2(DOOR + 1820.0, 150.0)
 const LAMPS: Array[float] = [DOOR + 690.0, DOOR + 1260.0, DOOR + 1490.0, DOOR + 1730.0, DOOR + 1980.0]
 const LAMP_Y: float = -34.0
 const SURGE_V: float = 900.0             # 하늘빛이 시설로 번지는 빠르기
-const BREAK: float = 1400.0              # 열차의 앞이 셔터에서 이만큼 남았을 때 뚫고 들어간다고 알린다. 달리는 빠르기로 2.3초 전이다
+const BREAK: float = 1800.0              # 열차의 앞이 셔터에서 이만큼 남았을 때 뚫고 들어간다고 알린다. 달리는 빠르기로 3초 가까이 전이다
 const HOVER: float = 4.4                 # 옛 VEIL 의 빛이 요원의 머리 위로 다가와 말하고 물러나기까지
 const HEARD: float = 2.0                 # 남은 시간이 이만큼이면 마지막 말을 다 읽었을 때다. 요원이 문으로 나가는 중이면 여기까지 기다린다
 const FACE_X: float = 330.0              # 화면의 오른쪽 끝에서 여기까지는 VEIL 의 얼굴이 가리므로 그 빛을 두지 않는다
@@ -179,7 +179,7 @@ func _yard_again() -> void:
 	CutRun.kept = 0
 	_already(call_pole)
 	_already(grab_pole)
-	for key: String in ["relay", "choose", "mine", "kept", "ghost", "left", "last"]:
+	for key: String in ["relay", "choose", "mine", "kept", "ghost", "left", "unlock", "last"]:
 		told().erase(key)
 	_stand(STOP_IN + 120.0)
 
@@ -202,7 +202,7 @@ func run(delta: float) -> void:
 		FREE:
 			_let_drop(p)
 			if train.front() > DOOR - BREAK:
-				say("break", "곧 셔터를 뚫고 들어갑니다. 지붕에서 내리지 마십시오.", 2.4, true)
+				say("break", "곧 열차가 앞의 셔터를 부수고 지나갑니다. 계속 지붕에 계십시오.", 2.9, true)
 			if train.front() >= DOOR:
 				_smash()
 		SMASHED:
@@ -297,7 +297,7 @@ func on_depart() -> void:
 # 넘고 나면 그 말을 거두고 열차 이야기를 한다.
 func _tell_beam(p: Player) -> void:
 	if view_x().y + train.v * 0.55 > BEAMS[0] and p.global_position.x < BEAMS[0]:
-		say("beam", "앞에 노란 들보가 있습니다. 뛰어넘으십시오.", 2.0, true)
+		say("beam", "앞에서 노란 들보가 옵니다. 뛰어넘으십시오.", 2.0, true)
 	elif p.global_position.x > BEAMS[0] + 160.0:
 		unsay("beam")
 		if not speaking():
@@ -385,9 +385,10 @@ func on_arrived() -> void:
 # 두 길의 결과를 한 줄에 나란히 말한다. 하나씩 말하면 달려가는 사람은 앞의 것만 듣고 그쪽을 시킨 것으로 안다.
 func _offer(p: Player) -> void:
 	if view_x().y > RELAY.x + CutBox.SIZE.x:     # 접속함이 화면에 들어온 다음이다
-		say("relay", "하늘빛이 흐르는 저 접속함은 제 것입니다. 두고 가시면 이 역의 장치는 계속 제가 움직이고, 끊으시면 저도 손을 뗍니다.", 5.4)
+		point_out("relay", relay.box)
+		say("relay", "저 접속함에는 제가 연결돼 있습니다. 그대로 두고 가시면 이 역의 장치는 계속 제가 움직이고,\n쏴서 케이블을 끊으시면 저도 저쪽도 더는 움직이지 못합니다.", 5.8)
 	if told().has("relay") and not speaking():
-		say("choose", "어느 쪽으로 할지는 요원께서 정해 주십시오.", 2.4)
+		say("choose", "어떻게 할지는 요원께서 정해 주십시오.", 2.4)
 	if p.global_position.x > PASSED:
 		unsay("relay")                           # 지나친 접속함을 두고 더 말하지 않는다
 		unsay("choose")
@@ -430,7 +431,7 @@ func _go_in(p: Player, delta: float) -> void:
 			if gun.ours and (left == 0 and _after > 1.8 or _after > 5.0):
 				_open_gate()                     # 요원이 문을 열어 달라고 한 적은 없다
 		else:
-			say("last", "문을 열었습니다. 다음 구역으로 나가는 문도 열어 두었습니다.", 2.8, true)
+			say("last", "문을 열었습니다. 출구도 열어 두었습니다.", 2.8, true)
 		if gate.open_k >= 1.0 and not _more and p.global_position.x > GATE - 160.0:
 			_more = true                         # 안쪽에서 뒤늦게 달려오는 무리. VEIL 의 포탑과 함께 맞는다
 			for x: float in [2130.0, 2160.0, 2185.0]:
@@ -440,9 +441,10 @@ func _go_in(p: Player, delta: float) -> void:
 			_haunt()
 	else:
 		if _after > 0.9:
-			say("left", "케이블이 끊겼습니다. 이 역의 장치는 이제 저도 저쪽도 움직이지 못합니다.", 3.8, true)
+			say("left", "케이블이 끊겼습니다. 이제 이 역의 장치는 아무도 움직이지 못합니다.", 3.2, true)
 		if _after > 2.4 and not gate.opening:
 			_open_gate()
+			say("unlock", "전기가 끊기면서 문 잠금까지 풀렸습니다.", 2.2)      # 아무도 움직이지 못한다고 한 문이 저절로 열리는 까닭
 		_still = _still + delta if gate.open_k >= 1.0 and _standing() == 0 else 0.0
 		if _still > 0.3 or p.global_position.x > GATE + 260.0:
 			_sign_off()
@@ -451,7 +453,7 @@ func _go_in(p: Player, delta: float) -> void:
 func _sign_off() -> void:
 	if not speaking():
 		parting = "last"
-		say("last", "여기부터 저는 보고만 하겠습니다.", 2.8)
+		say("last", "여기부터는 상황만 알려 드리겠습니다.", 2.8)
 
 func _standing() -> int:
 	return _guards.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Enemy).dead).size()
