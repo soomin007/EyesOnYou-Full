@@ -501,7 +501,7 @@ func _draw() -> void:
 			_draw_mark(m)
 			# 이번 판에서 처음 짚는 적에게는 VEIL 의 얼굴에서 실이 뻗어 간다. 표시가 시스템의 것이 아니라 VEIL 이 하는 일임을 보인다(2026-08-14).
 			# 화면 안의 적에게만 한다. 화면 밖의 것을 짚으면 그 순간을 보지 못한다(2026-08-15 지적).
-			if not GameState.veilsight_tag_shown and not NightRules.on:
+			if not GameState.veilsight_tag_shown and not NightRules.on and not (m["who"] is Enemy and (m["who"] as Enemy).intro_to_come()):
 				GameState.veilsight_tag_shown = true
 				point(m["who"] as Node2D, 1.7)
 	_draw_thread(view)
