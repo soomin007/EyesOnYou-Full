@@ -40,7 +40,7 @@ const LAMP_Y: float = -34.0
 const SURGE_V: float = 900.0             # 하늘빛이 시설로 번지는 빠르기
 const BREAK: float = 1400.0              # 열차의 앞이 셔터에서 이만큼 남았을 때 뚫고 들어간다고 알린다. 달리는 빠르기로 2.3초 전이다
 const HOVER: float = 4.4                 # 옛 VEIL 의 빛이 요원의 머리 위로 다가와 말하고 물러나기까지
-const HEARD: float = 2.0                 # 남은 시간이 이만큼이면 그 말을 다 읽었을 때다. 요원이 문으로 나가는 중이면 여기까지 기다린다
+const HEARD: float = 2.0                 # 남은 시간이 이만큼이면 마지막 말을 다 읽었을 때다. 요원이 문으로 나가는 중이면 여기까지 기다린다
 const FACE_X: float = 330.0              # 화면의 오른쪽 끝에서 여기까지는 VEIL 의 얼굴이 가리므로 그 빛을 두지 않는다
 const CHASE: float = 170.0               # 달아나는 보랏빛이 화면 가운데보다 이만큼 앞서 간다. 오른쪽 위에 있는 VEIL 의 얼굴과 겹치지 않는다
 
@@ -294,12 +294,14 @@ func on_depart() -> void:
 	quake(4.0, 0.4)
 
 # 첫 들보가 화면에 들어올 때 뛰어넘으라는 말이 나와 있게 한다. 화면에 들어온 들보는 1초면 닿으므로, 글자가 다 찍히는 만큼 먼저 말을 꺼낸다.
-# 지나고 나서 숨을 돌릴 때 열차 이야기를 한다.
+# 넘고 나면 그 말을 거두고 열차 이야기를 한다.
 func _tell_beam(p: Player) -> void:
 	if view_x().y + train.v * 0.55 > BEAMS[0] and p.global_position.x < BEAMS[0]:
 		say("beam", "앞에 노란 들보가 있습니다. 뛰어넘으십시오.", 2.0, true)
-	elif p.global_position.x > BEAMS[0] + 60.0 and not speaking():
-		say("ride", "저는 열차를 움직이는 법을 배운 적이 없습니다. 그런데 알고 있었습니다.", 4.2)
+	elif p.global_position.x > BEAMS[0] + 160.0:
+		unsay("beam")
+		if not speaking():
+			say("ride", "저는 열차를 움직이는 법을 배운 적이 없습니다. 그런데 알고 있었습니다.", 4.2)
 
 # ─── 2. 도로 붙잡힌 열차 ───
 
@@ -368,6 +370,7 @@ func _on_grab_cut() -> void:
 
 func _smash() -> void:
 	part = SMASHED
+	unsay("break")
 	shutter.burst(train.v)
 	hush_music(-14.0, 2.6)
 
@@ -382,7 +385,7 @@ func on_arrived() -> void:
 # 두 길의 결과를 한 줄에 나란히 말한다. 하나씩 말하면 달려가는 사람은 앞의 것만 듣고 그쪽을 시킨 것으로 안다.
 func _offer(p: Player) -> void:
 	if view_x().y > RELAY.x + CutBox.SIZE.x:     # 접속함이 화면에 들어온 다음이다
-		say("relay", "저 하늘빛 접속함은 제 것입니다. 두고 가시면 이 역의 장치는 계속 제가 움직이고, 끊으시면 저도 손을 뗍니다.", 5.4)
+		say("relay", "하늘빛이 흐르는 저 접속함은 제 것입니다. 두고 가시면 이 역의 장치는 계속 제가 움직이고, 끊으시면 저도 손을 뗍니다.", 5.4)
 	if told().has("relay") and not speaking():
 		say("choose", "어느 쪽으로 할지는 요원께서 정해 주십시오.", 2.4)
 	if p.global_position.x > PASSED:
@@ -440,8 +443,15 @@ func _go_in(p: Player, delta: float) -> void:
 			say("left", "케이블이 끊겼습니다. 이 역의 장치는 이제 저도 저쪽도 움직이지 못합니다.", 3.8, true)
 		if _after > 2.4 and not gate.opening:
 			_open_gate()
-		if p.global_position.x > GATE + 260.0 and not speaking():
-			say("last", "여기부터 저는 보고만 하겠습니다.", 2.8)
+		_still = _still + delta if gate.open_k >= 1.0 and _standing() == 0 else 0.0
+		if _still > 0.3 or p.global_position.x > GATE + 260.0:
+			_sign_off()
+
+# 손을 뗀 VEIL 의 마지막 말. 문 너머의 싸움이 끝나면 하고, 문으로 들어가는 동안에도 거두지 않는다.
+func _sign_off() -> void:
+	if not speaking():
+		parting = "last"
+		say("last", "여기부터 저는 보고만 하겠습니다.", 2.8)
 
 func _standing() -> int:
 	return _guards.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Enemy).dead).size()
@@ -479,12 +489,14 @@ func _ghost_k() -> float:
 func run_out(delta: float) -> void:
 	if part == KEPT:
 		_haunt()
+	else:
+		_sign_off()
 	_hover(delta)
 	_runner_art.queue_redraw()
 	_shine(delta)
 
 func last_words() -> bool:
-	while _ghost > HEARD:
+	while _ghost > HEARD or (part == LEFT and speaking() and _hush > HEARD):
 		await host.get_tree().physics_frame
 		if not host.is_inside_tree():
 			return false
