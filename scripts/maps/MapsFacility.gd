@@ -241,6 +241,7 @@ static func _server_stacks() -> Dictionary:
 		"goal_pos":     Vector2(2280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard"],
+		"crowd_max":    6,            # 셋은 접속함 하나에 함께 쓰러진다
 		# 첫 랙에서 끊으면 두 구역에 선 셋이 한꺼번에 감전되고, 포탑이 건너편 랙의 경비를 쏜다. 저격수와 유탄병이 있는 뒤쪽은 요원의 몫이다.
 		"boxes": [
 			{"what": "spark", "box": Vector2(820, 427), "zones": [{"x": 960.0, "w": 180.0}, {"x": 1240.0, "w": 180.0}],
@@ -285,7 +286,8 @@ static func _server_main() -> Dictionary:
 		"goal_pos":     Vector2(4680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard"],
-		# 앞뒤의 접속함이 저마다 랙 밑의 둘과 그 뒤의 방패 무리를 맡는다. 가운데(1900~3100)는 장치가 닿지 않는 요원의 몫이다.
+		"crowd_max":    6,            # 뒤의 둘은 접속함 하나에 함께 쓰러진다
+		# 앞뒤의 접속함이 저마다 랙 밑의 둘과 그 뒤의 방패병을 맡는다. 가운데(1900~3100)는 장치가 닿지 않는 요원의 몫이다.
 		"boxes": [
 			{"what": "spark", "box": Vector2(830, 427), "zones": [{"x": 1040.0, "w": 180.0}, {"x": 1720.0, "w": 220.0}],
 				"with": [{"what": "gun", "at": Vector2(830, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.5}]},
@@ -314,10 +316,8 @@ static func _server_main() -> Dictionary:
 				{"pos": Vector2(995, 600), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(1085, 600), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(1050, 448), "face": -1},
-				{"pos": Vector2(1690, 600), "face": -1},
 				{"pos": Vector2(2300, 600), "face": -1, "range": 70.0},
 				{"pos": Vector2(2540, 448), "face": -1},
-				{"pos": Vector2(3000, 600), "face": -1},
 				{"pos": Vector2(3110, 600), "face": -1},
 				{"pos": Vector2(3455, 600), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(3545, 600), "face": -1, "post": true, "range": 30.0},
@@ -490,6 +490,7 @@ static func _control_main() -> Dictionary:
 		"goal_pos":     Vector2(4280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard", "weight"],
+		"crowd_max":    6,            # 앞의 둘은 접속함 하나에 함께 쓰러진다
 		# 바닥의 증기와 천장의 화물 추를 접속함 하나가 함께 거느린다. 이어받으면 김이 먼저 솟아 하나를 띄우고, 추가 뒤따라 떨어져 하나를 깐다.
 		# 줄을 타고 내려온 방패병은 김에 떠올라 방패를 놓치고, 정신을 차려 나오다가 다시 뜨거나 추에 깔린다.
 		# 가운데 무리(2280, 2440, 2650)는 요원의 몫이다. 누가 방패를 숨겼는지 가려내는 동안 장치가 끼어들지 않는다.
@@ -524,7 +525,7 @@ static func _control_main() -> Dictionary:
 				{"pos": Vector2(3376, 600.0), "face": -1, "post": true, "range": 15.0},
 			],
 			"sniper": [Vector2(1560, 438.0), Vector2(3060, 438.0)],
-			"drone":  [Vector2(2060, 180.0), Vector2(3600, 180.0)],
+			"drone":  [Vector2(3600, 180.0)],
 			"bomber": [],
 			"shield": [],
 			"grenadier": [{"pos": Vector2(3580, 448.0), "face": -1, "post": true}],
@@ -599,13 +600,13 @@ static func _control_checkgate() -> Dictionary:
 				{"pos": Vector2(930, 600.0), "face": -1, "post": true, "range": 20.0},
 				{"pos": Vector2(1004, 600.0), "face": -1, "post": true, "range": 20.0},
 				{"pos": Vector2(2110, 600.0), "face": -1, "range": 40.0},
-				{"pos": Vector2(2390, 600.0), "face": -1},
+				{"pos": Vector2(2350, 600.0), "face": -1, "range": 30.0},
 			],
 			"sniper": [Vector2(2240, 438.0)],
 			"drone":  [],
 			# 자폭병 존 후열(2300→2450) · 교전 개시 순간 즉시 돌진하지 않고, 존 깊숙이
 			# 밀고 들어갈 때 2파로 온다(원거리 1샷 답을 낼 시간이 생김).
-			"bomber": [Vector2(2450, 600.0)],
+			"bomber": [{"pos": Vector2(2455, 600.0), "face": -1, "range": 30.0}],
 			"shield": [],
 		},
 		"deceits": [
