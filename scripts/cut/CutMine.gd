@@ -170,7 +170,7 @@ func _reach() -> void:
 
 # 달리는 동안에는 레벨이 올라도 고르는 창을 띄우지 않는다.
 func busy() -> bool:
-	return (part == RODE or part == LEAP) and not falling
+	return (part == RODE or part == LEAP) and not falling and not host.goal_reached      # 뛰어내린 기세로 땅을 딛지 않고 문에 닿을 수도 있다
 
 # ─── 매 프레임 ───
 

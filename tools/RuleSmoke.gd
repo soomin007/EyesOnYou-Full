@@ -4069,7 +4069,7 @@ func _route_mix_case() -> void:
 		for seg in MapData.segment_count(rid):
 			var here: Dictionary = MapData.room(rid, seg)
 			kinds.append_array((here.get("boxes", []) as Array).map(func(b: Dictionary) -> String: return str(as_card.get(b["what"], b["what"]))))
-			if str(here.get("hall", "")).ends_with("CutLine.gd"):
+			if str(here.get("hall", "")).get_file() in ["CutLine.gd", "CutMine.gd"]:
 				kinds.append("train")
 		var told: String = RouteData.device_label(q)
 		if (told == "") != kinds.is_empty() or (told != "" and not str((q as Dictionary)["device"]) in kinds):

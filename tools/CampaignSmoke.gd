@@ -252,11 +252,13 @@ func _ride(p: Node2D, line: CutLine) -> bool:
 # 붕괴 갱도. 마지막 턱에 서서 접속함을 끊거나 레버를 당기고, 열차의 앞머리에 서 있다가 선로가 끊기면 건너편까지 날아간다.
 func _flee(p: Node2D, mine: CutMine) -> bool:
 	var t: CutTrain = mine.train
+	if OS.get_environment("CAMP_LOG") != "" and _tick % int(OS.get_environment("CAMP_LOG")) == 0:
+		print("[CAMP] 갱도의 열차 %s %d 요원 %s 탐=%s 단계 %d" % [t.phase(), int(t.x), str(p.global_position.round()), str(t.aboard), mine.part])
 	if t.phase() == "FALL" or p.global_position.x > CutMine.BRINK:
 		return false
 	_held = 0
 	if t.phase() in ["WAIT", "RIDE"]:
-		if p.global_position.x < t.front() - 150.0:
+		if p.global_position.x < t.front() - 150.0 or (not t.aboard and p.global_position.y < t.roof() - 200.0):      # 뛰다가 선로 위의 다리에 올라섰으면 도로 지붕에 놓는다
 			p.global_position = Vector2(t.front() - 60.0, t.roof() - 24.0)
 			p.set("velocity", Vector2.ZERO)
 		return true

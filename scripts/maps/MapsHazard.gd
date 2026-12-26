@@ -283,7 +283,6 @@ static func _collapse() -> Dictionary:
 				{"pos": Vector2(1060, 600), "face": -1},
 				{"pos": Vector2(1330, 440), "face": -1, "post": true},
 				{"pos": Vector2(1710, 600), "face": -1},
-				{"pos": Vector2(2130, 600), "face": 1, "post": true},           # 신호기 앞의 턱에서 등을 맞지 않게 바닥에 세운다
 				{"pos": Vector2(4960, 330), "face": -1, "post": true, "lead": 210.0},
 				{"pos": Vector2(5120, 330), "face": -1, "post": true, "lead": 250.0},
 				{"pos": Vector2(6780, 330), "face": -1, "post": true, "lead": 230.0},
