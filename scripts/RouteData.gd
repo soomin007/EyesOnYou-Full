@@ -551,7 +551,7 @@ const ALL_ROUTES: Array = [
 		# 막 4의 마지막 장소에 늘 나온다. 막 1에서 맡긴 열차를 이 방에서 되찾는다(docs/design/act345_spine.md).
 		"min_stage": 11, "max_stage": 12,
 		"guaranteed_in_stages": [11],
-		"device": "train",
+		"device": "train", "lent": true,
 		"tags": ["이동", "노출"],
 		"veil_comment": "뒤에서부터 무너집니다. 경비를 상대할 시간은 없을 겁니다.",
 		"veil_comment_warm": "뒤에서부터 무너져요. 경비는 웬만하면 그냥 지나치세요.",
@@ -843,7 +843,10 @@ const DEVICE_LABELS: Dictionary = {
 }
 
 # 방에 접속함이 아직 없는 곳은 빈 글자를 준다. 카드가 없는 것을 약속하지 않게 한다.
+# "lent" 가 적힌 곳은 그 장치를 맡겼던 판에서만 되찾을 것이 있다. 끊은 판에는 접속함 대신 레버가 있다(CutMine).
 static func device_label(route: Dictionary) -> String:
+	if route.get("lent", false) == true and int(GameState.held.get(str(route["device"]), 0)) != 1:
+		return ""
 	return str(DEVICE_LABELS.get(str(route.get("device", "")), "")) if MapData.cabled(str(route.get("id", ""))) else ""
 
 # VEIL 추천. 플레이어의 실제 수행(GameState.competence_tier)과 현재 필요(체력 소모 여부)에

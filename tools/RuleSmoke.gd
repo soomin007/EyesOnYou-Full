@@ -4281,6 +4281,13 @@ func _route_mix_case() -> void:
 	var lied: Array = []
 	for q in RouteData.ALL_ROUTES:
 		var rid: String = str((q as Dictionary)["id"])
+		var gear_of: String = str((q as Dictionary).get("device", ""))
+		if (q as Dictionary).get("lent", false) == true:      # 맡긴 판에서만 접속함이 있는 방. 끊었거나 정하지 않은 판의 카드에는 장치를 적지 않는다
+			for how in [0, 2]:
+				GameState.held = {gear_of: how}
+				if RouteData.device_label(q) != "":
+					lied.append("%s 맡기지 않은 %s" % [rid, gear_of])
+			GameState.held = {gear_of: 1}
 		var kinds: Array = []
 		var as_card: Dictionary = kin.merged(kin_here.get(rid, {}))
 		for seg in MapData.segment_count(rid):
@@ -4289,7 +4296,8 @@ func _route_mix_case() -> void:
 			if str(here.get("hall", "")).get_file() in ["CutLine.gd", "CutMine.gd"]:
 				kinds.append("train")
 		var told: String = RouteData.device_label(q)
-		if (told == "") != kinds.is_empty() or (told != "" and not str((q as Dictionary)["device"]) in kinds):
+		GameState.held = {}
+		if (told == "") != kinds.is_empty() or (told != "" and not gear_of in kinds):
 			lied.append("%s %s %s" % [rid, told, kinds])
 	_check("지도의 카드에 적힌 장치가 그 방의 접속함과 같다", lied.is_empty(), str(lied))
 	GameState.start_main_game()

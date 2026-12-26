@@ -274,6 +274,8 @@ func _boss_resume_line() -> String:
 	if GameState.reentry_act == PalimpsestStore.DRIVE:
 		return "나가는 길 처음부터 다시 시작"
 	if GameState.hall_place > 0:
+		if GameState.hall_place == 1 and GameState.current_route_id == "route_collapse":
+			return "갱도 입구부터 다시 시작"
 		return ["터널 입구부터 다시 시작", "열차에 올라탄 자리부터 다시 시작", "하역장부터 다시 시작"][clampi(GameState.hall_place, 1, 3) - 1]
 	var ph: int = 1
 	if GameState.current_route_id == "route_core_recovery":
