@@ -306,6 +306,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 진입 전투(핵심부 직전). datacenter·control_corridor·??? 와 함께 막3 전투 풀(s6-7).
 		"min_stage": 6, "max_stage": 7,
+		"device": "spark",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "저격수와 드론이 같이 있는 복도입니다. 아래로만 다니면 계속 맞습니다.",
 		"veil_comment_warm": "저격수랑 드론이 같이 있는 복도라, 아래로만 다니면 계속 맞아요.",

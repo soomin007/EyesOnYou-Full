@@ -225,6 +225,9 @@ static func _hidden() -> Dictionary:
 # 랙 열람실(가볍게) → 서버 홀 본실(원형 계승 · 재머+위장 함정+로어) → 코어 스위치룸
 # (재밍 어둠 속 혼성 전투 절정 · 관문 없음 = 재머 파괴가 사실상의 문). 목표 합산 90~120s.
 # 재머는 방당 1기(화면당 1기 유지 · §4.1 남발 금지의 정신).
+#
+# 이 길의 접속함은 바닥의 전기와 포탑을 함께 거느린다(docs/design/act345_spine.md 3절). 바닥이 달아오르면 뛰거나 랙에 올라야 하고, 그 높이를 포탑이 지켜본다.
+# 이어받으면 전기가 방패를 떨어뜨리고 포탑이 그 앞을 쏜다. 접속함은 모두 랙과 같은 높이에 있다. 랙에 올라서면 바닥에 선 경비의 머리 너머로 맞는다.
 static func _server_hall() -> Dictionary:
 	return {"segments": [_server_stacks(), _server_main(), _server_switchroom()]}
 
@@ -237,6 +240,12 @@ static func _server_stacks() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard"],
+		# 첫 랙에서 끊으면 두 구역에 선 셋이 한꺼번에 감전되고, 포탑이 건너편 랙의 경비를 쏜다. 저격수와 유탄병이 있는 뒤쪽은 요원의 몫이다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(820, 427), "zones": [{"x": 960.0, "w": 180.0}, {"x": 1240.0, "w": 180.0}],
+				"with": [{"what": "gun", "at": Vector2(820, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.25, "wake": 480.0}]},
+		],
 		"platforms": [
 			{"pos": Vector2(650, 470),  "w": 200.0},
 			{"pos": Vector2(1250, 470), "w": 200.0},
@@ -246,8 +255,10 @@ static func _server_stacks() -> Dictionary:
 		# 저격수는 서버의 왼쪽 끝에 세운다. 가운데(1850)에서는 유탄병을 멀리서 쏘고 밑으로 걸어가면 겨누기만 하다 끝났다.
 		"enemies": {
 			"patrol": [
-				Vector2(950, 600.0),
+				{"pos": Vector2(915, 600.0), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(1005, 600.0), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(1220, 448.0), "face": -1},
+				{"pos": Vector2(1215, 600.0), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(2100, 600.0), "face": -1},
 			],
 			"sniper": [Vector2(1780, 438.0)],
@@ -273,6 +284,15 @@ static func _server_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard"],
+		# 앞뒤의 접속함이 저마다 랙 밑의 둘과 그 뒤의 방패 무리를 맡는다. 가운데(1900~3100)는 장치가 닿지 않는 요원의 몫이다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(830, 427), "zones": [{"x": 1040.0, "w": 180.0}, {"x": 1720.0, "w": 220.0}],
+				"with": [{"what": "gun", "at": Vector2(830, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.5}]},
+			{"what": "spark", "box": Vector2(3205, 427), "zones": [{"x": 3500.0, "w": 180.0}, {"x": 4220.0, "w": 200.0}],
+				"with": [{"what": "gun", "at": Vector2(3205, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.25, "wake": 2640.0, "first": "grenadier"}]},
+		],
+		"held": [{"what": "steam", "at": Vector2(2855, 600), "wake": 2400.0}],      # 막 2의 끝에서 맡긴 증기
 		"platforms": [
 			# 서버 랙 열. 랙 위(발판)로 드론·저격을 피하거나 유리고지 확보. 지면(540)에서 단순점프로 닿음.
 			{"pos": Vector2(600, 470),  "w": 220.0},
@@ -291,14 +311,20 @@ static func _server_main() -> Dictionary:
 		# 비밀 레버가 있는 서버(2000,470)와 위장 가시 두 자리(2150, 2450)에는 아무도 세우지 않는다.
 		"enemies": {
 			"patrol": [
-				Vector2(900, 600),
+				{"pos": Vector2(995, 600), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(1085, 600), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(1050, 448), "face": -1},
+				{"pos": Vector2(1690, 600), "face": -1},
 				{"pos": Vector2(2300, 600), "face": -1, "range": 70.0},
 				{"pos": Vector2(2540, 448), "face": -1},
-				{"pos": Vector2(3420, 600), "face": -1},
+				{"pos": Vector2(3000, 600), "face": -1},
+				{"pos": Vector2(3110, 600), "face": -1},
+				{"pos": Vector2(3455, 600), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(3545, 600), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(4170, 600), "face": -1},
 			],
 			"sniper": [Vector2(1500, 438), Vector2(3000, 438)],
-			"drone":  [Vector2(2500, 180), Vector2(4050, 180)],
+			"drone":  [Vector2(2500, 180)],
 			"shield": [
 				{"pos": Vector2(1760, 600), "face": -1},
 				{"pos": Vector2(4250, 600), "face": -1},
@@ -337,6 +363,13 @@ static func _server_switchroom() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard", "weight"],
+		# 둘째 구역(1620~1820)은 뒤에서 덮치는 경비가 나오는 자리이다. 끊어 두었으면 나오자마자 감전된다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(860, 427), "zones": [{"x": 1010.0, "w": 180.0}, {"x": 1720.0, "w": 200.0}],
+				"with": [{"what": "gun", "at": Vector2(860, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.1}]},
+		],
+		"held": [{"what": "weight", "at": Vector2(2210, 600), "wake": 1740.0}],      # 막 2의 끝에서 맡긴 화물 추
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
 			{"pos": Vector2(1350, 460), "w": 180.0},
@@ -346,8 +379,10 @@ static func _server_switchroom() -> Dictionary:
 		# 비틀기: 앞에서 폭탄병이 뛰어와 걸음을 멈추게 하고, 뒤에서 경비가 쏜다. 방해 장치를 남겨 두고 지나왔다면 그 경비의 표시는 지워져 있다.
 		"enemies": {
 			"patrol": [
-				Vector2(860, 600.0),
+				{"pos": Vector2(965, 600.0), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(1055, 600.0), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(2160, 600.0), "face": -1},
+				{"pos": Vector2(2300, 600.0), "face": -1},
 			],
 			"sniper": [],
 			"drone":  [Vector2(1500, 240.0)],
@@ -356,7 +391,7 @@ static func _server_switchroom() -> Dictionary:
 			"jammer": [Vector2(1420, 600.0)],
 			"grenadier": [{"pos": Vector2(1990, 448.0), "face": -1, "post": true}],
 		},
-		"ambushes": [{"x": 1880.0, "enemies": {"patrol": [Vector2(1620, 600)], "bomber": [Vector2(2340, 600)]}}],
+		"ambushes": [{"x": 1880.0, "enemies": {"patrol": [Vector2(1660, 600)], "bomber": [Vector2(2340, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1350, 430.0), Vector2(1935, 440.0)],
 			"hp_pickups": [Vector2(2060, 440.0)],   # 유탄병의 등 뒤

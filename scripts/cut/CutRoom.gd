@@ -208,7 +208,7 @@ func open_room() -> bool:
 	m.stage = self
 	host.add_child(m)
 	SfxPlayer.bring("day_cut")
-	if devices.any(func(d: Node2D) -> bool: return d is CutWeight) or GameState.held.values().has(2):
+	if (devices + _asleep.map(func(o: Array) -> Node2D: return o[0])).any(func(d: Node2D) -> bool: return d is CutWeight) or GameState.held.values().has(2):
 		SfxPlayer.bring("day_thread")        # 추를 감아올리는 소리와, 전기가 케이블을 타고 가는 소리가 들어 있다
 	var ahead: Array = GameState.room_ahead()
 	if not ahead.is_empty() and MapData.room(ahead[0], ahead[1]).has("hall"):
