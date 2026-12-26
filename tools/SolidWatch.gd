@@ -34,8 +34,13 @@ func look(stage: Node2D, f: int) -> void:
 		for j in range(i + 1, foes.size()):
 			var a: Vector2 = foes[i].global_position
 			var b: Vector2 = foes[j].global_position
-			if absf(a.x - b.x) < PAIR_X and absf(a.y - b.y) < 12.0:
+			# 걷다가 스쳐 지나가는 것은 세지 않는다. 그때는 하나가 반걸음 뒤로 물러선 것으로 그려진다(ActorRig._step_aside)
+			if absf(a.x - b.x) < PAIR_X and absf(a.y - b.y) < 12.0 and _still(foes[i]) and _still(foes[j]):
 				_count("겹쳐 선 두 적 %s, %s" % [_name_of(foes[i], "enemy"), _name_of(foes[j], "enemy")], f, a)
+
+func _still(n: Node2D) -> bool:
+	var b := n as CharacterBody2D
+	return b != null and absf(b.velocity.x) <= 1.0
 
 func _probe(space: PhysicsDirectSpaceState2D, b: CollisionObject2D, who: String, f: int) -> void:
 	var id: int = b.get_instance_id()

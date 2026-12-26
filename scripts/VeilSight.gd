@@ -651,7 +651,8 @@ func _draw_thread(view: Vector2) -> void:
 	var from: Vector2 = VeilFace.seat + Vector2(-6.0, 18.0)          # 두건의 턱 밑
 	var mid: Vector2 = get_viewport().get_canvas_transform() * (_body_mid(_held) + _held_off)
 	var to: Vector2 = mid.clamp(Vector2(40.0, 40.0), view - Vector2(40.0, 40.0))
-	to += (from - to).normalized() * minf(_body_half(_held).length() * 0.62, from.distance_to(to) * 0.5)
+	var shy: float = _body_half(_held).length() * 0.62 if _held is Enemy else 5.0      # 적은 몸의 둘레에서 멎고, 장치와 빛줄기에는 닿는다
+	to += (from - to).normalized() * minf(shy, from.distance_to(to) * 0.5)
 	var run: float = 1.0 - pow(1.0 - clampf(age / THREAD_IN, 0.0, 1.0), 3.0)
 	var sag: float = clampf(from.distance_to(to) * 0.055, 8.0, 44.0) * (1.0 + 0.35 * exp(-age * 2.2) * sin(age * 13.0))
 	var pts: PackedVector2Array = PackedVector2Array()

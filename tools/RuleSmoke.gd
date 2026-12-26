@@ -3096,7 +3096,7 @@ func _tap_key(code: Key) -> void:
 # ㊻ VEIL 이 말로 알리는 방향. 8월 15일부터 12월 24일까지 거리 조건 둘이 어긋나 한 번도 나오지 않았는데, 나오는지 세는 검사가 없어 아무도 몰랐다.
 # 앞에서 오는 적은 곧 눈에 들어오니 말하지 않고, 등 뒤와 위아래의 적만 한 번씩 말한다.
 func _veil_call_case() -> void:
-	var stage: Node = await _boot("route_subway", 2, Callable(), 1)
+	var stage: Node = await _boot("route_subway", 2, Callable(), 0)      # 열차가 없는 방에서 본다. 선로 방에서는 세워 둔 적이 열차에 치인다
 	var sight: VeilSight = (stage.get("veil_beats") as Object).get("_veil_sight") as VeilSight
 	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	p.set("clear_protect", true)
