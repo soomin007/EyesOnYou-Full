@@ -38,12 +38,14 @@ func wear(n: int) -> int:
 
 func torn_at(i: int) -> Vector2:
 	var at: Vector2 = PLATES[i][0]
-	return Vector2(at.x * _side, at.y)
+	if i == 0 or i == 3:                  # 두 어깨는 몸을 돌리면 가까운 쪽과 먼 쪽이 바뀐다
+		at = PLATES[0 if (_first == 1) == (i == 0) else 3][0]
+	return Vector2(at.x * _reach_of(_ang.y), at.y)
 
 func eye_at() -> Vector2:
 	if _skull == null:
 		return Vector2.ZERO
-	return _yaw.transform * (_hull.transform * (_skull.transform * Vector2(-34.0, -1.0)))
+	return _yaw.transform * (_hull.transform * (_skull.transform * Vector2(-34.0 * absf(_reach_of(_ang.x)), -1.0)))
 
 static func lens(phase: int) -> Color:
 	return EYES[clampi(phase - 1, 0, 2)]

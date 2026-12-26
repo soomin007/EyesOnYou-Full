@@ -50,10 +50,10 @@ static func lin(r: float, g: float, b: float) -> Color:
 
 const Hulk: GDScript = preload("res://tools/bake/Hulk.gd")
 
-# SENTINEL 의 몸 한 조각. 관절이 at_ 에 온다(Hulk.piece)
-func hulk(what: String, broken: int, at_: Vector3) -> void:
+# SENTINEL 의 몸 한 조각. 관절이 at_ 에 온다(Hulk.piece). angle 은 몸을 돌린 각도다. 17 이 늘 보이는 옆모습이고 90 이 정면이다
+func hulk(what: String, broken: int, at_: Vector3, angle: float = 17.0) -> void:
 	var h: RefCounted = Hulk.new(k)
-	h.turn = Basis(Vector3.UP, deg_to_rad(17.0))
+	h.turn = Basis(Vector3.UP, deg_to_rad(angle))
 	h.big = 2.0
 	h.piece(what, broken, at_)
 
@@ -2289,6 +2289,20 @@ static func sheet() -> Array:
 		var area: Rect2 = e[3]
 		out.append({"name": e[0], "make": "hulk", "args": [e[1], e[2], Vector3(0.0, 420.0, 0.0)], "at": Vector2(0.0, 420.0), "box": Rect2(area.position * 2.0, area.size * 2.0), "dots": 1.2, "page": "sentinel",
 			"own": str(e[1]) in ["body", "head", "skirt", "stump"], "peak": 7.0 if str(e[1]) == "head" else 3.4, "reach": 70.0})
+	# 몸을 돌리는 0.3초 동안 스쳐 지나가는 각도. 오른쪽을 보는 절반은 뒤집어 쓴다(HulkRig.TURNS). 잠깐 보이므로 절반 남짓한 크기로 굽는다.
+	# 칸마다 [이름, 조각, 부서진 정도, 앞뒤로 뻗은 자리(x), 옆으로 뻗은 반너비, 위, 아래]. 돌린 각도마다 너비를 셈한다
+	for deg in [35.0, 54.0, 72.0, 90.0]:
+		var c: float = cos(deg_to_rad(deg))
+		var s: float = sin(deg_to_rad(deg))
+		for e in [["body0", "body", 0, -60.0, 84.0, 54.0, -124.0, 44.0], ["body1", "body", 1, -60.0, 84.0, 60.0, -124.0, 44.0], ["body2", "body", 2, -60.0, 84.0, 58.0, -124.0, 48.0],
+				["head0", "head", 0, -58.0, 14.0, 28.0, -36.0, 34.0], ["head1", "head", 1, -58.0, 14.0, 28.0, -42.0, 58.0], ["shoulder", "shoulder", 0, -56.0, 46.0, 32.0, -54.0, 30.0],
+				["stump", "stump", 0, -36.0, 42.0, 30.0, -50.0, 34.0], ["upper", "upper", 0, -22.0, 22.0, 22.0, -23.0, 89.0], ["barrel", "barrel", 0, -36.0, 36.0, 27.0, -37.0, 61.0],
+				["piston", "piston", 0, -24.0, 24.0, 15.0, -6.0, 66.0], ["hammer", "hammer", 0, -41.0, 41.0, 36.0, -26.0, 36.0]]:
+			var x0: float = c * float(e[3]) - s * float(e[5]) - 5.0
+			var x1: float = c * float(e[4]) + s * float(e[5]) + 5.0
+			out.append({"name": "hulk_%s_t%d" % [e[0], int(deg)], "make": "hulk", "args": [e[1], e[2], Vector3(0.0, 420.0, 0.0), deg], "at": Vector2(0.0, 420.0),
+				"box": Rect2(x0 * 2.0, float(e[6]) * 2.0, (x1 - x0) * 2.0, (float(e[7]) - float(e[6])) * 2.0), "dots": 0.66, "page": "sentinel",
+				"own": str(e[1]) in ["body", "head", "stump"], "peak": 7.0 if str(e[1]) == "head" else 3.4, "reach": 70.0})
 	out.append_array(Link.rows())
 	out.append_array(Barrier.rows())
 	out.append_array(Crane.rows())

@@ -4,11 +4,14 @@ extends ActorRig
 # 막 3의 보스 SENTINEL. 어깨가 머리보다 높은 무쇠 덩어리가 분사구로 떠 있고, 두 팔 끝이 말뚝 박는 망치다.
 # 3D 로 구운 조각(tools/bake/Hulk.gd)을 관절로 이어 움직인다. 그림이 오지 않았으면 예전 몸(SentinelRig)이 대신한다.
 #
-# 팔이 곧 상태다. 가슴 앞에 모으면 맞지 않는 때, 축 늘어지면 멈춘 때(때릴 때), 뒤로 당기면 돌진하기 직전, 머리 위로 들면 내리찍기 직전이다.
-# 맞는 몸(95x68)은 몸통이고 팔에는 판정이 없다. 그래서 돌진할 때는 망치를 가슴 앞에 접어 그 앞면이 닿는 거리(68px)쯤에 오게 한다.
+# 팔이 곧 상태다. 가슴 앞에 모으면 맞지 않는 때, 바닥에 떨어져 팔을 벌리고 누우면 멈춘 때(때릴 때), 뒤로 당기면 돌진하기 직전, 머리 위로 들면 내리찍기 직전이다.
+# 맞는 몸은 몸통(95x68)과 두 망치다. 망치의 상자는 그려진 관절에서 그때그때 가져온다(arms). 총알이 맞는 자리와 요원이 다치는 자리가 같다.
+# 아래팔까지 맞게 하면 봇이 한 판에 서너 번 더 다쳐서 뺐다(2026-12-26).
 # 페이즈가 바뀌면 갑옷이 떨어져 나가 바닥에 구르고, 속불과 눈이 더 뜨거운 색이 된다.
 #
-# 조각의 앞은 -x 다. 오른쪽을 볼 때는 전체를 뒤집는다.
+# 조각의 앞은 -x 다. 왼쪽을 볼 때의 각도가 17도, 정면이 90도, 오른쪽을 볼 때가 163도다. 왼쪽부터 정면까지 다섯 각도로 구웠고(TURNS)
+# 정면을 지나면 전체를 뒤집어 같은 그림을 거꾸로 쓴다. 몸이 좌우로 같게 지어져 있어서 정면에서 뒤집어도 이어진다.
+# 돌 때는 머리가 먼저, 몸통이 그다음, 팔이 마지막이다. 어깨와 목과 허리의 자리는 3차원에 두고 각도마다 화면의 자리와 크기와 앞뒤를 셈한다.
 
 const PAGE: String = "sentinel"
 const SMALL := Vector2(0.5, 0.5)            # 조각은 두 배로 구웠다
@@ -18,6 +21,8 @@ const GRIP: float = 18.0                    # 통의 끝에서 망치 가운데�
 const FACE: float = 34.0                    # 망치 가운데에서 앞면의 이빨 끝까지
 const SOLE: float = 46.0                    # 망치 앞면의 반너비. 팔이 비스듬하면 모서리가 가운데보다 한참 낮다
 const SHAFT: float = 74.0                   # 쇠봉의 위 끝에서 망치 가운데까지
+# 망치에서 맞는 상자. 그려진 바깥선의 8할쯤이고, 조각의 관절이 원점이다
+const HIT_HEAD := Rect2(-31.0, -13.0, 62.0, 38.0)
 const NEAR_AT := Vector2(5.2, -38.0)
 const FAR_AT := Vector2(-35.8, -38.0)
 const NECK_AT := Vector2(-48.0, -6.0)
@@ -25,6 +30,16 @@ const WAIST_AT := Vector2(0.0, 34.0)
 const FOLD: float = 35.0                    # 바닥에 내려앉을 때 허리가 접혀 들어가는 길이
 const BEHIND: float = 64.0                  # 떠 있는 동안 요원의 줄에서 뒤로 물러나 있는 깊이. 발판은 뒤로 36 까지 있다
 const LANDED: float = 40.0                  # 발판에 내리찍고 섰을 때의 깊이. 발판의 뒤 끝을 딛고, 요원은 그 앞을 지나간다
+# 몸을 돌리는 동안
+const TURNS: Array[float] = [17.0, 35.0, 54.0, 72.0, 90.0]      # 구운 각도
+const REST: float = 17.0                    # 옆모습. 멈춰 있을 때는 늘 이 각도다
+const RATE: Vector3 = Vector3(820.0, 640.0, 640.0)                # 머리, 몸통, 팔이 도는 빠르기(도/초)
+const LAG: Vector2 = Vector2(24.0, 20.0)                          # 머리가 이만큼 앞서면 몸통이, 몸통이 이만큼 앞서면 팔이 돌기 시작한다
+const ARM_AT := Vector3(-16.0, -38.0, 70.0)                       # 어깨. 몸 가운데에서 앞(-x), 위(-y), 옆(z)
+const NECK_X: float = -50.0
+const EYE_D: float = 1306.0                                       # 이 거리에서 본 크기로 앞뒤의 팔을 키우고 줄인다
+# 팔이 보는 쪽으로 뻗으면 길이는 줄고 굵기가 보인다. 조각마다 굵기를 길이로 나눈 값(위팔, 쇠봉, 통, 망치)
+const STOUT: Array[float] = [0.45, 0.25, 0.55, 1.30]
 const NEAR_BIG: float = 1.058
 const FAR_BIG: float = 0.954
 const FAR_DIM := Color(0.50, 0.55, 0.64)
@@ -42,6 +57,8 @@ const POSE: Dictionary = {
 	"dive": [138.0, 162.0, 40.0, 130.0, 156.0, 40.0, 8.0, 14.0, 0.5],
 	"plant": [104.0, 2.0, -4.0, 116.0, -6.0, -4.0, 5.0, 10.0, 1.0],
 	"limp": [10.0, -6.0, 36.0, 20.0, 2.0, 40.0, 12.0, 22.0, 0.0],
+	"fall": [104.0, 142.0, 26.0, -96.0, -138.0, 26.0, -16.0, -20.0, 0.0],
+	"down": [62.0, 87.0, 12.0, -56.0, -86.0, 14.0, 9.0, 26.0, 1.0],
 	"vent": [76.0, 40.0, 18.0, -58.0, -28.0, 18.0, -6.0, -12.0, 0.0],
 	"guard": [30.0, 128.0, 0.0, 10.0, 142.0, 0.0, -4.0, 8.0, 0.3],
 	"sleep": [6.0, 0.0, 4.0, 12.0, 6.0, 4.0, 8.0, 24.0, 0.0],
@@ -49,7 +66,7 @@ const POSE: Dictionary = {
 	"clutch": [-8.0, 112.0, 0.0, 4.0, 104.0, 0.0, 6.0, 12.0, 0.0],
 }
 # 자세를 잡는 빠르기. 무거운 팔이라 조금 지나쳤다가 돌아온다
-const PACE: Dictionary = {"hover": 5.0, "coil": 11.0, "ram": 24.0, "raise": 10.0, "dive": 15.0, "plant": 36.0, "limp": 6.0, "vent": 9.0, "guard": 15.0, "sleep": 3.0,
+const PACE: Dictionary = {"hover": 5.0, "coil": 11.0, "ram": 24.0, "raise": 10.0, "dive": 15.0, "plant": 36.0, "limp": 6.0, "fall": 13.0, "down": 17.0, "vent": 9.0, "guard": 15.0, "sleep": 3.0,
 	"roar": 13.0, "clutch": 8.0}
 
 static var _forms: Dictionary = {}
@@ -69,12 +86,17 @@ var _rush: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 var _act: String = "hover"
 var _worn: int = -1                          # 갑옷이 떨어져 나간 정도(0~4)
 var _side: float = 1.0                       # 1 이면 왼쪽(조각의 앞), -1 이면 오른쪽을 본다
-var _spin: float = 1.0
+var _ang: Vector3 = Vector3(17.0, 17.0, 17.0)     # 머리, 몸통, 팔이 지금 보는 각도(17~163)
+var _flip: bool = false                      # 몸통이 정면을 지나 오른쪽을 본다. 이때는 _yaw 를 뒤집고 가까운 팔과 먼 팔이 바뀐다
+var _lost: Array[bool] = [false, false]      # 어깨판이 떨어져 나간 팔. 가까운 팔, 먼 팔
+var _first: int = 1                          # 먼저 뜯긴(또는 뜯길) 어깨가 지금 어느 팔인가. 0 가까운 팔, 1 먼 팔
+var _ids: Dictionary = {}                    # 조각이 지금 입고 있는 그림
 var _eye: float = 0.0
 var _eye_col: Color = EYES[0]
 var _fire: float = 0.4
 var _fire_col: Color = FIRES[0]
 var _jet: float = 0.0
+var _thrust: float = 1.0                     # 허리 밑 분사구의 불. 증기에 맞아 떨어지면 꺼진다
 var _tuck: float = 0.0                       # 머리를 어깨 사이로 집어넣은 정도
 var _pod: float = 0.0
 var _bay: float = 0.0
@@ -156,16 +178,84 @@ func armor(n: int) -> void:
 		return
 	var was: int = _worn
 	_worn = n
-	_wear(_torso, "hulk_body%d" % (2 if n >= 4 else (1 if n >= 2 else 0)))
-	_wear(_skull, "hulk_head%d" % (1 if n >= 3 else 0))
-	_wear(_far[4], "hulk_stump" if n >= 1 else "hulk_shoulder_b")
-	_wear(_near[4], "hulk_stump" if n >= 4 else "hulk_shoulder")
-	if was < 0 or not is_inside_tree():
-		return
-	if was < 1 and n >= 1:
-		_drop("hulk_shoulder_b", _far[4], Vector2(-90.0, -260.0), -3.0)
-	if was < 4 and n >= 4:
-		_drop("hulk_shoulder", _near[4], Vector2(70.0, -320.0), 3.4)
+	var gone: int = (1 if n >= 1 else 0) + (1 if n >= 4 else 0)
+	for i in [1, 0]:                                     # 먼 쪽부터 떨어진다
+		var had: int = int(_lost[0]) + int(_lost[1])
+		if had < gone and not _lost[i]:
+			_lost[i] = true
+			if was >= 0 and is_inside_tree():
+				_drop("hulk_shoulder_b" if i == 1 else "hulk_shoulder", (_far if i == 1 else _near)[4], Vector2(-90.0, -260.0) if i == 1 else Vector2(70.0, -320.0), -3.0 if i == 1 else 3.4)
+		elif had > gone and _lost[i]:
+			_lost[i] = false
+	_change()
+
+# 각도와 부서진 정도에 맞는 그림으로 갈아입힌다
+func _change() -> void:
+	var a: Vector3 = _local()
+	_suit(_torso, "hulk_body%d" % (2 if _worn >= 4 else (1 if _worn >= 2 else 0)), a.y)
+	_suit(_skull, "hulk_head%d" % (1 if _worn >= 3 else 0), a.x)
+	for i in 2:
+		var arm: Array[Node2D] = _near if i == 0 else _far
+		for k in 4:
+			_suit(arm[k], ["hulk_upper", "hulk_piston", "hulk_barrel", "hulk_hammer"][k], a.z)
+		_suit(arm[4], "hulk_stump" if _lost[i] else ("hulk_shoulder" if i == 0 or _turn_of(a.z) > 0 else "hulk_shoulder_b"), a.z)
+
+func _suit(n: Node2D, id: String, deg: float) -> void:
+	var k: int = _turn_of(deg)
+	var to: String = id if k == 0 else "%s_t%d" % [id, int(TURNS[k])]
+	if _ids.get(n, "") != to:
+		_ids[n] = to
+		_wear(n, to)
+
+# 뒤집힌 틀에서 본 각도. 몸통은 언제나 90 이하이고, 먼저 돈 머리와 늦게 도는 팔은 90 을 넘기도 한다
+func _local() -> Vector3:
+	return Vector3(180.0, 180.0, 180.0) - _ang if _flip else _ang
+
+# 그 각도에 가장 가까운 그림의 번호
+static func _turn_of(deg: float) -> int:
+	var d: float = minf(deg, 180.0 - deg)
+	var best: int = 0
+	for i in TURNS.size():
+		if absf(TURNS[i] - d) < absf(TURNS[best] - d):
+			best = i
+	return best
+
+# 옆모습에서 앞뒤로 뻗은 길이가 그 각도에서 보이는 몫. 멈춰 있을 때 1, 정면에서 0, 반대쪽을 보면 -1 이다
+static func _reach_of(deg: float) -> float:
+	return cos(deg_to_rad(deg)) / cos(deg_to_rad(REST))
+
+# 머리, 몸통, 팔을 차례로 돌린다
+func _swing(dt: float) -> void:
+	var to: float = REST if _side > 0.0 else 180.0 - REST
+	if dt <= 0.0:
+		_ang = Vector3(to, to, to)
+	else:
+		_ang.x = _ease_turn(_ang.x, to, RATE.x, dt)
+		if absf(_ang.x - _ang.y) >= LAG.x or is_equal_approx(_ang.x, to):
+			_ang.y = _ease_turn(_ang.y, to, RATE.y, dt)
+		if absf(_ang.y - _ang.z) >= LAG.y or is_equal_approx(_ang.y, to):
+			_ang.z = _ease_turn(_ang.z, to, RATE.z, dt)
+	if (_ang.y > 90.0) != _flip:
+		_flip = not _flip
+		if dt > 0.0:
+			_trade()
+	_change()
+
+static func _ease_turn(from: float, to: float, rate: float, dt: float) -> float:
+	return move_toward(from, to, minf(rate, 120.0 + absf(to - from) * 22.0) * dt)
+
+# 정면을 지나는 순간 가까운 팔이 먼 팔이 된다. 팔은 있던 자리에 그대로 있고, 거기서부터 새 자세로 움직인다
+func _trade() -> void:
+	for i in 3:
+		var now: float = _now[i]
+		_now[i] = _now[i + 3]
+		_now[i + 3] = now
+		var rush: float = _rush[i]
+		_rush[i] = _rush[i + 3]
+		_rush[i + 3] = rush
+	if _lost[0] or _lost[1]:
+		_first = 1 - _first
+	_lost.reverse()
 
 # 떨어져 나간 조각을 바닥에 굴린다
 func _drop(id: String, from: Node2D, v: Vector2, spin: float) -> void:
@@ -253,6 +343,8 @@ func _stance() -> String:
 		return "vent"
 	if f("phase_freeze_t") > 0.0:
 		return "roar" if f("phase_freeze_t") < 0.45 else "guard"
+	if f("down") > 0.0:
+		return ["fall", "down", "plant"][clampi(int(f("down")) - 1, 0, 2)] if f("down") < 3.0 or f("_down_t") > 0.24 else "hover"
 	if f("stall_t") > 0.0:
 		return "limp"
 	return "hover"
@@ -261,7 +353,7 @@ func _stance() -> String:
 func _facing() -> float:
 	if int(f("_sweep_state")) in [1, 2, 3, 4, 8]:
 		return -signf(f("_sweep_dir", 1.0))
-	if _act in ["plant", "dive", "limp", "sleep", "clutch"] or not is_inside_tree():
+	if _act in ["plant", "dive", "limp", "fall", "down", "sleep", "clutch"] or not is_inside_tree():
 		return _side
 	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	if hero == null or absf(hero.global_position.x - global_position.x) < 46.0:
@@ -281,10 +373,10 @@ func _pose(dt: float) -> void:
 	_wake = maxf(0.0, _wake - dt)
 	if _wake > 0.0 and _act == "hover":
 		_act = "roar"
-	if _act == "plant" and was != "plant" and dt > 0.0:
+	if _act in ["plant", "down"] and was != _act and dt > 0.0:
 		_jolt = 1.0
 	_side = _facing()
-	_spin = move_toward(_spin, _side, dt * 9.0)
+	_swing(dt)
 	var v: Vector2 = vel()
 	var ahead: float = -v.x * _side                      # 앞으로 가는 빠르기
 	var goal: PackedFloat32Array = PackedFloat32Array(POSE[_act])
@@ -317,7 +409,8 @@ func _sway(goal: PackedFloat32Array, ahead: float) -> void:
 		goal[6] += 5.0 * sin(clock * 2.1)
 		goal[7] += 4.0 * sin(clock * 2.1 - 0.6)
 
-# 망치가 바닥 밑으로 들어가지 않게 한다. 쇠봉을 먼저 넣고, 그래도 길면 팔꿈치를 앞으로 벌린다
+# 망치가 바닥 밑으로 들어가지 않게 한다. 쇠봉을 먼저 넣고, 그래도 길면 팔꿈치를 앞으로 벌린다.
+# 돌진하는 동안에는 팔꿈치를 등 뒤로 더 치켜들고 망치를 가슴 앞에 눕혀 둔다. 앞으로 벌리면 두 팔이 바닥을 뚫고 늘어진 채 달려온다.
 func _reach(goal: PackedFloat32Array, dt: float) -> void:
 	_gap_t -= dt
 	if _gap_t <= 0.0 and is_inside_tree():
@@ -328,6 +421,7 @@ func _reach(goal: PackedFloat32Array, dt: float) -> void:
 		return
 	var low: float = maxf(_gap, 42.0)
 	goal[8] = maxf(goal[8], clampf((78.0 - low) / FOLD, 0.0, 1.0))
+	var tight: bool = _act == "ram" or _act == "coil"
 	for k in [0, 3]:
 		var at: Vector2 = NEAR_AT if k == 0 else FAR_AT
 		var big: float = NEAR_BIG if k == 0 else FAR_BIG
@@ -335,7 +429,11 @@ func _reach(goal: PackedFloat32Array, dt: float) -> void:
 			var over: float = _foot(at, goal[k], goal[k + 1], goal[k + 2], big, goal[6]) - low
 			if over <= 0.5:
 				break
-			if goal[k + 2] > -4.0:
+			if tight:
+				goal[k] = maxf(goal[k] - 5.0, -104.0)
+				goal[k + 1] = move_toward(goal[k + 1], 94.0 + goal[6], 5.0)
+				goal[k + 2] = minf(goal[k + 2] + 3.0, 24.0)
+			elif goal[k + 2] > -4.0:
 				goal[k + 2] = maxf(-4.0, goal[k + 2] - over / big)
 			else:
 				goal[k] = minf(goal[k] + 7.0, 150.0)
@@ -350,7 +448,7 @@ func _foot(at: Vector2, up: float, fore: float, out: float, big: float, lean: fl
 # 목표 자세를 바닥에 맞추는 것(_reach)만으로는 몇 픽셀씩 파묻힌다. 떠 있거나 떨어지는 동안에는 하지 않는다. 데크를 지나갈 때마다 몸이 튀어 오른다.
 func _seat() -> void:
 	var up: float = 0.0
-	if _gap < 320.0 and vel().y < 160.0 and _act in ["plant", "limp", "clutch", "guard"]:
+	if _gap < 320.0 and vel().y < 160.0 and _act in ["plant", "limp", "down", "clutch", "guard"]:
 		var body: Transform2D = _yaw.transform * _hull.transform
 		var low: float = -INF
 		for n in [_near[3], _far[3]]:
@@ -388,6 +486,12 @@ func _feel(dt: float, tier: int) -> void:
 			var out: bool = f("_blackout_t") > 0.0
 			eye = 0.0 if out else 0.28 + 0.16 * sin(clock * 7.0)
 			fire = 0.0 if out else 1.0
+		"fall":
+			eye = 0.10
+			fire = 0.30
+		"down":
+			eye = 0.28 + 0.16 * sin(clock * 7.0)
+			fire = 1.0
 		"roar":
 			eye = 1.7
 			fire = 1.1
@@ -410,6 +514,7 @@ func _feel(dt: float, tier: int) -> void:
 	_tuck = ease_to(_tuck, 1.0 if _act in ["ram", "guard", "clutch"] else (0.5 if _act == "coil" else 0.0), 14.0, dt)
 	_jet = ease_to(_jet, 1.0 if _act in ["ram", "dive"] else (0.30 if _act == "coil" else 0.0), 14.0, dt)
 	var shown: bool = b("intro_hold") and int(f("waking")) == 3      # 등장 장면에서 VEIL 이 어깨의 등을 설명하는 동안
+	_thrust = ease_to(_thrust, 0.0 if _act in ["fall", "down"] else 1.0, 16.0, dt) if dt > 0.0 else 1.0
 	_pod = ease_to(_pod, 1.0 if f("missile_telegraph_t") > 0.0 or _act == "coil" or shown else 0.0, 16.0, dt)
 	_bay = ease_to(_bay, 1.0 if f("bomb_telegraph_t") > 0.0 else 0.0, 16.0, dt)
 	_jolt = maxf(0.0, _jolt - dt * 4.0)
@@ -422,8 +527,8 @@ func _smoke(dt: float) -> void:
 	_puff -= dt
 	if _puff > 0.0 or not is_inside_tree() or _fire < 0.2:
 		return
-	_puff = 0.16 if _act in ["ram", "vent", "roar"] else (0.30 if _act == "limp" else 0.70)
-	var at: Vector2 = _hull.global_transform * Vector2(74.0, -112.0)
+	_puff = 0.16 if _act in ["ram", "vent", "roar"] else (0.30 if _act in ["limp", "down"] else 0.70)
+	var at: Vector2 = _hull.global_transform * Vector2(74.0 * _reach_of(_local().y), -112.0)
 	Fx.smoke_pop(host.get_parent(), at, 0.42 if _puff > 0.5 else 0.6, Color(0.16, 0.155, 0.16, 0.75))
 
 # 몸이 서 있는 깊이. 이 몸은 두께가 90 이 넘어서 요원의 줄에 두면 요원이 몸속을 지나다니는 것으로 보인다. 그래서 돌진할 때만 줄로 나온다.
@@ -431,23 +536,35 @@ func _smoke(dt: float) -> void:
 func _depth(dt: float) -> void:
 	if host.z_index > -2:
 		return
-	var to: float = 0.0 if _act == "ram" else (LANDED if _act in ["dive", "plant"] else BEHIND)
+	var to: float = 0.0 if _act == "ram" else (LANDED if _act in ["dive", "plant", "down"] else BEHIND)
 	_set_aside(move_toward(aside, to, dt * 420.0) if dt > 0.0 else to)
 
 func _put(v: Vector2) -> void:
-	var shake: float = 1.1 if _act in ["limp", "clutch", "vent"] else (0.5 if _act == "coil" else 0.0)
+	var shake: float = 1.1 if _act in ["limp", "down", "clutch", "vent"] else (0.5 if _act == "coil" else 0.0)
 	var bob: float = sin(clock * 1.5) * 2.4 if _act in ["hover", "sleep", "vent"] else 0.0
 	_yaw.position = Vector2(sin(clock * 47.0), sin(clock * 41.0 + 1.0)) * shake * 0.6 + Vector2(0.0, bob + hurt * 1.6 + _jolt * _jolt * 5.0)
-	var turn: float = _spin if absf(_spin) > 0.001 else _side
-	_yaw.scale = Vector2(signf(turn) * lerpf(0.62, 1.0, absf(turn)), 1.0)
-	_hull.rotation = -deg_to_rad(_now[6])
+	_yaw.scale = Vector2(-1.0 if _flip else 1.0, 1.0)
+	var a3: Vector3 = _local()
+	var head: float = _reach_of(a3.x)
+	var chest: float = _reach_of(a3.y)
+	_hull.rotation = -deg_to_rad(_now[6]) * chest
 	_watch(v)
-	_skull.position = NECK_AT + Vector2(26.0 * _tuck, _now[7] * 0.10 - 6.0 * _tuck)
-	_skull.rotation = -deg_to_rad(_now[7] + _look)
+	_skull.position = Vector2(NECK_AT.x * chest, NECK_AT.y) + Vector2(26.0 * _tuck * chest, _now[7] * 0.10 - 6.0 * _tuck)
+	_skull.rotation = -deg_to_rad(_now[7] + _look) * head
+	_skull.scale = Vector2(-1.0 if a3.x > 90.0 else 1.0, 1.0)
 	_skirt.position = WAIST_AT - Vector2(0.0, FOLD * clampf(_now[8], 0.0, 1.0))
-	_skirt.rotation = deg_to_rad(_now[6] * 0.55)
-	_arm(_near, NEAR_AT, _now[0], _now[1], _now[2], NEAR_BIG)
-	_arm(_far, FAR_AT, _now[3], _now[4], _now[5], FAR_BIG)
+	_skirt.rotation = deg_to_rad(_now[6] * 0.55) * chest
+	# 어깨는 몸통을 따라 돈다. 옆모습에서는 NEAR_AT 와 FAR_AT 이고 정면에서는 몸의 양옆이다
+	var r: float = deg_to_rad(a3.y)
+	var near_at := Vector2(cos(r) * ARM_AT.x + sin(r) * ARM_AT.z, ARM_AT.y)
+	var far_at := Vector2(cos(r) * ARM_AT.x - sin(r) * ARM_AT.z, ARM_AT.y)
+	_arm(_near, near_at, _now[0], _now[1], _now[2], EYE_D / (EYE_D + sin(r) * ARM_AT.x - cos(r) * ARM_AT.z), a3.z)
+	_arm(_far, far_at, _now[3], _now[4], _now[5], EYE_D / (EYE_D + sin(r) * ARM_AT.x + cos(r) * ARM_AT.z), a3.z)
+	var shade: Color = Color.WHITE.lerp(FAR_DIM, 0.5 - 0.5 * chest)
+	for i in 5:
+		_near[i].modulate = shade
+		_far[i].modulate = Color.WHITE.lerp(FAR_DIM, 0.5 + 0.5 * chest)
+	_stack(a3.y > 63.0)
 	_seat()
 	_depth(_step)
 	_yaw.position = _yaw.position * _small + _off
@@ -457,12 +574,20 @@ func _put(v: Vector2) -> void:
 	var dim: float = lerpf(0.22, 1.0, a)
 	_yaw.modulate = Color(dim, dim, dim, 1.0 / maxf(a, 0.05)) if a < 0.999 else Color.WHITE
 	_burn(_torso, _fire_col, _fire)
-	_burn(_skirt, _fire_col, 0.55 + 0.5 * _fire if _fire > 0.05 else 0.0)
-	_burn(_near[4], _fire_col, _fire if _worn >= 4 else 0.0)
-	_burn(_far[4], _fire_col, _fire if _worn >= 1 else 0.0)
+	_burn(_skirt, _fire_col, (0.55 + 0.5 * _fire) * _thrust if _fire > 0.05 else 0.0)
+	_burn(_near[4], _fire_col, _fire if _lost[0] else 0.0)
+	_burn(_far[4], _fire_col, _fire if _lost[1] else 0.0)
 	_burn(_skull, _eye_col, _eye)
 	_back.queue_redraw()
 	_front.queue_redraw()
+
+# 옆모습에서 먼 팔은 몸통 뒤에 있다. 정면에 가까워지면 두 팔이 모두 앞으로 나온다
+func _stack(front: bool) -> void:
+	var out: bool = _far[0].get_index() > _torso.get_index()
+	if out == front:
+		return
+	for i in 5:
+		_hull.move_child(_far[i], _skull.get_index() - 1 if front else 1 + i)
 
 func _burn(n: Node2D, col: Color, k: float) -> void:
 	var m: CanvasItem = n.get_child(2) as CanvasItem
@@ -478,18 +603,36 @@ func _watch(_v: Vector2) -> void:
 			to = clampf(rad_to_deg(atan2(d.y, maxf(absf(d.x), 60.0))) * 0.55 - _now[6], -16.0, 26.0)
 	_look = ease_to(_look, to, 6.3, _step)
 
-func _arm(a: Array[Node2D], at: Vector2, up: float, fore: float, out: float, big: float) -> void:
-	var u: float = deg_to_rad(up)
-	var w: float = deg_to_rad(fore)
-	var el: Vector2 = at + Vector2(0.0, UPPER * big).rotated(u)
-	var along: Vector2 = Vector2(0.0, 1.0).rotated(w)
+# deg 는 팔이 보는 각도다. 팔은 몸의 앞뒤로 휘두르므로 정면에 가까우면 그만큼 짧아 보인다
+func _arm(a: Array[Node2D], at: Vector2, up: float, fore: float, out: float, big: float, deg: float) -> void:
+	var c: float = _reach_of(deg)
+	var u: Vector2 = Vector2(0.0, 1.0).rotated(deg_to_rad(up)) * Vector2(c, 1.0)
+	var along: Vector2 = Vector2(0.0, 1.0).rotated(deg_to_rad(fore)) * Vector2(c, 1.0)
+	var el: Vector2 = at + u * UPPER * big
 	var hit: Vector2 = el + along * (TUBE + GRIP + clampf(out, -6.0, 50.0)) * big
-	var size := Vector2(big, big)
-	a[0].transform = Transform2D(u, size, 0.0, at)
-	a[1].transform = Transform2D(w, size, 0.0, hit - along * SHAFT * big)
-	a[2].transform = Transform2D(w, size, 0.0, el)
-	a[3].transform = Transform2D(w, size, 0.0, hit)
-	a[4].transform = Transform2D(-0.10 * clampf(sin(u), -1.0, 1.0), size, 0.0, at)
+	var way: float = -1.0 if deg > 90.0 else 1.0
+	a[0].transform = _bone(u, STOUT[0], way, big, at)
+	a[1].transform = _bone(along, STOUT[1], way, big, hit - along * SHAFT * big)
+	a[2].transform = _bone(along, STOUT[2], way, big, el)
+	a[3].transform = _bone(along, STOUT[3], way, big, hit)
+	a[4].transform = Transform2D(-0.10 * clampf(sin(deg_to_rad(up)), -1.0, 1.0) * c, Vector2(big * way, big), 0.0, at)
+
+# 한 조각의 자리. dir 은 화면에 보이는 방향이고 그 길이가 1 보다 짧은 만큼 보는 쪽으로 뻗어 있다
+static func _bone(dir: Vector2, stout: float, way: float, big: float, at: Vector2) -> Transform2D:
+	var seen: float = minf(dir.length(), 1.0)
+	return Transform2D(dir.angle() - PI * 0.5, Vector2(big * way, big * (seen + sqrt(1.0 - seen * seen) * stout)), 0.0, at)
+
+# 두 망치의 맞는 상자. 주인의 자리에서 잰 [가운데, 도는 각도, 크기] 이다. 그려진 조각의 자리를 그대로 옮기므로 그림과 판정이 어긋나지 않는다
+func arms() -> Array[Array]:
+	var out: Array[Array] = []
+	if _gone or _near.is_empty():
+		return out
+	var body: Transform2D = transform * _yaw.transform * _hull.transform
+	for n in [_near[3], _far[3]]:
+		var at: Transform2D = body * (n as Node2D).transform
+		var along: Vector2 = at.basis_xform(Vector2.DOWN)
+		out.append([at * HIT_HEAD.get_center(), along.angle() - PI * 0.5, HIT_HEAD.size * Vector2(at.basis_xform(Vector2.RIGHT).length(), along.length())])
+	return out
 
 # ── 불과 빛 ───────────────────────────────────────────────
 
@@ -497,7 +640,7 @@ func _paint_back(ci: Node2D) -> void:
 	var c: Color = _fire_col
 	if _fire > 0.02:
 		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(4.0, 6.0), Vector2(150.0, 118.0), Color(c.r, c.g, c.b, 0.10 + 0.20 * _fire))
-	var lift: float = (0.0 if _fire < 0.05 else 1.0) * (1.0 - 0.75 * clampf(_now[8], 0.0, 1.0))
+	var lift: float = (0.0 if _fire < 0.05 else _thrust) * (1.0 - 0.75 * clampf(_now[8], 0.0, 1.0))
 	if lift > 0.02:
 		var tall: float = (46.0 + 10.0 * _fire + 5.0 * sin(clock * 23.0)) * lift
 		ci.draw_set_transform(_skirt.position + Vector2(0.0, 40.0), PI + _skirt.rotation, Vector2.ONE)
@@ -505,8 +648,8 @@ func _paint_back(ci: Node2D) -> void:
 		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -10.0), Vector2(58.0, 40.0), Color(c.r, c.g, c.b, 0.42 * lift))
 	if _jet > 0.03:
 		for e in [[Vector2(76.0, -34.0), 0.0, 96.0, 17.0], [Vector2(74.0, -12.0), 0.35, 74.0, 12.0]]:
-			var at: Vector2 = e[0]
-			var tall: float = float(e[2]) * _jet * (1.0 + 0.10 * sin(clock * 38.0 + float(e[1]) * 9.0))
+			var at: Vector2 = (e[0] as Vector2) * Vector2(_reach_of(_local().y), 1.0)
+			var tall: float = float(e[2]) * _jet * maxf(_reach_of(_local().y), 0.3) * (1.0 + 0.10 * sin(clock * 38.0 + float(e[1]) * 9.0))
 			ci.draw_set_transform(at, PI * 0.5 + float(e[1]) * 0.3, Vector2.ONE)
 			Fx.shape(ci, FxRecipes.K_FLAME, Vector2(0.0, -tall * 0.5), Vector2(float(e[3]), tall * 0.5), Color(1.0, 0.56, 0.20, minf(1.0, _jet * 1.4)), fposmod(clock * 1.3 + float(e[1]), 1.0), 23)
 			Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(52.0, 40.0), Color(1.0, 0.48, 0.16, 0.5 * _jet))
@@ -516,11 +659,12 @@ func _paint_front(ci: Node2D) -> void:
 	if _eye > 0.02:
 		ci.draw_set_transform(_skull.position, _skull.rotation, Vector2.ONE)
 		var c: Color = _eye_col
-		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(-34.0, -1.0), Vector2(46.0, 24.0), Color(c.r, c.g, c.b, 0.42 * minf(_eye, 1.6)))
-		Fx.shape(ci, FxRecipes.K_STREAK, Vector2(-34.0, -1.0), Vector2(38.0 + 26.0 * maxf(_eye - 1.0, 0.0), 2.4), Color(1.0, lerpf(c.g, 1.0, 0.35), lerpf(c.b, 1.0, 0.25), 0.40 * minf(_eye, 1.6)))
+		var eye := Vector2(-34.0 * _reach_of(_local().x), -1.0)
+		Fx.shape(ci, FxRecipes.K_GLOW, eye, Vector2(46.0, 24.0), Color(c.r, c.g, c.b, 0.42 * minf(_eye, 1.6)))
+		Fx.shape(ci, FxRecipes.K_STREAK, eye, Vector2(38.0 + 26.0 * maxf(_eye - 1.0, 0.0), 2.4), Color(1.0, lerpf(c.g, 1.0, 0.35), lerpf(c.b, 1.0, 0.25), 0.40 * minf(_eye, 1.6)))
 	if _pod > 0.03:
 		for n in [_near[4], _far[4]]:
-			ci.draw_set_transform((n as Node2D).position + Vector2(-31.0, -10.0), 0.0, Vector2.ONE)
+			ci.draw_set_transform((n as Node2D).position + Vector2(-31.0 * _reach_of(_local().z), -10.0), 0.0, Vector2.ONE)
 			Fx.shape(ci, FxRecipes.K_GLOW, Vector2.ZERO, Vector2(40.0, 40.0) * _pod, Color(ALARM.r, ALARM.g, ALARM.b, 0.85 * _pod))
 			Fx.shape(ci, FxRecipes.K_CORE, Vector2.ZERO, Vector2(7.0, 9.0) * _pod, Color(1.0, 0.34, 0.24, 0.95 * _pod))
 	if _bay > 0.03:
