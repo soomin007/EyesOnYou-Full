@@ -10,6 +10,7 @@ const AGAIN: float = 0.5             # 다시 찾아도 이만큼은 폭탄을 �
 func take(old: DroneBehavior) -> void:
 	_hover_audio = old._hover_audio
 	placed = old.placed
+	way = old.way                        # 발판을 돌아가는 길. 빠뜨리면 요원을 쫓는 순간 오류가 난다
 	bomb_cd = old.bomb_cd
 
 func tick(delta: float) -> void:
