@@ -47,6 +47,7 @@ static func place(s: CutStage, one: Dictionary) -> CutLight:
 		if (n as Node2D).global_position.distance_to(g.position) < 8.0:
 			g.lamp = n as Searchlight
 	g._rest = lerpf(g.lamp.from_ang, g.lamp.to_ang, 0.5)
+	g.process_physics_priority = -1          # 등보다 먼저 움직인다. 등이 빛의 닿는 데를 잰 다음에 고개를 돌리면, 발판에 닿은 빛의 끝이 한 틱 늦게 따라와 허공에 뜬다
 	g.cable = CutCable.out(one)
 	s.host.add_child(g.cable)
 	g.box = CutBox.of(one["box"])
