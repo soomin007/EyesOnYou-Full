@@ -244,7 +244,7 @@ static func _off_the_train(stage_index: int) -> String:
 		return ""
 	match int(GameState.held.get("train", 0)):
 		1: return banded("역에서 제 회선에 잡음이 한 번 섞였습니다. 무슨 말이 들렸다면, 제가 한 말은 아닙니다.", "역에서 제 회선에 잡음이 한 번 섞였어요. 무슨 말이 들렸다면, 제가 한 말은 아니에요.")
-		2: return banded("역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌습니다. 계속 가십시오.", "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌어요. 계속 가세요.")
+		2: return banded("역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 나타났다가 사라졌습니다. 계속 가십시오.", "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 나타났다가 사라졌어요. 계속 가세요.")
 	return ""
 
 static func get_briefing(stage_index: int) -> String:

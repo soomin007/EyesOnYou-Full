@@ -8,7 +8,7 @@ extends RefCounted
 const REWARD_MARK: Dictionary = {"xp": "xp", "record": "heal", "recon": "recon"}
 
 # ── 후보 카드 ─────────────────────────────────────────────
-# 이름, 위험, 보상. 오른쪽 위에는 누가 권하는 길인지 적는다. 단추 노릇과 켜지는 모양은 UiKit.card 가 맡는다.
+# 이름, 위험, 보상, 빼앗을 장치. 오른쪽 위에는 누가 권하는 길인지 적는다. 단추 노릇과 켜지는 모양은 UiKit.card 가 맡는다.
 static func choice(route: Dictionary, by_veil: bool, by_rival: bool, box: Vector2, tight: bool) -> Button:
 	var hidden: bool = bool(route.get("hidden", false))
 	var fs: int = UiKit.read_size(tight)
@@ -38,7 +38,14 @@ static func choice(route: Dictionary, by_veil: bool, by_rival: bool, box: Vector
 	# 낱말의 폭을 맞춰 두 줄의 값이 같은 자리에서 시작한다.
 	var lead: float = maxf(UiKit.text_width("위험", fs), UiKit.text_width("보상", fs)) + (14.0 if not tight else 10.0)
 	var risk: int = clampi(int(route.get("risk", 0)), 0, 3)
-	v.add_child(_fact("위험", lead, fs, UiMark.of("unknown", fs, UiKit.TEXT) if hidden else UiMark.gauge("risk", risk, 3, fs - 2.0, UiKit.RISK[risk]), ""))
+	var first: HBoxContainer = _fact("위험", lead, fs, UiMark.of("unknown", fs, UiKit.TEXT) if hidden else UiMark.gauge("risk", risk, 3, fs - 2.0, UiKit.RISK[risk]), "")
+	v.add_child(first)
+	var device: String = RouteData.device_label(route)
+	if device != "" and not hidden:                  # 어느 카드에서나 같은 자리에서 시작한다. 카드가 하나뿐이라 넓을 때는 위험 옆에 붙여 둔다
+		var used: float = first.get_combined_minimum_size().x + 14.0
+		var from: float = maxf(used, minf((box.x - pad * 2.0) * 0.5, 200.0))
+		first.add_child(UiKit.gap(0.0, from - used))
+		first.add_child(_device(device, box.x - pad * 2.0 - from, fs, tight))
 	var kind: String = str(route.get("reward_type", ""))
 	if hidden:
 		v.add_child(_fact("보상", lead, fs, UiMark.of("unknown", fs, UiKit.TEXT), ""))
@@ -67,6 +74,17 @@ static func settle(b: Button) -> float:
 # 가리키는 카드는 초점이 오기 전에도 켜져 있다. 지도가 뜬 뒤 1초 동안에는 초점이 없기 때문이다.
 static func light(b: Button, on: bool) -> void:
 	b.add_theme_stylebox_override("normal", SteelBox.of("key_on" if on else "key_rest") if UiKit.steel() else UiKit.plate("focus" if on else "normal"))
+
+# 낱말까지 적을 자리가 없는 말(독일어, 러시아어)에서는 접속함 표시와 이름만 남긴다. 카드마다 다르면 어수선하므로
+# 가장 긴 이름을 기준으로 모든 카드가 함께 정한다.
+static func _device(body: String, room: float, fs: int, tight: bool) -> HBoxContainer:
+	var lead: float = UiKit.text_width("빼앗을 장치", fs) + (14.0 if not tight else 10.0)
+	var longest: float = 0.0
+	for k in RouteData.DEVICE_LABELS:
+		longest = maxf(longest, UiKit.text_width(str(RouteData.DEVICE_LABELS[k]), fs, 1))
+	var r: HBoxContainer = _fact("빼앗을 장치", lead, fs, UiMark.of("box", fs, UiKit.VEIL), body)
+	(r.get_child(0) as Control).visible = lead + float(fs) + 11.0 + longest <= room
+	return r
 
 static func _fact(what: String, lead: float, fs: int, mark: UiMark, value: String) -> HBoxContainer:
 	var r: HBoxContainer = UiKit.row(7)

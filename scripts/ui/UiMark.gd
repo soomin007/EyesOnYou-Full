@@ -88,6 +88,16 @@ func _draw() -> void:
 				bow.append(c + Vector2(0.0, -r * 0.46) + Vector2.from_angle(PI + PI * float(k) / 12.0) * r * 0.40)
 			bow.append(c + Vector2(r * 0.40, 0.0))
 			draw_polyline(bow, col, maxf(1.5, r * 0.20) + 1.25, true)
+		"box":
+			# 케이블 두 줄이 꽂힌 접속함. 가운데의 창이 비어 있다
+			var pipe: float = maxf(1.6, r * 0.20)
+			for side: float in [-1.0, 1.0]:
+				draw_polyline(PackedVector2Array([c + Vector2(side * r * 0.95, -r * 0.88), c + Vector2(side * r * 0.30, -r * 0.88), c + Vector2(side * r * 0.30, -r * 0.30)]), col, pipe + 1.0, true)
+			var t3: float = r * 0.28
+			for q: Rect2 in [Rect2(-0.72, -0.36, 1.44, 0.0), Rect2(-0.72, 0.92, 1.44, 0.0)]:
+				draw_rect(Rect2(c + q.position * r + Vector2(0.0, 0.0 if q.position.y < 0.0 else -t3), Vector2(q.size.x * r, t3)), col)
+			for side2: float in [-0.72, 0.72 - 0.28]:
+				draw_rect(Rect2(c + Vector2(side2 * r, -0.36 * r), Vector2(t3, 1.28 * r)), col)
 		"exit":
 			# 열린 문틀과 밖으로 나가는 화살표
 			var t2: float = maxf(1.6, r * 0.20)
