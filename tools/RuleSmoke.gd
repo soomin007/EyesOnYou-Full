@@ -107,7 +107,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_lamps"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3185,6 +3185,52 @@ func _cable_light_case() -> void:
 	_check("끊지 않은 등은 요원을 찾고, 등을 이어받은 방에는 경비가 하나까지만 온다", int(stage.gimmicks._searchlight_reinforced) == 1, str(stage.gimmicks._searchlight_reinforced))
 	stage.queue_free()
 	await _frames(3)
+
+# 지하 주차장의 조명. 접속함을 뜯으면 켜져 있던 불이 꺼지고, 그 뒤로는 무전을 끝까지 쳐도 불도 증원도 없다. 쓰러졌다가 다시 서도 그대로다.
+func _cable_lamps_case() -> void:
+	GameState.explained = []
+	var stage: Stage = await _dark_room()
+	var p: Player = stage.player as Player
+	var room: StageNight = stage.night
+	var g := room.cord as CutLamps
+	_check("어두운 방에 조명의 접속함이 하나 있다", g != null and (stage.hall as CutRoom).devices.size() == 1 and _hung(room) > 0)
+	if g == null:
+		stage.queue_free()
+		return
+	await _dark_act(p, stage._map_data["night"]["acts"], 1)
+	p.global_position.y = 600.0
+	await _real(0.8)
+	_check("들키기 전에는 접속함을 쏘라고 하지 않는다", not GameState.knows("cut_lamps") and g.cable.rush == 0.0)
+	room.alarm._raise(p)
+	await _real(0.6)
+	_check("불이 켜지면 케이블에 빛이 몰리고, 접속함을 쏘라고 한다", room.alarm.on and g.cable.rush > 0.9 and GameState.knows("cut_lamps"), "%.2f" % g.cable.rush)
+	for i in 3:
+		g.box.take_damage(1, 1)
+		await _ticks(4)
+	_check("뜯기기만 해서는 아직 불이 켜져 있다", g.box.done and room.alarm.on and not g.ours)
+	for i in 200:
+		await _ticks(1)
+		if g.ours:
+			break
+	var near: Array = room.living().filter(func(e: Enemy) -> bool: return e.on_screen(-40.0))
+	_check("VEIL이 조명을 이어받으면 켜져 있던 불과 매달린 등이 모두 꺼진다", room.unlit and not room.alarm.on and _hung(room) == 0 and room.alarm._due.is_empty(), "켜진 등 %d" % _hung(room))
+	_check("그 순간 눈앞의 경비는 모두 눈을 가린다", not near.is_empty() and near.all(func(e: Enemy) -> bool: return e.reels), "경비 %d" % near.size())
+	await _real(CutLamps.BLIND + 0.4)
+	_check("눈을 뜬 경비는 요원을 놓쳤다", room.living().all(func(e: Enemy) -> bool: return not e.reels) and not room.living().any(func(e: Enemy) -> bool: return e.senses.engaged()))
+	var rang: int = room.alarm.times
+	var had: int = room.living().size()
+	room.alarm._raise(p)
+	await _real(2.2)
+	_check("다음 무전은 헛일이다. 불도 켜지지 않고 증원도 오지 않는다", not room.alarm.on and room.alarm.times == rang and room.living().size() <= had, "경비 %d → %d" % [had, room.living().size()])
+	_die_now()
+	await _real(1.2)
+	_check("쓰러졌다가 다시 서도 조명은 VEIL의 것이다", room.unlit and g.ours and _hung(room) == 0)
+	stage.queue_free()
+	await _frames(3)
+
+# 아직 켜져 있는 매달린 등의 수
+func _hung(room: StageNight) -> int:
+	return room.lamps.filter(func(l: NightLamp) -> bool: return l.lit).size()
 
 func _sniper_at(at: Vector2) -> Enemy:
 	for e in get_tree().get_nodes_in_group("enemy"):

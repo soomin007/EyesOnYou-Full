@@ -13,6 +13,7 @@ extends Node
 #   NIGHT_HP    체력. 비우면 규칙대로(시험판 2칸, 본편 3칸)
 #   NIGHT_FROM  몇째 만남부터 시작할지(0 부터)
 #   NIGHT_CARDS 1 이면 할 일 대신 시작 화면과 끝 화면을 진짜 첫 화면(Main)에서부터 지나가 본다. EOY_TRY=dark 와 함께 준다
+#   BOT_CUTS    0 이면 _casual 이 조명의 접속함을 못 본 체한다. 비우면 불이 켜졌을 때 VEIL 이 겨눠 주는 대로 쏜다
 #   NIGHT_FLOW  1 이면 할 일 대신 본편의 방에 지도에서 들어갔다가 나가기까지를 진짜 화면들로 지나가 본다(_flow)
 #   SHOT_TOUCH  1 이면 폰에서 보이는 대로. 터치 단추가 뜨고 바닥이 올라온다
 #
@@ -455,7 +456,8 @@ func _tick() -> void:
 	_differs("만남", s.now)
 	_differs("쓰러짐", s.falls)
 	_differs("VEIL 의 말", "" if s._saying.is_empty() else str(s._saying[0]))
-	_differs("표적", "없음" if s.aim.target == null else ("등" if s.aim.target is NightLamp else "경비 %d" % s._guards.find(s.aim.target)))
+	_differs("표적", "없음" if s.aim.target == null else ("등" if s.aim.target is NightLamp else ("접속함" if s.aim.at_box() else "경비 %d" % s._guards.find(s.aim.target))))
+	_differs("조명", "VEIL 의 것" if s.unlit else "시설의 것")
 	for i in s.lamps.size():
 		_differs("등 %d" % i, s.lamps[i].lit)
 	if p != null and p.shots_fired != _shots:
@@ -640,6 +642,7 @@ func _step(w: PackedStringArray) -> void:
 			print("[NIGHT] 모르는 할 일: ", w)
 
 # 처음 하는 사람. 앞으로 걷다가 VEIL 이 적을 겨눠 주면 서서 쏘고, 등 뒤에서 싸움을 걸면 돌아서고, 붉은 선이 저를 겨누면 가끔 뛴다.
+# 들켜서 불이 켜졌을 때 VEIL 이 접속함을 겨눠 주면 그것도 쏜다.
 # 숨거나 기다리거나 등을 깨는 꾀는 부리지 않는다. 본 것에 손이 따라가기까지 0.3초 안팎이 걸린다.
 func _casual(most: float, start: int) -> void:
 	var s: StageNight = NightRules.stage
@@ -651,6 +654,7 @@ func _casual(most: float, start: int) -> void:
 	var leap: float = 0.0
 	var was_aimed: bool = false
 	var picks: PackedStringArray = OS.get_environment("NIGHT_PICKS").split(",", false)
+	var cuts: bool = OS.get_environment("BOT_CUTS") != "0"
 	while spent < most and not _done:
 		var p := _p()
 		if s.owed > 0 and not picks.is_empty():       # 만남을 지날 때마다 정해 준 스킬을 하나씩 익힌다
@@ -670,7 +674,7 @@ func _casual(most: float, start: int) -> void:
 				foe = 1 if dx > 0.0 else -1
 			var b := e.behavior as PatrolBehavior
 			aimed = aimed or (b != null and b.state == PatrolBehavior.State.FIRING and b.fire_armed and absf(dx) < 460.0)
-		var worth: bool = s.aim.target is Enemy and s.aim._left > 0      # 고리가 없는 표적은 총알이 듣지 않는 방패병이다. 튕기는 것을 보면 그만 쏘고 지나간다
+		var worth: bool = (s.aim.target is Enemy and s.aim._left > 0) or (cuts and s.alarm.on and s.aim.at_box())      # 고리가 없는 표적은 총알이 듣지 않는 방패병이다. 튕기는 것을 보면 그만 쏘고 지나간다
 		# 눈을 잃은 방에서는 아무도 겨눠 주지 않는다. 손전등을 켜고 덤비는 경비가 앞에 보이면 그쪽으로 쏜다
 		var bare: bool = NightRules.blind and foe == p.facing and near < NightRules.REACH
 		seen.append([worth or bare, foe, aimed])
@@ -764,6 +768,14 @@ func _true(w: PackedStringArray) -> bool:
 			return s.aim.target is NightLamp
 		"man":
 			return s.aim.target is Enemy
+		"plug":                       # 조명의 접속함을 겨누고 있다(CutLamps)
+			return s.aim.at_box()
+		"taken":                      # VEIL 이 조명을 이어받았다
+			return s.unlit
+		"spurned":                    # 무전이 끝났지만 불이 켜지지 않았다(NightAlarm)
+			return s.unlit and s.alarm.busy > NightAlarm.SPURNED - 1.0
+		"reels":                      # reels I S: 그 경비가 눈을 가리고 서 있다
+			return g != null and not g.dead and g.reels
 		"alive":                      # alive I H S: 그 경비가 서 있고 버틸 수 있는 총알이 H 발이다
 			return g != null and not g.dead and g.hp == int(w[3])
 		"mood":                       # mood I UNAWARE S
@@ -804,6 +816,8 @@ func _true(w: PackedStringArray) -> bool:
 			return s.jams.standing(int(w[2]))
 		"says":                       # says 이름 S: VEIL 의 그 말이 떠 있다
 			return not s._saying.is_empty() and str(s._saying[0]) == w[2]
+		"tells":                      # tells 이름 S: 접속함을 두고 하는 그 말이 떠 있다(CutRoom)
+			return s.host.hall.has_method("saying") and s.host.hall.call("saying", w[2])
 		"hid":                        # hid I S: 장치가 가려서 VEIL 이 그 경비를 못 본다
 			return g != null and not g.dead and s.jams.hides(g)
 		"open":                       # 출구 앞의 문이 열렸다

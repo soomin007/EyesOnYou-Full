@@ -58,6 +58,8 @@ var rail: NightRail = null           # 레일을 오가는 탐조등. VEIL 이 �
 var blasts: NightBlasts = null       # 자폭병이나 방패병이 있는 방에서만
 var _glance: float = 0.0             # 보는 쪽으로 화면을 옮겨 둔 거리
 var breaker: NightBreaker = null     # 차단기를 내린 다음부터 어두워지는 방에서만
+var cord: Node2D = null              # 조명을 움직이는 케이블(CutLamps). 접속함이 있는 방에만 있다
+var unlit: bool = false              # VEIL 이 조명을 쥐고 있다. 들켜도 불이 켜지지 않고 매달린 등도 꺼져 있다
 var lead: float = LEAD
 var now: int = 0                     # 지금 만남
 var falls: int = 0                   # 쓰러진 횟수
@@ -312,6 +314,18 @@ func enlist(e: Enemy, key: int = -1) -> void:
 func crew_size() -> int:
 	var all: Array = _plan.get("crew", NightRules.CREW)
 	return int(all[mini(now, all.size() - 1)])
+
+# VEIL 이 방의 조명을 이어받았다(CutLamps). 켜져 있던 불을 끄고 매달린 등도 모두 끈다. 눈앞에서 꺼진 것이 있으면 참을 준다.
+# 한 번 이어받은 조명은 쓰러졌다가 다시 서도 VEIL 의 것이고, 들켜도 다시 켜지지 않는다(NightAlarm._raise).
+func take_lights() -> bool:
+	var seen: bool = alarm.on or lamps.any(func(l: NightLamp) -> bool: return l.lit and host.subtitles._in_view(l.global_position))
+	unlit = true
+	drop("alarm")
+	if alarm.on:
+		alarm.douse()
+	for l in lamps:
+		l.douse()
+	return seen
 
 func _forget(e: Enemy) -> void:
 	if _torches.has(e) and is_instance_valid(_torches[e]):
@@ -794,7 +808,7 @@ func _restart() -> void:
 	var hung: Array = _plan.get("lamps", [])
 	for i in hung.size():
 		if int((hung[i] as Dictionary).get("act", 0)) >= now:
-			lamps[i].mend(true)
+			lamps[i].mend(not unlit)
 	_plant()
 	if rail != null:
 		rail.calm()
@@ -945,8 +959,12 @@ func _take_back(heeded: bool = false) -> void:
 	_saying = []
 	_hush = minf(_hush, FADE)
 
-# 이 말이 떠 있거나 막 뜨려는 참이면 거둔다. 무전이 끝났는데 무전을 끊으라는 말이 남아 있으면 안 된다(NightAlarm).
+# 이 말이 떠 있거나 기다리고 있으면 거둔다. 무전이 끝났는데 무전을 끊으라는 말이 남아 있으면 안 된다(NightAlarm).
 func drop(key: String) -> void:
+	for i in range(_later.size() - 1, -1, -1):
+		if _later[i][0] == key:
+			_later.remove_at(i)
+			_unlearn(key)
 	if (not _saying.is_empty() and _saying[0] == key) or (not _next.is_empty() and _next[0] == key):
 		_take_back()
 

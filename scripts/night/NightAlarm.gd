@@ -6,6 +6,7 @@ extends RefCounted
 #   요원을 알아챈 경비는 먼저 무전을 친다. 그동안은 쏘지 않으므로, 끝나기 전에 쓰러뜨리면 아무 일도 생기지 않는다.
 #   무전이 끝나면 방에 불이 들어오고 증원이 달려온다. 밝은 곳에서는 VEIL 이 방탄조끼의 틈을 보므로 앞에서 쏘아도 한 발이다.
 #   VEIL 이 불을 다시 끄는 데 NightRules.ALARM 초가 걸린다. 몰려온 경비를 모두 쓰러뜨리면 곧바로 꺼진다.
+#   경보는 방의 조명 케이블을 타고 간다. VEIL 이 그 케이블을 쥐고 있으면(CutLamps, StageNight.unlit) 무전을 끝까지 쳐도 불은 켜지지 않고 증원도 오지 않는다.
 
 const BREATH: float = 1.7            # 무전을 치던 경비가 쓰러지면, 남은 경비는 이만큼은 무전기 대신 총을 든다. 차례로 서서 맞아 주지 않는다
 const DONE: float = 0.9              # 모두 쓰러뜨린 뒤 불이 꺼지기까지
@@ -15,6 +16,7 @@ const WAVE: Array[int] = [1, 1, -1]  # 한 무리. 요원이 보는 쪽에서 �
 const STEP: float = 0.3              # 같은 무리의 앞사람과 벌어지는 시간
 const APART: float = 380.0           # 증원은 요원에게서 이만큼 떨어진 화면 밖에서 온다
 const CROWD: int = 5                 # 한꺼번에 이만큼까지만 와 있다. 나머지는 자리가 나면 온다
+const SPURNED: float = 10.0          # VEIL 이 조명을 쥔 방에서 무전이 헛일로 끝난 뒤, 다시 무전을 칠 때까지
 
 var night: StageNight = null
 var caller: Enemy = null             # 무전을 치는 경비
@@ -47,7 +49,7 @@ func calls(e: Enemy) -> bool:
 		call_t = 0.0
 		e.calling = true
 		SfxPlayer.play_at("torch_click", e.global_position, -1.0, 1.32)
-		if night.blasts == null or not night.blasts.doomed(e):
+		if not night.unlit and (night.blasts == null or not night.blasts.doomed(e)):
 			night._say("call", "경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다.", 3.4, true, e)
 	return e == caller
 
@@ -97,6 +99,12 @@ func _hang_up() -> void:
 
 func _raise(p: Player) -> void:
 	_hang_up()
+	if night.unlit:
+		busy = SPURNED
+		SfxPlayer.play("light_clunk", -2.0)      # 스위치를 올렸지만 불은 켜지지 않는다
+		VeilFace.feel("glad", 1.6)
+		night.cord.call("spurn")
+		return
 	on = true
 	times += 1
 	left = NightSkills.alarm_secs()
@@ -110,6 +118,8 @@ func _raise(p: Player) -> void:
 	SfxPlayer.play("light_clunk")
 	SfxPlayer.play("siren_flash", -4.0)
 	VeilFace.feel("worry", 2.4)
+	if night.cord != null and night.cord.call("speaks"):
+		return                       # 눈앞의 접속함을 쏘라는 말을 대신 한다(CutLamps). 둘을 이어서 하면 뒤의 말이 싸움이 끝날 때쯤 나온다
 	night._say("alarm", "들켰습니다. 5초만 버티십시오. 제가 불을 다시 끄겠습니다." if NightSkills.has("dark")
 		else "들켰습니다. 10초만 버티십시오. 제가 불을 다시 끄겠습니다.", 3.4, true)
 
@@ -156,10 +166,15 @@ func _way_in(way: int, p: Player) -> float:
 		at = clampf(mid - float(way) * half, 50.0, last)
 	return at
 
-# VEIL 이 불을 껐다. 싸우던 경비는 요원을 놓치고 마지막으로 본 자리부터 뒤진다.
 func _cut() -> void:
+	douse()
+	night._say("cut", "불을 껐습니다. 지금 그 자리를 벗어나십시오.", 3.0, true)
+
+# VEIL 이 불을 껐다. 오던 증원은 더 오지 않고, 싸우던 경비는 요원을 놓치고 마지막으로 본 자리부터 뒤진다.
+func douse() -> void:
 	on = false
 	_due = []
+	night.drop("gap")                 # 밝을 때에만 맞는 말이다
 	SfxPlayer.play("power_cut")
 	VeilFace.feel("calm", 1.2)
 	var me: float = night.host.player.global_position.x
@@ -170,7 +185,6 @@ func _cut() -> void:
 			e.home.x += 1500.0 * signf(e.home.x - me)      # 못 찾으면 왔던 쪽으로 돌아간다. 화면 밖으로 나가면 사라진다(tick)
 		e.senses.lose(late)
 		late += 0.13                  # 손전등은 한꺼번에가 아니라 하나씩 켜진다
-	night._say("cut", "불을 껐습니다. 지금 그 자리를 벗어나십시오.", 3.0, true)
 
 # 만남을 처음부터 다시 한다. 방은 어둡고 증원은 없다.
 func reset() -> void:

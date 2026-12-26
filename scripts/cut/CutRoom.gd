@@ -6,9 +6,9 @@ extends CutStage
 #
 # "boxes" 의 한 항목. 어느 장치에나 있는 것:
 #   what   장치의 종류. makers 의 이름
-#   at     장치의 자리. 포탑이면 총이 도는 축, 탐조등이면 "searchlights" 에 적힌 등의 자리
+#   at     장치의 자리. 포탑이면 총이 도는 축, 탐조등이면 "searchlights" 에 적힌 등의 자리, 방의 조명이면 케이블이 닿는 천장의 등
 #   box    접속함의 자리
-#   feed   케이블이 시설 쪽에서 접속함까지 지나는 점들. 탐조등은 등에서 시작하고, 빛은 접속함에서 등으로 흐른다
+#   feed   케이블이 시설 쪽에서 접속함까지 지나는 점들. 탐조등과 조명은 등에서 시작하고, 빛은 접속함에서 등으로 흐른다
 #   grips  케이블을 기둥에 고리로 붙든 자리. feed 의 몇 번째 점인가(0 부터). 꺾이지 않는 곳에 둔다
 #   rods   케이블을 매단 자리의 x. 케이블 받침이 방의 그림에 들어 있으면 적지 않는다
 #   hint   접속함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 합쇼체, 해요체, 초]. 이름이 같은 말은 한 번만 한다
@@ -23,11 +23,13 @@ extends CutStage
 #   pace   겨누고 쉬는 시간에 곱하는 수. 1 보다 크면 느리다
 #   first  이어받으면 맨 먼저 쏠 적의 종류. 그 적이 이미 쓰러졌으면 won 의 말도 하지 않는다
 #
+# 방의 조명(lamps)은 어두운 방에만 놓고, 한 방에 하나다. 따로 적을 것은 없다.
+#
 # 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
 # 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음 셋은 있으면 쓴다.
 #   covers(적) 이어받으면 이 장치가 맡을 적인가, keeps_word() won 의 말을 지킬 수 있는가, cue() 지금 hint 를 꺼내도 되는가. 거짓이면 기다린다
 
-static var makers: Dictionary = {"gun": CutGun, "beam": CutLight}
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps}
 
 var devices: Array[Node2D] = []
 var _of: Dictionary = {}                 # 접속함 → 방 자료의 항목

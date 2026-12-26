@@ -104,11 +104,12 @@ static func end() -> void:
 	LightsOut.reset()
 
 # 이 총알 한 발에 쓰러지는가. from_dir 은 총알이 날아가던 쪽이다(폭발은 0).
-# 방탄조끼는 앞을 막아 준다. 방에 불이 켜져 있으면 VEIL 이 조끼의 틈을 보고 겨누므로 앞에서도 한 발이다. 연속 조준으로 겨눠 둔 경비도 그렇다.
+# 방탄조끼는 앞을 막아 준다. 방에 불이 켜져 있으면 VEIL 이 조끼의 틈을 보고 겨누므로 앞에서도 한 발이다. 연속 조준으로 겨눠 둔 경비도 그렇고,
+# 눈이 부셔 팔로 얼굴을 가린 경비(Enemy.dazzle)는 팔을 든 만큼 조끼의 틈이 벌어져 있다.
 static func fells(e: Node2D, from_dir: int) -> bool:
 	if e.is_in_group("jammer"):
 		return from_dir == 0
-	return from_dir == 0 or from_dir == int(e.get("dir")) or (bright() and not cut_off()) or e.has_meta("marked")
+	return from_dir == 0 or from_dir == int(e.get("dir")) or (bright() and not cut_off()) or e.has_meta("marked") or e.get("reels") == true
 
 # 들켜서 방에 불이 들어와 있는가.
 static func bright() -> bool:

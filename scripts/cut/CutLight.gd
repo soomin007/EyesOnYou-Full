@@ -45,15 +45,9 @@ static func place(s: CutStage, one: Dictionary) -> CutLight:
 		if (n as Node2D).global_position.distance_to(g.position) < 8.0:
 			g.lamp = n as Searchlight
 	g._rest = lerpf(g.lamp.from_ang, g.lamp.to_ang, 0.5)
-	var plug: Vector2 = one["box"]
-	var pts: Array = (one["feed"] as Array).duplicate()
-	pts.append(plug + Vector2(0.0, -CutBox.SIZE.y * 0.5))
-	g.cable = CutCable.of(pts, pts.size() - 2)
-	g.cable.outward = true
-	g.cable.grips = one.get("grips", [])
-	g.cable.z_index = -2
+	g.cable = CutCable.out(one)
 	s.host.add_child(g.cable)
-	g.box = CutBox.of(plug)
+	g.box = CutBox.of(one["box"])
 	s.host.add_child(g.box)
 	g.box.cut.connect(g._on_cut)
 	s.host.add_child(g)
@@ -185,15 +179,9 @@ func _on_cut() -> void:
 	lamp.lean = lamp._current_angle()
 	lamp.held = true
 	_go(S.LIMP)
-	stage.on_cut(box, cable)
-	await stage.reach(box.home + Vector2(0.0, -CutBox.SIZE.y * 0.5))
-	if not is_inside_tree():
-		return
-	await cable.feed(CutCable.CYAN)
-	if not is_inside_tree():
-		return
-	wake()
-	stage.on_taken(self)
+	if await stage.refill(box, cable):
+		wake()
+		stage.on_taken(self)
 
 func wake() -> void:
 	ours = true

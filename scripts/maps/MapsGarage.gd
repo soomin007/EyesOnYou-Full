@@ -8,6 +8,7 @@ extends RefCounted
 # ─── 14. 지하 주차장 (HORIZONTAL, 막1) · 본편의 첫 어두운 방 ──
 # 불이 꺼져 있고 VEIL 이 길과 경비를 선으로 그려 준다. 규칙은 scripts/stage/StageNight.gd, 이 방을 지은 까닭은 docs/design/dark_rooms.md 의 "지하 주차장"에 있다.
 # 만남 셋이 하나씩 가르친다. 뒤에 붙어서 쏘기, 등을 끄고 넘어가기, 들켜서 불이 켜져도 버티기.
+# 방에 불을 켜는 것은 케이블이다. 둘째 셔터의 기둥에 달린 접속함을 쏘면 VEIL 이 조명을 이어받는다(scripts/cut/CutLamps.gd).
 # 발판과 크기와 출구는 밝던 때 구운 그림 그대로다. 옮기면 그림을 다시 구워야 한다.
 static func _parking_lot() -> Dictionary:
 	return {
@@ -60,6 +61,15 @@ static func _parking_lot() -> Dictionary:
 				{"act": 2, "pos": Vector2(2800.0, 600.0), "face": -1, "post": true},
 			],
 		},
+		# 접속함은 둘째 셔터의 두 레일에 걸쳐 있고, 케이블은 오른쪽 레일과 구동함의 옆면을 물고 천장으로 올라간다. 벽은 카메라를 따라 밀리므로 벽에는 묶지 않는다.
+		# 양옆의 발판(470)에 서면 총구와 높이가 같고, 바닥에서는 VEIL 이 총구를 들어 준다. 바닥을 따라 나는 총알은 그 밑으로 지나가서, 셔터 밑의 경비를 쏘다가 잘못 맞히지 않는다.
+		"devices": ["link"],
+		"boxes": [
+			{"what": "lamps", "at": Vector2(1808, 216), "box": Vector2(1750, 427),
+				"feed": [Vector2(1808, 150), Vector2(1808, 319), Vector2(1808, 372), Vector2(1769, 372)], "grips": [1],
+				"hint": ["cut_lamps", "저 접속함을 쏘면 제가 불을 다시 끌 수 있습니다.", "저 접속함을 쏘면 제가 불을 다시 끌 수 있어요.", 2.8],
+				"won": ["cut_dark", "불을 끄겠습니다.", "불을 끌게요.", 1.4]},
+		],
 		"rewards": {
 			"xp_orbs":    [Vector2(1510, 320.0), Vector2(1545, 320.0)],   # 상부 데크 경비의 등 뒤
 			"hp_pickups": [],

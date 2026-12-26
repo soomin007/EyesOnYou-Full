@@ -59,6 +59,16 @@ static func of(points: Array, clamp_at: int) -> CutCable:
 		c._far.append(d)
 	return c
 
+# 접속함에서 멀리 있는 장치로 나가는 케이블. 방 자료의 "feed" 는 장치에서 시작해 접속함 쪽으로 적는다(CutRoom 의 머리말).
+static func out(one: Dictionary) -> CutCable:
+	var pts: Array = (one["feed"] as Array).duplicate()
+	pts.append((one["box"] as Vector2) + Vector2(0.0, -CutBox.SIZE.y * 0.5))
+	var c: CutCable = of(pts, pts.size() - 2)
+	c.outward = true
+	c.grips = one.get("grips", [])
+	c.z_index = -2
+	return c
+
 func _ready() -> void:
 	if BakedDevice.here(PAGE):
 		_body = BakedDevice.blank(self, 0, "Cable")
