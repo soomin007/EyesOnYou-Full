@@ -103,7 +103,9 @@ func _ready() -> void:
 	veil_beats._build_interference()
 	challenge._setup_challenge_mode()
 	secrets._build_lever_puzzles()
-	if not night.open_room() and not hall.open_room() and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
+	var taken: bool = night.open_room()          # 어두운 방에 접속함이 있을 수도 있어 둘 다 묻는다
+	taken = hall.open_room() or taken
+	if not taken and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
 		add_child(PlaygroundOverlay.new())
 	# 시야 역전 onset 멘트/연출은 이번 _ready에서 1회 소비 · 이후(재시도·다음 맵)엔 일반 degraded 처리.
 	GameState.veil_reversal_pending = false

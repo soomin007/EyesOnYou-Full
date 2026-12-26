@@ -143,11 +143,13 @@ const ORDER: Array = [
 	"scripts/ArchiveOverlay.gd",
 	"scripts/ExpOrb.gd",
 	"scripts/LeverInteractable.gd",
-	"scripts/StoryDialogue.gd",
 	"scripts/BulletTrap.gd",
-	"scripts/DisguisedSpike.gd",
 	"scripts/LaserTripwire.gd",
+	"scripts/StoryDialogue.gd",
+	"scripts/DisguisedSpike.gd",
 	"scripts/stage/StageNight.gd",
+	"scripts/stage/TrialHall.gd",
+	"scripts/cut/CutLine.gd",
 ]
 
 static var _begun: bool = false
