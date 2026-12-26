@@ -35,5 +35,5 @@ func _ride(ear: Vector2, hush: float, delta: float) -> void:
 	var far: float = -20.0 * log(maxf(ear.distance_to(at), WIDE) / WIDE) / log(10.0)
 	var pace: float = v / CutTrain.RIDE_V
 	_play("train_roll", at, (22.0 * log(maxf(pace, 0.02)) / log(10.0) + far + hush) if v > 20.0 else MUTE, clampf(sqrt(pace), 0.4, 1.8), delta)
-	var bites: bool = _train.st == CutTrain.S.GRAB or _train.st == CutTrain.S.HALT or (_train.st == CutTrain.S.COME and v < CutTrain.COME_V * 0.9)
+	var bites: bool = _train.st == CutTrain.S.GRAB or _train.st == CutTrain.S.HALT or _train.slowing() or (_train.st == CutTrain.S.COME and v < CutTrain.COME_V * 0.9)
 	_play("train_brake", at, (lerpf(-12.0, 0.0, clampf(v / 300.0, 0.0, 1.0)) + far + hush) if bites and v > 25.0 else MUTE, lerpf(0.72, 1.06, clampf(pace, 0.0, 1.0)), delta)

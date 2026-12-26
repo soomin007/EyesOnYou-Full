@@ -72,9 +72,24 @@ func on_depart() -> void:
 func on_arrived() -> void:
 	pass
 
+# 끊긴 선로에서 떨어진 열차가 다 사라졌다.
+func on_fallen() -> void:
+	pass
+
 # 선로가 끝나거나 막힌 자리. 전조등의 빛이 거기에서 끊긴다.
 func line_end() -> float:
 	return INF
+
+# 왼쪽에서 선로가 막힌 자리. 지나가던 열차가 거기에 다 묻히면 없어진다.
+func line_from() -> float:
+	return -INF
+
+# 옛 VEIL 의 열차가 나오는 선로의 문과, 그 문이 열린 정도. 문이 없으면 열차는 오른쪽 화면 밖에서 나온다.
+func mouth() -> float:
+	return INF
+
+func mouth_open() -> float:
+	return 1.0
 
 func agent() -> Player:
 	return host.player as Player

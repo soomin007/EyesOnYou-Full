@@ -33,6 +33,17 @@ static func of(s: CutStage, x: float, box_y: float, ceiling: float, far: float, 
 	p.box.cut.connect(p.queue_redraw)
 	return p
 
+# 접속함이 이미 없는 신호기로 둔다. taken 이면 VEIL 이 이어받아 하늘빛이 켜져 있고, 아니면 케이블까지 걷힌 채 꺼져 있다.
+func quit(taken: bool) -> void:
+	box.done = true
+	box.collision_layer = 0
+	box.visible = false
+	if taken:
+		cable.snap(1.0)
+		lamp = 2.0
+	else:
+		cable.free()
+
 func _ready() -> void:
 	if BakedDevice.here(CutBox.PAGE):
 		post(BakedDevice.new(), box.home.y - KEEP, roof).commit(self, 0, "Post")

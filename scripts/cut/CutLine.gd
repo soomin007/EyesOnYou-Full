@@ -113,22 +113,9 @@ func place() -> bool:
 					_drops.append([e, float(one["lead"])])
 	return true
 
-# 적을 세운다. 이 방은 쓰러진 자리에서 다시 하고, 멈춘 열차 위의 무리는 접속함을 끊을 때까지 되풀이해서 온다.
-# 그래서 같은 적(tag 나 종류와 자리로 가린다)에게서는 경험치와 점수를 한 번만 준다. 회복 조각은 그때마다 남긴다.
+# 이 방은 쓰러진 자리에서 다시 하고, 멈춘 열차 위의 무리는 접속함을 끊을 때까지 되풀이해서 온다.
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
-	var id: String = str(traits.get("tag", "%s:%d" % [kind, int(at.x)]))
-	var paid: bool = GameState.hall_foes.get(id) == true
-	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, paid, traits) as Enemy
-	if not paid and (GameState.hall_foes.has(id) or traits.has("lost")):
-		GameState.stage_enemies_spawned -= 1      # 앞서 세웠을 때 이미 셌거나, 요원의 몫이 아니다
-	GameState.hall_foes[id] = paid
-	e.killed.connect(func(where: Vector2) -> void:
-		if e.env_killed:
-			return
-		if paid:
-			HealShard.drop(host, where, host.player)
-		GameState.hall_foes[id] = true)
-	return e
+	return put_once(kind, at, traits)
 
 # 옛 VEIL 의 열차가 지나간 다음, 화면 밖에서 무리가 선로를 막아선다. VEIL 이 부른 열차가 이들을 쓸고 들어온다.
 # 처음부터 세워 두면 옛 VEIL 의 열차가 먼저 모두 쓸어 버린다. 막아선 뒤에 요원이 선로로 내려가 그 열차를 또 부르면 그때는 정말 쓸린다.
@@ -194,11 +181,7 @@ func _furnish_yard() -> void:
 
 # 이미 끊은 신호기로 둔다.
 func _already(pole: CutPole) -> void:
-	pole.box.done = true
-	pole.box.collision_layer = 0
-	pole.box.visible = false
-	pole.cable.snap(1.0)
-	pole.lamp = 2.0
+	pole.quit(true)
 
 func _stand(x: float) -> void:
 	var p: Player = agent()
@@ -256,7 +239,7 @@ func run(delta: float) -> void:
 			if _stuck > STUCK * 0.6:
 				_say("rail_board", train, {"over": func() -> bool: return part != CALLED})
 		RODE:
-			_let_drop(p)
+			train.let_drop(_drops, p)
 			_tell_beam(p)
 			if train.front() > GRAB.x - 1180.0:
 				_grab()
@@ -266,7 +249,7 @@ func run(delta: float) -> void:
 			if _stuck > STUCK * 1.4:
 				_say("rail_box", grab_pole.box)
 		FREE:
-			_let_drop(p)
+			train.let_drop(_drops, p)
 			if train.front() > DOOR - BREAK:
 				_say("rail_break", null, {"once": true, "first": true, "wait": 1.2, "over": func() -> bool: return part != FREE})
 			if train.front() >= DOOR:
@@ -360,6 +343,12 @@ func on_stopped() -> void:
 
 func line_end() -> float:
 	return DOCK
+
+func mouth() -> float:
+	return PORTAL
+
+func mouth_open() -> float:
+	return portal.open_k
 
 func on_depart() -> void:
 	part = RODE
@@ -580,27 +569,6 @@ func _spread(delta: float) -> void:
 func _shine(_delta: float) -> void:
 	if part >= SMASHED:
 		gloom.shine(agent().global_position.x)
-
-# ─── 경비가 지붕으로 뛰어내린다 ───
-
-func _let_drop(p: Player) -> void:
-	for d: Array in _drops.duplicate():
-		if not is_instance_valid(d[0]) or (d[0] as Enemy).dead:      # 이미 치워진 것은 Enemy 로 받는 것만으로도 오류가 난다
-			_drops.erase(d)
-			continue
-		var e: Enemy = d[0]
-		if e.global_position.x - p.global_position.x < train.v * 0.45 + float(d[1]):
-			_drops.erase(d)
-			e.post = false
-			e.senses.rouse()
-			e.collision_mask = 0
-			e.velocity.y = 40.0
-			_catch(e)
-
-# 다리를 뚫고 내려선 다음 다시 바닥을 딛게 한다.
-func _catch(e: Enemy) -> void:
-	if await rest(0.24) and is_instance_valid(e):
-		e.collision_mask = 1
 
 # ─── 달아나는 보랏빛 ───
 # 끊긴 케이블에서 물러난 빛은 시설 쪽으로 달아난다. 달리는 동안 화면의 앞쪽 천장에 늘 보여서, 요원이 무엇을 쫓는지 알 수 있다.

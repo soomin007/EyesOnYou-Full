@@ -156,8 +156,10 @@ const ORDER: Array = [
 	"scripts/cut/CutRoom.gd",
 	"scripts/cut/CutGate.gd",
 	"scripts/cut/CutGloom.gd",
+	"scripts/cut/CutTrain.gd",
 	"scripts/cut/CutLine.gd",
 	"scripts/cut/CutDock.gd",
+	"scripts/cut/CutMine.gd",
 ]
 
 static var _begun: bool = false

@@ -234,6 +234,23 @@ func tick(delta: float) -> void:
 		idle_t += delta
 		run(delta)
 
+# 쓰러진 자리에서 다시 하는 방(GameState.hall_place)의 적. 같은 적(tag 나 종류와 자리로 가린다)에게서는 경험치와 점수를 한 번만 준다.
+# 회복 조각은 그때마다 남긴다.
+func put_once(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
+	var id: String = str(traits.get("tag", "%s:%d" % [kind, int(at.x)]))
+	var paid: bool = GameState.hall_foes.get(id) == true
+	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, paid, traits) as Enemy
+	if not paid and (GameState.hall_foes.has(id) or traits.has("lost")):
+		GameState.stage_enemies_spawned -= 1      # 앞서 세웠을 때 이미 셌거나, 요원의 몫이 아니다
+	GameState.hall_foes[id] = paid
+	e.killed.connect(func(where: Vector2) -> void:
+		if e.env_killed:
+			return
+		if paid:
+			HealShard.drop(host, where, host.player)
+		GameState.hall_foes[id] = true)
+	return e
+
 # 본편의 적은 경험치를 남긴다.
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 	return host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy

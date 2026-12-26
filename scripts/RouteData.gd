@@ -544,7 +544,10 @@ const ALL_ROUTES: Array = [
 		"reward_type": "xp",
 		"hidden": false,
 		# 막4 램프 s11 고조~막5 s12(act_identity §6): 추격 절정 · 막4 "추적"의 시그니처. 재머 금지.
+		# 막 4의 마지막 장소에 늘 나온다. 막 1에서 맡긴 열차를 이 방에서 되찾는다(docs/design/act345_spine.md).
 		"min_stage": 11, "max_stage": 12,
+		"guaranteed_in_stages": [11],
+		"device": "train",
 		"tags": ["이동", "노출"],
 		"veil_comment": "뒤에서부터 무너집니다. 경비를 상대할 시간은 없을 겁니다.",
 		"veil_comment_warm": "뒤에서부터 무너져요. 경비는 웬만하면 그냥 지나치세요.",
