@@ -235,8 +235,10 @@ func view(r: Rect2, z: float, kind: int, e: float, group: int, deep: float = 19.
 
 # 벽에 건 화면 한 벌. 큰 화면 하나와 그 밑의 둘, 옆의 셋이다. x0 은 왼쪽 끝, w 는 너비, y0 과 y1 은 위아래 끝, z 는 화면의 앞면이다.
 # on 은 큰 것, 밑의 둘, 옆의 셋(위에서 아래로)의 밝기다. 0 이면 꺼진 유리이고, 음수면 화면을 떼어 낸 자리다. kinds 는 비치는 방의 번호다.
+# 켜진 화면들의 유리 [왼쪽, 위, 오른쪽, 아래]를 돌려준다. 어두운 방에서 화면을 끄려면 이것을 rig()["screens"] 에 담는다.
 # o: big(큰 화면이 차지하는 너비의 몫 0.56), flip(큰 화면이 오른쪽), power(앞을 비추는 세기 6), group, wall(뒷벽의 z), halo(벽으로 새는 빛), halo_group, feeds(천장에서 내려오는 전선의 x 들), top(천장)
-func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds: Array, o: Dictionary = {}) -> void:
+func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds: Array, o: Dictionary = {}) -> Array:
+	var out: Array = []
 	const GAP: float = 5.0
 	const RIM: float = 4.0
 	var h: float = y1 - y0
@@ -270,6 +272,7 @@ func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds:
 			k.block(Vector3(float(s[0]), float(s[1]), z - (24.0 if e > 0.0 else 6.0)), Vector3(float(s[2]), float(s[3]), z), Kit.M.PLAIN, {"tint": DUSK * (1.5 if e > 0.0 else 4.2), "r": 0.8, "takes": false})
 		var glass: Rect2 = r.grow(-RIM)
 		if e > 0.0:
+			out.append([glass.position.x, glass.position.y, glass.end.x, glass.end.y])
 			view(glass, z - 1.5, int(kinds[i]), e, int(o.get("view", 64)))
 			lit += r.get_area() * e
 			k.rect_light(Vector3(mid.x, mid.y, z + 2.5), Vector3(glass.size.x * 0.48, 0.0, 0.0), Vector3(0.0, glass.size.y * 0.48, 0.0), Vector3(0.0, 0.20, 1.0), ICE, float(o.get("power", 6.0)) * e, 58.0, 88.0, group)
@@ -287,6 +290,7 @@ func bank(x0: float, w: float, y0: float, y1: float, z: float, on: Array, kinds:
 			k.bar(Kit.S.CYL, Vector3(x + r, float(o.get("top", 112.0)) - 2.0, z - 14.0), Vector3(x + r + d.randf_range(-3.0, 3.0), y0 + 8.0, z - 14.0), r, r, Kit.M.PLAIN, {"tint": DUSK * d.randf_range(0.6, 1.3), "takes": false, "r": 0.1})
 			x += r * 2.0 + 0.3
 		k.uncard()
+	return out
 
 # ── 매단 발판 ───────────────────────────────────────────────
 

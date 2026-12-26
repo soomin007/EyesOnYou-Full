@@ -3,10 +3,12 @@ extends NightLamp
 
 # 벽을 덮은 감시 화면 한 벌. 어두운 방의 등과 같은 규칙으로 산다. 그 앞에 서면 드러나고, 한 발 맞으면 꺼진다.
 # 그림은 방과 함께 구워져 있으므로 여기서는 어디가 켜져 있는지만 방의 셰이더에 알린다(night_panels.gdshaderinc).
+# 맞으면 그 자리에서 가까운 화면부터 하나씩 꺼져 어두운 유리로 남는다. 화면 하나하나의 자리는 방 그림이 안다(BakedRoom.screens).
 # 맵 자료의 "lamps" 에 "screen": true 를 적으면 등 대신 이것이 걸린다. "pos" 는 화면의 한가운데, "reach" 는 화면의 반너비,
 # "top" 은 윗변이다. "aim" 은 총을 겨누는 자리이고, 적지 않으면 "pos" 다. 가운데가 발판에 가려 겨눌 수 없는 화면에만 적는다.
 
 const DYING: float = 0.34            # 맞은 자리에서부터 맞은편 끝까지 다 꺼지는 시간
+const BLINK: float = 0.28            # 그 가운데 화면 하나가 꺼지는 데 걸리는 몫
 
 static var _hung: Array[NightScreen] = []
 
@@ -60,21 +62,35 @@ func mend(whole: bool) -> void:
 func _draw() -> void:
 	pass
 
+# 화면 하나가 아직 켜져 있는 정도(0~1). 맞은 자리에서 멀수록 늦게 꺼진다.
+func _left(glass: Vector2) -> float:
+	var late: float = clampf(glass.distance_to(position) / (reach * 2.0 + 60.0), 0.0, 1.0) * (1.0 - BLINK)
+	return 1.0 - clampf((1.0 - _shine - late) / BLINK, 0.0, 1.0)
+
 # 방의 셰이더에 켜진 화면을 모두 알린다. 맨 앞의 한 벌이 대표로 한다.
 static func _tell() -> void:
 	if BakedRoom.live == null:
 		return
 	var at := PackedVector4Array()
-	var on := PackedFloat32Array()
-	var hit := PackedVector2Array()
 	for s in _hung:
 		if s._shine > 0.0 and at.size() < 6:
 			at.append(Vector4(s.mid - s.reach, s.mid + s.reach, s.top, s.foot))
-			on.append(s._shine)
-			hit.append(s.position)
+	var glass := PackedVector4Array()
+	var on := PackedFloat32Array()
+	for e in BakedRoom.live.screens():      # 어느 벌에도 들지 않는 화면은 이 방에 불이 없는 동안 늘 꺼져 있다
+		var box := Vector4(float(e[0]), float(e[1]), float(e[2]), float(e[3]))
+		var c := Vector2((box.x + box.z) * 0.5, (box.y + box.w) * 0.5)
+		var left: float = 0.0
+		for s in _hung:
+			if absf(c.x - s.mid) < s.reach:
+				left = maxf(left, s._left(c))
+		glass.append(box)
+		on.append(left)
 	for m: ShaderMaterial in BakedRoom.live._skins.values():
 		m.set_shader_parameter("panel_n", at.size())
 		if not at.is_empty():
 			m.set_shader_parameter("panel_at", at)
-			m.set_shader_parameter("panel_on", on)
-			m.set_shader_parameter("panel_hit", hit)
+		m.set_shader_parameter("glass_n", glass.size())
+		if not glass.is_empty():
+			m.set_shader_parameter("glass_at", glass)
+			m.set_shader_parameter("glass_on", on)

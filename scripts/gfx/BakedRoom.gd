@@ -390,6 +390,10 @@ func bulb_rest() -> float:
 func antennas() -> Array:
 	return [_rig.get("air", []), _rig.get("hides", [])]
 
+# 벽에 걸린 감시 화면 가운데 구운 그림에서 켜져 있는 것들의 유리 [왼쪽, 위, 오른쪽, 아래]. 방 파일의 rig()["screens"] 가 적고 NightScreen 이 읽는다.
+func screens() -> Array:
+	return _rig.get("screens", [])
+
 # ── 잠기는 문. 방 파일의 rig()["gates"] 에 [닫히는 데 걸리는 초, 열리는 데 걸리는 초]를 적은 방에만 있다 ──
 # 적을 다 정리해야 나가는 싸움터의 셔터다. 판정은 없고 그림만 움직인다. 들어서면 등 뒤에서 내려와 붉은 등이 켜지고, 다 정리하면 초록 등이 켜지며 올라간다.
 # 셔터는 rig()["moves"] 의 lift 가 움직이고, 등은 켜고 끄는 등(bulbs)으로 굽는다. 평소의 그림이 잠긴 때이고 켜진 그림이 풀린 때다

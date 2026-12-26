@@ -384,6 +384,11 @@ void fragment() {
 			// 켜져 있던 등과 그 빛이 사라지고, 어디선가 새어 드는 푸른 기운만 남는다
 			vec2 q = max(abs(at.xy - lit_box.xy) - lit_box.zw, 0.0);
 			float kept = lit_box.z > 0.0 ? 0.80 * exp(-dot(q, q) / 1400.0) : 0.0;
+			if (glass_n > 0) {
+				vec3 glass;
+				float dead = panel_dead(at, glass);
+				c = mix(c, glass, dead);
+			}
 			float l = dot(c, vec3(0.30, 0.59, 0.11));
 			vec3 bright = c;
 			if (shaft_n > 0) {
