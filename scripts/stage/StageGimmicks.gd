@@ -83,6 +83,7 @@ func _build_sweep_beam() -> void:
 	var niches: Array = host._map_data.get("cover_niches", [])
 	var s_half: float = float(host._map_data.get("niche_half", 90.0))
 	var beam := SweepBeam.new()
+	beam.foot = host.GROUND_Y
 	host.add_child(beam)
 	beam.setup(cfg, niches, s_half)
 	_sweep_beam_node = beam   # 중간 관문 beam 모드가 빔 위치를 읽는다(페이싱 §1)
