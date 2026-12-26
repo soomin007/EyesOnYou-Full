@@ -425,7 +425,10 @@ func _on_focus(idx: int) -> void:
 	if idx != hovered_idx:
 		_lit_at = Engine.get_process_frames()
 	hovered_idx = idx
-	RoomPages.want(RoomPages.needs(str((pool[idx] as Dictionary).get("id", "")), 0))   # 고를지도 모르는 방의 그림을 미리 받는다(웹)
+	var rid: String = str((pool[idx] as Dictionary).get("id", ""))
+	RoomPages.want(RoomPages.needs(rid, 0))   # 고를지도 모르는 방의 그림과, 그 방에서만 나는 소리를 미리 받는다(웹)
+	for pack in MapData.room(rid, 0).get("sounds", []):
+		SfxPlayer.bring(str(pack))
 	_refresh()
 
 # 단면의 방에 손이 닿으면 그 방의 카드를 고른다.

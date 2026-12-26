@@ -75,8 +75,8 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	v.add_child(SettingsWidgets.header("검증 직행"))
 	v.add_child(SettingsWidgets.note("검증 갤러리 카드의 장면으로 바로 들어가요. 연습장 모드라 진행 데이터에 영향 없고, 쓰러지면 그 자리에서 다시 시작합니다."))
 	var jump_defs: Array = [
-		{"label": "14-1 최종 보스전, 처음부터 (P1 지휘, P2 빙의, P3 눈)", "rid": "route_core_recovery", "stage": 13, "rival": 0, "boss": 0},
-		{"label": "14-1 최종 보스전, P3 눈부터 (1장 겨눔, 2장 추격, 3장 대면)", "rid": "route_core_recovery", "stage": 13, "rival": 2, "boss": 0},
+		{"label": "14-1 최종 보스전, 처음부터 (두 팔)", "rid": "route_core_recovery", "stage": 13, "rival": 0, "boss": 0},
+		{"label": "14-1 최종 보스전, 셋째 단계부터 (불이 꺼진 방)", "rid": "route_core_recovery", "stage": 13, "rival": 2, "boss": 0},
 		{"label": "14-2 터널 (코어 목격, 리드아웃, 고백, 처리 선택)", "tunnel": true},
 		{"label": "SENTINEL 보스전, 처음부터", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 0},
 		{"label": "SENTINEL 보스전, 3페이즈부터 (사망 재개 상태 확인)", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 3},
@@ -219,9 +219,8 @@ func _on_playground_pressed() -> void:
 	# pause 메뉴에서 진입한 경우 paused 해제 후 scene 전환
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
 
-# 검증 직행 · 연습장 모드로 특정 맵·페이즈에 바로 선다(PlaygroundOverlay._on_ch14_phase와 같은 세팅 +
-# 표준 빌드). rival_phase = 14-1 도달 페이즈(0/1/2 · RivalBossDirector._init_rival_boss 체크포인트 경로) ·
-# boss_phase = SENTINEL 도달 페이즈(2/3 · SentinelDirector._spawn_boss restore_phase).
+# 검증 직행. 연습장 모드로 특정 맵과 페이즈에 바로 선다(PlaygroundOverlay._on_ch14_phase 와 같은 세팅에 표준 빌드를 더한 것).
+# rival_phase 는 14-1 에서 도달한 단계(0~3, scripts/final/FinalRun.gd), boss_phase 는 SENTINEL 의 도달 페이즈(2, 3. SentinelDirector._spawn_boss 의 restore_phase)이다.
 func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase: int) -> void:
 	GameState.hold_run()
 	GameState.playground_active = true
@@ -247,10 +246,17 @@ func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase
 	# 픽 배열은 GameState.STANDARD_BUILD_LV18 단일 소스(SentinelAudit 하니스와 공유 · 2026-09-11).
 	for pick in GameState.STANDARD_BUILD_LV18:
 		GameState.add_skill(str(pick))
-	GameState.player_hp = GameState.effective_max_hp()
 	GameState.rival_phase_reached = rival_phase
+	GameState.rival_locks_broken = mini(rival_phase, 2)      # 14-1 은 단계가 넘어갈 때마다 잠긴 하트가 하나씩 풀린다
 	GameState.boss_phase_reached = boss_phase
+	GameState.player_hp = GameState.effective_max_hp()
+	_forget()
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)
+
+# 단추로 다시 열 때마다 처음 온 것처럼 본다. 방의 대본이 적어 둔 자리와 쓰러진 횟수, 이번 판에 이미 한 말을 지운다.
+func _forget() -> void:
+	GameState.leave_hall()
+	GameState.said_this_run = []
 
 # 14-2 터널 실런 비트 직행(PlaygroundOverlay._on_tunnel_live와 동일 세팅) · 확인 후 일시정지 → 처음으로.
 func _debug_jump_tunnel() -> void:

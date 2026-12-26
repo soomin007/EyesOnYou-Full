@@ -185,7 +185,7 @@ func _open(on: bool) -> void:
 
 func take_damage(amount: int, _from_dir: int = 0) -> void:
 	flash = 1.0
-	boss.hurt(amount * 2, global_position, true)
+	boss.shot(amount * 2, global_position, true)
 
 func _physics_process(delta: float) -> void:
 	if stage.falling:

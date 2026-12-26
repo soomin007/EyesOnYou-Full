@@ -7,7 +7,7 @@ extends Node
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const LESSON: String = "route_training"                       # 훈련장. 라우트가 아니라 튜토리얼 화면이 스스로 짓는 방이다(MapShots 와 같은 이름)
 const LESSON_SCENE: String = "res://scenes/tutorial.tscn"
-const TRIALS: Array[String] = ["route_wiring", "route_subway_old"]    # 최종 보스전 시험판의 무대와 예전의 지하철. 본편의 목록에 없으므로 따로 부른다
+const TRIALS: Array[String] = ["route_subway_old"]    # 예전의 지하철. 본편의 목록에 없으므로 따로 부른다
 const STEP := Vector2(256.0, 192.0)
 
 func _ready() -> void:
@@ -51,6 +51,8 @@ func _probe(route: Dictionary, rid: String, seg: int) -> void:
 				break
 		GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
+	StageHall.on = rid == FinalRun.ROOM      # 최종 보스전의 방에는 대본을 붙이지 않는다. 보스와 장치가 빛을 가리지 않은 방을 잰다
+	StageHall.play = ""
 	seed(20261223)
 	var stage: Node = (load(LESSON_SCENE if rid == LESSON else STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)

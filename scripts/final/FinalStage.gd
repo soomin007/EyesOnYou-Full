@@ -1,8 +1,9 @@
 class_name FinalStage
 extends TrialHall
 
-# 최종 보스전의 방, 중앙 배선실(route_wiring). 설계는 docs/design/final_boss.md 에 있다.
-# 여기는 무대와 장의 차례만 맡는다. 보스의 지휘는 FinalBoss, 셋째 장의 보스는 FinalBare, 끝 장면은 FinalClose 가 맡는다.
+# 최종 보스전의 방, 중앙 배선실(route_core_recovery). 설계는 docs/design/final_boss.md 에 있다.
+# 여기는 무대와 장의 차례만 맡는다. 보스의 지휘는 FinalBoss, 셋째 장의 보스는 FinalBare, 끝 장면은 FinalClose, 나가는 길은 FinalExit 가 맡는다.
+# 쓰러지면 본편의 사망 화면을 거쳐 이 방이 다시 열리고, 그 장의 처음부터 다시 한다(FinalRun).
 
 const FLOOR: float = 596.0               # 밟는 윗면의 높이. 바닥, 아래 발코니, 매단 디딤판, 위 발코니와 가운데 발판, 맨 위 발판
 const LOW: float = 500.0
@@ -18,6 +19,8 @@ const RAIL: float = 56.0                 # 두 팔이 매달린 레일의 밑면
 
 const PATIENCE: float = 20.0             # 이만큼 케이블을 하나도 끊지 못하면 VEIL 이 방법을 짚어 준다
 const FALLS: int = 2                     # 같은 장에서 이만큼 쓰러져도 짚어 준다
+# 싸우는 방법을 알려 주는 말. 한 번 들으면 판이 바뀌어도 다시 하지 않는다. 나머지 말은 한 판에 한 번씩 한다.
+const LESSONS: Array[String] = ["tug", "cut", "down", "gaze", "blocked", "draw"]
 
 static var live: FinalStage = null
 
@@ -35,28 +38,46 @@ var works: Array[FinalWork] = []
 var marks: FinalMarks = null
 var scene: bool = true                   # 장이 넘어가는 장면. 그동안에는 다치지 않는다
 var bar: BossBar = null
+var way_out: FinalExit = null            # 오른쪽 터널로 나가는 길
 var _pads: Array[Rect2] = []             # 맵 자료의 발판. 윗면이 position.y 다
 var _dry: float = 0.0                    # 케이블을 끊지 못하고 흐른 시간
 var _wasted: int = 0                     # 셋째 장에서 발판에 막힌 탄
+var _said: Dictionary = {}               # 이 방을 연 뒤로 하려고 꺼낸 말. 방을 다시 열어도 남는 것은 spoke 가 적는다
 
 func told() -> Dictionary:
-	return FinalRun.told
+	return _said
 
-func reopen() -> void:
-	FinalRun.falls += 1
-	FinalRun.tries += 1
-	go("again")
+func say(key: String, line: String, secs: float, urgent: bool = false, who: String = "veil") -> void:
+	if not GameState.knows("final_" + key) and not ("final_" + key) in GameState.said_this_run:
+		super(key, line, secs, urgent, who)
+
+func spoke(key: String) -> void:
+	if key in LESSONS:
+		GameState.learn("final_" + key)
+	else:
+		GameState.said_this_run.append("final_" + key)
 
 # ─── 방을 여는 일 ───
 
 # 적이 없는 방이라, 그대로 두면 본편이 들어서자마자 다 쓰러뜨린 것으로 친다. 끝은 여기서 낸다(over).
 func place() -> bool:
 	host._goal_type = "SEQUENCE"
+	host.subtitles.low = true                    # 위쪽 가운데에는 보스의 얼굴이 있다. 들어서며 하는 말보다 먼저 정한다
 	return true
+
+func greets() -> bool:
+	return FinalRun.chapter == 0 and FinalRun.tries == 0
+
+# 싸우는 동안에는 기술을 고르는 창을 띄우지 않는다.
+func busy() -> bool:
+	return way_out == null or not way_out.open
 
 func open_room() -> bool:
 	live = self
-	host.subtitles.low = true                    # 위쪽 가운데에는 보스의 얼굴이 있다
+	for pack in host._map_data.get("sounds", []):
+		SfxPlayer.bring(str(pack))
+	if host.veil_beats._veil_sight != null:
+		host.veil_beats._veil_sight.clear_up()
 	for d: Dictionary in host._map_data.get("platforms", []):
 		var at: Vector2 = d["pos"]
 		_pads.append(Rect2(at.x - float(d["w"]) * 0.5, at.y - THICK * 0.5, float(d["w"]), THICK))
@@ -92,18 +113,18 @@ func open_room() -> bool:
 	host.hud.strip.add_child(bar)
 	host.hud.strip.move_child(bar, 0)
 	bar.fill.size.x = BossBar.W * float(boss.hp) / float(FinalRun.TOUGH)
-	trim_hud()
+	way_out = FinalExit.new()
+	way_out.stage = self
+	host.add_child(way_out)
 	_clear_corner(FinalRun.chapter < 2)
 	var p: Player = agent()
 	p.damaged.connect(func() -> void:
 		FinalRun.hurt += 1
 		boss.breathe()
 		quake(7.0, 0.26))
-	if FinalRun.chapter == 0 and FinalRun.falls == 0:
-		BgmPlayer.seek_current(25.0)          # 이 곡의 앞 25초는 조용한 쌓기다
 	dawn()
 	_begin(FinalRun.tries > 0)
-	return true
+	return FinalRun.done.is_valid()           # 디버그의 연습장으로 열었으면 연습장의 판이 뜨게 둔다
 
 # 폰의 일시정지 단추는 오른쪽 포탑을 덮는다. 포탑을 쏘아야 하는 장에서는 보스의 체력 줄 옆으로 옮겨 둔다.
 func _clear_corner(on: bool) -> void:
@@ -305,28 +326,29 @@ func _open_knot() -> FinalKnot:
 			return w.knot
 	return null
 
+# 요원이 쓰러졌다. 하던 것을 모두 멈추고, 쓰러지는 장면과 사망 화면은 본편에 맡긴다(StageDeath).
 func fall() -> bool:
-	collapse()
-	return true
-
-# 재는 도구는 방을 스스로 다시 연다. 여기서 장면을 바꾸면 도구가 함께 사라진다.
-func go(what: String) -> void:
-	FinalRun.want = what
-	if GameState.bot_headless:
-		return
-	if what == "end":
-		(Trial.live as FinalTrial).over()
-	else:
-		FinalRun.open()
-		SceneRouter.go(host.get_tree(), SceneRouter.STAGE)
+	falling = true
+	FinalRun.falls += 1
+	FinalRun.tries += 1
+	FinalRun.want = "again"
+	silence()
+	if _thaw != null:
+		_thaw.kill()                          # 느린 화면을 풀던 것이 쓰러지는 장면의 느린 화면까지 풀지 않게 한다
+	return false
 
 # ─── 장치와 케이블 ───
 
-func on_tug(_w: FinalWork) -> void:
-	say("tug", "제가 표시한 플러그를 쏘아 뽑으십시오. 그러면 그 장치를 제가 움직이겠습니다.", 4.2, true)
+func on_tug(w: FinalWork) -> void:
+	if not w.kept:
+		say("tug", "제가 표시한 플러그를 쏘아 뽑으십시오. 그러면 그 장치를 제가 움직이겠습니다.", 4.2, true)
 
 func on_face_down() -> void:
-	say("down", "저쪽 얼굴이 내려왔습니다. 다시 올라가기 전에 쏘십시오.", 3.0, true)
+	while saying("kept_word"):                   # 하던 말을 끊지 않는다. 얼굴은 5초 동안 내려와 있다
+		if not await rest(0.1):
+			return
+	if boss.head.down():
+		say("down", "저쪽 얼굴이 내려왔습니다. 다시 올라가기 전에 쏘십시오.", 3.0, true)
 
 # 셋째 장에서 눈이 방을 비추기 시작한다.
 func on_gaze() -> void:
@@ -352,8 +374,19 @@ func on_cut(w: FinalWork) -> void:
 	FxLight.flash(at, FinalWork.VIOLET, 3.0, 420.0, 0.45, 70.0, 5.0)
 	quake(5.0, 0.18)
 	freeze(0.05)
+	if w.kept:                                   # VEIL 은 손대지 않는다(FinalWork.backfire)
+		return
 	say("cut", "케이블이 뽑혔습니다. 이제 이 장치로 저 팔을 치겠습니다.", 2.8, true)
 	_reach(at)
+
+# 장치가 팔을 부러뜨렸다. 요원이 막 1의 끝에서 끊은 장치에는 VEIL 이 손대지 않았는데도 팔이 탔다. 한 판에 한 번 그 까닭을 말한다.
+func on_bitten(w: FinalWork) -> void:
+	if not w.kept or not await rest(0.4) or scene:
+		return
+	if w == gun:
+		say("kept_word", VeilDialogue.banded("약속대로 저는 포탑에 손대지 않았습니다.", "약속대로 저는 포탑에 손대지 않았어요."), 2.6)
+	else:
+		say("kept_word", VeilDialogue.banded("약속대로 저는 열차에 손대지 않았습니다.", "약속대로 저는 열차에 손대지 않았어요."), 2.6)
 
 # VEIL 이 요원의 등에서 장치까지 빛을 뻗는다. 닿으면 그 장치는 VEIL 의 것이다.
 func _reach(at: Vector2) -> void:
@@ -378,6 +411,9 @@ func _begin(again: bool) -> void:
 			if not again and FinalRun.chapter == 0:
 				for h in boss.hands:
 					h.welcome()
+				while host.subtitles.wait_left(false) > 0.0:      # 방에 들어서며 VEIL 이 한 말을 읽을 틈을 준다
+					if not await rest(0.1):
+						return
 				if not await rest(0.5):
 					return
 				say("hello", "어서 오세요, 요원. 이곳 장치는 모두 제 케이블에 이어져 있습니다.", 3.4, false, "rival")
@@ -436,6 +472,7 @@ func _crack() -> void:
 	if not await rest(0.8):
 		return
 	boss.head.worn = 1
+	host._break_rival_lock(1)                # 막 4와 막 5에서 옛 VEIL 이 잠근 하트를 장이 넘어갈 때마다 하나씩 돌려받는다
 	_give_heart(Vector2(640.0, FinalDeck.AT.z - 40.0))
 	if not await rest(0.3):
 		return
@@ -473,6 +510,7 @@ func _ring_falls() -> void:
 		w.wires.clear()
 	ring.struck.connect(func() -> void:
 		deck.shatter()
+		host._break_rival_lock(2)
 		SfxPlayer.play("ring_smash", 0.0, 1.0, "collapse")
 		quake(18.0, 0.7))
 	ring.drop()
@@ -565,6 +603,24 @@ func light_up(secs: float) -> void:
 		if rig != null and rig.mat != null:
 			rig.mat.set_shader_parameter("night_lit", lerpf(was, 1.0, k)), 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-# 마지막 케이블을 끊었다.
+# 마지막 케이블을 끊었고 방의 불도 돌아왔다. 싸움에서 이긴 것을 적고 나갈 길을 연다.
 func over() -> void:
-	go("end")
+	FinalRun.want = "end"
+	if FinalRun.done.is_valid():
+		FinalRun.done.call()
+		return
+	if not GameState.is_side_trip():
+		GameState.rival_kills += 1            # 판을 넘어 남는다. 다음 판부터는 옛 VEIL 의 얼굴을 가리지 않는다(StoryDialogue)
+		GameState.save_settings()
+	agent().clear_protect = true
+	GameState.add_xp(int(host._map_data.get("arena_clear_xp", 0)), false)      # 오른 레벨의 카드는 띄우지 않는다. 남은 것은 탈출뿐이다
+	host.hud._refresh_hud()
+	way_out.unlock()
+
+# 요원이 터널에 들어섰다. 다음에 이 방에 오면 처음부터 싸운다.
+func finish() -> bool:
+	GameState.rival_phase_reached = 0
+	return false
+
+func walk_out() -> ExitWalk:
+	return FinalExit.Leave.by(agent(), view_x().y + 18.0)

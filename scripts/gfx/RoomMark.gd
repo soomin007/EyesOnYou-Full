@@ -7,7 +7,7 @@ class_name RoomMark
 # 그림과 상관없는 항목. 적과 대사와 보상, 그리고 장치가 움직이는 때와 세기이다. 여기에 없는 새 항목이 생기면 지문이 달라져 검사(tools/InvariantSweep.gd)가 알려 준다.
 const UNSEEN: Array[String] = [
 	"enemies", "waves", "waves_hunt", "ambushes", "crowd_max", "elite_chance", "boss", "is_boss_room", "rival_boss", "nest_snipers", "no_spike_fallback",
-	"boxes", "held", "hall", "deceits", "deceits_alt", "deceit_spikes", "deceit_spikes_alt", "feigns", "feigns_alt", "fake_watchers", "interference", "chase_hazard", "defense_core", "destructible_covers",
+	"boxes", "held", "hall", "sounds", "deceits", "deceits_alt", "deceit_spikes", "deceit_spikes_alt", "feigns", "feigns_alt", "fake_watchers", "interference", "chase_hazard", "defense_core", "destructible_covers",
 	"rewards", "arena_clear_xp", "challenge", "challenge_time", "challenge_xp_clear", "route_lines", "arrival_beat", "player_start", "wind", "traps", "tripwires", "lights",
 	"acts", "devices", "guards", "jammer", "crew", "tough", "hunt", "call", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
 ]
@@ -16,8 +16,8 @@ const UNSEEN: Array[String] = [
 # 참이면 그림에 없는 등이라 게임이 그리고(NightLamp), 거짓이면 그림 속의 등 자리에 맞춘 것이다. 어느 쪽이든 그림은 그대로다.
 
 # 그림의 이름은 "<라우트>_<토막>" 이고, 방은 제 이름의 그림을 쓴다. 그렇지 않은 방만 여기에 적는다.
-# 다시 굽지 않고 차례를 바꾸거나 다른 곳으로 옮긴 방(방 → 그림). 지하철은 2026-12-26 에 환승홀과 선로 두 토막으로 바뀌었고, 예전의 승강장과 선로는 route_subway_old 에 두었다.
-const MOVED: Dictionary = {"subway_0": "subway_2", "subway_1": "cut_0", "subway_old_0": "subway_0", "subway_old_1": "subway_1"}
+# 다시 굽지 않고 차례를 바꾸거나 다른 곳으로 옮긴 방(방 → 그림). 지하철은 2026-12-26 에 환승홀과 선로 두 토막으로 바뀌었고, 예전의 승강장과 선로는 route_subway_old 에 두었다. 핵심 회수는 같은 날 중앙 배선실이 되었다.
+const MOVED: Dictionary = {"subway_0": "subway_2", "subway_1": "cut_0", "subway_old_0": "subway_0", "subway_old_1": "subway_1", "core_recovery_0": "wiring_0"}
 # 배치는 같고 규칙만 다른 방이 빌려 쓰는 그림. 어두운 방 시험판이 본편의 첫 방을 그대로 쓴다(scripts/maps/MapsTrial.gd).
 const LENT: Dictionary = {"dark_alley_0": "back_alley_0"}
 

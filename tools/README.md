@@ -31,7 +31,6 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 | UiShots의 `lineup_*`, `film_*` | 적과 요원을 줄 세운 표, 움직임을 여러 장 이어 붙인 띠 |
 | UiShots의 `fight_*` | 봇이 실제로 싸우는 장면. 방 여섯 곳과 SENTINEL, 라이벌전 세 장(약 20초). 싸우는 동안은 그리지 않고 찍기 직전에만 그린다 |
 | FxShots (`--scene fx`) | 이펙트를 하나씩 일으켜 시간 순서로 이어 붙인 띠. `--only`는 배경으로 쓸 루트, 무엇을 찍을지는 환경 변수 `FX_ACTS=shoot,guard_fire`로 고른다 |
-| WiringShots (`--scene wiring`) | 최종 보스의 무대에 움직이는 부품(추, 포탑, 열차, 부서지는 발판)을 놓고 여섯 장면을 찍는다(약 10초). 부품의 이름과 기준점은 `docs/design/final_boss.md` 의 "무대의 부품"에 있다. 보스의 대역을 빼려면 환경 변수 `SHOT_BOSS=0` 을 준다 |
 | ActorSheet (`tools/ActorSheet.tscn`) | 인물 그림을 크게 확대한 표. 새 인물을 그릴 때 자세와 뼈를 하나씩 본다 |
 | GaitSheet (`tools/gait_sheet.tscn`) | 걸음 한 바퀴를 여덟 칸으로, 출발과 멈춤과 돌아서기와 도약을 시간 순서로 늘어놓은 표(약 8초). 네 배와 실제 크기 두 장씩이다. `GAIT_LEGS=0` 은 다리를 가린다. 딛은 발이 밀린 거리도 잰다. 쏘는 자세는 `GAIT_JOB=aim_stand,aim_walk,aim_start,patrol_fire,sniper_aim` 으로 본다 |
 | MotionFilm (`tools/motion_film.tscn`) | 방에서 요원이 달리고 서고 돌고 뛰고 쏘는 것과 적이 순찰하다 싸우는 것을 매 프레임 찍는다(인물 하나에 10초에서 25초). 앞뒤 코드의 프레임이 짝이 맞아 나란히 놓고 견줄 수 있다. `FILM_JOB=aim` 은 쏘는 자세를 모아 찍고 `wall` 은 벽에 붙어 쏘는 장면을 찍는다. 쏜 순간마다 보이는 총구의 높이를 적는다. `exit`, `exit_back`, `exit_drop`, `exit_near`, `exit_hop`, `exit_dash`, `exit_under` 는 출구로 걸어 들어가는 장면을 게임의 카메라로 찍고, 닿은 때부터 화면이 다 어두워질 때까지의 시간을 적는다. `FILM_ROOM` 에 방을 여럿 줄 수 있고 `tutorial` 도 된다 |
