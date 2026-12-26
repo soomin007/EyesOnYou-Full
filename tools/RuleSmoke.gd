@@ -1270,7 +1270,7 @@ func _last_run_case() -> void:
 	GameState.story_mode = true
 	_check("스토리 모드의 의뢰서에는 적지 않는다", VeilDialogue.get_intro_records()[1] == VeilDialogue.INTRO_SYSTEM_REPLAY)
 	GameState.story_mode = false
-	for how: String in ["맡겼던 장치", "끊었던 장치", "이번 판에서 이미 본 장치"]:
+	for how: String in ["맡겼던 장치", "말을 듣는 동안 만난, 맡겼던 장치", "끊었던 장치", "이번 판에서 이미 본 장치"]:
 		var stage: Stage = await _boot("route_back_alley", 0, func() -> void:
 			GameState.rival_last_held = {"gun": 2 if how == "끊었던 장치" else 1}
 			if how == "이번 판에서 이미 본 장치":
@@ -1280,6 +1280,8 @@ func _last_run_case() -> void:
 		var p: Player = stage.player as Player
 		p.set_physics_process(false)
 		p.global_position = Vector2(1500.0, stage.GROUND_Y)
+		if how.begins_with("말을 듣는"):
+			stage.subtitles._show_veil_subtitle("오래 이어지는 말", 14.0)
 		var lit: int = 0
 		var on: bool = false
 		for i in 900:
@@ -1287,10 +1289,29 @@ func _last_run_case() -> void:
 			var now: bool = gun.box.tint.g > 0.8 and gun.cable.tint.g > 0.8
 			lit += 1 if now and not on else 0
 			on = now
-		var due: bool = how == "맡겼던 장치"
+		var due: bool = how.ends_with("맡겼던 장치")
 		_check("%s: 접속함과 케이블이 %s" % [how, "하늘빛으로 한 번 깜박인다" if due else "깜박이지 않는다"], lit == (1 if due else 0), "%d번" % lit)
-		_check("%s: VEIL 이 %s" % [how, "그 일을 한 번 말한다" if due else "아무 말도 하지 않는다"], GameState.said_this_run.has("echo") == due)
+		_check("%s: VEIL 이 %s" % [how, "그 일을 한 번 말한다" if due else "그 일을 말하지 않는다"], GameState.said_this_run.has("echo") == due)
 		_check("%s: 접속함은 여전히 옛 VEIL 의 것이다" % how, gun.box.tint == CutCable.VIOLET and gun.cable.tint == CutCable.VIOLET and not gun.ours and not gun.box.veils)
+		stage.queue_free()
+		await get_tree().process_frame
+	# 장치마다 모습이 달라도 빠지는 것이 없다. 열차의 접속함은 지하철의 둘째 방에 있고, 그 방의 스크립트가 따로 거느린다.
+	for one: Array in [["route_subway", 2, "train"], ["route_condenser", 3, "steam"], ["route_cooling", 3, "steam"], ["route_substation", 3, "spark"], ["route_warehouse", 3, "weight"]]:
+		var stage: Stage = await _boot(str(one[0]), int(one[1]), func() -> void:
+			GameState.rival_last_held = {str(one[2]): 1}
+			GameState.held = {} if int(one[1]) < 3 else {"gun": 1, "train": 1}, 1 if str(one[2]) == "train" else 0) as Stage
+		_clear_foes()
+		var hall := stage.hall as CutRoom
+		var box: CutBox = (hall as CutLine).call_pole.box if hall is CutLine else hall.devices.filter(func(d: Node2D) -> bool: return d.get("box") != null)[0].get("box")
+		var p: Player = stage.player as Player
+		p.set_physics_process(false)
+		p.global_position = Vector2(box.home.x - 300.0, stage.GROUND_Y)
+		stage.camera.reset_smoothing()
+		var seen: bool = false
+		for i in 480:
+			await get_tree().physics_frame
+			seen = seen or box.tint.g > 0.8
+		_check("지난 판에 맡긴 장치가 깜박인다: %s의 %s" % [RouteData.name_for_id(str(one[0])), RouteData.DEVICE_LABELS[str(one[2])]], seen and GameState.said_this_run.has("echo_" + str(one[2])))
 		stage.queue_free()
 		await get_tree().process_frame
 	RivalMemory.clear()
