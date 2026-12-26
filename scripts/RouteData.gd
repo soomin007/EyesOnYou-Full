@@ -143,7 +143,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		# 격리 병동은 ??? 맵 복선 트리거 · 막2 풀에 보장(guaranteed).
-		"guaranteed_in_stages": [4],
+		"guaranteed_in_stages": [4, 5],
 		"tags": ["우회", "어두운_환경", "은폐"],
 		# 막 2 의 어두운 방(docs/design/dark_rooms.md). 자폭병이 소리를 쫓는다는 것까지만 알려 주고, 그것을 쓸 수 있다는 것은 방에서 겪게 한다.
 		"veil_comment": "자폭병들이 총소리를 듣고 달려옵니다. 쏠 자리를 잘 고르십시오.",
@@ -271,7 +271,7 @@ const ALL_ROUTES: Array = [
 		"device": "spark",
 		"hidden": false,
 		"challenge": true,
-		"available_stages": [5],
+		"available_stages": [4, 5],
 		"guaranteed_in_stages": [5],
 		"tags": ["도전", "어두운_환경"],
 		"veil_comment": "안에서는 통신이 끊겨 제가 도울 수 없습니다. 33초 안에 나오셔야 하고, 맞을 때마다 남은 시간이 줄어듭니다.",
@@ -465,7 +465,7 @@ const ALL_ROUTES: Array = [
 		"name": "응축기 구역",
 		"description": "증기를 물로 되돌리는 응축 설비. 배관 이음새에서 끓는 물이 떨어진다.",
 		"risk": 2,
-		"reward_type": "xp",
+		"reward_type": "record",
 		"device": "steam",
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
@@ -676,6 +676,8 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 		else:
 			others.append(route)
 	others.shuffle()
+	if GameState.act_for_stage(stage_index) == 1:
+		return _device_pool(guaranteed, others, visited)
 	var pick_count: int = 3 if stage_index >= 1 else 2
 	var pool: Array = []
 	for r in guaranteed:
@@ -701,6 +703,37 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 				pool[2] = r
 				break
 	return pool
+
+# 막 2 의 세 스테이지에서는 증기와 전기와 화물 추를 하나씩 빼앗는다. 이미 빼앗은 장치의 장소는 나오지 않고, 남은 장치는
+# 적어도 한 곳씩 나온다. 그래서 어떤 차례로 골라도 막이 끝나면 셋을 모두 만난 것이 된다(docs/design/act2_spine.md 1절).
+# 보장된 방(due)은 제 장치가 아직 남아 있을 때 먼저 든다.
+static func _device_pool(due: Array, others: Array, visited: Array) -> Array:
+	var had: Array = visited.map(func(rid: Variant) -> String: return device_of(str(rid)))
+	var fresh: Callable = func(r: Dictionary) -> bool: return not str(r.get("device", "")) in had
+	var first: Array = due.filter(fresh)
+	var rest: Array = others.filter(fresh)
+	var pool: Array = []
+	for turn in 12:                      # 셋의 위험과 보상이 모두 같으면 다시 섞는다
+		var by: Dictionary = {}
+		for r in first + rest:
+			(by.get_or_add(str((r as Dictionary).get("device", "")), []) as Array).append(r)
+		var kinds: Array = by.keys()
+		kinds.shuffle()
+		pool = []
+		while pool.size() < 3 and kinds.any(func(k: String) -> bool: return not (by[k] as Array).is_empty()):
+			for k in kinds:
+				if pool.size() < 3 and not (by[k] as Array).is_empty():
+					pool.append((by[k] as Array).pop_front())
+		if pool.size() < 2 or not pool.all(func(r: Dictionary) -> bool: return _worth(r) == _worth(pool[0])):
+			break
+		rest.shuffle()
+	return pool
+
+static func device_of(route_id: String) -> String:
+	for r in ALL_ROUTES:
+		if str((r as Dictionary).get("id", "")) == route_id:
+			return str((r as Dictionary).get("device", ""))
+	return ""
 
 # 카드에 적히는 위험과 보상. 숨은 방은 물음표로 적히므로 어느 방과도 같지 않다.
 static func _worth(route: Dictionary) -> String:

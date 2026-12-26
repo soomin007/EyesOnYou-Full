@@ -3914,6 +3914,7 @@ func _route_mix_case() -> void:
 	var broken: Array = []
 	var dark: Array = []
 	var train: Array = []              # 막 1 은 누구나 폐쇄 지하철로 끝난다
+	var gear: Array = []               # 막 2 는 누구나 장치 셋을 하나씩 만난다
 	GameState.start_main_game()
 	for run in RUNS:
 		seed(run)
@@ -3929,7 +3930,8 @@ func _route_mix_case() -> void:
 				var id: String = str(room["id"])
 				var due: bool = s in (room.get("guaranteed_in_stages", []) as Array)
 				var apart: bool = RouteData._elev_jump(RouteData._route_elev(GameState.current_route_id), RouteData._route_elev_of(room))
-				if due and not apart and not id in GameState.route_history and not id in ids:
+				var had: bool = s in [3, 4, 5] and GameState.route_history.slice(3).any(func(past: Variant) -> bool: return RouteData.device_of(str(past)) == str(room.get("device", "")))
+				if due and not apart and not had and not id in GameState.route_history and not id in ids:
 					broken.append("STAGE %d 보장된 %s 빠짐" % [s + 1, id])
 				if ids.count(id) > 1:
 					broken.append("STAGE %d %s 두 번" % [s + 1, id])
@@ -3943,6 +3945,13 @@ func _route_mix_case() -> void:
 				train.append("%d번째 판의 STAGE 2 후보가 %d곳" % [run, ids.size()])
 			if not unlit.is_empty() and unlit.size() == ids.size():
 				dark.append("STAGE %d 어두운 길만 있음" % [s + 1])
+			if s in [3, 4, 5]:
+				var here: Dictionary = {}
+				for r in pool:
+					here[str((r as Dictionary)["device"])] = true
+				var before: Array = GameState.route_history.slice(3).map(func(past: Variant) -> String: return RouteData.device_of(str(past)))
+				if here.size() != 6 - s or here.keys().any(func(k: String) -> bool: return k in before) or pool.size() < 2 or (s < 5 and pool.size() != 3):
+					gear.append("%d번째 판의 STAGE %d %s 앞서 %s" % [run, s + 1, ids, before])
 			var next: String = str(ids[randi() % ids.size()])
 			if pool.size() == 3 and pool.all(func(r: Dictionary) -> bool: return _worth(r) == _worth(pool[0])):
 				same[s] = int(same.get(s, 0)) + 1
@@ -3970,6 +3979,7 @@ func _route_mix_case() -> void:
 	_check("보장된 방은 빠지지 않고 같은 방이 두 번 나오지 않는다", broken.is_empty(), str(broken.slice(0, 6)))
 	_check("골목에서 시작하면 막 1에서 어두운 길을 한 번은 보고, 어두운 길의 곁에는 밝은 길이 있다", dark.is_empty(), str(dark.slice(0, 6)))
 	_check("막 1의 둘째에는 곁길 셋이 나오고, 셋째는 누구에게나 폐쇄 지하철이다", train.is_empty(), str(train.slice(0, 6)))
+	_check("막 2의 세 스테이지에서 증기와 전기와 화물 추를 하나씩 만난다", gear.is_empty(), str(gear.slice(0, 6)))
 	# 카드는 거기에서 빼앗을 장치를 적는다. 방에 놓인 접속함과 다르면 거짓말이 된다.
 	var lied: Array = []
 	for q in RouteData.ALL_ROUTES:
