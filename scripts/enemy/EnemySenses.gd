@@ -28,6 +28,11 @@ const HEAR_IMPACT: float = 160.0     # 탄이 벽이나 발판에 박히는 소�
 const HEAR_BLAST: float = 520.0      # 수류탄. 강한 만큼 멀리까지 부른다
 const HEAR_DEATH: float = 300.0      # 동료가 쓰러지는 소리
 const DEATH_DELAY: float = 0.25      # 쓰러진 뒤 이만큼 늦게 알아챈다. 둘째를 먼저 쏠 짧은 틈이다
+# 밝은 방에서 소리를 듣고 돌아보기까지 걸리는 시간. 요원의 총알이 그 거리를 나는 시간에 눈 깜빡일 만큼을 더한다.
+# 쏜 순간에 돌아보면 총알보다 적이 먼저 움직이고, 등을 보이던 방패병이 그사이에 방패를 돌려 댄다.
+const SHOT_SPEED: float = 900.0      # Bullet.BASE_SPEED 와 같다(검사 rule_hear 가 견준다)
+const HEAR_LAG: float = 0.07
+const HEAR_SLOWEST: float = 0.45     # 수류탄처럼 멀리서 들린 소리도 이보다 늦지는 않다
 const NOTICE_TIME: float = 0.35      # 느낌표가 떠 있는 시간. 요원이 먼저 움직이는 창이다
 const LOSE_RANGE: float = 700.0      # 이보다 멀고
 const LOSE_TIME: float = 4.0         # 이만큼 보이지 않으면 놓친다
@@ -46,7 +51,7 @@ var sees: bool = false               # 지금 요원과의 사이가 트여 있�
 var player_floor: float = 0.0        # 요원이 마지막으로 딛고 선 높이. 요원이 뛰어도 흔들리지 않는다
 var notice_t: float = 0.0
 var unseen_t: float = 0.0
-var grief_t: float = -1.0            # 동료의 죽음을 알아채기까지 남은 시간. 어두운 방에서는 들은 소리에 돌아보기까지 남은 시간이기도 하다. 0보다 작으면 없다
+var grief_t: float = -1.0            # 동료의 죽음이나 들은 소리를 알아채기까지 남은 시간. 0보다 작으면 없다
 var grief_at: Vector2 = Vector2.ZERO
 var _floor_known: bool = false
 var seek_at: Vector2 = Vector2.ZERO  # 살피러 가는 자리
@@ -137,19 +142,13 @@ func rouse() -> void:
 	unseen_t = 0.0
 	grief_t = -1.0
 
-# 소리를 들었다. 어두운 방의 경비는 사람이 돌아보는 데 걸리는 만큼 늦게 움직인다. 그사이에 다른 소리가 나면 나중 것을 본다.
+# 소리를 들었다. 누구나 사람이 돌아보는 데 걸리는 만큼 늦게 움직인다. 그사이에 다른 소리가 나면 나중 것을 본다.
 func hear(at: Vector2) -> void:
 	if not _can_hear():
 		return
-	if NightRules.on:
-		_hark(at)
-	else:
-		heed(at)
-
-func _hark(at: Vector2) -> void:
 	grief_at = at
 	if grief_t < 0.0:
-		grief_t = NightRules.REACT
+		grief_t = NightRules.REACT if NightRules.on else minf(e.global_position.distance_to(at) / SHOT_SPEED + HEAR_LAG, HEAR_SLOWEST)
 
 # 소리가 난 쪽에 마음이 끌렸다. 밝은 방에서는 곧바로 요원을 알아채고, 어두운 방에서는 무엇인지 보러 간다.
 func heed(at: Vector2) -> void:

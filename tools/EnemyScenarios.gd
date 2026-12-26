@@ -40,7 +40,7 @@ const CASES: Array = [
 	"disguise_walk", "disguise_warm", "disguise_hit", "disguise_act",
 	"row_harmless", "row_shiny", "row_elite", "row_act4", "row_act5",
 	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
-	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate",
+	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate", "rule_hear_shield",
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_rush_ledge", "rule_rush_edge", "rule_rush_gap",
 	"rule_shutter",
@@ -1072,21 +1072,23 @@ func _sc_rule_sight_height() -> void:
 		_place(500.0, FLOOR_Y - (184.0 if f < 80 else 168.0)))
 	_expect(_at("notice") >= 80, "위아래 176px 밖의 요원을 봤다(%d프레임)" % _at("notice"))
 
-# 총소리 340, 수류탄 520. 소리를 못 듣는 적은 어느 쪽에도 깨지 않는다.
+# 총소리 340, 수류탄 520. 소리를 못 듣는 적은 어느 쪽에도 깨지 않는다. 총알이 날아오는 동안에는 아무도 돌아보지 않는다.
 func _sc_rule_hear() -> void:
 	for x in [630.0, 650.0, 600.0]:
 		_spawn(PATROL, Vector2(float(x), 590.0), {"post": true, "face": 1, "deaf": float(x) == 600.0})
 	_place(300.0)
 	var after: Array = []
-	await _play(100, func(f: int) -> void:
+	await _play(110, func(f: int) -> void:
 		if f == 20:
 			EnemySenses.make_noise(_player, _player.global_position, EnemySenses.HEAR_SHOT)
-			after.append([_mood(0), _mood(1), _mood(2)])
-		if f == 60:
+		if f == 70:
 			EnemySenses.make_noise(_player, _player.global_position, EnemySenses.HEAR_BLAST)
+		if f == 42 or f == 52 or f == 102:      # 총알은 330px 를 22프레임에 난다
 			after.append([_mood(0), _mood(1), _mood(2)]))
-	_expect(after[0] == [NOTICING, UNAWARE, UNAWARE], "총소리는 340px 안의 귀 있는 적만 듣는다. 실제 %s" % str(after[0]))
-	_expect(after[1] == [ENGAGED, NOTICING, UNAWARE], "수류탄은 520px 까지 들린다. 실제 %s" % str(after[1]))
+	_expect(EnemySenses.SHOT_SPEED == Bullet.BASE_SPEED, "총알의 빠르기가 두 곳에서 다르다")
+	_expect(after[0] == [UNAWARE, UNAWARE, UNAWARE], "총알이 닿기 전에 돌아봤다. 실제 %s" % str(after[0]))
+	_expect(after[1] == [NOTICING, UNAWARE, UNAWARE], "총소리는 340px 안의 귀 있는 적만 듣는다. 실제 %s" % str(after[1]))
+	_expect(after[2] == [ENGAGED, NOTICING, UNAWARE], "수류탄은 520px 까지 들린다. 실제 %s" % str(after[2]))
 
 func _sc_rule_hear_gate() -> void:
 	_spawn(PATROL, Vector2(560.0, 590.0), {"post": true, "face": 1})
@@ -1099,6 +1101,21 @@ func _sc_rule_hear_gate() -> void:
 		if f == 40:
 			_world.gate_x = INF)
 	_expect(_at("notice") > 50, "닫힌 관문 너머로 소리가 갔다(%d프레임)" % _at("notice"))
+
+# 등을 보인 방패병은 첫 발을 등에 맞고 나서 방패를 돌린다.
+func _sc_rule_hear_shield() -> void:
+	_spawn(SHIELD, Vector2(600.0, 590.0), {"post": true, "face": 1})
+	_place(300.0)
+	var hp: Array = []
+	await _play(60, func(f: int) -> void:
+		if f == 20:
+			EnemySenses.make_noise(_player, _player.global_position, EnemySenses.HEAR_SHOT)
+		if f == 40:      # 총알이 300px 를 날아온 때다
+			hp.append(int(_foe(0).get("hp")))
+			_hit(0, 1, 1)
+			hp.append(int(_foe(0).get("hp"))))
+	_expect(int(hp[1]) < int(hp[0]), "등에 쏜 첫 발을 방패로 막았다")
+	_expect(int(_foe(0).get("dir")) == -1, "맞은 다음에는 쏜 쪽으로 방패를 돌려야 한다")
 
 func _sc_rule_pain() -> void:
 	_spawn(PATROL, Vector2(500.0, 590.0), {"post": true, "face": -1})
