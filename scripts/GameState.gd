@@ -123,28 +123,15 @@ var veil_reversal_pending: bool = false
 # 런 단위(run.cfg 영속) · reset()/start_main_game()에서 해제. 영속 카운트 hidden_visit_count(도감류)와는 별개.
 var truth_seen: bool = false
 
-# 막1→막2 문턱(B-4) · 런에서 드론이 처음 등장하는 맵(막2+)에 들어서면 VEIL이 1회 반응. 막1=인간 경비만이라
-# 첫 드론 = 시설 내부 진입의 페이오프. 런 단위 비영속(reset/start_main_game 해제) · 재개 시 1회 재발동은 무해.
-var drone_intro_seen: bool = false
-# 유탄병을 처음 마주쳤을 때와 회복 조각을 처음 얻었을 때의 VEIL 한마디. 드론과 같이 한 런에 한 번이고 저장하지 않는다.
-var grenadier_intro_seen: bool = false
-var heal_shard_line_shown: bool = false
+# VEIL 이 한 번 설명한 것들. 판이 바뀌어도 남아서, 이미 들은 사람에게는 되풀이하지 않는다(2026-12-26 "베일이 너무 열심히 알려주고,
+# 쓸데없는 대사도 많아서"). 전에는 저마다 다른 변수로 한 판에 한 번씩 말해, 판을 새로 시작할 때마다 드론과 포탑을 처음부터 다시 배웠다.
+# 훈련 구역을 다시 하면 비운다. 어두운 방에서 배운 것은 이름이 "dark_" 로 시작한다(StageNight.LESSONS).
+var explained: Array = []
+var _side_trip_topics: Array = []      # 시험판과 디버그 판에서 들은 것. 기록에는 남기지 않는다
 # 이스터에그 · 평화주의(발포 0 클리어) VEIL 대사를 이번 런에 이미 띄웠는가(런당 1회). 비영속, reset에서 초기화.
 var pacifist_line_shown: bool = false
-# 특별 개체 조우 VEIL 한마디 · 황금(shiny)/엘리트 각각 런당 1회(2026-08-11 사용자 제안).
-# 엘리트 대사는 "다른 신호" 복선(라이벌의 군대, rival_veil_concept §6). 비영속, reset에서 초기화.
-var shiny_line_shown: bool = false
-var elite_line_shown: bool = false
-# 엘리트 방패병 폭발 무효를 처음 목격했을 때 VEIL 상황 멘트(런당 1회) · "상황에 맞는 멘트" 피드백.
-var shield_immune_line_shown: bool = false
-# 포탑 "못 부숴요" 안내 발화 횟수 · 런당 2회까지만(함정 맵마다 반복돼 지겹다는 피드백 2026-08-11).
-var trap_warn_count: int = 0
-var wire_told: bool = false          # 붉은 감지선을 건드리면 포탑이 쏜다는 것을 이번 판에 말했는가
-# VEIL 마킹 소개("위험한 건 제가 먼저 볼게요") · 런당 1회. VeilSight 인스턴스 변수였을 땐 맵마다
-# 재생돼 "뜬금없이 자주 나온다"(2026-08-14). 비영속, reset에서 초기화.
-var veilsight_intro_shown: bool = false
-# 이번 판에서 처음 짚는 적에게 VEIL 의 얼굴에서 실을 뻗었는가(VeilSight.point). 런당 1회. 비영속, reset에서 초기화.
-var veilsight_tag_shown: bool = false
+# 한 판에 한 번만 하는 말의 이름. 설명이 아니라 그때의 사정을 알리는 말이라 다음 판에서는 다시 한다.
+var said_this_run: Array = []
 # 정찰 보상(reward_type "recon") · 클리어 시 next를 켜고, 다음 record_route_choice에서
 # active로 승격(그 스테이지 전체 유효 · 사망 재시도 포함). run.cfg 저장으로 이어하기 생존.
 var veilsight_recon_next: bool = false
@@ -251,8 +238,6 @@ var boss_intro_seen_run: bool = false
 # 같은 컷씬을 다시 읽지 않는다(사용자 2026-08-30 "죽어서 다시 시작하면 대사 컷씬 생략"). 판별 정보는
 # 전투 중 짧은 자막(tell)이 대신 준다. 런 저장에 포함(이어하기 후 재시작도 동일).
 var rival_cutscenes_seen_run: Array = []   # "intro" | "p2" | "p3"
-# 어두운 방에서 VEIL 이 가르친 것 가운데 이미 들은 말의 열쇠(StageNight.LESSONS). 다른 어두운 방에서는 되풀이하지 않는다. 런 단위로 저장한다.
-var night_told: Array = []
 
 var tutorial_done: bool = false
 var bgm_volume: float = 1.0
@@ -571,22 +556,12 @@ func reset() -> void:
 	act_line_told = -1
 	boss_intro_seen_run = false
 	rival_cutscenes_seen_run = []
-	night_told = []
 	story_mode = false
 	veil_degraded = false
 	veil_reversal_pending = false
 	truth_seen = false
-	drone_intro_seen = false
-	grenadier_intro_seen = false
-	heal_shard_line_shown = false
 	pacifist_line_shown = false
-	shiny_line_shown = false
-	elite_line_shown = false
-	shield_immune_line_shown = false
-	trap_warn_count = 0
-	wire_told = false
-	veilsight_intro_shown = false
-	veilsight_tag_shown = false
+	said_this_run = []
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
@@ -616,6 +591,7 @@ func reset() -> void:
 	debug_preview_run = false
 	resume_in_room = false
 	_side_trip_cards = []
+	_side_trip_topics = []
 	act_checkpoint = {}
 	_metrics.reset_perf_metrics()
 
@@ -657,22 +633,12 @@ func start_main_game() -> void:
 	act_line_told = -1
 	boss_intro_seen_run = false
 	rival_cutscenes_seen_run = []
-	night_told = []
 	skills = STARTING_SKILLS.duplicate()
 	veil_degraded = false
 	veil_reversal_pending = false
 	truth_seen = false
-	drone_intro_seen = false
-	grenadier_intro_seen = false
-	heal_shard_line_shown = false
 	pacifist_line_shown = false
-	shiny_line_shown = false
-	elite_line_shown = false
-	shield_immune_line_shown = false
-	trap_warn_count = 0
-	wire_told = false
-	veilsight_intro_shown = false
-	veilsight_tag_shown = false
+	said_this_run = []
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
@@ -697,6 +663,7 @@ func start_main_game() -> void:
 	debug_preview_run = false
 	resume_in_room = false
 	_side_trip_cards = []
+	_side_trip_topics = []
 	restrict_combat_input = false
 	_metrics.reset_perf_metrics()
 	capture_act_checkpoint()   # 막0 시작 검문 · 사망 되감기의 파생 상태 복원 기준점
@@ -1098,6 +1065,26 @@ func has_overflow_hp_room() -> bool:
 func is_final_stage_done() -> bool:
 	return current_stage >= effective_total_stages()
 
+# VEIL 이 이것을 이미 설명했는가.
+func knows(topic: String) -> bool:
+	return topic in explained or topic in _side_trip_topics
+
+func learn(topic: String) -> void:
+	if topic == "" or knows(topic):
+		return
+	if is_side_trip():
+		_side_trip_topics.append(topic)
+		return
+	explained.append(topic)
+	save_settings()
+
+# 다 하지 못한 설명은 듣지 않은 것으로 되돌린다.
+func unlearn(topic: String) -> void:
+	_side_trip_topics.erase(topic)
+	if topic in explained:
+		explained.erase(topic)
+		save_settings()
+
 func mark_enemy_seen(id: String) -> bool:
 	if id == "" or id in seen_enemies or id in _side_trip_cards:
 		return false
@@ -1136,8 +1123,10 @@ func is_replay_run() -> bool:
 func reset_meta_memory() -> void:
 	_habits.forget()
 	tutorial_done = false
+	explained = []
 	seen_enemies = []
 	_side_trip_cards = []
+	_side_trip_topics = []
 	hidden_visit_count = 0
 	visited_arcturus = false
 	endings_seen = []

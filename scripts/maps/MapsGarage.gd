@@ -245,7 +245,6 @@ static func _carcover_yard() -> Dictionary:
 			{"x": 100.0,  "y": 560.0, "dir": "right", "interval": 1.9, "phase": 0.5, "telegraph": 0.6, "dmg": 1},
 		],
 		"route_lines": [
-			{"x": 350.0, "who": "veil", "text": "여기는 포탑까지 있어서 차가 빨리 부서집니다. 낮은 차 뒤는 저격수에게 훤히 보이니, 키 큰 컨테이너 뒤로 가십시오.", "dur": 4.4},
 		],
 		"rewards": {
 			# 육교 A 위의 경험치는 올라가 저격수를 끊은 사람의 몫이다. 회복은 컨테이너 그늘을 벗어난 칸에 있다.

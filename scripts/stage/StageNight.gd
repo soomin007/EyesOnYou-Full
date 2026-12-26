@@ -115,8 +115,9 @@ func _darken() -> void:
 		GameState.veil_degraded = false
 		GameState.veil_reversal_pending = false
 	if not NightRules.trial:
-		for key in GameState.night_told:
-			_told[str(key)] = true
+		for key in LESSONS:
+			if GameState.knows("dark_" + key):
+				_told[key] = true
 	shafts = NightShafts.hang(host, _plan.get("shafts", []))
 	for d in _plan.get("lamps", []):
 		lamps.append(NightScreen.hang_wide(host, d) if d.has("screen") else NightLamp.hang(host, d))
@@ -870,8 +871,9 @@ const READ: float = 0.45             # 떠 있을 시간에서 이만큼을 채�
 const TRIES: int = 3                 # 읽을 새가 없었어도 이만큼 띄웠으면 그만한다
 const HELLO: float = 4.5             # 방에 들어서며 하는 첫 말이 떠 있는 시간(StageVeilBeats)
 const BACK_TURNED: String = "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
-# 한 번 배우면 다른 어두운 방에서도 그대로 쓰는 것. 들은 것을 GameState.night_told 에 적고, 판을 저장할 때 함께 저장한다.
-const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "screen", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam", "bomb", "bomb_me", "clang"]
+# 한 번 배우면 다른 어두운 방에서도, 다음 판에서도 그대로 쓰는 것. GameState.explained 에 "dark_" 를 붙여 적는다.
+const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "screen", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam", "bomb", "bomb_me", "clang",
+	"post", "lever", "blind", "volley", "armed", "follow", "turn", "call_out", "slip", "pierce", "cross", "lure"]
 
 # 방에 들어서며 하는 첫 말. 처음 들어온 어두운 방이면 VEIL 이 여기서 무엇을 해 주는지도 이어서 말한다. 밝은 방이면 그대로 돌려준다.
 func greet(line: String) -> String:
@@ -887,12 +889,13 @@ func greet(line: String) -> String:
 
 func _learn(key: String) -> void:
 	_told[key] = true
-	if not NightRules.trial and LESSONS.has(key) and not GameState.night_told.has(key):
-		GameState.night_told.append(key)
+	if not NightRules.trial and LESSONS.has(key):
+		GameState.learn("dark_" + key)
 
 func _unlearn(key: String) -> void:
 	_told.erase(key)
-	GameState.night_told.erase(key)
+	if not NightRules.trial and LESSONS.has(key):
+		GameState.unlearn("dark_" + key)
 
 # now_ 는 때를 놓치면 소용없는 말이다. about 은 그 말이 가리키는 경비다.
 func _say(key: String, line: String, secs: float, now_: bool = false, about: Enemy = null) -> void:
@@ -900,13 +903,17 @@ func _say(key: String, line: String, secs: float, now_: bool = false, about: Ene
 		return
 	_learn(key)
 	line = NightWords.toned(key, line)
-	if _hush <= 0.0:
+	var left: float = host.subtitles.wait_left(now_)          # 줄에서 기다리다 나온 말(StageSubtitles.tell)을 아직 읽는 중이면 그것도 기다린다
+	if _hush <= 0.0 and left <= 0.0:
 		_show(key, line, secs, now_, about)
 	elif now_:
-		_take_back()
-		_next = [key, line, secs, FADE, about]
-		_hush = FADE + secs + 0.6
+		if _hush > 0.0:
+			_take_back()
+			left = FADE
+		_next = [key, line, secs, left, about]
+		_hush = left + secs + 0.6
 	else:
+		_hush = maxf(_hush, left)
 		_later.append([key, line, secs, _t + STALE])
 
 func _show(key: String, line: String, secs: float, now_: bool, about: Enemy) -> void:
@@ -928,7 +935,8 @@ func _read() -> bool:
 
 # 하던 말을 거둔다. 시킨 대로 해서 거두는 말(heeded)은 읽을 새가 없었어도 배운 것이다.
 func _take_back(heeded: bool = false) -> void:
-	host.subtitles.hush()
+	if not _saying.is_empty():
+		host.subtitles.hush()
 	if not _next.is_empty() and not heeded:
 		_unlearn(str(_next[0]))
 	if not _saying.is_empty() and not heeded and not _read() and int(_tries.get(_saying[0], 0)) < TRIES:
@@ -999,8 +1007,8 @@ func _speak(p: Player, delta: float) -> void:
 	if _hush > 0.0:
 		return
 	for e in living():
-		if e.senses.seeking() and not e.has_meta("haste") and p.global_position.distance_to(e.global_position) < 520.0 and (blasts == null or not blasts.busy()) and (breaker == null or breaker.heard(e)):
-			_say("seek", "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오.", 3.2)
+		if e.senses.seeking() and absf(e.velocity.x) > 10.0 and not e.has_meta("haste") and host.subtitles._in_view(e.global_position) and p.global_position.distance_to(e.global_position) < 520.0 and (blasts == null or not blasts.busy()) and (breaker == null or breaker.heard(e)):
+			_say("seek", "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오.", 3.2, false, e)
 			return
 	if aim.target is NightScreen:
 		_say("screen", "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다.", 3.2)

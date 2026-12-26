@@ -755,6 +755,7 @@ func _on_goal_reached(body: Node) -> void:
 
 func _finish_tutorial() -> void:
 	GameState.tutorial_done = true
+	GameState.explained = []        # 훈련을 다시 마친 사람은 처음부터 배우려는 사람이다. 전에 들은 설명도 다시 해 준다
 	GameState.save_settings()
 	# reset()이 아니라 start_main_game() · 튜토리얼에서 고른 스킬 보존
 	GameState.start_main_game()

@@ -34,8 +34,7 @@ static func start(from: int = 0) -> void:
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
-	GameState.veilsight_intro_shown = true
-	GameState.veilsight_tag_shown = true
+	GameState.learn("marks")
 	for id: String in ["dash", "double_jump", "fire_boost"]:
 		GameState.add_skill(id)
 	GameState.player_max_hp = HEARTS

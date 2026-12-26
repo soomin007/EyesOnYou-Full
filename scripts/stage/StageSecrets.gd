@@ -95,14 +95,14 @@ func _on_locked_door_approached(body: Node) -> void:
 	# 첫 진입 시 VEIL 발화 (1회만) · 한 호흡으로 두 줄 묶음.
 	if not locked_door_triggered:
 		locked_door_triggered = true
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("그쪽은 임무 범위 밖입니다.\n안에 뭐가 있는지는 저도 모릅니다.", "그쪽은 임무 범위 밖이에요.\n안에 뭐가 있는지 저도 모르거든요."), 3.5)
+		host.subtitles.tell(VeilDialogue.banded("그쪽은 임무 범위 밖입니다.\n안에 뭐가 있는지는 저도 모릅니다.", "그쪽은 임무 범위 밖이에요.\n안에 뭐가 있는지 저도 모르거든요."), 3.5)
 
 func _on_arcturus_lever_pulled(_id: String) -> void:
 	# 레버를 당겼다 · 발판 활성. 이미 발판 위에 서 있으면 PressurePlate.arm()이 즉시 step.
 	if arcturus_plate != null and is_instance_valid(arcturus_plate):
 		arcturus_plate.arm()
 	_unlock_door_visual()
-	host.subtitles._show_veil_subtitle(VeilDialogue.banded("문 잠금이 풀렸습니다. 아까 그 문 앞 발판에 올라서십시오.", "문 잠금이 풀렸어요. 아까 그 문 앞 발판에 올라서 보세요."), 3.0)
+	host.subtitles.tell(VeilDialogue.banded("문 잠금이 풀렸습니다. 아까 그 문 앞 발판에 올라서십시오.", "문 잠금이 풀렸어요. 아까 그 문 앞 발판에 올라서 보세요."), 3.0)
 
 # 잠긴 문 시각 전환. "잠김"(빨강으로 깜빡임)이 "잠금 해제"(초록으로 고정)로 바뀐다.
 # 사용자: 레버로 열어도 글이 그대로라 열린 줄 몰랐음. 그래서 글을 바꿔 알린다.
@@ -249,7 +249,7 @@ func _build_server_hall_secret() -> void:
 		# speaker 비트로 넣어도 종이 위에 그려져 "문서에 적힌 글"로 읽힘(사용자 지적 2026-08-16).
 		doc.finished.connect(func() -> void:
 			host.get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
-				host.subtitles._show_veil_subtitle(VeilDialogue.banded("...이 기록, 제가 남긴 게 아닙니다.", "...이 기록, 제가 남긴 게 아니에요."), 4.0))
+				host.subtitles.tell(VeilDialogue.banded("...이 기록, 제가 남긴 게 아닙니다.", "...이 기록, 제가 남긴 게 아니에요."), 4.0))
 		)
 		doc.show_doc(_server_log_doc_lines())
 	)
@@ -275,7 +275,7 @@ func _build_datacenter_secret() -> void:
 	lever.pulled.connect(func(_id: String) -> void:
 		host.terrain._set_spike_group_active(spike_a, false)
 		host.terrain._set_spike_group_active(spike_b, false)
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("전기가 끊겼습니다. 이제 바닥 가시 위로 지나가셔도 됩니다.", "전기가 끊겼으니까, 이제 바닥 가시 위로 지나가도 돼요."), 3.0)
+		host.subtitles.tell(VeilDialogue.banded("전기가 끊겼습니다. 이제 바닥 가시 위로 지나가셔도 됩니다.", "전기가 끊겼으니까, 이제 바닥 가시 위로 지나가도 돼요."), 3.0)
 	)
 
 # ── back_alley 비밀칸 ─────────────────────────────────────────
@@ -302,7 +302,7 @@ func _build_back_alley_secret() -> void:
 			host.rewards._spawn_orb(p, true)
 		# 첫 레버 튜토리얼: 레버↔해치가 1000px 떨어져 인과가 한 화면에 안 보임 → VEIL이
 		# 무엇을/어디를 열었는지 방향까지 짚어준다(사용자: "뭘 여는 건지 알려주는 기능이 모자람").
-		host.subtitles._show_veil_subtitle("오른쪽 위의 잠긴 칸이 열렸습니다. 올라가 보십시오.", 3.2)
+		host.subtitles.tell("오른쪽 위의 잠긴 칸이 열렸습니다. 올라가 보십시오.", 3.2)
 	)
 
 # ── cooling 비밀칸 (후반 맵 레버 강화 · back_alley 인과를 한 번 더) ──────────────
@@ -320,7 +320,7 @@ func _build_cooling_secret() -> void:
 			var orb: Node2D = host.rewards._spawn_orb(Vector2(1560.0, 372.0))
 			orb.set("bounce_velocity", lv)
 			orb.set("placed", true)
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("레버에서 경험치가 튀어나왔습니다. 챙기십시오.", "레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요."), 3.0)
+		host.subtitles.tell(VeilDialogue.banded("레버에서 경험치가 튀어나왔습니다. 챙기십시오.", "레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요."), 3.0)
 	)
 
 # ── rooftops 비밀칸 ───────────────────────────────────────────
@@ -371,7 +371,7 @@ func _on_arcturus_lines_done() -> void:
 		GameState.save_settings()
 	GameState.restrict_combat_input = false
 	# VEIL outro · VEIL-1/VEIL-2 시퀀스 직후라 em dash 없이 화자 라벨만(시각 일관성).
-	host.subtitles._show_veil_subtitle(VeilDialogue.banded("저도 이 파일들, 읽은 적 있습니다.\n계속 가시죠, 요원.", "저도 이 파일들 읽은 적 있어요.\n계속 가요, 요원."), 3.2, true)
+	host.subtitles.tell(VeilDialogue.banded("저도 이 파일들, 읽은 적 있습니다.\n계속 가시죠, 요원.", "저도 이 파일들 읽은 적 있어요.\n계속 가요, 요원."), 3.2)
 
 # ARCTURUS 아카이브 문서 · 3 단말기. 문구·행 구조의 단일 소스 = VeilDialogue.get_arcturus_archive_lines
 # (설정 디버그 탭 "문서 열람"과 공유). VEIL outro는 문서 안이 아니라 _on_arcturus_lines_done에서 자막으로.

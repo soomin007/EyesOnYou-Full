@@ -94,6 +94,7 @@ static var _mood: String = ""             # 잠깐 짓는 표정
 static var _mood_t: float = 0.0
 static var _hear_t: float = 0.0           # 다른 목소리를 듣고 있는 남은 시간
 static var _mesh: ArrayMesh = null
+static var plates: Array[Rect2] = []      # 화면 구석에 떠 있는 정보 칸들(화면 좌표). 화면 끝 표시가 여기를 비켜 선다(VeilSight)
 static var seat: Vector2 = Vector2.INF     # 게임 화면에 떠 있는 얼굴의 한가운데(화면 좌표). VeilSight 가 여기에서 실을 뻗는다. 얼굴이 안 보이면 INF
 
 var watch: bool = true                    # 요원을 지켜본다. 끄면 pose 쪽을 본다
@@ -259,6 +260,7 @@ func _exit_tree() -> void:
 	_alarm = 0.0
 	_lost = 0.0
 	_mood_t = 0.0
+	plates.clear()
 
 func _process(delta: float) -> void:
 	var weak: bool = GameState.veil_degraded or NightRules.blind
@@ -304,7 +306,9 @@ func _process(delta: float) -> void:
 		_idle = _rng.randf_range(3.2, 7.0)
 		blink()
 	_blink = maxf(0.0, _blink - delta)
-	if (weak and own) or (watch and _lost > 0.35):
+	if watch and _lost > 0.35:           # 앞이 안 보이는 동안에는 두 눈의 빛이 거의 꺼진다
+		_dim = lerpf(_dim, 0.10 + 0.05 * sin(Time.get_ticks_msec() * 0.0021), k)
+	elif weak and own:
 		_dim = 0.42 + 0.22 * sin(Time.get_ticks_msec() * 0.0021) + 0.12 * sin(Time.get_ticks_msec() * 0.0053)
 	else:
 		_dim = lerpf(_dim, 1.0, k)
@@ -330,7 +334,7 @@ func _apply() -> void:
 		var w: float = absf(_seen(at + Vector3(0.1, 0.0, -0.10 * absf(at.x)), turn).x - c.x) * 10.0
 		var h: float = absf(_seen(at + Vector3(0.0, 0.1, 0.0), turn).y - c.y) * 10.0
 		e.set_shader_parameter("at%d" % i, Vector4(c.x, c.y, EYE_R.x * w * wide_eyed * lerpf(1.18, 1.0, shut), EYE_R.y * h * wide_eyed * _face[0] * shut))
-		e.set_shader_parameter("lid%d" % i, Vector4(_face[1], _face[2], _face[3] * way, (_dim if i == 0 else maxf(_dim, 0.86)) * lerpf(1.0, 0.45, _meek)))
+		e.set_shader_parameter("lid%d" % i, Vector4(_face[1], _face[2], _face[3] * way, (_dim if i == 0 or (watch and _lost > 0.35) else maxf(_dim, 0.86)) * lerpf(1.0, 0.45, _meek)))
 
 # 돌린 뒤의 화면 자리. 셰이더의 spin 과 같은 차례다.
 func _seen(p: Vector3, turn: Vector3) -> Vector2:

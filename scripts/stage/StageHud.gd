@@ -13,6 +13,7 @@ const CINEMA_TOP: float = 78.0        # 컷씬의 검은 띠(64px) 아래
 
 var canvas: CanvasLayer
 var strip: VBoxContainer
+var _corners: Array[Control] = []        # 구석의 칸들. 화면 끝 표시가 여기를 비켜 선다(VeilFace.plates)
 var hp_hearts: HeartRow = null
 var xp_bar: XpBar
 var level_label: Label
@@ -41,6 +42,7 @@ func _corner(preset: int, pad: Vector2) -> PanelContainer:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.set_anchors_preset(preset)
 	canvas.add_child(p)
+	_corners.append(p)
 	return p
 
 func _build_vitals() -> void:
@@ -175,6 +177,10 @@ func keys_shown() -> bool:
 		and not OrientationGuard.is_touch_device()
 
 func _refresh_hud() -> void:
+	VeilFace.plates.clear()
+	for c in _corners:
+		if canvas.visible and c.modulate.a > 0.1:
+			VeilFace.plates.append(c.get_global_rect())
 	# 실효 최대 체력(잠금 반영)만큼의 하트와, 잠긴 칸만큼의 보라 하트. 빼앗긴 칸은 사라지지 않고 보인다.
 	hp_hearts.set_state(GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
 	level_label.text = "LV %d" % GameState.player_level

@@ -80,7 +80,7 @@ func _enter(raw: String, skills: String) -> void:
 		print("ERROR: 없는 방: ", raw)
 	GameState.start_main_game()
 	GameState.seen_enemies = BestiaryData.all_ids()
-	GameState.heal_shard_line_shown = true      # 앞의 밝은 방에서 이미 들은 말이다
+	GameState.learn("heal")      # 앞의 밝은 방에서 이미 들은 말이다
 	for s in 15:
 		if RouteData._stage_in_range(route, s):
 			GameState.current_stage = s
@@ -385,10 +385,10 @@ func _flow(room: String) -> void:
 		get_tree().change_scene_to_file(SceneRouter.ROUTE_MAP)
 		await _frames(4)
 		await _wait_for(func() -> bool: return _scene(SceneRouter.ROUTE_MAP))
-		var told: Array = GameState.night_told.duplicate()
+		var told: Array = GameState.explained.duplicate()
 		GameState.reset()
 		var to: String = GameState.continue_run()
-		_expect("저장한 판을 이으면 들은 말을 기억한다", to == SceneRouter.ROUTE_MAP and not told.is_empty() and GameState.night_told == told, str(told))
+		_expect("저장한 판을 이으면 들은 말을 기억한다", to == SceneRouter.ROUTE_MAP and "dark_dark" in told and GameState.explained == told, str(told))
 	GameState.playground_active = true
 	GameState.current_stage = first
 	GameState.current_route_id = rid

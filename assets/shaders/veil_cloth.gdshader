@@ -68,7 +68,7 @@ void fragment() {
 		float off = step(hash(id + 13.0), 0.42 * weak);
 		lum *= 1.0 - 0.80 * off;
 		c = tone * lum + max(lum - 0.66, 0.0) * vec3(0.62, 0.24, 0.05) + vec3(0.012, 0.026, 0.040);
-		c *= 1.0 - 0.35 * lost;
+		c *= 1.0 - 0.60 * lost;
 	} else {
 		float around = abs(0.5 - v_k.x) * 6.2831853;
 		float lum = 0.030 + 0.13 * exp(-pow((v_k.w - 0.05) / 0.60, 2.0)) * exp(-pow(around / 1.4, 2.0)) + 0.10 * rim;

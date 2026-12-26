@@ -213,7 +213,9 @@ func _on_discharge_telegraphed(_idx: int) -> void:
 	if _rival_phase != 0 or host.goal_reached:
 		return
 	if _discharge_line_shown:
-		host._show_veil_subtitle("그 발판에서 내려오십시오.", 1.2)   # 실시간 콜(2026-09-11 저녁)
+		for d in _p1_discharges:          # 요원이 그 발판에 서 있을 때만 말한다
+			if is_instance_valid(d) and (d as RivalDeckDischarge).state == "tele" and (d as RivalDeckDischarge)._player_anchored():
+				host._show_veil_subtitle("그 발판에서 내려오십시오.", 1.2)   # 실시간 콜(2026-09-11 저녁)
 		return
 	_discharge_line_shown = true
 	host._show_veil_subtitle(VeilDialogue.banded(

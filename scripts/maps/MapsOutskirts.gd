@@ -103,7 +103,7 @@ static func _rooftops() -> Dictionary:
 		"route_lines": [
 			# 낙하 = 무피해 명시 · "어디부터 낙하 대미지냐" 혼동(사용자 2026-08-17) · 이 게임에
 			# 낙하 피해는 어디에도 없다. 떨어짐 = 오른 만큼 재등반(시간 손실)뿐임을 말로 고정.
-			{"y": 2150.0, "who": "veil", "text": "바람이 셉니다. 점프하면 옆으로 밀립니다. 떨어져도 다치지는 않지만, 그만큼 다시 올라와야 합니다.", "dur": 4.2},
+			{"y": 2150.0, "who": "veil", "text": "바람이 셉니다. 점프하면 옆으로 밀립니다.", "dur": 4.2, "topic": "wind"},
 		],
 		# 저격수가 전부 측면 단독 둥지(회피 전용) · VEIL "못 잡는 적 안내"(_tick_avoid_warning)가 이 플래그로 발화.
 		"nest_snipers": true,
@@ -209,7 +209,7 @@ static func _watchtower() -> Dictionary:
 			{"x": 1240.0, "y": 380.0,  "from_deg": 150.0, "to_deg": 206.0, "period": 6.5, "len": 900.0},
 		],
 		"route_lines": [
-			{"y": 2150.0, "who": "veil", "text": "탐조등이 돌고 있습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다.", "dur": 4.0},
+			{"y": 2150.0, "about": "light", "who": "veil", "text": "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오.", "dur": 4.0, "topic": "light"},
 		],
 		# 저격수가 전부 측면 단독 둥지(회피 전용) · VEIL "못 잡는 적 안내"(_tick_avoid_warning)가 이 플래그로 발화.
 		"nest_snipers": true,
@@ -456,7 +456,7 @@ static func _demo_street() -> Dictionary:
 			{"x_min": 1800.0, "x_max": 2800.0, "interval": 2.0, "phase": 0.45},
 		],
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오.", "dur": 3.8},
+			{"x": 300.0, "who": "veil", "text": "위에서 잔해가 계속 떨어집니다. 바닥에 그림자가 지면 그 자리를 비키십시오.", "dur": 3.8, "topic": "debris"},
 		],
 	}
 
@@ -508,7 +508,6 @@ static func _demo_yard() -> Dictionary:
 			{"x_min": 1480.0, "x_max": 2620.0, "interval": 1.3, "phase": 0.5},
 		],
 		"route_lines": [
-			{"x": 260.0, "who": "veil", "text": "여기는 잔해가 더 자주 떨어집니다. 경비도 맞으면 쓰러지니, 그림자 쪽으로 유인해 보십시오.", "dur": 4.2},
 		],
 	}
 
@@ -556,6 +555,6 @@ static func _perimeter() -> Dictionary:
 			{"x": 2620.0, "y": 316.0, "from_deg": 55.0, "to_deg": 125.0, "period": 7.5, "len": 560.0, "pole_h": 276.0},
 		],
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "경계등이 바닥을 훑습니다. 빛이 오면 발판 아래로 숨으십시오. 걸리면 경비가 붙습니다.", "dur": 4.0},
+			{"x": 300.0, "about": "light", "who": "veil", "text": "경계등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오.", "dur": 4.0, "topic": "light"},
 		],
 	}

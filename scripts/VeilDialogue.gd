@@ -425,15 +425,15 @@ static func _matchup_line(skill_id: String) -> String:
 # 한 런에 한 번씩만 나온다. 언제 부를지는 부르는 쪽이 정하고 GameState 의 깃발을 세운다.
 # 드론의 첫 줄은 방에 들어서고 조금 뒤에 나오므로 StageVeilBeats 에 있다.
 
-# 유탄병이 처음 가까이 보일 때(Enemy). 떨어질 자리를 알리는 붉은 표시는 LandingMark 가 그린다.
+# 유탄병이 처음 가까이 보일 때(Enemy). 떨어질 자리를 알리는 주황색 표시는 LandingMark 가 그린다.
 static func get_grenadier_intro() -> String:
 	match GameState.veil_register_band():
 		"cold":
-			return "유탄병입니다. 바닥에 붉은 표시가 뜨면 거기서 비키십시오. 바싹 붙으면 못 던집니다."
+			return "유탄병입니다. 바닥에 주황색 표시가 뜨면 거기서 비키십시오. 바싹 붙으면 못 던집니다."
 		"warm":
-			return "유탄병이에요. 바닥에 붉은 표시가 뜨면 거기서 비키세요. 바싹 붙으면 못 던지니까, 붙을지 피할지는 요원한테 맡길게요."
+			return "유탄병이에요. 바닥에 주황색 표시가 뜨면 거기서 비키세요. 바싹 붙으면 못 던지니까, 붙을지 피할지는 요원한테 맡길게요."
 		_:
-			return "유탄병입니다. 바닥에 붉은 표시가 뜨면 그 자리에 유탄이 떨어집니다. 바싹 붙으면 못 던지니, 저라면 달려들겠습니다."
+			return "유탄병입니다. 바닥에 주황색 표시가 뜨면 그 자리에 유탄이 떨어집니다. 바싹 붙으면 못 던지니, 저라면 달려들겠습니다."
 
 # 가까이에서 잡은 적의 회복 조각이 처음 손에 들어왔을 때(HealShard). 붙어서 싸우면 회복한다는 것을 이 줄로 안다.
 static func get_heal_shard_intro() -> String:

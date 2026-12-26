@@ -9,8 +9,10 @@ extends PanelContainer
 const SIZE: int = 20              # 싸우면서 읽는 글이라 본문(18)보다 한 단계 크다
 const MIN_SHOWN: float = 1.6      # 이만큼은 또렷하게 보인다
 const FRAME_T: float = 0.30       # 조준틀이 보이는 시간
+const READ: float = 12.0          # 1초에 읽는 글자 수. 넷플릭스의 한국어 자막 지침이 어른 프로그램에 정한 한도다
 
 var age: float = 0.0
+var due: float = 0.0               # 다 읽을 수 있는 때(나이). 다음 말은 이때까지 기다린다(StageSubtitles.tell)
 var gone: bool = false
 var receding: bool = false
 var _say: Label = null
@@ -61,6 +63,7 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE) -> T
 
 # 나타나고, 치고, 머물고, 사라진다. cut 이 참이면 치는 시간만큼 더 기다려 주지 않는다(통신이 끊기는 연출).
 func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
+	due = hold if cut else 0.15 + type_time(_raw) + minf(maxf(float(_raw.length()) / READ, 1.2), hold)
 	var tw: Tween = create_tween()
 	tw.tween_property(self, "modulate:a", 1.0, fade_in if not _band else minf(fade_in, 0.10))
 	if _band:

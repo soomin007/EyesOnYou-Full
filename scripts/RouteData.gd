@@ -413,8 +413,8 @@ const ALL_ROUTES: Array = [
 		"tags": ["근접전", "전투"],
 		"veil_comment": "바닥 벨트가 계속 돕니다. 거슬러 가는 길에 자폭병과 방패병이 있습니다.",
 		"veil_comment_warm": "바닥이 계속 움직여요. 거슬러 가는 길에 자폭병이랑 방패병이 있고요.",
-		"entry_comment": "하역장에서 출하 게이트까지 가야 합니다. 상자 사이에서 나오는 경비를 조심하십시오.",
-		"entry_comment_warm": "하역장에서 출하 게이트까지 가야 해요. 상자 사이에서 나오는 경비를 조심하세요.",
+		"entry_comment": "물건을 내보내던 창고입니다. 출구는 오른쪽 끝에 있는 출하 게이트입니다.",
+		"entry_comment_warm": "물건을 내보내던 창고예요. 출구는 오른쪽 끝에 있는 출하 게이트고요.",
 	},
 	{
 		"id": "route_checkpoint",
@@ -427,8 +427,8 @@ const ALL_ROUTES: Array = [
 		"tags": ["함정", "원거리", "전투"],
 		"veil_comment": "붉은 레이저만 안 건드리면 포탑은 안 쏩니다. 문제는 경비가 그 앞에 서 있다는 겁니다.",
 		"veil_comment_warm": "붉은 레이저만 안 건드리면 포탑은 안 쏴요. 문제는 그 앞에 경비가 서 있다는 거죠.",
-		"entry_comment": "레이저 높이가 요원 키만 합니다. 걸어서는 못 지나가니 뛰어넘으십시오.",
-		"entry_comment_warm": "레이저 높이가 딱 요원 키만 해요. 걸어서는 못 지나가니까 뛰어넘으세요.",
+		"entry_comment": "레이저가 요원 키보다 높습니다. 걸어서는 못 지나가니 뛰어넘으십시오.",
+		"entry_comment_warm": "레이저가 요원 키보다 높아요. 걸어서는 못 지나가니까 뛰어넘으세요.",
 	},
 	{
 		"id": "route_control_corridor",
@@ -456,8 +456,8 @@ const ALL_ROUTES: Array = [
 		"tags": ["드론", "함정", "전투"],
 		"veil_comment": "머리 위를 조심하셔야 합니다. 배관에서 끓는 물이 떨어지고, 드론도 떠 있습니다.",
 		"veil_comment_warm": "조심할 건 거의 다 머리 위에 있어요. 끓는 물 아니면 드론이죠.",
-		"entry_comment": "배관에 물방울이 맺히는 자리가 보일 겁니다. 그 밑에는 서 있지 마십시오.",
-		"entry_comment_warm": "배관에 물방울이 맺히는 자리가 보일 거예요. 그 밑에는 서 있지 마세요.",
+		"entry_comment": "배관에서 뜨거운 물이 떨어집니다. 물방울이 맺힌 자리 밑에는 서 있지 마십시오.",
+		"entry_comment_warm": "배관에서 뜨거운 물이 떨어져요. 물방울이 맺힌 자리 밑에는 서 있지 마세요.",
 	},
 	{
 		"id": "route_perimeter",
@@ -513,8 +513,8 @@ const ALL_ROUTES: Array = [
 		"tags": ["원거리", "이동", "전투"],
 		"veil_comment": "차 뒤에 붙어 있으면 저격수가 못 봅니다. 대신 차가 맞을 때마다 부서집니다.",
 		"veil_comment_warm": "차 뒤에 붙어 있으면 저격수가 못 봐요. 대신 차도 맞을 때마다 부서지니까, 한 대에 오래 있지는 마세요.",
-		"entry_comment": "저격수가 육교 위에 있습니다. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰십시오.",
-		"entry_comment_warm": "저격수가 육교 위에 있어요. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰세요.",
+		"entry_comment": "앞에 저격수가 여럿 있습니다. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰십시오.",
+		"entry_comment_warm": "앞에 저격수가 여럿 있어요. 차 뒤에 숨어 있다가 다음 차까지 단번에 뛰세요.",
 	},
 	{
 		"id": "route_collapse",
@@ -611,6 +611,15 @@ const STORY_SCHEDULE: Dictionary = {
 # 해당 stage에 등장 가능한 맵 풀을 만든다.
 # visited: 이미 선택한 route id 목록 (중복 방문 금지). 비워두면 필터 안 함.
 # guaranteed_in_stages가 있는 맵은 셔플 전 우선 포함된다.
+# 방에 들어서며 하는 첫 말(entry_comment)이 가리키는 것. 그것이 화면에 있으면 VEIL 의 실이 닿는다(StageSubtitles.seek).
+const ENTRY_ABOUT: Dictionary = {
+	"route_testing_grounds": "turret", "route_checkpoint": "wire", "route_condenser": "drip", "route_freight_lift": "lift",
+	"route_scanner_sweep": "bay", "route_pump_station": "jet", "route_gauntlet": "turret", "route_car_cover": "sniper",
+}
+
+static func entry_about(route_id: String) -> String:
+	return str(ENTRY_ABOUT.get(route_id, ""))
+
 static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> Array:
 	if GameState.story_mode:
 		return _get_story_route_pool(stage_index)

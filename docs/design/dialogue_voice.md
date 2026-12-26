@@ -114,6 +114,29 @@ warm 에서 줄인 말과 농담을 풀어 줍니다. 라이벌은 어느 언어
 | 하트 한 칸 | heart | 이전 빌드, 폐기 | predecessor, retired |
 | 회복 조각 | heal shard | 유탄병 | grenadier |
 
+## 6. 언제 말하는가
+
+2026-12-26 에 사용자가 "베일이 너무 열심히 알려주고, 쓸데없는 대사도 많아서 그건 좀 거슬려"라고 했습니다. 세어 보니 본편 한 판에
+방 안에서만 예순 줄 가까이 말했고, 판을 새로 시작할 때마다 드론과 포탑을 처음부터 다시 설명했습니다.
+
+같은 지적을 받은 게임들은 말을 다시 쓰지 않고 말하는 때를 바꿨습니다. 호라이즌 포비든 웨스트는 주인공이 보관함 이야기를 덜 하게
+고쳤고 [14], 확장판에서는 플레이어가 스스로 풀 시간을 준 다음에 거들게 했습니다 [15]. 갓 오브 워 라그나로크는 퍼즐 힌트를 줄이는
+설정을 넣었습니다 [16]. 밸브는 말마다 지금 할 만한 까닭을 묻고, 까닭이 없으면 말하지 않습니다 [17].
+
+그래서 VEIL 은 되도록 말하지 않습니다. 한 줄은 셋 가운데 하나여야 합니다. 처음 보는 것의 설명이거나, 막혀 있는 사람을 거드는 말이거나,
+이야기입니다. 화면만 보아도 아는 일은 말하지 않습니다. 포탑을 되찾으면 불빛이 하늘색으로 바뀌므로 무엇을 쏘겠다는 말까지는 필요 없습니다.
+
+| 말의 종류 | 지키는 것 | 코드에 적는 법 (`StageSubtitles.tell` 의 `how`) |
+|---|---|---|
+| 설명 | 한 번 들은 설명은 판이 바뀌어도 다시 하지 않습니다. 훈련 구역을 다시 마치면 처음부터 다시 합니다. | `topic` |
+| 거드는 말 | 가리키는 것이 화면에 든 채로 몇 초가 지나도 풀지 못했을 때에만 합니다. 스스로 푼 사람은 그런 말이 있는지도 모릅니다. | `hint` (초) |
+| 한 판에 한 번이면 되는 말 | 불이 꺼졌다거나 정찰 자료가 있다는 알림입니다. | `once` |
+| 화면 밖의 적 | 방마다 한 번만 말로 짚고, 다음부터는 화면 끝의 표시에 맡깁니다. | `VeilSight.CALLS` |
+| 이야기와 고를 거리 | 줄이지 않습니다. 다만 싸우는 동안에는 기다립니다. | `calm` |
+
+줄을 새로 쓸 때는 이 가운데 무엇인지 먼저 정하고, 정할 수 없으면 쓰지 않습니다. 고친 다음에는 `python tools/campaign.py --cases extract_hi --say all`
+로 한 판의 말을 차례대로 뽑아 읽습니다. 보스 방을 빼고 한 방에 두 줄이 넘으면 무엇을 뺄지 다시 봅니다.
+
 ## 출처
 
 [1] epiloguegaming.com/titanfall-2-more-than-a-shooter, [2] titanfall.wiki.gg/BT-7274,
@@ -126,4 +149,8 @@ warm 에서 줄인 말과 농담을 풀어 줍니다. 라이벌은 어느 언어
 [10] kotaku.com/why-video-game-characters-say-such-ridiculous-things-5921878,
 [11] firerescue1.com/fireground-operations/one-fireground-one-language-the-power-of-standardized-radio-communications,
 [12] industrialmonitordirect.com/blogs/knowledgebase/hmi-alarm-message-standards-isa-182-nfpa-79-compliance-guide,
-[13] gamemeca.com/en/view.php?gid=1775742
+[13] gamemeca.com/en/view.php?gid=1775742,
+[14] engadget.com/horizon-forbidden-west-patch-1-06-194432455.html,
+[15] pushsquare.com/news/2023/04/horizon-forbidden-wests-ps5-burning-shores-dlc-no-longer-treats-you-like-an-idiot,
+[16] pcgamer.com/games/action/in-a-rare-triumph-for-videogame-discourse-god-of-war-ragnarok-will-have-a-setting-to-reduce-puzzle-hints-on-pc,
+[17] emshort.blog/2012/03/16/gdc-2012-talk-on-dynamic-dialogue (14, 15, 16 은 검색 결과의 요약으로만 확인했습니다)

@@ -17,7 +17,7 @@ extends Control
 # 모르겠다"는 피드백으로 (A) 작가성 입히기(페이드인·말걸기) + (B) degradation을 자막 트리거에
 # 동기화해 같은 맵 안에서 안정→붕괴 대비를 만든다.
 
-signal veil_calls_threat(text: String)
+signal veil_calls_threat(text: String, who: Node2D)
 
 var player: Node2D = null
 
@@ -47,6 +47,7 @@ const MARK_GAP: float = 0.13                   # 여럿이 한꺼번에 보이�
 const CALL_COOLDOWN: float = 18.0             # VEIL이 말로 짚는 최소 간격 (노이즈 방지)
 const CALL_BAND: float = 240.0                # 위협 콜 대상 = 화면 밖 이 거리 이내(조우 직전만 말로)
 const MIN_CALL_TIME: float = 7.0             # 맵 진입 멘트 보호 · 이 전엔 말 안 함
+const CALLS: int = 1                          # 한 방에서 적을 말로 짚는 횟수. 화면 끝의 표시가 늘 알리고 있어 말까지 거듭하면 시끄럽다(2026-12-26)
 const GLITCH_DUR: float = 1.2                # 역전 순간 일제 붕괴 연출 길이
 const BLIND_PCT: int = 50                    # degradation 중 VEIL이 영영 못 보는 위협 비율(%) · 페널티 강화
 
@@ -65,6 +66,7 @@ var _met: Dictionary = {}                     # instance_id → 화면 안에서
 var _told: Dictionary = {}                    # 말로 짚었거나 이미 화면에 나왔던 적. 다시 말하지 않는다
 var _hot: Dictionary = {}                     # instance_id → 공격이 임박한 정도(0~1). 색이 툭 바뀌지 않게 잇는다
 var _marks: Array[Dictionary] = []            # 이번 프레임에 그릴 것
+var _called: int = 0                          # 이 방에서 적을 말로 짚은 횟수
 var _mark_free: float = 0.0                   # 다음 적을 짚을 수 있는 때
 var _key_next: int = 0                        # _marker_key 가 적에게 매기는 순번
 var _degrade_t: float = -1.0                  # >=0 이면 ACT3 degradation 진행 중 (시작 시각)
@@ -246,7 +248,7 @@ func _scan_for_jam() -> void:
 		var r: float = 340.0
 		if jn.has_method("jam_radius"):
 			r = jn.call("jam_radius")
-		if jn.global_position.distance_to(ppos) <= r:
+		if jn.global_position.distance_to(ppos) <= r * 0.88:       # 얼굴의 빛이 꺼진 다음에 말한다
 			_jam_intro_called = true
 			_last_call_t = _t   # 위협 콜과 겹치지 않게 쿨다운 공유
 			var band: String = GameState.veil_register_band()
@@ -255,14 +257,14 @@ func _scan_for_jam() -> void:
 				line = "여기서는 제 화면이 안 나와요. 근처에 방해 장치가 있을 텐데, 찾아서 부숴 주세요."
 			else:
 				line = "제 화면이 꺼졌습니다. 근처에 방해 장치가 있을 겁니다. 찾아서 부수십시오."
-			veil_calls_threat.emit(line)
+			get_tree().call_group("stage", "_tell", line, 3.4, jn, {"first": true})
 			return
 
 # 화면 밖에 새로 나타난 위협을 VEIL이 말로 짚는다(레이더 아님의 핵심). 쿨다운/진입보호로 절제.
 func _scan_for_call() -> void:
 	if player == null or not is_instance_valid(player) or NightRules.on:
 		return
-	if _t < MIN_CALL_TIME or (_t - _last_call_t) < CALL_COOLDOWN:
+	if _called >= CALLS or _t < MIN_CALL_TIME or (_t - _last_call_t) < CALL_COOLDOWN:
 		return
 	if _player_jam_intensity() > 0.35:
 		return   # 재밍 구역 안 = VEIL 없음 → 말로도 못 짚는다
@@ -297,7 +299,7 @@ func _scan_for_call() -> void:
 		if off and near_view and _unseen_side(en, spos, view):
 			_told[id] = true
 			VeilFace.glance(spos, 1.1)
-			_call_threat(spos, xform * ppos)
+			_call_threat(en, spos, xform * ppos)
 			return   # 한 번에 하나만
 
 # 요원이 스스로 알아챌 수 없는 적인가. 가는 쪽에서 걸어오는 적은 곧 눈에 들어오므로 말하지 않는다(말하면 같은 말만 되풀이된다).
@@ -309,31 +311,25 @@ func _unseen_side(en: Node2D, spos: Vector2, view: Vector2) -> bool:
 		return true
 	return (spos.x - view.x * 0.5) * float(player.get("facing")) < 0.0
 
-func _call_threat(spos: Vector2, me: Vector2) -> void:
+func _call_threat(who: Node2D, spos: Vector2, me: Vector2) -> void:
 	_last_call_t = _t
 	var dir_txt: String = Loc.t(_direction_word(spos - me))
-	# 어투를 신뢰 밴드로 맞춘다(단일 문자열이라 코드 분기). degraded는 항상 막판=WARM.
-	var band: String = GameState.veil_register_band()
 	var line: String
-	# 소개 멘트는 런당 1회(GameState 플래그) · 인스턴스 변수(맵당 재생성)였을 땐 맵마다
-	# 첫 위협에서 재생돼 "뜬금없이 자주 나온다"는 피드백(2026-08-14).
-	if not GameState.veilsight_intro_shown:
-		GameState.veilsight_intro_shown = true
-		if band == "warm":
-			line = "위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요."
-		else:
-			line = "화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다."
+	if not GameState.knows("marks"):
+		GameState.learn("marks")
+		line = VeilDialogue.banded("화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다.", "위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요.")
 	elif _is_degraded():
-		# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
-		if band == "warm":
-			line = Loc.t("%s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요.") % dir_txt
-		else:
-			line = Loc.t("%s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오.") % dir_txt
-	elif band == "cold":
-		line = Loc.t("%s에 적입니다. 표시했습니다.") % dir_txt
+		_called += 1
+		line = Loc.t(VeilDialogue.banded("%s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오.", "%s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요.")) % dir_txt
 	else:
-		line = Loc.t("%s에 하나. 표시해 뒀습니다.") % dir_txt
-	veil_calls_threat.emit(line)
+		_called += 1
+		# EN: "Contact, upper left. Sniper."
+		line = Loc.t("%s, %s입니다.") % [dir_txt, Loc.t(_kind_of(who))]
+	veil_calls_threat.emit(line, who)
+
+func _kind_of(who: Node2D) -> String:
+	var foe := who as Enemy
+	return "적 하나" if foe == null or foe.is_disguised() else str(BestiaryData.get_data(foe.behavior.id).get("name", "적"))
 
 # 요원이 선 자리에서 본 방향을 여덟 가지 말로 바꾼다(화면 좌표라 y 는 아래가 +). 화면 가운데를 기준으로 삼으면 안 된다.
 # 카메라가 가는 쪽을 넓게 보여 주느라 요원은 가운데에 있지 않고, 바로 머리 위의 적이 "왼쪽 위"가 된다.
@@ -460,7 +456,7 @@ func _look(delta: float) -> void:
 		_met[f[1]] = maxf(_t, _mark_free)
 		_mark_free = float(_met[f[1]]) + MARK_GAP
 	# 화면 귀퉁이의 눈도 같은 것을 본다. 공격하려는 적이 먼저이고, 없으면 방금 짚은 적이다.
-	VeilFace.lose(maxf(jam, intf))
+	VeilFace.lose(smoothstep(0.0, 0.4, maxf(jam, intf)))
 	var worst: float = 0.25
 	for m in _marks:
 		if m["on"] and float(m["hot"]) > worst:
@@ -499,11 +495,6 @@ func _draw() -> void:
 			_draw_edge_mark(at, view, col, m["who"] as Node2D)   # 화면 밖 · VEIL의 봄이 빛나는 곳. 또렷하게.
 		else:
 			_draw_mark(m)
-			# 이번 판에서 처음 짚는 적에게는 VEIL 의 얼굴에서 실이 뻗어 간다. 표시가 시스템의 것이 아니라 VEIL 이 하는 일임을 보인다(2026-08-14).
-			# 화면 안의 적에게만 한다. 화면 밖의 것을 짚으면 그 순간을 보지 못한다(2026-08-15 지적).
-			if not GameState.veilsight_tag_shown and not NightRules.on and not (m["who"] is Enemy and (m["who"] as Enemy).intro_to_come()):
-				GameState.veilsight_tag_shown = true
-				point(m["who"] as Node2D, 1.7)
 	_draw_thread(view)
 	# ── 정찰 POI 마커(보상 재정의 2026-08-21) · 숨은 요소(레버·비밀 칸·미리 놓인 보급품)를
 	# 청색으로 짚는다. 거리 제한 없음(사전 정찰 데이터 서사) + 재밍·간섭 관통(alpha 감쇠 없이).
@@ -629,7 +620,8 @@ func _draw_frame(at: Vector2, half: Vector2, col: Color, width: float) -> void:
 		var c: Vector2 = at + half * side
 		draw_polyline(PackedVector2Array([c - Vector2(arm.x * side.x, 0.0), c, c - Vector2(0.0, arm.y * side.y)]), col, width, true)
 
-# VEIL 의 얼굴에서 who 까지 실을 뻗어 secs 초 동안 짚는다. "저 포탑"처럼 말로 가리킬 때와 이번 판에서 처음 적을 짚을 때 쓴다.
+# VEIL 의 얼굴에서 who 까지 실을 뻗어 secs 초 동안 짚는다. "저 포탑"처럼 말로 가리킬 때만 쓴다. 말 없이 뻗거나 다른 말을 하는 동안 뻗으면,
+# 처음 하는 사람은 그 말이 실이 닿은 것의 이야기인 줄 안다(2026-12-26). 화면에 있는 것만 짚고, 화면에서 벗어나면 거둔다.
 # 전에는 첫 적의 옆에 "VEIL"이라고 적었다. 처음 보는 사람은 그것을 적의 이름으로 읽었다(2026-12-26).
 func point(who: Node2D, secs: float, off: Vector2 = Vector2.ZERO) -> void:
 	if who == null or VeilFace.seat == Vector2.INF:
@@ -638,6 +630,10 @@ func point(who: Node2D, secs: float, off: Vector2 = Vector2.ZERO) -> void:
 	_held_at = _t
 	_held_for = secs
 	_held_off = off
+
+# 짚던 것을 놓는다.
+func let_go() -> void:
+	_held_for = minf(_held_for, maxf(0.0, _t - _held_at))
 
 # 실은 얼굴에서 뻗어 나가 짚는 것의 몸에 닿고, 살짝 처진 채로 떨리다가 스러진다. 빛알 하나가 실을 타고 간다.
 func _draw_thread(view: Vector2) -> void:
@@ -650,6 +646,8 @@ func _draw_thread(view: Vector2) -> void:
 	var fade: float = 1.0 - clampf((age - _held_for) / THREAD_OUT, 0.0, 1.0)
 	var from: Vector2 = VeilFace.seat + Vector2(-6.0, 18.0)          # 두건의 턱 밑
 	var mid: Vector2 = get_viewport().get_canvas_transform() * (_body_mid(_held) + _held_off)
+	if not Rect2(Vector2.ZERO, view).has_point(mid):
+		let_go()
 	var to: Vector2 = mid.clamp(Vector2(40.0, 40.0), view - Vector2(40.0, 40.0))
 	var shy: float = _body_half(_held).length() * 0.62 if _held is Enemy else 5.0      # 적은 몸의 둘레에서 멎고, 장치와 빛줄기에는 닿는다
 	to += (from - to).normalized() * minf(shy, from.distance_to(to) * 0.5)
@@ -676,6 +674,13 @@ func _draw_edge_mark(spos: Vector2, view: Vector2, col: Color, who: Node2D) -> v
 	var perp: Vector2 = Vector2(-dir.y, dir.x)
 	var pad: float = EDGE_MARGIN + 3.0
 	var at: Vector2 = spos.clamp(Vector2(pad, pad), view - Vector2(pad, pad))
+	for plate: Rect2 in VeilFace.plates:               # 구석의 정보 칸에 깔리면 칸의 아래나 옆으로 비킨다
+		var box: Rect2 = plate.grow(PLATE + 11.0)
+		if box.has_point(at):
+			if absf(dir.x) * view.y > absf(dir.y) * view.x:
+				at.y = box.end.y
+			else:
+				at.x = box.position.x if box.get_center().x > view.x * 0.5 else box.end.x
 	draw_colored_polygon(PackedVector2Array([at + dir * (PLATE + 9.0), at + dir * (PLATE - 1.0) + perp * 7.5, at + dir * (PLATE - 1.0) - perp * 7.5]), col)
 	draw_circle(at, PLATE, Color(0.02, 0.05, 0.07, 0.78 * col.a))
 	draw_arc(at, PLATE, 0.0, TAU, 40, col, 1.8, true)
