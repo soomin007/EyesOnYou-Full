@@ -30,7 +30,7 @@ const FILES: Dictionary = {
 	"devices/barrier": [569786, "bd7737f6"],
 	"devices/common": [218596, "0bde1077"],
 	"devices/cover": [1045568, "4c758db8"],
-	"devices/crane": [424836, "7cf711e8"],
+	"devices/crane": [501168, "71ff61a7"],
 	"devices/hazard": [86888, "41a4adee"],
 	"devices/link": [279236, "916f4804"],
 	"devices/plant": [197420, "e89dfad7"],

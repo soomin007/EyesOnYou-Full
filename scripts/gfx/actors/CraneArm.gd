@@ -149,7 +149,7 @@ func _add(id: String, z: int, make: Callable) -> void:
 	RenderingServer.canvas_item_set_custom_rect(p.node.get_canvas_item(), true, Rect2(-1500.0, -600.0, 3000.0, 1200.0) if id == "rail" else Rect2(-260.0, -260.0, 520.0, 520.0))
 	parts[id] = p
 
-# 앞면의 윤곽을 뒤로 늘인 옆면. front 는 앞면의 깊이, deep 은 두께다
+# 앞면의 윤곽을 뒤로 늘인 옆면. 되풀이되는 띠를 두른다. front 는 앞면의 깊이, deep 은 두께다
 static func _walls(b: BakedDevice, id: String, front: float, deep: float, skin: String, shift: Vector2 = Vector2.ZERO) -> void:
 	var row: Array = CraneShapes.LINES[id]
 	var e: Array = BakedDevices.PARTS[skin]
@@ -176,11 +176,29 @@ static func _walls(b: BakedDevice, id: String, front: float, deep: float, skin: 
 			done += step
 			run += step
 
+# 펼쳐 찍은 옆면 한 장(id 에 _skin 을 붙인 조각)을 윤곽을 따라 두른다. s 가 -1 이면 좌우를 뒤집은 윤곽이다.
+# 오른쪽을 돌 때는 그림의 아래가, 왼쪽을 돌 때는 그림의 위가 앞 모서리다. 앞면의 케이블은 왼쪽에서 오른쪽으로 내려가며 몸을 감으므로 이렇게 뒤집어야 양쪽에서 다 이어진다
+static func _around(b: BakedDevice, id: String, front: float, s: float, shift: Vector2 = Vector2.ZERO) -> void:
+	var row: Array = CraneShapes.SIDES[id]
+	var skin: String = id.trim_suffix("_r") + "_skin"
+	var e: Array = BakedDevices.PARTS[skin]
+	var half: float = float(e[4]) / float(e[7]) * 0.5 - BakedDevice.RIM
+	for i in range(0, row.size() - 3, 3):
+		var p := Vector2(float(row[i]) * s, float(row[i + 1])) + shift
+		var q := Vector2(float(row[i + 3]) * s, float(row[i + 4])) + shift
+		var span: float = p.distance_to(q)
+		var wide: float = maxf(float(row[i + 5]) - float(row[i + 2]), 0.25)
+		var d: Vector2 = (q - p) / span
+		var out := Vector3(d.y, -d.x, 0.0) * s
+		b.plane(skin, Transform3D(Basis(Vector3(d.x, d.y, 0.0), Vector3(0.0, 0.0, s), out), Vector3(p.x, p.y, 0.0) - Vector3(d.x, d.y, 0.0) * (float(row[i + 2]) * span / wide)),
+			{"crop": Rect2(float(row[i + 2]), -half - (BakedDevice.RIM if s > 0.0 else 0.0), wide, half * 2.0 + BakedDevice.RIM), "grow": Vector2(span / wide, front / half)})
+
 static func _flat(b: BakedDevice, id: String, at: Vector3, o: Dictionary = {}) -> void:
 	b.plane(id, Transform3D(Basis.IDENTITY, at), o)
 
 static func _limb(b: BakedDevice, id: String, half: float) -> void:
-	_walls(b, id, half, half * 2.0, "arm_wall")
+	for s: float in [-1.0, 1.0]:
+		_around(b, id, half, s)
 	_flat(b, id, Vector3(0.0, 0.0, half))
 
 static func _cheek(b: BakedDevice, id: String, front: float) -> void:
@@ -193,7 +211,7 @@ static func _neck(b: BakedDevice) -> void:
 
 static func _claw(b: BakedDevice, id: String, s: float) -> void:
 	var off := Vector2(-HINGE.x * s, -HINGE.y)
-	_walls(b, id, 18.0, 36.0, "arm_wall_dark", off)
+	_around(b, "arm_claw_r", 18.0, s, off)
 	_flat(b, id, Vector3(off.x, off.y, 18.0))
 
 static func _thumb(b: BakedDevice) -> void:
@@ -377,8 +395,9 @@ func _join(at: Vector3, lean: Basis, top: Vector3, hang: Basis, long: float, car
 	_lay("fork", elbow, one)
 	axis = _facing(low)
 	_lay("fore", elbow, Basis(low.cross(axis), low, axis))
-	for id: String in ["palm", "face", "neck"]:
+	for id: String in ["palm", "face"]:
 		_lay(id, _held(Vector3.ZERO, at, lean), lean)
+	_lay("neck", _held(Vector3(0.0, 0.0, -28.0), at, lean), lean)      # 손목의 축과 같은 깊이에 선다
 	for c in 2:
 		var s: float = float(c) * 2.0 - 1.0
 		_lay("claw%d" % c, _held(Vector3(HINGE.x * s, HINGE.y, -25.0), at, lean), lean * Basis(Vector3(0.0, 0.0, 1.0), -claws[c].x * s))
