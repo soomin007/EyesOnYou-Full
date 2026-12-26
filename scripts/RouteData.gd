@@ -160,6 +160,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 진입 전투(핵심부 직전, 시야붕괴 실연). server_hall·control_corridor·??? 와 함께 막3 전투 풀(s6-7).
 		"min_stage": 6, "max_stage": 7,
+		"device": "weight",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "경비를 전부 정리해야 문이 열리는 방입니다. 드론과 저격수는 위쪽에 있습니다.",
 		"veil_comment_warm": "경비를 전부 정리해야 문이 열리는 방이에요. 드론하고 저격수는 위쪽에 있고요.",
@@ -305,6 +306,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 진입 전투(핵심부 직전). datacenter·control_corridor·??? 와 함께 막3 전투 풀(s6-7).
 		"min_stage": 6, "max_stage": 7,
+		"device": "spark",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "저격수와 드론이 같이 있는 복도입니다. 아래로만 다니면 계속 맞습니다.",
 		"veil_comment_warm": "저격수랑 드론이 같이 있는 복도라, 아래로만 다니면 계속 맞아요.",
@@ -455,6 +457,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 전투 풀(s6-7) · datacenter/server_hall과 같은 통과형. ???(guaranteed)와 함께 선택.
 		"min_stage": 6, "max_stage": 7,
+		"device": "steam",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "복도가 곧아서 저격수가 멀리서부터 겨눕니다. 드론도 같이 있습니다.",
 		"veil_comment_warm": "복도가 곧아서 저격수가 멀리서부터 겨눠요. 드론도 같이 있고요.",

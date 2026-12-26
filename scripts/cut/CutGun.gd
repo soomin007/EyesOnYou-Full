@@ -46,6 +46,7 @@ var roof: float = CutPole.ROOF           # 기둥이 박힌 천장. 발판의 �
 var stand: float = INF                   # 땅에 세운 기둥이면 그 땅의 높이. 포탑은 기둥의 꼭대기에 앉는다
 var siege: bool = false                  # 부서지는 엄폐물 뒤에 숨은 요원도 겨눈다. 그때는 한 발씩만 쏘아 엄폐물을 깎는다
 var far: bool = false                    # 접속함이 케이블로 멀리 이어져 있다. VEIL 의 빛도 그 케이블을 타고 온다
+var perched: bool = false                # 다른 장치의 접속함이 달린 기둥의 꼭대기에 앉아 있다. 그 아래의 기둥과 신호등은 그 장치가 세운다
 var _carving: bool = false               # 지금 엄폐물을 겨누고 있다
 var _light: Node2D = null
 var _tube: MeshInstance2D = null         # 구운 총열과 총몸. 없으면 네모와 원으로 그린다
@@ -58,12 +59,13 @@ var _eye: int = -1                       # 눈의 빛. 0 꺼짐, 1 보라, 2 하
 static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float, rods: Array = [], top: float = CutPole.ROOF, ground: float = INF, line: CutCable = null, one: Dictionary = {}) -> CutGun:
 	var g := CutGun.new()
 	g.stage = s
+	g.perched = line != null and not one.has("floor")
 	g.roof = top
 	g.stand = ground
 	g.position = at
 	g.idle = look
 	g.lean = look
-	g.z_index = -1
+	g.z_index = -2 if g.perched else -1
 	if line != null:
 		g.cable = line
 		g.far = true
@@ -85,11 +87,16 @@ static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float
 # 본편의 방 자료 한 항목으로 세운다(항목의 뜻은 CutRoom 의 머리말).
 static func place(s: CutStage, one: Dictionary) -> CutGun:
 	var line: CutCable = null
+	var up: bool = one.has("share") and not one.has("feed") and absf((one["at"] as Vector2).x - (one["box"] as Vector2).x) < 1.0
 	if one.has("floor"):
 		line = _along(one)
+	elif up:
+		line = _up(one)
 	var g: CutGun = of(s, one["at"], one["box"], one.get("feed", []), float(one.get("look", PI)), one.get("rods", []),
 		float(one.get("roof", CutPole.ROOF)), float(one.get("stand", INF)), line, one)
 	g.siege = one.has("siege")
+	if g.perched:
+		g.box.plugs.append(0.0)
 	if g.far and not one.has("share") and BakedDevice.here(CutBox.PAGE):      # 땅에 세운 기둥에 달린 접속함
 		var off: Vector2 = g.box.home - g.position
 		CutPole.post(BakedDevice.new(), g.stand - g.position.y, off.y - 62.0, off.x).commit(g, 0, "BoxPost")
@@ -115,6 +122,15 @@ static func _along(one: Dictionary) -> CutCable:
 		gun + Vector2(9.0 * side, 26.0), gun + Vector2(13.0 * side, 60.0), Vector2(gun.x + 13.0 * side, ground + 17.0),
 		Vector2(plug.x - 29.0 * side, ground + 17.0), Vector2(plug.x - 29.0 * side, plug.y - 52.0)]})
 	c.z_index = 0
+	c.hum_at = plug
+	return c
+
+# 접속함의 기둥 꼭대기에 앉은 포탑의 케이블. 접속함에서 그 기둥을 타고 올라간다.
+static func _up(one: Dictionary) -> CutCable:
+	var gun: Vector2 = one["at"]
+	var plug: Vector2 = one["box"]
+	var c: CutCable = CutCable.out({"box": plug, "grips": [1], "feed": [
+		gun + Vector2(9.0, 24.0), gun + Vector2(13.0, 56.0), plug + Vector2(13.0, -126.0), plug + Vector2(13.0, -58.0)]})
 	c.hum_at = plug
 	return c
 
@@ -188,7 +204,7 @@ func _ready() -> void:
 	if BakedDevice.here(CutBox.PAGE):
 		var b := BakedDevice.new()
 		if stand < INF:
-			CutPole.post(b, stand - global_position.y, 0.0)
+			CutPole.post(b, (box.home.y - 52.0 if perched else stand) - global_position.y, 0.0)
 		else:
 			var low: float = box.home.y - global_position.y - CutPole.KEEP if _on_post() else 0.0
 			CutPole.post(b, low if low > 0.0 else 24.0, roof - global_position.y - (0.0 if box != null else 6.0))      # 하역장 안쪽 통로의 천장은 6 높다

@@ -15,7 +15,7 @@ const SPOTS: Dictionary = {
 	"route_ward": {"lever": Vector2(2900.0, 388.0)},
 	"route_cooling": {"lever": Vector2(1560.0, 360.0), "seg": 1},
 	"route_datacenter": {"lever": Vector2(1200.0, 320.0),
-		"wires": [[Vector2(1194.0, 346.0), Vector2(1194.0, 437.0)], [Vector2(1194.0, 462.0), Vector2(1194.0, 816.0), Vector2(620.0, 816.0)], [Vector2(1194.0, 816.0), Vector2(1430.0, 816.0)]]},
+		"wires": [[Vector2(1194.0, 346.0), Vector2(1194.0, 437.0)], [Vector2(1194.0, 462.0), Vector2(1194.0, 816.0), Vector2(730.0, 816.0)], [Vector2(1194.0, 816.0), Vector2(1370.0, 816.0)]]},
 	"route_server_hall": {"lever": Vector2(2000.0, 450.0), "seg": 1},      # 서버 랙(2000, 470) 위
 }
 
@@ -289,8 +289,9 @@ func _server_log_doc_lines() -> Array:
 func _build_datacenter_secret() -> void:
 	# 두 개의 토글 가능 가시 그룹. 지면 y=820 기준 base_y=814.
 	var base_y: float = 814.0
-	var spike_a := host.terrain._spawn_toggleable_spike(550.0, 120.0, base_y, 1)
-	var spike_b := host.terrain._spawn_toggleable_spike(1500.0, 120.0, base_y, 1)
+	# 왼쪽 문의 전기 구역(240~420)과 오른쪽 문의 추(1710~1814)에서 떨어뜨려 놓는다. 붙여 두면 문 앞에서 뛸 자리가 없다.
+	var spike_a := host.terrain._spawn_toggleable_spike(660.0, 120.0, base_y, 1)
+	var spike_b := host.terrain._spawn_toggleable_spike(1440.0, 120.0, base_y, 1)
 	# 레버 · 상층 우측 평지 위. (1200, 320)으로 platform y=340 위에 적당히 얹힘.
 	var lever := _spawn_lever(SPOTS["route_datacenter"]["lever"], "datacenter_spikes_off")
 	var run := _wire("route_datacenter")

@@ -31,6 +31,7 @@ extends CutStage
 #   siege  부서지는 엄폐물 뒤에 숨은 요원에게도 한 발씩 쏘아 엄폐물을 깎는다
 #
 #   with   이 접속함이 함께 거느리는 다른 장치들. 항목의 모양은 같고 box 만 적지 않는다. 하나를 끊으면 모두 넘어온다. crowd 와 말은 앞의 항목에만 적는다
+#          포탑을 접속함과 같은 x 에 적고 stand 를 함께 적으면, 접속함의 기둥 꼭대기에 앉고 케이블도 그 기둥을 타고 오른다(막 3의 짝)
 #
 # 막 4에서(되빼앗긴다, docs/design/act345_spine.md 4절):
 #   back   앞선 막의 끝에서 맡긴 장치일 때만 옛 VEIL 이 움직인다. 끊은 장치이면 접속함도 없이 꺼진 채로 있다
@@ -44,6 +45,8 @@ extends CutStage
 # 레일에 매달린 화물 추(weight)도 같다. 추는 방 자료에 따로 있지 않고 여기에만 적으므로, 자리를 옮겨도 방을 다시 굽지 않는다. "devices" 에 "link" 와 "weight" 를 적는다.
 #   weights 거느린 추들. x 만 적거나, 이어받은 다음 요원을 태우고 올라갈 높이까지 Vector2(x, 윗면의 y) 로 적는다. 추 밑에는 발판을 두지 않는다
 #   early   달려오는 요원을 멀리서 보고 앞질러 떨어지는 추의 x 들. 나머지는 밑에 들어왔을 때 떨어진다
+#   lets    옛 VEIL 이 제 경비는 지나보내고 요원에게만 떨어뜨린다. 추 밑의 문으로 경비가 들어오는 방에서 쓴다
+#   roof    레일을 매단 봉이 박힌 천장. 레일이 화면의 한가운데에 걸리는 높은 방에서만 적는다
 #   roam    이어받은 다음 추들이 레일을 따라 요원의 앞을 지키며 구르는 범위 Vector2(왼쪽, 오른쪽). 이때는 높이 매달려 있고 요원이 타지 않는다
 # 레일을 따라 훑는 스캔 빔(scan)은 "sweep_beam" 이 있는 방에 하나만 놓는다. box 만 적는다. 케이블은 레일을 따라간다.
 # 바닥의 전기(spark)도 땅에 세운 기둥과 바닥판의 앞면을 지나는 케이블을 쓴다. 전극이 없는 방이면 "devices" 에 "hazard" 도 적는다
@@ -217,7 +220,7 @@ func open_room() -> bool:
 	m.stage = self
 	host.add_child(m)
 	SfxPlayer.bring("day_cut")
-	if devices.any(func(d: Node2D) -> bool: return d is CutWeight) or GameState.held.values().has(2):
+	if (devices + _asleep.map(func(o: Array) -> Node2D: return o[0])).any(func(d: Node2D) -> bool: return d is CutWeight) or GameState.held.values().has(2):
 		SfxPlayer.bring("day_thread")        # 추를 감아올리는 소리와, 전기가 케이블을 타고 가는 소리가 들어 있다
 	var ahead: Array = GameState.room_ahead()
 	if not ahead.is_empty() and MapData.room(ahead[0], ahead[1]).has("hall"):

@@ -13,6 +13,7 @@ const OVER: float = 92.0                 # 레일은 맨 끝의 추에서 이만
 const RODS: Array[float] = [236.0, 166.0, 253.0, 183.0, 258.0, 194.0]      # 레일을 매단 봉과 봉 사이. 되풀이되는 무늬로 보이지 않게 고르지 않다
 
 var ground: float = 600.0
+var roof: float = INF                    # 레일을 매단 봉이 박힌 천장. 적지 않으면 화면 위로 이어진다(CutPole.ROOF)
 var rail := Vector2.ZERO                 # 레일의 왼쪽 끝과 오른쪽 끝
 var _next: Array[CutLoad] = []           # 하늘빛이 닿아 떨어질 차례를 기다리는 추
 var _wait: float = 0.0
@@ -22,6 +23,7 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 	var g := CutWeight.new()
 	g.stage = s
 	g.ground = s.host.GROUND_Y
+	g.roof = float(one.get("roof", INF))
 	var ends: Array[Node2D] = []
 	var roam: Vector2 = one.get("roam", Vector2.ZERO)
 	for e in one["weights"]:
@@ -29,6 +31,7 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 		var w: CutLoad = CutLoad.of(s, at.x, g.ground, at.y)
 		w.who = CutLoad.Who.OLD
 		w.early = (one.get("early", []) as Array).any(func(x: Variant) -> bool: return absf(float(x) - at.x) < 2.0)
+		w.lets = one.has("lets")
 		w.span = roam
 		w.lead = 230.0 + 150.0 * float(ends.size())
 		w.berth = Vector2(roam.x + BERTH * float(ends.size()), roam.y - BERTH * float((one["weights"] as Array).size() - 1 - ends.size()))
@@ -47,9 +50,11 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 
 func _ready() -> void:
 	super()
-	if box != null and not guest and BakedDevice.here(CutBox.PAGE):
-		CutPole.post(BakedDevice.new(), ground - position.y, ground - CutLoad.RAIL - 40.0 - position.y).commit(self, 0, "Post")
-		_crown(Vector2(0.0, -92.0))
+	if box != null and BakedDevice.here(CutBox.PAGE):
+		# 다른 장치의 접속함에 함께 달렸으면(with) 땅에서 접속함까지의 기둥은 이미 서 있다. 거기서 레일까지만 잇는다.
+		CutPole.post(BakedDevice.new(), -62.0 if guest else ground - position.y, ground - CutLoad.RAIL - 40.0 - position.y).commit(self, -1 if guest else 0, "Post")
+		if not guest:
+			_crown(Vector2(0.0, -92.0))
 
 # 레일과 그것을 천장에 매단 봉.
 func _lay_rail() -> void:
@@ -65,9 +70,9 @@ func _lay_rail() -> void:
 		x += RODS[(at.size() - 1) % RODS.size()]
 	if rail.y - at[-1] > 120.0:              # 짧은 레일도 두 끝을 매단다. 한쪽만 매달면 기울 것처럼 보인다
 		at.append(rail.y - 26.0)
-	var long: float = maxf(92.0, y - 18.0 - CutPole.ROOF)      # 바닥이 낮은 방(아레나)은 천장이 높다. 봉이 거기까지 올라간다
+	var from: float = minf(CutPole.ROOF if roof == INF else roof, y - 110.0)      # 바닥이 낮은 방(아레나)은 천장이 높다. 봉이 거기까지 올라간다
 	for r: float in at:
-		b.column("load_rod", Vector2(r, y - 18.0 - long) - position, long)
+		b.column("load_rod", Vector2(r, from) - position, y - 18.0 - from)
 		b.part("load_shackle", Vector2(r, y - 13.0) - position)
 	b.strip("load_rail", Vector2(rail.x, y) - position, rail.y - rail.x, 0.0)
 	b.part("load_stop", Vector2(rail.x, y) - position)
@@ -158,7 +163,7 @@ func _work(delta: float) -> void:
 		(w as CutLoad).step(delta)
 
 func _draw() -> void:
-	if _head == null and box != null and not guest:
+	if box != null and not BakedDevice.here(CutBox.PAGE):
 		draw_rect(Rect2(-5.0, ground - CutLoad.RAIL - position.y, 10.0, CutLoad.RAIL), Color(0.13, 0.14, 0.165))
 		draw_rect(Rect2(-17.0, -118.0, 34.0, 52.0), Color(0.17, 0.18, 0.21))
 	if rail != Vector2.ZERO and not BakedDevice.here(CutLoad.PAGE):

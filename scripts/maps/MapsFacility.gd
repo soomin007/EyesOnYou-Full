@@ -8,17 +8,31 @@ extends RefCounted
 # ─── 8. 데이터 센터 (ARENA, 웨이브) ───────────────────────────
 # 지면 → step → mid(서버 랙) → step → 상층(드론) 단계화로 도달성 보장.
 # waves 필드가 있으면 StageWaves._spawn_enemies가 웨이브 모드로 동작 (enemies는 폴백용).
-# 웨이브 트리거: w2=w1 절반 처치 후, w3=w2 전원 처치 후. 모두 처치 시 ENEMY_CLEAR.
-# 라이벌 VEIL: 최종 웨이브에 재머 1기(막3 s6 확산 · server_hall/control_corridor와 함께).
+#
+# 묻는 것: 어느 문부터 막을까(docs/design/act345_spine.md 3절). 경비는 양쪽 벽의 문으로 들어오고, 문마다 접속함 하나가 그 문과 그 위의 랙을 함께 지킨다.
+# 끊은 쪽은 VEIL 이 맡으므로, 요원은 남은 쪽과 가운데와 위층을 맡는다. 요원은 두 문의 한가운데에서 시작한다.
+#   왼쪽   바닥의 전기와 포탑. 접속함은 랙과 같은 높이에 있어서 랙 위에서 쏜다. 왼쪽 문 앞에는 랙과 디딤판이 있어 추가 오르내릴 자리가 없다.
+#   오른쪽 화물 추와 포탑. 옛 VEIL 의 추는 제 경비를 지나보내므로, 끊지 않은 문으로는 모두 걸어 들어온다.
+#          추가 떨어져 서 있는 자리에서 적이 나오면 바닥에 박힌다. 오른쪽 문의 적은 추(1762)의 오른쪽 끝보다 바깥(1836 부터)에서 나온다.
+# 포탑은 제 축보다 위를 겨누지 못한다. 위층과 드론은 끝까지 요원의 몫이다.
 static func _datacenter() -> Dictionary:
 	return {
 		"world_type":   "ARENA",
 		"world_size":   Vector2(1920.0, 900.0),
-		"player_start": Vector2(200.0, 760.0),
+		"player_start": Vector2(900.0, 760.0),
 		"goal_type":    "ENEMY_CLEAR",
 		"goal_pos":     Vector2.ZERO,
 		"camera_mode":  "FIXED",
 		"ground_y":     820.0,
+		"devices": ["link", "hazard", "weight"],
+		# 물결로 이어지는 방이라 crowd 를 적지 않는다. 줄을 타고 내려온 적은 남은 수에 들지 않아서, 쓰러지면 방이 일찍 끝난다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(28, 537), "zones": [{"x": 330.0, "w": 180.0, "y": 820.0}],
+				"with": [{"what": "gun", "at": Vector2(28, 372), "stand": 820.0, "look": 0.35, "pace": 1.25}]},
+			{"what": "weight", "box": Vector2(1892, 537), "weights": [1762], "lets": true, "roof": 0.0,
+				"with": [{"what": "gun", "at": Vector2(1892, 372), "stand": 820.0, "look": PI - 0.35, "pace": 1.25}]},
+		],
+		"held": [{"what": "spark", "at": Vector2(900, 820), "wake": 560.0}],      # 막 2의 끝에서 맡긴 전기. 문이 아니라 한가운데를 지킨다
 		"platforms": [
 			# Step 발판 (지면 820 → mid 580 도약용, gap 100)
 			{"pos": Vector2(150, 720),  "w": 100.0},
@@ -41,99 +55,88 @@ static func _datacenter() -> Dictionary:
 			{"pos": Vector2(800, 340),  "w": 140.0},
 			{"pos": Vector2(1200, 340), "w": 140.0},
 		],
-		# waves: 트리거 조건과 함께 웨이브 단위 spawn.
+		# waves: 트리거 조건과 함께 웨이브 단위 spawn. 땅의 경비는 두 문(왼쪽 60~150, 오른쪽 1836~1880)에서 들어온다.
+		# 소프트락 규칙: 드론 단독 웨이브 금지(스토리 모드 드론 스킵 = 빈 웨이브 = 체인 정지).
+		# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 		"waves": [
 			{
-				"trigger": "immediate",  # 진입 즉시
+				# 두 문을 둘씩 지키고 서 있다. 어느 쪽이든 접속함을 끊으면 그 앞의 둘이 한꺼번에 쓰러진다.
+				"trigger": "immediate",
 				"banner":  "WAVE 1",
 				"enemies": {
-					# 첫 순찰 400→800(2026-08-25 사용자 "스폰 앞 패트롤 치워줄 것") · 스폰(200)
-					# 코앞 개전 대신 들어서며 살펴볼 여유를 준다.
-					"patrol": [Vector2(800, 790.0), Vector2(1200, 790.0), Vector2(1700, 790.0)],
+					"patrol": [
+						{"pos": Vector2(285, 790), "face": 1, "post": true, "range": 30.0},
+						{"pos": Vector2(375, 790), "face": 1, "post": true, "range": 30.0},
+						{"pos": Vector2(1728, 790), "face": -1, "post": true, "range": 20.0},
+						{"pos": Vector2(1806, 790), "face": -1, "post": true, "range": 20.0},
+					],
 				},
 			},
 			{
-				"trigger": "prev_half",  # 직전 웨이브 절반 처치 시
+				# 랙 위의 둘은 포탑의 눈앞이다. 끊어 두었으면 나오자마자 쓰러지고, 드론은 요원이 맡는다.
+				"trigger": "prev_half",
 				"banner":  "WAVE 2",
 				"enemies": {
-					# 오른쪽 저격수는 랙(1260~1540) 위에 세운다. 전에는 x1700이라 밑에 랙이 없어 158px 아래 디딤판 끝에 서 있었다.
 					"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
 					"drone":  [Vector2(960, 200.0)],
 				},
 			},
-			# ── 배치 3 확장(2026-08-19): 웨이브 3 → 6. ARENA는 체인 대신 웨이브 수·구성으로
-			# 시간을 번다(room_chain_expansion §3 · 목표 막3 90~120s). 전개 아크: 지상 개전 →
-			# 원거리 → 혼성 스쿼드 → 대공+호출 → 스쿼드 협공 → 재머 절정.
-			# 소프트락 규칙: 드론 단독 웨이브 금지(스토리 모드 드론 스킵 = 빈 웨이브 = 체인 정지).
-			# ── 혼성 진형(2026-08-20 사용자): 같은 타입끼리 몰려와 관통에 쓸리던 것을 스쿼드로 재편.
-			# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 			{
+				# 왼쪽 문으로 방패와 호위 둘, 오른쪽 문으로 자폭병.
 				"trigger": "prev_clear",
 				"banner":  "WAVE 3",
 				"enemies": {
-					# 좌측 스쿼드: 방패 선두 + 정찰 2 후위(호위 대형) · 우측에서 자폭 협공.
-					"shield": [Vector2(560, 790.0)],
-					"patrol": [Vector2(470, 790.0), Vector2(410, 790.0)],
-					"bomber": [Vector2(1700, 790.0)],
+					"shield": [Vector2(150, 790.0)],
+					"patrol": [Vector2(100, 790.0), Vector2(60, 790.0)],
+					"bomber": [Vector2(1860, 790.0)],
 				},
 			},
 			{
-				"trigger": "prev_half",   # 스쿼드가 반쯤 정리되면 위가 열린다 - 겹침 압박
+				# 위에는 드론 둘. 왼쪽 문 앞의 호출병은 살려 두면 계속 부른다. 부른 것은 문과 전기 구역에서 나오므로, 끊어 두었으면 전기가 맡는다.
+				"trigger": "prev_half",
 				"banner":  "WAVE 4",
 				"enemies": {
-					# 대공 국면 + 호출병: 드론에 시선이 묶인 사이 지상 증원이 계속 불려 온다.
 					"drone":  [Vector2(600, 200.0), Vector2(1320, 200.0)],
-					"caller": [Vector2(1620, 790.0)],
+					"caller": [Vector2(130, 790.0)],
 				},
 			},
 			{
+				# 오른쪽 문으로 셋이 나란히, 왼쪽 문으로 자폭병. 오른쪽 랙의 유탄병은 한자리에 머무는 요원에게 던진다.
 				"trigger": "prev_clear",
 				"banner":  "WAVE 5",
 				"enemies": {
-					# 바닥에서는 방패병과 호위 순찰병이 오른쪽을 막고 왼쪽에서 폭탄병이 온다.
-					# 랙 위로 피하면 오른쪽 랙의 유탄병이 그 자리로 던진다. 한자리에 머무는 답이 여기서 깨진다.
-					"shield": [Vector2(1420, 790.0)],
-					"patrol": [Vector2(1510, 790.0)],
+					"patrol": [Vector2(1838, 790.0), Vector2(1858, 790.0), Vector2(1878, 790.0)],
 					"grenadier": [Vector2(1400, 550.0)],
-					"bomber": [Vector2(200, 790.0)],
+					"bomber": [Vector2(80, 790.0)],
 				},
 			},
 			{
+				# 두 문으로 한꺼번에 들어온다. 한가운데에는 전파 방해 장치. 끊지 않은 문이 있으면 여기에서 앞뒤로 몰린다.
 				"trigger": "prev_clear",
 				"banner":  "FINAL WAVE",
 				"enemies": {
-					# 중앙 스쿼드 + 양익 저격 + 재머 절정.
-					"shield": [Vector2(960, 790.0)],
-					"patrol": [Vector2(880, 790.0), Vector2(1040, 790.0)],
-					"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
-					# 라이벌 VEIL 확산(§5·§6, 막3 s6) - server_hall 재머를 ARENA로 옮긴 새 쓰임새.
-					# 절정(근접 웨이브)에 클러스터 마커가 반경(340) 안에서 꺼지고 시야가 무너진다.
-					# ENEMY_CLEAR = 반드시 부숴야 클리어 - "우선 표적" 손맛 강제. 막3 = 맵당 1기.
+					"shield": [Vector2(150, 790.0)],
+					"patrol": [Vector2(60, 790.0), Vector2(100, 790.0), Vector2(1840, 790.0), Vector2(1876, 790.0)],
+					"sniper": [Vector2(1480, 550.0)],
+					# 부숴야만 끝나는 우선 표적. 이 막에서는 맵에 하나만 놓는다.
 					"jammer": [Vector2(1080, 790.0)],
 				},
 			},
 		],
 		# 폴백 enemies (waves 미인식 환경에서도 비슷한 도전이 되도록 합집합 유지)
 		"enemies": {
-			"patrol": [Vector2(400, 790.0), Vector2(1200, 790.0), Vector2(1700, 790.0)],
+			"patrol": [Vector2(285, 790.0), Vector2(375, 790.0), Vector2(1728, 790.0), Vector2(1806, 790.0)],
 			"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
 			"drone":  [Vector2(960, 200.0)],
-			"bomber": [Vector2(200, 790.0), Vector2(1700, 790.0)],
+			"bomber": [Vector2(80, 790.0), Vector2(1860, 790.0)],
 			"grenadier": [Vector2(1400, 550.0)],
 			"shield": [Vector2(960, 790.0)],
 			"jammer": [Vector2(1080, 790.0)],
-			"caller": [Vector2(1620, 790.0)],
+			"caller": [Vector2(130, 790.0)],
 		},
 		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(960, 310.0)]},   # 상층 중앙 · 6웨이브 장기전 유지력
 		"spikes": [],
 		"arena_clear_xp": 5,   # 웨이브 3→6 확장 상향(2026-08-19)
-		# 후반 ARENA 압박 · 양 벽 중층(서버 랙 높이)에서 가로 교차 발사. 랙 위 캠핑 차단, 타이밍 회피.
-		# 탄 사거리 ~736px라 좌 포탑은 좌측 랙(200/600), 우 포탑은 우측 랙(1400/1000)을 견제 → 중앙은 상대 안전지대.
-		"traps": [
-			# 랙 top(580)이 아니라 랙 위 body 높이(550)에 둬 랙 캠퍼 몸통을 지나가게(같은 높이면 무해).
-			{"x": 40,   "y": 550.0, "dir": "right", "interval": 2.2, "phase": 0.0, "telegraph": 0.6},
-			{"x": 1880, "y": 550.0, "dir": "left",  "interval": 2.2, "phase": 1.1, "telegraph": 0.6},
-		],
 	}
 
 # ─── 10. 핵심부 (ARENA, 보스 챔버) ────────────────────────────
@@ -222,6 +225,9 @@ static func _hidden() -> Dictionary:
 # 랙 열람실(가볍게) → 서버 홀 본실(원형 계승 · 재머+위장 함정+로어) → 코어 스위치룸
 # (재밍 어둠 속 혼성 전투 절정 · 관문 없음 = 재머 파괴가 사실상의 문). 목표 합산 90~120s.
 # 재머는 방당 1기(화면당 1기 유지 · §4.1 남발 금지의 정신).
+#
+# 이 길의 접속함은 바닥의 전기와 포탑을 함께 거느린다(docs/design/act345_spine.md 3절). 바닥이 달아오르면 뛰거나 랙에 올라야 하고, 그 높이를 포탑이 지켜본다.
+# 이어받으면 전기가 방패를 떨어뜨리고 포탑이 그 앞을 쏜다. 접속함은 모두 랙과 같은 높이에 있다. 랙에 올라서면 바닥에 선 경비의 머리 너머로 맞는다.
 static func _server_hall() -> Dictionary:
 	return {"segments": [_server_stacks(), _server_main(), _server_switchroom()]}
 
@@ -234,6 +240,13 @@ static func _server_stacks() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard"],
+		"crowd_max":    6,            # 셋은 접속함 하나에 함께 쓰러진다
+		# 첫 랙에서 끊으면 두 구역에 선 셋이 한꺼번에 감전되고, 포탑이 건너편 랙의 경비를 쏜다. 저격수와 유탄병이 있는 뒤쪽은 요원의 몫이다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(820, 427), "zones": [{"x": 960.0, "w": 180.0}, {"x": 1240.0, "w": 180.0}],
+				"with": [{"what": "gun", "at": Vector2(820, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.25, "wake": 480.0}]},
+		],
 		"platforms": [
 			{"pos": Vector2(650, 470),  "w": 200.0},
 			{"pos": Vector2(1250, 470), "w": 200.0},
@@ -243,8 +256,10 @@ static func _server_stacks() -> Dictionary:
 		# 저격수는 서버의 왼쪽 끝에 세운다. 가운데(1850)에서는 유탄병을 멀리서 쏘고 밑으로 걸어가면 겨누기만 하다 끝났다.
 		"enemies": {
 			"patrol": [
-				Vector2(950, 600.0),
+				{"pos": Vector2(915, 600.0), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(1005, 600.0), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(1220, 448.0), "face": -1},
+				{"pos": Vector2(1215, 600.0), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(2100, 600.0), "face": -1},
 			],
 			"sniper": [Vector2(1780, 438.0)],
@@ -270,6 +285,16 @@ static func _server_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard"],
+		"crowd_max":    6,            # 뒤의 둘은 접속함 하나에 함께 쓰러진다
+		# 앞뒤의 접속함이 저마다 랙 밑의 둘과 그 뒤의 방패병을 맡는다. 가운데(1900~3100)는 장치가 닿지 않는 요원의 몫이다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(830, 427), "zones": [{"x": 1040.0, "w": 180.0}, {"x": 1720.0, "w": 220.0}],
+				"with": [{"what": "gun", "at": Vector2(830, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.5}]},
+			{"what": "spark", "box": Vector2(3205, 427), "zones": [{"x": 3500.0, "w": 180.0}, {"x": 4220.0, "w": 200.0}],
+				"with": [{"what": "gun", "at": Vector2(3205, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.25, "wake": 2640.0, "first": "grenadier"}]},
+		],
+		"held": [{"what": "steam", "at": Vector2(2855, 600), "wake": 2400.0}],      # 막 2의 끝에서 맡긴 증기
 		"platforms": [
 			# 서버 랙 열. 랙 위(발판)로 드론·저격을 피하거나 유리고지 확보. 지면(540)에서 단순점프로 닿음.
 			{"pos": Vector2(600, 470),  "w": 220.0},
@@ -288,14 +313,18 @@ static func _server_main() -> Dictionary:
 		# 비밀 레버가 있는 서버(2000,470)와 위장 가시 두 자리(2150, 2450)에는 아무도 세우지 않는다.
 		"enemies": {
 			"patrol": [
-				Vector2(900, 600),
+				{"pos": Vector2(995, 600), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(1085, 600), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(1050, 448), "face": -1},
 				{"pos": Vector2(2300, 600), "face": -1, "range": 70.0},
 				{"pos": Vector2(2540, 448), "face": -1},
-				{"pos": Vector2(3420, 600), "face": -1},
+				{"pos": Vector2(3110, 600), "face": -1},
+				{"pos": Vector2(3455, 600), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(3545, 600), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(4170, 600), "face": -1},
 			],
 			"sniper": [Vector2(1500, 438), Vector2(3000, 438)],
-			"drone":  [Vector2(2500, 180), Vector2(4050, 180)],
+			"drone":  [Vector2(2500, 180)],
 			"shield": [
 				{"pos": Vector2(1760, 600), "face": -1},
 				{"pos": Vector2(4250, 600), "face": -1},
@@ -334,6 +363,13 @@ static func _server_switchroom() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard", "weight"],
+		# 둘째 구역(1620~1820)은 뒤에서 덮치는 경비가 나오는 자리이다. 끊어 두었으면 나오자마자 감전된다.
+		"boxes": [
+			{"what": "spark", "box": Vector2(860, 427), "zones": [{"x": 1010.0, "w": 180.0}, {"x": 1720.0, "w": 200.0}],
+				"with": [{"what": "gun", "at": Vector2(860, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.1}]},
+		],
+		"held": [{"what": "weight", "at": Vector2(2210, 600), "wake": 1740.0}],      # 막 2의 끝에서 맡긴 화물 추
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
 			{"pos": Vector2(1350, 460), "w": 180.0},
@@ -343,8 +379,10 @@ static func _server_switchroom() -> Dictionary:
 		# 비틀기: 앞에서 폭탄병이 뛰어와 걸음을 멈추게 하고, 뒤에서 경비가 쏜다. 방해 장치를 남겨 두고 지나왔다면 그 경비의 표시는 지워져 있다.
 		"enemies": {
 			"patrol": [
-				Vector2(860, 600.0),
+				{"pos": Vector2(965, 600.0), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(1055, 600.0), "face": -1, "post": true, "range": 30.0},
 				{"pos": Vector2(2160, 600.0), "face": -1},
+				{"pos": Vector2(2300, 600.0), "face": -1},
 			],
 			"sniper": [],
 			"drone":  [Vector2(1500, 240.0)],
@@ -353,7 +391,7 @@ static func _server_switchroom() -> Dictionary:
 			"jammer": [Vector2(1420, 600.0)],
 			"grenadier": [{"pos": Vector2(1990, 448.0), "face": -1, "post": true}],
 		},
-		"ambushes": [{"x": 1880.0, "enemies": {"patrol": [Vector2(1620, 600)], "bomber": [Vector2(2340, 600)]}}],
+		"ambushes": [{"x": 1880.0, "enemies": {"patrol": [Vector2(1660, 600)], "bomber": [Vector2(2340, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1350, 430.0), Vector2(1935, 440.0)],
 			"hp_pickups": [Vector2(2060, 440.0)],   # 유탄병의 등 뒤
@@ -427,6 +465,13 @@ static func _control_anteroom() -> Dictionary:
 				{"act": 2, "pos": Vector2(2125.0, 600.0), "face": -1, "post": true},
 			],
 		},
+		# 벽의 화면과 방의 불을 움직이는 케이블. 셋째 만남의 거짓 앞에 접속함이 매달려 있다. 쏘려면 총소리를 세 번 내야 하고, 어둠 속의 둘이 그 소리를 듣고 달려온다.
+		# 끊으면 켜져 있던 화면이 번쩍이고 꺼져 그 앞을 지나던 경비가 눈을 가린다. 그 뒤로는 들켜도 불이 켜지지 않고 증원도 오지 않는다.
+		"devices": ["link"],
+		"boxes": [
+			{"what": "lamps", "at": Vector2(1745, 216), "box": Vector2(1745, 427), "glare": true,
+				"feed": [Vector2(1745, -60), Vector2(1745, 216), Vector2(1745, 347)], "grips": []},
+		],
 		"rewards": {
 			"xp_orbs":    [Vector2(1405, 430.0)],   # 발판 위에 선 경비의 등 뒤
 			"hp_pickups": [],
@@ -444,6 +489,18 @@ static func _control_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard", "weight"],
+		"crowd_max":    6,            # 앞의 둘은 접속함 하나에 함께 쓰러진다
+		# 바닥의 증기와 천장의 화물 추를 접속함 하나가 함께 거느린다. 이어받으면 김이 먼저 솟아 하나를 띄우고, 추가 뒤따라 떨어져 하나를 깐다.
+		# 줄을 타고 내려온 방패병은 김에 떠올라 방패를 놓치고, 정신을 차려 나오다가 다시 뜨거나 추에 깔린다.
+		# 가운데 무리(2280, 2440, 2650)는 요원의 몫이다. 누가 방패를 숨겼는지 가려내는 동안 장치가 끼어들지 않는다.
+		"boxes": [
+			{"what": "steam", "box": Vector2(1706, 427), "vents": [1915, 2205], "with": [{"what": "weight", "weights": [1815], "lets": true}],
+				"crowd": [["shield", Vector2(2240, 600), {"face": -1}, 1.4]]},
+			{"what": "steam", "box": Vector2(3208, 427), "vents": [3425], "with": [{"what": "weight", "weights": [3320, 3790], "lets": true}],
+				"crowd": [["shield", Vector2(3900, 600), {"face": -1}, 1.6], ["patrol", Vector2(3960, 600), {"face": -1}, 2.2]]},
+		],
+		"held": [{"what": "gun", "at": Vector2(2400, 290), "wake": 2000.0}],      # 막 1의 끝에서 맡긴 포탑
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 210.0},
 			{"pos": Vector2(1080, 470), "w": 200.0},
@@ -455,17 +512,20 @@ static func _control_main() -> Dictionary:
 			{"pos": Vector2(1320, 548), "w": 120.0},
 			{"pos": Vector2(2820, 548), "w": 120.0},
 		],
-		# 묻는 것: 나란히 선 순찰 셋 가운데 누가 방패를 숨기고 있는가. 가운데 무리(2260, 2440, 2650)의 마지막이 위장이다.
+		# 묻는 것: 나란히 선 순찰 셋 가운데 누가 방패를 숨기고 있는가. 가운데 무리(2280, 2440, 2650)의 마지막이 위장이다.
 		"enemies": {
 			# 첫 patrol(900)은 feigns로 이전 · "딴 데 보는 척" 정찰병(§4 시선 거짓). 나머지는 정상.
 			"patrol": [
+				{"pos": Vector2(1790, 600.0), "face": -1, "post": true, "range": 20.0},
+				{"pos": Vector2(1860, 600.0), "face": -1, "post": true, "range": 20.0},
 				{"pos": Vector2(2020, 448.0), "face": -1},
-				{"pos": Vector2(2260, 600.0), "face": -1},
+				{"pos": Vector2(2280, 600.0), "face": -1, "range": 40.0},
 				{"pos": Vector2(2440, 600.0), "face": -1},
-				{"pos": Vector2(3480, 600.0), "face": -1},
+				{"pos": Vector2(3335, 600.0), "face": -1, "post": true, "range": 15.0},
+				{"pos": Vector2(3376, 600.0), "face": -1, "post": true, "range": 15.0},
 			],
 			"sniper": [Vector2(1560, 438.0), Vector2(3060, 438.0)],
-			"drone":  [Vector2(2060, 180.0), Vector2(3600, 180.0)],
+			"drone":  [Vector2(3600, 180.0)],
 			"bomber": [],
 			"shield": [],
 			"grenadier": [{"pos": Vector2(3580, 448.0), "face": -1, "post": true}],
@@ -477,15 +537,15 @@ static func _control_main() -> Dictionary:
 		"feigns": [
 			{"pos": Vector2(900, 600.0)},
 		],
-		# §4 거짓 렌더(라이벌 VEIL): 정찰병으로 위장한 방패병. 순찰 무리(2260·2440)의 끝에 섞임 ·
+		# §4 거짓 렌더(라이벌 VEIL): 정찰병으로 위장한 방패병. 순찰 무리(2280, 2440)의 끝에 섞인다.
 		# 멀리선 붉은 지직거림 tell로 "저건 이상하다"가 읽히고, 정찰병인 줄 알고 정면 사격하면 방패에 튕기며
 		# 정체가 드러난다("적 종류 둔갑", §4). 방패병(HP3)이라 1방에 안 죽어 위장이 실제로 손해로 이어진다
 		# (정면 낭비 사격 → 접근 허용). tell을 미리 보면 처음부터 측면/대시로 상대. 막3부터(§6).
 		"deceits": [
 			{"pos": Vector2(2650, 600.0), "true": "shield", "as": "patrol"},
 		],
-		# 완주한 횟수가 홀수인 판의 자리. 첫 판에서는 셋 가운데 마지막이 거짓이고 그 뒤의 3480은 믿어도 되는 사람이었다.
-		# 이번에는 가운데 무리가 둘뿐이고 둘 다 진짜다. 거짓은 3480과 나란히 서서, 외운 대로 멀리서 쏘는 탄을 방패로 받는다.
+		# 완주한 횟수가 홀수인 판의 자리. 첫 판에서는 셋 가운데 마지막이 거짓이고 그 뒤의 둘(3335, 3376)은 믿어도 되는 사람이었다.
+		# 이번에는 가운데 무리가 둘뿐이고 둘 다 진짜다. 거짓은 뒤의 둘과 나란히 서서, 외운 대로 멀리서 쏘는 탄을 방패로 받는다.
 		# 유탄병은 540px 까지만 던지므로 2950보다 왼쪽에는 닿지 않는다. 방패를 알아본 사람은 그리로 물러나 끌어내 싸울 수 있다.
 		"deceits_alt": [
 			{"pos": Vector2(3290, 600.0), "true": "shield", "as": "patrol"},
@@ -517,6 +577,14 @@ static func _control_checkgate() -> Dictionary:
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"mid_gate": {"x": 2560.0, "mode": "clear", "zone": [2000.0, 2500.0], "own_hint": true},
+		"devices": ["link", "hazard", "weight"],
+		# 맨 뒤의 구멍(2010)은 노란 선에 걸쳐 있다. 앞에서 끊어 두면 문 앞의 경비가 달려 나오다가 떠오르고, 두고 오면 저격수의 조준선 속에서 요원이 그 위를 지난다.
+		# 거기에 추를 달면 끊은 판에서 쇠줄이 끊어진 추가 길을 막고 누워, 요원의 총알을 가리고 저격수만 살려 두었다.
+		"boxes": [
+			{"what": "steam", "box": Vector2(850, 427), "vents": [1060, 1250, 2010], "with": [{"what": "weight", "weights": [945], "lets": true}],
+				"crowd": [["patrol", Vector2(1290, 600), {"face": -1}, 1.3], ["patrol", Vector2(1290, 600), {"face": -1}, 2.5]]},
+		],
+		"held": [{"what": "spark", "at": Vector2(1880, 600), "wake": 1500.0}],      # 막 2의 끝에서 맡긴 전기
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
 			{"pos": Vector2(1400, 460), "w": 180.0},
@@ -529,15 +597,16 @@ static func _control_checkgate() -> Dictionary:
 		# 묻는 것: 문 앞의 넷을 어떤 순서로 끊을 것인가. 저격수, 가까운 경비, 먼 경비, 마지막에 달려오는 폭탄병이 한 구역에 있다.
 		"enemies": {
 			"patrol": [
-				Vector2(1000, 600.0),
-				{"pos": Vector2(2100, 600.0), "face": -1},
-				{"pos": Vector2(2390, 600.0), "face": -1},
+				{"pos": Vector2(930, 600.0), "face": -1, "post": true, "range": 20.0},
+				{"pos": Vector2(1004, 600.0), "face": -1, "post": true, "range": 20.0},
+				{"pos": Vector2(2110, 600.0), "face": -1, "range": 40.0},
+				{"pos": Vector2(2350, 600.0), "face": -1, "range": 30.0},
 			],
 			"sniper": [Vector2(2240, 438.0)],
 			"drone":  [],
 			# 자폭병 존 후열(2300→2450) · 교전 개시 순간 즉시 돌진하지 않고, 존 깊숙이
 			# 밀고 들어갈 때 2파로 온다(원거리 1샷 답을 낼 시간이 생김).
-			"bomber": [Vector2(2450, 600.0)],
+			"bomber": [{"pos": Vector2(2455, 600.0), "face": -1, "range": 30.0}],
 			"shield": [],
 		},
 		"deceits": [
