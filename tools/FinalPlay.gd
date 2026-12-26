@@ -40,6 +40,7 @@ var _ears: Node = null                   # 난 소리를 모두 적는 귀
 var _was: Dictionary = {}
 var _think_t: float = 0.0
 var _goal: Vector2 = Vector2.INF
+var _leap: Vector2 = Vector2.INF         # 뛰는 동안 내려설 발판
 var _held: Dictionary = {}
 var _bot: RefCounted = preload("res://tools/FinalBot.gd").new()
 var _twice: float = 0.0                   # 두 번째 점프를 누를 때까지
@@ -538,6 +539,10 @@ func _go(p: Player, s: FinalStage, to: Vector2) -> Array:
 		return [way if p.facing != way else 0, "", INF, p.facing == way]
 	var fire: bool = near and signf(target.x - at.x) == float(p.facing)
 	var next: Vector2 = to if level else _stair(s, at, to)
+	if p.is_on_floor():
+		_leap = next if next.y < here - 6.0 else Vector2.INF
+	elif _leap != Vector2.INF and (p.velocity.y < 0.0 or at.y < _leap.y + 4.0 or p.jumps_used < 2):      # 틈 위에서 다시 고르면 되돌아간다. 뛸 때 보아 둔 발판까지 간다
+		next = _leap
 	var way_x: int = 1 if next.x > at.x + 8.0 else (-1 if next.x < at.x - 8.0 else 0)
 	var verb: String = ""
 	if p.is_on_floor() and here - to.y > 112.0 and here - to.y < 178.0 and absf(at.x - to.x) < 130.0:      # 가운데 발판은 바닥에서 두 번 뛰어 곧장 오른다
@@ -651,7 +656,10 @@ func _stand(s: FinalStage, w: FinalWork, side: int, at: Vector2) -> int:
 	await _wait(0.4)
 	var was: int = _hits
 	s.boss.hands[0 if side < 0 else 1].tug(w, 99)
-	await _until(func() -> bool: return not w.busy() and (w != s.train or not s.train.running), 9.0)
+	await _until(func() -> bool:
+		GameState.player_hp = GameState.effective_max_hp()      # 오래 쏘는 포탑 앞에서 쓰러지면 장이 다시 열린다
+		_hp_was = GameState.player_hp
+		return not w.busy() and (w != s.train or not s.train.running), 9.0)
 	await _wait(0.8)
 	return _hits - was
 
@@ -705,6 +713,17 @@ func _rule_works() -> void:
 			_expect("%s: %s에 서 있으면 %s" % [row[0], spot[0], "맞는다" if spot[2] else "맞지 않는다"], (n > 0) == bool(spot[2]), "(%d번)" % n)
 			if s != _s() or s.falling:
 				s = await _lab(0)
+	for spot: Array in [["맨 위 발판", Vector2(300, FinalStage.TOP)], ["가운데 발판", Vector2(560, FinalDeck.AT.z)], ["바닥 한가운데", Vector2(600, F)], ["위 발코니의 밑", Vector2(150, FinalStage.LOW)]]:
+		await _stand(s, s.gun, -1, spot[1])
+		_expect("포탑: 보이지 않는 %s에는 한 발도 쏘지 않는다" % spot[0], s.gun.rounds == 0, "(%d번 갈김)" % s.gun.rounds)
+	_heal()
+	_put(Vector2(450, F))
+	await _wait(0.4)
+	s.boss.hands[0].tug(s.gun, 99)
+	await _until(func() -> bool: return s.gun.eye > 0.25, 4.0)
+	_put(Vector2(600, F))
+	await _until(func() -> bool: return not s.gun.busy(), 9.0)
+	_expect("포탑: 겨누는 동안 발판 뒤로 숨으면 쏘지 않는다", s.gun.rounds == 0, "(%d번 갈김)" % s.gun.rounds)
 
 # 피할 자리에서 곧장 쏘면 매듭이 끊기고, 이어받은 장치가 되찾으러 온 손을 부러뜨린다. 양쪽을 다 본다.
 func _rule_knots() -> void:
@@ -735,8 +754,15 @@ func _rule_knots() -> void:
 				h.back_to_work()
 				w.drop()
 				continue
-			var broke: bool = await _until(func() -> bool: return h.broken, 6.0)
-			_expect("%s %s: 이어받은 장치가 손을 부러뜨린다" % ["왼쪽" if side < 0 else "오른쪽", row[0]], broke and hp - s.boss.hp == FinalBoss.BITE, "(깎인 체력 %d)" % (hp - s.boss.hp))
+			var from: float = absf(h.global_position.x - w.knot.global_position.x)
+			var near: float = from
+			var t0: float = _t
+			while not h.broken and _t - t0 < 6.0:
+				await _tick()
+				near = minf(near, absf(h.global_position.x - w.knot.global_position.x))
+			_expect("%s %s: 이어받은 장치가 손을 부러뜨린다" % ["왼쪽" if side < 0 else "오른쪽", row[0]], h.broken and hp - s.boss.hp == FinalBoss.BITE, "(%.1f초 만에, 깎인 체력 %d)" % [_t - t0, hp - s.boss.hp])
+			if w.aims:
+				_expect("%s %s: 팔이 장치 쪽으로 오지 않는다" % ["왼쪽" if side < 0 else "오른쪽", row[0]], near > from - 60.0, "(%.0fpx 떨어져 있다가 가장 가까울 때 %.0fpx)" % [from, near])
 			await _until(func() -> bool: return not w.busy(), 5.0)
 			s.boss.hp = hp
 			h.back_to_work()

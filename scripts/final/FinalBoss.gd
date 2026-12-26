@@ -7,23 +7,25 @@ extends Node2D
 #   slam 한 팔로 내려친다. 머리 위가 막힌 바닥이면 대신 쓴다      pair 두 팔이 잇달아 내려친다
 #   sweep 바닥을 쓴다. 요원이 바닥에 없으면 대신 내려친다           line 요원이 선 층에 케이블을 건다     twice 층을 바꿔 두 번 건다
 #   steam, gun, train, spark, weight 장치를 부린다. 둘을 함께 적으면 두 팔이 하나씩 부린다
-# 한 바퀴를 돌면 장치의 차례를 섞어 다시 돈다. 같은 장치가 잇달아 나오지 않는다.
+# 한 바퀴를 돌면 장치의 차례를 섞어 다시 돈다. 같은 장치가 잇달아 나오지 않는다. 포탑이 요원을 찾는 동안에는 남은 팔이 계속 친다.
 
 const BITE: int = 28                     # 빼앗긴 장치에 맞았을 때. 총알 열네 발의 몫이다
 const CUTS: Array[int] = [2, 3]          # 장마다 플러그를 뽑는 데 드는 총알
 const PLANT: Array[float] = [1.05, 0.8]  # 장마다 손이 바닥을 짚고 있는 시간
 const MERCY: float = 0.9                 # 요원이 맞은 다음 새 일을 시작하지 않는 시간. 날아가는 동안 잇달아 맞지 않게 한다
 const BRISK: float = 1.2                 # 팔이 발판의 뒤로 돌아서 다니는 만큼 일과 일 사이를 당겨, 싸움의 박자를 지킨다
+const PUT_OFF: int = 2                   # 요원이 포탑에서 보이지 않는 자리에 있으면 다른 일을 이만큼까지 먼저 한다
 const PERCH: float = 0.9                 # 둘째 장에서 장치가 도는 동안 가운데 발판에 이만큼 머물면 남는 손이 내려친다
 
 const OPENING: Array = [
 	[["slam"], ["slam"], ["steam"], ["slam"], ["sweep"], ["gun"], ["line"], ["slam"], ["train"]],
-	[["pair"], ["spark"], ["twice"], ["weight"], ["pair"], ["train", "gun"]],
+	[["pair"], ["spark"], ["twice"], ["weight"], ["pair"], ["gun", "train"]],
 ]
 const BAG: Array = [
 	[["steam"], ["gun"], ["train"]],
-	[["spark", "gun"], ["train", "weight"], ["steam", "weight"], ["train", "gun"], ["spark"]],
+	[["gun", "spark"], ["train", "weight"], ["steam", "weight"], ["gun", "train"], ["spark"]],
 ]
+const GUN: Array = ["gun"]
 const BLOWS: Array = [
 	[["slam", "slam"], ["sweep", "slam"], ["line", "slam"]],
 	[["pair", "twice"], ["pair", "sweep"], ["twice", "slam"], ["pair", "line"]],
@@ -40,6 +42,8 @@ var _wait: float = 0.0
 var _last: Array = []                    # 방금 부린 장치
 var _second: float = -1.0                # 잇달아 내려칠 두 번째 손까지 남은 시간
 var _again: float = -1.0                 # 층을 바꿔 다시 걸 실까지 남은 시간
+var _put_off: int = 0                    # 포탑의 차례를 미룬 횟수
+var _blind: bool = false                 # 포탑의 차례를 미뤄 두었다
 var _camp: float = 0.0                   # 장치가 도는 동안 가운데 발판에 머문 시간
 var dice := RandomNumberGenerator.new()
 
@@ -86,7 +90,7 @@ func hurt(n: int, at: Vector2, big: bool) -> void:
 func bitten(h: FinalHand, w: FinalWork) -> void:
 	h.wreck()
 	w.after_bite()
-	var at: Vector2 = h.palm()
+	var at: Vector2 = h.seen()
 	Fx.explosion(stage.host, at, 84.0, Color(0.75, 0.95, 1.0))
 	Fx.shards(stage.host, at, Color(0.90, 0.90, 0.94), 1.7, FinalStage.FLOOR - at.y)
 	SfxPlayer.play_at("hand_break", at, 0.0, 1.0, "boss_break")
@@ -131,22 +135,58 @@ func _physics_process(delta: float) -> void:
 	_wait -= delta * BRISK
 	if _wait > _early() or head.act != FinalHead.Act.HOVER or GameState.is_dead():
 		return
-	for w in stage.works:                     # 열차가 비키기를 기다리는 추처럼, 제때보다 늦게 끝나는 장치가 있다
-		if w.st in [FinalWork.S.PULSE, FinalWork.S.ACT]:
-			return
-	if stage.train.running and stage.on_ground():      # 바닥의 선로에 VEIL 이 부른 열차가 달린다. 그 위의 요원을 노리는 팔은 다 지나간 다음에 움직인다
-		return
 	if _cues.is_empty():
 		_deal()
+	if _occupied():
+		return
+	if stage.train.running and stage.on_ground():      # 바닥의 선로에 VEIL 이 부른 열차가 달린다. 그 위의 요원을 노리는 팔은 다 지나간 다음에 움직인다
+		return
+	_defer()
 	if _play(_cues[0]):
-		_cues.pop_front()
+		var blow: bool = _is_blow(_cues.pop_front())
+		if blow and _cues.size() > 1 and _is_blow(_cues[0]) and (hands[0].broken or hands[1].broken):      # 한 팔로는 둘을 잇달아 치는 데 두 배가 걸린다. 하나만 치고 장치를 부린다
+			_cues.pop_front()
 
-# 다음에 부릴 장치. 배선 고리의 등이 미리 흐리게 켜진다.
+# 장치를 부리지 않고 팔로 치는 일인가.
+func _is_blow(cue: Array) -> bool:
+	return stage.work_of(str(cue[0])) == null
+
+# 다음에 부릴 장치. 배선 고리의 등이 미리 흐리게 켜진다. 한 팔만 남았으면 짝 가운데 하나만 부리므로 그 등만 켠다.
 func next() -> Array:
 	for cue: Array in _cues:
-		if stage.work_of(str(cue[0])) != null:
-			return cue
+		if _is_blow(cue) or (_blind and cue == GUN):
+			continue
+		if cue.size() > 1 and (hands[0].broken or hands[1].broken):
+			return [cue[1] if cue[0] == GUN[0] else cue[0]]
+		return cue
 	return []
+
+# 요원과 같은 쪽에 있는 팔의 번호
+func _near() -> int:
+	return 0 if stage.feet().x < 640.0 else 1
+
+# 아직 움직이는 장치가 있어 다음 일을 시작할 수 없는가. 열차가 비키기를 기다리는 추처럼, 제때보다 늦게 끝나는 장치가 있다.
+# 포탑은 요원이 발판 뒤에 숨으면 쏘지 못한다. 그래서 포탑이 켜져 있는 동안에는 남은 팔이 숨은 자리를 쳐서 나오게 한다.
+func _occupied() -> bool:
+	for w in stage.works:
+		if w.st in [FinalWork.S.PULSE, FinalWork.S.ACT] and not (w.aims and _is_blow(_cues[0])):
+			return true
+	return false
+
+# 포탑은 두 팔이 다 성할 때에 요원과 같은 쪽의 것만 부린다. 숨은 자리를 쳐 줄 팔이 없으면 포탑은 할 일이 없고, 먼 쪽의 포탑에서는 거의 아무 데도 보이지 않는다.
+# 그쪽 팔이 바쁘거나 요원이 발판 뒤에 있으면 다음 차례를 먼저 한다.
+func _defer() -> void:
+	if _cues[0] != GUN:
+		return
+	var h: FinalHand = hands[_near()]
+	var able: bool = h.idle() and not h.other().broken
+	_blind = not able or (_put_off < PUT_OFF and not (stage.agent().is_on_floor() and stage.gun.can_see(h.way)))
+	if able:
+		_put_off = _put_off + 1 if _blind else 0
+	if _blind:
+		if _cues.size() < 2:
+			_deal()
+		_cues.insert(1, _cues.pop_front())
 
 # 다음 바퀴를 짠다. 장치 사이마다 손으로 치는 일을 둘씩 끼운다.
 func _deal() -> void:
@@ -160,6 +200,8 @@ func _deal() -> void:
 	if works[0] == _last:
 		works.push_back(works.pop_front())
 	for w: Array in works:
+		if w == GUN and _cues.has(GUN):       # 지난 바퀴에 미뤄 둔 포탑이 아직 기다린다
+			continue
 		var blows: Array = (BLOWS[c] as Array)[dice.randi_range(0, (BLOWS[c] as Array).size() - 1)]
 		for b: String in blows:
 			_cues.append([b])
@@ -168,7 +210,7 @@ func _deal() -> void:
 
 # 요원과 같은 쪽의 팔이 먼저 맡고, 그 팔이 일하고 있으면 다른 팔이 맡는다. 두 팔이 한가운데에서 엇갈리지 않고, 부리는 장치의 매듭도 닿는 거리에 있다.
 func _hand() -> FinalHand:
-	var near: int = 0 if stage.feet().x < 640.0 else 1
+	var near: int = _near()
 	if hands[near].idle():
 		return hands[near]
 	return hands[1 - near] if hands[1 - near].idle() else null
@@ -271,6 +313,9 @@ func _rouse(delta: float) -> void:
 			_camp = -1.4
 
 func _pull(cue: Array) -> bool:
+	var both: bool = hands[0].idle() and hands[1].idle()
+	if cue.size() > 1 and not both and not hands[0].broken and not hands[1].broken:      # 두 팔이 다 성하면 함께 부린다. 치던 팔이 돌아오기를 기다린다
+		return false
 	var used: int = 0
 	for name: String in cue:
 		var w: FinalWork = stage.work_of(name)
@@ -281,9 +326,11 @@ func _pull(cue: Array) -> bool:
 			if used == 0:
 				return false
 			break
+		if w.aims and cue.size() > 1 and not both:      # 한 팔만 남았으면 포탑을 빼고 짝만 부린다
+			continue
 		h.tug(w, CUTS[FinalRun.chapter])
 		head.glance(w.knot.global_position, 0.8)
 		stage.on_tug(w)
 		used += 1
-		_wait = maxf(_wait, w.lead + w.span + w.tail * 0.6)
+		_wait = maxf(_wait, w.lead + 0.3 if w.aims else w.lead + w.span + w.tail * 0.6)
 	return true

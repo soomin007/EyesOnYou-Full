@@ -9,10 +9,11 @@ extends AnimatableBody2D
 #   쓸기     WIND 한쪽 끝에서 모은다 → SWEEP 바닥을 가로지른다
 #   실 튕기기  SPAN 흐린 줄을 건다 → 탄다
 #   장치     TUG 실을 당긴다 → HOLD 쥐고 있다. 매듭이 끊기면 REACH 되찾으러 뻗는다 → GRIP 쥔다 → STRUCK 장치에 맞는다 → BROKEN
+#            포탑의 매듭이 끊기면 FLEE 달아나다가 맞는다
 
 #   몸짓      OPEN 손바닥을 펴 보인다, 첫인사다      COVER 금이 간 얼굴을 가린다
 
-enum Act { HOVER, TUG, HOLD, CHASE, LOCK, PLANT, LIFT, WIND, SWEEP, SPAN, REACH, GRIP, STRUCK, BROKEN, MEND, AWAY, OPEN, COVER, DROP }
+enum Act { HOVER, TUG, HOLD, CHASE, LOCK, PLANT, LIFT, WIND, SWEEP, SPAN, REACH, GRIP, STRUCK, BROKEN, MEND, AWAY, OPEN, COVER, DROP, FLEE }
 
 const WIDE: float = 110.0
 const TALL: float = 64.0
@@ -157,6 +158,10 @@ func _beyond(x: float, r: Vector2) -> float:
 func palm() -> Vector2:
 	return global_position + Vector2(0.0, -TALL * 0.5)
 
+# 손바닥이 화면에 보이는 자리. 물러난 팔은 제자리보다 방의 가운데로 모여 보인다.
+func seen() -> Vector2:
+	return Depth.seen(palm(), back, FinalRing.EYE)
+
 # 바깥쪽 갈고리에 문 플러그의 목이 있는 자리
 func plug() -> Vector2:
 	return global_position + Vector2(PLUG.x * float(way), PLUG.y)
@@ -266,10 +271,10 @@ func slack() -> void:
 	if act in [Act.TUG, Act.HOLD]:
 		_to(Act.HOVER)
 
-# 매듭이 끊겼다. 실이 튕겨 돌아오고, 장치를 되찾으러 뻗는다.
+# 매듭이 끊겼다. 실이 튕겨 돌아오고, 장치를 되찾으러 뻗는다. 포탑이면 겨누어지기 전에 달아난다.
 func recoil() -> void:
 	_take_turn()
-	_to(Act.REACH)
+	_to(Act.FLEE if work.aims else Act.REACH)
 	_sunk = 0.0
 
 # 장치에 맞아 부러졌다.
@@ -383,6 +388,9 @@ func _work(delta: float) -> void:
 			_string(delta)
 		Act.REACH:
 			_reach(delta)
+		Act.FLEE:                                 # 포탑에서 멀어지는 쪽 위로 끌어올린다. VEIL 의 총구가 뒤를 쫓는다. 머리의 앞은 가리지 않는다
+			if not _flung(delta):
+				_go(Vector2(640.0 + 168.0 * float(way), HIGHEST + 6.0), delta, false, Vector2.ZERO, 1.25)
 		Act.GRIP:                                 # 물고 나서 장치 쪽으로 내민다
 			_open(true, false)
 			if t >= PICK_T:
@@ -775,9 +783,14 @@ func _draw() -> void:
 
 # ─── 되찾기 ───
 
-func _reach(delta: float) -> void:
-	if t < 0.22:                              # 끊긴 실이 손을 튕긴다
+# 끊긴 실이 손을 튕기는 동안인가.
+func _flung(delta: float) -> bool:
+	if t < 0.22:
 		_haul(_from, delta, Vector2(34.0 * float(way), -30.0) * sin(t / 0.22 * PI))
+	return t < 0.22
+
+func _reach(delta: float) -> void:
+	if _flung(delta):
 		return
 	_open(back < 30.0, false)
 	var to: Vector2 = work.grab()

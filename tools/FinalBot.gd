@@ -156,13 +156,9 @@ func _vents(out: Array[Threat], now: float, key: String, w: FinalSteam, which: A
 		return false)
 
 func _look_gun(out: Array[Threat], now: float, g: FinalGun) -> void:
-	if g.st != FinalWork.S.ACT:
+	if g.st != FinalWork.S.ACT or not g.locked:      # 총구가 멈춘 다음에야 어디로 쏠지가 보인다
 		return
-	var one: float = FinalGun.AIM + float(FinalGun.SHOTS) * FinalGun.EVERY
-	var n: int = int(g.t / one)
-	var u: float = g.t - float(n) * one
-	if u < FinalGun.AIM - FinalGun.LOCK:
-		return
+	var u: float = FinalGun.AIM + g.burst if g.burst >= 0.0 else g.eye
 	var b: Array[Vector2] = g.barrel(g._i())
 	var far: float = _reach(b[0], b[1], 1500.0)
 	var left: Array[float] = []
@@ -170,7 +166,7 @@ func _look_gun(out: Array[Threat], now: float, g: FinalGun) -> void:
 		var tb: float = FinalGun.AIM + float(i) * FinalGun.EVERY - u
 		if tb > -0.001:
 			left.append(tb)
-	_add(out, now, "gun%d" % n, "포탑", func(t: float, r: Rect2, _st: float) -> bool:
+	_add(out, now, "gun%d" % g.rounds, "포탑", func(t: float, r: Rect2, _st: float) -> bool:
 		for tb in left:
 			var d: float = (t - tb) * FinalGun.FAST
 			if d >= 0.0 and d <= far and r.grow(6.0).has_point(b[0] + b[1] * d):
