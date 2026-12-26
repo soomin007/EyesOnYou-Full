@@ -424,18 +424,51 @@ static func hurdle(host: Node, at: Vector2, w: float, h: float, z: int, key: int
 	n.position = at
 	return n
 
-# 바닥에 박은 노란 띠와 양 끝의 꺾인 푯대. 띠 위로 노란빛이 낮게 깔린다.
-static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
+# 바닥에 그은 노란 선. 조각을 굽는 tools/bake/Zone.gd 가 이 크기를 읽는다.
+const ZONE_LINE := Vector2(120.0, 18.0)            # 구운 한 토막의 길이와 너비
+const ZONE_FRONT: float = -8.0                     # 앞줄의 깊이. 바닥의 하얀 턱과 사이를 둔다
+const ZONE_SIDE: float = 60.0                      # 옆줄이 뒤로 들어간 길이
+const ZONE_PIT: float = -98.0                      # 컨베이어의 구덩이(tools/bake/Parts.gd 의 WELL)를 돌아가는 줄의 깊이
+const ZONE_PAD: float = 24.0                       # 구덩이의 끝에서 선의 가운데까지
+
+# 구역의 앞과 두 옆을 두른다. 뒤에는 방의 물건들이 서 있어 긋지 않는다. pits 는 컨베이어들의 왼쪽과 오른쪽 끝(at 기준)이다.
+# 도는 고무판에는 칠할 수 없으므로 그 구간에서는 선이 구덩이의 뒤로 돌아간다.
+static func zone_paint(host: Node, at: Vector2, w: float, z: int, pits: Array[Vector2] = []) -> Node2D:
+	var way: Array[Vector2] = [Vector2(0.0, ZONE_FRONT)]        # 선이 꺾이는 점(가로 자리, 깊이)
+	for p in pits:
+		var a: float = p.x - ZONE_PAD
+		var c: float = p.y + ZONE_PAD
+		if c <= 0.0 or a >= w:
+			continue
+		if a > 0.0:
+			way.append_array([Vector2(a, ZONE_FRONT), Vector2(a, ZONE_PIT)] as Array[Vector2])
+		else:
+			way[0].y = ZONE_PIT
+		if c < w:
+			way.append_array([Vector2(c, ZONE_PIT), Vector2(c, ZONE_FRONT)] as Array[Vector2])
+	way.append(Vector2(w, way[way.size() - 1].y))
+	way.push_front(way[0] - Vector2(0.0, ZONE_SIDE))
+	way.append(way[way.size() - 1] - Vector2(0.0, ZONE_SIDE))
 	var b := BakedDevice.new()
-	var n: int = maxi(1, int(roundf(w / 150.0)))
-	for i in n:
-		b.halo(Vector2(w * (float(i) + 0.5) / float(n), -2.0), w / float(n) * 0.86, 34.0, Color(1.0, 0.70, 0.24, 0.11), 1.5)
-	b.strip("zone_strip", Vector2.ZERO, w, 12.0)
-	b.part("zone_post")
-	b.part("zone_post", Vector2(w, 0.0), {"flip": true})
+	for i in range(1, way.size()):
+		_floor_line(b, way[i - 1], way[i])
 	var out: Node2D = b.commit(host, z, "GateZone")
 	out.position = at
 	return out
+
+# 바닥에 누운 선 한 줄. 두 끝은 (가로 자리, 깊이)이고, 꺾이는 데가 메워지도록 너비의 절반씩 더 긋는다.
+static func _floor_line(b: BakedDevice, from: Vector2, to: Vector2) -> void:
+	var dir: Vector2 = (to - from).normalized()
+	var x := Vector3(dir.x, 0.0, dir.y)
+	var flat := Basis(x, x.cross(Vector3.UP), Vector3.UP)
+	var half: Vector2 = ZONE_LINE * 0.5
+	var long_: float = from.distance_to(to) + ZONE_LINE.y
+	var d: float = 0.0
+	while d < long_ - 0.1:
+		var some: float = minf(ZONE_LINE.x, long_ - d)
+		var c: Vector2 = from + dir * (d - half.y + half.x)
+		b.plane("zone_line", Transform3D(flat, Vector3(c.x, 0.0, c.y)), {"crop": Rect2(-half.x, -half.y - 1.0, some, ZONE_LINE.y + 2.0), "cut": Vector2i(3, 1)})
+		d += some
 
 # ── 발판 단추 ─────────────────────────────────────────────
 

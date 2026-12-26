@@ -64,6 +64,7 @@ const Barrier: GDScript = preload("res://tools/bake/Barrier.gd")
 const Crane: GDScript = preload("res://tools/bake/Crane.gd")
 const Ring: GDScript = preload("res://tools/bake/Ring.gd")
 const Spikes: GDScript = preload("res://tools/bake/Spikes.gd")
+const Zone: GDScript = preload("res://tools/bake/Zone.gd")
 
 # 접속함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
 func link(what: String, args: Array) -> void:
@@ -84,6 +85,10 @@ func ring(what: String, args: Array) -> void:
 # 바닥에 묻은 가시판과 가시
 func spikes(what: String, args: Array) -> void:
 	Spikes.new(k).callv(what, args)
+
+# 지켜야 하는 구역을 두른 노란 선
+func zone(what: String, args: Array) -> void:
+	Zone.new(k).callv(what, args)
 
 # ── 자주 쓰는 조각 ─────────────────────────────────────────
 
@@ -1590,26 +1595,6 @@ func hurdle(x: float, y: float, w: float, h: float, key: int) -> void:
 		k.put(Kit.S.ROCK, Vector3(fx, y - s * 0.62, -4.0 + 6.0 * sin(float(i) * 4.1)), Vector3(s, s * 0.72, s * 0.9), Kit.M.CONCRETE, _with(core, {"tint": Parts.CONC * (0.66 + 0.10 * float(i % 3)), "rot": Vector3(0.0, 31.0 * float(i), 14.0 * sin(float(i) * 2.2)), "a": Vector4(3.0, 5.0, 0.0, 0.0), "seed": 1010 + i + key * 11}))
 	k.uncard()
 
-# ── 지켜야 하는 구역 ───────────────────────────────────────
-# 바닥에 볼트로 박은 노란 띠와 양 끝의 꺾인 푯대. 안내 글의 "노란 선"이 이것이다.
-func zone_strip(x0: float, x1: float, y: float) -> void:
-	_paint(Vector3(x0, y - 2.0, -13.0), Vector3(x1, y + 0.4, -1.6), SAFETY, 0.40, 0.6, Vector4(0.5, 0.0, 0.20, 0.0), {"seed": 1050, "takes": true})
-	k.mark(Kit.K.HAZARD, Vector3((x0 + x1) * 0.5, y - 2.0, -7.6), Vector2((x1 - x0) * 0.5 + 20.0, 7.0), Kit.F.TOP, INK, 0.95, Vector4(24.0, 1.0, 0.0, 0.0))
-	var x: float = ceilf(x0 / 60.0) * 60.0 + 6.0
-	while x < x1:
-		k.put(Kit.S.CYL, Vector3(x, y - 2.4, -7.0), Vector3(1.6, 0.6, 1.6), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.8, "wear": 0.6, "r": 0.3})
-		x += 60.0
-
-# 구역 끝의 푯대. 원점은 끝의 바닥이고 팔은 구역 속(오른쪽)을 가리킨다.
-func zone_post(x: float, y: float) -> void:
-	var o: Dictionary = {"tint": SAFETY, "wear": 0.36, "r": 0.8, "b": Vector4(0.6, 0.0, 0.20, 0.0), "takes": true, "seed": 1060}
-	_paint(Vector3(x - 5.0, y - 1.8, -15.0), Vector3(x + 11.0, y + 0.4, -2.0), Parts.STEEL * 0.7, 0.36, 0.5)
-	for bx in [-2.4, 8.4]:
-		k.put(Kit.S.CYL, Vector3(x + float(bx), y - 2.6, -5.0), Vector3(1.4, 1.0, 1.4), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.8, "wear": 0.6, "r": 0.3})
-	k.block(Vector3(x, y - 28.0, -10.0), Vector3(x + 5.4, y - 1.0, -6.0), Kit.M.PAINT, o)
-	k.block(Vector3(x, y - 28.0, -10.4), Vector3(x + 23.0, y - 22.6, -5.6), Kit.M.PAINT, _with(o, {"seed": 1061}))
-	k.bar(Kit.S.BOX, Vector3(x + 4.4, y - 14.0, -8.0), Vector3(x + 13.0, y - 23.0, -8.0), 1.2, 1.4, Kit.M.PAINT, _with(o, {"seed": 1062}))
-
 # ── 발판 단추 ─────────────────────────────────────────────
 # 바닥 틀 위에 틈을 두고 뜬 철판이다. 밟으면 그 틈만큼 내려앉는다. 양 끝은 발이 걸리지 않게 비스듬하다.
 # x, y 는 철판의 가운데이고 w 와 t 는 밟는 너비와 두께다(PressurePlate).
@@ -2251,15 +2236,13 @@ static func sheet() -> Array:
 	out.append({"name": "rail_rod", "make": "rail_rods", "args": [0.0, 490.0, 48.0], "at": Vector2(0.0, 490.0), "box": Rect2(-24.0, -4.0, 48.0, 18.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "rail_tie", "make": "rail_tie", "args": [Vector2(0.0, 494.6), Vector2.RIGHT], "at": Vector2(0.0, 490.0), "box": Rect2(-4.0, -5.0, 8.0, 20.0), "dots": 2.0, "page": "still"})
 	out.append({"name": "rail_end", "make": "rail_end", "args": [Vector2(0.0, 494.6), Vector2.RIGHT], "at": Vector2(0.0, 490.0), "box": Rect2(-2.0, -7.0, 22.0, 24.0), "dots": 2.0, "page": "still"})
-	# 컨베이어, 길을 막은 콘크리트, 지켜야 하는 구역
+	# 컨베이어, 길을 막은 콘크리트. 지켜야 하는 구역의 선도 이 판에 담는다(Zone.rows)
 	out.append({"name": "belt_run", "make": "belt_run", "args": [-140.0, 280.0, FLOOR_Y, -9.0], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(0.0, -4.0, 140.0, 26.0), "dots": 2.0, "page": "plant"})
 	out.append({"name": "belt_arrow", "make": "belt_arrow", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-12.0, 2.0, 30.0, 15.0), "dots": 2.0, "page": "plant"})
 	for i in 2:
 		out.append({"name": "belt_cap%d" % i, "make": "belt_cap", "args": [0.0, FLOOR_Y, i == 1], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-20.0, -5.0, 40.0, 29.0), "dots": 2.0, "page": "plant"})
 	for e in HURDLES:
 		out.append({"name": "hurdle%d" % int(e.y), "make": "hurdle", "args": [0.0, FLOOR_Y, e.x, e.y, int(e.y) / 7], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-e.x * 0.5 - 18.0, -e.y - 34.0, e.x + 36.0, e.y + 38.0), "dots": 2.0, "page": "plant", "floor": true})
-	out.append({"name": "zone_strip", "make": "zone_strip", "args": [-240.0, 480.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(0.0, -7.0, 240.0, 9.0), "dots": 2.0, "page": "plant"})
-	out.append({"name": "zone_post", "make": "zone_post", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-7.0, -34.0, 33.0, 36.0), "dots": 2.0, "page": "plant", "floor": true})
 	# 발판 단추, 도면에 없는 문, 옛 기록 단말, 봉쇄 구역
 	for e in [Vector2(60.0, 8.0), Vector2(70.0, 10.0)]:
 		out.append({"name": "plate%d" % int(e.x), "make": "press_plate", "args": [0.0, FLOOR_Y - e.y * 0.5, e.x, e.y], "at": Vector2(0.0, FLOOR_Y - e.y * 0.5), "box": Rect2(-e.x * 0.5 - 10.0, -e.y * 0.5 - 5.0, e.x + 20.0, e.y + 7.0), "dots": 2.0, "page": "sealed"})
@@ -2309,6 +2292,7 @@ static func sheet() -> Array:
 				"box": Rect2(x0 * 2.0, float(e[6]) * 2.0, (x1 - x0) * 2.0, (float(e[7]) - float(e[6])) * 2.0), "dots": 0.66, "page": "sentinel",
 				"own": str(e[1]) in ["body", "head", "stump"], "peak": 7.0 if str(e[1]) == "head" else 3.4, "reach": 70.0})
 	out.append_array(Spikes.rows())
+	out.append_array(Zone.rows())
 	out.append_array(Link.rows())
 	out.append_array(Barrier.rows())
 	out.append_array(Crane.rows())

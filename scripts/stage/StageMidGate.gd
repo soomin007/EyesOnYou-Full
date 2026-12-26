@@ -50,12 +50,23 @@ static func wire_of(g: Dictionary, ground: float) -> PackedVector2Array:
 func door() -> Node2D:
 	return _mid_gate_body if _mid_gate_mode != "" and not _mid_gate_opened and is_instance_valid(_mid_gate_body) else null
 
+# 노란 선이 지나는 길에 있는 컨베이어들의 왼쪽과 오른쪽 끝. from 에서 잰 거리다. 선은 그 구간에서 고무판 뒤로 돌아간다(DeviceBaked.zone_paint)
+func _belts(from: float) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for e: Dictionary in host._map_data.get("conveyors", []):
+		out.append(Vector2(float(e["x1"]) - from, float(e["x2"]) - from))
+	return out
+
 # 말이 가리킬 노란 선의 양 끝
 func line_ends() -> Array:
 	var zone: Array = (host._map_data.get("mid_gate", {}) as Dictionary).get("zone", [])
 	if zone.size() < 2 or _mid_gate_opened or not is_instance_valid(_mid_gate_zone_visual):
 		return []
-	return [[_mid_gate_zone_visual, Vector2(float(zone[0]) + 8.0, host.GROUND_Y)], [_mid_gate_zone_visual, Vector2(minf(float(zone[1]), _mid_gate_x - 40.0) - 8.0, host.GROUND_Y)]]
+	var out: Array = []
+	for x: float in [float(zone[0]) + 8.0, minf(float(zone[1]), _mid_gate_x - 40.0) - 8.0]:
+		var on_belt: bool = _belts(x).any(func(p: Vector2) -> bool: return p.x <= 0.0 and p.y >= 0.0)
+		out.append([_mid_gate_zone_visual, Vector2(x, host.GROUND_Y - (24.0 if on_belt else 0.0))])      # 고무판 뒤의 바닥은 화면에서 그만큼 위에 있다
+	return out
 
 func opened() -> bool:
 	return _mid_gate_opened
@@ -123,7 +134,7 @@ func _build_mid_gate_zone(zone: Array) -> void:
 		return
 	_mid_gate_zone_visual = Node2D.new()
 	host.add_child(_mid_gate_zone_visual)
-	DeviceArt.zone_paint(_mid_gate_zone_visual, Vector2(z0, host.GROUND_Y), z1 - z0, -1)
+	DeviceArt.zone_paint(_mid_gate_zone_visual, Vector2(z0, host.GROUND_Y), z1 - z0, -1, _belts(z0))
 	# 남은 경비 수 · 구역 위 표기. 숫자가 줄면 문이 언제 열릴지 예측 가능해진다.
 	# 인물과 발판 위로 띄운다. 교전 중에 가려지면 셈이 안 읽힌다.
 	var holder := CenterContainer.new()

@@ -118,8 +118,8 @@ func fill(id: String, area: Rect2, from: Vector2 = Vector2.ZERO, o: Dictionary =
 
 # ── 입체로 놓기 ───────────────────────────────────────────
 
-# 입체의 면을 알리는 값. 여기에 꼭짓점의 깊이를 더해 CUSTOM0 의 w 에 넣는다(device_baked.gdshader).
-const SOLID: float = 100.0
+# 입체의 면을 알리는 값. 여기에 꼭짓점의 깊이를 더해 CUSTOM0 의 w 에 넣는다(device_baked.gdshader). 두 파일의 수가 같아야 한다.
+const SOLID: float = 1000.0
 # 면으로 쓰는 조각은 둘레에 이만큼 빈 데를 두고 굽는다. 바깥 윤곽이 매끈해지고, 이웃한 면과는 이만큼 겹쳐서 이음매가 비치지 않는다.
 const RIM: float = 1.0
 

@@ -223,18 +223,14 @@ static func signal_line(host: Node, pts: PackedVector2Array, z: int, col: Color)
 	n.modulate = col
 	return n
 
-# 지켜야 하는 구역. 바닥 앞면에 칠한 사선 띠와 양 끝의 꺾쇠. 원점은 구역 왼쪽 끝의 바닥 높이.
-static func zone_paint(host: Node, at: Vector2, w: float, z: int) -> Node2D:
+# 지켜야 하는 구역을 두른 노란 선. 노랑과 검정의 빗금은 움직이는 문과 바닥의 표시라 쓰지 않는다. 원점은 구역 왼쪽 끝의 바닥 높이.
+# pits 는 구역에 걸친 컨베이어들의 왼쪽과 오른쪽 끝(at 기준)이다.
+static func zone_paint(host: Node, at: Vector2, w: float, z: int, pits: Array[Vector2] = []) -> Node2D:
 	if BakedDevice.here("plant"):
-		return DeviceBaked.zone_paint(host, at, w, z)
+		return DeviceBaked.zone_paint(host, at, w, z, pits)
 	var p := MeshPainter.new()
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_GRIME, 0.42)
-	var x: float = 0.0
-	while x < w - 4.0:
-		var x2: float = minf(x + 15.0, w)
-		p.poly(PackedVector2Array([Vector2(x, 13.0), Vector2(minf(x + 9.0, w), 2.0), Vector2(minf(x2 + 9.0, w), 2.0), Vector2(x2, 13.0)]), _a(AMBER, 0.62))
-		x += 30.0
-	p.rect(0.0, 0.0, w, 2.4, _a(AMBER, 0.95))
+	p.rect(0.0, 0.0, w, 4.0, _a(AMBER, 0.95))
 	p.grain = 0.0
 	for side in [0.0, 1.0]:
 		var ex: float = w * float(side)
