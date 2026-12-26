@@ -77,6 +77,9 @@ static func place(s: CutStage, one: Dictionary) -> CutGun:
 	g.pace = float(one.get("pace", 1.0))
 	g.wake_y = float(one.get("wake_y", INF))
 	g.first = str(one.get("first", ""))
+	if one.has("hang") and BakedDevice.here(CutBox.PAGE):      # 떨어진 접속함은 제 기둥에 매달린다
+		var to: Vector2 = g.box.home - g.position
+		CutPole.post(BakedDevice.new(), to.y - CutPole.KEEP, float(one["hang"]) - g.position.y, to.x).commit(g, 0, "BoxPost")
 	return g
 
 # 접속함이 이 포탑과 같은 기둥에 달려 있는가. 떨어져 있으면 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다.
