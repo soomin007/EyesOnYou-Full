@@ -914,6 +914,13 @@ func _show(key: String, line: String, secs: float, now_: bool, about: Enemy) -> 
 	_saying = [key, _t, secs, about]
 	_tries[key] = int(_tries.get(key, 0)) + 1
 	host.subtitles._show_veil_subtitle(line, secs, false, now_)
+	var named: Node2D = about          # 말로 가리키는 것에 VEIL 의 얼굴에서 실이 뻗는다
+	if key == "lamp" or key == "screen":
+		named = aim.target as Node2D
+	elif key == "jam":
+		named = _jammer
+	if is_instance_valid(named):
+		host.veil_beats._point_at(named, minf(secs * 0.7, 2.6))
 
 # 떠 있는 말을 읽을 만큼 보여 주었는가.
 func _read() -> bool:

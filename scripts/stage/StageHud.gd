@@ -185,7 +185,9 @@ func _refresh_hud() -> void:
 	stage_label.text = "STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()]
 	map_label.text = route_name()
 	map_label.visible = map_label.text != ""
-	trust_mark.fill_to(GameState.veil_trust_gauge_dots().count("●"))
+	var dots: int = GameState.veil_trust_gauge_dots().count("●")
+	trust_mark.fill_to(dots)
+	trust_mark.modulate.a = 1.0 if dots > 0 else 0.0      # 하나도 차지 않은 눈금은 무엇인지 알 길이 없다. 처음 차는 순간에 나타난다
 	trust_mark.recolor(GameState.veil_tone_color())
 	_refresh_slots()
 

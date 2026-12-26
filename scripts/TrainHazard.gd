@@ -37,6 +37,8 @@ var triggers: Array = []         # 조우 보장 위치 트리거 x들(오름차
 # 통과 후 최소 간격 · 위치 트리거가 연달아 걸려도 열차가 "거의 계속 지나다니는" 느낌이
 # 안 나게 숨을 강제한다(사용자 2026-08-18). 조우 보장(트리거 수)은 그대로 · 리듬만 벌린다.
 const MIN_GAP: float = 6.5
+# 첫 열차는 신호가 이만큼 먼저 바뀐다. 방에 들어서면 VEIL 이 신호등과 대피 칸을 설명하는데, 다 읽기 전에 열차가 와서 처음 하는 사람이 치였다(2026-12-26).
+const FIRST_MORE: float = 1.8
 # 한 벽감으로 피한 적들이 나란히 서는 간격. 적은 자리에서 12px 안에 들면 서므로 이만큼 벌려야 양쪽에서 와도 겹치지 않는다.
 const SHELTER_GAP: float = 48.0
 
@@ -47,6 +49,8 @@ var _gap_t: float = 0.0          # 직전 통과 후 남은 최소 간격
 var _dir: int = 1                # 통과 방향 · 매회 교대
 var _train_x: float = 0.0
 var _hit_done: bool = false      # 통과당 플레이어 피해 1회
+var _first: bool = true          # 이 방의 첫 열차인가
+var _heard: bool = false         # 이번 열차가 다가오는 소리를 냈는가
 var _hit_enemies: Dictionary = {}  # 통과당 개체별 피해 1회(instance_id)
 var _lights: Array = []          # 신호등 램프 노드들
 
@@ -134,11 +138,15 @@ func _physics_process(delta: float) -> void:
 			# 최소 간격(_gap_t)이 남았으면 예고를 미룬다 · 트리거 연쇄여도 숨은 보장.
 			if _t <= 0.0 and _gap_t <= 0.0:
 				_state = S.TELEGRAPH
-				_t = telegraph
+				_t = telegraph + (FIRST_MORE if _first else 0.0)
 				_set_lights_red(true)
+				_heard = false
+		S.TELEGRAPH:
+			if not _heard and _t <= telegraph:
+				_heard = true
+				_first = false
 				SfxPlayer.play("train_near")
 				_assign_shelters()
-		S.TELEGRAPH:
 			if _t <= 0.0:
 				_state = S.PASS
 				_hit_done = false

@@ -92,6 +92,7 @@ static var _blink: float = 0.0            # 깜빡임의 남은 시간
 static var _mood: String = ""             # 잠깐 짓는 표정
 static var _mood_t: float = 0.0
 static var _mesh: ArrayMesh = null
+static var seat: Vector2 = Vector2.INF     # 게임 화면에 떠 있는 얼굴의 한가운데(화면 좌표). VeilSight 가 여기에서 실을 뻗는다. 얼굴이 안 보이면 INF
 
 var watch: bool = true                    # 요원을 지켜본다. 끄면 pose 쪽을 본다
 var own: bool = true                      # 지금의 VEIL 이다. 시야가 무너지면 실이 꺼진다. 끄면 늘 멀쩡하다(결말의 그림)
@@ -242,6 +243,7 @@ static func feel(what: String, hold: float) -> void:
 func _exit_tree() -> void:
 	if not watch:
 		return
+	seat = Vector2.INF
 	_look_t = 0.0
 	_alarm = 0.0
 	_lost = 0.0
@@ -261,8 +263,9 @@ func _process(delta: float) -> void:
 		now = "worry"
 	elif watch:
 		var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+		var here: Vector2 = get_global_transform_with_canvas() * (size * 0.5)
+		seat = here if is_visible_in_tree() else Vector2.INF
 		if _look_t > 0.0 or (p != null and is_instance_valid(p)):
-			var here: Vector2 = get_global_transform_with_canvas() * (size * 0.5)
 			var to: Vector2 = (_look_at if _look_t > 0.0 else p.get_global_transform_with_canvas().origin) - here
 			want = to.normalized() * clampf(to.length() / 420.0, 0.0, 1.0) * (1.0 if _look_t > 0.0 else 0.78)
 		if GameState.player_hp <= 1:

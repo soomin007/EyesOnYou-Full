@@ -348,12 +348,15 @@ func _check_first_encounter() -> void:
 	if shiny and not GameState.shiny_line_shown:
 		GameState.shiny_line_shown = true
 		stage_node.call("_show_veil_subtitle", "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다.", 4.0)
+		get_tree().call_group("veil_sight", "point", self, 2.6)
 	elif elite and not GameState.elite_line_shown:
 		GameState.elite_line_shown = true
 		stage_node.call("_show_veil_subtitle", "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오.", 4.2)
+		get_tree().call_group("veil_sight", "point", self, 2.6)
 	elif behavior.id == "grenadier" and not GameState.grenadier_intro_seen and not GameState.playground_active:
 		GameState.grenadier_intro_seen = true
 		stage_node.call("_show_veil_subtitle", VeilDialogue.get_grenadier_intro(), 4.4)
+		get_tree().call_group("veil_sight", "point", self, 2.6)
 	if GameState.mark_enemy_seen(behavior.id):
 		# 정찰병은 보이는 대로 쏘면 되는 적이라 게임을 멈추지 않는다. "바로 시작"을 고른 사람은 첫 방에 들어서고 4초도 안 되어
 		# 읽을 카드를 만나고 있었다(2026-12-24). 대신 VEIL 이 방금 그은 윤곽을 두고 한마디 한다. 윤곽을 긋지 못하는 곳에서는 카드를 띄운다.
