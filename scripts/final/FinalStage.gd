@@ -116,6 +116,8 @@ func open_room() -> bool:
 	way_out = FinalExit.new()
 	way_out.stage = self
 	host.add_child(way_out)
+	if OrientationGuard.is_touch_device():      # 폰은 단추가 바닥을 가리지 않게 방을 위로 밀어 그린다. 높이 뜬 보스가 화면 위의 두 칸 뒤로 들어가므로 칸을 줄인다
+		host.hud.slim()
 	_clear_corner(FinalRun.chapter < 2)
 	var p: Player = agent()
 	p.damaged.connect(func() -> void:
