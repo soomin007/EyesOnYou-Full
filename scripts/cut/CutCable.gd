@@ -28,6 +28,7 @@ var hook: int = 0                        # 끝이 매달리는 마지막 고리.
 var rush: float = 0.0                    # 0 이면 가끔 한 알, 1 이면 잇달아 흐른다
 var tint: Color = VIOLET
 var outward: bool = false                # 빛이 접속함에서 시설 쪽으로 나간다
+var hum_at: Vector2 = Vector2.INF        # 울림이 나는 자리. 적지 않으면 케이블에서 가장 가까운 데다. 방을 가로지르는 케이블은 접속함에서만 울린다
 var alive: bool = true
 var fed: float = -1.0                    # 끊긴 뒤 VEIL 이 흘려 넣은 빛이 나아간 거리. 음수면 넣지 않았다
 var _far: PackedFloat32Array = PackedFloat32Array()      # 점마다 처음부터 잰 거리
@@ -144,7 +145,7 @@ func _lay() -> void:
 	for x in rods:
 		b.part("cable_ring", Vector2(float(x), path[0].y))
 	for i in (grips + [hook] if clip else grips):
-		b.part("cable_ring", path[i], {"turn": (path[i] - path[i - 1]).angle() + PI})
+		b.part("cable_ring", path[i], {"turn": (path[maxi(i, 1)] - path[maxi(i, 1) - 1]).angle() + PI})
 	b.into(_body)
 
 func long() -> float:

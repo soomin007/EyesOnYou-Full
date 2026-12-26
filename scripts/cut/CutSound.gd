@@ -47,7 +47,7 @@ func _loudest(ear: Vector2, tint: Color) -> Array:
 		return best
 	for c in _cables:
 		if c.lit() and c.tint == tint:
-			best = _louder(best, ear, _beside(c.path, ear), c.rush)
+			best = _louder(best, ear, _beside(c.path, ear) if c.hum_at == Vector2.INF else c.hum_at, c.rush)
 	if tint == CutCable.CYAN:
 		for g in _guns:
 			if g.ours:

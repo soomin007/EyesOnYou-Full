@@ -173,7 +173,8 @@ static func _sewers_junction() -> Dictionary:
 static func _cooling() -> Dictionary:
 	return {"segments": [_cooling_intake(), _cooling_core(), _cooling_exhaust()]}
 
-# 방1 · 흡기 회랑. 증기 3기 엇갈림 · "분출 주기를 보고 지나간다"를 배우는 곳.
+# 방1 · 흡기 회랑. 증기 셋을 접속함 하나가 거느린다. 케이블을 끊으면 증기가 우리 편이 된다는 것을 여기서 배운다.
+# 앞의 반은 증기가 일하고, 뒤의 반은 막 1 의 끝에서 맡긴 포탑이 돕는다. 두 장치가 한 싸움에 겹치지 않는다.
 static func _cooling_intake() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -183,9 +184,15 @@ static func _cooling_intake() -> Dictionary:
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link"],
-		"held": [{"what": "gun", "at": Vector2(1180, 290), "wake": 600.0}],      # 막 1 의 끝에서 맡긴 포탑
+		"boxes": [
+			{"what": "steam", "box": Vector2(860, 560), "vents": [520, 1050, 1600],
+				"won": ["cut_steam", "김이 나오는 구멍을 밟고 뛰십시오. 위로 올려 드리겠습니다.", "김이 나오는 구멍을 밟고 뛰세요. 위로 올려 드릴게요.", 3.0],
+				"crowd": [["patrol", Vector2(1540, 600), {"face": -1}, 1.4], ["patrol", Vector2(1680, 600), {"face": -1}, 2.0]]},
+		],
+		"held": [{"what": "gun", "at": Vector2(2150, 290), "wake": 1640.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 180.0},
+			{"pos": Vector2(1050, 240), "w": 240.0},      # 둘째 구멍의 바로 위. 두 번 뛰어서는 닿지 않고, 이어받은 김을 타면 닿는다
 			{"pos": Vector2(1350, 460), "w": 180.0},
 			{"pos": Vector2(1980, 470), "w": 180.0},
 		],
@@ -193,30 +200,27 @@ static func _cooling_intake() -> Dictionary:
 			{"x": 520,  "h": 260.0},
 			{"x": 1050, "h": 300.0},
 			{"x": 1600, "h": 260.0},
-			{"x": 2120, "h": 300.0},
-			{"x": 2460, "h": 260.0},
 		],
-		# 묻는 것: 김이 멎는 사이에 방패를 넘을 수 있는가. 방패병 둘 다 분출구를 지난 자리에서 앞을 막는다.
+		# 묻는 것: 경비 셋이 버티는 구멍을 뚫고 지나갈 것인가, 그 구멍을 빼앗을 것인가.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(860, 600), "face": 1},
+				{"pos": Vector2(1000, 600), "face": -1, "post": true},
+				{"pos": Vector2(1110, 600), "face": -1, "post": true},
 				{"pos": Vector2(1390, 438), "face": -1, "post": true},
 				{"pos": Vector2(1980, 448), "face": -1},
+				{"pos": Vector2(2470, 600), "face": -1},
 			],
 			"shield": [
-				{"pos": Vector2(1320, 600), "face": -1},
-				{"pos": Vector2(2290, 600), "face": -1},   # 분출구 둘(2120, 2460) 사이
+				{"pos": Vector2(1190, 600), "face": -1},
+				{"pos": Vector2(2290, 600), "face": -1},
 			],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1425, 430.0), Vector2(2050, 440.0)],   # 둘 다 발판 위 경비의 등 뒤
-			"hp_pickups": [],
+			"xp_orbs":    [Vector2(990, 200.0), Vector2(1425, 430.0), Vector2(2050, 440.0)],
+			"hp_pickups": [Vector2(1110, 200.0)],
 		},
 		"spikes": [],
 		"no_spike_fallback": true,   # 증기 리듬이 시그니처 · 가시 소음 금지
-		"route_lines": [
-			{"x": 320.0, "about": "steam", "who": "veil", "text": "바닥 구멍에서 증기가 올라옵니다. 간격이 일정하니, 멎었을 때 지나가십시오.", "dur": 4.0, "topic": "steam"},
-		],
 	}
 
 # 방2 · 열교환 홀(원 냉각 계승). 증기 6기 + 머리 위 드론 · 이 맵의 본 손맛.

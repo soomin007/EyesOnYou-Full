@@ -1,0 +1,179 @@
+class_name CutPipes
+extends Node2D
+
+# 접속함 하나가 거느린 배관. 접속함에서 케이블이 두 쪽으로 뻗어 여러 끝(분출구나 관)을 차례로 지난다. 끝을 어떻게 쓰는지는 물려받은 쪽이 적는다
+# (바닥의 증기는 CutSteam, 천장의 뜨거운 물은 CutDrip). 여기서는 박자와 케이블의 빛과 이어받는 물결만 돌본다.
+#
+#   빼앗기 전: 끝을 두 패로 나누어 번갈아 부른다. 부를 때마다 보랏빛이 접속함에서 바깥으로 몰려간다.
+#   이어받는 순간: 하늘빛이 빠진 케이블의 끝으로 들어가 바깥으로 나아가고, 그 빛이 닿은 끝부터 차례로 크게 일한다. 어디까지 VEIL 의 것이 되었는지가 빛으로 보인다.
+#   그다음: 끝마다 저 혼자 적을 기다린다.
+
+const QUIET: float = 0.9                 # 요원에게서 이만큼(화면의 배) 넘게 떨어진 끝은 소리를 내지 않는다
+
+var stage: CutStage = null
+var box: CutBox = null                   # 맡긴 장치에는 없다
+var lines: Array[CutCable] = []          # 접속함에서 왼쪽과 오른쪽으로 뻗은 케이블
+var ours: bool = false
+var hum: float = 0.0                     # 이어받은 순간의 빛(0~1)
+var beat: float = 1.6                    # 두 패가 번갈아 일하는 사이(초)
+var call_k: float = 0.7                  # 그 가운데 보랏빛이 몰려가는 동안
+var _ends: Array[Node2D] = []            # 왼쪽부터
+var _far: PackedFloat32Array = PackedFloat32Array()      # 끊긴 자리에서 케이블을 따라 잰 거리
+var _of: PackedInt32Array = PackedInt32Array()           # 어느 케이블에 달렸는가
+var _due: PackedByteArray = PackedByteArray()            # 아직 하늘빛이 닿지 않았는가
+var _t: float = 0.0
+var _turn: int = 1
+var _waving: bool = false
+var _light: Node2D = null
+var _head: MeshInstance2D = null         # 접속함과 같은 기둥에 달린 신호등. 누가 쥐었는지 보인다
+var _head_at := Vector2.INF
+var _lit: int = -1
+
+# ─── 물려받은 쪽이 채우는 것 ───
+
+# 옛 VEIL 이 부른다. 조금 뒤에 일한다.
+func _call(_end: Node2D) -> void:
+	pass
+
+# 케이블이 끊겼다. 하던 일을 멈춘다.
+func _halt(_end: Node2D) -> void:
+	pass
+
+# 하늘빛이 막 닿았다. 크게 한 번 일하고 VEIL 의 것이 된다.
+func _greet(_end: Node2D) -> void:
+	pass
+
+# 빼앗기 전과 이어받은 다음에 매 틱.
+func _work(_delta: float) -> void:
+	pass
+
+# ─── 세우기 ───
+
+# 끝들을 케이블로 잇는다. run_y 는 케이블이 지나는 높이, tip_y 는 맨 끝에서 장치로 꽂히는 높이, turn_y 는 접속함 쪽에서 마지막으로 붙들린 높이, apart 는 거기에서 접속함의 가운데까지 떨어진 거리다.
+func _wire(at: Vector2, run_y: float, tip_y: float, turn_y: float, apart: float, ends: Array[Node2D]) -> void:
+	position = at
+	z_index = -1
+	_ends = ends
+	_ends.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.x < b.global_position.x)
+	box = CutBox.of(at)
+	box.plugs = []
+	for e in _ends:
+		_far.append(0.0)
+		_of.append(0)
+		_due.append(1)
+	for side: float in [-1.0, 1.0]:
+		var mine: Array[int] = []
+		for i in _ends.size():
+			if signf(_ends[i].global_position.x - at.x) == side:
+				mine.append(i)
+		if mine.is_empty():
+			continue
+		mine.sort_custom(func(a: int, b: int) -> bool: return absf(_ends[a].global_position.x - at.x) > absf(_ends[b].global_position.x - at.x))
+		var pts: Array = [Vector2(_ends[mine[0]].global_position.x, tip_y)]
+		var grips: Array = []
+		for i in mine:
+			grips.append(pts.size())
+			pts.append(Vector2(_ends[i].global_position.x, run_y))
+		pts.append_array([Vector2(at.x + apart * side, run_y), Vector2(at.x + apart * side, turn_y), Vector2(at.x + 9.0 * side, at.y - CutBox.SIZE.y * 0.5)])
+		box.plugs.append(9.0 * side)
+		var c: CutCable = CutCable.of(pts, pts.size() - 2)
+		c.outward = true
+		c.grips = grips
+		c.z_index = 0                      # 바닥판의 앞면을 지난다. 사람은 이 앞에 선다
+		c.hum_at = at
+		stage.host.add_child(c)
+		var end: float = c._far[c.hook]
+		for k in mine.size():
+			_far[mine[k]] = minf(end - c._far[k + 1], end - 30.0)      # 그림에서는 굽은 데가 둥글려져 조금 짧다
+			_of[mine[k]] = lines.size()
+		lines.append(c)
+	stage.host.add_child(box)
+	box.cut.connect(_on_cut)
+	stage.host.add_child(self)
+
+func _ready() -> void:
+	_light = Fx.canvas(self, _draw_light, 1)
+
+# ─── 매 틱 ───
+
+func _physics_process(delta: float) -> void:
+	hum = maxf(0.0, hum - delta * 0.8)
+	if stage.falling:
+		return
+	if box != null and not ours and not box.done:
+		_t += delta
+		if _t >= beat:
+			_t -= beat
+			_turn = 1 - _turn
+			for i in _ends.size():
+				if i % 2 == _turn:
+					_call(_ends[i])
+		var hot: float = 1.0 if _t < call_k else 0.0
+		for c in lines:
+			c.rush = move_toward(c.rush, hot, delta * 6.0)
+	elif _waving:
+		_wave()
+	for c in lines:
+		if c.fed >= 0.0:
+			c.rush = move_toward(c.rush, hum, delta * 2.0)
+	_work(delta)
+
+# 하늘빛이 지나간 끝부터 이어받는다.
+func _wave() -> void:
+	var left: bool = false
+	for i in _ends.size():
+		if _due[i] == 0:
+			continue
+		var c: CutCable = lines[_of[i]]
+		if c.fed < minf(_far[i], c._kept() - 1.0):
+			left = true
+			continue
+		_due[i] = 0
+		_greet(_ends[i])
+	if not left:
+		_waving = false
+		stage.on_taken(self)
+
+func taken(end: Node2D) -> bool:
+	return _due[_ends.find(end)] == 0
+
+# ─── 끊고 잇기 ───
+
+func _on_cut() -> void:
+	for e in _ends:
+		_halt(e)
+	stage.on_cut(box, lines[0])
+	for c in lines.slice(1):
+		c.snap(signf(box.home.x - stage.agent().global_position.x))
+	await stage.reach(box.home + Vector2(0.0, -CutBox.SIZE.y * 0.5))
+	if not is_inside_tree():
+		return
+	ours = true
+	hum = 1.0
+	_waving = true
+	for c in lines:
+		c.feed(CutCable.CYAN)
+
+func _process(_delta: float) -> void:
+	_light.queue_redraw()
+	var lit: int = 2 if ours else (0 if box == null or box.done else 1)
+	if _head != null and lit != _lit:
+		_lit = lit
+		BakedDevice.new().part("head", _head_at, {"own": [Color(0.05, 0.05, 0.06), CutCable.VIOLET, CutCable.CYAN][lit]}).into(_head)
+
+# 이 x 의 소리가 요원에게 들릴 만한가.
+func _near(x: float) -> bool:
+	var v: Vector2 = stage.view_x()
+	return absf(x - (v.x + v.y) * 0.5) < (v.y - v.x) * 0.5 * QUIET
+
+func _draw_light(ci: Node2D) -> void:
+	if _head == null or (box.done and not ours):
+		return
+	var c: Color = CutCable.CYAN if ours else CutCable.VIOLET
+	var k: float = 0.45 + 0.4 * (hum if ours else lines[0].rush)
+	Fx.shape(ci, FxRecipes.K_GLOW, _head_at, Vector2(58.0, 58.0), Color(c.r, c.g, c.b, k))
+
+# 신호등을 단다. at 은 접속함에서 잰 자리다.
+func _crown(at: Vector2) -> void:
+	_head_at = at
+	_head = BakedDevice.blank(self, 0, "Head")

@@ -27,6 +27,9 @@ extends CutStage
 #
 # 방의 조명(lamps)은 어두운 방에만 놓고, 한 방에 하나다. 따로 적을 것은 없다.
 #
+# 바닥의 증기(steam)에는 at 과 feed 를 적지 않는다. 접속함은 땅에 세운 기둥에 달리고, 케이블은 바닥판의 앞면을 따라 분출구마다 이어진다.
+#   vents  거느린 분출구의 x 들. "steam_vents" 에 있는 자리여야 한다. 왼쪽부터 번갈아 두 패로 나뉘어 뿜는다
+#
 # "held" 의 한 항목. 앞선 막의 끝에서 VEIL 에게 맡겼는지 끊었는지(GameState.held)에 따라 달라지는 장치이다. 접속함이 없다.
 #   what   장치의 종류. GameState.held 의 열쇠와 같다
 #   at     장치의 자리
@@ -37,7 +40,7 @@ extends CutStage
 # 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음 셋은 있으면 쓴다.
 #   covers(적) 이어받으면 이 장치가 맡을 적인가, keeps_word() won 의 말을 지킬 수 있는가, cue() 지금 hint 를 꺼내도 되는가. 거짓이면 기다린다
 
-static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps}
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam}
 
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 지하철역에서 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 const HELD_SAY: Dictionary = {
@@ -72,8 +75,8 @@ func _stand_by(one: Dictionary) -> void:
 	var d: Node2D = (makers[kind] as GDScript).call("asleep", self, one["at"])
 	d.set("idle", float(one.get("look", PI * 0.25)))
 	match int(GameState.held.get(kind, 0)):
-		1: _asleep.append([d, float(one["wake"]), HELD_SAY[kind][0]])
-		2: _tell(HELD_SAY[kind][1], d, {"once": true})
+		1: _asleep.append([d, float(one["wake"]), HELD_SAY.get(kind, [[], []])[0]])
+		2: _tell(HELD_SAY.get(kind, [[], []])[1], d, {"once": true})
 
 func run(_delta: float) -> void:
 	for d: Node2D in _cued:

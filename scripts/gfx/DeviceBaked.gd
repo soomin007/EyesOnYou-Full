@@ -600,10 +600,17 @@ static func vent(host: Node, z: int) -> Array[Node2D]:
 		body.z_index = z
 	else:
 		body = BakedDevice.new().part("vent").commit(host, z, "Vent")
+	return [body, vent_lamps(host, z, HEAT_GLASS)]
+
+# 분출구 둘레의 등. 뜨거우면 주황이고, VEIL 이 이어받으면 하늘빛이고, 아무도 쥐지 않으면 꺼져 있다.
+static func vent_lamps(host: Node, z: int, glass: Color) -> Node2D:
 	var q := BakedDevice.new()
-	_heat(q, Vector2(0.0, -5.0), 52.0, 15.0)
-	q.part("vent_lamps", Vector2.ZERO, {"own": HEAT_GLASS})
-	return [body, q.commit(host, z, "Lamps")]
+	if glass == HEAT_GLASS:
+		_heat(q, Vector2(0.0, -5.0), 52.0, 15.0)
+	elif glass.get_luminance() > 0.1:
+		q.halo(Vector2(0.0, -5.0), 52.0, 15.0, Color(glass.r, glass.g, glass.b, 0.24), 1.9)
+	q.part("vent_lamps", Vector2.ZERO, {"own": glass})
+	return q.commit(host, z, "Lamps")
 
 # 응축수가 떨어지는 관의 끝. at 은 물방울이 맺히는 자리다.
 static func drip(host: Node, at: Vector2, z: int) -> Node2D:
