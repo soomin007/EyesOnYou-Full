@@ -36,6 +36,7 @@ func _build_goal() -> void:
 			_build_goal_position()
 		"ENEMY_CLEAR":
 			_setup_arena_clear_tracking()
+			_bolt(true)
 			if bool(host._map_data.get("rival_boss", false)):
 				host.rival_director = RivalBossDirector.new()
 				host.rival_director.name = "RivalBossDirector"
@@ -64,6 +65,11 @@ static func door_foot(map: Dictionary, pos: Vector2) -> float:
 	# 발판 위 출구는 판정 하단이 발판 윗면보다 조금 떠 있다. 문턱이 허공에 뜨지 않게 그림만 윗면까지 내린다.
 	var sill: float = (support_y - (0.0 if support_y >= floor_y else 12.0)) - pos.y
 	return sill if sill > vbot and sill - vbot < 40.0 else vbot
+
+# 적을 다 정리해야 열리는 방의 문을 잠그고 푼다. 문이 그려진 방(BakedRoom.bolt)에서만 하고, 그림과 소리뿐이라 판정은 없다.
+func _bolt(shut: bool) -> void:
+	if BakedRoom.live != null and BakedRoom.live.bolt(shut):
+		SfxPlayer.play("shutter" if shut else "gate_unlock", -10.0, 1.0, "room_shut" if shut else "room_free")      # 그림이 내는 소리라 제 주사위로 고른다(SfxPlayer.BY_PICTURE)
 
 # 요원이 출구의 문 안으로 걸어 들어간다. 문에 닿아서 끝난 방에서만 한다.
 func _walk_out() -> ExitWalk:
@@ -214,6 +220,7 @@ func _on_arena_cleared() -> void:
 	if host.goal_reached or host._death_beat_active:
 		return
 	host.goal_reached = true
+	_bolt(false)
 	GameState.profile_stage_end(_profile_alive_enemies())
 	# 방어 맵 · 코어를 "확보" 상태로 굳혀 잔여 드레인/경보 정지.
 	if host.gimmicks._defense_core != null and is_instance_valid(host.gimmicks._defense_core):

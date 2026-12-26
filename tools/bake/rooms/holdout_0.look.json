@@ -1,5 +1,5 @@
 {
- "exposure": 1.7,
+ "exposure": 1.85,
  "white": [1.0, 0.995, 0.985],
  "cool": [0.985, 0.995, 1.015],
  "warm": [1.01, 1.0, 0.98],
@@ -9,5 +9,8 @@
  "halo_from": 1.0,
  "halo_top": 7.0,
  "sharp": 0.4,
- "layers": {}
+ "layers": {
+  "lock": {"halo": 0.6, "halo_from": 0.04, "halo_top": 1.0},
+  "go": {"halo": 0.6, "halo_from": 0.04, "halo_top": 1.0}
+ }
 }

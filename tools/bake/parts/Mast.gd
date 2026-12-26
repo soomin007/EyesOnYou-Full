@@ -6,7 +6,7 @@ extends "res://tools/bake/parts/Common.gd"
 # 접시의 생김새는 위성 지구국의 안테나를 따랐다. 받침대 위에 돌아가는 고리가 있고, 그 위의 팔이 접시의 등을 물고, 긴 나사가 접시를 밀어 올려 하늘을 겨눈다.
 # 급전부는 접시의 테에서 뻗은 버팀대 넷이 초점에 붙들고 있다. 도파관은 급전부에서 버팀대를 타고 내려와 받침대를 지나 송신기실로 간다.
 
-# 잿빛의 막이다. 어느 색에도 채도를 두지 않는다.
+# 잿빛의 막이다. 어느 색에도 채도를 두지 않는다. 밤의 푸른 기운과 등의 따뜻한 기운은 look.json 이 얹는다.
 const WHITE: Color = Color(1.0, 0.985, 0.945)          # 투광등이 비추는 빛(#f1efe6)
 const TUBE_: Color = Color(1.0, 0.99, 0.965)           # 켜진 유리
 const ZINC: Color = Color(0.118, 0.118, 0.117)         # 비바람에 바랜 아연 도금
@@ -153,6 +153,25 @@ func feed(d: Dictionary, power: float, o: Dictionary = {}) -> void:
 		rod(at + n * 6.0 * z, low + n * 6.0 * z, 1.6 * maxf(z, 0.6), ZINC * 0.6)
 		k.uncard()
 		p.flood(low, (d["root"] as Vector3).lerp(at, 0.1), Vector2(24.0, 16.0) * maxf(z, 0.55), power, 48.0, 70.0, int(o.get("group", 1)), o.get("col", WHITE), BOLD)
+
+# 신호를 보내는 동안 켜지는 등. 급전부의 앞 끝에 박힌 둥근 유리이고, 급전부의 뒤로는 접시의 속면을 비춘다. gain 은 접시의 한가운데에 더해지는 빛이다.
+# group 은 켜고 끄는 등의 빛 묶음, zone 은 켜진 모습에만 있는 자리의 이름이다(gfx_guide.md 의 "게임이 켜고 끄는 등").
+func beacon(d: Dictionary, gain: float, group: int, zone: String) -> void:
+	var n: Vector3 = d["n"]
+	var z: float = float(d["r"]) / 280.0
+	var at: Vector3 = d["focus"]
+	var tip: Vector3 = at + n * 43.0 * z
+	var r: float = 8.5 * maxf(z, 0.62)
+	k.card(tip.z)
+	k.put(Kit.S.BALL, tip, Vector3(r, r, r), Kit.M.PANE, {"tint": Color(0.030, 0.030, 0.030), "b": Vector4(0.0, 0.0, 0.8, 1.0), "r": 0.1})
+	k.uncard()
+	k.rect_light(at - n * 13.0 * z, (d["u"] as Vector3) * 10.0 * z, (d["w"] as Vector3) * 10.0 * z, -n, WHITE, gain * 138.0, 40.0, 82.0, group)
+	var was: String = k.zone
+	k.zone = zone
+	k.card(tip.z + r)
+	k.put(Kit.S.BALL, tip, Vector3(r, r, r) * 1.03, Kit.M.GLOW, {"tint": TUBE_, "b": Vector4(3.4, 0.0, 0.0, 0.0), "takes": false})
+	k.uncard()
+	k.zone = was
 
 # 어느 쪽으로든 비스듬히 뻗은 곧은 막대. 막대를 지나는 세로 면에 담으므로 카메라가 어디에 서든 두 끝이 제자리에 있다.
 func strut(a: Vector3, b: Vector3, r: float, tint: Color = ZINC, o: Dictionary = {}) -> void:

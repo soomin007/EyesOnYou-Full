@@ -2,6 +2,7 @@ extends RefCounted
 
 # 정비 갱도(5막, 드라이브를 숨겨서 들고 나가는 길). 환한 시설 복도가 끊긴 데서 수직굴의 턱 둘을 딛고 내려가, 천장이 낮은 굴로 빠져나간다.
 # 빛은 거의 없다. 왼쪽 위에서 복도의 불빛이 굴 벽으로 쏟아지고, 아래에서는 대피 칸마다 달린 등이 오른쪽으로 갈수록 약해진다.
+# 게임에서는 불이 꺼진 채로 지난다. 턱 둘의 위에 달린 벽등만 옅게 남아 뛰어내릴 자리를 보여 준다(LEDGES).
 # 굴 옆은 아직 돌아가는 시설이다. 환기 틈 두 곳으로 그 안의 조용한 불빛이 새어 나온다. 끝에는 잠긴 둥근 철문이 하나 있다.
 # 천장(y 1000)에 붙은 수색등의 레일과 등은 게임이 그린다. 굴의 위쪽은 그 자리를 비워 둔다.
 #     python tools/bake/bake.py shoot escape_conceal_0 --res 0.5 --spp 0.12
@@ -26,6 +27,10 @@ const FACE: float = -15.0           # 대피 칸을 품은 바위의 앞면
 const RUNS: Array = [[LEFT, 440.0, 600.0, 234.0, HALL], [440.0, 720.0, 850.0, SKY, BACK], [720.0, 1000.0, 1090.0, SKY, BACK], [1000.0, 1180.0, 1300.0, SKY, BACK], [1180.0, RIGHT, 1300.0, LOW, BACK]]
 const PIPES: Array = [[1064.0, 1082.0, 6.5], [1087.0, 1061.0, 6.5], [1109.0, 1042.0, 5.0]]      # 수직굴을 내려와 굴로 꺾이는 관 [내려오는 x, 굴에서의 y, 반지름]
 const HATCH := Vector3(3465.0, 1238.0, 54.0)      # 둥근 철문의 가운데와 반지름
+
+# 턱 위의 벽등. [x, y, 비추는 턱의 높이, 갓의 반너비, 구울 때의 세기, 어둠 속에서 번지는 반너비, 어둠 속에 남는 정도]. 둘째 것이 더 옅다.
+# 빛 속에 서면 들킨다는 규칙이 모르는 빛이므로, 경비가 내다볼 수 있는 굴에는 두지 않는다.
+const LEDGES: Array = [[604.0, 640.0, 850.0, 19.0, 52.0, 150.0, 0.50], [884.0, 884.0, 1090.0, 16.0, 40.0, 130.0, 0.38]]
 
 const VENTS: Array = [Rect2(1486.0, 1108.0, 140.0, 56.0), Rect2(2444.0, 1108.0, 136.0, 56.0)]      # 옆 시설의 환기 틈
 
@@ -57,7 +62,8 @@ func beams() -> Array:
 	return [{"name": "spill", "from": Vector3(330.0, 240.0, -66.0), "to": Vector3(900.0, 640.0, -110.0), "wide": 26.0, "fog_lights": G.HALL, "behind": -118.0, "eye": 640.0, "order": [[-124.0, 1.0]], "soft": [60.0, 120.0, 60.0]}]
 
 func rig() -> Dictionary:
-	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 26.0, EDGE], "moves": []}
+	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 26.0, EDGE], "moves": [],
+		"embers": LEDGES.map(func(q: Array) -> Array: return [q[0], q[1], q[2], q[5], q[6]])}
 
 func spots() -> Dictionary:
 	return {}
@@ -108,7 +114,8 @@ func _hall() -> void:
 # ── 수직굴 ────────────────────────────────────────────────
 
 func _shaft() -> void:
-	e.door_lamp(Vector3(604.0, 640.0, BACK), 19.0, 52.0, G.SHAFT, 90.0)
+	for q in LEDGES:
+		e.door_lamp(Vector3(float(q[0]), float(q[1]), BACK), float(q[3]), float(q[4]), G.SHAFT, 90.0)
 	# 관 셋이 벽을 타고 내려와 굴로 꺾인다. 굴에서는 칸을 품은 기둥들을 꿰고 오른쪽 끝의 벽으로 들어간다
 	const BEND: float = 15.0
 	for q in PIPES:

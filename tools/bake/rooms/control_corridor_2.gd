@@ -2,9 +2,9 @@ extends RefCounted
 
 # 통제 회랑의 셋째 방(3막). 핵심부로 들어가는 검증 게이트 앞이다. 복도의 천장이 게이트로 갈수록 낮아지다가, 게이트 앞에서 트인다.
 #   왼쪽    어두운 복도. 드나드는 사람을 대조하던 책상 둘이 벽에 붙어 있다
-#   가운데  벽이 앞으로 나와 목이 좁아진다. 게이트에서 새어 나온 빛이 모서리들을 옆에서 비춘다
-#   게이트  둥근 금고문 모양의 문이 열려 있다. 안쪽의 빛이 구멍을 지나 바닥까지 나온다
-#   오른쪽  빼낸 문짝이 레일을 따라 옆으로 굴러가 서 있다. 게이트를 지나면 다시 어둡다
+#   가운데  벽이 앞으로 나와 목이 좁아진다
+#   게이트  둥근 게이트에서 문짝을 빼냈지만 구멍은 쇠창살이 막고 있다. 안쪽은 불이 꺼져 어둡다. 갈 수 있는 문은 오른쪽 끝의 것 하나다
+#   오른쪽  빼낸 문짝이 레일을 따라 옆으로 굴러가 서 있다. 노란 선이 그어진 바닥을 천장등이 비추고, 오른쪽 끝의 문으로 갈수록 밝다
 # 바닥 밑에는 문짝을 굴리는 긴 축과 전동기가 있다.
 #
 # 게임과 맞물리는 자리는 배치 자료(MapsFacility._control_exit)에서 읽는다. 바닥은 y = 600 이고, 발판의 윗면은 자료의 y 에서 12 위다.
@@ -24,7 +24,7 @@ const GATE: Vector3 = Vector3(1990.0, 368.0, 200.0)      # 둥근 게이트의 �
 const LIDS: Array = [[-400.0, 480.0, 104.0], [480.0, 960.0, 124.0], [960.0, 1400.0, 148.0], [1400.0, 1700.0, 172.0], [1700.0, 3080.0, 88.0]]
 
 # 빛 묶음(비트)
-enum G { GATE = 1, RING = 2, LAMP = 4, DOOR = 8, LOW = 16, FILL = 32, VIEW = 64, SPILL = 128 }
+enum G { HALL = 1, LAMP = 4, DOOR = 8, LOW = 16, FILL = 32 }
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -52,9 +52,7 @@ func zones() -> Dictionary:
 	}
 
 func beams() -> Array:
-	return [
-		{"name": "gate", "from": Vector3(GATE.x, GATE.y - 60.0, WALL + 30.0), "to": Vector3(GATE.x, gy, -90.0), "wide": 46.0, "stop": WALL + 2.0, "near": -8.0, "behind": -90.0, "eye": GATE.x, "fog": 0.0011, "fog_lights": G.GATE, "order": [[-90.0, 1.0]], "soft": [60.0, 90.0, 70.0]},
-	]
+	return []
 
 func rig() -> Dictionary:
 	return {"devices": placed, "hosts": [], "ground": gy, "slab": [gy, gy + THICK, EDGE], "moves": []}
@@ -117,11 +115,12 @@ func _wall() -> void:
 
 func _gate() -> void:
 	_in("far")
-	c.iris(GATE.x, GATE.y, WALL, GATE.z, [1696.0, 2302.0, 88.0 + WatchParts.SOLE, foot], {"group": G.RING, "out_group": G.GATE, "out": 9000.0, "core": 0.32, "glow": 5.0, "rams": [-154.0, -128.0, -52.0, -26.0]})
+	c.iris(GATE.x, GATE.y, WALL, GATE.z, [1696.0, 2302.0, 88.0 + WatchParts.SOLE, foot], {"core": 0.0, "glow": 0.0, "line": 0.0, "rams": [-154.0, -128.0, -52.0, -26.0]})
+	c.grille(GATE.x, GATE.y, WALL + 8.0, GATE.z)
 	_in("mid")
 	for i in 3:      # 문턱으로 오르는 계단
 		k.solid(Vector3(1886.0, 568.0 + 10.6 * float(i), WALL + 20.0), Vector3(2094.0, foot, -276.0 + 26.0 * float(i)), Kit.M.PLAIN, {"tint": WatchParts.SLATE * 1.1, "r": 1.0, "takes": false}, {"sides": "tlr"})
-	c.plug(2404.0, foot - 7.0 - 211.0, -286.0, 211.0)
+	c.plug(2404.0, foot - 7.0 - 211.0, -286.0, 211.0, WatchParts.SLATE * 0.7)      # 이 문짝도 문으로 보이지 않게 어둡게 칠했다
 	k.card(-240.0)      # 문짝이 굴러온 레일
 	k.block(Vector3(2110.0, foot - 5.0, -250.0), Vector3(END, foot, -240.0), Kit.M.PLAIN, {"tint": WatchParts.SLATE * 1.3, "r": 0.8, "takes": false})
 	k.uncard()
@@ -156,9 +155,12 @@ func _decks() -> void:
 
 func _lights() -> void:
 	_in("near")
-	p.tube(Vector3(286.0, 111.0, -230.0), 56.0, 55.0, G.LAMP, WatchParts.ICE)
-	p.tube(Vector3(1052.0, 155.0, -230.0), 44.0, 40.0, G.LAMP, WatchParts.ICE)
-	# 게이트에서 양옆으로 새는 빛. 가까운 데가 하얗게 타지 않도록 눕혀서 멀리 보낸다
-	k.rect_light(Vector3(1900.0, 330.0, 270.0), Vector3(-34.0, 0.0, 76.0), Vector3(0.0, 150.0, 0.0), Vector3(-1.0, 0.0, -0.45), WatchParts.ICE, 10.0, 20.0, 62.0, G.SPILL)
-	k.rect_light(Vector3(2060.0, 340.0, 60.0), Vector3(24.0, 0.0, 60.0), Vector3(0.0, 130.0, 0.0), Vector3(1.0, 0.0, -0.80), WatchParts.ICE, 3.2, 20.0, 64.0, G.SPILL)
-	c.fill(-200.0, wide + 300.0, 170.0, 0.46, {"group": G.FILL, "col": Color(0.88, 1.0, 1.36)})
+	p.tube(Vector3(286.0, 111.0, -230.0), 56.0, 66.0, G.LAMP, WatchParts.ICE)
+	p.tube(Vector3(1052.0, 155.0, -230.0), 44.0, 56.0, G.LAMP, WatchParts.ICE)
+	p.tube(Vector3(1548.0, 179.0, -130.0), 48.0, 46.0, G.LAMP, WatchParts.ICE)
+	# 게이트 앞의 천장등 셋. 하나는 창살을 비스듬히 비추고, 둘은 싸움이 벌어지는 바닥만 비춘다. 나가는 문 쪽으로 갈수록 세다
+	for e in [[1822.0, 130.0, Vector3(0.30, 1.0, -0.66), 50.0], [2176.0, 700.0, Vector3(0.0, 1.0, 0.0), 43.0], [2474.0, 860.0, Vector3(0.0, 1.0, 0.0), 43.0]]:
+		p.plate(Vector3(float(e[0]) - 46.0, 87.0, -84.0), Vector3(float(e[0]) + 46.0, 93.0, -58.0), WatchParts.DUSK * 2.0, 0.3)
+		c.lens(Vector3(float(e[0]), 94.0, -71.0), Vector3(42.0, 0.0, 0.0), Vector3(0.0, 0.0, 10.0), Vector3(0.0, 1.0, 0.0), 1.0, {"group": G.HALL, "col": WatchParts.ICE})
+		k.rect_light(Vector3(float(e[0]), 96.0, -71.0), Vector3(40.0, 0.0, 0.0), Vector3(0.0, 0.0, 9.0), e[2], WatchParts.ICE, float(e[1]), 14.0, float(e[3]), G.HALL)
+	c.fill(-200.0, wide + 300.0, 170.0, 0.58, {"group": G.FILL, "col": Color(0.88, 1.0, 1.36)})

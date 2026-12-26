@@ -345,7 +345,7 @@ func _full(j: int, i: int) -> float:
 
 func _decks() -> void:
 	var at: Array[Vector3] = c.decks(map)
-	c.gantry(at[0].x, at[0].y, at[0].z, gy, [at[0].x + 30.0, at[0].y - 30.0], -92.0, at[0].y - 11.0)
+	c.gantry(at[0].x, at[0].y, at[0].z, gy, [at[0].x + 30.0, at[0].y - 30.0], -92.0)
 	c.arm_deck(at[1].x, at[1].y, at[1].z, [1203.0, 1318.0], HUT, HUT + 4.0, 74.0)
 	c.hung(at[2].x, at[2].y, at[2].z, UP, [at[2].x + 22.0, at[2].y - 22.0])
 	c.arm_deck(at[3].x, at[3].y, at[3].z, [RACK.x + 41.0, RACK.y - 41.0], FRONT, FRONT + 6.0, 70.0)

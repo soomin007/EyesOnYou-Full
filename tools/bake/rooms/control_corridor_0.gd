@@ -44,6 +44,7 @@ var foot: float = gy - WatchParts.SOLE
 var wide: float = (map["world_size"] as Vector2).x
 var placed: Array = []
 var ground: int = -1
+var screens: Array = []             # 켜진 화면들의 유리. 게임이 한 벌씩 끈다(scripts/night/NightScreen.gd)
 
 func setting() -> Dictionary:
 	return {
@@ -63,7 +64,7 @@ func beams() -> Array:
 	return []
 
 func rig() -> Dictionary:
-	return {"devices": placed, "hosts": [], "ground": gy, "slab": [gy, gy + THICK, EDGE], "moves": []}
+	return {"devices": placed, "hosts": [], "ground": gy, "slab": [gy, gy + THICK, EDGE], "moves": [], "screens": screens}
 
 func spots() -> Dictionary:
 	return {}
@@ -119,7 +120,7 @@ func _screens() -> void:
 	var feeds: Array = [[300.0, 516.0], [778.0, 934.0], [1130.0, 1296.0, 1420.0], [1640.0, 1838.0], [2006.0]]
 	for i in BANKS.size():
 		var e: Array = BANKS[i]
-		c.bank(float(e[0]), float(e[1]), HIGH, LOW, float(e[2]), e[5], e[6], {"big": float(e[3]), "flip": bool(e[4]), "power": 9.5, "group": G.SCREEN, "halo": 0.8, "halo_group": G.HALO, "feeds": feeds[i], "top": TOP})
+		screens.append_array(c.bank(float(e[0]), float(e[1]), HIGH, LOW, float(e[2]), e[5], e[6], {"big": float(e[3]), "flip": bool(e[4]), "power": 9.5, "group": G.SCREEN, "halo": 0.8, "halo_group": G.HALO, "feeds": feeds[i], "top": TOP}))
 
 # ── 조작대 ────────────────────────────────────────────────
 

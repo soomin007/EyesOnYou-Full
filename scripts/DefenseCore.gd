@@ -48,6 +48,7 @@ func setup(hp: float, radius: float, interval: float) -> void:
 	breach_radius = maxf(radius, 80.0)
 	hit_interval = maxf(interval, 0.5)
 	_build_art()
+	add_to_group("veil_lamp")   # VEIL 의 시야가 좁아진 막에서도 코어의 빛이 닿는 데까지는 어둠이 옅다(VeilSight)
 	z_index = -1   # 배우(플레이어/적, z=0) 뒤 · 적이 코어 앞에 겹쳐 보이게. 배경(-12..-20)보다는 앞.
 	_build_tag()
 
@@ -165,6 +166,13 @@ func _draw() -> void:
 
 func _tint() -> Color:
 	return COL_ALERT if _engaged else COL_SAFE
+
+# 코어의 빛이 화면의 어둠을 걷어 내는 정도와 닿는 거리(화면 높이의 몫). 코어를 둘러싼 돔은 0.33 이고, 거기까지 걸어 들어온 적은 또렷해야 한다.
+func lamp_now() -> float:
+	return 0.9 * lerpf(0.35, 1.0, _hp_ratio())
+
+func lamp_reach() -> float:
+	return 0.98
 
 func _build_art() -> void:
 	_dome = Fx.canvas(self, _draw_dome)

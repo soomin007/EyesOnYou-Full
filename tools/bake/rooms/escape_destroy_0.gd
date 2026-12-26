@@ -1,8 +1,9 @@
 extends RefCounted
 
 # 승강로(5막, 파기를 고른 뒤의 탈출 첫 방. 세로로 오른다). 승강기 둘이 나란히 다니던 깊은 갱이다.
-# 왼쪽 승강기는 줄이 끊어져 바닥에 떨어졌고, 그 잔해에서 불씨가 타올라 갱의 아래쪽을 밝힌다. 오른쪽 승강기는 넷째 층 앞에 멈춰 있고 속의 등이 아직 켜져 있다.
+# 왼쪽 승강기는 줄이 끊어져 바닥에 떨어졌고, 그 잔해에서 불씨가 타올라 갱의 아래쪽을 밝힌다. 오른쪽 승강기는 넷째 층 앞에 멈춰 있다. 등은 꺼졌고 문은 거의 닫혀 있다.
 # 위에서는 차가운 빛이 빈 왼쪽 갱을 따라 내려온다. 그래서 아래는 불빛과 연기이고, 올라갈수록 차갑고 어둡다.
+# 벽에 난 층 문과 승강기는 모두 못 나가는 곳이라 발판의 끝보다 어둡다. 밝은 문은 꼭대기의 출구 하나다.
 # 요원은 두 갱 사이의 점검 발판을 딛고 오른다. 아래의 네 발판은 받침보에 얹힌 무너진 판이고, 위의 것은 벽에 붙은 쇠 발판이다.
 #
 # 게임과 맞물리는 자리는 배치 자료(MapsEscape 의 route_escape_destroy)에서 읽는다. 바닥은 y = 2080 이다. 밑에서 쫓아오는 불길은 게임이 그린다.
@@ -140,7 +141,7 @@ func _rails() -> void:
 func _car() -> void:
 	k.zone = "near"
 	var d: Vector3 = f.decks(map)[10]
-	f.lift_car(d.x, d.y, d.z, d.z + 222.0, -128.0, 6.4, TOP, "l", 95.0, G.CAR)
+	f.lift_car(d.x, d.y, d.z, d.z + 222.0, -128.0, 6.4, TOP, "l", 7.0, G.CAR)
 	var was: int = k._p.size()
 	for y in [d.z + 26.0, d.z + 196.0]:      # 레일을 무는 안내 발
 		f.bar(Vector3(d.y - 15.0, float(y), -46.0), Vector3(1004.0, float(y), -46.0), 5.0, 6.0, f.HULL * 2.0)
@@ -230,7 +231,7 @@ func _lights() -> void:
 	for e in [[1000.0, SILL[0] - 30.0, f.EMBER, 3.4, G.HAZE], [40.0, SILL[1] - 30.0, f.EMBER, 2.4, G.HAZE]]:
 		k.rect_light(Vector3(float(e[0]), float(e[1]), -470.0), Vector3(90.0, 0.0, 0.0), Vector3(0.0, 0.0, 30.0), Vector3(0.0, -0.8, -0.35), e[2], float(e[3]), 60.0, 88.0, int(e[4]))
 		k.rect_light(Vector3(float(e[0]), float(e[1]), -470.0), Vector3(90.0, 0.0, 0.0), Vector3(0.0, 30.0, 0.0), Vector3(-0.3 if float(e[0]) > 640.0 else 0.3, -0.3, 1.0), e[2], float(e[3]) * 0.5, 60.0, 88.0, int(e[4]))
-	for e in [[1000.0, SILL[2], 34.0], [40.0, SILL[3], 40.0], [1000.0, SILL[4], 22.0]]:
+	for e in [[1000.0, SILL[2], 11.0], [40.0, SILL[3], 13.0], [1000.0, SILL[4], 9.0]]:
 		k.rect_light(Vector3(float(e[0]), float(e[1]) - 200.0, -420.0), Vector3(60.0, 0.0, 0.0), Vector3(0.0, 0.0, 20.0), Vector3(0.0, 1.0, 0.0), f.CORE, float(e[2]), 62.0, 88.0, G.COLD)
 	for y in [300.0, 1200.0, 2100.0]:      # 발판의 윗면에 드는 고른 빛
 		f.skylight(0.0, 1280.0, float(y), 0.05, {"group": G.FILL, "col": f.CORE})

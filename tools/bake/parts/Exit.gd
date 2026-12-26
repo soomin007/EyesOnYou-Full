@@ -447,6 +447,35 @@ func door_frame(x: float, half: float, top: float, foot: float, z: float, thick:
 	k.solid(Vector3(x - half, top - 9.0, z - thick), Vector3(x + half, top, z + 4.0), Kit.M.PAINT, o, {"sides": "b"})
 	return Rect2(x - half - 4.0, top - 4.0, half * 2.0 + 8.0, foot - top + 4.0)
 
+# 문구멍에 내려진 쇠창살. 납작한 살을 네모 칸으로 엮었고, 밑의 굵은 가로대는 바닥의 걸쇠에 물려 있다. 너머가 보여도 지나갈 수 없는 문에 쓴다.
+# 등진 빛 앞에서 검은 윤곽으로 보이고, 햇빛이 지나가면 바닥에 창살의 그림자가 진다. 앞에서 빛을 받으면 벽돌담의 줄눈처럼 보이므로, 앞을 비추는 빛 묶음을 뺀 자리(zone)에 담는다.
+# hole 은 문구멍, z 는 살의 앞면이다.
+func bars_down(hole: Rect2, z: float, tint: Color) -> void:
+	const CELL: float = 37.0
+	var a: float = hole.position.x + 9.0
+	var b: float = hole.end.x - 9.0
+	var top: float = hole.position.y + 26.0
+	var low: float = hole.end.y - 14.0
+	var o: Dictionary = {"tint": tint, "wear": 0.14, "r": 0.5, "b": Vector4.ZERO, "takes": false}
+	k.card(z)
+	var many: int = int(round((b - a) / CELL))
+	for i in range(1, many):
+		var x: float = lerpf(a, b, float(i) / float(many))
+		k.block(Vector3(x - 3.2, top - 2.0, z - 7.0), Vector3(x + 3.2, low + 4.0, z - 3.0), Kit.M.PAINT, o)
+	var rows: int = int(round((low - top) / CELL))
+	for i in range(1, rows):
+		var y: float = lerpf(top, low, float(i) / float(rows))
+		k.block(Vector3(a - 2.0, y - 3.2, z - 4.0), Vector3(b + 2.0, y + 3.2, z), Kit.M.PAINT, o)
+	k.uncard()
+	k.card(z + 6.0)
+	k.block(Vector3(hole.position.x, hole.position.y - 2.0, z - 16.0), Vector3(hole.end.x, top, z + 6.0), Kit.M.PAINT, o)      # 창살이 드나드는 위의 틀
+	for x in [hole.position.x, hole.end.x - 9.0]:      # 창살의 끝을 무는 레일
+		k.block(Vector3(float(x), top - 1.0, z - 9.0), Vector3(float(x) + 9.0, hole.end.y, z + 5.0), Kit.M.PAINT, o)
+	k.block(Vector3(a - 2.0, low, z - 7.0), Vector3(b + 2.0, hole.end.y - 1.0, z + 3.0), Kit.M.PAINT, o)
+	for x in [lerpf(a, b, 0.22), lerpf(a, b, 0.80)]:      # 바닥에 걸어 잠근 쇠
+		k.block(Vector3(float(x) - 10.0, low - 9.0, z), Vector3(float(x) + 10.0, hole.end.y, z + 6.0), Kit.M.PAINT, o)
+	k.uncard()
+
 # 아주 먼 데서 오는 나란한 햇빛 한 줄기. at 은 빛이 지나는 자리, way 는 빛이 가는 쪽, wide 는 그 자리에서 고르게 밝은 반지름, e 는 빛을 바로 마주 본 면이 받는 세기다.
 # 창이나 문의 모양대로 빛이 잘리게 하려면 빛이 지나는 길을 하늘 그림이 막지 않아야 한다. 하늘은 등의 유리(LENS)로 놓는다.
 func sunbeam(at: Vector3, way: Vector3, wide: float, day: Color, e: float, group: int, from: float = 6000.0) -> void:
