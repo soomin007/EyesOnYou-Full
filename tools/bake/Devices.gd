@@ -720,7 +720,7 @@ func drop_deck(x: float, y: float, w: float) -> void:
 	for i in 5:
 		var rx: float = lerpf(x0 + 14.0, x1 - 14.0, float(i) / 4.0)
 		_paint(Vector3(rx - 1.0, y - 4.0, -0.8), Vector3(rx + 1.0, y + 5.4, 0.8), Parts.STEEL * 0.6, 0.3, 0.4)
-	# 하늘색 띠등. 레버로 부른 발판임을 색으로 알린다
+	# 띠등. 색은 게임이 입힌다(초록, 레버가 열어 준 길)
 	k.put(Kit.S.BOX, Vector3(x, y - 3.6, 0.6), Vector3(w * 0.5 - 17.0, 0.9, 0.9), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.0, 0.0, 0.0, 0.0), "r": 0.5})
 	# 줄을 거는 고리
 	for s in [-1.0, 1.0]:

@@ -326,12 +326,14 @@ func _spawn_toggleable_spike(center_x: float, w: float, base_y: float, dmg: int 
 	group.set_meta("active", true)
 	return group
 
-func _set_spike_group_active(group: Node2D, active: bool) -> void:
+# wait 는 그림이 움직이기 시작하기까지의 시간이다(레버에서 떠난 빛이 닿는 때). 판정은 부른 때에 곧바로 바뀐다.
+func _set_spike_group_active(group: Node2D, active: bool, wait: float = 0.0) -> void:
 	if group == null or not is_instance_valid(group):
 		return
 	group.set_meta("active", active)
 	# 가시가 홈으로 들어가고 구멍 난 판만 남는다. 판이 없는 예전 그림은 어두운 회색으로 가라앉힌다.
 	var tw := group.create_tween()
+	tw.tween_interval(wait)
 	var beds: Array = group.get_children().filter(func(c: Node) -> bool: return c.has_meta("spikes"))
 	for e in beds:
 		var bed: Node2D = e

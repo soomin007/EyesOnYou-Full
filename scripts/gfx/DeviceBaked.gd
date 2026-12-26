@@ -254,8 +254,8 @@ static func drop_deck(host: Node, w: float, roof: float) -> Node2D:
 	for s in [-1.0, 1.0]:
 		b.column("rope", Vector2((w * 0.5 - 10.0) * float(s), -330.0), 316.0, 0.0, 0.0, o)
 	b.shade(Vector2(0.0, 14.0), w * 0.54, 14.0, 0.34, 1.3, to)
-	b.strip("drop", Vector2(-w * 0.5, 0.0) + Vector2(1.0, 0.0), w, 24.0, {"own": DeviceArt.SAFE, "ahead": ASTRIDE_DECK})
-	b.halo(Vector2(0.0, -4.0), w * 0.5, 12.0, Color(0.40, 0.86, 0.97, 0.26), 1.3, to)
+	b.strip("drop", Vector2(-w * 0.5, 0.0) + Vector2(1.0, 0.0), w, 24.0, {"own": DeviceArt.GO, "ahead": ASTRIDE_DECK})
+	b.halo(Vector2(0.0, -4.0), w * 0.5, 12.0, Color(DeviceArt.GO, 0.26), 1.3, to)
 	return b.commit(host, 0, "DropDeck")
 
 # 발판을 매단 감개. at 은 감개 아랫변의 가운데다.

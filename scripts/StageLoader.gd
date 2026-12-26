@@ -86,6 +86,7 @@ const ORDER: Array = [
 	"scripts/night/NightBomber.gd",
 	"scripts/night/NightLamp.gd",
 	"scripts/night/NightBlasts.gd",
+	"scripts/gfx/SignalRun.gd",
 	"scripts/WebMusic.gd",
 	"scripts/night/NightCues.gd",
 	"scripts/ElectricArc.gd",
@@ -143,10 +144,10 @@ const ORDER: Array = [
 	"scripts/ArchiveOverlay.gd",
 	"scripts/ExpOrb.gd",
 	"scripts/LeverInteractable.gd",
-	"scripts/StoryDialogue.gd",
 	"scripts/BulletTrap.gd",
-	"scripts/DisguisedSpike.gd",
 	"scripts/LaserTripwire.gd",
+	"scripts/StoryDialogue.gd",
+	"scripts/DisguisedSpike.gd",
 	"scripts/stage/StageNight.gd",
 ]
 

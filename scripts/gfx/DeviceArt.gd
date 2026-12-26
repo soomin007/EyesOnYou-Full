@@ -909,9 +909,9 @@ static func drop_deck(host: Node, w: float, roof: float = -INF) -> Node2D:
 		p.rect(gx, 0.5, 5.0, 5.0, Color(0, 0, 0, 0.62))
 		gx += 9.0
 	p.grain = 0.0
-	p.rect(x0, -8.0, w, 2.2, SAFE.lightened(0.25))
+	p.rect(x0, -8.0, w, 2.2, GO.lightened(0.25))
 	p.begin_light(MeshPainter.STEADY)
-	p.glow(Vector2(0.0, -8.0), w * 0.54, 12.0, _a(SAFE, 0.30), 1.2)
+	p.glow(Vector2(0.0, -8.0), w * 0.54, 12.0, _a(GO, 0.30), 1.2)
 	p.end_light()
 	return p.commit(host, 0, "DropDeck")
 

@@ -6,12 +6,16 @@ extends StageModule
 
 # 숨은 장치의 자리. 방을 굽는 도구(tools/bake/Devices.gd 의 place)도 이 표를 읽어 받침을 같은 자리에 짓는다.
 #   seg 는 그 장치가 있는 방(적지 않으면 0), hatch 는 판의 가운데와 크기, drops 는 내려오기 전과 뒤의 발판 가운데와 폭이다.
+#   wires 는 레버에서 그것이 여는 것까지 전선이 가는 길이다(gfx/SignalRun). 갈래마다 꺾이는 점을 적고, 해치나 발판 뒤로 들어가는 자리에서는 갈래를 끊는다.
 const SPOTS: Dictionary = {
-	"route_back_alley": {"lever": Vector2(2120.0, 588.0), "hatch": [Vector2(2300.0, 290.0), Vector2(80.0, 50.0)], "drops": [[Vector2(2150.0, 200.0), Vector2(2150.0, 380.0), 100.0]]},
-	"route_rooftops": {"lever": Vector2(200.0, 2368.0), "hatch": [Vector2(200.0, 2120.0), Vector2(70.0, 60.0)], "drops": [[Vector2(180.0, 2000.0), Vector2(180.0, 2260.0), 90.0], [Vector2(140.0, 1920.0), Vector2(140.0, 2180.0), 90.0]]},
+	"route_back_alley": {"lever": Vector2(2120.0, 588.0), "hatch": [Vector2(2300.0, 290.0), Vector2(80.0, 50.0)], "drops": [[Vector2(2150.0, 200.0), Vector2(2150.0, 380.0), 100.0]],
+		"wires": [[Vector2(2120.0, 582.0), Vector2(2120.0, 290.0), Vector2(2258.0, 290.0)], [Vector2(2120.0, 290.0), Vector2(2120.0, 160.0)]]},
+	"route_rooftops": {"lever": Vector2(200.0, 2368.0), "hatch": [Vector2(200.0, 2120.0), Vector2(70.0, 60.0)], "drops": [[Vector2(180.0, 2000.0), Vector2(180.0, 2260.0), 90.0], [Vector2(140.0, 1920.0), Vector2(140.0, 2180.0), 90.0]],
+		"wires": [[Vector2(200.0, 2362.0), Vector2(200.0, 2152.0)], [Vector2(212.0, 2088.0), Vector2(212.0, 1960.0)], [Vector2(165.0, 1920.0), Vector2(165.0, 1880.0)]]},
 	"route_ward": {"lever": Vector2(2900.0, 388.0)},
 	"route_cooling": {"lever": Vector2(1560.0, 360.0), "seg": 1},
-	"route_datacenter": {"lever": Vector2(1200.0, 320.0)},
+	"route_datacenter": {"lever": Vector2(1200.0, 320.0),
+		"wires": [[Vector2(1194.0, 346.0), Vector2(1194.0, 437.0)], [Vector2(1194.0, 462.0), Vector2(1194.0, 816.0), Vector2(620.0, 816.0)], [Vector2(1194.0, 816.0), Vector2(1430.0, 816.0)]]},
 	"route_server_hall": {"lever": Vector2(2000.0, 450.0), "seg": 1},      # 서버 랙(2000, 470) 위
 }
 
@@ -69,14 +73,13 @@ func _build_locked_door() -> void:
 	approach.add_child(col)
 	approach.body_entered.connect(_on_locked_door_approached)
 
-	# 잠긴 문 앞 발판 · 처음엔 비활성(회색 hint). 멀리 떨어진 레버를 당기면 청색으로 활성.
+	# 잠긴 문 앞 발판. 처음에는 꺼져 있고(회색), 멀리 떨어진 레버를 당기면 노랑으로 켜진다.
 	# 발판을 밟으면 ARCTURUS 시퀀스 시작.
 	arcturus_plate = PressurePlate.new()
 	arcturus_plate.plate_id = "ward_arcturus"
 	arcturus_plate.require_armed = true
 	arcturus_plate.plate_width = 60.0
 	arcturus_plate.plate_thickness = 8.0
-	arcturus_plate.hint_color = Color(0.55, 0.85, 0.95)
 	host.add_child(arcturus_plate)
 	arcturus_plate.global_position = Vector2(x, host.GROUND_Y - 4.0)
 	arcturus_plate.reset_physics_interpolation()
@@ -86,7 +89,6 @@ func _build_locked_door() -> void:
 	# 플레이어는 잠긴 문을 본 뒤 계속 진행, 상층 발판을 타고 끝까지 가서 레버를 발견,
 	# 당기고 다시 돌아와 발판을 밟는 두 단계 능동 행동.
 	arcturus_lever = _spawn_lever(SPOTS["route_ward"]["lever"], "ward_unlock")
-	arcturus_lever.hint_color = Color(0.55, 0.85, 0.95)
 	arcturus_lever.pulled.connect(_on_arcturus_lever_pulled)
 
 func _on_locked_door_approached(body: Node) -> void:
@@ -124,7 +126,7 @@ func _on_arcturus_plate_stepped(_id: String) -> void:
 # ─── 레버 퍼즐 · 비밀칸/이스터에그 시스템 ─────────────────────
 # 맵별로 레버를 배치하고 pulled 시그널에 효과를 연결한다.
 # 튜토리얼(back_alley·rooftops): 진행 루트와 분리된 비밀칸. 모르고 지나쳐도 클리어.
-# 레버 시각은 ARCTURUS 청색 hint glow로 발견 단서를 제공한다.
+# 레버의 노란 공이 발견 단서이다. 레버에서 그것이 여는 것까지 전선이 가지만, 당기기 전에는 등이 꺼져 있어 눈여겨본 사람만 따라간다.
 
 func _build_lever_puzzles() -> void:
 	if GameState.playground_active:
@@ -154,29 +156,50 @@ func _spawn_lever(pos: Vector2, lever_id: String) -> LeverInteractable:
 	lever.reset_physics_interpolation()
 	return lever
 
-# 닫힌 해치 · 시각 패널. 레버 풀리면 fade out + 콜리전 disable.
-# 반환된 노드의 open()을 부르면 열림.
-func _spawn_closed_hatch(pos: Vector2, size: Vector2, hint_color: Color) -> Node2D:
+const UNLIT: Color = Color(0.24, 0.20, 0.14)      # 당기기 전 전선의 등. 꺼진 유리로 보일 만큼 어둡다
+
+# 레버에서 그것이 여는 것까지의 전선. 당기면 초록빛이 그 길을 달려가고(SignalRun.send), 등은 반쯤 켜진 채 남는다.
+func _wire(id: String) -> SignalRun:
+	var wires: Array = (SPOTS[id] as Dictionary)["wires"]
+	var lamps: Array[Node2D] = []
+	for e in wires:
+		lamps.append(DeviceArt.signal_line(host, PackedVector2Array(e), -5, UNLIT))
+	return SignalRun.on(host, -4, wires, lamps, UNLIT)
+
+# 닫힌 해치. 자물쇠의 등은 그것을 여는 레버와 같은 노랑이고, 열릴 때 초록으로 바뀐다.
+func _spawn_closed_hatch(pos: Vector2, size: Vector2) -> Node2D:
 	var root := Node2D.new()
 	root.global_position = pos
 	host.add_child(root)
-	DeviceArt.hatch(root, size, hint_color)
+	DeviceArt.hatch(root, size, DeviceArt.AMBER)
+	root.set_meta("size", size)
 	root.set_meta("opened", false)
 	# 비밀 칸(해치)도 정찰 POI · 정찰 보상 활성 시 VeilSight가 위치를 짚는다.
 	root.add_to_group("recon_poi")
 	return root
 
-func _open_hatch(hatch: Node2D) -> void:
+# wait 는 빛이 해치에 닿기까지의 시간이다. 그때 자물쇠가 초록으로 바뀌고 문이 열린다.
+func _open_hatch(hatch: Node2D, wait: float) -> void:
 	if hatch.get_meta("opened", false):
 		return
 	hatch.set_meta("opened", true)
 	hatch.remove_from_group("recon_poi")   # 열린 칸은 더 짚을 필요 없음
-	SfxPlayer.play("hatch_open")
 	var tw := hatch.create_tween()
-	tw.set_parallel(true)
+	tw.tween_interval(wait)
+	tw.tween_callback(func() -> void:
+		SfxPlayer.play("hatch_open")
+		for n in hatch.get_children():
+			n.queue_free()
+		DeviceArt.hatch(hatch, hatch.get_meta("size"), DeviceArt.GO))
+	tw.tween_interval(0.10)
 	tw.tween_property(hatch, "modulate", DeviceArt.fade(0.0), 0.45)
-	tw.tween_property(hatch, "scale", Vector2(0.85, 0.20), 0.45)
-	tw.chain().tween_callback(hatch.queue_free)
+	tw.parallel().tween_property(hatch, "scale", Vector2(0.85, 0.20), 0.45)
+	tw.tween_callback(hatch.queue_free)
+
+# 해치 속의 보상은 해치가 열릴 때부터 보인다. 줍는 판정은 레버를 당긴 때부터 그대로다.
+func _unveil(orb: Node2D, wait: float) -> void:
+	orb.hide()
+	orb.create_tween().tween_callback(orb.show).set_delay(wait + 0.15)
 
 # 동적으로 떨어지는 발판 · 레버 풀리면 위에서 내려와 정착한다.
 # StaticBody이지만 이동시키기 위해 collision_shape를 직접 옮기는 방식 (one_way 유지).
@@ -193,7 +216,7 @@ func _spawn_drop_platform(start_pos: Vector2, end_pos: Vector2, w: float) -> Nod
 	col.shape = shape
 	col.position = start_pos
 	body.add_child(col)
-	# 얇은 철망 발판에 하늘색 테두리. 레버로 부른 발판임을 색으로 알린다.
+	# 얇은 철망 발판에 초록 띠등. 레버가 열어 준 길임을 색으로 알린다.
 	var visual := Node2D.new()
 	body.add_child(visual)
 	DeviceArt.drop_deck(visual, w, start_pos.y - DeviceArt.HOIST)
@@ -228,14 +251,13 @@ func _descend_drop_platform(body: Node) -> void:
 # 측면 상층(top, y=340) 끝에 레버 · 당기면 가시가 어두워지며 콜리전 off.
 # 보상: 위험 통로를 안전 통로로 전환 (XP/HP 픽업 같은 토큰 보상은 없음 · 안전 자체가 보상).
 # ── server_hall 숨은 터미널 로그 (이스터에그 · 라이벌 VEIL 복선) ──────────────
-# 서버 랙 위 숨은 레버(ARCTURUS 청색 hint)를 당기면 복구된 서버 로그를 문서로 보여준다.
+# 서버 랙 위 숨은 레버를 당기면 복구된 서버 로그를 문서로 보여준다. 문서가 곧바로 화면을 덮으므로 전선은 두지 않는다.
 # ArcturusDocumentOverlay가 일시정지·타이핑·닫기·해제를 자립 처리. 스테이지당 1회.
 # 문구는 초안(사용자 검토 대기) · 두 번째 VEIL이 "당신이 무엇을 보는지를 본다"는 복선.
 var _server_log_shown: bool = false
 
 func _build_server_hall_secret() -> void:
 	var lever := _spawn_lever(SPOTS["route_server_hall"]["lever"], "server_log")
-	lever.hint_color = Color(0.55, 0.85, 0.95)   # 청색 = 로어 단서(ARCTURUS 계열)
 	lever.pulled.connect(func(_id: String) -> void:
 		if _server_log_shown:
 			return
@@ -271,10 +293,11 @@ func _build_datacenter_secret() -> void:
 	var spike_b := host.terrain._spawn_toggleable_spike(1500.0, 120.0, base_y, 1)
 	# 레버 · 상층 우측 평지 위. (1200, 320)으로 platform y=340 위에 적당히 얹힘.
 	var lever := _spawn_lever(SPOTS["route_datacenter"]["lever"], "datacenter_spikes_off")
-	lever.hint_color = Color(0.55, 0.85, 0.95)
+	var run := _wire("route_datacenter")
 	lever.pulled.connect(func(_id: String) -> void:
-		host.terrain._set_spike_group_active(spike_a, false)
-		host.terrain._set_spike_group_active(spike_b, false)
+		run.send(DeviceArt.GO, 0.35, 0.45)
+		host.terrain._set_spike_group_active(spike_a, false, run.due(1))
+		host.terrain._set_spike_group_active(spike_b, false, run.due(2))
 		host.subtitles.tell(VeilDialogue.banded("전기가 끊겼습니다. 이제 바닥 가시 위로 지나가셔도 됩니다.", "전기가 끊겼으니까, 이제 바닥 가시 위로 지나가도 돼요."), 3.0)
 	)
 
@@ -287,11 +310,13 @@ func _build_back_alley_secret() -> void:
 	# (사용자 피드백 2026-06-14: 이전엔 1000px 떨어져 무엇이 열렸는지 안 보였음). 1300→2120.
 	var spot: Dictionary = SPOTS["route_back_alley"]
 	var lever := _spawn_lever(spot["lever"], "back_alley_vent")
-	var hatch := _spawn_closed_hatch(spot["hatch"][0], spot["hatch"][1], Color(0.55, 0.85, 0.95))
+	var run := _wire("route_back_alley")
+	var hatch := _spawn_closed_hatch(spot["hatch"][0], spot["hatch"][1])
 	var fall: Array = spot["drops"][0]
 	var drop_platform := _spawn_drop_platform(fall[0], fall[1], fall[2])
 	lever.pulled.connect(func(_id: String) -> void:
-		_open_hatch(hatch)
+		run.send(DeviceArt.GO, 0.35, 0.45)
+		_open_hatch(hatch, run.due(0))
 		_descend_drop_platform(drop_platform)
 		# XP orb 5개 · 해치 안쪽에 흩어짐
 		var spots: Array = [
@@ -299,7 +324,7 @@ func _build_back_alley_secret() -> void:
 			Vector2(2290.0, 290.0), Vector2(2330.0, 290.0),
 		]
 		for p in spots:
-			host.rewards._spawn_orb(p, true)
+			_unveil(host.rewards._spawn_orb(p, true), run.due(0))
 		# 첫 레버 튜토리얼: 레버↔해치가 1000px 떨어져 인과가 한 화면에 안 보임 → VEIL이
 		# 무엇을/어디를 열었는지 방향까지 짚어준다(사용자: "뭘 여는 건지 알려주는 기능이 모자람").
 		host.subtitles.tell("오른쪽 위의 잠긴 칸이 열렸습니다. 올라가 보십시오.", 3.2)
@@ -330,21 +355,21 @@ func _build_cooling_secret() -> void:
 func _build_rooftops_secret() -> void:
 	var spot: Dictionary = SPOTS["route_rooftops"]
 	var lever := _spawn_lever(spot["lever"], "rooftops_vent")
-	var hatch := _spawn_closed_hatch(spot["hatch"][0], spot["hatch"][1], Color(0.55, 0.85, 0.95))
+	var run := _wire("route_rooftops")
+	var hatch := _spawn_closed_hatch(spot["hatch"][0], spot["hatch"][1])
 	var falls: Array = spot["drops"]
 	var step1 := _spawn_drop_platform(falls[0][0], falls[0][1], falls[0][2])
 	var step2 := _spawn_drop_platform(falls[1][0], falls[1][1], falls[1][2])
 	lever.pulled.connect(func(_id: String) -> void:
-		_open_hatch(hatch)
+		run.send(DeviceArt.GO, 0.35, 0.45)
+		_open_hatch(hatch, run.due(0))
 		_descend_drop_platform(step1)
 		_descend_drop_platform(step2)
-		host.rewards._spawn_hp_orb(Vector2(200.0, 2120.0))
+		_unveil(host.rewards._spawn_hp_orb(Vector2(200.0, 2120.0)), run.due(0))
 		# 레버 보상 상향(XP2→4) · 외곽 진입로 해치(XP5)보다 어려운 맵(수직 등반+저격)인데
 		# 더 적던 역전 해소. 글라이드 게이트 제거 보전도 겸함. 사용자 피드백 2026-06-12.
-		host.rewards._spawn_orb(Vector2(160.0, 2110.0), true)
-		host.rewards._spawn_orb(Vector2(200.0, 2110.0), true)
-		host.rewards._spawn_orb(Vector2(240.0, 2110.0), true)
-		host.rewards._spawn_orb(Vector2(200.0, 2070.0), true)
+		for p: Vector2 in [Vector2(160.0, 2110.0), Vector2(200.0, 2110.0), Vector2(240.0, 2110.0), Vector2(200.0, 2070.0)]:
+			_unveil(host.rewards._spawn_orb(p, true), run.due(0))
 	)
 
 # 레버 + 발판 트리거 · ArcturusDocumentOverlay (풀스크린 문서 + 카메라 스크롤 + 시간 정지).
