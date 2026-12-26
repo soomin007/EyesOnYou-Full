@@ -27,17 +27,30 @@ extends CutStage
 #
 # 방의 조명(lamps)은 어두운 방에만 놓고, 한 방에 하나다. 따로 적을 것은 없다.
 #
+# "held" 의 한 항목. 앞선 막의 끝에서 VEIL 에게 맡겼는지 끊었는지(GameState.held)에 따라 달라지는 장치이다. 접속함이 없다.
+#   what   장치의 종류. GameState.held 의 열쇠와 같다
+#   at     장치의 자리
+#   wake   맡겼으면 요원이 이 x 를 지날 때 깨어나 함께 싸운다. 끊었으면 매달린 채 움직이지 않는다
+#   look   깨어난 다음 할 일이 없을 때 총구가 보는 쪽
+#
 # 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
 # 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음 셋은 있으면 쓴다.
 #   covers(적) 이어받으면 이 장치가 맡을 적인가, keeps_word() won 의 말을 지킬 수 있는가, cue() 지금 hint 를 꺼내도 되는가. 거짓이면 기다린다
 
 static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps}
 
+# 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 지하철역에서 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
+const HELD_SAY: Dictionary = {
+	"gun": [["held_gun", "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다.", "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요.", 3.6],
+		["held_gun_cut", "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다.", "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요.", 3.6]],
+}
+
 var devices: Array[Node2D] = []
 var _of: Dictionary = {}                 # 접속함 → 방 자료의 항목
 var _cued: Dictionary = {}               # 때를 가려 말하는 장치 → 지금 말할 때인가
 var _tried: Dictionary = {}              # 이 방에서 끊어 본 접속함의 hint 이름
 var _until: float = 0.0                  # 지금 하는 말이 끝나는 때
+var _asleep: Array = []                  # 맡겼지만 아직 요원이 다가오지 않은 장치 [장치, 깨어날 x, 할 말]
 
 func furnish() -> void:
 	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("boxes", []):
@@ -50,6 +63,17 @@ func furnish() -> void:
 			_cued[d] = false
 		else:
 			_hint(d, b)
+	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("held", []):
+		_stand_by(one)
+
+# 맡긴 것은 요원이 다가오면 깨어나고, 끊은 것은 매달려만 있다. 아직 정하지 않은 판(디버그로 막 2부터 시작한 판)에서는 말없이 매달려만 있다.
+func _stand_by(one: Dictionary) -> void:
+	var kind: String = str(one["what"])
+	var d: Node2D = (makers[kind] as GDScript).call("asleep", self, one["at"])
+	d.set("idle", float(one.get("look", PI * 0.25)))
+	match int(GameState.held.get(kind, 0)):
+		1: _asleep.append([d, float(one["wake"]), HELD_SAY[kind][0]])
+		2: _tell(HELD_SAY[kind][1], d, {"once": true})
 
 func run(_delta: float) -> void:
 	for d: Node2D in _cued:
@@ -57,6 +81,13 @@ func run(_delta: float) -> void:
 		if now and not bool(_cued[d]):
 			_hint(d, d.get("box"))
 		_cued[d] = now
+	for k in range(_asleep.size() - 1, -1, -1):
+		var one: Array = _asleep[k]
+		if agent().global_position.x > float(one[1]):
+			_asleep.remove_at(k)
+			(one[0] as Node2D).call("wake")
+			devices.append(one[0])
+			_tell(one[2], one[0], {"once": true, "wait": 5.0})
 
 # ─── 본편의 흐름 ───
 

@@ -115,6 +115,7 @@ func _shoot(j: Dictionary) -> void:
 	var rid: String = str(j["rid"])
 	var seg: int = int(j["seg"])
 	GameState.start_main_game()
+	GameState.hold(["gun", "train"], int(OS.get_environment("HELD")))      # 1 맡긴 판, 2 끊은 판. 적지 않으면 정하지 않은 판
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	GameState.seen_enemies = BestiaryData.all_ids()
 	if rid == NightRules.ROUTE or rid == NightRules.ALLEY:

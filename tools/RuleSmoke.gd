@@ -107,7 +107,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -3135,7 +3135,52 @@ func _cable_room_case() -> void:
 	_check("쓰러짐과 클리어는 본편의 흐름을 따른다", not room.fall() and not room.finish())
 	stage.queue_free()
 	await _frames(3)
-	_check("케이블이 없는 방은 아무도 맡지 않는다", StageHall.keeper(MapData.get_layout("route_checkpoint")) == "")
+	_check("케이블이 없는 방은 아무도 맡지 않는다", StageHall.keeper(MapData.get_layout("route_escape_leave")) == "")
+
+# 막 1의 끝에서 고른 것이 막 2의 방에 남아 있다. 맡긴 포탑은 요원이 다가오면 깨어나 함께 싸우고, 끊은 포탑은 매달려만 있다. 까닭은 한 판에 한 번만 말한다.
+func _held_gun_case() -> void:
+	GameState.start_main_game()
+	GameState.route_history = ["route_back_alley", "route_parking_lot", "route_subway", "route_warehouse"]
+	var told: Array = []
+	for how: int in [1, 2, 0]:
+		GameState.hold(["gun", "train"], how)
+		told.append(VeilDialogue.get_briefing(3))
+	_check("역에서 고른 것에 따라 다음 브리핑의 말이 다르다", "잡음" in str(told[0]) and "열차를 붙잡았던" in str(told[1]) and not told[2] in ["", told[0], told[1]], str(told))
+	GameState.hold(["gun", "train"], 1)
+	_check("그 말은 바로 다음 브리핑에서만 한다", not "잡음" in VeilDialogue.get_briefing(4))
+	for how: int in [1, 2, 0]:
+		var stage: Stage = await _boot("route_warehouse", 3, func() -> void: GameState.hold(["gun", "train"], how)) as Stage
+		var room := stage.hall as CutRoom
+		var what: String = ["정하지 않은 판", "맡긴 판", "끊은 판"][how]
+		_check("%s: 포탑이 방에 있고 접속함은 없다" % what, room != null and room.boxes.is_empty() and get_tree().get_nodes_in_group("cut_box").is_empty())
+		if room == null:
+			stage.queue_free()
+			continue
+		var gun: CutGun = null
+		for n in stage.get_children():
+			if n is CutGun:
+				gun = n
+		var p: Player = stage.player as Player
+		p.set_physics_process(false)
+		p.clear_protect = true
+		await _ticks(60)
+		_check("%s: 다가가기 전에는 멎어 있다" % what, gun != null and gun.st == CutGun.S.LIMP and not gun.ours)
+		var kills: int = GameState.kills_total
+		var mark: Enemy = null                      # 포탑이 처음부터 닿는 발판 위의 경비
+		for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+			if e.global_position.distance_to(Vector2(1240.0, 438.0)) < 60.0:
+				mark = e
+		p.global_position = Vector2(1000.0, stage.GROUND_Y)
+		await _ticks(560)
+		var said: bool = GameState.said_this_run.has(["", "held_gun", "held_gun_cut"][how])
+		if how == 1:
+			_check("맡긴 판: 깨어나서 경비를 쏘고, 쓰러진 경비는 요원의 몫이다", gun.ours and (not is_instance_valid(mark) or mark.dead) and GameState.kills_total > kills, "우리 편 %s, 쓰러진 적 %d" % [gun.ours, GameState.kills_total - kills])
+			_check("맡긴 판: 까닭을 한 번 말한다", said)
+		else:
+			_check("%s: 다가가도 움직이지 않는다" % what, not gun.ours and gun.st == CutGun.S.LIMP and is_instance_valid(mark) and not mark.dead)
+			_check("%s" % ("끊은 판: 까닭을 한 번 말한다" if how == 2 else "정하지 않은 판: 아무 말도 하지 않는다"), said == (how == 2))
+		stage.queue_free()
+		await _frames(3)
 
 # 감시탑의 탐조등. 접속함을 끊은 등은 요원을 찾지 않고 저격수의 눈을 가린다. 끊지 않은 등과 빛이 닿지 않는 저격수는 예전 그대로다.
 func _cable_light_case() -> void:
@@ -3415,6 +3460,11 @@ func _phone_words_case() -> void:
 	_check("폰의 자막은 모든 줄이 폭에 들어간다", wide.is_empty(), str(wide))
 	_check("붙어 다니는 낱말은 줄이 갈라지지 않는다", torn.is_empty(), str(torn))
 	_check("접어도 글은 그대로이고 세 줄을 넘지 않는다", lost.is_empty(), str(lost))
+	# 미리 적어 둔 줄바꿈은 접을 때에도 지킨다. 폭에 들어가면 손대지 않는다.
+	var two: String = "저 접속함을 두시면 앞으로 포탑과 열차는 제가 맡습니다.\n끊으시면 아무도 조종하지 못합니다."
+	var kept: String = UiKit.fold(two, UiKit.BODY, room)
+	_check("적어 둔 줄바꿈을 지나쳐 두 문장을 잇지 않는다", kept.ends_with("맡습니다.\n끊으시면 아무도 조종하지 못합니다.") and kept.count("\n") == 2, kept)
+	_check("폭에 들어가는 글은 적어 둔 대로 둔다", UiKit.fold(two, UiKit.BODY, 900.0) == two)
 	box.queue_free()
 	OrientationGuard._touch_cached = finger
 	win.content_scale_factor = was

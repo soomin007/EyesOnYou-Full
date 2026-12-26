@@ -10,7 +10,7 @@ const TOP: float = 104.0                 # 구역의 위쪽으로 하늘과 흙�
 const LIGHT: Dictionary = {
 	"off": Color(0.28, 0.32, 0.37), "past": Color(0.46, 0.51, 0.57), "open": Color(1.14, 1.14, 1.14), "on": Color(1.62, 1.62, 1.62),
 }
-const IDLE: Dictionary = {1: [Rect2(30.0, 412.0, 140.0, 100.0), Rect2(660.0, 430.0, 42.0, 82.0), Rect2(796.0, 276.0, 46.0, 236.0)]}   # 빈 설비실. 고를 수 없고 길도 지나가지 않는다
+const IDLE: Dictionary = {1: [Rect2(660.0, 430.0, 42.0, 82.0), Rect2(796.0, 276.0, 46.0, 236.0), Rect2(-60.0, 430.0, 80.0, 82.0)]}   # 빈 설비실과 열차가 선 굴. 고를 수 없고 길도 지나가지 않는다
 const BASE: Color = Color(0.68, 0.73, 0.80)   # 흙과 벽과 관의 밝기. 불이 켜진 방보다 앞에 나서지 않는다
 
 var zone: int = 0
@@ -18,6 +18,10 @@ var world: Node2D = Node2D.new()
 var _rooms: Dictionary = {}              # id -> MeshInstance2D
 var _exit_id: String = ""
 var _guest: String = ""                  # 다른 구역에서 와 자리를 빌린 방
+var _train: Node2D = null                # 막 1의 끝에서 타고 온 열차. 하역장에 들어와 선다
+var _line: MeshInstance2D = null         # 그 열차의 차대를 따라 이어지는 빛의 줄
+var _head: MeshInstance2D = null         # 그 열차의 앞등
+var _stops_in: float = 0.0               # 열차가 설 때까지 남은 초
 
 func _init(zone_index: int, exit_id: String, guest: String = "") -> void:
 	super._init(31 + zone_index)
@@ -42,6 +46,8 @@ func _init(zone_index: int, exit_id: String, guest: String = "") -> void:
 		var m: MeshInstance2D = p.commit(world, 0, rid.trim_prefix("route_"))
 		m.modulate = LIGHT["off"]
 		_rooms[rid] = m
+	if zone == 1 and "route_subway" in GameState.route_history:
+		_board()
 	_veils()
 
 # 구역 그림을 화면의 한 네모(배치 좌표) 가운데에 앉힌다. 네모보다 커지지 않는다.
@@ -70,6 +76,78 @@ func light(id: String, state: String, dur: float = 0.16) -> void:
 		return
 	var tw: Tween = m.create_tween()
 	tw.tween_property(m, "modulate", LIGHT[state], dur)
+
+# ── 열차 ──────────────────────────────────────────────────
+# 막 1은 지하철역에서 열차를 타고 끝난다. 막 2의 첫 지도에서는 그 열차가 왼쪽의 굴에서 들어와 하역장에 서고, 그다음에 현재 위치와 갈 길이 뜬다.
+# 들어올 때는 앞등만 켜져 있다. 역에서 열차를 VEIL 에게 맡겼으면 선 다음에 방에서와 같은 하늘빛 줄이 켜지고, 끊었으면 앞등까지 꺼진다. 고른 것이 지도에서도 그대로 남는다.
+const TRAIN: Vector2 = Vector2(-200.0, 72.0)      # 하역장의 왼쪽 벽에서 잰 꼬리와 코끝
+const FROM: float = -176.0                          # 들어오기 전에 물러나 있는 거리. 코끝이 화면 밖이다
+const RUN_T: float = 1.15
+const HEAD: Color = Color(1.0, 0.86, 0.62)
+const VEILS: Color = Color(0.42, 0.86, 1.0)
+const DARK: Color = Color(0.0, 0.0, 0.0)
+
+func _board() -> void:
+	_train = Node2D.new()
+	_train.position = MapRooms.rect_of(MapRooms.YARD).position
+	world.add_child(_train)
+	var got: Array[MeshInstance2D] = []
+	for k in 3:
+		var p: MeshPainter = layer()
+		var r := MapRooms.new(p, rng)
+		r.tone(0)
+		if k == 0:
+			r.freight(TRAIN.x, TRAIN.y)
+		else:
+			r.freight_light(TRAIN.x, TRAIN.y, k == 1)
+		got.append(p.commit(_train, 0, ["Cars", "Line", "Head"][k]))
+	got[0].modulate = Color(0.86, 0.90, 0.95)
+	_line = got[1]
+	_head = got[2]
+	_line.modulate = _line_tint()
+	_head.modulate = _head_tint()
+
+# 서 있는 열차의 빛. 맡겼으면 하늘빛 줄과 앞등, 끊었으면 둘 다 꺼짐, 고른 적이 없으면 앞등만 켜져 있다.
+func _line_tint() -> Color:
+	return VEILS if int(GameState.held.get("train", 0)) == 1 else DARK
+
+func _head_tint() -> Color:
+	return DARK if int(GameState.held.get("train", 0)) == 2 else HEAD
+
+# 열차가 들어와 선다. 멎을 때까지의 초를 돌려준다.
+func pull_in() -> float:
+	if _train == null:
+		return 0.0
+	var home: float = _train.position.x
+	_train.position.x = home + FROM
+	_line.modulate = DARK
+	_head.modulate = HEAD
+	_stops_in = RUN_T
+	var tw: Tween = _train.create_tween()
+	tw.tween_property(_train, "position:x", home, RUN_T).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(self, "_stops_in", 0.0, RUN_T)
+	tw.tween_callback(SfxPlayer.play.bind("train_stop", -6.0))
+	tw.tween_property(_line, "modulate", _line_tint(), 0.30)
+	tw.parallel().tween_property(_head, "modulate", _head_tint(), 0.30)
+	return RUN_T
+
+func has_train() -> bool:
+	return _train != null
+
+func stops_in() -> float:
+	return _stops_in
+
+# 지하철의 선로가 지나는 굴. 막 1의 역에서 오른쪽으로 나가, 막 2의 하역장에 왼쪽에서 들어온다.
+func _tunnel(p: MeshPainter, x0: float, x1: float, col: Color) -> void:
+	p.rect(x0, 430.0, x1 - x0, 4.0, col.lightened(0.05))
+	p.rect_v(x0, 434.0, x1 - x0, 65.0, Color(0.010, 0.013, 0.018), Color(0.024, 0.029, 0.035))
+	p.rect_v(x0, 499.0, x1 - x0, 6.0, col.darkened(0.55), col.darkened(0.70))
+	var x: float = x0 + 4.0
+	while x < x1 - 6.0:
+		p.rect(x, 500.0, 6.0, 3.0, col.darkened(0.20))
+		x += 15.0
+	p.rect(x0, 498.0, x1 - x0, 1.6, col.lightened(0.45))
+	p.rect(x0, 505.0, x1 - x0, 3.0, col.darkened(0.10))
 
 # ── 바탕 ──────────────────────────────────────────────────
 
@@ -121,7 +199,8 @@ func _outskirts() -> void:
 	_passage(p, 286.0, 380.0, 16.0, 72.0, Color(0.085, 0.100, 0.118))
 	_passage(p, 560.0, 247.0, 16.0, 210.0, Color(0.085, 0.100, 0.118))
 	BackdropProps.tube_h(p, 552.0, 336.0, 800.0, 9.0, Color(0.120, 0.146, 0.172))
-	BackdropProps.tube_h(p, 736.0, 470.0, 620.0, 17.0, Color(0.100, 0.122, 0.146))
+	BackdropProps.tube_h(p, X0, 470.0, 86.0, 17.0, Color(0.100, 0.122, 0.146))      # 옛 배수로에서 바깥으로 나가는 관
+	_tunnel(p, 734.0, X1, Color(0.100, 0.122, 0.146))
 	BackdropProps.tube_v(p, 672.0, 250.0, 150.0, 7.0, Color(0.110, 0.134, 0.158))
 	p.commit(world, 0, "Base").modulate = BASE
 
@@ -142,11 +221,10 @@ func _facility() -> void:
 	p.rect(731.0, 262.0, 1.6, 76.0, c.lightened(0.06))
 	p.rect(757.0, 262.0, 1.6, 76.0, c.lightened(0.06))
 	p.rect_v(720.0, 338.0, 50.0, 38.0, c.lightened(0.10), c.darkened(0.28))
-	for e in IDLE[1]:
+	for e in (IDLE[1] as Array).slice(0, 2):
 		var idle: Rect2 = e
 		p.rect(idle.position.x, idle.position.y, idle.size.x, idle.size.y, Color(0.026, 0.033, 0.031))
-	BackdropProps.tank(p, 70.0, 512.0, 44.0, 64.0, c.darkened(0.30))
-	BackdropProps.tank(p, 122.0, 512.0, 30.0, 46.0, c.darkened(0.36))
+	_tunnel(p, X0, 26.0, c)
 	_passage(p, 306.0, 20.0, 18.0, 84.0, c.darkened(0.3))
 	_passage(p, 262.0, 154.0, 18.0, 84.0, c.darkened(0.3))
 	_passage(p, 602.0, 154.0, 18.0, 84.0, c.darkened(0.3))

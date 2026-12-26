@@ -92,6 +92,8 @@ static func _checkpoint() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(6260.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(1900, 290), "wake": 1320.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"mid_gate": {"x": 3350.0, "mode": "clear", "zone": [2780.0, 3330.0]},
 		"platforms": [
 			{"pos": Vector2(560, 470),  "w": 200.0},

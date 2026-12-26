@@ -180,6 +180,17 @@
 
 #### 4번 방 앞
 
+폐쇄 지하철의 하역장에서 고른 것에 따라 아래의 넷 가운데 하나를 말한다(`VeilDialogue._off_the_train`). 접속함을 두고 온 사람은 옛 VEIL의 말을 듣고 왔고, 끊은 사람은 듣지 못했다. 스토리 모드에서도 지하철 바로 다음 브리핑에서 같은 말을 한다.
+
+| 역에서 고른 것 | 신뢰 | KO | EN |
+|---|---|---|---|
+| 맡김 | 낮음, 중간 | 역에서 제 회선에 잡음이 한 번 섞였습니다. 무슨 말이 들렸다면, 제가 한 말은 아닙니다. | There was a burst of noise on my line at the station. If you heard someone speak, it was not me. |
+| 맡김 | 높음 | 역에서 제 회선에 잡음이 한 번 섞였어요. 무슨 말이 들렸다면, 제가 한 말은 아니에요. | Something crackled on my line back at the station. If you heard a voice, it wasn't mine. |
+| 끊음 | 낮음, 중간 | 역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌습니다. 계속 가십시오. | The signal that took the train at the station showed up ahead for a moment, then vanished. Keep moving. |
+| 끊음 | 높음 | 역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌어요. 계속 가세요. | That signal that took the train at the station popped up ahead for a second and vanished. Keep going. |
+
+이 규칙이 들어가기 전에 저장한 판처럼 고른 적이 없으면 아래에서 고른다.
+
 | 신뢰 | KO | EN |
 |---|---|---|
 | 낮음 ① | 앞쪽에 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 기록하겠습니다. 계속 가십시오. | Picked up a signal ahead, then lost it. I'm logging it as an equipment fault. Keep moving. |
