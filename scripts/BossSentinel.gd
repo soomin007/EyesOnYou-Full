@@ -36,7 +36,7 @@ signal detonated(pos: Vector2, is_final: bool)
 signal floor_reached(phase: int)
 
 # ─── HP · 페이즈 임계(비율 · §9.4) ───
-const HP_MAX: int = 58                # 52 → 58(2026-12-26). 팔과 망치도 총에 맞게 되어 싸움이 1할 넘게 짧아진 만큼 올렸다
+const HP_MAX: int = 52
 const HP_PHASE2_RATIO: float = 0.70   # p2_threshold = round(max_hp × r) · HP바 70 눈금과 일치
 const HP_PHASE3_RATIO: float = 0.35   # p3_threshold = round(max_hp × r) · HP바 35 눈금과 일치
 const HP_SELF_DESTRUCT: int = 8       # 이 값 이하 시 자폭 카운트다운 시작(버퍼 · 잔탄 즉사 방지, 자폭 시퀀스 보장)
@@ -100,8 +100,6 @@ const SPARK_INTERVAL: float = 0.12  # 파지직 파티클 간격
 
 const TOUCH_DAMAGE: int = 1
 const TOUCH_COOLDOWN: float = 1.0
-const TOUCH_BODY: Vector2 = Vector2(80.0, 58.0)     # 요원을 다치게 하는 몸통의 상자. 그려진 몸통보다 조금 작다
-const HERO_BOX: Vector2 = Vector2(28.0, 56.0)       # 요원의 몸. 발이 원점이다
 
 # ─── 페이즈별 이동/공격 파라미터 ───
 const SPEED_P1: float = 77.0   # P1 x 추적 속도(플레이어 240의 1/3 · 거리를 벌릴 수 있다)
@@ -535,7 +533,6 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
-	_sync_arms()
 	# 인트로 컷씬 동안 완전 정지 · 공격/이동/접촉 판정 없음(플레이어가 대사를 읽는 시간).
 	if intro_hold:
 		velocity = Vector2.ZERO
@@ -1427,34 +1424,9 @@ func _check_touch_player() -> void:
 		p.take_hit(TOUCH_DAMAGE)
 		touch_cd = TOUCH_COOLDOWN
 
-# 발이 foot 에 있는 요원의 몸이 보이는 몸통이나 팔과 겹치는가
+# 발이 foot 에 있는 요원이 몸에 닿았는가
 func _overlaps(foot: Vector2) -> bool:
-	var hero := Rect2(foot - Vector2(HERO_BOX.x * 0.5, HERO_BOX.y), HERO_BOX)
-	if hero.intersects(Rect2(global_position - TOUCH_BODY * 0.5, TOUCH_BODY)):
-		return true
-	var man := RectangleShape2D.new()
-	man.size = HERO_BOX
-	for c in _arms:
-		if c.shape.collide(global_transform * c.transform, man, Transform2D(0.0, hero.get_center())):
-			return true
-	return false
-
-# 팔과 망치의 판정을 그려진 자리로 옮긴다(HulkRig.arms). 새 몸이 없으면 몸통만 남는다. 시험판의 보스들은 제 규칙이 있어 부르지 않는다
-var _arms: Array[CollisionShape2D] = []
-
-func _sync_arms() -> void:
-	var rig := visual as HulkRig
-	if rig == null:
-		return
-	var boxes: Array[Array] = rig.arms()
-	while _arms.size() < boxes.size():
-		var c := CollisionShape2D.new()
-		c.shape = RectangleShape2D.new()
-		add_child(c)
-		_arms.append(c)
-	for i in boxes.size():
-		_arms[i].transform = Transform2D(float(boxes[i][1]), boxes[i][0] as Vector2)
-		(_arms[i].shape as RectangleShape2D).size = boxes[i][2]
+	return global_position.distance_to(foot) < 68.0   # 50 → 68 · 몸체 확대와 짝
 
 # 맞지 않는 때에 맞은 총알은 튕겨 나간다
 func _deflect(from_dir: int) -> void:
