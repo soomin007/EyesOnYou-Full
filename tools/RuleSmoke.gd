@@ -90,7 +90,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_beat",
 	"boss_phases", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "slow_time", "run_start", "early_click", "pause_keys",
+	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
@@ -1159,6 +1159,49 @@ func _ending_record_case() -> void:
 	GameState.replaying = false
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
+
+# 쓰러진 화면은 아래에서 위로 쌓인다. VEIL 의 말이 가장 긴 때에도 제목이 화면 위로 넘어가지 않는다.
+func _death_fit_case() -> void:
+	var win: Window = get_window()
+	var was: float = win.content_scale_factor
+	var finger: int = OrientationGuard._touch_cached
+	var tongue: String = Loc.lang
+	var says: Array = []
+	for band: String in VeilDialogue.DEATH_BY_BAND:
+		var cell: Dictionary = VeilDialogue.DEATH_BY_BAND[band]
+		for s: String in (cell["first"] as Array) + (VeilDialogue.DEATH_SKILLED[band] as Array):
+			says.append([s, true])
+		for s: String in (cell["followed"] as Array) + (cell["ignored"] as Array) + (VeilDialogue.DEATH_STRUGGLE[band] as Array):
+			says.append([s, false])
+	GameState.death_count = 1
+	GameState.hurt_by = "보스의 내리찍기"
+	for phone in [false, true]:
+		OrientationGuard._touch_cached = 1 if phone else 0
+		win.content_scale_factor = OrientationGuard.MENU_UI_SCALE if phone else 1.0
+		var least: float = INF
+		var worst: String = ""
+		for tongues: Array in Loc.ready_langs():
+			var code: String = str(tongues[0])
+			Loc.use(code)
+			var scr: Control = (load(SceneRouter.DEATH) as PackedScene).instantiate()
+			add_child(scr)
+			await _frames(2)
+			for row: Array in says:
+				scr.full_text = Loc.t(str(row[0])) + ("\n" + Loc.t("꼭 이렇게 끝나라는 법은 없습니다. 이번에는 다르게 해 보셔도 됩니다.") if bool(row[1]) else "")
+				scr._layout()
+				await _frames(1)
+				for n in scr.find_children("*", "Label", true, false):
+					if (n as Label).text == "MISSION FAILED" and (n as Label).global_position.y < least:
+						least = (n as Label).global_position.y
+						worst = "%s %s" % [code, str(row[0])]
+			scr.queue_free()
+			await _frames(2)
+		_check("%s: 제목이 화면 위로 넘어가지 않는다" % ("폰" if phone else "컴퓨터"), least >= 4.0, "가장 높은 때 %.0f, %s" % [least, worst])
+	Loc.use(tongue)
+	OrientationGuard._touch_cached = finger
+	win.content_scale_factor = was
+	GameState.hurt_by = ""
+	await _frames(1)
 
 # 쓰러진 화면이 마지막으로 맞은 것을 적는다. 지키던 코어를 잃었을 때는 그것을 적는다.
 func _death_cause_case() -> void:
