@@ -39,9 +39,9 @@ func _ready() -> void:
 		_head = BakedDevice.blank(self, 0, "Head")
 	_light = Fx.canvas(self, _draw_light, 1)
 
-# 천장(top)에서 low 까지 내려온 기둥과 두 끝의 받침. 기둥이 노드의 x 0 에 있다. 포탑과 VEIL 의 접속함도 같은 기둥을 쓴다.
-static func post(b: BakedDevice, low: float, top: float = ROOF) -> BakedDevice:
-	return b.column("pole", Vector2(0.0, top + 10.0), low - 20.0 - top).part("pole_end", Vector2(0.0, low)).part("pole_end", Vector2(0.0, top), {"turn": PI})
+# 천장(top)에서 low 까지 내려온 기둥과 두 끝의 받침. 기둥이 노드의 x 에 있다. 포탑과 VEIL 의 접속함도 같은 기둥을 쓴다.
+static func post(b: BakedDevice, low: float, top: float = ROOF, x: float = 0.0) -> BakedDevice:
+	return b.column("pole", Vector2(x, top + 10.0), low - 20.0 - top).part("pole_end", Vector2(x, low)).part("pole_end", Vector2(x, top), {"turn": PI})
 
 func _process(_delta: float) -> void:
 	_light.queue_redraw()
