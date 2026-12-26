@@ -101,7 +101,8 @@ static func canvas(host: Node2D, paint: Callable, z: int = 0) -> Node2D:
 	return n
 
 # 제 _draw에서 부르는 그리기. half는 반너비와 반높이(px), u는 진행도 0~1, seed_q는 0~63의 무늬 번호다.
-static func shape(ci: CanvasItem, kind: int, center: Vector2, half: Vector2, col: Color, u: float = 0.0, seed_q: int = 0) -> void:
+# cut은 위(x)와 아래(y)에서 그리지 않을 몫(0~1)이다. 관에서 나오거나 바닥에 닿아 잘리는 물처럼 모양을 줄이지 않고 끊을 때 쓴다.
+static func shape(ci: CanvasItem, kind: int, center: Vector2, half: Vector2, col: Color, u: float = 0.0, seed_q: int = 0, cut: Vector2 = Vector2.ZERO) -> void:
 	assert(kind != FxRecipes.K_FIRE and kind != FxRecipes.K_RING and kind != FxRecipes.K_STAR, "이 종류는 FxLayer 이펙트에서만 그려진다")
 	var px: int = clampi(int(maxf(half.x, half.y) * 0.5), 0, 63)
 	var pack: int = clampi(int(u * 63.0), 0, 63) + 64 * (seed_q & 63) + 4096 * px
@@ -109,8 +110,11 @@ static func shape(ci: CanvasItem, kind: int, center: Vector2, half: Vector2, col
 		_dot = ImageTexture.create_from_image(Image.create_empty(1, 1, false, Image.FORMAT_RGBA8))
 	# 좌표에 값을 실어 보내는 것이 목적이라 1px 그림을 깐다. 여기에 잡음 그림을 그대로 깔면 엔진이 그 그림의
 	# "되풀이" 설정을 꺼 버려서, 셰이더가 읽는 잡음까지 가장자리 한 값으로 굳는다(GLES3는 설정이 그림마다 하나다).
-	var src := Rect2(Vector2(float(kind) * 4.0 - 1.0, float(pack) * 4.0 - 1.0), Vector2(2.0, 2.0))
-	ci.draw_texture_rect_region(_dot, Rect2(center - half, half * 2.0), src, col, false, false)
+	var keep: float = 1.0 - cut.x - cut.y
+	if keep <= 0.0:
+		return
+	var src := Rect2(Vector2(float(kind) * 4.0 - 1.0, float(pack) * 4.0 - 1.0 + 2.0 * cut.x), Vector2(2.0, 2.0 * keep))
+	ci.draw_texture_rect_region(_dot, Rect2(center - half + Vector2(0.0, half.y * 2.0 * cut.x), Vector2(half.x * 2.0, half.y * 2.0 * keep)), src, col, false, false)
 
 # 총알의 그림이 보이는 총구에서 판정의 선으로 모이는 길. off 는 총구가 그 선에서 벗어난 만큼, u 는 모이는 구간을 지나온 비율이다.
 static func merge(off: Vector2, u: float) -> Vector2:
