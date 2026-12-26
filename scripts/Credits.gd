@@ -112,7 +112,7 @@ func _ready() -> void:
 		var alley := ActScene.new(0, true)
 		add_child(alley)
 	else:
-		add_child(EndingArt.new(EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.rec_count)))
+		add_child(EndingArt.new(EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.trust_chances())))
 	_layout()
 	get_viewport().size_changed.connect(_layout)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)

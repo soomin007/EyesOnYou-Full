@@ -3728,11 +3728,13 @@ func _trust_dots_case() -> void:
 	var fell: Array = []
 	var rose: Array = []
 	var apart: Array = []
+	var moved: Array = []
 	GameState.start_main_game()
-	for n in 729:                      # 3 의 여섯제곱
+	for n in 729 * 3:                  # 3 의 여섯제곱. 셋째 다음에 장치를 정하지 않는 판, 맡기는 판, 끊는 판
 		GameState.rec_count = 0
 		GameState.followed_count = 0
 		GameState.rival_lure_followed = 0
+		GameState.held = {}
 		var walk: String = ""
 		var was: int = GameState.veil_trust_gauge_dots().count("●")
 		for k in 6:
@@ -3746,10 +3748,19 @@ func _trust_dots_case() -> void:
 				fell.append("%s%d>%d" % [walk, was, now])
 			if way != 0 and now > was:
 				rose.append("%s%d>%d" % [walk, was, now])
-			if k >= 4 and (now >= 3) != (float(GameState.effective_followed()) / float(GameState.rec_count) >= 0.5):
+			if k >= 4 and (now >= 3) != (float(GameState.effective_followed()) / float(GameState.trust_chances()) >= 0.5):
 				apart.append("%s%d칸" % [walk, now])
 			was = now
+			if k == 2 and n >= 729:
+				var kept: bool = n < 1458
+				GameState.hold(["gun", "train"], 1 if kept else 2)
+				walk += "맡김 " if kept else "끊음 "
+				now = GameState.veil_trust_gauge_dots().count("●")
+				if now < was if kept else now > was:
+					moved.append("%s%d>%d" % [walk, was, now])
+				was = now
 	_check("추천을 무시하거나 라이벌을 따르면 신뢰 눈금이 늘지 않는다", rose.is_empty(), "%d번 %s" % [rose.size(), ", ".join(rose.slice(0, 5))])
+	_check("장치를 맡기면 신뢰 눈금이 줄지 않고, 끊으면 늘지 않는다", moved.is_empty(), "%d번 %s" % [moved.size(), ", ".join(moved.slice(0, 5))])
 	_check("추천을 따르면 신뢰 눈금이 줄지 않는다", fell.is_empty(), "%d번 %s" % [fell.size(), ", ".join(fell.slice(0, 5))])
 	_check("다섯 번 넘게 고른 뒤에는 세 칸 이상이면 결말이 보는 절반을 넘는다", apart.is_empty(), "%d번 %s" % [apart.size(), ", ".join(apart.slice(0, 5))])
 	GameState.start_main_game()

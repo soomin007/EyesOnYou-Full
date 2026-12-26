@@ -520,7 +520,7 @@ func _play_final_epilogue() -> void:
 	# 엔딩별 에필로그 · ENDING 씬과 같은 입력으로 resolve해 동일 id의 에필로그를 고른다.
 	# effective_followed = 엔딩 화면과 같은 분자(감사 A-5 · 유인 감점 반영). followed_count를
 	# 그대로 쓰면 에필로그 hi/lo와 직후 엔딩 화면 판정이 서로 모순될 수 있다.
-	var eid: String = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.rec_count)
+	var eid: String = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.trust_chances())
 	var lines: Array = EndingResolver.get_epilogue_lines(eid)
 	for ln in lines:
 		label.text = TextUtil.keep_all(UiKit.fold(str(ln), UiKit.HEAD, minf(900.0, host.get_viewport().get_visible_rect().size.x - 160.0)))

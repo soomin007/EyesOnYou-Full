@@ -210,7 +210,10 @@ var held: Dictionary = {}
 func hold(devices: Array, how: int) -> void:
 	held = held.duplicate()              # 막 시작 때 담아 둔 사본(act_checkpoint)까지 바뀌지 않게 새로 만든다
 	for d in devices:
-		held[str(d)] = how
+		if how == 0:
+			held.erase(str(d))           # 아직 정하지 않은 것으로 되돌린다(하역장에서 다시 할 때)
+		else:
+			held[str(d)] = how
 
 # 방 하나가 통째로 한 장면인 곳(StageHall, scripts/cut/CutLine.gd)에서 쓰러졌을 때 다시 설 자리. 0 이면 보통 방이라 막의 첫 스테이지로 돌아간다.
 # 저장하지 않는다. 게임을 껐다가 이어 하면 그 스테이지의 첫 방부터다.
@@ -794,8 +797,13 @@ func veil_tone_color() -> Color:
 # 엔딩 신뢰 축 분자 · 추천 수용에 라이벌 유인 가중치를 얹은 유효 수용 횟수(사용자 승인 2026-08-14).
 # 가짜 목소리(? 추천)를 따라간 선택은 "안 따름"(분모만 참)에 더해 한 번 더 깎인다 · 막4 두 목소리
 # 선택이 보통 선택보다 두 배로 무겁다. 게이지와 엔딩 판정이 같은 값을 봐야 하므로 여기가 단일 소스.
+# 시설의 장치를 맡긴 결정도 여기에 실린다(2026-12-26). 맡긴 장치 하나는 추천을 한 번 따른 것과, 끊은 장치 하나는 한 번 무시한 것과 무게가 같다.
 func effective_followed() -> int:
-	return maxi(0, followed_count - rival_lure_followed)
+	return maxi(0, followed_count - rival_lure_followed + held.values().count(1))
+
+# 엔딩 신뢰 축 분모 · 추천을 받은 횟수에, 맡길지 끊을지를 정한 장치의 수를 더한 것.
+func trust_chances() -> int:
+	return rec_count + held.size()
 
 # 신뢰 게이지 5점 문자열 · HUD/루트맵/레벨업/엔딩 공용(드리프트 방지).
 # 2026-08-14 통일: 게이지 = 엔딩 신뢰 축과 같은 지표(유효 수용률). 이전엔 어투 trust(고비 공유로도
@@ -804,8 +812,8 @@ func effective_followed() -> int:
 # 3칸 이상(50%+) = 유대(hi) 결말. trust_score는 대사 톤 전용 내부 값.
 func veil_trust_gauge_dots() -> String:
 	var filled: int = 0
-	if rec_count > 0:
-		filled = int(round(5.0 * float(effective_followed()) / float(rec_count)))
+	if trust_chances() > 0:
+		filled = int(round(5.0 * float(effective_followed()) / float(trust_chances())))
 		# 소표본 착시 방지(2026-08-21 사용자 "새 게임인데 게이지가 꽉 참"): 비율만 보면 첫 추천
 		# 하나만 따라도 1/1=100%로 5칸이 다 찬다. 그래서 칸은 추천을 따른 횟수보다 많이 차지 않는다.
 		# 고른 횟수(rec_count)로 막으면, 추천을 무시해도 상한이 한 칸 올라가 눈금이 도로 늘었다(2026-12-24).

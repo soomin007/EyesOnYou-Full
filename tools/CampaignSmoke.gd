@@ -121,7 +121,7 @@ func _physics_process(_delta: float) -> void:
 				if bool(sc.get("sequence_complete")):
 					return
 			if _name(sc) == "ending" and _ending == "":
-				_ending = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.rec_count)
+				_ending = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.trust_chances())
 			_push_on()
 
 func _name(sc: Node) -> String:

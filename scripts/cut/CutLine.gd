@@ -48,6 +48,7 @@ const FACE_X: float = 330.0              # 화면의 오른쪽 끝에서 여기�
 const CHASE: float = 170.0               # 달아나는 보랏빛이 화면 가운데보다 이만큼 앞서 간다. 오른쪽 위에 있는 VEIL 의 얼굴과 겹치지 않는다
 
 enum { LOOK, CALLED, RODE, HELD, FREE, SMASHED, IN, KEPT, LEFT }
+const BOTH: Array = ["gun", "train"]     # 이 막의 끝에서 맡기거나 끊는 장치
 
 # VEIL 의 말 [합쇼체, 해요체, 초]. 앞의 다섯은 길을 모를 때 거드는 말이라, 스스로 알아낸 사람은 듣지 않는다. 한 번 들으면 다음 판에서도 하지 않는다.
 const LINES: Dictionary = {
@@ -103,6 +104,7 @@ var _asked: Dictionary = {}              # 이 방에서 이미 맡긴 말
 
 # 처음부터 서 있는 적은 방 자료에 있다. 다시 하는 자리보다 앞의 적은 세우지 않는다.
 func place() -> bool:
+	GameState.hold(BOTH, 0)                      # 하역장에서 쓰러져 다시 왔으면 처음부터 다시 고른다
 	GameState.hall_place = maxi(GameState.hall_place, 1)
 	var at: int = GameState.hall_place
 	var foes_in: Dictionary = host._map_data.get("enemies", {})
@@ -460,6 +462,7 @@ func _offer(p: Player) -> void:
 
 func _keep() -> void:
 	part = KEPT
+	GameState.hold(BOTH, 1)                      # 신뢰 눈금이 이 자리에서 움직인다
 	_surge = RELAY.x
 	relay.out.rush = 1.0
 	SfxPlayer.play("station_wake")
@@ -477,6 +480,7 @@ func _on_relay_cut() -> void:
 	on_cut(relay.box, relay.out)
 	relay.into.snap(signf(RELAY.x - agent().global_position.x))
 	part = LEFT
+	GameState.hold(BOTH, 2)
 	_after = 0.0
 	_surge = INF
 	gun.sleep()
@@ -549,7 +553,8 @@ func run_out(delta: float) -> void:
 
 # 요원이 출구에 닿았다. 접속함을 두고 왔으면 포탑과 열차는 이제부터 VEIL 의 것이다.
 func finish() -> bool:
-	GameState.hold(["gun", "train"], 2 if part == LEFT else 1)
+	GameState.hold(BOTH, 2 if part == LEFT else 1)
+	GameState.trust_score = maxi(0, GameState.trust_score + (-2 if part == LEFT else 2))      # VEIL 의 말투. 추천을 한 번 따른 것과 같은 크기이다
 	return false
 
 func last_words() -> bool:
