@@ -4425,12 +4425,12 @@ msgstr "Lá na estação, entrou um ruído na minha linha. Se você ouviu uma vo
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
 #: VeilDialogue.gd:247
-msgid "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌습니다. 계속 가십시오."
+msgid "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 나타났다가 사라졌습니다. 계속 가십시오."
 msgstr "O sinal que tomou o trem na estação apareceu à frente por um instante e sumiu. Prossiga."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
 #: VeilDialogue.gd:247
-msgid "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 잡혔다가 사라졌어요. 계속 가세요."
+msgid "역에서 열차를 붙잡았던 신호가 앞쪽에 잠깐 나타났다가 사라졌어요. 계속 가세요."
 msgstr "Aquele sinal que tomou o trem na estação apareceu um instante lá na frente e sumiu. Pode seguir."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
