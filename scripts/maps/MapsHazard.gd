@@ -15,6 +15,8 @@ static func _testing_grounds() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(2240, 290), "wake": 1680.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
 			# 실험 베이 칸막이/관측 발판.
 			{"pos": Vector2(560, 470),  "w": 200.0},
@@ -158,6 +160,8 @@ static func _gauntlet_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link"],
+		"held": [{"what": "gun", "at": Vector2(2300, 290), "wake": 1720.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(560, 460),  "w": 200.0},
