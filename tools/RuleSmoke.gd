@@ -3360,9 +3360,10 @@ func _cable_steam_case() -> void:
 	var whole: int = guard.hp
 	for i in 230:
 		await _ticks(1)
-		hurt = hurt or guard.dead or guard.hp < whole
-	_check("옛 VEIL의 증기는 제 경비도 데게 하고, 그것은 요원의 몫이 아니다", hurt and GameState.score == score, "체력 %d/%d" % [guard.hp, whole])
-	guard.queue_free()
+		hurt = hurt or not is_instance_valid(guard) or guard.dead or guard.hp < whole
+	_check("옛 VEIL의 증기는 제 경비도 데게 하고, 그것은 요원의 몫이 아니다", hurt and GameState.score == score, "다침 %s, 점수 %d에서 %d" % [hurt, score, GameState.score])
+	if is_instance_valid(guard):
+		guard.queue_free()
 	var three: Array = [room.put("patrol", Vector2(1000.0, 599.0), {"face": -1, "post": true}), room.put("patrol", Vector2(1100.0, 599.0), {"face": -1, "post": true}), room.put("shield", Vector2(1060.0, 599.0), {"face": -1})]
 	await _ticks(3)
 	var shield: Enemy = three[2]

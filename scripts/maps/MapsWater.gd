@@ -173,7 +173,7 @@ static func _sewers_junction() -> Dictionary:
 static func _cooling() -> Dictionary:
 	return {"segments": [_cooling_intake(), _cooling_core(), _cooling_exhaust()]}
 
-# 방1 · 흡기 회랑. 증기 셋을 접속함 하나가 거느린다. 케이블을 끊으면 증기가 우리 편이 된다는 것을 여기서 배운다.
+# 방1, 흡기 회랑. 증기 셋을 접속함 하나가 거느린다. 케이블을 끊으면 증기가 우리 편이 된다는 것을 여기서 배운다.
 # 앞의 반은 증기가 일하고, 뒤의 반은 막 1 의 끝에서 맡긴 포탑이 돕는다. 두 장치가 한 싸움에 겹치지 않는다.
 static func _cooling_intake() -> Dictionary:
 	return {
@@ -223,7 +223,7 @@ static func _cooling_intake() -> Dictionary:
 		"no_spike_fallback": true,   # 증기 리듬이 시그니처 · 가시 소음 금지
 	}
 
-# 방2 · 열교환 홀. 접속함 둘이 증기 아홉을 나누어 거느린다. 이어받은 김을 타면 교환기 위의 점검 통로로 올라, 아래층의 싸움을 건너뛰고 구슬과 회복 조각을 얻는다.
+# 방2, 열교환 홀. 접속함 둘이 증기 아홉을 나누어 거느린다. 이어받은 김을 타면 교환기 위의 점검 통로로 올라, 아래층의 싸움을 건너뛰고 구슬과 회복 조각을 얻는다.
 # 위층은 모두 윗면이 168이다. 가장 높은 아래층 발판(레버가 있는 368)에서도 200이라 두 번 뛰어서는 닿지 않는다.
 static func _cooling_core() -> Dictionary:
 	return {
@@ -290,7 +290,7 @@ static func _cooling_core() -> Dictionary:
 		"ambushes": [{"x": 3900.0, "enemies": {"bomber": [Vector2(4360, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1250, 140.0), Vector2(1950, 430.0), Vector2(2640, 140.0), Vector2(3850, 410.0)],
-			# 알코브(2120,180) · 흡인 반경 축소(직접 도달 필요). XP 3.
+			# 알코브(2120,180), 흡인 반경 축소(직접 도달 필요). XP 3.
 			"gate_orbs":  [Vector2(2095, 148.0), Vector2(2120, 148.0), Vector2(2145, 148.0)],
 			"hp_pickups": [Vector2(1900, 140.0), Vector2(2655, 410.0)],   # 위층 통로의 가운데, 발판 위 경비의 등 뒤
 		},
@@ -298,7 +298,7 @@ static func _cooling_core() -> Dictionary:
 		"no_spike_fallback": true,   # 증기와 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 	}
 
-# 방3 · 배기 스택. 배기 밸브 레버(상단 배관)를 당겨야 격벽이 열린다(mid_gate lever = 펌프장 ⓐ 재사용). 접속함 하나가 방의 증기를 모두 거느린다.
+# 방3, 배기 스택. 배기 밸브 레버(상단 배관)를 당겨야 격벽이 열린다(mid_gate lever, 펌프장과 같은 것). 접속함 하나가 방의 증기를 모두 거느린다.
 # 접속함은 빛이 떨어지는 스택의 가운데에, 레버는 1080px 떨어진 밸브실에 있어 한 화면에 함께 오래 보이지 않는다. 앞에서 이어받아 두면 문 앞의 싸움을 증기가 돕는다.
 static func _cooling_exhaust() -> Dictionary:
 	return {
@@ -512,7 +512,7 @@ static func _condenser_inlet() -> Dictionary:
 		"spikes": [],
 	}
 
-# 방2 · 응축기 홀. 접속함 둘이 관 여섯을 셋씩 거느린다. 앞의 것은 땅에서, 뒤의 것은 매달린 발판(2040,460)에 올라서면 총구와 나란하다.
+# 방2, 응축기 홀. 접속함 둘이 관 여섯을 셋씩 거느린다. 앞의 것은 땅에서, 뒤의 것은 매달린 발판(2040,460)에 올라서면 총구와 나란하다.
 static func _condenser_hall() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -572,7 +572,7 @@ static func _condenser_hall() -> Dictionary:
 		"spikes": [],
 	}
 
-# 방3 · 집수조(절정). 접속함 하나가 방의 관을 모두 거느린다. 파이프 위의 저격수가 겨누면 VEIL 이 그 사이에 물을 쏟아 김으로 가리고,
+# 방3, 집수조(절정). 접속함 하나가 방의 관을 모두 거느린다. 파이프 위의 저격수가 겨누면 VEIL 이 그 사이에 물을 쏟아 김으로 가리고,
 # 레버가 여는 문 앞에서는 관 밑으로 들어온 적이 물을 맞는다. 접속함과 레버는 1370px 떨어져 있다.
 static func _condenser_basin() -> Dictionary:
 	return {
