@@ -47,6 +47,10 @@ func _greet(_end: Node2D) -> void:
 func _work(_delta: float) -> void:
 	pass
 
+# 케이블이 이 끝에 물리는 x.
+func _tap(end: Node2D) -> float:
+	return end.global_position.x
+
 # ─── 세우기 ───
 
 # 끝들을 케이블로 잇는다. run_y 는 케이블이 지나는 높이, tip_y 는 맨 끝에서 장치로 꽂히는 높이, turn_y 는 접속함 쪽에서 마지막으로 붙들린 높이, apart 는 거기에서 접속함의 가운데까지 떨어진 거리다.
@@ -68,13 +72,13 @@ func _wire(at: Vector2, run_y: float, tip_y: float, turn_y: float, apart: float,
 				mine.append(i)
 		if mine.is_empty():
 			continue
-		mine.sort_custom(func(a: int, b: int) -> bool: return absf(_ends[a].global_position.x - at.x) > absf(_ends[b].global_position.x - at.x))
-		var pts: Array = [] if is_equal_approx(tip_y, run_y) else [Vector2(_ends[mine[0]].global_position.x, tip_y)]
+		mine.sort_custom(func(a: int, b: int) -> bool: return absf(_tap(_ends[a]) - at.x) > absf(_tap(_ends[b]) - at.x))
+		var pts: Array = [] if is_equal_approx(tip_y, run_y) else [Vector2(_tap(_ends[mine[0]]), tip_y)]
 		var lead: int = pts.size()
 		var grips: Array = []
 		for i in mine:
 			grips.append(pts.size())
-			pts.append(Vector2(_ends[i].global_position.x, run_y))
+			pts.append(Vector2(_tap(_ends[i]), run_y))
 		pts.append_array([Vector2(at.x + apart * side, run_y), Vector2(at.x + apart * side, turn_y), Vector2(at.x + 9.0 * side, at.y - CutBox.SIZE.y * 0.5)])
 		box.plugs.append(9.0 * side)
 		var c: CutCable = CutCable.of(pts, pts.size() - 2)

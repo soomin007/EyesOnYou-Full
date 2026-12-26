@@ -191,6 +191,25 @@ static func _check_boxes(layout: Dictionary) -> Array:
 				led.append(key)
 				if not layout.get(pair[1], []).any(func(g: Dictionary) -> bool: return absf(float(g.get("x", 0.0)) - float(x)) < 2.0):
 					bad.append("%s이 거느리는 %s 이 방에 없다" % [name, key])
+		var arcs: Array = layout.get("arc_zones", [])
+		for z in one.get("zones", []):
+			var key: String = "전기 구역 %s" % str(z)
+			if led.has(key):
+				bad.append("%s의 %s 을 다른 접속함도 거느린다" % [name, key])
+			led.append(key)
+			if z is Dictionary:
+				var from: float = float(z["x"]) - float(z["w"]) * 0.5
+				var to: float = from + float(z["w"])
+				if _footing(layout, Vector2(float(z["x"]), float(z.get("y", 600.0)))).is_empty() or from < 0.0 or to > world.x:
+					bad.append("%s의 %s 에 바닥이 없다" % [name, key])
+				if arcs.any(func(g: Dictionary) -> bool: return from < float(g["x2"]) and to > float(g["x1"])):
+					bad.append("%s의 %s 이 방의 전기 구역과 겹친다" % [name, key])
+			elif int(z) >= arcs.size():
+				bad.append("%s이 거느리는 %s 이 방에 없다" % [name, key])
+		for l: Array in one.get("legs", []):
+			var decks: Array = layout.get("platforms", []).filter(func(g: Dictionary) -> bool: return (g["pos"] as Vector2).is_equal_approx(l[2]))
+			if int(l[0]) >= (one.get("zones", []) as Array).size() or decks.is_empty() or absf(float(l[1]) - (l[2] as Vector2).x) > float(decks[0].get("w", 220.0)) * 0.5:
+				bad.append("%s의 쇠 받침(%d)이 발판에 닿지 않는다" % [name, int(l[1])])
 		for c: Array in one.get("crowd", []):
 			var foot: Vector2 = c[1]
 			var under: Dictionary = _footing(layout, foot)

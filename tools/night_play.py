@@ -214,6 +214,7 @@ ROOMS: dict[str, dict] = {
             "쓰러지면 내린 차단기 앞에 다시 서고, 내리기 전에 쓰러뜨린 적은 다시 서지 않는다": "cut 0 5; until night 3; wait 1; slay 1; slay 4; fall; wait 2; expect level -1 438 0; expect hearts 3 0; expect open 0; expect dead 0 0; expect dead 5 0; expect not dead 1 0; expect not dead 4 0",
             "아무도 쓰러뜨리지 않고 차단기를 내렸으면 넷이 살피러 오고, 쓰러졌다가 다시 서면 차단기 왼쪽은 비어 있다": "cut; until night 3; until mood 0 SEEKING 1; until mood 1 SEEKING 1; until mood 3 SEEKING 2; fall; wait 2; expect dead 0 0; expect dead 5 0; expect not dead 1 0; expect not dead 2 0; expect not dead 3 0; expect not dead 4 0",
             "불이 꺼지는 사이에 쓰러져도 내린 차단기 앞에 다시 선다": "cut 0 5; wait 0.4; fall; until night 3; wait 2; expect level -1 438 0; expect hearts 2 0; expect open 0; expect not dead 1 0",
+            "케이블을 끊어 두었으면 차단기를 살피러 오던 경비가 하늘빛 전기를 밟고 굳어 서고, 저절로 쓰러지지는 않는다": "hp 9; put 400 600; face r; tap attack; wait 0.5; tap attack; wait 0.5; tap attack; wait 4; cut; until night 3; until reels 3 13; expect alive 3 3 0; expect not raised 1 0; wait 5; expect alive 3 3 0",
             "문 앞의 셋은 자리를 지키다가 총소리를 듣고 줄지어 나온다": "cut 0 1 2 3 5; until night 3; put 1860 600; face r; wait 3; expect mood 6 UNAWARE 0; tap attack; go 1440; until before 6 2000 9; expect before 7 2100 0; expect before 8 2150 0; expect not raised 1 0; expect hearts 3 0",
         },
         "falls": (0.0, 1.5),

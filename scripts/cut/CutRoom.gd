@@ -31,6 +31,9 @@ extends CutStage
 #   vents  거느린 분출구의 x 들. "steam_vents" 에 있는 자리여야 한다. 왼쪽부터 번갈아 두 패로 나뉘어 뿜는다
 # 천장의 뜨거운 물(drip)도 같다. 케이블은 천장의 관들 위를 지난다.
 #   drips  거느린 관의 x 들. "drips" 에 있는 자리여야 한다
+# 바닥의 전기(spark)도 땅에 세운 기둥과 바닥판의 앞면을 지나는 케이블을 쓴다. 전극이 없는 방이면 "devices" 에 "hazard" 도 적는다
+#   zones  거느린 구역들. 수이면 "arc_zones" 의 몇 번째인가이고, {"x", "w"} 이면 가운데와 너비를 적은 그 자리에 전극부터 세운다(다시 굽지 않는다)
+#   legs   구역에서 발판으로 올라가는 쇠 받침 [[zones 의 몇 번째, 받침의 x, 발판의 "pos"], …]. 이어받은 전기는 이것을 타고 발판 위의 적도 친다
 #
 # "held" 의 한 항목. 앞선 막의 끝에서 VEIL 에게 맡겼는지 끊었는지(GameState.held)에 따라 달라지는 장치이다. 접속함이 없다.
 #   what   장치의 종류. GameState.held 의 열쇠와 같다
@@ -42,7 +45,7 @@ extends CutStage
 # 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음 셋은 있으면 쓴다.
 #   covers(적) 이어받으면 이 장치가 맡을 적인가, keeps_word() won 의 말을 지킬 수 있는가, cue() 지금 hint 를 꺼내도 되는가. 거짓이면 기다린다
 
-static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip}
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "spark": CutSpark}
 
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 지하철역에서 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 const HELD_SAY: Dictionary = {
