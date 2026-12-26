@@ -4302,14 +4302,17 @@ func _route_mix_case() -> void:
 	_check("막 1의 둘째에는 곁길 셋이 나오고, 셋째는 누구에게나 폐쇄 지하철이다", train.is_empty(), str(train.slice(0, 6)))
 	_check("막 2의 세 스테이지에서 증기와 전기와 화물 추를 하나씩 만난다", gear.is_empty(), str(gear.slice(0, 6)))
 	# 카드는 거기에서 빼앗을 장치를 적는다. 방에 놓인 접속함과 다르면 거짓말이 된다. 응축기 구역의 뜨거운 물은 카드에서 증기로 친다.
+	# 격리 병동에서 끊는 것은 등이지만 카드에서는 전기로 친다(act2_spine 2절, "어두운 방에서는 전기가 곧 등이다"). 등을 조명이라고 적는 막 1의 방과 갈리므로 그 방 하나만 따로 적는다.
 	var kin: Dictionary = {"drip": "steam"}
+	var kin_here: Dictionary = {"route_ward": {"lamps": "spark"}}
 	var lied: Array = []
 	for q in RouteData.ALL_ROUTES:
 		var rid: String = str((q as Dictionary)["id"])
 		var kinds: Array = []
+		var as_card: Dictionary = kin.merged(kin_here.get(rid, {}))
 		for seg in MapData.segment_count(rid):
 			var here: Dictionary = MapData.room(rid, seg)
-			kinds.append_array((here.get("boxes", []) as Array).map(func(b: Dictionary) -> String: return str(kin.get(b["what"], b["what"]))))
+			kinds.append_array((here.get("boxes", []) as Array).map(func(b: Dictionary) -> String: return str(as_card.get(b["what"], b["what"]))))
 			if str(here.get("hall", "")).ends_with("CutLine.gd"):
 				kinds.append("train")
 		var told: String = RouteData.device_label(q)
