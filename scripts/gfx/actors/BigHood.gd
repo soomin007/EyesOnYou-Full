@@ -33,6 +33,8 @@ const TORN: Dictionary = {
 }
 # 천장으로 오르는 굵은 다발. [정수리에서 비켜난 x, z, 천장에서 비켜난 x, 반너비, 뻗어 나온 길이]
 const TRESS: Array[Array] = [[-15.0, -18.0, -70.0, 14.0, 60.0], [14.0, -20.0, 78.0, 13.0, 64.0], [0.0, -4.0, 0.0, 30.0, 74.0]]
+const DANGLE: Array[float] = [146.0, 128.0, 166.0, 176.0, 150.0, 200.0]      # 끊어진 줄이 천장에서 늘어진 길이. 앞의 셋이 굵은 다발이고 뒤의 셋이 가는 케이블이다
+const TIED: Array[int] = [0, 1, 2, 2, 1, 0]      # 줄마다 함께 끊어지는 다발. 가는 케이블도 가까운 다발과 함께 뽑힌다
 const CORD_WAY: Array[float] = [-34.0, 30.0, -86.0]      # 천을 뚫고 꽂힌 케이블이 천장에서 옆으로 비켜난 거리
 
 const DEAD: float = 0.12                    # 꺼진 눈의 밝기
@@ -80,6 +82,11 @@ var _pull: float = 0.0                      # 장치를 잡아챈 힘이 눈에 
 var _seen_at := Vector3.ZERO
 var _moving := Vector2.ZERO
 var _dice := RandomNumberGenerator.new()
+var _roots: Array[Vector3] = []             # 줄이 꽂힌 자리. 머리의 한가운데에서 잰다
+var _ends: Array[Vector3] = []              # 끊어진 끝이 있는 자리(방의 px)와 빠르기
+var _ends_v: Array[Vector3] = []
+var _hung: Array[float] = []                # 끊어진 뒤로 흐른 시간. 음수면 꽂혀 있다
+var _snapped: int = 0
 
 static func able() -> bool:
 	return RoomPages.now(SHEET) != null
@@ -111,6 +118,14 @@ func _build() -> void:
 	body = _show(_mesh, "Body", REST_Z)
 	for i in MANY:
 		flaps.append(Flap.new())
+	for e: Array in TRESS:
+		_roots.append(Vector3(float(e[0]), -84.0, float(e[1])))
+	for e: Array in page.plan["plug"]:
+		_roots.append(Vector3(float(e[0]), float(e[1]), float(e[2])))
+	for i in _roots.size():
+		_ends.append(Vector3.ZERO)
+		_ends_v.append(Vector3.ZERO)
+		_hung.append(-1.0)
 	var pins := PackedVector3Array()
 	for i in MANY:
 		pins.append(PINS[HOST[i]])
@@ -201,6 +216,9 @@ func _turn_to(dt: float) -> void:
 		elif act == FinalHead.Act.SHAKE:
 			_kick(0.5)
 		_act = act
+	if head.snapped > _snapped:                         # 매단 다발이 끊길 때마다 천이 출렁인다
+		_kick(0.35 + 0.15 * float(head.snapped))
+	_snapped = head.snapped
 	var want: Vector2 = _aim() if bare == null else bare.face
 	if act == FinalHead.Act.DOWN or act == FinalHead.Act.FALL:
 		want = Vector2(want.x * 0.45, 0.10)
@@ -212,7 +230,7 @@ func _turn_to(dt: float) -> void:
 	face_v = Vector2(x.y, y.y)
 	gaze = gaze.lerp(Vector2(want.x / TURN.x, want.y / TURN.y), 1.0 - exp(-16.0 * dt))
 	# 발판에 놓였을 때는 맞는 몸과 겉이 같아야 하므로 거의 기울지 않는다
-	roll = _spring(roll, head.lean * (0.30 if act == FinalHead.Act.DOWN else 1.0), 9.0, 0.8, dt)
+	roll = _spring(roll, head.lean * (0.30 if act == FinalHead.Act.DOWN else 1.0), 26.0 if act == FinalHead.Act.SHAKE else 9.0, 0.8, dt)
 	squash = _spring(squash, 0.030 if act == FinalHead.Act.DOWN else 0.0, 17.0, 0.34, dt)
 
 # 폭을 흔든다. much 가 1 이면 세게 떨어졌을 때다
@@ -300,6 +318,7 @@ func _wear(at: Vector3, dt: float) -> void:
 	if bare != null:
 		body.z_index = 2
 	mat.set_shader_parameter("cut", smoothstep(0.0, 0.45, shedding))
+	_dangle(at, dt)
 	var turns := PackedVector4Array()
 	var slides := PackedVector4Array()
 	for i in MANY:
@@ -310,6 +329,43 @@ func _wear(at: Vector3, dt: float) -> void:
 	mat.set_shader_parameter("slid", slides)
 	_light(at, dt)
 	mat.set_shader_parameter("clock", clock)
+
+# 끊어진 줄은 위로 튀어 오른 다음 천장에 매달려 흔들린다. 머리가 다시 올라가기 전에는 내려와서 제자리에 꽂힌다(FinalHead.hook).
+func _dangle(at: Vector3, dt: float) -> void:
+	var out_ := PackedVector4Array()
+	var front := Vector3.ONE
+	for i in _roots.size():
+		var aside: float = float(TRESS[i][2]) if i < TRESS.size() else CORD_WAY[i - TRESS.size()]
+		if bare != null or not head.torn[TIED[i]]:
+			_hung[i] = -1.0
+			out_.append(Vector4.ZERO)
+			continue
+		if _hung[i] < 0.0:
+			_hung[i] = 0.0
+			_ends[i] = at + _faced(_roots[i])
+			_ends_v[i] = Vector3(aside * 2.0 + 110.0 * float(head.side), -560.0, -240.0)
+		_hung[i] += dt
+		var rest: Vector3 = ROOF + Vector3(aside + 5.0 * sin(clock * (0.9 + 0.13 * float(i)) + float(i)), DANGLE[i], 12.0)
+		var left: float = dt
+		while left > 0.0001:
+			var h: float = minf(left, 0.008)
+			var d: Vector3 = rest - _ends[i]
+			_ends_v[i] += (Vector3(d.x * 30.0, d.y * 150.0, d.z * 30.0) - Vector3(_ends_v[i].x * 1.6, _ends_v[i].y * 7.0, _ends_v[i].z * 3.0)) * h
+			_ends[i] += _ends_v[i] * h
+			left -= h
+		var u: float = clampf((head.hook - 0.04 * float(TIED[i])) / FinalHead.HOOK_FLY, 0.0, 1.0)
+		var q: Vector3 = _ends[i] - at
+		out_.append(Vector4(q.x, q.y, q.z, 1.0 - u * u))
+		if i >= TRESS.size() and _hung[i] > 0.10 and u < 0.8:      # 튀어 오른 끝이 두건의 위로 벗어나면 그 뒤로 넘어간다
+			front[i - TRESS.size()] = 0.0
+	mat.set_shader_parameter("hang", out_)
+	mat.set_shader_parameter("front", front)
+
+# 고개를 돌리고 기울인 다음의 자리. 셰이더의 rolled(turned()) 와 같다
+func _faced(p: Vector3) -> Vector3:
+	var q := Vector3(cos(face.x) * p.x + sin(face.x) * p.z, p.y, cos(face.x) * p.z - sin(face.x) * p.x)
+	q = Vector3(q.x, cos(face.y) * q.y + sin(face.y) * q.z, cos(face.y) * q.z - sin(face.y) * q.y)
+	return Vector3(cos(roll.x) * q.x - sin(roll.x) * q.y, sin(roll.x) * q.x + cos(roll.x) * q.y, q.z)
 
 func _light(at: Vector3, dt: float) -> void:
 	var act: int = head.act
@@ -415,11 +471,15 @@ class Pile:
 				_lay_out("p%d" % i, at_["p%d" % i], CLOTH, i, -34.0)
 				_flag(from, 2.0)
 			_lay_out("p%d" % i, at_["p%d" % i], CLOTH, i)
+		_cords(4)
+		return _bake()
+
+	# 천을 뚫고 꽂힌 가는 케이블 셋. from 은 줄의 번호다. 끊어진 뒤에는 머리의 뒤(ropes)에 그린 것이 보인다
+	func _cords(from: int) -> void:
 		var plugs: Array = _suit["plug"]
 		for i in plugs.size():
 			var e: Array = plugs[i]
-			_strand("cord", Vector3(float(e[0]), float(e[1]), float(e[2])), Vector3(float(e[3]), float(e[4]), float(e[5])), 7.0, 46.0, CORD_WAY[i], 3, SIDE_L if float(e[0]) < 0.0 else SIDE_R)
-		return _bake()
+			_strand("cord", Vector3(float(e[0]), float(e[1]), float(e[2])), Vector3(float(e[3]), float(e[4]), float(e[5])), 7.0, 46.0 + 1000.0 * float(from + i), CORD_WAY[i], 3, SIDE_L if float(e[0]) < 0.0 else SIDE_R)
 
 	func _flag(from: int, what: float) -> void:
 		for q in range(from, _v.size()):
@@ -547,10 +607,13 @@ class Pile:
 				var q: int = from + j * (cols + 1) + i
 				_quad(q, q + 1, q + cols + 1, q + cols + 2)
 
-	# 천장으로 오르는 다발들
+	# 천장으로 오르는 다발들. 머리의 뒤에 그린다
 	func ropes() -> ArrayMesh:
-		for e: Array in TRESS:
-			_strand("tress", Vector3(float(e[0]), -84.0, float(e[1])), Vector3(float(e[2]) * 0.004, -1.0, 0.0).normalized(), float(e[3]), float(e[4]), float(e[2]), 2, SIDE_L if float(e[0]) < 0.0 else SIDE_R)
+		_cords(7)
+		for i in TRESS.size():
+			var e: Array = TRESS[i]
+			_strand("tress", Vector3(float(e[0]), -84.0, float(e[1])), Vector3(float(e[2]) * 0.004, -1.0, 0.0).normalized(), float(e[3]), float(e[4]) + 1000.0 * float(i + 1), float(e[2]), 2,
+				SIDE_L if float(e[0]) < 0.0 else SIDE_R)
 		return _bake()
 
 	# 천에 꽂힌 자리에서 천장까지 가는 케이블 한 줄. 구운 토막을 tiles 번 잇댄다

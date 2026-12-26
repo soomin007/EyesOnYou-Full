@@ -117,17 +117,29 @@ func _physics_process(delta: float) -> void:
 func ready_to_go() -> bool:
 	return not stage.track_blocked()
 
+# 플러그를 집자마자 열차가 떠나야 하므로 선로가 다 빌 때까지 내려오지 않는다.
+func open_to(h: FinalHand) -> bool:
+	return super(h) and not stage.track_blocked(h)
+
+# 바닥을 쓸려는 팔은 이 집게가 비키기를 터널에서 기다린다. 열차까지 그 팔을 기다리면 서로 영영 기다리므로, 조금만 기다렸다가 그 팔을 밀고 지나간다.
 func ready_to_bite() -> bool:
-	return not running and not stage.track_blocked(hand)
+	return not running and (not stage.track_blocked(hand) or (hand.t > 1.0 and not stage.weight.low()))
 
 func grab() -> Vector2:
-	return Vector2(640.0 + 190.0 * float(side), FinalStage.FLOOR)
+	return Vector2(640.0 + 236.0 * float(side), FinalStage.FLOOR)
 
-# VEIL 의 열차는 손이 짚은 자리의 반대쪽에서 온다.
-func turn_on_hand(h: FinalHand) -> void:
+func mend_at() -> Vector2:
+	return Vector2(640.0 + 400.0 * float(side), FinalStage.FLOOR - 6.0)
+
+# 열차가 떠난 다음에야 언제 맞을지가 정해진다.
+func carried() -> float:
+	return super() if st == S.STRIKE else 0.0
+
+# VEIL 의 열차는 신호함의 반대쪽 터널에서 온다. 선로에 떨어진 플러그를 집는 동안 방을 가로질러 달려든다.
+func turn_on_hand(_h: FinalHand) -> void:
 	var dir: float = float(side)
 	_send(dir, true)
-	bite = absf(h.global_position.x - 46.0 * dir - front) / RUN
+	bite = absf(mend_at().x - 46.0 * dir - front) / RUN
 
 func land(h: FinalHand) -> void:
 	Fx.spark_shower(stage.host, h.palm(), 2.0)

@@ -116,7 +116,10 @@ func settle(delta: float) -> void:
 	wane(delta)
 
 func grab() -> Vector2:
-	return Vector2(640.0 + 530.0 * float(side), FinalStage.FLOOR)
+	return Vector2(640.0 + 428.0 * float(side), FinalStage.FLOOR)
+
+func mend_at() -> Vector2:
+	return Vector2(640.0 + 522.0 * float(side), FinalStage.FLOOR - 6.0)
 
 func turn_on_hand(_h: FinalHand) -> void:
 	SfxPlayer.play("spike_hit", 4.0, 0.8, "steam_hit")
