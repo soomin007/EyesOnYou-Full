@@ -50,7 +50,7 @@ func _run() -> void:
 #   아직 예전 그림으로 그리는 것. 방을 짓는 그림(Art*, BakedRoom)과 인물의 몸(*Rig)은 장치가 아니므로 세지 않는다
 func _rooms(make: GDScript, job: Dictionary) -> void:
 	await get_tree().process_frame
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var rid: String = str((r as Dictionary).get("id", ""))
 		for seg in MapData.segment_count(rid):
 			var map: Dictionary = MapData.room(rid, seg)

@@ -56,7 +56,7 @@ const ACT_CHECKPOINT_FIELDS: Array = [
 	"rec_count", "followed_count", "aggression_score", "trust_score", "shared_hardship",
 	"score", "rival_lure_shown", "rival_lure_followed",
 	"veilsight_recon_active", "veilsight_recon_next", "recon_note_pending",
-	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards", "held",
+	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards", "held", "taken",
 ]
 var act_checkpoint: Dictionary = {}
 
@@ -197,6 +197,9 @@ var current_route_challenge: bool = false  # 도전 맵 여부 · 고비 판정�
 # 막4 사망이 SENTINEL로 끌려간다(2026-08-29 실사고 · 8/25 A-2 재고정 + lab 예외의 결합).
 var death_restart_in_place: bool = false
 
+# 시설의 장치 다섯. 앞의 둘은 지하철역에서, 뒤의 셋은 지하 승강장에서 맡길지 끊을지를 정한다.
+const DEVICES: Array = ["gun", "train", "steam", "spark", "weight"]
+
 # 시설의 장치를 VEIL 에게 맡겼는가. 장치의 이름(gun 포탑, train 열차) → 1 맡겼다, 2 끊었다. 없으면 아직 정하지 않았다.
 # 막 끝의 접속함(CutRelay)을 지나가면 맡긴 것이고, 쏘아 끊으면 끊은 것이다. 맡긴 장치는 그 뒤의 방에서 처음부터 우리 편이고, 끊은 장치는 아무도 움직이지 못한다.
 var held: Dictionary = {}
@@ -208,6 +211,45 @@ func hold(devices: Array, how: int) -> void:
 			held.erase(str(d))           # 아직 정하지 않은 것으로 되돌린다(하역장에서 다시 할 때)
 		else:
 			held[str(d)] = how
+
+# 이 판에서 VEIL 이 케이블을 끊고 이어받아 본 장치들(방 자료의 "boxes" 에 적힌 what). 막 2의 끝에서 맡길지 고를 것은 이 가운데에서만 나온다.
+var taken: Array = []
+
+func take(device: String) -> void:
+	if device != "" and not taken.has(device):
+		taken = taken + [device]         # 막 시작 때 담아 둔 사본과 섞이지 않게 새로 만든다
+
+# 막 2의 마지막 장소를 나서면 지하 승강장으로 이어지고, 거기에서 열차를 타야 스테이지가 끝난다(scripts/cut/CutDock.gd).
+# 지도에서 고르는 곳이 아니어서, 거기에 서 있는 동안만 current_route_id 를 바꿔 두고 지나온 장소를 여기에 적어 둔다.
+const DOCK: String = "route_dock"
+var dock_from: String = ""
+
+func dock_due() -> bool:
+	return dock_from == "" and not story_mode and not bot_headless and not is_side_trip() \
+		and act_for_stage(current_stage) == 1 and act_for_stage(current_stage + 1) == 2
+
+func enter_dock() -> void:
+	dock_from = current_route_id
+	current_route_id = DOCK
+	current_segment = 0
+
+# 열차를 타고 떠났다. 스테이지의 정산은 지나온 장소의 것이다.
+func leave_dock() -> void:
+	if dock_from != "":
+		current_route_id = dock_from
+
+# 승강장의 접속함에서 정한 것. 1 맡겼다, 2 끊었다, 0 맡길 장치가 없었다.
+func dock_choice() -> int:
+	for d in ["steam", "spark", "weight"]:
+		if held.has(d):
+			return int(held[d])
+	return 0
+
+# 이 방의 문 너머에 이어지는 방 [장소, 몇 번째 방]. 스테이지의 마지막 방이면 빈 배열이다.
+func room_ahead() -> Array:
+	if current_segment + 1 < MapData.segment_count(current_route_id):
+		return [current_route_id, current_segment + 1]
+	return [DOCK, 0] if dock_due() else []
 
 # 방 하나가 통째로 한 장면인 곳(StageHall, scripts/cut/CutLine.gd)에서 쓰러졌을 때 다시 설 자리. 0 이면 보통 방이라 막의 첫 스테이지로 돌아간다.
 # 저장하지 않는다. 게임을 껐다가 이어 하면 그 스테이지의 첫 방부터다.
@@ -582,6 +624,8 @@ func reset() -> void:
 	boss_phase_reached = 0
 	death_restart_in_place = false
 	held = {}
+	taken = []
+	dock_from = ""
 	leave_hall()
 	cards_due = 0
 	core_tunnel_live = false
@@ -661,6 +705,8 @@ func start_main_game() -> void:
 	boss_phase_reached = 0
 	death_restart_in_place = false
 	held = {}
+	taken = []
+	dock_from = ""
 	leave_hall()
 	cards_due = 0
 	core_tunnel_live = false
@@ -693,6 +739,7 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	route_history.append(rid)
 	current_route_id = rid
 	current_segment = 0
+	dock_from = ""
 	leave_hall()
 	current_route_tags = route.get("tags", [])
 	current_route_risk = int(route.get("risk", 1))
@@ -744,7 +791,7 @@ func competence_tier() -> String:
 # 재설계(2026-06-13): trust는 음수가 안 되므로 "거리감"은 낮은 값(broken/cool)으로 표현.
 # 대사 풀 밴드 선택은 veil_register_band() · 취약함 게이트 포함이라 별도.
 func veil_trust_tier() -> String:
-	var t: int = trust_score
+	var t: int = mini(trust_score, 7) if mostly_cut() else trust_score
 	if t >= 12:
 		return "high"
 	if t >= 8:
@@ -757,8 +804,10 @@ func veil_trust_tier() -> String:
 
 # 대사 풀 어투 밴드(COLD/THAW/WARM) · veil_pool_remap.md. WARM은 취약함 게이트(§3.5):
 # trust가 충분해도 "같이 고비를 넘긴 적"이 없으면 THAW에 머문다(무사망 고수=COLD 가능).
+# 장치를 맡긴 것보다 많이 끊은 요원에게는 점수가 쌓여도 끝까지 보고하는 말투를 지킨다. 막 4와 5는 위험한 방이 많아 누구나 점수가 차서,
+# 끊은 판에서도 끝에 가면 살가워졌다(2026-12-27). 결말의 말투도 같은 것으로 갈린다.
 func veil_register_band() -> String:
-	if trust_score >= 8 and shared_hardship >= 1:
+	if trust_score >= 8 and shared_hardship >= 1 and not mostly_cut():
 		return "warm"
 	if trust_score >= 4:
 		return "thaw"
@@ -782,36 +831,26 @@ func veil_tone_color() -> Color:
 # (구 TONE_PREFIXES / veil_tone_prefix 제거 · 2026-06-13. 어투는 신뢰밴드 대사 풀로 운반,
 #  레벨업 추천 앞 lead-in은 VeilDialogue.levelup_leadin. 미사용 dead code였음.)
 
-# 엔딩 신뢰 축 분자 · 추천 수용에 라이벌 유인 가중치를 얹은 유효 수용 횟수(사용자 승인 2026-08-14).
-# 가짜 목소리(? 추천)를 따라간 선택은 "안 따름"(분모만 참)에 더해 한 번 더 깎인다 · 막4 두 목소리
-# 선택이 보통 선택보다 두 배로 무겁다. 게이지와 엔딩 판정이 같은 값을 봐야 하므로 여기가 단일 소스.
-# 시설의 장치를 맡긴 결정도 여기에 실린다(2026-12-26). 맡긴 장치 하나는 추천을 한 번 따른 것과, 끊은 장치 하나는 한 번 무시한 것과 무게가 같다.
-func effective_followed() -> int:
-	return maxi(0, followed_count - rival_lure_followed + held.values().count(1))
+# 장치를 끊은 쪽이 맡긴 쪽보다 많은가. 하나도 정하지 않았으면 아니다.
+func mostly_cut() -> bool:
+	return held.values().count(2) > held.values().count(1)
 
-# 엔딩 신뢰 축 분모 · 추천을 받은 횟수에, 맡길지 끊을지를 정한 장치의 수를 더한 것.
-func trust_chances() -> int:
-	return rec_count + held.size()
+# 시설이 VEIL 의 손에 남는가. 결말을 가르는 두 물음 가운데 하나이다(다른 하나는 드라이브의 처리).
+# 맡긴 장치가 끊은 장치보다 많으면 남는다. 정한 것이 없거나 수가 같으면 추천을 따른 비율이 절반을 넘는지로 가른다.
+# 라이벌의 유인을 따른 것은 따르지 않은 것보다 한 번 더 깎는다(사용자 승인 2026-08-14).
+func facility_kept() -> bool:
+	var kept: int = held.values().count(1)
+	var cut: int = held.values().count(2)
+	if kept != cut:
+		return kept > cut
+	return rec_count > 0 and maxi(0, followed_count - rival_lure_followed) * 2 >= rec_count
 
-# 신뢰 게이지 5점 문자열 · HUD/루트맵/레벨업/엔딩 공용(드리프트 방지).
-# 2026-08-14 통일: 게이지 = 엔딩 신뢰 축과 같은 지표(유효 수용률). 이전엔 어투 trust(고비 공유로도
-# 상승)를 보여줘 "게이지 보고 엔딩을 노렸는데 어긋난다"는 혼동이 있었다(사용자). 추천을 따르면
-# 차고 무시하면 내려가며, 라이벌 유인을 따르면 한 칸 더 꺼진다(감점이 눈에 보이는 피드백).
-# 3칸 이상(50%+) = 유대(hi) 결말. trust_score는 대사 톤 전용 내부 값.
-func veil_trust_gauge_dots() -> String:
-	var filled: int = 0
-	if trust_chances() > 0:
-		filled = int(round(5.0 * float(effective_followed()) / float(trust_chances())))
-		# 소표본 착시 방지(2026-08-21 사용자 "새 게임인데 게이지가 꽉 참"): 비율만 보면 첫 추천
-		# 하나만 따라도 1/1=100%로 5칸이 다 찬다. 그래서 칸은 추천을 따른 횟수보다 많이 차지 않는다.
-		# 고른 횟수(rec_count)로 막으면, 추천을 무시해도 상한이 한 칸 올라가 눈금이 도로 늘었다(2026-12-24).
-		# 엔딩 판정(유효 수용률 50%+)은 비율 그대로라 불변이고,
-		# 종반(rec 5+)엔 상한이 무효라 게이지와 판정이 다시 일치한다.
-		filled = mini(filled, effective_followed())
-	var dots: String = ""
-	for i in 5:
-		dots += "●" if i < filled else "○"
-	return dots
+# 장치 다섯을 어떻게 했는가. 0 아직 정하지 않았다, 1 맡겼다, 2 끊었다. 화면의 눈금(UiMark.devices)이 이 차례로 그린다.
+# 눈금과 결말이 같은 것을 보아야 한다. 어긋나면 눈금을 보고 결말을 노린 사람이 속는다(2026-08-14 사용자 지적).
+# 스토리 모드에는 지하 승강장이 없어 포탑과 열차만 정한다. 채울 수 없는 칸은 그리지 않는다.
+func device_marks(of_run: Dictionary = held) -> Array:
+	var asked: Array = DEVICES.slice(0, 2) if story_mode and is_same(of_run, held) else DEVICES
+	return asked.map(func(k: String) -> int: return int(of_run.get(k, 0)))
 
 func is_high_risk() -> bool:
 	return current_route_risk >= 3
@@ -929,7 +968,8 @@ func register_death() -> void:
 	# 보스전 사망 = 그 자리(보스전 처음)부터 · 14-1과 SENTINEL(lab) 공통(2026-08-23 통일
 	# "보스전만 같은 자리"가 14-1에만 구현돼 lab은 막3 처음으로 끌려갔다 · 7차 갤러리 지적).
 	# 판정은 "죽은 맵"(되감기 전 current_route_id)으로만 · 결과는 플래그로 Death에 전달.
-	death_restart_in_place = hall_place > 0 or current_route_id == "route_core_recovery" or current_route_id == "route_lab"
+	# 드라이브 앞에서 처리만 다시 고른 판은 탈출로만 다시 한다. 막의 처음으로 보내면 이미 이긴 마지막 싸움을 또 해야 한다.
+	death_restart_in_place = hall_place > 0 or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
 	if not death_restart_in_place:
 		current_stage = act_start_stage(act_for_stage(current_stage))
 		rival_phase_reached = 0
@@ -1198,6 +1238,9 @@ func _restore_run_state(cf: ConfigFile, section: String) -> void:
 
 func save_act_snapshot() -> void:
 	PalimpsestStore.save_act_snapshot()
+
+func save_drive_snapshot() -> void:
+	PalimpsestStore.save_drive_snapshot()
 
 func promote_act_snapshots() -> void:
 	PalimpsestStore.promote_act_snapshots()

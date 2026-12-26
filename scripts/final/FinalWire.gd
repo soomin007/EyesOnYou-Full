@@ -5,7 +5,7 @@ extends Node2D
 # 쉬는 동안에는 빛이 없는 검은 줄이다. 정비 팔의 집게가 쥐고 잡아채면 보랏빛이 집게에서 장치로 흐르고, 그동안 플러그를 쏘면 뽑힌다.
 # 뽑힌 플러그는 장치의 발치에 떨어져 눕는다(LYING). 팔이 도로 꽂으려고 집어 드는데(CARRIED), 그때 VEIL 이 이어받은 장치가 팔을 친다.
 # 놓친 케이블은 고리로 감겨 올라가 짧게 매달려 있다가, 보스가 그 장치를 다시 부릴 때 날아와 꽂힌다.
-# 요원이 막 1의 끝에서 끊은 장치(FinalWork.kept)는 다르다. 플러그가 뽑혀도 집게가 케이블을 놓지 않고(HUNG), 그 케이블을 전기가 거슬러 오른다(surge).
+# 요원이 끊기로 한 장치(FinalWork.kept)는 다르다. 플러그가 뽑혀도 집게가 케이블을 놓지 않고(HUNG), 그 케이블을 전기가 거슬러 오른다(surge).
 
 enum St { PLUGGED, HELD, HUNG, LOOSE, REELED, FALLEN, LYING, CARRIED }
 enum Cap { NONE, DARK, LIT, BARE }       # 플러그의 그림. 꺼진 것, 빛이 닿은 것, 뽑혀서 핀이 드러난 것

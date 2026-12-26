@@ -88,7 +88,11 @@ func _ready() -> void:
 	_seat()
 	get_viewport().size_changed.connect(_seat)
 	_skip_allowed = _live and GameState.playthrough_count >= 1
-	if _skip_allowed:
+	if _live:
+		GameState.save_drive_snapshot()
+	if _live and GameState.reentry_act == PalimpsestStore.DRIVE:
+		_do_skip.call_deferred()      # 처리만 다시 고르러 온 사람에게 복도를 또 걷게 하지 않는다
+	elif _skip_allowed:
 		_build_skip()
 
 # 화면 크기에 따라 자리가 달라지는 것. 터치 기기는 장면이 뜬 뒤에 배율이 바뀌므로 그때 다시 부른다.

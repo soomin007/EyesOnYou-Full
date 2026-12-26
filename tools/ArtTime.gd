@@ -14,7 +14,7 @@ func _ready() -> void:
 		_ui()
 		return
 	var rows: Array = []
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var rid: String = str((r as Dictionary).get("id", ""))
 		for seg in MapData.segment_count(rid):
 			if only.size() > 0 and not only.has(rid) and not only.has("%s:%d" % [rid, seg]):

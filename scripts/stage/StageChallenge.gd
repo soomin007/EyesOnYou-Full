@@ -38,6 +38,7 @@ var challenge_pending: bool = false      # 입구 발판 대기 중(맵은 깔�
 var challenge_time_remaining: float = 30.0
 var challenge_failed: bool = false
 var challenge_xp_on_clear: int = 5
+var wired: bool = false                 # VEIL 이 이 방의 장치를 이어받았는가(CutRoom.on_taken). 그 케이블로 얼굴이 돌아온다. 말은 여전히 들리지 않는다
 var challenge_timer: CountPlate = null
 var challenge_dark_layer: CanvasLayer = null
 var challenge_gate_door: StaticBody2D = null
@@ -266,7 +267,7 @@ func cut_off() -> bool:
 
 func _tick_challenge(delta: float) -> void:
 	if challenge_active:
-		VeilFace.lose(1.0 if cut_off() else 0.0)
+		VeilFace.lose(1.0 if cut_off() and not wired else 0.0)
 	if not challenge_active or challenge_failed or host.goal_reached:
 		return
 	_aim_blackout()

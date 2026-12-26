@@ -17,6 +17,7 @@ const PERIOD: float = IDLE_DUR + TELE_DUR + BURST_DUR
 const BAND_H: float = 50.0    # 방전 시 지면 위 위험 대역
 const TIP_Y: float = -29.0    # 절연 포스트 머리 높이
 const WARN: Color = Color(1.0, 0.62, 0.22)
+const LIVE: Color = Color(1.0, 0.78, 0.46)      # 흐르는 전기. 요원을 해치는 전기는 어디서나 주황이고, 하늘빛은 VEIL 이 이어받은 전기(CutArc)에만 쓴다
 
 var half: float = 140.0       # 구간 반폭 · position = 구간 중앙(지면)
 var damage: int = 1
@@ -126,24 +127,24 @@ func _draw() -> void:
 			Fx.shape(self, FxRecipes.K_CORE, Vector2(x, TIP_Y), Vector2.ONE * (3.5 + 3.0 * k), Color(WARN.r, WARN.g, WARN.b, 0.60 + 0.40 * k))
 			Fx.bolt(self, Vector2(x, TIP_Y), Vector2(x + side * (18.0 + 14.0 * k), -4.0), 7.0, Color(1.0, 0.82, 0.55, 0.35 + 0.50 * k), step + (3 if x > 0.0 else 0))
 		return
-	# 방전: 두 머리를 잇는 전기와 바닥을 기는 전기. 위험한 높이(BAND_H)만큼 푸른 기운이 찬다.
+	# 방전: 두 머리를 잇는 전기와 바닥을 기는 전기. 위험한 높이(BAND_H)만큼 달아오른 기운이 찬다.
 	var bt: float = (ct - IDLE_DUR - TELE_DUR) / BURST_DUR
 	var on: float = smoothstep(0.0, 0.05, bt) * (1.0 - 0.80 * smoothstep(0.92, 1.0, bt))
-	var blue: Color = Fx.ARC_BLUE
+	var live: Color = LIVE
 	draw_polygon(PackedVector2Array([Vector2(-half, 0.0), Vector2(-half, -BAND_H), Vector2(half, -BAND_H), Vector2(half, 0.0)]),
-		PackedColorArray([Color(blue.r, blue.g, blue.b, 0.30 * on), Color(blue.r, blue.g, blue.b, 0.07 * on), Color(blue.r, blue.g, blue.b, 0.07 * on), Color(blue.r, blue.g, blue.b, 0.30 * on)]))
+		PackedColorArray([Color(live.r, live.g, live.b, 0.30 * on), Color(live.r, live.g, live.b, 0.07 * on), Color(live.r, live.g, live.b, 0.07 * on), Color(live.r, live.g, live.b, 0.30 * on)]))
 	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, -4.0), Vector2(half * 1.08, 20.0), Color(WARN.r, WARN.g, WARN.b, 0.70 * on))
 	var n: int = maxi(2, int(round(half * 2.0 / 105.0)))
 	var span: float = half * 2.0 / float(n)
 	for i in n:
 		var a := Vector2(-half + span * float(i), -9.0 if i > 0 else TIP_Y)
 		var b := Vector2(-half + span * float(i + 1), -9.0 if i < n - 1 else TIP_Y)
-		Fx.bolt(self, a, b, 13.0, Color(blue.r, blue.g, blue.b, on), step + i * 7)
+		Fx.bolt(self, a, b, 13.0, Color(live.r, live.g, live.b, on), step + i * 7)
 	var m: int = maxi(2, n - 1)
 	var span2: float = half * 2.0 / float(m)
 	for i in m:
 		Fx.bolt(self, Vector2(-half + span2 * float(i), TIP_Y - 4.0 * sin(float(i) * 2.1)), Vector2(-half + span2 * float(i + 1), TIP_Y - 4.0 * sin(float(i + 1) * 2.1)),
-			14.0, Color(blue.r, blue.g, blue.b, 0.72 * on), int(_t * 7.0) + i * 11 + 29)
+			14.0, Color(live.r, live.g, live.b, 0.72 * on), int(_t * 7.0) + i * 11 + 29)
 	for sx in [-half, half]:
-		Fx.shape(self, FxRecipes.K_GLOW, Vector2(float(sx), TIP_Y), Vector2(34.0, 34.0), Color(blue.r, blue.g, blue.b, 0.85 * on))
-		Fx.shape(self, FxRecipes.K_CORE, Vector2(float(sx), TIP_Y), Vector2(8.0, 8.0), Color(blue.r, blue.g, blue.b, on))
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(float(sx), TIP_Y), Vector2(34.0, 34.0), Color(live.r, live.g, live.b, 0.85 * on))
+		Fx.shape(self, FxRecipes.K_CORE, Vector2(float(sx), TIP_Y), Vector2(8.0, 8.0), Color(live.r, live.g, live.b, on))

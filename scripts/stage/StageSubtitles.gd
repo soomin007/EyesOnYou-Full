@@ -26,7 +26,8 @@ const SETTLE: float = 0.7          # 방에 들어서고 이만큼은 둘러볼 
 const EDGE: float = 34.0           # 화면 끝에서 이만큼 안쪽에 들어와야 보이는 것으로 친다
 const KINDS: Dictionary = {        # 말이 가리키는 장치의 이름과 그 장치들이 든 그룹
 	"turret": "bullet_trap", "wire": "laser_tripwire", "steam": "steam_vent", "drip": "condensate_drip", "belt": "conveyor_belt",
-	"jet": "discharge_jet", "arc": "electric_arc", "light": "searchlight", "signal": "train_hazard", "lift": "moving_platform", "lever": "lever",
+	"jet": "discharge_jet", "arc": "electric_arc", "light": "searchlight", "signal": "train_hazard", "lift": "moving_platform", "lever": "lever", "weight": "cut_load",
+	"box": "cut_box", "floor": "cut_arc",
 }
 var _waiting: Array[Dictionary] = []
 var _told: Dictionary = {}         # 지금 떠 있는 말. line 은 자막 한 덩이, who 는 가리키는 것
@@ -72,7 +73,7 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 	SfxPlayer.play("veil_subtitle_in")
 	_ensure_talk()
 	VeilFace.blink()
-	_told = {"line": _talk.say("VEIL", message, duration, 0.12 if fast_in else 0.3)}
+	_told = {"line": _talk.say("VEIL", VeilDialogue.softened(message), duration, 0.12 if fast_in else 0.3)}
 
 # §7 라이벌 VEIL 자막 · 내 VEIL(시안)과 색과 테두리로 가른다. 아직 정체를 모르므로 이름은 "?" 다.
 # 말할 때마다 화면을 번쩍이지 않는다(사용자 2026-08-14 2차). 글리치는 구조 비트(P2 진입, 가짜 클리어 찢김)에만 쓴다.
@@ -203,7 +204,7 @@ func _fold() -> void:
 static func _spent(who: Variant) -> bool:
 	if not is_instance_valid(who) or (who as Node).is_queued_for_deletion() or who.get("dead") == true:
 		return true
-	return who is LeverInteractable and (who as LeverInteractable).active
+	return who.get("done") == true or (who is LeverInteractable and (who as LeverInteractable).active)      # done 은 이미 끊은 접속함
 
 # 말이 가리키는 것이 화면에 있으면 [노드, 실이 닿을 자리의 어긋남] 을 준다. 없으면 빈 배열이다.
 func _spot(about: Variant) -> Array:

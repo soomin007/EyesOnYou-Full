@@ -43,7 +43,11 @@ VEIL, 라이벌, 문서의 말투는 `dialogue_voice.md` 가 맡고, 그 문서 
 | 대시, 더블 점프, 활강, 방어막 | dash, double jump, glide, barrier | 이중 점프, 2단 점프, 글라이드, 공중 활강 |
 | 스테이지, 방, 막 (VEIL 은 스테이지를 구역이라고 부릅니다) | stage, room, act (sector) | 맵, 구간 |
 | 클리어(스테이지), 완주(한 판), 출구 | clear, complete a run, exit | 골, 도달 |
-| 결말 | ending | 엔딩 |
+| 결말, 결말 기록(지금까지 본 결말의 표) | ending, Endings | 엔딩, 엔딩 도감 |
+| 접속함, 케이블 | junction box, cable | 단자함, 제어함, 전선 |
+| 포탑, 탐조등, 조명, 열차, 증기, 전기, 화물 추, 스캔 빔 (지도의 카드에서 "빼앗을 장치" 옆에 적는 이름) | turret, searchlight, lights, train, steam, electricity, cargo weight, scan beam | 터렛, 서치라이트, 스팀, 추 |
+| 맡기다, 끊다 (접속함을 두고 가는 것과 쏘아 끊는 것) | entrust, cut | 위임하다, 차단하다, 해제하다 |
+| 폐쇄 지하철, 지하 승강장 | Closed Subway, Lower Platform | 역사, 플랫폼 |
 | 메인 메뉴, 조작법, 진행 기록 | main menu, controls, save data | 타이틀, 처음으로, 키 설정, 데이터 |
 | 효과음 자막, 전체 화면 | sound captions, fullscreen | 전체화면 |
 | 마우스 왼쪽, 마우스 오른쪽 | left click, right click | 좌클릭, 우클릭 |
@@ -66,6 +70,9 @@ VEIL, 라이벌, 문서의 말투는 `dialogue_voice.md` 가 맡고, 그 문서 
 | 기록 지우기 | 정말 초기화할까요? 한 번 더 누르면 실행돼요 | 정말 지울까요? 한 번 더 누르면 지워집니다. |
 
 ## 지킬 꼴
+
+화물 추는 문장 맨 앞에서 "추가"라고 쓰지 않습니다. 소리로 들으면 "더한다"는 뜻의 추가로 들립니다. "추를", "추는", "추 밑을"처럼 씁니다.
+지도의 카드에는 그 판에서 정말 빼앗을 수 있는 장치만 적습니다. 막 1에서 열차를 끊은 판의 붕괴 갱도에는 접속함이 없으므로 아무것도 적지 않습니다(`RouteData.device_label`).
 
 수나 이름을 끼우는 글은 `Loc.t("...") % 값` 으로 쓰고 `%d`, `%s` 의 수와 차례를 바꾸지 않습니다. 조작 안내는 `키 : 하는 일   키 : 하는 일` 꼴이며
 쌍점 앞뒤는 한 칸, 항목 사이는 세 칸입니다. 도감에서 굵게 보일 낱말은 도감 글에 나온 꼴 그대로 적습니다.

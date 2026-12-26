@@ -26,14 +26,13 @@
 
 ### 적의 방향 보고
 
-- 자리: 화면 밖의 적을 표시할 때마다. `%s` 자리에는 아래 표의 방향이 들어간다.
+- 자리: 등 뒤나 화면의 위아래, 또는 화면 밖에서 이미 겨누고 있는 적을 처음 표시할 때 한 방에 한 번. 앞의 `%s` 에는 아래 표의 방향이, 뒤의 `%s` 에는 적의 이름이 들어간다.
 - 화면: 화면 가장자리의 하늘색 표시. 흐릴 때는 표시가 깜박인다.
 - 코드: `VeilSight.gd` `_call_threat`
 
 | 신뢰 | 조건 | KO | EN |
 |---|---|---|---|
-| 낮음 | 표시가 또렷할 때 | %s에 적입니다. 표시했습니다. | Contact, %s. Marked. |
-| 중간과 높음 | 표시가 또렷할 때 | %s에 하나. 표시해 뒀습니다. | Contact, %s. I've marked it. |
+| 모두 | 표시가 또렷할 때 | %s, %s입니다. | Contact, %s. %s. |
 | 낮음과 중간 | 표시가 흐릴 때 | %s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오. | Contact, %s. It's a blur to me. Check it yourself. |
 | 높음 | 표시가 흐릴 때 | %s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요. | Contact, %s. It's a blur on my end, so take a look for me. |
 
@@ -77,14 +76,14 @@
 ### 유탄병
 
 - 자리: 막2부터 나오는 유탄병에게 처음 가까이 갔을 때 한 번.
-- 화면: 대여섯 걸음 앞에 두꺼운 방폭복을 입은 경비가 유탄을 들고 서 있다. 던지는 순간 떨어질 바닥에 붉은 표시가 뜨고 1초쯤 뒤에 터진다. 바싹 다가가면 던지지 못하고 물러난다.
+- 화면: 대여섯 걸음 앞에 두꺼운 방폭복을 입은 경비가 유탄을 들고 서 있다. 던지는 순간 떨어질 바닥에 주황색 표시가 뜨고 1초쯤 뒤에 터진다. 바싹 다가가면 던지지 못하고 물러난다.
 - 코드: `VeilDialogue.gd` `get_grenadier_intro`, `Enemy.gd` `_check_first_encounter`
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 유탄병입니다. 바닥에 붉은 표시가 뜨면 거기서 비키십시오. 바싹 붙으면 못 던집니다. | That's a grenadier. Get clear of any red mark on the ground. Up close, it can't throw. |
-| 중간 | 유탄병입니다. 바닥에 붉은 표시가 뜨면 그 자리에 유탄이 떨어집니다. 바싹 붙으면 못 던지니, 저라면 달려들겠습니다. | That's a grenadier. A red mark means a grenade's about to land there. Get in close and it can't throw, so I'd rush it. |
-| 높음 | 유탄병이에요. 바닥에 붉은 표시가 뜨면 거기서 비키세요. 바싹 붙으면 못 던지니까, 붙을지 피할지는 요원한테 맡길게요. | That's a grenadier. See a red mark, get clear. Up close, it can't throw. Rush it or dodge, your call. |
+| 낮음 | 유탄병입니다. 바닥에 주황색 표시가 뜨면 거기서 비키십시오. 바싹 붙으면 못 던집니다. | That's a grenadier. Get clear of any orange mark on the ground. Up close, it can't throw. |
+| 중간 | 유탄병입니다. 바닥에 주황색 표시가 뜨면 그 자리에 유탄이 떨어집니다. 바싹 붙으면 못 던지니, 저라면 달려들겠습니다. | That's a grenadier. An orange mark means a grenade's about to land there. Get in close and it can't throw, so I'd rush it. |
+| 높음 | 유탄병이에요. 바닥에 주황색 표시가 뜨면 거기서 비키세요. 바싹 붙으면 못 던지니까, 붙을지 피할지는 요원한테 맡길게요. | That's a grenadier. See an orange mark, get clear. Up close, it can't throw. Rush it or dodge, your call. |
 
 ### 회복 조각
 
@@ -145,15 +144,22 @@
 | 끊음 | 낮음과 중간 | 지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다. | You cut the junction box at the station, so no one can control that turret. |
 | 끊음 | 높음 | 지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요. | You cut that box back at the station, so nobody's able to run that turret now. |
 
-### VEIL 이 함정을 못 볼 때
+### 막 4에서 도로 빼앗기는 장치
 
-- 자리: VEIL 의 화면이 무너진 뒤에 함정 가까이 갔을 때.
-- 화면: 함정은 앞에 있지만 하늘색 표시가 뜨지 않는다.
-- 코드: `stage/StageVeilBeats.gd` `_tick_trap_warning`
+- 자리: 막 4에 들어선 다음. 앞의 두 줄은 옛 VEIL 이, 나머지는 VEIL 이 한다. 모두 한 판에 한 번만 나온다.
+- 화면: 맡긴 장치가 하늘색으로 서 있다가 눈앞에서 보라색으로 바뀐다. 접속함을 쏘면 다시 하늘색이 된다. 끊기로 한 장치의 접속함을 쏘면 하늘색으로 바뀌지 않고 전기가 튀며 부서진다.
+- 코드: `cut/CutRoom.gd` `BACK_SAY` `NONE_SAY` `OURS_SAY` `LINK_SAY`, `VeilDialogue.gd` `KEPT`
 
-| 신뢰 | KO | EN |
-|---|---|---|
-| 모두 | 앞에 함정이 있는 것 같은데, 제 화면으로는 확실하지 않습니다. 발밑과 천장을 보십시오. | I think there's a trap ahead, but I can't be sure from here. Watch the floor and the ceiling. |
+| 자리 | 화자 | 신뢰 | KO | EN |
+|---|---|---|---|---|
+| 맡긴 장치를 처음 되빼앗을 때 | 보라색 "?" | 모두 | 그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다. | Those devices were mine to begin with. I'm taking them back. |
+| 아무것도 맡기지 않은 요원이 막 4의 첫 장치를 볼 때 | 보라색 "?" | 모두 | 아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다. | So you entrusted nothing. The people of this facility entrusted everything to me. |
+| VEIL 이 처음 되찾았을 때 | VEIL | 낮음과 중간 | 장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다. | I have the devices back. I won't lose them this time. |
+| VEIL 이 처음 되찾았을 때 | VEIL | 높음 | 장치를 되찾았어요. 이번에는 안 뺏겨요. | Got the devices back. Nobody's taking them from me this time. |
+| 통신 중계소에서 차단기를 내려 통신이 돌아왔을 때 | VEIL | 낮음과 중간 | 다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다. | I'm connected again. I'll take over every device you cut loose. |
+| 통신 중계소에서 차단기를 내려 통신이 돌아왔을 때 | VEIL | 높음 | 다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요. | I'm back. Every device you cut loose is mine now. |
+
+끊기로 한 장치가 부서졌을 때의 "약속대로 ..." 는 최종 보스전과 같은 말이라 `rival.md` 의 최종 보스전에 있다.
 
 ### 높은 자리의 저격수
 
@@ -161,10 +167,9 @@
 - 화면: 높은 발판 위의 저격수와 붉은 조준선.
 - 코드: `stage/StageVeilBeats.gd` `_tick_avoid_warning`
 
-| VEIL 의 화면 | KO | EN |
+| 신뢰 | KO | EN |
 |---|---|---|
-| 화면이 멀쩡할 때 | 저 저격수는 아래에서 쏴도 안 맞습니다. 조준선을 피해 지나가거나, 활강으로 위에서 덮치십시오. | You can't hit that sniper from down here. Slip past its aim line, or glide in from above. |
-| 화면이 무너진 뒤 | 저 위 저격수는 제 화면에 흐리게 잡힙니다. 조준선을 피하거나, 활강으로 위에서 덮치십시오. | That sniper up there is just a blur to me. Stay out of its aim line, or glide in and drop on it. |
+| 모두 | 저 저격수는 아래에서 쏴도 안 맞습니다. 조준선을 피해 지나가거나, 활강으로 위에서 덮치십시오. | You can't hit that sniper from down here. Slip past its aim line, or glide in from above. |
 
 ## 3. VEIL 의 화면이 무너지는 비트
 
@@ -418,8 +423,8 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 |---|---|---|---|
 | SENTINEL |  | 미등록 인원 1명 감지. 출입 권한 없음. | 1 unregistered person detected. No clearance. |
 | SENTINEL |  | 격리 장비 SENTINEL 기동. | Containment unit SENTINEL online. |
-| VEIL | 낮음과 중간 | 적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오. | When its sides light up red, an attack's coming. Dodge first, then shoot. |
-| VEIL | 높음 | 적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 와요. 먼저 피하고, 그다음에 쏘세요. | Red lights on its sides mean an attack's coming. Dodge first, then shoot. |
+| VEIL | 낮음과 중간 | 몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오. | When the red lights on its sides come on, it's about to attack. Dodge first, then shoot. |
+| VEIL | 높음 | 몸통 양쪽에 빨간불이 켜지면 곧 공격해요. 피한 다음에 쏘세요. | Red lights on its sides mean it's about to attack. Dodge first, then shoot. |
 | SENTINEL |  | 퇴거 불응. 제거 개시. | Failure to vacate. Commencing removal. |
 
 ### 스토리 모드의 첫 안내
@@ -450,18 +455,14 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 
 | 상황 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 시설 장치가 나올 때 | 낮음과 중간 | 시설 장치를 끌어다 쓰고 있습니다. 증기는 바닥에서, 전기는 위쪽 발판에서 나옵니다. | It's pulling in the facility's own equipment. Steam from the floor, electricity on the upper platforms. |
-| 시설 장치가 나올 때 | 높음 | 시설 장치를 끌어다 쓰네요. 증기는 바닥에서, 전기는 위쪽 발판에서 나와요. | It's using the building against us. Steam from the floor, electricity on the upper platforms. |
-| 시설 장치가 나오고 5초 뒤 | 낮음과 중간 | 저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That machine can't take heat. Lure it over a steam column and it'll stall for a moment. |
-| 시설 장치가 나오고 5초 뒤 | 높음 | 저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다. | That thing can't take heat. Lure it over a steam column and it'll stall for a bit. |
-| 첫 돌진 예고 | 낮음과 중간 | 적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오. | It charges along the red line, leaving steam. It turns at the wall and aims again, so move up or down. |
-| 첫 돌진 예고 | 높음 | 적이 붉은 선 높이로 돌진해요. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨누죠. 높이만 바꾸면 돼요. | It charges along the red line, leaves steam, then turns at the wall and aims again. Just move up or down. |
-| 증기에 맞아 가라앉을 때 | 낮음과 중간 | 증기를 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오. | It took the steam head-on. It's lost control and it's sinking. Shoot now. |
-| 증기에 맞아 가라앉을 때 | 높음 | 증기를 제대로 뒤집어썼어요. 지금 쏘세요. | The steam got it good. Shoot now. |
-| 첫 김 뿜기 예고 | 낮음과 중간 | 몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오. | When its body heats up, it vents steam below and to both sides. Get clear of there. |
-| 첫 김 뿜기 예고 | 높음 | 몸체가 달아오르면 밑과 양옆으로 김을 뿜어요. 그 자리만 비키면 돼요. | When it heats up, it vents below and to both sides. Just don't be there. |
-| 폭탄 자리에 불이 남을 때 | 낮음과 중간 | 폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오. | Fire stays where the bombs land. Keep off that platform until it burns out. |
-| 폭탄 자리에 불이 남을 때 | 높음 | 폭탄이 떨어진 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요. | The bombs leave fire behind. Just stay off that platform till it's out. |
+| 바닥에서 증기가 처음 올라올 때 | 낮음과 중간 | 바닥에서 증기가 올라옵니다. 적을 그 위로 끌어들이면 떨어집니다. | Steam is coming up through the floor. Lure it over a vent and it'll drop. |
+| 바닥에서 증기가 처음 올라올 때 | 높음 | 바닥에서 증기가 올라와요. 적을 그 위로 끌어들이면 떨어져요. | There's steam coming up through the floor. Draw it over a vent and it'll drop. |
+| 첫 돌진 예고 | 낮음과 중간 | 붉은 선 높이로 돌진합니다. 다른 높이로 피하십시오. | It charges along the red line. Get above or below it. |
+| 첫 돌진 예고 | 높음 | 붉은 선 높이로 돌진해요. 다른 높이로 피하세요. | It's going to charge along that red line. Get above or below it. |
+| 증기를 맞고 바닥에 처음 떨어졌을 때 | 낮음과 중간 | 바닥에 떨어졌습니다. 지금 쏘십시오. | It's down. Shoot now. |
+| 증기를 맞고 바닥에 처음 떨어졌을 때 | 높음 | 바닥에 떨어졌어요. 지금 쏘세요. | It's on the floor. Take your shot. |
+| 첫 김 뿜기 예고 | 낮음과 중간 | 밑과 양옆으로 김을 뿜습니다. 비키십시오. | It vents steam below and to both sides. Get clear. |
+| 첫 김 뿜기 예고 | 높음 | 밑과 양옆으로 김을 뿜어요. 비키세요. | It's venting steam below and to both sides. Step clear. |
 
 ### 같은 상황이 되풀이될 때
 
@@ -471,7 +472,7 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 | 상황 | KO | EN |
 |---|---|---|
 | 돌진 예고 | 높이를 바꾸십시오. | Move up or down. |
-| 김 뿜기 예고 | 밑과 양옆에서 비키십시오. | Don't stay under it or beside it. |
+| 김 뿜기 예고 | 밑과 양옆을 피하십시오. | Don't stand under it or beside it. |
 
 ### 자폭
 
@@ -481,12 +482,12 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 
 | 상황 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 속임수가 끝났을 때 | 낮음과 중간 | 속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오. | It was a trick. It's getting back up. If a red mark shows up under you, move. |
-| 속임수가 끝났을 때 | 높음 | 속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요. | It was faking. It's coming back up. If there's a red mark under your feet, move. |
+| 속임수가 끝났을 때 | 낮음과 중간 | 속임수였습니다. 다시 떠오릅니다. | It was a trick. It's getting back up. |
+| 속임수가 끝났을 때 | 높음 | 속임수였네요. 다시 떠올라요. | That was a trick. It's coming back up. |
+| 진짜 자폭 뒤의 잔해 | 낮음과 중간 | 터진 뒤 주황 표시가 뜨면 피하십시오. 잔해가 떨어집니다. | After the blast, debris falls on the orange marks. Stay off them. |
+| 진짜 자폭 뒤의 잔해 | 높음 | 터진 뒤 주황 표시가 뜨면 피하세요. 잔해가 떨어져요. | Once it blows, watch for orange marks and stay off them. Debris lands there. |
 | 진짜 자폭 | 낮음과 중간 | 이번에는 진짜입니다. 붉은 띠 위로 올라가십시오. | This time it's real. Get above the red band. |
 | 진짜 자폭 | 높음 | 이번에는 진짜예요. 붉은 띠 위로 올라가세요. | It's real this time. Get above the red band. |
-| 잔해 | 낮음과 중간 | 적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오. | When it blows, debris comes down from the ceiling. If you see an orange mark, get off that platform. |
-| 잔해 | 높음 | 적이 터지면 천장에서 잔해가 떨어져요. 주황 표시가 뜨는 발판만 피하세요. | When it blows, the ceiling drops debris. Just stay off any platform with an orange mark. |
 
 | 자리 | KO | EN |
 |---|---|---|

@@ -10,8 +10,12 @@ extends RefCounted
 # 불이 꺼진 방(맵 자료에 "night" 가 있는 방)은 등을 켜지 않고, 들어가서 보는 것과 같이 VEIL 이 그어 준 선만 밝게 남긴다. 바닥의 선은 저절로 그어지고,
 # 물건의 윤곽은 그 방을 그리는 함수가 _edge 로 적는다.
 
-# 지하철역에서 온 열차가 서는 하역장. 고르는 곳이 아니라 막 2가 시작되는 자리이다. 열차는 RouteMapArt 가 따로 그려서 움직인다.
-const YARD: String = "yard"
+# 고르는 곳이 아니라 막과 막을 잇는 자리들. 타고 온 열차는 RouteMapArt 가 따로 그려서 움직인다.
+const YARD: String = "yard"              # 막 1의 지하철역에서 온 열차가 서는 하역장. 막 2가 시작되는 자리이다
+const DOCK: String = "platform"          # 막 2의 끝에 있는 지하 승강장(route_dock). 화물 승강기가 여기까지 내려온다
+const HALT: String = "halt"              # 그 승강장에서 온 열차가 서는 곳. 막 3이 시작되는 자리이다
+const SIDING: String = "siding"          # 저장고 밑의 굴을 지나온 열차가 서는 갱도의 끝. 막 4가 시작되는 자리이다
+const BETWEEN: Array = [YARD, DOCK, HALT, SIDING]
 
 # 방의 자리. [구역, x, y, 폭, 높이]. 구역은 0 외곽, 1 시설 안, 2 저장고, 3 지하 깊은 곳이다.
 const PLACES: Dictionary = {
@@ -34,11 +38,14 @@ const PLACES: Dictionary = {
 	"route_substation": [1, 440.0, 276.0, 250.0, 100.0],
 	"route_blackout": [1, 200.0, 412.0, 430.0, 100.0],
 	YARD: [1, 30.0, 412.0, 140.0, 100.0],
+	DOCK: [1, 704.0, 412.0, 130.0, 100.0],
+	HALT: [2, 30.0, 412.0, 140.0, 100.0],
 	"route_datacenter": [2, 60.0, 30.0, 300.0, 108.0],
 	"route_server_hall": [2, 60.0, 196.0, 300.0, 108.0],
 	"route_control_corridor": [2, 500.0, 30.0, 300.0, 108.0],
 	"route_hidden": [2, 500.0, 196.0, 300.0, 108.0],
 	"route_lab": [2, 210.0, 366.0, 440.0, 140.0],
+	SIDING: [3, 30.0, 412.0, 100.0, 100.0],
 	"route_freight_lift": [3, 30.0, 4.0, 150.0, 372.0],
 	"route_scanner_sweep": [3, 216.0, 4.0, 300.0, 100.0],
 	"route_relay_station": [3, 550.0, 4.0, 284.0, 100.0],
@@ -101,7 +108,7 @@ func draw(id: String, at: Vector2, ww: float, hh: float, look: int = -1) -> void
 	w = ww
 	h = hh
 	f = h - FLOOR
-	dark = id != YARD and MapData.is_dark(id)
+	dark = not id in BETWEEN and MapData.is_dark(id)
 	p.push(at)
 	if not id in OPEN_AIR:
 		_shell()
@@ -400,6 +407,44 @@ func _yard() -> void:
 		p.end_light()
 	else:
 		p.rect(post - 3.0, 42.0, 6.0, 5.0, Color(0.030, 0.040, 0.050))
+
+# 막 2의 승강장에서 온 열차가 서는 곳. 저장고의 두꺼운 벽을 지나온 굴의 끝이고, 오른쪽 문이 서버실 쪽으로 난다
+func _halt() -> void:
+	mouth(-5.0, 5.0)
+	p.rect_v(-7.0, 10.0, 16.0, 13.0, met.lightened(0.10), met.darkened(0.25))
+	p.rect(-7.0, 21.0, 16.0, 2.6, Color(0.44, 0.34, 0.15))      # 올라간 문짝의 끝
+	_rail(-5.0, 82.0)
+	p.rect_v(82.0, f - 20.0, w - 82.0, 20.0, met.lightened(0.02), met.darkened(0.35))
+	p.rect(82.0, f - 20.0, w - 82.0, 1.4, met.lightened(0.30))
+	p.rect(w - 31.0, 28.0, 24.0, f - 48.0, met.lightened(0.10))
+	p.rect_v(w - 29.0, 30.0, 20.0, f - 50.0, lo.darkened(0.40), lo.darkened(0.15))
+	_tube(84.0, 12.0, 24.0, 0.8)
+
+# 암반 속 굴의 끝. 선로가 받침목에 막혀 끝나고, 사다리가 위의 갱도로 올라간다. 저장고를 지나온 열차가 여기에서 멎는다.
+func _siding() -> void:
+	mouth(-5.0, 5.0)
+	p.rect_v(-7.0, 11.0, 14.0, 12.0, met.lightened(0.04), met.darkened(0.32))
+	_rail(-5.0, 80.0)
+	p.rect_v(76.0, f - 30.0, 5.0, 30.0, met.lightened(0.14), met.darkened(0.30))
+	p.rect_v(72.0, f - 27.0, 12.0, 8.0, Color(0.44, 0.34, 0.15), Color(0.26, 0.20, 0.10))      # 선로 끝의 받침목
+	for x in [88.0, 95.0]:
+		p.rect(float(x), 0.0, 1.6, f, met.lightened(0.08))
+	for k in 9:
+		p.rect(88.0, 8.0 + k * 10.0, 8.6, 1.4, met.lightened(0.02))
+	_tube(30.0, 12.0, 24.0, 0.8)
+
+# 지하 승강장. 왼쪽은 화물 승강기가 내려오는 칸이고, 오른쪽 선로에 다음 막으로 가는 열차가 서 있다. 지나온 다음에는 지도의 구역이 바뀌므로 언제나 꺼져 있다
+func _platform() -> void:
+	p.rect_v(12.0, 0.0, 44.0, f - 20.0, Color(0.020, 0.026, 0.025), Color(0.034, 0.042, 0.039))
+	for x in [10.0, 56.0]:
+		p.rect(float(x), 0.0, 2.0, f - 20.0, met)
+	for x in [26.0, 41.0]:
+		p.rect(float(x), 0.0, 1.4, f - 20.0, met.lightened(0.06))
+	mouth(w, 5.0)
+	_rail(64.0, w + 5.0)
+	p.rect_v(0.0, f - 20.0, 64.0, 20.0, met.lightened(0.02), met.darkened(0.35))
+	p.rect(0.0, f - 20.0, 64.0, 1.4, met.lightened(0.30))
+	freight(LOCO + 5.0, LOCO * 2.0 + 3.0)
 
 func _sewers() -> void:
 	for e in [[64.0, 42.0], [196.0, 50.0], [298.0, 28.0]]:

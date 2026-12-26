@@ -14,6 +14,8 @@ extends AnimatableBody2D
 #   cycle   : 한 끝→반대 끝→다시 1회 왕복 소요(초). 클수록 느림(타이밍 읽기 쉬움)
 #   phase   : 0~1 시작 위상(여러 발판을 엇갈리게)
 
+const HOLD: float = 0.09                   # 끝에 닿으면 편도의 이만큼씩 앞뒤로 멈춰 있다. 옮겨 타는 사람이 때를 맞출 틈이다
+
 var _from: Vector2 = Vector2.ZERO
 var _to: Vector2 = Vector2.ZERO
 var _cycle: float = 4.0
@@ -52,12 +54,12 @@ func _build_visual() -> void:
 	var rail: Node2D = DeviceArt.platform_rail(get_parent(), _from, _to, -3, _w)
 	tree_exiting.connect(rail.queue_free)
 
-# 0..1 톱니 위상 u → 0→1→0 삼각(핑퐁). smoothstep으로 양 끝 감속(타이밍 읽기 쉽게).
+# 0..1 톱니 위상 u → 0→1→0 삼각(핑퐁). 양 끝에서 느려지다가 잠깐 선다(타이밍 읽기 쉽게).
 func _tri(u: float) -> float:
 	var x: float = fmod(u, 1.0) * 2.0
 	if x > 1.0:
 		x = 2.0 - x
-	return smoothstep(0.0, 1.0, x)
+	return smoothstep(HOLD, 1.0 - HOLD, x)
 
 func _pos_at(t: float) -> Vector2:
 	return _from.lerp(_to, _tri(_phase + t / _cycle))

@@ -55,6 +55,8 @@ func _on_body(body: Node) -> void:
 		CutStage.strike(body as Enemy, 2, 1 if velocity.x > 0.0 else -1, ours)
 		queue_free()
 	elif body is StaticBody2D and body is not CutBox:
+		if not ours and body.has_method("hit_by_bullet"):
+			body.call("hit_by_bullet")       # 엄폐물이 깎인다. VEIL 의 총알은 요원이 숨을 자리를 부수지 않는다
 		if not body.is_in_group("boundary_wall"):
 			Fx.impact(get_parent(), global_position, -velocity.normalized(), Fx.Mat.METAL, CutCable.CYAN if ours else Color(1.0, 0.62, 0.50), 0.9)
 		queue_free()

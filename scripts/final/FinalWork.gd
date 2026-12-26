@@ -5,7 +5,8 @@ extends Node2D
 # 정비 팔이 케이블을 잡아채면 빛이 장치로 흐르고(PULSE), 장치가 움직이고(ACT), 잦아든다(EASE). 그동안 꽂힌 플러그(FinalKnot)가 총알에 맞는다.
 # 플러그가 뽑히면 VEIL 이 장치를 이어받는다(TAKEN). 되찾으려고 뻗은 집게가 장치를 쥐면 그 장치가 집게를 친다(STRIKE).
 # 돌릴 수 있는 포탑은 집게가 오기를 기다리지 않는다. 달아나는 팔을 찾아 겨누어 친다.
-# 막 1의 끝에서 요원이 끊은 장치(kept)에는 VEIL 이 손대지 않는다. 대신 전기가 케이블을 거슬러 올라가 그것을 쥔 집게를 태운다(FinalSurge). 때와 피해는 같다.
+# 요원이 막 1과 막 2의 끝에서 끊기로 한 장치(kept)에는 VEIL 이 손대지 않는다. 집게가 뽑힌 플러그를 도로 던져 꽂으면 끊긴 장치에서 합선이 나고,
+# 전기가 케이블을 거슬러 올라가 그것을 쥔 집게를 태운다(FinalSurge). 포탑은 꽂히기를 기다리지 않고 뽑히는 순간에 합선이 난다. 때와 피해는 맡긴 판과 같다.
 #
 # 층마다 장치가 하나다. 장치를 피해 간 층에서 곧장 쏘면 그 장치의 플러그가 맞는다.
 #   증기  바닥의 기둥 사이, 벽의 밸브         열차  아래 발코니, 벽 앞의 신호함
@@ -15,6 +16,7 @@ extends Node2D
 enum S { REST, PULSE, ACT, EASE, TAKEN, STRIKE }
 
 const FLOW: float = 0.55                 # 잡아챈 집게에서 플러그까지 빛이 흐르는 시간. 이때부터 플러그가 맞는다
+const LEAP: float = 660.0                # 끊긴 소켓에서 전기가 튀는 거리. 방의 한가운데까지 닿는다
 const SHOWN: float = 0.70                # 집게가 플러그를 집은 뒤 장치에 맞기까지의 가장 짧은 시간
 const VIOLET: Color = Color(0.72, 0.42, 1.0)
 const CYAN: Color = Color(0.40, 0.88, 1.0)
@@ -34,7 +36,9 @@ var span: float = 1.8                    # 움직이는 시간
 var tail: float = 0.8                    # 잦아드는 시간. 매듭은 아직 열려 있다
 var bite: float = 0.35                   # 손이 장치를 쥔 뒤 장치가 치기까지
 var after: float = 0.55                  # 친 다음 장치가 쉬기까지
-var kept: bool = false                   # 요원이 막 1의 끝에서 끊은 장치인가. "포탑과 열차에는 손대지 않겠습니다"라고 VEIL 이 약속했다
+var kept: bool = false                   # 요원이 끊기로 한 장치인가. 승강장에서 VEIL 이 손대지 않겠다고 약속했다
+var short_t: float = 1.5                 # 그런 장치에 플러그를 도로 던진 다음 전기가 집게에 닿기까지
+var _shorted: bool = false               # 도로 꽂힌 플러그에서 합선이 났다
 var aims: bool = false                   # 팔이 어디에 있든 겨누어 칠 수 있는가. 그러면 팔은 이리로 오지 않고 달아난다
 var _bitten: bool = false
 
@@ -118,6 +122,24 @@ func backfire() -> void:
 
 # ─── 거슬러 오르는 전기 ───
 
+# 집게가 뽑힌 플러그를 도로 던져 꽂는다. 끊긴 장치라서 꽂히는 순간 합선이 난다.
+func _replug() -> void:
+	_shorted = false
+	if wire != null:
+		wire.grab(hand)
+
+# 셋째 장에는 케이블이 없다. 끊긴 장치의 소켓에 남은 전기가 at 으로 튄다. VEIL 이 시킨 일이 아니라서 하늘빛은 없다.
+func leap(at: Vector2) -> bool:
+	var from: Vector2 = ring_of(-1 if at.x < 640.0 else 1)
+	if from.distance_to(at) > LEAP:
+		return false
+	for i in 4:
+		Fx.electric_arc(stage.host, from + Vector2(0.0, -9.0 + 6.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0), VIOLET if i % 2 == 0 else FinalSurge.HOT)
+	Fx.spark_shower(stage.host, from, 1.4, FinalSurge.HOT)
+	FxLight.flash(from, FinalSurge.HOT, 2.6, 380.0, 0.4, 60.0, 5.0)
+	SfxPlayer.play_at("spike_hit", at, 5.0, 0.9, "arc_hit")
+	return true
+
 # 소켓에서 합선이 나고, 전기가 secs 초 만에 케이블을 거슬러 올라가 집게에 닿는다. VEIL 이 이어받는 소리는 나지 않는다.
 func short_out(secs: float) -> void:
 	var at: Vector2 = ring_of(side)
@@ -148,6 +170,8 @@ func setup(s: FinalStage) -> void:
 	stage = s
 	kept = int(GameState.held.get(id, 0)) == 2
 	build()
+	if kept and not aims:
+		bite = short_t
 	if stage.ring == null:
 		return
 	for which: int in [-1, 1]:
@@ -250,9 +274,15 @@ func _physics_process(delta: float) -> void:
 			if caught():
 				st = S.STRIKE
 				t = 0.0
-				turn_on_hand(hand)
+				if kept and not aims:
+					_replug()
+				else:
+					turn_on_hand(hand)
 		S.STRIKE:
 			wane(delta)
+			if kept and not aims and not _shorted and t >= FinalWire.THROW_T:
+				_shorted = true
+				short_out(bite - t)
 			if not _bitten and t >= bite:
 				_bitten = true
 				if wire != null:
@@ -279,6 +309,8 @@ func ready_to_bite() -> bool:
 
 # 이어받은 장치가 이제 칠 수 있는가.
 func caught() -> bool:
+	if kept and not aims:
+		return hand.t >= FinalHand.FLING_T
 	return hand.act == FinalHand.Act.GRIP and ready_to_bite()
 
 func _on_jolt() -> void:

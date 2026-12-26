@@ -4,21 +4,27 @@
 
 Eyes on You는 도면도 없는 시설에 혼자 들어간 요원이 귀에 들리는 목소리 하나에 기대어 끝까지 뚫고 나가는 2D 횡스크롤 액션 게임입니다.
 목소리의 이름은 VEIL입니다. 요원 눈에 안 보이는 적을 대신 봐 주는 전술 AI인데, 이번이 첫 현장이라 모르는 것도 많습니다.
+요원이 시설의 포탑이나 열차를 조종하는 케이블을 끊으면, VEIL이 그 장치를 넘겨받아 요원 편으로 움직입니다.
 
 **[브라우저에서 바로 하기](https://soomin007.github.io/EyesOnYou-Full/)**
 
 설치할 것은 없습니다. 키보드, 게임패드, 폰의 터치로 모두 할 수 있고, 처음 켤 때 게임 자료 10MB와 엔진을 받고, 방의 그림과 음악은 그 방에 들어가기 전에 조금씩 받습니다.
 
 > **English.** Eyes on You is a 2D side-scrolling action game. You break into a facility nobody gave you a map of,
-> with one voice in your ear: VEIL, a tactical AI that watches what you can't see. Follow its advice or ignore it.
-> How often you listen changes how it talks to you, and which of the nine endings you reach.
+> with one voice in your ear: VEIL, a tactical AI that watches what you can't see. Shoot out the cables that run
+> the facility's turrets and trains, and VEIL takes them over for you. How much of the place you leave in its hands
+> decides which of the nine endings you reach.
 > It runs in the browser on desktop and mobile. The text is in Korean, English, Japanese, Simplified Chinese,
 > Latin American Spanish, Brazilian Portuguese, French, German and Russian.
 
 ## 어떤 게임인가요
 
 스테이지에 들어가기 전에 지도에서 두세 갈래 길 가운데 하나를 고릅니다. VEIL이 하나를 권하지만 꼭 따라야 하는 것은 아닙니다.
-권한 길로 자주 가면 VEIL의 딱딱한 말투가 조금씩 풀리고, 마지막에 회수한 드라이브를 어떻게 하느냐까지 더해서 아홉 가지 결말로 갈립니다.
+권한 길로 자주 가면 VEIL의 딱딱한 말투가 조금씩 풀립니다.
+
+시설의 포탑과 증기, 바닥에 흐르는 전기, 천장에 매달린 화물 추는 케이블로 조종됩니다. 케이블이 지나는 접속함을 세 번 쏘면 VEIL이 그 장치를 넘겨받아 경비에게 돌립니다.
+1막과 2막의 끝에서는 그렇게 빼앗은 장치를 VEIL에게 맡겨 둘지, VEIL의 케이블까지 끊어 버릴지를 정합니다. 맡긴 장치는 뒤의 방에서 요원을 돕습니다.
+맡긴 것과 끊은 것 가운데 어느 쪽이 많은지, 그리고 마지막에 회수한 드라이브를 어떻게 하는지에 따라 아홉 가지 결말로 갈립니다.
 
 방 안에서는 달리고, 뛰고, 대시하고, 쏩니다. 경비는 요원을 보거나 총소리를 들으면 달려들고, 종류마다 상대하는 법이 다릅니다.
 방패병은 앞에서 쏘면 막아 내지만 방패로 밀친 직후에는 앞이 빕니다. 유탄병이 던진 것은 떨어질 자리가 바닥에 먼저 뜹니다.
@@ -29,7 +35,8 @@ Eyes on You는 도면도 없는 시설에 혼자 들어간 요원이 귀에 들�
 경비의 등 뒤로 다가가 한 발에 쓰러뜨리거나, 전등을 쏘아 어둠을 넓힐 수 있습니다. 지도에는 늘 밝은 길이 함께 있어서 어두운 길을 고르지 않아도 됩니다.
 
 레벨이 오를 때마다 기술 셋 가운데 하나를 골라 나만의 조합을 만듭니다. 한 번 끝을 본 사람은 원하는 막의 처음부터 다시 들어가
-다른 선택을 해 볼 수 있습니다. 시설 쪽에도 지난번을 기억하는 누군가가 있습니다.
+다른 선택을 해 볼 수 있습니다. 지금까지 본 결말은 표 하나에 모이고, 드라이브를 어떻게 할지 고르는 자리에서 바로 다시 시작할 수도 있습니다.
+시설 쪽에도 지난번을 기억하는 누군가가 있습니다.
 
 액션이 부담스러운 사람을 위해 다섯 스테이지로 줄인 스토리 모드를 따로 두었습니다. 이 모드에서는 쓰러지지 않습니다.
 
@@ -74,7 +81,8 @@ Godot 4.8로 만들었고, 서버나 계정 없이 혼자 돌아갑니다. 사�
 | `scripts/` | 게임 전체가 함께 쓰는 값(`GameState.gd`), 요원, 적의 몸, 보스, 화면마다의 스크립트 |
 | `scripts/stage/` | 스테이지를 이루는 조각. 지형, 장치, 자막, 적이 몰려오는 순서, 클리어 처리 |
 | `scripts/maps/` | 방마다의 발판, 적, 함정 자리 |
-| `scripts/enemy/`, `scripts/boss/` | 적의 행동, 보스전의 흐름 |
+| `scripts/cut/` | 케이블로 조종되는 장치와, 그것으로 짠 방(폐쇄 지하철, 지하 승강장, 붕괴 갱도) |
+| `scripts/enemy/`, `scripts/boss/`, `scripts/final/` | 적의 행동, 두 보스전의 흐름 |
 | `scripts/gfx/` | 그리는 도구와 방, 인물, 장치의 그림 |
 | `scripts/ui/`, `scripts/settings/` | 화면 부품과 설정 |
 | `scripts/state/` | 저장, 여러 언어, 기록 |

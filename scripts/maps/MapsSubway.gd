@@ -134,6 +134,32 @@ static func _subway_line() -> Dictionary:
 		"spikes": [],
 	}
 
+# ── 지하 승강장 ──
+# 막 2의 마지막 장소에 이어지는 방이다. 어느 길로 왔든 여기로 나오고, 여기에서 열차를 타고 다음 막으로 간다(GameState.enter_dock).
+# 적이 없고 10여 초면 지난다. 막 2의 싸움과 막 3의 싸움 사이에 숨을 고르는 자리이고, 그동안 이 막에서 빼앗은 장치들을
+# VEIL 이 어떻게 쓰는지 가까이에서 본다. 방 전체가 한 장면이라 scripts/cut/CutDock.gd 가 맡는다. 접속함과 열차와 선로의 문의 자리도 거기에 있다.
+# 나가는 문이 없다. 달리는 열차에 탄 채로 스테이지가 끝난다.
+static func _dock() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(5200.0, 480.0),
+		"player_start": Vector2(140.0, 380.0),
+		"goal_type":    "SEQUENCE",
+		"goal_pos":     Vector2(2900.0, 380.0),
+		"camera_mode":  "HORIZONTAL",
+		"ground_y":     420.0,
+		"elite_chance": 0.0,
+		"no_spike_fallback": true,
+		"hall":         "res://scripts/cut/CutDock.gd",
+		"devices":      ["link", "barrier", "hazard", "weight"],
+		"platforms":    [],
+		# 승강장은 바닥까지 꽉 찬 단이다. 그 위에 놓인 화물 상자에 올라서면 총구가 접속함과 같은 높이에 온다
+		"hurdles":      [MapData.terrace(1120.0, 1800.0, 336.0, 420.0), MapData.terrace(1185.0, 1275.0, 252.0, 420.0)],
+		"enemies":      {},
+		"rewards":      {"xp_orbs": [], "hp_pickups": []},
+		"spikes":       [],
+	}
+
 static func _deck(x0: float, x1: float, top: float) -> Dictionary:
 	return {"pos": Vector2((x0 + x1) * 0.5, top + 12.0), "w": x1 - x0}
 

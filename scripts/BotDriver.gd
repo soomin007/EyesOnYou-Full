@@ -72,13 +72,15 @@ var _aa_id: int = 0                 # 대공 표적(드론) 교착 추적
 var _aa_t: float = 0.0
 var _perch: Node2D = null           # 접속함을 쏠 자리. 사냥 목적지처럼 찾아간다
 var _cross_count: Dictionary = {}   # 방패병당 크로스 시도 횟수(2회 제한 · 초과 시 포기 경로)
-var _rail: BotRail = BotRail.new()  # 달리는 열차가 있는 방에서 할 일
+var _rail: BotRail = BotRail.new()  # 달리는 열차가 있는 방에서 할 일. 승강대로 구덩이를 건너는 방이면 BotFerry
 var _hands: RandomNumberGenerator = null      # 있으면 가끔 손을 놓는다(falter)
 var _off_t: float = 0.0             # 손을 놓고 있는 남은 시간
 var _box_id: int = 0                # 지금 노리는 접속함
 
 func setup(stage: Node) -> void:
 	_stage = stage
+	if BotFerry.wanted(stage.get("_map_data")):
+		_rail = BotFerry.new()
 	var prof: Dictionary = GameState.get_playstyle()
 	hunt = float(prof.get("hunt_ratio", 0.9)) >= 0.6
 	engage_range = clampf(float(prof.get("avg_fire_dist", 420.0)) * 1.25, 320.0, 700.0)
@@ -382,6 +384,9 @@ func _physics_process(delta: float) -> void:
 			var away: float = -1.0 if target.global_position.x > _player.global_position.x else 1.0
 			var walled: bool = (_player as CharacterBody2D).is_on_wall() and (_player as CharacterBody2D).get_wall_normal().x * away < 0.0
 			move_dir = -away if walled else away
+		# 접속함을 겨눈 채 벨트에 실려 물러나면 닿는 끝에서 겨눴다 놓았다 하며 한 발도 쏘지 못한다. 사람처럼 벨트를 거슬러 걸으며 쏜다.
+		elif target == box and best > 200.0 and float(_player.get("floor_push_x")) * (box.global_position.x - _player.global_position.x) < 0.0:
+			move_dir = signf(box.global_position.x - _player.global_position.x)
 	elif aa != null:
 		# 수평탄이라 바로 밑에선 못 맞힌다 · 옆 80~190px 밴드에 서서 정점 사격.
 		if absf(aa_dx) < 70.0:
@@ -426,6 +431,10 @@ func _physics_process(delta: float) -> void:
 			move_dir = aside
 		if not is_nan(cover) and cover != 0.0:
 			move_dir = cover
+	if _leap == 0.0 and not (_player as CharacterBody2D).is_on_floor():
+		var clear: float = _fall_clear()
+		if clear != 0.0:
+			move_dir = clear
 	if _leap != 0.0:
 		_leap_age += 1
 		if _leap_age > 4 and (_player as CharacterBody2D).is_on_floor():
@@ -635,8 +644,8 @@ func _brink() -> bool:
 	var at: Vector2 = _player.global_position + Vector2(150.0 * float(int(_player.get("facing"))), -8.0)
 	return _player.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 40.0), 1)).is_empty()
 
-# 지금 선 높이에 놓인, 눈에 보이는 가시. 가운데 x 와 반폭을 준다.
-func _spikes_here() -> Array[Vector2]:
+# 지금 선 높이에서 below 만큼 아래까지 놓인, 눈에 보이는 가시. 가운데 x 와 반폭을 준다.
+func _spikes_here(below: float = 40.0) -> Array[Vector2]:
 	if not _spikes_read:
 		_spikes_read = true
 		for n in _stage.find_children("*", "Area2D", true, false):
@@ -644,7 +653,7 @@ func _spikes_here() -> Array[Vector2]:
 				_spikes.append(n as Area2D)
 	var out: Array[Vector2] = []
 	for z in _spikes:
-		if not is_instance_valid(z) or absf(z.global_position.y - _player.global_position.y) > 40.0:
+		if not is_instance_valid(z) or z.global_position.y - _player.global_position.y < -40.0 or z.global_position.y - _player.global_position.y > below:
 			continue
 		var col := z.get_child(0) as CollisionShape2D
 		if col == null or col.disabled:
@@ -662,6 +671,16 @@ func _spike_ahead(way: float) -> bool:
 		if near > 0.0 and near < 44.0:
 			return true
 	return false
+
+# 떨어지는 발밑에 가시가 있으면 가까운 쪽으로 몸을 옮긴다. 사람은 내려설 자리를 보고 떨어진다. 한 번에 비킬 수 없는 넓은 구덩이는 보지 않는다.
+func _fall_clear() -> float:
+	if float(_player.velocity.y) < 0.0:
+		return 0.0
+	for s in _spikes_here(280.0):
+		var off: float = _player.global_position.x - s.x
+		if s.y < 120.0 and absf(off) < s.y + 30.0:
+			return 1.0 if off >= 0.0 else -1.0
+	return 0.0
 
 # 발판의 가시 위에 내려섰으면 디딜 곳이 남아 있는 쪽으로 비킨다. 밟고 있지 않으면 0. 바닥의 가시와 구덩이는 가던 쪽으로 뛰어 나온다.
 func _off_spikes() -> float:
@@ -814,7 +833,7 @@ func _cover_dir() -> float:
 	var pos: Vector2 = _player.global_position
 	var gim := _stage.get("gimmicks") as StageGimmicks
 	var beam: SweepBeam = gim._sweep_beam_node if gim != null else null
-	if beam != null and beam._phase == "sweep":
+	if beam != null and beam._phase == "sweep" and not beam.ours:
 		# 화면에 들어온 빔을 보고 나서 움직인다.
 		var gap: float = pos.x - beam._beam_x
 		if gap > -beam.beam_half - 16.0 and gap < 640.0 - beam.speed * reaction_s:
@@ -886,6 +905,9 @@ func _box_stand(b: Node2D) -> Vector2:
 	var room: Variant = _stage.get("_map_data")
 	var feet: Vector2 = _player.global_position
 	var pick := Vector2(b.global_position.x + (170.0 if feet.x > b.global_position.x else -170.0), feet.y)
+	if room is Dictionary:
+		var low: float = MapData.floor_top(room, pick.x)
+		pick.y = low if absf(low - 31.0 - b.global_position.y) < 30.0 else minf(pick.y, low)      # 바닥에서 맞는 접속함은 내려가서 쏘고, 단 위에 매달려 있으면 그 단에 올라선다
 	var best: float = INF
 	for entry in ((room as Dictionary).get("platforms", []) if room is Dictionary else []):
 		var at: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)

@@ -146,7 +146,7 @@ func _rails() -> void:
 	_in("near")
 	var movers: Array = map["moving_platforms"]
 	var low: float = RAIL_Y + TALL
-	var hangs: Array = [[[812.0]], [[1586.0]], [[2246.0]]]
+	var hangs: Array = [[[776.0]], [[1552.0]], [[2312.0]]]
 	for i in 3:
 		var m: Dictionary = movers[i]
 		var y: float = (m["from"] as Vector2).y + 4.6

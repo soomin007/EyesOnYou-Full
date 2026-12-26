@@ -91,10 +91,10 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 	var push: Control = UiKit.gap(0.0)
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(push)
-	# VEIL 신뢰도 게이지. 신뢰도 따라 색이 바뀌어 플레이어와 VEIL의 관계가 매 선택에 보이게.
 	var tone: Color = GameState.veil_tone_color()
-	head.add_child(UiKit.label("VEIL 신뢰", UiKit.read_size(tight), tone, 1))
-	head.add_child(UiMark.gauge("trust", GameState.veil_trust_gauge_dots().count("●"), 5, 16.0 if not tight else 13.0, tone))
+	if not GameState.held.is_empty():
+		head.add_child(UiKit.label("맡긴 장치", UiKit.read_size(tight), UiKit.VEIL, 1))
+		head.add_child(UiMark.devices(16.0 if not tight else 13.0, UiKit.VEIL))
 
 	if advice_line != "":
 		# 신뢰도는 글자 색(veil_tone_color)으로 표현한다. 실력 lead-in을 위협 문장 앞에 붙이면

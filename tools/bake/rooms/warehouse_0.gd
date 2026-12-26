@@ -349,6 +349,7 @@ func _decks() -> void:
 	c.arm_deck(at[1].x, at[1].y, at[1].z, [1203.0, 1318.0], HUT, HUT + 4.0, 74.0)
 	c.hung(at[2].x, at[2].y, at[2].z, UP, [at[2].x + 22.0, at[2].y - 22.0])
 	c.arm_deck(at[3].x, at[3].y, at[3].z, [RACK.x + 41.0, RACK.y - 41.0], FRONT, FRONT + 6.0, 70.0)
+	c.hung(at[4].x, at[4].y, at[4].z, UP, [at[4].x + 20.0, at[4].y - 26.0])      # 천장에 매단 위층. 화물 추를 타고 오른다
 
 func _exit() -> void:
 	var dev: RefCounted = Devices.new(k)

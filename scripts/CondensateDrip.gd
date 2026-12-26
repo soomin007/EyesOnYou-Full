@@ -8,12 +8,19 @@ extends Node2D
 # 광과민: 점멸 없음 · 마커는 램프로 진해진다.
 #
 # 사용: MapData "drips" = [{x, src_y?, interval?, phase?, dmg?}]. Stage가 ground_y 전달.
+#
+# 접속함에 묶인 관(corded, CutDrip)은 제 박자로 떨어지지 않고 시킬 때만 물을 낸다. 옛 VEIL 은 form 으로 한 덩이를 떨어뜨리고,
+# 이어받은 VEIL 은 pour 로 물줄기를 쏟는다. VEIL 의 물은 요원을 다치게 하지 않는다. 적에게 닿는 일은 CutDrip 이 본다.
 
-enum S { IDLE, FORM, FALL, SPLASH }
+signal landed                          # 물이 바닥에 닿았다
+
+enum S { IDLE, FORM, FALL, SPLASH, POUR }
 
 const FORM_DUR: float = 0.9
 const FALL_SPEED: float = 820.0
 const SPLASH_DUR: float = 0.35
+const POUR_SPEED: float = 1500.0       # 쏟아지는 물은 빠르다. 밑을 지나던 적이 벗어나기 전에 닿는다
+const POUR_DUR: float = 0.55
 
 var src_y: float = 210.0
 var interval: float = 2.6
@@ -26,6 +33,9 @@ var _drop_y: float = 0.0
 var _hit_done: bool = false
 var _life: float = 0.0                 # 김이 피어오르는 박자. 판정과는 상관이 없다
 var _since: float = 9.0                # 물이 바닥을 때린 뒤로 지난 시간
+var corded: bool = false
+var ours: bool = false                 # VEIL 이 이어받았는가
+var _lamps: Node2D = null              # 관에 달린 등. 묶인 관에만 있다
 
 func setup(cfg: Dictionary, g_y: float) -> void:
 	position = Vector2(float(cfg.get("x", 0.0)), 0.0)
@@ -48,6 +58,52 @@ func setup(cfg: Dictionary, g_y: float) -> void:
 	_t = fmod(float(cfg.get("phase", 0.0)), 1.0) * interval
 	_life = fmod(absf(position.x) * 0.0137, 10.0)      # 관마다 김이 제 박자로 오른다
 
+# 접속함에 묶인다. 관의 끝 위에 등이 달리고, 스스로 떨어지는 일을 그만둔다.
+func cord() -> void:
+	corded = true
+	_state = S.IDLE
+	_glow(VIOLET)
+
+# 옛 VEIL 이 시켰다. 물이 맺혔다가 떨어진다.
+func form() -> void:
+	if _state == S.IDLE:
+		_state = S.FORM
+		_t = 0.0
+		_hit_done = false
+
+# 케이블이 끊겼다. 맺히던 물은 그대로 마르고 등이 꺼진다. 이미 떨어지는 물은 마저 떨어진다.
+func hush() -> void:
+	if _state == S.FORM:
+		_state = S.IDLE
+	_glow(DEAD)
+
+func take() -> void:
+	ours = true
+	_glow(CYAN)
+
+# VEIL 이 물줄기를 쏟는다.
+func pour() -> void:
+	_state = S.POUR
+	_t = 0.0
+	_drop_y = src_y + 8.0
+
+func pouring() -> bool:
+	return _state == S.POUR
+
+# 떨어지는 물의 머리. 떨어지고 있지 않으면 -INF 이다.
+func front() -> float:
+	return _drop_y if _state == S.FALL or _state == S.POUR else -INF
+
+func _glow(c: Color) -> void:
+	if not BakedDevice.here("common"):
+		return
+	if _lamps != null:
+		_lamps.queue_free()
+	var b := BakedDevice.new()
+	if c != DEAD:
+		b.halo(Vector2(0.0, src_y - LAMP), 26.0, 20.0, Color(c.r, c.g, c.b, 0.5), 1.9)
+	_lamps = b.part("lamp14x8", Vector2(0.0, src_y - LAMP), {"own": c}).commit(self, 0, "Lamp")
+
 func _physics_process(delta: float) -> void:
 	if not is_inside_tree():
 		return
@@ -56,7 +112,7 @@ func _physics_process(delta: float) -> void:
 	_since += delta
 	match _state:
 		S.IDLE:
-			if _t >= interval:
+			if _t >= interval and not corded:
 				_state = S.FORM
 				_t = 0.0
 				_hit_done = false
@@ -74,11 +130,26 @@ func _physics_process(delta: float) -> void:
 				_since = 0.0
 				SfxPlayer.play_at("spike_hit", Vector2(global_position.x, ground_y), -14.0, 1.0, "drip_hit")
 				Fx.splash(get_parent(), Vector2(global_position.x, ground_y), 1.45, WATER)
+				landed.emit()
+		S.POUR:
+			var above: bool = _drop_y < ground_y
+			_drop_y = minf(ground_y, _drop_y + POUR_SPEED * delta)
+			if above and _drop_y >= ground_y:
+				Fx.splash(get_parent(), Vector2(global_position.x, ground_y), 2.6, WATER)
+				landed.emit()
+			if _tail() >= ground_y:
+				_state = S.IDLE
+				_t = 0.0
+				_since = 0.0
 		S.SPLASH:
 			if _t >= SPLASH_DUR:
 				_state = S.IDLE
 				_t = 0.0
 	queue_redraw()
+
+# 관이 잠긴 다음 떨어지는 물줄기의 꼬리.
+func _tail() -> float:
+	return src_y + MOUTH + maxf(0.0, _t - POUR_DUR) * POUR_SPEED
 
 func _check_hit() -> void:
 	if _hit_done:
@@ -94,11 +165,16 @@ func _check_hit() -> void:
 			SfxPlayer.play_at("spike_hit", pos, 0.0, 1.0, "drip_hit")
 
 const WATER: Color = Color(0.90, 0.92, 0.90)       # 끓는 물은 김을 머금어 뿌옇다. 하늘색은 VEIL 의 색이라 쓰지 않는다
+const POURED: Color = Color(0.80, 0.95, 1.0)       # VEIL 이 쏟는 물. 관의 등과 같은 쪽으로 조금 물든다
 const STEAM: Color = Color(0.92, 0.94, 0.93)
 const WARN: Color = Color(1.0, 0.60, 0.25)         # 떨어질 자리. 비켜야 한다
 const SLUG := Vector2(24.0, 62.0)                  # 떨어지는 물덩이의 그림. 머리의 가운데는 그림의 가운데에서 46 아래다(fx_shapes 의 K_DROP 씨앗 2)
 const MOUTH: float = 5.0                           # 관의 구멍은 src_y 에서 이만큼 아래에 있다
 const AFTER: float = 1.35                          # 바닥에서 김이 오르는 시간
+const LAMP: float = 40.0                           # 묶인 관의 등은 관의 끝에서 이만큼 위에 있다
+const VIOLET: Color = Color(0.66, 0.34, 1.0)    # 옛 VEIL 이 쥔 관의 등(CutCable.VIOLET 과 같다)
+const CYAN: Color = Color(0.42, 0.90, 1.0)      # VEIL 이 쥔 관의 등(CutCable.CYAN 과 같다)
+const DEAD: Color = Color(0.05, 0.05, 0.06)
 
 # 배관 끝. 물이 떨어지는 자리가 늘 보인다(위치 학습).
 func _draw_stub(ci: CanvasItem) -> void:
@@ -137,13 +213,40 @@ func _draw() -> void:
 		S.SPLASH:
 			if _t < 0.11:
 				_draw_slug(ground_y - 4.0 + FALL_SPEED * _t)     # 머리를 뒤따르던 물이 마저 튄다
+		S.POUR:
+			_draw_pour()
+
+# VEIL 이 쏟는 물줄기. 관의 구멍에서 바닥까지 굵은 물이 이어지고, 바닥에서 양쪽으로 갈라지며 김이 인다.
+func _draw_pour() -> void:
+	var top: float = maxf(src_y + MOUTH, _tail())
+	var long: float = _drop_y - top
+	if long < 4.0:
+		return
+	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, src_y + MOUTH), Vector2(40.0, 30.0), Color(CYAN, 0.7))
+	draw_set_transform(Vector2(0.0, top + long * 0.5), PI * 0.5, Vector2.ONE)
+	Fx.shape(self, FxRecipes.K_JET, Vector2.ZERO, Vector2(long * 0.5, 30.0), POURED, fposmod(_t * 2.8, 1.0), 5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if top > src_y + MOUTH:            # 관이 잠긴 다음에는 물줄기의 끝이 흩어지며 떨어진다
+		Fx.shape(self, FxRecipes.K_DROP, Vector2(0.0, top - 6.0), Vector2(17.0, 34.0), POURED, 0.4, 2)
+		for i in 3:
+			Fx.shape(self, FxRecipes.K_STEAM, Vector2(7.0 * float(i - 1), top - 12.0 * float(i)), Vector2.ONE * 17.0, Color(STEAM, 0.6), 0.3 + 0.15 * float(i), i * 5 + 3)
+	for i in 6:
+		var f: float = fposmod(_t * 2.2 + float(i) / 6.0, 1.0)
+		var side: float = 1.0 if i % 2 == 0 else -1.0
+		Fx.shape(self, FxRecipes.K_STEAM, Vector2(side * (12.0 + 8.0 * f), top + long * (float(i) + 0.5) / 6.0), Vector2(14.0 + 10.0 * f, 20.0), Color(STEAM, 0.42 * (1.0 - f)), 0.15 + 0.6 * f, i * 7 + 2)
+	if _drop_y < ground_y:
+		return
+	for i in 8:
+		var f2: float = fposmod(_t * 3.0 + float(i) * 0.137, 1.0)
+		var way: float = 1.0 if i % 2 == 0 else -1.0
+		Fx.shape(self, FxRecipes.K_STEAM, Vector2(way * (10.0 + 62.0 * f2), ground_y - 10.0 - 26.0 * f2 * (0.6 + 0.4 * float(i % 3))), Vector2.ONE * (12.0 + 16.0 * f2), Color(POURED, 0.75 * (1.0 - f2)), 0.10 + 0.8 * f2, i * 9 + 5)
 
 # 관의 끝에서 늘 새는 김. 물이 맺히면(k) 짙어진다. 끝을 주황으로 달구어 보았더니 매달린 물이 소켓에 끼운 전구로 보여, 뜨겁다는 말은 김에 맡겼다.
 func _draw_mouth(k: float) -> void:
 	for i in 6:
 		var f: float = fposmod(_life * 0.62 + float(i) / 6.0, 1.0)
 		var way: float = 1.0 if i % 2 == 0 else -1.0
-		Fx.shape(self, FxRecipes.K_STEAM, Vector2(way * (6.0 + 13.0 * f) + sin(f * 5.0 + float(i)) * 2.0, src_y + MOUTH + 10.0 * k - 50.0 * f), Vector2.ONE * (7.0 + 13.0 * f), Color(STEAM, 0.26 + 0.44 * k), 0.06 + 0.90 * f, i * 9 + 4)
+		Fx.shape(self, FxRecipes.K_STEAM, Vector2(way * (6.0 + 13.0 * f) + sin(f * 5.0 + float(i)) * 2.0, src_y + MOUTH + 10.0 * k - 50.0 * f), Vector2.ONE * (7.0 + 13.0 * f), Color(POURED if ours else STEAM, 0.26 + 0.44 * k), 0.06 + 0.90 * f, i * 9 + 4)
 
 # 떨어지는 물덩이. 굵은 머리 뒤로 관에서 쏟아진 물이 이어지다 끊어지고 김이 남는다. 판정은 머리의 자리(_drop_y)다.
 func _draw_slug(y: float) -> void:

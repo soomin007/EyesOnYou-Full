@@ -40,6 +40,9 @@ func halt() -> void:
 	_halted = true
 	_apply(0.0)
 
+func halted() -> bool:
+	return _halted
+
 func _physics_process(delta: float) -> void:
 	if _halted or sight == null or not is_instance_valid(sight):
 		_show(false, maxf(_lamp, 0.0) * exp(-COOL * delta) if _lamp > 0.004 else 0.0, delta)

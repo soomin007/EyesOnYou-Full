@@ -45,7 +45,7 @@ static func fit(roof: float) -> float:
 # ── 짐차 ──────────────────────────────────────────────────
 
 # 낮은 틀에 짐을 하나 얹은 차. x0 과 x1 은 두 끝이고, 오른쪽 끝에서 다음 량으로 이어지는 연결기가 LINK 만큼 더 나간다.
-# o: load("box" 화물 상자, "bars" 묶은 강재, "crates" 나무 궤짝), tint(짐의 색), bed(짐을 얹는 바닥의 높이 42), link(연결기. true)
+# o: load("box" 화물 상자, "bars" 묶은 강재, "crates" 나무 궤짝, "flat" 빈 차), tint(짐의 색), bed(짐을 얹는 바닥의 높이 42), link(연결기. true)
 func wagon(x0: float, x1: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var bed: float = y - float(o.get("bed", 42.0))
@@ -57,6 +57,8 @@ func wagon(x0: float, x1: float, o: Dictionary = {}) -> void:
 	match str(o.get("load", "box")):
 		"bars":
 			_bars(x0 + 3.0, x1 - 3.0, bed, o.get("tint", RUSTY * 1.2))
+		"flat":
+			pass      # 빈 차. 부르는 쪽이 다른 부품으로 짐을 얹는다
 		"crates":
 			_crates(x0 + 3.0, x1 - 3.0, bed, o.get("tint", Color(0.150, 0.112, 0.074)))
 		_:

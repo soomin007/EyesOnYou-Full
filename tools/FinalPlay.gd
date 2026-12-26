@@ -52,7 +52,7 @@ var _think_t: float = 0.0
 var _goal: Vector2 = Vector2.INF
 var _leap: Vector2 = Vector2.INF         # 뛰는 동안 내려설 발판
 var _held: Dictionary = {}
-var _how: int = int(OS.get_environment("FINAL_HELD"))      # 막 1의 끝에서 포탑과 열차를 1 맡겼다, 2 끊었다
+var _how: int = int(OS.get_environment("FINAL_HELD"))      # 장치 다섯을 1 맡겼다, 2 끊었다
 var _bot: RefCounted = preload("res://tools/FinalBot.gd").new()
 var _twice: float = 0.0                   # 두 번째 점프를 누를 때까지
 var _spent: Dictionary = {}              # 장마다 [걸린 시간, 맞은 수, 쓰러진 수, 끊은 매듭]
@@ -827,7 +827,7 @@ func _shear(s: FinalStage, w: FinalWork, side: int, at: Vector2) -> bool:
 	_press("attack", false)
 	return false
 
-# 막 1의 끝에서 요원이 맡긴 포탑과 열차, 그리고 끊은 포탑과 열차. 끊은 것에는 VEIL 이 손대지 않는다(하늘빛도, 부른 열차도, 총알도 없다).
+# 요원이 맡긴 장치 다섯과 끊은 장치 다섯. 끊은 것에는 VEIL 이 손대지 않는다(하늘빛도, 부른 열차도, 총알도 없다).
 # 그래도 끊고 나서 팔이 부러지기까지의 때와 피해는 맡긴 판과 같고, 왜 그런지는 한 판에 한 번만 말한다.
 func _rule_kept() -> void:
 	var was: int = _how
@@ -838,7 +838,8 @@ func _rule_kept() -> void:
 		var told: Array[String] = []             # 약속을 지켰다는 말이 나왔을 때의 장치
 		var on: bool = false
 		for side: int in [-1, 1]:
-			for row: Array in [["열차", s.train, Vector2(200.0, FinalStage.LOW)], ["포탑", s.gun, Vector2(300.0, FinalStage.TOP)]]:
+			for row: Array in [["열차", s.train, Vector2(200.0, FinalStage.LOW)], ["포탑", s.gun, Vector2(300.0, FinalStage.TOP)],
+					["증기", s.steam, Vector2(320.0, FinalStage.FLOOR)], ["방전", s.spark, Vector2(130.0, FinalStage.HIGH)], ["추", s.weight, Vector2(590.0, FinalStage.FLOOR)]]:
 				var w: FinalWork = row[1]
 				var h: FinalHand = s.boss.hands[0 if side < 0 else 1]
 				var name_is: String = "%s %s" % ["왼쪽" if side < 0 else "오른쪽", row[0]]
@@ -854,7 +855,9 @@ func _rule_kept() -> void:
 					await _tick()
 					if h.broken and gone <= 0.0:
 						gone = _t - t0
-					helped = helped or (s.train.running and s.train.ours) or s.gun._face_t > 0.0 or _stage.get_children().any(func(c: Node) -> bool: return c is CutReach)
+					var down: float = s.weight.tops[0 if side < 0 else 1]
+					helped = helped or (s.train.running and s.train.ours) or s.gun._face_t > 0.0 or s.steam._jet > 0.05 or s.spark._shock > 0.0
+					helped = helped or (w == s.weight and _t - t0 > 1.0 and down > FinalWeight.HANG + 30.0) or _stage.get_children().any(func(c: Node) -> bool: return c is CutReach)
 					climbed = climbed or (w.wire != null and w.wire.surge > 0.5)
 					if s.saying("kept_word") and not on:
 						told.append(str(row[0]))
