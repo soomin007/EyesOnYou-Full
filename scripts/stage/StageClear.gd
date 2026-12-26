@@ -69,7 +69,7 @@ static func door_foot(map: Dictionary, pos: Vector2) -> float:
 # 적을 다 정리해야 열리는 방의 문을 잠그고 푼다. 문이 그려진 방(BakedRoom.bolt)에서만 하고, 그림과 소리뿐이라 판정은 없다.
 func _bolt(shut: bool) -> void:
 	if BakedRoom.live != null and BakedRoom.live.bolt(shut):
-		SfxPlayer.play("shutter" if shut else "gate_unlock", -10.0)
+		SfxPlayer.play("shutter" if shut else "gate_unlock", -10.0, 1.0, "room_shut" if shut else "room_free")      # 그림이 내는 소리라 제 주사위로 고른다(SfxPlayer.BY_PICTURE)
 
 # 요원이 출구의 문 안으로 걸어 들어간다. 문에 닿아서 끝난 방에서만 한다.
 func _walk_out() -> ExitWalk:
