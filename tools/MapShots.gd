@@ -82,7 +82,7 @@ func _collect_jobs() -> Array:
 			var cut: PackedStringArray = item.split(mark)
 			only[cut[0]] = (mark if mark == "!" else "") + cut[1] if cut.size() > 1 else ""
 	var jobs: Array = []
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
 		for seg in MapData.segment_count(rid):

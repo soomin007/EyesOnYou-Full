@@ -15,7 +15,7 @@ const RANGE: float = 736.0
 func _ready() -> void:
 	GameState.persist_blocked = true   # 실사용자 저장 파일 보호 · 하니스 공통
 	var findings: int = 0
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		var rid: String = str(route.get("id", ""))
 		var raw: Dictionary = MapData._layout_raw(rid)

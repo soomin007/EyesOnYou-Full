@@ -239,7 +239,16 @@ static func get_act_entry_line(stage_index: int) -> String:
 
 # 지하철역에서 열차를 타고 온 다음의 첫 브리핑. 접속함을 두고 온 사람은 하역장에서 옛 VEIL 의 말을 들었고(scripts/cut/CutLine.gd), 끊은 사람은 듣지 못했다.
 # VEIL 은 제 회선에 무엇이 끼어든 것까지만 안다. 목소리의 주인은 막 3의 끝에서 드러난다.
+# 막 2의 승강장에서 온 다음(scripts/cut/CutDock.gd)도 같다. 거기에서 맡긴 것이 없으면 여느 브리핑을 한다.
 static func _off_the_train(stage_index: int) -> String:
+	if stage_index == GameState.act_start_stage(2) and not GameState.story_mode:
+		match GameState.dock_choice():
+			1 when int(GameState.held.get("train", 0)) == 1:
+				return banded("터널에서 그 잡음이 제 회선에 또 섞였습니다. 이번에는 막아 보려 했지만, 제 쪽에서는 막을 수가 없었습니다.", "터널에서 그 잡음이 제 회선에 또 섞였어요. 이번엔 막아 보려 했는데, 제 쪽에선 안 막히더라고요.")
+			1:
+				return banded("승강장에 남겨 두신 접속함에 정체 모를 신호가 끼어들려 했습니다. 장치는 아직 제가 맡고 있습니다.", "승강장에 남겨 두신 접속함에 정체 모를 신호가 끼어들려 했어요. 장치는 아직 제가 맡고 있고요.")
+			2:
+				return banded("승강장에서 끊으신 장치는 그대로 멈춰 있습니다. 누구도 다시 켜지 못했습니다.", "승강장에서 끊으신 장치는 그대로 멈춰 있어요. 누구도 다시 켜지 못했네요.")
 	if GameState.route_history.find("route_subway") != stage_index - 1:
 		return ""
 	match int(GameState.held.get("train", 0)):

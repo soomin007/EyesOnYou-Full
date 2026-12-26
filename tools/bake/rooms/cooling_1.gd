@@ -384,6 +384,10 @@ func _decks() -> void:
 	w.pipe_bridge(at[8].x, at[8].y, at[8].z, gy, BACK, {"r": 16.0, "z": -72.0, "out": 30.0, "left": "ceil", "ceil": TOPS[2] + 2.2, "right": "floor", "tint": Cool.HOT_TINT * 0.72})
 	_portal(at[9])
 	w.pipe_bridge(at[10].x, at[10].y, at[10].z, gy, BACK, {"r": 16.0, "z": -72.0, "out": 26.0, "left": "ceil", "right": "ceil", "ceil": TOPS[2] + 2.2, "tint": Cool.HOT_TINT * 0.72})
+	# 교환기의 위를 손보는 점검 통로 셋. 이어받은 김을 타고 오른다
+	c.hung(at[11].x, at[11].y, at[11].z, TOPS[0] + 1.8, [at[11].x + 18.0, 1012.0, 1168.0, at[11].y - 18.0])
+	c.hung(at[12].x, at[12].y, at[12].z, TOPS[1] + 1.8, [at[12].x + 18.0, at[12].y - 18.0])
+	c.hung(at[13].x, at[13].y, at[13].z, TOPS[1] + 1.8, [at[13].x + 18.0, 2540.0, at[13].y - 18.0])
 
 # 반입구 앞에 선 문틀 모양의 철골. 매단 등과 도르래를 다는 자리이면서 두 통의 아래를 살피는 발판이다.
 func _portal(e: Vector3) -> void:

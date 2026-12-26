@@ -28,6 +28,7 @@ var hook: int = 0                        # 끝이 매달리는 마지막 고리.
 var rush: float = 0.0                    # 0 이면 가끔 한 알, 1 이면 잇달아 흐른다
 var tint: Color = VIOLET
 var outward: bool = false                # 빛이 접속함에서 시설 쪽으로 나간다
+var hum_at: Vector2 = Vector2.INF        # 울림이 나는 자리. 적지 않으면 케이블에서 가장 가까운 데다. 방을 가로지르는 케이블은 접속함에서만 울린다
 var alive: bool = true
 var fed: float = -1.0                    # 끊긴 뒤 VEIL 이 흘려 넣은 빛이 나아간 거리. 음수면 넣지 않았다
 var _far: PackedFloat32Array = PackedFloat32Array()      # 점마다 처음부터 잰 거리
@@ -38,6 +39,7 @@ var _rope: PackedVector2Array = PackedVector2Array()     # 끊긴 끝. 매달려
 var _rope_was: PackedVector2Array = PackedVector2Array()
 var _link: float = 0.0
 var rods: Array = []                     # 천장에서 봉으로 매단 자리의 x. 케이블 받침이 방의 그림에 없는 방에서만 채운다
+var strung: bool = false                 # 첫 토막뿐 아니라 같은 높이로 이어지는 토막도 모두 봉에 매달려 있는가(CutDrip)
 var grips: Array = []                    # 벽이나 기둥에 고리로 붙든 자리. path 의 몇 번째 점인가
 var clip: bool = true                    # 마지막 고리를 이 케이블이 그리는가. 고리가 팔에 달린 접속함(CutRelay)에서는 끈다
 var _body: MeshInstance2D = null         # 구운 케이블. 없으면 선으로 그린다
@@ -96,7 +98,7 @@ func _bent(pts: PackedVector2Array) -> PackedVector2Array:
 		var last: bool = i == pts.size() - 1
 		var cut: float = 0.0 if last else minf(BEND, minf(a.distance_to(b), b.distance_to(pts[i + 1])) * 0.5)
 		var to: Vector2 = b + (a - b).normalized() * cut
-		if i == 1 and not rods.is_empty():
+		if not rods.is_empty() and (i == 1 or (strung and is_equal_approx(a.y, path[0].y) and is_equal_approx(b.y, path[0].y))):
 			_sag(out, a, to)
 		out.append(to)
 		if not last:
@@ -144,7 +146,7 @@ func _lay() -> void:
 	for x in rods:
 		b.part("cable_ring", Vector2(float(x), path[0].y))
 	for i in (grips + [hook] if clip else grips):
-		b.part("cable_ring", path[i], {"turn": (path[i] - path[i - 1]).angle() + PI})
+		b.part("cable_ring", path[i], {"turn": (path[maxi(i, 1)] - path[maxi(i, 1) - 1]).angle() + PI})
 	b.into(_body)
 
 func long() -> float:
@@ -306,3 +308,13 @@ func _draw_beads(ci: Node2D) -> void:
 	var left: float = _far[hook] - _gone
 	if left > 0.0 and not outward:
 		_bead(ci, left, 1.0)
+
+# 케이블을 달리는 빛 한 덩이. 뒤로 꼬리를 끈다. ci 는 빛을 더해 그리는 노드이다(Fx.canvas).
+static func comet(ci: Node2D, x: float, y: float, c: Color, k: float) -> void:
+	var a := Vector2(x - 150.0, y)
+	for i in range(1, 7):
+		var u: float = float(i) / 6.0
+		var b := Vector2(x - 150.0 * (1.0 - u), y)
+		Fx.thread(ci, a, b, 6.0 + 9.0 * u, Color(c.r, c.g, c.b, (0.1 + 0.85 * u) * k), 1.8)
+		a = b
+	Fx.shape(ci, FxRecipes.K_GLOW, a, Vector2(64.0, 64.0) * k, Color(c.r, c.g, c.b, 0.9))

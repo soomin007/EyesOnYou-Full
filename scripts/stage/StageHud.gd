@@ -102,11 +102,11 @@ func _build_place() -> void:
 	score_label = UiKit.label("", UiKit.NOTE, UiKit.TEXT)
 	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(score_label)
-	# VEIL 의 얼굴과 신뢰 눈금
+	# VEIL 의 얼굴과 장치 다섯의 눈금
 	var w := UiKit.column(3)
 	h.add_child(w)
 	w.add_child(VeilFace.small(FACE))
-	trust_mark = UiMark.gauge("trust", 0, 5, 10.0, UiKit.VEIL)
+	trust_mark = UiMark.devices(10.0, UiKit.VEIL)
 	trust_mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	w.add_child(trust_mark)
 
@@ -191,23 +191,18 @@ func _refresh_hud() -> void:
 	stage_label.text = "STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()]
 	map_label.text = route_name()
 	map_label.visible = map_label.text != ""
-	var dots: int = GameState.veil_trust_gauge_dots().count("●")
-	trust_mark.fill_to(dots)
-	trust_mark.modulate.a = 1.0 if dots > 0 else 0.0      # 하나도 차지 않은 눈금은 무엇인지 알 길이 없다. 처음 차는 순간에 나타난다
-	trust_mark.recolor(GameState.veil_tone_color())
+	trust_mark.mark(GameState.device_marks())
+	trust_mark.modulate.a = 0.0 if GameState.held.is_empty() else 1.0      # 하나도 정하지 않은 눈금은 무엇인지 알 길이 없다. 처음 맡기거나 끊는 순간에 나타난다
 	_refresh_slots()
 
 # 지금 방의 이름. 튜토리얼이나 연습장처럼 경로가 없으면 빈 글이다. 매 프레임 불리므로 방이 바뀔 때만 목록에서 찾는다.
 static var _named: PackedStringArray = PackedStringArray(["", ""])   # 마지막으로 찾은 경로와 그 이름
 
 static func route_name() -> String:
-	if _named[0] != GameState.current_route_id:
-		_named = PackedStringArray([GameState.current_route_id, ""])
-		for r in RouteData.ALL_ROUTES:
-			var route: Dictionary = r
-			if str(route.get("id", "")) == GameState.current_route_id:
-				_named[1] = str(route.get("name", ""))
-				break
+	# 승강장에서 열차가 떠나면 스테이지는 지나온 장소의 것으로 셈하지만, 화면이 어두워질 때까지 보이는 곳은 승강장이다.
+	var rid: String = GameState.DOCK if GameState.dock_from != "" else GameState.current_route_id
+	if _named[0] != rid:
+		_named = PackedStringArray([rid, RouteData.place_name(rid)])
 	return _named[1]
 
 # 잠금 컷씬 뒤의 맥동을 멈춘다(StageRivalMarks 의 타이머가 부른다).

@@ -184,7 +184,7 @@ func _begin_segment_transition() -> void:
 				(orb as Node2D).set("spawn_anim_t", 1.0)
 				(orb as Node2D).set("attract_range", 999999.0)
 	SfxPlayer.play("hatch_open")
-	RoomPages.open(RoomPages.needs(GameState.current_route_id, GameState.current_segment + 1))   # 화면이 어두워지는 동안 다음 방의 그림을 푼다
+	RoomPages.open(RoomPages.ahead())      # 화면이 어두워지는 동안 다음 방의 그림을 푼다
 	if not await _leave(0.55):
 		return
 	for orb in host.get_tree().get_nodes_in_group("exp_orb"):
@@ -194,7 +194,10 @@ func _begin_segment_transition() -> void:
 	if not await until_calm():
 		return
 	GameState.note_segment_split()   # 방별 타이머(상세 런 로그)
-	GameState.current_segment += 1
+	if GameState.dock_due() and str(GameState.room_ahead()[0]) == GameState.DOCK:
+		GameState.enter_dock()
+	else:
+		GameState.current_segment += 1
 	# 봇 계측(BotRunner) 중엔 씬 전환이 러너 씬을 파괴한다 · 러너가 다음 방을 직접 띄운다.
 	if GameState.bot_headless:
 		return
@@ -281,6 +284,9 @@ func _trigger_stage_clear() -> void:
 		# 연습장에선 자동 진행 안 함 · 패널에서 직접 다음 stage/route 선택
 		_show_playground_clear_msg()
 		return
+	if GameState.dock_due():             # 막 2를 마치면 승강장으로 이어진다. 스테이지는 거기에서 열차를 타야 끝난다
+		_begin_segment_transition()
+		return
 	# 클리어 시 즉시 씬 전환 대신 짧은 연출 · XP orb 자동 흡수 + 페이드.
 	# 보스/도전방에선 VEIL 대사도 들을 수 있게 더 긴 딜레이.
 	_begin_clear_sequence()
@@ -304,7 +310,7 @@ func _begin_clear_sequence() -> void:
 	# 클리어 시각 임팩트 · 일반 골(출구 도달) 클리어에서 캐릭터가 백색 발광하며 소멸(피드백: 클리어
 	# 피드백이 소리뿐이라 약함). 보스(lab, 회수 연출)·ARENA는 후속 비트가 있어 제외.
 	var _is_arena_fx: bool = host.challenge.challenge_active or host._goal_type == "ENEMY_CLEAR"
-	var by_door: bool = not _is_arena_fx and GameState.current_route_id != "route_lab"
+	var by_door: bool = host._goal_type == "POSITION" and not _is_arena_fx and GameState.current_route_id != "route_lab"
 	# 남은 "처치 드롭" XP orb 회수 · 마지막 처치가 곧 클리어인 맵(ENEMY_CLEAR)에서 그 드롭이
 	# 씬 전환으로 버려지지 않게. 종전의 "곁 순간이동 + 금빛 궤적 라인"은 시체와 캐릭터를 잇는
 	# 노란 선으로 읽히는 노이즈였다(2026-08-15 지적 2회 → 라인 폐지). 대신 **자연 흡수**:
@@ -525,9 +531,7 @@ func _play_final_epilogue() -> void:
 	if not await rest(0.6):
 		return
 	# 엔딩별 에필로그 · ENDING 씬과 같은 입력으로 resolve해 동일 id의 에필로그를 고른다.
-	# effective_followed = 엔딩 화면과 같은 분자(감사 A-5 · 유인 감점 반영). followed_count를
-	# 그대로 쓰면 에필로그 hi/lo와 직후 엔딩 화면 판정이 서로 모순될 수 있다.
-	var eid: String = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.trust_chances())
+	var eid: String = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.facility_kept())
 	var lines: Array = EndingResolver.get_epilogue_lines(eid)
 	for ln in lines:
 		label.text = TextUtil.keep_all(UiKit.fold(str(ln), UiKit.HEAD, minf(900.0, host.get_viewport().get_visible_rect().size.x - 160.0)))

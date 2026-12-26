@@ -17,6 +17,8 @@ extends Node
 # train(선로에 서 있다가 열차에 치이기), train_hide(대피 칸에 숨어 흘려보내기), train_deck(승강장 위에서 내려다보기), train_jump(뛰어올랐다가 치이기), train_foe(적이 치이기),
 # train_shelter(적 셋이 대피 칸으로 피하기), train_death(치여 쓰러지기. 느려지는 한 박자를 화면 프레임마다)는 게임의 카메라 그대로 화면을 통째로 찍는다. FILM_AT=<x> 로 치이는 자리를, FILM_DIR=-1 로 오른쪽에서 오는 열차를,
 # FILM_HP=<n> 으로 치이는 적의 체력을 고른다.
+# keys(적어 준 글쇠대로)는 FILM_KEYS="10:+move_right 60:-move_right 62:+jump" 를 따라 하며 게임의 카메라 그대로 화면을 통째로 찍는다. FILM_AT=<x>,<y> 에서 출발하고,
+# FILM_LEN(프레임 수), FILM_STEP(몇 프레임마다 찍을지), FILM_FOES=1(방의 적을 그대로 둔다)도 줄 수 있다. 장치를 쓰는 재미를 볼 때 쓴다.
 # SHOT_TOUCH=1 이면 폰의 화면으로 찍는다. 카메라가 멈춘 방의 바닥이 올라온 채로 본다.
 
 const Gait = preload("res://tools/GaitSheet.gd")
@@ -78,10 +80,12 @@ func _ready() -> void:
 
 func _run() -> void:
 	var ask: String = OS.get_environment("FILM_JOB")
-	if ask.begins_with("exit") or ask.begins_with("hide") or ask.begins_with("train"):
+	if ask.begins_with("exit") or ask.begins_with("hide") or ask.begins_with("train") or ask == "keys":
 		for one in OS.get_environment("FILM_ROOM").split(","):
 			for id in ask.split(","):
-				if id.begins_with("train"):
+				if id == "keys":
+					await _by_keys(str(one).split(":"))
+				elif id.begins_with("train"):
 					await _on_rails(id)
 				else:
 					await _in_place(id, str(one).split(":"))
@@ -105,7 +109,7 @@ func _open(room: PackedStringArray) -> Node:
 	GameState.rival_lock_beat4_shown = true         # 이야기 장면이 끼어들지 않게 한다
 	GameState.rival_lock_beat5_shown = true
 	GameState.pacifist_line_shown = true            # 한 발도 안 쏘고 나가면 대사를 읽을 틈이 더해져 마지막 방의 때가 달라진다
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		if str(route.get("id", "")) == room[0]:
 			for s in 15:
@@ -119,8 +123,9 @@ func _open(room: PackedStringArray) -> Node:
 	var stage: Node = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
 	add_child(stage)
 	await _ticks(20)
-	for e in get_tree().get_nodes_in_group("enemy"):
-		(e as Node).queue_free()
+	if OS.get_environment("FILM_FOES") != "1":
+		for e in get_tree().get_nodes_in_group("enemy"):
+			(e as Node).queue_free()
 	for c in stage.get_children():
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
@@ -228,6 +233,40 @@ func _in_place(id: String, room: PackedStringArray) -> void:
 	stage.queue_free()
 	if get_tree().current_scene != null:
 		get_tree().current_scene.queue_free()
+	await _ticks(3)
+
+# 적어 준 글쇠대로 움직이는 요원을 화면째 찍는다. 요원이 가장 높이 오른 자리와 남은 체력을 함께 알린다.
+func _by_keys(room: PackedStringArray) -> void:
+	var stage: Node = await _open(room)
+	GameState.bot_headless = true
+	GameState.player_hp = GameState.player_max_hp
+	var hero := get_tree().get_first_node_in_group("player") as Player
+	var at: PackedStringArray = OS.get_environment("FILM_AT").split(",", false)
+	if at.size() == 2:
+		_seat(hero, Vector2(float(at[0]), float(at[1])))
+	var keys: Dictionary = {}
+	for one in OS.get_environment("FILM_KEYS").split(" ", false):
+		(keys.get_or_add(int(one.get_slice(":", 0)), []) as Array).append(one.get_slice(":", 1))
+	var step: int = maxi(int(OS.get_environment("FILM_STEP")), 1)
+	var dir: String = "%s/keys_%s" % [_out, "_".join(room)]
+	DirAccess.make_dir_recursive_absolute(dir)
+	get_tree().current_scene = null
+	var high: float = INF
+	for f in maxi(int(OS.get_environment("FILM_LEN")), 1):
+		for k in keys.get(f, []):
+			if str(k).begins_with("+"):
+				Input.action_press(str(k).substr(1))
+			else:
+				Input.action_release(str(k).substr(1))
+		await _ticks(1)
+		high = minf(high, hero.global_position.y)
+		if f % step == 0:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg("%s/%05d.jpg" % [dir, f], 0.92)
+	for k in ["move_left", "move_right", "jump", "move_down", "dash", "attack"]:
+		Input.action_release(k)
+	print("[FILM] %s 끝난 자리 %s, 가장 높이 오른 y %d, 체력 %d/%d" % [dir.get_file(), str(hero.global_position.round()), int(high), GameState.player_hp, GameState.player_max_hp])
+	stage.queue_free()
 	await _ticks(3)
 
 # 선로에 열차를 불러 놓고 화면을 통째로 찍는다. 열차가 다 지나간 뒤 요원이 일어서는 데까지 담는다.

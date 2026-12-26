@@ -41,14 +41,13 @@ func _goto_credits() -> void:
 	if _leaving:
 		return
 	_leaving = true
-	SceneRouter.go(get_tree(), SceneRouter.CREDITS)
+	SceneRouter.go(get_tree(), SceneRouter.TITLE if EndingBook.back else SceneRouter.CREDITS)
 
 func _ready() -> void:
 	# 안전망: 이전 scene에서 paused가 carry되어 Ending이 freeze되는 패턴 차단.
 	get_tree().paused = false
-	# 막3 엔딩 9개(B3): 처리(disposal) × 신뢰(수용률) + 진실(truth_seen) → 엔딩 id.
-	# 분자는 유효 수용(라이벌 유인 추종 감점 반영), 게이지(veil_trust_gauge_dots)와 동일 소스.
-	ending_id = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.trust_chances())
+	# 드라이브의 처리와 시설을 누가 쥐었는지로 여덟이 갈리고, 숨은 기록실을 본 결말이 하나 더 있다.
+	ending_id = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.facility_kept())
 	# 런 완주 1회 처리, 본 엔딩 기록(엔딩 모으기/리플레이 토대) + 완주 카운트 + 진행 저장(run.cfg) 삭제.
 	GameState.record_ending(ending_id)
 	# 맵별 소요 실측, 페이싱 진단용 콘솔 기록(웹 콘솔에서도 회수 가능).
@@ -88,6 +87,8 @@ func _ready() -> void:
 	_start_line()
 
 func _hold_hint_text() -> String:
+	if EndingBook.back:
+		return GameState.hint("SPACE : 3초 누르면 결말 기록", "A : 3초 누르면 결말 기록")
 	return GameState.hint("SPACE : 3초 누르면 크레딧", "A : 3초 누르면 크레딧")
 
 func _on_input_kind_changed(_kind: String) -> void:
@@ -114,7 +115,14 @@ func _layout() -> void:
 	var head: VBoxContainer = UiKit.column(UiKit.S1)
 	head.position = Vector2(m, 44.0 if not tight else 20.0)
 	head.add_child(UiKit.label("MISSION COMPLETE", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.SOFT if quiet else UiKit.TEXT, 1))
-	head.add_child(UiKit.label(Loc.t("결말  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT))
+	var named: HBoxContainer = UiKit.row(UiKit.S5)
+	head.add_child(named)
+	named.add_child(UiKit.label(Loc.t("결말  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT))
+	# 처음 본 결말에서는 몇 개 가운데 하나인지 알리지 않는다. 그 사람에게는 그것이 진짜 결말이다. 둘째부터 센다(docs/design/new_spine.md 8절).
+	if GameState.endings_seen.size() > 1 and not GameState.debug_preview_run:
+		var nth: Label = UiKit.label("%d / %d" % [GameState.endings_seen.size(), EndingBook.ORDER.size()], UiKit.BODY if not tight else UiKit.NOTE, UiKit.SOFT)
+		nth.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		named.add_child(nth)
 	_page.add_child(head)
 
 	# 자막. 줄 전체의 자리를 먼저 잡고 글자만 드러내므로 가운데 정렬이 흔들리지 않는다.
@@ -149,7 +157,7 @@ func _layout() -> void:
 	_hold = _build_hold_hint(tight)
 	_hold.position = Vector2(view.x - m - _hold.custom_minimum_size.x, view.y - (58.0 if not tight else 34.0) - (0.0 if not OrientationGuard.is_touch_device() else 20.0))
 	_page.add_child(_hold)
-	_record.visible = sequence_complete
+	_record.visible = sequence_complete and GameState.run_play_secs > 0.0      # 본 결말을 다시 볼 때는 적을 기록이 없다
 	_hold.visible = sequence_complete
 	if line_idx < lines.size() or sequence_complete:
 		_put_line(lines[mini(line_idx, lines.size() - 1)] if lines.size() > 0 else {}, revealed)
@@ -164,15 +172,17 @@ func _build_record(tight: bool, width: float) -> Control:
 	var facts: HBoxContainer = UiKit.row(UiKit.S6 if not tight else UiKit.S4)
 	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(facts)
-	var items: Array = [["신뢰", ""], ["처리", EndingResolver.disposal_label(GameState.disposal_choice)], ["사망", str(GameState.death_count)], ["점수", str(GameState.score)]]
+	var items: Array = [["처리", EndingResolver.disposal_label(GameState.disposal_choice)], ["사망", str(GameState.death_count)], ["점수", str(GameState.score)]]
+	if not GameState.held.is_empty():
+		items.push_front(["맡긴 장치", ""])
 	if GameState.truth_seen:
 		items.append(["진실", ""])
 	items.append_array([["걸린 시간", GameState.run_time_text()], ["맞은 횟수", str(GameState.hits_taken)], ["처치", str(GameState.kills_total)]])
 	for e in items:
 		var pair: HBoxContainer = UiKit.row(UiKit.S2)
 		pair.add_child(UiKit.label(str(e[0]), fs, UiKit.SOFT))
-		if str(e[0]) == "신뢰":
-			pair.add_child(UiMark.gauge("trust", GameState.veil_trust_gauge_dots().count("●"), 5, 15.0 if not tight else 12.0, UiKit.TEXT))
+		if str(e[0]) == "맡긴 장치":
+			pair.add_child(UiMark.devices(15.0 if not tight else 12.0, UiKit.TEXT))
 		elif str(e[0]) == "진실":
 			pair.add_child(UiMark.of("dot", 14.0 if not tight else 11.0, UiKit.VEIL))
 		else:
@@ -212,7 +222,7 @@ func _build_hold_hint(tight: bool) -> Control:
 	hold_progress_bar = null
 	if OrientationGuard.is_touch_device():
 		# 폰은 화면 어디를 눌러도 넘어간다. 눌러야 할 자리가 보이도록 단추 모양만 둔다.
-		var b: Button = UiKit.button("크레딧", UiKit.NORMAL, UiKit.BODY, 132.0)
+		var b: Button = UiKit.button("크레딧" if not EndingBook.back else "결말 기록", UiKit.NORMAL, UiKit.BODY, 132.0)
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.position = Vector2(260.0 - 132.0, -26.0)
@@ -380,7 +390,7 @@ func _on_sequence_done() -> void:
 		var last: Dictionary = lines[lines.size() - 1]
 		revealed = str(last.get("text", "")).length()
 		_put_line(last, revealed)
-	for c in [_record, _hold]:
+	for c in [_record, _hold] if GameState.run_play_secs > 0.0 else [_hold]:
 		(c as Control).visible = true
 		(c as Control).modulate.a = 0.0
 		(c as Control).create_tween().tween_property(c, "modulate:a", 1.0, 0.6)

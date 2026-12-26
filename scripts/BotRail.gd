@@ -42,6 +42,19 @@ func drive(bot: BotDriver, p: CharacterBody2D, delta: float) -> bool:
 		"WAIT", "RIDE", "GRAB", "HALT":
 			_ride(bot, p)
 			return true
+		"DONE":
+			return _pull(bot, p)
+	return false
+
+# 불이 꺼진 열차를 깨우는 레버(승강장). 앞에 서서 사격 단추를 누른다.
+func _pull(bot: BotDriver, p: CharacterBody2D) -> bool:
+	for n in bot.get_tree().get_nodes_in_group("lever"):
+		var off: float = (n as Node2D).global_position.x - p.global_position.x
+		if n.get("locked") == true or absf(off) > 260.0:
+			continue
+		_walk(0.0 if absf(off) < 14.0 else signf(off))
+		_hold(absf(off) < 14.0)
+		return true
 	return false
 
 # 닫힌 문의 뒤에 있는 적인가. 거기에 총을 쏘다가는 여섯 초 뒤에 그 적을 포기해, 문이 열렸을 때 못 본 체하고 걸어 들어간다.

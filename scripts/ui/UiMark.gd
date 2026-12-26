@@ -2,7 +2,7 @@ class_name UiMark
 extends Control
 
 # 화면에 쓰는 작은 그림 표식. 별, 점, 화살표, 자물쇠처럼 글자 기호로 때우기 쉬운 것을 도형으로 그린다.
-# 크기는 custom_minimum_size 로 정하고, 색은 col 하나를 바탕으로 쓴다. n 과 of 는 눈금(위험, 신뢰, 단계)에만 쓴다.
+# 크기는 custom_minimum_size 로 정하고, 색은 col 하나를 바탕으로 쓴다. n 과 of 는 눈금(위험, 장치, 단계)에만 쓴다.
 #
 #   UiMark.of("star", 18, UiKit.VEIL)          UiMark.gauge("risk", 2, 3, 14, UiKit.DANGER)
 
@@ -11,6 +11,7 @@ var col: Color = Color.WHITE
 var n: int = 0
 var total: int = 0
 var gap: float = 4.0
+var marks: Array = []                    # 칸마다 다르게 그리는 눈금(devices). 비어 있으면 앞에서부터 n 칸을 채운다
 
 static func of(k: String, s: float, c: Color) -> UiMark:
 	var m := UiMark.new()
@@ -22,12 +23,24 @@ static func of(k: String, s: float, c: Color) -> UiMark:
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return m
 
-# 칸으로 된 눈금. risk = 경고 띠 조각, trust = 마름모, tier = 네모 칸, seg = 가로 토막
+# 시설의 장치 다섯. VEIL 에게 맡긴 것은 차 있고, 끊은 것은 빈 칸에 금이 가 있고, 아직 정하지 않은 것은 비어 있다.
+# of_run 은 그것을 적어 둔 사전이다. 적지 않으면 지금 하는 판의 것이다.
+static func devices(s: float, c: Color, of_run: Dictionary = GameState.held) -> UiMark:
+	var m: UiMark = gauge("device", 0, GameState.DEVICES.size(), s, c)
+	m.marks = GameState.device_marks(of_run)
+	return m
+
+func mark(to: Array) -> void:
+	if to != marks:
+		marks = to
+		queue_redraw()
+
+# 칸으로 된 눈금. risk = 경고 띠 조각, device = 마름모, tier = 네모 칸, seg = 가로 토막
 static func gauge(k: String, filled: int, count: int, s: float, c: Color) -> UiMark:
 	var m: UiMark = UiMark.of(k, s, c)
 	m.n = filled
 	m.total = count
-	var w: float = {"risk": 0.95, "trust": 0.92, "tier": 1.0, "seg": 2.4}.get(k, 1.0) * s
+	var w: float = {"risk": 0.95, "device": 0.92, "tier": 1.0, "seg": 2.4}.get(k, 1.0) * s
 	m.gap = maxf(3.0, s * (0.26 if k != "seg" else 0.62))
 	m.custom_minimum_size = Vector2(w * count + m.gap * (count - 1) + (s * 0.36 if k == "risk" else 0.0), s)
 	return m
@@ -106,22 +119,25 @@ func _draw() -> void:
 			_arrow(c + Vector2(r * 0.26, 0.0), r * 0.92, 0.0, col)
 		"left", "right", "up", "down":
 			_arrow(c, r, {"left": PI, "right": 0.0, "up": -PI * 0.5, "down": PI * 0.5}[kind], col)
-		"risk", "trust", "tier", "seg":
+		"risk", "device", "tier", "seg":
 			_gauge(s)
 
 func _gauge(s: float) -> void:
 	var off: Color = Color(col.r, col.g, col.b, 0.42)
-	var w: float = {"risk": 0.95, "trust": 0.92, "tier": 1.0, "seg": 2.4}.get(kind, 1.0) * s
+	var w: float = {"risk": 0.95, "device": 0.92, "tier": 1.0, "seg": 2.4}.get(kind, 1.0) * s
 	for k in total:
 		var x: float = (w + gap) * k
-		var on: bool = k < n
+		var on: bool = k < n if marks.is_empty() else int(marks[k]) == 1
 		var pts: PackedVector2Array
 		match kind:
 			"risk":
 				var sl: float = s * 0.36
 				pts = PackedVector2Array([Vector2(x + sl, 1.0), Vector2(x + sl + w, 1.0), Vector2(x + w, s - 1.0), Vector2(x, s - 1.0)])
-			"trust":
+			"device":
 				pts = _diamond(Vector2(x + w * 0.5, s * 0.5), s * 0.46)
+				if not marks.is_empty() and int(marks[k]) == 2:
+					var at := Vector2(x + w * 0.5, s * 0.5)
+					draw_line(at + Vector2(-s * 0.36, s * 0.36), at + Vector2(s * 0.36, -s * 0.36), off, maxf(1.4, s * 0.12), true)
 			_:
 				pts = PackedVector2Array([Vector2(x + 0.5, 0.5), Vector2(x + w - 0.5, 0.5), Vector2(x + w - 0.5, s - 0.5), Vector2(x + 0.5, s - 0.5)])
 		if on:

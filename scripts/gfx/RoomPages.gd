@@ -256,6 +256,12 @@ static func id_of(rid: String, seg: int) -> String:
 # 방 하나에 쓰는 그림 모두: 방, 요원, 그 방에 나오는 적, 그 방의 장치. 훈련장은 맵 자료에 없으므로 따로 적는다.
 const TRAINING: Array[String] = ["rooms/training_0", "actors/agent", "actors/agent_back", "actors/guard", "actors/dummy", "devices/common", "devices/still"]
 
+# 지금 방의 문 너머에 이어지는 방이 쓰는 그림 모두.
+static func ahead() -> Array[String]:
+	var at: Array = GameState.room_ahead()
+	var out: Array[String] = []
+	return out if at.is_empty() else needs(str(at[0]), int(at[1]))
+
 static func needs(rid: String, seg: int) -> Array[String]:
 	var out: Array[String] = []
 	if not TexLook.on():

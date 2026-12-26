@@ -121,7 +121,7 @@ func _physics_process(_delta: float) -> void:
 				if bool(sc.get("sequence_complete")):
 					return
 			if _name(sc) == "ending" and _ending == "":
-				_ending = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.effective_followed(), GameState.trust_chances())
+				_ending = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.facility_kept())
 			_push_on()
 
 func _name(sc: Node) -> String:
@@ -180,6 +180,9 @@ func _on_stage(sc: Node) -> void:
 		return
 	var goal: Vector2 = sc.get("_goal_pos")
 	if sc.get("hall") is CutLine and _ride(p, sc.get("hall") as CutLine):
+		return
+	if sc.get("hall") is CutDock:
+		_board(p, sc.get("hall") as CutDock)
 		return
 	if GameState.current_route_id == "route_hidden":
 		# 숨은 방. 첫 단말기를 켜 놓고, 말이 끝나기 전에 두 번째 단말기 앞에 먼저 가서 기다린다.
@@ -245,6 +248,30 @@ func _ride(p: Node2D, line: CutLine) -> bool:
 	p.global_position = p.global_position.move_toward(Vector2(CutLine.CALL.x - 160.0, 110.0), STEP)      # 지붕보다 낮으면 열차가 요원 뒤에 서서 기다린다
 	p.set("velocity", Vector2.ZERO)
 	return true
+
+# 막 2의 끝에 있는 승강장. 접속함을 그대로 지나가거나 끊고, 열차가 꺼져 있으면 레버를 당기고, 지붕에 올라타 떠난다.
+func _board(p: Node2D, dock: CutDock) -> void:
+	_held = 0
+	var t: CutTrain = dock.train
+	if t.phase() == "RIDE" or t.aboard:
+		return
+	var to := Vector2(CutDock.PASSED + 60.0, CutDock.CRATE.z - 40.0)      # 화물 상자보다 높이 난다
+	if dock.part == CutDock.IN and case_id.ends_with("_lo") and dock.relay != null and not dock.relay.box.done:
+		to.x = CutDock.RELAY.x - 220.0
+	elif t.phase() == "WAIT":
+		if absf(p.global_position.x - t.x) > 200.0:      # 한 번 올려놓고, 내려앉는 것은 제 무게에 맡긴다
+			p.global_position = Vector2(t.x, t.roof() - 24.0)
+			p.set("velocity", Vector2.ZERO)
+		return
+	elif dock.part != CutDock.IN and t.by_hand:
+		to.x = CutDock.LEVER.x
+		if absf(p.global_position.x - to.x) < 30.0:
+			to.y = CutDock.LEVER.y
+		if p.global_position.distance_to(CutDock.LEVER) < 30.0 and _tick % 30 == 0:
+			_press("attack", true)
+			_up.append("attack")
+	p.global_position = p.global_position.move_toward(to, STEP)
+	p.set("velocity", Vector2.ZERO)
 
 func _boss_here() -> bool:
 	return get_tree().get_nodes_in_group("boss").size() > 0 or _veils().size() > 0

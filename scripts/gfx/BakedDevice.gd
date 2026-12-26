@@ -461,7 +461,7 @@ static func needs(room: Dictionary) -> Array[String]:
 		plant = plant or not bool((e as Dictionary).get("floor", false))
 	if plant:
 		out.append("plant")
-	if room.has("easter_egg") or bool(room.get("challenge", false)) or str(room.get("goal_type", "")) == "SEQUENCE":
+	if room.has("easter_egg") or bool(room.get("challenge", false)) or (str(room.get("goal_type", "")) == "SEQUENCE" and not room.has("hall")):
 		out.append("sealed")
 	for page in room.get("devices", []):                             # 접속함과 문처럼 방에서 나중에 세우는 장치는 쓰는 판의 이름을 방 자료에 적어 둔다
 		if BakedDevices.PAGES.has(page):

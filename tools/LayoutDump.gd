@@ -9,7 +9,7 @@ func _ready() -> void:
 	var only: PackedStringArray = PackedStringArray()
 	if OS.get_environment("SHOT_ONLY") != "":
 		only = OS.get_environment("SHOT_ONLY").split(",")
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var rid: String = str((r as Dictionary).get("id", ""))
 		for seg in MapData.segment_count(rid):
 			if only.size() > 0 and not only.has(rid) and not only.has("%s:%d" % [rid, seg]):

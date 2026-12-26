@@ -384,9 +384,11 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 몇몇 맵에 들어설 때의 말이 달라진다(`GameState.is_replay_run()`). 게임에 나오는 말 전체는
 [`dialogue/INDEX.md`](dialogue/INDEX.md)에서 볼 수 있다.
 
-화면에 보이는 신뢰 눈금과 결말은 말투의 신뢰가 아니라 추천을 얼마나 따랐는지를 본다. 따른 횟수에서 라이벌의 꾐에 넘어간 횟수를
-뺀 값이고(`effective_followed()`), 눈금과 결말이 같은 값을 쓴다. 막의 끝에서 장치를 맡기거나 끊은 결정도 하나에 추천 한 번의 무게로
-함께 센다(`GameState.held`). 두 축을 나눈 까닭은 [`design/veil_trust_arc.md`](design/veil_trust_arc.md)에 있다.
+화면에 보이는 눈금은 장치 다섯(포탑, 열차, 증기, 전기, 화물 추)이다. 막 1과 막 2의 끝에 있는 접속함에서 맡긴 것은 찬 마름모로,
+끊은 것은 금이 간 빈 마름모로 그린다(`GameState.held`, `UiMark.devices`). 결말도 같은 것으로 갈린다. 맡긴 장치가 끊은 장치보다 많으면
+시설에 VEIL 이 남는 결말이고, 끊은 장치가 더 많으면 드라이브에 든 것이 전부인 결말이다(`facility_kept()`). 수가 같을 때만
+추천을 절반 넘게 따랐는지로 정한다. 추천을 따르는 일은 그 밖에는 말투만 바꾼다. 앞서 쓰던 신뢰의 두 축은
+[`design/veil_trust_arc.md`](design/veil_trust_arc.md)에, 바꾼 까닭은 [`design/new_spine.md`](design/new_spine.md) 7절과 8절에 있다.
 
 ## 9. 라이벌과 보스
 
@@ -454,7 +456,7 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 | `scenes/` | 스크립트 | 맡은 일 |
 |---|---|---|
 | `main` | `Main.gd` | 게임이 켜질 때 키와 화면 설정을 적용하고 제목 화면으로 넘긴다 |
-| `title` | `Title.gd` | 메뉴, 모드와 언어 고르기, 업데이트 내역. 기록 재진입 창은 `ReentryOverlay.gd` 가 맡는다 |
+| `title` | `Title.gd` | 메뉴, 모드와 언어 고르기, 업데이트 내역. 기록 재진입 창은 `ReentryOverlay.gd`, 본 결말을 모아 보는 표는 `EndingBook.gd` 가 맡는다 |
 | `tutorial` | `Tutorial.gd` | 조작을 익히는 방 |
 | `briefing` | `Briefing.gd` | 막의 이름과, 스테이지에 들어가기 전의 무전 |
 | `route_map` | `RouteMap.gd` | 갈림길 지도. 들어서는 순간 진행을 저장한다. 막 1을 마치고 오면 요원이 탄 열차가 선로를 따라 들어온 다음에 갈 길이 뜬다 |
@@ -493,7 +495,7 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 | `StageTerrain.gd` | `terrain` | 바닥과 단과 천장, 발판, 움직이는 발판, 엄폐물, 벽, 가시와 포탑, 대피 칸 |
 | `StageGimmicks.gd` | `gimmicks` | 맵마다 다른 장치(6) |
 | `StageBackdrop.gd` | `backdrop` | 방 그림 위에 얹히는 먼지와 색조, 탈출로에서 잦아드는 음악 |
-| `StageHud.gd` | `hud` | 체력, 경험치, 스킬의 재사용 시간, 맵 이름, 신뢰 눈금, 점수 |
+| `StageHud.gd` | `hud` | 체력, 경험치, 스킬의 재사용 시간, 맵 이름, 맡긴 장치, 점수 |
 | `StageSubtitles.gd` | `subtitles` | 자막, 세계를 멈추는 대화 창, 보스 경보, 웨이브 배너 |
 | `StageWaves.gd` | `waves` | 적 배치, 웨이브와 매복과 증원, 쓰러뜨린 뒤의 집계 |
 | `StageMidGate.gd` | `mid_gate` | 중간 관문과 여는 조건 |
@@ -579,7 +581,7 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 | `record_ending()` | 완주 기록을 남기고 이어하기를 지운다. 디버그 탭에서 연 결말 미리보기에서는 아무것도 하지 않는다 |
 | `add_xp()`, `xp_to_next()` | 경험치와 레벨 |
 | `effective_max_hp()`, `rival_locks_active()` | 지금 채울 수 있는 체력과 잠긴 칸 |
-| `effective_followed()`, `trust_chances()` | 결말과 신뢰 눈금이 보는 값과, 그것을 나누는 수 |
+| `facility_kept()`, `device_marks()` | 결말을 가르는 값과, 화면에 그리는 장치 다섯 칸 |
 | `hold()` | 장치를 VEIL 에게 맡겼는지 끊었는지를 판에 적는다 |
 | `veil_register_band()` | VEIL 의 말투 |
 | `offense_factor()` | 보스의 체력에 곱하는 요원의 화력 |
@@ -608,6 +610,8 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 
 `user://palimpsest.cfg` 는 기록 재진입에 쓴다. 막이 바뀔 때마다 그때의 상태를 `pending_act<번호>` 에 적어 두고,
 완주하면 `act<번호>` 로 확정한다. 그래서 끝까지 가 본 판의 막으로만 다시 들어갈 수 있다. 필드 목록과 버전은 `run.cfg` 와 같다.
+막 다섯 다음의 여섯째(`act5`)는 마지막 싸움을 이기고 드라이브 앞에 선 자리이다. 결말 표에서 "드라이브 처리부터 다시 시작"을 고르면
+복도를 건너뛰고 처리부터 다시 고르며, 나가다가 쓰러지면 막의 처음이 아니라 나가는 길부터 다시 한다.
 스토리 모드와 연습장은 여기에 남기지 않는다. 설계는 [`design/replay_support_plan.md`](design/replay_support_plan.md) 2절에 있다.
 
 `user://playstyle.cfg` 에는 대시와 점프를 얼마나 쓰는지 같은 습관의 평균이 쌓인다. 검사용 봇이 사람처럼 움직이는 데만 쓰고,

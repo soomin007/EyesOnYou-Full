@@ -1055,8 +1055,8 @@
 | 자리 | KO | EN |
 |---|---|---|
 | 제목 | 루트 선택 | Choose a Route |
-| 신뢰 눈금의 이름 | VEIL 신뢰 | VEIL Trust |
-| 신뢰 눈금 옆의 설명 | 추천한 길로 가면 오르고, 다른 길로 가면 내려갑니다. 결말도 달라집니다. | Goes up when you follow VEIL, down when you don't. It changes the ending. |
+| 장치 다섯 칸의 이름(맡긴 것은 찬 마름모, 끊은 것은 금이 간 빈 마름모. 하나라도 정한 다음부터) | 맡긴 장치 | Entrusted devices |
+| 막 2와 막 3의 첫 지도에서 한 번씩 | 맡긴 장치가 많은지⏎끊은 장치가 많은지에 따라 결말이 달라집니다. | The ending depends on whether you⏎entrust more devices than you cut. |
 | 도전방 표시 | 도전 | Challenge |
 | 지금 있는 방 | 지금 | Here |
 | 범례 | 위험도 (높을수록 경험치를 더 받음) | Risk (higher risk, more XP) |

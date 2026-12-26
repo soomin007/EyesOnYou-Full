@@ -393,28 +393,48 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 
 - 화자: 시스템
 - 자리: 한 번 끝까지 깬 뒤 타이틀에서 연다. 지난 작전의 어느 막 첫머리로 돌아가 다시 시작한다.
-- 화면: 막 다섯 개의 카드. 카드마다 레벨과 체력, 바꿀 수 있는 것이 적혀 있다.
-- 코드: `ReentryOverlay.gd` `_pick` `_mutable_hint`
+- 화면: 막 다섯 개의 카드. 카드마다 레벨과 체력과 맡긴 장치 다섯 칸, 바꿀 수 있는 것이 적혀 있다. 오른쪽 아래에 결말 표를 여는 단추가 있다.
+- 코드: `ReentryOverlay.gd` `pick` `_mutable_hint`
 
 | 자리 | KO | EN |
 |---|---|---|
 | 제목 | 기록 재진입 | Restore a Record |
 | 설명 | 덮어쓴 기록에서 막 하나를 골라 그 지점부터 다시 시작합니다. | Pick an act from the overwritten records and start again from there. |
-| 모은 결말 | 기록된 결말  %d / 9 | Endings recorded  %d / 9 |
 | 진행 중인 작전이 있을 때의 경고 | 진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다. | You have a game in progress. Restoring a record will overwrite it. |
+| 결말 표를 여는 단추 | 결말 기록  %d / %d | Endings  %d / %d |
 | 뒤로 가는 버튼 | 돌아가기 | Back |
 | 카드, 시작하는 자리 | 스테이지 %d부터 | From stage %d |
 | 카드, 기록이 없을 때 | 기록 없음 | No record |
 | 카드, 기록이 없을 때의 안내 | 이 구간을 지나 완주하면 기록이 남습니다 | Clear this act and finish the run to leave a record |
 | 카드, 체력 | 체력 %d | Health %d |
 | 카드, 스킬 수 | 스킬 %d | Skills %d |
-| 카드, 따른 추천 수 | 따른 추천 %d/%d | Recommendations followed %d/%d |
+| 카드, 장치 다섯 칸 | 맡긴 장치 | Entrusted devices |
 | 카드, 진실을 본 기록 | 진실 목격 | Truth seen |
 | 카드, 바꿀 수 있는 것 | 여기서 바꿀 수 있는 것: %s | What you can change here: %s |
 | 바꿀 수 있는 것: 진실을 본 기록 | 없음. 이미 진실을 본 기록이라 결말이 정해져 있습니다. | nothing. You saw the truth on this run, so the ending is set. |
-| 바꿀 수 있는 것: 막5 | 드라이브 처리 | the drive's fate |
-| 바꿀 수 있는 것: 막4 | 드라이브 처리, 신뢰(남은 구간만큼) | the drive's fate, trust (remaining stages only) |
-| 바꿀 수 있는 것: 막2 와 막3 | 드라이브 처리, 신뢰, 기록에 없는 방(???)에 갈지 말지 | the drive's fate, trust, visiting the unlisted room (???) |
+| 바꿀 수 있는 것: 막4 와 막5 | 드라이브 처리 | the drive's fate |
+| 바꿀 수 있는 것: 막3 | 드라이브 처리, ??? 방에 갈지 말지 | the drive's fate, visiting room ??? |
+| 바꿀 수 있는 것: 막1 과 막2 | 드라이브 처리, 장치를 맡길지 끊을지, ??? 방에 갈지 말지 | the drive's fate, entrusting or cutting the devices, visiting room ??? |
+
+### 결말 표
+
+- 자리: 위의 단추로 연다. 본 결말을 골라 다시 보면, 다 본 다음에 이 표로 돌아온다.
+- 화면: 가로는 드라이브의 처리 넷, 세로는 맡긴 장치가 더 많은 판과 끊은 장치가 더 많은 판. 본 칸에는 그 결말의 그림과 이름이 있고 못 본 칸은 비어 있다.
+  표 밖의 아홉째 칸은 숨은 기록실에 다녀온 다음에야 자리가 보인다.
+- 코드: `EndingBook.gd`. 아래의 단추는 `PalimpsestStore.DRIVE` 로 들어가는 길이다.
+
+| 자리 | KO | EN |
+|---|---|---|
+| 제목 | 결말 기록 | Endings |
+| 제목 옆의 설명 | 본 결말을 고르면 다시 볼 수 있습니다. | Pick an ending you have seen to watch it again. |
+| 첫째 줄 | 맡긴 장치가 더 많은 작전 | Runs with more devices entrusted |
+| 둘째 줄 | 끊은 장치가 더 많은 작전 | Runs with more devices cut |
+| 아홉째 칸 | ??? 방에 다녀온 작전 | Visited room ??? |
+| 왼쪽 아래 단추 | 드라이브 처리부터 다시 시작 | Restart from the drive's fate |
+| 그 단추의 설명 | 드라이브를 어떻게 할지 다시 고르고 시설을 빠져나갑니다. | Decide the drive's fate again, then escape the facility. |
+| 표에서 고른 결말이 끝났을 때, 키보드 | SPACE : 3초 누르면 결말 기록 | SPACE : Hold 3 seconds for the endings |
+| 표에서 고른 결말이 끝났을 때, 패드 | A : 3초 누르면 결말 기록 | A : Hold 3 seconds for the endings |
+| 드라이브 처리부터 다시 하다가 쓰러졌을 때 | 나가는 길 처음부터 다시 시작 | Restart from the way out |
 
 재진입한 뒤 첫 브리핑의 말은 `briefing_routes.md` 와 `rival.md` 에 있다.
 

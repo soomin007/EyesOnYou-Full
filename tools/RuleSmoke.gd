@@ -104,10 +104,10 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "rival_cut
 	"p3_chapters", "doc_format", "settings_docs", "rival_p1p2", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "reentry_hands", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -2393,6 +2393,80 @@ func _reentry_hands_case() -> void:
 	GameState.playthrough_count = 0
 	await get_tree().process_frame
 
+# 드라이브 앞의 기록. 마지막 싸움을 이긴 판이 끝까지 가면 남고, 그리로 들어가면 복도를 걷지 않고 처리부터 고른다. 쓰러져도 마지막 싸움으로 돌아가지 않는다.
+func _drive_door_case() -> void:
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	SaveFile.erase(SMOKE_PAGES)
+	GameState.start_main_game()
+	GameState.playthrough_count = 1
+	GameState.current_stage = 14
+	for k in 14:
+		GameState.route_history.append("route_%d" % k)
+	GameState.current_route_id = "route_core_recovery"
+	GameState.hold(["gun", "train"], 1)
+	GameState.hold(["steam", "spark", "weight"], 2)
+	GameState.core_tunnel_live = true
+	SceneRouter.go(get_tree(), SceneRouter.CORE_TUNNEL)
+	var hall: Node = await _arrive(SceneRouter.CORE_TUNNEL)
+	await get_tree().create_timer(0.5).timeout
+	_check("처음 온 판은 복도를 걷는다", str(hall.get("_phase")) in ["fade_in", "walk"], str(hall.get("_phase")))
+	_check("끝까지 가지 않은 판의 자리는 고를 수 없다", GameState.get_act_snapshot_summary(PalimpsestStore.DRIVE).is_empty())
+	GameState.promote_act_snapshots()
+	var kept: Dictionary = GameState.get_act_snapshot_summary(PalimpsestStore.DRIVE).get("held", {})
+	_check("끝까지 간 판은 드라이브 앞이 남고, 맡긴 장치도 함께 남는다", kept == GameState.held, str(kept))
+	GameState.start_main_game()
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ReentryOverlay.pick(layer, PalimpsestStore.DRIVE)
+	hall = await _arrive(SceneRouter.CORE_TUNNEL)
+	await get_tree().create_timer(0.3, true, false, true).timeout
+	var asks: Array = hall.get_children().filter(func(n: Node) -> bool: return n is CanvasLayer and (n as CanvasLayer).layer == 42)
+	_check("드라이브 앞으로 들어가면 곧바로 처리를 고른다", asks.size() == 1 and GameState.current_stage == 14 and GameState.device_marks() == [1, 1, 2, 2, 2],
+		"창 %d개, 단계 %d, 장치 %s" % [asks.size(), GameState.current_stage, GameState.device_marks()])
+	hall.call("_on_live_choice_picked", GameState.DISPOSAL_DESTROY)
+	await _arrive(SceneRouter.BRIEFING)
+	_check("고른 처리로 나가는 길이 이어진다", GameState.disposal_choice == GameState.DISPOSAL_DESTROY and not GameState.core_tunnel_live)
+	GameState.current_route_id = "route_escape_destroy"
+	GameState.register_death()
+	_check("나가다가 쓰러지면 나가는 길부터 다시 한다", GameState.death_restart_in_place and GameState.current_stage == 14, "단계 %d" % GameState.current_stage)
+	GameState.save_run()
+	GameState.reset()
+	GameState.continue_run()
+	GameState.register_death()
+	_check("껐다가 이어 해도 같다", GameState.reentry_run and GameState.death_restart_in_place and GameState.current_stage == 14, "단계 %d" % GameState.current_stage)
+	GameState.reentry_act = -1
+	GameState.register_death()
+	_check("여느 판은 막의 처음부터 다시 한다", not GameState.death_restart_in_place and GameState.current_stage == GameState.act_start_stage(4), "단계 %d" % GameState.current_stage)
+	# 결말 표에서 본 결말을 다시 본다. 다 보면 표로 돌아오고, 하던 판과 센 것이 그대로이다.
+	GameState.start_main_game()
+	GameState.save_run()
+	var seen: Array = GameState.endings_seen.duplicate()
+	var runs: int = GameState.playthrough_count
+	GameState.endings_seen.assign(["leave_lo"])
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
+	EndingBook.show(await _arrive(SceneRouter.TITLE))
+	await get_tree().create_timer(0.6).timeout
+	var cells: Array = get_tree().current_scene.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return b.has_meta("ending"))
+	_check("표에는 본 결말만 누를 수 있다", cells.map(func(b: Node) -> String: return str(b.get_meta("ending"))) == ["leave_lo"], str(cells.size()))
+	(cells[0] as Button).pressed.emit()
+	var end: Node = await _arrive(SceneRouter.ENDING)
+	_check("표에서 고르면 그 결말이 나온다", str(end.get("ending_id")) == "leave_lo", str(end.get("ending_id")))
+	end.call("_on_sequence_done")
+	end.call("_goto_credits")
+	var home: Node = await _arrive(SceneRouter.TITLE)
+	_check("다 보면 표로 돌아온다", home.get_children().any(func(n: Node) -> bool: return n is CanvasLayer and (n as CanvasLayer).layer == 43) and not EndingBook.back)
+	_check("다시 본 것은 세지 않고, 하던 판도 남는다", GameState.playthrough_count == runs and GameState.endings_seen == ["leave_lo"] and GameState.has_run())
+	GameState.endings_seen.assign(seen)
+	GameState.clear_run()
+	get_tree().current_scene.queue_free()
+	SaveFile.erase(SMOKE_PAGES)
+	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
+	RunStore.path = RunStore.RUN_PATH
+	GameState.playthrough_count = 0
+	await get_tree().process_frame
+
 # ㉗ 멈춤 메뉴를 연 사이에 흘러가는 것. 엔진을 여덟 배로 돌려 실제 1초에 8초를 본다.
 func _pause_holds_case() -> void:
 	RunStore.path = SMOKE_RUN
@@ -3337,6 +3411,164 @@ func _cable_lamps_case() -> void:
 func _hung(room: StageNight) -> int:
 	return room.lamps.filter(func(l: NightLamp) -> bool: return l.lit).size()
 
+# 냉각 시설의 증기. 옛 VEIL 이 쥔 동안에는 경비도 데고, 접속함을 뜯으면 증기가 솟아 구멍 둘레의 적을 띄우고, 그 뒤로는 요원을 위층까지 밀어 올린다.
+func _cable_steam_case() -> void:
+	var stage: Stage = await _boot("route_cooling", 3) as Stage
+	var room := stage.hall as CutRoom
+	_check("냉각 시설의 첫 칸은 접속함 하나가 분출구 셋을 거느린다", room != null and room.devices.size() == 1 and (room.devices[0] as CutSteam)._ends.size() == 3)
+	if room == null or room.devices.is_empty():
+		stage.queue_free()
+		return
+	var g := room.devices[0] as CutSteam
+	var p: Player = stage.player as Player
+	var mid := g._ends[1] as SteamVent
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Enemy).queue_free()
+	p.set_physics_process(false)
+	GameState.player_hp = 3
+	p.global_position = Vector2(700.0, 599.0)
+	await _ticks(2)
+	var guard: Enemy = room.put("patrol", Vector2(1050.0, 599.0), {"face": 1, "post": true})
+	var score: int = GameState.score
+	var hurt: bool = false
+	var whole: int = guard.hp
+	for i in 230:
+		await _ticks(1)
+		hurt = hurt or not is_instance_valid(guard) or guard.dead or guard.hp < whole
+	_check("옛 VEIL의 증기는 제 경비도 데게 하고, 그것은 요원의 몫이 아니다", hurt and GameState.score == score, "다침 %s, 점수 %d에서 %d" % [hurt, score, GameState.score])
+	if is_instance_valid(guard):
+		guard.queue_free()
+	var three: Array = [room.put("patrol", Vector2(1000.0, 599.0), {"face": -1, "post": true}), room.put("patrol", Vector2(1100.0, 599.0), {"face": -1, "post": true}), room.put("shield", Vector2(1060.0, 599.0), {"face": -1})]
+	await _ticks(3)
+	var shield: Enemy = three[2]
+	var full: int = shield.hp
+	var top: float = 600.0
+	for i in 3:
+		g.box.take_damage(1, 1)
+		await _ticks(3)
+	for i in 160:
+		await _ticks(1)
+		if is_instance_valid(three[0]):
+			top = minf(top, (three[0] as Enemy).global_position.y)
+	_check("이어받는 순간 구멍 둘레의 적이 떠오른다", g.ours and top < 500.0, "가장 높이 y %d" % int(top))
+	_check("떨어진 경비는 쓰러지고, 방패병은 크게 다친다", [three[0], three[1]].all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead) and (not is_instance_valid(shield) or shield.hp <= full - 2))
+	_check("쓰러진 적은 요원의 몫이다", GameState.score > score)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Enemy).queue_free()
+	await _ticks(150)
+	GameState.player_hp = 3
+	_check("적이 없으면 VEIL의 증기는 뿜지 않는다", not mid.is_bursting())
+	var peaks: Array = []
+	for x: float in [900.0, 1050.0]:
+		p.global_position = Vector2(x, 599.0)
+		p.velocity = Vector2.ZERO
+		p.set_physics_process(true)
+		await _ticks(8)
+		Input.action_press("jump")
+		var high: float = 600.0
+		for i in 90:
+			await _ticks(1)
+			high = minf(high, p.global_position.y)
+		Input.action_release("jump")
+		await _ticks(40)
+		p.set_physics_process(false)
+		peaks.append(high)
+	_check("맨땅에서는 위층에 닿지 않고, 하늘빛 구멍에서 뛰면 닿는다", float(peaks[0]) > 480.0 and float(peaks[1]) < 210.0, str(peaks))
+	_check("VEIL의 증기는 요원을 다치게 하지 않는다", GameState.player_hp == 3, str(GameState.player_hp))
+	# 맡긴 장치로 세울 때. 방의 분출구와 상관없이 혼자 서고, 깨우면 이어받은 구멍과 똑같이 움직인다
+	var lone: CutSteam = CutSteam.asleep(room, Vector2(2300.0, 600.0))
+	var hole := lone._ends[0] as SteamVent
+	p.global_position = Vector2(2000.0, 599.0)
+	await _ticks(60)
+	var by: Enemy = room.put("patrol", Vector2(2300.0, 599.0), {"face": 1, "post": true})
+	await _ticks(60)
+	var still: bool = hole.dark and not hole.is_bursting() and not by.reels
+	lone.wake()
+	await _ticks(20)
+	_check("맡긴 증기는 깨우기 전에는 멎어 있고, 깨우면 구멍에 선 적을 띄운다", still and hole.ours and hole.is_bursting() and by.reels)
+	await _ticks(150)
+	lone.sleep()
+	await _ticks(3)
+	by = room.put("patrol", Vector2(2300.0, 599.0), {"face": 1, "post": true})
+	await _ticks(90)
+	_check("맡긴 증기를 멎게 하면 적이 밟아도 솟지 않는다", hole.dark and not hole.is_bursting() and not by.reels)
+	stage.queue_free()
+	await _frames(3)
+
+# 응축기 구역의 뜨거운 물. 옛 VEIL 이 쥔 동안에는 경비도 데고, 접속함을 뜯으면 관마다 물을 쏟아 밑의 적을 쓰러뜨리고, 그 뒤로는 김으로 저격수의 눈을 가린다.
+func _cable_drip_case() -> void:
+	var stage: Stage = await _boot("route_condenser", 3) as Stage
+	var room := stage.hall as CutRoom
+	_check("응축기 구역의 첫 칸은 접속함 하나가 관 셋을 거느린다", room != null and room.devices.size() == 1 and (room.devices[0] as CutDrip)._ends.size() == 3)
+	if room == null or room.devices.is_empty():
+		stage.queue_free()
+		return
+	var g := room.devices[0] as CutDrip
+	var p: Player = stage.player as Player
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Enemy).queue_free()
+	p.set_physics_process(false)
+	GameState.player_hp = 3
+	p.global_position = Vector2(700.0, 599.0)
+	await _ticks(2)
+	var guard: Enemy = room.put("patrol", Vector2(900.0, 599.0), {"face": 1, "post": true})
+	var score: int = GameState.score
+	var hurt: bool = false
+	var whole: int = guard.hp
+	for i in 260:
+		await _ticks(1)
+		hurt = hurt or not is_instance_valid(guard) or guard.dead or guard.hp < whole
+		if not hurt:
+			guard.global_position.x = 900.0      # 제 순찰로로 걸어가지 않게 붙들어 둔다
+	_check("옛 VEIL의 물은 제 경비도 데게 하고, 그것은 요원의 몫이 아니다", hurt and GameState.score == score, "다침 %s, 점수 %d에서 %d" % [hurt, score, GameState.score])
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Enemy).queue_free()
+	var three: Array = [room.put("patrol", Vector2(860.0, 599.0), {"face": 1, "post": true}), room.put("patrol", Vector2(950.0, 599.0), {"face": 1, "post": true}), room.put("shield", Vector2(900.0, 599.0), {"face": 1, "post": true})]
+	await _ticks(3)
+	var full: int = (three[2] as Enemy).hp
+	for i in 3:
+		g.box.take_damage(1, 1)
+		await _ticks(3)
+	for i in 100:
+		await _ticks(1)
+		for k in 3:
+			if is_instance_valid(three[k]) and i < 66:
+				(three[k] as Enemy).global_position.x = [860.0, 950.0, 900.0][k]
+	var down: bool = [three[0], three[1]].all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead)
+	_check("이어받는 순간 관 밑의 경비가 쓰러지고 방패병은 크게 다친다", g.ours and down and (not is_instance_valid(three[2]) or (three[2] as Enemy).dead or (three[2] as Enemy).hp < full),
+			str(three.map(func(e: Variant) -> Variant: return (e as Enemy).hp if is_instance_valid(e) else 0)))
+	_check("쓰러진 적은 요원의 몫이다", GameState.score > score)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Enemy).queue_free()
+	await _ticks(260)
+	var mid := g._ends[1] as CondensateDrip
+	p.global_position = Vector2(1500.0, 599.0)
+	await _ticks(60)
+	_check("적이 없으면 VEIL의 물은 쏟아지지 않는다", mid.front() == -INF)
+	GameState.player_hp = 3
+	mid.pour()
+	await _ticks(40)
+	_check("VEIL의 물은 요원을 다치게 하지 않는다", GameState.player_hp == 3, str(GameState.player_hp))
+	await _ticks(220)
+	# 저격수가 겨누면 요원과의 사이에 김이 일고, 겨누던 선이 사라진다
+	p.global_position = Vector2(1430.0, 599.0)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		(e as Enemy).queue_free()
+	await _ticks(2)
+	var far: Enemy = room.put("sniper", Vector2(1890.0, 599.0), {"face": -1, "post": true})
+	var aimed: bool = false
+	var veiled: bool = false
+	for i in 330:
+		await _ticks(1)
+		aimed = aimed or far.behavior.is_telegraphing()
+		if aimed and SteamCloud.hides(far.global_position + Vector2(0.0, -20.0), p.global_position + Vector2(0.0, -28.0)):
+			veiled = veiled or not far.behavior.is_telegraphing()
+		if veiled:
+			break
+	_check("저격수가 겨누면 VEIL이 김을 쳐서 겨누던 선을 지운다", aimed and veiled and GameState.player_hp == 3, "겨눔 %s, 가림 %s, 체력 %d" % [aimed, veiled, GameState.player_hp])
+	stage.queue_free()
+	await _frames(3)
+
 func _sniper_at(at: Vector2) -> Enemy:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if (e as Enemy).behavior.id == "sniper" and (e as Enemy).global_position.distance_to(at) < 40.0:
@@ -3914,6 +4146,7 @@ func _route_mix_case() -> void:
 	var broken: Array = []
 	var dark: Array = []
 	var train: Array = []              # 막 1 은 누구나 폐쇄 지하철로 끝난다
+	var gear: Array = []               # 막 2 는 누구나 장치 셋을 하나씩 만난다
 	GameState.start_main_game()
 	for run in RUNS:
 		seed(run)
@@ -3929,7 +4162,8 @@ func _route_mix_case() -> void:
 				var id: String = str(room["id"])
 				var due: bool = s in (room.get("guaranteed_in_stages", []) as Array)
 				var apart: bool = RouteData._elev_jump(RouteData._route_elev(GameState.current_route_id), RouteData._route_elev_of(room))
-				if due and not apart and not id in GameState.route_history and not id in ids:
+				var had: bool = s in [3, 4, 5] and GameState.route_history.slice(3).any(func(past: Variant) -> bool: return RouteData.device_of(str(past)) == str(room.get("device", "")))
+				if due and not apart and not had and not id in GameState.route_history and not id in ids:
 					broken.append("STAGE %d 보장된 %s 빠짐" % [s + 1, id])
 				if ids.count(id) > 1:
 					broken.append("STAGE %d %s 두 번" % [s + 1, id])
@@ -3943,6 +4177,13 @@ func _route_mix_case() -> void:
 				train.append("%d번째 판의 STAGE 2 후보가 %d곳" % [run, ids.size()])
 			if not unlit.is_empty() and unlit.size() == ids.size():
 				dark.append("STAGE %d 어두운 길만 있음" % [s + 1])
+			if s in [3, 4, 5]:
+				var here: Dictionary = {}
+				for r in pool:
+					here[str((r as Dictionary)["device"])] = true
+				var before: Array = GameState.route_history.slice(3).map(func(past: Variant) -> String: return RouteData.device_of(str(past)))
+				if here.size() != 6 - s or here.keys().any(func(k: String) -> bool: return k in before) or pool.size() < 2 or (s < 5 and pool.size() != 3):
+					gear.append("%d번째 판의 STAGE %d %s 앞서 %s" % [run, s + 1, ids, before])
 			var next: String = str(ids[randi() % ids.size()])
 			if pool.size() == 3 and pool.all(func(r: Dictionary) -> bool: return _worth(r) == _worth(pool[0])):
 				same[s] = int(same.get(s, 0)) + 1
@@ -3970,14 +4211,16 @@ func _route_mix_case() -> void:
 	_check("보장된 방은 빠지지 않고 같은 방이 두 번 나오지 않는다", broken.is_empty(), str(broken.slice(0, 6)))
 	_check("골목에서 시작하면 막 1에서 어두운 길을 한 번은 보고, 어두운 길의 곁에는 밝은 길이 있다", dark.is_empty(), str(dark.slice(0, 6)))
 	_check("막 1의 둘째에는 곁길 셋이 나오고, 셋째는 누구에게나 폐쇄 지하철이다", train.is_empty(), str(train.slice(0, 6)))
-	# 카드는 거기에서 빼앗을 장치를 적는다. 방에 놓인 접속함과 다르면 거짓말이 된다.
+	_check("막 2의 세 스테이지에서 증기와 전기와 화물 추를 하나씩 만난다", gear.is_empty(), str(gear.slice(0, 6)))
+	# 카드는 거기에서 빼앗을 장치를 적는다. 방에 놓인 접속함과 다르면 거짓말이 된다. 응축기 구역의 뜨거운 물은 카드에서 증기로 친다.
+	var kin: Dictionary = {"drip": "steam"}
 	var lied: Array = []
 	for q in RouteData.ALL_ROUTES:
 		var rid: String = str((q as Dictionary)["id"])
 		var kinds: Array = []
 		for seg in MapData.segment_count(rid):
 			var here: Dictionary = MapData.room(rid, seg)
-			kinds.append_array((here.get("boxes", []) as Array).map(func(b: Dictionary) -> String: return str(b["what"])))
+			kinds.append_array((here.get("boxes", []) as Array).map(func(b: Dictionary) -> String: return str(kin.get(b["what"], b["what"]))))
 			if str(here.get("hall", "")).ends_with("CutLine.gd"):
 				kinds.append("train")
 		var told: String = RouteData.device_label(q)
@@ -3986,50 +4229,93 @@ func _route_mix_case() -> void:
 	_check("지도의 카드에 적힌 장치가 그 방의 접속함과 같다", lied.is_empty(), str(lied))
 	GameState.start_main_game()
 
+# 막 2의 끝에 붙는 지하 승강장. 언제 이어지는지, 멈췄다가 돌아와도 그 자리인지, 막의 처음부터 다시 할 때 빼앗은 장치를 도로 잃는지 본다.
+# 방에서 하는 일은 tools/cut_play.py 가 봇으로 해 본다.
+func _dock_case() -> void:
+	GameState.start_main_game()
+	var when: Array = range(GameState.TOTAL_STAGES).filter(func(s: int) -> bool:
+		GameState.current_stage = s
+		return GameState.dock_due())
+	_check("승강장은 막 2의 마지막 스테이지에만 붙는다", when == [5], str(when))
+	GameState.current_stage = 5
+	GameState.story_mode = true
+	_check("스토리 모드에는 승강장이 없다", not GameState.dock_due())
+	GameState.story_mode = false
+	var lost: Array = []
+	for q in RouteData.ALL_ROUTES:
+		if not RouteData._stage_in_range(q, 5):
+			continue
+		GameState.record_route_choice(q, "")
+		var last: int = MapData.segment_count(GameState.current_route_id) - 1
+		for seg in last + 1:
+			GameState.current_segment = seg
+			if (str(GameState.room_ahead()[0]) == GameState.DOCK) != (seg == last):
+				lost.append("%s:%d" % [GameState.current_route_id, seg])
+	_check("어느 장소든 마지막 방의 문이 승강장으로 이어진다", lost.is_empty(), str(lost))
+	GameState.current_stage = 3
+	GameState.capture_act_checkpoint()
+	GameState.current_stage = 5
+	GameState.take("steam")
+	GameState.take("weight")
+	GameState.take("steam")
+	_check("빼앗은 장치는 한 번씩만 적힌다", GameState.taken == ["steam", "weight"], str(GameState.taken))
+	GameState.enter_dock()
+	_check("승강장에 서 있는 동안에는 문 너머에 이어지는 방이 없다", GameState.current_route_id == GameState.DOCK and GameState.room_ahead().is_empty() and not GameState.dock_due())
+	_check("승강장의 이름을 안다", RouteData.place_name(GameState.current_route_id) != "" and RouteData.place_name("route_cooling") != "", RouteData.place_name(GameState.current_route_id))
+	# 껐다 켜면 갈림길부터 다시 하지만, 빼앗아 둔 장치는 남아 있다.
+	var cf := ConfigFile.new()
+	RunStore.store_run_state(cf, "run")
+	var from: String = GameState.dock_from
+	GameState.leave_dock()
+	_check("열차를 타면 스테이지는 지나온 장소의 것으로 셈한다", GameState.current_route_id == from and from != GameState.DOCK, GameState.current_route_id)
+	_check("같은 스테이지에서 승강장이 두 번 이어지지 않는다", not GameState.dock_due())
+	GameState.reset()
+	_check("새 판에는 빼앗은 장치가 없다", GameState.taken.is_empty() and GameState.dock_from == "")
+	RunStore.restore_run_state(cf, "run")
+	_check("저장한 판을 이으면 빼앗은 장치가 그대로다", GameState.taken == ["steam", "weight"], str(GameState.taken))
+	# 막 3의 첫 브리핑은 승강장에서 정한 것을 두고 말한다. 정한 것이 없거나 스토리 모드이면 여느 브리핑이다.
+	var said: Dictionary = {}
+	for rail in [1, 2]:
+		for dock in [0, 1, 2]:
+			GameState.start_main_game()
+			GameState.hold(["gun", "train"], rail)
+			GameState.hold(["steam", "weight"], dock)
+			GameState.current_stage = 6
+			var usual: Array = VeilDialogue._resolve_band_cell(VeilDialogue.BRIEFINGS_BY_BAND, GameState.veil_register_band(), 6)
+			var line: String = VeilDialogue.get_briefing(6)
+			said["%d%d" % [rail, dock]] = "" if usual.has(line) else line
+			if dock > 0 and VeilDialogue.get_briefing(7) == line:
+				said["7"] = line
+	_check("막 3의 첫 브리핑이 맡긴 것과 끊은 것에 따라 다르다", said["10"] == "" and said["20"] == "" and said["11"] != "" and said["12"] != "" \
+		and said["11"] != said["12"] and said["21"] != said["11"] and said["21"] != said["12"] and said["12"] == said["22"] and not said.has("7"), str(said))
+	GameState.start_main_game()
+
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.
 func _worth(r: Dictionary) -> String:
 	return "???" if bool(r.get("hidden", false)) else "%d %s" % [int(r.get("risk", 0)), str(r.get("reward_type", ""))]
 
-# 신뢰 눈금. 추천을 따르면 줄지 않고, 무시하거나 라이벌이 권한 길로 가면 늘지 않는다. 여섯 번 고르는 모든 차례를 다 걸어 본다.
+# 결말은 맡긴 장치와 끊은 장치의 수를 보고, 화면의 눈금도 같은 것을 그린다. 정한 것이 없거나 수가 같으면 추천을 따른 비율로 가른다.
 func _trust_dots_case() -> void:
-	var fell: Array = []
-	var rose: Array = []
 	var apart: Array = []
-	var moved: Array = []
 	GameState.start_main_game()
-	for n in 729 * 3:                  # 3 의 여섯제곱. 셋째 다음에 장치를 정하지 않는 판, 맡기는 판, 끊는 판
-		GameState.rec_count = 0
-		GameState.followed_count = 0
-		GameState.rival_lure_followed = 0
-		GameState.held = {}
-		var walk: String = ""
-		var was: int = GameState.veil_trust_gauge_dots().count("●")
-		for k in 6:
-			var way: int = int(n / int(pow(3.0, k))) % 3
-			walk += ["따름 ", "무시 ", "유인 "][way]
-			if way == 2:
-				GameState.rival_lure_followed += 1
-			GameState.record_route_choice({"id": "a"}, "a" if way == 0 else "b")
-			var now: int = GameState.veil_trust_gauge_dots().count("●")
-			if way == 0 and now < was:
-				fell.append("%s%d>%d" % [walk, was, now])
-			if way != 0 and now > was:
-				rose.append("%s%d>%d" % [walk, was, now])
-			if k >= 4 and (now >= 3) != (float(GameState.effective_followed()) / float(GameState.trust_chances()) >= 0.5):
-				apart.append("%s%d칸" % [walk, now])
-			was = now
-			if k == 2 and n >= 729:
-				var kept: bool = n < 1458
-				GameState.hold(["gun", "train"], 1 if kept else 2)
-				walk += "맡김 " if kept else "끊음 "
-				now = GameState.veil_trust_gauge_dots().count("●")
-				if now < was if kept else now > was:
-					moved.append("%s%d>%d" % [walk, was, now])
-				was = now
-	_check("추천을 무시하거나 라이벌을 따르면 신뢰 눈금이 늘지 않는다", rose.is_empty(), "%d번 %s" % [rose.size(), ", ".join(rose.slice(0, 5))])
-	_check("장치를 맡기면 신뢰 눈금이 줄지 않고, 끊으면 늘지 않는다", moved.is_empty(), "%d번 %s" % [moved.size(), ", ".join(moved.slice(0, 5))])
-	_check("추천을 따르면 신뢰 눈금이 줄지 않는다", fell.is_empty(), "%d번 %s" % [fell.size(), ", ".join(fell.slice(0, 5))])
-	_check("다섯 번 넘게 고른 뒤에는 세 칸 이상이면 결말이 보는 절반을 넘는다", apart.is_empty(), "%d번 %s" % [apart.size(), ", ".join(apart.slice(0, 5))])
+	GameState.rec_count = 8
+	for first in 3:                    # 지하철역에서: 정하지 않았다, 맡겼다, 끊었다
+		for second in 3:                 # 지하 승강장에서
+			for way: Array in [[0, 0], [3, 0], [4, 0], [4, 1], [8, 0]]:
+				GameState.held = {}
+				if first > 0:
+					GameState.hold(["gun", "train"], first)
+				if second > 0:
+					GameState.hold(["steam", "spark", "weight"], second)
+				GameState.followed_count = way[0]
+				GameState.rival_lure_followed = way[1]
+				var want: bool = second == 1 if second > 0 else (first == 1 if first > 0 else int(way[0]) - int(way[1]) >= 4)
+				var marks: Array = GameState.device_marks()
+				if GameState.facility_kept() != want:
+					apart.append("%d%d %s 결말 %s" % [first, second, way, GameState.facility_kept()])
+				if marks.count(1) != marks.count(2) and (marks.count(1) > marks.count(2)) != want:
+					apart.append("%d%d 눈금 %s" % [first, second, marks])
+	_check("맡긴 장치가 더 많으면 시설이 남고, 정한 것이 없으면 추천을 따른 비율로 가르며, 눈금도 그와 같다", apart.is_empty(), str(apart.slice(0, 5)))
 	GameState.start_main_game()
 
 # VEIL 이 권하는 까닭. 솜씨와 말투와 체력을 바꿔 가며 판을 여럿 걸어 보고, 그 말이 카드에 적힌 것과 맞는 자리에서만 나오는지 본다.
