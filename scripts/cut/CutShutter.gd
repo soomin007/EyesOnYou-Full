@@ -77,8 +77,11 @@ func burst(v: float) -> void:
 		_bits.append([Vector2(0.0, y), Vector2(v * rng.randf_range(1.05, 1.9), rng.randf_range(-520.0, -60.0)), 0.0, rng.randf_range(-9.0, 9.0), Vector2(rng.randf_range(70.0, 130.0), h * 0.92)])
 	for i in PANELS:
 		_poses.append([0.0, 0.0, rng.randf_range(5.0, 11.0) * (1.0 if i % 3 != 1 else -1.0), rng.randf_range(-0.34, 0.34), 0.0])
-	for y: float in [ground() - 70.0, ground() - 210.0]:
-		Fx.explosion(stage.host, Vector2(global_position.x + 10.0, y), 130.0, Color(1.0, 0.86, 0.70))
+	# 문에서 크게 터지고, 열차가 나아가는 쪽으로 작은 것이 잇달아 터진다. 열차가 그 불을 뚫고 나오도록 모두 열차보다 뒤에 그린다
+	stage.train.behind(func() -> void:
+		for d: Array in [[Vector2(-10.0, -100.0), 165.0, 0.0], [Vector2(96.0, -172.0), 100.0, 0.08], [Vector2(204.0, -112.0), 68.0, 0.18]]:
+			Fx.explosion(stage.host, Vector2(global_position.x, ground()) + (d[0] as Vector2), float(d[1]), Color(1.0, 0.86, 0.70), float(d[2])))
+	stage.train.clash(-70.0, 3.4)
 	Fx.shards(stage.host, Vector2(global_position.x, ground() - 150.0), Color(0.55, 0.57, 0.62), 2.2, 150.0)
 	Fx.spark_shower(stage.host, Vector2(global_position.x, ground() - 120.0), 3.0)
 	Fx.smoke_pop(stage.host, Vector2(global_position.x, ground() - 40.0), 2.4, Color(0.34, 0.33, 0.34), ground())

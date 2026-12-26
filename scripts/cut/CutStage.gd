@@ -10,6 +10,7 @@ static var live: CutStage = null
 var boxes: Array[CutBox] = []
 var idle_t: float = 0.0                  # 접속함을 하나도 끊지 못하고 흐른 시간
 var cuts: int = 0                        # 이 방에서 끊은 접속함
+var parting: String = ""                 # 요원이 문으로 들어가는 동안에도 거두지 않을 말의 이름
 var _light: Node2D = null
 
 # ─── 방마다 다른 것 ───
@@ -20,9 +21,21 @@ func furnish() -> void:
 func run(_delta: float) -> void:
 	pass
 
+# 요원이 출구에 닿은 뒤 화면이 어두워질 때까지 run 대신 부른다.
+func run_out(_delta: float) -> void:
+	pass
+
+# 요원이 문으로 들어간 다음, 화면을 어둡게 하기 전에 마저 들려줄 말이 있으면 여기서 기다린다. 그사이에 방이 없어졌으면 거짓을 준다.
+func last_words() -> bool:
+	return true
+
 # 지금은 장치가 요원을 건드리지 않는가. 장면이 흐르는 동안이다.
 func quiet() -> bool:
 	return falling or host.goal_reached
+
+# VEIL 이 지금 말로 이 접속함을 가리키고 있는가. 그러면 멀리 있어도 표시를 띄운다(CutMark).
+func points_at(_b: CutBox) -> bool:
+	return false
 
 # 장치를 이어받았다. what 은 CutGun 이나 CutTrain 이다.
 func on_taken(_what: Node2D) -> void:
@@ -58,6 +71,11 @@ func open_room() -> bool:
 	for pack: String in ["day_line", "day_cut"]:
 		SfxPlayer.bring(pack)            # 이 시험판에서만 나는 소리
 	host.add_child(CutSound.of(self))
+	# 본편에서는 VEIL 이 등 뒤의 적을 말로도 알린다. 이 시험판에서는 장치를 두고 하는 말만 남긴다. 화면 끝의 화살표는 그대로 뜬다.
+	var sight: VeilSight = host.veil_beats._veil_sight
+	if sight != null:
+		for c: Dictionary in sight.veil_calls_threat.get_connections():
+			sight.veil_calls_threat.disconnect(c["callable"])
 	dawn()
 	return true
 
@@ -72,7 +90,8 @@ func fall() -> bool:
 	return true
 
 func finish() -> bool:
-	host.subtitles.hush()
+	if parting == "" or not saying(parting):
+		silence()
 	GameState.restrict_combat_input = true
 	agent().clear_protect = true
 	SfxPlayer.play("hatch_open")
@@ -84,7 +103,13 @@ func _walk_on() -> void:
 	if not last:
 		var r: Dictionary = CutRooms.ROOMS[CutRun.at + 1]
 		RoomPages.open(RoomPages.needs(str(r["route"]), int(r["seg"])))
-	if not await host.stage_clear._leave(0.45):
+	var walk: ExitWalk = host.stage_clear._walk_out()
+	if walk != null and not await walk.until_inside(host):
+		return
+	if not await last_words():
+		return
+	host.stage_clear._do_clear_fade(0.45)
+	if not await rest(0.50):
 		return
 	if last:
 		go("end")
@@ -115,6 +140,8 @@ func tick(delta: float) -> void:
 		CutRun.secs += delta
 		idle_t += delta
 		run(delta)
+	else:
+		run_out(delta)
 
 # 적을 세운다. 시험판에는 경험치가 없다. 주우면 스킬을 고르는 창이 떠서 싸움이 끊긴다.
 # 쓰러지며 회복 조각을 남기는 것은 본편과 같다. 옛 VEIL 의 장치에 쓰러진 적은 남기지 않는다.

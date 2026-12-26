@@ -1,7 +1,7 @@
 """끊고 잇기 시험판을 봇으로 해 본다(tools/CutPlay.gd).
 
     python tools/cut_play.py check [--runs 6]                     카드를 지나가 보고, 봇을 여러 판 돌린다
-    python tools/cut_play.py log play|lazy|cards|rules [--room 0] [--only] [--seed 1] [--talk] [--pick cut]      그림 없이. 무슨 일이 있었는지 적는다
+    python tools/cut_play.py log play|lazy|cards|rules [--room 0] [--only] [--seed 1] [--talk] [--pick cut|stay]      그림 없이. 무슨 일이 있었는지 적는다
     python tools/cut_play.py log play --ears <파일>               난 소리를 모두 파일에 적는다(때, 이름, 크기, 높이, 자리). 이어지는 소리의 크기와 도중에 멎은 소리도 나온다
     python tools/cut_play.py movie <이름> <하는 법> [--old]        엔진이 섞은 소리를 그림과 함께 <이름>.wav 와 <이름>.mp4 로 남긴다. 스피커로는 나지 않는다. --old 는 예전 소리로 듣는다
     python tools/cut_play.py pics <폴더> play|cards [--room 0] [--only] [--film cut-30,cut+90,6] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
@@ -111,7 +111,7 @@ def main() -> int:
         x.add_argument("--only", action="store_true")
         x.add_argument("--seed", type=int, default=1)
         x.add_argument("--talk", action="store_true")
-        x.add_argument("--pick", default="", choices=["", "cut"])
+        x.add_argument("--pick", default="", choices=["", "cut", "stay"])      # stay 는 문 너머에 멈춰 서서 옛 VEIL 의 말을 다 듣고 나간다
         x.add_argument("--film", default="")
     for x in (c, g, p, v):
         x.add_argument("--timeout", type=int, default=300)

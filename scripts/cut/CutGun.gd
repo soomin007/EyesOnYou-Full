@@ -102,6 +102,10 @@ func _aim_art() -> void:
 		_eye = lit
 		BakedDevice.new().part("gun_body", Vector2.ZERO, {"own": [Color(0.05, 0.05, 0.06), CutCable.VIOLET, CutCable.CYAN][lit]}).into(_body)
 
+# 지금 겨누고 있는 적. 없으면 null 이다.
+func foe() -> Enemy:
+	return _foe if is_instance_valid(_foe) and not _foe.dead else null
+
 func muzzle() -> Vector2:
 	return global_position + Vector2.from_angle(lean) * LONG
 
