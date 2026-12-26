@@ -48,6 +48,22 @@ func _run() -> void:
 	Input.action_release("move_right")
 	await _wait(60)
 	var there: String = "%s:%d" % [GameState.current_route_id, GameState.current_segment]
+	# 맞으면 체력이 줄고, 쓰러지면 같은 방에서 다시 시작한다. 무적을 켜면 줄지 않는다.
+	who = get_tree().get_first_node_in_group("player") as Node2D
+	var full: int = GameState.player_hp
+	who.call("take_hit", 1)
+	print("[WALK] %s 맞으면 체력이 준다 %d -> %d" % ["PASS" if GameState.player_hp == full - 1 else "FAIL", full, GameState.player_hp])
+	_press(KEY_F4)
+	await _wait(60)
+	who.call("take_hit", 1)
+	print("[WALK] %s 무적을 켜면 줄지 않는다 %d" % ["PASS" if GameState.player_hp == full - 1 else "FAIL", GameState.player_hp])
+	_press(KEY_F4)
+	await _wait(60)
+	who.call("take_hit", 99)
+	for i in 240:
+		await get_tree().process_frame
+	var back: String = "%s:%d" % [GameState.current_route_id, GameState.current_segment]
+	print("[WALK] %s 쓰러지면 그 방을 다시 연다 %s, 체력 %d" % ["PASS" if back == there and GameState.player_hp == full else "FAIL", back, GameState.player_hp])
 	print("[WALK] %s 출구 %s -> %s, %.1f초 뒤" % ["PASS" if there != here else "FAIL", here, there, t / 60.0])
 	await _shot("exit")
 	print("[WALK] DONE")
