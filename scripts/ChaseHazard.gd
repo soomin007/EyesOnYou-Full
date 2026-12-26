@@ -227,7 +227,7 @@ func _tick_debris(delta: float) -> void:
 
 func _hit(p: Node) -> void:
 	if p.has_method("take_hit"):
-		p.call("take_hit", DMG)
+		p.call("take_hit", DMG, false, "붕괴에 휩쓸림")
 	_dmg_cd = 0.3
 
 # ─── 그림 ──────────────────────────────────────────────────

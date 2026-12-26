@@ -305,6 +305,7 @@ func _fire(delta: float) -> void:
 	if _shot_t > 0.0:
 		return
 	var b := EnemyBullet.new()
+	b.from = "보스의 총알"
 	b.velocity = global_position.direction_to(aim_of(_shots)) * SHOT
 	_shots -= 1
 	_shot_t = 0.13
@@ -365,7 +366,7 @@ func _swoop() -> void:
 	anchor = Vector2(on_path(0.5).x, -20.0)
 	if not _struck and _touches(R - 8.0):
 		_struck = true
-		stage.strike(_push(), 0.25, true)
+		stage.strike(_push(), 0.25, true, "보스의 머리")
 	if u >= 1.0:
 		path.clear()
 		if _more > 0:
@@ -405,7 +406,7 @@ func _string() -> void:
 		var r: Rect2 = stage.frame()
 		for l in lines:
 			if not _struck and l.z > r.position.y + 4.0 and l.z < r.end.y - 2.0:
-				_struck = stage.strike(Vector2(160.0 * float(-stage.agent().facing), -300.0), 0.2, true)
+				_struck = stage.strike(Vector2(160.0 * float(-stage.agent().facing), -300.0), 0.2, true, "달아오른 케이블")
 	if t >= FinalHand.DIM_T + FinalHand.BURN_T + 0.25:
 		lines.clear()
 		_go_drift()

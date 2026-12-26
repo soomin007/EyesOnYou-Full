@@ -319,7 +319,7 @@ func _crush(p: Player) -> void:
 	var hurt: bool = who == Who.OLD and absf(feet.x - position.x) < FLAT
 	var way: float = aside(p, EDGE, 56.0, _solid())
 	if hurt:
-		p.take_hit(1)
+		p.take_hit(1, false, "화물 추")
 	p.apply_knockback(Vector2(320.0 * way, -160.0), 0.2)
 
 func _solid() -> Rect2:
@@ -356,7 +356,7 @@ func _blow(at: Vector2, far: float) -> void:
 				_blow(e.global_position, _blast_of(e))
 	var p: Player = _agent()
 	if who == Who.OLD and p.global_position.distance_to(at) <= far:
-		p.take_hit(BomberBehavior.BLAST_DAMAGE)
+		p.take_hit(BomberBehavior.BLAST_DAMAGE, false, "자폭병")
 
 # 바닥을 때렸다. 이어받는 순간에는 충격이 옆으로도 번져 곁의 적이 비틀거린다.
 func _thud() -> void:

@@ -1138,15 +1138,18 @@ func _job(id: String) -> void:
 		"death", "death_boss", "death_many", "death_story":
 			_fresh(3)
 			GameState.death_count = 1
+			GameState.hurt_by = "저격수"
 			match id:
 				"death_boss":
 					_fresh(8)
+					GameState.hurt_by = "보스의 내리찍기"
 					GameState.death_count = 4
 					GameState.current_route_id = "route_lab"
 					GameState.boss_phase_reached = 4
 					GameState.death_restart_in_place = true
 				"death_many":
 					_fresh(12)
+					GameState.core_lost = true
 					GameState.death_count = 27
 				"death_story":
 					_fresh(6)

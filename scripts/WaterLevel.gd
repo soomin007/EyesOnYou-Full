@@ -105,7 +105,7 @@ func _check_player(delta: float) -> void:
 		var k1: int = int(floor((_sub_t - 0.9) / dmg_interval))
 		if _sub_t >= 0.9 and k1 > k0:
 			if p.has_method("take_hit"):
-				p.call("take_hit", dmg)
+				p.call("take_hit", dmg, false, "차오른 물")
 			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position, -4.0, 1.0, "water_hit")
 	else:
 		# 수면 위로 나가도 잠수 게이지는 서서히만 회복 · 한 프레임 이탈(점프 연타)로 유예가

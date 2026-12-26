@@ -131,7 +131,7 @@ func _check_hit() -> void:
 	if pos.y < surface_y - H or pos.y > surface_y + 8.0:
 		return
 	if p.has_method("take_hit"):
-		p.call("take_hit", DAMAGE)
+		p.call("take_hit", DAMAGE, false, "불길")
 		SfxPlayer.play_at("spike_hit", pos, -6.0, 1.0, "fire_hit")
 
 func _draw() -> void:

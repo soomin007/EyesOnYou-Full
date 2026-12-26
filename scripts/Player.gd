@@ -901,7 +901,8 @@ func _apply_gravity(delta: float) -> void:
 
 # attack 은 적이나 보스가 낸 공격이다. 가시, 포탑, 증기처럼 때맞춰 도는 장치는 false 로 두어
 # 같은 자리에서 대시만 되풀이해 조각을 모을 수 없게 한다.
-func take_hit(amount: int, attack: bool = false) -> void:
+# by 는 무엇에 맞았는지를 적는 이름이다. 쓰러진 화면이 마지막 것을 보여 준다(Death).
+func take_hit(amount: int, attack: bool = false, by: String = "") -> void:
 	# 0뎀 타격은 피격이 아니다 · 보스 자폭 반경(700px) 밖처럼 거리 감쇠로 0뎀이 된 경우,
 	# barrier 소모·hit 카운트가 일어나면 안 됨(사용자 보고: 노란 원 밖인데 방어막이 벗겨짐).
 	if amount <= 0:
@@ -928,6 +929,8 @@ func take_hit(amount: int, attack: bool = false) -> void:
 			invuln = max(invuln, BARRIER_INVULN_T3)
 		emit_signal("damaged")  # 화면 플래시·shake 트리거 (시각 피드백 유지)
 		return
+	GameState.hurt_by = by
+	GameState.core_lost = false
 	GameState.damage_player(amount)
 	# 피격 스파크(그래픽 패키지 1차) · 붉은 계열로 적 타격과 구분.
 	Fx.hit_sparks(get_parent(), global_position + Vector2(0, -24.0), 0, Fx.PLAYER_HURT)

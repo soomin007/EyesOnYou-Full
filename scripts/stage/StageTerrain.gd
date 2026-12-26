@@ -255,7 +255,7 @@ func _on_spike_touched(body: Node, zone: Area2D) -> void:
 		if is_instance_valid(zone):
 			d = int(zone.get_meta("damage", 1))
 		SfxPlayer.play("spike_hit")
-		body.take_hit(d)
+		body.take_hit(d, false, "가시")
 		# §4 위장 함정 · 밟는 순간 거짓이 드러난다(하드 페널티 + 거짓 노출).
 		if is_instance_valid(zone) and zone.has_meta("disguised_ref"):
 			var ds: Node = zone.get_meta("disguised_ref")

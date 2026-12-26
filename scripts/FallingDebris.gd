@@ -148,7 +148,7 @@ func _check_hit() -> void:
 	if absf(pos.x - _drop_x) <= CHUNK_R + 12.0 and pos.y > _chunk_y - 30.0 and pos.y < _chunk_y + 70.0:
 		_hit_done = true
 		if p.has_method("take_hit"):
-			p.call("take_hit", damage)
+			p.call("take_hit", damage, false, "떨어지는 잔해")
 			SfxPlayer.play_at("spike_hit", pos, 0.0, 1.0, "rock_hit")
 
 # 적 타격(2026-08-20) · 그림자 밑으로 유인해 잡는 전술. TrainHazard._check_enemy_hits와 동형:

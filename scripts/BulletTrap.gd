@@ -107,6 +107,7 @@ func _fire_one() -> void:
 	b.lifetime = BULLET_LIFETIME
 	b.damage = damage
 	b.by_enemy = false
+	b.from = "포탑"
 	b.muzzle_flash = false                   # 불꽃은 포탑이 총열의 끝에서 낸다
 	if _kit != null:
 		b.muzzle = func() -> Vector2: return global_position + direction * TIP      # 총열을 지나는 동안에는 탄을 그리지 않는다

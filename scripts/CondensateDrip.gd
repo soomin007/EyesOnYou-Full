@@ -161,7 +161,7 @@ func _check_hit() -> void:
 	if absf(pos.x - global_position.x) <= 16.0 and pos.y > _drop_y - 10.0 and pos.y < _drop_y + 66.0:
 		_hit_done = true
 		if p.has_method("take_hit"):
-			p.call("take_hit", damage)
+			p.call("take_hit", damage, false, "배관의 뜨거운 물")
 			SfxPlayer.play_at("spike_hit", pos, 0.0, 1.0, "drip_hit")
 
 const WATER: Color = Color(0.90, 0.92, 0.90)       # 끓는 물은 김을 머금어 뿌옇다. 하늘색은 VEIL 의 색이라 쓰지 않는다

@@ -111,7 +111,7 @@ func _physics_process(delta: float) -> void:
 			if ours:
 				stage.toss(Vector2(300.0 * way, -560.0), 0.3)
 			else:
-				stage.strike(Vector2(420.0 * way, -580.0), 0.3, false)
+				stage.strike(Vector2(420.0 * way, -580.0), 0.3, false, "열차")
 		elif stage.agent().velocity.y > -120.0:
 			stage.toss(Vector2(260.0 * way, -430.0), 0.16)
 

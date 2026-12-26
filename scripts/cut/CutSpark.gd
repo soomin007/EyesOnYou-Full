@@ -139,7 +139,7 @@ func _sting(a: CutArc) -> void:
 		_crack(a, -9.0)
 	if not stage.quiet() and not p.clear_protect and a.stands(p) and not a.bit.has(p.get_instance_id()):
 		a.bit.append(p.get_instance_id())
-		p.take_hit(1)
+		p.take_hit(1, false, "전기")
 		SfxPlayer.play_at("spike_hit", p.global_position, 0.0, 1.0, "arc_hit")
 	for e in stage.foes():
 		if _fits(e) and a.stands(e) and not a.bit.has(e.get_instance_id()):
