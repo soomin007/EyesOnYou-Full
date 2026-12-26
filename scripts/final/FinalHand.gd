@@ -434,11 +434,21 @@ static func _box_at(at: Vector2) -> Rect2:
 
 # 지금 자리에서 to 까지 앞줄로 곧장 가면 발판에 걸리지 않는가.
 func _over_pads(to: Vector2) -> bool:
-	var r: Rect2 = _box_at(_seat).merge(_box_at(to)).grow(-1.0)
+	return _bare(_box_at(_seat).merge(_box_at(to)))
+
+func _bare(r: Rect2) -> bool:
 	for p in stage.pads():
-		if p.intersects(r):
+		if p.intersects(r.grow(-1.0)):
 			return false
 	return true
+
+# 지금의 빠르기로 나아간다. 앞줄에 나온 집게가 멎지 못하고 발판에 들어서려 하면 그 모서리에 부딪혀 선다.
+func _glide(delta: float) -> void:
+	for step: Vector2 in [Vector2(_pace.x * delta, 0.0), Vector2(0.0, _pace.y * delta)]:
+		if back < SHELF and _bare(_box_at(_seat)) and not _bare(_box_at(_seat + step)):
+			_pace -= step / delta
+		else:
+			_seat += step
 
 # 지금 자리에서 to 까지 가는 폭에 다른 팔이 없는가. 나보다 뒤에 있는 팔은 세지 않는다. 팔은 위에서부터 내려오므로 높이가 달라도 겹친 것이다.
 func _past_other(to: Vector2) -> bool:
@@ -490,7 +500,7 @@ func _go(to: Vector2, delta: float, out: bool, off: Vector2 = Vector2.ZERO, fast
 		_rush = fast
 		goal = to
 		_pace = _pace.move_toward(Vector2.ZERO, PUSH * 1.2 * delta)
-		_seat += _pace * delta
+		_glide(delta)
 		_pose(off)
 		return false
 	var by: Vector2 = to
@@ -512,7 +522,7 @@ func _haul(to: Vector2, delta: float, off: Vector2 = Vector2.ZERO, fast: float =
 	var far: float = gap.length()
 	var push: float = PUSH * fast * clampf(t / SLACK_T, 0.15, 1.0)
 	_pace = _pace.move_toward(gap / maxf(far, 0.001) * _speed(far, HAUL * fast, PUSH * fast), push * delta)
-	_seat += _pace * delta
+	_glide(delta)
 	_pose(off)
 	return far < 2.5 and _pace.length() < 60.0
 
