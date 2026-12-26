@@ -150,7 +150,7 @@ func _claim() -> void:
 # 맡긴 것은 요원이 다가오면 깨어나고, 끊은 것은 매달려만 있다. 아직 정하지 않은 판(디버그로 막 2부터 시작한 판)에서는 말없이 매달려만 있다.
 func _stand_by(one: Dictionary) -> void:
 	var kind: String = str(one["what"])
-	var d: Node2D = (makers[kind] as GDScript).callv("asleep", [self, one["at"], one] if kind == "gun" else [self, one["at"]])
+	var d: Node2D = (makers[kind] as GDScript).callv("asleep", [self, one["at"], one] if kind in ["gun", "weight"] else [self, one["at"]])
 	d.set("idle", float(one.get("look", PI * 0.25)))
 	var say: Array = [[], []] if GameState.act_for_stage(GameState.current_stage) == 4 else HELD_SAY.get(kind, [[], []])   # 막 5에서는 막 2의 말을 되풀이하지 않는다
 	match int(GameState.held.get(kind, 0)):

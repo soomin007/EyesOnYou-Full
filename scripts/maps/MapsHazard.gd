@@ -325,7 +325,7 @@ static func _core_defense() -> Dictionary:
 		"held": [
 			{"what": "gun", "at": Vector2(1190, 300), "wave": 1, "look": PI * 0.3, "lag": 3.0},
 			{"what": "spark", "at": Vector2(560, 820), "wave": 2},
-			{"what": "weight", "at": Vector2(1497, 820), "wave": 3},
+			{"what": "weight", "at": Vector2(1497, 820), "wave": 3, "roof": -55.0},
 		],
 		"platforms": [
 			# 좌우 상단 저격 발판(dome 밖, 중앙과 수평거리 700) · 플레이어만 압박, 코어는 못 깎음.
@@ -504,12 +504,12 @@ static func _holdout() -> Dictionary:
 		"devices": ["link", "hazard", "weight"],
 		"boxes": [
 			{"what": "gun", "at": Vector2(300, 592), "box": Vector2(400, 657), "roof": 544.0, "hang": 544.0, "look": 0.4, "siege": true, "pace": 2.2, "lag": 4.0,
-				"feed": [Vector2(434, -40), Vector2(434, 600), Vector2(420, 618)], "with": [
+				"feed": [Vector2(434, 8), Vector2(434, 600), Vector2(420, 618)], "with": [
 				{"what": "spark", "back": true, "zones": [{"x": 612.0, "w": 140.0}]},
 				{"what": "steam", "back": true, "vents": [860.0, 1060.0]}]},
 			{"what": "gun", "at": Vector2(1620, 592), "box": Vector2(1520, 657), "roof": 544.0, "hang": 544.0, "look": PI - 0.4, "siege": true, "pace": 2.2, "lag": 4.0, "after": 4,
-				"feed": [Vector2(1484, -40), Vector2(1484, 600), Vector2(1498, 618)], "with": [
-				{"what": "weight", "back": true, "weights": [960.0]}]},
+				"feed": [Vector2(1484, 8), Vector2(1484, 600), Vector2(1498, 618)], "with": [
+				{"what": "weight", "back": true, "weights": [960.0], "roof": 8.0}]},
 		],
 		"platforms": [
 			# 좌우 상단 저격 발판 · 엄폐 위 각으로 플레이어만 압박(pop 타이밍을 좁힘).

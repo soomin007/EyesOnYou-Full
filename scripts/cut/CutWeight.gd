@@ -81,9 +81,10 @@ func _lay_rail() -> void:
 
 # 접속함도 케이블도 없이 짧은 레일에 매달린 추 하나. 등이 꺼져 있고 움직이지 않는다. 요원이 맡긴 추를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.
 # at 은 추의 바로 밑 바닥이다. VEIL 이 wake 로 깨우면 이어받은 추와 똑같이 움직이고, sleep 으로 그 자리에 멎는다. 방의 "boxes" 는 읽지 않는다.
-static func asleep(s: CutStage, at: Vector2) -> CutWeight:
+static func asleep(s: CutStage, at: Vector2, one: Dictionary = {}) -> CutWeight:
 	var g := CutWeight.new()
 	g.stage = s
+	g.roof = float(one.get("roof", INF))
 	g.position = at
 	g.ground = at.y
 	var w: CutLoad = CutLoad.of(s, at.x, at.y)
@@ -98,7 +99,7 @@ static func asleep(s: CutStage, at: Vector2) -> CutWeight:
 # 막 4에서 요원이 끊기로 한 추. 접속함도 없이 등이 꺼진 채 매달려 있다(CutRoom 의 "back").
 static func cold(s: CutStage, one: Dictionary) -> void:
 	for e in one["weights"]:
-		asleep(s, Vector2((e as Vector2).x if e is Vector2 else float(e), s.host.GROUND_Y))
+		asleep(s, Vector2((e as Vector2).x if e is Vector2 else float(e), s.host.GROUND_Y), one)
 
 func _kind() -> String:
 	return "weight"

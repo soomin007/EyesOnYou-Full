@@ -29,7 +29,7 @@ static func _datacenter() -> Dictionary:
 		"boxes": [
 			{"what": "spark", "box": Vector2(28, 537), "zones": [{"x": 330.0, "w": 180.0, "y": 820.0}],
 				"with": [{"what": "gun", "at": Vector2(28, 372), "stand": 820.0, "look": 0.35, "pace": 1.25}]},
-			{"what": "weight", "box": Vector2(1892, 537), "weights": [1762], "lets": true, "roof": 0.0,
+			{"what": "weight", "box": Vector2(1892, 537), "weights": [1762], "lets": true, "roof": -60.0,
 				"with": [{"what": "gun", "at": Vector2(1892, 372), "stand": 820.0, "look": PI - 0.35, "pace": 1.25}]},
 		],
 		"held": [{"what": "spark", "at": Vector2(900, 820), "wake": 560.0}],      # 막 2의 끝에서 맡긴 전기. 문이 아니라 한가운데를 지킨다
