@@ -448,11 +448,11 @@ msgstr "Novo inimigo"
 msgid "확인"
 msgstr "OK"
 
-#: BossSentinel.gd:261
+#: BossSentinel.gd:275
 msgid "김을 뿜는 중"
 msgstr "Soltando vapor"
 
-#: BossSentinel.gd:262
+#: BossSentinel.gd:276
 msgid "과열로 멈춤"
 msgstr "Superaquecimento"
 
@@ -5108,147 +5108,142 @@ msgid "보라색 빛이 요원 높이에 맞춰 지나가요. 위나 아래로 �
 msgstr "Vai passar uma luz roxa bem na sua altura. Escape por cima ou por baixo. Cuidado, o rastro demora a sumir."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:71 boss/SentinelDirector.gd:401
+#: boss/SentinelDirector.gd:69
 msgid "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오."
 msgstr "Luzes vermelhas nos dois lados do inimigo indicam ataque. Primeiro desvie, depois atire."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:121
+#: boss/SentinelDirector.gd:119
 msgid "바닥 덮개가 열리고 있습니다. 물러나십시오."
 msgstr "As tampas do piso estão se abrindo. Recue."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:125
+#: boss/SentinelDirector.gd:123
 msgid "움직임이 거칠어졌습니다. 더 자주 돌진하고, 천장에서도 잔해가 떨어집니다."
 msgstr "Ele está mais agressivo. Vai investir com mais frequência, e o teto também solta destroços."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:173
-msgid "시설 장치를 끌어다 쓰고 있습니다. 증기는 바닥에서, 전기는 위쪽 발판에서 나옵니다."
-msgstr "Ele está usando os equipamentos da instalação. Vapor no chão, eletricidade nas plataformas de cima."
+#: boss/SentinelDirector.gd:172
+msgid "바닥에서 증기가 올라옵니다. 적을 그 위로 끌어들이면 떨어집니다."
+msgstr "Está saindo vapor do chão. Atraia o inimigo até o jato e ele cai."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:173
-msgid "시설 장치를 끌어다 쓰네요. 증기는 바닥에서, 전기는 위쪽 발판에서 나와요."
-msgstr "Ele está usando a própria instalação contra a gente. Vapor no chão, choque nas plataformas de cima."
+#: boss/SentinelDirector.gd:172
+msgid "바닥에서 증기가 올라와요. 적을 그 위로 끌어들이면 떨어져요."
+msgstr "Tem vapor saindo do chão. É só atrair o inimigo até o jato que ele cai."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:179
-msgid "저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다."
-msgstr "Aquela máquina não suporta calor. Leve-a para cima de uma coluna de vapor e ela trava por um momento."
+#: boss/SentinelDirector.gd:201
+msgid "붉은 선 높이로 돌진합니다. 다른 높이로 피하십시오."
+msgstr "Ele investe na altura da linha vermelha. Desvie para outra altura."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:179
-msgid "저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다."
-msgstr "Aquela máquina não aguenta calor. Se ela passar por uma coluna de vapor, trava um pouquinho."
+#: boss/SentinelDirector.gd:201
+msgid "붉은 선 높이로 돌진해요. 다른 높이로 피하세요."
+msgstr "Ele vai investir bem na linha vermelha. Fuja para outra altura."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:199
+#: boss/SentinelDirector.gd:202
 msgid "높이를 바꾸십시오."
 msgstr "Mude de altura."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:205
-msgid "적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오."
-msgstr "Ele investe na altura da linha vermelha e deixa vapor. Ao voltar da parede, mira de novo. Mude de altura."
+#: boss/SentinelDirector.gd:202
+msgid "높이를 바꾸세요."
+msgstr "Troque de altura."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:205
-msgid "적이 붉은 선 높이로 돌진해요. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨누죠. 높이만 바꾸면 돼요."
-msgstr "Ele vem na altura da linha vermelha, solta vapor e, na volta da parede, mira outra vez. É só mudar de altura."
+#: boss/SentinelDirector.gd:210
+msgid "바닥에 떨어졌습니다. 지금 쏘십시오."
+msgstr "Caiu no chão. Atire agora."
+
+#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
+#: boss/SentinelDirector.gd:210
+msgid "바닥에 떨어졌어요. 지금 쏘세요."
+msgstr "Está no chão. Agora é a hora, atire."
+
+#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
+#: boss/SentinelDirector.gd:214
+msgid "밑과 양옆으로 김을 뿜습니다. 비키십시오."
+msgstr "Ele solta vapor por baixo e pelos lados. Afaste-se."
+
+#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
+#: boss/SentinelDirector.gd:214
+msgid "밑과 양옆으로 김을 뿜어요. 비키세요."
+msgstr "Vem vapor por baixo e pelos lados. Saia de perto."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:215
-msgid "증기를 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오."
-msgstr "O vapor pegou em cheio. Ele perdeu o controle e está caindo. Atire agora."
+msgid "밑과 양옆을 피하십시오."
+msgstr "Evite ficar embaixo ou dos lados."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:215
-msgid "증기를 제대로 뒤집어썼어요. 지금 쏘세요."
-msgstr "O vapor pegou em cheio. É agora, atire."
+msgid "밑과 양옆을 피하세요."
+msgstr "Não fique embaixo nem dos lados."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:221
-msgid "밑과 양옆에서 비키십시오."
-msgstr "Saia de baixo e dos lados dele."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:224
-msgid "몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오."
-msgstr "Quando o corpo esquenta, ele solta vapor para baixo e para os lados. Saia dali."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:224
-msgid "몸체가 달아오르면 밑과 양옆으로 김을 뿜어요. 그 자리만 비키면 돼요."
-msgstr "Quando ele esquenta, solta vapor pra baixo e pros lados. É só não estar ali."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:231
-msgid "폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오."
-msgstr "O fogo continua onde as bombas caem. Não use aquela plataforma até ele se apagar."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:231
-msgid "폭탄이 떨어진 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요."
-msgstr "As bombas deixam fogo onde caem. É só evitar aquela plataforma até apagar."
-
-#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:392
+#: boss/SentinelDirector.gd:376
 msgid "미등록 인원 1명 감지. 출입 권한 없음."
 msgstr "1 pessoa não registrada detectada. Sem permissão de acesso."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:395
+#: boss/SentinelDirector.gd:379
 msgid "격리 장비 SENTINEL 기동."
 msgstr "Unidade de contenção SENTINEL ativada."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:401
-msgid "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 와요. 먼저 피하고, 그다음에 쏘세요."
-msgstr "Acendeu vermelho dos dois lados do inimigo, vem ataque. Primeiro desvie, depois atire."
+#: boss/SentinelDirector.gd:385
+msgid "몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오."
+msgstr "Quando as luzes vermelhas dos lados acendem, ele vai atacar. Desvie primeiro, depois atire."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:411
+#: boss/SentinelDirector.gd:385
+msgid "몸통 양쪽에 빨간불이 켜지면 곧 공격해요. 피한 다음에 쏘세요."
+msgstr "Acendeu a luz vermelha dos lados, lá vem ataque. Desvie primeiro, depois atire."
+
+#. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
+#: boss/SentinelDirector.gd:395
 msgid "퇴거 불응. 제거 개시."
 msgstr "Ordem de saída ignorada. Remoção iniciada."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:591
+#: boss/SentinelDirector.gd:575
 msgid "붉은 띠 위로 올라가십시오"
 msgstr "Suba acima da faixa vermelha"
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:599
+#: boss/SentinelDirector.gd:583
 msgid "이번에는 진짜입니다. 붉은 띠 위로 올라가십시오."
 msgstr "Desta vez é real. Suba acima da faixa vermelha."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:599
+#: boss/SentinelDirector.gd:583
 msgid "이번에는 진짜예요. 붉은 띠 위로 올라가세요."
 msgstr "Agora é pra valer. Suba acima da faixa vermelha."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:606
-msgid "적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오."
-msgstr "Quando ele explodir, vão cair destroços do teto. Se aparecer uma marca laranja, saia daquela plataforma."
+#: boss/SentinelDirector.gd:587
+msgid "터진 뒤 주황 표시가 뜨면 피하십시오. 잔해가 떨어집니다."
+msgstr "Depois da explosão, saia das marcas laranja. Vão cair destroços ali."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:606
-msgid "적이 터지면 천장에서 잔해가 떨어져요. 주황 표시가 뜨는 발판만 피하세요."
-msgstr "Quando ele explodir, vai cair destroço do teto. É só evitar as plataformas com marca laranja."
+#: boss/SentinelDirector.gd:587
+msgid "터진 뒤 주황 표시가 뜨면 피하세요. 잔해가 떨어져요."
+msgstr "Depois que explodir, fuja das marcas laranja. Vai cair destroço ali."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:622
-msgid "속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오."
-msgstr "Era um truque. Ele está subindo de novo. Se surgir uma marca vermelha embaixo de você, saia."
+#: boss/SentinelDirector.gd:602
+msgid "속임수였습니다. 다시 떠오릅니다."
+msgstr "Era um truque. Ele está subindo de novo."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:622
-msgid "속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요."
-msgstr "Era fingimento. Ele está subindo de novo. Marca vermelha embaixo de você, saia dali."
+#: boss/SentinelDirector.gd:602
+msgid "속임수였네요. 다시 떠올라요."
+msgstr "Era só um truque. Lá vem ele de novo."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:678
+#: boss/SentinelDirector.gd:658
 msgid ""
 "수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다.\n"
 "드라이브는 더 안쪽에 있습니다. 천천히 오십시오."
@@ -5257,7 +5252,7 @@ msgstr ""
 "O drive fica mais para dentro. Venha sem pressa."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
-#: boss/SentinelDirector.gd:679
+#: boss/SentinelDirector.gd:659
 msgid ""
 "방금 그 목소리는 제 회선으로 들어왔는데, 제 목록에 없는 상대입니다.\n"
 "언제부터 듣고 있었는지도 모르겠습니다."
@@ -6740,22 +6735,22 @@ msgid "여기는 저격수가 있어도 제 화면에 안 잡힐 수 있어요. 
 msgstr "Pode ter atirador de elite que não aparece na minha tela. Fique de olho nos lugares altos."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:347
+#: stage/StageVeilBeats.gd:352
 msgid "저 포탑은 쏴도 안 부서집니다. 포탑이 쏘고 나서 잠깐 쉴 때 지나가십시오."
 msgstr "Aquela torreta não quebra com tiros. Passe quando ela parar depois de atirar."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:357
+#: stage/StageVeilBeats.gd:362
 msgid "저 붉은 빛줄기에 몸이 닿으면 포탑이 쏩니다. 뛰어넘으십시오."
 msgstr "Se encostar naquele laser vermelho, as torretas atiram. Pule por cima."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:360
+#: stage/StageVeilBeats.gd:365
 msgid "저 붉은 빛줄기에 몸이 닿으면 포탑이 쏩니다. 일부러 한 번 건드리고, 다 쏜 뒤에 지나가십시오."
 msgstr "Se encostar naquele laser vermelho, as torretas atiram. Encoste de propósito, espere elas terminarem de atirar e passe."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:386
+#: stage/StageVeilBeats.gd:391
 msgid "저 저격수는 아래에서 쏴도 안 맞습니다. 조준선을 피해 지나가거나, 활강으로 위에서 덮치십시오."
 msgstr "Daqui de baixo não dá para acertar aquele atirador. Passe evitando a mira ou chegue planando e ataque por cima."
 

@@ -16,9 +16,7 @@ var host: Node = null   # Stage
 
 var boss: Node = null
 var boss_bar: BossBar = null
-var _boss_purge_line_shown: bool = false  # 첫 열 방출 VEIL 해설 1회(2차 리워크 · 배기 해설 대체)
-var _boss_fire_line_shown: bool = false   # 첫 잔류 불 해설 1회
-var _boss_debris_line_shown: bool = false # 낙석 예고 1회(첫 자폭 카운트다운 시작 시)
+var _calls: Dictionary = {}                 # 짧게 부른 횟수와, 그때 남아 있던 체력 [횟수, 체력]
 var _flash_count: int = 0                 # detonated당 _screen_flash 호출 수(하니스 flash_rate 대조)
 var boss_self_destruct_layer: CanvasLayer = null
 var boss_self_destruct_plate: CountPlate = null
@@ -44,11 +42,10 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 	boss.self_destruct_started.connect(_on_boss_self_destruct_started)
 	boss.self_destruct_disarmed.connect(_on_boss_self_destruct_disarmed)
 	boss.purge_started.connect(_on_boss_purge_started)
-	boss.fire_patch_ignited.connect(_on_boss_fire_patch_ignited)
 	boss.detonated.connect(_on_boss_detonated)
 	boss.lunge_slam.connect(_on_boss_lunge_slam)
 	boss.overheat_stalled.connect(_on_boss_overheat_stalled)
-	boss.fell.connect(func(_at: Vector2) -> void: host._camera_shake(7.0, 0.3))
+	boss.fell.connect(_on_boss_fell)
 	boss.sweep_telegraphed.connect(_on_boss_sweep_telegraphed)
 	_build_boss_hp_bar()
 	# 플레이어 성장 스케일(2026-08-10) · 15스테이지 확장으로 s8 시점 화력이 원 설계(9스테이지)보다
@@ -168,16 +165,28 @@ func _summon_facility_hazards() -> void:
 		host.add_child(arc)
 		arc.setup(float(e[0]), float(e[1]), 668.0, float(e[2]), 1)
 		_boss_facility_nodes.append(arc)
-	# 학습 회수를 말로 1회 · "지나온 설비가 이 병기의 몸".
+	# 증기는 적도 다치게 한다. 전기는 켜지기 전에 스스로 번쩍이므로 말하지 않는다.
+	# EN: "Steam is coming up through the floor. Lure it over a vent and it'll drop."
 	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
-		if is_inside_tree():
-			host._show_veil_subtitle(VeilDialogue.banded("시설 장치를 끌어다 쓰고 있습니다. 증기는 바닥에서, 전기는 위쪽 발판에서 나옵니다.", "시설 장치를 끌어다 쓰네요. 증기는 바닥에서, 전기는 위쪽 발판에서 나와요."), 4.2))
-	# 카운터플레이 티칭 1회(2026-08-22) · 설비는 보스만의 무기가 아니다.
-	# EN: "That machine can't take heat. Drive it over a steam column and it'll stall for a moment."
-	# ("기체" = 어려운 한자어 + 증기(氣體) 동음 오독 지적 · 무맥락 검수 1차, 2026-08-23)
-	get_tree().create_timer(6.2, false).timeout.connect(func() -> void:
 		if is_inside_tree() and boss != null and is_instance_valid(boss):
-			host._show_veil_subtitle(VeilDialogue.banded("저 기계는 열에 약합니다. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다.", "저 기계, 열에 약해요. 증기 기둥 위로 몰아넣으면 잠깐 멈춥니다."), 4.0))
+			_teach("sentinel_steam", VeilDialogue.banded("바닥에서 증기가 올라옵니다. 적을 그 위로 끌어들이면 떨어집니다.", "바닥에서 증기가 올라와요. 적을 그 위로 끌어들이면 떨어져요."), 3.4))
+
+# 처음 겪는 공격은 한 번만 설명한다. 다시 도전하거나 다음 판에 와도 되풀이하지 않는다(GameState.explained).
+func _teach(topic: String, line: String, secs: float) -> bool:
+	if GameState.knows(topic):
+		return false
+	GameState.learn(topic)
+	host._show_veil_subtitle(line, secs)
+	return true
+
+# 아는 공격은 짧게만 부른다. 한 싸움에서 처음 두 번 부르고, 그 뒤로는 지난번에 부른 다음 맞은 적이 있을 때만 다시 부른다.
+func _call_out(what: String, line: String) -> void:
+	var was: Array = _calls.get(what, [0, GameState.player_hp])
+	var n: int = was[0]
+	var hurt: bool = GameState.player_hp < int(was[1])
+	_calls[what] = [n + 1, GameState.player_hp]
+	if n < 2 or hurt:
+		host._show_veil_subtitle(line, 1.4)
 
 func _clear_facility_hazards() -> void:
 	# 즉시 제거 · 노드 바인딩 페이드 트윈이 격파 프레임에서 완주를 보장하지 못했다
@@ -187,49 +196,23 @@ func _clear_facility_hazards() -> void:
 			(n as Node).queue_free()
 	_boss_facility_nodes.clear()
 
-# 증기 과열 실속(카운터플레이 성공) · 흔들림 + 첫 회에 보상 창을 말로.
-var _boss_stall_line_shown: bool = false
-
-# 첫 데크 스윕 예고 해설 1회(2026-08-25 7차 갤러리 "예고가 뭔 의민지 모르겠음") ·
-# 붉은 경로선의 뜻(그 높이를 관통)과 대처(그 높이만 벗어나기)를 말로 한 번 짚는다.
-var _boss_sweep_line_shown: bool = false
-
+# 붉은 경로선이 처음 뜰 때. EN: "It charges along the red line. Get above or below it."
 func _on_boss_sweep_telegraphed() -> void:
-	if _boss_sweep_line_shown:
-		# 실시간 콜(2026-09-11 저녁 · "보스전에 VEIL이 별 도움이 안 된다") · 매 예고마다 짧게 · 첫 설명의 핵심 구절만.
-		host._show_veil_subtitle("높이를 바꾸십시오.", 1.4)
-		return
-	_boss_sweep_line_shown = true
-	# 2차 리워크(2패스 · 김 꼬리 · 반환 재조준) 개정 · 무맥락 검수 2차: 주어("적이")를 넣고 배너·패치 노트와 같은 "돌진"으로 부른다 ·
-	# 42음절 안팎이라 표시 5.5s. EN: "It charges along the red line, leaving steam. It turns at the wall and aims again, so
-	#      move up or down."
-	host._show_veil_subtitle(VeilDialogue.banded("적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오.", "적이 붉은 선 높이로 돌진해요. 지나간 자리엔 김이 남고, 벽에서 돌아올 때 한 번 더 겨누죠. 높이만 바꾸면 돼요."), 5.5)
+	if not _teach("sentinel_charge", VeilDialogue.banded("붉은 선 높이로 돌진합니다. 다른 높이로 피하십시오.", "붉은 선 높이로 돌진해요. 다른 높이로 피하세요."), 2.8):
+		_call_out("charge", VeilDialogue.banded("높이를 바꾸십시오.", "높이를 바꾸세요."))
 
 func _on_boss_overheat_stalled() -> void:
 	host._camera_shake(4.0, 0.2)
-	if _boss_stall_line_shown:
-		return
-	_boss_stall_line_shown = true
-	# EN: "It took the steam head-on. It's lost control and it's sinking. Shoot now."
-	# (바닥 설비의 증기 기둥을 맞은 것이라 "증기"라고 부른다. SENTINEL 이 스스로 뿜는 것은 "김"이다)
-	# 화면에 없는 부품 이름을 부르지 않고, 보스 위에 뜨는 글("과열로 멈춤")과 어긋나지 않게 말한다(무맥락 검수, 2026-08-23).
-	host._show_veil_subtitle(VeilDialogue.banded("증기를 그대로 뒤집어썼습니다. 제어를 잃고 가라앉습니다. 지금 쏘십시오.", "증기를 제대로 뒤집어썼어요. 지금 쏘세요."), 3.4)
 
-# 첫 열 방출(2차 리워크 · 배기 해설 대체) · 김의 "왜"와 대처(바로 밑·양옆 비우기)를 한 번은 말로.
-# EN: "When its body heats up, it vents steam below and to both sides. Get clear of there."
+# 증기에 맞은 몸이 바닥에 닿았을 때. EN: "It's down. Shoot now."
+func _on_boss_fell(_at: Vector2) -> void:
+	host._camera_shake(7.0, 0.3)
+	_teach("sentinel_down", VeilDialogue.banded("바닥에 떨어졌습니다. 지금 쏘십시오.", "바닥에 떨어졌어요. 지금 쏘세요."), 2.4)
+
+# 처음으로 몸에서 김을 뿜을 때. EN: "It vents steam below and to both sides. Get clear."
 func _on_boss_purge_started() -> void:
-	if _boss_purge_line_shown:
-		host._show_veil_subtitle("밑과 양옆에서 비키십시오.", 1.4)
-		return
-	_boss_purge_line_shown = true
-	host._show_veil_subtitle(VeilDialogue.banded("몸체가 달아오르면 밑과 양옆으로 김을 뿜습니다. 그 자리에서 비키십시오.", "몸체가 달아오르면 밑과 양옆으로 김을 뿜어요. 그 자리만 비키면 돼요."), 4.0)
-
-# 첫 잔류 불. EN: "Fire stays where the bombs land. Keep off that platform until it burns out."
-func _on_boss_fire_patch_ignited(_pos: Vector2) -> void:
-	if _boss_fire_line_shown:
-		return
-	_boss_fire_line_shown = true
-	host._show_veil_subtitle(VeilDialogue.banded("폭탄이 떨어진 자리에 불이 남습니다. 꺼질 때까지 그 발판은 쓰지 마십시오.", "폭탄이 떨어진 자리에 불이 남아요. 꺼질 때까지만 그 발판을 피하세요."), 3.4)
+	if not _teach("sentinel_purge", VeilDialogue.banded("밑과 양옆으로 김을 뿜습니다. 비키십시오.", "밑과 양옆으로 김을 뿜어요. 비키세요."), 2.6):
+		_call_out("purge", VeilDialogue.banded("밑과 양옆을 피하십시오.", "밑과 양옆을 피하세요."))
 
 # P4 급습 슬램 · 짧은 흔들림(연출만 · 피해는 보스).
 func _on_boss_lunge_slam(_pos: Vector2) -> void:
@@ -398,16 +381,16 @@ func _run_boss_intro_beats(bars: CanvasLayer) -> void:
 		host._camera_shake(3.0, 0.5)
 		skipped = await _boss_intro_wait(4.8)
 	if not skipped:
-		# "커요"만 쓰면 주어 실종(사용자 지적 2026-08-10) · 대상을 명시.
-		host._show_veil_subtitle(VeilDialogue.banded("적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오.", "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 와요. 먼저 피하고, 그다음에 쏘세요."), 5.4)
-		# 말하는 그 불을 실제로 켜 보인다
-		skipped = await _boss_intro_wait(0.6)
+		# EN: "When the red lights on its sides come on, it's about to attack. Dodge first, then shoot."
+		var told: bool = _teach("sentinel_tell", VeilDialogue.banded("몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오.", "몸통 양쪽에 빨간불이 켜지면 곧 공격해요. 피한 다음에 쏘세요."), 4.4)
+		# 말하는 그 불을 실제로 켜 보인다. 이미 아는 요원에게는 말없이 짧게만 보인다
+		skipped = await _boss_intro_wait(0.6 if told else 0.2)
 		if not skipped:
 			boss.set("waking", 3)
-			skipped = await _boss_intro_wait(2.4)
+			skipped = await _boss_intro_wait(2.4 if told else 1.1)
 		if not skipped:
 			boss.set("waking", 1)
-			skipped = await _boss_intro_wait(2.6)
+			skipped = await _boss_intro_wait(1.6 if told else 0.3)
 	if not skipped:
 		host._show_boss_alert("퇴거 불응. 제거 개시.", Color(1.0, 0.30, 0.28), 3.0, "SENTINEL")
 		boss.set("waking", 2)
@@ -598,13 +581,10 @@ func _on_boss_self_destruct_started() -> void:
 		# 두 번째(진짜) 자폭 · 위장을 한 번 본 플레이어에게 이번이 진짜임을 말로. 띠 위(y < 900)면 피해 0이라 "더 높이"는
 		# 없는 지시(수정 1회차 삭제). EN: "This time it's real. Get above the red band."
 		host._show_veil_subtitle(VeilDialogue.banded("이번에는 진짜입니다. 붉은 띠 위로 올라가십시오.", "이번에는 진짜예요. 붉은 띠 위로 올라가세요."), 3.0)
-	elif not _boss_debris_line_shown:
-		# 첫 자폭 · 폭발 뒤 낙석(상층 발판 4곳 주황 마커 0.9s → 덩이)을 카운트다운(SELF_DESTRUCT_TIME) 동안 미리 알린다. 폭발 직후에
-		# 띄우던 것을 앞당김: 재점화 자막과 겹치지 않고, 마커가 뜨기 전에 읽힌다. 급습 마커(붉은 타원)와 구분되게 색으로
-		# 지칭. EN: "When it blows, debris comes down from the ceiling. If you see an orange mark, get off that
-		#      platform."
-		_boss_debris_line_shown = true
-		host._show_veil_subtitle(VeilDialogue.banded("적이 터지면 천장에서 잔해가 떨어집니다. 주황 표시가 뜨면 그 발판에서 비키십시오.", "적이 터지면 천장에서 잔해가 떨어져요. 주황 표시가 뜨는 발판만 피하세요."), 4.2)
+	else:
+		# 첫 자폭. 터진 다음에 위쪽 발판으로 떨어지는 잔해를 미리 알린다. 터진 뒤에 말하면 늦는다.
+		# EN: "After the blast, debris falls on the orange marks. Stay off them."
+		_teach("sentinel_debris", VeilDialogue.banded("터진 뒤 주황 표시가 뜨면 피하십시오. 잔해가 떨어집니다.", "터진 뒤 주황 표시가 뜨면 피하세요. 잔해가 떨어져요."), 3.2)
 
 func _on_boss_self_destruct_disarmed() -> void:
 	if boss_self_destruct_layer != null and is_instance_valid(boss_self_destruct_layer):
@@ -618,9 +598,8 @@ func _on_boss_self_destruct_disarmed() -> void:
 	if b != null and is_instance_valid(b) and not bool(b.get("dead")):
 		# 페이즈 재시작 체크포인트 4 = 재점화부터(§9.14-11).
 		GameState.boss_phase_reached = maxi(GameState.boss_phase_reached, 4)
-		# 급습 마커 = 붉은 타원 · 낙석의 주황 표시와 다른 색으로 부른다(같은 "그림자"로 부르면 첫 플레이어가 둘을 못 가른다).
-		# EN: "It was a trick. It's getting back up. If a red mark shows up under you, move."
-		host._show_veil_subtitle(VeilDialogue.banded("속임수였습니다. 다시 떠오릅니다. 발밑에 붉은 표시가 생기면 비키십시오.", "속임수였네요. 다시 떠올라요. 발밑에 붉은 표시가 생기면 비키세요."), 3.6)
+		# EN: "It was a trick. It's getting back up."
+		host._show_veil_subtitle(VeilDialogue.banded("속임수였습니다. 다시 떠오릅니다.", "속임수였네요. 다시 떠올라요."), 2.4)
 
 func _on_boss_killed(at_position: Vector2) -> void:
 	# 요원이 먼저 쓰러졌으면 이긴 것이 아니다. 도달한 단계를 지우지 않아야 그 단계부터 다시 싸운다.

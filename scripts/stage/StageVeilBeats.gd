@@ -250,7 +250,12 @@ func _setup_veil_sight() -> void:
 
 func _on_veil_calls_threat(text: String, who: Node2D) -> void:
 	# VEIL이 화면 밖 위협을 말로 짚는다 · 마커를 "레이더"가 아닌 "누군가의 봄"으로 만드는 채널(A).
-	host.subtitles.tell(text, 2.4, null, {"key": "threat", "wait": 1.6, "over": func() -> bool: return StageSubtitles._spent(who) or host.subtitles._in_view(who.global_position)})
+	# 적을 그대로 붙잡아 두면, 적이 사라진 다음에 이 조건을 물을 때마다 엔진이 오류를 낸다. 번호로 다시 찾는다.
+	var id: int = who.get_instance_id()
+	var over: Callable = func() -> bool:
+		var foe: Node2D = instance_from_id(id) as Node2D
+		return foe == null or StageSubtitles._spent(foe) or host.subtitles._in_view(foe.global_position)
+	host.subtitles.tell(text, 2.4, null, {"key": "threat", "wait": 1.6, "over": over})
 
 # 맵 데이터 구동 진행 자막 · MapData "route_lines": [{x, who("veil"/"rival"), text, dur?, glitch?}].
 # 플레이어가 x를 처음 넘는 순간 1회 출력(탈출 4종의 배웅/중계 비트, replay_support_plan §3.2).
