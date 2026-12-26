@@ -457,6 +457,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		# 막3 전투 풀(s6-7) · datacenter/server_hall과 같은 통과형. ???(guaranteed)와 함께 선택.
 		"min_stage": 6, "max_stage": 7,
+		"device": "steam",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "복도가 곧아서 저격수가 멀리서부터 겨눕니다. 드론도 같이 있습니다.",
 		"veil_comment_warm": "복도가 곧아서 저격수가 멀리서부터 겨눠요. 드론도 같이 있고요.",

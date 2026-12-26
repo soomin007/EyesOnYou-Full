@@ -465,6 +465,13 @@ static func _control_anteroom() -> Dictionary:
 				{"act": 2, "pos": Vector2(2125.0, 600.0), "face": -1, "post": true},
 			],
 		},
+		# 벽의 화면과 방의 불을 움직이는 케이블. 셋째 만남의 거짓 앞에 접속함이 매달려 있다. 쏘려면 총소리를 세 번 내야 하고, 어둠 속의 둘이 그 소리를 듣고 달려온다.
+		# 끊으면 켜져 있던 화면이 번쩍이고 꺼져 그 앞을 지나던 경비가 눈을 가린다. 그 뒤로는 들켜도 불이 켜지지 않고 증원도 오지 않는다.
+		"devices": ["link"],
+		"boxes": [
+			{"what": "lamps", "at": Vector2(1745, 216), "box": Vector2(1745, 427), "glare": true,
+				"feed": [Vector2(1745, -60), Vector2(1745, 216), Vector2(1745, 347)], "grips": []},
+		],
 		"rewards": {
 			"xp_orbs":    [Vector2(1405, 430.0)],   # 발판 위에 선 경비의 등 뒤
 			"hp_pickups": [],
@@ -482,6 +489,17 @@ static func _control_main() -> Dictionary:
 		"goal_type":    "POSITION",
 		"goal_pos":     Vector2(4280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
+		"devices": ["link", "hazard", "weight"],
+		# 바닥의 증기와 천장의 화물 추를 접속함 하나가 함께 거느린다. 이어받으면 김이 먼저 솟아 하나를 띄우고, 추가 뒤따라 떨어져 하나를 깐다.
+		# 줄을 타고 내려온 방패병은 김에 떠올라 방패를 놓치고, 정신을 차려 나오다가 다시 뜨거나 추에 깔린다.
+		# 가운데 무리(2280, 2440, 2650)는 요원의 몫이다. 누가 방패를 숨겼는지 가려내는 동안 장치가 끼어들지 않는다.
+		"boxes": [
+			{"what": "steam", "box": Vector2(1706, 427), "vents": [1915, 2205], "with": [{"what": "weight", "weights": [1815], "lets": true}],
+				"crowd": [["shield", Vector2(2240, 600), {"face": -1}, 1.4]]},
+			{"what": "steam", "box": Vector2(3208, 427), "vents": [3425], "with": [{"what": "weight", "weights": [3320, 3790], "lets": true}],
+				"crowd": [["shield", Vector2(3900, 600), {"face": -1}, 1.6], ["patrol", Vector2(3960, 600), {"face": -1}, 2.2]]},
+		],
+		"held": [{"what": "gun", "at": Vector2(2400, 290), "wake": 2000.0}],      # 막 1의 끝에서 맡긴 포탑
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 210.0},
 			{"pos": Vector2(1080, 470), "w": 200.0},
@@ -493,14 +511,17 @@ static func _control_main() -> Dictionary:
 			{"pos": Vector2(1320, 548), "w": 120.0},
 			{"pos": Vector2(2820, 548), "w": 120.0},
 		],
-		# 묻는 것: 나란히 선 순찰 셋 가운데 누가 방패를 숨기고 있는가. 가운데 무리(2260, 2440, 2650)의 마지막이 위장이다.
+		# 묻는 것: 나란히 선 순찰 셋 가운데 누가 방패를 숨기고 있는가. 가운데 무리(2280, 2440, 2650)의 마지막이 위장이다.
 		"enemies": {
 			# 첫 patrol(900)은 feigns로 이전 · "딴 데 보는 척" 정찰병(§4 시선 거짓). 나머지는 정상.
 			"patrol": [
+				{"pos": Vector2(1790, 600.0), "face": -1, "post": true, "range": 20.0},
+				{"pos": Vector2(1860, 600.0), "face": -1, "post": true, "range": 20.0},
 				{"pos": Vector2(2020, 448.0), "face": -1},
-				{"pos": Vector2(2260, 600.0), "face": -1},
+				{"pos": Vector2(2280, 600.0), "face": -1, "range": 40.0},
 				{"pos": Vector2(2440, 600.0), "face": -1},
-				{"pos": Vector2(3480, 600.0), "face": -1},
+				{"pos": Vector2(3335, 600.0), "face": -1, "post": true, "range": 15.0},
+				{"pos": Vector2(3376, 600.0), "face": -1, "post": true, "range": 15.0},
 			],
 			"sniper": [Vector2(1560, 438.0), Vector2(3060, 438.0)],
 			"drone":  [Vector2(2060, 180.0), Vector2(3600, 180.0)],
@@ -515,15 +536,15 @@ static func _control_main() -> Dictionary:
 		"feigns": [
 			{"pos": Vector2(900, 600.0)},
 		],
-		# §4 거짓 렌더(라이벌 VEIL): 정찰병으로 위장한 방패병. 순찰 무리(2260·2440)의 끝에 섞임 ·
+		# §4 거짓 렌더(라이벌 VEIL): 정찰병으로 위장한 방패병. 순찰 무리(2280, 2440)의 끝에 섞인다.
 		# 멀리선 붉은 지직거림 tell로 "저건 이상하다"가 읽히고, 정찰병인 줄 알고 정면 사격하면 방패에 튕기며
 		# 정체가 드러난다("적 종류 둔갑", §4). 방패병(HP3)이라 1방에 안 죽어 위장이 실제로 손해로 이어진다
 		# (정면 낭비 사격 → 접근 허용). tell을 미리 보면 처음부터 측면/대시로 상대. 막3부터(§6).
 		"deceits": [
 			{"pos": Vector2(2650, 600.0), "true": "shield", "as": "patrol"},
 		],
-		# 완주한 횟수가 홀수인 판의 자리. 첫 판에서는 셋 가운데 마지막이 거짓이고 그 뒤의 3480은 믿어도 되는 사람이었다.
-		# 이번에는 가운데 무리가 둘뿐이고 둘 다 진짜다. 거짓은 3480과 나란히 서서, 외운 대로 멀리서 쏘는 탄을 방패로 받는다.
+		# 완주한 횟수가 홀수인 판의 자리. 첫 판에서는 셋 가운데 마지막이 거짓이고 그 뒤의 둘(3335, 3376)은 믿어도 되는 사람이었다.
+		# 이번에는 가운데 무리가 둘뿐이고 둘 다 진짜다. 거짓은 뒤의 둘과 나란히 서서, 외운 대로 멀리서 쏘는 탄을 방패로 받는다.
 		# 유탄병은 540px 까지만 던지므로 2950보다 왼쪽에는 닿지 않는다. 방패를 알아본 사람은 그리로 물러나 끌어내 싸울 수 있다.
 		"deceits_alt": [
 			{"pos": Vector2(3290, 600.0), "true": "shield", "as": "patrol"},
@@ -555,6 +576,14 @@ static func _control_checkgate() -> Dictionary:
 		"goal_pos":     Vector2(2680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"mid_gate": {"x": 2560.0, "mode": "clear", "zone": [2000.0, 2500.0], "own_hint": true},
+		"devices": ["link", "hazard", "weight"],
+		# 맨 뒤의 구멍(2010)은 노란 선에 걸쳐 있다. 앞에서 끊어 두면 문 앞의 경비가 달려 나오다가 떠오르고, 두고 오면 저격수의 조준선 속에서 요원이 그 위를 지난다.
+		# 거기에 추를 달면 끊은 판에서 쇠줄이 끊어진 추가 길을 막고 누워, 요원의 총알을 가리고 저격수만 살려 두었다.
+		"boxes": [
+			{"what": "steam", "box": Vector2(850, 427), "vents": [1060, 1250, 2010], "with": [{"what": "weight", "weights": [945], "lets": true}],
+				"crowd": [["patrol", Vector2(1290, 600), {"face": -1}, 1.3], ["patrol", Vector2(1290, 600), {"face": -1}, 2.5]]},
+		],
+		"held": [{"what": "spark", "at": Vector2(1880, 600), "wake": 1500.0}],      # 막 2의 끝에서 맡긴 전기
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
 			{"pos": Vector2(1400, 460), "w": 180.0},
@@ -567,8 +596,9 @@ static func _control_checkgate() -> Dictionary:
 		# 묻는 것: 문 앞의 넷을 어떤 순서로 끊을 것인가. 저격수, 가까운 경비, 먼 경비, 마지막에 달려오는 폭탄병이 한 구역에 있다.
 		"enemies": {
 			"patrol": [
-				Vector2(1000, 600.0),
-				{"pos": Vector2(2100, 600.0), "face": -1},
+				{"pos": Vector2(930, 600.0), "face": -1, "post": true, "range": 20.0},
+				{"pos": Vector2(1004, 600.0), "face": -1, "post": true, "range": 20.0},
+				{"pos": Vector2(2110, 600.0), "face": -1, "range": 40.0},
 				{"pos": Vector2(2390, 600.0), "face": -1},
 			],
 			"sniper": [Vector2(2240, 438.0)],

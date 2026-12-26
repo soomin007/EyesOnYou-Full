@@ -50,9 +50,11 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 
 func _ready() -> void:
 	super()
-	if box != null and not guest and BakedDevice.here(CutBox.PAGE):
-		CutPole.post(BakedDevice.new(), ground - position.y, ground - CutLoad.RAIL - 40.0 - position.y).commit(self, 0, "Post")
-		_crown(Vector2(0.0, -92.0))
+	if box != null and BakedDevice.here(CutBox.PAGE):
+		# 다른 장치의 접속함에 함께 달렸으면(with) 땅에서 접속함까지의 기둥은 이미 서 있다. 거기서 레일까지만 잇는다.
+		CutPole.post(BakedDevice.new(), -62.0 if guest else ground - position.y, ground - CutLoad.RAIL - 40.0 - position.y).commit(self, -1 if guest else 0, "Post")
+		if not guest:
+			_crown(Vector2(0.0, -92.0))
 
 # 레일과 그것을 천장에 매단 봉.
 func _lay_rail() -> void:
@@ -158,7 +160,7 @@ func _work(delta: float) -> void:
 		(w as CutLoad).step(delta)
 
 func _draw() -> void:
-	if _head == null and box != null:
+	if box != null and not BakedDevice.here(CutBox.PAGE):
 		draw_rect(Rect2(-5.0, ground - CutLoad.RAIL - position.y, 10.0, CutLoad.RAIL), Color(0.13, 0.14, 0.165))
 		draw_rect(Rect2(-17.0, -118.0, 34.0, 52.0), Color(0.17, 0.18, 0.21))
 	if rail != Vector2.ZERO and not BakedDevice.here(CutLoad.PAGE):
