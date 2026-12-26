@@ -1,65 +1,128 @@
 class_name SniperRangeRing
 extends Node2D
 # 원래 Enemy.gd 의 _draw(저격수만 그렸다), 2026-12-22 분리.
-# 저격수의 자식이고 show_behind_parent 로 몸 그림 뒤에 깔린다. 다시 그리라는 신호는 SniperBehavior.tick 끝에서 온다.
-# 저격수의 사거리를 보인다. 사거리 안이고 사이가 트여 있으면 조준이 시작된다(겨눈 뒤에 비키면 빗나간다).
-# "이 선을 넘으면 안전하다"가 읽혀야 한다(사용자 피드백 2026-06-13).
+# 저격수의 자식이고 show_behind_parent 로 몸 그림 뒤에 깔린다. 저격수가 틱마다 follow 를 부른다.
+# 저격수의 눈길이 닿는 데까지를 보인다. 부채꼴은 총구에서 요원 쪽으로 좁게 펴지고, 그 끝의 선이 진짜 사거리다.
+# 사거리 안이고 사이가 트여 있으면 조준이 시작된다(겨눈 뒤에 비키면 빗나간다). "이 선을 넘으면 안전하다"가 읽혀야 한다(사용자 2026-06-13).
 #
-# 2026-12-26: 예전에는 원 전체를 점선으로 둘렀다. 반지름이 600이라 화면에는 원이 아니라 흩어진 빗금만 보였고,
-# 처음 보는 사람은 그림에 난 흠집으로 읽었다. 이제 요원이 딛은 높이에서 물러나면 넘게 되는 자리에만 이어진 선으로 긋는다.
-# 선은 요원의 발밑에서 끝난다. 바닥 밑이나 천장 위의 토막은 요원이 갈 수 없는 자리라 알려 주는 것이 없다.
+# 2026-12-26 오전까지는 선만 있었다. 원 전체의 점선은 흩어진 빗금으로, 바닥에서 솟은 붉은 선과 거기 돋은 이는 "레이저 벽"이나 "가시 넝쿨"로 읽혔다.
+# 저격수는 600px 밖, 곧 화면 끝에 있어서 선만 보아서는 누구의 것인지 알 수 없었다. 이제 선은 저격수에게서 뻗은 빛의 끝이다.
+# 시야를 바닥에 그려 주는 게임들도 부채꼴을 그 적의 눈에서 시작하고, 벽 뒤는 비우고, 끝을 또렷이 긋는다.
 #
-# 그 뒤에도 처음 보는 사람은 이 선이 무엇인지 몰랐다. 요원이 사거리의 한가운데에 있을 때도 300px 뒤에 붉은 선이 떠 있었기 때문이다.
-# 이제 선은 요원이 그 가까이에 있을 때만 뜬다. 넘어 들어가기 조금 전부터 보이므로, 넘는 순간 저격수가 겨누기 시작하는 것을 보고 뜻을 안다.
-# 위험한 쪽에는 저격수를 향한 이가 돋는다. 군사 지도에서 전선을 그릴 때 이가 난 쪽이 적이 있는 쪽을 가리키는 것과 같은 문법이다.
+# 빛은 겨눌 때 보는 것(지형)과 같은 것에 막힌다. 그래서 제 발판에 가려 보지 못하는 자리와 바닥 밑에는 빛도 선도 없다.
 
-const HALF: float = 0.36          # 넘게 되는 자리에서 위아래로 이만큼(라디안)만 긋고 끝으로 갈수록 옅어진다
-const STEPS: int = 48
-const BAND: float = 46.0          # 선에서 안쪽으로 번지는 띠
+const HALF: float = 0.155         # 벌어진 각의 반(라디안). 사거리 끝에서 위아래로 93px 이다
+const RAYS: int = 18
+const BAND: float = 60.0          # 끝에서 안쪽으로 번지는 띠
 const OUTER: float = 130.0        # 선 밖에서 이만큼 다가오면 떠오르기 시작한다
 const INNER: float = 250.0        # 선 안으로 이만큼 들어가면 사라진다. 물러나서 피할 거리가 아니다
-const TEETH: int = 4              # 이만큼의 토막마다 이가 하나씩 난다
+const EYE: Vector2 = Vector2(0, -20)      # 겨누는 눈. 쏘는 점과 같다
 const TINT: Color = Color(1.0, 0.40, 0.34)
 
 var sniper: SniperBehavior = null
+var look: float = NAN             # 부채꼴이 향하는 각. 보이지 않을 때는 NAN 이다. 저격수의 그림이 총을 이쪽으로 돌린다
+var _a: float = 0.0
+var _far: float = 0.0
+var _rays: PackedVector2Array = PackedVector2Array()      # 갈래마다 각과 닿은 거리
+var _ask: PhysicsRayQueryParameters2D = null
 
-func _draw() -> void:
+# 요원이 선 둘레에 있으면 부채꼴을 그쪽으로 펴고, 아니면 거둔다.
+func follow(p: Node2D) -> void:
+	var was: float = _a
+	_a = _strength(p)
+	if _a <= 0.0:
+		look = NAN
+		if was > 0.0:
+			queue_redraw()
+		return
+	var to: float = (p.global_position - sniper.e.global_position).angle()
+	look = to if is_nan(look) else lerp_angle(look, to, 0.2)
+	_measure()
+	queue_redraw()
+
+func _strength(p: Node2D) -> float:
 	var e: Enemy = sniper.e
-	if e.dead or e.harmless:
-		return
-	var p := e.find_player()
-	if p == null:
-		return
-	var rng: float = sniper.shot_range()
-	var to: Vector2 = p.global_position - e.global_position
-	var dist: float = to.length()
+	if p == null or e.dead or e.harmless:
+		return 0.0
+	_far = sniper.shot_range()
 	# 선이 선 자리 = 실제로 겨누기 시작하는 거리. 이보다 멀면 안전하다.
 	# (예전의 1.15배는 표시가 실제보다 넓어 "보이는데 쏘지 않는" 일이 생겼다. 사용자 피드백 2026-06-13.)
-	var deep: float = rng - dist      # 선 안으로 들어간 깊이. 밖이면 음수다
+	var deep: float = _far - e.global_position.distance_to(p.global_position)      # 선 안으로 들어간 깊이. 밖이면 음수다
 	if deep <= -OUTER or deep >= INNER:
+		return 0.0
+	var a: float = (1.0 if deep > 0.0 else 0.85) * smoothstep(-OUTER, -OUTER * 0.35, deep) * (1.0 - smoothstep(INNER * 0.6, INNER, deep))
+	return a if sniper.aim_line == null else minf(a * 1.3, 1.25)
+
+# 갈래마다 지형까지 잰다. 이웃한 두 갈래 가운데 하나만 막혔으면 그 사이를 반씩 좁혀 모서리를 찾는다. 그래야 빛이 턱에서 곧게 끊긴다.
+func _measure() -> void:
+	_rays.clear()
+	var last := Vector2(look - HALF, _reach(look - HALF))
+	_rays.append(last)
+	for i in RAYS:
+		var ang: float = look - HALF + 2.0 * HALF * float(i + 1) / float(RAYS)
+		var here := Vector2(ang, _reach(ang))
+		var edge: bool = (here.y >= _far) != (last.y >= _far)      # 한쪽만 끝까지 갔다
+		if edge or absf(here.y - last.y) > 70.0:
+			var a: Vector2 = last
+			var b: Vector2 = here
+			for k in 6:
+				var m: float = (a.x + b.x) * 0.5
+				var got := Vector2(m, _reach(m))
+				if (got.y >= _far) == (a.y >= _far) if edge else absf(got.y - a.y) <= absf(got.y - b.y):
+					a = got
+				else:
+					b = got
+			_rays.append(a)
+			_rays.append(b)
+		_rays.append(here)
+		last = here
+
+func _reach(ang: float) -> float:
+	if _ask == null:
+		_ask = PhysicsRayQueryParameters2D.create(Vector2.ZERO, Vector2.ZERO, 1)
+		_ask.exclude = [sniper.e.get_rid()]
+	_ask.from = sniper.e.global_position + EYE
+	_ask.to = _ask.from + Vector2.from_angle(ang) * _far
+	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(_ask)
+	return _far if hit.is_empty() else _ask.from.distance_to(hit["position"])
+
+func _draw() -> void:
+	if _a <= 0.0:
 		return
-	var a: float = (0.46 if deep > 0.0 else 0.40) * smoothstep(-OUTER, -OUTER * 0.35, deep) * (1.0 - smoothstep(INNER * 0.6, INNER, deep))
-	if sniper.aim_line != null:
-		a = minf(a * 1.45, 0.64)
-	var c: Vector2 = Vector2(0, -20)  # 발사 원점과 맞춤
-	var way: float = -1.0 if to.x < 0.0 else 1.0
-	var mid: float = Vector2(way * sqrt(maxf(rng * rng - to.y * to.y, 0.0)), to.y).angle()
-	var foot: float = to.y + 6.0      # 요원의 발밑
-	var rim: PackedVector2Array = PackedVector2Array()
-	var tone: PackedColorArray = PackedColorArray()
-	for i in STEPS + 1:
-		var u: float = float(i) / float(STEPS) * 2.0 - 1.0
-		var at: Vector2 = c + Vector2.from_angle(mid + u * HALF) * rng
-		rim.append(at)
-		tone.append(Color(TINT, a * pow(1.0 - u * u, 1.2) * (1.0 - smoothstep(foot - 6.0, foot + 16.0, at.y))))
-	for i in STEPS:
-		var in_a: Vector2 = rim[i] - (rim[i] - c) / rng * BAND
-		var in_b: Vector2 = rim[i + 1] - (rim[i + 1] - c) / rng * BAND
-		draw_primitive(PackedVector2Array([rim[i], rim[i + 1], in_b, in_a]),
-			PackedColorArray([Color(tone[i], tone[i].a * 0.60), Color(tone[i + 1], tone[i + 1].a * 0.60), Color(TINT, 0.0), Color(TINT, 0.0)]), PackedVector2Array())
-	draw_polyline_colors(rim, tone, 2.25, true)
-	for i in range(TEETH / 2, STEPS, TEETH):
-		if tone[i].a > 0.03:
-			var side: Vector2 = (rim[i + 1] - rim[i]).normalized() * 5.0
-			draw_primitive(PackedVector2Array([rim[i] - side, rim[i] + side, rim[i] - (rim[i] - c) / rng * 9.0]),
-				PackedColorArray([tone[i], tone[i], tone[i]]), PackedVector2Array())
+	var n: int = _rays.size()
+	var stops: Array[float] = [34.0, 72.0, 150.0, 330.0, _far - BAND, _far]
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in n:
+		var u: float = (_rays[i].x - look) / HALF
+		var out: Vector2 = Vector2.from_angle(_rays[i].x)
+		for k in stops.size():
+			var r: float = minf(stops[k], _rays[i].y)
+			pts.append(EYE + out * r)
+			cols.append(Color(TINT, _a * _light(r) * (1.0 - 0.45 * u * u)))
+			if i > 0 and k > 0:
+				var at: int = i * stops.size() + k
+				var up: int = at - stops.size()
+				idx.append_array(PackedInt32Array([up - 1, up, at - 1, up, at, at - 1]))
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+	for i in [0, n - 1]:                  # 부채꼴의 두 변. 총구 쪽이 또렷하고 멀수록 옅다
+		var out: Vector2 = Vector2.from_angle(_rays[i].x)
+		draw_polyline_colors(PackedVector2Array([EYE + out * minf(38.0, _rays[i].y), EYE + out * minf(80.0, _rays[i].y), EYE + out * _rays[i].y]),
+			PackedColorArray([Color(TINT, 0.0), Color(TINT, 0.34 * _a), Color(TINT, 0.14 * _a)]), 1.25, true)
+	var rim := PackedVector2Array()
+	var tone := PackedColorArray()
+	for i in n:                           # 사거리의 끝. 막히지 않고 끝까지 간 갈래에만 긋는다
+		if _rays[i].y >= _far:
+			var u: float = (_rays[i].x - look) / HALF
+			rim.append(EYE + Vector2.from_angle(_rays[i].x) * _far)
+			tone.append(Color(TINT, 0.60 * _a * (1.0 - 0.55 * u * u)))
+		if rim.size() > 0 and (_rays[i].y < _far or i == n - 1):
+			if rim.size() > 1:
+				draw_polyline_colors(rim, tone, 2.25, true)
+			rim.clear()
+			tone.clear()
+
+# 총구에서 r 만큼 나간 자리의 밝기. 총구에서 새어 나와 옅어지고, 끝의 띠에서 다시 짙어진다.
+func _light(r: float) -> float:
+	return smoothstep(34.0, 72.0, r) * lerpf(0.145, 0.065, smoothstep(60.0, 330.0, r)) + 0.15 * smoothstep(_far - BAND, _far, r)
