@@ -471,7 +471,13 @@ static func _condenser_inlet() -> Dictionary:
 		"goal_pos":     Vector2(2480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link"],
-		"held": [{"what": "gun", "at": Vector2(1460, 290), "wake": 880.0}],      # 막 1 의 끝에서 맡긴 포탑
+		"held": [{"what": "gun", "at": Vector2(1900, 290), "wake": 1440.0}],      # 막 1 의 끝에서 맡긴 포탑. 앞쪽 반은 물의 몫이고 포탑은 뒤쪽 반을 맡는다
+		"boxes": [
+			{"what": "drip", "box": Vector2(1040, 560), "drips": [900, 1500, 2050],
+				"won": ["cut_drip", "적이 배관 밑을 지나면 뜨거운 물을 쏟겠습니다.", "적이 배관 밑을 지나면 뜨거운 물을 쏟을게요.", 2.6],
+				"crowd": [["patrol", Vector2(1420, 600), {"face": -1}, 1.6], ["patrol", Vector2(1600, 600), {"face": -1}, 2.6],
+					["patrol", Vector2(2160, 600), {"face": -1}, 5.5], ["patrol", Vector2(2350, 600), {"face": -1}, 6.5]]},
+		],
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(620, 470),  "w": 180.0},
@@ -486,16 +492,18 @@ static func _condenser_inlet() -> Dictionary:
 		],
 		"route_lines": [
 		],
-		# 묻는 것: 멈춰 서서 쏠 자리가 어디인가. 낙수가 떨어지는 자리에서는 설 수 없고, 유탄병은 선 자리를 노린다.
-		# 길을 막는 방패병(2000)은 서서 쏘아서는 뚫리지 않는다. 낙수와 유탄이 닿지 않는 자리(유탄병의 발밑)를 골라 상대한다.
-		# 경비를 두면 사거리 끝에서 쓰러뜨리고 걸어가 버려, 멈출 까닭이 없었다.
+		# 묻는 것: 관 밑으로 누구를 끌어들일 것인가. 접속함을 뜯으면 관마다 VEIL 의 물이 기다리므로, 요원을 보고 다가오는 적은 저절로 관 밑을 지난다.
+		# 뜯지 않으면 낙수를 피할 자리와 유탄이 닿지 않는 자리(유탄병의 발밑)를 골라 가며 뒤쪽의 셋과 싸운다.
 		"enemies": {
 			"patrol": [
-				Vector2(780, 600),
+				{"pos": Vector2(920, 600), "face": 1},
 				{"pos": Vector2(1180, 428), "face": -1},
+				{"pos": Vector2(1465, 600), "face": -1, "post": true},
+				{"pos": Vector2(1545, 600), "face": -1, "post": true},
+				{"pos": Vector2(2280, 600), "face": -1},
 			],
 			"grenadier": [{"pos": Vector2(1750, 448), "face": -1, "post": true}],
-			"shield": [{"pos": Vector2(2000, 600), "face": -1}],
+			"shield": [{"pos": Vector2(2110, 600), "face": -1}],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1225, 420.0)],   # 발판 위 경비의 등 뒤

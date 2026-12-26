@@ -39,6 +39,7 @@ var _rope: PackedVector2Array = PackedVector2Array()     # 끊긴 끝. 매달려
 var _rope_was: PackedVector2Array = PackedVector2Array()
 var _link: float = 0.0
 var rods: Array = []                     # 천장에서 봉으로 매단 자리의 x. 케이블 받침이 방의 그림에 없는 방에서만 채운다
+var strung: bool = false                 # 첫 토막뿐 아니라 같은 높이로 이어지는 토막도 모두 봉에 매달려 있는가(CutDrip)
 var grips: Array = []                    # 벽이나 기둥에 고리로 붙든 자리. path 의 몇 번째 점인가
 var clip: bool = true                    # 마지막 고리를 이 케이블이 그리는가. 고리가 팔에 달린 접속함(CutRelay)에서는 끈다
 var _body: MeshInstance2D = null         # 구운 케이블. 없으면 선으로 그린다
@@ -97,7 +98,7 @@ func _bent(pts: PackedVector2Array) -> PackedVector2Array:
 		var last: bool = i == pts.size() - 1
 		var cut: float = 0.0 if last else minf(BEND, minf(a.distance_to(b), b.distance_to(pts[i + 1])) * 0.5)
 		var to: Vector2 = b + (a - b).normalized() * cut
-		if i == 1 and not rods.is_empty():
+		if not rods.is_empty() and (i == 1 or (strung and is_equal_approx(a.y, path[0].y) and is_equal_approx(b.y, path[0].y))):
 			_sag(out, a, to)
 		out.append(to)
 		if not last:

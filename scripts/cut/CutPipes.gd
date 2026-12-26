@@ -69,7 +69,8 @@ func _wire(at: Vector2, run_y: float, tip_y: float, turn_y: float, apart: float,
 		if mine.is_empty():
 			continue
 		mine.sort_custom(func(a: int, b: int) -> bool: return absf(_ends[a].global_position.x - at.x) > absf(_ends[b].global_position.x - at.x))
-		var pts: Array = [Vector2(_ends[mine[0]].global_position.x, tip_y)]
+		var pts: Array = [] if is_equal_approx(tip_y, run_y) else [Vector2(_ends[mine[0]].global_position.x, tip_y)]
+		var lead: int = pts.size()
 		var grips: Array = []
 		for i in mine:
 			grips.append(pts.size())
@@ -84,7 +85,7 @@ func _wire(at: Vector2, run_y: float, tip_y: float, turn_y: float, apart: float,
 		stage.host.add_child(c)
 		var end: float = c._far[c.hook]
 		for k in mine.size():
-			_far[mine[k]] = minf(end - c._far[k + 1], end - 30.0)      # 그림에서는 굽은 데가 둥글려져 조금 짧다
+			_far[mine[k]] = minf(end - c._far[k + lead], end - 30.0)      # 그림에서는 굽은 데가 둥글려져 조금 짧다
 			_of[mine[k]] = lines.size()
 		lines.append(c)
 	stage.host.add_child(box)

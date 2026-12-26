@@ -307,6 +307,8 @@ func _line_open(p: Node2D) -> bool:
 	if absf(to.x) > EYE_REACH or absf(to.y) > EYE_REACH * 0.5:
 		return false
 	var eye: Vector2 = e.global_position + Vector2(0.0, EYE_Y)
+	if SteamCloud.hides(eye, p.global_position + Vector2(0.0, TARGET_CHEST_Y)):
+		return false
 	return e.is_clear(eye, p.global_position + Vector2(0.0, TARGET_HEAD_Y)) \
 			or e.is_clear(eye, p.global_position + Vector2(0.0, TARGET_CHEST_Y))
 
