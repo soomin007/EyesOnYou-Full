@@ -36,6 +36,10 @@ func open_room() -> bool:
 func tick(_delta: float) -> void:
 	pass
 
+# 지금은 손을 멈출 수 없는 때인가. 달리는 열차 위 같은 자리이다. 그동안은 레벨이 올라도 고르는 창을 띄우지 않는다(Stage).
+func busy() -> bool:
+	return false
+
 # 이 적은 방의 장치가 맡을 수 있는가. 그러면 VEIL 이 피해 가라고 말하지 않는다(StageVeilBeats).
 func covers(_e: Enemy) -> bool:
 	return false
@@ -47,3 +51,7 @@ func fall() -> bool:
 # 요원이 출구에 닿았다(StageClear). 참이면 본편의 클리어로 이어지지 않는다.
 func finish() -> bool:
 	return false
+
+# 요원이 문으로 들어간 다음, 화면이 어두워지기 전에 마저 들려줄 말이 있으면 여기에서 기다린다. 그사이에 방이 없어졌으면 거짓을 준다.
+func last_words() -> bool:
+	return true

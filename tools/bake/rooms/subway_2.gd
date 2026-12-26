@@ -49,7 +49,7 @@ var p: RefCounted = null
 var rl: RefCounted = null
 var ru: RefCounted = null
 var dev: RefCounted = null
-var map: Dictionary = MapData.room("route_subway", 2)
+var map: Dictionary = MapData.room("route_subway", 0)
 var placed: Array[String] = []
 var floor_: int = -1
 

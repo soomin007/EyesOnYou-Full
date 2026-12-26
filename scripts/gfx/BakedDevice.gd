@@ -463,7 +463,7 @@ static func needs(room: Dictionary) -> Array[String]:
 		out.append("plant")
 	if room.has("easter_egg") or bool(room.get("challenge", false)) or str(room.get("goal_type", "")) == "SEQUENCE":
 		out.append("sealed")
-	for page in room.get("devices", []):                             # 시험판의 방은 쓰는 판의 이름을 방 자료에 적어 둔다(CutRooms.dress)
+	for page in room.get("devices", []):                             # 접속함과 문처럼 방에서 나중에 세우는 장치는 쓰는 판의 이름을 방 자료에 적어 둔다
 		if BakedDevices.PAGES.has(page):
 			out.append(str(page))
 	return out

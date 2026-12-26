@@ -47,7 +47,8 @@ func _setup_veil_mistakes() -> void:
 		for r in RouteData.ALL_ROUTES:
 			if r.get("id", "") == GameState.current_route_id:
 				# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 _warm 변형(없으면 기본).
-				entry = VeilDialogue.banded(str(r.get("entry_comment", "")), str(r.get("entry_comment_warm", "")))
+				var way: String = "entry_comment_high" if RouteData.from_high() and r.has("entry_comment_high") else "entry_comment"
+				entry = VeilDialogue.banded(str(r.get(way, "")), str(r.get(way + "_warm", "")))
 				entry_rep = str(r.get("entry_comment_replay", ""))
 				break
 		# 다회차(완주 1회+/리플레이)면 그 맵의 진입 멘트 변형을 우선(있을 때만). 없으면 1회차 멘트.

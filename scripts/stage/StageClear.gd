@@ -332,6 +332,8 @@ func _begin_clear_sequence() -> void:
 		if spent < 0.0:
 			return
 		delay = maxf(delay - spent, 0.75)        # 문턱을 넘은 뒤에 화면이 어두워져야 들어가는 것이 보인다
+	if not await host.hall.last_words():
+		return
 	if not doc_next:
 		_do_clear_fade(delay)
 	if not await rest(delay):

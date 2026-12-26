@@ -82,19 +82,20 @@ const ALL_ROUTES: Array = [
 		"id": "route_subway",
 		"name": "폐쇄 지하철",
 		"elev": "under",
-		"description": "SILO-7을 지으면서 묻어 버린 지하철역. 역 이름과 노선도가 아직 걸려 있다.",
+		"description": "SILO-7을 지으면서 묻어 버린 지하철역. 객차 두 대가 불을 켠 채 그대로 서 있다.",
 		"risk": 2,
 		"reward_type": "xp",
 		"hidden": false,
 		# 막1(외곽) 진입 bridge · 외벽 단계 안에서만. 막2부터는 내부 맵.
 		"min_stage": 1, "max_stage": 2,
 		"tags": ["근접전", "함정", "전투"],
-		"veil_comment": "역은 닫혔는데 열차는 아직 다닙니다. 선로에 내려가면 신호등부터 보십시오.",
-		# 하강 진입 한 문장 = 고도 전이 정당화(C안, 2026-08-25). 필터로 지상→지하 전이만 남으니 항상 참.
-		# 열차 규칙은 방2 진입 route_line이 전담(entry는 방1 승강장 홀에서 재생 · 무맥락 검수 FAIL① 수정).
-		# 전에는 "승강장 끝에서 선로로 내려가면"이라고 했는데 이 방의 끝에는 문이 있고, 환한 지상 계단이 나가는 길처럼 보였다(2026-12-26).
-		# EN: "A closed subway station. The stairs up are blocked. Take the door at the far right."
-		"entry_comment": "문 닫은 지하철역입니다. 지상으로 가는 계단은 막혔으니, 오른쪽 끝에 있는 문으로 가십시오.",
+		"veil_comment": "역은 닫혔는데 열차는 아직 다닙니다. 선로가 시설 안까지 이어져 있습니다.",
+		"veil_comment_warm": "역은 닫혔는데 열차는 아직 다녀요. 선로가 시설 안까지 이어져 있어요.",
+		# 옥상이나 탑에서 온 사람에게는 어떻게 땅 밑에 왔는지부터 말한다(entry_comment_high). 열차의 규칙은 선로에서 그때그때 거든다(CutLine).
+		"entry_comment": "문 닫은 지하철역입니다. 오른쪽 끝의 문으로 나가면 선로가 나옵니다.",
+		"entry_comment_warm": "문 닫은 지하철역이에요. 오른쪽 끝의 문으로 나가면 선로가 나와요.",
+		"entry_comment_high": "승강기가 지하철역까지 이어져 있었습니다. 오른쪽 끝의 문으로 나가면 선로가 나옵니다.",
+		"entry_comment_high_warm": "승강기가 지하철역까지 이어져 있었네요. 오른쪽 끝의 문으로 나가면 선로가 나와요.",
 	},
 	{
 		"id": "route_cooling",
@@ -619,6 +620,10 @@ const ENTRY_ABOUT: Dictionary = {
 
 static func entry_about(route_id: String) -> String:
 	return str(ENTRY_ABOUT.get(route_id, ""))
+
+# 바로 앞에서 지나온 곳이 옥상이나 탑처럼 높은 곳인가.
+static func from_high() -> bool:
+	return GameState.route_history.size() >= 2 and _route_elev(str(GameState.route_history[-2])) == "high"
 
 static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> Array:
 	if GameState.story_mode:

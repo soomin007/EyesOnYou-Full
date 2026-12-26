@@ -67,6 +67,7 @@ static func store_run_state(cf: ConfigFile, section: String) -> void:
 	# 보스전 페이즈 체크포인트(§9.4 · 2026-09-04) · 이어하기도 도달 페이즈에서 다시 선다.
 	cf.set_value(section, "rival_phase_reached", GameState.rival_phase_reached)
 	cf.set_value(section, "boss_phase_reached", GameState.boss_phase_reached)
+	cf.set_value(section, "held", GameState.held)
 	# 막 시작 검문 스냅샷(감사 A-1) · 이어하기 후의 사망 되감기도 같은 기준점을 쓰게.
 	cf.set_value(section, "act_checkpoint", GameState.act_checkpoint)
 
@@ -167,6 +168,12 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 		GameState.skills[str(k)] = int(saved_skills[k])
 	GameState.current_route_id = str(cf.get_value(section, "current_route_id", ""))
 	GameState.current_segment = 0   # 방 체인 · 이어하기는 항상 체인 첫 방부터(중간 상태는 저장 안 됨)
+	GameState.leave_hall()
+	GameState.cards_due = 0
+	GameState.held = {}
+	var held_raw: Dictionary = cf.get_value(section, "held", {})
+	for k in held_raw:
+		GameState.held[str(k)] = int(held_raw[k])
 	GameState.current_route_tags = []
 	for t in cf.get_value(section, "current_route_tags", []):
 		GameState.current_route_tags.append(str(t))

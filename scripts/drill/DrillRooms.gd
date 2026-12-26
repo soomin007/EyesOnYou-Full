@@ -11,7 +11,7 @@ extends RefCounted
 # stage        그 방이 본편에서 나오는 스테이지
 # drop         이 방에서 스스로 돌던 장치 가운데 시험판이 따로 다루는 것. 방을 세울 때 뺀다
 const ROOMS: Array = [
-	{"route": "route_subway", "seg": 1, "stage": 1, "play": "res://scripts/drill/DrillSubway.gd",
+	{"route": "route_subway_old", "seg": 1, "stage": 1, "play": "res://scripts/drill/DrillSubway.gd",
 		"span": Vector2(3246.0, 4600.0), "start": Vector2(3940.0, 380.0), "plates": 1, "drop": ["train_hazard"]},
 	{"route": "route_warehouse", "seg": 2, "stage": 3, "play": "res://scripts/drill/DrillDock.gd",
 		"span": Vector2(1700.0, 3190.0), "start": Vector2(2130.0, 560.0), "plates": 1, "drop": ["mid_gate"]},

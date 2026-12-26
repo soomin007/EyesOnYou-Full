@@ -117,6 +117,27 @@ func _sweep_death_invariant() -> void:
 		elif GameState.aggression_score != exp_aggr:
 			bad.append("s%d 공격성 %d != 막시작 %d(이중 집계)" % [s, GameState.aggression_score, exp_aggr])
 	_check("A. 전 스테이지 사망 불변식(s0~13 · 파생 집계·보스방 제자리 포함)", bad.is_empty(), str(bad))
+	# 방 전체가 한 장면인 방(지하철의 선로)도 쓰러진 자리에서 다시 한다. 닿은 자리와 방의 차례가 그대로 남고, 방을 떠나면 함께 지워진다.
+	bad = []
+	GameState.start_main_game()
+	_greedy_to(1)
+	GameState.current_stage = 2
+	GameState.record_route_choice(RouteData.get_route_by_id("route_subway"), "")
+	var before: Array = GameState.route_history.duplicate()
+	GameState.current_segment = 1
+	GameState.hall_place = 2
+	GameState.register_death()
+	if not GameState.death_restart_in_place or GameState.current_stage != 2 or GameState.current_segment != 1 or GameState.hall_place != 2 or GameState.route_history != before:
+		bad.append("제자리 아님 stage=%d seg=%d place=%d" % [GameState.current_stage, GameState.current_segment, GameState.hall_place])
+	if GameState.player_hp != GameState.effective_max_hp():
+		bad.append("hp %d != 실효 %d" % [GameState.player_hp, GameState.effective_max_hp()])
+	GameState.record_route_choice(RouteData.get_route_by_id("route_cooling"), "")
+	if GameState.hall_place != 0 or GameState.hall_falls != 0 or not GameState.hall_foes.is_empty():
+		bad.append("다음 방으로 넘어왔는데 닿은 자리가 남았다")
+	GameState.register_death()
+	if GameState.death_restart_in_place:
+		bad.append("다음 방에서도 제자리에서 다시 한다")
+	_check("A. 선로의 방은 닿은 자리에서 다시 하고, 다른 방으로 이어지지 않는다", bad.is_empty(), str(bad))
 	# 14-1 예외 · 보스전 사망은 제자리(리셋은 페이즈만).
 	GameState.start_main_game()
 	_greedy_to(13)
@@ -278,14 +299,13 @@ func _sweep_marks() -> void:
 	for id: String in RoomList.FILES:
 		if not id.begins_with("rooms/"):
 			continue
-		var at: PackedStringArray = id.trim_prefix("rooms/").rsplit("_", true, 1)
-		var rid: String = "route_" + at[0]
-		if int(at[1]) >= MapData.segment_count(rid):      # 훈련장은 맵 자료에 없다
+		var home: Array = RoomMark.room_of(id.trim_prefix("rooms/"))
+		if home.is_empty():                               # 훈련장은 맵 자료에 없다
 			continue
 		seen += 1
 		if not RoomList.LAID.has(id.trim_prefix("rooms/")):
 			bad.append("%s 에 지문이 없음" % id)
-		elif not RoomMark.fresh(rid, int(at[1])):
+		elif not RoomMark.fresh(str(home[0]), int(home[1])):
 			bad.append("%s 의 배치가 바뀜" % id)
 	_check("구운 방의 그림이 지금 배치와 맞음(방 %d개)" % seen, bad.is_empty() and seen > 40, ", ".join(PackedStringArray(bad)))
 

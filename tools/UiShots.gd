@@ -564,7 +564,7 @@ func _route(rid: String) -> Dictionary:
 		var rd: Dictionary = r
 		if str(rd.get("id", "")) == rid:
 			return rd
-	return {}
+	return {"id": rid}      # 갈림길에 나오지 않는 방
 
 func _stage(rid: String, stage_idx: int, seg: int = 0) -> Node:
 	_fresh(stage_idx)
@@ -667,7 +667,7 @@ func _style_family() -> void:
 	await _clean(s)
 	await _style_old_veil()
 	# 방마다 서 있는 장치. 무리의 이름으로 찾는다.
-	for one in [["route_subway", 1, "train_hazard", "train"], ["route_pump_station", 0, "discharge_jet", "discharge_jet"], ["route_warehouse", 0, "conveyor_belt", "conveyor"],
+	for one in [["route_subway_old", 1, "train_hazard", "train"], ["route_pump_station", 0, "discharge_jet", "discharge_jet"], ["route_warehouse", 0, "conveyor_belt", "conveyor"],
 			["route_gauntlet", 0, "bullet_trap", "turret"], ["route_watchtower", 0, "searchlight", "searchlight"], ["route_freight_lift", 0, "moving_platform", "lift"]]:
 		var spec: Array = one
 		s = _stage(str(spec[0]), 5, int(spec[1]))

@@ -115,6 +115,7 @@ func _run() -> void:
 		GameState.player_hp = GameState.player_max_hp
 	seed(20261224)
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE       # 이 도구는 세계가 멈춰도 돈다. 물려받게 두면 멈춘 세계가 계속 움직인다
 	add_child(_stage)
 	await get_tree().physics_frame
 	_night = NightRules.stage if NightRules.on else (_stage as Stage).night

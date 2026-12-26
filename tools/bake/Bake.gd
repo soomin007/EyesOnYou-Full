@@ -53,8 +53,9 @@ func _run() -> void:
 	var room: RefCounted = plan_of.new()
 	_set = PLAIN.merged(room.setting(), true)
 	kit.view = _set["view"]
-	var at: PackedStringArray = str(_job["room"]).rsplit("_", true, 1)
-	kit.path = Kit.path_of(MapData.room("route_" + at[0], int(at[1])))
+	var home: Array = RoomMark.room_of(str(_job["room"]))      # 이 그림이 깔리는 방. 훈련장은 맵 자료에 없다
+	var layout: Dictionary = {} if home.is_empty() else MapData.room(str(home[0]), int(home[1]))
+	kit.path = Kit.path_of(layout)
 	var zones: Dictionary = room.zones()
 	for name_ in zones:
 		if (zones[name_] as Dictionary).has("together"):
@@ -67,7 +68,7 @@ func _run() -> void:
 	room.build(kit)
 	var sill: RefCounted = Sill.new()
 	if OS.get_environment("BAKE_SILL") != "0":      # 앞 끝을 내기 전의 틈과 모서리를 다시 잴 때만 0 으로 둔다
-		sill.run(kit, room, MapData.room("route_" + at[0], int(at[1])))
+		sill.run(kit, room, layout)
 	for line in sill.notes:
 		print("[BAKE] " + str(line))
 	var data: Dictionary = kit.pack()
@@ -83,8 +84,7 @@ func _run() -> void:
 		parts.append(_beam(e, kit, _past(e, kit, data["slot"], still), float((room.rig() as Dictionary).get("ground", 600.0)) + 12.0))
 	print("[BAKE] 도형 %d, 빛 %d, 얼룩 %d, 그림 %d장, 짓기 %d ms" % [data["n"], _lamps, data["n_mark"], parts.size(), Time.get_ticks_msec() - t0])
 	var plan: Dictionary = {"eye_d": Kit.EYE_D, "eye_up": Kit.EYE_UP, "view": _set["view"], "rig": sill.rig(room.rig()), "spots": room.spots(), "parts": parts.map(_brief), "rest": [kit.rest.x, kit.rest.y]}
-	if int(at[1]) < MapData.segment_count("route_" + at[0]):
-		plan["lay"] = RoomMark.of(MapData.room("route_" + at[0], int(at[1])))      # 어떤 배치에 맞춰 지은 그림인가. pack 이 rooms/<방>.lay 에 적는다
+	plan["lay"] = RoomMark.of(layout)      # 어떤 배치에 맞춰 지은 그림인가. pack 이 rooms/<방>.lay 에 적는다
 	if kit.seats.size() > 1 or float(kit.seats[0][4]) != 1.0 or kit.level or not kit.lift.is_empty():      # 낮은 가로 방이 아니면 카메라가 어떻게 다니는지를 함께 적는다
 		plan.merge({"seats": kit.seats, "level": kit.level, "lift": kit.lift})
 	_write("%s/plan.json" % _job["out"], JSON.stringify(plan))

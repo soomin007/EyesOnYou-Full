@@ -49,7 +49,7 @@ var _dawn_x: float = 0.0                 # 그 빛이 들어오는 화면의 끝
 var _dawn_gate: float = 0.0              # 선로의 문이 그 빛을 놓아주는 정도(0~1)
 var _back: Back = null
 var _nose: Nose = null
-var _shots: Array[Node2D] = []           # 지붕에서 쏜 총알. 열차와 함께 나아간다
+var _shots: Array[Node2D] = []           # 지붕에서 쏜 총알과 지붕에 떨어진 구슬. 열차와 함께 나아간다
 
 # 열차보다 뒤에 그리는 이펙트 층. 치인 자리에서 터진 불과 연기는 그 자리에 남고, 열차가 그 앞을 덮고 지나간다.
 # 빛은 모으기만 한다. 셰이더로 넘기는 일은 방의 층(FxLayer)이 한 프레임에 한 번만 한다.
@@ -95,6 +95,7 @@ class Nose extends Node2D:
 # 붙인 다음에 옮기면 물리 엔진이 그 거리를 한 틱의 속도로 읽어, 지붕에 선 요원을 방 끝까지 밀어 버린다.
 func setup(s: CutLine, parked: float = INF, how: int = S.WAIT) -> void:
 	stage = s
+	add_to_group("cut_train")
 	process_physics_priority = -10       # 요원보다 먼저 옮긴다
 	z_index = 1
 	if not is_inf(parked):
@@ -119,6 +120,10 @@ func setup(s: CutLine, parked: float = INF, how: int = S.WAIT) -> void:
 	_nose.train = self
 	s.host.add_child(_nose)
 	s.host.child_entered_tree.connect(_on_child)
+
+# 지금 하는 일의 이름. 봇이 이 이름으로 가려 움직인다(scripts/BotRail.gd).
+func phase() -> String:
+	return str(S.keys()[st])
 
 func ground() -> float:
 	return stage.host.GROUND_Y
@@ -317,8 +322,6 @@ func _strike_foes(was: float) -> void:
 			CutStage.strike(e, 99, 0, ours))      # 0 은 방패가 막지 못한다는 뜻이다
 		clash(tall, 2.1)
 		stage.quake(7.0, 0.2)
-		if e.on_screen():
-			stage.on_struck(ours)
 
 # 선로에 떨어져 있던 접속함과 뚜껑을 친다.
 func _strike_boxes(was: float) -> void:
@@ -391,17 +394,17 @@ func _carry(dx: float) -> void:
 func riding() -> bool:
 	return absf(v) > 60.0 and st >= S.RIDE
 
-# 지붕에서 쏜 총알은 열차와 함께 나아간다. 그래야 땅에서 쏠 때와 같은 빠르기로 보인다.
+# 지붕에서 쏜 총알은 열차와 함께 나아간다. 그래야 땅에서 쏠 때와 같은 빠르기로 보인다. 지붕에서 쓰러진 적이 남긴 구슬과 회복 조각도 뒤로 날아가지 않는다.
 func _on_child(n: Node) -> void:
 	if not riding():
 		return
-	if (n is Bullet and aboard) or n is EnemyBullet:
+	if (n is Bullet and aboard) or n is EnemyBullet or n is HealShard or n.get_script() == StageRewards.EXP_ORB:
 		_ride_along.call_deferred(n)
 
 func _ride_along(n: Node2D) -> void:
 	if not is_instance_valid(n) or not n.is_inside_tree():
 		return
-	if n is EnemyBullet and (absf(n.global_position.y - roof()) > 90.0 or n.global_position.x < tail() or n.global_position.x > front()):
+	if not n is Bullet and (absf(n.global_position.y - roof()) > 90.0 or n.global_position.x < tail() or n.global_position.x > front()):
 		return
 	_shots.append(n)
 

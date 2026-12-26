@@ -2109,9 +2109,9 @@ static func exit_at(map: Dictionary) -> Vector2:
 
 # 그 방에 숨은 장치(레버, 해치, 내려오는 발판)의 자리. 없으면 빈 사전이다.
 static func secret(room: String) -> Dictionary:
-	var cut: int = room.rfind("_")
-	var spot: Dictionary = StageSecrets.SPOTS.get("route_" + room.left(cut), {})
-	return spot if int(spot.get("seg", 0)) == int(room.substr(cut + 1)) else {}
+	var home: Array = RoomMark.room_of(room)
+	var spot: Dictionary = {} if home.is_empty() else StageSecrets.SPOTS.get(home[0], {})
+	return spot if int(spot.get("seg", 0)) == int((home + ["", -1])[1]) else {}
 
 # 장치가 붙거나 파고드는 벽. 장치를 방과 함께 굽든 게임이 위에 그리든 그 자리에 벽이 있어야 장치가 떠 보이지 않는다.
 # 시차가 없는 층에, 앞면이 z 에 오게 세운다. 문과 대피 칸은 안쪽 벽과 옆벽과 천장까지 스스로 지으므로 벽은 구멍만 내면 된다.

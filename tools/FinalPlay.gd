@@ -123,6 +123,7 @@ func _boot(from: int = -1) -> void:
 	else:
 		FinalRun.open()
 	_stage = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
+	_stage.process_mode = Node.PROCESS_MODE_PAUSABLE       # 이 도구는 세계가 멈춰도 돈다. 물려받게 두면 멈춘 세계가 계속 움직인다
 	add_child(_stage)
 	if _flash != null:
 		_flash.call("cut", "final%d" % FinalRun.chapter)

@@ -122,7 +122,7 @@ func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: in
 		pre.call()
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.player_level = 99
-	var route: Dictionary = {}
+	var route: Dictionary = {"id": route_id}      # 갈림길에 나오지 않는 방도 이름으로 연다
 	for r in RouteData.ALL_ROUTES:
 		var rd: Dictionary = r
 		if str(rd.get("id", "")) == route_id:
@@ -1152,7 +1152,9 @@ func _death_beat_case() -> void:
 	_die_now()
 	last.call("_on_xp_collected", true)
 	await get_tree().create_timer(1.1, true, false, true).timeout
-	last.call("_on_levelup_picked", "")
+	LevelUpOverlay._finish(last.get("levelup_overlay"), "", Callable(last, "_on_levelup_picked"))
+	for i in 3:
+		await get_tree().process_frame               # 카드가 정말로 걷힌 다음에 본다. 걷히면서 세계를 푼 적이 있다
 	_check("쓰러지는 사이에 뜬 레벨업 카드를 골라도 세계는 멈춘 채다", get_tree().paused and (last.get("death") as StageDeath).screen != null)
 	get_tree().paused = false
 	last.queue_free()
@@ -3132,7 +3134,7 @@ func _cable_room_case() -> void:
 
 # 점프에는 키가 여럿 묶여 있다. 하나를 누르고 있는 채로 다른 키를 눌러도 뛰어야 한다. 전에는 W 를 누른 채 누른 Space 가 먹지 않았다(2026-12-26 사용자).
 func _two_keys_case() -> void:
-	var stage: Node = await _boot("route_subway", 2, Callable(), 0)
+	var stage: Node = await _boot("route_subway_old", 2, Callable(), 0)
 	var p: Player = get_tree().get_first_node_in_group("player") as Player
 	p.clear_protect = true
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -3185,7 +3187,7 @@ func _press_once(code: Key) -> void:
 # ㊻ VEIL 이 말로 알리는 방향. 8월 15일부터 12월 24일까지 거리 조건 둘이 어긋나 한 번도 나오지 않았는데, 나오는지 세는 검사가 없어 아무도 몰랐다.
 # 앞에서 오는 적은 곧 눈에 들어오니 말하지 않고, 등 뒤와 위아래의 적만 한 번씩 말한다.
 func _veil_call_case() -> void:
-	var stage: Node = await _boot("route_subway", 2, Callable(), 0)      # 열차가 없는 방에서 본다. 선로 방에서는 세워 둔 적이 열차에 치인다
+	var stage: Node = await _boot("route_subway_old", 2, Callable(), 0)      # 열차도 접속함도 없는 방에서 본다. 세워 둔 적이 열차에 치이거나 VEIL 의 포탑에 맞지 않는다
 	var sight: VeilSight = (stage.get("veil_beats") as Object).get("_veil_sight") as VeilSight
 	var p: CharacterBody2D = get_tree().get_first_node_in_group("player") as CharacterBody2D
 	p.set("clear_protect", true)
@@ -3217,7 +3219,7 @@ func _veil_call_case() -> void:
 
 # VEIL 의 말은 화면에 있는 것에 매인다(StageSubtitles.tell). 전에는 시계와 자리에만 매여, 화면에 없는 드론을 설명하고 이미 부순 장치를 부수라고 했다.
 func _speech_case() -> void:
-	var stage: Stage = await _boot("route_subway", 2, Callable(), 0) as Stage
+	var stage: Stage = await _boot("route_subway_old", 2, Callable(), 0) as Stage
 	var sight: VeilSight = stage.veil_beats._veil_sight
 	var p: Player = stage.player as Player
 	p.clear_protect = true
@@ -3394,8 +3396,7 @@ func _dark_fall_case() -> void:
 	await _real(1.0)
 	_check("다시 서서 숨을 돌린 뒤에 레벨업 화면이 뜬다", stage.levelup_overlay != null and get_tree().paused)
 	if stage.levelup_overlay != null:
-		stage.levelup_overlay.queue_free()
-		stage._on_levelup_picked("")
+		LevelUpOverlay._finish(stage.levelup_overlay, "", stage._on_levelup_picked)
 	await _frames(2)
 	room.silence(room._guards[0])
 	await _frames(3)

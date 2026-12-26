@@ -250,7 +250,7 @@ static func known(id: String) -> bool:
 
 # 이 방의 구운 그림 이름. 없거나, 구운 뒤에 방의 배치가 바뀌었으면(RoomMark) 빈 글자다.
 static func id_of(rid: String, seg: int) -> String:
-	var id: String = "rooms/%s_%d" % [RoomMark.look(rid).trim_prefix("route_"), seg]
+	var id: String = "rooms/" + RoomMark.look(rid, seg)
 	return id if known(id) and RoomMark.fresh(rid, seg) else ""
 
 # 방 하나에 쓰는 그림 모두: 방, 요원, 그 방에 나오는 적, 그 방의 장치. 훈련장은 맵 자료에 없으므로 따로 적는다.

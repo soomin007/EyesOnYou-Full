@@ -1,8 +1,8 @@
 class_name CutRoom
 extends CutStage
 
-# 본편의 방에 놓인 접속함과 장치. 방 자료의 "boxes" 를 읽어 세운다. 끊고 잇는 규칙은 CutStage 의 것 그대로이고, 판의 흐름은 본편을 따른다.
-# 적과 보상은 방 자료대로 서고, 쓰러지면 본편의 사망 화면으로 가고, 출구에 닿으면 본편의 클리어로 이어진다.
+# 방에 놓인 접속함과 장치. 방 자료의 "boxes" 를 읽어 세운다. 끊고 잇는 규칙은 CutStage 에 있고, 판의 흐름은 다른 방과 같다.
+# 적과 보상은 방 자료대로 서고, 쓰러지면 사망 화면으로 가고, 출구에 닿으면 클리어로 이어진다.
 #
 # "boxes" 의 한 항목. 어느 장치에나 있는 것:
 #   what   장치의 종류. makers 의 이름
@@ -49,32 +49,31 @@ func open_room() -> bool:
 	m.stage = self
 	host.add_child(m)
 	SfxPlayer.bring("day_cut")
-	host.add_child(CutSound.of(self))
+	if MapData.room(GameState.current_route_id, GameState.current_segment + 1).has("hall"):
+		SfxPlayer.bring("day_line")          # 다음 방이나 이 방에 열차가 있다. 웹에서는 앞 방에서부터 받아 두어야 늦지 않는다
+	host.add_child(_ears())
 	return false
 
-func place() -> bool:
-	return false
+# 이어지는 소리를 돌보는 귀.
+func _ears() -> CutSound:
+	return CutSound.of(self)
 
 func fall() -> bool:
+	falling = true                       # 장치와 열차가 멎는다. 쓰러지는 박자와 사망 화면은 본편의 것이다(StageDeath)
 	return false
-
-func finish() -> bool:
-	return false
-
-func quiet() -> bool:
-	return host.goal_reached or host._death_beat_active
 
 func tick(delta: float) -> void:
 	if live != self:
 		return
 	_t += delta
-	if not quiet():
+	if _duck != 0.0 or _duck_to != 0.0:
+		_duck_music(delta)
+	_listen(delta)
+	if host.goal_reached:
+		run_out(delta)
+	elif not quiet():
 		idle_t += delta
 		run(delta)
-
-func freeze(secs: float, slow: float = 1.0, long: float = 0.0) -> void:
-	if not host._death_beat_active:
-		super(secs, slow, long)
 
 # 본편의 적은 경험치를 남긴다.
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
@@ -104,17 +103,26 @@ func _drop(c: Array) -> void:
 	CutWire.of(host, put(str(c[0]), Vector2((c[1] as Vector2).x, top), c[2]), top)
 
 # ─── 말 ───
-# 본편에서는 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). 장치의 규칙은 한 번 들으면 다음 판에서도 되풀이하지 않는다.
+# 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). words 는 [이름, 합쇼체, 해요체, 초] 이다.
+# 장치의 규칙은 한 번 들으면 다음 판에서도 되풀이하지 않는다. how 에 "once" 를 적으면 한 판에 한 번, "again" 을 적으면 맡길 때마다 한다.
 
 func _tell(words: Array, about: Variant, how: Dictionary = {}) -> void:
 	if words.size() < 4:
 		return
 	var key: String = str(words[0])
 	var secs: float = float(words[3])
-	how.merge({"key": key, "topic": key, "then": func() -> void:
+	var rule: Dictionary = how.duplicate()
+	rule["key"] = key
+	if how.has("once"):
+		rule["once"] = key
+	elif not how.has("again"):
+		rule["topic"] = key
+	rule["then"] = func() -> void:
 		_saying = key
-		_until = _t + secs})
-	host.subtitles.tell(VeilDialogue.banded(str(words[1]), str(words[2])), secs, about, how)
+		_until = _t + secs
+		if how.has("then"):
+			(how["then"] as Callable).call()
+	host.subtitles.tell(VeilDialogue.banded(str(words[1]), str(words[2])), secs, about, rule)
 
 func speaking() -> bool:
 	return host.subtitles.wait_left(false) > 0.0

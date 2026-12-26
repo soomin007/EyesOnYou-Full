@@ -113,6 +113,7 @@ func _open(room: PackedStringArray) -> Node:
 					GameState.current_stage = s
 					break
 			GameState.record_route_choice(route, "")
+	GameState.current_route_id = room[0]            # 갈림길에 나오지 않는 방도 이름으로 연다
 	GameState.current_segment = int(room[1])
 	seed(SEED)
 	var stage: Node = (load("res://scenes/stage.tscn") as PackedScene).instantiate()
@@ -231,7 +232,7 @@ func _in_place(id: String, room: PackedStringArray) -> void:
 
 # 선로에 열차를 불러 놓고 화면을 통째로 찍는다. 열차가 다 지나간 뒤 요원이 일어서는 데까지 담는다.
 func _on_rails(id: String) -> void:
-	var room: String = OS.get_environment("FILM_ROOM") if OS.get_environment("FILM_ROOM") != "" else "route_subway:1"
+	var room: String = OS.get_environment("FILM_ROOM") if OS.get_environment("FILM_ROOM") != "" else "route_subway_old:1"
 	var stage: Node = await _open(room.split(":"))
 	GameState.player_hp = GameState.player_max_hp
 	GameState.bot_headless = true           # 치여서 출구에 닿아도 다음 방으로 넘어가지 않는다

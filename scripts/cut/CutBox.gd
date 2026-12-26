@@ -24,6 +24,12 @@ const GONE: float = 1.0                  # 치인 조각이 차체 뒤로 떨어
 
 var left: int = NEED
 var done: bool = false
+var dead: bool:                          # 자막의 줄이 이 이름으로 묻는다. 뜯긴 접속함을 두고 하던 말은 걷힌다(StageSubtitles)
+	get:
+		return done
+var veils: bool:                         # VEIL 의 회선이 지나는 접속함인가. 봇이 옛 VEIL 의 것과 가려 쏜다(BotDriver)
+	get:
+		return tint == CutCable.CYAN
 var glow: float = 0.0                    # 방금 맞은 빛(0~1)
 var tint: Color = CutCable.VIOLET        # 꽂힌 케이블의 빛
 var home: Vector2 = Vector2.ZERO         # 달려 있던 자리. VEIL 의 빛은 떨어진 함이 아니라 이 자리의 소켓으로 간다
