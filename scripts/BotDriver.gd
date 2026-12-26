@@ -382,6 +382,9 @@ func _physics_process(delta: float) -> void:
 			var away: float = -1.0 if target.global_position.x > _player.global_position.x else 1.0
 			var walled: bool = (_player as CharacterBody2D).is_on_wall() and (_player as CharacterBody2D).get_wall_normal().x * away < 0.0
 			move_dir = -away if walled else away
+		# 접속함을 겨눈 채 벨트에 실려 물러나면 닿는 끝에서 겨눴다 놓았다 하며 한 발도 쏘지 못한다. 사람처럼 벨트를 거슬러 걸으며 쏜다.
+		elif target == box and best > 200.0 and float(_player.get("floor_push_x")) * (box.global_position.x - _player.global_position.x) < 0.0:
+			move_dir = signf(box.global_position.x - _player.global_position.x)
 	elif aa != null:
 		# 수평탄이라 바로 밑에선 못 맞힌다 · 옆 80~190px 밴드에 서서 정점 사격.
 		if absf(aa_dx) < 70.0:
@@ -887,7 +890,8 @@ func _box_stand(b: Node2D) -> Vector2:
 	var feet: Vector2 = _player.global_position
 	var pick := Vector2(b.global_position.x + (170.0 if feet.x > b.global_position.x else -170.0), feet.y)
 	if room is Dictionary:
-		pick.y = minf(pick.y, MapData.floor_top(room, pick.x))      # 접속함이 단 위에 매달려 있으면 그 단에 올라선다
+		var low: float = MapData.floor_top(room, pick.x)
+		pick.y = low if absf(low - 31.0 - b.global_position.y) < 30.0 else minf(pick.y, low)      # 바닥에서 맞는 접속함은 내려가서 쏘고, 단 위에 매달려 있으면 그 단에 올라선다
 	var best: float = INF
 	for entry in ((room as Dictionary).get("platforms", []) if room is Dictionary else []):
 		var at: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)

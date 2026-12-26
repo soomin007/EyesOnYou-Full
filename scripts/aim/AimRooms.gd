@@ -111,7 +111,7 @@ const ROOMS: Array = [
 
 # 본편의 방 자료에 이 판의 적과 보상을 입힌다(MapData.dress). 이 판의 방이 아니면 그대로 돌려준다.
 # 방 그림은 배치의 지문으로 찾으므로(RoomMark), 그림을 찾는 쪽이 받는 자료(MapData.room)에서는 지문에 드는 것을 건드리지 않는다.
-# 방을 세우는 쪽이 받는 자료(MapData.get_layout)에서만 전기와 컨베이어와 떨어지는 잔해를 뺀다. 배울 것을 하나로 두려는 것이다.
+# 방을 세우는 쪽이 받는 자료(MapData.get_layout)에서만 전기와 컨베이어와 떨어지는 잔해와 접속함을 뺀다. 배울 것을 하나로 두려는 것이다.
 static func dress(rid: String, seg: int, data: Dictionary) -> Dictionary:
 	var mine: Dictionary = {}
 	for r: Dictionary in ROOMS:
@@ -128,7 +128,7 @@ static func dress(rid: String, seg: int, data: Dictionary) -> Dictionary:
 	out["elite_chance"] = 0.0
 	out["no_spike_fallback"] = true
 	if out.has("segment_index"):
-		for k: String in ["debris_zones", "arc_zones", "conveyors"]:
+		for k: String in ["debris_zones", "arc_zones", "conveyors", "boxes", "held"]:
 			out.erase(k)
 		out["segment_index"] = 0
 		out["segment_count"] = 1

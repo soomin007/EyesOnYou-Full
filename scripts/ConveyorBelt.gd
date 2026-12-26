@@ -8,6 +8,10 @@ extends Node2D
 # 그림은 DeviceArt. 옆면의 화살표가 흐르는 방향과 빠르기를 그대로 보여 준다(이어서 움직이고 깜빡이지 않는다).
 #
 # 사용: MapData "conveyors" = [{x1, x2, dir(1/-1), speed?}]. Player.floor_push_x에 세팅.
+# 바닥에 발을 붙인 적도 함께 싣는다(2026-12-26). 벨트의 끝에 매달린 추(CutWeight) 밑으로 적이 실려 오는 것이 물류 창고의 재미다.
+# 요원에게서 먼 적은 싣지 않는다. 그러지 않으면 방에 들어선 때부터 실려 가서, 요원이 볼 때는 모두 벨트의 끝에 몰려 있다.
+
+const CARRY: float = 760.0        # 요원에게서 이만큼 안에 든 적부터 싣는다. 화면의 반 너비보다 조금 넓다
 
 var x1: float = 400.0
 var x2: float = 1200.0
@@ -48,8 +52,29 @@ func _physics_process(delta: float) -> void:
 			# 내가 밀던 경우에만 해제 · 다른 벨트가 세팅한 값을 덮지 않는다.
 			p.set("floor_push_x", 0.0)
 			_pushing = false
+		_carry(pos.x, delta)
 	# 화살표를 한 칸 안에서만 민다. 양 끝은 덮개에 가려 이음매가 보이지 않는다.
 	_arrows.position.x = fmod(_t * speed, _step) * float(dir)
+
+# x 에 선 것이 벨트에 실려 가는 빠르기. 벨트가 없으면 0 이다.
+static func flow_at(tree: SceneTree, x: float) -> float:
+	for n in tree.get_nodes_in_group("conveyor_belt"):
+		var b := n as ConveyorBelt
+		if x >= b.x1 and x <= b.x2:
+			return b.speed * float(b.dir)
+	return 0.0
+
+# 바닥에 선 적을 싣고 간다. 벽이나 다른 몸에 막히면 그 자리에서 미끄러진다.
+func _carry(agent_x: float, delta: float) -> void:
+	var push := Vector2(speed * float(dir) * delta, 0.0)
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e == null or e.dead or e.pinned or e.behavior.flies or not e.is_on_floor():
+			continue
+		if e.global_position.x < x1 or e.global_position.x > x2 or absf(e.global_position.y - ground_y) > 12.0 or absf(e.global_position.x - agent_x) > CARRY:
+			continue
+		if not e.test_move(e.global_transform.translated(Vector2(0.0, -2.0)), push):
+			e.global_position += push
 
 func _exit_tree() -> void:
 	if not _pushing:

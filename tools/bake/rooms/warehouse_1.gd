@@ -233,15 +233,17 @@ func _decks() -> void:
 	c.arm_deck(at[4].x, at[4].y, at[4].z, [1822.0, 1898.0], -168.0, -80.0, 40.0)
 	c.gantry(at[5].x, at[5].y, at[5].z, gy, [1996.0, 2124.0], -92.0)
 	c.gantry(at[6].x, at[6].y, at[6].z, gy, [2476.0, 2644.0], -92.0)
-	for i in [7, 8]:
-		c.gantry(at[i].x, at[i].y, at[i].z, gy, [at[i].x + 24.0, at[i].y - 24.0], -92.0)
-	c.hung(at[9].x, at[9].y, at[9].z, UP, [at[9].x + 24.0, at[9].y - 24.0])
 	# 저격수가 선 탑
-	c.gantry(at[10].x, at[10].y, at[10].z, gy, [3256.0, 3344.0], -92.0)
-	c.gantry(at[11].x, at[11].y, at[11].z, gy, [3210.0, 3256.0], -92.0)
-	c.gantry(at[12].x, at[12].y, at[12].z, gy, [3684.0, 3836.0], -92.0)
-	c.hung(at[13].x, at[13].y, at[13].z, UP, [at[13].x + 22.0, at[13].y - 22.0])
-	c.sleeves(at[13].z, UP, [at[13].x + 22.0, at[13].y - 22.0])      # 뒤가 어두운 마지막 통로라 봉이 묻힌다
+	c.gantry(at[8].x, at[8].y, at[8].z, gy, [3256.0, 3344.0], -92.0)
+	c.gantry(at[9].x, at[9].y, at[9].z, gy, [3210.0, 3256.0], -92.0)
+	c.gantry(at[10].x, at[10].y, at[10].z, gy, [3684.0, 3836.0], -92.0)
+	# 천장에 매단 것들. 아래층 둘과, 화물 추를 타야 닿는 위층 셋. 위아래로 겹친 둘은 같은 봉에 달려 있다
+	c.hung(at[7].x, at[7].y, at[7].z, UP, [at[7].x + 24.0, at[7].y - 24.0])
+	c.hung(at[13].x, at[13].y, at[13].z, UP, [at[7].x + 24.0, at[7].y - 24.0])
+	c.hung(at[12].x, at[12].y, at[12].z, UP, [at[12].x + 22.0, at[12].y - 26.0])
+	c.hung(at[11].x, at[11].y, at[11].z, UP, [at[11].x + 27.0, at[11].y - 27.0])
+	c.hung(at[14].x, at[14].y, at[14].z, UP, [at[11].x + 27.0, at[11].y - 27.0])
+	c.sleeves(at[11].z, UP, [at[11].x + 27.0, at[11].y - 27.0])      # 뒤가 어두운 마지막 통로라 봉이 묻힌다
 
 	# 빈 랙 옆에 내려놓은 빔 묶음들
 	c.beams_down(4100.0, 4246.0, gy, -300.0, 4)
@@ -256,7 +258,7 @@ func _exit() -> void:
 	dev.base = ground
 	dev.mount(map, NAME, -170.0, Kit.M.CONCRETE, _conc(0.92, 150.0))
 	placed = dev.place(map, NAME)
-	c.pit_lip(3350.0 + Parts.WELL.x, gy, 1.0, EDGE)
+	c.pit_lip(3420.0 + Parts.WELL.x, gy, 1.0, EDGE)
 	c.pit_lip(3600.0 - Parts.WELL.x, gy, -1.0, EDGE)
 
 # ── 얼룩과 글자 ────────────────────────────────────────────
