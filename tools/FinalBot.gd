@@ -56,8 +56,7 @@ func look(now: float) -> Array[Threat]:
 	var out: Array[Threat] = []
 	for h in s.boss.hands:
 		_look_hand(out, now, h)
-	_look_head(out, now)
-	_look_works(out, now)
+	_look_works(out, now)                    # 떨어지는 머리는 위험이 아니다. 밑에 있으면 밀려나기만 한다
 	if is_instance_valid(s.bare):
 		_look_bare(out, now, s.bare)
 	for n in s.host.get_tree().get_nodes_in_group("enemy_bullet"):
@@ -114,15 +113,6 @@ func _line(out: Array[Threat], now: float, key: String, lines: Array[Vector3], a
 			if l.z > r.position.y + 2.0 and l.z < r.end.y and r.end.x > l.x and r.position.x < l.y:
 				return true
 		return false)
-
-func _look_head(out: Array[Threat], now: float) -> void:
-	var h: FinalHead = s.boss.head
-	if not (h.act in [FinalHead.Act.SHAKE, FinalHead.Act.FALL]):
-		return
-	var land: float = FinalHead.FALL_T - h.t if h.act == FinalHead.Act.FALL else FinalHead.SHAKE_T - h.t + FinalHead.FALL_T
-	var box := Rect2(FinalHead.LIE - Vector2(FinalHead.R - 6.0, 96.0), Vector2(FinalHead.R * 2.0 - 12.0, 190.0))
-	_add(out, now, "head%d" % int(s.clock() - h.t), "머리", func(t: float, r: Rect2, _st: float) -> bool:
-		return t > land - FinalHead.FALL_T * 0.5 and t < land + 0.05 and r.intersects(box))
 
 func _look_works(out: Array[Threat], now: float) -> void:
 	var w: FinalSteam = s.steam

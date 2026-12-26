@@ -138,7 +138,7 @@ func _due() -> bool:
 	return a >= 0 and _frame >= a and _frame <= b and (_frame - a) % maxi(int(_film[2]), 1) == 0
 
 func _mark(s: String) -> int:
-	for name: String in ["cut", "fall", "chapter", "bite", "scene", "ring", "duo"]:
+	for name: String in ["cut", "shake", "fall", "chapter", "bite", "scene", "ring", "duo"]:
 		if s.begins_with(name):
 			return int(_marks[name]) + int(s.substr(name.length())) if _marks.has(name) else -1
 	return int(s)
@@ -315,6 +315,8 @@ func _watch(n: Object, _key: String, now: String, who: String, s: FinalStage) ->
 		_marks["cut"] = _frame
 	if now == "BROKEN" and not _marks.has("bite"):
 		_marks["bite"] = _frame
+	if now == "SHAKE" and not _marks.has("shake"):      # 두 팔이 다 부러져 머리를 매단 다발이 끊어지기 시작한다
+		_marks["shake"] = _frame
 	if now == "FALL" and not _marks.has("fall"):
 		_marks["fall"] = _frame
 	if _talk:
@@ -658,6 +660,7 @@ func _rules() -> void:
 	await _rule_works()
 	await _rule_knots()
 	await _rule_hands()
+	await _rule_under()
 	await _rule_falls()
 	await _rule_dark()
 	await _rule_last()
@@ -773,6 +776,40 @@ func _rule_hands() -> void:
 	await _wait(0.4)
 	_expect("짚은 손의 등에 올라설 수 있다", _p().is_on_floor() and absf(_p().global_position.y - (FinalDeck.AT.z - FinalHand.TALL)) < 6.0, "(y %.0f)" % _p().global_position.y)
 	s.boss.hands[0].stay = 0.0
+
+# 떨어지는 머리의 밑에 있던 요원은 다치지 않고 옆으로 밀려난다. 떨어지기 전에는 매단 다발이 하나씩 끊어지는 동안이 있다.
+func _rule_under() -> void:
+	var s: FinalStage = await _lab(0)
+	var h: FinalHead = s.boss.head
+	var D: float = FinalDeck.AT.z
+	for row: Array in [["발판의 한가운데", Vector2(640.0, D), false], ["발판의 왼쪽", Vector2(584.0, D), false], ["발판의 오른쪽", Vector2(706.0, D), false], ["발판 위의 공중", Vector2(640.0, D), true]]:
+		_heal()
+		_put(row[1])
+		await _wait(0.4)
+		var was: int = _hits
+		h.fall(-1 if row[2] else 1)
+		await _until(func() -> bool: return h.snapped > 0, 2.0)
+		var t0: float = _t
+		var x: float = _p().global_position.x
+		var most: float = 0.0
+		while h.act != FinalHead.Act.DOWN and _t - t0 < 4.0:
+			if row[2] and h.act == FinalHead.Act.SHAKE and h.t > FinalHead.SHAKE_T - 0.12:      # 떨어지기 시작할 때 뛰어올라 있다
+				_poke("jump", 9)
+			_ease_hands()
+			await _tick()
+			most = maxf(most, absf(_p().global_position.x - x))
+			x = _p().global_position.x
+		var secs: float = _t - t0
+		most = maxf(most, absf(_p().global_position.x - x))
+		await _wait(0.5)
+		_expect("머리의 밑(%s)에 있어도 다치지 않는다" % row[0], _hits == was)
+		_expect("머리의 밑(%s)에서 옆으로 밀려나 발판에 남는다" % row[0], not s.frame().intersects(h.body()) and absf(_p().global_position.y - D) < 3.0 and h.collision_layer != 0 and most < 11.0,
+			"(선 자리 %s, 한 틱에 가장 멀리 %.1fpx)" % [_p().global_position, most])
+		_expect("첫 다발이 끊기고 1.2초가 지난 다음에 떨어진다", secs > 1.2, "(%.2f초)" % secs)
+		h.rise()
+		await _until(func() -> bool: return h.act == FinalHead.Act.HOVER, 3.0)
+		s.boss._wait = 9999.0
+		await _wait(1.2)
 
 # 네 번 맞으면 쓰러지고, 같은 장을 처음부터 다시 연다.
 func _rule_falls() -> void:

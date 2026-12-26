@@ -97,7 +97,7 @@ func bitten(h: FinalHand, w: FinalWork) -> void:
 		for other in stage.works:
 			if other != w:
 				other.drop()
-		head.fall()
+		head.fall(h.way)
 
 # 머리가 제자리로 돌아왔다. 부러진 손을 다시 이어 붙인다.
 func head_back() -> void:
