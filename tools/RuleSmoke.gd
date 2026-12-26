@@ -105,6 +105,9 @@ func _check(label: String, ok: bool, detail: String = "") -> void:
 func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: int = 0) -> Node:
 	GameState.start_main_game()
 	GameState.current_stage = stage_idx
+	# 막 4와 막 5의 첫 방에서 하트가 잠기는 장면이 재는 도중에 게임을 멈추지 않게 한다. 그 장면을 보는 규칙(lock_scene)은 pre 에서 되돌린다.
+	GameState.rival_lock_beat4_shown = true
+	GameState.rival_lock_beat5_shown = true
 	if pre.is_valid():
 		pre.call()
 	GameState.seen_enemies = BestiaryData.all_ids()
@@ -2455,6 +2458,7 @@ func _lock_scene_case() -> void:
 		var flag: String = pair[3]
 		get_tree().current_scene = null
 		var stage: Node = await _boot(str(pair[0]), int(pair[1]), func() -> void:
+			GameState.set(flag, false)
 			GameState.player_max_hp = int(pair[2]))
 		for room in 3:
 			await get_tree().create_timer(2.0 if room == 0 else 6.0).timeout
@@ -3120,15 +3124,13 @@ func _cable_scan_case() -> void:
 	var dazed: Array[bool] = [false, false]
 	var open: bool = false
 	var behind: bool = false
-	for i in 900:                              # 한 번 훑는 데 3초쯤 걸린다. 컴퓨터가 바빠 카메라가 늦으면 다음번에 닿는다
+	for i in 300:
 		await _ticks(1)
 		dazed[0] = dazed[0] or guard.senses.dazed > 0.0
 		dazed[1] = dazed[1] or shield.senses.dazed > 0.0
 		open = open or not shield.behavior.shut(-1)
 		behind = behind or (beam._phase == "sweep" and beam._beam_x < p.global_position.x)
-		if i >= 300 and dazed == [true, true]:
-			break
-	_check("하늘빛은 요원의 앞을 훑으며 경비와 방패병의 눈을 부시게 하고 방패를 내리게 한다", dazed == [true, true] and open and not behind, "눈부심 %s, 방패 내림 %s, 뒤를 훑음 %s" % [dazed, open, behind])
+	_check("하늘빛은 요원의 앞을 훑으며 경비와 방패병의 눈을 부시게 하고 방패를 내리게 한다", dazed == [true, true] and open and not behind, "눈부심 %s, 방패 내림 %s, 뒤를 훑음 %s, 빛 %s %d, 멈춤 %s" % [dazed, open, behind, beam._phase, int(beam._beam_x), get_tree().paused])
 	_check("요원은 하늘빛에 다치지 않는다", GameState.player_hp == 3 or not guard.senses.dazed > 0.0, "체력 %d" % GameState.player_hp)
 	stage.queue_free()
 	await get_tree().process_frame
