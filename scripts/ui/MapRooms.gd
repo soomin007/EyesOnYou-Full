@@ -738,20 +738,38 @@ func _core_defense() -> void:
 	_put(24.0, f, 0.44, func() -> void: MachineProps.console(p, 0.0, 0.0, 170.0, met, lamp, rng, 0.7))
 	_put(236.0, f, 0.42, func() -> void: MachineProps.switchgear(p, 0.0, 0.0, 3, 46.0, 140.0, met, [lamp], rng, 0.6))
 
+# 중앙 배선실. 케이블이 정수리에서 모였다가 두건처럼 양옆으로 갈라지고, 가운데에 배선 고리가 걸려 있다. 발판의 자리는 방과 같다(MapsHazard._core_recovery).
 func _core_recovery() -> void:
 	var c: float = w * 0.5
+	var sx: float = w / 1280.0
+	var sy: float = f / 596.0
+	p.rect_v(c - 62.0, 0.0, 124.0, f, lo.darkened(0.30), lo.darkened(0.55))
 	p.begin_light()
-	p.shaft(Vector2(c, -2.0), PI * 0.5, f, 22.0, 90.0, _a(lamp, 0.46), 1.3, 0.4)
-	p.glow(Vector2(c, f - 34.0), 60.0, 36.0, _a(lamp, 0.42))
-	p.glow(Vector2(c, f), 92.0, 9.0, _a(lamp, 0.44))
+	p.shaft(Vector2(c, -2.0), PI * 0.5, f, 30.0, 96.0, _a(lamp, 0.36), 1.3, 0.4)
+	p.glow(Vector2(c, f), 96.0, 9.0, _a(lamp, 0.42))
 	p.end_light()
-	p.poly_v(PackedVector2Array([Vector2(c - 26, f), Vector2(c - 16, f - 20), Vector2(c + 16, f - 20), Vector2(c + 26, f)]), f - 20.0, met.lightened(0.14), f, met.darkened(0.3), 0.8)
-	p.rect_v(c - 9.0, f - 42.0, 18.0, 13.0, Color(0.86, 0.88, 0.96), Color(0.56, 0.60, 0.70))
-	p.rect(c - 6.0, f - 38.0, 12.0, 1.4, Color(0.20, 0.23, 0.30))
-	for s in [-1.0, 1.0]:
-		p.poly_v(PackedVector2Array([Vector2(c + s * 78.0, f), Vector2(c + s * 62.0, 26.0), Vector2(c + s * 44.0, 16.0), Vector2(c + s * 46.0, 24.0), Vector2(c + s * 56.0, 32.0), Vector2(c + s * 68.0, f)]), 16.0, met.lightened(0.10), f, met.darkened(0.3), 0.8)
-	_box(22.0, 34.0, 40.0, met.darkened(0.08))
-	_box(248.0, 30.0, 52.0, met.darkened(0.08))
+	for s: float in [-1.0, 1.0]:
+		for i in 6:
+			var from := Vector2(c + s * (2.0 + float(i) * 2.2), 0.0)
+			var out := Vector2(c + s * (26.0 + float(i) * 9.0), 20.0 + float(i) * 1.5)
+			var tie := Vector2(c + s * (36.0 + float(i) * 2.4), 56.0)
+			var pts := PackedVector2Array()
+			for j in 13:
+				pts.append(from.bezier_interpolate(Vector2(from.x, 14.0), out, tie, float(j) / 12.0))
+			pts.append(Vector2(c + s * (38.0 + float(i) * 4.2), f))
+			p.path(pts, 2.0 if i % 2 == 0 else 1.4, met.darkened(0.10 + 0.09 * float((i * 5) % 6)))
+		p.rect(c + s * 42.0 - 9.0, 54.0, 18.0, 3.0, met.lightened(0.10))
+		for y: float in [565.0, 469.0, 373.0, 277.0]:      # 고리에서 양쪽 벽의 장치로
+			p.cable(Vector2(c + s * 13.0, 30.0), Vector2(c + s * (c - 14.0), y * sy), 9.0, 0.9, met.darkened(0.45))
+		for d: Array in [[208.0, 224.0, 500.0], [105.0, 130.0, 404.0], [305.0, 150.0, 308.0]]:      # 가운데 x, 너비, 윗면
+			var x: float = 640.0 + s * (640.0 - float(d[0]))
+			p.box((x - float(d[1]) * 0.5) * sx, float(d[2]) * sy, float(d[1]) * sx, 3.0, met.lightened(0.10), 2.0)
+		p.box((640.0 + s * 200.0 - 38.0) * sx, 452.0 * sy, 76.0 * sx, 6.0, met.lightened(0.02), 2.0)      # 매단 추
+		p.rect((640.0 + s * 200.0) * sx - 0.5, 0.0, 1.0, 452.0 * sy, met.darkened(0.30))
+	p.box(500.0 * sx, 424.0 * sy, 280.0 * sx, 3.6, met.lightened(0.14), 2.0)
+	p.ring(Vector2(c, 30.0), 10.5, 14.0, met.lightened(0.20), 32, 1.0)
+	for i in 10:
+		p.disc(Vector2(c, 30.0) + Vector2.from_angle(TAU * float(i) / 10.0) * 12.2, 1.3, met.darkened(0.45))
 
 # 굴 천장의 레일에 매달린 탐조등과 바닥까지 내려온 빛
 func _rail_light(x: float, y: float) -> void:
