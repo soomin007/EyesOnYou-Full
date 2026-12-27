@@ -201,12 +201,14 @@ func taken(at: Vector2) -> bool:
 	return not _standing_at(at).is_empty()
 
 # 지금 속도로 left 초를 더 달리면 서 있는 적과 겹쳐 멈추게 되는가. 그 적의 바로 앞에 왔을 때 한 번만 그렇다고 답한다.
-# 지나쳐 갈 만큼 남았으면 아니다.
+# 지나쳐 갈 만큼 남았으면 아니다. 다만 그 적이 발판의 끝에 서 있으면 시간이 남았어도 거기서 멈추므로 겹친다.
 func will_overlap(left: float) -> bool:
 	var speed: float = absf(e.velocity.x)
 	for o in _standing_at(e.global_position, BODY_GAP * 2.0):
 		var ahead: float = (o.global_position.x - e.global_position.x) * signf(e.velocity.x)
-		if ahead >= BODY_GAP and ahead < BODY_GAP + speed * e.get_physics_process_delta_time() and absf(speed * left - ahead) < BODY_GAP:
+		if ahead < BODY_GAP or ahead >= BODY_GAP + speed * e.get_physics_process_delta_time():
+			continue
+		if absf(speed * left - ahead) < BODY_GAP or (e.is_on_floor() and e.cliff_ahead(ahead + BODY_GAP + Enemy.EDGE_LOOKAHEAD_X)):
 			return true
 	return false
 
