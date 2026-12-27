@@ -510,8 +510,8 @@ msgstr "[SUB]Falas de VEIL, finais, documentos da ARCTURUS"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
 #: Credits.gd:34
-msgid "[SUB]코드로 그린 그래픽, UI, 사운드, 디버깅"
-msgstr "[SUB]Gráficos desenhados em código, interface, som, depuração"
+msgid "[SUB]코드로 만든 3D 그림과 효과음, UI, 디버깅"
+msgstr "[SUB]Arte 3D e efeitos sonoros feitos em código, interface, depuração"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
 #: Credits.gd:35
@@ -560,8 +560,8 @@ msgstr "[SUB]Todas as músicas foram feitas com Suno."
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
 #: Credits.gd:52
-msgid "[SUB]대부분의 효과음은 ElevenLabs로 만들었습니다."
-msgstr "[SUB]A maioria dos efeitos sonoros foi feita com ElevenLabs."
+msgid "[SUB]효과음은 대부분 코드로 합성했고, 일부는 ElevenLabs로 만들었습니다."
+msgstr "[SUB]A maioria dos efeitos sonoros foi sintetizada em código. O restante foi feito com ElevenLabs."
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
 #: Credits.gd:66
