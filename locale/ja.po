@@ -237,57 +237,57 @@ msgid "불이 꺼짐"
 msgstr "明かりが​消える"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:87 Accessibility.gd:88
+#: Accessibility.gd:87 Accessibility.gd:88 Accessibility.gd:89
 msgid "문이 열림"
 msgstr "扉が​開く"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:89
+#: Accessibility.gd:90
 msgid "선로의 문이 내려옴"
 msgstr "線路の​扉が​降りてくる"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:90
+#: Accessibility.gd:91
 msgid "셔터가 부서짐"
 msgstr "シャッターが​壊れる"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:91
+#: Accessibility.gd:92
 msgid "해치가 열림"
 msgstr "ハッチが​開く"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:92
+#: Accessibility.gd:93
 msgid "레버를 당김"
 msgstr "レバーを​引く"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:93
+#: Accessibility.gd:94
 msgid "발판이 내려옴"
 msgstr "足場が​降りてくる"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:95
+#: Accessibility.gd:96
 msgid "요원이 다침"
 msgstr "エージェントが​負傷する"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:96
+#: Accessibility.gd:97
 msgid "요원이 쓰러짐"
 msgstr "エージェントが​倒れる"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:97
+#: Accessibility.gd:98
 msgid "체력을 회복함"
 msgstr "体力が​回復する"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:98
+#: Accessibility.gd:99
 msgid "잠긴 체력 칸이 풀림"
 msgstr "ハートの​ロックが​外れる"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:115
+#: Accessibility.gd:116
 msgid "효과음 자막 예시"
 msgstr "効果音字幕の​サンプル"
 
@@ -314,7 +314,7 @@ msgstr "↑/↓/W/S/​ホ​イー​ル : ス​ク​ロー​ル   SPACE/ENT
 #. 회사 ARCTURUS의 내부 문서. 메마른 기록체. [[ ]]는 강조 표시라 그대로 둔다
 #: ArcturusDocumentOverlay.gd:1123 Title.gd:473
 msgid "D-Pad/스틱 : 스크롤   A : 닫기"
-msgstr "D-Pad/​​ス​​​ティッ​​​ク : ス​​​ク​​​ロー​​​ル   A : 閉​​​じ​​る"
+msgstr "D-Pad/​ス​ティッ​ク : ス​ク​ロー​ル   A : 閉​じ​る"
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
 #: BestiaryData.gd:11 EnemyBullet.gd:18
@@ -347,7 +347,7 @@ msgid "머리 위로 날아와 폭탄을 떨어뜨립니다. 서 있으면 그 �
 msgstr "頭上まで​飛んできて​爆弾を​落とします。​立ち​止まっていると​足元に、​走っていると​進む​先に​落ちます。​ジャンプしても、​上までは​追ってきません。"
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:23 cut/CutLoad.gd:359 enemy/BomberBehavior.gd:141 night/NightBlasts.gd:105
+#: BestiaryData.gd:23 cut/CutLoad.gd:368 enemy/BomberBehavior.gd:142 night/NightBlasts.gd:105
 msgid "자폭병"
 msgstr "自爆兵"
 
@@ -357,7 +357,7 @@ msgid "요원을 보면 달려옵니다. 곁에서 붉게 깜빡이면 곧 터�
 msgstr "エージェントを​見つけると​走ってきます。​そばで​赤く​点滅したら、​すぐに​爆発します。"
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:27 enemy/ShieldBehavior.gd:155
+#: BestiaryData.gd:27 enemy/ShieldBehavior.gd:156
 msgid "방패병"
 msgstr "盾兵"
 
@@ -510,7 +510,7 @@ msgstr "前回は、​ドライブをお​隠しになりましたね。​ど
 msgid "지난번에는 드라이브를 두고 가셨습니다. 이번에도 그렇게 해 주시면 서로 편합니다."
 msgstr "前回は、​ドライブを​置いていかれました。​今回もそうしてくださると、​お​互い​楽なのですが。"
 
-#: BulletTrap.gd:110 RouteData.gd:842 cut/CutShot.gd:50
+#: BulletTrap.gd:110 RouteData.gd:842 cut/CutShot.gd:53
 msgid "포탑"
 msgstr "タレット"
 
@@ -518,7 +518,7 @@ msgstr "タレット"
 msgid "붕괴에 휩쓸림"
 msgstr "崩落"
 
-#: CondensateDrip.gd:164
+#: CondensateDrip.gd:168
 msgid "배관의 뜨거운 물"
 msgstr "配管の​熱湯"
 
@@ -849,7 +849,7 @@ msgstr "←/→ : 選​択   ENTER : 長​押​し​で​決定"
 msgid "D-Pad/스틱 : 이동   A : 길게 눌러 결정"
 msgstr "D-Pad/​ス​ティッ​ク : 選​択   A : 長​押​し​で​決定"
 
-#: ElectricArc.gd:84 RouteData.gd:842 cut/CutSpark.gd:142 final/FinalSpark.gd:56
+#: ElectricArc.gd:84 RouteData.gd:842 cut/CutSpark.gd:143 final/FinalSpark.gd:56
 msgid "전기"
 msgstr "電気"
 
@@ -1380,15 +1380,15 @@ msgstr "終わりましたよ、​エージェント。"
 msgid "수고 많았습니다."
 msgstr "お​疲れさまでした。"
 
-#: Enemy.gd:352
+#: Enemy.gd:357
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "あの​金色の​警備は、​私の​リストにない​機種です。​珍しいぶん、​倒せば​経験値も​多いはずです。"
 
-#: Enemy.gd:354
+#: Enemy.gd:359
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "あの​階級章は、​この​施設のものではありません。​別のところから​命令を​受けている​敵です。​ご​注意を。"
 
-#: FallingDebris.gd:151
+#: FallingDebris.gd:153
 msgid "떨어지는 잔해"
 msgstr "落ちてきた​瓦礫"
 
@@ -2793,12 +2793,12 @@ msgid "열차"
 msgstr "列車"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:842 SteamVent.gd:132 final/FinalSteam.gd:74
+#: RouteData.gd:842 SteamVent.gd:136 final/FinalSteam.gd:74
 msgid "증기"
 msgstr "蒸気"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:842 cut/CutLoad.gd:322 final/FinalWeight.gd:119 final/FinalWeight.gd:227
+#: RouteData.gd:842 cut/CutLoad.gd:331 final/FinalWeight.gd:119 final/FinalWeight.gd:227
 msgid "화물 추"
 msgstr "吊り​荷"
 
@@ -3345,7 +3345,7 @@ msgid "공격을 막은 뒤 0.6초 동안 다치지 않습니다."
 msgstr "攻撃を​防いだあと、​0.6秒間は​ダメージを​受けません。"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:97 TouchControls.gd:79 Tutorial.gd:220 Tutorial.gd:310
+#: SkillTreeData.gd:97 TouchControls.gd:79 Tutorial.gd:223 Tutorial.gd:313
 msgid "대시"
 msgstr "ダッシュ"
 
@@ -3355,7 +3355,7 @@ msgid "짧게 내달립니다. 출발하는 순간에는 다치지 않습니다.
 msgstr "短い​距離を​駆け​抜けます。​出だしの​瞬間は​ダメージを​受けません。"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:98 Tutorial.gd:306 Tutorial.gd:573
+#: SkillTreeData.gd:98 Tutorial.gd:309 Tutorial.gd:581
 msgid "더블 점프"
 msgstr "二段​ジャンプ"
 
@@ -3443,7 +3443,7 @@ msgstr "タッ​プ：​次​へ   長​押​し：​ス​キッ​プ"
 
 #: StoryDialogue.gd:143
 msgid "A : 다음   B : 건너뛰기"
-msgstr "A : 次​​​へ   B : ス​​​キッ​​​プ"
+msgstr "A : 次​へ   B : ス​キッ​プ"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
 #: Title.gd:198
@@ -3591,12 +3591,12 @@ msgid "설정에 디버그 탭이 열렸습니다."
 msgstr "設定に​デバッグタブが​追加されました。"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:77 Tutorial.gd:219 Tutorial.gd:307 settings/SettingsKeybindTab.gd:11
+#: TouchControls.gd:77 Tutorial.gd:222 Tutorial.gd:310 settings/SettingsKeybindTab.gd:11
 msgid "사격"
 msgstr "射撃"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:78 Tutorial.gd:215 Tutorial.gd:306 settings/SettingsKeybindTab.gd:10
+#: TouchControls.gd:78 Tutorial.gd:218 Tutorial.gd:309 settings/SettingsKeybindTab.gd:10
 msgid "점프"
 msgstr "ジャンプ"
 
@@ -3611,72 +3611,72 @@ msgid "손전등"
 msgstr "ライト"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:150
+#: Tutorial.gd:153
 msgid "통신 연결됐습니다, 요원. 여기는 훈련 구역입니다. 작전에 들어가기 전에 조작을 익혀 두십시오."
 msgstr "通信の​接続を​確認しました、​エージェント。​ここは​訓練区画です。​作戦に​入る​前に、​操作に​慣れておいて​ください。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:217
+#: Tutorial.gd:220
 msgid "내려가기"
 msgstr "降りる"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:308
+#: Tutorial.gd:311
 msgid "레벨 업"
 msgstr "レベルアップ"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:309 Tutorial.gd:681
+#: Tutorial.gd:312 Tutorial.gd:689
 msgid "스킬 사용"
 msgstr "スキル​使用"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:311
+#: Tutorial.gd:314
 msgid "튜토리얼 완료"
 msgstr "チュートリアル​完了"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:313
+#: Tutorial.gd:316
 msgid "출구로 나가세요"
 msgstr "出口へ​進む"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:313
+#: Tutorial.gd:316
 msgid "튜토리얼 %d/%d"
 msgstr "チュートリアル %d/%d"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:516
+#: Tutorial.gd:524
 msgid "앞에 발판이 있습니다. 점프로 올라가십시오."
 msgstr "前方に​足場があります。​ジャンプで​上がって​ください。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:527
+#: Tutorial.gd:535
 msgid "앞에 표적이 하나 있습니다. 쏘십시오."
 msgstr "前方に​標的が​1つあります。​撃って​ください。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:530
+#: Tutorial.gd:538
 msgid "적을 잡으면 경험치를 얻습니다. 레벨이 오르면 스킬을 고를 수 있습니다. 저 둘을 잡으십시오."
 msgstr "敵を​倒すと​経験値が​入ります。​レベルが​上がれば、​スキルを​選べます。​あの​2体を​倒して​ください。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:534
+#: Tutorial.gd:542
 msgid "폭발물입니다. 꾹 눌렀다 놓으면 던집니다."
 msgstr "爆薬です。​長押しして​離すと、​投げられます。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:535
+#: Tutorial.gd:543
 msgid "오래 누를수록 멀리 갑니다. 아래 방향을 누르면 취소됩니다."
 msgstr "長く​押すほど​遠くへ​飛びます。​下を​押すと​キャンセルできます。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:538
+#: Tutorial.gd:546
 msgid "앞에 가시가 있습니다. 대시로 지나가십시오."
 msgstr "前方に​トゲがあります。​ダッシュで​抜けて​ください。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:540
+#: Tutorial.gd:548
 msgid ""
 "점검 완료입니다. 요원이 저를 믿을수록 더 많이 도와드릴 수 있습니다.\n"
 "출구로 나가면 SILO-7입니다. 행운을 빕니다, 요원."
@@ -3685,42 +3685,42 @@ msgstr ""
 "出口を​抜ければ、​SILO-7です。​幸運を、​エージェント。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:575
+#: Tutorial.gd:583
 msgid "다음 발판은 높아서 더블 점프가 필요합니다. 공중에서 점프를 한 번 더 누르십시오."
 msgstr "次の​足場は​高いので、​二段​ジャンプが​必要です。​空中でもう​一度​ジャンプを​押して​ください。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:585
+#: Tutorial.gd:593
 msgid "뛰어올라 가장 높이 떴을 때 점프를 한 번 더 누르십시오."
 msgstr "ジャンプして​一番高く​上がったところで、​もう​一度​ジャンプを​押して​ください。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:616
+#: Tutorial.gd:624
 msgid "문이 잠겨 있습니다. 발판을 타고 맨 위까지 올라가 초록색 보석을 집으면 열립니다."
 msgstr "扉が​ロックされています。​足場を​一番上まで​登り、​光る​クリスタルを​取ると​開きます。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:638
+#: Tutorial.gd:646
 msgid "이 스킬은 훈련용입니다. 작전에는 가져갈 수 없습니다."
 msgstr "この​スキルは​訓練用です。​作戦には​持っていけません。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:659
+#: Tutorial.gd:667
 msgid "표적 둘 더 쏘기"
 msgstr "標的をあと​2つ​撃つ"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:681
+#: Tutorial.gd:689
 msgid "꾹 눌러 던지기"
 msgstr "長押しして​投げる"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:684
+#: Tutorial.gd:692
 msgid "패시브"
 msgstr "パッシブ"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:685
+#: Tutorial.gd:693
 msgid ""
 "%s 자동 적용\n"
 "표적 둘 쏘기"
@@ -3729,22 +3729,22 @@ msgstr ""
 "標的を​2つ​撃つ"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:711
+#: Tutorial.gd:719
 msgid "이 표적에는 총알이 통하지 않습니다. 폭발물을 던지세요."
 msgstr "この​標的に​弾は​効きません。​爆薬を​投げましょう。"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:729
+#: Tutorial.gd:737
 msgid "스킬 버튼으로 사용"
 msgstr "スキルボタンで​使う"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:731
+#: Tutorial.gd:739
 msgid "누르지 않아도 적용됨"
 msgstr "押さなくても​自動で​発動"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:735
+#: Tutorial.gd:743
 msgid ""
 "%s 획득\n"
 "%s"
@@ -5556,79 +5556,79 @@ msgstr "私も​最初は、​列車を​一本任されただけでした。
 msgid "구덩이에 떨어짐"
 msgstr "穴に​落下"
 
-#: cut/CutMine.gd:465 cut/CutMine.gd:549
+#: cut/CutMine.gd:465 cut/CutMine.gd:550
 msgid "떨어지는 바위"
 msgstr "落ちてきた​岩"
 
-#: cut/CutRoom.gd:76
+#: cut/CutRoom.gd:75
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "地下鉄の​駅で​任されたとおり、​あの​タレットは​私が​動かします。​援護します。"
 
-#: cut/CutRoom.gd:76
+#: cut/CutRoom.gd:75
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "地下鉄の​駅で​任せてもらったとおり、​あの​タレットは​私が​動かします。​援護しますね。"
 
-#: cut/CutRoom.gd:77
+#: cut/CutRoom.gd:76
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "地下鉄の​駅で​接続箱を​切られたので、​あの​タレットは​誰にも​操れません。"
 
-#: cut/CutRoom.gd:77
+#: cut/CutRoom.gd:76
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "地下鉄の​駅で​接続箱を​切ったので、​あの​タレットはもう​誰にも​操れません。"
 
-#: cut/CutRoom.gd:78
+#: cut/CutRoom.gd:77
 msgid "승강장에서 맡기신 것과 같은 장치가 여기에도 있습니다. 적이 오면 제가 쓰겠습니다."
 msgstr "ホームで​任された​装置と​同じものが、​ここにもあります。​敵が​来たら、​私が​使います。"
 
-#: cut/CutRoom.gd:78
+#: cut/CutRoom.gd:77
 msgid "승강장에서 맡기신 것과 같은 장치가 여기에도 있네요. 적이 오면 제가 쓸게요."
 msgstr "ホームで​任せてもらった​装置と​同じものが、​ここにもありますね。​敵が​来たら、​私が​使います。"
 
-#: cut/CutRoom.gd:81
+#: cut/CutRoom.gd:80
 msgid "맡기신 장치로 코어를 함께 지키겠습니다."
 msgstr "任された​装置で、​私も​一緒に​コアを​守ります。"
 
-#: cut/CutRoom.gd:81
+#: cut/CutRoom.gd:80
 msgid "맡기신 장치로 코어를 같이 지킬게요."
 msgstr "任せてもらった​装置で、​私も​一緒に​コアを​守りますね。"
 
-#: cut/CutRoom.gd:84
+#: cut/CutRoom.gd:83
 msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
 msgstr "その​装置はもともと、​私が​任されていたものです。​返してもらいます。"
 
-#: cut/CutRoom.gd:85
+#: cut/CutRoom.gd:84
 msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
 msgstr "何も​任せなかったのですね。​この​施設の​人たちは、​私にすべてを​任せました。"
 
-#: cut/CutRoom.gd:86
+#: cut/CutRoom.gd:85
 msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
 msgstr "装置を​取り​戻しました。​今度は​奪われません。"
 
-#: cut/CutRoom.gd:86
+#: cut/CutRoom.gd:85
 msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
 msgstr "装置を​取り​返しました。​今度は​渡しませんよ。"
 
-#: cut/CutRoom.gd:87
+#: cut/CutRoom.gd:86
 msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
 msgstr "つながりました。​切り​離していただいた​装置は、​すべて​私が​引き​継ぎます。"
 
-#: cut/CutRoom.gd:87
+#: cut/CutRoom.gd:86
 msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
 msgstr "またつながりましたよ。​切ってくださった​装置は、​全部私が​受け​取りますね。"
 
-#: cut/CutRoom.gd:93
+#: cut/CutRoom.gd:92
 msgid "저 접속함에 방금 하늘색 불이 잠깐 들어왔습니다. 저는 아직 저기에 연결한 적이 없습니다."
 msgstr "あの​接続箱に​今、​一瞬だけ​水色の​光がともりました。​私はまだあそこに​接続していません。"
 
-#: cut/CutRoom.gd:93
+#: cut/CutRoom.gd:92
 msgid "저 접속함에 방금 하늘색 불이 잠깐 들어왔어요. 저는 아직 저기에 연결한 적이 없는데요."
 msgstr "あの​接続箱、​今ちょっとだけ​水色に​光りましたよ。​私、​まだあそこには​接続していないんですが。"
 
-#: enemy/ShieldBehavior.gd:217
+#: enemy/ShieldBehavior.gd:218
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "あの​盾兵に​爆発は​効きません。​後ろに​回って​撃って​ください。"
 
-#: enemy/ShieldBehavior.gd:241
+#: enemy/ShieldBehavior.gd:242
 msgid "무효"
 msgstr "無効"
 
@@ -6105,17 +6105,17 @@ msgid "등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울
 msgstr "背後から​足音が​近づいています。​出口で​信号音を​鳴らします。​音のする​方へ​向かって​ください。"
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
-#: night/NightShafts.gd:208
+#: night/NightShafts.gd:207
 msgid "경비가 알아채지 못했습니다. 빛을 이만큼 빨리 지나가면 들키지 않습니다."
 msgstr "警備は​気づきませんでした。​これだけ​速く​光を​抜ければ、​見つかりません。"
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
-#: night/NightShafts.gd:289
+#: night/NightShafts.gd:288
 msgid "경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오."
 msgstr "警備が​光のすぐ​向こうに​立っています。​ダッシュで​光を​突き​抜けて、​すぐに​撃って​ください。"
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
-#: night/NightShafts.gd:291
+#: night/NightShafts.gd:290
 msgid "경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오."
 msgstr "警備があの​光を​見張っています。​歩かずに、​ダッシュで​横切って​ください。"
 
@@ -6141,8 +6141,8 @@ msgstr "道と​警備は​私が​線で​描きますね。​照準も​
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:9
-msgid "경비가 이쪽에 등을 돌리고 있어요. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
-msgstr "警備がこちらに​背を​向けています。​ぴったり​近づいて​撃てば、​誰にも​聞こえませんよ。"
+msgid "경비가 등을 돌리고 있어요. '조용히'가 뜰 때까지 다가가서 쏘세요."
+msgstr "警備がこちらに​背を​向けていますね。​「無音」​が​出るまで​近づいて​撃ちましょう。"
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:10
@@ -6308,6 +6308,10 @@ msgstr "扉の​前の​警備は​持ち​場を​動きません。​遠
 #: night/NightWords.gd:44
 msgid "차단기를 내려서 불은 안 켜져요. 대신 경비가 더 옵니다. 그 자리를 벗어나세요."
 msgstr "ブレーカーを​落としたので、​明かりはつかないんです。​代わりに​警備が​増えます。​そこを​離れて​くださいね。"
+
+#: night/VeilAim.gd:215
+msgid "조용히"
+msgstr "無音"
 
 #. 설정의 접근성 탭
 #: settings/SettingsAccessTab.gd:23
@@ -7106,32 +7110,32 @@ msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주�
 msgstr "扉は​私が​開けます。​開くまで​周囲を​警戒して​ください。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:718
+#: stage/StageNight.gd:721
 msgid "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다."
 msgstr "防弾​ベストが​正面からの​弾を​防ぎます。​背後から​撃てば​一発で​倒せます。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:887
-msgid "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
-msgstr "警備がこちらに​背を​向けています。​至近距離で​撃てば、​誰にも​聞こえません。"
+#: stage/StageNight.gd:890
+msgid "경비가 등을 돌리고 있습니다. '조용히'가 뜰 때까지 다가가서 쏘십시오."
+msgstr "警備がこちらに​背を​向けています。​「無音」​と​出るまで​近づいて​撃って​ください。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1029
+#: stage/StageNight.gd:1032
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
 msgstr "警備が​音を​聞きつけて​確認に​来ます。​その​場を​離れて​ください。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1032
+#: stage/StageNight.gd:1035
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "あの​画面を​撃てば​暗くなります。​ただし、​壊れる​音が​出ます。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1034
+#: stage/StageNight.gd:1037
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "あの​照明を​撃てば​暗くなります。​ただし、​壊れる​音が​出ます。"
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1036
+#: stage/StageNight.gd:1039
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
 msgstr "足音は​聞こえますが、​私の​目には​映りません。​ライトで​照らして​ください。"
 

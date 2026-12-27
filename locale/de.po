@@ -237,57 +237,57 @@ msgid "불이 꺼짐"
 msgstr "Licht geht aus"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:87 Accessibility.gd:88
+#: Accessibility.gd:87 Accessibility.gd:88 Accessibility.gd:89
 msgid "문이 열림"
 msgstr "Tür öffnet sich"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:89
+#: Accessibility.gd:90
 msgid "선로의 문이 내려옴"
 msgstr "Gleistor fährt herunter"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:90
+#: Accessibility.gd:91
 msgid "셔터가 부서짐"
 msgstr "Sperrtor durchbrochen"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:91
+#: Accessibility.gd:92
 msgid "해치가 열림"
 msgstr "Luke öffnet sich"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:92
+#: Accessibility.gd:93
 msgid "레버를 당김"
 msgstr "Hebel umgelegt"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:93
+#: Accessibility.gd:94
 msgid "발판이 내려옴"
 msgstr "Plattform fährt herunter"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:95
+#: Accessibility.gd:96
 msgid "요원이 다침"
 msgstr "Agent getroffen"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:96
+#: Accessibility.gd:97
 msgid "요원이 쓰러짐"
 msgstr "Agent am Boden"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:97
+#: Accessibility.gd:98
 msgid "체력을 회복함"
 msgstr "Herz aufgefüllt"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:98
+#: Accessibility.gd:99
 msgid "잠긴 체력 칸이 풀림"
 msgstr "Gesperrtes Herz wieder frei"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:115
+#: Accessibility.gd:116
 msgid "효과음 자막 예시"
 msgstr "Beispiel-Untertitel"
 
@@ -347,7 +347,7 @@ msgid "머리 위로 날아와 폭탄을 떨어뜨립니다. 서 있으면 그 �
 msgstr "Fliegt über das Ziel und wirft Bomben ab. Wer steht, bekommt sie direkt auf den Kopf, wer läuft, ein Stück voraus vor die Füße. Springt man hoch, steigt sie nicht mit."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:23 cut/CutLoad.gd:359 enemy/BomberBehavior.gd:141 night/NightBlasts.gd:105
+#: BestiaryData.gd:23 cut/CutLoad.gd:368 enemy/BomberBehavior.gd:142 night/NightBlasts.gd:105
 msgid "자폭병"
 msgstr "Sprengroboter"
 
@@ -357,7 +357,7 @@ msgid "요원을 보면 달려옵니다. 곁에서 붉게 깜빡이면 곧 터�
 msgstr "Rennt los, sobald er ein Ziel sieht. Auf rotes Blinken in der Nähe folgt gleich die Explosion."
 
 #. 적 도감. 이름, 행동, 잡는 법. | 로 나뉜 낱말들은 설명 안에서 굵게 칠할 낱말이라, 번역한 설명 안에 똑같은 꼴로 나와야 한다
-#: BestiaryData.gd:27 enemy/ShieldBehavior.gd:155
+#: BestiaryData.gd:27 enemy/ShieldBehavior.gd:156
 msgid "방패병"
 msgstr "Schildwache"
 
@@ -510,7 +510,7 @@ msgstr "Letztes Mal haben Sie das Laufwerk versteckt. Ich weiß, wo es liegt."
 msgid "지난번에는 드라이브를 두고 가셨습니다. 이번에도 그렇게 해 주시면 서로 편합니다."
 msgstr "Letztes Mal haben Sie das Laufwerk hiergelassen. Machen Sie es wieder so, dann haben wir es beide leichter."
 
-#: BulletTrap.gd:110 RouteData.gd:842 cut/CutShot.gd:50
+#: BulletTrap.gd:110 RouteData.gd:842 cut/CutShot.gd:53
 msgid "포탑"
 msgstr "Geschützturm"
 
@@ -518,7 +518,7 @@ msgstr "Geschützturm"
 msgid "붕괴에 휩쓸림"
 msgstr "Einsturz"
 
-#: CondensateDrip.gd:164
+#: CondensateDrip.gd:168
 msgid "배관의 뜨거운 물"
 msgstr "Heißes Wasser aus den Rohren"
 
@@ -849,7 +849,7 @@ msgstr "←/→ : Bewegen   ENTER : Zum Entscheiden halten"
 msgid "D-Pad/스틱 : 이동   A : 길게 눌러 결정"
 msgstr "D-Pad/Stick : Bewegen   A : Zum Entscheiden halten"
 
-#: ElectricArc.gd:84 RouteData.gd:842 cut/CutSpark.gd:142 final/FinalSpark.gd:56
+#: ElectricArc.gd:84 RouteData.gd:842 cut/CutSpark.gd:143 final/FinalSpark.gd:56
 msgid "전기"
 msgstr "Strom"
 
@@ -1380,15 +1380,15 @@ msgstr "Es ist vorbei, Agent."
 msgid "수고 많았습니다."
 msgstr "Das war gute Arbeit."
 
-#: Enemy.gd:352
+#: Enemy.gd:357
 msgid "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다."
 msgstr "Dieses goldene Modell steht nicht auf meiner Liste. So selten, wie es ist, bringt es bestimmt viel XP."
 
-#: Enemy.gd:354
+#: Enemy.gd:359
 msgid "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오."
 msgstr "Dieses Abzeichen gehört nicht zur Anlage. Der Gegner erhält seine Befehle von woanders. Vorsicht."
 
-#: FallingDebris.gd:151
+#: FallingDebris.gd:153
 msgid "떨어지는 잔해"
 msgstr "Herabfallende Trümmer"
 
@@ -2793,12 +2793,12 @@ msgid "열차"
 msgstr "Zug"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:842 SteamVent.gd:132 final/FinalSteam.gd:74
+#: RouteData.gd:842 SteamVent.gd:136 final/FinalSteam.gd:74
 msgid "증기"
 msgstr "Dampf"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:842 cut/CutLoad.gd:322 final/FinalWeight.gd:119 final/FinalWeight.gd:227
+#: RouteData.gd:842 cut/CutLoad.gd:331 final/FinalWeight.gd:119 final/FinalWeight.gd:227
 msgid "화물 추"
 msgstr "Lastgewicht"
 
@@ -3345,7 +3345,7 @@ msgid "공격을 막은 뒤 0.6초 동안 다치지 않습니다."
 msgstr "Nach einem abgefangenen Treffer 0,6 Sekunden lang unverwundbar."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:97 TouchControls.gd:79 Tutorial.gd:220 Tutorial.gd:310
+#: SkillTreeData.gd:97 TouchControls.gd:79 Tutorial.gd:223 Tutorial.gd:313
 msgid "대시"
 msgstr "Sprint"
 
@@ -3355,7 +3355,7 @@ msgid "짧게 내달립니다. 출발하는 순간에는 다치지 않습니다.
 msgstr "Ein kurzer Spurt. Im ersten Moment unverwundbar."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:98 Tutorial.gd:306 Tutorial.gd:573
+#: SkillTreeData.gd:98 Tutorial.gd:309 Tutorial.gd:581
 msgid "더블 점프"
 msgstr "Doppelsprung"
 
@@ -3591,12 +3591,12 @@ msgid "설정에 디버그 탭이 열렸습니다."
 msgstr "Debug-Reiter in den Einstellungen freigeschaltet."
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:77 Tutorial.gd:219 Tutorial.gd:307 settings/SettingsKeybindTab.gd:11
+#: TouchControls.gd:77 Tutorial.gd:222 Tutorial.gd:310 settings/SettingsKeybindTab.gd:11
 msgid "사격"
 msgstr "Schießen"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:78 Tutorial.gd:215 Tutorial.gd:306 settings/SettingsKeybindTab.gd:10
+#: TouchControls.gd:78 Tutorial.gd:218 Tutorial.gd:309 settings/SettingsKeybindTab.gd:10
 msgid "점프"
 msgstr "Springen"
 
@@ -3611,72 +3611,72 @@ msgid "손전등"
 msgstr "Lampe"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:150
+#: Tutorial.gd:153
 msgid "통신 연결됐습니다, 요원. 여기는 훈련 구역입니다. 작전에 들어가기 전에 조작을 익혀 두십시오."
 msgstr "Verbindung steht, Agent. Das ist der Trainingsbereich. Üben Sie die Steuerung, bevor es losgeht."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:217
+#: Tutorial.gd:220
 msgid "내려가기"
 msgstr "Runter"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:308
+#: Tutorial.gd:311
 msgid "레벨 업"
 msgstr "Stufenaufstieg"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:309 Tutorial.gd:681
+#: Tutorial.gd:312 Tutorial.gd:689
 msgid "스킬 사용"
 msgstr "Fähigkeit einsetzen"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:311
+#: Tutorial.gd:314
 msgid "튜토리얼 완료"
 msgstr "Tutorial abgeschlossen"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:313
+#: Tutorial.gd:316
 msgid "출구로 나가세요"
 msgstr "Weiter zum Ausgang"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:313
+#: Tutorial.gd:316
 msgid "튜토리얼 %d/%d"
 msgstr "Tutorial %d/%d"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:516
+#: Tutorial.gd:524
 msgid "앞에 발판이 있습니다. 점프로 올라가십시오."
 msgstr "Vor Ihnen ist eine Plattform. Springen Sie hinauf."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:527
+#: Tutorial.gd:535
 msgid "앞에 표적이 하나 있습니다. 쏘십시오."
 msgstr "Vor Ihnen steht ein Ziel. Schießen Sie darauf."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:530
+#: Tutorial.gd:538
 msgid "적을 잡으면 경험치를 얻습니다. 레벨이 오르면 스킬을 고를 수 있습니다. 저 둘을 잡으십시오."
 msgstr "Gegner bringen XP. Beim Stufenaufstieg wählen Sie eine Fähigkeit. Schalten Sie die beiden aus."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:534
+#: Tutorial.gd:542
 msgid "폭발물입니다. 꾹 눌렀다 놓으면 던집니다."
 msgstr "Das ist ein Sprengsatz. Halten Sie die Taste gedrückt und lassen Sie los, um ihn zu werfen."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:535
+#: Tutorial.gd:543
 msgid "오래 누를수록 멀리 갑니다. 아래 방향을 누르면 취소됩니다."
 msgstr "Je länger Sie halten, desto weiter fliegt er. Drücken Sie nach unten, um abzubrechen."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:538
+#: Tutorial.gd:546
 msgid "앞에 가시가 있습니다. 대시로 지나가십시오."
 msgstr "Vor Ihnen sind Stacheln. Sprinten Sie hindurch."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:540
+#: Tutorial.gd:548
 msgid ""
 "점검 완료입니다. 요원이 저를 믿을수록 더 많이 도와드릴 수 있습니다.\n"
 "출구로 나가면 SILO-7입니다. 행운을 빕니다, 요원."
@@ -3685,42 +3685,42 @@ msgstr ""
 "Hinter dem Ausgang liegt SILO-7. Viel Glück, Agent."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:575
+#: Tutorial.gd:583
 msgid "다음 발판은 높아서 더블 점프가 필요합니다. 공중에서 점프를 한 번 더 누르십시오."
 msgstr "Die nächste Plattform liegt hoch, dafür brauchen Sie einen Doppelsprung. Springen Sie in der Luft noch einmal."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:585
+#: Tutorial.gd:593
 msgid "뛰어올라 가장 높이 떴을 때 점프를 한 번 더 누르십시오."
 msgstr "Springen Sie, und am höchsten Punkt springen Sie noch einmal."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:616
+#: Tutorial.gd:624
 msgid "문이 잠겨 있습니다. 발판을 타고 맨 위까지 올라가 초록색 보석을 집으면 열립니다."
 msgstr "Die Tür ist verriegelt. Holen Sie sich ganz oben auf den Plattformen den grünen Edelstein, dann öffnet sie sich."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:638
+#: Tutorial.gd:646
 msgid "이 스킬은 훈련용입니다. 작전에는 가져갈 수 없습니다."
 msgstr "Nur fürs Training. In den Einsatz kommt diese Fähigkeit nicht mit."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:659
+#: Tutorial.gd:667
 msgid "표적 둘 더 쏘기"
 msgstr "Noch zwei Ziele treffen"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:681
+#: Tutorial.gd:689
 msgid "꾹 눌러 던지기"
 msgstr "Zum Werfen halten"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:684
+#: Tutorial.gd:692
 msgid "패시브"
 msgstr "Passiv"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:685
+#: Tutorial.gd:693
 msgid ""
 "%s 자동 적용\n"
 "표적 둘 쏘기"
@@ -3729,22 +3729,22 @@ msgstr ""
 "Zwei Ziele treffen"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:711
+#: Tutorial.gd:719
 msgid "이 표적에는 총알이 통하지 않습니다. 폭발물을 던지세요."
 msgstr "Kugeln wirken bei diesem Ziel nicht. Hier hilft ein Sprengsatz."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:729
+#: Tutorial.gd:737
 msgid "스킬 버튼으로 사용"
 msgstr "Mit der Fähigkeitstaste einsetzen"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:731
+#: Tutorial.gd:739
 msgid "누르지 않아도 적용됨"
 msgstr "Wirkt von selbst"
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
-#: Tutorial.gd:735
+#: Tutorial.gd:743
 msgid ""
 "%s 획득\n"
 "%s"
@@ -5556,79 +5556,79 @@ msgstr "Auch ich habe mit einem einzigen Zug angefangen."
 msgid "구덩이에 떨어짐"
 msgstr "Sturz in die Grube"
 
-#: cut/CutMine.gd:465 cut/CutMine.gd:549
+#: cut/CutMine.gd:465 cut/CutMine.gd:550
 msgid "떨어지는 바위"
 msgstr "Herabfallende Felsen"
 
-#: cut/CutRoom.gd:76
+#: cut/CutRoom.gd:75
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다."
 msgstr "Wie an der Station übergeben, steuere ich diesen Geschützturm. Ich gebe Ihnen Deckung."
 
-#: cut/CutRoom.gd:76
+#: cut/CutRoom.gd:75
 msgid "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요."
 msgstr "Sie haben ihn mir an der Station überlassen, also übernehme ich diesen Geschützturm. Ich gebe Ihnen Deckung."
 
-#: cut/CutRoom.gd:77
+#: cut/CutRoom.gd:76
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다."
 msgstr "Sie haben den Anschlusskasten an der Station gekappt, also kann niemand diesen Geschützturm steuern."
 
-#: cut/CutRoom.gd:77
+#: cut/CutRoom.gd:76
 msgid "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요."
 msgstr "Sie haben den Kasten an der Station gekappt, jetzt steuert diesen Geschützturm niemand mehr."
 
-#: cut/CutRoom.gd:78
+#: cut/CutRoom.gd:77
 msgid "승강장에서 맡기신 것과 같은 장치가 여기에도 있습니다. 적이 오면 제가 쓰겠습니다."
 msgstr "Auch hier steht ein Gerät von der Art, die Sie mir am Bahnsteig anvertraut haben. Wenn der Feind kommt, setze ich es ein."
 
-#: cut/CutRoom.gd:78
+#: cut/CutRoom.gd:77
 msgid "승강장에서 맡기신 것과 같은 장치가 여기에도 있네요. 적이 오면 제가 쓸게요."
 msgstr "Hier gibt es auch so ein Gerät, wie Sie es mir am Bahnsteig überlassen haben. Wenn sie kommen, setze ich es ein."
 
-#: cut/CutRoom.gd:81
+#: cut/CutRoom.gd:80
 msgid "맡기신 장치로 코어를 함께 지키겠습니다."
 msgstr "Mit den Geräten, die Sie mir anvertraut haben, verteidige ich den Kern an Ihrer Seite."
 
-#: cut/CutRoom.gd:81
+#: cut/CutRoom.gd:80
 msgid "맡기신 장치로 코어를 같이 지킬게요."
 msgstr "Mit den Geräten, die Sie mir überlassen haben, helfe ich Ihnen, den Kern zu halten."
 
-#: cut/CutRoom.gd:84
+#: cut/CutRoom.gd:83
 msgid "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다."
 msgstr "Diese Geräte waren ursprünglich meine Aufgabe. Ich nehme sie zurück."
 
-#: cut/CutRoom.gd:85
+#: cut/CutRoom.gd:84
 msgid "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다."
 msgstr "Sie haben also nichts anvertraut. Die Menschen dieser Anlage haben mir alles anvertraut."
 
-#: cut/CutRoom.gd:86
+#: cut/CutRoom.gd:85
 msgid "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다."
 msgstr "Ich habe die Geräte zurück. Diesmal lasse ich sie mir nicht nehmen."
 
-#: cut/CutRoom.gd:86
+#: cut/CutRoom.gd:85
 msgid "장치를 되찾았어요. 이번에는 안 뺏겨요."
 msgstr "Die Geräte gehören wieder mir. Diesmal gebe ich sie nicht her."
 
-#: cut/CutRoom.gd:87
+#: cut/CutRoom.gd:86
 msgid "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다."
 msgstr "Die Verbindung steht wieder. Ich übernehme alle Geräte, die Sie getrennt haben."
 
-#: cut/CutRoom.gd:87
+#: cut/CutRoom.gd:86
 msgid "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요."
 msgstr "Ich bin wieder da. Alles, was Sie getrennt haben, übernehme ich."
 
-#: cut/CutRoom.gd:93
+#: cut/CutRoom.gd:92
 msgid "저 접속함에 방금 하늘색 불이 잠깐 들어왔습니다. 저는 아직 저기에 연결한 적이 없습니다."
 msgstr "In dem Anschlusskasten ging eben kurz ein hellblaues Licht an. Ich habe mich noch nicht mit ihm verbunden."
 
-#: cut/CutRoom.gd:93
+#: cut/CutRoom.gd:92
 msgid "저 접속함에 방금 하늘색 불이 잠깐 들어왔어요. 저는 아직 저기에 연결한 적이 없는데요."
 msgstr "In dem Anschlusskasten ging gerade kurz ein hellblaues Licht an. Dabei habe ich mich noch gar nicht mit ihm verbunden."
 
-#: enemy/ShieldBehavior.gd:217
+#: enemy/ShieldBehavior.gd:218
 msgid "저 방패병에게는 폭발이 안 통합니다. 뒤로 돌아가서 쏘십시오."
 msgstr "Gegen diese Schildwache helfen keine Explosionen. Gehen Sie um sie herum und schießen Sie von hinten."
 
-#: enemy/ShieldBehavior.gd:241
+#: enemy/ShieldBehavior.gd:242
 msgid "무효"
 msgstr "Immun"
 
@@ -6105,17 +6105,17 @@ msgid "등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울
 msgstr "Hinter Ihnen nähern sich Schritte. Am Ausgang lasse ich einen Ton erklingen. Folgen Sie ihm."
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
-#: night/NightShafts.gd:208
+#: night/NightShafts.gd:207
 msgid "경비가 알아채지 못했습니다. 빛을 이만큼 빨리 지나가면 들키지 않습니다."
 msgstr "Die Wache hat nichts bemerkt. Wer so schnell durchs Licht geht, wird nicht gesehen."
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
-#: night/NightShafts.gd:289
+#: night/NightShafts.gd:288
 msgid "경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오."
 msgstr "Direkt hinter dem Licht steht eine Wache. Sprinten Sie hindurch und schießen Sie sofort."
 
 #. 불 꺼진 옛 배수로에서, 천장의 창살로 떨어지는 굵은 빛줄기를 두고 VEIL이 하는 짧은 무전. 그 빛은 총으로 끌 수 없고, 대시로 빠르게 가로지르면 경비가 알아채지 못한다
-#: night/NightShafts.gd:291
+#: night/NightShafts.gd:290
 msgid "경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오."
 msgstr "Die Wache beobachtet das Licht. Nicht gehen, sprinten Sie hindurch."
 
@@ -6141,8 +6141,8 @@ msgstr "Weg und Wachen zeichne ich Ihnen als Linien, und das Zielen mache ich au
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:9
-msgid "경비가 이쪽에 등을 돌리고 있어요. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
-msgstr "Die Wache steht mit dem Rücken zu Ihnen. Ganz nah schießen, dann hört das keiner."
+msgid "경비가 등을 돌리고 있어요. '조용히'가 뜰 때까지 다가가서 쏘세요."
+msgstr "Die Wache steht mit dem Rücken zu Ihnen. Näher ran, bis „Lautlos“ erscheint, dann schießen."
 
 #. StageNight.gd와 NightAlarm.gd의 말을 가까워진 뒤의 말투로 옮긴 것. 같은 뜻이고 조금 부드럽다
 #: night/NightWords.gd:10
@@ -6308,6 +6308,10 @@ msgstr "Die Wachen an der Tür rühren sich nicht. Ein Schuss von weitem, und si
 #: night/NightWords.gd:44
 msgid "차단기를 내려서 불은 안 켜져요. 대신 경비가 더 옵니다. 그 자리를 벗어나세요."
 msgstr "Mit dem Schalter unten bleibt es dunkel. Dafür kommen mehr Wachen. Nichts wie weg da."
+
+#: night/VeilAim.gd:215
+msgid "조용히"
+msgstr "Lautlos"
 
 #. 설정의 접근성 탭
 #: settings/SettingsAccessTab.gd:23
@@ -7106,32 +7110,32 @@ msgid "문은 제가 열겠습니다. 열리는 동안 주변을 경계해 주�
 msgstr "Ich öffne die Tür. Sichern Sie die Umgebung, während sie aufgeht."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:718
+#: stage/StageNight.gd:721
 msgid "방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다."
 msgstr "Die Weste stoppt Kugeln von vorn. Von hinten genügt ein Schuss."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:887
-msgid "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
-msgstr "Die Wache kehrt Ihnen den Rücken zu. Aus nächster Nähe hört den Schuss niemand."
+#: stage/StageNight.gd:890
+msgid "경비가 등을 돌리고 있습니다. '조용히'가 뜰 때까지 다가가서 쏘십시오."
+msgstr "Die Wache kehrt Ihnen den Rücken zu. Gehen Sie heran, bis „Lautlos“ erscheint, und schießen Sie."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1029
+#: stage/StageNight.gd:1032
 msgid "경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오."
 msgstr "Die Wache hat ein Geräusch gehört und kommt prüfen. Räumen Sie die Stelle."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1032
+#: stage/StageNight.gd:1035
 msgid "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Schießen Sie auf den Bildschirm, wird es dunkel. Allerdings klirrt es dabei."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1034
+#: stage/StageNight.gd:1037
 msgid "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다."
 msgstr "Schießen Sie auf die Lampe, wird es dunkel. Allerdings klirrt es dabei."
 
 #. 불 꺼진 방에서 VEIL이 요원에게 하는 짧은 무전. 경비는 어둠 속에서 청록 윤곽으로 보인다. 싸움 중에 나오므로 짧게
-#: stage/StageNight.gd:1036
+#: stage/StageNight.gd:1039
 msgid "발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오."
 msgstr "Ich höre Schritte, kann aber nichts sehen. Leuchten Sie mit der Taschenlampe hin."
 
