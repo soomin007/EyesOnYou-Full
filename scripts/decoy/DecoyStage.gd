@@ -144,7 +144,7 @@ func _exit_tree() -> void:
 # 체력과 VEIL 의 얼굴만 남긴다. 경험치와 점수와 스테이지 번호는 이 방에 없다.
 func _trim_hud() -> void:
 	var h: StageHud = host.hud
-	for c: Control in [h.xp_bar.get_parent(), (h.slots["fire_boost"] as Control).get_parent(), h.stage_label.get_parent(), h.score_label, h.trust_mark]:
+	for c: Control in [h.xp_bar.get_parent(), (h.slots["fire_boost"] as Control).get_parent(), h.score_label.get_parent(), h.trust_mark]:
 		c.visible = false
 	for c in h.hp_hearts.get_parent().get_children():
 		(c as Control).visible = c == h.hp_hearts

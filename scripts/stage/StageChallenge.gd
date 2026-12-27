@@ -83,7 +83,7 @@ func _build_challenge_gate() -> void:
 	challenge_curtain.add_child(name_box)
 	var name_col: VBoxContainer = UiKit.column(8)
 	name_box.add_child(name_col)
-	var sign_l: Label = UiKit.label("통신 불가 구역", UiKit.DISPLAY, Color(0.86, 0.36, 0.36), 2)
+	var sign_l: Label = UiKit.label("통신 불가 구역", UiKit.LOUD, Color(0.86, 0.36, 0.36), UiKit.OLD)
 	sign_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_col.add_child(sign_l)
 	# 문. 강판에 붉은 사선 띠, 그 옆에 경고판.
@@ -192,7 +192,7 @@ func _show_challenge_briefing_banner() -> void:
 	panel.add_child(v)
 	# 제목은 지금부터 할 일이고, 붙은 조건은 그 밑에 작게 둔다.
 	var parts: PackedStringArray = (Loc.t("%d초 안에 출구로 나가기 / 맞으면 -%d초") % [int(ceil(challenge_time_remaining)), int(CHALLENGE_HIT_PENALTY)]).split(" / ")
-	for l in [UiKit.label("블랙아웃 런", UiKit.HEAD, UiKit.DANGER, 1), UiKit.label(parts[0], UiKit.HEAD, UiKit.TEXT, 1), UiKit.label(parts[1], UiKit.BODY, UiKit.TEXT)]:
+	for l in [UiKit.label("블랙아웃 런", UiKit.SAID, UiKit.DANGER, UiKit.SAY), UiKit.label(parts[0], UiKit.SAID, UiKit.TEXT, UiKit.SAY), UiKit.label(parts[1], UiKit.SAID, UiKit.SOFT, UiKit.SAY)]:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	panel.modulate.a = 0.0

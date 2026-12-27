@@ -92,14 +92,15 @@ func _layout() -> void:
 	_page.add_child(v)
 	var top: VBoxContainer = UiKit.column(UiKit.S2 if not tight else 0)
 	v.add_child(top)
-	top.add_child(UiKit.label("MISSION FAILED", UiKit.DISPLAY, UiKit.DANGER, 1))
+	var fs0: int = UiKit.SAID if not tight else UiKit.BODY
+	top.add_child(UiKit.label("MISSION FAILED", UiKit.LOUD if not tight else UiKit.SIGN, UiKit.DANGER, UiKit.SAY))
 	# 무엇에 쓰러졌는지. 다음에 무엇을 다르게 할지는 여기에서 시작된다. 까닭을 모르면 적지 않는다.
 	if GameState.core_lost:
-		top.add_child(UiKit.label("지키던 코어가 부서짐", UiKit.BODY if not tight else UiKit.read_size(tight), UiKit.TEXT, 1))
+		top.add_child(UiKit.label("지키던 코어가 부서짐", fs0, UiKit.TEXT, UiKit.SAY))
 	elif GameState.hurt_by != "":
 		var why: HBoxContainer = UiKit.row(UiKit.S3)
-		why.add_child(UiKit.label("사망 원인", UiKit.BODY if not tight else UiKit.read_size(tight), UiKit.SOFT))
-		why.add_child(UiKit.label(GameState.hurt_by, UiKit.BODY if not tight else UiKit.read_size(tight), UiKit.TEXT, 1))
+		why.add_child(UiKit.label("사망 원인", fs0, UiKit.SOFT, UiKit.SAY))
+		why.add_child(UiKit.label(GameState.hurt_by, fs0, UiKit.TEXT, UiKit.SAY))
 		top.add_child(why)
 	var say: HBoxContainer = UiKit.row(UiKit.S4)
 	var pane: VisorPane = null      # 이름은 창의 윗선에 걸친다
@@ -137,14 +138,14 @@ func _layout() -> void:
 	if resume_text != "" and UiKit.steel():
 		# 판에 얹으면 누르는 것처럼 보인다. 글만 굵게 적고, 누를 것은 아래의 글쇠와 단추뿐이다.
 		tail.add_theme_constant_override("separation", UiKit.S2)
-		tail.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
+		tail.add_child(UiKit.label(resume_text, fs0, UiKit.TEXT, UiKit.SAY))
 	elif resume_text != "":
 		var box: PanelContainer = UiKit.panel(16.0, 7.0, 1.0)
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		box.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
 		tail.add_child(box)
 	# 스테이지 번호는 적지 않는다. current_stage 는 이미 되감긴 값이고, 다시 서는 곳은 바로 위 칸이 말한다.
-	tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, UiKit.read_size(tight), UiKit.SOFT))
+	tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, fs0, UiKit.SOFT, UiKit.SAY))
 	if UiKit.steel():
 		tail.add_child(UiKit.gap(2.0 if not tight else 0.0))
 	_title_btn = null

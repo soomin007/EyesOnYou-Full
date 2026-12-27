@@ -149,8 +149,8 @@ func _build_mid_gate_zone(zone: Array) -> void:
 	holder.add_child(plate)
 	var row: HBoxContainer = UiKit.row(12)
 	plate.add_child(row)
-	row.add_child(UiKit.label("노란 선 안", UiKit.BODY, Color(1.0, 0.82, 0.44), 1))
-	_mid_gate_zone_label = UiKit.label("", UiKit.BODY, UiKit.TEXT)
+	row.add_child(UiKit.label("노란 선 안", UiKit.SAID, Color(1.0, 0.82, 0.44), UiKit.SAY))
+	_mid_gate_zone_label = UiKit.label("", UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 	_mid_gate_zone_label.visible = false
 	row.add_child(_mid_gate_zone_label)
 

@@ -368,8 +368,8 @@ func _flow(room: String) -> void:
 	await _frames(150)                           # 첫 말을 읽을 시간. 읽기 전에 쓰러지면 듣지 않은 것으로 친다
 	await _shoot("enter")
 	var hud: StageHud = (get_tree().current_scene as Stage).hud
-	_expect("체력과 경험치와 점수와 스테이지가 다 보인다", hud.xp_bar.is_visible_in_tree() and hud.score_label.is_visible_in_tree()
-		and hud.stage_label.is_visible_in_tree() and hud.hp_hearts.is_visible_in_tree())
+	_expect("체력과 경험치와 점수와 방의 이름이 다 보인다", hud.xp_bar.is_visible_in_tree() and hud.score_label.is_visible_in_tree()
+		and hud.map_label.is_visible_in_tree() and hud.hp_hearts.is_visible_in_tree())
 	await _key(KEY_ESCAPE)
 	_expect("멈춤 메뉴가 열린다", await _wait_for(func() -> bool: return get_tree().paused, 60))
 	await _frames(20)

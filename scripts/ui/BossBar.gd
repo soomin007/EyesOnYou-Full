@@ -23,7 +23,7 @@ static func of(who: String, tone: Color, col: Color, marks: Array = []) -> BossB
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var r: HBoxContainer = UiKit.row(12)
 	b.add_child(r)
-	r.add_child(UiKit.label(who, UiKit.NOTE, tone, 1))
+	r.add_child(UiKit.label(who, UiKit.SAID, tone, UiKit.SAY))
 	var track := ColorRect.new()
 	track.color = Color(UiKit.SOFT.r, UiKit.SOFT.g, UiKit.SOFT.b, 0.24)
 	track.custom_minimum_size = Vector2(W, H)

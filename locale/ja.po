@@ -381,62 +381,62 @@ msgid "불길"
 msgstr "炎"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:159
+#: Briefing.gd:162
 msgid "목표: 핵심 데이터"
 msgstr "目標：コアデータ"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:290
+#: Briefing.gd:293
 msgid "SPACE : 계속"
 msgstr "SPACE : 次へ"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:290 StoryDialogue.gd:143
+#: Briefing.gd:293 StoryDialogue.gd:143
 msgid "SPACE : 다음   ESC : 건너뛰기"
 msgstr "SPACE : 次​へ   ESC : ス​キッ​プ"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:290
+#: Briefing.gd:293
 msgid "A : 계속"
 msgstr "A : 次へ"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:297
+#: Briefing.gd:300
 msgid "이전 작전 기록에서 남은 구간 검출. 해당 지점부터 재개."
 msgstr "過去の​作戦記録に、​残存区間を​検出。​該当地点から​再開。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:298
+#: Briefing.gd:301
 msgid "기록에는 여기까지 온 걸로 돼 있습니다. 제가 쓴 기록인데, 저는 기억이 없습니다. 일단 이어서 가시죠."
 msgstr "記録では、​もうここまで​来たことになっています。​私が​書いた​記録ですが、​覚えがありません。​ひとまず、​続きから​進みましょう。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:300
+#: Briefing.gd:303
 msgid "지난 기록을 뒤졌네요. 저도 자주 그랬어요."
 msgstr "昔の​記録を​探ったんですね。​私もよくそうしました。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:311
+#: Briefing.gd:314
 msgid "그 애는 기억을 못 해요. 저는 다 기억하는데."
 msgstr "あの​子は​覚えていられないんです。​私は​全部覚えているのに。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:326
+#: Briefing.gd:329
 msgid "지난번에는 드라이브를 가지고 나갔죠. 바깥은 어땠어요?"
 msgstr "この​前は​ドライブを​持って​出ましたね。​外はどうでした？"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:327
+#: Briefing.gd:330
 msgid "지난번에는 드라이브를 태웠죠. 이번에도 그럴 거예요?"
 msgstr "この​前は​ドライブを​燃やしましたね。​今回もそうするんですか？"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:328
+#: Briefing.gd:331
 msgid "지난번에는 드라이브를 숨겼죠. 어디 숨겼는지 저는 알아요."
 msgstr "この​前は​ドライブを​隠しましたね。​どこに​隠したか、​私は​知っていますよ。"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:329
+#: Briefing.gd:332
 msgid "지난번에는 드라이브를 두고 갔죠. 이번에도 그래 주면 좋겠어요."
 msgstr "この​前は​ドライブを​置いていきましたね。​今回もそうしてくれると​嬉しいです。"
 
@@ -5646,10 +5646,6 @@ msgstr "知っていたのに、​知らないふりをしました。​すみ
 msgid "제가 정한 건지, 그렇게 만들어진 건지는 저도 모르겠습니다."
 msgstr "自分で​決めたのか、​そう​作られたのか、​私にも​分かりません。"
 
-#: stage/StageHud.gd:100 ui/PausePage.gd:117
-msgid "고위험"
-msgstr "ハイリスク"
-
 #: stage/StageMidGate.gd:152
 msgid "노란 선 안"
 msgstr "黄色い​線の​内側"
@@ -5799,8 +5795,8 @@ msgstr ""
 "...先へ​進みましょう、​エージェント。"
 
 #: stage/StageTerrain.gd:400
-msgid "파란 띠가 있는 칸에는 숨을 수 있습니다. 아래 키를 누르고 계세요."
-msgstr "青い​帯の​区画には​隠れられます。​下キーを​押し​続けて​ください。"
+msgid "파란 띠가 있는 칸에는 숨을 수 있습니다. 아래 버튼을 누르고 계세요."
+msgstr "青い​帯の​区画には​隠れられます。​下ボタンを​押し​続けて​ください。"
 
 #. 스테이지 도중 VEIL의 한마디
 #: stage/StageVeilBeats.gd:32
@@ -5860,6 +5856,10 @@ msgstr "あの​狙撃兵は​下からは​倒せません。​線だけ​
 #: ui/PausePage.gd:82
 msgid "손전등, 길게 누르면 폭발물"
 msgstr "ライト、​長押しで​爆薬"
+
+#: ui/PausePage.gd:117
+msgid "고위험"
+msgstr "ハイリスク"
 
 #: ui/PlaceCard.gd:111
 msgid "위험"

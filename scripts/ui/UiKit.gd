@@ -55,10 +55,12 @@ const FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
 
 # 말하는 글씨. 굵기 자리에 넣는다: UiKit.label(말, UiKit.SAID, 색, UiKit.SAY)
 # VEIL 의 얼굴은 털실로 짠 두건이라 말도 점을 하나씩 찍은 글씨로 나온다. 옛 VEIL 과 시설의 안내판은 더 낡은 기계의 점 글씨다.
-# 글씨가 목소리 노릇을 한다. 메뉴와 숫자, 글쇠 안내, 도움말에는 쓰지 않는다(docs/design/ui_text.md).
+# 게임 속에 뜨는 제목과 이름과 점수도 이 글씨로 적는다. 첫 화면과 메뉴와 설정, 글쇠 안내, 길게 읽는 설명에는 쓰지 않는다(docs/design/ui_text.md).
 const SAY: int = 10
 const OLD: int = 11
 const SAID: int = 24       # 점 하나가 화면의 두 점이 되어 또렷하다. 좁은 화면에서만 BODY 로 낮춘다
+const SIGN: int = 36       # 점 글씨로 적는 제목. 점 글씨의 크기는 12의 배수라야 점이 고르다
+const LOUD: int = 48       # 점 글씨로 화면에 한 줄
 
 static var _fonts: Dictionary = {}
 
@@ -140,6 +142,10 @@ static func fit(box: Control, width: float, least: int = 11) -> void:
 		push_error("[UiKit] fit 을 화면에 붙이기 전에 불렀다")
 		return
 	var said: Array = [box] if box is Label else box.find_children("*", "Label", true, false)
+	if box.get_combined_minimum_size().x > width:        # 점 글씨는 조금씩 줄이면 점이 뭉개진다. 넘치면 보통 글씨로 바꾸고 나서 줄인다
+		for l in said:
+			if (l as Label).get_theme_font("font") in [Loc.voice(false), Loc.voice(true)]:
+				(l as Label).add_theme_font_override("font", font(1))
 	for turn in 12:
 		if box.get_combined_minimum_size().x <= width:
 			return

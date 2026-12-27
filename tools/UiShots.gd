@@ -1052,7 +1052,7 @@ func _job(id: String) -> void:
 			GameState.rec_count = 5
 			GameState.followed_count = 3
 			var picks: Array = []
-			var advice: Dictionary = {"line": "자폭병은 붙기 전에 잡아야 합니다. 화력부터 올려 두십시오.", "family": "", "skill_id": "fire_boost"}
+			var advice: Dictionary = {"line": "자폭병이 있습니다. 가까이 오기 전에 잡으려면 공격 쪽입니다.", "family": "", "skill_id": "fire_boost"}
 			match id:
 				"levelup_first":
 					advice = {}
@@ -1429,9 +1429,9 @@ func _job(id: String) -> void:
 			GameState.rival_kills = 1
 			var dlg := StoryDialogue.new()
 			var lines: Array = {
-				"talk_veil": [{"who": "veil", "text": "최대 체력 한 칸이 잠겼습니다. 자물쇠가 걸린 보라색 하트입니다.\n회복으로는 안 풀립니다. 잠근 쪽을 찾아야 합니다."}, {"who": "veil", "text": "한 칸 더 잠겼습니다. 지금 보이는 하트가 전부입니다."}],
-				"talk_rival": [{"who": "rival", "text": "체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요."}, {"who": "rival", "text": "한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠."}],
-				"talk_long": [{"who": "veil", "text": "포탑을 돌리는 건 발판 위의 제어 코어 두 개입니다.\n하나를 부수면 그쪽 포탑이 멎습니다.\n포탄이 코어 옆 발판에 떨어지니 오래 서 있지 마십시오."}],
+				"talk_veil": [{"who": "veil", "text": "하트 하나에 보라색 자물쇠가 걸렸습니다.\n회복해도 안 풀립니다. 잠근 쪽을 찾아야 할 것 같습니다."}, {"who": "veil", "text": "하나 더 잠겼습니다. 이제 남은 하트로 버티셔야 합니다."}],
+				"talk_rival": [{"who": "rival", "text": "하트 하나는 제가 잠가 둘게요. 요원은 늘 몇 개씩 남겼잖아요."}, {"who": "rival", "text": "하나 더 가져갈게요. 여기는 제 구역이니까요."}],
+				"talk_long": [{"who": "veil", "text": "하트 하나에 보라색 자물쇠가 걸렸습니다.\n회복해도 안 풀립니다. 잠근 쪽을 찾아야 할 것 같습니다."}],
 			}[id]
 			dlg.open(lines)
 			s.add_child(dlg)
@@ -1684,7 +1684,7 @@ func _job(id: String) -> void:
 			s.call("_show_clear_banner", [
 				{"text": "한 번도 맞지 않음  +150", "perf": true},
 				{"text": "경비 모두 처치  +150", "perf": true},
-			], "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다.")
+			], "한 대도 안 맞으셨습니다. 정말 잘하시네요.")
 			await _frames(55)
 			await _save(id)
 			await _clean(s)
@@ -1777,7 +1777,7 @@ func _job(id: String) -> void:
 				p.reset_physics_interpolation()
 			await _frames(40)
 			s.call("_purge_subtitles")
-			s.call("_show_veil_subtitle", "탐조등에 걸리면 경비가 붙습니다. 빛이 오면 발판 아래로 숨으십시오.", 6.0)
+			s.call("_show_veil_subtitle", "몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", 6.0)
 			await _frames(70)
 			await _save(id)
 			await _clean(s)
@@ -1786,12 +1786,12 @@ func _job(id: String) -> void:
 			await _frames(30)
 			_protect()
 			s.call("_purge_subtitles")
-			s.call("_show_veil_subtitle", "외곽 경비는 안쪽보다 허술합니다. 총과 대시는 여기서 손에 익혀 두십시오.", 6.0)
+			s.call("_show_veil_subtitle", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.", 6.0)
 			await _frames(70)
 			if id == "subs_rival":
-				(s.get("subtitles") as Object).call("_show_rival_subtitle", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", 6.0)
+				(s.get("subtitles") as Object).call("_show_rival_subtitle", "하나 더 가져갈게요. 여기는 제 구역이니까요.", 6.0)
 			else:
-				s.call("_show_veil_subtitle", "적이 이 구멍 위로 오면 제가 증기를 뿜겠습니다. 이쪽으로 끌어오십시오.", 6.0)
+				s.call("_show_veil_subtitle", "파란 띠가 있는 칸에는 숨을 수 있습니다. 아래 버튼을 누르고 계세요.", 6.0)
 			await _frames(90)
 			await _save(id)
 			await _clean(s)
@@ -1805,7 +1805,7 @@ func _job(id: String) -> void:
 			await _frames(60)
 			match id:
 				"alert": s.call("_show_boss_alert", "미등록 인원 1명 감지. 출입 권한 없음.", Color(1.0, 0.45, 0.40), 3.2, "SENTINEL")
-				"alert_long": s.call("_show_boss_alert", "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오.", Color(0.95, 0.55, 0.55), 4.0)
+				"alert_long": s.call("_show_boss_alert", "몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", Color(0.95, 0.55, 0.55), 4.0)
 				"wave": (s.get("subtitles") as Object).call("_show_wave_banner", "WAVE 2")
 				"destruct": boss.call("_on_boss_self_destruct_started")
 			await _frames(45)

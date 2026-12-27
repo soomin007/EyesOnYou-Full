@@ -73,7 +73,7 @@ func _layout() -> void:
 	var head: VBoxContainer = UiKit.column(UiKit.S2 if not tight else UiKit.S1)
 	head.position = Vector2(28.0 if not tight else 18.0, 16.0 if not tight else 8.0)
 	_page.add_child(head)
-	head.add_child(UiKit.label("스킬 트리", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
+	head.add_child(UiKit.label("스킬 트리", UiKit.SIGN if not tight else UiKit.SAID, UiKit.TEXT, UiKit.SAY))
 	var legend: HBoxContainer = UiKit.row(UiKit.S5 - 4)
 	for e in [["own", "익힘"], ["next", "고를 수 있음"], ["lock", "잠김"]]:
 		var r: HBoxContainer = UiKit.row(7)
@@ -382,7 +382,7 @@ func _show_line_desc(sid: String) -> void:
 	var name1: String = str(base.get("name", sid)) if not base.is_empty() else str(SkillTreeData.find_tier(sid, 1).get("name", sid))
 	var top: HBoxContainer = UiKit.row(UiKit.S3)
 	_detail.add_child(top)
-	top.add_child(UiKit.label(name1 if not base.is_empty() else Loc.t("%s 계열") % Loc.t(name1), UiKit.HEAD if wide else UiKit.BODY, hue, 1))
+	top.add_child(UiKit.label(name1 if not base.is_empty() else Loc.t("%s 계열") % Loc.t(name1), UiKit.SAID if wide else UiKit.BODY, hue, UiKit.SAY))
 	var note: Label = UiKit.label("기본 스킬" if not base.is_empty() else Loc.t("(%d / 3단계)") % owned, fs, UiKit.SOFT)
 	note.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER

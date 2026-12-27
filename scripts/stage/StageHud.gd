@@ -9,6 +9,7 @@ extends StageModule
 
 const EDGE_GAP: float = 16.0          # 화면 끝에서 판까지
 const FACE: float = 68.0              # VEIL 의 얼굴이 앉은 창의 한 변
+const NAME_MAX: float = 236.0         # 방의 이름을 점 글씨로 적는 한도
 const CINEMA_TOP: float = 78.0        # 컷씬의 검은 띠(64px) 아래
 
 var canvas: CanvasLayer
@@ -17,8 +18,7 @@ var _corners: Array[Control] = []        # 구석의 칸들. 화면 끝 표시�
 var hp_hearts: HeartRow = null
 var xp_bar: XpBar
 var level_label: Label
-var stage_label: Label
-var risk_label: Label
+var risk_mark: UiMark
 var map_label: Label
 var score_label: Label
 var trust_mark: UiMark
@@ -65,7 +65,7 @@ func _build_vitals() -> void:
 	xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	grow_row.add_child(xp_bar)
-	level_label = UiKit.label("", UiKit.NOTE, UiKit.TEXT, 1)
+	level_label = UiKit.label("", UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 	grow_row.add_child(level_label)
 	# 고리의 색은 그 동작이 게임에서 내는 색이다(탄은 노랑, 대시는 하늘색, 폭발은 주황).
 	var r := UiKit.row(6)
@@ -90,19 +90,18 @@ func _build_place() -> void:
 	var v := UiKit.column(1)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
-	map_label = UiKit.label("", UiKit.BODY, UiKit.TEXT, 1)
+	map_label = UiKit.label("", UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 	map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(map_label)
-	var r := UiKit.row(8)
+	# 몇 번째 스테이지인지는 적지 않는다. 방에 들어오기 전의 지도와 일시정지 화면에 있다.
+	var r := UiKit.row(12)
 	r.alignment = BoxContainer.ALIGNMENT_END
 	v.add_child(r)
-	risk_label = UiKit.label("고위험", UiKit.NOTE, UiKit.RISK[3], 1)
-	r.add_child(risk_label)
-	stage_label = UiKit.label("", UiKit.NOTE, UiKit.TEXT)
-	r.add_child(stage_label)
-	score_label = UiKit.label("", UiKit.NOTE, UiKit.TEXT)
-	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	v.add_child(score_label)
+	risk_mark = UiMark.gauge("risk", 3, 3, 14.0, UiKit.RISK[3])      # 지도에서 본 위험 표시
+	risk_mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(risk_mark)
+	score_label = UiKit.label("", UiKit.SAID, UiKit.SOFT, UiKit.SAY)
+	r.add_child(score_label)
 	# VEIL 의 얼굴과 장치 다섯의 눈금
 	var w := UiKit.column(3)
 	h.add_child(w)
@@ -187,14 +186,20 @@ func _refresh_hud() -> void:
 	level_label.text = "LV %d" % GameState.player_level
 	xp_bar.aim(float(GameState.player_xp) / maxf(1.0, float(GameState.xp_to_next())))
 	score_label.text = "SCORE %d" % GameState.score
-	risk_label.visible = GameState.is_high_risk()
-	# 표시용 총계, 막1~3 동안 막4/5 확장을 숨긴다(노드맵 반전 공개와 동일 소스).
-	stage_label.text = "STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()]
-	map_label.text = route_name()
-	map_label.visible = map_label.text != ""
+	risk_mark.visible = GameState.is_high_risk()
+	_name_room(route_name())
 	trust_mark.mark(GameState.device_marks())
 	trust_mark.modulate.a = 0.0 if GameState.held.is_empty() else 1.0      # 하나도 정하지 않은 눈금은 무엇인지 알 길이 없다. 처음 맡기거나 끊는 순간에 나타난다
 	_refresh_slots()
+
+# 이름이 긴 말에서는 보통 글씨로 적는다. 점 글씨로는 화면의 귀퉁이를 너무 많이 차지한다.
+func _name_room(body: String) -> void:
+	if map_label.text == body and body != "":
+		return
+	map_label.text = body
+	map_label.visible = body != ""
+	var long_: bool = UiKit.text_width(Loc.t(body), UiKit.SAID, UiKit.SAY) > NAME_MAX
+	UiKit.style(map_label, UiKit.BODY if long_ else UiKit.SAID, UiKit.TEXT, 1 if long_ else UiKit.SAY)
 
 # 지금 방의 이름. 튜토리얼이나 연습장처럼 경로가 없으면 빈 글이다. 매 프레임 불리므로 방이 바뀔 때만 목록에서 찾는다.
 static var _named: PackedStringArray = PackedStringArray(["", ""])   # 마지막으로 찾은 경로와 그 이름

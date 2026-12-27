@@ -20,11 +20,11 @@ static func of(lines: Array, veil_line: String, total: int) -> ClearBoard:
 		var parts: PackedStringArray = _split(Loc.t(str((ln as Dictionary).get("text", ""))))
 		var r: HBoxContainer = UiKit.row(UiKit.S5)
 		r.custom_minimum_size.x = WIDE
-		var l: Label = UiKit.label(parts[0], UiKit.HEAD, UiKit.TEXT, 1)
+		var l: Label = UiKit.label(parts[0], UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
 		if parts.size() > 1:
-			var v: Label = UiKit.label(parts[1], UiKit.HEAD if perf else UiKit.BODY, GOLD if perf else UiKit.SOFT, 1 if perf else 0)
+			var v: Label = UiKit.label(parts[1], UiKit.SAID, GOLD if perf else UiKit.SOFT, UiKit.SAY)
 			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			r.add_child(v)
 			if perf:
@@ -35,12 +35,12 @@ static func of(lines: Array, veil_line: String, total: int) -> ClearBoard:
 	if gained > 0:
 		b.add_child(UiKit.divider())
 		var sum: HBoxContainer = UiKit.row(UiKit.S5)
-		var name_l: Label = UiKit.label("SCORE", UiKit.HEAD, UiKit.SOFT)
+		var name_l: Label = UiKit.label("SCORE", UiKit.SAID, UiKit.SOFT, UiKit.SAY)
 		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sum.add_child(name_l)
-		var num: Label = UiKit.label(str(total - gained), UiKit.DISPLAY, UiKit.TEXT, 2)
-		num.add_theme_font_override("font", UiKit.digits(2))
+		var num: Label = UiKit.label(str(total - gained), UiKit.LOUD, UiKit.TEXT, UiKit.SAY)
+		num.add_theme_font_override("font", UiKit.digits(UiKit.SAY))
 		sum.add_child(num)
 		b.add_child(sum)
 		UiKit.enter(sum, at, 0.0, 0.18)

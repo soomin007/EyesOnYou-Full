@@ -122,13 +122,13 @@ func _layout() -> void:
 
 	var head: VBoxContainer = UiKit.column(UiKit.S1)
 	head.position = Vector2(m, 44.0 if not tight else 20.0)
-	head.add_child(UiKit.label("MISSION COMPLETE", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.SOFT if quiet else UiKit.TEXT, 1))
+	head.add_child(UiKit.label("MISSION COMPLETE", UiKit.LOUD if not tight else UiKit.SAID, UiKit.SOFT if quiet else UiKit.TEXT, UiKit.SAY))
 	var named: HBoxContainer = UiKit.row(UiKit.S5)
 	head.add_child(named)
-	named.add_child(UiKit.label(Loc.t("결말  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT))
+	named.add_child(UiKit.label(Loc.t("결말  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY))
 	# 처음 본 결말에서는 몇 개 가운데 하나인지 알리지 않는다. 그 사람에게는 그것이 진짜 결말이다. 둘째부터 센다(docs/design/new_spine.md 8절).
 	if GameState.endings_seen.size() > 1 and not GameState.debug_preview_run:
-		var nth: Label = UiKit.label("%d / %d" % [GameState.endings_seen.size(), EndingBook.ORDER.size()], UiKit.BODY if not tight else UiKit.NOTE, UiKit.SOFT)
+		var nth: Label = UiKit.label("%d / %d" % [GameState.endings_seen.size(), EndingBook.ORDER.size()], UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY)
 		nth.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		named.add_child(nth)
 	_page.add_child(head)

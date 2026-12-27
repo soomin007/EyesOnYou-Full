@@ -46,7 +46,7 @@ func _build_hidden_archive() -> void:
 	_hint.add_theme_stylebox_override("panel", UiKit.shade(16.0, 7.0))
 	_hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.add_child(UiKit.label("켜진 단말기에 다가가세요", UiKit.BODY, UiKit.TEXT))
+	_hint.add_child(UiKit.label("켜진 단말기에 다가가세요", UiKit.SAID, UiKit.TEXT, UiKit.SAY))
 	host.hud.strip.add_child(_hint)
 	UiKit.enter(_hint, 1.0, 0.0, 0.6)
 

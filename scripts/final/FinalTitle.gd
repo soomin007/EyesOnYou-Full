@@ -72,7 +72,7 @@ func _wiped() -> float:
 func _set_type(s: FinalStage) -> void:
 	var mid: Vector2 = s.host.get_viewport().get_visible_rect().size * 0.5
 	_mid = mid
-	var probe: Label = UiKit.label("STAGE CLEAR", UiKit.DISPLAY, UiKit.TEXT, 2)
+	var probe: Label = UiKit.label("STAGE CLEAR", UiKit.LOUD, UiKit.TEXT, UiKit.SAY)
 	add_child(probe)
 	var font: Font = probe.get_theme_font("font")
 	var px: int = probe.get_theme_font_size("font_size")
@@ -83,7 +83,7 @@ func _set_type(s: FinalStage) -> void:
 	for i in text.length():
 		if text[i] == " ":
 			continue
-		var one: Label = UiKit.label(text[i], UiKit.DISPLAY, UiKit.TEXT, 2)
+		var one: Label = UiKit.label(text[i], UiKit.LOUD, UiKit.TEXT, UiKit.SAY)
 		var x: float = font.get_string_size(text.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1.0, px).x
 		one.position = Vector2(mid.x - wide * 0.5 + x, mid.y - tall * 0.5)
 		one.modulate.a = 0.0

@@ -82,7 +82,7 @@ func _build_page() -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_page)
 	# 표시용 총계. 막1~3 동안 막4/5 확장을 숨긴다(노드맵 반전 공개와 동일 소스).
-	stage_label = UiKit.label("STAGE %d / %d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.DISPLAY, UiKit.TEXT, 1)
+	stage_label = UiKit.label("STAGE %d / %d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.SIGN, UiKit.TEXT, UiKit.SAY)
 	_page.add_child(stage_label)
 	_plate = UiKit.screen(24.0, 20.0)
 	_page.add_child(_plate)
@@ -125,6 +125,10 @@ func _build_tip() -> void:
 
 func _seat_tip(x: float, tight: bool) -> void:
 	var cap: Label = _tip.get_child(0)
+	# 점 글씨로 한 줄에 들어갈 때만 점 글씨로 적는다. 말이 긴 언어에서 두 줄이 되면 위의 글쇠 안내를 덮는다.
+	var dots: bool = not tight and UiKit.text_width(_tip_body.text, UiKit.SAID, UiKit.SAY) < size.x - x * 2.0 - 70.0
+	UiKit.style(cap, UiKit.SAID if dots else UiKit.BODY, UiKit.TEXT, UiKit.SAY if dots else 1)
+	UiKit.style(_tip_body, UiKit.SAID if dots else UiKit.BODY, UiKit.SOFT, UiKit.SAY if dots else 0)
 	cap.reset_size()
 	_tip_body.position.x = cap.size.x + UiKit.S4
 	_tip_body.custom_minimum_size.x = size.x - x * 2.0 - _tip_body.position.x
@@ -155,7 +159,7 @@ func _build_target() -> void:
 	if UiKit.steel():
 		box.size = box.custom_minimum_size
 		box.add_child(UiKit.key_window(box))
-	var l: Label = UiKit.label("목표: 핵심 데이터", UiKit.BODY, UiKit.TEXT, 1)
+	var l: Label = UiKit.label("목표: 핵심 데이터", UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	_page.add_child(_target)
@@ -174,7 +178,7 @@ func _layout() -> void:
 	var tight: bool = _tight()
 	var x: float = 64.0 if not tight else 34.0
 	var w: float = 640.0 if not tight else 500.0
-	UiKit.style(stage_label, UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
+	UiKit.style(stage_label, UiKit.SIGN if not tight else UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 	stage_label.reset_size()
 	stage_label.position = Vector2(x, 44.0 if not tight else 22.0)
 	var top: float = 176.0 if not tight else 84.0
@@ -262,8 +266,8 @@ func _build_act_card(act_idx: int, act_name: String) -> Control:
 	r.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	r.offset_left = 64.0 if not _tight() else 34.0
 	r.offset_bottom = -52.0 if not _tight() else -30.0
-	r.add_child(UiKit.ground(UiKit.label("ACT " + roman, UiKit.DISPLAY, UiKit.TEXT, 2), 8, 0.6))
-	r.add_child(UiKit.ground(UiKit.label(act_name, UiKit.DISPLAY, UiKit.TEXT, 0), 8, 0.6))
+	r.add_child(UiKit.ground(UiKit.label("ACT " + roman, UiKit.LOUD, UiKit.TEXT, UiKit.SAY), 8, 0.6))
+	r.add_child(UiKit.ground(UiKit.label(act_name, UiKit.LOUD, UiKit.TEXT, UiKit.SAY), 8, 0.6))
 	return r
 
 func _finish_card() -> void:

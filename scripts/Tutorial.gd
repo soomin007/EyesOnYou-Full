@@ -250,7 +250,7 @@ func _build_hud() -> void:
 	p.position = Vector2(16.0, 16.0)
 	var v: VBoxContainer = UiKit.column(4)
 	p.add_child(v)
-	hud_label = UiKit.label("", UiKit.HEAD, UiKit.TEXT, 1)
+	hud_label = UiKit.label("", UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 	v.add_child(hud_label)
 	var r: HBoxContainer = UiKit.row(10)
 	v.add_child(r)

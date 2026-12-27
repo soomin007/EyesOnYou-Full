@@ -41,7 +41,7 @@ func open_room() -> bool:
 		for c: Dictionary in sight.veil_calls_threat.get_connections():
 			sight.veil_calls_threat.disconnect(c["callable"])
 	# 점수와 스테이지 번호와 신뢰는 이 판에 없다.
-	for c: Control in [host.hud.stage_label.get_parent(), host.hud.score_label, host.hud.trust_mark]:
+	for c: Control in [host.hud.score_label.get_parent(), host.hud.trust_mark]:
 		c.visible = false
 	_dawn()
 	return true

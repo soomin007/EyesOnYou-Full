@@ -35,7 +35,7 @@ func _spawn_shiny_orb(pos: Vector2) -> void:
 	_put_orb(EXP_ORB, pos, GOLD, 19.5).set("value", SHINY_ORB_VALUE)   # 일반 1, 황금 5. 끌려오는 거리와 줍는 법은 같다
 
 func _show_shiny_toast(pos: Vector2) -> void:
-	var lbl: Label = UiKit.ground(UiKit.label(Loc.t("경험치 %d배") % SHINY_ORB_VALUE, UiKit.BODY, Color(1.0, 0.85, 0.35), 1), 6, 0.86)
+	var lbl: Label = UiKit.ground(UiKit.label(Loc.t("경험치 %d배") % SHINY_ORB_VALUE, UiKit.SAID, Color(1.0, 0.85, 0.35), UiKit.SAY), 6, 0.86)
 	lbl.z_index = 40
 	host.add_child(lbl)
 	lbl.global_position = pos + Vector2(-lbl.get_combined_minimum_size().x * 0.5, -44.0)

@@ -83,8 +83,8 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 
 	var head: HBoxContainer = UiKit.row(UiKit.S4)
 	v.add_child(head)
-	head.add_child(UiKit.label("LEVEL UP", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
-	var sub: Label = UiKit.label("보상을 받으세요" if overflow_mode else "스킬을 고르세요", UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT, 1)
+	head.add_child(UiKit.label("LEVEL UP", UiKit.SIGN if not tight else UiKit.SAID, UiKit.TEXT, UiKit.SAY))
+	var sub: Label = UiKit.label("보상을 받으세요" if overflow_mode else "스킬을 고르세요", UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_END
 	sub.custom_minimum_size.y = 37.0 if not tight else 25.0
 	head.add_child(sub)
@@ -239,7 +239,7 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	b.add_child(v)
 	var top: HBoxContainer = UiKit.row(UiKit.S3)
 	v.add_child(top)
-	top.add_child(UiKit.label(str(skill.get("name", "")), UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
+	top.add_child(UiKit.label(str(skill.get("name", "")), UiKit.SAID if not tight else UiKit.BODY, UiKit.TEXT, UiKit.SAY))
 	if family != "":
 		var fam: Label = UiKit.label(family, UiKit.read_size(tight), hue.lerp(UiKit.TEXT, lift * 1.3), 1)
 		fam.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
@@ -256,7 +256,7 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 			var star: UiMark = UiMark.of("star", 18.0 if not tight else 15.0, UiKit.VEIL)
 			star.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 			mid.add_child(star)
-			mid.add_child(UiKit.label("VEIL 추천", UiKit.read_size(tight), UiKit.VEIL, 1))
+			mid.add_child(UiKit.label("VEIL 추천", UiKit.SAID if not tight else UiKit.BODY, UiKit.VEIL, UiKit.SAY))
 		v.add_child(mid)
 	var fs: int = UiKit.read_size(tight)
 	var room: float = w - pad * 2.0
