@@ -16,7 +16,7 @@ extends Node
 # 예전 소리로 되돌릴 것. 사용자가 새것을 고르지 않은 소리의 이름을 여기에 적는다. 소리의 이름(예: "bullet_fire")과 자리의 이름(예: "boss_slam")을 모두 받는다
 const SKIP: Array[String] = []
 # 음이 있는 소리. 높이를 흔들면 음이 어긋난다
-const TUNED: Array[String] = ["xp_collect", "heal_shard", "hp_collect", "lock_break", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear",
+const TUNED: Array[String] = ["xp_collect", "lock_break", "levelup", "stage_clear_chime", "challenge_clear", "siren_flash",
 	"enemy_notice", "enemy_sniper_charge", "enemy_call", "boss_alert_text", "ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open",
 	"thread_hit", "thread_cut", "letter_pluck", "last_thread", "eye_wake", "eyes_stand",
 	"veil_take", "line_retake", "old_breath", "turret_turn", "turret_aim", "gun_ours", "train_call", "lamp_lit", "station_wake", "station_rest"]
@@ -24,7 +24,7 @@ const TUNED: Array[String] = ["xp_collect", "heal_shard", "hp_collect", "lock_br
 # 나머지 세 묶음은 짧고 바로 쓸 것이라 받는 대로 모두 푼다
 const FIRST: Array[String] = ["bullet_fire", "bullet_impact_wall", "bullet_impact_enemy", "enemy_hurt", "enemy_death", "body_fall", "shell_fall", "bullet_deflect_shield",
 	"enemy_patrol_fire", "enemy_notice", "player_step", "player_jump", "player_jump_air", "player_land", "player_dash", "near_dodge", "player_hurt",
-	"xp_collect", "heal_shard", "skill_active_use", "bomb_explode"]
+	"xp_collect", "heal_shard", "skill_active_use", "bomb_explode", "enemy_bomber_beep", "enemy_bomber_explode", "veil_subtitle_in"]
 const WOBBLE: float = 0.03            # 틀 때마다 높이를 이만큼까지 흔든다. 같은 총을 되풀이해 쏴도 기계처럼 들리지 않는다
 const SWAY: float = 1.0               # 크기는 이만큼까지(dB)
 const CLIMB: int = 30                 # 경험치를 이 프레임 안에 이어서 주우면 음이 한 칸씩 올라간다(1초에 60)

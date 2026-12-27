@@ -67,7 +67,7 @@ def box_knock(i: int) -> np.ndarray:
     """접속함에 첫 총알이 맞았다. 속이 빈 강철 함이 텅 하고 낮은 솔로 운다. 아직 단단해서 아무것도 덜그럭거리지 않는다."""
     m = Made(2000 + i)
     n = int(0.40 * R)
-    return here(filt(case(m, n, SOL3, [1.0, 0.975][i], 0.044), 110, 6500, 2), 0.16, n, i)
+    return here(filt(case(m, n, SOL3, [1.0, 0.975][i], 0.030), 130, 6500, 2), 0.16, n, i)
 
 
 def box_loose(i: int) -> np.ndarray:
@@ -364,6 +364,72 @@ def wrapped(x: np.ndarray, start: int, n: int) -> np.ndarray:
 SLOW = 11025                        # 되풀이되는 소리는 눌러 담지 않으므로 거칠게 담는다. 5.5kHz 까지 남는다
 
 
+# ── 무너지는 갱도(scripts/cut/CaveIn.gd) ─────────────────────────────
+
+def cave_creak(i: int) -> np.ndarray:
+    """천장이 무너지기 0.75초 전. 굵은 갱목이 뚝 하고 첫 금이 간 뒤 끄으으 하고 울다가 점점 빨라지고, 쇠 버팀목이 휘며 낮게 신음하고, 나뭇결이 뚝, 뚝 터지다가 마지막에 우지끈 부러진다. 이 소리를 듣고 뛴다.
+    나무가 우는 소리는 결이 걸렸다 미끄러지기를 되풀이하는 것이라, 고른 음이 아니라 고르지 않은 두드림을 빠르게 이어서 짓는다."""
+    m = Made(2500 + i)
+    n = int(1.05 * R)
+    t = clock(n)
+    u = [1.0, 0.97, 1.03][i]
+    k = int(0.05 * R)
+    beam = one_(mass(m, k, 701, 170, 1900, 15, 0.011, 0.9, 0.15, 0.45, u))
+    when, sec = [], 0.0
+    while sec < 0.74:                                                                          # 걸렸다 미끄러지는 사이가 갈수록 짧아진다
+        when.append(sec)
+        sec += m.r.uniform(0.86, 1.14) / (26 + 62 * (sec / 0.74) ** 1.5)
+    out = np.zeros(n)
+    for sec in when:
+        out += at_((0.42 + 0.50 * sec / 0.74) * m.r.uniform(0.7, 1.0) * beam, sec, n)
+    bend = u * 255 * 2 ** (0.45 * np.clip(t / 0.7, 0, 1) ** 2) * (1 + 0.035 * flicker(Made(2508), n, 5, 19, 1.0))
+    out = np.tanh(1.3 * out) + 0.52 * one_(groan(m, n, bend, [1.0, 1.52, 2.31, 3.17, 4.4], 0.045)) * np.minimum(t / 0.10, 1) * np.where(t < 0.76, 1.0, np.exp(-(t - 0.76) / 0.05))
+    for sec, g in ((0.0, 1.30), (0.215, 0.62), (0.455, 0.74), (0.745, 1.45), (0.772, 0.95), (0.806, 0.70)):       # 결이 터진다. 끝의 셋은 한꺼번에 우지끈이다
+        sec += m.r.uniform(-0.012, 0.012) if 0 < sec < 0.7 else 0.0
+        out += at_(g * (0.75 * one_(strike(m, int(0.12 * R), [[640 * u, 0.012, 1.0], [1130 * u, 0.010, 0.9], [1890 * u, 0.007, 0.8], [3050 * u, 0.004, 0.6]], 0.25)) + 0.55 * mass(m, int(0.12 * R), 702, 130, 900, 11, 0.020, 1.4, 0.3)), sec, n)
+    out += 0.24 * one_(swarm(Made(2509), n, 16, 0.10, 0.45, 900, 3600, 0.0035))                              # 틈으로 자갈이 흘러내린다
+    return here(filt(out, 95, 5600, 2), 0.24, n, 2)
+
+
+def cave_fall(i: int) -> np.ndarray:
+    """천장 한 칸이 통째로 내려앉는다. 수십 톤의 바위판이 쿠웅 하고 바닥을 치고, 집채만 한 덩이들이 그 위로 쿵, 쿠궁 포개지고, 잔돌이 와르르 구르다가 멎고, 밀려난 공기와 먼지가 갱도를 훑고 지나간다.
+    폭발과 가르는 것은 앞머리다. 터지는 바람이 없고, 무거운 것이 여러 번 떨어진다."""
+    m = Made(2510 + i)
+    n = int(1.75 * R)
+    t = clock(n)
+    u = [1.0, 0.95, 1.06][i]
+    slab = push(0.75 * one_(drop(n, 118 * u, 43 * u, 13, 7.0)) + 1.0 * mass(m, n, 711, 74, 1100, 24, 0.105, 2.4, 0.30, 0.55, u), 2.2)
+    out = 1.0 * slab
+    k = int(0.5 * R)
+    for a, (sec, g, lo) in enumerate(((0.110, 0.80, 118), (0.205, 0.66, 92), (0.335, 0.72, 104), (0.520, 0.46, 135), (0.700, 0.34, 120))):
+        sec += m.r.uniform(-0.012, 0.012)
+        out += at_(g * push(mass(m, k, 712 + a, lo * u, 1300, 17, 0.060, 1.8, 0.30, 0.6), 1.5), sec, n)
+    order = np.random.default_rng(2510).uniform(0, 1, 34)                                       # 잔돌의 크기와 차례는 변주끼리 같다
+    for a in range(34):
+        when = 0.05 + 1.15 * ((a + 0.5) / 34) ** 1.25 + m.r.uniform(-0.008, 0.008)
+        lo = 230 + 760 * order[a] ** 1.5
+        out += at_((0.20 + 0.34 * (1 - order[a])) * np.exp(-1.25 * when) * mass(m, int(0.12 * R), 721 + a % 6, lo, lo * 5, 8, 0.016, 0.8, 0.30, 0.55), max(when, 0), n)
+    out += 0.34 * one_(swoop(m, n, 620 * 2 ** (-1.4 * np.clip(t / 1.2, 0, 1)), 0.95)) * hump(later(t, 0.03), 0.09, 0.42) * flicker(m, n, 5, 22, 0.9)
+    return here(filt(np.tanh(out), 48, 4800, 2), 0.32, n, i, True)
+
+
+def cave_rumble() -> np.ndarray:
+    """무너지는 앞머리의 낮은 울림. 땅속에서 바위가 서로 갈리며 우르르릉 끓고, 가끔 큰 덩이가 둥 하고 부딪힌다. 가까울수록 부르는 쪽이 키운다.
+    땅의 울림은 60Hz 아래에 있지만 작은 스피커에서는 거기가 나지 않으므로, 바위가 갈리는 150~900Hz 를 함께 둔다."""
+    m = Made(2520)
+    n = int(2.4 * SLOW)
+    t = np.arange(n) / SLOW
+    wave = lambda k, ph: np.sin(TAU * k * t / 2.4 + ph)                                        # 고리를 k 번 도는 물결
+    boil = np.clip(1 + 0.30 * wave(5, 0.4) + 0.24 * wave(9, 2.1) + 0.20 * wave(17, 1.2) + 0.16 * wave(31, 0.2), 0.1, None)
+    out = 0.72 * periodic(m, n, SLOW, 38, 150, 0.4) * np.clip(1 + 0.22 * wave(3, 1.0) + 0.18 * wave(7, 2.7), 0.1, None)
+    out += 0.62 * periodic(m, n, SLOW, 150, 880, 0.6) * boil + 0.10 * periodic(m, n, SLOW, 900, 3200, 0.6) * boil**2
+    for a in range(11):
+        lo = m.r.uniform(80, 210)
+        x = coarse(mass(m, int(0.45 * R), 731 + a % 5, lo, lo * 9, 13, 0.055, 2.2, 0.35, 0.6))
+        out += wrapped(m.r.uniform(0.7, 1.7) * one_(x), int((a + m.r.uniform(0.1, 0.8)) / 11 * n), n)
+    return np.tanh(out * 0.55)
+
+
 def coarse(x: np.ndarray) -> np.ndarray:
     """R 로 지은 소리를 SLOW 로 성기게"""
     return filt(x, 25, 5000, 4)[:: R // SLOW]
@@ -594,6 +660,8 @@ PACKS: dict = {
         "train_slam": [train_slam, 2, 72, ""],
         "shutter_burst": [shutter_burst, 1, 112, ""],
         "panel_fall": [panel_fall, 3, 56, ""],
+        "cave_creak": [cave_creak, 3, 64, ""],
+        "cave_fall": [cave_fall, 3, 96, ""],
         "gate_up": [gate_up, 1, 64, ""],
         "gate_down": [gate_down, 1, 56, ""],
         "gate_land": [gate_land, 2, 56, ""],
@@ -606,7 +674,7 @@ PACKS: dict = {
 # 되풀이되는 소리 -> [짓는 함수, 1초에 몇 개, dB]. 크기는 scripts/cut/CutSound.gd 가 거리와 빠르기로 더 줄인다
 LOOPS: dict = {
     "day_line": {"hum_violet": [hum_violet, SLOW, -10.0], "hum_cyan": [hum_cyan, SLOW, -6.0]},
-    "day_cut": {"train_roll": [train_roll, SLOW, -13.0], "train_brake": [train_brake, SLOW, -13.0]},
+    "day_cut": {"train_roll": [train_roll, SLOW, -13.0], "train_brake": [train_brake, SLOW, -13.0], "cave_rumble": [cave_rumble, SLOW, -10.0]},
 }
 STAND: dict = {
     "box_knock": ["bullet_impact_enemy", 1.0, 1.24],
@@ -628,6 +696,8 @@ STAND: dict = {
     "train_slam": ["", 0.0, 1.0],
     "shutter_burst": ["bomb_explode", 3.0, 0.8],
     "panel_fall": ["", 0.0, 1.0],
+    "cave_creak": ["debris_near", 0.0, 0.86],
+    "cave_fall": ["bomb_explode", 0.0, 0.60],
     "gate_up": ["hatch_open", 2.0, 0.85],
     "gate_down": ["hatch_open", -2.0, 0.70],
     "gate_land": ["", 0.0, 1.0],
@@ -636,32 +706,6 @@ STAND: dict = {
     "station_wake": ["ui_confirm", -2.0, 1.1],
     "station_rest": ["", 0.0, 1.0],
 }
-WAS: dict = {
-    "line_cut": [["lamp_break", 2.0, 0.85], ["power_cut", 0.0, 1.4]],
-    "veil_cut": [["lamp_break", 2.0, 0.85], ["power_cut", 0.0, 1.4]],
-    "shutter_burst": [["bomb_explode", 3.0, 0.8], ["lamp_break", 2.0, 0.6]],
-}
-SIZE: dict = {
-    "box_lid": ["shell_fall", -5.0, 1.0, "떨어진 뚜껑은 끊긴 소리 뒤에 남는 부스러기이다"],
-    "box_drop": ["body_fall", 1.0, 1.0, "떨어진 함은 쓰러진 사람보다 조금 크다"],
-    "veil_take": ["levelup", -2.0, 1.0, "빌려 쓰던 확인음은 61phon 이라 케이블이 끊기는 소리에 묻혔다. 이 게임이 기억에 남길 소리라 또렷해야 한다"],
-    "turret_turn": ["enemy_sniper_charge", -2.0, 1.0, "예전에는 소리가 없었다. 겨누는 소리보다 조금 작다"],
-    "train_stop": ["hatch_open", 4.0, 1.0, "예전에는 소리가 없었다. 올라타도 된다는 신호이다"],
-    "train_grab": ["train_pass", -5.0, 1.0, "예전에는 소리가 없었다. 바로 이어서 빼앗기는 소리가 겹치므로 지나가는 열차보다 작다"],
-    "train_slam": ["enemy_death", 5.0, 1.0, "예전에는 소리가 없었다. 총에 쓰러질 때보다 크다"],
-    "panel_fall": ["shell_fall", -4.0, 1.0, "아홉 장이 잇달아 떨어진다"],
-    "gate_land": ["shutter", 0.0, 1.0, "예전에는 소리가 없었다"],
-    "beam_knock": ["boss_hurt", -1.0, 1.0, "예전에는 소리가 없었다. 다치는 소리가 함께 난다"],
-    "lamp_lit": ["shell_fall", -7.0, 1.0, "빌려 쓰던 확인음은 47phon 이라 들리지 않았다. 등 넷이 차례로 켜지는 것이 이 장면의 뼈대이다"],
-    "station_wake": ["stage_clear_chime", 3.0, 1.0, "고르는 두 소리를 같은 크기로 맞춘다. 빌려 쓰던 확인음은 등이 켜지는 소리와 같아서 고른 순간이 들리지 않았다"],
-    "station_rest": ["stage_clear_chime", 3.0, 1.0, "위와 같다"],
-}
-PLACED = {"train_slam", "box_knock", "box_loose", "line_cut", "veil_cut", "box_lid", "box_drop", "turret_turn", "turret_aim", "gun_ours", "panel_fall", "gate_up", "gate_down", "gate_land", "beam_knock", "lamp_lit"}
 SPRAY = {"box_knock", "box_loose"}
-SWELL = {"veil_take", "old_breath", "turret_aim", "station_wake", "station_rest", "train_go", "train_grab"}
-ENDS = {"turret_aim"}
-ROOMY: dict = {
-    "train_call": [0.70, "음이 고른 나팔 소리라 지나가는 열차의 굉음과 같은 크기면 귀를 찌른다"],
-    "shutter_burst": [0.70, "예전 것은 두 소리가 겹쳐 봉우리가 천장을 8dB 넘었다. 늘 찌그러진 채로 났다"],
-    "gun_ours": [0.80, "우리 편의 총은 위험하지 않다. 적의 총보다 먼저 귀에 들어오면 안 된다"],
-}
+SWELL = {"cave_creak", "veil_take", "old_breath", "turret_aim", "station_wake", "station_rest", "train_go", "train_grab"}
+ENDS = {"turret_aim", "cave_creak"}

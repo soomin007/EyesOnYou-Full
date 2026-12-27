@@ -2,8 +2,8 @@
 
     python tools/sfx_day.py                  모두 지어 assets/bgm/day/ 의 네 묶음에 담고 scripts/DayCues.gd 를 다시 쓴다. 그 뒤에 --import 를 한 번 돌린다
     python tools/sfx_day.py --pack day_cut   고른 묶음만 다시 짓는다(쉼표로 여럿). 재료(sfx_kit.py)를 고쳤으면 모두 다시 짓는다
-    python tools/sfx_day.py --check          묶음을 다시 풀어, 예전 소리와 들리는 크기가 같은지와 찌그러지지 않는지를 잰다
-    python tools/sfx_day.py --table          예전 소리와 새 소리를 한 줄씩 견준다(크기, 날카로움, 앞머리, 꼬리)
+    python tools/sfx_day.py --check          묶음을 다시 풀어, 소리마다 제 층(scripts/SfxTier.gd)의 크기로 들리는지와 찌그러지지 않는지를 잰다
+    python tools/sfx_day.py --table          소리마다 한 줄씩 적는다(층, 크기, 날카로움, 앞머리, 꼬리)
     python tools/sfx_day.py --wav <폴더>     새 소리를 낱낱의 wav 로도 남긴다
 
 네트워크에서 받은 소리는 없다. numpy 로 짓고, 몇은 지금 게임에 있는 소리의 한 토막을 재료로 섞는다.
@@ -35,6 +35,7 @@ import ear
 import night_sound as ns
 import sfx_cut
 import sfx_final
+import sfx_gear
 import sfx_level
 from night_sound import R, ROOT, SFX, TAU, Made, at_, conv, db, drop, filt
 from sfx_kit import *                # 재료. night_sound.py 가 day.strike 처럼 이 파일의 이름으로도 부른다
@@ -42,8 +43,8 @@ from sfx_kit import *                # 재료. night_sound.py 가 day.strike 처
 DAY = ROOT / "assets" / "bgm" / "day"
 OUT = {"day_fx": DAY / "fx.mp3", "day_line": DAY / "line.mp3", "day_cut": DAY / "cut.mp3", "day_thread": DAY / "thread.mp3"}      # 이름은 BgmPlayer.TRACKS 의 것이다
 TABLE = ROOT / "scripts" / "DayCues.gd"
-LIMIT = {"day_fx": 1_000_000, "day_line": 260_000, "day_cut": 360_000, "day_thread": 340_000}      # 묶음은 이 크기(바이트)를 넘지 않는다
-SONGS = {"Cold Gear": -8.0, "Cold Wire": -8.0, "Glass Protocol": -8.0}      # 소리가 얹히는 곡과 그 크기(BgmPlayer.BASE_DB). 곡마다 AT 초에서 한 토막씩 쓴다
+LIMIT = {"day_fx": 1_200_000, "day_line": 260_000, "day_cut": 450_000, "day_thread": 340_000}      # 묶음은 이 크기(바이트)를 넘지 않는다
+SONGS = {"Cold Gear": -8.0, "Cold Wire": -8.0, "Chrome Grit": -8.0}      # 소리가 얹히는 곡과 그 크기(BgmPlayer.BASE_DB). 곡마다 AT 초에서 한 토막씩 쓴다
 AT = (38.0, 71.0, 109.0)
 SONG: list[ear.Song] = []           # 곡 토막 아홉. main 에서 채운다
 
@@ -237,6 +238,7 @@ def burst(i: int) -> np.ndarray:
     """자폭병이 터지는 소리. 폭탄이 터지는 소리를 더 크고 낮게 키우고, 등에 멘 것이 마저 터지듯 0.13초 뒤에 한 번 더 부푼다.
     딱 갈라지는 앞머리를 세우면 총소리 같다고 했고, 쇳조각을 튀기면 벨 소리처럼 맑다고 했다(2026-12-25, 12-27). 그래서 앞머리는 죽이고 쇳소리는 넣지 않는다."""
     first, after = boom(i, 1.20, 0.55, 1285), boom((i + 1) % 3, 0.80, 0.40, 1291)
+    # 그렇게 죽이고 나니 둥글기만 해서 터지는 느낌이 없었다. 뒤엉켜 으르렁거리는 찢긴 공기(torn)를 얹어 지저분하게 만든다
     out = np.zeros((len(first), 2))
     out += first / np.abs(first).max()
     k = int(0.13 * R)
@@ -249,7 +251,8 @@ def burst(i: int) -> np.ndarray:
     for a in range(9):                                                                         # 벽과 천장에서 떨어진 것이 바닥에 둔하게 떨어진다
         rain += at_(mass(m, int(0.16 * R), 57, 120, 720, 10, 0.024, 4.0, 0.3, 0.6, m.r.uniform(0.8, 1.2)) * m.r.uniform(0.5, 1.0), 0.34 + 0.085 * a + m.r.uniform(0, 0.03), n) * 0.86**a
     under = drop(n, 92, 31, 6, 3.0) * np.minimum(t / 0.010, 1)                                  # 발밑이 꺼지는 낮은 음
-    return out + (0.16 * rain / np.abs(rain).max() + 0.30 * np.tanh(2.0 * under))[:, None]
+    tear = 0.46 * one_(sfx_gear.torn(m, n, 0.17)) + at_(0.30 * one_(sfx_gear.torn(m, n, 0.12)), 0.13, n)
+    return out + (tear + 0.16 * rain / np.abs(rain).max() + 0.30 * np.tanh(2.0 * under))[:, None]
 
 
 # ── 몸의 움직임. 고무 밑창과 천과 바람 ─────────────────────────────
@@ -432,84 +435,6 @@ def down(_: int) -> np.ndarray:
 
 
 # ── 줍기와 보상. 나무 건반의 맑은 음이 올라간다 ─────────────────────
-
-def orb(i: int) -> np.ndarray:
-    """경험치를 줍는 소리. 나무 건반을 솜채로 살짝 친 음이다. 잇달아 주우면 솔, 도, 레, 솔로 올라간다(DaySound).
-    작은 소리가 싸우는 중에 들리려면 힘이 한 음에 모여 있어야 한다. 배음으로 흩어 놓으면 띠마다 곡에 덮인다. 그래서 배음은 거의 빼고, 채가 닿는 톡 소리로 나무인 줄 알게 한다."""
-    m = Made(1330 + i)
-    n = int(0.46 * R)
-    hz = (SOL5, DO6, RE6, SOL5 * 2)[i]
-    bar = 0.80 * wood(n, hz, 0.120, 0.22) + 0.24 * wood(n, hz * 1.0035, 0.100, 0.1)            # 건반의 두 면이 살짝 어긋나게 운다
-    return here(bar + 0.10 * wood(n, hz / 2, 0.050, 0.3) + 0.20 * mass(m, n, 85, 700, 3600, 12, 0.0045, 0.7, 0.1, 0.4), 0.08, n, i)
-
-
-def shard(_: int) -> np.ndarray:
-    """회복 조각을 줍는 소리. 경험치와 같은 나무 소리에 부드러운 두 음이 겹친다. 모인 만큼 높아지는 것은 게임이 한다."""
-    n = int(0.62 * R)
-    out = 0.30 * wood(n, SOL4, 0.080, 0.4) + 1.0 * wood(n, SOL5, 0.110, 0.35) + at_(1.15 * wood(n, RE6, 0.190, 0.30), 0.070, n)
-    soft = air(n, RE6, 0.080, 0.150, 1340).mean(1)
-    return here(out + 0.40 * soft, 0.12, n, 0)
-
-
-def heal(_: int) -> np.ndarray:
-    """체력이 차는 소리. 숨을 들이쉬듯 화음이 차오르고 그 위로 두 음이 올라간다."""
-    n = int(0.95 * R)
-    t = clock(n)
-    out = 0.50 * air(n, SOL4, 0.090, 0.20, 1351) + 0.42 * air(n, RE5, 0.130, 0.22, 1352) + 0.24 * air(n, SOL5, 0.170, 0.20, 1354)
-    tune = wood(n, SOL5, 0.15, 0.9) + 0.5 * wood(n, SOL4, 0.14, 0.6) + at_(1.0 * wood(n, RE6, 0.19, 0.9) + 0.5 * wood(n, RE5, 0.16, 0.6), 0.090, n)
-    out += np.stack([tune] * 2, 1) * 0.72
-    out += 0.10 * np.stack([swoop(Made(1353 + c), n, 700 * 2 ** (1.6 * np.clip(t / 0.28, 0, 1)), 0.4) for c in (0, 1)], 1) * hump(t, 0.16, 0.09)[:, None]
-    return here_(out, 0.20, n, 1)
-
-
-def level(_: int) -> np.ndarray:
-    """레벨이 올랐다. 경험치를 주울 때의 네 음이 한꺼번에 이어지고 화음이 받친다."""
-    n = int(1.40 * R)
-    out = np.zeros((n, 2))
-    for k, (hz, side) in enumerate(((SOL4, 0.38), (DO5, 0.60), (RE5, 0.42), (SOL5, 0.55))):
-        x = at_(wood(n, hz, 0.21 + 0.05 * (k == 3), 0.85) + 0.85 * wood(n, hz * 2, 0.17 + 0.05 * (k == 3), 0.8), 0.066 * k, n) * (1.0, 0.84, 0.86, 0.94)[k]
-        out += np.stack([x * (1 - side), x * side], 1) * 1.6
-    out += 0.26 * air(n, SOL4, 0.12, 0.34, 1361) + 0.20 * air(n, RE5, 0.16, 0.34, 1362) + 0.14 * air(n, SOL5, 0.22, 0.32, 1363)
-    out += at_(0.26 * glass(n, SOL5 * 2, 0.24) + 0.14 * glass(n, RE5 * 4, 0.24), 0.200, n)[:, None]
-    return here_(out, 0.22, n, 2)
-
-
-def pick(_: int) -> np.ndarray:
-    """기술을 고른 소리. 자물쇠가 철컥 맞물리고, 그 위에서 두 음이 함께 울린다."""
-    m = Made(1370)
-    n = int(0.90 * R)
-    lock = strike(m, n, [[196, 0.050, 1.0], [310, 0.042, 0.9], [523, 0.028, 0.7], [880, 0.015, 0.4]], 1.4)
-    lock = lock * 0.55 + at_(0.60 * strike(m, n, [[262, 0.045, 1.0], [415, 0.036, 0.9], [698, 0.022, 0.6], [1174, 0.012, 0.35]], 1.2), 0.055, n)
-    out = np.stack([lock * 0.62] * 2, 1)
-    for hz, sec, side in ((SOL4, 0.055, 0.42), (RE5, 0.059, 0.58), (SOL5, 0.140, 0.50), (RE6, 0.144, 0.46)):
-        x = at_(wood(n, hz, 0.17, 0.8), sec, n) * 0.58
-        out += np.stack([x * (1 - side), x * side], 1) * 1.6
-    out += 0.20 * air(n, SOL4, 0.080, 0.19, 1371) + 0.16 * air(n, RE5, 0.100, 0.19, 1372) + at_(0.15 * glass(n, SOL5 * 2, 0.14), 0.142, n)[:, None]
-    return here_(out, 0.20, n, 3)
-
-
-def clear(_: int) -> np.ndarray:
-    """판을 깼다. 낮은 솔에서 시작해 네 음이 넓게 올라가고 화음이 남는다."""
-    n = int(1.90 * R)
-    out = np.zeros((n, 2))
-    for k, (hz, side) in enumerate(((SOL3, 0.50), (RE4, 0.36), (SOL4, 0.62), (RE5, 0.48))):
-        x = at_(wood(n, hz, 0.36, 0.7) + 0.45 * wood(n, hz * 2, 0.24, 0.5), 0.105 * k, n) * (1.0 - 0.06 * k)
-        out += np.stack([x * (1 - side), x * side], 1) * 1.5
-    out += 0.40 * air(n, SOL3, 0.08, 0.55, 1381) + 0.34 * air(n, SOL4, 0.22, 0.52, 1382) + 0.24 * air(n, RE5, 0.34, 0.48, 1383) + 0.10 * air(n, SOL5, 0.42, 0.44, 1384)
-    out += (0.35 * drop(n, 130, 98, 18, 5.0))[:, None] + at_(0.14 * glass(n, SOL5 * 2, 0.40), 0.320, n)[:, None]
-    return here_(out, 0.28, n, 0)
-
-
-def solved(_: int) -> np.ndarray:
-    """방의 장치를 풀었다. 판을 깬 소리의 앞 토막만 짧게 쓴다."""
-    n = int(0.95 * R)
-    out = np.zeros((n, 2))
-    for k, (hz, side) in enumerate(((RE4, 0.40), (SOL4, 0.58), (RE5, 0.48))):
-        x = at_(wood(n, hz, 0.20, 0.8) + 0.6 * wood(n, hz * 2, 0.15, 0.6), 0.075 * k, n) * (1.0, 0.85, 0.90)[k]
-        out += np.stack([x * (1 - side), x * side], 1) * 1.6
-    out += 0.20 * air(n, SOL4, 0.06, 0.26, 1391) + 0.13 * air(n, RE5, 0.12, 0.26, 1392) + at_(0.16 * glass(n, SOL5 * 2, 0.20), 0.152, n)[:, None]
-    return here_(out, 0.20, n, 1)
-
 
 # ── 예고. 저마다 다른 박자를 가진 음이다. 곡과 총이 비워 둔 1.5kHz 위로 배음을 낸다 ──
 
@@ -847,11 +772,27 @@ def hull(i: int) -> np.ndarray:
     m = Made(1590 + i)
     n = int(0.95 * R)
     t = clock(n)
-    u = [1.0, 0.96][i]
+    u = [0.86, 0.83][i]
     shell = [[147, 0.22, 0.5], [246, 0.24, 1.0], [251, 0.23, 0.7], [388, 0.20, 1.0], [394, 0.19, 0.6], [471, 0.15, 0.4], [585, 0.14, 1.0], [591, 0.13, 0.5], [861, 0.085, 0.9], [1090, 0.06, 0.55], [1270, 0.045, 0.6], [1730, 0.030, 0.4]]
     out = strike(m, n, scale(shell, u), 0.8)
     grind = u * (300 - 110 * np.clip(t / 0.3, 0, 1)) * (1 + 0.05 * flicker(m, n, 20, 60, 1.0))
-    return here(filt(out / np.abs(out).max() + 0.16 * groan(m, n, grind, [1.0, 1.61, 2.7, 4.1], 0.08) * hump(later(t, 0.02), 0.04, 0.11), 80, 5000, 2), 0.18, n, i)
+    return here(filt(out / np.abs(out).max() + 0.34 * groan(m, n, grind, [1.0, 1.61, 2.7, 4.1], 0.08) * hump(later(t, 0.02), 0.05, 0.14), 80, 5000, 2), 0.18, n, i)
+
+
+def weak(i: int) -> np.ndarray:
+    """보스의 약점에 맞은 소리. 벌어진 장갑 속의 기계가 콰직 하고 으깨지고, 깨진 부품이 튀어나온다. 장갑에 맞은 소리(hull)처럼 길게 울지 않아서 들어갔다는 것을 안다."""
+    m = Made(1597 + i)
+    n = int(0.55 * R)
+    t = clock(n)
+    u = [1.0, 0.95, 1.06][i]
+    out = 0.45 * thud(m, n, 210 * u, 84 * u, 24, 10)
+    for sec, thing, lo, g in ((0.0, 171, 230, 1.0), (0.034, 172, 310, 0.85), (0.078, 173, 180, 0.75)):      # 콰, 지, 직. 세 겹이 차례로 으깨진다
+        out += at_(g * mass(m, n, thing, lo, 2100, 20, 0.060, 0.9, 0.30, 0.65, u), sec, n)
+    grind = u * 520 * 2 ** (-0.9 * np.clip(t / 0.2, 0, 1)) * (1 + 0.06 * flicker(m, n, 25, 70, 1.0))
+    out += 0.30 * groan(m, n, grind, [1.0, 1.53, 2.37, 3.6], 0.07) * hump(later(t, 0.012), 0.030, 0.070)
+    out = np.tanh(1.5 * out) + 0.26 * swarm(m, n, 8, 0.10, 0.060, 1100, 3600, 0.007)
+    out += 0.40 * swoop(m, n, 2300 * 2 ** (-0.8 * np.clip(t / 0.3, 0, 1)), 0.55) * hump(later(t, 0.075), 0.035, 0.120) * flicker(m, n, 14, 45, 0.6)      # 터진 유압 관에서 김이 샌다. 이것이 있어야 속까지 들어간 것이다
+    return here(filt(out, 90, 5200, 2), 0.16, n, i)
 
 
 def rocket(i: int) -> np.ndarray:
@@ -891,14 +832,14 @@ def slam(i: int) -> np.ndarray:
     n = int(1.05 * R)
     t = clock(n)
     u = [1.0, 0.96][i]
-    low = drop(n, 210 * u, 52 * u, 20, 9.0) * np.minimum(t / 0.002, 1)
-    hit_ = 1.0 * mass(m, n, 87, 78, 900, 20, 0.085, 1.3, 0.42, 0.60, u)
-    ring_ = metal(m, n, 163, 205.0, 14, 0.230, 8.0, 0.22, 0.62, u)
-    out = push(0.9 * low + 1.1 * hit_, 1.9) + 0.80 * ring_ / np.abs(ring_).max()
-    again = 0.62 * mass(m, n, 87, 92, 1100, 18, 0.060, 1.6, 0.40, 0.60, u) + 0.34 * metal(m, n, 164, 310.0, 12, 0.095, 6.0, 0.35, 0.7, u)
-    out += at_(again, 0.108, n)
-    out += 0.26 * swarm(m, n, 7, 0.14, 0.13, 420, 1900, 0.0075)
-    return here(filt(out, 48, 5000, 2), 0.20, n, i)
+    low = drop(n, 230 * u, 74 * u, 20, 11.0) * np.minimum(t / 0.002, 1)                        # 이보다 낮은 데에 힘을 모으면 작은 스피커에서는 봉우리만 높고 들리지 않는다
+    hit_ = 1.0 * mass(m, n, 87, 96, 1000, 20, 0.075, 1.3, 0.30, 0.60, u)
+    ring_ = metal(m, n, 163, 158.0, 14, 0.300, 7.0, 0.16, 0.62, u)
+    out = push(0.7 * low + 1.1 * hit_, 2.4) + 1.35 * ring_ / np.abs(ring_).max()
+    again = 1.05 * mass(m, n, 87, 104, 1200, 18, 0.060, 1.6, 0.30, 0.60, u) + 0.50 * metal(m, n, 164, 310.0, 12, 0.110, 6.0, 0.30, 0.7, u)
+    out += at_(again, 0.130, n)
+    out += 0.62 * one_(swarm(m, n, 18, 0.055, 0.185, 450, 2200, 0.0090))                        # 깨진 바닥이 와르르 튄다
+    return here(filt(out, 66, 5000, 2), 0.20, n, i)
 
 
 def fallin(i: int) -> np.ndarray:
@@ -1056,7 +997,7 @@ def ui_open(_: int) -> np.ndarray:
     return out + 0.22 * swoop(Made(1430), n, 900 * 2 ** (0.9 * np.clip(t / 0.16, 0, 1)), 0.35) * hump(t, 0.080, 0.045)
 
 
-# 이름 -> [짓는 함수, 가짓수, 초당 kbit, 크기를 맞출 예전 소리(이름이 같으면 비운다)]
+# 이름 -> [짓는 함수, 가짓수, 초당 kbit, 빌려 쓰던 예전 소리(이름이 같으면 비운다)]. 크기는 scripts/SfxTier.gd 의 층이 정한다
 # 예전 소리 하나를 여러 자리에서 빌려 쓰던 것은 자리의 이름(SfxPlayer.play 의 cue)으로 갈라 짓는다. 그때 넷째 칸이 빌려 쓰던 소리다
 CUES: dict = {
     "bullet_fire": [shot, 4, 128, ""],
@@ -1072,7 +1013,8 @@ CUES: dict = {
     "cover_break": [crumble, 2, 64, ""],
     "lamp_break": [shatter, 2, 72, ""],
     "bomb_explode": [boom, 3, 96, ""],
-    "enemy_bomber_explode": [burst, 2, 96, ""],
+    "enemy_bomber_explode": [burst, 3, 96, ""],
+    "enemy_bomber_beep": [sfx_gear.fuse, 3, 64, ""],
     "player_step": [step, 6, 64, ""],
     "player_jump": [jump, 3, 56, ""],
     "player_jump_air": [hop, 2, 56, "player_jump"],
@@ -1085,13 +1027,19 @@ CUES: dict = {
     "enemy_drone_drop": [release, 2, 56, ""],
     "player_hurt": [hurt, 3, 64, ""],
     "player_death": [down, 1, 64, ""],
-    "xp_collect": [orb, 4, 56, ""],
-    "heal_shard": [shard, 1, 56, ""],
-    "hp_collect": [heal, 1, 72, ""],
-    "levelup": [level, 1, 88, ""],
-    "skill_pick": [pick, 1, 80, ""],
-    "stage_clear_chime": [clear, 1, 80, ""],
-    "challenge_clear": [solved, 1, 80, ""],
+    "xp_collect": [sfx_gear.chip, 4, 56, ""],
+    "heal_shard": [sfx_gear.vial, 3, 56, ""],
+    "hp_collect": [sfx_gear.syringe, 3, 56, ""],
+    "levelup": [sfx_gear.powered, 1, 96, ""],
+    "skill_pick": [sfx_gear.seated, 3, 64, ""],
+    "stage_clear_chime": [sfx_gear.sealed, 1, 88, ""],
+    "challenge_clear": [sfx_gear.unbarred, 1, 80, ""],
+    "challenge_fail": [sfx_gear.stopped, 1, 80, ""],
+    "lever_pull": [sfx_gear.ratchet, 3, 64, ""],
+    "bestiary_first_seen": [sfx_gear.shot_of, 3, 56, ""],
+    "veil_subtitle_in": [sfx_gear.squelch, 4, 48, ""],
+    "siren_flash": [sfx_gear.siren, 1, 88, ""],
+    "boss_self_destruct_alarm": [sfx_gear.overload, 1, 88, ""],
     "enemy_notice": [notice, 1, 56, ""],
     "enemy_sniper_charge": [functools.partial(aim, "AIM_TIME"), 1, 80, ""],
     "sniper_quick": [functools.partial(aim, "ELITE_AIM_TIME"), 1, 80, "enemy_sniper_charge"],
@@ -1117,7 +1065,9 @@ CUES: dict = {
     "plate_step_active": [plate_on, 1, 56, ""],
     "light_clunk": [switch, 1, 56, ""],
     "power_cut": [outage, 1, 56, ""],
+    "blackout_fade_in": [outage, 1, 56, ""],
     "boss_hurt": [hull, 2, 56, ""],
+    "boss_weak": [weak, 3, 64, "boss_hurt"],
     "boss_missile_launch": [rocket, 2, 56, ""],
     "boss_dash": [rush, 2, 56, "boss_missile_launch"],
     "boss_slam": [slam, 2, 64, "bomb_explode"],
@@ -1135,63 +1085,23 @@ CUES: dict = {
 }
 # 같은 소리를 함께 쓰는 다른 자리의 이름. 묶음에는 한 번만 넣는다
 SHARE = {"rumble": "collapse"}
-# 화면 안의 자리에서 나는 소리. AudioStreamPlayer2D 는 가운데에서 두 귀에 절반씩 보내므로 6dB 작다
-PLACED = {"bullet_impact_enemy", "bullet_impact_wall", "bullet_deflect_shield", "enemy_hurt", "enemy_death", "body_fall", "bomb_explode", "enemy_bomber_explode",
-          "enemy_patrol_fire", "enemy_sniper_charge", "enemy_sniper_fire", "enemy_notice", "cover_break", "lamp_break", "enemy_grenade_throw", "bomb_throw",
-          "enemy_drone_drop", "spike_hit", "boss_hurt", "boss_missile_launch", "boss_phase_change", "boss_death", "shell_fall", "beam_near", "boss_lock"}
-# 띠의 힘은 이만큼(dB)까지 더 쓴다. 힘이 좁은 음역에 모인 소리는 같은 힘이라도 작게 들린다. 귀가 띠마다의 크기를 더해서 듣기 때문이다.
-# 그래서 부딪히는 잡음을 물건이 우는 소리로 바꾸면 힘을 더 줘야 예전만큼 들린다. 들리는 크기(over 와 alone)는 그대로 지킨다
-NEAR = 6.0
-ALONE = 4.0                         # 홀로 들을 때의 크기는 이만큼(phon) 넘게 키우지 않는다
-# 홀로 들을 때 더 커져도 되는 것
-WEIGHTY = {"bomb_explode": 8.0, "enemy_patrol_fire": 9.0}     # 예전 폭발은 힘의 83%가 150Hz 아래에 있어서 홀로 들으면 총보다 작았다. 경비의 총은 아래 ROOMY 의 까닭과 같다
-# 게임에서 나는 봉우리의 천장(dB). 이보다 높으면 꼭대기만 눌러 낮추고 크기를 다시 맞춘다.
-# 세 갈래로 쏘는 총은 한 프레임에 셋이 벽이나 적에 맞아서 봉우리도 셋이 겹친다. 그런 소리(SPRAY)는 천장을 더 낮춘다.
-ONCE, THRICE = -6.0, -10.0
+# 게임에서 나는 봉우리의 천장(dB). 층이 높을수록 넉넉하다. 이보다 높으면 꼭대기를 눌러 낮추고 크기를 다시 맞춘다.
+# 큰 층의 소리 하나에 물러난 음악과 총이 겹쳐도 0dB 를 넘지 않게 정했다. 세 갈래로 쏘는 총은 한 프레임에 셋이 벽이나 적에 맞으므로 그런 소리(SPRAY)는 천장을 더 낮춘다.
+CEILING = (-5.5, -6.5, -8.0, -9.0, -9.0)
 SPRAY = {"bullet_impact_wall", "bullet_impact_enemy", "bullet_deflect_shield", "enemy_hurt"}
-# 띠의 힘을 더 키워도 되는 것(dB). 까닭을 함께 적는다
-LOUDER = {
-    "ui_focus": [12.0, "예전 것은 거의 5kHz 위의 바스락거림뿐이라 띠의 힘으로는 견줄 수 없다"],
-    "bullet_impact_enemy": [10.0, "적에게 맞은 소리가 다른 소리에 묻히면 맞혔는지 알 수 없다"],
-    "enemy_patrol_fire": [10.0, "아래 ROOMY 의 까닭과 같다"],
-    "bullet_impact_wall": [12.0, "둔한 소리라 힘이 낮은 데 모여 있다. 힘을 더 줘야 변주마다 같은 크기로 들린다"],
-    "enemy_hurt": [10.0, "위와 같다"],
-}
-# 곡 위에서 예전과 다르게 도드라져야 하는 것(배). 1보다 작으면 예전보다 작게 들리도록 맞춘다. 까닭을 함께 적는다.
-# 예전 소리끼리의 크기 차례에도 틀린 데가 있었다. 맞힌 것보다 빗나간 것이 크고, 폭발보다 던지는 것이 컸다. 하나하나를 예전 크기에 맞추기만 하면 그 차례까지 물려받는다
-ROOMY = {
-    "bullet_impact_wall": [0.42, "바리케이드와 코어가 맞을 때만 나는 소리가 되었다. 맞힌 소리보다 훨씬 작아야 헷갈리지 않는다"],
-    "enemy_patrol_fire": [1.70, "사용자가 너무 안 들린다고 했다(2026-12-27). 예전 것의 크기에 맞추면 요원의 총의 절반도 되지 않아서, 싸우는 중에 누가 나를 쏘는지 들리지 않았다"],
-    "enemy_death": [1.20, "쓰러뜨린 한 발이 그냥 맞힌 한 발보다 또렷해야 한다"],
-    "bullet_deflect_shield": [0.85, "연달아 쏘는 동안 계속 난다. 예전 것은 요원의 총보다도 컸다"],
-    "player_jump": [0.50, "걸음과 착지보다 15phon 이나 커서, 한 판에 수백 번 뛰는 동안 가장 귀에 걸리는 소리였다"],
-    "player_jump_air": [0.50, "위와 같다"],
-    "skill_active_use": [0.65, "던지는 소리가 그것이 터지는 소리보다 컸다. 예전에는 작아서 들리지 않는다는 말을 들었으므로 이보다 더 줄이지는 않는다. 그때 것은 힘의 87%가 150Hz 아래에 있었고 이것은 거의 없다"],
-    "enemy_sniper_charge": [0.90, "음이 하나로 좁아져서 같은 크기면 더 귀를 찌른다"],
-    "sniper_quick": [0.90, "위와 같다"],
-    "sniper_nest": [0.90, "위와 같다"],
-    "enemy_sniper_fire": [0.85, "예전 것은 요원의 총의 한 배 반으로 들렸다. 낫다고 고른 때의 크기에 맞춘다"],
-    "bomb_explode": [2.1, "예전 폭발은 요원의 총보다 작게 들렸고, 그 1.7배로 맞춘 것도 눌린 것처럼 들린다고 했다(2026-12-27). 이 게임에서 가장 요란해도 되는 소리다"],
-    "enemy_bomber_explode": [1.10, "폭탄이 터지는 소리보다 작으면 자폭이 하찮게 들린다"],
-    "enemy_notice": [1.35, "예전 것은 싸우는 중에 총소리에 묻혀 0.2초 뒤에야 들렸다. 알아챈 것을 모르면 피할 수 없다"],
-    "xp_collect": [1.25, "음이 하나로 좁아져서 같은 크기로는 총성 사이에서 사라진다"],
-    "heal_shard": [1.25, "위와 같다"],
-}
+SPRAYED = 3.0
+# 음악이 물러난 자리에서 이만큼(손)은 도드라져야 한다. 큰 두 층은 홀로 들을 때의 크기를 맞추고도 이보다 묻히면 더 키운다. 곡과 음역이 겹치는 소리가 그렇다.
+THROUGH = (12.0, 8.0, 0.0, 0.0, 0.0)
+MORE = 2.5                          # 그때 더 키우는 한도(phon)
 # 게임이 늘 높이를 바꿔 트는 소리와 그 배. 들리는 크기는 바꾼 뒤의 것으로 맞춘다
 BENT = {"collapse": 0.66, "boss_lock": 1.35}
 # 천천히 차오르는 것이 뜻인 소리. 그 밖의 것은 나야 할 순간에 바로 커져야 한다
-SWELL = {"enemy_sniper_charge", "sniper_quick", "sniper_nest", "boss_windup", "jet", "boss_steam", "boss_missile_launch", "boss_dash"}
+SWELL = {"levelup", "lever_pull", "skill_pick", "enemy_sniper_charge", "sniper_quick", "sniper_nest", "boss_windup", "jet", "boss_steam", "boss_missile_launch", "boss_dash"}
 # 스스로 끝을 맺는 소리. 멎는 때에 뜻이 있어서 끝을 더 줄이지 않는다. 다른 두 파일이 채운다
 ENDS: set = set()
-# 예전보다 덜 도드라지는 채로 두는 것
-SOFTER = {
-    "player_death": "예전 것은 어느 소리보다 크고 1초를 울렸다. 띠의 힘을 맞췄으니 더 키우면 찌그러진다",
-}
 # 아래는 다른 두 파일이 채운다
 WHERE: dict = {}                    # 이름 -> 묶음. 적지 않은 것은 day_fx 다
 STAND: dict = {}                    # 예전 소리 한 벌에는 없는 소리 -> [대신할 예전 소리, 더하는 dB, 곱하는 높이]. 대신할 것이 없으면 이름을 비운다. 예전 소리로 들을 때는 아무 소리도 나지 않는다
-WAS: dict = {}                      # 그 자리에서 예전 소리 여럿이 함께 나던 것 -> STAND 와 같은 꼴의 목록
-SIZE: dict = {}                     # 예전에는 소리가 없던 자리 -> [이만큼 크게 들릴 예전 소리, 더하는 dB, 곱하는 높이, 까닭]
 LOOPS: dict = {}                    # 끊이지 않고 되풀이되는 소리 -> [짓는 함수, 1초에 몇 개, dB]
 
 
@@ -1201,7 +1111,7 @@ def _join() -> None:
             for pack, rows in table.items():
                 into.update(rows)
                 WHERE.update({name: pack for name in rows})
-        for name in ("PLACED", "SPRAY", "SWELL", "ENDS", "WEIGHTY", "LOUDER", "SOFTER", "ROOMY", "STAND", "WAS", "SIZE"):
+        for name in ("SPRAY", "SWELL", "ENDS", "STAND"):
             globals()[name].update(getattr(part, name, ()))
 
 
@@ -1222,26 +1132,26 @@ def old_files(name: str) -> list[Path]:
     return sorted(p for p in SFX.iterdir() if p.suffix in (".mp3", ".ogg", ".wav") and re.fullmatch(re.escape(name) + r"\d?", p.stem))
 
 
-def lent(name: str) -> list:
-    """name 이 갈아 끼울 예전 소리와, 그 자리에서 더하던 dB 와 높이. 예전에 소리가 없던 자리는 크기를 견줄 소리이다."""
-    return (SIZE[name][:3] if name in SIZE else STAND.get(name)) or [CUES[name][3] or name if name in CUES else name, 0.0, 1.0]
-
-
-def steady(name: str) -> float:
-    """SfxPlayer 가 소리마다 늘 더하는 보정(dB). 예전 한 벌에 없는 소리에는 대신할 소리의 것을 더한다."""
-    return sfx_level.offsets().get(STAND[name][0] if name in STAND else lent(name)[0], 0.0)
+def lent(name: str) -> str:
+    """name 이 갈아 끼울 예전 소리의 이름. SfxPlayer 가 이 소리의 보정(VOLUME_OFFSETS)을 새 소리에도 그대로 더한다."""
+    return STAND[name][0] if name in STAND else (CUES[name][3] or name) if name in CUES else name
 
 
 def in_game(name: str) -> float:
-    """SfxPlayer 가 이 자리의 소리에 더하는 크기(dB). 자리가 있는 소리는 두 귀에 나뉘는 몫까지 친다."""
-    return sfx_level.BASE + steady(name) - (6.0 if name in PLACED or (lent(name)[0] in PLACED and name not in STAND) else 0.0)
+    """SfxPlayer 가 이 소리에 더하는 크기(dB). 자리가 있는 소리는 흔히 나는 거리(sfx_level.USUAL)에서 듣는 것으로 친다."""
+    return sfx_level.BASE + sfx_level.offsets().get(lent(name), 0.0) + sfx_level.away(name)
 
 
-def weigh(x: np.ndarray, gain: float) -> dict:
-    """게임에서의 크기로 잰다. band 는 sfx_level.py 와 같은 잣대(150~8000Hz 의 가장 센 50ms)이고 BASE 를 빼고 적는다.
-    alone 은 홀로 들을 때의 크기(phon), over 는 곡 위에서 도드라지는 만큼(손)이다."""
+def weigh(x: np.ndarray, gain: float, tier: int) -> dict:
+    """게임에서의 크기로 잰다. alone 은 홀로 들을 때의 크기(phon), over 는 그 층이 물러나게 한 곡 위에서 도드라지는 만큼(손)이다."""
     y = x * db(gain)
-    return {"band": ns.loud(y) - sfx_level.BASE, "alone": ear.both(y), "over": SONG[0].above(y), "peak": 20 * np.log10(np.abs(y).max() + 1e-9)}
+    return {"alone": ear.both(y), "over": above(y, tier), "peak": 20 * np.log10(np.abs(y).max() + 1e-9)}
+
+
+def above(y: np.ndarray, tier: int) -> float:
+    """곡은 재어 둔 크기 그대로 두고, 물러난 만큼 소리를 거꾸로 키워 견준다. 곡을 층마다 다시 재지 않아도 된다."""
+    dip = sfx_level.tiers()["DIP"][tier]
+    return SONG[0].above(y * db(dip)) * 2 ** (-dip / 10)
 
 
 def bent(x: np.ndarray, high: float) -> np.ndarray:
@@ -1257,38 +1167,26 @@ def slowed(x: np.ndarray, name: str) -> np.ndarray:
     return bent(x, BENT.get(name, 1.0))
 
 
-def old_takes(name: str) -> list[np.ndarray]:
-    """name 이 갈아 끼울 예전 소리들. 그 자리에서 나던 높이와 dB 로 돌려준다. in_game 은 아직 더하지 않은 것이다."""
-    own = lambda like: sfx_level.offsets().get(like, 0.0) - steady(name)
-    if name in WAS:                                                        # 여럿이 함께 나던 자리는 섞어서 돌려준다
-        xs = [bent(ears(old_files(like)[0]), high) * db(up + own(like)) for like, up, high in WAS[name]]
-        out = np.zeros((max(map(len, xs)), 2))
-        for x in xs:
-            out[: len(x)] += x
-        return [out]
-    like, up, high = lent(name)
-    return [bent(slowed(ears(p), name), high) * db(up + (own(like) if name in SIZE else 0.0)) for p in old_files(like)]
+def fit(x: np.ndarray, name: str) -> float:
+    """게임에서 들리는 크기를 그 소리의 층(scripts/SfxTier.gd)에 맞추는 dB. 큰 두 층은 곡에 묻히면 MORE 까지 더 키운다."""
+    tier, goal = sfx_level.layer(name)
+    base = in_game(name)
+
+    def find(want: float) -> float:
+        lo, hi = -50.0, 40.0
+        for _ in range(12):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if ear.both(x * db(base + mid)) <= want else (lo, mid)
+        return lo
+
+    g = find(goal)
+    if THROUGH[tier] and above(x * db(base + g), tier) < THROUGH[tier]:
+        g = find(goal + MORE)
+    return g
 
 
-def old_size(name: str) -> dict:
-    """그 크기. 여럿이면 평균이다."""
-    got = [weigh(x, in_game(name)) for x in old_takes(name)]
-    return {k: float(np.mean([g[k] for g in got])) for k in got[0]}
-
-
-def fit(x: np.ndarray, name: str, was: dict) -> float:
-    """게임에서 들리는 크기를 예전 것에 맞추는 dB. 곡 위에서 도드라지는 만큼을 맞추되, 띠의 힘과 홀로 들을 때의 크기는 정한 폭 넘게 키우지 않는다.
-    곡 없이 잰 크기로만 맞추면, 곡과 음역이 겹치는 소리는 게임에서 묻히고 높은 소리만 살아남는다."""
-    goal = was["over"] * ROOMY.get(name, [1.0])[0]
-    top = was["band"] + LOUDER.get(name, [NEAR])[0] - weigh(x, in_game(name))["band"]
-    lo, hi = top - 32.0, top
-    fits = lambda g: (lambda now: now["over"] <= goal and now["alone"] <= was["alone"] + WEIGHTY.get(name, ALONE))(weigh(x, in_game(name) + g))
-    if fits(top):
-        return top
-    for _ in range(9):
-        mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if fits(mid) else (lo, mid)
-    return lo
+def roof(name: str) -> float:
+    return CEILING[sfx_level.layer(name)[0]] - (SPRAYED if name in SPRAY else 0.0)
 
 
 def make(name: str, i: int) -> np.ndarray:
@@ -1301,31 +1199,41 @@ def make(name: str, i: int) -> np.ndarray:
 
 
 def pressed(x: np.ndarray, over: float) -> np.ndarray:
-    """봉우리만 over dB 만큼 눌러 낮춘다. 봉우리의 0.6배 아래는 건드리지 않으므로 소리의 모양은 그대로이다."""
-    big = np.abs(x).max()
-    top = big * db(-over)
-    knee = 0.6 * top
-    a = np.abs(x)
-    return np.sign(x) * np.where(a <= knee, a, knee + (top - knee) * np.tanh((a - knee) / (top - knee)))
+    """봉우리를 over dB 만큼 눌러 낮춘다. 봉우리가 오기 2ms 앞에서 줄이기 시작해 0.05초에 걸쳐 놓는다. 꼭대기를 깎는 것이 아니라 크기를 낮추므로 지직거리지 않는다.
+    그래도 남는 끝은 둥글게 눌러 없앤다."""
+    a = np.abs(x) if x.ndim == 1 else np.abs(x).max(1)
+    top = a.max() * db(-over)
+    k = R // 1000
+    m = -(-len(a) // k)
+    block = np.pad(a, (0, m * k - len(a))).reshape(m, k).max(1)
+    block = np.max([np.roll(np.pad(block, 3), j)[3:-3] for j in (-2, -1, 0, 1)], 0)
+    want = np.minimum(1.0, top / np.maximum(block, 1e-9))
+    now, back = 1.0, 1 - np.exp(-1 / 50.0)
+    g = np.empty(m)
+    for i, v in enumerate(want):
+        now = min(v, now + (1 - now) * back)
+        g[i] = now
+    y = (x.T * np.interp(np.arange(len(a)), (np.arange(m) + 0.5) * k, g)).T
+    knee = 0.8 * top
+    b = np.abs(y)
+    return np.sign(y) * np.where(b <= knee, b, knee + (top - knee) * np.tanh((b - knee) / (top - knee)))
 
 
 def build(keep: Path | None, packs: list[str]) -> dict:
     old = read_table() | read_loops() if len(packs) < len(OUT) else {}
     jobs = [(name, i) for name, c in CUES.items() for i in range(c[1]) if pack_of(name) in packs]
-    with ThreadPoolExecutor(8) as ex:
-        was = dict(ex.map(lambda k: (k, old_size(k)), dict.fromkeys(j[0] for j in jobs)))
 
     def one(job: tuple) -> tuple[bytes, float]:
         name, i = job
         x = make(name, i)
         ch = 1 if x.ndim == 1 else 2
         with tempfile.TemporaryDirectory() as td:
-            for k in range(4):
+            for k in range(7):
                 p = Path(td) / f"{k}.mp3"                      # 푼 소리를 길로 기억해 두므로(ears) 다시 지을 때마다 이름을 바꾼다
                 ns.mp3(x, p, ch, R, CUES[name][2])
                 back = ears(p)
-                gain = fit(slowed(back, name), name, was[name])
-                over = 20 * np.log10(np.abs(back).max()) + gain + in_game(name) - (THRICE if name in SPRAY else ONCE)
+                gain = fit(slowed(back, name), name)
+                over = 20 * np.log10(np.abs(back).max()) + gain + in_game(name) - roof(name)
                 if over <= 0.0:
                     break
                 x = pressed(x, over + 0.6)                     # 누른 만큼 크기를 다시 맞추면 봉우리가 조금 올라오므로 넉넉히 누른다
@@ -1369,7 +1277,7 @@ def write_table(table: dict) -> None:
 extends RefCounted
 
 # 밝은 방의 효과음 표. tools/sfx_day.py 가 쓴다. 손으로 고치지 않는다.
-# 묶음(assets/bgm/day/)마다, 소리마다 [시작 바이트, 바이트 수, 예전 소리와 크기를 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
+# 묶음(assets/bgm/day/)마다, 소리마다 [시작 바이트, 바이트 수, 제 층의 크기에 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
 # day_fx 는 게임이 켜진 뒤에 받고, 나머지는 그 소리가 나는 곳에 들어갈 때 SfxPlayer.bring 으로 받는다.
 
 const BYTES: Dictionary = {{{", ".join('"%s": %d' % (pack, p.stat().st_size) for pack, p in OUT.items())}}}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
@@ -1441,7 +1349,7 @@ def shape(x: np.ndarray) -> dict:
 
 
 def compare(show: bool) -> int:
-    """예전 소리와 새 소리를 견준다. 고칠 것의 수를 돌려준다."""
+    """묶음의 소리가 저마다의 층에 맞는지 잰다. 고칠 것의 수를 돌려준다."""
     open_song()
     table = read_table()
     loops = read_loops()
@@ -1454,24 +1362,21 @@ def compare(show: bool) -> int:
             return 1
     new = {k: [slowed(x, k) for x in xs] for k, xs in takes(table).items() if k not in SHARE}
     if show:
-        print("%-22s %22s   %21s   %22s   %12s %13s %13s %13s %13s" % ("", "띠의 힘(dB)", "홀로 들을 때(phon)", "곡 위에서(손)", "날카로움", "앞머리(ms)", "꼬리(ms)", "150Hz 아래", "작은 스피커"))
+        print("%-22s %4s %18s %12s %9s %8s %10s %9s %10s %11s" % ("", "층", "들리는 크기(phon)", "곡 위에서(손)", "봉우리(dB)", "날카로움", "앞머리(ms)", "꼬리(ms)", "150Hz 아래", "작은 스피커"))
     with ThreadPoolExecutor(8) as ex:
-        sizes = dict(ex.map(lambda k: (k, (old_size(k), [weigh(x, in_game(k)) for x in new[k]])), new))
-    for name, xs in new.items():
-        files = old_takes(name)
-        was, now = sizes[name]
-        band, alone, over = (float(np.mean([v[k] for v in now])) for k in ("band", "alone", "over"))
-        times = over / was["over"] / ROOMY.get(name, [1.0])[0]
+        sizes = dict(ex.map(lambda k: (k, [weigh(x, in_game(k), sfx_level.layer(k)[0]) for x in new[k]]), new))
+    for name, xs in sorted(new.items(), key=lambda kv: sfx_level.layer(kv[0])[0]):
+        tier, goal = sfx_level.layer(name)
+        now = sizes[name]
+        alone, over = (float(np.mean([v[k] for v in now])) for k in ("alone", "over"))
         why = []
-        if band > was["band"] + LOUDER.get(name, [NEAR])[0] + 0.3:
-            why.append("띠의 힘이 예전보다 %.1f dB 크다" % (band - was["band"]))
-        if times > 1.15 or alone > was["alone"] + WEIGHTY.get(name, ALONE) + 1.0:
-            why.append("예전보다 크다(곡 위에서 %.2f배, 홀로 들을 때 %+.1f phon)" % (times, alone - was["alone"]))
-        if times < 0.80 and name not in SOFTER:
-            why.append("곡에 묻힌다(예전의 %.2f배)" % times)
-        if max(v["alone"] for v in now) - min(v["alone"] for v in now) > 2.5:
+        if not goal - 1.2 <= alone <= goal + 1.2 + (MORE if THROUGH[tier] else 0.0):
+            why.append("%d층은 %.1f phon 으로 들려야 하는데 %.1f 이다" % (tier + 1, goal, alone))
+        if over < THROUGH[tier] and alone < goal + MORE - 0.8:
+            why.append("곡에 묻힌다(%.1f손)" % over)
+        if max(v["alone"] for v in now) - min(v["alone"] for v in now) > 2.0:
             why.append("변주끼리 크기가 %.1f phon 다르다" % (max(v["alone"] for v in now) - min(v["alone"] for v in now)))
-        if max(v["peak"] for v in now) > (THRICE if name in SPRAY else ONCE) + 0.5:
+        if max(v["peak"] for v in now) > roof(name) + 0.6:
             why.append("봉우리가 %.1f dB 라 다른 소리와 겹치면 찌그러진다" % max(v["peak"] for v in now))
         if max(sfx_level.weigh(x.mean(1))["rumble"] for x in xs) > sfx_level.RUMBLE:
             why.append("힘이 30Hz 아래에 몰렸다")
@@ -1484,11 +1389,10 @@ def compare(show: bool) -> int:
                 why.append("쏘는 때는 %.2f초인데 겨누는 소리가 %.2f초에 가장 크다. 다시 지어야 한다" % (aims()[CUES[name][0].args[0]], top))
         bad += bool(why)
         if show:
-            a, b = [shape(x) for x in files], [shape(x) for x in xs]
-            pair = lambda k, f, s=1.0: "%s -> %s" % (f % (s * np.mean([v[k] for v in a])), f % (s * np.mean([v[k] for v in b])))
-            print("%-24s %6.1f -> %6.1f (%+5.1f)   %5.1f -> %5.1f (%+4.1f)   %5.1f -> %5.1f (%.2f배)   %4.2f -> %4.2f %13s %13s %13s %15s" % (
-                name + (" x%d" % len(xs) if len(xs) > 1 else ""), was["band"], band, band - was["band"], was["alone"], alone, alone - was["alone"], was["over"], over, over / was["over"],
-                np.mean([ear.sharpness(x) for x in files]), np.mean([ear.sharpness(x) for x in xs]), pair("rise", "%.0f"), pair("tail", "%.0f"), pair("low", "%.0f%%", 100), pair("lost", "%.0f dB")))
+            b = [shape(x) for x in xs]
+            print("%-24s %2d층 %8.1f (%4.1f) %12.1f %12.1f %10.2f %10.0f %10.0f %10.0f%% %8.0f dB" % (
+                name + (" x%d" % len(xs) if len(xs) > 1 else ""), tier + 1, alone, goal, over, max(v["peak"] for v in now), np.mean([ear.sharpness(x) for x in xs]),
+                np.mean([v["rise"] for v in b]), np.mean([v["tail"] for v in b]), 100 * np.mean([v["low"] for v in b]), np.mean([v["lost"] for v in b])))
         if why:
             print("        day/%s: %s" % (name, ", ".join(why)))
     if show or __name__ == "__main__":
