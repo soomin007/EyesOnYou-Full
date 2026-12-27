@@ -179,7 +179,7 @@ func _check_enemy_hits() -> void:
 			if en.has_method("take_damage"):
 				en.set("env_killed", true)
 				en.call("take_damage", ENEMY_DAMAGE, 0)
-				if is_instance_valid(en) and not en.get("dead") and not en.get("lit"):
+				if is_instance_valid(en) and not en.get("dead") and not en.get("fuse_lit"):
 					en.set("env_killed", false)
 				SfxPlayer.play_at("bullet_impact_enemy", ep, -4.0)
 
