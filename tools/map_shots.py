@@ -45,6 +45,7 @@ def _shard(i: int, n: int, args: argparse.Namespace, out: Path, tmp: Path) -> tu
         "SHOT_FRAMES": str(args.frames),
         "SHOT_HUD": "0" if args.no_hud else "1",
         "SHOT_ACTORS": "0" if args.no_actors else "1",
+        "SHOT_WORDS": "0" if args.no_words else "1",
         "SHOT_ACT": str(args.act) if args.act else "",
     })
     env["SHOT_TOUCH"] = "1" if args.touch else ""
@@ -363,6 +364,7 @@ def main() -> int:
     r.add_argument("--act", type=int, default=0)
     r.add_argument("--no-hud", action="store_true")
     r.add_argument("--no-actors", action="store_true")
+    r.add_argument("--no-words", action="store_true", help="벽에 적힌 글씨와 주운 물건을 빼고 찍는다. 맵 선택 화면의 그림(tools/route_pics.py)이 쓴다")
     r.add_argument("--size", default="1280x720", help="창 크기. 폰 가로 1600x720, 태블릿 1024x768 처럼 비율을 바꿔 볼 때")
     r.add_argument("--night", action="store_true", help="방의 불을 끄고 VEIL 이 다 그려 준 뒤에 찍는다")
     r.add_argument("--stand", default="", help="요원을 세워 둘 x")

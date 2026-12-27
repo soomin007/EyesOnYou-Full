@@ -14,6 +14,7 @@ extends Node
 #   SHOT_FRAMES=40                정지 전 진행 프레임 수
 #   SHOT_HUD=0                    HUD와 자막 레이어를 숨기고 배경만 찍는다(기본 1)
 #   SHOT_ACTORS=0                 적과 요원을 숨기고 배경만 찍는다(기본 1)
+#   SHOT_WORDS=0                  벽에 적힌 글씨와 떨어진 물건을 숨긴다(기본 1)
 #   SHOT_ONLY=route_a:1@1800+2400:300   정해진 세 곳 대신 이 x(또는 x:y, x:y:배율)를 화면 가운데에 두고 찍는다
 #   SHOT_ONLY=route_a:1!1800+2400:308   요원을 그 x(또는 x:발이 놓일 y)에 세우고 게임의 카메라가 보는 대로 찍는다. 발이 바닥과 발판과 벽에 어떻게 놓이는지 볼 때 쓴다
 #                                       y 뒤에 ^ 를 붙이면 떨어뜨리지 않고 그 높이에 띄워 둔다. 발판을 뚫고 올라가는 순간을 볼 때 쓴다
@@ -177,6 +178,8 @@ func _shoot(j: Dictionary) -> void:
 			for n in get_tree().get_nodes_in_group(g):
 				if n is CanvasItem:
 					(n as CanvasItem).visible = false
+	if OS.get_environment("SHOT_WORDS") == "0":
+		_hush(stage)
 	var src: Camera2D = stage.get("camera") as Camera2D
 	# 단을 따라가는 화면은 출발점의 단에 맞춰져 있다. 아래 단도 제 높이에서 찍게 방의 가장 낮은 자리로 되돌린다.
 	if src != null and rid != LESSON and (stage.get("_map_data") as Dictionary).get("camera_steps", false):
@@ -193,6 +196,7 @@ func _shoot(j: Dictionary) -> void:
 	add_child(cam)
 	for k in spots.size():
 		var at: Vector3 = spots[k]      # x, y, 배율
+		print("[SPOT] %s_s%d_%d %.0f %.0f %.3f" % [rid, seg, k, at.x, at.y, at.z])
 		cam.zoom = Vector2(at.z, at.z)
 		cam.global_position = Vector2(at.x, at.y)
 		cam.make_current()
@@ -214,6 +218,13 @@ func _shoot(j: Dictionary) -> void:
 			print("[SHOTS] FAIL ", path)
 	cam.queue_free()
 	await _clean(stage)
+
+# 벽의 글씨, 글이 적힌 표지, 주울 수 있는 물건을 숨긴다.
+func _hush(n: Node) -> void:
+	if n is CanvasItem and (n is TextPlate or n is Label or n.is_in_group("hp_orb") or n.is_in_group("exp_orb")):
+		(n as CanvasItem).visible = false
+	for c in n.get_children():
+		_hush(c)
 
 # 요원을 자리마다 옮겨 세우고, 게임의 카메라가 따라와 멎은 다음 찍는다. 적은 쏘지 못하게 한다.
 func _shoot_stands(stage: Node, head: String, want: String) -> void:
