@@ -166,7 +166,7 @@ func _find_nearest_enemy() -> Node2D:
 	for e in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("boss_hittable"):
 		if not (e is Node2D):
 			continue
-		if e in hit_enemies or e.get("lit") == true:
+		if e in hit_enemies or e.get("fuse_lit") == true:
 			continue
 		var d: float = global_position.distance_to((e as Node2D).global_position)
 		if d < min_d:

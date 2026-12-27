@@ -36,7 +36,8 @@ var shiny: bool = false
 # (경보 진압 경비 무보상과 동형 · 2026-08-19 사용자 "열차가 다 치우고 경험치 방울만 남는다").
 var env_killed: bool = false
 # 총에 맞아 심지가 타는 자폭병(BomberBehavior). 이미 끝난 몸이라 총알이 지나가고, 아무도 겨누지 않는다.
-var lit: bool = false
+# 총알은 적과 보스에게 똑같이 이 이름으로 묻는다. lit 이라고만 부르던 때에는 최종 보스의 lit(요원이 빛 속에 있은 시간)과 부딪쳤다.
+var fuse_lit: bool = false
 
 # 농성(웨이브) 맵 사냥 모드 · Stage가 waves_hunt 맵의 지상 적(patrol/bomber/shield/grenadier)에 켠다.
 # 감지 범위 밖에서도 플레이어 쪽으로 전진하고, 진행 방향 벽(부서지는 엄폐 등)은 반전 대신
@@ -269,8 +270,8 @@ func _physics_process(delta: float) -> void:
 	if reels and senses.dazed <= 0.0:
 		reels = false
 		glared = false
-	var out: int = 0 if reels or lit or behavior.flies or not is_on_floor() or behavior.turn() == EnemyBehavior.Turn.RUSH else Peril.way_out(self)
-	if reels and not lit:
+	var out: int = 0 if reels or fuse_lit or behavior.flies or not is_on_floor() or behavior.turn() == EnemyBehavior.Turn.RUSH else Peril.way_out(self)
+	if reels and not fuse_lit:
 		behavior.reel(delta)
 	elif out != 0:
 		behavior.step_aside(delta, out)
@@ -281,7 +282,7 @@ func _physics_process(delta: float) -> void:
 # 센 불빛이 얼굴에 닿는다(CutLight). 비추는 쪽이 매 틱 부르고, 빛이 떠난 뒤에도 secs 동안은 앞을 보지 못한다.
 # from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다. 눈을 가린 적에게는 부딪쳐도 다치지 않는다.
 func dazzle(secs: float, from_x: float) -> void:
-	if lit:
+	if fuse_lit:
 		return
 	glared = true
 	reels = true
@@ -304,7 +305,7 @@ func _check_touch_player() -> void:
 # 반환: true = 방패류에 막힘 · 탄이 여기서 소멸해야 한다(관통 포함). "정면은 막혔는데 관통탄이
 # 뒤의 적을 죽이는" 모순 차단(2026-08-21 사용자 지적). 폭발/스킬 호출자는 반환값 무시해도 된다.
 func take_damage(amount: int, from_dir: int = 0) -> bool:
-	if dead or lit:
+	if dead or fuse_lit:
 		return false
 	if behavior.blocks_hit(from_dir):
 		senses.hurt(from_dir)
@@ -330,7 +331,7 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 
 # 이미 끝난 몸인가. 쓰러졌거나 심지가 타는 중이다. 장치는 이런 몸을 띄우거나 묶지 않는다.
 func spent() -> bool:
-	return dead or lit
+	return dead or fuse_lit
 
 func die() -> void:
 	dead = true

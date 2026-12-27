@@ -7,10 +7,10 @@ extends Node
 # UI_CLEAN=1 이면 디버그 표시와 연습장 단추를 감추고 png 로 남긴다(소개용 사진).
 #   charge  붉은 선 돌진      lunge  급습      debris  낙석      last  자폭      bomb  폭탄과 불      missile  미사일
 #   yard    철거 구역의 낙석(땅과 발판)
-#   steam   증기에 맞아 떨어지기      pass  돌진하다가 기둥에 걸리기      burn  VEIL 이 증기를 맡지 않는 판에서 때를 맞추기
+#   steam   증기에 맞아 떨어지기      beside  요원이 구멍 앞에 멈춰 서서 망치만 기둥에 닿기      pass  돌진하다가 기둥에 걸리기      burn  VEIL 이 증기를 맡지 않는 판에서 때를 맞추기
 
 const STAGE: String = "res://scenes/stage.tscn"
-const LEN: Dictionary = {"charge": 260, "lunge": 200, "debris": 170, "last": 330, "bomb": 170, "missile": 110, "yard": 190, "steam": 420, "pass": 330, "burn": 330}
+const LEN: Dictionary = {"charge": 260, "lunge": 200, "debris": 170, "last": 330, "bomb": 170, "missile": 110, "yard": 190, "steam": 420, "beside": 330, "pass": 330, "burn": 330}
 # 낙석이 나오는 다른 방: 방의 이름, 몇째 방, 요원이 선 자리, 떨어뜨릴 x
 const YARD: Dictionary = {"yard": ["route_demolition_zone", 1, Vector2(900.0, 600.0), [760.0, 1000.0]]}
 # 장면마다 요원이 선 자리와 보스가 뜬 자리
@@ -18,7 +18,7 @@ const SET: Dictionary = {
 	"charge": [Vector2(820.0, 928.0), Vector2(1240.0, 700.0)], "lunge": [Vector2(900.0, 1220.0), Vector2(1180.0, 860.0)],
 	"debris": [Vector2(820.0, 1220.0), Vector2(1500.0, 860.0)], "last": [Vector2(700.0, 1220.0), Vector2(1000.0, 860.0)],
 	"bomb": [Vector2(900.0, 1220.0), Vector2(960.0, 860.0)], "missile": [Vector2(1290.0, 948.0), Vector2(1100.0, 860.0)],
-	"steam": [Vector2(420.0, 1220.0), Vector2(1010.0, 860.0)], "pass": [Vector2(820.0, 1220.0), Vector2(1240.0, 860.0)], "burn": [Vector2(420.0, 1220.0), Vector2(700.0, 860.0)],
+	"steam": [Vector2(420.0, 1220.0), Vector2(1010.0, 860.0)], "beside": [Vector2(420.0, 1220.0), Vector2(250.0, 860.0)], "pass": [Vector2(820.0, 1220.0), Vector2(1240.0, 860.0)], "burn": [Vector2(420.0, 1220.0), Vector2(700.0, 860.0)],
 }
 
 var _out: String = ""
@@ -135,7 +135,7 @@ func _film(job: String) -> void:
 				var fd := FallingDebris.new()
 				stage.add_child(fd)
 				fd.call("trigger_once", x, 1220.0, b.call("_debris_platforms"))
-		"steam":
+		"steam", "beside":
 			_shoot()
 		"pass":
 			_shoot()

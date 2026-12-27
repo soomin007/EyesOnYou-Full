@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 # 이름 린트(2026-12-23 신설). 프로젝트 루트에서: python tools/name_lint.py
-# 임포트도, 모든 스크립트를 불러오는 것(tools/load_all.tscn)도 알려 주지 않는 것 다섯 가지를 찾는다.
+# 임포트도, 모든 스크립트를 불러오는 것(tools/load_all.tscn)도 알려 주지 않는 것 여섯 가지를 찾는다.
 #   1. 오토로드나 class_name 뒤에 붙은 이름이 그 스크립트에 없다. 그 줄이 실행될 때에야 오류가 난다.
 #   2. has_method("x"), call("x"), get("x")처럼 글자로 부르는 이름이 어디에도 정의돼 있지 않다. 오류 없이 조용히 넘어간다.
 #   3. 바깥 브라우저를 여는 코드가 GameState.open_page 밖에 있다. 시험이 그 단추를 누르면 사용자의 화면에 탭이 열린다.
 #   4. 요원을 때리는 곳이 무엇에 맞았는지 대지 않는다. 그러면 쓰러진 화면(Death)에 사망 원인이 비어 있게 된다.
 #   5. 글쇠 이름이 박힌 안내를 UiHint.of 로 만든다. 패드를 쥔 사람에게도 글쇠가 보인다(2026-12-27 사용자 지적). UiHint.two 로 만든다.
+#   6. 누구인지 모르는 것에게 get("x") == true 로 묻는데, 무리(add_to_group)에 드는 다른 스크립트의 x 가 참거짓이 아니다.
+#      숫자와 참거짓은 견줄 수 없어 그 자리에서 오류가 난다. 총알이 적과 최종 보스에게 lit 을 묻다가 그랬다(2026-12-27).
 # 변수나 함수를 다른 파일로 옮겼거나 브랜치를 합쳤으면 반드시 돌린다(qa.py 의 lint 에 들어 있다).
 import glob
 import os
@@ -96,6 +98,14 @@ def main() -> int:
         defined |= set(re.findall(r"\b(?:var|const|func|signal|class)\s+(\w+)", s))
         defined |= set(re.findall(r'"(\w+)"\s*:', s)) | set(re.findall(r'\[\s*"(\w+)"\s*\]\s*=', s))    # 사전의 열쇠도 get 으로 꺼낸다
 
+    # 이름마다, 그 이름의 변수를 가진 스크립트와 그 자료형. 무리에 들지 않는 것은 누구인지 모르고 물을 일이 없다(여섯째 검사)
+    kinds: dict[str, list[tuple[str, str]]] = {}
+    for f, s in src.items():
+        if "add_to_group(" not in s:
+            continue
+        for name, typed, val in re.findall(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:static\s+)?var\s+(\w+)[ \t]*(?::[ \t]*(\w+))?[ \t]*(?::?=[ \t]*([^\n#]*))?", s, re.M):
+            kinds.setdefault(name, []).append((typed or ("bool" if val.strip() in ("true", "false") else ""), f))
+
     bad = 0
     for f, s in src.items():
         for i, line in enumerate(s.split("\n"), 1):
@@ -117,6 +127,11 @@ def main() -> int:
                 if n in known and m not in known[n] and m not in NATIVE:
                     bad += 1
                     print(f"[ERROR] {f}:{i} {n}.{m} 이 {where[n]} 에 없다")
+            for name in re.findall(r'\.get\("(\w+)"\)\s*[!=]=\s*(?:true|false)\b', line):
+                for typed, other in kinds.get(name, []):
+                    if typed not in ("", "bool", "Variant"):
+                        bad += 1
+                        print(f'[ERROR] {f}:{i} get("{name}") 을 참거짓과 견주는데 {other} 의 {name} 은 {typed} 이다. 이름을 바꾸거나 누구에게 묻는지 먼저 가린다')
             called = re.findall(r"\b(?:has_method|call|call_deferred|callv|set|set_deferred|has_signal)\(\s*\"(\w+)\"", line)
             called += re.findall(r"(?<!cf)(?<!cfg)\.get\(\s*\"(\w+)\"\s*\)", line)
             for name in called:
