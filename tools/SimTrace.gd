@@ -104,7 +104,8 @@ func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	var stage: Node = (load(STAGE_SCENE) as PackedScene).instantiate()
 	add_child(stage)
 	var solid: RefCounted = (load("res://tools/SolidWatch.gd") as GDScript).new() if OS.get_environment("TRACE_SOLID") == "1" else null
-	_told = Callable() if solid == null else Callable(solid, "tell").bind("%s:%d" % [rid, seg], 12)
+	# 스쳐 지나가던 둘이 요원을 알아채고 멈칫하는 동안(20틱)에는 겹쳐 설 수 있다. 곧 서로 비켜서므로 그보다 긴 것만 적는다
+	_told = Callable() if solid == null else Callable(solid, "tell").bind("%s:%d" % [rid, seg], 24)
 	var bot := BotDriver.new()
 	bot.setup(stage)
 	if OS.get_environment("TRACE_STILL") != "1":

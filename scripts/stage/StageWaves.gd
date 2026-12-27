@@ -101,6 +101,7 @@ func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
 #   나올 자리는 그 순간의 화면 안이어야 하고, 요원과 너무 가까워도 안 된다. 두 조건은 InvariantSweep 이 본다.
 # - 이야기 모드에서는 나오지 않는다(위장한 적과 같은 이유).
 var _ambushes: Array = []   # 아직 터지지 않은 것
+const LANDING: float = 36.0   # 뛰어내리는 적과 먼저 있던 적 사이
 
 func _arm_ambushes() -> void:
 	_ambushes.clear()
@@ -142,8 +143,32 @@ func _do_spring_ambush(enemies: Dictionary) -> void:
 		return
 	for kind_name in enemies.keys():
 		for entry in enemies[kind_name]:
-			_spawn_enemy(int(KIND_IDS.get(kind_name, 0)), MapData.enemy_pos(entry), -1, -1, false, false, MapData.enemy_traits(entry))
+			_spawn_enemy(int(KIND_IDS.get(kind_name, 0)), free_landing(MapData.enemy_pos(entry)), -1, -1, false, false, MapData.enemy_traits(entry))
 			host._enemies_remaining += 1
+
+# 위에서 뛰어내리는 적이 먼저 와 있던 적과 겹쳐 내려앉지 않을 자리. 벨트에 실려 오거나 걸어오는 적은 그때 와 있을 곳을 본다.
+func free_landing(at: Vector2, speed: float = Enemy.MAX_FALL_SPEED) -> Vector2:
+	var land: float = _land_under(at)
+	var secs: float = (land - at.y) / speed
+	if not is_finite(land) or secs < 0.2:
+		return at                     # 문이나 발판에서 걸어 나온다
+	for dx: float in [0.0, 44.0, -44.0, 88.0, -88.0]:
+		var here := Vector2(at.x + dx, at.y)
+		if absf(_land_under(here) - land) > 4.0:
+			continue
+		var free: bool = true
+		for n in host.get_tree().get_nodes_in_group("enemy"):
+			var o := n as Enemy
+			if o != null and not o.dead and not o.behavior.flies and absf(o.global_position.x + o.get_real_velocity().x * secs - here.x) < LANDING:
+				free = false
+		if free:
+			return here
+	return at
+
+func _land_under(at: Vector2) -> float:
+	var q := PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 1200.0), 1)
+	var hit: Dictionary = host.get_world_2d().direct_space_state.intersect_ray(q)
+	return INF if hit.is_empty() else (hit["position"] as Vector2).y
 
 # ─── ARENA 웨이브 시스템 ───
 # datacenter (world_layout §2.8) 처럼 단계 spawn이 필요한 ARENA 전용.

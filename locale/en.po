@@ -5727,11 +5727,11 @@ msgstr "You got several with one shot."
 msgid "한 발로 여럿 잡으셨네요."
 msgstr "That's a whole group with one shot."
 
-#: enemy/EnemyWall.gd:67
+#: enemy/EnemyWall.gd:69
 msgid "방패 뒤에 한 명 숨었습니다. 뛰어넘어서 잡으십시오."
 msgstr "One of them's hiding behind the shield. Jump over and get it."
 
-#: enemy/EnemyWall.gd:67
+#: enemy/EnemyWall.gd:69
 msgid "방패 뒤에 한 명 숨었네요. 뛰어넘어서 잡으세요."
 msgstr "There's one hiding behind the shield. Jump over and get it."
 

@@ -26,6 +26,8 @@ func look(delta: float, p: Node2D) -> void:
 	if e.hunt or e.post or GameState.story_mode or NightRules.on:
 		return
 	_rest = maxf(_rest - delta, 0.0)
+	if not is_instance_valid(e.escort_leader):     # 앞세운 방패병이 이미 사라졌다. 사라진 것은 as 로 바꾸기만 해도 오류가 난다
+		e.escort_leader = null
 	var now := e.escort_leader as Enemy
 	if now != null:
 		if not _covers(now, p):

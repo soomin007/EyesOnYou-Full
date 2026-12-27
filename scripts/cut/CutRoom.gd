@@ -362,10 +362,18 @@ func covers(e: Enemy) -> bool:
 func _drop(c: Array) -> void:
 	if not await rest(float(c[3])) or quiet():
 		return
+	var tries: int = 18
+	while tries > 0 and _carried((c[1] as Vector2).x):      # 벨트에 실려 오던 적이 줄 밑을 지나간 다음에 내려온다
+		tries -= 1
+		if not await rest(0.1) or quiet():
+			return
 	var top: float = CutWire.TOP
 	if host._camera_mode == "VERTICAL":
 		top += (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
-	CutWire.of(host, put(str(c[0]), Vector2((c[1] as Vector2).x, top), c[2]), top)
+	CutWire.of(host, put(str(c[0]), host.waves.free_landing(Vector2((c[1] as Vector2).x, top), CutWire.SLOW), c[2]), top)
+
+func _carried(x: float) -> bool:
+	return host._map_data.has("conveyors") and foes().any(func(e: Enemy) -> bool: return not e.behavior.flies and absf(e.velocity.x) <= 1.0 and absf(e.global_position.x - x) < 150.0)
 
 # ─── 말 ───
 # 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). words 는 [이름, 합쇼체, 해요체, 초] 이다.
