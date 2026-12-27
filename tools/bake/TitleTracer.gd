@@ -312,7 +312,14 @@ void agent_skin(uint i, vec3 lp, vec4 b, inout Skin s) {
 	} else {
 		s.rough = 0.12;
 	}
-	s.hgt = shine < 0.16 ? 0.35 * (noise(lp * 1.1) - 0.5) : 0.0;
+	// 천은 넓게 접히고 겉은 매끈하다. 촘촘한 요철을 세게 주면 비스듬한 빛에서 스티로폼 알갱이로 보인다
+	s.hgt = 0.0;
+	if (shine < 0.16) {
+		float slack = noise(lp * 0.085 + 7.0);
+		vec3 q = vec3(lp.x * 0.11 + lp.y * 0.07, lp.y * 0.24 - lp.x * 0.10, lp.z * 0.11) + slack * 2.2;
+		float pleat = 1.0 - abs(2.0 * noise(q) - 1.0);
+		s.hgt = 1.15 * pleat * pleat * smoothstep(0.25, 0.75, slack) + 0.05 * (noise(lp * 0.9) - 0.5);
+	}
 	s.emit = lin * glow * b.x;
 }
 """
