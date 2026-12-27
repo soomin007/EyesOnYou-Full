@@ -1,50 +1,120 @@
-# 불 꺼진 방의 말
+# 불 꺼진 방에서 하는 말
 
-막마다 몇 곳만 있는 어두운 방에서 VEIL이 요원에게 하는 짧은 무전이다. 방의 규칙은 [docs/design/dark_rooms.md](../design/dark_rooms.md)에 있다.
-이 파일에는 어느 어두운 방에서나 나오는 말만 싣는다. 한 방에서만 나오는 말은 [briefing_routes.md](briefing_routes.md)의 그 방 항목에 있다.
-옛 배수로, 격리 병동, 변전소, 통제실 복도, 통신 중계소, 정비 갱도가 그런 방이다.
+게임에서 뽑은 것이다. 손으로 고치지 않는다(`python tools/dialogue_doc.py`).
 
-한 번 들은 말은 그 판이 끝날 때까지 다시 하지 않는다. 다른 어두운 방에 가도 마찬가지이고, 이어하기를 해도 그대로다. `shown`만 방마다 한 번씩 나온다.
-급한 말은 하던 말을 거두고 먼저 나온다. 정비 갱도에서는 VEIL이 눈을 잃었으므로 `dark`, `first`, `steps`, `shown`이 나오지 않는다.
-처음 말투는 말하는 자리의 코드(`scripts/stage/StageNight.gd`, `scripts/night/NightAlarm.gd`)에 있고, 가까워진 뒤의 말투는 `scripts/night/NightWords.gd`의 `WARM`에 같은 이름으로 있다.
-조건 칸에 '높음'이라고 적은 줄이 가까워진 뒤의 말투다. 화면은 모두 불이 꺼진 방이고, 길과 경비의 윤곽이 청록 선으로 보인다.
+## `night/NightAlarm.gd`
 
-## 1. VEIL의 무전
+들켰을 때의 차례(docs/design/dark_trial.md).
 
-| 이름 | 자리 | 조건 | KO | EN |
-|---|---|---|---|---|
-| `dark` | 방에 들어서며 하는 첫 말에 이어서 | 어두운 방에 처음 들어왔다 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll draw you the way and the guards in outline. I'll aim, too. You just shoot. |
-| `dark` | 방에 들어서며 하는 첫 말에 이어서 | 어두운 방에 처음 들어왔다, 높음 | 길하고 경비는 제가 선으로 그릴게요. 조준도 제가 하고요. 쏘기만 하세요. | I'll draw you the way and the guards in outline. I'll aim, too. You just shoot. |
-| `first` | 등을 돌린 경비가 앞에 있을 때 | 그 경비가 요원을 모른다 | 경비가 등을 돌렸습니다. '조용히'가 뜰 때까지 다가가서 쏘십시오. | A guard's turned its back. Get close until you see 'Quiet', then shoot. |
-| `first` | 등을 돌린 경비가 앞에 있을 때 | 그 경비가 요원을 모른다, 높음 | 경비가 등을 돌렸어요. '조용히'가 뜰 때까지 다가가서 쏘세요. | The guard's turned its back. Get close until you see 'Quiet', then shoot. |
-| `seek` | 소리를 들은 경비가 다가올 때 | 요원은 아직 들키지 않았다 | 경비가 소리를 들었습니다. 이쪽으로 옵니다. 비키십시오. | A guard heard that. It's coming this way. Move. |
-| `seek` | 소리를 들은 경비가 다가올 때 | 요원은 아직 들키지 않았다, 높음 | 경비가 소리를 들었어요. 이쪽으로 오니까 비키세요. | A guard heard that. It's coming this way, so move. |
-| `lamp` | VEIL의 조준선이 켜진 전등에 닿았을 때 |  | 저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다. | Shoot that light and it goes dark. The breaking glass is loud. |
-| `lamp` | VEIL의 조준선이 켜진 전등에 닿았을 때 | 높음 | 저 전등을 쏘면 어두워져요. 대신 깨지는 소리가 크고요. | Shoot that light and it goes dark. The breaking glass is loud, though. |
-| `steps` | 발소리만 들리는 경비가 가까이 있을 때 | VEIL이 그 경비를 보지 못한다 | 발소리는 나는데 저한테는 안 보입니다. 손전등으로 비춰 주십시오. | I hear footsteps, but I can't see anyone. Shine your flashlight over there. |
-| `steps` | 발소리만 들리는 경비가 가까이 있을 때 | VEIL이 그 경비를 보지 못한다, 높음 | 발소리는 나는데 저한테는 안 보여요. 손전등으로 비춰 주세요. | I hear footsteps, but I can't see anyone. Point your flashlight that way. |
-| `shown` | 그 경비를 손전등으로 비춘 직후 |  | 보입니다. 이제 겨누겠습니다. | I see it. Aiming now. |
-| `shown` | 그 경비를 손전등으로 비춘 직후 | 높음 | 보여요. 이제 겨눌게요. | I see it. I'll aim now. |
-| `plate` | 앞에서 쏜 총알을 방탄조끼가 막은 직후 |  | 앞은 방탄조끼가 막습니다. 뒤에서는 한 발이면 됩니다. | The vest stops shots from the front. From behind, one shot's enough. |
-| `plate` | 앞에서 쏜 총알을 방탄조끼가 막은 직후 | 높음 | 앞은 방탄조끼가 막아요. 뒤에서는 한 발이면 되고요. | The vest stops shots from the front. From behind, one's enough. |
-| `body` | 쓰러진 경비를 다른 경비가 보았을 때 |  | 경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 겁니다. | A guard found one of theirs down. It'll search around there. |
-| `body` | 쓰러진 경비를 다른 경비가 보았을 때 | 높음 | 경비가 쓰러진 동료를 봤어요. 저 근처를 뒤지겠네요. | A guard found one of theirs down. It's going to search around there. |
-| `call` | 들킨 직후 | 요원을 본 경비의 머리 위에서 무전 고리가 차오른다 | 저 경비가 무전을 칩니다. 끝나기 전에 쏘십시오. 안 그러면 더 옵니다. | That guard's radioing for help. Shoot before it finishes, or more will come. |
-| `call` | 들킨 직후 | 요원을 본 경비의 머리 위에서 무전 고리가 차오른다, 높음 | 저 경비가 무전을 치네요. 끝나기 전에 쏘세요. 안 그러면 더 와요. | That guard's radioing for help. Shoot before it's done, or more will come. |
-| `alarm` | 무전이 끝나 불이 켜진 직후 | 증원이 들어오기 시작한다 | 들켰습니다. 10초만 버티십시오. 불은 제가 끄겠습니다. | They've seen you. Hold out for 10 seconds. I'll put the lights out. |
-| `alarm` | 무전이 끝나 불이 켜진 직후 | 증원이 들어오기 시작한다, 높음 | 들켰어요. 10초만 버티세요. 불은 제가 끌게요. | They've seen you. Hold out for 10 seconds. I'll put the lights out. |
-| `gap` | 증원 둘째가 들어온 직후 | 불이 켜져 있다 | 밝으니까 방탄조끼 틈이 보입니다. 앞에서 쏴도 한 발입니다. | In the light, the gaps in their vests show. One shot from the front will do. |
-| `gap` | 증원 둘째가 들어온 직후 | 불이 켜져 있다, 높음 | 밝으니까 방탄조끼 틈이 보이네요. 앞에서 쏴도 한 발이에요. | In the light, you can see the gaps in their vests. One shot from the front will do. |
-| `cut` | 10초를 버텨 불이 다시 꺼진 직후 |  | 불 껐습니다. 지금 자리를 옮기십시오. | The lights are out. Change position now. |
-| `cut` | 10초를 버텨 불이 다시 꺼진 직후 | 높음 | 불 껐어요. 지금 자리를 옮기세요. | The lights are out. Move somewhere else now. |
-
-## 2. 화면에 뜨는 글
-
-| 자리 | KO | EN |
+| 한국어 | English | 자리 |
 |---|---|---|
-| 들켜서 불이 켜진 동안 화면 위쪽의 막대 | VEIL이 불을 끄는 중 | VEIL is cutting lights |
+| 저 경비가 무전을 칩니다. 끝나기 전에 쏘세요. 안 그러면 더 옵니다. | That guard's on the radio. Shoot before the call ends, or more will come. | `calls` |
+| 들켰습니다! 5초만 버티세요. 제가 불을 끄겠습니다. | They've seen you! Hold out for five seconds. I'll get the lights off. | `_raise` |
+| 들켰습니다! 10초만 버티세요. 제가 불을 끄겠습니다. | They've seen you! Hold out for ten seconds. I'll get the lights off. | `_raise` |
+| 밝으니까 방탄조끼 틈이 보입니다. 앞에서 쏴도 한 발이면 됩니다. | In the light I can see the gaps in their armor. One shot will do, even from the front. | `_send` |
+| 불 껐습니다. 지금 자리를 옮기세요. | Lights are off. Move now. | `_cut` |
+| VEIL이 불을 끄는 중 | VEIL is cutting lights | `_init` |
 
-## 3. 시험판에만 있는 글
+## `night/NightBlasts.gd`
 
-`?try=dark`로 여는 시험판은 처음 말투만 쓰고 한국어로만 나온다. 안내 카드와 끝 화면의 글, 버티는 시간을 5초로 줄이는 스킬을 익혔을 때의 말("5초만 버티십시오")은 번역하지 않으므로 여기에 싣지 않았다.
-`torn`(가짜 윤곽을 처음 찢었을 때)과 `door`(VEIL이 문을 열어 줄 때)는 번역까지 되어 있지만 지금은 시험판의 방에서만 나온다. 코드는 `scripts/night/Trial.gd`와 `scripts/night/NightSkills.gd`에 있다.
+어두운 방에서 터지는 것(docs/design/dark_rooms.md 의 격리 병동).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 방패에 튕기는 소리도 큽니다. 자폭병이 그쪽으로 뛰어갑니다. | Hitting the shield makes noise, too. The bomber's running toward it. | `clang` |
+| 자폭병이 이쪽으로 옵니다. 붉은 표시 밖으로 나가세요! | The bomber's coming this way. Get out of the red mark! | `speak` |
+| 자폭병은 소리가 난 데로 뛰어가서 터집니다. 거기 자기편이 있어도 그럽니다. | The bomber runs to wherever it hears a noise and blows up. Even if its own side is standing there. | `speak` |
+
+## `night/NightBreaker.gd`
+
+요원이 차단기를 내려서 어두워지는 방(변전소 셋째 칸, docs/design/dark_rooms.md).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 문 앞에 선 셋은 안 움직입니다. 멀리서 한 발 쏘면 나와 볼 겁니다. | The three by the door aren't moving. Fire one shot from far away, and they'll come out to look. | `speak` |
+| 경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 하겠습니다. | A guard's coming to check the breaker. Let them pass, then shoot from behind. I'll aim. | `speak` |
+
+## `night/NightJam.gd`
+
+방해 장치가 여럿인 어두운 방(통신 중계소의 둘째 칸, docs/design/dark_rooms.md).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 저 장치 옆은 저도 안 보입니다. 부숴 주시면 보일 겁니다. | I can't see anything near that device. Break it, and I should be able to. | `tick` |
+| 다시 연결됐습니다. 지금 쏘시면 제가 한 번에 셋까지 맞히겠습니다. | We're connected again. Shoot now, and I can hit up to three at once. | `_smashed` |
+
+## `night/NightRadio.gd`
+
+차단기가 내려간 방의 무전(변전소 셋째 칸).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 차단기를 내리셨으니까 경비들이 불을 못 켭니다. 대신 더 몰려옵니다. 자리부터 옮기세요. | With the breaker down, the guards can't turn the lights on. But more are coming. Move first. | `_raise` |
+
+## `night/NightRail.gd`
+
+눈을 잃은 VEIL 과 지나는 방(정비 갱도, docs/design/dark_rooms.md).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 수색등이 켜졌습니다. 누가 알린 것 같습니다. 불빛 바로 뒤에 붙어 가세요. | The searchlight's on. I think someone raised the alarm. Stay right behind the light. | `_power` |
+| 불빛이 따라붙었습니다. 대시로 떼어 내세요. | The light's on you. Dash to shake it off. | `_watch` |
+| 불빛이 돌아옵니다. 파란 띠가 있는 칸에 숨거나, 대시로 뚫고 가세요. | The light's coming back. Hide in a blue-striped alcove, or dash through it. | `_teach` |
+| 뒤에서 발소리가 납니다. 제가 출구 쪽에서 소리를 낼 테니까 그쪽으로 뛰세요! | I hear footsteps behind you. I'll make a noise by the exit. Run toward it! | `_teach` |
+
+## `night/NightShafts.gd`
+
+천장의 창살로 떨어지는 빛줄기.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 안 들켰습니다. 잘하셨습니다. | They didn't see you. Nicely done. | `_slip` |
+| 빛 바로 뒤에 경비가 있습니다. 대시로 뚫고 나가서 바로 쏘세요. | There's a guard right behind the light. Dash through and shoot right away. | `_teach` |
+| 저 빛을 지켜보는 경비가 있습니다. 걷지 말고 대시로 건너세요. | There's a guard watching that light. Don't walk. Dash across. | `_teach` |
+
+## `night/NightStolen.gd`
+
+남이 빼앗아 간 윤곽(통제실 복도의 첫 방).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 방금 그 윤곽, 제가 그린 게 아닙니다. 속이 비어 있으면 가짜입니다. | That outline just now. I didn't draw that. If it's hollow, it's fake. | `speak` |
+| 저 빈 윤곽을 쏘면 숨어 있던 경비들이 뛰어나옵니다. 나오는 대로 쏘세요. | Shoot that hollow outline, and the hidden guards will come running out. Shoot them as they come. | `speak` |
+| 저 경비, 이제 제대로 보입니다. 앞에서 쏴도 한 발이면 됩니다. | I can see that guard properly now. One shot will do, even from the front. | `speak` |
+
+## `night/VeilAim.gd`
+
+VEIL 의 조준.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 제압 | Take down | `_draw_quiet` |
+
+## `stage/StageDark.gd`
+
+방의 불이 꺼지는 장면.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 불이 나갔습니다. 어두우니까 경비도 멀리는 못 봅니다. 길은 제가 그려 드리겠습니다. | The lights went out. In the dark, the guards can't see far either. I'll draw the path for you. | `LINE_DARK` |
+| 문은 열렸는데 불이 나갔습니다. 길은 제가 그려 드리겠습니다. | The door's open, but the lights went out. I'll draw the path for you. | `LINE_DOOR` |
+| 총구 불빛에 들켰습니다. 자리를 옮기면 못 찾을 겁니다. | They saw the muzzle flash. Move, and they'll lose you. | `_speak` |
+
+## `stage/StageNight.gd`
+
+어두운 방의 진행(docs/design/dark_rooms.md, dark_trial.md).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 다시 연결됐습니다. 이제 보입니다. | We're connected again. I can see now. | `_back` |
+| 앞에 방해 장치가 있습니다. 가까이 가면 저하고 연결이 끊기니까, 그것부터 부수세요. | There's a jammer ahead. Get close and you'll lose me, so break it first. | `_cut_off` |
+| 보입니다. 이제 겨누겠습니다. | I see them. I'm aiming now. | `_carry` |
+| 경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 겁니다. | They saw the one on the floor. They'll search around there. | `_find_bodies` |
+| 방금 그 윤곽, 제가 그린 게 아닙니다. | That outline just now. I didn't draw that. | `_tear` |
+| 문은 제가 열겠습니다. 그동안 주위를 봐 주세요. | I'll open the door. Keep an eye out while I do, please. | `_open_door` |
+| 앞은 방탄조끼가 막습니다. 뒤에서는 한 발이면 됩니다. | Their armor covers the front. From behind, one shot will do. | `on_held` |
+| 경비가 등을 돌리고 있습니다. '제압'이 뜰 때까지 다가가서 공격하세요. | The guard's back is turned. Get close until you see "Take down," then attack. | `finish` |
+| 경비가 소리를 들은 것 같습니다. 이쪽으로 오니까 비키세요. | I think they heard that. They're coming this way. Move. | `_speak` |
+| 저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다. | Shoot that screen and it'll be dark. But it's loud when it breaks. | `_speak` |
+| 저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다. | Shoot that lamp and it'll be dark. But it's loud when it breaks. | `_speak` |
+| 발소리는 나는데 저한테는 안 보입니다. 손전등으로 비춰 주세요. | I can hear footsteps, but I can't see anyone. Shine your flashlight over there, please. | `_speak` |
