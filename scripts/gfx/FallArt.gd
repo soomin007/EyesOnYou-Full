@@ -53,9 +53,9 @@ static func floors(plats: Array, ground: float) -> PackedVector3Array:
 	return out
 
 # 덩이가 바닥에 부딪혀 깨졌다. 조각이 튀어 한두 번 튕기고 굴러 멎었다가 사라진다. on_what 은 조각이 얹힐 면이고(floors), 발판 밖으로 굴러간 조각은 그 아래의 면까지 떨어진다.
-static func scatter(parent: Node, at: Vector2, on_what: PackedVector3Array = PackedVector3Array(), scl: float = 1.0) -> void:
+static func scatter(parent: Node, at: Vector2, on_what: PackedVector3Array = PackedVector3Array(), scl: float = 1.0) -> Node2D:
 	if parent == null or not parent.is_inside_tree() or not on():
-		return
+		return null
 	var old: Array[Node] = parent.get_tree().get_nodes_in_group("fallen_bits")
 	if old.size() >= CROWD:
 		old[0].queue_free()
@@ -68,6 +68,38 @@ static func scatter(parent: Node, at: Vector2, on_what: PackedVector3Array = Pac
 	n.key = int(absf(at.x) * 3.0 + absf(at.y))
 	parent.add_child(n)
 	n.global_position = at
+	return n
+
+# 틈에서 떨어지는 부스러기 몇 개. 떨어지기 전에 천장이 헐거워진 것을 보여 준다. 부르는 쪽이 이 노드를 틈의 자리에 두고 deep 에 바닥까지의 거리를 적는다.
+class Crumbs:
+	extends Node2D
+
+	const COUNT: int = 6
+
+	var t: float = 0.0
+	var deep: float = 400.0
+	var wide: float = 17.0
+	var _all: Array[MeshInstance2D] = []
+
+	static func on_top(host: Node, w: float) -> Crumbs:
+		if not FallArt.on():
+			return null
+		var c := Crumbs.new()
+		c.wide = w
+		for i in COUNT:
+			c._all.append(FallArt.put(c, "bit%d" % (i % 3 + 3), 0.55 + 0.12 * float(i % 4)))
+			c._all[i].visible = false
+		host.add_child(c)
+		return c
+
+	func _process(delta: float) -> void:
+		t += delta
+		for i in _all.size():
+			var s: float = t - 0.05 - 0.11 * float(i)
+			var y: float = 60.0 * s + 700.0 * s * s
+			_all[i].visible = s > 0.0 and y < deep - 3.0
+			_all[i].position = Vector2(sin(float(i) * 2.4) * wide, y)
+			_all[i].rotation = s * (5.0 + float(i)) * (1.0 if i % 2 == 0 else -1.0)
 
 class Bits:
 	extends Node2D
@@ -80,6 +112,7 @@ class Bits:
 	var rests: PackedVector3Array = []       # 얹힐 면. 이 노드의 자리에서 잰 (왼쪽 끝, 오른쪽 끝, 높이)
 	var scl: float = 1.0
 	var key: int = 0
+	var sink: float = INF                     # 이 아래로 내려간 조각은 감춘다(ride)
 	var _t: float = 0.0
 	var _all: Array[Bit] = []
 
@@ -91,6 +124,7 @@ class Bits:
 		var spin: float = 0.0
 		var turn: float = 0.0
 		var laid: bool = false
+		var free: bool = false               # 딛고 있던 것이 꺼졌다(spill)
 
 		# 돌아간 조각의 가운데에서 바닥까지
 		func low() -> float:
@@ -144,8 +178,25 @@ class Bits:
 				y = minf(y, f.z)
 		return y
 
+	# 달리는 것에 얹혔다. 굴러떨어진 조각은 땅에 닿는 데서 감춘다. 이 노드가 열차를 따라가므로, 땅에 남기면 열차와 같은 빠르기로 바닥을 미끄러진다.
+	func ride() -> void:
+		for i in range(rests.size() - 1, -1, -1):
+			if is_inf(rests[i].x):
+				sink = rests[i].z
+				rests.remove_at(i)
+
+	# 월드의 x 가 from~to 인 데서 딛고 있던 것이 꺼졌다. 그 위의 조각이 떨어진다.
+	func spill(from: float, to: float) -> void:
+		for b in _all:
+			var x: float = global_position.x + b.at.x
+			if not b.free and x >= from and x <= to:
+				b.free = true
+				b.laid = false
+				b.v = Vector2(0.0, 30.0)
+				b.spin = 3.0 if b.at.x > 0.0 else -3.0
+
 	func _roll(b: Bit, dt: float) -> void:
-		var y: float = _rest(b.at.x, b.at.y + b.low())
+		var y: float = INF if b.free else _rest(b.at.x, b.at.y + b.low())
 		b.v.y += PULL * dt
 		b.at += b.v * dt
 		b.turn += b.spin * dt
@@ -174,3 +225,4 @@ class Bits:
 		for b in _all:
 			b.node.position = b.at
 			b.node.rotation = b.turn
+			b.node.visible = b.free or b.at.y < sink

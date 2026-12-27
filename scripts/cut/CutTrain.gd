@@ -397,6 +397,9 @@ func _topple(delta: float) -> void:
 			if mid < _brink:
 				continue
 			_tips[i] = 0.0
+			for bits in get_children():          # 지붕에 얹혀 있던 돌조각도 함께 떨어진다
+				if bits is FallArt.Bits:
+					(bits as FallArt.Bits).spill(mid - half, mid + half)
 			body.trim(tail() - (x - HALF), one.y)
 			SfxPlayer.play_at("panel_fall", Vector2(_brink, ground()), -2.0, 0.8)
 			stage.quake(4.0, 0.25)

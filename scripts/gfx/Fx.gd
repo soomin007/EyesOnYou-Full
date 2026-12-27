@@ -392,7 +392,8 @@ static func rubble(parent: Node, at: Vector2, scl: float = 1.0, col: Color = Col
 	l.spawn(FxRecipes.R.SHARDS, at + Vector2(0.0, -7.0), 1.1 * scl, 0.0, col, 7.0)
 
 # 콘크리트 덩이가 바닥에 부딪혀 깨진 자리. 구운 조각이 튀어 구르고(FallArt.scatter) 먼지가 바닥을 타고 퍼진다. 구운 그림이 없으면 rubble 과 같다.
-static func crumble(parent: Node, at: Vector2, scl: float = 1.0, on_what: PackedVector3Array = PackedVector3Array()) -> void:
+# rides 를 주면 조각이 그 노드(달리는 열차의 지붕)를 타고 간다.
+static func crumble(parent: Node, at: Vector2, scl: float = 1.0, on_what: PackedVector3Array = PackedVector3Array(), rides: Node = null) -> void:
 	if not FallArt.on():
 		rubble(parent, at, scl)
 		return
@@ -401,7 +402,9 @@ static func crumble(parent: Node, at: Vector2, scl: float = 1.0, on_what: Packed
 		return
 	l.spawn(FxRecipes.R.DUST_ROLL, at, 1.0 * scl, 0.0, Color(DUST.r, DUST.g, DUST.b, 1.0), 0.0)
 	l.spawn(FxRecipes.R.DUST_LAND, at, 1.3 * scl, 0.0, Color(DUST.r, DUST.g, DUST.b, 0.8), 0.0)
-	FallArt.scatter(parent, at, on_what, scl)
+	var bits: Node2D = FallArt.scatter(parent if rides == null else rides, at, on_what, scl)
+	if bits != null and rides != null:
+		(bits as FallArt.Bits).ride()
 
 # 부서져 흩어지는 조각. ground를 주면 바닥에서 튄다.
 static func shards(parent: Node, at: Vector2, col: Color = STEEL, scl: float = 1.0, ground: float = FxLayer.NO_GROUND) -> void:

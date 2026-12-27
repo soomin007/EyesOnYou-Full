@@ -291,25 +291,32 @@ func _draw() -> void:
 
 # 닿을 자리의 그림자와 표시
 func _mark(k: float) -> void:
+	ring(self, Vector2(_drop_x, _land_y), k)
+
+# 바닥에 누운 그림자와 좁혀 드는 고리. half 는 비켜야 하는 폭의 절반이고 a 는 진하기다.
+# 머리 위에서 무엇이 떨어질 때는 모두 이 표시를 쓴다. 붕괴 갱도의 바위와 돌무더기(CutMine), 뜨거운 물방울(CondensateDrip)이 그렇다.
+static func ring(ci: CanvasItem, at: Vector2, k: float, half: float = MARK_R, a: float = 1.0) -> void:
 	var c: Color = WARN
-	draw_set_transform(Vector2(_drop_x, _land_y - 1.0), 0.0, Vector2(1.0, FLAT))
-	Fx.band(self, Vector2.ZERO, 0.0, 30.0 + 16.0 * k, Color(0.0, 0.0, 0.01, 0.45 + 0.50 * k), 28)
-	Fx.band(self, Vector2.ZERO, MARK_R, MARK_R - 15.0, Color(c.r, c.g, c.b, 0.20 + 0.40 * k), 36)
-	Fx.band(self, Vector2.ZERO, MARK_R, MARK_R + 3.5, Color(c.r, c.g, c.b, 0.55 + 0.45 * k), 36)
-	var r: float = lerpf(66.0, MARK_R, k)
+	ci.draw_set_transform(at + Vector2(0.0, -1.0), 0.0, Vector2(1.0, FLAT))
+	Fx.band(ci, Vector2.ZERO, 0.0, half + 4.0 + 16.0 * k, Color(0.0, 0.0, 0.01, (0.45 + 0.50 * k) * a), 28)
+	Fx.band(ci, Vector2.ZERO, half, half - 15.0, Color(c.r, c.g, c.b, (0.20 + 0.40 * k) * a), 36)
+	Fx.band(ci, Vector2.ZERO, half, half + 3.5, Color(c.r, c.g, c.b, (0.55 + 0.45 * k) * a), 36)
+	var r: float = lerpf(half + 40.0, half, k)
 	if k < 1.0:
-		Fx.band(self, Vector2.ZERO, r, r - 9.0, Color(c.r, c.g, c.b, 0.10 + 0.55 * k), 36)
-		Fx.band(self, Vector2.ZERO, r, r + 3.0, Color(c.r, c.g, c.b, 0.10 + 0.55 * k), 36)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	Fx.shape(self, FxRecipes.K_GLOW, Vector2(_drop_x, _land_y - 7.0), Vector2(46.0, 26.0), Color(c.r, c.g, c.b, 0.14 + 0.30 * k))
+		Fx.band(ci, Vector2.ZERO, r, r - 9.0, Color(c.r, c.g, c.b, (0.10 + 0.55 * k) * a), 36)
+		Fx.band(ci, Vector2.ZERO, r, r + 3.0, Color(c.r, c.g, c.b, (0.10 + 0.55 * k) * a), 36)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	Fx.shape(ci, FxRecipes.K_GLOW, at + Vector2(0.0, -7.0), Vector2(half + 20.0, 26.0), Color(c.r, c.g, c.b, (0.14 + 0.30 * k) * a))
 
 # 덩이가 비어져 나오는 틈에서 흘러내리는 먼지
 func _dust_fall(k: float) -> void:
-	var start: float = maxf(_source(), _view_top() - 10.0)
+	dust(self, Vector2(_drop_x, maxf(_source(), _view_top() - 10.0)), _t, k)
+
+static func dust(ci: CanvasItem, top: Vector2, t: float, k: float, wide: float = 11.0) -> void:
 	for i in 5:
-		var f: float = fposmod(_t * 1.15 + float(i) * 0.2, 1.0)
-		var at := Vector2(_drop_x + sin(float(i) * 2.4 + _drop_x) * 11.0, start + 20.0 + 170.0 * f)
-		Fx.shape(self, FxRecipes.K_STEAM, at, Vector2(6.0 + 11.0 * f, 20.0 + 22.0 * f), Color(0.62, 0.59, 0.55, 0.50 * minf(1.0, k * 2.2) * (1.0 - f * f)), 0.15 + 0.7 * f, i * 9 + 4)
+		var f: float = fposmod(t * 1.15 + float(i) * 0.2, 1.0)
+		var at := top + Vector2(sin(float(i) * 2.4 + top.x) * wide, 20.0 + 170.0 * f)
+		Fx.shape(ci, FxRecipes.K_STEAM, at, Vector2(6.0 + 11.0 * f, 20.0 + 22.0 * f), Color(0.62, 0.59, 0.55, 0.50 * minf(1.0, k * 2.2) * (1.0 - f * f)), 0.15 + 0.7 * f, i * 9 + 4)
 
 # 떨어지는 덩이 뒤로 끌리는 먼지
 func _tail(a: float) -> void:
