@@ -5,6 +5,9 @@
 
 ## 올리는 순서
 
+이 일은 제작자가 지금 버전을 처음부터 끝까지 해 보고 고칠 것을 고친 다음에 시작한다. ZIP 과 소개 사진도 그때 만든다.
+먼저 만들어 두면 하나를 고칠 때마다 다시 만들어야 한다.
+
 1. 프로젝트 폴더에서 아래를 차례로 돌려 올릴 파일을 만든다. `build/web` 에 웹 빌드가 생기고, ZIP 은 `build/eyes-on-you-web.zip` 이다.
    ```powershell
    python tools/web_check.py build build/web --sound
