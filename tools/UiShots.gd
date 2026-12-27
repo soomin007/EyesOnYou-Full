@@ -503,7 +503,7 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 			var rid: String = str(((n.get("pool") as Array)[i] as Dictionary).get("id", ""))
 			if rid != str(n.get("recommended_id")):
 				n.set("rival_rec_id", rid)
-				n.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다.")
+				n.set("rival_rec_line", "여기가 빨라요. 경비는 제가 다른 데로 보냈고요.")
 				n.call("_layout")       # 카드에 적힌 추천도 다시 적는다
 				await _frames(3)
 				((n.get("buttons") as Array)[i] as Button).grab_focus()
@@ -1058,7 +1058,7 @@ func _job(id: String) -> void:
 					advice = {}
 					picks = [SkillTreeData.make_card("glide", 1)]                    # 튜토리얼의 한 장짜리
 				"levelup_long":
-					advice = {"line": "드론이 위에서 폭탄을 떨어뜨립니다. 활강이 있으면 공중에서 비켜 갈 수 있습니다.", "family": SkillTreeData.FAMILY_MOBILITY}
+					advice = {"line": "드론이 있습니다. 활강이 있으면 공중에서 폭탄을 피할 수 있습니다.", "family": SkillTreeData.FAMILY_MOBILITY}
 					picks = [SkillTreeData.make_card("glide", 3), SkillTreeData.make_card("fire_boost", 3), SkillTreeData.make_card("dash_boost", 2)]
 				"levelup_overflow":
 					for l in SkillTreeData.LINES:
