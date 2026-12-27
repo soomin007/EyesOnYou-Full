@@ -565,7 +565,6 @@
 | 어디서 다시 시작하는지 | %d막 첫 스테이지부터 다시 시작 | Restart from the first stage of Act %d |
 | 어디서 다시 시작하는지, 보스전 첫 단계 | 보스전 처음부터 다시 시작 | Restart the boss fight from the beginning |
 | 어디서 다시 시작하는지, 보스전 2, 3단계 | 보스전 %d단계부터 다시 시작 | Restart the boss fight from phase %d |
-| 어디서 다시 시작하는지, SENTINEL 의 가짜 자폭 뒤 | 보스전, 가짜 자폭 뒤부터 다시 시작 | Restart the boss fight after the fake self-destruct |
 | 어디서 다시 시작하는지, 폐쇄 지하철의 선로 | 터널 입구부터 다시 시작 | Restart from the tunnel entrance |
 | 어디서 다시 시작하는지, 폐쇄 지하철의 달리는 열차 | 열차에 올라탄 자리부터 다시 시작 | Restart from where you boarded the train |
 | 어디서 다시 시작하는지, 폐쇄 지하철의 하역장 | 하역장부터 다시 시작 | Restart from the loading yard |
@@ -595,7 +594,6 @@
 | 최종 보스 | 달아오른 케이블 | Red-hot cable |
 | SENTINEL | 보스의 폭탄 | Boss's bomb |
 | SENTINEL | 보스의 미사일 | Boss's missile |
-| SENTINEL | 보스가 뿜은 김 | Boss's steam |
 | SENTINEL | 보스의 내리찍기 | Boss's slam |
 | SENTINEL | 보스와 부딪힘 | Running into the boss |
 | SENTINEL | 보스의 자폭 | Boss's self-destruct |
@@ -914,8 +912,6 @@
 | 방 이름 밑, 위험도가 높은 방일 때 (`StageHud.gd` `_build_place`) | 고위험 | High risk |
 | 클리어 화면의 보상, 회복을 고른 길 (`GameState.gd` `on_stage_clear`) | 체력 한 칸 회복 | One heart restored |
 | 클리어 화면의 보상, 정찰을 고른 길 (`GameState.gd` `on_stage_clear`) | 정찰 자료 획득⏎다음 스테이지의 숨은 레버와 보급품 표시 | Recon data acquired⏎Hidden levers and supplies marked in the next stage |
-| SENTINEL 위, 김 기둥을 뿜는 동안 (`BossSentinel.gd` `LABEL_PURGE`) | 김을 뿜는 중 | Venting |
-| SENTINEL 위, 멈춰서 총알이 잘 박히는 동안 (`BossSentinel.gd` `LABEL_STALL`) | 과열로 멈춤 | Overheated |
 
 정산판의 글, 게이트와 문의 표시, 황금색 경비의 이름, SENTINEL 의 붉은 띠 안내는 `veil_ingame.md` 에 있다.
 

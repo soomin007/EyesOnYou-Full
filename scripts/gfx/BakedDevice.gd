@@ -448,7 +448,7 @@ static func needs(room: Dictionary) -> Array[String]:
 	var out: Array[String] = ["common", "still"]
 	if not (room.get("destructible_covers", []) as Array).is_empty():
 		out.append("cover")
-	var harm: bool = str((room.get("boss", {}) as Dictionary).get("type", "")) == "sentinel"      # 보스가 시설의 증기와 전기를 끌어다 쓴다(SentinelDirector)
+	var harm: bool = str((room.get("boss", {}) as Dictionary).get("type", "")) == "sentinel"      # 이 보스를 빌려 쓰는 시험판의 방에도 증기와 전기가 있다(DrillRooms)
 	harm = harm or room.has("train_hazard")
 	for key in ["discharge_jets", "steam_vents", "drips", "arc_zones"]:
 		harm = harm or not (room.get(key, []) as Array).is_empty()

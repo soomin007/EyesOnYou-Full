@@ -37,7 +37,7 @@ const TARGETS: Array = [
 	# 클리어 정산 배너 + 잠금 비트 감속 완충(등장 연출).
 	{"id": "clear_banner", "route": "route_back_alley", "stage": 1, "setup": "clear_banner"},
 	{"id": "anim_lock_buffer", "route": "route_pump_station", "setup": "anim_lock_buffer", "anim": 84, "every": 2, "act4": true},
-	# SENTINEL 리워크(2026-08-25 §8) · 격납고 무대 + P2 시설 재배치 + 스윕 예고.
+	# SENTINEL. 페이즈 2의 모습과 돌진의 예고.
 	{"id": "lab_arena_rework", "route": "route_lab", "stage": 8, "setup": "boss_p2"},
 	{"id": "lab_sweep_telegraph", "route": "route_lab", "stage": 8, "setup": "boss_sweep"},
 	{"id": "server_room2_wall", "route": "route_server_hall", "seg": 1, "stage": 7, "setup": ""},
@@ -255,13 +255,12 @@ func _shot(d: Dictionary) -> void:
 			for i in 55:
 				await get_tree().process_frame
 		"boss_p2":
-			# P2 강제(시설 소환 + 고도 추적) · 플레이어는 중층에 세워 추적 고도가 드러나게.
+			# 페이즈 2. 요원을 가운데 층에 세워 보스가 따라오는 높이가 보이게 한다.
 			var bs: Node = _sd(stage).get("boss")
 			if bs != null:
 				bs.set("intro_hold", false)
 				_sd(stage).set("_boss_intro_skip", true)
-				bs.set("hp", 37)
-				bs.call("take_damage", 2, 0)
+				bs.call("_transition_to", 2)
 			if p is Node2D:
 				(p as Node2D).global_position = Vector2(1290.0, 930.0)
 			for i in 150:
@@ -272,8 +271,7 @@ func _shot(d: Dictionary) -> void:
 			if bw != null:
 				bw.set("intro_hold", false)
 				_sd(stage).set("_boss_intro_skip", true)
-				bw.set("hp", 37)
-				bw.call("take_damage", 2, 0)
+				bw.call("_transition_to", 2)
 				bw.set("phase_freeze_t", 0.0)
 				bw.set("_sweep_cd", 0.05)
 			if p is Node2D:
@@ -424,7 +422,7 @@ func _anim_prepare(setup: String, p: Node, stage: Node) -> void:
 				if is_instance_valid(e):
 					e.set("harmless", true)
 
-# SENTINEL 배선(SentinelDirector · Stage 자식 · 2026-09-11 분리) · 옛 Stage 멤버 boss·_boss_intro_skip 접근용.
+# 보스와 등장 장면을 맡은 SentinelDirector.
 func _sd(stage: Node) -> Node:
 	return stage.get("sentinel_director") as Node
 

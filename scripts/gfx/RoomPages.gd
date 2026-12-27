@@ -22,7 +22,7 @@ const FILE: String = "res://assets/baked/%s.room"
 # 적의 종류와 그림의 이름이 다른 것, 그리고 배치 자료에 적히지 않은 인물이 나오는 방. 없는 그림은 알아서 빠진다.
 const SHEET: Dictionary = {"patrol": "guard"}
 const ALSO: Dictionary = {
-	"route_lab": ["sentinel", "patrol", "drone"],
+	"route_lab": ["sentinel"],
 	"route_core_recovery": ["shroud", "bare"],
 }
 # 방 자료의 열쇠 → 그 열쇠가 놓는 기계나 적의 그림. 어두운 방의 경비는 "enemies" 가 아니라 "night" 에 적혀 있다.

@@ -4,10 +4,10 @@ extends ActorRig
 # 막 3의 보스 SENTINEL. 어깨가 머리보다 높은 무쇠 덩어리가 분사구로 떠 있고, 두 팔 끝이 말뚝 박는 망치다.
 # 3D 로 구운 조각(tools/bake/Hulk.gd)을 관절로 이어 움직인다. 그림이 오지 않았으면 예전 몸(SentinelRig)이 대신한다.
 #
-# 팔이 곧 상태다. 가슴 앞에 모으면 맞지 않는 때, 바닥에 떨어져 팔을 벌리고 누우면 멈춘 때(때릴 때), 뒤로 당기면 돌진하기 직전, 머리 위로 들면 내리찍기 직전이다.
+# 팔이 곧 상태다. 바닥에 떨어져 팔을 벌리고 누우면 때릴 때, 뒤로 당기면 돌진하기 직전, 머리 위로 들면 내리찍기 직전이다. 가슴 앞에 모은 팔(guard, clutch)은 맞지 않는 때다.
 # 맞는 몸은 몸통(95x68)과 두 망치다. 망치의 상자는 그려진 관절에서 그때그때 가져온다(arms). 총알이 맞는 자리와 요원이 다치는 자리가 같다.
 # 아래팔까지 맞게 하면 봇이 한 판에 서너 번 더 다쳐서 뺐다(2026-12-26).
-# 페이즈가 바뀌면 갑옷이 떨어져 나가 바닥에 구르고, 속불과 눈이 더 뜨거운 색이 된다.
+# 떨어지거나 페이즈가 바뀌면 갑옷이 떨어져 나가 바닥에 구르고, 속불과 눈이 더 뜨거운 색이 된다.
 #
 # 조각의 앞은 -x 다. 왼쪽을 볼 때의 각도가 17도, 정면이 90도, 오른쪽을 볼 때가 163도다. 왼쪽부터 정면까지 다섯 각도로 구웠고(TURNS)
 # 정면을 지나면 전체를 뒤집어 같은 그림을 거꾸로 쓴다. 몸이 좌우로 같게 지어져 있어서 정면에서 뒤집어도 이어진다.
@@ -110,7 +110,6 @@ var _puff: float = 0.0
 var _gap: float = 9999.0                     # 몸 가운데에서 발밑 바닥까지
 var _gap_t: float = 0.0
 var _gone: bool = false
-var _quiet: bool = false
 
 func _init() -> void:
 	head_top = -112.0
@@ -141,7 +140,7 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 	_skull = _limb("hulk_head0", true)
 	_near = [_limb("hulk_upper"), _limb("hulk_piston"), _limb("hulk_barrel"), _limb("hulk_hammer"), _limb("hulk_shoulder", true)]
 	_front = Fx.canvas(_hull, _paint_front)
-	armor(clampi(int(f("phase", 1.0)) - 1, 0, 2) * 2)
+	armor(_tier() * 2)
 	_pose(0.0)
 	parent.add_child(self)
 	if parent.has_signal("killed"):
@@ -284,15 +283,8 @@ func _leaves_body() -> bool:
 func _place_marks() -> void:
 	pass
 
-# 주인이 얹던 네모 신호(폭탄 점, 날개 막대, 원 두 개짜리 열기)는 이 그림의 등과 속불이 대신한다
 func _watch_marks() -> void:
-	if _quiet:
-		return
-	for n in ["bomb_dot", "wing_l", "wing_r", "_heat_glow"]:
-		var c: CanvasItem = host.get(n) as CanvasItem
-		if c != null:
-			c.visible = false
-			_quiet = str(n) == "_heat_glow"
+	pass
 
 func _near_view() -> bool:
 	if not is_inside_tree():
@@ -331,18 +323,12 @@ func _stance() -> String:
 		return "plant" if far < 110.0 else "dive"
 	if sweep == 7:
 		return "plant"
-	if f("_blackout_t") > 0.0:
-		return "limp"
-	if f("_reignite_t") > 0.0:
-		return "roar"
 	if b("self_destruct_active"):
 		return "clutch"
 	if f("intro_hold") > 0.0:
 		return str(["sleep", "hover", "roar", "hover"][clampi(int(f("waking")), 0, 3)])
-	if f("_purge_t") > 0.0:
-		return "vent"
 	if f("phase_freeze_t") > 0.0:
-		return "roar" if f("phase_freeze_t") < 0.45 else "guard"
+		return "roar"
 	if f("down") > 0.0:
 		return ["fall", "down", "plant"][clampi(int(f("down")) - 1, 0, 2)] if f("down") < 3.0 or f("_down_t") > 0.24 else "hover"
 	if f("stall_t") > 0.0:
@@ -387,9 +373,13 @@ func _pose(dt: float) -> void:
 	_step = dt
 	_put(v)
 
+# 갑옷이 부서진 정도. 떨어진 횟수와 페이즈 가운데 앞선 쪽이다. 바닥에 처박힌 순간에 조각이 떨어져 나가고, 총으로만 싸워도 페이즈를 따라 벗겨진다
+func _tier() -> int:
+	return clampi(maxi(int(f("phase", 1.0)) - 1, int(f("falls"))), 0, 2)
+
 # 갑옷과 불빛의 색. 시험판은 갑옷만 따로 정한다
 func _dress(tier: int) -> void:
-	armor(tier * 2)
+	armor(_tier() * 2)
 	_eye_col = EYES[tier]
 	_fire_col = FIRES[tier]
 
@@ -401,10 +391,6 @@ func _sway(goal: PackedFloat32Array, ahead: float) -> void:
 	goal[3] += (3.4 * sin(clock * 1.0 + 1.9) - clampf(ahead * 0.045, -16.0, 16.0)) * calm
 	goal[4] += (4.6 * sin(clock * 1.0 + 1.2) - clampf(ahead * 0.055, -20.0, 20.0)) * calm
 	goal[6] += clampf(ahead / 640.0, -1.0, 1.0) * 9.0 * calm
-	if f("missile_telegraph_t") > 0.0 and _act == "hover":
-		goal[0] += 22.0
-		goal[3] += 26.0
-		goal[6] -= 5.0
 	if _act == "limp":
 		goal[6] += 5.0 * sin(clock * 2.1)
 		goal[7] += 4.0 * sin(clock * 2.1 - 0.6)
@@ -475,17 +461,15 @@ func _settle(goal: PackedFloat32Array, pace: float, dt: float) -> void:
 
 # 눈, 속불, 신호등
 func _feel(dt: float, tier: int) -> void:
-	var heat: float = clampf(f("_heat") / maxf(f("heat_cap", 4.0), 1.0), 0.0, 1.0)
 	var eye: float = 1.0
-	var fire: float = 0.36 + 0.10 * float(tier) + 0.5 * heat
+	var fire: float = 0.36 + 0.10 * float(tier)
 	match _act:
 		"sleep":
 			eye = 0.0
 			fire = 0.12
 		"limp":
-			var out: bool = f("_blackout_t") > 0.0
-			eye = 0.0 if out else 0.28 + 0.16 * sin(clock * 7.0)
-			fire = 0.0 if out else 1.0
+			eye = 0.28 + 0.16 * sin(clock * 7.0)
+			fire = 1.0
 		"fall":
 			eye = 0.10
 			fire = 0.30
@@ -515,7 +499,8 @@ func _feel(dt: float, tier: int) -> void:
 	_jet = ease_to(_jet, 1.0 if _act in ["ram", "dive"] else (0.30 if _act == "coil" else 0.0), 14.0, dt)
 	var shown: bool = b("intro_hold") and int(f("waking")) == 3      # 등장 장면에서 VEIL 이 어깨의 등을 설명하는 동안
 	_thrust = ease_to(_thrust, 0.0 if _act in ["fall", "down"] else 1.0, 16.0, dt) if dt > 0.0 else 1.0
-	_pod = ease_to(_pod, 1.0 if f("missile_telegraph_t") > 0.0 or _act == "coil" or shown else 0.0, 16.0, dt)
+	# 어깨의 붉은 등. VEIL 이 "빨간불이 켜지면 곧 공격합니다"라고 했으므로 돌진과 급습과 폭탄의 앞에 모두 켜진다
+	_pod = ease_to(_pod, 1.0 if _act in ["coil", "raise"] or f("bomb_telegraph_t") > 0.0 or shown else 0.0, 16.0, dt)
 	_bay = ease_to(_bay, 1.0 if f("bomb_telegraph_t") > 0.0 else 0.0, 16.0, dt)
 	_jolt = maxf(0.0, _jolt - dt * 4.0)
 	mat.set_shader_parameter("struck", hurt * hurt * 0.8)
@@ -569,7 +554,7 @@ func _put(v: Vector2) -> void:
 	_depth(_step)
 	_yaw.position = _yaw.position * _small + _off
 	_yaw.scale *= _small
-	# 터진 척 불을 끄고 숨을 때 주인이 투명하게 만든다. 겹친 조각이 비쳐 보이지 않게 투명 대신 어둠으로 바꾼다
+	# 주인이 투명하게 지울 때 겹친 조각이 비쳐 보이지 않게, 투명 대신 어둠으로 바꾼다
 	var a: float = modulate.a
 	var dim: float = lerpf(0.22, 1.0, a)
 	_yaw.modulate = Color(dim, dim, dim, 1.0 / maxf(a, 0.05)) if a < 0.999 else Color.WHITE
@@ -621,6 +606,10 @@ func _arm(a: Array[Node2D], at: Vector2, up: float, fore: float, out: float, big
 static func _bone(dir: Vector2, stout: float, way: float, big: float, at: Vector2) -> Transform2D:
 	var seen: float = minf(dir.length(), 1.0)
 	return Transform2D(dir.angle() - PI * 0.5, Vector2(big * way, big * (seen + sqrt(1.0 - seen * seen) * stout)), 0.0, at)
+
+# 두 눈의 가운데(방 좌표). 탐조등이 여기서 나간다(SentinelEye)
+func eye_at() -> Vector2:
+	return _skull.global_transform * Vector2(-34.0 * absf(_reach_of(_local().x)), -1.0)
 
 # 두 망치의 맞는 상자. 주인의 자리에서 잰 [가운데, 도는 각도, 크기] 이다. 그려진 조각의 자리를 그대로 옮기므로 그림과 판정이 어긋나지 않는다
 func arms() -> Array[Array]:
@@ -675,7 +664,7 @@ func _paint_front(ci: Node2D) -> void:
 
 # ── 끝 ────────────────────────────────────────────────────
 
-# 진짜 폭발. 망치와 통과 머리가 떨어져 바닥에 구르고, 남은 몸통은 주인이 0.4초 동안 지운다
+# 터졌다. 망치와 통과 머리가 떨어져 바닥에 구르고, 남은 몸통은 주인이 0.4초 동안 지운다
 func _burst(_dt: float) -> void:
 	if _gone:
 		return

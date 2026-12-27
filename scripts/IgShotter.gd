@@ -210,9 +210,7 @@ func _shot_boss_degradation() -> void:
 	await _wait(20)  # 보스 호버 안착
 	var boss: Node = get_tree().get_first_node_in_group("boss")
 	if boss != null and is_instance_valid(boss):
-		boss.set("hp", 12)
-		boss.set("phase", 2)
-		boss.call("_summon_minions", 2)
+		boss.call("restore_phase", 2, 1)
 	var p: Node2D = _player()
 	p.set("invuln", 999.0)
 	p.set("facing", 1)

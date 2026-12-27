@@ -6,7 +6,7 @@
     python tools/qa.py --trace <기준 폴더>      봇 플레이 궤적을 다시 떠서 기준과 비교(동작 보존 = 다름 0)
     python tools/qa.py --bosses                 막 3의 보스 감사까지(SentinelAudit)
     python tools/qa.py --all                    위의 것에 더해, 어두운 방의 길과 시험판을 끝까지 해 보는 검사와 지도의 카드까지. 웹에 올리기 전에 돌린다
-    python tools/qa.py --only bosses            보스 감사만. 회피 봇의 판을 출발을 달리해 여덟 번씩 동시에 돌리고 모아서 판정한다
+    python tools/qa.py --only bosses            보스 감사만. 봇이 끝까지 싸우는 판을 출발을 달리해 여덟 번씩 동시에 돌리고 모아서 판정한다
     python tools/qa.py --only final             14-1 최종 보스전의 규칙만. 봇으로 끝까지 싸워 보는 것은 python tools/final_play.py check 이고 --all 에 들어 있다
     python tools/qa.py --logs <폴더>            Godot 이 찍은 글을 검사마다 파일로 남긴다(통과한 검사의 측정값까지 볼 때)
 
@@ -38,7 +38,7 @@ RULES = re.findall(r'"([a-z0-9_]+)"', re.search(r"const CASES: Array = \[(.*?)\]
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script", "SHADER ERROR", "shader_compiler.cpp")
 BROKEN = ("SCRIPT ERROR", "SHADER ERROR", "shader_compiler.cpp")      # 한 줄만 나와도 떨어진다. 셰이더 오류는 게임이 멈추지 않아 놓치기 쉽다
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
-BOSSES = [("sentinel", "standard", "A,C,D,E", "B"), ("sentinel", "base", "A", "B")]
+BOSSES = [("sentinel", "base", "LAST,STORY,HURTS", "STEAM,GUN,BURN"), ("sentinel", "standard", "", "STEAM,GUN")]
 # 봇이 방 하나나 싸움 하나를 끝까지 해 보는 검사. 저마다 여러 판을 동시에 띄우므로 하나씩 차례로 돌린다.
 PLAYS = ["night_play", "drill_play", "decoy_play", "cut_play", "final_play"]
 BOSS_STARTS = int(os.environ.get("AUDIT_STARTS")
@@ -102,7 +102,7 @@ def main() -> int:
             first = py_job(f"{name}:run", ["tools/map_shots.py"] + make)
             return [first, py_job(f"{name}:diff", ["tools/map_shots.py"] + diff)]
 
-        # 회피 봇의 판은 하나씩 따로 띄워 동시에 돌린다. 다 끝나면 한 프로세스가 적어 둔 판들을 읽어 모아 판정한다(tools/AuditRuns.gd).
+        # 봇이 끝까지 싸우는 판은 하나씩 따로 띄워 동시에 돌린다. 다 끝나면 한 프로세스가 적어 둔 판들을 읽어 모아 판정한다(tools/AuditRuns.gd).
         def boss(name: str, build: str, once: str, pooled: str) -> list[tuple[str, bool, str, float]]:
             runs = tmp / f"runs_{name}_{build}"
             runs.mkdir()
@@ -113,9 +113,9 @@ def main() -> int:
             if not opened[1]:
                 return [opened]
             parts = [ex.submit(godot_job, f"{name}:{build}:{i}번 판", scene, {**many, "AUDIT_START": str(i)}, tmp, 280) for i in range(BOSS_STARTS)]
-            alone = ex.submit(godot_job, f"{name}:{build}:제자리", scene, {**env, "AUDIT_CASES": once}, tmp, 280)
+            alone = [ex.submit(godot_job, f"{name}:{build}:{once}", scene, {**env, "AUDIT_CASES": once}, tmp, 280)] if once else []
             broken = [r for r in [p.result() for p in parts] if not r[1]]
-            return [alone.result(), *broken, godot_job(f"{name}:{build}:회피", scene, many, tmp, 120)]
+            return [*[a.result() for a in alone], *broken, godot_job(f"{name}:{build}:{pooled}", scene, many, tmp, 120)]
 
         with ThreadPoolExecutor(max_workers=args.jobs) as ex, ThreadPoolExecutor(max_workers=7) as ex2:
             fs, gs = [], []
