@@ -48,6 +48,7 @@ const FALL_HOP: float = 300.0
 const FALL_ACCEL: float = 4600.0
 const FALL_MAX: float = 2000.0
 const FALL_PULL: float = 9.0             # 떨어지는 동안 구멍의 가운데로 끌리는 정도
+const FALL_DRAG: float = 420.0           # 그 빠르기의 위쪽 끝. 망치만 닿았을 때도 몸이 순간 이동하듯 끌리지 않는다
 const LIE_Y: float = 42.0                # 누웠을 때 바닥에서 몸 가운데까지. 바닥에 선 요원의 총구(31 위)가 몸통 상자에 든다
 const RISE_T: float = 0.5                # 몸을 일으켜 떠오르는 시간. 아직 아프지 않다
 const RISE_V: float = 420.0
@@ -66,6 +67,7 @@ const SPARK_INTERVAL: float = 0.12
 const TOUCH_DAMAGE: int = 1
 const TOUCH_COOLDOWN: float = 1.0
 const TOUCH_BODY: Vector2 = Vector2(80.0, 58.0)     # 요원을 다치게 하는 몸통의 상자. 그려진 몸통보다 조금 작다
+const BODY_HALF: float = 47.0           # 그려진 몸통의 반 너비
 const HERO_BOX: Vector2 = Vector2(28.0, 56.0)       # 요원의 몸. 발이 원점이다
 
 # ─── 따라오기 ───
@@ -308,9 +310,17 @@ func _transition_to(new_phase: int) -> void:
 
 # ─── 증기에 맞아 떨어지기 ───
 
-# 이번 틱에 x 를 지나갔거나 그 곁(half)에 있는가. 돌진은 한 틱에 11px 을 간다.
-func passes(x: float, half: float) -> bool:
-	return minf(_last_at.x, global_position.x) <= x + half and maxf(_last_at.x, global_position.x) >= x - half
+# 그려진 몸이나 두 망치가 x 에 선 기둥(반 너비 half)에 닿는가. 이번 틱에 지나갔어도 닿은 것이다. 돌진은 한 틱에 11px 을 간다.
+# 몸의 가운데만 재던 때에는 요원이 구멍 바로 앞에 서면 망치가 기둥 한가운데에 들어와 있는데도 아무 일이 없었다.
+func reaches(x: float, half: float) -> bool:
+	var l: float = -BODY_HALF
+	var r: float = BODY_HALF
+	for c in _arms:
+		var size: Vector2 = (c.shape as RectangleShape2D).size
+		var seen: Rect2 = c.transform * Rect2(-size * 0.5, size)
+		l = minf(l, seen.position.x)
+		r = maxf(r, seen.end.x)
+	return minf(_last_at.x, global_position.x) + l <= x + half and maxf(_last_at.x, global_position.x) + r >= x - half
 
 # 지금 증기에 맞으면 떨어지는가.
 func can_fall() -> bool:
@@ -346,7 +356,7 @@ func _down_process(delta: float) -> void:
 	match down:
 		1:
 			_down_t -= delta
-			velocity.x = (_down_x - global_position.x) * FALL_PULL
+			velocity.x = clampf((_down_x - global_position.x) * FALL_PULL, -FALL_DRAG, FALL_DRAG)
 			if _down_t <= 0.0:
 				velocity.y = minf(maxf(velocity.y, 0.0) + FALL_ACCEL * delta, FALL_MAX)
 			move_and_slide()

@@ -10,7 +10,7 @@ extends CutSteam
 # 남는 것이 없고, 새 함이 어디선가 나타나는 것도 이상하다. 그래서 이 방의 함은 이 판에서만 뜯기지 않는다.
 
 const EVERY: float = 3.2                 # 옛 VEIL 이 다시 뿜기까지. 방에 있던 분출구와 같은 박자다
-const CATCH: float = 74.0                # 보스의 가운데가 구멍에서 이만큼 안에 들면 맞는다. 그려진 몸(반 너비 47)과 기둥(32)이 겹치기 시작하는 데다
+const COLUMN: float = 32.0               # 기둥의 반 너비. 보스의 그려진 몸이나 망치가 여기에 닿으면 맞는다(BossSentinel.reaches)
 const REACH_UP: float = 850.0            # 기둥이 닿는 높이
 const SEEN_FROM: float = 620.0           # 보스가 이만큼 다가오면 기둥이 진해지기 시작한다
 const CHARGE: float = 0.8                # 이어받은 다음 기둥이 다 설 때까지
@@ -82,7 +82,7 @@ func _beat(delta: float) -> void:
 		_t += delta
 		if _t >= EVERY:
 			_t -= EVERY
-			if not b.passes(x, CATCH + 60.0):
+			if not b.reaches(x, COLUMN + 60.0):
 				_call(vent())
 	for c in lines:
 		c.rush = move_toward(c.rush, 1.0 if on and _t >= 0.0 and _t < call_k else 0.0, delta * 6.0)
@@ -112,8 +112,8 @@ func _work(delta: float) -> void:
 	near = 0.0
 	if b == null or not alive():
 		return
-	near = 1.0 - clampf((absf(b.global_position.x - x) - CATCH) / SEEN_FROM, 0.0, 1.0)
-	if (ready_now() or (tripped and vent().is_bursting())) and b.passes(x, CATCH) and b.scald(x):
+	near = 1.0 - clampf((absf(b.global_position.x - x) - COLUMN - BossSentinel.BODY_HALF) / SEEN_FROM, 0.0, 1.0)
+	if (ready_now() or (tripped and vent().is_bursting())) and b.reaches(x, COLUMN) and b.scald(x):
 		_strike(b)
 
 # 총으로만 버티는 요원에게 한 번 알려 준다. 두 구멍이 함께 세다가 요원에게 가까운 쪽을 가리킨다. 끊기로 한 판에는 그 판의 말이 따로 있다(cue).
