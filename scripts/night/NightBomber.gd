@@ -22,6 +22,8 @@ func running() -> bool:
 
 # 터질 때까지 얼마나 왔는가(0~1). 바닥의 띠가 이만큼 차오른다.
 func nearing() -> float:
+	if not e.senses.blind:
+		return super()
 	return clampf(1.0 - _left() / maxf(_span, 0.01), 0.0, 1.0)
 
 # 터질 때까지 남은 시간
@@ -96,7 +98,12 @@ func _light_fuse() -> void:
 
 func _explode() -> void:
 	_blown = true
+	_own = true
 	e.die()
+
+# 어두운 방의 자폭병은 총에 맞으면 그 자리에서 끝난다. 달리던 중이면 쓰러지며 터진다(on_death).
+func lingers(_amount: int) -> bool:
+	return false
 
 # 달리기 시작한 자폭병은 총에 맞아도 그 자리에서 터진다. 신이 나서 더 쏜 총알이 다 온 자폭병을 헛되이 쓰러뜨리지 않는다.
 # 아직 서성이는 자폭병은 밝은 방에서처럼 그냥 쓰러진다. 붙어서 소리 없이 쓰러뜨리면 여기까지 오지 않는다(Enemy.die).

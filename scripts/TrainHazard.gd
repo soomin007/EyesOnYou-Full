@@ -287,8 +287,8 @@ func _check_enemy_hits() -> void:
 			var rig: ActorRig = en.get("visual") as ActorRig
 			if _art != null and rig != null:
 				rig.flung = _throw(pos.x, ActorRig.FLUNG_PACE if float(en.get("hp")) <= float(dmg) else 0.0)
-			en.call("take_damage", dmg, _dir)
-			if is_instance_valid(en) and not en.get("dead"):
+			en.call("take_damage", BomberBehavior.SMASH if (en as Enemy).behavior is BomberBehavior else dmg, _dir)
+			if is_instance_valid(en) and not en.get("dead") and not en.get("lit"):
 				en.set("env_killed", false)
 
 # ─── 그림 ──────────────────────────────────────────────────

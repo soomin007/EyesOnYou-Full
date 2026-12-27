@@ -3,7 +3,7 @@ extends HumanRig
 
 # 자폭병. 회보라 방진복에 방독면을 쓴 작은 사람이 제 몸만 한 붉은 폭약 통을 등에 지고 구부정하게 달린다.
 # 등짐이 머리보다 높아서 "저 사람은 위험한 것을 나르고 있다"가 실루엣에서 먼저 읽힌다.
-# 통 꼭대기의 도화선 등이 평소에는 천천히, 터지기 직전에는 점점 크게 빛난다.
+# 통 꼭대기의 도화선 등이 평소에는 천천히, 터지기 직전에는 점점 크게 빛난다. 총에 맞으면 두 팔을 허우적거리며 몇 걸음 더 오다가 터진다.
 
 const SUIT := Color(0.475, 0.42, 0.545)
 const SUIT_DEEP := Color(0.33, 0.285, 0.39)
@@ -17,6 +17,7 @@ const FUSE := Color(1.0, 0.44, 0.20)
 const ROAM: int = 0
 const STALK: int = 1
 const ARM: int = 2
+const LIT: int = 3
 const DANGER: int = X0          # 터지기 직전 등짐 둘레에 커지는 붉은 빛
 const LAMP := Vector2(-9.2, -24.4)      # 통 꼭대기의 도화선 등
 
@@ -24,6 +25,7 @@ var _walk: float = 0.0
 var _rush: float = 0.0
 var _arm: float = 0.0
 var _arm_full: float = 0.0
+var _burn: float = 0.0          # 총에 맞아 등짐에 불이 붙은 정도
 var _heat: float = 0.0
 var _dash: float = 0.0
 var _arm_pose: Stance = Stance.new()
@@ -193,13 +195,14 @@ func _pose(dt: float) -> void:
 	var state: int = int(mf("state"))
 	var ground: bool = grounded()
 	soar(v, ground, dt)
-	_rush = ease_to(_rush, 1.0 if state == STALK else 0.0, 10.0, dt)
+	_rush = ease_to(_rush, 1.0 if state == STALK or state == LIT else 0.0, 10.0, dt)
+	_burn = ease_to(_burn, 1.0 if state == LIT else 0.0, 20.0, dt)
 	_arm = ease_to(_arm, 1.0 if state == ARM else 0.0, 18.0, dt)
 	_dash = ease_to(_dash, 1.0 if mb("sprinting") else 0.0, 12.0, dt)
 	read_mood(dt)
 	# 남은 시간은 무장을 시작할 때의 값을 기준으로 센다.
 	var left: float = mf("state_timer")
-	if state == ARM:
+	if state == ARM or state == LIT:
 		_arm_full = maxf(_arm_full, left)
 		_heat = 1.0 - left / maxf(_arm_full, 0.01)
 	else:
@@ -209,7 +212,7 @@ func _pose(dt: float) -> void:
 	var moved: float = gone(v.x, dt) * face()
 	var run: bool = _rush > 0.5
 	var stride: float = lerpf(58.0, 74.0, _dash) if run else 34.0
-	stir(fwd, lerpf(135.0, 210.0, _dash) if run else 56.0, run, stride, ground, dt)
+	stir(fwd, lerpf(150.0, 222.0, _dash) if run else 56.0, run, stride, ground, dt)
 
 	# 짐이 무거워 늘 앞으로 숙이고 있다. 숨이 가쁘다.
 	var breath: float = sin(clock * 4.4)
@@ -268,6 +271,14 @@ func _pose(dt: float) -> void:
 		st.hip.x += sin(clock * 57.0) * shake
 		st.lean += sin(clock * 43.0) * 0.03 * shake
 		st.gun.y -= _heat * 2.6
+	if _burn > 0.02:
+		# 등짐에 불이 붙었다. 떼어 내려고 두 팔을 머리 위로 허우적거린다.
+		var w: float = sin(clock * 24.0)
+		st.lean += (0.10 * w - 0.10) * _burn
+		st.head += 0.22 * _burn
+		st.gun = st.gun.lerp(Vector2(3.0 + 3.0 * w, -11.0 - 1.4 * w), _burn)
+		st.off = st.off.lerp(Vector2(-1.0 - 3.4 * w, -11.4 + 1.6 * w), _burn)
+		st.ga = lerpf(st.ga, -1.2, _burn)
 	st.lean -= hurt * 0.35
 	st.head -= hurt * 0.3
 	st.hip.x -= hurt * 1.6
@@ -279,17 +290,18 @@ func _pose(dt: float) -> void:
 	haul(6.4, 2.5, 0.85, dt)
 	# 도화선 등. 평소에는 1초에 한 번 숨 쉬듯 밝아지고, 무장하면 켜진 채로 점점 커진다.
 	var idle: float = 0.35 + 0.45 * smoothstep(0.55, 1.0, 0.5 + 0.5 * sin(clock * TAU * (1.0 + 0.6 * _rush)))
-	glow.x = lerpf(idle, 1.0 + 0.5 * _heat, _arm)
+	var hot: float = maxf(_arm, _burn)
+	glow.x = lerpf(idle, 1.0 + 0.5 * _heat, hot)
 	if baked != "":
 		_shine_lamps()
-	if _arm > 0.05:
-		put(DANGER, tip(PACK, Vector2(-6.0, -12.0)), 0.0, _arm * lerpf(0.45, 1.35, _heat))
+	if hot > 0.05:
+		put(DANGER, tip(PACK, Vector2(-6.0, -12.0)), 0.0, hot * lerpf(0.45, 1.35, _heat))
 	else:
 		hide_bone(DANGER)
 
 # 제 폭탄에 터졌으면 남는 몸이 없다.
 func _leaves_body() -> bool:
-	return not (int(mf("state")) == ARM and mf("state_timer") <= 0.0)
+	return not (int(mf("state")) in [ARM, LIT] and mf("state_timer") <= 0.0)
 
 func _pose_dying(t: float, dt: float) -> void:
 	_fell_forward = true        # 등짐이 무거워 늘 앞으로 엎어진다

@@ -3,6 +3,7 @@ extends EnemyBehavior
 
 # 순찰병. 요원을 모를 때는 발판 위를 오가고, 알아채면 270~410px 을 지키며 수평으로 쏜다.
 # 요원이 170px 안으로 붙거나 두 번 쏘고도 끝나지 않으면 붉게 깜빡인 뒤 들이받는다. 요원이 다른 층에 있으면 뛰어오르거나 내려온다.
+# 일반 모드에서는 곁의 방패병 뒤에 숨고(EnemyWall), 멀리에서 날아온 총알을 뛰어서 피한다(_duck_shot).
 #
 # 요원을 알아채는 일은 EnemySenses 가, 동시에 겨누고 달려드는 수는 EnemyTurns 가, 층 옮기기는 EnemyFooting 이 맡는다.
 # ROAMING 은 "공격 동작을 하고 있지 않은 때"다. 요원을 모르면 순찰이고, 교전 중이면 자리 옮기기(_tick_manoeuvre)다.
@@ -38,6 +39,16 @@ const PART_TIME: float = 0.8          # 다른 적과 겹쳐 있으면 쏘기를
 const FEIGN_AMBUSH_RANGE: float = 170.0   # §4 시선 거짓 · 이 거리 안으로 접근하면 각성(홱 돌아 기습)
 const ESCORT_GAP: float = 80.0            # 리더 뒤 유지 거리
 
+# 총알 피하기(2026-12-27 사용자 "일반 모드에서는 애들을 좀 더 똑똑하게"). 멀리에서 쏜 총알만, 겨누거나 달려들지 않을 때만, 한 번 피하면 한동안 못 피한다.
+# 가까이 붙어서 쏘거나 겨누는 틈에 쏘면 늘 맞는다. 붙어서 잡아야 회복 조각이 나오는 규칙과 같은 쪽을 가리킨다.
+const HOP_FROM: float = 320.0             # 요원이 이보다 멀리 있어야 보고 피한다. 지키는 거리 셋 가운데 가장 가까운 자리에서는 못 피한다
+const HOP_SEE: Vector2 = Vector2(0.13, 0.24)      # 총알이 닿기까지 이만큼(초) 남았을 때 뛴다. 이보다 늦으면 몸이 다 뜨기 전에 맞는다
+const HOP_UP: float = 440.0               # 솟는 속도. 발이 69px 까지 뜬다
+const HOP_OVER: float = 36.0              # 발에서 이 높이까지의 총알을 넘을 수 있다. 서서 쏜 총알은 31px 이고, 뛰면서 쏜 총알은 그보다 높아서 못 피한다
+const HOP_REST: float = 3.2               # 다시 피하기까지. 그사이의 총알은 맞는다
+const ELITE_HOP_REST: float = 2.0
+const HOP_ACT: int = 1                    # 막 2부터 피한다. 막 1은 배우는 구간이다
+
 # 엘리트 수치(elite_enemies_plan.md §2) · 텔레그래프 "시간"은 어디에도 안 건드림(§0.2)
 const ELITE_SPEED: float = 85.0
 const ELITE_FIGHT_SPEED: float = 135.0
@@ -56,6 +67,8 @@ var boxed: bool = false         # 뒤가 막혀 나섰는데 앞도 막혔는가
 var held: float = 0.0           # 다른 적과 겹쳐서 쏘기를 미룬 시간. 떨어지면 다시 0이다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
 var foot: EnemyFooting = null
+var wall: EnemyWall = null
+var hop_cd: float = 0.0         # 총알을 다시 피할 수 있을 때까지 남은 시간
 var slant: float = 0.0          # 어두운 방에서 겨눈 각(라디안, 아래가 양수). 본편의 순찰병은 수평으로만 쏜다
 # 뛰기 전에 웅크린 중인가. 그림(GuardRig)이 읽는다.
 var crouching: bool:
@@ -80,6 +93,7 @@ func build_visual() -> Node2D:
 
 func setup() -> void:
 	foot = EnemyFooting.new(e)
+	wall = EnemyWall.new(e)
 	gap_slot = birth_order() % GAPS.size()   # 난수를 쓰면 그 뒤의 모든 우연이 밀린다. 태어난 순서로 나눈다
 	# §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). patrol 전용, 위장(_disguised)과 배타(한 적이 종류와
 	# 각성을 동시에 속이면 과함 §4.1). 각성을 숨긴 채 정지·응시하다 근접 시 홱 기습. 지직거림 tell 공유.
@@ -116,6 +130,7 @@ func tick(delta: float) -> void:
 		e.walk()
 		return
 	fire_cd = maxf(fire_cd - delta, 0.0)
+	hop_cd = maxf(hop_cd - delta, 0.0)
 
 	# 호위 리더 유효성 · 해제/사망 리더는 해제(is_instance_valid가 항상 맨 앞, known_issues).
 	if e.escort_leader != null and (not is_instance_valid(e.escort_leader) or bool(e.escort_leader.get("dead"))):
@@ -162,9 +177,12 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		e.velocity.x = stride   # 턱을 넘는 중
 		return
 	e.dir = e.dir_to(p)
+	if _duck_shot(p):
+		return
 	if NightRules.on and NightRules.stage.alarm.calls(e):
 		e.velocity.x = 0.0      # 무전을 치는 동안에는 쏘지도 움직이지도 않는다
 		return
+	wall.look(delta, p)
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
 	var rushing: bool = (volley >= SHOTS_BEFORE_RUSH or cornered) and not NightRules.on
@@ -363,21 +381,42 @@ func _friend_ahead(way: int) -> bool:
 
 # 혼성 진형 호위 · 방패 리더 뒤(플레이어 반대쪽) ESCORT_GAP 지점을 따라붙는다.
 # 방패가 전면 탄을 막는 동안 뒤에서 사격한다(플레이어가 파고들면 대형을 깨고 나오는 것도 정상 행동).
-# 여럿이 한 방패를 따르면 한 점에 모이지 않고 줄을 선다. 차례는 지금 요원에게 가까운 쪽부터다. 서로 엇갈려 지나가지 않는다.
 func _walk_escort(p: Node2D) -> void:
-	var lead_x: float = e.escort_leader.global_position.x
-	var front: float = 1.0 if p.global_position.x > lead_x else -1.0
-	var place: int = 0
-	for node in e.get_tree().get_nodes_in_group("enemy"):
-		var o := node as Enemy
-		if o == null or o == e or o.dead or o.escort_leader != e.escort_leader:
-			continue
-		var ahead: float = (o.global_position.x - e.global_position.x) * front
-		if ahead > 0.0 or (ahead == 0.0 and o.get_index() < e.get_index()):
-			place += 1
-	var behind_x: float = lead_x - front * (ESCORT_GAP + FRIEND_GAP * float(place))
+	var behind_x: float = wall.place(p, ESCORT_GAP, FRIEND_GAP)
+	wall.settled(behind_x)
 	var ddx: float = behind_x - e.global_position.x
 	_fight_walk(0 if absf(ddx) <= 12.0 else (1 if ddx > 0.0 else -1), p)
+
+# 멀리에서 날아온 요원의 총알을 제자리에서 뛰어 피한다. 뛰었으면 true.
+func _duck_shot(p: Node2D) -> bool:
+	if hop_cd > 0.0 or GameState.story_mode or NightRules.on or not e.senses.sees or GameState.act_for_stage(GameState.current_stage) < HOP_ACT:
+		return false
+	if absf(p.global_position.x - e.global_position.x) < HOP_FROM:
+		return false
+	for n in e.get_tree().get_nodes_in_group("player_bullet"):
+		var b := n as Node2D
+		if b == null or not b.has_method("due_at"):
+			continue
+		var over: float = e.global_position.y - b.global_position.y
+		if over < 0.0 or over > HOP_OVER:
+			continue
+		var left: float = b.call("due_at", e.global_position.x)
+		if left < HOP_SEE.x or left > HOP_SEE.y:
+			continue
+		var up: Vector2 = e.global_position + Vector2(0.0, -50.0)
+		if not e.is_clear(up, up + Vector2(0.0, -76.0)):
+			return false                   # 머리 위가 낮다. 뛰어도 피하지 못한다
+		hop_cd = ELITE_HOP_REST if e.elite else HOP_REST
+		stride = 0.0
+		e.velocity = Vector2(0.0, -HOP_UP)
+		_tell_hop()
+		return true
+	return false
+
+func _tell_hop() -> void:
+	var stage: Node = e.get_tree().get_first_node_in_group("stage")
+	if stage != null and stage.has_method("_tell") and not GameState.playground_active and e.on_screen(40.0):
+		stage.call("_tell", VeilDialogue.banded("이 거리에서는 총알을 보고 피합니다. 더 붙어서 쏘십시오.", "이 거리에서는 총알을 보고 피하네요. 더 붙어서 쏘세요."), 2.8, e, {"topic": "hops_shots"})
 
 # ─── 수치와 사격 ───
 

@@ -36,7 +36,7 @@ var beat_pause: float = 0.0         # 순찰 끝에서 멈춰 있는 남은 시�
 var stride: float = 0.0             # 교전 중 마지막으로 내디딘 속도. 턱을 넘을 때 벽이 속도를 지워도 이걸로 계속 민다
 
 # ─── 종류별 기본값. 물려받은 파일이 _init 에서 채운다 ───
-var id: String = ""                 # 도감과 첫 조우 기록에 쓰는 이름
+var id: String = ""                 # 적의 이름(BestiaryData)과 지도의 그림을 찾는 이름
 var base_hp: int = 2
 var hp_bonus_act4: int = 0          # 막4와 막5의 일반 개체가 더 받는 체력(이유는 Enemy._start_hp 주석)
 var hp_bonus_act5: int = 0
@@ -115,6 +115,10 @@ func blocks_hit(_from_dir: int) -> bool:
 # 실제로 깎을 체력.
 func damage_taken(amount: int, _from_dir: int) -> int:
 	return amount
+
+# 체력이 다한 순간. true 를 주면 바로 쓰러지지 않고, 언제 쓰러질지는 그 종류가 정한다. 자폭병은 심지가 다 탄 뒤에 터진다. amount 는 그 한 번에 맞은 만큼이다.
+func lingers(_amount: int) -> bool:
+	return false
 
 # 맞은 순간. 체력이 깎이기 직전에 불린다.
 func on_damaged() -> void:

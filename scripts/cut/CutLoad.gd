@@ -337,35 +337,21 @@ func _solid() -> Rect2:
 func _hit(e: Enemy) -> void:
 	var mine: bool = who == Who.OURS or burnt
 	var at: Vector2 = e.global_position
-	var blast: float = _blast_of(e) if _volatile(e) else 0.0
+	var far: float = _blast_of(e) if _volatile(e) else 0.0
 	var tough: bool = e.elite or e.behavior.id == "shield"
-	CutStage.strike(e, HURT if tough else maxi(e.hp, HURT), 0, mine)
+	CutStage.strike(e, BomberBehavior.SMASH if far > 0.0 else (HURT if tough else maxi(e.hp, HURT)), 0, mine)
 	if not e.dead:
 		aside(e, 18.0, 54.0, Rect2(position.x - BODY.x * 0.5, top(), BODY.x, _land - top()))
 		e.dazzle(SHOOK, e.global_position.x + float(e.dir))
-	elif blast > 0.0:
-		_blow(at, blast)
+	elif who == Who.OLD and _agent().global_position.distance_to(at) <= far:
+		_agent().take_hit(BomberBehavior.BLAST_DAMAGE, false, "자폭병")
 
-# 폭탄병은 깔리면 제 폭탄이 터진다. 그 곁에 있던 적도 함께 쓰러진다. 옛 VEIL 이 떨어뜨린 것이면 요원도 다친다.
+# 자폭병은 깔리면 제 폭탄이 터지고, 그 곁에 있던 적도 함께 쓰러진다(BomberBehavior.go_off). 옛 VEIL 이 떨어뜨린 것이면 요원도 다친다.
 func _volatile(e: Enemy) -> bool:
 	return e.behavior.id == "bomber"
 
 func _blast_of(e: Enemy) -> float:
-	return BomberBehavior.ELITE_BLAST_RADIUS if e.elite else BomberBehavior.BLAST_RADIUS
-
-func _blow(at: Vector2, far: float) -> void:
-	SfxPlayer.play_at("enemy_bomber_explode", at)
-	Fx.explosion(stage.host, at, far)
-	for e in stage.foes():
-		if e.global_position.distance_to(at) <= far and _fits(e) and not _done.has(e.get_instance_id()):
-			_done.append(e.get_instance_id())
-			var chain: bool = _volatile(e)
-			CutStage.strike(e, HURT if e.elite or e.behavior.id == "shield" else maxi(e.hp, HURT), 0, who == Who.OURS)
-			if chain and e.dead:
-				_blow(e.global_position, _blast_of(e))
-	var p: Player = _agent()
-	if who == Who.OLD and p.global_position.distance_to(at) <= far:
-		p.take_hit(BomberBehavior.BLAST_DAMAGE, false, "자폭병")
+	return (e.behavior as BomberBehavior).reach()
 
 # 바닥을 때렸다. 이어받는 순간에는 충격이 옆으로도 번져 곁의 적이 비틀거린다.
 func _thud() -> void:
