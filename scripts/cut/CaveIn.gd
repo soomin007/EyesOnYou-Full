@@ -235,8 +235,9 @@ class Bay extends Node2D:
 					m.modulate = Color(TONE, TONE, TONE)
 					_lumps.append(m)
 		_dust = Fx.canvas(self, _draw_dust, 1)
-		if cave.loud(0.5):
-			SfxPlayer.play_at("debris_near", Vector2((a + b) * 0.5, cave.roof + 60.0), -3.0 if fast else 0.0, 0.86)
+		# 이 소리를 듣고 뛴다. 열차로 달리는 동안에는 한 초에 셋씩 떨어지므로 울리지 않는다. 그때는 이어지는 울림(CutMineSound)이 알린다
+		if not fast and cave.loud(0.5):
+			SfxPlayer.play_at("cave_creak", Vector2((a + b) * 0.5, cave.roof + 60.0), 0.0, 1.0, "debris_near")
 
 	# 벌써 무너져 있는 더미.
 	func lay() -> void:
@@ -333,11 +334,10 @@ class Bay extends Node2D:
 			Fx.smoke_pop(host, Vector2(b + 10.0, position.y - 150.0), 2.0, dust)
 			Fx.rubble(host, Vector2(b + 26.0, position.y - 120.0), 1.4)
 			if cave.loud(0.34):
-				SfxPlayer.play_at("bomb_explode", Vector2(b, position.y - 100.0), -9.0, 0.62, "collapse")
+				SfxPlayer.play_at("cave_fall", Vector2(b, position.y - 100.0), -4.0, 1.12, "collapse")
 				cave.stage.quake(3.5, 0.16)
 			return
-		SfxPlayer.play_at("bomb_explode", Vector2(b, position.y - 100.0), -4.0 - 5.0 * (1.0 - near), 0.60, "collapse")
-		SfxPlayer.play_at("panel_fall", Vector2(b, position.y - 40.0), -3.0, 0.70)
+		SfxPlayer.play_at("cave_fall", Vector2(b, position.y - 100.0), -5.0 * (1.0 - near), 1.0, "collapse")
 		cave.stage.quake(8.0 * near, 0.34)
 		for e: Array in [[52.0, 22.0, 2.4], [16.0, 150.0, 2.0], [-22.0, 330.0, 1.8]]:
 			Fx.smoke_pop(host, Vector2(b + float(e[0]), position.y - float(e[1])), float(e[2]), dust)

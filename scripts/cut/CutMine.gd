@@ -134,6 +134,7 @@ func furnish() -> void:
 			prop.snapped.connect(h.release)
 	host.veil_beats._veil_sight._called = VeilSight.CALLS      # 이 방의 적은 보이는 데로 내려오거나 열차가 친다. "위쪽, 정찰병입니다." 같은 말은 하지 않는다
 	SfxPlayer.bring("day_line")
+	SfxPlayer.bring("day_cut")            # 무너지는 소리도 이 묶음에 있다
 	if again:
 		part = CALLED
 		chase.start_at(HOLD)
@@ -145,7 +146,7 @@ func furnish() -> void:
 		_claim()
 
 func _ears() -> CutSound:
-	var ears := CutTrainSound.new()
+	var ears := CutMineSound.new()
 	ears.stage = self
 	return ears
 
@@ -420,7 +421,7 @@ func _chew(edge: float, delta: float) -> void:
 		_burst(edge, 1.5)
 
 func _roar(x: float, px: float) -> void:
-	SfxPlayer.play_at("bomb_explode", Vector2(x, 500.0), -6.0, 0.66)
+	SfxPlayer.play_at("cave_fall", Vector2(x, 500.0), -4.0, 0.94, "collapse")
 	quake(px, 0.4)
 
 # 벽의 앞에서 돌과 쇳조각이 튀어 오른다.
