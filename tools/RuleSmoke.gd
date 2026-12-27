@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"boss_phases", "sentinel_steam", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "lobby_order", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "lobby_order", "lobby_langs", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine"]
@@ -2204,6 +2204,54 @@ func _lobby_order_case() -> void:
 	GameState.playthrough_count = 0
 	GameState.endings_seen = []
 	await get_tree().process_frame
+
+# 첫 화면의 아래쪽은 언어마다 길이가 다르다. 글쇠 안내가 두 줄이 되는 말에서도 작은 글 줄과 붙지 않고, 벽의 배관을 넘지 않는다.
+func _lobby_langs_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	GameState.start_main_game()
+	GameState.playthrough_count = 1
+	GameState.endings_seen = ["liberation"]
+	GameState.save_run()
+	for l: Array in Loc.ready_langs():
+		Loc.use(str(l[0]))
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
+		var title: Node = await _arrive(SceneRouter.TITLE)
+		await get_tree().create_timer(0.3).timeout
+		_take_up("pad")   # 화면을 띄운 다음에 컨트롤러를 쥐어도 넘치지 않는다
+		await get_tree().create_timer(0.1).timeout
+		var far: float = [title.get("_hint"), title.get("_f11_hint")].filter(func(h: Control) -> bool: return h.visible).map(func(h: UiHint) -> float: return h.global_position.x + h.natural_width()).max()
+		_take_up("kb")
+		await get_tree().create_timer(0.1).timeout
+		var keys: Array = [title.get("_hint"), title.get("_f11_hint")].filter(func(h: Control) -> bool: return h.visible)
+		var top: float = keys.map(func(h: Control) -> float: return h.global_position.y).min()
+		var right: float = keys.map(func(h: UiHint) -> float: return h.global_position.x + h.natural_width()).max()
+		var all: Array = []
+		_collect_buttons(title, all, "")
+		var foot: float = all.map(func(b: Button) -> float: return b.global_position.y).max()
+		var low: float = 0.0
+		var big: float = 0.0
+		for b: Button in all:
+			if is_equal_approx(b.global_position.y, foot):
+				low = maxf(low, foot + b.size.y * 0.5 + b.get_theme_font_size("font_size") * 0.6)
+			else:
+				big = maxf(big, b.global_position.y + b.size.y)
+		var pipe: float = (title.get("art").call("to_ui", Vector2(440.0, 0.0)) as Vector2).x
+		_check("%s: 작은 글 줄과 글쇠 안내가 떨어져 있다" % str(l[0]), top - low >= 8.0, "%.0f" % (top - low))
+		_check("%s: 컨트롤러를 쥐어도 글쇠 안내가 배관을 넘지 않는다" % str(l[0]), far <= pipe, "%.0f/%.0f" % [far, pipe])
+		_check("%s: 큰 글이 작은 글 줄을 덮지 않고, 글쇠 안내가 배관을 넘지 않는다" % str(l[0]), big <= foot + 1.0 and right <= pipe, "%.0f/%.0f, %.0f/%.0f" % [big, foot, right, pipe])
+	Loc.use("ko")
+	get_tree().current_scene.queue_free()
+	SaveFile.erase(SMOKE_RUN)
+	RunStore.path = RunStore.RUN_PATH
+	GameState.playthrough_count = 0
+	GameState.endings_seen = []
+	await get_tree().process_frame
+
+func _take_up(kind: String) -> void:
+	GameState.last_input_kind = kind
+	GameState.input_kind_changed.emit(kind)
 
 # ㉖ 기록 재진입 창. 막을 고르면 하던 판이 그 자리에서 지워지므로, 창을 연 손이 막까지 고르면 안 된다.
 const SMOKE_PAGES: String = "user://smoke_palimpsest.cfg"
