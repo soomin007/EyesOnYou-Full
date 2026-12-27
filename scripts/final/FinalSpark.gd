@@ -44,7 +44,7 @@ func warn(k: float, _delta: float) -> void:
 
 func go() -> void:
 	_stung = false
-	SfxPlayer.play("spike_hit", 5.0, 0.8, "arc_hit")
+	SfxPlayer.play("spike_hit", 0.0, 0.8, "arc_hit")
 	stage.quake(4.0, 0.2)
 
 func act(delta: float) -> void:
@@ -86,7 +86,7 @@ func mend_at() -> Vector2:
 	return Vector2(640.0 + 408.0 * float(side), FinalStage.HIGH + 2.0)
 
 func turn_on_hand(h: FinalHand) -> void:
-	SfxPlayer.play_at("spike_hit", h.palm(), 6.0, 1.0, "arc_hit")
+	SfxPlayer.play_at("spike_hit", h.palm(), 0.0, 1.0, "arc_hit")
 
 func land(h: FinalHand) -> void:
 	_shock = 1.0
@@ -102,7 +102,7 @@ func fire_at(at: Vector2) -> bool:
 		return false
 	for i in 4:
 		Fx.electric_arc(stage.host, from + Vector2(0.0, -12.0 + 8.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0), CYAN)
-	SfxPlayer.play_at("spike_hit", at, 5.0, 1.0, "arc_hit")
+	SfxPlayer.play_at("spike_hit", at, 0.0, 1.0, "arc_hit")
 	return true
 
 func ring_of(which: int) -> Vector2:

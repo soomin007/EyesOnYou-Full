@@ -413,7 +413,7 @@ func _flare() -> void:
 	_let_go(husk)
 	husk = null
 	_hang_spots()
-	SfxPlayer.play("light_clunk", 2.0, 0.8)
+	SfxPlayer.play("light_clunk", 0.0, 0.8)
 
 # 몰아치기를 마쳤다. 다시 끈다.
 func on_rushed() -> void:
@@ -462,7 +462,7 @@ func on_burst(at: Vector2, caught: bool) -> void:
 	Fx.shockwave(host, at, DecoyBoss.BLAST * 1.6, Color(1.0, 0.62, 0.32))
 	Fx.rubble(host, at, 2.6)
 	Fx.spark_shower(host, mid, 2.4)
-	SfxPlayer.play_at("bomb_explode", at, 4.0, 0.72, "boss_slam")
+	SfxPlayer.play_at("bomb_explode", at, 0.0, 0.72, "boss_slam")
 	quake(24.0, 1.0)
 	if caught:
 		if GameState.player_hp > 1:
@@ -521,7 +521,7 @@ func _crash(at: Vector2, trap: DecoyTrap) -> void:
 		t.hint = 0.0
 	VeilFace.feel("glad", 2.0)
 	var mid: Vector2 = boss.global_position
-	SfxPlayer.play_at("bomb_explode", at, 2.0, 0.86, "boss_slam")
+	SfxPlayer.play_at("bomb_explode", at, 0.0, 0.86, "boss_slam")
 	SfxPlayer.play_at("boss_phase_change", at, -3.0)
 	SfxPlayer.play_at("hatch_open", at, 0.0, 0.8, "boss_stall")
 	quake(15.0, 0.55)

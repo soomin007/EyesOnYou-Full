@@ -302,7 +302,7 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 	# 조명 셋이 차례로 켜져 매달린 것을 비춘다.
 	if not skipped:
 		for i in 3:
-			SfxPlayer.play("boss_alert_text", -8.0)
+			SfxPlayer.play("boss_alert_text", -4.0)
 			var cone := spot_cone(mid_x + float(i - 1) * 130.0)
 			cone.modulate.a = 0.0
 			bars.add_child(cone)

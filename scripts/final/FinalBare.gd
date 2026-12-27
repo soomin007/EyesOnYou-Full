@@ -277,7 +277,7 @@ func _look(delta: float) -> void:
 		_shot_t = 0.16
 		_shot_at = stage.feet() + Vector2(0.0, -28.0)
 		_shot_v = Vector2(stage.agent().velocity.x, 0.0)
-		SfxPlayer.play_at("light_clunk", global_position, 2.0, 1.6, "boss_lock")
+		SfxPlayer.play_at("light_clunk", global_position, 0.0, 1.6, "boss_lock")
 	if t >= LOOK_T and _shots <= 0:
 		_go_drift()
 

@@ -7,17 +7,31 @@ extends Node
 #
 # 풀링 · POOL_SIZE 개의 AudioStreamPlayer를 round-robin. 짧은 SFX 동시 재생 처리.
 
-const POOL_SIZE: int = 8
+const Tier: GDScript = preload("res://scripts/SfxTier.gd")      # 소리마다의 층과 그 층이 들릴 크기
+const POOL_SIZE: int = 10
 const BASE_DB: float = -6.0
 const SILENT_DB: float = -80.0
 
 # 위치 기반(2D) 풀 · play_at()이 사용. 음원을 world_pos에 두고 Player의
 # AudioListener2D 기준으로 거리 감쇠 + 좌우 팬. 적/보스/폭탄/총알 등 화면상
 # 위치가 있는 소리에 사용 (UI·스토리·플레이어 자기 소리는 기존 play() 유지).
-const POOL2D_SIZE: int = 12
-# max_distance에서 무음. 가장 큰 ARENA(폭 1920)에서도 반대편 끝이 약하게 들리도록 넉넉히.
+const POOL2D_SIZE: int = 16
+# max_distance에서 무음. 가장 큰 ARENA(폭 1920)에서도 반대편 끝이 약하게 들리도록 넉넉히. 멀어지며 작아지는 정도는 층마다 다르다(SfxTier.FADE).
 const SFX_2D_MAX_DISTANCE: float = 2400.0
-const SFX_2D_ATTENUATION: float = 1.2
+
+# 자리가 있는 소리는 두 귀에 절반씩 나뉘어 6dB 작게 난다. 그만큼 되돌려 준다. 돌려주지 않으면 같은 소리라도 play 로 부르면 크고 play_at 으로 부르면 작다.
+const BOTH_EARS: float = 6.0
+# 같은 소리가 CROWD_T 초 안에 또 나면 둘째부터 이만큼 줄인다. 세 갈래 총이 한 프레임에 보스를 다섯 번 맞히면 같은 파형 다섯이 겹쳐 14dB 가 솟고 소리가 찌그러졌다.
+const CROWD_T: float = 0.05
+const CROWD: Array[float] = [0.0, -8.0, -16.0]
+# 큰 두 층의 서로 다른 소리가 STACK_T 초 안에 겹쳐도 하나마다 이만큼 줄인다. 장치가 팔을 부러뜨리는 순간에는 넷이 한꺼번에 난다. 먼저 난 것이 그 순간의 뜻이다.
+const STACK_T: float = 0.12
+const STACK: float = -2.5
+const STACK_MOST: float = -6.0
+# 큰 두 층이 나는 동안 음악이 물러났다가 돌아오는 때
+const DIP_HOLD: float = 0.22             # 물러나 있는 시간(초)
+const DIP_IN: float = 70.0               # 1초에 물러나는 폭(dB)
+const DIP_OUT: float = 7.0               # 1초에 돌아오는 폭(dB). 이보다 빠르면 음악이 출렁거린다
 
 # 효과음 재생 시 emit · 접근성 자막(Accessibility)이 구독. id는 base id(variant 번호 없음).
 # 볼륨 0이어도 play()는 호출되므로 무음 플레이 중에도 자막은 동작한다.
@@ -33,58 +47,83 @@ var tap: Callable = Callable()
 var swap: Callable = Callable()
 var _day: Node = null            # 그 자리를 맡은 DaySound. 예전 소리로 켜면 비어 있다
 
-# SFX별 dB 보정 · 어떤 효과음은 너무 크고 어떤 건 너무 작아서 mixing 균형용.
-# 사용자 피드백 기반(2026-05-09): jump/double_jump 너무 큼, step/land 거의 안 들림.
-# 양수 = 더 크게, 음수 = 더 작게.
+# assets/sfx 의 소리마다 더하는 dB. 저마다의 층(SfxTier)이 들릴 크기에 맞춘 값이고, python tools/sfx_level.py --set 이 쓴다. 손으로 고치지 않는다.
+# 처음에는 사용자가 귀로 하나씩 맞춘 값이었다(2026-05-09 부터 06-05 까지). 하나씩 맞추다 보니 소리끼리의 차례가 무너져서,
+# 최종 보스의 소리가 다 작다는 지적(2026-12-27) 뒤로는 층을 정하고 그 크기에 맞춘다. 어떤 소리의 크기가 마음에 들지 않으면 SfxTier 에서 층이나 벗어난 만큼을 고친다.
 const VOLUME_OFFSETS: Dictionary = {
-	"player_jump":        -10.0,
-	"player_step":        6.0,
-	"player_land":        5.0,
-	"player_dash":        -8.0,
-	"player_hurt":        -0.0,
-	"player_death":       0.0,
-	# 2026-05-16 사용자 피드백 기반 보정.
-	"bullet_fire":        -8.0,   # 사격 너무 큼 · 연발이라 더 신경 쓰임
-	"bullet_impact_wall": -5.0,   # 벽 충돌음 큼
-	"bomb_throw":         -7.0,   # 보스 폭탄 · 사용자 피드백: 너무 큼 (-2 → -7)
-	"bomb_explode":       6.0,    # 너무 작음
-	"enemy_hurt":         -4.0,   # 적 피격 큼
-	"enemy_drone_drop":   -8.0,   # 너무 큼
-	# enemy_drone_hover는 SfxPlayer 경유 안 함 · DroneBehavior.gd가 AudioStreamPlayer2D로 positional 처리.
-	# 2026-06-05 사용자 피드백 · 첫 풀 플레이.
-	"skill_active_use":   6.0,    # 폭발 스킬 발동이 너무 작아 안 들림 (+ _spawn_explosion에서 bomb_explode 레이어로 임팩트 보강)
-	"boss_phase_change":  -4.0,   # 좀 큼
-	"veil_subtitle_in":   -6.0,   # 대사마다 울려 거슬림 · 더 fade
-	"arcturus_enter":     -3.0,   # 아주 조금 줄임
-	"ui_focus":           14.0,   # 아예 안 들렸음 · 크게 끌어올림
-	"ui_confirm":         4.0,    # 살짝 작음
-	"ui_cancel":          4.0,    # 살짝 작음
-	"ui_pause_open":      4.0,    # 살짝 작음
-	"ui_slider_tick":     -8.0,   # 너무 큼 · slider 끌면 연속 발화
-	# 2026-06-05 사용자 피드백 (2차).
-	"levelup":            -3.0,   # 조금 크게 들림
-	"skill_pick":         -3.0,
-	"hatch_open":         -6.0,   # 너무 큼 · lever_pull은 OK, 해치만 큼
-	"enemy_bomber_beep":  -5.0,
-	"enemy_bomber_explode": -4.0,
-	"enemy_sniper_charge": -4.0,
-	"enemy_death": -3.5,          # 예전 파일은 21Hz 의 울림뿐이라 노트북과 폰에서는 들리지 않았다(tools/sfx_down.py)
-	"body_fall": -5.5,
-	"shell_fall": -4.5,
-	"cover_break": -2.0,
-	"debris_near": -3.0,          # 아래 여섯은 20Hz 의 울림 하나를 함께 써서 들리지 않던 것을 나눴다(tools/sfx_site.py)
-	"shutter": -8.0,
-	"water_rise": -4.0,
-	"boss_sweep": -2.0,
-	"drop_platform_descend": -4.0,
-	"plate_step_inactive": -6.0,
-	"enemy_patrol_fire": -10.0,   # 예전 파일은 요원의 총보다 20dB 작아 들리지 않았다. 새로 만들어 조금 작게 맞췄다(tools/sfx_guard.py)
-	"enemy_notice": -5.0,         # 적이 알아챈 소리. 총소리에 묻히지 않을 만큼만
-	"enemy_grenade_throw": -3.0,
-	"heal_shard": -4.0,           # 처치마다 날 수 있다. 처치음 뒤에 얌전히 깔리게
-	"near_dodge": -2.0,
-	"train_pass": -3.0,           # 다가오는 소리에 바로 이어지는 큰 소리. 그대로 두면 총소리까지 덮는다
-	"beam_near": 3.0,
+	"arcturus_enter": 2.9,
+	"beam_near": 5.3,
+	"bestiary_first_seen": -0.5,
+	"blackout_fade_in": 3.0,
+	"body_fall": -16.0,
+	"bomb_explode": 5.7,
+	"bomb_throw": -14.2,
+	"boss_alert_text": -0.8,
+	"boss_death": 0.9,
+	"boss_hurt": -3.2,
+	"boss_missile_launch": -0.0,
+	"boss_phase_change": -1.7,
+	"boss_self_destruct_alarm": -0.5,
+	"boss_sweep": 1.8,
+	"bullet_deflect_shield": -10.0,
+	"bullet_fire": -10.9,
+	"bullet_impact_enemy": 1.8,
+	"bullet_impact_wall": -24.7,
+	"challenge_clear": -4.6,
+	"challenge_fail": 1.8,
+	"cover_break": -3.5,
+	"debris_near": 5.6,
+	"drop_platform_descend": 0.2,
+	"enemy_bomber_beep": -0.3,
+	"enemy_bomber_explode": -7.2,
+	"enemy_death": -2.9,
+	"enemy_drone_drop": -0.9,
+	"enemy_drone_hover": -16.4,
+	"enemy_grenade_throw": -5.3,
+	"enemy_hurt": -5.2,
+	"enemy_notice": 5.3,
+	"enemy_patrol_fire": -8.6,
+	"enemy_sniper_charge": 1.5,
+	"enemy_sniper_fire": -8.4,
+	"gate_unlock": -1.9,
+	"hatch_open": 4.3,
+	"heal_shard": 3.5,
+	"hp_collect": -1.9,
+	"lamp_break": -6.3,
+	"levelup": -2.3,
+	"lever_pull": -9.3,
+	"light_clunk": 2.2,
+	"near_dodge": 0.9,
+	"plate_step_active": 1.4,
+	"plate_step_inactive": -2.3,
+	"player_dash": -13.3,
+	"player_death": -6.8,
+	"player_hurt": 0.5,
+	"player_jump": -18.2,
+	"player_land": 5.2,
+	"player_step": 6.5,
+	"power_cut": -2.7,
+	"shell_fall": -20.2,
+	"shutter": -0.2,
+	"siren_flash": 3.2,
+	"skill_active_use": 0.2,
+	"skill_pick": -13.4,
+	"spike_hit": 1.5,
+	"stage_clear_chime": 3.3,
+	"takedown": 0.3,
+	"takedown_rush": -7.0,
+	"terminal_typewrite": -12.1,
+	"torch_click": -2.6,
+	"train_near": 0.3,
+	"train_pass": -6.6,
+	"ui_cancel": 6.8,
+	"ui_confirm": 12.7,
+	"ui_focus": 23.7,
+	"ui_pause_open": 9.8,
+	"ui_slider_tick": -20.7,
+	"veil_subtitle_in": -1.5,
+	"water_rise": -0.6,
+	"xp_collect": 12.0,
 }
 
 # 알려진 SFX ID 목록. 새 파일 추가하면 여기 등록 (또는 _register_sfx 직접 호출).
@@ -143,6 +182,16 @@ var _players2d: Array[AudioStreamPlayer2D] = []
 var _next_idx2d: int = 0
 var _slips: PackedInt64Array = []        # 재생기마다 지금 쥐고 있는 소리의 번호(play_at 이 돌려준 것)
 var _slip: int = 0
+var _tier: Dictionary = {}               # 소리의 이름 -> 층(0 이 가장 큰 층)
+var _clock: float = 0.0                  # 게임이 켜진 뒤로 흐른 시간. 멈춘 화면에서도 흐른다
+var _busy: Array = [[], []]              # 재생기마다 [끝날 때, 층, 시작한 때]. 앞의 것은 자리 없는 소리, 뒤의 것은 자리 있는 소리
+var _crowd: Dictionary = {}              # 소리의 이름 -> [처음 난 때, 그 뒤로 겹친 수]
+var _stack_at: float = -1.0              # 큰 두 층의 소리가 마지막으로 난 때와 그 뒤로 겹친 만큼(dB)
+var _stack: float = 0.0
+var _stack_low: bool = false             # 겹친 것이 모두 2층인가
+var _dip: float = 0.0                    # 지금 음악이 물러나 있는 만큼(dB)
+var _dip_to: float = 0.0
+var _dip_left: float = 0.0
 # id → Array[AudioStream]. 길이 0이면 미등록(아직 파일 없음) · play() 호출 시 무시.
 var _streams: Dictionary = {}
 
@@ -159,15 +208,75 @@ func _ready() -> void:
 		p2.bus = "Master"
 		p2.volume_db = SILENT_DB
 		p2.max_distance = SFX_2D_MAX_DISTANCE
-		p2.attenuation = SFX_2D_ATTENUATION
 		add_child(p2)
 		_players2d.append(p2)
 	_slips.resize(POOL2D_SIZE)
+	for k in 2:
+		for i in [POOL_SIZE, POOL2D_SIZE][k]:
+			_busy[k].append([0.0, 0, 0.0])
+	for i in Tier.LAYERS.size():
+		for id: String in Tier.LAYERS[i]:
+			_tier[id] = i
 	for id in KNOWN_SFX:
 		_register_sfx(id)
 	if not _old_asked():
 		_day = (load("res://scripts/DaySound.gd") as GDScript).new()
 		add_child(_day)
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _dip_left <= 0.0 and _dip <= 0.0:
+		return
+	_dip_left -= delta
+	_dip = move_toward(_dip, _dip_to, DIP_IN * delta) if _dip_left > 0.0 else move_toward(_dip, 0.0, DIP_OUT * delta)
+	BgmPlayer.lean(-_dip)
+
+# 그 소리의 층. 남의 소리를 빌려 쓰는 자리는 자리의 이름으로 찾는다. 적어 두지 않은 소리는 총과 같은 가운데 층으로 친다.
+func tier_of(id: String, cue: String = "") -> int:
+	return int(_tier.get(cue if str(DayCues.LIKE.get(cue, "")) == id else id, 2))
+
+# 소리를 낼 재생기 하나를 고른다. 빈 것이 없으면 가장 덜 중요한 것, 그 가운데 가장 오래된 것을 빼앗는다. 차례대로만 돌리면 연발하는 총이 보스의 예고를 끊는다.
+# 모두 더 중요한 소리를 내고 있으면 -1 이다.
+func _seat(k: int, from: int, tier: int, secs: float) -> int:
+	var rows: Array = _busy[k]
+	var best: int = -1
+	for j in rows.size():
+		var i: int = (from + j) % rows.size()
+		if float(rows[i][0]) <= _clock:
+			best = i
+			break
+		if int(rows[i][1]) < tier:
+			continue
+		if best < 0 or int(rows[i][1]) > int(rows[best][1]) or (int(rows[i][1]) == int(rows[best][1]) and float(rows[i][2]) < float(rows[best][2])):
+			best = i
+	if best >= 0:
+		rows[best] = [_clock + secs, tier, _clock]
+	return best
+
+# 거의 한꺼번에 나는 소리들 가운데 뒤의 것을 줄일 만큼(dB).
+func _crowded(id: String, cue: String, tier: int) -> float:
+	var key: String = id + ":" + cue
+	var one: Array = _crowd.get(key, [-1.0, 0])
+	if _clock - float(one[0]) <= CROWD_T and float(one[0]) >= 0.0:
+		one[1] = int(one[1]) + 1
+		return CROWD[mini(int(one[1]), CROWD.size() - 1)]
+	_crowd[key] = [_clock, 0]
+	if tier > 1 or cue in Tier.OFTEN:
+		return 0.0
+	if tier == 0 and _stack_low:             # 앞의 것이 덜 중요한 층이면 줄이지 않는다
+		_stack_at = -1.0
+	_stack_low = tier == 1 and (_stack_low or _clock - _stack_at > STACK_T or _stack_at < 0.0)
+	_stack = maxf(_stack + STACK, STACK_MOST) if _clock - _stack_at <= STACK_T and _stack_at >= 0.0 else 0.0
+	_stack_at = _clock
+	return _stack
+
+# 음악이 비켜 준다.
+func _make_room(tier: int, cue: String) -> void:
+	var deep: float = 0.0 if cue in Tier.OFTEN else Tier.DIP[tier]
+	if deep <= 0.0 or GameState.sfx_volume <= 0.001:
+		return
+	_dip_to = maxf(deep, _dip_to if _dip_left > 0.0 else 0.0)
+	_dip_left = DIP_HOLD
 
 # 예전 소리로 들으려는가
 func _old_asked() -> bool:
@@ -238,16 +347,19 @@ func play(id: String, volume_offset_db: float = 0.0, pitch: float = 1.0, cue: St
 		sfx_played.emit(id if cue == "" else cue)
 		return
 	var one: Array = _dressed(id, cue, [stream, like[1], like[2]])
-	if one[0] != null:                       # 대신할 예전 소리가 없는 자리는 새 묶음을 받을 때까지 조용하다. 자막은 뜬다
-		var player: AudioStreamPlayer = _players[_next_idx]
-		_next_idx = (_next_idx + 1) % _players.size()
+	var tier: int = tier_of(id, cue)
+	var i: int = _seat(0, _next_idx, tier, one[0].get_length() / (pitch * float(one[2]))) if one[0] != null else -1
+	if i >= 0:                               # 대신할 예전 소리가 없는 자리는 새 묶음을 받을 때까지 조용하다. 자막은 뜬다
+		var player: AudioStreamPlayer = _players[i]
+		_next_idx = (i + 1) % _players.size()
 		player.stream = one[0]
 		var preset_offset: float = float(VOLUME_OFFSETS.get(like[0], 0.0))
-		player.volume_db = _target_db() + preset_offset + volume_offset_db + float(one[1])
+		player.volume_db = _target_db() + preset_offset + volume_offset_db + float(one[1]) + _crowded(id, cue, tier)
 		# 같은 소스 재활용 시 변형용(<1 = 낮고 느리게. 2026-08-21 사용자 "낙석이 내 폭탄 소리").
 		# 풀 재사용이라 매 재생 무조건 대입(이전 재생의 피치가 남지 않게).
 		player.pitch_scale = pitch * float(one[2])
 		player.play()
+		_make_room(tier, cue)
 	emit_signal("sfx_played", id if cue == "" else cue)
 
 # 위치 기반 재생. world_pos에 음원을 두고 Player.AudioListener2D 기준 거리 감쇠 + 좌우 팬.
@@ -262,19 +374,23 @@ func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitc
 		sfx_played.emit(id if cue == "" else cue)
 		return 0
 	var one: Array = _dressed(id, cue, [stream, like[1], like[2]])
-	if one[0] == null:
+	var tier: int = tier_of(id, cue)
+	var i: int = _seat(1, _next_idx2d, tier, one[0].get_length() / (pitch * float(one[2]))) if one[0] != null else -1
+	if i < 0:
 		sfx_played.emit(id if cue == "" else cue)
 		return 0
-	var player: AudioStreamPlayer2D = _players2d[_next_idx2d]
+	var player: AudioStreamPlayer2D = _players2d[i]
 	_slip += 1
-	_slips[_next_idx2d] = _slip
-	_next_idx2d = (_next_idx2d + 1) % _players2d.size()
+	_slips[i] = _slip
+	_next_idx2d = (i + 1) % _players2d.size()
 	player.stream = one[0]
+	player.attenuation = Tier.FADE[tier]
 	player.global_position = world_pos
 	var preset_offset: float = float(VOLUME_OFFSETS.get(like[0], 0.0))
-	player.volume_db = _target_db() + preset_offset + volume_offset_db + float(one[1])
+	player.volume_db = _target_db() + BOTH_EARS + preset_offset + volume_offset_db + float(one[1]) + _crowded(id, cue, tier)
 	player.pitch_scale = pitch * float(one[2])   # 풀 재사용 · 매 재생 무조건 대입
 	player.play()
+	_make_room(tier, cue)
 	emit_signal("sfx_played", id if cue == "" else cue)
 	return _slip
 
@@ -284,6 +400,7 @@ func hush(slip: int) -> void:
 	var i: int = _slips.find(slip) if slip > 0 else -1
 	if i >= 0:
 		_players2d[i].stop()
+		_busy[1][i][0] = 0.0
 
 func _target_db() -> float:
 	var v: float = clampf(GameState.sfx_volume, 0.0, 1.0)

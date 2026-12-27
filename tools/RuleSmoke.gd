@@ -2967,9 +2967,11 @@ func _play_all() -> Array:
 	SfxPlayer.sfx_played.connect(hear)
 	seed(77)
 	for id: String in SfxPlayer.KNOWN_SFX + DayCues.STAND.keys():
-		var at: int = SfxPlayer._next_idx
+		for p in SfxPlayer._players:
+			p.stream = null
+		SfxPlayer._clock += 10.0           # 앞의 소리들이 모두 끝난 뒤로 친다
 		SfxPlayer.play(id)
-		used[id] = SfxPlayer._players[at].stream if SfxPlayer._next_idx != at else null      # 아무 소리도 내지 않으면 차례가 넘어가지 않는다
+		used[id] = SfxPlayer._players[posmod(SfxPlayer._next_idx - 1, SfxPlayer.POOL_SIZE)].stream      # 아무 소리도 내지 않으면 비어 있다
 		SfxPlayer.play_at(id, Vector2.ZERO)
 	SfxPlayer.sfx_played.disconnect(hear)
 	return [randi(), told, used]

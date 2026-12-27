@@ -148,7 +148,7 @@ func _strike(b: BossSentinel) -> void:
 	v.plume_height = maxf(0.0, ground - b.global_position.y - v.height + 60.0)
 	v.blow()
 	var at := Vector2(x, ground)
-	SfxPlayer.play_at("spike_hit", at, 3.0, 0.8, "steam_hit")
+	SfxPlayer.play_at("spike_hit", at, 0.0, 0.8, "steam_hit")
 	for i in 5:
 		Fx.steam_puff(stage.host, at.lerp(b.global_position, float(i) / 4.0), Vector2.UP, 2.4, _mist())
 	Fx.shockwave(stage.host, b.global_position, 170.0, _mist())

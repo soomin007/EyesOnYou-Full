@@ -137,14 +137,14 @@ func leap(at: Vector2) -> bool:
 		Fx.electric_arc(stage.host, from + Vector2(0.0, -9.0 + 6.0 * float(i)), at + Vector2(-20.0 + 13.0 * float(i), 6.0 * float(i) - 9.0), VIOLET if i % 2 == 0 else FinalSurge.HOT)
 	Fx.spark_shower(stage.host, from, 1.4, FinalSurge.HOT)
 	FxLight.flash(from, FinalSurge.HOT, 2.6, 380.0, 0.4, 60.0, 5.0)
-	SfxPlayer.play_at("spike_hit", at, 5.0, 0.9, "arc_hit")
+	SfxPlayer.play_at("spike_hit", at, 0.0, 0.9, "arc_hit")
 	return true
 
 # 소켓에서 합선이 나고, 전기가 secs 초 만에 케이블을 거슬러 올라가 집게에 닿는다. VEIL 이 이어받는 소리는 나지 않는다.
 func short_out(secs: float) -> void:
 	var at: Vector2 = ring_of(side)
 	stage.host.add_child(FinalSurge.of(self, secs))
-	SfxPlayer.play_at("spike_hit", at, 5.0, 0.9, "arc_hit")
+	SfxPlayer.play_at("spike_hit", at, 0.0, 0.9, "arc_hit")
 	SfxPlayer.play_at("thread_burn", at, 0.0, 0.72)
 	Fx.spark_shower(stage.host, at, 1.8, FinalSurge.HOT)
 	FxLight.flash(at, FinalSurge.HOT, 3.0, 440.0, 0.5, 60.0, 5.0)
@@ -152,7 +152,7 @@ func short_out(secs: float) -> void:
 # 집게에 닿았다.
 func _scorch(h: FinalHand) -> void:
 	var at: Vector2 = h.seen()
-	SfxPlayer.play_at("spike_hit", at, 6.0, 0.8, "arc_hit")
+	SfxPlayer.play_at("spike_hit", at, 0.0, 0.8, "arc_hit")
 	for i in 6:
 		var out := Vector2.from_angle(TAU * float(i) / 6.0 + 0.4)
 		Fx.electric_arc(stage.host, at + out * 16.0, at + out * 78.0, VIOLET if i % 2 == 0 else FinalSurge.HOT)
@@ -253,7 +253,7 @@ func _physics_process(delta: float) -> void:
 				if not knot.cut.is_connected(_on_cut):
 					knot.cut.connect(_on_cut)
 					knot.jolted.connect(_on_jolt)
-				SfxPlayer.play_at("letter_pluck", knot.global_position, 7.0, 1.0)
+				SfxPlayer.play_at("letter_pluck", knot.global_position, 0.0, 1.0)
 			warn(clampf(t / lead, 0.0, 1.0), delta)
 			if t >= lead and ready_to_go():
 				st = S.ACT

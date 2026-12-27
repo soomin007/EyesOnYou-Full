@@ -268,7 +268,7 @@ func _power(l: Light, delta: float, p: Player) -> void:
 	if l.rest > 0.0:
 		return
 	if not l.woken and is_finite(l.wake):
-		SfxPlayer.play_at("beam_near", l.global_position, -3.0)
+		SfxPlayer.play_at("beam_near", l.global_position, 0.0)
 		night._say("follow", "수색등이 켜졌습니다. 누가 알렸습니다. 불빛 바로 뒤에 붙어 가십시오.", 3.8, true)
 	l.woken = true
 	l.lit = true
@@ -318,7 +318,7 @@ func _drive(l: Light, delta: float, p: Player) -> void:
 		Way.GO:
 			if want == 0.0 and l.t > 0.1 and l.v < 30.0:
 				_turn(l, Way.TURN)
-				SfxPlayer.play_at("beam_near", l.global_position, -6.0)
+				SfxPlayer.play_at("beam_near", l.global_position, -3.0)
 		Way.TURN:
 			if l.t >= TURN:
 				_turn(l, Way.BACK)

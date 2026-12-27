@@ -398,7 +398,7 @@ func _touch_down() -> void:
 	hp = maxi(last_hp(), hp - maxi(1, roundi(float(max_hp) * bite)))
 	_end_owed = hp <= last_hp()
 	var at := Vector2(global_position.x, _down_y + LIE_Y)
-	SfxPlayer.play_at("bomb_explode", at, -6.0, 1.0, "boss_slam")
+	SfxPlayer.play_at("bomb_explode", at, -2.0, 1.0, "boss_slam")
 	Fx.rubble(get_parent(), at, 0.9)
 	for dx: float in [-62.0, 0.0, 62.0]:
 		Fx.land_dust(get_parent(), at + Vector2(dx, 0.0), 1.5)
@@ -526,7 +526,7 @@ func _begin_sweep() -> void:
 	_sweep_y = _aim_y(p)
 	_sweep_dir = 1 if p.global_position.x >= global_position.x else -1
 	_show_sweep_line(SWEEP_TELEGRAPH * 0.85)
-	SfxPlayer.play_at("enemy_sniper_charge", global_position, -4.0, 1.0, "boss_windup")
+	SfxPlayer.play_at("enemy_sniper_charge", global_position, 0.0, 1.0, "boss_windup")
 	sweep_telegraphed.emit()
 
 # 지나갈 높이를 붉은 선으로 보인다.
@@ -583,7 +583,7 @@ func _start_pass(idx: int) -> void:
 	_trail_pass_id += 1
 	_trail_last_x = global_position.x
 	_free_sweep_line(SWEEP_LINE_FADE)
-	SfxPlayer.play_at("boss_missile_launch", global_position, -2.0, 1.0, "boss_dash")
+	SfxPlayer.play_at("boss_missile_launch", global_position, 0.0, 1.0, "boss_dash")
 	sweep_pass_started.emit(idx, _sweep_y)
 
 # 방의 끝까지 달린다.
@@ -630,7 +630,7 @@ func _begin_turn() -> void:
 	_show_sweep_line(0.2)
 	_turn_missiles_left = TURN_MISSILES
 	_turn_missile_t = 0.0
-	SfxPlayer.play_at("enemy_sniper_charge", global_position, -6.0, 1.0, "boss_windup")
+	SfxPlayer.play_at("enemy_sniper_charge", global_position, -1.0, 1.0, "boss_windup")
 
 func _retarget_sweep() -> void:
 	var p: Node2D = _find_player()
@@ -702,7 +702,7 @@ func _begin_lunge() -> void:
 	m.z_index = 4
 	get_parent().add_child(m)
 	_lunge_marker_node = m
-	SfxPlayer.play_at("enemy_sniper_charge", global_position, -4.0, 1.0, "boss_windup")
+	SfxPlayer.play_at("enemy_sniper_charge", global_position, 0.0, 1.0, "boss_windup")
 	lunge_marker.emit(_lunge_target)
 
 func _lunge_marker_step(delta: float) -> void:
@@ -713,7 +713,7 @@ func _lunge_marker_step(delta: float) -> void:
 		(_lunge_marker_node as _LungeMarker).k = clampf(1.0 - _sweep_t / LUNGE_MARKER, 0.0, 1.0)
 	if _sweep_t <= 0.0:
 		_sweep_state = 6
-		SfxPlayer.play_at("boss_missile_launch", global_position, -2.0, 1.0, "boss_dash")
+		SfxPlayer.play_at("boss_missile_launch", global_position, 0.0, 1.0, "boss_dash")
 
 func _lunge_dive_step(delta: float) -> void:
 	var target: Vector2 = Vector2(_lunge_target.x, _lunge_target.y - 42.0)
@@ -728,7 +728,7 @@ func _lunge_dive_step(delta: float) -> void:
 	move_and_slide()
 
 func _lunge_slam() -> void:
-	SfxPlayer.play_at("bomb_explode", _lunge_target, -3.0, 1.0, "boss_slam")
+	SfxPlayer.play_at("bomb_explode", _lunge_target, 0.0, 1.0, "boss_slam")
 	var p: Node2D = _find_player()
 	if p != null and p.global_position.distance_to(_lunge_target) <= LUNGE_SLAM_R and p.has_method("take_hit"):
 		p.call("take_hit", LUNGE_SLAM_DAMAGE, true, "보스의 내리찍기")
@@ -987,7 +987,7 @@ class _SweepTrail extends Node2D:
 			if int(n.get("pass_id")) == pass_id:
 				n.set("_hit_done", true)
 		p.call("take_hit", damage, false, "불길")
-		SfxPlayer.play_at("spike_hit", pos, -6.0, 1.0, "steam_hit")
+		SfxPlayer.play_at("spike_hit", pos, 0.0, 1.0, "steam_hit")
 
 	# 사라질 때까지 데므로 서서히 옅어지지 않고 마지막 0.3초에만 걷힌다.
 	func _draw() -> void:

@@ -141,7 +141,7 @@ func _physics_process(delta: float) -> void:
 			_phase = "telegraph"
 			_t = 0.0
 			_beam_x = x_start
-			SfxPlayer.play_at("beam_near", Vector2(x_start, (y_top + y_bot) * 0.5), -6.0)
+			SfxPlayer.play_at("beam_near", Vector2(x_start, (y_top + y_bot) * 0.5), -2.0)
 		_redraw()
 		return
 	_dmg_cd -= delta
@@ -158,7 +158,7 @@ func _physics_process(delta: float) -> void:
 				_phase = "telegraph"
 				_beam_x = _from
 				if near:
-					SfxPlayer.play_at("beam_near", Vector2(_from, (y_top + y_bot) * 0.5), -2.0)
+					SfxPlayer.play_at("beam_near", Vector2(_from, (y_top + y_bot) * 0.5), 0.0)
 		"telegraph":
 			if _t >= tele_dur:
 				_t = 0.0

@@ -279,7 +279,7 @@ func _lock(p: Player, delta: float) -> void:
 	if _sweep_state != 6:
 		_sweep_state = 6
 		_from = global_position
-		SfxPlayer.play_at("boss_missile_launch", global_position, -2.0, 1.0, "boss_dash")
+		SfxPlayer.play_at("boss_missile_launch", global_position, 0.0, 1.0, "boss_dash")
 	var u: float = clampf(1.0 - act_t / DIVE_T, 0.0, 1.0)
 	var to: Vector2 = Vector2(spot.x, spot.y - SINK)
 	var next: Vector2 = _from.lerp(to, u * u)
@@ -300,7 +300,7 @@ func _leap() -> void:
 	guess = Vector2.INF
 	_draw_ring()
 	_ring.modulate.a = 1.0
-	SfxPlayer.play_at("boss_missile_launch", global_position, -2.0, 1.25, "boss_dash")
+	SfxPlayer.play_at("boss_missile_launch", global_position, 0.0, 1.25, "boss_dash")
 
 func _hop(p: Player, delta: float) -> void:
 	_sweep_state = 6
@@ -541,7 +541,7 @@ func take_damage(amount: int, _from_dir: int = 0) -> void:
 		_flash_hit()                       # 이미 끝 장면이다. 쏜 자리로 불러들이는 데만 쓰인다
 		return
 	var open: bool = act == Act.STUCK
-	SfxPlayer.play_at("boss_hurt", global_position, 2.0 if open else 0.0, 1.22 if open else 1.0)
+	SfxPlayer.play_at("boss_hurt", global_position, 0.0, 1.0, "boss_weak" if open else "")
 	_flash_hit()
 	if open:
 		Fx.impact(get_parent(), global_position + Vector2(0.0, -14.0), Vector2.UP, Fx.Mat.METAL, Color(1.0, 0.82, 0.55), 2.4)

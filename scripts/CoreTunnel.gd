@@ -229,7 +229,7 @@ func _update_lights() -> void:
 		_lights_on += 1
 		_clunk_kick = 1.0
 		# 접점이 "텅" 붙고 벽을 타고 울린다. 문 열리는 소리를 빌려 쓰던 것이 어색하다는 말을 듣고 따로 만들었다(2026-08-12, 다시 만듦 2026-12-24).
-		SfxPlayer.play("light_clunk", 2.0)
+		SfxPlayer.play("light_clunk", 0.0)
 		break
 
 # 전등 밝기(0~1) · 점등은 완만한 단일 램프(블룸), 안정 후 미세한 형광등 숨결.

@@ -226,6 +226,16 @@ func set_extra_attenuation_db(db_offset: float) -> void:
 		_tween_in.kill()
 	_players[_active_idx].volume_db = _target_db()
 
+# 큰 효과음이 나는 동안 음악이 잠깐 비켜 준다. SfxPlayer 가 물러난 만큼(음수 dB)을 프레임마다 준다. 0 이면 제자리다.
+# 곡이 바뀌거나 먹먹해지는 중에는 그 트윈이 음량을 쥐고 있으므로 건드리지 않는다.
+func lean(db: float) -> void:
+	if aside or _current_track == "" or _active_idx >= _players.size():
+		return
+	for tw: Tween in [_tween_in, _tween_duck]:
+		if tw != null and tw.is_valid() and tw.is_running():
+			return
+	_players[_active_idx].volume_db = _target_db() + db
+
 # 사망 같은 임시 상황에서 BGM을 살짝 죽임. 트랙 전환은 안 하고 dB만 천천히 깎음.
 # 다시 stage로 복귀할 때 set_ducked(false)로 원복.
 func set_ducked(value: bool) -> void:

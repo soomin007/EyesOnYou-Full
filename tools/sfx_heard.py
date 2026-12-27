@@ -5,7 +5,9 @@
     python tools/final_play.py log reads --ears <기록>            먼저 기록을 남긴다. 지하철 시험판은 tools/cut_play.py 로 남긴다
     python tools/sfx_heard.py <기록> --song confront              소리마다 몇 번 났고, 얼마나 살아남았고, 얼마나 도드라졌는가
     python tools/sfx_heard.py <기록> --only plug_in,veil_take     그 소리가 난 때마다 한 줄씩 적는다
+    python tools/sfx_heard.py <기록> --song boss --wav <파일>     섞은 것을 wav 로 남긴다. 스피커로는 나지 않는다
 
+들리는 크기는 그 소리만 홀로 들을 때의 phon 이고, 괄호 안은 그 소리의 층이 정한 크기(scripts/SfxTier.gd)이다. 층보다 많이 작으면 거리나 겹침이나 부르는 자리가 줄인 것이다.
 살아남는 몫은 홀로 날 때 들리는 크기 가운데 섞인 뒤에도 남는 만큼(%)이고, 도드라짐은 그 소리가 더해져서 커진 만큼(손)이다. 1손은 조용한 방의 40dB 만큼 들리는 크기이다.
 두 귀와 작은 스피커에서 잰 것을 평균한다. 사람이 들은 결과가 아니라 귀를 어림한 값이다(tools/ear.py). 게임이 실제로 섞은 소리는 두 하니스의 movie 명령이 남긴다.
 """
@@ -24,9 +26,11 @@ import numpy as np
 
 import ear
 import sfx_day as day
+import sfx_level
 from night_sound import R, ROOT, SFX, db
 
-FAR, BEND, WIDE = 2400.0, 1.2, 1280.0         # SfxPlayer 의 SFX_2D_MAX_DISTANCE 와 SFX_2D_ATTENUATION, 화면의 너비
+FAR, WIDE = 2400.0, 1280.0                    # SfxPlayer 의 SFX_2D_MAX_DISTANCE 와 화면의 너비. 멀어지며 작아지는 정도는 층마다 다르다
+HOLD, IN, OUT = 0.22, 70.0, 7.0               # 음악이 물러나는 때(SfxPlayer 의 DIP_HOLD, DIP_IN, DIP_OUT)
 SPAN = 1.4                                    # 한 소리를 재는 길이(초). 이보다 긴 꼬리는 보지 않는다
 SONG_DB = -8.0                                # BgmPlayer.BASE_DB
 
@@ -52,13 +56,20 @@ def ring(name: str) -> tuple[np.ndarray, float]:
     return np.append(x, x[0]), float(rate)
 
 
-def placed(at: str, ear_: str) -> np.ndarray:
+def tier(cue: str, key: str) -> int:
+    """그 소리의 층. 남의 소리를 빌리는 자리는 자리의 이름으로 찾는다."""
+    of = sfx_level.tiers()["of"]
+    name = re.sub(r"\d$", "", re.split(r"[:.]", key)[0])
+    return of.get(name, of.get(cue, 2))
+
+
+def placed(at: str, ear_: str, fade: float = 0.0) -> np.ndarray:
     """자리가 있는 소리가 두 귀에 닿는 크기. 멀수록 작고, 옆으로 갈수록 그쪽 귀에 크다."""
     if at == "-" or ear_ == "-":
         return np.ones(2)
     (x, y), (a, b) = (map(float, v.split(",")) for v in (at, ear_))
     side = 0.5 + 0.25 * min(max((x - a) / WIDE, -1), 1)
-    return max(1 - np.hypot(x - a, y - b) / FAR, 0) ** BEND * np.array([1 - side, side])
+    return max(1 - np.hypot(x - a, y - b) / FAR, 0) ** fade * np.array([1 - side, side])
 
 
 def read(path: Path) -> tuple[list, dict]:
@@ -74,7 +85,7 @@ def read(path: Path) -> tuple[list, dict]:
         elif len(p) == 8 and p[1] != "#" and re.fullmatch(r"\w+(:\d+|\.\w+)", p[2]):
             if p[7] != "0":
                 slips[p[7]] = len(rows)
-            rows.append([float(p[0]), p[1], p[2], 1e9, float(p[3]), float(p[4]), placed(p[5], p[6])])
+            rows.append([float(p[0]), p[1], p[2], 1e9, float(p[3]), float(p[4]), placed(p[5], p[6], sfx_level.tiers()["FADE"][tier(p[1], p[2])])])
     out = []
     for at, cue, key, end, gain, pitch, two in rows:
         x = day.bent(clip(key), pitch) * db(gain) * two
@@ -118,6 +129,27 @@ def song(name: str, secs: float) -> np.ndarray:
     return np.frombuffer(raw, "<f4").reshape(-1, 2).astype(float) * db(SONG_DB)
 
 
+def leaned(n: int, rows: list) -> np.ndarray:
+    """큰 두 층이 나는 동안 음악이 물러난 만큼(곱하는 수)"""
+    step = 0.01
+    deep = np.zeros(int(n / R / step) + 2)
+    want: dict = {}
+    for at, cue, key, _ in rows:
+        if cue in sfx_level.tiers()["OFTEN"]:
+            continue
+        k = int(at / step)
+        want[k] = max(want.get(k, 0.0), sfx_level.tiers()["DIP"][tier(cue, key)])
+    now, to, left = 0.0, 0.0, 0.0
+    for k in range(len(deep)):
+        if want.get(k, 0.0) > 0.0:
+            to = max(want[k], to if left > 0.0 else 0.0)
+            left = HOLD
+        now = min(now + IN * step, to) if left > 0.0 and now < to else now if left > 0.0 else max(now - OUT * step, 0.0)
+        left -= step
+        deep[k] = now
+    return 10 ** (-np.interp(np.arange(n) / R, np.arange(len(deep)) * step, deep) / 20)
+
+
 def measure(rows: list, y: np.ndarray, only: set) -> list:
     """[때, 자리의 이름, 소리, 살아남는 몫, 도드라짐] 들"""
     def one(row: list) -> list | None:
@@ -147,6 +179,7 @@ def main() -> int:
     ap.add_argument("log", type=Path)
     ap.add_argument("--song", default="", help="함께 깔 곡의 이름(BgmPlayer.TRACKS). 주지 않으면 곡 없이 잰다")
     ap.add_argument("--only", default="", help="이 이름들만, 난 때마다 한 줄씩")
+    ap.add_argument("--wav", type=Path, default=None, help="섞은 것을 남길 파일")
     a = ap.parse_args()
     rows, loops = read(a.log)
     if not rows:
@@ -158,7 +191,13 @@ def main() -> int:
     lay_loops(y, loops)
     if a.song:
         bed = song(a.song, len(y) / R)[: len(y)]
-        y[: len(bed)] += bed
+        y[: len(bed)] += bed * leaned(len(bed), rows)[:, None]
+    peak = np.abs(y).max(1)
+    full = np.where(peak > 1.0)[0]
+    print("섞은 소리의 봉우리 %.1f dB, 0dB 를 넘은 표본 %d개%s" % (20 * np.log10(peak.max()), len(full), "(%s초)" % ", ".join("%.1f" % v for v in sorted(set(np.round(full / R, 1)))[:12]) if len(full) else ""))
+    if a.wav:
+        import night_sound
+        night_sound.wav(a.wav, np.clip(y, -1, 1))
     only = {v for v in a.only.split(",") if v}
     got = measure(rows, y, only)
     if only:
@@ -166,13 +205,18 @@ def main() -> int:
             print("%8.2f초  %-20s %-24s 살아남는 몫 %3.0f%%  도드라짐 %5.1f손" % (at, cue, key, part, top))
         return 0
     by = defaultdict(list)
-    for _, _, key, part, top in got:
-        by[re.split(r"[:.]", key)[0]].append([part, top])
-    print("%-24s %5s %14s %14s" % ("", "번", "살아남는 몫", "도드라짐(손)"))
-    for name, v in sorted(by.items(), key=lambda kv: float(np.median([w[1] for w in kv[1]]))):
+    with ThreadPoolExecutor(8) as ex:
+        size = {id(r): v for r, v in zip(rows, ex.map(lambda r: ear.both(r[3]) if len(r[3]) > 512 else 0.0, rows))}
+    heard = {(at, cue, key): size[id(r)] for r in rows for at, cue, key, _ in [r]}
+    for at, cue, key, part, top in got:
+        by[re.sub(r"\d$", "", re.split(r"[:.]", key)[0])].append([part, top, heard[at, cue, key]])
+    of = sfx_level.tiers()["of"]
+    print("%-24s %5s %4s %22s %14s %14s" % ("", "번", "층", "들리는 크기(phon)", "살아남는 몫", "도드라짐(손)"))
+    for name, v in sorted(by.items(), key=lambda kv: (of.get(kv[0], 2), -float(np.median([w[1] for w in kv[1]])))):
         v = np.array(v)
-        print("%-24s %5d %8.0f%% (%.0f) %8.1f (%.1f)" % (name, len(v), np.median(v[:, 0]), v[:, 0].min(), np.median(v[:, 1]), v[:, 1].min()))
-    print("가운데 값이고, 괄호 안은 가장 작은 값이다")
+        print("%-24s %5d %3d층 %10.1f (%.0f) %8.0f%% (%.0f) %8.1f (%.1f)" % (
+            name, len(v), of.get(name, 2) + 1, np.median(v[:, 2]), sfx_level.layer(name)[1] if name in of else 0.0, np.median(v[:, 0]), v[:, 0].min(), np.median(v[:, 1]), v[:, 1].min()))
+    print("가운데 값이다. 크기의 괄호 안은 층이 정한 크기이고, 나머지 괄호 안은 가장 작은 값이다")
     twice = doubled(rows)
     if twice:
         print("바로 다음 프레임에 또 난 소리: " + ", ".join("%s %d번" % kv for kv in twice.items()))

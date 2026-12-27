@@ -185,7 +185,7 @@ func _rip(i: int, fake: Enemy, p: Player, y: float, shot: bool) -> void:
 	fake.set_meta("forged", 0.55)
 	fake.set_meta("sway", 0.0)
 	(fake.visual as Node2D).hide()
-	SfxPlayer.play_at("bestiary_first_seen", feet + MID, 3.0)
+	SfxPlayer.play_at("bestiary_first_seen", feet + MID, 0.0)
 	if _calm <= 0.0:
 		Fx.kill_hitstop(get_tree())
 	_calm = 0.30

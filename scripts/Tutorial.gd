@@ -488,7 +488,7 @@ func _shut_gate(x: float) -> void:
 func _open_gate() -> void:
 	if gate == null:
 		return
-	SfxPlayer.play("ui_confirm", 4.0, 1.0, "field_off")
+	SfxPlayer.play("ui_confirm", 0.0, 1.0, "field_off")
 	_gate_frame = Engine.get_physics_frames()
 	gate.collision_layer = 0
 	gate_light.modulate = DeviceArt.GO

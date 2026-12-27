@@ -122,7 +122,7 @@ func _snap() -> void:
 	if snapped == 1:
 		SfxPlayer.play("ring_snap", 0.0, SNAP_PITCH)
 	elif snapped == SNAPS.size():
-		SfxPlayer.play_at("thread_cut", at, 2.0, 0.72)
+		SfxPlayer.play_at("thread_cut", at, 0.0, 0.72)
 		SfxPlayer.play("shutter", 0.0, 0.8)
 
 func _drop_bits(delta: float) -> void:
@@ -154,7 +154,7 @@ func _brush(left: float) -> void:
 func _hook_on() -> void:
 	if hook < 0.0 and torn.has(true):
 		hook = 0.0
-		SfxPlayer.play_at("plug_in", crown(), 2.0, 0.9)
+		SfxPlayer.play_at("plug_in", crown(), 0.0, 0.9)
 
 func down() -> bool:
 	return act == Act.DOWN

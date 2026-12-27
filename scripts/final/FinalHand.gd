@@ -249,7 +249,7 @@ func sweep(going: int) -> void:
 	_take_turn()
 	_to(Act.WIND)
 	goal = _end()
-	SfxPlayer.play_at("arm_run", global_position, 3.0, 0.88 * _pitch(goal, WIND_T), "boss_windup")     # 방의 끝까지 달린다
+	SfxPlayer.play_at("arm_run", global_position, 0.0, 0.88 * _pitch(goal, WIND_T), "boss_windup")     # 방의 끝까지 달린다
 
 func span(to: Vector3, first: bool) -> void:
 	line = to

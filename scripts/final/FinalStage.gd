@@ -406,7 +406,7 @@ func on_bitten(w: FinalWork) -> void:
 func _reach(at: Vector2) -> void:
 	if not await rest(0.12):
 		return
-	SfxPlayer.play("veil_take", 2.0)         # 켜지는 순간이 이 소리에 들어 있다. 본편의 접속함과 같은 소리다
+	SfxPlayer.play("veil_take")         # 켜지는 순간이 이 소리에 들어 있다. 본편의 접속함과 같은 소리다
 	if not await rest(0.18):
 		return
 	FxLight.flash(at, FinalWork.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)

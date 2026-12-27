@@ -88,9 +88,9 @@ func column(i: int) -> Rect2:
 
 func _burst(which: Array, ours: bool = false) -> void:
 	if ours:
-		SfxPlayer.play("spike_hit", 4.0, 0.8, "steam_hit")
+		SfxPlayer.play("spike_hit", 0.0, 0.8, "steam_hit")
 	else:
-		SfxPlayer.play("hatch_open", 8.0, 1.2, "boss_steam")
+		SfxPlayer.play("hatch_open", 0.0, 1.2, "boss_steam")
 	for v: int in which:
 		Fx.steam_puff(stage.host, Vector2(VENTS[v], FinalStage.FLOOR - 6.0), Vector2.UP, 2.0)
 
@@ -123,7 +123,7 @@ func mend_at() -> Vector2:
 	return Vector2(640.0 + 522.0 * float(side), FinalStage.FLOOR - 6.0)
 
 func turn_on_hand(_h: FinalHand) -> void:
-	SfxPlayer.play("spike_hit", 4.0, 0.8, "steam_hit")
+	SfxPlayer.play("spike_hit", 0.0, 0.8, "steam_hit")
 
 func land(h: FinalHand) -> void:
 	var at: Vector2 = h.palm()

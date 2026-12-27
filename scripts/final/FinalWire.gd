@@ -361,7 +361,7 @@ func _wake(delta: float) -> void:
 	var pins: Vector2 = _rope[LINKS] + Vector2.from_angle(_turn) * BARE
 	if was < 1.0:
 		_spit = 0.0
-		SfxPlayer.play_at("letter_pluck", pins, 6.0, 0.9)
+		SfxPlayer.play_at("letter_pluck", pins, 0.0, 0.9)
 	_spit -= delta
 	if _spit > 0.0:
 		return

@@ -203,7 +203,7 @@ func _erupt(v: SteamVent, half: float) -> void:
 func _blast(v: SteamVent) -> void:
 	if not _near(v.global_position.x):
 		return
-	SfxPlayer.play_at("spike_hit", v.global_position, 3.0, 0.8, "steam_hit")
+	SfxPlayer.play_at("spike_hit", v.global_position, 0.0, 0.8, "steam_hit")
 	Fx.steam_puff(stage.host, v.global_position + Vector2(0.0, -8.0), Vector2.UP, 2.4, _mist())
 	FxLight.flash(v.global_position + Vector2(0.0, -70.0), CutStage.HOT if spent else CutCable.CYAN, 2.4, 300.0, 0.45, 70.0, 5.0)
 

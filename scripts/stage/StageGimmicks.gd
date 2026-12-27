@@ -124,7 +124,7 @@ func _build_searchlights() -> void:
 		sl.alerted.connect(_on_searchlight_alert)
 
 func _on_searchlight_alert(ppos: Vector2) -> void:
-	SfxPlayer.play("siren_flash", -8.0)
+	SfxPlayer.play("siren_flash", -3.0)
 	if not _searchlight_line_shown:
 		_searchlight_line_shown = true
 		# "감시등" = 감시탑 탐조등·순찰로 경계등의 상위 일상어(맵 공용 콜아웃).

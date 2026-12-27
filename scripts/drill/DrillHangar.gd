@@ -130,7 +130,7 @@ func on_burst(at: Vector2, caught: bool) -> void:
 	Fx.spark_shower(host, at, 3.0)
 	Fx.rubble(host, Vector2(at.x, host.GROUND_Y), 2.8)
 	FxLight.flash(at, Color(1.0, 0.72, 0.42), 5.0, 1500.0, 1.4, 90.0, 2.6)
-	SfxPlayer.play_at("bomb_explode", at, 4.0, 0.66, "boss_slam")
+	SfxPlayer.play_at("bomb_explode", at, 0.0, 0.66, "boss_slam")
 	SfxPlayer.play("boss_death", 0.0, 0.9)
 	quake(26.0, 1.2)
 	hush_music(-30.0, 6.0)

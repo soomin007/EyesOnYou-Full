@@ -335,7 +335,7 @@ def drape(_: int) -> np.ndarray:
     m = Made(1890)
     n = int(1.40 * R)
     t = clock(n)
-    out = 0.85 * mass(m, n, 261, 66, 420, 14, 0.050, 9.0, 0.30, 0.6)
+    out = 0.70 * mass(m, n, 261, 92, 460, 14, 0.050, 8.0, 0.25, 0.6)
     out += 0.70 * one_(strike(m, n, [[104, 0.22, 1.0], [171, 0.20, 0.9], [263, 0.17, 0.9], [418, 0.11, 0.6]], 5.0))               # 발판이 받는다
     out += 0.16 * swoop(m, n, 230 + 260 * np.exp(-t / 0.08), 0.65) * hump(t, 0.030, 0.060)                      # 품었던 공기가 빠진다
     when, gap = 0.080, 0.056
@@ -567,32 +567,6 @@ STAND = {
     "ring_smash": ["bomb_explode", 0.0, 0.7],
     "ring_land": ["", 0.0, 1.0],
     "weight_hoist": ["shutter", 5.0, 1.2],
-}
-SIZE: dict = {
-    "thread_cut": ["lamp_break", 0.0, 0.85, "빌려 쓰던 폭발물 스킬의 소리에 맞추면 보스의 팔이 부러지는 소리보다 작다. 지하철 시험판에서 같은 일이 나는 소리(line_cut)보다 4phon 쯤 작게 둔다. 이 싸움에서는 열 번 넘게 난다"],
-    "eye_wake": ["enemy_sniper_charge", -2.0, 1.0, "예전에는 소리가 없었다. 차오르는 눈빛(eye_gaze)과 같은 눈이므로 크기도 맞춘다"],
-    "eyes_stand": ["enemy_sniper_charge", -4.0, 1.0, "예전에는 소리가 없었다. 놀라게 하지 않으려고 차오르는 눈빛보다 작게 둔다"],
-    "arm_run": ["boss_sweep", -6.0, 1.5, "빌려 쓰던 소리는 곡에 묻혀 거의 들리지 않았다. 팔이 다가오는 것을 알아야 비킨다"],
-    "plug_in": ["light_clunk", 4.0, 1.5, "팔이 케이블을 팽팽히 당기는 소리와 같은 때에 꽂힌다. 빌려 쓰던 소리의 크기로는 그 소리에 묻힌다"],
-    "ring_land": ["bomb_explode", -1.0, 0.7, "예전에는 소리가 없었다. 발판을 부수는 소리 바로 뒤에 이어지므로 조금 작다"],
-}
-PLACED = {"thread_tug", "thread_hit", "thread_cut", "plug_in", "arm_run", "arm_sweep", "hand_slam", "hand_break", "head_fall", "hood_shed", "head_swoop", "eye_gaze", "cloth_hit", "weight_hoist"}
-WEIGHTY = {"head_swoop": 6.0, "hand_slam": 6.0, "head_fall": 6.0, "ring_smash": 6.0, "ring_land": 6.0}
-LOUDER = {
-    "eye_gaze": [11.0, "음 하나로 좁아서 같은 힘으로는 곡에 묻힌다"],
-    "hand_slam": [9.0, "예전 폭발의 힘은 거의 150Hz 아래에 있어서 띠의 힘으로는 견줄 수 없다"],
-    "head_fall": [9.0, "위와 같다"],
-}
-SOFTER = {"eyes_stand": "가짜 클리어 화면에서는 곡이 꺼져 있어서 이 소리가 홀로 난다. 곡 위로 올라올 만큼 키우면 놀라게 하는 소리가 된다"}
-ROOMY = {
-    "hand_slam": [1.7, "폭발과 같은 배만큼 올린다. 빌려 쓰던 예전 폭발은 작은 스피커에서 거의 들리지 않아서, 케이블을 당기는 소리보다 10phon 이나 작았다"],
-    "head_fall": [1.7, "위와 같다"],
-    "head_swoop": [1.6, "셋째 장에서 가장 아픈 공격인데, 그 앞에서 케이블을 거는 소리와 걸쇠가 물리는 소리보다 작았다"],
-    "eye_gaze": [1.4, "눈길에 닿은 줄 모르면 총알을 피할 수 없다. 곡 위로 거의 올라오지 않았다"],
-    "hood_shed": [1.4, "셋째 장이 열리는 순간이고, 바닥에 쌓이는 뒷부분은 멎었던 곡이 다시 시작하는 때와 겹친다. 빌려 쓰던 소리의 크기로는 그 뒷부분이 묻힌다"],
-    "ring_snap": [1.3, "떨어진 두 팔이 바닥에 부딪히는 소리와 겹친다. 고리가 놓였다는 것을 알아야 그 밑을 본다"],
-    "ring_smash": [1.7, "예전 폭발은 작은 스피커에서 거의 들리지 않았다"],
-    "ring_land": [1.7, "위와 같다"],
 }
 ENDS = {"hood_shed"}                   # 마지막 자락이 바닥에 닿는 소리가 끝에 있다
 SWELL = {"thread_tug", "thread_line", "head_swoop", "eye_gaze", "plug_in", "eyes_stand"}

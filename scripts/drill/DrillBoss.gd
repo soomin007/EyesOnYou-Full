@@ -278,7 +278,7 @@ func _shut_ring() -> void:
 	_struck = false
 	_from = global_position
 	_ring.shut()
-	SfxPlayer.play_at("light_clunk", spot, 2.0, 1.35, "boss_lock")
+	SfxPlayer.play_at("light_clunk", spot, 0.0, 1.35, "boss_lock")
 
 func _lock(p: Player, delta: float) -> void:
 	_ring.k = clampf(1.0 - act_t / LOCK_T, 0.0, 1.0)
@@ -292,7 +292,7 @@ func _lock(p: Player, delta: float) -> void:
 	if _sweep_state != 6:                  # 곧장 떨어진다
 		_sweep_state = 6
 		_from = global_position
-		SfxPlayer.play_at("boss_missile_launch", global_position, -5.0, 1.25, "boss_dash")
+		SfxPlayer.play_at("boss_missile_launch", global_position, 0.0, 1.25, "boss_dash")
 	var v: float = clampf(1.0 - act_t / DIVE_T, 0.0, 1.0)
 	var next: Vector2 = _from.lerp(to, v * v)
 	velocity = (next - global_position) / maxf(delta, 0.001)
@@ -326,7 +326,7 @@ func _slam(p: Player) -> void:
 	_combo = 0
 
 func _thud(at: Vector2) -> void:
-	SfxPlayer.play_at("bomb_explode", at, -5.0, 1.0, "boss_slam")
+	SfxPlayer.play_at("bomb_explode", at, 0.0, 1.0, "boss_slam")
 	Fx.shockwave(get_parent(), at, RING, Color(1.0, 0.40, 0.26))
 	Fx.rubble(get_parent(), at, 1.1)
 	Fx.impact(get_parent(), at + Vector2(0.0, -8.0), Vector2.UP, Fx.Mat.METAL, Color.WHITE, 1.8)
@@ -371,7 +371,7 @@ func flee() -> void:
 	_sweep_state = 0
 	act = Act.FLEE
 	velocity = Vector2(0.0, 260.0)
-	SfxPlayer.play_at("boss_missile_launch", global_position, -2.0, 0.85, "boss_dash")
+	SfxPlayer.play_at("boss_missile_launch", global_position, 0.0, 0.85, "boss_dash")
 
 func vanish() -> void:
 	_drop_ring()
@@ -393,7 +393,7 @@ func take_damage(amount: int, _from_dir: int = 0) -> void:
 	var sneak: bool = blind and act == Act.COME and heard == Vector2.INF
 	if blind:
 		heard = stage.host.player.global_position
-	SfxPlayer.play_at("boss_hurt", global_position, 2.0 if open else 0.0, 1.22 if open else 1.0)
+	SfxPlayer.play_at("boss_hurt", global_position, 0.0, 1.0, "boss_weak" if open else "")
 	_flash_hit()
 	if open:
 		Fx.impact(get_parent(), global_position + Vector2(0.0, -14.0), Vector2.UP, Fx.Mat.METAL, Color(1.0, 0.82, 0.55), 2.2)

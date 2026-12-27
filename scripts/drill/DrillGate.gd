@@ -65,7 +65,7 @@ func drop() -> void:
 	state = S.FALL
 	_v = 0.0
 	wake(false)
-	SfxPlayer.play_at("gate_unlock", global_position, 2.0, 1.5, "drill_gate")
+	SfxPlayer.play_at("gate_unlock", global_position, 0.0, 1.5, "drill_gate")
 
 # 문이 다시 올라간다.
 func lift() -> void:

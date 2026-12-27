@@ -156,7 +156,7 @@ func _on_landed(v: CondensateDrip) -> void:
 	var at := Vector2(v.global_position.x, v.ground_y)
 	SteamCloud.rise(stage.host, at)
 	if _near(at.x):
-		SfxPlayer.play_at("spike_hit", at, 2.0, 1.0, "water_hit")
+		SfxPlayer.play_at("spike_hit", at, 0.0, 1.0, "water_hit")
 		stage.quake(4.0, 0.14)
 	for e in stage.foes():
 		if e.behavior.flies or not _fits(e) or absf(e.global_position.x - at.x) > SteamCloud.HALF.x or absf(e.global_position.y - at.y) > SteamCloud.HALF.y:

@@ -119,7 +119,7 @@ func _strike(attacker_pos: Vector2) -> void:
 	var side: float = 1.0 if attacker_pos.x >= global_position.x else -1.0
 	_hits.append({"side": side, "t": 0.0})
 	Fx.impact(get_parent(), global_position + Vector2(34.0 * side, -62.0), Vector2(side, -0.35).normalized(), Fx.Mat.METAL, Color(1.0, 0.72, 0.35), 1.5)
-	SfxPlayer.play_at("bullet_impact_wall", global_position, 3.0)
+	SfxPlayer.play_at("bullet_impact_wall", global_position, 0.0)
 	if _hp <= 0.0:
 		_hp = 0.0
 		_dead = true

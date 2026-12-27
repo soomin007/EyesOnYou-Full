@@ -132,7 +132,7 @@ func act(delta: float) -> void:
 		if eye == 0.0:
 			if t > span - AIM:                # 끝날 때가 되었다. 새로 겨누지 않는다
 				return
-			_aim = SfxPlayer.play_at("turret_aim", _seats[_i()].position, 3.0 if rounds == 0 else 1.0)      # 이 소리는 총구가 멈추는 때에 착 물리고 쏘는 때에 멎는다
+			_aim = SfxPlayer.play_at("turret_aim", _seats[_i()].position, 0.0 if rounds == 0 else -2.0)      # 이 소리는 총구가 멈추는 때에 착 물리고 쏘는 때에 멎는다
 	eye += delta
 	locked = eye >= AIM - LOCK
 	if eye >= AIM:
@@ -159,7 +159,7 @@ func _shoot(i: int, mine: bool) -> void:
 	var b: Array[Vector2] = barrel(i)
 	_kick[i] = 1.0
 	if not mine or _shot % 2 == 1:           # VEIL 은 0.055초마다 쏘므로 한 발 걸러 소리를 낸다. 모두 내면 다른 소리의 자리를 빼앗는다
-		SfxPlayer.play_at("gun_ours" if mine else "enemy_patrol_fire", b[0], 3.0 if mine else 0.0, 1.0, "turret_fire")
+		SfxPlayer.play_at("gun_ours" if mine else "enemy_patrol_fire", b[0], 0.0, 1.0, "turret_fire")
 	Fx.muzzle(stage.host, b[0], b[1], CYAN if mine else Fx.ENEMY_SHOT, 1.2 if mine else 1.0)
 	if mine:
 		var to: Vector2 = _face_at + Vector2(float(_shot % 5) * 11.0 - 22.0, float(_shot % 3) * 12.0 - 12.0)
@@ -190,7 +190,7 @@ func wane(delta: float) -> void:
 	elif not _bitten:
 		if not _woke:
 			_woke = true
-			SfxPlayer.play_at("turret_turn", _seats[i].position, 2.0)
+			SfxPlayer.play_at("turret_turn", _seats[i].position)
 		_face_at = hand.seen()
 		lean[i] = lerp_angle(lean[i], _angle(i, _face_at), 1.0 - exp(-20.0 * delta))
 		line_k = move_toward(line_k, 1.0, delta * 7.0)

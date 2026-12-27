@@ -89,7 +89,7 @@ func hurt(n: int, at: Vector2, big: bool) -> void:
 	hot = 1.0
 	var floor_hp: int = FinalRun.hp_out()
 	hp = maxi(hp - n, floor_hp)
-	SfxPlayer.play_at("boss_hurt", at, 2.0 if big else -1.0, 1.15 if big else 1.0)
+	SfxPlayer.play_at("boss_hurt", at, 0.0, 1.0, "boss_weak" if big else "")
 	if hp <= floor_hp:
 		stage.chapter_over()
 

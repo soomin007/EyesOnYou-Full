@@ -31,7 +31,7 @@ func _ready() -> void:
 	_lamp = DeviceArt.lamp(self, Vector2(0.0, -TALL - 9.0), 20.0, 6.0, SHUT, 1, 20.0)
 
 func lift() -> void:
-	SfxPlayer.play_at("shutter", global_position, 2.0, 1.0)
+	SfxPlayer.play_at("shutter", global_position, 0.0, 1.0)
 	var tw: Tween = create_tween()
 	tw.tween_property(_leaf, "position:y", _low - TALL, 0.55).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(func() -> void:

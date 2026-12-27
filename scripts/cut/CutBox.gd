@@ -210,7 +210,7 @@ func smash(which: int, v: float, nose_seen: bool) -> void:
 	z_index = TRACK_Z + 1 if nose_seen else -1
 	if _art == null:
 		visible = false                      # 구운 그림이 없으면 날릴 조각도 없다
-	SfxPlayer.play_at("panel_fall" if which == 0 else "box_lid", Vector2(p.at.origin.x, _ground), 2.0)
+	SfxPlayer.play_at("panel_fall" if which == 0 else "box_lid", Vector2(p.at.origin.x, _ground))
 
 func _physics_process(delta: float) -> void:
 	if left < NEED and not done:
