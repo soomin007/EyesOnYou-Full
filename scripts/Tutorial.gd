@@ -52,6 +52,8 @@ enum Step { MOVE, JUMP, ATTACK, LEVELUP, SKILL, DASH, DONE }
 const GATES: Dictionary = {
 	Step.JUMP: 1650.0, Step.ATTACK: 2168.0, Step.LEVELUP: 2690.0, Step.SKILL: 3080.0, Step.DASH: 3420.0,
 }
+# 막이 꺼지는 소리가 끝날 때까지 VEIL 이 기다리는 틱 수. 함께 나면 그 소리가 막에서 난 것인지 VEIL 의 말에서 난 것인지 알 수 없다.
+const GATE_RING: int = 32
 
 var step: int = Step.MOVE
 var player: CharacterBody2D
@@ -95,6 +97,7 @@ var skill_picked_id: String = ""
 var spike_zone: Area2D
 var gate: StaticBody2D     # 지금 칸을 막고 있는 차단막
 var gate_light: Node2D     # 그 막의 빛
+var _gate_frame: int = -10000      # 막이 마지막으로 꺼진 틱
 var goal: Area2D
 var goal_reached: bool = false
 
@@ -329,6 +332,10 @@ func _build_veil_presence() -> void:
 func _veil_say(line: String, dur: float) -> void:
 	if talk == null:
 		return
+	var left: int = _gate_frame + GATE_RING - Engine.get_physics_frames()
+	if left > 0:
+		_veil_after(float(left) / Engine.physics_ticks_per_second, line, dur)
+		return
 	SfxPlayer.play("veil_subtitle_in")
 	talk.say("VEIL", line, dur)
 
@@ -481,7 +488,8 @@ func _shut_gate(x: float) -> void:
 func _open_gate() -> void:
 	if gate == null:
 		return
-	SfxPlayer.play("gate_unlock")
+	SfxPlayer.play("ui_confirm", 4.0, 1.0, "field_off")
+	_gate_frame = Engine.get_physics_frames()
 	gate.collision_layer = 0
 	gate_light.modulate = DeviceArt.GO
 	var tw := gate.create_tween()
