@@ -493,7 +493,7 @@ VEIL 의 말투는 신뢰에 따라 세 단계로 달라진다(`GameState.veil_r
 | `scenes/` | 스크립트 | 맡은 일 |
 |---|---|---|
 | `main` | `Main.gd` | 게임이 켜질 때 키와 화면 설정을 적용하고 제목 화면으로 넘긴다 |
-| `title` | `Title.gd` | 메뉴, 모드와 언어 고르기, 업데이트 내역. 기록 재진입 창은 `ReentryOverlay.gd`, 본 결말을 모아 보는 표는 `EndingBook.gd` 가 맡는다 |
+| `title` | `Title.gd` | 제목 화면(아무 키나 누르면 넘어간다), 메뉴, 모드와 언어 고르기. 기록 재진입 창은 `ReentryOverlay.gd`, 본 결말을 모아 보는 표는 `EndingBook.gd` 가 맡는다 |
 | `tutorial` | `Tutorial.gd` | 조작을 익히는 방 |
 | `briefing` | `Briefing.gd` | 막의 이름과, 스테이지에 들어가기 전의 무전 |
 | `route_map` | `RouteMap.gd` | 갈림길 지도. 들어서는 순간 진행을 저장한다. 막 1을 마치고 오면 요원이 탄 열차가 선로를 따라 들어온 다음에 갈 길이 뜬다 |
