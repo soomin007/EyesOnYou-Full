@@ -30,7 +30,7 @@ import bake  # noqa: E402
 import burn  # noqa: E402
 from acts import ALL, FULL, NIGHT, Fire, Pic, Raw, cut_out, flat, glare, over_light, shadow, soft_onto  # noqa: E402,F401
 from bake import ROOT  # noqa: E402
-from title import BOARD, DOOR0, DOOR1, EYE, EYE2, GLOW, IN0, IN1, LAMP, MOON, RIM, SKY, SWEEP, TREE, YARD, ramp  # noqa: E402,F401
+from title import DOOR0, DOOR1, EYE, EYE2, GLOW, IN0, IN1, LAMP, MOON, RIM, SKY, SWEEP, TREE, YARD, ramp  # noqa: E402,F401
 
 CARD = (928, 528)                                                  # 목표 카드(232x132)의 네 배
 HEAD, TAIL = DOOR0, DOOR1                                          # 전조등과 후미등
