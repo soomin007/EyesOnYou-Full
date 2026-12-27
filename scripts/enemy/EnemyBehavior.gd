@@ -29,6 +29,7 @@ enum Turn { NONE, AIM, RUSH }
 
 const BEAT_PAUSE: float = 0.8       # 순찰 끝에서 멈춰 서는 시간. 곧 돌아선다는 신호라 등 뒤로 다가갈 때를 읽을 수 있다
 const BODY_GAP: float = 24.0        # 서 있는 두 적이 이보다 가까우면 한 몸으로 보인다
+const LONG: float = 9999.0          # 저절로 멈출 때가 정해지지 않은 걸음(초). will_overlap 에 넣는다
 const QUEUE_GAP: float = 46.0       # 같은 소리를 듣고 살피러 온 경비가 먼저 온 경비의 뒤에 서는 거리
 
 var e: Enemy = null
@@ -171,7 +172,9 @@ func _walk_beat(delta: float, speed: float) -> void:
 		return
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
 	var out: bool = (e.global_position.x - e.origin_x) * float(e.dir) > e.patrol_range and not overlapping()
-	if walled or out or e.balked == e.dir or not e.has_ground_ahead(e.dir):
+	# 발판 끝에 동료가 서 있으면 그 앞에서 돌아선다. 끝까지 가면 둘이 한 몸으로 겹쳐 선다. 어두운 방의 순찰은 둘이 만나는 자리까지 짜 둔 것이라 그대로 둔다.
+	var full: bool = not NightRules.on and will_overlap(LONG)
+	if walled or out or full or e.balked == e.dir or not e.has_ground_ahead(e.dir):
 		if walled:
 			# 순찰 원점이 벽 너머에 있으면 벽과 원점 사이에서 영영 떤다(2026-08-25 기둥 끼임). 원점을 지금 자리로 옮긴다.
 			e.origin_x = e.global_position.x
