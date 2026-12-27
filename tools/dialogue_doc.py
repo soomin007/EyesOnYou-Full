@@ -1,7 +1,7 @@
 """대사집을 코드에 맞춘다.
 
-    python tools/dialogue_doc.py            브리핑과 지도 대사집(5절)의 방마다 있는 표를 코드와 영어판에서 다시 쓴다
-    python tools/dialogue_doc.py --check    대사집 전체에서 코드에 이미 없는 한국어 줄을 찾아 알린다. 문서는 고치지 않는다
+    python tools/dialogue_doc.py            브리핑과 지도 대사집(5절)의 방마다 있는 표를 코드와 영어판에서 다시 쓰고, 대사집 전체의 영어 칸을 영어판에 맞춘다
+    python tools/dialogue_doc.py --check    대사집 전체에서 코드에 이미 없는 한국어 줄과 영어판과 다른 영어 칸을 찾아 알린다. 문서는 고치지 않는다
 
 이름, 설명, 카드 속 한마디, 들어간 직후, 걸어가다가, 접속함과 이어받은 직후의 줄만 다시 쓴다. "화면"과 "케이블"의 설명, 그리고
 그 밖의 자리에 나오는 줄(어두운 방의 무전, 열차 위의 말)은 손으로 적은 그대로 둔다. 대사집에 없는 방은 이름만 알려 준다.
@@ -116,7 +116,36 @@ def rewrite() -> int:
         print(f"[dialogue] 대사집에 없는 방: {rid} {book[rid].get('name', '')}")
     for s in lost:
         print(f"[dialogue] 영어가 없는 말: {s}")
+    print(f"[dialogue] 영어판에 맞춘 영어 칸 {len(english_cells(True))}개")
     return 0
+
+
+def english_cells(write: bool) -> list[str]:
+    """KO 와 EN 이 나란한 표마다 영어 칸이 영어판과 같은지 본다. write 면 영어판의 말로 고친다. 영어판에 없는 말(이미 영어인 글, 여러 줄을 묶은 설명)은 그대로 둔다."""
+    book = {plain(k): v for k, v in english().items() if v}
+    odd: list[str] = []
+    for name in BOOKS:
+        path = DOC.parent / f"{name}.md"
+        raw = path.read_bytes()
+        lines = raw.decode("utf-8").replace("\r\n", "\n").split("\n")
+        ko = en = -1
+        for i, ln in enumerate(lines):
+            if ln.startswith("|---"):
+                head = cells(lines[i - 1])
+                ko, en = (head.index("KO"), head.index("EN")) if "KO" in head and "EN" in head else (-1, -1)
+            elif not ln.startswith("|"):
+                ko = -1
+            elif ko >= 0 and len(cells(ln)) > max(ko, en):
+                row = cells(ln)
+                want = book.get(plain(row[ko]))
+                if want is not None and plain(row[en]) != plain(want):
+                    odd.append(f"{name}.md:{i + 1} {row[ko][:60]}")
+                    row[en] = want.replace("\n", "⏎")
+                    lines[i] = "| " + " | ".join(row) + " |"
+        if write and odd:
+            text = "\n".join(lines)
+            path.write_bytes((text.replace("\n", "\r\n") if b"\r\n" in raw else text).encode("utf-8"))
+    return odd
 
 
 def said() -> set[str]:
@@ -147,8 +176,11 @@ def check() -> int:
                     bad += 1
                     print(f"{name}.md:{i} [{room}] {ko}")
             before = ln
-    print(f"[dialogue] 코드에 없는 줄 {bad}개")
-    return 1 if bad else 0
+    odd = english_cells(False)
+    for o in odd:
+        print("영어판과 다르다", o)
+    print(f"[dialogue] 코드에 없는 줄 {bad}개, 영어판과 다른 영어 칸 {len(odd)}개")
+    return 1 if bad or odd else 0
 
 
 if __name__ == "__main__":

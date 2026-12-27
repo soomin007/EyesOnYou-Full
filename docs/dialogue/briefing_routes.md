@@ -142,7 +142,7 @@
 | 화자 | KO | EN |
 |---|---|---|
 | 시스템 | 이전 작전 기록에서 남은 구간 검출. 해당 지점부터 재개. | Surviving section found in previous operation record. Resuming from that point. |
-| VEIL | 기록에는 여기까지 지나온 걸로 돼 있습니다. 제가 남긴 기록인데 저는 기억이 없습니다. 일단 이어서 가시죠. | The record says we've done this part. I don't remember it, but the formatting is mine. We'll pick it up from here. |
+| VEIL | 기록에는 여기까지 지나온 걸로 돼 있습니다. 제가 남긴 기록인데 저는 기억이 없습니다. 일단 이어서 가시죠. | The record says we came through all of this. I kept that record, and I have no memory of it. We'll carry on from here. |
 
 ## 3. 본편 브리핑
 
@@ -160,29 +160,29 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 바깥 경비는 허술합니다. 몸은 여기서 풀어 두십시오. | Security's looser out here than it is inside. Good place to get used to your gun and your dash. |
-| 낮음 ② | 저도 현장은 오늘이 처음입니다. 모르는 건 모른다고 하겠습니다. | This is my first field deployment too. If I don't know something, I'll say so. |
-| 낮음 ③ | 경비가 같은 길만 돕니다. 한 바퀴 보고 움직이십시오. | Guards out here walk a fixed route, but once they spot you, they'll chase you up the platforms. Look before you move. |
-| 중간 ① | 저도 현장은 오늘이 처음입니다. 바깥 경비로 손발부터 맞춰 보죠. | Security's looser out here than it is inside. It's my first time in the field too, so let's find our rhythm here. |
-| 중간 ② | 경비가 같은 길만 도네요. 저라면 한 바퀴 지켜보고 가겠습니다. | Guards out here walk a fixed route, but they'll chase you up the platforms if they spot you. I'd watch one full lap first. |
+| 낮음 ① | 바깥 경비는 허술합니다. 몸은 여기서 풀어 두십시오. | The guards outside aren't much. Use them to warm up. |
+| 낮음 ② | 저도 현장은 오늘이 처음입니다. 모르는 건 모른다고 하겠습니다. | This is my first day in the field too. When I don't know something, I'll say so. |
+| 낮음 ③ | 경비가 같은 길만 돕니다. 한 바퀴 보고 움직이십시오. | The guards walk the same route over and over. Watch one lap, then move. |
+| 중간 ① | 저도 현장은 오늘이 처음입니다. 바깥 경비로 손발부터 맞춰 보죠. | This is my first day in the field too. Let's practice on the guards outside. |
+| 중간 ② | 경비가 같은 길만 도네요. 저라면 한 바퀴 지켜보고 가겠습니다. | The guards keep walking the same route. If it were me, I'd watch one lap first. |
 
 #### 2번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 총소리가 나면 경비가 모여듭니다. 한번 쏘셨으면 오래 끌지 마십시오. | Guards come toward gunfire. If you're going to shoot, finish it fast. |
-| 낮음 ② | 경비는 뒤를 잘 안 봅니다. 돌아갈 길이 있으면 돌아가십시오. | Guards are slow to notice what's behind them. If there's a way around, take it. |
-| 낮음 ③ | 첫 구역 끝났습니다. 시설 입구까지 두 구역입니다. | First sector clear. Two more before we reach the building itself. |
-| 중간 ① | 총소리가 나면 다 모입니다. 안 쏘고 지나가는 게 제일 싸게 먹힙니다. | Guards come running at gunfire. If it were me, I'd skip any fight I could. |
+| 낮음 ① | 총소리가 나면 경비가 모여듭니다. 한번 쏘셨으면 오래 끌지 마십시오. | Gunfire brings more guards. Once you've fired, don't take long. |
+| 낮음 ② | 경비는 뒤를 잘 안 봅니다. 돌아갈 길이 있으면 돌아가십시오. | The guards hardly ever look behind them. If there's a way around, take it. |
+| 낮음 ③ | 첫 구역 끝났습니다. 시설 입구까지 두 구역입니다. | First sector done. Two more to the facility entrance. |
+| 중간 ① | 총소리가 나면 다 모입니다. 안 쏘고 지나가는 게 제일 싸게 먹힙니다. | One gunshot and they all come. The cheapest way through is not to shoot at all. |
 | 중간 ② | 벌써 첫 구역이 끝났네요. 솔직히 더 걸릴 줄 알았습니다. | That's the first sector done already. To be honest, I expected it to take longer. |
 
 #### 3번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 여기만 지나면 시설 안입니다. 안에서는 천장도 보십시오. | One more sector and we're inside. If you're hurt, patch yourself up before we go in. |
-| 낮음 ② | 이 구역 끝이 시설 입구입니다. 안쪽은 저도 아는 게 없습니다. | The way into the building is at the far end of this sector. Once we're in, watch the ceilings too. |
-| 중간 | 여기만 지나면 시설 안입니다. 뭐가 나올지는 저도 모릅니다. 아는 척은 안 하겠습니다. | After this we're inside. I don't know what's in there, and I'm not going to pretend I do. |
+| 낮음 ① | 여기만 지나면 시설 안입니다. 안에서는 천장도 보십시오. | One more and we're inside. In there, look up as well. |
+| 낮음 ② | 이 구역 끝이 시설 입구입니다. 안쪽은 저도 아는 게 없습니다. | The entrance is at the end of this sector. What's past it, I know nothing about. |
+| 중간 | 여기만 지나면 시설 안입니다. 뭐가 나올지는 저도 모릅니다. 아는 척은 안 하겠습니다. | One more and we're inside. I don't know what's in there, and I won't pretend to. |
 
 ### 막2 잠입
 
@@ -192,9 +192,9 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 시설 안입니다. 사람은 없는데 설비는 다 돌고 있습니다. | We're inside. Everything in here is still running. Pipes or wiring, look before you touch it. |
-| 중간 | 시설 안입니다. 사람은 없는데 설비가 다 돌고 있네요. 저라면 배관 옆에는 안 섭니다. | We're inside, and everything's still running. If it were me, I wouldn't stand near any pipes for long. |
-| 높음 | 시설 안이에요. 사람은 없는데 설비는 다 돌고 있네요. 배관 옆에는 서지 마시고요. | We're in, and everything's running. Look before you touch anything. You're the one with hands. |
+| 낮음 | 시설 안입니다. 사람은 없는데 설비는 다 돌고 있습니다. | We're inside. There's nobody here, but all the machinery is running. |
+| 중간 | 시설 안입니다. 사람은 없는데 설비가 다 돌고 있네요. 저라면 배관 옆에는 안 섭니다. | We're inside. There's nobody here, and all the machinery's running. I wouldn't stand next to the pipes. |
+| 높음 | 시설 안이에요. 사람은 없는데 설비는 다 돌고 있네요. 배관 옆에는 서지 마시고요. | We're inside. Nobody here, and all the machinery's running. Don't stand next to the pipes. |
 
 #### 4번 방 앞
 
@@ -202,40 +202,40 @@
 
 | 역에서 고른 것 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 맡김 | 낮음, 중간 | 역에서 제 회선에 잡음이 섞였습니다. 혹시 무슨 말이 들렸으면, 제가 한 말은 아닙니다. | There was a burst of noise on my line at the station. If you heard someone speak, it was not me. |
-| 맡김 | 높음 | 역에서 제 회선에 잡음이 섞였거든요. 혹시 무슨 말이 들렸으면, 제가 한 말은 아니에요. | Something crackled on my line back at the station. If you heard a voice, it wasn't mine. |
-| 끊음 | 낮음, 중간 | 역에서 열차를 붙잡은 신호가 방금 앞쪽에 떴다가 사라졌습니다. | The signal that took the train at the station showed up ahead for a moment, then vanished. Keep moving. |
-| 끊음 | 높음 | 역에서 열차를 붙잡은 신호 있죠. 방금 앞쪽에 떴다가 사라졌어요. | That signal that took the train at the station popped up ahead for a second and vanished. Keep going. |
+| 맡김 | 낮음, 중간 | 역에서 제 회선에 잡음이 섞였습니다. 혹시 무슨 말이 들렸으면, 제가 한 말은 아닙니다. | There was static on my line at the station. If you heard a voice, it wasn't me. |
+| 맡김 | 높음 | 역에서 제 회선에 잡음이 섞였거든요. 혹시 무슨 말이 들렸으면, 제가 한 말은 아니에요. | There was static on my line back at the station. If you heard anyone talking, it wasn't me. |
+| 끊음 | 낮음, 중간 | 역에서 열차를 붙잡은 신호가 방금 앞쪽에 떴다가 사라졌습니다. | The signal that held the train at the station just showed up ahead, then vanished. |
+| 끊음 | 높음 | 역에서 열차를 붙잡은 신호 있죠. 방금 앞쪽에 떴다가 사라졌어요. | Remember the signal that held our train at the station? It just showed up ahead, then vanished. |
 
 이 규칙이 들어가기 전에 저장한 판처럼 고른 적이 없으면 아래에서 고른다.
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 적어 두겠습니다. | Picked up a signal ahead, then lost it. I'm logging it as an equipment fault. Keep moving. |
-| 낮음 ② | 경비가 하나 더 있었는데, 다시 세니 없습니다. 제가 잘못 셌습니다. | I counted one more guard a second ago. Counted again, and it's gone. My mistake. |
-| 중간 ① | 경비가 하나 더 있었는데, 다시 세니 없네요. 장비 오류라고 적긴 했는데 찜찜합니다. | I counted one extra guard just now, then it wasn't there. I logged it as an equipment fault, but it bothers me. |
-| 중간 ② | 신호가 하나 잡혔다가 사라졌습니다. 경비라고 적으려다 말았습니다. 걷는 게 경비 같지가 않아서요. | Had a signal up ahead, then lost it. I was going to log it as a guard, but it didn't move like one. |
-| 중간 ③ | 회선에 잡음이 섞이네요. 제 쪽 문제는 아닌데, 어디서 나는지 모르겠습니다. | There's some noise on my line. I'm trying to clean it up, but I can't find where it's coming from. |
+| 낮음 ① | 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 적어 두겠습니다. | I picked up a signal and then it was gone. I'll log it as an equipment fault. |
+| 낮음 ② | 경비가 하나 더 있었는데, 다시 세니 없습니다. 제가 잘못 셌습니다. | There was one more guard. I counted again and there isn't. I miscounted. |
+| 중간 ① | 경비가 하나 더 있었는데, 다시 세니 없네요. 장비 오류라고 적긴 했는데 찜찜합니다. | There was one more guard. I counted again and there isn't. I logged it as a fault, but it bothers me. |
+| 중간 ② | 신호가 하나 잡혔다가 사라졌습니다. 경비라고 적으려다 말았습니다. 걷는 게 경비 같지가 않아서요. | I picked up a signal and then it was gone. I almost logged it as a guard. It doesn't walk like one. |
+| 중간 ③ | 회선에 잡음이 섞이네요. 제 쪽 문제는 아닌데, 어디서 나는지 모르겠습니다. | There's static on the line. It isn't coming from my end. I can't tell where it's from. |
 
 #### 5번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 층수가 안 맞습니다. 안에서 세니 하나가 더 있습니다. | The floor count's off. There's one more level in here than I counted from outside. |
-| 낮음 ② | 이 층 기록은 누가 지웠습니다. 누군지는 안 나옵니다. | Parts of the records for this floor are gone. Nothing says who wiped them. |
-| 중간 ① | 층수가 안 맞네요. 안에서 세니 하나가 더 있습니다. 이번에는 세 번 셌습니다. | The floor count's off. There's one more level than I counted from outside. And no, I didn't miscount. |
-| 중간 ② | 이 층 기록은 누가 지웠네요. 지운 사람 이름까지 지웠습니다. 꼼꼼하죠. | Records on this floor have been wiped, right down to who wiped them. Thorough. |
+| 낮음 ① | 층수가 안 맞습니다. 안에서 세니 하나가 더 있습니다. | The floor count doesn't match. From in here, I count one more. |
+| 낮음 ② | 이 층 기록은 누가 지웠습니다. 누군지는 안 나옵니다. | Someone deleted the records for this floor. It doesn't say who. |
+| 중간 ① | 층수가 안 맞네요. 안에서 세니 하나가 더 있습니다. 이번에는 세 번 셌습니다. | The floor count doesn't match. From in here there's one more. I counted three times. |
+| 중간 ② | 이 층 기록은 누가 지웠네요. 지운 사람 이름까지 지웠습니다. 꼼꼼하죠. | Someone deleted the records for this floor. They deleted their own name, too. Thorough. |
 
 #### 6번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 다음이 핵심부입니다. 회복할 게 보이면 지나치지 마십시오. | The core sector is next. If you can top up your health, do it here. |
-| 낮음 ② | 핵심부에서 전기를 많이 쓰기 시작했습니다. 큰 걸 켠 것 같습니다. | Power draw from the core sector keeps climbing. Looks like they've switched on something big in there. |
-| 중간 ① | 다음이 핵심부입니다. 저라면 여기서 회복할 건 다 챙기고 가겠습니다. | The core sector's next. If it were me, I'd top up my health before moving on. |
-| 중간 ② | 핵심부에서 전기를 확 쓰기 시작했습니다. 뭘 켰는지는 몰라도 작은 건 아니겠죠. | Power draw in the core sector keeps climbing. I don't know what they're running, but I doubt it's small. |
-| 높음 ① | 핵심부에서 전기를 엄청 쓰고 있어요. 이 정도면 냉방은 아니겠죠. | The core sector's pulling a ton of power. I'm guessing that's not the air conditioning. |
-| 높음 ② | 벌써 여섯 번째 구역이네요. 세 번째쯤에서 쉬자고 하실 줄 알았는데요. | We made it this far. Good pace, Agent. |
+| 낮음 ① | 다음이 핵심부입니다. 회복할 게 보이면 지나치지 마십시오. | The core sector's next. If you see anything that heals, don't walk past it. |
+| 낮음 ② | 핵심부에서 전기를 많이 쓰기 시작했습니다. 큰 걸 켠 것 같습니다. | The core sector just started using a lot of power. I think they switched on something big. |
+| 중간 ① | 다음이 핵심부입니다. 저라면 여기서 회복할 건 다 챙기고 가겠습니다. | The core sector's next. If it were me, I'd pick up everything that heals first. |
+| 중간 ② | 핵심부에서 전기를 확 쓰기 시작했습니다. 뭘 켰는지는 몰라도 작은 건 아니겠죠. | The core sector just started using a lot of power. I don't know what they turned on, but it isn't small. |
+| 높음 ① | 핵심부에서 전기를 엄청 쓰고 있어요. 이 정도면 냉방은 아니겠죠. | The core sector's using a huge amount of power. That's not the air conditioning. |
+| 높음 ② | 벌써 여섯 번째 구역이네요. 세 번째쯤에서 쉬자고 하실 줄 알았는데요. | Sector six already. I thought you'd ask for a break around three. |
 
 ### 막3 핵심부
 
@@ -245,29 +245,29 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 핵심부입니다. 저한테도 안 보이는 데가 있습니다. 거기는 요원이 보셔야 합니다. | Core sector. There are spots in here that don't show on my screen. You'll have to check those yourself. |
-| 중간 | 핵심부입니다. 요원이 못 보는 쪽은 제가 보겠다고 했는데, 여기는 저도 군데군데 안 보입니다. | Core sector. I said I'd watch what you can't see. In here there are spots I can't see either. Figured you should know. |
-| 높음 | 핵심부예요. 여기는 저도 군데군데 안 보이거든요. 그런 데서는 제 말 기다리지 말고 움직이세요. | Core sector. Even I've got blind spots in here. When you're in one, don't wait for me. Just move. |
+| 낮음 | 핵심부입니다. 저한테도 안 보이는 데가 있습니다. 거기는 요원이 보셔야 합니다. | This is the core sector. There are places in here I can't see. Those are yours to watch. |
+| 중간 | 핵심부입니다. 요원이 못 보는 쪽은 제가 보겠다고 했는데, 여기는 저도 군데군데 안 보입니다. | This is the core sector. I said I'd watch what you can't see. In here, there are spots I can't see either. |
+| 높음 | 핵심부예요. 여기는 저도 군데군데 안 보이거든요. 그런 데서는 제 말 기다리지 말고 움직이세요. | Core sector. There are spots in here I can't see. When you're in one, don't wait for me. Just move. |
 
 #### 7번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 제 표시가 꺼지면 근처에 방해 장치가 있는 겁니다. 그것부터 부수십시오. | If my markers cut out, there's a jammer nearby. Break it and they come back. |
-| 낮음 ② | 드론하고 저격수가 같이 있습니다. 하나만 보고 계시면 안 됩니다. | Drones and snipers work together here. Watch only one and the other gets you. |
-| 중간 ① | 제 표시가 꺼지면 근처에 방해 장치가 있는 겁니다. 그것만 부숴 주시면 나머지는 제가 하죠. | If my markers cut out, there's a jammer nearby. Take it out for me and I can see again. |
-| 중간 ② | 드론하고 저격수가 같이 있습니다. 둘 다 표시는 하겠지만, 제가 늦을 수도 있습니다. | Drones and snipers together from here on. I'll mark both, but I might be slow calling them out. |
-| 높음 | 제 표시가 꺼지면 근처에 방해 장치가 있는 거예요. 그것만 부숴 주세요. 나머지는 제가 할게요. | If my markers drop out, there's a jammer nearby. Break it, and I'll take it from there. |
+| 낮음 ① | 제 표시가 꺼지면 근처에 방해 장치가 있는 겁니다. 그것부터 부수십시오. | If my markers go out, there's a jammer nearby. Break it first. |
+| 낮음 ② | 드론하고 저격수가 같이 있습니다. 하나만 보고 계시면 안 됩니다. | There are drones and snipers together. Don't keep your eyes on just one. |
+| 중간 ① | 제 표시가 꺼지면 근처에 방해 장치가 있는 겁니다. 그것만 부숴 주시면 나머지는 제가 하죠. | If my markers go out, there's a jammer nearby. Break that and I'll do the rest. |
+| 중간 ② | 드론하고 저격수가 같이 있습니다. 둘 다 표시는 하겠지만, 제가 늦을 수도 있습니다. | There are drones and snipers together. I'll mark them both, but I might be late. |
+| 높음 | 제 표시가 꺼지면 근처에 방해 장치가 있는 거예요. 그것만 부숴 주세요. 나머지는 제가 할게요. | If my markers go out, there's a jammer nearby. Just break that for me. I'll handle the rest. |
 
 #### 8번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 저한테 안 보이는 데가 늘었습니다. 제가 아무도 없다고 해도 믿지 마십시오. | There are more gaps on my screen now. Empty to me doesn't mean empty. |
-| 낮음 ② | 경비는 하나인데 신호가 둘입니다. 제 말하고 다르면 보이는 쪽을 믿으십시오. | I'm reading two signals off a single guard. Where my markers and your eyes disagree, go with your eyes. |
-| 중간 ① | 안 보이는 데가 자꾸 느네요. 장비는 멀쩡하다는데, 저는 잘 모르겠습니다. | There are more blind spots on my screen. The equipment checks out fine. I don't know why. |
-| 중간 ② | 경비는 하나인데 신호가 둘입니다. 저도 처음 봅니다. 이번에는 요원 눈이 맞을 겁니다. | I'm getting two signals off one guard. That's new to me, so this time trust your eyes over my markers. |
-| 높음 | 안 보이는 데가 또 늘었어요. 그런 데는 요원이 저보다 나으니까 맡길게요. | There are more blind spots on my screen. Where I can't see, you're better than I am. I'm leaving those to you. |
+| 낮음 ① | 저한테 안 보이는 데가 늘었습니다. 제가 아무도 없다고 해도 믿지 마십시오. | There are more places I can't see. If I say it's clear, don't believe me. |
+| 낮음 ② | 경비는 하나인데 신호가 둘입니다. 제 말하고 다르면 보이는 쪽을 믿으십시오. | One guard, two signals. If you see something other than what I say, trust what you see. |
+| 중간 ① | 안 보이는 데가 자꾸 느네요. 장비는 멀쩡하다는데, 저는 잘 모르겠습니다. | There are more and more places I can't see. The equipment says it's fine. I'm not so sure. |
+| 중간 ② | 경비는 하나인데 신호가 둘입니다. 저도 처음 봅니다. 이번에는 요원 눈이 맞을 겁니다. | One guard, two signals. That's new to me too. This time your eyes will be right. |
+| 높음 | 안 보이는 데가 또 늘었어요. 그런 데는 요원이 저보다 나으니까 맡길게요. | Even more places I can't see. You're better at those than I am, so they're yours. |
 
 #### 9번 방 앞
 
@@ -275,9 +275,9 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 안쪽에 신호가 하나 있는데, 유난히 큽니다. 그것만 지나면 드라이브입니다. | There's one signal in there far bigger than the rest. Looks like the last guard. Get past it and we're at the drive. |
-| 중간 | 안쪽에 신호가 하나 있는데, 지금까지 본 경비를 다 합쳐도 그만큼이 안 됩니다. 그게 마지막이겠죠. | There's one unusually big signal in there. Add up every guard we've seen so far and it still doesn't come close. Here's hoping it's the last. |
-| 높음 | 안쪽에 신호가 하나 있는데, 아주 커요. 그것만 지나면 바로 드라이브고요. | There's one huge signal in there. I won't give you the number. It wouldn't help. Past that, we're at the drive. |
+| 낮음 | 안쪽에 신호가 하나 있는데, 유난히 큽니다. 그것만 지나면 드라이브입니다. | There's one signal deep inside, and it's unusually big. Past that is the drive. |
+| 중간 | 안쪽에 신호가 하나 있는데, 지금까지 본 경비를 다 합쳐도 그만큼이 안 됩니다. 그게 마지막이겠죠. | There's a signal deep inside, bigger than every guard so far put together. That should be the last of it. |
+| 높음 | 안쪽에 신호가 하나 있는데, 아주 커요. 그것만 지나면 바로 드라이브고요. | There's one signal deep inside, and it's very big. Right past it is the drive. |
 
 ### 막4 추적
 
@@ -287,9 +287,9 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 드라이브가 더 안쪽이었습니다. 제가 구역을 잘못 셌습니다. 여섯 구역을 더 가야 하고, 모르는 신호 하나가 따라붙었습니다. | The drive is further in. I miscounted the sectors. There are six left, and an unregistered signal is following us. |
-| 중간 | 끝인 줄 알았는데 여섯 구역이 더 있네요. 제가 잘못 셌습니다. 그리고 뒤에 모르는 신호가 하나 따라옵니다. | I thought that was the end of it. It wasn't. I counted wrong. Six sectors to go, and there's a signal I don't recognize following us. |
-| 높음 | 끝인 줄 알았는데 여섯 구역이 더 있어요. 제가 잘못 셌네요. 아, 뒤에 모르는 신호가 하나 따라와요. | So, that wasn't the end. Six more sectors. My math was off. Also, we've picked up a tail. Nothing I recognize. |
+| 낮음 | 드라이브가 더 안쪽이었습니다. 제가 구역을 잘못 셌습니다. 여섯 구역을 더 가야 하고, 모르는 신호 하나가 따라붙었습니다. | The drive is deeper in. I miscounted the sectors. There are six more, and a signal I don't recognize is following us. |
+| 중간 | 끝인 줄 알았는데 여섯 구역이 더 있네요. 제가 잘못 셌습니다. 그리고 뒤에 모르는 신호가 하나 따라옵니다. | I thought this was the end. There are six more sectors. I miscounted. And there's a signal behind us I don't recognize. |
+| 높음 | 끝인 줄 알았는데 여섯 구역이 더 있어요. 제가 잘못 셌네요. 아, 뒤에 모르는 신호가 하나 따라와요. | I thought this was the end. There are six more sectors. I miscounted. Oh, and there's a signal following us that I don't recognize. |
 
 #### 10번 방 앞
 
@@ -297,12 +297,12 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 따라오는 신호는 우리가 서면 같이 섭니다. 우리를 잡으려는 것 같지는 않습니다. | Whatever's following us stops when we stop. It isn't trying to catch us. |
-| 낮음 ② | 가는 데마다 경비가 먼저 와 있습니다. 누가 알려 주고 있습니다. | The guards keep getting there before we do. Somebody's telling them where we're headed. |
-| 중간 ① | 따라오는 신호는 우리가 서면 같이 섭니다. 잡을 거면 벌써 잡았을 텐데요. | The signal stops whenever we do. If it wanted to catch us it would have by now, and that bothers me more. |
-| 중간 ② | 가는 데마다 경비가 먼저 와 있네요. 누가 알려 주고 있습니다. 저는 아닙니다. | The guards keep getting there before we do. Someone's feeding them our route. It isn't me. |
-| 높음 ① | 우리 뒤에 오는 신호요, 우리가 서면 같이 서요. 가까이는 안 오고 보고만 있네요. | About that signal: it stops whenever we stop. Shy, but curious, apparently. |
-| 높음 ② | 계속 가요. 여기까지 와서 잡히면 억울하잖아요. | Don't stop. It'd be a shame to get caught after coming this far. |
+| 낮음 ① | 따라오는 신호는 우리가 서면 같이 섭니다. 우리를 잡으려는 것 같지는 않습니다. | The signal behind us stops when we stop. I don't think it's trying to catch us. |
+| 낮음 ② | 가는 데마다 경비가 먼저 와 있습니다. 누가 알려 주고 있습니다. | Everywhere we go, the guards are already there. Someone's telling them. |
+| 중간 ① | 따라오는 신호는 우리가 서면 같이 섭니다. 잡을 거면 벌써 잡았을 텐데요. | The signal behind us stops when we stop. If it wanted to catch us, it would have by now. |
+| 중간 ② | 가는 데마다 경비가 먼저 와 있네요. 누가 알려 주고 있습니다. 저는 아닙니다. | Everywhere we go, the guards are already there. Someone's telling them. It isn't me. |
+| 높음 ① | 우리 뒤에 오는 신호요, 우리가 서면 같이 서요. 가까이는 안 오고 보고만 있네요. | That signal behind us stops when we stop. It never comes close. It just watches. |
+| 높음 ② | 계속 가요. 여기까지 와서 잡히면 억울하잖아요. | Keep going. It'd be a shame to get caught now. |
 
 #### 11번 방 앞
 
@@ -310,21 +310,21 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 아까 지도에 뜬 추천 중에 제 것이 아닌 게 있었습니다. 확인하고 있습니다. | There was a recommendation on the map that I didn't put there. I'm looking into who did. |
-| 낮음 ② | 따라오는 신호가 우리가 섰던 자리마다 섭니다. 뭘 하는지는 안 보입니다. | The signal behind us stops everywhere we've been. I can't see what it does there. |
-| 중간 ① | 아까 지도에 뜬 추천 하나, 제가 쓴 게 아닙니다. 저는 말을 그렇게 안 합니다. | One of the recommendations on that last map wasn't mine. It sounds like me, but I don't make promises like that. |
-| 중간 ② | 따라오는 신호가 우리가 섰던 자리마다 섭니다. 구경하면서 오나 봅니다. | The signal behind us stops everywhere we've been, like it's sightseeing. I don't love that. |
+| 낮음 ① | 아까 지도에 뜬 추천 중에 제 것이 아닌 게 있었습니다. 확인하고 있습니다. | One of the picks on the map back there wasn't mine. I'm looking into it. |
+| 낮음 ② | 따라오는 신호가 우리가 섰던 자리마다 섭니다. 뭘 하는지는 안 보입니다. | The signal behind us stops everywhere we stopped. I can't see what it's doing. |
+| 중간 ① | 아까 지도에 뜬 추천 하나, 제가 쓴 게 아닙니다. 저는 말을 그렇게 안 합니다. | One of the picks on that map wasn't mine. I don't talk like that. |
+| 중간 ② | 따라오는 신호가 우리가 섰던 자리마다 섭니다. 구경하면서 오나 봅니다. | The signal behind us stops everywhere we stopped. Sightseeing, I suppose. |
 | 높음 | 아까 지도에 뜬 보라색 추천, 그거 저 아니에요. 제 말투는 이제 아시잖아요. | That purple recommendation on the map just now? Not me. You know how I talk by now. |
 
 #### 12번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 따라오던 신호가 없어졌습니다. 우리가 따돌렸거나 저쪽이 앞질러 갔거나, 둘 중 하나입니다. | The signal behind us is gone. Either we lost it, or it got ahead of us. |
-| 낮음 ② | 여기만 지나면 심장부입니다. 드라이브도 거기 있습니다. 이번에는 제대로 셌습니다. | One more sector and we're at the heart of the facility. That's where the drive is. |
-| 중간 ① | 따라오던 신호가 없어졌네요. 따돌린 거면 좋겠는데, 그럴 것 같지는 않습니다. | The signal behind us is gone. I'd like to think we lost it. It could also be ahead of us. |
-| 중간 ② | 여기만 지나면 심장부입니다. 사실 여기까지 올 확률은 반반으로 봤습니다. 이제 말해도 되겠죠. | One more sector and we're at the heart of the facility. I had us at fifty-fifty to make it this far. I figure I can say so now. |
-| 높음 | 따라오던 신호가 없어졌어요. 포기했거나 앞질러 갔거나. 저는 앞질러 간 쪽에 걸게요. | The signal behind us is gone. Either it gave up or it's ahead of us. I'm betting it's ahead. |
+| 낮음 ① | 따라오던 신호가 없어졌습니다. 우리가 따돌렸거나 저쪽이 앞질러 갔거나, 둘 중 하나입니다. | The signal behind us is gone. Either we lost it or it got ahead of us. |
+| 낮음 ② | 여기만 지나면 심장부입니다. 드라이브도 거기 있습니다. 이번에는 제대로 셌습니다. | After this, it's the heart of the facility. The drive's there. I counted properly this time. |
+| 중간 ① | 따라오던 신호가 없어졌네요. 따돌린 거면 좋겠는데, 그럴 것 같지는 않습니다. | The signal behind us is gone. I'd like to think we lost it. I don't think we did. |
+| 중간 ② | 여기만 지나면 심장부입니다. 사실 여기까지 올 확률은 반반으로 봤습니다. 이제 말해도 되겠죠. | After this, it's the heart of the facility. I had us at fifty-fifty to get here. I suppose I can say that now. |
+| 높음 | 따라오던 신호가 없어졌어요. 포기했거나 앞질러 갔거나. 저는 앞질러 간 쪽에 걸게요. | The signal behind us is gone. It gave up or it got ahead. I'd bet on ahead. |
 
 ### 막5 대면
 
@@ -334,19 +334,19 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 | 심장부입니다. 드라이브 옆에 신호가 하나 더 있습니다. 우리를 따라오던 그 신호입니다. | This is the heart of the facility. There's a second signal right beside the drive's. It's the one that's been following us. |
+| 낮음 | 심장부입니다. 드라이브 옆에 신호가 하나 더 있습니다. 우리를 따라오던 그 신호입니다. | This is the heart of the facility. There's another signal next to the drive. It's the one that was following us. |
 | 중간 | 심장부입니다. 드라이브 옆에 신호가 하나 더 있네요. 우리를 따라오던 게 먼저 와 있습니다. | This is the heart of the facility. There's another signal next to the drive. The one that was following us got here first. |
-| 높음 | 심장부예요. 드라이브 옆에 신호가 하나 더 있네요. 우리 따라오던 그거요. 언제 앞질렀을까요. | Heart of the facility. There's a second signal next to the drive. The one that was following us got here first. |
+| 높음 | 심장부예요. 드라이브 옆에 신호가 하나 더 있네요. 우리 따라오던 그거요. 언제 앞질렀을까요. | This is the heart of the facility. There's another signal next to the drive. It's the one that was following us. When did it get ahead? |
 
 #### 13번 방 앞
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 한 구역 남았습니다. 남은 경비가 전부 이 앞에 모여 있습니다. | One sector left before the drive. Every guard they have is between us and it. |
-| 낮음 ② | 저쪽은 우리가 뭘 찾는지 압니다. 드라이브 앞에서 기다릴 겁니다. | Whatever it is, it knows what we came for. It'll be waiting by the drive. |
-| 중간 ① | 한 구역 남았습니다. 남은 경비가 전부 이 앞에 있네요. 저라면 서두르지 않겠습니다. | One sector to the drive, and every guard they have is in front of it. If it were me, I wouldn't rush. |
-| 중간 ② | 저쪽도 드라이브를 노립니다. 우리가 먼저 가면 됩니다. | I think it wants the drive too. So we get there first. I'm trying to keep this simple. |
-| 높음 | 한 구역 남았어요. 남은 경비가 전부 이 앞에 모여 있고요. 어디부터 뚫을까요? | One sector to the drive, and every guard they've got is in front of it. You pick the way through. I'll work around you. |
+| 낮음 ① | 한 구역 남았습니다. 남은 경비가 전부 이 앞에 모여 있습니다. | One sector left. Every guard they still have is up ahead. |
+| 낮음 ② | 저쪽은 우리가 뭘 찾는지 압니다. 드라이브 앞에서 기다릴 겁니다. | The other one knows what we're after. It'll be waiting by the drive. |
+| 중간 ① | 한 구역 남았습니다. 남은 경비가 전부 이 앞에 있네요. 저라면 서두르지 않겠습니다. | One sector left, and every guard they still have is up ahead. I wouldn't rush it. |
+| 중간 ② | 저쪽도 드라이브를 노립니다. 우리가 먼저 가면 됩니다. | The other one's after the drive too. We just have to get there first. |
+| 높음 | 한 구역 남았어요. 남은 경비가 전부 이 앞에 모여 있고요. 어디부터 뚫을까요? | One sector left, and every guard they still have is up ahead. Where do we start? |
 
 #### 14번 방 앞
 
@@ -354,11 +354,11 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 이 앞에 드라이브가 있습니다. 꺼낸 다음은 요원이 정하십시오. | The drive's right ahead. What happens to it after that is up to you. |
-| 낮음 ② | 말씀드릴 게 있는데, 드라이브를 찾은 다음에 하겠습니다. 지금은 앞을 보십시오. | There's something I need to tell you, but it'll keep until we have the drive. Eyes front for now. |
-| 중간 ① | 이 앞에 드라이브가 있습니다. 꺼내서 어떻게 할지는 요원이 정하십시오. 거기에는 제 얘기도 들어 있어서, 저는 빠지겠습니다. | The drive's right ahead. What you do with it is your call. I'm staying out of this one. It wouldn't be fair. |
-| 중간 ② | 드라이브를 찾으면 말씀드릴 게 있습니다. 진작 했어야 하는 말입니다. | When we find the drive, there's something I need to tell you. I should've said it sooner. I kept putting it off. |
-| 높음 | 이 앞에 드라이브가 있어요. 꺼내서 어떻게 할지는 요원이 정하세요. 거기엔 제 얘기도 들어 있으니까, 저는 빠질게요. | The drive's right ahead. What you do with it is up to you. Me weighing in on this one would be cheating. |
+| 낮음 ① | 이 앞에 드라이브가 있습니다. 꺼낸 다음은 요원이 정하십시오. | The drive's just ahead. Once it's out, the rest is up to you. |
+| 낮음 ② | 말씀드릴 게 있는데, 드라이브를 찾은 다음에 하겠습니다. 지금은 앞을 보십시오. | There's something I need to tell you. It can wait until we find the drive. Eyes forward. |
+| 중간 ① | 이 앞에 드라이브가 있습니다. 꺼내서 어떻게 할지는 요원이 정하십시오. 거기에는 제 얘기도 들어 있어서, 저는 빠지겠습니다. | The drive's just ahead. What you do with it is up to you. Some of what's on it is about me, so I'll stay out of it. |
+| 중간 ② | 드라이브를 찾으면 말씀드릴 게 있습니다. 진작 했어야 하는 말입니다. | Once we find the drive, there's something I need to tell you. I should have said it long ago. |
+| 높음 | 이 앞에 드라이브가 있어요. 꺼내서 어떻게 할지는 요원이 정하세요. 거기엔 제 얘기도 들어 있으니까, 저는 빠질게요. | The drive's just ahead. What you do with it is up to you. Some of what's on it is about me, so I'll stay out of this one. |
 
 #### 15번 방 앞
 
@@ -366,11 +366,11 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음 ① | 나가는 길만 남았습니다. 제 표시는 이제 믿지 마십시오. 보이는 대로 가십시오. | All that's left is the way out. Don't count on my markers anymore. Go by what you see. |
-| 낮음 ② | 마지막 구역입니다. 나가실 때까지 회선은 안 끊겠습니다. | Last sector. I'll keep the line open until you're out. |
-| 중간 | 나가는 길만 남았네요. 제 표시는 이제 거의 안 맞습니다. 그래도 회선은 안 끊겠습니다. | All that's left is the way out. My markers are barely worth anything now. I'll keep the line open until you're outside. |
-| 높음 ① | 나가는 길만 남았네요. 표시는 이제 못 하지만 말은 할 수 있어요. 시끄러워도 참으세요. | All that's left is the way out. My markers are done, but I can still talk, so you're stuck with that. |
-| 높음 ② | 마지막 구역이에요. 회선은 제가 잡고 있을게요. 앞만 보고 가세요. | Last sector. I'll stay on the line until you're out. Just keep looking ahead. |
+| 낮음 ① | 나가는 길만 남았습니다. 제 표시는 이제 믿지 마십시오. 보이는 대로 가십시오. | All that's left is getting out. Don't trust my markers anymore. Go by what you see. |
+| 낮음 ② | 마지막 구역입니다. 나가실 때까지 회선은 안 끊겠습니다. | Last sector. I'm keeping the line open until you're out. |
+| 중간 | 나가는 길만 남았네요. 제 표시는 이제 거의 안 맞습니다. 그래도 회선은 안 끊겠습니다. | All that's left is getting out. My markers are hardly ever right now. I'm still not dropping the line. |
+| 높음 ① | 나가는 길만 남았네요. 표시는 이제 못 하지만 말은 할 수 있어요. 시끄러워도 참으세요. | All that's left is getting out. I can't mark anything anymore, but I can talk. You'll have to put up with me. |
+| 높음 ② | 마지막 구역이에요. 회선은 제가 잡고 있을게요. 앞만 보고 가세요. | Last sector. I'll hold the line. You just look ahead and go. |
 
 ## 4. 스토리 모드 브리핑
 
@@ -380,17 +380,17 @@
 
 | 자리 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 1번 방 앞 | 낮음 | 바깥 경비는 허술합니다. 몸은 여기서 풀어 두십시오. | Security's looser out here than it is inside. Good place to get used to your gun and your dash. |
-| 1번 방 앞 | 중간 | 저도 현장은 오늘이 처음입니다. 바깥 경비로 손발부터 맞춰 보죠. | Security's looser out here than it is inside. It's my first time in the field too, so let's find our rhythm here. |
-| 2번 방 앞 | 낮음 | 총소리가 나면 경비가 모여듭니다. 한번 쏘셨으면 오래 끌지 마십시오. | Guards come toward gunfire. If you're going to shoot, finish it fast. |
-| 2번 방 앞 | 중간 | 총소리가 나면 다 모입니다. 안 쏘고 지나가는 게 제일 싸게 먹힙니다. | Guards come running at gunfire. If it were me, I'd skip any fight I could. |
-| 3번 방 앞 | 낮음 | 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 적어 두겠습니다. | Picked up a signal ahead, then lost it. I'm logging it as an equipment fault. |
-| 3번 방 앞 | 중간 | 경비가 하나 더 있었는데, 다시 세니 없네요. 장비 오류라고 적긴 했는데 찜찜합니다. | I counted one extra guard just now, then it wasn't there. I logged it as an equipment fault, but it bothers me. |
-| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 낮음 | 제 화면이 거의 나갔습니다. 여기서는 저보다 요원 눈이 낫습니다. | My screen's nearly gone. In here, your eyes are better than mine. |
-| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 중간 | 제 화면이 거의 나갔습니다. 왜 이러는지 모르겠네요. 이번에는 요원이 봐 주셔야 합니다. | My screen's nearly gone. I don't know why. You'll have to do the looking this time. |
-| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 높음 ① | 제 화면이 거의 나갔어요. 하필 여기서요. 이번엔 요원이 봐 주세요. | My screen's nearly gone. Here, of all places. You'll have to do the looking this time. |
-| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 높음 ② | 제 화면이 거의 안 나오네요. 지금은 요원 눈이 제일 정확해요. | I'm barely getting a picture. Right now your eyes are the best equipment we have. |
-| 5번 방 앞, 나가는 길 | 낮음 | 할 일은 끝났습니다. 이제 나가시면 됩니다. | The job's done. All that's left is getting out. |
+| 1번 방 앞 | 낮음 | 바깥 경비는 허술합니다. 몸은 여기서 풀어 두십시오. | The guards outside aren't much. Use them to warm up. |
+| 1번 방 앞 | 중간 | 저도 현장은 오늘이 처음입니다. 바깥 경비로 손발부터 맞춰 보죠. | This is my first day in the field too. Let's practice on the guards outside. |
+| 2번 방 앞 | 낮음 | 총소리가 나면 경비가 모여듭니다. 한번 쏘셨으면 오래 끌지 마십시오. | Gunfire brings more guards. Once you've fired, don't take long. |
+| 2번 방 앞 | 중간 | 총소리가 나면 다 모입니다. 안 쏘고 지나가는 게 제일 싸게 먹힙니다. | One gunshot and they all come. The cheapest way through is not to shoot at all. |
+| 3번 방 앞 | 낮음 | 신호가 하나 잡혔다가 사라졌습니다. 장비 오류로 적어 두겠습니다. | I picked up a signal and then it was gone. I'll log it as an equipment fault. |
+| 3번 방 앞 | 중간 | 경비가 하나 더 있었는데, 다시 세니 없네요. 장비 오류라고 적긴 했는데 찜찜합니다. | There was one more guard. I counted again and there isn't. I logged it as a fault, but it bothers me. |
+| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 낮음 | 제 화면이 거의 나갔습니다. 여기서는 저보다 요원 눈이 낫습니다. | My display's almost gone. In here your eyes are better than mine. |
+| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 중간 | 제 화면이 거의 나갔습니다. 왜 이러는지 모르겠네요. 이번에는 요원이 봐 주셔야 합니다. | My display's almost gone, and I don't know why. You'll have to do the looking this time. |
+| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 높음 ① | 제 화면이 거의 나갔어요. 하필 여기서요. 이번엔 요원이 봐 주세요. | My display's almost gone. Here, of all places. You'll have to do the looking this time. |
+| 4번 방 앞, VEIL 의 화면이 꺼지는 곳 | 높음 ② | 제 화면이 거의 안 나오네요. 지금은 요원 눈이 제일 정확해요. | I'm getting almost no picture. Right now your eyes are the best we've got. |
+| 5번 방 앞, 나가는 길 | 낮음 | 할 일은 끝났습니다. 이제 나가시면 됩니다. | The job's done. All you have to do now is get out. |
 | 5번 방 앞, 나가는 길 | 중간 | 할 일은 끝났습니다. 이제 나가시죠. 저도 여기 오래 있고 싶지는 않습니다. | The job's done. Let's get out. I don't want to be here any longer than you do. |
 | 5번 방 앞, 나가는 길 | 높음 | 할 일은 끝났어요. 이제 나가죠. 저도 여기 오래 있고 싶지는 않거든요. | The job's done. Let's go. I'm not in love with this place either. |
 
@@ -452,14 +452,14 @@
 | 걸어가다가, 2번째 구역 |  | 물이 찼다 빠졌다 합니다. 차오르면 높은 데서 기다리십시오. | The water rises and falls. When it's up, wait somewhere high. |
 | 접속함이 화면에 들어온 뒤 |  | 저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오. | That turret runs on a cable. Shoot the junction box under it. |
 | 접속함이 화면에 들어온 뒤 | 높음 | 저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오. | That turret runs on a cable. Shoot the junction box under it. |
-| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll outline the path and the guards, and handle your aim. |
-| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다 | 저 빛을 지켜보는 경비가 있습니다. 걷지 말고 대시로 건너십시오. | The guard's watching that light. Don't walk through it. Dash across. |
-| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다, 높음 | 저 빛을 지켜보는 경비가 있습니다. 걷지 말고 대시로 건너십시오. | The guard's got an eye on that light. Don't walk it, dash across. |
-| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다 | 빛 바로 뒤에 경비가 있습니다. 대시로 뚫고 나가서 바로 쏘십시오. | There's a guard standing just past the light. Dash through it and shoot right away. |
-| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다, 높음 | 빛 바로 뒤에 경비가 있습니다. 대시로 뚫고 나가서 바로 쏘십시오. | A guard's right behind that light. Dash through it and shoot. |
-| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다 | 경비가 못 봤습니다. 잘하셨습니다. | The guard didn't notice. Cross the light that fast and you won't be seen. |
-| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다, 높음 | 경비가 못 봤네요. 잘하셨어요. | The guard didn't notice. Cross the light that fast and you won't get spotted. |
-| 2번째 구역에 들어간 직후 |  | 출구는 맨 밑입니다. 내려가시면 됩니다. | This one goes down. The exit's at the very bottom. |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll draw you the way and the guards in outline. I'll aim, too. You just shoot. |
+| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다 | 저 빛을 지켜보는 경비가 있습니다. 걷지 말고 대시로 건너십시오. | A guard is watching that light. Don't walk. Dash across. |
+| 1번째 구역, 빛에 다가갔을 때 | 멀리서 그 빛을 지켜보는 경비가 있다, 높음 | 저 빛을 지켜보는 경비가 있습니다. 걷지 말고 대시로 건너십시오. | A guard is watching that light. Don't walk. Dash across. |
+| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다 | 빛 바로 뒤에 경비가 있습니다. 대시로 뚫고 나가서 바로 쏘십시오. | There's a guard right behind that light. Dash through and shoot right away. |
+| 1번째 구역, 빛에 다가갔을 때 | 빛 바로 뒤에서 이쪽을 보는 경비가 있다, 높음 | 빛 바로 뒤에 경비가 있습니다. 대시로 뚫고 나가서 바로 쏘십시오. | There's a guard right behind that light. Dash through and shoot right away. |
+| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다 | 경비가 못 봤습니다. 잘하셨습니다. | The guard didn't see you. Well done. |
+| 1번째 구역, 빛을 건넌 직후 | 지켜보던 경비가 알아채지 못했다, 높음 | 경비가 못 봤네요. 잘하셨어요. | The guard didn't see you. Nicely done. |
+| 2번째 구역에 들어간 직후 |  | 출구는 맨 밑입니다. 내려가시면 됩니다. | The exit's at the very bottom. Just head down. |
 
 #### 폐쇄 지하철 (`route_subway`)
 
@@ -477,34 +477,34 @@
 | 들어간 직후 | 높음 | 폐역인데 불이 켜져 있네요. 오른쪽으로 나가면 선로예요. | An abandoned station with the lights on. The tracks are to the right. |
 | 들어간 직후 | 바로 앞이 높은 곳(감시탑, 외벽 옥상) | 승강기가 지하철역까지 내려왔습니다. 오른쪽으로 나가면 선로입니다. | The elevator goes all the way down to the subway station. The tracks are to the right. |
 | 들어간 직후 | 바로 앞이 높은 곳, 높음 | 승강기가 지하철역까지 내려왔네요. 오른쪽으로 나가면 선로예요. | The elevator came all the way down to the subway. The tracks are to the right. |
-| 환승홀, 접속함이 화면에 들어온 뒤(처음 한 번) |  | 저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오. | That turret is run through a cable. Shoot the junction box hanging under it. |
-| 환승홀, 접속함이 화면에 들어온 뒤(처음 한 번) | 높음 | 저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오. | That turret's run through a cable. Shoot the box under it. |
-| 선로, 열차가 처음 올 때 바닥에 있으면 |  | 열차 옵니다. 위로 올라가십시오. | Train coming. Get up on the walkway above. |
-| 선로, 열차가 처음 올 때 바닥에 있으면 | 높음 | 열차 옵니다. 위로 올라가십시오. | There's a train coming. Get up on the walkway above you. |
-| 선로, 신호기 앞에서 머물 때 |  | 열차는 저 신호기가 부릅니다. 접속함을 쏘십시오. | The cable on that signal is calling the train. Shoot the junction box. |
-| 선로, 신호기 앞에서 머물 때 | 높음 | 열차는 저 신호기가 부릅니다. 접속함을 쏘십시오. | It's the cable on that signal that calls the train. Shoot the box. |
-| 선로, 닫힌 문 앞에서 머물 때 |  | 열차가 와야 열리는 문입니다.⏎아까 그 신호기 케이블만 끊어 주시면 열차는 제가 부르겠습니다. | This gate only opens when a train goes through.⏎Cut the cable at the signal you passed, and I'll call one. |
-| 선로, 닫힌 문 앞에서 머물 때 | 높음 | 열차가 와야 열리는 문이에요.⏎아까 그 신호기 케이블만 끊어 주시면 열차는 제가 부를게요. | This gate only opens for a train.⏎Cut the cable at the signal back there, and I'll call one. |
-| 세워 둔 열차 옆에서 머물 때 |  | 열차 세웠습니다. 지붕으로 타십시오. | I've stopped the train. Climb on the roof. |
-| 세워 둔 열차 옆에서 머물 때 | 높음 | 열차 세웠습니다. 지붕으로 타십시오. | The train's stopped for you. Hop on the roof. |
+| 환승홀, 접속함이 화면에 들어온 뒤(처음 한 번) |  | 저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오. | That turret runs on a cable. Shoot the junction box under it. |
+| 환승홀, 접속함이 화면에 들어온 뒤(처음 한 번) | 높음 | 저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오. | That turret runs on a cable. Shoot the junction box under it. |
+| 선로, 열차가 처음 올 때 바닥에 있으면 |  | 열차 옵니다. 위로 올라가십시오. | Train coming. Get up high. |
+| 선로, 열차가 처음 올 때 바닥에 있으면 | 높음 | 열차 옵니다. 위로 올라가십시오. | Train coming. Get up high. |
+| 선로, 신호기 앞에서 머물 때 |  | 열차는 저 신호기가 부릅니다. 접속함을 쏘십시오. | That signal calls the trains. Shoot the junction box. |
+| 선로, 신호기 앞에서 머물 때 | 높음 | 열차는 저 신호기가 부릅니다. 접속함을 쏘십시오. | That signal calls the trains. Shoot the junction box. |
+| 선로, 닫힌 문 앞에서 머물 때 |  | 열차가 와야 열리는 문입니다.⏎아까 그 신호기 케이블만 끊어 주시면 열차는 제가 부르겠습니다. | That gate only opens for a train.⏎Cut the cable on the signal back there and I'll call one. |
+| 선로, 닫힌 문 앞에서 머물 때 | 높음 | 열차가 와야 열리는 문이에요.⏎아까 그 신호기 케이블만 끊어 주시면 열차는 제가 부를게요. | That gate only opens for a train.⏎Just cut the cable on the signal back there and I'll call one. |
+| 세워 둔 열차 옆에서 머물 때 |  | 열차 세웠습니다. 지붕으로 타십시오. | I've stopped the train. Get on the roof. |
+| 세워 둔 열차 옆에서 머물 때 | 높음 | 열차 세웠습니다. 지붕으로 타십시오. | I've stopped the train. Get on the roof. |
 | 접속함을 끊은 직후 |  | 열차 부르겠습니다. | Calling the train. |
 | 접속함을 끊은 직후 | 높음 | 열차 부를게요. | I'll call the train. |
-| 달리는 지붕, 첫 들보가 다가올 때 |  | 노란 들보 옵니다. 뛰십시오. | Yellow beam ahead. Jump over it. |
-| 달리는 지붕, 첫 들보가 다가올 때 | 높음 | 노란 들보 옵니다. 뛰십시오. | There's a yellow beam coming up. Jump over it. |
-| 달리는 지붕, 한숨 돌리는 자리 |  | 열차 모는 법은 배운 적이 없습니다.⏎그런데 그냥 됩니다. | I was never taught how to run a train.⏎But I knew how. |
-| 달리는 지붕, 한숨 돌리는 자리 | 높음 | 열차 모는 법은 배운 적이 없어요.⏎그런데 그냥 되네요. | No one ever taught me to run a train.⏎But I already knew. |
-| 열차가 도로 붙잡혀 멈출 때 |  | 열차를 뺏겼습니다. 저 말고 누가 또 있습니다. | Someone has taken the train back. |
-| 열차가 도로 붙잡혀 멈출 때 | 높음 | 열차를 뺏겼네요. 저 말고 누가 또 있어요. | Someone's taken the train back from me. |
-| 붙잡힌 열차 위에서 머물 때 |  | 앞에 신호기가 또 있습니다. 접속함을 쏘십시오. | Shoot the junction box on the signal ahead. |
-| 붙잡힌 열차 위에서 머물 때 | 높음 | 앞에 신호기가 또 있습니다. 접속함을 쏘십시오. | Shoot the box on that signal up ahead. |
-| 셔터에 닿기 3초 전 |  | 셔터는 그냥 뚫겠습니다. 꽉 잡으십시오. | I'm taking us through the shutter. |
-| 셔터에 닿기 3초 전 | 높음 | 셔터는 그냥 뚫을게요. 꽉 잡으세요. | We're going right through that shutter. |
-| 하역장, 하늘색 접속함이 화면에 들어올 때 |  | 저 접속함을 두고 가시면 포탑하고 열차는 앞으로 제가 씁니다.⏎끊으시면 아무도 못 씁니다. 저도요. | Leave that junction box alone, and I'll run the turrets and trains from here on.⏎Cut it, and no one can control them. |
-| 하역장, 하늘색 접속함이 화면에 들어올 때 | 높음 | 저 접속함을 두고 가시면 포탑하고 열차는 앞으로 제가 쓸게요.⏎끊으시면 아무도 못 써요. 저도요. | Leave that box be, and I'll look after the turrets and trains from now on.⏎Cut it, and no one can control them. |
-| 그 접속함을 처음 맞힌 순간 |  | 그건 제 접속함입니다. 두 발 더 맞으면 끊깁니다. | That box is mine. Two more shots will cut it. |
-| 그 접속함을 처음 맞힌 순간 | 높음 | 그건 제 접속함인데요. 두 발 더 맞으면 끊겨요. | That one's mine. Two more shots and it's cut. |
+| 달리는 지붕, 첫 들보가 다가올 때 |  | 노란 들보 옵니다. 뛰십시오. | Yellow beam coming. Jump. |
+| 달리는 지붕, 첫 들보가 다가올 때 | 높음 | 노란 들보 옵니다. 뛰십시오. | Yellow beam coming. Jump. |
+| 달리는 지붕, 한숨 돌리는 자리 |  | 열차 모는 법은 배운 적이 없습니다.⏎그런데 그냥 됩니다. | I was never taught to drive a train.⏎It just works. |
+| 달리는 지붕, 한숨 돌리는 자리 | 높음 | 열차 모는 법은 배운 적이 없어요.⏎그런데 그냥 되네요. | Nobody ever taught me to drive a train.⏎It just works, though. |
+| 열차가 도로 붙잡혀 멈출 때 |  | 열차를 뺏겼습니다. 저 말고 누가 또 있습니다. | Someone took the train from me. I'm not the only one here. |
+| 열차가 도로 붙잡혀 멈출 때 | 높음 | 열차를 뺏겼네요. 저 말고 누가 또 있어요. | Someone took the train from me. So I'm not the only one here. |
+| 붙잡힌 열차 위에서 머물 때 |  | 앞에 신호기가 또 있습니다. 접속함을 쏘십시오. | There's another signal ahead. Shoot the junction box. |
+| 붙잡힌 열차 위에서 머물 때 | 높음 | 앞에 신호기가 또 있습니다. 접속함을 쏘십시오. | There's another signal ahead. Shoot the junction box. |
+| 셔터에 닿기 3초 전 |  | 셔터는 그냥 뚫겠습니다. 꽉 잡으십시오. | I'm taking us through the shutter. Hold on tight. |
+| 셔터에 닿기 3초 전 | 높음 | 셔터는 그냥 뚫을게요. 꽉 잡으세요. | I'll just go through the shutter. Hold on tight. |
+| 하역장, 하늘색 접속함이 화면에 들어올 때 |  | 저 접속함을 두고 가시면 포탑하고 열차는 앞으로 제가 씁니다.⏎끊으시면 아무도 못 씁니다. 저도요. | Leave that junction box and I'll be using the turrets and trains from now on.⏎Cut it and nobody can. Not even me. |
+| 하역장, 하늘색 접속함이 화면에 들어올 때 | 높음 | 저 접속함을 두고 가시면 포탑하고 열차는 앞으로 제가 쓸게요.⏎끊으시면 아무도 못 써요. 저도요. | Leave that junction box and I'll take care of the turrets and trains from now on.⏎Cut it and nobody can use them. Not even me. |
+| 그 접속함을 처음 맞힌 순간 |  | 그건 제 접속함입니다. 두 발 더 맞으면 끊깁니다. | That's my junction box. Two more shots and it's cut. |
+| 그 접속함을 처음 맞힌 순간 | 높음 | 그건 제 접속함인데요. 두 발 더 맞으면 끊겨요. | That's my junction box, you know. Two more shots and it's cut. |
 | 그 접속함을 끊고 등이 꺼진 뒤 |  | 알겠습니다. 포탑하고 열차에는 손대지 않겠습니다. | Understood. I won't touch the turrets or the trains. |
-| 그 접속함을 끊고 등이 꺼진 뒤 | 높음 | 알겠어요. 포탑하고 열차에는 손 안 댈게요. | All right. I'll leave the turrets and trains alone. |
+| 그 접속함을 끊고 등이 꺼진 뒤 | 높음 | 알겠어요. 포탑하고 열차에는 손 안 댈게요. | All right. I'll keep my hands off the turrets and the trains. |
 | 하역장을 맡기고 문 너머의 싸움이 끝난 뒤 | 보라색 "?" | 저도 처음에는 열차 한 대만 맡았습니다. | I, too, started with just one train. |
 
 #### 지하 승강장 (`route_dock`)
@@ -517,22 +517,22 @@
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
 | 이름 |  | 지하 승강장 | Lower Platform |
-| 하늘색 접속함이 화면에 들어올 때 | 막 2에서 셋을 모두 빼앗았다 | 저 접속함을 두고 가시면 증기하고 전기, 화물 추는 제가 씁니다. | Leave this junction box alone, and I'll keep running the steam, the electricity and the cargo weights. |
-| 하늘색 접속함이 화면에 들어올 때 | 셋을 모두 빼앗았다, 높음 | 저 접속함을 두고 가시면 증기하고 전기, 화물 추는 제가 쓸게요. | Leave this junction box be, and I'll keep handling the steam, the electricity and the cargo weights. |
-| 하늘색 접속함이 화면에 들어올 때 | 하나나 둘만 빼앗았다 | 저 접속함을 두고 가시면 뺏은 장치는 계속 제가 씁니다. | Leave this junction box alone, and I'll keep running the devices we took. |
-| 하늘색 접속함이 화면에 들어올 때 | 하나나 둘만 빼앗았다, 높음 | 저 접속함을 두고 가시면 뺏은 장치는 계속 제가 쓸게요. | Leave this junction box be, and I'll keep handling the devices we took. |
-| 그 접속함을 처음 맞힌 순간 |  | 그건 제 접속함입니다. 두 발 더 맞으면 끊깁니다. | That box is mine. Two more shots will cut it. |
-| 그 접속함을 처음 맞힌 순간 | 높음 | 그건 제 접속함인데요. 두 발 더 맞으면 끊겨요. | That one's mine. Two more shots and it's cut. |
-| 그 접속함을 끊고 등이 꺼진 뒤 |  | 알겠습니다. 여기 것도 손대지 않겠습니다. | Understood. I won't touch the devices here either. |
-| 그 접속함을 끊고 등이 꺼진 뒤 | 높음 | 알겠어요. 여기 것도 손 안 댈게요. | All right. I'll leave the devices here alone too. |
+| 하늘색 접속함이 화면에 들어올 때 | 막 2에서 셋을 모두 빼앗았다 | 저 접속함을 두고 가시면 증기하고 전기, 화물 추는 제가 씁니다. | Leave that junction box and the steam, the electricity and the weights are mine to use. |
+| 하늘색 접속함이 화면에 들어올 때 | 셋을 모두 빼앗았다, 높음 | 저 접속함을 두고 가시면 증기하고 전기, 화물 추는 제가 쓸게요. | Leave that junction box and I'll use the steam, the electricity and the weights. |
+| 하늘색 접속함이 화면에 들어올 때 | 하나나 둘만 빼앗았다 | 저 접속함을 두고 가시면 뺏은 장치는 계속 제가 씁니다. | Leave that junction box and I keep using what we've taken. |
+| 하늘색 접속함이 화면에 들어올 때 | 하나나 둘만 빼앗았다, 높음 | 저 접속함을 두고 가시면 뺏은 장치는 계속 제가 쓸게요. | Leave that junction box and I'll go on using what we've taken. |
+| 그 접속함을 처음 맞힌 순간 |  | 그건 제 접속함입니다. 두 발 더 맞으면 끊깁니다. | That's my junction box. Two more shots and it's cut. |
+| 그 접속함을 처음 맞힌 순간 | 높음 | 그건 제 접속함인데요. 두 발 더 맞으면 끊겨요. | That's my junction box, you know. Two more shots and it's cut. |
+| 그 접속함을 끊고 등이 꺼진 뒤 |  | 알겠습니다. 여기 것도 손대지 않겠습니다. | Understood. I won't touch anything here either. |
+| 그 접속함을 끊고 등이 꺼진 뒤 | 높음 | 알겠어요. 여기 것도 손 안 댈게요. | All right. I won't touch anything here either. |
 | 열차 앞에서 머물 때 | 지하철역에서 열차를 끊었다 | 저 열차는 제가 못 움직입니다. 레버를 당기십시오. | I can't move that train. Pull the lever. |
-| 열차 앞에서 머물 때 | 지하철역에서 열차를 끊었다, 높음 | 저 열차는 제가 못 움직입니다. 레버를 당기십시오. | That train won't answer to me. Pull the lever. |
-| 열차 앞에서 머물 때 | 열차가 떠날 준비를 마쳤다 | 열차 준비됐습니다. 지붕으로 타십시오. | The train is ready to leave. Climb on the roof. |
-| 열차 앞에서 머물 때 | 열차가 떠날 준비를 마쳤다, 높음 | 열차 준비됐습니다. 지붕으로 타십시오. | The train's ready to go. Climb on the roof. |
-| 터널 너머로 서버가 보일 때 | 접속함을 두고 왔다 | 저 서버실은 처음 봅니다. 그런데 어디에 뭐가 있는지 알겠습니다. | I've never seen that server hall before. And yet it doesn't feel new to me. |
-| 터널 너머로 서버가 보일 때 | 접속함을 두고 왔다, 높음 | 저 서버실은 처음 봐요. 그런데 어디에 뭐가 있는지 알겠네요. | I've never seen that server hall before. Funny, it doesn't feel new to me. |
-| 터널 너머로 서버가 보일 때 | 접속함을 끊었다 | 저 서버실에 대해 말씀 안 드린 게 있습니다. 확실해지면 하겠습니다. | There's something about that server hall I haven't reported yet. I'll tell you once I'm sure. |
-| 터널 너머로 서버가 보일 때 | 접속함을 끊었다, 높음 | 저 서버실에 대해 말씀 안 드린 게 있어요. 확실해지면 할게요. | There's something about that server hall I haven't told you yet. I'll tell you once I'm sure. |
+| 열차 앞에서 머물 때 | 지하철역에서 열차를 끊었다, 높음 | 저 열차는 제가 못 움직입니다. 레버를 당기십시오. | I can't move that train. Pull the lever. |
+| 열차 앞에서 머물 때 | 열차가 떠날 준비를 마쳤다 | 열차 준비됐습니다. 지붕으로 타십시오. | The train's ready. Get on the roof. |
+| 열차 앞에서 머물 때 | 열차가 떠날 준비를 마쳤다, 높음 | 열차 준비됐습니다. 지붕으로 타십시오. | The train's ready. Get on the roof. |
+| 터널 너머로 서버가 보일 때 | 접속함을 두고 왔다 | 저 서버실은 처음 봅니다. 그런데 어디에 뭐가 있는지 알겠습니다. | I've never seen that server room before. But I know where everything is. |
+| 터널 너머로 서버가 보일 때 | 접속함을 두고 왔다, 높음 | 저 서버실은 처음 봐요. 그런데 어디에 뭐가 있는지 알겠네요. | I've never seen that server room before. But somehow I know where everything is. |
+| 터널 너머로 서버가 보일 때 | 접속함을 끊었다 | 저 서버실에 대해 말씀 안 드린 게 있습니다. 확실해지면 하겠습니다. | There's something I haven't told you about that server room. I will when I'm sure. |
+| 터널 너머로 서버가 보일 때 | 접속함을 끊었다, 높음 | 저 서버실에 대해 말씀 안 드린 게 있어요. 확실해지면 할게요. | There's something I haven't told you about that server room. I'll tell you once I'm sure. |
 | 그 말이 끝난 뒤, 열차가 멈추기 전 | 보라색 "?", 접속함을 두고 왔다 | 저도 열차 다음에 증기와 전기를 맡았습니다. | After the train, I was given steam and electricity as well. |
 
 #### 냉각 시설 (`route_cooling`)
@@ -584,13 +584,13 @@
 | 접속함이 화면에 들어온 뒤 | 높음 | 저 접속함을 쏴 주시면 불은 제가 끌게요. | Shoot that junction box for me and I'll put the lights out. |
 | 조명을 이어받은 직후 |  | 불 끄겠습니다. | Lights going out. |
 | 조명을 이어받은 직후 | 높음 | 불 끌게요. | Putting the lights out. |
-| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll outline the path and the guards, and handle your aim. |
-| 자폭병이 처음 화면에 들어왔을 때 | 자폭병이 아직 소리를 듣지 못했다 | 자폭병은 소리 난 데로 뛰어가 터집니다. 거기 누가 있든 상관 안 합니다. | Bombers run toward a noise and go off there. They don't care who's standing in it. |
-| 자폭병이 처음 화면에 들어왔을 때 | 자폭병이 아직 소리를 듣지 못했다, 높음 | 자폭병은 소리 난 데로 뛰어가 터져요. 거기 누가 있든 상관도 안 하고요. | Bombers run to any noise and go off there. They don't care who's in the way. |
-| 자폭병이 달려올 때 | 요원이 선 자리를 노린다 | 자폭병이 이쪽으로 옵니다. 붉은 표시 밖으로 나가십시오. | Bomber coming at you. Get clear of the red zone. |
-| 자폭병이 달려올 때 | 요원이 선 자리를 노린다, 높음 | 자폭병이 이쪽으로 옵니다. 붉은 표시 밖으로 나가십시오. | Bomber coming your way. Get out of the red zone. |
-| 방패병을 앞에서 쏜 직후 | 튕긴 소리를 들을 자폭병이 가까이 있다 | 방패에 튕기는 소리도 큽니다. 자폭병이 그쪽으로 뜁니다. | A shot off a shield is loud, too. Any bomber that hears it runs straight there. |
-| 방패병을 앞에서 쏜 직후 | 튕긴 소리를 들을 자폭병이 가까이 있다, 높음 | 방패에 튕기는 소리도 크네요. 자폭병이 그쪽으로 뛰어요. | A shot off a shield is loud, too. Any bomber that hears it goes running. |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll draw you the way and the guards in outline. I'll aim, too. You just shoot. |
+| 자폭병이 처음 화면에 들어왔을 때 | 자폭병이 아직 소리를 듣지 못했다 | 자폭병은 소리 난 데로 뛰어가 터집니다. 거기 누가 있든 상관 안 합니다. | Bombers run to a noise and blow up there. They don't care who's standing in it. |
+| 자폭병이 처음 화면에 들어왔을 때 | 자폭병이 아직 소리를 듣지 못했다, 높음 | 자폭병은 소리 난 데로 뛰어가 터져요. 거기 누가 있든 상관도 안 하고요. | Bombers run to a noise and blow up there. They don't care who's around, either. |
+| 자폭병이 달려올 때 | 요원이 선 자리를 노린다 | 자폭병이 이쪽으로 옵니다. 붉은 표시 밖으로 나가십시오. | A bomber's coming this way. Get outside the red mark. |
+| 자폭병이 달려올 때 | 요원이 선 자리를 노린다, 높음 | 자폭병이 이쪽으로 옵니다. 붉은 표시 밖으로 나가십시오. | A bomber's coming this way. Get outside the red mark. |
+| 방패병을 앞에서 쏜 직후 | 튕긴 소리를 들을 자폭병이 가까이 있다 | 방패에 튕기는 소리도 큽니다. 자폭병이 그쪽으로 뜁니다. | Shots bouncing off a shield are loud too. The bombers run toward it. |
+| 방패병을 앞에서 쏜 직후 | 튕긴 소리를 들을 자폭병이 가까이 있다, 높음 | 방패에 튕기는 소리도 크네요. 자폭병이 그쪽으로 뛰어요. | Shots bouncing off a shield are loud too. The bomber's running toward it. |
 
 #### 데이터 센터 (`route_datacenter`)
 
@@ -669,14 +669,14 @@
 | 들어간 직후 | 높음 | 아직 아무도 몰라요. 살살 가죠. | Nobody knows yet. Nice and easy. |
 | 걸어가다가, ? |  | 조용히 빠져나갈 생각이셨습니까. 수색대는 제가 불렀습니다. | Were you planning to slip out quietly? I'm the one who called the search party. |
 | 걸어가다가, ? |  | 어디로 가시는 겁니까, 요원. 그건 제 것이기도 합니다. | Where are you going, Agent? That belongs to me as well. |
-| 굴에 가까워졌을 때 | 수색등이 켜진다 | 수색등이 켜졌습니다. 누가 알렸습니다. 불빛 바로 뒤에 붙어 가십시오. | That's a searchlight powering up. Someone gave away our position. Stay right behind the beam. |
-| 굴에 가까워졌을 때 | 수색등이 켜진다, 높음 | 수색등이 켜졌어요. 누가 알렸네요. 불빛 바로 뒤에 붙어 가세요. | That's a searchlight coming on. Someone told them where we are. Stay right behind the beam. |
-| 굴 속에서 | 앞서가던 빛이 끝에 가까워졌다 | 불빛이 돌아옵니다. 파란 띠 칸에 숨거나, 대시로 뚫으십시오. | The beam's about to come back. Hold Down in an alcove with the blue stripe to hide, or dash through it. |
-| 굴 속에서 | 앞서가던 빛이 끝에 가까워졌다, 높음 | 불빛이 돌아옵니다. 파란 띠 칸에 숨거나, 대시로 뚫으십시오. | The beam's coming back. Hold Down in an alcove with the blue stripe to hide, or dash through it. |
-| 굴 속에서 | 빛에 걸려 수색등이 요원을 따라온다 | 불빛이 따라붙었습니다. 대시로 떼어 내십시오. | The beam's on you. Dash clear. |
-| 굴 속에서 | 빛에 걸려 수색등이 요원을 따라온다, 높음 | 불빛이 따라붙었습니다. 대시로 떼어 내십시오. | The beam's on you. Dash out of it. |
-| 굴의 끝 가까이 | 등 뒤에서 수색대가 들어온다 | 뒤에서 발소리가 납니다. 제가 출구에서 소리를 내겠습니다. 그쪽으로 뛰십시오. | Footsteps closing in behind you. I'll sound a tone at the exit. Head toward it. |
-| 굴의 끝 가까이 | 등 뒤에서 수색대가 들어온다, 높음 | 뒤에서 발소리가 나요. 제가 출구에서 소리를 낼게요. 그쪽으로 뛰세요. | Footsteps coming up behind you. I'll sound a tone at the exit. Head for it. |
+| 굴에 가까워졌을 때 | 수색등이 켜진다 | 수색등이 켜졌습니다. 누가 알렸습니다. 불빛 바로 뒤에 붙어 가십시오. | The searchlight's on. Someone tipped them off. Stay right behind the beam. |
+| 굴에 가까워졌을 때 | 수색등이 켜진다, 높음 | 수색등이 켜졌어요. 누가 알렸네요. 불빛 바로 뒤에 붙어 가세요. | The searchlight's on. Someone tipped them off. Stay right behind the beam. |
+| 굴 속에서 | 앞서가던 빛이 끝에 가까워졌다 | 불빛이 돌아옵니다. 파란 띠 칸에 숨거나, 대시로 뚫으십시오. | The light's coming back. Hide in an alcove with a blue stripe, or dash through it. |
+| 굴 속에서 | 앞서가던 빛이 끝에 가까워졌다, 높음 | 불빛이 돌아옵니다. 파란 띠 칸에 숨거나, 대시로 뚫으십시오. | The light's coming back. Hide in an alcove with a blue stripe, or dash through it. |
+| 굴 속에서 | 빛에 걸려 수색등이 요원을 따라온다 | 불빛이 따라붙었습니다. 대시로 떼어 내십시오. | The light's on you. Dash to shake it off. |
+| 굴 속에서 | 빛에 걸려 수색등이 요원을 따라온다, 높음 | 불빛이 따라붙었습니다. 대시로 떼어 내십시오. | The light's on you. Dash to shake it off. |
+| 굴의 끝 가까이 | 등 뒤에서 수색대가 들어온다 | 뒤에서 발소리가 납니다. 제가 출구에서 소리를 내겠습니다. 그쪽으로 뛰십시오. | I hear footsteps behind you. I'll make a sound at the exit. Run toward it. |
+| 굴의 끝 가까이 | 등 뒤에서 수색대가 들어온다, 높음 | 뒤에서 발소리가 나요. 제가 출구에서 소리를 낼게요. 그쪽으로 뛰세요. | I hear footsteps behind you. I'll make a sound at the exit. Run toward it. |
 
 #### 무인 회랑 (`route_escape_leave`)
 
@@ -708,6 +708,10 @@
 | 들어간 직후 |  | 저 위에 매달린 게 그 신호입니다. 아직은 안 움직입니다. | That thing hanging up there is the signal. It isn't moving yet. |
 | 들어간 직후 | 높음 | 저 위에 매달린 게 그 신호예요. 아직은 안 움직이네요. | See that hanging up there? That's the signal. It's not moving yet. |
 | 들어간 직후 | 다회차 | 저 위에 매달린 게 그 신호입니다. 이름은 SENTINEL입니다. 제가 이걸 왜 아는지는 모르겠습니다. | That thing hanging up there is the signal. Its name is SENTINEL. I don't know how I know that. |
+| 접속함이 화면에 들어온 뒤 |  | 저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 구멍 위에 왔을 때 접속함을 쏘십시오. | Shoot that junction box and the vent gives one big blast. Shoot the box when the machine's over the vent. |
+| 접속함이 화면에 들어온 뒤 | 높음 | 저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터져요. 기계가 구멍 위에 왔을 때 접속함을 쏘세요. | Shoot that junction box and the vent gives one big blast. Wait till the machine's over the vent, then shoot the box. |
+| steam_boss 이어받은 직후 |  | 저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨리겠습니다. | That machine follows you. Bring it over this vent and I'll knock it down with the steam. |
+| steam_boss 이어받은 직후 | 높음 | 저 기계는 요원을 따라와요. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨릴게요. | That machine follows you around. Bring it over this vent and I'll knock it down with the steam. |
 
 #### 블랙아웃 런 (`route_blackout`)
 
@@ -765,7 +769,7 @@
 | 접속함이 화면에 들어온 뒤 | 높음 | 저 접속함을 쏴 주시면 불은 제가 끌게요. | Shoot that junction box for me and I'll put the lights out. |
 | 조명을 이어받은 직후 |  | 불 끄겠습니다. | Lights going out. |
 | 조명을 이어받은 직후 | 높음 | 불 끌게요. | Putting the lights out. |
-| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll outline the path and the guards, and handle your aim. |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll draw you the way and the guards in outline. I'll aim, too. You just shoot. |
 
 #### 변전소 (`route_substation`)
 
@@ -782,12 +786,12 @@
 | 걸어가다가, 3번째 구역 |  | 문은 위쪽 차단기를 내려야 열립니다. | Throw the breaker up above and the door opens. |
 | 전기를 이어받은 직후 |  | 하늘색 바닥은 밟으셔도 됩니다. 경비만 감전됩니다. | You can step on the blue floor. It only shocks the guards. |
 | 전기를 이어받은 직후 | 높음 | 하늘색 바닥은 밟아도 돼요. 경비만 감전되거든요. | The blue floor's fine to step on. It only shocks the guards. |
-| 3번째 구역, 차단기를 내린 다음 | 남은 경비가 차단기를 살피러 온다 | 경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘십시오. 조준은 제가 하겠습니다. | A guard's coming to check the breaker. Let it pass, then shoot from behind. I'll do the aiming. |
-| 3번째 구역, 차단기를 내린 다음 | 남은 경비가 차단기를 살피러 온다, 높음 | 경비가 차단기를 보러 와요. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 할게요. | A guard's coming to check the breaker. Let it go by, then shoot from behind. I'll take the aim. |
-| 3번째 구역, 문 앞의 셋이 처음 보일 때 | 셋이 요원을 모른다 | 문 앞에 선 셋은 안 움직입니다. 멀리서 한 발 쏘면 나와 볼 겁니다. | The guards at the door won't leave their post. One shot from a distance will bring them out to look. |
-| 3번째 구역, 문 앞의 셋이 처음 보일 때 | 셋이 요원을 모른다, 높음 | 문 앞에 선 셋은 안 움직이네요. 멀리서 한 발 쏘면 나와 볼 거예요. | The guards at the door are staying put. One shot from far off and they'll come to look. |
-| 3번째 구역, 들켜서 무전이 끝났을 때 | 차단기를 내려서 불이 켜지지 않는다 | 차단기를 내리셔서 경비들이 불을 못 켭니다. 대신 더 몰려옵니다. 자리부터 옮기십시오. | The breaker's down, so the lights stay off. But more guards are on the way. Get away from there. |
-| 3번째 구역, 들켜서 무전이 끝났을 때 | 차단기를 내려서 불이 켜지지 않는다, 높음 | 차단기를 내리셔서 경비들이 불을 못 켜요. 대신 더 몰려오니까, 자리부터 옮기세요. | The breaker's down, so the lights stay off. More guards are coming, though. Get out of there. |
+| 3번째 구역, 차단기를 내린 다음 | 남은 경비가 차단기를 살피러 온다 | 경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘십시오. 조준은 제가 하겠습니다. | A guard's coming to check the breaker. Let it pass, then shoot from behind. I'll aim. |
+| 3번째 구역, 차단기를 내린 다음 | 남은 경비가 차단기를 살피러 온다, 높음 | 경비가 차단기를 보러 와요. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 할게요. | A guard's coming to check the breaker. Let it pass, then shoot from behind. I'll do the aiming. |
+| 3번째 구역, 문 앞의 셋이 처음 보일 때 | 셋이 요원을 모른다 | 문 앞에 선 셋은 안 움직입니다. 멀리서 한 발 쏘면 나와 볼 겁니다. | The three at the door won't move. Fire one shot from far away and they should come and look. |
+| 3번째 구역, 문 앞의 셋이 처음 보일 때 | 셋이 요원을 모른다, 높음 | 문 앞에 선 셋은 안 움직이네요. 멀리서 한 발 쏘면 나와 볼 거예요. | Those three at the door aren't moving. Fire one shot from far away and they should come and look. |
+| 3번째 구역, 들켜서 무전이 끝났을 때 | 차단기를 내려서 불이 켜지지 않는다 | 차단기를 내리셔서 경비들이 불을 못 켭니다. 대신 더 몰려옵니다. 자리부터 옮기십시오. | You threw the breaker, so they can't turn on the lights. They'll send more guards instead. Change position first. |
+| 3번째 구역, 들켜서 무전이 끝났을 때 | 차단기를 내려서 불이 켜지지 않는다, 높음 | 차단기를 내리셔서 경비들이 불을 못 켜요. 대신 더 몰려오니까, 자리부터 옮기세요. | You threw the breaker, so they can't turn on the lights. They're sending more guards instead, so change position first. |
 
 #### 실험 구역 (`route_testing_grounds`)
 
@@ -818,8 +822,8 @@
 | 걸어가다가, 1번째 구역 |  | 바닥에 그림자가 지면 거기로 잔해가 떨어집니다. 비키십시오. | A shadow on the ground means debris is about to land there. Move. |
 | 접속함이 화면에 들어온 뒤 |  | 저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오. | That turret runs on a cable. Shoot the junction box under it. |
 | 접속함이 화면에 들어온 뒤 | 높음 | 저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오. | That turret runs on a cable. Shoot the junction box under it. |
-| 첫 방에서 포탑을 이어받은 직후 |  | 방패병은 제가 뒤에서 쏘겠습니다. | I'll use the turret to shoot the shield guards in the back. |
-| 첫 방에서 포탑을 이어받은 직후 | 높음 | 방패병은 제가 뒤에서 쏠게요. | I'll hit the shield guards from behind with the turret. |
+| 첫 방에서 포탑을 이어받은 직후 |  | 방패병은 제가 뒤에서 쏘겠습니다. | I'll shoot the shield guard from behind. |
+| 첫 방에서 포탑을 이어받은 직후 | 높음 | 방패병은 제가 뒤에서 쏠게요. | I'll get the shield guard from behind. |
 
 #### 배수 펌프장 (`route_pump_station`)
 
@@ -849,15 +853,15 @@
 | 들어간 직후 | 높음 | 안테나가 지금도 신호를 보내고 있어요. 우리 위치도 저걸로 나갔겠죠. | That antenna's still sending. That must be how they knew where we were. |
 | 걸어가다가, 1번째 구역 |  | 안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 눈을 믿으십시오. | Each time the antenna sends a signal, my markers blur. When they do, trust your eyes. |
 | 걸어가다가, 3번째 구역 |  | 앞에 차단기가 있습니다. 내리면 신호도 멎고 문도 열립니다. | There's a breaker ahead. Throw it and the signal stops and the door opens. |
-| 2번째 구역에 들어간 직후 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll outline the path and the guards, and handle your aim. |
-| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때 | 앞에 방해 장치가 있습니다. 가까이 가면 저하고 연결이 끊깁니다. 그것부터 부수십시오. | Jammer up ahead. Get close and we lose the link. Break it first. |
-| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때, 높음 | 앞에 방해 장치가 있어요. 가까이 가면 저하고 연결이 끊기니까, 그것부터 부수세요. | There's a jammer up ahead. Get close and you'll lose me. Break it first. |
-| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다 | 저 장치 옆은 저도 안 보입니다. 부수면 보입니다. | I can't see the guards around that jammer either. Break it and I can. |
-| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다, 높음 | 저 장치 옆은 저도 안 보이네요. 부수면 보여요. | I can't see the guards around that thing either. Break it and I can. |
-| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다 | 다시 연결됐습니다. 지금 쏘시면 한 번에 경비 셋까지 맞힐 수 있습니다. | Link's back. One shot right now will take up to three guards. |
-| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다, 높음 | 다시 연결됐네요. 지금 쏘시면 한 번에 경비 셋까지 맞힐 수 있어요. | We're linked again. Shoot now and you'll hit up to three guards at once. |
+| 2번째 구역에 들어간 직후 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll draw you the way and the guards in outline. I'll aim, too. You just shoot. |
+| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때 | 앞에 방해 장치가 있습니다. 가까이 가면 저하고 연결이 끊깁니다. 그것부터 부수십시오. | There's a jammer ahead. Get close and you'll lose me. Break that first. |
+| 2번째 구역, 장치에 다가갔을 때 | 어두운 방의 방해 장치를 처음 만났을 때, 높음 | 앞에 방해 장치가 있어요. 가까이 가면 저하고 연결이 끊기니까, 그것부터 부수세요. | There's a jammer ahead. Get close and you'll lose me, so break that first. |
+| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다 | 저 장치 옆은 저도 안 보입니다. 부수면 보입니다. | I can't see near that device either. Break it and I can. |
+| 2번째 구역, 둘째 장치부터 다가갔을 때 | 정찰을 미리 해 두지 않았다, 높음 | 저 장치 옆은 저도 안 보이네요. 부수면 보여요. | I can't see near that device either. Break it and I can. |
+| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다 | 다시 연결됐습니다. 지금 쏘시면 한 번에 경비 셋까지 맞힐 수 있습니다. | We're connected again. Shoot now and one shot can hit up to three guards. |
+| 2번째 구역, 장치를 부순 직후 | 바짝 붙어서 소리 없이 부쉈다, 높음 | 다시 연결됐네요. 지금 쏘시면 한 번에 경비 셋까지 맞힐 수 있어요. | We're connected again. Shoot now and one shot can hit up to three guards. |
 | 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다 | 다시 연결됐습니다. 이제 보입니다. | Link's back. I can see again. |
-| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다, 높음 | 다시 연결됐어요. 이제 보이네요. | We're linked again. I can see. |
+| 2번째 구역, 장치를 부순 직후 | 멀리서 쏘아 부쉈다, 높음 | 다시 연결됐어요. 이제 보이네요. | We're connected again. I can see now. |
 
 #### 물류 창고 (`route_warehouse`)
 
@@ -902,15 +906,15 @@
 | 들어간 직후 | 높음 | 저 화면들, 우리가 지나온 데예요. 누가 계속 보고 있었네요. | Those screens, that's everywhere we've been. Someone's been watching us all along. |
 | 걸어가다가, 2번째 구역 |  | 붉게 지직거리는 경비는 조심하십시오. 겉모습하고 다른 적일 수 있습니다. | Be careful of guards that flicker red. They may not be what they look like. |
 | 걸어가다가, 3번째 구역 |  | 노란 선 안에 있는 경비만 잡으면 문이 열립니다. | Take out just the guards inside the yellow line and the door opens. |
-| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll outline the path and the guards, and handle your aim. |
-| 1번째 구역, 빈 윤곽을 쏜 직후 | 찢긴 선이 진짜 경비에게 돌아간다 | 방금 그 윤곽, 제가 그린 게 아닙니다. 속이 빈 건 가짜입니다. | I didn't draw the outline that just tore. The empty ones are fakes somebody made. |
-| 1번째 구역, 빈 윤곽을 쏜 직후 | 찢긴 선이 진짜 경비에게 돌아간다, 높음 | 방금 그 윤곽, 제가 그린 게 아니에요. 속이 비었으면 가짜고요. | The outline that just tore wasn't mine. Somebody made those empty ones. They're fakes. |
-| 1번째 구역, 되찾은 경비가 앞에 보일 때 |  | 저 경비, 이제 제대로 보입니다. 앞에서 쏴도 한 발입니다. | I've recovered that guard's outline. One shot drops it now, even from the front. |
-| 1번째 구역, 되찾은 경비가 앞에 보일 때 | 높음 | 저 경비, 이제 제대로 보이네요. 앞에서 쏴도 한 발이에요. | I got that guard's outline back. One shot will drop it now, even from the front. |
-| 1번째 구역, 셋째 만남 | 빈 윤곽 셋이 나란히 보인다 | 저 빈 윤곽을 쏘면 숨어 있던 경비들이 뛰어옵니다. 오는 대로 쏘십시오. | Shoot that empty outline and the hidden guards will come running. Shoot them as they arrive. |
-| 1번째 구역, 셋째 만남 | 빈 윤곽 셋이 나란히 보인다, 높음 | 저 빈 윤곽을 쏘면 숨어 있던 경비들이 뛰어와요. 오는 대로 쏘세요. | Shoot that empty outline and the ones in hiding will come running. Get them as they come. |
-| 1번째 구역 | 켜진 감시 화면에 VEIL의 조준선이 닿았다 | 저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다. | Shoot that screen and it goes dark. But they'll hear it break. |
-| 1번째 구역 | 켜진 감시 화면에 VEIL의 조준선이 닿았다, 높음 | 저 화면을 쏘면 어두워져요. 대신 깨지는 소리가 크고요. | Shoot that screen and it'll go dark. They'll hear it break, though. |
+| 들어간 직후에 이어서 | 어두운 방에 처음 들어왔을 때 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll draw you the way and the guards in outline. I'll aim, too. You just shoot. |
+| 1번째 구역, 빈 윤곽을 쏜 직후 | 찢긴 선이 진짜 경비에게 돌아간다 | 방금 그 윤곽, 제가 그린 게 아닙니다. 속이 빈 건 가짜입니다. | That outline just now wasn't mine. The hollow ones are fake. |
+| 1번째 구역, 빈 윤곽을 쏜 직후 | 찢긴 선이 진짜 경비에게 돌아간다, 높음 | 방금 그 윤곽, 제가 그린 게 아니에요. 속이 비었으면 가짜고요. | That outline just now wasn't mine. If it's hollow, it's a fake. |
+| 1번째 구역, 되찾은 경비가 앞에 보일 때 |  | 저 경비, 이제 제대로 보입니다. 앞에서 쏴도 한 발입니다. | I can see that guard properly now. One shot from the front will do. |
+| 1번째 구역, 되찾은 경비가 앞에 보일 때 | 높음 | 저 경비, 이제 제대로 보이네요. 앞에서 쏴도 한 발이에요. | I can see that guard properly now. One shot from the front will do it. |
+| 1번째 구역, 셋째 만남 | 빈 윤곽 셋이 나란히 보인다 | 저 빈 윤곽을 쏘면 숨어 있던 경비들이 뛰어옵니다. 오는 대로 쏘십시오. | Shoot that hollow outline and the guards hiding nearby will run at you. Shoot them as they come. |
+| 1번째 구역, 셋째 만남 | 빈 윤곽 셋이 나란히 보인다, 높음 | 저 빈 윤곽을 쏘면 숨어 있던 경비들이 뛰어와요. 오는 대로 쏘세요. | Shoot that hollow outline and the guards hiding nearby come running. Shoot them as they come. |
+| 1번째 구역 | 켜진 감시 화면에 VEIL의 조준선이 닿았다 | 저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다. | Shoot that screen and it goes dark. The breaking glass is loud. |
+| 1번째 구역 | 켜진 감시 화면에 VEIL의 조준선이 닿았다, 높음 | 저 화면을 쏘면 어두워져요. 대신 깨지는 소리가 크고요. | Shoot that screen and it goes dark. The breaking glass is loud, though. |
 
 #### 응축기 구역 (`route_condenser`)
 
@@ -1072,43 +1076,43 @@
 
 | 자리 | 조건 | KO | EN |
 |---|---|---|---|
-| 첫 방 ① |  | 처음이니까 쉬운 쪽으로 가시죠. | We're just getting started, so I'd recommend the easier route. |
+| 첫 방 ① |  | 처음이니까 쉬운 쪽으로 가시죠. | It's your first one, so let's take the easy way. |
 | 첫 방 ② |  | 이쪽이 제일 덜 위험합니다. | This one's the least dangerous. |
 | 첫 방 ③ |  | 몸 풀기에는 이쪽이 낫습니다. | This one's better for a warm-up. |
-| 많이 맞고 있을 때 ① |  | 방금 많이 맞으셨습니다. 이쪽이 그나마 낫습니다. | You took a lot of hits back there. This one's a little less dangerous, at least. |
-| 많이 맞고 있을 때 ② |  | 지금은 무리할 때가 아닙니다. 쉬운 쪽입니다. | This isn't the time to push it. I picked the lower-risk route. |
-| 많이 맞고 있을 때 ③ |  | 한 번 쉬어 가시죠. 이쪽이 편합니다. | Call this one a breather. It's the safer route. |
-| 체력이 깎였을 때 ① |  | 다치셨습니다. 이쪽에서 한 칸 채우고 가시죠. | You're hurt. Get through this one and you'll have a heart back. |
-| 체력이 깎였을 때 ② |  | 그 체력으로 다음은 힘듭니다. 채울 수 있을 때 채우십시오. | With the health you've got, I'm worried about what's next. Take the route that patches you up. |
-| 체력이 깎였을 때 ③ |  | 여기를 지나면 체력이 한 칸 찹니다. | Go this way and you'll get one heart back. |
-| 잘하고 있을 때 ① |  | 요원이면 지나갈 만합니다. 얻는 것도 많습니다. | You're doing well enough to take a rough one. There's more to gain here, too. |
+| 많이 맞고 있을 때 ① |  | 방금 많이 맞으셨습니다. 이쪽이 그나마 낫습니다. | You took a lot of hits back there. This one's a little better. |
+| 많이 맞고 있을 때 ② |  | 지금은 무리할 때가 아닙니다. 쉬운 쪽입니다. | This isn't the time to push it. Take the easy one. |
+| 많이 맞고 있을 때 ③ |  | 한 번 쉬어 가시죠. 이쪽이 편합니다. | Let's catch our breath. This one's easier. |
+| 체력이 깎였을 때 ① |  | 다치셨습니다. 이쪽에서 한 칸 채우고 가시죠. | You're hurt. Go this way and get a heart back. |
+| 체력이 깎였을 때 ② |  | 그 체력으로 다음은 힘듭니다. 채울 수 있을 때 채우십시오. | The next one's hard with that health. Fill up while you can. |
+| 체력이 깎였을 때 ③ |  | 여기를 지나면 체력이 한 칸 찹니다. | Get through here and you get one heart back. |
+| 잘하고 있을 때 ① |  | 요원이면 지나갈 만합니다. 얻는 것도 많습니다. | You can handle this one. There's a lot to gain, too. |
 | 잘하고 있을 때 ② |  | 쉬운 길은 이제 심심하실 겁니다. 이쪽이 경험치를 더 줍니다. | The easy ones must be getting dull. This one pays more XP. |
-| 잘하고 있을 때 ③ |  | 위험한 대신 많이 줍니다. 지금이면 해 볼 만합니다. | It's dangerous, and it pays like it. Right now I think you can handle it. |
-| 보통 ① |  | 중간쯤 됩니다. 쉽지도 어렵지도 않습니다. | I'd recommend this one. The risk's about average. |
+| 잘하고 있을 때 ③ |  | 위험한 대신 많이 줍니다. 지금이면 해 볼 만합니다. | It's dangerous, but it pays. Right now I think you can do it. |
+| 보통 ① |  | 중간쯤 됩니다. 쉽지도 어렵지도 않습니다. | It's about average. Not easy, not hard. |
 | 보통 ② |  | 무난하게 가려면 이쪽입니다. | This route is a solid choice. |
-| 보통 ③ |  | 저라면 이쪽입니다. | If it were me, I'd go this way. |
-| 위험으로 권할 수 없을 때, 경험치 방 ① |  | 이쪽은 경험치를 줍니다. 미리 받아 두면 나중에 편합니다. | The reward here is XP. Level up early and things get easier later. |
-| 위험으로 권할 수 없을 때, 경험치 방 ② |  | 갈수록 경비가 세집니다. 챙길 수 있을 때 챙기십시오. | The enemies only get tougher from here. Go where you can earn XP. |
-| 위험으로 권할 수 없을 때, 경험치 방 ③ |  | 저라면 이쪽입니다. | If it were me, I'd go this way. |
-| 위험으로 권할 수 없을 때, 정찰 방 |  | 여기를 정찰해 두면 다음 방의 숨은 보급품까지 보입니다. | Scout this one, and next time I can mark the hidden supplies too. |
-| 위험으로 권할 수 없을 때, 회복 방 |  | 여기는 나올 때 체력이 한 칸 찹니다. | Even if you get hurt in here, you'll have a heart back on the way out. |
-| 많이 맞고 있을 때 ① | 높음 | 방금 많이 맞으셨잖아요. 이쪽이 그나마 나아요. | You got hit a lot back there. This one's at least a little kinder. |
-| 많이 맞고 있을 때 ② | 높음 | 지금은 무리할 때가 아니에요. 쉬운 쪽으로 가요. | Not the time to push it. I picked you a safer one. |
-| 많이 맞고 있을 때 ③ | 높음 | 한 번 쉬어 가요. 이쪽이 편하거든요. | Let's call this one a breather. It's the safer route. |
-| 체력이 깎였을 때 ① | 높음 | 다치셨잖아요. 이쪽에서 한 칸 채우고 가요. | You're hurt. Get through here and you'll have a heart back. |
-| 체력이 깎였을 때 ② | 높음 | 그 체력으로 다음은 힘들어요. 채울 수 있을 때 채우세요. | I don't like your odds with health that low. Let's take the one that patches you up. |
-| 체력이 깎였을 때 ③ | 높음 | 여기를 지나면 체력이 한 칸 차요. | Go this way and you'll get a heart back. |
-| 잘하고 있을 때 ① | 높음 | 요원이면 지나갈 만해요. 얻는 것도 많고요. | You're good enough for a rough one. There's more to gain here, too. |
+| 보통 ③ |  | 저라면 이쪽입니다. | I'd go this way. |
+| 위험으로 권할 수 없을 때, 경험치 방 ① |  | 이쪽은 경험치를 줍니다. 미리 받아 두면 나중에 편합니다. | This one gives XP. Get it now and later gets easier. |
+| 위험으로 권할 수 없을 때, 경험치 방 ② |  | 갈수록 경비가 세집니다. 챙길 수 있을 때 챙기십시오. | The guards get tougher from here. Stock up while you can. |
+| 위험으로 권할 수 없을 때, 경험치 방 ③ |  | 저라면 이쪽입니다. | I'd go this way. |
+| 위험으로 권할 수 없을 때, 정찰 방 |  | 여기를 정찰해 두면 다음 방의 숨은 보급품까지 보입니다. | Scout this place and I can see the hidden supplies in the next one too. |
+| 위험으로 권할 수 없을 때, 회복 방 |  | 여기는 나올 때 체력이 한 칸 찹니다. | You get one heart back on the way out of here. |
+| 많이 맞고 있을 때 ① | 높음 | 방금 많이 맞으셨잖아요. 이쪽이 그나마 나아요. | You took a lot of hits back there. This one's a bit kinder. |
+| 많이 맞고 있을 때 ② | 높음 | 지금은 무리할 때가 아니에요. 쉬운 쪽으로 가요. | Now's not the time to push it. Let's take the easy one. |
+| 많이 맞고 있을 때 ③ | 높음 | 한 번 쉬어 가요. 이쪽이 편하거든요. | Let's take a breather. This one's easier. |
+| 체력이 깎였을 때 ① | 높음 | 다치셨잖아요. 이쪽에서 한 칸 채우고 가요. | You're hurt. Let's go this way and get you a heart back. |
+| 체력이 깎였을 때 ② | 높음 | 그 체력으로 다음은 힘들어요. 채울 수 있을 때 채우세요. | The next one's going to be hard with that health. Fill up while you can. |
+| 체력이 깎였을 때 ③ | 높음 | 여기를 지나면 체력이 한 칸 차요. | Get through here and you'll get a heart back. |
+| 잘하고 있을 때 ① | 높음 | 요원이면 지나갈 만해요. 얻는 것도 많고요. | You can handle this one. There's plenty to gain, too. |
 | 잘하고 있을 때 ② | 높음 | 쉬운 길은 이제 심심하실걸요. 이쪽이 경험치를 더 줘요. | You'd be bored on the easy one. This pays more XP. |
-| 잘하고 있을 때 ③ | 높음 | 위험한 대신 많이 줘요. 지금이면 해 볼 만하죠. | Dangerous, and it pays like it. I think you can take it right now. |
-| 보통 ① | 높음 | 중간쯤 돼요. 쉽지도 어렵지도 않고요. | I'd go with this one. Not too risky, not too easy. |
+| 잘하고 있을 때 ③ | 높음 | 위험한 대신 많이 줘요. 지금이면 해 볼 만하죠. | It's risky, but it pays. I'd say we're up for it. |
+| 보통 ① | 높음 | 중간쯤 돼요. 쉽지도 어렵지도 않고요. | About average. Not easy, not hard either. |
 | 보통 ② | 높음 | 무난하게 가려면 이쪽이에요. | You can't go wrong with this one. |
-| 보통 ③ | 높음 | 저라면 이쪽이요. | If it were me, I'd start with this one. |
-| 위험으로 권할 수 없을 때, 경험치 방 ① | 높음 | 이쪽은 경험치를 줘요. 미리 받아 두면 나중에 편하죠. | The reward here's XP. Level up early and things get easier later. |
-| 위험으로 권할 수 없을 때, 경험치 방 ② | 높음 | 갈수록 경비가 세져요. 챙길 수 있을 때 챙기세요. | The enemies keep getting tougher. Go for the one where you can earn XP. |
-| 위험으로 권할 수 없을 때, 경험치 방 ③ | 높음 | 저라면 이쪽이요. | If it were me, I'd start with this one. |
-| 위험으로 권할 수 없을 때, 정찰 방 | 높음 | 여기를 정찰해 두면 다음 방의 숨은 보급품까지 보여요. | Scout this one and I can mark the hidden supplies next time, too. |
-| 위험으로 권할 수 없을 때, 회복 방 | 높음 | 여기는 나올 때 체력이 한 칸 차요. | Get hurt in here and you'll still pick up a heart on the way out. |
+| 보통 ③ | 높음 | 저라면 이쪽이요. | If it were me, this one. |
+| 위험으로 권할 수 없을 때, 경험치 방 ① | 높음 | 이쪽은 경험치를 줘요. 미리 받아 두면 나중에 편하죠. | This one gives XP. Get it now and later gets easier. |
+| 위험으로 권할 수 없을 때, 경험치 방 ② | 높음 | 갈수록 경비가 세져요. 챙길 수 있을 때 챙기세요. | The guards keep getting tougher. Stock up while you can. |
+| 위험으로 권할 수 없을 때, 경험치 방 ③ | 높음 | 저라면 이쪽이요. | If it were me, this one. |
+| 위험으로 권할 수 없을 때, 정찰 방 | 높음 | 여기를 정찰해 두면 다음 방의 숨은 보급품까지 보여요. | Scout this one and I'll be able to see the hidden supplies in the next. |
+| 위험으로 권할 수 없을 때, 회복 방 | 높음 | 여기는 나올 때 체력이 한 칸 차요. | You'll get a heart back on the way out of here. |
 
 ## 7. 지도 화면의 고정 문구
 

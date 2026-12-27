@@ -505,7 +505,7 @@
 | 칸 이름 | 이어하기 | Continue |
 | 이어하기 칸의 값 | 있음 | Available |
 | 이어하기 칸의 값 | 없음 | None |
-| 설명 | 완주 횟수와 결말, 이어하기 기록을 모두 지웁니다. 조작법과 화면, 소리, 접근성 설정은 그대로 둡니다. |  |
+| 설명 | 완주 횟수와 결말, 이어하기 기록을 모두 지웁니다. 조작법과 화면, 소리, 접근성 설정은 그대로 둡니다. | This erases your completed runs, your endings and your saved game. Controls, display, sound and accessibility settings stay as they are. |
 | 단추 | 진행 기록 지우기 | Erase Save Data |
 | 한 번 누른 뒤의 단추 | 정말 지울까요? 한 번 더 누르면 지워집니다. | Are you sure? Press again to erase. |
 | 붉은 글 | 지운 기록은 되살릴 수 없습니다. 지운 뒤에는 메인 메뉴로 돌아갑니다. | This can't be undone. You'll go back to the main menu. |
@@ -575,7 +575,7 @@
 | 이름 앞의 라벨 | 사망 원인 | Killed by |
 | 반응로 제어실의 코어가 부서졌을 때, 라벨 없이 | 지키던 코어가 부서짐 | The core was destroyed |
 | 바닥의 가시 | 가시 | Spikes |
-| VEIL 이 건드리지 못하는 포탑 | 자동 포탑 |  |
+| VEIL 이 건드리지 못하는 포탑 | 자동 포탑 | Automatic turret |
 | 바닥에 붙은 불 | 불길 | Fire |
 | 천장이 부서져 떨어지는 조각 | 떨어지는 잔해 | Falling debris |
 | 붕괴 갱도의 바위 | 떨어지는 바위 | Falling rock |
@@ -601,39 +601,39 @@
 
 | 사망 원인 | KO | EN |
 |---|---|---|
-| 정찰병 | 가까이 붙으면 들이받습니다. 붉게 깜빡일 때 뛰어넘으십시오. |  |
-| 저격수 | 조준선이 하얘지면 더는 안 따라옵니다. 그때 비키십시오. |  |
-| 드론 | 달리는 쪽 앞에다 폭탄을 떨어뜨립니다. 떨어지는 게 보이면 돌아서십시오. |  |
-| 자폭병 | 자폭병은 총에 맞고도 몇 걸음 더 옵니다. 멀리 있을 때 쏘고 물러서십시오. |  |
-| 방패병 | 방패를 뒤로 빼면 곧 밀칩니다. 그때 뛰어넘으면 등이 보입니다. |  |
-| 유탄병 | 유탄은 엄폐물을 넘어옵니다. 숨지 말고 붙으십시오. |  |
-| 포탑 | 포탑 밑에 접속함이 있습니다. 세 발이면 끊기고, 그다음부터는 제가 씁니다. |  |
-| 자동 포탑 | 저건 케이블이 없어서 저도 못 건드립니다. 쏘고 쉴 때 지나가십시오. |  |
-| 전기 | 양쪽에서 불꽃이 튀면 곧 전기가 흐릅니다. 그때 뛰어오르십시오. |  |
-| 증기 | 구멍이 주황색으로 달아오르면 곧 뿜습니다. 그 위만 피하십시오. |  |
-| 화물 추 | 밑에 들어가면 떨어집니다. 덜컹하면 바로 빠져나오십시오. |  |
-| 열차 | 열차는 소리가 먼저 옵니다. 들리면 높은 데로 올라가십시오. |  |
-| 노란 들보 | 들보는 지붕 바로 위를 지나갑니다. 숙이지 말고 뛰십시오. |  |
-| 구덩이에 떨어짐 | 끝까지 가서 뛰십시오. 일찍 뛰면 못 건넙니다. |  |
-| 떨어지는 바위 | 떨어질 자리가 먼저 보입니다. 거기만 비우십시오. |  |
-| 떨어지는 잔해 | 떨어질 자리에 먼저 그림자가 집니다. 바닥을 보십시오. |  |
-| 가시 | 가시는 저도 못 치웁니다. 대시로 지나가십시오. |  |
-| 배관의 뜨거운 물 | 천장에 방울이 맺히면 곧 떨어집니다. 그 밑만 비키면 됩니다. |  |
-| 방류구의 물줄기 | 방류구가 덜컹거리면 곧 뿜습니다. 발판으로 올라가십시오. |  |
-| 차오른 물 | 낮은 발판부터 물에 잠깁니다. 차오르기 시작하면 바로 올라가십시오. |  |
-| 붕괴에 휩쓸림 | 멈추면 따라잡힙니다. 뒤는 제가 볼 테니 뛰기만 하십시오. |  |
-| 스캔 빔 | 빔이 오면 파란 띠가 있는 칸에 서십시오. 거기는 안 비칩니다. |  |
-| 보스와 부딪힘 | 그 기계에 부딪치기만 해도 다치십니다. 붉은 선이 뜨면 위나 아래로 피하십시오. |  |
-| 보스의 내리찍기 | 바닥에 붉은 표시가 뜨면 기계가 거기를 내리찍습니다. 찍고 나면 잠깐 박혀 있으니 그때 쏘십시오. |  |
-| 보스의 미사일 | 그 기계는 돌진하고 돌아설 때마다 미사일을 쏩니다. 피했다고 멈춰 서지 마십시오. |  |
-| 보스의 폭탄 | 그 기계는 요원 머리 위까지 와서 폭탄을 떨어뜨립니다. 멈추지 말고 계속 움직이십시오. |  |
-| 보스의 자폭 | 그 기계가 터질 때는 바닥 쪽이 위험합니다. 붉은 선이 뜨면 그 위로 올라가십시오. |  |
-| 불길 | 불은 금방 꺼집니다. 꺼진 다음에 지나가십시오. |  |
-| 보스의 팔 | 머리 위에서 멈추면 떨어집니다. 그 순간에 비키십시오. |  |
-| 보스의 머리 | 케이블이 팽팽해지면 머리가 그 줄을 타고 옵니다. 그때 옆으로 빠지십시오. |  |
-| 보스의 총알 | 눈에서 나오는 빛에 오래 걸리면 쏩니다. 빛부터 벗어나십시오. |  |
-| 달아오른 케이블 | 흐린 선이 먼저 뜨면 곧 그 자리가 달아오릅니다. 그 전에 비키십시오. |  |
-| 코어 | 적은 요원보다 코어를 먼저 노립니다. 코어에 붙은 적부터 잡으십시오. |  |
+| 정찰병 | 가까이 붙으면 들이받습니다. 붉게 깜빡일 때 뛰어넘으십시오. | Get close and it rams you. When it flashes red, jump over it. |
+| 저격수 | 조준선이 하얘지면 더는 안 따라옵니다. 그때 비키십시오. | When the aiming line turns white, it stops following you. Move then. |
+| 드론 | 달리는 쪽 앞에다 폭탄을 떨어뜨립니다. 떨어지는 게 보이면 돌아서십시오. | It drops bombs ahead of where you're running. When you see one fall, turn around. |
+| 자폭병 | 자폭병은 총에 맞고도 몇 걸음 더 옵니다. 멀리 있을 때 쏘고 물러서십시오. | A bomber takes a few more steps after you shoot it. Shoot from far away, then back up. |
+| 방패병 | 방패를 뒤로 빼면 곧 밀칩니다. 그때 뛰어넘으면 등이 보입니다. | When the shield pulls back, a shove is coming. Jump over it then and you'll see its back. |
+| 유탄병 | 유탄은 엄폐물을 넘어옵니다. 숨지 말고 붙으십시오. | Grenades come over cover. Don't hide. Get in close. |
+| 포탑 | 포탑 밑에 접속함이 있습니다. 세 발이면 끊기고, 그다음부터는 제가 씁니다. | There's a junction box under the turret. Three shots cut it, and from then on I use it. |
+| 자동 포탑 | 저건 케이블이 없어서 저도 못 건드립니다. 쏘고 쉴 때 지나가십시오. | That one has no cable, so I can't touch it either. Go past when it stops firing. |
+| 전기 | 양쪽에서 불꽃이 튀면 곧 전기가 흐릅니다. 그때 뛰어오르십시오. | When it sparks at both ends, the current comes next. Jump then. |
+| 증기 | 구멍이 주황색으로 달아오르면 곧 뿜습니다. 그 위만 피하십시오. | When a vent glows orange, it's about to blow. Just stay off the top of it. |
+| 화물 추 | 밑에 들어가면 떨어집니다. 덜컹하면 바로 빠져나오십시오. | Walk under it and it drops. When it clunks, get out right away. |
+| 열차 | 열차는 소리가 먼저 옵니다. 들리면 높은 데로 올라가십시오. | You hear a train before you see it. When you do, get up high. |
+| 노란 들보 | 들보는 지붕 바로 위를 지나갑니다. 숙이지 말고 뛰십시오. | The beams pass right over the roof. Don't duck. Jump. |
+| 구덩이에 떨어짐 | 끝까지 가서 뛰십시오. 일찍 뛰면 못 건넙니다. | Go right to the edge, then jump. Jump early and you won't make it. |
+| 떨어지는 바위 | 떨어질 자리가 먼저 보입니다. 거기만 비우십시오. | You can see where it'll land before it falls. Just don't be there. |
+| 떨어지는 잔해 | 떨어질 자리에 먼저 그림자가 집니다. 바닥을 보십시오. | The shadow shows where it'll land. Watch the floor. |
+| 가시 | 가시는 저도 못 치웁니다. 대시로 지나가십시오. | I can't clear spikes for you. Dash through them. |
+| 배관의 뜨거운 물 | 천장에 방울이 맺히면 곧 떨어집니다. 그 밑만 비키면 됩니다. | When a drop forms on the ceiling, it's about to fall. Just don't be under it. |
+| 방류구의 물줄기 | 방류구가 덜컹거리면 곧 뿜습니다. 발판으로 올라가십시오. | When an outlet rattles, it's about to blow. Get up on a platform. |
+| 차오른 물 | 낮은 발판부터 물에 잠깁니다. 차오르기 시작하면 바로 올라가십시오. | The low platforms go under first. When the water starts rising, climb right away. |
+| 붕괴에 휩쓸림 | 멈추면 따라잡힙니다. 뒤는 제가 볼 테니 뛰기만 하십시오. | If you stop, it catches you. I'll watch behind you. Just run. |
+| 스캔 빔 | 빔이 오면 파란 띠가 있는 칸에 서십시오. 거기는 안 비칩니다. | When the beam comes, stand in an alcove with a blue stripe. It doesn't reach in there. |
+| 보스와 부딪힘 | 그 기계에 부딪치기만 해도 다치십니다. 붉은 선이 뜨면 위나 아래로 피하십시오. | Just bumping into that machine hurts. When a red line shows, get above it or below it. |
+| 보스의 내리찍기 | 바닥에 붉은 표시가 뜨면 기계가 거기를 내리찍습니다. 찍고 나면 잠깐 박혀 있으니 그때 쏘십시오. | A red mark on the floor is where the machine will slam down. After that it's stuck for a moment. Shoot it then. |
+| 보스의 미사일 | 그 기계는 돌진하고 돌아설 때마다 미사일을 쏩니다. 피했다고 멈춰 서지 마십시오. | That machine fires missiles every time it charges and turns around. Don't stand still just because you dodged. |
+| 보스의 폭탄 | 그 기계는 요원 머리 위까지 와서 폭탄을 떨어뜨립니다. 멈추지 말고 계속 움직이십시오. | That machine comes right over your head and drops bombs. Don't stop. Keep moving. |
+| 보스의 자폭 | 그 기계가 터질 때는 바닥 쪽이 위험합니다. 붉은 선이 뜨면 그 위로 올라가십시오. | When that machine explodes, the floor is the dangerous part. When the red line shows, get above it. |
+| 불길 | 불은 금방 꺼집니다. 꺼진 다음에 지나가십시오. | The fire burns out fast. Wait till it's gone, then go through. |
+| 보스의 팔 | 머리 위에서 멈추면 떨어집니다. 그 순간에 비키십시오. | When it stops over your head, it drops. Move right then. |
+| 보스의 머리 | 케이블이 팽팽해지면 머리가 그 줄을 타고 옵니다. 그때 옆으로 빠지십시오. | When the cable goes tight, the head comes down along it. Step aside then. |
+| 보스의 총알 | 눈에서 나오는 빛에 오래 걸리면 쏩니다. 빛부터 벗어나십시오. | If the light from its eye stays on you, it shoots. Get out of the light first. |
+| 달아오른 케이블 | 흐린 선이 먼저 뜨면 곧 그 자리가 달아오릅니다. 그 전에 비키십시오. | A faint line shows first, then that spot heats up. Move before it does. |
+| 코어 | 적은 요원보다 코어를 먼저 노립니다. 코어에 붙은 적부터 잡으십시오. | They go for the core before they go for you. Take the ones at the core first. |
 
 ### 5.4 쓰러진 뒤 VEIL 의 말 (`VeilDialogue.gd` `DEATH_BY_BAND`)
 
@@ -642,24 +642,24 @@
 
 | 신뢰 | 상황 | KO | EN |
 |---|---|---|---|
-| 낮음 | 처음 쓰러졌을 때 | 신호 돌아왔습니다. 움직일 수 있으면 가시죠. | I lost your signal for a moment. If you can move, we go again. |
-| 낮음 | 처음 쓰러졌을 때 | 처음 쓰러지셨습니다. 횟수는 제가 세어 두겠습니다. | First time down. I've marked where it went wrong. Go again. |
-| 낮음 | 추천을 따랐을 때 | 제가 권한 길이었습니다. 제 잘못입니다. | I led you in there. I got it wrong. Go again. |
-| 낮음 | 추천을 따랐을 때 | 제 말대로 가셨는데 이렇게 됐습니다. 다시 보겠습니다. | You went down following my directions. I'm going back over what I missed. |
-| 낮음 | 추천을 따르지 않았을 때 | 여기까지는 잘 오셨습니다. 이다음만 다르게 해 보십시오. | It worked up to this point. Change your approach from here on. |
-| 낮음 | 추천을 따르지 않았을 때 | 어디서 막혔는지 적어 뒀습니다. 다시 가십시오. | I've logged where you stopped. Go again when you're ready. |
-| 중간 | 처음 쓰러졌을 때 | 신호가 잠깐 끊겼습니다. 금방 돌아와서 다행이네요. | I lost your signal for a few seconds. They were long ones. Let's go again. |
-| 중간 | 처음 쓰러졌을 때 | 저도 여기는 처음이라 놓쳤네요. 다시 보겠습니다. | This sector's new to me too, and I missed something. I'll watch closer this time. |
-| 중간 | 추천을 따랐을 때 | 제 말대로 하셨는데 이렇게 됐네요. 죄송합니다. | You did what I said and this is what you got. I'm sorry. I'll think it through this time. |
+| 낮음 | 처음 쓰러졌을 때 | 신호 돌아왔습니다. 움직일 수 있으면 가시죠. | Your signal's back. If you can move, let's go. |
+| 낮음 | 처음 쓰러졌을 때 | 처음 쓰러지셨습니다. 횟수는 제가 세어 두겠습니다. | That's the first time you've gone down. I'll keep count. |
+| 낮음 | 추천을 따랐을 때 | 제가 권한 길이었습니다. 제 잘못입니다. | That was the way I picked. This one's on me. |
+| 낮음 | 추천을 따랐을 때 | 제 말대로 가셨는데 이렇게 됐습니다. 다시 보겠습니다. | You went where I told you, and this happened. I'll look again. |
+| 낮음 | 추천을 따르지 않았을 때 | 여기까지는 잘 오셨습니다. 이다음만 다르게 해 보십시오. | You did fine up to there. Just try the next part differently. |
+| 낮음 | 추천을 따르지 않았을 때 | 어디서 막혔는지 적어 뒀습니다. 다시 가십시오. | I've noted where you got stuck. Go again. |
+| 중간 | 처음 쓰러졌을 때 | 신호가 잠깐 끊겼습니다. 금방 돌아와서 다행이네요. | I lost your signal for a moment. I'm glad it came back quickly. |
+| 중간 | 처음 쓰러졌을 때 | 저도 여기는 처음이라 놓쳤네요. 다시 보겠습니다. | It's my first time here too, and I missed it. I'll look again. |
+| 중간 | 추천을 따랐을 때 | 제 말대로 하셨는데 이렇게 됐네요. 죄송합니다. | You did what I said, and this happened. I'm sorry. |
 | 중간 | 추천을 따랐을 때 | 이번 건 제가 잘못 봤습니다. 변명은 안 하겠습니다. | I read that one wrong. No excuses. |
 | 중간 | 추천을 따르지 않았을 때 | 방금 건 저도 늦게 봤습니다. 둘 다 조금만 빨라지면 되겠네요. | I was late on that one too. We both just need to be a little faster. |
 | 중간 | 추천을 따르지 않았을 때 | 방금 그 움직임은 말릴까 하다가 말았습니다. 말릴 걸 그랬네요. | I almost told you not to try that. I should have. |
-| 높음 | 처음 쓰러졌을 때 | 처음 쓰러지셨네요. 여기까지 오신 게 어디예요. | First time down, all this way in. Your streak's broken. You aren't. That'll do. |
-| 높음 | 처음 쓰러졌을 때 | 신호 돌아왔네요. 저도 놀랐어요. 이런 건 한 번이면 됐죠. | Got your signal back. Once is plenty. Be more careful next time. |
-| 높음 | 추천을 따랐을 때 | 제 말 듣다가 이렇게 됐네요. 다음은 요원 감으로 가요. | That's what you get for listening to me. I read it wrong. Let's go with your gut next time. |
-| 높음 | 추천을 따랐을 때 | 이번 건 제 탓이에요. 원망은 가면서 하세요. | That one's on me. You're allowed to hold it against me. Just do it while moving. |
-| 높음 | 추천을 따르지 않았을 때 | 어디서 막히는지는 알았네요. 그 앞에서 한 번 숨 돌리고 가요. | Well, now we know how far that gets us. Take a breath before that spot next time. |
-| 높음 | 추천을 따르지 않았을 때 | 방법은 맞았어요. 반 박자 늦었을 뿐이죠. | Nothing wrong with how you did it. Just bad luck. Let's go again. |
+| 높음 | 처음 쓰러졌을 때 | 처음 쓰러지셨네요. 여기까지 오신 게 어디예요. | That's your first time going down. Getting this far is something. |
+| 높음 | 처음 쓰러졌을 때 | 신호 돌아왔네요. 저도 놀랐어요. 이런 건 한 번이면 됐죠. | Your signal's back. That scared me too. Once is enough. |
+| 높음 | 추천을 따랐을 때 | 제 말 듣다가 이렇게 됐네요. 다음은 요원 감으로 가요. | That's what listening to me got you. Next time, we go with your gut. |
+| 높음 | 추천을 따랐을 때 | 이번 건 제 탓이에요. 원망은 가면서 하세요. | That one's my fault. Blame me on the way. |
+| 높음 | 추천을 따르지 않았을 때 | 어디서 막히는지는 알았네요. 그 앞에서 한 번 숨 돌리고 가요. | At least we know where it goes wrong. Catch your breath before that part. |
+| 높음 | 추천을 따르지 않았을 때 | 방법은 맞았어요. 반 박자 늦었을 뿐이죠. | You had it right. You were just half a beat late. |
 
 ### 5.5 실력에 따라 달라지는 말 (`VeilDialogue.gd` `DEATH_STRUGGLE` `DEATH_SKILLED`)
 
@@ -667,18 +667,18 @@
 
 | 누구에게 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 자주 쓰러지는 사람 | 낮음 | 쏘는 건 나중입니다. 피하는 것부터 하십시오. | That's several times now. Dodge first, shoot second. |
-| 자주 쓰러지는 사람 | 낮음 | 원래 어려운 데입니다. 한 번 더 가시죠. | This stretch is hard for anyone. Go again. |
-| 자주 쓰러지는 사람 | 중간 | 저도 뾰족한 수가 없네요. 눈에 익히는 게 제일 빠르겠습니다. | I don't have a clever answer for this one either. We'll have to learn it a bit at a time. |
-| 자주 쓰러지는 사람 | 중간 | 급하게 갈수록 더 막히네요. 한 박자만 늦춰 보시죠. | The more you rush this part, the worse it seems to go. Try it a beat slower. |
+| 자주 쓰러지는 사람 | 낮음 | 쏘는 건 나중입니다. 피하는 것부터 하십시오. | Shooting comes later. Dodge first. |
+| 자주 쓰러지는 사람 | 낮음 | 원래 어려운 데입니다. 한 번 더 가시죠. | This is a hard spot. One more time. |
+| 자주 쓰러지는 사람 | 중간 | 저도 뾰족한 수가 없네요. 눈에 익히는 게 제일 빠르겠습니다. | I don't have a clever answer either. Learning it by eye is probably the quickest way. |
+| 자주 쓰러지는 사람 | 중간 | 급하게 갈수록 더 막히네요. 한 박자만 늦춰 보시죠. | The more you rush, the worse it gets. Try going a beat slower. |
 | 자주 쓰러지는 사람 | 높음 | 쉬었다 가셔도 돼요. 시설이 어디 가겠어요. | You can take a break. The facility isn't going anywhere. |
-| 자주 쓰러지는 사람 | 높음 | 제가 빨리 말했으면 피했을 것도 있었어요. 다음엔 더 빨리 말할게요. | Some of those hits you'd have dodged if I'd called them sooner. I'll be quicker. |
-| 좀처럼 안 쓰러지는 사람 | 낮음 | 드문 일이라 적어 두겠습니다. | That doesn't happen often. I'm making a note of it. Straight back in. |
-| 좀처럼 안 쓰러지는 사람 | 낮음 | 지금까지 하신 걸로 봐서는 이럴 분이 아닌데요. 다시 가시죠. | Going by your record, that shouldn't have happened. Go again. |
-| 좀처럼 안 쓰러지는 사람 | 중간 | 이건 예상 못 했습니다. 다시 가시죠. | Honestly, I didn't see that coming. Let's go straight back in. |
+| 자주 쓰러지는 사람 | 높음 | 제가 빨리 말했으면 피했을 것도 있었어요. 다음엔 더 빨리 말할게요. | Some of that you'd have dodged if I'd spoken up sooner. I'll be quicker next time. |
+| 좀처럼 안 쓰러지는 사람 | 낮음 | 드문 일이라 적어 두겠습니다. | This doesn't happen often, so I'm writing it down. |
+| 좀처럼 안 쓰러지는 사람 | 낮음 | 지금까지 하신 걸로 봐서는 이럴 분이 아닌데요. 다시 가시죠. | Going by everything so far, this isn't like you. Let's go again. |
+| 좀처럼 안 쓰러지는 사람 | 중간 | 이건 예상 못 했습니다. 다시 가시죠. | I didn't expect that. Let's go again. |
 | 좀처럼 안 쓰러지는 사람 | 중간 | 요원이 여기서 막힐 줄은 몰랐네요. 저도 방심했습니다. | I didn't expect this place to stop you. I let my guard down too. |
 | 좀처럼 안 쓰러지는 사람 | 높음 | 못 본 걸로 할게요. 다시 가요. | I didn't see that. Let's go again. |
-| 좀처럼 안 쓰러지는 사람 | 높음 | 가끔은 이런 날도 있죠. 다시 가요. | Have to let them win one now and then. Let's go. |
+| 좀처럼 안 쓰러지는 사람 | 높음 | 가끔은 이런 날도 있죠. 다시 가요. | Some days are like this. Let's go again. |
 
 ---
 
@@ -702,46 +702,46 @@
 
 | 무엇을 권할 때 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 폭발물 | 낮음과 중간 | 방패병이 있습니다. 폭발물이면 방패째 날아갑니다. | Shield guards block shots from the front. Explosives go right through the shield. |
-| 폭발물 | 높음 | 방패병이 있네요. 폭발물이면 방패째 날아가요. | Shield guards stop your shots from the front. Explosives go straight through, though. |
-| 방어막 | 낮음과 중간 | 저격수가 있습니다. 방어막이 한 발은 막아 줍니다. | There are snipers. With a barrier you can take one shot and keep walking. |
-| 방어막 | 높음 | 저격수가 있네요. 방어막이 한 발은 막아 줘요. | There are snipers in this one. A barrier will eat one shot and get you past. |
-| 활강 | 낮음과 중간 | 드론이 있습니다. 활강이 있으면 공중에서 폭탄을 비켜 갈 수 있습니다. | Drones drop bombs from above. With a glide you can slip aside in midair. |
-| 활강 | 높음 | 드론이 있네요. 활강이 있으면 공중에서 폭탄을 비켜 갈 수 있어요. | Drones drop bombs from above. A glide lets you slip out of the way in midair. |
-| 화력 | 낮음과 중간 | 자폭병이 있습니다. 붙기 전에 잡으려면 화력입니다. | Bombers have to go down before they reach you. Go for firepower first. |
-| 화력 | 높음 | 자폭병이 있네요. 붙기 전에 잡으려면 화력이죠. | You want bombers down before they reach you. Get your firepower up. |
-| 그 밖의 맞는 스킬 | 낮음과 중간 | 이 구역에는 제가 표시한 스킬이 잘 맞습니다. | This skill suits the sector we're in. |
-| 그 밖의 맞는 스킬 | 높음 | 이 구역에는 제가 표시한 스킬이 잘 맞아요. | This one's a good fit for where we are. |
-| 붙어서 싸우는 방 | 낮음과 중간 | 붙어서 싸울 일이 많은 데입니다. 화력부터 올리십시오. | You'll be fighting up close a lot here. You'll want enough firepower to drop them fast. |
+| 폭발물 | 낮음과 중간 | 방패병이 있습니다. 폭발물이면 방패째 날아갑니다. | There's a shield guard. Explosives take it out, shield and all. |
+| 폭발물 | 높음 | 방패병이 있네요. 폭발물이면 방패째 날아가요. | There's a shield guard in there. Explosives take it out, shield and all. |
+| 방어막 | 낮음과 중간 | 저격수가 있습니다. 방어막이 한 발은 막아 줍니다. | There's a sniper. Barrier will stop one shot. |
+| 방어막 | 높음 | 저격수가 있네요. 방어막이 한 발은 막아 줘요. | There's a sniper in there. Barrier will stop one shot. |
+| 활강 | 낮음과 중간 | 드론이 있습니다. 활강이 있으면 공중에서 폭탄을 비켜 갈 수 있습니다. | There are drones. With Glide, you can slip past the bombs in midair. |
+| 활강 | 높음 | 드론이 있네요. 활강이 있으면 공중에서 폭탄을 비켜 갈 수 있어요. | There are drones in there. With Glide, you can slip past the bombs in midair. |
+| 화력 | 낮음과 중간 | 자폭병이 있습니다. 붙기 전에 잡으려면 화력입니다. | There are bombers. You need firepower to drop them before they reach you. |
+| 화력 | 높음 | 자폭병이 있네요. 붙기 전에 잡으려면 화력이죠. | There are bombers in there. Firepower drops them before they reach you. |
+| 그 밖의 맞는 스킬 | 낮음과 중간 | 이 구역에는 제가 표시한 스킬이 잘 맞습니다. | The skill I marked suits this sector. |
+| 그 밖의 맞는 스킬 | 높음 | 이 구역에는 제가 표시한 스킬이 잘 맞아요. | The skill I marked is a good fit for this sector. |
+| 붙어서 싸우는 방 | 낮음과 중간 | 붙어서 싸울 일이 많은 데입니다. 화력부터 올리십시오. | You'll be fighting up close a lot in there. Firepower first. |
 | 붙어서 싸우는 방 | 높음 | 붙어서 싸울 일이 많은 곳이에요. 저라면 화력부터 올리겠는데요. | Lots of close fighting here. If it were me, I'd go for firepower first. |
-| 함정이 많은 방 | 낮음과 중간 | 함정이 많습니다. 대시 강화나 활강이 있으면 편합니다. | This stretch is full of traps. A better dash or a glide makes it a lot easier. |
-| 함정이 많은 방 | 높음 | 함정이 많네요. 대시 강화나 활강이 있으면 편해요. | Lots of traps in here. A better dash or a glide would make it easier. |
-| 드론이 많은 방 | 낮음과 중간 | 드론은 빨리 잡는 게 답입니다. 화력 쪽을 보십시오. | You want drones down before they drop their bombs. I'd go with firepower. |
-| 드론이 많은 방 | 높음 | 드론은 빨리 잡는 게 답이에요. 화력 쪽을 보세요. | Drones are easier to deal with before they drop anything. I'd go for firepower. |
-| 숨을 데가 없는 방 | 낮음과 중간 | 숨을 데가 없는 방입니다. 버틸 수 있는 걸로 하십시오. | Nowhere to hide in this stretch. I'd recommend something that keeps you alive. |
-| 숨을 데가 없는 방 | 높음 | 숨을 데가 없는 방이에요. 버틸 수 있는 걸로 하세요. | There's nowhere to hide in this one. Pick something that lets you take a hit. |
-| 위로 올라가는 방 | 낮음과 중간 | 계속 올라가야 합니다. 이동 스킬이 있으면 편합니다. | It's a climb. Better movement will make it easier. |
+| 함정이 많은 방 | 낮음과 중간 | 함정이 많습니다. 대시 강화나 활강이 있으면 편합니다. | There are a lot of traps. A better dash or Glide will help. |
+| 함정이 많은 방 | 높음 | 함정이 많네요. 대시 강화나 활강이 있으면 편해요. | There are a lot of traps. A better dash or Glide makes it easier. |
+| 드론이 많은 방 | 낮음과 중간 | 드론은 빨리 잡는 게 답입니다. 화력 쪽을 보십시오. | With drones, it's best to kill them fast. Look at firepower. |
+| 드론이 많은 방 | 높음 | 드론은 빨리 잡는 게 답이에요. 화력 쪽을 보세요. | The best way to handle a drone is fast. Look at firepower. |
+| 숨을 데가 없는 방 | 낮음과 중간 | 숨을 데가 없는 방입니다. 버틸 수 있는 걸로 하십시오. | There's nowhere to hide in there. Take something that keeps you standing. |
+| 숨을 데가 없는 방 | 높음 | 숨을 데가 없는 방이에요. 버틸 수 있는 걸로 하세요. | There's nowhere to hide in there. Pick something that keeps you on your feet. |
+| 위로 올라가는 방 | 낮음과 중간 | 계속 올라가야 합니다. 이동 스킬이 있으면 편합니다. | It's a climb the whole way. A movement skill will help. |
 | 위로 올라가는 방 | 높음 | 계속 올라가는 길이에요. 이동 쪽이 있으면 다리가 덜 고생하겠죠. | It's a climb the whole way. Your legs will thank you for a movement skill. |
-| 도전방 | 낮음과 중간 | 맞으면 손해가 큰 방입니다. 생존 스킬도 하나 챙기십시오. | Getting hit costs a lot in there. Take something that keeps you alive. |
-| 도전방 | 높음 | 맞으면 손해가 큰 방이에요. 생존 쪽을 하나 챙기세요. | Every hit costs you in there. Grab something for survival. |
-| 정면으로 싸우는 방 | 낮음과 중간 | 안 싸우고는 못 지나가는 방입니다. 화력이 모자라면 오래 걸립니다. | This one's a head-on fight. If you're short on firepower, it'll drag. |
-| 정면으로 싸우는 방 | 높음 | 안 싸우고는 못 지나가는 방이에요. 화력이 모자라면 오래 걸리고요. | It's a head-on fight. It'll drag if you're short on firepower. |
+| 도전방 | 낮음과 중간 | 맞으면 손해가 큰 방입니다. 생존 스킬도 하나 챙기십시오. | Getting hit costs you a lot in there. Take a survival skill as well. |
+| 도전방 | 높음 | 맞으면 손해가 큰 방이에요. 생존 쪽을 하나 챙기세요. | Getting hit costs you a lot in there. Get something for survival. |
+| 정면으로 싸우는 방 | 낮음과 중간 | 안 싸우고는 못 지나가는 방입니다. 화력이 모자라면 오래 걸립니다. | You can't get past that room without a fight. Short on firepower, it'll take a while. |
+| 정면으로 싸우는 방 | 높음 | 안 싸우고는 못 지나가는 방이에요. 화력이 모자라면 오래 걸리고요. | There's no getting past that room without a fight. Short on firepower, it drags. |
 
 아무 때나 쓰는 줄이다.
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음과 중간 | 다 괜찮습니다. 고르십시오. | No bad picks here. Your choice, Agent. |
-| 낮음과 중간 | 이번에는 저도 모르겠습니다. 손에 맞는 걸로 하십시오. | I can't single one out. Go with whatever feels right. |
-| 낮음과 중간 | 하시던 대로 고르시죠. 지금까지 괜찮았습니다. | Pick whatever fits how you've been fighting. |
-| 낮음과 중간 | 이건 저보다 요원이 잘 아실 겁니다. | You'd know this one better than I would. |
-| 낮음과 중간 | 뭘 고르셔도 제가 맞추겠습니다. | Whatever you take, I'll adapt. |
-| 낮음과 중간 | 급한 것부터 고르십시오. 나머지는 또 나옵니다. | They're all useful. Start with what you need most. |
-| 높음 | 다 괜찮아요. 끌리는 걸로 하세요. | None of these is a bad pick. You choose. |
-| 높음 | 이번엔 저도 모르겠어요. 손에 맞는 걸로 하세요. | I can't call it this time. Take whatever feels right in your hands. |
+| 낮음과 중간 | 다 괜찮습니다. 고르십시오. | They're all fine. Pick one. |
+| 낮음과 중간 | 이번에는 저도 모르겠습니다. 손에 맞는 걸로 하십시오. | I don't know this time either. Go with what suits your hands. |
+| 낮음과 중간 | 하시던 대로 고르시죠. 지금까지 괜찮았습니다. | Pick the way you've been picking. It's worked so far. |
+| 낮음과 중간 | 이건 저보다 요원이 잘 아실 겁니다. | You'd know this better than I would. |
+| 낮음과 중간 | 뭘 고르셔도 제가 맞추겠습니다. | Whatever you pick, I'll work with it. |
+| 낮음과 중간 | 급한 것부터 고르십시오. 나머지는 또 나옵니다. | Pick what you need first. The rest will come up again. |
+| 높음 | 다 괜찮아요. 끌리는 걸로 하세요. | They're all fine. Go with the one you like. |
+| 높음 | 이번엔 저도 모르겠어요. 손에 맞는 걸로 하세요. | I don't know this time either. Go with what suits your hands. |
 | 높음 | 지금까지 보니까 뭘 골라도 잘 쓰시던데요. | From what I've seen, you make good use of whatever you pick. |
 | 높음 | 이건 저보다 요원이 더 잘 알죠. | You know this one better than I do. |
-| 높음 | 뭘 고르든 제가 맞출게요. | Pick anything. I'll make it work. |
+| 높음 | 뭘 고르든 제가 맞출게요. | Whatever you pick, I'll make it work. |
 | 높음 | 웬일로 제가 의견이 없네요. 이런 기회 흔치 않으니까 마음대로 고르세요. | No opinion from me. Doesn't happen often, so enjoy it. |
 
 ### 6.2 스킬을 모두 익힌 뒤의 카드 (`LevelUpOverlay.gd` `show`)
@@ -894,18 +894,18 @@
 
 | 단계 | KO | EN |
 |---|---|---|
-| 들어왔을 때 | 들리십니까, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠. | Comms are up, Agent. This is the training area. Get used to the controls before we go in. |
-| 점프 | 발판으로 올라가 보십시오. | There's a platform ahead. Jump up onto it. |
-| 점프, 첫 발판에 올라섰을 때 | 저건 한 번에 안 닿습니다. 공중에서 한 번 더 뛰십시오. | The next platform is too high for one jump. Press jump again in midair to double jump. |
-| 점프, 둘째 발판에 두 번 오르지 못했을 때. 그 뒤로는 세 번 못 오를 때마다. 이때부터는 뛸 때마다 누를 순간에 점프 키가 머리 위에 뜬다 | 제일 높이 떴을 때 한 번 더 누르십시오. | Jump, then press jump again at the highest point. |
-| 점프, 발판에 오르지 않고 잠긴 문 앞까지 걸어갔을 때. 한 번만 | 맨 위에 있는 초록색 보석을 집어야 문이 열립니다. | The door's locked. Climb the platforms and grab the green gem at the top to open it. |
-| 사격 | 표적입니다. 편하게 쏘십시오. | There's a target up ahead. Shoot it. |
-| 레벨 업 | 저 둘을 잡으면 레벨이 오릅니다. 오를 때마다 스킬을 하나씩 고르십시오. | Enemies are worth XP. Level up and you pick a skill. Take out those two. |
+| 들어왔을 때 | 들리십니까, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠. | Do you read me, Agent? VEIL here. Let's warm up before the operation. |
+| 점프 | 발판으로 올라가 보십시오. | Try getting up on the platform. |
+| 점프, 첫 발판에 올라섰을 때 | 저건 한 번에 안 닿습니다. 공중에서 한 번 더 뛰십시오. | You can't reach that in one jump. Jump again in midair. |
+| 점프, 둘째 발판에 두 번 오르지 못했을 때. 그 뒤로는 세 번 못 오를 때마다. 이때부터는 뛸 때마다 누를 순간에 점프 키가 머리 위에 뜬다 | 제일 높이 떴을 때 한 번 더 누르십시오. | Press it again when you're at your highest. |
+| 점프, 발판에 오르지 않고 잠긴 문 앞까지 걸어갔을 때. 한 번만 | 맨 위에 있는 초록색 보석을 집어야 문이 열립니다. | Take the green gem at the very top and the door opens. |
+| 사격 | 표적입니다. 편하게 쏘십시오. | Those are targets. Take your time and shoot. |
+| 레벨 업 | 저 둘을 잡으면 레벨이 오릅니다. 오를 때마다 스킬을 하나씩 고르십시오. | Take out those two and you'll level up. Each time you do, you pick one skill. |
 | 스킬을 고르는 화면 | 이 스킬은 훈련용입니다. 작전에는 가져갈 수 없습니다. | This skill is just for training. You can't take it on the mission. |
 | 스킬 사용 | 폭발물입니다. 꾹 눌렀다 놓으면 던집니다. | That's an explosive. Hold the button, then let go to throw it. |
 | 스킬 사용, 이어서 | 오래 누를수록 멀리 갑니다. 아래 방향을 누르면 취소됩니다. | The longer you hold, the farther it goes. Press down to cancel. |
-| 대시 | 가시는 대시로 지나갑니다. 훈련장에 왜 진짜 가시를 심었는지는 저도 모릅니다. | Spikes ahead. Dash through them. |
-| 마친 뒤 | 다 됐습니다. 출구로 나가면 SILO-7입니다.⏎행운이 도움이 된다는 통계는 없습니다만, 빌어 두겠습니다. | That's everything. The more you trust me, the more I can help.⏎Next stop, SILO-7. Good luck, Agent. |
+| 대시 | 가시는 대시로 지나갑니다. 훈련장에 왜 진짜 가시를 심었는지는 저도 모릅니다. | Dash through the spikes. Why they put real ones in a training room, I don't know either. |
+| 마친 뒤 | 다 됐습니다. 출구로 나가면 SILO-7입니다.⏎행운이 도움이 된다는 통계는 없습니다만, 빌어 두겠습니다. | That's everything. Through the exit is SILO-7.⏎There's no data that says luck helps. Good luck anyway. |
 
 ### 8.3 총알이 통하지 않을 때의 알림 (`Tutorial.gd` `_show_skill_hint_toast`)
 
