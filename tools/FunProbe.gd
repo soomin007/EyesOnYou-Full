@@ -221,6 +221,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		if p == null:
 			continue
 		var seen: bool = false
+		if _hits:
+			_log_wits("%s:%d %s" % [rid, seg, style])
 		var danger: bool = false
 		var alive: int = 0
 		for e in get_tree().get_nodes_in_group("enemy"):
@@ -313,11 +315,29 @@ func _log_env(at: Vector2, e: Enemy, tag: String, seen_at: int, tick: int) -> vo
 			var file: String = bt.get_frame_file(i).get_file().get_basename()
 			if by == "?" and not file in ["FunProbe", "Enemy", "CutStage"]:
 				by = file
+	if e.behavior.id == "bomber" and not NightRules.on:
+		var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+		print("[FUN] BOOM %s %d %s%s" % [tag, int(at.distance_to(p.global_position)), by, " 스스로" if e.behavior.blew_up() else ""])
 	if not e.env_killed:
 		if not by.begins_with("Cut"):
 			return
 		by += "+VEIL"
 	print("[FUN] ENV %s %.1f %d %d %s %s" % [tag, (seen_at + Engine.get_physics_frames() - tick) / 60.0, at.x, at.y, by, e.behavior.id])
+
+# 방패병을 앞세운 적과 총알을 뛰어 피한 적을 센다. 한 적이 여러 번 해도 방패는 한 번만, 피한 것은 할 때마다 센다.
+func _log_wits(tag: String) -> void:
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e == null or e.dead:
+			continue
+		if e.escort_leader != null and not e.has_meta("walled"):
+			e.set_meta("walled", true)
+			print("[FUN] WALL %s %s" % [tag, e.behavior.id])
+		if e.behavior is PatrolBehavior:
+			var cd: float = (e.behavior as PatrolBehavior).hop_cd
+			if cd > float(e.get_meta("hop_was", 0.0)):
+				print("[FUN] HOP %s" % tag)
+			e.set_meta("hop_was", cd)
 
 # 맞은 자리와, 요원의 take_hit 을 부른 스크립트.
 func _log_hit(tag: String) -> void:

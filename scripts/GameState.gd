@@ -2,7 +2,7 @@ extends Node
 
 # 게임 전체가 함께 쓰는 값과 규칙. 저장과 측정은 scripts/state/ 의 도우미가 맡고, 여기에는 값과 얇은 전달만 둔다.
 # 바깥에서는 도우미를 직접 부르지 않고 늘 GameState 로 부른다.
-#   SettingsStore     settings.cfg (환경 설정, 키, 도감과 완주 기록)
+#   SettingsStore     settings.cfg (환경 설정, 키, 만난 적과 완주 기록)
 #   RivalMemory       settings.cfg 의 rival 절 (라이벌이 회차를 넘어 기억하는 것)
 #   RunStore          run.cfg (이어하기) 와 런 상태의 필드 목록
 #   PalimpsestStore   palimpsest.cfg (막 경계 스냅샷, 기록 재진입)
@@ -132,6 +132,8 @@ var _side_trip_topics: Array = []      # 시험판과 디버그 판에서 들은
 var pacifist_line_shown: bool = false
 # 한 판에 한 번만 하는 말의 이름. 설명이 아니라 그때의 사정을 알리는 말이라 다음 판에서는 다시 한다.
 var said_this_run: Array = []
+# 이번 판에서 황금색 적을 만났는가. 한 판에 한 번만 나온다. 쓰러져서 막을 다시 해도 또 나오지 않는다.
+var shiny_met: bool = false
 # 정찰 보상(reward_type "recon") · 클리어 시 next를 켜고, 다음 record_route_choice에서
 # active로 승격(그 스테이지 전체 유효 · 사망 재시도 포함). run.cfg 저장으로 이어하기 생존.
 var veilsight_recon_next: bool = false
@@ -150,9 +152,9 @@ var disposal_choice: String = ""
 # 14-1 최종 보스전에서 닿은 단계(0~3, scripts/final/FinalRun.gd). 쓰러지면 처음이 아니라 닿은 단계의 처음부터 다시 한다.
 # run.cfg 에 저장하고, 이어 해도 같은 단계에서 시작한다. 보스를 이기면(FinalStage)과 reset(), start_main_game() 에서 0 으로 돌린다.
 var rival_phase_reached: int = 0
-# SENTINEL(lab) 도달 페이즈(0~4 · 0=미도달 · 4=위장 자폭 뒤 재점화 P4) · 같은 규약.
-# SentinelDirector._on_boss_phase_changed(2·3)·_on_boss_self_destruct_disarmed(4)가 올리고 격파가 지운다.
+# 막 3의 보스 SENTINEL 에게서 닿은 페이즈(0~3)와, 이미 떨어뜨리느라 망가진 구멍의 x. 규칙은 위와 같다(SentinelDirector, SentinelSteam).
 var boss_phase_reached: int = 0
+var boss_holes: Array = []
 # 14-2 코어 대면 터널 실런 모드(§7.1 ④) · Stage가 보스 클리어 → 터널 전환 직전에 켠다.
 # CoreTunnel이 읽어 목격 비트에서 회수 리드아웃·고백·처리 선택을 실행(꺼져 있으면 연습장 프로토).
 # 해제: 처리 선택 완료(터널 → 브리핑) + reset()/start_main_game().
@@ -365,11 +367,8 @@ var debug_force_elite: bool = false
 # ??? 맵 진행 중 Player 입력 제한 (이동/점프만 허용, 공격/대시/스킬 비활성)
 var restrict_combat_input: bool = false
 
-# 도감 · 첫 조우 시 카드 한 번만 띄우기 위한 영속 플래그.
-# 게임 reset()에서는 비우지 않음 (한 번 본 적은 다음 런에서도 본 거).
+# 마주친 적 있는 적의 종류. 지도에서 물음표 대신 그 적의 그림이 나온다(RouteMap). 판이 바뀌어도 남는다.
 var seen_enemies: Array = []
-# 연습장에서 카드를 이미 띄운 적. 도감에는 적지 않고, 같은 카드가 방을 바꿀 때마다 다시 뜨는 것만 막는다. reset() 이 비운다.
-var _side_trip_cards: Array = []
 
 # ??? 맵 누적 방문 횟수 · settings.cfg에 영속.
 # 첫 방문(0): 기존 VEIL-1/VEIL-2/VEIL 고백 고정.
@@ -384,13 +383,10 @@ var endings_seen: Array = []
 var playthrough_count: int = 0
 # 업데이트 내역을 어느 날짜까지 펴 보았나. settings.cfg 에 남는다. 비어 있으면 아직 한 번도 펴지 않았다.
 var news_read: String = ""
-# 이스터에그 · 황금 희귀 개체 누적 처치 수(숨은 스탯). settings.cfg에 영속.
-var shiny_kills: int = 0
-# 이스터에그 · 숨은 대체 색(스킨) 잠금 해제. 코나미 코드(데스크톱) 또는 황금 3처치(폰)로. 영속.
+# 요원의 하늘색 장비. 제목 화면에서 숨은 키 차례(Title._KONAMI)를 누른 사람에게만 열린다. 회차를 넘어 남는다.
 var alt_skin_unlocked: bool = false
-# 해금한 대체 색을 실제로 입을지(설정 토글). 해금 자체는 유지한 채 끌 수 있다 · "시작부터
-# 파랗다, 왜?"(사용자 2026-08-12) 혼란 해소용. 영속.
-var alt_skin_enabled: bool = true
+# 그 장비를 입고 있는가. 숨은 키를 누르면 켜지고, 설정에서 끄고 켠다. 고르지 않은 사람의 요원은 파래지지 않는다.
+var alt_skin_enabled: bool = false
 # 이스터에그 · 서버 복도 숨은 터미널 로그(라이벌 VEIL 복선)를 본 적 있는가(숨은 발견 기록). 영속.
 var found_server_log: bool = false
 # 첫 완주 스팅어(관측 로그, lore_expansion §3-4)를 본 적 있는가 · Credits 끝에서 1회만. 영속.
@@ -626,9 +622,11 @@ func reset() -> void:
 	truth_seen = false
 	pacifist_line_shown = false
 	said_this_run = []
+	shiny_met = false
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
+	boss_holes = []
 	death_restart_in_place = false
 	held = {}
 	taken = []
@@ -659,7 +657,6 @@ func reset() -> void:
 	restrict_combat_input = false
 	debug_preview_run = false
 	resume_in_room = false
-	_side_trip_cards = []
 	_side_trip_topics = []
 	act_checkpoint = {}
 	_metrics.reset_perf_metrics()
@@ -709,9 +706,11 @@ func start_main_game() -> void:
 	truth_seen = false
 	pacifist_line_shown = false
 	said_this_run = []
+	shiny_met = false
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
+	boss_holes = []
 	death_restart_in_place = false
 	held = {}
 	taken = []
@@ -737,7 +736,6 @@ func start_main_game() -> void:
 	bonus_line_last_stage = -9  # 수행 멘트 간격 기준 리셋(2026-08-25 감사 A-4 · 전 런 값 잔존 시 새 런 침묵)
 	debug_preview_run = false
 	resume_in_room = false
-	_side_trip_cards = []
 	_side_trip_topics = []
 	restrict_combat_input = false
 	_metrics.reset_perf_metrics()
@@ -983,6 +981,7 @@ func register_death() -> void:
 		current_stage = act_start_stage(act_for_stage(current_stage))
 		rival_phase_reached = 0
 		boss_phase_reached = 0
+		boss_holes = []
 		# 진행 불가 소프트락 수정(2026-08-25 사용자 보고): 막 시작으로 후퇴하면서 그 막에서
 		# 골랐던 경로 기록을 안 지우면 불변식(route_history.size == current_stage)이 깨지고,
 		# RouteMap이 history 필터로 풀을 짜므로 죽을 때마다 실패한 시도의 맵이 영구 소모돼
@@ -1163,15 +1162,12 @@ func unlearn(topic: String) -> void:
 		explained.erase(topic)
 		save_settings()
 
-func mark_enemy_seen(id: String) -> bool:
-	if id == "" or id in seen_enemies or id in _side_trip_cards:
-		return false
-	if is_side_trip():
-		_side_trip_cards.append(id)   # 카드는 보여 주되 도감에는 적지 않는다
-		return true
+# 연습장처럼 저장하지 않는 판에서는 적지 않는다.
+func mark_enemy_seen(id: String) -> void:
+	if id == "" or id in seen_enemies or is_side_trip():
+		return
 	seen_enemies.append(id)
 	save_settings()
-	return true
 
 # 엔딩 도달 1회 처리 · 본 엔딩 기록(중복 제외) + 완주 카운트 + 진행 저장 삭제. Ending._ready에서 호출(런당 1회).
 func record_ending(id: String) -> void:
@@ -1203,16 +1199,14 @@ func reset_meta_memory() -> void:
 	tutorial_done = false
 	explained = []
 	seen_enemies = []
-	_side_trip_cards = []
 	_side_trip_topics = []
 	hidden_visit_count = 0
 	visited_arcturus = false
 	endings_seen = []
 	playthrough_count = 0
 	news_read = ""
-	shiny_kills = 0
 	alt_skin_unlocked = false
-	alt_skin_enabled = true
+	alt_skin_enabled = false
 	found_server_log = false
 	observer_stinger_seen = false
 	replaying = false

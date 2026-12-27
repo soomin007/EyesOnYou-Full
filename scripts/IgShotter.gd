@@ -5,7 +5,7 @@ extends Node
 #   - 줌인 없음. 게임 기본 카메라 그대로(캐릭터는 맥락 속 작게, 레벨/HUD 전체가 보이게).
 #   - VEIL 자막은 지우지 않고 화면의 주인공으로 · 이 게임의 정체성은 VEIL과의 관계다.
 #   - 억지 액션을 지어내지 말고, 게임 고유 시스템/서사 모먼트를 포착한다:
-#       VEIL 위협 콜아웃 / 첫 조우 도감 카드 / 시야 붕괴(역전) / 보스 / 엔딩 단말기 / 맵 분위기.
+#       VEIL 위협 콜아웃 / 시야 붕괴(역전) / 보스 / 엔딩 단말기 / 맵 분위기.
 #   - 풀 HUD(스킬 목록·진행도·VEIL 게이지)도 구도의 일부.
 # 실행: Godot_..._console.exe --path . res://scenes/ig_shotter.tscn --gen
 
@@ -47,10 +47,9 @@ func _set_high_res() -> void:
 
 func _run() -> void:
 	await _wait(8)
-	# VEIL과의 만남 → 위협 마킹(도움) → 도감 → 시야 붕괴(역전)·보스 → 맵 분위기 → 시스템 → 엔딩.
+	# VEIL과의 만남 → 위협 마킹(도움) → 시야 붕괴(역전)·보스 → 맵 분위기 → 시스템 → 엔딩.
 	await _shot_veil_intro()
 	await _shot_veil_threat()
-	await _shot_enemy_card()
 	await _shot_boss_degradation()
 	await _shot_map_datacenter()
 	await _shot_map_cooling()
@@ -66,7 +65,7 @@ func _run() -> void:
 # ─── 공통 ─────────────────────────────────────────────────────
 
 func _new_game(stage_idx: int, skills: Dictionary, story: bool = false) -> void:
-	get_tree().paused = false  # 이전 도감 카드 등에서 carry된 pause 차단
+	get_tree().paused = false  # 앞의 장면이 멈춰 둔 채로 끝났을 때를 막는다
 	GameState.start_main_game()
 	GameState.story_mode = story
 	GameState.current_stage = stage_idx
@@ -186,20 +185,6 @@ func _shot_veil_threat() -> void:
 	_freeze_for_capture(stage)
 	await _capture("veil_threat", stage)
 
-# ─── 3. 첫 조우 도감 카드 · 게임이 알아서 띄우는 적 소개 ──────────
-func _shot_enemy_card() -> void:
-	var stage: Node = await _load_stage("route_watchtower", 2, RICH_SKILLS)
-	if stage == null:
-		return
-	_place_player(stage, Vector2(620.0, 1148.0), -1)
-	await _wait(8)
-	_aim_all_snipers(false)  # 배경에 저격 사선
-	# 첫 조우 카드(저격수) · 실제 게임의 도감 시스템.
-	BestiaryOverlay.show_card(stage, "sniper")
-	await _wait(12)
-	await _capture("enemy_card_sniper", stage)
-	get_tree().paused = false  # 카드가 pause했으니 해제
-
 # ─── 4. 시야 붕괴(역전) + 보스 · VEIL이 "이제 안 보여요" ─────────
 func _shot_boss_degradation() -> void:
 	GameState.veil_degraded = true  # 시야 붕괴 · 화면이 어두워지고 마커가 무너진다
@@ -210,9 +195,7 @@ func _shot_boss_degradation() -> void:
 	await _wait(20)  # 보스 호버 안착
 	var boss: Node = get_tree().get_first_node_in_group("boss")
 	if boss != null and is_instance_valid(boss):
-		boss.set("hp", 12)
-		boss.set("phase", 2)
-		boss.call("_summon_minions", 2)
+		boss.call("restore_phase", 2, 1)
 	var p: Node2D = _player()
 	p.set("invuln", 999.0)
 	p.set("facing", 1)

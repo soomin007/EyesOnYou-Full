@@ -1,25 +1,15 @@
 extends Node
 
-# SENTINEL 전투 시간 벤치(2026-08-25 신설 · sentinel_rework §8 목표 60~90s 검증).
-# 이동 AI 없이 고정 화력 모델로 보스에 직접 타격을 넣어 격파까지의 게임 시간을 잰다.
-# 페이즈 전환 무적·몫 바닥·열 방출·위장 자폭·재점화가 전부 실코드로 굴러간다.
-# 실행: godot --headless --path . tools/boss_time_bench.tscn
-# 변형: 기본 연사(0.42s/1) · 강화 연사(0.24s/1) · 고화력(0.42s/2) × 성장 보너스 0/16 ·
-#       표준 17픽 살보(0.30s × [2,2,3,2,2] +16 · 2026-09-11 추가).
-# 값의 성격(2026-09-11 1회차 소견으로 정정): **모델치이지 격파 시간 하한이 아니다.** 살보 모델은 볼리당
-# 평균 2.2 피해(≈ 7 DPS)인데 같은 빌드의 제자리 봇 실탄(SentinelAudit ① · 오연사 전탄 + explosive 광역 + 관통)은
-# 그 3배 넘게 깎는다(P1 몫 20을 1.3s에). 표준 빌드의 실제 하한은 SentinelAudit 제자리 런의 first_sd·kill 시각으로
-# 읽는다 · 이 벤치는 "고정 DPS에서 페이즈 구조가 시간을 어떻게 나누는지" 보는 참고치. 08-25 기록(배기 포함)과는
-# 비교 불가(모델 교체).
-# "salvo" 키가 있으면 한 프레임에 발수만큼 take_damage를 따로 넣는다(오연사 5발이 한 볼리에 꽂히는 모델 ·
-# 페이즈 몫 바닥이 볼리를 어떻게 끊는지 그대로 탄다). salvo 배열은 볼리마다 순환.
+# SENTINEL 을 한 발도 빗나가지 않고 내내 맞혔을 때 얼마나 걸리는지 잰다. 봇이 움직이지 않으므로 싸움의 길이가 아니라 그 아래 끝이다.
+# 체력(BossSentinel.HP_MAX)과 화력의 배율(toughen)을 고칠 때 스킬마다의 차이가 뒤집히지 않는지 본다. 진짜 길이는 tools/SentinelAudit.gd 가 잰다.
+# 실행: python tools/hidden_desktop.py --timeout 300 -- --headless --path . --fixed-fps 60 tools/boss_time_bench.tscn
+# power 는 GameState.offense_factor 가 그 스킬에서 내는 값이다. salvo 는 한 번에 닿는 총알의 수이고 볼리마다 돌아간다.
 
 const VARIANTS: Array = [
-	{"label": "기본(0.42s x1)", "interval": 0.42, "dmg": 1, "bonus": 0},
-	{"label": "연사(0.24s x1)", "interval": 0.24, "dmg": 1, "bonus": 0},
-	{"label": "고화력(0.42s x2)", "interval": 0.42, "dmg": 2, "bonus": 0},
-	{"label": "만렙 근사(0.24s x2 +16)", "interval": 0.24, "dmg": 2, "bonus": 16},
-	{"label": "표준 17픽 살보(0.30s x [2,2,3,2,2] +16 · 모델치 · 하한 아님)", "interval": 0.30, "salvo": [2, 2, 3, 2, 2], "bonus": 16},
+	{"label": "처음 총", "interval": 0.42, "power": 1.0},
+	{"label": "피해 두 배", "interval": 0.42, "dmg": 2, "power": 2.0},
+	{"label": "피해 두 배, 빠른 연사", "interval": 0.29, "dmg": 2, "power": 2.86},
+	{"label": "17픽(부채꼴까지)", "interval": 0.29, "salvo": [4, 4, 6, 4, 4], "power": 9.1},
 ]
 const TIME_CAP: float = 300.0
 
@@ -29,12 +19,12 @@ func _ready() -> void:
 	for v in VARIANTS:
 		var d: Dictionary = v
 		var salvo: Array = d.get("salvo", [])
-		var secs: float = await _run_variant(float(d["interval"]), int(d.get("dmg", 1)), int(d["bonus"]), salvo)
+		var secs: float = await _run_variant(float(d["interval"]), int(d.get("dmg", 1)), float(d["power"]), salvo)
 		print("[BENCH] %s → %.1fs" % [str(d["label"]), secs])
 	print("[BENCH] DONE")
 	get_tree().quit(0)
 
-func _run_variant(interval: float, dmg: int, bonus: int, salvo: Array = []) -> float:
+func _run_variant(interval: float, dmg: int, power: float, salvo: Array = []) -> float:
 	GameState.start_main_game()
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
@@ -48,7 +38,7 @@ func _run_variant(interval: float, dmg: int, bonus: int, salvo: Array = []) -> f
 	add_child(stage)
 	for i in 40:
 		await get_tree().process_frame
-	# SENTINEL 배선은 SentinelDirector(Stage 자식 · 2026-09-11 분리) · boss·_boss_intro_skip은 디렉터 경유.
+	# SENTINEL 배선은 SentinelDirector(Stage 자식, 2026-09-11 분리), boss·_boss_intro_skip은 디렉터 경유.
 	var sd: Node = stage.get("sentinel_director") as Node
 	var boss: Node = null if sd == null else (sd.get("boss") as Node)
 	if boss == null:
@@ -59,8 +49,7 @@ func _run_variant(interval: float, dmg: int, bonus: int, salvo: Array = []) -> f
 		p.set("clear_protect", true)
 	boss.set("intro_hold", false)
 	sd.set("_boss_intro_skip", true)
-	if bonus > 0:
-		boss.call("apply_hp_bonus", bonus)
+	boss.call("toughen", power)
 	for i in 10:
 		await get_tree().process_frame
 	var t: float = 0.0
@@ -76,7 +65,7 @@ func _run_variant(interval: float, dmg: int, bonus: int, salvo: Array = []) -> f
 			if salvo.is_empty():
 				boss.call("take_damage", dmg, 0)
 			else:
-				# 살보 · 한 볼리의 탄 수만큼 같은 프레임에 따로 박는다(탄마다 take_damage 1회 = 실탄과 같은 경로).
+				# 살보, 한 볼리의 탄 수만큼 같은 프레임에 따로 박는다(탄마다 take_damage 1회 = 실탄과 같은 경로).
 				var shots: int = int(salvo[volley_idx % salvo.size()])
 				volley_idx += 1
 				for i in shots:

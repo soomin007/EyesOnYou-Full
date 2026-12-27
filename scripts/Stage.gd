@@ -118,7 +118,7 @@ func _ready() -> void:
 		if GameState.veilsight_recon_active:
 			get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 				if is_inside_tree():
-					subtitles.tell(VeilDialogue.banded("정찰해 둔 자료가 있습니다. 숨은 레버와 보급품을 파란색으로 표시하겠습니다.", "정찰해 둔 자료가 있어요. 숨은 레버랑 보급품을 파란색으로 표시해 둘게요."), 3.6, null, {"once": "recon"}))
+					subtitles.tell(VeilDialogue.banded("정찰한 보람이 있습니다. 숨은 레버하고 보급품에 파란 표시를 해 뒀습니다.", "정찰한 보람이 있네요. 숨은 레버하고 보급품에 파란 표시를 해 뒀어요."), 3.6, null, {"once": "recon"}))
 
 # 맵 → BGM 트랙 매핑.
 # BPM 점진 증가 (Glass→Cold Gear→Cold Wire→Chrome Grit) 순서를 stage 진행과 매칭.

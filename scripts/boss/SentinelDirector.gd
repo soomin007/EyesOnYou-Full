@@ -1,176 +1,80 @@
 class_name SentinelDirector
 extends Node
-# 막3 보스 SENTINEL 배선 · 원래 Stage.gd의 SENTINEL 절(spawn·HP바·페이즈/자폭 hook·P2 시설 소환·인트로 컷씬·
-# reveal·글리치 복선·자폭 라벨 틱) · 2026-09-11 분리. 보스 본체는 scripts/BossSentinel.gd(여기서 건드리지 않는다).
-# lab 맵(MapData "boss" 메타)에서 StageWaves._spawn_enemies가 생성해 자식으로 붙이고 _spawn_boss(meta)를 부른다.
-# Stage 멤버(자막·연출 헬퍼 · _on_enemy_killed · add_child · GROUND_Y)는 host. 경유 · boss와 소환 노드는 전부
-# host(Stage)의 자식으로 붙인다(BossSentinel이 get_parent()에 폭탄·미사일·잔해를 붙이므로 부모는 Stage여야 한다).
-# 이 디렉터를 부르는 자리: Stage._input → _boss_intro_input, Stage._process → _tick_boss, StageClear._begin_clear_sequence의
-# _sentinel_reveal_done 게이트, StageWaves._on_enemy_killed(보스 killed도 wave_idx=-1로 같은 경로).
-# 하니스(RuleSmoke·VerifyShots·BossTimeBench)는 stage.get("sentinel_director") 경유로 boss·_boss_intro_skip에 닿는다.
+
+# 막 3의 보스 SENTINEL 의 싸움을 방에 잇는다. 보스를 세우고, 체력 막대와 등장 장면과 자폭의 카운트다운을 보이고, VEIL 이 할 말을 하고, 쓰러진 다음의 목소리로 넘긴다.
+# 보스의 몸과 공격은 scripts/BossSentinel.gd, 보스를 떨어뜨리는 증기는 scripts/boss/SentinelSteam.gd 가 맡는다.
+# 방 자료에 "boss" 가 있으면 StageWaves 가 세운다. 보스와 그 공격은 모두 host(Stage)의 자식이다.
 
 var host: Node = null   # Stage
 
-# ─── 보스 SENTINEL spawn + UI + 페이즈/자폭 hook ───
-# world_layout §2.10. lab 챔버에서 단독 등장.
-
 var boss: Node = null
 var boss_bar: BossBar = null
-var _calls: Dictionary = {}                 # 짧게 부른 횟수와, 그때 남아 있던 체력 [횟수, 체력]
-var _flash_count: int = 0                 # detonated당 _screen_flash 호출 수(하니스 flash_rate 대조)
 var boss_self_destruct_layer: CanvasLayer = null
 var boss_self_destruct_plate: CountPlate = null
-var boss_self_destruct_timer_t: float = 0.0
 var boss_clear_dialogue_played: bool = false
-# §7 SENTINEL reveal · 라이벌 첫 발화 비트. 보스 처치 후 정적→라이벌→내 VEIL 동요가 끝나야 회수로 진행.
-var _sentinel_reveal_done: bool = false
+var _calls: Dictionary = {}                 # 짧게 부른 횟수와, 그때 남아 있던 체력 [횟수, 체력]
+var _sentinel_reveal_done: bool = false     # 쓰러뜨린 다음의 말이 끝났다. StageClear 가 기다린다
 
 func _init() -> void:
 	add_to_group("boss_fight")   # 이 방의 졸병은 한 번에 하나만 겨눈다(EnemyTurns)
 
 func _spawn_boss(boss_meta: Dictionary) -> void:
-	var btype: String = str(boss_meta.get("type", "sentinel"))
-	if btype != "sentinel":
+	if str(boss_meta.get("type", "sentinel")) != "sentinel":
 		return
-	var spawn_pos: Vector2 = boss_meta.get("spawn", Vector2(960.0, 280.0))
 	boss = BossSentinel.new()
-	boss.global_position = spawn_pos
+	boss.global_position = boss_meta.get("spawn", Vector2(960.0, 280.0))
 	host.add_child(boss)
-	# 시그널 연결 · 같은 killed 시그널을 ARENA enemy_clear가 인식하도록.
 	boss.killed.connect(_on_boss_killed)
 	boss.phase_changed.connect(_on_boss_phase_changed)
 	boss.self_destruct_started.connect(_on_boss_self_destruct_started)
-	boss.self_destruct_disarmed.connect(_on_boss_self_destruct_disarmed)
-	boss.purge_started.connect(_on_boss_purge_started)
 	boss.detonated.connect(_on_boss_detonated)
 	boss.lunge_slam.connect(_on_boss_lunge_slam)
-	boss.overheat_stalled.connect(_on_boss_overheat_stalled)
 	boss.fell.connect(_on_boss_fell)
+	boss.rose.connect(_on_boss_rose)
 	boss.sweep_telegraphed.connect(_on_boss_sweep_telegraphed)
 	_build_boss_hp_bar()
-	# 플레이어 성장 스케일(2026-08-10) · 15스테이지 확장으로 s8 시점 화력이 원 설계(9스테이지)보다
-	# 높아 보스가 너무 빨리 녹는다는 피드백. 공격 계열 티어 합 × 2 HP 가산.
-	# 상한 12→16(2026-08-11): XP 곡선 상향과 짝 · 공격 만렙 도달 시에도 보스전이 싱겁지 않게(최대 40).
-	# 2026-09-11 저녁 개정: 티어 합 × 2(상한 16)는 14배 화력 차이 앞에서 무의미했다(17픽에 표적이 1초 컷).
-	# 체력 = 기본 52 × 기대 화력 배율(GameState.offense_factor · 기본 1.0 · 17픽 ≈ 9.1) → 빌드 무관 처치 시간 비슷.
-	if not GameState.story_mode:
-		boss.apply_hp_bonus(int(round(float(BossSentinel.HP_MAX) * (GameState.offense_factor() - 1.0))))
-	_spawn_spotlights()
-	# 페이즈 재시작(§9.4) · 사망 후 도달했던 페이즈부터. HP는 그 페이즈 진입 임계로 복원하고 시설 소환(P2)·
-	# 잔해(P3)는 전환 때와 같은 경로로 다시 깐다(전환 연출·자막은 생략 · 임계는 성장 보너스 반영 뒤 값).
-	# 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11 · restore_phase가 mini(4)로 받는다).
+	boss.toughen(GameState.offense_factor())
+	var eye := SentinelEye.new()
+	eye.boss = boss
+	host.add_child(eye)
+	if SentinelLeash.able():                 # 등에 꽂힌 옛 VEIL 의 케이블. 몸 뒤에 그린다
+		var leash := SentinelLeash.new()
+		leash.boss = boss
+		boss.add_child(leash)
+		boss.move_child(leash, 0)
+	# 쓰러졌다가 다시 온 요원은 닿았던 페이즈에서 시작한다. 이미 쓴 구멍은 망가진 채로 있다(SentinelSteam).
 	if not GameState.story_mode and GameState.boss_phase_reached >= 2:
-		boss.restore_phase(GameState.boss_phase_reached)
-		_summon_facility_hazards.call_deferred()
+		boss.restore_phase(GameState.boss_phase_reached, GameState.boss_holes.size())
 		_refresh_boss_hp_bar()
 		boss_bar.start_at(boss_bar.fill.size.x / BossBar.W)
-	# 보스전 진입 안내 · 본편은 인트로 컷씬의 VEIL 대사가 대신한다(중복 방지). 스토리 모드는 인트로가
-	# 없으므로 기존 1회성 안내 유지(피드백: 사격법 혼란).
+	# 스토리 모드에는 등장 장면이 없으므로 빨간불의 뜻을 여기서 말한다.
 	if GameState.story_mode:
-		host._show_boss_alert("적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오.", Color(0.95, 0.55, 0.55), 4.0)
-	# §7 복선 · 전투 중 가끔 거짓-렌더 tell과 똑같은 지직거림을 흘린다(1회차엔 못 잡고, reveal 후 재해석).
-	_start_boss_glitch_foreshadow()
+		host._show_boss_alert("몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오.", Color(0.95, 0.55, 0.55), 4.0)
 	_play_boss_intro()
 
+# ─── 체력 막대 ───
+
 func _build_boss_hp_bar() -> void:
-	# 눈금 70/35(HP_PHASE2/3_RATIO와 일치) · 몫 바닥에 HP바가 붙어 멈추는 것이 눈금 위로 읽히게.
 	boss_bar = BossBar.of("SENTINEL", Color(1.0, 0.62, 0.58), Color(0.95, 0.30, 0.30),
-		[BossSentinel.HP_PHASE2_RATIO, BossSentinel.HP_PHASE3_RATIO])
+		[] if GameState.story_mode else [BossSentinel.HP_PHASE2_RATIO, BossSentinel.HP_PHASE3_RATIO])
 	host.hud.strip.add_child(boss_bar)
 	host.hud.strip.move_child(boss_bar, 0)
 
 func _refresh_boss_hp_bar() -> void:
-	if boss == null or not is_instance_valid(boss):
+	if boss == null or not is_instance_valid(boss) or boss_bar == null or not is_instance_valid(boss_bar):
 		return
-	if boss_bar == null or not is_instance_valid(boss_bar):
-		return
-	# 분모는 인스턴스 max_hp · 성장 스케일(apply_hp_bonus)·스토리 축소가 반영된 실제 최대치.
-	var ratio: float = clamp(float(boss.get("hp")) / maxf(float(boss.get("max_hp")), 1.0), 0.0, 1.0)
-	# 위장 폭발 뒤 암전 · HP바 0 기만(§9.8).
-	if boss.get("hp_display_zero"):
-		ratio = 0.0
-	boss_bar.fill.size.x = BossBar.W * ratio
-	# 증기 과열 실속 중 · "지금이 보상 창"을 HP바 색으로도(과열 글로우와 같은 금색 계열).
-	var stall_v = boss.get("stall_t")
-	if stall_v != null and float(stall_v) > 0.0:
+	boss_bar.fill.size.x = BossBar.W * clampf(float(boss.get("hp")) / maxf(float(boss.get("max_hp")), 1.0), 0.0, 1.0)
+	if int(boss.get("down")) == 2:           # 누워 있다. 쏠 때다
 		boss_bar.fill.color = Color(0.98, 0.82, 0.30)
-		return
-	# 열 방출 중 · 주황(글로우와 같은 계열 · 피격은 가능하므로 "안 박힌다" 청백은 폐지).
-	var purge_v = boss.get("_purge_t")
-	if purge_v != null and float(purge_v) > 0.0:
-		boss_bar.fill.color = Color(1.0, 0.62, 0.25)
-		return
-	# 페이즈에 따라 색 변화
-	var ph: int = int(boss.get("phase"))
-	match ph:
-		1: boss_bar.fill.color = Color(0.95, 0.30, 0.30)
-		2: boss_bar.fill.color = Color(0.95, 0.55, 0.20)
-		3: boss_bar.fill.color = Color(1.0, 0.18, 0.18)
+	else:
+		boss_bar.fill.color = [Color(0.95, 0.30, 0.30), Color(0.95, 0.55, 0.20), Color(1.0, 0.18, 0.18)][clampi(int(boss.get("phase")), 1, 3) - 1]
+
+# ─── 싸움의 고비 ───
 
 func _on_boss_phase_changed(new_phase: int) -> void:
-	# 페이즈 재시작(final_boss_rework §9.4 · 2026-09-04) · 도달한 페이즈를 런에 기록. 사망 후 재도전은 여기부터.
 	GameState.boss_phase_reached = maxi(GameState.boss_phase_reached, new_phase)
-	# 페이즈 인지 · 화면 플래시 + 카메라 흔들림 + 강조 자막(큰 폰트 + 박스 배경).
-	host._screen_flash(Color(1.0, 0.20, 0.22, 0.55), 0.06, 0.45)
+	host._screen_flash(Color(1.0, 0.20, 0.22, 0.40), 0.06, 0.45)
 	host._camera_shake(8.0 if new_phase == 2 else 14.0, 0.45)
-	match new_phase:
-		2:
-			# 리워크(sentinel_rework §3 P2) · 시설 소환 = 룰 변화. 스폰은 물리 콜백 밖으로
-			# (take_damage 경유 시그널 · known_issues "flushing 중 동기 스폰 금지").
-			host._show_boss_alert("바닥 덮개가 열리고 있습니다. 물러나십시오.", Color(1.0, 0.78, 0.40), 3.2)
-			_summon_facility_hazards.call_deferred()
-		3:
-			# EN: "It's getting wilder. It'll charge more often, and there's debris coming off the ceiling."
-			host._show_boss_alert("움직임이 거칠어졌습니다. 더 자주 돌진하고, 천장에서도 잔해가 떨어집니다.", Color(1.0, 0.45, 0.45), 3.0)
-
-# ─── P2 시설 소환(리워크 2026-08-22 · "시설이 연기하는 최종 보스") ───────────────
-# 막1~2에서 배운 시설 기믹(증기 분출 · 방전 아크)이 보스의 무기로 무대에 등장한다 ·
-# 바닥 해치 개방 연출 + SteamVent 2기 + ElectricArc 2구간. 보스 격파 시 함께 정리.
-var _boss_facility_nodes: Array = []
-
-func _summon_facility_hazards() -> void:
-	if boss == null or not is_instance_valid(boss) or GameState.story_mode:
-		return
-	if not _boss_facility_nodes.is_empty():
-		return
-	SfxPlayer.play("hatch_open")
-	# 해치 개방 플래시 · 지면 분출구 2곳 + 데크 1단 방전 구간 2곳(리워크 §8 재배치).
-	for entry0 in [[480.0, host.GROUND_Y], [1720.0, host.GROUND_Y], [300.0, 668.0], [1900.0, 668.0]]:
-		var h: Array = entry0
-		var at := Vector2(float(h[0]), float(h[1]))
-		var hatch := Fx.canvas(host, _draw_hatch, 2)
-		hatch.position = at
-		Fx.spark_shower(host, at + Vector2(0.0, -6.0), 1.1, Color(1.0, 0.76, 0.36))
-		Fx.smoke_pop(host, at + Vector2(0.0, -8.0), 1.2, Color(0.30, 0.29, 0.31), at.y)
-		var htw := hatch.create_tween()
-		htw.tween_property(hatch, "modulate:a", 0.0, 1.2)
-		htw.tween_callback(hatch.queue_free)
-	# 증기 분출구 2기 · 냉각 설비의 회수 · "내려가면 보상" 자리. plume 620 = 분출 시 옅은
-	# 열기둥이 호버 최상단(400)까지 닿는다 · 보스가 P2+ 고도 추적으로 내려온 순간 분출구
-	# 기둥 위로 유인하면 과열 실속(카운터플레이). 열기둥은 플레이어 무해(짙은 증기만 위험).
-	for entry in [[480.0, 0.0], [1720.0, 0.5]]:
-		var e: Array = entry
-		var vent := SteamVent.new()
-		vent.position = Vector2(float(e[0]), host.GROUND_Y)
-		vent.height = 220.0
-		vent.plume_height = 620.0
-		vent.phase = float(e[1])
-		host.add_child(vent)
-		_boss_facility_nodes.append(vent)
-	# 방전 아크 2구간 · 변전 설비의 회수. 리워크 §8: 지면이 아니라 **정비 데크 1단 위**.
-	# "플레이어는 상층에 있는데 바닥 함정이 무의미"(5차 갤러리) · 캠핑 비용이 캠핑 자리에 붙는다.
-	# 데크 2단(중앙 꼭대기)은 아크 없음 · 대신 보스 고도 추적·스윕이 경합한다.
-	for entry in [[180.0, 420.0, 0.0], [1780.0, 2020.0, 0.5]]:
-		var e: Array = entry
-		var arc := ElectricArc.new()
-		host.add_child(arc)
-		arc.setup(float(e[0]), float(e[1]), 668.0, float(e[2]), 1)
-		_boss_facility_nodes.append(arc)
-	# 증기는 적도 다치게 한다. 전기는 켜지기 전에 스스로 번쩍이므로 말하지 않는다.
-	# EN: "Steam is coming up through the floor. Lure it over a vent and it'll drop."
-	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
-		if is_inside_tree() and boss != null and is_instance_valid(boss):
-			_teach("sentinel_steam", VeilDialogue.banded("바닥에서 증기가 올라옵니다. 적을 그 위로 끌어들이면 떨어집니다.", "바닥에서 증기가 올라와요. 적을 그 위로 끌어들이면 떨어져요."), 3.4))
 
 # 처음 겪는 공격은 한 번만 설명한다. 다시 도전하거나 다음 판에 와도 되풀이하지 않는다(GameState.explained).
 func _teach(topic: String, line: String, secs: float) -> bool:
@@ -189,70 +93,37 @@ func _call_out(what: String, line: String) -> void:
 	if n < 2 or hurt:
 		host._show_veil_subtitle(line, 1.4)
 
-func _clear_facility_hazards() -> void:
-	# 즉시 제거 · 노드 바인딩 페이드 트윈이 격파 프레임에서 완주를 보장하지 못했다
-	# (2026-08-22 스모크 실측: 0.83s 뒤에도 잔존). 격파 플래시·소등이 이질감을 가린다.
-	for n in _boss_facility_nodes:
-		if is_instance_valid(n):
-			(n as Node).queue_free()
-	_boss_facility_nodes.clear()
-
-# 붉은 경로선이 처음 뜰 때. EN: "It charges along the red line. Get above or below it."
+# 붉은 경로선이 처음 뜰 때. EN: "It charges along that red line. Get above it or below it."
 func _on_boss_sweep_telegraphed() -> void:
-	if not _teach("sentinel_charge", VeilDialogue.banded("붉은 선 높이로 돌진합니다. 다른 높이로 피하십시오.", "붉은 선 높이로 돌진해요. 다른 높이로 피하세요."), 2.8):
-		_call_out("charge", VeilDialogue.banded("높이를 바꾸십시오.", "높이를 바꾸세요."))
-
-func _on_boss_overheat_stalled() -> void:
-	host._camera_shake(4.0, 0.2)
+	if not _teach("sentinel_charge", VeilDialogue.banded("저 붉은 선을 따라 돌진합니다. 위나 아래로 피하십시오.", "저 붉은 선을 따라 돌진해요. 위나 아래로 피하세요."), 2.8):
+		_call_out("charge", VeilDialogue.banded("또 돌진합니다.", "또 돌진해요."))
 
 # 증기에 맞은 몸이 바닥에 닿았을 때. EN: "It's down. Shoot now."
 func _on_boss_fell(_at: Vector2) -> void:
-	host._camera_shake(7.0, 0.3)
+	host._camera_shake(11.0, 0.4)
+	boss_bar.knock()
 	_teach("sentinel_down", VeilDialogue.banded("바닥에 떨어졌습니다. 지금 쏘십시오.", "바닥에 떨어졌어요. 지금 쏘세요."), 2.4)
 
-# 처음으로 몸에서 김을 뿜을 때. EN: "It vents steam below and to both sides. Get clear."
-func _on_boss_purge_started() -> void:
-	if not _teach("sentinel_purge", VeilDialogue.banded("밑과 양옆으로 김을 뿜습니다. 비키십시오.", "밑과 양옆으로 김을 뿜어요. 비키세요."), 2.6):
-		_call_out("purge", VeilDialogue.banded("밑과 양옆을 피하십시오.", "밑과 양옆을 피하세요."))
+# 다시 떠올랐다. 깔고 누웠던 구멍은 망가졌고 반대쪽에 하나가 남았다. EN: "That vent's done for. Get to the one on the other side."
+func _on_boss_rose() -> void:
+	if GameState.boss_holes.size() == 1 and not GameState.story_mode:
+		_teach("sentinel_other", VeilDialogue.banded("이 구멍은 망가졌습니다. 반대쪽에 하나 더 있습니다.", "이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다."), 3.0)
 
-# P4 급습 슬램 · 짧은 흔들림(연출만 · 피해는 보스).
 func _on_boss_lunge_slam(_pos: Vector2) -> void:
 	host._camera_shake(10.0, 0.3)
 
-# 자폭 폭발(위장·진짜 공통) · 플래시 1회(screen_fx 게이트 · 광과민) + 흔들림 + SFX. 위장이면 시설 조명 1밴드 소등(암전 1.0s)
-# 낙석 예고 자막은 카운트다운이 시작될 때 미리 나온다(_on_boss_self_destruct_started).
-func _on_boss_detonated(_pos: Vector2, is_final: bool) -> void:
+func _on_boss_detonated(_pos: Vector2) -> void:
 	if GameState.screen_fx_enabled:
 		host._screen_flash(Color(1.0, 0.55, 0.25, 0.35), 0.08, 0.5)
-		_flash_count += 1
 	host._camera_shake(18.0, 0.6)
 	SfxPlayer.play("bomb_explode", 0.0)
 	SfxPlayer.play("hatch_open", -4.0, 1.0, "blast_layer")   # 폭발에 겹치는 쇳소리. 소리 자막은 "폭발" 하나면 된다
-	if is_final or GameState.story_mode:
-		return
-	# 암전 · 화면 위 어둠 한 밴드가 1.0s 머물고 재점화 0.6s 동안 걷힌다(BLACKOUT_DURATION + REIGNITE_RAMP).
-	var dark_layer := CanvasLayer.new()
-	dark_layer.layer = 12
-	host.add_child(dark_layer)
-	var dark := ColorRect.new()
-	dark.color = Color(0.0, 0.0, 0.02, 0.0)
-	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	dark_layer.add_child(dark)
-	var tw := dark.create_tween()
-	tw.tween_property(dark, "color:a", 0.55, 0.2)
-	tw.tween_interval(BossSentinel.BLACKOUT_DURATION - 0.2)
-	tw.tween_property(dark, "color:a", 0.0, BossSentinel.REIGNITE_RAMP)
-	tw.tween_callback(dark_layer.queue_free)
-	# 낙석 예고 자막은 첫 자폭 카운트다운 시작 시점(_on_boss_self_destruct_started)으로 옮겼다. 폭발 뒤 0.3s에 띄우면
-	# 재점화 자막(폭발 +1.0s)과 겹쳐 두 pill이 동시에 보이고, 마커 0.9s가 읽기도 전에 지나간다(수정 1회차).
+	_stop_countdown()
 
-# ─── 보스 인트로 컷씬(2026-08-10 사용자 제안) · Violet Signal 빌드업(0~25s)에 맞춘 대사 비트 ───
-# 보스 AI 정지(intro_hold) + 전투 입력 잠금 + 레터박스 + SENTINEL/VEIL 대사. 점프/사격/확인 키로
-# 스킵 가능, 스킵·재도전 시 BGM을 비트 시작(25s)으로 점프해 늘어짐 방지. 대사=플레이스홀더(사용자 재작성).
+# ─── 등장 장면 ───
+# 음악이 달아오르는 동안(처음 25초) 보스가 깨어난다. 요원은 움직이지 못하고 보스도 기다린다. 뛰기나 쏘기로 건너뛰면 음악도 그 자리로 건너뛴다.
 const BOSS_INTRO_MUSIC_KICK: float = 25.0
-# 스킵은 이벤트 기반(Stage._input → _boss_intro_input) · 폴링(is_action_just_pressed)은 코루틴 재개 순서에 따라 한 프레임짜리
-# just-pressed를 놓칠 수 있다(하니스에서 합성 입력 미검출로 확인, 2026-08-10).
+# 건너뛰기는 Stage._input 이 넘기는 입력으로 받는다. 코루틴에서 is_action_just_pressed 를 물으면 한 프레임짜리 입력을 놓칠 때가 있다.
 var _boss_intro_active: bool = false
 var _boss_intro_skip: bool = false
 
@@ -337,7 +208,7 @@ func _play_boss_intro() -> void:
 	if GameState.story_mode:
 		return
 	if GameState.boss_intro_seen_run:
-		# 죽고 재도전 · 인트로 반복은 늘어진다. 음악이 아직 빌드업 구간일 때만 비트로 점프.
+		# 다시 온 요원에게는 되풀이하지 않는다. 음악이 아직 달아오르는 데면 싸움이 시작되는 데로 건너뛴다.
 		if BgmPlayer.get_current_position() < BOSS_INTRO_MUSIC_KICK:
 			BgmPlayer.seek_current(BOSS_INTRO_MUSIC_KICK)
 		return
@@ -348,7 +219,7 @@ func _play_boss_intro() -> void:
 	host.subtitles.band(true)
 	_show_loot.call_deferred(false)         # 보석은 보스보다 늦게 놓인다
 	GameState.restrict_combat_input = true
-	# 레터박스 상하 바 · 시네마틱 신호.
+	# 위아래 검은 띠
 	var bars := CanvasLayer.new()
 	bars.layer = 30
 	host.add_child(bars)
@@ -368,10 +239,8 @@ func _play_boss_intro() -> void:
 		tw.tween_property(bar, "modulate:a", 1.0, 0.5)
 	_run_boss_intro_beats(bars)
 
-# 대사 비트 · 무대 연출(~4.3s) + 대사(~19s)가 미스킵 시 전투 개시를 음악 킥(25s)에 맞춘다.
+# 불이 꺼지고 덧문이 열리고 조명이 켜지는 데 4.3초, 말이 19초쯤이다. 건너뛰지 않으면 음악이 터지는 때(25초)에 싸움이 시작된다.
 func _run_boss_intro_beats(bars: CanvasLayer) -> void:
-	# 무대 연출(리워크 2026-08-22 · sentinel_rework §3): 소등 → 격납 셔터 개방 → 조명 순차 점등.
-	# "최종 방어선의 연극"에 걸맞은 등장 · 재도전은 _play_boss_intro의 seen_run 가드가 건너뛴다.
 	var skipped: bool = await _boss_intro_stagecraft(bars)
 	if not skipped:
 		host._show_boss_alert("미등록 인원 1명 감지. 출입 권한 없음.", Color(1.0, 0.45, 0.40), 5.0, "SENTINEL")
@@ -402,11 +271,10 @@ func _run_boss_intro_beats(bars: CanvasLayer) -> void:
 		skipped = await _boss_intro_wait(INTRO_HOME + 0.1)
 	_end_boss_intro(bars, skipped)
 
-# 무대 연출 · 소등(0.5) → 격납 셔터 두 판이 갈라짐(1.2) → 조명 3개 순차 점등(1.35) →
-# 어둠 걷힘(0.8). 전부 스킵 가능. 요소는 bars 레이어 자식이라 _end_boss_intro 정리에 편승.
+# 불이 꺼지고, 덧문이 열리고, 조명이 차례로 켜지고, 방이 밝아진다. 띠와 같은 층에 올리므로 끝나면 함께 치워진다(_end_boss_intro).
 func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 	var mid_x: float = 0.0
-	# 소등 · 시설 조명이 죽는다.
+	# 방의 불이 꺼진다.
 	var dark := ColorRect.new()
 	dark.color = Color(0.01, 0.01, 0.03, 0.0)
 	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -417,7 +285,7 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 	tw.tween_property(dark, "color:a", 0.74, 0.5)
 	_look_at_boss(1.0)
 	var skipped: bool = await _boss_intro_wait(1.0)
-	# 격납 셔터 · 화면 상부 중앙의 두 판이 좌우로 갈라진다.
+	# 화면 위 가운데의 덧문 두 판이 양쪽으로 갈라진다.
 	if not skipped:
 		mid_x = host.get_viewport().get_visible_rect().size.x * 0.5   # 화면 배율이 자리 잡은 뒤에 잰다
 		SfxPlayer.play("hatch_open")
@@ -431,7 +299,7 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 			ptw.parallel().tween_property(panel, "modulate:a", 0.4, 1.0)
 		skipped = await _boss_intro_wait(1.2)
-	# 실루엣 점등 · 조명 3개가 순차로 켜져 거대한 것을 비춘다.
+	# 조명 셋이 차례로 켜져 매달린 것을 비춘다.
 	if not skipped:
 		for i in 3:
 			SfxPlayer.play("boss_alert_text", -8.0)
@@ -444,17 +312,12 @@ func _boss_intro_stagecraft(bars: CanvasLayer) -> bool:
 			skipped = await _boss_intro_wait(0.45)
 			if skipped:
 				break
-	# 어둠 걷힘 · 경보와 함께 전장 조명 복구.
+	# 방이 도로 밝아진다.
 	var out := dark.create_tween()
 	out.tween_property(dark, "color:a", 0.0, 0.8)
 	if not skipped:
 		skipped = await _boss_intro_wait(0.6)
 	return skipped
-
-# 지면과 데크의 해치가 열리는 틈으로 새는 빛
-func _draw_hatch(ci: Node2D) -> void:
-	Fx.shape(ci, FxRecipes.K_GLOW, Vector2(0.0, -6.0), Vector2(104.0, 30.0), Color(1.0, 0.70, 0.30, 0.75))
-	Fx.shape(ci, FxRecipes.K_CORE, Vector2(0.0, -2.0), Vector2(64.0, 2.6), Color(1.0, 0.74, 0.34, 1.0))
 
 # 격납 셔터 한 판(300x330). 맞물리는 자리가 x 0이고, side가 -1이면 왼쪽, 1이면 오른쪽 판이다.
 # 구운 격납고에서는 그 방의 덧문을 구운 그림을 쓴다. 치수와 원점이 같아서 여닫는 연출은 그대로다.
@@ -520,7 +383,7 @@ static func spot_cone(cx: float) -> Node2D:
 	Fx.canvas(n, paint)
 	return n
 
-# sec 동안 대기 · _boss_intro_input이 세운 스킵 플래그를 매 프레임 확인. 스킵 시 true.
+# sec 동안 기다린다. 요원이 건너뛰었으면 참을 준다.
 # (씬 전환/보스 소멸 시에도 안전 종료.)
 func _boss_intro_wait(sec: float) -> bool:
 	var t: float = 0.0
@@ -555,69 +418,57 @@ func _end_boss_intro(bars: CanvasLayer, skipped: bool) -> void:
 		cleanup.tween_callback(bars.queue_free)
 
 func _on_boss_self_destruct_started() -> void:
-	# 화면 전체 경고 · 위 가운데의 카운트다운
-	boss_self_destruct_timer_t = 0.0
+	# 화면 둘레의 경고와 위 가운데의 카운트다운
 	boss_self_destruct_layer = CanvasLayer.new()
 	boss_self_destruct_layer.layer = 23
 	host.add_child(boss_self_destruct_layer)
-	# 붉은 비네트
-	var rect := ColorRect.new()
-	rect.color = Color(0.95, 0.20, 0.20, 0.18)
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	boss_self_destruct_layer.add_child(rect)
-	# 펄스 · 위험 신호
-	var tw := rect.create_tween()
+	# 화면의 네 귀에서 붉은빛이 스며든다. 가운데는 비워 두어 붉은 띠와 요원이 가려지지 않는다. 1초에 한 번쯤 숨 쉬듯 밝아진다
+	var edge := TextureRect.new()
+	var fall := Gradient.new()
+	fall.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	fall.colors = PackedColorArray([Color(1.0, 0.13, 0.08, 0.0), Color(1.0, 0.13, 0.08, 0.0), Color(1.0, 0.13, 0.08, 0.62)])
+	var ring := GradientTexture2D.new()
+	ring.gradient = fall
+	ring.width = 128
+	ring.height = 72
+	ring.fill = GradientTexture2D.FILL_RADIAL
+	ring.fill_from = Vector2(0.5, 0.5)
+	ring.fill_to = Vector2(1.06, 1.06)
+	edge.texture = ring
+	edge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.modulate.a = 0.0
+	boss_self_destruct_layer.add_child(edge)
+	var tw := edge.create_tween()
 	tw.set_loops()
-	tw.tween_property(rect, "color:a", 0.32, 0.4)
-	tw.tween_property(rect, "color:a", 0.10, 0.4)
-	# 남은 시간과 피하는 법 · 보스가 화면 가운데에 있어 가운데에 두면 보스 위에 박혀 보인다.
-	# 판정 = 붉은 띠(y ≥ 900) 안 전부 3 · 거리 무관(§9.8). EN: "Get above the red band"
-	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 띠 위로 올라가십시오")
+	tw.tween_property(edge, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(edge, "modulate:a", 0.55, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	# 남은 시간과 피하는 법. 붉은 선(y 900) 밑에 있으면 거리와 상관없이 맞는다. EN: "Get above the red line"
+	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 선 위로 올라가십시오")
 	boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME)
 	host.hud.strip.add_child(boss_self_destruct_plate)
-	if GameState.story_mode or boss == null or not is_instance_valid(boss):
-		return
-	if boss.get("_fake_destruct_done"):
-		# 두 번째(진짜) 자폭 · 위장을 한 번 본 플레이어에게 이번이 진짜임을 말로. 띠 위(y < 900)면 피해 0이라 "더 높이"는
-		# 없는 지시(수정 1회차 삭제). EN: "This time it's real. Get above the red band."
-		host._show_veil_subtitle(VeilDialogue.banded("이번에는 진짜입니다. 붉은 띠 위로 올라가십시오.", "이번에는 진짜예요. 붉은 띠 위로 올라가세요."), 3.0)
-	else:
-		# 첫 자폭. 터진 다음에 위쪽 발판으로 떨어지는 잔해를 미리 알린다. 터진 뒤에 말하면 늦는다.
-		# EN: "After the blast, debris falls on the orange marks. Stay off them."
-		_teach("sentinel_debris", VeilDialogue.banded("터진 뒤 주황 표시가 뜨면 피하십시오. 잔해가 떨어집니다.", "터진 뒤 주황 표시가 뜨면 피하세요. 잔해가 떨어져요."), 3.2)
 
-func _on_boss_self_destruct_disarmed() -> void:
+func _stop_countdown() -> void:
 	if boss_self_destruct_layer != null and is_instance_valid(boss_self_destruct_layer):
 		boss_self_destruct_layer.queue_free()
-		boss_self_destruct_layer = null
+	boss_self_destruct_layer = null
 	if boss_self_destruct_plate != null and is_instance_valid(boss_self_destruct_plate):
 		boss_self_destruct_plate.queue_free()
-		boss_self_destruct_plate = null
-	# 위장 자폭 재점화(보스 생존) vs 진짜 사망 · 같은 시그널이라 생존 여부로 가른다.
-	var b: Node = get_tree().get_first_node_in_group("boss")
-	if b != null and is_instance_valid(b) and not bool(b.get("dead")):
-		# 페이즈 재시작 체크포인트 4 = 재점화부터(§9.14-11).
-		GameState.boss_phase_reached = maxi(GameState.boss_phase_reached, 4)
-		# EN: "It was a trick. It's getting back up."
-		host._show_veil_subtitle(VeilDialogue.banded("속임수였습니다. 다시 떠오릅니다.", "속임수였네요. 다시 떠올라요."), 2.4)
+	boss_self_destruct_plate = null
 
 func _on_boss_killed(at_position: Vector2) -> void:
 	# 요원이 먼저 쓰러졌으면 이긴 것이 아니다. 도달한 단계를 지우지 않아야 그 단계부터 다시 싸운다.
 	if host._death_beat_active:
 		return
-	GameState.boss_phase_reached = 0   # 정복 · 페이즈 체크포인트 해제(지속 플래그 경계 원칙)
-	_fade_spotlights()
-	# Boss는 ARENA enemy_clear에 자연스럽게 잡히도록 wave_idx=-1로 처리하되,
-	# 추가로 VEIL 보스 처치 대사 시퀀스를 깔아준다.
+	GameState.boss_phase_reached = 0
+	GameState.boss_holes = []
+	_stop_countdown()
 	host._on_enemy_killed(at_position, -1)
 	if boss_clear_dialogue_played:
 		return
 	boss_clear_dialogue_played = true
-	# 리워크(§3 격파): 소환 설비 정리 + "순순한 셧다운" · 조명이 위에서부터 순차 소등되고
-	# 옅은 어둠이 reveal까지 잔류. 저항 없는 소등이 "너무 쉽게 무너졌다"는 위화감을 만들고,
-	# 곧이은 라이벌 첫 발화(_play_sentinel_reveal)가 그 위화감을 회수한다.
-	_clear_facility_hazards()
+	# 방의 불이 위에서부터 차례로 꺼지고, 옅은 어둠이 다음에 들려올 목소리까지 남는다.
 	if not GameState.story_mode:
 		var off_layer := CanvasLayer.new()
 		off_layer.layer = 12
@@ -633,89 +484,32 @@ func _on_boss_killed(at_position: Vector2) -> void:
 			var btw := band.create_tween()
 			btw.tween_interval(0.35 * float(i))
 			btw.tween_property(band, "color:a", 0.26, 0.4)
-	# 보스 HP 바 페이드아웃
 	if boss_bar != null and is_instance_valid(boss_bar):
 		boss_bar.leave()
-	# §7 SENTINEL = 페이크 보스 reveal · "이긴 순간을 이긴 것 같지 않게". 예전 자신만만한 처치 대사
-	# ("처리됐어요, 회수해요") 대신, 정적 한 박자 → 라이벌 VEIL 첫 발화(§1 맹점의 실연) → 내 VEIL 동요.
-	# 승리 챔은 _begin_clear_sequence(lab)에서 억제되고, 회수(문서+처리선택)는 reveal이 끝난 뒤 이어진다.
-	# (BossSentinel은 §7대로 3막 페이크 보스로 잔류. 대사=플레이스홀더 §7 예시 · 사용자 검토/재작성.)
 	_play_sentinel_reveal()
 
-# §7 SENTINEL reveal 시퀀스 · 정적 → 라이벌 첫 발화(바이올렛, 화자 불명) → 내 VEIL 동요.
-# 완료 시 _sentinel_reveal_done을 켜, _begin_clear_sequence가 회수 단계로 넘어가도록 게이트한다.
+# 이긴 순간이 이긴 것 같지 않게 끝난다. 한 박자 조용하다가 옛 VEIL 이 처음으로 말을 걸고, VEIL 이 당황한다. 끝나면 StageClear 가 이어 간다.
 func _play_sentinel_reveal() -> void:
-	# 정적 한 박자 · stage_clear_chime은 lab에서 억제됨(보스 죽는 소리만 여운).
 	await get_tree().create_timer(1.2, false).timeout
 	if not is_inside_tree():
 		return
-	# reveal = 컷씬(2026-08-23) · 정지 화면(쓰러진 SENTINEL) 위에서 두 줄을 읽는다.
-	# 라이벌 첫 발화 · 화자 불명(정체는 14-1에서 공개). 재작성(2026-08-22 사용자 "'시설이
-	# 내민 손끝' 너무 이상함"): 은유 전면 폐기, 잡은 것의 실체(경비 장비)를 그대로 말하고
-	# "진짜 상대"의 존재만 남긴다. 승리를 깎아내리는 첫 목소리라는 비트는 유지.
 	# EN: "Nicely done, Agent. That was just a machine I left by the door. The drive is further in. Take your time."
-	# 내 VEIL 동요 · §1 맹점 테마의 첫 실연(2026-08-14: 감정 직진술 대신 말끝 흐림).
 	host._play_story_dialogue([
 		{"who": "rival", "text": "수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다.\n드라이브는 더 안쪽에 있습니다. 천천히 오십시오."},
-		{"who": "veil", "mood": "worry", "text": "방금 그 목소리는 제 회선으로 들어왔는데, 제 목록에 없는 상대입니다.\n언제부터 듣고 있었는지도 모르겠습니다."},
+		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 회선으로 들어왔습니다.\n언제부터 듣고 있었는지는 모르겠습니다."},
 	], _finish_sentinel_reveal)
 
 func _finish_sentinel_reveal() -> void:
 	_sentinel_reveal_done = true
 
-# §7 복선 · 보스전 중 가끔(랜덤 간격) 거짓-렌더 tell과 같은 붉은-바이올렛 지직거림을 보스에 흘린다.
-# 처치 대사 시작(boss_clear_dialogue_played) 후엔 멈춘다. 타이머는 보스 자식이라 보스와 함께 free.
-func _start_boss_glitch_foreshadow() -> void:
-	if boss == null or not is_instance_valid(boss):
-		return
-	var timer := Timer.new()
-	timer.one_shot = false
-	timer.wait_time = randf_range(7.0, 12.0)
-	boss.add_child(timer)
-	timer.timeout.connect(func() -> void:
-		if boss == null or not is_instance_valid(boss) or boss_clear_dialogue_played:
-			return
-		_boss_glitch_flash()
-		timer.wait_time = randf_range(7.0, 12.0)
-	)
-	timer.start()
-
-# 짧은 붉은-바이올렛 지직거림 오버레이(거짓 렌더 tell과 같은 톤)를 보스 위에 잠깐 얹는다.
-# modulate 기반이 아니라 별도 오버레이 노드라 보스 피격/페이즈 플래시와 충돌하지 않는다(known_issues).
-func _boss_glitch_flash() -> void:
-	if not GameState.screen_fx_enabled:
-		return
-	if boss == null or not is_instance_valid(boss):
-		return
-	var g := Node2D.new()
-	g.z_index = 40
-	g.global_position = (boss as Node2D).global_position
-	host.add_child(g)
-	for i in range(5):
-		var r := ColorRect.new()
-		var viol: bool = i % 2 == 0
-		r.color = Color(0.72, 0.42, 1.0, 0.42) if viol else Color(1.0, 0.20, 0.32, 0.46)
-		var ox: float = randf_range(-10.0, 10.0)
-		var oy: float = randf_range(-118.0, 10.0)
-		r.position = Vector2(-70.0 + ox, oy)
-		r.size = Vector2(140.0, randf_range(6.0, 13.0))
-		g.add_child(r)
-	var tw := g.create_tween()
-	tw.tween_interval(0.26)
-	tw.tween_property(g, "modulate:a", 0.0, 0.14)
-	tw.tween_callback(g.queue_free)
-
-# 매 프레임 · Stage._process가 부른다. HP바 갱신 + 자폭 카운트다운 라벨.
+# 매 프레임 Stage._process 가 부른다.
 func _tick_boss(delta: float) -> void:
 	if boss == null or not is_instance_valid(boss):
 		return
 	_refresh_boss_hp_bar()
 	_frame_boss(delta)
-	# 자폭 카운트다운 라벨 갱신
 	if boss_self_destruct_plate != null and is_instance_valid(boss_self_destruct_plate):
-		if bool(boss.get("self_destruct_active")):
-			boss_self_destruct_timer_t = float(boss.get("self_destruct_t"))
-			boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME - boss_self_destruct_timer_t)
+		boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME - float(boss.get("self_destruct_t")))
 
 # ─── 보스와 요원을 한 화면에 담기 ───
 # 첫 단계의 보스는 높이 500 에 떠 있는데, 요원이 바닥에 서면 화면의 위 끝이 453 이라 몸이 체력 바 뒤로 들어갔다.
@@ -747,12 +541,7 @@ func _frame_want(cam: Camera2D) -> float:
 	var far: float = minf(FRAME_FAR * minf(1.0, h / 720.0), _frame_near)
 	return clampf(maxf(low, free), far, _frame_near)
 
-# ─── 추적 스포트라이트(2026-09-11 저녁 · 사용자 "등장 연출의 스포트라이트를 보스전 내내 적용해 보자") ───
-# 인트로에서 켜진 조명 3개가 꺼지지 않고 보스를 따라다닌다: 천장(y 40)에 고정된 세 광원이 보스 위치로
-# 원뿔을 내리고, 보스 발밑에 옅은 광원 타원. 판정 없음 · 격파 시 페이드. 알파는 낮게(0.09) 두어
-# 광과민·가독을 해치지 않는다. 인트로의 화면 공간 원뿔(bars 레이어)과 달리 월드 공간이라 카메라 추적에 맞다.
-var _spotlights: Array = []
-
+# 천장에서 target 으로 내리쬐는 옅은 빛. 시험판의 보스(DecoyStage)가 쓴다.
 class _BossSpotlight extends Node2D:
 	var target: Node = null
 	var apex_dx: float = 0.0
@@ -777,25 +566,3 @@ class _BossSpotlight extends Node2D:
 			var side: float = float(s)
 			draw_polygon(PackedVector2Array([apex + Vector2(5.0 * side, 0.0), apex + Vector2(16.0 * side, 0.0), foot + Vector2(94.0 * side, 0.0), foot + Vector2(42.0 * side, 0.0)]),
 					PackedColorArray([top, none, none, low]))
-
-func _spawn_spotlights() -> void:
-	if boss == null or not is_instance_valid(boss) or GameState.story_mode:
-		return
-	for dx in [-150.0, 0.0, 150.0]:
-		var sl := _BossSpotlight.new()
-		sl.target = boss
-		sl.apex_dx = float(dx)
-		sl.modulate.a = 0.0
-		host.add_child(sl)
-		_spotlights.append(sl)
-		var tw := sl.create_tween()
-		tw.tween_interval(3.0 if not _boss_intro_skip else 0.2)   # 인트로 점등 뒤에 이어 받는다
-		tw.tween_property(sl, "modulate:a", 1.0, 0.6)
-
-func _fade_spotlights() -> void:
-	for n in _spotlights:
-		if is_instance_valid(n):
-			var tw := (n as CanvasItem).create_tween()
-			tw.tween_property(n, "modulate:a", 0.0, 1.2)
-			tw.tween_callback((n as Node).queue_free)
-	_spotlights.clear()

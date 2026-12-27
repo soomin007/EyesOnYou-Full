@@ -50,7 +50,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	v.add_child(SettingsWidgets.header("메타데이터 관리"))
 	var fact_box: VBoxContainer = SettingsWidgets.column(UiKit.S1)
 	v.add_child(fact_box)
-	for word in ["완주", "엔딩", "도감", "재진입 기록", "이어하기", "라이벌 처치"]:
+	for word in ["완주", "엔딩", "본 적", "재진입 기록", "이어하기", "라이벌 처치"]:
 		_facts.append(SettingsWidgets.fact(fact_box, word))
 	_write_facts()
 	var meta_grid := SettingsWidgets.wrap()
@@ -58,7 +58,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	var meta_btn_defs: Array = [
 		{"label": "전체 초기화 (새 환경)", "cb": _on_meta_wipe_all},
 		{"label": "완주, 엔딩 기록 초기화", "cb": _on_meta_reset_endings},
-		{"label": "도감, 발견 초기화", "cb": _on_meta_reset_bestiary},
+		{"label": "본 적, 발견 초기화", "cb": _on_meta_reset_found},
 		{"label": "이어하기, 재진입 기록 삭제", "cb": _on_meta_reset_saves},
 	]
 	for entry in meta_btn_defs:
@@ -163,14 +163,13 @@ func _on_meta_reset_endings() -> void:
 	GameState.save_settings()
 	_refresh_meta_status()
 
-func _on_meta_reset_bestiary() -> void:
+func _on_meta_reset_found() -> void:
 	GameState.seen_enemies = []
-	GameState._side_trip_cards = []
 	GameState.hidden_visit_count = 0
 	GameState.visited_arcturus = false
 	GameState.found_server_log = false
-	GameState.shiny_kills = 0
 	GameState.alt_skin_unlocked = false
+	GameState.alt_skin_enabled = false
 	GameState.save_settings()
 	_refresh_meta_status()
 
@@ -231,6 +230,7 @@ func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase
 	GameState.rival_phase_reached = rival_phase
 	GameState.rival_locks_broken = mini(rival_phase, 2)      # 14-1 은 단계가 넘어갈 때마다 잠긴 하트가 하나씩 풀린다
 	GameState.boss_phase_reached = boss_phase
+	GameState.boss_holes = [480, 1720].slice(0, maxi(0, boss_phase - 1))      # 증기로 떨어뜨리며 온 것으로 친다
 	GameState.player_hp = GameState.effective_max_hp()
 	_forget()
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)

@@ -292,7 +292,7 @@ func _build_lines() -> Array:
 	if GameState.reentry_line_pending:
 		GameState.reentry_line_pending = false
 		out.append({"speaker": "SYS", "text": "이전 작전 기록에서 남은 구간 검출. 해당 지점부터 재개."})
-		out.append({"speaker": "VEIL", "text": "여기까지는 지나온 것으로 되어 있습니다. 저는 그런 기억이 없는데, 기록 형식은 제 것이 맞습니다. 이어서 가겠습니다."})
+		out.append({"speaker": "VEIL", "text": "기록에는 여기까지 지나온 걸로 돼 있습니다. 제가 남긴 기록인데 저는 기억이 없습니다. 일단 이어서 가시죠."})
 		# 라이벌 기억(축 C), 재진입 = 라이벌과 같은 짓(기록을 뒤지는 것). 그는 알아본다.
 		out.append({"speaker": "RIVAL", "text": "덮어쓴 기록을 뒤지셨군요. 저도 잘 아는 방법입니다."})
 	# 첫 진입 시 1회만: 의뢰 수리 문서 → VEIL 인사. 인사가 임무와 "외곽부터 들어갑니다"까지 말하므로 스테이지 브리핑은 덧붙이지 않는다.

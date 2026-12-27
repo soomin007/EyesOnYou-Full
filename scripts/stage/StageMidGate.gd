@@ -267,7 +267,7 @@ func _tick_mid_gate(_delta: float) -> void:
 	if not _mid_gate_far_told and not _mid_gate_opened and host.dark.by_lever() and host.player != null \
 			and is_instance_valid(host.player) and host.player.global_position.x > _mid_gate_x - 460.0:
 		_mid_gate_far_told = true
-		host.subtitles.tell("문이 닫혀 있습니다. 차단기는 왼쪽 발판 위입니다.", 3.0, "gate", {"hint": STUCK, "over": opened})
+		host.subtitles.tell("차단기는 왼쪽 발판 위에 있습니다.", 3.0, "gate", {"hint": STUCK, "over": opened})
 	# 접근 힌트(맵당 1회) · 관문의 목표를 모드별로 전달.
 	if not _mid_gate_hint_shown and not _mid_gate_opened and host.player != null \
 			and is_instance_valid(host.player) and absf(host.player.global_position.x - _mid_gate_x) < 520.0:
@@ -275,11 +275,11 @@ func _tick_mid_gate(_delta: float) -> void:
 		# 문구는 화면에 보이는 것의 일상어만 · 설계 용어(격벽·동기) 노출 금지(사용자 2026-08-17).
 		match _mid_gate_mode:
 			"lever":
-				host.subtitles.tell(VeilDialogue.banded("게이트가 잠겨 있습니다. 근처 동력 레버를 찾으십시오.", "게이트가 잠겨 있어요. 근처 동력 레버를 찾으세요."), 3.2, "gate", {"hint": STUCK, "over": opened})
+				host.subtitles.tell(VeilDialogue.banded("문이 잠겼습니다. 근처에 레버가 있을 겁니다.", "문이 잠겼네요. 근처에 레버가 있을 거예요."), 3.2, "gate", {"hint": STUCK, "over": opened})
 			"clear":
-				host.subtitles.tell(VeilDialogue.banded("게이트가 잠겨 있습니다. 바닥의 노란 선 안에 있는 경비만 정리하면 열립니다.", "게이트가 잠겨 있는데, 바닥의 노란 선 안에 있는 경비만 정리하면 열려요."), 3.6, "line", {"hint": STUCK, "over": opened})
+				host.subtitles.tell(VeilDialogue.banded("노란 선 안에 있는 경비만 잡으면 열립니다. 바깥은 두셔도 됩니다.", "노란 선 안에 있는 경비만 잡으면 열려요. 바깥은 두셔도 되고요."), 3.6, "line", {"hint": STUCK, "over": opened})
 			"beam":
-				host.subtitles.tell(VeilDialogue.banded("게이트는 스캔 빔이 지날 때만 열립니다. 빔 뒤에 붙어 통과하십시오.", "게이트는 스캔 빔이 지나갈 때만 열려요. 빔을 뒤따라 통과하세요."), 3.6, "gate", {"hint": STUCK, "over": opened})
+				host.subtitles.tell(VeilDialogue.banded("빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙으십시오.", "빔이 지나갈 때만 열리는 문이에요. 빔 바로 뒤에 붙으세요."), 3.6, "gate", {"hint": STUCK, "over": opened})
 	if _mid_gate_mode == "beam" and host.gimmicks._sweep_beam_node != null and is_instance_valid(host.gimmicks._sweep_beam_node):
 		var bx: float = float(host.gimmicks._sweep_beam_node.get("_beam_x"))
 		_set_mid_gate_pass(bx > _mid_gate_x + 40.0 and bx < _mid_gate_x + 940.0)

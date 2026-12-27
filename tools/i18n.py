@@ -415,20 +415,6 @@ def faults(src, dst):
     return out
 
 
-def keyword_faults(cat, tr):
-    """| 로 나뉜 낱말은 같은 파일의 번역문 어딘가에 똑같은 꼴로 나와야 굵게 칠해진다."""
-    out = []
-    for k, where in cat.items():
-        v = tr.get(k, "")
-        if "|" not in k or not v:
-            continue
-        body = " ".join(tr.get(o, "") for o, w in cat.items() if o != k and any(x.file.endswith("BestiaryData.gd") for x in w))
-        lost = [w for w in v.split("|") if w and w not in body]
-        if lost:
-            out.append((k, v, ["설명에 없는 낱말 %s" % lost]))
-    return out
-
-
 # 일본어와 중국어 글꼴에는 번역에 쓰인 글자만 담겨 있다(fonts). 거기 없는 글자는 PC 에서는 운영체제의 글꼴로 나와 티가 나지 않지만,
 # 웹에는 빌릴 글꼴이 없다.
 DRAWN = set()
@@ -467,7 +453,6 @@ def lint(langs, given=None):
             base = max(sum(1.75 if HAN.match(c) else 1.0 for c in r) for r in k.split("\n"))
             if base >= 4 and wide > base * 1.9 and wide - base > 10:
                 longer.append((k, v))
-        rows += keyword_faults(cat, tr)
         print("[%s] 문장 %d, 빈 번역 %d, 잘못 %d, 많이 길어짐 %d" % (lang, len(cat), len(empty), len(rows), len(longer)))
         for k, v, f in rows[:60]:
             print("   잘못 | %s | %r -> %r" % (", ".join(f), k[:70], v[:90]))

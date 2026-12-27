@@ -109,8 +109,6 @@ func _physics_process(_delta: float) -> void:
 			_mark("kill")
 		if not _marks.has("foe") and _foe_in_view():
 			_mark("foe")
-		if BestiaryOverlay.is_active():
-			_mark("card")
 	if _tick % 6 == 0:
 		_look(get_tree().root)
 	if _film != "" and _tick % _every == 0 and _tick >= int(_span.x * 60.0):
@@ -549,7 +547,7 @@ func _hop_spikes(sc: Node) -> void:
 
 # ── 멈춘 화면 ─────────────────────────────────────────────
 
-# 카드나 도감의 단추를 누른다. 초점이 늦게 오는 화면이라 먹히지 않으면 다시 누른다.
+# 카드의 단추를 누른다. 초점이 늦게 오는 화면이라 먹히지 않으면 다시 누른다.
 func _confirm_overlay(layer: Variant) -> bool:
 	if layer == null or not is_instance_valid(layer):
 		return true
@@ -730,7 +728,7 @@ func _death_page() -> Node:
 			return n
 	return null
 
-# 화면을 멈춘 판(도감, 레벨업). 단추가 있는 것 가운데 가장 위에 있는 층이다.
+# 화면을 멈춘 판(레벨업). 단추가 있는 것 가운데 가장 위에 있는 층이다.
 func _top_overlay(sc: Node) -> Node:
 	var best: CanvasLayer = null
 	for n in sc.find_children("*", "CanvasLayer", true, false):

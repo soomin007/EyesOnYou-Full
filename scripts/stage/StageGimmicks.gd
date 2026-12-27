@@ -129,7 +129,7 @@ func _on_searchlight_alert(ppos: Vector2) -> void:
 		_searchlight_line_shown = true
 		# "감시등" = 감시탑 탐조등·순찰로 경계등의 상위 일상어(맵 공용 콜아웃).
 		# 위압감 재작업(사용자 2026-08-17 "파밍용 졸개라 오히려 좋아") · 진압 경비 = 무보상 고지.
-		host.subtitles.tell(VeilDialogue.banded("불빛에 걸렸습니다. 경비가 더 옵니다. 잡아도 얻는 게 없으니 불빛부터 피하십시오.", "불빛에 걸려서 경비가 더 와요. 잡아도 얻는 게 없으니까 불빛부터 피하세요."), 3.8, null, {"first": true, "topic": "light_caught"})
+		host.subtitles.tell(VeilDialogue.banded("빛에 걸렸습니다. 경비가 더 옵니다. 잡아 봐야 나오는 것도 없으니 빛부터 피하십시오.", "빛에 걸렸네요. 경비가 더 와요. 잡아 봐야 나오는 것도 없으니까 빛부터 피하세요."), 3.8, null, {"first": true, "topic": "light_caught"})
 	# 앞서 온 경비가 살아 있으면 더 보내지 않는다. 좁은 발판에서 방패 둘 사이에 끼면 빠져나갈 길이 없다.
 	# 한 방에 둘까지 오고, VEIL 이 등을 이어받으면(CutLight) 하나까지만 온다.
 	var most: int = 1 if host.get_tree().get_first_node_in_group("cut_light") != null else 2
@@ -188,10 +188,13 @@ func _build_arc_zones() -> void:
 
 # 낙하 잔해(FallingDebris) · MapData "debris_zones" 키. 철거구역 시그니처(확산 5호).
 # 발판 예고(2026-08-20)는 맵 platforms에서 자동 파생 · 데이터 추가 없이 모든 잔해 맵에 적용.
+const LEDGE: float = 101.0                   # 뜯긴 끝의 가운데 높이(tools/bake/Devices.gd 의 LEDGE_Y 가 밑면이다)
+
 func _build_debris_zones() -> void:
 	var plats: Array = _debris_mark_platforms()
 	for entry in host._map_data.get("debris_zones", []):
 		var fd := FallingDebris.new()
+		fd.from_y = LEDGE                    # 구간의 위에는 앞이 뜯긴 층 바닥이 구워져 있다. 덩이는 거기서 떨어져 나온다
 		host.add_child(fd)
 		fd.setup(entry, host.GROUND_Y, plats)
 

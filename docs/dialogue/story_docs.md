@@ -292,10 +292,10 @@ VEIL-1 은 임무만 보고 요원을 희생했고, VEIL-2 는 요원만 보고 
 
 | 자리 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 잠긴 문 앞 | 낮음과 중간 | 그쪽은 임무 범위 밖입니다. ⏎ 안에 뭐가 있는지는 저도 모릅니다. | That's outside the mission. ⏎ I don't know what's in there either. |
-| 잠긴 문 앞 | 높음 | 그쪽은 임무 범위 밖이에요. ⏎ 안에 뭐가 있는지 저도 모르거든요. | That's outside the mission. ⏎ And I don't know what's in there. |
-| 레버를 당긴 뒤 | 낮음과 중간 | 문 잠금이 풀렸습니다. 아까 그 문 앞 발판에 올라서십시오. | The lock's off. Go stand on the plate in front of that door we passed. |
-| 레버를 당긴 뒤 | 높음 | 문 잠금이 풀렸어요. 아까 그 문 앞 발판에 올라서 보세요. | The lock's off. Try standing on the plate by that door we passed. |
+| 잠긴 문 앞 | 낮음과 중간 | 거기는 임무 범위 밖입니다. ⏎ 뭐가 있는지는 저도 모릅니다. | That's outside the mission. ⏎ I don't know what's in there either. |
+| 잠긴 문 앞 | 높음 | 거기는 임무 범위 밖이에요. ⏎ 뭐가 있는지는 저도 몰라요. | That's not part of the mission.⏎I don't know what's in there either. |
+| 레버를 당긴 뒤 | 낮음과 중간 | 아까 그 문, 잠금이 풀렸습니다. 문 앞의 발판을 밟아 보십시오. | That door from before is unlocked. Try stepping on the plate in front of it. |
+| 레버를 당긴 뒤 | 높음 | 아까 그 문, 잠금이 풀렸어요. 문 앞의 발판을 밟아 보세요. | That door from before is unlocked now. Try stepping on the plate in front of it. |
 | 문서를 닫은 뒤 | 낮음과 중간 | 저도 이 파일들, 읽은 적 있습니다. ⏎ 계속 가시죠, 요원. | I've read these files before. ⏎ Let's keep going, Agent. |
 | 문서를 닫은 뒤 | 높음 | 저도 이 파일들 읽은 적 있어요. ⏎ 계속 가요, 요원. | I've read these files too. ⏎ Let's keep going, Agent. |
 

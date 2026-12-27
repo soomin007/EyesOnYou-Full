@@ -8,7 +8,7 @@ extends RefCounted
 var _stage_hits_base: int = 0        # 현재 스테이지 진입 시점 hits_taken 스냅샷
 var stage_deaths_base: int = 0       # 현재 스테이지 진입 시점 death_count 스냅샷
 # 스테이지 타이머 · wall clock이 아니라 _process delta 누적(2026-08-20). 일시정지(ESC 메뉴·
-# 레벨업·도감 카드) 중엔 _process가 멈추므로, 멈추고 메모하는 시간이 기록을 오염시키지 않는다.
+# 레벨업 카드) 중엔 _process가 멈추므로, 멈추고 메모하는 시간이 기록을 오염시키지 않는다.
 # 맵 선택·브리핑은 원래 측정 창 밖(record_route_choice ~ on_stage_clear).
 var _stage_timer_on: bool = false    # 스테이지 진입~클리어 동안만 누적
 var _stage_play_secs: float = 0.0    # 현재 스테이지 활동 시간(초)

@@ -29,6 +29,7 @@ enum Turn { NONE, AIM, RUSH }
 
 const BEAT_PAUSE: float = 0.8       # 순찰 끝에서 멈춰 서는 시간. 곧 돌아선다는 신호라 등 뒤로 다가갈 때를 읽을 수 있다
 const BODY_GAP: float = 24.0        # 서 있는 두 적이 이보다 가까우면 한 몸으로 보인다
+const LONG: float = 9999.0          # 저절로 멈출 때가 정해지지 않은 걸음(초). will_overlap 에 넣는다
 const QUEUE_GAP: float = 46.0       # 같은 소리를 듣고 살피러 온 경비가 먼저 온 경비의 뒤에 서는 거리
 
 var e: Enemy = null
@@ -36,7 +37,7 @@ var beat_pause: float = 0.0         # 순찰 끝에서 멈춰 있는 남은 시�
 var stride: float = 0.0             # 교전 중 마지막으로 내디딘 속도. 턱을 넘을 때 벽이 속도를 지워도 이걸로 계속 민다
 
 # ─── 종류별 기본값. 물려받은 파일이 _init 에서 채운다 ───
-var id: String = ""                 # 도감과 첫 조우 기록에 쓰는 이름
+var id: String = ""                 # 적의 이름(BestiaryData)과 지도의 그림을 찾는 이름
 var base_hp: int = 2
 var hp_bonus_act4: int = 0          # 막4와 막5의 일반 개체가 더 받는 체력(이유는 Enemy._start_hp 주석)
 var hp_bonus_act5: int = 0
@@ -116,6 +117,10 @@ func blocks_hit(_from_dir: int) -> bool:
 func damage_taken(amount: int, _from_dir: int) -> int:
 	return amount
 
+# 체력이 다한 순간. true 를 주면 바로 쓰러지지 않고, 언제 쓰러질지는 그 종류가 정한다. 자폭병은 심지가 다 탄 뒤에 터진다. amount 는 그 한 번에 맞은 만큼이다.
+func lingers(_amount: int) -> bool:
+	return false
+
 # 맞은 순간. 체력이 깎이기 직전에 불린다.
 func on_damaged() -> void:
 	pass
@@ -167,7 +172,9 @@ func _walk_beat(delta: float, speed: float) -> void:
 		return
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
 	var out: bool = (e.global_position.x - e.origin_x) * float(e.dir) > e.patrol_range and not overlapping()
-	if walled or out or e.balked == e.dir or not e.has_ground_ahead(e.dir):
+	# 발판 끝에 동료가 서 있으면 그 앞에서 돌아선다. 끝까지 가면 둘이 한 몸으로 겹쳐 선다. 어두운 방의 순찰은 둘이 만나는 자리까지 짜 둔 것이라 그대로 둔다.
+	var full: bool = not NightRules.on and will_overlap(LONG)
+	if walled or out or full or e.balked == e.dir or not e.has_ground_ahead(e.dir):
 		if walled:
 			# 순찰 원점이 벽 너머에 있으면 벽과 원점 사이에서 영영 떤다(2026-08-25 기둥 끼임). 원점을 지금 자리로 옮긴다.
 			e.origin_x = e.global_position.x
@@ -197,12 +204,14 @@ func taken(at: Vector2) -> bool:
 	return not _standing_at(at).is_empty()
 
 # 지금 속도로 left 초를 더 달리면 서 있는 적과 겹쳐 멈추게 되는가. 그 적의 바로 앞에 왔을 때 한 번만 그렇다고 답한다.
-# 지나쳐 갈 만큼 남았으면 아니다.
+# 지나쳐 갈 만큼 남았으면 아니다. 다만 그 적이 발판의 끝에 서 있으면 시간이 남았어도 거기서 멈추므로 겹친다.
 func will_overlap(left: float) -> bool:
 	var speed: float = absf(e.velocity.x)
 	for o in _standing_at(e.global_position, BODY_GAP * 2.0):
 		var ahead: float = (o.global_position.x - e.global_position.x) * signf(e.velocity.x)
-		if ahead >= BODY_GAP and ahead < BODY_GAP + speed * e.get_physics_process_delta_time() and absf(speed * left - ahead) < BODY_GAP:
+		if ahead < BODY_GAP or ahead >= BODY_GAP + speed * e.get_physics_process_delta_time():
+			continue
+		if absf(speed * left - ahead) < BODY_GAP or (e.is_on_floor() and e.cliff_ahead(ahead + BODY_GAP + Enemy.EDGE_LOOKAHEAD_X)):
 			return true
 	return false
 

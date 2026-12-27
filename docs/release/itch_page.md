@@ -40,7 +40,7 @@ ZIP 규정은 압축을 풀었을 때 500MB 이하, 파일 1,000개 이하, 파�
 | Accessibility | Configurable controls, Subtitles |
 | AI Disclosure | 아래 설명을 읽고 직접 정한다 |
 
-**AI 사용 표시.** 이 게임은 음악을 Suno 로, 효과음을 ElevenLabs 로 만들었고, 코드와 번역에 Claude 를 썼다.
+**AI 사용 표시.** 이 게임의 음악은 Suno 로 만들었다. 효과음은 대부분 코드로 합성했고 일부는 ElevenLabs 로 만들었다. 코드와 그림, 문장의 초안, 번역에는 Claude 를 썼다.
 itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI Disclosure 에서 표시해 달라고 한다. 게임 에셋과 사운드트랙은
 표시하지 않으면 목록에서 빠질 수 있다고 못 박았고, 게임은 부탁하는 정도로 적혀 있다. 사실대로 표시하는 쪽을 권한다.
 표시한 프로젝트는 AI Assisted 목록에도 함께 나온다. 게임의 크레딧에는 이미 세 도구가 모두 적혀 있어서, 표시하지 않으면 서로 어긋난다.
@@ -113,7 +113,7 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 >
 > ### Made with
 >
-> Godot 4.8. Music generated with Suno, sound effects with ElevenLabs. Code and translations made with help from Claude.
+> Godot 4.8. Music generated with Suno. Most of the sound effects are synthesized in code, and the rest come from ElevenLabs. Code, art, writing and translations made with help from Claude.
 
 ## 본문 (한국어)
 

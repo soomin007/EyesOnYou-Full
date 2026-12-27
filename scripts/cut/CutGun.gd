@@ -232,7 +232,7 @@ func _aim_art() -> void:
 
 # 지금 겨누고 있는 적. 없으면 null 이다.
 func foe() -> Enemy:
-	return _foe if is_instance_valid(_foe) and not _foe.dead else null
+	return _foe if is_instance_valid(_foe) and not _foe.spent() else null
 
 func muzzle() -> Vector2:
 	return global_position + Vector2.from_angle(lean) * LONG
@@ -259,7 +259,7 @@ func _target() -> Vector2:
 			_carving = siege and _behind_cover(chest)
 			return chest if _carving else Vector2.INF
 		return chest if miss == 0.0 else p.global_position + Vector2(0.0, -miss)
-	if is_instance_valid(_foe) and not _foe.dead and _sees(_foe) and not _shut(_foe) and not _spent(_foe):
+	if is_instance_valid(_foe) and not _foe.spent() and _sees(_foe) and not _shut(_foe) and not _spent(_foe):
 		return _foe.global_position + Vector2(0.0, -28.0)
 	_foe = _nearest(int(StageWaves.KIND_IDS.get(first, -1)))
 	first = ""
@@ -273,7 +273,7 @@ func _nearest(kind: int) -> Enemy:
 	var best: float = REACH
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
-		if e == null or e.dead or e.harmless or not e.on_screen() or (kind >= 0 and int(e.enemy_type) != kind):
+		if e == null or e.spent() or e.harmless or not e.on_screen() or (kind >= 0 and int(e.enemy_type) != kind):
 			continue
 		var d: float = e.global_position.distance_to(global_position)
 		if d < best and _sees(e) and not _shut(e) and not _spent(e):
@@ -367,7 +367,7 @@ func _go(to: int) -> void:
 func _fire() -> void:
 	kick = 1.0
 	var dir: Vector2 = Vector2.from_angle(lean)
-	if ours and is_instance_valid(_foe) and not _foe.dead:
+	if ours and is_instance_valid(_foe) and not _foe.spent():
 		dir = (_foe.global_position + Vector2(0.0, -28.0) - muzzle()).normalized()
 	SfxPlayer.play_at("gun_ours" if ours else "enemy_patrol_fire", muzzle(), 0.0, 1.0, "turret_fire")
 	Fx.muzzle(stage.host, muzzle(), dir, CutCable.CYAN if ours else Fx.ENEMY_FLASH, 1.1)

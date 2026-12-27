@@ -171,7 +171,6 @@ func _check_hit() -> void:
 const WATER: Color = Color(0.90, 0.92, 0.90)       # 끓는 물은 김을 머금어 뿌옇다. 하늘색은 VEIL 의 색이라 쓰지 않는다
 const POURED: Color = Color(0.80, 0.95, 1.0)       # VEIL 이 쏟는 물. 관의 등과 같은 쪽으로 조금 물든다
 const STEAM: Color = Color(0.92, 0.94, 0.93)
-const WARN: Color = Color(1.0, 0.60, 0.25)         # 떨어질 자리. 비켜야 한다
 const SLUG := Vector2(24.0, 62.0)                  # 떨어지는 물덩이의 그림. 머리의 가운데는 그림의 가운데에서 46 아래다(fx_shapes 의 K_DROP 씨앗 2)
 const MOUTH: float = 5.0                           # 관의 구멍은 src_y 에서 이만큼 아래에 있다
 const AFTER: float = 1.35                          # 바닥에서 김이 오르는 시간
@@ -279,7 +278,4 @@ func _draw_after(u: float) -> void:
 		Fx.shape(self, FxRecipes.K_STEAM, Vector2(side * (12.0 + 16.0 * rise), ground_y - 6.0 - (34.0 + 9.0 * float(i % 4)) * rise), Vector2.ONE * (8.0 + 13.0 * rise), Color(STEAM, 0.62), 0.08 + 0.90 * f, i * 9 + 5)
 
 func _draw_mark(a: float, k: float) -> void:
-	Fx.shape(self, FxRecipes.K_GLOW, Vector2(0.0, ground_y - 4.0), Vector2(28.0, 15.0), Color(WARN.r, WARN.g, WARN.b, 0.45 * a))
-	draw_arc(Vector2(0.0, ground_y - 3.0), 16.0, PI, TAU, 18, Color(WARN.r, WARN.g, WARN.b, a), 3.25, true)
-	if k < 1.0:
-		draw_arc(Vector2(0.0, ground_y - 3.0), lerpf(40.0, 17.0, k), PI, TAU, 22, Color(WARN.r, WARN.g, WARN.b, 0.40 * a), 2.25, true)
+	FallingDebris.ring(self, Vector2(0.0, ground_y), k, 18.0, a)
