@@ -109,10 +109,14 @@ func add_box(b: CutBox) -> void:
 func box_of(one: Dictionary) -> CutBox:
 	return one["share"] if one.has("share") else CutBox.of(one["box"])
 
-# 접속함이 뜯긴 순간. 케이블에 흐르던 빛이 터지고 케이블이 빠진다.
+# 접속함이 열린 순간. 옛 VEIL 의 함이면 보랏빛 덮개가 떨어지고 케이블의 빛이 물러난다. VEIL 의 함이면 함이 통째로 뜯기고 케이블이 빠진다.
 func on_cut(b: CutBox, line: CutCable) -> void:
 	var push: float = signf(b.home.x - agent().global_position.x)
-	line.snap(push)
+	var ours: bool = b.tint == CutCable.CYAN
+	if ours:
+		line.snap(push)
+	else:
+		line.quench()
 	if _opened.has(b):
 		return
 	_opened[b] = true
@@ -120,13 +124,16 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 	cuts += 1
 	var at: Vector2 = b.home
 	var low: float = ground_under(at)
-	b.drop(push, low)
+	if ours:
+		b.drop(push, low)
+	else:
+		b.release(push, low)
 	Fx.spark_shower(host, at, 2.0, b.tint)
-	Fx.shards(host, at, Color(0.46, 0.48, 0.54), 1.1, low - at.y)
+	Fx.shards(host, at, Color(0.46, 0.48, 0.54), 1.1 if ours else 0.6, low - at.y)
 	Fx.electric_arc(host, at, at + Vector2(push * 46.0, -58.0), b.tint)
 	Fx.shockwave(host, at, 120.0, b.tint)
 	FxLight.flash(at, b.tint, 3.4, 460.0, 0.45, 70.0, 5.0)
-	SfxPlayer.play_at("veil_cut" if b.tint == CutCable.CYAN else "line_cut", at)
+	SfxPlayer.play_at("veil_cut" if ours else "line_cut", at)
 	quake(6.0, 0.22)
 	freeze(0.07, 0.45, 0.16)
 
@@ -134,23 +141,25 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 func ground_under(_at: Vector2) -> float:
 	return host.GROUND_Y
 
-# VEIL 이 요원의 등에서 at 까지 빛을 뻗는다. 닿을 때까지 기다린다. 같은 접속함에 달린 장치가 여럿이면 빛은 하나이고 모두 그것을 기다린다.
-func reach(at: Vector2) -> void:
-	var spot: int = roundi(at.x)
+# 덮개가 떨어진 접속함에 VEIL 이 접속한다. 켜질 때까지 기다린다. 같은 접속함에 달린 장치가 여럿이면 모두 그것을 기다린다.
+# 전에는 요원의 등에서 접속함까지 하늘빛 줄이 뻗었는데, 보기 싫고 앞뒤도 맞지 않는다는 지적을 받았다(2026-12-27). 접속함의 등이 켜지고 그 빛이 케이블을 따라 장치로 간다.
+func reach(b: CutBox) -> void:
+	var spot: int = roundi(b.home.x)
 	if not _nearing.has(spot):
 		_nearing[spot] = true
-		await _send(at)
+		await _send(b)
 		_nearing.erase(spot)
 		return
 	while _nearing.has(spot):
 		if not await rest(0.02):
 			return
 
-func _send(at: Vector2) -> void:
-	if not await rest(0.20):
+func _send(b: CutBox) -> void:
+	var at: Vector2 = b.home
+	if not await rest(0.30):
 		return
 	if not linked():
-		_beam(at).lost = true
+		b.wake(true)
 		SfxPlayer.play("veil_subtitle_in", -6.0)
 		_far_off.append(at)
 		while not linked():
@@ -162,50 +171,38 @@ func _send(at: Vector2) -> void:
 		if not await rest(0.35 + 0.35 * float(turn)):
 			return
 		_far_off.erase(at)
-	var r: CutReach = _beam(at)
-	SfxPlayer.play("veil_take")              # 빛이 뻗는 0.2초와 닿는 순간이 이 소리에 들어 있다. 어느 장치에서나 같다
-	await r.there
-	FxLight.flash(at, CutCable.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)
-	Fx.shockwave(host, at, 90.0, CutCable.CYAN)
-
-# 요원의 등에서 at 까지 뻗는 빛 한 줄기.
-func _beam(at: Vector2) -> CutReach:
-	var r := CutReach.new()
-	r.to = at
-	r.from = func() -> Vector2:
-		var p: Player = agent()
-		return p.global_position + Vector2(-7.0 * float(p.facing), -41.0)
-	host.add_child(r)
-	return r
+	b.wake()
+	SfxPlayer.play("veil_take")              # 등이 깜빡이는 0.2초와 켜지는 순간이 이 소리에 들어 있다. 어느 장치에서나 같다
+	if not await rest(0.18):
+		return
+	FxLight.flash(at, CutCable.CYAN, 2.2, 340.0, 0.5, 70.0, 5.0)
+	Fx.shockwave(host, at, 74.0, CutCable.CYAN)
 
 # 갈 데를 잃은 전기가 접속함(from)에서 장치(to)로 튄다. 닿을 때까지 기다린다.
 func surge(from: Vector2, to: Vector2) -> void:
 	SfxPlayer.play_at("thread_burn", from, 0.0, 0.85)
-	var r := CutReach.new()
-	r.to = to
-	r.tint = HOT
-	r.from = func() -> Vector2: return from
-	host.add_child(r)
-	Fx.electric_arc(host, from, to, HOT)
-	await r.there
+	await _jump(from, to, HOT)
 
-# 장치로 나가는 케이블(CutCable.out)의 접속함이 뜯겼다. VEIL 이 빠진 끝에 제 빛을 흘려 넣고, 그 빛이 장치에 닿으면 참을 준다.
+# 케이블이 이어지지 않은 짧은 틈을 전기가 건너뛴다.
+func _jump(from: Vector2, to: Vector2, c: Color) -> void:
+	for i in 3:
+		Fx.electric_arc(host, from, to, c)
+		if not await rest(0.06):
+			return
+
+# 장치로 나가는 케이블(CutCable.out)의 접속함이 열렸다. VEIL 이 거기에서 제 빛을 흘려 넣고, 그 빛이 장치에 닿으면 참을 준다.
 # 그사이에 방이 없어졌으면 거짓이다.
 func refill(b: CutBox, line: CutCable) -> bool:
 	on_cut(b, line)
-	await reach(b.home + Vector2(0.0, -CutBox.SIZE.y * 0.5))
+	await reach(b)
 	if not host.is_inside_tree():
 		return false
 	await line.feed(CutCable.CYAN)
 	return host.is_inside_tree()
 
-# 접속함과 장치가 떨어져 있으면, 소켓에 닿은 빛이 거기에서 장치까지 한 번 더 뻗는다.
+# 접속함과 장치가 떨어져 있으면 거기에서 장치까지 전기가 한 번 더 튄다.
 func pass_on(from: Vector2, to: Vector2) -> void:
-	var r := CutReach.new()
-	r.to = to
-	r.from = func() -> Vector2: return from
-	host.add_child(r)
-	await r.there
+	await _jump(from, to, CutCable.CYAN)
 
 # 장치가 적 하나를 친다. 옛 VEIL 이 움직인 장치에 쓰러진 적은 요원의 몫이 아니다.
 static func strike(e: Enemy, n: int, dir: int, ours: bool) -> void:

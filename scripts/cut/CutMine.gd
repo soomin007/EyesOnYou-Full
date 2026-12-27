@@ -257,9 +257,10 @@ func _on_cut() -> void:
 	pole.lamp = 0.0
 	if train.st == CutTrain.S.WARN:
 		train._go(CutTrain.S.AWAY)               # 부르기만 하고 아직 보이지 않는 열차는 오지 않는다
-	await reach(pole.box.home)
+	await reach(pole.box)
 	if not host.is_inside_tree() or falling:
 		return
+	pole.cable.feed(CutCable.CYAN)
 	pole.lamp = 2.0
 	GameState.take("train")
 	host.challenge.wired = true

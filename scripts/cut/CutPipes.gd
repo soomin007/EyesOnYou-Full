@@ -218,14 +218,14 @@ func _on_cut() -> void:
 		_halt(e)
 	stage.on_cut(box, lines[0])
 	for c in lines.slice(1):
-		c.snap(signf(box.home.x - stage.agent().global_position.x))
+		c.quench()
 	spent = stage.sworn(_kind())
 	if spent:
 		if not await stage.rest(0.12):
 			return
 		SfxPlayer.play_at("thread_burn", box.home, 0.0, 0.85)
 	else:
-		await stage.reach(box.home + Vector2(0.0, -CutBox.SIZE.y * 0.5))
+		await stage.reach(box)
 	if not is_inside_tree():
 		return
 	ours = true

@@ -1,7 +1,9 @@
 class_name CutBox
 extends StaticBody2D
 
-# 접속함. 장치로 내려오는 케이블이 여기에 꽂혀 있다. 세 번 맞으면 뜯기고 케이블이 끊긴다.
+# 접속함. 장치의 케이블이 여기에 꽂혀 있고, 옛 VEIL 이 보랏빛 등이 달린 덮개로 막아 두었다. 세 번 맞으면 덮개가 떨어져 나간다.
+# 함과 케이블은 그대로 남고, 비어 있는 그 자리에 VEIL 이 접속한다(release, wake). 부수어서 빼앗는 것은 앞뒤가 맞지 않는다는 지적을 받았다(2026-12-27).
+# VEIL 의 하늘빛 함은 다르다. 그것을 쏘는 것은 끊겠다는 뜻이므로 함이 통째로 뜯겨 떨어지고 케이블이 빠진다(drop).
 # 총알의 세기는 세지 않는다. 한 발은 한 발이다. 스킬을 어떻게 키웠든 같은 손맛으로 끊기게 하려는 것이다.
 # 요원의 줄에 선 물건이라 총알이 와서 맞는다. 뜯긴 함은 바닥으로 떨어져, 달리거나 뛰는 요원의 길을 막지 않는다.
 # 선로에 떨어진 함과 뚜껑은 열차가 오면 치여서 튀어 오른다(smash). 열차가 그대로 뚫고 지나가면 그림으로만 있는 물건이 된다.
@@ -24,6 +26,8 @@ const GONE: float = 1.0                  # 치인 조각이 차체 뒤로 떨어
 
 var left: int = NEED
 var done: bool = false
+var taken: bool = false                  # 덮개만 떨어지고 함은 제자리에 남아 있다
+var lit: float = 0.0                     # 덮개가 떨어진 자리에 들어온 VEIL 의 빛(0~1)
 var dead: bool:                          # 자막의 줄이 이 이름으로 묻는다. 뜯긴 접속함을 두고 하던 말은 걷힌다(StageSubtitles)
 	get:
 		return done
@@ -133,12 +137,47 @@ func rearm() -> void:
 	SfxPlayer.play_at("light_clunk", global_position, -2.0, 1.5)
 	create_tween().tween_property(self, "_lean", 0.0, 0.3)
 
-# 뜯겨서 떨어진다. push 는 총알이 밀어낸 쪽, floor_y 는 바닥이다.
+# 덮개만 떨어져 나간다. 함은 사람의 뒤로 물러나 그 앞을 지나는 사람을 가리지 않는다. push 는 총알이 밀어낸 쪽, floor_y 는 바닥이다.
+func release(push: float, floor_y: float) -> void:
+	taken = true
+	_ground = floor_y
+	z_index = -1
+	_throw_lid(push)
+	create_tween().tween_property(self, "_lean", _lean * 0.35, 0.18)
+
+# VEIL 이 이 함에 접속한다. 등이 두 번 깜빡이고 켜진다. lost 이면 켜지지 못하고 꺼진다(통신 중계소의 송신탑이 막고 있을 때).
+func wake(lost: bool = false) -> void:
+	tint = CutCable.CYAN
+	var tw: Tween = create_tween()
+	for k: Array in [[0.8, 0.05], [0.1, 0.05], [0.7, 0.04], [0.0 if lost else 1.0, 0.10 if not lost else 0.35]]:
+		tw.tween_method(_light_up, lit, float(k[0]), float(k[1]))
+
+# 방에 들어설 때 벌써 VEIL 의 것인 함. 덮개는 처음부터 없다.
+func already() -> void:
+	done = true
+	taken = true
+	left = 0
+	lit = 1.0
+	tint = CutCable.CYAN
+	collision_layer = 0
+	z_index = -1
+	remove_from_group("boss_hittable")
+	_hit[1] = Piece.new()
+	_hit[1].t = GONE + 1.0
+
+func _light_up(v: float) -> void:
+	lit = v
+	_moved = true
+
+# 뜯겨서 떨어진다.
 func drop(push: float, floor_y: float) -> void:
 	_v = Vector2(push * 150.0, -210.0)
 	_spin = push * 7.0
 	_floor = floor_y - SIZE.x * 0.42
 	_ground = floor_y
+	_throw_lid(push)
+
+func _throw_lid(push: float) -> void:
 	_flap = _lid_frame(_frame())
 	_flap.origin += Vector3(position.x, position.y, 0.0)
 	_flap_v = Vector3(push * 60.0, -330.0, -36.0)
@@ -149,7 +188,7 @@ func loose() -> Array:
 	var out: Array = []
 	if not is_finite(_ground):
 		return out
-	if _hit[0] == null:
+	if _hit[0] == null and not taken:
 		out.append([0, Rect2(position.x - SIZE.y * 0.5, position.y - SIZE.x * 0.5, SIZE.y, SIZE.x)])
 	if _hit[1] == null:
 		out.append([1, Rect2(_flap.origin.x - LID.x * 0.5, _flap.origin.y - 12.0, LID.x, 14.0)])
@@ -209,7 +248,7 @@ func _frame() -> Transform3D:
 	if _hit[0] != null:
 		return Transform3D(_hit[0].at.basis, _hit[0].at.origin - Vector3(position.x, position.y, 0.0))
 	var b := Basis(Vector3(0.0, 0.0, 1.0), _lean)
-	var u: float = smoothstep(0.0, 1.0, clampf(_t / AIR, 0.0, 1.0))
+	var u: float = 0.0 if taken else smoothstep(0.0, 1.0, clampf(_t / AIR, 0.0, 1.0))
 	if u > 0.0 and u < 1.0:
 		b = b * Basis(Vector3(0.0, 1.0, 0.0), 0.8 * sin(PI * u)) * Basis(Vector3(1.0, 0.0, 0.0), -TAU * u)
 	var need: float = absf(sin(_lean)) * SIZE.x * 0.5 + absf(cos(_lean)) * SIZE.y * 0.5      # 도는 함의 아래 끝까지
@@ -290,7 +329,7 @@ func _pose(moving: bool) -> void:
 	var eye: Vector2 = Depth.eye(self) - global_position if moving else Vector2.ZERO
 	var from: Vector3 = Vector3(eye.x, eye.y, Depth.EYE_D) if moving else Vector3.INF
 	var spark: float = maxf(0.0, 1.0 - _t / 0.4) * (0.5 + 0.5 * sin(_t * 70.0)) if done else 1.0
-	var o: Dictionary = {"own": tint.lerp(Color(0.05, 0.05, 0.06), 1.0 - spark)}
+	var o: Dictionary = {"own": tint.lerp(Color(0.05, 0.05, 0.06), 1.0 - (spark if not taken else lit))}
 	var b := BakedDevice.new()
 	if _lost(0) and _lost(1):
 		visible = false
@@ -329,6 +368,6 @@ func _draw() -> void:
 		return
 	draw_set_transform(Vector2.ZERO, _lean)
 	var b := Rect2(-SIZE * 0.5, SIZE)
-	draw_rect(b, Color(0.25, 0.255, 0.285) if not done else Color(0.11, 0.115, 0.13))
+	draw_rect(b, Color(0.25, 0.255, 0.285) if not done or taken else Color(0.11, 0.115, 0.13))
 	draw_rect(b, Color(0.46, 0.48, 0.54).lerp(Color.WHITE, glow), false, 2.0)
 	draw_rect(Rect2(-12.0, -14.0, 24.0, 5.0), tint if not done else Color(0.06, 0.06, 0.07))

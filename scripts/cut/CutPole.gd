@@ -1,8 +1,7 @@
 class_name CutPole
 extends Node2D
 
-# 천장에서 내려온 신호기의 기둥. 아래 끝에 접속함이 달려 있다. 함이 뜯기면 그것을 붙들고 있던 아래 토막도 함께 떨어져서,
-# 열차의 지붕에 탄 요원이 지나갈 자리가 빈다.
+# 천장에서 내려온 신호기의 기둥. 아래 끝에 접속함이 달려 있다. 덮개가 떨어진 함은 사람의 뒤로 물러나므로 열차의 지붕에 탄 요원이 그 앞을 지나간다.
 
 const HALF: float = 6.0
 const KEEP: float = 44.0                 # 함의 자리에서 이만큼 위까지는 남는다
@@ -33,16 +32,17 @@ static func of(s: CutStage, x: float, box_y: float, ceiling: float, far: float, 
 	p.box.cut.connect(p.queue_redraw)
 	return p
 
-# 접속함이 이미 없는 신호기로 둔다. taken 이면 VEIL 이 이어받아 하늘빛이 켜져 있고, 아니면 케이블까지 걷힌 채 꺼져 있다.
+# 지난 일이 이미 끝난 신호기로 둔다. taken 이면 VEIL 이 이어받아 하늘빛이 켜져 있고, 아니면 함과 케이블이 걷힌 채 꺼져 있다.
 func quit(taken: bool) -> void:
+	if taken:
+		box.already()
+		cable.paint(CutCable.CYAN)
+		lamp = 2.0
+		return
 	box.done = true
 	box.collision_layer = 0
 	box.visible = false
-	if taken:
-		cable.snap(1.0)
-		lamp = 2.0
-	else:
-		cable.free()
+	cable.free()
 
 func _ready() -> void:
 	if BakedDevice.here(CutBox.PAGE):
@@ -65,7 +65,7 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if _head != null:
 		return
-	var low: float = box.home.y - (KEEP if box.done else 0.0)
+	var low: float = box.home.y - (KEEP if box.done and not box.taken else 0.0)
 	draw_rect(Rect2(-HALF, -140.0, HALF * 2.0, low + 140.0), Color(0.13, 0.14, 0.165))
 	draw_rect(Rect2(-HALF, -140.0, 2.0, low + 140.0), Color(0.30, 0.32, 0.37))
 	draw_rect(Rect2(-17.0, box.home.y - 118.0, 34.0, 52.0), Color(0.17, 0.18, 0.21))

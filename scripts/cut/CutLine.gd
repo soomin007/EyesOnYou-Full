@@ -51,7 +51,7 @@ const BOTH: Array = ["gun", "train"]     # 이 막의 끝에서 맡기거나 끊
 const LINES: Dictionary = {
 	"rail_train": ["열차 옵니다. 위로 올라가십시오.", "열차 옵니다. 위로 올라가십시오.", 2.6],
 	"rail_signal": ["열차는 저 신호기가 부릅니다. 접속함을 쏘십시오.", "열차는 저 신호기가 부릅니다. 접속함을 쏘십시오.", 3.2],
-	"rail_gate": ["열차가 와야 열리는 문입니다.\n아까 그 신호기 케이블만 끊어 주시면 열차는 제가 부르겠습니다.", "열차가 와야 열리는 문이에요.\n아까 그 신호기 케이블만 끊어 주시면 열차는 제가 부를게요.", 4.8],
+	"rail_gate": ["열차가 와야 열리는 문입니다.\n아까 그 신호기만 쏴 주시면 열차는 제가 부르겠습니다.", "열차가 와야 열리는 문이에요.\n아까 그 신호기만 쏴 주시면 열차는 제가 부를게요.", 4.8],
 	"rail_board": ["열차 세웠습니다. 지붕으로 타십시오.", "열차 세웠습니다. 지붕으로 타십시오.", 2.6],
 	"rail_box": ["앞에 신호기가 또 있습니다. 접속함을 쏘십시오.", "앞에 신호기가 또 있습니다. 접속함을 쏘십시오.", 2.2],
 	"rail_beam": ["노란 들보 옵니다. 뛰십시오.", "노란 들보 옵니다. 뛰십시오.", 2.0],
@@ -323,9 +323,10 @@ func _on_call_cut() -> void:
 	part = CALLED
 	_runner = CALL.x
 	call_pole.lamp = 0.0
-	await reach(call_pole.box.home)
+	await reach(call_pole.box)
 	if not host.is_inside_tree() or falling:
 		return
+	call_pole.cable.feed(CutCable.CYAN)
 	call_pole.lamp = 2.0
 	if not _asked.has("rail_gate"):            # 문 앞에서 이미 부르겠다고 했으면 되풀이하지 않는다
 		_say("rail_ours", null, {"once": true, "first": true, "wait": 1.5})
@@ -419,9 +420,10 @@ func _on_grab_cut() -> void:
 	on_cut(grab_pole.box, grab_pole.cable)
 	_runner = GRAB.x
 	grab_pole.lamp = 0.0
-	await reach(grab_pole.box.home)
+	await reach(grab_pole.box)
 	if not host.is_inside_tree() or falling:
 		return
+	grab_pole.cable.feed(CutCable.CYAN)
 	grab_pole.lamp = 2.0
 	part = FREE
 	train.win_back()

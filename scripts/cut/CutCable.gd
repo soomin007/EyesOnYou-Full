@@ -159,6 +159,11 @@ func at(d: float) -> Vector2:
 			return path[i - 1].lerp(path[i], (d - _far[i - 1]) / maxf(_far[i] - _far[i - 1], 0.001))
 	return path[path.size() - 1]
 
+# 옛 VEIL 의 빛이 물러난다. 케이블은 접속함에 꽂힌 채로 있다.
+func quench() -> void:
+	alive = false
+	_gone = 0.0
+
 # 접속함이 뜯겨 케이블이 빠졌다. push 는 총알이 밀어낸 쪽이다.
 func snap(push: float) -> void:
 	alive = false
@@ -176,7 +181,7 @@ func snap(push: float) -> void:
 		_hang()
 	queue_redraw()
 
-# 접속함에서 장치로 나가는 케이블이 끊긴 다음, 빠진 끝에 VEIL 이 제 빛을 흘려 넣는다. 빛이 장치에 닿을 때까지 기다린다.
+# VEIL 이 접속함에서 이 케이블로 제 빛을 흘려 넣는다. 빛이 반대쪽 끝에 닿을 때까지 기다린다.
 # 그 뒤로 이 케이블에는 VEIL 의 빛이 흐른다. 누가 그 장치를 쥐고 있는지 케이블의 색으로도 안다.
 func feed(c: Color) -> void:
 	paint(c)
@@ -194,8 +199,10 @@ func paint(c: Color) -> void:
 func lit() -> bool:
 	return alive or fed >= 0.0
 
-# 끊긴 뒤에도 매달려 있는 길이.
+# 빠진 뒤에도 매달려 있는 길이. 꽂힌 채로 있으면 전부다.
 func _kept() -> float:
+	if _rope.is_empty():
+		return _all if _body != null else long()
 	return _held if _body != null else _far[hook]
 
 # 흔들리는 끝을 지금 모양대로 다시 놓는다.
@@ -228,7 +235,8 @@ func _physics_process(delta: float) -> void:
 				_rope[i] -= off * 0.5
 				_rope[i - 1] += off * 0.5
 	if _loose == null:
-		queue_redraw()
+		if not _rope.is_empty():
+			queue_redraw()
 		return
 	_stale = _stale or _gone < 9000.0 or _rope[_rope.size() - 1].distance_squared_to(_rope_was[_rope_was.size() - 1]) > 0.0004
 	if _stale and absf(global_position.x + path[hook].x - Depth.eye(self).x) < 1100.0:      # 화면 밖에서는 셈만 하고 그림은 짓지 않는다
@@ -239,15 +247,19 @@ func _process(_delta: float) -> void:
 	if _flow != null:
 		var edge: float = 0.0
 		var span := Vector2(-1000000.0, 1000000.0)
-		if fed >= 0.0:                                               # 빠진 끝에서 VEIL 의 빛이 나아간다
-			span.x = _all - _held
-			if fed < _held:
+		var kept: float = _kept()
+		if fed >= 0.0 and not outward:                               # 시설에서 오는 케이블은 접속함 쪽부터 밝아진다
+			if fed < kept:
+				span.x = kept - fed
+		elif fed >= 0.0:                                             # 접속함에서 VEIL 의 빛이 나아간다
+			span.x = _all - kept
+			if fed < kept:
 				span.y = span.x + fed
 				edge = 1.0
 		elif not alive and outward:                                  # 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다
-			span.x = maxf(_all - _held, _gone * 0.25)
+			span.x = maxf(_all - kept, _gone * 0.25)
 		elif not alive:                                              # 빛이 시설 쪽으로 물러난다
-			span.y = _held - _gone
+			span.y = kept - _gone
 			edge = 1.0
 		_flow.set_shader_parameter("flow", Vector4(fmod(_run, GAP), rush, 0.62 + 0.38 * rush, edge))
 		_flow.set_shader_parameter("flow_span", span)
@@ -267,7 +279,7 @@ func _strand(pts: PackedVector2Array) -> void:
 func _draw() -> void:
 	if _body != null:
 		return
-	if alive:
+	if _rope.is_empty():
 		_strand(path)
 		return
 	_strand(path.slice(0, hook + 1))
@@ -293,7 +305,7 @@ func _spot(d: float) -> Vector2:
 func _draw_light(ci: Node2D) -> void:
 	if _flow == null:
 		_draw_beads(ci)
-	if not alive and _gone < 1900.0:         # 끊긴 끝에서 잠깐 튀는 빛
+	if not _rope.is_empty() and _gone < 1900.0:         # 끊긴 끝에서 잠깐 튀는 빛
 		var tip: Vector2 = _rope[_rope.size() - 1]
 		var k: float = (1.0 - _gone / 1900.0) * (0.55 + 0.45 * sin(_gone * 0.045))
 		Fx.shape(ci, FxRecipes.K_GLOW, tip, Vector2(30.0, 30.0) * (0.6 + k), Color(tint.r, tint.g, tint.b, 0.7 * k))
@@ -302,7 +314,7 @@ func _draw_beads(ci: Node2D) -> void:
 	if alive or outward:
 		var gap: float = lerpf(GAP, 104.0, rush)
 		var d: float = fmod(_run, gap)
-		var cut: float = long() - _far[hook]
+		var cut: float = long() - _far[hook] if not _rope.is_empty() else 0.0
 		while d < long() + LONG:
 			if (d - LONG > cut and d < cut + fed) if fed >= 0.0 else (alive or d - LONG > _gone * 0.25):
 				_bead(ci, d, 0.62 + 0.38 * rush)

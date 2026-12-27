@@ -13,7 +13,7 @@ from sfx_kit import (DO5, RE4, RE5, RE6, SOL3, SOL4, SOL5, air, arcs, aside, bla
                      strike, swarm, swoop, thud, voice)
 
 GRIP = (98.0, 104.0)                # 옛 VEIL 의 두 음. 솔과 그 반음 위
-TOUCH = 0.20                        # VEIL 의 빛이 뻗기 시작해 접속함에 닿기까지(초). CutReach 를 부른 때에서 잰 것이다
+TOUCH = 0.20                        # 접속함의 등이 두 번 깜빡이고 켜지기까지(초). CutBox.wake 를 부른 때에서 잰 것이다
 SEIZE = 0.24                        # 빼앗긴 장치의 접점이 떨어지는 때
 LOCK = 0.43                         # 포탑의 조준선이 굳는 때. CutGun 은 0.44초, FinalGun 은 0.42초이다
 AIMED = 0.62                        # 쏘는 때

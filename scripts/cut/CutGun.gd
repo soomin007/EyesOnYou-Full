@@ -373,7 +373,7 @@ func _fire() -> void:
 	Fx.muzzle(stage.host, muzzle(), dir, CutCable.CYAN if ours else Fx.ENEMY_FLASH, 1.1)
 	CutShot.fire(stage.host, muzzle(), dir * FAST, ours, self)
 
-# 접속함이 뜯겼다. 포탑이 축 늘어지고, VEIL 이 손을 뻗어 이어받는다.
+# 접속함의 덮개가 떨어졌다. 포탑이 축 늘어지고, VEIL 이 접속해 이어받는다.
 func _on_cut() -> void:
 	_go(S.LIMP)
 	if stage.sworn("gun"):
@@ -385,7 +385,8 @@ func _on_cut() -> void:
 			return
 	else:
 		stage.on_cut(box, cable)
-		await stage.reach(box.home)
+		await stage.reach(box)
+		cable.feed(CutCable.CYAN)
 		if not _on_post():
 			await stage.pass_on(box.home, global_position)
 	if not is_inside_tree():
