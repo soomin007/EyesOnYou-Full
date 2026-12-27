@@ -251,6 +251,7 @@ const ALL_ROUTES: Array = [
 		"description": "드라이브가 있다고 알려진 시설 중심부. 높은 천장에 큰 경비 장비 한 대가 매달려 있다.",
 		"risk": 3,
 		"reward_type": "record",
+		"device": "steam",
 		"hidden": false,
 		# 막3 SENTINEL 페이크 보스(s9=내부8) · 5막: 처치 후 §7 reveal → 막4로 계속(회수/처리선택은 막5로 이주).
 		# 보스 스테이지라 배타 배치(다른 route가 이 인덱스에 겹치면 보스 우회 가능 · 소프트락/스킵 위험).

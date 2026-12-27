@@ -39,7 +39,7 @@ const CASES: Array = [
 	"jammer", "caller_summon", "caller_flee", "caller_cut", "caller_late_death",
 	"disguise_walk", "disguise_warm", "disguise_hit", "disguise_act",
 	"row_harmless", "row_shiny", "row_elite", "row_act4", "row_act5",
-	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
+	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate", "rule_hear_shield",
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_rush_ledge", "rule_rush_edge", "rule_rush_gap",
@@ -966,13 +966,6 @@ func _sc_snap() -> void:
 	_spawn(DRONE, Vector2(1230.0, 330.0))
 	_place(3000.0)
 	await _play(120)
-
-# SENTINEL 소환수. 체력을 먼저 넣고 붙이며 순찰병도 작은 충돌 상자를 쓴다(BossSentinel._spawn_minion).
-func _sc_boss_minion() -> void:
-	_spawn(PATROL, Vector2(200.0, 500.0), {"hp": 9, "hunt": true, "box": Vector2(28.0, 40.0)})
-	_spawn(DRONE, Vector2(900.0, 300.0), {"hp": 9})
-	_place(640.0)
-	await _play(420)
 
 # 스테이지가 통째로 사라진다. 조준선과 늦은 타이머가 오류 없이 정리되어야 한다.
 func _sc_leave_tree() -> void:

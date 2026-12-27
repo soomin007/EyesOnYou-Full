@@ -188,10 +188,13 @@ func _build_arc_zones() -> void:
 
 # 낙하 잔해(FallingDebris) · MapData "debris_zones" 키. 철거구역 시그니처(확산 5호).
 # 발판 예고(2026-08-20)는 맵 platforms에서 자동 파생 · 데이터 추가 없이 모든 잔해 맵에 적용.
+const LEDGE: float = 101.0                   # 뜯긴 끝의 가운데 높이(tools/bake/Devices.gd 의 LEDGE_Y 가 밑면이다)
+
 func _build_debris_zones() -> void:
 	var plats: Array = _debris_mark_platforms()
 	for entry in host._map_data.get("debris_zones", []):
 		var fd := FallingDebris.new()
+		fd.from_y = LEDGE                    # 구간의 위에는 앞이 뜯긴 층 바닥이 구워져 있다. 덩이는 거기서 떨어져 나온다
 		host.add_child(fd)
 		fd.setup(entry, host.GROUND_Y, plats)
 

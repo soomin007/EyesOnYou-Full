@@ -67,7 +67,11 @@ extends CutStage
 #   slip(켬) 전파 간섭이 지나가는 동안 손을 놓친다, lend() 와 lose() 맡긴 장치로 서 있다가 눈앞에서 되빼앗긴다, static cold(stage, 항목) 끊은 장치로 세운다
 # 앞선 막의 끝에서 요원이 끊기로 한 장치(stage.sworn)이면, 접속함이 뜯겼을 때 이어받지 않고 한 번 크게 터뜨린 다음 stage.on_burnt(self) 를 부른다.
 
-static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight, "spark": CutSpark, "scan": CutScan}
+# 한 방에서만 쓰는 장치는 경로로 적는다. 이름을 적으면 그 스크립트가 부르는 것까지 접속함이 있는 모든 방에서 함께 읽힌다.
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight, "spark": CutSpark, "scan": CutScan,
+	"steam_boss": "res://scripts/boss/SentinelSteam.gd"}
+# 다른 이름으로 세어야 하는 장치. 뜨거운 물과 보스 방의 증기는 지도의 카드에도, 맡기거나 끊을 때도 증기다.
+const COUNTS_AS: Dictionary = {"drip": "steam", "steam_boss": "steam"}
 
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 # 포탑은 지하철역에서, 증기와 전기와 화물 추는 지하 승강장에서 한꺼번에 골랐다. 셋 가운데 먼저 깨어난 것에 한 번만 말한다.
@@ -114,8 +118,7 @@ func furnish() -> void:
 		var b: CutBox = d.get("box")
 		add_box(b)
 		_of[b] = one
-		# 뜨거운 물도 지도의 카드에는 증기로 적히고, 맡기거나 끊을 때도 증기로 센다
-		echo("steam" if str(one["what"]) == "drip" else str(one["what"]), b, d.get("lines") if d.get("lines") != null else [d.get("cable")])
+		echo(_counted(one), b, d.get("lines") if d.get("lines") != null else [d.get("cable")])
 		for more: Dictionary in one.get("with", []):
 			var next: Dictionary = more.duplicate()
 			next["box"] = one["box"]
@@ -130,13 +133,23 @@ func furnish() -> void:
 	if GameState.act_for_stage(GameState.current_stage) == 3:
 		_claim()
 
-# 방 자료의 한 항목을 세운다. 끊은 장치라 옛 VEIL 이 쓰지 않으면(back) 꺼진 것을 세우고 null 을 준다.
+static func _maker(kind: String) -> GDScript:
+	return load(makers[kind]) if makers[kind] is String else makers[kind]
+
+# 맡기거나 끊을 때 세는 이름.
+func _counted(one: Dictionary) -> String:
+	var kind: String = str(one.get("what", ""))
+	return str(COUNTS_AS.get(kind, kind))
+
+# 방 자료의 한 항목을 세운다. 끊은 장치라 옛 VEIL 이 쓰지 않거나(back) 이미 망가진 것이면(SentinelSteam) 꺼진 것을 세우고 null 을 준다.
 func _place(one: Dictionary) -> Node2D:
-	var maker: GDScript = makers[str(one["what"])]
+	var maker: GDScript = _maker(str(one["what"]))
 	if one.has("back") and int(GameState.held.get(str(one["what"]), 0)) != 1:
 		maker.call("cold", self, one)
 		return null
 	var d: Node2D = maker.call("place", self, one)
+	if d == null:
+		return null
 	devices.append(d)
 	_of[d] = one
 	return d
@@ -163,7 +176,7 @@ func _claim() -> void:
 # 맡긴 것은 요원이 다가오면 깨어나고, 끊은 것은 매달려만 있다. 아직 정하지 않은 판(디버그로 막 2부터 시작한 판)에서는 말없이 매달려만 있다.
 func _stand_by(one: Dictionary) -> void:
 	var kind: String = str(one["what"])
-	var d: Node2D = (makers[kind] as GDScript).callv("asleep", [self, one["at"], one] if kind in ["gun", "weight"] else [self, one["at"]])
+	var d: Node2D = _maker(kind).callv("asleep", [self, one["at"], one] if kind in ["gun", "weight"] else [self, one["at"]])
 	d.set("idle", float(one.get("look", PI * 0.25)))
 	var say: Array = [LAST_SAY, []] if GameState.act_for_stage(GameState.current_stage) == 4 else HELD_SAY["gun" if kind == "gun" else "dock"]
 	match int(GameState.held.get(kind, 0)):
@@ -338,7 +351,7 @@ func on_taken(what: Node2D) -> void:
 	if _tower == null and GameState.said_this_run.has(BACK_SAY[0]) and int(GameState.held.get(str(one.get("what", "")), 0)) == 1:      # 빼앗기는 것을 본 다음에만 되찾았다고 말한다
 		_tell(OURS_SAY, null, {"once": true, "first": true, "wait": 2.0})
 	var place: String = RouteData.device_of(GameState.current_route_id)       # 카드에 적힌 이름으로 센다. 한 장소에서 끊는 것의 모습은 여럿일 수 있다(증기와 뜨거운 물)
-	GameState.take(place if place != "" else str(one.get("what", "")))
+	GameState.take(place if place != "" else _counted(one))
 	host.challenge.wired = true
 	if not what.has_method("keeps_word") or what.call("keeps_word"):
 		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다

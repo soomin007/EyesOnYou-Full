@@ -12,7 +12,7 @@ extends Node
 #      + 탄과 몸이 부딪히는 물리 프레임에서 쓰러져도 0.9초를 채우고, 방향키를 누르고 있어도 첫 0.25초는 건너뛰지 않는다(12-23).
 #      쓰러지는 사이에 출구에 밀려 들어가거나 마지막 적이나 첫 보스가 쓰러져도 깬 것이 아니고, 그때 뜬 레벨업 카드를 골라도
 #      사망 화면 뒤의 세계는 멈춘 채다.
-#   ⑦ 보스전에서 쓰러지면 그때의 단계에서 다시 한다: 14-1 의 단계와 제자리, SENTINEL 의 3단계(체력, 시설)와 다시 켜진 뒤의 4단계(체력, 빠르기, 잔해)
+#   ⑦ 보스전에서 쓰러지면 그때의 단계에서 다시 한다: 14-1 의 단계와 제자리, SENTINEL 의 둘째와 셋째 페이즈(체력, 망가진 구멍)
 #   ⑧ 문서 서식: 종이/콘솔/뷰어 3양식이 행마다 컨테이너·타이핑 라벨을 1:1로 갖고, 실측 높이가 0보다 크며
 #      종이 높이 = 행 합 · 종이 문서엔 장(section) 3개 · 글자 없는 행(괘선·장 경계·게이지)은 정적 판정
 #   ⑨ 설정 디버그 탭 "문서 열람": 잠금 해제 상태의 설정에 문서 버튼 3개 · 각 버튼이 해당 양식 오버레이를 열고
@@ -83,12 +83,15 @@ extends Node
 #      VEIL 이 한 번 가르친 것은 다른 어두운 방에서 되풀이하지 않고, 이어하기로 다시 와도 그렇다.
 #   레일의 탐조등(12-25): 빛은 걷는 요원과 달리는 요원 모두의 앞을 지키고, 되돌아올 때 걸어서 뚫으면 걸리고 대시로 뚫거나 칸에 숨으면 걸리지 않는다.
 #      걸린 뒤 빛에서 벗어나면 무전이 끊긴다. 눈을 잃은 VEIL 은 빛이 스친 경비만 겨눌 수 있고, 마지막 수색대는 등 뒤의 어둠에서 들어온다.
+#   증기로 싸우는 첫 보스(12-27): 접속함을 쏘아 VEIL 이 이어받은 구멍 위로 보스가 오면 떨어지고, 돌진하며 지나가도 떨어진다. 쓴 구멍은 하나씩
+#      망가지고, 옛 VEIL 이 쥔 동안에는 요원만 다친다. 총만 써도 페이즈를 하나씩 지나 끝나며 자폭은 한 번이다. 증기를 끊기로 한 판에서는
+#      접속함을 쏜 순간 한 번 터지고, 때를 놓치면 접속함이 다시 닫힌다.
 #   새 효과음(12-25): 켜지 않으면 예전 소리 그대로다. 켜도 게임의 주사위와 소리 자막은 예전과 같고, 문 소리를 물줄기로 빌려 쓰는 자리는 바뀌지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_beat",
-	"boss_phases", "doc_format", "settings_docs", "title_pause", "escape_music",
+	"boss_phases", "sentinel_steam", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
@@ -140,7 +143,7 @@ func _ready() -> void:
 	print("[RULE] %s" % ("ALL PASS" if fails == 0 else "%d FAIL" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
 
-# 막 3의 보스를 맡은 SentinelDirector. boss 와 _boss_facility_nodes 를 여기에서 읽는다.
+# 막 3의 보스를 맡은 SentinelDirector.
 func _sd(stage: Node) -> Node:
 	return stage.get("sentinel_director") as Node
 
@@ -914,46 +917,176 @@ func _boss_phases_case() -> void:
 	GameState.rival_phase_reached = 2
 	GameState.register_death()
 	_check("14-1 에서 쓰러지면 그 단계의 처음에서 다시 한다", GameState.rival_phase_reached == 2 and GameState.death_restart_in_place and GameState.current_stage == 13)
-	# SENTINEL · 도달 페이즈 3 복원(HP = P3 임계 · 시설 소환).
+	# SENTINEL 은 닿았던 페이즈의 체력으로 서고, 이미 쓴 구멍은 망가진 채로 있다.
+	for one: Array in [[2, [480], 1], [3, [480, 1720], 0]]:
+		var lab: Node = await _sentinel(one[0], one[1])
+		var b: BossSentinel = _sd(lab).boss
+		var live: Array = _steams(lab)
+		_check("SENTINEL 에게 쓰러지면 페이즈 %d에서 다시 한다" % one[0], b.phase == one[0] and b.falls == (one[1] as Array).size() and b.hp == (b.p3_threshold if one[0] == 3 else b.p2_threshold),
+			"페이즈 %d, 떨어진 횟수 %d, 체력 %d/%d" % [b.phase, b.falls, b.hp, b.max_hp])
+		_check("이미 쓴 구멍은 망가진 채로 있고 남은 구멍은 %d개이다" % one[2], live.size() == one[2] and live.all(func(g: SentinelSteam) -> bool: return g.x == 1720.0)
+			and get_tree().get_nodes_in_group("steam_vent").filter(func(v: SteamVent) -> bool: return v.dark).size() == (one[1] as Array).size())
+		await _leave(lab)
+
+# ─── 증기로 싸우는 첫 보스 ───
+
+# 싸움이 시작된 격납고. held 는 증기를 맡겼는지(1) 끊었는지(2)이다.
+func _sentinel(phase: int = 0, holes: Array = [], held: int = 1) -> Node:
 	var lab: Node = await _boot("route_lab", 8, func() -> void:
-		GameState.boss_phase_reached = 3
-		GameState.boss_intro_seen_run = true)
-	var boss: Node = _sd(lab).get("boss")
-	for i in 10:
-		await get_tree().process_frame
-	var ok_boss: bool = boss != null and is_instance_valid(boss) and int(boss.get("phase")) == 3 \
-		and int(boss.get("hp")) == int(boss.get("p3_threshold"))
-	var fac: Array = _sd(lab).get("_boss_facility_nodes")
-	_check("SENTINEL 사망 · 3페이즈 복원(HP = P3 임계 · 시설 소환)", ok_boss and not fac.is_empty(),
-		"" if boss == null else "phase=%d hp=%d thr=%d fac=%d" % [int(boss.get("phase")), int(boss.get("hp")), int(boss.get("p3_threshold")), fac.size()])
+		GameState.held["steam"] = held
+		GameState.boss_phase_reached = phase
+		GameState.boss_holes = holes.duplicate()
+		GameState.boss_intro_seen_run = true
+		GameState.playground_active = true)
+	lab.set("death_transition_enabled", false)
+	(get_tree().get_first_node_in_group("player") as Player).clear_protect = true
+	return lab
+
+func _leave(lab: Node) -> void:
+	GameState.boss_phase_reached = 0
+	GameState.boss_holes = []
+	GameState.playground_active = false
+	get_tree().paused = false
+	Engine.time_scale = 1.0
 	lab.queue_free()
 	await get_tree().process_frame
-	GameState.boss_phase_reached = 0
-	# SENTINEL · 도달 페이즈 4(위장 자폭 뒤 재점화) 복원(2차 리워크 2026-09-11 · sentinel_v2_spec §9.14 리스크 11):
-	# phase 3 + _fake_destruct_done + HP = ceil(max_hp × REIGNITE_HP_RATIO) + 배속 1.15 + 잔해 2존 + 소환 없음.
-	# 보스 코드가 restore_phase(4)를 받기 전(mini(target, 3) 잔존)엔 FAIL이 정상.
-	var lab4: Node = await _boot("route_lab", 8, func() -> void:
-		GameState.boss_phase_reached = 4
-		GameState.boss_intro_seen_run = true)
-	var boss4: Node = _sd(lab4).get("boss")
-	for i in 10:
-		await get_tree().process_frame
-	var ok4: bool = false
-	var detail4: String = "boss=null"
-	if boss4 != null and is_instance_valid(boss4):
-		var ratio_v: Variant = boss4.get_script().get_script_constant_map().get("REIGNITE_HP_RATIO", 0.30)
-		var expect_hp: int = int(ceil(float(boss4.get("max_hp")) * float(ratio_v)))
-		var fake_done: bool = boss4.get("_fake_destruct_done") == true
-		var debris: Array = boss4.get("_debris_nodes") if boss4.get("_debris_nodes") is Array else []
-		var minions: Array = boss4.get("summoned_minions") if boss4.get("summoned_minions") is Array else []
-		ok4 = int(boss4.get("phase")) == 3 and fake_done and int(boss4.get("hp")) == expect_hp \
-			and is_equal_approx(float(boss4.get("_speed_mul")), 1.15) and debris.size() == 2 and minions.is_empty()
-		detail4 = "phase=%d fake=%s hp=%d expect=%d spd=%.2f debris=%d minions=%d" % [int(boss4.get("phase")), str(fake_done),
-			int(boss4.get("hp")), expect_hp, float(boss4.get("_speed_mul")), debris.size(), minions.size()]
-	_check("SENTINEL 사망 · 4페이즈(재점화) 복원(HP = 재점화 몫 · 배속 · 잔해 · 소환 없음)", ok4, detail4)
-	lab4.queue_free()
 	await get_tree().process_frame
-	GameState.boss_phase_reached = 0
+
+func _steams(lab: Node) -> Array:
+	return (lab.get("hall") as CutRoom).devices.filter(func(d: Node2D) -> bool: return d is SentinelSteam)
+
+func _crack(g: SentinelSteam, shots: int = CutBox.NEED) -> void:
+	for i in shots:
+		g.box.take_damage(1, -1)
+
+# 보스를 at 에 붙들어 둔 채 secs 를 보낸다. 다른 공격은 하지 않는다.
+func _pin(b: BossSentinel, at: Vector2, secs: float) -> void:
+	for i in int(secs * 60.0):
+		b.bomb_cd = 9.0
+		b._sweep_cd = 9.0
+		b._lunge_cd = 9.0
+		if at.is_finite() and b.down == 0:
+			b.global_position = at
+			b._last_at = at
+		await get_tree().physics_frame
+
+# until 이 참이 될 때까지 기다린다. 걸린 시간을 돌려주고, secs 안에 되지 않으면 -1 이다.
+func _till(until: Callable, secs: float) -> float:
+	for i in int(secs * 60.0):
+		if until.call():
+			return float(i) / 60.0
+		await get_tree().physics_frame
+	return -1.0
+
+func _sentinel_steam_case() -> void:
+	var lab: Node = await _sentinel()
+	var b: BossSentinel = _sd(lab).boss
+	var p := get_tree().get_first_node_in_group("player") as Player
+	var g: SentinelSteam = _steams(lab)[0]
+	var far: SentinelSteam = _steams(lab)[1]
+	_check("방의 양끝에 증기가 하나씩 서 있고 옛 VEIL 이 쥐고 있다", _steams(lab).size() == 2 and not g.ours and not far.ours and g.x == 480.0 and far.x == 1720.0)
+	p.global_position = Vector2(1100.0, 1219.0)
+	await _pin(b, Vector2(g.x, 700.0), 4.0)
+	_check("옛 VEIL 이 쥔 증기는 보스를 떨어뜨리지 않는다", b.down == 0 and b.hp == b.max_hp)
+	await _pin(b, Vector2(1100.0, 700.0), 0.2)
+	_crack(g)
+	_check("이어받으면 보스를 기다린다", await _till(func() -> bool: return g.ready_now(), 4.0) >= 0.0 and b.down == 0)
+	_check("보스가 없으면 뿜지 않는다", not g.vent().is_bursting())
+	# 따라오다가 구멍 위를 지난다
+	p.global_position = Vector2(370.0, 1219.0)
+	b.global_position = Vector2(760.0, 700.0)
+	var hp: int = b.hp
+	var took: float = await _till(func() -> bool: return b.down == 2, 8.0)
+	_check("따라온 보스가 구멍 위에서 떨어진다", took >= 0.0 and absf(b.global_position.x - g.x) < 40.0, "%.1f초, x %.0f" % [took, b.global_position.x])
+	var lost: float = float(hp - b.hp) / float(b.max_hp)
+	_check("떨어지면 체력의 4분의 1이 빠진다", absf(lost - BossSentinel.FALL_BITE) < 0.03, "%.2f" % lost)
+	hp = b.hp
+	b.take_damage(2)
+	_check("누운 동안 총알도 그대로 맞는다", b.hp == hp - 2)
+	_check("깔린 구멍은 망가지고 반대쪽은 그대로다", g.crushed and g.vent().dark and far.alive() and GameState.boss_holes == [480])
+	_check("일어난다", await _till(func() -> bool: return b.down == 0, 6.0) >= 0.0)
+	_check("한 번 떨어지면 페이즈 2가 된다", await _till(func() -> bool: return b.phase == 2, 2.0) >= 0.0)
+	# 돌진하며 지나가도 떨어진다. 이어받을 때까지는 보스를 가운데에 붙들어 둔다. 제 차례의 돌진이 먼저 구멍을 지나가면 이 검사가 헛돈다
+	b._cancel_sweep()
+	b.phase_freeze_t = 0.0
+	_crack(far)
+	await _pin(b, Vector2(1240.0, 800.0), 2.5)
+	_check("반대쪽 구멍도 이어받는다", far.ready_now() and b.down == 0)
+	p.global_position = Vector2(1960.0, 1083.0)
+	b.global_position = Vector2(1240.0, 800.0)
+	b._last_at = b.global_position
+	b._begin_sweep()
+	var dashed: Array = [false]
+	b.scalded.connect(func() -> void: dashed[0] = b.phase == 2)
+	took = await _till(func() -> bool: return b.down == 2, 6.0)
+	_check("돌진하며 지나가도 떨어진다", took >= 0.0 and dashed[0] and absf(b.global_position.x - far.x) < 60.0 and b._sweep_state == 0, "%.1f초, x %.0f" % [took, b.global_position.x])
+	_check("구멍 둘이 모두 망가졌다", far.crushed and GameState.boss_holes == [480, 1720])
+	_check("두 번 떨어지면 페이즈 3이 된다", await _till(func() -> bool: return b.phase == 3, 8.0) >= 0.0)
+	_check("체력은 조금만 남는다", b.hp > b.last_hp() and float(b.hp) / float(b.max_hp) <= 0.5, "%d/%d" % [b.hp, b.max_hp])
+	await _leave(lab)
+
+# 증기를 한 번도 쓰지 않는다. 센 총이라도 페이즈를 건너뛰지 않고, 총알을 막는 때는 터지기 직전뿐이다.
+func _sentinel_guns_case() -> void:
+	for strong in [false, true]:
+		var lab: Node = await _sentinel()
+		var b: BossSentinel = _sd(lab).boss
+		var p := get_tree().get_first_node_in_group("player") as Player
+		p.global_position = Vector2(1100.0, 1219.0)
+		b.killed.disconnect(Callable(_sd(lab), "_on_boss_killed"))
+		var seen: Array = [b.phase]
+		var booms: Array = []
+		var arms: Array = []
+		var gone: Array = [false]
+		b.phase_changed.connect(func(n: int) -> void: seen.append(n))
+		b.self_destruct_started.connect(func() -> void: arms.append(b.hp))
+		b.detonated.connect(func(_at: Vector2) -> void: booms.append(1))
+		b.killed.connect(func(_at: Vector2) -> void: gone[0] = true)
+		var blocked: int = 0
+		var t: float = 0.0
+		var acc: float = 0.0
+		while t < 90.0 and not gone[0]:
+			await get_tree().physics_frame
+			t += 1.0 / 60.0
+			acc += 1.0 / 60.0
+			if acc >= 0.42 and not gone[0]:
+				acc = 0.0
+				var was: int = b.hp
+				b.take_damage(4 if strong else 1)      # 스킬 열일곱 개를 익힌 총이 제 몫으로 늘어난 체력을 깎는 빠르기를 체력 50 으로 옮긴 값
+				if b.hp == was and not b.self_destruct_active and was > b.last_hp():
+					blocked += 1
+		var who: String = "센 총" if strong else "맨 처음 총"
+		_check("%s만으로도 끝난다" % who, gone[0], "%.1f초" % t)
+		_check("%s: 페이즈를 하나씩 지난다" % who, seen == [1, 2, 3], str(seen))
+		_check("%s: 터지기 전에는 총알을 막지 않는다" % who, blocked == 0, "%d발" % blocked)
+		_check("%s: 자폭은 한 번이다" % who, arms.size() == 1 and booms.size() == 1)
+		await _leave(lab)
+
+# 막 2의 끝에서 증기를 끊기로 한 판. VEIL 은 손대지 않고 요원이 때를 맞춘다.
+func _sentinel_burn_case() -> void:
+	var lab: Node = await _sentinel(0, [], 2)
+	var b: BossSentinel = _sd(lab).boss
+	var p := get_tree().get_first_node_in_group("player") as Player
+	var g: SentinelSteam = _steams(lab)[0]
+	p.global_position = Vector2(1100.0, 1219.0)
+	await _pin(b, Vector2(1100.0, 700.0), 0.2)
+	_crack(g)
+	await _pin(b, Vector2(1100.0, 700.0), 0.4)
+	_check("쏜 순간 한 번 크게 터진다", g.vent().is_bursting() and g.box.done)
+	_check("VEIL 은 이어받지 않는다", not (g.ours and g.ready_now()))
+	await _pin(b, Vector2(1100.0, 700.0), 1.4)
+	b.global_position = Vector2(g.x, 700.0)
+	b._last_at = b.global_position
+	await _pin(b, Vector2(g.x, 700.0), 0.5)
+	_check("다 터진 다음에 오면 떨어지지 않는다", b.down == 0 and g.alive())
+	await _pin(b, Vector2(1100.0, 700.0), SentinelSteam.REFIT + 0.6)
+	_check("때를 놓치면 접속함이 다시 닫힌다", not g.box.done and g.box.left == CutBox.NEED and not g.spent)
+	# 이번에는 보스가 온 다음에 쏜다
+	_crack(g, CutBox.NEED - 1)
+	await _pin(b, Vector2(g.x, 700.0), 0.1)
+	_crack(g, 1)
+	_check("때를 맞추면 떨어진다", await _till(func() -> bool: return b.down == 2, 3.0) >= 0.0)
+	_check("쓴 구멍은 망가지고 접속함도 멎는다", g.crushed and g.box.done and GameState.boss_holes == [480])
+	await _leave(lab)
 
 # ⑧ 문서 서식 · 3양식을 실제 Stage 위에서 열어 행 배치 정합을 단언한다(타이핑은 기다리지 않는다).
 func _doc_format_case() -> void:
@@ -4502,7 +4635,7 @@ func _route_mix_case() -> void:
 	_check("막 2의 세 스테이지에서 증기와 전기와 화물 추를 하나씩 만난다", gear.is_empty(), str(gear.slice(0, 6)))
 	# 카드는 거기에서 빼앗을 장치를 적는다. 방에 놓인 접속함과 다르면 거짓말이 된다. 응축기 구역의 뜨거운 물은 카드에서 증기로 친다.
 	# 격리 병동에서 끊는 것은 등이지만 카드에서는 전기로 친다(act2_spine 2절, "어두운 방에서는 전기가 곧 등이다"). 등을 조명이라고 적는 막 1의 방과 갈리므로 그 방 하나만 따로 적는다.
-	var kin: Dictionary = {"drip": "steam"}
+	var kin: Dictionary = {"drip": "steam", "steam_boss": "steam"}
 	var kin_here: Dictionary = {"route_ward": {"lamps": "spark"}}
 	var lied: Array = []
 	for q in RouteData.ALL_ROUTES:

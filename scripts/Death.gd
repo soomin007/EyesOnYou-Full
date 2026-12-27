@@ -277,8 +277,6 @@ func _restart_stage() -> void:
 	SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
 # 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 두 팔/두 눈/어둠/마지막 케이블, SENTINEL = 1/2/3페이즈).
-# SENTINEL 4 = 위장 자폭 뒤 재점화 구간(sentinel_v2 §9.14-11), 번호 대신 말로. "재점화"와 "위장"은 대사에 없는 설계 용어라
-# 플레이어가 본 일 그대로 "가짜 자폭"이라고 부른다.
 func _boss_resume_line() -> String:
 	if GameState.reentry_act == PalimpsestStore.DRIVE:
 		return "나가는 길 처음부터 다시 시작"
@@ -291,8 +289,6 @@ func _boss_resume_line() -> String:
 		ph = GameState.rival_phase_reached + 1
 	elif GameState.current_route_id == "route_lab":
 		ph = maxi(1, GameState.boss_phase_reached)
-		if ph >= 4:
-			return "보스전, 가짜 자폭 뒤부터 다시 시작"
 	if ph <= 1:
 		return "보스전 처음부터 다시 시작"
 	return Loc.t("보스전 %d단계부터 다시 시작") % ph

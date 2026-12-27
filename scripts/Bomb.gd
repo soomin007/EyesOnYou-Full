@@ -23,6 +23,8 @@ var exploded: bool = false
 var leaves_fire: bool = false          # 보스 폭탄만 true · 착탄 자리에 FirePatch
 var fire_cb: Callable = Callable()     # FirePatch 생성 시 (pos) 콜백 · 보스가 fire_patch_ignited로 중계
 var owner_kind: String = "drone"       # "boss" / "drone". 재는 도구가 출처를 나눌 때 쓴다
+var _shell: Node2D = null              # 보스 폭탄의 구운 몸. 드론의 것은 작은 쇠구슬이라 _draw 가 그린다
+var _lamp: MeshInstance2D = null
 
 const WALL_DROP: float = 96.0         # 벽의 옆면에 부딪힌 보스 폭탄의 불이 떨어져 붙을 수 있는 높이
 
@@ -40,8 +42,18 @@ func _ready() -> void:
 	add_child(col)
 
 	material = Fx.material()
+	if owner_kind == "boss" and FallArt.on():
+		_shell = Node2D.new()
+		add_child(_shell)
+		FallArt.put(_shell, "shell")
+		_lamp = FallArt.put(_shell, "shell", 1.0, true)
+		_turn_shell()
 	# 투척 SFX는 spawner에서 호출 · 드론은 enemy_drone_drop, 보스는 bomb_throw.
 	# 자동 재생하면 두 사운드가 겹치고 보스/드론 구분이 안 됨.
+
+# 머리가 떨어지는 쪽을 향한다
+func _turn_shell() -> void:
+	_shell.rotation = velocity.angle() + 0.10 * sin((FUSE - fuse) * 11.0)
 
 # 외형: 요원 수류탄과 같은 쇠구슬이지만 불빛이 붉고 떨어질수록 빠르게 뛴다.
 func _draw() -> void:
@@ -53,13 +65,20 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var burnt: float = FUSE - fuse
 	var beat: float = 0.5 + 0.5 * sin(burnt * (10.0 + 2.5 * burnt))   # 터지기 직전에도 초당 2.9회를 넘지 않는다
-	Fx.shape(self, FxRecipes.K_ORB, Vector2.ZERO, Vector2(20.0, 20.0), LAMP, beat)
+	if _shell == null:
+		Fx.shape(self, FxRecipes.K_ORB, Vector2.ZERO, Vector2(20.0, 20.0), LAMP, beat)
+		return
+	# 코끝의 신관이 달아올라 숨 쉬고, 제 몸과 둘레를 물들인다. 자식이 이 그림 위에 놓이므로 빛무리만 몸 뒤에 깔린다
+	_lamp.modulate = DeviceArt.lit(LAMP, 0.55 + 0.75 * beat)
+	Fx.shape(self, FxRecipes.K_GLOW, velocity.normalized() * 9.0, Vector2(34.0, 34.0), Color(LAMP, 0.35 + 0.45 * beat))
 
 func _process(delta: float) -> void:
 	if exploded:
 		return
 	velocity.y += GRAVITY * delta
 	position += velocity * delta
+	if _shell != null:
+		_turn_shell()
 	queue_redraw()
 	fuse -= delta
 	if fuse <= 0.0:

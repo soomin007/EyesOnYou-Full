@@ -42,6 +42,7 @@ var _v: Vector2 = Vector2.ZERO
 var _spin: float = 0.0
 var _floor: float = INF
 var plugs: Array = [0.0]                 # 케이블이 꽂힌 자리(함의 가운데에서 잰 x)
+var sought: bool = false                 # 다음에 쏠 접속함이다. 화면 밖에 있어도 CutMark 가 화면 가장자리에 알린다
 var pause: float = 0.0                   # 첫 발을 맞고 이만큼은 더 맞아도 세지 않는다. VEIL 의 함(CutRelay)만 쓴다
 var mend: float = 0.0                    # 이만큼 맞지 않으면 뚜껑이 도로 닫힌다. 0 이면 닫히지 않는다
 var _since: float = 0.0                  # 마지막으로 맞은 뒤 흐른 시간
@@ -121,6 +122,16 @@ func guard(on: bool) -> void:
 		remove_from_group("boss_hittable")
 	else:
 		add_to_group("boss_hittable")
+
+# 뜯기지 않고 합선되기만 한 함의 차단기가 도로 올라간다. 뚜껑이 닫히고 다시 세 발을 받는다(SentinelSteam).
+func rearm() -> void:
+	left = NEED
+	done = false
+	_t = 0.0
+	_moved = true
+	guard(false)
+	SfxPlayer.play_at("light_clunk", global_position, -2.0, 1.5)
+	create_tween().tween_property(self, "_lean", 0.0, 0.3)
 
 # 뜯겨서 떨어진다. push 는 총알이 밀어낸 쪽, floor_y 는 바닥이다.
 func drop(push: float, floor_y: float) -> void:

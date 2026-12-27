@@ -91,8 +91,8 @@
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 낮음과 중간 | 방패 뒤에 한 명 숨었습니다. 뛰어넘어서 잡으십시오. |  |
-| 높음 | 방패 뒤에 한 명 숨었네요. 뛰어넘어서 잡으세요. |  |
+| 낮음과 중간 | 방패 뒤에 하나 숨었습니다. 뛰어넘어서 잡으십시오. |  |
+| 높음 | 방패 뒤에 하나 숨었네요. 뛰어넘어서 잡으세요. |  |
 
 ### 총알을 뛰어 피한 적
 
@@ -435,7 +435,7 @@
 
 막3 마지막 방에서 만나는 큰 경비 장비다. SENTINEL 의 통보는 감정이 없는 설비 경보문이고, 화면 위쪽에 큰 글씨로 뜬다.
 몸 양쪽의 등은 평소에는 꺼져 있다가 공격 직전에만 빨갛게 켜지고, 공격이 시작되면 꺼진다.
-SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에서 솟는 것은 '증기'라고 부른다.
+방의 양끝에 증기가 나오는 구멍이 하나씩 있고 옛 VEIL 이 쥐고 있다. 접속함을 쏘면 VEIL 이 이어받고, SENTINEL 이 그 위를 지나가면 뿜어 떨어뜨린다.
 
 ### 등장
 
@@ -459,64 +459,46 @@ SENTINEL 이 몸에서 뿜는 것은 '김'이라고 부르고, 바닥 설비에�
 
 | 신뢰 | KO | EN |
 |---|---|---|
-| 모두 | 적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오. | When its sides light up red, an attack's coming. Dodge first, then shoot. |
-
-### 단계가 바뀔 때
-
-- 자리: SENTINEL 의 체력이 줄어 움직임이 바뀔 때. 화면 위쪽에 큰 글씨로 뜬다.
-- 화면: 바닥 덮개 네 개가 열린다. 다음 단계에서는 돌진이 잦아지고 천장에서 잔해가 떨어진다.
-- 코드: `boss/SentinelDirector.gd` `_on_boss_phase_changed`
-
-| 자리 | KO | EN |
-|---|---|---|
-| 2단계 | 바닥 덮개가 열리고 있습니다. 물러나십시오. | The floor hatches are opening. Step back. |
-| 3단계 | 움직임이 거칠어졌습니다. 더 자주 돌진하고, 천장에서도 잔해가 떨어집니다. | It's getting wilder. It'll charge more often, and there's debris coming off the ceiling. |
+| 모두 | 몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오. | When the red lights on its sides come on, it's about to attack. Dodge first, then shoot. |
 
 ### 싸우는 중에 처음 한 번씩
 
-- 자리: 상황이 처음 일어난 순간.
-- 화면: 여러 층 발판이 있는 높은 방. 바닥에서 증기 기둥이 솟고 위쪽 발판 두 곳에 전기가 흐른다. 돌진하기 전에는 붉은 선이 그어진다.
-- 코드: `boss/SentinelDirector.gd` `_summon_facility_hazards` `_on_boss_sweep_telegraphed` `_on_boss_overheat_stalled` `_on_boss_purge_started` `_on_boss_fire_patch_ignited`
+- 자리: 상황이 처음 일어난 순간. 다시 도전하거나 다음 판에 와도 되풀이하지 않는다.
+- 화면: 여러 층 발판이 있는 높은 방. 바닥의 양끝에 증기가 나오는 구멍이 있고, 그 옆의 접속함에서 케이블이 이어진다. 이어받은 구멍에는 하늘빛 기둥이 옅게 서 있다.
+- 코드: 증기의 줄은 `maps/MapsFacility.gd` `_lab` 의 `boxes`, 나머지는 `boss/SentinelDirector.gd` `_on_boss_sweep_telegraphed` `_on_boss_fell` `_on_boss_rose`
 
 | 상황 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 바닥에서 증기가 처음 올라올 때 | 낮음과 중간 | 바닥에서 증기가 올라옵니다. 적을 그 위로 끌어들이면 떨어집니다. | Steam is coming up through the floor. Lure it over a vent and it'll drop. |
-| 바닥에서 증기가 처음 올라올 때 | 높음 | 바닥에서 증기가 올라와요. 적을 그 위로 끌어들이면 떨어져요. | There's steam coming up through the floor. Draw it over a vent and it'll drop. |
-| 첫 돌진 예고 | 낮음과 중간 | 붉은 선 높이로 돌진합니다. 다른 높이로 피하십시오. | It charges along the red line. Get above or below it. |
-| 첫 돌진 예고 | 높음 | 붉은 선 높이로 돌진해요. 다른 높이로 피하세요. | It's going to charge along that red line. Get above or below it. |
+| VEIL 이 증기를 처음 이어받았을 때 | 낮음과 중간 | 저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨리겠습니다. | That machine follows you. Bring it over this vent and I'll knock it down with the steam. |
+| VEIL 이 증기를 처음 이어받았을 때 | 높음 | 저 기계는 요원을 따라와요. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨릴게요. | That machine follows you around. Bring it over this vent and I'll knock it down with the steam. |
+| 앞선 막에서 증기를 끊기로 한 판, 접속함이 화면에 들었을 때 | 낮음과 중간 | 저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 구멍 위에 왔을 때 접속함을 쏘십시오. | Shoot that junction box and the vent gives one big blast. Shoot the box when the machine's over the vent. |
+| 앞선 막에서 증기를 끊기로 한 판, 접속함이 화면에 들었을 때 | 높음 | 저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터져요. 기계가 구멍 위에 왔을 때 접속함을 쏘세요. | Shoot that junction box and the vent gives one big blast. Wait till the machine's over the vent, then shoot the box. |
 | 증기를 맞고 바닥에 처음 떨어졌을 때 | 낮음과 중간 | 바닥에 떨어졌습니다. 지금 쏘십시오. | It's down. Shoot now. |
 | 증기를 맞고 바닥에 처음 떨어졌을 때 | 높음 | 바닥에 떨어졌어요. 지금 쏘세요. | It's on the floor. Take your shot. |
-| 첫 김 뿜기 예고 | 낮음과 중간 | 밑과 양옆으로 김을 뿜습니다. 비키십시오. | It vents steam below and to both sides. Get clear. |
-| 첫 김 뿜기 예고 | 높음 | 밑과 양옆으로 김을 뿜어요. 비키세요. | It's venting steam below and to both sides. Step clear. |
+| 다시 떠올라, 깔고 누웠던 구멍이 망가진 것이 보일 때 | 낮음과 중간 | 이 구멍은 망가졌습니다. 반대쪽에 하나 더 있습니다. | This vent's broken. There's one more on the other side. |
+| 다시 떠올라, 깔고 누웠던 구멍이 망가진 것이 보일 때 | 높음 | 이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다. | This vent's wrecked. There's one more on the other side. |
+| 첫 돌진 예고 | 낮음과 중간 | 저 붉은 선을 따라 돌진합니다. 위나 아래로 피하십시오. | It charges along that red line. Get above it or below it. |
+| 첫 돌진 예고 | 높음 | 저 붉은 선을 따라 돌진해요. 위나 아래로 피하세요. | It's going to charge along that red line. Get above it or below it. |
 
 ### 같은 상황이 되풀이될 때
 
 - 자리: 두 번째부터는 짧게 외친다.
-- 코드: `boss/SentinelDirector.gd` `_on_boss_sweep_telegraphed` `_on_boss_purge_started`
-
-| 상황 | KO | EN |
-|---|---|---|
-| 돌진 예고 | 높이를 바꾸십시오. | Move up or down. |
-| 김 뿜기 예고 | 밑과 양옆을 피하십시오. | Don't stand under it or beside it. |
-
-### 자폭
-
-- 자리: 처음은 자폭하는 척하다가 다시 떠오르고, 두 번째가 진짜다.
-- 화면: 화면 아래쪽에 붉은 띠가 깔리고 남은 시간이 뜬다. 띠 위로 올라가면 산다.
-- 코드: `boss/SentinelDirector.gd` `_on_boss_self_destruct_disarmed` `_on_boss_self_destruct_started`
+- 코드: `boss/SentinelDirector.gd` `_on_boss_sweep_telegraphed`
 
 | 상황 | 신뢰 | KO | EN |
 |---|---|---|---|
-| 속임수가 끝났을 때 | 낮음과 중간 | 속임수였습니다. 다시 떠오릅니다. | It was a trick. It's getting back up. |
-| 속임수가 끝났을 때 | 높음 | 속임수였네요. 다시 떠올라요. | That was a trick. It's coming back up. |
-| 진짜 자폭 뒤의 잔해 | 낮음과 중간 | 터진 뒤 주황 표시가 뜨면 피하십시오. 잔해가 떨어집니다. | After the blast, debris falls on the orange marks. Stay off them. |
-| 진짜 자폭 뒤의 잔해 | 높음 | 터진 뒤 주황 표시가 뜨면 피하세요. 잔해가 떨어져요. | Once it blows, watch for orange marks and stay off them. Debris lands there. |
-| 진짜 자폭 | 낮음과 중간 | 이번에는 진짜입니다. 붉은 띠 위로 올라가십시오. | This time it's real. Get above the red band. |
-| 진짜 자폭 | 높음 | 이번에는 진짜예요. 붉은 띠 위로 올라가세요. | It's real this time. Get above the red band. |
+| 돌진 예고 | 낮음과 중간 | 또 돌진합니다. | It's charging again. |
+| 돌진 예고 | 높음 | 또 돌진해요. | Here it comes again. |
+
+### 자폭
+
+- 자리: 체력이 바닥났을 때 한 번.
+- 화면: 방의 아래쪽이 붉게 물들고, 그 맨 위에 밝은 붉은 선이 가로로 그어진다. 남은 시간이 뜬다. 선 위로 올라가면 산다.
+- 코드: `boss/SentinelDirector.gd` `_on_boss_self_destruct_started`
 
 | 자리 | KO | EN |
 |---|---|---|
-| 붉은 띠 옆의 이름표, 시스템 | 붉은 띠 위로 올라가십시오 | Get above the red band |
+| 붉은 선 옆의 이름표, 시스템 | 붉은 선 위로 올라가십시오 | Get above the red line |
 
 ### 쓰러뜨린 뒤
 

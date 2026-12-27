@@ -66,6 +66,7 @@ static func store_run_state(cf: ConfigFile, section: String) -> void:
 	# 보스전에서 닿은 단계(§9.4, 2026-09-04). 이어하기도 닿은 단계에서 다시 선다.
 	cf.set_value(section, "rival_phase_reached", GameState.rival_phase_reached)
 	cf.set_value(section, "boss_phase_reached", GameState.boss_phase_reached)
+	cf.set_value(section, "boss_holes", GameState.boss_holes)
 	cf.set_value(section, "held", GameState.held)
 	cf.set_value(section, "taken", GameState.taken)
 	cf.set_value(section, "shiny_met", GameState.shiny_met)
@@ -224,7 +225,8 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 	GameState.rival_lock_beat5_shown = bool(cf.get_value(section, "rival_lock_beat5_shown", false))
 	GameState.boss_intro_seen_run = bool(cf.get_value(section, "boss_intro_seen_run", false))
 	GameState.rival_phase_reached = int(cf.get_value(section, "rival_phase_reached", 0))
-	GameState.boss_phase_reached = int(cf.get_value(section, "boss_phase_reached", 0))
+	GameState.boss_phase_reached = mini(int(cf.get_value(section, "boss_phase_reached", 0)), 3)      # 예전 판에는 넷째 페이즈가 있었다
+	GameState.boss_holes = cf.get_value(section, "boss_holes", [])
 	GameState.act_checkpoint = {}
 	var saved_cp: Dictionary = cf.get_value(section, "act_checkpoint", {})
 	for k in saved_cp:

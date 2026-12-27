@@ -561,7 +561,6 @@
 | 어디서 다시 시작하는지 | %d막 첫 스테이지부터 다시 시작 | Restart from the first stage of Act %d |
 | 어디서 다시 시작하는지, 보스전 첫 단계 | 보스전 처음부터 다시 시작 | Restart the boss fight from the beginning |
 | 어디서 다시 시작하는지, 보스전 2, 3단계 | 보스전 %d단계부터 다시 시작 | Restart the boss fight from phase %d |
-| 어디서 다시 시작하는지, SENTINEL 의 가짜 자폭 뒤 | 보스전, 가짜 자폭 뒤부터 다시 시작 | Restart the boss fight after the fake self-destruct |
 | 어디서 다시 시작하는지, 폐쇄 지하철의 선로 | 터널 입구부터 다시 시작 | Restart from the tunnel entrance |
 | 어디서 다시 시작하는지, 폐쇄 지하철의 달리는 열차 | 열차에 올라탄 자리부터 다시 시작 | Restart from where you boarded the train |
 | 어디서 다시 시작하는지, 폐쇄 지하철의 하역장 | 하역장부터 다시 시작 | Restart from the loading yard |
@@ -592,7 +591,6 @@
 | 최종 보스 | 달아오른 케이블 | Red-hot cable |
 | SENTINEL | 보스의 폭탄 | Boss's bomb |
 | SENTINEL | 보스의 미사일 | Boss's missile |
-| SENTINEL | 보스가 뿜은 김 | Boss's steam |
 | SENTINEL | 보스의 내리찍기 | Boss's slam |
 | SENTINEL | 보스와 부딪힘 | Running into the boss |
 | SENTINEL | 보스의 자폭 | Boss's self-destruct |
@@ -629,8 +627,8 @@
 | 보스의 내리찍기 | 바닥에 붉은 표시가 뜨면 기계가 거기를 내리찍습니다. 찍고 나면 잠깐 박혀 있으니 그때 쏘십시오. |  |
 | 보스의 미사일 | 그 기계는 돌진하고 돌아설 때마다 미사일을 쏩니다. 피했다고 멈춰 서지 마십시오. |  |
 | 보스의 폭탄 | 그 기계는 요원 머리 위까지 와서 폭탄을 떨어뜨립니다. 멈추지 말고 계속 움직이십시오. |  |
-| 보스의 자폭 | 그 기계가 터질 때는 바닥 쪽이 위험합니다. 붉은 띠가 보이면 그 위로 올라가십시오. |  |
-| 불길 | 그 기계가 지나간 자리에는 불이 남습니다. 꺼질 때까지 잠깐 기다리십시오. |  |
+| 보스의 자폭 | 그 기계가 터질 때는 바닥 쪽이 위험합니다. 붉은 선이 뜨면 그 위로 올라가십시오. |  |
+| 불길 | 불은 금방 꺼집니다. 꺼진 다음에 지나가십시오. |  |
 | 보스의 팔 | 머리 위에서 멈추면 떨어집니다. 그 순간에 비키십시오. |  |
 | 보스의 머리 | 케이블이 팽팽해지면 머리가 그 줄을 타고 옵니다. 그때 옆으로 빠지십시오. |  |
 | 보스의 총알 | 눈에서 나오는 빛에 오래 걸리면 쏩니다. 빛부터 벗어나십시오. |  |
@@ -928,8 +926,6 @@
 | 방 이름 밑, 위험도가 높은 방일 때 (`StageHud.gd` `_build_place`) | 고위험 | High risk |
 | 클리어 화면의 보상, 회복을 고른 길 (`GameState.gd` `on_stage_clear`) | 체력 한 칸 회복 | One heart restored |
 | 클리어 화면의 보상, 정찰을 고른 길 (`GameState.gd` `on_stage_clear`) | 정찰 자료 획득⏎다음 스테이지의 숨은 레버와 보급품 표시 | Recon data acquired⏎Hidden levers and supplies marked in the next stage |
-| SENTINEL 위, 김 기둥을 뿜는 동안 (`BossSentinel.gd` `LABEL_PURGE`) | 김을 뿜는 중 | Venting |
-| SENTINEL 위, 멈춰서 총알이 잘 박히는 동안 (`BossSentinel.gd` `LABEL_STALL`) | 과열로 멈춤 | Overheated |
 
 정산판의 글, 게이트와 문의 표시, 황금색 경비의 이름, SENTINEL 의 붉은 띠 안내는 `veil_ingame.md` 에 있다.
 
@@ -1024,10 +1020,9 @@
 | `bomb_throw` | 보스가 폭탄을 떨어뜨림 | Boss drops a bomb |
 | `boss_dash` | 보스가 돌진함 | Boss charges |
 | `boss_slam` | 보스가 내리찍음 | Boss slams down |
-| `boss_steam` | 보스가 김을 뿜음 | Boss vents steam |
+| `boss_steam` | 증기가 뿜어져 나옴 | Steam bursting out |
 | `boss_stall` | 보스가 멈춤 | Boss stops |
 | `boss_self_destruct_alarm` | 보스가 곧 자폭함 | Boss about to self-destruct |
-| `boss_self_destruct_disarm` | 보스가 다시 떠오름 | Boss rises again |
 | `boss_death` | 보스가 부서짐 | Boss destroyed |
 | `line_cut` | 케이블이 끊김 | Cable cut |
 | `thread_cut` | 케이블이 끊김 | Cable cut |

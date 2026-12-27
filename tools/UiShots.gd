@@ -24,7 +24,7 @@ const JOBS: Array = [
 	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "disposal_room", "archive",
 	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk",
 	"lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive",
-	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "vent_label", "playground", "playground_goal",
+	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "playground", "playground_goal",
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
 	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
 	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "challenge_gate", "challenge_banner", "challenge_run",
@@ -1146,7 +1146,8 @@ func _job(id: String) -> void:
 					GameState.hurt_by = "보스의 내리찍기"
 					GameState.death_count = 4
 					GameState.current_route_id = "route_lab"
-					GameState.boss_phase_reached = 4
+					GameState.boss_phase_reached = 3
+					GameState.boss_holes = [480, 1720]
 					GameState.death_restart_in_place = true
 				"death_many":
 					_fresh(12)
@@ -1568,23 +1569,6 @@ func _job(id: String) -> void:
 			await _frames(70)
 			await _save(id)
 			await _clean(s)
-		"vent_label":
-			var s := _stage("route_lab", 8)
-			await _frames(30)
-			_protect()
-			var sd: Object = s.get("sentinel_director") as Object
-			sd.set("_boss_intro_skip", true)
-			var b: Node2D = sd.get("boss") as Node2D
-			b.set("intro_hold", false)
-			(b.get("_vent_label") as Label).visible = true
-			_player().global_position = b.global_position + Vector2(-200.0, 60.0)
-			_player().reset_physics_interpolation()
-			b.set_physics_process(false)
-			await _frames(40)
-			(b.get("_vent_label") as Label).visible = true
-			await _frames(2)
-			await _save(id)
-			await _clean(s)
 		"playground", "playground_goal":
 			_fresh(1)
 			GameState.playground_active = true
@@ -1828,7 +1812,7 @@ func _job(id: String) -> void:
 			if id == "subs_rival":
 				(s.get("subtitles") as Object).call("_show_rival_subtitle", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", 6.0)
 			else:
-				s.call("_show_veil_subtitle", "적이 붉은 선 높이로 돌진합니다. 지나간 자리엔 김이 남습니다. 벽에서 돌아올 때 다시 겨누니, 높이를 바꾸십시오.", 6.0)
+				s.call("_show_veil_subtitle", "적이 이 구멍 위로 오면 제가 증기를 뿜겠습니다. 이쪽으로 끌어오십시오.", 6.0)
 			await _frames(90)
 			await _save(id)
 			await _clean(s)
@@ -1841,7 +1825,7 @@ func _job(id: String) -> void:
 				boss.set("_boss_intro_skip", true)
 			await _frames(60)
 			match id:
-				"alert": s.call("_show_boss_alert", "바닥 덮개가 열리고 있습니다. 물러나십시오.", Color(1.0, 0.78, 0.40), 3.2)
+				"alert": s.call("_show_boss_alert", "미등록 인원 1명 감지. 출입 권한 없음.", Color(1.0, 0.45, 0.40), 3.2, "SENTINEL")
 				"alert_long": s.call("_show_boss_alert", "적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오.", Color(0.95, 0.55, 0.55), 4.0)
 				"wave": (s.get("subtitles") as Object).call("_show_wave_banner", "WAVE 2")
 				"destruct": boss.call("_on_boss_self_destruct_started")
@@ -2144,7 +2128,7 @@ func _job(id: String) -> void:
 					p.call("take_hit", 1)]], 8, Vector2i(160, 136), 1.6)
 			await _clean(s)
 		"film_sentinel":
-			# 열 방출, 돌진(예고부터), 과열 실속과 페이즈 전환, 자폭 카운트다운을 차례로 찍는다.
+			# 급습, 돌진(예고부터), 증기에 맞아 떨어짐, 자폭 카운트다운을 차례로 찍는다.
 			var s := _stage("route_lab", 8)
 			await _frames(30)
 			_protect()
@@ -2156,16 +2140,16 @@ func _job(id: String) -> void:
 			var p := _player()
 			p.global_position = Vector2(1290.0, 930.0)
 			await _frames(20)
-			var steps: Array = [["_begin_purge", 14], ["_begin_sweep", 13], ["_enter_stall", 16], ["_arm_self_destruct", 30]]
+			var steps: Array = [["_begin_lunge", 14], ["_begin_sweep", 13], ["scald", 30], ["_arm_self_destruct", 30]]
 			var rows: Array = []
 			for one in steps:
 				var c: Array = one
 				rows.append([b, 8, int(c[1]), func(f: int) -> void:
 					if f == 1 and is_instance_valid(b):
-						b.call(str(c[0]))
-					if f == 66 and str(c[0]) == "_enter_stall" and is_instance_valid(b):
-						b.set("stall_t", 0.0)
-						b.call("_transition_to", 3)])
+						if str(c[0]) == "scald":
+							b.call("scald", b.global_position.x)
+						else:
+							b.call(str(c[0]))])
 			await _film(id, rows, 4, Vector2i(320, 236), 1.0)
 			await _clean(s)
 		"film_sentinel_near":
@@ -2191,10 +2175,10 @@ func _job(id: String) -> void:
 				[b, 3, 30, func(f: int) -> void:
 					if f == 0:
 						pose.call(Vector2(1080.0, 510.0), Vector2(1110.0, 500.0))
-						b.call("_begin_purge")],
+						b.call("_begin_sweep")],
 				[b, 3, 16, func(f: int) -> void:
 					if f == 0:
-						b.call("_end_purge")
+						b.call("_cancel_sweep")
 						pose.call(Vector2(1330.0, 940.0), Vector2(1290.0, 700.0))
 						b.call("_begin_lunge")
 						b.set("_lunge_target", Vector2(1290.0, 948.0))
@@ -2222,8 +2206,7 @@ func _job(id: String) -> void:
 				var b: Node = sd.get("boss")
 				if b != null:
 					b.set("intro_hold", false)
-					b.set("hp", 37)
-					b.call("take_damage", 2, 0)
+					b.call("_transition_to", 2)
 			var p := _player()
 			if p != null:
 				p.global_position = Vector2(1290.0, 930.0)

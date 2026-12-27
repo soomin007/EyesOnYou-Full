@@ -556,8 +556,9 @@ static func _demo_yard() -> Dictionary:
 		"traps": [],
 		# 빈도 2배(2026-08-20 사용자) · 실주기 = interval + 2.05: 6.45→3.15s / 6.85→3.35s = ×2.05/×2.04.
 		"debris_zones": [
-			{"x_min": 480.0, "x_max": 1240.0, "interval": 1.1},
-			{"x_min": 1480.0, "x_max": 2620.0, "interval": 1.3, "phase": 0.5},
+			# belts = 돌이 굴러떨어지는 머리 위의 벨트. 자리는 tools/bake/rooms/demolition_zone_1.gd 의 BACK_FROM, OUT_FROM 과 오른쪽 마당의 벨트와 같다
+			{"x_min": 480.0, "x_max": 1240.0, "interval": 1.1, "belts": [[Vector3(1230, 214, -92), Vector3(318, 104, -92)]]},
+			{"x_min": 1480.0, "x_max": 2620.0, "interval": 1.3, "phase": 0.5, "belts": [[Vector3(1474, 238, -160), Vector3(2370, 78, -160)], [Vector3(3060, 194, -236), Vector3(2416, 74, -236)]]},
 		],
 		"devices": ["link"],
 		# 처마 밑의 포탑. 접속함은 처마의 왼쪽 다리에 따로 달려 있어서, 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다. 1000 발판에서 마주 보인다.

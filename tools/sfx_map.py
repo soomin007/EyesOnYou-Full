@@ -263,7 +263,7 @@ FAMILY: dict = {
     "전기와 증기와 물과 불": ["spike_hit", "arc_hit", "steam_hit", "water_hit", "drip_hit", "fire_hit", "rock_hit", "jet", "boss_steam", "water_rise"],
     "문과 기계": ["hatch_open", "gate_unlock", "field_off", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "power_cut", "weight_hoist",
                "gate_up", "gate_down", "gate_land", "panel_fall", "beam_knock"],
-    "보스의 몸": ["boss_missile_launch", "boss_dash", "boss_slam", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "boss_self_destruct_disarm", "blast_layer"],
+    "보스의 몸": ["boss_missile_launch", "boss_dash", "boss_slam", "boss_phase_change", "boss_hurt", "boss_death", "boss_stall", "boss_sweep", "blast_layer"],
     "열차": ["train_pass", "train_call", "train_stop", "train_go", "train_grab", "train_slam", "shutter_burst"],
     "메뉴": ["ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open", "ui_slider_tick"],
     "종이": ["envelope"],

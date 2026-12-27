@@ -230,6 +230,7 @@ func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase
 	GameState.rival_phase_reached = rival_phase
 	GameState.rival_locks_broken = mini(rival_phase, 2)      # 14-1 은 단계가 넘어갈 때마다 잠긴 하트가 하나씩 풀린다
 	GameState.boss_phase_reached = boss_phase
+	GameState.boss_holes = [480, 1720].slice(0, maxi(0, boss_phase - 1))      # 증기로 떨어뜨리며 온 것으로 친다
 	GameState.player_hp = GameState.effective_max_hp()
 	_forget()
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)

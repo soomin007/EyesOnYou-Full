@@ -12,6 +12,7 @@ const int SHEET = 47;    // 구부러진 얇은 철판. 맞아서 휘거나 찢�
 const int SHARD = 48;    // 뾰족한 유리 조각
 const int SPRING = 49;   // 용수철. 축은 y
 const int BAG = 50;      // 모래주머니
+const int CHUNK = 51;    // 깨져 떨어진 콘크리트 덩이
 
 float smax(float a, float b, float k) { float h = max(k - abs(a - b), 0.0) / k; return max(a, b) + h * h * k * 0.25; }
 float smin(float a, float b, float k) { return -smax(-a, -b, k); }
@@ -143,6 +144,33 @@ float shape(int ty, vec3 p, vec3 h, float r, vec4 a, float seed) {
 		d += 0.30 * exp(-sq((p.y + h.y * 0.18 + 0.5 * sin(p.x * 0.3)) / 0.45)) * step(0.0, p.z);      // 꿰맨 자리
 		d += (fbm(p * vec3(0.10, 0.16, 0.12) + seed * 5.0, 2) - 0.5) * 1.1;
 		return d * 0.7;
+	}
+	case CHUNK: {    // 위아래(y)는 거푸집에 닿았던 평평한 면이고, 둘레는 여러 번 쪼개진 자리다. a.x 쪼개진 면의 거칠기, a.y 박힌 자갈의 크기
+		float id = floor(seed * 1023.0 + 0.5);
+		vec2 lay = vec2(0.10 * (h11(id + 3.0) - 0.5), 0.10 * (h11(id + 5.0) - 0.5));
+		float flat_ = abs(p.y + dot(p.xz, lay)) - h.y + 0.05 * (h.x + h.z);      // 기운 만큼 얇게 해서 둘레 상자를 넘지 않는다
+		float cut = -1000.0;
+		for (float i = 0.0; i < 8.0; i += 1.0) {
+			float an = (i + 0.72 * h11(i * 17.0 + id)) * 0.785398;
+			vec3 n = normalize(vec3(cos(an), 1.1 * (h11(i * 29.0 + id + 7.0) - 0.5), sin(an)));
+			float far = length(n.xz * h.xz) * (0.76 + 0.24 * h11(i * 43.0 + id + 11.0));
+			cut = max(cut, dot(p, n) - far);
+		}
+		// 쪼개진 면은 크게 울퉁불퉁하고 자갈이 박혀 있다. 넓은 면은 매끈하고 군데군데 기포만 있다
+		float broken = smoothstep(-2.6, -0.2, cut - flat_);
+		float lump = (fbm(p * 0.21 + seed * 31.0, 3) - 0.5) * 3.2 * a.x;
+		vec3 c = p / a.y, base = floor(c);
+		float near = 9.0;
+		for (int k = 0; k < 27; k++) {
+			vec3 o = base + vec3(k % 3 - 1, (k / 3) % 3 - 1, k / 9 - 1);
+			near = min(near, length(c - o - 0.2 - 0.6 * h33(o + id)));
+		}
+		float stone = 0.32 * a.y * smoothstep(0.62, 0.18, near);
+		cut += lump - stone;
+		float chip = 1.6 * a.x * smoothstep(0.50, 0.74, fbm(p * 0.16 + seed * 47.0 + 5.0, 3)) * smoothstep(5.0, 0.0, abs(cut - flat_));
+		float d = smax(flat_, cut, 0.9) + chip * (1.0 - broken * 0.5);
+		d += 0.35 * smoothstep(0.66, 0.80, noise(p * 0.75 + seed * 9.0)) * (1.0 - broken);
+		return d * 0.55;
 	}
 	}
 	return box3(p, h - r) - r;      // RBOX

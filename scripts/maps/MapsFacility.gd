@@ -139,13 +139,10 @@ static func _datacenter() -> Dictionary:
 		"arena_clear_xp": 5,   # 웨이브 3→6 확장 상향(2026-08-19)
 	}
 
-# ─── 10. 핵심부 (ARENA, 보스 챔버) ────────────────────────────
-# ground 820. 점프 단계화 · 지면 → mid step → 상단 보상.
-# 보스 SENTINEL 단독 챔버 (world_layout §2.10). 일반 적은 spawn하지 않음 · 3페이즈 보스가 전부.
-# 격납고 리워크(2026-08-25 사용자 C안 · sentinel_rework §8): 세로 확장 무대 + 상부 정비 데크
-# 2단 + ARENA_FOLLOW 카메라(14-1 복층 문법 이식). 지면→스텝→중층→상층→데크1→데크2의
-# 수직 사다리(단차 124~156px)로, 보스가 P2+에서 플레이어 고도로 내려와 견제한다 ·
-# "상층 캠핑에 바닥 함정 무의미" 지적의 구조 해소.
+# ─── 10. 핵심부 (ARENA, 보스의 방) ────────────────────────────
+# 보스 SENTINEL 과만 싸우는 격납고다. 발판은 바닥에서 꼭대기까지 124~156px 씩 오르는 사다리로 놓였다.
+# 방의 양끝(x 480, 1720)에 증기가 나오는 구멍이 하나씩 있고 저마다 접속함이 있다(SentinelSteam). 떨어진 보스를 바닥에서 쏘는 줄이 막히지 않도록
+# 두 구멍의 둘레 바닥은 비워 두고, 기둥이 서는 자리(가운데에서 32)를 어떤 발판도 가로막지 않는다.
 static func _lab() -> Dictionary:
 	return {
 		"world_type":   "ARENA",
@@ -162,30 +159,26 @@ static func _lab() -> Dictionary:
 			{"pos": Vector2(1100, 1096), "w": 120.0},
 			{"pos": Vector2(1580, 1096), "w": 110.0},
 			{"pos": Vector2(2040, 1096), "w": 110.0},
-			# 중층 (피난·이동)
+			# 중층
 			{"pos": Vector2(340, 952),  "w": 210.0},
 			{"pos": Vector2(820, 940),  "w": 180.0},
 			{"pos": Vector2(1290, 960), "w": 220.0},
-			{"pos": Vector2(1760, 940), "w": 180.0},
-			{"pos": Vector2(2060, 952), "w": 160.0},
-			# 상층 사격 발판 (구 380 트리오 계승)
-			{"pos": Vector2(560, 812),  "w": 160.0},
+			{"pos": Vector2(1870, 952), "w": 210.0},
+			# 상층
+			{"pos": Vector2(600, 812),  "w": 160.0},
 			{"pos": Vector2(1100, 800), "w": 210.0},
-			{"pos": Vector2(1640, 812), "w": 160.0},
-			# 정비 데크 1단 (좌/우 렉) + 연결 플레이트
+			{"pos": Vector2(1600, 812), "w": 160.0},
+			# 정비 데크와 그 사이의 연결 판
 			{"pos": Vector2(300, 668),  "w": 280.0},
 			{"pos": Vector2(1900, 668), "w": 280.0},
 			{"pos": Vector2(700, 600),  "w": 120.0},
 			{"pos": Vector2(1500, 600), "w": 120.0},
-			# 정비 데크 2단 (중앙 꼭대기 · 보스 경합 지대, P2 방전 아크는 1단만)
+			# 꼭대기
 			{"pos": Vector2(1100, 528), "w": 320.0},
-			# 지면 잔해 (시각적 cover)
-			{"pos": Vector2(480, 1220),  "w": 120.0},
+			# 바닥의 해치
 			{"pos": Vector2(1100, 1220), "w": 130.0},
-			{"pos": Vector2(1720, 1220), "w": 120.0},
 		],
 		"enemies": {
-			# 보스 챔버 · 일반 적 없음
 			"patrol": [], "shield": [], "sniper": [], "drone": [], "bomber": [],
 		},
 		"rewards": {
@@ -195,11 +188,21 @@ static func _lab() -> Dictionary:
 		"spikes": [],
 		"arena_clear_xp": 6,
 		"is_boss_room":   true,
-		# 보스 메타 · StageWaves._spawn_enemies가 SentinelDirector를 만들고 _spawn_boss가 BossSentinel을 spawn.
 		"boss": {
 			"type":  "sentinel",
-			"spawn": Vector2(1100.0, 520.0),  # P1 호버 라인 중앙 (BossSentinel.HOVER_Y와 일치)
+			"spawn": Vector2(1100.0, 520.0),
 		},
+		"devices": ["link", "hazard"],
+		# won 의 이름이 같아서 어느 쪽을 먼저 이어받든 한 번만 말한다. EN: "Bring it over this vent and I'll hit it with the steam."
+		# hint 는 앞선 막에서 증기를 끊기로 한 요원에게만 한다(SentinelSteam.cue). EN: "Shoot that box and the steam blows once, hard. Do it when the enemy's right over it."
+		"boxes": [
+			{"what": "steam_boss", "box": Vector2(300.0, 1174.0), "vents": [480.0], "story": true,
+				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨리겠습니다.", "저 기계는 요원을 따라와요. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨릴게요.", 4.0],
+				"hint": ["sentinel_burn", "저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 구멍 위에 왔을 때 접속함을 쏘십시오.", "저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터져요. 기계가 구멍 위에 왔을 때 접속함을 쏘세요.", 4.4]},
+			{"what": "steam_boss", "box": Vector2(1900.0, 1174.0), "vents": [1720.0], "late": 1.6,
+				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨리겠습니다.", "저 기계는 요원을 따라와요. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨릴게요.", 4.0],
+				"hint": ["sentinel_burn", "저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 구멍 위에 왔을 때 접속함을 쏘십시오.", "저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터져요. 기계가 구멍 위에 왔을 때 접속함을 쏘세요.", 4.4]},
+		],
 	}
 
 # ─── 11. ??? (HORIZONTAL, hidden archive 유지) ────────────────

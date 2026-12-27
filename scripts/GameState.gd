@@ -152,9 +152,9 @@ var disposal_choice: String = ""
 # 14-1 최종 보스전에서 닿은 단계(0~3, scripts/final/FinalRun.gd). 쓰러지면 처음이 아니라 닿은 단계의 처음부터 다시 한다.
 # run.cfg 에 저장하고, 이어 해도 같은 단계에서 시작한다. 보스를 이기면(FinalStage)과 reset(), start_main_game() 에서 0 으로 돌린다.
 var rival_phase_reached: int = 0
-# SENTINEL(lab) 도달 페이즈(0~4 · 0=미도달 · 4=위장 자폭 뒤 재점화 P4) · 같은 규약.
-# SentinelDirector._on_boss_phase_changed(2·3)·_on_boss_self_destruct_disarmed(4)가 올리고 격파가 지운다.
+# 막 3의 보스 SENTINEL 에게서 닿은 페이즈(0~3)와, 이미 떨어뜨리느라 망가진 구멍의 x. 규칙은 위와 같다(SentinelDirector, SentinelSteam).
 var boss_phase_reached: int = 0
+var boss_holes: Array = []
 # 14-2 코어 대면 터널 실런 모드(§7.1 ④) · Stage가 보스 클리어 → 터널 전환 직전에 켠다.
 # CoreTunnel이 읽어 목격 비트에서 회수 리드아웃·고백·처리 선택을 실행(꺼져 있으면 연습장 프로토).
 # 해제: 처리 선택 완료(터널 → 브리핑) + reset()/start_main_game().
@@ -626,6 +626,7 @@ func reset() -> void:
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
+	boss_holes = []
 	death_restart_in_place = false
 	held = {}
 	taken = []
@@ -709,6 +710,7 @@ func start_main_game() -> void:
 	disposal_choice = ""
 	rival_phase_reached = 0
 	boss_phase_reached = 0
+	boss_holes = []
 	death_restart_in_place = false
 	held = {}
 	taken = []
@@ -979,6 +981,7 @@ func register_death() -> void:
 		current_stage = act_start_stage(act_for_stage(current_stage))
 		rival_phase_reached = 0
 		boss_phase_reached = 0
+		boss_holes = []
 		# 진행 불가 소프트락 수정(2026-08-25 사용자 보고): 막 시작으로 후퇴하면서 그 막에서
 		# 골랐던 경로 기록을 안 지우면 불변식(route_history.size == current_stage)이 깨지고,
 		# RouteMap이 history 필터로 풀을 짜므로 죽을 때마다 실패한 시도의 맵이 영구 소모돼
