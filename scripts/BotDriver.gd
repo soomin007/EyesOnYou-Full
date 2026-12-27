@@ -819,7 +819,7 @@ func _can_step(a: Rect2, b: Rect2) -> bool:
 
 # 이미 끝난 적인가. 쓰러졌거나, 총에 맞아 심지가 타는 자폭병이다.
 func _gone(n: Node) -> bool:
-	return n.get("dead") == true or n.get("lit") == true
+	return n.get("dead") == true or n.get("fuse_lit") == true
 
 # 유탄이 떨어질 자리에 서 있으면 가까운 쪽으로 걸어 나간다. 표시를 보고 움직이기까지 사람만큼 걸린다. 비킬 일이 없으면 0.
 func _step_off_mark() -> float:

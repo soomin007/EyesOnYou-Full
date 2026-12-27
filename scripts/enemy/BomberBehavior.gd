@@ -199,7 +199,7 @@ func _tick_arming(delta: float) -> void:
 
 # ─── 심지. 총에 맞은 뒤 터지기까지 ───
 
-# 체력이 다했다. 바로 쓰러지지 않고 심지가 탄다. 몸은 이미 끝난 것이라 총알이 지나간다(Enemy.lit).
+# 체력이 다했다. 바로 쓰러지지 않고 심지가 탄다. 몸은 이미 끝난 것이라 총알이 지나간다(Enemy.fuse_lit).
 func lingers(amount: int) -> bool:
 	if amount >= SMASH:
 		_env = e.env_killed
@@ -215,7 +215,7 @@ func _light() -> void:
 	span = state_timer
 	sprinting = false
 	_env = e.env_killed
-	e.lit = true
+	e.fuse_lit = true
 	e.set_deferred("collision_layer", 0)
 	e.blink(true, Color(1.5, 0.62, 0.5))
 	SfxPlayer.play_at("enemy_bomber_beep", e.global_position, 0.0, 1.3)
@@ -274,7 +274,7 @@ func _burn_near(tree: SceneTree, at: Vector2, far: float) -> int:
 	var down: int = 0
 	for n in tree.get_nodes_in_group("enemy"):
 		var o := n as Enemy
-		if o == null or o == e or o.dead or o.lit or o.harmless or o.global_position.distance_to(at) > far:
+		if o == null or o == e or o.dead or o.fuse_lit or o.harmless or o.global_position.distance_to(at) > far:
 			continue
 		var was: bool = o.env_killed
 		var rig := o.visual as ActorRig
@@ -282,14 +282,14 @@ func _burn_near(tree: SceneTree, at: Vector2, far: float) -> int:
 		o.env_killed = _env
 		o.take_damage(HARM if o.elite or o.behavior.id == "shield" else maxi(o.hp, HARM))
 		var next := o.behavior as BomberBehavior
-		if o.lit and next != null:
+		if o.fuse_lit and next != null:
 			next.state_timer = minf(next.state_timer, CHAIN)
 			next.span = maxf(next.state_timer, 0.01)
 		elif not o.dead:
 			o.env_killed = was
 		elif is_instance_valid(rig) and not o.behavior.flies:
 			rig.hurl(at, 1.0 - o.global_position.distance_to(at) / far, looked)
-		if o.dead or o.lit:
+		if o.dead or o.fuse_lit:
 			down += 1
 	return down
 

@@ -91,7 +91,7 @@ extends Node
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_beat",
-	"boss_phases", "sentinel_steam", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
+	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "lobby_order", "lobby_langs", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
@@ -1024,6 +1024,47 @@ func _sentinel_steam_case() -> void:
 	_check("두 번 떨어지면 페이즈 3이 된다", await _till(func() -> bool: return b.phase == 3, 8.0) >= 0.0)
 	_check("체력은 조금만 남는다", b.hp > b.last_hp() and float(b.hp) / float(b.max_hp) <= 0.5, "%d/%d" % [b.hp, b.max_hp])
 	await _leave(lab)
+
+# 요원이 구멍 앞에서 멈춰 서도, 따라온 보스의 그려진 몸이나 망치가 기둥에 닿으면 떨어진다. 닿지 않았는데 떨어지지는 않는다.
+func _sentinel_beside_case() -> void:
+	for off: float in [-90.0, -60.0, -30.0, 30.0, 60.0, 90.0]:
+		var lab: Node = await _sentinel()
+		var b: BossSentinel = _sd(lab).boss
+		var p := get_tree().get_first_node_in_group("player") as Player
+		var g: SentinelSteam = _steams(lab)[0]
+		_crack(g)
+		b.global_position = Vector2(1500.0, 700.0)
+		await _till(func() -> bool: return g.ready_now(), 4.0)
+		p.global_position = Vector2(g.x + off, 1219.0)
+		b.global_position = Vector2(g.x + signf(off) * 260.0, 800.0)      # 구멍을 지나오지 않는 쪽에서 온다
+		b._last_at = b.global_position
+		var gap: Array = [INF]
+		b.scalded.connect(func() -> void: gap[0] = _steam_gap(b, g))
+		var t: float = 0.0
+		var close: float = INF
+		while t < 6.0 and b.down == 0:
+			p.velocity.x = 0.0
+			b.bomb_cd = 9.0
+			b._sweep_cd = 9.0
+			await get_tree().physics_frame
+			t += 1.0 / 60.0
+			if b.down == 0:
+				close = minf(close, _steam_gap(b, g))
+		_check("구멍에서 %.0f 떨어진 자리에 서 있어도 떨어진다" % off, b.down > 0, "%.1f초, 가장 가까운 틈 %.0f" % [t, close])
+		_check("기둥에 닿은 다음에 떨어진다", b.down == 0 or float(gap[0]) <= 4.0, "틈 %.0f" % float(gap[0]))
+		await _leave(lab)
+
+# 보스의 그려진 몸이나 망치와 기둥 사이의 틈. 겹쳤으면 0보다 작다.
+func _steam_gap(b: BossSentinel, g: SentinelSteam) -> float:
+	var l: float = -47.0
+	var r: float = 47.0
+	for c in b._arms:
+		var half: Vector2 = (c.shape as RectangleShape2D).size * 0.5
+		for k: Vector2 in [half, -half, Vector2(half.x, -half.y), Vector2(-half.x, half.y)]:
+			var x: float = (c.transform * k).x
+			l = minf(l, x)
+			r = maxf(r, x)
+	return maxf(b.global_position.x + l - (g.x + 32.0), g.x - 32.0 - (b.global_position.x + r))
 
 # 증기를 한 번도 쓰지 않는다. 센 총이라도 페이즈를 건너뛰지 않고, 총알을 막는 때는 터지기 직전뿐이다.
 # 접속함을 쏘지 않고 버티면 가까운 쪽을 한 번 알려 준다. 이미 쏘아 본 요원에게는 말하지 않는다.
