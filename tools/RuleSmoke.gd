@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"boss_phases", "sentinel_steam", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "lobby_order", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine"]
@@ -2133,6 +2133,50 @@ func _skill_steps() -> int:
 		n += int(GameState.skills[k])
 	return n
 
+# 첫 화면. 아래 방향키를 누르면 눈에 보이는 차례대로 한 줄씩 내려가고, 맨 아래의 작은 줄에서는 좌우로 옮겨 간다.
+# 2026-12-27에 게임 시작에서 아래로 누르면 설정을 건너뛰고 업데이트 내역으로 갔다.
+func _lobby_order_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	for how in ["처음 온 사람", "하던 판이 있는 사람", "끝까지 가 본 사람"]:
+		GameState.start_main_game()
+		GameState.playthrough_count = 1 if how == "끝까지 가 본 사람" else 0
+		GameState.endings_seen = ["liberation"] if how == "끝까지 가 본 사람" else []
+		SaveFile.erase(SMOKE_RUN)
+		if how != "처음 온 사람":
+			GameState.save_run()
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
+		var title: Node = await _arrive(SceneRouter.TITLE)
+		await get_tree().create_timer(0.3).timeout
+		var seen: Array = [get_viewport().gui_get_focus_owner()]
+		while seen.size() < 12:
+			await _tap(_key(KEY_DOWN))
+			var now: Control = get_viewport().gui_get_focus_owner()
+			if now == seen[0]:
+				break
+			seen.append(now)
+		var words: Array = seen.map(func(b: Button) -> String: return b.text)
+		var all: Array = []
+		_collect_buttons(title, all, "")
+		var ys: Dictionary = {}
+		for b: Button in all:
+			ys[roundi(b.global_position.y)] = true
+		var falls: bool = true
+		for i in range(1, seen.size()):
+			falls = falls and (seen[i] as Button).global_position.y > (seen[i - 1] as Button).global_position.y
+		_check("%s: 아래로 누르면 줄마다 한 번씩 차례로 내려간다" % how, falls and seen.size() == ys.size(), ", ".join(words))
+		_check("%s: 작은 줄 바로 위에 설정이 있다" % how, "설정" in words and words.find("설정") < words.find("업데이트 내역"))
+		(seen[-1] as Button).grab_focus()
+		await _tap(_key(KEY_RIGHT))
+		_check("%s: 작은 줄에서는 오른쪽 칸으로 옮겨 간다" % how, (get_viewport().gui_get_focus_owner() as Button).text == "피드백 보내기")
+	get_tree().current_scene.queue_free()
+	SaveFile.erase(SMOKE_RUN)
+	RunStore.path = RunStore.RUN_PATH
+	GameState.playthrough_count = 0
+	GameState.endings_seen = []
+	await get_tree().process_frame
+
 # ㉖ 기록 재진입 창. 막을 고르면 하던 판이 그 자리에서 지워지므로, 창을 연 손이 막까지 고르면 안 된다.
 const SMOKE_PAGES: String = "user://smoke_palimpsest.cfg"
 
@@ -3017,7 +3061,7 @@ func _held_gun_case() -> void:
 	for how: int in [1, 2, 0]:
 		GameState.hold(["gun", "train"], how)
 		told.append(VeilDialogue.get_briefing(3))
-	_check("역에서 고른 것에 따라 다음 브리핑의 말이 다르다", "잡음" in str(told[0]) and "열차를 붙잡았던" in str(told[1]) and not told[2] in ["", told[0], told[1]], str(told))
+	_check("역에서 고른 것에 따라 다음 브리핑의 말이 다르다", "잡음" in str(told[0]) and "열차를 붙잡은" in str(told[1]) and not told[2] in ["", told[0], told[1]], str(told))
 	GameState.hold(["gun", "train"], 1)
 	_check("그 말은 바로 다음 브리핑에서만 한다", not "잡음" in VeilDialogue.get_briefing(4))
 	for how: int in [1, 2, 0]:
