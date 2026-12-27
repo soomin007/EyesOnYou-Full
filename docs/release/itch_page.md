@@ -159,11 +159,11 @@ itch.io 는 생성형 AI 로 만든 것이 들어 있으면 편집 화면의 AI 
 | Screenshots | `docs/release/itch/shot_1.png` ~ `shot_8.png` | 1280 x 720 |
 | 본문 맨 위 영상 | `docs/release/itch/play.gif` | 480 x 270, 4.3초 |
 
-사진은 차례대로 서버 복도에서 VEIL 이 전기 장치를 빼앗아 경비를 쓰러뜨리는 장면, 최종 보스의 팔을 열차로 들이받는 장면, 붕괴 갱도에서 떨어지는 열차를 두고 구덩이를 뛰어넘는 장면, 옛 배수로의 빛줄기를 대시로 가로지르는 장면, 함정 통로에서 화물 추를 빼앗는 장면, 깨어나는 보스 SENTINEL, 열차가 들어온 길 고르기 화면, 장치를 맡길지 끊을지 고르는 지하 승강장이다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
+사진은 차례대로 서버 복도에서 VEIL 이 전기 장치를 빼앗아 경비를 쓰러뜨리는 장면, 최종 보스의 팔을 열차로 들이받는 장면, 붕괴 갱도에서 떨어지는 열차를 두고 구덩이를 뛰어넘는 장면, 불 꺼진 옛 배수로에서 경비의 등 뒤로 다가가 조용히 쓰러뜨리는 장면, 함정 통로에서 접속함을 부수는 사이 자폭병이 터지기 직전인 장면, VEIL 이 증기로 SENTINEL 을 떨어뜨리는 장면, 열차가 들어온 길 고르기 화면, 지하 승강장의 열차 위에서 낯선 목소리를 듣는 장면이다. 모두 영어판이고 디버그 표시를 감추고 찍었다.
 맨 앞의 사진이 가장 먼저 보이므로, 이 게임에만 있는 장면을 둔다. 요원이 접속함을 부수고 VEIL 이 그 장치를 이어받는 장면이다. 어두운 방은 일곱 곳뿐이라 사진도 한 장만 넣는다.
 영상은 서버 복도에서 장치를 빼앗는 장면, 붕괴 갱도의 도약, 최종 보스를 들이받는 열차로 이어진다.
-2026-12-27에 막 2부터 막 5까지 케이블로 움직이는 장치가 들어간 다음 다시 찍었다. 표지는 2026-12-24에 VEIL 의 새 얼굴로 그린 것이다(`tools/CoverShot.gd`).
-그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 2.6MB로 줄여 두었다.
+2026-12-27에 중간 보스를 다시 짓고 VEIL 의 말을 고친 다음 다시 찍었다. 표지는 2026-12-24에 VEIL 의 새 얼굴로 그린 것이다(`tools/CoverShot.gd`).
+그림 한 장이 3MB를 넘으면 올라가지 않는다는 글이 있어 영상은 2.8MB로 줄여 두었다.
 게임 화면이 바뀌면 아래처럼 다시 찍는다. 영상은 찍은 장면들을 ffmpeg 로 이어 만든다. 어두운 방은 ffmpeg 가 고르는 색에 빨강과 초록이 거의 들지 않으므로,
 채도가 높은 점을 여러 번 세어 고른 색 143가지를 `paletteuse` 에 준다.
 
@@ -184,8 +184,14 @@ $env:EOY_LANG='en'; $env:UI_CLEAN='1'; python tools/final_play.py pics shots rea
 $env:EOY_LANG='en'; python tools/night_play.py pics shots roof --room sewers --film 40,600,4 --sheet shot.jpg
 ```
 
+길 고르기 화면은 `tools/map_shots.py` 로, SENTINEL 이 떨어지는 장면은 `tools/sentinel_film.tscn` 으로 찍는다.
+
 ```powershell
-$env:EOY_LANG='en'; $env:UI_CLEAN='1'; python tools/map_shots.py run shots --scene ui --only routemap_arrive,intro_sentinel
+$env:EOY_LANG='en'; $env:UI_CLEAN='1'; python tools/map_shots.py run shots --scene ui --only routemap_arrive
+```
+
+```powershell
+python tools/hidden_desktop.py --env FILM_OUT=shots --env FILM_JOB=steam --env FILM_TALK=1 --env EOY_LANG=en --env UI_CLEAN=1 -- --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 res://tools/sentinel_film.tscn
 ```
 
 페이지 색은 게임 화면과 맞춘다. 배경 `#0b0e16`, 글 상자 `#11151f`, 글자 `#d6dde8`, 링크 `#5fd4e6`.
