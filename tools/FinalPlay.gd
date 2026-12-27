@@ -25,6 +25,7 @@ extends Node
 #   FLASH_WATCH  1 이면 그림을 찍을 때 한두 장만 다르게 나오는 장면을 찾는다(tools/FlashWatch.gd)
 
 const LIMIT: float = 420.0
+const LONG: float = 640.0                # 총만 쏘는 봇은 두어 번 쓰러지고 다시 해도 끝까지 가는지를 본다. 걸린 시간은 재지 않는다
 const BUILDS: Dictionary = {
 	"weak": {},
 	"usual": FinalTrial.BUILD,
@@ -464,7 +465,7 @@ func _play(mode: String) -> void:
 	var chapter: int = FinalRun.chapter
 	var row: Array = [_t, _hits, FinalRun.falls, FinalRun.cuts, FinalRun.by_gun]
 	var won: bool = false
-	while _t < LIMIT:
+	while _t < (LONG if mode == "shoots" else LIMIT):
 		if FinalRun.chapter != chapter or FinalRun.want == "end":
 			var whole: int = (FinalRun.TOUGH if chapter == 0 else FinalRun.ENDS[chapter - 1]) - FinalRun.ENDS[chapter]
 			_spent[chapter] = [_t - float(row[0]), _hits - int(row[1]), FinalRun.falls - int(row[2]), FinalRun.cuts - int(row[3]), FinalRun.by_gun - int(row[4]), whole]
