@@ -469,6 +469,8 @@
 
 | 상황 | 신뢰 | KO | EN |
 |---|---|---|---|
+| 싸움이 시작되고 12초가 지나도록 접속함을 하나도 쏘아 부수지 않았을 때 | 낮음과 중간 | 구멍 옆에 있는 접속함을 쏘십시오. 그러면 저 증기를 제가 쓸 수 있습니다. | Shoot the junction box next to the vent. Then that steam's mine to use. |
+| 싸움이 시작되고 12초가 지나도록 접속함을 하나도 쏘아 부수지 않았을 때 | 높음 | 구멍 옆에 있는 접속함을 쏘세요. 그러면 저 증기를 제가 쓸 수 있어요. | Shoot the junction box by the vent. After that, I can use the steam. |
 | VEIL 이 증기를 처음 이어받았을 때 | 낮음과 중간 | 저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨리겠습니다. | That machine follows you. Bring it over this vent and I'll knock it down with the steam. |
 | VEIL 이 증기를 처음 이어받았을 때 | 높음 | 저 기계는 요원을 따라와요. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨릴게요. | That machine follows you around. Bring it over this vent and I'll knock it down with the steam. |
 | 앞선 막에서 증기를 끊기로 한 판, 접속함이 화면에 들었을 때 | 낮음과 중간 | 저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 구멍 위에 왔을 때 접속함을 쏘십시오. | Shoot that junction box and the vent gives one big blast. Shoot the box when the machine's over the vent. |

@@ -15,6 +15,7 @@ const REACH_UP: float = 850.0            # 기둥이 닿는 높이
 const SEEN_FROM: float = 620.0           # 보스가 이만큼 다가오면 기둥이 진해지기 시작한다
 const CHARGE: float = 0.8                # 이어받은 다음 기둥이 다 설 때까지
 const REFIT: float = 3.5                 # 때를 놓친 접속함이 다시 닫힐 때까지
+const IDLE: float = 12.0                 # 싸움이 시작되고 이만큼 지나도록 접속함을 하나도 뜯지 않았으면 VEIL 이 쏘라고 한 번 말한다
 
 var x: float = 0.0
 var used: bool = false                   # 보스를 떨어뜨렸다
@@ -22,8 +23,10 @@ var crushed: bool = false                # 떨어진 몸에 눌려 못 쓰게 �
 var charge: float = 0.0                  # 기둥이 선 정도(0~1)
 var near: float = 0.0                    # 보스가 다가온 정도(0~1)
 var tripped: bool = false                # 합선된 접속함이 다시 닫히기를 기다린다
+var wanted: bool = false                 # VEIL 이 쏘아 달라고 한 접속함이다. 화면 밖에 있어도 표시가 붙는다
 var _late: float = 0.0
 var _burst_t: float = 0.0                # 보스를 맞힌 김이 솟는 동안
+var _idle: float = 0.0
 
 static func place(s: CutStage, one: Dictionary) -> CutSteam:
 	var at := Vector2(float((one["vents"] as Array)[0]), s.host.GROUND_Y)
@@ -99,8 +102,9 @@ func _sigh_at(at: Vector2, db: float) -> void:
 func _work(delta: float) -> void:
 	_burst_t = maxf(0.0, _burst_t - delta)
 	var b: BossSentinel = prey()
+	_remind(delta, b)
 	if box != null:
-		box.sought = alive() and not ours and not GameState.boss_holes.is_empty() and b != null
+		box.sought = alive() and not ours and (wanted or not GameState.boss_holes.is_empty()) and b != null
 	if ours and not used and b != null and taken(vent()):
 		charge = minf(1.0, charge + delta / CHARGE)
 	else:
@@ -111,6 +115,29 @@ func _work(delta: float) -> void:
 	near = 1.0 - clampf((absf(b.global_position.x - x) - CATCH) / SEEN_FROM, 0.0, 1.0)
 	if (ready_now() or (tripped and vent().is_bursting())) and b.passes(x, CATCH) and b.scald(x):
 		_strike(b)
+
+# 총으로만 버티는 요원에게 한 번 알려 준다. 두 구멍이 함께 세다가 요원에게 가까운 쪽을 가리킨다. 끊기로 한 판에는 그 판의 말이 따로 있다(cue).
+# EN: "Shoot the junction box next to the vent. Then that steam's mine to use."
+func _remind(delta: float, b: BossSentinel) -> void:
+	if _idle >= IDLE or b == null or b.intro_hold or stage.sworn("steam") or not GameState.boss_holes.is_empty():
+		return
+	_idle += delta
+	if _idle < IDLE:
+		return
+	var p: Player = stage.agent()
+	var pick: SentinelSteam = null
+	for d in stage.get("devices"):
+		var g := d as SentinelSteam
+		if g == null:
+			continue
+		g._idle = IDLE
+		if g.ours:
+			return                       # 하나라도 이어받았으면 할 줄 아는 요원이다
+		if p != null and (pick == null or absf(g.x - p.global_position.x) < absf(pick.x - p.global_position.x)):
+			pick = g
+	if pick != null:
+		pick.wanted = true
+		stage.host._show_veil_subtitle(VeilDialogue.banded("구멍 옆에 있는 접속함을 쏘십시오. 그러면 저 증기를 제가 쓸 수 있습니다.", "구멍 옆에 있는 접속함을 쏘세요. 그러면 저 증기를 제가 쓸 수 있어요."), 3.4)
 
 # 보스를 맞혔다. 김이 보스의 높이까지 솟는다.
 func _strike(b: BossSentinel) -> void:

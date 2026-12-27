@@ -91,7 +91,7 @@ extends Node
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_beat",
-	"boss_phases", "sentinel_steam", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
+	"boss_phases", "sentinel_steam", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "lobby_order", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
@@ -1026,6 +1026,34 @@ func _sentinel_steam_case() -> void:
 	await _leave(lab)
 
 # 증기를 한 번도 쓰지 않는다. 센 총이라도 페이즈를 건너뛰지 않고, 총알을 막는 때는 터지기 직전뿐이다.
+# 접속함을 쏘지 않고 버티면 가까운 쪽을 한 번 알려 준다. 이미 쏘아 본 요원에게는 말하지 않는다.
+func _sentinel_nudge_case() -> void:
+	for how in ["그냥 버틴 요원", "먼저 쏜 요원", "증기를 끊은 요원"]:
+		var lab: Node = await _sentinel(0, [], 2 if how == "증기를 끊은 요원" else 1)
+		var b: BossSentinel = _sd(lab).boss
+		var p := get_tree().get_first_node_in_group("player") as Player
+		var subs: StageSubtitles = lab.get("subtitles")
+		p.global_position = Vector2(1500.0, 1219.0)
+		if how == "먼저 쏜 요원":
+			_crack(_steams(lab)[0])
+		var heard: Array = []
+		for i in int((SentinelSteam.IDLE + 2.0) * 60.0):
+			b.bomb_cd = 9.0
+			b._sweep_cd = 9.0
+			b.global_position = Vector2(1100.0, 700.0)
+			b._last_at = b.global_position
+			var line: TalkLine = subs._talk.newest() if subs._talk != null else null
+			var now: String = line._raw if line != null else ""
+			if now.begins_with("구멍 옆에 있는 접속함") and heard.is_empty():
+				heard = [float(i) / 60.0, _steams(lab).map(func(g: SentinelSteam) -> bool: return g.box.sought)]
+			await get_tree().physics_frame
+		if how == "그냥 버틴 요원":
+			_check("접속함을 쏘지 않고 버티면 한 번 알려 준다", heard.size() == 2 and absf(float(heard[0]) - SentinelSteam.IDLE) < 1.5, str(heard))
+			_check("요원에게 가까운 접속함 하나만 가리킨다", heard.size() == 2 and heard[1] == [false, true], str(heard))
+		else:
+			_check("%s에게는 말하지 않는다" % how, heard.is_empty(), str(heard))
+		await _leave(lab)
+
 func _sentinel_guns_case() -> void:
 	for strong in [false, true]:
 		var lab: Node = await _sentinel()

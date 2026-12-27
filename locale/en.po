@@ -5396,6 +5396,14 @@ msgstr ""
 "That voice came in on my line.\n"
 "I don't know how long it's been listening."
 
+#: boss/SentinelSteam.gd:140
+msgid "구멍 옆에 있는 접속함을 쏘십시오. 그러면 저 증기를 제가 쓸 수 있습니다."
+msgstr "Shoot the junction box next to the vent. Then that steam's mine to use."
+
+#: boss/SentinelSteam.gd:140
+msgid "구멍 옆에 있는 접속함을 쏘세요. 그러면 저 증기를 제가 쓸 수 있어요."
+msgstr "Shoot the junction box by the vent. After that, I can use the steam."
+
 #: cut/CutDock.gd:40
 msgid "저 접속함을 두고 가시면 증기하고 전기, 화물 추는 제가 씁니다."
 msgstr "Leave that junction box and the steam, the electricity and the weights are mine to use."
