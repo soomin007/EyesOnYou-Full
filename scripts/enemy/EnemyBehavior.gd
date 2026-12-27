@@ -36,7 +36,7 @@ var beat_pause: float = 0.0         # 순찰 끝에서 멈춰 있는 남은 시�
 var stride: float = 0.0             # 교전 중 마지막으로 내디딘 속도. 턱을 넘을 때 벽이 속도를 지워도 이걸로 계속 민다
 
 # ─── 종류별 기본값. 물려받은 파일이 _init 에서 채운다 ───
-var id: String = ""                 # 도감과 첫 조우 기록에 쓰는 이름
+var id: String = ""                 # 적의 이름(BestiaryData)과 지도의 그림을 찾는 이름
 var base_hp: int = 2
 var hp_bonus_act4: int = 0          # 막4와 막5의 일반 개체가 더 받는 체력(이유는 Enemy._start_hp 주석)
 var hp_bonus_act5: int = 0
@@ -70,6 +70,13 @@ func reel(delta: float) -> void:
 	e.apply_gravity(delta)
 	e.velocity.x = 0.0
 	e.flip_visual(e.dir < 0)
+	e.walk()
+
+# 장치가 이 자리를 치려고 한다(Peril). 겨누던 것을 접고 way 쪽으로 벗어난다. 달려들던 중이면 불리지 않는다.
+func step_aside(delta: float, way: int) -> void:
+	e.apply_gravity(delta)
+	e.velocity.x = float(way) * Peril.HURRY
+	e.flip_visual(way < 0)
 	e.walk()
 
 # 지금 공격을 예고하는 중인가.
@@ -108,6 +115,10 @@ func blocks_hit(_from_dir: int) -> bool:
 # 실제로 깎을 체력.
 func damage_taken(amount: int, _from_dir: int) -> int:
 	return amount
+
+# 체력이 다한 순간. true 를 주면 바로 쓰러지지 않고, 언제 쓰러질지는 그 종류가 정한다. 자폭병은 심지가 다 탄 뒤에 터진다. amount 는 그 한 번에 맞은 만큼이다.
+func lingers(_amount: int) -> bool:
+	return false
 
 # 맞은 순간. 체력이 깎이기 직전에 불린다.
 func on_damaged() -> void:
@@ -160,11 +171,12 @@ func _walk_beat(delta: float, speed: float) -> void:
 		return
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
 	var out: bool = (e.global_position.x - e.origin_x) * float(e.dir) > e.patrol_range and not overlapping()
-	if walled or out or not e.has_ground_ahead(e.dir):
+	if walled or out or e.balked == e.dir or not e.has_ground_ahead(e.dir):
 		if walled:
 			# 순찰 원점이 벽 너머에 있으면 벽과 원점 사이에서 영영 떤다(2026-08-25 기둥 끼임). 원점을 지금 자리로 옮긴다.
 			e.origin_x = e.global_position.x
 		e.velocity.x = 0.0
+		e.wary = 0.0
 		beat_pause = BEAT_PAUSE
 		return
 	e.velocity.x = float(e.dir) * speed

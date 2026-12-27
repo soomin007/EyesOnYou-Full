@@ -45,7 +45,6 @@ extends CutStage
 # 레일에 매달린 화물 추(weight)도 같다. 추는 방 자료에 따로 있지 않고 여기에만 적으므로, 자리를 옮겨도 방을 다시 굽지 않는다. "devices" 에 "link" 와 "weight" 를 적는다.
 #   weights 거느린 추들. x 만 적거나, 이어받은 다음 요원을 태우고 올라갈 높이까지 Vector2(x, 윗면의 y) 로 적는다. 추 밑에는 발판을 두지 않는다
 #   early   달려오는 요원을 멀리서 보고 앞질러 떨어지는 추의 x 들. 나머지는 밑에 들어왔을 때 떨어진다
-#   lets    옛 VEIL 이 제 경비는 지나보내고 요원에게만 떨어뜨린다. 추 밑의 문으로 경비가 들어오는 방에서 쓴다
 #   roof    레일을 매단 봉이 박힌 천장. 레일이 화면의 한가운데에 걸리는 높은 방에서만 적는다
 #   high    높이 매달려 있을 때 밑면의 높이(바닥에서). 승강대에서 뛰는 사람의 머리가 닿는 방에서만 더 높이 적는다(CutLoad.HIGH)
 #   roam    이어받은 다음 추들이 레일을 따라 요원의 앞을 지키며 구르는 범위 Vector2(왼쪽, 오른쪽). 이때는 높이 매달려 있고 요원이 타지 않는다
@@ -77,24 +76,24 @@ const COUNTS_AS: Dictionary = {"drip": "steam", "steam_boss": "steam"}
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 # 포탑은 지하철역에서, 증기와 전기와 화물 추는 지하 승강장에서 한꺼번에 골랐다. 셋 가운데 먼저 깨어난 것에 한 번만 말한다.
 const HELD_SAY: Dictionary = {
-	"gun": [["held_gun", "지하철역에서 맡기신 대로 저 포탑은 제가 움직입니다. 엄호하겠습니다.", "지하철역에서 맡기신 대로 저 포탑은 제가 움직여요. 엄호할게요.", 3.6],
-		["held_gun_cut", "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못합니다.", "지하철역에서 접속함을 끊으셔서 저 포탑은 아무도 조종하지 못해요.", 3.6]],
-	"dock": [["held_dock", "승강장에서 맡기신 것과 같은 장치가 여기에도 있습니다. 적이 오면 제가 쓰겠습니다.", "승강장에서 맡기신 것과 같은 장치가 여기에도 있네요. 적이 오면 제가 쓸게요.", 4.0], []],
+	"gun": [["held_gun", "저 포탑은 제가 씁니다. 역에서 맡기셨으니까요.", "저 포탑은 제가 쓸게요. 역에서 맡기셨잖아요.", 3.6],
+		["held_gun_cut", "저 포탑은 안 움직입니다. 역에서 회선을 끊으셨으니까요.", "저 포탑은 안 움직여요. 역에서 그 회선을 끊으셨잖아요.", 3.6]],
+	"dock": [["held_dock", "승강장에서 맡기신 장치, 여기도 있습니다. 적이 오면 쓰겠습니다.", "승강장에서 맡기신 장치, 여기도 있네요. 적이 오면 쓸게요.", 4.0], []],
 }
 # 막 5에서는 맡긴 장치들이 한 방에서 함께 싸운다. 앞에서 한 말을 되풀이하지 않고 이 말을 한 번만 한다.
-const LAST_SAY: Array = ["held_all", "맡기신 장치로 코어를 함께 지키겠습니다.", "맡기신 장치로 코어를 같이 지킬게요.", 3.0]
+const LAST_SAY: Array = ["held_all", "맡기신 건 전부 쓰겠습니다. 코어는 같이 지키시죠.", "맡기신 건 전부 쓸게요. 코어는 같이 지켜요.", 3.0]
 
 # 막 4에서 옛 VEIL 이 하는 말. 맡긴 장치를 되가져갈 때와, 아무것도 맡기지 않은 요원을 만났을 때다. 한 판에 한 번만 한다.
-const BACK_SAY: Array = ["take_back", "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다.", "그 장치들은 원래 제가 맡던 것입니다. 돌려받겠습니다.", 3.6]
-const NONE_SAY: Array = ["take_none", "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다.", "아무것도 맡기지 않으셨군요. 이 시설의 사람들은 저에게 모두 맡겼습니다.", 4.4]
-const OURS_SAY: Array = ["take_ours", "장치를 되찾았습니다. 이번에는 빼앗기지 않겠습니다.", "장치를 되찾았어요. 이번에는 안 뺏겨요.", 3.0]
-const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 끊어 두신 장치는 제가 모두 이어받겠습니다.", "다시 연결됐어요. 끊어 두신 장치는 제가 다 이어받을게요.", 3.4]
+const BACK_SAY: Array = ["take_back", "원래 제가 쓰던 것들입니다. 돌려받겠습니다.", "원래 제가 쓰던 것들입니다. 돌려받겠습니다.", 3.6]
+const NONE_SAY: Array = ["take_none", "아무것도 안 맡기셨군요. 여기 사람들은 저한테 전부 맡겼습니다.", "아무것도 안 맡기셨군요. 여기 사람들은 저한테 전부 맡겼습니다.", 4.4]
+const OURS_SAY: Array = ["take_ours", "되찾았습니다. 두 번은 안 뺏깁니다.", "다시 제 거예요. 이번에는 안 뺏길게요.", 3.0]
+const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 케이블을 끊어 두신 장치는 이제 제가 쓰겠습니다.", "다시 연결됐어요. 케이블을 끊어 두신 장치는 이제 제가 쓸게요.", 3.4]
 # 끊기로 한 장치의 접속함을 쏘았을 때. 이름이 같아서 어느 장치이든 한 판에 한 번이다. 마지막 보스전에서도 같은 말을 한다(FinalStage).
 static var seen_for: float = 0.6            # 맡긴 장치가 화면에 들어오고 이만큼 뒤에 되빼앗긴다
 
 # 지난 판에 맡긴 장치의 접속함은 이번 판에서 처음 만났을 때 하늘빛으로 한 번 깜박인다. 기록은 덮어썼지만 VEIL 의 자국이 남았다(docs/design/new_spine.md 8절).
 # 장치마다 한 판에 한 번이고, VEIL 은 맨 처음 것에만 한마디 한다.
-const ECHO_SAY: Array = ["echo", "저 접속함에 방금 하늘색 불이 잠깐 들어왔습니다. 저는 아직 저기에 연결한 적이 없습니다.", "저 접속함에 방금 하늘색 불이 잠깐 들어왔어요. 저는 아직 저기에 연결한 적이 없는데요.", 4.0]
+const ECHO_SAY: Array = ["echo", "방금 저 접속함이 하늘색으로 깜빡였습니다. 저는 아직 건드린 적이 없습니다.", "방금 저 접속함이 하늘색으로 깜빡였어요. 저는 아직 안 건드렸는데요.", 4.0]
 const ECHO_LONG: float = 0.65            # 깜박이는 시간
 const ECHO_LATE: float = 1.2             # 누가 말하는 동안에는 접속함이 이만큼 보인 뒤에 깜박인다
 
@@ -376,10 +375,18 @@ func covers(e: Enemy) -> bool:
 func _drop(c: Array) -> void:
 	if not await rest(float(c[3])) or quiet():
 		return
+	var tries: int = 18
+	while tries > 0 and _carried((c[1] as Vector2).x):      # 벨트에 실려 오던 적이 줄 밑을 지나간 다음에 내려온다
+		tries -= 1
+		if not await rest(0.1) or quiet():
+			return
 	var top: float = CutWire.TOP
 	if host._camera_mode == "VERTICAL":
 		top += (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
-	CutWire.of(host, put(str(c[0]), Vector2((c[1] as Vector2).x, top), c[2]), top)
+	CutWire.of(host, put(str(c[0]), host.waves.free_landing(Vector2((c[1] as Vector2).x, top), CutWire.SLOW), c[2]), top)
+
+func _carried(x: float) -> bool:
+	return host._map_data.has("conveyors") and foes().any(func(e: Enemy) -> bool: return not e.behavior.flies and absf(e.velocity.x) <= 1.0 and absf(e.global_position.x - x) < 150.0)
 
 # ─── 말 ───
 # 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). words 는 [이름, 합쇼체, 해요체, 초] 이다.

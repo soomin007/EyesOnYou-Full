@@ -101,6 +101,7 @@ func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
 #   나올 자리는 그 순간의 화면 안이어야 하고, 요원과 너무 가까워도 안 된다. 두 조건은 InvariantSweep 이 본다.
 # - 이야기 모드에서는 나오지 않는다(위장한 적과 같은 이유).
 var _ambushes: Array = []   # 아직 터지지 않은 것
+const LANDING: float = 36.0   # 뛰어내리는 적과 먼저 있던 적 사이
 
 func _arm_ambushes() -> void:
 	_ambushes.clear()
@@ -142,8 +143,32 @@ func _do_spring_ambush(enemies: Dictionary) -> void:
 		return
 	for kind_name in enemies.keys():
 		for entry in enemies[kind_name]:
-			_spawn_enemy(int(KIND_IDS.get(kind_name, 0)), MapData.enemy_pos(entry), -1, -1, false, false, MapData.enemy_traits(entry))
+			_spawn_enemy(int(KIND_IDS.get(kind_name, 0)), free_landing(MapData.enemy_pos(entry)), -1, -1, false, false, MapData.enemy_traits(entry))
 			host._enemies_remaining += 1
+
+# 위에서 뛰어내리는 적이 먼저 와 있던 적과 겹쳐 내려앉지 않을 자리. 벨트에 실려 오거나 걸어오는 적은 그때 와 있을 곳을 본다.
+func free_landing(at: Vector2, speed: float = Enemy.MAX_FALL_SPEED) -> Vector2:
+	var land: float = _land_under(at)
+	var secs: float = (land - at.y) / speed
+	if not is_finite(land) or secs < 0.2:
+		return at                     # 문이나 발판에서 걸어 나온다
+	for dx: float in [0.0, 44.0, -44.0, 88.0, -88.0]:
+		var here := Vector2(at.x + dx, at.y)
+		if absf(_land_under(here) - land) > 4.0:
+			continue
+		var free: bool = true
+		for n in host.get_tree().get_nodes_in_group("enemy"):
+			var o := n as Enemy
+			if o != null and not o.dead and not o.behavior.flies and absf(o.global_position.x + o.get_real_velocity().x * secs - here.x) < LANDING:
+				free = false
+		if free:
+			return here
+	return at
+
+func _land_under(at: Vector2) -> float:
+	var q := PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 1200.0), 1)
+	var hit: Dictionary = host.get_world_2d().direct_space_state.intersect_ray(q)
+	return INF if hit.is_empty() else (hit["position"] as Vector2).y
 
 # ─── ARENA 웨이브 시스템 ───
 # datacenter (world_layout §2.8) 처럼 단계 spawn이 필요한 ARENA 전용.
@@ -357,9 +382,9 @@ func _spawn_enemies_fallback() -> void:
 		var x: float = lerp(400.0, host.STAGE_LENGTH - 300.0, float(i + 1) / float(counts["patrol"] + 1))
 		_spawn_enemy(0, Vector2(x, host.GROUND_Y - 30.0))
 
-# 이스터에그 · 황금 희귀 개체(shiny). 적 스폰당 확률·보너스 오브 가치.
-# 0.015는 런당 ~3기 꼴로 "이스터에그라기 민망"(사용자 2026-08-20) · 1/200로 희귀화.
-const SHINY_CHANCE: float = 0.005
+# 황금색 적이 나올 확률. 한 판에 나오는 적이 330 쯤이라 세 판에 한 번쯤 만난다. 한 판에 두 번은 나오지 않는다(GameState.shiny_met).
+# 1/67 은 한 판에 셋, 1/200 은 한두 번이라 두 번 다 너무 잦다는 말을 들었다(2026-08-20, 2026-12-27).
+const SHINY_CHANCE: float = 1.0 / 900.0
 
 # 엘리트(라이벌의 군대, elite_enemies_plan.md §4) · 막4부터 확률 승격. 라이벌이 시설 유닛을
 # 물들여 군대를 만드는 중이라는 서사 = 스테이지 램프. risk3은 소폭 가산(개체수 배율로 모수가 이미 큼).
@@ -433,7 +458,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	# 어두운 방(NightRules)에는 황금도 엘리트도 없다. 경비마다 한 발과 세 발의 규칙이 같아야 한다. 난수는 똑같이 꺼내고 결과만 버린다.
 	# 꺼내는 수가 달라지면 그 뒤의 모든 우연이 달라져서, 고치기 전과 견줄 수 없다.
 	var shiny: bool = (not GameState.playground_active) and kind != 5 \
-		and disguise_kind < 0 and not feign and randf() < SHINY_CHANCE and not host.night.plain()
+		and disguise_kind < 0 and not feign and randf() < SHINY_CHANCE and not GameState.shiny_met and not host.night.plain()
 	e.set("shiny", shiny)
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)

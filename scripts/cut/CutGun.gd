@@ -13,6 +13,8 @@ const EVERY: float = 0.085
 const REST: float = 1.05
 const OUR_AIM: float = 0.18              # VEIL 이 겨누는 시간과 쉬는 시간. 적의 것보다 훨씬 짧다
 const OUR_REST: float = 0.20
+const BURST_T: float = 2.4               # 이어받은 다음 이만큼은 쉬지 않고 쏜다. 처음 겨눈 적은 쓰러지고 나머지는 비틀거린다
+const EASE: float = 3.2                  # 그다음부터는 겨누고 쉬는 시간에 곱한다. 싸움을 거들되 대신하지 않는다(CutStage.wound)
 const LIMP: float = 0.30                 # 케이블이 끊겨 축 늘어진 시간
 const REACH: float = 680.0
 const FAST: float = 660.0
@@ -40,6 +42,9 @@ var wake_y: float = INF                  # 위아래로 난 방에서는 요원�
 var first: String = ""                   # 이어받으면 이 종류부터 겨눈다. VEIL 이 말로 먼저 알린 적이다
 var pace: float = 1.0                    # 겨누고 쉬는 시간에 곱한다. 처음 만나는 포탑은 1 보다 크게 두어 느리게 움직인다
 var lag: float = 1.0                     # VEIL 이 이어받은 다음 겨누고 쉬는 시간에 곱한다. 문이 잠긴 방에서는 크게 두어, 포탑 혼자 무리를 다 정리하지 않는다
+var _held_t: float = 0.0                 # VEIL 이 쥔 다음 흐른 시간
+var owed: bool = true                    # 이어받은 VEIL 이 적 하나를 쓰러뜨려 보일 차례인가. 쓰러뜨리고 나면 거짓이다(CutShot)
+var spree: bool = false                  # 켜져 있는 동안에는 몇이든 쓰러뜨린다. 하역장에서 맡긴 포탑이 문 뒤를 쓰는 장면이 그렇다(CutLine)
 var after: int = 0                       # 이만큼의 웨이브가 시작된 다음에야 요원을 겨눈다
 var _cued: bool = false                  # 이번에 겨누는 소리를 냈는가
 var roof: float = CutPole.ROOF           # 기둥이 박힌 천장. 발판의 밑면에 매단 포탑은 그 높이를 적는다
@@ -227,7 +232,7 @@ func _aim_art() -> void:
 
 # 지금 겨누고 있는 적. 없으면 null 이다.
 func foe() -> Enemy:
-	return _foe if is_instance_valid(_foe) and not _foe.dead else null
+	return _foe if is_instance_valid(_foe) and not _foe.spent() else null
 
 func muzzle() -> Vector2:
 	return global_position + Vector2.from_angle(lean) * LONG
@@ -254,7 +259,7 @@ func _target() -> Vector2:
 			_carving = siege and _behind_cover(chest)
 			return chest if _carving else Vector2.INF
 		return chest if miss == 0.0 else p.global_position + Vector2(0.0, -miss)
-	if is_instance_valid(_foe) and not _foe.dead and _sees(_foe) and not _shut(_foe):
+	if is_instance_valid(_foe) and not _foe.spent() and _sees(_foe) and not _shut(_foe) and not _spent(_foe):
 		return _foe.global_position + Vector2(0.0, -28.0)
 	_foe = _nearest(int(StageWaves.KIND_IDS.get(first, -1)))
 	first = ""
@@ -268,13 +273,17 @@ func _nearest(kind: int) -> Enemy:
 	var best: float = REACH
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
-		if e == null or e.dead or e.harmless or not e.on_screen() or (kind >= 0 and int(e.enemy_type) != kind):
+		if e == null or e.spent() or e.harmless or not e.on_screen() or (kind >= 0 and int(e.enemy_type) != kind):
 			continue
 		var d: float = e.global_position.distance_to(global_position)
-		if d < best and _sees(e) and not _shut(e):
+		if d < best and _sees(e) and not _shut(e) and not _spent(e):
 			best = d
 			out = e
 	return out
+
+# 총알 하나면 끝날 만큼 다쳐서 요원에게 남겨 둘 적인가.
+func _spent(e: Enemy) -> bool:
+	return not owed and e.hp <= 1 and not CutStage.finishes(e, false)
 
 # 방패로 이쪽을 막고 있는가. VEIL 은 막힐 총을 쏘지 않고 등을 보일 때까지 다른 적을 겨눈다.
 func _shut(e: Enemy) -> bool:
@@ -298,8 +307,13 @@ func _turn(to: Vector2, rate: float, delta: float) -> void:
 		a = PI + 0.10
 	lean = lerpf(lean, a, 1.0 - exp(-rate * delta))
 
+# VEIL 이 겨누고 쉬는 시간에 곱하는 값.
+func _ease() -> float:
+	return lag if _held_t < BURST_T else maxf(lag, EASE)
+
 func _physics_process(delta: float) -> void:
 	t += delta
+	_held_t = _held_t + delta if ours else 0.0
 	hum = maxf(0.0, hum - delta * 1.1)
 	kick = maxf(0.0, kick - delta * 9.0)
 	var at: Vector2 = Vector2.INF
@@ -314,7 +328,7 @@ func _physics_process(delta: float) -> void:
 				lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
 		S.AIM:
 			at = _target()
-			var long: float = OUR_AIM * lag if ours else AIM * pace
+			var long: float = OUR_AIM * _ease() if ours else AIM * pace
 			if not ours and not _cued and t >= long - AIM:
 				_cued = true
 				_aim = SfxPlayer.play_at("turret_aim", global_position)      # 소리는 0.44초에 물리고 0.62초에 멎는다. 줄이 멈추는 때와 쏘는 때에 맞춘다
@@ -336,7 +350,7 @@ func _physics_process(delta: float) -> void:
 				miss = 0.0
 				_go(S.REST)
 		S.REST:
-			if t >= (OUR_REST * lag if ours else REST * pace):
+			if t >= (OUR_REST * _ease() if ours else REST * pace):
 				_go(S.WATCH)
 		S.LIMP:
 			line_k = 0.0
@@ -353,11 +367,11 @@ func _go(to: int) -> void:
 func _fire() -> void:
 	kick = 1.0
 	var dir: Vector2 = Vector2.from_angle(lean)
-	if ours and is_instance_valid(_foe) and not _foe.dead:
+	if ours and is_instance_valid(_foe) and not _foe.spent():
 		dir = (_foe.global_position + Vector2(0.0, -28.0) - muzzle()).normalized()
 	SfxPlayer.play_at("gun_ours" if ours else "enemy_patrol_fire", muzzle(), 0.0, 1.0, "turret_fire")
 	Fx.muzzle(stage.host, muzzle(), dir, CutCable.CYAN if ours else Fx.ENEMY_FLASH, 1.1)
-	CutShot.fire(stage.host, muzzle(), dir * FAST, ours)
+	CutShot.fire(stage.host, muzzle(), dir * FAST, ours, self)
 
 # 접속함이 뜯겼다. 포탑이 축 늘어지고, VEIL 이 손을 뻗어 이어받는다.
 func _on_cut() -> void:

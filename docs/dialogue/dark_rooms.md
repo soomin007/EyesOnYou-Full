@@ -13,30 +13,30 @@
 
 | 이름 | 자리 | 조건 | KO | EN |
 |---|---|---|---|---|
-| `dark` | 방에 들어서며 하는 첫 말에 이어서 | 어두운 방에 처음 들어왔다 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡겠습니다. | I'll outline the path and the guards, and handle your aim. |
-| `dark` | 방에 들어서며 하는 첫 말에 이어서 | 어두운 방에 처음 들어왔다, 높음 | 길과 경비는 제가 선으로 그리고, 조준도 제가 맡을게요. | I'll outline the path and the guards. Leave the aiming to me, too. |
-| `first` | 등을 돌린 경비가 앞에 있을 때 | 그 경비가 요원을 모른다 | 경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다. | The guard has its back to you. Shoot point-blank and no one will hear. |
-| `first` | 등을 돌린 경비가 앞에 있을 때 | 그 경비가 요원을 모른다, 높음 | 경비가 이쪽에 등을 돌리고 있어요. 바짝 붙어서 쏘면 아무도 듣지 못합니다. | The guard's got its back to you. Get right up close, shoot, and no one will hear. |
-| `seek` | 소리를 들은 경비가 다가올 때 | 요원은 아직 들키지 않았다 | 경비가 소리를 듣고 살피러 옵니다. 그 자리에서 비키십시오. | A guard heard that and is coming to check. Get away from there. |
-| `seek` | 소리를 들은 경비가 다가올 때 | 요원은 아직 들키지 않았다, 높음 | 경비가 소리를 듣고 살피러 와요. 그 자리에서 비키세요. | A guard heard that and is coming to look. Get out of there. |
-| `lamp` | VEIL의 조준선이 켜진 전등에 닿았을 때 |  | 저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 납니다. | Shoot that lamp and it goes dark. But they'll hear it break. |
-| `lamp` | VEIL의 조준선이 켜진 전등에 닿았을 때 | 높음 | 저 전등을 쏘면 어두워져요. 대신 깨지는 소리가 납니다. | Shoot that lamp and it'll go dark. They'll hear it break, though. |
-| `steps` | 발소리만 들리는 경비가 가까이 있을 때 | VEIL이 그 경비를 보지 못한다 | 발소리는 들리는데 제 눈에는 안 보입니다. 손전등으로 비춰 주십시오. | I hear footsteps, but I can't see anyone. Put your flashlight on them. |
-| `steps` | 발소리만 들리는 경비가 가까이 있을 때 | VEIL이 그 경비를 보지 못한다, 높음 | 발소리는 들리는데 제 눈에는 안 보여요. 손전등으로 비춰 주세요. | I can hear footsteps, but I can't see anyone. Shine your light over there. |
-| `shown` | 그 경비를 손전등으로 비춘 직후 |  | 보입니다. 이제 겨눌 수 있습니다. | There it is. I can aim now. |
-| `shown` | 그 경비를 손전등으로 비춘 직후 | 높음 | 보여요. 이제 겨눌 수 있습니다. | Got it. I can aim for you now. |
-| `plate` | 앞에서 쏜 총알을 방탄조끼가 막은 직후 |  | 방탄조끼가 앞에서 쏜 총알을 막습니다. 등 뒤에서 쏘면 한 발에 쓰러집니다. | The vest stops bullets from the front. Shoot from behind and it drops in one. |
-| `plate` | 앞에서 쏜 총알을 방탄조끼가 막은 직후 | 높음 | 방탄조끼가 앞에서 쏜 총알을 막아요. 등 뒤에서 쏘면 한 발에 쓰러집니다. | The vest stops bullets from the front. From behind, one shot does it. |
-| `body` | 쓰러진 경비를 다른 경비가 보았을 때 |  | 다른 경비가 쓰러진 경비를 발견했습니다. 곧 그 주변을 뒤질 겁니다. | Another guard found the body. It'll start searching around it soon. |
-| `body` | 쓰러진 경비를 다른 경비가 보았을 때 | 높음 | 다른 경비가 쓰러진 경비를 발견했어요. 곧 그 주변을 뒤질 겁니다. | Another guard's found the body. It'll be searching around there any second. |
-| `call` | 들킨 직후 | 요원을 본 경비의 머리 위에서 무전 고리가 차오른다 | 경비가 무전을 칩니다. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다. | The guard's on the radio. Drop it before it finishes and no backup comes. |
-| `call` | 들킨 직후 | 요원을 본 경비의 머리 위에서 무전 고리가 차오른다, 높음 | 경비가 무전을 쳐요. 끝나기 전에 쓰러뜨리면 증원은 오지 않습니다. | It's calling it in. Drop it before it finishes and no backup comes. |
-| `alarm` | 무전이 끝나 불이 켜진 직후 | 증원이 들어오기 시작한다 | 들켰습니다. 10초만 버티십시오. 제가 불을 다시 끄겠습니다. | You've been spotted. Hold out for 10 seconds. I'll cut the lights again. |
-| `alarm` | 무전이 끝나 불이 켜진 직후 | 증원이 들어오기 시작한다, 높음 | 들켰어요. 10초만 버티세요. 제가 불을 다시 끄겠습니다. | You've been spotted. Just hold out for 10 seconds. I'll cut the lights again. |
-| `gap` | 증원 둘째가 들어온 직후 | 불이 켜져 있다 | 밝으면 방탄조끼의 틈이 보입니다. 이제 앞에서 쏘아도 한 발이면 됩니다. | In the light, the gaps in their vests show. Now one shot from the front will do. |
-| `gap` | 증원 둘째가 들어온 직후 | 불이 켜져 있다, 높음 | 밝으면 방탄조끼의 틈이 보여요. 이제 앞에서 쏘아도 한 발이면 됩니다. | In the light, you can see the gaps in their vests. One shot from the front will do now. |
-| `cut` | 10초를 버텨 불이 다시 꺼진 직후 |  | 불을 껐습니다. 지금 그 자리를 벗어나십시오. | Lights are out. Get away from there now. |
-| `cut` | 10초를 버텨 불이 다시 꺼진 직후 | 높음 | 불을 껐어요. 지금 그 자리를 벗어나세요. | Lights are out. Get away from that spot, now. |
+| `dark` | 방에 들어서며 하는 첫 말에 이어서 | 어두운 방에 처음 들어왔다 | 길하고 경비는 제가 선으로 그리겠습니다. 조준도 제가 합니다. 쏘기만 하십시오. | I'll outline the path and the guards, and handle your aim. |
+| `dark` | 방에 들어서며 하는 첫 말에 이어서 | 어두운 방에 처음 들어왔다, 높음 | 길하고 경비는 제가 선으로 그릴게요. 조준도 제가 하고요. 쏘기만 하세요. | I'll outline the path and the guards. Leave the aiming to me, too. |
+| `first` | 등을 돌린 경비가 앞에 있을 때 | 그 경비가 요원을 모른다 | 경비가 등을 돌렸습니다. '조용히'가 뜰 때까지 다가가서 쏘십시오. | The guard has its back to you. Shoot point-blank and no one will hear. |
+| `first` | 등을 돌린 경비가 앞에 있을 때 | 그 경비가 요원을 모른다, 높음 | 경비가 등을 돌렸어요. '조용히'가 뜰 때까지 다가가서 쏘세요. | The guard's got its back to you. Get right up close, shoot, and no one will hear. |
+| `seek` | 소리를 들은 경비가 다가올 때 | 요원은 아직 들키지 않았다 | 경비가 소리를 들었습니다. 이쪽으로 옵니다. 비키십시오. | A guard heard that and is coming to check. Get away from there. |
+| `seek` | 소리를 들은 경비가 다가올 때 | 요원은 아직 들키지 않았다, 높음 | 경비가 소리를 들었어요. 이쪽으로 오니까 비키세요. | A guard heard that and is coming to look. Get out of there. |
+| `lamp` | VEIL의 조준선이 켜진 전등에 닿았을 때 |  | 저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다. | Shoot that lamp and it goes dark. But they'll hear it break. |
+| `lamp` | VEIL의 조준선이 켜진 전등에 닿았을 때 | 높음 | 저 전등을 쏘면 어두워져요. 대신 깨지는 소리가 크고요. | Shoot that lamp and it'll go dark. They'll hear it break, though. |
+| `steps` | 발소리만 들리는 경비가 가까이 있을 때 | VEIL이 그 경비를 보지 못한다 | 발소리는 나는데 저한테는 안 보입니다. 손전등으로 비춰 주십시오. | I hear footsteps, but I can't see anyone. Put your flashlight on them. |
+| `steps` | 발소리만 들리는 경비가 가까이 있을 때 | VEIL이 그 경비를 보지 못한다, 높음 | 발소리는 나는데 저한테는 안 보여요. 손전등으로 비춰 주세요. | I can hear footsteps, but I can't see anyone. Shine your light over there. |
+| `shown` | 그 경비를 손전등으로 비춘 직후 |  | 보입니다. 이제 겨누겠습니다. | There it is. I can aim now. |
+| `shown` | 그 경비를 손전등으로 비춘 직후 | 높음 | 보여요. 이제 겨눌게요. | Got it. I can aim for you now. |
+| `plate` | 앞에서 쏜 총알을 방탄조끼가 막은 직후 |  | 앞은 방탄조끼가 막습니다. 뒤에서는 한 발이면 됩니다. | The vest stops bullets from the front. Shoot from behind and it drops in one. |
+| `plate` | 앞에서 쏜 총알을 방탄조끼가 막은 직후 | 높음 | 앞은 방탄조끼가 막아요. 뒤에서는 한 발이면 되고요. | The vest stops bullets from the front. From behind, one shot does it. |
+| `body` | 쓰러진 경비를 다른 경비가 보았을 때 |  | 경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 겁니다. | Another guard found the body. It'll start searching around it soon. |
+| `body` | 쓰러진 경비를 다른 경비가 보았을 때 | 높음 | 경비가 쓰러진 동료를 봤어요. 저 근처를 뒤지겠네요. | Another guard's found the body. It'll be searching around there any second. |
+| `call` | 들킨 직후 | 요원을 본 경비의 머리 위에서 무전 고리가 차오른다 | 저 경비가 무전을 칩니다. 끝나기 전에 쏘십시오. 안 그러면 더 옵니다. | The guard's on the radio. Drop it before it finishes and no backup comes. |
+| `call` | 들킨 직후 | 요원을 본 경비의 머리 위에서 무전 고리가 차오른다, 높음 | 저 경비가 무전을 치네요. 끝나기 전에 쏘세요. 안 그러면 더 와요. | It's calling it in. Drop it before it finishes and no backup comes. |
+| `alarm` | 무전이 끝나 불이 켜진 직후 | 증원이 들어오기 시작한다 | 들켰습니다. 10초만 버티십시오. 불은 제가 끄겠습니다. | You've been spotted. Hold out for 10 seconds. I'll cut the lights again. |
+| `alarm` | 무전이 끝나 불이 켜진 직후 | 증원이 들어오기 시작한다, 높음 | 들켰어요. 10초만 버티세요. 불은 제가 끌게요. | You've been spotted. Just hold out for 10 seconds. I'll cut the lights again. |
+| `gap` | 증원 둘째가 들어온 직후 | 불이 켜져 있다 | 밝으니까 방탄조끼 틈이 보입니다. 앞에서 쏴도 한 발입니다. | In the light, the gaps in their vests show. Now one shot from the front will do. |
+| `gap` | 증원 둘째가 들어온 직후 | 불이 켜져 있다, 높음 | 밝으니까 방탄조끼 틈이 보이네요. 앞에서 쏴도 한 발이에요. | In the light, you can see the gaps in their vests. One shot from the front will do now. |
+| `cut` | 10초를 버텨 불이 다시 꺼진 직후 |  | 불 껐습니다. 지금 자리를 옮기십시오. | Lights are out. Get away from there now. |
+| `cut` | 10초를 버텨 불이 다시 꺼진 직후 | 높음 | 불 껐어요. 지금 자리를 옮기세요. | Lights are out. Get away from that spot, now. |
 
 ## 2. 화면에 뜨는 글
 

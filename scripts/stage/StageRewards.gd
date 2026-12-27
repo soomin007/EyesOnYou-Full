@@ -1,6 +1,6 @@
 class_name StageRewards
 extends StageModule
-# 줍는 것: 경험치 오브, 회복 오브, 맵에 미리 놓인 보상, 황금 개체를 잡았을 때의 보상.
+# 줍는 것: 경험치 오브, 회복 오브, 맵에 미리 놓인 보상, 황금색 적을 잡았을 때의 보상.
 # Stage._ready 가 _build_rewards 로 놓인 보상을 깔고, 처치 보상은 StageWaves._on_enemy_killed 가 부른다.
 
 const SHINY_ORB_VALUE: int = 5
@@ -11,16 +11,11 @@ const EXP_ORB: GDScript = preload("res://scripts/ExpOrb.gd")
 const HP_ORB: GDScript = preload("res://scripts/HpOrb.gd")
 const GOLD: Color = Color(1.0, 0.82, 0.26)
 
-# 황금 희귀 개체 처치 보상 · 황금 보너스 오브 + 떠오르는 라벨 + 누적 카운터(영속).
+# 황금색 적을 쓰러뜨린 보상. 커다란 금색 구슬 하나가 경험치 다섯을 준다.
+# 전에는 셋을 잡으면 요원의 장비가 하늘색으로 바뀌었다. 고르지도 않았는데 몸이 파래졌다는 말을 두 번 듣고 뗐다(2026-08-12, 2026-12-27).
 func _reward_shiny_kill(pos: Vector2) -> void:
 	_spawn_shiny_orb(pos)
 	_show_shiny_toast(pos)
-	GameState.shiny_kills += 1
-	# 폰 경로 · 키보드 없는 기기에서도 코나미 대신 황금 3처치로 숨은 색 잠금 해제.
-	if GameState.shiny_kills >= 3 and not GameState.alt_skin_unlocked:
-		GameState.alt_skin_unlocked = true
-		host.subtitles.tell(VeilDialogue.banded("황금색 경비를 세 번째 잡으셨습니다. 장비 색을 하나 열어 드리겠습니다.", "황금색 경비만 벌써 세 번째네요. 장비 색 하나 열어 드릴게요."), 3.0)
-	GameState.save_settings()
 	SfxPlayer.play_at("bestiary_first_seen", pos)
 
 # 구슬 하나를 놓는다. 색과 크기는 트리에 넣기 전에 정해야 첫 화면부터 맞게 그려진다.
@@ -40,7 +35,7 @@ func _spawn_shiny_orb(pos: Vector2) -> void:
 	_put_orb(EXP_ORB, pos, GOLD, 19.5).set("value", SHINY_ORB_VALUE)   # 일반 1, 황금 5. 끌려오는 거리와 줍는 법은 같다
 
 func _show_shiny_toast(pos: Vector2) -> void:
-	var lbl: Label = UiKit.ground(UiKit.label("황금색 경비", UiKit.BODY, Color(1.0, 0.85, 0.35), 1), 6, 0.86)
+	var lbl: Label = UiKit.ground(UiKit.label(Loc.t("경험치 %d배") % SHINY_ORB_VALUE, UiKit.BODY, Color(1.0, 0.85, 0.35), 1), 6, 0.86)
 	lbl.z_index = 40
 	host.add_child(lbl)
 	lbl.global_position = pos + Vector2(-lbl.get_combined_minimum_size().x * 0.5, -44.0)

@@ -119,11 +119,13 @@ func _physics_process(delta: float) -> void:
 						_land_y = minf(_land_y, float(pd.get("y", ground_y)) - DECK_HALF)
 				SfxPlayer.play_at("debris_near", Vector2(_drop_x, _land_y))
 		S.TELE:
+			Peril.mark(self, _drop_x - CHUNK_R - 26.0, _drop_x + CHUNK_R + 26.0, _land_y)
 			if _t >= TELE_DUR:
 				_state = S.FALL
 				_t = 0.0
 				_chunk_y = top_y
 		S.FALL:
+			Peril.mark(self, _drop_x - CHUNK_R - 26.0, _drop_x + CHUNK_R + 26.0, _land_y)
 			_chunk_y += FALL_SPEED * delta
 			_check_hit()
 			_check_enemy_hits()
@@ -177,7 +179,7 @@ func _check_enemy_hits() -> void:
 			if en.has_method("take_damage"):
 				en.set("env_killed", true)
 				en.call("take_damage", ENEMY_DAMAGE, 0)
-				if is_instance_valid(en) and not en.get("dead"):
+				if is_instance_valid(en) and not en.get("dead") and not en.get("lit"):
 					en.set("env_killed", false)
 				SfxPlayer.play_at("bullet_impact_enemy", ep, -4.0)
 

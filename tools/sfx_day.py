@@ -12,7 +12,7 @@ line.mp3 는 케이블을 끊고 VEIL 이 잇는 소리이고(지하철 시험�
 재료는 sfx_kit.py 에 있고, 뒤의 셋에 드는 소리는 sfx_cut.py 와 sfx_final.py 가 짓는다. 이 파일은 밝은 방의 소리를 짓고 넷을 모두 묶고 잰다.
 
 어느 소리가 어떤 모양이어야 하는지는 docs/design/sfx_map.md 의 표가 정한다. 짓는 원칙은 여섯이다.
-  1. 넓은 잡음이 확 터졌다가 바로 사라지는 모양(blast 와 fan)은 총에만 쓴다. 그 모양이 곧 총소리로 들린다
+  1. 넓은 잡음이 확 터졌다가 바로 사라지는 모양(blast 와 fan)은 총과 폭발과 총알이 박히는 소리에만 쓴다. 그 모양이 곧 총소리로 들린다
   2. 부딪히는 소리는 잡음을 붓지 않고 맞은 물건이 우는 소리(strike)로 짓는다. 붙어 있는 시간이 길수록 무른 물건이 된다
   3. 알리는 소리는 곡과 총이 비워 둔 1.5kHz 위로 배음을 내고, 저마다의 박자를 가진다
   4. 낮은 소리는 눌러서(tanh) 배음을 얹는다. 작은 스피커는 배음만 내지만 귀는 그것으로 낮은 소리를 짐작한다
@@ -71,75 +71,75 @@ def shot(i: int) -> np.ndarray:
 
 
 def guard_shot(i: int) -> np.ndarray:
-    """경비의 총. 요원의 총보다 한 옥타브쯤 낮고 뭉툭하며, 0.09초 뒤에 복도의 벽이 한 번 답한다. 높은 소리는 거의 없다."""
+    """경비의 총. 요원의 총보다 낮고 뭉툭하며 떨어지는 음이 없다. 본편의 것에 몸통과 방의 답을 더했다.
+    12월 25일에 처음 지은 것이다. 다음 날 더 뭉툭하게 지은 것은 싸우는 중에 너무 안 들린다고 하여 이것으로 되돌렸다(2026-12-27)."""
     m = Made(1290 + i)
-    n = int(0.46 * R)
+    n = int(0.52 * R)
     t = clock(n)
-    u = [1.0, 0.97, 1.03][i]
-    out = 2.1 * filt(blast(t, 1.7 / u), 120, 3000, 1)
-    out += fan(m, n, [[210 * u, 0.38, 0.0008, 0.026], [420 * u, 0.85, 0.0006, 0.025], [840 * u, 0.95, 0.0005, 0.021], [1650 * u, 0.55, 0.0004, 0.013]], 0.15)
-    out += 0.30 * thud(m, n, 205 * u, 92 * u, 40, 34, 0.5)
-    dry = push(out, 1.9)
-    out = filt(dry, 110, 3000, 2) + at_(filt(dry, 190, 1500, 1), 0.094, n) * 0.52
-    return here(out, 0.14, n, i + 1)
+    dry = ns.load(SFX / f"enemy_patrol_fire{i + 1}.wav")
+    out = at_(dry / np.abs(dry).max(), 0, n) + 0.80 * thud(m, n, 192, 80, 46, 23, 0.5)
+    out += 0.50 * fan(m, n, [[260, 0.9, 0.0005, 0.044], [520, 0.85, 0.0004, 0.032], [1050, 0.6, 0.0003, 0.018], [2300, 0.32, 0.0003, 0.008], [4600, 0.15, 0.0002, 0.004]], 0.5)
+    return here(filt(push(out, 1.7), 60, 7000, 2), 0.24, n, i + 1)
 
 
 def rifle(i: int) -> np.ndarray:
-    """저격수가 쏘는 소리. 총알이 소리보다 빨라서, 갈라지는 소리가 먼저 귀를 때리고 0.07초 뒤에 낮은 폭음이 닿는다. 그다음 복도를 짧게 구른다.
-    이 두 박자는 다른 총에 없다. 갈라지는 소리는 결을 고르게 해서 두 변주의 첫머리가 같은 크기로 선다."""
+    """저격수가 쏘는 소리. 이 게임에서 가장 굵은 총이다. 짧고 세게 갈라진 다음 낮은 소리가 길게 구르고, 먼 벽이 두 번 답한다.
+    예전 것은 앞에 0.06초가 비어 있고 겨누던 선보다 0.1초 늦게 터졌다. 두 박자로 나눠 다시 지은 것보다 이것이 낫다고 하여 되돌렸다(2026-12-27)."""
     m = Made(1310 + i)
-    n = int(0.95 * R)
+    n = int(1.05 * R)
     t = clock(n)
-    u = [1.0, 0.96][i]
-    whip = 2.2 * filt(blast(t, 0.42), 500, 12000, 1)
-    whip += fan(m, n, [[900 * u, 0.40, 0.0003, 0.012], [1800 * u, 0.62, 0.0002, 0.011], [3600 * u, 0.62, 0.0002, 0.008], [7000 * u, 0.36, 0.0002, 0.0045]], 0.10)
-    whip = push(whip, 1.8)
-    gun = 1.2 * thud(m, n, 190 * u, 58 * u, 24, 12.0, 0.45) + fan(m, n, [[130 * u, 0.70, 0.0020, 0.085], [260 * u, 0.80, 0.0016, 0.068], [520 * u, 0.62, 0.0012, 0.046], [1040 * u, 0.32, 0.0008, 0.026]], 0.35)
-    gun = push(gun, 2.1)
-    roll = swoop(m, n, 210 + 380 * np.exp(-t / 0.18), 0.7) * hump(t, 0.07, 0.17) * flicker(m, n, 4, 13, 0.4)
-    out = 1.85 * whip + at_(0.80 * gun + 0.24 * roll, 0.068 + 0.003 * i, n)
-    out = here(filt(out, 46, 12000, 2), 0.22, n, i, True, 140.0)
-    for sec, g, side, hi in ((0.205, 0.17, 0.74, 1800), (0.330, 0.09, 0.28, 1200)):
-        out += aside(at_(filt(whip + 0.7 * gun, 180, hi, 1), sec + 0.004 * i, n) * g, side)
+    u = [1.0, 0.95][i]
+    out = 2.3 * filt(blast(t, 0.75), 150, 11000, 1) + 1.15 * thud(m, n, 235 * u, 68 * u, 32, 13, 0.45)
+    out += fan(m, n, [[170 * u, 0.50, 0.0006, 0.090], [340 * u, 0.68, 0.0005, 0.070], [680 * u, 0.74, 0.0004, 0.047], [1360 * u, 0.66, 0.0003, 0.030], [2700 * u, 0.52, 0.0003, 0.018],
+                      [5200 * u, 0.32, 0.0002, 0.010], [8500, 0.16, 0.0002, 0.005]], 0.5)
+    out += at_(0.50 * bit("enemy_sniper_fire", 0.098, 0.235, 300, 8000, u), 0, n)
+    out = push(out, 2.2)
+    far = filt(out, 160, 1800, 1)
+    out = here(filt(out, 48, 11000, 2), 0.34, n, i, True, 140.0)
+    for sec, g, side in ((0.118, 0.130, 0.72), (0.207, 0.080, 0.30)):
+        back = at_(filt(far, 150, 1800 if sec < 0.15 else 1000, 1), sec + 0.004 * i, n) * g
+        out += np.stack([back * (1 - side), back * side], 1) * 1.4
     return out
 
 
 # ── 총알이 닿은 것. 잡음을 붓지 않고, 맞은 물건이 저마다의 높이로 운다 ──
 
 def wall(i: int) -> np.ndarray:
-    """총알이 벽에 맞는 소리. 단단한 돌이 딱 튀고, 0.05초 뒤에 부스러기 하나가 뒤따른다. 총보다 한 옥타브 가까이 높고 마르다.
-    맞히지 못한 총알이 내는 소리이고 셋 가운데 하나는 이것이라서 가장 짧고 작아야 한다."""
+    """바리케이드와 코어가 총에 맞을 때, 천장의 조각이 바닥에 떨어질 때 나는 소리. 모래주머니를 친 듯 둔하게 툭 하고, 딱 하는 데도 우는 음도 없다.
+    요원의 총알이 벽에 빗나갔을 때는 아무 소리도 내지 않는다. 처음 것은 총소리 같다고 했고 다시 지은 것은 물방울 같다며 왜 넣었느냐고 물었다(2026-12-27).
+    소리는 맞혔을 때만 나야 맞힌 줄 안다."""
     m = Made(1220 + i)
-    n = int(0.24 * R)
+    n = int(0.22 * R)
+    t = clock(n)
     u = [1.0, 0.95, 1.06, 0.98][i]
-    out = 0.95 * mass(m, n, 51, 1150, 4300, 16, 0.0100, 0.30, 0.10, 0.75, u)
-    out += 0.24 * mass(m, n, 52, 420, 1000, 6, 0.0100, 0.60, 0.3, 0.7, u)
-    out += 0.34 * swarm(m, n, 5, 0.018, 0.018, 2200, 4600, 0.0030)
-    out += at_(0.34 * mass(m, n, 51, 1500, 4300, 8, 0.0060, 0.35, 0.1, 0.7, u * 1.12), 0.052 + 0.003 * i, n)
-    return here(filt(out, 420, 7000, 2), 0.06, n, i)
+    out = mass(m, n, 56, 120, 560, 12, 0.026, 8.0, 0.35, 0.6, u) + 0.05 * m.noise(n, 380, 1000) * hump(t, 0.020, 0.030)
+    return here(filt(out, 90, 1500, 2), 0.07, n, i)
 
 
 def hit(i: int) -> np.ndarray:
-    """총알이 몸에 맞는 소리. 두꺼운 옷과 살이 퍽 하고 받는다. 3ms 쯤 붙었다 떨어지는 무른 것이라 높은 소리가 없다.
-    작은 스피커에서도 벽에 맞는 소리보다 또렷하게 들리도록 속이 빈 쪽으로 떨어지는 음을 470Hz 에서 시작한다."""
+    """총알이 몸에 맞는 소리. 짧은 앞머리 뒤로 낮은 충격이 붙고, 곧바로 한 번 더 작게 으스러진다. 다치는 소리나 쓰러지는 소리가 같은 순간에 겹친다.
+    두꺼운 천에 박히는 무른 소리로 다시 지었다가 벽에 맞는 소리와 헷갈린다고 하여 처음 것으로 되돌렸다(2026-12-27)."""
     m = Made(1210 + i)
-    n = int(0.24 * R)
+    n = int(0.22 * R)
     t = clock(n)
-    u = [1.0, 0.95, 1.05, 0.98][i]
-    out = 1.0 * mass(m, n, 53, 170, 1250, 18, 0.024, 3.0, 0.15, 0.6, u) + 0.55 * drop(n, 470 * u, 165 * u, 55, 34) * np.minimum(t / 0.0025, 1)
-    out += 0.16 * m.noise(n, 420 * u, 1300 * u) * hump(t, 0.006, 0.012)
-    return here(filt(np.tanh(out * 1.2), 110, 1900, 2), 0.05, n, i)
+    u = [1.0, 0.93, 1.07, 0.97][i]
+    crush = [[310 * u, 0.62, 0.0004, 0.021], [620 * u, 0.72, 0.0003, 0.017], [1250 * u, 0.60, 0.0003, 0.012], [2500 * u, 0.42, 0.0002, 0.007], [5000 * u, 0.24, 0.0002, 0.0032]]
+    out = 1.25 * thud(m, n, 300 * u, 112 * u, 70, 34, 0.4) + 0.9 * filt(blast(t, 0.8), 200, 8000, 1) + fan(m, n, crush, 0.5)
+    out += at_(0.42 * fan(m, n, crush[:4], 0.75), 0.015 + 0.003 * (i % 3), n)
+    return here(filt(push(out, 2.1), 78, 9500, 2), 0.12, n, i)
 
 
 def plate(i: int) -> np.ndarray:
-    """맞았지만 아직 서 있다. 가슴의 얇은 방탄판이 팅 하고 짧게 운다. 몸에 맞는 둔한 소리와 겹쳐도 따로 들리게 높은 데서만 운다."""
+    """맞았지만 아직 서 있다. 방탄판에 금이 가는 짧고 마른 소리다. 맞는 소리의 몸통 위에 얹히도록 가운데 음역만 쓴다."""
     m = Made(1240 + i)
-    n = int(0.22 * R)
-    u = [1.0, 1.04, 0.97][i]
-    pane = [[1180, 0.024, 0.55], [1660, 0.032, 1.0], [1681, 0.030, 0.6], [2070, 0.024, 0.35], [2490, 0.023, 0.70], [2518, 0.022, 0.4], [2930, 0.016, 0.25], [3420, 0.012, 0.30], [4700, 0.007, 0.10]]
-    out = strike(m, n, scale(pane, u), 0.45) + at_(0.30 * strike(m, n, scale(pane, u * 1.012, 0.7), 0.5), 0.021 + 0.002 * i, n)
-    out += 0.40 * mass(m, n, 54, 800, 3000, 12, 0.009, 0.5, 0.2, 0.6, u)
-    return here(filt(out, 600, 6500, 2), 0.07, n, i + 1)
+    n = int(0.24 * R)
+    t = clock(n)
+    u = [1.0, 1.06, 0.95][i]
+    out = 1.35 * metal(m, n, 61, 612.0, 13, 0.027, 6.5, 0.25, 0.7, u)
+    out += 0.60 * fan(m, n, [[800 * u, 0.7, 0.0003, 0.012], [1600 * u, 0.85, 0.0002, 0.008], [3200 * u, 0.45, 0.0002, 0.0045], [6200, 0.16, 0.0002, 0.0022]], 0.75)
+    for sec, g in ((0.012, 0.55), (0.027, 0.36), (0.044, 0.18)):                              # 금이 번진다
+        out += at_(g * fan(m, n, [[1000 * u, 0.7, 0.0002, 0.005], [2100 * u, 0.8, 0.0002, 0.0035], [4200 * u, 0.3, 0.0002, 0.002]], 0.85), sec + 0.003 * i, n)
+    return here(filt(np.tanh(out * 1.3), 180, 8500, 2), 0.14, n, i + 1)
 
 
 def shield(i: int) -> np.ndarray:
@@ -205,49 +205,51 @@ def husk(i: int) -> np.ndarray:
 
 # ── 폭발. 딱 하지 않고 부풀어 올라 오래 구른다 ─────────────────────
 
-def boom(i: int, size: float = 1.0, seed: int = 1270) -> np.ndarray:
-    """폭발. 공기를 밀어내며 0.03초 동안 부풀고, 낮은 불덩이가 뒤엉키며 구르고, 덩어리가 뒤늦게 떨어진다.
-    갈라지는 앞머리를 없앴다. 그것이 있으면 아무리 커도 큰 총소리로 들린다. 낮은 층을 눌러 200~500Hz 에 배음을 얹어서 폰에서도 무겁다."""
+def boom(i: int, size: float = 1.0, sharp: float = 1.0, seed: int = 1270) -> np.ndarray:
+    """폭발. 갈라지는 앞머리, 가슴을 미는 낮은 충격, 높은 소리부터 사그라드는 불덩이, 뒤늦게 떨어지는 조각의 네 층이다.
+    낮은 층을 세게 눌러 200~600Hz 에 배음을 얹었다. 그래서 폰에서도 폭발로 들린다. 예전 것은 힘의 83% 가 150Hz 아래였다.
+    앞머리를 없애고 부풀어 오르게 다시 지은 것은 눌린 것처럼 들린다고 하여, 요란한 이것으로 되돌렸다(2026-12-27)."""
     m = Made(seed + i)
     n = int(1.45 * size * R)
     t = clock(n)
-    u = [1.0, 0.95, 1.04][i] / size**0.25
-    churn = flicker(m, n, 3.5, 12, 0.9)
-    low = 1.0 * drop(n, 150 * u, 40 * u, 7, 3.6 / size) + 0.70 * drop(n, 262 * u, 84 * u, 8, 5.6 / size)
-    low = low * np.minimum(t / 0.008, 1) * (1 + 0.35 * (churn - 1))
-    swell = swoop(m, n, 110 * u + 390 * u * np.exp(-t / (0.15 * size)), 0.75) * hump(t, 0.028, 0.22 * size) * churn
-    fire = swoop(m, n, 300 * u + 900 * u * np.exp(-t / (0.11 * size)), 0.55) * hump(t, 0.032, 0.12 * size) * flicker(m, n, 7, 22, 1.0)
-    out = push(1.15 * low + 1.0 * swell, 2.3) + 0.27 * fire
-    lumps = int(9 * size)
-    for a in range(lumps):                                                                     # 덩어리가 뒤늦게 바닥에 떨어진다. 자리를 고르게 나눠서 변주끼리 길이가 같다
-        hz, when = m.r.uniform(210, 560), 0.20 * size + 0.62 * size * ((a + m.r.uniform(0.2, 0.8)) / lumps) ** 1.2
-        lump = strike(m, int(0.12 * R), [[hz, 0.020, 1.0], [hz * 1.62, 0.014, 0.8], [hz * 2.6, 0.008, 0.4]], 1.6)
-        out += at_(lump * m.r.uniform(0.6, 1.0) * 0.15 * np.exp(-(when - 0.20) * 2.2), when, n)
-    return here(filt(out, 36, 4200, 1), 0.22, n, i, True, 90.0)
+    u = [1.0, 0.94, 1.05][i] / size**0.25
+    slow = filt(m.r.standard_normal(n), 5, 26)
+    churn = 1 + 0.55 * slow / np.abs(slow).max()                                               # 불덩이가 뒤엉키며 들썩인다
+    punch = 1 + 0.9 * np.exp(-t / 0.030)                                                       # 첫 0.03초가 가장 세다
+    low = 1.5 * drop(n, 172 * u, 45 * u, 12, 5.4 / size) + 0.55 * drop(n, 345 * u, 92 * u, 14, 8.0 / size)
+    low += fan(m, n, [[95 * u, 0.85, 0.004, 0.20 * size], [190 * u, 1.00, 0.003, 0.18 * size]], 0.3) * churn
+    fire = fan(m, n, [[380 * u, 1.00, 0.0025, 0.150 * size], [760 * u, 0.85, 0.002, 0.110 * size], [1500 * u, 0.58 * sharp, 0.0015, 0.070 * size],
+                      [3000 * u, 0.34 * sharp, 0.001, 0.040 * size], [5600 * u, 0.17 * sharp, 0.0005, 0.022 * size], [8500, 0.07 * sharp, 0.0005, 0.012]], 0.45) * churn
+    crack = 2.2 * filt(blast(t, 1.8), 110, 9000, 1) + sharp * fan(m, n, [[1300, 0.9, 0.0003, 0.013], [2700, 0.8, 0.0003, 0.009], [5200, 0.45, 0.0002, 0.005]], 0.5)
+    out = push((push(low, 2.6) * 1.05 + 0.42 * fire) * punch + 0.62 * crack, 1.9)
+    roar = m.noise(n, 120, 760) * np.minimum(t / 0.09, 1) * np.exp(-np.maximum(t - 0.09, 0) / (0.23 * size)) * churn
+    out += 0.115 * roar
+    out += 0.085 * m.grains(n, int(60 * size), 0.20 * size, 0.07, 800, 3600, 0.0019)
+    for _ in range(14):                                                                        # 덩어리가 뒤늦게 바닥에 떨어진다
+        k = int(0.09 * R)
+        hz, when = m.r.uniform(260, 700), 0.16 + 0.75 * size * m.r.uniform(0, 1) ** 1.3
+        lump = m.ring(k, [[hz, 0.012, 1.0], [hz * 1.63, 0.009, 0.8], [hz * 2.7, 0.006, 0.4]]) + 0.4 * m.noise(k, 500, 3000) * np.exp(-clock(k) * 190)
+        out += at_(lump * m.r.uniform(0.4, 1.0) * 0.060 * np.exp(-when * 1.9), when, n)
+    return here(filt(out, 36, 9500, 2), 0.34, n, i, True, 120.0)
 
 
 def burst(i: int) -> np.ndarray:
-    """자폭병이 터지는 소리. 땅이 꺼지듯 낮은 음이 두 번 가라앉고, 몸에 두른 쇳조각이 사방으로 튀어 땡그랑거리며 잦아든다.
-    넓은 잡음을 거의 쓰지 않는다. 잡음으로 지은 것은 아무리 크고 길어도 총소리로 들렸다."""
-    m = Made(1285 + i)
-    n = int(1.30 * R)
-    u = [1.0, 0.95][i]
-    out = np.zeros(n)
-    for sec, g, v in ((0.0, 1.0, 1.0), (0.135, 0.60, 0.80)):
-        k = n - int(sec * R)
-        t = clock(k)
-        ph = TAU * np.cumsum(u * v * (48 + 200 * np.exp(-t / 0.110))) / R
-        drum = sum(a * np.sin(b * ph + 0.7 * b) * np.exp(-t * b**0.55 / 0.25) for b, a in ((1, 1.0), (2, 0.80), (3, 0.62), (4, 0.42), (6, 0.22), (8, 0.10))) * np.minimum(t / 0.014, 1)
-        roll = swoop(m, k, 85 + 300 * np.exp(-t / 0.14), 0.8) * hump(t, 0.034, 0.24) * flicker(m, k, 4, 13, 0.9)
-        out += at_(g * (1.30 * drum + 0.47 * roll), sec, n)
-    out = here(filt(push(out, 1.7), 40, 2300, 1), 0.20, n, i, True, 90.0)
-    when = 0.080
-    for a, side in enumerate((0.25, 0.75, 0.4, 0.85, 0.15, 0.6, 0.3, 0.7, 0.5, 0.2)):
-        hz = 2000 * 2 ** (0.90 * ((a * 0.618 + 0.3 * i) % 1.0))                                  # 조각마다 크기가 다르다
-        chip = strike(m, int(0.14 * R), [[hz, 0.022, 1.0], [hz * 1.013, 0.020, 0.6], [hz * 1.58, 0.015, 0.8], [hz * 2.43, 0.009, 0.4]], 0.45)
-        out += aside(at_(chip, when, n), side) * 0.60 * 0.86**a
-        when += 0.040 + 0.011 * a + m.r.uniform(-0.006, 0.006)                                  # 튀는 사이가 점점 벌어진다
-    return out
+    """자폭병이 터지는 소리. 폭탄이 터지는 소리를 더 크고 낮게 키우고, 등에 멘 것이 마저 터지듯 0.13초 뒤에 한 번 더 부푼다.
+    딱 갈라지는 앞머리를 세우면 총소리 같다고 했고, 쇳조각을 튀기면 벨 소리처럼 맑다고 했다(2026-12-25, 12-27). 그래서 앞머리는 죽이고 쇳소리는 넣지 않는다."""
+    first, after = boom(i, 1.20, 0.55, 1285), boom((i + 1) % 3, 0.80, 0.40, 1291)
+    out = np.zeros((len(first), 2))
+    out += first / np.abs(first).max()
+    k = int(0.13 * R)
+    tail = after[: len(out) - k] / np.abs(after).max() * 0.72
+    out[k : k + len(tail)] += tail
+    m = Made(1296 + i)
+    n = len(out)
+    t = clock(n)
+    rain = np.zeros(n)
+    for a in range(9):                                                                         # 벽과 천장에서 떨어진 것이 바닥에 둔하게 떨어진다
+        rain += at_(mass(m, int(0.16 * R), 57, 120, 720, 10, 0.024, 4.0, 0.3, 0.6, m.r.uniform(0.8, 1.2)) * m.r.uniform(0.5, 1.0), 0.34 + 0.085 * a + m.r.uniform(0, 0.03), n) * 0.86**a
+    under = drop(n, 92, 31, 6, 3.0) * np.minimum(t / 0.010, 1)                                  # 발밑이 꺼지는 낮은 음
+    return out + (0.16 * rain / np.abs(rain).max() + 0.30 * np.tanh(2.0 * under))[:, None]
 
 
 # ── 몸의 움직임. 고무 밑창과 천과 바람 ─────────────────────────────
@@ -515,30 +517,36 @@ def solved(_: int) -> np.ndarray:
 def aims() -> dict:
     """저격수의 조준 시간들(초). 게임의 규칙에서 읽는다. 규칙을 고치면 겨누는 소리도 다시 지어야 때가 맞고, 다시 짓지 않으면 --check 가 알린다."""
     src = (ROOT / "scripts" / "enemy" / "SniperBehavior.gd").read_text(encoding="utf-8")
-    return {k: float(re.search(r"^const %s: float = ([\d.]+)" % k, src, re.M)[1]) for k in ("AIM_TIME", "ELITE_AIM_TIME", "NEST_AIM_TIME", "LOCK_TIME")}
+    return {k: float(re.search(r"^const %s: float = ([\d.]+)" % k, src, re.M)[1]) for k in ("AIM_TIME", "ELITE_AIM_TIME", "NEST_AIM_TIME")}
 
 
 def aim(who: str, _: int = 0) -> np.ndarray:
-    """저격수가 겨누는 소리. 조준선이 굳을 때까지 똑딱이가 점점 빨라지고, 굳는 순간에 걸쇠가 착 물리고, 물린 다음에는 가는 음 하나만 곧게 남았다가
-    쏘는 순간에 멎는다. 걸쇠 소리를 듣고 움직이면 피한다. 조준 시간이 저격수마다 다르므로 시간마다 하나씩 짓는다.
-    예전 것과 처음 지은 새것은 언제나 2초 가까이 울려서, 총소리 뒤에도 남고 언제 피해야 하는지를 알려 주지 않았다."""
+    """저격수가 겨누는 소리. 겨누는 동안 톱니가 점점 빨리 감기고 음이 차오른다. 쏘는 소리로만 끝나야 하므로 끝을 맺지 않고 남는다.
+    조준 시간이 저격수마다 다르므로 시간마다 하나씩 짓는다. 똑딱이와 걸쇠로 다시 지은 것보다 이것이 낫다고 하여 되돌렸다(2026-12-27).
+    예전 것은 바람 소리에 가까워 다른 바람 소리와 섞였다. 감길 때마다 딱딱 끊겨야 싸우는 중에도 들린다."""
     m = Made(1300)
     total = aims()[who]
-    lock = total - aims()["LOCK_TIME"]
-    n = int((total + 0.30) * R)
+    n = int((total + 0.85) * R)
     t = clock(n)
-    u = np.clip(t / lock, 0, 1)
-    ph = TAU * np.cumsum(880.0 * 2 ** (0.75 * u**1.2)) / R
-    whine = np.sin(ph) + 0.35 * np.sin(2 * ph + 0.6) + 0.55 * np.sin(1.0145 * ph + 1.1)          # 어긋난 짝을 겹쳐 편하지 않다
-    low = -9 * (0.5 / lock) ** 0.5                                                              # 처음의 크기(dB). 오래 겨눌수록 크게 시작한다. 작은 채로 길면 곡에 묻힌다
-    out = 0.30 * whine * np.where(t >= lock, 0.80, db(low * (1 - u))) * np.minimum(t / 0.006, 1)
-    when = 0.0
-    while when < lock - 0.030:                                                                 # 똑딱이의 사이는 0.14초에서 0.05초까지 좁아진다
-        out += at_((0.85 + 0.15 * when / lock) * strike(m, int(0.06 * R), [[1480, 0.012, 0.9], [2230, 0.011, 1.0], [2960, 0.008, 0.5]], 0.45), when, n)
-        when += 0.140 - 0.088 * when / lock
-    latch = [[1180, 0.020, 0.8], [1760, 0.030, 1.0], [1783, 0.028, 0.6], [2640, 0.020, 0.7], [3900, 0.010, 0.3]]
-    out += at_(1.25 * strike(m, int(0.2 * R), latch, 0.4), lock, n) + at_(0.7 * strike(m, int(0.2 * R), scale(latch, 0.84), 0.5), lock - 0.020, n)
-    return here(filt(np.tanh(out * np.where(t > total, np.exp(-(t - total) / 0.030), 1.0)), 320, 6500, 2), 0.08, n, 0)
+    u = np.clip(t / total, 0, 1)
+    hz = 392.0 * 2 ** (0.90 * u**1.4)
+    beat = np.cumsum(8.0 + 17 * u**1.6) / R
+    phase = TAU * np.cumsum(hz) / R
+    tone = np.zeros((n, 2))
+    for c in (0, 1):
+        for h in range(1, 8):
+            g = h**-0.55 * np.exp(-((hz * h / 2600) ** 2))
+            tone[:, c] += g * (np.sin(phase * h * (1.004 if c else 0.997) + c) + 0.55 * np.sin(phase * h * 1.0595 + 2 * c))      # 반음을 겹쳐 편하지 않다
+    pulse = 0.16 + 0.84 * (0.5 + 0.5 * np.cos(TAU * beat)) ** 2.2
+    shape = db(-11 * (1 - u) ** 1.2) * np.minimum(t / 0.004, 1) * np.where(t > total, 0.60 * np.exp(-(t - total) / 0.36) + 0.40 * np.exp(-(t - total) / 0.03), 1.0)
+    out = 0.42 * tone * pulse[:, None]
+    k = int(0.045 * R)
+    for when in np.append(0.0, t[1:][np.diff(np.floor(beat)) > 0]):                          # 톱니가 하나씩 걸린다
+        if when < total + 0.35:
+            tooth = metal(m, k, 131, 640.0, 8, 0.009, 4.5, 0.2) + 0.55 * m.noise(k, 900, 3000) * np.exp(-clock(k) * 230)
+            out += at_(1.15 * tooth, when, n)[:, None]
+    out = np.tanh(out * shape[:, None] * 0.9)
+    return filt(out, 170, 5200, 2)
 
 
 def notice(_: int) -> np.ndarray:
@@ -765,6 +773,21 @@ def bolt(_: int) -> np.ndarray:
     end = hinge(m, n, 141.0, 0.120, 1.2) + 0.5 * metal(m, n, 111, 430.0, 12, 0.070, 6.0, 0.35)
     out += at_(0.95 * end, 0.372, n)
     return here(filt(out, 80, 5600, 2), 0.22, n, 3, False, 140.0)
+
+
+def curtain(_: int) -> np.ndarray:
+    """길을 막던 빛의 막이 꺼지는 소리. 떠 있던 맑은 울림이 숨을 내쉬듯 다섯 반음쯤 내려앉으며 사라진다. 쇠가 부딪히는 것은 없다.
+    훈련 구역에서 이 막이 꺼질 때 빗장 끄는 소리(bolt)를 냈더니 무엇에서 나는 소리인지 모르겠고 거슬린다는 말을 들었다(2026-12-27)."""
+    n = int(0.85 * R)
+    t = clock(n)
+    fall = 2 ** (-0.42 * (1 - np.exp(-t / 0.16)))
+    out = np.zeros((n, 2))
+    for hz, amp, side in ((SOL4, 1.0, 0.44), (RE5, 0.62, 0.60), (SOL5, 0.20, 0.36), (RE6, 0.07, 0.62)):
+        x = amp * np.sin(TAU * np.cumsum(hz * fall) / R) * np.exp(-t / (0.20 if hz < 600 else 0.13)) * np.minimum(t / 0.014, 1)
+        out += np.stack([x * (1 - side), x * side], 1) * 1.6
+    breath = np.stack([swoop(Made(1415 + c), n, 2600 * 2 ** (-1.7 * np.clip(t / 0.40, 0, 1)), 0.45) for c in (0, 1)], 1)
+    out += 0.16 * breath * hump(t, 0.05, 0.13)[:, None]
+    return here_(out, 0.24, n, 1)
 
 
 def press(m: Made, n: int, u: float) -> np.ndarray:
@@ -1089,6 +1112,7 @@ CUES: dict = {
     "boss_steam": [vent, 1, 56, "hatch_open"],
     "hatch_open": [door, 1, 64, ""],
     "gate_unlock": [bolt, 1, 64, ""],
+    "field_off": [curtain, 1, 56, "ui_confirm"],
     "plate_step_inactive": [plate_off, 1, 56, ""],
     "plate_step_active": [plate_on, 1, 56, ""],
     "light_clunk": [switch, 1, 56, ""],
@@ -1120,7 +1144,7 @@ PLACED = {"bullet_impact_enemy", "bullet_impact_wall", "bullet_deflect_shield", 
 NEAR = 6.0
 ALONE = 4.0                         # 홀로 들을 때의 크기는 이만큼(phon) 넘게 키우지 않는다
 # 홀로 들을 때 더 커져도 되는 것
-WEIGHTY = {"bomb_explode": 6.0}     # 예전 폭발은 힘의 83%가 150Hz 아래에 있어서 홀로 들으면 총보다 작았다
+WEIGHTY = {"bomb_explode": 8.0, "enemy_patrol_fire": 9.0}     # 예전 폭발은 힘의 83%가 150Hz 아래에 있어서 홀로 들으면 총보다 작았다. 경비의 총은 아래 ROOMY 의 까닭과 같다
 # 게임에서 나는 봉우리의 천장(dB). 이보다 높으면 꼭대기만 눌러 낮추고 크기를 다시 맞춘다.
 # 세 갈래로 쏘는 총은 한 프레임에 셋이 벽이나 적에 맞아서 봉우리도 셋이 겹친다. 그런 소리(SPRAY)는 천장을 더 낮춘다.
 ONCE, THRICE = -6.0, -10.0
@@ -1128,13 +1152,16 @@ SPRAY = {"bullet_impact_wall", "bullet_impact_enemy", "bullet_deflect_shield", "
 # 띠의 힘을 더 키워도 되는 것(dB). 까닭을 함께 적는다
 LOUDER = {
     "ui_focus": [12.0, "예전 것은 거의 5kHz 위의 바스락거림뿐이라 띠의 힘으로는 견줄 수 없다"],
-    "bullet_impact_enemy": [10.0, "좁은 데서 우는 무른 소리라 띠의 힘을 더 줘야 예전만큼 들린다. 적에게 맞은 소리가 벽에 맞은 소리보다 작으면 맞혔는지 알 수 없다"],
+    "bullet_impact_enemy": [10.0, "적에게 맞은 소리가 다른 소리에 묻히면 맞혔는지 알 수 없다"],
+    "enemy_patrol_fire": [10.0, "아래 ROOMY 의 까닭과 같다"],
+    "bullet_impact_wall": [12.0, "둔한 소리라 힘이 낮은 데 모여 있다. 힘을 더 줘야 변주마다 같은 크기로 들린다"],
     "enemy_hurt": [10.0, "위와 같다"],
 }
 # 곡 위에서 예전과 다르게 도드라져야 하는 것(배). 1보다 작으면 예전보다 작게 들리도록 맞춘다. 까닭을 함께 적는다.
 # 예전 소리끼리의 크기 차례에도 틀린 데가 있었다. 맞힌 것보다 빗나간 것이 크고, 폭발보다 던지는 것이 컸다. 하나하나를 예전 크기에 맞추기만 하면 그 차례까지 물려받는다
 ROOMY = {
-    "bullet_impact_wall": [0.70, "빗나간 총알이 맞힌 총알보다 3phon 컸다. 벽에 맞는 소리는 싸우는 내내 나므로 가장 작아야 한다"],
+    "bullet_impact_wall": [0.42, "바리케이드와 코어가 맞을 때만 나는 소리가 되었다. 맞힌 소리보다 훨씬 작아야 헷갈리지 않는다"],
+    "enemy_patrol_fire": [1.70, "사용자가 너무 안 들린다고 했다(2026-12-27). 예전 것의 크기에 맞추면 요원의 총의 절반도 되지 않아서, 싸우는 중에 누가 나를 쏘는지 들리지 않았다"],
     "enemy_death": [1.20, "쓰러뜨린 한 발이 그냥 맞힌 한 발보다 또렷해야 한다"],
     "bullet_deflect_shield": [0.85, "연달아 쏘는 동안 계속 난다. 예전 것은 요원의 총보다도 컸다"],
     "player_jump": [0.50, "걸음과 착지보다 15phon 이나 커서, 한 판에 수백 번 뛰는 동안 가장 귀에 걸리는 소리였다"],
@@ -1143,8 +1170,9 @@ ROOMY = {
     "enemy_sniper_charge": [0.90, "음이 하나로 좁아져서 같은 크기면 더 귀를 찌른다"],
     "sniper_quick": [0.90, "위와 같다"],
     "sniper_nest": [0.90, "위와 같다"],
-    "enemy_sniper_fire": [0.90, "갈라지는 앞머리가 예전 것보다 높이 있어서 같은 크기면 더 날카롭다"],
-    "bomb_explode": [1.7, "낮은 울림뿐이던 것에 가운데 음역이 생겨 곡 위로 올라온다. 띠의 힘은 예전과 같다. 예전 폭발은 요원의 총보다 작게 들렸다"],
+    "enemy_sniper_fire": [0.85, "예전 것은 요원의 총의 한 배 반으로 들렸다. 낫다고 고른 때의 크기에 맞춘다"],
+    "bomb_explode": [2.1, "예전 폭발은 요원의 총보다 작게 들렸고, 그 1.7배로 맞춘 것도 눌린 것처럼 들린다고 했다(2026-12-27). 이 게임에서 가장 요란해도 되는 소리다"],
+    "enemy_bomber_explode": [1.10, "폭탄이 터지는 소리보다 작으면 자폭이 하찮게 들린다"],
     "enemy_notice": [1.35, "예전 것은 싸우는 중에 총소리에 묻혀 0.2초 뒤에야 들렸다. 알아챈 것을 모르면 피할 수 없다"],
     "xp_collect": [1.25, "음이 하나로 좁아져서 같은 크기로는 총성 사이에서 사라진다"],
     "heal_shard": [1.25, "위와 같다"],
@@ -1153,8 +1181,8 @@ ROOMY = {
 BENT = {"collapse": 0.66, "boss_lock": 1.35}
 # 천천히 차오르는 것이 뜻인 소리. 그 밖의 것은 나야 할 순간에 바로 커져야 한다
 SWELL = {"enemy_sniper_charge", "sniper_quick", "sniper_nest", "boss_windup", "jet", "boss_steam", "boss_missile_launch", "boss_dash"}
-# 스스로 끝을 맺는 소리. 멎는 때에 뜻이 있어서 끝을 더 줄이지 않는다
-ENDS = {"enemy_sniper_charge", "sniper_quick", "sniper_nest"}
+# 스스로 끝을 맺는 소리. 멎는 때에 뜻이 있어서 끝을 더 줄이지 않는다. 다른 두 파일이 채운다
+ENDS: set = set()
 # 예전보다 덜 도드라지는 채로 두는 것
 SOFTER = {
     "player_death": "예전 것은 어느 소리보다 크고 1초를 울렸다. 띠의 힘을 맞췄으니 더 키우면 찌그러진다",
@@ -1451,9 +1479,9 @@ def compare(show: bool) -> int:
             why.append("앞머리가 늦다")
         if isinstance(CUES[name][0], functools.partial) and CUES[name][0].args[0] in aims():
             e = np.abs(xs[0]).max(1)[: len(xs[0]) // 441 * 441].reshape(-1, 441).max(1)
-            ends = (np.where(e > 0.25 * e.max())[0][-1] + 1) / 100
-            if abs(ends - aims()[CUES[name][0].args[0]]) > 0.06:
-                why.append("쏘는 때는 %.2f초인데 겨누는 소리가 %.2f초에 멎는다. 다시 지어야 한다" % (aims()[CUES[name][0].args[0]], ends))
+            top = (np.where(e > 0.8 * e.max())[0][-1] + 1) / 100
+            if abs(top - aims()[CUES[name][0].args[0]]) > 0.06:
+                why.append("쏘는 때는 %.2f초인데 겨누는 소리가 %.2f초에 가장 크다. 다시 지어야 한다" % (aims()[CUES[name][0].args[0]], top))
         bad += bool(why)
         if show:
             a, b = [shape(x) for x in files], [shape(x) for x in xs]

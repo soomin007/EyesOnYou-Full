@@ -27,7 +27,6 @@ const FRESH: float = 0.20            # 눈길이 끊긴 지 이만큼 안에 어
 const HELD: float = 0.28             # 빛을 뚫으며 누른 공격을 이만큼까지 참아 준다
 const LATE: float = 0.20             # 대시가 끝나고 이만큼 지날 때까지 누른 공격도 참아 준다
 const SHORT: float = 60.0            # 코앞까지 이만큼 모자라도 참아 준다. 걸어서 0.25초 거리다
-const LUNGE: float = 30.0            # 대시로 빛을 뚫고 나온 직후에는 이만큼 더 먼 경비까지 코앞으로 친다
 const WARNED: float = 340.0          # 빛까지 이만큼 남았으면 VEIL 이 그 빛을 지켜보는 경비를 말한다
 
 class Shaft:
@@ -205,12 +204,13 @@ func _slip(p: Player, s: Shaft) -> void:
 		s.paid = true
 		GameState.gain_heal_shard()
 		HealShardPips.pop_over(p)
-	NightRules.stage._say("slip", "경비가 알아채지 못했습니다. 빛을 이만큼 빨리 지나가면 들키지 않습니다.", 3.2)
+	NightRules.stage._say("slip", "경비가 못 봤습니다. 잘하셨습니다.", 3.2)
 
 # ─── 빛을 뚫고 나가 쏘기 ───
 # 빛 바로 뒤에 선 경비는 빛을 뚫고 나온 대시가 닿는 자리에 있다. 닿은 다음에야 누르라고 하면 누를 틈이 0.1초뿐이라 손이 따라가지 못한다.
 # 그래서 대시 도중에 누른 공격은 코앞에 닿을 때까지 참았다가 나간다. 이미 요원을 알아챈 경비에게는 참지 않는다.
-# 대시가 끝날 때 방향에서 손을 떼면 몇 걸음 모자란 데 선다. 그 직후에는 코앞을 조금 넓게 치고(lunge), 그래도 닿지 않으면 참았던 공격을 그대로 내보낸다.
+# 대시가 끝날 때 방향에서 손을 떼면 몇 걸음 모자란 데 서는데, 빛을 뚫고 나온 다음에는 조용히 닿는 거리(NightRules.CLOSE)가 그만큼을 덮는다.
+# 그래도 닿지 않으면 참았던 공격을 그대로 내보낸다.
 
 func holds_fire(p: Player) -> bool:
 	if _letting or _beyond(p) == null:
@@ -228,10 +228,9 @@ func _loose(p: Player, delta: float) -> void:
 		p._try_attack()
 		_letting = false
 
-# 코앞을 얼마나 더 멀리까지 치는가. 방금 대시로 빛을 뚫고 나왔을 때만 늘어난다(StageNight.prey).
-func lunge(p: Player) -> float:
-	var gone: float = _gone(p)
-	return LUNGE if gone >= Player.DASH_DURATION and gone <= Player.DASH_DURATION + LATE and _lit_between(p, _from(p, gone), p.global_position.x) else 0.0
+# 요원과 그 자리의 사이에 빛이 있는가(StageNight.prey).
+func between(p: Player, to: float) -> bool:
+	return _lit_between(p, p.global_position.x, to)
 
 # 지금의 대시가 빛을 사이에 두고 닿으려는 경비. 없으면 null 이다.
 func _beyond(p: Player) -> Enemy:
@@ -286,9 +285,9 @@ func _teach(p: Player, guards: Array[Enemy]) -> void:
 		if eye == null:
 			return
 		if absf(eye.global_position.x - s.x) < s.half + 110.0:
-			stage._say("pierce", "경비가 빛 바로 뒤에 서 있습니다. 대시로 빛을 뚫고 나가 곧장 쏘십시오.", 3.4, true, eye)
+			stage._say("pierce", "빛 바로 뒤에 경비가 있습니다. 대시로 뚫고 나가서 바로 쏘십시오.", 3.4, true, eye)
 		else:
-			stage._say("cross", "경비가 저 빛을 지켜보고 있습니다. 걷지 말고 대시로 가로지르십시오.", 3.2, true, eye)
+			stage._say("cross", "저 빛을 지켜보는 경비가 있습니다. 걷지 말고 대시로 건너십시오.", 3.2, true, eye)
 		return
 
 func _draw() -> void:

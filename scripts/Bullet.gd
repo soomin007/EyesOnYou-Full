@@ -116,6 +116,10 @@ func _process(delta: float) -> void:
 	if lifetime <= 0.0:
 		queue_free()
 
+# x 까지 가는 데 남은 시간(초). 이미 지나쳤으면 음수다. 보고 뛰어 피하는 경비가 묻는다(PatrolBehavior._duck_shot).
+func due_at(x: float) -> float:
+	return (x - global_position.x) * float(dir) / (BASE_SPEED * speed_mult)
+
 # 빠른 총알을 step 만큼 옮긴다. 한 프레임에 가는 길이 몸이나 발판보다 길어서 겹치는 것만 봐서는 그냥 지나친다.
 # 지나갈 길에 걸리는 것을 가까운 차례로 찾아 _on_body_entered 에 넘긴다. 경비의 총알(EnemyBullet)도 쓴다.
 static func sweep(shot: Area2D, step: Vector2) -> void:
@@ -162,7 +166,7 @@ func _find_nearest_enemy() -> Node2D:
 	for e in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("boss_hittable"):
 		if not (e is Node2D):
 			continue
-		if e in hit_enemies:
+		if e in hit_enemies or e.get("lit") == true:
 			continue
 		var d: float = global_position.distance_to((e as Node2D).global_position)
 		if d < min_d:
@@ -209,7 +213,7 @@ func _on_body_entered(body: Node) -> void:
 		# 전면 통과(c46b8ce) → 유도 T3로 "지형 무시"로 읽혀 차단(2026-08-16) → 관통 스킬로
 		# 승격 시도 → 오연사+유도와 겹치면 지형 무시 전천후 사격 = 밸런스 붕괴(사용자 재지적,
 		# 같은 날) · 최종 철회. 관통은 적 관통만 담당한다.
-		SfxPlayer.play_at("bullet_impact_wall", global_position)
+		_knock()
 		EnemySenses.make_noise(self, global_position, EnemySenses.HEAR_IMPACT)
 		_show_wall_hit(Fx.Mat.METAL)
 		queue_free()
@@ -231,13 +235,19 @@ func _on_body_entered(body: Node) -> void:
 		# 벽/바닥 충돌 · 사라짐. 경계벽·바닥은 "수직 벽"이 아니라 impact SFX 생략.
 		var skip_sfx: bool = body.is_in_group("boundary_wall") or body.is_in_group("ground")
 		if not skip_sfx:
-			SfxPlayer.play_at("bullet_impact_wall", global_position)
+			_knock()
 		if not body.is_in_group("boundary_wall"):
 			_show_wall_hit(Fx.Mat.WALL)
 		queue_free()
 
 func _heading() -> Vector2:
 	return Vector2(cos(angle) * float(dir), sin(angle))
+
+# 빗나간 총알은 밝은 방에서 소리를 내지 않는다. 총소리 같다고 했고 다시 지은 것은 물방울 같다며 왜 넣었느냐는 말을 들었다(2026-12-27).
+# 소리가 맞혔을 때만 나야 맞힌 줄 안다. 어두운 방에서는 이 소리를 경비가 듣고 돌아보므로 그대로 둔다.
+func _knock() -> void:
+	if SfxPlayer.tap.is_valid():
+		SfxPlayer.play_at("bullet_impact_wall", global_position)
 
 # 벽이나 발판에 박힌 자리. 한 프레임에 15px씩 날아가 이미 벽 속에 들어와 있으므로, 온 길을 되짚어 겉면을 찾는다.
 func _show_wall_hit(mat: int) -> void:

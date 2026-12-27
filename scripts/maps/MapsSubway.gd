@@ -53,7 +53,7 @@ static func _subway_transfer() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(1150, 112), "box": Vector2(1150, 177), "look": 0.0, "pace": 1.45,
 				"feed": [Vector2(2760, -74), Vector2(1176, -74), Vector2(1158, -58)], "rods": HANGERS.slice(0),
-				"hint": ["cut_gun", "저 포탑은 케이블로 조종됩니다. 밑에 달린 접속함을 쏘십시오.", "저 포탑은 케이블로 조종돼요. 밑에 달린 접속함을 쏘세요.", 3.2]},
+				"hint": ["cut_gun", "저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오.", "저 포탑, 케이블로 움직입니다. 밑에 달린 접속함을 쏘십시오.", 3.2]},
 			{"what": "gun", "at": Vector2(2130, 318), "box": Vector2(2130, 177), "look": PI, "pace": 1.6,
 				"feed": [Vector2(2760, -85), Vector2(2156, -85), Vector2(2138, -69)], "rods": HANGERS.slice(5),
 				"crowd": [["patrol", Vector2(2330, 420), {"face": -1}, 1.6], ["patrol", Vector2(2425, 420), {"face": -1}, 2.3]]},
@@ -259,9 +259,7 @@ static func _subway_tracks() -> Dictionary:
 			"sniper": [{"pos": Vector2(1200, 248), "face": -1, "post": true}, Vector2(2800, 248)],
 		},
 		"route_lines": [
-			# EN: "When the signal turns red, a train's coming. Hide in an alcove with a blue stripe, or get up on a
-			#      high platform."
-			{"x": 260.0, "about": "signal", "who": "veil", "text": "신호등에 빨간불이 들어오면 열차가 옵니다. 파란 띠가 있는 대피 칸에 숨거나, 높은 발판으로 올라가십시오.", "dur": 4.0, "topic": "train"},
+			{"x": 260.0, "about": "signal", "who": "veil", "text": "빨간불이 들어오면 열차가 옵니다. 파란 띠 칸에 숨거나 위로 올라가십시오.", "dur": 4.0, "topic": "train"},
 		],
 		"rewards": {
 			# 위험 보상 · 벽감 사이 선로 위(열차 리스크를 지나야 먹는다).

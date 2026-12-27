@@ -49,7 +49,7 @@ const HP_POOL: int = 30   # 사망 중단 없이 받은 피해를 지표로 잰�
 const ONLY_MAP: String = ""   # ""이면 전체 · 진단 시 rid 지정(콤마로 여러 개)
 
 func _ready() -> void:
-	# 실사용자 저장 파일 보호 · 계측 주행 중 도감 첫 조우 등으로 settings.cfg가 기본값으로
+	# 실사용자 저장 파일 보호 · 계측 주행 중 처음 본 적을 적어 두는 일 등으로 settings.cfg가 기본값으로
 	# 덮이는 것을 차단(2026-08-24, 설정 리셋 원인).
 	GameState.persist_blocked = true
 	process_mode = Node.PROCESS_MODE_ALWAYS

@@ -9,7 +9,8 @@ extends CutPipes
 # 전기는 끝까지 죽이지 않는다. 한 번에 두 칸을 깎고, 남은 적은 굳어 선다. 방패병은 방패를 떨어뜨려 한동안 앞이 열린다. 마무리는 요원의 몫이다.
 
 const WAVE: float = 70.0                 # 이어받는 순간에는 전극 밖으로 이만큼 더 번진다
-const REST: float = 2.0                  # 한 구역이 다시 흐르기까지
+const REST: float = 3.4                  # 한 구역이 다시 흐르기까지. 그사이에 다른 적은 지나간다
+const CLEAR: float = 14.0                # 경비가 전극에서 이만큼 더 떨어져 선다(Peril)
 const HURT: int = 2
 const NUMB: float = 1.2                  # 쓰러지지 않은 적이 굳어 있는 시간
 const HELD: float = 1.8                  # 어두운 방에서 굳어 있는 시간
@@ -170,6 +171,10 @@ func _work(delta: float) -> void:
 		if LightsOut.on and a.who == CutArc.OLD:      # 차단기가 내려가면 옛 VEIL 의 전기는 멎는다. VEIL 이 이어받은 것만 남는다
 			a.own(CutArc.NONE)
 		a.agent = p if a.who == CutArc.VEIL and a.stands(p) else null
+		var lo: float = a.global_position.x - a.half - CLEAR
+		var hi: float = a.global_position.x + a.half + CLEAR
+		if a.warming() or a.live():
+			Peril.mark(a, lo, hi, a.global_position.y)
 		if a.live():
 			_sting(a)
 		if a.who != CutArc.VEIL or not taken(a):
@@ -185,6 +190,8 @@ func _work(delta: float) -> void:
 		var on: Array = stage.foes().filter(func(e: Enemy) -> bool: return _fits(e) and not _spared(e) and (a.stands(e) or a.perched(e)))
 		if not on.is_empty():
 			_shock(a, on, 0.0)
+		elif not LightsOut.on:           # 어두운 방에서는 발소리로 꾀어 들이는 것이 놀이라, 경비가 알아채지 못한다
+			Peril.mark(a, lo, hi, a.global_position.y, true)
 
 # ─── VEIL ───
 
@@ -233,8 +240,8 @@ func _shock(a: CutArc, on: Array, more: float) -> void:
 		if LightsOut.on:                                         # 어두운 방에서는 굳히기만 한다. 굳은 경비는 앞에서 쏘아도 한 발이다(NightRules.fells)
 			_numb(e, HELD, SLACK)
 			continue
-		CutStage.strike(e, HURT, e.dir if e.elite else 0, true)
-		if not e.dead:
+		CutStage.wound(e, HURT, e.dir if e.elite else 0, more > 0.0)
+		if not e.spent():
 			_numb(e, NUMB, SLACK)
 
 # 굳어 선다. 방패병은 방패가 내려가 앞이 열린다.

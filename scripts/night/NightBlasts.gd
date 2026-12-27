@@ -11,7 +11,6 @@ const KINDS: Dictionary = {"bomber": 3, "shield": 4, "sniper": 1, "drone": 2}   
 const RADIUS: float = BomberBehavior.BLAST_RADIUS         # 경비가 휩쓸리는 거리
 const HURT: float = 86.0             # 요원이 다치는 거리. 반원에 걸치기만 한 것은 봐준다. 한 번 뛴 높이(104)가 이보다 높아서 터지는 자리를 뛰어넘을 수 있다
 const APART: float = RADIUS + 20.0   # 요원이 이만큼 떨어져 있어야 그 등을 먼저 겨눈다
-const FLING: Vector2 = Vector2(300.0, 400.0)      # 휩쓸린 몸이 날아가는 속도. 멀수록 덜 난다
 const DOOMED: float = 1.5             # 터지기까지 이만큼 남았으면 그 자리의 경비는 겨누지 않는다
 const HUSH: float = 0.10             # 휩쓸린 경비가 있을 때 화면이 멎는 시간
 const RED: Color = Color(1.0, 0.27, 0.11)
@@ -48,7 +47,7 @@ static func kind_of(e: Enemy) -> String:
 	var found: Variant = KINDS.find_key(e.enemy_type)
 	return "patrol" if found == null else str(found)
 
-# 갓 세운 적의 행동을 어두운 방의 것으로 바꾼다. 종류를 처음 만났을 때 멈추고 뜨는 도감 카드는 여기서는 띄우지 않는다. 뛰어오는 동안 화면이 멎으면 안 된다.
+# 갓 세운 적의 행동을 어두운 방의 것으로 바꾼다. 종류를 처음 만났을 때의 말은 여기서는 하지 않는다. 규칙이 달라 NightWords 가 따로 말한다. 뛰어오는 동안 화면이 멎으면 안 된다.
 static func recast(e: Enemy) -> void:
 	var old: EnemyBehavior = e.behavior
 	var b: EnemyBehavior = null
@@ -91,15 +90,13 @@ func burst(from: Enemy) -> void:
 		if e == from or e.global_position.distance_to(at) > RADIUS:
 			continue
 		var rig := e.visual as ActorRig
-		var way: float = 1.0 if e.global_position.x >= at.x else -1.0
 		var near: float = 1.0 - e.global_position.distance_to(at) / RADIUS
 		var looked: float = float(e.dir)
 		e.take_damage(99, 0)
 		if e.dead:
 			down += 1
 			if is_instance_valid(rig):
-				rig._fall_v = Vector2(way * FLING.x, -FLING.y) * lerpf(0.72, 1.0, near)
-				rig._fell_forward = way * looked > 0.0
+				rig.hurl(at, near, looked)
 	var p: Node2D = night.host.player
 	if p.global_position.distance_to(at) <= HURT:
 		p.take_hit(BomberBehavior.BLAST_DAMAGE, true, "자폭병")
@@ -129,7 +126,7 @@ func clang(e: Enemy) -> bool:
 	night.marks.ring(at, NightShield.CLANG)
 	EnemySenses.make_noise(e, at, NightShield.CLANG)
 	if heard:
-		night._say("clang", "방패에 맞는 소리도 큽니다. 자폭병이 듣고 그리로 달려갑니다.", 2.8, true, e)
+		night._say("clang", "방패에 튕기는 소리도 큽니다. 자폭병이 그쪽으로 뜁니다.", 2.8, true, e)
 	return heard
 
 # ─── VEIL 의 조준 ───
@@ -184,10 +181,10 @@ func speak() -> void:
 	var clear: bool = night._next.is_empty() and night._read() and (night._told.has("first") or night.aim.target is NightLamp)
 	for b in bombers():
 		if menaces(b):
-			night._say("bomb_me", "자폭병이 요원 쪽으로 달려옵니다. 붉은 표시 밖으로 나가십시오.", 2.6, true, b.e)
+			night._say("bomb_me", "자폭병이 이쪽으로 옵니다. 붉은 표시 밖으로 나가십시오.", 2.6, true, b.e)
 			return
 		if clear and b.state == BomberBehavior.State.ROAMING and b.e.senses.blind and b.e.on_screen(40.0) and LightsOut.drawn(b.e.global_position):
-			night._say("bomb", "자폭병은 소리가 난 곳으로 달려가 터집니다. 거기 누가 있든 가리지 않습니다.", 4.0, true, b.e)
+			night._say("bomb", "자폭병은 소리 난 데로 뛰어가 터집니다. 거기 누가 있든 상관 안 합니다.", 4.0, true, b.e)
 			return
 
 # ─── 그리기 ───

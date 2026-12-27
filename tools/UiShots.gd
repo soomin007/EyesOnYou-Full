@@ -1,7 +1,7 @@
 extends Node
 
 # UI 화면과 캐릭터 결정적 촬영 하니스(2026-12-22 신설) · tools/MapShots.gd 의 짝.
-# 타이틀, 노드맵, 브리핑, 레벨업, 스킬 트리, 설정, 사망, 엔딩, 크레딧, 튜토리얼, 코어 터널, 도감 카드,
+# 타이틀, 노드맵, 브리핑, 레벨업, 스킬 트리, 설정, 사망, 엔딩, 크레딧, 튜토리얼, 코어 터널,
 # 잠금 컷씬, 일시정지, 전투 장면, 적과 요원 확대 줄 세우기를 같은 조건으로 찍는다. 14-1 최종 보스전은 tools/final_play.py 로 찍는다.
 # film_ 로 시작하는 것은 움직임을 여러 장 이어 붙인 띠다. 걸음, 대시, 사격, 쓰러짐이 실제 게임에서 어떻게 이어지는지 본다.
 #
@@ -22,8 +22,8 @@ const JOBS: Array = [
 	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
 	"credits_over", "reentry", "reentry_last", "reentry_few", "endingbook", "endingbook_full", "ending_again", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
 	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "disposal_room", "archive",
-	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk", "bestiary", "bestiary_drone",
-	"bestiary_none", "lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive",
+	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk",
+	"lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive",
 	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "playground", "playground_goal",
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
 	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
@@ -1422,25 +1422,8 @@ func _job(id: String) -> void:
 			GameState.playthrough_count = was
 			GameState.core_tunnel_live = false
 			await _clean(n)
-		"bestiary", "bestiary_drone", "bestiary_none":
-			var s := _stage("route_back_alley", 1)
-			await _frames(30)
-			_protect()
-			if id == "bestiary_drone":
-				# 오른쪽 위의 드론. 카드는 왼쪽에 달린다.
-				_remove_enemies()
-				var fly: Node = s.call("_spawn_enemy", 2, Vector2(900.0, float(s.get("GROUND_Y")) - 250.0))
-				if fly != null:
-					fly.set("harmless", true)
-					fly.set_physics_process(false)
-				await _frames(10)
-			BestiaryOverlay.show_card(s, {"bestiary": "patrol", "bestiary_drone": "drone", "bestiary_none": "caller"}[id])
-			await _frames(40)
-			await _save(id)
-			BestiaryOverlay._active = false
-			await _clean(s)
 		"enemy_icons":
-			# 지도와 도감에 나오는 적 그림. 위에서부터 온몸, 지도 크기, 좁은 지도 크기이고, 아래 두 줄은 작은 것을 네 배로 키운 것이다.
+			# 지도에 나오는 적 그림. 위에서부터 온몸, 지도 크기, 좁은 지도 크기이고, 아래 두 줄은 작은 것을 네 배로 키운 것이다.
 			var sheet := ColorRect.new()
 			sheet.color = UiKit.PLATE
 			sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

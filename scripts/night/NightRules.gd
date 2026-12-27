@@ -65,7 +65,8 @@ const REACH: float = 330.0           # 총구에서 표적까지. 손전등보�
 const BRIGHT_REACH: float = 430.0    # 불이 켜져 있을 때. 경비가 요원을 보는 거리와 같다
 const SIDE: float = 0.80             # 위아래로 돌릴 수 있는 각(라디안)
 const SIDE_LAMP: float = 1.05        # 등은 머리 위에 있으므로 더 높이 든다
-const CLOSE: float = 80.0            # 이 안에서 모르는 경비를 쏘면 소리도 불빛도 없다
+const CLOSE: float = 150.0           # 이 안에서 모르는 경비를 쏘면 소리도 불빛도 없다. 80 이었는데 너무 짧아서 어렵다는 말을 들었다(2026-12-27)
+const CLOSE_LIT: float = 80.0        # 빛을 사이에 두었거나 다음 한 발이 여럿에게 나뉘는 때에는 여기까지다. 빛을 가로지르는 총알은 눈에 띄므로, 대시로 뚫고 나가서 쏜다(NightShafts)
 
 # 문
 const DOOR_NEAR: float = 78.0        # 문의 가운데에서 이만큼 안에 서 있으면 VEIL 이 문을 연다

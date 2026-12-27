@@ -12,7 +12,7 @@ extends RefCounted
 # 묻는 것: 어느 문부터 막을까(docs/design/act345_spine.md 3절). 경비는 양쪽 벽의 문으로 들어오고, 문마다 접속함 하나가 그 문과 그 위의 랙을 함께 지킨다.
 # 끊은 쪽은 VEIL 이 맡으므로, 요원은 남은 쪽과 가운데와 위층을 맡는다. 요원은 두 문의 한가운데에서 시작한다.
 #   왼쪽   바닥의 전기와 포탑. 접속함은 랙과 같은 높이에 있어서 랙 위에서 쏜다. 왼쪽 문 앞에는 랙과 디딤판이 있어 추가 오르내릴 자리가 없다.
-#   오른쪽 화물 추와 포탑. 옛 VEIL 의 추는 제 경비를 지나보내므로, 끊지 않은 문으로는 모두 걸어 들어온다.
+#   오른쪽 화물 추와 포탑. 옛 VEIL 의 추는 요원만 노리므로, 끊지 않은 문으로는 모두 걸어 들어온다.
 #          추가 떨어져 서 있는 자리에서 적이 나오면 바닥에 박힌다. 오른쪽 문의 적은 추(1762)의 오른쪽 끝보다 바깥(1836 부터)에서 나온다.
 # 포탑은 제 축보다 위를 겨누지 못한다. 위층과 드론은 끝까지 요원의 몫이다.
 static func _datacenter() -> Dictionary:
@@ -29,7 +29,7 @@ static func _datacenter() -> Dictionary:
 		"boxes": [
 			{"what": "spark", "box": Vector2(28, 537), "zones": [{"x": 330.0, "w": 180.0, "y": 820.0}],
 				"with": [{"what": "gun", "at": Vector2(28, 372), "stand": 820.0, "look": 0.35, "pace": 1.25}]},
-			{"what": "weight", "box": Vector2(1892, 537), "weights": [1762], "lets": true, "roof": -60.0,
+			{"what": "weight", "box": Vector2(1892, 537), "weights": [1762], "roof": -60.0,
 				"with": [{"what": "gun", "at": Vector2(1892, 372), "stand": 820.0, "look": PI - 0.35, "pace": 1.25}]},
 		],
 		"held": [{"what": "spark", "at": Vector2(900, 820), "wake": 560.0}],      # 막 2의 끝에서 맡긴 전기. 문이 아니라 한가운데를 지킨다
@@ -275,7 +275,7 @@ static func _server_stacks() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 340.0, "about": "sniper", "who": "veil", "text": "저격수는 아래에서 쏘면 잘 안 맞습니다. 위쪽 발판으로 올라가 같은 높이에서 쏘십시오.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
+			{"x": 340.0, "about": "sniper", "who": "veil", "text": "저격수는 밑에서 쏘면 안 맞습니다. 같은 높이로 올라가십시오.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
 		],
 	}
 
@@ -498,9 +498,9 @@ static func _control_main() -> Dictionary:
 		# 줄을 타고 내려온 방패병은 김에 떠올라 방패를 놓치고, 정신을 차려 나오다가 다시 뜨거나 추에 깔린다.
 		# 가운데 무리(2280, 2440, 2650)는 요원의 몫이다. 누가 방패를 숨겼는지 가려내는 동안 장치가 끼어들지 않는다.
 		"boxes": [
-			{"what": "steam", "box": Vector2(1706, 427), "vents": [1915, 2205], "with": [{"what": "weight", "weights": [1815], "lets": true}],
+			{"what": "steam", "box": Vector2(1706, 427), "vents": [1915, 2205], "with": [{"what": "weight", "weights": [1815]}],
 				"crowd": [["shield", Vector2(2240, 600), {"face": -1}, 1.4]]},
-			{"what": "steam", "box": Vector2(3208, 427), "vents": [3425], "with": [{"what": "weight", "weights": [3320, 3790], "lets": true}],
+			{"what": "steam", "box": Vector2(3208, 427), "vents": [3425], "with": [{"what": "weight", "weights": [3320, 3790]}],
 				"crowd": [["shield", Vector2(3900, 600), {"face": -1}, 1.6], ["patrol", Vector2(3960, 600), {"face": -1}, 2.2]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2400, 290), "wake": 2000.0}],      # 막 1의 끝에서 맡긴 포탑
@@ -565,7 +565,7 @@ static func _control_main() -> Dictionary:
 		"spikes": [],
 		# 불이 꺼진 앞방에서는 딴청을 부리는 경비가 없어졌다. 이 길에서 처음 만나는 데가 여기(900)이므로 앞방에 있던 말을 옮겨 왔다.
 		"route_lines": [
-			{"x": 340.0, "about": "fake", "who": "veil", "text": "붉게 지직거리는 경비가 보이면 조심하십시오. 겉과 속이 다릅니다.", "dur": 3.4, "topic": "fake"},
+			{"x": 340.0, "about": "fake", "who": "veil", "text": "붉게 지직거리는 경비는 조심하십시오. 겉모습하고 다른 적일 수 있습니다.", "dur": 3.4, "topic": "fake"},
 		],
 	}
 
@@ -584,7 +584,7 @@ static func _control_checkgate() -> Dictionary:
 		# 맨 뒤의 구멍(2010)은 노란 선에 걸쳐 있다. 앞에서 끊어 두면 문 앞의 경비가 달려 나오다가 떠오르고, 두고 오면 저격수의 조준선 속에서 요원이 그 위를 지난다.
 		# 거기에 추를 달면 끊은 판에서 쇠줄이 끊어진 추가 길을 막고 누워, 요원의 총알을 가리고 저격수만 살려 두었다.
 		"boxes": [
-			{"what": "steam", "box": Vector2(850, 427), "vents": [1060, 1250, 2010], "with": [{"what": "weight", "weights": [945], "lets": true}],
+			{"what": "steam", "box": Vector2(850, 427), "vents": [1060, 1250, 2010], "with": [{"what": "weight", "weights": [945]}],
 				"crowd": [["patrol", Vector2(1290, 600), {"face": -1}, 1.3], ["patrol", Vector2(1290, 600), {"face": -1}, 2.5]]},
 		],
 		"held": [{"what": "spark", "at": Vector2(1880, 600), "wake": 1500.0}],      # 막 2의 끝에서 맡긴 전기
@@ -627,6 +627,6 @@ static func _control_checkgate() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 1250.0, "about": "line", "who": "veil", "text": "게이트 앞에 노란 선이 있습니다. 그 안에 있는 경비만 정리하면 문이 열립니다.", "dur": 3.6, "hint": 5.0},
+			{"x": 1250.0, "about": "line", "who": "veil", "text": "노란 선 안에 있는 경비만 잡으면 문이 열립니다.", "dur": 3.6, "hint": 5.0},
 		],
 	}

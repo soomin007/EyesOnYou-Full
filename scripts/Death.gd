@@ -34,11 +34,10 @@ func _ready() -> void:
 		veil.color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.38)
 		veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(veil)
-	full_text = Loc.t(VeilDialogue.get_death_briefing(GameState.death_count, GameState.followed_veil_last_choice))
-	# 첫 사망에만 다회차 hint, 너무 적극적이지 않게, VEIL 톤으로 슬쩍.
-	if GameState.death_count == 1:
-		# 어투 밴드 스윕(2026-08-21): 첫 사망 = 사실상 cold 밴드, 중립 보고체.
-		full_text += "\n" + Loc.t("꼭 이렇게 끝나라는 법은 없습니다. 이번에는 다르게 해 보셔도 됩니다.")
+	full_text = VeilDialogue.death_tip("코어" if GameState.core_lost else GameState.hurt_by)
+	if full_text == "":
+		full_text = VeilDialogue.get_death_briefing(GameState.death_count, GameState.followed_veil_last_choice)
+	full_text = Loc.t(full_text)
 	# 재개 지점 고지(2026-08-23 통일), 사망 = 그 막 첫 스테이지부터. 어디서 다시 서는지는
 	# 반드시 화면에 명시. register_death가 이미 후퇴를 마친 뒤라
 	# current_stage = 재개 지점이다. 보스전은 도달한 단계부터(final_boss_rework §9.4, 2026-09-04).

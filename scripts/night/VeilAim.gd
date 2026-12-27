@@ -9,6 +9,7 @@ extends Node2D
 # 거짓이 섞인 것을 안 뒤로는 거짓을 겨누지 않는다("known", NightStolen). 그때부터는 요원이 알아보고 쏜다.
 
 const TINT: Color = Color(0.50, 0.90, 1.0)
+const WORD: int = 17                 # "조용히"의 크기. 화면이 1.0배일 때의 값이다
 const BACK: Color = Color(0.01, 0.04, 0.07)
 const BODY: Vector2 = Vector2(0.0, -27.0)      # 적의 발밑에서 겨누는 자리까지
 const FOE_FIRST: float = 240.0                 # 이미 싸우는 적은 이만큼 멀어도 먼저 겨눈다
@@ -205,6 +206,17 @@ func _draw() -> void:
 		var a: float = TAU * float(i) / float(_left) - PI * 0.5
 		draw_arc(_dot, r, a + gap * 0.5, a + TAU / float(_left) - gap * 0.5, 28, Color(TINT, 0.95 * _show), 1.9 + 0.6 * _near, true)
 	draw_circle(_dot, lerpf(1.7, 4.6, _near), Color(TINT.lerp(Color.WHITE, 0.6 * _near), 0.95 * _show), true, -1.0, true)
+	if _near > 0.0:
+		_draw_quiet(_near * _show)
+
+# 지금 쏘면 아무도 듣지 못한다는 표시. 몸이 그 거리에 들어선 동안에만 표적의 머리 위에 뜬다.
+func _draw_quiet(k: float) -> void:
+	var f: Font = UiKit.font(1)
+	var word: String = Loc.t("조용히")
+	var wide: float = f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD).x
+	var at := Vector2(_dot.x - wide * 0.5, _dot.y - 40.0 - 6.0 * k)
+	draw_string_outline(f, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD, 6, Color(BACK, 0.85 * k))
+	draw_string(f, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, WORD, Color(TINT.lerp(Color.WHITE, 0.55), k))
 
 func _line(from: Vector2, to: Vector2, shown: float) -> void:
 	var way: Vector2 = (to - from).normalized()

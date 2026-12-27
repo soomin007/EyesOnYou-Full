@@ -9,9 +9,7 @@ func _init() -> void:
 
 	v.add_child(_make_display_section())
 
-	# 숨은 스킨 토글 · 해금한 사람에게만 보인다(비해금자에겐 스포일러라 숨김).
-	# 황금 3처치/코나미로 해금되면 캐릭터가 시작부터 시안 틴트라 "왜 파랗지?" 혼란이
-	# 있었음(사용자 2026-08-12) · 해금은 유지한 채 입을지만 고른다.
+	# 하늘색 장비를 연 사람에게만 보인다. 모르는 사람에게는 있다는 것을 알리지 않는다.
 	if GameState.alt_skin_unlocked:
 		var skin_section := SettingsWidgets.column(UiKit.S1)
 		v.add_child(skin_section)

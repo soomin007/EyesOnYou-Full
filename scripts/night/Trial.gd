@@ -10,7 +10,7 @@ static var live: Trial = null
 static var best: Dictionary = {}     # 방 → 이번에 게임을 켠 뒤로 가장 빨리 끝낸 시간
 static var to: String = ""           # 지금 해 보는 방. 비어 있으면 주소에 적힌 방이다
 
-var _seen_before: Array = []         # 시험판에 들어오기 전의 도감. 나갈 때 되돌린다
+var _seen_before: Array = []         # 시험판에 들어오기 전에 본 적들. 나갈 때 되돌린다
 var _blocked_before: bool = false
 var _card: Control = null
 var _filled: Callable = Callable()   # 지금 카드를 다시 짜는 함수. 창 크기가 바뀌면 부른다
@@ -266,7 +266,7 @@ static func _span(secs: float) -> String:
 	var whole: int = int(secs)
 	return "%d초" % whole if whole < 60 else "%d분 %d초" % [whole / 60, whole % 60]
 
-# 시험판에서 나간다. 도감과 저장을 들어오기 전으로 되돌린다.
+# 시험판에서 나간다. 본 적의 목록과 저장을 들어오기 전으로 되돌린다.
 func leave() -> void:
 	NightSound.close()
 	_close()

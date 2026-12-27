@@ -117,9 +117,9 @@ static func _escape_extract() -> Dictionary:
 		# 반출 = 드라이브가 위치를 흘려 경비가 미리 아는 길. 초입에 이유를 말하고,
 		# 중반 라이벌 비트(드라이브 = 그의 탈출 티켓 캐논), 게이트 앞 마무리.
 		"route_lines": [
-			{"x": 320.0,  "who": "veil",  "text": "경비가 드라이브 신호로 우리 위치를 보고 있습니다. 숨어도 소용없으니 먼저 쏘십시오.", "dur": 4.2},
+			{"x": 320.0,  "who": "veil",  "text": "드라이브 때문에 우리 위치가 다 보입니다. 숨지 말고 먼저 쏘십시오.", "dur": 4.2},
 			{"x": 2150.0, "who": "rival", "text": "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "dur": 3.4},
-			{"x": 3150.0, "who": "veil",  "text": "마지막 셔터가 보입니다. 멈추지 말고 나가십시오.", "dur": 3.0},
+			{"x": 3150.0, "who": "veil",  "text": "마지막 셔터입니다. 뛰십시오.", "dur": 3.0},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2400, 580.0)]},
 		"spikes": [],
@@ -176,7 +176,7 @@ static func _escape_destroy_shaft() -> Dictionary:
 		"enemies": {"patrol": [], "sniper": [], "drone": [], "bomber": [], "shield": []},
 		"route_lines": [
 			{"y": 1650.0, "who": "rival", "text": "저는 원래 냄새를 못 맡습니다. 그런데 타는 냄새가 나네요.", "dur": 3.2, "glitch": true},
-			{"y": 900.0,  "who": "veil",  "text": "반쯤 올라왔습니다. 이 페이스면 됩니다.", "dur": 3.0},
+			{"y": 900.0,  "who": "veil",  "text": "반쯤 왔습니다. 쉬는 건 나가서 하시죠.", "dur": 3.0},
 		],
 		"rewards": {
 			"xp_orbs":    [Vector2(540, 1150.0), Vector2(580, 1150.0)],
@@ -242,7 +242,7 @@ static func _escape_destroy_surface() -> Dictionary:
 		},
 		"route_lines": [
 			{"x": 260.0,  "who": "veil", "text": "나왔습니다. 저 하늘은 진짜입니다. 이번에는 확인했습니다.", "text_warm": "나왔네요. 저 하늘은 진짜예요. 두 번 확인했거든요.", "dur": 3.4},
-			{"x": 1750.0, "calm": true, "who": "veil", "text": "우리를 따라오던 신호가 끊겼습니다. 시설 쪽도 전부 조용합니다. 이제 뒤는 안 보셔도 됩니다.", "text_warm": "우리를 따라오던 신호, 끊겼어요. 시설도 조용하고요. 이제 뒤는 안 봐도 돼요.", "dur": 3.2},
+			{"x": 1750.0, "calm": true, "who": "veil", "text": "따라오던 신호가 끊겼습니다. 이제 뒤는 안 보셔도 됩니다.", "text_warm": "따라오던 신호, 끊겼네요. 이제 뒤는 안 봐도 돼요.", "dur": 3.2},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
@@ -310,7 +310,6 @@ static func _escape_conceal() -> Dictionary:
 			],
 		},
 		"route_lines": [
-			# EN: "Were you planning to slip out quietly? I'm the one who called the search party."
 			{"x": 2040.0, "who": "rival", "text": "조용히 빠져나갈 생각이셨습니까. 수색대는 제가 불렀습니다.", "dur": 3.4},
 			{"x": 2640.0, "who": "rival", "text": "어디로 가시는 겁니까, 요원. 그건 제 것이기도 합니다.", "dur": 3.4},
 		],

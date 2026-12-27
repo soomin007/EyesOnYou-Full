@@ -239,7 +239,7 @@ func advance(delta: float) -> void:
 		_lit.follow(global_position + Vector2(0.0, middle), delta)
 	flush()
 
-# 지도와 도감의 카드에 앉힌다. 거기에는 방이 없으므로 구운 몸은 앞쪽의 부드러운 빛을 받는다. 작은 그림에서도 종류가 읽혀야 한다.
+# 지도의 카드에 앉힌다. 거기에는 방이 없으므로 구운 몸은 앞쪽의 부드러운 빛을 받는다. 작은 그림에서도 종류가 읽혀야 한다.
 func sit_for_card() -> void:
 	if _lit != null:
 		_lit.card()
@@ -360,7 +360,7 @@ func unscale() -> Vector2:
 func _near_view() -> bool:
 	if not is_inside_tree():
 		return false
-	# 도감 카드처럼 따로 뜬 화면 층(CanvasLayer)에 놓인 그림도 화면 위의 자리로 잰다.
+	# 지도의 카드처럼 따로 뜬 화면 층(CanvasLayer)에 놓인 그림도 화면 위의 자리로 잰다.
 	var at: Vector2 = get_global_transform_with_canvas().origin
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	return at.x > -160.0 and at.x < size.x + 160.0 and at.y > -160.0 and at.y < size.y + 220.0
@@ -521,6 +521,14 @@ func _on_killed(_at: Vector2) -> void:
 	_fell_forward = away * side > 0.0
 	_basis = Transform2D(keep.x, keep.y, Vector2.ZERO)
 	_feel_fire.call_deferred()         # 불덩이는 이 신호를 함께 받는 무대가 그린다. 다 그려진 뒤에 묻는다
+
+const HURL := Vector2(300.0, 400.0)     # 곁에서 터진 폭발에 날아가는 속도. 멀리 있던 몸일수록 덜 난다
+
+# 곁에서 터진 폭발에 몸이 날아간다. 쓰러진 바로 그 틱에 부른다. near 는 터진 자리에 가까운 정도(0~1), looked 는 보고 있던 쪽이다.
+func hurl(from: Vector2, near: float, looked: float) -> void:
+	var way: float = 1.0 if global_position.x >= from.x else -1.0
+	_fall_v = Vector2(way * HURL.x, -HURL.y) * lerpf(0.72, 1.0, clampf(near, 0.0, 1.0))
+	_fell_forward = way * looked > 0.0
 
 const LIE_TIME: float = 1.5
 const WISPS: Array[float] = [0.30, 0.42, 0.56, 0.70, 0.86, 1.02]      # 쓰러지기 시작한 뒤 연기가 피어오르는 때

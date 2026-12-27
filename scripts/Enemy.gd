@@ -1,7 +1,7 @@
 class_name Enemy
 extends CharacterBody2D
 
-# 모든 적의 공통 몸체. 체력과 피해와 사망, 낙하와 발판 끝, 요원 찾기와 시야, 접촉 피해, 도감 첫 조우,
+# 모든 적의 공통 몸체. 체력과 피해와 사망, 낙하와 발판 끝, 요원 찾기와 시야, 접촉 피해, 처음 마주쳤을 때의 말,
 # 그리고 어느 종류에나 얹히는 엘리트와 황금과 위장을 맡는다.
 # 요원을 언제 알아채고 언제 놓치는지는 scripts/enemy/EnemySenses.gd(senses)가 정한다.
 # 종류마다 다른 행동과 수치와 그림은 scripts/enemy/ 의 행동 객체(behavior)가 맡는다.
@@ -35,6 +35,8 @@ var shiny: bool = false
 # 켜진 채 죽으면 XP·점수가 나오지 않는다: 해저드에 밀어 넣는 전술의 대가는 "그 적의 보상 포기"
 # (경보 진압 경비 무보상과 동형 · 2026-08-19 사용자 "열차가 다 치우고 경험치 방울만 남는다").
 var env_killed: bool = false
+# 총에 맞아 심지가 타는 자폭병(BomberBehavior). 이미 끝난 몸이라 총알이 지나가고, 아무도 겨누지 않는다.
+var lit: bool = false
 
 # 농성(웨이브) 맵 사냥 모드 · Stage가 waves_hunt 맵의 지상 적(patrol/bomber/shield/grenadier)에 켠다.
 # 감지 범위 밖에서도 플레이어 쪽으로 전진하고, 진행 방향 벽(부서지는 엄폐 등)은 반전 대신
@@ -47,6 +49,8 @@ var hunt: bool = false
 # 피한다는 개연 · 08-19 "벽감 스폰"의 동적 완성. 순찰의 ROAMING/FIRING만 따르고, 이미 시작한
 # 돌진(TELEGRAPH/CHARGING)은 못 멈춘다 · "끌어내면 열차가 대신 치운다" 유인 전술의 손잡이.
 var shelter_x: float = INF
+var wary: float = 0.0                # 이어받은 장치 앞에서 기다린 시간(Peril). 음수이면 뛰어들기로 마음먹었다
+var balked: int = 0                  # 이번 틱에 장치 앞에서 걸음을 멈췄으면 가려던 쪽
 
 # 눈과 귀를 맵 데이터에서 정하는 값(docs/design/fun_pass.md 3.5). StageWaves 가 같은 이름으로 넣는다.
 @export var face: int = 0         # 처음 보는 쪽. -1 왼쪽, 1 오른쪽, 0이면 요원이 있는 쪽
@@ -85,7 +89,7 @@ const RUSH_ROOM: float = 80.0
 # 두 발판 사이의 이만한 틈은 끊긴 바닥으로 치지 않는다(cliff_ahead). 몸의 너비가 28~44px 이라 걸쳐서 지나간다.
 const NARROW_GAP: float = 12.0
 
-# 도감 · 화면 안에 들어와야 트리거되도록 거리/높이 제한
+# 이만큼 가까이 오면 마주친 것으로 본다. 화면에 다 들어온 거리다
 const ENCOUNTER_X_LIMIT: float = 480.0
 const ENCOUNTER_Y_LIMIT: float = 280.0
 
@@ -265,8 +269,11 @@ func _physics_process(delta: float) -> void:
 	if reels and senses.dazed <= 0.0:
 		reels = false
 		glared = false
-	if reels:
+	var out: int = 0 if reels or lit or behavior.flies or not is_on_floor() or behavior.turn() == EnemyBehavior.Turn.RUSH else Peril.way_out(self)
+	if reels and not lit:
 		behavior.reel(delta)
+	elif out != 0:
+		behavior.step_aside(delta, out)
 	else:
 		behavior.tick(delta)
 	_check_touch_player()
@@ -274,6 +281,8 @@ func _physics_process(delta: float) -> void:
 # 센 불빛이 얼굴에 닿는다(CutLight). 비추는 쪽이 매 틱 부르고, 빛이 떠난 뒤에도 secs 동안은 앞을 보지 못한다.
 # from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다. 눈을 가린 적에게는 부딪쳐도 다치지 않는다.
 func dazzle(secs: float, from_x: float) -> void:
+	if lit:
+		return
 	glared = true
 	reels = true
 	senses.dazed = maxf(senses.dazed, secs)
@@ -287,7 +296,7 @@ func _check_touch_player() -> void:
 		return
 	if player.has_method("take_hit"):
 		# 달려들어 들이받은 것만 공격으로 친다. 서 있는 적의 몸을 대시로 지나가는 것은 아슬아슬하게 피한 것이 아니다.
-		player.take_hit(behavior.touch_damage, behavior.turn() == EnemyBehavior.Turn.RUSH, str(BestiaryData.get_data(behavior.id).get("name", "")))
+		player.take_hit(behavior.touch_damage, behavior.turn() == EnemyBehavior.Turn.RUSH, BestiaryData.title(behavior.id))
 		touch_cd = behavior.touch_cooldown
 
 # ─── 피해와 사망 ────────────────────────────────────────────
@@ -295,7 +304,7 @@ func _check_touch_player() -> void:
 # 반환: true = 방패류에 막힘 · 탄이 여기서 소멸해야 한다(관통 포함). "정면은 막혔는데 관통탄이
 # 뒤의 적을 죽이는" 모순 차단(2026-08-21 사용자 지적). 폭발/스킬 호출자는 반환값 무시해도 된다.
 func take_damage(amount: int, from_dir: int = 0) -> bool:
-	if dead:
+	if dead or lit:
 		return false
 	if behavior.blocks_hit(from_dir):
 		senses.hurt(from_dir)
@@ -312,11 +321,16 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	Fx.hit_sparks(get_parent(), global_position + (Vector2.ZERO if behavior.flies else Vector2(0.0, -24.0)), from_dir)
 	flash_visual(HIT_FLASH, HIT_FLASH_TIME)
 	if hp <= 0:
-		die()
+		if not behavior.lingers(amount):
+			die()
 	else:
 		SfxPlayer.play_at("enemy_hurt", global_position)
 		senses.hurt(from_dir)
 	return false
+
+# 이미 끝난 몸인가. 쓰러졌거나 심지가 타는 중이다. 장치는 이런 몸을 띄우거나 묶지 않는다.
+func spent() -> bool:
+	return dead or lit
 
 func die() -> void:
 	dead = true
@@ -329,14 +343,13 @@ func die() -> void:
 	killed.emit(global_position)
 	queue_free()
 
-# ─── 도감 첫 조우 ───────────────────────────────────────────
+# ─── 처음 마주친 적 ─────────────────────────────────────────
 
+# 처음 보는 종류가 가까이 오면 VEIL 이 한마디로 알려 준다. 한 번 들은 말은 다음 판에서도 되풀이하지 않는다.
+# 전에는 종류마다 게임을 멈추고 카드를 읽게 했는데, 읽은 카드를 다시 볼 곳도 없고 글도 설명서 같다는 말을 듣고 걷었다(2026-12-27).
+# 위장한 적은 정체가 드러난 다음에 알린다. 황금색과 정예를 먼저 말하고, 이미 들었으면 그 적의 종류를 말한다.
 func _check_first_encounter() -> void:
-	if _disguised:
-		return   # 위장 중엔 도감 스포일 방지 · 리빌 후 참 종류로 등록
-	if encountered or harmless:
-		return
-	if BestiaryOverlay.is_active():
+	if encountered or harmless or _disguised:
 		return
 	var p := find_player()
 	if p == null or not is_within(p, ENCOUNTER_X_LIMIT, ENCOUNTER_Y_LIMIT):
@@ -345,27 +358,19 @@ func _check_first_encounter() -> void:
 	if stage_node == null:
 		return
 	encountered = true
-	# 처음 마주친 것을 VEIL 이 한마디로 알려 준다(2026-08-11 사용자 제안). 한 번 들은 말은 다음 판에서 되풀이하지 않는다(2026-12-26).
-	# 황금과 엘리트는 어느 신뢰 단계에서나 같은 보고다(사용자 지시 2026-08-11). 드론일 수도 있으므로 경비라고 부르지
-	# 않고, 엘리트의 말은 라이벌이 따로 부리는 군대라는 복선이다. 유탄병은 드론의 첫 줄처럼 신뢰 단계마다 다르다.
+	GameState.mark_enemy_seen(behavior.id)
 	if shiny:
-		stage_node.call("_tell", "저 황금색은 제 목록에 없는 기종입니다. 드문 만큼, 잡으면 경험치도 많이 나올 겁니다.", 4.0, self, {"first": true, "topic": "shiny"})
-	elif elite:
-		stage_node.call("_tell", "저 계급장은 이 시설 것이 아닙니다. 다른 데서 명령을 받는 적입니다. 조심하십시오.", 4.2, self, {"first": true, "topic": "elite"})
-	elif behavior.id == "grenadier" and not GameState.playground_active:
-		stage_node.call("_tell", VeilDialogue.get_grenadier_intro(), 4.4, self, {"first": true, "topic": "grenadier"})
-	if GameState.mark_enemy_seen(behavior.id):
-		# 정찰병은 보이는 대로 쏘면 되는 적이라 게임을 멈추지 않는다. "바로 시작"을 고른 사람은 첫 방에 들어서고 4초도 안 되어
-		# 읽을 카드를 만나고 있었다(2026-12-24). 대신 VEIL 이 방금 그은 윤곽을 두고 한마디 한다. 윤곽을 긋지 못하는 곳에서는 카드를 띄운다.
-		if behavior.id == "patrol" and not GameState.veil_degraded and not GameState.current_route_challenge:
-			if not shiny and not elite:
-				stage_node.call("_tell", VeilDialogue.FIRST_PATROL, 5.0, self, {"first": true})
-			return
-		# 기반 타입 카드 우선 · 같은 조우에서 elite 카드까지 겹치면 과함(다음 조우로 미룸).
-		BestiaryOverlay.show_card(stage_node, behavior.id)
+		GameState.shiny_met = true
+	if GameState.playground_active:
 		return
-	if elite and GameState.mark_enemy_seen("elite"):
-		BestiaryOverlay.show_card(stage_node, "elite")
+	for kind: String in ["shiny" if shiny else "", "elite" if elite else "", behavior.id]:
+		var words: Array = VeilDialogue.FIRST_SIGHT.get(kind, [])
+		if words.is_empty() or GameState.knows(kind):
+			continue
+		if kind == "patrol" and (GameState.veil_degraded or GameState.current_route_challenge):
+			continue                    # 적의 몸을 따라 그은 선을 두고 하는 말인데, 여기서는 선을 긋지 못한다
+		stage_node.call("_tell", str(words[0]), float(words[1]), self, {"first": true, "topic": kind})
+		return
 
 # ─── 위장과 지직거림 ────────────────────────────────────────
 
@@ -472,6 +477,7 @@ func apply_gravity(delta: float) -> void:
 
 # 걷는 종류가 틱마다 끝에 부른다. 계단이 있는 방에서는 계단을 딛고, 없는 방에서는 move_and_slide 와 똑같다.
 func walk() -> void:
+	heed()
 	if Flight.live.is_empty():
 		move_and_slide()
 		return
@@ -480,6 +486,11 @@ func walk() -> void:
 	stairs.before(self)
 	move_and_slide()
 	stairs.after(self)
+
+# 발을 내딛기 전에 앞의 장치를 본다(Peril). 걷는 종류가 움직이기 바로 앞에서 부른다. 이미 달려들고 있으면 멈추지 못한다.
+func heed() -> void:
+	if is_on_floor() and behavior.turn() != EnemyBehavior.Turn.RUSH:
+		velocity.x = Peril.hold(self, velocity.x, get_physics_process_delta_time())
 
 func has_ground_ahead(check_dir: int, lookahead: float = EDGE_LOOKAHEAD_X) -> bool:
 	# 발 앞 lookahead 위치에서 아래 EDGE_LOOKAHEAD_Y 안에 ground/platform이 있는가.
@@ -496,6 +507,8 @@ func cliff_ahead(lookahead: float = EDGE_LOOKAHEAD_X) -> bool:
 # 보고 있는 쪽으로 gap 만큼 떨어진 요원에게 달려들 수 있는가. 사이의 바닥이 끊겼으면 닿지도 못하고 턱에서 멈춘다.
 func can_rush(gap: float) -> bool:
 	var reach: float = maxf(gap, RUSH_ROOM)
+	if Peril.bars(self, dir, reach):
+		return false
 	var at: float = EDGE_LOOKAHEAD_X
 	while at < reach:
 		if cliff_ahead(at):

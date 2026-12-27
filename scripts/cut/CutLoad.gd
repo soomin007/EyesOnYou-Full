@@ -4,7 +4,8 @@ extends AnimatableBody2D
 # 천장의 레일에 쇠줄로 매달린 화물 추 하나. 누가 쥐고 있는지(who)에 따라 움직임이 다르다. 접속함이 있는 추(CutWeight)와 혼자 선 추가 같은 몸을 쓴다.
 #
 #   NONE  등이 꺼진 채 멎어 있다. 몸은 그대로 단단해서 딛고 있던 요원이 떨어지거나 끼지 않는다.
-#   OLD   높이 매달려 있다가, 요원이나 경비가 밑으로 들어오면 덜컹거린 다음 떨어진다. 바닥에 잠깐 있다가 도로 올라간다.
+#   OLD   높이 매달려 있다가, 요원이 밑으로 들어오면 덜컹거린 다음 떨어진다. 바닥에 잠깐 있다가 도로 올라간다. 경비를 보고는 떨어지지 않고,
+#         경비는 덜컹거리는 추의 밑에서 비켜선다(Peril).
 #   OURS  낮게 매달려 있다가 밑을 지나는 적 위로 떨어진다. 요원이 딛고 서면 위로 올려 주고, 요원이 밑에 있거나 타고 있으면 떨어지지 않는다.
 #
 # 요원이 끊기로 한 추(burnt)는 접속함을 쏘면 합선으로 쇠줄이 끊어진다. 한 번 떨어져 밑에 있던 적을 깔고, 그 자리에 디딤돌로 남는다.
@@ -28,6 +29,8 @@ const WAVE: float = 96.0                 # 이어받는 순간에는 여기까�
 const WARN: float = 0.6
 const DROP: float = 0.2                  # 높은 데서 바닥까지 떨어지는 시간. 낮은 데서는 그만큼 짧다
 const STAY: float = 0.8
+const AGAIN: float = 1.8                 # 우리 VEIL 이 감아올린 다음 다시 떨어뜨리기까지. 그사이에 다른 적은 지나간다
+const CLEAR: float = 22.0                # 경비가 추의 옆면에서 이만큼 떨어져 선다. 몸의 반 너비다
 const REEL_V: float = 420.0              # 감아올리는 빠르기
 const RIDE_V: float = 230.0
 const PULL: float = 1500.0
@@ -52,7 +55,7 @@ var ground: float = 600.0                # 레일의 높이를 재는 바닥
 var high: float = HIGH                   # 높이 매달려 있을 때 밑면의 높이. 그 밑에서 높이 뛰는 방에서는 더 올려 둔다
 var lift: float = 0.0                    # 요원을 태우고 올라가 멈추는 윗면의 y
 var early: bool = false                  # 앞질러 떨어지는 추인가
-var lets: bool = false                   # 옛 VEIL 이 제 경비는 지나보내고 요원에게만 떨어뜨린다. 경비가 이 밑의 문으로 들어오는 방에서 쓴다
+var _rest: float = 0.0                   # 다시 떨어뜨릴 수 있을 때까지
 var burnt: bool = false                  # 합선으로 쇠줄이 끊어졌다
 var span := Vector2.ZERO                 # 이어받은 다음 레일을 따라 구르는 범위. 비어 있으면 제자리에 있다
 var lead: float = 0.0                    # 요원의 앞에서 이만큼 떨어진 자리를 지킨다
@@ -194,6 +197,9 @@ func step(delta: float) -> void:
 	_t += delta
 	var p: Player = _agent()
 	_rode = 0.0 if _aboard(p) else _rode + delta
+	_rest = maxf(0.0, _rest - delta)
+	if who == Who.OLD and st != S.HANG and not burnt:
+		Peril.mark(self, position.x - BODY.x * 0.5 - CLEAR, position.x + BODY.x * 0.5 + CLEAR, ground)
 	match st:
 		S.HANG:
 			_hang(p, delta)
@@ -207,6 +213,7 @@ func step(delta: float) -> void:
 			_push_off(delta)
 			if _t >= STAY and who != Who.NONE and not _loaded():
 				st = S.HANG
+				_rest = AGAIN
 				if _near():
 					SfxPlayer.play_at("weight_hoist", global_position, -4.0)
 	var lit: bool = who != Who.NONE or (burnt and st in [S.SHAKE, S.FALL])
@@ -239,10 +246,10 @@ func _hang(p: Player, delta: float) -> void:
 	if stage.quiet() or who == Who.NONE or (who == Who.OLD and position.y > to + 24.0):
 		return
 	if who == Who.OLD:
-		if _seen(p) or not lets and stage.foes().any(func(e: Enemy) -> bool: return _fits(e) and not e.behavior.flies and _under(e, TRIP, ground, WARN + DROP)):
+		if _seen(p):
 			_shake()
 		return
-	if ridden() or _spares(p):
+	if ridden() or _spares(p) or _rest > 0.0:
 		return
 	_land = floor_at(position.x)
 	if not is_finite(_land) or bottom() > _land - 60.0:
@@ -251,6 +258,8 @@ func _hang(p: Player, delta: float) -> void:
 		if _fits(e) and not e.reels and _under(e, REACH, _land, DROP * 0.5) and not (_volatile(e) and p.global_position.distance_to(e.global_position) < _blast_of(e) + 30.0):
 			_fall()
 			return
+	if span == Vector2.ZERO:
+		Peril.mark(self, position.x - REACH - CLEAR, position.x + REACH + CLEAR, _land, true)
 
 # 옛 VEIL 이 요원을 보았는가. 앞질러 떨어지는 추는 달려오는 요원을 멀리서부터 본다.
 # 멈추지 않고 달리는 요원은 추가 떨어질 때 이미 벗어나 있어야 한다. 그래서 벨트를 거슬러 느리게 지나가는 요원에게는 그만큼 늦게 떨어진다. 늘 발뒤꿈치에 떨어진다.
@@ -305,7 +314,7 @@ func _crush(p: Player) -> void:
 	var from: float = minf(_from + BODY.y * 0.5, r.position.y)
 	r = r.merge(Rect2(r.position.x, from, BODY.x, 1.0))
 	for e in stage.foes():
-		if _done.has(e.get_instance_id()) or not _fits(e):
+		if _done.has(e.get_instance_id()) or not _fits(e) or (who == Who.OLD and e.behavior.flies):
 			continue
 		var tall: float = 30.0 if e.behavior.flies else 54.0
 		var low: float = e.global_position.y + (15.0 if e.behavior.flies else 0.0)
@@ -328,35 +337,21 @@ func _solid() -> Rect2:
 func _hit(e: Enemy) -> void:
 	var mine: bool = who == Who.OURS or burnt
 	var at: Vector2 = e.global_position
-	var blast: float = _blast_of(e) if _volatile(e) else 0.0
+	var far: float = _blast_of(e) if _volatile(e) else 0.0
 	var tough: bool = e.elite or e.behavior.id == "shield"
-	CutStage.strike(e, HURT if tough else maxi(e.hp, HURT), 0, mine)
+	CutStage.strike(e, BomberBehavior.SMASH if far > 0.0 else (HURT if tough else maxi(e.hp, HURT)), 0, mine)
 	if not e.dead:
 		aside(e, 18.0, 54.0, Rect2(position.x - BODY.x * 0.5, top(), BODY.x, _land - top()))
 		e.dazzle(SHOOK, e.global_position.x + float(e.dir))
-	elif blast > 0.0:
-		_blow(at, blast)
+	elif who == Who.OLD and _agent().global_position.distance_to(at) <= far:
+		_agent().take_hit(BomberBehavior.BLAST_DAMAGE, false, "자폭병")
 
-# 폭탄병은 깔리면 제 폭탄이 터진다. 그 곁에 있던 적도 함께 쓰러진다. 옛 VEIL 이 떨어뜨린 것이면 요원도 다친다.
+# 자폭병은 깔리면 제 폭탄이 터지고, 그 곁에 있던 적도 함께 쓰러진다(BomberBehavior.go_off). 옛 VEIL 이 떨어뜨린 것이면 요원도 다친다.
 func _volatile(e: Enemy) -> bool:
 	return e.behavior.id == "bomber"
 
 func _blast_of(e: Enemy) -> float:
-	return BomberBehavior.ELITE_BLAST_RADIUS if e.elite else BomberBehavior.BLAST_RADIUS
-
-func _blow(at: Vector2, far: float) -> void:
-	SfxPlayer.play_at("enemy_bomber_explode", at)
-	Fx.explosion(stage.host, at, far)
-	for e in stage.foes():
-		if e.global_position.distance_to(at) <= far and _fits(e) and not _done.has(e.get_instance_id()):
-			_done.append(e.get_instance_id())
-			var chain: bool = _volatile(e)
-			CutStage.strike(e, HURT if e.elite or e.behavior.id == "shield" else maxi(e.hp, HURT), 0, who == Who.OURS)
-			if chain and e.dead:
-				_blow(e.global_position, _blast_of(e))
-	var p: Player = _agent()
-	if who == Who.OLD and p.global_position.distance_to(at) <= far:
-		p.take_hit(BomberBehavior.BLAST_DAMAGE, false, "자폭병")
+	return (e.behavior as BomberBehavior).reach()
 
 # 바닥을 때렸다. 이어받는 순간에는 충격이 옆으로도 번져 곁의 적이 비틀거린다.
 func _thud() -> void:

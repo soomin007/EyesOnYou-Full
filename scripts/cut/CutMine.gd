@@ -526,6 +526,7 @@ class Rock extends Node2D:
 			return
 		_t += delta
 		position = Vector2(spot(), train.roof())
+		Peril.mark(self, position.x - R - 30.0, position.x + R + 30.0, position.y)
 		queue_redraw()
 		if not _down and _t >= WARN_T:
 			_down = true
