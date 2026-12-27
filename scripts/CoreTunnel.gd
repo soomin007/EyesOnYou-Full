@@ -116,9 +116,7 @@ func _build_skip() -> void:
 		b.pressed.connect(_do_skip)
 		_skip = b
 	else:
-		var h: UiHint = UiHint.of("ENTER : 건너뛰기", 1.0, UiKit.NOTE)
-		h.custom_minimum_size.x = h.natural_width()
-		_skip = h
+		_skip = UiHint.two("ENTER : 건너뛰기", "START : 건너뛰기", 1.0, UiKit.NOTE)
 	_skip.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_skip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_skip.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -541,7 +539,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	# 다회차 건너뛰기 · 실런 이탈 차단(_live 조기 return)보다 먼저 본다. 이탈이 아니라
 	# 같은 씬 안에서 처리 선택으로 건너뛰는 것이라 오조작 위험이 없다.
 	# ui_skip 액션을 쓰지 않는다 · ui_skip에 든 Space·패드 A가 점프 키와 겹쳐, 습관성
-	# 점프 입력 한 번에 연출 전체가 날아간다(2026-08-19 검토에서 발견). 라벨과 같은 Enter만.
+	# 점프 입력 한 번에 연출 전체가 날아간다(2026-08-19 검토에서 발견). 라벨과 같은 Enter 와 패드의 START 만.
+	if _skip_allowed and not _skipped and event is InputEventJoypadButton:
+		if event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_START:
+			get_viewport().set_input_as_handled()
+			_do_skip()
+			return
 	if _skip_allowed and not _skipped and event is InputEventKey:
 		var sk := event as InputEventKey
 		if sk.pressed and not sk.echo \

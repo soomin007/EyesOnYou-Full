@@ -3038,11 +3038,13 @@ func _cable_steam_case() -> void:
 	var guard: Enemy = room.put("patrol", Vector2(1050.0, 599.0), {"face": 1, "post": true})
 	var score: int = GameState.score
 	var hurt: bool = false
+	var stood: bool = false
 	var whole: int = guard.hp
-	for i in 230:
+	for i in 400:
 		await _ticks(1)
 		hurt = hurt or not is_instance_valid(guard) or guard.dead or guard.hp < whole
-	_check("옛 VEIL의 증기는 제 경비도 데게 하고, 그것은 요원의 몫이 아니다", hurt and GameState.score == score, "다침 %s, 점수 %d에서 %d" % [hurt, score, GameState.score])
+		stood = stood or not hurt and mid.is_bursting() and absf(guard.global_position.x - mid.global_position.x) < SteamVent.WIDTH * 0.5
+	_check("옛 VEIL의 증기가 뿜기 전에 구멍 위의 경비가 비켜선다", not hurt and not stood, "다침 %s, 뿜을 때 서 있음 %s" % [hurt, stood])
 	if is_instance_valid(guard):
 		guard.queue_free()
 	var three: Array = [room.put("patrol", Vector2(1000.0, 599.0), {"face": -1, "post": true}), room.put("patrol", Vector2(1100.0, 599.0), {"face": -1, "post": true}), room.put("shield", Vector2(1060.0, 599.0), {"face": -1})]
@@ -3394,7 +3396,7 @@ func _cable_spark_case() -> void:
 	var score: int = GameState.score
 	var whole: int = guard.hp
 	await _ticks(420)
-	_check("옛 VEIL의 전기는 제 경비도 다치게 하지만 쓰러뜨리지는 않는다", is_instance_valid(guard) and not guard.dead and guard.hp == 1 and whole > 1 and GameState.score == score)
+	_check("옛 VEIL의 전기가 흐르기 전에 경비가 구역에서 비켜선다", is_instance_valid(guard) and not guard.dead and guard.hp == whole)
 	var stung: Array = []
 	for high: float in [0.0, 60.0]:            # 딛고 섰을 때와 떠 있을 때
 		p.global_position = Vector2(1000.0, 599.0 - high)
@@ -3439,7 +3441,7 @@ func _cable_spark_case() -> void:
 	_check("하늘빛 전기는 밟고 서도 다치지 않고, 적이 없으면 크게 흐르지 않는다", GameState.player_hp == 3 and first.agent == p and first._snap > 2.0, "체력 %d, 딛고 섬 %s, 흐른 지 %.1f초" % [GameState.player_hp, first.agent == p, first._snap])
 	guard = room.put("patrol", Vector2(1100.0, 599.0), {"face": 1, "post": true})
 	await _ticks(20)
-	_check("적이 들어서면 흐른다", not is_instance_valid(guard) or guard.dead)
+	_check("적이 들어서면 흘러서, 총알 하나면 끝날 만큼 다치고 굳는다", is_instance_valid(guard) and not guard.dead and guard.hp == 1 and guard.reels)
 	p.set_physics_process(false)
 	# 맡긴 장치로 세울 때. 방의 전기 구역과 상관없이 혼자 서고, 깨우면 이어받은 구역과 똑같이 움직인다
 	var lone: CutSpark = CutSpark.asleep(room, Vector2(2300.0, 600.0))
@@ -3450,7 +3452,7 @@ func _cable_spark_case() -> void:
 	var still: bool = is_instance_valid(by) and not by.dead and not by.reels
 	lone.wake()
 	await _ticks(10)
-	_check("맡긴 전기는 깨우기 전에는 멎어 있고, 깨우면 밟은 적을 친다", still and (not is_instance_valid(by) or by.dead))
+	_check("맡긴 전기는 깨우기 전에는 멎어 있고, 깨우면 밟은 적을 친다", still and (not is_instance_valid(by) or by.dead or by.hp == 1 and by.reels))
 	await _ticks(150)
 	lone.sleep()
 	await _ticks(3)
@@ -3559,7 +3561,7 @@ func _cable_pair_case() -> void:
 					shield = get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.behavior.id == "shield" and e.global_position.x > 1700.0 and e.global_position.x < 2300.0)
 				elif shield.all(gone):
 					break
-			_check("뒤이어 내려온 방패병은 김과 추에 차례로 맞아 쓰러진다", shield.size() == 1 and shield.all(gone), "방패병 %s" % str(shield.filter(func(e: Variant) -> bool: return not gone.call(e)).map(func(e: Enemy) -> Array: return [e.hp, int(e.global_position.x)])))
+			_check("뒤이어 내려온 방패병은 김에 크게 다쳐 총알 하나만 남긴다", shield.size() == 1 and shield.all(func(e: Variant) -> bool: return gone.call(e) or (e as Enemy).hp <= 1), "방패병 %s" % str(shield.filter(func(e: Variant) -> bool: return not gone.call(e)).map(func(e: Enemy) -> Array: return [e.hp, int(e.global_position.x)])))
 		_check("%s: 다가가기 전에는 가운데의 포탑이 멎어 있다" % what, gun != null and gun.box == null and not gun.ours and gun.st == CutGun.S.LIMP)
 		p.global_position = Vector2(2050.0, 458.0)
 		await _ticks(90)
@@ -3587,12 +3589,10 @@ func _cable_drip_case() -> void:
 	var score: int = GameState.score
 	var hurt: bool = false
 	var whole: int = guard.hp
-	for i in 260:
+	for i in 400:
 		await _ticks(1)
 		hurt = hurt or not is_instance_valid(guard) or guard.dead or guard.hp < whole
-		if not hurt:
-			guard.global_position.x = 900.0      # 제 순찰로로 걸어가지 않게 붙들어 둔다
-	_check("옛 VEIL의 물은 제 경비도 데게 하고, 그것은 요원의 몫이 아니다", hurt and GameState.score == score, "다침 %s, 점수 %d에서 %d" % [hurt, score, GameState.score])
+	_check("옛 VEIL의 물이 떨어지기 전에 관 밑의 경비가 비켜선다", not hurt)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		(e as Enemy).queue_free()
 	var three: Array = [room.put("patrol", Vector2(860.0, 599.0), {"face": 1, "post": true}), room.put("patrol", Vector2(950.0, 599.0), {"face": 1, "post": true}), room.put("shield", Vector2(900.0, 599.0), {"face": 1, "post": true})]
@@ -3615,6 +3615,7 @@ func _cable_drip_case() -> void:
 	await _ticks(260)
 	var mid := g._ends[1] as CondensateDrip
 	p.global_position = Vector2(1500.0, 599.0)
+	_clear_foes()                              # 뒤이어 내려온 적까지 치운다
 	await _ticks(60)
 	_check("적이 없으면 VEIL의 물은 쏟아지지 않는다", mid.front() == -INF)
 	GameState.player_hp = 3
@@ -3673,10 +3674,14 @@ func _cable_weight_case() -> void:
 	await _ticks(140)
 	p.global_position = Vector2(second.position.x + 20.0, 599.0)      # 첫 추의 밑은 벨트라 가만히 있어도 실려 나간다
 	p.set_physics_process(true)
+	var near: Enemy = room.put("patrol", Vector2(second.position.x - 34.0, 599.0), {"face": -1, "post": true})      # 요원에게 등을 보이고 섰다
+	var spry: int = near.hp
 	for i in 80:
 		await _ticks(1)
 		if second.st == CutLoad.S.DOWN:
 			break
+	_check("요원을 노린 추가 덜컹거리면 곁의 경비는 비켜선다", is_instance_valid(near) and not near.dead and near.hp == spry)
+	_clear_foes()
 	var out: float = absf(p.global_position.x - second.position.x)
 	_check("추 밑에 멈춰 서 있으면 한 칸을 잃고 옆으로 밀려난다", GameState.player_hp == 2 and out >= CutLoad.BODY.x * 0.5 + 13.0 and p.global_position.y < 602.0, "체력 %d, 떨어진 거리 %d, y %d" % [GameState.player_hp, int(out), int(p.global_position.y)])
 	p.set_physics_process(false)
@@ -3685,7 +3690,7 @@ func _cable_weight_case() -> void:
 	var guard: Enemy = room.put("patrol", Vector2(1610.0, 599.0), {"face": 1, "post": true})
 	var score: int = GameState.score
 	await _ticks(70)
-	_check("옛 VEIL의 추는 제 경비도 깔고, 그것은 요원의 몫이 아니다", (not is_instance_valid(guard) or guard.dead) and GameState.score == score, "점수 %d에서 %d" % [score, GameState.score])
+	_check("옛 VEIL의 추는 경비를 보고 떨어지지 않는다", is_instance_valid(guard) and not guard.dead and second.st == CutLoad.S.HANG)
 	_clear_foes()
 	await _ticks(140)
 	# 폭탄병은 추의 바로 곁, 순찰병 하나는 추에서 벗어난 자리에 세운다. 깔린 폭탄병이 터지며 함께 쓰러져야 한다
@@ -4200,10 +4205,10 @@ func _frozen_guard(room: StageNight, dir: int) -> Enemy:
 	return e
 
 # 코앞의 경비가 쓰러질 때까지 방아쇠를 몇 번 당기는가. dir 이 -1 이면 요원을 마주 보고 있다.
-# 110px 은 소리 없이 쓰러뜨리는 거리보다 멀고, 여러 갈래로 쏜 총알이 한 몸에 다 닿을 만큼 가깝다.
+# 소리 없이 쓰러뜨리는 거리보다 조금 멀고, 여러 갈래로 쏜 총알이 한 몸에 다 닿을 만큼 가깝다.
 func _shots_to_fell(room: StageNight, p: Player, dir: int) -> int:
 	var foe: Enemy = _frozen_guard(room, dir)
-	p.global_position = foe.global_position - Vector2(110.0, 0.0)
+	p.global_position = foe.global_position - Vector2(NightRules.CLOSE + 12.0, 0.0)
 	p.facing = 1
 	await _ticks(4)
 	for shot in range(1, 9):

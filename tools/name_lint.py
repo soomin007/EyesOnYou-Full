@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 # 이름 린트(2026-12-23 신설). 프로젝트 루트에서: python tools/name_lint.py
-# 임포트도, 모든 스크립트를 불러오는 것(tools/load_all.tscn)도 알려 주지 않는 것 네 가지를 찾는다.
+# 임포트도, 모든 스크립트를 불러오는 것(tools/load_all.tscn)도 알려 주지 않는 것 다섯 가지를 찾는다.
 #   1. 오토로드나 class_name 뒤에 붙은 이름이 그 스크립트에 없다. 그 줄이 실행될 때에야 오류가 난다.
 #   2. has_method("x"), call("x"), get("x")처럼 글자로 부르는 이름이 어디에도 정의돼 있지 않다. 오류 없이 조용히 넘어간다.
 #   3. 바깥 브라우저를 여는 코드가 GameState.open_page 밖에 있다. 시험이 그 단추를 누르면 사용자의 화면에 탭이 열린다.
 #   4. 요원을 때리는 곳이 무엇에 맞았는지 대지 않는다. 그러면 쓰러진 화면(Death)에 사망 원인이 비어 있게 된다.
+#   5. 글쇠 이름이 박힌 안내를 UiHint.of 로 만든다. 패드를 쥔 사람에게도 글쇠가 보인다(2026-12-27 사용자 지적). UiHint.two 로 만든다.
 # 변수나 함수를 다른 파일로 옮겼거나 브랜치를 합쳤으면 반드시 돌린다(qa.py 의 lint 에 들어 있다).
 import glob
 import os
@@ -103,6 +104,9 @@ def main() -> int:
             if ("shell_open(" in line or "window.open(" in line) and f != "scripts/GameState.gd":
                 bad += 1
                 print(f"[ERROR] {f}:{i} 바깥 페이지는 GameState.open_page 로만 연다")
+            if re.search(r'UiHint\.of\("[^"]* : ', line) and "F11" not in line:      # F11 은 패드에 없는 일이다
+                bad += 1
+                print(f"[ERROR] {f}:{i} 글쇠 이름이 든 안내는 UiHint.two 로 만들어 패드의 이름도 함께 준다")
             hit = re.search(r"\.take_hit\(|call\(\"take_hit\",", line)
             if hit and f.startswith("scripts/") and not f.startswith(TRIALS):
                 given = args_of(line[hit.end():])

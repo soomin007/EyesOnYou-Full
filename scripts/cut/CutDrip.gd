@@ -14,7 +14,8 @@ const TRIP: float = 42.0                 # 적이 관의 바로 밑에서 이만
 const WIDE: float = 58.0                 # 그 물에 맞는 둘레
 const WAVE: float = 92.0                 # 이어받는 순간에는 바닥에서 튄 물이 여기까지 닿는다
 const DROP: float = 22.0                 # 옛 VEIL 이 떨어뜨린 한 덩이에 맞는 반 너비
-const REST: float = 2.2                  # 한 관이 다시 쏟기까지
+const REST: float = 3.4                  # 한 관이 다시 쏟기까지. 그사이에 다른 적은 지나간다
+const CLEAR: float = 14.0                # 경비가 물이 떨어질 자리에서 이만큼 더 떨어져 선다(Peril)
 const HURT: int = 2                      # 정예와 방패병이 다치는 정도. 나머지는 쓰러진다
 const SHOOK: float = 1.5                 # 물을 맞고도 쓰러지지 않은 적이 정신을 못 차리는 시간. 방패도 내려가 있다
 const LEAD: float = 0.5                  # 저격수의 선이 굳기까지 걸리는 시간(SniperBehavior 의 AIM_TIME - LOCK_TIME)
@@ -98,21 +99,26 @@ func _work(delta: float) -> void:
 		var v := end as CondensateDrip
 		if v.front() > -INF:
 			_soak(v, foes)
+		var x: float = v.global_position.x
+		if not ours and v.falling():
+			Peril.mark(v, x - DROP - CLEAR, x + DROP + CLEAR, v.ground_y)
 		if not ours or not taken(v):
 			continue
 		_cool[v] = maxf(0.0, float(_cool.get(v, 0.0)) - delta)
 		if float(_cool[v]) <= 0.0 and foes.any(func(e: Enemy) -> bool: return _fits(e) and not e.reels and _under(v, e, TRIP)):
 			_pour(v, WIDE)
+		elif float(_cool[v]) <= 0.0:
+			Peril.mark(v, x - TRIP - CLEAR, x + TRIP + CLEAR, v.ground_y, true)
 	if ours:
 		_shade(foes)
 
-# 떨어지는 물의 머리가 지나간 적을 친다. 옛 VEIL 의 물은 제 경비도 가리지 않지만 요원의 몫은 아니다. 요원을 다치게 하는 일은 관이 스스로 한다(CondensateDrip._check_hit).
+# 떨어지는 물의 머리가 지나간 적을 친다. 옛 VEIL 의 물에는 비켜서지 못한 경비만 맞고, 요원의 몫은 아니다. 요원을 다치게 하는 일은 관이 스스로 한다(CondensateDrip._check_hit).
 func _soak(v: CondensateDrip, foes: Array[Enemy]) -> void:
 	var hit: Array = _wet.get_or_add(v, [])
 	for e in foes:
 		if not is_instance_valid(e) or e.dead or hit.has(e.get_instance_id()) or not _fits(e) or not _under(v, e, float(_reach.get(v, WIDE))):
 			continue
-		if v.front() < e.global_position.y - (0.0 if e.behavior.flies else 46.0):
+		if v.front() < e.global_position.y - (0.0 if e.behavior.flies else 46.0) or (e.behavior.flies and not v.pouring()):
 			continue
 		hit.append(e.get_instance_id())
 		if not v.pouring():
@@ -122,7 +128,7 @@ func _soak(v: CondensateDrip, foes: Array[Enemy]) -> void:
 			continue
 		Fx.splash(stage.host, e.global_position + Vector2(0.0, -40.0), 1.2, CondensateDrip.POURED)
 		var tough: bool = e.elite or e.behavior.id == "shield" or e.behavior.flies
-		CutStage.strike(e, HURT if tough else maxi(e.hp, HURT), e.dir if e.elite else 0, true)
+		CutStage.wound(e, HURT if tough else maxi(e.hp, HURT), e.dir if e.elite else 0, float(_reach.get(v, WIDE)) >= WAVE)
 		if not e.dead and not e.behavior.flies:
 			e.dazzle(SHOOK, e.global_position.x + float(e.dir))
 

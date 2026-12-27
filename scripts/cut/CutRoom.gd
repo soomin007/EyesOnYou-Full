@@ -45,7 +45,6 @@ extends CutStage
 # 레일에 매달린 화물 추(weight)도 같다. 추는 방 자료에 따로 있지 않고 여기에만 적으므로, 자리를 옮겨도 방을 다시 굽지 않는다. "devices" 에 "link" 와 "weight" 를 적는다.
 #   weights 거느린 추들. x 만 적거나, 이어받은 다음 요원을 태우고 올라갈 높이까지 Vector2(x, 윗면의 y) 로 적는다. 추 밑에는 발판을 두지 않는다
 #   early   달려오는 요원을 멀리서 보고 앞질러 떨어지는 추의 x 들. 나머지는 밑에 들어왔을 때 떨어진다
-#   lets    옛 VEIL 이 제 경비는 지나보내고 요원에게만 떨어뜨린다. 추 밑의 문으로 경비가 들어오는 방에서 쓴다
 #   roof    레일을 매단 봉이 박힌 천장. 레일이 화면의 한가운데에 걸리는 높은 방에서만 적는다
 #   high    높이 매달려 있을 때 밑면의 높이(바닥에서). 승강대에서 뛰는 사람의 머리가 닿는 방에서만 더 높이 적는다(CutLoad.HIGH)
 #   roam    이어받은 다음 추들이 레일을 따라 요원의 앞을 지키며 구르는 범위 Vector2(왼쪽, 오른쪽). 이때는 높이 매달려 있고 요원이 타지 않는다
@@ -363,10 +362,18 @@ func covers(e: Enemy) -> bool:
 func _drop(c: Array) -> void:
 	if not await rest(float(c[3])) or quiet():
 		return
+	var tries: int = 18
+	while tries > 0 and _carried((c[1] as Vector2).x):      # 벨트에 실려 오던 적이 줄 밑을 지나간 다음에 내려온다
+		tries -= 1
+		if not await rest(0.1) or quiet():
+			return
 	var top: float = CutWire.TOP
 	if host._camera_mode == "VERTICAL":
 		top += (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
-	CutWire.of(host, put(str(c[0]), Vector2((c[1] as Vector2).x, top), c[2]), top)
+	CutWire.of(host, put(str(c[0]), host.waves.free_landing(Vector2((c[1] as Vector2).x, top), CutWire.SLOW), c[2]), top)
+
+func _carried(x: float) -> bool:
+	return host._map_data.has("conveyors") and foes().any(func(e: Enemy) -> bool: return not e.behavior.flies and absf(e.velocity.x) <= 1.0 and absf(e.global_position.x - x) < 150.0)
 
 # ─── 말 ───
 # 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). words 는 [이름, 합쇼체, 해요체, 초] 이다.

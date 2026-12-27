@@ -85,6 +85,27 @@ func _process(delta: float) -> void:
 func look_at_ui(p: Vector2) -> void:
 	_gaze = (p - root.position) / maxf(0.01, root.scale.x)
 
+# 고른 글을 비추는 손전등. r 은 글이 차지한 네모(화면 배치 좌표)이고, 넓이가 0 이면 끈다. 화면이 프레임마다 부른다.
+# 꺼져 있다가 켜질 때는 그 자리에서 켜지고, 켜진 동안에는 다음 글로 미끄러져 간다.
+const TORCH: float = 0.85                           # 벽이 이보다 밝으면 흰 글의 대비가 4.5:1 밑으로 떨어진다
+var _torch_at: Vector2 = Vector2.ZERO
+var _torch_half: Vector2 = Vector2.ONE
+var _torch_on: float = 0.0
+
+func torch_on(r: Rect2, delta: float) -> void:
+	if _pic == null:
+		return
+	var lit: bool = r.size.x > 0.0
+	if lit:
+		var k: float = maxf(0.01, root.scale.x)
+		var to: Vector2 = (r.get_center() - root.position) / k - near.position
+		var half: Vector2 = Vector2(maxf(96.0, r.size.x * 0.5 / k + 76.0), maxf(40.0, r.size.y * 0.5 / k + 20.0))
+		var move: float = 1.0 if _torch_on < 0.05 else 1.0 - exp(-delta * 17.0)
+		_torch_at = _torch_at.lerp(to, move)
+		_torch_half = _torch_half.lerp(half, move)
+	_torch_on = move_toward(_torch_on, 1.0 if lit else 0.0, delta * 7.0)
+	_pic.torch(_torch_at, _torch_half, TORCH * _torch_on)
+
 func stand_at(at: Vector2) -> void:
 	_at = at
 	near.position = -at

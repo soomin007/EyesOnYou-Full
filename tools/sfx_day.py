@@ -767,6 +767,21 @@ def bolt(_: int) -> np.ndarray:
     return here(filt(out, 80, 5600, 2), 0.22, n, 3, False, 140.0)
 
 
+def curtain(_: int) -> np.ndarray:
+    """길을 막던 빛의 막이 꺼지는 소리. 떠 있던 맑은 울림이 숨을 내쉬듯 다섯 반음쯤 내려앉으며 사라진다. 쇠가 부딪히는 것은 없다.
+    훈련 구역에서 이 막이 꺼질 때 빗장 끄는 소리(bolt)를 냈더니 무엇에서 나는 소리인지 모르겠고 거슬린다는 말을 들었다(2026-12-27)."""
+    n = int(0.85 * R)
+    t = clock(n)
+    fall = 2 ** (-0.42 * (1 - np.exp(-t / 0.16)))
+    out = np.zeros((n, 2))
+    for hz, amp, side in ((SOL4, 1.0, 0.44), (RE5, 0.62, 0.60), (SOL5, 0.20, 0.36), (RE6, 0.07, 0.62)):
+        x = amp * np.sin(TAU * np.cumsum(hz * fall) / R) * np.exp(-t / (0.20 if hz < 600 else 0.13)) * np.minimum(t / 0.014, 1)
+        out += np.stack([x * (1 - side), x * side], 1) * 1.6
+    breath = np.stack([swoop(Made(1415 + c), n, 2600 * 2 ** (-1.7 * np.clip(t / 0.40, 0, 1)), 0.45) for c in (0, 1)], 1)
+    out += 0.16 * breath * hump(t, 0.05, 0.13)[:, None]
+    return here_(out, 0.24, n, 1)
+
+
 def press(m: Made, n: int, u: float) -> np.ndarray:
     """발판이 눌리는 소리. 두꺼운 철판이 덜컥 내려앉는다. 살아 있는 발판과 죽은 발판이 함께 쓴다."""
     out = 0.95 * mass(m, n, 81, 220, 1300, 14, 0.018, 1.8, 0.25, 0.6, u)
@@ -1089,6 +1104,7 @@ CUES: dict = {
     "boss_steam": [vent, 1, 56, "hatch_open"],
     "hatch_open": [door, 1, 64, ""],
     "gate_unlock": [bolt, 1, 64, ""],
+    "field_off": [curtain, 1, 56, "ui_confirm"],
     "plate_step_inactive": [plate_off, 1, 56, ""],
     "plate_step_active": [plate_on, 1, 56, ""],
     "light_clunk": [switch, 1, 56, ""],

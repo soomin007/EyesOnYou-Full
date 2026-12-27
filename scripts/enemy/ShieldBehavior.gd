@@ -79,6 +79,7 @@ func tick(delta: float) -> void:
 		State.SHOVE: _tick_shove(delta, p)
 		State.OPEN: _tick_open(delta)
 	e.flip_visual(e.dir < 0)
+	e.heed()
 	e.move_and_slide()
 
 # 눈을 가리느라 방패를 든 팔이 벌어진다. 밀친 뒤처럼 앞이 열려서, 빛을 비추는 동안에는 정면에서 쏴도 통한다.

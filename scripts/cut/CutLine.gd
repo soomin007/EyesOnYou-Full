@@ -478,6 +478,7 @@ func _go_in(p: Player, delta: float) -> void:
 			_open_gate()                         # 요원이 문을 열어 달라고 한 적은 없다
 		if gate.open_k >= 1.0 and not _more and p.global_position.x > GATE - 160.0:
 			_more = true                         # 안쪽에서 뒤늦게 달려오는 무리. VEIL 의 포탑과 함께 맞는다
+			gun.spree = false                    # 여기서부터는 요원도 싸운다. 포탑은 다른 방에서처럼 거들기만 한다
 			for x: float in [2130.0, 2160.0, 2185.0]:
 				_guards.append(put("patrol", Vector2(DOOR + x, 419.0), {"gem": x == 2160.0}))
 		_still = _still + delta if _more and _standing() == 0 else 0.0
@@ -566,6 +567,7 @@ func _spread(delta: float) -> void:
 			SfxPlayer.play_at("lamp_lit", Vector2(x, 60.0), 0.0, [1.0, 1.0, 1.335, 1.498, 2.0][LAMPS.find(x)])      # 솔, 도, 레, 높은 솔
 	if was < GUN_IN.x and _surge >= GUN_IN.x:
 		gun.wake()
+		gun.spree = true                         # 맡기면 이렇게 된다는 것을 보여 주는 장면이라, 문 뒤의 경비를 혼자 다 쓰러뜨린다
 
 # 켜진 등이 사람을 비춘다.
 func _shine(_delta: float) -> void:

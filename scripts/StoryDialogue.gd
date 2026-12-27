@@ -140,7 +140,7 @@ func _ready() -> void:
 		tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_hint = tip
 	else:
-		_hint = UiHint.of("SPACE : 다음   ESC : 건너뛰기", 1.0, UiKit.NOTE)
+		_hint = UiHint.two("SPACE : 다음   ESC : 건너뛰기", "A : 다음   B : 건너뛰기", 1.0, UiKit.NOTE)
 	_hint.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_left = 640.0
 	_hint.offset_right = -24.0
@@ -439,9 +439,10 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _done or _lockout_t > 0.0 or OrientationGuard.is_tap_echo(event):
 		return
-	# ESC = 전체 건너뛰기(즉시). ui_skip에 스페이스도 묶여 있어 키코드로 구분한다.
-	if event is InputEventKey and event.pressed and not event.echo \
-			and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
+	# ESC 와 패드의 B = 전체 건너뛰기(즉시). ui_skip에 스페이스도 묶여 있어 무엇을 눌렀는지로 구분한다.
+	if (event is InputEventKey and event.pressed and not event.echo \
+			and (event as InputEventKey).physical_keycode == KEY_ESCAPE) \
+			or (event is InputEventJoypadButton and event.pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B):
 		get_viewport().set_input_as_handled()
 		_skip_all()
 		return

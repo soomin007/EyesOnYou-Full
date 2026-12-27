@@ -5,8 +5,8 @@ extends RefCounted
 # 묶음(assets/bgm/day/)마다, 소리마다 [시작 바이트, 바이트 수, 예전 소리와 크기를 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
 # day_fx 는 게임이 켜진 뒤에 받고, 나머지는 그 소리가 나는 곳에 들어갈 때 SfxPlayer.bring 으로 받는다.
 
-const BYTES: Dictionary = {"day_fx": 833348, "day_line": 169673, "day_cut": 301268, "day_thread": 331622}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
-const MARK: Dictionary = {"day_fx": "dab5f13d", "day_line": "ac0f3c5a", "day_cut": "3decd155", "day_thread": "9d4b0165"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
+const BYTES: Dictionary = {"day_fx": 839773, "day_line": 169673, "day_cut": 301268, "day_thread": 331622}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
+const MARK: Dictionary = {"day_fx": "51fdedf0", "day_line": "ac0f3c5a", "day_cut": "3decd155", "day_thread": "9d4b0165"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 const PACK: Dictionary = {
 	"day_fx": {
 		"bullet_fire": [[0, 7940, 0.8], [7940, 7940, 0.8], [15880, 7940, 0.5], [23820, 7940, 1.7]],
@@ -62,26 +62,27 @@ const PACK: Dictionary = {
 		"boss_steam": [[613747, 14079, -9.1]],
 		"hatch_open": [[627826, 8985, -4.1]],
 		"gate_unlock": [[636811, 8985, 0.0]],
-		"plate_step_inactive": [[645796, 2924, -1.7]],
-		"plate_step_active": [[648720, 5484, -5.9]],
-		"light_clunk": [[654204, 8227, -0.5]],
-		"power_cut": [[662431, 11702, -0.1]],
-		"boss_hurt": [[674133, 7130, 1.2], [681263, 7130, 1.9]],
-		"boss_missile_launch": [[688393, 8227, -1.6], [696620, 8227, 1.6]],
-		"boss_dash": [[704847, 7130, -8.9], [711977, 7130, -8.2]],
-		"boss_slam": [[719107, 8985, -4.5], [728092, 8985, -3.8]],
-		"collapse": [[737077, 9142, -4.1], [746219, 9142, -3.2]],
-		"lock_break": [[755361, 9821, -2.4]],
-		"boss_phase_change": [[765182, 12537, 4.9]],
-		"boss_death": [[777719, 19643, -0.9]],
-		"boss_stall": [[797362, 9586, -4.9]],
-		"blast_layer": [[806948, 11701, -9.9]],
-		"envelope": [[818649, 6477, -6.6]],
-		"ui_focus": [[825126, 1096, -36.5], [826222, 1096, -37.3]],
-		"ui_confirm": [[827318, 1827, -18.6]],
-		"ui_cancel": [[829145, 1827, -14.4]],
-		"ui_pause_open": [[830972, 2376, -23.2]],
-		"rumble": [[737077, 9142, -4.1], [746219, 9142, -3.2]],
+		"field_off": [[645796, 6425, -23.8]],
+		"plate_step_inactive": [[652221, 2924, -1.7]],
+		"plate_step_active": [[655145, 5484, -5.9]],
+		"light_clunk": [[660629, 8227, -0.5]],
+		"power_cut": [[668856, 11702, -0.1]],
+		"boss_hurt": [[680558, 7130, 1.2], [687688, 7130, 1.9]],
+		"boss_missile_launch": [[694818, 8227, -1.6], [703045, 8227, 1.6]],
+		"boss_dash": [[711272, 7130, -8.9], [718402, 7130, -8.2]],
+		"boss_slam": [[725532, 8985, -4.5], [734517, 8985, -3.8]],
+		"collapse": [[743502, 9142, -4.1], [752644, 9142, -3.2]],
+		"lock_break": [[761786, 9821, -2.4]],
+		"boss_phase_change": [[771607, 12537, 4.9]],
+		"boss_death": [[784144, 19643, -0.9]],
+		"boss_stall": [[803787, 9586, -4.9]],
+		"blast_layer": [[813373, 11701, -9.9]],
+		"envelope": [[825074, 6477, -6.6]],
+		"ui_focus": [[831551, 1096, -36.5], [832647, 1096, -37.3]],
+		"ui_confirm": [[833743, 1827, -18.6]],
+		"ui_cancel": [[835570, 1827, -14.4]],
+		"ui_pause_open": [[837397, 2376, -23.2]],
+		"rumble": [[743502, 9142, -4.1], [752644, 9142, -3.2]],
 	},
 	"day_line": {
 		"box_knock": [[0, 3760, 0.8], [3760, 3760, 1.2]],
@@ -167,6 +168,7 @@ const LIKE: Dictionary = {
 	"rock_hit": "spike_hit",
 	"jet": "hatch_open",
 	"boss_steam": "hatch_open",
+	"field_off": "ui_confirm",
 	"boss_dash": "boss_missile_launch",
 	"boss_slam": "bomb_explode",
 	"collapse": "bomb_explode",

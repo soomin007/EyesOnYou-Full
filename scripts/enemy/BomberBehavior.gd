@@ -64,6 +64,7 @@ func tick(delta: float) -> void:
 	if e.dead:
 		return   # 방금 터졌다
 	e.flip_visual(e.dir < 0)
+	e.heed()
 	e.move_and_slide()
 
 # ─── 상태별 ───

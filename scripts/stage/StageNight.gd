@@ -640,11 +640,11 @@ func _paint(key: String, value: Variant) -> void:
 
 # ─── 요원이 한 일 ───
 
-# 지금 쏘면 소리 없이 쓰러질 경비. 아직 요원을 모르고, 바로 앞에 있어야 한다. 방해 장치도 붙어서는 조용히 부순다.
+# 지금 쏘면 소리 없이 쓰러질 경비. 아직 요원을 모르고, 앞의 가까운 데 막힌 것 없이 있어야 한다. 방해 장치도 가까이에서는 조용히 부순다.
 func prey() -> Enemy:
 	var p := host.player as Player
 	var best: Enemy = null
-	var gap: float = NightRules.CLOSE + (shafts.lunge(p) if shafts != null else 0.0)
+	var gap: float = INF
 	var near: Array[Enemy] = living()
 	if is_instance_valid(_jammer) and not _jammer.dead:
 		near.append(_jammer)
@@ -655,7 +655,10 @@ func prey() -> Enemy:
 			continue
 		var d: Vector2 = e.global_position - p.global_position
 		var ahead: float = d.x * float(p.facing)
-		if ahead > -8.0 and ahead <= gap and absf(d.y) <= 40.0:
+		# 다음 한 발이 셋에게 나뉘는 때에도 바짝 붙은 경비만 조용히 쓰러뜨린다. 멀찍이서 누른 공격은 그 한 발을 쓰겠다는 뜻이다.
+		var reach: float = NightRules.CLOSE_LIT if skills.armed or shafts != null and shafts.between(p, e.global_position.x) else NightRules.CLOSE
+		if ahead > -8.0 and ahead <= minf(reach, gap) and absf(d.y) <= 40.0 \
+				and e.is_clear(p.global_position + Vector2(0.0, -30.0), e.global_position + Vector2(0.0, -30.0)):
 			best = e
 			gap = ahead
 	return best
@@ -884,7 +887,7 @@ const FADE: float = 0.17             # 거둔 말이 사라지는 시간
 const READ: float = 0.45             # 떠 있을 시간에서 이만큼을 채웠으면 읽은 것으로 친다
 const TRIES: int = 3                 # 읽을 새가 없었어도 이만큼 띄웠으면 그만한다
 const HELLO: float = 4.5             # 방에 들어서며 하는 첫 말이 떠 있는 시간(StageVeilBeats)
-const BACK_TURNED: String = "경비가 이쪽에 등을 돌리고 있습니다. 바짝 붙어서 쏘면 아무도 듣지 못합니다."
+const BACK_TURNED: String = "경비가 등을 돌리고 있습니다. '조용히'가 뜰 때까지 다가가서 쏘십시오."
 # 한 번 배우면 다른 어두운 방에서도, 다음 판에서도 그대로 쓰는 것. GameState.explained 에 "dark_" 를 붙여 적는다.
 const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "screen", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam", "bomb", "bomb_me", "clang",
 	"post", "lever", "blind", "volley", "armed", "follow", "turn", "call_out", "slip", "pierce", "cross", "lure"]
