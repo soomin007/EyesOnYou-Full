@@ -5170,6 +5170,11 @@ func _cave_case() -> void:
 	mine._rain = 99
 	p.clear_protect = false
 	var cave: CaveIn = mine.chase
+	var heard: Array = []
+	SfxPlayer.tap = func(id: String, at: Vector2, _cue: String) -> bool:
+		if id.begins_with("cave_"):
+			heard.append([id, Engine.get_physics_frames(), at.x])
+		return false
 	for under: bool in [false, true]:
 		var bay: CaveIn.Bay = null
 		for i in 600:
@@ -5197,8 +5202,17 @@ func _cave_case() -> void:
 			Input.action_press("move_left")
 			await _ticks(20)
 			Input.action_release("move_left")
+			var early: float = INF           # 내려앉은 칸마다 버팀목이 운 때부터 떨어진 때까지
+			for f: Array in heard.filter(func(h: Array) -> bool: return h[0] == "cave_fall"):
+				for c: Array in heard:
+					if c[0] == "cave_creak" and absf(float(f[2]) - float(c[2]) - CaveIn.LONG * 0.25) < CaveIn.LONG * 0.26:
+						early = minf(early, float(int(f[1]) - int(c[1])) / 60.0)
+			_check("천장이 내려앉기 전에 버팀목이 운다", early >= 0.7 and early < 9.0, "가장 짧은 사이 %.2f초" % early)
+			var ears: Array = stage.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is CutMineSound)
+			_check("무너지는 앞머리의 울림이 이어진다", ears.size() == 1 and (ears[0] as CutMineSound)._on.has("cave_rumble"), "귀 %d" % ears.size())
 			_check("쌓인 더미는 막아 서기만 하고 다치게 하지 않는다", GameState.player_hp == hp and p.global_position.x > cave.line() - 20.0, "요원 %d, 더미의 끝 %d" % [int(p.global_position.x), int(cave.line())])
 			p.set_physics_process(false)
+	SfxPlayer.tap = Callable()
 	# 열차에서 떨어진 다음
 	var t: CutTrain = mine.train
 	p.clear_protect = true
