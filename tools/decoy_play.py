@@ -1,6 +1,6 @@
 """보스를 꾀는 시험판을 봇으로 해 본다(tools/DecoyPlay.gd).
 
-    python tools/decoy_play.py check [--runs 8]                     규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 두 봇을 여러 판씩 견준다
+    python tools/decoy_play.py check [--runs 8] [--goals]           규칙을 하나씩 떼어 보고, 카드를 지나가 보고, 두 봇을 여러 판씩 견준다
     python tools/decoy_play.py log knowing|careless|idle|rules [--seed 1] [--talk]      그림 없이 한 판. 무슨 일이 있었는지 적는다
     python tools/decoy_play.py pics <폴더> knowing|careless|cards|moves [--film 0,600,30] [--size 1600x740] [--touch] [--sheet 묶음.jpg]
 """
@@ -85,8 +85,10 @@ def _check(a: argparse.Namespace) -> int:
         (0.2 <= fell <= 0.65 or len(care) < 8, f"모르는 봇의 {fell:.0%} 가 한 번은 쓰러진다(20~65%, 여덟 판보다 적으면 적기만 한다)"),
         (max(r["still"] for r in know + care) <= 2.0, f"어두울 때 보스가 노리지 않는 시간은 길어야 {max(r['still'] for r in know + care):.1f}초다(2.0 이하)"),
     ):
-        bad += not ok
-        print("PASS" if ok else "FAIL", what)
+        # 이 싸움은 본편에 넣지 않기로 하고 그대로 남겨 두었다(docs/design/backlog.md). 바탕인 BossSentinel 은 본편의 보스로 계속 바뀌므로
+        # 세기는 적기만 하고, 열려서 규칙대로 끝까지 가는지만 판정한다. 세기까지 판정하려면 --goals 를 붙인다.
+        bad += a.goals and not ok
+        print("PASS" if ok else "FAIL" if a.goals else "잰 값", what)
     return 1 if bad else 0
 
 
@@ -95,6 +97,7 @@ def main() -> int:
     sp = ap.add_subparsers(dest="cmd", required=True)
     c = sp.add_parser("check")
     c.add_argument("--runs", type=int, default=8)
+    c.add_argument("--goals", action="store_true")
     g = sp.add_parser("log")
     g.add_argument("mode")
     g.add_argument("--seed", type=int, default=1)
