@@ -173,7 +173,7 @@ static func break_sentence(raw: String, size: int, width: float, weight: int = 0
 			out.append(line)
 			continue
 		out.append(line.replace(". ", ".\n").replace("? ", "?\n").replace("! ", "!\n"))
-	return "\n".join(out)
+	return Loc.bare("\n".join(out))
 
 # 네오둥근모에는 프랑스어의 œ 가 없다. 굵은 이웃 글꼴에서 한 글자만 빌려 오면 대문자처럼 튀므로, 옛 기계가 그러듯 oe 로 풀어 적는다.
 static func _spoken(raw: String, weight: int) -> String:
@@ -192,10 +192,10 @@ static func text_width(raw: String, size: int, weight: int = 0) -> float:
 # 일본어와 중국어는 띄어 쓰지 않으므로, 번역 파일에 넣어 둔 폭 없는 빈칸(U+200B)에서 접는다.
 static func fold(raw: String, size: int, room: float, most: int = 0, weight: int = 0) -> String:
 	var body: String = _spoken(raw, weight)
-	return body if text_width(body, size, weight) <= room else TextUtil.fold(body, font(weight), size, room, most)
+	return Loc.bare(body if text_width(body, size, weight) <= room else TextUtil.fold(body, font(weight), size, room, most))
 
 # 한 줄에 다 들어가지 않으면 먼저 문장마다 줄을 바꾸고, 그래도 넘치는 문장만 접는다. 이어지는 짧은 문장은 한 줄에 둔다.
-# 폭이 좁은 창에 쓴다. 거기서 fold 를 쓰면 줄 수를 아끼느라 문장 한가운데에서 나뉜다. 글자 수는 바뀌지 않는다.
+# 폭이 좁은 창에 쓴다. 거기서 fold 를 쓰면 줄 수를 아끼느라 문장 한가운데에서 나뉜다. 한국어와 일본어와 중국어에서는 줄 끝의 마침표가 빠진다(Loc.bare).
 static func by_sentence(raw: String, size: int, room: float, weight: int = 0) -> String:
 	var f: Font = font(weight)
 	var out: PackedStringArray = PackedStringArray()
@@ -212,7 +212,7 @@ static func by_sentence(raw: String, size: int, room: float, weight: int = 0) ->
 			out[k] = out[k].left(-1)      # 문장 사이의 빈칸이 줄바꿈으로 바뀐다
 		if f.get_string_size(out[k], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 			out[k] = TextUtil.fold(out[k], f, size, room)
-	return "\n".join(out)
+	return Loc.bare("\n".join(out))
 
 # 문장으로 나눈다. 뒤에 붙은 빈칸은 그 문장에 남긴다.
 static func _sentences(line: String) -> PackedStringArray:

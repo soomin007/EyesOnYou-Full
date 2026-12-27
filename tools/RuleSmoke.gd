@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine"]
@@ -130,6 +130,7 @@ func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: in
 
 func _ready() -> void:
 	GameState.persist_blocked = true
+	GameState.title_passed = true      # 타이틀을 거치는 항목은 메뉴부터 시작한다. 제목은 title_press 가 따로 본다
 	# 감시견. 어떤 이유로든 150s 안에 못 끝나면 종료(멈춤 방지).
 	get_tree().create_timer(150.0).timeout.connect(func() -> void:
 		print("[RULE] WATCHDOG timeout")
@@ -1969,8 +1970,8 @@ func _map_hands_case() -> void:
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
 
-# 폰의 지도. 처음 누르면 그 길의 설명만 뜨고, 한 번 더 누르거나 판의 단추를 누르면 들어간다. 단추까지 넣은 설명 판이
-# 어느 길에서도 어느 말에서도 넘치지 않는지 함께 잰다.
+# 폰의 지도. 처음 누르면 그 방이 켜지기만 하고, 한 번 더 누르거나 밑의 단추를 누르면 들어간다. 카드와 말과 단추가
+# 어느 방에서도 어느 말에서도 제 칸과 화면을 넘지 않는지 함께 잰다.
 func _map_finger_case() -> void:
 	RunStore.path = SMOKE_RUN
 	get_tree().current_scene = null
@@ -1982,21 +1983,22 @@ func _map_finger_case() -> void:
 	var spots: Array = map.get("buttons")
 	var other: int = (int(map.get("hovered_idx")) + 1) % spots.size()
 	await _finger((spots[other] as Control).get_global_rect().get_center())
-	_check("처음 누르면 설명만 뜬다", GameState.route_history.is_empty() and int(map.get("hovered_idx")) == other)
+	_check("처음 누르면 그 방이 켜지기만 한다", GameState.route_history.is_empty() and int(map.get("hovered_idx")) == other and (spots[other] as PlaceCard).on)
 	await _finger((spots[other] as Control).get_global_rect().get_center())
-	_check("한 번 더 누르면 그 길로 들어간다", GameState.route_history.size() == 1, str(GameState.route_history))
+	_check("한 번 더 누르면 그 방으로 들어간다", GameState.route_history.size() == 1, str(GameState.route_history))
 	map = await _open_map(1)
 	await get_tree().create_timer(1.2).timeout
-	var go: Button = (map.get("detail") as Control).get_child(-1) as Button
-	_check("설명 판의 맨 아래에 들어가는 단추가 있다", go != null and (map.get("panel") as Control).get_global_rect().encloses(go.get_global_rect()))
+	var go: Button = map.get("go") as Button
+	_check("맨 아래에 들어가는 단추가 있다", go != null and (map as Control).get_global_rect().encloses(go.get_global_rect()))
 	await _finger(go.get_global_rect().get_center())
 	_check("그 단추로도 들어간다", GameState.route_history.size() == 1, str(GameState.route_history))
 	for hand in [1, 0]:
 		OrientationGuard.set("_touch_cached", hand)
 		get_window().content_scale_factor = OrientationGuard.MENU_UI_SCALE if hand == 1 else 1.0      # 폰의 배율은 저절로 풀리지 않는다
 		map = await _open_map(1)
-		GameState.seen_enemies = BestiaryData.all_ids()   # 만난 적은 물음표 대신 그림으로 나온다. 다 만난 사람의 화면으로 잰다.
+		var page: Rect2 = (map as Control).get_global_rect()
 		var over: Array = []
+		var small: float = INF
 		for row in Loc.ready_langs():
 			var code: String = str((row as Array)[0])
 			Loc.use(code)
@@ -2005,22 +2007,27 @@ func _map_finger_case() -> void:
 				for line in lines:
 					why = str(line) if Loc.t(str(line)).length() > Loc.t(why).length() else why
 			map.set("recommended_reason", why)
-			map.set("pool", RouteData.ALL_ROUTES)
-			for i in RouteData.ALL_ROUTES.size():
-				var id: String = str((RouteData.ALL_ROUTES[i] as Dictionary).get("id", ""))
-				map.set("hovered_idx", i)
-				for lured in [false, true]:
-					map.set("recommended_id", "" if lured else id)
-					map.set("rival_rec_id", id if lured else "")
-					map.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다." if lured else "")
-					map.call("_refresh")
-					var need: Vector2 = (map.get("detail") as Control).get_combined_minimum_size()
-					var more: float = need.y - float(map.call("_panel_room"))
-					var side: float = need.x - ((map.get("panel") as Control).custom_minimum_size.x - (map.get("_pad") as Vector2).x * 2.0)
-					if more > 0.5 or side > 0.5:
-						over.append("%s %s%s 세로 %+d 가로 %+d" % [code, id, " 유인" if lured else "", int(more), int(side)])
+			for k in range(0, RouteData.ALL_ROUTES.size(), 3):
+				var three: Array = RouteData.ALL_ROUTES.slice(k, k + 3)
+				map.set("pool", three)
+				map.set("hovered_idx", 0)
+				map.set("recommended_id", str((three[0] as Dictionary).get("id", "")))
+				map.set("rival_rec_id", str((three[-1] as Dictionary).get("id", "")))
+				map.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다.")
+				map.call("_layout")
+				for i in three.size():
+					map.set("hovered_idx", i)
+					map.call("_refresh", 0.0)
+					var card: PlaceCard = (map.get("buttons") as Array)[i]
+					var talk: Control = map.get("talk") as Control
+					var seat: Rect2 = map.get("_talk_at")
+					var need: Vector2 = talk.get_combined_minimum_size()
+					small = minf(small, card.size.y - PlaceCard.caption(hand == 1))
+					var foot: float = seat.end.y + (8.0 + (map.get("go") as Control).size.y if hand == 1 else 24.0)
+					if card.spill() > 0.5 or need.y > seat.size.y + 0.5 or need.x > seat.size.x + 0.5 or foot > page.end.y or card.position.y < 0.0:
+						over.append("%s %s 카드 %d 말 %+d %+d 밑 %d" % [code, (three[i] as Dictionary).get("id", ""), int(card.spill()), int(need.x - seat.size.x), int(need.y - seat.size.y), int(foot)])
 		Loc.use("ko")
-		_check("설명 판이 어느 말에서도 넘치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty(), "화면 %s, %d곳 %s" % [str((map as Control).size.round()), over.size(), ", ".join(over.slice(0, 8))])
+		_check("카드와 말이 어느 말에서도 넘치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and small >= 150.0, "화면 %s, 그림 높이 %d, %d곳 %s" % [str(page.size.round()), int(small), over.size(), str(over.slice(0, 6))])
 	OrientationGuard.set("_touch_cached", was)
 	get_tree().current_scene.queue_free()
 	RunStore.path = RunStore.RUN_PATH
@@ -2202,8 +2209,75 @@ func _skill_steps() -> int:
 		n += int(GameState.skills[k])
 	return n
 
+# 제목에서는 무엇이든 누르면 메뉴로 간다. 그 한 번의 입력이 메뉴의 단추까지 누르면 안 되고, 게임에서 돌아왔을 때는 메뉴부터 보여야 한다.
+func _title_press_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	SaveFile.erase(SMOKE_RUN)
+	GameState.start_main_game()
+	for how in ["Enter", "글자", "패드", "마우스", "손가락"]:
+		GameState.title_passed = false
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
+		var title: Node = await _arrive(SceneRouter.TITLE)
+		await get_tree().create_timer(0.2).timeout
+		var all: Array = []
+		_collect_buttons(title.get("buttons_box"), all, "")
+		_check("%s: 제목에는 고를 단추가 없다" % how, all.is_empty() and title.get("_prompt") != null)
+		await _tap(_key(KEY_SHIFT))
+		_check("%s: 글자가 아닌 글쇠로는 넘어가지 않는다" % how, not GameState.title_passed)
+		var mid := Vector2(640.0, 360.0)
+		match how:
+			"Enter":
+				await _tap(_key(KEY_ENTER))
+			"글자":
+				await _tap(_key(KEY_J))
+			"패드":
+				var e := InputEventJoypadButton.new()
+				e.button_index = JOY_BUTTON_A
+				await _tap(e)
+			"마우스":
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.position = mid
+				await _tap(e)
+			"손가락":
+				# 엔진은 손가락 입력 뒤에 마우스 입력을 흉내 내어 한 번 더 보낸다
+				var e := InputEventScreenTouch.new()
+				e.position = mid
+				await _tap(e)
+				var m := InputEventMouseButton.new()
+				m.button_index = MOUSE_BUTTON_LEFT
+				m.position = mid
+				await _tap(m)
+		await get_tree().create_timer(0.9).timeout
+		var on: Button = get_viewport().gui_get_focus_owner() as Button
+		_check("%s: 메뉴로 넘어가고 첫 줄이 골라져 있다" % how, GameState.title_passed and get_tree().current_scene == title and int(title.get("state")) == 1 and on != null and on.text == "게임 시작", "" if on == null else on.text)
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
+	var again: Node = await _arrive(SceneRouter.TITLE)
+	_check("돌아왔을 때는 메뉴부터 보인다", int(again.get("state")) == 1)
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+
+# 한국어, 일본어, 중국어의 화면 글은 줄 끝에 마침표를 찍지 않는다. 줄 가운데의 마침표와 말줄임표는 남는다. 다른 말은 그대로다.
+func _full_stops_case() -> void:
+	var long: String = "추 내려 두겠습니다. 타시면 올려 드리겠습니다."
+	for code in ["ko", "ja", "zh_CN", "en"]:
+		Loc.use(code)
+		var ends: Array = []
+		for key in Loc._page("ko"):
+			for row in Loc.t(key).split("\n"):
+				if (row.ends_with(".") and not row.ends_with("..")) or row.ends_with("。"):
+					ends.append(row)
+		_check("%s: 줄 끝의 마침표가 %s" % [code, "남아 있다" if code == "en" else "하나도 없다"], ends.size() > 300 if code == "en" else ends.is_empty(), "%d %s" % [ends.size(), str(ends.slice(0, 3))])
+		var rows: PackedStringArray = UiKit.by_sentence(long, 24, 300.0, UiKit.SAY).split("\n")
+		if code != "en":
+			_check("%s: 문장마다 나눈 줄의 끝에도 없다" % code, rows.size() >= 2 and not rows[0].ends_with(".") and not rows[0].ends_with("。"), " | ".join(rows))
+	Loc.use("ko")
+	_check("말줄임표는 그대로 둔다", Loc.bare("끝까지...") == "끝까지..." and Loc.bare("가\n나.") == "가\n나")
+
 # 첫 화면. 아래 방향키를 누르면 눈에 보이는 차례대로 한 줄씩 내려가고, 맨 아래의 작은 줄에서는 좌우로 옮겨 간다.
-# 2026-12-27에 게임 시작에서 아래로 누르면 설정을 건너뛰고 업데이트 내역으로 갔다.
+# 2026-12-27에 게임 시작에서 아래로 누르면 설정을 건너뛰고 맨 아래 줄의 오른쪽 칸으로 갔다.
 func _lobby_order_case() -> void:
 	get_window().size = Vector2i(1280, 720)
 	get_tree().current_scene = null
@@ -2235,10 +2309,10 @@ func _lobby_order_case() -> void:
 		for i in range(1, seen.size()):
 			falls = falls and (seen[i] as Button).global_position.y > (seen[i - 1] as Button).global_position.y
 		_check("%s: 아래로 누르면 줄마다 한 번씩 차례로 내려간다" % how, falls and seen.size() == ys.size(), ", ".join(words))
-		_check("%s: 작은 줄 바로 위에 설정이 있다" % how, "설정" in words and words.find("설정") < words.find("업데이트 내역"))
+		_check("%s: 작은 줄 바로 위에 설정이 있다" % how, "설정" in words and words.find("설정") < words.find("피드백 보내기"))
 		(seen[-1] as Button).grab_focus()
 		await _tap(_key(KEY_RIGHT))
-		_check("%s: 작은 줄에서는 오른쪽 칸으로 옮겨 간다" % how, (get_viewport().gui_get_focus_owner() as Button).text == "피드백 보내기")
+		_check("%s: 작은 줄에서는 오른쪽 칸으로 옮겨 간다" % how, (get_viewport().gui_get_focus_owner() as Button).text == "언어 (Language)")
 	get_tree().current_scene.queue_free()
 	SaveFile.erase(SMOKE_RUN)
 	RunStore.path = RunStore.RUN_PATH
@@ -2246,7 +2320,7 @@ func _lobby_order_case() -> void:
 	GameState.endings_seen = []
 	await get_tree().process_frame
 
-# 첫 화면의 아래쪽은 언어마다 길이가 다르다. 글쇠 안내가 두 줄이 되는 말에서도 작은 글 줄과 붙지 않고, 벽의 배관을 넘지 않는다.
+# 메뉴의 아래쪽은 언어마다 길이가 다르다. 어느 말에서도 글쇠 안내가 작은 글 줄과 붙지 않고, 화면을 넘지 않는다.
 func _lobby_langs_case() -> void:
 	get_window().size = Vector2i(1280, 720)
 	get_tree().current_scene = null
@@ -2262,12 +2336,15 @@ func _lobby_langs_case() -> void:
 		await get_tree().create_timer(0.3).timeout
 		_take_up("pad")   # 화면을 띄운 다음에 컨트롤러를 쥐어도 넘치지 않는다
 		await get_tree().create_timer(0.1).timeout
-		var far: float = [title.get("_hint"), title.get("_f11_hint")].filter(func(h: Control) -> bool: return h.visible).map(func(h: UiHint) -> float: return h.global_position.x + h.natural_width()).max()
+		var span: Callable = func() -> float:
+			var on: Array = [title.get("_hint"), title.get("_f11_hint")].filter(func(h: Control) -> bool: return h.visible)
+			return on.map(func(h: UiHint) -> float: return h.global_position.x + h.natural_width()).max() - on.map(func(h: UiHint) -> float: return h.global_position.x).min()
+		var far: float = span.call()
 		_take_up("kb")
 		await get_tree().create_timer(0.1).timeout
 		var keys: Array = [title.get("_hint"), title.get("_f11_hint")].filter(func(h: Control) -> bool: return h.visible)
 		var top: float = keys.map(func(h: Control) -> float: return h.global_position.y).min()
-		var right: float = keys.map(func(h: UiHint) -> float: return h.global_position.x + h.natural_width()).max()
+		var right: float = span.call()
 		var all: Array = []
 		_collect_buttons(title, all, "")
 		var foot: float = all.map(func(b: Button) -> float: return b.global_position.y).max()
@@ -2278,10 +2355,10 @@ func _lobby_langs_case() -> void:
 				low = maxf(low, foot + b.size.y * 0.5 + b.get_theme_font_size("font_size") * 0.6)
 			else:
 				big = maxf(big, b.global_position.y + b.size.y)
-		var pipe: float = (title.get("art").call("to_ui", Vector2(440.0, 0.0)) as Vector2).x
+		var room: float = title.get("size").x - 60.0
 		_check("%s: 작은 글 줄과 글쇠 안내가 떨어져 있다" % str(l[0]), top - low >= 8.0, "%.0f" % (top - low))
-		_check("%s: 컨트롤러를 쥐어도 글쇠 안내가 배관을 넘지 않는다" % str(l[0]), far <= pipe, "%.0f/%.0f" % [far, pipe])
-		_check("%s: 큰 글이 작은 글 줄을 덮지 않고, 글쇠 안내가 배관을 넘지 않는다" % str(l[0]), big <= foot + 1.0 and right <= pipe, "%.0f/%.0f, %.0f/%.0f" % [big, foot, right, pipe])
+		_check("%s: 컨트롤러를 쥐어도 글쇠 안내가 화면을 넘지 않는다" % str(l[0]), far <= room, "%.0f/%.0f" % [far, room])
+		_check("%s: 큰 글이 작은 글 줄을 덮지 않고, 글쇠 안내가 화면을 넘지 않는다" % str(l[0]), big <= foot + 1.0 and right <= room, "%.0f/%.0f, %.0f/%.0f" % [big, foot, right, room])
 	Loc.use("ko")
 	get_tree().current_scene.queue_free()
 	SaveFile.erase(SMOKE_RUN)
@@ -4362,7 +4439,7 @@ func _phone_words_case() -> void:
 				wide.append(rows[k])
 			if k > 0 and "%s|%s" % [rows[k - 1].get_slice(" ", rows[k - 1].get_slice_count(" ") - 1), rows[k].get_slice(" ", 0)] in TIED:
 				torn.append("%s / %s" % [rows[k - 1], rows[k]])
-		if " ".join(rows) != body or rows.size() > 3:
+		if " ".join(rows).replace(".", "") != body.replace(".", "") or rows.size() > 3:      # 줄 끝의 마침표는 빠진다(Loc.bare)
 			lost.append(" / ".join(rows))
 	_check("폰의 자막은 모든 줄이 폭에 들어간다", wide.is_empty(), str(wide))
 	_check("붙어 다니는 낱말은 줄이 갈라지지 않는다", torn.is_empty(), str(torn))
@@ -4370,8 +4447,8 @@ func _phone_words_case() -> void:
 	# 미리 적어 둔 줄바꿈은 접을 때에도 지킨다. 폭에 들어가면 손대지 않는다.
 	var two: String = "저 접속함을 두시면 앞으로 포탑과 열차는 제가 맡습니다.\n끊으시면 아무도 조종하지 못합니다."
 	var kept: String = UiKit.fold(two, UiKit.BODY, room)
-	_check("적어 둔 줄바꿈을 지나쳐 두 문장을 잇지 않는다", kept.ends_with("맡습니다.\n끊으시면 아무도 조종하지 못합니다.") and kept.count("\n") == 2, kept)
-	_check("폭에 들어가는 글은 적어 둔 대로 둔다", UiKit.fold(two, UiKit.BODY, 900.0) == two)
+	_check("적어 둔 줄바꿈을 지나쳐 두 문장을 잇지 않는다", kept.ends_with("맡습니다\n끊으시면 아무도 조종하지 못합니다") and kept.count("\n") == 2, kept)
+	_check("폭에 들어가는 글은 적어 둔 대로 둔다", UiKit.fold(two, UiKit.BODY, 900.0) == Loc.bare(two))
 	box.queue_free()
 	OrientationGuard._touch_cached = finger
 	win.content_scale_factor = was
@@ -4398,18 +4475,18 @@ func _speech_case() -> void:
 	_check("화면 밖에 있는 것을 두고는 말하지 않는다", now_up.call() == "", str(now_up.call()))
 	foe.global_position.x = p.global_position.x + 300.0
 	await get_tree().create_timer(0.4).timeout
-	_check("화면에 들어오면 말하고 실이 그것에 닿는다", now_up.call() == "저 경비를 보십시오." and sight._held == foe, str(now_up.call()))
+	_check("화면에 들어오면 말하고 실이 그것에 닿는다", now_up.call() == "저 경비를 보십시오" and sight._held == foe, str(now_up.call()))
 	subs.tell("다음 말입니다.", 3.0)
 	await get_tree().create_timer(0.3).timeout
-	_check("앞의 말을 읽는 동안에는 다음 말이 기다린다", now_up.call() == "저 경비를 보십시오.", str(now_up.call()))
+	_check("앞의 말을 읽는 동안에는 다음 말이 기다린다", now_up.call() == "저 경비를 보십시오", str(now_up.call()))
 	await get_tree().create_timer(2.2).timeout
-	_check("다 읽을 때가 되면 다음 말이 나오고 실은 거둔다", now_up.call() == "다음 말입니다." and (sight._held_at < 0.0 or sight._t - sight._held_at >= sight._held_for), str(now_up.call()))
+	_check("다 읽을 때가 되면 다음 말이 나오고 실은 거둔다", now_up.call() == "다음 말입니다" and (sight._held_at < 0.0 or sight._t - sight._held_at >= sight._held_for), str(now_up.call()))
 	var gone: CharacterBody2D = _stand_still(stage, Vector2(seen.end.x + 300.0, p.global_position.y))
 	subs.tell("저 경비는 이미 쓰러졌습니다.", 3.0, gone)
 	await get_tree().process_frame
 	gone.queue_free()
 	await get_tree().create_timer(2.0).timeout
-	_check("가리키던 것이 사라지면 말하지 않는다", subs._waiting.is_empty() and now_up.call() != "저 경비는 이미 쓰러졌습니다.", str(now_up.call()))
+	_check("가리키던 것이 사라지면 말하지 않는다", subs._waiting.is_empty() and now_up.call() != "저 경비는 이미 쓰러졌습니다", str(now_up.call()))
 	# 되도록 말하지 않는다(2026-12-26). 거드는 말은 막혀 있을 때에만, 설명은 평생 한 번만 한다.
 	subs._purge_subtitles()
 	await get_tree().create_timer(0.6).timeout
@@ -4418,7 +4495,7 @@ func _speech_case() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_check("거드는 말은 바로 하지 않는다", now_up.call() == "", str(now_up.call()))
 	await get_tree().create_timer(1.0).timeout
-	_check("보고도 풀지 못하고 있으면 거든다", now_up.call() == "거드는 말입니다." and GameState.knows("smoke"), str(now_up.call()))
+	_check("보고도 풀지 못하고 있으면 거든다", now_up.call() == "거드는 말입니다" and GameState.knows("smoke"), str(now_up.call()))
 	subs._purge_subtitles()
 	await get_tree().create_timer(0.6).timeout
 	subs.tell("거드는 말입니다.", 2.0, null, {"topic": "smoke"})
@@ -5227,7 +5304,7 @@ func _fire_floor_case() -> void:
 	await get_tree().process_frame
 
 # 지도의 하트. 고른 길로 들어가 게임 화면의 하트와 견준다. 막 안에서는 깎인 채로, 막이 바뀌는 지도에서는 가득 찬 채로 보여야 한다.
-# 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸이 아직 멀쩡하다. 하트가 가장 많아도 어느 말에서나 머리글이 지도 밖으로 나가지 않는지도 잰다.
+# 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸이 아직 멀쩡하다. 하트가 가장 많고 갈 방이 하나뿐이어도 스테이지 번호와 겹치지 않는지도 잰다.
 func _map_hearts_case() -> void:
 	RunStore.path = SMOKE_RUN
 	get_tree().current_scene = null
@@ -5275,10 +5352,10 @@ func _map_hearts_case() -> void:
 			map.call("_layout")
 			var box: Rect2 = (map.get("hearts") as Control).get_global_rect()
 			least = minf(least, box.size.x / 7.0)
-			if box.end.x > (map.get("panel") as Control).get_global_rect().position.x - 12.0:
-				over.append("%s %d" % [str((row as Array)[0]), int(box.end.x)])
+			if box.position.x < (map.get("count") as Control).get_global_rect().end.x + 12.0 or box.end.x > (map as Control).size.x:
+				over.append("%s %d" % [str((row as Array)[0]), int(box.position.x)])
 		Loc.use("ko")
-		_check("하트 일곱 칸도 어느 말에서나 머리글에 들어간다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(3, 5, 2),
+		_check("하트 일곱 칸도 스테이지 번호와 겹치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(3, 5, 2),
 			"화면 %s, 넘친 말 %s, 가장 작은 하트 %.0fpx" % [str((map as Control).size.round()), str(over), least])
 	OrientationGuard.set("_touch_cached", was)
 	get_tree().current_scene.queue_free()

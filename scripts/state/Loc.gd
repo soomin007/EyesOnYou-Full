@@ -35,6 +35,9 @@ const MORE_FONT: Dictionary = {"ja": [HAN_JA, HAN_ZH], "zh_CN": [HAN_ZH]}
 const BOOK: String = "res://locale/book.bin"
 const BAR: String = "\u001f"
 
+const NO_STOP: Array = ["ko", "ja", "zh_CN"]      # 줄 끝에 마침표를 찍지 않는 말
+const CLOSERS: String = "]\"'”’」』)） \u200b"
+
 static var lang: String = "ko"
 static var _book: Translation = null
 static var _index: Dictionary = {}    # 묶음의 차례표: 말마다 [자리, 누른 크기, 푼 크기]
@@ -43,6 +46,22 @@ static var _dot: Font = null          # 이웃 글꼴을 붙여 둔 채로 붙�
 static var _say: Font = null          # VEIL 의 글씨
 static var _old: Font = null          # 옛 VEIL 과 시설의 글씨
 static var _neo: FontFile = null      # 창의 크기에 맞춰 가장자리를 다듬는 네오둥근모
+
+# 화면의 글은 줄 끝에 마침표를 찍지 않는다. 한국어와 일본어와 중국어 자막의 관례이고, 줄마다 찍힌 마침표는 딱딱하게 읽힌다(2026-12-27).
+# 원문과 번역에는 마침표를 그대로 적는다. 문장이 어디에서 끝나는지로 줄을 나누기 때문이다. 지우는 일은 여기서만 한다.
+# 줄 가운데에서 끝나는 문장의 마침표와, 물음표와 말줄임표는 남긴다.
+static func bare(s: String) -> String:
+	if not lang in NO_STOP or not (s.contains(".") or s.contains("。")):
+		return s
+	var out: PackedStringArray = s.split("\n")
+	for k in out.size():
+		var row: String = out[k]
+		var n: int = row.length()
+		while n > 0 and CLOSERS.contains(row[n - 1]):
+			n -= 1
+		if n > 0 and (row[n - 1] == "。" or (row[n - 1] == "." and (n < 2 or row[n - 2] != "."))):
+			out[k] = row.left(n - 1) + row.substr(n)
+	return "\n".join(out)
 
 static func t(s: String) -> String:
 	if _book == null or s == "":
@@ -79,6 +98,16 @@ static func _page(code: String) -> PackedStringArray:
 	var raw: PackedByteArray = f.get_buffer(int(at[1])).decompress(int(at[2]), FileAccess.COMPRESSION_DEFLATE)
 	return raw.get_string_from_utf8().split(BAR)
 
+# 한국어로 볼 때의 묶음. 줄 끝의 마침표를 지운 글만 담는다. 나머지는 원문이 그대로 나온다.
+static func _own() -> Translation:
+	var out: Translation = Translation.new()
+	if has("ko") and not _index.is_empty():
+		for key in _page("ko"):
+			var row: String = bare(key)
+			if row != key:
+				out.add_message(key, row)
+	return out
+
 static func _open(code: String) -> Translation:
 	if not _index.has(code):   # 빠진 자리를 찾는 가짜 언어는 묶음에 없고 .po 만 있다
 		return load(path_of(code)) as Translation
@@ -105,10 +134,15 @@ static func use(code: String) -> void:
 		_book = null
 	lang = "ko"
 	if code != "ko" and has(code):
-		_book = _open(code)
-	if _book != null:
 		lang = code
-		_book.locale = code
+		_book = _open(code)
+		if code in NO_STOP:
+			for key in _book.get_message_list():
+				_book.add_message(key, bare(str(_book.get_message(key))))
+	else:
+		_book = _own()
+	if _book != null:
+		_book.locale = lang
 		TranslationServer.add_translation(_book)
 	var more: Array[Font] = []
 	for p in MORE_FONT.get(lang, []):

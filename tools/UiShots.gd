@@ -12,7 +12,7 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_patch", "title_language",
+	"title", "title_menu", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_arrive4", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
@@ -205,6 +205,7 @@ func _skill_art(id: String) -> void:
 # ─── 공용 ───
 
 func _fresh(stage_idx: int = 1) -> void:
+	GameState.title_passed = true
 	GameState.start_main_game()
 	GameState.player_level = 10 if OS.get_environment("UI_CLEAN") == "1" else 99
 	GameState.seen_enemies = BestiaryData.all_ids()
@@ -488,6 +489,9 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 	seed(pick)
 	var n := _scene("res://scenes/route_map.tscn")
 	await _frames(90 if id != "routemap_act4" else 170)      # 숨은 단계가 다 드러날 때까지 기다린다
+	if n.get("arrival") != null and not id.begins_with("routemap_arrive") and id != "routemap_act4":
+		(n.get("arrival") as ZoneArrival).call("_leave")      # 막이 바뀔 때의 단면을 걷고 고르는 화면을 찍는다
+		await _frames(50)
 	if want != "":
 		for i in (n.get("pool") as Array).size():
 			if str(((n.get("pool") as Array)[i] as Dictionary).get("id", "")) == want:
@@ -510,59 +514,34 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 	await _clean(n)
 	GameState.story_mode = false
 
-# 모든 방의 카드와 단면의 이름을 가장 좁은 폭으로 늘어놓고, 글이 테두리를 넘으면 실패로 알린다. --touch 를 주면 폰 크기로 잰다.
-# 구역마다 어느 방에서 어느 방으로 가도 다른 방을 가로지르지 않는 길이 나오는지도 함께 본다.
+# 모든 방의 카드를 셋이 나란히 설 때의 폭으로 늘어놓고, 글이 테두리를 넘으면 실패로 알린다. --touch 를 주면 폰 크기로 본다.
 func _route_names(id: String) -> void:
 	_fresh(1)
 	var phone: bool = OrientationGuard.is_touch_device()
-	var card: Vector2 = Vector2(287.0, 88.0) if phone else Vector2(397.0, 122.0)
-	var k: float = 0.616 if phone else 0.885
+	var box: Vector2 = Vector2(290.0, 232.0) if phone else Vector2(376.0, 396.0)
 	var page := ColorRect.new()
 	page.color = Color(0.10, 0.12, 0.15)
-	page.size = Vector2(2800.0, 1575.0) if not phone else Vector2(2060.0, 1159.0)
+	page.size = Vector2(3860.0, 2171.0) if not phone else Vector2(2990.0, 1682.0)
 	page.scale = Vector2.ONE * (get_viewport().get_visible_rect().size.y / page.size.y)
 	add_child(page)
-	var at: Vector2 = Vector2(8.0, 8.0)
-	var row_h: float = 0.0
-	for as_card in [true, false]:
-		for q in RouteData.ALL_ROUTES:
-			var route: Dictionary = q
-			var rid: String = str(route.get("id", ""))
-			if not MapRooms.PLACES.has(rid):
-				print("[SHOTS] FAIL 자리 없는 방 ", rid)
-				continue
-			var urged: bool = not bool(route.get("challenge", false)) and not bool(route.get("hidden", false))      # 도전 방과 숨은 방은 아무도 권하지 않는다
-			var b: Button = MapPieces.choice(route, urged and not rid.ends_with("n"), urged and rid.ends_with("n"), card, phone) if as_card else MapPieces.Spot.new()
-			if not as_card:
-				b.size = (MapRooms.rect_of(rid).size * k).round()
-				(b as MapPieces.Spot).setup(UiKit.plain(str(route.get("name", "?"))), UiKit.read_size(phone))
-			if at.x + b.size.x > page.size.x - 8.0:
-				at = Vector2(8.0, at.y + row_h + 8.0)
-				row_h = 0.0
-			b.position = at
-			b.focus_mode = Control.FOCUS_NONE
-			page.add_child(b)
-			b.set_meta("rid", rid)
-			b.set_meta("over", MapPieces.settle(b) if as_card else 0.0)
-			at.x += b.size.x + 8.0
-			row_h = maxf(row_h, b.size.y)
-		at = Vector2(8.0, at.y + row_h + 8.0)
-		row_h = 0.0
-	for zone in 4:
-		var rooms: Array = []
-		for rid in MapRooms.PLACES:
-			if MapRooms.zone_of(str(rid)) == zone and (not str(rid).begins_with("route_escape") or str(rid) == "route_escape_extract"):
-				rooms.append(MapRooms.rect_of(str(rid)))
-		var walls: Array = rooms + (RouteMapArt.IDLE.get(zone, []) as Array)
-		for here in ([Rect2()] if zone < 3 else []) + rooms:      # 막 4의 구역에는 어귀가 없고 갱도의 끝(SIDING)에서 시작한다
-			for goal in rooms:
-				if here != goal and MapPieces.Way.find(walls, here, MapPieces.Way.DOORS[zone], goal).is_empty():
-					print("[SHOTS] FAIL 갈 길이 없다 구역 ", zone, " ", here, " ", goal)
+	var cards: Array = []
+	for k in RouteData.ALL_ROUTES.size():
+		var route: Dictionary = RouteData.ALL_ROUTES[k]
+		var rid: String = str(route.get("id", ""))
+		if PlaceCard.picture(rid) == null:
+			print("[SHOTS] FAIL 그림 없는 방 ", rid)
+		var plain: bool = not bool(route.get("challenge", false)) and not bool(route.get("hidden", false))      # 도전 방과 숨은 방은 아무도 권하지 않는다
+		var c: PlaceCard = PlaceCard.of(route, ("rival" if rid.ends_with("n") else "veil") if plain else "", box, phone, 24 if not phone else 18)
+		c.position = Vector2(8.0 + float(k % 10) * (box.x + 8.0), 8.0 + float(k / 10) * (box.y + 8.0))
+		c.focus_mode = Control.FOCUS_NONE
+		c.set_meta("rid", rid)
+		page.add_child(c)
+		c.lit(k % 2 == 0, 0.0)
+		cards.append(c)
 	await _frames(4)
-	for c in page.get_children():
-		var over: float = (c as MapPieces.Spot).spill() if c is MapPieces.Spot else float(c.get_meta("over"))
-		if over > 0.5:
-			print("[SHOTS] FAIL %s 넘침 %s %d" % ["단면의 이름" if c is MapPieces.Spot else "카드", c.get_meta("rid"), int(over)])
+	for c in cards:
+		if (c as PlaceCard).spill() > 0.5:
+			print("[SHOTS] FAIL 카드 넘침 %s %d" % [c.get_meta("rid"), int((c as PlaceCard).spill())])
 	await _save(id)
 	await _clean(page)
 
@@ -946,10 +925,10 @@ func _job(id: String) -> void:
 	match id:
 		"turn_faces":
 			await _turn_faces(id)
-		"title", "title_mode", "title_patch", "title_language":
+		"title", "title_menu", "title_mode", "title_language":
 			_fake_saves(false, [])
 			GameState.playthrough_count = 0
-			var n: Node = await _title({"title": "", "title_mode": "STATE_MODE", "title_patch": "STATE_PATCHNOTES", "title_language": "STATE_LANGUAGE"}[id])
+			var n: Node = await _title({"title": "STATE_PRESS", "title_menu": "", "title_mode": "STATE_MODE", "title_language": "STATE_LANGUAGE"}[id])
 			await _save(id)
 			await _clean(n)
 		"title_continue", "title_confirm":

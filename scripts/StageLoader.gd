@@ -70,7 +70,7 @@ const ORDER: Array = [
 	"scripts/enemy/LandingMark.gd",
 	"scripts/FirePatch.gd",
 	"scripts/Bomb.gd",
-	"scripts/enemy/PatrolBehavior.gd",
+	"scripts/Enemy.gd",
 	"scripts/ui/SkillScene.gd",
 	"scripts/ui/UiInk.gd",
 	"scripts/ui/SkillArt.gd",
