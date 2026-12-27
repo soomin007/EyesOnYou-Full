@@ -2013,7 +2013,7 @@ func _map_finger_case() -> void:
 				map.set("hovered_idx", 0)
 				map.set("recommended_id", str((three[0] as Dictionary).get("id", "")))
 				map.set("rival_rec_id", str((three[-1] as Dictionary).get("id", "")))
-				map.set("rival_rec_line", "이번에는 거짓말이 아닙니다. 정말입니다.")
+				map.set("rival_rec_line", "이번에는 거짓말 아니에요. 정말로요.")
 				map.call("_layout")
 				for i in three.size():
 					map.set("hovered_idx", i)
@@ -2261,7 +2261,7 @@ func _title_press_case() -> void:
 
 # 한국어, 일본어, 중국어의 화면 글은 줄 끝에 마침표를 찍지 않는다. 줄 가운데의 마침표와 말줄임표는 남는다. 다른 말은 그대로다.
 func _full_stops_case() -> void:
-	var long: String = "추 내려 두겠습니다. 타시면 올려 드리겠습니다."
+	var long: String = "추를 내려놨습니다. 올라타시면 올려 드리겠습니다."
 	for code in ["ko", "ja", "zh_CN", "en"]:
 		Loc.use(code)
 		var ends: Array = []
@@ -2422,7 +2422,7 @@ func _voice_langs_case() -> void:
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))
 		var lost: String = ""
-		for body in ["요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다.", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "붉은 선 위로 올라가십시오", "미등록 인원 1명 감지.\n출입 권한 없음."]:
+		for body in ["요원이 정하시면 됩니다. 어느 쪽이든 따르겠습니다.", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "붉은 선 위로 올라가세요", "미등록 인원 1명 감지.\n출입 권한 없음."]:
 			for ch in Loc.t(str(body)):
 				if ch != "\n" and ch != "\u200b" and not (_drawn(UiKit.font(UiKit.SAY), ch) and _drawn(UiKit.font(UiKit.OLD), ch)):
 					lost += ch
@@ -2435,10 +2435,10 @@ func _voice_langs_case() -> void:
 # 바닥이 화면 끝에 가까운 방(중간 보스)의 자막은 바닥 선 아래에 든다. 위로 올라오면 바닥에 선 요원의 다리를 가린다.
 func _talk_low_case() -> void:
 	const FLOOR: float = 668.0         # 1280x720 화면에서 그 방의 바닥 선
-	const LINES: Array = ["저 기계는 요원을 따라와요. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨릴게요.",
-		"저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 구멍 위에 왔을 때 접속함을 쏘십시오.",
-		"구멍 옆에 있는 접속함을 쏘십시오. 그러면 저 증기를 제가 쓸 수 있습니다.",
-		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오.", "바닥에 떨어졌습니다. 지금 쏘십시오."]
+	const LINES: Array = ["저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.",
+		"저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.",
+		"구멍 옆에 있는 접속함을 쏴 주세요. 덮개가 떨어지면 저 증기는 제가 맡겠습니다.",
+		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", "바닥에 떨어졌습니다. 지금 쏘세요!"]
 	get_window().size = Vector2i(1280, 720)
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))
@@ -3353,7 +3353,7 @@ func _held_gun_case() -> void:
 	for how: int in [1, 2, 0]:
 		GameState.hold(["gun", "train"], how)
 		told.append(VeilDialogue.get_briefing(3))
-	_check("역에서 고른 것에 따라 다음 브리핑의 말이 다르다", "잡음" in str(told[0]) and "열차를 붙잡은" in str(told[1]) and not told[2] in ["", told[0], told[1]], str(told))
+	_check("역에서 고른 것에 따라 다음 브리핑의 말이 다르다", "잡음" in str(told[0]) and "열차를 붙잡고" in str(told[1]) and not told[2] in ["", told[0], told[1]], str(told))
 	GameState.hold(["gun", "train"], 1)
 	_check("그 말은 바로 다음 브리핑에서만 한다", not "잡음" in VeilDialogue.get_briefing(4))
 	for how: int in [1, 2, 0]:
@@ -4413,11 +4413,11 @@ func _veil_call_case() -> void:
 
 # 폰의 자막은 한 줄이 스무 글자쯤이다(배율 1.1, 양옆에 단추). 방에 들어서자마자 뜨는 말도 그 폭에 맞춰 접히고, 붙어 다니는 낱말은 갈라지지 않는다.
 func _phone_words_case() -> void:
-	const LINES: Array = ["문 닫은 지하철역입니다. 오른쪽 끝의 문으로 나가면 선로가 나옵니다.", "경비가 차단기를 살피러 와요. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 맡겠습니다.",
-		"심장부입니다. 드라이브 옆에 신호가 하나 더 있네요. 우리를 따라오던 게 먼저 와 있습니다.", "여기는 저격수가 있어도 제 화면에 안 잡힐 수 있어요. 높은 데를 직접 봐 주세요.",
-		"옛 배수로예요. 천장에서 들어오는 빛은 총으로 끌 수 없습니다.", "변전소예요. 바닥 전선이 전부 살아 있으니까, 밟을 자리부터 보세요.",
-		"드라이브는 더 안쪽이었습니다. 제가 구역 수를 잘못 셌습니다. 여섯 구역이 남았고, 등록되지 않은 신호 하나가 뒤를 따라옵니다."]
-	const TIED: Array = ["잡힐|수", "끌|수", "하나|더", "안|잡힐", "살아|있으니까,", "지나가게|두고", "들어오는|빛은", "봐|주세요."]
+	const LINES: Array = ["문이 잠겼습니다. 경비가 들어오는 문마다 위에 접속함이 하나씩 있네요.", "경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 하겠습니다.",
+		"심장부입니다. 드라이브 옆에 신호가 하나 더 있습니다. 먼저 와 있었네요.", "저격수가 있어도 저한테는 안 보입니다. 높은 데를 봐 주세요.",
+		"총소리가 나면 경비가 모입니다. 안 쏘고 지나갈 수 있으면 그것도 좋습니다.", "빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요.",
+		"드라이브가 여기 없습니다. 더 안쪽입니다. 제가 구역을 잘못 셌습니다. ...죄송합니다."]
+	const TIED: Array = ["지나갈|수", "안|쏘고", "하나|더", "안|보입니다.", "지나가게|두고", "봐|주세요.", "지나갈|때만", "바로|뒤에"]
 	var win: Window = get_window()
 	var was: float = win.content_scale_factor
 	var finger: int = OrientationGuard._touch_cached
@@ -4450,9 +4450,9 @@ func _phone_words_case() -> void:
 	_check("붙어 다니는 낱말은 줄이 갈라지지 않는다", torn.is_empty(), str(torn))
 	_check("접어도 글은 그대로이고 세 줄을 넘지 않는다", lost.is_empty(), str(lost))
 	# 미리 적어 둔 줄바꿈은 접을 때에도 지킨다. 폭에 들어가면 손대지 않는다.
-	var two: String = "저 접속함을 두시면 앞으로 포탑과 열차는 제가 맡습니다.\n끊으시면 아무도 조종하지 못합니다."
+	var two: String = "저 접속함을 그대로 두시면 포탑하고 열차는 앞으로 제가 맡겠습니다.\n끊으셔도 됩니다. 그러면 저도 못 씁니다."
 	var kept: String = UiKit.fold(two, UiKit.BODY, room)
-	_check("적어 둔 줄바꿈을 지나쳐 두 문장을 잇지 않는다", kept.ends_with("맡습니다\n끊으시면 아무도 조종하지 못합니다") and kept.count("\n") == 2, kept)
+	_check("적어 둔 줄바꿈을 지나쳐 두 문장을 잇지 않는다", kept.ends_with("맡겠습니다\n끊으셔도 됩니다. 그러면 저도 못 씁니다") and kept.count("\n") == 2, kept)
 	_check("폭에 들어가는 글은 적어 둔 대로 둔다", UiKit.fold(two, UiKit.BODY, 900.0) == Loc.bare(two))
 	box.queue_free()
 	OrientationGuard._touch_cached = finger

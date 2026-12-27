@@ -319,7 +319,7 @@ func _rules() -> void:
 	await _until(func() -> bool: return _d().falling, 3.0)
 	await _until(func() -> bool: return not _d().falling, 3.0)
 	await _wait(0.4)
-	_expect("쓰러뜨린 까닭은 다시 선 다음에 말한다", _captions() == [Loc.bare("붉은 고리가 멈추면 바로 벗어나십시오.")], str(_captions()))
+	_expect("쓰러뜨린 까닭은 다시 선 다음에 말한다", _captions() == [Loc.bare("붉은 고리가 멈추면 바로 벗어나세요.")], str(_captions()))
 	await _open_dark(Vector2(400.0, ground), Vector2(1100.0, 820.0))
 	_d().traps[0].spent = true
 	_d()._quiet = DecoyStage.LATE - 0.1

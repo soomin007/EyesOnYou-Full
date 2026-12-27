@@ -132,6 +132,7 @@ def main() -> int:
                 fs.append(ex.submit(py_job, "text_lint", ["tools/text_lint.py"]))
                 fs.append(ex.submit(py_job, "spawn_lint", ["tools/spawn_lint.py"]))
                 fs.append(ex.submit(py_job, "name_lint", ["tools/name_lint.py"]))
+                fs.append(ex.submit(py_job, "quote_lint", ["tools/quote_lint.py"]))      # 검사와 사진 도구에 베껴 둔 대사가 지금 게임에 있는가
                 fs.append(ex.submit(py_job, "load_order", ["tools/load_order.py", "--check"]))
                 fs.append(ex.submit(py_job, "i18n_lint", ["tools/i18n.py", "lint"]))
                 fs.append(ex.submit(py_job, "say_font", ["tools/say_font.py", "--check"]))        # 대사 글꼴에 빠진 글자가 없는가

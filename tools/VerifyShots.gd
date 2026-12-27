@@ -251,7 +251,7 @@ func _shot(d: Dictionary) -> void:
 			stage.call("_show_clear_banner", [
 				{"text": "한 번도 맞지 않음  +150", "perf": true},
 				{"text": "경비 모두 처치  +150", "perf": true},
-			], "구역 경비를 전부 정리했습니다. 뒤에 남은 적은 없습니다.")
+			], "전부 쓰러졌습니다. 이제 아무도 안 잡힙니다.")
 			for i in 55:
 				await get_tree().process_frame
 		"boss_p2":

@@ -31,7 +31,7 @@ func _fonts() -> void:
 	print("[LOAD] 말하는 글꼴 %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
 	for w in [UiKit.SAY, UiKit.OLD]:
 		t0 = Time.get_ticks_usec()
-		UiKit.text_width("드라이브가 이 앞에 있습니다. 그리고 누가 먼저 와 있습니다.", UiKit.SAID, w)
+		UiKit.text_width("심장부입니다. 드라이브 옆에 신호가 하나 더 있습니다. 먼저 와 있었네요.", UiKit.SAID, w)
 		print("[LOAD] 첫 대사 재기 %.1f ms" % ((Time.get_ticks_usec() - t0) / 1000.0))
 
 func _ms(path: String) -> float:

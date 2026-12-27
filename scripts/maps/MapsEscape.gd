@@ -291,7 +291,7 @@ static func _escape_destroy_mezz() -> Dictionary:
 			{"x": 1800.0, "w": 46.0, "h": 90.0},
 		],
 		"hall": "res://scripts/cut/CutCrumble.gd",
-		"devices": ["link", "slump"],
+		"devices": ["link", "slump", "fall"],      # 칸째 내려앉는 천장(CaveIn)과 그 앞에 떨어지는 돌(FallArt)
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(1000, 600), "face": 1},
