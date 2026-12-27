@@ -798,7 +798,7 @@ func competence_tier() -> String:
 
 # 신뢰 단계 · UI 톤색 + ??? 방 분기용. 어투 trust(0에서 climbing) 원값 기준(§3.4).
 # 재설계(2026-06-13): trust는 음수가 안 되므로 "거리감"은 낮은 값(broken/cool)으로 표현.
-# 대사 풀 밴드 선택은 veil_register_band() · 취약함 게이트 포함이라 별도.
+# 신뢰의 세 단계는 veil_register_band() 가 따로 센다. 함께 넘긴 고비가 있어야 하는 조건이 더 붙는다.
 func veil_trust_tier() -> String:
 	var t: int = mini(trust_score, 7) if mostly_cut() else trust_score
 	if t >= 12:
@@ -811,10 +811,10 @@ func veil_trust_tier() -> String:
 		return "cool"
 	return "broken"
 
-# 대사 풀 어투 밴드(COLD/THAW/WARM) · veil_pool_remap.md. WARM은 취약함 게이트(§3.5):
-# trust가 충분해도 "같이 고비를 넘긴 적"이 없으면 THAW에 머문다(무사망 고수=COLD 가능).
-# 장치를 맡긴 것보다 많이 끊은 요원에게는 점수가 쌓여도 끝까지 보고하는 말투를 지킨다. 막 4와 5는 위험한 방이 많아 누구나 점수가 차서,
-# 끊은 판에서도 끝에 가면 살가워졌다(2026-12-27). 결말의 말투도 같은 것으로 갈린다.
+# 신뢰의 세 단계(cold, thaw, warm). VEIL 의 말투는 바꾸지 않는다(2026-12-28). 가장 가까운 warm 에서만 막의 첫머리에 한마디가 더 붙고
+# (VeilDialogue.CLOSER), 숨은 가시와 딴 데 보는 척하는 경비의 표시가 조금 더 일찍 보인다.
+# 점수가 충분해도 함께 고비를 넘긴 적이 없으면 thaw 에 머문다. 장치를 맡긴 것보다 많이 끊은 요원도 warm 에는 이르지 않는다.
+# 막 4와 5는 위험한 방이 많아 누구나 점수가 차서, 끊은 판에서도 끝에 가면 살가워졌다(2026-12-27).
 func veil_register_band() -> String:
 	if trust_score >= 8 and shared_hardship >= 1 and not mostly_cut():
 		return "warm"
