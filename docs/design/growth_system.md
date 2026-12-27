@@ -23,7 +23,7 @@
 | trust/aggression 결합 강도 | **약 · VEIL 추천 표시만** (잠금 없음) |
 | 튜토리얼 처리 | **튜토리얼 픽은 항상 T1**, 풀도 T1만 |
 | `GameState.skills` 자료형 | `Array[String]` → `Dictionary[String, int]` (id → tier) |
-| 도감(`seen_enemies`) | 별개 유지 |
+| 본 적의 목록(`seen_enemies`) | 별개 유지 |
 
 **목표**: 7스테이지 × 평균 1.5레벨업 ≈ 10~11레벨업/런. T3 한 계열 특화는 가능, 전체 풀 소진은 불가.
 

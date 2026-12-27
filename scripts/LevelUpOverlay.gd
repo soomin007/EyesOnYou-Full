@@ -48,7 +48,7 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 		advice_skill_id = ""
 	SfxPlayer.play("levelup")
 	var layer := CanvasLayer.new()
-	# 46 = 가짜 클리어(44), 도감(45)보다 위. 40이었을 땐 14-1 가짜 클리어 검은 막 아래 숨어
+	# 46 = 가짜 클리어(44)보다 위. 40이었을 땐 14-1 가짜 클리어 검은 막 아래 숨어
 	# "pause만 걸리고 카드는 안 보이는" 정지 화면이 됐다(2026-08-14).
 	layer.layer = 46
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS

@@ -5,7 +5,7 @@ extends Node
 #            날아가는 순간을 포착(전투 액션 컷).
 #  - plain : 스폰 직후 프레임(분위기 컷).
 #  - tutorial: 튜토리얼 씬을 띄워 VEIL 눈 + 인트로 자막이 보이는 프레임.
-# 도감 첫 조우 카드가 화면을 가리지 않게 seen_enemies를 미리 채운다.
+# 처음 본 적을 두고 하는 말이 화면을 가리지 않게 seen_enemies를 미리 채운다.
 # 실행: godot --path . --resolution 1280x720 res://scenes/screenshotter.tscn --gen
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"

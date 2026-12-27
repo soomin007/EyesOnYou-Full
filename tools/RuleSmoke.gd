@@ -90,7 +90,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_beat",
 	"boss_phases", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "slow_time", "run_start", "early_click", "pause_keys",
+	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
@@ -355,6 +355,26 @@ func _heal_shards_case() -> void:
 	bomber.behavior.call("_explode")
 	await get_tree().create_timer(0.9).timeout
 	_check("스스로 터진 자폭병은 조각을 내지 않는다", GameState.heal_shards == 0, "n=%d" % GameState.heal_shards)
+	# 쏘아 터뜨린 자폭병은 요원이 잡은 것이고, 그 폭발에 쓰러진 적도 그렇다. 열차 같은 장치가 불을 붙였으면 둘 다 아니다.
+	for mine: bool in [true, false]:
+		p.invuln = 3.0
+		GameState.heal_shards = 0
+		var score: int = GameState.score
+		var pair: Array = []
+		for k in 2:
+			pair.append((stage.get("waves") as StageWaves)._spawn_enemy(3 if k == 0 else 0, p.global_position + Vector2(130.0 + 60.0 * k, 0.0)))
+			(pair[k] as Enemy).set("post", true)
+		await get_tree().physics_frame
+		(pair[1] as Enemy).set_physics_process(false)
+		(pair[0] as Enemy).env_killed = not mine
+		(pair[0] as Enemy).take_damage(1, 1)
+		await get_tree().create_timer(1.5).timeout
+		var gone: bool = pair.all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead)
+		if mine:
+			_check("쏘아 터뜨린 자폭병과 그 폭발에 쓰러진 적은 점수와 조각을 준다", gone and GameState.score > score and GameState.heal_shards >= 1, "점수 %d, 조각 %d, 쓰러짐 %s" % [GameState.score - score, GameState.heal_shards, gone])
+		else:
+			_check("장치가 불을 붙인 자폭병과 그 폭발에 쓰러진 적은 요원의 몫이 아니다", gone and GameState.score == score and GameState.heal_shards == 0, "점수 %d, 조각 %d, 쓰러짐 %s" % [GameState.score - score, GameState.heal_shards, gone])
+	p.invuln = 0.0
 	# 저장과 되감기
 	GameState.heal_shards = 2
 	var cf := ConfigFile.new()
@@ -1169,10 +1189,8 @@ func _death_fit_case() -> void:
 	var says: Array = []
 	for band: String in VeilDialogue.DEATH_BY_BAND:
 		var cell: Dictionary = VeilDialogue.DEATH_BY_BAND[band]
-		for s: String in (cell["first"] as Array) + (VeilDialogue.DEATH_SKILLED[band] as Array):
-			says.append([s, true])
-		for s: String in (cell["followed"] as Array) + (cell["ignored"] as Array) + (VeilDialogue.DEATH_STRUGGLE[band] as Array):
-			says.append([s, false])
+		says.append_array((cell["first"] as Array) + (cell["followed"] as Array) + (cell["ignored"] as Array) + (VeilDialogue.DEATH_SKILLED[band] as Array) + (VeilDialogue.DEATH_STRUGGLE[band] as Array))
+	says.append_array(VeilDialogue.DEATH_TIP.values())
 	GameState.death_count = 1
 	GameState.hurt_by = "보스의 내리찍기"
 	for phone in [false, true]:
@@ -1186,14 +1204,14 @@ func _death_fit_case() -> void:
 			var scr: Control = (load(SceneRouter.DEATH) as PackedScene).instantiate()
 			add_child(scr)
 			await _frames(2)
-			for row: Array in says:
-				scr.full_text = Loc.t(str(row[0])) + ("\n" + Loc.t("꼭 이렇게 끝나라는 법은 없습니다. 이번에는 다르게 해 보셔도 됩니다.") if bool(row[1]) else "")
+			for line: String in says:
+				scr.full_text = Loc.t(line)
 				scr._layout()
 				await _frames(1)
 				for n in scr.find_children("*", "Label", true, false):
 					if (n as Label).text == "MISSION FAILED" and (n as Label).global_position.y < least:
 						least = (n as Label).global_position.y
-						worst = "%s %s" % [code, str(row[0])]
+						worst = "%s %s" % [code, line]
 			scr.queue_free()
 			await _frames(2)
 		_check("%s: 제목이 화면 위로 넘어가지 않는다" % ("폰" if phone else "컴퓨터"), least >= 4.0, "가장 높은 때 %.0f, %s" % [least, worst])
@@ -1249,6 +1267,49 @@ func _death_cause_case() -> void:
 		await _frames(3)
 	GameState.hurt_by = ""
 	GameState.core_lost = false
+	# 처음 당한 것은 피하는 법을 한 번 일러 주고, 다시 당하면 그 말을 되풀이하지 않는다(2026-12-27)
+	GameState.unlearn("fell:드론")
+	var first: String = VeilDialogue.death_tip("드론")
+	_check("처음 당한 것은 피하는 법을 한 번만 일러 준다", first != "" and VeilDialogue.death_tip("드론") == "" and VeilDialogue.death_tip("모르는 것") == "", first)
+	for id: String in ["patrol", "sniper", "drone", "bomber", "shield", "grenadier"]:
+		_check("그 적에게 쓰러졌을 때 할 말이 있다: %s" % id, VeilDialogue.DEATH_TIP.has(BestiaryData.title(id)))
+
+# 황금색 적은 한 판에 한 번만 나오고 경험치만 준다. 요원의 장비 색은 저절로 바뀌지 않고, 처음 본 적을 두고 게임을 멈추지 않는다(2026-12-27).
+func _golden_case() -> void:
+	var stage: Stage = await _boot("route_back_alley", 0) as Stage
+	_clear_foes()
+	(stage.player as Player).clear_protect = true
+	GameState.player_level = 1
+	GameState.alt_skin_unlocked = false
+	GameState.alt_skin_enabled = false
+	GameState.unlearn("shiny")
+	stage.subtitles._purge_subtitles()
+	await _frames(3)
+	var gold := Enemy.new()
+	gold.enemy_type = 0
+	gold.shiny = true
+	gold.position = (stage.player as Player).global_position + Vector2(260.0, 0.0)
+	_check("아직 만나지 않았으면 이 판에서 나올 수 있다", not GameState.shiny_met)
+	stage.add_child(gold)
+	for i in 90:
+		await get_tree().physics_frame
+	_check("만나면 이 판에는 다시 나오지 않는다", GameState.shiny_met)
+	_check("처음 보는 적이 나와도 게임이 멈추지 않는다", not get_tree().paused)
+	_check("처음 보는 적은 VEIL이 한 문장으로 말한다", GameState.knows("shiny"))
+	var at: Vector2 = gold.global_position
+	gold.queue_free()
+	stage.rewards._reward_shiny_kill(at)
+	await _frames(3)
+	var orbs: Array = get_tree().get_nodes_in_group("exp_orb").filter(func(o: Node) -> bool: return int(o.get("value")) == StageRewards.SHINY_ORB_VALUE)
+	_check("황금색 적은 경험치 구슬 하나를 남긴다", orbs.size() == 1, str(orbs.size()))
+	_check("요원의 장비 색이 저절로 바뀌지 않는다", not GameState.alt_skin_unlocked and not GameState.alt_skin_enabled)
+	RunStore.path = "user://zz_golden.cfg"
+	GameState.shiny_met = false
+	GameState.start_main_game()
+	_check("새 판에서는 다시 나올 수 있다", not GameState.shiny_met)
+	RunStore.path = RunStore.RUN_PATH
+	stage.queue_free()
+	await _frames(3)
 
 # 끝까지 간 판의 드라이브 처리와 장치가 다음 판의 의뢰서와 접속함에 남는다.
 func _last_run_case() -> void:
@@ -1394,7 +1455,7 @@ func _run_text() -> String:
 func _record_text() -> String:
 	var cf := ConfigFile.new()
 	RivalMemory.save_to(cf)
-	for k in ["seen_enemies", "hidden_visit_count", "visited_arcturus", "found_server_log", "shiny_kills",
+	for k in ["seen_enemies", "hidden_visit_count", "visited_arcturus", "found_server_log",
 			"endings_seen", "playthrough_count", "observer_stinger_seen"]:
 		cf.set_value("flags", k, GameState.get(k))
 	return cf.encode_to_text()
@@ -1556,18 +1617,15 @@ func _early_click_case() -> void:
 	get_tree().current_scene = null
 	var stage: Node = await _boot("route_back_alley", 0)
 	var got: Array = []
-	for kind in ["레벨업 카드", "드라이브 처리", "처음 만난 적"]:
+	for kind in ["레벨업 카드", "드라이브 처리"]:
 		for wait in [0.15, 1.2]:
 			got.clear()
 			var layer: CanvasLayer = null
 			match kind:
 				"레벨업 카드":
 					layer = LevelUpOverlay.show(stage, "", func(id: String) -> void: got.append(id))
-				"드라이브 처리":
-					layer = DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
 				_:
-					layer = BestiaryOverlay.show_card(stage, "patrol")
-					layer.tree_exited.connect(func() -> void: got.append("닫힘"))
+					layer = DisposalChoiceOverlay.show(stage, func(id: String) -> void: got.append(id))
 			await get_tree().create_timer(float(wait)).timeout
 			var all: Array = []
 			_collect_buttons(layer, all, "")
