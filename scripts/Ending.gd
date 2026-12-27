@@ -70,11 +70,11 @@ func _ready() -> void:
 	# ??? 방 방문(hidden_visit_count > 0) 또는 ARCTURUS 아카이브 읽음(visited_arcturus) 시
 	# 라이브 lore 라인을 보여주고, 미방문 시엔 짧고 호기심 hint 라인.
 	var explored_lore: bool = GameState.hidden_visit_count > 0 or GameState.visited_arcturus
-	lines = EndingResolver.get_ending_lines(ending_id, explored_lore)
+	_take(EndingResolver.get_ending_lines(ending_id, explored_lore))
 	if lines.is_empty():
 		push_warning("[Ending] lines is EMPTY for ending_id='%s' · fallback line 표시" % ending_id)
 		# 안전판, 빈 결말이면 최소한 마무리 한 줄 보여주기.
-		lines = [{"speaker": "VEIL", "text": "임무 종료. 수고했어요, 요원.", "delay": 3.0}]
+		_take([{"speaker": "VEIL", "text": "임무 종료. 수고했어요, 요원.", "delay": 3.0}])
 	add_child(EndingArt.new(ending_id))
 	# 진실 엔딩, 정적과 노이즈 분위기(구 결말 D 연출 재사용). "다 알고도" 톤에 맞음.
 	if ending_id == EndingResolver.ENDING_TRUTH:
@@ -85,6 +85,14 @@ func _ready() -> void:
 	# 엔딩별 BGM, 9엔딩을 ending_a~d 4트랙으로 매핑(BgmPlayer는 4트랙뿐).
 	BgmPlayer.play("ending_" + EndingResolver.get_ending_bgm_letter(ending_id))
 	_start_line()
+
+# 말은 받을 때 바로 옮겨 적는다. 드러낼 글자의 수를 이 글의 길이로 세므로, 원문을 들고 있으면 번역이 더 긴 말에서 문장이 중간에 끊긴다.
+func _take(raw: Array) -> void:
+	lines = []
+	for r in raw:
+		var one: Dictionary = (r as Dictionary).duplicate()
+		one["text"] = Loc.t(str(one.get("text", "")))
+		lines.append(one)
 
 func _hold_hint_text() -> String:
 	if EndingBook.back:
@@ -368,7 +376,7 @@ func _pick_choice(asked: bool) -> void:
 	for c in choice_box.get_children():
 		c.queue_free()
 	var explored_lore: bool = GameState.hidden_visit_count > 0 or GameState.visited_arcturus
-	lines = EndingResolver.get_ending_c_followup(asked, explored_lore)
+	_take(EndingResolver.get_ending_c_followup(asked, explored_lore))
 	line_idx = 0
 	# typing 상태 변수 다시 정렬, _start_line이 처리하지만 명시.
 	revealed = 0
