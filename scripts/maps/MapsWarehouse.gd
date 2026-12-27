@@ -26,7 +26,7 @@ static func _warehouse_dock() -> Dictionary:
 		"devices": ["link", "weight"],
 		"boxes": [
 			{"what": "weight", "box": Vector2(1400, 560), "weights": [880, Vector2(1610, 238), 2498],
-				"won": ["cut_weight", "추를 낮게 내려 두겠습니다. 딛고 서시면 위로 올려 드리겠습니다.", "추를 낮게 내려 둘게요. 딛고 서시면 위로 올려 드릴게요.", 3.0],
+				"won": ["cut_weight", "추 내려 두겠습니다. 타시면 올려 드리겠습니다.", "추 내려 둘게요. 타시면 올려 드릴게요.", 3.0],
 				"crowd": [["patrol", Vector2(490, 600), {"face": 1}, 1.4], ["patrol", Vector2(760, 600), {"face": 1}, 2.6]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(1500, 290), "wake": 930.0}],      # 막 1 의 끝에서 맡긴 포탑
@@ -189,7 +189,7 @@ static func _warehouse_shipping() -> Dictionary:
 		"route_lines": [
 			# own_hint로 공통 게이트 힌트를 껐으므로, 거기에만 있던 "노란 선" 시각 안내를 이 줄이 흡수.
 			# "검수 인원" → "경비": 구역 라벨("남은 경비 N")과 호칭 통일(무맥락 검수 FAIL① 수정, 2026-08-24).
-			{"x": 1250.0, "about": "line", "who": "veil", "text": "출하 게이트 앞에 경비가 몰려 있습니다. 노란 선 안쪽만 정리하면 문이 열립니다.", "dur": 3.6, "hint": 5.0},
+			{"x": 1250.0, "about": "line", "who": "veil", "text": "경비가 문 앞에 몰려 있습니다. 노란 선 안에 있는 적만 잡으면 열립니다.", "dur": 3.6, "hint": 5.0},
 		],
 	}
 

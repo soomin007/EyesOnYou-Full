@@ -97,14 +97,14 @@ func _on_locked_door_approached(body: Node) -> void:
 	# 첫 진입 시 VEIL 발화 (1회만) · 한 호흡으로 두 줄 묶음.
 	if not locked_door_triggered:
 		locked_door_triggered = true
-		host.subtitles.tell(VeilDialogue.banded("그쪽은 임무 범위 밖입니다.\n안에 뭐가 있는지는 저도 모릅니다.", "그쪽은 임무 범위 밖이에요.\n안에 뭐가 있는지 저도 모르거든요."), 3.5)
+		host.subtitles.tell(VeilDialogue.banded("거기는 임무 범위 밖입니다.\n뭐가 있는지는 저도 모릅니다.", "거기는 임무 범위 밖이에요.\n뭐가 있는지는 저도 몰라요."), 3.5)
 
 func _on_arcturus_lever_pulled(_id: String) -> void:
 	# 레버를 당겼다 · 발판 활성. 이미 발판 위에 서 있으면 PressurePlate.arm()이 즉시 step.
 	if arcturus_plate != null and is_instance_valid(arcturus_plate):
 		arcturus_plate.arm()
 	_unlock_door_visual()
-	host.subtitles.tell(VeilDialogue.banded("문 잠금이 풀렸습니다. 아까 그 문 앞 발판에 올라서십시오.", "문 잠금이 풀렸어요. 아까 그 문 앞 발판에 올라서 보세요."), 3.0)
+	host.subtitles.tell(VeilDialogue.banded("아까 그 문, 잠금이 풀렸습니다. 문 앞의 발판을 밟아 보십시오.", "아까 그 문, 잠금이 풀렸어요. 문 앞의 발판을 밟아 보세요."), 3.0)
 
 # 잠긴 문 시각 전환. "잠김"(빨강으로 깜빡임)이 "잠금 해제"(초록으로 고정)로 바뀐다.
 # 사용자: 레버로 열어도 글이 그대로라 열린 줄 몰랐음. 그래서 글을 바꿔 알린다.
@@ -299,7 +299,7 @@ func _build_datacenter_secret() -> void:
 		run.send(DeviceArt.GO, 0.35, 0.45)
 		host.terrain._set_spike_group_active(spike_a, false, run.due(1))
 		host.terrain._set_spike_group_active(spike_b, false, run.due(2))
-		host.subtitles.tell(VeilDialogue.banded("전기가 끊겼습니다. 이제 바닥 가시 위로 지나가셔도 됩니다.", "전기가 끊겼으니까, 이제 바닥 가시 위로 지나가도 돼요."), 3.0)
+		host.subtitles.tell(VeilDialogue.banded("가시가 꺼졌습니다. 이제 밟으셔도 됩니다.", "가시가 꺼졌네요. 이제 밟으셔도 돼요."), 3.0)
 	)
 
 # ── back_alley 비밀칸 ─────────────────────────────────────────
@@ -328,7 +328,7 @@ func _build_back_alley_secret() -> void:
 			_unveil(host.rewards._spawn_orb(p, true), run.due(0))
 		# 첫 레버 튜토리얼: 레버↔해치가 1000px 떨어져 인과가 한 화면에 안 보임 → VEIL이
 		# 무엇을/어디를 열었는지 방향까지 짚어준다(사용자: "뭘 여는 건지 알려주는 기능이 모자람").
-		host.subtitles.tell("오른쪽 위의 잠긴 칸이 열렸습니다. 올라가 보십시오.", 3.2)
+		host.subtitles.tell("오른쪽 위에서 뭐가 열렸습니다. 올라가 보시죠.", 3.2)
 	)
 
 # ── cooling 비밀칸 (후반 맵 레버 강화 · back_alley 인과를 한 번 더) ──────────────
@@ -346,7 +346,7 @@ func _build_cooling_secret() -> void:
 			var orb: Node2D = host.rewards._spawn_orb(Vector2(1560.0, 372.0))
 			orb.set("bounce_velocity", lv)
 			orb.set("placed", true)
-		host.subtitles.tell(VeilDialogue.banded("레버에서 경험치가 튀어나왔습니다. 챙기십시오.", "레버에서 경험치가 나왔어요. 놓치지 말고 챙기세요."), 3.0)
+		host.subtitles.tell(VeilDialogue.banded("레버에 뭘 숨겨 뒀네요. 챙기십시오.", "레버에 뭘 숨겨 뒀네요. 챙기십시오."), 3.0)
 	)
 
 # ── rooftops 비밀칸 ───────────────────────────────────────────

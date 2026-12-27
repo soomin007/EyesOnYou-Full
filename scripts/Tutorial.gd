@@ -150,7 +150,7 @@ func _ready() -> void:
 		add_child(pad)
 	# 어투 아크의 출발점 · 튜토리얼은 첫 접촉이라 가장 차갑고 격식 있는 격식체(~습니다).
 	# 후반으로 갈수록 ~해요체로 풀린다(친근함). 동시에 SILO-7/요원/작전이라는 세계를 도입.
-	_veil_say("통신 연결됐습니다, 요원. 여기는 훈련 구역입니다. 작전에 들어가기 전에 조작을 익혀 두십시오.", 5.0)
+	_veil_say("들리십니까, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠.", 5.0)
 
 # ─── 배경 / 지면 ───────────────────────────────────────────────
 
@@ -521,7 +521,7 @@ func _advance_to(next: int) -> void:
 	match step:
 		Step.JUMP:
 			sign_jump.visible = true
-			_veil_say("앞에 발판이 있습니다. 점프로 올라가십시오.", 3.0)
+			_veil_say("발판으로 올라가 보십시오.", 3.0)
 		Step.ATTACK:
 			if jump_pickup != null:
 				jump_pickup.queue_free()
@@ -532,10 +532,10 @@ func _advance_to(next: int) -> void:
 			sign_drop.visible = true
 			sign_attack.visible = true
 			_build_attack_dummy()
-			_veil_say("앞에 표적이 하나 있습니다. 쏘십시오.", 3.0)
+			_veil_say("표적입니다. 편하게 쏘십시오.", 3.0)
 		Step.LEVELUP:
 			_spawn_levelup_dummies()
-			_veil_say("적을 잡으면 경험치를 얻습니다. 레벨이 오르면 스킬을 고를 수 있습니다. 저 둘을 잡으십시오.", 4.0)
+			_veil_say("저 둘을 잡으면 레벨이 오릅니다. 오를 때마다 스킬을 하나씩 고르십시오.", 4.0)
 		Step.SKILL:
 			_build_skill_sign()
 			_spawn_skill_dummies()
@@ -543,9 +543,9 @@ func _advance_to(next: int) -> void:
 			_veil_after(4.3, "오래 누를수록 멀리 갑니다. 아래 방향을 누르면 취소됩니다.", 3.5)
 		Step.DASH:
 			sign_dash.visible = true
-			_veil_say("앞에 가시가 있습니다. 대시로 지나가십시오.", 3.5)
+			_veil_say("가시는 대시로 지나갑니다. 훈련장에 왜 진짜 가시를 심었는지는 저도 모릅니다.", 3.5)
 		Step.DONE:
-			_veil_say("점검 완료입니다. 요원이 저를 믿을수록 더 많이 도와드릴 수 있습니다.\n출구로 나가면 SILO-7입니다. 행운을 빕니다, 요원.", 5.5)
+			_veil_say("다 됐습니다. 출구로 나가면 SILO-7입니다.\n행운이 도움이 된다는 통계는 없습니다만, 빌어 두겠습니다.", 5.5)
 			# 골 빛이 충분한 시각 유도 · 별도 안내문 없음.
 	_refresh_hud()
 
@@ -580,7 +580,7 @@ func _teach_double() -> void:
 	var at := Vector2(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y + 96.0)
 	sign_double = _hang(KeySign.twice(jump_cap, "A", "jump", "더블 점프", at), at)
 	_refresh_hud()
-	_veil_say("다음 발판은 높아서 더블 점프가 필요합니다. 공중에서 점프를 한 번 더 누르십시오.", 5.0)
+	_veil_say("저건 한 번에 안 닿습니다. 공중에서 한 번 더 뛰십시오.", 5.0)
 
 func _miss() -> void:
 	misses += 1
@@ -590,7 +590,7 @@ func _miss() -> void:
 		press_cue = KeySign.press(jump_cap, "A", "jump", Vector2(0.0, -100.0))
 		press_cue.visible = false
 		player.add_child(press_cue)
-	_veil_say("뛰어올라 가장 높이 떴을 때 점프를 한 번 더 누르십시오.", 3.5)
+	_veil_say("제일 높이 떴을 때 한 번 더 누르십시오.", 3.5)
 
 # 점프 표지에 적을 글쇠. 키 설정에서 Space 를 다른 것으로 바꾼 사람에게는 Space 를 적지 않는다.
 func _jump_keys() -> Array:
@@ -621,7 +621,7 @@ func _physics_process(_delta: float) -> void:
 		_watch_climb()
 		if not wall_told and x > float(GATES[Step.JUMP]) - 60.0 and player.is_on_floor():
 			wall_told = true       # 발판에 오르지 않고 그 밑으로 걸어온 사람이다
-			_veil_say("문이 잠겨 있습니다. 발판을 타고 맨 위까지 올라가 초록색 보석을 집으면 열립니다.", 4.0)
+			_veil_say("맨 위에 있는 초록색 보석을 집어야 문이 열립니다.", 4.0)
 	if step == Step.LEVELUP:
 		if not levelup_triggered and levelup_kills >= 2:
 			levelup_triggered = true

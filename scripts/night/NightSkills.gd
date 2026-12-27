@@ -97,7 +97,7 @@ func quiet() -> void:
 	if has("mark") and not armed:
 		armed = true
 		VeilFace.feel("spot", 1.4)
-		night._say("armed", "다음 사격 때는 제가 경비를 셋까지 겨누겠습니다.", 2.6)
+		night._say("armed", "다음은 셋까지 한 번에 겨누겠습니다.", 2.6)
 
 func felled() -> void:
 	if has("chain"):

@@ -27,7 +27,7 @@ static func _substation_switchyard() -> Dictionary:
 		# 끊고 나면 하나는 하늘빛 구역 위로, 하나는 그 너머로 줄을 타고 내려온다. 적이 밟으면 흐른다는 것을 이때 본다.
 		"boxes": [
 			{"what": "spark", "box": Vector2(840, 560), "zones": [0, 1],
-				"won": ["cut_spark", "하늘색 전기는 밟으셔도 됩니다. 적만 감전시키겠습니다.", "하늘색 전기는 밟으셔도 돼요. 적만 감전시킬게요.", 2.6],
+				"won": ["cut_spark", "하늘색 바닥은 밟으셔도 됩니다. 경비만 감전됩니다.", "하늘색 바닥은 밟아도 돼요. 경비만 감전되거든요.", 2.6],
 				"crowd": [["patrol", Vector2(1110, 600), {"face": -1}, 1.2], ["patrol", Vector2(1230, 600), {"face": -1}, 1.9]]},
 		],
 		"platforms": [
@@ -188,7 +188,7 @@ static func _substation_control() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 760.0, "about": "lever", "who": "veil", "text": "배전실 문이 닫혀 있습니다. 위 발판의 차단기를 내리면 열립니다.", "dur": 3.4, "hint": 5.0},
+			{"x": 760.0, "about": "lever", "who": "veil", "text": "문은 위쪽 차단기를 내려야 열립니다.", "dur": 3.4, "hint": 5.0},
 		],
 	}
 
@@ -245,7 +245,7 @@ static func _relay_yard() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 표시 말고 눈으로 보십시오.", "dur": 4.0, "topic": "antenna"},
+			{"x": 300.0, "who": "veil", "text": "안테나가 신호를 보낼 때마다 제 표시가 흐려집니다. 그때는 눈을 믿으십시오.", "dur": 4.0, "topic": "antenna"},
 		],
 	}
 
@@ -366,6 +366,6 @@ static func _relay_mast() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 1250.0, "about": "lever", "who": "veil", "text": "앞에 있는 차단기를 내리면 송신이 멎고, 잠긴 문도 같이 열립니다.", "dur": 3.8, "hint": 5.0},
+			{"x": 1250.0, "about": "lever", "who": "veil", "text": "앞에 차단기가 있습니다. 내리면 신호도 멎고 문도 열립니다.", "dur": 3.8, "hint": 5.0},
 		],
 	}
