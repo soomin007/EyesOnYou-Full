@@ -89,7 +89,8 @@ func _room() -> float:
 	return minf(820.0, w * 0.64)
 
 # 말의 크기와 폭과, 화면 끝에서 띄울 만큼을 고른다. 바닥 선 위로 올라와 요원의 다리를 가릴 말은
-# 여백을 줄이고, 옆으로 넓히고, 그래도 올라오면 한 단계 작게 적는다.
+# 여백을 줄이고, 옆으로 넓히고, 그래도 올라오면 한 단계 작게 적는다. 어떻게 적어도 올라오면 제 크기로 적는다
+# (요원이 높이 올라가 바닥이 화면 끝에 걸린 때이거나, 줄을 나누어 적어 둔 말이다).
 func _fit(body: String, ink: int) -> Array:
 	var touch: bool = OrientationGuard.is_touch_device()
 	var near: float = NEAR + (0.0 if in_band else lift)
@@ -97,16 +98,15 @@ func _fit(body: String, ink: int) -> Array:
 		return [UiKit.BODY if touch else TalkLine.SIZE, _room(), near]
 	var wide: float = get_viewport_rect().size.x - 180.0      # 이름과 창의 여백을 뺀 폭
 	var ways: Array = [[TalkLine.SIZE, _room(), MARGIN + lift], [TalkLine.SIZE, _room(), near], [TalkLine.SIZE, wide, near], [UiKit.BODY, wide, near]]
-	if in_band:
-		ways.pop_front()
 	var under: float = _under()
-	for w: Array in ways:
+	for k in range(1 if in_band else 0, ways.size()):
+		var w: Array = ways[k]
 		var px: int = int(w[0])
 		var rows: int = UiKit.fold(body, px, float(w[1]), TalkLine.ROWS, ink).count("\n") + 1
 		var tall: float = PAD + rows * UiKit.font(ink).get_height(px) + (rows - 1) * roundf(px * 0.34)
 		if tall + float(w[2]) <= under + 8.0:
 			return w
-	return ways.back()
+	return ways[1]
 
 # 바닥 선 아래에 남은 높이. 바닥이 보이지 않으면 재지 않는다.
 func _under() -> float:
