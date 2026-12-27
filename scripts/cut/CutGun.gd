@@ -44,6 +44,7 @@ var pace: float = 1.0                    # 겨누고 쉬는 시간에 곱한다.
 var lag: float = 1.0                     # VEIL 이 이어받은 다음 겨누고 쉬는 시간에 곱한다. 문이 잠긴 방에서는 크게 두어, 포탑 혼자 무리를 다 정리하지 않는다
 var _held_t: float = 0.0                 # VEIL 이 쥔 다음 흐른 시간
 var owed: bool = true                    # 이어받은 VEIL 이 적 하나를 쓰러뜨려 보일 차례인가. 쓰러뜨리고 나면 거짓이다(CutShot)
+var spree: bool = false                  # 켜져 있는 동안에는 몇이든 쓰러뜨린다. 하역장에서 맡긴 포탑이 문 뒤를 쓰는 장면이 그렇다(CutLine)
 var after: int = 0                       # 이만큼의 웨이브가 시작된 다음에야 요원을 겨눈다
 var _cued: bool = false                  # 이번에 겨누는 소리를 냈는가
 var roof: float = CutPole.ROOF           # 기둥이 박힌 천장. 발판의 밑면에 매단 포탑은 그 높이를 적는다

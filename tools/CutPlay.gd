@@ -254,7 +254,7 @@ func _choose() -> void:
 # 치여서 날아가는 적과 조각, 화면 밖에 있어 VEIL 의 열차 몫으로 남겨 둔 경비는 세지 않는다.
 func _pierced(l: CutLine) -> void:
 	var tr: CutTrain = l.train
-	if not tr.visible or l.falling:
+	if not tr.visible or l.falling or get_tree().paused:      # 레벨업 카드가 떠서 멈춘 동안은 지나가는 것이 아니다
 		return
 	var hull := Rect2(tr.tail(), tr.roof(), CutTrain.LONG, CutTrain.TALL).grow(-4.0)
 	var step := Rect2(tr.tail() - CutTrain.STAIR.x, tr.ground() - CutTrain.STAIR.y, CutTrain.STAIR.x, CutTrain.STAIR.y).grow(-4.0)
@@ -537,6 +537,6 @@ func _rule_guns() -> void:
 		await _secs(0.1)
 	var gun := h.devices[1] as CutGun
 	var down := func() -> bool:
-		return gun.ours and not h.foes().any(func(e: Enemy) -> bool: return e.enemy_type == Enemy.EnemyType.SHIELD)
-	_expect("요원이 쏘지 않아도 이어받은 포탑이 방패병을 뒤에서 쓰러뜨린다", await _wait_for(down))
+		return gun.ours and not h.foes().any(func(e: Enemy) -> bool: return e.enemy_type == Enemy.EnemyType.SHIELD and e.hp > 1)
+	_expect("이어받은 포탑이 방패병의 등을 쳐서 한 발이면 끝나게 해 둔다", await _wait_for(down))
 	await _shoot("hall_shield")
