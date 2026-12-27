@@ -378,8 +378,15 @@ NEAR = 1.2                          # 집안이 다른 두 소리는 이만큼�
 GUN = 30.0                          # 총이 아닌 소리가 요원의 총과 닮은 정도(%)는 이보다 작아야 한다
 SAME = 0.9                          # 한 소리의 변주끼리는 이보다 가까워야 한 물건으로 들린다
 NIGHT_NEAR, NIGHT_SAME = 1.05, 1.4  # 어두운 방은 큰 콘크리트 방이 모든 소리에 같은 꼬리를 달아서 거리가 그만큼 줄고, 꼬리를 잰 값은 변주마다 흔들린다
+# 사용자가 두 가지를 들어 보고 고른 소리(2026-12-25 와 12-27). 지도는 귀를 대신해 재는 것이라, 귀가 고른 소리에는 자리를 넓혀 준다.
+# 그래도 아주 붙지는 않도록 이만큼은 떨어져야 하고, 요원의 총과도 이보다 더 닮으면 안 된다
+PICKED = {"bullet_impact_enemy", "enemy_hurt", "enemy_patrol_fire", "enemy_sniper_fire", "bomb_explode"}
+PICKED_NEAR, PICKED_GUN = 0.70, 50.0
 # 일부러 가깝게 두는 짝. 까닭을 함께 적는다
-KNOWN: dict = {}
+KNOWN: dict = {
+    ("enemy_bomber_explode", "boss_dash"): "자폭병은 중간 보스와 한 방에 서지 않는다",
+    ("enemy_bomber_explode", "last_thread"): "자폭병은 최종 보스와 한 방에 서지 않는다",
+}
 # 한 집안이지만 헷갈리면 뜻이 뒤집히는 짝. [이만큼은 떨어져야 한다, 까닭]
 APIECE: dict = {
     ("box_knock", "box_loose"): [1.2, "접속함에 한 발이 남았다는 것을 소리로 안다"],
@@ -629,8 +636,9 @@ def check(f: dict, gun: str, near: float = NEAR, same: float = SAME) -> int:
     bad = 0
     names = [n for n in f if n in KIN]
     for n in names:
-        if KIN[n] not in GUNS and alike(between(f[n], f[gun])) > GUN:
-            print("        %s 가 요원의 총과 %.0f%% 닮았다(%.0f%% 를 넘지 않아야 한다)" % (n, alike(between(f[n], f[gun])), GUN))
+        most = PICKED_GUN if n in PICKED else GUN
+        if KIN[n] not in GUNS and alike(between(f[n], f[gun])) > most:
+            print("        %s 가 요원의 총과 %.0f%% 닮았다(%.0f%% 를 넘지 않아야 한다)" % (n, alike(between(f[n], f[gun])), most))
             bad += 1
         if len(f[n]) > 1 and n not in APART:
             far = max(gap(a, b) for i, a in enumerate(f[n]) for b in f[n][i + 1:])
@@ -643,8 +651,9 @@ def check(f: dict, gun: str, near: float = NEAR, same: float = SAME) -> int:
             bad += 1
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            if KIN[a] != KIN[b] and (a, b) not in KNOWN and (b, a) not in KNOWN and between(f[a], f[b]) < near:
-                print("        %s(%s) 와 %s(%s) 의 거리가 %.2f 다(%.2f 넘게 떨어져야 한다)" % (a, KIN[a], b, KIN[b], between(f[a], f[b]), near))
+            least = PICKED_NEAR if PICKED & {a, b} else near
+            if KIN[a] != KIN[b] and (a, b) not in KNOWN and (b, a) not in KNOWN and between(f[a], f[b]) < least:
+                print("        %s(%s) 와 %s(%s) 의 거리가 %.2f 다(%.2f 넘게 떨어져야 한다)" % (a, KIN[a], b, KIN[b], between(f[a], f[b]), least))
                 bad += 1
     return bad
 
