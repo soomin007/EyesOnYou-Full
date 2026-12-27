@@ -964,8 +964,9 @@ func is_dead() -> bool:
 
 func register_death() -> void:
 	death_count += 1
-	if hall_place > 0:
-		hall_falls += 1       # 방 전체가 한 장면이면 닿은 자리부터 다시 한다(StageHall)
+	var leaving: bool = current_route_id.begins_with("route_escape") and not story_mode
+	if hall_place > 0 or leaving:
+		hall_falls += 1       # 방 전체가 한 장면이면 닿은 자리부터 다시 한다(StageHall). 나가는 길에서는 쓰러진 방부터다
 	else:
 		current_segment = 0   # 이어진 방. 쓰러지면 첫 방부터 다시 한다(스토리와 연습장도 같다)
 	# 사망 = 그 막 첫 스테이지로 후퇴(2026-08-23 통일 · 자원은 HP 하나). 여기서 즉시 후퇴·저장을
@@ -978,7 +979,8 @@ func register_death() -> void:
 	# "보스전만 같은 자리"가 14-1에만 구현돼 lab은 막3 처음으로 끌려갔다 · 7차 갤러리 지적).
 	# 판정은 "죽은 맵"(되감기 전 current_route_id)으로만 · 결과는 플래그로 Death에 전달.
 	# 드라이브 앞에서 처리만 다시 고른 판은 탈출로만 다시 한다. 막의 처음으로 보내면 이미 이긴 마지막 싸움을 또 해야 한다.
-	death_restart_in_place = hall_place > 0 or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
+	# 이미 결말을 고르고 나가는 길도 같다. 되짚는 방이 넷이라, 막의 처음으로 보내면 마지막 싸움과 고른 것까지 다시 해야 한다(docs/design/escapes.md).
+	death_restart_in_place = hall_place > 0 or leaving or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
 	if not death_restart_in_place:
 		current_stage = act_start_stage(act_for_stage(current_stage))
 		rival_phase_reached = 0

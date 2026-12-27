@@ -29,7 +29,7 @@ func _challenge_fail(_reason: String) -> void:
 		tw_d.tween_property(challenge_dark_root, "modulate:a", 0.0, 0.9)
 	if challenge_timer != null and is_instance_valid(challenge_timer):
 		challenge_timer.spent()
-	host.subtitles._show_veil_subtitle(VeilDialogue.banded("시간 다 됐습니다. 불 켜겠습니다. 그대로 나오십시오.", "시간 다 됐어요. 불 켤게요. 그대로 나오세요."), 3.4)
+	host.subtitles._show_veil_subtitle("시간 다 됐습니다. 불 켜겠습니다. 그대로 나오세요.", 3.4)
 
 # ─── 도전 방(블랙아웃 런) · world_layout §3.2 ───
 # 30s 타이머 + 1 hit 실패 + 좁은 시야. 실패해도 stage는 그냥 스킵 (페널티 없음).
@@ -122,7 +122,7 @@ func _build_challenge_gate() -> void:
 	challenge_plate.reset_physics_interpolation()
 	challenge_plate.stepped.connect(_on_challenge_plate_stepped)
 	# VEIL 사전 경고 · 발판이 뭔지 알려주기.
-	host.subtitles._show_veil_subtitle("이 안은 통신이 끊깁니다. 발판을 밟으면 시간을 잽니다.\n맞으면 남은 시간이 깎입니다.", 4.0)
+	host.subtitles._show_veil_subtitle("저 안에서는 통신이 끊깁니다. 발판을 밟으면 시간을 재기 시작합니다.\n맞으면 남은 시간이 줄어듭니다.", 4.0)
 
 func _on_challenge_plate_stepped(_id: String) -> void:
 	if not challenge_pending:

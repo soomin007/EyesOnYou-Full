@@ -50,10 +50,13 @@ func _settle() -> void:
 		s.set_deferred("disabled", _open < 2 or none)
 
 # 뒤에서 back, 앞에서 ahead 만큼이 없어졌다(CutTrain.lose, plunge). 남은 지붕만 딛는다. 꼬리의 발판은 맨 뒤 칸과 함께 없어진다.
-func trim(back: float, ahead: float) -> void:
+# foot 은 쌓인 돌의 비탈이 바닥 쪽에서 더 나온 만큼이다. 지붕은 그대로 두고 옆면만 그만큼 더 줄인다.
+func trim(back: float, ahead: float, foot: float = 0.0) -> void:
 	_cut = Vector2(back, ahead)
-	var left: float = maxf(_long - back - ahead, 1.0)
 	for col: CollisionShape2D in [_tops[0], _sides[0]]:
+		if col == _sides[0]:
+			back += foot
+		var left: float = maxf(_long - back - ahead, 1.0)
 		var box := col.shape as RectangleShape2D
 		box.set_deferred("size", Vector2(left, box.size.y))
 		col.set_deferred("position", Vector2(-_long * 0.5 + back + left * 0.5, col.position.y))

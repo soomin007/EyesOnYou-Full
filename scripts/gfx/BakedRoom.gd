@@ -36,6 +36,10 @@ var _lean: Dictionary = {}             # 매단 발판의 이름 → [젖힌 각
 var _flood: MeshInstance2D = null      # 차오르는 물의 윗면
 var _brim: float = 1000000.0           # 그 물의 높이. 물이 없으면 아주 낮은 곳이다
 
+# 다른 방의 그림을 빌려 쓰는 방인가(MapsHome). 그러면 나가는 문이 그림에 있는 문과 다른 데에 있다.
+static func lent() -> bool:
+	return MapData.room(GameState.current_route_id, GameState.current_segment).has("look")
+
 static func build(c: RoomCtx) -> bool:
 	live = null
 	var id: String = RoomPages.id_of(c.rid, c.seg)

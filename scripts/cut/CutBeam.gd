@@ -18,7 +18,8 @@ const RIBS: Array[float] = [-19.0, 17.0]
 const GLOW: float = 0.8                  # 띠등의 밝기와 높이. 높이는 들보의 가운데에서 잰다
 const LAMP: float = 11.05
 
-var stage: CutLine = null
+var stage: CutStage = null
+var train: CutTrain = null
 var _met: Dictionary = {}
 var _baked: bool = false
 
@@ -73,7 +74,7 @@ func _bar(b: BakedDevice, mid: Vector3, in_: float, out: float) -> void:
 	b.plane("girder_top", Transform3D(flat, mid + Vector3(0.0, -HALF, 0.0)), {"cut": Vector2i(2, 3)})
 
 func rect() -> Rect2:
-	var top: float = stage.train.roof() - LOW - TALL
+	var top: float = train.roof() - LOW - TALL
 	return Rect2(global_position.x - HALF, top, HALF * 2.0, TALL)
 
 func _touches(at: Vector2, half: float) -> bool:
@@ -81,17 +82,18 @@ func _touches(at: Vector2, half: float) -> bool:
 	return at.x + half > r.position.x and at.x - half < r.end.x and at.y > r.position.y + 5.0 and at.y - 52.0 < r.end.y
 
 func _physics_process(_delta: float) -> void:
-	if stage.falling or not stage.train.riding():
+	if stage.falling or not train.riding():
 		return
 	var p: Player = stage.agent()
 	if not _met.has(0) and _touches(p.global_position, 12.0):
 		_met[0] = true
 		p.take_hit(1, true, "노란 들보")
 		SfxPlayer.play_at("beam_knock", p.global_position)
-		p.apply_knockback(Vector2(-330.0, -250.0), 0.20)
-		Fx.impact(stage.host, p.global_position + Vector2(10.0, -26.0), Vector2.LEFT, Fx.Mat.METAL)
+		var way: float = train.way()           # 들보는 열차가 달려가는 쪽에서 온다
+		p.apply_knockback(Vector2(-330.0 * way, -250.0), 0.20)
+		Fx.impact(stage.host, p.global_position + Vector2(10.0 * way, -26.0), Vector2(-way, 0.0), Fx.Mat.METAL)
 	for e in stage.foes():
-		if not _met.has(e.get_instance_id()) and absf(e.global_position.y - stage.train.roof()) < 60.0 and _touches(e.global_position, 14.0):
+		if not _met.has(e.get_instance_id()) and absf(e.global_position.y - train.roof()) < 60.0 and _touches(e.global_position, 14.0):
 			_met[e.get_instance_id()] = true
 			SfxPlayer.play_at("beam_knock", e.global_position)
 			CutStage.strike(e, 99, 0, true)

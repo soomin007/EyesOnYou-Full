@@ -278,8 +278,8 @@ func _restart_stage() -> void:
 
 # 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 두 팔/두 눈/어둠/마지막 케이블, SENTINEL = 1/2/3페이즈).
 func _boss_resume_line() -> String:
-	if GameState.reentry_act == PalimpsestStore.DRIVE:
-		return "나가는 길 처음부터 다시 시작"
+	if GameState.current_route_id.begins_with("route_escape"):
+		return "이 방부터 다시 시작"
 	if GameState.hall_place > 0:
 		if GameState.hall_place == 1 and GameState.current_route_id == "route_collapse":
 			return "갱도 입구부터 다시 시작"

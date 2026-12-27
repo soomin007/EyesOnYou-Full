@@ -32,7 +32,7 @@ enum G { EMBER = 1, HAZE = 2, COLD = 4, CAR = 8, SHAFT = 16, FILL = 32, DOOR = 6
 var k: RefCounted = null
 var p: RefCounted = null
 var f: RefCounted = null
-var map: Dictionary = MapData.room("route_escape_destroy", 0)
+var map: Dictionary = MapData.room("route_escape_destroy", 2)
 var placed: Array[String] = []
 var floor_: int = -1
 var deck_: int = -1

@@ -180,7 +180,7 @@ func _shot_veil_threat() -> void:
 	_place_player(stage, Vector2(620.0, 1148.0), -1)
 	await _wait(8)
 	_aim_all_snipers(false)  # 사선 트인 저격수 조준선
-	_say(stage, "위험한 건 제가 먼저 확인하겠습니다. 화면 끝에 띄워둘 테니, 요원은 전방만 보십시오.")
+	_say(stage, "위험한 건 제가 먼저 확인하겠습니다. 화면 끝에 띄워둘 테니, 요원은 전방만 보세요.")
 	await _wait(14)
 	_freeze_for_capture(stage)
 	await _capture("veil_threat", stage)

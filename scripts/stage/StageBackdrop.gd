@@ -7,6 +7,8 @@ extends StageModule
 const TUNNEL_END_X: float = 1600.0
 const FADE_FLOOR_DB: float = -60.0
 
+var fade_from: float = TUNNEL_END_X
+var fade_to: float = 0.0
 var _fading: bool = false
 
 func _build_background() -> void:
@@ -26,12 +28,16 @@ func _build_background() -> void:
 func _build_route_ambience() -> void:
 	var rid: String = GameState.current_route_id
 	_fading = rid.begins_with("route_escape") and GameState.current_segment == MapData.segment_count(rid) - 1
+	fade_to = host.STAGE_LENGTH
+	if host._map_data.has("open_end"):          # 처음부터 바깥인 방(CutAway). 오른쪽에서 왼쪽으로 걸으므로 길의 가운데에서 잦아들기 시작한다
+		fade_to = (host._map_data["goal_pos"] as Vector2).x
+		fade_from = lerpf((host._map_data["player_start"] as Vector2).x, fade_to, 0.45)
 	host.rival_marks._apply_act_rival_tint()
 
 func tick(_delta: float) -> void:
 	if not _fading or host.player == null or not is_instance_valid(host.player):
 		return
-	var k: float = (host.player.global_position.x - TUNNEL_END_X) / (host.STAGE_LENGTH - TUNNEL_END_X)
+	var k: float = (host.player.global_position.x - fade_from) / (fade_to - fade_from)
 	BgmPlayer.set_extra_attenuation_db(lerpf(0.0, FADE_FLOOR_DB, clampf(k, 0.0, 1.0)))
 
 # 부유 먼지. 느린 드리프트(연속 이동, 점멸 없음). 공기감과 공간감을 주는 값싼 층.

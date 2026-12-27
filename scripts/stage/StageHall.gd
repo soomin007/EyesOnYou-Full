@@ -24,7 +24,7 @@ static func of(stage: Stage) -> StageHall:
 static func keeper(room: Dictionary) -> String:
 	if room.has("hall"):
 		return str(room["hall"])
-	return ROOM if room.has("boxes") or room.has("held") else ""
+	return ROOM if room.has("boxes") or room.has("held") or room.has("ours") else ""
 
 # 보스를 세운다(StageWaves). 이 방을 맡았으면 참을 준다. 아래도 같다.
 func place() -> bool:

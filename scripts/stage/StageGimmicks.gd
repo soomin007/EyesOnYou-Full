@@ -31,21 +31,6 @@ func _play_arrival_beat() -> void:
 		if is_instance_valid(layer):
 			layer.queue_free())
 
-# 강제 전진 추격 붕괴(ChaseHazard 기믹) · MapData "chase_hazard" =
-# {start_x, speed, max_gap?, stop_x?, axis?("x"/"y_up"), catchup?}. start_x·stop_x는 axis가
-# "y_up"이면 y 좌표를 담는다. stop = 구조물 끝(붕괴는 구조 안까지만). 클리어/세그먼트 전환 시
-# halt용으로 참조 보관.
-var _chase_hazard: ChaseHazard = null
-
-func _build_chase_hazard() -> void:
-	var cfg: Dictionary = host._map_data.get("chase_hazard", {})
-	if cfg.is_empty():
-		return
-	var hz := ChaseHazard.new()
-	host.add_child(hz)
-	hz.setup(float(cfg.get("start_x", -300.0)), float(cfg.get("speed", 210.0)), float(cfg.get("max_gap", 700.0)), float(cfg.get("stop_x", INF)), str(cfg.get("axis", "x")), float(cfg.get("catchup", 340.0)))
-	_chase_hazard = hz
-
 # 배웅하는 병사. MapData "fake_watchers": [Vector2]. 잔류 탈출의 정체성(§3.2): 옛 VEIL 이 그려 넣은 병사(DrawnWatcher)가
 # 길가에 서서 요원을 겨눈 채 배웅한다. 판정이 없고, 쏘면 그림이 찢겼다가 다시 붙는다. 두 번 찢기면 흩어진다.
 func _build_fake_watchers() -> void:
@@ -129,7 +114,7 @@ func _on_searchlight_alert(ppos: Vector2) -> void:
 		_searchlight_line_shown = true
 		# "감시등" = 감시탑 탐조등·순찰로 경계등의 상위 일상어(맵 공용 콜아웃).
 		# 위압감 재작업(사용자 2026-08-17 "파밍용 졸개라 오히려 좋아") · 진압 경비 = 무보상 고지.
-		host.subtitles.tell(VeilDialogue.banded("빛에 걸렸습니다. 경비가 더 옵니다. 잡아 봐야 나오는 것도 없으니 빛부터 피하십시오.", "빛에 걸렸네요. 경비가 더 와요. 잡아 봐야 나오는 것도 없으니까 빛부터 피하세요."), 3.8, null, {"first": true, "topic": "light_caught"})
+		host.subtitles.tell("빛에 걸렸습니다. 경비가 더 옵니다. 일단 빛에서 나오세요.", 3.8, null, {"first": true, "topic": "light_caught"})
 	# 앞서 온 경비가 살아 있으면 더 보내지 않는다. 좁은 발판에서 방패 둘 사이에 끼면 빠져나갈 길이 없다.
 	# 한 방에 둘까지 오고, VEIL 이 등을 이어받으면(CutLight) 하나까지만 온다.
 	var most: int = 1 if host.get_tree().get_first_node_in_group("cut_light") != null else 2

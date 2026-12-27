@@ -49,7 +49,7 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 		boss_bar.start_at(boss_bar.fill.size.x / BossBar.W)
 	# 스토리 모드에는 등장 장면이 없으므로 빨간불의 뜻을 여기서 말한다.
 	if GameState.story_mode:
-		host._show_boss_alert("몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오.", Color(0.95, 0.55, 0.55), 4.0)
+		host._show_boss_alert("몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", Color(0.95, 0.55, 0.55), 4.0)
 	_play_boss_intro()
 
 # ─── 체력 막대 ───
@@ -95,19 +95,19 @@ func _call_out(what: String, line: String) -> void:
 
 # 붉은 경로선이 처음 뜰 때. EN: "It charges along that red line. Get above it or below it."
 func _on_boss_sweep_telegraphed() -> void:
-	if not _teach("sentinel_charge", VeilDialogue.banded("저 붉은 선을 따라 돌진합니다. 위나 아래로 피하십시오.", "저 붉은 선을 따라 돌진해요. 위나 아래로 피하세요."), 2.8):
-		_call_out("charge", VeilDialogue.banded("또 돌진합니다.", "또 돌진해요."))
+	if not _teach("sentinel_charge", "저 붉은 선을 따라 돌진합니다. 위나 아래로 피하세요.", 2.8):
+		_call_out("charge", "또 돌진합니다.")
 
 # 증기에 맞은 몸이 바닥에 닿았을 때. EN: "It's down. Shoot now."
 func _on_boss_fell(_at: Vector2) -> void:
 	host._camera_shake(11.0, 0.4)
 	boss_bar.knock()
-	_teach("sentinel_down", VeilDialogue.banded("바닥에 떨어졌습니다. 지금 쏘십시오.", "바닥에 떨어졌어요. 지금 쏘세요."), 2.4)
+	_teach("sentinel_down", "바닥에 떨어졌습니다. 지금 쏘세요!", 2.4)
 
 # 다시 떠올랐다. 깔고 누웠던 구멍은 망가졌고 반대쪽에 하나가 남았다. EN: "That vent's done for. Get to the one on the other side."
 func _on_boss_rose() -> void:
 	if GameState.boss_holes.size() == 1 and not GameState.story_mode:
-		_teach("sentinel_other", VeilDialogue.banded("이 구멍은 망가졌습니다. 반대쪽에 하나 더 있습니다.", "이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다."), 3.0)
+		_teach("sentinel_other", "이 구멍은 망가졌습니다. 반대쪽에 하나 더 있습니다.", 3.0)
 
 func _on_boss_lunge_slam(_pos: Vector2) -> void:
 	host._camera_shake(10.0, 0.3)
@@ -252,7 +252,7 @@ func _run_boss_intro_beats(bars: CanvasLayer) -> void:
 		skipped = await _boss_intro_wait(4.8)
 	if not skipped:
 		# EN: "When the red lights on its sides come on, it's about to attack. Dodge first, then shoot."
-		var told: bool = _teach("sentinel_tell", VeilDialogue.banded("몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오.", "몸통 양쪽에 빨간불이 켜지면 곧 공격해요. 피한 다음에 쏘세요."), 4.4)
+		var told: bool = _teach("sentinel_tell", "몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", 4.4)
 		# 말하는 그 불을 실제로 켜 보인다. 이미 아는 요원에게는 말없이 짧게만 보인다
 		skipped = await _boss_intro_wait(0.6 if told else 0.2)
 		if not skipped:
@@ -445,7 +445,7 @@ func _on_boss_self_destruct_started() -> void:
 	tw.tween_property(edge, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(edge, "modulate:a", 0.55, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# 남은 시간과 피하는 법. 붉은 선(y 900) 밑에 있으면 거리와 상관없이 맞는다. EN: "Get above the red line"
-	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 선 위로 올라가십시오")
+	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 선 위로 올라가세요")
 	boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME)
 	host.hud.strip.add_child(boss_self_destruct_plate)
 
@@ -495,8 +495,8 @@ func _play_sentinel_reveal() -> void:
 		return
 	# EN: "Nicely done, Agent. That was just a machine I left by the door. The drive is further in. Take your time."
 	host._play_story_dialogue([
-		{"who": "rival", "text": "수고하셨습니다, 요원. 그건 문 앞에 세워 둔 경비 장비입니다.\n드라이브는 더 안쪽에 있습니다. 천천히 오십시오."},
-		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 회선으로 들어왔습니다.\n언제부터 듣고 있었는지는 모르겠습니다."},
+		{"who": "rival", "text": "수고했어요, 요원. 그건 문 앞에 세워 둔 기계예요.\n드라이브는 더 안쪽에 있어요. 천천히 와요."},
+		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 회선으로 들어왔습니다.\n...언제부터 듣고 있었을까요."},
 	], _finish_sentinel_reveal)
 
 func _finish_sentinel_reveal() -> void:

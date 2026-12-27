@@ -19,7 +19,23 @@ static var guest: String = ""
 
 # 지금 서 있는 방. 빛의 자리표(RoomLightMap.ROOMS)를 찾는 이름이다.
 static func here() -> String:
-	return guest if guest != "" else "%s:%d" % [GameState.current_route_id, GameState.current_segment]
+	if guest != "":
+		return guest
+	var at: String = "%s:%d" % [GameState.current_route_id, GameState.current_segment]
+	if at != _at:
+		_at = at
+		_home = at
+		var lent: String = str(MapData.room(GameState.current_route_id, GameState.current_segment).get("look", ""))
+		if lent != "":                       # 되짚어 나가는 방의 빛은 그림을 빌려준 방의 것이다(MapsHome)
+			_home = "%s:%d" % RoomMark.room_of(lent)
+	return _home
+
+static var _at: String = ""
+static var _home: String = ""
+
+# 스테이지가 새로 열린다. 되짚어 나가는 방은 이름이 같아도 판마다 다른 방일 수 있다.
+static func forget() -> void:
+	_at = ""
 
 # 자리 at 에서 받는 빛. [주된 빛 색(가장 밝은 성분이 1), 세기 0~1, 방향, 위쪽 둘레 빛, 아래쪽 둘레 빛]. 방을 모르면 빈 배열이다.
 static func read(at: Vector2) -> Array:

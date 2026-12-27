@@ -162,7 +162,7 @@ func speak(p: Player) -> void:
 	if post != null:
 		night._say("post", "문 앞에 선 셋은 안 움직입니다. 멀리서 한 발 쏘면 나와 볼 겁니다.", 3.8, false, post)
 	elif night.living().any(func(e: Enemy) -> bool: return called(e) and e.senses.look_t < 0.0 and absf(e.global_position.x - p.global_position.x) < 900.0):
-		night._say("lever", "경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘십시오. 조준은 제가 하겠습니다.", 4.4)
+		night._say("lever", "경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 하겠습니다.", 4.4)
 		night._learn("dark")         # 줄을 그리고 겨눠 준다는 것까지 다 들었다. 다른 어두운 방에 들어설 때 또 하지 않는다
 
 # 이 경비가 차단기를 살피러 가는 중인가.

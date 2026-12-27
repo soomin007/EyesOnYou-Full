@@ -61,6 +61,9 @@ var balked: int = 0                  # 이번 틱에 장치 앞에서 걸음을 
 var roused: bool = false
 # 방에 처음부터 놓인 드론. 요원이 가까이 오거나 맞을 때까지 제자리에 떠 있는다(DroneBehavior.WAKE_DX). StageWaves 가 켠다.
 var parked: bool = false
+# 무너지는 방에서 달아나는 경비(CutBlaze). 요원을 보지도 쏘지도 않고 dir 쪽으로 뛴다. 부딪쳐도 다치지 않는다.
+var flees: bool = false
+const FLEE_SPEED: float = 218.0
 
 # 혼성 진형 호위(2026-08-20 사용자 "진형을 갖춰서 오면 위협적") · 웨이브 스폰 직후 Stage가
 # 방패병 근처 정찰병에 리더를 배정한다. 호위 정찰병은 방패 뒤(플레이어 반대쪽)를 따라붙어
@@ -258,6 +261,14 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _settled:
 		_settle()
+	if flees:
+		apply_gravity(delta)
+		velocity.x = FLEE_SPEED * float(dir)
+		flip_visual(dir < 0)
+		if is_on_wall() and is_on_floor():
+			velocity.y = -600.0          # 낮은 엄폐물은 뛰어넘는다
+		move_and_slide()
+		return
 	if touch_cd > 0.0:
 		touch_cd -= delta
 	_check_first_encounter()

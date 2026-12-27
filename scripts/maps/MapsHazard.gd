@@ -19,7 +19,7 @@ static func _testing_grounds() -> Dictionary:
 		# 시험용 누름틀이 천장에 줄지어 매달려 있다. 하나뿐인 접속함이 다섯을 모두 거느린다
 		"boxes": [
 			{"what": "weight", "box": Vector2(1325, 560), "weights": [Vector2(795, 438), Vector2(1170, 330), Vector2(1660, 330), Vector2(2130, 438), Vector2(2685, 330)],
-				"won": ["cut_weight", "추 내려 두겠습니다. 타시면 올려 드리겠습니다.", "추 내려 둘게요. 타시면 올려 드릴게요.", 3.0],
+				"won": ["cut_weight", "추를 내려놨습니다. 올라타시면 올려 드리겠습니다.", 3.0],
 				"crowd": [["patrol", Vector2(1840, 600), {"face": -1}, 1.8], ["patrol", Vector2(2316, 600), {"face": -1}, 3.4]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2240, 290), "wake": 1680.0}],      # 막 1 의 끝에서 맡긴 포탑
@@ -118,7 +118,7 @@ static func _gauntlet_entry() -> Dictionary:
 		"devices": ["link", "weight"],
 		"boxes": [
 			{"what": "weight", "box": Vector2(1430, 560), "weights": [785, 908, Vector2(1097, 438), Vector2(1610, 448), Vector2(2070, 448), 2220], "early": [2220],
-				"won": ["cut_weight", "추 내려 두겠습니다. 타시면 올려 드리겠습니다.", "추 내려 둘게요. 타시면 올려 드릴게요.", 3.0],
+				"won": ["cut_weight", "추를 내려놨습니다. 올라타시면 올려 드리겠습니다.", 3.0],
 				"crowd": [["patrol", Vector2(2145, 600), {"face": -1}, 1.4], ["patrol", Vector2(2320, 600), {"face": -1}, 2.6]]},
 		],
 		"platforms": [
@@ -225,7 +225,7 @@ static func _gauntlet_grid() -> Dictionary:
 			{"x": 2300, "y": 458.0, "dir": "down", "interval": 1.7, "phase": 0.66},
 		],
 		"route_lines": [
-			{"x": 2000.0, "about": "lever", "who": "veil", "text": "문 여는 레버는 저 발판 위에 있습니다.", "dur": 3.6, "hint": 6.0},
+			{"x": 2000.0, "about": "lever", "who": "veil", "text": "문을 여는 레버가 저 발판 위에 있습니다.", "dur": 3.6, "hint": 6.0},
 		],
 		# 묻는 것: 떨어지는 추의 어느 쪽에서 방패병을 맞을 것인가. 추를 지나가면 저격수의 조준선에 들고, 물러나면 방패병이 추 밑으로 따라온다.
 		# 저격수만 있으면 겨누기 전에 멀리서 쏘아 끝난다. 앞의 방패병이 총알을 막아 주어야 조준선이 살아 있다.

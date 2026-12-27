@@ -298,8 +298,8 @@ func _boast(tree: SceneTree, count: int) -> void:
 	var stage: Node = tree.get_first_node_in_group("stage")
 	if stage == null or not stage.has_method("_tell") or GameState.playground_active:
 		return
-	var line: String = VeilDialogue.banded("한 발로 둘 잡으셨습니다.", "한 발로 둘 잡으셨네요.") if count == 2 \
-			else VeilDialogue.banded("한 발로 여럿 잡으셨습니다.", "한 발로 여럿 잡으셨네요.")
+	var line: String = "한 발에 둘 쓰러졌습니다." if count == 2 \
+			else "한 발에 다 쓰러졌습니다."
 	stage.call("_tell", line, 2.4, null, {"topic": "bomber_chain"})
 
 # 요원이 맞혀서 터진 것은 요원이 잡은 것이다. 회복 조각과 점수를 준다.

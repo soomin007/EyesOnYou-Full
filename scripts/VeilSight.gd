@@ -320,10 +320,10 @@ func _call_threat(who: Node2D, spos: Vector2, me: Vector2) -> void:
 	var line: String
 	if not GameState.knows("marks"):
 		GameState.learn("marks")
-		line = VeilDialogue.banded("화면 밖은 제가 보겠습니다. 끝에 뜨는 표시가 적입니다.", "화면 밖은 제가 볼게요. 요원은 앞만 보세요.")
+		line = "안 보이는 쪽은 제가 보고 있겠습니다. 화면 끝에 표시가 뜨면 거기 적이 있는 겁니다."
 	elif _is_degraded():
 		_called += 1
-		line = Loc.t(VeilDialogue.banded("%s에 하나 있습니다. 흐려서 뭔지는 모르겠습니다.", "%s에 하나 있어요. 흐려서 뭔지는 모르겠네요.")) % dir_txt
+		line = Loc.t("%s에 하나 있습니다. 흐려서 뭔지는 모르겠습니다.") % dir_txt
 	else:
 		_called += 1
 		line = Loc.t("%s, %s.") % [dir_txt, Loc.t(_kind_of(who))]

@@ -67,8 +67,8 @@ static func _parking_lot() -> Dictionary:
 		"boxes": [
 			{"what": "lamps", "at": Vector2(1808, 216), "box": Vector2(1750, 427),
 				"feed": [Vector2(1808, 150), Vector2(1808, 319), Vector2(1808, 372), Vector2(1769, 372)], "grips": [1],
-				"hint": ["cut_lamps", "저 접속함을 쏴 주시면 불은 제가 끄겠습니다.", "저 접속함을 쏴 주시면 불은 제가 끌게요.", 2.8],
-				"won": ["cut_dark", "불 끄겠습니다.", "불 끌게요.", 1.4]},
+				"hint": ["cut_lamps", "저 접속함을 쏴 주시면 제가 불을 끄겠습니다.", 2.8],
+				"won": ["cut_dark", "불 끄겠습니다.", 1.4]},
 		],
 		"rewards": {
 			"xp_orbs":    [Vector2(1510, 320.0), Vector2(1545, 320.0)],   # 상부 데크 경비의 등 뒤

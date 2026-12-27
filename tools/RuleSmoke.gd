@@ -780,13 +780,14 @@ func _escape_music_case() -> void:
 		var p: Node2D = get_tree().get_first_node_in_group("player")
 		for e in get_tree().get_nodes_in_group("enemy"):
 			e.set("harmless", true)
-		var goal: float = float(stage.get("STAGE_LENGTH"))
+		var back: StageBackdrop = stage.get("backdrop")
+		var way: float = signf(back.fade_to - back.fade_from)
 		var got: Array = []
-		for x in [900.0, StageBackdrop.TUNNEL_END_X + 5.0, (StageBackdrop.TUNNEL_END_X + goal) * 0.5, goal - 30.0]:
+		for x in [back.fade_from - 700.0 * way, back.fade_from + 5.0 * way, (back.fade_from + back.fade_to) * 0.5, back.fade_to - 30.0 * way]:
 			p.global_position.x = float(x)
-			stage.get("backdrop").call("tick", 0.0)
+			back.tick(0.0)
 			got.append(float(BgmPlayer.get("_extra_db")))
-		_check("%s 음악이 터널 밖에서만 잦아든다" % rid,
+		_check("%s 음악이 길의 뒤 절반에서만 잦아든다" % rid,
 			is_zero_approx(got[0]) and float(got[1]) > -1.0 and absf(float(got[2]) + 30.0) < 1.0 and float(got[3]) < -55.0, str(got))
 		stage.queue_free()
 		await get_tree().process_frame
@@ -1390,9 +1391,8 @@ func _death_fit_case() -> void:
 	var finger: int = OrientationGuard._touch_cached
 	var tongue: String = Loc.lang
 	var says: Array = []
-	for band: String in VeilDialogue.DEATH_BY_BAND:
-		var cell: Dictionary = VeilDialogue.DEATH_BY_BAND[band]
-		says.append_array((cell["first"] as Array) + (cell["followed"] as Array) + (cell["ignored"] as Array) + (VeilDialogue.DEATH_SKILLED[band] as Array) + (VeilDialogue.DEATH_STRUGGLE[band] as Array))
+	for pool: Array in [VeilDialogue.DEATH_FIRST, VeilDialogue.DEATH_FOLLOWED, VeilDialogue.DEATH_OWN, VeilDialogue.DEATH_SKILLED, VeilDialogue.DEATH_STRUGGLE]:
+		says.append_array(pool)
 	says.append_array(VeilDialogue.DEATH_TIP.values())
 	GameState.death_count = 1
 	GameState.hurt_by = "보스의 내리찍기"
@@ -2003,7 +2003,7 @@ func _map_finger_case() -> void:
 			var code: String = str((row as Array)[0])
 			Loc.use(code)
 			var why: String = ""       # VEIL 이 대는 까닭 가운데 이 말에서 가장 긴 것
-			for lines in RouteData.REC_REASON.values() + RouteData.REC_REASON_WARM.values():
+			for lines in RouteData.REC_REASON.values():
 				for line in lines:
 					why = str(line) if Loc.t(str(line)).length() > Loc.t(why).length() else why
 			map.set("recommended_reason", why)
@@ -2555,7 +2555,10 @@ func _drive_door_case() -> void:
 	_check("껐다가 이어 해도 같다", GameState.reentry_run and GameState.death_restart_in_place and GameState.current_stage == 14, "단계 %d" % GameState.current_stage)
 	GameState.reentry_act = -1
 	GameState.register_death()
-	_check("여느 판은 막의 처음부터 다시 한다", not GameState.death_restart_in_place and GameState.current_stage == GameState.act_start_stage(4), "단계 %d" % GameState.current_stage)
+	_check("여느 판도 나가는 길에서는 그 자리부터 다시 한다", GameState.death_restart_in_place and GameState.current_stage == 14, "단계 %d" % GameState.current_stage)
+	GameState.current_route_id = "route_relay_station"
+	GameState.register_death()
+	_check("나가는 길이 아니면 막의 처음부터 다시 한다", not GameState.death_restart_in_place and GameState.current_stage == GameState.act_start_stage(4), "단계 %d" % GameState.current_stage)
 	# 결말 표에서 본 결말을 다시 본다. 다 보면 표로 돌아오고, 하던 판과 센 것이 그대로이다.
 	GameState.start_main_game()
 	GameState.save_run()
@@ -5053,7 +5056,7 @@ func _dock_case() -> void:
 			GameState.hold(["gun", "train"], rail)
 			GameState.hold(["steam", "weight"], dock)
 			GameState.current_stage = 6
-			var usual: Array = VeilDialogue._resolve_band_cell(VeilDialogue.BRIEFINGS_BY_BAND, GameState.veil_register_band(), 6)
+			var usual: Array = VeilDialogue.BRIEFINGS[6]
 			var line: String = VeilDialogue.get_briefing(6)
 			said["%d%d" % [rail, dock]] = "" if usual.has(line) else line
 			if dock > 0 and VeilDialogue.get_briefing(7) == line:
@@ -5301,19 +5304,20 @@ func _trust_dots_case() -> void:
 	for way: Dictionary in [{}, {"gun": 1, "train": 1}, {"gun": 2, "train": 2}, {"gun": 2, "train": 2, "steam": 1, "spark": 1, "weight": 1}, {"gun": 1, "train": 1, "steam": 2, "spark": 2, "weight": 2}]:
 		GameState.held = way.duplicate()
 		tones.append(GameState.veil_register_band())
-	_check("장치를 더 많이 끊은 요원에게는 점수가 쌓여도 VEIL이 보고하는 말투를 지킨다", tones == ["warm", "warm", "thaw", "warm", "thaw"], str(tones))
-	# 방에서 하는 안내는 어느 단계에서나 짧은 보고이고, 가까운 사이에서는 시키는 말만 "-세요"로 바뀐다. 다른 언어의 번역은 원문으로 찾으므로 원문을 그대로 둔다.
-	var plain: String = "드론입니다. 떨어지는 걸 보고 비키십시오."
-	var said: Array = []
-	for way: Array in [[{}, "ko"], [{"gun": 2, "train": 2}, "ko"], [{}, "en"]]:
-		GameState.held = way[0]
-		Loc.use(str(way[1]))
-		said.append(VeilDialogue.softened(plain))
-	Loc.use("ko")
-	_check("가까운 사이에서는 시키는 말만 '-세요'로 바뀐다", said == ["드론입니다. 떨어지는 걸 보고 비키세요.", plain, plain], str(said))
+	_check("장치를 더 많이 끊은 요원에게는 점수가 쌓여도 가까운 사이로 치지 않는다", tones == ["warm", "warm", "thaw", "warm", "thaw"], str(tones))
+	# 말투는 누구에게나 같다. 가까운 사이에는 막의 첫머리에 한마디가 더 붙을 뿐이다.
+	var firsts: Array = []
+	for way: Dictionary in [{}, {"gun": 2, "train": 2}]:
+		GameState.held = way
+		firsts.append(range(15).map(func(st: int) -> String: return VeilDialogue.get_act_entry_line(st)).filter(func(l: String) -> bool: return l != ""))
+	var near: Array = firsts[0]
+	var far: Array = firsts[1]
+	_check("가까운 사이에는 막의 첫머리에 한마디를 더하고, 앞의 말은 누구에게나 같다", near.size() == 4 and far.size() == 4 \
+		and range(4).all(func(k: int) -> bool: return str(near[k]).begins_with(str(far[k]))) \
+		and range(4).filter(func(k: int) -> bool: return near[k] != far[k]).size() == VeilDialogue.CLOSER.size(), str(firsts))
 	GameState.start_main_game()
 
-# VEIL 이 권하는 까닭. 솜씨와 말투와 체력을 바꿔 가며 판을 여럿 걸어 보고, 그 말이 카드에 적힌 것과 맞는 자리에서만 나오는지 본다.
+# VEIL 이 권하는 까닭. 솜씨와 체력을 바꿔 가며 판을 여럿 걸어 보고, 그 말이 카드에 적힌 것과 맞는 자리에서만 나오는지 본다.
 func _veil_reason_case() -> void:
 	const RUNS: int = 200
 	var bad: Dictionary = {}
@@ -5321,9 +5325,7 @@ func _veil_reason_case() -> void:
 	var greedy: int = 0
 	var gains: Dictionary = _clear_gains()
 	GameState.start_main_game()
-	for warm in [false, true]:
-		GameState.trust_score = 10 if warm else 0
-		GameState.shared_hardship = 1 if warm else 0
+	for round in 2:
 		for hits in [0, 2, 5]:                    # 앞의 세 방에서 맞은 횟수. 능숙, 무난, 고전
 			for run in RUNS:
 				seed(run)
@@ -5351,7 +5353,7 @@ func _veil_reason_case() -> void:
 					GameState.current_route_id = str(GameState.route_history[-1])
 	randomize()
 	var silent: Array = []
-	for lines in RouteData.REC_REASON.values() + RouteData.REC_REASON_WARM.values():
+	for lines in RouteData.REC_REASON.values():
 		silent.append_array((lines as Array).filter(func(line: String) -> bool: return not heard.has(line)))
 	_check("VEIL 이 권하는 까닭은 카드와 체력에 맞는다", bad.is_empty(), "%d가지 %s" % [bad.size(), " / ".join(bad.keys().slice(0, 6))])
 	_check("적어 둔 까닭은 모두 나온다", silent.is_empty(), str(silent))
@@ -5542,10 +5544,9 @@ func _reason_holds(said: String, id: String, pool: Array, gains: Dictionary, dar
 		"dark": id == dark and MapData.is_dark(id) and not GameState.route_history.any(func(past: Variant) -> bool: return MapData.is_dark(str(past))),
 		"pay_" + gain: true,
 	}
-	if dark != "" and not said in RouteData.REC_REASON["dark"] + RouteData.REC_REASON_WARM["dark"]:
+	if dark != "" and not said in RouteData.REC_REASON["dark"]:
 		return false                              # 처음 만나는 불 꺼진 방이 있으면 그 길을 그 까닭으로 권한다
-	for table in [RouteData.REC_REASON, RouteData.REC_REASON_WARM]:
-		for key in table:
-			if said in table[key] and bool(fits.get(key, false)):
-				return true
+	for key: String in RouteData.REC_REASON:
+		if said in RouteData.REC_REASON[key] and bool(fits.get(key, false)):
+			return true
 	return false

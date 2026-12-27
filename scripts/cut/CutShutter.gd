@@ -14,7 +14,8 @@ const MID_Z: float = -6.0                # 문짝의 가운데가 요원보다 �
 const WIDE: float = 30.6                 # 날아가는 판의 너비. 판마다 길이는 다르다
 const LANES: Array[float] = [-44.0, 30.0, -27.0, 24.0, -38.0, 34.0, -30.0, 27.0, -41.0]      # 판이 눕는 깊이. 요원이 걷는 줄은 비워 둔다
 
-var stage: CutLine = null
+var stage: CutStage = null
+var train: CutTrain = null
 var gone: bool = false
 var _wall: StaticBody2D = null
 var _bits: Array = []                    # 날아가는 판 [자리, 빠르기, 각, 도는 빠르기, 크기]
@@ -25,7 +26,7 @@ var _poses: Array = []                   # 판마다의 방향 [흐른 시간, �
 var _rest: float = 0.0                   # 모두 멈춘 지 흐른 시간
 
 # broken 이면 이미 뚫린 셔터다. 판들이 하역장 바닥에 누워 있다.
-func setup(s: CutLine, at: float, broken: bool = false) -> void:
+func setup(s: CutStage, at: float, broken: bool = false) -> void:
 	stage = s
 	position = Vector2(at, 0.0)
 	z_index = -1
@@ -78,10 +79,10 @@ func burst(v: float) -> void:
 	for i in PANELS:
 		_poses.append([0.0, 0.0, rng.randf_range(5.0, 11.0) * (1.0 if i % 3 != 1 else -1.0), rng.randf_range(-0.34, 0.34), 0.0])
 	# 문에서 크게 터지고, 열차가 나아가는 쪽으로 작은 것이 잇달아 터진다. 열차가 그 불을 뚫고 나오도록 모두 열차보다 뒤에 그린다
-	stage.train.behind(func() -> void:
+	train.behind(func() -> void:
 		for d: Array in [[Vector2(-10.0, -100.0), 165.0, 0.0], [Vector2(96.0, -172.0), 100.0, 0.08], [Vector2(204.0, -112.0), 68.0, 0.18]]:
 			Fx.explosion(stage.host, Vector2(global_position.x, ground()) + (d[0] as Vector2), float(d[1]), Color(1.0, 0.86, 0.70), float(d[2])))
-	stage.train.clash(-70.0, 3.4)
+	train.clash(-70.0, 3.4)
 	Fx.shards(stage.host, Vector2(global_position.x, ground() - 150.0), Color(0.55, 0.57, 0.62), 2.2, 150.0)
 	Fx.spark_shower(stage.host, Vector2(global_position.x, ground() - 120.0), 3.0)
 	Fx.smoke_pop(stage.host, Vector2(global_position.x, ground() - 40.0), 2.4, Color(0.34, 0.33, 0.34), ground())

@@ -66,7 +66,7 @@ func settled(at: float) -> void:
 	_told = true
 	var stage: Node = e.get_tree().get_first_node_in_group("stage")
 	if stage != null and stage.has_method("_tell") and not GameState.playground_active:
-		stage.call("_tell", VeilDialogue.banded("방패 뒤에 하나 숨었습니다. 뛰어넘어서 잡으십시오.", "방패 뒤에 하나 숨었네요. 뛰어넘어서 잡으세요."), 3.0, e, {"topic": "behind_shield"})
+		stage.call("_tell", "방패 뒤에 하나 숨었습니다. 뛰어넘어서 잡으세요.", 3.0, e, {"topic": "behind_shield"})
 
 # 그 방패병을 따르는 적들
 func _line(lead: Node2D) -> Array[Enemy]:

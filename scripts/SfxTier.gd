@@ -25,7 +25,7 @@ const LAYERS: Array = [
 		"boss_weak", "boss_phase_change", "boss_death", "hand_break", "mask_crack", "hood_shed", "head_fall", "eye_wake",
 		"line_cut", "veil_cut", "thread_cut", "last_thread", "line_retake", "train_grab"],
 	# 2층. 폭발과 무거운 장치
-	["bomb_explode", "enemy_bomber_explode", "boss_slam", "hand_slam", "collapse", "rumble", "blast_layer", "cave_fall", "ring_smash", "ring_land", "shutter_burst", "cover_break",
+	["bomb_explode", "enemy_bomber_explode", "boss_slam", "hand_slam", "collapse", "blast_layer", "cave_fall", "ring_smash", "ring_land", "shutter_burst", "cover_break",
 		"boss_missile_launch", "boss_stall", "boss_steam", "jet", "train_pass", "train_call", "train_go", "train_stop", "train_slam", "beam_knock",
 		"shutter", "gate_up", "gate_down", "gate_land", "weight_hoist", "hatch_open", "gate_unlock", "drop_platform_descend", "water_rise", "power_cut", "blackout_fade_in",
 		"light_clunk", "plug_in", "lock_break", "veil_take", "old_breath", "enemy_call", "station_wake", "station_rest"],

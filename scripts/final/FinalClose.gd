@@ -123,7 +123,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _noted and t >= 0.25:
 		_noted = true
-		stage.say("mute", VeilDialogue.banded("잠깐, 저건 제 케이블입니다.", "어, 저거 제 케이블인데요."), 3.0, true)
+		stage.say("mute", "잠깐만요. 저거 제 케이블입니다.", 3.0, true)
 	if not _heard and t >= PULL.x + PULL.y - CLACK:
 		_heard = true
 		SfxPlayer.play("line_retake", 0.0, 1.0, "boss_plug")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
@@ -210,11 +210,11 @@ func _on_cut() -> void:
 	stage.say("back", "들리십니까, 요원? 연결됐습니다.", 2.6)
 	if not await stage.rest(3.4):
 		return
-	stage.say("asked", VeilDialogue.banded("제가 끊겨 있는 동안 저쪽이 뭐라고 했습니까?", "제가 끊겨 있는 동안 저쪽이 뭐라고 하던가요?"), 3.2)
+	stage.say("asked", "제가 끊겨 있는 동안 저쪽이 무슨 말을 했습니까?", 3.2)
 	stage.over()
 	if not await stage.rest(4.8):
 		return
-	stage.say("never_mind", VeilDialogue.banded("말씀 안 하셔도 됩니다.", "말씀 안 하셔도 돼요."), 2.4)
+	stage.say("never_mind", "...말씀 안 하셔도 됩니다.", 2.4)
 
 # 보랏빛이 꽂힌 자리에서 위로 번진다. 처음에 빠르고 갈수록 느려진다. 끊기면 곧 사그라진다.
 func _lay_stain() -> void:

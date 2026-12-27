@@ -305,7 +305,7 @@ func _physics_process(delta: float) -> void:
 			_drive_to(stop_x, RIDE_V, PUSH, delta)
 		S.HALT:
 			_drive_to(stop_x, RIDE_V, PUSH, delta, LAST)
-			if x >= stop_x:
+			if absf(x - stop_x) < 0.5:
 				_go(S.DONE)
 				SfxPlayer.play("train_stop")
 				stage.on_arrived()
@@ -366,11 +366,13 @@ func _wait_for_agent(delta: float) -> void:
 # 달리는 열차의 바로 앞에 떨어진 요원은 치여서 지붕으로 튕겨 올라온다.
 func _scoop() -> void:
 	var p: Player = stage.agent()
-	if aboard or p.clear_protect or absf(v) < 60.0 or p.global_position.y < roof() + 6.0 or p.global_position.x < front() - 120.0 or p.global_position.x > front() + 10.0:
+	var lead: float = front() if v > 0.0 else tail()      # 되돌아 나가는 열차는 꼬리가 앞장선다(CutHome)
+	var past: float = (p.global_position.x - lead) * way()
+	if aboard or p.clear_protect or absf(v) < 60.0 or p.global_position.y < roof() + 6.0 or past < -120.0 or past > 10.0 + (STAIR.x if v < 0.0 else 0.0):
 		return
 	SfxPlayer.play_at("train_slam", p.global_position)
 	p.take_hit(1, false, "열차")
-	p.global_position = Vector2(front() - 70.0, roof() - 2.0)
+	p.global_position = Vector2(lead - 70.0 * way(), roof() - 2.0)
 	p.velocity = Vector2(0.0, -420.0)
 	p.reset_physics_interpolation()
 	aboard = true
@@ -386,8 +388,8 @@ func lose(edge: float) -> int:
 		left -= 1
 		if _art != null:
 			_art.drop(left)
-	if left != was:
-		body.trim(tail() - (x - HALF), 0.0)
+	if left != was or edge > tail() - CaveIn.FOOT:              # 무너진 돌에 묻힌 만큼은 밟을 지붕이 없다
+		body.trim(maxf(tail(), edge) - (x - HALF), 0.0, clampf(edge + CaveIn.FOOT - tail(), 0.0, CaveIn.FOOT))
 	if _art != null and left > 1 and is_inf(_brink):
 		var one: Vector2 = SPANS[left - 1]
 		_art.tilt(left - 1, 0.045 * smoothstep(0.0, 1.0, (edge - tail()) / (one.y - one.x)))
@@ -542,7 +544,7 @@ func let_drop(drops: Array, p: Player) -> void:
 			drops.erase(d)
 			continue
 		var e: Enemy = d[0]
-		if e.global_position.x - p.global_position.x < v * 0.45 + float(d[1]):
+		if (e.global_position.x - p.global_position.x) * way() < absf(v) * 0.45 + float(d[1]):
 			drops.erase(d)
 			e.post = false
 			e.senses.rouse()

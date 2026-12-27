@@ -137,7 +137,7 @@ func _remind(delta: float, b: BossSentinel) -> void:
 			pick = g
 	if pick != null:
 		pick.wanted = true
-		stage.host._show_veil_subtitle(VeilDialogue.banded("구멍 옆에 있는 접속함을 쏘십시오. 그러면 저 증기를 제가 쓸 수 있습니다.", "구멍 옆에 있는 접속함을 쏘세요. 그러면 저 증기를 제가 쓸 수 있어요."), 3.4)
+		stage.host._show_veil_subtitle("구멍 옆에 있는 접속함을 쏴 주세요. 덮개가 떨어지면 저 증기는 제가 맡겠습니다.", 3.4)
 
 # 보스를 맞혔다. 김이 보스의 높이까지 솟는다.
 func _strike(b: BossSentinel) -> void:

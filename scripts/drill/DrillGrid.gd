@@ -48,7 +48,7 @@ func enter_boss(again: bool) -> void:
 		_go_dark()
 
 func hint() -> String:
-	return "바닥에서 푸른 불꽃이 튀는 두 기둥 사이로 SENTINEL을 부르십시오. 그 사이에 내려앉으면 감전됩니다."
+	return "바닥에서 푸른 불꽃이 튀는 두 기둥 사이로 SENTINEL을 부르세요. 그 사이에 내려앉으면 감전됩니다."
 
 # ─── 불을 끄는 일 ───
 

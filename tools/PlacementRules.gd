@@ -39,7 +39,7 @@ const SHOT_LOW: float = 21.0
 const REPLAY_APART: float = 200.0 # 다회차의 거짓은 첫 판의 자리에서 이만큼은 떨어져야 외운 것이 틀린다
 const NIGHT_LAMPS: int = 6        # 방의 셰이더가 받는 등의 수(StageNight._tell_shader)
 const NIGHT_VEST: int = 5         # 방탄조끼(tough)의 상한. 이보다 두꺼우면 사격 강화를 익히지 않은 요원은 앞에서 쏠 까닭이 없다
-const NIGHT_SEEN: float = 240.0   # 경비의 손전등이 닿는 거리(NightRules.BEAM_CALM)에 한 걸음을 더했다. 손전등을 끈 경비는 이보다 가까이만 본다
+const NIGHT_SEEN: float = 215.0   # 경비의 손전등이 닿는 거리(NightRules.BEAM_CALM)에 한 걸음을 더했다. 손전등을 끈 경비는 이보다 가까이만 본다
 
 const CUT_BOX: Vector2 = Vector2(40.0, 46.0)      # 접속함의 크기(CutBox.SIZE)
 const LOAD_HALF: float = 52.0        # 화물 추의 반 너비(CutLoad.BODY)
@@ -272,8 +272,8 @@ static func _check_boxes(layout: Dictionary) -> Array:
 				bad.append("%s을 끊으면 내려오는 적(%d,%d)이 디딜 곳이 없다" % [name, int(foot.x), int(foot.y)])
 		for key: String in ["hint", "won"]:
 			var words: Array = one.get(key, [])
-			if not words.is_empty() and words.size() != 4:
-				bad.append("%s의 %s 는 [이름, 합쇼체, 해요체, 초] 넷이어야 한다" % [name, key])
+			if not words.is_empty() and words.size() != 3:
+				bad.append("%s의 %s 는 [이름, 말, 초] 셋이어야 한다" % [name, key])
 	return bad
 
 # 레일에 매달린 추(CutWeight). 오르내리는 길에 발판이나 맡긴 포탑이 없고, 접속함으로 내려오는 케이블을 가리지 않고, 추끼리 닿지 않고, 밑에 떨어질 바닥이 있다.
@@ -511,7 +511,11 @@ static func _check_goal(layout: Dictionary, u: Dictionary) -> Array:
 	if str(layout.get("goal_type", "POSITION")) != "POSITION" or _is_vertical(layout):
 		return []
 	var goal: Vector2 = layout.get("goal_pos", Vector2.ZERO)
-	return ["%s 골보다 뒤에 있다" % _name(u)] if (u["at"] as Vector2).x > goal.x - 40.0 else []
+	return ["%s 골보다 뒤에 있다" % _name(u)] if ((u["at"] as Vector2).x - goal.x) * way(layout) > -40.0 else []
+
+# 요원이 뛰는 쪽. 되짚어 나가는 방(MapsHome)은 오른쪽 문에서 왼쪽 문으로 간다.
+static func way(layout: Dictionary) -> float:
+	return -1.0 if (layout.get("goal_pos", Vector2.ZERO) as Vector2).x < (layout.get("player_start", Vector2(140.0, 540.0)) as Vector2).x else 1.0
 
 # 유탄병은 떨어질 자리까지 길이 트여 있어야 팔을 든다. 요원의 머리 위나 둘 사이에 발판이 걸쳐 있으면 한 번도 던지지 못한다.
 static func _check_throw(layout: Dictionary, u: Dictionary) -> Array:
@@ -643,8 +647,8 @@ static func _check_ambushes(layout: Dictionary, act: int, rid: String) -> Array:
 			bad.append_array(_check_spot(layout, u))
 			bad.append_array(_check_goal(layout, u))
 			bad.append_array(_check_ambush_view(layout, u, line, vertical))
-		# 막 1(act 0)은 뒤에서도 나온다는 것을 배우는 곳이라 그냥 지나칠 수 있어도 된다.
-		if act >= 1 and not vertical and not _held_ahead(layout, units, line, signf(e - s)):
+		# 막 1(act 0)은 뒤에서도 나온다는 것을 배우는 곳이라 그냥 지나칠 수 있어도 된다. 되짚어 나가는 길에서 뒤에 내려오는 무리는 등을 떠미는 것이다.
+		if act >= 1 and not layout.has("alarm") and not vertical and not _held_ahead(layout, units, line, signf(e - s)):
 			bad.append("매복(선 x%d)이 뒤에서만 나오는데 앞에 요원을 붙잡는 것이 없다. 걷기만 해도 지나친다" % int(line))
 	return bad
 
@@ -777,6 +781,7 @@ static func _check_night_rail(layout: Dictionary, plan: Dictionary, acts: Array)
 
 # 쓰러졌다가 다시 선 자리가 등불 속이거나 남아 있는 경비의 눈앞이면, 서자마자 또 들킨다.
 static func _check_night_start(layout: Dictionary, plan: Dictionary, i: int, start: Vector2) -> Array:
+	# 등 뒤에 살려 두고 온 경비는 요원이 온 쪽(왼쪽)을 보고 선다(StageNight._post).
 	var bad: Array = []
 	for d in plan.get("lamps", []):
 		if absf(start.x - ((d as Dictionary)["pos"] as Vector2).x) < float((d as Dictionary)["reach"]) and absf(start.y - float((d as Dictionary)["foot"])) < 8.0:
@@ -786,8 +791,9 @@ static func _check_night_start(layout: Dictionary, plan: Dictionary, i: int, sta
 		if bool(guard.get("forged", false)) or bool(guard.get("late", false)) or str(guard.get("kind", "")) == "bomber":
 			continue                     # 거짓 윤곽과 소리만 듣는 자폭병은 아무도 보지 못하고, 늦게 들어오는 경비는 처음에는 없다
 		var at: Vector2 = guard["pos"]
-		var span: float = 0.0 if bool(guard.get("post", false)) else float(guard.get("range", 90.0))
-		var ways: Array = [int(guard["face"])] if bool(guard.get("post", false)) and int(guard.get("face", 0)) != 0 else [-1, 1]
+		var passed: bool = int(guard.get("act", 0)) < i and at.x < start.x
+		var span: float = 0.0 if passed or bool(guard.get("post", false)) else float(guard.get("range", 90.0))
+		var ways: Array = [-1] if passed else [int(guard["face"])] if bool(guard.get("post", false)) and int(guard.get("face", 0)) != 0 else [-1, 1]
 		var chest: Vector2 = start + Vector2(0.0, EnemySenses.TARGET_CHEST_Y)
 		var x: float = at.x - span
 		var seen: bool = false

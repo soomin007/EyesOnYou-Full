@@ -41,7 +41,7 @@ func enter_boss(again: bool) -> void:
 	engage()
 
 func hint() -> String:
-	return "철문을 지나간 다음 돌아서십시오. SENTINEL이 문 밑에 들어왔을 때 붉은 스위치를 쏘면 문이 떨어집니다."
+	return "철문을 지나간 다음 돌아서세요. SENTINEL이 문 밑에 들어왔을 때 붉은 스위치를 쏘면 문이 떨어집니다."
 
 # ─── 보스가 묻는 것 ───
 

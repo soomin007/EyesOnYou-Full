@@ -17,7 +17,8 @@ const UNSEEN: Array[String] = [
 
 # 그림의 이름은 "<라우트>_<토막>" 이고, 방은 제 이름의 그림을 쓴다. 그렇지 않은 방만 여기에 적는다.
 # 다시 굽지 않고 차례를 바꾸거나 다른 곳으로 옮긴 방(방 → 그림). 지하철은 2026-12-26 에 환승홀과 선로 두 토막으로 바뀌었고, 예전의 승강장과 선로는 route_subway_old 에 두었다. 핵심 회수는 같은 날 중앙 배선실이 되었다.
-const MOVED: Dictionary = {"subway_0": "subway_2", "subway_1": "cut_0", "subway_old_0": "subway_0", "subway_old_1": "subway_1", "core_recovery_0": "wiring_0"}
+const MOVED: Dictionary = {"subway_0": "subway_2", "subway_1": "cut_0", "subway_old_0": "subway_0", "subway_old_1": "subway_1", "core_recovery_0": "wiring_0",
+	"escape_extract_3": "escape_extract_0", "escape_destroy_2": "escape_destroy_0", "escape_destroy_3": "escape_destroy_2"}
 # 배치는 같고 규칙만 다른 방이 빌려 쓰는 그림. 어두운 방 시험판이 본편의 첫 방을 그대로 쓴다(scripts/maps/MapsTrial.gd).
 const LENT: Dictionary = {"dark_alley_0": "back_alley_0"}
 
@@ -25,6 +26,11 @@ static var _same: Dictionary = {}      # 그림의 이름 → 구울 때와 배�
 
 # 이 방에 까는 그림의 이름.
 static func look(rid: String, seg: int) -> String:
+	var lent: String = str(MapData.room(rid, seg).get("look", ""))      # 지나온 방을 되짚는 탈출로는 그 방의 그림을 빌린다(scripts/maps/MapsHome.gd)
+	return lent if lent != "" else name_of(rid, seg)
+
+# 빌리지 않은 제 그림의 이름.
+static func name_of(rid: String, seg: int) -> String:
 	var own: String = "%s_%d" % [rid.trim_prefix("route_"), seg]
 	return str(MOVED.get(own, LENT.get(own, own)))
 

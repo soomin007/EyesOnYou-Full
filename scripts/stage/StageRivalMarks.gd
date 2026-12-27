@@ -160,12 +160,12 @@ func _open_rival_lock_cutscene(act_num: int) -> void:
 	# 다회차(공개 게이트 통과) 런에서 거대 눈이 뜨던 것도 함께 막는다(4차 피드백 "징그럽다").
 	if act_num == 4:
 		host.subtitles._play_story_dialogue([
-			{"who": "rival", "portrait": "hidden", "text": "체력 한 칸은 제가 잠급니다. 요원은 늘 여분이 많았으니까요."},
-			{"who": "veil", "mood": "worry", "text": "하트 하나에 보라색 자물쇠가 걸렸습니다.\n회복해도 안 풀립니다. 자물쇠를 건 상대를 찾아야 합니다."},
+			{"who": "rival", "portrait": "hidden", "text": "하트 하나는 제가 잠가 둘게요. 요원은 늘 몇 개씩 남겼잖아요."},
+			{"who": "veil", "mood": "worry", "text": "하트 하나에 보라색 자물쇠가 걸렸습니다.\n회복해도 안 풀립니다. 잠근 쪽을 찾아야 할 것 같습니다."},
 		], Callable(), showcase)
 	else:
 		host.subtitles._play_story_dialogue([
-			{"who": "rival", "portrait": "hidden", "text": "한 칸 더 가져갑니다. 제 구역에서는 아껴 쓰셔야죠."},
+			{"who": "rival", "portrait": "hidden", "text": "하나 더 가져갈게요. 여기는 제 구역이니까요."},
 			{"who": "veil", "mood": "worry", "text": "하나 더 잠겼습니다. 이제 남은 하트로 버티셔야 합니다."},
 		], Callable(), showcase)
 

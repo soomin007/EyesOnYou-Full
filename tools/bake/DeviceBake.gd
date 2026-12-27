@@ -96,8 +96,6 @@ static func _strange(kit: RefCounted) -> PackedStringArray:
 
 # 예전 그림을 일부러 쓰는 것. 출구 표지의 글과 봉쇄 구역의 어둠은 메시로 그리는 편이 낫고, 차단막은 빛이다
 const MEANT: Array[String] = ["ExitSign", "GateField", "Back", "DoorShade"]
-# 구운 몸(BakedProp) 뒤에 까는 어둠. 곁에 구운 몸이 없으면 그것이 곧 예전 그림의 몸이다
-const BEHIND: Array[String] = ["ChaseHazard 의 Body"]
 # 몸을 _draw 로 그리는 장치. 구운 몸이 달려 있지 않으면 예전 그림이다
 const BY_HAND: Array[String] = ["BulletTrap", "Searchlight", "DefenseCore"]
 
@@ -132,9 +130,7 @@ func _drawn(route: Dictionary, seg: int) -> Array:
 		elif _shader(item).ends_with("baked.gdshader"):      # 판의 조각과, 방과 함께 구워 게임이 움직이는 발판(BakedMover)
 			_note(fresh, name_)
 		elif not MEANT.has(name_):
-			var full: String = name_ if title[1] == "" or title[1] == name_ else "%s 의 %s" % [title[1], name_]
-			if not BEHIND.has(full) or not item.get_parent().get_children().any(func(m: Node) -> bool: return m is BakedProp):
-				_note(old, full)
+			_note(old, name_ if title[1] == "" or title[1] == name_ else "%s 의 %s" % [title[1], name_])
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	GameState.restrict_combat_input = false

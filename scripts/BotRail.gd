@@ -123,15 +123,16 @@ func _ride(bot: BotDriver, p: CharacterBody2D) -> void:
 			_toward(bot, p, Vector2(tail + 80.0, roof))
 		return
 	var v: float = _train.get("v")
+	var fore: float = -1.0 if v < -1.0 else 1.0      # 열차가 달려가는 쪽. 탈출하는 길에서는 거꾸로 간다(CutHome)
 	for b in bot.get_tree().get_nodes_in_group("cut_beam"):
-		var gap: float = (b as Node2D).global_position.x - p.global_position.x
-		if gap > 0.0 and gap < maxf(v, 120.0) * 0.27 and p.is_on_floor():
+		var gap: float = ((b as Node2D).global_position.x - p.global_position.x) * fore
+		if gap > 0.0 and gap < maxf(absf(v), 120.0) * 0.27 and p.is_on_floor():
 			_hop(bot)
 	var shot: bool = _fire(bot, p) if bot.style != "runner" or held else false      # 달리기만 하는 봇도 막히면 쏜다
 	if not shot:
 		_hold(false)
 	_duck_shots(bot, p)
-	var to: float = front - 190.0 if held else mid + 120.0
+	var to: float = front - 190.0 if held else mid + 120.0 * fore
 	if is_instance_valid(_wall):
 		to = minf(maxf(to, float(_wall.call("front")) + AHEAD), front - 40.0)
 	var off: float = to - p.global_position.x
@@ -200,7 +201,7 @@ func _duck_shots(bot: BotDriver, p: CharacterBody2D) -> void:
 func _toward(bot: BotDriver, p: CharacterBody2D, at: Vector2) -> void:
 	var d: Vector2 = at - p.global_position
 	_walk(0.0 if absf(d.x) < 7.0 else signf(d.x))
-	if d.y < -20.0 and absf(d.x) < 130.0:
+	if (d.y < -20.0 and absf(d.x) < 130.0) or p.is_on_wall():
 		_hop(bot)
 
 # ─── 손 ───

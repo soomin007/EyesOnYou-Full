@@ -337,7 +337,7 @@ func on_caught() -> void:
 	_let_go(husk)
 	husk = null
 	SfxPlayer.play_at("light_clunk", boss.global_position, -6.0)
-	_say("caught", "적의 불빛에 걸렸습니다. 빛에서 벗어나십시오.", 2.4, true)
+	_say("caught", "적의 불빛에 걸렸습니다. 빛에서 벗어나세요.", 2.4, true)
 
 # 등불에서 벗어났다. 마지막으로 보인 자리에 실루엣이 남는다. 붉은 고리가 이미 멈췄으면 그 실루엣은 보스가 바닥을
 # 친 뒤에 보인다. 곧 맞을 자리와 다음에 노릴 자리가 나란히 서 있으면 어느 쪽이 맞을 자리인지 알 수 없다.
@@ -390,9 +390,9 @@ func on_slammed(at: Vector2, hit: bool, trap: DecoyTrap, again: bool) -> void:
 			if trap.kind == DecoyTrap.Kind.DECK:
 				_flare()
 		elif hit and again:
-			_say("again", "요원이 피할 쪽을 적이 알고 있습니다. 반대로 피하십시오.", 3.0, true)
+			_say("again", "요원이 피할 쪽을 적이 알고 있습니다. 반대로 피하세요.", 3.0, true)
 		elif hit:
-			_say("ring", "붉은 고리가 멈추면 바로 벗어나십시오.", 2.6, true)
+			_say("ring", "붉은 고리가 멈추면 바로 벗어나세요.", 2.6, true)
 		elif not boss.reads:                         # 규칙은 싸움의 앞에서만 말한다. 버릇을 읽기 시작했으면 이미 겪어서 안다
 			_say("rule", "적은 마지막으로 본 자리를 내리칩니다.", 3.0)
 
@@ -443,7 +443,7 @@ func on_last() -> void:
 	Fx.explosion(host, boss.global_position, 110.0)
 	quake(12.0, 0.45)
 	_freeze(0.14)
-	_say("last", "적이 터지려 합니다. 붉은 고리 밖으로 벗어나십시오.", 2.6, true)
+	_say("last", "적이 터지려 합니다. 붉은 고리 밖으로 벗어나세요.", 2.6, true)
 
 func on_hug() -> void:
 	struck = husk
@@ -534,11 +534,11 @@ func _crash(at: Vector2, trap: DecoyTrap) -> void:
 		DecoyTrap.Kind.VENT:
 			for i in 3:
 				Fx.steam_puff(host, at + Vector2(-46.0 + 46.0 * float(i), -14.0), Vector2(-0.5 + 0.5 * float(i), -1.0).normalized(), 2.4)
-			_say("vent", "적이 분출구에 처박혔습니다. 지금 쏘십시오.", 2.2, true)
+			_say("vent", "적이 분출구에 처박혔습니다. 지금 쏘세요.", 2.2, true)
 		DecoyTrap.Kind.DECK:
 			for t in traps:                  # 좌우의 데크는 한 줄로 이어져 있다
 				t.spent = t.spent or t.kind == DecoyTrap.Kind.DECK
-			_say("deck", "적이 고압 전선에 걸렸습니다. 지금 쏘십시오.", 2.2, true)
+			_say("deck", "적이 고압 전선에 걸렸습니다. 지금 쏘세요.", 2.2, true)
 		DecoyTrap.Kind.WIRE:
 			_say("wire", "적이 요원의 버릇에 속아 전선에 뛰어들었습니다.", 2.4, true)
 	_spark_t = 0.0
@@ -676,10 +676,10 @@ func _trick(t: DecoyTrap) -> String:
 	var where: String = "왼쪽" if t.side < 0 else "오른쪽"
 	match t.kind:
 		DecoyTrap.Kind.VENT:
-			return "%s 분출구 위에서 쏘고, 바로 비키십시오." % where
+			return "%s 분출구 위에서 쏘고, 바로 비키세요." % where
 		DecoyTrap.Kind.DECK:
-			return "%s 위 발판에서 쏘고, 바로 뛰어내리십시오." % where
-	return "가운데 전선 쪽으로 두 번 잇달아 피하십시오. 그러면 적이 앞질러 뛰다가 전선에 걸립니다."
+			return "%s 위 발판에서 쏘고, 바로 뛰어내리세요." % where
+	return "가운데 전선 쪽으로 두 번 잇달아 피하세요. 그러면 적이 앞질러 뛰다가 전선에 걸립니다."
 
 # ─── 끝 ───
 

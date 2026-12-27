@@ -73,7 +73,7 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 	SfxPlayer.play("veil_subtitle_in")
 	_ensure_talk()
 	VeilFace.blink()
-	_told = {"line": _talk.say("VEIL", VeilDialogue.softened(message), duration, 0.12 if fast_in else 0.3)}
+	_told = {"line": _talk.say("VEIL", message, duration, 0.12 if fast_in else 0.3)}
 
 # §7 라이벌 VEIL 자막 · 내 VEIL(시안)과 색과 테두리로 가른다. 아직 정체를 모르므로 이름은 "?" 다.
 # 말할 때마다 화면을 번쩍이지 않는다(사용자 2026-08-14 2차). 글리치는 구조 비트(P2 진입, 가짜 클리어 찢김)에만 쓴다.

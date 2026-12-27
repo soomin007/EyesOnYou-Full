@@ -275,11 +275,11 @@ func _tick_mid_gate(_delta: float) -> void:
 		# 문구는 화면에 보이는 것의 일상어만 · 설계 용어(격벽·동기) 노출 금지(사용자 2026-08-17).
 		match _mid_gate_mode:
 			"lever":
-				host.subtitles.tell(VeilDialogue.banded("문이 잠겼습니다. 근처에 레버가 있을 겁니다.", "문이 잠겼네요. 근처에 레버가 있을 거예요."), 3.2, "gate", {"hint": STUCK, "over": opened})
+				host.subtitles.tell("문이 잠겼습니다. 근처에 레버가 있을 겁니다.", 3.2, "gate", {"hint": STUCK, "over": opened})
 			"clear":
-				host.subtitles.tell(VeilDialogue.banded("노란 선 안에 있는 경비만 잡으면 열립니다. 바깥은 두셔도 됩니다.", "노란 선 안에 있는 경비만 잡으면 열려요. 바깥은 두셔도 되고요."), 3.6, "line", {"hint": STUCK, "over": opened})
+				host.subtitles.tell("노란 선 안에 있는 경비만 잡으면 문이 열립니다.", 3.6, "line", {"hint": STUCK, "over": opened})
 			"beam":
-				host.subtitles.tell(VeilDialogue.banded("빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙으십시오.", "빔이 지나갈 때만 열리는 문이에요. 빔 바로 뒤에 붙으세요."), 3.6, "gate", {"hint": STUCK, "over": opened})
+				host.subtitles.tell("빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요.", 3.6, "gate", {"hint": STUCK, "over": opened})
 	if _mid_gate_mode == "beam" and host.gimmicks._sweep_beam_node != null and is_instance_valid(host.gimmicks._sweep_beam_node):
 		var bx: float = float(host.gimmicks._sweep_beam_node.get("_beam_x"))
 		_set_mid_gate_pass(bx > _mid_gate_x + 40.0 and bx < _mid_gate_x + 940.0)

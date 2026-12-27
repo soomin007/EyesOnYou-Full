@@ -76,24 +76,24 @@ const COUNTS_AS: Dictionary = {"drip": "steam", "steam_boss": "steam"}
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 # 포탑은 지하철역에서, 증기와 전기와 화물 추는 지하 승강장에서 한꺼번에 골랐다. 셋 가운데 먼저 깨어난 것에 한 번만 말한다.
 const HELD_SAY: Dictionary = {
-	"gun": [["held_gun", "저 포탑은 제가 씁니다. 역에서 맡기셨으니까요.", "저 포탑은 제가 쓸게요. 역에서 맡기셨잖아요.", 3.6],
-		["held_gun_cut", "저 포탑은 안 움직입니다. 역에서 회선을 끊으셨으니까요.", "저 포탑은 안 움직여요. 역에서 그 회선을 끊으셨잖아요.", 3.6]],
-	"dock": [["held_dock", "승강장에서 맡기신 장치, 여기도 있습니다. 적이 오면 쓰겠습니다.", "승강장에서 맡기신 장치, 여기도 있네요. 적이 오면 쓸게요.", 4.0], []],
+	"gun": [["held_gun", "저 포탑은 제가 쓰겠습니다. 역에서 맡겨 주셨으니까요.", 3.6],
+		["held_gun_cut", "저 포탑은 안 움직입니다. 역에서 끊으신 회선에 연결돼 있습니다.", 3.6]],
+	"dock": [["held_dock", "승강장에서 맡기신 장치가 여기도 있습니다. 경비가 오면 쓰겠습니다.", 4.0], []],
 }
 # 막 5에서는 맡긴 장치들이 한 방에서 함께 싸운다. 앞에서 한 말을 되풀이하지 않고 이 말을 한 번만 한다.
-const LAST_SAY: Array = ["held_all", "맡기신 건 전부 쓰겠습니다. 코어는 같이 지키시죠.", "맡기신 건 전부 쓸게요. 코어는 같이 지켜요.", 3.0]
+const LAST_SAY: Array = ["held_all", "맡기신 건 전부 쓰겠습니다. 코어는 같이 지키시죠.", 3.0]
 
 # 막 4에서 옛 VEIL 이 하는 말. 맡긴 장치를 되가져갈 때와, 아무것도 맡기지 않은 요원을 만났을 때다. 한 판에 한 번만 한다.
-const BACK_SAY: Array = ["take_back", "원래 제가 쓰던 것들입니다. 돌려받겠습니다.", "원래 제가 쓰던 것들입니다. 돌려받겠습니다.", 3.6]
-const NONE_SAY: Array = ["take_none", "아무것도 안 맡기셨군요. 여기 사람들은 저한테 전부 맡겼습니다.", "아무것도 안 맡기셨군요. 여기 사람들은 저한테 전부 맡겼습니다.", 4.4]
-const OURS_SAY: Array = ["take_ours", "되찾았습니다. 두 번은 안 뺏깁니다.", "다시 제 거예요. 이번에는 안 뺏길게요.", 3.0]
-const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 덮개를 쏴서 떼신 것들은 이제 제가 쓰겠습니다.", "다시 연결됐어요. 덮개를 쏴서 떼신 것들은 이제 제가 쓸게요.", 3.4]
+const BACK_SAY: Array = ["take_back", "맡겨 보니까 편했죠? 그런데 원래 제 거예요. 이제 돌려받을게요.", 3.6]
+const NONE_SAY: Array = ["take_none", "아무것도 안 맡겼네요. 여기 사람들은 저한테 다 맡겼는데.", 4.4]
+const OURS_SAY: Array = ["take_ours", "되찾았습니다. 이번에는 안 뺏기겠습니다.", 3.0]
+const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 덮개를 떼 주신 것들은 이제 제가 쓰겠습니다.", 3.4]
 # 끊기로 한 장치의 접속함을 쏘았을 때. 이름이 같아서 어느 장치이든 한 판에 한 번이다. 마지막 보스전에서도 같은 말을 한다(FinalStage).
 static var seen_for: float = 0.6            # 맡긴 장치가 화면에 들어오고 이만큼 뒤에 되빼앗긴다
 
 # 지난 판에 맡긴 장치의 접속함은 이번 판에서 처음 만났을 때 하늘빛으로 한 번 깜박인다. 기록은 덮어썼지만 VEIL 의 자국이 남았다(docs/design/new_spine.md 8절).
 # 장치마다 한 판에 한 번이고, VEIL 은 맨 처음 것에만 한마디 한다.
-const ECHO_SAY: Array = ["echo", "방금 저 접속함이 하늘색으로 깜빡였습니다. 저는 아직 건드린 적이 없습니다.", "방금 저 접속함이 하늘색으로 깜빡였어요. 저는 아직 안 건드렸는데요.", 4.0]
+const ECHO_SAY: Array = ["echo", "방금 저 접속함이 하늘색으로 깜빡였습니다. 제가 한 게 아닌데요.", 4.0]
 const ECHO_LONG: float = 0.65            # 깜박이는 시간
 const ECHO_LATE: float = 1.2             # 누가 말하는 동안에는 접속함이 이만큼 보인 뒤에 깜박인다
 
@@ -130,6 +130,9 @@ func furnish() -> void:
 			_hint(d, b)
 	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("held", []):
 		_stand_by(one)
+	_stay_ours()
+	if host._map_data.has("alarm"):
+		CutAlarm.of(host, signf(host._goal_pos.x - host.PLAYER_START.x))
 	if GameState.act_for_stage(GameState.current_stage) == 3:
 		_claim()
 
@@ -183,6 +186,22 @@ func _stand_by(one: Dictionary) -> void:
 		1: _asleep.append([d, one, say[0]])
 		2: _tell(say[1], d, {"once": true})
 
+# 되짚어 나가는 방의 장치들(scripts/maps/MapsHome.gd 의 "ours"). 올 때 접속함을 떼어 이어받은 것이라 하늘빛인 채로 서 있다.
+# 끊기로 한 종류이면 꺼져 있다.
+func _stay_ours() -> void:
+	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("ours", []):
+		var kind: String = str(one["what"])
+		var at: Vector2 = one["at"] if one.has("at") else Vector2(float(one["x"]), host.GROUND_Y)
+		var d: Node2D = _maker(kind).callv("asleep", [self, at, one] if kind in ["gun", "weight"] else [self, at])
+		if sworn(kind):
+			continue
+		d.call("wake")
+		devices.append(d)
+
+# 요원이 이 x 를 지나왔는가. 되짚어 나가는 방에서는 왼쪽으로 간다.
+func _past(line: float) -> bool:
+	return (agent().global_position.x - line) * signf(host._goal_pos.x - host.PLAYER_START.x) > 0.0
+
 func run(delta: float) -> void:
 	_watch_lent(delta)
 	_watch_signal()
@@ -195,7 +214,7 @@ func run(delta: float) -> void:
 	for k in range(_asleep.size() - 1, -1, -1):
 		var one: Array = _asleep[k]
 		var spot: Dictionary = one[1]
-		if host.waves.begun() >= int(spot["wave"]) if spot.has("wave") else agent().global_position.x > float(spot["wake"]):
+		if host.waves.begun() >= int(spot["wave"]) if spot.has("wave") else _past(float(spot["wake"])):
 			_asleep.remove_at(k)
 			(one[0] as Node2D).call("wake")
 			devices.append(one[0])
@@ -362,7 +381,7 @@ func on_taken(what: Node2D) -> void:
 func on_burnt(what: Node2D) -> void:
 	var kind: String = str((_of.get(what, {}) as Dictionary).get("what", ""))
 	if VeilDialogue.KEPT.has(kind):
-		_tell(["kept_word"] + VeilDialogue.KEPT[kind] + [2.6], null, {"once": true, "first": true, "wait": 2.0})
+		_tell(["kept_word", VeilDialogue.KEPT[kind], 2.6], null, {"once": true, "first": true, "wait": 2.0})
 
 # 이어받으면 장치가 맡을 적인가. 그런 적을 두고 VEIL 이 피해 가라고 따로 말하지 않는다.
 func covers(e: Enemy) -> bool:
@@ -389,14 +408,14 @@ func _carried(x: float) -> bool:
 	return host._map_data.has("conveyors") and foes().any(func(e: Enemy) -> bool: return not e.behavior.flies and absf(e.velocity.x) <= 1.0 and absf(e.global_position.x - x) < 150.0)
 
 # ─── 말 ───
-# 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). words 는 [이름, 합쇼체, 해요체, 초] 이다.
+# 다른 말과 한 줄에 서서 차례를 기다린다(StageSubtitles). words 는 [이름, 말, 초] 이다.
 # 장치의 규칙은 한 번 들으면 다음 판에서도 되풀이하지 않는다. how 에 "once" 를 적으면 한 판에 한 번, "again" 을 적으면 맡길 때마다 한다.
 
 func _tell(words: Array, about: Variant, how: Dictionary = {}) -> void:
-	if words.size() < 4:
+	if words.size() < 3:
 		return
 	var key: String = str(words[0])
-	var secs: float = float(words[3])
+	var secs: float = float(words[2])
 	var rule: Dictionary = how.duplicate()
 	rule["key"] = key
 	if how.has("once"):
@@ -408,7 +427,7 @@ func _tell(words: Array, about: Variant, how: Dictionary = {}) -> void:
 		_until = _t + secs
 		if how.has("then"):
 			(how["then"] as Callable).call()
-	host.subtitles.tell(VeilDialogue.banded(str(words[1]), str(words[2])), secs, about, rule)
+	host.subtitles.tell(str(words[1]), secs, about, rule)
 
 # 접속함을 쏘라는 말. 다른 말에 밀린 사이에 이미 끊었거나 말할 때가 지났으면 거둔다.
 # 같은 말을 단 접속함을 이 방에서 스스로 끊어 본 사람에게도 하지 않는다. 우연히 끊었을 수도 있어서 배운 것으로 적지는 않는다. 다른 방에서는 한 번 말해 준다.
@@ -428,7 +447,7 @@ func speaking() -> bool:
 func speak_for(words: Array, begun: Callable) -> void:
 	_tell(words, null, {"again": true, "first": true, "who": "rival", "wait": 4.0, "then": func() -> void:
 		begun.call()
-		_other = float(words[3]) + 0.5})
+		_other = float(words[2]) + 0.5})
 
 func saying(key: String) -> bool:
 	return _saying == key and _t < _until

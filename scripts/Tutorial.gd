@@ -521,7 +521,7 @@ func _advance_to(next: int) -> void:
 	match step:
 		Step.JUMP:
 			sign_jump.visible = true
-			_veil_say("발판으로 올라가 보십시오.", 3.0)
+			_veil_say("발판으로 올라가 보세요.", 3.0)
 		Step.ATTACK:
 			if jump_pickup != null:
 				jump_pickup.queue_free()
@@ -532,20 +532,20 @@ func _advance_to(next: int) -> void:
 			sign_drop.visible = true
 			sign_attack.visible = true
 			_build_attack_dummy()
-			_veil_say("표적입니다. 편하게 쏘십시오.", 3.0)
+			_veil_say("표적입니다. 편하게 쏘세요.", 3.0)
 		Step.LEVELUP:
 			_spawn_levelup_dummies()
-			_veil_say("저 둘을 잡으면 레벨이 오릅니다. 오를 때마다 스킬을 하나씩 고르십시오.", 4.0)
+			_veil_say("저 둘을 잡으면 레벨이 오릅니다. 레벨이 오를 때마다 스킬을 하나씩 고르시면 됩니다.", 4.0)
 		Step.SKILL:
 			_build_skill_sign()
 			_spawn_skill_dummies()
-			_veil_say("폭발물입니다. 꾹 눌렀다 놓으면 던집니다.", 3.5)
-			_veil_after(4.3, "오래 누를수록 멀리 갑니다. 아래 방향을 누르면 취소됩니다.", 3.5)
+			_veil_say("폭발물입니다. 꾹 눌렀다가 놓으면 던집니다.", 3.5)
+			_veil_after(4.3, "오래 누를수록 멀리 날아갑니다. 던지기 싫으면 아래를 누르세요.", 3.5)
 		Step.DASH:
 			sign_dash.visible = true
-			_veil_say("가시는 대시로 지나갑니다. 훈련장에 왜 진짜 가시를 심었는지는 저도 모릅니다.", 3.5)
+			_veil_say("가시는 대시로 지나가세요. ...훈련장인데 진짜 가시네요.", 3.5)
 		Step.DONE:
-			_veil_say("다 됐습니다. 출구로 나가면 SILO-7입니다.\n행운이 도움이 된다는 통계는 없습니다만, 빌어 두겠습니다.", 5.5)
+			_veil_say("다 됐습니다. 출구로 나가면 바로 SILO-7입니다.\n저도 준비됐습니다. ...아마도요.", 5.5)
 			# 골 빛이 충분한 시각 유도 · 별도 안내문 없음.
 	_refresh_hud()
 
@@ -580,7 +580,7 @@ func _teach_double() -> void:
 	var at := Vector2(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y + 96.0)
 	sign_double = _hang(KeySign.twice(jump_cap, "A", "jump", "더블 점프", at), at)
 	_refresh_hud()
-	_veil_say("저건 한 번에 안 닿습니다. 공중에서 한 번 더 뛰십시오.", 5.0)
+	_veil_say("저건 한 번에 안 닿습니다. 공중에서 한 번 더 뛰세요.", 5.0)
 
 func _miss() -> void:
 	misses += 1
@@ -590,7 +590,7 @@ func _miss() -> void:
 		press_cue = KeySign.press(jump_cap, "A", "jump", Vector2(0.0, -100.0))
 		press_cue.visible = false
 		player.add_child(press_cue)
-	_veil_say("제일 높이 떴을 때 한 번 더 누르십시오.", 3.5)
+	_veil_say("제일 높이 떴을 때 한 번 더 누르세요.", 3.5)
 
 # 점프 표지에 적을 글쇠. 키 설정에서 Space 를 다른 것으로 바꾼 사람에게는 Space 를 적지 않는다.
 func _jump_keys() -> Array:
@@ -643,7 +643,7 @@ func _show_levelup() -> void:
 	# 본편 진입 시 GameState.start_main_game()이 skills를 STARTING_SKILLS로 초기화함.
 	var explosive_card: Dictionary = SkillTreeData.make_card("explosive", 1)
 	var advice: Dictionary = {
-		"line": "이 스킬은 훈련용입니다. 작전에는 가져갈 수 없습니다.",
+		"line": "이 스킬은 훈련용이라 작전에는 못 가져갑니다.",
 		"family": "",  # 단일 카드라 추천 표시 불필요
 	}
 	levelup_overlay = LevelUpOverlay.show(self, advice, _on_levelup_picked, [explosive_card])

@@ -217,10 +217,10 @@ func _talk(delta: float) -> void:
 	if _hush > 0.0 or _t < 0.7:
 		return
 	if AimRun.at == 0 and AimRun.on:
-		_say("hello", "조준은 제가 맡겠습니다. 요원은 멈추지 말고 달리면서 쏘십시오.", 4.2)
+		_say("hello", "조준은 제가 맡겠습니다. 요원은 멈추지 말고 달리면서 쏘세요.", 4.2)
 	elif AimRun.at == 1 and _shield_ahead():
-		_say("shield", "방패병은 앞이 막혀 있습니다. 뛰어넘으면서 위에서 쏘십시오." if AimRun.on
-			else "방패병은 앞이 막혀 있습니다. 뛰어넘은 다음 돌아서서 등을 쏘십시오.", 4.2)
+		_say("shield", "방패병은 앞이 막혀 있습니다. 뛰어넘으면서 위에서 쏘세요." if AimRun.on
+			else "방패병은 앞이 막혀 있습니다. 뛰어넘은 다음 돌아서서 등을 쏘세요.", 4.2)
 	elif AimRun.at == 2 and _came > 0:
 		_say("rush", "경비가 앞뒤에서 함께 달려옵니다. 앞에 둘, 뒤에 하나입니다.", 4.0)
 	elif not AimRun.on and _t > 1.5:

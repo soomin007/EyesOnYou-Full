@@ -13,7 +13,7 @@ static func exit_has_stairs() -> bool:
 # 출구 문. 열린 문에서 빛이 쏟아져 나오고 위에 불 켜진 표지가 걸려 있다.
 # 원점은 문의 가운데, bottom 은 발을 딛는 높이다. 그림은 판정 폭(60) 안에 둔다(2026-08-18 결정).
 static func exit_door(host: Node2D, bottom: float) -> void:
-	if DeviceArt.baked_in("exit"):
+	if DeviceArt.baked_in("exit") and not BakedRoom.lent():      # 빌린 그림의 문은 들어온 쪽에 있다
 		BakedRoom.live.exit_sign(host, bottom)
 		return
 	if BakedDevice.here("still"):

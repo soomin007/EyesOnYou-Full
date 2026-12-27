@@ -61,7 +61,7 @@ func enter_boss(again: bool) -> void:
 	train.call_in(FIRST if not again else FIRST_AGAIN)
 
 func hint() -> String:
-	return "열차가 올 때 대피소에 숨으십시오. SENTINEL이 안을 들여다보려고 선로로 내려옵니다."
+	return "열차가 올 때 대피소에 숨으세요. SENTINEL이 안을 들여다보려고 선로로 내려옵니다."
 
 # ─── 보스가 묻는 것 ───
 

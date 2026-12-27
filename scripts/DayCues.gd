@@ -91,7 +91,6 @@ const PACK: Dictionary = {
 		"ui_confirm": [[1076754, 1827, -22.3]],
 		"ui_cancel": [[1078581, 1827, -14.8]],
 		"ui_pause_open": [[1080408, 2376, -23.2]],
-		"rumble": [[986513, 9142, -5.5], [995655, 9142, -6.1]],
 	},
 	"day_line": {
 		"box_knock": [[0, 3760, -3.9], [3760, 3760, -4.0]],
@@ -189,7 +188,6 @@ const LIKE: Dictionary = {
 	"boss_stall": "hatch_open",
 	"blast_layer": "hatch_open",
 	"envelope": "hatch_open",
-	"rumble": "bomb_explode",
 }
 # 예전 소리 한 벌에는 없는 소리. 예전 소리로 들을 때와 묶음을 아직 받지 못했을 때는 [예전 소리, 더하는 dB, 곱하는 높이] 로 대신한다.
 # 이름이 비어 있는 것은 예전에 소리가 없던 자리이다. 그때는 아무 소리도 내지 않는다.

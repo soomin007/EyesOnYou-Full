@@ -17,6 +17,7 @@ const LONG: float = 270.0                # 이보다 긴 칸은 둘로 나눈다
 const SOIL: Color = Color(0.50, 0.44, 0.39)
 const CREAK_T: float = 0.75              # 처지는 시간과 떨어지는 시간. 둘을 더한 만큼 먼저 알린다
 const DROP_T: float = 0.50
+const FOOT: float = 50.0                 # 쌓인 돌의 비탈이 칸의 끝에서 앞으로 나온 만큼
 const FAST: Vector2 = Vector2(0.26, 0.36)      # 열차로 달리는 동안의 두 시간
 const KEEP: int = 7                      # 남겨 두는 더미. 화면 왼쪽을 다 채우고도 남는다
 const CRUSH: int = 20                    # 깔리면 사실상 끝이다
@@ -350,7 +351,7 @@ class Bay extends Node2D:
 		body.collision_layer = 1
 		body.collision_mask = 0
 		var col := CollisionPolygon2D.new()
-		col.polygon = PackedVector2Array([Vector2(-420.0, -TALL - 400.0), Vector2(-46.0, -TALL - 400.0), Vector2(-46.0, -TALL), Vector2(-8.0, -TALL * 0.42), Vector2(34.0, -40.0), Vector2(50.0, 0.0), Vector2(-420.0, 0.0)])
+		col.polygon = PackedVector2Array([Vector2(-420.0, -TALL - 400.0), Vector2(-46.0, -TALL - 400.0), Vector2(-46.0, -TALL), Vector2(-8.0, -TALL * 0.42), Vector2(34.0, -40.0), Vector2(FOOT, 0.0), Vector2(-420.0, 0.0)])
 		body.add_child(col)
 		add_child(body)
 

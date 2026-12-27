@@ -39,6 +39,14 @@ func setup(s: CutStage, at: float) -> void:
 func ground() -> float:
 	return stage.host.GROUND_Y
 
+# 처음부터 열려 있는 문.
+func stand_open() -> void:
+	opening = true
+	open_k = 1.0
+	_wall.position.y = ground() - 700.0 - (ground() - TOP)
+	if _leaf != null:
+		_hang()
+
 func lift() -> void:
 	if opening:
 		return

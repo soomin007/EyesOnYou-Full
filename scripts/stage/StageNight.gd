@@ -246,8 +246,8 @@ func _post(i: int, now_: bool = false) -> void:
 		_guards[i] = null
 		_downed[i] = false
 		return
-	# 지나온 만남에 살려 두고 온 경비는 요원이 온 쪽을 본다. 손전등을 이쪽으로 켜고 있으면 다시 서자마자 들킨다.
-	var passed: bool = int(d.get("act", 0)) < now
+	# 등 뒤에 살려 두고 온 경비는 요원이 온 쪽을 본다. 손전등을 이쪽으로 켜고 있으면 다시 서자마자 들킨다.
+	var passed: bool = int(d.get("act", 0)) < now and (d["pos"] as Vector2).x < ((_plan["acts"] as Array)[now]["start"] as Vector2).x
 	var e: Enemy = _stand(NightBlasts.type_of(d), str(i), d["pos"], bool(d.get("forged", false)),
 		{"face": -1 if passed else int(d.get("face", 0)), "post": passed or bool(d.get("post", false)), "range": float(d.get("range", 90.0))})
 	e.roused = false
@@ -298,7 +298,7 @@ func _cut_off(p: Player) -> void:
 		var edge: float = _jammer.jam_radius()
 		jam = clampf((edge - far) / (edge * 0.35), 0.0, 1.0)
 		if far < edge + jams.ahead() and jam <= 0.0:
-			_say("jam", "앞에 방해 장치가 있습니다. 가까이 가면 저하고 연결이 끊깁니다. 그것부터 부수십시오.", 3.8, true)
+			_say("jam", "앞에 방해 장치가 있습니다. 가까이 가면 저하고 연결이 끊기니까, 그것부터 부수세요.", 3.8, true)
 	(_lines.material as ShaderMaterial).set_shader_parameter("shown", 1.0 - jam)
 
 # 이 방의 경비로 받아들인다. 손전등을 쥐여 주고, 쓰러지면 몸을 남긴다. key 는 자료의 순서이고 증원이면 비운다.
@@ -571,7 +571,7 @@ func _open_door(p: Player, delta: float) -> void:
 	var at_door: bool = absf(p.global_position.x - gate._mid_gate_x) <= NightRules.DOOR_NEAR and p.is_on_floor() and jam < 0.5
 	if at_door:
 		VeilFace.glance(host.get_viewport().get_canvas_transform() * Vector2(gate._mid_gate_x, p.global_position.y - 60.0), 0.3)
-		_say("door", "문은 제가 열겠습니다. 그동안 주위를 봐 주십시오.", 2.6)
+		_say("door", "문은 제가 열겠습니다. 그동안 주위를 봐 주세요.", 2.6)
 	door = minf(1.0, door + delta / NightRules.DOOR_TIME) if at_door else maxf(0.0, door - delta * 1.6)
 	DeviceArt.set_lamp(gate._mid_gate_lamp, DeviceArt.DANGER.lerp(DeviceArt.AMBER, minf(door * 3.0, 1.0)))
 	if door >= 1.0:
@@ -919,7 +919,7 @@ func greet(line: String) -> String:
 	var fresh: bool = not _told.has("dark") and not NightRules.blind
 	if fresh:
 		_learn("dark")
-		line = Loc.t(line) + " " + Loc.t(NightWords.toned("dark", VeilDialogue.DARK_ROOM))
+		line = Loc.t(line) + " " + Loc.t(VeilDialogue.DARK_ROOM)
 	_saying = ["dark" if fresh else "hello", _t, HELLO, null]
 	_hush = HELLO + 0.3
 	return line
@@ -939,7 +939,6 @@ func _say(key: String, line: String, secs: float, now_: bool = false, about: Ene
 	if _told.has(key) or jam >= 0.5 or (host.goal_reached and not NightRules.trial):
 		return
 	_learn(key)
-	line = NightWords.toned(key, line)
 	var left: float = host.subtitles.wait_left(now_)          # 줄에서 기다리다 나온 말(StageSubtitles.tell)을 아직 읽는 중이면 그것도 기다린다
 	if _hush <= 0.0 and left <= 0.0:
 		_show(key, line, secs, now_, about)
@@ -1049,11 +1048,11 @@ func _speak(p: Player, delta: float) -> void:
 		return
 	for e in living():
 		if e.senses.seeking() and absf(e.velocity.x) > 10.0 and not e.has_meta("haste") and host.subtitles._in_view(e.global_position) and p.global_position.distance_to(e.global_position) < 520.0 and (blasts == null or not blasts.busy()) and (breaker == null or breaker.heard(e)):
-			_say("seek", "경비가 소리를 들었습니다. 이쪽으로 옵니다. 비키십시오.", 3.2, false, e)
+			_say("seek", "경비가 소리를 들은 것 같습니다. 이쪽으로 오니까 비키세요.", 3.2, false, e)
 			return
 	if aim.target is NightScreen:
 		_say("screen", "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다.", 3.2)
 	elif aim.target is NightLamp:
 		_say("lamp", "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다.", 3.2)
 	elif (now >= 2 or not NightRules.trial) and not NightRules.blind and marks.hears_steps():
-		_say("steps", "발소리는 나는데 저한테는 안 보입니다. 손전등으로 비춰 주십시오.", 4.2)
+		_say("steps", "발소리는 나는데 저한테는 안 보입니다. 손전등으로 비춰 주세요.", 4.2)

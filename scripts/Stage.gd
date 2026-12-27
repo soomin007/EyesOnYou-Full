@@ -55,6 +55,7 @@ var settings_overlay: Control
 
 func _ready() -> void:
 	add_to_group("stage")
+	RoomLight.forget()
 	# 플레이 습관 프로필 수집 시작(실플레이만 · 연습장/스토리/봇은 내부 게이트로 제외).
 	GameState.profile_stage_begin()
 	# 안전망: 이전 scene에서 paused=true 상태가 carry되어 새 stage가 freeze되는 패턴 차단
@@ -118,7 +119,7 @@ func _ready() -> void:
 		if GameState.veilsight_recon_active:
 			get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 				if is_inside_tree():
-					subtitles.tell(VeilDialogue.banded("정찰한 보람이 있습니다. 숨은 레버하고 보급품에 파란 표시를 해 뒀습니다.", "정찰한 보람이 있네요. 숨은 레버하고 보급품에 파란 표시를 해 뒀어요."), 3.6, null, {"once": "recon"}))
+					subtitles.tell("아까 정찰한 게 도움이 됐습니다. 숨은 레버하고 보급품은 파란색으로 표시했습니다.", 3.6, null, {"once": "recon"}))
 
 # 맵 → BGM 트랙 매핑.
 # BPM 점진 증가 (Glass→Cold Gear→Cold Wire→Chrome Grit) 순서를 stage 진행과 매칭.
@@ -172,6 +173,10 @@ func _apply_bgm_for_current_route() -> void:
 		BgmPlayer.play(StageHall.song)
 		return
 	var rid: String = GameState.current_route_id if GameState.dock_from == "" else GameState.dock_from      # 승강장에서는 지나온 곳의 곡이 이어진다
+	var own: String = str(MapData.room(rid, GameState.current_segment).get("song", ""))      # 숨을 고르는 방이 따로 정한 곡(MapsEscape)
+	if own != "":
+		BgmPlayer.play(own)
+		return
 	# 14-1 최종보스전 · 전용 트랙(Chrome Grit, 구 boss 슬롯 복권). confront(Violet Signal)는
 	# 막5 전체와 공유돼 고유성이 없었다(사용자 확인 2026-08-16, final_boss_rework §4-③).
 	if rid == "route_core_recovery":
@@ -227,7 +232,6 @@ func _build_world() -> void:
 	secrets._build_locked_door()
 	terrain._build_wall(-50.0)
 	terrain._build_wall(STAGE_LENGTH + 50.0)
-	gimmicks._build_chase_hazard()
 	gimmicks._build_defense_core()
 	terrain._build_cover_niches()
 	gimmicks._build_sweep_beam()
@@ -522,7 +526,7 @@ func _deal_cards() -> void:
 	_show_levelup()
 
 func _show_levelup() -> void:
-	while _death_beat_active or night.down() or hall.busy():     # 쓰러지는 느린 화면과, 다시 서는 사이와, 달리는 열차 위에서는 고르게 하지 않는다
+	while _death_beat_active or night.down() or (hall.busy() and not goal_reached):     # 쓰러지는 느린 화면과, 다시 서는 사이와, 달리는 열차 위에서는 고르게 하지 않는다
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return

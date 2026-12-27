@@ -50,7 +50,7 @@ func _place_enemies() -> void:
 		return
 	# 일반 모드 · 모든 적 즉시 spawn.
 	var enemies: Dictionary = host._map_data.get("enemies", {})
-	if enemies.is_empty():
+	if not host._map_data.has("enemies"):      # 비워 둔 것({})은 아무도 없는 방이다
 		_spawn_enemies_fallback()
 		return
 	_spawn_from_enemies_dict(enemies, -1)

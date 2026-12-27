@@ -244,6 +244,22 @@ func _sweep_placement() -> void:
 				for line in bad:
 					print("[SWEEP]   %s:%d %s" % [rid, i, line])
 	_check("F. 적 배치 규칙(%d방)" % rooms, broken.is_empty(), str(broken))
+	# 되짚어 나가는 길은 이번 판에 지난 방으로 짓는다. 어느 방을 지나왔어도 차나 상자 속에 사람이 서지 않아야 한다.
+	broken.clear()
+	var pairs: int = 0
+	for late: String in MapsHome.LATE:
+		for other: String in MapsHome.MID.keys() + MapsHome.LATE.keys():
+			if other == late:
+				continue
+			pairs += 1
+			GameState.route_history.assign([other, late])
+			for rid: String in ["route_escape_extract", "route_escape_destroy"]:
+				var segs: Array = MapData._layout_raw(rid)["segments"]
+				for i in segs.size():
+					for line in PlacementRules.check(rid, 4, segs[i]):
+						broken.append("%s %s, %s:%d %s" % [other, late, rid, i, line])
+	GameState.route_history.clear()
+	_check("F2. 지나온 방이 달라도 되짚는 길의 배치가 규칙을 지킨다(%d쌍)" % pairs, broken.is_empty(), "\n[SWEEP]   ".join(PackedStringArray(broken)))
 
 # 나가는 문 앞을 발판이 가로지르지 않는다. 새 그림에서 문은 사람이 지나갈 크기로 뚫려 있어, 그 앞에 널이 걸쳐 있으면 들어갈 수 없는 문으로 보인다.
 func _sweep_exits() -> void:

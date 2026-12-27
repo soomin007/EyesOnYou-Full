@@ -57,8 +57,6 @@ const ACTS: Array = [
 	{"id": "boss_mark", "ages": [4, 22, 40], "cell": Vector2i(420, 260), "off": Vector2(40.0, -90.0)},
 	{"id": "boss_slam", "ages": [1, 4, 8, 14, 22, 32], "cell": Vector2i(320, 180), "off": Vector2(0.0, -50.0)},
 	{"id": "boss_blast", "ages": [1, 4, 8, 13, 19, 27, 36], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
-	{"id": "chase", "ages": [20, 60, 100, 140], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
-	{"id": "chase_up", "ages": [20, 60, 110, 150], "cell": Vector2i(640, 420), "off": Vector2(0.0, -150.0)},
 	{"id": "train", "ages": [2, 18, 21, 24, 27, 30, 36], "cell": Vector2i(760, 300), "off": Vector2(0.0, -100.0)},
 	{"id": "core", "ages": [4, 40, 60, 66, 74], "cell": Vector2i(760, 330), "off": Vector2(0.0, -110.0)},
 	{"id": "sdband", "ages": [2, 60], "cell": Vector2i(900, 360), "off": Vector2(0.0, -120.0)},
@@ -473,14 +471,6 @@ func _action(id: String, at: Vector2) -> void:
 				"rest": 0.2, "telegraph": 0.7, "beam_half": 24.0}, [], 90.0)
 			_stage.add_child(sb)
 			_temp.append(sb)
-		"chase", "chase_up":
-			var ch := ChaseHazard.new()
-			_stage.add_child(ch)
-			if id == "chase":
-				ch.setup(at.x - 330.0, 120.0, 6000.0)
-			else:
-				ch.setup(at.y + 60.0, 60.0, 6000.0, INF, "y_up", 100.0)
-			_temp.append(ch)
 		"train":
 			var th := TrainHazard.new()
 			_stage.add_child(th)

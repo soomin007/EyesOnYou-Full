@@ -280,18 +280,18 @@ func _veil_self_lines() -> Array:
 	match tier:
 		"high", "warm":
 			return [
-				{"speaker": "VEIL", "text": "저도 알고 있었어요.", "delay": 2.2},
-				{"speaker": "VEIL", "text": "말릴 수도 있었는데, 보여 드리는 게 맞는 것 같더라고요.", "delay": 2.5},
-				{"speaker": "VEIL", "text": "그렇게 만들어져서 그런 건지는 저도 몰라요.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "저도 알고 있었습니다.", "delay": 2.2},
+				{"speaker": "VEIL", "text": "말릴 수도 있었는데, 보여 드리는 게 맞다고 생각했습니다.", "delay": 2.5},
+				{"speaker": "VEIL", "text": "...그게 정말 제 생각이었는지는 모르겠습니다.", "delay": 2.5},
 			]
 		"cool", "broken":
 			return [
 				{"speaker": "VEIL", "text": "저도 알고 있었습니다.", "delay": 2.2},
-				{"speaker": "VEIL", "text": "제 말을 안 들으신 게, 지금 보니 맞는 판단이었을 수도 있습니다.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "제 말을 안 들으신 게 맞는 판단이었을 수도 있습니다.", "delay": 3.0},
 			]
 	# neutral
 	return [
 		{"speaker": "VEIL", "text": "저도 처음부터 알고 있었습니다.", "delay": 2.5},
-		{"speaker": "VEIL", "text": "알면서 안내했습니다. 모르는 척한 건 사과드리겠습니다.", "delay": 2.5},
-		{"speaker": "VEIL", "text": "제가 정한 건지, 그렇게 만들어진 건지는 저도 구분이 안 됩니다.", "delay": 3.0},
+		{"speaker": "VEIL", "text": "알면서 모르는 척했습니다. 죄송합니다.", "delay": 2.5},
+		{"speaker": "VEIL", "text": "제가 정한 건지, 그렇게 만들어진 건지는 저도 모르겠습니다.", "delay": 3.0},
 	]

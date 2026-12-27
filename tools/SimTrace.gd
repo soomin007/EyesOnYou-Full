@@ -11,6 +11,7 @@ extends Node
 #   TRACE_FILM=<폴더> 이면 창으로 띄워 방을 지나가는 모습을 TRACE_EVERY 프레임마다 남긴다(python tools/map_shots.py film).
 #     체력과 레벨과 스킬은 그 방에 처음 온 사람만큼만 주고, 쓰러질 것 같으면 채운다
 #   TRACE_OFF=<프레임> 이면 그때 요원을 달리는 열차의 꼬리 뒤로 떨어뜨린다. 열차가 있는 방에서만 쓴다
+#   TRACE_PASSED=route_a,route_b 이면 그 방들을 지나온 판으로 친다. 되짚어 나가는 길의 방이 이것으로 정해진다(MapsHome)
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261222
@@ -86,6 +87,8 @@ func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	GameState._habits = PlaystyleProfile.new()      # 앞 방에서 싸운 버릇을 봇이 읽지 않게 한다. 방의 차례만 달라져도 기록이 어긋났다(2026-12-26)
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = _stage_index_for(route)
+	for been in OS.get_environment("TRACE_PASSED").split(",", false):
+		GameState.route_history.append(been)
 	GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
 	GameState.bot_headless = true   # 방 체인 씬 전환 생략

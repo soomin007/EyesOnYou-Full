@@ -49,20 +49,20 @@ const BOTH: Array = ["gun", "train"]     # 이 막의 끝에서 맡기거나 끊
 
 # VEIL 의 말 [합쇼체, 해요체, 초]. 앞의 다섯은 길을 모를 때 거드는 말이라, 스스로 알아낸 사람은 듣지 않는다. 한 번 들으면 다음 판에서도 하지 않는다.
 const LINES: Dictionary = {
-	"rail_train": ["열차 옵니다. 위로 올라가십시오.", "열차 옵니다. 위로 올라가십시오.", 2.6],
-	"rail_signal": ["열차는 저 신호기가 부릅니다. 접속함을 쏘십시오.", "열차는 저 신호기가 부릅니다. 접속함을 쏘십시오.", 3.2],
-	"rail_gate": ["열차가 와야 열리는 문입니다.\n아까 그 신호기만 쏴 주시면 열차는 제가 부르겠습니다.", "열차가 와야 열리는 문이에요.\n아까 그 신호기만 쏴 주시면 열차는 제가 부를게요.", 4.8],
-	"rail_board": ["열차 세웠습니다. 지붕으로 타십시오.", "열차 세웠습니다. 지붕으로 타십시오.", 2.6],
-	"rail_box": ["앞에 신호기가 또 있습니다. 접속함을 쏘십시오.", "앞에 신호기가 또 있습니다. 접속함을 쏘십시오.", 2.2],
-	"rail_beam": ["노란 들보 옵니다. 뛰십시오.", "노란 들보 옵니다. 뛰십시오.", 2.0],
-	"rail_ours": ["열차 부르겠습니다.", "열차 부를게요.", 1.8],
-	"rail_ride": ["열차 모는 법은 배운 적이 없습니다.\n그런데 그냥 됩니다.", "열차 모는 법은 배운 적이 없어요.\n그런데 그냥 되네요.", 4.2],
-	"rail_grab": ["열차를 뺏겼습니다. 저 말고 누가 또 있습니다.", "열차를 뺏겼네요. 저 말고 누가 또 있어요.", 2.2],
-	"rail_break": ["셔터는 그냥 뚫겠습니다. 꽉 잡으십시오.", "셔터는 그냥 뚫을게요. 꽉 잡으세요.", 1.9],
-	"rail_relay": ["저 접속함을 두고 가시면 포탑하고 열차는 앞으로 제가 씁니다.\n끊으시면 아무도 못 씁니다. 저도요.", "저 접속함을 두고 가시면 포탑하고 열차는 앞으로 제가 쓸게요.\n끊으시면 아무도 못 써요. 저도요.", 4.8],
-	"rail_mine": ["그건 제 접속함입니다. 두 발 더 맞으면 끊깁니다.", "그건 제 접속함인데요. 두 발 더 맞으면 끊겨요.", 2.4],
-	"rail_last": ["알겠습니다. 포탑하고 열차에는 손대지 않겠습니다.", "알겠어요. 포탑하고 열차에는 손 안 댈게요.", 3.0],
-	"rail_ghost": ["저도 처음에는 열차 한 대만 맡았습니다.", "저도 처음에는 열차 한 대만 맡았습니다.", 3.4],      # 옛 VEIL 의 말. 말투는 요원과의 사이를 따르지 않는다
+	"rail_train": ["열차 옵니다. 위로 올라가세요!", 2.6],
+	"rail_signal": ["열차를 부르는 게 저 신호기입니다. 접속함을 쏴 주시면 제가 세워 보겠습니다.", 3.2],
+	"rail_gate": ["열차가 와야 열리는 문입니다.\n아까 그 신호기를 쏴 주시면 제가 열차를 부르겠습니다.", 4.8],
+	"rail_board": ["열차 세웠습니다. 지붕에 타세요.", 2.6],
+	"rail_box": ["앞에 신호기가 또 있습니다. 접속함을 쏴 주세요!", 2.2],
+	"rail_beam": ["노란 들보 옵니다. 뛰세요!", 2.0],
+	"rail_ours": ["열차 부르겠습니다.", 1.8],
+	"rail_ride": ["열차 모는 법은 배운 적이 없습니다.\n...그런데 되네요.", 4.2],
+	"rail_grab": ["열차를 뺏겼습니다. 여기 저 말고 누가 또 있습니다.", 2.2],
+	"rail_break": ["셔터는 그냥 뚫겠습니다. 꽉 잡으세요!", 1.9],
+	"rail_relay": ["저 접속함을 그대로 두시면 포탑하고 열차는 앞으로 제가 맡겠습니다.\n끊으셔도 됩니다. 그러면 저도 못 씁니다.", 4.8],
+	"rail_mine": ["잠깐만요, 그건 제 접속함입니다. 두 발 더 쏘시면 끊깁니다.", 2.4],
+	"rail_last": ["...알겠습니다. 포탑하고 열차는 안 건드리겠습니다.", 3.0],
+	"rail_ghost": ["저도 처음에는 열차 한 대만 맡았어요.", 3.4],      # 옛 VEIL 의 말. 말투는 요원과의 사이를 따르지 않는다
 }
 
 var train: CutTrain = null
@@ -140,6 +140,7 @@ func furnish() -> void:
 			train.setup(self)
 	shutter = CutShutter.new()
 	host.add_child(shutter)
+	shutter.train = train
 	shutter.setup(self, DOOR, GameState.hall_place >= 3)
 	portal = CutGate.new()
 	host.add_child(portal)
@@ -149,6 +150,7 @@ func furnish() -> void:
 	for x in BEAMS:
 		var b := CutBeam.new()
 		b.stage = self
+		b.train = train
 		b.position = Vector2(x, 0.0)
 		b.z_index = 3
 		host.add_child(b)
@@ -462,7 +464,7 @@ func _on_relay_hit() -> void:
 		return
 	_asked["rail_mine"] = true
 	var words: Array = LINES["rail_mine"]
-	host.subtitles._show_veil_subtitle(VeilDialogue.banded(str(words[0]), str(words[1])), float(words[2]), false, true)
+	host.subtitles._show_veil_subtitle(str(words[0]), float(words[1]), false, true)
 
 func _on_relay_cut() -> void:
 	part = LEFT

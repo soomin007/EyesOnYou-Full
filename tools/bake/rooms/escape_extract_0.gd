@@ -34,7 +34,7 @@ enum G { CHASE = 1, DOOR = 2, FILL = 4, SIDE = 8 }
 var k: RefCounted = null
 var p: RefCounted = null
 var e: RefCounted = null
-var map: Dictionary = MapData.room("route_escape_extract", 0)
+var map: Dictionary = MapData.room("route_escape_extract", 3)
 var D: Array[Vector3] = []
 var placed: Array[String] = []
 var floors: Array[int] = []

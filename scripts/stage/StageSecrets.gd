@@ -97,14 +97,14 @@ func _on_locked_door_approached(body: Node) -> void:
 	# 첫 진입 시 VEIL 발화 (1회만) · 한 호흡으로 두 줄 묶음.
 	if not locked_door_triggered:
 		locked_door_triggered = true
-		host.subtitles.tell(VeilDialogue.banded("거기는 임무 범위 밖입니다.\n뭐가 있는지는 저도 모릅니다.", "거기는 임무 범위 밖이에요.\n뭐가 있는지는 저도 몰라요."), 3.5)
+		host.subtitles.tell("거기는 임무 범위 밖입니다.\n뭐가 있는지는 저도 모릅니다.", 3.5)
 
 func _on_arcturus_lever_pulled(_id: String) -> void:
 	# 레버를 당겼다 · 발판 활성. 이미 발판 위에 서 있으면 PressurePlate.arm()이 즉시 step.
 	if arcturus_plate != null and is_instance_valid(arcturus_plate):
 		arcturus_plate.arm()
 	_unlock_door_visual()
-	host.subtitles.tell(VeilDialogue.banded("아까 그 문, 잠금이 풀렸습니다. 문 앞의 발판을 밟아 보십시오.", "아까 그 문, 잠금이 풀렸어요. 문 앞의 발판을 밟아 보세요."), 3.0)
+	host.subtitles.tell("아까 그 문, 잠금이 풀렸습니다. 문 앞의 발판을 밟아 보세요.", 3.0)
 
 # 잠긴 문 시각 전환. "잠김"(빨강으로 깜빡임)이 "잠금 해제"(초록으로 고정)로 바뀐다.
 # 사용자: 레버로 열어도 글이 그대로라 열린 줄 몰랐음. 그래서 글을 바꿔 알린다.
@@ -271,7 +271,7 @@ func _build_server_hall_secret() -> void:
 		# speaker 비트로 넣어도 종이 위에 그려져 "문서에 적힌 글"로 읽힘(사용자 지적 2026-08-16).
 		doc.finished.connect(func() -> void:
 			host.get_tree().create_timer(0.8, false).timeout.connect(func() -> void:
-				host.subtitles.tell(VeilDialogue.banded("...이 기록, 제가 남긴 게 아닙니다.", "...이 기록, 제가 남긴 게 아니에요."), 4.0))
+				host.subtitles.tell("...이 기록, 제가 남긴 게 아닙니다.", 4.0))
 		)
 		doc.show_doc(_server_log_doc_lines())
 	)
@@ -299,7 +299,7 @@ func _build_datacenter_secret() -> void:
 		run.send(DeviceArt.GO, 0.35, 0.45)
 		host.terrain._set_spike_group_active(spike_a, false, run.due(1))
 		host.terrain._set_spike_group_active(spike_b, false, run.due(2))
-		host.subtitles.tell(VeilDialogue.banded("가시가 꺼졌습니다. 이제 밟으셔도 됩니다.", "가시가 꺼졌네요. 이제 밟으셔도 돼요."), 3.0)
+		host.subtitles.tell("가시가 들어갔습니다. 이제 지나가셔도 됩니다.", 3.0)
 	)
 
 # ── back_alley 비밀칸 ─────────────────────────────────────────
@@ -346,7 +346,7 @@ func _build_cooling_secret() -> void:
 			var orb: Node2D = host.rewards._spawn_orb(Vector2(1560.0, 372.0))
 			orb.set("bounce_velocity", lv)
 			orb.set("placed", true)
-		host.subtitles.tell(VeilDialogue.banded("레버에 뭘 숨겨 뒀네요. 챙기십시오.", "레버에 뭘 숨겨 뒀네요. 챙기십시오."), 3.0)
+		host.subtitles.tell("레버 옆에 뭘 숨겨 뒀네요. 챙기세요.", 3.0)
 	)
 
 # ── rooftops 비밀칸 ───────────────────────────────────────────
@@ -397,7 +397,7 @@ func _on_arcturus_lines_done() -> void:
 		GameState.save_settings()
 	GameState.restrict_combat_input = false
 	# VEIL outro · VEIL-1/VEIL-2 시퀀스 직후라 em dash 없이 화자 라벨만(시각 일관성).
-	host.subtitles.tell(VeilDialogue.banded("저도 이 파일들, 읽은 적 있습니다.\n계속 가시죠, 요원.", "저도 이 파일들 읽은 적 있어요.\n계속 가요, 요원."), 3.2)
+	host.subtitles.tell("이 파일들, 저도 읽었습니다.\n...계속 가시죠, 요원.", 3.2)
 
 # ARCTURUS 아카이브 문서 · 3 단말기. 문구·행 구조의 단일 소스 = VeilDialogue.get_arcturus_archive_lines
 # (설정 디버그 탭 "문서 열람"과 공유). VEIL outro는 문서 안이 아니라 _on_arcturus_lines_done에서 자막으로.

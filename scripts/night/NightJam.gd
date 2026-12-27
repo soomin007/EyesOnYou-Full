@@ -74,7 +74,7 @@ func tick(p: Player) -> void:
 			near = far
 			night._jammer = e
 			if i > 0 and far > e.jam_radius() and far < e.jam_radius() + 130.0 and not GameState.veilsight_recon_active:
-				night._say("blind", "저 장치 옆은 저도 안 보입니다. 부수면 보입니다.", 3.0)
+				night._say("blind", "저 장치 옆은 저도 안 보입니다. 부숴 주시면 보일 겁니다.", 3.0)
 		_shade(e, "night_lit", maxf(maxf(StageNight.DARK_GUARD, night.alarm.glow), night.lit_at(e.global_position + Vector2(0.0, -22.0))))
 	for e in night.living():
 		if hides(e):
@@ -143,4 +143,4 @@ func _smashed(at: Vector2, e: Enemy, i: int) -> void:
 	night._back()
 	if quiet:
 		night.skills.armed = true
-		night._say("volley", "다시 연결됐습니다. 지금 쏘시면 한 번에 경비 셋까지 맞힐 수 있습니다.", 3.0, true)
+		night._say("volley", "다시 연결됐습니다. 지금 쏘시면 제가 한 번에 셋까지 맞히겠습니다.", 3.0, true)

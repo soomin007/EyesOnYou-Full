@@ -16,9 +16,9 @@ var rival_rec_line: String = ""
 
 # 유인 멘트, 말투 A(결이 어긋난 정중함) 플레이스홀더. 감언과 실제(최고위험 맵)의 어긋남이 본체.
 const _RIVAL_LURES: Array = [
-	"이쪽이 조용합니다. 방금 제가 봤습니다.",
-	"이 길을 비워 뒀습니다. 저를 믿으시죠.",
-	"여기가 빠릅니다. 경비도 물려 뒀고요.",
+	"이쪽이 조용해요. 방금 보고 왔어요.",
+	"이 길은 비워 뒀어요. 저를 믿어 봐요.",
+	"여기가 빨라요. 경비는 제가 다른 데로 보냈고요.",
 ]
 
 # 막4+(라이벌 노골화)에서 후보가 둘 이상이면, 라이벌이 내 VEIL과 **다른** 맵을 권한다(§4 상충).
@@ -47,7 +47,7 @@ func _setup_rival_lure() -> void:
 		# 감언을 접고 역수를 던진다. 그조차 신뢰할 수 없다는 게 본체(tell, 최고위험 유인은 유지).
 		if GameState.rival_lure_shown_total >= 6 \
 				and GameState.rival_lure_followed_total * 3 <= GameState.rival_lure_shown_total:
-			rival_rec_line = "이번에는 거짓말이 아닙니다. 정말입니다."
+			rival_rec_line = "이번에는 거짓말 아니에요. 정말로요."
 var hovered_idx: int = 0
 var buttons: Array = []              # 방 카드(PlaceCard). pool 과 차례가 같다
 var page: Control = null
@@ -312,7 +312,7 @@ const FACE: float = 60.0
 func _veil_line(route: Dictionary) -> String:
 	if route.get("id", "") == recommended_id and recommended_reason != "":
 		return UiKit.plain(recommended_reason)
-	return UiKit.plain(VeilDialogue.banded(str(route.get("veil_comment", "")), str(route.get("veil_comment_warm", ""))))
+	return UiKit.plain(str(route.get("veil_comment", "")))
 
 func _talk_room(wide: float, tight: bool) -> float:
 	return minf(wide, 1000.0) - (FACE if not tight else 40.0) - 14.0

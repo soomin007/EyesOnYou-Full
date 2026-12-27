@@ -44,7 +44,7 @@ var p: RefCounted = null
 var f: RefCounted = null
 var st: RefCounted = null
 var s: RefCounted = null
-var map: Dictionary = MapData.room("route_escape_destroy", 2)
+var map: Dictionary = MapData.room("route_escape_destroy", 3)
 var placed: Array[String] = []
 var floor_: int = -1
 

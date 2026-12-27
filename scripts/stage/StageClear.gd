@@ -107,7 +107,8 @@ func _build_goal_position() -> void:
 	goal.add_child(vis)
 	var foot: float = door_foot(host._map_data, pos)
 	_door = pos + Vector2(0.0, foot)
-	StageProps.exit_door(vis, foot)
+	if not host._map_data.has("open_end"):      # 바깥으로 걸어 나가는 방에는 문이 없다(CutAway)
+		StageProps.exit_door(vis, foot)
 	goal.body_entered.connect(_on_goal_reached)
 
 # 요원이 쓰러지는 사이(StageDeath)에는 출구에 닿거나 마지막 적이 쓰러져도 깬 것이 아니다. 쓰러진 순간 막의 처음으로
@@ -120,7 +121,7 @@ func _on_goal_reached(body: Node) -> void:
 	# 도전 방: 실패 상태에선 골 도달해도 보너스 없음 (이미 fail 분기로 처리됨)
 	if host.challenge.challenge_active and not host.challenge.challenge_failed:
 		GameState.add_xp(host.challenge.challenge_xp_on_clear, false)
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("들리십니까? 혼자 나오셨네요.", "들리세요? 저 없이도 잘 나오셨네요."), 2.5)
+		host.subtitles._show_veil_subtitle("들리십니까? 다행입니다. 혼자 해내셨네요.", 2.5)
 	host.goal_reached = true
 	VeilFace.feel("glad", 2.4)
 	if NightRules.trial:
@@ -151,8 +152,6 @@ func _on_goal_reached(body: Node) -> void:
 # 방을 차례로 둘러보는 중(TexSample)에는 연습장처럼 세우지 않는다. 요원이 문으로 걸어 나가는 것까지 보여 주고 다음 방으로 간다.
 func _tour_on(wait: float) -> void:
 	GameState.restrict_combat_input = true
-	if host.gimmicks._chase_hazard != null and is_instance_valid(host.gimmicks._chase_hazard):
-		host.gimmicks._chase_hazard.halt()
 	if host.player != null and is_instance_valid(host.player):
 		host.player.set("clear_protect", true)
 	if wait > 0.0 and not await rest(wait):
@@ -170,8 +169,6 @@ func _tour_on(wait: float) -> void:
 func _begin_segment_transition() -> void:
 	GameState.restrict_combat_input = true
 	# 전환 연출 중 잔여 위협 무력화 · 클리어 시퀀스와 같은 함정(known_issues 2026-08-16) 예방.
-	if host.gimmicks._chase_hazard != null and is_instance_valid(host.gimmicks._chase_hazard):
-		host.gimmicks._chase_hazard.halt()
 	if host.player != null and is_instance_valid(host.player):
 		host.player.set("clear_protect", true)
 	# 처치 드롭 회수 · 클리어 시퀀스와 동일한 자연 흡수 + 전환 직전 낙오분 수집(placed 제외).
@@ -270,10 +267,6 @@ func _check_pacifist_clear() -> bool:
 	return int(host.player.get("shots_fired")) == 0
 
 func _trigger_stage_clear() -> void:
-	# 추격 벽 정지: 클리어 연출(입력 락 + 페이드 + 엔딩 멘트) 동안 게임이 pause되지 않아
-	# 벽이 계속 전진해 연출 중 사망 판정이 떴다(사용자 2026-08-16, 붕괴 회랑 엔딩 중 사망).
-	if host.gimmicks._chase_hazard != null and is_instance_valid(host.gimmicks._chase_hazard):
-		host.gimmicks._chase_hazard.halt()
 	if GameState.playground_active:
 		if TexSample.tour != null:
 			_tour_on(2.0)
@@ -300,7 +293,7 @@ func _begin_clear_sequence() -> void:
 	else:
 		SfxPlayer.play("stage_clear_chime")
 	GameState.restrict_combat_input = true
-	# 클리어 연출 보호: 연출 동안 pause가 없어 잔여 위협(추격 벽·탄·빔·증기)이 플레이어를
+	# 클리어 연출 보호: 연출 동안 pause가 없어 잔여 위협(무너지는 천장, 탄, 빔, 증기)이 플레이어를
 	# 죽일 수 있다(사용자 2026-08-16, 붕괴 회랑 엔딩 멘트 중 사망). 씬 전환까지 피격 무시.
 	if host.player != null and is_instance_valid(host.player):
 		host.player.set("clear_protect", true)
@@ -331,7 +324,7 @@ func _begin_clear_sequence() -> void:
 	if _check_pacifist_clear():
 		GameState.pacifist_line_shown = true
 		delay = maxf(delay, 3.2)   # 대사 읽을 여유
-		host.subtitles._show_veil_subtitle(VeilDialogue.banded("한 발도 안 쏘셨습니다. 보고서에 적을 게 없습니다.", "한 발도 안 쏘셨네요. 저는 할 일이 없었어요."), 3.0)
+		host.subtitles._show_veil_subtitle("한 발도 안 쏘셨네요. 그런 방법도 있군요.", 3.0)
 	# 회수 문서 연출(ArcturusDocumentOverlay, layer 25)이 클리어 후 화면을 덮는 맵은 클리어 페이드
 	# (layer 38)가 문서를 가린다 → 페이드 생략(문서 자체 배경으로 어두워짐). ④ 이후 종이 문서는
 	# 스토리 lab 경로에만 남고, core_recovery는 터널 씬으로 전환이라 페이드가 자연스러운 이음새
@@ -395,10 +388,11 @@ func _begin_clear_sequence() -> void:
 			and GameState.current_stage - GameState.bonus_line_last_stage >= 3:
 		GameState.bonus_line_last_stage = GameState.current_stage
 		if GameState.last_clear_nohit:
-			veil_line = VeilDialogue.banded("한 대도 안 맞으셨습니다. 잘못 셌나 해서 다시 셌습니다.", "한 대도 안 맞았네요. 제가 할 말이 없는데요.")
+			veil_line = "한 대도 안 맞으셨습니다. 정말 잘하시네요."
 		else:
-			veil_line = VeilDialogue.banded("전부 잡으셨습니다. 조용합니다.", "전부 잡으셨네요. 뒤는 안 봐도 되겠어요.")
-	if not banner_lines.is_empty():
+			veil_line = "전부 쓰러졌습니다. 이제 아무도 안 잡힙니다."
+	# 결말로 나가는 길에서는 점수판을 띄우지 않는다. 밖으로 걸어 나간 다음 곧바로 검은 화면의 말로 이어진다.
+	if not banner_lines.is_empty() and not GameState.current_route_id.begins_with("route_escape"):
 		var any_perf0: bool = GameState.last_clear_nohit or GameState.last_clear_allkill
 		_show_clear_banner(banner_lines, veil_line)
 		# 읽을 시간 · 수행 보너스는 정산 비트로 길게, 종류 보상 단독은 짧게.

@@ -3,7 +3,7 @@
     python tools/dialogue_doc.py            브리핑과 지도 대사집(5절)의 방마다 있는 표를 코드와 영어판에서 다시 쓰고, 대사집 전체의 영어 칸을 영어판에 맞춘다
     python tools/dialogue_doc.py --check    대사집 전체에서 코드에 이미 없는 한국어 줄과 영어판과 다른 영어 칸을 찾아 알린다. 문서는 고치지 않는다
 
-이름, 설명, 카드 속 한마디, 들어간 직후, 걸어가다가, 접속함과 이어받은 직후의 줄만 다시 쓴다. "화면"과 "케이블"의 설명, 그리고
+이름, 카드 속 한마디, 들어간 직후, 걸어가다가, 접속함과 이어받은 직후의 줄만 다시 쓴다. "화면"과 "케이블"의 설명, 그리고
 그 밖의 자리에 나오는 줄(어두운 방의 무전, 열차 위의 말)은 손으로 적은 그대로 둔다. 대사집에 없는 방은 이름만 알려 준다.
 """
 from __future__ import annotations
@@ -17,12 +17,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "dialogue" / "briefing_routes.md"
 BOOKS = ("briefing_routes", "veil_ingame", "dark_rooms", "rival", "ui", "endings", "story_docs")
-HIGH = "높음"
 TOOK = {"gun": "포탑을", "beam": "탐조등을", "scan": "스캔 빔을", "lamps": "조명을", "steam": "증기를", "drip": "뜨거운 물을",
         "spark": "전기를", "weight": "화물 추를", "train": "열차를"}
-CARD = [("이름", "", "name"), ("설명", "", "description"), ("카드 속 한마디", "", "veil_comment"), ("카드 속 한마디", HIGH, "veil_comment_warm"),
-        ("들어간 직후", "", "entry_comment"), ("들어간 직후", HIGH, "entry_comment_warm"), ("들어간 직후", "다회차", "entry_comment_replay"),
-        ("들어간 직후", "바로 앞이 높은 곳(감시탑, 외벽 옥상)", "entry_comment_high"), ("들어간 직후", "바로 앞이 높은 곳, 높음", "entry_comment_high_warm")]
+CARD = [("이름", "", "name"), ("카드 속 한마디", "", "veil_comment"), ("들어간 직후", "", "entry_comment"),
+        ("들어간 직후", "다회차", "entry_comment_replay"), ("들어간 직후", "바로 앞이 높은 곳(감시탑, 외벽 옥상)", "entry_comment_high")]
 SEEN = "접속함이 화면에 들어온 뒤"
 AUTO = re.compile(r"^(이름|설명|카드 속 한마디|들어간 직후|걸어가다가(, \d번째 구역)?(, \?)?|접속함이 화면에 들어온 뒤|\S+( \S+)? 이어받은 직후)$")
 
@@ -55,18 +53,16 @@ def rows(place: dict) -> list[tuple[str, str, str]]:
     out = [(a, b, place[k]) for a, b, k in CARD if k in place]
     many = len(place["rooms"]) > 1
     for i, room in enumerate(place["rooms"], 1):
-        for who, text, warm in room["lines"]:
+        for who, text in room["lines"]:
             spot = "걸어가다가" + (f", {i}번째 구역" if many else "") + ("" if who == "veil" else ", ?")
             out.append((spot, "", text))
-            if warm:
-                out.append((spot, HIGH, warm))
     said = set()                    # 같은 말은 판마다가 아니라 처음 한 번만 한다. 표에도 한 번만 적는다
     for room in place["rooms"]:
         for what, hint, won in room["boxes"]:
             for spot, words in ((SEEN, hint), (f"{TOOK.get(what, what)} 이어받은 직후", won)):
-                if words and words[0] not in said:
-                    said.add(words[0])
-                    out += [(spot, "", words[0]), (spot, HIGH, words[1])]
+                if words and words not in said:
+                    said.add(words)
+                    out.append((spot, "", words))
     return out
 
 
