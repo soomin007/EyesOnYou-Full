@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine"]
@@ -2353,6 +2353,31 @@ func _voice_langs_case() -> void:
 		var b: Font = UiKit.font(UiKit.OLD)
 		var apart: bool = a.get_font_name() != b.get_font_name() or b.get_spacing(TextServer.SPACING_GLYPH) > 0
 		_check("%s: 두 목소리의 글씨가 빠진 글자 없이 서로 다르다" % str(l[0]), lost == "" and apart, "빠진 글자 %s, %s/%s" % [lost, a.get_font_name(), b.get_font_name()])
+	Loc.use("ko")
+
+# 바닥이 화면 끝에 가까운 방(중간 보스)의 자막은 바닥 선 아래에 든다. 위로 올라오면 바닥에 선 요원의 다리를 가린다.
+func _talk_low_case() -> void:
+	const FLOOR: float = 668.0         # 1280x720 화면에서 그 방의 바닥 선
+	const LINES: Array = ["저 기계는 요원을 따라와요. 이 구멍 위로 끌고 오시면 제가 증기로 떨어뜨릴게요.",
+		"저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 구멍 위에 왔을 때 접속함을 쏘십시오.",
+		"구멍 옆에 있는 접속함을 쏘십시오. 그러면 저 증기를 제가 쓸 수 있습니다.",
+		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오.", "바닥에 떨어졌습니다. 지금 쏘십시오."]
+	get_window().size = Vector2i(1280, 720)
+	for l: Array in Loc.ready_langs():
+		Loc.use(str(l[0]))
+		var out: PackedStringArray = PackedStringArray()
+		for body: String in LINES:
+			var box: TalkBox = TalkBox.bottom()
+			box.floor_y = func() -> float: return FLOOR
+			add_child(box)
+			var t: TalkLine = box.say("VEIL", Loc.t(body), 1.0)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var r: Rect2 = t.get_global_rect()
+			if r.position.y < FLOOR - 10.0 or r.end.y > 720.0 or r.position.x < 20.0 or r.end.x > 1260.0:
+				out.append("%d~%d, %d~%d %s" % [r.position.y, r.end.y, r.position.x, r.end.x, Loc.t(body).left(24)])
+			box.queue_free()
+		_check("%s: 바닥이 낮은 방의 자막은 바닥 선 아래에 든다" % str(l[0]), out.is_empty(), " / ".join(out))
 	Loc.use("ko")
 
 func _drawn(f: Font, ch: String) -> bool:
