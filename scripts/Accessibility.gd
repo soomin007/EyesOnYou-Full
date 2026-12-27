@@ -52,10 +52,9 @@ const CAPTION_MAP: Dictionary = {
 	"bomb_throw": "보스가 폭탄을 떨어뜨림",
 	"boss_dash": "보스가 돌진함",
 	"boss_slam": "보스가 내리찍음",
-	"boss_steam": "보스가 김을 뿜음",
+	"boss_steam": "증기가 뿜어져 나옴",
 	"boss_stall": "보스가 멈춤",
 	"boss_self_destruct_alarm": "보스가 곧 자폭함",
-	"boss_self_destruct_disarm": "보스가 다시 떠오름",
 	"boss_death": "보스가 부서짐",
 	# 케이블과, 그 끝에 매인 장치. 끊는 것은 요원이고 이어받는 것은 VEIL 이다
 	"line_cut": "케이블이 끊김",

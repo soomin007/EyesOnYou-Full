@@ -49,7 +49,7 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 		boss_bar.start_at(boss_bar.fill.size.x / BossBar.W)
 	# 스토리 모드에는 등장 장면이 없으므로 빨간불의 뜻을 여기서 말한다.
 	if GameState.story_mode:
-		host._show_boss_alert("적 몸통 양쪽에 빨간불이 켜지면 곧 공격이 옵니다. 먼저 피하고, 그다음에 쏘십시오.", Color(0.95, 0.55, 0.55), 4.0)
+		host._show_boss_alert("몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 피한 다음에 쏘십시오.", Color(0.95, 0.55, 0.55), 4.0)
 	_play_boss_intro()
 
 # ─── 체력 막대 ───
@@ -93,10 +93,10 @@ func _call_out(what: String, line: String) -> void:
 	if n < 2 or hurt:
 		host._show_veil_subtitle(line, 1.4)
 
-# 붉은 경로선이 처음 뜰 때. EN: "It charges along the red line. Get above or below it."
+# 붉은 경로선이 처음 뜰 때. EN: "It charges along that red line. Get above it or below it."
 func _on_boss_sweep_telegraphed() -> void:
-	if not _teach("sentinel_charge", VeilDialogue.banded("붉은 선 높이로 돌진합니다. 다른 높이로 피하십시오.", "붉은 선 높이로 돌진해요. 다른 높이로 피하세요."), 2.8):
-		_call_out("charge", VeilDialogue.banded("높이를 바꾸십시오.", "높이를 바꾸세요."))
+	if not _teach("sentinel_charge", VeilDialogue.banded("저 붉은 선을 따라 돌진합니다. 위나 아래로 피하십시오.", "저 붉은 선을 따라 돌진해요. 위나 아래로 피하세요."), 2.8):
+		_call_out("charge", VeilDialogue.banded("또 돌진합니다.", "또 돌진해요."))
 
 # 증기에 맞은 몸이 바닥에 닿았을 때. EN: "It's down. Shoot now."
 func _on_boss_fell(_at: Vector2) -> void:
@@ -107,7 +107,7 @@ func _on_boss_fell(_at: Vector2) -> void:
 # 다시 떠올랐다. 깔고 누웠던 구멍은 망가졌고 반대쪽에 하나가 남았다. EN: "That vent's done for. Get to the one on the other side."
 func _on_boss_rose() -> void:
 	if GameState.boss_holes.size() == 1 and not GameState.story_mode:
-		_teach("sentinel_other", VeilDialogue.banded("이 구멍은 이제 못 씁니다. 반대쪽 구멍으로 가십시오.", "이 구멍은 이제 못 써요. 반대쪽 구멍으로 가세요."), 3.0)
+		_teach("sentinel_other", VeilDialogue.banded("이 구멍은 망가졌습니다. 반대쪽에 하나 더 있습니다.", "이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다."), 3.0)
 
 func _on_boss_lunge_slam(_pos: Vector2) -> void:
 	host._camera_shake(10.0, 0.3)
@@ -444,8 +444,8 @@ func _on_boss_self_destruct_started() -> void:
 	tw.set_loops()
 	tw.tween_property(edge, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(edge, "modulate:a", 0.55, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	# 남은 시간과 피하는 법. 붉은 띠(y 900 밑)에 있으면 거리와 상관없이 맞는다. EN: "Get above the red band"
-	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 띠 위로 올라가십시오")
+	# 남은 시간과 피하는 법. 붉은 선(y 900) 밑에 있으면 거리와 상관없이 맞는다. EN: "Get above the red line"
+	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 선 위로 올라가십시오")
 	boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME)
 	host.hud.strip.add_child(boss_self_destruct_plate)
 

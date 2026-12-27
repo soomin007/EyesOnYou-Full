@@ -109,7 +109,7 @@ const KNOWN_SFX: Array[String] = [
 	# Boss · BossSentinel은 charge 공격 없음(bomb + missile + self-destruct only).
 	# 기존 KNOWN_SFX에 있던 boss_charge_* 항목은 코드와 불일치라 제거.
 	"boss_phase_change", "boss_missile_launch", "boss_hurt",
-	"boss_self_destruct_alarm", "boss_self_destruct_disarm", "boss_death",
+	"boss_self_destruct_alarm", "boss_death",
 	# Pickups
 	"xp_collect", "hp_collect", "levelup", "skill_pick", "skill_active_use",
 	"heal_shard", "near_dodge",   # 회복 조각을 얻는 소리, 대시로 공격을 흘려보낸 소리. 직접 만든 wav(2026-12-23)
