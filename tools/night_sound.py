@@ -292,7 +292,8 @@ def hit_vest(i: int) -> np.ndarray:
 
 
 def hit_wall(i: int) -> np.ndarray:
-    """총알이 콘크리트에 맞는 소리. 밝은 방과 같이 단단한 돌이 딱 튀고 부스러기가 쏟아진다. 셋째는 튕겨 나가며 운다."""
+    """총알이 콘크리트에 맞는 소리. 밝은 방의 둔한 툭 소리를 빌리고 셋째만 튕겨 나가며 운다. 밝은 방에서는 빗나간 총알의 소리를 없앴지만(2026-12-27),
+    어두운 방에서는 총알이 어디로 갔는지 보이지 않아 남긴다. 맞힌 소리로 들리지 않게 몸에 맞는 소리보다 작게 둔다."""
     n = int(1.05 * R)
     t = np.arange(n) / R
     out = at_(bright().wall(i), 0, n)
@@ -692,7 +693,7 @@ CUES: dict = {
     "gtail": [guard_tail, 3, 74.7, 2, 80],
     "body": [hit_body, 3, 81.2, 1, 64],
     "vest": [hit_vest, 3, 80.1, 1, 64],
-    "wall": [hit_wall, 3, 80.3, 1, 80],
+    "wall": [hit_wall, 3, 75.2, 1, 80],
     "box": [hit_box, 2, 75.8, 1, 64],
     "step": [step, 5, 70.3, 1, 56],
     "gstep": [lambda i: guard_step(i, False), 4, 74.4, 1, 56],
