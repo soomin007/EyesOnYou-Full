@@ -42,9 +42,10 @@
 Do Hyeon 은 간판처럼 굵어서 첫 화면에 가장 잘 어울렸지만 배달 앱의 글씨로 널리 알려져 있어 권하지 않는다. IBM Plex Sans KR 의 허가에는 이름을 지키라는 조항이 있으므로, 글자를 덜어 내어 파일을 줄이면 글꼴의 이름을 바꾸어 싣는다.
 새 파일을 내려받아야 하므로 사용자의 허락을 받고 한다. 바꿀 때는 `tools/i18n.py fonts` 로 한자와 가나의 묶음을 다시 만들고, 세 굵기를 모두 실을 때 웹에서 받는 양이 얼마나 느는지 잰다. 글꼴의 이름이 적힌 곳은 `scripts/ui/UiKit.gd`, `scripts/state/Loc.gd`, `assets/theme/default_theme.tres` 를 비롯한 일곱 군데이다.
 
-### 피드백 폼을 새로 만들기
-문항을 열 개로 다시 짜고 한국어판과 영문판을 한꺼번에 만들어 주는 스크립트를 [`../release/feedback_form.gs`](../release/feedback_form.gs) 에 두었다. 구글 계정에서 실행하는 일이라 사용자가 직접 해야 한다. 순서는 [`../release/feedback_form.md`](../release/feedback_form.md) 에 있다.
-실행하면 폼의 주소 둘이 나온다. 그 주소를 `GameState.FEEDBACK_URL` 에 넣고 게임의 말에 따라 나뉘어 열리게 한다. 전시용 포스터에 적힌 주소(`scripts/PosterCanvasV2.gd`)는 포스터를 다시 찍을 때 바꾼다.
+### 피드백 폼을 모두에게 열기
+문항을 열 개로 다시 짠 한국어 폼과 영문 폼을 2026년 12월 27일에 사용자가 만들었고, 게임에서는 고른 말에 따라 나뉘어 열린다(`GameState.FEEDBACK_KO`, `FEEDBACK_EN`). 폼은 구글에 로그인한 사람에게만 열리는 상태로 만들어졌으므로,
+사용자가 폼 편집 화면에서 "링크가 있는 모든 사용자"로 바꾸어야 한다. 순서는 [`../release/feedback_form.md`](../release/feedback_form.md) 에 있다. 두 주소가 로그인 없이 열리는 것을 보고 나서 올린다.
+전시용 포스터에 적힌 주소(`scripts/PosterCanvasV2.gd`)는 포스터를 다시 찍을 때 바꾼다. 예전 폼은 새 주소가 올라간 다음에 응답 받기를 끄면 된다.
 
 ### 중간 보스(SENTINEL)의 시험판
 `?try=boss` 는 지나온 네 방의 장치로 SENTINEL을 부수는 싸움이고, `?try=decoy` 는 그보다 먼저 만든 것이다. 사용자는 2026년 12월 25일에 해 보고, 지나온 장치를 두루 쓰는 싸움은 중간 보스가 아니라 최종 보스에게 바라던 것이라고 했다.
