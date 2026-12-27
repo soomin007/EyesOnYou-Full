@@ -1,20 +1,21 @@
 extends Control
 
-# 메인 메뉴. 키보드, 마우스, 패드, 터치가 모두 같은 흐름을 탄다.
+# 제목과 메인 메뉴. 키보드, 마우스, 패드, 터치가 모두 같은 흐름을 탄다.
+#   STATE_PRESS : 제목. 제목과 그림만 있고, 무엇이든 누르면 메뉴로 간다. 켤 때 한 번만 나온다(GameState.title_passed)
 #   STATE_MAIN  : 게임 시작 / 이어하기 / 기록 재진입 / 설정 ...
 #   STATE_MODE  : 일반 모드와 스토리 모드의 문. 문마다 "튜토리얼부터"와 "바로 시작"이 있어 한 번만 누르면 시작한다 / 뒤로
 #   STATE_LANGUAGE : 언어 고르기. 말을 바꾸면 화면을 처음부터 다시 짜야 하므로 여기에서만 바꾼다.
 # 단계가 바뀔 때마다 page 를 비우고 다시 짠다. ESC와 패드 B는 한 단계 뒤로.
 # 그림은 TitleArt 가 맡는다. 여기서는 그림 위에 글과 버튼을 놓고, 초점에 맞춰 등을 켜 달라고 할 뿐이다.
 #
-# 첫 화면의 글은 모두 제목을 칠한 벽에 적혀 있다(_word). 상자를 두르지 않고, 고른 글은 손전등이 비춘다. 저장고와 요원이 있는
-# 오른쪽 그림에는 글을 얹지 않는다. 전에는 벽에 쇠 단추를 하나 박고 나머지는 글 여섯 개를 두 칸으로 흩어 놓았고, 요원의 발밑에는
-# 누를 수도 없는 새 소식이 두 줄로 놓여 있었다(2026-12-27 사용자 지적).
+# 메뉴의 글은 조용한 벽 한가운데에 크게 적혀 있다(_word). 상자를 두르지 않고, 고른 글은 위에서 VEIL 의 눈빛이 비춘다.
+# 전에는 제목과 그림과 메뉴가 한 화면에 있었다. 눈이 그림으로 먼저 가고 정작 골라야 할 글은 왼쪽 벽에 몰려 있어서
+# 제목과 메뉴를 두 단계로 나누었다(2026-12-28 사용자 지적).
 
-enum { STATE_MAIN, STATE_MODE, STATE_NEWGAME_CONFIRM, STATE_PATCHNOTES, STATE_LANGUAGE }
+enum { STATE_PRESS, STATE_MAIN, STATE_MODE, STATE_NEWGAME_CONFIRM, STATE_LANGUAGE }
 
-const MENU_X: float = 52.0            # 메뉴의 왼쪽과 오른쪽 끝(그림 좌표). 제목을 칠한 벽 안에 머문다.
-const MENU_END: float = 426.0
+const MENU_X: float = 52.0            # 모드를 고르는 화면에서 제목과 뒤로 단추가 시작하는 자리(그림 좌표)
+const MID: float = 640.0              # 메뉴가 놓이는 벽의 한가운데
 
 var art: TitleArt = null
 var buttons_box: Control = null       # 지금 단계의 글과 버튼이 모두 들어 있는 판(검사 하니스도 이 이름으로 찾는다)
@@ -30,6 +31,7 @@ var _reentry: CanvasLayer = null    # 열려 있는 기록 재진입 창
 var state: int = STATE_MAIN
 var _mode_names: Array = []           # 문 아래에 적힌 이름 둘. 고른 쪽만 밝다
 var _leaving: bool = false            # 시작을 눌러 문이 열린 뒤
+var _prompt: Label = null             # 제목에서 무엇이든 누르라는 글
 
 func _ready() -> void:
 	# 안전망 2중(2026-09-10, 14-1 검증 직행 뒤 타이틀 먹통 보고: 위아래 포커스는 움직이는데 Enter와 클릭이
@@ -58,7 +60,9 @@ func _ready() -> void:
 	buttons_box = _page()
 	add_child(buttons_box)
 	art.refit.connect(_rebuild)
-	_set_state(STATE_MAIN)
+	if GameState.title_passed:
+		art.begin_at(TitleArt.MENU_AT)      # 게임에서 돌아왔을 때는 제목을 건너뛴다
+	_set_state(STATE_MAIN if GameState.title_passed else STATE_PRESS)
 	# 폰(키보드 없음)용 디버그 잠금 해제. 좌상단 숨은 영역 연속 탭. _set_state 뒤에 추가해 최상위(입력 우선).
 	_build_debug_hotzone()
 	if EndingBook.back:
@@ -72,10 +76,11 @@ func _set_state(new_state: int) -> void:
 	match state:
 		STATE_MODE:
 			art.walk_to(TitleArt.DOORS_AT)
-		STATE_PATCHNOTES:
-			art.walk_to(TitleArt.BOARD_AT)
-		_:
+		STATE_PRESS:
 			art.walk_to(TitleArt.HOME)
+		_:
+			art.walk_to(TitleArt.MENU_AT)
+	art.torch_cut()
 	art.open_door(-1)
 	art.light_door(-1)
 	_rebuild()
@@ -92,18 +97,19 @@ func _rebuild() -> void:
 		remove_child(old)
 		old.queue_free()
 	_first = null
+	_prompt = null
 	_hint = null
 	_f11_hint = null
 	_mode_names.clear()
 	match state:
+		STATE_PRESS:
+			_build_press()
 		STATE_MAIN:
 			_build_main()
 		STATE_MODE:
 			_build_mode()
 		STATE_NEWGAME_CONFIRM:
 			_build_confirm()
-		STATE_PATCHNOTES:
-			_build_patchnotes()
 		STATE_LANGUAGE:
 			_build_language()
 	for b in _buttons_in(buttons_box, []):
@@ -113,14 +119,11 @@ func _rebuild() -> void:
 	if _first != null:
 		UiKit.focus_soon(_first)
 	SfxPlayer.wire_ui_buttons(buttons_box)
-	UiKit.enter(buttons_box, 0.10 if state == STATE_MODE else 0.0)
+	UiKit.enter(buttons_box, 0.10 if state != STATE_PRESS else 0.0)
 
 # 폰은 메뉴 배율이 1.4 라 배치 높이가 514 로 준다. 그때는 간격과 글자를 한 단계 줄인다.
 func _tight() -> bool:
 	return size.y < 600.0
-
-func _menu_w() -> float:
-	return (art.to_ui(Vector2(MENU_END, 0.0)) - art.to_ui(Vector2(MENU_X, 0.0))).x
 
 func _page() -> Control:
 	var c := Control.new()
@@ -154,19 +157,19 @@ func _key(body: String, kind: int, act: Callable) -> Button:
 # 웹에 올린 판의 모습으로 그린다. 그곳에는 없는 줄(게임 종료, 검증 갤러리)이 빠진다. 화면을 찍는 도구(UiShots)가 켠다.
 static var as_web: bool = false
 
-const PAINT: Color = Color(0.76, 0.74, 0.70)      # 벽에 적힌 글. 제목과 같은 칠인데 등에서 멀어 어둡다
-const LIT: Color = Color(1.0, 0.985, 0.95)        # 손전등이 비춘 글
+const PAINT: Color = Color(0.86, 0.84, 0.80)      # 벽에 적힌 글. 제목과 같은 칠인데 등에서 멀어 어둡다. 고른 글의 빛이 여기까지 번져도 읽혀야 한다
+const LIT: Color = Color(1.0, 0.99, 0.97)         # VEIL 의 눈빛이 비춘 글
 
-# 벽에 적힌 글 한 줄. 고르면 밝아지면서 오른쪽으로 step 만큼 나온다. 색을 못 가려도 자리로 알 수 있다.
-func _word(body: String, size_px: int, h: float, act: Callable, step: float = 8.0, left: float = 16.0, right: float = 16.0) -> Button:
+# 벽에 적힌 글 한 줄. 고르면 밝아지면서, big 이면 조금 커진다. 색을 못 가려도 크기로 알 수 있다.
+func _word(body: String, size_px: int, h: float, act: Callable, big: bool = false) -> Button:
 	var b: Button = UiKit.hotspot()
 	var box := StyleBoxEmpty.new()
-	box.content_margin_left = left
-	box.content_margin_right = right
+	box.content_margin_left = 16.0
+	box.content_margin_right = 16.0
 	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
 		b.add_theme_stylebox_override(st, box)
 	b.text = body
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.custom_minimum_size.y = h
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.add_theme_font_override("font", UiKit.font(1))
@@ -174,31 +177,64 @@ func _word(body: String, size_px: int, h: float, act: Callable, step: float = 8.
 	b.add_theme_color_override("font_color", PAINT)
 	for k in ["font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(k, LIT)
-	b.set_meta("word", left)
+	b.set_meta("word", true)
 	b.pressed.connect(act)
-	if step > 0.0:
-		for e in [[b.focus_entered, left + step], [b.focus_exited, left]]:
-			(e[0] as Signal).connect(_slide_word.bind(b, box, float(e[1])))
+	if big:
+		b.focus_entered.connect(_swell_word.bind(b, 1.09))
+		b.focus_exited.connect(_swell_word.bind(b, 1.0))
 	return b
 
-func _slide_word(b: Button, box: StyleBoxEmpty, to: float) -> void:
+func _swell_word(b: Button, to: float) -> void:
 	if b.is_inside_tree():
-		b.create_tween().tween_property(box, "content_margin_left", to, 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		b.pivot_offset = b.size * 0.5
+		b.create_tween().tween_property(b, "scale", Vector2(to, to), 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
-# 손전등이 비출 네모. 줄의 넓이가 아니라 글이 차지한 넓이다. 벽에 적힌 글을 고른 것이 아니면 넓이가 0 이다.
+# 눈빛이 비출 네모. 줄의 넓이가 아니라 글이 차지한 넓이다. 벽에 적힌 글을 고른 것이 아니면 넓이가 0 이다.
 func _word_rect() -> Rect2:
+	if state == STATE_PRESS and _prompt != null and is_instance_valid(_prompt):
+		return Rect2(_prompt.global_position, _prompt.size)
 	var b: Button = get_viewport().gui_get_focus_owner() as Button
 	if settings_overlay != null or b == null or not b.has_meta("word") or not is_ancestor_of(b):
 		return Rect2()
 	var w: float = b.get_theme_font("font").get_string_size(b.atr(b.text), HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
-	return Rect2(b.global_position + Vector2(float(b.get_meta("word")), 0.0), Vector2(w, b.size.y))
+	var at: Rect2 = b.get_global_rect()
+	return Rect2(at.get_center().x - w * 0.5, at.position.y, w, at.size.y)
 
-# 첫 화면. 게임으로 들어가는 것과 설정이 한 줄씩 내려가고, 가끔 쓰는 것은 맨 아래 한 줄에 작게 모인다.
+# 제목. 고를 것이 없고, 무엇이든 누르면 메뉴로 넘어간다. 웹에서는 이 한 번의 입력으로 소리도 켜진다.
+func _build_press() -> void:
+	var tight: bool = _tight()
+	_place(UiKit.label("VEIL과 함께하는 침투 작전", UiKit.read_size(tight), Color(0.94, 0.95, 0.96)), 68.0, 268.0 if not tight else 265.0)
+	_prompt = UiKit.label("", UiKit.HEAD if not tight else UiKit.BODY, LIT, 1)
+	_place(_prompt, 68.0, 334.0 if not tight else 326.0)
+	_refresh_prompt()
+	var tw: Tween = _prompt.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_prompt, "modulate:a", 0.55, 1.1)
+	tw.tween_property(_prompt, "modulate:a", 1.0, 1.1)
+
+func _refresh_prompt() -> void:
+	if _prompt == null or not is_instance_valid(_prompt):
+		return
+	_prompt.text = "화면을 누르세요" if OrientationGuard.is_touch_device() else GameState.hint("아무 키나 누르세요", "아무 버튼이나 누르세요")
+	_prompt.reset_size()
+
+# 제목에서 무엇이든 눌렀는가. 전체 화면이나 창을 옮기는 글쇠는 빼 둔다.
+const _NOT_ANY: Array = [KEY_F11, KEY_ALT, KEY_CTRL, KEY_SHIFT, KEY_META, KEY_CAPSLOCK, KEY_NUMLOCK, KEY_PRINT, KEY_TAB, KEY_VOLUMEDOWN, KEY_VOLUMEUP, KEY_VOLUMEMUTE]
+
+func _any_press(ev: InputEvent) -> bool:
+	if ev is InputEventKey:
+		return ev.is_pressed() and not ev.is_echo() and not (ev as InputEventKey).keycode in _NOT_ANY and not (ev as InputEventKey).alt_pressed
+	return (ev is InputEventMouseButton or ev is InputEventJoypadButton or ev is InputEventScreenTouch or ev is InputEventAction) and ev.is_pressed()
+
+func _leave_title() -> void:
+	GameState.title_passed = true
+	SfxPlayer.play("ui_confirm")
+	_set_state(STATE_MAIN)
+	UiKit.hold_clicks(self, 0.4)      # 손가락으로 누르면 마우스로 누른 것도 뒤따라온다. 그것이 메뉴의 단추에 닿지 않게 한다
+
+# 메뉴. 게임으로 들어가는 것과 설정이 벽 한가운데에 한 줄씩 내려가고, 가끔 쓰는 것은 그 아래 한 줄에 작게 모인다.
 # 하던 판이 있으면 이어하기가 맨 위에 서고 처음부터 골라져 있다.
 func _build_main() -> void:
 	var tight: bool = _tight()
-	var sub: Label = UiKit.label("VEIL과 함께하는 침투 작전", UiKit.read_size(tight), Color(0.84, 0.86, 0.88))
-	_place(sub, 68.0, 268.0 if not tight else 265.0)
 	var plan: Array = []
 	# 저장된 진행(run.cfg)이나 연습장에 가느라 내려놓은 판이 있을 때만. 웹에서 닫았다 와도 스테이지 사이부터 재개.
 	if GameState.has_run():
@@ -221,51 +257,45 @@ func _build_main() -> void:
 	if OS.is_debug_build() and not as_web:
 		plan.append(["검증 갤러리", _on_verify_gallery_pressed])
 	var more: Array = []
-	if _has_news():
-		more.append(["업데이트 내역", _set_state.bind(STATE_PATCHNOTES)])
 	more.append(["피드백 보내기", _on_feedback_pressed])
 	if Loc.ready_langs().size() > 1:
 		more.append(["언어 (Language)", _set_state.bind(STATE_LANGUAGE)])
 
 	_build_hint()
-	var col: VBoxContainer = UiKit.column(0)
-	_place(col, MENU_X, 324.0 if not tight else 306.0, _menu_w())
+	var mid: float = art.to_ui(Vector2(MID, 0.0)).x
 	# 손가락으로 누르는 기기에는 글쇠 안내가 없으므로 그 자리까지 내려온다. 글쇠 안내가 두 줄이 되는 언어에서는 한 줄만큼 올라간다.
-	var foot: float = size.y - (UiKit.touch() + (10.0 if OrientationGuard.is_touch_device() else 56.0 + _hint_up))
-	var h: float = clampf((foot - col.position.y - 6.0) / plan.size(), 44.0, maxf(52.0, UiKit.touch()))
+	var foot: float = size.y - (UiKit.touch() + (10.0 if OrientationGuard.is_touch_device() else 64.0 + _hint_up))
+	var top: float = art.to_ui(Vector2(0.0, 196.0 if not tight else 186.0)).y
+	var few: bool = plan.size() <= 4 and not tight
+	var h: float = clampf((foot - top) / plan.size(), 44.0, maxf(78.0 if few else 60.0, UiKit.touch()))
+	var wide: float = minf(520.0, size.x - 40.0)
+	var col: VBoxContainer = UiKit.column(0)
+	col.custom_minimum_size.x = wide
+	col.position = Vector2(mid - wide * 0.5, top + (foot - top - h * plan.size()) * 0.42).round()
+	buttons_box.add_child(col)
 	var rows: Array = []
 	for e in plan:
-		var b: Button = _word(str(e[0]), UiKit.HEAD if not tight else UiKit.BODY, h, e[1])
+		var b: Button = _word(str(e[0]), UiKit.DISPLAY if few else (32 if not tight else UiKit.HEAD), h, e[1], true)
 		col.add_child(b)
 		rows.append([b])
 	var links: HBoxContainer = UiKit.row(0)
-	links.position = Vector2(col.position.x, foot).round()
+	links.alignment = BoxContainer.ALIGNMENT_CENTER
+	links.position = Vector2(mid - size.x * 0.5, foot).round()
+	links.custom_minimum_size.x = size.x
 	buttons_box.add_child(links)
 	var small: Array = []
 	for e in more:
-		var b: Button = _word(str(e[0]), UiKit.NOTE + 1 if not tight else UiKit.NOTE, UiKit.touch(), e[1], 0.0, 16.0 if small.is_empty() else 11.0, 11.0)
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		var b: Button = _word(str(e[0]), UiKit.read_size(tight), UiKit.touch(), e[1])
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		links.add_child(b)
 		small.append(b)
-		if str(e[0]) == "업데이트 내역" and GameState.news_waiting():
-			_mark_new(b)
 	rows.append(small)
 	_first = rows[0][0]
 	_wire_rows(rows)
 
-# 아직 펴 보지 않은 업데이트가 있다는 작은 점. 글의 오른쪽 위에 붙는다.
-func _mark_new(b: Button) -> void:
-	var m: UiMark = UiMark.of("dot", 7.0, UiKit.VEIL)
-	m.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	m.offset_left = -11.0
-	m.offset_right = -4.0
-	m.offset_top = -13.0
-	m.offset_bottom = -6.0
-	b.add_child(m)
-
 # 초점이 옮겨 가는 길. rows 는 위에서 아래로 놓인 줄이고 줄마다 왼쪽부터 담는다. 위아래로는 이웃한 줄로, 좌우로는 같은 줄에서 옮겨 간다.
 # 맨 위와 맨 아래는 서로 이어진다. 칸의 수가 다른 줄로 갈 때는 늘 첫 칸으로 간다. 전에는 한 칸짜리 줄에 이웃을 두 번 적어
-# 나중에 적은 오른쪽 칸이 남는 바람에, 게임 시작에서 아래로 내리면 설정이 아니라 업데이트 내역으로 갔다.
+# 나중에 적은 오른쪽 칸이 남는 바람에, 게임 시작에서 아래로 내리면 설정이 아니라 옆 칸으로 갔다.
 func _wire_rows(rows: Array) -> void:
 	for r in rows.size():
 		var row: Array = rows[r]
@@ -277,11 +307,14 @@ func _wire_rows(rows: Array) -> void:
 			b.focus_neighbor_left = b.get_path_to(row[maxi(c - 1, 0)] as Button)
 			b.focus_neighbor_right = b.get_path_to(row[mini(c + 1, row.size() - 1)] as Button)
 
+# 글쇠 안내. 화면 아래 한가운데에 놓는다.
 func _build_hint() -> void:
 	_hint_up = 0.0
-	_hint_room = INF
+	_hint_room = size.x - 60.0
 	var bar: HBoxContainer = UiKit.row(22)
-	bar.position = Vector2(art.to_ui(Vector2(68.0, 0.0)).x, size.y - 44.0)
+	bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	bar.position = Vector2(0.0, size.y - 44.0)
+	bar.custom_minimum_size.x = size.x
 	buttons_box.add_child(bar)
 	# 손가락으로 누르는 기기에는 글쇠 안내가 필요 없다.
 	bar.visible = not OrientationGuard.is_touch_device()
@@ -293,24 +326,12 @@ func _build_hint() -> void:
 	if not OrientationGuard.is_touch_device():
 		_f11_hint = UiHint.of("F11 : 전체 화면", 0.0, UiKit.NOTE)
 		_f11_hint.custom_minimum_size.x = _f11_hint.natural_width()
-		_f11_hint.visible = not OrientationGuard.is_fullscreen_now()
-		# 낱말이 긴 언어에서는 한 줄에 다 넣으면 벽의 배관 위로 글자가 지나간다. 그때는 전체 화면 안내를 윗줄로 올린다.
-		var room: float = art.to_ui(Vector2(436.0, 0.0)).x - bar.position.x
-		if _hint.natural_width() + 22.0 + _f11_hint.natural_width() > room:
-			_hint_up = 28.0
-			_f11_hint.position = bar.position - Vector2(0.0, _hint_up)
-			buttons_box.add_child(_f11_hint)
-		else:
-			_hint_room = room
-			bar.add_child(_f11_hint)
+		_f11_hint.visible = _f11_shows()
+		bar.add_child(_f11_hint)
 
 # 전체 화면이 아닐 때만 보인다. 화면을 띄운 다음에 컨트롤러를 쥐면 앞의 안내가 길어지므로, 한 줄에 다 들어가지 않을 때도 감춘다.
 func _f11_shows() -> bool:
 	return not OrientationGuard.is_fullscreen_now() and _hint.natural_width() + 22.0 + _f11_hint.natural_width() <= _hint_room
-
-# 업데이트 내역은 한국어로만 쓴다. 다른 말로 하는 사람에게는 읽지 못할 글을 내놓지 않는다.
-func _has_news() -> bool:
-	return Loc.lang == "ko" and not GameInfo.PATCH_NOTES.is_empty()
 
 # 모드와 튜토리얼을 한 화면에서 묻는다. 전에는 모드를 고른 다음 화면에서 튜토리얼을 또 물었다. 처음 온 사람은 게임을
 # 모르는 채로 두 번을 골라야 했으므로, 문마다 시작하는 길 둘을 나란히 두어 한 번만 누르면 시작하게 했다(2026-12-24).
@@ -394,20 +415,22 @@ func _on_door_touched(keys: Array) -> void:
 # 진행 저장 덮어쓰기 경고(사용자 제안). 실제 삭제는 _start 에서 하고 여기서는 안내와 확인만.
 func _build_confirm() -> void:
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
-	var w: float = _menu_w() - 14.0
+	var w: float = minf(460.0, size.x - 40.0)
+	var at := Vector2(art.to_ui(Vector2(MID, 0.0)).x - w * 0.5, art.to_ui(Vector2(0.0, 236.0 if not _tight() else 214.0)).y).round()
 	if UiKit.steel():
 		# 벽에 볼트로 붙인 조작반. 글과 누름쇠 둘이 한 판에 있다.
 		var box := PanelContainer.new()
-		var plate: SteelBox = UiKit.console(26.0, 24.0 if not _tight() else 18.0) as SteelBox
-		plate.wash = Color(1.0, 0.70, 0.40, 0.20)       # 제목을 비추는 갓등의 빛이 판의 윗변에 닿는다
-		box.add_theme_stylebox_override("panel", plate)
+		box.add_theme_stylebox_override("panel", UiKit.console(26.0, 24.0 if not _tight() else 18.0))
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		w = _menu_w() - 8.0
-		_place(box, MENU_X - 8.0, 284.0 if not _tight() else 268.0, w)
+		box.position = at
+		box.custom_minimum_size.x = w
+		buttons_box.add_child(box)
 		box.add_child(v)
 		w -= 52.0
 	else:
-		_place(v, MENU_X + 14.0, 296.0 if not _tight() else 276.0, w)
+		v.position = at
+		v.custom_minimum_size.x = w
+		buttons_box.add_child(v)
 	var fs: int = UiKit.read_size(_tight())
 	v.add_child(UiKit.para(UiKit.break_sentence("하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다.", fs, w), fs, Color(1.0, 0.82, 0.66), w))
 	v.add_child(UiKit.gap(2.0))
@@ -427,15 +450,19 @@ func _build_language() -> void:
 	grid.add_theme_constant_override("h_separation", 0)
 	grid.add_theme_constant_override("v_separation", 0)
 	grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var top: float = 296.0 if not tight else 270.0
-	_place(grid, MENU_X, top, _menu_w())
 	var langs: Array = Loc.ready_langs()
 	var lines: int = int(ceil((langs.size() + 1) * 0.5))
-	var h: float = clampf((size.y - grid.position.y - 14.0) / lines, UiKit.TOUCH, maxf(52.0, UiKit.touch()))
+	var wide: float = minf(620.0, size.x - 40.0)
+	var top: float = art.to_ui(Vector2(0.0, 204.0 if not tight else 186.0)).y
+	var foot: float = size.y - (14.0 if OrientationGuard.is_touch_device() else 60.0)
+	var h: float = clampf((foot - top) / lines, UiKit.TOUCH, maxf(66.0, UiKit.touch()))
+	grid.custom_minimum_size.x = wide
+	grid.position = Vector2(art.to_ui(Vector2(MID, 0.0)).x - wide * 0.5, top + (foot - top - h * lines) * 0.42).round()
+	buttons_box.add_child(grid)
 	var list: Array = []
 	for l in langs:
 		var code: String = str((l as Array)[0])
-		var b: Button = _word(str((l as Array)[1]), UiKit.read_size(tight), h, _on_language_picked.bind(code), 6.0)
+		var b: Button = _word(str((l as Array)[1]), UiKit.BODY if tight else UiKit.HEAD, h, _on_language_picked.bind(code))
 		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		Loc.lend_font(b, code)
 		if code == Loc.lang:
@@ -443,7 +470,7 @@ func _build_language() -> void:
 			for k in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 				b.add_theme_color_override(k, UiKit.VEIL)
 		list.append(b)
-	list.append(_word("뒤로", UiKit.read_size(tight), h, _set_state.bind(STATE_MAIN), 6.0))
+	list.append(_word("뒤로", UiKit.BODY if tight else UiKit.HEAD, h, _set_state.bind(STATE_MAIN)))
 	if _first == null:
 		_first = list[0]
 	var rows: Array = []
@@ -462,30 +489,6 @@ func _on_language_picked(code: String) -> void:
 	Loc.use(code)
 	_set_state(STATE_MAIN)
 
-# 업데이트 내역. 한 장짜리 글이라 고를 것이 없고, 뒤로만 누를 수 있다. 읽어 내리는 일은 NewsPage 가 맡는다.
-func _build_patchnotes() -> void:
-	var tight: bool = _tight()
-	var wide: float = minf(1000.0, size.x - 32.0)
-	var x: float = roundf((size.x - wide) * 0.5)
-	var top: float = 62.0 if not tight else 12.0
-	var foot: float = size.y - (26.0 if not tight else 8.0) - UiKit.touch()
-	var page := NewsPage.new(tight)
-	page.position = Vector2(x, top)
-	page.size = Vector2(wide, foot - top - (16.0 if not tight else 8.0))
-	buttons_box.add_child(page)
-	var back: Button = UiKit.button("뒤로", UiKit.NORMAL, UiKit.BODY, 120.0)
-	back.position = Vector2(x, foot).round()
-	back.pressed.connect(_on_back_pressed)
-	buttons_box.add_child(back)
-	UiKit.ring_focus([back])
-	_first = back
-	if not OrientationGuard.is_touch_device():
-		var keys: UiHint = UiHint.two("↑/↓/W/S/휠 : 스크롤   SPACE/ENTER : 닫기", "D-Pad/스틱 : 스크롤   A : 닫기", 1.0, UiKit.NOTE)
-		keys.position = Vector2(x + 200.0, foot + UiKit.touch() * 0.5 - 12.0).round()
-		keys.size.x = wide - 200.0
-		buttons_box.add_child(keys)
-	GameState.read_news()
-
 # ── 초점 ──────────────────────────────────────────────────
 
 func _on_focus_moved(b: Button) -> void:
@@ -499,6 +502,7 @@ func _on_mode_focused(which: String) -> void:
 		(_mode_names[i] as Label).add_theme_color_override("font_color", UiKit.TEXT if i == k else UiKit.SOFT)
 
 func _on_input_kind_changed(_kind: String) -> void:
+	_refresh_prompt()
 	_refresh_hint()
 	_f11_poll_t = 0.0
 
@@ -518,7 +522,7 @@ func _process(delta: float) -> void:
 			_f11_hint.visible = _f11_shows()
 	# 포커스 가드. 메뉴에서 포커스가 사라지면(예: snu 입력 중 's'(이동 매핑)가 포커스를 이탈시킴)
 	# 첫 버튼으로 회수. 설정이나 재진입 창이 떠 있을 땐 그 창이 포커스를 가지므로 건드리지 않는다.
-	if settings_overlay == null and not is_instance_valid(_reentry) and _first != null and is_instance_valid(_first) and _first.is_inside_tree():
+	if state != STATE_PRESS and settings_overlay == null and not is_instance_valid(_reentry) and _first != null and is_instance_valid(_first) and _first.is_inside_tree():
 		if get_viewport().gui_get_focus_owner() == null:
 			_first.grab_focus()
 
@@ -529,7 +533,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	# 한 단계 뒤로 · ESC, 패드 B (둘 다 ui_cancel에 매핑).
 	if event.is_action_pressed("ui_cancel"):
-		if state != STATE_MAIN:
+		if state != STATE_MAIN and state != STATE_PRESS:
 			_on_back_pressed()
 			get_viewport().set_input_as_handled()
 
@@ -544,6 +548,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		_track_debug_unlock_sequence(event as InputEventKey)
 		_track_konami(event as InputEventKey)
+	if state == STATE_PRESS and _any_press(event):
+		_leave_title()
+		get_viewport().set_input_as_handled()      # 같은 Enter 로 메뉴의 첫 단추까지 눌리지 않게 한다
 
 # 이스터에그 · 코나미 코드(↑↑↓↓←→←→ B A)로 숨은 대체 색 잠금 해제(데스크톱 키보드).
 # 누른 키를 지켜보기만 하고 먹지 않는다.
@@ -690,7 +697,7 @@ func _on_back_pressed() -> void:
 			_set_state(STATE_MAIN)
 		STATE_NEWGAME_CONFIRM:
 			_set_state(STATE_MAIN)
-		STATE_PATCHNOTES, STATE_LANGUAGE:
+		STATE_LANGUAGE:
 			_set_state(STATE_MAIN)
 
 func _on_settings_pressed() -> void:

@@ -2,10 +2,10 @@ class_name TitleBaked
 extends Node
 
 # 3D 로 지어 구운 타이틀. 스위치(TexLook)가 켜져 있으면 TitleArt 가 예전 그림 대신 이것을 far, mid, near 세 층에 얹는다.
-# 자리(HOME, DOORS_AT, BOARD_AT)와 문의 위치는 예전 그림과 같으므로 Title.gd 는 어느 그림인지 몰라도 된다.
+# 자리(HOME, MENU_AT, DOORS_AT)와 문의 위치는 예전 그림과 같으므로 Title.gd 는 어느 그림인지 몰라도 된다.
 #
 # 그림은 assets/title/title.room 한 파일에 모여 있고 pck 에 들어간다. 방의 그림과 달리 웹에서도 따로 받아 오지 않는다. 켜자마자 보이는 화면이라서다.
-# 제목 자리의 그림은 바로 풀고, 문과 게시판과 그 사이의 벽은 그다음 프레임부터 하나씩 푼다. 그 전에 카메라가 떠나면 남은 것을 그 자리에서 푼다.
+# 제목 자리의 그림은 바로 풀고, 문과 그 사이의 벽은 그다음 프레임부터 하나씩 푼다. 그 전에 카메라가 떠나면 남은 것을 그 자리에서 푼다.
 # 등과 눈의 빛은 빛만 따로 구운 장이다. 바탕 그림에 더하면 그 등을 켜고 구운 것과 같아진다.
 # 굽는 도구는 tools/bake/title.py 다.
 
@@ -15,7 +15,7 @@ const PIC: Shader = preload("res://assets/shaders/title_pic.gdshader")
 const LIGHT: Shader = preload("res://assets/shaders/title_light.gdshader")
 const LENS: Shader = preload("res://assets/shaders/title_lens.gdshader")
 # 눈. [가운데, 유리의 반지름, 등이 있는 쪽]
-const EYES: Array = [[Vector2(99.0, 220.4), 17.4, Vector2(0.60, -0.80)], [Vector2(321.4, 220.4), 17.4, Vector2(-0.36, -0.93)], [Vector2(-780.0, 667.2), 19.2, Vector2(-0.80, -0.60)]]
+const EYES: Array = [[Vector2(99.0, 220.4), 17.4, Vector2(0.60, -0.80)], [Vector2(321.4, 220.4), 17.4, Vector2(-0.36, -0.93)], [Vector2(-780.0, 667.2), 19.2, Vector2(-0.80, -0.60)], [Vector2(-780.0, -235.9), 29.2, Vector2(0.74, 0.67)]]
 
 var art: TitleArt = null
 var _all: PackedByteArray = PackedByteArray()
@@ -79,7 +79,7 @@ func open() -> bool:
 				# 빛줄기의 방향은 다음 프레임부터 안다. 꺼 두지 않으면 첫 장면에서 줄기가 훑을 자리가 통째로 환하게 나온다
 				for b: String in ["beam_a", "beam_b"]:
 					m.set_shader_parameter(b, Vector4(0.0, 0.0, 0.0, 0.0001))
-			"torch":
+			"torch", "beam":
 				m.set_shader_parameter("at", n.position)
 				n.modulate = Color.BLACK
 			"agent":
@@ -103,7 +103,7 @@ func _add_lens(i: int) -> void:
 	m.shader = LENS
 	m.set_shader_parameter("tint", TitleArt.EYE if i != 1 else Color(0.80, 0.48, 1.0))
 	m.set_shader_parameter("on", 1.0 if live else 0.0)
-	m.set_shader_parameter("who", [1, 0, 2][i])
+	m.set_shader_parameter("who", [1, 0, 2, 2][i])
 	m.set_shader_parameter("lamp", EYES[i][2])
 	n.material = m
 	art.near.add_child(n)
@@ -122,18 +122,22 @@ func ready_for(seat: String) -> void:
 # 카메라가 to 로 떠난다. 가는 길에 보이는 벽과 닿을 자리의 그림이 있어야 한다.
 func leave_for(to: Vector2) -> void:
 	ready_for("way")
-	ready_for("doors" if to.is_equal_approx(TitleArt.DOORS_AT) else ("board" if to.is_equal_approx(TitleArt.BOARD_AT) else "home"))
+	ready_for({TitleArt.DOORS_AT: "doors", TitleArt.MENU_AT: "menu"}.get(to, "home"))
 
 const TORCH: Color = Color(0.42, 0.86, 1.0)      # VEIL 의 빛이다. 제목의 왼쪽 눈과 같은 색
 
-# 메뉴에서 고른 글을 비추는 손전등. at 은 벽 좌표이고 half 는 비춘 자리의 반지름, power 0 이면 꺼진다.
-func torch(at: Vector2, half: Vector2, power: float) -> void:
-	var n: Sprite2D = _node.get("torch") as Sprite2D
-	if n == null or n.texture == null:
-		return
-	n.visible = power > 0.004
-	n.modulate = TORCH * power
-	(n.material as ShaderMaterial).set_shader_parameter("spot", Vector4(at.x, at.y, maxf(half.x, 1.0), maxf(half.y, 1.0)))
+# 고른 글을 비추는 VEIL 의 눈빛. at 은 벽 좌표이고 wide 는 거기서 빛이 옆으로 퍼진 만큼, power 0 이면 꺼진다.
+# 제목에서는 글자 O 의 눈이, 메뉴에서는 그 벽의 위 가운데에 달린 눈이 내려다본다.
+func torch(at: Vector2, wide: float, power: float) -> void:
+	for e: Array in [["torch", 0, at.x >= 0.0], ["beam", 3, at.x < 0.0]]:
+		var n: Sprite2D = _node.get(str(e[0])) as Sprite2D
+		if n == null or n.texture == null:
+			continue
+		n.visible = bool(e[2]) and power > 0.004
+		if n.visible:
+			n.modulate = TORCH * power
+			(n.material as ShaderMaterial).set_shader_parameter("lens", EYES[int(e[1])][0])
+			(n.material as ShaderMaterial).set_shader_parameter("spot", Vector4(at.x, at.y, maxf(wide, 1.0), 1.0))
 
 func _process(delta: float) -> void:
 	if not _wait.is_empty():

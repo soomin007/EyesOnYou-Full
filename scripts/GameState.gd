@@ -383,8 +383,8 @@ var visited_arcturus: bool = false
 var endings_seen: Array = []
 # 엔딩까지 도달한 완주 횟수 · settings.cfg에 영속.
 var playthrough_count: int = 0
-# 업데이트 내역을 어느 날짜까지 펴 보았나. settings.cfg 에 남는다. 비어 있으면 아직 한 번도 펴지 않았다.
-var news_read: String = ""
+# 이번에 켠 뒤로 제목 화면을 지나왔는가. 저장하지 않는다. 게임에서 돌아왔을 때는 제목을 건너뛰고 메뉴부터 보인다.
+var title_passed: bool = false
 # 요원의 하늘색 장비. 제목 화면에서 숨은 키 차례(Title._KONAMI)를 누른 사람에게만 열린다. 회차를 넘어 남는다.
 var alt_skin_unlocked: bool = false
 # 그 장비를 입고 있는가. 숨은 키를 누르면 켜지고, 설정에서 끄고 켠다. 고르지 않은 사람의 요원은 파래지지 않는다.
@@ -1206,7 +1206,6 @@ func reset_meta_memory() -> void:
 	visited_arcturus = false
 	endings_seen = []
 	playthrough_count = 0
-	news_read = ""
 	alt_skin_unlocked = false
 	alt_skin_enabled = false
 	found_server_log = false
@@ -1289,15 +1288,6 @@ func apply_display_settings() -> void:
 	var screen_pos: Vector2i = DisplayServer.screen_get_position(screen_idx)
 	var screen_size: Vector2i = DisplayServer.screen_get_size(screen_idx)
 	DisplayServer.window_set_position(screen_pos + (screen_size - sz) / 2)
-
-# 펴 보지 않은 업데이트가 있는가. 처음 온 사람에게는 모든 것이 새로우므로 알리지 않는다.
-func news_waiting() -> bool:
-	return news_read != GameInfo.news_date() and (news_read != "" or tutorial_done or playthrough_count > 0 or has_run())
-
-func read_news() -> void:
-	if news_read != GameInfo.news_date():
-		news_read = GameInfo.news_date()
-		save_settings()
 
 func open_feedback() -> void:
 	open_page(FEEDBACK_KO if Loc.lang == "ko" else FEEDBACK_EN)

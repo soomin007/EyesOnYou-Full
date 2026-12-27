@@ -2,8 +2,8 @@ class_name TitleArt
 extends UiBackdrop
 
 # 제목 화면의 그림. SILO-7 이 올려다보이는 옥상 끝에 요원이 서 있고, 제목은 옥탑 벽에 칠해져 있다.
-# 모드를 고를 때는 카메라가 벽을 타고 내려가 문 두 개 앞에 서고, 고른 문에만 등이 켜진다.
-# 업데이트 내역은 벽 위쪽의 빈 자리에서 편다.
+# 무엇이든 누르면 카메라가 벽을 타고 왼쪽 위의 조용한 자리로 옮겨 가고, 메뉴는 거기에 놓인다.
+# 모드를 고를 때는 그 아래의 문 두 개 앞에 서고, 고른 문에만 등이 켜진다.
 #
 # 층은 셋이고 카메라가 움직일 때 다른 속도로 밀린다. far 하늘과 도시, mid 저장고 단지, near 벽과 요원.
 # 제목의 동그라미 두 개는 눈이다. 왼쪽은 VEIL 의 눈이라 늘 켜져 있고, 오른쪽은 한 번 끝까지 가 본 뒤에야 뜬다.
@@ -18,9 +18,9 @@ const CONCRETE: Color = Color(0.112, 0.130, 0.150)
 const STEEL: Color = Color(0.205, 0.240, 0.285)
 const RUST: Color = Color(0.32, 0.18, 0.125)
 
-const HOME: Vector2 = Vector2.ZERO                  # 카메라가 서는 세 자리(벽 좌표에서 화면 왼쪽 위)
+const HOME: Vector2 = Vector2.ZERO                  # 카메라가 서는 세 자리(벽 좌표에서 화면 왼쪽 위). 제목, 메뉴를 적은 벽, 모드를 고르는 문
+const MENU_AT: Vector2 = Vector2(-1420.0, -330.0)
 const DOORS_AT: Vector2 = Vector2(-1420.0, 500.0)
-const BOARD_AT: Vector2 = Vector2(-1000.0, -820.0)
 const DOOR_X: Array = [410.0, 870.0]                # 그 장면 안에서 문의 가운데
 const STREET_Y: float = 396.0                       # 그 장면 안에서 바닥 높이
 const DOOR_H: float = 244.0
@@ -85,11 +85,13 @@ func _process(delta: float) -> void:
 func look_at_ui(p: Vector2) -> void:
 	_gaze = (p - root.position) / maxf(0.01, root.scale.x)
 
-# 고른 글을 비추는 손전등. r 은 글이 차지한 네모(화면 배치 좌표)이고, 넓이가 0 이면 끈다. 화면이 프레임마다 부른다.
-# 꺼져 있다가 켜질 때는 그 자리에서 켜지고, 켜진 동안에는 다음 글로 미끄러져 간다.
-const TORCH: float = 0.85                           # 벽이 이보다 밝으면 흰 글의 대비가 4.5:1 밑으로 떨어진다
+# 고른 글을 VEIL 의 눈이 내려다본다. r 은 글이 차지한 네모(화면 배치 좌표)이고, 넓이가 0 이면 끈다. 화면이 프레임마다 부른다.
+# 꺼져 있다가 켜질 때는 그 자리에서 켜지고, 켜진 동안에는 다음 글로 미끄러져 간다. 빛의 폭은 글의 길이를 따라가지 않는다.
+const TORCH: float = 0.68                           # 벽이 이보다 밝으면 흰 글의 대비가 4.5:1 밑으로 떨어진다
+const TORCH_WIDE: float = 112.0
+const TORCH_MENU: float = 1.25                      # 메뉴의 벽은 더 어둡다. 이 빛에서 고른 글의 대비가 6:1쯤이다
 var _torch_at: Vector2 = Vector2.ZERO
-var _torch_half: Vector2 = Vector2.ONE
+var _torch_wide: float = TORCH_WIDE
 var _torch_on: float = 0.0
 
 func torch_on(r: Rect2, delta: float) -> void:
@@ -99,18 +101,28 @@ func torch_on(r: Rect2, delta: float) -> void:
 	if lit:
 		var k: float = maxf(0.01, root.scale.x)
 		var to: Vector2 = (r.get_center() - root.position) / k - near.position
-		var half: Vector2 = Vector2(maxf(96.0, r.size.x * 0.5 / k + 76.0), maxf(40.0, r.size.y * 0.5 / k + 20.0))
+		var wide: float = maxf(TORCH_WIDE if to.x >= 0.0 else TORCH_WIDE * 1.7, r.size.x * 0.5 / k + 60.0)      # 메뉴의 눈은 더 멀리서 비춘다
 		var move: float = 1.0 if _torch_on < 0.05 else 1.0 - exp(-delta * 17.0)
 		_torch_at = _torch_at.lerp(to, move)
-		_torch_half = _torch_half.lerp(half, move)
+		_torch_wide = lerpf(_torch_wide, wide, move)
 	_torch_on = move_toward(_torch_on, 1.0 if lit else 0.0, delta * 7.0)
-	_pic.torch(_torch_at, _torch_half, TORCH * _torch_on)
+	_pic.torch(_torch_at, _torch_wide, (TORCH if _torch_at.x >= 0.0 else TORCH_MENU) * _torch_on)
+
+# 화면을 옮길 때 끈다. 켜 둔 채로 옮기면 빛이 벽을 타고 따라온다.
+func torch_cut() -> void:
+	_torch_on = 0.0
 
 func stand_at(at: Vector2) -> void:
 	_at = at
 	near.position = -at
 	mid.position = -at * 0.34
 	far.position = -at * 0.10
+
+# 처음부터 그 자리에 서 있다.
+func begin_at(at: Vector2) -> void:
+	if _pic != null:
+		_pic.leave_for(at)
+	stand_at(at)
 
 func walk_to(at: Vector2, dur: float = 0.55) -> void:
 	if _pan_tw != null:
@@ -252,7 +264,6 @@ func _draw_near() -> void:
 	p.commit(near, 0, "Wall")
 	_eyes()
 	_doors_scene(street)
-	_board_scene()
 	_ledge()
 
 func _wall_fittings(p: MeshPainter) -> void:
@@ -444,28 +455,6 @@ func _doors_scene(street: float) -> void:
 	_iris(eye, 19.0, EYE, true)
 	for k in 2:
 		_door_light(o.x + float(DOOR_X[k]), street, k)
-
-# 업데이트 내역을 펴는 자리. 긴 글이 얹히므로 등 두 개와 배관 한 줄뿐인 조용한 벽이다.
-func _board_scene() -> void:
-	var p: MeshPainter = layer()
-	var o: Vector2 = BOARD_AT
-	p.rect_v(o.x - 40.0, o.y + 300.0, 1360.0, 460.0, Color(0.012, 0.017, 0.024, 0.0), Color(0.012, 0.017, 0.024, 0.55))
-	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.18)
-	BackdropProps.tube_h(p, o.x - 60.0, o.y + 700.0, 1420.0, 9.0, STEEL.darkened(0.30))
-	for x in [118.0, 610.0, 1210.0]:
-		BackdropProps.flange_h(p, o.x + float(x), o.y + 700.0, 9.0, STEEL.darkened(0.30))
-	p.grain = 0.0
-	# 갓등 두 개. 바닥이 보이지 않는 벽이라 빛 웅덩이 없이 벽을 타고 스러진다.
-	for e in [[250.0, 1.0], [890.0, 0.55]]:
-		var at: Vector2 = o + Vector2(float(e[0]), 18.0)
-		p.rect(at.x - 1.0, at.y - 60.0, 2.0, 54.0, STEEL.darkened(0.45))
-		p.poly_v(PackedVector2Array([at + Vector2(-7.0, -8.0), at + Vector2(7.0, -8.0), at + Vector2(24.0, 8.0), at + Vector2(-24.0, 8.0)]), at.y - 8.0, STEEL.lightened(0.2), at.y + 8.0, STEEL.darkened(0.25), 1.0)
-		p.begin_light()
-		p.glow(at + Vector2(0.0, 9.0), 20.0, 7.0, Color(1.0, 0.90, 0.74, 0.95), 1.2)
-		p.glow(at + Vector2(0.0, 10.0), 90.0, 48.0, Color(SODIUM.r, SODIUM.g, SODIUM.b, 0.36 * float(e[1])))
-		p.shaft(at + Vector2(0.0, 8.0), PI * 0.5, 460.0, 40.0, 560.0, Color(SODIUM.r, SODIUM.g, SODIUM.b, 0.22 * float(e[1])), 1.5, 1.4)
-		p.end_light()
-	p.commit(near, 0, "Board")
 
 func _door(p: MeshPainter, x: float, street: float, kind: int) -> void:
 	var top: float = street - DOOR_H

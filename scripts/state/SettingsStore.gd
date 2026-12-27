@@ -52,7 +52,6 @@ static func load_settings() -> void:
 		if EndingResolver.get_ending_title(str(ev)) != "":
 			GameState.endings_seen.append(str(ev))
 	GameState.playthrough_count = int(cf.get_value("flags", "playthrough_count", 0))
-	GameState.news_read = str(cf.get_value("flags", "news_read", ""))
 	GameState.alt_skin_unlocked = bool(cf.get_value("flags", "alt_skin_unlocked", false))
 	GameState.alt_skin_enabled = bool(cf.get_value("flags", "alt_skin_on", false))      # 황금색 적으로 저절로 켜졌던 옛 기록(alt_skin_enabled)은 잇지 않는다
 	GameState.found_server_log = bool(cf.get_value("flags", "found_server_log", false))
@@ -138,7 +137,6 @@ static func save_settings() -> void:
 	cf.set_value("flags", "visited_arcturus", GameState.visited_arcturus)
 	cf.set_value("flags", "endings_seen", GameState.endings_seen)
 	cf.set_value("flags", "playthrough_count", GameState.playthrough_count)
-	cf.set_value("flags", "news_read", GameState.news_read)
 	cf.set_value("flags", "alt_skin_unlocked", GameState.alt_skin_unlocked)
 	cf.set_value("flags", "alt_skin_on", GameState.alt_skin_enabled)
 	cf.set_value("flags", "found_server_log", GameState.found_server_log)

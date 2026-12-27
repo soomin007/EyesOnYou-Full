@@ -9,12 +9,23 @@ uniform vec4 soft = vec4(0.0);
 // 탐조등이 닿은 자리. 줄기마다 (밑의 x, y, 기운 각도, 켜졌는가)이고 줄기가 지나는 데만 남긴다
 uniform vec4 beam_a = vec4(0.0);
 uniform vec4 beam_b = vec4(0.0);
-// 손전등이 비춘 자리. (가운데 x, y, 가로 반지름, 세로 반지름)이고 벽 좌표다. 가운데가 밝고 가장자리가 부드럽게 끊긴다
+// VEIL 의 눈(lens)이 고른 글(spot.xy)을 내려다보는 빛. 모두 벽 좌표이고 spot.z 는 글이 있는 데서 빛이 옆으로 퍼진 만큼이다.
+// 눈에서 부채꼴로 내려오다가 글의 둘레에서 가장 밝고, 어디에도 금이 서지 않게 서서히 스러진다. 테두리가 보이면 단추처럼 읽힌다.
 uniform vec4 spot = vec4(0.0);
+uniform vec2 lens = vec2(0.0);
 
 float pool(vec2 p) {
-	float d = length((p - spot.xy) / spot.zw);
-	return 0.55 * exp(-d * d * 2.6) + 0.45 * (1.0 - smoothstep(0.72, 1.0, d));
+	vec2 to = spot.xy - lens, d = p - lens;
+	float far = max(length(to), 1.0), r = length(d);
+	vec2 ax = to / far;
+	float along = dot(d, ax), side = abs(dot(d, vec2(-ax.y, ax.x)));
+	float wide = spot.z * (0.20 + 0.80 * max(along, 0.0) / far);      // 눈에서 멀수록 넓다
+	float cone = exp(-pow(side / max(wide, 6.0), 2.0) * 0.9) * smoothstep(-6.0, 34.0, along);
+	float q = (along - far) / (along < far ? far * 0.46 + 34.0 : far * 0.30 + 58.0);
+	float foot = exp(-q * q);
+	float hot = exp(-pow(side / (wide * 0.46), 2.0) - q * q * 3.6);
+	float way = (1.0 - smoothstep(far * 0.7, far * 1.5, along)) * (1.0 - 0.72 * smoothstep(0.0, far * 0.8, along));
+	return cone * (0.50 * foot + 0.62 * way) + 0.42 * hot * smoothstep(0.0, 30.0, along);
 }
 
 float swept(vec2 p, vec4 b) {

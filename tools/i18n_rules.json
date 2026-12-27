@@ -19,17 +19,10 @@
   "Screenshotter.gd",
   "ChainShotter.gd",
   "SettingsDebugTab.gd",
-  "ui/NewsPage.gd",
   "DebugOverlay.gd",
   "gfx/rooms/*"
  ],
  "skip_ranges": {
-  "GameInfo.gd": [
-   [
-    "const PATCH_NOTES",
-    "const TIPS"
-   ]
-  ],
   "TextUtil.gd": [
    [
     "const LEAN",

@@ -2,7 +2,7 @@
 """타이틀 화면을 3D 로 지어 굽고 한 묶음으로 만든다.
 
     python tools/bake/title.py shoot [--only home,agent] [--res 1] [--spp 1]     그림을 굽는다(날것은 BAKE_RAW/title 에)
-    python tools/bake/title.py draft home sky,mid,+air:mid,wall,roof,agent 그림.jpg  구운 것을 겹쳐 본다. 자리는 home, doors, board 이고 + 는 더하는 빛이다
+    python tools/bake/title.py draft home sky,mid,+air:mid,wall,roof,agent 그림.jpg  구운 것을 겹쳐 본다. 자리는 home, menu, doors 이고 + 는 더하는 빛이다
     python tools/bake/title.py pack                                               assets/title/title.room 으로 묶는다
     python tools/bake/title.py pack --only torch                                  그 그림만 바꾸고 나머지는 묶어 둔 것을 그대로 쓴다. torch 는 wall 의 날것도 있어야 한다
 
@@ -33,9 +33,9 @@ from bake import ROOT, isolated_env, run_hidden  # noqa: E402
 ARGS = bake.BAKE_ARGS[:-1] + ["res://tools/bake/title_bake.tscn"]
 
 # 빛 묶음. TitleScene.gd 의 G 와 같다
-LAMP, SKY, MOON, YARD, GLOW, SWEEP, EYE, EYE2, DOOR0, DOOR1, IN0, IN1, BOARD, RIM, TREE, TORCH = (1 << i for i in range(16))
+LAMP, SKY, MOON, YARD, GLOW, SWEEP, EYE, EYE2, DOOR0, DOOR1, IN0, IN1, MENU, RIM, TREE, TORCH, BEAM = (1 << i for i in range(17))
 
-HOME, DOORS, BOARDS = (640.0, 430.0), (-780.0, 706.0), (-360.0, -460.0)
+HOME, MENU_EYE, DOORS = (640.0, 430.0), (-780.0, 60.0), (-780.0, 706.0)
 STILL = SKY | MOON | GLOW
 
 # 굽는 그림. box 는 [왼쪽, 위, 너비, 높이]이고 벽 면(z 0)의 좌표다
@@ -51,16 +51,18 @@ SHOTS: list[dict] = [
     {"name": "back", "eye": HOME, "box": [966, 332, 160, 280], "scale": 1.0, "spp": 128, "see": ["agent"], "lights": SKY | TREE},
     {"name": "eye0", "eye": HOME, "box": [19, 140, 160, 160], "scale": 1.0, "see": ["wall", "eyes"], "lights": EYE, "amb": [0, 0, 0, 0]},
     {"name": "eye1", "eye": HOME, "box": [241, 140, 160, 160], "scale": 1.0, "see": ["wall", "eyes"], "lights": EYE2, "amb": [0, 0, 0, 0]},
-    {"name": "torch", "eye": HOME, "box": [-16, 272, 500, 464], "scale": 1.0, "see": ["wall", "lamp", "eyes"], "lights": TORCH, "amb": [0, 0, 0, 0]},
+    {"name": "torch", "eye": HOME, "box": [-16, 196, 536, 540], "scale": 1.0, "see": ["wall", "lamp", "eyes"], "lights": TORCH, "amb": [0, 0, 0, 0]},
+    {"name": "menu", "eye": MENU_EYE, "box": [-1436, -346, 1312, 752], "scale": 1.5, "see": ["wall", "menu"], "lights": SKY | MENU, "set": {"menu": 1}},
+    {"name": "eye3", "eye": MENU_EYE, "box": [-900, -358, 240, 240], "scale": 1.0, "see": ["wall", "menu"], "lights": EYE, "amb": [0, 0, 0, 0]},
+    {"name": "beam", "eye": MENU_EYE, "box": [-1200, -262, 840, 668], "scale": 1.0, "see": ["wall", "menu"], "lights": BEAM, "amb": [0, 0, 0, 0]},
     {"name": "doors", "eye": DOORS, "box": [-1436, 484, 1462, 752], "scale": 1.5, "see": ["wall", "doors", "street"], "lights": SKY},
     {"name": "door0", "eye": DOORS, "box": [-1436, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR0, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR0},
     {"name": "door1", "eye": DOORS, "box": [-984, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR1, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR1},
     {"name": "core0", "eye": DOORS, "box": [-1120, 584, 220, 330], "scale": 1.5, "spp": 96, "see": ["wall", "doors", "street"], "lights": DOOR0, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR0},
     {"name": "core1", "eye": DOORS, "box": [-660, 584, 220, 330], "scale": 1.5, "spp": 96, "see": ["wall", "doors", "street"], "lights": DOOR1, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR1},
     {"name": "eye2", "eye": DOORS, "box": [-900, 548, 240, 240], "scale": 0.75, "see": ["wall", "doors", "street"], "lights": EYE, "amb": [0, 0, 0, 0]},
-    {"name": "board", "eye": BOARDS, "box": [-1016, -836, 1312, 752], "scale": 1.0, "see": ["wall", "board"], "lights": BOARD | SKY, "fog": 0.00035, "fog_lights": BOARD},
-    {"name": "edge", "eye": HOME, "box": [420, -824, 100, 2050], "scale": 0.5, "see": ["wall"], "lights": LAMP | SKY | GLOW},
-    {"name": "fill", "eye": (-500.0, 200.0), "box": [-1500, -820, 2020, 2044], "scale": 0.5, "spp": 48, "see": ["wall", "lamp", "eyes", "doors", "street", "board"], "lights": LAMP | BOARD | SKY | GLOW},
+    {"name": "edge", "eye": HOME, "box": [420, -360, 100, 1586], "scale": 0.5, "see": ["wall"], "lights": LAMP | SKY | GLOW},
+    {"name": "fill", "eye": (-500.0, 200.0), "box": [-1500, -360, 2020, 1584], "scale": 0.5, "spp": 48, "see": ["wall", "lamp", "eyes", "doors", "street", "menu"], "lights": LAMP | SKY | GLOW | MENU, "set": {"menu": 1}},
     {"name": "open0", "eye": DOORS, "box": [-1270, 590, 520, 640], "scale": 1.0, "see": ["wall", "doors", "street"], "lights": SKY | DOOR0 | IN0, "open": 0, "fog": 0.00035, "fog_lights": IN0},
     {"name": "open1", "eye": DOORS, "box": [-810, 590, 520, 640], "scale": 1.0, "see": ["wall", "doors", "street"], "lights": SKY | DOOR1 | IN1, "open": 1, "fog": 0.00035, "fog_lights": IN1},
 ]
@@ -337,7 +339,7 @@ def draft(names: list[str], eye_box: tuple[float, float], scale: float) -> np.nd
 
 
 def cmd_draft(a: argparse.Namespace) -> int:
-    at = {"home": (0.0, 0.0), "doors": (-1420.0, 500.0), "board": (-1000.0, -820.0)}[a.seat]
+    at = {"home": (0.0, 0.0), "doors": (-1420.0, 500.0), "menu": (-1420.0, -330.0)}[a.seat]
     img = draft(a.names.split(","), at, a.scale)
     if a.crop:
         x, y, w, h = (float(v) * a.scale for v in a.crop.split(","))
@@ -358,13 +360,15 @@ SHEET: list[tuple] = [
     ("sweep", "mid", "light", "mid", (0, 0, 0, 0), "home", 85),
     ("fill", "near", "pic", "", (0, 0, 0, 0), "way", 71),
     ("edge", "near", "pic", "", (0, 0, 0, 0), "way", 71),
-    ("board", "near", "pic", "", (16, 16, 16, 16), "board", 87),
     ("wall", "near", "pic", "", (16, 16, 0, 16), "home", 93),
     ("eye0", "near", "light", "wall", (30, 30, 30, 30), "home", 89),
     ("eye1", "near", "light", "wall", (30, 30, 30, 30), "home", 89),
-    ("torch", "near", "light", "wall", (0, 24, 24, 0), "home", 87),
+    ("torch", "near", "light", "wall", (0, 10, 60, 0), "home", 87),
     ("roof", "near", "pic", "", (0, 0, 0, 0), "home", 91),
     ("agent", "near", "pic", "", (0, 0, 0, 0), "home", 97),
+    ("menu", "near", "pic", "", (16, 16, 16, 16), "menu", 85),
+    ("eye3", "near", "light", "menu", (30, 30, 30, 30), "menu", 89),
+    ("beam", "near", "light", "menu", (30, 10, 30, 10), "menu", 85),
     ("doors", "near", "pic", "", (16, 16, 150, 16), "doors", 89),
     ("door0", "near", "light", "doors", (60, 40, 120, 30), "doors", 87),
     ("core0", "near", "light", "doors", (0, 0, 0, 0), "doors", 91),
@@ -395,7 +399,7 @@ def glare(name: str, c: np.ndarray, al: np.ndarray) -> np.ndarray:
     return cv2.resize(spill[p:-p, p:-p], (c.shape[1], c.shape[0]), interpolation=cv2.INTER_CUBIC).clip(0.0)
 
 
-GLARE = ("mid", "wall", "agent", "board")                          # 번짐을 더하는 그림. 투명한 데로 번진 몫은 뒤의 그림에 더해진다
+GLARE = ("mid", "wall", "agent")                          # 번짐을 더하는 그림. 투명한 데로 번진 몫은 뒤의 그림에 더해진다
 
 
 def picture(name: str, kind: str, on: str) -> tuple[np.ndarray, np.ndarray | None]:

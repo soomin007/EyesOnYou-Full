@@ -314,6 +314,13 @@ func _play() -> void:
 	_seg("title")
 	await _until(_at.bind("title"), 5.0)
 	var sc: Node = get_tree().current_scene
+	# 제목에서 무엇이든 한 번 누른다
+	await _until(func() -> bool: return sc.get("_prompt") != null, 3.0)
+	await _read()
+	if hand == "touch":
+		await _press_at(Vector2(640.0, 360.0), "")
+	else:
+		await _press_key(KEY_ENTER, "")
 	for page in ["title", "mode"]:
 		await _until(func() -> bool: return sc.get("_first") != null and (sc.get("_first") as Button).is_inside_tree(), 3.0)
 		await _read()
