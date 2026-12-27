@@ -58,6 +58,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(_out)
 	if OS.get_environment("SHOT_TOUCH") == "1":
 		OrientationGuard.set("_touch_cached", 1)   # 터치 기기인 척한다. 메뉴 배율 1.4 와 글쇠 안내 숨김이 따라온다.
+		load("res://scripts/Title.gd").set("as_web", true)   # 폰은 웹으로 들어온다. 첫 화면에 게임 종료와 개발용 줄이 없다
 	_run.call_deferred()
 
 func _run() -> void:
@@ -133,7 +134,7 @@ func _kit(id: String) -> void:
 	v.custom_minimum_size.x = 420.0
 	side.add_child(v)
 	v.add_child(UiSlide.of("소리", 0.0, 1.0, 0.65))
-	v.add_child(UiHint.of("←/→ : 이동   ENTER : 선택   ESC : 닫기"))
+	v.add_child(UiHint.two("←/→ : 이동   ENTER : 선택   ESC : 닫기", "D-Pad/스틱 : 이동   A : 선택   B : 닫기"))
 	n.add_child(side)
 	var glass: PanelContainer = UiKit.screen()
 	glass.position = Vector2(40.0, 600.0)

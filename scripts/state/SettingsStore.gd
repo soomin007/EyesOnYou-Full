@@ -52,6 +52,7 @@ static func load_settings() -> void:
 		if EndingResolver.get_ending_title(str(ev)) != "":
 			GameState.endings_seen.append(str(ev))
 	GameState.playthrough_count = int(cf.get_value("flags", "playthrough_count", 0))
+	GameState.news_read = str(cf.get_value("flags", "news_read", ""))
 	GameState.shiny_kills = int(cf.get_value("flags", "shiny_kills", 0))
 	GameState.alt_skin_unlocked = bool(cf.get_value("flags", "alt_skin_unlocked", false))
 	GameState.alt_skin_enabled = bool(cf.get_value("flags", "alt_skin_enabled", true))
@@ -138,6 +139,7 @@ static func save_settings() -> void:
 	cf.set_value("flags", "visited_arcturus", GameState.visited_arcturus)
 	cf.set_value("flags", "endings_seen", GameState.endings_seen)
 	cf.set_value("flags", "playthrough_count", GameState.playthrough_count)
+	cf.set_value("flags", "news_read", GameState.news_read)
 	cf.set_value("flags", "shiny_kills", GameState.shiny_kills)
 	cf.set_value("flags", "alt_skin_unlocked", GameState.alt_skin_unlocked)
 	cf.set_value("flags", "alt_skin_enabled", GameState.alt_skin_enabled)

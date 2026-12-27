@@ -20,6 +20,8 @@ var key_col: Color = UiKit.TEXT
 var say_col: Color = UiKit.SOFT
 
 var _groups: Array = []           # [{keys: [..], say: ".."}]
+var _kb: String = ""
+var _pad: String = ""             # two() 로 만들었을 때만 있다
 var _cap_box: StyleBox = _make_cap()
 
 static func of(body: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHint:
@@ -29,6 +31,19 @@ static func of(body: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHi
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.text = body
 	return h
+
+# 글쇠로 할 때의 글과 패드로 할 때의 글을 함께 받는다. 화면이 떠 있는 동안 손에 잡은 것이 바뀌면 스스로 바꿔 적는다.
+# 글쇠 이름이 든 안내는 이것으로 만든다(tools/name_lint.py 가 본다). 한 가지만 적어 두면 패드를 쥔 사람이 누를 것을 찾지 못한다.
+static func two(kb: String, pad: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHint:
+	var h: UiHint = of(GameState.hint(kb, pad), at, size_px)
+	h._kb = kb
+	h._pad = pad
+	h.custom_minimum_size.x = h.natural_width()
+	return h
+
+func _follow(_kind: String) -> void:
+	text = GameState.hint(_kb, _pad)
+	custom_minimum_size.x = natural_width()
 
 static func _make_cap() -> StyleBox:
 	if UiKit.steel():
@@ -40,6 +55,8 @@ static func _make_cap() -> StyleBox:
 
 func _ready() -> void:
 	resized.connect(_remeasure)
+	if _pad != "":
+		GameState.input_kind_changed.connect(_follow)
 	_remeasure()
 
 func _parse() -> void:

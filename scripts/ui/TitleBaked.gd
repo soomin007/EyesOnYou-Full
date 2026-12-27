@@ -79,6 +79,9 @@ func open() -> bool:
 				# 빛줄기의 방향은 다음 프레임부터 안다. 꺼 두지 않으면 첫 장면에서 줄기가 훑을 자리가 통째로 환하게 나온다
 				for b: String in ["beam_a", "beam_b"]:
 					m.set_shader_parameter(b, Vector4(0.0, 0.0, 0.0, 0.0001))
+			"torch":
+				m.set_shader_parameter("at", n.position)
+				n.modulate = Color.BLACK
 			"agent":
 				m.set_shader_parameter("breath", Vector4(1.1, 70.0, 142.0, 1.5))
 		home.add_child(n)
@@ -120,6 +123,17 @@ func ready_for(seat: String) -> void:
 func leave_for(to: Vector2) -> void:
 	ready_for("way")
 	ready_for("doors" if to.is_equal_approx(TitleArt.DOORS_AT) else ("board" if to.is_equal_approx(TitleArt.BOARD_AT) else "home"))
+
+const TORCH: Color = Color(0.42, 0.86, 1.0)      # VEIL 의 빛이다. 제목의 왼쪽 눈과 같은 색
+
+# 메뉴에서 고른 글을 비추는 손전등. at 은 벽 좌표이고 half 는 비춘 자리의 반지름, power 0 이면 꺼진다.
+func torch(at: Vector2, half: Vector2, power: float) -> void:
+	var n: Sprite2D = _node.get("torch") as Sprite2D
+	if n == null or n.texture == null:
+		return
+	n.visible = power > 0.004
+	n.modulate = TORCH * power
+	(n.material as ShaderMaterial).set_shader_parameter("spot", Vector4(at.x, at.y, maxf(half.x, 1.0), maxf(half.y, 1.0)))
 
 func _process(delta: float) -> void:
 	if not _wait.is_empty():

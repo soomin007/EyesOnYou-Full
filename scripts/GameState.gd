@@ -382,6 +382,8 @@ var visited_arcturus: bool = false
 var endings_seen: Array = []
 # 엔딩까지 도달한 완주 횟수 · settings.cfg에 영속.
 var playthrough_count: int = 0
+# 업데이트 내역을 어느 날짜까지 펴 보았나. settings.cfg 에 남는다. 비어 있으면 아직 한 번도 펴지 않았다.
+var news_read: String = ""
 # 이스터에그 · 황금 희귀 개체 누적 처치 수(숨은 스탯). settings.cfg에 영속.
 var shiny_kills: int = 0
 # 이스터에그 · 숨은 대체 색(스킨) 잠금 해제. 코나미 코드(데스크톱) 또는 황금 3처치(폰)로. 영속.
@@ -1207,6 +1209,7 @@ func reset_meta_memory() -> void:
 	visited_arcturus = false
 	endings_seen = []
 	playthrough_count = 0
+	news_read = ""
 	shiny_kills = 0
 	alt_skin_unlocked = false
 	alt_skin_enabled = true
@@ -1290,6 +1293,15 @@ func apply_display_settings() -> void:
 	var screen_pos: Vector2i = DisplayServer.screen_get_position(screen_idx)
 	var screen_size: Vector2i = DisplayServer.screen_get_size(screen_idx)
 	DisplayServer.window_set_position(screen_pos + (screen_size - sz) / 2)
+
+# 펴 보지 않은 업데이트가 있는가. 처음 온 사람에게는 모든 것이 새로우므로 알리지 않는다.
+func news_waiting() -> bool:
+	return news_read != GameInfo.news_date() and (news_read != "" or tutorial_done or playthrough_count > 0 or has_run())
+
+func read_news() -> void:
+	if news_read != GameInfo.news_date():
+		news_read = GameInfo.news_date()
+		save_settings()
 
 func open_feedback() -> void:
 	open_page(FEEDBACK_URL)

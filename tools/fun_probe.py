@@ -45,7 +45,7 @@ def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple
 def cmd_run(a: argparse.Namespace) -> int:
     out = Path(a.out)
     fresh(out, ("part*.csv",))
-    t0, bad, hits, cores = time.time(), 0, {}, {}
+    t0, bad, hits, cores, envs = time.time(), 0, {}, {}, {}
     with tempfile.TemporaryDirectory(prefix="funprobe_", ignore_cleanup_errors=True) as td:
         with ThreadPoolExecutor(a.shards) as ex:
             for i, f in enumerate([ex.submit(_shard, i, a.shards, a, out, Path(td)) for i in range(a.shards)]):
@@ -56,6 +56,9 @@ def cmd_run(a: argparse.Namespace) -> int:
                     elif "[FUN] CORE" in ln:
                         room, style, left = ln.split("[FUN] CORE ")[1].split(" ")
                         cores.setdefault((room, style), []).append(int(left.split("/")[0]))
+                    elif "[FUN] ENV" in ln:
+                        room, style, t, x, y, by, kind = ln.split("[FUN] ENV ")[1].split(" ")
+                        envs.setdefault((room, by), {}).setdefault(style, []).append((float(t), f"{t}초 {kind}({x},{y})"))
                     elif "[FUN] HIT" in ln:
                         room, style, x, y, by = ln.split("[FUN] HIT ")[1].split(" ", 4)
                         hits.setdefault((room, by), {}).setdefault(style, []).append(f"{x},{y}")
@@ -65,6 +68,8 @@ def cmd_run(a: argparse.Namespace) -> int:
                     print(f"[fun] shard {i} rc={rc}\n" + ("\n".join(errs[:8]) or log[-1200:]))
     for (room, by), who in sorted(hits.items()):
         print(f"{room[6:]:24s} {by}  " + "  ".join(f"[{k}] {' '.join(sorted(v, key=lambda s: int(s.split(',')[0])))}" for k, v in sorted(who.items())))
+    for (room, by), who in sorted(envs.items()):
+        print(f"{room[6:]:24s} 적이 {by} 에 죽음  " + "  ".join(f"[{k}] {len(v)}번: {', '.join(s for _, s in sorted(v))}" for k, v in sorted(who.items())))
     for (room, style), left in sorted(cores.items()):
         print(f"{room[6:]:24s} 코어에 남은 체력 [{style}] " + " ".join(map(str, sorted(left))))
     print(f"[fun] rows={len(load(out))} bad_shards={bad} {time.time() - t0:.0f}s -> {out}")
