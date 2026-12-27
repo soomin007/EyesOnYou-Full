@@ -4,6 +4,7 @@ extends Node
 #   runner  싸우지 않고 골까지 달린다. 거의 안 맞고 지나가면 그 방은 아무것도 요구하지 않는 방이다.
 #   camper  적이 사거리에 들어오면 멈춰 서서 쏘기만 한다. 피하지 않는데도 안 맞으면 멀리서 갈기면 되는 방이다.
 #   fighter 평소의 BotDriver. 피하고 쫓으며 싸운다.
+#   idle    들어온 자리에 서서 아무것도 하지 않는다(20초). 이때 죽는 적은 요원과 상관없이 저 혼자 죽은 것이다. FUN_STYLES 에 적을 때만 돈다.
 # 재는 것은 난이도가 아니라 구조다. 재미의 판정은 사람이 한다(2026-09-11 사용자 결정).
 #
 # 실행: python tools/fun_probe.py run <출력 폴더> [--only route_a,route_b:1] [--styles runner,camper] [--seeds 2]
@@ -12,7 +13,7 @@ extends Node
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
 # FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
 # FUN_PLAYS=1 이면 한 번 완주한 사람의 판으로 돌린다(run --plays 1). 완주한 횟수가 홀수이면 거짓 표시가 다른 자리에 선다.
-# FUN_HITS=1 이면 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를, 매복이 터질 때마다 앞에 남은
+# FUN_HITS=1 이면 적이 장치에 죽을 때마다 때와 자리와 장치를, 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를, 매복이 터질 때마다 앞에 남은
 # 적의 수를, 수색 빔이 요원을 지나갈 때마다 숨어 있었는지를, 저격수마다 겨누고 쏜 횟수를, 엄폐물이 몇 초에 부서졌는지를
 # 적는다(run --hits). 피해가 튀는 방에서 무엇이 때리는지, 유탄병과 저격수가 놓인 자리에서 정말 일을 하는지, 매복이 싸움과
 # 겹치는지, 빔을 방마다 몇 번 만나는지, 숨을 자리가 싸움이 끝날 때까지 남는지 본다.
@@ -152,7 +153,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	bot.setup(stage)
 	if OS.get_environment("FUN_HUMAN") == "1":
 		bot.falter(sd)
-	add_child(bot)
+	if style != "idle":
+		add_child(bot)
 	var kills0: int = GameState.kills_total
 	var total: int = 0
 	var frames: int = 0
@@ -179,7 +181,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		for c in stage.get_children():
 			if c is DestructibleCover:
 				covers[c.get_instance_id()] = int((c as DestructibleCover).position.x)
-	while frames < int(LIMIT_S * 60.0):
+	while frames < int((LIMIT_S if style != "idle" else 20.0) * 60.0):
 		await get_tree().physics_frame
 		hush_now += 1
 		var box: Node = (stage.get("subtitles") as StageSubtitles)._talk
@@ -224,6 +226,9 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		for e in get_tree().get_nodes_in_group("enemy"):
 			if not (e is Node2D) or (e as Node2D).get("dead") == true or (e as Node2D).get("harmless") == true:
 				continue
+			if _hits and e is Enemy and not e.has_meta("fun_env"):
+				e.set_meta("fun_env", true)
+				(e as Enemy).killed.connect(_log_env.bind(e, "%s:%d %s" % [rid, seg, style], frames, Engine.get_physics_frames()))
 			alive += 1
 			var d: Vector2 = (e as Node2D).global_position - p.global_position
 			if absf(d.x) <= SCREEN_X and absf(d.y) <= 420.0:
@@ -298,6 +303,21 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 		get_tree().unload_current_scene()
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+# 적이 요원의 총이 아니라 장치에 죽었다. 방에 들어온 지 몇 초 만에 어디에서 무엇에 죽었는가.
+# 이름 뒤에 +VEIL 이 붙으면 요원이 케이블을 끊어 VEIL 이 이어받은 장치가 친 것이다.
+func _log_env(at: Vector2, e: Enemy, tag: String, seen_at: int, tick: int) -> void:
+	var by: String = "?"
+	for bt in Engine.capture_script_backtraces():
+		for i in bt.get_frame_count():
+			var file: String = bt.get_frame_file(i).get_file().get_basename()
+			if by == "?" and not file in ["FunProbe", "Enemy", "CutStage"]:
+				by = file
+	if not e.env_killed:
+		if not by.begins_with("Cut"):
+			return
+		by += "+VEIL"
+	print("[FUN] ENV %s %.1f %d %d %s %s" % [tag, (seen_at + Engine.get_physics_frames() - tick) / 60.0, at.x, at.y, by, e.behavior.id])
 
 # 맞은 자리와, 요원의 take_hit 을 부른 스크립트.
 func _log_hit(tag: String) -> void:

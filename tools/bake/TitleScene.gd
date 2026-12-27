@@ -16,7 +16,7 @@ const Night: GDScript = preload("res://tools/bake/parts/Night.gd")
 const Tracer: GDScript = preload("res://tools/bake/TitleTracer.gd")
 
 # 빛 묶음
-enum G { LAMP = 1, SKY = 2, MOON = 4, YARD = 8, GLOW = 16, SWEEP = 32, EYE = 64, EYE2 = 128, DOOR0 = 256, DOOR1 = 512, IN0 = 1024, IN1 = 2048, BOARD = 4096, RIM = 8192, TREE = 16384 }
+enum G { LAMP = 1, SKY = 2, MOON = 4, YARD = 8, GLOW = 16, SWEEP = 32, EYE = 64, EYE2 = 128, DOOR0 = 256, DOOR1 = 512, IN0 = 1024, IN1 = 2048, BOARD = 4096, RIM = 8192, TREE = 16384, TORCH = 32768 }
 
 const HOME := Vector2(640.0, 430.0)          # 자리마다 눈의 자리. HOME 의 눈높이는 요원의 어깨쯤이라 지평선이 그 뒤로 지나간다
 const DOORS := Vector2(-780.0, 706.0)        # 길에 선 사람의 눈높이
@@ -693,6 +693,9 @@ func _lights() -> void:
 	# 스킬 트리 앞에 선 요원. 나무 뒤의 벽에서 오는 푸른 빛이 양쪽 가장자리에 걸린다
 	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(-0.46, 0.06, -0.88), 15.0, G.TREE)
 	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(0.52, 0.06, -0.85), 15.0, G.TREE)
+	# 메뉴에서 고른 글을 비추는 손전등. 벽 전체를 고르게 비춰 구워 두고, 게임이 고른 글의 둘레만 남기고 가린다.
+	# 왼쪽 위에서 비스듬히 와야 콘크리트의 결과 이음매가 드러난다
+	s.moonlight(Vector3(210.0, 500.0, 0.0), Vector3(-0.50, -0.46, 0.73), 2.4, G.TORCH, Color(0.90, 0.96, 1.0))
 	# VEIL 의 눈에서 새는 빛
 	for i in 3:
 		var c: Vector3 = EYES[i]

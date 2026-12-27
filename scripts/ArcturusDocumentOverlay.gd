@@ -1120,9 +1120,8 @@ func _enter_reading_done() -> void:
 	if OrientationGuard.is_touch_device():
 		close_hint.add_child(UiKit.label("탭: 닫기   위아래로 끌기: 스크롤", UiKit.NOTE, UiKit.TEXT))
 	else:
-		var keys: UiHint = UiHint.of("↑/↓/W/S/휠 : 스크롤   SPACE/ENTER : 닫기", 0.5, UiKit.NOTE)
+		var keys: UiHint = UiHint.two("↑/↓/W/S/휠 : 스크롤   SPACE/ENTER : 닫기", "D-Pad/스틱 : 스크롤   A : 닫기", 0.5, UiKit.NOTE)
 		keys.say_col = UiKit.TEXT
-		keys.custom_minimum_size.x = keys.natural_width()
 		close_hint.add_child(keys)
 	close_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	close_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH

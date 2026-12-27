@@ -4,6 +4,7 @@
     python tools/bake/title.py shoot [--only home,agent] [--res 1] [--spp 1]     그림을 굽는다(날것은 BAKE_RAW/title 에)
     python tools/bake/title.py draft home sky,mid,+air:mid,wall,roof,agent 그림.jpg  구운 것을 겹쳐 본다. 자리는 home, doors, board 이고 + 는 더하는 빛이다
     python tools/bake/title.py pack                                               assets/title/title.room 으로 묶는다
+    python tools/bake/title.py pack --only torch                                  그 그림만 바꾸고 나머지는 묶어 둔 것을 그대로 쓴다. torch 는 wall 의 날것도 있어야 한다
 
 장면은 TitleScene.gd, 굽는 하니스는 TitleBake.gd, 요원을 끼운 추적기는 TitleTracer.gd 다. 게임에서는 scripts/ui/TitleBaked.gd 가 그린다.
 """
@@ -32,7 +33,7 @@ from bake import ROOT, isolated_env, run_hidden  # noqa: E402
 ARGS = bake.BAKE_ARGS[:-1] + ["res://tools/bake/title_bake.tscn"]
 
 # 빛 묶음. TitleScene.gd 의 G 와 같다
-LAMP, SKY, MOON, YARD, GLOW, SWEEP, EYE, EYE2, DOOR0, DOOR1, IN0, IN1, BOARD, RIM, TREE = (1 << i for i in range(15))
+LAMP, SKY, MOON, YARD, GLOW, SWEEP, EYE, EYE2, DOOR0, DOOR1, IN0, IN1, BOARD, RIM, TREE, TORCH = (1 << i for i in range(16))
 
 HOME, DOORS, BOARDS = (640.0, 430.0), (-780.0, 706.0), (-360.0, -460.0)
 STILL = SKY | MOON | GLOW
@@ -50,6 +51,7 @@ SHOTS: list[dict] = [
     {"name": "back", "eye": HOME, "box": [966, 332, 160, 280], "scale": 1.0, "spp": 128, "see": ["agent"], "lights": SKY | TREE},
     {"name": "eye0", "eye": HOME, "box": [19, 140, 160, 160], "scale": 1.0, "see": ["wall", "eyes"], "lights": EYE, "amb": [0, 0, 0, 0]},
     {"name": "eye1", "eye": HOME, "box": [241, 140, 160, 160], "scale": 1.0, "see": ["wall", "eyes"], "lights": EYE2, "amb": [0, 0, 0, 0]},
+    {"name": "torch", "eye": HOME, "box": [-16, 272, 500, 464], "scale": 1.0, "see": ["wall", "lamp", "eyes"], "lights": TORCH, "amb": [0, 0, 0, 0]},
     {"name": "doors", "eye": DOORS, "box": [-1436, 484, 1462, 752], "scale": 1.5, "see": ["wall", "doors", "street"], "lights": SKY},
     {"name": "door0", "eye": DOORS, "box": [-1436, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR0, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR0},
     {"name": "door1", "eye": DOORS, "box": [-984, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR1, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR1},
@@ -360,6 +362,7 @@ SHEET: list[tuple] = [
     ("wall", "near", "pic", "", (16, 16, 0, 16), "home", 93),
     ("eye0", "near", "light", "wall", (30, 30, 30, 30), "home", 89),
     ("eye1", "near", "light", "wall", (30, 30, 30, 30), "home", 89),
+    ("torch", "near", "light", "wall", (0, 24, 24, 0), "home", 87),
     ("roof", "near", "pic", "", (0, 0, 0, 0), "home", 91),
     ("agent", "near", "pic", "", (0, 0, 0, 0), "home", 97),
     ("doors", "near", "pic", "", (16, 16, 150, 16), "doors", 89),
@@ -417,7 +420,20 @@ def cmd_pack(a: argparse.Namespace) -> int:
     out = ROOT / "assets" / "title"
     out.mkdir(parents=True, exist_ok=True)
     pics, blobs, at, files = {}, [], 0, {}
+    only = [s for s in a.only.split(",") if s]
+    had, had_from, kept = b"", 0, {}
+    if only:
+        had = (out / "title.room").read_bytes()
+        had_from = 8 + struct.unpack("<I", had[4:8])[0]
+        kept = json.loads(had[8:had_from].decode("utf-8"))
     for name, layer, kind, on, soft, seat, quality in SHEET:
+        if only and name not in only:                              # 묶어 둔 것을 그대로 옮긴다
+            a0, n0 = kept["files"][name]
+            files[name] = [at, n0]
+            blobs.append(had[had_from + a0:had_from + a0 + n0])
+            at += n0
+            pics[name] = kept["plan"]["pics"][name]
+            continue
         m = meta(name)
         rgb, al = picture(name, kind, on)
         img = np.sqrt(np.clip(rgb, 0.0, 1.0))                      # 어두운 데의 단계를 아낀다. 셰이더가 제곱해서 되돌린다
@@ -448,6 +464,7 @@ def main() -> int:
     s.set_defaults(fn=cmd_shoot)
     k = sp.add_parser("pack")
     k.add_argument("--quality", type=int, default=0, help="모든 그림의 화질에 더할 값. 크기를 맞출 때 쓴다")
+    k.add_argument("--only", default="", help="다시 묶을 그림. 비우면 모두 다시 묶는다")
     k.set_defaults(fn=cmd_pack)
     v = sp.add_parser("draft")
     v.add_argument("seat")
