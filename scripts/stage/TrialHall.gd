@@ -125,7 +125,7 @@ func collapse() -> void:
 	falling = true
 	_later.clear()
 	_next = []
-	host.subtitles.hush()
+	_clear_words()
 	for c in host.get_children():          # 맞은 순간 가장자리에 도는 붉은 빛은 느려진 동안 함께 늘어난다
 		if c is CanvasLayer and c.layer == 35:
 			c.queue_free()
@@ -155,7 +155,7 @@ func say(key: String, line: String, secs: float, urgent: bool = false, who: Stri
 	_hush = secs + 0.6
 	_saying = key
 	_other = 0.0
-	host.subtitles.hush()
+	_clear_words()
 
 func speaking() -> bool:
 	return _hush > 0.0
@@ -168,13 +168,21 @@ func point_out(key: String, what: Node2D) -> void:
 func saying(key: String) -> bool:
 	return speaking() and _saying == key
 
+# 옛 VEIL 의 말. 보통은 자막창에 뜬다. 최종 보스의 방은 큰 글씨로 띄운다(FinalStage).
+func _other_says(line: String, secs: float) -> void:
+	host.subtitles._show_rival_subtitle(line, secs)
+
+# 떠 있는 말을 거둔다.
+func _clear_words() -> void:
+	host.subtitles.hush()
+
 # 하던 말과 밀린 말을 모두 거둔다.
 func silence() -> void:
 	_next = []
 	_later.clear()
 	_hush = 0.0
 	_other = 0.0
-	host.subtitles.hush()
+	_clear_words()
 
 # 이 말만 거둔다. 말이 가리키던 것을 지나쳤을 때 쓴다. 다른 말이 나오는 중이면 그 말은 그대로 둔다.
 func unsay(key: String) -> void:
@@ -184,7 +192,7 @@ func unsay(key: String) -> void:
 		_hush = 0.17                         # 사라지는 동안에는 다음 말을 겹쳐 띄우지 않는다
 		_saying = ""
 		_other = 0.0
-		host.subtitles.hush()
+		_clear_words()
 
 # 다른 목소리가 끼어들었다. 듣는 동안 VEIL 은 눈빛을 낮추고 그쪽을 본다.
 func _listen(delta: float) -> void:
@@ -201,7 +209,7 @@ func _speak(delta: float) -> void:
 		_next[4] = float(_next[4]) - delta
 		if float(_next[4]) <= 0.0:
 			if str(_next[0]) == "rival":
-				host.subtitles._show_rival_subtitle(str(_next[1]), float(_next[2]))
+				_other_says(str(_next[1]), float(_next[2]))
 				_other = float(_next[2]) + 0.5
 			else:
 				host.subtitles._show_veil_subtitle(str(_next[1]), float(_next[2]), false, bool(_next[3]))

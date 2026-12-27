@@ -7,6 +7,7 @@ extends AnimatableBody2D
 
 signal cut
 signal jolted
+signal grazed                            # 방금 맞아서 세지 않은 총알
 
 var solid: bool = false
 var need: int = 0                        # 묶일 때 정한 수
@@ -15,6 +16,8 @@ var open: bool = false                   # 지금 총알에 맞는가
 var glow: float = 0.0                    # 방금 맞은 빛(0~1)
 var _box: CollisionShape2D = null
 var _size: Vector2 = Vector2.ZERO
+var gap: float = 0.0                     # 한 번 세고 나면 이만큼(초)은 다시 세지 않는다. 총알이 한꺼번에 여럿 나가는 스킬로도 차례를 건너뛰지 않는다
+var _rest: float = 0.0
 
 # shell 을 주면 네모 대신 그 볼록한 모양으로 맞는다.
 static func of(size: Vector2, hard: bool = false, shell: PackedVector2Array = PackedVector2Array()) -> FinalKnot:
@@ -59,8 +62,12 @@ func loose() -> void:
 func take_damage(_amount: int, _from_dir: int = 0) -> void:
 	if not open:
 		return
-	left -= 1
 	glow = 1.0
+	if _rest > 0.0:
+		grazed.emit()
+		return
+	_rest = gap
+	left -= 1
 	if left > 0:
 		SfxPlayer.play_at("thread_hit" if need > 1 else "cloth_hit", global_position, 0.0, pow(1.122, float(maxi(need - left - 1, 0))))      # 한 발에 뽑히는 것은 끝 장면의 두건뿐이고, 멀리서 쏘면 천에 맞는다
 		jolted.emit()
@@ -70,3 +77,4 @@ func take_damage(_amount: int, _from_dir: int = 0) -> void:
 
 func _physics_process(delta: float) -> void:
 	glow = maxf(0.0, glow - delta * 5.0)
+	_rest = maxf(0.0, _rest - delta)

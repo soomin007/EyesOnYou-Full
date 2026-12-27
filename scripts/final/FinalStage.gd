@@ -42,10 +42,24 @@ var way_out: FinalExit = null            # 오른쪽 터널로 나가는 길
 var _pads: Array[Rect2] = []             # 맵 자료의 발판. 윗면이 position.y 다
 var _dry: float = 0.0                    # 케이블을 끊지 못하고 흐른 시간
 var _wasted: int = 0                     # 셋째 장에서 발판에 막힌 탄
+var voice: FinalVoice = null             # 옛 VEIL 의 말. 큰 글씨로 방에 떠오른다
+var voice_at: Array = [Vector2(640.0, 412.0), 0, 760.0]      # 그 말의 자리, 맞추는 쪽(FinalVoice.say), 폭
 var _said: Dictionary = {}               # 이 방을 연 뒤로 하려고 꺼낸 말. 방을 다시 열어도 남는 것은 spoke 가 적는다
 
 func told() -> Dictionary:
 	return _said
+
+func _other_says(line: String, secs: float) -> void:
+	if voice == null:
+		voice = FinalVoice.new()
+		host.add_child(voice)
+	SfxPlayer.play("veil_subtitle_in", 0.0, 0.72)
+	voice.say(line, voice_at[0], int(voice_at[1]), float(voice_at[2]), secs)
+
+func _clear_words() -> void:
+	super()
+	if voice != null:
+		voice.leave()
 
 func say(key: String, line: String, secs: float, urgent: bool = false, who: String = "veil") -> void:
 	if not GameState.knows("final_" + key) and not ("final_" + key) in GameState.said_this_run:
@@ -388,18 +402,13 @@ func on_bitten(w: FinalWork) -> void:
 	var two: Array = VeilDialogue.KEPT[w.id]
 	say("kept_word", VeilDialogue.banded(two[0], two[1]), 2.6)
 
-# VEIL 이 요원의 등에서 장치까지 빛을 뻗는다. 닿으면 그 장치는 VEIL 의 것이다.
+# 플러그가 뽑힌 자리에 VEIL 이 접속한다. 그때부터 그 장치는 VEIL 의 것이다.
 func _reach(at: Vector2) -> void:
 	if not await rest(0.12):
 		return
-	SfxPlayer.play("veil_take", 2.0)         # 빛이 뻗어 닿는 때가 이 소리에 들어 있다. 지하철 시험판과 같은 소리다
-	var r := CutReach.new()
-	r.to = at
-	r.from = func() -> Vector2:
-		var p: Player = agent()
-		return p.global_position + Vector2(-7.0 * float(p.facing), -41.0)
-	host.add_child(r)
-	await r.there
+	SfxPlayer.play("veil_take", 2.0)         # 켜지는 순간이 이 소리에 들어 있다. 본편의 접속함과 같은 소리다
+	if not await rest(0.18):
+		return
 	FxLight.flash(at, FinalWork.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)
 	Fx.shockwave(host, at, 80.0, FinalWork.CYAN)
 
@@ -416,7 +425,7 @@ func _begin(again: bool) -> void:
 						return
 				if not await rest(0.5):
 					return
-				say("hello", "어서 오세요, 요원. 이곳 장치는 모두 제 케이블에 이어져 있습니다.", 3.4, false, "rival")
+				say("hello", "왔네요, 요원. 이번에는 오래 걸렸어요.", 3.4, false, "rival")
 				if not await rest(0.6):
 					return
 				marks.reveal()
@@ -483,7 +492,7 @@ func _crack() -> void:
 	SfxPlayer.play("eye_wake")
 	if not await rest(0.9):                  # 눈이 켜지는 것을 보고 난 다음에 말이 온다
 		return
-	say("two", "하나씩은 금방 배우시네요. 그럼 둘씩 움직여 보겠습니다.", 3.4, false, "rival")
+	say("two", "팔 하나는 이제 쉽죠? 두 개씩 갈게요.", 3.0, false, "rival")
 	if not await rest(1.6) or falling:
 		return
 	for h in boss.hands:
@@ -555,7 +564,7 @@ func _open_dark(again: bool) -> void:
 	if bare == null:
 		_go_dark(again)
 	if not again:
-		say("screen", "방금 그 화면, 익숙하시죠. 제가 그렸습니다.", 2.6, true, "rival")
+		say("screen", "요원은 늘 그 화면에서 마음을 놓더라고요.", 2.8, true, "rival")
 		if not await rest(2.9):
 			return
 	if falling:

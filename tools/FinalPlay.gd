@@ -748,15 +748,11 @@ func _stand(s: FinalStage, w: FinalWork, side: int, at: Vector2) -> int:
 	return _hits - was
 
 func _rules() -> void:
-	await _rule_reach()
-	await _rule_works()
-	await _rule_knots()
-	await _rule_kept()
-	await _rule_hands()
-	await _rule_under()
-	await _rule_falls()
-	await _rule_dark()
-	await _rule_last()
+	# FINAL_RULE=last,dark 처럼 고르면 그 규칙만 본다
+	var pick: PackedStringArray = OS.get_environment("FINAL_RULE").split(",", false)
+	for one: String in ["reach", "works", "knots", "kept", "hands", "under", "falls", "dark", "last"]:
+		if pick.is_empty() or one in pick:
+			await call("_rule_%s" % one)
 	print("[FINAL] DONE" if _bad == 0 else "[FINAL] FAIL %d" % _bad)
 	get_tree().quit(1 if _bad > 0 else 0)
 
@@ -857,7 +853,7 @@ func _rule_kept() -> void:
 						gone = _t - t0
 					var down: float = s.weight.tops[0 if side < 0 else 1]
 					helped = helped or (s.train.running and s.train.ours) or s.gun._face_t > 0.0 or s.steam._jet > 0.05 or s.spark._shock > 0.0
-					helped = helped or (w == s.weight and _t - t0 > 1.0 and down > FinalWeight.HANG + 30.0) or _stage.get_children().any(func(c: Node) -> bool: return c is CutReach)
+					helped = helped or (w == s.weight and _t - t0 > 1.0 and down > FinalWeight.HANG + 30.0)
 					climbed = climbed or (w.wire != null and w.wire.surge > 0.5)
 					if s.saying("kept_word") and not on:
 						told.append(str(row[0]))
@@ -1021,19 +1017,18 @@ func _rule_dark() -> void:
 		b.due = 0.0
 	_expect("셋째 장에서 겨눈 총알은 보스에게 맞는다", hit == spots.size(), "(%d/%d)" % [hit, spots.size()])
 
-# 끝 장면. 멀리서 쏘면 천만 흔들리고, 다가가서 한 발 쏘면 실이 끊겨 끝난다.
+# 끝 장면. 쏘지 않고 있으면 하고 싶던 말을 다 하고, 어디서 쏘든 한 발에 가닥이 하나씩 끊기며, 다 끊기면 끝난다.
 func _rule_last() -> void:
 	await _boot(3, true)
 	var s: FinalStage = _s()
 	await _until(func() -> bool: return s.close != null and s.close._knot.open, 8.0)
-	_put(Vector2(640.0 - FinalClose.NEAR - 90.0, FinalStage.FLOOR))
+	_put(Vector2(250.0, FinalStage.FLOOR))
 	_p().facing = 1
-	for i in 60 * 2:
-		_press("attack", true)
-		await _tick()
-	_press("attack", false)
+	_expect("쏘지 않으면 하고 싶던 말을 끝까지 한다", await _until(func() -> bool: return s.told().has("dare"), 40.0), "(%d마디)" % s.close.said)
 	await _wait(0.6)
-	_expect("멀리서 쏘면 실이 끊기지 않는다", not s.close.done)
+	_poke("attack")
+	await _wait(1.2)
+	_expect("멀리서 쏘아도 한 발에 한 가닥이 끊긴다", s.close.hits == 1 and not s.close.done and s.told().has("cry1"), "(%d)" % s.close.hits)
 	_put(Vector2(520.0, FinalStage.FLOOR))
 	for i in 80:
 		_walk(1)
@@ -1043,11 +1038,15 @@ func _rule_last() -> void:
 	_walk(0)
 	await _wait(1.4)
 	_expect("두건의 꼭대기에 내려서면 미끄러져 바닥에 선다", absf(_p().global_position.y - FinalStage.FLOOR) < 2.0, "(%s)" % _p().global_position)
-	_put(Vector2(640.0 - FinalClose.NEAR + 40.0, FinalStage.FLOOR))
+	_put(Vector2(500.0, FinalStage.FLOOR))
 	_p().facing = 1
 	await _wait(0.2)
-	_poke("attack")
-	_expect("다가가서 쏘면 한 발에 끊긴다", await _until(func() -> bool: return s.close.done, 2.0))
+	var shots: int = s.close.hits
+	while not s.close.done and shots < 20:
+		shots += 1
+		_poke("attack")
+		await _wait(0.5)
+	_expect("일곱 발을 맞으면 끊긴다", s.close.done and shots == FinalClose.STRANDS, "(%d발)" % shots)
 	await _wait(1.5)
 	_put(Vector2(530.0, FinalStage.FLOOR))
 	_walk(1)
