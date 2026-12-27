@@ -12,6 +12,7 @@ const WIDE: float = 60.0                 # 그때 함께 떠오르는 둘레
 const WAVE: float = 92.0                 # 이어받는 순간에는 구멍의 가장자리에서 60 밖까지 닿는다
 const REST: float = 3.4                  # 한 구멍이 다시 솟기까지. 그사이에 다른 적은 지나간다. 요원을 밀어 올리는 일에는 쉬는 시간이 없다
 const TOSS: float = 620.0                # 적이 떠오르는 빠르기. 137px 까지 오르고 0.9초 뒤에 떨어진다
+const HEAD: float = 56.0                 # 발에서 머리끝까지
 const LIFT: float = 700.0                # 요원을 밀어 올리는 빠르기. 기둥을 벗어난 다음에도 175px 을 더 오른다
 const PUSH: float = 4200.0
 const RIDE: float = 40.0                 # 요원이 김을 타는 반 너비
@@ -209,8 +210,20 @@ func _blast(v: SteamVent) -> void:
 # 적 하나를 띄운다. 떠 있는 동안에는 아무것도 하지 못한다.
 func _fling(e: Enemy, k: float) -> void:
 	e.dazzle(1.0 * k, e.global_position.x + float(e.dir))
-	e.velocity = Vector2(0.0, -TOSS * k * (0.94 + 0.12 * fposmod(e.global_position.x * 0.0618, 1.0)))
+	var up: float = TOSS * k * (0.94 + 0.12 * fposmod(e.global_position.x * 0.0618, 1.0))
+	e.velocity = Vector2(0.0, -minf(up, sqrt(2.0 * Enemy.GRAVITY * _headroom(e))))
 	e.move_and_slide()                   # 바닥에서 발을 뗀 것으로 만든다. 딛고 있는 몸에는 빠르기가 남지 않는다(Enemy.apply_gravity)
+
+# 머리 위의 발판까지 남은 높이. 살아남은 적이 떠오르다가 발판을 뚫고 지나가면 종이판처럼 보인다.
+func _headroom(e: Enemy) -> float:
+	var room: float = 200.0
+	for dx: float in [-18.0, 0.0, 18.0]:
+		var top: Vector2 = e.global_position + Vector2(dx, -HEAD)
+		var q := PhysicsRayQueryParameters2D.create(top, top + Vector2(0.0, -200.0), 1, [e.get_rid()])
+		var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			room = minf(room, maxf(top.y - (hit["position"] as Vector2).y - 6.0, 14.0))
+	return room
 
 func _flying(e: Enemy) -> bool:
 	return _aloft.any(func(a: Array) -> bool: return is_same(a[0], e))
