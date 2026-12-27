@@ -16,11 +16,13 @@ const SAY: float = 1.70
 const WAVE: float = 1250.0           # VEIL 이 훑어 나가는 빠르기(px/초)
 const HUSH_DB: float = -16.0         # 꺼진 직후의 음악
 const AFTER_DB: float = -4.0         # 그 뒤 어둠 속의 음악
-const LINE_DARK: String = "불이 나갔습니다. 경비는 바로 앞밖에 못 봅니다. 길은 제가 그리겠습니다."
+const LINE_DARK: String = "불이 나갔습니다. 어두워서 경비도 멀리는 못 봅니다. 길은 제가 그리겠습니다."
 # 레버로 문을 열 때(by_lever). 문이 화면 밖에 있어서, 문이 열렸다는 말이 없으면 잘못 당긴 줄 안다
-const LINE_DOOR: String = "문은 열렸는데 불이 나갔습니다. 경비는 바로 앞밖에 못 봅니다. 길은 제가 그리겠습니다."
+const LINE_DOOR: String = "문은 열렸는데 불이 나갔습니다. 어두워서 경비도 멀리는 못 봅니다. 길은 제가 그리겠습니다."
 const LINE_SECS: float = 4.4
 const HIDDEN_LIT: float = 0.42       # 어둠에 숨은 요원의 밝기. 드러나면 1 이 된다. 요원의 몸이 곧 숨었는지를 알려 준다
+const HIDDEN_DEEP: float = 0.26      # 어두운 방(NightRules)에서는 더 어둡다. 대신 VEIL 이 요원의 윤곽을 옅게 그어 준다
+const OUTLINE: Color = Color(0.56, 0.90, 1.0, 0.62)
 const LINE: Shader = preload("res://assets/shaders/veil_ground.gdshader")
 
 var _t: float = -1.0
@@ -100,11 +102,16 @@ func pass_on() -> void:
 
 # 요원의 밝기. 총구의 불빛에 드러나 있으면 환해지고, 다시 숨으면 어두워진다.
 func _light_agent(p: Node2D, delta: float) -> void:
-	var goal: float = HIDDEN_LIT if LightsOut.hides() else 1.0
+	var goal: float = (HIDDEN_DEEP if NightRules.on else HIDDEN_LIT) if LightsOut.hides() else 1.0
 	_lit = move_toward(_lit, goal, delta * (12.0 if goal > _lit else 2.6))
 	var rig := p.get("visual") as ActorRig
 	if rig != null and rig.mat != null:
 		rig.mat.set_shader_parameter("night_lit", _lit)
+		if NightRules.on:
+			# 숨어 있을 때만 긋는다. 방해 장치 곁에서는 VEIL 이 못 보므로 이 줄도 끊긴다
+			var line: Color = OUTLINE
+			line.a *= clampf((1.0 - _lit) / (1.0 - HIDDEN_DEEP), 0.0, 1.0) * (1.0 - NightRules.stage.jam) * (0.0 if NightRules.blind else 1.0)
+			rig.veil_line(line, 1.0, 0.0, 1.25)
 
 func _speak() -> void:
 	if not _said and _t >= SAY:

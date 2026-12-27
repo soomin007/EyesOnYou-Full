@@ -236,14 +236,29 @@ def shot(i: int) -> np.ndarray:
     return out + wet(case, 0.5, n, 1, mono=False) * 0.013
 
 
-def hush(i: int) -> np.ndarray:
-    """등 뒤에서 입을 막고 쏜 총. 예전 소리는 여느 총소리보다도 컸다. 훨씬 작게 두고, 높은 소리를 막고, 방도 거의 답하지 않게 한다."""
-    dry = load(SFX / "hush_shot.wav")
-    dry = np.interp(np.arange(0, len(dry), [0.985, 1.02][i]), np.arange(len(dry)), dry)
-    n = int(0.60 * R)
+def rush(i: int) -> np.ndarray:
+    """요원이 경비에게 뛰어든다. 발이 바닥을 박차고 옷자락이 공기를 가르는 소리뿐이다. 대시보다 짧고 작다."""
+    m = Made(296 + i)
+    n = int(0.40 * R)
     t = np.arange(n) / R
-    out = at_(filt(dry / np.abs(dry).max(), 0, 900, 1), 0, n)
-    out += 0.16 * Made(296 + i).noise(n, 420, 1500) * np.clip(t / 0.030, 0, 1) * np.exp(-np.maximum(t - 0.030, 0) / 0.045)      # 새어 나온 김이 장갑과 옷 사이로 빠진다
+    u = [1.0, 1.06][i]
+    out = 0.50 * drop(n, 128 * u, 60, 44, 40) + 0.42 * m.noise(n, 260, 1500) * np.exp(-t * 74)
+    out += 0.80 * m.noise(n, 480 * u, 2500) * np.clip(t / 0.055, 0, 1) ** 1.6 * np.exp(-np.maximum(t - 0.075, 0) * 24)
+    return wet(out, 0.04, n, i)
+
+
+def felled(i: int) -> np.ndarray:
+    """총의 개머리가 뒷덜미에 떨어진다. 둔하게 퍽 하고, 목에서 숨이 빠지고, 어깨끈의 쇠고리가 작게 달그락거린다."""
+    m = Made(700 + i)
+    n = int(0.62 * R)
+    t = np.arange(n) / R
+    u = [1.0, 0.93][i]
+    out = 0.95 * drop(n, 215 * u, 72, 46, 25)
+    out += 0.60 * m.noise(n, 230, 1250) * np.exp(-t * 92)                                                       # 두꺼운 옷 위로 퍽
+    out += 0.34 * m.ring(n, [[408 * u, 0.024, 1.0], [752 * u, 0.017, 0.7], [1310 * u, 0.010, 0.5]])             # 단단한 개머리
+    out += 0.17 * m.noise(n, 520, 1900) * np.clip((t - 0.035) / 0.030, 0, 1) * np.exp(-np.maximum(t - 0.075, 0) * 16)      # 빠지는 숨
+    for sec, g in ((0.125, 0.085), (0.190, 0.050)):
+        out += at_(g * m.ring(int(0.12 * R), [[2630 * u, 0.019, 1.0], [4090 * u, 0.012, 0.7], [5870 * u, 0.007, 0.4]]), sec, n)
     return wet(out, 0.03, n, i)
 
 
@@ -684,7 +699,8 @@ def buzz() -> np.ndarray:
 # 요원의 총과 경비의 총과 몸에 맞는 소리를 본편의 것보다 키웠다. 소리끼리 지켜야 할 차례는 sfx_level.py 의 ORDER 에 있다.
 CUES: dict = {
     "shot": [shot, 3, 86.8, 2, 96],
-    "hush": [hush, 2, 74.1, 1, 80],
+    "rush": [rush, 2, 71.5, 1, 64],
+    "felled": [felled, 2, 79.0, 1, 72],
     "gshot": [guard_shot, 3, 85.3, 1, 80],
     "gtail": [guard_tail, 3, 74.7, 2, 80],
     "body": [hit_body, 3, 81.2, 1, 64],

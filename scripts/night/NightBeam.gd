@@ -57,6 +57,7 @@ static func spread(t: NightTorch) -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays(pts, idx))
 	var m: ShaderMaterial = fan_node.material
 	m.set_shader_parameter("axis", Vector2(cos(t.tilt) * float(t.way), sin(t.tilt)))
+	m.set_shader_parameter("reach", t.far)
 	fan_node.modulate.a = t.glow
 
 static func _sheet(pts: PackedVector2Array, idx: PackedInt32Array) -> ArrayMesh:

@@ -522,10 +522,13 @@ func _tap(id: String, at: Vector2, cue: String) -> bool:
 		"bullet_fire":
 			_cue("shot")
 			_deaf = 1.0
-		"hush_shot":
+		"takedown_rush":
+			_cue("rush")
+		"takedown":
 			_hush_t = 1.4
-			_cue("hush")
-			_cue("box" if _device() != null and _room().prey() == _device() else "body", -9.0)
+			_cue("felled")
+			if _device() != null and (_room().host.player as Player).pounce != null and (_room().host.player as Player).pounce.foe == _device():
+				_cue("box", -7.0)
 		"enemy_patrol_fire":
 			_cue("gshot", _fade(at, 90.0, 640.0, 9.0), at)
 			_cue("gtail", _fade(at, 220.0, 1000.0, 5.0), at)

@@ -9,7 +9,7 @@ extends StageModule
 #     "lamps":  [{"act", "pos", "reach": 바닥에 고인 빛의 반너비, "foot": 빛이 닿는 바닥, "bare": 구운 그림에 없는 등이라 직접 그린다,
 #                 "screen": 등이 아니라 벽을 덮은 화면이다. "top" 과 "aim" 은 NightScreen 에 적혀 있다}],
 #     "guards": [{"act", "pos", "face", "post", "range",
-#                 "lantern": 손전등을 늘 켜고 다닌다, "unseen": VEIL 이 못 본다, "forged": 남이 그려 넣은 거짓 윤곽,
+#                 "unlit": 손전등을 끄고 있다. 적지 않으면 켜고 다닌다, "unseen": VEIL 이 못 본다(손전등도 끄고 있다), "forged": 남이 그려 넣은 거짓 윤곽,
 #                 "late": 처음에는 없다가 등 뒤에서 들어온다(NightRail),
 #                 "of": 그 거짓이 누구의 윤곽인가. 주인들의 순서를 적는다(NightStolen),
 #                 "kind": "bomber" 면 소리를 쫓는 자폭병, "shield" 면 방패병(NightBlasts). 적지 않으면 순찰병이다}],
@@ -35,8 +35,11 @@ const NEAR_EDGE: float = 170.0       # 층층이 내려가는 방에서 단의 �
 const HEAD_KEPT: float = 40.0        # 높이 뛰어도 요원의 머리 위로 이만큼은 보인다. 화면은 그만큼만 따라 올라간다(_view_y)
 const WAVE: float = 1250.0           # VEIL 이 방을 훑는 빠르기(px/초)
 const DARK_GUARD: float = 0.16       # 어둠 속 경비의 밝기
+const CALM_TILT: float = 0.10        # 아무것도 모르는 경비는 손전등을 조금 숙여 발 앞을 비춘다
+const TORCHES: int = 6               # 방의 셰이더가 받는 손전등의 수(baked.gdshader 의 torch_at)
 const DARK_BODY: float = 0.07        # 쓰러진 경비의 밝기
 const STUMBLE: float = 74.0          # 어둠 속에 누운 몸은 이만큼 가까워야 보인다
+const SPOT: float = 120.0            # 제 손전등이 비춘 몸은 이만큼에서 알아본다
 const DARK_UNSEEN: float = 0.02      # VEIL 이 못 보는 경비의 밝기. 빛에 들어오기 전에는 요원의 눈에도 거의 안 보인다
 # 음악. 숨어 있으면 물러나 발소리가 들리고, 경비가 찾아다니면 조금 다가오고, 들켜서 싸우는 동안에는 제 크기로 울린다.
 const MUSIC_HUSH: float = -11.0
@@ -259,8 +262,12 @@ func _post(i: int, now_: bool = false) -> void:
 		return
 	if bool(d.get("unseen", false)) or NightRules.blind:
 		e.set_meta("no_marker", true)
-	e.set_meta("lamp_bearer", bool(d.get("lantern", false)))
+	e.set_meta("unlit", bool(d.get("unlit", d.get("unseen", false))) or NightRules.blind or _tricked())
 	enlist(e, i)
+
+# 거짓 윤곽이 섞인 방인가. 진짜들은 손전등을 끄고 숨어 있다. 켜고 있으면 어느 것이 거짓인지 한눈에 보인다.
+func _tricked() -> bool:
+	return (_plan["guards"] as Array).any(func(d: Dictionary) -> bool: return d.has("of"))
 
 # 방해 장치를 놓는다. 이미 서 있으면 새것으로 바꾼다.
 func _plant() -> void:
@@ -409,14 +416,15 @@ func _spread_wave(p: Player, delta: float) -> void:
 	m.set_shader_parameter("wave_r", minf(LightsOut.wave_r, 100000.0))
 
 # 이 자리에 드는 빛(0~1). 등과 켜진 손전등 가운데 가장 밝은 것이다.
-func lit_at(at: Vector2, skip: Node2D = null) -> float:
+# far 가 참이면 멀리 있는 사람의 눈에도 띄는 빛만 센다. 아무것도 모르고 걷는 경비의 짧은 빛은 그 경비의 눈이지, 요원을 모두에게 드러내지는 않는다.
+func lit_at(at: Vector2, skip: Node2D = null, far: bool = false) -> float:
 	var out: float = 0.0
 	for l in lamps:
 		out = maxf(out, l.light_at(at))
 	if shafts != null:
 		out = maxf(out, shafts.light_at(at))
 	for e in _torches:
-		if e != skip and is_instance_valid(_torches[e]):
+		if e != skip and is_instance_valid(_torches[e]) and not (far and (_torches[e] as NightTorch).goal < NightRules.BEAM):
 			out = maxf(out, (_torches[e] as NightTorch).light_at(at))
 	if torch != null and is_instance_valid(torch) and skip != host.player:
 		out = maxf(out, torch.light_at(at))
@@ -428,7 +436,7 @@ func lit_at(at: Vector2, skip: Node2D = null) -> float:
 func _expose(p: Player, delta: float) -> void:
 	LightsOut.lit = p.torch_on or alarm.on
 	for y: float in [-6.0, -28.0, -48.0]:
-		LightsOut.lit = LightsOut.lit or lit_at(p.global_position + Vector2(0.0, y), p) >= 0.5
+		LightsOut.lit = LightsOut.lit or lit_at(p.global_position + Vector2(0.0, y), p, true) >= 0.5
 	var goal: float = NightRules.DARK_SEE if LightsOut.hides() else NightRules.LIT_SEE
 	reach = move_toward(reach, goal, delta * (2400.0 if goal > reach else 620.0))
 
@@ -439,11 +447,13 @@ func _carry(p: Player, delta: float) -> void:
 		if t == null or not is_instance_valid(t):
 			continue
 		var s: EnemySenses = e.senses
-		var lit: bool = not alarm.on and s.dazed <= 0.0 and (s.seeking() or s.engaged() or bool(e.get_meta("lamp_bearer", false)))
+		var hot: bool = s.seeking() or s.engaged() or s.noticing()
+		var lit: bool = not alarm.on and s.dazed <= 0.0 and (hot or not bool(e.get_meta("unlit", false)))
+		t.goal = NightRules.BEAM if hot else NightRules.BEAM_CALM
 		if lit != t.on and _t > 0.5:
 			SfxPlayer.play_at("torch_click", e.global_position, -2.0 if lit else -6.0, 0.92 if lit else 0.80)
 		t.on = lit
-		var goal: float = 0.05
+		var goal: float = CALM_TILT
 		var mind := e.behavior as PatrolBehavior
 		if mind != null and mind.state == PatrolBehavior.State.FIRING:
 			goal = mind.slant
@@ -499,13 +509,13 @@ func _find_bodies(p: Player) -> void:
 		if _found.has(i) or not is_instance_valid(_bodies[i]):
 			continue
 		var at: Vector2 = (_bodies[i] as Node2D).global_position + Vector2(0.0, -7.0)
-		var bright: bool = lit_at(at, p) >= 0.5
+		var bright: bool = lit_at(at, p, true) >= 0.5
 		for e in living():
 			if e.has_meta("marked"):       # 한꺼번에 겨눈 경비다. 다음 순간 쓰러지므로 발견했다고 말하지 않는다
 				continue
 			if e.senses.engaged() or e.senses.noticing() or e.has_meta("haste") or not e.senses.sees_spot(at):
 				continue
-			if not bright and absf(at.x - e.global_position.x) > STUMBLE:
+			if not bright and absf(at.x - e.global_position.x) > (SPOT if beams(e, at) else STUMBLE):
 				continue
 			if not e.is_clear(e.global_position + Vector2(0.0, EnemySenses.EYE_Y), at):
 				continue
@@ -610,7 +620,7 @@ func _tell_shader() -> void:
 	var beam := PackedFloat32Array()
 	var held: Array = [torch]
 	held.append_array(_torches.values())
-	# 넷까지만 넘긴다. 화면 밖의 손전등이 자리를 차지하면 눈앞의 빛줄기가 벽을 비추지 못한다.
+	# 여섯까지만 넘긴다(TORCHES). 화면 밖의 손전등이 자리를 차지하면 눈앞의 빛줄기가 벽을 비추지 못한다.
 	var cam: Camera2D = host.camera
 	var view: float = cam.get_screen_center_position().x
 	var half: float = host.get_viewport().get_visible_rect().size.x * 0.5 / cam.zoom.x
@@ -618,7 +628,7 @@ func _tell_shader() -> void:
 		var t := n as NightTorch if is_instance_valid(n) else null
 		if t != null and absf(t.global_position.x + float(t.way) * NightRules.BEAM * 0.5 - view) > half + NightRules.BEAM * 0.5:
 			continue
-		if t != null and t.glow > 0.0 and eyes.size() < 4:
+		if t != null and t.glow > 0.0 and eyes.size() < TORCHES:
 			eyes.append(Vector4(t.global_position.x, t.global_position.y, t.tilt, float(t.way)))
 			near.append(Vector4(t.ends[0], t.ends[1], t.ends[2], t.ends[3]))
 			far.append(Vector4(t.ends[4], t.ends[5], t.ends[6], t.ends[7]))
@@ -640,7 +650,7 @@ func _paint(key: String, value: Variant) -> void:
 
 # ─── 요원이 한 일 ───
 
-# 지금 쏘면 소리 없이 쓰러질 경비. 아직 요원을 모르고, 앞의 가까운 데 막힌 것 없이 있어야 한다. 방해 장치도 가까이에서는 조용히 부순다.
+# 지금 공격하면 제압할 경비. 아직 요원을 모르고, 앞의 가까운 데 막힌 것 없이 있어야 한다. 방해 장치도 가까이에서는 손으로 부순다.
 func prey() -> Enemy:
 	var p := host.player as Player
 	var best: Enemy = null
@@ -655,7 +665,7 @@ func prey() -> Enemy:
 			continue
 		var d: Vector2 = e.global_position - p.global_position
 		var ahead: float = d.x * float(p.facing)
-		# 다음 한 발이 셋에게 나뉘는 때에도 바짝 붙은 경비만 조용히 쓰러뜨린다. 멀찍이서 누른 공격은 그 한 발을 쓰겠다는 뜻이다.
+		# 다음 한 발이 셋에게 나뉘는 때에도 바짝 붙은 경비만 제압한다. 멀찍이서 누른 공격은 그 한 발을 쓰겠다는 뜻이다.
 		var reach: float = NightRules.CLOSE_LIT if skills.armed or shafts != null and shafts.between(p, e.global_position.x) else NightRules.CLOSE
 		if ahead > -8.0 and ahead <= minf(reach, gap) and absf(d.y) <= 40.0 \
 				and e.is_clear(p.global_position + Vector2(0.0, -30.0), e.global_position + Vector2(0.0, -30.0)):
@@ -663,22 +673,27 @@ func prey() -> Enemy:
 			gap = ahead
 	return best
 
-# 붙어서 쏘았다.
+# 공격을 눌렀다. 제압할 경비가 있으면 총을 쏘는 대신 뛰어든다.
 func strike() -> bool:
 	var e: Enemy = prey()
 	if e == null:
 		return false
-	silence(e)
+	(host.player as Player).pounce = NightPounce.new(host.player as Player, e)
 	return true
+
+# 뛰어든 요원의 개머리가 닿았다.
+func fell(e: Enemy) -> void:
+	Fx.skid_dust(host, (host.player as Player).global_position, (host.player as Player).facing)
+	silence(e)
 
 # 지금 누른 공격을 참는가. 천장의 빛을 뚫고 나가 그 뒤의 경비에게 닿기 직전이면 그렇다(NightShafts).
 func holds_fire() -> bool:
 	return shafts != null and shafts.holds_fire(host.player as Player)
 
-# 소리도 불빛도 없이 쓰러뜨린다.
+# 소리 없이 쓰러뜨린다.
 func silence(e: Enemy) -> void:
 	e.set_meta("hushed", true)
-	SfxPlayer.play("hush_shot")
+	SfxPlayer.play("takedown")
 	hushing = true
 	e.take_damage(99)
 	hushing = false
@@ -788,6 +803,9 @@ func _restart() -> void:
 		GameState.player_hp = GameState.effective_max_hp()
 	else:
 		_give_back(p)
+	if p.pounce != null:
+		p.pounce.drop()
+		p.pounce = null
 	p.global_position = (_plan["acts"][now] as Dictionary)["start"]
 	p.velocity = Vector2.ZERO
 	p.facing = 1
@@ -887,7 +905,7 @@ const FADE: float = 0.17             # 거둔 말이 사라지는 시간
 const READ: float = 0.45             # 떠 있을 시간에서 이만큼을 채웠으면 읽은 것으로 친다
 const TRIES: int = 3                 # 읽을 새가 없었어도 이만큼 띄웠으면 그만한다
 const HELLO: float = 4.5             # 방에 들어서며 하는 첫 말이 떠 있는 시간(StageVeilBeats)
-const BACK_TURNED: String = "경비가 등을 돌렸습니다. '조용히'가 뜰 때까지 다가가서 쏘십시오."
+const BACK_TURNED: String = "경비가 등을 돌리고 있습니다. '제압'이 뜰 때까지 다가가서 공격하세요."
 # 한 번 배우면 다른 어두운 방에서도, 다음 판에서도 그대로 쓰는 것. GameState.explained 에 "dark_" 를 붙여 적는다.
 const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "screen", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam", "bomb", "bomb_me", "clang",
 	"post", "lever", "blind", "volley", "armed", "follow", "turn", "call_out", "slip", "pierce", "cross", "lure"]

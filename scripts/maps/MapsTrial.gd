@@ -48,7 +48,7 @@ static func _dark_alley() -> Dictionary:
 			{"act": 1, "pos": Vector2(1500.0, 448.0), "face": 1, "range": 56.0},
 			# 비계 위를 오가는 경비와 손전등을 든 순찰병, 그리고 출구 앞을 도는 경비
 			{"act": 2, "pos": Vector2(1900.0, 508.0), "face": 1, "range": 60.0},
-			{"act": 2, "pos": Vector2(2275.0, GROUND), "face": 1, "range": 80.0, "lantern": true},
+			{"act": 2, "pos": Vector2(2275.0, GROUND), "face": 1, "range": 80.0},
 			{"act": 2, "pos": Vector2(2525.0, GROUND), "face": -1, "range": 75.0},
 		],
 	}
@@ -98,7 +98,7 @@ static func _dark_trial() -> Dictionary:
 				# 등불 건너에서 이쪽을 지켜보는 경비
 				{"act": 0, "pos": Vector2(1200.0, GROUND), "face": -1, "post": true},
 				# 아래층을 도는 순찰병과 위층을 오가며 내려다보는 경비
-				{"act": 1, "pos": Vector2(1890.0, GROUND), "face": -1, "range": 165.0, "lantern": true},
+				{"act": 1, "pos": Vector2(1890.0, GROUND), "face": -1, "range": 165.0},
 				{"act": 1, "pos": Vector2(2160.0, UPPER), "face": -1, "range": 120.0},
 				# 등불 밑의 거짓 윤곽, VEIL 이 못 보는 진짜, 출구를 지키는 경비
 				{"act": 2, "pos": Vector2(2995.0, GROUND), "face": -1, "forged": true},

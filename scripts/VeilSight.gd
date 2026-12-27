@@ -582,9 +582,10 @@ func _draw_mark(m: Dictionary) -> void:
 
 # 어둠 속에서 이 적이 볼 수 있는 자리(LightsOut.in_view 와 같은 모양). 여기 들어가지 않으면 들키지 않는다.
 # 부채꼴의 아랫부분은 적이 딛고 선 바닥에서 자른다. 늘 요원을 아는 종류와 이미 싸우는 적에게는 그리지 않는다.
+# 손전등을 켠 경비에게도 그리지 않는다. 비추는 빛이 곧 그 경비가 보는 자리다(EnemySenses._in_view).
 func _draw_reach(m: Dictionary) -> void:
 	var en := m["who"] as Enemy
-	if en == null or en.senses == null or not en.behavior.wakes or (en.harmless and not en.has_meta("forged")) or en.senses.engaged() or en.senses.dazed > 0.0:
+	if en == null or en.senses == null or en.lantern or not en.behavior.wakes or (en.harmless and not en.has_meta("forged")) or en.senses.engaged() or en.senses.dazed > 0.0:
 		return
 	if en.has_meta("known"):           # 거짓인 줄 아는 윤곽에는 시선이 없다(NightStolen)
 		return

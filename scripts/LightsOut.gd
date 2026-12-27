@@ -56,9 +56,9 @@ static func hides() -> bool:
 static func reveals(from: Vector2, at: Vector2) -> bool:
 	return not hides() or from.distance_to(at) <= known
 
-# 아직 모르는 적의 눈에 요원이 들어왔는가. way 는 바라보는 쪽(-1 이나 1)이다.
-static func in_view(eye: Vector2, way: int, at: Vector2) -> bool:
-	return eye.distance_to(at) <= touch or in_fan(eye, way, at, see)
+# 아직 모르는 적의 눈에 요원이 들어왔는가. way 는 바라보는 쪽(-1 이나 1)이고, dim 은 그 적이 어둠을 보는 거리다.
+static func in_view(eye: Vector2, way: int, at: Vector2, dim: float) -> bool:
+	return eye.distance_to(at) <= touch or in_fan(eye, way, at, dim)
 
 # 바라보는 쪽으로 far 만큼 뻗은 부채꼴에 들었는가.
 static func in_fan(eye: Vector2, way: int, at: Vector2, far: float) -> bool:

@@ -283,8 +283,14 @@ const ASIDE: float = 24.0
 const ASIDE_X: Vector2 = Vector2(30.0, 96.0)      # 가로로 앞의 값보다 가까우면 다 물러나 있고, 뒤의 값보다 멀면 제 줄에 있다
 const ASIDE_Y: Vector2 = Vector2(48.0, 100.0)
 const RUSH: int = 2                               # 적의 행동(EnemyBehavior.Turn)에서 달려드는 차례의 번호
+# 바닥에 박힌 물건은 비켜서지 못한다. 요원이 다가올 때 작아지며 위로 뜨는 것이 이상하다는 말을 들었다(2026-12-27 재머).
+# 이런 것은 처음부터 끝까지 한 걸음 뒤에 서 있다. 요원은 그 앞으로 지나간다.
+var rooted: bool = false
 
 func _step_aside(delta: float) -> void:
+	if rooted:
+		_set_aside(ASIDE)
+		return
 	var acts: Object = host.get("behavior") as Object
 	if acts == null or bool(acts.get("flies")) or not is_inside_tree():
 		return

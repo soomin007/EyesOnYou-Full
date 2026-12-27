@@ -10,15 +10,19 @@ extends RefCounted
 # 타이틀과 경로 지도까지 스테이지의 스크립트를 모두 읽게 된다(tools/load_order.py --check 가 본다).
 #
 #   빛과 어둠은 둘뿐이다. 등불 밑에 섰거나, 경비의 손전등에 비쳤거나, 총을 쏜 뒤 1초 동안이거나, 제 손전등을 켰으면 드러난 것이다.
-#   드러난 요원은 멀리서도 보이고, 어둠에 숨은 요원은 바로 앞에서만 보인다(LightsOut 이 같은 값을 읽는다).
-#   소리를 들은 경비는 곧바로 덤비지 않는다. 손전등을 켜고 소리가 난 자리로 와서 둘러본다(EnemySenses 의 SEEKING).
+#   드러난 요원은 멀리서도 보인다. 경비는 모두 손전등을 켜고 다니며, 어둠에 숨은 요원은 그 빛에 닿아야 보인다. 그래서 화면의 빛이 곧 경비의 눈이다.
+#   전에는 경비가 소리를 들은 뒤에야 손전등을 켰고, 그전에는 바로 앞의 어둠만 보았다. 화면으로는 왜 못 보는지 알 수 없다는 말을 들었다(2026-12-27).
+#   손전등을 끄고 있는 경비("unlit")는 숨어서 기다리는 사람이거나 VEIL 이 눈을 잃은 방의 사람이다. 이들은 DARK_SEE 까지 본다.
+#   소리를 들은 경비는 곧바로 덤비지 않는다. 손전등을 멀리 비추며 소리가 난 자리로 와서 둘러본다(EnemySenses 의 SEEKING).
+#   총은 가까이에서 쏘아도 소리가 난다. 조용히 쓰러뜨리려면 뛰어들어 제압한다(NightPounce).
 
 const ROUTE: String = "route_dark_trial"       # 새로 지은 방
 const ALLEY: String = "route_dark_alley"       # 본편의 첫 방에 같은 규칙을 입힌 것
 
 # 보기
 const LIT_SEE: float = 430.0         # 드러난 요원이 보이는 거리
-const DARK_SEE: float = 190.0        # 어둠에 숨은 요원이 보이는 거리
+const DARK_SEE: float = 190.0        # 손전등을 끈 경비가 어둠에 숨은 요원을 보는 거리
+const BESIDE: float = 84.0           # 손전등을 켠 경비가 빛줄기 밖의 어둠을 보는 거리. 제 불빛에 눈이 익어 바로 앞밖에 못 본다
 const BEHIND: float = 34.0           # 등 뒤는 몸이 닿을 때에야 안다
 const KNOWN: float = 230.0           # 이미 싸우는 경비가 어둠 속에서 요원을 놓치지 않는 거리
 
@@ -65,7 +69,7 @@ const REACH: float = 330.0           # 총구에서 표적까지. 손전등보�
 const BRIGHT_REACH: float = 430.0    # 불이 켜져 있을 때. 경비가 요원을 보는 거리와 같다
 const SIDE: float = 0.80             # 위아래로 돌릴 수 있는 각(라디안)
 const SIDE_LAMP: float = 1.05        # 등은 머리 위에 있으므로 더 높이 든다
-const CLOSE: float = 150.0           # 이 안에서 모르는 경비를 쏘면 소리도 불빛도 없다. 80 이었는데 너무 짧아서 어렵다는 말을 들었다(2026-12-27)
+const CLOSE: float = 150.0           # 이 안의 모르는 경비에게는 총을 쏘는 대신 뛰어들어 제압한다. 80 이었는데 너무 짧아서 어렵다는 말을 들었다(2026-12-27)
 const CLOSE_LIT: float = 80.0        # 빛을 사이에 두었거나 다음 한 발이 여럿에게 나뉘는 때에는 여기까지다. 빛을 가로지르는 총알은 눈에 띄므로, 대시로 뚫고 나가서 쏜다(NightShafts)
 
 # 문
@@ -74,6 +78,8 @@ const DOOR_TIME: float = 1.7         # 여는 데 걸리는 시간. 자리를 �
 
 # 손전등
 const BEAM: float = 360.0
+const BEAM_CALM: float = 170.0       # 아무것도 모르는 경비는 발 앞을 비추며 걷는다. 이만큼이 그 경비가 보는 거리다
+const BEAM_GROW: float = 760.0       # 돌아서거나 손전등을 쳐들 때 빛이 뻗어 나가는 빠르기
 const BEAM_HALF: float = 0.27        # 빛줄기가 벌어진 각의 반(라디안)
 
 static var on: bool = false

@@ -278,7 +278,8 @@ FAMILY: dict = {
 }
 # 어두운 방의 소리들(scripts/night/NightCues.gd 의 이름)
 NIGHT: dict = {
-    "요원의 총": ["shot", "hush"],
+    "요원의 총": ["shot"],
+    "뛰어들어 치기": ["rush", "felled"],
     "적의 총": ["gshot", "gtail", "whiz"],
     "총알이 닿은 것": ["body", "vest", "wall", "box"],
     "몸의 움직임": ["step", "land", "jump", "dash"],

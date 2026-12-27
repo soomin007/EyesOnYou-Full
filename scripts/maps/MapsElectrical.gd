@@ -174,7 +174,7 @@ static func _substation_control() -> Dictionary:
 			# 배전실에서 나온 셋. 차단기를 살피러 가지 않고 열린 문을 지킨다. 소리로 불러내거나 그 위로 뛰어넘는다.
 			# 40px 씩 벌려 세우면 앞만 보고 쏘는 요원이 사격 강화가 있을 때도 한 칸쯤 잃는다. 60px 이면 하나씩 나와서 반 칸도 잃지 않는다
 			"guards": [
-				{"act": 1, "pos": Vector2(2490, 600), "face": -1, "post": true, "lantern": true},
+				{"act": 1, "pos": Vector2(2490, 600), "face": -1, "post": true},
 				{"act": 1, "pos": Vector2(2530, 600), "face": -1, "post": true},
 				{"act": 1, "pos": Vector2(2570, 600), "face": -1, "post": true},
 			],
@@ -299,13 +299,14 @@ static func _relay_hall() -> Dictionary:
 				{"act": 0, "pos": Vector2(1030.0, 508.0), "face": 1, "post": true},
 				# ② 장치 옆에서 마주 보고 선 둘. 하나가 켜 둔 손전등에 다른 하나의 등이 보인다. 건너편 캐비닛에는 등을 보인 하나가 구슬을 지킨다.
 				{"act": 1, "pos": Vector2(1625.0, 600.0), "face": 1, "post": true},
-				{"act": 1, "pos": Vector2(1705.0, 600.0), "face": -1, "post": true, "lantern": true},
+				{"act": 1, "pos": Vector2(1705.0, 600.0), "face": -1, "post": true},
 				{"act": 1, "pos": Vector2(2100.0, 418.0), "face": 1, "post": true},
-				# ③ 등불 밑에 선 하나는 빛 덕분에 보인다. 장치 너머의 셋은 장치가 가려서, 부수기 전에는 안 보인다.
+				# ③ 등불 밑에 선 하나는 빛 덕분에 보인다. 장치 너머의 셋은 장치가 가려서, 부수기 전에는 손전등의 빛만 보인다.
+				#    셋의 빛은 장치에 붙어 선 요원(x 2945)에게 닿지 않는다
 				{"act": 2, "pos": Vector2(2622.0, 600.0), "face": -1, "post": true},
-				{"act": 2, "pos": Vector2(3130.0, 600.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(3200.0, 600.0), "face": -1, "post": true},
 				{"act": 2, "pos": Vector2(3186.0, 418.0), "face": -1, "post": true},
-				{"act": 2, "pos": Vector2(3210.0, 600.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(3262.0, 600.0), "face": -1, "post": true},
 			],
 		},
 		"rewards": {

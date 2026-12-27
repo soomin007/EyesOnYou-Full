@@ -47,7 +47,7 @@ static func _parking_lot() -> Dictionary:
 			"guards": [
 				# ① 등을 보인 둘. 하나는 서 있고 하나는 조금씩 오간다.
 				{"act": 0, "pos": Vector2(820.0, 600.0), "face": 1, "post": true},
-				{"act": 0, "pos": Vector2(1000.0, 600.0), "face": 1, "range": 40.0},
+				{"act": 0, "pos": Vector2(1045.0, 600.0), "face": 1, "range": 40.0},
 				# ② 등불 건너에서 이쪽을 보는 둘. 승합차 지붕에서 등을 깨면 등 밑으로 살피러 온다. 그 위의 발판으로 건너가면 둘의 등 뒤에 내려선다.
 				# 승합차에서 430px 안으로 당기면 등을 쏜 총구의 불빛에 곧바로 들킨다.
 				{"act": 1, "pos": Vector2(1715.0, 600.0), "face": -1, "range": 30.0},
@@ -55,9 +55,9 @@ static func _parking_lot() -> Dictionary:
 				# 위층 데크에서 구슬 둘을 지킨다.
 				{"act": 1, "pos": Vector2(1450.0, 338.0), "face": -1, "range": 60.0},
 				# ③ 손전등을 든 순찰병, 그 빛에 드러난 요원을 초소 지붕에서 보고 무전을 치는 경비, 출구 앞의 둘. 앞에서 덤비면 불이 켜진다.
-				{"act": 2, "pos": Vector2(2400.0, 600.0), "face": -1, "range": 80.0, "lantern": true},
+				{"act": 2, "pos": Vector2(2400.0, 600.0), "face": -1, "range": 80.0},
 				{"act": 2, "pos": Vector2(2440.0, 458.0), "face": -1, "post": true},
-				{"act": 2, "pos": Vector2(2660.0, 600.0), "face": 1, "range": 60.0},
+				{"act": 2, "pos": Vector2(2700.0, 600.0), "face": 1, "range": 60.0},
 				{"act": 2, "pos": Vector2(2800.0, 600.0), "face": -1, "post": true},
 			],
 		},

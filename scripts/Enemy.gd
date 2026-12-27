@@ -335,7 +335,7 @@ func spent() -> bool:
 
 func die() -> void:
 	dead = true
-	if has_meta("hushed"):          # 붙어서 소리 없이 쓰러뜨렸다(StageNight.strike). 둘레의 경비가 듣지 못한다
+	if has_meta("hushed"):          # 뛰어들어 소리 없이 쓰러뜨렸다(NightPounce). 둘레의 경비가 듣지 못한다
 		killed.emit(global_position)
 		queue_free()
 		return
@@ -370,6 +370,8 @@ func _check_first_encounter() -> void:
 			continue
 		if kind == "patrol" and (GameState.veil_degraded or GameState.current_route_challenge):
 			continue                    # 적의 몸을 따라 그은 선을 두고 하는 말인데, 여기서는 선을 긋지 못한다
+		if NightRules.on and kind in ["patrol", "jammer"]:
+			continue                    # 어두운 방에서는 선의 뜻이 다르고, 방해 장치는 그 방의 말(StageNight)이 알린다
 		stage_node.call("_tell", str(words[0]), float(words[1]), self, {"first": true, "topic": kind})
 		return
 

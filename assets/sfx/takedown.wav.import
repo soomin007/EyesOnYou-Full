@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://ba0woxgutwpry"
-path="res://.godot/imported/hush_shot.wav-711315b64bed6764c6f04f2eddb8b84e.sample"
+uid="uid://b3woy07wr8xi"
+path="res://.godot/imported/takedown.wav-b52a7050165cb5755736eb457e3f90c2.sample"
 
 [deps]
 
-source_file="res://assets/sfx/hush_shot.wav"
-dest_files=["res://.godot/imported/hush_shot.wav-711315b64bed6764c6f04f2eddb8b84e.sample"]
+source_file="res://assets/sfx/takedown.wav"
+dest_files=["res://.godot/imported/takedown.wav-b52a7050165cb5755736eb457e3f90c2.sample"]
 
 [params]
 

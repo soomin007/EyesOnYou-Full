@@ -36,7 +36,7 @@ extends Node
 #   say 글          기록에 적는다
 
 const LIMIT: float = 150.0
-const AT_HAND: float = 80.0      # chase 가 쏘는 거리. 조용히 닿는 거리(NightRules.CLOSE)보다 짧다. 적어 둔 길이 모두 여기까지 다가가서 쏘는 때에 맞춰져 있다
+const AT_HAND: float = 125.0     # chase 가 뛰어드는 거리. '제압'이 뜨는 거리(NightRules.CLOSE 150)에서 글씨를 보고 누르기까지 달려온 만큼을 뺐다
 
 var _t: float = 0.0
 var _frame: int = 0
@@ -352,6 +352,7 @@ func _flow(room: String) -> void:
 		print("[NIGHT] %d FAIL" % _bad)
 		get_tree().quit()
 		return
+	await _wait_for(func() -> bool: return get_tree().current_scene.get("arrival") == null, 900)      # 막이 바뀐 첫 지도에서는 시설의 단면이 먼저 나온다(ZoneArrival)
 	await _frames(80)                            # 지도가 뜨고 1초는 고르지 못한다
 	((get_tree().current_scene.get("buttons") as Array)[at] as Control).grab_focus()
 	await _frames(45)
@@ -362,6 +363,8 @@ func _flow(room: String) -> void:
 		await _frames(20)
 		await _walk_out(func() -> bool: return GameState.current_segment == i + 1 and _scene(SceneRouter.STAGE) and _p() != null)
 	_expect("고르면 불이 꺼진 방이 열린다", await _dark_up() and not NightRules.trial)
+	_expect("자폭병은 방에 불이 들어오면 쫓아올 채비가 되어 있다", NightRules.stage != null and NightRules.stage.living().all(func(e: Enemy) -> bool:
+		return not NightBlasts.is_bomber(e) or (e.behavior as NightBomber).wall != null))
 	await _frames(150)                           # 첫 말을 읽을 시간. 읽기 전에 쓰러지면 듣지 않은 것으로 친다
 	await _shoot("enter")
 	var hud: StageHud = (get_tree().current_scene as Stage).hud
@@ -478,7 +481,7 @@ func _tick() -> void:
 			var e := s._guards[i] as Enemy if is_instance_valid(s._guards[i]) else null
 			if e != null and not e.dead and absf(e.global_position.x - p.global_position.x) < 520.0:
 				near.append("%d번 %d,%d 체력 %d" % [i, int(e.global_position.x), int(e.global_position.y), e.hp])
-		_note("쏨%s 기울기 %.2f, 보는 쪽 %d [%s]" % [" (소리 없이)" if p.hushed else "", s.aim.angle, p.facing, " / ".join(near)])
+		_note("%s 기울기 %.2f, 보는 쪽 %d [%s]" % ["뛰어들어 침" if p.pounce != null else "쏨", s.aim.angle, p.facing, " / ".join(near)])
 	if bool(_stage.get("goal_reached")) and not _done:
 		_done = true
 		_note("출구에 닿음")

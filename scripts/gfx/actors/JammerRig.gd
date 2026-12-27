@@ -28,6 +28,7 @@ var _pulse: float = 0.0
 var _shake: float = 0.0
 
 func _init() -> void:
+	rooted = true
 	head_top = -52.0
 	middle = -22.0
 	thud = "shell_fall"
@@ -181,7 +182,7 @@ func _pose(dt: float) -> void:
 	var spread: float = 0.05 + 0.07 * _pulse
 	put(PRONG_L, tip(MAST, Vector2(0.0, -1.0)), -spread + jolt * 0.05)
 	put(PRONG_R, tip(MAST, Vector2(0.0, -1.0)), spread + jolt * 0.05)
-	put(BALL_BONE, tip(MAST, Vector2(0.0, -18.6 - 1.0 * sin(clock * 1.7))), 0.0, 0.95 + 0.08 * _pulse)
+	put(BALL_BONE, tip(MAST, Vector2(0.0, -18.6)), 0.0, 0.95 + 0.08 * _pulse)
 	bones[BALL_OFF] = bones[BALL_BONE]
 	for i in 3:
 		# 고리 하나가 몸통에서 공까지 2.4초에 걸쳐 올라가며 작아진다.

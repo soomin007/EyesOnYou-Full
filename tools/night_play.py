@@ -30,10 +30,10 @@ from map_shots import ROOT, WINDOW_ARGS, cmd_sheet, isolated_env, run_headless  
 
 # 살피며 가는 사람이 할 법한 길. 성격이 다른 둘이 모두 한 번도 쓰러지지 않고 끝까지 가야 이 방이 한 가지 답만 받는 방이 아니다.
 WAYS: dict[str, str] = {
-    # 등 뒤로 붙어 하나씩 쓰러뜨리고, 등을 깨거나 쓰러진 몸을 미끼로 다음 경비를 불러낸다
+    # 등 뒤로 붙어 하나씩 제압하고, 등을 깨거나 쓰러진 몸을 미끼로 다음 경비를 불러낸다. 마지막 하나는 앞에서 쏜다
     "quiet": """wait 1; chase 0 3; go 640; leap 760; until floor 2; until lamp 2; tap attack; wait 0.1; leap 645; face r; until toward 1 1; until away 1 12; leap 760; chase 1 8; go 1384;
-        go 1540; until toward 2 12; until away 2 12; leap 1660; chase 2 8; leap 1550; face r; until mood 7 LOST 14; leap 1660; chase 7 8;
-        go 2690; face r; until close 5 200 12; until away 5 9; until past 5 2826 4; leap 2808; chase 5 4; leap 2690; face r; until close 6 330 12; until away 6 14; leap 2810; chase 6 9;
+        go 1540; until toward 2 12; until away 2 12; leap 1660; wait 0.35; chase 2 8; go 1690; leap 1550; go 1500; face r; until mood 7 LOST 14; leap 1660; chase 7 8;
+        go 2690; face r; until close 5 200 12; until away 5 9; until past 5 2826 4; leap 2808; chase 5 4; face r; until man 6 8; hold attack; until dead 6 4; free attack;
         go 3275; face r; tap attack; wait 0.3; expect not wired 0; go 3400; until open 4; go 3530; wait 0.5""",
     # 위층으로 다니며 길을 막는 경비만 쓰러뜨린다
     "over": """wait 1; chase 0 3; go 560; leap 500; until steps 1; hold move_right; until level -1 440 4; free move_right; go 1600; go 1800; until toward 3 9; until away 3 9; hop 2050; until floor 2; chase 3 5;
@@ -92,7 +92,7 @@ ROOMS: dict[str, dict] = {
                 go 1140; until toward 5 6; until away 5 6; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.22; dash; until floor 2; free jump; free move_right; chase 5 3;
                 go 1655; hold move_right; hold jump; wait 0.3; free jump; wait 0.03; hold jump; dash; until floor 2; free jump; free move_right; chase 9 3; go 2100; wait 1""",
             # 멈추지 않고 달린다. 두 빛을 모두 대시로 뚫고 나가 그 뒤의 경비를 쏜다
-            "run": """with dash,double_jump; chase 0 5; chase 1 5; go 940; hold move_right; dash; tap attack; until dead 3 1; until close 4 200 3; dash; free move_right; chase 4 2; chase 6 3; chase 7 3;
+            "run": """with dash,double_jump; chase 0 5; until away 1 3; chase 1 5; go 940; hold move_right; dash; tap attack; until dead 3 1; until close 4 200 3; dash; until close 4 140 1; tap attack; free move_right; chase 4 2; chase 6 3; chase 7 3;
                 go 1710; hold move_right; dash; tap attack; free move_right; chase 8 2; go 2100; wait 1""",
         },
         "rules": {
@@ -108,7 +108,7 @@ ROOMS: dict[str, dict] = {
     "parking_lot": {
         "ways": {
             # 아래층. 스킬 없이 뒤로만 붙어 여섯을 쓰러뜨리고, 등을 깨서 둘을 불러낸 다음 그 위의 발판으로 건너가 뒤에 내려선다. 마지막 하나만 앞에서 쏜다
-            "floor": """wait 0.5; chase 0 8; until toward 1 6; until away 1 6; chase 1 6; go 1170; leap 1240; until floor 2; until lamp 3; tap attack; wait 0.1; go 1284; leap 1420; until floor 2;
+            "floor": """wait 0.5; chase 0 8; go 720; until toward 1 6; until away 1 6; chase 1 6; go 1170; leap 1240; until floor 2; until lamp 3; tap attack; wait 0.1; go 1284; leap 1420; until floor 2;
                 go 1556; until before 3 1562 5; go 1600; until floor 2; face l; chase 3 4; chase 2 4; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
                 hold attack; until dead 8 4; free attack; go 2880; wait 0.5""",
             # 위층 데크. 구슬 둘을 줍고, 일부러 크게 한 발 쏘아 아래의 둘을 불러 모은 다음 그 위로 넘어가 뒤에 내려선다. 끝에서는 초소 지붕에서 출구까지 한 번에 뛴다
@@ -119,7 +119,7 @@ ROOMS: dict[str, dict] = {
             "run": """with dash,double_jump; chase 0 8; go 755; hop 940; go 1165; leap 1290; leap 1420; until floor 1; go 1530; hold move_right; hold jump; wait 0.7; free jump; dash; until floor 2;
                 go 2150; leap 2240; leap 2400; go 2540; hop 2860; go 2880; wait 1""",
             # 스킬 없이, 한 번 들켰다가 다시 숨는다. 등불에 드러나 불이 켜지면 접속함을 쏘아 불을 끄고, 승합차 지붕을 디뎌 발판 위로 올라간다. 살피러 온 증원이 돌아간 다음에는 끝까지 다시 들키지 않는다
-            "caught": """wait 0.5; chase 0 8; until toward 1 6; until away 1 6; chase 1 6; go 1420; until alarm 5; hold attack; until taken 5; free attack; expect not alarm 0;
+            "caught": """wait 0.5; chase 0 8; go 720; until toward 1 6; until away 1 6; chase 1 6; go 1420; until alarm 5; hold attack; until taken 5; free attack; expect not alarm 0;
                 go 1345; leap 1262; until floor 2; leap 1420; until floor 2; go 1470; until calm 12; expect calm 0; until toward 4 5; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
                 hold attack; until dead 8 4; free attack; expect not raised 2 0; go 2880; wait 0.5""",
         },
@@ -242,10 +242,10 @@ ROOMS: dict[str, dict] = {
         "ways": {
             # 되돌아오는 빛은 대시로 뚫고, 등 뒤에서 오는 수색대는 칸에 숨어 앞으로 보낸 뒤 뒤에서 쓰러뜨린다
             "dash": """with dash,double_jump; wait 0.3; go 1500; chase 0 6; go 1850; dash; go 2100; chase 1 6; chase 2 6; go 2680; hold move_right; until not beam 1 118 3; dash; tap attack; free move_right; chase 3 2;
-                go 3240; hold move_down; until past 6 3270 6; until past 7 3270 3; until past 8 3270 3; free move_down; chase 8 3; dash; chase 7 3; chase 6 3; chase 4 3; chase 5 3; go 3880; wait 1""",
+                wait 0.4; dash; go 3240; hold move_down; until past 6 3270 6; until past 7 3270 3; until past 8 3270 3; free move_down; chase 8 3; dash; chase 7 3; chase 6 3; go 3880; wait 1""",
             # 대시와 이중 점프가 없는 요원. 빛이 되돌아오면 언제나 칸에 숨는다
             "hide": """wait 0.3; go 1500; chase 0 6; go 1770; hold move_down; until beam 0 -150 4; free move_down; go 2100; chase 1 6; chase 2 6; go 2820; hold move_down; until beam 1 -105 4; free move_down; chase 3 3;
-                go 3240; hold move_down; until past 6 3270 6; until past 7 3270 3; until past 8 3270 3; free move_down; chase 8 3; chase 7 3; chase 6 3; chase 4 3; hold attack; until dead 5 3; free attack; go 3880; wait 1""",
+                go 3240; hold move_down; until past 6 3270 6; until past 7 3270 3; until past 8 3270 3; free move_down; chase 8 3; chase 7 3; chase 6 3; chase 4 3; wait 0.25; face r; hold attack; until dead 5 3; free attack; go 3880; wait 1""",
             # 멈추지 않고 달린다. 마지막에도 숨지 않고 VEIL 의 소리에 비친 길로 곧장 나간다
             "run": """with dash,double_jump; go 1500; chase 0 6; go 1850; dash; go 2100; chase 1 6; chase 2 6; go 2680; hold move_right; until not beam 1 118 3; dash; tap attack; free move_right; chase 3 2; go 3880; wait 1""",
         },
@@ -392,12 +392,12 @@ def main() -> int:
             bad += not good
             print("PASS" if good else "FAIL", name, last)
         for (name, _, _), (rc, log) in zip(rules, ex.map(lambda r: _go(r[1], a, None, r[2]), rules)):
-            lost = [ln.split("[NIGHT] ", 1)[1] for ln in log.splitlines() if "FAIL:" in ln or "SCRIPT ERROR" in ln]
+            lost = [ln.split("[NIGHT] ", 1)[-1] for ln in log.splitlines() if "FAIL:" in ln or "SCRIPT ERROR" in ln]
             good = not lost and "PASS:" in log and "[NIGHT] DONE" in log
             bad += not good
             print("PASS" if good else "FAIL", name, " / ".join(lost))
         for room, (rc, log) in zip(rooms, ex.map(lambda r: _go("flow", argparse.Namespace(**{**vars(a), "room": r})), rooms)):
-            lost = [ln.split("[NIGHT] ", 1)[1] for ln in log.splitlines() if "[NIGHT] FAIL" in ln or "SCRIPT ERROR" in ln]
+            lost = [ln.split("[NIGHT] ", 1)[-1] for ln in log.splitlines() if "[NIGHT] FAIL" in ln or "SCRIPT ERROR" in ln]
             good = not lost and "[NIGHT] DONE" in log
             bad += not good
             print("PASS" if good else "FAIL", room, "지도에서 들어가 출구로 나가기까지", " / ".join(lost) if lost or good else "끝까지 가지 못했다")

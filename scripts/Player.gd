@@ -68,7 +68,9 @@ var fire_slow_t: float = 0.0
 # 어두운 방(NightRules)에서만 쓴다. 몸 그림(AgentRig)도 읽는다.
 var aim_tilt: float = 0.0        # VEIL 이 총구를 기울인 각(라디안, 아래가 양수)
 var aim_up: bool = false         # 쏘지 않는 동안에도 총을 어깨에 올리고 있는가
-var hushed: bool = false         # 방금 쏜 것이 붙어서 쏜 소리 없는 한 발인가. 총구에 불꽃이 일지 않는다
+var pounce: NightPounce = null   # 모르는 경비에게 뛰어들어 제압하는 중
+var pouncing: bool = false       # 그 가운데 뛰어드는 동안
+var felling: bool = false        # 닿아서 치고 거두는 동안
 var torch_on: bool = false       # 손전등을 켜고 있는가. 켜면 겨눈 채 천천히 걷는다
 var haste: float = 1.0           # 발의 빠르기에 곱한다(NightSkills 의 가속)
 # hp T3 "피격 슬로모" · 피격 시 짧게 Engine.time_scale 감소.
@@ -162,6 +164,7 @@ var skill_max_charges: int = 1
 var barrier_ready: bool = false
 var barrier_charge_t: float = 0.0
 var barrier_indicator: Node2D = null
+var _veiled: float = 1.0         # 어둠에 숨은 동안 막이 옅어지는 정도
 
 # shield(비상 부활) T3 재충전 상태 · 부활 소진 후 recharge_t 동안 비무장, 0 도달 시 재무장.
 # (T1/T2는 GameState.skills에서 erase되어 1회용이라 이 상태를 안 씀.)
@@ -282,6 +285,11 @@ func _step(delta: float) -> void:
 	# (이동이 입력 직결이라 입력을 끊는 프레임엔 velocity.x가 이미 0).
 	var prev_vx: float = velocity.x
 	_tick_timers(delta)
+	if pounce != null:
+		if pounce.step(delta):
+			_update_visual()
+			return
+		pounce = null
 	_handle_input(delta)
 	_apply_gravity(delta)
 	var fall_v: float = velocity.y   # 착지 먼지용 · move_and_slide가 지우기 전의 낙하 속도
@@ -416,7 +424,8 @@ func _tick_barrier(delta: float) -> void:
 		# 충전 완료 · 사용자 피드백: 충전 중 색 정도로 연하게. 펄스 폭도 작게.
 		if barrier_indicator != null:
 			var pulse: float = 0.40 + 0.10 * sin(Time.get_ticks_msec() * 0.004)
-			barrier_indicator.modulate.a = pulse
+			_veiled = move_toward(_veiled, 0.24 if LightsOut.hides() else 1.0, delta * 3.0)      # 어둠에 숨었는데 막이 환하면 적이 왜 못 보는지 알 수 없다
+			barrier_indicator.modulate.a = pulse * _veiled
 			var s: float = 1.0 + 0.06 * sin(Time.get_ticks_msec() * 0.005)
 			barrier_indicator.scale = Vector2(s, s)
 		return
@@ -616,11 +625,9 @@ func aim_from(angle: float) -> Vector2:
 func _try_attack() -> void:
 	if attack_cd > 0.0 or (NightRules.on and NightRules.stage.holds_fire()):
 		return
-	hushed = NightRules.on and NightRules.stage.strike()
-	if hushed:
-		attack_cd = ATTACK_COOLDOWN
-		fire_slow_t = _FIRE_SLOW_DURATION
-		if not NightRules.trial:      # 소리가 없어도 쏜 것이다. 시험판의 검사(tools/night_play.py)는 소리가 난 것만 센다
+	if NightRules.on and NightRules.stage.strike():
+		attack_cd = 0.0               # 거두는 동안(NightPounce.REST)만 쉰다. 나란히 선 경비 둘을 잇달아 제압할 수 있어야 한다
+		if not NightRules.trial:      # 총을 쏘지 않아도 공격한 것이다. 시험판의 검사(tools/night_play.py)는 총을 쏜 것만 센다
 			shots_fired += 1
 		return
 	# fire_boost T2 "속사": 사격 쿨다운 -30%(연사 속도↑) + 사격 감속 완화(_handle_input에서 적용).

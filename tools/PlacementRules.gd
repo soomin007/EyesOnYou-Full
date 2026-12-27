@@ -39,8 +39,7 @@ const SHOT_LOW: float = 21.0
 const REPLAY_APART: float = 200.0 # 다회차의 거짓은 첫 판의 자리에서 이만큼은 떨어져야 외운 것이 틀린다
 const NIGHT_LAMPS: int = 6        # 방의 셰이더가 받는 등의 수(StageNight._tell_shader)
 const NIGHT_VEST: int = 5         # 방탄조끼(tough)의 상한. 이보다 두꺼우면 사격 강화를 익히지 않은 요원은 앞에서 쏠 까닭이 없다
-const NIGHT_SEEN: float = 200.0   # 어둠에 선 요원이 보이는 거리(NightRules.DARK_SEE)에 한 걸음을 더했다
-const NIGHT_BEAM: float = 370.0   # 손전등의 빛이 닿는 거리(재어 보니 363px)에 한 걸음을 더했다
+const NIGHT_SEEN: float = 240.0   # 경비의 손전등이 닿는 거리(NightRules.BEAM_CALM)에 한 걸음을 더했다. 손전등을 끈 경비는 이보다 가까이만 본다
 
 const CUT_BOX: Vector2 = Vector2(40.0, 46.0)      # 접속함의 크기(CutBox.SIZE)
 const LOAD_HALF: float = 52.0        # 화물 추의 반 너비(CutLoad.BODY)
@@ -795,7 +794,7 @@ static func _check_night_start(layout: Dictionary, plan: Dictionary, i: int, sta
 		while x <= at.x + span and not seen:
 			var eye := Vector2(x, at.y + EnemySenses.EYE_Y)
 			for way: int in ways:
-				seen = seen or (LightsOut.in_fan(eye, way, chest, NIGHT_BEAM if bool(guard.get("lantern", false)) else NIGHT_SEEN) and _in_sight(layout, eye, chest))
+				seen = seen or (LightsOut.in_fan(eye, way, chest, NIGHT_SEEN) and _in_sight(layout, eye, chest))
 			x += 20.0
 		if seen:
 			bad.append("만남 %d의 다시 서는 자리(x%d)를 경비(%d,%d)가 본다" % [i, int(start.x), int(at.x), int(at.y)])

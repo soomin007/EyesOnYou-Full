@@ -1,7 +1,8 @@
 class_name NightTorch
 extends Node2D
 
-# 손전등. 소리를 들은 경비가 켜고 다니고, 요원도 하나 들고 있다. 빛줄기 속에 든 것은 드러난다.
+# 손전등. 경비는 늘 켜고 다니고, 요원도 하나 들고 있다. 빛줄기 속에 든 것은 드러난다.
+# 아무것도 모르는 경비의 빛은 발 앞까지만 닿고(far), 무언가를 찾거나 싸울 때 멀리 뻗는다. 돌아서면 빛이 짧은 데서부터 다시 뻗어 나간다.
 # 빛줄기는 여덟 갈래의 줄을 쏘아 벽과 발판에서 자른다. 판정과 그림과 방의 셰이더가 같은 여덟 개의 거리를 읽는다.
 
 const RAYS: int = 8                  # 셰이더에 vec4 두 개로 넘긴다
@@ -12,6 +13,8 @@ var on: bool = false
 var tilt: float = 0.0                # 위아래로 기울인 각(라디안). 아래가 양수
 var way: int = 1
 var glow: float = 0.0
+var far: float = NightRules.BEAM     # 지금 빛이 닿는 거리
+var goal: float = NightRules.BEAM
 var ends: PackedFloat32Array = PackedFloat32Array()     # 갈래마다 빛이 닿는 거리
 var _fan: MeshInstance2D = null
 var _ask: PhysicsRayQueryParameters2D = null
@@ -41,11 +44,15 @@ func _ready() -> void:
 func eye() -> Vector2:
 	return holder.global_position + Vector2(15.0 * float(way), -31.0)
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if holder == null or not is_instance_valid(holder) or holder.get("dead") == true:
 		queue_free()
 		return
+	var was: int = way
 	way = int(holder.get("facing")) if mine else int(holder.get("dir"))
+	if way != was and not mine:
+		far = minf(far, 40.0)
+	far = goal if mine else move_toward(far, goal, delta * NightRules.BEAM_GROW)
 	_path[0] = _path[1] if _path[1].distance_to(holder.global_position) < 40.0 else holder.global_position
 	_path[1] = holder.global_position
 	if not on:
@@ -54,11 +61,11 @@ func _physics_process(_delta: float) -> void:
 	var space := get_world_2d().direct_space_state
 	for i in RAYS:
 		var a: float = tilt + lerpf(-NightRules.BEAM_HALF, NightRules.BEAM_HALF, float(i) / float(RAYS - 1))
-		var out := Vector2(cos(a) * float(way), sin(a)) * NightRules.BEAM
+		var out := Vector2(cos(a) * float(way), sin(a)) * far
 		_ask.from = from
 		_ask.to = from + out
 		var hit: Dictionary = space.intersect_ray(_ask)
-		ends[i] = NightRules.BEAM if hit.is_empty() else from.distance_to(hit["position"])
+		ends[i] = far if hit.is_empty() else from.distance_to(hit["position"])
 
 func _process(delta: float) -> void:
 	glow = move_toward(glow, 1.0 if on else 0.0, delta * (14.0 if on else 9.0))

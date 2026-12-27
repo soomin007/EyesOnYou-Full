@@ -293,7 +293,10 @@ func _in_view(p: Node2D) -> bool:
 		# 어두운 방에서는 빛 속에 드러난 요원도 바라보는 쪽에서만 보인다. 부채꼴이 길어질 뿐이다.
 		if NightRules.on and NightRules.stage.beams(e, chest):
 			return true         # 제 손전등이 비춘 것은 고개를 어디로 돌렸든 본다. 위층에서 아래를 비추는 경비가 그렇다
-		return LightsOut.in_view(eye, e.dir, chest) or (not LightsOut.hides() and LightsOut.in_fan(eye, e.dir, chest, NightRules.LIT_SEE))
+		# 손전등을 켠 눈은 제 빛줄기 밖의 어둠을 거의 못 본다. 그래서 화면에 보이는 빛이 닿는 데까지가 경비가 보는 데다.
+		var dim: float = NightRules.BESIDE if NightRules.on and e.lantern else LightsOut.see
+		return LightsOut.in_view(eye, e.dir, chest, dim) \
+				or (not LightsOut.hides() and LightsOut.in_fan(eye, e.dir, chest, NightRules.LIT_SEE))
 	var dx: float = p.global_position.x - e.global_position.x
 	if absf(p.global_position.y - e.global_position.y) > SIGHT_DY:
 		return false

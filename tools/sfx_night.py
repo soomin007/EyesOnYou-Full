@@ -1,7 +1,7 @@
 # 어두운 방 시험판의 소리(자체 제작). 인자는 저장할 폴더다.
 #   등이 깨진다     필라멘트가 끊기는 짧은 전기 소리, 유리가 터지는 소리, 조각들이 바닥에 떨어져 구르는 소리
 #   손전등을 누른다  스프링 단추가 눌렸다가 물리는 두 번의 짧은 딸깍 소리
-#   붙어서 쏜다      총구가 옷에 막혀 숨처럼 새는 둔한 소리와 노리쇠가 오가는 소리
+#   뛰어들어 친다    옷자락이 공기를 가르는 소리와, 총의 개머리가 두꺼운 옷 위로 떨어지는 둔한 소리
 import sys, wave
 import numpy as np
 SR = 44100
@@ -44,10 +44,13 @@ def tick(at, gain, hz):
     return gain * on * (0.8 * noise(n, hz * 0.7, hz * 2.4) * np.exp(-u * 420) + 0.7 * np.sin(2 * np.pi * hz * u) * np.exp(-u * 260) + 0.45 * np.sin(2 * np.pi * 310 * u) * np.exp(-u * 120))
 save('torch_click', tick(0.002, 0.7, 1700.0) + tick(0.046, 1.0, 2350.0), 0.42)
 
+n = int(SR * 0.30); t = np.arange(n) / SR
+save('takedown_rush', 0.6 * noise(n, 260, 1500) * np.exp(-t * 74) + noise(n, 480, 2500) * np.minimum(t / 0.055, 1) ** 1.6 * np.exp(-np.maximum(t - 0.075, 0) * 24), 0.40)
+
 n = int(SR * 0.42); t = np.arange(n) / SR
-thump = 1.5 * np.sin(2 * np.pi * (74 * t + 11 * (1 - np.exp(-t * 55)))) * np.exp(-t * 24)
-breath = 0.95 * noise(n, 120, 780) * np.exp(-t * 30) + 0.30 * noise(n, 900, 2300) * np.exp(-t * 46)
+thump = 1.5 * np.sin(2 * np.pi * (72 * t + 12 * (1 - np.exp(-t * 46)))) * np.exp(-t * 25)
+cloth = 0.95 * noise(n, 230, 1250) * np.exp(-t * 92) + 0.20 * noise(n, 520, 1900) * np.minimum(np.maximum(t - 0.035, 0) / 0.03, 1) * np.exp(-np.maximum(t - 0.075, 0) * 16)
 def latch(at, gain, hz):
     u, on = after(t, at)
     return gain * on * (0.6 * noise(n, hz * 0.6, hz * 2.0) * np.exp(-u * 210) + 0.4 * np.sin(2 * np.pi * hz * u) * np.exp(-u * 150))
-save('hush_shot', (thump + breath) * np.minimum(t / 0.0015, 1) + latch(0.032, 0.42, 1250.0) + latch(0.071, 0.50, 940.0), 0.72)
+save('takedown', (thump + cloth) * np.minimum(t / 0.0015, 1) + latch(0.002, 0.34, 760.0) + latch(0.125, 0.10, 2630.0) + latch(0.190, 0.06, 2630.0), 0.66)

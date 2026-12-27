@@ -65,6 +65,8 @@ static func recast(e: Enemy) -> void:
 		(b as NightSniper).take(old as SniperBehavior)
 	elif b is NightDrone:
 		(b as NightDrone).take(old as DroneBehavior)
+	elif b is NightBomber:
+		b.setup()                        # 불이 켜져 있는 동안에는 밝은 방의 자폭병처럼 쫓아온다
 	if not b.wakes:
 		e.senses.blind = true            # 눈과 귀를 쓰지 않는 종류다. 쓰러진 경비를 찾아내지도, 등 밑을 지켜보지도 않는다
 	if e.visual is ActorRig:

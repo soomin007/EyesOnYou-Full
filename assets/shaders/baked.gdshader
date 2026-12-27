@@ -52,10 +52,10 @@ uniform int lamp_n = 0;
 uniform vec4 ember_at[4];                 // 불이 꺼져도 옅게 남는 벽등(방 파일의 rig()["embers"]): xy 유리의 자리, z 그 등이 비추는 바닥의 높이, w 바닥에 번진 빛의 반너비
 uniform float ember_on[4];                // 그 등이 남는 정도(0~1)
 uniform int ember_n = 0;
-uniform vec4 torch_at[4];                 // xy 손전등의 자리, z 위아래로 기운 각, w 비추는 쪽(-1 이나 1)
-uniform vec4 torch_near[4];               // 빛줄기를 여덟 갈래로 나눠 갈래마다 빛이 닿는 거리
-uniform vec4 torch_far[4];
-uniform float torch_on[4];
+uniform vec4 torch_at[6];                 // xy 손전등의 자리, z 위아래로 기운 각, w 비추는 쪽(-1 이나 1)
+uniform vec4 torch_near[6];               // 빛줄기를 여덟 갈래로 나눠 갈래마다 빛이 닿는 거리
+uniform vec4 torch_far[6];
+uniform float torch_on[6];
 uniform int torch_n = 0;
 uniform vec3 relit_tint = vec3(1.16, 1.06, 0.90);   // 등과 손전등이 비춘 자리의 색
 uniform float calm = 0.0;                 // 뒤로 물러난 면을 가라앉히는 세기. 0 이면 구운 그대로, 1 이 보통이다

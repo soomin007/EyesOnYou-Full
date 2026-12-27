@@ -65,6 +65,9 @@ var _down: float = -1.0             # 0 이상이면 쓰러지는 중(실제 시
 static var _to_warm: Array = ["patrol", "sniper", "drone", "bomber", "shield", "grenadier", "caller", "jammer"]
 var _glide_pose: Stance = Stance.new()
 var _throw_pose: Stance = Stance.new()
+var _fell_pose: Stance = Stance.new()
+var _club: float = 0.0               # 뛰어드는 동안 총을 돌려 잡은 정도(NightPounce)
+var _fell: float = 0.0               # 개머리로 치는 자세
 var _dash_pose: Stance = Stance.new()
 var _hide_pose: Stance = Stance.new()        # 몸을 낮춘 자세. 스킬을 보여 주는 장면이 쓴다
 var _bay_pose: Stance = Stance.new()         # 대피 칸의 뒷벽 앞에 선 자세
@@ -137,6 +140,16 @@ func _init() -> void:
 	_tuck_pose.ga = 1.85
 	_tuck_pose.off = Vector2(6.0, 8.6)
 	_tuck_pose.two = 0.0
+	# 뛰어들어 총의 개머리로 치는 자세. 앞발을 깊이 딛고 가슴을 실어 두 손으로 내지른다.
+	_fell_pose.hip = Vector2(3.8, -22.8)
+	_fell_pose.lean = 0.34
+	_fell_pose.head = 0.06
+	_fell_pose.turn = 0.40
+	_fell_pose.ff = Vector2(12.0, 0.0)
+	_fell_pose.bf = Vector2(-11.0, 0.0)
+	_fell_pose.ba = 0.45
+	_fell_pose.gun = Vector2(12.8, -4.4)
+	_fell_pose.ga = -2.86
 	# 수류탄을 어깨 뒤로 당긴 자세. 뒤쪽 손이 던지고 앞쪽 손은 총을 내려 잡는다.
 	_throw_pose.lean = -0.16
 	_throw_pose.gun = Vector2(4.0, 10.6)
@@ -699,6 +712,11 @@ func _pose(dt: float) -> void:
 		st.turn = lerpf(st.turn, _fire_pose.turn, free * 0.85)
 		st.head = lerpf(st.head, 0.06, free)
 	st.toward(_dash_pose, _dash)
+	if _club > 0.0:
+		st.gun = st.gun.lerp(Vector2(0.6, 2.6), _club)
+		st.ga = lerpf(st.ga, -2.05, _club)
+		st.two = lerpf(st.two, 1.0, _club)
+	st.toward(_fell_pose, _fell)
 	st.toward(_hide_pose, _hide)
 	if _bay > 0.0:
 		st.toward(_bay_pose, smoothstep(0.0, 1.0, _bay))
@@ -764,7 +782,7 @@ func _pose(dt: float) -> void:
 	_smear_body(dt, v)
 	if _flip > 0.0 and flung == null:
 		tumble(Vector2(1.0, -25.0), _flip_angle())
-	show_flash(Vector2(_tip_x(), BORE), 0.0 if b("hushed") else _kick, Fx.PLAYER_SHOT, 18.5 + 1.5 * float(tier("fire_boost")))
+	show_flash(Vector2(_tip_x(), BORE), _kick, Fx.PLAYER_SHOT, 18.5 + 1.5 * float(tier("fire_boost")))
 
 # 앞이 막혀 있으면 거기까지의 거리. 총구가 벽을 뚫고 나가 보이지 않게, 벽에 다가서면 총을 어깨 위로 물리고 몸을 뒤로 뺀다.
 func _room_ahead(far: float) -> float:
@@ -992,11 +1010,14 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 		_drift = v.x * face() if left else ease_to(_drift, v.x * face(), 14.0, dt)
 		_feel_below(v, left, dt)
 	_air = ease_to(_air, 0.0 if ground else 1.0, 26.0 if ground else lerpf(18.0, 30.0, _hop), dt)
-	_dash = ease_to(_dash, 1.0 if f("dash_timer") > 0.0 else 0.0, 52.0 if f("dash_timer") > 0.0 else 14.0, dt)
+	var rush: bool = f("dash_timer") > 0.0 or b("pouncing")
+	_dash = ease_to(_dash, 1.0 if rush else 0.0, 52.0 if rush else (34.0 if b("felling") else 14.0), dt)
+	_club = ease_to(_club, 1.0 if b("pouncing") else 0.0, 40.0 if b("pouncing") else 26.0, dt)
+	_fell = ease_to(_fell, 1.0 if b("felling") else 0.0, 44.0 if b("felling") else 10.0, dt)
 	_hide = clampf(f("_hide_k"), 0.0, 1.0)
 	_bay = clampf(f("_bay_k"), 0.0, 1.0)
 	var cd: float = f("attack_cd")
-	if cd > _cd + 0.02:
+	if cd > _cd + 0.02 and not b("pouncing"):      # 뛰어들어 치는 것은 쏜 것이 아니다
 		_kick = 1.0
 		_since = 0.0
 		_aim = 1.0                  # 첫 발부터 총구가 제자리에 있어야 한다. 불꽃이 자세가 바뀌는 것을 가린다
@@ -1004,7 +1025,7 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_since += dt
 	var glide_on: bool = b("gliding")
 	_glide = clampf(_glide + (dt * 7.0 if glide_on else -dt * 5.0), 0.0, 1.0)
-	var push: float = 1.0 if f("dash_timer") > 0.0 else clampf((v.length() - 60.0) / 180.0, 0.0, 1.0) * 0.4
+	var push: float = 1.0 if rush else clampf((v.length() - 60.0) / 180.0, 0.0, 1.0) * 0.4
 	_jet = move_toward(_jet, push, dt * 9.0)
 	var charging: bool = b("_charging")
 	if _was_charging and not charging:
@@ -1015,10 +1036,11 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	# 쏘는 동안에는 총을 어깨에 올리고 몸을 낮춰 짧게 걷는다. VEIL 이 겨눠 줄 적이 있으면 쏘지 않아도 총을 올려 그 적을 따라가되,
 	# 다리는 하던 대로 달린다. 멈춰 서면 그때 몸을 낮춘다.
 	var firing: bool = _since < HOLD
-	var up: bool = firing or b("aim_up")
+	var up: bool = (firing or b("aim_up")) and not b("pouncing") and not b("felling")
 	var low: bool = firing or (up and ground and absf(v.x) < 60.0)
 	_aim = ease_to(_aim, 1.0 if up else 0.0, 70.0 if firing else (16.0 if up else 8.0), dt)
 	_low = ease_to(_low, 1.0 if low else 0.0, 16.0 if low else 8.0, dt)
+	_aim = minf(_aim, 1.0 - maxf(_club, _fell))
 	if not up and _low < 0.002:
 		_aim = 0.0
 		_low = 0.0
