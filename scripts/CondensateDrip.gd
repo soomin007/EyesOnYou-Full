@@ -94,6 +94,10 @@ func pouring() -> bool:
 func front() -> float:
 	return _drop_y if _state == S.FALL or _state == S.POUR else -INF
 
+# 물이 맺혔거나 떨어지는 중인가. 경비가 비켜설 때이다.
+func falling() -> bool:
+	return _state == S.FORM or _state == S.FALL
+
 func _glow(c: Color) -> void:
 	if not BakedDevice.here("common"):
 		return

@@ -142,6 +142,10 @@ func reel(delta: float) -> void:
 	fire_armed = false
 	super(delta)
 
+func step_aside(delta: float, way: int) -> void:
+	_stand_down()
+	super(delta, way)
+
 # ─── 상태별 ───
 
 func _tick_roaming(delta: float, p: Node2D) -> void:

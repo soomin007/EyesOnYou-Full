@@ -217,6 +217,15 @@ static func strike(e: Enemy, n: int, dir: int, ours: bool) -> void:
 	if not ours and not e.dead:
 		e.env_killed = false
 
+# VEIL 이 이어받은 장치가 적 하나를 친다. 이어받는 순간의 한 방(kills)은 쓰러뜨리고, 그다음부터는 총알 하나면 끝날 만큼만 다치게 한다.
+# 장치는 틈을 만들고 마무리는 요원이 한다. 전에는 장치가 방을 대신 비워서, 적을 왜 세워 두었는지 모르겠다는 지적을 받았다(2026-12-27).
+# 나는 적은 묶어 둘 수 없으므로 그대로 떨어뜨리고, 스토리 모드에서는 무엇이든 쓰러뜨린다.
+static func wound(e: Enemy, n: int, dir: int, kills: bool) -> void:
+	strike(e, n if finishes(e, kills) else mini(n, e.hp - 1), dir, true)
+
+static func finishes(e: Enemy, kills: bool) -> bool:
+	return kills or GameState.story_mode or e.behavior.flies
+
 func foes() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for n in host.get_tree().get_nodes_in_group("enemy"):

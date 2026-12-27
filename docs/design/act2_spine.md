@@ -21,7 +21,8 @@
 ## 2. 장치가 하는 일
 
 세 장치 모두 접속함 하나가 여러 개를 거느린다. 접속함을 세 번 쏘면 거느린 것이 한꺼번에 VEIL의 것이 된다.
-빼앗기 전의 장치는 요원과 경비를 가리지 않고 친다. 옛 VEIL은 제 경비가 서 있어도 움직인다.
+빼앗기 전의 장치는 요원에게만 위험하다. 경비는 장치가 언제 움직이는지 알고 미리 비켜선다. 처음에는 가리지 않고 치게 했는데, 요원이 손대기도 전에 쓰러지는 경비가 많아서 2026년 12월 27일에 바꿨다.
+빼앗는 순간에는 장치가 곁의 경비를 쓰러뜨리고, 그 뒤로는 총알 하나면 끝날 만큼 다치게 하고 굳힌다. 마무리는 요원이 한다. 추와 열차, 스토리 모드는 전처럼 쓰러뜨린다.
 
 ### 증기
 - 빼앗기 전: 분출구가 두 박자로 뿜는다. 케이블에 보랏빛이 흐르고 다음에 뿜을 구멍에서 김이 새어 나온 다음 기둥이 솟는다.
@@ -141,7 +142,7 @@
   ([되풀이와 발전](https://code.tutsplus.com/the-super-mario-world-method-using-evolutions-and-expansions--cms-25295a), [쿵쿵](https://www.mariowiki.com/Thwomps)).
 - 셀레스트의 케빈 블록: 위험한 덩어리를 요원이 부려서 발판으로 쓴다. 이어받은 추를 딛고 위층으로 가는 데에서 따랐다
   ([블록의 이름과 움직임](https://tcrf.net/Celeste), [방 짜기](https://primedpixel.github.io/posts/lessons-ive-learnt-from-celestes-level-design/)).
-- 스펠렁키의 함정: 함정이 요원과 적을 가리지 않는다. 옛 VEIL 의 추가 제 경비도 깔게 했다
+- 스펠렁키의 함정: 함정이 요원과 적을 가리지 않는다. 옛 VEIL 의 추가 제 경비도 깔게 했다가 2026-12-27에 되돌렸다. 스펠렁키의 적은 함정을 모르는 짐승이지만 이 건물의 경비는 제 일터의 설비를 안다
   ([함정 목록](https://spelunky.fandom.com/wiki/Traps?oldid=7655), [규칙이 얽히는 재미](https://gamedeveloper.com/design/how-i-spelunky-i-s-designer-set-out-to-create-complexity-with-simplicity)).
 - 마크 오브 더 닌자: 매달린 물건을 떨어뜨려 경비를 쓰러뜨린다. 총으로 뜯은 순간 머리 위의 것이 떨어지는 장면에서 따랐다
   ([잠입 게임의 짜임](https://pcgamer.com/stealth-game-design-mark-of-the-ninja)).

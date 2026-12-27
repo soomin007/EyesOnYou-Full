@@ -116,11 +116,13 @@ func _physics_process(delta: float) -> void:
 						_land_y = minf(_land_y, float(pd.get("y", ground_y)) - DECK_HALF)
 				SfxPlayer.play_at("debris_near", Vector2(_drop_x, _land_y))
 		S.TELE:
+			Peril.mark(self, _drop_x - CHUNK_R - 26.0, _drop_x + CHUNK_R + 26.0, _land_y)
 			if _t >= TELE_DUR:
 				_state = S.FALL
 				_t = 0.0
 				_chunk_y = top_y
 		S.FALL:
+			Peril.mark(self, _drop_x - CHUNK_R - 26.0, _drop_x + CHUNK_R + 26.0, _land_y)
 			_chunk_y += FALL_SPEED * delta
 			_check_hit()
 			_check_enemy_hits()

@@ -31,7 +31,6 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 		var w: CutLoad = CutLoad.of(s, at.x, g.ground, at.y, float(one.get("high", CutLoad.HIGH)))
 		w.who = CutLoad.Who.OLD
 		w.early = (one.get("early", []) as Array).any(func(x: Variant) -> bool: return absf(float(x) - at.x) < 2.0)
-		w.lets = one.has("lets")
 		w.span = roam
 		w.lead = 230.0 + 150.0 * float(ends.size())
 		w.berth = Vector2(roam.x + BERTH * float(ends.size()), roam.y - BERTH * float((one["weights"] as Array).size() - 1 - ends.size()))

@@ -47,6 +47,8 @@ var hunt: bool = false
 # 피한다는 개연 · 08-19 "벽감 스폰"의 동적 완성. 순찰의 ROAMING/FIRING만 따르고, 이미 시작한
 # 돌진(TELEGRAPH/CHARGING)은 못 멈춘다 · "끌어내면 열차가 대신 치운다" 유인 전술의 손잡이.
 var shelter_x: float = INF
+var wary: float = 0.0                # 이어받은 장치 앞에서 기다린 시간(Peril). 음수이면 뛰어들기로 마음먹었다
+var balked: int = 0                  # 이번 틱에 장치 앞에서 걸음을 멈췄으면 가려던 쪽
 
 # 눈과 귀를 맵 데이터에서 정하는 값(docs/design/fun_pass.md 3.5). StageWaves 가 같은 이름으로 넣는다.
 @export var face: int = 0         # 처음 보는 쪽. -1 왼쪽, 1 오른쪽, 0이면 요원이 있는 쪽
@@ -265,8 +267,11 @@ func _physics_process(delta: float) -> void:
 	if reels and senses.dazed <= 0.0:
 		reels = false
 		glared = false
+	var out: int = 0 if reels or behavior.flies or not is_on_floor() or behavior.turn() == EnemyBehavior.Turn.RUSH else Peril.way_out(self)
 	if reels:
 		behavior.reel(delta)
+	elif out != 0:
+		behavior.step_aside(delta, out)
 	else:
 		behavior.tick(delta)
 	_check_touch_player()
@@ -472,6 +477,7 @@ func apply_gravity(delta: float) -> void:
 
 # 걷는 종류가 틱마다 끝에 부른다. 계단이 있는 방에서는 계단을 딛고, 없는 방에서는 move_and_slide 와 똑같다.
 func walk() -> void:
+	heed()
 	if Flight.live.is_empty():
 		move_and_slide()
 		return
@@ -480,6 +486,11 @@ func walk() -> void:
 	stairs.before(self)
 	move_and_slide()
 	stairs.after(self)
+
+# 발을 내딛기 전에 앞의 장치를 본다(Peril). 걷는 종류가 움직이기 바로 앞에서 부른다. 이미 달려들고 있으면 멈추지 못한다.
+func heed() -> void:
+	if is_on_floor() and behavior.turn() != EnemyBehavior.Turn.RUSH:
+		velocity.x = Peril.hold(self, velocity.x, get_physics_process_delta_time())
 
 func has_ground_ahead(check_dir: int, lookahead: float = EDGE_LOOKAHEAD_X) -> bool:
 	# 발 앞 lookahead 위치에서 아래 EDGE_LOOKAHEAD_Y 안에 ground/platform이 있는가.
@@ -496,6 +507,8 @@ func cliff_ahead(lookahead: float = EDGE_LOOKAHEAD_X) -> bool:
 # 보고 있는 쪽으로 gap 만큼 떨어진 요원에게 달려들 수 있는가. 사이의 바닥이 끊겼으면 닿지도 못하고 턱에서 멈춘다.
 func can_rush(gap: float) -> bool:
 	var reach: float = maxf(gap, RUSH_ROOM)
+	if Peril.bars(self, dir, reach):
+		return false
 	var at: float = EDGE_LOOKAHEAD_X
 	while at < reach:
 		if cliff_ahead(at):
