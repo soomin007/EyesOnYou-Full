@@ -62,6 +62,7 @@ var detail: VBoxContainer = null
 var panel: PanelContainer = null
 var _pad: Vector2 = Vector2.ZERO     # 설명 자리의 안쪽 여백
 var _lead: Control = null            # 방의 설명과 VEIL 의 창 사이
+var _loud: int = -1                 # VEIL 과 라이벌이 말하는 글씨의 크기
 var _talls: Dictionary = {}          # 글자와 틈마다, 후보 가운데 가장 긴 설명의 높이
 var _ways: Array = []                # 방마다 지금 자리에서 가는 길(PackedVector2Array)
 var _stage_l: Label = null
@@ -397,6 +398,7 @@ func _build_panel(at: Rect2) -> void:
 	panel.custom_minimum_size = at.size
 	page.add_child(panel)
 	detail = null
+	_loud = -1
 	_talls.clear()
 
 func _on_input_kind_changed(_kind: String) -> void:
@@ -460,12 +462,31 @@ func _refresh() -> void:
 		[UiKit.NOTE, 6, 14, 3, 1], [UiKit.NOTE, 5, 10, 2, 1], [UiKit.NOTE, 4, 8, 2, 2], [UiKit.NOTE, 3, 6, 1, 2], [UiKit.NOTE, 2, 4, 0, 2]]
 	if _tight():
 		steps = [[UiKit.NOTE, 6, 14, 3, 0], [UiKit.NOTE, 6, 14, 2, 0], [UiKit.NOTE, 6, 14, 1, 0], [UiKit.NOTE, 5, 10, 1, 1], [UiKit.NOTE, 4, 8, 1, 2], [UiKit.NOTE, 2, 4, 0, 2]]
+	if _loud < 0:
+		_loud = _voice_size(steps)
 	for step in steps:
 		var k: Array = step
-		_fill_panel(int(k[0]), int(k[1]), int(k[2]), int(k[3]), int(k[4]))
+		_fill_panel(hovered_idx, k)
 		if detail.get_combined_minimum_size().y <= _panel_room():
 			_level(int(k[0]), int(k[1]), int(k[3]))
 			break
+
+# 점 글씨는 한 단계 크게 적어야 점이 또렷하다. 후보 가운데 하나라도 방의 설명을 빼야 들어간다면 모두 본문과 같은 크기로 적는다.
+# 카드를 옮겨 갈 때 글씨가 커졌다 작아졌다 하지 않게 하려는 것이다.
+func _voice_size(steps: Array) -> int:
+	var base: int = int(steps[0][0])
+	_loud = UiKit.SAID if base == UiKit.BODY else UiKit.BODY
+	for i in pool.size():
+		var fits: bool = false
+		for step in steps:
+			var k: Array = step
+			if fits or int(k[0]) != base or int(k[3]) < 3:
+				continue
+			_fill_panel(i, k)
+			fits = detail.get_combined_minimum_size().y <= _panel_room()
+		if not fits:
+			return base
+	return _loud
 
 # 글과 단추가 쓸 수 있는 높이.
 func _panel_room() -> float:
@@ -491,21 +512,27 @@ func _level(fs: int, gap: int, tell: int) -> void:
 # 방, VEIL, 정체 모를 목소리의 세 묶음. 묶음 속은 가깝게, 묶음 사이는 멀게 둔다.
 # tell 은 풀이를 몇이나 적는지다. 3 은 방의 설명과 위험과 보상, 2 는 위험을 빼고, 1 은 보상만, 0 은 없음.
 # shy 는 얼굴이 비켜선 정도다. 0 은 제 크기, 1 은 작게, 2 는 이름만.
-func _fill_panel(fs: int, gap: int, apart: int, tell: int, shy: int) -> void:
+func _fill_panel(idx: int, step: Array) -> void:
+	var fs: int = int(step[0])
+	var gap: int = int(step[1])
+	var apart: int = int(step[2])
+	var tell: int = int(step[3])
+	var shy: int = int(step[4])
+	var loud: int = _loud      # 점 글씨는 더 줄이지 않는다. 자리가 모자라면 방의 풀이가 먼저 빠진다
 	if detail != null:
 		panel.remove_child(detail)
 		detail.queue_free()
 	var w: float = _panel_width()
-	var route: Dictionary = pool[hovered_idx]
+	var route: Dictionary = pool[idx]
 	detail = UiKit.column(0)
 	panel.add_child(detail)
 	detail.add_child(_brief_of(route, fs, gap, tell))
 	_lead = UiKit.gap(float(apart))
 	detail.add_child(_lead)
-	_add_veil(route, fs, w, shy)
+	_add_veil(route, fs, loud, w, shy)
 	if route.get("id", "") == rival_rec_id and rival_rec_line != "":
 		detail.add_child(UiKit.gap(minf(10.0, float(apart))))
-		_add_rival(fs, w, shy)
+		_add_rival(loud, w, shy)
 	var push: Control = UiKit.gap(0.0)
 	push.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail.add_child(push)
@@ -547,9 +574,9 @@ func _brief_of(route: Dictionary, fs: int, gap: int, tell: int) -> VBoxContainer
 	return v
 
 # apart 를 주면 다른 말에서도 문장마다 줄을 나눈다. 한국어는 언제나 뜻이 끊기는 자리에서 나눈다.
-func _say(body: String, fs: int, col: Color, w: float, apart: bool = false) -> Label:
-	var said: String = UiKit.break_sentence(body, fs, w) if apart and Loc.lang != "ko" else MapPieces.fold(body, fs, w)
-	var l: Label = UiKit.para(said, fs, col, w)
+func _say(body: String, fs: int, col: Color, w: float, apart: bool = false, ink: int = 0) -> Label:
+	var said: String = UiKit.by_sentence(body, fs, w - 2.0, ink) if ink != 0 else (UiKit.break_sentence(body, fs, w) if apart and Loc.lang != "ko" else MapPieces.fold(body, fs, w))
+	var l: Label = UiKit.para(said, fs, col, w, ink)
 	l.add_theme_constant_override("line_spacing", 3)
 	return l
 
@@ -574,7 +601,7 @@ func _add_enemies(into: VBoxContainer, route_id: String, fs: int, w: float) -> v
 
 # VEIL 과 라이벌의 말은 화면에 적힌 글이 아니라 요원의 바이저에 뜬 말이다. 저마다 제 창을 가진다.
 # 추천하는 길에서는 추천하는 까닭을, 다른 길에서는 그 방을 두고 하는 말을 VEIL 이 직접 한다. 그 길을 고르면 신뢰가 어떻게 되는지는 금을 긋고 그 밑에 적는다.
-func _add_veil(route: Dictionary, fs: int, w: float, shy: int) -> void:
+func _add_veil(route: Dictionary, fs: int, loud: int, w: float, shy: int) -> void:
 	var tight: bool = _tight()
 	var tone: Color = GameState.veil_tone_color()
 	var picked: bool = route.get("id", "") == recommended_id and recommended_reason != ""
@@ -584,7 +611,7 @@ func _add_veil(route: Dictionary, fs: int, w: float, shy: int) -> void:
 	var room: float = w - pad.x * 2.0
 	var r: HBoxContainer = UiKit.row(UiKit.S3)
 	into.add_child(r)
-	var f: float = float(([80.0, 56.0, 0.0] if not tight else [54.0, 38.0, 0.0])[shy])
+	var f: float = float(([80.0 if loud == UiKit.BODY else 64.0, 56.0, 0.0] if not tight else [54.0, 38.0, 0.0])[shy])      # 글씨가 크면 얼굴이 자리를 내준다
 	if f > 0.0:
 		r.add_child(UiKit.face("veil", f))
 		room -= f + float(UiKit.S3)
@@ -594,7 +621,7 @@ func _add_veil(route: Dictionary, fs: int, w: float, shy: int) -> void:
 	var head: HBoxContainer = UiKit.row(UiKit.S2)
 	head.custom_minimum_size.x = room
 	said.add_child(head)
-	head.add_child(UiKit.label("VEIL", fs, tone, 1))
+	head.add_child(UiKit.label("VEIL", loud, tone, UiKit.SAY))
 	if not GameState.held.is_empty():
 		var push: Control = UiKit.gap(0.0)
 		push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -603,7 +630,7 @@ func _add_veil(route: Dictionary, fs: int, w: float, shy: int) -> void:
 		head.add_child(UiMark.devices(13.0, UiKit.VEIL))
 	# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm 밴드는 _warm 변형(없으면 기본).
 	var line: String = recommended_reason if picked else VeilDialogue.banded(str(route.get("veil_comment", "")), str(route.get("veil_comment_warm", "")))
-	said.add_child(_say(UiKit.plain(line), fs, tone.lerp(UiKit.TEXT, 0.25), room))
+	said.add_child(_say(UiKit.plain(line), loud, tone.lerp(UiKit.TEXT, 0.25), room, false, UiKit.SAY))
 	# 막 끝에서 맡기거나 끊은 바로 다음의 지도에서만, 그것이 어디에 쓰이는지 적는다.
 	if not GameState.held.is_empty() and GameState.current_stage in ([2] if GameState.story_mode else [GameState.act_start_stage(1), GameState.act_start_stage(2)]):
 		var seam := ColorRect.new()
@@ -631,7 +658,7 @@ func _add_rival(fs: int, w: float, shy: int) -> void:
 		q.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(q)
 		g = ask
-	var say: Label = _say(UiKit.plain(rival_rec_line), fs, UiKit.RIVAL, w - pad.x * 2.0 - g - float(UiKit.S3))
+	var say: Label = _say(UiKit.plain(rival_rec_line), fs, UiKit.RIVAL, w - pad.x * 2.0 - g - float(UiKit.S3), false, UiKit.OLD)
 	say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(say)
 	_pane(UiKit.RIVAL, pad, true).add_child(row)

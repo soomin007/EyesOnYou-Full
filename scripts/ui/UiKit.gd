@@ -53,6 +53,13 @@ enum { NORMAL, STRONG, RISKY, QUIET }   # 보통, 강조, 위험, 바탕 없이 
 
 const FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
 
+# 말하는 글씨. 굵기 자리에 넣는다: UiKit.label(말, UiKit.SAID, 색, UiKit.SAY)
+# VEIL 의 얼굴은 털실로 짠 두건이라 말도 점을 하나씩 찍은 글씨로 나온다. 옛 VEIL 과 시설의 안내판은 더 낡은 기계의 점 글씨다.
+# 글씨가 목소리 노릇을 한다. 메뉴와 숫자, 글쇠 안내, 도움말에는 쓰지 않는다(docs/design/ui_text.md).
+const SAY: int = 10
+const OLD: int = 11
+const SAID: int = 24       # 점 하나가 화면의 두 점이 되어 또렷하다. 좁은 화면에서만 BODY 로 낮춘다
+
 static var _fonts: Dictionary = {}
 
 # 누르는 것의 높이. 폰(높이 390)에서 48px 이 되는 크기다. 터치 기기는 메뉴가 1.4배로, 방에서 뜨는 창이 1.1배로 커지므로
@@ -70,6 +77,8 @@ static func read_size(tight: bool) -> int:
 
 # 굵기. 0 보통, 1 조금 굵게(제목, 버튼), 2 굵게(큰 제목). 글꼴이 한 벌뿐이라 획을 살짝 불린다.
 static func font(weight: int = 0) -> Font:
+	if weight >= SAY:
+		return Loc.voice(weight == OLD)
 	if not _fonts.has(weight):
 		var base: Font = load(FONT) as Font
 		if weight <= 0:
@@ -83,6 +92,8 @@ static func font(weight: int = 0) -> Font:
 
 # 줄어드는 시간과 점수처럼 자리가 흔들리면 안 되는 숫자. 글자 폭이 모두 같다.
 static func digits(weight: int = 0) -> Font:
+	if weight >= SAY:
+		return Loc.clock()
 	var key: int = 100 + weight
 	if not _fonts.has(key):
 		var f := FontVariation.new()
@@ -153,9 +164,9 @@ static func break_paren(raw: String, size: int, width: float) -> String:
 	return body.substr(0, cut) + "\n" + body.substr(cut + 1)
 
 # 폭을 넘치는 줄은 문장이 끝나는 곳에서 나눈다. 끝 낱말 하나만 다음 줄로 떨어지지 않는다.
-static func break_sentence(raw: String, size: int, width: float) -> String:
+static func break_sentence(raw: String, size: int, width: float, weight: int = 0) -> String:
 	var body: String = Loc.t(raw)
-	var f: Font = font(0)
+	var f: Font = font(weight)
 	var out: PackedStringArray = PackedStringArray()
 	for line in body.split("\n"):
 		if f.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= width:
@@ -164,8 +175,13 @@ static func break_sentence(raw: String, size: int, width: float) -> String:
 		out.append(line.replace(". ", ".\n").replace("? ", "?\n").replace("! ", "!\n"))
 	return "\n".join(out)
 
-static func text_width(raw: String, size: int, weight: int = 0) -> float:
+# 네오둥근모에는 프랑스어의 œ 가 없다. 굵은 이웃 글꼴에서 한 글자만 빌려 오면 대문자처럼 튀므로, 옛 기계가 그러듯 oe 로 풀어 적는다.
+static func _spoken(raw: String, weight: int) -> String:
 	var body: String = Loc.t(raw)
+	return body if weight != OLD else body.replace("œ", "oe").replace("Œ", "OE")
+
+static func text_width(raw: String, size: int, weight: int = 0) -> float:
+	var body: String = _spoken(raw, weight)
 	var f: Font = font(weight)
 	var w: float = 0.0
 	for line in body.split("\n"):
@@ -174,9 +190,41 @@ static func text_width(raw: String, size: int, weight: int = 0) -> float:
 
 # 폭을 넘치는 글을 되도록 적은 줄로 접는다. 나누는 자리는 TextUtil 이 고른다. 폭에 들어가는 글은 그대로 돌려준다.
 # 일본어와 중국어는 띄어 쓰지 않으므로, 번역 파일에 넣어 둔 폭 없는 빈칸(U+200B)에서 접는다.
-static func fold(raw: String, size: int, room: float, most: int = 0) -> String:
-	var body: String = Loc.t(raw)
-	return body if text_width(body, size) <= room else TextUtil.fold(body, font(0), size, room, most)
+static func fold(raw: String, size: int, room: float, most: int = 0, weight: int = 0) -> String:
+	var body: String = _spoken(raw, weight)
+	return body if text_width(body, size, weight) <= room else TextUtil.fold(body, font(weight), size, room, most)
+
+# 한 줄에 다 들어가지 않으면 먼저 문장마다 줄을 바꾸고, 그래도 넘치는 문장만 접는다. 이어지는 짧은 문장은 한 줄에 둔다.
+# 폭이 좁은 창에 쓴다. 거기서 fold 를 쓰면 줄 수를 아끼느라 문장 한가운데에서 나뉜다. 글자 수는 바뀌지 않는다.
+static func by_sentence(raw: String, size: int, room: float, weight: int = 0) -> String:
+	var f: Font = font(weight)
+	var out: PackedStringArray = PackedStringArray()
+	for given in _spoken(raw, weight).split("\n"):
+		var row: String = ""
+		for one in _sentences(given):
+			if row != "" and f.get_string_size(row + str(one), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+				out.append(row)
+				row = ""
+			row += str(one)
+		out.append(row)
+	for k in out.size():
+		if k < out.size() - 1 and (out[k].ends_with(" ") or out[k].ends_with("\u200b")):
+			out[k] = out[k].left(-1)      # 문장 사이의 빈칸이 줄바꿈으로 바뀐다
+		if f.get_string_size(out[k], HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+			out[k] = TextUtil.fold(out[k], f, size, room)
+	return "\n".join(out)
+
+# 문장으로 나눈다. 뒤에 붙은 빈칸은 그 문장에 남긴다.
+static func _sentences(line: String) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var from: int = 0
+	for k in range(1, line.length()):
+		if TextUtil.STOPS.contains(line[k - 1]) and (line[k] == " " or line[k] == "\u200b"):
+			out.append(line.substr(from, k + 1 - from))
+			from = k + 1
+	if from < line.length():
+		out.append(line.substr(from))
+	return out
 
 # 한 줄 글. 글 속의 화살표와 별 글자는 도형으로 바꿔 끼운다.
 const SIGNS: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down", "★": "star"}

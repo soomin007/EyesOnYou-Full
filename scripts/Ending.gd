@@ -70,11 +70,11 @@ func _ready() -> void:
 	# ??? 방 방문(hidden_visit_count > 0) 또는 ARCTURUS 아카이브 읽음(visited_arcturus) 시
 	# 라이브 lore 라인을 보여주고, 미방문 시엔 짧고 호기심 hint 라인.
 	var explored_lore: bool = GameState.hidden_visit_count > 0 or GameState.visited_arcturus
-	lines = EndingResolver.get_ending_lines(ending_id, explored_lore)
+	_take(EndingResolver.get_ending_lines(ending_id, explored_lore))
 	if lines.is_empty():
 		push_warning("[Ending] lines is EMPTY for ending_id='%s' · fallback line 표시" % ending_id)
 		# 안전판, 빈 결말이면 최소한 마무리 한 줄 보여주기.
-		lines = [{"speaker": "VEIL", "text": "임무 종료. 수고했어요, 요원.", "delay": 3.0}]
+		_take([{"speaker": "VEIL", "text": "임무 종료. 수고했어요, 요원.", "delay": 3.0}])
 	add_child(EndingArt.new(ending_id))
 	# 진실 엔딩, 정적과 노이즈 분위기(구 결말 D 연출 재사용). "다 알고도" 톤에 맞음.
 	if ending_id == EndingResolver.ENDING_TRUTH:
@@ -85,6 +85,14 @@ func _ready() -> void:
 	# 엔딩별 BGM, 9엔딩을 ending_a~d 4트랙으로 매핑(BgmPlayer는 4트랙뿐).
 	BgmPlayer.play("ending_" + EndingResolver.get_ending_bgm_letter(ending_id))
 	_start_line()
+
+# 말은 받을 때 바로 옮겨 적는다. 드러낼 글자의 수를 이 글의 길이로 세므로, 원문을 들고 있으면 번역이 더 긴 말에서 문장이 중간에 끊긴다.
+func _take(raw: Array) -> void:
+	lines = []
+	for r in raw:
+		var one: Dictionary = (r as Dictionary).duplicate()
+		one["text"] = Loc.t(str(one.get("text", "")))
+		lines.append(one)
 
 func _hold_hint_text() -> String:
 	if EndingBook.back:
@@ -135,11 +143,12 @@ func _layout() -> void:
 	_page.add_child(talk)
 	var who: HBoxContainer = UiKit.row(UiKit.S3)
 	who.add_child(UiKit.face("veil", 64.0 if not tight else 48.0))
-	who.add_child(UiKit.label("VEIL", UiKit.read_size(tight), UiKit.VEIL, 1))
+	who.add_child(UiKit.label("VEIL", UiKit.SAID if not tight else UiKit.BODY, UiKit.VEIL, UiKit.SAY))
 	talk.add_child(who)
 	_speaker = who
 	text_label = UiKit.label("", UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT)
 	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	text_label.add_theme_constant_override("line_spacing", 4)
 	talk.add_child(text_label)
 
 	choice_box = UiKit.row(UiKit.S4)
@@ -260,9 +269,13 @@ func _put_line(line: Dictionary, shown: int) -> void:
 	var full: String = str(line.get("text", ""))
 	var veil: bool = str(line.get("speaker", "")) == "VEIL"
 	_speaker.visible = veil and full != ""
-	text_label.text = full
+	var ink: int = UiKit.SAY if veil else 0
+	var fs: int = text_label.get_theme_font_size("font_size")
+	var room: float = _page.size.x - (128.0 if fs >= UiKit.HEAD else 60.0) - (_speaker.get_combined_minimum_size().x + float(UiKit.S3) if veil else 0.0)
+	text_label.text = UiKit.by_sentence(full, fs, room - 2.0, ink)      # 말이 긴 언어에서는 두 줄이 된다
 	text_label.visible_characters = clampi(shown, 0, full.length())
 	# VEIL 은 시안이 도는 밝은 글자, 지문은 한 톤 낮은 글자로 적는다.
+	text_label.add_theme_font_override("font", UiKit.font(ink))
 	text_label.add_theme_color_override("font_color", UiKit.TEXT.lerp(UiKit.VEIL, 0.30) if veil else UiKit.TEXT.lerp(UiKit.SOFT, 0.45))
 
 func _start_line() -> void:
@@ -368,7 +381,7 @@ func _pick_choice(asked: bool) -> void:
 	for c in choice_box.get_children():
 		c.queue_free()
 	var explored_lore: bool = GameState.hidden_visit_count > 0 or GameState.visited_arcturus
-	lines = EndingResolver.get_ending_c_followup(asked, explored_lore)
+	_take(EndingResolver.get_ending_c_followup(asked, explored_lore))
 	line_idx = 0
 	# typing 상태 변수 다시 정렬, _start_line이 처리하지만 명시.
 	revealed = 0

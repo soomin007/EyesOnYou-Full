@@ -58,7 +58,7 @@ const CREDITS_LINES: Array[String] = [
 	"",
 	"",
 	"[HEADER]Font",
-	"Pretendard, D2Coding, NeoDunggeunmo",
+	"Pretendard, Mona12, NeoDunggeunmo, D2Coding",
 	"Droid Sans Japanese, Droid Sans Fallback",
 	"",
 	"",

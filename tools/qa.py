@@ -133,6 +133,7 @@ def main() -> int:
                 fs.append(ex.submit(py_job, "name_lint", ["tools/name_lint.py"]))
                 fs.append(ex.submit(py_job, "load_order", ["tools/load_order.py", "--check"]))
                 fs.append(ex.submit(py_job, "i18n_lint", ["tools/i18n.py", "lint"]))
+                fs.append(ex.submit(py_job, "say_font", ["tools/say_font.py", "--check"]))        # 대사 글꼴에 빠진 글자가 없는가
                 fs.append(ex.submit(py_job, "rooms", ["tools/bake/roomfile.py", "check"]))
                 fs.append(ex.submit(py_job, "stance", ["tools/bake/stance.py", "--check"]))      # 구운 방의 그림과 발이 놓이는 자리가 맞는가
                 fs.append(ex.submit(py_job, "web_files", ["tools/web_files.py", "--check"]))

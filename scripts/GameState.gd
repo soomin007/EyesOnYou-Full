@@ -69,8 +69,10 @@ func _restore_act_checkpoint() -> void:
 	for f in ACT_CHECKPOINT_FIELDS:
 		if act_checkpoint.has(f):
 			set(f, act_checkpoint[f])
-# 플레이 피드백 설문(구글 폼). 타이틀·크레딧 끝 메뉴의 "피드백 보내기"가 연다.
-const FEEDBACK_URL: String = "https://forms.gle/byS8EABJitB9r6z88"
+# 플레이 피드백 설문(구글 폼). 첫 화면과 크레딧 끝의 "피드백 보내기"가 연다. 두 폼의 문항은 같다(docs/release/feedback_form.md).
+# 한국어로 하는 사람에게는 한국어 폼을, 나머지 말로 하는 사람에게는 영문 폼을 연다.
+const FEEDBACK_KO: String = "https://docs.google.com/forms/d/e/1FAIpQLSdoK0e8HgYJhIK7mGwBpJTK-GkhjrBy_qTARBJq4VSWwh-xpg/viewform"
+const FEEDBACK_EN: String = "https://docs.google.com/forms/d/e/1FAIpQLSdRMlXfWgZDWDG8lc7P8mfN9CuPkj-uViQYwGGGiDLlnRIjpw/viewform"
 # 모든 플레이어가 기본 보유하는 베이스라인 스킬 (트리 외)
 # 자료형: Dictionary[String, int] · line_id → 보유 티어 (베이스라인은 항상 1).
 const STARTING_SKILLS: Dictionary = {"dash": 1, "double_jump": 1}
@@ -1298,7 +1300,7 @@ func read_news() -> void:
 		save_settings()
 
 func open_feedback() -> void:
-	open_page(FEEDBACK_URL)
+	open_page(FEEDBACK_KO if Loc.lang == "ko" else FEEDBACK_EN)
 
 # 바깥 페이지를 브라우저(데스크톱)나 새 탭(웹)으로 연다. 웹의 window.open 은 사람이 누른 그 순간에만 열리므로 단추의 pressed 에서 부른다.
 # 시험으로 돌리는 게임에서는 열지 않는다. 단추를 마구 누르는 검사가 사용자의 크롬에 탭을 끝없이 연 적이 있다(2026-12-23).

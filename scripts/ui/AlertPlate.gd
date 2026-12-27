@@ -8,18 +8,20 @@ extends PanelContainer
 var _row: HBoxContainer = null
 var _pane: VisorPane = null
 var _used: float = 40.0           # 글 말고 판이 차지하는 폭
+var _ink: int = UiKit.OLD         # 시설의 안내는 낡은 기계의 글씨로, VEIL 의 말은 VEIL 의 글씨로 적는다
 
 static func of(body: String, line: Color, who: String = "", tone: Color = UiKit.TEXT) -> AlertPlate:
 	var p := AlertPlate.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p.modulate.a = 0.0
+	p._ink = UiKit.SAY if who == "VEIL" else UiKit.OLD
 	var r: HBoxContainer = UiKit.row(16)
 	p._row = r
 	r.set_meta("say", body)
 	var name_l: Label = null
 	if who != "":
-		name_l = UiKit.label(who, UiKit.HEAD, tone, 1)
+		name_l = UiKit.label(who, UiKit.SAID, tone, p._ink)
 		name_l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	if not UiKit.steel():
 		var box: StyleBoxFlat = UiKit.shade(20.0, 10.0, 0.90)
@@ -39,7 +41,7 @@ static func of(body: String, line: Color, who: String = "", tone: Color = UiKit.
 		out.content_margin_bottom = 8.0
 		p.add_theme_stylebox_override("panel", out)
 		p.add_child(p._pane)
-		r.add_child(VisorPane.named(name_l, tone, UiKit.HEAD))
+		r.add_child(VisorPane.named(name_l, tone, UiKit.SAID))
 	else:
 		p.add_theme_stylebox_override("panel", UiKit.console(18.0 if line != UiKit.EDGE else 24.0, 10.0, false))
 		p.add_child(r)
@@ -59,10 +61,10 @@ func run(hold: float, fade_in: float = 0.22) -> void:
 		if not c is UiMark:
 			used += (c as Control).get_combined_minimum_size().x + 16.0
 	# 좌우의 체력 판과 방 이름 판 사이
-	var room: float = minf(880.0, get_viewport_rect().size.x * 0.50) - used
-	var folded: String = UiKit.fold(body, UiKit.HEAD, room)
-	var say: Label = UiKit.para(folded, UiKit.HEAD, UiKit.TEXT)
-	say.custom_minimum_size.x = minf(room, UiKit.text_width(folded, UiKit.HEAD) + 2.0)
+	var room: float = minf(880.0, get_viewport_rect().size.x * 0.60) - used
+	var folded: String = UiKit.fold(body, UiKit.SAID, room, 0, _ink)
+	var say: Label = UiKit.para(folded, UiKit.SAID, UiKit.TEXT, 0.0, _ink)
+	say.custom_minimum_size.x = minf(room, UiKit.text_width(folded, UiKit.SAID, _ink) + 2.0)
 	r.add_child(say)
 	if r.get_child(0) is UiMark:
 		r.add_child(UiMark.of("lamp", 14.0, (r.get_child(0) as UiMark).col))

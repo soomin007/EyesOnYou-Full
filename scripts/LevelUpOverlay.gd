@@ -100,9 +100,16 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 		# 신뢰도는 글자 색(veil_tone_color)으로 표현한다. 실력 lead-in을 위협 문장 앞에 붙이면
 		# "필요하면, 저격수가 노려요"처럼 어색해 폐지했다(플레이테스트 피드백).
 		var say: HBoxContainer = UiKit.row(UiKit.S3)
-		say.add_child(UiKit.face("veil", 64.0 if not tight else 44.0))
-		say.add_child(UiKit.label("VEIL", UiKit.read_size(tight), tone, 1))
-		say.add_child(UiKit.label(UiKit.plain(advice_line), UiKit.HEAD if not tight else UiKit.BODY, tone.lerp(UiKit.TEXT, 0.35)))
+		var face: float = 64.0 if not tight else 44.0
+		say.add_child(UiKit.face("veil", face))
+		var fs: int = UiKit.SAID if not tight else UiKit.BODY
+		say.add_child(UiKit.label("VEIL", fs, tone, UiKit.SAY))
+		# 말이 긴 언어에서는 두 줄로 접힌다. 얼굴의 높이가 두 줄과 비슷해서 판의 크기는 그대로다.
+		var room: float = view.x - pad * 2.0 - 30.0 - face - float(UiKit.S3) * 2.0 - UiKit.text_width("VEIL", fs, UiKit.SAY)
+		var line: String = UiKit.by_sentence(UiKit.plain(advice_line), fs, room, UiKit.SAY)
+		var words: Label = UiKit.label(TextUtil.keep_all(line), fs, tone.lerp(UiKit.TEXT, 0.35), UiKit.SAY)
+		words.add_theme_constant_override("line_spacing", 4)
+		say.add_child(words)
 		if UiKit.steel():
 			# VEIL 의 말은 조작반에 적힌 글이 아니라 요원의 바이저에 뜬 말이다.
 			var pane: VisorPane = VisorPane.small(tone, 14.0, 2.0)
