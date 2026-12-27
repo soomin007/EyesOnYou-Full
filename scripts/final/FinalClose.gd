@@ -212,7 +212,7 @@ func _on_cut() -> void:
 		return
 	stage.say("asked", "제가 끊겨 있는 동안 저쪽이 무슨 말을 했습니까?", 3.2)
 	stage.over()
-	if not await stage.rest(4.8):
+	if not await stage.rest(4.8) or stage.host.goal_reached:      # 그새 방을 나갔으면 하지 않는다. 정산 화면 밑에 뜬다
 		return
 	stage.say("never_mind", "...말씀 안 하셔도 됩니다.", 2.4)
 
