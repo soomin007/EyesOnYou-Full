@@ -88,7 +88,7 @@ ROOMS: dict[str, dict] = {
             "lure": """wait 0.2; chase 0 5; chase 1 6; go 880; face r; wait 0.3; until man 1; tap attack; wait 0.2; expect dead 3 0; go 285; face r; until mood 4 LOST 16; until away 4 9; chase 4 9;
                 chase 6 5; until toward 7 6; until away 7 6; chase 7 5; go 1548; face r; wait 0.2; hold attack; until dead 8 4; free attack; go 2100; wait 1""",
             # 발판으로 넘어간다. 빛을 공중에서 대시로 가르고, 발판마다 등을 돌린 경비 뒤에 내려선다
-            "roof": """with dash,double_jump; chase 0 5; chase 1 5; go 790; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.16; dash; until floor 2; free jump; free move_right; chase 2 3;
+            "roof": """with dash,double_jump; chase 0 5; until away 1 4; chase 1 5; go 790; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.16; dash; until floor 2; free jump; free move_right; chase 2 3;
                 go 1140; until toward 5 6; until away 5 6; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.22; dash; until floor 2; free jump; free move_right; chase 5 3;
                 go 1655; hold move_right; hold jump; wait 0.3; free jump; wait 0.03; hold jump; dash; until floor 2; free jump; free move_right; chase 9 3; go 2100; wait 1""",
             # 멈추지 않고 달린다. 두 빛을 모두 대시로 뚫고 나가 그 뒤의 경비를 쏜다
@@ -156,7 +156,7 @@ ROOMS: dict[str, dict] = {
             "방패에 튕긴 소리가 뒤의 자폭병을 부른다": "wait 0.3; put 2080 600; face r; until man 2; tap attack; until dead 7 4; expect dead 6 0; expect shots 1 0",
             "터지는 소리가 다음 자폭병을 부른다": "wait 3; put 3346 600; face r; until lamp 2; tap attack; go 3200; until dead 13 3; expect dead 10 0; expect dead 11 0; expect dead 12 0; expect not dead 14 0; until dead 14 5; expect dead 14 0; expect hearts 3 0",
             "접속함을 끊으면 셋의 머리 위에서 등이 번쩍이고 꺼져 둘이 눈을 가린다. 총소리만 냈을 뿐 불은 켜지지 않았다": "wait 3; put 3150 600; face r; until plug 2; tap attack; wait 0.45; tap attack; wait 0.45; tap attack; until taken 5; wait 0.1; expect reels 11 0; expect reels 12 0; expect not alarm 0",
-            "앞을 못 보는 자폭병은 코앞에 선 요원도 모른다": "wait 1; put 975 600; face l; wait 1; expect mood 2 UNAWARE 0; until close 2 74 4; tap attack; wait 0.4; expect dead 2 0; expect mood 1 UNAWARE 0; expect hearts 3 0",
+            "앞을 못 보는 자폭병은 코앞에 선 요원도 모른다": "wait 1; seat 1 690 600; put 975 600; face l; wait 1; expect mood 2 UNAWARE 0; until close 2 74 4; tap attack; wait 0.4; expect dead 2 0; expect mood 1 UNAWARE 0; expect hearts 3 0",
         },
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
