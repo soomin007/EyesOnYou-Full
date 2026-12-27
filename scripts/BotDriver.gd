@@ -190,7 +190,7 @@ func _physics_process(delta: float) -> void:
 	# 스왑되어 교착 타이머가 리셋 → 포기가 안 온다. 기존 목적지가 유효하면 유지.
 	if _nav_id != 0 and (arena or hunt):
 		var heldn: Node2D = instance_from_id(_nav_id) as Node2D
-		if heldn != null and heldn != _perch and is_instance_valid(heldn) and not (heldn.get("dead") == true) \
+		if heldn != null and heldn != _perch and is_instance_valid(heldn) and not _gone(heldn) \
 				and not (heldn.get("harmless") == true) \
 				and not (_ignore.has(_nav_id) and _clock < float(_ignore[_nav_id])):
 			var reln: Vector2 = heldn.global_position - _player.global_position
@@ -202,7 +202,7 @@ func _physics_process(delta: float) -> void:
 	# 닫힌 전멸 관문 앞에서는 남은 경비를 먼저 찾아간다. 발판 위의 저격수를 두고는 문이 열리지 않는다.
 	if nav == null and _gate_wants_kills():
 		for g in (_stage.get("mid_gate") as Object).get("_mid_gate_guards"):
-			if not is_instance_valid(g) or (g as Node2D).get("dead") == true \
+			if not is_instance_valid(g) or _gone(g) \
 					or (_ignore.has(g.get_instance_id()) and _clock < float(_ignore[g.get_instance_id()])):
 				continue
 			var gx: float = absf((g as Node2D).global_position.x - _player.global_position.x)
@@ -214,7 +214,7 @@ func _physics_process(delta: float) -> void:
 			if not is_instance_valid(e0) or not (e0 is Node2D):
 				continue
 			# 보스와 14-1 목표물에는 harmless 가 없어 get 이 null 을 준다 · bool(null)은 오류라 == true 로 본다.
-			if (e0 as Node2D).get("dead") == true or (e0 as Node2D).get("harmless") == true:
+			if _gone(e0) or (e0 as Node2D).get("harmless") == true:
 				continue
 			if _ignore.has(e0.get_instance_id()) and _clock < float(_ignore[e0.get_instance_id()]):
 				continue
@@ -258,7 +258,7 @@ func _physics_process(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or not (e is Node2D):
 			continue
-		if ((e as Node2D).get("dead") == true) or ((e as Node2D).get("harmless") == true):
+		if _gone(e) or ((e as Node2D).get("harmless") == true):
 			continue
 		if _ignore.has(e.get_instance_id()) and _clock < float(_ignore[e.get_instance_id()]):
 			continue
@@ -306,7 +306,7 @@ func _physics_process(delta: float) -> void:
 	if _cross_t >= 0.0:
 		_cross_t += delta
 		var ct: Node2D = instance_from_id(_cross_id) as Node2D
-		if ct == null or not is_instance_valid(ct) or (ct.get("dead") == true) or _cross_t > 1.6:
+		if ct == null or not is_instance_valid(ct) or _gone(ct) or _cross_t > 1.6:
 			_cross_t = -1.0
 		else:
 			var cdx: float = ct.global_position.x - _player.global_position.x
@@ -333,7 +333,7 @@ func _physics_process(delta: float) -> void:
 	# 계속 리셋 → 포기가 영원히 안 오는 무한 교착(2026-08-19 실측). 죽거나 포기할 때까지 유지.
 	if _aa_id != 0 and (arena or hunt) and target == null and _cross_t < 0.0 and lever_pos == Vector2.INF:
 		var held: Node2D = instance_from_id(_aa_id) as Node2D
-		if held != null and is_instance_valid(held) and not (held.get("dead") == true) \
+		if held != null and is_instance_valid(held) and not _gone(held) \
 				and not (_ignore.has(_aa_id) and _clock < float(_ignore[_aa_id])):
 			var relh: Vector2 = held.global_position - _player.global_position
 			if relh.y < -60.0 and absf(relh.x) < 460.0:
@@ -343,7 +343,7 @@ func _physics_process(delta: float) -> void:
 		for e3 in get_tree().get_nodes_in_group("enemy"):
 			if not is_instance_valid(e3) or not (e3 is Node2D):
 				continue
-			if ((e3 as Node2D).get("dead") == true) or ((e3 as Node2D).get("harmless") == true):
+			if _gone(e3) or ((e3 as Node2D).get("harmless") == true):
 				continue
 			var et3: Variant = (e3 as Node2D).get("enemy_type")
 			if et3 == null or int(et3) != 2:
@@ -472,7 +472,7 @@ func _physics_process(delta: float) -> void:
 	var blind_fire: bool = false
 	if (arena or hunt) and target == null and _clock >= _blind_cd and not at_lever:
 		for e2 in get_tree().get_nodes_in_group("enemy"):
-			if is_instance_valid(e2) and e2 is Node2D and not ((e2 as Node2D).get("dead") == true) \
+			if is_instance_valid(e2) and e2 is Node2D and not _gone(e2) \
 					and not ((e2 as Node2D).get("harmless") == true) \
 					and absf((e2 as Node2D).global_position.x - _player.global_position.x) < 620.0:
 				blind_fire = true
@@ -801,7 +801,7 @@ func _crowd(at: Vector2, from_x: float) -> float:
 	var sum: float = 0.0
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var body := e as Node2D
-		if body == null or body.get("dead") == true or body.get("harmless") == true:
+		if body == null or _gone(body) or body.get("harmless") == true:
 			continue
 		var off: Vector2 = body.global_position - at
 		if absf(off.y) > 70.0:
@@ -817,6 +817,10 @@ func _can_step(a: Rect2, b: Rect2) -> bool:
 	var rise: float = a.position.y - b.position.y
 	return rise > 24.0 and rise <= STEP_RISE and maxf(b.position.x - a.end.x, a.position.x - b.end.x) <= STEP_GAP
 
+# 이미 끝난 적인가. 쓰러졌거나, 총에 맞아 심지가 타는 자폭병이다.
+func _gone(n: Node) -> bool:
+	return n.get("dead") == true or n.get("lit") == true
+
 # 유탄이 떨어질 자리에 서 있으면 가까운 쪽으로 걸어 나간다. 표시를 보고 움직이기까지 사람만큼 걸린다. 비킬 일이 없으면 0.
 func _step_off_mark() -> float:
 	for node in get_tree().get_nodes_in_group("enemy_grenade"):
@@ -826,6 +830,14 @@ func _step_off_mark() -> float:
 		var off: Vector2 = _player.global_position - shell.to
 		if absf(off.x) < EnemyGrenade.RADIUS + 16.0 and absf(off.y) < EnemyGrenade.RADIUS:
 			return 1.0 if off.x >= 0.0 else -1.0
+	# 심지가 타는 자폭병에게서도 물러선다. 달리던 쪽으로 더 오므로 뒤로 걷는다.
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var fuse := (node as Enemy).behavior as BomberBehavior if node is Enemy else null
+		if fuse == null or not fuse.is_telegraphing() or fuse.span - fuse.state_timer < reaction_s:
+			continue
+		var gap: Vector2 = _player.global_position - fuse.e.global_position
+		if gap.length() < fuse.reach() + 20.0:
+			return 1.0 if gap.x >= 0.0 else -1.0
 	return 0.0
 
 # 수색 빔이나 열차가 오면 그보다 먼저 닿을 수 있는 가장 가까운 대피 칸의 쪽. 0이면 이미 칸 안이고, NAN이면 비킬 일이 없거나 늦었다.

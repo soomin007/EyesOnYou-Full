@@ -1,7 +1,7 @@
 class_name SettingsStore
 extends RefCounted
 
-# 환경 설정과 도감, 완주 기록을 user://settings.cfg 에 읽고 쓴다. 값은 모두 GameState 에 있고 여기에는 파일의 모양만 있다.
+# 환경 설정과 본 적의 목록, 완주 기록을 user://settings.cfg 에 읽고 쓴다. 값은 모두 GameState 에 있고 여기에는 파일의 모양만 있다.
 # 바깥에서는 GameState.load_settings() 와 GameState.save_settings() 로 부른다.
 # 새 설정을 넣는 순서: GameState 에 변수를 두고, load_settings 와 save_settings 에 같은 키로 한 줄씩 넣는다.
 # rival 절은 RivalMemory 가 맡는다.
@@ -53,9 +53,8 @@ static func load_settings() -> void:
 			GameState.endings_seen.append(str(ev))
 	GameState.playthrough_count = int(cf.get_value("flags", "playthrough_count", 0))
 	GameState.news_read = str(cf.get_value("flags", "news_read", ""))
-	GameState.shiny_kills = int(cf.get_value("flags", "shiny_kills", 0))
 	GameState.alt_skin_unlocked = bool(cf.get_value("flags", "alt_skin_unlocked", false))
-	GameState.alt_skin_enabled = bool(cf.get_value("flags", "alt_skin_enabled", true))
+	GameState.alt_skin_enabled = bool(cf.get_value("flags", "alt_skin_on", false))      # 황금색 적으로 저절로 켜졌던 옛 기록(alt_skin_enabled)은 잇지 않는다
 	GameState.found_server_log = bool(cf.get_value("flags", "found_server_log", false))
 	GameState.observer_stinger_seen = bool(cf.get_value("flags", "observer_stinger_seen", false))
 	RivalMemory.load_from(cf)
@@ -140,9 +139,8 @@ static func save_settings() -> void:
 	cf.set_value("flags", "endings_seen", GameState.endings_seen)
 	cf.set_value("flags", "playthrough_count", GameState.playthrough_count)
 	cf.set_value("flags", "news_read", GameState.news_read)
-	cf.set_value("flags", "shiny_kills", GameState.shiny_kills)
 	cf.set_value("flags", "alt_skin_unlocked", GameState.alt_skin_unlocked)
-	cf.set_value("flags", "alt_skin_enabled", GameState.alt_skin_enabled)
+	cf.set_value("flags", "alt_skin_on", GameState.alt_skin_enabled)
 	cf.set_value("flags", "found_server_log", GameState.found_server_log)
 	cf.set_value("flags", "observer_stinger_seen", GameState.observer_stinger_seen)
 	RivalMemory.save_to(cf)

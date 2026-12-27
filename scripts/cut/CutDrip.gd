@@ -123,13 +123,13 @@ func _soak(v: CondensateDrip, foes: Array[Enemy]) -> void:
 		hit.append(e.get_instance_id())
 		if not v.pouring():
 			CutStage.strike(e, 1, 0, false)
-			if not e.dead and not e.behavior.flies:
+			if not e.spent() and not e.behavior.flies:
 				e.dazzle(0.6, e.global_position.x + float(e.dir))
 			continue
 		Fx.splash(stage.host, e.global_position + Vector2(0.0, -40.0), 1.2, CondensateDrip.POURED)
 		var tough: bool = e.elite or e.behavior.id == "shield" or e.behavior.flies
 		CutStage.wound(e, HURT if tough else maxi(e.hp, HURT), e.dir if e.elite else 0, float(_reach.get(v, WIDE)) >= WAVE)
-		if not e.dead and not e.behavior.flies:
+		if not e.spent() and not e.behavior.flies:
 			e.dazzle(SHOOK, e.global_position.x + float(e.dir))
 
 # ─── VEIL ───

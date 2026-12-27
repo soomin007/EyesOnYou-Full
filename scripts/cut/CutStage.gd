@@ -209,12 +209,12 @@ func pass_on(from: Vector2, to: Vector2) -> void:
 
 # 장치가 적 하나를 친다. 옛 VEIL 이 움직인 장치에 쓰러진 적은 요원의 몫이 아니다.
 static func strike(e: Enemy, n: int, dir: int, ours: bool) -> void:
-	if e.dead:
+	if e.spent():
 		return
 	if not ours:
 		e.env_killed = true
 	e.take_damage(n, dir)
-	if not ours and not e.dead:
+	if not ours and not e.spent():
 		e.env_killed = false
 
 # VEIL 이 이어받은 장치가 적 하나를 친다. 이어받는 순간의 한 방(kills)은 쓰러뜨리고, 그다음부터는 총알 하나면 끝날 만큼만 다치게 한다.
@@ -230,6 +230,6 @@ func foes() -> Array[Enemy]:
 	var out: Array[Enemy] = []
 	for n in host.get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
-		if e != null and not e.dead:
+		if e != null and not e.spent():
 			out.append(e)
 	return out

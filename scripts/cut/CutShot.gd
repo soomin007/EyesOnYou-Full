@@ -58,9 +58,9 @@ func _on_body(body: Node) -> void:
 		var e := body as Enemy
 		var kills: bool = is_instance_valid(gun) and gun.owed
 		CutStage.wound(e, 2, 1 if velocity.x > 0.0 else -1, kills)
-		if e.dead and kills:
+		if e.spent() and kills:
 			gun.owed = gun.spree
-		elif not e.dead and not e.behavior.flies and e.hp <= 1:
+		elif not e.spent() and not e.behavior.flies and e.hp <= 1:
 			e.dazzle(PIN, e.global_position.x - velocity.x)
 		queue_free()
 	elif body is StaticBody2D and body is not CutBox:

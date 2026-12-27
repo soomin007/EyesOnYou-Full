@@ -55,11 +55,11 @@ enum R {
 	SMOKE_POP, BLAST, DEATH, SHARDS, HIT_WALL, HIT_METAL, HIT_FLESH, HIT_SHIELD, SPARKS, SHOWER,
 	SPLASH, MUZZLE, RING, PICKUP, LEVEL, ARC, BEAM,
 	# 인물 뒤에 그리지만 번호는 끝에 붙인다. 번호가 조각을 흩는 씨앗이라 가운데에 끼우면 폭발의 모양까지 달라진다.
-	DASH_KICK, DASH_JET,
+	DASH_KICK, DASH_JET, DUST_ROLL,
 }
 
 const BACK_LAST: int = R.STEAM
-const BACK_TOO: Array = [R.DASH_KICK, R.DASH_JET]
+const BACK_TOO: Array = [R.DASH_KICK, R.DASH_JET, R.DUST_ROLL]
 
 # spawn 의 방향 자리에 주면 좌우를 뒤집는다. 땅에 붙은 이펙트를 왼쪽으로 낼 때 쓴다.
 const LEFT: float = 100.0
@@ -70,6 +70,7 @@ const LIFE: Dictionary = {
 	R.STEAM: 0.95,
 	R.SMOKE_POP: 0.55, R.BLAST: 0.60, R.DEATH: 0.46, R.SHARDS: 0.48, R.HIT_WALL: 0.22, R.HIT_METAL: 0.20,
 	R.HIT_FLESH: 0.20, R.HIT_SHIELD: 0.24, R.SPARKS: 0.24, R.SHOWER: 0.95, R.SPLASH: 0.40, R.MUZZLE: 0.09, R.RING: 0.30,
+	R.DUST_ROLL: 1.15,
 	R.PICKUP: 0.46, R.LEVEL: 0.85, R.ARC: 0.20, R.BEAM: 0.20,
 }
 
@@ -125,6 +126,7 @@ static func build(id: int) -> ArrayMesh:
 		R.BLAST: _blast(b)
 		R.DUST_LAND: _dust_land(b)
 		R.DUST_SKID: _dust_skid(b)
+		R.DUST_ROLL: _dust_roll(b)
 		R.AIR_JUMP: _air_jump(b)
 		R.GLIDE: _glide(b)
 		R.DASH: _dash(b)
@@ -206,6 +208,17 @@ static func _dust_land(b: Builder) -> void:
 		var side: float = -1.0 if f < 0.0 else 1.0
 		b.add(K_STEAM, b.r(0.0, 0.025), b.r(0.28, 0.42), Vector2(f * 9.0, -1.0), Vector2(side * (40.0 + 170.0 * f * f) + b.r(-25.0, 25.0), b.r(-34.0, -10.0)),
 			5.6, -24.0, 7.0, b.r(14.0, 21.0), Color(1.0, 1.0, 1.0, 0.58), 0.46, F_GROUND | F_WORLD)
+
+# 무거운 것이 깨진 자리의 먼지. 바닥을 타고 양옆으로 길게 굴러가다가 부풀며 가라앉고, 가운데에는 낮은 기둥이 잠깐 선다.
+static func _dust_roll(b: Builder) -> void:
+	for i in 16:
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var u: float = float(i / 2) / 7.0                  # 0 뒤에 남는 쪽, 1 앞서가는 쪽
+		b.add(K_STEAM, b.r(0.0, 0.05), lerpf(1.05, 0.62, u) * b.r(0.9, 1.05), Vector2(side * (4.0 + 10.0 * u), -3.0), Vector2(side * lerpf(45.0, 400.0, u) + b.r(-18.0, 18.0), b.r(-30.0, -6.0)),
+			3.4, -13.0, 8.0, b.r(20.0, 30.0) * lerpf(1.0, 0.8, u), Color(1.0, 1.0, 1.0, lerpf(0.52, 0.40, u)), 0.50, F_GROUND | F_WORLD)
+	for i in 6:
+		b.add(K_STEAM, b.r(0.0, 0.04), b.r(0.55, 0.85), Vector2(b.r(-10.0, 10.0), -8.0), Vector2(b.r(-46.0, 46.0), b.r(-190.0, -70.0)), 4.6, -20.0,
+			9.0, b.r(17.0, 27.0), Color(1.0, 1.0, 1.0, 0.40), 0.9, F_WORLD)
 
 static func _dust_skid(b: Builder) -> void:
 	for i in 6:

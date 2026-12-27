@@ -421,7 +421,6 @@ func put_back(at: Vector2, left: int, in_dark: bool) -> void:
 	_hunt = 0.0
 	lamp = 0.0
 	stall_t = 0.0
-	_heat = 0
 	quick = 0
 	_rushed = false
 	guess = Vector2.INF

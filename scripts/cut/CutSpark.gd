@@ -241,7 +241,7 @@ func _shock(a: CutArc, on: Array, more: float) -> void:
 			_numb(e, HELD, SLACK)
 			continue
 		CutStage.wound(e, HURT, e.dir if e.elite else 0, more > 0.0)
-		if not e.dead:
+		if not e.spent():
 			_numb(e, NUMB, SLACK)
 
 # 굳어 선다. 방패병은 방패가 내려가 앞이 열린다.

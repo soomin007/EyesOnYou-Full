@@ -258,13 +258,9 @@ func _scan_for_jam() -> void:
 		if jn.global_position.distance_to(ppos) <= r * 0.88:       # 얼굴의 빛이 꺼진 다음에 말한다
 			_jam_intro_called = true
 			_last_call_t = _t   # 위협 콜과 겹치지 않게 쿨다운 공유
-			var band: String = GameState.veil_register_band()
-			var line: String
-			if band == "warm":
-				line = "여기서는 제 화면이 안 나와요. 근처에 방해 장치가 있을 텐데, 찾아서 부숴 주세요."
-			else:
-				line = "제 화면이 꺼졌습니다. 근처에 방해 장치가 있을 겁니다. 찾아서 부수십시오."
-			get_tree().call_group("stage", "_tell", line, 3.4, jn, {"first": true})
+			# 이 기계를 처음 본 자리에서 이미 한 말이다. 그때 보지 못하고 원에 들어온 요원에게만 한다
+			var words: Array = VeilDialogue.FIRST_SIGHT["jammer"]
+			get_tree().call_group("stage", "_tell", str(words[0]), float(words[1]), jn, {"first": true, "topic": "jammer"})
 			return
 
 # 화면 밖에 새로 나타난 위협을 VEIL이 말로 짚는다(레이더 아님의 핵심). 쿨다운/진입보호로 절제.
@@ -324,19 +320,18 @@ func _call_threat(who: Node2D, spos: Vector2, me: Vector2) -> void:
 	var line: String
 	if not GameState.knows("marks"):
 		GameState.learn("marks")
-		line = VeilDialogue.banded("화면 밖에 있는 적은 제가 화면 끝에 표시하겠습니다.", "위험한 건 화면 끝에 표시해 둘게요. 요원은 앞만 보세요.")
+		line = VeilDialogue.banded("화면 밖은 제가 보겠습니다. 끝에 뜨는 표시가 적입니다.", "화면 밖은 제가 볼게요. 요원은 앞만 보세요.")
 	elif _is_degraded():
 		_called += 1
-		line = Loc.t(VeilDialogue.banded("%s에 하나 있는데, 저도 흐리게만 보입니다. 직접 보십시오.", "%s에 하나 있는데, 저도 흐리게만 보여요. 직접 봐 주세요.")) % dir_txt
+		line = Loc.t(VeilDialogue.banded("%s에 하나 있습니다. 흐려서 뭔지는 모르겠습니다.", "%s에 하나 있어요. 흐려서 뭔지는 모르겠네요.")) % dir_txt
 	else:
 		_called += 1
-		# EN: "Contact, upper left. Sniper."
-		line = Loc.t("%s, %s입니다.") % [dir_txt, Loc.t(_kind_of(who))]
+		line = Loc.t("%s, %s.") % [dir_txt, Loc.t(_kind_of(who))]
 	veil_calls_threat.emit(line, who)
 
 func _kind_of(who: Node2D) -> String:
 	var foe := who as Enemy
-	return "적 하나" if foe == null or foe.is_disguised() else str(BestiaryData.get_data(foe.behavior.id).get("name", "적"))
+	return "적 하나" if foe == null or foe.is_disguised() else BestiaryData.title(foe.behavior.id)
 
 # 요원이 선 자리에서 본 방향을 여덟 가지 말로 바꾼다(화면 좌표라 y 는 아래가 +). 화면 가운데를 기준으로 삼으면 안 된다.
 # 카메라가 가는 쪽을 넓게 보여 주느라 요원은 가운데에 있지 않고, 바로 머리 위의 적이 "왼쪽 위"가 된다.

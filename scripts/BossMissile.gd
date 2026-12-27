@@ -14,6 +14,7 @@ var consumed: bool = false
 # 유도 게이트(sentinel_v2 §9.4 MISSILE_SECOND_VOLLEY) · 두 볼리 중 첫 볼리는 직진(false), 두 번째만 유도.
 var homing: bool = true
 var _smoke_t: float = 0.05
+var _baked: bool = false
 
 func _ready() -> void:
 	collision_layer = 0
@@ -27,6 +28,9 @@ func _ready() -> void:
 	col.shape = shape
 	add_child(col)
 	material = Fx.material()
+	_baked = FallArt.on()
+	if _baked:
+		FallArt.put(self, "rocket")
 	# 미사일 rotation을 velocity 방향에 맞춰 초기화한다. 그림(_draw)도 함께 돈다.
 	# 유도 중에 velocity가 회전하면 _process가 rotation을 갱신.
 	if velocity.length() > 0.01:
@@ -34,6 +38,15 @@ func _ready() -> void:
 
 # 외형: 붉은 코와 띠를 두른 미사일. 꼬리 불꽃이 계속 흔들린다. 몸통이 판정(20x8)과 겹친다.
 func _draw() -> void:
+	if _baked:
+		# 꼬리의 분사염. 자식인 몸이 그 위에 놓인다
+		var long: float = 27.0 + 5.0 * sin(t * 47.0) + 3.0 * sin(t * 31.0)
+		Fx.shape(self, FxRecipes.K_GLOW, Vector2(-16.0, 0.0), Vector2(44.0, 26.0), Color(1.0, 0.44, 0.16, 0.62))
+		draw_set_transform(Vector2(-14.0, 0.0), -PI * 0.5, Vector2.ONE)
+		Fx.shape(self, FxRecipes.K_FLAME, Vector2(0.0, -long * 0.5), Vector2(8.0, long * 0.5), Color(1.0, 0.58, 0.22, 0.95), fposmod(t * 1.5, 1.0), 17)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Fx.shape(self, FxRecipes.K_CORE, Vector2(-17.0, 0.0), Vector2(7.0, 3.6), Color(1.0, 0.86, 0.62, 0.95))
+		return
 	Fx.shape(self, FxRecipes.K_MISSILE, Vector2(-12.0, 0.0), Vector2(32.0, 12.0), Color(1.0, 0.26, 0.20), fposmod(t * 7.0, 1.0))
 
 func _process(delta: float) -> void:

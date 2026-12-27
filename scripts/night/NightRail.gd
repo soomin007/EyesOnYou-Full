@@ -269,7 +269,7 @@ func _power(l: Light, delta: float, p: Player) -> void:
 		return
 	if not l.woken and is_finite(l.wake):
 		SfxPlayer.play_at("beam_near", l.global_position, -3.0)
-		night._say("follow", "수색등 켜지는 소리입니다. 누가 우리 위치를 알렸습니다. 불빛 바로 뒤를 따라가십시오.", 3.8, true)
+		night._say("follow", "수색등이 켜졌습니다. 누가 알렸습니다. 불빛 바로 뒤에 붙어 가십시오.", 3.8, true)
 	l.woken = true
 	l.lit = true
 	l.way = Way.GO if l.hunts else Way.WAIT
@@ -378,7 +378,7 @@ func _watch(l: Light, delta: float, p: Player) -> void:
 			l.out = 0.0
 			SfxPlayer.play_at("torch_click", l.global_position, 0.0, 1.32)
 			VeilFace.feel("worry", 1.6)
-			night._say("caught", "불빛이 요원을 쫓고 있습니다. 대시로 벗어나십시오.", 2.4, true)
+			night._say("caught", "불빛이 따라붙었습니다. 대시로 떼어 내십시오.", 2.4, true)
 	elif l.inside:
 		_cut.append([_glass(l), _glass(l).lerp(_me, l.eye), 0.0])
 		if signf(p.global_position.x - l.position.x) == -l.side and not p.hiding and not night.fighting():
@@ -574,9 +574,9 @@ func _teach(p: Player) -> void:
 	var first: Light = lights[0]
 	var ends: bool = first.way == Way.TURN or (first.way == Way.GO and first.to - first.position.x < SAID and night._read())
 	if first.lit and ends and p.global_position.x < first.position.x:
-		night._say("turn", "불빛이 곧 되돌아옵니다. 파란 띠가 있는 칸에서 아래 키를 누르고 숨거나, 대시로 뚫고 나가십시오.", 4.0, true)
+		night._say("turn", "불빛이 돌아옵니다. 파란 띠 칸에 숨거나, 대시로 뚫으십시오.", 4.0, true)
 	if hunting == 2 and _since > 0.6 and not night.fighting() and night._read():
-		night._say("call_out", "등 뒤에서 발소리가 다가옵니다. 출구에서 신호음을 울리겠습니다. 신호음 쪽으로 가십시오.", 4.0, true)
+		night._say("call_out", "뒤에서 발소리가 납니다. 제가 출구에서 소리를 내겠습니다. 그쪽으로 뛰십시오.", 4.0, true)
 
 # ─── 그림 ───
 

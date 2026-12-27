@@ -39,7 +39,7 @@ const CASES: Array = [
 	"jammer", "caller_summon", "caller_flee", "caller_cut", "caller_late_death",
 	"disguise_walk", "disguise_warm", "disguise_hit", "disguise_act",
 	"row_harmless", "row_shiny", "row_elite", "row_act4", "row_act5",
-	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "boss_minion", "leave_tree",
+	"pressure", "encounter", "no_player", "player_gone", "no_stage", "snap", "leave_tree",
 	"rule_sight_front", "rule_sight_back", "rule_sight_wall", "rule_sight_height", "rule_hear", "rule_hear_gate", "rule_hear_shield",
 	"rule_pain", "rule_flash", "rule_rush_wall", "rule_grief", "rule_lose", "rule_post", "rule_roused", "rule_offscreen",
 	"rule_rush_ledge", "rule_rush_edge", "rule_rush_gap",
@@ -48,7 +48,8 @@ const CASES: Array = [
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
 	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
-	"rule_shove", "rule_shove_jump", "rule_bomber",
+	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_bomber_fuse", "rule_bomber_chain", "rule_bomber_near", "rule_bomber_story", "rule_bomber_climb",
+	"rule_wall_join", "rule_wall_leave", "rule_wall_story", "rule_hop_far", "rule_hop_near",
 	"rule_apart_stand", "rule_apart_pair", "rule_apart_charge", "rule_apart_shove", "rule_apart_escort", "rule_apart_beat", "rule_apart_stuck", "rule_apart_train", "rule_apart_perch",
 	"rule_drone_roof", "rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
@@ -662,10 +663,10 @@ func _sc_bomber_chase() -> void:
 	await _play(800, func(f: int) -> void:
 		_walk([[0, 660], [240, 560], [420, 560], [520, 1500], [640, 1500], [700, 800]], f)
 		if _telegraphing(_foe(1)):
-			_hit(1, 1, 1)                    # 점멸 중에 맞으면 터지지 않고 죽는다
+			_hit(1, 1, 1)                    # 점멸 중에 맞아도 터진다. 남은 시간은 늘어나지 않는다
 		if f == 600:
 			_hit(2, 1, 0)
-			_hit(2, 1, 0))                   # 같은 프레임의 두 번째 폭발. 아무 일도 없어야 한다
+			_hit(2, 1, 0))                   # 같은 프레임의 두 번째 폭발. 이미 심지가 타므로 아무 일도 없어야 한다
 
 func _sc_bomber_elite() -> void:
 	_spawn(BOMBER, Vector2(160.0, 590.0), {"elite": true})
@@ -913,7 +914,7 @@ func _sc_pressure() -> void:
 	_spawn(DRONE, Vector2(800.0, 380.0))
 	await _play(900, func(f: int) -> void: _beside(_foe(0), 250.0 if f < 450 else 150.0))
 
-# 도감 첫 조우. 카드가 뜨면 게임이 멈춘다. 5프레임 뒤에 닫는다.
+# 처음 마주친 적. 가까이 온 종류만 만난 것으로 적고, 게임은 멈추지 않는다.
 func _sc_encounter() -> void:
 	GameState.seen_enemies = []
 	_spawn(PATROL, Vector2(300.0, 590.0), {"shiny": true})
@@ -921,18 +922,13 @@ func _sc_encounter() -> void:
 	_spawn(PATROL, Vector2(900.0, 590.0), {"elite": true})
 	_spawn(DRONE, Vector2(1000.0, 300.0), {"disguise_as": PATROL})
 	_spawn(JAMMER, Vector2(1200.0, 590.0))
-	var open: Array = [0]
+	var said: Array = [0]
 	await _play(700, func(f: int) -> void:
 		_walk([[0, -400], [300, 500], [600, 1300]], f)
-		if BestiaryOverlay.is_active():
-			open[0] = int(open[0]) + 1
-			if int(open[0]) == 1:
-				_note("card seen=%s" % ",".join(PackedStringArray(GameState.seen_enemies)))
-			if int(open[0]) >= 5:
-				open[0] = 0
-				for c in _world.get_children():
-					if c is CanvasLayer:
-						c.queue_free())
+		if GameState.seen_enemies.size() > int(said[0]):
+			said[0] = GameState.seen_enemies.size()
+			_note("seen=%s" % ",".join(PackedStringArray(GameState.seen_enemies)))
+	)
 
 func _sc_no_player() -> void:
 	_player.queue_free()
@@ -970,13 +966,6 @@ func _sc_snap() -> void:
 	_spawn(DRONE, Vector2(1230.0, 330.0))
 	_place(3000.0)
 	await _play(120)
-
-# SENTINEL 소환수. 체력을 먼저 넣고 붙이며 순찰병도 작은 충돌 상자를 쓴다(BossSentinel._spawn_minion).
-func _sc_boss_minion() -> void:
-	_spawn(PATROL, Vector2(200.0, 500.0), {"hp": 9, "hunt": true, "box": Vector2(28.0, 40.0)})
-	_spawn(DRONE, Vector2(900.0, 300.0), {"hp": 9})
-	_place(640.0)
-	await _play(420)
 
 # 스테이지가 통째로 사라진다. 조준선과 늦은 타이머가 오류 없이 정리되어야 한다.
 func _sc_leave_tree() -> void:
@@ -1692,12 +1681,200 @@ func _sc_rule_bomber() -> void:
 			_mark("gone", true, f)
 			return
 		var v: float = absf(_foe(0).velocity.x)
-		var far: int = 0 if _gap(0) > 245.0 else 1
+		var far: int = 0 if _gap(0) > 335.0 else 1
 		top[far] = maxf(float(top[far]), v)
 		_mark("arm", _telegraphing(_foe(0)), f))
-	_expect(absf(float(top[0]) - 135.0) < 1.0 and absf(float(top[1]) - 210.0) < 1.0, "달리기 135, 달려들기 210이어야 한다. 실제 %s" % str(top))
+	_expect(absf(float(top[0]) - 150.0) < 1.0 and absf(float(top[1]) - 222.0) < 1.0, "달리기 150, 달려들기 222이어야 한다. 실제 %s" % str(top))
 	_expect(_at("gone") - _at("arm") >= 41, "터지기까지 0.7초보다 짧다")
 	_expect(_player.hits == 1, "서 있으면 폭발에 맞아야 한다")
+
+# 총에 맞은 자폭병은 그 자리에서 사라지지 않는다. 심지가 타는 0.55초 동안 요원 쪽으로 더 오다가 터진다. 멀리에서 쏘았으면 다치지 않는다.
+func _sc_rule_bomber_fuse() -> void:
+	_spawn(BOMBER, Vector2(100.0, 590.0), {"roused": true})
+	_place(700.0)
+	var at: Array = [0.0, 0.0]
+	await _play(260, func(f: int) -> void:
+		if not _alive(_foe(0)):
+			_mark("gone", true, f)
+			return
+		if _at("hit") < 0 and _gap(0) <= 260.0:
+			at[0] = _foe(0).global_position.x
+			_hit(0, 1, -1)
+			_hit(0, 1, -1)
+			_mark("hit", true, f)
+		at[1] = _foe(0).global_position.x
+		if _at("hit") >= 0:
+			_mark("told", _telegraphing(_foe(0)) and _foe(0).collision_layer == 0, f))
+	_expect(absi(_at("gone") - _at("hit") - 33) <= 2, "맞고 0.55초 뒤에 터져야 한다. 실제 %d프레임" % (_at("gone") - _at("hit")))
+	_expect(float(at[1]) - float(at[0]) > 45.0, "심지가 타는 동안 더 다가와야 한다. 실제 %.0fpx" % (float(at[1]) - float(at[0])))
+	_expect(_at("told") >= 0, "심지가 타는 동안 위험 표시가 없거나 총알이 막힌다")
+	_expect(_player.hits == 0, "260px 밖에서 쏘았는데 폭발에 맞았다")
+
+# 폭발은 편을 가리지 않는다. 곁의 정찰병은 쓰러지고, 방패병은 다치고, 곁의 자폭병은 조금 뒤에 이어 터진다. 멀리 선 적은 그대로다.
+func _sc_rule_bomber_chain() -> void:
+	_spawn(BOMBER, Vector2(300.0, 590.0), {"post": true, "face": 1})
+	_spawn(PATROL, Vector2(370.0, 590.0), {"post": true, "face": 1})
+	_spawn(SHIELD, Vector2(240.0, 590.0), {"post": true, "face": -1})
+	_spawn(BOMBER, Vector2(395.0, 590.0), {"post": true, "face": 1})
+	_spawn(PATROL, Vector2(480.0, 590.0), {"post": true, "face": 1})
+	_spawn(PATROL, Vector2(660.0, 590.0), {"post": true, "face": 1})
+	_place(-900.0)
+	await _play(120, func(f: int) -> void:
+		if f == 10:
+			_hit(0, 1, 1)
+		_mark("first", not _alive(_foe(0)), f)
+		_mark("second", not _alive(_foe(3)), f)
+		if f == 10:
+			_mark("shield", true, int(_foe(2).get("hp"))))
+	_expect(not _alive(_foe(1)), "폭발 곁의 정찰병이 서 있다")
+	_expect(_alive(_foe(2)) and int(_foe(2).get("hp")) == _at("shield") - 2, "방패병은 둘을 잃고 서 있어야 한다")
+	_expect(_at("second") - _at("first") >= 9 and _at("second") - _at("first") <= 13, "곁의 자폭병은 0.18초 뒤에 이어 터져야 한다. 실제 %d프레임" % (_at("second") - _at("first")))
+	_expect(not _alive(_foe(4)) and _alive(_foe(5)), "이어진 폭발은 105px 안에만 닿아야 한다")
+
+# 코앞에서 쏘면 요원도 다친다. 물러서면 다치지 않는다.
+func _sc_rule_bomber_near() -> void:
+	_spawn(BOMBER, Vector2(300.0, 590.0), {"roused": true})
+	_place(760.0)
+	await _play(300, func(f: int) -> void:
+		if _at("hit") < 0 and _alive(_foe(0)) and _gap(0) <= 130.0:
+			_hit(0, 1, -1)
+			_mark("hit", true, f))
+	_expect(_at("hit") >= 0 and _player.hits == 1, "130px 에서 쏘고 서 있으면 폭발에 맞아야 한다. 맞은 횟수 %d" % _player.hits)
+
+func _sc_rule_bomber_story() -> void:
+	GameState.story_mode = true
+	await _sc_story_bomber()
+	GameState.story_mode = false
+
+func _sc_story_bomber() -> void:
+	_spawn(BOMBER, Vector2(300.0, 590.0), {"roused": true})
+	_place(760.0)
+	var top: Array = [0.0]
+	await _play(300, func(f: int) -> void:
+		if not _alive(_foe(0)):
+			return
+		top[0] = maxf(float(top[0]), absf(_foe(0).velocity.x))
+		if _at("hit") < 0 and _gap(0) <= 130.0:
+			_hit(0, 1, -1)
+			_mark("hit", true, f))
+	_expect(_at("hit") >= 0 and _player.hits == 0, "스토리 모드에서는 쏘아 터뜨린 폭발에 다치지 않는다. 맞은 횟수 %d" % _player.hits)
+	_expect(float(top[0]) < 211.0, "스토리 모드의 자폭병은 예전 빠르기여야 한다. 실제 %.0f" % float(top[0]))
+
+# 방패보다 앞에 나와 있던 순찰병이 방패 뒤로 물러나 붙고, 자폭병도 그 뒤를 따라오다가 가까워지면 튀어나온다.
+func _sc_rule_wall_join() -> void:
+	_spawn(SHIELD, Vector2(760.0, 590.0), {"roused": true})
+	_spawn(PATROL, Vector2(640.0, 590.0), {"roused": true})
+	_spawn(BOMBER, Vector2(1000.0, 590.0), {"roused": true})
+	_place(120.0)
+	var close: Array = [9999.0, 0]
+	await _play(540, func(f: int) -> void:
+		if not _alive(_foe(0)) or not _alive(_foe(1)):
+			return
+		_mark("hid", _foe(1).global_position.x > _foe(0).global_position.x + 50.0, f)
+		if _alive(_foe(2)) and _gap(2) > 230.0 and f > 60:
+			close[0] = minf(float(close[0]), _foe(2).global_position.x - _foe(0).global_position.x)
+		_mark("burst", _alive(_foe(2)) and _foe(2).global_position.x < _foe(0).global_position.x, f)
+		_mark("boom", not _alive(_foe(2)), f))
+	_expect(_at("hid") > 0 and _at("hid") < 240, "순찰병이 4초 안에 방패 뒤로 가지 않았다. %d프레임" % _at("hid"))
+	_expect(float(close[0]) > 30.0, "자폭병이 방패보다 먼저 나섰다. 가장 가까울 때 %.0fpx" % float(close[0]))
+	_expect(_at("burst") > 0 and _at("boom") > _at("burst"), "자폭병이 방패 뒤에서 튀어나와 터지지 않았다. %d, %d" % [_at("burst"), _at("boom")])
+
+# 요원이 방패병의 등 뒤로 넘어가 방패가 딴 데를 보면, 숨을 것이 없으므로 떨어져 나온다.
+func _sc_rule_wall_leave() -> void:
+	_spawn(SHIELD, Vector2(620.0, 590.0), {"roused": true})
+	_spawn(PATROL, Vector2(720.0, 590.0), {"roused": true})
+	_place(160.0)
+	var over: Array = [-1]
+	await _play(260, func(f: int) -> void:
+		if int(over[0]) < 0:
+			_mark("joined", _foe(1).get("escort_leader") == _foe(0), f)
+			if f > 90 and _idle(_foe(1)):
+				over[0] = f
+				(_foe(0).get("behavior") as ShieldBehavior).dir_lock_timer = ShieldBehavior.DIR_LOCK_DURATION
+				_place(1100.0)
+		else:
+			_mark("left", _foe(1).get("escort_leader") == null, f))
+	_expect(_at("joined") >= 0, "곁의 방패병을 앞세우지 않았다")
+	_expect(_at("left") > 0 and _at("left") - int(over[0]) < 5, "방패가 등을 돌렸는데도 그 뒤에 남았다. %d, %d" % [int(over[0]), _at("left")])
+
+func _sc_rule_wall_story() -> void:
+	GameState.story_mode = true
+	_spawn(SHIELD, Vector2(620.0, 590.0), {"roused": true})
+	_spawn(PATROL, Vector2(720.0, 590.0), {"roused": true})
+	_place(160.0)
+	await _play(120, func(f: int) -> void: _mark("joined", _foe(1).get("escort_leader") != null, f))
+	GameState.story_mode = false
+	_expect(_at("joined") < 0, "스토리 모드에서도 방패 뒤에 숨는다")
+
+# 겨누거나 달려들지 않는 순간의 순찰병인가. 이때만 총알을 피할 수 있다.
+func _idle(e: CharacterBody2D) -> bool:
+	return (e.get("behavior") as PatrolBehavior).state == PatrolBehavior.State.ROAMING
+
+func _shoot(x: float) -> void:
+	var b := Bullet.new()
+	b.dir = 1
+	_world.add_child(b)
+	b.global_position = Vector2(x, FLOOR_Y + Player.ATTACK_MUZZLE_Y)
+
+# 멀리에서 쏜 첫 총알은 뛰어서 피하고, 바로 뒤의 총알은 맞는다. 막 1에서는 피하지 않는다.
+func _sc_rule_hop_far() -> void:
+	var was: int = GameState.current_stage
+	GameState.current_stage = 5
+	_spawn(PATROL, Vector2(760.0, 590.0), {"roused": true})
+	_place(330.0)
+	var hp: Array = [0, 0, 0]
+	await _play(220, func(f: int) -> void:
+		var e := _foe(0)
+		_mark("idle", f > 20 and _alive(e) and _idle(e), f)
+		if _at("idle") < 0:
+			return
+		var since: int = f - _at("idle")
+		if since == 0:
+			hp[0] = int(e.get("hp"))
+			_shoot(e.global_position.x - 380.0)
+		if since > 0 and since < 40:
+			_mark("hop", not e.is_on_floor() and e.velocity.y < 0.0, f)
+		if since == 45:
+			hp[1] = int(e.get("hp"))
+			_shoot(e.global_position.x - 380.0)
+		if since == 85:
+			hp[2] = int(e.get("hp")) if _alive(e) else 0)
+	GameState.current_stage = was
+	_expect(_at("hop") > 0 and int(hp[1]) == int(hp[0]), "멀리에서 온 총알을 피하지 못했다. 체력 %s" % str(hp))
+	_expect(int(hp[2]) == int(hp[1]) - 1, "바로 뒤의 총알까지 피했다. 체력 %s" % str(hp))
+
+func _sc_rule_hop_near() -> void:
+	var was: int = GameState.current_stage
+	GameState.current_stage = 5
+	_spawn(PATROL, Vector2(760.0, 590.0), {"roused": true})
+	_place(540.0)
+	var hp: Array = [0, 0]
+	await _play(160, func(f: int) -> void:
+		var e := _foe(0)
+		_mark("idle", f > 20 and _alive(e) and _idle(e), f)
+		if _at("idle") < 0:
+			return
+		var since: int = f - _at("idle")
+		if since == 0:
+			hp[0] = int(e.get("hp"))
+			_place(e.global_position.x - 280.0)
+			_shoot(e.global_position.x - 260.0)
+		if since == 30:
+			hp[1] = int(e.get("hp")))
+	GameState.current_stage = was
+	_expect(int(hp[1]) == int(hp[0]) - 1, "가까이에서 쏜 총알을 피했다. 체력 %s" % str(hp))
+
+# 요원이 발판 위에 있으면 뛰어올라 쫓아온다. 머리 위로 떨어지지는 않는다.
+func _sc_rule_bomber_climb() -> void:
+	_plank(560.0, 460.0, 420.0)
+	_spawn(BOMBER, Vector2(300.0, 590.0), {"roused": true})
+	_place(950.0, 460.0)
+	await _play(420, func(f: int) -> void:
+		if _alive(_foe(0)):
+			_mark("up", _foe(0).is_on_floor() and absf(_foe(0).global_position.y - 460.0) < 4.0, f)
+		_mark("boom", not _alive(_foe(0)), f))
+	_expect(_at("up") > 0, "발판 위의 요원에게 뛰어오르지 않았다")
+	_expect(_at("boom") > 0, "발판 위의 요원에게 가서 터지지 않았다")
 
 # ─── 겹쳐 서지 않기 ───
 

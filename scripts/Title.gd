@@ -44,7 +44,7 @@ func _ready() -> void:
 	if not is_equal_approx(Engine.time_scale, 1.0):
 		Engine.time_scale = 1.0
 	GameState.reset()
-	# 웹 개인 플레이. 도감(seen_enemies)과 본 엔딩은 누적 영속. 부스 가정의 "매 진입=새 세션" 도감 리셋
+	# 웹 개인 플레이. 본 적(seen_enemies)과 본 엔딩은 누적 영속. 부스 가정의 "매 진입=새 세션" 리셋
 	# 제거(2026-06-23 방향 전환). 진행 이어하기는 별도 run.cfg가 담당(reset과 무관).
 	GameState.save_settings()
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
@@ -535,7 +535,7 @@ func _input(event: InputEvent) -> void:
 		_track_konami(event as InputEventKey)
 
 # 이스터에그 · 코나미 코드(↑↑↓↓←→←→ B A)로 숨은 대체 색 잠금 해제(데스크톱 키보드).
-# 폰(키보드 없음)은 황금 3처치로 대신 열린다(StageRewards._reward_shiny_kill). 추적만 하고 입력은 소비 안 함.
+# 누른 키를 지켜보기만 하고 먹지 않는다.
 const _KONAMI: Array = [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_LEFT, KEY_RIGHT, KEY_B, KEY_A]
 var _konami_idx: int = 0
 
@@ -547,6 +547,7 @@ func _track_konami(ev: InputEventKey) -> void:
 		if _konami_idx >= _KONAMI.size():
 			_konami_idx = 0
 			GameState.alt_skin_unlocked = true
+			GameState.alt_skin_enabled = true
 			GameState.save_settings()
 			_show_skin_unlock_toast()
 	else:

@@ -53,7 +53,6 @@ const ACTS: Array = [
 	{"id": "drip", "ages": [18, 50, 60, 66, 70, 74, 82], "cell": Vector2i(120, 240), "off": Vector2(0.0, -96.0)},
 	{"id": "jet", "ages": [14, 48, 58, 64, 80, 104, 126], "cell": Vector2i(430, 130), "off": Vector2(20.0, -46.0)},
 	{"id": "beam", "ages": [6, 26, 52, 58, 74, 98], "cell": Vector2i(400, 330), "off": Vector2(6.0, -132.0)},
-	{"id": "boss_purge", "ages": [8, 30, 60, 90], "cell": Vector2i(600, 330), "off": Vector2(0.0, -120.0)},
 	{"id": "boss_trail", "ages": [4, 20, 60, 100, 112], "cell": Vector2i(420, 150), "off": Vector2(0.0, -60.0)},
 	{"id": "boss_mark", "ages": [4, 22, 40], "cell": Vector2i(420, 260), "off": Vector2(40.0, -90.0)},
 	{"id": "boss_slam", "ages": [1, 4, 8, 14, 22, 32], "cell": Vector2i(320, 180), "off": Vector2(0.0, -50.0)},
@@ -63,7 +62,6 @@ const ACTS: Array = [
 	{"id": "train", "ages": [2, 18, 21, 24, 27, 30, 36], "cell": Vector2i(760, 300), "off": Vector2(0.0, -100.0)},
 	{"id": "core", "ages": [4, 40, 60, 66, 74], "cell": Vector2i(760, 330), "off": Vector2(0.0, -110.0)},
 	{"id": "sdband", "ages": [2, 60], "cell": Vector2i(900, 360), "off": Vector2(0.0, -120.0)},
-	{"id": "hatch", "ages": [1, 5, 12, 30, 55], "cell": Vector2i(320, 180), "off": Vector2(0.0, -50.0)},
 	{"id": "intro", "ages": [2, 30, 50, 80], "cell": Vector2i(900, 460), "off": Vector2(0.0, -150.0)},
 	{"id": "water", "ages": [2, 40, 70, 100, 140], "cell": Vector2i(560, 300), "off": Vector2(0.0, -80.0)},
 	{"id": "light", "ages": [2, 60, 120], "cell": Vector2i(860, 420), "off": Vector2(0.0, -150.0)},
@@ -526,51 +524,13 @@ func _action(id: String, at: Vector2) -> void:
 			wg.speed = 170.0
 			wg.set("_t", 2.2)
 			_temp.append(wg)
-		"boss_purge":
-			var hub := Node2D.new()
-			_stage.add_child(hub)
-			hub.global_position = at + Vector2(0.0, -200.0)
-			_temp.append(hub)
-			var glow := BossSentinel._HeatGlow.new()
-			glow.heat = 1.0
-			hub.add_child(glow)
-			var parts: Array = []
-			for side in [-1, 1]:
-				var pc := BossSentinel._PurgeCloud.new()
-				pc.side = side
-				hub.add_child(pc)
-				parts.append(pc)
-			var pl := BossSentinel._PurgeColumn.new()
-			pl.length = 200.0
-			hub.add_child(pl)
-			var tw: Tween = hub.create_tween()
-			tw.tween_method(func(k: float) -> void:
-				pl.k = k
-				pl.queue_redraw()
-				for c in parts:
-					c.reach = 260.0 * k
-					c.queue_redraw(), 0.0, 1.0, 1.6)
 		"sdband":
-			var sd := ColorRect.new()
-			sd.color = Color(0.95, 0.18, 0.18, 0.16)
-			sd.position = Vector2(at.x - 1100.0, at.y - 230.0)
-			sd.size = Vector2(2200.0, 230.0)
-			sd.z_index = 1
-			_stage.add_child(sd)
 			var sdl := BossSentinel._SdBand.new()
+			sdl.position = Vector2(at.x - 1100.0, at.y - 230.0)
 			sdl.h = 230.0
 			sdl.z_index = 4
-			sd.add_child(sdl)
-			_temp.append(sd)
-		"hatch":
-			var sdir := SentinelDirector.new()
-			_temp.append(sdir)
-			var hn := Fx.canvas(_stage, sdir._draw_hatch, 2)
-			hn.position = at
-			_temp.append(hn)
-			hn.create_tween().tween_property(hn, "modulate:a", 0.0, 1.2)
-			Fx.spark_shower(_stage, at + Vector2(0.0, -6.0), 1.1, Color(1.0, 0.76, 0.36))
-			Fx.smoke_pop(_stage, at + Vector2(0.0, -8.0), 1.2, Color(0.30, 0.29, 0.31), at.y)
+			_stage.add_child(sdl)
+			_temp.append(sdl)
 		"intro":
 			var dim := ColorRect.new()
 			dim.color = Color(0.01, 0.01, 0.03, 0.74)
@@ -622,7 +582,7 @@ func _action(id: String, at: Vector2) -> void:
 			mk.create_tween().tween_property(mk, "k", 1.0, 0.7)
 		"boss_slam":
 			Fx.shockwave(_stage, at, 130.0, Color(1.0, 0.40, 0.26))
-			Fx.rubble(_stage, at, 1.25)
+			Fx.crumble(_stage, at, 1.15)
 			Fx.impact(_stage, at + Vector2(0.0, -8.0), Vector2.UP, Fx.Mat.METAL, Color.WHITE, 2.0)
 		"boss_blast":
 			Fx.chain_blast(_stage, at + Vector2(0.0, -120.0), 320.0)

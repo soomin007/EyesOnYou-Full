@@ -29,7 +29,7 @@ func _challenge_fail(_reason: String) -> void:
 		tw_d.tween_property(challenge_dark_root, "modulate:a", 0.0, 0.9)
 	if challenge_timer != null and is_instance_valid(challenge_timer):
 		challenge_timer.spent()
-	host.subtitles._show_veil_subtitle(VeilDialogue.banded("시간 초과입니다. 통신 복구, 조명 켭니다. 출구까지 그대로 가십시오.", "시간이 다 됐어요. 통신 돌아왔고 불도 켰으니, 출구까지 그대로 가세요."), 3.4)
+	host.subtitles._show_veil_subtitle(VeilDialogue.banded("시간 다 됐습니다. 불 켜겠습니다. 그대로 나오십시오.", "시간 다 됐어요. 불 켤게요. 그대로 나오세요."), 3.4)
 
 # ─── 도전 방(블랙아웃 런) · world_layout §3.2 ───
 # 30s 타이머 + 1 hit 실패 + 좁은 시야. 실패해도 stage는 그냥 스킵 (페널티 없음).

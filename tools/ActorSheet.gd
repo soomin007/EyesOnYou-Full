@@ -55,15 +55,12 @@ class Puppet extends Node2D:
 	var intro_hold: bool = false
 	var phase_freeze_t: float = 0.0
 	var stall_t: float = 0.0
-	var missile_telegraph_t: float = 0.0
+	var down: int = 0
+	var falls: int = 0
+	var waking: int = 0
 	var bomb_telegraph_t: float = 0.0
 	var self_destruct_active: bool = false
 	var self_destruct_t: float = 0.0
-	var heat_cap: int = 10
-	var _heat: int = 0
-	var _purge_t: float = 0.0
-	var _blackout_t: float = 0.0
-	var _reignite_t: float = 0.0
 	var _sweep_state: int = 0
 	var _sweep_dir: int = 1
 	# 거짓 VEIL이 읽는 것
@@ -419,7 +416,7 @@ func _poses(job: String) -> Array:
 			]
 		"sentinel":
 			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
-			return [_with(q, [[60, {}]]), _with(q, [[60, {"_heat": 9}]]), _with(q, [[60, {"phase": 2, "_sweep_state": 1}]]),
+			return [_with(q, [[60, {}]]), _with(q, [[60, {"bomb_telegraph_t": 0.4}]]), _with(q, [[60, {"phase": 2, "_sweep_state": 1}]]),
 					_with(q, [[60, {"phase": 3, "_sweep_state": 2, "velocity": Vector2(640, 0)}]])]
 		"hulk":
 			var h := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -170.0, "tall": 330.0}
@@ -427,13 +424,11 @@ func _poses(job: String) -> Array:
 					_with(h, [[60, {"phase": 2, "_sweep_state": 5}]]), _with(h, [[60, {"phase": 2, "_sweep_state": 6, "velocity": Vector2(-400, 1200)}]]), _with(h, [[60, {"phase": 2, "_sweep_state": 7}]])]
 		"hulk_more":
 			var h := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -170.0, "tall": 330.0}
-			return [_with(h, [[60, {"phase": 3}]]), _with(h, [[60, {"phase": 3, "stall_t": 2.0}]]), _with(h, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]),
-					_with(h, [[60, {"phase": 2, "phase_freeze_t": 1.0}]]), _with(h, [[60, {"phase": 3, "_reignite_t": 0.4}]]), _with(h, [[60, {"intro_hold": 1.0}]])]
+			return [_with(h, [[60, {"phase": 3}]]), _with(h, [[60, {"phase": 3, "falls": 2, "down": 2, "stall_t": 2.0}]]), _with(h, [[60, {"phase": 3, "falls": 2, "bomb_telegraph_t": 0.4}]]),
+					_with(h, [[60, {"phase": 2, "phase_freeze_t": 1.0}]]), _with(h, [[60, {"phase": 3, "falls": 2, "self_destruct_active": true}]]), _with(h, [[60, {"intro_hold": 1.0}]])]
 		"sentinel_more":
 			var q := {"make": "build_sentinel", "type": 0, "box": Vector2(95.0, 68.0), "lift": -84.0, "tall": 172.0}
-			var dark := _with(q, [[60, {"phase": 3, "_blackout_t": 1.0}]])
-			dark["tint"] = Color(1.0, 1.0, 1.0, 0.18)      # 터진 척 불을 끄고 숨을 때 보스가 스스로 낮추는 투명도
-			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "_purge_t": 1.0, "bomb_telegraph_t": 0.4}]]), dark]
+			return [_with(q, [[60, {"intro_hold": true}]]), _with(q, [[60, {"phase": 2, "falls": 1, "down": 2, "stall_t": 2.0}]]), _with(q, [[60, {"phase": 3, "bomb_telegraph_t": 0.4}]]), _with(q, [[60, {"phase": 3, "self_destruct_active": true}]])]
 		"dazzled":      # 탐조등을 얼굴에 받은 적. 서 있다가, 겨누다가, 방패를 세우고 있다가 눈을 가린다
 			var lit := {"glared": true, "reels": true}
 			return [

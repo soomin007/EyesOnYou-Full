@@ -60,7 +60,6 @@ var _look: Vector2 = Vector2(0.0, 0.3)
 var _beat: float = 0.0
 var _boom: float = 0.0
 var _freeze_was: bool = false
-var _quiet: bool = false
 
 func _init() -> void:
 	head_top = -70.0
@@ -88,15 +87,8 @@ func _paint_mark(_p: ActorPainter) -> void:
 func _place_marks() -> void:
 	pass
 
-# 주인이 얹던 네모 신호(폭탄 점, 날개 막대, 원 두 개짜리 열기)는 이 그림의 등과 틈새 빛이 대신한다.
 func _watch_marks() -> void:
-	if _quiet:
-		return
-	for n in ["bomb_dot", "wing_l", "wing_r", "_heat_glow"]:
-		var c: CanvasItem = host.get(n) as CanvasItem
-		if c != null:
-			c.visible = false
-			_quiet = str(n) == "_heat_glow"
+	pass
 
 # ── 그리기 ────────────────────────────────────────────────
 
@@ -517,10 +509,9 @@ func _pose(dt: float) -> void:
 		return
 	var v: Vector2 = vel()
 	var sweep: int = int(f("_sweep_state"))
-	var heat_now: float = clampf(f("_heat") / maxf(f("heat_cap", 4.0), 1.0), 0.0, 1.0)
 	var way: float = signf(f("_sweep_dir", 1.0)) if sweep != 0 else signf(v.x)
 	# 평소 상태. 고리가 반쯤 벌어져 천천히 흔들린다.
-	var open_to: float = 0.40 + 0.36 * heat_now
+	var open_to: float = 0.40
 	var rate: float = 5.0
 	var lid_to: float = 0.06
 	var eye_to: float = 1.0
@@ -529,21 +520,9 @@ func _pose(dt: float) -> void:
 	var pod_to: float = 0.0
 	var lean_to: float = clampf(v.x / 640.0, -1.0, 1.0) * 0.30
 	var back_to: Vector2 = Vector2(-v.x, -v.y * 0.5) * 0.020
-	var heat_to: float = heat_now * 0.85
+	var heat_to: float = 0.0
 	var tremble: float = 0.0
-	if f("_blackout_t") > 0.0:
-		open_to = 0.0
-		sag_to = 1.0
-		eye_to = 0.0
-		lid_to = 1.0
-		heat_to = 0.0
-	elif f("_reignite_t") > 0.0:
-		open_to = 1.0
-		rate = 7.0
-		eye_to = 1.3
-		lid_to = 0.0
-		heat_to = 0.9
-	elif b("self_destruct_active"):
+	if b("self_destruct_active"):
 		# 터지기 전. 숨이 가빠지듯 고리가 여닫히고 점점 빨라진다. 초당 두 번 남짓을 넘기지 않는다.
 		var u: float = clampf(f("self_destruct_t") / 4.2, 0.0, 1.0)
 		_beat += dt * lerpf(0.9, 2.3, u)
@@ -558,8 +537,8 @@ func _pose(dt: float) -> void:
 		open_to = 0.0
 		lid_to = 0.62
 		rate = 2.0
-	elif f("phase_freeze_t") > 0.0 and f("_purge_t") <= 0.0:
-		# 페이즈가 바뀌는 동안은 맞지 않는다. 고리가 몸에 붙어 닫힌 채 한 칸 돌아가 다시 물린다.
+	elif f("phase_freeze_t") > 0.0:
+		# 페이즈가 바뀐다. 고리가 몸에 붙어 닫힌 채 한 칸 돌아가 다시 물린다.
 		open_to = 0.0
 		rate = 12.0
 		lid_to = 0.75 if f("phase_freeze_t") > 0.35 else 0.0
@@ -572,12 +551,6 @@ func _pose(dt: float) -> void:
 		heat_to = 1.0
 		lean_to = 0.16 * sin(clock * 2.1)
 		tremble = 1.0
-	elif f("_purge_t") > 0.0:
-		open_to = 1.0
-		rate = 9.0
-		lid_to = 0.45
-		heat_to = 1.0
-		tremble = 1.2
 	if sweep == 1 or sweep == 3:
 		# 돌진 예고. 뒤로 몸을 젖히고 등 쪽 분사구에 불을 붙인다.
 		open_to = 0.22
@@ -609,7 +582,7 @@ func _pose(dt: float) -> void:
 	elif sweep == 7:
 		open_to = 0.95
 		rate = 14.0
-	if f("missile_telegraph_t") > 0.0:
+	if f("bomb_telegraph_t") > 0.0 or sweep == 5:
 		pod_to = 1.0
 	var freeze: bool = f("phase_freeze_t") > 0.0
 	if freeze and not _freeze_was:
@@ -636,7 +609,7 @@ func _pose(dt: float) -> void:
 	glow.z = clampf(_eye * (0.35 + 0.65 * _open + 0.06 * sin(clock * 13.0)), 0.0, 1.2)
 	if baked != "":
 		_shed_light()
-		# 셰이더는 맞고 깜박이는 몸이 배경에 묻히지 않도록 비치는 몸을 일부러 진하게 그린다. 이 보스는 터진 척 숨으려고
+		# 셰이더는 맞고 깜박이는 몸이 배경에 묻히지 않도록 비치는 몸을 일부러 진하게 그린다. 이 보스는 사라지느라
 		# 옅어지는 것이라 그만큼 되돌린다.
 		var a: float = modulate.a
 		mat.set_shader_parameter("fade", (1.0 - sqrt(1.0 - a)) / a if a > 0.01 and a < 1.0 else 1.0)

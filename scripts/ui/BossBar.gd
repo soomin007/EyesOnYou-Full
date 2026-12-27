@@ -7,10 +7,12 @@ extends PanelContainer
 
 const W: float = 400.0
 const H: float = 8.0
+const LATE: Color = Color(1.0, 0.94, 0.88, 0.62)
 
 var fill: ColorRect = null
 var _late: ColorRect = null
 var _wait: float = 0.0
+var _hold: float = 0.0                   # 크게 깎인 몫을 밝게 남겨 두는 동안
 var _seen: float = W
 
 # marks 는 단계가 바뀌는 자리(0~1).
@@ -28,7 +30,7 @@ static func of(who: String, tone: Color, col: Color, marks: Array = []) -> BossB
 	track.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_child(track)
-	b._late = _strip_of(track, Color(1.0, 0.94, 0.88, 0.62), W)
+	b._late = _strip_of(track, LATE, W)
 	b.fill = _strip_of(track, col, W)
 	for m in marks:
 		var tick: ColorRect = _strip_of(track, UiKit.INK, 2.0)
@@ -49,11 +51,24 @@ func start_at(k: float) -> void:
 	_late.size.x = fill.size.x
 	_seen = fill.size.x
 
+# 한 번에 크게 깎였다. 빠진 몫이 0.9초 동안 하얗게 남았다가 줄어들고, 막대가 한 번 튄다.
+func knock() -> void:
+	_hold = 0.9
+	_late.color = Color(1.0, 1.0, 1.0, 0.95)
+	pivot_offset = size * 0.5
+	scale = Vector2(1.05, 1.22)
+	create_tween().tween_property(self, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 func _process(delta: float) -> void:
 	var w: float = fill.size.x
 	if w < _seen - 0.5:
 		_wait = 0.35
 	_seen = w
+	if _hold > 0.0:
+		_hold -= delta
+		_wait = maxf(_wait, 0.05)
+		if _hold <= 0.0:
+			create_tween().tween_property(_late, "color", LATE, 0.4)
 	_wait = maxf(0.0, _wait - delta)
 	if w >= _late.size.x:
 		_late.size.x = w

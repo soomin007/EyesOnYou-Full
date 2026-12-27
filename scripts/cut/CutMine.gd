@@ -384,6 +384,7 @@ class Heap extends StaticBody2D:
 	var _high: float = 0.0               # 떨어질 거리
 	var _col: CollisionShape2D = null
 	var _art: Node2D = null
+	var _crumbs: FallArt.Crumbs = null
 
 	static func of(s: CutMine, x: float, kind: int, hangs: bool) -> Heap:
 		var h := Heap.new()
@@ -433,6 +434,10 @@ class Heap extends StaticBody2D:
 		if st == HANG and position.x - p.global_position.x < NEAR:
 			st = DUST
 			_t = 0.0
+			_crumbs = FallArt.Crumbs.on_top(self, size.x * 0.4)
+			if _crumbs != null:
+				_crumbs.position.y = -_high
+				_crumbs.deep = _high
 			SfxPlayer.play_at("debris_near", position + Vector2(0.0, -300.0))
 		elif st == LIE and train.visible and absf(train.v) > 60.0 and train.front() > position.x - size.x * 0.5 and train.tail() < position.x + size.x * 0.5:
 			_smash(train)
@@ -456,8 +461,10 @@ class Heap extends StaticBody2D:
 		st = LIE
 		_col.disabled = false
 		SfxPlayer.play_at("panel_fall", position, 0.0, 0.8)
+		if _crumbs != null:
+			_crumbs.queue_free()
 		stage.quake(5.0, 0.3)
-		Fx.rubble(stage.host, position, 1.5)
+		Fx.crumble(stage.host, position, 1.3)
 		Fx.smoke_pop(stage.host, position + Vector2(0.0, -20.0), 1.4, Color(0.42, 0.39, 0.36))
 		var p: Player = stage.agent()
 		var off: float = p.global_position.x - position.x
@@ -474,7 +481,11 @@ class Heap extends StaticBody2D:
 		train.behind(func() -> void:
 			Fx.rubble(stage.host, at, 2.2)
 			Fx.smoke_pop(stage.host, at, 1.8, Color(0.42, 0.39, 0.36)))
-		Fx.shards(stage.host, at + Vector2(0.0, -20.0), Color(0.44, 0.41, 0.38), 1.6)
+		var bits: Node2D = FallArt.scatter(stage.host, at, FallArt.floors([], position.y), 1.5)
+		if bits != null:
+			bits.z_index = -1                # 열차의 뒤로 튄다
+		else:
+			Fx.shards(stage.host, at + Vector2(0.0, -20.0), Color(0.44, 0.41, 0.38), 1.6)
 		train.clash(-size.y * 0.5, 2.0)
 		stage.quake(6.0, 0.25)
 		if train.st == CutTrain.S.RIDE:
@@ -482,9 +493,9 @@ class Heap extends StaticBody2D:
 
 	func _draw() -> void:
 		if st == DUST or st == DROP:
-			CutMine.mark(self, Vector2.ZERO, size.x * 0.5, _t / DUST_T if st == DUST else 1.0)
+			FallingDebris.ring(self, Vector2.ZERO, _t / DUST_T if st == DUST else 1.0, size.x * 0.5)
 			if st == DUST:
-				CutMine.trickle(self, Vector2(0.0, -_high), _t, _t / DUST_T, size.x * 0.4)
+				FallingDebris.dust(self, Vector2(0.0, -_high), _t, _t / DUST_T, size.x * 0.4)
 
 # ─── 지붕에 떨어지는 바위 ───
 # 자리는 열차에서 잰다. 그늘과 고리가 지붕의 떨어질 자리에 먼저 서고, 바위는 앞쪽 천장에서 떨어져 열차가 그 밑에 닿는 순간 지붕을 때린다.
@@ -501,6 +512,8 @@ class Rock extends Node2D:
 	var _drop: float = 0.0               # 떨어지는 데 걸리는 시간
 	var _high: float = 0.0
 	var _down: bool = false
+	var _stone: MeshInstance2D = null
+	var _crumbs: FallArt.Crumbs = null
 
 	static func on(s: CutMine, tr: CutTrain, at: float) -> Rock:
 		var r := Rock.new()
@@ -514,8 +527,30 @@ class Rock extends Node2D:
 		r.add_to_group("cut_rock")
 		r.position = Vector2(tr.x + at, tr.roof())
 		s.host.add_child(r)
+		if FallArt.on():
+			r._stone = FallArt.put(r, "chunk0_0")
+			r._crumbs = FallArt.Crumbs.on_top(r, 14.0)
+			r._crumbs.deep = r._high
+			r._pose()
 		SfxPlayer.play_at("debris_near", r.position)
 		return r
+
+	# 구운 덩이의 자리. 떨어지기 전에는 천장에서 비어져 나와 떨리고, 떨어지는 동안에는 앞으로 구른다. 철거 구역의 덩이(FallingDebris)와 같다.
+	func _pose() -> void:
+		if _stone == null:
+			return
+		var kind: int = int(absf(off)) % FallArt.KINDS
+		var turn: float = 1.0 if kind == 1 else -1.0
+		var x: float = _ahead() - spot()
+		_crumbs.position = Vector2(x, -_high)
+		if not _down:
+			var out: float = smoothstep(0.0, 0.85, _t / WARN_T)
+			_stone.position = Vector2(x + sin(_t * 41.0) * 0.8 * out, -_high - 15.0 + 16.0 * out + sin(_t * 53.0) * 0.5 * out)
+			FallArt.tumble(_stone, kind, 0.02, 0.10 * out * turn, 1.0, ROOF)
+			return
+		var f: float = _t - WARN_T
+		_stone.position = Vector2(x, 0.5 * G * f * f - _high + 1.0)
+		FallArt.tumble(_stone, kind, 0.02 + f * 1.15, (0.10 + f * 1.5) * turn)
 
 	# 지금 떨어질 자리의 x. 봇이 묻는다.
 	func spot() -> float:
@@ -531,6 +566,7 @@ class Rock extends Node2D:
 		if not _down and _t >= WARN_T:
 			_down = true
 			Fx.smoke_pop(stage.host, Vector2(_ahead(), ROOF + 16.0), 0.9, Color(0.42, 0.39, 0.36))
+		_pose()
 		if _t >= WARN_T + _drop:
 			_strike()
 
@@ -542,7 +578,7 @@ class Rock extends Node2D:
 		var at := Vector2(spot(), train.roof())
 		var roofed: bool = at.x > train.tail() and at.x < train.front()
 		SfxPlayer.play_at("panel_fall", at, -1.0, 1.1)
-		Fx.rubble(stage.host, at, 1.3)
+		Fx.crumble(stage.host, at, 1.0, PackedVector3Array([Vector3(train.tail(), train.front(), at.y), Vector3(-INF, INF, stage.host.GROUND_Y)]), train)
 		Fx.spark_shower(stage.host, at, 0.8)
 		stage.quake(4.0, 0.2)
 		var p: Player = stage.agent()
@@ -555,31 +591,14 @@ class Rock extends Node2D:
 		queue_free()
 
 	func _draw() -> void:
-		CutMine.mark(self, Vector2.ZERO, 22.0, minf(_t / WARN_T, 1.0))
+		FallingDebris.ring(self, Vector2.ZERO, minf(_t / WARN_T, 1.0), 22.0)
 		var x: float = _ahead() - spot()
 		if not _down:
-			CutMine.trickle(self, Vector2(x, ROOF - train.roof()), _t, _t / WARN_T, 14.0)
+			FallingDebris.dust(self, Vector2(x, ROOF - train.roof()), _t, _t / WARN_T, 14.0)
 			return
 		var f: float = _t - WARN_T
 		var y: float = 0.5 * G * f * f - _high
 		for i in 3:
 			Fx.shape(self, FxRecipes.K_STEAM, Vector2(x + sin(float(i) * 2.1) * 5.0, y - 24.0 - 22.0 * float(i)), Vector2(17.0 - 3.0 * float(i), 24.0), Color(0.60, 0.58, 0.56, 0.62 - 0.14 * float(i)), 0.22 + 0.16 * float(i), i * 11 + 6)
-		Fx.shape(self, FxRecipes.K_ROCK, Vector2(x, y), Vector2.ONE * R * 1.26, FallingDebris.STONE, fposmod(_t * 0.9 + off * 0.013, 1.0), int(absf(off)) % 61)
-
-# 떨어질 자리의 그늘과 좁혀 드는 고리. 철거 구역의 잔해(FallingDebris)와 같은 모양이라 새로 배울 것이 없다.
-static func mark(ci: CanvasItem, at: Vector2, half: float, k: float) -> void:
-	var c: Color = FallingDebris.WARN
-	Fx.shape(ci, FxRecipes.K_SMOKE, at + Vector2(0.0, -2.0), Vector2(half * (0.9 + 0.5 * k), 5.0 + 4.0 * k), Color(0.01, 0.01, 0.015, 0.45 + 0.40 * k), 0.0, 5)
-	Fx.shape(ci, FxRecipes.K_GLOW, at + Vector2(0.0, -5.0), Vector2(half * 2.0, 24.0), Color(c.r, c.g, c.b, 0.18 + 0.34 * k))
-	ci.draw_arc(at + Vector2(0.0, -4.0), half, PI, TAU, 24, Color(c.r, c.g, c.b, 0.35 + 0.60 * k), 3.25, true)
-	ci.draw_arc(at + Vector2(0.0, -4.0), lerpf(half * 2.6, half * 1.04, k), PI, TAU, 28, Color(c.r, c.g, c.b, 0.10 + 0.40 * k), 2.25, true)
-
-# 떨어지기 전에 천장에서 흘러내리는 흙.
-static func trickle(ci: CanvasItem, top: Vector2, t: float, k: float, wide: float) -> void:
-	for i in 6:
-		var f: float = fposmod(t * 1.6 + float(i) * 0.19, 1.0)
-		var at := top + Vector2(sin(float(i) * 2.4) * wide, 12.0 + 200.0 * f * f)
-		if i < 3:
-			Fx.shape(ci, FxRecipes.K_STEAM, at, Vector2(9.0 + 8.0 * f, 16.0 + 14.0 * f), Color(0.62, 0.60, 0.58, 0.55 * k), 0.12 + 0.75 * f, i * 9 + 4)
-		else:
-			Fx.shape(ci, FxRecipes.K_ROCK, at, Vector2.ONE * (2.4 + 0.7 * float(i % 3)), FallingDebris.STONE, f, i * 5)
+		if _stone == null:
+			Fx.shape(self, FxRecipes.K_ROCK, Vector2(x, y), Vector2.ONE * R * 1.26, FallingDebris.STONE, fposmod(_t * 0.9 + off * 0.013, 1.0), int(absf(off)) % 61)

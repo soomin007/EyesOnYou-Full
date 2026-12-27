@@ -171,7 +171,7 @@ func _scald(v: SteamVent) -> void:
 		if _fits(e) and not e.behavior.flies and _over(v, e, SteamVent.WIDTH * 0.5) and not seen.has(e.get_instance_id()):
 			seen.append(e.get_instance_id())
 			CutStage.strike(e, 1, 0, false)
-			if not e.dead and not e.behavior.flies:
+			if not e.spent() and not e.behavior.flies:
 				_fling(e, 0.62)
 
 # ─── VEIL ───
@@ -232,7 +232,7 @@ func _flying(e: Enemy) -> bool:
 func _drop(delta: float) -> void:
 	for k in range(_aloft.size() - 1, -1, -1):
 		var a: Array = _aloft[k]
-		if not is_instance_valid(a[0]) or (a[0] as Enemy).dead:
+		if not is_instance_valid(a[0]) or (a[0] as Enemy).spent():
 			_aloft.remove_at(k)
 			continue
 		var e: Enemy = a[0]
@@ -243,7 +243,7 @@ func _drop(delta: float) -> void:
 		var tough: bool = e.elite or e.behavior.id == "shield"
 		Fx.smoke_pop(stage.host, e.global_position + Vector2(0.0, -4.0), 0.7, Color(0.62, 0.66, 0.68))
 		CutStage.wound(e, HURT if tough else maxi(e.hp, HURT), e.dir if e.elite else 0, a[3])
-		if not e.dead:
+		if not e.spent():
 			e.dazzle(SHOOK, e.global_position.x + float(e.dir))
 
 # 요원이 구멍에서 뛰었거나 솟는 김 속에 떠 있으면 밀어 올린다. 대시하는 동안에는 건드리지 않고, 뛴 횟수도 그대로다.
