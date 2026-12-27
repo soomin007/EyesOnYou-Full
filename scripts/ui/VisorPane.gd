@@ -28,7 +28,7 @@ var _pad: float = 0.0
 var _wide: float = 0.0            # 조준틀이 아직 벌어져 있는 거리
 var _show: float = 1.0
 
-static func of(tone_: Color, pad_x: float, pad_y: float, who: String = "", stolen_: bool = false) -> VisorPane:
+static func of(tone_: Color, pad_x: float, pad_y: float, who: String = "", stolen_: bool = false, name_px: int = UiKit.SAID) -> VisorPane:
 	var p := VisorPane.new()
 	p.tone = tone_
 	p.stolen = stolen_
@@ -46,7 +46,7 @@ static func of(tone_: Color, pad_x: float, pad_y: float, who: String = "", stole
 	p.body.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	p.add_child(p.body)
 	if who != "":
-		p._name(who)
+		p._name(who, name_px)
 	return p
 
 # 다른 판 안이나 그 곁에 얹는 작은 창. 띠가 옅고 바깥으로 넘치지 않는다. 이름은 글과 나란히 적는다.
@@ -57,12 +57,12 @@ static func small(tone_: Color, pad_x: float, pad_y: float, stolen_: bool = fals
 	return p
 
 # 이름은 틀의 윗선에 걸친다. 컨테이너가 자리를 옮기지 않게 Node2D 아래에 둔다.
-func _name(who: String) -> void:
+func _name(who: String, size_px: int) -> void:
 	var at := Node2D.new()
 	at.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	add_child(at)
 	_head = UiKit.row(9)
-	_head.add_child(UiKit.label(who, UiKit.BODY, tone, 1))
+	_head.add_child(UiKit.label(who, size_px, tone, UiKit.OLD if stolen else UiKit.SAY))      # 창 속의 말과 같은 크기
 	at.add_child(_head)
 	var seat: Callable = func() -> void:
 		_head.position = Vector2(maxf(_pad, ARM + 6.0), -_head.size.y * 0.5).round()      # 조준틀의 팔을 덮지 않는다

@@ -177,9 +177,10 @@ class Page:
 		else:
 			top.add_child(say)
 		say.add_child(UiKit.face("veil", 40.0 if not tight else 28.0))
-		say.add_child(UiKit.label("VEIL", UiKit.read_size(tight), tone, 1))
+		var fs: int = UiKit.SAID if not tight else UiKit.BODY
+		say.add_child(UiKit.label("VEIL", fs, tone, UiKit.SAY))
 		# 어투 밴드 스윕(2026-08-21): 기본 = 중립 보고체, warm만 부드럽게.
-		say.add_child(UiKit.label(VeilDialogue.banded("요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다.", "요원이 정하세요. 뭘 고르든 원망은 안 할게요."), UiKit.read_size(tight), tone))
+		say.add_child(UiKit.label(VeilDialogue.banded("요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다.", "요원이 정하세요. 뭘 고르든 원망은 안 할게요."), fs, tone, UiKit.SAY))
 
 	# 가운데로 맞춘 한 줄. 아래의 글은 모두 화면의 가운데 선을 따른다.
 	func _centered(body: String, size_px: int, col: Color) -> Label:

@@ -57,7 +57,7 @@ func _build_archive_terminal(x: float, term_id: String, lines: Array, lit: bool 
 	var foot := Vector2(x, host.GROUND_Y)
 	DeviceArt.terminal(host, foot, -3)
 	# 상태 글자. 화면과 자판 사이에 둔다. 크기는 트리에 붙인 뒤에 정해야 가운데가 밀리지 않는다.
-	var status: Label = UiKit.label("OFFLINE", UiKit.NOTE, Color(0.68, 0.70, 0.74))
+	var status: Label = UiKit.label("OFFLINE", 16, Color(0.68, 0.70, 0.74), UiKit.OLD)
 	status.name = "Status_" + term_id
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

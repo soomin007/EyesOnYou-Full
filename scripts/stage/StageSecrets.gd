@@ -50,7 +50,7 @@ func _build_locked_door() -> void:
 	arcturus_lock_pulse.set_loops()
 	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate", DeviceArt.lit(DeviceArt.DANGER, 0.35), 0.9)
 	arcturus_lock_pulse.tween_property(arcturus_lock_led, "modulate", DeviceArt.DANGER, 0.9)
-	arcturus_door_label = UiKit.label("잠김", UiKit.NOTE, Color(1.0, 0.60, 0.56))
+	arcturus_door_label = UiKit.label("잠김", 16, Color(1.0, 0.60, 0.56), UiKit.OLD)
 	arcturus_door_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	arcturus_door_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	arcturus_door_label.z_index = 3

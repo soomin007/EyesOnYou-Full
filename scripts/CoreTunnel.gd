@@ -105,7 +105,10 @@ func _seat() -> void:
 		_hint.move_to(Vector2(vs.x * (0.75 if OrientationGuard.is_touch_device() else 0.5), vs.y - 110.0))
 	if _readout_panel != null and is_instance_valid(_readout_panel):
 		# 글이 긴 말의 폰에서는 판이 아래로 길어진다. 밑에 뜨는 VEIL 의 말에 닿지 않을 만큼 위로 올린다.
-		var low: float = vs.y * 0.81 - _readout_panel.get_combined_minimum_size().y
+		var tall: float = _readout_panel.get_combined_minimum_size().y
+		var k: float = minf(1.0, (vs.y * 0.81 - 8.0) / tall)
+		_readout_panel.scale = Vector2(k, k)
+		var low: float = vs.y * 0.81 - tall * k
 		_readout_panel.position = Vector2(roundf(vs.x * 0.05), roundf(clampf(low, 8.0, vs.y * 0.16)))
 
 # 다회차 건너뛰기 안내. 터치 기기에는 글쇠가 없으므로 누르는 단추를 둔다.

@@ -21,6 +21,10 @@ const LANGS: Array = [
 const BASE_FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
 # 터미널 문서에 쓰는 도트 글꼴. 여기에 없는 글자(러시아어, 한자)는 기본 글꼴에서 빌린다.
 const DOT_FONT: String = "res://assets/fonts/NeoDunggeunmo.ttf"
+# 인물의 말에 쓰는 점 글꼴(tools/say_font.py 로 만든다). 아홉 언어의 글자가 다 있고, 없는 한자 아홉 자만 기본 글꼴 쪽에서 빌린다.
+const SAY_FONT: String = "res://assets/fonts/say_dots.ttf"
+# 네오둥근모에 글자가 없는 말. 옛 VEIL 과 시설도 이 말들로는 SAY_FONT 로 말하고, 글자 사이만 한 점씩 띄운다.
+const NO_NEO: Array = ["ja", "zh_CN", "ru"]
 # 기본 글꼴에 없는 글자를 채우는 글꼴. 번역문에 나오는 글자만 추려 담았다(tools/i18n.py fonts).
 # 일본어 글꼴에는 전각 물음표와 괄호가 없어 중국어 글꼴에서 빌린다.
 const HAN_JA: String = "res://assets/fonts/han_ja.ttf"
@@ -36,6 +40,9 @@ static var _book: Translation = null
 static var _index: Dictionary = {}    # 묶음의 차례표: 말마다 [자리, 누른 크기, 푼 크기]
 static var _index_end: int = 0        # 차례표가 끝나고 덩이가 시작되는 자리
 static var _dot: Font = null          # 이웃 글꼴을 붙여 둔 채로 붙들고 있어야 풀려나지 않는다
+static var _say: Font = null          # VEIL 의 글씨
+static var _old: Font = null          # 옛 VEIL 과 시설의 글씨
+static var _neo: FontFile = null      # 창의 크기에 맞춰 가장자리를 다듬는 네오둥근모
 
 static func t(s: String) -> String:
 	if _book == null or s == "":
@@ -117,7 +124,39 @@ static func use(code: String) -> void:
 			next.append(base)
 			next.append_array(more)
 		_dot.fallbacks = next
+	if _say != null:
+		_seat_voice()
 	TranslationServer.set_locale(lang)
+
+# 말하는 글씨. 화면은 UiKit.SAY 와 UiKit.OLD 로 부른다.
+static func voice(old: bool) -> Font:
+	if _say == null:
+		_say = load(SAY_FONT) as Font
+		_seat_voice()
+	return _old if old else _say
+
+# 시설의 숫자판. 숫자의 폭이 모두 같아 줄어드는 동안 흔들리지 않는다. 어느 말에서나 이 숫자를 쓴다.
+static func clock() -> Font:
+	voice(true)
+	return _neo
+
+static func _seat_voice() -> void:
+	var base: Font = load(BASE_FONT) as Font
+	var near: Array[Font] = [base]
+	_say.fallbacks = near
+	if _neo == null:
+		# 문서 화면은 점이 딱 떨어지는 크기로만 쓰므로 가장자리를 다듬지 않고 임포트한다. 말은 창의 크기에 따라 점이 반씩 걸치므로 다듬은 것을 따로 둔다.
+		_neo = (load(DOT_FONT) as FontFile).duplicate() as FontFile
+		_neo.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		var next: Array[Font] = [_say, base]
+		_neo.fallbacks = next
+	if not NO_NEO.has(lang):
+		_old = _neo
+		return
+	var wide := FontVariation.new()
+	wide.base_font = _say
+	wide.spacing_glyph = 2
+	_old = wide
 
 # 한 글자씩 찍는 연출에서 한 번에 드러낼 글자 수. 한국어 한 글자는 알파벳 두 자 남짓에 맞먹는다.
 # 일본어와 중국어는 글자마다 줄바꿈 자리 표시(U+200B)가 끼어 있어 역시 두 자씩이다.

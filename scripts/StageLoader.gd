@@ -121,6 +121,7 @@ const ORDER: Array = [
 	"scripts/ui/DisposalArt.gd",
 	"scripts/DisposalChoiceOverlay.gd",
 	"scripts/gfx/TexSample.gd",
+	"scripts/ui/AlertPlate.gd",
 	"scripts/ui/TalkLine.gd",
 	"scripts/ChaseHazard.gd",
 	"scripts/CondensateDrip.gd",
@@ -137,6 +138,7 @@ const ORDER: Array = [
 	"scripts/BulletTrap.gd",
 	"scripts/LaserTripwire.gd",
 	"scripts/StoryDialogue.gd",
+	"scripts/ui/TalkBox.gd",
 	"scripts/DisguisedSpike.gd",
 	"scripts/SteamVent.gd",
 	"scripts/Interference.gd",
@@ -168,7 +170,7 @@ const ORDER: Array = [
 static var _begun: bool = false
 static var _kept: Array = []        # 놓으면 다시 읽어야 한다
 
-var _i: int = 0
+var _i: int = -1                   # 첫 조각은 말하는 글꼴이다. 첫 대사가 브리핑에서 바로 나온다
 var _rest: float = 0.0
 var _skip: bool = false
 
@@ -194,7 +196,10 @@ func _process(delta: float) -> void:
 		_keep("res://scenes/stage.tscn")
 		queue_free()
 		return
-	_keep("res://" + str(ORDER[_i]))
+	if _i < 0:
+		Loc.voice(true)
+	else:
+		_keep("res://" + str(ORDER[_i]))
 	_i += 1
 
 static func _keep(path: String) -> void:

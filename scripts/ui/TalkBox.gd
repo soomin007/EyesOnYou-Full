@@ -6,6 +6,7 @@ extends VBoxContainer
 # 카메라가 고정된 방과 도전 방은 바닥의 함정과 요원을 가리지 않게 위쪽에 둔다(2026-08-15 지적).
 
 const MARGIN: float = 44.0
+const MOST_ROWS: int = 4           # 함께 떠 있을 줄 수. 넘으면 오래된 말부터 걷어 바닥 위의 요원을 덮지 않게 한다
 
 var at_top: bool = false
 var floor_y: Callable = Callable() # 바닥 선의 화면 y 를 돌려주는 함수. 없으면 여백만 지킨다
@@ -54,6 +55,14 @@ func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool
 		if after > keep or (after == keep and old.age > TalkLine.MIN_SHOWN):
 			old.leave(0.15)
 	var t: TalkLine = TalkLine.of(who, body, _room(), UiKit.BODY if touch else TalkLine.SIZE)
+	var rows: int = t.rows
+	for k in range(live.size() - 1, -1, -1):
+		var past: TalkLine = live[k]
+		if past.gone:
+			continue
+		rows += past.rows
+		if rows > MOST_ROWS + (2 if touch else 0):
+			past.leave(0.15)
 	add_child(t)
 	if at_top:
 		move_child(t, 0)

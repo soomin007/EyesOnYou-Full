@@ -74,6 +74,8 @@ func _ready() -> void:
 		art.dim(true, 0.0)
 		_start_line()
 
+var _ink: int = UiKit.SAY         # 지금 말하는 이의 글씨
+
 func _build_page() -> void:
 	_page = Control.new()
 	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -362,14 +364,15 @@ func _start_line() -> void:
 			_pane.queue_free()
 			_pane = null
 		if sp != "SYS":
-			_pane = VisorPane.of(speaker_label.get_theme_color("font_color"), 0.0, 0.0, speaker_label.text, sp == "RIVAL")
+			_pane = VisorPane.of(speaker_label.get_theme_color("font_color"), 0.0, 0.0, speaker_label.text, sp == "RIVAL", UiKit.SAID if not _tight() else UiKit.BODY)
 			_pane.set_meta("who", sp)
 			_pane.fill = 0.74
 			_page.add_child(_pane)
 			_page.move_child(_pane, _plate.get_index())
 			_pane.close_in(26.0 if before != sp else 10.0, before != sp)
 	_shake_face(sp == "RIVAL" or (sp == "VEIL" and GameState.veil_degraded), sp)
-	text_label.add_theme_color_override("font_color", tone)
+	_ink = UiKit.SAY if sp == "VEIL" else UiKit.OLD
+	UiKit.style(text_label, text_label.get_theme_font_size("font_size"), tone, _ink)
 	_put_text()
 	text_label.visible_ratio = 0.0
 	_seat_text()
@@ -378,7 +381,7 @@ func _start_line() -> void:
 # 접을 때 빈칸 하나가 줄바꿈 하나로 바뀔 뿐이라 글자 수와 타이핑 속도는 그대로다.
 func _put_text() -> void:
 	var raw: String = str((lines[line_idx] as Dictionary).get("text", ""))
-	text_label.text = TextUtil.keep_all(UiKit.fold(raw, text_label.get_theme_font_size("font_size"), text_label.custom_minimum_size.x))
+	text_label.text = TextUtil.keep_all(UiKit.fold(raw, text_label.get_theme_font_size("font_size"), text_label.custom_minimum_size.x, 0, _ink))
 
 # 정체를 숨긴 목소리와 시야가 무너진 VEIL 은 얼굴이 어긋나 보인다. 장면 대사(StoryDialogue)와 같은 셰이더를 쓴다.
 func _shake_face(on: bool, sp: String) -> void:

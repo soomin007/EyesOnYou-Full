@@ -4,7 +4,7 @@ extends Control
 # 어둠이 쓰러진 요원 둘레로 좁혀 들고, 글은 요원이 없는 쪽 기둥에 앉는다.
 
 const TYPE_INTERVAL: float = 0.05
-const COLUMN: float = 460.0              # 글 기둥의 폭
+const COLUMN: float = 486.0              # 글 기둥의 폭. 더 넓히면 화면 가운데에서 쓰러진 요원을 어느 쪽으로도 비켜 가지 못한다
 
 var full_text: String = ""               # VEIL 이 하는 말. 한 글자씩 드러난다
 var resume_text: String = ""             # 어디서 다시 시작하는지. 말이 끝나면 판으로 뜬다
@@ -104,7 +104,7 @@ func _layout() -> void:
 	var say: HBoxContainer = UiKit.row(UiKit.S4)
 	var pane: VisorPane = null      # 이름은 창의 윗선에 걸친다
 	if UiKit.steel():
-		pane = VisorPane.of(UiKit.VEIL, pad.x, pad.y, "VEIL")
+		pane = VisorPane.of(UiKit.VEIL, pad.x, pad.y, "VEIL", false, UiKit.SAID if not tight else UiKit.BODY)
 		pane.fill = 0.70
 		pane.over = 6.0
 		pane.body.add_child(say)
@@ -125,7 +125,7 @@ func _layout() -> void:
 	var fs: int = UiKit.HEAD if not tight else UiKit.BODY
 	# 다 드러났을 때의 높이를 먼저 잡아 두어 글자가 늘어도 위의 줄이 밀리지 않는다.
 	var room: float = wide - pad.x * 2.0 - face.custom_minimum_size.x - UiKit.S4
-	_text = UiKit.para(UiKit.break_sentence(full_text, fs, room), fs, UiKit.TEXT, room)
+	_text = UiKit.para(UiKit.by_sentence(full_text, fs, room, UiKit.SAY), fs, UiKit.TEXT, room, UiKit.SAY)
 	_text.add_theme_constant_override("line_spacing", 6)
 	talk.add_child(_text)
 	_text.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING

@@ -6,7 +6,7 @@ extends PanelContainer
 # 길면 뜻이 나뉘는 곳에서 두 줄로 접는다. 글자는 타자 치듯 나온다. 판의 크기는 처음부터 다 쓴 글에 맞춰 두므로 치는 동안 흔들리지 않는다.
 # 이름과 글이 한 문장처럼 읽히지 않게 얼굴과 색과 넓은 틈으로 가른다(2026-08-11 지적).
 
-const SIZE: int = 20              # 싸우면서 읽는 글이라 본문(18)보다 한 단계 크다
+const SIZE: int = UiKit.SAID       # 싸우면서 읽는 글이라 본문(18)보다 크다
 const ROWS: int = 4                # 되도록 이보다 여러 줄로 접지 않는다. 폰에서 다섯 줄이면 자막이 발밑의 바닥까지 올라온다
 const MIN_SHOWN: float = 1.6      # 이만큼은 또렷하게 보인다
 const FRAME_T: float = 0.30       # 조준틀이 보이는 시간
@@ -15,6 +15,7 @@ const READ: float = 12.0          # 1초에 읽는 글자 수. 넷플릭스의 �
 var age: float = 0.0
 var due: float = 0.0               # 다 읽을 수 있는 때(나이). 다음 말은 이때까지 기다린다(StageSubtitles.tell)
 var gone: bool = false
+var rows: int = 1                   # 몇 줄로 접혔는지
 var receding: bool = false
 var _say: Label = null
 var _raw: String = ""
@@ -27,6 +28,7 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE) -> T
 	var t := TalkLine.new()
 	var rival: bool = who == "?"
 	var tone: Color = UiKit.RIVAL if rival else UiKit.VEIL
+	var ink: int = UiKit.OLD if rival else UiKit.SAY
 	t._tone = tone
 	t._stolen = rival
 	t._band = UiKit.steel()
@@ -34,7 +36,7 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE) -> T
 	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var h: HBoxContainer = UiKit.row(18 if t._band else 12)
 	t.add_child(h)
-	var name_l: Label = UiKit.label(who, size_px, tone, 1)
+	var name_l: Label = UiKit.label(who, size_px, tone, ink)
 	name_l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	if t._band:
 		var room_: StyleBox = StyleBoxEmpty.new()
@@ -55,9 +57,10 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE) -> T
 		var bar: ColorRect = UiKit.divider(Color(tone.r, tone.g, tone.b, 0.45))
 		bar.custom_minimum_size = Vector2(1.0, 0.0)
 		h.add_child(bar)
-	t._raw = UiKit.fold(body, size_px, room, ROWS)
-	t._say = UiKit.para(t._raw, size_px, Color(0.94, 0.88, 1.0) if rival else UiKit.TEXT)
-	t._say.custom_minimum_size.x = minf(room, UiKit.text_width(t._raw, size_px) + 2.0)
+	t._raw = UiKit.fold(body, size_px, room, ROWS, ink)
+	t.rows = t._raw.count("\n") + 1
+	t._say = UiKit.para(t._raw, size_px, Color(0.94, 0.88, 1.0) if rival else UiKit.TEXT, 0.0, ink)
+	t._say.custom_minimum_size.x = minf(room, UiKit.text_width(t._raw, size_px, ink) + 2.0)
 	h.add_child(t._say)
 	t.modulate.a = 0.0
 	return t

@@ -44,11 +44,11 @@ func _ready() -> void:
 	panel.add_child(v)
 	for k in ROWS:
 		var row: HBoxContainer = UiKit.row(UiKit.S4)
-		var who: Label = UiKit.label(" ", UiKit.BODY, UiKit.SOFT, 1)
+		var who: Label = UiKit.label(" ", UiKit.SAID, UiKit.SOFT, UiKit.OLD)
 		who.custom_minimum_size.x = 116.0
-		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(who)
-		var said: Label = UiKit.label(" ", UiKit.HEAD, UiKit.TEXT)
+		var said: Label = UiKit.label(" ", UiKit.SAID, UiKit.TEXT, UiKit.OLD)
 		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		said.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -92,7 +92,9 @@ func _start_line() -> void:
 		_start_finalize()
 		return
 	var line: Dictionary = queued_lines[line_idx]
-	current_full = Loc.t(str(line.get("text", "")))
+	# 말은 다 찍혔을 때의 폭으로 미리 나눠 둔다. 찍는 동안 낱말이 다음 줄로 튀지 않는다.
+	var room: float = maxf(240.0, panel.size.x - 56.0 - 116.0 - float(UiKit.S4) - 2.0)
+	current_full = UiKit.fold(str(line.get("text", "")), UiKit.SAID, room, 0, _ink(str(line.get("speaker", ""))))
 	revealed = 0
 	t = 0.0
 	typing = true
@@ -120,11 +122,17 @@ func _refresh() -> void:
 		who.text = sp if sp != above else " "
 		above = sp
 		var col: Color = _speaker_color(sp)
+		for l in _rows[k]:
+			(l as Label).add_theme_font_override("font", UiKit.font(_ink(sp)))
 		who.add_theme_color_override("font_color", col if newest else col.lerp(UiKit.PLATE, 0.25))
 		said.text = TextUtil.keep_all(str(_log[from + k][1]))
 		said.add_theme_color_override("font_color", UiKit.TEXT if newest else UiKit.SOFT)
 		if newest:
 			_live = said
+
+# 지금의 VEIL 만 VEIL 의 글씨로 말한다. 앞 번호의 VEIL 들은 옛 기계다.
+func _ink(sp: String) -> int:
+	return UiKit.SAY if sp == "VEIL" else UiKit.OLD
 
 func _speaker_color(sp: String) -> Color:
 	match sp:

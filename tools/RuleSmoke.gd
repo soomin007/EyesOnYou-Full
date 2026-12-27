@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "lobby_order", "lobby_langs", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine"]
@@ -2289,6 +2289,74 @@ func _lobby_langs_case() -> void:
 	GameState.playthrough_count = 0
 	GameState.endings_seen = []
 	await get_tree().process_frame
+
+# 결말의 말은 어느 말에서나 끝까지 드러나고, 두 줄을 넘지 않고, 화면의 좌우 여백 안에 든다.
+# 2026-12-27 까지 여덟 말에서 문장이 중간에 끊겼다. 드러낼 글자의 수를 한국어 원문의 길이로 세고 있었다.
+func _ending_langs_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	var picks: Array = ["extract", "destroy", "conceal", "leave"]
+	var ids: Array = ["extract_hi", "destroy_hi", "conceal_hi", "leave_hi", "extract_lo", "destroy_lo", "conceal_lo", "leave_lo", EndingResolver.ENDING_TRUTH]
+	var n: int = 0
+	for l: Array in Loc.ready_langs():
+		Loc.use(str(l[0]))
+		GameState.start_main_game()
+		GameState.disposal_choice = str(picks[n % picks.size()])
+		n += 1
+		var end: Node = (load(SceneRouter.ENDING) as PackedScene).instantiate()
+		add_child(end)
+		end.set_process(false)
+		await get_tree().process_frame
+		var bad: Array = _ending_faults(end)
+		for eid in ids:
+			end.call("_take", EndingResolver.get_ending_lines(str(eid), true))
+			bad.append_array(_ending_faults(end))
+		for asked in [true, false]:
+			end.call("_pick_choice", asked)
+			bad.append_array(_ending_faults(end))
+		_check("%s: 결말의 말이 끝까지 나오고 두 줄 안에 든다" % str(l[0]), bad.is_empty(), "%d개, %s" % [bad.size(), " / ".join(bad.slice(0, 3))])
+		end.queue_free()
+		await get_tree().process_frame
+	Loc.use("ko")
+	GameState.disposal_choice = ""
+	BgmPlayer.stop()
+
+func _ending_faults(end: Node) -> Array:
+	var out: Array = []
+	var say: Label = end.get("text_label")
+	var who: Control = end.get("_speaker")
+	var room: float = get_viewport().get_visible_rect().size.x - 128.0
+	for k in (end.get("lines") as Array).size():
+		var line: Dictionary = end.get("lines")[k]
+		if bool(line.get("silent", false)) or str(line.get("text", "")) == "":
+			continue
+		end.set("line_idx", k)
+		end.call("_start_line")
+		end.set("revealed", 100000)
+		end.set("t", 1.0)
+		end.call("_process", 0.0)
+		var all: int = say.get_total_character_count()
+		var wide: float = say.get_combined_minimum_size().x + (who.get_combined_minimum_size().x + 12.0 if who.visible else 0.0)
+		if (say.visible_characters >= 0 and say.visible_characters < all) or say.get_line_count() > 2 or wide > room:
+			out.append("%d/%d자 %d줄 %.0f/%.0f %s" % [say.visible_characters, all, say.get_line_count(), wide, room, say.text.left(24)])
+	return out
+
+# VEIL 과 옛 VEIL 의 글씨는 말마다 다른 글꼴을 빌린다. 빌린 뒤에도 게임에 나오는 글자가 모두 그려지고, 둘이 서로 다른 글씨다.
+func _voice_langs_case() -> void:
+	for l: Array in Loc.ready_langs():
+		Loc.use(str(l[0]))
+		var lost: String = ""
+		for body in ["요원이 정하십시오. 어느 쪽을 고르셔도 따르겠습니다.", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "붉은 선 위로 올라가십시오", "미등록 인원 1명 감지.\n출입 권한 없음."]:
+			for ch in Loc.t(str(body)):
+				if ch != "\n" and ch != "\u200b" and not (_drawn(UiKit.font(UiKit.SAY), ch) and _drawn(UiKit.font(UiKit.OLD), ch)):
+					lost += ch
+		var a: Font = UiKit.font(UiKit.SAY)
+		var b: Font = UiKit.font(UiKit.OLD)
+		var apart: bool = a.get_font_name() != b.get_font_name() or b.get_spacing(TextServer.SPACING_GLYPH) > 0
+		_check("%s: 두 목소리의 글씨가 빠진 글자 없이 서로 다르다" % str(l[0]), lost == "" and apart, "빠진 글자 %s, %s/%s" % [lost, a.get_font_name(), b.get_font_name()])
+	Loc.use("ko")
+
+func _drawn(f: Font, ch: String) -> bool:
+	return f.has_char(ch.unicode_at(0)) or f.fallbacks.any(func(g: Font) -> bool: return _drawn(g, ch))
 
 func _take_up(kind: String) -> void:
 	GameState.last_input_kind = kind

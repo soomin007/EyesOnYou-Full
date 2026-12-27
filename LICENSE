@@ -31,6 +31,10 @@ subject to their own licenses and terms of use:
 - assets/fonts/Pretendard-Regular.otf, D2Coding.ttf, NeoDunggeunmo.ttf
     SIL Open Font License 1.1, see assets/fonts/OFL.txt.
 
+- assets/fonts/say_dots.ttf
+    Subset of Mona12 Bold, renamed. Copyright (c) 2025, Monad ABXY.
+    SIL Open Font License 1.1, see assets/fonts/OFL.txt.
+
 - assets/fonts/han_ja.ttf, han_zh.ttf
     Subsets of Droid Sans Japanese and Droid Sans Fallback.
     Apache License 2.0, see assets/fonts/APACHE-2.0.txt.

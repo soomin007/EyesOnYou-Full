@@ -49,7 +49,7 @@ static func of(lines: Array, veil_line: String, total: int) -> ClearBoard:
 		tw.tween_method(func(v: float) -> void: num.text = str(int(round(v))), float(total - gained), float(total), 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	if veil_line != "":
 		b.add_child(UiKit.gap(UiKit.S4))
-		var say: TalkLine = TalkLine.of("VEIL", veil_line, 640.0, UiKit.BODY)
+		var say: TalkLine = TalkLine.of("VEIL", veil_line, 760.0)
 		b.add_child(say)
 		say.show_plain(at + 0.15)
 	return b

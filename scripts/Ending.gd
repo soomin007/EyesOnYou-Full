@@ -143,11 +143,12 @@ func _layout() -> void:
 	_page.add_child(talk)
 	var who: HBoxContainer = UiKit.row(UiKit.S3)
 	who.add_child(UiKit.face("veil", 64.0 if not tight else 48.0))
-	who.add_child(UiKit.label("VEIL", UiKit.read_size(tight), UiKit.VEIL, 1))
+	who.add_child(UiKit.label("VEIL", UiKit.SAID if not tight else UiKit.BODY, UiKit.VEIL, UiKit.SAY))
 	talk.add_child(who)
 	_speaker = who
 	text_label = UiKit.label("", UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT)
 	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+	text_label.add_theme_constant_override("line_spacing", 4)
 	talk.add_child(text_label)
 
 	choice_box = UiKit.row(UiKit.S4)
@@ -268,9 +269,13 @@ func _put_line(line: Dictionary, shown: int) -> void:
 	var full: String = str(line.get("text", ""))
 	var veil: bool = str(line.get("speaker", "")) == "VEIL"
 	_speaker.visible = veil and full != ""
-	text_label.text = full
+	var ink: int = UiKit.SAY if veil else 0
+	var fs: int = text_label.get_theme_font_size("font_size")
+	var room: float = _page.size.x - (128.0 if fs >= UiKit.HEAD else 60.0) - (_speaker.get_combined_minimum_size().x + float(UiKit.S3) if veil else 0.0)
+	text_label.text = UiKit.by_sentence(full, fs, room - 2.0, ink)      # 말이 긴 언어에서는 두 줄이 된다
 	text_label.visible_characters = clampi(shown, 0, full.length())
 	# VEIL 은 시안이 도는 밝은 글자, 지문은 한 톤 낮은 글자로 적는다.
+	text_label.add_theme_font_override("font", UiKit.font(ink))
 	text_label.add_theme_color_override("font_color", UiKit.TEXT.lerp(UiKit.VEIL, 0.30) if veil else UiKit.TEXT.lerp(UiKit.SOFT, 0.45))
 
 func _start_line() -> void:
