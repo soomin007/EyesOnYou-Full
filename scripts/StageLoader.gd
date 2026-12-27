@@ -164,6 +164,8 @@ const ORDER: Array = [
 	"scripts/cut/CutTrain.gd",
 	"scripts/cut/CutLine.gd",
 	"scripts/cut/CutDock.gd",
+	"scripts/cut/CaveIn.gd",
+	"scripts/cut/CutProp.gd",
 	"scripts/cut/CutMine.gd",
 ]
 

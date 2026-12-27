@@ -10,6 +10,7 @@ extends Node
 #   TRACE_STILL=1 이면 요원이 들어온 자리에 가만히 서 있는다
 #   TRACE_FILM=<폴더> 이면 창으로 띄워 방을 지나가는 모습을 TRACE_EVERY 프레임마다 남긴다(python tools/map_shots.py film).
 #     체력과 레벨과 스킬은 그 방에 처음 온 사람만큼만 주고, 쓰러질 것 같으면 채운다
+#   TRACE_OFF=<프레임> 이면 그때 요원을 달리는 열차의 꼬리 뒤로 떨어뜨린다. 열차가 있는 방에서만 쓴다
 
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const SEED: int = 20261222
@@ -120,6 +121,8 @@ func _trace(route: Dictionary, rid: String, seg: int) -> void:
 			break
 		GameState.player_xp = 0
 		if film != "":
+			if OS.get_environment("TRACE_OFF") == str(f) and get_tree().get_first_node_in_group("cut_train") != null:
+				(stage.get("player") as Node2D).global_position = Vector2(float(get_tree().get_first_node_in_group("cut_train").call("tail")) - 90.0, 590.0)
 			if GameState.player_hp <= 1:
 				GameState.player_hp = GameState.player_max_hp
 			if f % _every == 0:

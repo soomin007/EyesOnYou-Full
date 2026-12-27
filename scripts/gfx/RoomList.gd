@@ -35,6 +35,7 @@ const FILES: Dictionary = {
 	"devices/ring": [286498, "46c1e8cc"],
 	"devices/sealed": [201784, "a4cf7fd6"],
 	"devices/sentinel": [1190232, "2c6922e3"],
+	"devices/slump": [2081470, "afe1309e"],
 	"devices/still": [236886, "91899288"],
 	"devices/weight": [197516, "b07ebe5d"],
 	"rooms/back_alley_0": [2321030, "6589034c"],

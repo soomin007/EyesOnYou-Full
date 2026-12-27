@@ -248,7 +248,7 @@ static func _gauntlet_grid() -> Dictionary:
 	}
 
 # ─── 붕괴 갱도 (HORIZONTAL) · 막 4의 마지막 장소. 갱도가 뒤에서 무너져 오고, 열차가 길을 연다 ─────────
-# 뒤의 벽(ChaseHazard)에 닿으면 삼켜져 죽는다. 걸어서 달아나다가 열차를 빼앗아 타고, 선로가 끊긴 낭떠러지에서 건너편 턱으로 뛴다.
+# 천장이 뒤에서부터 한 칸씩 내려앉고(CaveIn), 떨어지는 덩어리에 깔리면 죽는다. 뛰어 달아나다가 열차를 빼앗아 타고, 선로가 끊긴 낭떠러지에서 건너편 턱으로 뛴다.
 # 방 전체가 한 장면이라 scripts/cut/CutMine.gd 가 맡는다. 열차와 신호기와 레버, 선로를 막은 잔해, 떨어지는 바위, 벽의 걸음은 거기에 있다.
 # 막 1의 승강장에서 열차를 맡겼으면 옛 VEIL 의 열차가 선로를 달려들고, 아니면 불 꺼진 열차가 서 있다. 배치는 두 판이 같다.
 #   x 200~2600     걷는 길. 열차를 피해 오르는 턱(윗면 440)은 바로 밑으로 열차의 지붕(470)이 지나가는 높이다. 500px 마다 하나씩 있다
@@ -265,10 +265,9 @@ static func _collapse() -> Dictionary:
 		"goal_pos":     Vector2(9240.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"hall":         "res://scripts/cut/CutMine.gd",
-		"devices":      ["link", "fall"],               # 갱도의 천장에서 떨어지는 돌(FallingDebris)
+		"devices":      ["link", "fall", "slump"],      # 갱도의 천장에서 떨어지는 돌(FallingDebris)과 칸째 내려앉는 천장(CaveIn)
 		# 멈춰 서서 상대할 수 없는 방이라 강화된 적은 세우지 않는다(방해 장치를 두지 않는 까닭과 같다).
 		"elite_chance": 0.0,
-		"chase_hazard": {"start_x": -300.0, "speed": 205.0, "max_gap": 620.0},
 		"platforms": [
 			_deck(860.0, 1010.0, 440.0),
 			_deck(1230.0, 1390.0, 440.0),
@@ -281,9 +280,9 @@ static func _collapse() -> Dictionary:
 		"pits": [Vector2(8500.0, 8820.0)],      # 바닥이 비는 데(처음 x, 끝 x). 비우는 일은 대본(CutMine.BRINK, LAND)이 하고, 여기에는 굽는 도구가 보라고 적는다
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(1060, 600), "face": -1},
+				{"pos": Vector2(1128, 600), "face": -1, "post": true},      # 노란 띠를 두른 동발 옆(CutMine.PROPS)
 				{"pos": Vector2(1330, 440), "face": -1, "post": true},
-				{"pos": Vector2(1710, 600), "face": -1, "post": true},
+				{"pos": Vector2(1912, 600), "face": -1, "post": true},      # 둘째 동발 옆
 				{"pos": Vector2(4960, 330), "face": -1, "post": true, "lead": 210.0},
 				{"pos": Vector2(6780, 330), "face": -1, "post": true, "lead": 230.0},
 			],

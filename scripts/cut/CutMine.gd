@@ -1,11 +1,14 @@
 class_name CutMine
 extends CutRoom
 
-# 붕괴 갱도(MapsHazard._collapse 의 "hall"). 방 전체가 한 장면이다. 뒤에서 갱도가 무너져 오고, 요원은 걸어서 달아나다가 열차에 올라타
-# 달리고, 선로가 끊긴 낭떠러지에서 건너편 턱으로 뛴다.
+# 붕괴 갱도(MapsHazard._collapse 의 "hall"). 방 전체가 한 장면이다. 뒤에서 갱도의 천장이 버팀틀 한 칸씩 내려앉으며 따라오고(CaveIn), 요원은 뛰어 달아나다가
+# 열차에 올라타 달리고, 선로가 끊긴 낭떠러지에서 건너편 턱으로 뛴다.
+#
+# 노란 띠를 두른 동발은 한 발에 부러지고, 그것이 받치던 천장이 밑의 경비를 덮친다(CutProp).
+# 열차에서 떨어지면 열차는 기다리지 않고 가 버린다. 요원은 남은 길을 제 발로 뛰고, 낭떠러지는 두 번 뛰어 건넌다.
 #
 # 막 1의 승강장에서 정한 대로 열차가 나온다(GameState.held).
-#   맡겼으면     옛 VEIL 의 열차가 앞에서 거듭 달려든다. 선로의 잔해를 부수며 지나가 뒤의 벽에 처박히고, 벽은 그 자리에서 잠깐 멎는다.
+#   맡겼으면     옛 VEIL 의 열차가 앞에서 거듭 달려든다. 선로의 잔해를 부수며 지나가 뒤의 더미에 처박히고, 무너짐은 그 자리에서 잠깐 멎는다.
 #               신호기의 접속함을 끊으면 VEIL 이 다음 열차를 뒷걸음으로 불러 요원 앞에 세운다.
 #   아니면       같은 자리에 불 꺼진 열차가 서 있다. 요원이 노란 레버를 당겨 굴린다. 달려드는 열차가 없는 대신 천장이 먼저 떨어진다.
 # 올라탄 뒤는 어느 판에서나 같다. 벽이 맨 뒤 칸부터 삼키므로 지붕에서 앞으로 걸어야 하고, 앞의 천장에서 바위가 지붕으로 떨어진다.
@@ -28,10 +31,14 @@ const LEAD_END: float = 260.0            # 낭떠러지가 다가올 때
 const SLOW: float = 560.0                # 앞머리가 낭떠러지에서 이만큼 남았을 때 제동한다. 멈추지는 못한다
 const SLOW_V: float = 440.0
 
-# 벽의 걸음
+# 천장을 받치는 틀이 서 있는 자리(tools/bake/rooms/collapse_0.gd 의 SETS 와 LOGS). 천장은 이 사이가 한 칸씩 내려앉는다. 넓은 방(5440~6400)에는 틀이 없다
+const CUTS: Array = [-300.0, 84.0, 306.0, 790.0, 1052.0, 1352.0, 1668.0, 1904.0, 2114.0, 2386.0, 2652.0, 2934.0, 3226.0, 3476.0, 3706.0, 4132.0, 4416.0, 4702.0, 4872.0, 5208.0, 5440.0, 6400.0, 6700.0, 6980.0, 7096.0, 7350.0, 7572.0, 7866.0, 8064.0, 8300.0, 8438.0]
+const START: float = -350.0
+
+# 무너져 오는 빠르기
 const WALK: float = 205.0
 const WALK_QUIET: float = 188.0          # 열차가 달려들지 않는 판. 벽을 멎게 할 것이 없으므로 그만큼 느리다
-const GAP: float = 620.0                 # 앞서 달아나도 이보다 멀어지지 않는다
+const GAP: float = 660.0                 # 앞서 달아나도 이보다 멀어지지 않는다
 const PATIENCE: float = 14.0             # 버티는 시간. 지나면 천천히 다시 밀려온다
 const CREEP: float = 45.0
 const CLOSE: float = 260.0               # 열차의 꼬리를 따라잡을 때 열차보다 빠른 만큼과, 칸을 삼킬 때 빠른 만큼
@@ -39,13 +46,17 @@ const BITE: float = 130.0
 const MOST: float = 480.0                # 앞의 두 칸은 낭떠러지까지 남는다
 
 # 선로의 잔해 [x, 종류, 처음에는 천장에 매달려 있는가]. 종류의 치수는 Heap.SIZE 이다.
-const HEAPS: Array = [[690.0, 0, false], [1130.0, 1, false], [1500.0, 0, false], [1890.0, 1, true], [2240.0, 0, true], [5650.0, 1, false], [7180.0, 0, false], [7270.0, 1, false]]
+const HEAPS: Array = [[690.0, 0, false], [1500.0, 0, false], [2240.0, 0, true], [5650.0, 1, false], [7180.0, 0, false], [7270.0, 1, false]]
+# 노란 띠를 두른 동발이 선 자리. 부러지면 그 위의 천장이 바로 밑으로 떨어진다
+const PROPS: Array[float] = [1085.0, 1870.0]
+const BREATH: float = 1.3                # 열차에서 떨어진 다음 무너짐이 늦춰 주는 시간
+const SHOWER: float = 620.0              # 제 발로 뛰는 동안 이만큼 갈 때마다 앞에 바위가 하나 떨어진다
 # 달리는 동안 바위가 떨어지는 때 [앞머리의 자리, [요원에게서 이만큼 떨어진 데…]]
 const FALLS: Array = [[4350.0, [0.0]], [5150.0, [0.0, 170.0]], [6000.0, [0.0]], [6500.0, [70.0, -90.0]], [7450.0, [0.0, 140.0]], [7800.0, [0.0]]]
 # 열차가 달려들지 않는 판에서 걷는 동안 떨어지는 바위 [요원이 지나는 자리, 떨어지는 자리…]
 const RAIN: Array = [[430.0, 700.0, 900.0], [900.0, 1180.0, 1330.0], [1350.0, 1620.0], [1700.0, 2000.0, 2110.0]]
 
-enum { LOOK, CALLED, RODE, LEAP, OUT }
+enum { LOOK, CALLED, RODE, LEAP, OUT, FOOT }
 
 static var pit_hits: int = 0             # 구덩이에서 올려 준 횟수. 규칙 검사가 읽는다
 
@@ -54,8 +65,9 @@ var ours: bool = false                   # 옛 VEIL 이 열차를 되가져간 �
 var train: CutTrain = null
 var pole: CutPole = null
 var lever: LeverInteractable = null
-var chase: ChaseHazard = null
+var chase: CaveIn = null
 var heaps: Array[Heap] = []
+var props: Array[CutProp] = []
 var _drops: Array = []
 var _rush_t: float = INF
 var _stall: float = 0.0                  # 열차가 처박혀 벽이 멎어 있는 시간
@@ -65,6 +77,8 @@ var _fall: int = 0                       # 다음에 떨어질 바위
 var _rain: int = 0
 var _lead: float = 0.0
 var _grind: float = 0.0
+var _breath: float = 0.0
+var _shed_x: float = INF
 
 # ─── 놓기 ───
 
@@ -88,8 +102,8 @@ func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 func furnish() -> void:
 	ours = int(GameState.held.get("train", 0)) == 1
 	var again: bool = GameState.hall_place > 1
-	chase = host.gimmicks._chase_hazard
 	_dig()
+	chase = CaveIn.of(self, CUTS, START, ROOF)
 	train = CutTrain.new()
 	host.add_child(train)
 	train.by_hand = not ours
@@ -110,6 +124,14 @@ func furnish() -> void:
 	for one: Array in HEAPS:
 		if not again or float(one[0]) > STOP:
 			heaps.append(Heap.of(self, float(one[0]), int(one[1]), bool(one[2])))
+	if not again:
+		for x in PROPS:
+			var prop := CutProp.of(host, x, host.GROUND_Y)
+			var h := Heap.of(self, x, 1, true)
+			h.held = true
+			heaps.append(h)
+			props.append(prop)
+			prop.snapped.connect(h.release)
 	host.veil_beats._veil_sight._called = VeilSight.CALLS      # 이 방의 적은 보이는 데로 내려오거나 열차가 친다. "위쪽, 정찰병입니다." 같은 말은 하지 않는다
 	SfxPlayer.bring("day_line")
 	if again:
@@ -146,7 +168,10 @@ func line_end() -> float:
 	return LAND
 
 func line_from() -> float:
-	return chase.front()
+	return chase.line()
+
+func leaves() -> bool:
+	return true
 
 func on_depart() -> void:
 	part = RODE
@@ -157,8 +182,9 @@ func on_stopped() -> void:
 	_reach()
 
 func on_fallen() -> void:
-	SfxPlayer.play("bomb_explode", -7.0, 0.6)
-	quake(9.0, 0.6)
+	var near: float = clampf(1.0 - (BRINK - agent().global_position.x - 400.0) / 2400.0, 0.2, 1.0)      # 열차만 먼저 떨어졌으면 멀리서 울린다
+	SfxPlayer.play("bomb_explode", -7.0 - 12.0 * (1.0 - near), 0.6)
+	quake(9.0 * near, 0.6)
 	FxLight.flash(Vector2((BRINK + LAND) * 0.5, host.GROUND_Y + 260.0), Color(1.0, 0.62, 0.30), 3.2, 520.0, 0.8, 90.0)
 	Fx.smoke_pop(host, Vector2((BRINK + LAND) * 0.5, host.GROUND_Y + 170.0), 2.6, Color(0.34, 0.32, 0.31))
 
@@ -178,6 +204,8 @@ func run(delta: float) -> void:
 	var p: Player = agent()
 	if train.st == CutTrain.S.RUSH:
 		_ram()
+	elif train.st == CutTrain.S.RIDE:
+		_run_off()
 	match part:
 		LOOK:
 			if ours:
@@ -189,6 +217,13 @@ func run(delta: float) -> void:
 		LEAP:
 			if p.is_on_floor() and p.global_position.x > LAND - 14.0:
 				part = OUT
+		FOOT:
+			_shower(p)
+			if p.is_on_floor() and p.global_position.x > LAND - 14.0:
+				part = OUT
+	for prop in props:
+		if not prop.broken and absf(train.v) > 60.0 and train.st >= CutTrain.S.RUSH and train.front() > prop.position.x and train.x - CutTrain.HALF < prop.position.x:
+			prop.snap(train.way())
 	if p.global_position.x > BRINK - 30.0 and p.global_position.x < LAND + 30.0 and p.global_position.y > host.GROUND_Y + 130.0:
 		_haul(p)
 	for h in heaps:
@@ -197,6 +232,7 @@ func run(delta: float) -> void:
 	_look_ahead(delta)
 
 func run_out(delta: float) -> void:
+	chase.speed = 0.0
 	_look_ahead(delta)
 
 func _look_ahead(delta: float) -> void:
@@ -222,9 +258,9 @@ func _watch_track(p: Player, delta: float) -> void:
 	pole.lamp = 1.0 if due or train.st == CutTrain.S.RUSH else 0.0
 	pole.cable.rush = move_toward(pole.cable.rush, 1.0 if due else 0.0, delta * 4.0)
 
-# 달려온 열차가 벽에 처박힌다. 칸이 하나씩 묻힐 때마다 부서지고, 벽은 그 무게에 눌려 잠깐 멎는다.
+# 달려온 열차가 더미에 처박힌다. 칸이 하나씩 묻힐 때마다 부서지고, 무너짐은 그 무게에 눌려 잠깐 멎는다.
 func _ram() -> void:
-	var edge: float = chase.front()
+	var edge: float = chase.line()
 	var n: int = train.bury(edge)
 	if n <= _buried:
 		return
@@ -279,6 +315,9 @@ func _on_lever() -> void:
 # ─── 3. 타고 달린다 ───
 
 func _ride(p: Player) -> void:
+	if not train.aboard and p.is_on_floor():
+		_left_behind(p)
+		return
 	var f: float = train.front()
 	train.let_drop(_drops, p)
 	while _fall < FALLS.size() and f > float(FALLS[_fall][0]):
@@ -286,11 +325,32 @@ func _ride(p: Player) -> void:
 			var x: float = clampf(p.global_position.x + off, maxf(train.tail(), chase.front() + 40.0) + 30.0, f - 30.0)
 			Rock.on(self, train, x - train.x)
 		_fall += 1
+
+# 선로가 끊긴 데까지 온 열차. 요원이 타고 있든 아니든 멈추지 못하고 떨어진다.
+func _run_off() -> void:
+	var f: float = train.front()
 	if f > BRINK - SLOW:
 		train.pace = SLOW_V
 	if f >= BRINK:
-		part = LEAP
+		if part == RODE:
+			part = LEAP
 		train.plunge(BRINK)
+
+# 열차에서 떨어졌다. 열차는 앞의 잔해를 부수며 가 버리고, 요원은 남은 길을 제 발로 뛴다. 무너짐은 숨 한 번 돌릴 틈을 주고 걷는 빠르기로 돌아온다.
+func _left_behind(p: Player) -> void:
+	part = FOOT
+	_breath = BREATH
+	_shed_x = p.global_position.x + 360.0
+
+# 제 발로 뛰는 동안 앞의 천장에서 떨어지는 바위. 지붕에 떨어지던 바위를 대신한다.
+func _shower(p: Player) -> void:
+	if p.global_position.x < _shed_x or p.global_position.x > BRINK - 760.0:
+		return
+	_shed_x = p.global_position.x + SHOWER
+	var d := FallingDebris.new()
+	d.top_y = ROOF
+	host.add_child(d)
+	d.trigger_once(p.global_position.x + 330.0, host.GROUND_Y, host.gimmicks._debris_mark_platforms())
 
 # ─── 4. 뛰어내린다 ───
 
@@ -306,14 +366,15 @@ func _haul(p: Player) -> void:
 	Fx.smoke_pop(host, Vector2(LAND + 30.0, host.GROUND_Y - 10.0), 1.2, Color(0.42, 0.40, 0.38))
 	part = OUT
 
-# ─── 뒤의 벽 ───
+# ─── 뒤에서 무너져 오는 천장 ───
 
 func _press_on(p: Player, delta: float) -> void:
 	_stall = maxf(0.0, _stall - delta)
 	var edge: float = chase.front()
 	var to: float = WALK if ours else WALK_QUIET
 	var far: float = GAP
-	var in_tow: float = edge - (train.x - CutTrain.HALF)      # 열차의 맨 뒤 끝에서 잰 벽의 앞
+	var in_tow: float = edge - (train.x - CutTrain.HALF)      # 열차의 맨 뒤 끝에서 잰 자리
+	_breath = maxf(0.0, _breath - delta)
 	if edge > BRINK - 40.0:
 		if chase.speed > 0.0 and train.lose(edge + 60.0) > 0:      # 벽이 멎은 다음에 묻혔던 칸이 멀쩡하게 도로 나오지 않게 한다
 			_burst(edge, 1.5)
@@ -322,7 +383,7 @@ func _press_on(p: Player, delta: float) -> void:
 	elif part == RODE or part == LEAP:
 		far = INF
 		if part == RODE and not train.aboard:
-			to = CREEP                                       # 앞으로 떨어진 요원이 다시 오를 틈을 준다
+			to = CREEP
 		elif in_tow > MOST:
 			to = train.v
 		else:
@@ -330,19 +391,21 @@ func _press_on(p: Player, delta: float) -> void:
 	elif _stall > 0.0:
 		to = 0.0
 		far = INF
+	elif _breath > 0.0:
+		to = CREEP
+		far = INF
 	elif part <= CALLED and edge >= HOLD and p.global_position.x < STOP + CutTrain.HALF + 260.0:
 		_wait += delta
 		to = 0.0 if _wait < PATIENCE else CREEP
 		far = INF
 	chase.speed = to
 	chase.max_gap = far
-	if train.st != CutTrain.S.RUSH and edge > train.tail() - 60.0 and train.st > CutTrain.S.COME:
-		_chew(edge, delta)
-	for e in foes():
-		if e.global_position.x < edge - 24.0:
-			strike(e, 99, 0, false)
+	chase.quick = part == RODE or part == LEAP
+	chase.press(p, delta)
+	if train.st != CutTrain.S.RUSH and chase.line() > train.tail() - 60.0 and train.st > CutTrain.S.COME:
+		_chew(chase.line(), delta)
 
-# 벽이 칸을 삼키는 동안 불꽃과 조각이 튀고, 다 삼키면 크게 부서진다.
+# 천장이 칸을 덮치는 동안 불꽃과 조각이 튀고, 다 삼키면 크게 부서진다.
 func _chew(edge: float, delta: float) -> void:
 	_grind -= delta
 	if edge > train.tail() and _grind <= 0.0:
@@ -381,7 +444,10 @@ class Heap extends StaticBody2D:
 	var stage: CutMine = null
 	var size: Vector2 = Vector2.ZERO
 	var st: int = LIE
+	var held: bool = false               # 동발이 받치고 있다. 요원이 다가가도 떨어지지 않고, 동발이 부러져야 떨어진다
 	var _t: float = 0.0
+	var _wait: float = DUST_T            # 떨어지기까지
+	var _g: float = G
 	var _high: float = 0.0               # 떨어질 거리
 	var _col: CollisionShape2D = null
 	var _art: Node2D = null
@@ -431,15 +497,25 @@ class Heap extends StaticBody2D:
 	func stands() -> bool:
 		return st == LIE
 
+	# 받치던 동발이 부러졌다. 곧바로, 더 빨리 떨어진다.
+	func release() -> void:
+		if st == HANG:
+			_wait = 0.16
+			_g = 3600.0
+			_loosen()
+
+	func _loosen() -> void:
+		st = DUST
+		_t = 0.0
+		_crumbs = FallArt.Crumbs.on_top(self, size.x * 0.4)
+		if _crumbs != null:
+			_crumbs.position.y = -_high
+			_crumbs.deep = _high
+		SfxPlayer.play_at("debris_near", position + Vector2(0.0, -300.0))
+
 	func mind(p: Player, train: CutTrain) -> void:
-		if st == HANG and position.x - p.global_position.x < NEAR:
-			st = DUST
-			_t = 0.0
-			_crumbs = FallArt.Crumbs.on_top(self, size.x * 0.4)
-			if _crumbs != null:
-				_crumbs.position.y = -_high
-				_crumbs.deep = _high
-			SfxPlayer.play_at("debris_near", position + Vector2(0.0, -300.0))
+		if st == HANG and not held and position.x - p.global_position.x < NEAR:
+			_loosen()
 		elif st == LIE and train.visible and absf(train.v) > 60.0 and train.front() > position.x - size.x * 0.5 and train.tail() < position.x + size.x * 0.5:
 			_smash(train)
 
@@ -448,12 +524,12 @@ class Heap extends StaticBody2D:
 			return
 		_t += delta
 		queue_redraw()
-		if st == DUST and _t >= DUST_T:
+		if st == DUST and _t >= _wait:
 			st = DROP
 			_t = 0.0
 			_art.visible = true
 		if st == DROP:
-			var y: float = 0.5 * G * _t * _t
+			var y: float = 0.5 * _g * _t * _t
 			_art.position.y = minf(y - _high, 0.0)
 			if y >= _high:
 				_land()
@@ -464,9 +540,13 @@ class Heap extends StaticBody2D:
 		SfxPlayer.play_at("panel_fall", position, 0.0, 0.8)
 		if _crumbs != null:
 			_crumbs.queue_free()
-		stage.quake(5.0, 0.3)
-		Fx.crumble(stage.host, position, 1.3)
-		Fx.smoke_pop(stage.host, position + Vector2(0.0, -20.0), 1.4, Color(0.42, 0.39, 0.36))
+		stage.quake(8.0 if held else 5.0, 0.3)
+		Fx.crumble(stage.host, position, 2.0 if held else 1.3)
+		Fx.smoke_pop(stage.host, position + Vector2(0.0, -20.0), 2.2 if held else 1.4, Color(0.42, 0.39, 0.36))
+		if held:                         # 요원이 쏘아 떨어뜨린 것이라 요원이 쓰러뜨린 것으로 친다
+			for e in stage.foes():
+				if absf(e.global_position.x - position.x) < size.x * 0.5 + 30.0 and e.global_position.y > position.y - 200.0:
+					CutStage.strike(e, 99, 0, true)
 		var p: Player = stage.agent()
 		var off: float = p.global_position.x - position.x
 		if absf(off) < size.x * 0.5 + 14.0 and p.global_position.y > position.y - size.y:
@@ -494,9 +574,9 @@ class Heap extends StaticBody2D:
 
 	func _draw() -> void:
 		if st == DUST or st == DROP:
-			FallingDebris.ring(self, Vector2.ZERO, _t / DUST_T if st == DUST else 1.0, size.x * 0.5)
+			FallingDebris.ring(self, Vector2.ZERO, _t / _wait if st == DUST else 1.0, size.x * 0.5)
 			if st == DUST:
-				FallingDebris.dust(self, Vector2(0.0, -_high), _t, _t / DUST_T, size.x * 0.4)
+				FallingDebris.dust(self, Vector2(0.0, -_high), _t, _t / _wait, size.x * 0.4)
 
 # ─── 지붕에 떨어지는 바위 ───
 # 자리는 열차에서 잰다. 그늘과 고리가 지붕의 떨어질 자리에 먼저 서고, 바위는 앞쪽 천장에서 떨어져 열차가 그 밑에 닿는 순간 지붕을 때린다.

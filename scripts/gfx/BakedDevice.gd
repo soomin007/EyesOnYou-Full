@@ -51,6 +51,13 @@ func part(id: String, at: Vector2 = Vector2.ZERO, o: Dictionary = {}) -> BakedDe
 	_quad(e, at, Rect2(0.0, 0.0, 1.0, 1.0), Rect2(float(e[5]), float(e[6]), float(e[3]) / float(e[7]), float(e[4]) / float(e[7])), o)
 	return self
 
+# 조각을 세로로 갈라 놓은 한 토막. from 과 to 는 왼쪽 끝에서 잰 비율이고, 원점은 조각의 원점 그대로다. 토막을 다 모으면 조각 하나와 같다.
+func slice(id: String, from: float, to: float, at: Vector2 = Vector2.ZERO, o: Dictionary = {}) -> BakedDevice:
+	var e: Array = BakedDevices.PARTS[id]
+	var full := Vector2(float(e[3]), float(e[4])) / float(e[7])
+	_quad(e, at, Rect2(from, 0.0, to - from, 1.0), Rect2(float(e[5]) + full.x * from, float(e[6]), full.x * (to - from), full.y), o)
+	return self
+
 # 가로로 늘어나는 조각. 양 끝 end px 은 그대로 두고 가운데 무늬를 되풀이해 너비 w 를 채운다. at 은 왼쪽 끝의 원점이다.
 func strip(id: String, at: Vector2, w: float, end: float, o: Dictionary = {}) -> BakedDevice:
 	var e: Array = BakedDevices.PARTS[id]

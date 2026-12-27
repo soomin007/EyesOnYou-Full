@@ -72,6 +72,10 @@ func on_depart() -> void:
 func on_arrived() -> void:
 	pass
 
+# 달리던 열차가 요원이 떨어져도 그대로 가 버리는 방인가. 거짓이면 열차가 서서 기다린다.
+func leaves() -> bool:
+	return false
+
 # 끊긴 선로에서 떨어진 열차가 다 사라졌다.
 func on_fallen() -> void:
 	pass

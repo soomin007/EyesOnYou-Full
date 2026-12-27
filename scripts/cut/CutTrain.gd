@@ -24,6 +24,8 @@ const AGAIN: float = 7.5                 # 요원이 선로에 머물면 이만�
 const BRAKE: float = 3000.0
 const PUSH: float = 420.0                # 요원을 태우고 빨라지는 정도
 const BOARD: float = 0.30                # 올라탄 뒤 떠날 때까지
+const SOFT: float = 1100.0               # 요원이 떨어졌을 때 서는 제동
+const FAR: float = 160.0                 # 요원이 이보다 멀어져야 따라간다
 const LAST: float = 460.0                # 하역장에서 서는 제동. 셔터를 뚫고 450 을 더 가서 선다
 const HERALD: float = 1.5                # 앞얼굴이 화면에 들어오기 이만큼 전부터 전조등의 빛이 먼저 온다
 const GAUGE: float = 24.1                # 열차의 가운데 줄에서 레일까지의 깊이
@@ -43,6 +45,7 @@ var pace: float = RIDE_V                 # 요원을 태우고 내는 빠르기.
 var left: int = CARS.size()              # 남아 있는 칸. 무너지는 벽에 맨 뒤 칸부터 잃는다(lose)
 var body: CutRoof = null
 var _on_t: float = 0.0
+var _follow: float = INF                 # 떨어진 요원을 따라가는 자리
 var _stuck: float = 0.0                  # 요원이 선로에 서 있어서 더 가지 못한 시간
 var _hit: Dictionary = {}                # 이번에 지나가며 이미 친 것
 var _spark: float = 0.0
@@ -292,9 +295,10 @@ func _physics_process(delta: float) -> void:
 				_stuck = 0.0
 				_go(S.COME)
 		S.RIDE:
-			if aboard:
+			if aboard or stage.leaves():
 				v = move_toward(v, pace, (PUSH if v < pace else BRAKE if pace == RIDE_V else LAST) * delta)
 				x += v * delta
+				_scoop()
 			else:
 				_wait_for_agent(delta)
 		S.GRAB:
@@ -342,15 +346,35 @@ func _agent_behind() -> float:
 		return -INF
 	return minf(x, p.global_position.x + HALF + STAIR.x + 74.0)
 
-# 요원이 열차에서 떨어졌다. 멈춰 서고, 요원이 멀어지면 다시 오를 수 있는 데까지 따라간다.
+# 요원이 열차에서 떨어졌다. 부드럽게 멈춰 서고, 요원이 FAR 보다 멀어졌을 때만 다시 오를 수 있는 데까지 따라간다.
+# 요원이 움직일 때마다 조금씩 따라 움직이면 열차가 움찔거리는 것으로 보인다는 지적을 받았다(2026-12-27).
 func _wait_for_agent(delta: float) -> void:
+	var px: float = stage.agent().global_position.x
+	if px > front() + FAR:
+		_follow = maxf(x, px - HALF - 74.0)
+	elif px < tail() - FAR:
+		_follow = minf(x, px + (x - tail()) + STAIR.x + 34.0)
+	if is_inf(_follow):
+		var room: float = maxf(px - front() - 40.0, 1.0)      # 앞에 떨어진 요원을 치기 전에 선다
+		v = move_toward(v, 0.0, maxf(SOFT, v * v * 0.5 / room if px > front() and v > 0.0 else 0.0) * delta)
+		x += v * delta
+		return
+	_drive_to(_follow, 420.0, 500.0, delta, SOFT)
+	if absf(_follow - x) < 1.0:
+		_follow = INF
+
+# 달리는 열차의 바로 앞에 떨어진 요원은 치여서 지붕으로 튕겨 올라온다.
+func _scoop() -> void:
 	var p: Player = stage.agent()
-	var at: float = x
-	if p.global_position.x > front():
-		at = maxf(x, p.global_position.x - HALF - 74.0)
-	elif p.global_position.x < tail():
-		at = minf(x, p.global_position.x + (x - tail()) + STAIR.x + 34.0)
-	_drive_to(at, 420.0, 700.0, delta)
+	if aboard or p.clear_protect or absf(v) < 60.0 or p.global_position.y < roof() + 6.0 or p.global_position.x < front() - 120.0 or p.global_position.x > front() + 10.0:
+		return
+	SfxPlayer.play_at("train_slam", p.global_position)
+	p.take_hit(1, false, "열차")
+	p.global_position = Vector2(front() - 70.0, roof() - 2.0)
+	p.velocity = Vector2(0.0, -420.0)
+	p.reset_physics_interpolation()
+	aboard = true
+	stage.quake(6.0, 0.2)
 
 # ─── 칸을 잃는 일 ───
 

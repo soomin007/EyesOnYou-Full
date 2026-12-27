@@ -97,7 +97,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -5136,6 +5136,114 @@ func _mine_case() -> void:
 		_check(how + ": 턱의 문이 출구고, 뜬 채로 닿아도 끝난다", bool(stage.get("goal_reached")) and not p.is_on_floor() and not mine.busy(), "딛고 있음 %s, 바쁨 %s" % [str(p.is_on_floor()), str(mine.busy())])
 		stage.queue_free()
 		await _frames(3)
+	GameState.start_main_game()
+
+# 붕괴 갱도의 무너지는 천장. 노란 띠를 두른 동발은 한 발에 부러져 밑의 경비를 묻고, 떨어지는 덩어리에 맞은 사람만 깔리고, 쌓인 더미는 닿아도 다치지 않는다.
+# 열차에서 떨어지면 열차는 가 버리고, 요원은 남은 길을 제 발로 뛰어 끝까지 갈 수 있다.
+func _cave_case() -> void:
+	var stage: Stage = await _boot("route_collapse", 11, func() -> void: GameState.hold(["gun", "train"], 2)) as Stage
+	var mine := stage.hall as CutMine
+	stage.set("death_transition_enabled", false)
+	var p: Player = stage.player as Player
+	p.set_physics_process(false)
+	GameState.player_max_hp = 30
+	GameState.player_hp = 30
+	var prop: CutProp = mine.props[0]
+	var held: CutMine.Heap = null
+	for h in mine.heaps:
+		if h.held and absf(h.position.x - prop.position.x) < 1.0:
+			held = h
+	p.clear_protect = true
+	p.global_position = Vector2(prop.position.x - 120.0, 600.0)
+	mine.chase.max_gap = INF
+	await _ticks(60)
+	_check("동발이 받치는 천장은 요원이 다가가도 떨어지지 않는다", held != null and held.st == CutMine.Heap.HANG and not prop.broken)
+	prop.take_damage(1, 1)
+	await _ticks(60)
+	var near: Array = mine.foes().filter(func(e: Enemy) -> bool: return absf(e.global_position.x - prop.position.x) < 90.0 and e.global_position.y > 500.0)
+	_check("노란 띠를 두른 동발은 한 발에 부러지고 그 옆의 경비가 묻힌다", prop.broken and held.st == CutMine.Heap.LIE and near.is_empty(), "남은 경비 %d" % near.size())
+	# 떨어지는 칸의 밑과 바로 앞. 경비와 바위에 다치는 것은 여기서 재지 않는다
+	for e in mine.foes():
+		e.queue_free()
+	mine._rain = 99
+	p.clear_protect = false
+	var cave: CaveIn = mine.chase
+	for under: bool in [false, true]:
+		var bay: CaveIn.Bay = null
+		for i in 600:
+			await _ticks(1)
+			p.global_position = Vector2(cave.line() + 420.0, 440.0)
+			for one in cave._live:
+				if one.st == CaveIn.DROP and one.t < 0.05:
+					bay = one
+			if bay != null:
+				break
+		var hp: int = GameState.player_hp
+		var at: float = bay.b - 100.0 if under else bay.b + 66.0
+		for i in 60:
+			p.global_position = Vector2(at, 600.0) if cave.crushed == 0 else p.global_position
+			p.invuln = 0.0
+			await _ticks(1)
+			if bay.st == CaveIn.DOWN:
+				break
+		if under:
+			_check("떨어지는 덩어리 밑에 선 요원은 깔린다", cave.crushed == 1 and GameState.player_hp <= hp - CaveIn.CRUSH, "체력 %d에서 %d" % [hp, GameState.player_hp])
+		else:
+			_check("떨어진 덩어리의 바로 앞에 선 요원은 다치지 않는다", cave.crushed == 0 and GameState.player_hp == hp and bay.st == CaveIn.DOWN)
+			p.set_physics_process(true)
+			p.velocity = Vector2.ZERO
+			Input.action_press("move_left")
+			await _ticks(20)
+			Input.action_release("move_left")
+			_check("쌓인 더미는 막아 서기만 하고 다치게 하지 않는다", GameState.player_hp == hp and p.global_position.x > cave.line() - 20.0, "요원 %d, 더미의 끝 %d" % [int(p.global_position.x), int(cave.line())])
+			p.set_physics_process(false)
+	# 열차에서 떨어진 다음
+	var t: CutTrain = mine.train
+	p.clear_protect = true
+	GameState.player_hp = 30
+	p.global_position = CutMine.LEVER
+	await _ticks(5)
+	mine.lever.try_pull()
+	for i in 1500:
+		await _ticks(1)
+		if t.phase() == "WAIT":
+			break
+	p.global_position = Vector2(t.front() - 90.0, t.roof() - 2.0)
+	p.set_physics_process(true)
+	for i in 900:
+		await _ticks(1)
+		if t.phase() == "RIDE" and t.x > 4300.0:
+			break
+	p.set_physics_process(false)
+	p.clear_protect = false
+	p.global_position = Vector2(t.tail() - 90.0, 600.0)
+	var was: int = cave.crushed
+	var slow: float = INF
+	var tight: float = INF
+	var gone: bool = false
+	for i in 2400:
+		await _ticks(1)
+		if i == 2:
+			p.set_physics_process(true)
+			Input.action_press("move_right")
+		if t.phase() == "RIDE":
+			slow = minf(slow, t.v)
+		gone = gone or t.phase() == "FALL"
+		if p.is_on_wall() and p.is_on_floor():       # 돌무더기를 만나면 뛰어넘는다
+			Input.action_press("jump")
+		elif not p.is_on_floor():
+			Input.action_release("jump")
+		p.invuln = 0.5 if p.global_position.x < CutMine.BRINK - 60.0 else p.invuln      # 바위와 경비에 다치는 것은 여기서 재지 않는다
+		tight = minf(tight, p.global_position.x - cave.line()) if mine.part == CutMine.FOOT and i > 60 else tight
+		if p.global_position.x > CutMine.BRINK - 40.0:
+			break
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	_check("열차에서 떨어지면 열차는 기다리지 않고 가 버린다", gone and slow > 300.0 and mine.part == CutMine.FOOT, "가장 느린 때 %d" % int(slow))
+	_check("꼬리 바로 뒤로 떨어져도 한 번 튕겨 나올 뿐 깔려 죽지 않는다", cave.crushed - was <= 1 and GameState.player_hp >= 30 - CaveIn.GRAZE, "튕긴 횟수 %d, 체력 %d" % [cave.crushed - was, GameState.player_hp])
+	_check("제 발로 뛰어도 무너지는 천장에 따라잡히지 않고 낭떠러지까지 간다", p.global_position.x > CutMine.BRINK - 60.0 and tight > 40.0, "요원 %d, 가장 가까웠던 거리 %d" % [int(p.global_position.x), int(tight)])
+	stage.queue_free()
+	await _frames(3)
 	GameState.start_main_game()
 
 # 카드에 적히는 값어치. 숨은 방은 물음표로 적히므로 다른 방과 같을 수 없다.
