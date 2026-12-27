@@ -36,6 +36,7 @@ extends Node
 #   say 글          기록에 적는다
 
 const LIMIT: float = 150.0
+const AT_HAND: float = 80.0      # chase 가 쏘는 거리. 조용히 닿는 거리(NightRules.CLOSE)보다 짧다. 적어 둔 길이 모두 여기까지 다가가서 쏘는 때에 맞춰져 있다
 
 var _t: float = 0.0
 var _frame: int = 0
@@ -556,7 +557,7 @@ func _step(w: PackedStringArray) -> void:
 				if g == null or g.dead:
 					break
 				_press(1 if g.global_position.x > _p().global_position.x else -1)
-				if NightRules.stage.prey() == g:
+				if NightRules.stage.prey() == g and absf(g.global_position.x - _p().global_position.x) <= AT_HAND:
 					Input.action_press("attack")
 				await _tick()
 				Input.action_release("attack")
