@@ -510,8 +510,8 @@ msgstr "[SUB]VEIL​的​台​词、​结​局、​ARCTURUS​文​件"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
 #: Credits.gd:34
-msgid "[SUB]코드로 그린 그래픽, UI, 사운드, 디버깅"
-msgstr "[SUB]​代​码​绘​制​的​画​面、​UI、​音​效、​调​试"
+msgid "[SUB]코드로 만든 3D 그림과 효과음, UI, 디버깅"
+msgstr "[SUB]​用​代​码​制​作​的​3D​画​面​与​音​效、​UI、​调​试"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
 #: Credits.gd:35
@@ -560,8 +560,8 @@ msgstr "[SUB]​所​有​乐​曲​均​使​用​Suno​制​作"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
 #: Credits.gd:52
-msgid "[SUB]대부분의 효과음은 ElevenLabs로 만들었습니다."
-msgstr "[SUB]​大​部​分​音​效​使​用​ElevenLabs​制​作"
+msgid "[SUB]효과음은 대부분 코드로 합성했고, 일부는 ElevenLabs로 만들었습니다."
+msgstr "[SUB]​大​部​分​音​效​用​代​码​合​成，​其​他​使​用​ElevenLabs​制​作"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
 #: Credits.gd:66

@@ -91,10 +91,10 @@ extends Node
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_beat",
-	"boss_phases", "sentinel_steam", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
+	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "lobby_order", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "lobby_order", "lobby_langs", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine"]
@@ -1024,6 +1024,47 @@ func _sentinel_steam_case() -> void:
 	_check("두 번 떨어지면 페이즈 3이 된다", await _till(func() -> bool: return b.phase == 3, 8.0) >= 0.0)
 	_check("체력은 조금만 남는다", b.hp > b.last_hp() and float(b.hp) / float(b.max_hp) <= 0.5, "%d/%d" % [b.hp, b.max_hp])
 	await _leave(lab)
+
+# 요원이 구멍 앞에서 멈춰 서도, 따라온 보스의 그려진 몸이나 망치가 기둥에 닿으면 떨어진다. 닿지 않았는데 떨어지지는 않는다.
+func _sentinel_beside_case() -> void:
+	for off: float in [-90.0, -60.0, -30.0, 30.0, 60.0, 90.0]:
+		var lab: Node = await _sentinel()
+		var b: BossSentinel = _sd(lab).boss
+		var p := get_tree().get_first_node_in_group("player") as Player
+		var g: SentinelSteam = _steams(lab)[0]
+		_crack(g)
+		b.global_position = Vector2(1500.0, 700.0)
+		await _till(func() -> bool: return g.ready_now(), 4.0)
+		p.global_position = Vector2(g.x + off, 1219.0)
+		b.global_position = Vector2(g.x + signf(off) * 260.0, 800.0)      # 구멍을 지나오지 않는 쪽에서 온다
+		b._last_at = b.global_position
+		var gap: Array = [INF]
+		b.scalded.connect(func() -> void: gap[0] = _steam_gap(b, g))
+		var t: float = 0.0
+		var close: float = INF
+		while t < 6.0 and b.down == 0:
+			p.velocity.x = 0.0
+			b.bomb_cd = 9.0
+			b._sweep_cd = 9.0
+			await get_tree().physics_frame
+			t += 1.0 / 60.0
+			if b.down == 0:
+				close = minf(close, _steam_gap(b, g))
+		_check("구멍에서 %.0f 떨어진 자리에 서 있어도 떨어진다" % off, b.down > 0, "%.1f초, 가장 가까운 틈 %.0f" % [t, close])
+		_check("기둥에 닿은 다음에 떨어진다", b.down == 0 or float(gap[0]) <= 4.0, "틈 %.0f" % float(gap[0]))
+		await _leave(lab)
+
+# 보스의 그려진 몸이나 망치와 기둥 사이의 틈. 겹쳤으면 0보다 작다.
+func _steam_gap(b: BossSentinel, g: SentinelSteam) -> float:
+	var l: float = -47.0
+	var r: float = 47.0
+	for c in b._arms:
+		var half: Vector2 = (c.shape as RectangleShape2D).size * 0.5
+		for k: Vector2 in [half, -half, Vector2(half.x, -half.y), Vector2(-half.x, half.y)]:
+			var x: float = (c.transform * k).x
+			l = minf(l, x)
+			r = maxf(r, x)
+	return maxf(b.global_position.x + l - (g.x + 32.0), g.x - 32.0 - (b.global_position.x + r))
 
 # 증기를 한 번도 쓰지 않는다. 센 총이라도 페이즈를 건너뛰지 않고, 총알을 막는 때는 터지기 직전뿐이다.
 # 접속함을 쏘지 않고 버티면 가까운 쪽을 한 번 알려 준다. 이미 쏘아 본 요원에게는 말하지 않는다.
@@ -2204,6 +2245,54 @@ func _lobby_order_case() -> void:
 	GameState.playthrough_count = 0
 	GameState.endings_seen = []
 	await get_tree().process_frame
+
+# 첫 화면의 아래쪽은 언어마다 길이가 다르다. 글쇠 안내가 두 줄이 되는 말에서도 작은 글 줄과 붙지 않고, 벽의 배관을 넘지 않는다.
+func _lobby_langs_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	GameState.start_main_game()
+	GameState.playthrough_count = 1
+	GameState.endings_seen = ["liberation"]
+	GameState.save_run()
+	for l: Array in Loc.ready_langs():
+		Loc.use(str(l[0]))
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
+		var title: Node = await _arrive(SceneRouter.TITLE)
+		await get_tree().create_timer(0.3).timeout
+		_take_up("pad")   # 화면을 띄운 다음에 컨트롤러를 쥐어도 넘치지 않는다
+		await get_tree().create_timer(0.1).timeout
+		var far: float = [title.get("_hint"), title.get("_f11_hint")].filter(func(h: Control) -> bool: return h.visible).map(func(h: UiHint) -> float: return h.global_position.x + h.natural_width()).max()
+		_take_up("kb")
+		await get_tree().create_timer(0.1).timeout
+		var keys: Array = [title.get("_hint"), title.get("_f11_hint")].filter(func(h: Control) -> bool: return h.visible)
+		var top: float = keys.map(func(h: Control) -> float: return h.global_position.y).min()
+		var right: float = keys.map(func(h: UiHint) -> float: return h.global_position.x + h.natural_width()).max()
+		var all: Array = []
+		_collect_buttons(title, all, "")
+		var foot: float = all.map(func(b: Button) -> float: return b.global_position.y).max()
+		var low: float = 0.0
+		var big: float = 0.0
+		for b: Button in all:
+			if is_equal_approx(b.global_position.y, foot):
+				low = maxf(low, foot + b.size.y * 0.5 + b.get_theme_font_size("font_size") * 0.6)
+			else:
+				big = maxf(big, b.global_position.y + b.size.y)
+		var pipe: float = (title.get("art").call("to_ui", Vector2(440.0, 0.0)) as Vector2).x
+		_check("%s: 작은 글 줄과 글쇠 안내가 떨어져 있다" % str(l[0]), top - low >= 8.0, "%.0f" % (top - low))
+		_check("%s: 컨트롤러를 쥐어도 글쇠 안내가 배관을 넘지 않는다" % str(l[0]), far <= pipe, "%.0f/%.0f" % [far, pipe])
+		_check("%s: 큰 글이 작은 글 줄을 덮지 않고, 글쇠 안내가 배관을 넘지 않는다" % str(l[0]), big <= foot + 1.0 and right <= pipe, "%.0f/%.0f, %.0f/%.0f" % [big, foot, right, pipe])
+	Loc.use("ko")
+	get_tree().current_scene.queue_free()
+	SaveFile.erase(SMOKE_RUN)
+	RunStore.path = RunStore.RUN_PATH
+	GameState.playthrough_count = 0
+	GameState.endings_seen = []
+	await get_tree().process_frame
+
+func _take_up(kind: String) -> void:
+	GameState.last_input_kind = kind
+	GameState.input_kind_changed.emit(kind)
 
 # ㉖ 기록 재진입 창. 막을 고르면 하던 판이 그 자리에서 지워지므로, 창을 연 손이 막까지 고르면 안 된다.
 const SMOKE_PAGES: String = "user://smoke_palimpsest.cfg"

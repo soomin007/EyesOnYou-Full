@@ -53,6 +53,8 @@ func _run() -> void:
 				continue
 			if k % sn == si:
 				await _trace(route, rid, seg)
+				if not is_inside_tree():
+					return                       # 게임이 다른 화면으로 넘어가며 이 장면을 치웠다. 마무리는 _exit_tree 가 했다
 			k += 1
 	_done = true
 	print("[TRACE] DONE")
@@ -177,6 +179,8 @@ func _left(f: int) -> bool:
 
 func _clear(stage: Node) -> void:
 	GameState.bot_headless = false
+	if not is_inside_tree():
+		return
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	GameState.restrict_combat_input = false
