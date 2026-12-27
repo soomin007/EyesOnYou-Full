@@ -4672,9 +4672,16 @@ func _dark_fall_case() -> void:
 	_check("방을 나가면 음악과 효과음이 제자리로 돌아온다", not BgmPlayer.aside and BgmPlayer._extra_db == 0.0 and not SfxPlayer.tap.is_valid() and NightSound.live == null
 		and song != "" and BgmPlayer._current_track == song, "곡 %s, 크기 %.1f" % [BgmPlayer._current_track, BgmPlayer._extra_db])
 
-# 요원을 이 만남의 자리로 옮기고 시작될 때까지 기다린다.
+# 요원을 만남 i 로 옮기고, 그 만남에서 쓰러졌다가 다시 선 것처럼 세운다. 앞선 만남의 경비는 살아 있다. 체력은 그대로 둔다.
 func _dark_act(p: Player, acts: Array, i: int) -> void:
-	p.global_position = Vector2(float(acts[i]["x"]) + 10.0, (acts[i]["start"] as Vector2).y)
+	var room: StageNight = (get_tree().get_first_node_in_group("stage") as Stage).night
+	while room.now < i:                      # 만남은 걸어서 차례로 지난다
+		p.global_position = Vector2(float(acts[room.now + 1]["x"]) + 10.0, (acts[room.now + 1]["start"] as Vector2).y)
+		await _frames(2)
+	var hp: int = GameState.player_hp
+	room._restart()
+	GameState.player_hp = hp
+	room._keep(p)
 	await _frames(3)
 
 func _dark_shots_case() -> void:

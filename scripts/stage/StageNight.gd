@@ -246,8 +246,10 @@ func _post(i: int, now_: bool = false) -> void:
 		_guards[i] = null
 		_downed[i] = false
 		return
+	# 지나온 만남에 살려 두고 온 경비는 요원이 온 쪽을 본다. 손전등을 이쪽으로 켜고 있으면 다시 서자마자 들킨다.
+	var passed: bool = int(d.get("act", 0)) < now
 	var e: Enemy = _stand(NightBlasts.type_of(d), str(i), d["pos"], bool(d.get("forged", false)),
-		{"face": int(d.get("face", 0)), "post": bool(d.get("post", false)), "range": float(d.get("range", 90.0))})
+		{"face": -1 if passed else int(d.get("face", 0)), "post": passed or bool(d.get("post", false)), "range": float(d.get("range", 90.0))})
 	e.roused = false
 	e.hp = NightRules.tough
 	NightBlasts.recast(e)

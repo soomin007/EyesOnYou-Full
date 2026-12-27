@@ -72,7 +72,8 @@ def py_job(name: str, cmd: list[str], env_extra: dict = {}) -> tuple[str, bool, 
     p = subprocess.run([sys.executable] + cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
                        env={**os.environ, "PYTHONIOENCODING": "utf-8", **env_extra})
     out = p.stdout + p.stderr
-    tail = "\n      ".join(out.strip().splitlines()[-14:])
+    rows = out.strip().splitlines()
+    tail = "\n      ".join([ln for ln in rows[:-6] if ln.startswith("FAIL") or "SCRIPT ERROR" in ln][:12] + rows[-6:])      # 실패한 줄은 어디에 있든 보인다
     return name, p.returncode == 0, "" if p.returncode == 0 else tail, time.time() - t0
 
 
