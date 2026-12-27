@@ -75,7 +75,12 @@ func tick(delta: float) -> void:
 		State.WINDUP: _tick_windup(delta, p)
 		State.FOLLOW: _tick_follow(delta)
 	e.flip_visual(e.dir < 0)
+	e.heed()
 	e.move_and_slide()
+
+func step_aside(delta: float, way: int) -> void:
+	_stand_down()
+	super(delta, way)
 
 # ─── 상태별 ───
 

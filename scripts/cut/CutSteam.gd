@@ -10,7 +10,7 @@ extends CutPipes
 const TRIP: float = 34.0                 # 적이 구멍의 가운데에서 이만큼 안에 오면 솟는다. 뿜는 구멍의 반 너비(32)와 같은 크기다
 const WIDE: float = 60.0                 # 그때 함께 떠오르는 둘레
 const WAVE: float = 92.0                 # 이어받는 순간에는 구멍의 가장자리에서 60 밖까지 닿는다
-const REST: float = 2.0                  # 한 구멍이 다시 솟기까지. 요원을 밀어 올리는 일에는 쉬는 시간이 없다
+const REST: float = 3.4                  # 한 구멍이 다시 솟기까지. 그사이에 다른 적은 지나간다. 요원을 밀어 올리는 일에는 쉬는 시간이 없다
 const TOSS: float = 620.0                # 적이 떠오르는 빠르기. 137px 까지 오르고 0.9초 뒤에 떨어진다
 const LIFT: float = 700.0                # 요원을 밀어 올리는 빠르기. 기둥을 벗어난 다음에도 175px 을 더 오른다
 const PUSH: float = 4200.0
@@ -18,6 +18,7 @@ const RIDE: float = 40.0                 # 요원이 김을 타는 반 너비
 const HURT: int = 2                      # 정예와 방패병이 다치는 정도. 나머지는 쓰러진다
 const SHOOK: float = 1.5                 # 떨어진 다음에도 쓰러지지 않은 적이 정신을 못 차리는 시간. 방패도 내려가 있다
 
+const CLEAR: float = 12.0                # 경비가 구멍의 가장자리에서 이만큼 더 떨어져 선다(Peril)
 const TALL: float = 300.0                # 맡긴 분출구의 기둥 높이. 방에 있던 구멍은 방 자료의 높이를 따른다
 
 var ground: float = 600.0
@@ -144,7 +145,10 @@ func _fits(e: Enemy) -> bool:
 func _work(delta: float) -> void:
 	for end in _ends:
 		var v := end as SteamVent
+		var x: float = v.global_position.x
 		if not ours:
+			if v.is_hot():
+				Peril.mark(v, x - SteamVent.WIDTH * 0.5 - CLEAR, x + SteamVent.WIDTH * 0.5 + CLEAR, v.global_position.y)
 			if v.is_bursting():
 				_scald(v)
 			continue
@@ -153,15 +157,17 @@ func _work(delta: float) -> void:
 		_cool[v] = maxf(0.0, float(_cool.get(v, 0.0)) - delta)
 		if float(_cool[v]) <= 0.0 and stage.foes().any(func(e: Enemy) -> bool: return _fits(e) and _over(v, e, TRIP) and not _flying(e)):
 			_erupt(v, WIDE)
+		elif float(_cool[v]) <= 0.0:
+			Peril.mark(v, x - TRIP - CLEAR, x + TRIP + CLEAR, v.global_position.y, true)
 	if ours:
 		_ride(delta)
 	_drop(delta)
 
-# 옛 VEIL 이 뿜은 김은 제 경비도 가리지 않는다. 요원의 몫은 아니다. 요원을 다치게 하는 일은 분출구가 스스로 한다(SteamVent._check_hit).
+# 옛 VEIL 이 뿜은 김에 뛰어든 경비가 덴다. 비켜서지 못하고 달려들던 적뿐이고, 요원의 몫은 아니다. 요원을 다치게 하는 일은 분출구가 스스로 한다(SteamVent._check_hit).
 func _scald(v: SteamVent) -> void:
 	var seen: Array = _burnt.get_or_add(v, [])
 	for e in stage.foes():
-		if _fits(e) and _over(v, e, SteamVent.WIDTH * 0.5) and not seen.has(e.get_instance_id()):
+		if _fits(e) and not e.behavior.flies and _over(v, e, SteamVent.WIDTH * 0.5) and not seen.has(e.get_instance_id()):
 			seen.append(e.get_instance_id())
 			CutStage.strike(e, 1, 0, false)
 			if not e.dead and not e.behavior.flies:
@@ -191,7 +197,7 @@ func _erupt(v: SteamVent, half: float) -> void:
 			CutStage.strike(e, HURT, 0, true)
 		else:
 			_fling(e, 1.0)
-			_aloft.append([e, 0.0, v.global_position.x])
+			_aloft.append([e, 0.0, v.global_position.x, half >= WAVE])
 
 func _blast(v: SteamVent) -> void:
 	if not _near(v.global_position.x):
@@ -209,7 +215,7 @@ func _fling(e: Enemy, k: float) -> void:
 func _flying(e: Enemy) -> bool:
 	return _aloft.any(func(a: Array) -> bool: return is_same(a[0], e))
 
-# 떠올랐던 적이 떨어진다. 바닥에 부딪히며 쓰러지고, 정예와 방패병은 크게 다친 채 한동안 정신을 못 차린다.
+# 떠올랐던 적이 떨어진다. 이어받는 순간에 떠오른 적은 바닥에 부딪히며 쓰러지고, 그 뒤로는 크게 다친 채 한동안 정신을 못 차린다.
 func _drop(delta: float) -> void:
 	for k in range(_aloft.size() - 1, -1, -1):
 		var a: Array = _aloft[k]
@@ -223,7 +229,7 @@ func _drop(delta: float) -> void:
 		_aloft.remove_at(k)
 		var tough: bool = e.elite or e.behavior.id == "shield"
 		Fx.smoke_pop(stage.host, e.global_position + Vector2(0.0, -4.0), 0.7, Color(0.62, 0.66, 0.68))
-		CutStage.strike(e, HURT if tough else maxi(e.hp, HURT), e.dir if e.elite else 0, true)
+		CutStage.wound(e, HURT if tough else maxi(e.hp, HURT), e.dir if e.elite else 0, a[3])
 		if not e.dead:
 			e.dazzle(SHOOK, e.global_position.x + float(e.dir))
 

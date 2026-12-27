@@ -72,6 +72,13 @@ func reel(delta: float) -> void:
 	e.flip_visual(e.dir < 0)
 	e.walk()
 
+# 장치가 이 자리를 치려고 한다(Peril). 겨누던 것을 접고 way 쪽으로 벗어난다. 달려들던 중이면 불리지 않는다.
+func step_aside(delta: float, way: int) -> void:
+	e.apply_gravity(delta)
+	e.velocity.x = float(way) * Peril.HURRY
+	e.flip_visual(way < 0)
+	e.walk()
+
 # 지금 공격을 예고하는 중인가.
 func is_telegraphing() -> bool:
 	return false
@@ -160,11 +167,12 @@ func _walk_beat(delta: float, speed: float) -> void:
 		return
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
 	var out: bool = (e.global_position.x - e.origin_x) * float(e.dir) > e.patrol_range and not overlapping()
-	if walled or out or not e.has_ground_ahead(e.dir):
+	if walled or out or e.balked == e.dir or not e.has_ground_ahead(e.dir):
 		if walled:
 			# 순찰 원점이 벽 너머에 있으면 벽과 원점 사이에서 영영 떤다(2026-08-25 기둥 끼임). 원점을 지금 자리로 옮긴다.
 			e.origin_x = e.global_position.x
 		e.velocity.x = 0.0
+		e.wary = 0.0
 		beat_pause = BEAT_PAUSE
 		return
 	e.velocity.x = float(e.dir) * speed

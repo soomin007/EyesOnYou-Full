@@ -80,6 +80,10 @@ func is_bursting() -> bool:
 	var ct: float = _at()
 	return ct >= TELEGRAPH and ct < TELEGRAPH + BURST
 
+# 뿜고 있거나 곧 뿜는가. 경비가 비켜설 때이다.
+func is_hot() -> bool:
+	return _at() < TELEGRAPH + BURST
+
 func _ready() -> void:
 	z_index = 1
 	add_to_group("steam_vent")
