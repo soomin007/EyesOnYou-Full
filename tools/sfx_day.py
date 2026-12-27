@@ -236,13 +236,15 @@ def boom(i: int, size: float = 1.0, sharp: float = 1.0, seed: int = 1270) -> np.
 
 def burst(i: int) -> np.ndarray:
     """자폭병이 터지는 소리. 폭탄이 터지는 소리를 더 크고 낮게 키우고, 등에 멘 것이 마저 터지듯 0.13초 뒤에 한 번 더 부푼다.
-    딱 갈라지는 앞머리를 세우면 총소리 같다고 했고, 쇳조각을 튀기면 벨 소리처럼 맑다고 했다(2026-12-25, 12-27). 그래서 앞머리는 죽이고 쇳소리는 넣지 않는다."""
-    first, after = boom(i, 1.20, 0.55, 1285), boom((i + 1) % 3, 0.80, 0.40, 1291)
-    # 그렇게 죽이고 나니 둥글기만 해서 터지는 느낌이 없었다. 뒤엉켜 으르렁거리는 찢긴 공기(torn)를 얹어 지저분하게 만든다
+    쇳조각을 튀기면 벨 소리처럼 맑다고 해서(2026-12-27) 우는 쇳소리는 넣지 않는다. 앞머리를 죽인 것은 터지는 느낌이 전혀 아니라고 했다. 사용자가 고른 폭탄만큼 앞머리를 세우고,
+    뒤엉켜 으르렁거리는 찢긴 공기(torn)를 얹어 폭탄보다 지저분하게 만든다."""
+    first, after = boom(i, 1.20, 0.95, 1285), boom((i + 1) % 3, 0.80, 0.90, 1291)
+    fade = np.minimum((len(after) - np.arange(len(after))) / (0.45 * R), 1)[:, None] ** 2      # 눌러 지은 폭발은 끝에서도 다 줄지 않는다. 그대로 겹치면 끊긴 자리가 틱 하고 튄다
+    after = after * fade
     out = np.zeros((len(first), 2))
     out += first / np.abs(first).max()
     k = int(0.13 * R)
-    tail = after[: len(out) - k] / np.abs(after).max() * 0.72
+    tail = after[: len(out) - k] / np.abs(after).max() * 0.85
     out[k : k + len(tail)] += tail
     m = Made(1296 + i)
     n = len(out)
@@ -251,8 +253,8 @@ def burst(i: int) -> np.ndarray:
     for a in range(9):                                                                         # 벽과 천장에서 떨어진 것이 바닥에 둔하게 떨어진다
         rain += at_(mass(m, int(0.16 * R), 57, 120, 720, 10, 0.024, 4.0, 0.3, 0.6, m.r.uniform(0.8, 1.2)) * m.r.uniform(0.5, 1.0), 0.34 + 0.085 * a + m.r.uniform(0, 0.03), n) * 0.86**a
     under = drop(n, 92, 31, 6, 3.0) * np.minimum(t / 0.010, 1)                                  # 발밑이 꺼지는 낮은 음
-    tear = 0.46 * one_(sfx_gear.torn(m, n, 0.17)) + at_(0.30 * one_(sfx_gear.torn(m, n, 0.12)), 0.13, n)
-    return out + (tear + 0.16 * rain / np.abs(rain).max() + 0.30 * np.tanh(2.0 * under))[:, None]
+    tear = 0.85 * one_(sfx_gear.torn(m, n, 0.20)) + at_(0.62 * one_(sfx_gear.torn(m, n, 0.15)), 0.13, n)
+    return out + (tear + 0.26 * rain / np.abs(rain).max() + 0.30 * np.tanh(2.0 * under))[:, None]
 
 
 # ── 몸의 움직임. 고무 밑창과 천과 바람 ─────────────────────────────
@@ -1348,6 +1350,19 @@ def shape(x: np.ndarray) -> dict:
     return {"rise": first, "tail": int(tail[-1] - np.argmax(e)), "low": float(p[hz < 150].sum() / p.sum()), "high": float(p[hz > 5000].sum() / p.sum()), "lost": float(10 * np.log10(small.sum() / p.sum()))}
 
 
+def snapped(x: np.ndarray) -> float:
+    """겹쳐 지은 층이 다 줄기 전에 끊기면 그 자리가 틱 하고 튄다. 그런 자리가 있으면 몇 초인지를, 없으면 0 을 돌려준다.
+    앞뒤가 조용한데 한 자리만 마흔 배 넘게 꺾이는 데를 찾는다. 처음 0.3초는 때리는 소리가 많아서 보지 않는다."""
+    y = x if x.ndim == 1 else x[:, 0]
+    k = int(0.004 * R)
+    m = len(y) // k - 1
+    bend = np.abs(np.diff(y, 2))[: m * k].reshape(-1, k).max(1)
+    for j in range(int(0.3 * R / k), m - 12):
+        if bend[j] > 0.02 * np.abs(y).max() and bend[j] > 40 * np.median(np.r_[bend[j - 10:j - 2], bend[j + 3:j + 11]]):
+            return j * k / R
+    return 0.0
+
+
 def compare(show: bool) -> int:
     """묶음의 소리가 저마다의 층에 맞는지 잰다. 고칠 것의 수를 돌려준다."""
     open_song()
@@ -1382,6 +1397,8 @@ def compare(show: bool) -> int:
             why.append("힘이 30Hz 아래에 몰렸다")
         if max(shape(x)["rise"] for x in xs) > 60 and name not in SWELL:
             why.append("앞머리가 늦다")
+        if any(map(snapped, xs)):
+            why.append("%.2f초에서 끊긴 자리가 틱 하고 튄다. 겹친 층의 끝을 줄인다" % max(map(snapped, xs)))
         if isinstance(CUES[name][0], functools.partial) and CUES[name][0].args[0] in aims():
             e = np.abs(xs[0]).max(1)[: len(xs[0]) // 441 * 441].reshape(-1, 441).max(1)
             top = (np.where(e > 0.8 * e.max())[0][-1] + 1) / 100
