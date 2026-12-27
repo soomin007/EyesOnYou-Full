@@ -84,6 +84,7 @@ python tools/qa.py --shots <기준> --trace <기준>/trace
 |---|---|---|
 | VerifyShots | `python tools/hidden_desktop.py --timeout 200 --env VERIFY_ONLY=id1,id2 --env APPDATA=<저장 폴더> -- --path . --audio-driver Dummy --windowed --resolution 1280x720 tools/verify_shots.tscn` | 갤러리용 스크린샷과 프레임 연사(그림은 `<저장 폴더>/Godot/app_userdata/Eyes on You/verify_shots`) |
 | BotRunner | `scenes/bot_runner.tscn` (헤드리스 가능) | 빌드×맵 자동 주파 계측([BOT] 지표) |
+| SentinelFilm | `python tools/hidden_desktop.py --timeout 300 --env FILM_OUT=<폴더> --env FILM_JOB=charge,lunge,debris,last,bomb,missile,steam,pass,burn,yard -- --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync res://tools/sentinel_film.tscn` | SENTINEL 의 공격을 하나씩 골라 `FILM_STEP` 프레임마다 찍는다. `yard` 는 철거 구역의 낙석이다. 처음부터 끝까지 한 판을 찍을 때는 SentinelAudit 을 창으로 띄우고 `AUDIT_FILM=<폴더>` 를 준다 |
 | BossTimeBench | `python tools/hidden_desktop.py -- --headless --path . --audio-driver Dummy --fixed-fps 60 tools/boss_time_bench.tscn` | 가만히 서서 정해진 빠르기로 피해만 줄 때 SENTINEL 이 쓰러지기까지의 시간. 화력을 여러 가지로 견줄 때만 쓴다. 사람에게 걸리는 시간은 SentinelAudit 으로 본다 |
 | ChainShotter | `scenes/chain_shotter.tscn` | 방 체인 배경 촬영 |
 

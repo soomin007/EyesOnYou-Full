@@ -265,7 +265,7 @@ static func _collapse() -> Dictionary:
 		"goal_pos":     Vector2(9240.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"hall":         "res://scripts/cut/CutMine.gd",
-		"devices":      ["link"],
+		"devices":      ["link", "fall"],               # 갱도의 천장에서 떨어지는 돌(FallingDebris)
 		# 멈춰 서서 상대할 수 없는 방이라 강화된 적은 세우지 않는다(방해 장치를 두지 않는 까닭과 같다).
 		"elite_chance": 0.0,
 		"chase_hazard": {"start_x": -300.0, "speed": 205.0, "max_gap": 620.0},

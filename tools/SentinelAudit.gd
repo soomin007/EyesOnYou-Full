@@ -38,6 +38,7 @@ const GROUND_MID: Vector2 = Vector2(1100.0, 1220.0)
 var fails: int = 0
 var skips: int = 0
 var verbose: bool = false
+var film: String = ""                 # 싸움을 찍어 둘 폴더. 적지 않으면 찍지 않는다
 var batch: AuditRuns = AuditRuns.new()
 var builds: Array = []
 var cases: Array = []
@@ -93,6 +94,9 @@ func _vlog(line: String) -> void:
 func _ready() -> void:
 	GameState.persist_blocked = true
 	verbose = OS.get_environment("AUDIT_VERBOSE") == "1"
+	film = OS.get_environment("AUDIT_FILM")
+	if film != "":
+		DirAccess.make_dir_recursive_absolute(film)
 	var defs: Dictionary = _build_defs()
 	for key in _list("AUDIT_BUILDS", "base,standard"):
 		if defs.has(key):
@@ -1184,9 +1188,15 @@ func _play(b: Dictionary, plan: String, start: int) -> Run:
 	_bot = bot
 	while _st.t < TIME_CAP and _st.kill_t < 0.0 and is_instance_valid(_boss):
 		await _tick()
+		if film != "" and Engine.get_physics_frames() % 15 == 0:
+			_photo(film.path_join("%s_%s_%d_%05d.jpg" % [b["label"], plan, start, int(_st.t * 60.0)]))
 	var out: Run = _st
 	await _teardown()
 	return out
+
+# 싸우는 봇을 0.25초마다 찍는다(AUDIT_FILM 에 폴더를 준다). 창이 있어야 하므로 그림 카드를 쓰는 다른 도구처럼 hidden_desktop 으로 띄운다.
+func _photo(to: String) -> void:
+	get_viewport().get_texture().get_image().save_jpg(to, 0.88)
 
 func _line(label: String, start: int, st: Run) -> void:
 	var secs := func(a: Array) -> String: return ", ".join(a.map(func(v: float) -> String: return "%.1f" % v))

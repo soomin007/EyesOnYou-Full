@@ -292,12 +292,16 @@ static func explosion(parent: Node, at: Vector2, radius: float, tint: Color = Co
 # 큰 기계가 통째로 터지는 연쇄 폭발. 가운데가 먼저 터지고 둘레 여섯 곳이 0.45초 동안 이어 터진다.
 # reach는 눈에 보이는 크기일 뿐이고 피해 범위와는 상관없다. 자리는 정해져 있어 난수를 쓰지 않는다.
 static func chain_blast(parent: Node, at: Vector2, reach: float = 300.0) -> void:
-	explosion(parent, at, reach * 0.80)
+	# 바닥 가까이에서 터지면 불덩이를 들어 올린다. 그러지 않으면 절반이 땅속에 그려진다
+	var low: float = at.y + ground_below(parent, at, reach)
+	explosion(parent, Vector2(at.x, minf(at.y, low - reach * 0.26)), reach * 0.80)
 	shockwave(parent, at, reach * 2.6, Color(1.0, 0.56, 0.26))
 	for i in 6:
 		var a: float = -0.5 + float(i) * 2.399
 		var far: float = reach * (0.42 + 0.13 * float(i % 3))
-		explosion(parent, at + Vector2(cos(a), sin(a) * 0.62) * far, reach * (0.46 - 0.03 * float(i)), Color.WHITE, 0.07 + 0.07 * float(i))
+		var wide: float = reach * (0.46 - 0.03 * float(i))
+		var to: Vector2 = at + Vector2(cos(a), sin(a) * 0.62) * far
+		explosion(parent, Vector2(to.x, minf(to.y, low - wide * 0.36)), wide, Color.WHITE, 0.07 + 0.07 * float(i))
 
 static func shockwave(parent: Node, at: Vector2, radius: float, col: Color = Color.WHITE) -> void:
 	var l: FxLayer = layer(parent)
@@ -386,6 +390,18 @@ static func rubble(parent: Node, at: Vector2, scl: float = 1.0, col: Color = Col
 	l.spawn(FxRecipes.R.DUST_LAND, at, 1.55 * scl, 0.0, Color(DUST.r, DUST.g, DUST.b, 1.0), 0.0)
 	l.spawn(FxRecipes.R.SMOKE_POP, at + Vector2(0.0, -10.0), 0.75 * scl, 0.0, Color(0.36, 0.35, 0.35), 10.0)
 	l.spawn(FxRecipes.R.SHARDS, at + Vector2(0.0, -7.0), 1.1 * scl, 0.0, col, 7.0)
+
+# 콘크리트 덩이가 바닥에 부딪혀 깨진 자리. 구운 조각이 튀어 구르고(FallArt.scatter) 먼지가 바닥을 타고 퍼진다. 구운 그림이 없으면 rubble 과 같다.
+static func crumble(parent: Node, at: Vector2, scl: float = 1.0, on_what: PackedVector3Array = PackedVector3Array()) -> void:
+	if not FallArt.on():
+		rubble(parent, at, scl)
+		return
+	var l: FxLayer = layer(parent)
+	if l == null:
+		return
+	l.spawn(FxRecipes.R.DUST_ROLL, at, 1.0 * scl, 0.0, Color(DUST.r, DUST.g, DUST.b, 1.0), 0.0)
+	l.spawn(FxRecipes.R.DUST_LAND, at, 1.3 * scl, 0.0, Color(DUST.r, DUST.g, DUST.b, 0.8), 0.0)
+	FallArt.scatter(parent, at, on_what, scl)
 
 # 부서져 흩어지는 조각. ground를 주면 바닥에서 튄다.
 static func shards(parent: Node, at: Vector2, col: Color = STEEL, scl: float = 1.0, ground: float = FxLayer.NO_GROUND) -> void:

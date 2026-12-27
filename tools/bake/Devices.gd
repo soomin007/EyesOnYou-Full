@@ -65,6 +65,7 @@ const Ring: GDScript = preload("res://tools/bake/Ring.gd")
 const Spikes: GDScript = preload("res://tools/bake/Spikes.gd")
 const Zone: GDScript = preload("res://tools/bake/Zone.gd")
 const Weight: GDScript = preload("res://tools/bake/Weight.gd")
+const Fall: GDScript = preload("res://tools/bake/Fall.gd")
 
 # 접속함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
 func link(what: String, args: Array) -> void:
@@ -85,6 +86,10 @@ func ring(what: String, args: Array) -> void:
 # 레일에 매달린 화물 추
 func weight(what: String, args: Array) -> void:
 	Weight.new(k).callv(what, args)
+
+# 천장에서 떨어지는 콘크리트와 보스의 폭탄과 미사일
+func fall(what: String, args: Array) -> void:
+	Fall.new(k).callv(what, args)
 
 # 바닥에 묻은 가시판과 가시
 func spikes(what: String, args: Array) -> void:
@@ -2309,4 +2314,5 @@ static func sheet() -> Array:
 	out.append_array(Crane.rows())
 	out.append_array(Ring.rows())
 	out.append_array(Weight.rows())
+	out.append_array(Fall.rows())
 	return out

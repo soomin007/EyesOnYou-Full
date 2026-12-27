@@ -525,17 +525,12 @@ func _action(id: String, at: Vector2) -> void:
 			wg.set("_t", 2.2)
 			_temp.append(wg)
 		"sdband":
-			var sd := ColorRect.new()
-			sd.color = Color(0.95, 0.18, 0.18, 0.16)
-			sd.position = Vector2(at.x - 1100.0, at.y - 230.0)
-			sd.size = Vector2(2200.0, 230.0)
-			sd.z_index = 1
-			_stage.add_child(sd)
 			var sdl := BossSentinel._SdBand.new()
+			sdl.position = Vector2(at.x - 1100.0, at.y - 230.0)
 			sdl.h = 230.0
 			sdl.z_index = 4
-			sd.add_child(sdl)
-			_temp.append(sd)
+			_stage.add_child(sdl)
+			_temp.append(sdl)
 		"intro":
 			var dim := ColorRect.new()
 			dim.color = Color(0.01, 0.01, 0.03, 0.74)
@@ -587,7 +582,7 @@ func _action(id: String, at: Vector2) -> void:
 			mk.create_tween().tween_property(mk, "k", 1.0, 0.7)
 		"boss_slam":
 			Fx.shockwave(_stage, at, 130.0, Color(1.0, 0.40, 0.26))
-			Fx.rubble(_stage, at, 1.25)
+			Fx.crumble(_stage, at, 1.15)
 			Fx.impact(_stage, at + Vector2(0.0, -8.0), Vector2.UP, Fx.Mat.METAL, Color.WHITE, 2.0)
 		"boss_blast":
 			Fx.chain_blast(_stage, at + Vector2(0.0, -120.0), 320.0)

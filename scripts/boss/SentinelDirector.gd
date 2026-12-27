@@ -37,6 +37,11 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 	var eye := SentinelEye.new()
 	eye.boss = boss
 	host.add_child(eye)
+	if SentinelLeash.able():                 # 등에 꽂힌 옛 VEIL 의 케이블. 몸 뒤에 그린다
+		var leash := SentinelLeash.new()
+		leash.boss = boss
+		boss.add_child(leash)
+		boss.move_child(leash, 0)
 	# 쓰러졌다가 다시 온 요원은 닿았던 페이즈에서 시작한다. 이미 쓴 구멍은 망가진 채로 있다(SentinelSteam).
 	if not GameState.story_mode and GameState.boss_phase_reached >= 2:
 		boss.restore_phase(GameState.boss_phase_reached, GameState.boss_holes.size())
@@ -413,19 +418,32 @@ func _end_boss_intro(bars: CanvasLayer, skipped: bool) -> void:
 		cleanup.tween_callback(bars.queue_free)
 
 func _on_boss_self_destruct_started() -> void:
-	# 화면 전체 경고와 위 가운데의 카운트다운
+	# 화면 둘레의 경고와 위 가운데의 카운트다운
 	boss_self_destruct_layer = CanvasLayer.new()
 	boss_self_destruct_layer.layer = 23
 	host.add_child(boss_self_destruct_layer)
-	var rect := ColorRect.new()
-	rect.color = Color(0.95, 0.20, 0.20, 0.18)
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	boss_self_destruct_layer.add_child(rect)
-	var tw := rect.create_tween()
+	# 화면의 네 귀에서 붉은빛이 스며든다. 가운데는 비워 두어 붉은 띠와 요원이 가려지지 않는다. 1초에 한 번쯤 숨 쉬듯 밝아진다
+	var edge := TextureRect.new()
+	var fall := Gradient.new()
+	fall.offsets = PackedFloat32Array([0.0, 0.62, 1.0])
+	fall.colors = PackedColorArray([Color(1.0, 0.13, 0.08, 0.0), Color(1.0, 0.13, 0.08, 0.0), Color(1.0, 0.13, 0.08, 0.62)])
+	var ring := GradientTexture2D.new()
+	ring.gradient = fall
+	ring.width = 128
+	ring.height = 72
+	ring.fill = GradientTexture2D.FILL_RADIAL
+	ring.fill_from = Vector2(0.5, 0.5)
+	ring.fill_to = Vector2(1.06, 1.06)
+	edge.texture = ring
+	edge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	edge.modulate.a = 0.0
+	boss_self_destruct_layer.add_child(edge)
+	var tw := edge.create_tween()
 	tw.set_loops()
-	tw.tween_property(rect, "color:a", 0.32, 0.4)
-	tw.tween_property(rect, "color:a", 0.10, 0.4)
+	tw.tween_property(edge, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(edge, "modulate:a", 0.55, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# 남은 시간과 피하는 법. 붉은 띠(y 900 밑)에 있으면 거리와 상관없이 맞는다. EN: "Get above the red band"
 	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 띠 위로 올라가십시오")
 	boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME)
