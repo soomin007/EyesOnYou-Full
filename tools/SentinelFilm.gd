@@ -4,6 +4,7 @@ extends Node
 #   python tools/hidden_desktop.py --timeout 300 --env FILM_OUT=<폴더> --env FILM_JOB=charge,lunge -- \
 #       --path . --audio-driver Dummy --windowed --resolution 1280x720 --fixed-fps 60 --disable-vsync res://tools/sentinel_film.tscn
 # <폴더>/<장면>/00000.jpg 부터 남는다. FILM_STEP(몇 프레임마다)과 FILM_LEN(프레임 수)을 줄 수 있다.
+# UI_CLEAN=1 이면 디버그 표시와 연습장 단추를 감추고 png 로 남긴다(소개용 사진).
 #   charge  붉은 선 돌진      lunge  급습      debris  낙석      last  자폭      bomb  폭탄과 불      missile  미사일
 #   yard    철거 구역의 낙석(땅과 발판)
 #   steam   증기에 맞아 떨어지기      pass  돌진하다가 기둥에 걸리기      burn  VEIL 이 증기를 맡지 않는 판에서 때를 맞추기
@@ -21,6 +22,7 @@ const SET: Dictionary = {
 }
 
 var _out: String = ""
+var CLEAN: bool = OS.get_environment("UI_CLEAN") == "1"
 
 func _ready() -> void:
 	GameState.persist_blocked = true
@@ -53,11 +55,18 @@ func _boot(phase: int, job: String) -> Node:
 	if OS.get_environment("FILM_TALK") == "":
 		for t in ["sentinel_lure", "sentinel_burn", "sentinel_charge", "sentinel_down", "sentinel_other", "sentinel_tell"]:
 			GameState.learn(t)
+	if CLEAN:
+		GameState.player_level = 10
 	var stage: Node = (load(STAGE) as PackedScene).instantiate()
 	add_child(stage)
 	get_tree().paused = false
 	for i in 60:
 		await get_tree().process_frame
+	if CLEAN:
+		(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
+		for n in stage.get_children():
+			if n is PlaygroundOverlay:
+				(n.toggle_button as Control).visible = false
 	return stage
 
 # 보스가 없는 방에서 돌만 떨어뜨린다.
@@ -150,7 +159,11 @@ func _shots(job: String, b: Node2D) -> void:
 	for i in long:
 		await RenderingServer.frame_post_draw
 		if i % step == 0:
-			get_viewport().get_texture().get_image().save_jpg(dir.path_join("%05d.jpg" % n), 0.92)
+			var im: Image = get_viewport().get_texture().get_image()
+			if CLEAN:
+				im.save_png(dir.path_join("%05d.png" % n))
+			else:
+				im.save_jpg(dir.path_join("%05d.jpg" % n), 0.92)
 			n += 1
 		if job == "burn" and not shot and absf(b.global_position.x - _hole().x) < 60.0:
 			shot = true

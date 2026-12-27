@@ -23,6 +23,8 @@ var _first: Button = null             # 초점을 잃었을 때 돌아갈 버튼
 var _f11_hint: UiHint = null
 var _f11_poll_t: float = 0.0
 var _hint: UiHint = null
+var _hint_up: float = 0.0   # 글쇠 안내가 두 줄이 되면서 차지한 높이
+var _hint_room: float = INF   # 한 줄에 함께 들어갈 수 있는 넓이. 전체 화면 안내가 윗줄에 따로 있으면 재지 않는다
 var settings_overlay: Control = null
 var _reentry: CanvasLayer = null    # 열려 있는 기록 재진입 창
 var state: int = STATE_MAIN
@@ -225,10 +227,11 @@ func _build_main() -> void:
 	if Loc.ready_langs().size() > 1:
 		more.append(["언어 (Language)", _set_state.bind(STATE_LANGUAGE)])
 
+	_build_hint()
 	var col: VBoxContainer = UiKit.column(0)
 	_place(col, MENU_X, 324.0 if not tight else 306.0, _menu_w())
-	# 손가락으로 누르는 기기에는 글쇠 안내가 없으므로 그 자리까지 내려온다
-	var foot: float = size.y - (UiKit.touch() + (10.0 if OrientationGuard.is_touch_device() else 56.0))
+	# 손가락으로 누르는 기기에는 글쇠 안내가 없으므로 그 자리까지 내려온다. 글쇠 안내가 두 줄이 되는 언어에서는 한 줄만큼 올라간다.
+	var foot: float = size.y - (UiKit.touch() + (10.0 if OrientationGuard.is_touch_device() else 56.0 + _hint_up))
 	var h: float = clampf((foot - col.position.y - 6.0) / plan.size(), 44.0, maxf(52.0, UiKit.touch()))
 	var rows: Array = []
 	for e in plan:
@@ -249,7 +252,6 @@ func _build_main() -> void:
 	rows.append(small)
 	_first = rows[0][0]
 	_wire_rows(rows)
-	_build_hint()
 
 # 아직 펴 보지 않은 업데이트가 있다는 작은 점. 글의 오른쪽 위에 붙는다.
 func _mark_new(b: Button) -> void:
@@ -276,6 +278,8 @@ func _wire_rows(rows: Array) -> void:
 			b.focus_neighbor_right = b.get_path_to(row[mini(c + 1, row.size() - 1)] as Button)
 
 func _build_hint() -> void:
+	_hint_up = 0.0
+	_hint_room = INF
 	var bar: HBoxContainer = UiKit.row(22)
 	bar.position = Vector2(art.to_ui(Vector2(68.0, 0.0)).x, size.y - 44.0)
 	buttons_box.add_child(bar)
@@ -293,10 +297,16 @@ func _build_hint() -> void:
 		# 낱말이 긴 언어에서는 한 줄에 다 넣으면 벽의 배관 위로 글자가 지나간다. 그때는 전체 화면 안내를 윗줄로 올린다.
 		var room: float = art.to_ui(Vector2(436.0, 0.0)).x - bar.position.x
 		if _hint.natural_width() + 22.0 + _f11_hint.natural_width() > room:
-			_f11_hint.position = bar.position - Vector2(0.0, 28.0)
+			_hint_up = 28.0
+			_f11_hint.position = bar.position - Vector2(0.0, _hint_up)
 			buttons_box.add_child(_f11_hint)
 		else:
+			_hint_room = room
 			bar.add_child(_f11_hint)
+
+# 전체 화면이 아닐 때만 보인다. 화면을 띄운 다음에 컨트롤러를 쥐면 앞의 안내가 길어지므로, 한 줄에 다 들어가지 않을 때도 감춘다.
+func _f11_shows() -> bool:
+	return not OrientationGuard.is_fullscreen_now() and _hint.natural_width() + 22.0 + _f11_hint.natural_width() <= _hint_room
 
 # 업데이트 내역은 한국어로만 쓴다. 다른 말로 하는 사람에게는 읽지 못할 글을 내놓지 않는다.
 func _has_news() -> bool:
@@ -490,6 +500,7 @@ func _on_mode_focused(which: String) -> void:
 
 func _on_input_kind_changed(_kind: String) -> void:
 	_refresh_hint()
+	_f11_poll_t = 0.0
 
 func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
@@ -504,7 +515,7 @@ func _process(delta: float) -> void:
 		_f11_poll_t -= delta
 		if _f11_poll_t <= 0.0:
 			_f11_poll_t = 0.5
-			_f11_hint.visible = not OrientationGuard.is_fullscreen_now()
+			_f11_hint.visible = _f11_shows()
 	# 포커스 가드. 메뉴에서 포커스가 사라지면(예: snu 입력 중 's'(이동 매핑)가 포커스를 이탈시킴)
 	# 첫 버튼으로 회수. 설정이나 재진입 창이 떠 있을 땐 그 창이 포커스를 가지므로 건드리지 않는다.
 	if settings_overlay == null and not is_instance_valid(_reentry) and _first != null and is_instance_valid(_first) and _first.is_inside_tree():
