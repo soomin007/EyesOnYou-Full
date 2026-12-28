@@ -367,50 +367,31 @@ SLOW = 11025                        # 되풀이되는 소리는 눌러 담지 �
 # ── 무너지는 갱도(scripts/cut/CaveIn.gd) ─────────────────────────────
 
 def cave_creak(i: int) -> np.ndarray:
-    """천장이 무너지기 0.75초 전. 굵은 갱목이 뚝 하고 첫 금이 간 뒤 끄으으 하고 울다가 점점 빨라지고, 쇠 버팀목이 휘며 낮게 신음하고, 나뭇결이 뚝, 뚝 터지다가 마지막에 우지끈 부러진다. 이 소리를 듣고 뛴다.
-    나무가 우는 소리는 결이 걸렸다 미끄러지기를 되풀이하는 것이라, 고른 음이 아니라 고르지 않은 두드림을 빠르게 이어서 짓는다."""
+    """천장이 무너지기 0.75초 전. 바위가 쩍 하고 한 번 갈라지고 잔돌이 조금 흘러내린다.
+    나무가 삐걱거리고 쇠가 휘는 소리를 함께 넣은 적이 있는데, 두 소리가 겹쳐서 무엇인지 알 수 없다는 지적을 받고 하나로 줄였다(2026-12-28)."""
     m = Made(2500 + i)
-    n = int(1.05 * R)
-    t = clock(n)
-    u = [1.0, 0.97, 1.03][i]
-    k = int(0.05 * R)
-    beam = one_(mass(m, k, 701, 170, 1900, 15, 0.011, 0.9, 0.15, 0.45, u))
-    when, sec = [], 0.0
-    while sec < 0.74:                                                                          # 걸렸다 미끄러지는 사이가 갈수록 짧아진다
-        when.append(sec)
-        sec += m.r.uniform(0.86, 1.14) / (26 + 62 * (sec / 0.74) ** 1.5)
-    out = np.zeros(n)
-    for sec in when:
-        out += at_((0.42 + 0.50 * sec / 0.74) * m.r.uniform(0.7, 1.0) * beam, sec, n)
-    bend = u * 255 * 2 ** (0.45 * np.clip(t / 0.7, 0, 1) ** 2) * (1 + 0.035 * flicker(Made(2508), n, 5, 19, 1.0))
-    out = np.tanh(1.3 * out) + 0.52 * one_(groan(m, n, bend, [1.0, 1.52, 2.31, 3.17, 4.4], 0.045)) * np.minimum(t / 0.10, 1) * np.where(t < 0.76, 1.0, np.exp(-(t - 0.76) / 0.05))
-    for sec, g in ((0.0, 1.30), (0.215, 0.62), (0.455, 0.74), (0.745, 1.45), (0.772, 0.95), (0.806, 0.70)):       # 결이 터진다. 끝의 셋은 한꺼번에 우지끈이다
-        sec += m.r.uniform(-0.012, 0.012) if 0 < sec < 0.7 else 0.0
-        out += at_(g * (0.75 * one_(strike(m, int(0.12 * R), [[640 * u, 0.012, 1.0], [1130 * u, 0.010, 0.9], [1890 * u, 0.007, 0.8], [3050 * u, 0.004, 0.6]], 0.25)) + 0.55 * mass(m, int(0.12 * R), 702, 130, 900, 11, 0.020, 1.4, 0.3)), sec, n)
-    out += 0.24 * one_(swarm(Made(2509), n, 16, 0.10, 0.45, 900, 3600, 0.0035))                              # 틈으로 자갈이 흘러내린다
-    return here(filt(out, 95, 5600, 2), 0.24, n, 2)
+    n = int(0.62 * R)
+    u = [1.0, 0.95, 1.06][i]
+    k = int(0.22 * R)
+    split = 1.0 * mass(m, k, 701, 210 * u, 2600, 19, 0.020, 1.1, 0.30, 0.55) + 0.8 * one_(strike(m, k, [[520 * u, 0.018, 1.0], [980 * u, 0.013, 0.9], [1710 * u, 0.009, 0.8], [2900 * u, 0.005, 0.7]], 0.45))
+    out = at_(split, 0.0, n) + at_(0.55 * split, 0.034, n)                                     # 금이 한 번 더 번진다
+    out += 0.30 * one_(swarm(Made(2509), n, 14, 0.08, 0.40, 800, 3400, 0.004)) * np.exp(-clock(n) / 0.13)
+    return here(filt(out, 110, 6000, 2), 0.24, n, 2)
 
 
 def cave_fall(i: int) -> np.ndarray:
-    """천장 한 칸이 통째로 내려앉는다. 수십 톤의 바위판이 쿠웅 하고 바닥을 치고, 집채만 한 덩이들이 그 위로 쿵, 쿠궁 포개지고, 잔돌이 와르르 구르다가 멎고, 밀려난 공기와 먼지가 갱도를 훑고 지나간다.
-    폭발과 가르는 것은 앞머리다. 터지는 바람이 없고, 무거운 것이 여러 번 떨어진다."""
+    """천장 한 칸이 내려앉는다. 쿵 하고 바닥을 치고 잔돌이 와르르 구른다. 폭발과 다르게 앞머리에 터지는 바람이 없다."""
     m = Made(2510 + i)
-    n = int(1.75 * R)
+    n = int(1.35 * R)
     t = clock(n)
     u = [1.0, 0.95, 1.06][i]
-    slab = push(0.75 * one_(drop(n, 118 * u, 43 * u, 13, 7.0)) + 1.0 * mass(m, n, 711, 74, 1100, 24, 0.105, 2.4, 0.30, 0.55, u), 2.2)
-    out = 1.0 * slab
-    k = int(0.5 * R)
-    for a, (sec, g, lo) in enumerate(((0.110, 0.80, 118), (0.205, 0.66, 92), (0.335, 0.72, 104), (0.520, 0.46, 135), (0.700, 0.34, 120))):
-        sec += m.r.uniform(-0.012, 0.012)
-        out += at_(g * push(mass(m, k, 712 + a, lo * u, 1300, 17, 0.060, 1.8, 0.30, 0.6), 1.5), sec, n)
-    order = np.random.default_rng(2510).uniform(0, 1, 34)                                       # 잔돌의 크기와 차례는 변주끼리 같다
-    for a in range(34):
-        when = 0.05 + 1.15 * ((a + 0.5) / 34) ** 1.25 + m.r.uniform(-0.008, 0.008)
+    out = 1.0 * push(0.45 * one_(drop(n, 112 * u, 46 * u, 13, 7.0)) + 1.0 * mass(m, n, 711, 82, 1500, 24, 0.075, 1.7, 0.30, 0.55, u), 1.8)
+    order = np.random.default_rng(2510).uniform(0, 1, 30)                                       # 잔돌의 크기와 차례는 변주끼리 같다
+    for a in range(30):
+        when = 0.05 + 0.85 * ((a + 0.5) / 30) ** 1.2 + m.r.uniform(-0.008, 0.008)
         lo = 230 + 760 * order[a] ** 1.5
-        out += at_((0.20 + 0.34 * (1 - order[a])) * np.exp(-1.25 * when) * mass(m, int(0.12 * R), 721 + a % 6, lo, lo * 5, 8, 0.016, 0.8, 0.30, 0.55), max(when, 0), n)
-    out += 0.34 * one_(swoop(m, n, 620 * 2 ** (-1.4 * np.clip(t / 1.2, 0, 1)), 0.95)) * hump(later(t, 0.03), 0.09, 0.42) * flicker(m, n, 5, 22, 0.9)
-    return here(filt(np.tanh(out), 48, 4800, 2), 0.32, n, i, True)
+        out += at_((0.26 + 0.40 * (1 - order[a])) * np.exp(-1.7 * when) * mass(m, int(0.12 * R), 721 + a % 6, lo, lo * 5, 8, 0.016, 0.8, 0.30, 0.55), max(when, 0), n)
+    return here(filt(np.tanh(out), 48, 4800, 2), 0.28, n, i, True)
 
 
 def cave_rumble() -> np.ndarray:
@@ -707,5 +688,5 @@ STAND: dict = {
     "station_rest": ["", 0.0, 1.0],
 }
 SPRAY = {"box_knock", "box_loose"}
-SWELL = {"cave_creak", "veil_take", "old_breath", "turret_aim", "station_wake", "station_rest", "train_go", "train_grab"}
-ENDS = {"turret_aim", "cave_creak"}
+SWELL = {"veil_take", "old_breath", "turret_aim", "station_wake", "station_rest", "train_go", "train_grab"}
+ENDS = {"turret_aim"}

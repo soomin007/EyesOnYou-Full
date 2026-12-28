@@ -39,26 +39,16 @@ def latch(m: Made, n: int, base: float, heavy: float) -> np.ndarray:
 # ── 자폭병 ────────────────────────────────────────────────
 
 def fuse(i: int) -> np.ndarray:
-    """자폭병이 스위치를 눌렀다. 안전핀이 빠지는 쇳소리, 낡은 기폭기의 접점이 드르르르 떨며 점점 빨라지는 소리, 심지가 타들어 가는 소리가 겹친다.
-    예전 것은 2kHz 의 삐 소리가 열두 번 울려서 벨소리 같다고 했다. 여기에는 음이 없고, 떨리는 빠르기가 곧 터진다는 것을 알린다."""
+    """자폭병이 스위치를 눌렀다. 안전핀이 빠지고 심지가 타들어 간다.
+    기폭기의 접점이 떨리는 소리도 넣어 보았는데, 울림이 사람 목처럼 걸려서 소 울음 같다는 지적을 받고 뺐다(2026-12-28)."""
     m = Made(2300 + i)
     n = int(0.80 * R)
     t = clock(n)
     u = [1.0, 0.97, 1.03][i]
     pin = one_(strike(m, n, [[1830 * u, 0.020, 1.0], [2610 * u, 0.016, 0.9], [3970 * u, 0.010, 0.7], [940 * u, 0.018, 0.6]], 0.35))
-    when, sec, rate = [], 0.050, 34.0
-    while sec < 0.70:
-        when.append(sec)
-        sec += m.r.uniform(0.94, 1.06) / rate
-        rate = 34.0 + 74.0 * (sec / 0.70) ** 1.6
-    when = np.array(when)
-    size = (0.55 + 0.45 * when / 0.70) * m.r.uniform(0.75, 1.0, len(when))
-    k = int(0.030 * R)
-    reed_ = one_(strike(m, k, [[412 * u, 0.0055, 1.0], [655 * u, 0.0050, 0.95], [1130 * u, 0.0038, 0.85], [1710 * u, 0.0028, 0.6], [2480 * u, 0.0018, 0.4]], 0.4))
-    buzz = np.tanh(1.7 * beats(n, when, size, reed_))
     burn = one_(crackle(m, n, 420, 1600, 5200) * (0.35 + 0.65 * t / 0.7)) * np.minimum(t / 0.05, 1)
     hiss = m.noise(n, 1900, 5600) * hump(later(t, 0.03), 0.10, 0.35) * flicker(m, n, 12, 60, 0.8)
-    out = 0.55 * pin + 1.0 * buzz + 0.30 * burn + 0.16 * hiss
+    out = 1.25 * pin + 0.85 * burn + 0.45 * hiss
     return here(filt(out * np.minimum((n - np.arange(n)) / (0.07 * R), 1), 190, 6200, 2), 0.14, n, i)
 
 
