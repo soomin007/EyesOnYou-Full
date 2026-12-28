@@ -15,10 +15,14 @@
 
 사용자가 컴퓨터를 쓰는 중일 수 있으므로 우선순위를 낮추고, 동시에 도는 수를 컴퓨터 전체에서 제한한다
 (창모드 3개, 헤드리스 7개 · 여러 작업 폴더에서 동시에 불러도 합쳐서 이 수를 넘지 않는다).
+
+사진과 필름과 굽기는 파일을 많이 남긴다. 쌓인 것이 147GB가 되어 사용자의 드라이브가 거의 찬 적이 있다(2026-12-28).
+그래서 그림을 그리는 실행은 시작하기 전에 남은 자리를 재고, 모자라면 알리거나 멈춘다(ROOMY, TIGHT).
 """
 
 import ctypes
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -27,6 +31,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+ROOMY, TIGHT = 80.0, 40.0      # 드라이브에 남은 자리(GB). 앞의 수보다 적으면 알리고, 뒤의 수보다 적으면 그림을 그리는 실행을 하지 않는다
 
 
 def _find_godot() -> str:
@@ -176,9 +181,19 @@ def run_headless(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
     return p.returncode, out + err
 
 
+def _keep_room() -> None:
+    """사용자의 드라이브를 시험 파일로 채우지 않는다."""
+    left = shutil.disk_usage(ROOT.anchor).free / 2 ** 30
+    if left < TIGHT:
+        raise SystemExit(f"[hidden] {ROOT.anchor} 에 {left:.0f}GB만 남아 멈춘다. 다 쓴 사진과 필름과 굽기의 날것부터 지운다")
+    if left < ROOMY:
+        print(f"[hidden] {ROOT.anchor} 에 {left:.0f}GB가 남았다. 다 쓴 사진과 필름을 지울 때다", file=sys.stderr)
+
+
 def run_hidden(args: list[str], env: dict, timeout: float) -> tuple[int, str]:
     """그림이 필요한 실행. 창은 별도 데스크톱에만 생긴다. 시간을 넘기면 subprocess.TimeoutExpired."""
     cmd = [GODOT] + args
+    _keep_room()
     env = {**env, **PAD_OFF, "EOY_TEST": "1"}      # EOY_TEST: 게임이 바깥 브라우저를 열지 않는다(GameState.open_page)
     with _slot("windowed", WINDOWED_SLOTS):
         if not IS_WIN:

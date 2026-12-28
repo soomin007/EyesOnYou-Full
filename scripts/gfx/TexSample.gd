@@ -30,10 +30,12 @@ func _ready() -> void:
 	GameState.debug_invincible = false
 	_rooms = _list()
 	var asked: String = TexLook.room(FIRST)
+	_lost = asked
 	for i in range(_rooms.size() - 1, -1, -1):
 		var named: bool = "%s_%d" % [str(_rooms[i][0]).trim_prefix("route_"), int(_rooms[i][1])] == asked
 		if named or RoomPages.id_of(str(_rooms[i][0]), int(_rooms[i][1])) == "rooms/" + asked:
 			_at = i
+			_lost = ""
 		if named:
 			break                            # 탈출 구간은 지나온 방의 그림을 빌린다. 이름이 그대로인 방이 먼저다
 	_sign = Label.new()
@@ -60,6 +62,9 @@ func _ready() -> void:
 				_guard = b
 		add_child(row)
 	_enter(Vector2.INF)
+
+func _process(_delta: float) -> void:
+	_sign.visible = get_tree().get_first_node_in_group("records") == null      # 물음표 방의 기록 창이 같은 자리에 뜬다
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
@@ -106,10 +111,13 @@ static func _first(route: Dictionary) -> int:
 	return -1
 
 var _place: String = ""
+var _lost: String = ""          # 주소에 적힌 방이 없으면 그 이름. 첫 방을 대신 열고 그렇다고 알린다
 
 func _tell() -> void:
 	var look: String = "%s     %s" % [_place, "새 그림" if TexLook.on() else "예전 그림"]
 	var guard: String = "무적 끄기" if GameState.debug_invincible else "무적 켜기"
+	if _lost != "":
+		look = "%s 라는 방은 없습니다     %s" % [_lost, look]
 	_sign.text = look if OrientationGuard.is_touch_device() else "%s     F2 그림 바꾸기     F3 방 바꾸기     F4 %s" % [look, guard]
 	if _guard != null:
 		_guard.text = guard
@@ -118,6 +126,7 @@ func next_room() -> void:
 	_turn()
 
 func _turn() -> void:
+	_lost = ""
 	_at = (_at + 1) % _rooms.size()
 	_enter(Vector2.INF)
 

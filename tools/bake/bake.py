@@ -1554,7 +1554,7 @@ def film(room: str, cams: list[tuple], out: Path, more: list[str]) -> list[Path]
     shutil.rmtree(out, ignore_errors=True)
     only = home_of(room) + "@" + "+".join(f"{x:.2f}:{y:.2f}:{zoom:.4f}" for x, y, zoom in cams)      # 배율을 적지 않으면 어두운 방은 게임이 당겨 둔 배율로 찍힌다
     subprocess.run([sys.executable, str(HERE.parent / "map_shots.py"), "run", str(out), "--only", only, "--no-hud", "--size", "1920x1080", "--shards", "1", *more],
-                   env={"EOY_CALM": "0", "SHOT_RUN": "lit", **os.environ, "EOY_TEX": "1"}, check=True, stdout=subprocess.DEVNULL)
+                   env={"EOY_CALM": "0", **os.environ, "EOY_TEX": "1"}, check=True, stdout=subprocess.DEVNULL)
     shots = sorted(out.glob("*.png"), key=lambda p: int(p.stem.rsplit("_", 1)[1]))
     if len(shots) != len(cams):
         raise SystemExit(f"[film] {len(cams)}장을 찍어야 하는데 {len(shots)}장이 나왔다")
@@ -2016,6 +2016,7 @@ def main() -> int:
     j.set_defaults(fn=cmd_seams)
     k = sp.add_parser("pack")
     k.add_argument("room")
+    k.add_argument("--keep", action="store_true", help="다 묶은 뒤에도 날것을 지우지 않는다. 방 하나에 2GB쯤 된다")
     k.set_defaults(fn=cmd_pack)
     for q in (s, v, t, c, m, j, k):
         q.add_argument("--raw")
@@ -2030,7 +2031,10 @@ def main() -> int:
     for q in (v, t, c, m):
         q.add_argument("--cam", default="", help="카메라 가운데 x,y. 세미콜론으로 여러 자리. 적지 않으면 방의 갈래에 맞춰 다섯 자리를 고른다")
     a = ap.parse_args()
-    return a.fn(a)
+    rc = a.fn(a)
+    if a.cmd == "pack" and not rc and not a.keep:
+        shutil.rmtree(raw_dir(a), ignore_errors=True)      # 다시 필요하면 1분이면 굽는다. 남겨 두면 방마다 2GB씩 쌓인다
+    return rc
 
 
 if __name__ == "__main__":
