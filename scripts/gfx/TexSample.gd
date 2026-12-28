@@ -29,9 +29,13 @@ func _ready() -> void:
 	GameState.persist_blocked = true
 	GameState.debug_invincible = false
 	_rooms = _list()
-	for i in _rooms.size():
-		if RoomPages.id_of(str(_rooms[i][0]), int(_rooms[i][1])) == "rooms/" + TexLook.room(FIRST):
+	var asked: String = TexLook.room(FIRST)
+	for i in range(_rooms.size() - 1, -1, -1):
+		var named: bool = "%s_%d" % [str(_rooms[i][0]).trim_prefix("route_"), int(_rooms[i][1])] == asked
+		if named or RoomPages.id_of(str(_rooms[i][0]), int(_rooms[i][1])) == "rooms/" + asked:
 			_at = i
+		if named:
+			break                            # 탈출 구간은 지나온 방의 그림을 빌린다. 이름이 그대로인 방이 먼저다
 	_sign = Label.new()
 	# "연습장 (F1)" 단추의 오른쪽. 화면 아래에 두었더니 긴 자막과 겹쳤다. 폰은 그 자리에 단추가 있어 아래에 둔다.
 	_sign.position = Vector2(20.0, 684.0) if OrientationGuard.is_touch_device() else Vector2(122.0, 127.0)

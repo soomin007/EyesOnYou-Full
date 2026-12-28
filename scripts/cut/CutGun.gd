@@ -19,8 +19,8 @@ const BURST_T: float = 1.4               # 이어받은 다음 이만큼은 쉬�
 # 누가 요원을 겨누면 바로 돌아가 쏜다. 경비가 겨누는 0.7초가 끝나기 전에 맞으므로 그 총은 나오지 않는다. 아무도 겨누지 않으면 잠깐 기다렸다가
 # 가까운 적을 쏜다.
 const COVER_AIM: float = 0.42
-const COVER_REST: float = 3.4
-const COVER_WAIT: float = 1.2
+const COVER_REST: float = 1.05           # 엄호할 때는 한 발씩 천천히 쏜다. 세 발을 몰아 쏘고 한참 쉬었더니 멈춘 것처럼 보였다
+const COVER_WAIT: float = 0.25           # 요원을 겨누는 적이 없으면 이만큼만 기다렸다가 가까운 적을 쏜다
 const LIMP: float = 0.30                 # 케이블이 끊겨 축 늘어진 시간
 const REACH: float = 680.0
 const FAST: float = 660.0
@@ -269,7 +269,7 @@ func _target() -> Vector2:
 		return chest if miss == 0.0 else p.global_position + Vector2(0.0, -miss)
 	if is_instance_valid(_foe) and not _foe.spent() and _sees(_foe) and not _shut(_foe) and not _spent(_foe):
 		return _foe.global_position + Vector2(0.0, -28.0)
-	_foe = _nearest(int(StageWaves.KIND_IDS.get(first, -1)))
+	_foe = _nearest(int(StageWaves.KIND_IDS[first])) if StageWaves.KIND_IDS.has(first) else null
 	first = ""
 	if _foe == null:
 		_foe = _nearest(-1, true)
@@ -353,7 +353,7 @@ func _physics_process(delta: float) -> void:
 				_go(S.FIRE)
 		S.FIRE:
 			line_k = move_toward(line_k, 0.0, delta * 12.0)
-			var most: int = 1 if _carving and not ours else SHOTS
+			var most: int = 1 if (ours and not spree) or (_carving and not ours) else SHOTS
 			while _shot < most and t >= float(_shot) * EVERY:
 				_shot += 1
 				_fire()

@@ -1110,7 +1110,7 @@ func _gun_cover_case() -> void:
 			var other: bool = men.any(func(e: Enemy) -> bool: return e != gun._foe and e.behavior.is_telegraphing() and gun._sees(e))
 			aimed[0 if gun._foe.behavior.is_telegraphing() else 2 if other else 1] += 1
 		was = gun.st
-	_check("십오 초 동안 세 번에서 다섯 번쯤 거든다", seen.size() >= 6 and seen.size() <= 15, "%d발" % seen.size())
+	_check("십오 초 동안 한 발씩 여덟 발에서 열네 발쯤 거든다", seen.size() >= 8 and seen.size() <= 14, "%d발" % seen.size())
 	_check("요원을 겨누는 적이 있으면 그쪽을 노린다", int(aimed[0]) > 0 and int(aimed[2]) == 0, str(aimed))
 	await _shut(stage)
 
