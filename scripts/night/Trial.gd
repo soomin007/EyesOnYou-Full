@@ -124,7 +124,8 @@ func _open(title: String, body: String, tail: Control, acts: Array) -> void:
 	var says: VBoxContainer = UiKit.column(UiKit.S2)
 	top.add_child(says)
 	says.add_child(UiKit.label(title, UiKit.HEAD, UiKit.TEXT, 2))
-	says.add_child(UiKit.para(body, UiKit.BODY, UiKit.TEXT, wide - 112.0 - UiKit.S4, 0))
+	# 시험판의 글은 번역 책에 없어서 문장 끝의 마침표를 여기서 떼고 줄을 나눈다(Loc.bare)
+	says.add_child(UiKit.para(Loc.bare(body), UiKit.BODY, UiKit.TEXT, wide - 112.0 - UiKit.S4, 0))
 	if tail != null:
 		col.add_child(UiKit.divider())
 		tail.custom_minimum_size.x = wide

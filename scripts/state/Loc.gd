@@ -48,21 +48,41 @@ static var _old: Font = null          # 시설의 글씨
 static var _neo: FontFile = null      # 창의 크기에 맞춰 가장자리를 다듬는 네오둥근모
 static var _prior: FontVariation = null      # 옛 VEIL 의 글씨
 
-# 화면의 글은 줄 끝에 마침표를 찍지 않는다. 한국어와 일본어와 중국어 자막의 관례이고, 줄마다 찍힌 마침표는 딱딱하게 읽힌다(2026-12-27).
+# 한국어와 일본어와 중국어에서는 화면의 글에 마침표를 찍지 않는다. 영화 자막의 관례이다.
+# 전에는 줄 끝의 것만 지웠더니, 문장 하나를 띄운 줄에는 없고 두 문장을 띄운 줄에는 가운데에만 남아 들쭉날쭉했다(2026-12-28 지적).
+# 그래서 문장마다 줄을 바꾸고 마침표는 모두 지운다. 물음표와 느낌표와 말줄임표는 남긴다.
 # 원문과 번역에는 마침표를 그대로 적는다. 문장이 어디에서 끝나는지로 줄을 나누기 때문이다. 지우는 일은 여기서만 한다.
-# 줄 가운데에서 끝나는 문장의 마침표와, 물음표와 말줄임표는 남긴다.
 static func bare(s: String) -> String:
 	if not lang in NO_STOP or not (s.contains(".") or s.contains("。")):
 		return s
-	var out: PackedStringArray = s.split("\n")
-	for k in out.size():
-		var row: String = out[k]
-		var n: int = row.length()
-		while n > 0 and CLOSERS.contains(row[n - 1]):
-			n -= 1
-		if n > 0 and (row[n - 1] == "。" or (row[n - 1] == "." and (n < 2 or row[n - 2] != "."))):
-			out[k] = row.left(n - 1) + row.substr(n)
+	var out: PackedStringArray = PackedStringArray()
+	for given in s.split("\n"):
+		var row: String = ""
+		var k: int = 0
+		var n: int = given.length()
+		while k < n:
+			var ch: String = given[k]
+			k += 1
+			if not (ch == "。" or (ch == "." and _is_stop(given, k - 1))):
+				row += ch
+				continue
+			while k < n and CLOSERS.contains(given[k]) and given[k] != " " and given[k] != "\u200b":
+				row += given[k]                  # 따옴표와 괄호는 앞 문장에 남는다
+				k += 1
+			if ch == "。" or k >= n or given[k] == " " or given[k] == "\u200b":
+				while k < n and (given[k] == " " or given[k] == "\u200b"):
+					k += 1
+				if k < n:
+					out.append(row)
+					row = ""
+		out.append(row)
 	return "\n".join(out)
+
+# 이 점이 문장을 끝내는가. 말줄임표와 소수점과 주소(itch.io) 속의 점은 아니다.
+static func _is_stop(s: String, k: int) -> bool:
+	if k == 0 or s[k - 1] == ".":
+		return false
+	return k + 1 >= s.length() or CLOSERS.contains(s[k + 1])
 
 static func t(s: String) -> String:
 	if _book == null or s == "":

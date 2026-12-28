@@ -121,15 +121,21 @@ class Page:
 
 		# 이름 넷의 가운데 줄에서 위아래로 물음, 선, 설명, 조작 안내를 놓는다
 		var fs: int = UiKit.read_size(tight)
-		var mid: float = view.y - (126.0 if not tight else 94.0)
+		# 설명은 문장마다 줄이 바뀐다. 가장 긴 설명의 높이만큼 비워 두어야 고를 때마다 안내가 오르내리지 않는다.
+		_say = _centered("", fs, UiKit.TEXT)
+		var tell: float = 0.0
+		for choice in DisposalChoiceOverlay._choices():
+			_say.text = Loc.t(str((choice as Dictionary).get("desc", "")))
+			tell = maxf(tell, _say.get_combined_minimum_size().y)
+		_say.text = ""
+		var mid: float = view.y - (106.0 if not tight else 76.0) - tell
 		var line: float = 20.0 if not tight else 18.0
 		var gap: float = 14.0 if not tight else 9.0
 		var ask: Label = _centered("드라이브를 어떻게 처리하시겠습니까?", fs, UiKit.SOFT.lerp(UiKit.TEXT, 0.35))
 		ask.position.y = mid - line - gap - ask.get_combined_minimum_size().y
-		_say = _centered("", fs, UiKit.TEXT)
 		_say.position.y = mid + line + gap
 		_how = _hint(view, tight)
-		_how.position.y = _say.position.y + _say.get_combined_minimum_size().y + gap
+		_how.position.y = _say.position.y + tell + gap
 
 		var wide: float = minf((view.x - 48.0) / 4.0, 208.0)
 		var tall: float = UiKit.touch()

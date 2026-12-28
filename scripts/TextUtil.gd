@@ -73,6 +73,9 @@ static func fold(body: String, f: Font, fs: int, width: float, most: int = 0) ->
 		return body
 	var close: bool = Loc.lang == "ja" or Loc.lang == "zh_CN"      # 낱말 사이를 띄지 않는 말
 	var gap: float = 0.0 if close else f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	# 줄이 모자라 두 문장을 한 줄에 둘 때는 사이를 넓게 띄운다. 마침표를 찍지 않으므로 한 칸만 띄면 한 문장으로 읽힌다.
+	var wide_gap: String = "  " if Loc.lang in Loc.NO_STOP else " "
+	var spare: float = f.get_string_size(wide_gap, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x - gap
 	var to := PackedFloat32Array([0.0])      # 앞에서부터 쌓은 폭
 	var kept := PackedInt32Array([0, 0])     # kept[j] = 낱말 j 의 앞까지 적어 둔 줄바꿈의 수
 	for k in n:
@@ -104,7 +107,7 @@ static func fold(body: String, f: Font, fs: int, width: float, most: int = 0) ->
 			for j in range(q, n + 1):
 				var seam: float = _seam(words, seps, j) if j < n else 0.0
 				for i in range(j - 1, q - 2, -1):
-					var x: float = to[j] - to[i] - gap
+					var x: float = to[j] - to[i] - gap + spare * float(kept[j] - kept[i + 1])
 					if x > width and j - i > 1:
 						break
 					var slack: float = (width - x) / width
@@ -121,7 +124,7 @@ static func fold(body: String, f: Font, fs: int, width: float, most: int = 0) ->
 			var from: int = cut[q * wide + end]
 			var line: String = words[from]
 			for k in range(from + 1, end):
-				line += (seps[k - 1] if seps[k - 1] != "\n" else ("" if close else " ")) + words[k]
+				line += (seps[k - 1] if seps[k - 1] != "\n" else wide_gap) + words[k]
 			got = line + ("\n" + got if got != "" else "")
 			end = from
 		best = got

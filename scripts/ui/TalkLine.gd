@@ -7,7 +7,9 @@ extends PanelContainer
 # 이름과 글이 한 문장처럼 읽히지 않게 얼굴과 색과 넓은 틈으로 가른다(2026-08-11 지적).
 
 const SIZE: int = UiKit.SAID       # 싸우면서 읽는 글이라 본문(18)보다 크다
-const ROWS: int = 4                # 되도록 이보다 여러 줄로 접지 않는다. 폰에서 다섯 줄이면 자막이 발밑의 바닥까지 올라온다
+# 되도록 이보다 여러 줄로 접지 않는다. 문장마다 줄을 바꾸다가 이 수를 넘게 되면 짧은 문장끼리 한 줄에 둔다(TextUtil.fold).
+static func most() -> int:
+	return 3 if OrientationGuard.is_touch_device() else 2
 const MIN_SHOWN: float = 1.6      # 이만큼은 또렷하게 보인다
 const FRAME_T: float = 0.30       # 조준틀이 보이는 시간
 const READ: float = 12.0          # 1초에 읽는 글자 수. 넷플릭스의 한국어 자막 지침이 어른 프로그램에 정한 한도다
@@ -24,7 +26,7 @@ var _stolen: bool = false         # 라이벌이 빼앗은 화면
 var _band: bool = false
 var _frame: float = 1.0           # 조준틀의 나이. 0 에서 1 까지 가면 사라진다
 
-static func of(who: String, body: String, room: float, size_px: int = SIZE) -> TalkLine:
+static func of(who: String, body: String, room: float, size_px: int = SIZE, rows_most: int = 0) -> TalkLine:
 	var t := TalkLine.new()
 	var rival: bool = UiKit.is_prior(who)
 	var tone: Color = UiKit.RIVAL if rival else UiKit.VEIL
@@ -57,7 +59,7 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE) -> T
 		var bar: ColorRect = UiKit.divider(Color(tone.r, tone.g, tone.b, 0.45))
 		bar.custom_minimum_size = Vector2(1.0, 0.0)
 		h.add_child(bar)
-	t._raw = UiKit.fold(body, size_px, room, ROWS, ink)
+	t._raw = UiKit.fold(body, size_px, room, rows_most if rows_most > 0 else most(), ink)
 	t.rows = t._raw.count("\n") + 1
 	t._say = UiKit.para(t._raw, size_px, Color(0.94, 0.88, 1.0) if rival else UiKit.TEXT, 0.0, ink)
 	t._say.custom_minimum_size.x = minf(room, UiKit.text_width(t._raw, size_px, ink) + 2.0)

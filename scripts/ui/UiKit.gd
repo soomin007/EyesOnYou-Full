@@ -174,7 +174,7 @@ static func break_paren(raw: String, size: int, width: float) -> String:
 
 # 폭을 넘치는 줄은 문장이 끝나는 곳에서 나눈다. 끝 낱말 하나만 다음 줄로 떨어지지 않는다.
 static func break_sentence(raw: String, size: int, width: float, weight: int = 0) -> String:
-	var body: String = Loc.t(raw)
+	var body: String = Loc.bare(Loc.t(raw))
 	var f: Font = font(weight)
 	var out: PackedStringArray = PackedStringArray()
 	for line in body.split("\n"):
@@ -186,7 +186,7 @@ static func break_sentence(raw: String, size: int, width: float, weight: int = 0
 
 # 네오둥근모에는 프랑스어의 œ 가 없다. 굵은 이웃 글꼴에서 한 글자만 빌려 오면 대문자처럼 튀므로, 옛 기계가 그러듯 oe 로 풀어 적는다.
 static func _spoken(raw: String, weight: int) -> String:
-	var body: String = Loc.t(raw)
+	var body: String = Loc.bare(Loc.t(raw))
 	return body if weight != OLD else body.replace("œ", "oe").replace("Œ", "OE")
 
 static func text_width(raw: String, size: int, weight: int = 0) -> float:
@@ -201,7 +201,8 @@ static func text_width(raw: String, size: int, weight: int = 0) -> float:
 # 일본어와 중국어는 띄어 쓰지 않으므로, 번역 파일에 넣어 둔 폭 없는 빈칸(U+200B)에서 접는다.
 static func fold(raw: String, size: int, room: float, most: int = 0, weight: int = 0) -> String:
 	var body: String = _spoken(raw, weight)
-	return Loc.bare(body if text_width(body, size, weight) <= room else TextUtil.fold(body, font(weight), size, room, most))
+	var fits: bool = text_width(body, size, weight) <= room and (most == 0 or body.count("\n") < most)
+	return body if fits else TextUtil.fold(body, font(weight), size, room, most)
 
 # 한 줄에 다 들어가지 않으면 먼저 문장마다 줄을 바꾸고, 그래도 넘치는 문장만 접는다. 이어지는 짧은 문장은 한 줄에 둔다.
 # 폭이 좁은 창에 쓴다. 거기서 fold 를 쓰면 줄 수를 아끼느라 문장 한가운데에서 나뉜다. 한국어와 일본어와 중국어에서는 줄 끝의 마침표가 빠진다(Loc.bare).
