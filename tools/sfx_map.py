@@ -29,6 +29,7 @@ from pathlib import Path
 import numpy as np
 
 import ear
+import sfx_rec
 from night_sound import R, ROOT, SFX, db
 
 PHON = 75.0                         # 소리마다 이 크기로 맞춘 다음에 잰다. 큰 소리와 작은 소리의 차이는 여기서 보지 않는다
@@ -378,6 +379,7 @@ def sums(f: dict, gun_: str = MINE) -> dict:
 NEAR = 1.2                          # 집안이 다른 두 소리는 이만큼은 떨어져야 한다
 GUN = 30.0                          # 총이 아닌 소리가 요원의 총과 닮은 정도(%)는 이보다 작아야 한다
 SAME = 0.9                          # 한 소리의 변주끼리는 이보다 가까워야 한 물건으로 들린다
+RECORDED = 1.9                      # 녹음은 정말로 한 물건이 낸 소리라, 갈라지는 금의 수처럼 때마다 다른 것이 있어도 한 물건으로 들린다
 NIGHT_NEAR, NIGHT_SAME = 1.05, 1.4  # 어두운 방은 큰 콘크리트 방이 모든 소리에 같은 꼬리를 달아서 거리가 그만큼 줄고, 꼬리를 잰 값은 변주마다 흔들린다
 # 사용자가 두 가지를 들어 보고 고른 소리(2026-12-25 와 12-27). 지도는 귀를 대신해 재는 것이라, 귀가 고른 소리에는 자리를 넓혀 준다.
 # 그래도 아주 붙지는 않도록 이만큼은 떨어져야 하고, 요원의 총과도 이보다 더 닮으면 안 된다
@@ -387,19 +389,33 @@ PICKED_NEAR, PICKED_GUN = 0.70, 50.0
 KNOWN: dict = {
     ("enemy_bomber_explode", "boss_dash"): "자폭병은 중간 보스와 한 방에 서지 않는다",
     ("enemy_bomber_explode", "last_thread"): "자폭병은 최종 보스와 한 방에 서지 않는다",
-    ("boss_hurt", "box_knock"): "접속함(CutBox)은 보스가 있는 방에 놓지 않는다",
-    ("cave_creak", "arm_run"): "정비 팔은 최종 보스의 방에만 있고, 무너지는 천장은 붕괴 갱도에만 있다",
+    ("boss_hurt", "box_knock"): "배전함(CutBox)은 보스가 있는 방에 놓지 않는다",
+    ("cave_creak", "arm_run"): "정비 팔은 최종 보스의 방에만 있고, 무너지는 천장은 무너지는 터널에만 있다",
     ("cave_creak", "hand_slam"): "위와 같다",
-    ("cave_creak", "box_loose"): "붕괴 갱도에는 접속함이 없다",
-    ("cave_creak", "challenge_clear"): "붕괴 갱도에는 도전 방이 이어지지 않는다",
-    ("cave_fall", "boss_slam"): "붕괴 갱도에는 보스가 없다",
+    ("cave_creak", "box_loose"): "무너지는 터널에는 배전함이 없다",
+    ("cave_creak", "challenge_clear"): "무너지는 터널에는 도전 방이 이어지지 않는다",
+    ("cave_fall", "boss_slam"): "무너지는 터널에는 보스가 없다",
     ("cave_fall", "ring_smash"): "배선 고리도 최종 보스의 방에만 있다",
-    ("cave_fall", "boss_death"): "붕괴 갱도에는 보스가 없다. 보스가 무너지는 소리와는 닮아도 된다",
+    ("cave_fall", "boss_death"): "무너지는 터널에는 보스가 없다. 보스가 무너지는 소리와는 닮아도 된다",
     ("lever_pull", "hand_slam"): "최종 보스의 방에는 레버가 없다",
+    ("boss_dash", "cave_fall"): "무너지는 터널에는 보스가 없다",
+    ("boss_dash", "ring_land"): "배선 고리는 최종 보스의 방에만 있고, 돌진하는 보스는 다른 방에 있다",
+    ("blast_layer", "hand_slam"): "첫 보스의 폭발과 최종 보스의 팔은 다른 방에 있다",
+    ("blast_layer", "ring_land"): "위와 같다",
+    ("cave_fall", "ring_land"): "배선 고리는 최종 보스의 방에만 있고, 무너지는 천장은 무너지는 터널에만 있다",
+    ("hand_slam", "ring_land"): "둘 다 쇳덩이가 바닥을 치는 일이다. 고리는 싸움에서 한 번만 떨어진다",
+    ("ring_smash", "weight_hoist"): "배선 고리가 무대를 부술 때는 다른 장치가 모두 멎어 있다",
+    ("ring_smash", "train_near"): "위와 같다",
+    ("ring_smash", "train_pass"): "위와 같다",
+    ("mask_crack", "train_pass"): "두건이 찢길 때는 다른 장치가 모두 멎어 있다",
+    ("mask_crack", "enemy_bomber_explode"): "자폭병은 최종 보스와 한 방에 서지 않는다",
+    ("arm_sweep", "enemy_bomber_explode"): "위와 같다",
+    ("arc_hit", "thread_burn"): "둘 다 전기가 튀어 다치는 일이라 닮아도 뜻이 같다",
+    ("arm_sweep", "shutter_burst"): "열차가 셔터를 뚫는 일은 지하철 방에만 있다",
 }
 # 한 집안이지만 헷갈리면 뜻이 뒤집히는 짝. [이만큼은 떨어져야 한다, 까닭]
 APIECE: dict = {
-    ("box_knock", "box_loose"): [1.2, "접속함에 한 발이 남았다는 것을 소리로 안다"],
+    ("box_knock", "box_loose"): [1.2, "배전함에 한 발이 남았다는 것을 소리로 안다"],
     ("box_loose", "line_cut"): [1.2, "끊긴 순간을 앞의 두 발과 헷갈리면 한 발을 더 쏜다"],
     ("line_cut", "veil_cut"): [1.0, "옛 VEIL 의 케이블과 우리 VEIL 의 케이블이다"],
     ("line_retake", "old_breath"): [1.2, "빼앗겼다는 것과 옛 VEIL 이 아직 있다는 것은 다른 말이다"],
@@ -428,7 +444,7 @@ ORDER = [
     (("player_dash",), ("player_jump",), 4.0, "늘 하는 몸짓은 가끔 하는 몸짓보다 작아야 한다"),
     (("player_jump",), ("player_land",), 3.0, "뛰는 것은 내려앉는 것보다 또렷해야 한다"),
     (("bullet_fire",), ("bullet_deflect_shield",), 0.0, "연달아 나는 소리가 요원의 총을 넘지 않아야 한다"),
-    (("box_loose",), ("box_knock",), 1.0, "한 발 남은 접속함이 더 또렷해야 한다"),
+    (("box_loose",), ("box_knock",), 1.0, "한 발 남은 배전함이 더 또렷해야 한다"),
     (("line_cut",), ("box_loose",), 5.0, "끊기는 순간이 그 앞의 두 발보다 훨씬 커야 한다"),
     (("enemy_patrol_fire",), ("gun_ours",), 2.0, "우리 포탑의 총은 위험하지 않으므로 적의 총보다 작아야 한다"),
     (("thread_cut",), ("thread_hit",), 5.0, "플러그가 뽑히는 순간이 그 앞의 맞는 소리보다 훨씬 커야 한다"),
@@ -652,8 +668,9 @@ def check(f: dict, gun: str, near: float = NEAR, same: float = SAME) -> int:
             bad += 1
         if len(f[n]) > 1 and n not in APART:
             far = max(gap(a, b) for i, a in enumerate(f[n]) for b in f[n][i + 1:])
-            if far > same:
-                print("        %s 의 변주끼리 거리가 %.2f 라 한 물건으로 들리지 않는다(%.1f 아래여야 한다)" % (n, far, same))
+            top = RECORDED if n in sfx_rec.TAKES else same
+            if far > top:
+                print("        %s 의 변주끼리 거리가 %.2f 라 한 물건으로 들리지 않는다(%.1f 아래여야 한다)" % (n, far, top))
                 bad += 1
     for (a, b), (least, why) in APIECE.items():
         if a in f and b in f and between(f[a], f[b]) < least:

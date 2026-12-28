@@ -32,5 +32,6 @@
 ## 외부 자산·도구
 - **Suno** · 모든 음악 트랙 생성.
 - **ElevenLabs** · 효과음의 일부 생성. 나머지는 `tools/sfx_day.py` 와 `tools/night_sound.py` 가 짓는다.
+- **USC Optical Sound Effects Library** (CC0) · 자폭병, 무너지는 터널, 최종 보스의 녹음한 효과음. 자세한 것은 `docs/design/sfx_sources.md`.
 - **Godot 4.8** (MIT) · 엔진. **Pretendard**(메뉴), **모나12**와 **네오둥근모**(대사와 안내판), 모두 OFL 글꼴.
 - API/서버/계정 의존 없음 · 모든 인게임 텍스트·로직은 하드코딩.

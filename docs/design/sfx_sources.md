@@ -1,0 +1,36 @@
+# 녹음한 효과음의 출처
+
+2026-12-28에 자폭병, 자폭 경보, 무너지는 터널, 최종 보스의 소리를 컴퓨터로 지은 것에서 실제 녹음으로 바꿨다.
+녹음은 모두 서던캘리포니아 대학(USC)이 인터넷 아카이브에 공개한 [USC Optical Sound Effects Library](https://archive.org/details/usc-sound-effect-archive)에서 가져왔다.
+항목마다 CC0 1.0(누구나 허락 없이 쓰고 고칠 수 있다)이 적혀 있고, 어떻게 공개됐는지는 [인터넷 아카이브의 글](https://blog.archive.org/2023/05/20/crash-bark-boom-the-usc-sound-effects-library/)에 있다.
+원본 75개(118MB)는 저장소에 넣지 않는다. 게임에 쓰는 토막만 `tools/sounds/usc/` 에 있고, 어느 자리를 잘랐는지는 `tools/sfx_rec.py` 의 표가 정한다.
+
+| 게임에서 나는 때 | 이름 | 원본 녹음 | 모음 | 자른 자리 |
+|---|---|---|---|---|
+| 자폭병이 터지기 직전 | `enemy_bomber_beep` | FIRESizz_Fuse burning_CS_USC | [SSE_Library_FIRE](https://archive.org/details/SSE_Library_FIRE) | 0.5초 |
+| 자폭병이 터질 때 | `enemy_bomber_explode` | EXPLReal_Dull explosion_CS_USC | [SSE_Library_EXPLOSIONS](https://archive.org/details/SSE_Library_EXPLOSIONS) | 0초 |
+| 보스의 자폭 경보 | `boss_self_destruct_alarm` | G45-02-Short Bursts Sub Alarms | [GOLD_TAPE_45_Submarine_Effects](https://archive.org/details/GOLD_TAPE_45_Submarine_Effects) | 0.03초 |
+| 경보 | `siren_flash` | G44-07-Emergency Siren | [GOLD_TAPE_44_Sirens](https://archive.org/details/GOLD_TAPE_44_Sirens) | 2.1초 |
+| 터널 천장에 금이 갈 때 | `cave_creak` | DESTRClpse_Mine tunnel collapsing; wooden beams_CS_USC | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | 1.93, 2.4, 4.85초 |
+| 터널 천장이 떨어질 때 | `cave_fall` | ROCKCrsh_Heavy stone falling onto stone_CS_USC | [SSE_Library_ROCKS](https://archive.org/details/SSE_Library_ROCKS) | 0.17, 4.5, 6.62초 |
+| 최종 보스의 팔이 움직일 때 | `arm_run` | CHAINMvmt_Chains moving on deck of ship; waves_CS_USC | [SSE_Library_CHAINS](https://archive.org/details/SSE_Library_CHAINS) | 2.455초 |
+| 팔이 바닥을 쓸 때 | `arm_sweep` | METLMvmt_Moving large metal objects around in building;_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 5.175초 |
+| 팔이 바닥을 내리칠 때 | `hand_slam` | METLCrsh_Heavy metal objets crashing on stone floor;_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 0, 2.19초 |
+| 팔이 부서질 때 | `hand_break` | METLImpt_Metal objects hitting and fall_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 3.18초 |
+| 두건이 찢길 때 | `mask_crack` | METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 2.22초 |
+| 두건이 떨어질 때 | `head_fall` | R28-55-Thumps on Large Hollow Wooden Surface | [Red_Library_Impacts](https://archive.org/details/Red_Library_Impacts) | 9.13초 |
+| 배선 고리가 끊길 때 | `ring_snap` | R16-31-Metal Clank and Ring | [Red_Library_Metal](https://archive.org/details/Red_Library_Metal) | 0.29초 |
+| 배선 고리가 무대를 부술 때 | `ring_smash` | DESTRCrsh_Big heavy car crash_CS_USC | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | 0.195초 |
+| 배선 고리가 바닥에 떨어질 때 | `ring_land` | METLImpt_Car crash metal sweetener_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 0.42초 |
+| 화물을 끌어 올릴 때 | `weight_hoist` | METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 0.05초 |
+| 케이블이 끊어질 때 | `thread_cut` | ELECSprk_Huge hissing electric sparks nearby_CS_USC | [SSE_Library_ELECTRICITY](https://archive.org/details/SSE_Library_ELECTRICITY) | 0.13초 |
+| 케이블에서 불꽃이 튈 때 | `thread_burn` | G32-08-Buzzing Sparks | [GOLD_TAPE_32_Electricity](https://archive.org/details/GOLD_TAPE_32_Electricity) | 2.65초 |
+| 마지막 케이블이 끊어질 때 | `last_thread` | ELECSprk_Loud electrical effect; sparks and hum_CS_USC | [SSE_Library_ELECTRICITY](https://archive.org/details/SSE_Library_ELECTRICITY) | 0.04초 |
+| 무너지는 터널이 쫓아올 때(이어지는 소리) | `cave_rumble` | NATDAval_Boulders crashing down mountain [two speeds]_CS_USC | [SSE_Library_NATURAL_DISASTER](https://archive.org/details/SSE_Library_NATURAL_DISASTER) | 2.2초 |
+
+## 받을 때 확인한 것
+
+- 모음의 항목마다 적힌 사용 조건을 확인하고, CC0 가 아닌 것과 조건이 적히지 않은 것은 받지 않았다.
+  인터넷 아카이브에는 파는 효과음 모음을 공공 저작물이라고 잘못 적어 올린 것도 있어서, 올린 곳이 대학인 것만 골랐다.
+- 받은 파일이 정말 소리 파일인지 앞머리를 확인하고, 윈도우 보안(Defender)으로 검사했다.
+- 원본을 묶어 다시 나눠 주는 것을 막는 조건이 있는 모음(Sonniss 등)은 저장소가 공개라서 쓰지 않았다.

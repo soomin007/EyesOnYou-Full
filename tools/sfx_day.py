@@ -37,13 +37,14 @@ import sfx_cut
 import sfx_final
 import sfx_gear
 import sfx_level
+import sfx_rec
 from night_sound import R, ROOT, SFX, TAU, Made, at_, conv, db, drop, filt
 from sfx_kit import *                # 재료. night_sound.py 가 day.strike 처럼 이 파일의 이름으로도 부른다
 
 DAY = ROOT / "assets" / "bgm" / "day"
 OUT = {"day_fx": DAY / "fx.mp3", "day_line": DAY / "line.mp3", "day_cut": DAY / "cut.mp3", "day_thread": DAY / "thread.mp3"}      # 이름은 BgmPlayer.TRACKS 의 것이다
 TABLE = ROOT / "scripts" / "DayCues.gd"
-LIMIT = {"day_fx": 1_200_000, "day_line": 260_000, "day_cut": 450_000, "day_thread": 340_000}      # 묶음은 이 크기(바이트)를 넘지 않는다
+LIMIT = {"day_fx": 1_200_000, "day_line": 260_000, "day_cut": 520_000, "day_thread": 420_000}      # 묶음은 이 크기(바이트)를 넘지 않는다
 SONGS = {"Cold Gear": -8.0, "Cold Wire": -8.0, "Chrome Grit": -8.0}      # 소리가 얹히는 곡과 그 크기(BgmPlayer.BASE_DB). 곡마다 AT 초에서 한 토막씩 쓴다
 AT = (38.0, 71.0, 109.0)
 SONG: list[ear.Song] = []           # 곡 토막 아홉. main 에서 채운다
@@ -1117,7 +1118,20 @@ def _join() -> None:
             globals()[name].update(getattr(part, name, ()))
 
 
+def _recorded() -> None:
+    """별로라는 말을 들은 소리는 녹음으로 바꿔 끼운다. 끝은 토막의 표가 정한 대로 두고 더 줄이지 않는다.
+    컴퓨터로 지은 예전 것은 두 파일에 남겨 둔다. 사용자가 듣기 페이지에서 예전 것을 고르면 표의 줄만 지우면 돌아온다."""
+    for name, rows in sfx_rec.TAKES.items():
+        CUES[name] = [functools.partial(sfx_rec.take, name), len(rows), 96, CUES[name][3]]
+        ENDS.add(name)
+    SWELL.update(sfx_rec.SWELL)
+    for name in sfx_rec.LOOPS:
+        rate = sfx_rec.LOOPS[name][4]
+        LOOPS[name] = [functools.partial(sfx_rec.around, name, rate), rate, LOOPS[name][2]]
+
+
 _join()
+_recorded()
 
 
 # ── 묶고 재기 ────────────────────────────────────────────────

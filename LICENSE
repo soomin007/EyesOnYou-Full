@@ -45,4 +45,9 @@ subject to their own licenses and terms of use:
 - assets/sfx/*  (sound effects)
     Generated with ElevenLabs; subject to ElevenLabs' terms of use.
 
+- assets/bgm/day/*, tools/sounds/usc/*  (sound effects)
+    Synthesized by the code in tools/, except the recordings cut from the
+    USC Optical Sound Effects Library (Internet Archive), which are CC0 1.0.
+    See docs/design/sfx_sources.md.
+
 The Godot Engine itself is distributed separately under the MIT License.

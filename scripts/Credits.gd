@@ -24,15 +24,15 @@ const CREDITS_LINES: Array[String] = [
 	"",
 	"[HEADER]Direction",
 	"Soomin Kim",
-	"[SUB]기획, 총괄, 창작 방향, 검수",
+	"[SUB]기획, 총괄, 디렉팅, 검수",
 	"",
 	"",
 	"[HEADER]Development & Design",
 	"Claude (Anthropic)",
-	"[SUB]시스템 설계, GDScript 프로그래밍, 게임과 레벨 디자인",
-	"[SUB]VEIL의 대사, 결말, ARCTURUS 문서",
+	"[SUB]시스템 디자인, GDScript 프로그래밍, 게임과 레벨 디자인",
+	"[SUB]VEIL의 대사, 엔딩, ARCTURUS 문서",
 	"[SUB]코드로 만든 3D 그림과 효과음, UI, 디버깅",
-	"[SUB]Soomin Kim의 디렉션 아래 작업",
+	"[SUB]Soomin Kim의 디렉팅을 받아 작업",
 	"",
 	"",
 	"[HEADER]Music",
@@ -43,12 +43,13 @@ const CREDITS_LINES: Array[String] = [
 	"Violet Signal: SENTINEL, 대면",
 	"Chrome Grit: 마지막 싸움",
 	"Gravity Static: ???",
-	"Ending A, B, C, D: 결말",
+	"Ending A, B, C, D: 엔딩 장면",
 	"[SUB]모든 곡은 Suno로 만들었습니다.",
 	"",
 	"",
 	"[HEADER]Sound Effects",
 	"Player, Enemy, Boss, Environment, UI, Story",
+	"USC Optical Sound Effects Library: 실제로 녹음한 소리",
 	"[SUB]효과음은 대부분 코드로 합성했고, 일부는 ElevenLabs로 만들었습니다.",
 	"",
 	"",
@@ -370,7 +371,7 @@ func _show_observer_stinger() -> void:
 	_hide_hints()
 	if is_instance_valid(_scroll):
 		_scroll.visible = false
-	var lbl: Label = UiKit.para("기록 보관 완료.\n관측 세션 종료. 대상: VEIL-3, 현장 요원.\n\n잔존 흔적 검출. 덮어쓰기 대기 중.", UiKit.HEAD if not _tight else UiKit.BODY, UiKit.TEXT, 0.0)
+	var lbl: Label = UiKit.para("기록 보관 완료.\n감시 종료. 대상: VEIL-3, 현장 요원.\n\n지워지지 않은 기록 발견. 덮어쓰기 대기 중.", UiKit.HEAD if not _tight else UiKit.BODY, UiKit.TEXT, 0.0)
 	lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	lbl.grow_vertical = Control.GROW_DIRECTION_BOTH
