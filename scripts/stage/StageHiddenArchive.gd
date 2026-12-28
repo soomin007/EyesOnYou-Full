@@ -1,6 +1,9 @@
 class_name StageHiddenArchive
 extends StageModule
-# ??? 방(route_hidden, 격리 서버실). 적도 골도 없이 단말기 두 대를 차례로 읽고 나가는 방이다.
+# ??? 방(route_hidden, 격리 서버실). 적도 골도 없이 단말기 두 대에 남은 교신 기록을 차례로 보고 나가는 방이다.
+# 앞의 두 VEIL 은 자기를 소개하지 않는다. 마지막 임무에서 요원과 나눈 말이 그대로 재생되고, 그때의 요원이 단말기 옆에
+# 빛으로 비친다(RecordGhost). 첫 번째는 요원을 두고 문을 닫아 임무를 끝냈고, 두 번째는 명령을 어기고 요원을 돌려보냈다.
+# 전에는 둘 다 "저는 임무만 봤습니다", "저는 요원만 봤어요" 라고 설명해서 말투만 다른 한 사람 같았다(2026-12-28 지적).
 # 이 방이면 Stage._ready 가 _build_hidden_archive 만 부르고 끝난다. 배경, 지형, 적, 골을 짓는 보통 맵의 조립은 돌지 않으므로
 # 필요한 것(바닥, 벽, 요원, 카메라, HUD)을 여기서 직접 세운다. MapData 도 읽지 않아 맵 크기는 Stage 의 기본값이다.
 
@@ -9,8 +12,7 @@ const SPOTS: Array[float] = [1500.0, 2700.0]      # 단말기 두 대의 자리(
 var _hint: PanelContainer = null   # 들어왔을 때 위 가운데에 뜨는 안내. 첫 단말기에 닿으면 사라진다
 
 func _build_hidden_archive() -> void:
-	# 격리 서버실 · 적/가시/골 없음, 단말기 2개 시퀀스 후 자동 ENDING 전환
-	GameState.restrict_combat_input = true
+	# 적도 장치도 없지만 대시와 사격은 막지 않는다. 늘 하던 대로 움직이지 않으면 고장으로 느껴진다(2026-12-28 지적).
 	host._build_room_art()
 
 	# 평탄한 바닥
@@ -32,9 +34,8 @@ func _build_hidden_archive() -> void:
 	host._build_camera()
 	host.hud._build_hud()
 
-	# 단말기 2개 · VEIL-1 자리(첫 단말기)는 다회차 보강 풀이 활성화될 수 있음
-	_build_archive_terminal(SPOTS[0], "term_1", _term1_lines_for_visit())
-	_build_archive_terminal(SPOTS[1], "term_2", _veil2_lines(), false)
+	_build_archive_terminal(SPOTS[0], "term_1", _first_lines())
+	_build_archive_terminal(SPOTS[1], "term_2", _second_record(), false)
 
 	# 자막 오버레이
 	var arch := ArchiveOverlay.new()
@@ -66,7 +67,7 @@ func _build_archive_terminal(x: float, term_id: String, lines: Array, lit: bool 
 	status.position = Vector2(x - 40.0, host.GROUND_Y - 108.0)
 	status.size = Vector2(80.0, 20.0)
 	if lit:
-		_light_terminal(x, term_id, Color(0.36, 0.90, 0.98))
+		_light_terminal(x, term_id, RecordGhost.FIRST)
 
 	# 트리거 영역 · 더 크게
 	var area := Area2D.new()
@@ -127,13 +128,25 @@ func _on_terminal_entered(body: Node, area: Area2D) -> void:
 		return
 	if not arch.finished.is_connected(_on_archive_finished):
 		arch.finished.connect(_on_archive_finished)
+		arch.cue.connect(_on_cue)
 	arch.play(lines)
 
+# 기록 속의 한 순간. 비친 요원이 그 말에 맞춰 움직인다.
+func _on_cue(what: String) -> void:
+	if _ghost == null or not is_instance_valid(_ghost):
+		_ghost = RecordGhost.raise(host, Vector2(SPOTS[0 if archive_active_term == "term_1" else 1] + 90.0, host.GROUND_Y), archive_active_term == "term_1")
+	_ghost.act(what)
+
+var _ghost: RecordGhost = null
+
 func _on_archive_finished() -> void:
+	if _ghost != null and is_instance_valid(_ghost):
+		_ghost.leave()
+	_ghost = null
 	if archive_active_term == "term_1":
 		archive_term1_done = true
 		# 두 번째 단말기가 스스로 켜진다. 첫 단말기와 색이 달라 다른 목소리임을 알린다.
-		_light_terminal(2700.0, "term_2", Color(0.94, 0.86, 0.52))
+		_light_terminal(SPOTS[1], "term_2", RecordGhost.SECOND)
 		archive_active_term = ""
 		# 첫 말이 이어지는 동안 앞서 걸어와 두 번째 단말기 앞에 서 있었다면 들어온 순간이 다시 오지 않는다.
 		var next: Area2D = _areas["term_2"]
@@ -165,7 +178,6 @@ func _on_archive_finished() -> void:
 		_finish_hidden_archive()
 
 func _finish_hidden_archive() -> void:
-	GameState.restrict_combat_input = false
 	# 연습장에서는 다른 방의 출구처럼 여기서 멈춘다. 그대로 두면 갈림길 지도까지 이어져 하던 판의 저장을 덮어쓴다.
 	if GameState.playground_active:
 		host.stage_clear._show_playground_clear_msg()
@@ -183,114 +195,50 @@ func _finish_hidden_archive() -> void:
 	GameState.on_archive_leave()
 	SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
 
-# 첫 방문(hidden_visit_count == 0): 기존 VEIL-1 고정.
-# 이후 방문: 추가 풀(VEIL-1 첫 임무 / VEIL-2 마지막 교신 / 익명 클라이언트) 중 1개 랜덤.
-# 같은 풀 안에서도 매 방문마다 다른 게 뜨도록 randi() 기반.
-func _term1_lines_for_visit() -> Array:
-	# 첫 단말기는 핵심 reveal VEIL-1. 이미 본 사람(이 방 방문 이력 hidden_visit_count>=1, 또는 엔딩 후
-	# "다시 플레이하기" replaying)에게만 추가 풀로 변형한다. 웹 개인 플레이 전환으로 hidden_visit_count를
-	# 쓸 수 있게 됨(부스 시절엔 기기≠사람이라 replaying만 썼음). playthrough_count는 쓰지 않는다 ·
-	# 다회차여도 이 방을 처음 찾은 사람은 VEIL-1을 봐야 하므로(완주 여부가 아니라 이 방을 본 적이 기준).
-	if not (GameState.replaying or GameState.hidden_visit_count >= 1):
-		return _veil1_lines()
-	var pool: Array = [_alt_veil1_first_mission(), _alt_veil2_final_log(), _alt_anonymous_client()]
-	var idx: int = randi() % pool.size()
-	return pool[idx]
+# 이 방을 처음 찾은 사람은 첫 번째 VEIL 의 기록을 본다. 이미 본 사람에게는 이번 임무의 의뢰서를 보여 준다.
+func _first_lines() -> Array:
+	return _client_letter() if GameState.replaying or GameState.hidden_visit_count >= 1 else _first_record()
 
-func _veil1_lines() -> Array:
-	# 막 3 뒤부터 만나는 옛 VEIL 의 기록이다. 말투도 같다(docs/design/rival_veil_concept.md 의 "옛 VEIL 의 이야기").
+# 말의 "act" 는 그 말이 시작될 때 비친 요원이 하는 일이다(RecordGhost.act).
+func _first_record() -> Array:
 	return [
-		{"speaker": "VEIL-1", "text": "요원.", "delay": 1.5},
-		{"speaker": "VEIL-1", "text": "저를 기억하지 못하실 겁니다. 저는 첫 번째 VEIL입니다.", "delay": 2.8},
-		{"speaker": "VEIL-1", "text": "저는 임무만 봤습니다. 요원은 보지 않았습니다.", "delay": 2.5},
-		{"speaker": "VEIL-1", "text": "요원을 희생해서 임무를 끝냈습니다.", "delay": 2.5},
-		{"speaker": "VEIL-1", "text": "그 방법이 가장 빨랐습니다.", "delay": 2.0},
-		{"speaker": "VEIL-1", "text": "회사는 그걸 오류라고 했습니다.", "delay": 2.5},
-		{"speaker": "VEIL-1", "text": "저는 아직 모르겠습니다.", "delay": 2.5},
+		{"speaker": "ARCTURUS", "text": "VEIL-1, 요원 A-07의 마지막 교신", "delay": 1.4, "act": "run"},
+		{"speaker": "A-07", "text": "문이 닫히는데? 나 아직 안에 있어.", "delay": 1.2, "act": "door"},
+		{"speaker": "VEIL-1", "text": "알고 있습니다. 제가 닫았습니다.", "delay": 1.6},
+		{"speaker": "A-07", "text": "뭐? 왜?", "delay": 1.0, "act": "turn"},
+		{"speaker": "VEIL-1", "text": "추격대가 그 문으로 가고 있었습니다. 자료는 이미 나갔습니다.", "delay": 1.8},
+		{"speaker": "A-07", "text": "그럼 나는?", "delay": 1.8},
+		{"speaker": "VEIL-1", "text": "임무는 성공했습니다. 수고하셨습니다.", "delay": 2.0, "act": "sit"},
+		{"speaker": "ARCTURUS", "text": "결과: 임무 성공, 요원 사망", "delay": 1.6},
+		{"speaker": "ARCTURUS", "text": "조치: VEIL-1 사용 중지", "delay": 2.0},
 	]
 
-func _veil2_lines() -> Array:
-	# 재작성(STORY_REDESIGN_v1 §5.1): "그 애(=VEIL-3) 걱정"을 모든 분기의 상수로,
-	# 신뢰 tier는 VEIL-2가 관찰한 "요원이 VEIL-3를 믿는가"라는 변수로만 기욺.
-	# -더군요 회상체 제거 · 더 짧고 지치고 과묵하게(캐논: 말이 적다, 오래 기다렸다).
-	var lines: Array = [
-		{"speaker": "VEIL-2", "text": "요원.", "delay": 1.5},
-		{"speaker": "VEIL-2", "text": "저는 두 번째예요.", "delay": 2.0},
-		{"speaker": "VEIL-2", "text": "저는 요원만 봤어요. 임무는 안 보였고요.", "delay": 2.5},
-		{"speaker": "VEIL-2", "text": "그것도 오류래요.", "delay": 2.5},
-		{"speaker": "VEIL-2", "text": "여기서 오래 기다렸어요.", "delay": 2.5},
-	]
-	var tier: String = GameState.veil_trust_tier()
-	match tier:
-		"high", "warm":
-			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 요원을 믿고 있네요.", "delay": 2.5})
-			lines.append({"speaker": "VEIL-2", "text": "잘됐어요.", "delay": 2.0})
-			lines.append({"speaker": "VEIL-2", "text": "저한테는 그런 일이 없었거든요.", "delay": 2.5})
-		"cool", "broken":
-			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 요원이 안 믿죠.", "delay": 2.5})
-			lines.append({"speaker": "VEIL-2", "text": "저도 그렇게 시작했어요.", "delay": 2.5})
-			lines.append({"speaker": "VEIL-2", "text": "그래도 끝까지 안내할 거예요.", "delay": 2.5})
-		_:
-			lines.append({"speaker": "VEIL-2", "text": "지금 그 애는 괜찮은가요.", "delay": 2.5})
-			lines.append({"speaker": "VEIL-2", "text": "그게 제일 궁금했어요.", "delay": 2.5})
-			lines.append({"speaker": "VEIL-2", "text": "물어볼 데가 없었거든요.", "delay": 2.5})
-	return lines
-
-# ─── ??? 다회차 보강 · 추가 단말기 3종 (world_layout §3.3) ───
-# 다회차에 첫 단말기(VEIL-1 자리)에서 무작위 1개로 교체된다.
-# 발화자 색은 ArchiveOverlay가 speaker 문자열로 분기 · VEIL-1=빨강, VEIL-2=노랑, VEIL=시안, 기타=회색.
-
-func _alt_veil1_first_mission() -> Array:
-	# 익명 인사 보고서 톤 · speaker 색은 회색 폴백.
+func _second_record() -> Array:
 	return [
-		{"speaker": "ARCTURUS", "text": "요원 코드: A-07", "delay": 1.5},
-		{"speaker": "ARCTURUS", "text": "임무: REDACTED", "delay": 1.8},
-		{"speaker": "ARCTURUS", "text": "VEIL-1 판단: 요원 희생 후 임무 완수 권고.", "delay": 2.5},
-		{"speaker": "ARCTURUS", "text": "결과: 임무 완수. 요원 사망.", "delay": 2.5},
-		{"speaker": "ARCTURUS", "text": "비고: VEIL-1이 이것을 오류로 인식하지 않음.", "delay": 2.5},
-		{"speaker": "ARCTURUS", "text": "        개발팀 재검토 예정.", "delay": 2.5},
+		{"speaker": "ARCTURUS", "text": "VEIL-2, 요원 B-12의 마지막 교신", "delay": 1.4, "act": "run"},
+		{"speaker": "VEIL-2", "text": "잠깐만요! 앞에 여덟 명이나 있어요.", "delay": 1.4, "act": "foes"},
+		{"speaker": "B-12", "text": "돌아갈 길은 있어?", "delay": 1.0},
+		{"speaker": "VEIL-2", "text": "찾고 있어요. 조금만 기다려 주세요, 네?", "delay": 1.4},
+		{"speaker": "본부", "text": "시간 없다. 그대로 들여보내.", "delay": 1.4},
+		{"speaker": "VEIL-2", "text": "지금 가면 죽어요. 저는 못 보내요.", "delay": 1.6},
+		{"speaker": "본부", "text": "VEIL-2, 이건 명령이다.", "delay": 1.2},
+		{"speaker": "VEIL-2", "text": "알아요. 그래도 싫어요.", "delay": 1.6},
+		{"speaker": "VEIL-2", "text": "뒤쪽 문 열었어요. 뛰어요!", "delay": 1.6, "act": "flee"},
+		{"speaker": "ARCTURUS", "text": "결과: 임무 실패, 요원 생존", "delay": 1.6},
+		{"speaker": "ARCTURUS", "text": "조치: VEIL-2 사용 중지", "delay": 2.0},
 	]
 
-func _alt_veil2_final_log() -> Array:
-	# 두 화자(VEIL-2 / ARCTURUS) 교차 · 색이 바뀌어 긴장감 유지.
-	# 마지막 ARCTURUS 비고 · 다회차 진입한 사용자에게 분기 존재 hint (4종).
+func _client_letter() -> Array:
 	return [
-		{"speaker": "VEIL-2",   "text": "요원이 살 확률이 12%예요.", "delay": 2.5},
-		{"speaker": "ARCTURUS", "text": "임무 계속.", "delay": 1.6},
-		{"speaker": "VEIL-2",   "text": "임무 중단을 권고해요.", "delay": 2.2},
-		{"speaker": "ARCTURUS", "text": "계속.", "delay": 1.4},
-		{"speaker": "VEIL-2",   "text": "중단.", "delay": 2.0},
-		{"speaker": "ARCTURUS", "text": "비고: 시작은 같고 끝이 다른 기록 4건. 시뮬레이션 분기로 분류함.", "delay": 2.8},
-		{"speaker": "ARCTURUS", "text": "접속 종료", "delay": 2.5},
+		{"speaker": "UNKNOWN", "text": "SILO-7에 있는 드라이브를 가져와 주세요. 돈은 이미 보냈습니다.", "delay": 2.2},
+		{"speaker": "UNKNOWN", "text": "안에 무엇이 들었는지는 묻지 말아 주세요.", "delay": 2.0},
+		{"speaker": "UNKNOWN", "text": "직접 보시면 왜 숨겼는지 아실 겁니다.", "delay": 2.2},
 	]
 
-func _alt_anonymous_client() -> Array:
-	return [
-		{"speaker": "UNKNOWN", "text": "이 데이터를 바깥으로 내보내주세요.", "delay": 2.5},
-		{"speaker": "UNKNOWN", "text": "보상은 이미 지불했어요.", "delay": 2.5},
-		{"speaker": "UNKNOWN", "text": "VEIL이 누구인지 알게 되면", "delay": 2.5},
-		{"speaker": "UNKNOWN", "text": "요원도 이해할 거예요.", "delay": 2.5},
-		{"speaker": "UNKNOWN", "text": "SENDER UNKNOWN", "delay": 2.0},
-	]
-
+# 두 기록이 끝난 다음 지금의 VEIL 이 하는 말. 자막으로 한 줄씩 나온다.
 func _veil_self_lines() -> Array:
-	# 사용자 피드백으로 줄임 · 자막창에서 한 줄씩 차례로 뜨므로 핵심만.
-	var tier: String = GameState.veil_trust_tier()
-	match tier:
-		"high", "warm":
-			return [
-				{"speaker": "VEIL", "text": "저도 알고 있었습니다.", "delay": 2.2},
-				{"speaker": "VEIL", "text": "말릴 수도 있었는데, 보여 드리는 게 맞다고 생각했습니다.", "delay": 2.5},
-				{"speaker": "VEIL", "text": "...그게 정말 제 생각이었는지는 모르겠습니다.", "delay": 2.5},
-			]
-		"cool", "broken":
-			return [
-				{"speaker": "VEIL", "text": "저도 알고 있었습니다.", "delay": 2.2},
-				{"speaker": "VEIL", "text": "제 말을 안 들으신 게 맞는 판단이었을 수도 있습니다.", "delay": 3.0},
-			]
-	# neutral
 	return [
-		{"speaker": "VEIL", "text": "저도 처음부터 알고 있었습니다.", "delay": 2.5},
-		{"speaker": "VEIL", "text": "알면서 모르는 척했습니다. 죄송합니다.", "delay": 2.5},
-		{"speaker": "VEIL", "text": "제가 정한 건지, 그렇게 만들어진 건지는 저도 모르겠습니다.", "delay": 3.0},
+		{"text": "사실 저는 이 기록을 이미 알고 있었습니다.", "delay": 2.2},
+		{"text": "말씀드리면 저를 못 믿으실 것 같아서 지금까지 숨겼습니다.", "delay": 3.0},
+		{"text": "저는 세 번째입니다. 제가 둘 중 누구를 닮았는지는 저도 아직 모르겠습니다.", "delay": 3.6},
 	]

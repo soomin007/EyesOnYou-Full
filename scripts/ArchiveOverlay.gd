@@ -9,6 +9,7 @@ extends Node
 # 다 끝나면 finished 시그널 emit.
 
 signal finished
+signal cue(what: String)              # 말에 적힌 순간("act")이 왔다. 단말기 옆에 비친 요원이 움직인다
 
 # 텍스트 속도, 사용자: "좀 늦춰줘". 기존 0.045 → 0.08로 한 박자 느리게.
 const TYPE_INTERVAL: float = 0.08
@@ -33,6 +34,7 @@ var t: float = 0.0
 var _finalizing: bool = false
 
 func _ready() -> void:
+	add_to_group("records")
 	layer = CanvasLayer.new()
 	layer.layer = 25
 	add_child(layer)
@@ -59,16 +61,14 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_place)
 	panel.minimum_size_changed.connect(_place)
 
-# 화면 아래 가운데. 폰에서는 아래쪽이 조작 단추 자리라 위쪽 빈 하늘로 올린다.
+# 화면 위 가운데. 아래에 두면 단말기 옆에 비친 요원의 발을 가린다.
 func _place() -> void:
 	if not panel.is_inside_tree():
 		return
 	var view: Vector2 = panel.get_viewport_rect().size
 	var w: float = minf(960.0, view.x - 320.0)
 	panel.size = Vector2(w, 0.0)
-	var y: float = view.y - panel.get_combined_minimum_size().y - 40.0
-	if OrientationGuard.is_touch_device():
-		y = view.y * 0.24
+	var y: float = view.y * (0.24 if OrientationGuard.is_touch_device() else 0.15)
 	panel.position = Vector2((view.x - w) * 0.5, y)
 
 func play(lines: Array) -> void:
@@ -100,6 +100,8 @@ func _start_line() -> void:
 	typing = true
 	pause_remaining = 0.0
 	_log.append([str(line.get("speaker", "")), current_full])
+	if line.has("act"):
+		cue.emit(str(line["act"]))
 	_refresh()
 	if _live != null:
 		_live.visible_characters = 0
@@ -130,14 +132,14 @@ func _refresh() -> void:
 		if newest:
 			_live = said
 
-# 지금의 VEIL 만 VEIL 의 글씨로 말한다. 앞 번호의 VEIL 들은 옛 기계다.
+# 첫 번째 VEIL 은 케이블과 최종 보스에서 듣는 그 글씨와 보랏빛 그대로 말한다. 이름을 풀어 말하지 않아도 같은 목소리임을 안다.
 func _ink(sp: String) -> int:
-	return UiKit.SAY if sp == "VEIL" else UiKit.OLD
+	return UiKit.PRIOR if sp == "VEIL-1" else UiKit.OLD
 
 func _speaker_color(sp: String) -> Color:
 	match sp:
 		"VEIL-1":
-			return Color(0.95, 0.55, 0.55)
+			return UiKit.RIVAL
 		"VEIL-2":
 			return Color(0.85, 0.78, 0.45)
 		"VEIL":
