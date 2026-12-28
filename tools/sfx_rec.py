@@ -31,10 +31,10 @@ TAKES: dict = {
     # 알림. 잠수함의 비상 경보와 긴급 사이렌
     "boss_self_destruct_alarm": [["G45-02", 0.03, 1.95, 0.10, 1.0]],
     "siren_flash": [["G44-07", 2.10, 2.10, 0.50, 1.0]],
-    # 무너지는 터널. 나무가 갈라지는 소리와, 큰 돌이 돌 위에 떨어지는 소리
+    # 무너지는 터널. 나무가 갈라지는 소리와, 벽이 무너지는 소리(사용자가 듣고 고른 2번)
     "cave_creak": [["Mine tunnel", 1.93, 0.55, 0.18, 1.0], ["Mine tunnel", 2.40, 0.55, 0.18, 1.0], ["Mine tunnel", 4.85, 0.55, 0.18, 1.0]],
-    "cave_fall": [["Heavy stone", 0.17, 1.30, 0.60, 1.0], ["Heavy stone", 4.50, 1.15, 0.55, 1.0], ["Heavy stone", 6.62, 1.15, 0.50, 1.0]],
-    # 최종 보스. 쇠사슬이 끌리고, 쇳덩이가 돌바닥을 치고, 쇠붙이가 부딪혀 떨어지고, 철골이 뜯기는 소리. 케이블은 전기가 튀는 소리로 끊어진다
+    "cave_fall": [["Wall falls", 3.49, 1.87, 1.1, 1.0], ["Wall falls", 3.49, 1.87, 1.1, 1.06], ["Wall falls", 3.49, 1.87, 1.1, 0.95]],      # 돌이 닿는 순간에 울리므로 앞의 조용한 0.13초는 뺀다
+    # 최종 보스. 쇠사슬이 끌리고, 쇳덩이가 돌바닥을 치고, 쇠붙이가 부딪혀 떨어지고, 철골이 뜯기는 소리. 케이블은 팽팽한 줄이 튕기는 소리로 끊어진다
     "arm_run": [["Chains moving", 2.455, 0.70, 0.20, 1.06], ["Chains moving", 2.455, 0.70, 0.20, 1.02]],
     "arm_sweep": [["Moving large metal", 5.175, 1.28, 0.50, 1.0], ["Moving large metal", 5.175, 1.28, 0.50, 0.96]],
     "hand_slam": [["Heavy metal objets", 0.0, 1.20, 0.50, 1.0], ["Heavy metal objets", 2.19, 1.20, 0.50, 1.0]],
@@ -45,10 +45,12 @@ TAKES: dict = {
     "ring_smash": [["Big heavy car", 0.195, 1.70, 0.70, 1.0]],
     "ring_land": [["Car crash metal sweet", 0.42, 1.70, 0.80, 1.0]],
     "weight_hoist": [["GIRDERS", 0.05, 1.55, 0.35, 1.0]],
-    "thread_cut": [["Huge hissing", 0.13, 1.00, 0.50, 1.0], ["Huge hissing", 0.13, 1.00, 0.50, 1.05]],
+    "thread_cut": [["Large Plucked Bow", 9.69, 0.70, 0.34, 1.0], ["Large Plucked Bow", 38.715, 0.70, 0.34, 1.0]],     # 팽팽하던 줄이 끊겨 튕긴다. 전기가 튀는 소리와 쇠고리 소리는 모두 별로라는 답을 받았고, 채찍 소리는 폭발음과 구분되지 않는다
     "thread_burn": [["G32-08", 2.65, 0.55, 0.12, 1.0], ["G32-08", 2.65, 0.55, 0.12, 1.05]],
     "last_thread": [["Loud electrical", 0.04, 2.40, 1.20, 1.0]],          # 웅웅거리던 전기가 잦아든다. 싸우는 동안 들은 불꽃 소리와 다르다
 }
+# 날카로운 쇳소리를 누그러뜨린다 -> [이 높이(Hz)부터, 몇 dB 줄이는가]. 자주 들리는 소리라 귀가 아프겠다는 답을 받았다
+SOFT: dict = {"hand_slam": [2200.0, 10.0]}
 # 작게 시작해 커지는 것이 자연스러운 소리. 나무는 금이 가다가 갈라진다
 SWELL = {"cave_creak"}
 # 끊이지 않고 이어지는 소리 -> [원본, 시작, 길이, 이어 붙이는 자리를 겹치는 길이, 1초에 몇 개]
@@ -95,6 +97,11 @@ def take(name: str, i: int = 0) -> np.ndarray:
     part, start, long, fall, rate = TAKES[name][i]
     first = next(k for k, row in enumerate(TAKES[name]) if row[0] == part and row[1] == start)
     x = _high(_raw(_file(name, first), 0.0, 60.0), 40.0)
+    if name in SOFT:
+        hz, db = SOFT[name]
+        q = np.fft.rfftfreq(len(x), 1 / R)
+        w = 1.0 / (1.0 + (hz / np.maximum(q, 1e-3)) ** 4)                     # 0 에서 1 로 넘어가는 비탈
+        x = np.fft.irfft(np.fft.rfft(x) * 10 ** (-db * w / 20.0), len(x))
     if rate != 1.0:
         x = np.interp(np.arange(0, len(x) - 1, rate), np.arange(len(x)), x)
     loud = np.abs(x)

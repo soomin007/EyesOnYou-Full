@@ -3,7 +3,7 @@
 2026-12-28에 자폭병, 자폭 경보, 무너지는 터널, 최종 보스의 소리를 컴퓨터로 지은 것에서 실제 녹음으로 바꿨다.
 녹음은 모두 서던캘리포니아 대학(USC)이 인터넷 아카이브에 공개한 [USC Optical Sound Effects Library](https://archive.org/details/usc-sound-effect-archive)에서 가져왔다.
 항목마다 CC0 1.0(누구나 허락 없이 쓰고 고칠 수 있다)이 적혀 있고, 어떻게 공개됐는지는 [인터넷 아카이브의 글](https://blog.archive.org/2023/05/20/crash-bark-boom-the-usc-sound-effects-library/)에 있다.
-원본 75개(118MB)는 저장소에 넣지 않는다. 게임에 쓰는 토막만 `tools/sounds/usc/` 에 있고, 어느 자리를 잘랐는지는 `tools/sfx_rec.py` 의 표가 정한다.
+원본 80개(129MB)는 저장소에 넣지 않는다. 게임에 쓰는 토막만 `tools/sounds/usc/` 에 있고, 어느 자리를 잘랐는지는 `tools/sfx_rec.py` 의 표가 정한다.
 
 | 게임에서 나는 때 | 이름 | 원본 녹음 | 모음 | 자른 자리 |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@
 | 보스의 자폭 경보 | `boss_self_destruct_alarm` | G45-02-Short Bursts Sub Alarms | [GOLD_TAPE_45_Submarine_Effects](https://archive.org/details/GOLD_TAPE_45_Submarine_Effects) | 0.03초 |
 | 경보 | `siren_flash` | G44-07-Emergency Siren | [GOLD_TAPE_44_Sirens](https://archive.org/details/GOLD_TAPE_44_Sirens) | 2.1초 |
 | 터널 천장에 금이 갈 때 | `cave_creak` | DESTRClpse_Mine tunnel collapsing; wooden beams_CS_USC | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | 1.93, 2.4, 4.85초 |
-| 터널 천장이 떨어질 때 | `cave_fall` | ROCKCrsh_Heavy stone falling onto stone_CS_USC | [SSE_Library_ROCKS](https://archive.org/details/SSE_Library_ROCKS) | 0.17, 4.5, 6.62초 |
+| 터널 천장이 떨어질 때 | `cave_fall` | DESTRClpse_Wall falls down from fire damage_CS_USC | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | 3.49초. 사용자가 고른 소리(2026-12-28) |
 | 최종 보스의 팔이 움직일 때 | `arm_run` | CHAINMvmt_Chains moving on deck of ship; waves_CS_USC | [SSE_Library_CHAINS](https://archive.org/details/SSE_Library_CHAINS) | 2.455초 |
 | 팔이 바닥을 쓸 때 | `arm_sweep` | METLMvmt_Moving large metal objects around in building;_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 5.175초 |
 | 팔이 바닥을 내리칠 때 | `hand_slam` | METLCrsh_Heavy metal objets crashing on stone floor;_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 0, 2.19초 |
@@ -23,7 +23,7 @@
 | 배선 고리가 무대를 부술 때 | `ring_smash` | DESTRCrsh_Big heavy car crash_CS_USC | [SSE_Library_DESTRUCTION](https://archive.org/details/SSE_Library_DESTRUCTION) | 0.195초 |
 | 배선 고리가 바닥에 떨어질 때 | `ring_land` | METLImpt_Car crash metal sweetener_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 0.42초 |
 | 화물을 끌어 올릴 때 | `weight_hoist` | METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 0.05초 |
-| 케이블이 끊어질 때 | `thread_cut` | ELECSprk_Huge hissing electric sparks nearby_CS_USC | [SSE_Library_ELECTRICITY](https://archive.org/details/SSE_Library_ELECTRICITY) | 0.13초 |
+| 케이블이 끊어질 때 | `thread_cut` | R25-12-Large Plucked Bow on Wood | [Red_Library_Foley_Props_3](https://archive.org/details/Red_Library_Foley_Props_3) | 9.69, 38.7초 |
 | 케이블에서 불꽃이 튈 때 | `thread_burn` | G32-08-Buzzing Sparks | [GOLD_TAPE_32_Electricity](https://archive.org/details/GOLD_TAPE_32_Electricity) | 2.65초 |
 | 마지막 케이블이 끊어질 때 | `last_thread` | ELECSprk_Loud electrical effect; sparks and hum_CS_USC | [SSE_Library_ELECTRICITY](https://archive.org/details/SSE_Library_ELECTRICITY) | 0.04초 |
 | 무너지는 터널이 쫓아올 때(이어지는 소리) | `cave_rumble` | NATDAval_Boulders crashing down mountain [two speeds]_CS_USC | [SSE_Library_NATURAL_DISASTER](https://archive.org/details/SSE_Library_NATURAL_DISASTER) | 2.2초 |
@@ -34,3 +34,11 @@
   인터넷 아카이브에는 파는 효과음 모음을 공공 저작물이라고 잘못 적어 올린 것도 있어서, 올린 곳이 대학인 것만 골랐다.
 - 받은 파일이 정말 소리 파일인지 앞머리를 확인하고, 윈도우 보안(Defender)으로 검사했다.
 - 원본을 묶어 다시 나눠 주는 것을 막는 조건이 있는 모음(Sonniss 등)은 저장소가 공개라서 쓰지 않았다.
+
+## 사용자가 듣고 답한 것 (2026-12-28 밤)
+
+- 자폭병의 폭발과 경고, 자폭 경보는 지금 소리가 좋다고 했다. 다시 바꾸지 않는다.
+- 터널 천장이 떨어지는 소리는 2번(벽이 무너지는 소리)을 골랐다.
+- 보스가 팔을 내려찍는 소리는 1번을 골랐지만 날카로운 음이 섞여 있어 자주 들으면 귀가 아플 것 같다고 했다. 2200Hz 위를 10dB 줄였다(`sfx_rec.py` 의 `SOFT`).
+- 케이블이 끊기는 소리 셋(전기가 튀는 소리, 쇠고리, 불꽃)은 모두 별로라고 했다. 팽팽하던 굵은 줄이 튕기는 소리로 바꾸었다.
+  채찍 소리도 넣어 보았으나 폭발음과 너무 가깝게 재어졌다. 비교할 수 있게 듣기 페이지에 함께 두었다.
