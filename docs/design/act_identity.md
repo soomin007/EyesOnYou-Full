@@ -113,7 +113,7 @@
 - **s3 도입**: risk2만(기계 입문). 막2 유일 risk3(substation·relay = 저격+드론 동시)은 **s3 금지** · 문턱
   직후 스파이크 방지. 첫 기계를 통제된 환경에서 만난다.
 - **s4 전개**: ward(??? 복선) guaranteed + risk2~3 풀. 기계 밀도 상승.
-- **s5 고조**: blackout(교신 차단 도전) guaranteed + risk3(substation·relay) 풀. 막2 클라이맥스.
+- **s5 고조**: blackout(통신 두절 구역, 불과 VEIL 을 되찾는 방) guaranteed + risk3(substation·relay) 풀. 막2 클라이맥스.
 - 검증: s3 최대 risk2 / s4·s5 risk3 포함, 풀 변주 유지(Dead Cells식).
 
 ### 4) 전환 비트

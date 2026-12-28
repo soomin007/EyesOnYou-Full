@@ -49,7 +49,7 @@
 - 효과: 양 구간 동시 dim + 콜리전 off.
 - VEIL after: "전기가 끊겼어요. 발 밑 가시 무력화."
 
-### route_blackout · 도전방 입구 연출 + 도전 본체
+### route_blackout · 도전방 입구 연출 + 도전 본체 (2026-12-28에 통신 두절 구역으로 다시 지어 지금은 없다)
 - 입구 발판: (170, 595) `one_shot=true`.
 - 게이트: x=240 StaticBody (50×720). 폴리스 라인 + "출입 통제" 라벨.
 - 차폐막: x=265~stage_end world-space 큰 dark 패널 (z=9, "DARK ZONE / 분류 미상" 라벨).
