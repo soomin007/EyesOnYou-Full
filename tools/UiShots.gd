@@ -56,6 +56,9 @@ func _ready() -> void:
 	if o != "":
 		_out = o
 	DirAccess.make_dir_recursive_absolute(_out)
+	if OS.get_environment("SHOT_PAD") != "":       # 컨트롤러를 쥔 사람의 화면. 값은 컨트롤러의 갈래(xbox, ps, nin)
+		GameState.last_input_kind = "pad"
+		PadMark.told = OS.get_environment("SHOT_PAD")
 	if OS.get_environment("SHOT_TOUCH") == "1":
 		OrientationGuard.set("_touch_cached", 1)   # 터치 기기인 척한다. 메뉴 배율 1.4 와 글쇠 안내 숨김이 따라온다.
 		load("res://scripts/Title.gd").set("as_web", true)   # 폰은 웹으로 들어온다. 첫 화면에 게임 종료와 개발용 줄이 없다

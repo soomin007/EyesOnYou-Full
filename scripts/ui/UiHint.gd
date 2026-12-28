@@ -18,6 +18,8 @@ var fs: int = UiKit.BODY
 var align: float = 0.0            # 0 왼쪽, 0.5 가운데, 1 오른쪽
 var key_col: Color = UiKit.TEXT
 var say_col: Color = UiKit.SOFT
+var on_pad: bool = false          # 컨트롤러의 버튼으로 그린다(PadMark). 글을 넣을 때 쥐고 있는 것을 따른다
+var _pads_only: bool = false
 
 var _groups: Array = []           # [{keys: [..], say: ".."}]
 var _kb: String = ""
@@ -41,7 +43,16 @@ static func two(kb: String, pad: String, at: float = 0.0, size_px: int = UiKit.B
 	h.custom_minimum_size.x = h.natural_width()
 	return h
 
+# 무엇을 쥐고 있든 컨트롤러의 버튼만 적는 줄(설정의 조작 표).
+static func pads(body: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHint:
+	var h: UiHint = of("", at, size_px)
+	h._pads_only = true
+	h.text = body
+	return h
+
 func _follow(_kind: String) -> void:
+	if text == GameState.hint(_kb, _pad):
+		_parse()
 	text = GameState.hint(_kb, _pad)
 	custom_minimum_size.x = natural_width()
 
@@ -61,12 +72,21 @@ func _ready() -> void:
 
 func _parse() -> void:
 	_groups.clear()
-	for part in Loc.t(text).split("   ", false):
-		var g: String = part.strip_edges()
+	on_pad = _pads_only or GameState.is_pad_mode()
+	var raw: PackedStringArray = text.split("   ", false)
+	var said: PackedStringArray = Loc.t(text).split("   ", false)
+	for i in said.size():
+		var g: String = said[i].strip_edges()
 		if g == "":
 			continue
 		var key: String = g.get_slice(" : ", 0)
-		_groups.append({"keys": _split_keys(key.strip_edges()), "say": g.substr(key.length() + 3).strip_edges().replace("  ", " ")})
+		var keys: Array = _split_keys(key.strip_edges())
+		if on_pad and raw.size() == said.size():
+			# 버튼은 번역한 이름이 아니라 원문의 이름으로 찾는다
+			var own: Array = _split_keys(raw[i].strip_edges().get_slice(" : ", 0).strip_edges())
+			if own.size() == keys.size() and own.all(PadMark.knows):
+				keys = own
+		_groups.append({"keys": keys, "say": g.substr(key.length() + 3).strip_edges().replace("  ", " ")})
 	_remeasure()
 	queue_redraw()
 
@@ -89,6 +109,8 @@ func _cap_h() -> float:
 	return fs + 10.0
 
 func _key_w(k: String) -> float:
+	if on_pad and PadMark.knows(k):
+		return PadMark.wide(k, _cap_h())
 	if ARROWS.contains(k):
 		return _cap_h()
 	return maxf(_cap_h(), UiKit.font(1).get_string_size(k, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 16.0)
@@ -147,7 +169,10 @@ func _pass(caps: bool) -> void:
 			for k in g["keys"]:
 				var key: String = str(k)
 				var w: float = _key_w(key)
-				if caps:
+				if on_pad and PadMark.knows(key):
+					if caps:
+						PadMark.draw(self, key, Vector2(x + w * 0.5, y + h * 0.5), h)
+				elif caps:
 					draw_style_box(_cap_box, Rect2(x, y, w, h))
 				elif ARROWS.contains(key):
 					_arrow(Vector2(x + w * 0.5, y + h * 0.5 - 1.0), float(DIR[key]))

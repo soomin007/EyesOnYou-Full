@@ -297,6 +297,12 @@ func _build_foot(at: Rect2, hand: bool) -> void:
 		page.add_child(go)
 		go.size = Vector2(260.0, at.size.y)
 		go.position = Vector2((size.x - 260.0) * 0.5, at.position.y).round()
+		var home: Button = UiKit.button("메인 메뉴", UiKit.QUIET, UiKit.BODY, 150.0)
+		home.focus_mode = Control.FOCUS_NONE
+		home.pressed.connect(_to_menu)
+		page.add_child(home)
+		home.size = Vector2(150.0, at.size.y)
+		home.position = Vector2(at.position.x, at.position.y).round()
 		return
 	_hint = UiHint.of("", 0.5, UiKit.NOTE)
 	_hint.position = at.position
@@ -384,8 +390,8 @@ func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
 		return
 	_hint.text = GameState.hint(
-		"←/→ : 이동   ENTER : 선택",
-		"D-Pad/스틱 : 이동   A : 선택")
+		"←/→ : 이동   ENTER : 선택   ESC : 메인 메뉴",
+		"D-Pad/스틱 : 이동   A : 선택   B : 메인 메뉴")
 
 # 무엇을 눌러야 하는지 적힌 줄을 잠깐 크고 밝게 보였다가 되돌린다.
 func _point_at_hint() -> void:
@@ -463,8 +469,16 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if pause_overlay != null or arrival != null:
 		return  # 일시정지 중엔 카드 확정 입력 무시(점프/스킵으로 뒤에서 결정되는 사고 방지). 닫는 키는 PausePage 가 받는다.
-	# ESC는 최우선, 선택 화면에서도 일시정지 메뉴를 연다(이전엔 ESC가 아무 반응 없었음). P 와 패드 START 도 방에서와 같다.
-	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+	# 뒤로(ESC, 패드 B)는 메인 메뉴로 돌아간다. 진행은 방과 방 사이에서 저장되어 있어 잃는 것이 없고, 메뉴에서 이어하기를 누르면 다시 이 화면이다.
+	# 전에는 멈춤 메뉴가 떠서, 이어하기를 잘못 누른 사람이 뒤로를 눌러도 메뉴로 가지 못했다(2026-12-28 사용자 지적).
+	# 방을 나오며 대시(패드 B)를 누르던 손에 넘어가지 않게, 지도가 뜬 뒤 1초 동안은 받지 않는다.
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if _settle.time_left <= 0.0 and not event.is_echo():
+			_to_menu()
+		return
+	# P 와 패드 START 는 방에서와 같이 멈춤 메뉴를 연다.
+	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_show_pause()
 		return
@@ -521,6 +535,13 @@ func _on_settings_closed() -> void:
 	if settings_overlay != null:
 		settings_overlay.queue_free()
 		settings_overlay = null
+
+func _to_menu() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	SfxPlayer.play("ui_cancel")
+	_on_pause_to_title()
 
 func _on_pause_to_title() -> void:
 	get_tree().paused = false

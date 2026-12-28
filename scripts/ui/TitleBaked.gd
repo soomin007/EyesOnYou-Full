@@ -128,7 +128,7 @@ const TORCH: Color = Color(0.42, 0.86, 1.0)      # VEIL 의 빛이다. 제목의
 
 # 고른 글을 비추는 VEIL 의 눈빛. at 은 벽 좌표이고 wide 는 거기서 빛이 옆으로 퍼진 만큼, power 0 이면 꺼진다.
 # 제목에서는 글자 O 의 눈이, 메뉴에서는 그 벽의 위 가운데에 달린 눈이 내려다본다.
-func torch(at: Vector2, wide: float, power: float) -> void:
+func torch(at: Vector2, wide: float, tall: float, power: float) -> void:
 	for e: Array in [["torch", 0, at.x >= 0.0], ["beam", 3, at.x < 0.0]]:
 		var n: Sprite2D = _node.get(str(e[0])) as Sprite2D
 		if n == null or n.texture == null:
@@ -137,7 +137,7 @@ func torch(at: Vector2, wide: float, power: float) -> void:
 		if n.visible:
 			n.modulate = TORCH * power
 			(n.material as ShaderMaterial).set_shader_parameter("lens", EYES[int(e[1])][0])
-			(n.material as ShaderMaterial).set_shader_parameter("spot", Vector4(at.x, at.y, maxf(wide, 1.0), 1.0))
+			(n.material as ShaderMaterial).set_shader_parameter("spot", Vector4(at.x, at.y, maxf(wide, 1.0), tall))
 
 func _process(delta: float) -> void:
 	if not _wait.is_empty():

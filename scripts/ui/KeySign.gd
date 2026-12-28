@@ -8,9 +8,6 @@ extends PanelContainer
 const CAP: float = 46.0
 const RISE: float = 28.0      # twice() 의 둘째 글쇠가 올라서는 높이
 const STRIDE: float = 28.0    # twice() 의 두 글쇠 사이. 이 틈에 화살표를 그린다
-const PAD_TONES: Dictionary = {
-	"A": Color(0.34, 0.78, 0.44), "B": Color(0.90, 0.38, 0.36), "X": Color(0.36, 0.60, 0.95), "Y": Color(0.95, 0.80, 0.34),
-}
 const DIR: Dictionary = {"←": "left", "→": "right", "↑": "up", "↓": "down"}
 
 var kb: Array = []        # "SPACE" 같은 글쇠 이름이나 "@jump" 같은 동작 이름(지금 배정된 글쇠를 찾아 적는다). 마우스는 "LMB", "RMB". "/" 는 둘 중 아무거나라는 뜻
@@ -139,10 +136,10 @@ func _item(k: String, on_pad: bool) -> Dictionary:
 		return {"kind": "or", "text": k, "w": 14.0}
 	if k == "LMB" or k == "RMB":
 		return {"kind": "mouse", "text": k, "w": 36.0}
+	if on_pad and PadMark.knows(k):
+		return {"kind": "pad", "text": k, "w": PadMark.wide(k, CAP)}
 	if DIR.has(k):
 		return {"kind": "dir", "text": k, "w": CAP}
-	if on_pad and PAD_TONES.has(k):
-		return {"kind": "face", "text": k, "w": CAP}
 	return {"kind": "key", "text": k, "w": maxf(CAP, UiKit.text_width(k, _fs(k), 1) + 24.0)}
 
 func _fs(k: String) -> int:
@@ -174,14 +171,8 @@ func _draw_caps() -> void:
 			"dir":
 				_caps.draw_style_box(_key_box, Rect2(x, c.y - CAP * 0.5, w, CAP))
 				TouchControls.draw_sign(_caps, str(DIR[t]), c, CAP * 0.5, UiKit.TEXT)
-			"face":
-				if UiKit.steel():
-					SteelBox.stamp(_caps, "round", c)
-					_write(t, c, UiKit.HEAD, (PAD_TONES[t] as Color).lightened(0.35))
-				else:
-					_caps.draw_circle(c, CAP * 0.5, PAD_TONES[t].darkened(0.42), true, -1.0, true)
-					_caps.draw_arc(c, CAP * 0.5 - 1.0, 0.0, TAU, 48, PAD_TONES[t], 3.25, true)
-					_write(t, c, UiKit.HEAD, Color.WHITE)
+			"pad":
+				PadMark.draw(_caps, t, c, CAP)
 			"touch":
 				var look: Array = TouchControls.LOOK[t]
 				_caps.draw_circle(c, w * 0.5, UiKit.INK, true, -1.0, true)

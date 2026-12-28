@@ -381,7 +381,10 @@
 | 바로 시작 | Skip Tutorial | `_start_keys` |
 | 하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다. | You have a game in progress. Starting a new one erases it. | `_build_confirm` |
 | 취소 | Cancel | `_build_confirm` |
-| ↑/↓ : 이동   ENTER : 선택 | ↑/↓ : Move   ENTER : Select | `_refresh_hint` |
+| ↑/↓ : 이동   ENTER/SPACE : 선택 | ↑/↓ : Move   ENTER/SPACE : Select | `_refresh_hint` |
+| D-Pad/스틱 : 이동   A : 선택 | D-Pad/Stick : Move   A : Select | `_refresh_hint` |
+| ↑/↓ : 이동   ENTER/SPACE : 선택   ESC : 뒤로 | ↑/↓ : Move   ENTER/SPACE : Select   ESC : Back | `_refresh_hint` |
+| D-Pad/스틱 : 이동   A : 선택   B : 뒤로 | D-Pad/Stick : Move   A : Select   B : Back | `_refresh_hint` |
 | 숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다. | Hidden gear color unlocked. You'll wear it from your next game on. | `_show_skin_unlock_toast` |
 | 설정에 디버그 탭이 열렸습니다. | Debug tab unlocked in Settings. | `_show_debug_unlock_toast` |
 
@@ -503,7 +506,7 @@
 | 오른쪽으로 이동 | Move Right | `ACTIONS` |
 | 스킬 (폭발물) | Skill (Explosives) | `ACTIONS` |
 | 일시정지 | Pause | `ACTIONS` |
-| Xbox 컨트롤러 | Xbox Controller | `_init` |
+| 컨트롤러 | Controller | `_init` |
 | 칸을 누른 뒤 새 키나 마우스 버튼을 누르면 바뀝니다.<br>칸에 적혀 있지 않아도 위 방향키(점프), 마우스 왼쪽(사격), Shift(대시), 마우스 오른쪽(스킬)은 쓸 수 있습니다. | Select a box, then press a new key or mouse button to change it.<br>Up (jump), left click (shoot), Shift (dash) and right click (skill) work too. | `_init` |
 | 기본값으로 되돌리기 | Reset to Defaults | `_init` |
 | 마우스 X1 | Mouse X1 | `_event_label` |

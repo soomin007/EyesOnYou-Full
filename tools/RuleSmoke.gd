@@ -97,7 +97,7 @@ const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_bea
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
 var fails: int = 0
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
@@ -1892,13 +1892,16 @@ func _pause_keys_case() -> void:
 			GameState.record_route_choice(RouteData.ALL_ROUTES[0], "")
 		SceneRouter.go(get_tree(), path)
 		var room: Node = await _arrive(path)
-		for key in [_key(KEY_ESCAPE), _key(KEY_P), _pad(JOY_BUTTON_START)]:
+		var keys: Array = [_key(KEY_P), _pad(JOY_BUTTON_START)]
+		if path != SceneRouter.ROUTE_MAP:           # 지도에서는 Escape 가 메인 메뉴로 돌아가는 키다(_map_back_case)
+			keys.push_front(_key(KEY_ESCAPE))
+		for key in keys:
 			await _tap(key)
 			var opened: bool = get_tree().paused and room.get("pause_overlay") != null
 			await _tap(key)
 			_check("%s, %s 로 열고 닫는다" % [path.get_file(), (key as InputEvent).as_text()], opened and not get_tree().paused and room.get("pause_overlay") == null,
 				"열림=%s 멈춤=%s" % [opened, get_tree().paused])
-		await _tap(_key(KEY_ESCAPE))
+		await _tap(_key(KEY_P))
 		room.call("_on_pause_settings")
 		await get_tree().process_frame
 		await _tap(_key(KEY_P))
@@ -1939,6 +1942,7 @@ func _tap(e: InputEvent) -> void:
 func _map_hands_case() -> void:
 	RunStore.path = SMOKE_RUN
 	get_tree().current_scene = null
+	_bind_like_main()
 	for code in [KEY_W, KEY_UP, KEY_ENTER, KEY_Z]:
 		var fresh: Node = await _open_map()
 		await get_tree().create_timer(0.15).timeout
@@ -1950,7 +1954,7 @@ func _map_hands_case() -> void:
 	var at: int = int(map.get("hovered_idx"))
 	var spot: Button = (map.get("buttons") as Array)[at]
 	_check("1초 뒤에는 방향키로 옮겨 다닌다", at != 0 and spot.has_focus(), "자리 %d" % at)
-	await _tap(_key(KEY_ESCAPE))
+	await _tap(_key(KEY_P))
 	await get_tree().create_timer(0.4).timeout
 	await _tap(_key(KEY_ESCAPE))
 	_check("멈췄다 돌아오면 고르던 길에 초점이 있다", spot.has_focus() and int(map.get("hovered_idx")) == at)
@@ -1961,12 +1965,90 @@ func _map_hands_case() -> void:
 	_check("Enter 로 고른다", GameState.route_history.size() == 1, str(GameState.route_history))
 	map = await _open_map()
 	await get_tree().create_timer(0.3).timeout
-	await _tap(_key(KEY_ESCAPE))
+	await _tap(_key(KEY_P))
 	await get_tree().create_timer(1.0).timeout
 	await _tap(_key(KEY_ENTER))
 	_check("첫 1초 안에 연 멈춤 메뉴에서 Enter 는 계속하기다", GameState.route_history.is_empty() and not get_tree().paused and is_instance_valid(map), str(GameState.route_history))
+	InputMap.load_from_project_settings()
 	get_tree().paused = false
 	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# 지도에서 뒤로 가기. 이어하기를 잘못 눌러도 메인 메뉴로 돌아가고, 다시 이어 하면 같은 자리다(2026-12-28 사용자 지적).
+func _map_back_case() -> void:
+	RunStore.path = SMOKE_RUN
+	get_tree().current_scene = null
+	_bind_like_main()
+	for hand in ["ESC", "컨트롤러의 B"]:
+		var back: InputEvent = _key(KEY_ESCAPE) if hand == "ESC" else _pad(JOY_BUTTON_B)
+		GameState.start_main_game()
+		GameState.record_route_choice(RouteData.ALL_ROUTES[0], "")
+		GameState.current_stage = 1
+		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+		var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+		await get_tree().create_timer(0.3).timeout
+		await _tap(back)
+		_check("%s: 지도가 막 떴을 때는 넘어가지 않는다" % hand, get_tree().current_scene == map and not get_tree().paused)
+		await get_tree().create_timer(1.0).timeout
+		await _tap(back)
+		var title: Node = await _arrive(SceneRouter.TITLE)
+		_check("%s: 메인 메뉴로 돌아간다" % hand, title.scene_file_path == SceneRouter.TITLE and int(title.get("state")) == 1 and not get_tree().paused)
+		await get_tree().create_timer(1.2).timeout
+		var on: Button = get_viewport().gui_get_focus_owner() as Button
+		_check("%s: 이어하기가 골라져 있다" % hand, on != null and on.text == Loc.t("이어하기"), on.text if on != null else "없음")
+		_check("%s: 다시 이어 하면 그 지도다" % hand, GameState.continue_run() == SceneRouter.ROUTE_MAP and GameState.current_stage == 1, "방 %d" % GameState.current_stage)
+	InputMap.load_from_project_settings()
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# 조작 안내는 지금 쥔 것을 따른다. 화면이 먼저 먹는 입력(제목의 첫 버튼)까지 듣고, 컨트롤러를 쥔 동안 마우스가 조금 밀린 것에는 바뀌지 않는다.
+func _pad_words_case() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	RunStore.path = SMOKE_RUN
+	SaveFile.erase(SMOKE_RUN)
+	GameState.start_main_game()
+	GameState.title_passed = false
+	GameState.last_input_kind = "kb"
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
+	var title: Node = await _arrive(SceneRouter.TITLE)
+	await get_tree().create_timer(0.2).timeout
+	await _tap(_pad(JOY_BUTTON_A))
+	_check("제목에서 컨트롤러를 누르면 메뉴의 안내가 컨트롤러다", GameState.title_passed and GameState.is_pad_mode())
+	await get_tree().create_timer(0.9).timeout
+	var line: UiHint = title.get("_hint")
+	_check("엔터도 F11 도 적혀 있지 않다", not line.text.contains("ENTER") and not line.text.contains("F11") and line.on_pad, line.text)
+	var slip := InputEventMouseMotion.new()
+	slip.relative = Vector2(6.0, 2.0)
+	for i in 3:
+		Input.parse_input_event(slip)
+		await get_tree().process_frame
+	await get_tree().create_timer(0.4).timeout
+	_check("마우스가 조금 밀린 것에는 그대로다", GameState.is_pad_mode())
+	slip.relative = Vector2(20.0, 4.0)
+	for i in 5:
+		Input.parse_input_event(slip.duplicate())
+		await get_tree().process_frame
+	_check("마우스를 잡아 움직이면 키보드로 바뀐다", not GameState.is_pad_mode() and line.text.contains("ENTER") and not line.on_pad, line.text)
+	var push: InputEventJoypadMotion = _stick(JOY_AXIS_LEFT_Y, 1.0)
+	Input.parse_input_event(push)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.parse_input_event(_stick(JOY_AXIS_LEFT_Y, 0.0))
+	await get_tree().process_frame
+	_check("스틱만 밀어도 컨트롤러로 바뀐다", GameState.is_pad_mode() and line.on_pad, line.text)
+	await _tap(_key(KEY_DOWN))
+	_check("글쇠를 누르면 키보드로 바뀐다", not GameState.is_pad_mode() and not line.on_pad)
+	# 화면마다 적는 컨트롤러 버튼은 모두 그림이 있어야 한다. 없으면 글쇠 모양으로 그려진다
+	var bare: PackedStringArray = []
+	for t in ["왼쪽 스틱", "스틱", "D-Pad", "A", "B", "X", "Y", "LB", "RB", "RT", "START", "↓", "←", "→", "↑"]:
+		if not PadMark.knows(t):
+			bare.append(t)
+	_check("컨트롤러의 버튼은 모두 그림이 있다", bare.is_empty(), ", ".join(bare))
+	GameState.last_input_kind = "kb"
+	title.queue_free()
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
 

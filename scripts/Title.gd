@@ -24,6 +24,7 @@ var _first: Button = null             # 초점을 잃었을 때 돌아갈 버튼
 var _f11_hint: UiHint = null
 var _f11_poll_t: float = 0.0
 var _hint: UiHint = null
+var _pick: PickFrame = null           # 고른 줄을 감싸는 네 귀퉁이
 var _hint_up: float = 0.0   # 글쇠 안내가 두 줄이 되면서 차지한 높이
 var _hint_room: float = INF   # 한 줄에 함께 들어갈 수 있는 넓이. 전체 화면 안내가 윗줄에 따로 있으면 재지 않는다
 var settings_overlay: Control = null
@@ -59,6 +60,8 @@ func _ready() -> void:
 	add_child(art)
 	buttons_box = _page()
 	add_child(buttons_box)
+	_pick = PickFrame.new()
+	add_child(_pick)
 	art.refit.connect(_rebuild)
 	if GameState.title_passed:
 		art.begin_at(TitleArt.MENU_AT)      # 게임에서 돌아왔을 때는 제목을 건너뛴다
@@ -159,6 +162,7 @@ static var as_web: bool = false
 
 const PAINT: Color = Color(0.86, 0.84, 0.80)      # 벽에 적힌 글. 제목과 같은 칠인데 등에서 멀어 어둡다. 고른 글의 빛이 여기까지 번져도 읽혀야 한다
 const LIT: Color = Color(1.0, 0.99, 0.97)         # VEIL 의 눈빛이 비춘 글
+const REST: Color = Color(0.64, 0.625, 0.60)       # 메뉴에서 고르지 않은 글. 고른 것과 한눈에 갈리게 어둡다. 벽과의 대비는 5:1 이다
 
 # 벽에 적힌 글 한 줄. 고르면 밝아지면서, big 이면 조금 커진다. 색을 못 가려도 크기로 알 수 있다.
 func _word(body: String, size_px: int, h: float, act: Callable, big: bool = false) -> Button:
@@ -180,7 +184,8 @@ func _word(body: String, size_px: int, h: float, act: Callable, big: bool = fals
 	b.set_meta("word", true)
 	b.pressed.connect(act)
 	if big:
-		b.focus_entered.connect(_swell_word.bind(b, 1.09))
+		b.add_theme_color_override("font_color", REST)
+		b.focus_entered.connect(_swell_word.bind(b, 1.12))
 		b.focus_exited.connect(_swell_word.bind(b, 1.0))
 	return b
 
@@ -197,8 +202,9 @@ func _word_rect() -> Rect2:
 	if settings_overlay != null or b == null or not b.has_meta("word") or not is_ancestor_of(b):
 		return Rect2()
 	var w: float = b.get_theme_font("font").get_string_size(b.atr(b.text), HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
-	var at: Rect2 = b.get_global_rect()
-	return Rect2(at.get_center().x - w * 0.5, at.position.y, w, at.size.y)
+	var at: Vector2 = b.get_global_rect().get_center()
+	var half: Vector2 = Vector2(w * 0.5, b.get_theme_font_size("font_size") * 0.66) * b.scale
+	return Rect2(at - half, half * 2.0)
 
 # 제목. 고를 것이 없고, 무엇이든 누르면 메뉴로 넘어간다. 웹에서는 이 한 번의 입력으로 소리도 켜진다.
 func _build_press() -> void:
@@ -286,6 +292,7 @@ func _build_main() -> void:
 	var small: Array = []
 	for e in more:
 		var b: Button = _word(str(e[0]), UiKit.read_size(tight), UiKit.touch(), e[1])
+		b.add_theme_color_override("font_color", REST.lightened(0.12))
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		links.add_child(b)
 		small.append(b)
@@ -331,7 +338,7 @@ func _build_hint() -> void:
 
 # 전체 화면이 아닐 때만 보인다. 화면을 띄운 다음에 컨트롤러를 쥐면 앞의 안내가 길어지므로, 한 줄에 다 들어가지 않을 때도 감춘다.
 func _f11_shows() -> bool:
-	return not OrientationGuard.is_fullscreen_now() and _hint.natural_width() + 22.0 + _f11_hint.natural_width() <= _hint_room
+	return not GameState.is_pad_mode() and not OrientationGuard.is_fullscreen_now() and _hint.natural_width() + 22.0 + _f11_hint.natural_width() <= _hint_room
 
 # 모드와 튜토리얼을 한 화면에서 묻는다. 전에는 모드를 고른 다음 화면에서 튜토리얼을 또 물었다. 처음 온 사람은 게임을
 # 모르는 채로 두 번을 골라야 했으므로, 문마다 시작하는 길 둘을 나란히 두어 한 번만 누르면 시작하게 했다(2026-12-24).
@@ -509,11 +516,16 @@ func _on_input_kind_changed(_kind: String) -> void:
 func _refresh_hint() -> void:
 	if _hint == null or not is_instance_valid(_hint):
 		return
-	_hint.text = GameState.hint("↑/↓ : 이동   ENTER : 선택", "D-Pad/스틱 : 이동   A : 선택")
+	if state == STATE_MAIN:
+		_hint.text = GameState.hint("↑/↓ : 이동   ENTER/SPACE : 선택", "D-Pad/스틱 : 이동   A : 선택")
+	else:
+		_hint.text = GameState.hint("↑/↓ : 이동   ENTER/SPACE : 선택   ESC : 뒤로", "D-Pad/스틱 : 이동   A : 선택   B : 뒤로")
 	_hint.custom_minimum_size.x = _hint.natural_width()
 
 func _process(delta: float) -> void:
-	art.torch_on(_word_rect(), delta)
+	var at: Rect2 = _word_rect()
+	art.torch_on(at, delta)
+	_pick.follow(at if state != STATE_PRESS and at.size.x > 0.0 else Rect2(), delta)
 	# F11 안내(데스크톱). 전체화면이 아닐 때만 노출(0.5s 폴링).
 	if _f11_hint != null and is_instance_valid(_f11_hint):
 		_f11_poll_t -= delta

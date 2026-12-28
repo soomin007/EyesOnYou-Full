@@ -28,6 +28,17 @@ float pool(vec2 p) {
 	return cone * (0.50 * foot + 0.62 * way) + 0.42 * hot * smoothstep(0.0, 30.0, along);
 }
 
+// 메뉴에서 고른 줄(spot.w 가 높이의 반). 빛은 눈 밑에서 짧게 보이고 고른 줄에만 네모나게 떨어진다. 그 사이의 줄에는 닿지 않는다.
+float plate(vec2 p) {
+	vec2 d = abs(p - spot.xy);
+	float box = (1.0 - smoothstep(spot.z - 12.0, spot.z + 12.0, d.x)) * (1.0 - smoothstep(spot.w - 5.0, spot.w + 6.0, d.y));
+	vec2 to = spot.xy - lens, q = p - lens;
+	vec2 ax = to / max(length(to), 1.0);
+	float along = dot(q, ax), side = abs(dot(q, vec2(-ax.y, ax.x)));
+	float cone = exp(-pow(side / (16.0 + max(along, 0.0) * 0.40), 2.0)) * smoothstep(-6.0, 20.0, along) * (1.0 - smoothstep(10.0, 118.0, along));
+	return box + cone * 0.55;
+}
+
 float swept(vec2 p, vec4 b) {
 	vec2 d = p - b.xy;
 	float off = abs(atan(d.y, d.x) - b.z);
@@ -47,7 +58,7 @@ void fragment() {
 		w *= UV.x < 0.5 ? swept(at + p, beam_a) : swept(at + p, beam_b);
 	}
 	if (spot.z > 0.0) {
-		w *= pool(at + p);
+		w *= spot.w > 1.5 ? plate(at + p) : pool(at + p);
 	}
 	COLOR = vec4(c * c * w * tone.rgb, tone.a);
 }

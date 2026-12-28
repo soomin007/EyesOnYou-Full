@@ -378,8 +378,8 @@
 | 이번에는 거짓말 아니에요. 정말로요. | I'm not lying this time. I mean it. | `_setup_rival_lure` |
 | 장치를 더 많이 맡겼는지, 끊었는지에 따라 결말이 달라집니다 | The ending depends on whether you entrust more devices than you cut | `_device_line` |
 | 이 길로 가기 | Take this route | `_build_foot` |
-| ←/→ : 이동   ENTER : 선택 | ←/→ : Move   ENTER : Select | `_refresh_hint` |
-| D-Pad/스틱 : 이동   A : 선택 | D-Pad/Stick : Move   A : Select | `_refresh_hint` |
+| ←/→ : 이동   ENTER : 선택   ESC : 메인 메뉴 | ←/→ : Move   ENTER : Select   ESC : Main Menu | `_refresh_hint` |
+| D-Pad/스틱 : 이동   A : 선택   B : 메인 메뉴 | D-Pad/Stick : Move   A : Select   B : Main Menu | `_refresh_hint` |
 
 ## `VeilDialogue.gd`
 

@@ -394,13 +394,27 @@ var found_server_log: bool = false
 # 첫 완주 스팅어(관측 로그, lore_expansion §3-4)를 본 적 있는가 · Credits 끝에서 1회만. 영속.
 var observer_stinger_seen: bool = false
 
-func _input(event: InputEvent) -> void:
-	# 입력 모드 자동 감지. autoload Node여서 모든 InputEvent를 받는다.
+# 지금 쥔 것이 키보드인지 컨트롤러인지 본다. 창이 받는 자리(root.window_input)에서 듣는다. _input 으로 들으면 화면이 먼저 먹은 것을 놓친다.
+# 제목 화면에서 컨트롤러로 넘어온 사람에게 메뉴가 엔터를 누르라고 했다(2026-12-28 사용자 지적).
+# 컨트롤러를 쥔 동안에는 마우스가 조금 밀린 것(책상의 흔들림, 진동)으로 바꾸지 않는다. MOUSE_WAKE 만큼 이어서 움직여야 마우스를 잡은 것이다.
+const MOUSE_WAKE: float = 48.0
+var pad_id: int = 0                 # 마지막으로 누른 컨트롤러. 그 위에 적힌 대로 버튼을 그린다(PadMark)
+var _mouse_run: float = 0.0
+var _mouse_at: int = 0
+
+func _hear(event: InputEvent) -> void:
 	# 패드 motion은 데드존 이상만 인정 (스틱 미세 떨림 무시).
 	if event is InputEventKey and (KeyNames.learn(event as InputEventKey) or _hand_moved(event as InputEventKey)):
 		input_kind_changed.emit.call_deferred(last_input_kind)   # 글자가 다른 자판이거나 다른 손으로 움직인다. 안내를 다시 그린다
 	var kind: String = ""
-	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
+	if event is InputEventMouseMotion and last_input_kind == "pad":
+		var now: int = Time.get_ticks_msec()
+		_mouse_run = (_mouse_run if now - _mouse_at < 250 else 0.0) + (event as InputEventMouseMotion).relative.length()
+		_mouse_at = now
+		if _mouse_run >= MOUSE_WAKE:
+			_mouse_run = 0.0
+			kind = "kb"
+	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
 		kind = "kb"
 	elif event is InputEventJoypadButton:
 		kind = "pad"
@@ -408,6 +422,10 @@ func _input(event: InputEvent) -> void:
 		if absf((event as InputEventJoypadMotion).axis_value) < PAD_AXIS_DEADZONE:
 			return
 		kind = "pad"
+	if kind == "pad" and event.device != pad_id:
+		pad_id = event.device
+		if last_input_kind == "pad":
+			input_kind_changed.emit.call_deferred("pad")      # 다른 컨트롤러를 쥐었다. 버튼에 적힌 이름이 다를 수 있다
 	if kind == "" or kind == last_input_kind:
 		return
 	last_input_kind = kind
@@ -511,6 +529,7 @@ func _ready() -> void:
 	# 도구를 거치지 않고 바로 돌린 것이면 진짜 저장 폴더를 보고 있으니 아무것도 쓰지 않는다.
 	if DisplayServer.get_name() == "headless" and not OS.has_environment("EOY_TEST"):
 		persist_blocked = true
+	get_tree().root.window_input.connect(_hear)
 	load_settings()
 	Loc.boot(language)
 	KeyNames.boot()

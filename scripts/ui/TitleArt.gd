@@ -93,6 +93,7 @@ const TORCH_MENU: float = 1.25                      # 메뉴의 벽은 더 어�
 var _torch_at: Vector2 = Vector2.ZERO
 var _torch_wide: float = TORCH_WIDE
 var _torch_on: float = 0.0
+var _torch_tall: float = 0.0                        # 메뉴에서 빛이 덮는 높이의 반. 0 이면 둥글게 번진다(제목)
 
 func torch_on(r: Rect2, delta: float) -> void:
 	if _pic == null:
@@ -101,12 +102,14 @@ func torch_on(r: Rect2, delta: float) -> void:
 	if lit:
 		var k: float = maxf(0.01, root.scale.x)
 		var to: Vector2 = (r.get_center() - root.position) / k - near.position
-		var wide: float = maxf(TORCH_WIDE if to.x >= 0.0 else TORCH_WIDE * 1.7, r.size.x * 0.5 / k + 60.0)      # 메뉴의 눈은 더 멀리서 비춘다
+		# 메뉴에서는 고른 줄에만 네모나게 떨어진다. 넓게 번지면 이웃한 줄까지 고른 것처럼 보인다(2026-12-28 사용자 지적).
+		var wide: float = maxf(TORCH_WIDE, r.size.x * 0.5 / k + 60.0) if to.x >= 0.0 else r.size.x * 0.5 / k + 20.0
+		_torch_tall = 0.0 if to.x >= 0.0 else r.size.y * 0.5 / k + 5.0
 		var move: float = 1.0 if _torch_on < 0.05 else 1.0 - exp(-delta * 17.0)
 		_torch_at = _torch_at.lerp(to, move)
 		_torch_wide = lerpf(_torch_wide, wide, move)
 	_torch_on = move_toward(_torch_on, 1.0 if lit else 0.0, delta * 7.0)
-	_pic.torch(_torch_at, _torch_wide, (TORCH if _torch_at.x >= 0.0 else TORCH_MENU) * _torch_on)
+	_pic.torch(_torch_at, _torch_wide, _torch_tall, (TORCH if _torch_at.x >= 0.0 else TORCH_MENU) * _torch_on)
 
 # 화면을 옮길 때 끈다. 켜 둔 채로 옮기면 빛이 벽을 타고 따라온다.
 func torch_cut() -> void:

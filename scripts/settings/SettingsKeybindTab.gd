@@ -32,7 +32,7 @@ func _init() -> void:
 	v.add_child(grid)
 	for k in 3:
 		grid.add_child(Control.new())   # 표 머리의 빈칸. 패드 열에만 이름이 있다
-	var pad_h: Label = UiKit.label("Xbox 컨트롤러", UiKit.NOTE, UiKit.SOFT)
+	var pad_h: Label = UiKit.label("컨트롤러", UiKit.NOTE, UiKit.SOFT)
 	grid.add_child(pad_h)
 
 	for entry in ACTIONS:
@@ -55,7 +55,7 @@ func _init() -> void:
 			grid.add_child(btn)
 			btns.append(btn)
 		key_buttons[action_id] = btns
-		var pad: UiHint = UiHint.of(str(entry["pad"]), 0.0, UiKit.NOTE)
+		var pad: UiHint = UiHint.pads(str(entry["pad"]), 0.0, UiKit.NOTE)
 		pad.key_col = UiKit.SOFT
 		pad.custom_minimum_size.x = pad.natural_width()
 		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
