@@ -13,7 +13,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
 	"title", "title_menu", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_language",
-	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_arrive4", "routemap_act2", "routemap_challenge", "routemap_act3", "routemap_lab", "routemap_act4",
+	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_arrive4", "routemap_act2", "routemap_outage", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
@@ -27,7 +27,7 @@ const JOBS: Array = [
 	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "playground", "playground_goal",
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
 	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
-	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "challenge_gate", "challenge_banner", "challenge_run",
+	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "outage_dark", "outage_voice", "outage_marks",
 	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel",
@@ -533,7 +533,7 @@ func _route_names(id: String) -> void:
 		var rid: String = str(route.get("id", ""))
 		if PlaceCard.picture(rid) == null:
 			print("[SHOTS] FAIL 그림 없는 방 ", rid)
-		var plain: bool = not bool(route.get("challenge", false)) and not bool(route.get("hidden", false))      # 도전 방과 숨은 방은 아무도 권하지 않는다
+		var plain: bool = not bool(route.get("alone", false)) and not bool(route.get("hidden", false))      # 도전 방과 숨은 방은 아무도 권하지 않는다
 		var c: PlaceCard = PlaceCard.of(route, ("rival" if rid.ends_with("n") else "veil") if plain else "", box, phone, 24 if not phone else 18)
 		c.position = Vector2(8.0 + float(k % 10) * (box.x + 8.0), 8.0 + float(k / 10) * (box.y + 8.0))
 		c.focus_mode = Control.FOCUS_NONE
@@ -972,7 +972,7 @@ func _job(id: String) -> void:
 			await _route_map(id, 9, "")
 		"routemap_act2":                       # 체력이 깎인 채로 회복이 있는 길을 보는 자리
 			await _route_map(id, 4, "route_testing_grounds")
-		"routemap_challenge":
+		"routemap_outage":
 			await _route_map(id, 5, "route_blackout")
 		"routemap_act3":
 			await _route_map(id, 7, "route_hidden")
@@ -1351,18 +1351,20 @@ func _job(id: String) -> void:
 			await _save(id)
 			await _clean(lab)
 		"archive", "archive_log":
+			# 단말기 앞에 선 요원과, 기록이 재생되는 동안의 네 순간
 			var room: Node = _stage("route_hidden", 6)
 			await _frames(30)
+			var talk: StageHiddenArchive = room.get("archive") as StageHiddenArchive
+			var second: bool = id == "archive_log"
+			if second:
+				talk.archive_term1_done = true
+				talk._light_terminal(StageHiddenArchive.SPOTS[1], "term_2", RecordGhost.SECOND)
+			(room.get("player") as Node2D).global_position.x = StageHiddenArchive.SPOTS[1 if second else 0] - 30.0
 			var ar: ArchiveOverlay = room.get_node("ArchiveOverlay") as ArchiveOverlay
-			var talk: Object = room.get("archive") as Object   # 대사는 StageHiddenArchive 가 갖고 있다
-			ar.play(talk.call("_veil1_lines") if id == "archive" else talk.call("_alt_veil2_final_log"))
-			Engine.time_scale = 12.0
-			while ar.line_idx < (4 if id == "archive" else 5) or ar.revealed < 15:
-				await _frames(1)
-			Engine.time_scale = 1.0
-			ar.set_process(false)
-			await _frames(2)
-			await _save(id)
+			for stop in [[1, 9], [3, 5], [5, 12], [6, 17]] if not second else [[1, 14], [4, 12], [7, 10], [8, 15]]:
+				while ar.line_idx < int(stop[0]) or ar.revealed < int(stop[1]):
+					await _frames(1)
+				await _save("%s_%d" % [id, int(stop[0])])
 			await _clean(room)
 		"tutorial":
 			_fresh(0)
@@ -1821,24 +1823,21 @@ func _job(id: String) -> void:
 			await _frames(330)
 			await _save(id)
 			await _clean(s)
-		"challenge_gate", "challenge_banner", "challenge_run":
+		"outage_dark", "outage_voice", "outage_marks":
+			# 통신 두절 구역. 불이 막 나갔을 때, 첫 배전함과 둘째 배전함에서 VEIL 이 돌아왔을 때
 			var s := _stage("route_blackout", 5)
-			var me := _player()
-			me.global_position.x = 70.0   # 시작 자리가 발판과 겹쳐 바로 시작되므로 비켜 세운다
-			me.reset_physics_interpolation()
-			await _frames(60)
+			await _frames(20)
 			_protect()
-			if id != "challenge_gate":
-				var ch: Object = s.get("challenge") as Object
-				ch.call("_start_challenge_run")
-				await _frames(60)
-				if id == "challenge_run":
-					var p := _player()
-					p.global_position.x = 620.0
-					p.reset_physics_interpolation()
-					await _frames(200)
-					ch.call("_challenge_hit_penalty")
-					await _frames(14)
+			var gone: StageOutage = s.get("outage") as StageOutage
+			gone.cut()
+			var n: int = ["outage_dark", "outage_voice", "outage_marks"].find(id)
+			var me := _player()
+			me.global_position.x = [620.0, 1010.0, 1480.0][n]
+			me.reset_physics_interpolation()
+			await _frames(50)
+			for k in n:
+				gone.relight([k * 2, k * 2 + 1], true)
+				await _frames(150)
 			await _save(id)
 			await _clean(s)
 		"lineup_ground", "lineup_elite":

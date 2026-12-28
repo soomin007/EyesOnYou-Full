@@ -68,7 +68,7 @@ extends CutStage
 # 앞선 막의 끝에서 요원이 끊기로 한 장치(stage.sworn)이면, 배전함이 뜯겼을 때 이어받지 않고 한 번 크게 터뜨린 다음 stage.on_burnt(self) 를 부른다.
 
 # 한 방에서만 쓰는 장치는 경로로 적는다. 이름을 적으면 그 스크립트가 부르는 것까지 배전함이 있는 모든 방에서 함께 읽힌다.
-static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight, "spark": CutSpark, "scan": CutScan,
+static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight, "spark": CutSpark, "scan": CutScan, "relight": CutRelight,
 	"steam_boss": "res://scripts/boss/SentinelSteam.gd"}
 # 다른 이름으로 세어야 하는 장치. 뜨거운 물과 보스 방의 증기는 지도의 카드에도, 맡기거나 끊을 때도 증기다.
 const COUNTS_AS: Dictionary = {"drip": "steam", "steam_boss": "steam"}
@@ -405,11 +405,10 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 
 func on_taken(what: Node2D) -> void:
 	var one: Dictionary = _of.get(what, {})
-	if _tower == null and GameState.said_this_run.has(BACK_SAY[0]) and int(GameState.held.get(str(one.get("what", "")), 0)) == 1:      # 빼앗기는 것을 본 다음에만 되찾았다고 말한다
+	if _tower == null and not host.outage.out and GameState.said_this_run.has(BACK_SAY[0]) and int(GameState.held.get(str(one.get("what", "")), 0)) == 1:      # 빼앗기는 것을 본 다음에만 되찾았다고 말한다
 		_tell(OURS_SAY, null, {"once": true, "first": true, "wait": 2.0})
 	var place: String = RouteData.device_of(GameState.current_route_id)       # 카드에 적힌 이름으로 센다. 한 장소에서 끊는 것의 모습은 여럿일 수 있다(증기와 뜨거운 물)
 	GameState.take(place if place != "" else _counted(one))
-	host.challenge.wired = true
 	if not what.has_method("keeps_word") or what.call("keeps_word"):
 		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
 	_call_crowd(what)
@@ -424,7 +423,8 @@ func _call_crowd(what: Node2D) -> void:
 
 # 배전함이 부서져 장치가 멎었다. 우리 편이 하나 줄었을 뿐이고, 오던 경비는 그대로 온다. 함 하나에 장치가 여럿이면 저마다 부르지만 적은 앞의 항목에만 적혀 있다.
 func on_broken(what: Node2D) -> void:
-	_tell(BROKE_SAY, null, {"first": true, "wait": 2.0})
+	if not host.outage.out:                                                   # 그 방에서는 VEIL 이 돌아왔다는 말이 먼저다(StageOutage.relight)
+		_tell(BROKE_SAY, null, {"first": true, "wait": 2.0})
 	_call_crowd(what)
 
 # 끊기로 한 장치가 터졌다. VEIL 이 이어받지 않은 까닭을 한 판에 한 번만 말한다.

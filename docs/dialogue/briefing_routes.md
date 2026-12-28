@@ -154,14 +154,13 @@
 | 저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다. | That machine follows you. Bring it over this vent, and I'll knock it down with steam. | `_lab` |
 | 저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요. | Shoot that junction box and the vent lets out one big burst of steam. Do it when the machine is right above. | `_lab` |
 
-## 블랙아웃 런
+## 통신 두절 구역
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 블랙아웃 런 | Blackout Run | 이름 |
-| 도전 | Challenge | `ALL_ROUTES` |
-| 안에서는 통신이 안 됩니다. 38초 안에 나오셔야 합니다. | We can't talk in there. You have to be out in 38 seconds. | 지도의 한마디 |
-| 저는 여기까지입니다. 반대쪽에서 기다리겠습니다. | This is as far as I go. I'll be waiting on the other side. | 들어간 직후 |
+| 통신 두절 구역 | Comms Dead Zone | 이름 |
+| 저 안에서는 통신이 끊깁니다. 제가 도와 드릴 수가 없습니다. | Comms cut out in there. I won't be able to help you. | 지도의 한마디 |
+| 신호가 자꾸 끊깁니다. 불이 꺼지면 보라색 배전함부터 찾아... | The signal keeps dropping. When the lights go out, find the purple box first and... | 들어간 직후 |
 
 ## route_hidden, `_hidden`
 
@@ -585,7 +584,6 @@ VEIL 의 말을 모아 두는 곳.
 | 드론이 있는 방입니다. 빨리 잡으려면 공격 쪽이 낫습니다. | There are drones in here. To bring them down fast, go with attack. | `get_levelup_advice` |
 | 숨을 데가 없는 방입니다. 버틸 수 있는 걸로 고르세요. | There's nowhere to hide in here. Pick something that helps you hold out. | `get_levelup_advice` |
 | 계속 올라가는 방입니다. 이동 스킬이 있으면 편합니다. | It's a long climb. A movement skill would make it easier. | `get_levelup_advice` |
-| 맞으면 손해가 큰 방입니다. 생존 스킬이 있으면 좋겠습니다. | Getting hit costs you a lot in here. A survival skill would be good to have. | `get_levelup_advice` |
 | 안 싸우고는 못 지나가는 방입니다. 공격 쪽이 좋겠습니다. | You can't get through here without a fight. Something for attack would help. | `get_levelup_advice` |
 | 방패병이 있습니다. 폭발물을 쓰면 방패째 날아갑니다. | There's a shield trooper. Explosives will blow it away, shield and all. | `_matchup_line` |
 | 저격수가 있습니다. 방어막이 있으면 한 발은 막아 줍니다. | There's a sniper. A shield would stop one shot. | `_matchup_line` |

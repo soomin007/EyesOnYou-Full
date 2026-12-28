@@ -196,7 +196,6 @@ var current_route_risk: int = 1   # 1~3, 적 수 배율 + 행동 강화에 사�
 # 보상 축 개편(2026-08-19): 클리어 XP = risk. reward_type은 부가 효과 종류
 # ("xp" 경험치 +2 / "record" 기록 1칸 / "recon" 다음 구간 숨은 요소 표시(재정의 08-21) / "" 없음).
 var current_route_reward_type: String = ""
-var current_route_challenge: bool = false  # 도전 맵 여부 · 고비 판정용
 # 사망 재개 방식 · register_death가 결정(true = 보스방에서 죽어 그 자리 처음부터). Death 씬은 이
 # 플래그만 본다 · current_route_id로 판정하면 막 되감기 후 "직전에 깬 맵"이 보스방(lab)일 때
 # 막4 사망이 SENTINEL로 끌려간다(2026-08-29 실사고 · 8/25 A-2 재고정 + lab 예외의 결합).
@@ -269,7 +268,6 @@ func leave_hall() -> void:
 
 # 레벨이 올랐는데 아직 고르지 못한 카드의 수. 달리는 열차에서는 카드를 미루므로(StageHall.busy) 그사이에 쓰러져도 잃지 않게 판에 둔다.
 var cards_due: int = 0
-var challenge_failed_this_stage: bool = false  # 도전 실패(시간 초과) · Stage가 set · 완수 프리미엄 차단(2026-08-29)
 var current_route_hidden: bool = false     # 히든 맵 여부 · 고비 판정용
 
 var player_max_hp: int = 3
@@ -552,7 +550,6 @@ var rival_locks_broken: int = 0
 var rival_lock_beat4_shown: bool = false
 var rival_lock_beat5_shown: bool = false
 var last_clear_flawless: bool = false   # (2026-08-23 통일로 상시 false · 호환 위해 변수만 유지)
-var last_clear_challenge: bool = false  # 직전 클리어가 도전 루트(완수 프리미엄) · Stage 토스트용
 # 스테이지 수행 보너스(2026-08-23 사용자 "노히트·전원 사살에 추가 점수와 VEIL 멘트") ·
 # 펌프장 양자택일 구조(무피격 vs 몰살)의 보상판. 판정·가산은 _finalize_stage_metrics.
 var last_clear_nohit: bool = false      # 그 스테이지 피격 0
@@ -626,8 +623,6 @@ func reset() -> void:
 	veilsight_recon_active = false
 	recon_note_pending = false
 	last_clear_reward_note = ""
-	current_route_challenge = false
-	challenge_failed_this_stage = false
 	current_route_hidden = false
 	player_max_hp = 3
 	player_hp = 3
@@ -666,7 +661,6 @@ func reset() -> void:
 	rival_lock_beat4_shown = false
 	rival_lock_beat5_shown = false
 	last_clear_flawless = false
-	last_clear_challenge = false
 	kills_total = 0
 	run_play_secs = 0.0
 	stage_time_log = []
@@ -710,8 +704,6 @@ func start_main_game() -> void:
 	veilsight_recon_active = false
 	recon_note_pending = false
 	last_clear_reward_note = ""
-	current_route_challenge = false
-	challenge_failed_this_stage = false
 	current_route_hidden = false
 	player_max_hp = 3
 	player_hp = player_max_hp
@@ -750,7 +742,6 @@ func start_main_game() -> void:
 	rival_lock_beat4_shown = false
 	rival_lock_beat5_shown = false
 	last_clear_flawless = false
-	last_clear_challenge = false
 	kills_total = 0
 	run_play_secs = 0.0
 	stage_time_log = []
@@ -778,8 +769,6 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	veilsight_recon_active = veilsight_recon_next
 	veilsight_recon_next = false
 	recon_note_pending = veilsight_recon_active
-	current_route_challenge = bool(route.get("challenge", false))
-	challenge_failed_this_stage = false
 	current_route_hidden = bool(route.get("hidden", false))
 	# 비상 탈출로: 시야 붕괴 해제(끌려온 degradation 끔). 탈출=종착이라 이후 맵·엔딩 영향 없음.
 	# 그 외, 보스/탈출 직전 첫 전투 맵(일반 stage>=4 / 스토리 stage2~3, 아직 안 붕괴)은 "진입부터 붕괴"
@@ -802,10 +791,8 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 		rec_count += 1
 		if followed_veil_last_choice:
 			followed_count += 1
-	# 공격성 · 전투 태그/도전 맵 선택. 엔딩 축이며 어투 trust와는 무관(§2 두 축 분리).
+	# 공격성 · 전투 태그가 붙은 곳을 고른 횟수. 엔딩 축이며 어투 trust와는 무관(§2 두 축 분리).
 	if "전투" in current_route_tags or "근접전" in current_route_tags:
-		aggression_score += 1
-	if current_route_challenge:
 		aggression_score += 1
 	_metrics.begin_stage_metrics()
 
@@ -1040,12 +1027,12 @@ func on_stage_clear() -> bool:
 	# 방금 깬 스테이지의 실력 지표를 먼저 마감 (current_stage 증가 전).
 	_metrics.finalize_stage_metrics()
 	# 어투 trust 적립(§3.2) · 클리어 시점에만. 추천 따라 깼으면 +2.
-	# 함께 고비 돌파(죽고 회복 / 고위험·도전·히든 클리어) +2 = 따뜻함의 주 소스.
+	# 함께 고비 돌파(죽고 회복 / 고위험·히든 클리어) +2 = 따뜻함의 주 소스.
 	# 독립적 성공(추천 무시하고 무난히 클리어)은 +0 · 따뜻함은 관계로만 번다(§3.5).
 	var deaths_this_stage: int = max(0, death_count - _metrics.stage_deaths_base)
 	if followed_veil_last_choice:
 		trust_score += 2
-	var hardship: bool = deaths_this_stage > 0 or current_route_risk >= 3 or current_route_challenge or current_route_hidden
+	var hardship: bool = deaths_this_stage > 0 or current_route_risk >= 3 or current_route_hidden
 	if hardship:
 		trust_score += 2
 		shared_hardship += 1
@@ -1081,14 +1068,6 @@ func on_stage_clear() -> bool:
 	# 클리어한 스테이지가 언제나 그 시도 내 무사망이라 per-스테이지 무사망 보너스가 퇴화한다.
 	# 무사망의 가치는 규칙 자체(막 되감기 회피)가 만들고, 솜씨 축은 무피격/전원 처치 보너스가 담당.
 	last_clear_flawless = false
-	# 도전 루트 완수 프리미엄 · 1히트 실패·시간 제한·VEIL 차단의 기대 보상 보정(2026-08-15 검토:
-	# 종전엔 클리어 XP가 일반 reward3 맵과 동일한데 킬 기회는 없어 이론상 보상 열위였다).
-	# 실패(시간 초과)한 도전은 방을 끝까지 진행해도 프리미엄 없음(2026-08-29 · 강제 종료 폐지 후 신설 게이트).
-	last_clear_challenge = current_route_challenge and not challenge_failed_this_stage and not story_mode and not playground_active
-	if last_clear_challenge:
-		score += 100 * current_stage
-		if add_xp(4, false):
-			leveled = true
 	# regen은 획득 시점에 max_hp +1 효과만 · 매 stage HP 풀 회복이라 heal_player 불필요
 	# 막 경계 검문(2026-08-25 감사 A-1) · 이 클리어의 적립까지 전부 반영된 "막 진입 시점"을
 	# 보관한다. 사망 = 막 되감기가 이 시점으로 파생 상태를 복원한다(record 이중 집계 차단).

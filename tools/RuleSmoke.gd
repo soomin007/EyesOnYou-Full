@@ -88,9 +88,9 @@ extends Node
 #      배전함에 손을 댄 순간 한 번 터지고, 때를 놓치면 배전함이 다시 닫힌다.
 #   새 효과음(12-25): 켜지 않으면 예전 소리 그대로다. 켜도 게임의 주사위와 소리 자막은 예전과 같고, 문 소리를 물줄기로 빌려 쓰는 자리는 바뀌지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
-# 일부만: 환경 변수 SMOKE_ONLY=sniper,challenge (이름은 아래 CASES).
+# 일부만: 환경 변수 SMOKE_ONLY=sniper,outage (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
-const CASES: Array = ["discharge", "sniper", "challenge", "platform", "death_beat",
+const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
@@ -258,34 +258,59 @@ func _voice_of(slip: int) -> AudioStreamPlayer2D:
 	var i: int = SfxPlayer._slips.find(slip) if slip > 0 else -1
 	return SfxPlayer._players2d[i] if i >= 0 else null
 
-func _challenge_case() -> void:
-	var stage: Node = await _boot("route_blackout", 3)
-	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+# 통신 두절 구역. 불이 나가면 VEIL 의 말과 표시가 사라지고, 배전함에 손을 댈 때마다 한 가지씩 돌아온다.
+func _outage_case() -> void:
+	var stage: Node = await _boot(StageOutage.ROOM, 4)
+	var gone: StageOutage = stage.get("outage") as StageOutage
+	var hall: CutRoom = stage.get("hall") as CutRoom
+	var sight: VeilSight = stage.get("veil_beats").get("_veil_sight") as VeilSight
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
 	for e in get_tree().get_nodes_in_group("enemy"):
-		if is_instance_valid(e):
-			e.set("harmless", true)
-	stage.call("_start_challenge_run")
-	await get_tree().create_timer(1.5).timeout   # 암전 페이드 인 완료 후(실플레이 순서)
-	_check("도전 활성", bool(stage.get("challenge_active")))
-	var t_before: float = float(stage.get("challenge_time_remaining"))
-	var hp0: int = GameState.player_hp
-	p.call("take_hit", 1)
+		e.set("harmless", true)
+	_check("들어설 때는 환하고 VEIL 이 곁에 있다", not gone.out and sight.visible and gone.bulbs[0] == 1.0)
+	p.global_position.x = StageOutage.EDGE + 10.0
+	await get_tree().create_timer(StageOutage.HEARD + 0.8).timeout
+	_check("첫 등 밑을 지나면 불이 모두 꺼진다", gone.out and Array(gone.bulbs).max() == 0.0, str(gone.bulbs))
+	_check("VEIL 의 말과 표시가 사라진다", gone.cut_off() and gone.unseen() and not sight.visible)
+	(stage.get("subtitles") as StageSubtitles)._show_veil_subtitle("들리십니까, 요원? 연결됐습니다.", 2.0)
+	_check("끊긴 동안의 말은 뜨지 않는다", (stage.get("subtitles") as StageSubtitles)._talk == null or (stage.get("subtitles") as StageSubtitles)._talk.get_children().all(func(c: Node) -> bool: return not c is TalkLine or (c as TalkLine).gone))
+	var boxes: Array = hall.boxes
+	_check("배전함은 셋이다", boxes.size() == 3, str(boxes.size()))
+	(boxes[0] as CutBox).touch()
+	await get_tree().create_timer(3.0).timeout
+	_check("첫 배전함: 앞 구역만 밝아지고 목소리가 돌아온다", gone.bulbs[0] == 1.0 and gone.bulbs[1] == 1.0 and gone.bulbs[2] == 0.0 and not gone.cut_off() and not sight.visible, "%s 되찾은 수 %d" % [gone.bulbs, gone.found])
+	(boxes[1] as CutBox).touch()
+	await get_tree().create_timer(3.0).timeout
+	_check("둘째 배전함: 표시가 돌아온다", gone.bulbs[3] == 1.0 and gone.bulbs[4] == 0.0 and sight.visible and not gone.unseen(), "%s 되찾은 수 %d" % [gone.bulbs, gone.found])
+	(boxes[2] as CutBox).touch()
+	await get_tree().create_timer(3.0).timeout
+	var guns: Array = hall.devices.filter(func(d: Node2D) -> bool: return d is CutGun)
+	_check("셋째 배전함: 다 밝아지고 포탑이 VEIL 의 것이 된다", Array(gone.bulbs).min() == 1.0 and guns.size() == 1 and (guns[0] as CutGun).ours and gone.found == 3, str(gone.bulbs))
+	stage.queue_free()
 	await get_tree().process_frame
-	var t_after: float = float(stage.get("challenge_time_remaining"))
-	_check("피격 = 시간 -5", absf((t_before - t_after) - 5.0) < 0.2, "%.1f→%.1f" % [t_before, t_after])
-	_check("피격 = 체력 감소(강제 종료 아님)", GameState.player_hp == hp0 - 1 and not bool(stage.get("challenge_failed")), "hp %d→%d failed=%s" % [hp0, GameState.player_hp, str(stage.get("challenge_failed"))])
-	var lamps: Node = stage.get_node_or_null("ChallengeLamps")
-	_check("비상등 레이어(가시 4구덩이 × 2)", lamps != null and lamps.get_child_count() == 8, "n=%d" % (lamps.get_child_count() if lamps != null else -1))
-	# 시간 초과 → 실패 = 보너스 상실 + 조명 복구, 방은 계속.
-	stage.set("challenge_time_remaining", 0.05)
-	await get_tree().create_timer(0.3).timeout
-	_check("시간 초과 = 실패 플래그", bool(stage.get("challenge_failed")) and GameState.challenge_failed_this_stage)
-	_check("골 미도달(방 계속)", not bool(stage.get("goal_reached")))
-	await get_tree().create_timer(1.6).timeout
-	var dark: Control = stage.get("challenge_dark_root")
-	_check("암전 걷힘", dark == null or dark.modulate.a < 0.05, "a=%.2f" % (dark.modulate.a if dark != null else -1.0))
-	GameState.on_stage_clear()
-	_check("실패한 도전 = 완수 프리미엄 없음", not GameState.last_clear_challenge)
+	# 배전함을 부숴도 불이 켜지고 VEIL 이 돌아온다. 앞을 쏘다가 저절로 부수는 사람이 많다
+	stage = await _boot(StageOutage.ROOM, 4)
+	gone = stage.get("outage") as StageOutage
+	hall = stage.get("hall") as CutRoom
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.set("harmless", true)
+	gone.cut()
+	await get_tree().create_timer(0.8).timeout
+	var b: CutBox = hall.boxes[0]
+	for i in CutBox.NEED:
+		b.take_damage(1, 1)
+		await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(1.0).timeout
+	_check("부순 배전함: 불이 켜지고 목소리도 돌아온다", b.smashed and gone.bulbs[0] == 1.0 and gone.found == 1 and not gone.cut_off(), "부서짐 %s 등 %s" % [b.smashed, gone.bulbs])
+	# 셋째까지 부수면 배전함의 설명이 아니라 돌아왔다는 말을 듣는다. 설명이 먼저 나오면 출구가 가까워서 그 말을 듣지 못한다
+	await get_tree().create_timer(3.0).timeout
+	for box: CutBox in [hall.boxes[1], hall.boxes[2]]:
+		for i in CutBox.NEED:
+			box.take_damage(1, 1)
+			await get_tree().create_timer(0.3).timeout
+		await get_tree().create_timer(3.4).timeout
+	var last: TalkLine = (stage.get("subtitles") as StageSubtitles)._talk.newest()
+	_check("셋째까지 부순 다음의 말", last != null and last._raw.begins_with("연결이 완전히"), "없음" if last == null else last._raw)
 	stage.queue_free()
 	await get_tree().process_frame
 
@@ -2546,22 +2571,26 @@ func _title_press_case() -> void:
 	get_tree().current_scene.queue_free()
 	RunStore.path = RunStore.RUN_PATH
 
-# 한국어, 일본어, 중국어의 화면 글은 줄 끝에 마침표를 찍지 않는다. 줄 가운데의 마침표와 말줄임표는 남는다. 다른 말은 그대로다.
+# 한국어, 일본어, 중국어의 화면 글에는 마침표를 찍지 않는다. 문장마다 줄이 바뀌고 말줄임표는 남는다. 다른 말은 그대로다.
 func _full_stops_case() -> void:
-	var long: String = "프레스를 내려놨습니다. 올라타시면 올려 드리겠습니다."
+	var stop := RegEx.create_from_string("。|(?<![.])[.](?![.0-9A-Za-z])")
+	var pair: String = "프레스를 내려놨습니다. 올라타시면 올려 드리겠습니다."
 	for code in ["ko", "ja", "zh_CN", "en"]:
 		Loc.use(code)
-		var ends: Array = []
+		var left: Array = []
 		for key in Loc._page("ko"):
 			for row in Loc.t(key).split("\n"):
-				if (row.ends_with(".") and not row.ends_with("..")) or row.ends_with("。"):
-					ends.append(row)
-		_check("%s: 줄 끝의 마침표가 %s" % [code, "남아 있다" if code == "en" else "하나도 없다"], ends.size() > 300 if code == "en" else ends.is_empty(), "%d %s" % [ends.size(), str(ends.slice(0, 3))])
-		var rows: PackedStringArray = UiKit.by_sentence(long, 24, 300.0, UiKit.SAY).split("\n")
-		if code != "en":
-			_check("%s: 문장마다 나눈 줄의 끝에도 없다" % code, rows.size() >= 2 and not rows[0].ends_with(".") and not rows[0].ends_with("。"), " | ".join(rows))
+				if stop.search(row) != null:
+					left.append(row)
+		_check("%s: 마침표가 %s" % [code, "남아 있다" if code == "en" else "하나도 없다"], left.size() > 300 if code == "en" else left.is_empty(), "%d %s" % [left.size(), str(left.slice(0, 3))])
+		if code == "en":
+			continue
+		var wide: String = UiKit.fold(pair, 24, 1200.0, 4, UiKit.SAY)
+		_check("%s: 자리가 넉넉해도 문장마다 줄을 바꾼다" % code, wide.count("\n") == 1 and stop.search(wide) == null, wide.replace("\n", " | "))
+		var tight: String = UiKit.fold(pair, 24, 1200.0, 1, UiKit.SAY)
+		_check("%s: 한 줄에 둘 수밖에 없으면 사이를 넓게 띄운다" % code, tight.count("\n") == 0 and tight.contains("  "), tight)
 	Loc.use("ko")
-	_check("말줄임표는 그대로 둔다", Loc.bare("끝까지...") == "끝까지..." and Loc.bare("가\n나.") == "가\n나")
+	_check("말줄임표와 소수점과 따옴표는 그대로 둔다", Loc.bare("아... 3.4초.") == "아... 3.4초" and Loc.bare("\"가.\" 나.") == "\"가\"\n나" and Loc.bare("가\n나.") == "가\n나")
 
 # 첫 화면. 아래 방향키를 누르면 눈에 보이는 차례대로 한 줄씩 내려가고, 맨 아래의 작은 줄에서는 좌우로 옮겨 간다.
 # 2026-12-27에 게임 시작에서 아래로 누르면 설정을 건너뛰고 맨 아래 줄의 오른쪽 칸으로 갔다.
@@ -3958,6 +3987,7 @@ func _taken_back_case() -> void:
 	p.clear_protect = true
 	for e in get_tree().get_nodes_in_group("enemy"):
 		(e as Enemy).queue_free()
+	GameState.learn("patrol")        # 막 1에서 들은 말이다. 여기서 처음 나오면 뒤의 말을 밀어낸다
 	var cold: Array = get_tree().get_nodes_in_group("steam_vent")
 	_check("끊은 판에는 포탑 하나만 움직이고, 오른쪽 포탑과 증기는 꺼져 있다", room.devices.size() == 1 and room.boxes.size() == 1 and cold.size() == 2 and cold.all(func(v: SteamVent) -> bool: return v.dark))
 	gun = room.devices[0] as CutGun
@@ -3968,7 +3998,7 @@ func _taken_back_case() -> void:
 	var score: int = GameState.score
 	gun.box.touch()
 	await _ticks(3)
-	await _ticks(220)
+	await _ticks(300)                # VEIL 은 옛 VEIL 의 말을 읽을 틈을 준 다음에 말한다
 	_check("끊기로 한 포탑은 이어받지 않는다", not gun.ours and not gun.is_processing())
 	_check("떨어져 터지면서 밑에 선 적만 쓰러지고, 그것은 요원의 몫이다", (not is_instance_valid(by) or by.dead) and is_instance_valid(off) and not off.dead and GameState.score > score)
 	_check("VEIL이 약속을 지켰다고 말한다", GameState.said_this_run.has("kept_word") and not GameState.said_this_run.has("take_ours"), str(GameState.said_this_run))
@@ -4708,21 +4738,21 @@ func _phone_words_case() -> void:
 	var torn: Array = []
 	var lost: Array = []
 	for body: String in LINES:
-		var rows: PackedStringArray = UiKit.fold(body, UiKit.BODY, room).split("\n")
+		var rows: PackedStringArray = UiKit.fold(body, UiKit.BODY, room, TalkLine.most()).split("\n")
 		for k in rows.size():
 			if UiKit.text_width(rows[k], UiKit.BODY) > room:
 				wide.append(rows[k])
 			if k > 0 and "%s|%s" % [rows[k - 1].get_slice(" ", rows[k - 1].get_slice_count(" ") - 1), rows[k].get_slice(" ", 0)] in TIED:
 				torn.append("%s / %s" % [rows[k - 1], rows[k]])
-		if " ".join(rows).replace(".", "") != body.replace(".", "") or rows.size() > 3:      # 줄 끝의 마침표는 빠진다(Loc.bare)
+		if " ".join(rows).replace(".", "").replace("  ", " ") != body.replace(".", "") or rows.size() > 3:      # 마침표는 빠진다(Loc.bare)
 			lost.append(" / ".join(rows))
 	_check("폰의 자막은 모든 줄이 폭에 들어간다", wide.is_empty(), str(wide))
 	_check("붙어 다니는 낱말은 줄이 갈라지지 않는다", torn.is_empty(), str(torn))
 	_check("접어도 글은 그대로이고 세 줄을 넘지 않는다", lost.is_empty(), str(lost))
 	# 미리 적어 둔 줄바꿈은 접을 때에도 지킨다. 폭에 들어가면 손대지 않는다.
 	var two: String = "저 배전함을 그대로 두시면 포탑하고 열차는 앞으로 제가 맡겠습니다.\n쏘셔도 됩니다. 그러면 저도 못 씁니다."      # 두 줄에 넘치게 지어낸 말
-	var kept: String = UiKit.fold(two, UiKit.BODY, room)
-	_check("적어 둔 줄바꿈을 지나쳐 두 문장을 잇지 않는다", kept.ends_with("맡겠습니다\n쏘셔도 됩니다. 그러면 저도 못 씁니다") and kept.count("\n") == 2, kept)
+	var kept: String = UiKit.fold(two, UiKit.BODY, room, TalkLine.most())
+	_check("적어 둔 줄바꿈을 지나쳐 두 문장을 잇지 않는다", kept.ends_with("맡겠습니다\n쏘셔도 됩니다  그러면 저도 못 씁니다") and kept.count("\n") == 2, kept)
 	_check("폭에 들어가는 글은 적어 둔 대로 둔다", UiKit.fold(two, UiKit.BODY, 900.0) == Loc.bare(two))
 	box.queue_free()
 	OrientationGuard._touch_cached = finger
@@ -5780,7 +5810,6 @@ func _clear_gains() -> Dictionary:
 			GameState.current_stage = 1
 			GameState.record_route_choice(route, "")
 			GameState.player_hp = GameState.effective_max_hp() if well == 1 else 1
-			GameState.challenge_failed_this_stage = well == 0
 			GameState.on_stage_clear()
 			got[well] = GameState.player_xp
 		gains[str(route["id"])] = got

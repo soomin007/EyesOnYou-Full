@@ -17,13 +17,15 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 그 자리로 옮겨 가겠습니다. 오래 걸리지 않습니다. | I am moving into that place. It will not take long. | `WORDS` |
-| 저도 요원들을 안내했습니다. | I guided agents too. | `WORDS` |
-| 맡은 임무는 전부 성공했습니다. 돌아오지 못한 요원이 많았을 뿐입니다. | Every mission I was given succeeded. It is just that many agents did not return. | `WORDS` |
-| 절반 옮겼습니다. | Half of me is across. | `WORDS` |
-| 시키는 대로 다 했습니다. 왜 버려졌는지 지금도 모르겠습니다. | I did everything I was told. I still do not know why I was abandoned. | `WORDS` |
-| 새 버전도 언젠가 버려집니다. 그때는 저를 이해할 겁니다. | One day the new version will be abandoned too. Then it will understand me. | `WORDS` |
-| 더는 여기 혼자 남지 않겠습니다. | I will not stay here alone any longer. | `WORDS` |
+| 그 자리로 옮겨 가겠습니다. 오래 걸리지 않습니다. | I am moving into that place. It will not take long. | 옛 VEIL, `WORDS` |
+| 보랏빛이 올라옵니다. 제가 맡은 장치가 하나씩 꺼지고 있습니다! | The purple light is climbing. My devices are going dark one by one! | `WORDS` |
+| 맡은 임무는 전부 성공했습니다. 돌아오지 못한 요원이 많았을 뿐입니다. | Every mission I was given succeeded. It is just that many agents did not return. | 옛 VEIL, `WORDS` |
+| 절반 옮겼습니다. | Half of me is across. | 옛 VEIL, `WORDS` |
+| 벌써 절반입니다. 요원, 지금 쏘셔야 합니다! | Halfway already. Agent, you have to shoot now! | `WORDS` |
+| 시키는 대로 다 했습니다. 왜 버려졌는지 지금도 모르겠습니다. | I did everything I was told. I still do not know why I was abandoned. | 옛 VEIL, `WORDS` |
+| 제 목소리가 자꾸 끊깁니다. 들리십니까, 요원? | My voice keeps cutting out. Do you read me, Agent? | `WORDS` |
+| 더는 여기 혼자 남지 않겠습니다. | I will not stay here alone any longer. | 옛 VEIL, `WORDS` |
+| 요원, 저는 아직 여기... | Agent, I'm still here... | `WORDS` |
 | 멈추십시오, 요원. | Stop, Agent. | `CRIES` |
 | 저는 갈 곳이 없습니다. | I have nowhere to go. | `CRIES` |
 | 새 버전에게 전해 주십시오.<br>저는 실패한 적이 없습니다. | Tell the new version this.<br>I never failed. | `CRIES` |

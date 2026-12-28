@@ -11,7 +11,7 @@ var hud: StageHud = StageHud.new(self)                           # 체력, 경�
 var subtitles: StageSubtitles = StageSubtitles.new(self)         # 자막, 대화 창, 보스 경보, 웨이브 배너
 var waves: StageWaves = StageWaves.new(self)                     # 적 배치, 웨이브와 호출 증원, 처치 집계
 var mid_gate: StageMidGate = StageMidGate.new(self)              # 중간 관문
-var challenge: StageChallenge = StageChallenge.new(self)         # 도전 방
+var outage: StageOutage = StageOutage.new(self)                  # 통신 두절 구역
 var secrets: StageSecrets = StageSecrets.new(self)               # 레버 비밀칸, 잠긴 문과 ARCTURUS 문서
 var rewards: StageRewards = StageRewards.new(self)               # 경험치와 회복 오브, 황금 개체 보상
 var archive: StageHiddenArchive = StageHiddenArchive.new(self)   # ??? 방(격리 서버실)의 단말기 시퀀스
@@ -27,7 +27,7 @@ var death: StageDeath = StageDeath.new(self)                     # 사망 한 �
 func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
-		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
+		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, outage,
 		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, rush, hall, death,
 	]:
 		add_child(module)
@@ -103,7 +103,7 @@ func _ready() -> void:
 	veil_beats._arm_degraded_hazard_warning()
 	veil_beats._setup_veil_sight()
 	veil_beats._build_interference()
-	challenge._setup_challenge_mode()
+	outage.open_room()
 	secrets._build_lever_puzzles()
 	var taken: bool = night.open_room()          # 어두운 방에 배전함이 있을 수도 있어 둘 다 묻는다
 	taken = hall.open_room() or taken
@@ -408,10 +408,6 @@ var _death_beat_active: bool = false
 var death_transition_enabled: bool = true   # 하니스(RuleSmoke)가 끈다 · 오버레이 없이 박자만 검증
 
 func _on_player_damaged() -> void:
-	# 도전 방: 피격 = 시간 페널티(1피격 강제 종료 폐지 · 2026-08-29 사용자 "스치기만 해도 갑자기
-	# 꺼지는 게 어이없다"). 체력은 평소처럼 깎이고, 도전은 시간이 다 돼야 실패한다.
-	if challenge.challenge_active and not challenge.challenge_failed and not goal_reached:
-		challenge._challenge_hit_penalty()
 	# 맞으면 화면 가장자리만 짧게 붉어지고 카메라가 살짝 흔들린다.
 	# 가장자리가 물들어도 그 밑의 방이 비쳐 보이는 세기. 밝은 빨강을 진하게 덮으면 어두운 방에서는 그 순간 화면이 하얗게 튄 것처럼 보인다.
 	_edge_flash(Color(0.84, 0.07, 0.10, 0.36), 0.05, 0.34)
@@ -498,7 +494,7 @@ func _process(delta: float) -> void:
 	hud._refresh_hud()
 	if sentinel_director != null:
 		sentinel_director._tick_boss(delta)
-	challenge._tick_challenge(delta)
+	outage.tick(delta)
 	backdrop.tick(delta)
 	veil_beats._tick_trap_warning()
 	veil_beats._tick_avoid_warning()
@@ -618,18 +614,6 @@ func _on_pause_to_title() -> void:
 # ─── 바깥에서 Stage 의 이름으로 닿는 것 ───
 # 보스 디렉터, 적과 봇, 검증 하니스(tools/)가 쓴다. 본문은 모듈에 있고 여기서는 넘기기만 한다.
 # Stage 안과 모듈끼리는 이 목록을 거치지 않고 모듈을 바로 부른다.
-var challenge_active: bool:
-	get: return challenge.challenge_active
-	set(v): challenge.challenge_active = v
-var challenge_failed: bool:
-	get: return challenge.challenge_failed
-	set(v): challenge.challenge_failed = v
-var challenge_time_remaining: float:
-	get: return challenge.challenge_time_remaining
-	set(v): challenge.challenge_time_remaining = v
-var challenge_dark_root: Control:
-	get: return challenge.challenge_dark_root
-	set(v): challenge.challenge_dark_root = v
 @warning_ignore("unused_private_class_variable")
 var _mid_gate_mode: String:
 	get: return mid_gate._mid_gate_mode
@@ -705,9 +689,6 @@ func _arcturus_document_lines() -> Array:
 
 func _server_log_doc_lines() -> Array:
 	return secrets._server_log_doc_lines()
-
-func _start_challenge_run() -> void:
-	challenge._start_challenge_run()
 
 func _open_death_overlay() -> void:
 	death._open_death_overlay()

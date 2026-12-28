@@ -133,6 +133,8 @@ const ORDER: Array = [
 	"scripts/WindGust.gd",
 	"scripts/HealShard.gd",
 	"scripts/ArchiveOverlay.gd",
+	"scripts/EnemyIcon.gd",
+	"scripts/stage/RecordGhost.gd",
 	"scripts/ExpOrb.gd",
 	"scripts/LeverInteractable.gd",
 	"scripts/BulletTrap.gd",

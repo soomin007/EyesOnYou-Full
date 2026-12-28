@@ -1,11 +1,12 @@
 extends RefCounted
 
-# 봉쇄 구역(2막). 시설의 통신 장비가 들어찬 높은 홀이다. 전기가 끊겨 장비와 등이 모두 꺼졌고, 교신도 끊겨 VEIL 의 목소리가 들리지 않는다.
+# 통신 두절 구역(2막). 시설의 통신 장비가 들어찬 높은 홀이다. 두 벌로 굽는다. 하나는 천장의 등 여섯과 장비가 모두 켜진 모습이고,
+# 하나는 전기가 끊겨 모두 꺼진 모습이다. 게임이 구역마다 둘 사이를 오간다(scripts/stage/StageOutage.gd).
 # 왼쪽에는 문이 반쯤 벌어진 채 층 사이에 멈춘 화물 승강기가 있고, 옆의 벽에는 수화기가 줄 끝에 늘어진 전화가 걸려 있다.
-# 가운데에는 회선을 보여 주던 상황판이 꺼져 있고 그 앞에 고치다 만 작업대가 그대로 서 있다. 오른쪽 끝의 장비 몇 대에만 작은 불이 들어와 있다. 그 너머는 전기가 살아 있는 구역이다.
+# 가운데에는 회선을 보여 주는 상황판이 있고 그 앞에 고치다 만 작업대가 그대로 서 있다.
 #
-# 이 방에는 켜진 등이 없다. 빛은 모두 방 밖에서 온다. 첫 화면에서는 승강기 카의 비상등이 문틈으로 새어 바닥에 눕고, 가운데로 가면 높은 창으로 마당 건너 건물의 불빛이 들고,
-# 마지막에는 나가는 문 뒤의 계단참이 밝다. 어둠이 한 겹 더 덮이는 방이라 벽을 장비보다 밝게 두었다. 그래서 장비와 적이 검은 덩어리로 먼저 읽힌다.
+# 꺼졌을 때의 빛은 모두 방 밖에서 온다. 승강기 카의 비상등이 문틈으로 새어 바닥에 눕고, 높은 창으로 마당의 빛이 들고, 나가는 문 뒤의
+# 계단참이 밝다. 그 위에 어둠이 한 겹 더 덮이므로(assets/shaders/blackout.gdshader) 벽을 장비보다 밝게 두었다.
 #     python tools/bake/bake.py shoot blackout_0 --res 0.5 --spp 0.2
 #     python tools/bake/bake.py view blackout_0 <그림.jpg> --cam "640,440;1130,440;1630,440;2120,440"
 
@@ -22,27 +23,41 @@ const EDGE: float = 9.0             # 바닥 앞 끝이 게임 면보다 나온 
 const SIDE: float = -8.0            # 왼쪽 벽의 안쪽 면. 요원이 들어온 문이 있다
 const BACK: float = -190.0          # 뒷벽의 앞면
 const CEIL: float = 36.0            # 천장의 아랫면
-const TRAY: float = 208.0           # 천장 밑 케이블 선반의 밑면
+const TRAY: float = 100.0           # 천장 밑 케이블 선반의 밑면. 등보다 위에 있어야 등 밑의 벽에 그늘이 지지 않는다
 const WEST := Rect2(1004.0, 300.0, 372.0, 140.0)       # 마당을 내다보는 높은 창 둘
 const EAST := Rect2(1884.0, 300.0, 442.0, 140.0)
 const BOARD := Rect2(1446.0, 236.0, 352.0, 204.0)      # 꺼진 상황판
 const LIFT: float = 402.0           # 승강기 문의 가운데
 const WING: float = -1500.0         # 마당 건너 건물의 앞면
+const PALE := Color(0.88, 1.0, 0.92)        # 막 2의 형광등
+const CYAN := Color(0.30, 0.86, 1.0)        # VEIL 이 켠 상황판
+const POWER: float = 210.0          # 천장의 등 하나의 세기
+const LINES: Array = [              # 상황판에 그려진 회선
+	[Vector2(0.03, 0.10), Vector2(0.38, 0.10), Vector2(0.38, 0.30), Vector2(0.97, 0.30)],
+	[Vector2(0.52, 0.08), Vector2(0.90, 0.08)],
+	[Vector2(0.06, 0.24), Vector2(0.22, 0.24), Vector2(0.22, 0.48), Vector2(0.70, 0.48)],
+	[Vector2(0.30, 0.62), Vector2(0.86, 0.62), Vector2(0.86, 0.46)],
+	[Vector2(0.44, 0.62), Vector2(0.44, 0.88), Vector2(0.95, 0.88)],
+	[Vector2(0.62, 0.76), Vector2(0.62, 0.88)]]
 
 # 빛 묶음(비트)
-enum G { CAR = 1, WIN = 2, FILL = 8, DOOR = 16, LOW = 32, OUT = 64, LIVE = 128 }
+enum G { CAR = 1, WIN = 2, FILL = 8, DOOR = 16, LOW = 32, OUT = 64, LIVE = 128, L0 = 256, L1 = 512, L2 = 1024, L3 = 2048, L4 = 4096, L5 = 8192 }
+const BULBS: int = G.L0 | G.L1 | G.L2 | G.L3 | G.L4 | G.L5      # 게임이 켜고 끄는 천장의 등 여섯(LAMPS)
 
 var k: RefCounted = null
 var p: RefCounted = null
 var w: RefCounted = null
 var map: Dictionary = MapData.room("route_blackout", 0)
+var LAMPS: Array = map["outage"]["lamps"]
+var LAMP_Y: float = map["outage"]["y"]
 var D: Array[Vector3] = []          # 발판들(왼쪽 끝, 오른쪽 끝, 밟는 윗면)
 var placed: Array[String] = []
 var floor_: int = -1
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "lights": 0xFFFF ^ G.LOW ^ G.OUT, "fog_lights": 0,
+		"view": Kit.view_of(map), "lights": 0xFFFF & ~(G.LOW | G.OUT | BULBS), "fog_lights": 0,
+		"again": {"x": [LEFT, RIGHT], "lights": BULBS, "scale": 0.8, "zones": ["near"]},
 		"fog": 0.00046, "fog_g": 0.42, "amb": Vector4(0.0036, 0.0043, 0.0040, 0.026),
 		"fog_tint": Vector4(0.88, 1.0, 0.94, 0.0), "fog_room": Vector4(240.0, 900.0, 0.22, 0.7),
 	}
@@ -51,11 +66,14 @@ func zones() -> Dictionary:
 	return {
 		"mid": {"scale": 1.2, "spp": 72, "far": 9000.0, "together": 0.006, "lights": G.OUT | G.CAR},
 		"near": {"scale": 1.7, "spp": 72},
+		"lit": {"scale": 1.7, "spp": 72, "lights": 0xFFFF & ~(G.LOW | G.OUT), "lit": true},      # 켜진 등의 유리와 상황판의 불빛. 등이 켜진 모습에만 있다
 		"low": {"scale": 1.0, "spp": 64, "lights": G.LOW, "fog_lights": 0},
 	}
 
 func beams() -> Array:
-	return [
+	return LAMPS.map(func(x: float) -> Dictionary:
+		var at := Vector3(x, LAMP_Y + 6.0, -50.0)
+		return {"name": "bulb%d" % int(x), "from": at, "to": at + Vector3(0.0, 330.0, 0.0), "wide": 44.0, "fog_lights": G.L0 << LAMPS.find(x), "order": [[0.0, 1.0]], "lit": true}) + [
 		# 높은 창으로 비스듬히 드는 빛
 		{"name": "west", "from": Vector3(WEST.get_center().x + 8.0, 310.0, BACK), "to": Vector3(WEST.get_center().x - 26.0, 600.0, -40.0), "wide": 32.0, "fog_lights": G.WIN, "fog": 0.0012, "behind": -6000.0, "stop": BACK, "soft": [40.0, 60.0, 80.0], "order": [[-150.0, 0.5], [-92.0, 0.5]]},
 		{"name": "east", "from": Vector3(EAST.get_center().x + 8.0, 310.0, BACK), "to": Vector3(EAST.get_center().x - 26.0, 600.0, -40.0), "wide": 36.0, "fog_lights": G.WIN, "fog": 0.0012, "behind": -6000.0, "stop": BACK, "soft": [40.0, 60.0, 80.0], "order": [[-150.0, 0.5], [-92.0, 0.5]]},
@@ -66,7 +84,8 @@ func beams() -> Array:
 	]
 
 func rig() -> Dictionary:
-	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE], "moves": []}
+	return {"devices": placed, "hosts": [], "ground": GROUND, "slab": [GROUND, GROUND + 10.0, EDGE], "moves": [],
+		"bulbs": {"x": LAMPS, "from": -9000.0, "ramp": 1.0, "reach": 230.0, "rest": 1.0}}
 
 func spots() -> Dictionary:
 	return {}
@@ -129,17 +148,54 @@ func _wall() -> void:
 	w.blind(1239.0, 1374.0, WEST.position.y, 392.0, BACK - 12.0)
 	w.blind(2013.0, 2097.0, EAST.position.y, 426.0, BACK - 12.0)
 	k.uncard()
-	w.dead_board(BOARD, BACK, 4, 3, [[0, 2]], [
-		[Vector2(0.03, 0.10), Vector2(0.38, 0.10), Vector2(0.38, 0.30), Vector2(0.97, 0.30)],
-		[Vector2(0.52, 0.08), Vector2(0.90, 0.08)],
-		[Vector2(0.06, 0.24), Vector2(0.22, 0.24), Vector2(0.22, 0.48), Vector2(0.70, 0.48)],
-		[Vector2(0.30, 0.62), Vector2(0.86, 0.62), Vector2(0.86, 0.46)],
-		[Vector2(0.44, 0.62), Vector2(0.44, 0.88), Vector2(0.95, 0.88)],
-		[Vector2(0.62, 0.76), Vector2(0.62, 0.88)]])
+	w.dead_board(BOARD, BACK, 4, 3, [[0, 2]], LINES)
 	# 천장 밑을 지나는 케이블 선반
 	w.ladder_tray(514.0, 2576.0, TRAY, -92.0, -112.0, [[2576.0, 540.0, -96.3, 1.8], [2576.0, 1212.0, -100.5, 2.4], [2576.0, 1740.0, -104.9, 2.0], [2576.0, 700.0, -108.2, 1.4]], [600.0, 1010.0, 1420.0, 1830.0, 2240.0], CEIL)
-	for e in [[806.0, 46.0, 158.0, -60.0, 0.0], [1604.0, 46.0, 158.0, -60.0, 20.0], [2118.0, 46.0, 158.0, -60.0, 0.0]]:
-		w.dead_lamp(float(e[0]), float(e[1]), float(e[2]), float(e[3]), CEIL, float(e[4]))
+	for i in LAMPS.size():
+		_lamp(LAMPS[i], G.L0 << i)
+	_alive()
+
+# 천장에 매단 형광등. 꺼진 모습은 평소의 그림에 있고, 켜진 유리와 거기서 나오는 빛은 켜진 그림에만 있다.
+func _lamp(x: float, group: int) -> void:
+	const HALF: float = 58.0
+	var y: float = LAMP_Y
+	w.dead_lamp(x, HALF, y, -60.0, CEIL)
+	k.zone = "lit"
+	k.card(-54.0)
+	k.kind = Kit.LENS
+	k.bar(Kit.S.CYL, Vector3(x - HALF + 4.0, y + 3.8, -60.0), Vector3(x + HALF - 4.0, y + 3.8, -60.0), 1.9, 1.9, Kit.M.LAMP, {"tint": PALE, "b": Vector4(5.0, 0.0, 0.0, 0.0), "takes": false})
+	k.kind = Kit.SOLID
+	k.uncard()
+	k.zone = "near"
+	k.rect_light(Vector3(x, y + 6.0, -58.0), Vector3(HALF, 0.0, 0.0), Vector3(0.0, 0.0, 3.0), Vector3(0.0, 1.0, 0.06).normalized(), PALE, POWER, 74.0, 89.0, group)
+
+# 전기가 들어온 장비. 상황판의 회선이 하늘색으로 켜지고 랙마다 작은 불이 들어온다.
+func _alive() -> void:
+	k.zone = "lit"
+	k.card(BACK + 12.0)
+	k.kind = Kit.LENS
+	for e in LINES:
+		var pts: Array = (e as Array).map(func(q: Vector2) -> Vector2: return BOARD.position + Vector2(12.0, 12.0) + q * (BOARD.size - Vector2(24.0, 24.0)))
+		for i in pts.size() - 1:
+			var a: Vector2 = pts[i]
+			var b: Vector2 = pts[i + 1]
+			k.block(Vector3(minf(a.x, b.x) - 1.0, minf(a.y, b.y) - 1.0, BACK + 9.0), Vector3(maxf(a.x, b.x) + 1.0, maxf(a.y, b.y) + 1.0, BACK + 10.4), Kit.M.GLOW, {"tint": CYAN, "b": Vector4(2.2, 0.0, 0.0, 0.0), "takes": false})
+		for q in [pts[0], pts[-1]]:
+			k.put(Kit.S.BOX, Vector3((q as Vector2).x, (q as Vector2).y, BACK + 10.4), Vector3(3.2, 3.2, 0.5), Kit.M.GLOW, {"tint": CYAN, "b": Vector4(3.6, 0.0, 0.0, 0.0), "takes": false})
+	k.uncard()
+	k.card(-9.0)
+	var d := RandomNumberGenerator.new()
+	d.seed = 28
+	for e in [[621.0, 739.0, 566.0], [1141.0, 1221.0, 566.0], [2191.0, 2329.0, 566.0], [2472.0, 2572.0, 566.0]]:      # 랙의 양 끝과 불이 켜지는 높이
+		var x: float = float(e[0]) + 5.0
+		while x < float(e[1]) - 4.0:
+			for n in 1 + d.randi() % 3:
+				k.put(Kit.S.BOX, Vector3(x + 2.8 * float(n), float(e[2]) + 7.0 * float(d.randi() % 3), -9.4), Vector3(0.8, 0.8, 0.4), Kit.M.GLOW, {"tint": CYAN if d.randf() < 0.55 else PALE, "b": Vector4(d.randf_range(1.6, 3.2), 0.0, 0.0, 0.0), "takes": false})
+			x += 20.0
+	k.kind = Kit.SOLID
+	k.uncard()
+	k.zone = "near"
+	k.rect_light(Vector3(BOARD.get_center().x, BOARD.get_center().y, BACK + 14.0), Vector3(BOARD.size.x * 0.44, 0.0, 0.0), Vector3(0.0, BOARD.size.y * 0.40, 0.0), Vector3(0.0, 0.18, 0.98).normalized(), CYAN, 7.0, 60.0, 88.0, G.L3)
 
 # ── 발판 ───────────────────────────────────────────────────
 

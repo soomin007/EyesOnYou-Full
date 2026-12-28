@@ -194,6 +194,15 @@ func begin_degradation() -> void:
 func _is_degraded() -> bool:
 	return _degrade_t >= 0.0
 
+# VEIL 이 요원에게서 끊겼다가 돌아온다(StageOutage). 끊기면 몸에 그어 둔 윤곽까지 거두고, 돌아오면 처음 본 것처럼 하나씩 다시 짚는다.
+func link(on: bool) -> void:
+	visible = on
+	set_process(on)
+	_met.clear()
+	if not on:
+		for e in get_tree().get_nodes_in_group("enemy"):
+			_lose((e as Node).get_node_or_null("Visual") as ActorRig)
+
 func _process(delta: float) -> void:
 	_t += delta
 	_look(delta)

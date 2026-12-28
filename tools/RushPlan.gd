@@ -19,7 +19,7 @@ const SHAPES: Array = [
 	[[4, 2, "tough"], [5, 1, ""], [3, 3, "shield"], [4, 2, ""], [3, 2, "grenadier"]],
 ]
 # 이미 떼가 나오거나(지하철), 달아나거나 보는 방이거나, 위로 오르는 방이다.
-const SKIP: Array[String] = ["route_subway:1", "route_dock:0", "route_collapse:0", "route_hidden:0", "route_core_recovery:0", "route_lab:0"]
+const SKIP: Array[String] = ["route_subway:1", "route_dock:0", "route_collapse:0", "route_hidden:0", "route_core_recovery:0", "route_lab:0", "route_blackout:0"]      # 통신 두절 구역은 무리를 방 자료에 손으로 적었다
 # 문이 잠긴 방은 물결마다 한두 번 더 온다 [물결, 몇 초 뒤, 왼쪽, 오른쪽]
 const SIEGE: Dictionary = {
 	"route_datacenter:0": [[0, 7.0, 2, 2], [1, 5.0, 3, 2], [2, 6.0, 3, 3], [2, 15.0, 2, 3]],

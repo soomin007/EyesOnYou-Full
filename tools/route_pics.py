@@ -29,7 +29,7 @@ SHARDS = 3
 # 길마다 화면 가운데에 둘 자리와 담을 폭(방의 좌표). 그 방에만 있는 것이 한눈에 보이는 데를 고른다.
 FRAMES = {
     "route_back_alley": (1501, 389, 640),
-    "route_blackout": (330, 373, 560),
+    "route_blackout": (1520, 372, 640),      # 등이 세 개만 켜진 모습. 켜진 데와 꺼진 데가 한 장에 담긴다(SHOT_RUN)
     "route_car_cover": (2098, 350, 640),
     "route_checkpoint": (1305, 360, 620),
     "route_collapse": (8503, 358, 620),
@@ -81,6 +81,7 @@ def _grade(im: Image.Image) -> Image.Image:
 def shoot(names: list[str]) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     os.environ["UI_CLEAN"] = "1"      # 화면 위의 DEBUG 표시를 뺀다
+    os.environ["SHOT_RUN"] = "3"      # 통신 두절 구역의 등은 셋만 켠다
     only = []
     for n in names:
         x, y, w = FRAMES[n]

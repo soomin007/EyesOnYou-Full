@@ -20,7 +20,7 @@ extends Node
 #                                       y 뒤에 ^ 를 붙이면 떨어뜨리지 않고 그 높이에 띄워 둔다. 발판을 뚫고 올라가는 순간을 볼 때 쓴다
 #                                       자리 뒤에 ~20 을 붙이면 걸어 다니는 적 하나를 요원의 20px 오른쪽에 함께 세운다. 두 몸이 엇갈리는 모습을 볼 때 쓴다
 #   SHOT_ACT=4                    그 막의 스테이지 번호로 부팅한다(라이벌 색조 확인용 · 1부터)
-#   SHOT_RUN=lit 또는 dark        도전 방의 시작 판을 밟은 뒤를 찍는다. lit 은 막과 문만 걷고 어둠은 덮지 않는다. dark 는 어둠까지 덮고 요원을 찍을 자리에 세운다
+#   SHOT_RUN=0~6                통신 두절 구역에서 불이 나간 뒤를 찍는다. 숫자는 왼쪽부터 다시 켜진 등의 수다. 적지 않으면 환한 모습이다
 #   SHOT_CUT=1                    방의 배전함을 모두 끊고 VEIL 이 장치를 이어받은 다음에 찍는다
 #   SHOT_SEAMS=1                  구운 방에서 가까운 것만 남기고 그 뒤에 자홍색 판을 깐다. 벽과 벽 사이가 벌어지면 자홍색 줄이 비친다(bake.py seams)
 
@@ -152,10 +152,12 @@ func _shoot(j: Dictionary) -> void:
 	if str(j["at"]).begins_with("!"):
 		await _shoot_stands(stage, "%s_s%d" % [rid, seg], str(j["at"]).substr(1))
 		return
-	var trial: StageChallenge = stage.get("challenge") as StageChallenge      # 훈련장에는 없다
-	var run: String = OS.get_environment("SHOT_RUN") if trial != null and trial.challenge_gate_visual != null else ""
-	if run != "":
-		await _begin_challenge(trial, run)
+	var trial: StageOutage = stage.get("outage") as StageOutage      # 훈련장에는 없다
+	var run: String = OS.get_environment("SHOT_RUN")                 # 통신 두절 구역에서 불이 나간 모습을 찍는다. 숫자는 켜진 등의 수다
+	if trial != null and GameState.current_route_id == StageOutage.ROOM and run != "":
+		await _black_out(trial, int(run))
+	else:
+		run = ""
 	if OS.get_environment("SHOT_NIGHT") == "1" and stage.get("dark") != null:      # 불이 꺼지고 VEIL 이 다 훑은 뒤의 모습
 		(stage.get("dark") as StageDark).cut()
 		for i in 260:
@@ -169,10 +171,12 @@ func _shoot(j: Dictionary) -> void:
 		for n in [night.marks, night.torch, night.aim, night._lines] + night.lamps + night._torches.values():
 			if is_instance_valid(n):
 				(n as CanvasItem).visible = false
+	if OS.get_environment("UI_CLEAN") == "1":   # 소개용 사진과 지도의 그림. 디버그 표시를 감춘다
+		(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	if not _hud:
 		for c in stage.get_children():
 			if c is CanvasLayer:
-				(c as CanvasLayer).visible = run == "dark" and [17, 18].has((c as CanvasLayer).layer)      # 어둠과 구덩이의 등은 남긴다
+				(c as CanvasLayer).visible = c.name == "OutageDark"      # 통신 두절 구역의 어둠은 남긴다
 	if not _actors:
 		for g in ["enemy", "player"]:
 			for n in get_tree().get_nodes_in_group(g):
@@ -204,11 +208,11 @@ func _shoot(j: Dictionary) -> void:
 		cam.reset_physics_interpolation()
 		for i in 3:
 			await get_tree().process_frame
-		if run == "dark":
+		if run != "":
 			(stage.get("player") as Node2D).global_position = Vector2(at.x, float(stage.get("GROUND_Y")))
 			(stage.get("player") as Node2D).reset_physics_interpolation()
 			await get_tree().process_frame
-			trial._aim_blackout()
+			trial._aim()
 		await RenderingServer.frame_post_draw
 		var img: Image = get_viewport().get_texture().get_image()
 		var path: String = "%s/%s_s%d_%d.png" % [_out, rid, seg, k]
@@ -282,16 +286,13 @@ func _clean(stage: Node) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-# 도전 방의 시작 판을 밟은 셈 친다. 막과 문이 걷히고 어둠이 다 덮일 때까지 기다린다.
-func _begin_challenge(run: StageChallenge, how: String) -> void:
-	if how == "lit":
-		run.challenge_curtain.visible = false
-		run.challenge_gate_visual.visible = false
-		return
+# 불을 끄고 왼쪽 등부터 lamps 개를 다시 켠다.
+func _black_out(run: StageOutage, lamps: int) -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		e.set("harmless", true)
-	run._start_challenge_run()
-	for i in 90:
+	run.cut()
+	run.relight(range(lamps), false)
+	for i in 150:
 		await get_tree().physics_frame
 
 # 구운 방의 자리표에서 먼 홀과 더하는 빛을 빼고, 그 뒤에 자홍색 판을 깐다.

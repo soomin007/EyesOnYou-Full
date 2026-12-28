@@ -471,7 +471,7 @@ static func needs(room: Dictionary) -> Array[String]:
 		plant = plant or not bool((e as Dictionary).get("floor", false))
 	if plant:
 		out.append("plant")
-	if room.has("easter_egg") or bool(room.get("challenge", false)) or (str(room.get("goal_type", "")) == "SEQUENCE" and not room.has("hall")):
+	if room.has("easter_egg") or (str(room.get("goal_type", "")) == "SEQUENCE" and not room.has("hall")):
 		out.append("sealed")
 	if int(MapData.enemy_counts(room).get("jammer", 0)) > 0 or (room.get("night", {}) as Dictionary).has("jammer"):
 		out.append("jam")

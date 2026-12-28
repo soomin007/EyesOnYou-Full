@@ -1822,59 +1822,6 @@ func terminal_lit(x: float, foot: float, key: int) -> void:
 		y += 7.0
 	k.put(D.RBOX, Vector3(x - 23.4, foot - 113.2, z + 0.4), Vector3(2.6, 2.6, 0.4), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(2.2, 0.0, 0.0, 0.0), "r": 0.4})
 
-# ── 봉쇄 구역 ─────────────────────────────────────────────
-# 철문에 덧댄 붉은 빗금 띠. x, y 는 띠의 가운데다. 붉은 빗금은 막혔다는 뜻이고 여는 법이 없다.
-func quar_band(x: float, y: float) -> void:
-	_paint(Vector3(x - 25.0, y - 11.0, -6.0), Vector3(x + 25.0, y + 11.0, 4.4), Color(0.43, 0.036, 0.022), 0.34, 0.9, Vector4(0.6, 0.0, 0.18, 0.0), {"seed": 1200, "takes": true})
-	k.mark(Kit.K.HAZARD, Vector3(x, y, 4.4), Vector2(28.0, 13.0), Kit.F.WALL, INK, 1.0, Vector4(18.0, 1.0, 0.0, 0.0))
-	_bolts(x - 21.0, x + 21.0, y - 7.4, y + 7.4, 4.8, 2, 2, 1.5, Parts.STEEL_L * 0.8)
-
-# 문 밑의 고무와 바닥에 박은 문턱
-func quar_foot(x: float, y: float) -> void:
-	k.block(Vector3(x - 24.6, y - 9.0, -14.0), Vector3(x + 24.6, y - 2.6, 3.0), Kit.M.RUBBER, {"tint": Color(0.026, 0.026, 0.028), "r": 2.0})
-	_paint(Vector3(x - 32.0, y - 3.4, -18.0), Vector3(x + 32.0, y + 0.4, 6.0), Parts.STEEL * 0.66, 0.36, 0.9, Vector4(0.7, 0.0, 0.0, 0.6), {"seed": 1203, "takes": true})
-	for dx in [-28.6, 28.6]:
-		k.put(Kit.S.CYL, Vector3(x + float(dx), y - 3.8, -5.0), Vector3(1.6, 0.7, 1.6), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.8, "wear": 0.5, "r": 0.3})
-
-# 벽에 볼트로 박은 붉은 경고판. 글자는 게임이 얹으므로 가운데는 비워 둔다.
-func quar_board(x: float, y: float, w: float, h: float) -> void:
-	var red := Color(0.205, 0.0155, 0.0125)
-	_paint(Vector3(x - w * 0.5, y - h * 0.5, -4.0), Vector3(x + w * 0.5, y + h * 0.5, 1.2), red, 0.24, 2.0, Vector4(0.4, 0.0, 0.10, 0.0), {"seed": 1206, "takes": true})
-	for e in [[-0.5, -0.5, 0.5, -0.5], [-0.5, 0.5, 0.5, 0.5], [-0.5, -0.5, -0.5, 0.5], [0.5, -0.5, 0.5, 0.5]]:      # 접어 올린 테두리
-		var a := Vector3(x + float(e[0]) * (w - 2.0), y + float(e[1]) * (h - 2.0), 1.6)
-		var b := Vector3(x + float(e[2]) * (w - 2.0), y + float(e[3]) * (h - 2.0), 1.6)
-		k.block(Vector3(a.x - 1.0, a.y - 1.0, 0.0), Vector3(b.x + 1.0, b.y + 1.0, 2.4), Kit.M.PAINT, {"tint": Color(0.33, 0.044, 0.034), "wear": 0.34, "r": 0.8, "b": Vector4(0.5, 0.0, 0.10, 0.0), "seed": 1207, "takes": true})
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			var at := Vector3(x + (w * 0.5 - 6.0) * float(sx), y + (h * 0.5 - 6.0) * float(sy), 1.6)
-			_peg(at, 2.0, 0.8, Kit.M.STEEL, {"tint": Parts.BARE * 0.9})
-			k.mark(Kit.K.RUN, at + Vector3(0.0, 7.0, 0.0), Vector2(2.6, 7.0), Kit.F.WALL, Color(0.105, 0.045, 0.022), 0.8, Vector4(3.0, 0.0, 0.0, 0.0))
-
-# 봉쇄 구역을 통째로 가리는 콘크리트 벽. 거푸집 판(320 x 170) 두 장이 한 조각이다.
-func quar_wall(x0: float, x1: float, y0: float, y1: float) -> void:
-	k.block(Vector3(x0, y0, -40.0), Vector3(x1, y1, 0.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.17, "b": Vector4(320.0, 170.0, 0.6, 0.5), "takes": true, "seed": 1210})
-
-# 벽이 바닥과 만나는 턱. 그 밑은 어둠이다.
-func quar_base(x0: float, x1: float, y: float) -> void:
-	k.block(Vector3(x0, y, -40.0), Vector3(x1, y + 90.0, 3.0), Kit.M.CONCRETE, {"tint": Parts.CONC * 0.13, "b": Vector4(0.0, 0.0, 0.0, 0.7), "r": 1.6, "takes": true, "seed": 1212})
-	_black(Vector3(x0, y - 0.3, -40.0), Vector3(x1, y + 1.0, 1.6))      # 윗면은 밟는 자리로 보이지 않게 검다
-
-# 가시 구덩이 끝에 선 붉은 등. 쇠망 속의 유리가 늘 켜져 있다. 원점은 바닥이다.
-func pit_lamp(x: float, y: float) -> void:
-	var iron: Color = Parts.STEEL * 0.9
-	_paint(Vector3(x - 6.0, y - 2.4, -6.0), Vector3(x + 6.0, y + 0.3, 5.0), iron * 0.8, 0.36, 0.6, Vector4(0.6, 0.0, 0.0, 0.4), {"seed": 1220})
-	_rod(Vector3(x, y - 2.0, 0.0), Vector3(x, y - 31.0, 0.0), 1.6, iron, Kit.M.PAINT, {"wear": 0.32})
-	k.put(D.RCYL, Vector3(x, y - 31.6, 0.0), Vector3(5.0, 1.8, 5.0), Kit.M.PAINT, {"tint": iron, "wear": 0.32, "r": 0.8, "b": Vector4(0.5, 0.0, 0.0, 0.0)})
-	k.put(D.RCYL, Vector3(x, y - 38.2, 0.0), Vector3(3.9, 5.6, 3.9), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(0.80, 0.0, 0.0, 0.0), "r": 3.4})
-	k.put(D.RCYL, Vector3(x - 0.7, y - 38.8, 3.8), Vector3(1.3, 2.8, 0.5), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.9, 0.0, 0.0, 0.0), "r": 0.5})
-	for a in [0.0, 60.0, 120.0]:      # 유리를 감싼 철사
-		var d := Vector3(cos(deg_to_rad(float(a))), 0.0, sin(deg_to_rad(float(a)))) * 5.0
-		_rod(Vector3(x, y - 33.0, 0.0) + d, Vector3(x, y - 42.4, 0.0) + d, 0.5, iron * 0.6, Kit.M.PAINT)
-		_rod(Vector3(x, y - 33.0, 0.0) - d, Vector3(x, y - 42.4, 0.0) - d, 0.5, iron * 0.6, Kit.M.PAINT)
-	for dy in [-37.6, -42.4]:
-		k.put(D.TORUS, Vector3(x, y + float(dy), 0.0), Vector3(5.5, 5.5, 0.6), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": iron * 0.6, "a": Vector4(0.55, 0.0, 0.0, 0.0), "wear": 0.2})
-	k.put(D.RCYL, Vector3(x, y - 45.0, 0.0), Vector3(3.6, 1.4, 3.6), Kit.M.PAINT, {"tint": iron, "wear": 0.32, "r": 0.9})
-
 # ── 낙석 자리 ──────────────────────────────────────────────
 # 돌이 떨어지는 구간(debris_zones)의 위와 아래다. 위에는 앞이 떨어져 나간 층 바닥이 있고, 뜯긴 끝에서 나온 철근이 부스러기를 물고 있다.
 # 두 구간 사이의 층 바닥은 성하게 남아 있어 그 밑이 쉬는 자리라는 것이 보인다. 돌은 카메라 위에서 나와 이 끝의 앞을 지나 떨어진다.
@@ -2278,12 +2225,6 @@ static func sheet() -> Array:
 	out.append({"name": "terminal", "make": "terminal", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-109.0, -215.0, 238.0, 219.0), "dots": 1.5, "page": "sealed", "floor": true})
 	for i in 2:
 		out.append({"name": "terminal_lit%d" % (i + 1), "make": "terminal_lit", "args": [0.0, FLOOR_Y, [1500, 2700][i]], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-34.0, -193.0, 68.0, 88.0), "dots": 1.5, "page": "sealed", "peak": 2.6})
-	out.append({"name": "quar_band", "make": "quar_band", "args": [0.0, 500.0], "at": Vector2(0.0, 500.0), "box": Rect2(-25.0, -12.0, 50.0, 24.0), "dots": 2.0, "page": "sealed"})
-	out.append({"name": "quar_foot", "make": "quar_foot", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-33.0, -12.0, 66.0, 15.0), "dots": 2.0, "page": "sealed"})
-	out.append({"name": "quar_board", "make": "quar_board", "args": [0.0, 400.0, 104.0, 48.0], "at": Vector2(0.0, 400.0), "box": Rect2(-53.0, -26.0, 106.0, 52.0), "dots": 2.0, "page": "sealed"})
-	out.append({"name": "quar_wall", "make": "quar_wall", "args": [-400.0, 1100.0, 200.0, 900.0], "at": Vector2(0.0, 510.0), "box": Rect2(0.0, 0.0, 640.0, 170.0), "dots": 1.0, "page": "sealed"})
-	out.append({"name": "quar_base", "make": "quar_base", "args": [-400.0, 800.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(0.0, -8.0, 320.0, 68.0), "dots": 1.0, "page": "sealed"})
-	out.append({"name": "pit_lamp", "make": "pit_lamp", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-8.0, -49.0, 16.0, 51.0), "dots": 3.0, "page": "sealed", "peak": 2.4})
 	# 위험 장치
 	out.append({"name": "outlet", "make": "outlet", "args": [0.0, FLOOR_Y], "at": Vector2(0.0, FLOOR_Y), "box": Rect2(-34.0, -96.0, 68.0, 100.0), "dots": 2.0, "page": "hazard", "floor": true})
 	out.append({"name": "outlet_flap", "make": "outlet_flap", "args": [0.0, 535.0], "at": Vector2(0.0, 535.0), "box": Rect2(-5.0, -6.0, 16.0, 48.0), "dots": 2.0, "page": "hazard"})

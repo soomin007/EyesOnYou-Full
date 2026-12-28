@@ -8,7 +8,7 @@ class_name RoomMark
 const UNSEEN: Array[String] = [
 	"enemies", "waves", "waves_hunt", "ambushes", "rush", "crowd_max", "elite_chance", "boss", "is_boss_room", "nest_snipers", "no_spike_fallback",
 	"boxes", "held", "hall", "sounds", "belts", "deceits", "deceits_alt", "deceit_spikes", "deceit_spikes_alt", "feigns", "feigns_alt", "interference", "chase_hazard", "defense_core", "destructible_covers",
-	"rewards", "arena_clear_xp", "challenge", "challenge_time", "challenge_xp_clear", "route_lines", "arrival_beat", "player_start", "wind", "traps", "tripwires", "lights",
+	"rewards", "arena_clear_xp", "route_lines", "arrival_beat", "player_start", "wind", "traps", "tripwires", "lights",
 	"acts", "devices", "guards", "jammer", "crew", "tough", "hunt", "call", "own_hint", "hint", "phase", "interval", "speed", "period", "rest", "telegraph", "cycle", "closed", "open", "rise", "fall", "hold_high", "hold_low", "dmg", "hp", "triggers",
 ]
 

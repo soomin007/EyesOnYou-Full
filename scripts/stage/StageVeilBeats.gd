@@ -5,7 +5,6 @@ extends StageModule
 # 셋업은 Stage._ready 와 _build_world 가, 두 경고(_tick_trap_warning, _tick_avoid_warning)는 Stage._process 가 부른다.
 
 # 전파 간섭 펄스(중계소 시그니처) · MapData "interference" 키가 있으면 생성.
-# blackout은 VeilSight 자체가 없어(_setup_veil_sight early-return) 자동 무효.
 func _build_interference() -> void:
 	var cfg: Dictionary = host._map_data.get("interference", {})
 	if cfg.is_empty() or _veil_sight == null or not is_instance_valid(_veil_sight):
@@ -215,9 +214,6 @@ func _arm_degraded_hazard_warning() -> void:
 # ─── VEIL 시야 마킹 셋업 (시야=신뢰 파일럿) ───────────────────────
 # VEIL이 원거리/공중 위협을 HUD로 짚어준다. ACT3에선 그 마킹이 흐려지고 꺼진다 = 역전을 플레이로.
 func _setup_veil_sight() -> void:
-	# 교신 차단 도전(blackout)은 VEIL이 못 도와주는 게 컨셉 → 마커 없음(엔트리 멘트와도 일관).
-	if GameState.current_route_id == "route_blackout":
-		return
 	if host.player == null:
 		return
 	var layer := CanvasLayer.new()

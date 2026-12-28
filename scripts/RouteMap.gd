@@ -35,7 +35,7 @@ func _setup_rival_lure() -> void:
 		var rid: String = str(route.get("id", ""))
 		if rid == "" or rid == recommended_id:
 			continue
-		if bool(route.get("hidden", false)) or bool(route.get("challenge", false)):
+		if bool(route.get("hidden", false)) or bool(route.get("alone", false)):
 			continue
 		var risk: int = int(route.get("risk", 1))
 		if risk > best_risk:

@@ -66,13 +66,6 @@ func _build(route: Dictionary, urged: String, box: Vector2, tight: bool, name_px
 		var by: Control = _badge(urged, tight)
 		by.position = Vector2(10.0, 10.0) if not tight else Vector2(6.0, 6.0)
 		window.add_child(by)
-	if bool(route.get("challenge", false)):
-		var timed: Control = _badge("timed", tight)
-		window.add_child(timed)
-		timed.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-		timed.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-		timed.offset_right = -10.0 if not tight else -6.0
-		timed.offset_top = 10.0 if not tight else 6.0
 	_cap = Panel.new()
 	_cap.position.y = box.y - cap
 	_cap.size = Vector2(box.x, cap)

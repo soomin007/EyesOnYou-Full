@@ -137,30 +137,15 @@
 | 저 방패는 폭발도 막습니다. 뒤로 돌아가세요. | That shield stops explosions, too. Get around behind it. | `blocks_hit` |
 | 무효 | Immune | `_show_explosion_immune_flash` |
 
-## `stage/StageChallenge.gd`
-
-도전 방(교신 차단): 입구의 문과 발판, 암전과 비상등, 제한 시간, 실패.
-
-| 한국어 | English | 자리 |
-|---|---|---|
-| 시간 다 됐습니다. 불 켜겠습니다. 그대로 나오세요. | Time's up. I'm turning the lights on. Just keep walking. | `_challenge_fail` |
-| 통신 불가 구역 | NO SIGNAL | `_build_challenge_gate` |
-| 출입 금지 | KEEP OUT | `_build_challenge_gate` |
-| 저 안에서는 통신이 끊깁니다. 발판을 밟으면 시간을 재기 시작합니다.<br>맞으면 남은 시간이 줄어듭니다. | We'll lose contact in there. The clock starts when you step on the plate.<br>Getting hit takes time off it. | `_build_challenge_gate` |
-| %d초 안에 출구로 나가기 / 맞으면 -%d초 | Reach the exit in %d seconds / Each hit costs %d seconds | `_show_challenge_briefing_banner` |
-| 시간 초과 | Time's up | `_tick_challenge` |
-
 ## `stage/StageClear.gd`
 
 골과 클리어: 출구, 전멸형 맵의 클리어 판정, 방 체인의 다음 방, 클리어 연출과 정산 배너, 회수 문서와 에필로그, 다음 장면.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 들리십니까? 다행입니다. 혼자 해내셨네요. | Do you read me? Good. You made it on your own. | `_on_goal_reached` |
 | 출구에 닿았습니다. F1 패널에서 계속할 수 있습니다. | You reached the exit. Use the F1 panel to keep going. | `_on_goal_reached` |
 | 연습장 | Practice Room | `_on_goal_reached` |
 | 한 발도 안 쏘셨네요. 그런 방법도 있군요. | You didn't fire a single shot. So that's possible, too. | `_begin_clear_sequence` |
-| 도전 완수<br>보상 추가 | Challenge complete<br>Bonus added | `_begin_clear_sequence` |
 | 한 번도 맞지 않음  +150 | No hits taken  +150 | `_begin_clear_sequence` |
 | 경비 모두 처치  +150 | All guards down  +150 | `_begin_clear_sequence` |
 | 한 대도 안 맞으셨습니다. 정말 잘하시네요. | You didn't get hit once. You're really good at this. | `_begin_clear_sequence` |
@@ -185,6 +170,18 @@
 | 차단기는 왼쪽 발판 위에 있습니다. | The breaker's up on the platform to the left. | `_tick_mid_gate` |
 | 문이 잠겼습니다. 근처에 레버가 있을 겁니다. | The door's locked. There should be a lever nearby. | `_tick_mid_gate` |
 | 빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요. | That door only opens while the beam goes by. Stay right behind the beam. | `_tick_mid_gate` |
+
+## `stage/StageOutage.gd`
+
+통신 두절 구역(route_blackout).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 요원? 다행입니다, 이제 들리시죠? 그런데 저는 아직 앞이 안 보입니다. | Agent? Thank goodness, you can hear me now, right? I still can't see anything, though. | `BACK` |
+| 보입니다! 경비가 어디 있는지 이제 짚어 드리겠습니다. | I can see! I'll point out the guards for you now. | `BACK` |
+| 연결이 완전히 돌아왔습니다. 거의 혼자 다 하셨네요. 포탑은 제가 맡겠습니다. | The connection's fully back. You did almost all of it on your own. I'll handle the turret. | `BACK` |
+| 연결이 완전히 돌아왔습니다. 거의 혼자 다 하셨네요. | The connection's fully back. You did almost all of it on your own. | `NO_GUN` |
+| 들리십니까? 다행입니다. 혼자 해내셨네요. | Do you read me? Good. You made it on your own. | `ALONE` |
 
 ## `stage/StageRewards.gd`
 

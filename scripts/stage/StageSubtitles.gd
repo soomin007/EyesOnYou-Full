@@ -22,6 +22,8 @@ var _talk: TalkBox = null
 #  - 그것이 사라지면 말도 걷는다. 막 뜬 말은 읽을 만큼은 보인 뒤에 걷는다.
 # 지금 당장 해야 하는 말(보스전의 콜, 들켰다는 말)만 _show_veil_subtitle 로 바로 한다.
 const PATIENCE: float = 8.0        # 가리키는 것이 없는 말이 차례를 기다리는 한도(초)
+const HURRY: float = 0.75
+const SLACK: float = 1.2           # 먼저 할 말도 앞의 말을 읽을 틈을 기다리므로, 그만큼은 늦어도 버리지 않는다
 const SETTLE: float = 0.7          # 방에 들어서고 이만큼은 둘러볼 틈을 준다. 무엇을 가리키는 말은 그 뒤에 한다
 const EDGE: float = 34.0           # 화면 끝에서 이만큼 안쪽에 들어와야 보이는 것으로 친다
 const KINDS: Dictionary = {        # 말이 가리키는 장치의 이름과 그 장치들이 든 그룹
@@ -35,7 +37,7 @@ var _seek: Dictionary = {}         # 이미 하고 있는 말이 가리킬 것�
 var _clock: float = 0.0
 
 # 자막은 바닥 선 아래 가운데에 둔다. 요원을 보는 눈 가까이라 놓치지 않고, 발밑의 띠라 움직임을 가리지 않는다.
-# 맵 전체가 한 화면에 담기는 방(카메라 고정)과 도전 방은 바닥의 함정까지 봐야 해서 위쪽에 둔다(2026-08-15 보고).
+# 맵 전체가 한 화면에 담기는 방(카메라 고정)은 바닥의 함정까지 봐야 해서 위쪽에 둔다(2026-08-15 보고).
 # 폰에서는 고정된 방도 바닥을 단추 위로 올려 보여 주므로(Stage.view_lift) 다른 방처럼 아래에 둔다.
 func _ensure_talk() -> void:
 	if _talk != null and is_instance_valid(_talk):
@@ -44,7 +46,7 @@ func _ensure_talk() -> void:
 	_talk_layer.layer = 20
 	host.add_child(_talk_layer)
 	var whole: bool = host._camera_mode == "FIXED" and not low and not OrientationGuard.is_touch_device()
-	if whole or host.challenge.challenge_active or GameState.current_route_challenge:
+	if whole:
 		_talk = TalkBox.top(TOP_Y)
 	else:
 		_talk = TalkBox.bottom()
@@ -65,7 +67,7 @@ func _floor_on_screen() -> float:
 
 # 자막창을 흔들거나 지직거리게 하지 않는다(2026-08-14 2차: 잠깐의 떨림조차 "글씨를 읽을 수 없다" 반려).
 func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false) -> void:
-	if not host.is_inside_tree() or host.challenge.cut_off():
+	if not host.is_inside_tree() or host.outage.cut_off():
 		return   # 방을 떠난 뒤에 도착한 말이거나, 교신이 끊긴 방이다
 	host.veil_beats.let_go()
 	_told = {}
@@ -89,7 +91,7 @@ func _show_rival_subtitle(message: String, duration: float, as_name: String = ""
 
 # 말 한 줄을 맡긴다. about 은 가리키는 것이다. 노드를 주거나, 장치의 이름(KINDS, 적의 종류, "gate", "line", "bay")을 주면 가까운 것을 찾는다.
 # how: first 눈앞의 위험을 알리는 말이라 먼저 한다, who "rival" 이면 옛 VEIL 의 말, off 실이 닿을 자리의 어긋남, wait 기다리는 한도, over 할 까닭이 없어졌는지 묻는 함수,
-#      calm 둘레에 적이 없을 때만 한다, key 같은 이름의 말이 이미 줄에 있으면 더하지 않는다, then 말하는 순간에 부르는 함수
+#      calm 둘레에 적이 없을 때만 한다, blind 앞이 보이지 않는 VEIL 도 하는 말(StageOutage), key 같은 이름의 말이 이미 줄에 있으면 더하지 않는다, then 말하는 순간에 부르는 함수
 # VEIL 은 되도록 말하지 않는다(2026-12-26 "너무 열심히 알려주고, 쓸데없는 대사도 많아서"). 그래서 말마다 다음 셋 가운데 하나를 적는다.
 #      topic 설명의 이름. 한 번 들은 설명은 판이 바뀌어도 다시 하지 않는다, once 한 판에 한 번만 하는 말의 이름,
 #      hint 거드는 말. 가리키는 것이 화면에 든 채로 이만큼(초) 지나도 풀지 못했을 때에만 한다. 스스로 알아낸 사람은 듣지 않는다
@@ -98,6 +100,8 @@ func tell(line: String, secs: float, about: Variant = null, how: Dictionary = {}
 	var once: String = str(how.get("once", ""))
 	if line == "" or GameState.knows(topic) or once in GameState.said_this_run:
 		return
+	if host.outage.unseen() and how.get("blind") != true:
+		return   # VEIL 의 눈이 아직 돌아오지 않았다. 보고 하는 말은 하지 않는다(StageOutage)
 	var key: String = str(how.get("key", topic + once))
 	if key != "":
 		for w in _waiting:
@@ -117,7 +121,7 @@ func seek(about: Variant, secs: float) -> void:
 
 func tick(delta: float) -> void:
 	_clock += delta
-	if host.challenge.cut_off():
+	if host.outage.cut_off():
 		_waiting.clear()
 		_seek = {}
 		return
@@ -167,26 +171,27 @@ func tick(delta: float) -> void:
 			(how["then"] as Callable).call()
 		return
 
-# 앞의 말을 읽는 데 남은 시간. 눈앞의 위험을 알리는 말(rush)은 앞의 말이 뜨고 조금 뒤면 나온다. 앞의 말은 흐려진 채 한 줄 위에 남는다.
+# 앞의 말을 읽는 데 남은 시간. 눈앞의 위험을 알리는 말(rush)은 앞의 말을 빨리 읽는 사람이 다 읽었을 때 나온다(1초에 16글자). 앞의 말은 그때 걷힌다.
 func wait_left(rush: bool) -> float:
 	if _talk == null or not is_instance_valid(_talk):
 		return 0.0
 	var top: TalkLine = _talk.newest()
-	return 0.0 if top == null else maxf(0.0, (minf(top.due, 1.8) if rush else top.due) - top.age)
+	return 0.0 if top == null else maxf(0.0, (minf(top.due, maxf(1.8, top.due * HURRY)) if rush else top.due) - top.age)
 
 func _too_late(w: Dictionary) -> bool:
 	var how: Dictionary = w["how"]
 	if how.get("over") is Callable and (how["over"] as Callable).is_valid() and (how["over"] as Callable).call():
 		return true
+	var late: float = _clock - float(w["at"]) - (SLACK if how.get("first") == true else 0.0)
 	if w["about"] is String:
-		return how.has("wait") and _clock - float(w["at"]) > float(how["wait"])
+		return how.has("wait") and late > float(how["wait"])
 	if w["about"] != null:
 		if _spent(w["about"]):
 			return true
 		if _in_view((w["about"] as Node2D).global_position):
 			w["seen"] = true
 		return w["seen"] and not _in_view((w["about"] as Node2D).global_position)      # 이미 지나쳤다
-	return _clock - float(w["at"]) > float(how.get("wait", PATIENCE))
+	return late > float(how.get("wait", PATIENCE))
 
 # 가리키던 것이 사라졌으면 말을 걷는다.
 func _fold() -> void:

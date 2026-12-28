@@ -301,7 +301,6 @@ func _on_cut() -> void:
 	pole.cable.feed(CutCable.CYAN)
 	pole.lamp = 2.0
 	GameState.take("train")
-	host.challenge.wired = true
 	_tell(OURS_SAY, null, {"once": true, "first": true, "wait": 2.0})
 	if await rest(0.35) and not falling:
 		while train.st == CutTrain.S.RUSH:       # 옛 VEIL 의 열차가 아직 지나가는 중이면 다 지나간 다음에 부른다
@@ -310,7 +309,6 @@ func _on_cut() -> void:
 
 func _on_lever() -> void:
 	part = CALLED
-	host.challenge.wired = true
 	train.wake()
 	_reach()
 

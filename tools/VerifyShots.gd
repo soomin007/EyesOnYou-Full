@@ -50,7 +50,6 @@ const TARGETS: Array = [
 	# 08-29 실플레이 피드백 · 방류구 z(순찰이 하우징 앞) · 저격 조준 고정(백열선) · 도전방 비상등+배너.
 	{"id": "pump_jet_zorder", "route": "route_pump_station", "stage": 1, "setup": "pump_jet"},
 	{"id": "sniper_lock", "route": "route_pump_station", "stage": 1, "setup": "sniper_lock"},
-	{"id": "challenge_lamps", "route": "route_blackout", "stage": 3, "setup": "challenge_lamps"},
 	# 사망 한 박자 연사
 	{"id": "anim_death_beat", "route": "route_back_alley", "stage": 1, "setup": "anim_death_beat", "anim": 60, "every": 1},
 ]
@@ -196,16 +195,6 @@ func _shot(d: Dictionary) -> void:
 				tl += get_physics_process_delta_time()
 				if p is Node2D:
 					(p as Node2D).global_position = Vector2(1250.0, 600.0)
-		"challenge_lamps":
-			# 도전 시작 1.6s 뒤 · 암전 + 배너("맞으면 -5초") + 첫 가시 구덩이 비상등이 한 화면에.
-			for e in get_tree().get_nodes_in_group("enemy"):
-				if is_instance_valid(e):
-					e.set("harmless", true)
-			stage.call("_start_challenge_run")
-			if p is Node2D:
-				(p as Node2D).global_position = Vector2(700.0, 600.0)
-			_snap_camera(stage)
-			await get_tree().create_timer(1.6).timeout
 		"doc", "doc_paper", "doc_drive":
 			# 문서 3양식(콘솔 서버 로그 / 종이 아카이브 / 드라이브 뷰어) · 타이핑을 강제 완료한 뒤
 			# 종이 머리(또는 doc_tag 장)로 되감아 찍는다. 프레임 고정 대기는 주사율에 따라 게임 초가

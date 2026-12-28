@@ -220,7 +220,7 @@ func _build_route_section() -> HBoxContainer:
 	sc.follow_focus = true
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
-	# 막별 버킷 · min_stage가 속한 막으로 분류. min_stage 없는 특수(도전방 등)는 별도.
+	# 막별 버킷 · min_stage가 속한 막으로 분류. min_stage 없는 곳(통신 두절 구역 등)은 따로 모은다.
 	var buckets: Array = []
 	for _i in GameState.ACTS.size():
 		buckets.append([])
@@ -253,7 +253,7 @@ func _build_route_section() -> HBoxContainer:
 		if not (buckets[ai] as Array).is_empty():
 			vb.add_child(_route_act_section(header, buckets[ai]))
 	if not special.is_empty():
-		vb.add_child(_route_act_section("특수 (도전, 서사)", special))
+		vb.add_child(_route_act_section("따로 있는 곳", special))
 	sc.add_child(vb)
 	hb.add_child(sc)
 	return hb

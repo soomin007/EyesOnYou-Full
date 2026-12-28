@@ -19,8 +19,8 @@ extends RefCounted
 #   막1의 세 자리(docs/design/act1_spine.md, 2026-12-26) = s0 포탑을 처음 만나는 외곽 진입로나 외벽 옥상 / s1 곁길 여섯 가운데 셋 /
 #     s2 폐쇄 지하철 하나. 지하철의 끝에서 장치를 맡기거나 끊고, 그 열차로 시설에 들어간다. 그래서 새 막1 맵은 s1 에만 놓는다.
 #   막2(잠입, s3~5) 팔레트 = **기계·함정 도입**(드론/자폭병/증기/포탑/레이저). 위협의 장치화 = 막2 정체성.
-#     램프 = s3 도입(risk2, 기계 입문) / s4 전개(ward ??? 복선 보장) / s5 고조(risk3 substation·relay + blackout
-#     도전 보장). risk3 맵은 막2 첫 stage(s3) 금지 · 문턱 직후 스파이크 방지.
+#     램프 = s3 도입(risk2, 기계 입문) / s4 전개(ward ??? 복선 보장) / s5 고조(risk3 substation·relay + 통신이
+#     끊기는 방 보장). risk3 맵은 막2 첫 stage(s3) 금지 · 문턱 직후 스파이크 방지.
 #   ── 5막 재구조화(2026-07-07) ── 내부 스테이지(0-based):
 #   막3(핵심부, s6~8) = s6~7 전투 풀(datacenter/server_hall/control_corridor + ??? 보장, min6 max7) /
 #     s8 lab SENTINEL 페이크 보스(단일·배타). §7 reveal은 여기서. 처리선택 없이 막4로 계속.
@@ -226,17 +226,17 @@ const ALL_ROUTES: Array = [
 	},
 	{
 		"id": "route_blackout",
-		"name": "블랙아웃 런",
+		"name": "통신 두절 구역",
 		"risk": 3,
 		"reward_type": "xp",
 		"device": "spark",
 		"hidden": false,
-		"challenge": true,
+		"alone": true,                 # VEIL 이 따라가지 못하는 곳이라 권하지 않는다
 		"available_stages": [4, 5],
 		"guaranteed_in_stages": [5],
-		"tags": ["도전", "어두운_환경"],
-		"veil_comment": "안에서는 통신이 안 됩니다. 38초 안에 나오셔야 합니다.",
-		"entry_comment": "저는 여기까지입니다. 반대쪽에서 기다리겠습니다.",
+		"tags": ["전투", "어두운_환경"],
+		"veil_comment": "저 안에서는 통신이 끊깁니다. 제가 도와 드릴 수가 없습니다.",
+		"entry_comment": "신호가 자꾸 끊깁니다. 불이 꺼지면 보라색 배전함부터 찾아...",
 	},
 	{
 		"id": "route_hidden",
@@ -523,7 +523,7 @@ const ALL_ROUTES: Array = [
 	},
 ]
 
-# 스토리 모드 · 5스테이지 고정 스케줄. 드론·도전·??? 맵 모두 빼고 핵심 동선만.
+# 스토리 모드 · 5스테이지 고정 스케줄. 드론과 통신이 끊기는 방과 ??? 맵을 모두 빼고 핵심 동선만.
 # Stage 3 lab 보스 → Stage 4 escape (보스 처치 후 빠져나오는 탈출로).
 # 사용자 의도: 비상탈출로는 보스 잡고 나가는 길.
 const STORY_SCHEDULE: Dictionary = {
@@ -752,7 +752,7 @@ static func device_label(route: Dictionary) -> String:
 #   ③ skilled(능숙) → 최고 risk. 클리어 경험치만 보면 위험 2에 경험치인 방(4)이 위험 3에 정찰인 방(3)보다 많다.
 #      그래서 까닭으로 경험치를 말해도 되는지는 _pays_more 가 카드와 견주어 정한다.
 #   ④ steady(무난) → 중간 risk(2 선호, 없으면 저위험).
-# hidden / challenge 루트는 항상 제외. 사유 대사는 종결어미 단조 회피(어투 규칙).
+# 숨은 방과 VEIL 이 따라가지 못하는 방(alone)은 항상 제외. 사유 대사는 종결어미 단조 회피(어투 규칙).
 const REC_REASON: Dictionary = {
 	"dark": [
 		"불 꺼진 데서는 제가 도움이 될 겁니다. 이쪽은 어떠십니까?",
@@ -810,7 +810,7 @@ static func choose_veil_recommendation_with_reason(pool: Array, dark: String = "
 		var route: Dictionary = r
 		if route.get("hidden", false):
 			continue
-		if route.get("challenge", false):
+		if route.get("alone", false):
 			continue
 		candidates.append(route)
 	if candidates.is_empty():
@@ -877,7 +877,7 @@ static func _risk_span(pool: Array) -> Vector2i:
 	return span
 
 # 이 방이 더 쉬운 방보다 경험치를 더 주고, 더 많이 주는 카드가 따로 없는가. 받는 양은 GameState.on_stage_clear 가 정한다.
-# 위험도만큼 받고 보상이 경험치면 2를 더 받는다. 회복 방은 체력이 가득할 때 2를, 도전 방은 제때 나왔을 때 4를 더 주므로 견줄 방은 그 값으로 친다.
+# 위험도만큼 받고 보상이 경험치면 2를 더 받는다. 회복 방은 체력이 가득할 때 2를 더 주므로 비교할 방은 그 값으로 친다.
 static func _pays_more(route: Dictionary, pool: Array) -> bool:
 	var risk: int = int(route.get("risk", 0))
 	var mine: int = risk + (2 if str(route.get("reward_type", "")) == "xp" else 0)
@@ -885,7 +885,7 @@ static func _pays_more(route: Dictionary, pool: Array) -> bool:
 		var other: Dictionary = r
 		if other == route or bool(other.get("hidden", false)):
 			continue
-		var most: int = int(other.get("risk", 0)) + (2 if str(other.get("reward_type", "")) in ["xp", "record"] else 0) + (4 if bool(other.get("challenge", false)) else 0)
+		var most: int = int(other.get("risk", 0)) + (2 if str(other.get("reward_type", "")) in ["xp", "record"] else 0)
 		if most > mine or (most == mine and int(other.get("risk", 0)) < risk):
 			return false
 	return true

@@ -21,11 +21,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var p: Player = stage.agent()
+	var blind: bool = stage.host.outage.unseen()      # VEIL 이 요원 곁에 없으면 그려 줄 수도 없다
 	for b in stage.boxes:
 		if not is_instance_valid(b):
 			continue
 		var id: int = b.get_instance_id()
-		var on: bool = not b.done and p != null and (b.sought or b.global_position.distance_to(p.global_position) < NEAR or stage.points_at(b)) \
+		var on: bool = not blind and not b.done and p != null and (b.sought or b.global_position.distance_to(p.global_position) < NEAR or stage.points_at(b)) \
 			and (b.tint != CutCable.CYAN or b.left < CutBox.NEED)
 		_k[id] = move_toward(float(_k.get(id, 0.0)), 1.0 if on else 0.0, delta * (5.0 if on else 9.0))
 	queue_redraw()

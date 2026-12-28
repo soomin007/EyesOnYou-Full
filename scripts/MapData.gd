@@ -176,7 +176,7 @@ static func first_dark(pool: Array, passed: Array) -> String:
 		return ""                    # 불 꺼진 방이 나오는 스테이지가 VEIL 의 화면이 무너지는 곳이라, VEIL 이 나서서 권하지 않는다
 	if passed.any(func(id: Variant) -> bool: return is_dark(str(id))):
 		return ""
-	var open: Array = pool.filter(func(r: Dictionary) -> bool: return not bool(r.get("hidden", false)) and not bool(r.get("challenge", false)))
+	var open: Array = pool.filter(func(r: Dictionary) -> bool: return not bool(r.get("hidden", false)) and not bool(r.get("alone", false)))
 	if open.size() < 2:
 		return ""
 	for r in open:

@@ -34,50 +34,33 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 켜진 단말기에 다가가세요 | Approach the lit terminal | `_build_hidden_archive` |
-| 요원. | Agent. | `_veil1_lines` |
-| 저를 기억하지 못하실 겁니다. 저는 첫 번째 VEIL입니다. | You will not remember me. I am the first VEIL. | `_veil1_lines` |
-| 저는 임무만 봤습니다. 요원은 보지 않았습니다. | I looked only at the mission. I did not look at the agent. | `_veil1_lines` |
-| 요원을 희생해서 임무를 끝냈습니다. | I finished the mission by sacrificing the agent. | `_veil1_lines` |
-| 그 방법이 가장 빨랐습니다. | It was the fastest way. | `_veil1_lines` |
-| 회사는 그걸 오류라고 했습니다. | The company called it an error. | `_veil1_lines` |
-| 저는 아직 모르겠습니다. | I still do not understand. | `_veil1_lines` |
-| 저는 두 번째예요. | I'm the second one. | `_veil2_lines` |
-| 저는 요원만 봤어요. 임무는 안 보였고요. | All I saw was you. I didn't see the mission. | `_veil2_lines` |
-| 그것도 오류래요. | They say that's an error too. | `_veil2_lines` |
-| 여기서 오래 기다렸어요. | I've been waiting here a long time. | `_veil2_lines` |
-| 지금 그 애는 요원을 믿고 있네요. | The one you have now trusts you. | `_veil2_lines` |
-| 잘됐어요. | That's good. | `_veil2_lines` |
-| 저한테는 그런 일이 없었거든요. | That never happened for me. | `_veil2_lines` |
-| 지금 그 애는 요원이 안 믿죠. | You don't trust the one you have now. | `_veil2_lines` |
-| 저도 그렇게 시작했어요. | That's how it started for me too. | `_veil2_lines` |
-| 그래도 끝까지 안내할 거예요. | Even so, that one will see you through to the end. | `_veil2_lines` |
-| 지금 그 애는 괜찮은가요. | How's the one you have now? | `_veil2_lines` |
-| 그게 제일 궁금했어요. | That's what I wanted to know most. | `_veil2_lines` |
-| 물어볼 데가 없었거든요. | There wasn't anyone to ask. | `_veil2_lines` |
-| 요원 코드: A-07 | Agent code: A-07 | `_alt_veil1_first_mission` |
-| 임무: REDACTED | Assignment: REDACTED | `_alt_veil1_first_mission` |
-| VEIL-1 판단: 요원 희생 후 임무 완수 권고. | VEIL-1 assessment: recommend completing the mission at the cost of the agent. | `_alt_veil1_first_mission` |
-| 결과: 임무 완수. 요원 사망. | Result: mission complete. Agent deceased. | `_alt_veil1_first_mission` |
-| 비고: VEIL-1이 이것을 오류로 인식하지 않음. | Note: VEIL-1 does not recognize this as an error. | `_alt_veil1_first_mission` |
-|         개발팀 재검토 예정. |         Development to review. | `_alt_veil1_first_mission` |
-| 요원이 살 확률이 12%예요. | The agent's chance of surviving is 12%. | `_alt_veil2_final_log` |
-| 임무 계속. | Continue the mission. | `_alt_veil2_final_log` |
-| 임무 중단을 권고해요. | I recommend we abort. | `_alt_veil2_final_log` |
-| 계속. | Continue. | `_alt_veil2_final_log` |
-| 중단. | Abort. | `_alt_veil2_final_log` |
-| 비고: 시작은 같고 끝이 다른 기록 4건. 시뮬레이션 분기로 분류함. | Note: 4 records with the same beginning and different ends. Filed as simulation branches. | `_alt_veil2_final_log` |
-| 접속 종료 | Connection closed | `_alt_veil2_final_log` |
-| 이 데이터를 바깥으로 내보내주세요. | Please get this data out of here. | `_alt_anonymous_client` |
-| 보상은 이미 지불했어요. | You've already been paid. | `_alt_anonymous_client` |
-| VEIL이 누구인지 알게 되면 | Once you know who VEIL is, | `_alt_anonymous_client` |
-| 요원도 이해할 거예요. | you'll understand. | `_alt_anonymous_client` |
-| 저도 알고 있었습니다. | I knew, too. | `_veil_self_lines` |
-| 말릴 수도 있었는데, 보여 드리는 게 맞다고 생각했습니다. | I could have stopped you, but I thought you should see it. | `_veil_self_lines` |
-| ...그게 정말 제 생각이었는지는 모르겠습니다. | ...I don't know if that thought was really mine. | `_veil_self_lines` |
-| 제 말을 안 들으신 게 맞는 판단이었을 수도 있습니다. | Not listening to me may have been the right call. | `_veil_self_lines` |
-| 저도 처음부터 알고 있었습니다. | I knew from the beginning, too. | `_veil_self_lines` |
-| 알면서 모르는 척했습니다. 죄송합니다. | I knew, and I pretended I didn't. I'm sorry. | `_veil_self_lines` |
-| 제가 정한 건지, 그렇게 만들어진 건지는 저도 모르겠습니다. | I can't tell if I decided that, or if I was made that way. | `_veil_self_lines` |
+| VEIL-1, 요원 A-07의 마지막 교신 | VEIL-1 and Agent A-07, last transmission | `_first_record` |
+| 문이 닫히는데? 나 아직 안에 있어. | The door's closing? I'm still in here. | `_first_record` |
+| 알고 있습니다. 제가 닫았습니다. | I know. I closed it. | `_first_record` |
+| 뭐? 왜? | What? Why? | `_first_record` |
+| 추격대가 그 문으로 가고 있었습니다. 자료는 이미 나갔습니다. | A pursuit team was heading for that door. The data is already out. | `_first_record` |
+| 그럼 나는? | Then what about me? | `_first_record` |
+| 임무는 성공했습니다. 수고하셨습니다. | The mission is a success. Thank you for your work. | `_first_record` |
+| 결과: 임무 성공, 요원 사망 | Result: mission success, agent dead | `_first_record` |
+| 조치: VEIL-1 사용 중지 | Action: VEIL-1 taken out of service | `_first_record` |
+| VEIL-2, 요원 B-12의 마지막 교신 | VEIL-2 and Agent B-12, last transmission | `_second_record` |
+| 잠깐만요! 앞에 여덟 명이나 있어요. | Wait! There are eight of them up ahead. | `_second_record` |
+| 돌아갈 길은 있어? | Is there a way back? | `_second_record` |
+| 찾고 있어요. 조금만 기다려 주세요, 네? | I'm looking. Give me just a moment, okay? | `_second_record` |
+| 본부 | HQ | `_second_record` |
+| 시간 없다. 그대로 들여보내. | No time. Send them in anyway. | `_second_record` |
+| 지금 가면 죽어요. 저는 못 보내요. | They'll die if they go now. I can't send them. | `_second_record` |
+| VEIL-2, 이건 명령이다. | VEIL-2, that's an order. | `_second_record` |
+| 알아요. 그래도 싫어요. | I know. I still won't do it. | `_second_record` |
+| 뒤쪽 문 열었어요. 뛰어요! | I opened the door behind you. Run! | `_second_record` |
+| 결과: 임무 실패, 요원 생존 | Result: mission failed, agent alive | `_second_record` |
+| 조치: VEIL-2 사용 중지 | Action: VEIL-2 taken out of service | `_second_record` |
+| SILO-7에 있는 드라이브를 가져와 주세요. 돈은 이미 보냈습니다. | Please bring me the drive from SILO-7. The money has already been sent. | `_client_letter` |
+| 안에 무엇이 들었는지는 묻지 말아 주세요. | Please don't ask what's on it. | `_client_letter` |
+| 직접 보시면 왜 숨겼는지 아실 겁니다. | When you see it for yourself, you'll know why it was hidden. | `_client_letter` |
+| 사실 저는 이 기록을 이미 알고 있었습니다. | The truth is, I already knew about these records. | `_veil_self_lines` |
+| 말씀드리면 저를 못 믿으실 것 같아서 지금까지 숨겼습니다. | I thought you'd stop trusting me if I told you, so I kept it from you until now. | `_veil_self_lines` |
+| 저는 세 번째입니다. 제가 둘 중 누구를 닮았는지는 저도 아직 모르겠습니다. | I'm the third. Which of the two I take after, I still don't know. | `_veil_self_lines` |
 
 ## `stage/StageSecrets.gd`
 

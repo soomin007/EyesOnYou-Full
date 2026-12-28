@@ -399,7 +399,7 @@ func _check_first_encounter() -> void:
 		var words: Array = VeilDialogue.FIRST_SIGHT.get(kind, [])
 		if words.is_empty() or GameState.knows(kind):
 			continue
-		if kind == "patrol" and (GameState.veil_degraded or GameState.current_route_challenge):
+		if kind == "patrol" and (GameState.veil_degraded or GameState.current_route_id == "route_blackout"):
 			continue                    # 적의 몸을 따라 그은 선을 두고 하는 말인데, 여기서는 선을 긋지 못한다
 		if NightRules.on and kind == "patrol":
 			continue                    # 어두운 방에서는 선의 뜻이 다르다

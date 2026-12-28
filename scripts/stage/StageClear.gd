@@ -118,11 +118,11 @@ func _on_goal_reached(body: Node) -> void:
 		return
 	if not (body is CharacterBody2D and body == host.player):
 		return
-	# 도전 방: 실패 상태에선 골 도달해도 보너스 없음 (이미 fail 분기로 처리됨)
-	if host.challenge.challenge_active and not host.challenge.challenge_failed:
-		GameState.add_xp(host.challenge.challenge_xp_on_clear, false)
-		host.subtitles._show_veil_subtitle("들리십니까? 다행입니다. 혼자 해내셨네요.", 2.5)
+	# 통신 두절 구역에서 VEIL 을 하나도 되찾지 않고 나왔다. 밖에서는 다시 들린다.
+	var alone: bool = host.outage.cut_off()
 	host.goal_reached = true
+	if alone:
+		host.subtitles._show_veil_subtitle(StageOutage.ALONE, 2.5)
 	VeilFace.feel("glad", 2.4)
 	if NightRules.trial:
 		host.night.finish()
@@ -258,7 +258,7 @@ func _play_clear_player_fx() -> void:
 func _check_pacifist_clear() -> bool:
 	if GameState.pacifist_line_shown or GameState.playground_active:
 		return false
-	if host._goal_type != "POSITION" or not host.waves._had_enemies or host.challenge.challenge_active:
+	if host._goal_type != "POSITION" or not host.waves._had_enemies:
 		return false
 	if GameState.current_route_id == "route_hidden" or GameState.leaving():
 		return false
@@ -278,17 +278,13 @@ func _trigger_stage_clear() -> void:
 		_begin_segment_transition()
 		return
 	# 클리어 시 즉시 씬 전환 대신 짧은 연출 · XP orb 자동 흡수 + 페이드.
-	# 보스/도전방에선 VEIL 대사도 들을 수 있게 더 긴 딜레이.
+	# 보스와 싸움터에서는 VEIL 대사도 들을 수 있게 더 긴 딜레이.
 	_begin_clear_sequence()
 
 # 클리어 시퀀스 · 입력 락 + XP orb 흡수 + 페이드 + delay 후 다음 단계.
-# 사용자 피드백: "도전방에서 마지막 적 처치 시 XP 못 먹고 바로 맵 선택으로"
 # 보스/ARENA · 2.6s, 일반 골 · 1.0s.
 func _begin_clear_sequence() -> void:
-	# 도전방은 별도 챔, 일반 stage clear는 stage_clear_chime.
-	if host.challenge.challenge_active and not host.challenge.challenge_failed:
-		SfxPlayer.play("challenge_clear")
-	elif GameState.current_route_id == "route_lab":
+	if GameState.current_route_id == "route_lab":
 		pass   # §7 SENTINEL reveal · 승리 챔 억제(한 박자 정적). 보스 죽는 소리만 여운으로 남긴다.
 	else:
 		SfxPlayer.play("stage_clear_chime")
@@ -299,7 +295,7 @@ func _begin_clear_sequence() -> void:
 		host.player.set("clear_protect", true)
 	# 클리어 시각 임팩트 · 일반 골(출구 도달) 클리어에서 캐릭터가 백색 발광하며 소멸(피드백: 클리어
 	# 피드백이 소리뿐이라 약함). 보스(lab, 회수 연출)·ARENA는 후속 비트가 있어 제외.
-	var _is_arena_fx: bool = host.challenge.challenge_active or host._goal_type == "ENEMY_CLEAR"
+	var _is_arena_fx: bool = host._goal_type == "ENEMY_CLEAR"
 	var by_door: bool = host._goal_type == "POSITION" and not _is_arena_fx and GameState.current_route_id != "route_lab"
 	# 남은 "처치 드롭" XP orb 회수 · 마지막 처치가 곧 클리어인 맵(ENEMY_CLEAR)에서 그 드롭이
 	# 씬 전환으로 버려지지 않게. 종전의 "곁 순간이동 + 금빛 궤적 라인"은 시체와 캐릭터를 잇는
@@ -318,7 +314,7 @@ func _begin_clear_sequence() -> void:
 			if o.global_position.distance_to(host.player.global_position) > 380.0:
 				o.global_position = host.player.global_position + Vector2(randf_range(-60.0, 60.0), -90.0)
 			o.set("attract_range", 999999.0)
-	var is_arena: bool = host.challenge.challenge_active or host._goal_type == "ENEMY_CLEAR"
+	var is_arena: bool = host._goal_type == "ENEMY_CLEAR"
 	var delay: float = 2.6 if is_arena else 1.0
 	# 이스터에그(평화주의) · 적이 있던 통과형 맵을 한 발도 안 쏘고 클리어. 런당 1회 VEIL 인정.
 	if _check_pacifist_clear():
@@ -371,9 +367,7 @@ func _begin_clear_sequence() -> void:
 	# 레이어(39)의 화면 배너로 올리고, 배너가 있으면 전환을 잠깐 잡아 읽을 시간을 만든다.
 	# ("단일 기록" 토스트는 2026-08-23 통일로 폐지 · 솜씨 축은 무피격/전원 처치가 담당.)
 	var banner_lines: Array = []
-	if GameState.last_clear_challenge:
-		banner_lines.append({"text": "도전 완수\n보상 추가", "perf": false})
-	elif GameState.last_clear_reward_note != "":
+	if GameState.last_clear_reward_note != "":
 		# 종류 보상(기록·정찰)은 지급 순간이 안 보이면 없는 것과 같다 · 위 카드가 없을 때 표시.
 		banner_lines.append({"text": GameState.last_clear_reward_note, "perf": false})
 	# 수행 보너스(2026-08-23 사용자) · 무피격 / 전원 처치는 위 카드와 별개로 위에 쌓인다.

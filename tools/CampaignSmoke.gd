@@ -412,9 +412,6 @@ func _describe(sc: Node) -> String:
 		var fight := sc.get("hall") as FinalStage
 		if fight != null and is_instance_valid(fight.boss):
 			d += " 최종 보스 단계=%d 체력=%d 장면=%s 나가는 길=%s" % [FinalRun.chapter, fight.boss.hp, str(fight.scene), str(fight.way_out.open)]
-		var ch: Object = sc.get("challenge")
-		if ch != null and (bool(ch.get("challenge_active")) or bool(ch.get("challenge_pending"))):
-			d += " 도전 대기=%s 진행=%s 남은 시간=%s" % [str(ch.get("challenge_pending")), str(ch.get("challenge_active")), str(ch.get("challenge_time_remaining"))]
 	return d + " 글=" + _words().left(300)
 
 func _finish(ok: bool, why: String) -> void:

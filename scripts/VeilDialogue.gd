@@ -397,8 +397,6 @@ static func get_levelup_advice(player_skills: Dictionary, route_tags: Array, rou
 		return {"line": "숨을 데가 없는 방입니다. 버틸 수 있는 걸로 고르세요.", "family": SkillTreeData.FAMILY_SURVIVAL, "skill_id": ""}
 	if "수직" in route_tags and not has_mobility_buff:
 		return {"line": "계속 올라가는 방입니다. 이동 스킬이 있으면 편합니다.", "family": SkillTreeData.FAMILY_MOBILITY, "skill_id": ""}
-	if "도전" in route_tags and not has_survival:
-		return {"line": "맞으면 손해가 큰 방입니다. 생존 스킬이 있으면 좋겠습니다.", "family": SkillTreeData.FAMILY_SURVIVAL, "skill_id": ""}
 	if "전투" in route_tags and not has_ranged_buff:
 		return {"line": "안 싸우고는 못 지나가는 방입니다. 공격 쪽이 좋겠습니다.", "family": SkillTreeData.FAMILY_COMBAT, "skill_id": ""}
 	return {"line": _pick(SKILL_GENERIC_COMMENTS), "family": "", "skill_id": ""}
