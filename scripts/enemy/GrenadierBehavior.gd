@@ -36,8 +36,6 @@ var _spot: Vector2 = Vector2.INF      # 팔을 들 때 본 자리. 던지는 순
 func _init() -> void:
 	id = "grenadier"
 	base_hp = 3
-	hp_bonus_act4 = 1
-	hp_bonus_act5 = 1
 	elite_hp = 6
 	trim_half_w = 19.0
 	trim_top_y = -54.0
@@ -105,6 +103,7 @@ func _tick_manoeuvre(p: Node2D) -> void:
 		_spot = _aim_spot(p)
 		if _spot != Vector2.INF:
 			state = State.WINDUP
+			EnemyTurns.aimed()
 			state_timer = WINDUP_TIME
 			e.velocity.x = 0.0
 			return

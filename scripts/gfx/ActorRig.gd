@@ -282,6 +282,10 @@ func _root() -> Vector4:
 const ASIDE: float = 24.0
 const ASIDE_X: Vector2 = Vector2(30.0, 96.0)      # 가로로 앞의 값보다 가까우면 다 물러나 있고, 뒤의 값보다 멀면 제 줄에 있다
 const ASIDE_Y: Vector2 = Vector2(48.0, 100.0)
+# 총을 내린 경비(Enemy.truce)는 요원이 다가오면 벽 쪽으로 물러서서 길을 비켜 준다. 싸움이 시작되면 제 줄로 돌아온다.
+const LET_BY: float = 130.0
+const LET_BY_X: Vector2 = Vector2(300.0, 460.0)
+var _let: float = 0.0
 const RUSH: int = 2                               # 적의 행동(EnemyBehavior.Turn)에서 달려드는 차례의 번호
 # 바닥에 박힌 물건은 비켜서지 못한다. 요원이 다가올 때 작아지며 위로 뜨는 것이 이상하다는 말을 들었다(2026-12-27 재머).
 # 이런 것은 처음부터 끝까지 한 걸음 뒤에 서 있다. 요원은 그 앞으로 지나간다.
@@ -302,6 +306,8 @@ func _step_aside(delta: float) -> void:
 		var tucked: Variant = hero.get("inward")      # 요원이 대피 칸이나 문 안에 들어가 있으면 적이 그 앞을 지나간다
 		deep = ASIDE * (1.0 - smoothstep(ASIDE_X.x, ASIDE_X.y, d.x)) * (1.0 - smoothstep(ASIDE_Y.x, ASIDE_Y.y, d.y)) * _yield
 		deep *= clampf(1.0 - (float(tucked) if tucked != null else 0.0) / 16.0, 0.0, 1.0)
+		_let = move_toward(_let, 1.0 - smoothstep(LET_BY_X.x, LET_BY_X.y, d.x) if host.get("truce") == true else 0.0, delta * 3.0)
+		deep = maxf(deep, LET_BY * _let)
 	_set_aside(deep)
 
 func _set_aside(deep: float) -> void:

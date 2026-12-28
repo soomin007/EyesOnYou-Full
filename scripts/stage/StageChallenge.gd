@@ -275,4 +275,4 @@ func _tick_challenge(delta: float) -> void:
 	if challenge_timer != null and is_instance_valid(challenge_timer):
 		challenge_timer.set_time(challenge_time_remaining)
 	if challenge_time_remaining <= 0.0:
-		_challenge_fail("타이머 초과")
+		_challenge_fail("시간 초과")

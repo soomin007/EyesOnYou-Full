@@ -200,6 +200,13 @@ func _ready() -> void:
 		_head = pose
 	_apply()
 
+# 옛 VEIL 이 VEIL 의 자리를 차지했다(FinalClose, 숨은 엔딩). 얼굴은 그대로이고 실과 눈의 빛깔만 보랏빛이 된다.
+func take() -> void:
+	modulate = Color(1.70, 0.46, 1.06)
+	if not is_node_ready():
+		await ready
+	(_lamp.material as ShaderMaterial).set_shader_parameter("tone", Color(0.72, 0.42, 1.0))
+
 func _sheet(side: float) -> MeshInstance2D:
 	var s := MeshInstance2D.new()
 	s.mesh = cloth()

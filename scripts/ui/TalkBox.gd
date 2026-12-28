@@ -40,7 +40,7 @@ func _dress() -> void:
 func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool = false) -> TalkLine:
 	if OS.has_environment("EOY_SAY_LOG"):      # 한 판에 몇 마디를 하는지 센다(python tools/campaign.py --say)
 		print("[SAY] %s %d %s" % [who, GameState.current_stage, body.replace("\n", " / ")])
-	var fit: Array = _fit(body, UiKit.OLD if who == "?" else UiKit.SAY)
+	var fit: Array = _fit(body, UiKit.PRIOR if UiKit.is_prior(who) else UiKit.SAY)
 	_place(float(fit[2]))
 	var live: Array = []   # 오래된 것부터
 	for c in get_children():

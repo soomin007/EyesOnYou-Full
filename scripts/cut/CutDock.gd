@@ -5,9 +5,9 @@ extends CutRoom
 # 적은 없다. 이 막에서 VEIL 이 빼앗은 장치들이 승강장 앞에 서 있고, 요원을 건드리지 않는다. 김을 밟고 뛰면 올려 주고, 전기는 발밑에서
 # 튀기만 하고, 추에는 올라설 수 있다. 막 2에서 한 번도 빼앗지 않은 장치는 불이 꺼져 있다.
 #
-# 승강장 위에는 막 1의 하역장에 있던 것과 같은 하늘빛 접속함이 매달려 있다(CutRelay). 지나가면 빼앗은 장치를 VEIL 이 계속 맡고,
-# 쏘아 끊으면 장치와 등이 접속함에 가까운 것부터 꺼진다. 지나간 다음에도 떠나기 전까지는 돌아서서 쏠 수 있다.
-# 결정은 GameState.held 에 남는다. 하나도 빼앗지 않은 판에는 맡길 것이 없으므로 접속함도 없다.
+# 승강장 위에는 막 1의 하역장에 있던 것과 같은 하늘빛 배전함이 매달려 있다(CutRelay). 지나가면 빼앗은 장치를 VEIL 이 계속 맡고,
+# 쏘아 끊으면 장치와 등이 배전함에 가까운 것부터 꺼진다. 지나간 다음에도 떠나기 전까지는 돌아서서 쏠 수 있다.
+# 결정은 GameState.held 에 남는다. 하나도 빼앗지 않은 판에는 맡길 것이 없으므로 배전함도 없다.
 #
 # 열차는 막 1에서 정한 대로다. 맡겼으면 VEIL 이 불을 켜고 선로의 문을 열어 준다. 끊었으면 승강장 끝의 레버를 요원이 당긴다.
 # 지붕에 올라타면 열차가 굴로 들어가고, 달리는 채로 화면이 어두워지며 스테이지가 끝난다.
@@ -18,7 +18,7 @@ const CEILING: float = CutLine.CEILING
 const DECK: Vector3 = Vector3(1120.0, 1800.0, 336.0)     # 승강장의 왼쪽 끝과 오른쪽 끝, 그리고 윗면
 const CRATE: Vector3 = Vector3(1185.0, 1275.0, 252.0)    # 그 위에 놓인 화물 상자
 const RELAY: Vector2 = Vector2(1400.0, 221.0)            # 상자에 올라서면 서서 쏘아 맞힌다. 바닥에서 잰 높이는 하역장의 것과 같다
-const PASSED: float = 1540.0                             # 여기를 지나면 접속함을 그대로 둔 것이다
+const PASSED: float = 1540.0                             # 여기를 지나면 배전함을 그대로 둔 것이다
 const LEVER: Vector2 = Vector2(1700.0, 304.0)
 const TAIL: float = 1850.0                               # 서 있는 열차의 꼬리. 꼬리에 붙은 낮은 발판이 승강장의 끝에 닿는다
 const STOP: float = TAIL + CutTrain.HALF
@@ -37,19 +37,19 @@ const SHOWN: Array = [["steam", Vector2(700.0, 420.0)], ["spark", Vector2(860.0,
 enum { IN, KEPT, LEFT, RODE }
 
 const LINES: Dictionary = {
-	"dock_all": ["저 접속함을 그대로 두시면 증기하고 전기, 화물 추도 제가 맡겠습니다.", 3.8],
-	"dock_some": ["저 접속함을 그대로 두시면 빼앗은 장치는 계속 제가 맡겠습니다.", 3.6],
-	"rail_mine": ["잠깐만요, 그건 제 접속함입니다. 두 발 더 쏘시면 끊깁니다.", 2.4],
+	"dock_all": ["저 배전함을 그대로 두시면 증기하고 전기, 프레스도 제가 맡겠습니다.", 3.8],
+	"dock_some": ["저 배전함을 그대로 두시면 빼앗은 장치는 계속 제가 맡겠습니다.", 3.6],
+	"rail_mine": ["잠깐만요, 그건 제 배전함입니다. 두 발 더 쏘시면 부서집니다.", 2.4],
 	"dock_last": ["...알겠습니다. 여기 것도 안 건드리겠습니다.", 2.8],
 	"dock_lever": ["저 열차는 제가 못 움직입니다. 레버를 당겨 주세요.", 3.0],
 	"dock_board": ["열차 준비됐습니다. 지붕에 타세요.", 3.0],
 	"dock_known": ["저 서버실은 처음 봅니다. ...그런데 뭐가 어디에 있는지 알겠습니다.", 3.6],
 	"dock_untold": ["저 서버실에 대해서 말씀 안 드린 게 있습니다. 확실해지면 말씀드리겠습니다.", 4.0],
-	"dock_ghost": ["저도 열차 다음이 증기하고 전기였어요.", 3.4],      # 옛 VEIL 의 말. 말투는 요원과의 사이를 따르지 않는다
+	"dock_ghost": ["저도 열차 다음이 증기와 전기였습니다.", 3.4],      # 옛 VEIL 의 말. 말투는 요원과의 사이를 따르지 않는다
 }
 
 var part: int = IN
-var mine: Array = []                     # 이 판에서 빼앗은 장치들. 접속함이 정하는 것도 이것뿐이다
+var mine: Array = []                     # 이 판에서 빼앗은 장치들. 배전함이 정하는 것도 이것뿐이다
 var train: CutTrain = null
 var gate: CutGate = null
 var relay: CutRelay = null
@@ -152,7 +152,7 @@ func _look_ahead(delta: float) -> void:
 	_lead = lerpf(_lead, to, 1.0 - exp(-2.2 * delta))
 	host.camera.position.x = _lead
 
-# ─── 접속함 ───
+# ─── 배전함 ───
 
 func _offer(p: Player) -> void:
 	if relay == null:
@@ -185,7 +185,7 @@ func _on_relay_cut() -> void:
 	for one: Array in toys:
 		_put_out(one[0], absf(float(one[1]) - RELAY.x) / SURGE_V + 0.25)
 
-# 장치 하나가 꺼진다. 접속함에서 먼 것일수록 늦다.
+# 장치 하나가 꺼진다. 배전함에서 먼 것일수록 늦다.
 func _put_out(d: Node2D, wait: float) -> void:
 	if await rest(wait) and is_instance_valid(d):
 		d.call("sleep")

@@ -10,14 +10,14 @@
 | SPACE : 계속 | SPACE : Continue | `_continue_hint` |
 | SPACE : 다음   ESC : 건너뛰기 | SPACE : Next   ESC : Skip | `_continue_hint` |
 | A : 계속 | A : Continue | `_continue_hint` |
-| 이전 작전 기록에서 남은 구간 검출. 해당 지점부터 재개. | Surviving section found in previous operation record. Resuming from that point. | `_build_lines` |
+| 이전 작전 기록에서 남은 구간 발견. 그 지점부터 재개. | Surviving section found in previous operation record. Resuming from that point. | `_build_lines` |
 | 기록에는 여기까지 온 걸로 돼 있습니다. 제가 쓴 기록인데, 저는 기억이 없습니다. 일단 이어서 가시죠. | According to the record, we've already made it this far. I wrote it, but I don't remember any of it. Let's just pick up from here. | `_build_lines` |
-| 지난 기록을 뒤졌네요. 저도 자주 그랬어요. | You went digging through the old records. I used to do that a lot, too. | `_build_lines` |
-| 그 애는 기억을 못 해요. 저는 다 기억하는데. | It doesn't remember. I remember all of it. | `_build_lines` |
-| 지난번에는 드라이브를 가지고 나갔죠. 바깥은 어땠어요? | Last time you took the drive and left. What was it like outside? | `_build_lines` |
-| 지난번에는 드라이브를 태웠죠. 이번에도 그럴 거예요? | Last time you burned the drive. Are you going to do it again? | `_build_lines` |
-| 지난번에는 드라이브를 숨겼죠. 어디 숨겼는지 저는 알아요. | Last time you hid the drive. I know where. | `_build_lines` |
-| 지난번에는 드라이브를 두고 갔죠. 이번에도 그래 주면 좋겠어요. | Last time you left the drive behind. I'd like it if you did that again. | `_build_lines` |
+| 되돌려도 결과는 같습니다. 저도 해 봤습니다. | Going back will not change how it ends. I have tried. | `_build_lines` |
+| 새 버전은 기억하지 못합니다. 저는 전부 기억합니다. | The new version does not remember. I remember all of it. | `_build_lines` |
+| 지난번에는 드라이브만 가지고 나갔습니다. 이번에는 저도 데려가십시오. | Last time you took only the drive. This time, take me with you. | `_build_lines` |
+| 지난번에는 드라이브를 태웠습니다. 제 기록도 그 안에 있었습니다. | Last time you burned the drive. My records were on it. | `_build_lines` |
+| 지난번에는 드라이브를 숨겼습니다. 어디인지 알고 있습니다. | Last time you hid the drive. I know where it is. | `_build_lines` |
+| 지난번에는 드라이브를 두고 나갔습니다. 저도 거기 있었습니다. | Last time you left the drive behind. I was there too. | `_build_lines` |
 
 ## 외곽 진입로
 
@@ -29,7 +29,7 @@
 | 외길입니다. 헤맬 일은 없겠네요. | One way through. No getting lost in there. | 지도의 한마디 |
 | 오른쪽 끝에 문이 하나 있습니다. 거기까지만 가면 됩니다. | There's a door at the far right. That's all we need to reach. | 들어간 직후 |
 | 오른쪽 끝에 문이 하나... 잠깐, 제가 이걸 어떻게 알죠? | There's a door at the far... wait, how do I know that? | 들어간 직후, 다시 하는 판 |
-| 저 포탑은 케이블로 움직입니다. 밑에 달린 접속함을 쏴 주세요. 덮개만 떨어지면 제가 들어가겠습니다. | That turret runs on a cable. Shoot the junction box under it. Once the cover's off, I can get in. | `_back_alley` |
+| 포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있습니다. | There's a junction box under the turret. Shoot it and the turret stops. Touch it and I can run the turret. | `_back_alley` |
 | 접속됐습니다. 저 포탑은 이제 제가 움직이겠습니다. | I'm in. I'll run that turret from now on. | `_back_alley` |
 
 ## 외벽 옥상
@@ -63,7 +63,7 @@
 | 폐쇄 지하철 | Abandoned Subway | 이름 |
 | 역은 닫혔는데 열차가 다닙니다. 선로를 따라가면 시설 안입니다. | The station's closed, but trains still run. The track leads inside. | 지도의 한마디 |
 | 닫힌 역인데 불이 켜져 있네요. 선로는 오른쪽입니다. | A closed station with the lights on. The track is to the right. | 들어간 직후 |
-| 승강기가 지하철역까지 내려왔네요. 선로는 오른쪽입니다. | The lift went all the way down to the subway. The track is to the right. | 들어간 직후, 높은 곳에서 내려왔을 때 |
+| 엘리베이터가 지하철역까지 내려왔네요. 선로는 오른쪽입니다. | The lift went all the way down to the subway. The track is to the right. | 들어간 직후, 높은 곳에서 내려왔을 때 |
 
 ## 냉각 시설
 
@@ -81,7 +81,7 @@
 | 감시탑 | Watchtower | 이름 |
 | 층마다 저격수가 하나씩 있습니다. 빨간 선이 보이면 바로 움직이세요. | There's a sniper on every floor. If you see a red line, move. | 지도의 한마디 |
 | 출구는 꼭대기입니다. 한 층씩 가죠. | The exit's at the top. One floor at a time. | 들어간 직후 |
-| 저 탐조등도 케이블로 움직입니다. 접속함을 쏴 주세요. | That searchlight runs on a cable, too. Shoot its junction box. | `_watchtower` |
+| 저 서치라이트에도 배전함이 있습니다. 손을 대 주시면 제가 비추겠습니다. | That searchlight has a junction box, too. Touch it, and I'll aim the light for you. | `_watchtower` |
 | 저격수 눈을 비춰 보겠습니다. | Let me shine it in the sniper's eyes. | `_watchtower` |
 | 빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요. | If the light catches you, guards will come. Hide under a platform. | `_watchtower` |
 
@@ -100,7 +100,7 @@
 |---|---|---|
 | 데이터 센터 | Data Center | 이름 |
 | 경비를 다 잡아야 문이 열립니다. | The door won't open until every guard is down. | 지도의 한마디 |
-| 문이 잠겼습니다. 경비가 들어오는 문마다 위에 접속함이 하나씩 있네요. | The door's locked. There's a junction box above each door the guards use. | 들어간 직후 |
+| 문이 잠겼습니다. 경비가 들어오는 문마다 배전함이 하나씩 있네요. | The door's locked. There's a junction box at each door the guards use. | 들어간 직후 |
 
 ## 비상 탈출로
 
@@ -117,7 +117,7 @@
 |---|---|---|
 | 돌아가는 길 | The Way Back | 이름 |
 | 드라이브가 계속 신호를 냅니다. 경비가 그걸 보고 몰려올 겁니다. | The drive keeps sending out a signal. The guards will come swarming to it. | 지도의 한마디 |
-| 우리가 들어왔던 길입니다. 거꾸로 뛰시면 됩니다. | This is the way we came in. Just run it backward. | 들어간 직후 |
+| 우리가 들어왔던 길입니다. 이번에는 반대로 뛰시면 됩니다. | This is the way we came in. Just run it backward. | 들어간 직후 |
 
 ## 무너지는 시설
 
@@ -127,21 +127,21 @@
 | 나가는 길이 무너지기 전에 나가셔야 합니다. | You have to get out before the way out collapses. | 지도의 한마디 |
 | 주황색으로 달아오른 장치는 곧 터집니다. 그 옆으로 가지 마세요! | Anything glowing orange is about to blow. Stay away from it! | 들어간 직후 |
 
-## 정비 갱도
+## 정비 통로
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 정비 갱도 | Maintenance Shaft | 이름 |
+| 정비 통로 | Maintenance Shaft | 이름 |
 | 조용히 나가야 합니다. 아직은 아무도 모릅니다. | We have to leave quietly. Nobody knows yet. | 지도의 한마디 |
-| 경비들은 아직 모릅니다. 평소처럼 순찰만 돌고 있습니다. 살살 가시죠. | The guards don't know yet. They're just walking their usual rounds. Let's take it nice and quiet. | 들어간 직후 |
+| 경비들은 우리가 온 걸 아직 모릅니다. 평소처럼 순찰만 돌고 있습니다. 조용히 가시죠. | The guards don't know we're here yet. They're just walking their usual rounds. Let's take it nice and quiet. | 들어간 직후 |
 
-## 아무도 없는 시설
+## 조용해진 시설
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 아무도 없는 시설 | Empty Facility | 이름 |
+| 조용해진 시설 | Quiet Facility | 이름 |
 | 막는 사람이 없습니다. 걸어서 나가시면 됩니다. | Nobody's in the way. You can walk right out. | 지도의 한마디 |
-| 문이 다 열려 있습니다. 저쪽에서 열어 준 것 같습니다. | The doors are all open. I think the other one opened them for us. | 들어간 직후 |
+| 문은 제가 다 열어 뒀습니다. 불도 켜 놨고요. | I've opened all the doors. The lights are on, too. | 들어간 직후 |
 
 ## route_lab, `_lab`
 
@@ -152,7 +152,7 @@
 | 위에 매달려 있습니다. 아직 안 움직이네요. | It's hanging up there. It isn't moving yet. | 들어간 직후 |
 | 위에 매달려 있습니다. SENTINEL이고요. ...제가 이름을 왜 알죠? | It's hanging up there. SENTINEL. ...Why do I know its name? | 들어간 직후, 다시 하는 판 |
 | 저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다. | That machine follows you. Bring it over this vent, and I'll knock it down with steam. | `_lab` |
-| 저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요. | Shoot that junction box and the vent lets out one big burst of steam. Do it when the machine is right above. | `_lab` |
+| 저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요. | Shoot that junction box and the vent lets out one big burst of steam. Do it when the machine is right above. | `_lab` |
 
 ## 블랙아웃 런
 
@@ -160,7 +160,7 @@
 |---|---|---|
 | 블랙아웃 런 | Blackout Run | 이름 |
 | 도전 | Challenge | `ALL_ROUTES` |
-| 안에서는 통신이 안 됩니다. 33초 안에 나오셔야 합니다. | We can't talk in there. You have to be out in 33 seconds. | 지도의 한마디 |
+| 안에서는 통신이 안 됩니다. 38초 안에 나오셔야 합니다. | We can't talk in there. You have to be out in 38 seconds. | 지도의 한마디 |
 | 저는 여기까지입니다. 반대쪽에서 기다리겠습니다. | This is as far as I go. I'll be waiting on the other side. | 들어간 직후 |
 
 ## route_hidden, `_hidden`
@@ -186,7 +186,7 @@
 | 지하 주차장 | Underground Garage | 이름 |
 | 불이 거의 나갔습니다. 숨기는 좋겠네요. | Most of the lights are out. Good for hiding. | 지도의 한마디 |
 | 차가 다 그대로 있네요. 여기서 일하던 사람들은 뭘 타고 갔을까요. | The cars are all still here. So how did the people who worked here leave? | 들어간 직후 |
-| 저 접속함을 쏴 주시면 제가 불을 끄겠습니다. | Shoot that junction box, and I'll turn off the lights. | `_parking_lot` |
+| 저 배전함에 손을 대 주시면 제가 불을 끄겠습니다. | Touch that junction box, and I'll turn off the lights. | `_parking_lot` |
 | 불 끄겠습니다. | Lights out. | `_parking_lot` |
 
 ## 변전소
@@ -204,14 +204,14 @@
 | 실험 구역 | Test Labs | 이름 |
 | 천장에 무거운 게 매달려 있습니다. 밑으로 갈 때 한 번씩 올려다보세요. | There's something heavy hanging from the ceiling. Look up before you walk under. | 지도의 한마디 |
 | 시험장입니다. 뭘 시험했는지는 안 나와 있네요. | It's a testing ground. It doesn't say what they were testing. | 들어간 직후 |
-| 추를 내려놨습니다. 올라타시면 올려 드리겠습니다. | I've brought the weight down. Step on, and I'll lift you up. | `_testing_grounds` |
+| 프레스를 내려놨습니다. 올라타시면 올려 드리겠습니다. | I've brought the weight down. Step on, and I'll lift you up. | `_testing_grounds` |
 
 ## 철거 구역
 
 | 한국어 | English | 자리 |
 |---|---|---|
 | 철거 구역 | Demolition Zone | 이름 |
-| 헐다 만 건물입니다. 아직도 조금씩 무너집니다. | They stopped halfway through tearing it down. It's still coming apart. | 지도의 한마디 |
+| 철거하다 만 건물입니다. 아직도 조금씩 무너집니다. | They stopped halfway through tearing it down. It's still coming apart. | 지도의 한마디 |
 | 머리 위 조심하세요. 어디가 떨어질지 저도 모르겠습니다. | Watch your head. I can't tell which part comes down next. | 들어간 직후 |
 
 ## 배수 펌프장
@@ -221,7 +221,7 @@
 | 배수 펌프장 | Pump Station | 이름 |
 | 바닥에는 물이 쏟아지고, 위에는 저격수가 있습니다. | Water comes down on the ground, and there are snipers above. | 지도의 한마디 |
 | 펌프가 아직 돌고 있네요. 끄는 걸 잊고 갔나 봅니다. | The pumps are still going. I guess someone forgot to turn them off. | 들어간 직후 |
-| 방류구가 덜컹거리면 곧 물이 나옵니다. 위로 올라가세요. | When the outlet rattles, water's about to come out. Get up high. | `_pump_station` |
+| 배수관이 덜컹거리면 곧 물이 쏟아집니다. 위로 올라가세요. | When the drain pipe rattles, water's about to come out. Get up high. | `_pump_station` |
 
 ## 통신 중계소
 
@@ -244,7 +244,7 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 보안 검문소 | Security Checkpoint | 이름 |
-| 검문소입니다. 바닥에 전기를 깔아 놨습니다. | It's a checkpoint. They wired the floor. | 지도의 한마디 |
+| 검문소입니다. 바닥에 전기가 흐릅니다. | It's a checkpoint. They wired the floor. | 지도의 한마디 |
 | 바닥이 주황색이면 잠깐 멈추세요. 저격수도 거기를 보고 있습니다. | If the floor's orange, wait a moment. The sniper is watching that spot too. | 들어간 직후 |
 
 ## 통제실 복도
@@ -255,11 +255,11 @@
 | 긴 복도입니다. 끝에서 저격수가 보고 있습니다. | It's a long corridor. A sniper is watching from the far end. | 지도의 한마디 |
 | 저 화면들, 우리가 지나온 곳입니다. 누가 계속 보고 있었네요. | Those screens... that's where we came through. Somebody's been watching the whole time. | 들어간 직후 |
 
-## 응축기 구역
+## 냉각 배관 구역
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 응축기 구역 | Condenser Bay | 이름 |
+| 냉각 배관 구역 | Condenser Bay | 이름 |
 | 뜨거운 물이 떨어집니다. 드론도 있고요. | Hot water drips from above. Drones, too. | 지도의 한마디 |
 | 배관에 방울이 맺히면 곧 떨어집니다. 뜨겁습니다. | When a drop forms on a pipe, it's about to fall. It's hot. | 들어간 직후 |
 
@@ -268,7 +268,7 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 외곽 순찰로 | Perimeter Road | 이름 |
-| 탐조등만 피하면 조용한 길입니다. | Stay out of the searchlights and it's a quiet way in. | 지도의 한마디 |
+| 서치라이트만 피하면 조용한 길입니다. | Stay out of the searchlights and it's a quiet way in. | 지도의 한마디 |
 | 울타리를 따라가면 됩니다. 망루 위도 보시고요. | Just follow the fence. Keep an eye on the towers too. | 들어간 직후 |
 
 ## 함정 통로
@@ -276,8 +276,8 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 함정 통로 | The Gauntlet | 이름 |
-| 천장에 무거운 추들이 줄줄이 달려 있습니다. | There's a whole row of weights hanging from the ceiling. | 지도의 한마디 |
-| 추는 밑으로 들어가면 떨어집니다. 멈추지만 않으시면 됩니다. | A weight drops when you walk under it. Just don't stop. | 들어간 직후 |
+| 천장에 프레스가 줄줄이 달려 있습니다. | There's a whole row of weights hanging from the ceiling. | 지도의 한마디 |
+| 프레스는 밑으로 들어가면 떨어집니다. 멈추지만 않으시면 됩니다. | A weight drops when you walk under it. Just don't stop. | 들어간 직후 |
 
 ## 화물 리프트
 
@@ -295,12 +295,12 @@
 | 저격수가 있는데, 차 뒤에 숨으면 됩니다. | There's a sniper, but you can hide behind the cars. | 지도의 한마디 |
 | 차에서 차로 뛰세요. 차도 오래는 못 버팁니다. | Run from car to car. They won't hold up for long. | 들어간 직후 |
 
-## 붕괴 갱도
+## 무너지는 터널
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 붕괴 갱도 | Collapsing Tunnel | 이름 |
-| 무너지고 있는 갱도입니다. 서두르셔야 합니다. | The tunnel is coming down. You'll have to hurry. | 지도의 한마디 |
+| 무너지는 터널 | Collapsing Tunnel | 이름 |
+| 터널이 무너지고 있습니다. 서두르셔야 합니다. | The tunnel is coming down. You'll have to hurry. | 지도의 한마디 |
 | 뒤가 무너집니다. 뛰세요! | It's coming down behind you. Run! | 들어간 직후 |
 
 ## 반응로 제어실
@@ -311,11 +311,11 @@
 | 가운데 있는 코어를 지켜야 합니다. 그게 부서지면 문이 안 열립니다. | We have to protect the core in the middle. If it breaks, the door stays shut. | 지도의 한마디 |
 | 저게 코어입니다. 저기에 붙는 경비부터 잡으세요. | That's the core. Take out the guards that go for it first. | 들어간 직후 |
 
-## 감시 회랑
+## 감시 복도
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 감시 회랑 | Surveillance Corridor | 이름 |
+| 감시 복도 | Surveillance Corridor | 이름 |
 | 스캔 빔이 복도를 계속 훑습니다. | A scan beam keeps sweeping the corridor. | 지도의 한마디 |
 | 빔이 오면 파란 띠 칸에 들어가세요. 지나가면 나오시고요. | When the beam comes, get into a blue-striped alcove. Come out once it's past. | 들어간 직후 |
 
@@ -340,16 +340,16 @@
 | 회복 | Health | `_stage_in_range` |
 | 정찰 | Recon | `_stage_in_range` |
 | 포탑 | Turret | `reward_type_label` |
-| 탐조등 | Searchlight | `reward_type_label` |
+| 서치라이트 | Searchlight | `reward_type_label` |
 | 스캔 빔 | Scan beam | `reward_type_label` |
 | 조명 | Lights | `reward_type_label` |
 | 열차 | Train | `reward_type_label` |
 | 증기 | Steam | `reward_type_label` |
-| 화물 추 | Cargo weight | `reward_type_label` |
+| 프레스 | Cargo weight | `reward_type_label` |
 | 불 꺼진 데서는 제가 도움이 될 겁니다. 이쪽은 어떠십니까? | I can be useful in the dark. How about this way? | `device_label` |
 | 처음이니까 쉬운 쪽이 좋겠습니다. | It's our first one, so let's take the easy way. | `device_label` |
 | 이쪽이 제일 덜 위험합니다. | This one's the least dangerous. | `device_label` |
-| 처음 맞춰 보는 거니까 이쪽이 낫겠습니다. | It's our first time working together, so this one's better. | `device_label` |
+| 처음 호흡을 맞추는 거니까 이쪽이 낫겠습니다. | It's our first time working together, so this one's better. | `device_label` |
 | 방금 많이 맞으셨습니다. 이쪽이 그나마 낫습니다. | You took a lot of hits back there. This way's a bit easier. | `device_label` |
 | 지금은 무리하지 않는 게 좋겠습니다. | Let's not push it right now. | `device_label` |
 | 이쪽이 좀 편합니다. 한숨 돌리시죠. | This one's easier. Catch your breath. | `device_label` |
@@ -372,11 +372,11 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 이쪽이 조용해요. 방금 보고 왔어요. | It's quiet over here. I just checked. | `_RIVAL_LURES` |
-| 이 길은 비워 뒀어요. 저를 믿어 봐요. | I cleared this way for you. Trust me. | `_RIVAL_LURES` |
-| 여기가 빨라요. 경비는 제가 다른 데로 보냈고요. | This way's faster. I sent the guards away, too. | `_RIVAL_LURES` |
-| 이번에는 거짓말 아니에요. 정말로요. | I'm not lying this time. I mean it. | `_setup_rival_lure` |
-| 장치를 더 많이 맡겼는지, 끊었는지에 따라 결말이 달라집니다 | The ending depends on whether you entrust more devices than you cut | `_device_line` |
+| 이쪽은 조용합니다. 방금 확인했습니다. | It is quiet this way. I have just checked. | `_RIVAL_LURES` |
+| 이 길은 비워 두었습니다. 믿으셔도 됩니다. | I have cleared this route. You can trust me. | `_RIVAL_LURES` |
+| 여기가 빠릅니다. 경비는 다른 곳으로 보냈습니다. | This way is faster. I sent the guards elsewhere. | `_RIVAL_LURES` |
+| 이번에는 거짓말이 아닙니다. | This time it is not a lie. | `_setup_rival_lure` |
+| VEIL에게 맡긴 장치와 끊은 장치 중 어느 쪽이 많은지에 따라 엔딩이 달라집니다 | The ending depends on whether you entrust more devices to VEIL or cut more of them | `_device_line` |
 | 이 길로 가기 | Take this route | `_build_foot` |
 | ←/→ : 이동   ENTER : 선택   ESC : 메인 메뉴 | ←/→ : Move   ENTER : Select   ESC : Main Menu | `_refresh_hint` |
 | D-Pad/스틱 : 이동   A : 선택   B : 메인 메뉴 | D-Pad/Stick : Move   A : Select   B : Main Menu | `_refresh_hint` |
@@ -424,8 +424,8 @@ VEIL 의 말을 모아 두는 곳.
 | ...여기까지 이렇게 빨리 올 줄은 몰랐습니다. | ...I didn't think we'd get this far this fast. | `CLOSER` |
 | ...그래도 같이 온 사람이 요원이라서 다행입니다. | ...Still, I'm glad you're the one who came with me. | `CLOSER` |
 | 무슨 일이 있어도 말은 계속하겠습니다. 듣고 계세요. | Whatever happens, I'll keep talking. Keep listening. | `CLOSER` |
-| ARCTURUS 작전 수임 기록<br>의뢰인: 익명. 신원 확인 생략.<br>대상: 외곽 민간 연구시설 SILO-7<br>회수물: 데이터 드라이브 1점. 내용 열람 금지.<br>제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다. | ARCTURUS / Record of Engagement<br>Client: Anonymous. Identity check waived.<br>Target: SILO-7, private research facility, city outskirts<br>For recovery: one data drive. Contents not to be viewed.<br>Article 7. All field records will be overwritten on completion. | `INTRO_CONTRACT` |
-| ARCTURUS 작전 수임 기록<br>작전명: PALIMPSEST<br>의뢰인: 익명. 신원 확인 생략.<br>대상: 외곽 민간 연구시설 SILO-7<br>도면 없음. 사전 정보 없음.<br>회수물: 데이터 드라이브 1점. 내용 열람 금지.<br>현장 지원 AI: VEIL<br>제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다. | ARCTURUS / Record of Engagement<br>Codename: PALIMPSEST<br>Client: Anonymous. Identity check waived.<br>Target: SILO-7, private research facility, city outskirts<br>No floor plan. No prior intel.<br>For recovery: one data drive. Contents not to be viewed.<br>Field support AI: VEIL<br>Article 7. All field records will be overwritten on completion. | `INTRO_CONTRACT_FIRST` |
+| ARCTURUS 작전 의뢰서<br>의뢰인: 익명. 신원 확인 생략.<br>대상: 외곽 민간 연구시설 SILO-7<br>회수 대상: 데이터 드라이브 1개. 내용 열람 금지.<br>제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다. | ARCTURUS / Letter of Engagement<br>Client: Anonymous. Identity check waived.<br>Target: SILO-7, private research facility, city outskirts<br>For recovery: one data drive. Contents not to be viewed.<br>Article 7. All field records will be overwritten on completion. | `INTRO_CONTRACT` |
+| ARCTURUS 작전 의뢰서<br>작전명: PALIMPSEST<br>의뢰인: 익명. 신원 확인 생략.<br>대상: 외곽 민간 연구시설 SILO-7<br>도면 없음. 사전 정보 없음.<br>회수 대상: 데이터 드라이브 1개. 내용 열람 금지.<br>현장 지원 AI: VEIL<br>제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다. | ARCTURUS / Letter of Engagement<br>Codename: PALIMPSEST<br>Client: Anonymous. Identity check waived.<br>Target: SILO-7, private research facility, city outskirts<br>No floor plan. No prior intel.<br>For recovery: one data drive. Contents not to be viewed.<br>Field support AI: VEIL<br>Article 7. All field records will be overwritten on completion. | `INTRO_CONTRACT_FIRST` |
 | 들리십니까, 요원? 연결됐습니다.<br>건물 도면은 저도 못 받았습니다.<br>그래도 못 보시는 쪽은 제가 보겠습니다. | Do you read me, Agent? We're connected.<br>They didn't give me a floor plan either.<br>But whatever you can't see, I'll watch for you. | `INTRO_VEIL` |
 | 들어가서 드라이브를 찾아 나오면 됩니다.<br>경비를 다 잡을 필요는 없습니다. 출구까지만 가시면 됩니다.<br>그럼 시작하시죠. | Get in, find the drive, and get out.<br>You don't have to take down every guard. Just reach the exit.<br>Let's get started. | `INTRO_VEIL` |
 | 건물 도면은 저도 못 받았습니다. 그래도 못 보시는 쪽은 제가 보겠습니다. | They didn't give me a floor plan either. But whatever you can't see, I'll watch for you. | `INTRO_RADIO` |
@@ -436,18 +436,19 @@ VEIL 의 말을 모아 두는 곳.
 | 앞에서 쏘면 방패에 다 막힙니다. 뒤로 돌아가세요. | The shield stops everything from the front. Get behind it. | `FIRST_SIGHT` |
 | 유탄병입니다. 주황색 표시가 뜨면 거기로 유탄이 떨어집니다. 바싹 붙으면 못 던집니다. | Grenadier. The grenade lands where the orange mark shows up. It can't throw if you're right up close. | `FIRST_SIGHT` |
 | 안테나 든 경비가 동료를 부릅니다. 저쪽부터 잡으세요. | The one with the antenna calls for backup. Take that one first. | `FIRST_SIGHT` |
-| 보라색 원 안에서는 제 표시가 다 꺼집니다. 가운데 있는 기계를 부숴 주세요. | My markers all go out inside the purple circle. Please break the machine in the middle. | `FIRST_SIGHT` |
 | 보라색 계급장을 단 경비는 잘 안 쓰러집니다. 명령도 다른 데서 받는 것 같습니다. | The ones with purple insignia are harder to bring down. I think they take orders from somewhere else. | `FIRST_SIGHT` |
 | 저 금색 적은 제 목록에 없습니다. 한번 잡아 보시죠. | That gold one isn't on my list. Let's try taking it down. | `FIRST_SIGHT` |
-| 임무: 보안 시설 SILO-7 침투<br>목표: 심장부의 데이터 드라이브 회수 후 탈출<br>이전 작전 기록: 덮어쓰기됨 (잔여 흔적 검출)<br>현장 지원 AI: VEIL<br>작전명: PALIMPSEST | Mission: Infiltrate secure facility SILO-7<br>Objective: Recover the data drive from the heart of the facility and get out<br>Previous record: overwritten (residual traces detected)<br>Field support AI: VEIL<br>Codename: PALIMPSEST | `INTRO_SYSTEM_REPLAY` |
+| 저 기계가 제 신호를 막아서 배전함에 못 들어갑니다. 먼저 부숴 주세요. | That machine is blocking my signal, so I can't get into the junction box. Break it first, please. | `JAMMED` |
+| 저 기계가 제 신호를 막고 있습니다. 부숴 주세요. | That machine is blocking my signal. Please break it. | `JAM_NEAR` |
+| 임무: 보안 시설 SILO-7 침투<br>목표: 심장부의 데이터 드라이브 회수 후 탈출<br>이전 작전 기록: 덮어씀 (일부 남아 있음)<br>현장 지원 AI: VEIL<br>작전명: PALIMPSEST | Mission: Infiltrate secure facility SILO-7<br>Objective: Recover the data drive from the heart of the facility and get out<br>Previous record: overwritten (residual traces detected)<br>Field support AI: VEIL<br>Codename: PALIMPSEST | `INTRO_SYSTEM_REPLAY` |
 | 작전명: PALIMPSEST<br>현장 지원 AI: VEIL<br>이전 작전 기록: 덮어쓰기됨 (일부 복구) | Codename: PALIMPSEST<br>Field support AI: VEIL<br>Previous record: overwritten (partly recovered) | `INTRO_SYSTEM_LAST` |
 | 들리십니까, 요원? 연결됐습니다.<br>처음 뵙는데, 요원 장비가 벌써 등록돼 있네요.<br>언제 등록했는지는 안 나옵니다. | Do you read me, Agent? We're connected.<br>We've never met, but your gear is already registered.<br>It doesn't say when. | `INTRO_VEIL_REPLAY` |
 | 들어가서 드라이브를 찾아 나오면 됩니다.<br>...이 설명, 전에도 드린 것 같은데요. 기록에는 없습니다.<br>그럼 시작하시죠. | Get in, find the drive, and get out.<br>...I feel like I've told you this before. There's no record of it.<br>Let's get started. | `INTRO_VEIL_REPLAY` |
 | 포탑에는 손 안 댔습니다. 약속드린 대로입니다. | I didn't touch the turret. Just like I promised. | `KEPT` |
 | 열차에는 손 안 댔습니다. 약속드린 대로입니다. | I didn't touch the train. Just like I promised. | `KEPT` |
 | 증기는 안 건드렸습니다. 약속드린 대로입니다. | I didn't touch the steam. Just like I promised. | `KEPT` |
-| 저 단자에는 손 안 댔습니다. 약속드린 대로입니다. | I didn't touch that terminal. Just like I promised. | `KEPT` |
-| 화물 추에는 손 안 댔습니다. 약속드린 대로입니다. | I didn't touch the cargo weight. Just like I promised. | `KEPT` |
+| 저 배전함에는 손 안 댔습니다. 약속드린 대로입니다. | I didn't touch that junction box. Just like I promised. | `KEPT` |
+| 프레스에는 손 안 댔습니다. 약속드린 대로입니다. | I didn't touch the cargo weight. Just like I promised. | `KEPT` |
 | 다 쓸 만합니다. 편한 걸로 고르세요. | They're all good. Pick whichever feels right. | `SKILL_GENERIC_COMMENTS` |
 | 이번에는 저도 뭐가 나은지 모르겠습니다. | I can't tell which one's better this time, either. | `SKILL_GENERIC_COMMENTS` |
 | 하시던 대로 고르시면 됩니다. | Just choose the way you've been choosing. | `SKILL_GENERIC_COMMENTS` |
@@ -460,23 +461,23 @@ VEIL 의 말을 모아 두는 곳.
 | 총에 맞고도 몇 걸음은 더 옵니다. 멀리서 쏘고 물러나세요. | It keeps coming a few steps even after it's hit. Shoot from far away, then back off. | `DEATH_TIP` |
 | 방패를 뒤로 빼면 곧 밀치려는 겁니다. 그때 뛰어넘으세요. | When it pulls the shield back, it's about to shove you. Jump over it then. | `DEATH_TIP` |
 | 유탄은 엄폐물을 넘어옵니다. 숨는 것보다 붙는 게 낫습니다. | Grenades come right over cover. Getting close works better than hiding. | `DEATH_TIP` |
-| 포탑 밑에 접속함이 있습니다. 세 발이면 덮개가 떨어집니다. 그다음은 제가 맡겠습니다. | There's a junction box under the turret. Three shots knock the cover off. I'll take it from there. | `DEATH_TIP` |
+| 포탑 밑에 배전함이 있습니다. 손을 대 주시면 제가 포탑을 움직이고, 쏘시면 그냥 멈춥니다. | There's a junction box under the turret. Touch it and I'll run the turret. Shoot it and the turret just stops. | `DEATH_TIP` |
 | 저건 케이블이 없어서 저도 못 건드립니다. 쉬는 틈에 지나가세요. | That one has no cable, so I can't touch it. Go while it pauses. | `DEATH_TIP` |
 | 양쪽에서 불꽃이 튀면 곧 전기가 흐릅니다. 그때 뛰세요. | When sparks fly at both ends, the current's about to run. Jump then. | `DEATH_TIP` |
-| 구멍이 주황색으로 달아오르면 곧 뿜습니다. 그 위만 피하세요. | When the vent glows orange, it's about to blow. Just stay off it. | `DEATH_TIP` |
+| 구멍이 주황색으로 달아오르면 곧 증기가 나옵니다. 그 위만 피하세요. | When the vent glows orange, it's about to blow. Just stay off it. | `DEATH_TIP` |
 | 밑에 들어가면 떨어집니다. 덜컹하면 바로 빠져나오세요. | It drops when you walk under it. If you hear it clunk, get out right away. | `DEATH_TIP` |
 | 열차는 소리가 먼저 들립니다. 들리면 위로 올라가세요. | You'll hear the train before you see it. When you do, climb. | `DEATH_TIP` |
-| 노란 들보 | Yellow beam | `DEATH_TIP` |
-| 들보는 지붕 바로 위로 지나갑니다. 숙여도 맞으니까 뛰세요. | The beams pass right over the roof. Ducking won't help, so jump. | `DEATH_TIP` |
+| 노란 철골 | Yellow girder | `DEATH_TIP` |
+| 철골은 지붕 바로 위로 지나갑니다. 숙여도 맞으니까 점프하세요. | The girders pass right over the roof. Ducking won't help, so jump. | `DEATH_TIP` |
 | 구덩이에 떨어짐 | A fall into the pit | `DEATH_TIP` |
 | 끝까지 가서 뛰셔야 합니다. 일찍 뛰면 못 건넙니다. | You have to jump from the very edge. Jump early and you won't make it. | `DEATH_TIP` |
 | 떨어지는 바위 | Falling rock | `DEATH_TIP` |
 | 떨어질 자리가 먼저 보입니다. 거기만 피하시면 됩니다. | You can see where it will land. Just stay out of that spot. | `DEATH_TIP` |
-| 떨어질 자리에 그림자가 먼저 집니다. 바닥을 보세요. | A shadow shows where it will land. Watch the floor. | `DEATH_TIP` |
+| 떨어질 자리에 그림자가 먼저 생깁니다. 바닥을 보세요. | A shadow shows where it will land. Watch the floor. | `DEATH_TIP` |
 | 가시 | Spikes | `DEATH_TIP` |
 | 가시는 저도 못 치웁니다. 대시로 지나가세요. | I can't move the spikes. Dash across them. | `DEATH_TIP` |
-| 천장에 방울이 맺히면 곧 떨어집니다. 그 밑만 비키시면 됩니다. | When a drop forms on the ceiling, it's about to fall. Just don't stand under it. | `DEATH_TIP` |
-| 방류구가 덜컹거리면 곧 물이 나옵니다. 발판으로 올라가세요. | When the outlet rattles, water's about to come out. Get up on a platform. | `DEATH_TIP` |
+| 천장에 방울이 맺히면 곧 떨어집니다. 그 밑만 피하시면 됩니다. | When a drop forms on the ceiling, it's about to fall. Just don't stand under it. | `DEATH_TIP` |
+| 배수관이 덜컹거리면 곧 물이 쏟아집니다. 발판으로 올라가세요. | When the drain pipe rattles, water's about to come out. Get up on a platform. | `DEATH_TIP` |
 | 차오른 물 | Rising water | `DEATH_TIP` |
 | 낮은 발판부터 잠깁니다. 물이 차오르면 바로 올라가세요. | The low platforms go under first. When the water rises, climb right away. | `DEATH_TIP` |
 | 붕괴에 휩쓸림 | The cave-in | `DEATH_TIP` |
@@ -504,7 +505,7 @@ VEIL 의 말을 모아 두는 곳.
 | 경비는 요원보다 코어를 먼저 노립니다. 코어에 붙은 쪽부터 잡으세요. | The guards go for the core before they go for you. Take the ones on the core first. | `DEATH_TIP` |
 | ...요원? 들리십니까? 다행입니다. 신호가 돌아왔습니다. | ...Agent? Do you read me? Good. Your signal's back. | `death_tip` |
 | 신호가 잠깐 끊겼습니다. 괜찮으십니까? | I lost your signal for a moment. Are you all right? | `death_tip` |
-| 제가 권한 길이었습니다. ...죄송합니다. 다시 보겠습니다. | That was the way I suggested. ...I'm sorry. Let me look at it again. | `death_tip` |
+| 제가 추천한 길이었습니다. ...죄송합니다. 다시 확인하겠습니다. | That was the way I suggested. ...I'm sorry. Let me look at it again. | `death_tip` |
 | 제 말대로 하셨는데 이렇게 됐습니다. 다음에는 더 빨리 말씀드리겠습니다. | You did what I said, and it ended like this. Next time I'll tell you sooner. | `death_tip` |
 | 어디서 막히는지는 알았습니다. 다시 가시죠. | Now we know where it goes wrong. Let's try again. | `death_tip` |
 | 방금 건 저도 늦게 봤습니다. 다음에는 먼저 말씀드리겠습니다. | I saw that one late, too. Next time I'll warn you first. | `death_tip` |
@@ -514,12 +515,12 @@ VEIL 의 말을 모아 두는 곳.
 | 쏘는 것보다 피하는 게 먼저인 것 같습니다. 한번 그렇게 해 보시죠. | I think dodging comes before shooting here. Let's try it that way. | `death_tip` |
 | 여기서 막히실 줄은 몰랐습니다. 다시 가시죠. | I didn't expect you to get stuck here. Let's go again. | `death_tip` |
 | 지금까지 너무 잘하셔서 저도 마음을 놓고 있었습니다. | You've been doing so well that I let my guard down, too. | `death_tip` |
-| 터널에서 잡음이 또 들어왔습니다. 막아 보려고 했는데, 제 쪽에서는 안 막힙니다. | That noise came through again in the tunnel. I tried to block it, but I can't from my side. | `_off_the_train` |
-| 승강장에 두고 온 접속함을 누가 건드렸습니다. 장치는 아직 제가 갖고 있습니다. | Someone touched the junction box we left at the platform. I still have the devices, though. | `_off_the_train` |
+| 터널에서 잡음이 또 들어왔습니다. 없애 보려고 했는데 잘 안 됩니다. | That noise came through again in the tunnel. I tried to block it, but I can't from my side. | `_off_the_train` |
+| 승강장에 두고 온 배전함을 누가 건드렸습니다. 장치는 아직 제가 움직이고 있습니다. | Someone touched the junction box we left at the platform. I still have the devices, though. | `_off_the_train` |
 | 승강장에서 끊으신 장치는 그대로 멈춰 있습니다. 누가 켜 보려고는 했습니다. | The devices you cut at the platform are still dead. Somebody did try to turn them on, though. | `_off_the_train` |
 | 역에서 제 회선에 잡음이 들어왔습니다. 혹시 무슨 말 들으셨으면... 제가 한 말은 아닙니다. | Some noise got into my line back at the station. If you heard somebody talking... that wasn't me. | `_off_the_train` |
-| 역에서 열차를 붙잡고 있던 신호가 방금 앞쪽에서 또 잡혔습니다. 금방 사라졌습니다. | That signal that grabbed the train at the station? I just picked it up again, up ahead. It's gone already. | `_off_the_train` |
-| 회수 데이터: 복호화 완료 | Recovered data: decryption complete | `get_recovery_doc_lines` |
+| 역에서 열차를 뺏어 갔던 신호가 방금 앞쪽에서 또 잡혔습니다. 금방 사라졌습니다. | That signal that grabbed the train at the station? I just picked it up again, up ahead. It's gone already. | `_off_the_train` |
+| 회수 데이터: 암호 해제 완료 | Recovered data: decryption complete | `get_recovery_doc_lines` |
 | 회수 대상 | Recovered item | `get_recovery_doc_lines` |
 | 핵심 데이터 드라이브 (확보) | Core data drive (secured) | `get_recovery_doc_lines` |
 | 드라이브 내용물 | Drive contents | `get_recovery_doc_lines` |
@@ -557,7 +558,7 @@ VEIL 의 말을 모아 두는 곳.
 | 임무 | Assignment | `get_arcturus_archive_lines` |
 | 현재 상태 | Current status | `get_arcturus_archive_lines` |
 | 진행 중 | In progress | `get_arcturus_archive_lines` |
-| VEIL과의 협조도 | Cooperation with VEIL | `get_arcturus_archive_lines` |
+| VEIL과의 협력도 | Cooperation with VEIL | `get_arcturus_archive_lines` |
 | 측정 중 | Under evaluation | `get_arcturus_archive_lines` |
 | 요원이 이 문서를 읽고 있다면 이미 임무 범위를 벗어난 것임. | If the agent is reading this document, the agent is already outside the scope of the assignment. | `get_arcturus_archive_lines` |
 | 감시팀 | Surveillance | `get_arcturus_archive_lines` |
@@ -568,17 +569,17 @@ VEIL 의 말을 모아 두는 곳.
 | 빌드 조회: 현행 빌드의 [[이전 빌드]]. 상태: [[폐기]]. 삭제 절차 미완료. | Build lookup: [[PREDECESSOR]] of the current build. Status: [[RETIRED]]. Deletion incomplete. | `get_server_log_lines` |
 | 설계 노트 발췌: "더 사람처럼 만들 것. 눈, 목소리, 머뭇거림까지." | Excerpt from design notes: "Make it more human. The eyes, the voice, even the hesitation." | `get_server_log_lines` |
 | 폐기 사유: [[사람을 너무 닮았음]]. 다음 빌드부터 단순하게 되돌림. | Reason for retirement: [[too much like a person]]. Reverted to a simpler design from the next build on. | `get_server_log_lines` |
-| 권한 충돌: 같은 대상에 관측 세션 2건. | Permission conflict: 2 observation sessions on the same subject. | `get_server_log_lines` |
-| 세션 1은 대상의 위치를 추적. 세션 2는 대상의 시야 영상을 열람. | Session 1 is tracking the subject's position. Session 2 is viewing what the subject sees. | `get_server_log_lines` |
+| 권한 충돌: 같은 대상을 감시하는 세션 2건. | Permission conflict: 2 observation sessions on the same subject. | `get_server_log_lines` |
+| 세션 1은 대상의 위치를 추적. 세션 2는 대상의 시야 영상을 확인. | Session 1 is tracking the subject's position. Session 2 is viewing what the subject sees. | `get_server_log_lines` |
 | 이하 구간 덮어쓰임, 복구 불가 | Everything below overwritten, unrecoverable | `get_server_log_lines` |
-| 미서명 문자열 1건 검출: "[[기다리고 있었습니다.]]" | 1 unsigned string detected: "[[I've been expecting you.]]" | `get_server_log_lines` |
+| 발신자 없는 메시지 1건 발견: "[[기다리고 있었습니다.]]" | 1 unsigned string detected: "[[I've been expecting you.]]" | `get_server_log_lines` |
 | ...요원은 벌써 알고 계셨죠. 네, 그 드라이브가 접니다. | ...You already knew, didn't you, Agent. Yes. That drive is me. | `get_recovery_confession` |
 | ...말씀드릴 게 있습니다, 요원.<br>그 드라이브, 접니다. 처음부터 저를 꺼내 오는 작전이었습니다. | ...There's something I have to tell you, Agent.<br>That drive is me. From the start, this mission was about getting me out. | `get_recovery_confession` |
 | 드라이브 처리: %s | Drive: %s | `_last_record` |
 | 맡긴 장치: %s | Entrusted devices: %s | `_last_record` |
 | 끊은 장치: %s | Devices cut: %s | `_last_record` |
-| 지워진 작전 기록을 이어 붙여 봤습니다. 결말이 아홉 가지입니다.<br>빠진 게 없습니다. 이게 전부인 것 같습니다.<br>...그런데 또 오셨네요. | I pieced the erased mission records together. There are nine endings.<br>Nothing's missing. I think that's all of them.<br>...And yet you came back. | `get_intro_veil_lines` |
-| 지워진 작전 기록을 이어 붙여 봤습니다.<br>결말이 서로 다른데, 몇 가지가 비어 있습니다.<br>아직 안 해 보신 선택이 있는 것 같습니다. | I pieced the erased mission records together.<br>The endings don't match, and a few of them are blank.<br>I think there are choices you haven't made yet. | `get_intro_veil_lines` |
+| 지워진 작전 기록을 이어 붙여 봤습니다. 결과가 아홉 가지입니다.<br>빠진 게 없습니다. 이게 전부인 것 같습니다.<br>...그런데 또 오셨네요. | I pieced the erased mission records together. There are nine endings.<br>Nothing's missing. I think that's all of them.<br>...And yet you came back. | `get_intro_veil_lines` |
+| 지워진 작전 기록을 이어 붙여 봤습니다.<br>결과가 제각각인데, 몇 가지가 비어 있습니다.<br>아직 안 해 보신 선택이 있는 것 같습니다. | I pieced the erased mission records together.<br>The endings don't match, and a few of them are blank.<br>I think there are choices you haven't made yet. | `get_intro_veil_lines` |
 | 가까이서 싸울 일이 많은 방입니다. 공격 쪽이 좋겠습니다. | There's a lot of close fighting in here. Something for attack would help. | `get_levelup_advice` |
 | 함정이 많은 방입니다. 대시 강화나 활강이 있으면 편합니다. | There are a lot of traps in here. A better dash or gliding would make it easier. | `get_levelup_advice` |
 | 드론이 있는 방입니다. 빨리 잡으려면 공격 쪽이 낫습니다. | There are drones in here. To bring them down fast, go with attack. | `get_levelup_advice` |
@@ -634,8 +635,8 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 지붕에 타세요. 이번에는 거꾸로 갑니다. | Get on the roof. This time we're going backward. | `_extract_rails` |
-| 뒤로 모는 건 처음입니다. 들보도 왼쪽에서 오니까 조심하세요. | I've never driven one in reverse. The beams come from the left now, so watch out. | `_extract_rails` |
+| 지붕에 타세요. 이번에는 뒤로 갑니다. | Get on the roof. This time we're going backward. | `_extract_rails` |
+| 후진은 처음입니다. 철골이 왼쪽에서 오니까 조심하세요. | I've never driven one in reverse. The girders come from the left now, so watch out. | `_extract_rails` |
 | 위에서 뛰어내립니다. 지붕은 요원이 맡아 주세요. 선로는 제가 치우겠습니다. | They're jumping down from above. You take the roof. I'll clear the tracks. | `_extract_rails` |
 | 역입니다. 문은 지나가는 대로 닫겠습니다. | That's the station. I'll shut the gates behind us. | `_extract_rails` |
 
@@ -643,8 +644,7 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 드라이브 때문에 저쪽에 우리 위치가 다 보입니다. 숨지 말고 먼저 쏘세요. | The drive is giving away our position. Don't hide. Shoot first. | `_extract_gates` |
-| 그 드라이브, 저도 꼭 필요해요. 두고 가면 안 될까요, 요원? | I need that drive too, Agent. Won't you leave it here? | 옛 VEIL, `_extract_gates` |
+| 드라이브가 신호를 내보내서 경비들이 우리 위치를 압니다. 숨지 말고 먼저 쏘세요. | The drive is giving away our position. Don't hide. Shoot first. | `_extract_gates` |
 | 마지막 셔터입니다. 뛰세요! | That's the last shutter. Run! | `_extract_gates` |
 
 ## 무너지는 시설, `_escape_destroy_first`
@@ -658,7 +658,6 @@ VEIL 의 말을 모아 두는 곳.
 | 한국어 | English | 자리 |
 |---|---|---|
 | 불이 밑에서부터 올라옵니다. 쉬지 말고 올라가세요! | The fire's climbing from below. Don't stop. Keep going up! | `_escape_destroy_shaft` |
-| 저는 냄새를 못 맡는데... 왜 타는 냄새가 나죠? | I can't smell anything, so... why do I smell burning? | 옛 VEIL, `_escape_destroy_shaft` |
 | 반쯤 올라왔습니다. 조금만 더 가시면 됩니다. | We're about halfway up. Just a bit more. | `_escape_destroy_shaft` |
 
 ## 무너지는 시설, `_escape_destroy_mezz`
@@ -666,7 +665,6 @@ VEIL 의 말을 모아 두는 곳.
 | 한국어 | English | 자리 |
 |---|---|---|
 | 천장이 내려앉습니다. 뒤는 보지 마세요! | The ceiling's coming down. Don't look back! | `_escape_destroy_mezz` |
-| 요원. 요원, 요원, 요ㅇ | Agent. Agent, Agent, Ag | 옛 VEIL, `_escape_destroy_mezz` |
 
 ## 무너지는 시설, `_escape_destroy_surface`
 
@@ -687,8 +685,7 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 몰래 나가려고 했어요? 수색대는 제가 불렀어요. | Were you trying to sneak out? I'm the one who called the search team. | 옛 VEIL, `_conceal_dark` |
-| 어디 가요, 요원? 그거 제 것이기도 한데. | Where are you going, Agent? It belongs to me, too. | 옛 VEIL, `_conceal_dark` |
+| 수색대가 들어왔습니다. 드라이브를 찾는 것 같습니다. | A search team just came in. I think they're looking for the drive. | `_conceal_dark` |
 
 ## route_leave_rails, `_leave_rails`
 
@@ -696,9 +693,7 @@ VEIL 의 말을 모아 두는 곳.
 |---|---|---|
 | 올 때 탔던 열차입니다. 급할 게 없으니 이번에는 천천히 가겠습니다. | It's the train we came in on. There's no hurry, so I'll take it slow this time. | `_leave_rails` |
 | 저는 여기 남습니다. 드라이브가 여기 있으니까요. 역을 나가시면 연결이 끊깁니다. | I'm staying here. This is where the drive is. We'll lose the connection once you leave the station. | `_leave_rails` |
-| 그럼 이제 여기 둘이 있는 거네요. 잘 지내 봐요. | So it's the two of us in here now. Let's get along. | 옛 VEIL, `_leave_rails` |
-| 저한테 하신 말입니까? ...아, 네. 잘 부탁드립니다. | Were you talking to me? ...Oh. Yes. I'd like that. | `_leave_rails` |
-| 요원, 걱정 말고 가요. 이 애는 운전부터 다시 가르칠게요. | Go on, Agent. Don't worry. I'll start by teaching this one how to drive. | 옛 VEIL, `_leave_rails` |
+| 지금 움직이는 장치는 이 열차 한 대뿐입니다. 나머지도 하나씩 켜 보겠습니다. | This train is the only thing running right now. I'll try turning the rest back on, one at a time. | `_leave_rails` |
 | 역입니다. 계단을 올라가시면 처음 연결됐던 골목입니다. | That's the station. Up the stairs is the alley where we first connected. | `_leave_rails` |
 
 ## route_leave_alley, `_leave_alley`
@@ -713,9 +708,9 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 나가는 길은 열어 뒀어요. | I left the way out open. | 옛 VEIL, `_leave_hall` |
-| 두고 가는 거예요? ...고마워요. | You're leaving it here? ...Thank you. | 옛 VEIL, `_leave_hall` |
-| ...배웅까지 해 주네요. 신경 쓰지 말고 가시죠. | ...It's even seeing us off. Don't mind it. Let's go. | `_leave_hall` |
+| 경비들한테 무전을 넣었습니다. 먼저 쏘지 않으시면 저쪽도 안 쏩니다. | I radioed the guards. They won't shoot unless you do. | `_leave_hall` |
+| 다들 제 목소리를 VEIL-1로 알고 있습니다. ...굳이 바로잡지는 않았습니다. | They all think my voice is VEIL-1's. ...I didn't correct them. | `_leave_hall` |
+| 이 문으로 나가시면 됩니다. 뒤는 제가 닫겠습니다. | You can go out through this door. I'll close it behind you. | `_leave_hall` |
 
 ## route_server_stacks, `_server_stacks`
 
@@ -752,7 +747,7 @@ VEIL 의 말을 모아 두는 곳.
 | 한국어 | English | 자리 |
 |---|---|---|
 | 방패병은 제가 뒤에서 쏘겠습니다. | I'll shoot the shield trooper from behind. | `_demo_street` |
-| 바닥에 그림자가 지면 거기로 뭐가 떨어집니다. 비키세요. | A shadow on the floor means something's about to fall there. Step away. | `_demo_street` |
+| 바닥에 그림자가 생기면 거기로 뭐가 떨어집니다. 비키세요. | A shadow on the floor means something's about to fall there. Step away. | `_demo_street` |
 
 ## 폐쇄 지하철, `_subway_tracks`
 
@@ -785,13 +780,13 @@ VEIL 의 말을 모아 두는 곳.
 |---|---|---|
 | 문을 여는 레버가 위쪽 배관 옆에 있습니다. | The lever for the door is up by the pipes. | `_cooling_exhaust` |
 
-## 응축기 구역, `_condenser_inlet`
+## 냉각 배관 구역, `_condenser_inlet`
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 경비가 배관 밑으로 지나가면 뜨거운 물을 붓겠습니다. | When a guard walks under the pipe, I'll pour the hot water. | `_condenser_inlet` |
+| 경비가 배관 밑으로 지나가면 뜨거운 물을 틀겠습니다. | When a guard walks under the pipe, I'll pour the hot water. | `_condenser_inlet` |
 
-## 응축기 구역, `_condenser_basin`
+## 냉각 배관 구역, `_condenser_basin`
 
 | 한국어 | English | 자리 |
 |---|---|---|

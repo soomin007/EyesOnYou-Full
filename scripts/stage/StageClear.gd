@@ -260,7 +260,7 @@ func _check_pacifist_clear() -> bool:
 		return false
 	if host._goal_type != "POSITION" or not host.waves._had_enemies or host.challenge.challenge_active:
 		return false
-	if GameState.current_route_id == "route_hidden" or GameState.current_route_id.begins_with("route_escape"):
+	if GameState.current_route_id == "route_hidden" or GameState.leaving():
 		return false
 	if host.player == null or not is_instance_valid(host.player):
 		return false
@@ -391,8 +391,8 @@ func _begin_clear_sequence() -> void:
 			veil_line = "한 대도 안 맞으셨습니다. 정말 잘하시네요."
 		else:
 			veil_line = "전부 쓰러졌습니다. 이제 아무도 안 잡힙니다."
-	# 결말로 나가는 길에서는 점수판을 띄우지 않는다. 밖으로 걸어 나간 다음 곧바로 검은 화면의 말로 이어진다.
-	if not banner_lines.is_empty() and not GameState.current_route_id.begins_with("route_escape"):
+	# 엔딩으로 나가는 길에서는 점수판을 띄우지 않는다. 밖으로 걸어 나간 다음 곧바로 검은 화면의 말로 이어진다.
+	if not banner_lines.is_empty() and not GameState.leaving():
 		var any_perf0: bool = GameState.last_clear_nohit or GameState.last_clear_allkill
 		_show_clear_banner(banner_lines, veil_line)
 		# 읽을 시간 · 수행 보너스는 정산 비트로 길게, 종류 보상 단독은 짧게.

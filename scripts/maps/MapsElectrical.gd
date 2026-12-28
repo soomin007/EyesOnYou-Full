@@ -14,7 +14,7 @@ extends RefCounted
 static func _substation() -> Dictionary:
 	return {"segments": [_substation_switchyard(), _substation_yard(), _substation_control()]}
 
-# 방1, 인입 개폐소. 접속함 하나가 전기 구역 둘을 거느린다. 케이블을 끊으면 바닥의 전기가 우리 편이 된다는 것을 여기서 배운다.
+# 방1, 인입 개폐소. 배전함 하나가 전기 구역 둘을 거느린다. 배전함에 손을 대면 바닥의 전기가 우리 편이 된다는 것을 여기서 배운다.
 static func _substation_switchyard() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -26,7 +26,7 @@ static func _substation_switchyard() -> Dictionary:
 		"devices": ["link"],
 		# 끊고 나면 하나는 하늘빛 구역 위로, 하나는 그 너머로 줄을 타고 내려온다. 적이 밟으면 흐른다는 것을 이때 본다.
 		"boxes": [
-			{"what": "spark", "box": Vector2(840, 560), "zones": [0, 1],
+			{"what": "spark", "box": Vector2(840, 512), "zones": [0, 1],
 				"won": ["cut_spark", "하늘색 바닥은 밟으셔도 됩니다. 경비한테만 전기를 흘리겠습니다.", 2.6],
 				"crowd": [["patrol", Vector2(1110, 600), {"face": -1}, 1.2], ["patrol", Vector2(1230, 600), {"face": -1}, 1.9]]},
 		],
@@ -62,7 +62,7 @@ static func _substation_switchyard() -> Dictionary:
 		"no_spike_fallback": true,
 	}
 
-# 방2, 변압기 마당. 접속함 둘이 구역을 둘씩 거느리고, 구역마다 저격수의 둥지로 올라가는 쇠 받침이 하나씩 물려 있다.
+# 방2, 변압기 마당. 배전함 둘이 구역을 둘씩 거느리고, 구역마다 저격수의 둥지로 올라가는 쇠 받침이 하나씩 물려 있다.
 static func _substation_yard() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -72,12 +72,12 @@ static func _substation_yard() -> Dictionary:
 		"goal_pos":     Vector2(3480.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link"],
-		# 접속함은 둘 다 변압기 발판과 같은 높이에 있다. 발판에 올라서거나 두 번 뛰어서 쏜다. 그 자리는 저격수가 보는 자리이기도 하다.
+		# 배전함은 둘 다 변압기 발판과 같은 높이에 있다. 발판에 올라서거나 두 번 뛰어서 쏜다. 그 자리는 저격수가 보는 자리이기도 하다.
 		# 이어받은 전기가 받침을 타고 올라 그 저격수를 친다. 마지막 저격수(3020)에게는 받침이 없다. 그와 방패병은 요원의 몫이다.
 		"boxes": [
-			{"what": "spark", "box": Vector2(1130, 407), "zones": [{"x": 850.0, "w": 150.0}, 0], "legs": [[1, 1436.0, Vector2(1520, 460)]],
+			{"what": "spark", "box": Vector2(1130, 372), "zones": [{"x": 850.0, "w": 150.0}, 0], "legs": [[1, 1436.0, Vector2(1520, 460)]],
 				"crowd": [["patrol", Vector2(1395, 600), {"face": -1}, 1.6], ["patrol", Vector2(1710, 600), {"face": -1}, 3.4]]},
-			{"what": "spark", "box": Vector2(1860, 417), "zones": [1, {"x": 2770.0, "w": 170.0}], "legs": [[0, 2436.0, Vector2(2520, 460)]],
+			{"what": "spark", "box": Vector2(1860, 460), "zones": [1, {"x": 2770.0, "w": 170.0}], "legs": [[0, 2436.0, Vector2(2520, 460)]],
 				"crowd": [["patrol", Vector2(2188, 600), {"face": -1}, 1.8]]},
 		],
 		"platforms": [
@@ -91,9 +91,9 @@ static func _substation_yard() -> Dictionary:
 			{"pos": Vector2(2520, 460), "w": 200.0},
 			{"pos": Vector2(3020, 470), "w": 200.0},   # 결
 		],
-		# 묻는 것: 저격수의 조준선 속으로 올라가 접속함을 쏠 것인가. 구역은 넷이고 경비는 저마다 그 가장자리에 서 있다.
-		#   앞의 접속함(1130): 첫 구역 너머의 경비, 아크1 양쪽의 경비 둘, 둥지의 저격수 1520. 상공 우회 발판 위의 드론은 전기가 닿지 않는다.
-		#   뒤의 접속함(1860): 변압기 위의 유탄병이 쏠 자리를 흔든다. 아크2 너머의 경비와 저격수 2520, 그다음 구역의 경비.
+		# 묻는 것: 저격수의 조준선 속으로 올라가 배전함을 쏠 것인가. 구역은 넷이고 경비는 저마다 그 가장자리에 서 있다.
+		#   앞의 배전함(1130): 첫 구역 너머의 경비, 아크1 양쪽의 경비 둘, 둥지의 저격수 1520. 상공 우회 발판 위의 드론은 전기가 닿지 않는다.
+		#   뒤의 배전함(1860): 변압기 위의 유탄병이 쏠 자리를 흔든다. 아크2 너머의 경비와 저격수 2520, 그다음 구역의 경비.
 		#   골 앞: 저격수 3020 아래를 방패병이 막는다. 물러서면 방패병이 마지막 구역(2685~2855)을 밟고 따라온다.
 		"enemies": {
 			"patrol": [
@@ -135,7 +135,7 @@ static func _substation_control() -> Dictionary:
 		"devices": ["link"],
 		# 케이블을 끊어 두었으면 차단기를 내린 뒤에도 구역 셋은 VEIL 의 것이라 하늘빛으로 남는다. 차단기를 살피러 오는 경비가 둘째 구역을 건너다 감전된다.
 		# 끊지 않았으면 차단기를 내리는 순간 전기도 함께 죽는다.
-		"boxes": [{"what": "spark", "box": Vector2(840, 560), "zones": [0, 1, 2],
+		"boxes": [{"what": "spark", "box": Vector2(840, 512), "zones": [0, 1, 2],
 			"crowd": [["patrol", Vector2(740, 600), {"face": -1}, 1.4], ["patrol", Vector2(1010, 600), {"face": -1}, 2.2]]}],
 		"mid_gate": {"x": 2440.0, "mode": "lever", "lever": Vector2(1150.0, 428.0), "own_hint": true, "wire": [Vector2(2296.0, 372.0), Vector2(2400.0, 372.0)]},
 		"lights": "lever",
@@ -216,7 +216,7 @@ static func _relay_yard() -> Dictionary:
 		"devices": ["link"],
 		# 마당 가운데의 기둥에 선 포탑. 왼쪽과 오른쪽의 저격수를 다 겨눈다. 이어받은 다음에도 안테나가 신호를 보내는 동안에는 VEIL 이 놓친다.
 		"boxes": [
-			{"what": "gun", "at": Vector2(1450, 336), "box": Vector2(1450, 556), "stand": 600.0, "look": PI,
+			{"what": "gun", "at": Vector2(1450, 336), "box": Vector2(1450, 522), "stand": 600.0, "look": PI,
 				"feed": [Vector2(3260, 617), Vector2(1481, 617), Vector2(1481, 512)], "low": true, "grips": [1, 2],
 				"crowd": [["patrol", Vector2(1240, 600), {"face": 1}, 1.0], ["patrol", Vector2(1770, 600), {"face": -1}, 1.5]]},
 		],
@@ -329,12 +329,12 @@ static func _relay_mast() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		"interference": {"period": 7.0, "blur": 2.8, "lever_stops": true},
 		"devices": ["link"],
-		# 송신탑이 켜져 있는 동안에는 접속함을 끊어도 VEIL 의 빛이 닿지 않아 포탑이 멎기만 한다. 차단기를 내리면 끊어 둔 포탑이 모두 VEIL 의 것이 된다.
+		# 송신탑이 켜져 있는 동안에는 배전함을 끊어도 VEIL 의 빛이 닿지 않아 포탑이 멎기만 한다. 차단기를 내리면 끊어 둔 포탑이 모두 VEIL 의 것이 된다.
 		# 둘째 포탑은 잠긴 문 앞에서 차단기의 발판까지 지킨다. 문이 열리는 순간 증원이 문 너머와 등 뒤로 줄을 타고 내려오고, 하늘빛이 된 포탑이 길을 연다.
 		"boxes": [
-			{"what": "gun", "at": Vector2(1160, 336), "box": Vector2(1160, 556), "stand": 600.0, "look": PI,
+			{"what": "gun", "at": Vector2(1160, 336), "box": Vector2(1160, 512), "stand": 600.0, "look": PI,
 				"feed": [Vector2(3260, 617), Vector2(1191, 617), Vector2(1191, 512)], "low": true, "grips": [1, 2]},
-			{"what": "gun", "at": Vector2(2520, 336), "box": Vector2(2520, 556), "stand": 600.0, "look": PI, "crowd": [
+			{"what": "gun", "at": Vector2(2520, 336), "box": Vector2(2520, 512), "stand": 600.0, "look": PI, "crowd": [
 				["patrol", Vector2(2790, 600), {"face": -1, "post": true}, 0.1], ["patrol", Vector2(2150, 600), {"face": 1, "hunt": true}, 0.4],
 				["shield", Vector2(2960, 600), {"face": -1, "post": true, "range": 60.0}, 0.7], ["patrol", Vector2(2060, 600), {"face": 1, "hunt": true}, 1.1]],
 				"feed": [Vector2(3260, 617), Vector2(2551, 617), Vector2(2551, 512)], "low": true, "grips": [1, 2]},

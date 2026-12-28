@@ -109,7 +109,7 @@ func _draw() -> void:
 			bow.append(c + Vector2(r * 0.40, 0.0))
 			draw_polyline(bow, col, maxf(1.5, r * 0.20) + 1.25, true)
 		"box":
-			# 케이블 두 줄이 꽂힌 접속함. 가운데의 창이 비어 있다
+			# 케이블 두 줄이 꽂힌 배전함. 가운데의 창이 비어 있다
 			var pipe: float = maxf(1.6, r * 0.20)
 			for side: float in [-1.0, 1.0]:
 				draw_polyline(PackedVector2Array([c + Vector2(side * r * 0.95, -r * 0.88), c + Vector2(side * r * 0.30, -r * 0.88), c + Vector2(side * r * 0.30, -r * 0.30)]), col, pipe + 1.0, true)

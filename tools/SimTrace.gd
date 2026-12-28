@@ -92,6 +92,7 @@ func _trace(route: Dictionary, rid: String, seg: int) -> void:
 	GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
 	GameState.bot_headless = true   # 방 체인 씬 전환 생략
+	GameState.story_mode = OS.get_environment("TRACE_STORY") == "1"
 	for pair in [["fire_boost", 1], ["multishot", 1], ["explosive", 1], ["dash", 1], ["double_jump", 1]]:
 		GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
 	GameState.player_level = 99

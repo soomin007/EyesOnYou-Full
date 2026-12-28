@@ -387,7 +387,7 @@ func _rail(x0: float, x1: float) -> void:
 	p.rect_v(x0, 87.0, x1 - x0, f - 87.0, met.darkened(0.62), met.darkened(0.74))
 	p.rect(x0, 86.0, x1 - x0, 1.6, met.lightened(0.34))
 
-# 하역장. 왼쪽 벽은 열차가 뚫고 들어온 셔터이고, 오른쪽의 승강장에 접속함이 있다. 맡겼으면 하늘빛이고 끊었으면 꺼져 있다.
+# 하역장. 왼쪽 벽은 열차가 뚫고 들어온 셔터이고, 오른쪽의 승강장에 배전함이 있다. 맡겼으면 하늘빛이고 끊었으면 꺼져 있다.
 func _yard() -> void:
 	mouth(-5.0, 5.0)
 	p.rect_v(-7.0, 12.0, 16.0, 12.0, met.lightened(0.05), met.darkened(0.30))

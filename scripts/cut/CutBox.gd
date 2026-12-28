@@ -1,17 +1,23 @@
 class_name CutBox
 extends StaticBody2D
 
-# 접속함. 장치의 케이블이 여기에 꽂혀 있고, 옛 VEIL 이 보랏빛 등이 달린 덮개로 막아 두었다. 세 번 맞으면 덮개가 떨어져 나간다.
-# 함과 케이블은 그대로 남고, 비어 있는 그 자리에 VEIL 이 접속한다(release, wake). 부수어서 빼앗는 것은 앞뒤가 맞지 않는다는 지적을 받았다(2026-12-27).
-# VEIL 의 하늘빛 함은 다르다. 그것을 쏘는 것은 끊겠다는 뜻이므로 함이 통째로 뜯겨 떨어지고 케이블이 빠진다(drop).
+# 배전함. 장치의 케이블이 여기에 꽂혀 있고, 옛 VEIL 이 보랏빛 등이 달린 덮개로 막아 두었다. 요원이 할 수 있는 일은 둘이다.
+#   손을 댄다(touch). 몸이 함에 닿으면 멈추지 않고도 덮개가 떨어져 나가고, 반 초 뒤에 VEIL 이 접속해 장치를 이어받는다(release, wake).
+#   쏜다. 세 번 맞으면 함이 통째로 뜯겨 떨어지고 케이블이 빠진다(drop). 장치는 그대로 멎고, 이제 아무도 움직이지 못한다.
+# 멀리서 꺼 버릴 수도 있고, 위험한 자리까지 다가가서 얻을 수도 있다. 부쉈는데 우리 것이 된다는 규칙은 앞뒤가 맞지 않는다는 지적을 받아 바꿨다(2026-12-28).
+# VEIL 의 하늘빛 함도 쏘면 부서진다. 그것이 끊겠다는 뜻이다(CutRelay).
 # 총알의 세기는 세지 않는다. 한 발은 한 발이다. 스킬을 어떻게 키웠든 같은 손맛으로 끊기게 하려는 것이다.
 # 요원의 줄에 선 물건이라 총알이 와서 맞는다. 뜯긴 함은 바닥으로 떨어져, 달리거나 뛰는 요원의 길을 막지 않는다.
 # 선로에 떨어진 함과 뚜껑은 열차가 오면 치여서 튀어 오른다(smash). 열차가 그대로 뚫고 지나가면 그림으로만 있는 물건이 된다.
 
-signal cut
+signal cut                               # VEIL 이 들어갈 차례다. VEIL 의 함이면 끊긴 것이다
+signal broken                            # 옛 VEIL 의 함이 총에 맞아 부서졌다
 signal jolted
 
 const NEED: int = 3
+const VOLLEY: float = 0.09               # 이만큼 안에 닿은 총알은 한 번 쏜 것이다. 여러 갈래로 쏘는 사람이 한 번에 부수지 않게 한다
+const HAND: Vector2 = Vector2(34.0, 34.0)      # 요원의 가운데에서 옆으로, 머리 꼭대기에서 위로 손이 닿는 거리
+const TALL: float = 56.0                 # 요원의 키
 const SIZE: Vector2 = Vector2(40.0, 46.0)
 const PAGE: String = "link"              # 구운 그림이 든 판
 const BODY: Vector3 = Vector3(40.0, 46.0, 20.0)      # 그림의 몸과 뚜껑. 앞뒤로 20 두께이고 뚜껑은 왼쪽 모서리에 매달려 열린다
@@ -24,14 +30,17 @@ const ASIDE: float = -34.0               # 치인 조각이 비켜나는 깊이.
 const TRACK_Z: int = 1                   # 열차를 그리는 층
 const GONE: float = 1.0                  # 치인 조각이 차체 뒤로 떨어져 사라지는 때
 
+var stage: CutStage = null               # 이 함이 든 방. 요원이 어디 있는지 여기에 묻는다
+var hands: bool = true                   # 손을 대면 VEIL 이 들어가는 함인가
+var smashed: bool = false                # 총에 맞아 통째로 뜯겼다
 var left: int = NEED
 var done: bool = false
 var taken: bool = false                  # 덮개만 떨어지고 함은 제자리에 남아 있다
 var lit: float = 0.0                     # 덮개가 떨어진 자리에 들어온 VEIL 의 빛(0~1)
-var dead: bool:                          # 자막의 줄이 이 이름으로 묻는다. 뜯긴 접속함을 두고 하던 말은 걷힌다(StageSubtitles)
+var dead: bool:                          # 자막의 줄이 이 이름으로 묻는다. 뜯긴 배전함을 두고 하던 말은 걷힌다(StageSubtitles)
 	get:
 		return done
-var veils: bool:                         # VEIL 의 회선이 지나는 접속함인가. 봇이 옛 VEIL 의 것과 가려 쏜다(BotDriver)
+var veils: bool:                         # VEIL 의 회선이 지나는 배전함인가. 봇이 옛 VEIL 의 것과 가려 쏜다(BotDriver)
 	get:
 		return tint == CutCable.CYAN
 var glow: float = 0.0                    # 방금 맞은 빛(0~1)
@@ -46,9 +55,9 @@ var _v: Vector2 = Vector2.ZERO
 var _spin: float = 0.0
 var _floor: float = INF
 var plugs: Array = [0.0]                 # 케이블이 꽂힌 자리(함의 가운데에서 잰 x)
-var sought: bool = false                 # 다음에 쏠 접속함이다. 화면 밖에 있어도 CutMark 가 화면 가장자리에 알린다
+var sought: bool = false                 # 다음에 쏠 배전함이다. 화면 밖에 있어도 CutMark 가 화면 가장자리에 알린다
 var pause: float = 0.0                   # 첫 발을 맞고 이만큼은 더 맞아도 세지 않는다. VEIL 의 함(CutRelay)만 쓴다
-var mend: float = 0.0                    # 이만큼 맞지 않으면 뚜껑이 도로 닫힌다. 0 이면 닫히지 않는다
+var mend: float = 1.8                    # 이만큼 맞지 않으면 뚜껑이 도로 닫힌다. 경비를 쏘다가 빗나간 총알이 쌓여서 부서지지 않게 한다
 var _since: float = 0.0                  # 마지막으로 맞은 뒤 흐른 시간
 var _art: MeshInstance2D = null          # 구운 그림. 없으면 네모로 그린다
 var _ajar: Vector2 = Vector2.ZERO        # 뚜껑이 지금 열린 각과 비뚤어진 각
@@ -101,7 +110,7 @@ func _ready() -> void:
 func take_damage(_amount: int, from_dir: int = 0) -> void:
 	if done:
 		return
-	var early: bool = left == NEED - 1 and _since < pause
+	var early: bool = left < NEED and _since < maxf(VOLLEY, pause if left == NEED - 1 else 0.0)
 	if not early:
 		left -= 1
 		_since = 0.0
@@ -114,10 +123,29 @@ func take_damage(_amount: int, from_dir: int = 0) -> void:
 		jolted.emit()
 		queue_redraw()
 		return
+	smashed = true
+	_open(cut if veils or not hands else broken)
+
+# 요원이 손을 댔다. 걸쇠가 풀려 덮개가 떨어져 나가고 VEIL 이 들어온다.
+func touch() -> void:
+	if not done:
+		_open(cut)
+
+func _open(what: Signal) -> void:
 	done = true
 	collision_layer = 0
 	remove_from_group("boss_hittable")
-	cut.emit()
+	what.emit()
+
+# 요원의 몸이 함에 닿았는가. 높이 달린 함에는 뛰어올라 손을 뻗는다. 멈출 필요도, 누를 단추도 없다.
+func _felt() -> bool:
+	if stage == null or not hands or veils or stage.quiet():
+		return false
+	var p: Player = stage.agent()
+	if p == null or p.clear_protect:
+		return false
+	var feet: Vector2 = p.global_position
+	return absf(feet.x - home.x) < SIZE.x * 0.5 + HAND.x and home.y - SIZE.y * 0.5 < feet.y and home.y + SIZE.y * 0.5 > feet.y - TALL - HAND.y
 
 # 요원의 총알과 폭발을 받지 않는다. 맡긴 장치의 함은 옛 VEIL 에게 빼앗기기 전까지 이렇게 둔다.
 func guard(on: bool) -> void:
@@ -131,6 +159,7 @@ func guard(on: bool) -> void:
 func rearm() -> void:
 	left = NEED
 	done = false
+	smashed = false
 	_t = 0.0
 	_moved = true
 	guard(false)
@@ -145,12 +174,21 @@ func release(push: float, floor_y: float) -> void:
 	_throw_lid(push)
 	create_tween().tween_property(self, "_lean", _lean * 0.35, 0.18)
 
-# VEIL 이 이 함에 접속한다. 등이 두 번 깜빡이고 켜진다. lost 이면 켜지지 못하고 꺼진다(통신 중계소의 송신탑이 막고 있을 때).
-func wake(lost: bool = false) -> void:
+# VEIL 이 이 함에 접속한다. 등이 두 번 깜빡이고 켜진다.
+func wake() -> void:
 	tint = CutCable.CYAN
 	var tw: Tween = create_tween()
-	for k: Array in [[0.8, 0.05], [0.1, 0.05], [0.7, 0.04], [0.0 if lost else 1.0, 0.10 if not lost else 0.35]]:
+	for k: Array in [[0.8, 0.05], [0.1, 0.05], [0.7, 0.04], [1.0, 0.10]]:
 		tw.tween_method(_light_up, lit, float(k[0]), float(k[1]))
+
+# 신호가 막혀 있다. 하늘빛이 켜지려다 꺼지고 옅은 보랏빛만 남는다. 재머의 전파가 지날 때마다 되풀이한다(CutRoom).
+func balk() -> void:
+	tint = CutCable.CYAN
+	var tw: Tween = create_tween()
+	for k: Array in [[0.8, 0.05], [0.1, 0.05], [0.6, 0.04], [0.0, 0.10]]:
+		tw.tween_method(_light_up, lit, float(k[0]), float(k[1]))
+	tw.tween_callback(func() -> void: tint = CutCable.VIOLET)
+	tw.tween_method(_light_up, 0.0, 0.36, 0.2)
 
 # 방에 들어설 때 벌써 VEIL 의 것인 함. 덮개는 처음부터 없다.
 func already() -> void:
@@ -213,6 +251,8 @@ func smash(which: int, v: float, nose_seen: bool) -> void:
 	SfxPlayer.play_at("panel_fall" if which == 0 else "box_lid", Vector2(p.at.origin.x, _ground))
 
 func _physics_process(delta: float) -> void:
+	if not done and _felt():
+		touch()
 	if left < NEED and not done:
 		_since += delta
 		if mend > 0.0 and _since > mend:

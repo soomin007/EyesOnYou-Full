@@ -23,7 +23,7 @@ const PAGE: String = "hazard"            # 전극과 바닥 전선의 구운 그
 
 var half: float = 100.0
 var who: int = OLD                       # 누가 쥐고 있는가
-var side: float = -1.0                   # 전기가 들어오는 쪽. 접속함에 가까운 전극이다
+var side: float = -1.0                   # 전기가 들어오는 쪽. 배전함에 가까운 전극이다
 var tint: Color = CutCable.CYAN          # VEIL 이 흘리는 빛. 합선이면 하얗다
 var agent: Player = null                 # 발을 따라오는 빛을 그릴 요원. 딛고 있지 않으면 비운다
 var bit: Array = []                      # 이번에 흐르는 동안 이미 맞은 것들의 번호

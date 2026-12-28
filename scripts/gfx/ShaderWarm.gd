@@ -46,6 +46,7 @@ const LIST: Array = [
 	["blackout", [Mode.RECT]],
 	["tunnel_vignette", [Mode.RECT]],
 	["static_noise", [Mode.RECT]],
+	["old_voice", [Mode.RECT]],
 ]
 
 # 시험판에서만 쓰는 것. 본편을 하는 사람이 기다리지 않도록 게임이 뜰 때는 그리지 않고, 그 시험판을 열 때 warm_trial 이 그려 둔다.

@@ -1,6 +1,6 @@
 extends "res://tools/bake/parts/Motor.gd"
 
-# 무너지는 방(4막의 붕괴 갱도, 5막의 파기 탈출 세 방)의 부품.
+# 무너지는 방(4막의 무너지는 터널, 5막의 파기 탈출 세 방)의 부품.
 #     var f: RefCounted = Fall.new(kit)
 #     f.lagging([96.0, 312.0, 790.0], 0.6)      # 버팀틀 사이에 널을 끼운 벽과 어깨
 #     f.steel_set(790.0)                        # 강재 버팀틀 하나

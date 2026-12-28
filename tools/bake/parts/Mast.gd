@@ -1,6 +1,6 @@
 extends "res://tools/bake/parts/Common.gd"
 
-# 통신 중계소의 부품. 접시 안테나와 받침대, 급전부, 도파관과 그 다리, 지선과 앵커, 송신탑의 골조와 송신기 캐비닛, 송신기의 창과 계기와 접속함이 들어 있다.
+# 통신 중계소의 부품. 접시 안테나와 받침대, 급전부, 도파관과 그 다리, 지선과 앵커, 송신탑의 골조와 송신기 캐비닛, 송신기의 창과 계기와 배전함이 들어 있다.
 # 통신 중계소는 선이 곧은 방이다. 지선과 도파관과 접시의 축은 처지지 않는다. 늘어진 전선은 쓰지 않는다.
 #
 # 접시의 생김새는 위성 지구국의 안테나를 따랐다. 받침대 위에 돌아가는 고리가 있고, 그 위의 팔이 접시의 등을 물고, 긴 나사가 접시를 밀어 올려 하늘을 겨눈다.
@@ -345,7 +345,7 @@ func meters(x0: float, y: float, z: float, turns: Array, knobs: Array = [], on: 
 	for e in on:
 		disc(Vector3(float(e[0]), float(e[1]), z + 0.6), 1.1, 0.6, Kit.M.GLOW, {"tint": TUBE_, "b": Vector4(1.3, 0.0, 0.0, 0.0), "takes": false})
 
-# 앞판을 떼어 낸 벽의 접속함. 속의 단자대가 드러나 있고 굵은 선들이 밑으로 나와 벽을 타고 바닥까지 간다. wires 는 선의 x 들이다.
+# 앞판을 떼어 낸 벽의 배전함. 속의 단자대가 드러나 있고 굵은 선들이 밑으로 나와 벽을 타고 바닥까지 간다. wires 는 선의 x 들이다.
 func tapped(x0: float, x1: float, y0: float, y1: float, wall: float, foot: float, wires: Array) -> void:
 	const OUT: float = 15.0
 	k.mass(Vector3(x0, y0, wall), Vector3(x1, y1, wall + OUT), {"sides": "lrtb", "tol": 4.0})

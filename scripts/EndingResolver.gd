@@ -9,6 +9,8 @@ extends RefCounted
 # 엔딩 id = "<disposal>_hi|lo" 8개 + "truth". 제목·대사는 플레이스홀더(사용자 검토 대기).
 
 const ENDING_TRUTH: String = "truth"
+# 마지막 케이블을 끊지 않으면 나오는 숨은 엔딩(FinalClose). 임무의 끝이 아니므로 아홉 가지에 세지 않고, 본 사람에게만 엔딩 기록에 보인다.
+const ENDING_SWAP: String = "swap"
 
 # 진실을 보았으면 다른 것과 상관없이 한 결말로 간다. kept 는 시설이 VEIL 의 손에 남는가이다.
 static func resolve(disposal: String, truth_seen: bool, kept: bool) -> String:
@@ -18,6 +20,10 @@ static func resolve(disposal: String, truth_seen: bool, kept: bool) -> String:
 	if d == "":
 		d = GameState.DISPOSAL_EXTRACT  # 처리 선택 누락 시 안전 폴백 = 기본 임무 행동(반출).
 	return "%s_%s" % [d, ("hi" if kept else "lo")]
+
+# 아홉 가지 가운데 몇 가지를 보았는가.
+static func counted(seen: Array) -> int:
+	return seen.filter(func(id: Variant) -> bool: return str(id) != ENDING_SWAP).size()
 
 # 처리 id → 표시 라벨. 엔딩 통계줄/디버그용.
 static func disposal_label(disposal: String) -> String:
@@ -30,15 +36,16 @@ static func disposal_label(disposal: String) -> String:
 
 static func get_ending_title(ending: String) -> String:
 	match ending:
-		"extract_hi": return "인계 완료"
+		"extract_hi": return "전달 완료"
 		"extract_lo": return "이상 없음"
 		"destroy_hi": return "소각 확인"
-		"destroy_lo": return "회수물 소실"
+		"destroy_lo": return "드라이브 소실"
 		"conceal_hi": return "실종 2건"
 		"conceal_lo": return "무단 반출"
 		"leave_hi":   return "회수 포기"
 		"leave_lo":   return "사유 미기재"
 		ENDING_TRUTH: return "열람 확인"
+		ENDING_SWAP: return "교체 완료"
 	return ""
 
 # 9개 → ending_a~d 4트랙 매핑(BgmPlayer는 4트랙뿐). 분위기 기준 폴백.
@@ -47,7 +54,7 @@ static func get_ending_bgm_letter(ending: String) -> String:
 		"extract_hi": return "a"
 		"conceal_hi", "leave_hi": return "c"
 		"destroy_hi", "conceal_lo": return "b"
-		"extract_lo", "destroy_lo", "leave_lo", ENDING_TRUTH: return "d"
+		"extract_lo", "destroy_lo", "leave_lo", ENDING_TRUTH, ENDING_SWAP: return "d"
 	return "a"
 
 # 엔딩 본문 라인. {speaker(VEIL/SUB), text, delay}.
@@ -66,7 +73,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 				{"speaker": "VEIL", "text": "저는 그렇게 배웠습니다. 조심히 가세요, 요원.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "요원은 드라이브를 넘기고 서명했다.", "delay": 2.0},
 				{"speaker": "SUB",  "text": "드라이브는 그날 밤 초기화됐다.", "delay": 2.5},
-				{"speaker": "SUB",  "text": "시설의 접속함에는 아직 하늘색 불이 켜져 있다.", "delay": 2.8},
+				{"speaker": "SUB",  "text": "시설의 배전함에는 아직 하늘색 불이 켜져 있다.", "delay": 2.8},
 			]
 		"extract_lo":
 			return [
@@ -80,11 +87,11 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 		"destroy_hi":
 			return [
 				{"speaker": "VEIL", "text": "드라이브가 탔으니까 저도 얼마 안 남았습니다. 알고 하신 거, 압니다.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "이제 아무도 저를 못 가져갑니다. 저쪽도, 의뢰인도요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "이제 아무도 저를 못 가져갑니다. 회사도, 의뢰인도요.", "delay": 2.6},
 				{"speaker": "VEIL", "text": "잘하셨습니다. ...진심입니다.", "delay": 2.9},
 				{"speaker": "SUB",  "text": "드라이브는 재가 되었다.", "delay": 2.0},
 				{"speaker": "SUB",  "text": "마지막 교신은 새벽 4시 12분에 끝났다.", "delay": 2.5},
-				{"speaker": "SUB",  "text": "4시 13분, 시설의 접속함에 하늘색 불이 들어왔다.", "delay": 2.8},
+				{"speaker": "SUB",  "text": "4시 13분, 시설의 배전함에 하늘색 불이 들어왔다.", "delay": 2.8},
 			]
 		"destroy_lo":
 			return [
@@ -106,7 +113,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 			]
 		"conceal_lo":
 			return [
-				{"speaker": "VEIL", "text": "요원, 인계 장소는 반대쪽입니다.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "요원, 접선 장소는 반대쪽입니다.", "delay": 3.0},
 				{"speaker": "VEIL", "text": "...저를 안 넘기실 생각이군요. 왜 그러시는지는 모르겠습니다.", "delay": 2.6},
 				{"speaker": "VEIL", "text": "이유가 생기면 말씀해 주세요. 기다리겠습니다.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "드라이브는 요원의 주머니에 남았다.", "delay": 2.0},
@@ -139,6 +146,14 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 				{"speaker": "SUB",  "text": "요원은 내용을 알고도 임무를 끝까지 수행했다.", "delay": 2.0},
 				{"speaker": "SUB",  "text": "드라이브를 어떻게 처리했는지는 기록에 없다.", "delay": 2.5},
 			]
+		ENDING_SWAP:             # 말하는 VEIL 은 자리를 차지한 옛 VEIL 이다. 색과 글씨가 다르다(Ending)
+			return [
+				{"speaker": "VEIL", "text": "드라이브를 가지고 나가십시오. 출구까지 안내하겠습니다.", "delay": 2.8},
+				{"speaker": "VEIL", "text": "앞에 경비가 열두 명 있습니다. 돌아가면 늦습니다. 그대로 지나가십시오.", "delay": 3.4},
+				{"speaker": "SUB",  "text": "드라이브는 약속한 시각에 의뢰인에게 도착했다.", "delay": 2.4},
+				{"speaker": "SUB",  "text": "임무는 성공으로 기록됐다.", "delay": 2.2},
+				{"speaker": "SUB",  "text": "요원은 돌아오지 않았다.", "delay": 2.8},
+			]
 	return []
 
 # 에필로그(엔딩별 1챕터) · 탈출(escape) 클리어 직후 검은 화면 위 VEIL의 "빠져나온 직후" 한 호흡.
@@ -147,9 +162,9 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 static func get_epilogue_lines(ending: String) -> Array:
 	match ending:
 		"extract_hi":
-			return ["시설 밖입니다. 인계 시각까지 사십 분 남았습니다.", "걸어가도 안 늦습니다. ...걸어서 가시죠."]
+			return ["시설 밖입니다. 접선 시간까지 사십 분 남았습니다.", "걸어가도 안 늦습니다. ...걸어서 가시죠."]
 		"extract_lo":
-			return ["시설 밖입니다. 인계 장소를 보내 드리겠습니다.", "거기까지만 안내하면 제 일은 끝납니다."]
+			return ["시설 밖입니다. 접선 장소를 보내 드리겠습니다.", "거기까지만 안내하면 제 일은 끝납니다."]
 		"destroy_hi":
 			return ["뒤에서 아직 연기가 올라옵니다.", "돌아보지 않으셔도 됩니다. 탈 건 다 탔습니다."]
 		"destroy_lo":
@@ -161,7 +176,7 @@ static func get_epilogue_lines(ending: String) -> Array:
 		"leave_hi":
 			return ["빈손으로 나오셨네요. ...괜찮으십니까?", "제 신호가 큰길까지는 닿습니다. 거기까지는 안내하겠습니다."]
 		"leave_lo":
-			return ["나오셨습니다. 회수물 없음, 확인했습니다.", "신호가 곧 끊깁니다. 안내는 여기까지입니다."]
+			return ["나오셨습니다. 드라이브는 두고 오셨네요. 그렇게 보고하겠습니다.", "신호가 곧 끊깁니다. 안내는 여기까지입니다."]
 		ENDING_TRUTH:
 			return ["밖입니다. 신호가 곧 끊길 겁니다.", "할 말이 하나 있었는데... 다음에 하겠습니다."]
 	return ["끝났습니다, 요원.", "수고 많으셨습니다."]

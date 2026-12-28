@@ -33,6 +33,7 @@ static func replay(id: String, tree: SceneTree, from_book: bool = false) -> void
 	var kept: bool = not id.ends_with("_lo")
 	GameState.hold(GameState.DEVICES, 1 if kept else 2)
 	GameState.trust_score = 12 if kept else 0
+	GameState.swapped = id == EndingResolver.ENDING_SWAP
 	GameState.truth_seen = id == EndingResolver.ENDING_TRUTH       # 진실은 다른 것과 상관없이 한 결말로 간다
 	GameState.disposal_choice = GameState.DISPOSAL_EXTRACT if GameState.truth_seen else id.trim_suffix("_hi").trim_suffix("_lo")
 	SceneRouter.go(tree, SceneRouter.ENDING)
@@ -87,12 +88,12 @@ class Page:
 		var head: HBoxContainer = UiKit.row(UiKit.S5)
 		head.position = Vector2(m, 34.0 if not tight else 10.0)
 		_list.add_child(head)
-		head.add_child(UiKit.label("결말 기록", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
-		var count: Label = UiKit.label("%d / %d" % [GameState.endings_seen.size(), ORDER.size()], UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT)
+		head.add_child(UiKit.label("엔딩 기록", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
+		var count: Label = UiKit.label("%d / %d" % [EndingResolver.counted(GameState.endings_seen), ORDER.size()], UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT)
 		count.size_flags_vertical = Control.SIZE_SHRINK_END
 		count.custom_minimum_size.y = 37.0 if not tight else 27.0
 		head.add_child(count)
-		var how: Label = UiKit.label("본 결말을 고르면 다시 볼 수 있습니다.", fs, UiKit.SOFT)
+		var how: Label = UiKit.label("본 엔딩을 고르면 다시 볼 수 있습니다.", fs, UiKit.SOFT)
 		how.size_flags_vertical = Control.SIZE_SHRINK_END
 		how.custom_minimum_size.y = 33.0 if not tight else 26.0
 		head.add_child(how)
@@ -142,7 +143,7 @@ class Page:
 		var last: float = y - (18.0 if not tight else 8.0)
 		var nine: Button = _cell(EndingResolver.ENDING_TRUTH, cell, pic, rim, tight)
 		if nine != null or GameState.hidden_visit_count > 0:
-			var at := Vector2(pad.x + (w + gap) * 3.0 + w + aside, roundf((pad.y + line + last - cell.y) * 0.5))
+			var at := Vector2(pad.x + (w + gap) * 3.0 + w + aside, roundf((pad.y + line + last - cell.y) * 0.5) if not EndingResolver.ENDING_SWAP in GameState.endings_seen else pad.y + line)
 			var how9: Label = UiKit.label("??? 방에 다녀온 작전", fs, UiKit.SOFT)
 			how9.position = at + Vector2(rim, -line + 4.0)
 			on.add_child(how9)
@@ -154,6 +155,12 @@ class Page:
 				on.add_child(nine)
 				UiKit.fit(nine.get_node("Name") as Control, pic.x - 8.0, 9)
 				seen.append(nine)
+		var ten: Button = _cell(EndingResolver.ENDING_SWAP, cell, pic, rim, tight)      # 본 사람에게만 보인다. 몇 개라고 세지 않는다
+		if ten != null:
+			ten.position = Vector2(pad.x + (w + gap) * 3.0 + w + aside, last - cell.y)
+			on.add_child(ten)
+			UiKit.fit(ten.get_node("Name") as Control, pic.x - 8.0, 9)
+			seen.append(ten)
 		on.custom_minimum_size = Vector2(view.x - m * 2.0, last + pad.y)
 
 		# 아래. 왼쪽은 드라이브 앞으로 가는 단추, 오른쪽은 나가는 단추이다.
@@ -175,7 +182,7 @@ class Page:
 			if not held.is_empty():
 				note.add_child(UiMark.devices(13.0 if not tight else 11.0, UiKit.VEIL, held))
 			var running: bool = GameState.has_run()
-			note.add_child(UiKit.label("진행 중인 작전이 있습니다. 재진입하면 그 기록 위에 덮어씁니다." if running else "드라이브를 어떻게 할지 다시 고르고 시설을 빠져나갑니다.",
+			note.add_child(UiKit.label("진행 중인 작전이 있습니다. 여기서 다시 시작하면 그 작전은 지워집니다." if running else "드라이브를 어떻게 할지 다시 고르고 시설을 빠져나갑니다.",
 				fs, UiKit.DANGER if running else UiKit.SOFT))
 			# 단추 옆에 두면 긴 말에서 "돌아가기"를 덮는다. 단추 위의 빈 줄에 온전한 폭으로 놓는다.
 			_list.add_child(note)
@@ -195,10 +202,22 @@ class Page:
 		b.custom_minimum_size = box
 		b.size = box
 		b.set_meta("ending", id)
-		var art := TextureRect.new()
-		art.texture = EndingBook.tile(id)
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		var art: Control = null
+		if id == EndingResolver.ENDING_SWAP:                  # 이 엔딩의 그림은 보랏빛이 된 VEIL 의 얼굴이다(EndingArt)
+			art = ColorRect.new()
+			(art as ColorRect).color = Color(0.035, 0.022, 0.060)
+			var look := VeilFace.bust(pic.y)
+			look.pose = Vector2.ZERO
+			look.take()
+			look.position = Vector2((pic.x - pic.y) * 0.5, 0.0)
+			look.size = Vector2(pic.y, pic.y)
+			art.add_child(look)
+		else:
+			var shot := TextureRect.new()
+			shot.texture = EndingBook.tile(id)
+			shot.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			art = shot
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art.position = Vector2(rim, rim)
 		art.size = pic

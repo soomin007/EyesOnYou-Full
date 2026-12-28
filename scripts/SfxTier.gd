@@ -57,7 +57,7 @@ const NUDGE: Dictionary = {
 	"enemy_sniper_fire": 3.0,     # 가장 위험한 총이 총 가운데 가장 커야 한다
 	"enemy_death": 1.5,           # 쓰러뜨린 한 발이 그냥 맞힌 한 발보다 또렷해야 한다
 	"enemy_notice": 1.5,          # 알아챈 것을 모르면 피할 수 없다
-	"box_loose": 1.0, "box_knock": -1.0,      # 한 발 남은 접속함이 더 또렷해야 한다
+	"box_loose": 1.0, "box_knock": -1.0,      # 한 발 남은 배전함이 더 또렷해야 한다
 	"thread_hit": 1.0,
 	"gun_ours": -3.0,             # 우리 편의 총은 위험하지 않다. 적의 총보다 먼저 귀에 들어오면 안 된다
 	"bullet_deflect_shield": -2.0,      # 연달아 쏘는 동안 계속 난다

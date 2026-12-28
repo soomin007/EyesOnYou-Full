@@ -16,9 +16,9 @@ var rival_rec_line: String = ""
 
 # 유인 멘트, 말투 A(결이 어긋난 정중함) 플레이스홀더. 감언과 실제(최고위험 맵)의 어긋남이 본체.
 const _RIVAL_LURES: Array = [
-	"이쪽이 조용해요. 방금 보고 왔어요.",
-	"이 길은 비워 뒀어요. 저를 믿어 봐요.",
-	"여기가 빨라요. 경비는 제가 다른 데로 보냈고요.",
+	"이쪽은 조용합니다. 방금 확인했습니다.",
+	"이 길은 비워 두었습니다. 믿으셔도 됩니다.",
+	"여기가 빠릅니다. 경비는 다른 곳으로 보냈습니다.",
 ]
 
 # 막4+(라이벌 노골화)에서 후보가 둘 이상이면, 라이벌이 내 VEIL과 **다른** 맵을 권한다(§4 상충).
@@ -47,7 +47,7 @@ func _setup_rival_lure() -> void:
 		# 감언을 접고 역수를 던진다. 그조차 신뢰할 수 없다는 게 본체(tell, 최고위험 유인은 유지).
 		if GameState.rival_lure_shown_total >= 6 \
 				and GameState.rival_lure_followed_total * 3 <= GameState.rival_lure_shown_total:
-			rival_rec_line = "이번에는 거짓말 아니에요. 정말로요."
+			rival_rec_line = "이번에는 거짓말이 아닙니다."
 var hovered_idx: int = 0
 var buttons: Array = []              # 방 카드(PlaceCard). pool 과 차례가 같다
 var page: Control = null
@@ -167,7 +167,7 @@ func _light_rooms(art: RouteMapArt) -> void:
 func _device_line() -> String:
 	if GameState.held.is_empty() or not GameState.current_stage in ([2] if GameState.story_mode else [GameState.act_start_stage(1), GameState.act_start_stage(2)]):
 		return ""
-	return "장치를 더 많이 맡겼는지, 끊었는지에 따라 결말이 달라집니다"
+	return "VEIL에게 맡긴 장치와 끊은 장치 중 어느 쪽이 많은지에 따라 엔딩이 달라집니다"
 
 # ── 배치 ──────────────────────────────────────────────────
 
@@ -347,7 +347,7 @@ func _talk_height(wide: float, tight: bool) -> float:
 		remove_child(l)
 		l.free()
 	tall = maxf(tall, FACE if not tight else 40.0)
-	return tall + (0.0 if rival_rec_id == "" else (46.0 if not tight else 36.0))
+	return tall + (0.0 if rival_rec_id == "" else (46.0 if not tight else 42.0))      # 옛 VEIL 의 글씨는 키가 3분의 1 더 크다(UiKit.PRIOR)
 
 func _speak() -> void:
 	if talk != null and is_instance_valid(talk):
@@ -378,7 +378,7 @@ func _speak() -> void:
 		seat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		seat.add_child(hid)
 		c.add_child(seat)
-		c.add_child(_said(UiKit.plain(rival_rec_line), room, UiKit.RIVAL, UiKit.OLD))
+		c.add_child(_said(UiKit.plain(rival_rec_line), room, UiKit.RIVAL, UiKit.PRIOR))
 		v.add_child(c)
 		UiKit.enter(c, 0.25, 0.0, 0.2)
 	UiKit.enter(a, 0.0, 0.0, 0.12)

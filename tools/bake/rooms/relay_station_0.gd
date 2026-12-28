@@ -3,7 +3,7 @@ extends RefCounted
 # 통신 중계소의 첫 방(4막). 울타리로 둘러친 안테나 마당이다.
 # 왼쪽 끝은 하늘을 가리는 큰 접시 하나이고, 오른쪽으로 갈수록 접시가 작아지고 많아지며, 오른쪽 끝은 송신기실의 외벽과 문이다.
 # 접시마다 도파관 하나가 나와 마당을 가로질러 곧게 송신기실로 간다. 접시를 지날 때마다 한 줄씩 늘어 넷이 벽으로 들어간다.
-# 발판은 안테나 기단 둘과 외함과 접속함과 도파관 다리다.
+# 발판은 안테나 기단 둘과 외함과 배전함과 도파관 다리다.
 #
 # 재질과 등에는 색을 두지 않고, 푸른 밤과 따뜻한 등의 차이는 look.json 이 만든다. 주광은 큰 접시의 급전부에 달린 작업등 하나이고, 이 등이 접시의 속면을 비추면 접시가 마당을 환히 되비춘다.
 # 하늘은 저격수의 조준선과 드론이 지나는 자리라 비워 둔다. 항공 장애등은 두지 않는다. 화면의 붉은 신호와 겹치기 때문이다.
@@ -209,7 +209,7 @@ func _decks() -> void:
 	var b: Vector3 = D[1]
 	st._deck(b.x, b.y, b.z, -76.0, 6.4, {"solid": true})
 	m.cabinet(b.x + 6.0, b.y - 6.0, b.z + 6.0, GROUND, -74.0, -12.0, {"doors": 3, "skip": [1]})
-	# 도파관의 접속함을 얹은 콘크리트 단
+	# 도파관의 배전함을 얹은 콘크리트 단
 	var c: Vector3 = D[2]
 	m.plinth(c.x, c.y, c.z, GROUND, -72.0, {"tint": 0.66})
 	k.card(-10.0)
@@ -218,7 +218,7 @@ func _decks() -> void:
 	k.block(Vector3(c.x + 40.0, c.z + 32.0, -9.0), Vector3(c.x + 70.0, c.z + 44.0, -7.6), Kit.M.PAINT, m.paint(Mast.CASE * 0.5, 0.4, {"shape": Kit.S.SLATS, "a": Vector4(3.0, 0.6, 0.8, 0.0)}))
 	k.block(Vector3(c.x + 71.0, c.z + 50.0, -9.0), Vector3(c.x + 73.4, c.z + 58.0, -6.6), Kit.M.PAINT, m.paint(Mast.BOLD, 0.5))
 	k.uncard()
-	# 접속함에서 나온 전선관이 도파관의 받침으로 간다
+	# 배전함에서 나온 전선관이 도파관의 받침으로 간다
 	var was: int = k._p.size()
 	for i in 2:
 		st.run([Vector3(c.y - 24.0 + 9.0 * float(i), GROUND - 1.0, -84.0), Vector3(c.y - 24.0 + 9.0 * float(i), GROUND - 14.0 - 6.0 * float(i), -84.0), Vector3(c.y - 24.0 + 9.0 * float(i), GROUND - 14.0 - 6.0 * float(i), RUN + 16.0)], 1.8, {"tint": Mast.ZINC * 0.8, "bend": 6.0})

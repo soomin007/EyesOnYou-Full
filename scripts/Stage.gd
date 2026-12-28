@@ -20,6 +20,7 @@ var rival_marks: StageRivalMarks = StageRivalMarks.new(self)     # 라이벌의 
 var veil_beats: StageVeilBeats = StageVeilBeats.new(self)        # 맵을 지나며 나오는 VEIL 의 말과 시야 붕괴
 var dark: StageDark = StageDark.new(self)                        # 레버를 당기면 불이 꺼지는 방
 var night: StageNight = StageNight.new(self)                     # 어두운 방. 밝은 방에서는 아무것도 하지 않는다
+var rush: StageRush = StageRush.new(self)                        # 떼로 줄을 타고 내려오는 경비
 var hall: StageHall = StageHall.of(self)                         # 방을 맡는 대본. 케이블이 있는 방과 시험판의 방에만 있다
 var death: StageDeath = StageDeath.new(self)                     # 사망 한 박자와 사망 화면
 
@@ -27,7 +28,7 @@ func _init() -> void:
 	# 모듈은 맨 앞의 자식이 된다. 자식은 뒤에서부터 지워지므로, 다른 노드가 사라지며 모듈을 부르는 동안에도 모듈이 살아 있다.
 	for module: StageModule in [
 		backdrop, terrain, gimmicks, hud, subtitles, waves, mid_gate, challenge,
-		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, hall, death,
+		secrets, rewards, archive, stage_clear, rival_marks, veil_beats, dark, night, rush, hall, death,
 	]:
 		add_child(module)
 
@@ -104,7 +105,7 @@ func _ready() -> void:
 	veil_beats._build_interference()
 	challenge._setup_challenge_mode()
 	secrets._build_lever_puzzles()
-	var taken: bool = night.open_room()          # 어두운 방에 접속함이 있을 수도 있어 둘 다 묻는다
+	var taken: bool = night.open_room()          # 어두운 방에 배전함이 있을 수도 있어 둘 다 묻는다
 	taken = hall.open_room() or taken
 	if not taken and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
 		add_child(PlaygroundOverlay.new())
@@ -249,7 +250,6 @@ func _build_world() -> void:
 	night.ready_room()
 	mid_gate._build_mid_gate()
 	veil_beats._build_route_lines()
-	gimmicks._build_fake_watchers()
 	gimmicks._play_arrival_beat()
 
 @warning_ignore("unused_private_class_variable")   # 모듈이 host._map_data 로 쓴다
@@ -508,6 +508,7 @@ func _process(delta: float) -> void:
 	night.tick(delta)
 	hall.tick(delta)
 	waves.tick_ambushes()
+	rush.tick(delta)
 	terrain._tick_hide_zone()
 	_follow_floor(delta)
 	_tick_lift(delta)

@@ -13,6 +13,7 @@ const DARK: Color = Color(0.030, 0.032, 0.038)
 const STEEL: Color = Color(0.50, 0.53, 0.58)
 
 var who: Enemy = null
+var pace: float = SLOW                   # 떼로 내려오는 무리는 이보다 천천히 내려온다. 매달린 동안에 쏘라는 것이다(StageRush)
 var top: float = TOP                     # 줄이 나오는 높이. 위아래로 난 방에서는 화면의 윗변을 따른다
 var _top: float = 0.0                    # 줄이 나오는 자리의 x
 var _low: Vector2 = Vector2.ZERO         # 줄의 아래 끝
@@ -46,7 +47,7 @@ func _physics_process(_delta: float) -> void:
 	if who.is_on_floor():
 		_off = 0.0
 		return
-	who.velocity.y = minf(who.velocity.y, SLOW)
+	who.velocity.y = minf(who.velocity.y, pace)
 	_was = _now
 	_now = who.global_position
 

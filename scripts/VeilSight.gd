@@ -78,6 +78,8 @@ var _held_off: Vector2 = Vector2.ZERO       # 그것의 원점에서 짚을 자�
 var _last_call_t: float = -999.0
 var _vignette: ColorRect = null               # 비네트 표면 (셰이더가 색/반경/디더를 계산)
 var _vig_mat: ShaderMaterial = null
+var rim: float = 1.0                           # 테두리의 빛. VEIL 이 곁에 있다는 뜻이라, VEIL 이 끊기면 거둔다(FinalClose)
+var tone: Color = CALM                         # 그 빛의 색. 옛 VEIL 이 자리를 차지하면 보랏빛이 된다
 var _vig: float = 0.0                          # 0=기본(시안 테두리) → 1=degradation(검정 축소)
 
 func _ready() -> void:
@@ -150,18 +152,18 @@ func _update_vignette(delta: float) -> void:
 	_vig_mat.set_shader_parameter("time", _t)
 	# 재밍이 자연 붕괴보다 지배적이면 어둠을 바이올렛으로(라이벌의 소행) + 자연 붕괴보다 진하게(블랙아웃 체감).
 	var violet: float = clamp(jam - deg_target, 0.0, 1.0)
-	var dc: Color = Color(0.0, 0.0, 0.02, VIG_DARK_A).lerp(Color(0.09, 0.01, 0.14, 0.92), violet)
+	var dc: Color = Color(0.0, 0.0, 0.02, VIG_DARK_A).lerp(Color(0.09, 0.01, 0.14, 0.80), violet)
 	_vig_mat.set_shader_parameter("dark_color", dc)
 	# 저-vig 색(calm_color)도 재밍 땐 어둠으로 당긴다 · 안 그러면 낮은 강도에서 시안(평시 VEIL색) 비네트가
 	# 오히려 진해져 "VEIL이 강해진" 느낌이 든다(피드백). 재밍은 시안 단계를 건너뛰고 처음부터 어둡게.
-	var base_calm: Color = Color(CALM.r, CALM.g, CALM.b, VIG_CALM_A)
+	var base_calm: Color = Color(tone, VIG_CALM_A * rim)
 	# smoothstep으로 재밍 들자마자(violet 0.10 이내) 시안→어둠 완료 · 테두리에서 시안이 강해지는 순간 제거(피드백).
 	var cc: Color = base_calm.lerp(Color(0.09, 0.01, 0.14, VIG_DARK_A * 0.6), smoothstep(0.0, 0.10, violet))
 	_vig_mat.set_shader_parameter("calm_color", cc)
 	_vig_mat.set_shader_parameter("calm_rim", 1.0 - smoothstep(0.0, 0.10, violet))
-	# 재밍은 시야를 훨씬 더 조인다(사용자: "확 줄어들어야"). 자연 붕괴(0.32)보다 작은 반경. 완전 근접(violet=1)
-	# 에서도 너무 답답하지 않게 0.24(aspect 보정으로 가로가 좁아지므로 0.20보다 키움).
-	_vig_mat.set_shader_parameter("radius_near", lerp(VIG_RADIUS_NEAR, 0.24, violet))
+	# 재밍은 시야를 조인다(사용자: "확 줄어들어야"). 전에는 0.24 로 요원의 몸 둘레만 남겼는데, 부숴야 할 재머까지 보이지 않았다.
+	# 배전함을 쓰려면 재머에게 다가가야 하므로, 신호가 끊긴 것은 느껴지되 재머와 그 곁의 적은 보이는 만큼만 조인다(2026-12-28).
+	_vig_mat.set_shader_parameter("radius_near", lerp(VIG_RADIUS_NEAR, 0.42, violet))
 	# 붕괴 시 시야 중심을 화면 중심이 아니라 플레이어 캐릭터에 맞춘다(사용자 요청). vig만큼 화면중심→플레이어로 보간.
 	var pc: Vector2 = Vector2(0.5, 0.5)
 	var vsize: Vector2 = get_viewport_rect().size
@@ -220,8 +222,9 @@ func _player_jam_intensity() -> float:
 			continue
 		var jn: Node2D = j as Node2D
 		var r: float = 340.0
+		# 더 멀리까지 막는 재머(방 자료의 reach)라도 화면이 어두워지는 것은 곁(340)에서만이다. 넓은 방의 반이 어두워지면 싸울 수 없다.
 		if jn.has_method("jam_radius"):
-			r = jn.call("jam_radius")
+			r = minf(r, jn.call("jam_radius"))
 		# 반경 대부분을 "붕괴"로 평탄화 · 바깥 35%만 감쇠. 통과 중에도 확실히 붕괴에 든다(피드백).
 		out = max(out, clamp((r - jn.global_position.distance_to(ppos)) / (r * 0.35), 0.0, 1.0))
 	return out
@@ -258,9 +261,8 @@ func _scan_for_jam() -> void:
 		if jn.global_position.distance_to(ppos) <= r * 0.88:       # 얼굴의 빛이 꺼진 다음에 말한다
 			_jam_intro_called = true
 			_last_call_t = _t   # 위협 콜과 겹치지 않게 쿨다운 공유
-			# 이 기계를 처음 본 자리에서 이미 한 말이다. 그때 보지 못하고 원에 들어온 요원에게만 한다
-			var words: Array = VeilDialogue.FIRST_SIGHT["jammer"]
-			get_tree().call_group("stage", "_tell", str(words[0]), float(words[1]), jn, {"first": true, "topic": "jammer"})
+			var words: Array = VeilDialogue.JAM_NEAR
+			get_tree().call_group("stage", "_tell", str(words[1]), float(words[2]), jn, {"first": true, "once": str(words[0])})
 			return
 
 # 화면 밖에 새로 나타난 위협을 VEIL이 말로 짚는다(레이더 아님의 핵심). 쿨다운/진입보호로 절제.

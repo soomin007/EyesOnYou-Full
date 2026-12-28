@@ -1,8 +1,8 @@
 class_name CutWeight
 extends CutPipes
 
-# 케이블로 조종되는 화물 추. 접속함 하나가 천장의 레일에 매달린 추 여럿을 거느린다. 옛 VEIL 이 쥔 동안에는 밑으로 들어온 것이 요원이든 경비든 그 위로 떨어진다.
-# 접속함이 뜯기면 하늘빛이 레일의 케이블을 타고 나아가며, 밑에 적이 있는 추가 한 박자씩 어긋나게 떨어진다.
+# 케이블로 조종되는 화물 추. 배전함 하나가 천장의 레일에 매달린 추 여럿을 거느린다. 옛 VEIL 이 쥔 동안에는 밑으로 들어온 것이 요원이든 경비든 그 위로 떨어진다.
+# 배전함이 뜯기면 하늘빛이 레일의 케이블을 타고 나아가며, 밑에 적이 있는 추가 한 박자씩 어긋나게 떨어진다.
 # 그다음부터는 낮게 매달려 있다가 적이 밑을 지나면 떨어지고, 요원이 딛고 서면 위층까지 올려 준다. 추 하나의 움직임은 CutLoad 에 있다.
 #
 # 박자가 아니라 밑에 들어온 것을 보고 움직이므로 CutPipes 의 박자(_beat)만 바꾸고, 케이블과 이어받는 물결과 신호등은 그대로 쓴다.
@@ -50,7 +50,7 @@ static func place(s: CutStage, one: Dictionary) -> CutWeight:
 func _ready() -> void:
 	super()
 	if box != null and BakedDevice.here(CutBox.PAGE):
-		# 다른 장치의 접속함에 함께 달렸으면(with) 땅에서 접속함까지의 기둥은 이미 서 있다. 거기서 레일까지만 잇는다.
+		# 다른 장치의 배전함에 함께 달렸으면(with) 땅에서 배전함까지의 기둥은 이미 서 있다. 거기서 레일까지만 잇는다.
 		CutPole.post(BakedDevice.new(), -62.0 if guest else ground - position.y, ground - CutLoad.RAIL - 40.0 - position.y).commit(self, -1 if guest else 0, "Post")
 		if not guest:
 			_crown(Vector2(0.0, -92.0))
@@ -78,7 +78,7 @@ func _lay_rail() -> void:
 	b.part("load_stop", Vector2(rail.y, y) - position, {"flip": true})
 	b.commit(self, -2, "Rail")
 
-# 접속함도 케이블도 없이 짧은 레일에 매달린 추 하나. 등이 꺼져 있고 움직이지 않는다. 요원이 맡긴 추를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.
+# 배전함도 케이블도 없이 짧은 레일에 매달린 추 하나. 등이 꺼져 있고 움직이지 않는다. 요원이 맡긴 추를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.
 # at 은 추의 바로 밑 바닥이다. VEIL 이 wake 로 깨우면 이어받은 추와 똑같이 움직이고, sleep 으로 그 자리에 멎는다. 방의 "boxes" 는 읽지 않는다.
 static func asleep(s: CutStage, at: Vector2, one: Dictionary = {}) -> CutWeight:
 	var g := CutWeight.new()
@@ -95,7 +95,7 @@ static func asleep(s: CutStage, at: Vector2, one: Dictionary = {}) -> CutWeight:
 	g._lay_rail()
 	return g
 
-# 막 4에서 요원이 끊기로 한 추. 접속함도 없이 등이 꺼진 채 매달려 있다(CutRoom 의 "back").
+# 막 4에서 요원이 끊기로 한 추. 배전함도 없이 등이 꺼진 채 매달려 있다(CutRoom 의 "back").
 static func cold(s: CutStage, one: Dictionary) -> void:
 	for e in one["weights"]:
 		asleep(s, Vector2((e as Vector2).x if e is Vector2 else float(e), s.host.GROUND_Y), one)

@@ -57,6 +57,8 @@ var balked: int = 0                  # 이번 틱에 장치 앞에서 걸음을 
 @export var face: int = 0         # 처음 보는 쪽. -1 왼쪽, 1 오른쪽, 0이면 요원이 있는 쪽
 @export var post: bool = false    # 제자리 경비. 순찰하지 않고 face 쪽을 지킨다. 교전해도 층을 옮기지 않고 patrol_range 안에서만 움직인다
 @export var deaf: bool = false    # 소리를 못 듣는다. 보거나 맞아야 알아챈다
+# 떼로 몰려오는 가벼운 차림의 경비(StageRush). 한 발이면 쓰러지고, 거리를 지키지 않고 바싹 다가온다.
+@export var swarm: bool = false
 # 처음부터 교전 상태로 나온다. 증원, 호출병이 부른 적, 탐조등 경비처럼 요원을 잡으러 나온 적에게 StageWaves 가 켠다.
 var roused: bool = false
 # 방에 처음부터 놓인 드론. 요원이 가까이 오거나 맞을 때까지 제자리에 떠 있는다(DroneBehavior.WAKE_DX). StageWaves 가 켠다.
@@ -192,14 +194,14 @@ func _make_behavior(kind: int) -> EnemyBehavior:
 	return b
 
 func _start_hp() -> int:
+	if swarm:
+		return 1
 	# 엘리트(라이벌의 군대) · HP 오버라이드(§2, bomber는 1 유지 = 원거리 1샷 정답 보존).
 	# HP 상향(2026-08-11: "엘리트가 강한 느낌이 안 든다" · 금방 죽어 강화 패턴을 못 보여줌).
 	if elite and behavior.elite_hp > 0:
 		return behavior.elite_hp
-	# 막 진행 강화(라이벌 침식, 2026-08-18 사용자 "적을 강화해") · 막4/5 일반 유닛 내구 상향.
-	# 엘리트 램프와 같은 경계(막4+) = "막3까지는 데모 느낌" 제약 준수. 폭탄병 1 유지(원거리 1샷
-	# 정답 보존, 엘리트와 동형) · 재머 제외(라이벌의 "손"은 별개 문법). 엘리트는 위에서
-	# 절대값으로 정해 계급 우위 유지(막5 일반 patrol 4 < 엘리트 6).
+	# 뒤로 갈수록 보통 경비의 체력을 올리던 것을 걷어 냈다(2026-12-28 "맵이 텅텅 빈 느낌이다. 적이 쏟아져 나와야 재미있다").
+	# 네 발을 맞아야 쓰러지는 적 다섯보다 한두 발에 쓰러지는 적 열다섯이 낫다. 어려움은 수(StageRush)와 엘리트가 맡는다.
 	var act_now: int = GameState.act_for_stage(GameState.current_stage)
 	if act_now >= 4:
 		return behavior.base_hp + behavior.hp_bonus_act5
@@ -315,9 +317,27 @@ func _check_touch_player() -> void:
 
 # 반환: true = 방패류에 막힘 · 탄이 여기서 소멸해야 한다(관통 포함). "정면은 막혔는데 관통탄이
 # 뒤의 적을 죽이는" 모순 차단(2026-08-21 사용자 지적). 폭발/스킬 호출자는 반환값 무시해도 된다.
+# 총을 내리고 요원을 보내 준다(드라이브를 두고 나가는 복도). 한 명이라도 맞으면 그 방의 모두가 싸우기 시작한다.
+var truce: bool = false
+
+func keep_truce() -> void:
+	truce = true
+	harmless = true
+
+func _end_truce() -> void:
+	for n in get_tree().get_nodes_in_group("enemy"):
+		var o := n as Enemy
+		if o != null and o.truce:
+			o.truce = false
+			o.harmless = false
+			if o != self and not o.dead:
+				o.senses.notice(global_position)
+
 func take_damage(amount: int, from_dir: int = 0) -> bool:
 	if dead or fuse_lit:
 		return false
+	if truce:
+		_end_truce()
 	if behavior.blocks_hit(from_dir):
 		senses.hurt(from_dir)
 		return true
@@ -381,8 +401,8 @@ func _check_first_encounter() -> void:
 			continue
 		if kind == "patrol" and (GameState.veil_degraded or GameState.current_route_challenge):
 			continue                    # 적의 몸을 따라 그은 선을 두고 하는 말인데, 여기서는 선을 긋지 못한다
-		if NightRules.on and kind in ["patrol", "jammer"]:
-			continue                    # 어두운 방에서는 선의 뜻이 다르고, 방해 장치는 그 방의 말(StageNight)이 알린다
+		if NightRules.on and kind == "patrol":
+			continue                    # 어두운 방에서는 선의 뜻이 다르다
 		stage_node.call("_tell", str(words[0]), float(words[1]), self, {"first": true, "topic": kind})
 		return
 
@@ -438,7 +458,7 @@ func veil_is_telegraphing() -> bool:
 
 # VeilSight가 마커 소등 반경을 읽는다 (const는 get()으로 못 꺼내므로 메서드로 노출).
 func jam_radius() -> float:
-	return float(get_meta("jam_reach", NightRules.JAM)) if NightRules.on else JammerBehavior.RADIUS
+	return float(get_meta("jam_reach", NightRules.JAM if NightRules.on else JammerBehavior.RADIUS))
 
 # StageWaves._caller_do_spawn이 스폰 직후 호출 · 상한 판정 대상 등록.
 func register_summon(s: Node) -> void:

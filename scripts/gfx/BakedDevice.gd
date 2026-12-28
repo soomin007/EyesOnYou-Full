@@ -20,11 +20,11 @@ const SUN := Vector3(1.72, 1.70, 1.62)
 const SKY := Vector3(0.052, 0.062, 0.082)
 const LOW := Vector3(0.018, 0.020, 0.026)
 const FILL: float = 0.018
-# 폭발과 총구의 빛을 받는 정도. 불꽃이 늘 제 몸에서 튀는 판만 적는다. 줄이지 않으면 접속함이 뜯기는 순간 기둥과 포탑이 통째로 하얘진다
+# 폭발과 총구의 빛을 받는 정도. 불꽃이 늘 제 몸에서 튀는 판만 적는다. 줄이지 않으면 배전함이 뜯기는 순간 기둥과 포탑이 통째로 하얘진다
 const GLARE: Dictionary = {"link": 0.22, "barrier": 0.07, "weight": 0.3}
 # 빛나는 자리의 바탕을 이만큼 어둡게 구운 판. 켜진 빛은 셰이더가 되돌려 곱한다. 코드가 등을 끄는 판만 적는다.
 # 바탕이 희면 꺼진 유리의 둘레에서 흰색과 몸의 색이 섞여, 등이 꺼졌는데도 흰 점선이 둘린다
-const DIM: Dictionary = {"link": 0.06, "crane": 0.06, "ring": 0.06, "weight": 0.06, "fall": 0.06}
+const DIM: Dictionary = {"link": 0.06, "crane": 0.06, "ring": 0.06, "weight": 0.06, "fall": 0.06, "jam": 0.06}
 
 static var _mats: Dictionary = {}          # 판 이름 -> 재질. 방이 바뀌면 비운다. 쓰지 않는 판의 그림이 그래픽 메모리에 남지 않는다
 static var _grid: ImageTexture = null
@@ -473,7 +473,9 @@ static func needs(room: Dictionary) -> Array[String]:
 		out.append("plant")
 	if room.has("easter_egg") or bool(room.get("challenge", false)) or (str(room.get("goal_type", "")) == "SEQUENCE" and not room.has("hall")):
 		out.append("sealed")
-	for page in room.get("devices", []):                             # 접속함과 문처럼 방에서 나중에 세우는 장치는 쓰는 판의 이름을 방 자료에 적어 둔다
+	if int(MapData.enemy_counts(room).get("jammer", 0)) > 0 or (room.get("night", {}) as Dictionary).has("jammer"):
+		out.append("jam")
+	for page in room.get("devices", []):                             # 배전함과 문처럼 방에서 나중에 세우는 장치는 쓰는 판의 이름을 방 자료에 적어 둔다
 		if BakedDevices.PAGES.has(page):
 			out.append(str(page))
 	return out

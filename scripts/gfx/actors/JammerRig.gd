@@ -1,196 +1,141 @@
 class_name JammerRig
-extends MachineRig
+extends ActorRig
 
-# 재머. 바닥에 받침을 박고 케이블을 끌어온 보라색 교란 장치. 움직이지 않는 설치물이다.
-# 가운데 분홍 고리는 이 기계의 눈이고, 꼭대기 공으로 고리들이 올라가는 모습이 "여기서 무언가를 내보낸다"는 뜻이다.
+# 재머. VEIL 의 신호를 막는 기계다. 무거운 몸이 바닥에 놓여 있고 그 위에서 긴 안테나가 돈다.
+# 몸과 안테나는 배전함(CutBox)처럼 여섯 면을 가진 상자라, 화면이 옆으로 흐르면 옆면이 보이고 안테나가 돌면 앞면과 뒷면이 번갈아 보인다.
+# 조각은 tools/bake/Jam.gd 가 짓는다. 그림이 없는 방(옛 그림을 켠 동안, 웹에서 아직 받는 중)에서는 _paint 의 옛 그림이 나온다.
+#
+# 구운 몸의 메시(body)는 땅의 그늘과 정예 표시만 그린다. 상자들은 이 노드의 자식이라 방의 빛과 원근을 장치와 똑같이 받는다.
 
-const PURPLE := Color(0.45, 0.24, 0.67)
-const PURPLE_DEEP := Color(0.29, 0.155, 0.44)
-const DARK := Color(0.17, 0.115, 0.23)
-const STEEL := Color(0.60, 0.54, 0.68)
-const RING := Color(0.98, 0.34, 0.92)
-const BALL := Color(0.93, 0.47, 1.0)
+const PAGE: String = "jam"
+const CASE := Vector3(36.0, 34.0, 28.0)         # tools/bake/Jam.gd 와 같은 치수
+const BAR := Vector3(56.0, 12.0, 8.0)
+const BAR_Y: float = -56.0                      # 안테나의 가운데 높이
+const YAW: float = 0.50                         # 몸을 비스듬히 돌려 놓은 각도. 앞면이 요원이 오는 왼쪽을 본다
+const TURN: float = 2.5                         # 안테나가 한 바퀴 도는 시간(초). 전파가 이 박자로 퍼진다(JammerField)
+const LAMP := Color(0.74, 0.30, 1.0)
+const CASE_FACES: Dictionary = {"front": "jam_front", "back": "jam_back", "left": "jam_left", "right": "jam_right", "top": "jam_top"}
+const BAR_FACES: Dictionary = {"front": "bar_front", "back": "bar_back", "left": "bar_left", "right": "bar_right", "top": "bar_top", "bottom": "bar_base"}
+const WHIPS: Array = [["whip_long", Vector3(-14.0, -34.0, -9.6)], ["whip_short", Vector3(14.0, -34.0, -9.6)]]
 
-const BASE: int = 0
-const MAST: int = 1
-const BALL_BONE: int = 2
-const PRONG_L: int = 3
-const PRONG_R: int = 4
-const WAVE: int = 5             # 5, 6, 7 고리 셋
-const CORE_BONE: int = 8
-const STAND: int = 9            # 바닥보다 높은 자리에 놓였을 때 드러나는 받침대
-const CABLE: int = 10
-const BALL_OFF: int = 11       # 꺼진 유리알. 구운 몸에만 있다
+const DARK := Color(0.17, 0.165, 0.20)
+const STEEL := Color(0.52, 0.51, 0.58)
 
-var _gap: float = 0.0           # 장치 밑에서 바닥까지의 거리
-var _gap_at: Vector2 = Vector2.INF
-var _pulse: float = 0.0
+var solid: bool = false                         # 구운 상자로 서 있는가
+var spin: float = 0.0                           # 안테나가 돈 각도
+var power: float = 1.0                          # 등의 세기. 부서지면 꺼진다
+var _under: MeshInstance2D = null               # 몸 뒤의 것들. 전선과 채찍 안테나
+var _case: MeshInstance2D = null
+var _bar: MeshInstance2D = null
 var _shake: float = 0.0
+var _gap: float = 0.0                           # 몸 밑에서 바닥까지의 거리
+var _gap_at: Vector2 = Vector2.INF
+var _lamp_now: float = -1.0
+var _torn: Transform3D = Transform3D.IDENTITY   # 떨어져 나간 안테나의 자리와 방향
+var _torn_v: Vector3 = Vector3.ZERO
+var _torn_w: Vector3 = Vector3.ZERO
 
 func _init() -> void:
+	solid = RoomPages.known("devices/" + PAGE)      # 미리 그려 둘 때(warm)는 그림이 아직 오지 않았어도 그늘만 짓는다
 	rooted = true
-	head_top = -52.0
-	middle = -22.0
+	head_top = -66.0
+	middle = -24.0
 	thud = "shell_fall"
-	thud_at = 0.46
+	thud_at = 0.10
+
+func mount(parent: Node2D, key: String) -> ActorRig:
+	solid = BakedDevice.here(PAGE)
+	if solid:
+		_under = BakedDevice.blank(self, 0, "Behind")
+		_case = BakedDevice.blank(self, 0, "Case")
+		_bar = BakedDevice.blank(self, 0, "Bar")
+	super(parent, key)
+	move_child(body, 0)                         # 그늘은 상자 밑에 깔린다
+	return self
+
+func _mesh_id(key: String) -> String:
+	return key + "#" if solid else key
+
+# ── 상자로 세운 몸 ─────────────────────────────────────────
+
+func _seat() -> Transform3D:
+	return Transform3D(Basis(Vector3(0.0, 1.0, 0.0), -YAW), Vector3(0.0, -CASE.y * 0.5 + _gap, -ASIDE))
+
+# 몸과 그 뒤의 것들을 놓는다. 흔들리거나 등의 밝기가 바뀔 때만 다시 부른다.
+func _stand(leads: bool) -> void:
+	var o: Dictionary = {"own": LAMP.lerp(Color(0.04, 0.04, 0.05), 1.0 - power), "gain": 0.5 + 0.5 * power}
+	var seat: Transform3D = _seat()
+	seat.origin.x += sin(clock * 70.0) * 1.6 * _shake
+	var b := BakedDevice.new()
+	if leads:
+		b.plane("jam_lead", Transform3D(Basis.IDENTITY, Vector3(0.0, _gap, -ASIDE - 8.0)))
+	for w: Array in WHIPS:
+		var at: Vector3 = seat * ((w[1] as Vector3) + Vector3(0.0, CASE.y * 0.5, 0.0))
+		b.plane(str(w[0]), Transform3D(Basis(Vector3(0.0, 0.0, 1.0), _shake * 0.34 * sin(clock * 38.0 + at.x) + 0.02 * sin(clock * 1.7 + at.x)), at))
+	b.into(_under)
+	b = BakedDevice.new()
+	b.block(CASE_FACES, seat, CASE, o)
+	b.plane("jam_mast", Transform3D(Basis.IDENTITY, Vector3(seat.origin.x, -CASE.y + _gap, -ASIDE)))
+	b.into(_case)
+
+func _sweep(frame: Transform3D) -> void:
+	var eye: Vector2 = Depth.eye(self) - global_position if is_inside_tree() else Vector2(0.0, -300.0)
+	var o: Dictionary = {"own": LAMP.lerp(Color(0.04, 0.04, 0.05), 1.0 - power), "gain": 0.5 + 0.5 * power}
+	BakedDevice.new().block(BAR_FACES, frame, BAR, o, Vector3(eye.x, eye.y, Depth.EYE_D)).into(_bar)
+
+func _bar_frame() -> Transform3D:
+	return Transform3D(Basis(Vector3(0.0, 1.0, 0.0), -spin), Vector3(sin(clock * 70.0) * 2.4 * _shake, BAR_Y + _gap, -ASIDE))
+
+# 상자들은 불이 꺼진 방에서 스스로 어두워진다. 요원의 손전등이나 비상등이 닿은 만큼(night_lit)만 되돌린다. 맞은 순간에는 번쩍인다.
+func _tone() -> void:
+	var k: float = 1.0
+	if LightsOut.dark > 0.0:
+		var lit: Variant = mat.get_shader_parameter("night_lit")
+		k = lerpf(1.0, 3.0, LightsOut.dark * clampf(float(lit) if lit != null else 0.0, 0.0, 1.0))
+	var c := Color(k, k, k).lerp(Color(1.7 * k, 1.6 * k, 1.75 * k), hurt)
+	for m: MeshInstance2D in [_under, _case, _bar]:
+		m.modulate = c
+
+# ── 옛 그림 ────────────────────────────────────────────────
 
 func _paint(p: ActorPainter) -> void:
-	# 받침대. 네 다리가 벌어진 짧은 탁자라, 떠 있는 장치가 바닥에 놓인 물건으로 보인다. 평소에는 몸통 뒤에 숨어 있다.
-	p.bone = STAND
-	p.plate(0.8)
-	for s in [-1.0, 1.0]:
-		var d: float = float(s)
-		p.limb(Vector2(8.0 * d, -34.0), Vector2(8.0 * d, -20.0), 1.8, 1.8, DARK)
-		p.limb(Vector2(8.0 * d, -22.0), Vector2(14.0 * d, -2.0), 2.0, 1.7, DARK.lightened(0.10))
-	p.stroke([Vector2(-11.0, -10.5), Vector2(11.0, -10.5)], 1.8, DARK)
-	p.shape(p.rounded([Vector2(-21.0, 0.0), Vector2(-18.0, -3.2), Vector2(18.0, -3.2), Vector2(21.0, 0.0)], 0.8), PURPLE_DEEP)
-	p.bone = CABLE
-	# 뒤로 늘어진 케이블
-	p.plate(0.6)
-	p.stroke([Vector2(-10.0, -8.0), Vector2(-17.0, -6.4), Vector2(-19.6, -1.6), Vector2(-27.0, -0.9)], 2.0, DARK)
-	p.stroke([Vector2(11.0, -6.0), Vector2(17.0, -4.0), Vector2(20.0, -1.0), Vector2(25.0, -0.8)], 1.6, DARK)
-	# 기둥
-	p.bone = MAST
-	p.sep = 0.4
-	p.plate(0.9)
-	p.shape(p.rounded([Vector2(-3.6, 2.0), Vector2(-2.0, -13.0), Vector2(2.0, -13.0), Vector2(3.6, 2.0)], 0.7), STEEL)
+	p.bone = 0
 	p.outline = false
-	for i in 3:
-		p.stroke([Vector2(-3.0 + 0.45 * float(i), -1.6 - 3.6 * float(i)), Vector2(3.0 - 0.45 * float(i), -1.6 - 3.6 * float(i))], 1.0, DARK)
+	p.glow(Vector2(0.0, 0.6), 30.0, 4.4, Color(0.0, 0.0, 0.0, 0.55), 1.4, 20)
+	if solid:
+		return
 	p.outline = true
-	# 기둥 양옆에서 공을 감싸는 갈고리
-	for side in [PRONG_L, PRONG_R]:
-		var s: float = -1.0 if int(side) == PRONG_L else 1.0
-		p.bone = int(side)
-		p.plate(0.8)
-		p.dome = 0.4
-		p.shape(p.smooth([Vector2(0.0, 2.0), Vector2(4.6 * s, 0.4), Vector2(9.4 * s, -5.0), Vector2(10.6 * s, -13.6), Vector2(7.6 * s, -18.6), Vector2(8.2 * s, -12.4), Vector2(6.4 * s, -6.6), Vector2(2.6 * s, -3.0)], 4), PURPLE)
-	p.sep = 0.0
-	# 올라가는 고리들
+	p.plate(1.6)
+	p.shape(p.rounded([Vector2(-18.0, 0.0), Vector2(-18.0, -34.0), Vector2(18.0, -34.0), Vector2(18.0, 0.0)], 2.0), DARK)
+	p.shape(p.rounded([Vector2(-3.0, -33.0), Vector2(-3.0, -52.0), Vector2(3.0, -52.0), Vector2(3.0, -33.0)], 0.8), STEEL)
+	p.shape(p.rounded([Vector2(-27.0, -50.0), Vector2(-27.0, -62.0), Vector2(27.0, -62.0), Vector2(27.0, -50.0)], 2.0), DARK.lightened(0.08))
 	p.outline = false
-	for i in 3:
-		p.bone = WAVE + i
-		p.lit()
-		var ring: Array = []
-		for k in 21:
-			var g: float = TAU * float(k) / 20.0
-			ring.append(Vector2(cos(g) * 7.4, sin(g) * 2.3))
-		p.stroke(ring, 1.0, Color(BALL.r, BALL.g, BALL.b, 0.85))
-	# 꼭대기 공
-	p.bone = BALL_BONE
 	p.lit()
-	p.disc(Vector2.ZERO, 3.7, 3.7, BALL)
-	p.disc(Vector2(-1.1, -1.2), 1.4, 1.4, Color(1.0, 0.92, 1.0), 0.0, 10)
-	p.chan = 1
-	p.glow(Vector2.ZERO, 17.0, 17.0, Color(BALL.r, BALL.g, BALL.b, 0.62), 2.0, 18)
-	p.chan = 0
-	p.outline = true
-	_paint_base(p)
+	for i in 4:
+		p.stroke([Vector2(-12.0 + 4.0 * float(i), -14.0), Vector2(-12.0 + 4.0 * float(i), -18.0 - 3.4 * float(i))], 2.4, LAMP)
+	p.stroke([Vector2(-20.0, -56.0), Vector2(20.0, -56.0)], 3.0, LAMP)
 
-func _paint_base(p: ActorPainter) -> void:
-	p.bone = BASE
-	# 바닥에 박은 받침 둘
-	p.sep = 0.4
-	p.plate(0.8)
-	p.shape(p.rounded([Vector2(-21.0, 0.0), Vector2(-20.0, -3.4), Vector2(-14.0, -7.0), Vector2(-8.0, -8.0), Vector2(-9.0, 0.0)], 0.9), PURPLE_DEEP)
-	p.shape(p.rounded([Vector2(21.0, 0.0), Vector2(20.0, -3.4), Vector2(14.0, -7.0), Vector2(8.0, -8.0), Vector2(9.0, 0.0)], 0.9), PURPLE_DEEP)
-	# 몸통. 아래가 넓은 함이라 넘어지지 않을 물건으로 보인다.
-	p.plate(1.8)
-	p.dome = 0.7
-	p.shape(p.rounded([Vector2(-15.4, -1.0), Vector2(-13.0, -21.0), Vector2(-9.0, -26.6), Vector2(9.0, -26.6), Vector2(13.0, -21.0), Vector2(15.4, -1.0)], 2.4), PURPLE)
-	p.sep = 0.0
-	p.outline = false
-	# 볼트 박힌 아랫단과 옆 방열 틈
-	p.plate(0.7)
-	p.shape(p.rounded([Vector2(-14.8, -1.2), Vector2(-14.3, -5.4), Vector2(14.3, -5.4), Vector2(14.8, -1.2)], 0.6), DARK)
-	for x in [-11.0, -4.0, 4.0, 11.0]:
-		p.disc(Vector2(float(x), -3.3), 0.9, 0.9, STEEL, 0.0, 8)
-	for i in 3:
-		p.stroke([Vector2(-12.4 + 0.3 * float(i), -9.6 - 2.8 * float(i)), Vector2(-9.0 + 0.3 * float(i), -9.6 - 2.8 * float(i))], 0.9, DARK)
-		p.stroke([Vector2(12.4 - 0.3 * float(i), -9.6 - 2.8 * float(i)), Vector2(9.0 - 0.3 * float(i), -9.6 - 2.8 * float(i))], 0.9, DARK)
-	p.shape(p.rounded([Vector2(-8.6, -25.4), Vector2(8.6, -25.4), Vector2(7.6, -23.6), Vector2(-7.6, -23.6)], 0.4), PURPLE_DEEP)
-	# 눈 자리
-	p.plate(1.0)
-	p.disc(Vector2(0.0, -14.4), 8.6, 8.6, DARK, 0.0, 24)
-	p.bone = CORE_BONE
-	p.lit()
-	p.disc(Vector2.ZERO, 6.4, 6.4, RING, 0.0, 24)
-	p.disc(Vector2.ZERO, 3.9, 3.9, DARK.darkened(0.45), 0.0, 20)
-	p.disc(Vector2.ZERO, 2.0, 2.0, Color(1.0, 0.82, 1.0), 0.0, 14)
-	p.chan = 1
-	p.glow(Vector2.ZERO, 16.0, 16.0, Color(RING.r, RING.g, RING.b, 0.50), 2.0, 20)
-	p.chan = 0
-	p.emit = 0.0
-	p.outline = true
-
-# ── 3D 로 구운 몸 ─────────────────────────────────────────
-
-func _sheet() -> String:
-	return "jammer"
-
-func _paint_baked(p: BakedPainter) -> void:
-	p.bone = CABLE
-	p.shade(Vector2(0.0, 0.6), 26.0, 3.4, 0.80)
-	p.part("stand", STAND, -1, 0.0, -1.0)
-	p.part("cable", CABLE, -1, 0.0, -1.0)
-	_baked_waves(p as MachinePainter, PI)          # 고리의 뒤쪽 반은 기둥 뒤로 지나간다
-	p.part("mast", MAST, -1, 0.0, 0.0)
-	p.part("prong_l", PRONG_L, -1, 0.0, 1.0, 0.0, true)
-	p.part("prong_r", PRONG_R, -1, 0.0, 1.0, 0.0, true)
-	_baked_waves(p as MachinePainter, 0.0)
-	p.part("ball_off", BALL_OFF, -1, 0.0, 2.0)
-	p.part("ball", BALL_BONE, -1, 0.0, 2.0, 0.0, false, false)
-	p.bone = BALL_BONE
-	p.chan = 1
-	p.glow(Vector2.ZERO, 17.0, 17.0, Color(BALL.r, BALL.g, BALL.b, 0.62), 2.0, 18)
-	p.chan = 0
-	p.part("base", BASE, -1, 0.0, 2.0, 0.0, true)
-	p.part("core", CORE_BONE, -1, 0.0, 3.0, 0.0, false, false)
-	p.bone = CORE_BONE
-	p.chan = 1
-	p.glow(Vector2.ZERO, 16.0, 16.0, Color(RING.r, RING.g, RING.b, 0.50), 2.0, 20)
-	p.chan = 0
-
-func _baked_waves(p: MachinePainter, from: float) -> void:
-	p.outline = false
-	for i in 3:
-		p.bone = WAVE + i
-		p.lit()
-		p.arc(Vector2.ZERO, Vector2(7.4, 2.3), from, from + PI, 1.0, Color(BALL.r, BALL.g, BALL.b, 0.85 if from == 0.0 else 0.50))
-
-func _dress_baked() -> void:
-	# 꼭대기의 공과 눈이 제 둘레의 갈고리와 함을 분홍으로 물들인다
-	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(BALL_OFF, 0.0, 0.0, 5.0), Vector4(BASE, 0.0, -14.4, 8.0)]))
-	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.30, 0.50, 1.35, 16.0), Vector4(0.90, 0.22, 0.80, 15.0)]))
+# ── 매 프레임 ──────────────────────────────────────────────
 
 func _pose(dt: float) -> void:
-	_shake = maxf(0.0, _shake - dt * 4.0)
+	put(0, Vector2(0.0, _gap))
 	if hurt > 0.9:
 		_shake = 1.0
-	# 재밍 구역의 테두리와 같은 박자로 숨 쉰다.
-	_pulse = 0.5 + 0.5 * sin(clock * 2.2)
-	var jolt: float = sin(clock * 60.0) * _shake
+	var still: bool = _shake <= 0.0
+	_shake = maxf(0.0, _shake - dt * 3.6)
+	spin = fposmod(spin + TAU * dt / TURN, TAU)
+	if not solid:
+		return
 	_find_floor()
-	put(CABLE, Vector2(0.0, _gap))
-	if _gap > 4.0:
-		put(STAND, Vector2(0.0, _gap))
-	else:
-		hide_bone(STAND)
-	put(BASE, Vector2.ZERO, 0.0)
-	put(CORE_BONE, Vector2(0.0, -14.4), 0.0, 0.94 + 0.10 * _pulse)
-	put(MAST, Vector2(jolt * 0.6, -26.0), jolt * 0.05)
-	var spread: float = 0.05 + 0.07 * _pulse
-	put(PRONG_L, tip(MAST, Vector2(0.0, -1.0)), -spread + jolt * 0.05)
-	put(PRONG_R, tip(MAST, Vector2(0.0, -1.0)), spread + jolt * 0.05)
-	put(BALL_BONE, tip(MAST, Vector2(0.0, -18.6)), 0.0, 0.95 + 0.08 * _pulse)
-	bones[BALL_OFF] = bones[BALL_BONE]
-	for i in 3:
-		# 고리 하나가 몸통에서 공까지 2.4초에 걸쳐 올라가며 작아진다.
-		var k: float = fposmod(clock / 2.4 + float(i) / 3.0, 1.0)
-		put(WAVE + i, tip(MAST, Vector2(0.0, lerpf(1.0, -17.0, k))), 0.0, sin(k * PI) * lerpf(1.15, 0.65, k))
-	glow.x = (0.62 + 0.38 * _pulse) * (1.0 - 0.6 * _shake)
+	for m: MeshInstance2D in [_under, _case, _bar]:
+		m.scale = Vector2(face(), 1.0) * unscale()      # 상자는 좌우로 뒤집을 수 없다. 뒤집으면 원근이 거꾸로 선다
+	if not still or _lamp_now != power or dt == 0.0:
+		_lamp_now = power
+		_stand(true)
+	_sweep(_bar_frame())
+	_tone()
 
-# 교란 장치는 중력을 받지 않아 놓인 높이에 그대로 떠 있다. 바닥까지의 거리를 재서 받침대로 메운다.
+# 재머는 중력을 받지 않아 놓인 높이에 그대로 있다. 바닥까지의 거리를 재서 그만큼 내려 그린다.
 func _find_floor() -> void:
 	var at: Vector2 = host.global_position
 	if at.is_equal_approx(_gap_at) or clock < 0.05:
@@ -198,32 +143,35 @@ func _find_floor() -> void:
 	_gap_at = at
 	var ray := PhysicsRayQueryParameters2D.create(at + Vector2(0.0, -6.0), at + Vector2(0.0, 36.0), 1)
 	var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(ray)
-	_gap = 0.0
-	if not hit.is_empty():
-		var ground_at: Vector2 = hit["position"]
-		_gap = clampf(ground_at.y - at.y, 0.0, 32.0)
+	_gap = clampf((hit["position"] as Vector2).y - at.y, 0.0, 32.0) if not hit.is_empty() else 0.0
+	_stand(true)
 
-# 기둥이 부러져 넘어지고 눈이 꺼진다. 바닥에 박은 몸통은 그 자리에 남았다가 사라진다.
+# 부서진다. 안테나가 축에서 떨어져 돌면서 바닥에 나뒹굴고, 몸은 등이 꺼진 채 그 자리에 남는다.
 func _pose_dying(t: float, dt: float) -> void:
 	_fall_v.x = 0.0
-	var k: float = clampf(t / 0.5, 0.0, 1.0)
-	k = k * k
-	var side: float = 1.0 if _fell_forward else -1.0
-	hide_bone(STAND)
-	put(CABLE, Vector2.ZERO)
-	put(BASE, Vector2.ZERO, 0.0)
-	put(MAST, Vector2(lerpf(0.0, 5.0 * side, k), lerpf(-26.0, -25.0, k)), k * 1.45 * side)
-	put(PRONG_L, tip(MAST, Vector2(0.0, -1.0)), k * 1.45 * side - 0.12)
-	put(PRONG_R, tip(MAST, Vector2(0.0, -1.0)), k * 1.45 * side + 0.12)
-	var drop: Vector2 = tip(MAST, Vector2(0.0, -18.6))
-	drop.y = minf(drop.y + maxf(0.0, t - 0.25) * maxf(0.0, t - 0.25) * 420.0, -3.4)
-	put(BALL_BONE, drop, 0.0, 0.95)
-	bones[BALL_OFF] = bones[BALL_BONE]
-	for i in 3:
-		hide_bone(WAVE + i)
-	put(CORE_BONE, Vector2(0.0, -14.4), 0.0, 0.94)
-	glow.x = maxf(0.0, 1.0 - t * 2.2)
-	if baked != "" and glow.x < 0.25:
-		hide_bone(BALL_BONE)         # 불이 꺼지면 어두운 유리만 남는다
-		hide_bone(CORE_BONE)
-		mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4.ZERO, Vector4.ZERO]))
+	put(0, Vector2.ZERO)
+	if not solid:
+		return
+	if _torn_v == Vector3.ZERO:
+		var way: float = 1.0 if _fell_forward else -1.0
+		_gap = 0.0
+		_torn = _bar_frame()
+		_torn_v = Vector3(-150.0 * way, -300.0, 40.0)
+		_torn_w = Vector3(3.0, 5.0 * way, -7.5 * way)
+		_shake = 1.0
+	_shake = maxf(0.0, _shake - dt * 2.4)
+	power = 0.0 if t > 0.32 else (1.0 if fmod(t, 0.11) < 0.05 else 0.15)
+	_torn_v.y += 1250.0 * dt
+	_torn.origin += _torn_v * dt
+	if _torn.origin.y > -6.0:
+		_torn.origin.y = -6.0
+		_torn_v = Vector3(_torn_v.x * 0.45, -_torn_v.y * 0.24 if _torn_v.y > 160.0 else 0.0, 0.0)
+		_torn_w *= 0.35
+	if _torn_w.length() > 0.02:
+		_torn.basis = (Basis(_torn_w.normalized(), _torn_w.length() * dt) * _torn.basis).orthonormalized()
+	_stand(true)
+	_sweep(_torn)
+	var dark: float = lerpf(1.0, 0.45, smoothstep(0.15, 0.7, t))
+	var gone: float = 1.0 if stay else 1.0 - smoothstep(LIE_TIME - 0.6, LIE_TIME, t)
+	for m: MeshInstance2D in [_under, _case, _bar]:
+		m.modulate = Color(dark * gone, dark * gone, dark * gone, gone)

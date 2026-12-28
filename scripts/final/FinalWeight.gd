@@ -116,7 +116,7 @@ func low() -> bool:
 func _crush(i: int, top: float) -> void:
 	var r := Rect2(XS[i] - BODY.x * 0.5, top + 10.0, BODY.x, BODY.y)
 	if stage.frame().intersects(r) and stage.feet().y > top + 24.0:
-		stage.strike(Vector2(360.0 * signf(stage.feet().x - XS[i] + 0.01), -180.0), 0.22, false, "화물 추")
+		stage.strike(Vector2(360.0 * signf(stage.feet().x - XS[i] + 0.01), -180.0), 0.22, false, "프레스")
 
 func _thud(i: int, bad: bool) -> void:
 	var at := Vector2(XS[i], FinalStage.FLOOR)
@@ -224,7 +224,7 @@ func _physics_process(delta: float) -> void:
 		waves[i] = w
 		var at: Vector2 = stage.feet()
 		if at.y > FinalStage.FLOOR - WAVE_TALL and absf(at.x - w.x) < 22.0:
-			stage.strike(Vector2(200.0 * w.y, -300.0), 0.18, false, "화물 추")
+			stage.strike(Vector2(200.0 * w.y, -300.0), 0.18, false, "프레스")
 			w.z = 0.0
 		if w.z <= 0.0:
 			waves.remove_at(i)

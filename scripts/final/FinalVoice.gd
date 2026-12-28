@@ -5,13 +5,15 @@ extends Node2D
 # 누가 이 방의 주인인지도 보인다. 한 글자씩 나타나고, 다 읽을 만큼 있다가 앞 글자부터 사라진다.
 # 끝 장면에서 요원이 쏘면 하던 말이 부서져 바닥으로 떨어진다. 글자는 읽히는 동안 흔들리지 않는다(2026-08-14 "글씨를 읽을 수 없다").
 
-const SIZE: int = 32                    # 네오둥근모는 16의 배수에서만 또렷하다
-const ROW: float = 44.0
+# 지금의 VEIL 과 뼈대가 같은 각진 글씨를 세로로 길게 늘이고, 점 줄 사이를 어둡게 비운다(old_voice.gdshader). 앞 번호의 기계에 남은 낡은 화면의 글씨다.
+const SIZE: int = 36                    # 점 글씨는 12의 배수에서만 점이 고르다
+const ROW: float = 64.0
 const PACE: float = 0.045               # 글자 하나가 나타나는 사이(초)
 const OUT: float = 0.32
 const FALL: float = 1300.0
 const LIFE: float = 1.1                 # 부서진 글자가 떨어지며 사라지는 데 걸리는 시간
 const INK := Color(0.91, 0.83, 1.0)
+const BORN := Color(0.70, 0.36, 1.0)    # 막 나타난 글자. 곧 INK 로 밝아진다
 const RIM := Color(0.025, 0.012, 0.05, 0.94)
 
 class Glyph:
@@ -25,6 +27,9 @@ class Glyph:
 	var spin: float = 0.0
 	var turn: float = 0.0
 
+var pace: float = PACE
+var row_wait: float = 0.0               # 줄이 바뀔 때 숨을 고르는 시간
+var real: bool = false                  # 화면이 느려져도 말은 제 빠르기로 나온다
 var _glyphs: Array[Glyph] = []
 var _font: Font = null
 var _dice := RandomNumberGenerator.new()
@@ -34,14 +39,18 @@ func _init() -> void:
 	z_as_relative = false
 	_dice.seed = 71
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/old_voice.gdshader")
+	m.set_shader_parameter("dot_tall", float(SIZE) / 12.0 * Loc.PRIOR_TALL)
+	material = m
 
 # at 은 첫 줄 글자의 아래 자리. way 가 0 이면 가운데에 맞추고, 1 이면 거기서 오른쪽으로, -1 이면 거기까지 왼쪽에 적는다.
 func say(raw: String, at: Vector2, way: int, room: float, secs: float) -> void:
 	leave()
 	if OS.has_environment("EOY_SAY_LOG"):
 		print("[SAY] ? %d %s" % [GameState.current_stage, Loc.t(raw)])
-	_font = UiKit.font(UiKit.OLD)
-	var rows: PackedStringArray = UiKit.by_sentence(raw, SIZE, room, UiKit.OLD).split("\n")
+	_font = UiKit.font(UiKit.PRIOR)
+	var rows: PackedStringArray = UiKit.by_sentence(raw, SIZE, room, UiKit.PRIOR).split("\n")
 	var n: int = 0
 	for k in rows.size():
 		var wide: float = _font.get_string_size(rows[k], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
@@ -51,8 +60,8 @@ func say(raw: String, at: Vector2, way: int, room: float, secs: float) -> void:
 			g.c = c
 			var w: float = _font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
 			g.at = Vector2(x, roundf(at.y + ROW * float(k)))
-			g.half = Vector2(w * 0.5, -SIZE * 0.36)
-			g.age = -PACE * float(n)
+			g.half = Vector2(w * 0.5, -SIZE / 9.0 * 4.0)      # 점 줄의 배수라야 가로줄이 점에 맞는다
+			g.age = -pace * float(n) - row_wait * float(k)
 			g.end = secs
 			x += w
 			n += 1
@@ -84,6 +93,8 @@ func busy() -> bool:
 func _process(delta: float) -> void:
 	if _glyphs.is_empty():
 		return
+	if real:
+		delta /= maxf(Engine.time_scale, 0.04)
 	for g in _glyphs:
 		g.age += delta
 		if g.loose:
@@ -115,5 +126,5 @@ func _draw() -> void:
 			if pass_ == 0:
 				draw_char_outline(_font, -g.half, g.c, SIZE, 10, Color(RIM, RIM.a * a))
 			else:
-				draw_char(_font, -g.half, g.c, SIZE, Color(INK, a))
+				draw_char(_font, -g.half, g.c, SIZE, Color(INK if g.loose else BORN.lerp(INK, smoothstep(0.02, 0.26, g.age)), a))
 	draw_set_transform(Vector2.ZERO)

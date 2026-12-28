@@ -27,6 +27,10 @@ const COL_SAFE: Color = Color(0.40, 0.85, 0.95)    # 시안 · 정상
 const COL_ALERT: Color = Color(0.98, 0.35, 0.30)   # 적색 · 침입 중
 const BAND_UP: float = 150.0           # dome 지면 밴드: 코어 원점(지면) 위로 이만큼까지가 "지면 적"
 const BAND_DOWN: float = 50.0          # 원점 아래 여유(적 콜리전 중심 편차)
+# 한꺼번에 코어를 때릴 수 있는 적의 수. 나머지는 자리가 날 때까지 요원만 노린다. 경비가 떼로 내려오는 방이라서,
+# 이것이 없으면 열 명이 붙는 순간 코어가 2초 만에 무너져 손쓸 틈이 없다. 셋이면 내버려 두어도 7초를 버틴다.
+const HANDS: int = 3
+const LIGHT: float = 0.5               # 줄을 타고 내려온 경비 한 명이 한 번에 깎는 양. 한 발에 쓰러지는 대신 때리는 힘도 절반이다
 
 var max_hp: float = 14.0
 var _hp: float = 14.0
@@ -68,7 +72,7 @@ func _physics_process(delta: float) -> void:
 	var tree := get_tree()
 	if tree == null:
 		return
-	var count: int = 0
+	var near: Array = []       # 돔에 들어온 적. 이미 때리던 적이 먼저, 그다음은 코어에 가까운 순서
 	var seen: Dictionary = {}
 	_attackers.clear()
 	for e in tree.get_nodes_in_group("enemy"):
@@ -80,20 +84,24 @@ func _physics_process(delta: float) -> void:
 		var dx: float = absf(ep.x - global_position.x)
 		var dy: float = ep.y - global_position.y   # 코어 원점=지면. 지면 적은 dy≈-20..-40, 높은 발판 적은 큰 음수
 		if dx <= breach_radius and dy >= -BAND_UP and dy <= BAND_DOWN:
-			count += 1
-			var eid: int = (e as Node).get_instance_id()
-			var acc: float = float(_windup.get(eid, 0.0)) + delta
-			if acc >= hit_interval:
-				acc -= hit_interval
-				_strike(ep)
-			seen[eid] = true
-			_windup[eid] = acc
-			_attackers.append({"rel": ep - global_position, "prog": acc / hit_interval})
+			var id: int = (e as Node).get_instance_id()
+			near.append([dx - (breach_radius if _windup.has(id) else 0.0), id, ep, LIGHT if e.get("swarm") == true else 1.0])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for n: Array in near.slice(0, HANDS):
+		var eid: int = n[1]
+		var at: Vector2 = n[2]
+		var acc: float = float(_windup.get(eid, 0.0)) + delta
+		if acc >= hit_interval:
+			acc -= hit_interval
+			_strike(at, n[3])
+		seen[eid] = true
+		_windup[eid] = acc
+		_attackers.append({"rel": at - global_position, "prog": acc / hit_interval})
 	# 이탈/사망한 적의 와인드업 리셋 · 밀어내면 처음부터. keys()는 복사본이라 순회 중 erase 안전.
 	for k in _windup.keys():
 		if not seen.has(k):
 			_windup.erase(k)
-	var now_engaged: bool = count > 0
+	var now_engaged: bool = not near.is_empty()
 	if now_engaged != _engaged:
 		_engaged = now_engaged
 		engaged_changed.emit(_engaged)
@@ -111,10 +119,10 @@ func _physics_process(delta: float) -> void:
 	_refresh()
 
 # 한 대 · 인과가 보이는 이산 피해(스파크 + 타격음 + 흔들림). breach는 여기서만 발생.
-func _strike(attacker_pos: Vector2) -> void:
+func _strike(attacker_pos: Vector2, blow: float = 1.0) -> void:
 	if _dead:
 		return
-	_hp -= 1.0
+	_hp -= blow
 	_shake_t = 0.22
 	var side: float = 1.0 if attacker_pos.x >= global_position.x else -1.0
 	_hits.append({"side": side, "t": 0.0})

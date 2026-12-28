@@ -10,7 +10,7 @@ func _init(p_host: Control) -> void:
 	name = "Credits"
 	var v := SettingsWidgets.tab_body(self, UiKit.S4)
 	v.add_child(SettingsWidgets.header("크레딧"))
-	v.add_child(SettingsWidgets.note("누가 만들었고 어떤 음악과 글꼴을 썼는지 적어 두었습니다. 크레딧은 결말을 본 뒤에도 한 번 나옵니다."))
+	v.add_child(SettingsWidgets.note("누가 만들었고 어떤 음악과 글꼴을 썼는지 적어 두었습니다. 크레딧은 엔딩을 본 뒤에도 한 번 나옵니다."))
 	var open_btn := SettingsWidgets.button("크레딧 보기")
 	open_btn.pressed.connect(_on_credits_open_pressed)
 	v.add_child(open_btn)

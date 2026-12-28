@@ -30,7 +30,7 @@ TABLE = A.ROOT / "scripts" / "gfx" / "BakedMachines.gd"
 HERE = Path(__file__).resolve().parent
 STILL = [0.0]
 PLAIN = [0, 0, 0, 0]
-FOES = {"drone", "jammer"}       # 정예가 되는 기계. 빛무리가 잘리지 않게 네모를 넓혀 굽는다(actors.py 의 MARGIN)
+FOES = {"drone"}       # 정예가 되는 기계. 빛무리가 잘리지 않게 네모를 넓혀 굽는다(actors.py 의 MARGIN)
 ROUGH = {"chase"}                # 겉이 온통 거친 기계. 법선을 인물만큼 굵게 끊어도 티가 나지 않는다
 
 # 기계: 이름 -> (촘촘함, 부품 표). 부품: 이름 -> (셰이더의 부품 이름, 찍을 네모 [왼쪽, 위, 너비, 높이], 굽힌 각도들, 변형)
@@ -51,17 +51,6 @@ MACHINES: dict[str, tuple] = {
         "bomb": ("DRONE_BOMB", [-8, -9, 16, 17], STILL, PLAIN),
         "claw_l": ("DRONE_CLAW", [-7, -5, 14, 16], STILL, [-1, 0, 0, 0]),
         "claw_r": ("DRONE_CLAW", [-7, -5, 14, 16], STILL, [1, 0, 0, 0]),
-    }),
-    "jammer": (4, {
-        "base": ("JAMMER_BASE", [-26, -33, 52, 38], STILL, PLAIN),
-        "core": ("JAMMER_CORE", [-10, -10, 20, 20], STILL, PLAIN),
-        "mast": ("JAMMER_MAST", [-8, -17, 16, 22], STILL, PLAIN),
-        "prong_l": ("JAMMER_PRONG", [-16, -24, 20, 30], STILL, [-1, 0, 0, 0]),
-        "prong_r": ("JAMMER_PRONG", [-4, -24, 20, 30], STILL, [1, 0, 0, 0]),
-        "ball": ("JAMMER_BALL", [-8, -8, 16, 16], STILL, PLAIN),
-        "ball_off": ("JAMMER_BALL", [-8, -8, 16, 16], STILL, [1, 0, 0, 0]),
-        "stand": ("JAMMER_STAND", [-25, -40, 50, 44], STILL, PLAIN),
-        "cable": ("JAMMER_CABLE", [-32, -13, 62, 17], STILL, PLAIN),
     }),
     # 방에 놓여 움직이거나 쏘는 작은 기계들. 한 방에 여럿이 섞여 나오므로 한 벌로 굽는다.
     "gear": (4, {

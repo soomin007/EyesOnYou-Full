@@ -400,7 +400,7 @@ func _draw_beam() -> void:
 # ─── 빛이 맺히는 면 ─────────────────────────────────────────────
 # 빛은 레일에서 뒷벽까지 세로로 선 얇은 막이다. 게임 면에서는 요원을 스쳐 지나가고, 그 뒤에서는 벽과 벽기둥과 바닥에 줄로 맺힌다.
 # 대피 칸은 벽기둥에 파인 구멍이라 빛이 그 앞을 지나갈 뿐 속에는 들지 않는다. 그래서 구멍에는 아무것도 맺히지 않고 문턱에서 끊긴다.
-# 수는 감시 회랑의 방 파일(tools/bake/rooms/scanner_sweep_0.gd 의 BACK, CROWN, _block, EDGE)과 같다. 빛을 켜고 다니는 방은 그곳뿐이다.
+# 수는 감시 복도의 방 파일(tools/bake/rooms/scanner_sweep_0.gd 의 BACK, CROWN, _block, EDGE)과 같다. 빛을 켜고 다니는 방은 그곳뿐이다.
 const WALL: float = 212.0            # 뒷벽의 깊이
 const PIER: float = 15.0             # 대피 칸을 품은 벽기둥의 앞면
 const PIER_TALL: float = 300.0       # 벽기둥의 키

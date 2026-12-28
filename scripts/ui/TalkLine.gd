@@ -26,9 +26,9 @@ var _frame: float = 1.0           # 조준틀의 나이. 0 에서 1 까지 가�
 
 static func of(who: String, body: String, room: float, size_px: int = SIZE) -> TalkLine:
 	var t := TalkLine.new()
-	var rival: bool = who == "?"
+	var rival: bool = UiKit.is_prior(who)
 	var tone: Color = UiKit.RIVAL if rival else UiKit.VEIL
-	var ink: int = UiKit.OLD if rival else UiKit.SAY
+	var ink: int = UiKit.PRIOR if rival else UiKit.SAY
 	t._tone = tone
 	t._stolen = rival
 	t._band = UiKit.steel()

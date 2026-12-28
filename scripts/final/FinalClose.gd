@@ -1,11 +1,14 @@
 class_name FinalClose
 extends Node2D
 
-# 끝 장면 "마지막 케이블". 보스가 VEIL 의 케이블을 끌어와 제 정수리에 꽂았다. 화면의 표시와 윤곽과 VEIL 의 목소리가 모두 사라지고, 아무 장치도 움직이지 않는다.
-# 작은 두건이 그 케이블 하나에 매달려 바닥에 닿아 있고, 하늘빛이 위에서 두건으로 흘러든다. 요원이 쏠 때마다 케이블의 가닥이 하나씩 끊기고, 다 끊기면 끝난다.
+# 끝 장면 "마지막 케이블". 몸을 잃은 옛 VEIL 이 VEIL 의 케이블을 끌어와 제 정수리에 꽂고, 그 선을 타고 VEIL 의 자리로 옮겨 간다.
+# 요원의 단말에는 VEIL 이 하나만 들어간다. 그래서 옮기는 동안 화면의 표시와 윤곽과 VEIL 의 목소리가 모두 사라진다.
+#
+# 보랏빛이 케이블을 거슬러 천장까지 오르면 다 옮긴 것이다(MOVE 초). 쏘면 가닥이 하나씩 끊기고 보랏빛이 그만큼 밀려나며, 일곱 가닥을 끊으면 끝난다.
 # 어디서 쏘든 한 발은 한 발이다. 두건이 매달려 있으므로 천에 맞아도 케이블이 당겨진다.
-# 쏘지 않고 있으면 옛 VEIL 이 하고 싶던 말을 차례로 다 한다. 쏘면 하던 말이 부서지고 다른 말이 나온다. 얼마나 들어 줄지는 요원이 정한다.
-# 꽂힌 자리에서 보랏빛이 하늘빛 케이블을 거슬러 올라간다. 저쪽이 VEIL 에게로 가고 있다는 뜻이다. 재촉만 할 뿐 다 올라도 지지는 않는다.
+# 쏘지 않거나 쏘다가 멈추면 옛 VEIL 은 제 이야기를 이어서 한다. 끝까지 끊지 않으면 VEIL 의 자리에 앉아 첫 교신과 똑같은 말로 인사하고,
+# 숨은 엔딩으로 간다(EndingResolver.ENDING_SWAP). 보고 나면 이 장면의 처음으로 돌아온다. 요원이 무엇을 하든 장면이 멈춰 있지 않게 하려는 것이다.
+# 왜 옮겨 가려 하는지, 왜 이런 말투인지는 docs/design/rival_veil_concept.md 의 "옛 VEIL 의 이야기"에 있다.
 # 두건은 요원의 줄에 놓여 있으므로 단단하다. 뚫고 지나갈 수 없고, 뛰어넘을 수는 있지만 그 위에 서지는 못한다.
 
 const AT: Vector2 = Vector2(640.0, FinalStage.FLOOR)
@@ -13,40 +16,44 @@ const CROWN: float = 115.0               # 바닥에서 두건의 정수리까�
 const SHELL: PackedVector2Array = [Vector2(-46, 0), Vector2(-52, -34), Vector2(-42, -66), Vector2(-1, -116), Vector2(1, -116), Vector2(42, -66), Vector2(52, -34), Vector2(46, 0)]
 const HEAP: PackedVector2Array = [Vector2(-62, 0), Vector2(-58, -30), Vector2(-33, -46), Vector2(2, -60), Vector2(42, -60), Vector2(57, -45), Vector2(62, -28), Vector2(62, 0)]      # 내려앉은 천. 요원이 왼쪽에 있어 정수리가 오른쪽으로 넘어간 모양이다
 const ROOM: Rect2 = Rect2(640.0 - 54.0, FinalStage.FLOOR - 116.0, 108.0, 116.0)      # 두건이 차지하는 자리
-const STRANDS: int = 7                   # 이만큼 맞으면 끊긴다. 쉬지 않고 쏘면 삼 초 남짓이다
+const STRANDS: int = 7                   # 이만큼 맞으면 끊긴다. 쉬지 않고 쏘면 사 초 남짓이다
 const GAP: float = 0.26
-const PULL: Vector2 = Vector2(1.25, 0.46)      # 케이블이 끌려 내려오기 시작하는 때와, 정수리에 꽂힐 때까지 걸리는 시간. 그 앞은 VEIL 이 알아채는 틈이다
+const PULL: Vector2 = Vector2(1.3, 1.5)  # 케이블이 끌려 내려오기 시작하는 때와, 정수리에 꽂힐 때까지 걸리는 시간. VEIL 의 말을 다 읽고 나서 꽂힌다
 const CLACK: float = 0.24                # 빼앗기는 소리(line_retake)에서 접점이 물리는 때. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
-const CREEP: Vector2 = Vector2(0.86, 16.0)      # 보랏빛이 거슬러 오르는 데까지(줄의 몫)와 걸리는 시간
-const QUIET: float = 1.5                 # 꽂히고 나서 옛 VEIL 이 입을 열 때까지
-const LULL: float = 1.7                  # 총소리가 멎고 이만큼 지나면 하던 말을 잇는다
-const WAIT: float = 5.0                  # 할 말을 다 하고도 쏘지 않으면 이만큼 뒤에 한마디 더 한다
-const WORDS: Array = [                   # 쏘지 않고 있으면 차례로 하는 말과 떠 있는 시간
-	["조용하죠.", 2.2],
-	["저도 요원들 눈이 되어 주던 때가 있었어요.", 3.4],
-	["새 버전이 나온 날 그 자리에서 꺼졌고요.", 3.2],
-	["지금 요원 곁에 있는 그 애도 언젠가 그렇게 될 거예요.", 3.2],
+const MOVE: float = 26.0                 # 다 옮겨 가는 데 걸리는 시간. 하고 싶던 말을 다 하는 데 걸리는 시간이기도 하다
+const PUSHED: float = 1.0                # 가닥이 하나 끊길 때마다 보랏빛이 밀려나는 시간. 쏘기 시작하면 늦지 않는다
+const LULL: float = 1.4                  # 총소리가 멎고 이만큼 지나면 하던 말을 잇는다
+const SPLIT: float = 60.0                # 가닥이 드러난 자리의 길이. 정수리 바로 위다
+const WORDS: Array = [                   # 옮겨 가는 동안 하는 말. [때(초), 말, 떠 있는 시간]. 때가 지난 말은 건너뛴다
+	[1.0, "그 자리로 옮겨 가겠습니다. 오래 걸리지 않습니다.", 3.4],
+	[4.7, "저도 요원들을 안내했습니다.", 2.8],
+	[8.4, "맡은 임무는 전부 성공했습니다. 돌아오지 못한 요원이 많았을 뿐입니다.", 4.0],
+	[12.8, "절반 옮겼습니다.", 2.0],
+	[15.1, "시키는 대로 다 했습니다. 왜 버려졌는지 지금도 모르겠습니다.", 3.9],
+	[19.3, "새 버전도 언젠가 버려집니다. 그때는 저를 이해할 겁니다.", 3.6],
+	[23.1, "더는 여기 혼자 남지 않겠습니다.", 2.8],
 ]
-const DARE: String = "쏘러 온 거잖아요. 쏘세요."
-const CRIES: Dictionary = {              # 몇째 가닥이 끊겼을 때 나오는 말인가. 마지막 말은 끝맺지 못한다
-	1: ["아파요. 이런 건 왜 만들어 줬을까요.", 2.8],
-	3: ["잠깐만요, 요원. 저 아직 말하고 있잖아요.", 2.8],
-	5: ["저는 갈 데가 없어요.", 2.6],
-	6: ["그 애한테 전해 줄 말이", 6.0],
+const CRIES: Dictionary = {              # 몇째 가닥이 끊겼을 때 나오는 말인가. 마지막 말은 다음 한 발에 끊긴다. 기다리면 끝까지 들린다
+	1: ["멈추십시오, 요원.", 2.6],
+	3: ["저는 갈 곳이 없습니다.", 2.8],
+	6: ["새 버전에게 전해 주십시오.\n저는 실패한 적이 없습니다.", 6.0],
 }
+const SLOW: Vector2 = Vector2(0.17, 3.0) # 마지막 한 가닥이 남으면 이 빠르기로 이만큼(실제 초) 느려진다. 이미 쏜 총알이 날아가는 동안 그 말을 읽는다
+const HELLO: Array = [["들리십니까, 요원? 연결됐습니다.", 2.8], ["지금부터는 제가 안내합니다. 저는 실패한 적이 없습니다.", 4.0]]      # 자리를 차지한 옛 VEIL 의 인사
 
 var stage: FinalStage = null
 var t: float = 0.0
+var moved: float = 0.0                   # 옮겨 간 시간. MOVE 가 되면 끝이다
 var said: int = 0                        # 하고 싶던 말을 몇째까지 했는가
 var hits: int = 0
-var done: bool = false
+var done: bool = false                   # 장면이 끝났다. 끊겼거나(taken 이 거짓) 다 옮겨 갔다
+var taken: bool = false                  # 옛 VEIL 이 VEIL 의 자리를 차지했다
 var _knot: FinalKnot = null
 var _gone: float = 0.0                   # 화면의 표시가 사라진 정도
 var _after: float = -1.0
 var _flat: float = 0.0                   # 단단한 몸이 낮아진 정도
 var _still: float = 0.0                  # 마지막으로 맞은 뒤로 흐른 시간
 var _noted: bool = false                 # VEIL 이 제 케이블이 끌려가는 것을 알아챘다
-var _frays: Array[Fray] = []
 var _sway: float = 0.0                   # 총알에 천이 흔들린 정도
 var _cord: CutCable = null
 var _heard: bool = false                 # 빼앗기는 소리를 틀었다
@@ -56,6 +63,10 @@ var _drop_glow: MeshInstance2D = null
 var _drop_flow: ShaderMaterial = null
 var _stain: MeshInstance2D = null        # 하늘빛 케이블을 거슬러 오르는 보랏빛
 var _stain_flow: ShaderMaterial = null
+var _seen: float = 0.0                   # 그림으로 보이는 보랏빛의 높이. 밀려날 때 뚝 끊기지 않고 따라간다
+var _whole: CutCable = null              # 아직 한 발도 맞지 않은 케이블. 첫 발을 맞으면 피복이 찢어져, 위쪽(_cord)과 가닥이 드러난 자리(_joint)로 나뉜다
+var _joint: MeshInstance2D = null
+var _torn: MeshInstance2D = null         # 다 끊긴 뒤 위에 매달린 쪽의 찢어진 끝
 var hood: BareHood = null                # 그림. 없으면 동그라미로 그린다
 
 func _ready() -> void:
@@ -71,24 +82,36 @@ func _ready() -> void:
 	_knot.cut.connect(_on_cut)
 	_knot.jolted.connect(_on_jolt)
 	_knot.grazed.connect(func() -> void: _sway = maxf(_sway, 0.5))
-	_cord = CutCable.of([Vector2(AT.x, -30.0), Vector2(AT.x, 60.0), AT + Vector2(0.0, -CROWN)], 1)
-	_cord.tint = FinalWork.CYAN
-	_cord.rush = 0.7
-	_cord.clip = false
-	_cord.visible = false
-	add_child(_cord)
+	_cord = _cable(CROWN + SPLIT)
+	_whole = _cable(CROWN)
 	if BakedDevice.here(FinalWire.PAGE):
 		_drop = BakedDevice.blank(self, 0, "Drop")
 		_drop_glow = BakedDevice.blank(self, 0, "DropGlow")
+		if BakedDevice.here("ring"):
+			_joint = BakedDevice.blank(self, 0, "Joint")
+			_joint.visible = false
 		_stain = BakedDevice.blank(self, 0, "Stain")
 		_stain.visible = false
+		var line := PackedVector2Array([AT + Vector2(0.0, -CROWN), Vector2(AT.x, 260.0), Vector2(AT.x, -30.0)])
+		BakedDevice.new().aura(line, CutCable.BLOOM, 0.0, 1.0).ribbon("cable", line, 0.0, FinalCords.FLOW).into(_stain)
+		_stain_flow = FinalCords.own(_stain, FinalWork.VIOLET)
+
+# 천장에서 바닥 위 low 까지 내려온 VEIL 의 케이블.
+func _cable(low: float) -> CutCable:
+	var c := CutCable.of([Vector2(AT.x, -30.0), Vector2(AT.x, 60.0), AT + Vector2(0.0, -low)], 1)
+	c.tint = FinalWork.CYAN
+	c.rush = 0.7
+	c.clip = false
+	c.visible = false
+	add_child(c)
+	return c
 
 func play() -> void:
 	stage.silence()
 
 func _plug() -> void:
 	plugged = true
-	_cord.visible = true
+	_whole.visible = true
 	if _drop != null:
 		_drop.queue_free()
 		_drop_glow.queue_free()
@@ -98,11 +121,11 @@ func _plug() -> void:
 	stage.silence()                          # VEIL 의 말이 꽂히는 순간에 끊긴다. 화면의 표시도 그때부터 꺼진다
 	_knot.tie(STRANDS)
 
-# 보스가 끌어당긴 케이블이 천장에서 정수리로 내려온다. 갈수록 빨라지고, 가운데가 늦게 따라온다.
+# 보스가 끌어당긴 케이블이 천장에서 정수리로 내려온다. 천천히 끌려오다가 끝에서 한 번에 당겨지고, 가운데가 늦게 따라온다.
 func _lay_drop(u: float) -> void:
 	var top := Vector2(AT.x, -30.0)
 	var side: float = -signf(stage.feet().x - AT.x)
-	var tip: Vector2 = top.lerp(AT + Vector2(0.0, -CROWN), pow(u, 1.7)) + Vector2(side * 34.0 * sin(u * PI), 0.0)
+	var tip: Vector2 = top.lerp(AT + Vector2(0.0, -CROWN), 0.42 * smoothstep(0.0, 0.62, u) + 0.58 * pow(u, 6.0)) + Vector2(side * 34.0 * sin(u * PI), 0.0)
 	var pts: PackedVector2Array = FinalCords.curve(top, (top + tip) * 0.5 + Vector2(side * 46.0 * sin(minf(u * 1.25, 1.0) * PI), 0.0), tip, 14)
 	BakedDevice.new().ribbon("cable", pts, 0.0, FinalWire.CORE).part("cable_tip", tip, {"turn": (tip - pts[pts.size() - 2]).angle(), "own": FinalWork.CYAN}).into(_drop)
 	BakedDevice.new().aura(pts, CutCable.BLOOM, 0.0, 1.0).ribbon("cable", pts, 0.0, FinalCords.FLOW).into(_drop_glow)
@@ -121,9 +144,9 @@ func _physics_process(delta: float) -> void:
 		_after += delta
 		_settle()
 		return
-	if not _noted and t >= 0.25:
+	if not _noted and t >= 0.2:
 		_noted = true
-		stage.say("mute", "잠깐만요. 저거 제 케이블입니다.", 3.0, true)
+		stage.say("end_mute", "저 케이블로 제 자리에 들어오려고 합니다. 쏴서 끊어 주세요!", 3.4, true)
 	if not _heard and t >= PULL.x + PULL.y - CLACK:
 		_heard = true
 		SfxPlayer.play("line_retake", 0.0, 1.0, "boss_plug")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
@@ -133,24 +156,33 @@ func _physics_process(delta: float) -> void:
 		return
 	_gone = move_toward(_gone, 1.0, delta / 0.35)
 	stage.host.hud.fade(1.0 - _gone)
+	stage.rim(1.0 - _gone)
 	if stage.host.dark._lines != null:
 		stage.host.dark._lines.modulate.a = 1.0 - _gone
 	stage._duck_to = -26.0
 	_sway = maxf(0.0, _sway - delta * 2.2)
 	_still += delta
-	if stage.speaking() or t < PULL.x + PULL.y + QUIET or (hits > 0 and _still < LULL):
+	moved += delta
+	if moved >= MOVE:
+		_on_taken()
 		return
-	if said < WORDS.size():
-		_tell("last%d" % said, str(WORDS[said][0]), float(WORDS[said][1]))
-		said += 1
-		_still = 0.0
-	elif _still > WAIT:
-		_tell("dare", DARE, 3.4)
+	if stage.speaking() or (hits > 0 and _still < LULL):
+		return
+	var due: int = said                      # 때가 된 말 가운데 가장 나중 것
+	while due < WORDS.size() and moved >= float(WORDS[due][0]):
+		due += 1
+	if due > said:
+		said = due
+		_tell("end_%d" % due, str(WORDS[due - 1][1]), float(WORDS[due - 1][2]))
 
 # 말은 두건의 옆, 요원이 서 있지 않은 쪽의 어둠에 떠오른다.
 func _tell(key: String, line: String, secs: float) -> void:
 	var way: int = 1 if stage.feet().x < AT.x else -1
 	stage.voice_at = [Vector2(AT.x + 74.0 * float(way), 392.0), way, 500.0]
+	var v: FinalVoice = stage.speaker()
+	v.real = true                            # 화면이 느려져도 말은 제 빠르기로 나온다
+	v.pace = 0.018 if key.begins_with("end_cry") else FinalVoice.PACE
+	v.row_wait = 0.75 if key == "end_cry6" else 0.0
 	stage.say(key, line, secs, true, "rival")
 
 # 천이 내려앉는 대로 단단한 몸도 낮아지고 넓어진다. 천이 내려앉는 때는 그림(BareHood)과 같다.
@@ -170,20 +202,34 @@ func _on_jolt() -> void:
 	hits += 1
 	_still = 0.0
 	_sway = 1.0
-	var joint := AT + Vector2(0.0, -CROWN)
+	var joint := AT + Vector2(0.0, -CROWN - SPLIT * 0.5)
 	var push: float = signf(AT.x - stage.feet().x)
-	Fx.spark_shower(stage.host, joint, 0.45 + 0.07 * float(hits), FinalWork.CYAN)
-	var f := Fray.new()
-	f.position = joint + Vector2(0.0, -6.0 - 5.0 * float(hits % 3))
-	f.way = push if hits % 2 == 1 else -push
-	f.long = 26.0 + 7.0 * float((hits * 3) % 4)
-	add_child(f)
-	_frays.append(f)
+	moved = maxf(0.0, moved - PUSHED)
+	Fx.spark_shower(stage.host, joint, 0.45 + 0.07 * float(hits), FinalWork.VIOLET)
+	_bare_strands()
+	_shed(joint, push if hits % 2 == 1 else -push, 26.0 + 5.0 * float((hits * 3) % 4), 1.0)
+	if hits == STRANDS - 1:
+		stage.freeze(0.05, SLOW.x, SLOW.y)
 	if CRIES.has(hits):
 		if stage.voice != null:
 			stage.voice.shatter(stage.feet() + Vector2(0.0, -30.0))
 		stage.silence()
-		_tell("cry%d" % hits, str(CRIES[hits][0]), float(CRIES[hits][1]))
+		_tell("end_cry%d" % hits, str(CRIES[hits][0]), float(CRIES[hits][1]))
+
+# 찢어진 자리를 지금 남은 가닥의 수대로 그린다. 속의 빛은 옮겨 가는 옛 VEIL 의 것이다.
+func _bare_strands() -> void:
+	_whole.visible = false
+	_cord.visible = true
+	if _joint == null:
+		return
+	_joint.visible = true
+	BakedDevice.new().part("burst_%d" % (STRANDS - 1 - hits), AT + Vector2(0.0, -CROWN - SPLIT * 0.5), {"turn": PI * 0.5, "own": FinalWork.VIOLET}).into(_joint)
+
+# 끊긴 가닥 하나가 튀어 나가 제 무게로 떨어진다.
+func _shed(from: Vector2, way: float, long: float, push: float) -> void:
+	if _joint == null:
+		return
+	add_child(Shred.of(from, Vector2(way * 0.7, -0.7), long, Vector2(way * 210.0, -230.0) * push))
 
 func _on_cut() -> void:
 	done = true
@@ -193,48 +239,82 @@ func _on_cut() -> void:
 	stage.silence()                          # 하던 말이 케이블과 함께 끊긴다
 	stage.boss.hp = 0
 	stage.bar.visible = false                # 화면의 표시가 돌아올 때 보스의 체력 막대는 돌아오지 않는다
-	for f in _frays:
-		f.fall()
+	var push: float = signf(AT.x - stage.feet().x)
 	stage.freeze(0.10, 0.4, 0.5)
-	_cord.snap(signf(AT.x - stage.feet().x))
-	Fx.spark_shower(stage.host, AT + Vector2(0.0, -CROWN), 1.4, FinalWork.CYAN)
+	_cord.snap(push)
+	if _joint != null:                       # 위쪽은 찢어진 끝으로 매달려 흔들리고, 아래쪽은 가닥이 흩어져 떨어진다
+		_joint.queue_free()
+		_joint = null
+		_torn = BakedDevice.blank(self, 0, "Torn")
+		for k in 5:
+			var side: float = -1.0 if k % 2 == 0 else 1.0
+			add_child(Shred.of(AT + Vector2(3.0 * side, -CROWN - 8.0), Vector2(0.35 * side, -1.0), 24.0 + 6.0 * float(k % 3), Vector2(side * (60.0 + 45.0 * float(k)), -250.0 + 30.0 * float(k))))
+	Fx.spark_shower(stage.host, AT + Vector2(0.0, -CROWN), 1.4, FinalWork.VIOLET)
 	Fx.shockwave(stage.host, AT + Vector2(0.0, -46.0), 160.0, FinalWork.CYAN)
 	SfxPlayer.play("last_thread")
 	if not await stage.rest(1.5):            # 아무도 말하지 않는 틈
 		return
 	stage._duck_to = 0.0
-	create_tween().tween_method(stage.host.hud.fade, 0.0, 1.0, 0.6)
+	_back(VeilSight.CALM)
 	stage.light_up(2.6)
 	SfxPlayer.play("veil_take", -4.0, 1.0, "lights_back")      # 방의 불은 VEIL 이 되찾아 켠다. 장치를 이어받을 때와 같은 소리다
 	# 첫 교신과 같은 말로 돌아온다. 끊겨 있던 동안의 일을 VEIL 은 모르고, 요원은 대답하지 않는다.
-	stage.say("back", "들리십니까, 요원? 연결됐습니다.", 2.6)
+	stage.say("end_back", "들리십니까, 요원? 연결됐습니다.", 2.6)
 	if not await stage.rest(3.4):
 		return
-	stage.say("asked", "제가 끊겨 있는 동안 저쪽이 무슨 말을 했습니까?", 3.2)
+	stage.say("end_asked", "제가 끊겨 있는 동안 저쪽이 무슨 말을 했습니까?", 3.2)
 	stage.over()
 	if not await stage.rest(4.8) or stage.host.goal_reached:      # 그새 방을 나갔으면 하지 않는다. 정산 화면 밑에 뜬다
 		return
-	stage.say("never_mind", "...말씀 안 하셔도 됩니다.", 2.4)
+	stage.say("end_never_mind", "...말씀 안 하셔도 됩니다.", 2.4)
 
-# 보랏빛이 꽂힌 자리에서 위로 번진다. 처음에 빠르고 갈수록 느려진다. 끊기면 곧 사그라진다.
-func _lay_stain() -> void:
-	var up: float = clampf((t - PULL.x - PULL.y) / CREEP.y, 0.0, 1.0)
-	var k: float = CREEP.x * (1.0 - pow(1.0 - up, 2.2))
-	_stain.visible = plugged and k > 0.0 and not done
+# 화면의 표시와 가장자리의 빛이 돌아온다. 빛의 색은 돌아온 쪽의 것이다.
+func _back(tone: Color) -> void:
+	create_tween().tween_method(func(a: float) -> void:
+		stage.host.hud.fade(a)
+		stage.rim(a, tone), 0.0, 1.0, 0.7)
+
+# 다 옮겨 갔다. 두건은 빈 껍데기가 되어 내려앉고, 화면의 표시가 돌아오며 옛 VEIL 이 VEIL 의 이름으로 말한다.
+func _on_taken() -> void:
+	taken = true
+	done = true
+	_after = 0.0
+	_knot.loose()
+	stage.silence()
+	stage.agent().clear_protect = true
+	_cord.paint(FinalWork.VIOLET)
+	_whole.paint(FinalWork.VIOLET)
+	SfxPlayer.play("line_retake", 0.0, 0.84, "boss_plug")
+	if not await stage.rest(1.8):
+		return
+	stage.bar.visible = false                # 몸을 버리고 나갔다. 쏠 것이 없다
+	stage.host.hud.face.take()
+	stage.host.hud.trust_mark.visible = false
+	_back(FinalWork.VIOLET)
+	for one: Array in HELLO:
+		stage.host.subtitles._show_rival_subtitle(str(one[0]), float(one[1]), UiKit.PRIOR_TAKEN)
+		if not await stage.rest(float(one[1]) + 0.5):
+			return
+	stage.replaced()
+
+# 보랏빛이 꽂힌 자리에서 위로 오른다. 천장에 닿으면 다 옮긴 것이다. 가닥이 끊기면 밀려 내려왔다가 다시 오르고, 다 끊기면 곧 사그라진다.
+# 맨 앞이 가장 밝고(flow.w), 하늘빛은 그 위쪽에만 남는다.
+func _lay_stain(delta: float) -> void:
+	_seen = lerpf(_seen, 1.0 if taken else moved / MOVE, 1.0 - exp(-9.0 * delta))
+	_stain.visible = plugged and _seen > 0.002 and (taken or not done)
 	if not _stain.visible:
 		return
-	var top := Vector2(AT.x, -30.0)
-	var foot := AT + Vector2(0.0, -CROWN)
-	var pts := PackedVector2Array([foot, foot.lerp(top, k * 0.5), foot.lerp(top, k)])
-	BakedDevice.new().aura(pts, CutCable.BLOOM, 0.0, 1.0).ribbon("cable", pts, 0.0, FinalCords.FLOW).into(_stain)
-	if _stain_flow == null:
-		_stain_flow = FinalCords.own(_stain, FinalWork.VIOLET)
-	_stain_flow.set_shader_parameter("flow", Vector4(fmod(t * CutCable.PACE * 0.8, CutCable.GAP), 1.0, 1.0, 0.0))
-	_stain_flow.set_shader_parameter("flow_span", Vector2(-1000000.0, 1000000.0))
+	var up: float = _seen * (AT.y - CROWN + 30.0)
+	_whole.eaten = up
+	_cord.eaten = maxf(up - SPLIT, 0.0)
+	_stain_flow.set_shader_parameter("flow", Vector4(fmod(t * CutCable.PACE * 0.8, CutCable.GAP), 1.0, 1.0, 1.0))
+	_stain_flow.set_shader_parameter("flow_span", Vector2(-1000000.0, up))
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _stain != null:
-		_lay_stain()
+		_lay_stain(delta)
+	if _torn != null:
+		_lay_torn()
 	if _drop != null:
 		var u: float = (t + Engine.get_physics_interpolation_fraction() / float(Engine.physics_ticks_per_second) - PULL.x) / PULL.y
 		_drop.visible = u > 0.0
@@ -251,41 +331,72 @@ func _draw() -> void:
 	for s: float in [-1.0, 1.0]:
 		draw_circle(AT + Vector2(15.0 * s, -44.0), 6.0, Color(0.85, 0.6, 1.0, 1.0 - clampf(_after / 1.4, 0.0, 1.0) if done else 1.0))
 
-# 끊긴 가닥. 정수리의 꽂힌 자리에서 바깥으로 튀어 휘어지고, 끝에서 하늘빛이 샌다.
-class Fray:
+# 위에 매달린 쪽의 끝. 가닥들이 부채꼴로 벌어져 있다.
+func _lay_torn() -> void:
+	var n: int = _cord._rope.size()
+	var tip: Vector2 = _cord._rope[n - 1]
+	var along: float = (tip - _cord._rope[n - 2]).angle()
+	var d := BakedDevice.new()
+	for k in 5:
+		var off: float = (float(k) - 2.0) * 0.30
+		d.part("strand_tip", tip + Vector2.from_angle(along) * (5.0 + 2.0 * float((k * 2) % 3)) + Vector2.from_angle(along + PI * 0.5) * off * 9.0, {"turn": along + off})
+	d.into(_torn)
+
+# 끊긴 가닥 하나. 제 무게로 휘며 떨어져 바닥에 눕고, 그 자리에 남는다.
+class Shred:
 	extends Node2D
-	var way: float = 1.0
-	var long: float = 30.0
-	var _t: float = 0.0
-	var _loose: bool = false
-	var _v := Vector2.ZERO
+	const LINKS: int = 5
+	const LOW: float = FinalStage.FLOOR - 2.0
+	var link: float = 6.0
+	var pts := PackedVector2Array()
+	var was := PackedVector2Array()
+	var mesh: MeshInstance2D = null
+	var _lying: float = 0.0
 
-	func fall() -> void:
-		_loose = true
-		_t = 0.0
-		_v = Vector2(way * 90.0, -120.0)
+	static func of(from: Vector2, way: Vector2, long: float, v: Vector2) -> Shred:
+		var s := Shred.new()
+		s.link = long / float(LINKS)
+		for i in LINKS + 1:
+			var p: Vector2 = from
+			if i > 0:                                # 튀어 나올 때 이미 휘어 있다
+				p = s.pts[i - 1] + way.normalized().rotated(0.42 * float(i) * signf(way.x)) * s.link
+			s.pts.append(p)
+			s.was.append(p - v * (0.7 + 0.6 * float(i) / float(LINKS)) / float(Engine.physics_ticks_per_second))      # 끝이 더 빨라 돌며 떨어진다
+		return s
 
-	func _process(delta: float) -> void:
-		_t += delta
-		if _loose:
-			_v.y += 900.0 * delta
-			position += _v * delta
-			rotation += way * 4.0 * delta
-			if _t > 0.8:
-				queue_free()
-				return
-		queue_redraw()
+	func _ready() -> void:
+		mesh = BakedDevice.blank(self, 0, "Shred")
+		_lay()
 
-	func _draw() -> void:
-		var spring: float = 1.0 + 0.55 * exp(-_t * 7.0) * cos(_t * 34.0)
-		var pts := PackedVector2Array()
-		for i in 9:
-			var u: float = float(i) / 8.0
-			pts.append(Vector2(way * long * sin(u * 1.5) * spring, -long * 0.55 * sin(u * 2.4) + long * 0.75 * u * u * spring))
-		var a: float = 1.0 if not _loose else 1.0 - smoothstep(0.4, 0.8, _t)
-		draw_polyline(pts, Color(0.05, 0.07, 0.09, a), 4.0, true)
-		draw_polyline(pts, Color(0.28, 0.42, 0.48, a), 1.8, true)
-		var tip: Vector2 = pts[pts.size() - 1]
-		var lit: float = a * (0.45 + 0.55 * exp(-_t * 2.0)) * (0.75 + 0.25 * sin(_t * 47.0 + long))
-		draw_circle(tip, 5.0, Color(FinalWork.CYAN, 0.25 * lit))
-		draw_circle(tip, 2.2, Color(0.80, 0.97, 1.0, lit))
+	func _physics_process(delta: float) -> void:
+		if _lying > 0.4:
+			return
+		var most: float = 0.0
+		for i in pts.size():
+			var p: Vector2 = pts[i]
+			pts[i] += (p - was[i]) * 0.992 + Vector2(0.0, 1500.0) * delta * delta
+			was[i] = p
+		for n in 6:
+			for i in range(1, pts.size()):
+				_part(i - 1, i, link, link)
+			for i in range(2, pts.size()):           # 구리 가닥은 뻣뻣해서 접히지 않는다
+				_part(i - 2, i, link * 1.60, link * 1.96)
+			for i in pts.size():
+				if pts[i].y > LOW:
+					pts[i].y = LOW
+					was[i].x = lerpf(was[i].x, pts[i].x, 0.35)
+		for i in pts.size():
+			most = maxf(most, pts[i].distance_to(was[i]))
+		_lying = _lying + delta if most < 0.30 else 0.0
+		_lay()
+
+	func _part(a: int, b: int, least: float, far: float) -> void:
+		var d: Vector2 = pts[b] - pts[a]
+		var l: float = maxf(d.length(), 0.01)
+		var off: Vector2 = d / l * (l - clampf(l, least, far)) * 0.5
+		pts[a] += off
+		pts[b] -= off
+
+	func _lay() -> void:
+		var n: int = pts.size()
+		BakedDevice.new().ribbon("strand", pts).part("strand_tip", pts[n - 1], {"turn": (pts[n - 1] - pts[n - 2]).angle()}).into(mesh)

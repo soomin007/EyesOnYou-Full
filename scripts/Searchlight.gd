@@ -10,7 +10,7 @@ extends Node2D
 # 사용: MapData "searchlights" = [{x, y, from_deg, to_deg, period?, len?}]. 각도는 도 단위
 # (0=오른쪽, 90=아래). Stage가 alerted를 받아 증원을 처리한다(막1 = 인간 경비만 계약).
 #
-# 케이블로 조종되는 등은 접속함이 뜯기면 VEIL 이 이어받는다(scripts/cut/CutLight.gd). 그때부터는 잡은 쪽이 held 묶음을 매 틱 적고,
+# 케이블로 조종되는 등은 배전함이 뜯기면 VEIL 이 이어받는다(scripts/cut/CutLight.gd). 그때부터는 잡은 쪽이 held 묶음을 매 틱 적고,
 # 등은 스스로 훑지도 요원을 찾지도 않는다. 아무도 잡지 않은 등은 처음 그대로 움직인다.
 
 signal alerted(player_pos: Vector2)

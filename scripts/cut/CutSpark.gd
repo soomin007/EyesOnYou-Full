@@ -1,9 +1,9 @@
 class_name CutSpark
 extends CutPipes
 
-# 케이블로 조종되는 바닥의 전기. 접속함 하나가 전기 구역(CutArc) 둘이나 셋을 거느린다.
+# 케이블로 조종되는 바닥의 전기. 배전함 하나가 전기 구역(CutArc) 둘이나 셋을 거느린다.
 # 옛 VEIL 이 쥔 동안에는 번갈아 흐르고, 그 바닥을 딛고 선 것은 경비라도 감전된다. 뛰어 있으면 맞지 않는다.
-# 접속함이 뜯기면 하늘빛이 케이블을 따라 나아가며, 닿은 구역마다 한 번 크게 흘러 서 있던 적을 친다. 쇠 받침이 있으면 발판 위의 적까지 친다.
+# 배전함이 뜯기면 하늘빛이 케이블을 따라 나아가며, 닿은 구역마다 한 번 크게 흘러 서 있던 적을 친다. 쇠 받침이 있으면 발판 위의 적까지 친다.
 # 그다음부터는 적이 구역에 들어설 때마다 흐른다. 요원은 그 위를 달려도 된다.
 #
 # 전기는 끝까지 죽이지 않는다. 한 번에 두 칸을 깎고, 남은 적은 굳어 선다. 방패병은 방패를 떨어뜨려 한동안 앞이 열린다. 마무리는 요원의 몫이다.
@@ -58,7 +58,7 @@ func _lay(z: Variant, from: float) -> CutArc:
 	a.side = 1.0 if a.position.x < from else -1.0
 	return a
 
-# 케이블은 접속함에 가까운 전극에 물린다.
+# 케이블은 배전함에 가까운 전극에 물린다.
 func _tap(end: Node2D) -> float:
 	var a := end as CutArc
 	return a.global_position.x + a.half * a.side
@@ -69,7 +69,7 @@ func _ready() -> void:
 		CutPole.post(BakedDevice.new(), ground - box.home.y, -62.0).commit(self, 0, "Post")
 		_crown(Vector2(0.0, -92.0))
 
-# 접속함도 케이블도 없이 바닥에 혼자 있는 구역. 빛이 꺼져 있고 흐르지 않는다. 요원이 맡긴 전기를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.
+# 배전함도 케이블도 없이 바닥에 혼자 있는 구역. 빛이 꺼져 있고 흐르지 않는다. 요원이 맡긴 전기를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.
 # VEIL 이 wake 로 깨우면 이어받은 구역과 똑같이 움직이고, sleep 으로 멎는다. 방의 "arc_zones" 는 읽지 않는다.
 static func asleep(s: CutStage, at: Vector2) -> CutSpark:
 	var g := CutSpark.new()

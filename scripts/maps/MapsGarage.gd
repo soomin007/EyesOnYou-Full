@@ -8,7 +8,7 @@ extends RefCounted
 # ─── 14. 지하 주차장 (HORIZONTAL, 막1) · 본편의 첫 어두운 방 ──
 # 불이 꺼져 있고 VEIL 이 길과 경비를 선으로 그려 준다. 규칙은 scripts/stage/StageNight.gd, 이 방을 지은 까닭은 docs/design/dark_rooms.md 의 "지하 주차장"에 있다.
 # 만남 셋이 하나씩 가르친다. 뒤에 붙어서 쏘기, 등을 끄고 넘어가기, 들켜서 불이 켜져도 버티기.
-# 방에 불을 켜는 것은 케이블이다. 둘째 셔터의 기둥에 달린 접속함을 쏘면 VEIL 이 조명을 이어받는다(scripts/cut/CutLamps.gd).
+# 방에 불을 켜는 것은 케이블이다. 둘째 셔터의 기둥에 달린 배전함에 손을 대면 VEIL 이 조명을 이어받고, 쏘아 부수면 불만 꺼진다(scripts/cut/CutLamps.gd).
 # 발판과 크기와 출구는 밝던 때 구운 그림 그대로다. 옮기면 그림을 다시 구워야 한다.
 static func _parking_lot() -> Dictionary:
 	return {
@@ -61,13 +61,13 @@ static func _parking_lot() -> Dictionary:
 				{"act": 2, "pos": Vector2(2800.0, 600.0), "face": -1, "post": true},
 			],
 		},
-		# 접속함은 둘째 셔터의 두 레일에 걸쳐 있고, 케이블은 오른쪽 레일과 구동함의 옆면을 물고 천장으로 올라간다. 벽은 카메라를 따라 밀리므로 벽에는 묶지 않는다.
-		# 양옆의 발판(470)에 서면 총구와 높이가 같고, 바닥에서는 VEIL 이 총구를 들어 준다. 바닥을 따라 나는 총알은 그 밑으로 지나가서, 셔터 밑의 경비를 쏘다가 잘못 맞히지 않는다.
+		# 배전함은 둘째 셔터의 두 레일에 걸쳐 있고, 케이블은 오른쪽 레일과 구동함의 옆면을 물고 천장으로 올라간다. 벽은 카메라를 따라 밀리므로 벽에는 묶지 않는다.
+		# 바닥에서 뛰거나 양옆의 발판(470)에서 건너뛰면 손이 닿는다. 바닥을 따라 나는 총알은 그 밑으로 지나가서, 셔터 밑의 경비를 쏘다가 잘못 맞히지 않는다.
 		"devices": ["link"],
 		"boxes": [
-			{"what": "lamps", "at": Vector2(1808, 216), "box": Vector2(1750, 427),
+			{"what": "lamps", "at": Vector2(1808, 216), "box": Vector2(1750, 466),
 				"feed": [Vector2(1808, 150), Vector2(1808, 319), Vector2(1808, 372), Vector2(1769, 372)], "grips": [1],
-				"hint": ["cut_lamps", "저 접속함을 쏴 주시면 제가 불을 끄겠습니다.", 2.8],
+				"hint": ["cut_lamps", "저 배전함에 손을 대 주시면 제가 불을 끄겠습니다.", 2.8],
 				"won": ["cut_dark", "불 끄겠습니다.", 1.4]},
 		],
 		"rewards": {
@@ -83,7 +83,7 @@ static func _parking_lot() -> Dictionary:
 static func _checkpoint() -> Dictionary:
 	# 페이싱 확장 파일럿(2026-08-16): 3200→6400 + 중간 관문 ⓑ(국소 전멸 = 검문 게이트).
 	# 관문 텍스처 = 서사 그대로 "검문": 게이트 앞 통제 구역(2780~3330) 경비를 정리해야 개방.
-	# 전기가 흐르는 검색대가 관문의 앞과 뒤에 둘씩 있고 접속함도 앞과 뒤에 하나씩이다. 관문 구역에는 전기가 없다. 거기는 요원이 제힘으로 치운다.
+	# 전기가 흐르는 검색대가 관문의 앞과 뒤에 둘씩 있고 배전함도 앞과 뒤에 하나씩이다. 관문 구역에는 전기가 없다. 거기는 요원이 제힘으로 치운다.
 	return {
 		"world_type":   "HORIZONTAL",
 		"world_size":   Vector2(6400.0, 720.0),
@@ -92,12 +92,12 @@ static func _checkpoint() -> Dictionary:
 		"goal_pos":     Vector2(6260.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard"],
-		# 앞의 접속함은 땅에서 쏜다. 뒤의 것은 두 발판 사이에 높이 매달려 있어서 발판(4420)에 올라서거나 두 번 뛰어야 맞는다.
+		# 앞의 배전함은 그 밑을 지나가면 손이 닿고, 뒤의 것은 조금 높아서 뛰어야 닿는다.
 		# 검색대마다 저격수의 발판으로 올라가는 쇠 받침이 하나씩 물려 있다. 이어받은 전기는 그 위까지 간다.
 		"boxes": [
-			{"what": "spark", "box": Vector2(1230, 560), "zones": [{"x": 1420.0, "w": 180.0}, {"x": 1910.0, "w": 200.0}], "legs": [[0, 1552.0, Vector2(1640, 470)], [1, 2084.0, Vector2(2160, 460)]],
+			{"what": "spark", "box": Vector2(1230, 512), "zones": [{"x": 1420.0, "w": 180.0}, {"x": 1910.0, "w": 200.0}], "legs": [[0, 1552.0, Vector2(1640, 470)], [1, 2084.0, Vector2(2160, 460)]],
 				"crowd": [["patrol", Vector2(1430, 600), {"face": -1}, 1.6], ["patrol", Vector2(1785, 600), {"face": -1}, 2.6]]},
-			{"what": "spark", "box": Vector2(4660, 417), "zones": [{"x": 4860.0, "w": 180.0}, {"x": 5290.0, "w": 200.0}], "legs": [[1, 5416.0, Vector2(5460, 460)]],
+			{"what": "spark", "box": Vector2(4660, 460), "zones": [{"x": 4860.0, "w": 180.0}, {"x": 5290.0, "w": 200.0}], "legs": [[1, 5416.0, Vector2(5460, 460)]],
 				"crowd": [["patrol", Vector2(5110, 600), {"face": -1}, 2.0], ["patrol", Vector2(5320, 600), {"face": -1}, 3.0]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(1900, 290), "wake": 1320.0}],      # 막 1 의 끝에서 맡긴 포탑
@@ -129,7 +129,7 @@ static func _checkpoint() -> Dictionary:
 				{"pos": Vector2(2160, 438), "face": -1},
 				{"pos": Vector2(2900, 600), "face": -1}, {"pos": Vector2(3200, 600), "face": -1},
 				{"pos": Vector2(3780, 600), "face": -1},
-				{"pos": Vector2(4440, 438), "face": -1, "post": true},   # 뒤의 접속함을 쏠 자리에 서 있다
+				{"pos": Vector2(4440, 438), "face": -1, "post": true},   # 뒤의 배전함을 쏠 자리에 서 있다
 				{"pos": Vector2(4735, 600), "face": -1, "post": true},
 				{"pos": Vector2(5160, 600), "face": -1, "post": true},
 				{"pos": Vector2(5965, 448), "face": -1, "post": true},   # 출구 앞의 발판. 회복 앞을 지킨다
@@ -141,6 +141,7 @@ static func _checkpoint() -> Dictionary:
 				{"pos": Vector2(2050, 600), "face": -1},
 				{"pos": Vector2(4985, 600), "face": -1},
 			],
+			"jammer": [{"pos": Vector2(5075, 600), "reach": 470.0}],      # 뒤의 배전함(4660)을 막는다. 방패병의 등 뒤다
 			"grenadier": [{"pos": Vector2(2640, 448), "face": -1, "post": true}],
 		},
 		"rewards": {
@@ -175,40 +176,40 @@ static func _carcover_row() -> Dictionary:
 		"goal_pos":     Vector2(2960.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link"],
-		# 길 가운데의 기둥에 선 포탑이 양쪽을 다 내려다본다. 차 뒤에 숨어도 한 발씩 쏘아 차를 깎는다. 접속함은 포탑을 지나 다음 차의 등 뒤에 있다.
-		# 포탑 밑까지 갈수록 차의 그늘이 짧아진다. 거기까지 가서 끊으면 남은 저격수와 유탄병을 VEIL 이 함께 맡는다.
+		# 길 가운데의 기둥에 선 포탑이 양쪽을 다 내려다본다. 차 뒤에 숨어도 한 발씩 쏘아 차를 깎는다. 배전함은 포탑을 지나 다음 차의 등 뒤에 있다.
+		# 포탑 밑까지 갈수록 차의 그늘이 짧아진다. 거기까지 가서 손을 대면 남은 저격수와 유탄병을 VEIL 이 함께 맡는다.
 		"boxes": [
-			{"what": "gun", "at": Vector2(1540, 372), "box": Vector2(1850, 556), "stand": 600.0, "floor": true, "siege": true, "look": PI,
-				"crowd": [["patrol", Vector2(1420, 600), {"face": 1, "hunt": true}, 0.8], ["patrol", Vector2(2160, 600), {"face": -1}, 1.3]]},
+			{"what": "gun", "at": Vector2(1540, 372), "box": Vector2(1850, 512), "stand": 600.0, "floor": true, "siege": true, "look": PI, "calm": [528.0, 536.0],
+				"crowd": [["patrol", Vector2(1420, 600), {"face": 1, "hunt": true}, 0.8], ["patrol", Vector2(2250, 600), {"face": -1}, 1.3]]},
 		],
 		"no_spike_fallback": true,
 		# 엘리트 잠금 · 저격 레이스 맵이라 강화 개체가 unfair(재머 금지와 같은 원칙).
 		"elite_chance": 0.0,
 		"platforms": [],
-		# 바닥(y=600)에 늘어선 정비 차량 = 엄폐물 행. 사이 트로프가 안전지대, 차량 넘기가 노출.
+		# 바닥(y=600)에 늘어선 정비 차량이 엄폐물이다. 차와 차 사이가 안전한 자리이고, 차를 넘는 동안이 위험하다.
+		# 차의 길이는 사람 키에 맞춘 값이다(tools/bake/Devices.gd 의 _van). 전에는 96 이라 사람 옆에서 장난감처럼 보였다(2026-12-28).
 		"destructible_covers": [
-			{"pos": Vector2(420, 600),  "w": 96.0, "h": 72.0, "hp": 3},
-			{"pos": Vector2(720, 600),  "w": 96.0, "h": 72.0, "hp": 3},
-			{"pos": Vector2(1040, 600), "w": 96.0, "h": 72.0, "hp": 3},
-			{"pos": Vector2(1360, 600), "w": 96.0, "h": 72.0, "hp": 3},
-			{"pos": Vector2(1720, 600), "w": 96.0, "h": 72.0, "hp": 3},
-			{"pos": Vector2(2080, 600), "w": 96.0, "h": 72.0, "hp": 3},
-			{"pos": Vector2(2440, 600), "w": 96.0, "h": 72.0, "hp": 3},
+			{"pos": Vector2(450, 600),  "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(880, 600),  "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(1260, 600), "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(1710, 600), "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(2110, 600), "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(2500, 600), "w": 168.0, "h": 72.0, "hp": 4},
 		],
 		# 묻는 것: 숨은 자리가 무너지기 전에 어디까지 갈 것인가. 저격수 셋은 차 뒤에 숨으면 못 쏘지만,
 		# 유탄병은 차 너머로 던진다. 저격수를 목표 앞에 몰아 두면 숨어서는 못 치므로 통로에 나눠 세운다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(880, 600), "face": -1},
-				{"pos": Vector2(1560, 600), "face": -1},
+				{"pos": Vector2(714, 600), "face": -1},
+				{"pos": Vector2(1570, 600), "face": -1},
 			],
-			"sniper": [Vector2(1200, 600), Vector2(1990, 600), Vector2(2600, 600)],
-			"grenadier": [{"pos": Vector2(2270, 600), "face": -1}],
+			"sniper": [Vector2(1110, 600), Vector2(1980, 600), Vector2(2700, 600)],
+			"grenadier": [{"pos": Vector2(2330, 600), "face": -1}],
 		},
 		"rewards": {
 			# 차와 차 사이, 저격수와 순찰병이 선 칸에 둔다. 회복은 마지막 차를 지나 숨을 데가 없는 자리에 있다.
-			"xp_orbs":    [Vector2(1130, 560.0), Vector2(1560, 560.0), Vector2(1960, 560.0)],
-			"hp_pickups": [Vector2(2720, 560.0)],
+			"xp_orbs":    [Vector2(1040, 560.0), Vector2(1480, 560.0), Vector2(1940, 560.0)],
+			"hp_pickups": [Vector2(2820, 560.0)],
 		},
 		"spikes": [],
 	}
@@ -227,11 +228,11 @@ static func _carcover_yard() -> Dictionary:
 		"goal_pos":     Vector2(2760.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard"],
-		# 접속함 하나가 포탑 둘을 거느린다. 왼쪽 포탑의 총이 닿는 데를 다 지나야 접속함이 있고, 거기서 끊으면 앞을 막은 오른쪽 포탑까지 함께 넘어온다.
+		# 배전함 하나가 포탑 둘을 거느린다. 왼쪽 포탑의 총이 닿는 데를 다 지나야 배전함이 있고, 거기서 손을 대면 앞을 막은 오른쪽 포탑까지 함께 넘어온다.
 		# 증기는 막 2에서 맡긴 것이다. 두 육교 밑에서 솟고, 육교는 철망이라 김이 위에 선 저격수에게까지 닿는다.
-		# 포탑과 증기를 끊은 판에는 오른쪽 포탑이 늘어져 있고 구멍은 식어 있다. 왼쪽 포탑은 접속함을 끊으면 터진다.
+		# 포탑과 증기를 끊은 판에는 오른쪽 포탑이 늘어져 있고 구멍은 식어 있다. 왼쪽 포탑은 배전함을 끊으면 터진다.
 		"boxes": [
-			{"what": "gun", "at": Vector2(820, 372), "box": Vector2(1640, 556), "stand": 600.0, "floor": true, "siege": true, "look": PI, "with": [
+			{"what": "gun", "at": Vector2(820, 372), "box": Vector2(1700, 512), "stand": 600.0, "floor": true, "siege": true, "look": PI, "calm": [528.0, 536.0], "with": [
 				{"what": "gun", "back": true, "at": Vector2(2390, 372), "stand": 600.0, "floor": true, "siege": true, "look": PI},
 				{"what": "steam", "back": true, "vents": [1420.0, 2320.0]}],
 				"crowd": [["patrol", Vector2(1960, 600), {"face": -1}, 0.9], ["patrol", Vector2(2260, 600), {"face": -1}, 1.4]]},
@@ -245,20 +246,20 @@ static func _carcover_yard() -> Dictionary:
 			{"pos": Vector2(2320, 460), "w": 140.0},   # 육교 B(저가 저격)
 		],
 		"destructible_covers": [
-			{"pos": Vector2(380, 600),  "w": 96.0,  "h": 72.0, "hp": 3},
+			{"pos": Vector2(360, 600),  "w": 168.0, "h": 72.0, "hp": 4},
 			{"pos": Vector2(660, 600),  "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},
-			{"pos": Vector2(950, 600),  "w": 96.0,  "h": 72.0, "hp": 3},
-			{"pos": Vector2(1230, 600), "w": 110.0, "h": 64.0, "hp": 4},
-			{"pos": Vector2(1560, 600), "w": 96.0,  "h": 72.0, "hp": 3},
+			{"pos": Vector2(945, 600),  "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(1240, 600), "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(1588, 600), "w": 150.0, "h": 64.0, "hp": 4},
 			{"pos": Vector2(1890, 600), "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},
-			{"pos": Vector2(2170, 600), "w": 110.0, "h": 64.0, "hp": 4},
-			{"pos": Vector2(2450, 600), "w": 96.0,  "h": 72.0, "hp": 3},
+			{"pos": Vector2(2170, 600), "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(2500, 600), "w": 168.0, "h": 72.0, "hp": 4},
 		],
 		# 묻는 것: 어느 차의 그늘이 높은 조준선까지 가리는가. 육교 위 저격수는 낮은 차 너머를 보고, 컨테이너만 못 뚫는다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(560, 600), "face": 1, "range": 40.0},
-				{"pos": Vector2(2600, 600), "face": -1},
+				{"pos": Vector2(556, 600), "face": 1, "range": 40.0},
+				{"pos": Vector2(2660, 600), "face": -1},
 			],
 			"sniper": [Vector2(1100, 600), Vector2(1790, 600),
 				Vector2(1420, 348.0), Vector2(2320, 428.0)],

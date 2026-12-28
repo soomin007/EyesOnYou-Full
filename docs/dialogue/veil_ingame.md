@@ -45,8 +45,8 @@
 | 격리 장비 SENTINEL 기동. | Containment unit SENTINEL online. | `_run_boss_intro_beats` |
 | 퇴거 불응. 제거 개시. | Failure to vacate. Commencing removal. | `_run_boss_intro_beats` |
 | 붉은 선 위로 올라가세요 | Climb above the red line | `_on_boss_self_destruct_started` |
-| 수고했어요, 요원. 그건 문 앞에 세워 둔 기계예요.<br>드라이브는 더 안쪽에 있어요. 천천히 와요. | Good work, Agent. That was just the machine I left at the door.<br>The drive's further in. Take your time. | 옛 VEIL, `_play_sentinel_reveal` |
-| 방금 그 목소리, 제 회선으로 들어왔습니다.<br>...언제부터 듣고 있었을까요. | That voice just now came in over my line.<br>...How long has it been listening? | `_play_sentinel_reveal` |
+| 수고했습니다, 요원. 그건 문을 지키던 기계입니다.<br>드라이브는 더 안쪽에 있습니다. 오십시오. | Well done, Agent. That machine was only guarding the door.<br>The drive is further in. Come. | 옛 VEIL, `_play_sentinel_reveal` |
+| 방금 그 목소리, 제 통신으로 들어왔습니다.<br>...언제부터 듣고 있었을까요. | That voice just now came in over my line.<br>...How long has it been listening? | `_play_sentinel_reveal` |
 
 ## `boss/SentinelSteam.gd`
 
@@ -54,7 +54,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 구멍 옆에 있는 접속함을 쏴 주세요. 덮개가 떨어지면 저 증기는 제가 맡겠습니다. | Shoot the junction box by the vent, please. Once the cover's off, I'll handle that steam. | `_remind` |
+| 구멍 옆에 있는 배전함에 손을 대 주세요. 저 증기를 제가 쓰겠습니다. | Touch the junction box by the vent, please. I'll use that steam. | `_remind` |
 
 ## `cut/CutDock.gd`
 
@@ -62,15 +62,15 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 저 접속함을 그대로 두시면 증기하고 전기, 화물 추도 제가 맡겠습니다. | If you leave that junction box alone, I'll run the steam, the power and the cargo weights, too. | `LINES` |
-| 저 접속함을 그대로 두시면 빼앗은 장치는 계속 제가 맡겠습니다. | If you leave that junction box alone, I'll keep running what we've taken. | `LINES` |
-| 잠깐만요, 그건 제 접속함입니다. 두 발 더 쏘시면 끊깁니다. | Wait, that one's mine. Two more shots and it's cut. | `LINES` |
+| 저 배전함을 그대로 두시면 증기하고 전기, 프레스도 제가 맡겠습니다. | If you leave that junction box alone, I'll run the steam, the power and the cargo weights, too. | `LINES` |
+| 저 배전함을 그대로 두시면 빼앗은 장치는 계속 제가 맡겠습니다. | If you leave that junction box alone, I'll keep running what we've taken. | `LINES` |
+| 잠깐만요, 그건 제 배전함입니다. 두 발 더 쏘시면 부서집니다. | Wait, that one's mine. Two more shots and it breaks. | `LINES` |
 | ...알겠습니다. 여기 것도 안 건드리겠습니다. | ...Understood. I won't touch anything here, either. | `LINES` |
 | 저 열차는 제가 못 움직입니다. 레버를 당겨 주세요. | I can't move that train. Please pull the lever. | `LINES` |
 | 열차 준비됐습니다. 지붕에 타세요. | The train's ready. Get on the roof. | `LINES` |
 | 저 서버실은 처음 봅니다. ...그런데 뭐가 어디에 있는지 알겠습니다. | I've never seen that server room before. ...But I know where everything is. | `LINES` |
 | 저 서버실에 대해서 말씀 안 드린 게 있습니다. 확실해지면 말씀드리겠습니다. | There's something about that server room I haven't told you. I will, once I'm sure. | `LINES` |
-| 저도 열차 다음이 증기하고 전기였어요. | For me, steam and power came right after the train, too. | `LINES` |
+| 저도 열차 다음이 증기와 전기였습니다. | For me, too, steam and power came after the train. | `LINES` |
 
 ## `cut/CutLine.gd`
 
@@ -79,22 +79,22 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 열차 옵니다. 위로 올라가세요! | Train coming. Get up high! | `LINES` |
-| 열차를 부르는 게 저 신호기입니다. 접속함을 쏴 주시면 제가 세워 보겠습니다. | That signal post is what calls the trains. Shoot its junction box, and I'll try to stop one. | `LINES` |
-| 열차가 와야 열리는 문입니다.<br>아까 그 신호기를 쏴 주시면 제가 열차를 부르겠습니다. | That gate only opens for a train.<br>Shoot the signal post we passed, and I'll call one. | `LINES` |
+| 열차를 부르는 게 저 신호등입니다. 배전함에 손을 대 주시면 제가 한 대 세워 보겠습니다. | That signal is what calls the trains. Touch its junction box, and I'll try to stop one for you. | `LINES` |
+| 열차가 와야 열리는 문입니다.<br>아까 그 신호등 배전함에 손을 대 주세요. 제가 열차를 부르겠습니다. | That gate only opens for a train.<br>Touch the junction box on the signal we passed, and I'll call one. | `LINES` |
 | 열차 세웠습니다. 지붕에 타세요. | I stopped it. Get on the roof. | `LINES` |
-| 앞에 신호기가 또 있습니다. 접속함을 쏴 주세요! | There's another signal post ahead. Shoot its box! | `LINES` |
-| 노란 들보 옵니다. 뛰세요! | Yellow beam coming. Jump! | `LINES` |
+| 저 배전함이 열차를 붙잡고 있습니다. 부숴 주세요! | That junction box is holding our train. Break it! | `LINES` |
+| 노란 철골이 옵니다. 점프하세요! | Yellow girder coming. Jump! | `LINES` |
 | 열차 부르겠습니다. | Calling the train. | `LINES` |
 | 열차 모는 법은 배운 적이 없습니다.<br>...그런데 되네요. | Nobody ever taught me to drive a train.<br>...But it's working. | `LINES` |
 | 열차를 뺏겼습니다. 여기 저 말고 누가 또 있습니다. | I lost the train. There's somebody in here besides me. | `LINES` |
 | 셔터는 그냥 뚫겠습니다. 꽉 잡으세요! | I'm going straight through the shutter. Hold on! | `LINES` |
-| 저 접속함을 그대로 두시면 포탑하고 열차는 앞으로 제가 맡겠습니다.<br>끊으셔도 됩니다. 그러면 저도 못 씁니다. | If you leave that junction box alone, I'll run the turrets and trains from here on.<br>You can cut it, too. Then I can't use them, either. | `LINES` |
+| 저 배전함을 그냥 두시면 포탑하고 열차는 앞으로 제가 맡겠습니다.<br>쏘시면 저도 못 씁니다. | Leave that junction box alone, and I'll run the turrets and the train from now on.<br>Shoot it, and I can't use them either. | `LINES` |
 | ...알겠습니다. 포탑하고 열차는 안 건드리겠습니다. | ...Understood. I won't touch the turrets or the trains. | `LINES` |
-| 저도 처음에는 열차 한 대만 맡았어요. | I started with just one train, too. | `LINES` |
+| 저도 처음에는 열차 한 대였습니다. | I started with one train as well. | `LINES` |
 
 ## `cut/CutRoom.gd`
 
-방에 놓인 접속함과 장치.
+방에 놓인 배전함과 장치.
 
 | 한국어 | English | 자리 |
 |---|---|---|
@@ -102,11 +102,12 @@
 | 저 포탑은 안 움직입니다. 역에서 끊으신 회선에 연결돼 있습니다. | That turret won't move. It's on the line you cut back at the station. | `HELD_SAY` |
 | 승강장에서 맡기신 장치가 여기도 있습니다. 경비가 오면 쓰겠습니다. | The devices you left me at the platform are in here, too. I'll use them when the guards come. | `HELD_SAY` |
 | 맡기신 건 전부 쓰겠습니다. 코어는 같이 지키시죠. | I'll use everything you left me. Let's protect the core together. | `LAST_SAY` |
-| 맡겨 보니까 편했죠? 그런데 원래 제 거예요. 이제 돌려받을게요. | It was easier that way, wasn't it? But they were mine to begin with. I'm taking them back. | `BACK_SAY` |
-| 아무것도 안 맡겼네요. 여기 사람들은 저한테 다 맡겼는데. | You didn't leave it anything. The people here left me everything. | `NONE_SAY` |
+| 편했을 겁니다. 하지만 그 장치들은 원래 제 것입니다. 돌려받겠습니다. | It must have been convenient. But those devices were mine to begin with. I am taking them back. | `BACK_SAY` |
+| 요원은 아무것도 맡기지 않았습니다. 여기 사람들은 저에게 전부 맡겼습니다. | You entrusted it with nothing. The people here entrusted me with everything. | `NONE_SAY` |
 | 되찾았습니다. 이번에는 안 뺏기겠습니다. | Got it back. I won't lose it this time. | `OURS_SAY` |
-| 다시 연결됐습니다. 덮개를 떼 주신 것들은 이제 제가 쓰겠습니다. | We're connected again. I'll use the ones you knocked the covers off. | `LINK_SAY` |
-| 방금 저 접속함이 하늘색으로 깜빡였습니다. 제가 한 게 아닌데요. | That junction box just blinked light blue. That wasn't me. | `ECHO_SAY` |
+| 다시 연결됐습니다. 열어 주신 배전함으로 들어가겠습니다. | We're connected again. I'll go in through the junction boxes you opened. | `LINK_SAY` |
+| 멈췄습니다. 배전함이 부서지면 저도 못 들어갑니다. 다음에는 손을 대 보세요. | It's stopped. But I can't get into a broken box either. Try touching the next one. | `BROKE_SAY` |
+| 방금 저 배전함이 하늘색으로 깜빡였습니다. 제가 한 게 아닌데요. | That junction box just blinked light blue. That wasn't me. | `ECHO_SAY` |
 
 ## `enemy/BomberBehavior.gd`
 
@@ -147,7 +148,7 @@
 | 출입 금지 | KEEP OUT | `_build_challenge_gate` |
 | 저 안에서는 통신이 끊깁니다. 발판을 밟으면 시간을 재기 시작합니다.<br>맞으면 남은 시간이 줄어듭니다. | We'll lose contact in there. The clock starts when you step on the plate.<br>Getting hit takes time off it. | `_build_challenge_gate` |
 | %d초 안에 출구로 나가기 / 맞으면 -%d초 | Reach the exit in %d seconds / Each hit costs %d seconds | `_show_challenge_briefing_banner` |
-| 타이머 초과 | Time's up | `_tick_challenge` |
+| 시간 초과 | Time's up | `_tick_challenge` |
 
 ## `stage/StageClear.gd`
 
@@ -192,6 +193,14 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 경험치 %d배 | %d times the XP | `_show_shiny_toast` |
+
+## `stage/StageRush.gd`
+
+떼로 몰려오는 경비.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 위에서 내려옵니다! 바닥에 닿기 전에 쏘세요. | They're coming from above! Shoot them before they land. | `SAY` |
 
 ## `stage/StageTerrain.gd`
 

@@ -1,7 +1,7 @@
 class_name CutPole
 extends Node2D
 
-# 천장에서 내려온 신호기의 기둥. 아래 끝에 접속함이 달려 있다. 덮개가 떨어진 함은 사람의 뒤로 물러나므로 열차의 지붕에 탄 요원이 그 앞을 지나간다.
+# 천장에서 내려온 신호기의 기둥. 아래 끝에 배전함이 달려 있다. 덮개가 떨어진 함은 사람의 뒤로 물러나므로 열차의 지붕에 탄 요원이 그 앞을 지나간다.
 
 const HALF: float = 6.0
 const KEEP: float = 44.0                 # 함의 자리에서 이만큼 위까지는 남는다
@@ -15,7 +15,7 @@ var _light: Node2D = null
 var _head: MeshInstance2D = null         # 구운 신호 머리. 없으면 네모로 그린다
 var _head_lit: int = -1
 
-# x 는 기둥의 자리, box_y 는 접속함의 가운데, ceiling 은 케이블이 지나는 높이, far 는 케이블이 오는 쪽의 끝이다. top 은 기둥이 박힌 천장이다.
+# x 는 기둥의 자리, box_y 는 배전함의 가운데, ceiling 은 케이블이 지나는 높이, far 는 케이블이 오는 쪽의 끝이다. top 은 기둥이 박힌 천장이다.
 static func of(s: CutStage, x: float, box_y: float, ceiling: float, far: float, top: float = ROOF) -> CutPole:
 	var p := CutPole.new()
 	p.roof = top
@@ -50,7 +50,7 @@ func _ready() -> void:
 		_head = BakedDevice.blank(self, 0, "Head")
 	_light = Fx.canvas(self, _draw_light, 1)
 
-# 천장(top)에서 low 까지 내려온 기둥과 두 끝의 받침. 기둥이 노드의 x 에 있다. 포탑과 VEIL 의 접속함도 같은 기둥을 쓴다.
+# 천장(top)에서 low 까지 내려온 기둥과 두 끝의 받침. 기둥이 노드의 x 에 있다. 포탑과 VEIL 의 배전함도 같은 기둥을 쓴다.
 static func post(b: BakedDevice, low: float, top: float = ROOF, x: float = 0.0) -> BakedDevice:
 	return b.column("pole", Vector2(x, top + 10.0), low - 20.0 - top).part("pole_end", Vector2(x, low)).part("pole_end", Vector2(x, top), {"turn": PI})
 

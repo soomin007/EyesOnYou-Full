@@ -2,7 +2,7 @@ class_name Escapes
 extends RefCounted
 
 # 비상 탈출로와 탈출 갈래(막5 색: 거의 검은 남색과 코어 백).
-# 갈래마다 빛이 오는 방향이 다르다. 비상 탈출로는 바닥에서, 봉쇄 게이트는 뒤에서, 정비 갱도는 거의 없고, 무인 회랑은 앞에서 온다.
+# 갈래마다 빛이 오는 방향이 다르다. 비상 탈출로는 바닥에서, 봉쇄 게이트는 뒤에서, 정비 통로는 거의 없고, 무인 회랑은 앞에서 온다.
 # 붕괴 회랑 세 방은 Ruins.gd 에 있다.
 
 const CORE: Color = Color(0.914, 0.925, 1.0)
@@ -288,7 +288,7 @@ static func _gate(p: MeshPainter, x: float, w: float, gap: float, gy: float, idx
 	p.text(Vector2(x, 290.0), str(5 - idx), 46.0, Color(0.300, 0.306, 0.336), 0.5, 0.0, 2.2, 0.35)
 	rng.randf()
 
-# ── 정비 갱도 ─────────────────────────────────────────────
+# ── 정비 통로 ─────────────────────────────────────────────
 # 거의 어둡다. 작업등이 오른쪽으로 갈수록 드물고, 끝에 조리개 모양 해치만 눈처럼 남는다.
 static func crawlway(c: RoomCtx) -> void:
 	var rng: RandomNumberGenerator = c.rng

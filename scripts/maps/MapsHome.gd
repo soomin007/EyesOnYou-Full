@@ -65,7 +65,7 @@ static func turn(rid: String, seg: int, door: float, far: float, more: Dictionar
 	out.merge(more, true)
 	return out
 
-# 그 방의 접속함이 거느리던 장치들. 접속함은 이미 떼어 냈으므로 장치만 남아 있다. 빛은 다루지 않는다(되짚는 방은 밝다).
+# 그 방의 배전함이 거느리던 장치들. 배전함은 이미 떼어 냈으므로 장치만 남아 있다. 빛은 다루지 않는다(되짚는 방은 밝다).
 static func _taken(from: Dictionary) -> Array:
 	var out: Array = []
 	for one: Dictionary in from.get("boxes", []):

@@ -5,7 +5,7 @@ extends RefCounted
 # 완주한 런의 막 경계 스냅샷(act0~4)을 골라 그 지점부터 재개한다. 재진입 지점이 곧 전략:
 # 늦게 들어가면 빠르지만 바꿀 수 있는 게 적고(막5 = 처리 선택뿐), 일찍 들어가면 느리지만
 # 맡길 장치와 진실(???)까지 갈아탈 수 있다(§2.3 속도 vs 가변성). Zero Escape "보이되 잠김" 문법.
-# 처리만 다시 고르는 가장 짧은 길(드라이브 앞)은 본 결말을 모아 보는 표(EndingBook)에 있다. 아래의 "결말 기록" 단추로 연다.
+# 처리만 다시 고르는 가장 짧은 길(드라이브 앞)은 본 결말을 모아 보는 표(EndingBook)에 있다. 아래의 "엔딩 기록" 단추로 연다.
 # 구조는 DisposalChoiceOverlay 계열(static show → CanvasLayer).
 # 기록 하나에 초점이 오면 화면 전체가 그 막의 장소(ActScene)로 바뀐다. 기록이 없는 막은 장소도 보이지 않는다.
 
@@ -114,7 +114,7 @@ class Page:
 		var edge: Vector2 = Vector2(32.0, 28.0) if not tight else Vector2(20.0, 16.0)
 		back.position = view - Vector2(180.0, UiKit.touch()) - edge
 		if not GameState.endings_seen.is_empty():
-			var book: Button = UiKit.button(Loc.t("결말 기록  %d / %d") % [GameState.endings_seen.size(), EndingBook.ORDER.size()], UiKit.NORMAL, UiKit.BODY, 180.0)
+			var book: Button = UiKit.button(Loc.t("엔딩 기록  %d / %d") % [EndingResolver.counted(GameState.endings_seen), EndingBook.ORDER.size()], UiKit.NORMAL, UiKit.BODY, 180.0)
 			book.pressed.connect(func() -> void: EndingBook.show(self))
 			_list.add_child(book)
 			# 폰에서는 목록이 화면 아래까지 내려와서 옆에 놓으면 마지막 막을 가린다. 위에 쌓는다.
@@ -158,7 +158,7 @@ class Page:
 			line.add_child(UiMark.of("lock", 18.0 if not tight else 15.0, UiKit.SOFT))
 			return b
 		if bool(snap.get("truth_seen", false)):      # 이 기록에서는 어떻게 해도 이미 본 결말로 간다. 본 사람에게만 뜨므로 미리 알려 주는 것이 아니다
-			line.add_child(UiKit.label("이미 본 결말로 갑니다", small, UiKit.VEIL))
+			line.add_child(UiKit.label("이미 본 엔딩으로 갑니다", small, UiKit.VEIL))
 		var from: Label = UiKit.label(Loc.t("스테이지 %d부터") % (GameState.act_start_stage(act) + 1), small, UiKit.SOFT)
 		from.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		line.add_child(from)

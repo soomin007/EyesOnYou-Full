@@ -13,7 +13,7 @@ extends Node
 #   NIGHT_HP    체력. 비우면 규칙대로(시험판 2칸, 본편 3칸)
 #   NIGHT_FROM  몇째 만남부터 시작할지(0 부터)
 #   NIGHT_CARDS 1 이면 할 일 대신 시작 화면과 끝 화면을 진짜 첫 화면(Main)에서부터 지나가 본다. EOY_TRY=dark 와 함께 준다
-#   BOT_CUTS    0 이면 _casual 이 조명의 접속함을 못 본 체한다. 비우면 불이 켜졌을 때 VEIL 이 겨눠 주는 대로 쏜다
+#   BOT_CUTS    0 이면 _casual 이 조명의 배전함을 못 본 체한다. 비우면 불이 켜졌을 때 VEIL 이 겨눠 주는 대로 쏜다
 #   NIGHT_FLOW  1 이면 할 일 대신 본편의 방에 지도에서 들어갔다가 나가기까지를 진짜 화면들로 지나가 본다(_flow)
 #   SHOT_TOUCH  1 이면 폰에서 보이는 대로. 터치 단추가 뜨고 바닥이 올라온다
 #
@@ -368,7 +368,7 @@ func _flow(room: String) -> void:
 	await _frames(150)                           # 첫 말을 읽을 시간. 읽기 전에 쓰러지면 듣지 않은 것으로 친다
 	await _shoot("enter")
 	var hud: StageHud = (get_tree().current_scene as Stage).hud
-	_expect("체력과 경험치와 점수와 방의 이름이 다 보인다", hud.xp_bar.is_visible_in_tree() and hud.score_label.is_visible_in_tree()
+	_expect("체력과 점수와 방의 이름이 다 보이고, 경험치는 나가는 길에서만 감춘다", hud.xp_bar.is_visible_in_tree() != GameState.leaving() and hud.score_label.is_visible_in_tree()
 		and hud.map_label.is_visible_in_tree() and hud.hp_hearts.is_visible_in_tree())
 	await _key(KEY_ESCAPE)
 	_expect("멈춤 메뉴가 열린다", await _wait_for(func() -> bool: return get_tree().paused, 60))
@@ -470,7 +470,7 @@ func _tick() -> void:
 	_differs("만남", s.now)
 	_differs("쓰러짐", s.falls)
 	_differs("VEIL 의 말", "" if s._saying.is_empty() else str(s._saying[0]))
-	_differs("표적", "없음" if s.aim.target == null else ("등" if s.aim.target is NightLamp else ("접속함" if s.aim.at_box() else "경비 %d" % s._guards.find(s.aim.target))))
+	_differs("표적", "없음" if s.aim.target == null else ("등" if s.aim.target is NightLamp else ("배전함" if s.aim.at_box() else "경비 %d" % s._guards.find(s.aim.target))))
 	_differs("조명", "VEIL 의 것" if s.unlit else "시설의 것")
 	for i in s.lamps.size():
 		_differs("등 %d" % i, s.lamps[i].lit)
@@ -590,6 +590,11 @@ func _step(w: PackedStringArray) -> void:
 		"learn":
 			NightSkills.learn(w[1])
 			NightRules.stage.skills.learned(w[1])
+		"smash":                      # smash I: 그 배전함을 미리 부숴 둔다. 장치가 멎은 채로 방을 지나는 사람과 같아진다
+			var plug: CutBox = (_night.host.hall as CutRoom).devices[int(w[1])].get("box")
+			for i in CutBox.NEED:
+				plug.take_damage(1)
+				await _hold(CutBox.VOLLEY + 0.05)      # 한꺼번에 맞은 총알은 한 발로 친다
 		"slay":                       # slay I: 그 경비를 쓰러뜨린다
 			(NightRules.stage._guards[int(w[1])] as Enemy).take_damage(9, _p().facing)
 		"trail":                      # trail I S: S 초 동안 세 박자마다 요원(-1)이나 경비의 자리를 적는다
@@ -656,7 +661,7 @@ func _step(w: PackedStringArray) -> void:
 			print("[NIGHT] 모르는 할 일: ", w)
 
 # 처음 하는 사람. 앞으로 걷다가 VEIL 이 적을 겨눠 주면 서서 쏘고, 등 뒤에서 싸움을 걸면 돌아서고, 붉은 선이 저를 겨누면 가끔 뛴다.
-# 들켜서 불이 켜졌을 때 VEIL 이 접속함을 겨눠 주면 그것도 쏜다.
+# 들켜서 불이 켜졌을 때 VEIL 이 배전함을 겨눠 주면 그것도 쏜다.
 # 숨거나 기다리거나 등을 깨는 꾀는 부리지 않는다. 본 것에 손이 따라가기까지 0.3초 안팎이 걸린다.
 func _casual(most: float, start: int) -> void:
 	var s: StageNight = NightRules.stage
@@ -782,7 +787,7 @@ func _true(w: PackedStringArray) -> bool:
 			return s.aim.target is NightLamp
 		"man":
 			return s.aim.target is Enemy
-		"plug":                       # 조명의 접속함을 겨누고 있다(CutLamps)
+		"plug":                       # 조명의 배전함을 겨누고 있다(CutLamps)
 			return s.aim.at_box()
 		"taken":                      # VEIL 이 조명을 이어받았다
 			return s.unlit
@@ -830,7 +835,7 @@ func _true(w: PackedStringArray) -> bool:
 			return s.jams.standing(int(w[2]))
 		"says":                       # says 이름 S: VEIL 의 그 말이 떠 있다
 			return not s._saying.is_empty() and str(s._saying[0]) == w[2]
-		"tells":                      # tells 이름 S: 접속함을 두고 하는 그 말이 떠 있다(CutRoom)
+		"tells":                      # tells 이름 S: 배전함을 두고 하는 그 말이 떠 있다(CutRoom)
 			return s.host.hall.has_method("saying") and s.host.hall.call("saying", w[2])
 		"hid":                        # hid I S: 장치가 가려서 VEIL 이 그 경비를 못 본다
 			return g != null and not g.dead and s.jams.hides(g)

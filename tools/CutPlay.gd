@@ -3,20 +3,20 @@ extends Node
 # 폐쇄 지하철(route_subway)의 두 방을 봇으로 해 보는 하니스(tools/cut_play.py 가 부른다). 본편의 판을 그대로 열고, 다른 방에서 쓰는 봇(BotDriver)이 지나간다.
 #
 # 환경 변수
-#   CUT_MODE   play   적을 잡고 접속함을 끊으며 끝까지 간다
-#              run    싸우지 않고 앞으로만 간다. 열차를 부르는 접속함만 끊는다
+#   CUT_MODE   play   적을 잡고 배전함을 끊으며 끝까지 간다
+#              run    싸우지 않고 앞으로만 간다. 열차를 부르는 배전함만 끊는다
 #              camp   멀리 서서 쏘기만 한다
 #              lost   선로에서 신호기를 모르고 지나쳐 문까지 걸어갔다가 돌아온다. 문이 막아 주는지, 돌아올 길이 있는지 본다
-#              rules  VEIL 의 접속함, 쓰러진 자리에서 다시 하기, 다시 세운 적의 경험치, 미루는 레벨업 카드, 맡긴 장치의 기록을 하나씩 본다
+#              rules  VEIL 의 배전함, 쓰러진 자리에서 다시 하기, 다시 세운 적의 경험치, 미루는 레벨업 카드, 맡긴 장치의 기록을 하나씩 본다
 #   CUT_ROOM   이 자리부터 한다(0 환승홀, 1 선로, 2 열차에 올라탄 자리, 3 하역장). CUT_ONLY 가 1 이면 그 방만 한다
 #              4 는 막 2의 끝에 있는 승강장이다. CUT_TRAIN=cut 이면 막 1에서 열차를 끊은 판이고, CUT_TAKEN 에는 막 2에서 빼앗은 장치를 쉼표로 적는다
 #   CUT_SEED   방의 우연과 봇이 총알을 못 피하는 우연의 씨앗
 #   CUT_PICK   하역장에서 할 일. "cut" 이면 VEIL 의 회선을 끊고, "stay" 면 문 너머에 멈춰 서서 말을 다 듣고 나간다
 #   CUT_OUT    그림을 둘 폴더. 비우면 그림 없이 돈다
-#   CUT_FILM   처음,끝,간격(프레임). "cut-30,cut+120,8" 처럼 쓰면 접속함을 끊은 순간부터 센다. cut2 는 그 방의 둘째 접속함이다.
+#   CUT_FILM   처음,끝,간격(프레임). "cut-30,cut+120,8" 처럼 쓰면 배전함을 끊은 순간부터 센다. cut2 는 그 방의 둘째 배전함이다.
 #              warn 은 옛 VEIL 이 열차를 부른 순간, rush 는 그 열차가 달려든 순간, come 은 VEIL 의 열차가 들어오는 순간, ride 는 열차가 떠난 순간,
-#              thrown 은 떨어진 접속함이 열차에 치인 순간, grab 은 열차가 붙잡힌 순간, wave 는 경비가 지붕으로 내려오기 시작한 순간, smash 는 셔터를 뚫은 순간,
-#              in 은 하역장에 선 순간, pick 은 접속함을 어떻게 할지 정한 순간, gate 는 하역장의 문이 열리는 순간, ghost 는 옛 VEIL 이 말하는 순간, out 은 출구에 닿은 순간이다
+#              thrown 은 떨어진 배전함이 열차에 치인 순간, grab 은 열차가 붙잡힌 순간, wave 는 경비가 지붕으로 내려오기 시작한 순간, smash 는 셔터를 뚫은 순간,
+#              in 은 하역장에 선 순간, pick 은 배전함을 어떻게 할지 정한 순간, gate 는 하역장의 문이 열리는 순간, ghost 는 옛 VEIL 이 말하는 순간, out 은 출구에 닿은 순간이다
 #   CUT_EARS   1 이면 난 소리를 모두 적는다(tools/Ears.gd)
 #   SHOT_TOUCH 1 이면 폰에서 보이는 대로
 
@@ -250,7 +250,7 @@ func _choose() -> void:
 	LevelUpOverlay._finish(_stage.levelup_overlay, id, _stage._on_levelup_picked)      # 단추를 누른 것과 같은 길로 닫는다
 	_note("카드 %s, 레벨 %d" % [id, GameState.player_level])
 
-# 열차가 문짝과 셔터와 서 있는 적과 선로에 떨어진 접속함과 뚜껑을 뚫고 지나가지 않는가.
+# 열차가 문짝과 셔터와 서 있는 적과 선로에 떨어진 배전함과 뚜껑을 뚫고 지나가지 않는가.
 # 치여서 날아가는 적과 조각, 화면 밖에 있어 VEIL 의 열차 몫으로 남겨 둔 경비는 세지 않는다.
 func _pierced(l: CutLine) -> void:
 	var tr: CutTrain = l.train
@@ -266,7 +266,7 @@ func _pierced(l: CutLine) -> void:
 		_cross("셔터", hull, step, Rect2(CutLine.DOOR - CutShutter.THICK * 0.5, CutShutter.TOP, CutShutter.THICK, l.shutter.ground() - CutShutter.TOP))
 	for i in l.boxes.size():
 		for one: Array in l.boxes[i].loose():
-			_cross("%s %d" % [["접속함", "뚜껑"][int(one[0])], i], hull, step, one[1])
+			_cross("%s %d" % [["배전함", "뚜껑"][int(one[0])], i], hull, step, one[1])
 	for e in l.foes():
 		var rig: ActorRig = e.visual as ActorRig
 		if e.on_screen() and (rig == null or rig.flung == null):
@@ -408,19 +408,19 @@ func _rules() -> void:
 	await _close()
 	get_tree().quit(1 if _bad > 0 else 0)
 
-# VEIL 의 접속함. 쏘며 달려오다가 모르고 맞힌 사람이 멈출 수 있어야 하고, 끊기로 한 사람은 끊을 수 있어야 한다.
+# VEIL 의 배전함. 쏘며 달려오다가 모르고 맞힌 사람이 멈출 수 있어야 하고, 끊기로 한 사람은 끊을 수 있어야 한다.
 func _rule_relay() -> void:
 	_new_run(3)
 	await _boot(false)
 	_p().clear_protect = true
 	var l: CutLine = _line()
 	var b: CutBox = l.relay.box
-	_expect("하역장에 들어서면 VEIL 이 접속함 이야기를 한다", await _wait_for(func() -> bool: return l.saying("rail_relay"), 4.0) and l.view_x().y > CutLine.RELAY.x)
+	_expect("하역장에 들어서면 VEIL 이 배전함 이야기를 한다", await _wait_for(func() -> bool: return l.saying("rail_relay"), 4.0) and l.view_x().y > CutLine.RELAY.x)
 	b.take_damage(1, 1)
 	await _secs(0.42)
 	b.take_damage(1, 1)
 	_expect("쏘던 손을 멈출 틈이 있다. 첫 발 바로 다음 발은 세지 않는다", b.left == 2)
-	_expect("첫 발에 VEIL 이 말한다", _heard_line("제 접속함"))
+	_expect("첫 발에 VEIL 이 말한다", _heard_line("제 배전함"))
 	await _shoot("relay_hit")
 	await _secs(CutRelay.MEND + 0.6)
 	_expect("그만 쏘면 뚜껑이 도로 닫힌다", b.left == CutBox.NEED and absf(b._lean) < 0.01 and b._ajar.length() < 0.05, "%d %.2f %.2f" % [b.left, b._lean, b._ajar.length()])
@@ -434,7 +434,7 @@ func _rule_relay() -> void:
 	_put(CutLine.GATE + 430.0, 420.0)
 	_expect("끊고 나가면 끊은 것으로 남는다", await _wait_for(func() -> bool: return GameState.current_stage == 3, 14.0) and GameState.held == {"gun": 2, "train": 2}, str(GameState.held))
 
-# 접속함을 두고 지나간 사람. VEIL 의 포탑이 문 뒤를 쓸고 문을 연다. 싸움이 끝나면 옛 VEIL 이 한마디 한다.
+# 배전함을 두고 지나간 사람. VEIL 의 포탑이 문 뒤를 쓸고 문을 연다. 싸움이 끝나면 옛 VEIL 이 한마디 한다.
 func _rule_kept() -> void:
 	_new_run(3)
 	await _boot(false)
@@ -448,7 +448,7 @@ func _rule_kept() -> void:
 	await _secs(0.4)
 	for e in l.foes():
 		CutStage.strike(e, 99, 0, true)
-	_expect("조용해지면 옛 VEIL 이 말한다", await _wait_for(func() -> bool: return _heard_line("열차 한 대만"), 9.0))
+	_expect("조용해지면 옛 VEIL 이 말한다", await _wait_for(func() -> bool: return _heard_line("처음에는 열차 한 대"), 9.0))
 	await _shoot("ghost")
 	_put(CutLine.GATE + 430.0, 420.0)
 	_expect("두고 나가면 맡긴 것으로 남는다", await _wait_for(func() -> bool: return GameState.current_stage == 3, 14.0) and GameState.held == {"gun": 1, "train": 1}, str(GameState.held))
@@ -466,7 +466,7 @@ func _rule_hurry() -> void:
 	await _wait_for(func() -> bool: return _stage.goal_reached, 3.0)
 	var from: float = _t
 	var done: bool = await _wait_for(func() -> bool: return GameState.current_stage == 3, 14.0)
-	_expect("서둘러 나가도 옛 VEIL 의 말을 듣고, 9초 안에 넘어간다", done and _heard_line("열차 한 대만") and _t - from < 9.0, "%.1f초" % (_t - from))
+	_expect("서둘러 나가도 옛 VEIL 의 말을 듣고, 9초 안에 넘어간다", done and _heard_line("처음에는 열차 한 대") and _t - from < 9.0, "%.1f초" % (_t - from))
 
 # 선로에서 쓰러지면 닿은 자리에서 다시 한다. 환승홀에서 쓰러지면 다른 방처럼 막의 처음으로 돌아간다.
 func _rule_falls() -> void:
@@ -521,7 +521,7 @@ func _rule_cards() -> void:
 	l = _line()
 	_expect("그사이에 쓰러져 다시 서도 카드를 잃지 않는다", await _wait_for(func() -> bool: return _cards == 2, 3.0) and GameState.cards_due == 0, "%d장" % _cards)
 
-# 환승홀. 접속함이 화면에 들어오면 쏘라고 한 번 말하고, 이어받은 둘째 포탑은 앞을 막은 방패병의 등을 노린다.
+# 환승홀. 배전함이 화면에 들어오면 어떻게 하는지 한 번 말하고, 이어받은 둘째 포탑은 앞을 막은 방패병의 등을 노린다.
 func _rule_guns() -> void:
 	_new_run(0)
 	GameState.unlearn("cut_gun")
@@ -529,12 +529,10 @@ func _rule_guns() -> void:
 	_p().clear_protect = true
 	var h: CutRoom = _s()
 	_put(850.0, 208.0)
-	_expect("접속함이 화면에 들어오면 쏘라고 말한다", await _wait_for(func() -> bool: return h.saying("cut_gun"), 9.0) and h.points_at(h.boxes[0]))
+	_expect("배전함이 화면에 들어오면 어떻게 하는지 말한다", await _wait_for(func() -> bool: return h.saying("cut_gun"), 9.0) and h.points_at(h.boxes[0]))
 	_put(1440.0, 208.0)
 	await _secs(0.6)
-	for i in CutBox.NEED:
-		h.boxes[1].take_damage(1, 1)
-		await _secs(0.1)
+	h.boxes[1].touch()
 	var gun := h.devices[1] as CutGun
 	var down := func() -> bool:
 		return gun.ours and not h.foes().any(func(e: Enemy) -> bool: return e.enemy_type == Enemy.EnemyType.SHIELD and e.hp > 1)

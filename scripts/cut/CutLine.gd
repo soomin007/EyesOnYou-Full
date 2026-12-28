@@ -1,28 +1,28 @@
 class_name CutLine
 extends CutRoom
 
-# 폐쇄 지하철의 둘째 방, 시설로 들어가는 선로. 방 전체가 한 장면이라 이 대본이 맡는다(MapsSubway._subway_line 의 "hall"). 두 번 끊는다.
-# 먼저 옛 VEIL 의 열차를 만난다. 제 경비가 선로에 서 있어도 멈추지 않는다. 정비 통로에 올라 신호기의 접속함을 끊으면 VEIL 이 열차를 부른다.
+# 폐쇄 지하철의 둘째 방, 시설로 들어가는 선로. 방 전체가 한 장면이라 이 대본이 맡는다(MapsSubway._subway_line 의 "hall"). 배전함을 두 번 만난다.
+# 먼저 옛 VEIL 의 열차를 만난다. 제 경비가 선로에 서 있어도 멈추지 않는다. 정비 통로에 올라 신호기의 배전함에 손을 대면 VEIL 이 열차를 부른다.
 # 그 열차가 길을 막은 무리를 쓸어 내고 요원 앞에 선다. 올라타면 달린다. 달리는 도중에 옛 VEIL 이 열차를 도로 붙잡아 세우고 경비를 내려보낸다.
-# 앞 신호기의 접속함까지 끊으면 열차는 그대로 셔터를 뚫고 시설 안으로 들어간다.
+# 열차를 붙잡고 있는 앞 신호기의 배전함을 쏘아 부수면 열차는 그대로 셔터를 뚫고 시설 안으로 들어간다.
 # 걸어서는 갈 수 없다. 첫 신호기 너머에 선로의 문(PORTAL)이 있고, 그 문은 열차가 지날 때만 열린다.
 #
-# 열차가 선 하역장에는 하늘빛이 흐르는 접속함이 하나 있다. VEIL 의 회선이 시설로 넘어가는 자리다(CutRelay). 그냥 지나가면 VEIL 이 이 역을
-# 계속 맡아 문 뒤의 경비를 포탑으로 쓸고 문을 열어 준다. 쏘아 끊으면 불이 꺼지고, 경비가 문을 열고 나와 요원 혼자 싸운다.
+# 열차가 선 하역장에는 하늘빛이 흐르는 배전함이 하나 있다. VEIL 의 회선이 시설로 넘어가는 자리다(CutRelay). 그냥 지나가면 VEIL 이 이 역을
+# 계속 맡아 문 뒤의 경비를 포탑으로 쓸고 문을 열어 준다. 쏘아 부수면 불이 꺼지고, 경비가 문을 열고 나와 요원 혼자 싸운다.
 # 이 결정은 GameState.held 에 남아 다음 막부터의 포탑과 열차를 정한다.
 #
 # 여기서 쓰러지면 막의 처음으로 돌아가지 않고 닿은 자리에서 다시 한다(GameState.hall_place). 1 은 선로의 처음, 2 는 열차에 올라탄 자리,
-# 3 은 하역장이다. 들보를 한 번 맞아 보아야 뛰는 때를 아는 방이라, 그때마다 두 스테이지를 되풀이하게 하지 않는다.
+# 3 은 하역장이다. 철골을 한 번 맞아 보아야 뛰는 때를 아는 방이라, 그때마다 두 스테이지를 되풀이하게 하지 않는다.
 
 const CEILING: float = -88.0             # 케이블이 지나는 높이
 const DOOR: float = 11000.0              # 셔터. 하역장의 자리는 모두 여기에서 잰다
 const FAR: float = DOOR + 2600.0         # 케이블이 오는 쪽의 끝
-const CALL: Vector2 = Vector2(1640.0, 227.0)
+const CALL: Vector2 = Vector2(1584.0, 227.0)      # 정비 통로의 오른쪽 끝(1560)에 서면 손이 닿는다
 const GRAB: Vector2 = Vector2(8000.0, 259.0)
 const STOP: float = 2010.0               # 처음 서는 자리. 꼬리가 정비 통로의 오른쪽 끝(1560)에 닿는다
 const PORTAL: float = 2560.0             # 선로의 문. 서 있는 열차의 앞얼굴에서 120 떨어져 있다
 const BLOCK: float = 1790.0              # 선로를 막는 무리의 맨 앞에 선 방패병
-const GRAB_STOP: float = 7440.0          # 도로 붙잡힌 열차가 서는 자리. 앞얼굴이 접속함에서 130 못 미친다
+const GRAB_STOP: float = 7440.0          # 도로 붙잡힌 열차가 서는 자리. 앞얼굴이 배전함에서 130 못 미친다
 const WARN_X: float = 300.0
 const BEAMS: Array[float] = [3500.0, 5350.0, 6450.0, 8900.0, 9700.0, 10350.0]
 const HIGH: float = 150.0                # 높은 정비 다리의 윗면
@@ -34,7 +34,7 @@ const DOCK: float = DOOR + 500.0         # 하역 승강장의 왼쪽 끝. 바�
 const DOCK_END: float = DOOR + 860.0
 const DOCK_TOP: float = 336.0
 const RELAY: Vector2 = Vector2(DOOR + 1060.0, 305.0)
-const PASSED: float = DOOR + 1200.0      # 여기를 지나면 접속함을 그대로 둔 것이다
+const PASSED: float = DOOR + 1200.0      # 여기를 지나면 배전함을 그대로 둔 것이다
 const GATE: float = DOOR + 1600.0
 const GUN_IN: Vector2 = Vector2(DOOR + 1820.0, 150.0)
 const DAZE: float = 2.6                  # 회선을 끊은 판에서 문 뒤의 경비가 멈춘 포탑을 올려다보는 시간
@@ -47,22 +47,22 @@ const CHASE: float = 170.0               # 달아나는 보랏빛이 화면 가�
 enum { LOOK, CALLED, RODE, HELD, FREE, SMASHED, IN, KEPT, LEFT }
 const BOTH: Array = ["gun", "train"]     # 이 막의 끝에서 맡기거나 끊는 장치
 
-# VEIL 의 말 [합쇼체, 해요체, 초]. 앞의 다섯은 길을 모를 때 거드는 말이라, 스스로 알아낸 사람은 듣지 않는다. 한 번 들으면 다음 판에서도 하지 않는다.
+# VEIL 의 말 [문장, 초]. 앞의 다섯은 길을 모를 때 거드는 말이라, 스스로 알아낸 사람은 듣지 않는다. 한 번 들으면 다음 판에서도 하지 않는다.
 const LINES: Dictionary = {
 	"rail_train": ["열차 옵니다. 위로 올라가세요!", 2.6],
-	"rail_signal": ["열차를 부르는 게 저 신호기입니다. 접속함을 쏴 주시면 제가 세워 보겠습니다.", 3.2],
-	"rail_gate": ["열차가 와야 열리는 문입니다.\n아까 그 신호기를 쏴 주시면 제가 열차를 부르겠습니다.", 4.8],
+	"rail_signal": ["열차를 부르는 게 저 신호등입니다. 배전함에 손을 대 주시면 제가 한 대 세워 보겠습니다.", 3.2],
+	"rail_gate": ["열차가 와야 열리는 문입니다.\n아까 그 신호등 배전함에 손을 대 주세요. 제가 열차를 부르겠습니다.", 4.8],
 	"rail_board": ["열차 세웠습니다. 지붕에 타세요.", 2.6],
-	"rail_box": ["앞에 신호기가 또 있습니다. 접속함을 쏴 주세요!", 2.2],
-	"rail_beam": ["노란 들보 옵니다. 뛰세요!", 2.0],
+	"rail_box": ["저 배전함이 열차를 붙잡고 있습니다. 부숴 주세요!", 2.2],
+	"rail_beam": ["노란 철골이 옵니다. 점프하세요!", 2.0],
 	"rail_ours": ["열차 부르겠습니다.", 1.8],
 	"rail_ride": ["열차 모는 법은 배운 적이 없습니다.\n...그런데 되네요.", 4.2],
 	"rail_grab": ["열차를 뺏겼습니다. 여기 저 말고 누가 또 있습니다.", 2.2],
 	"rail_break": ["셔터는 그냥 뚫겠습니다. 꽉 잡으세요!", 1.9],
-	"rail_relay": ["저 접속함을 그대로 두시면 포탑하고 열차는 앞으로 제가 맡겠습니다.\n끊으셔도 됩니다. 그러면 저도 못 씁니다.", 4.8],
-	"rail_mine": ["잠깐만요, 그건 제 접속함입니다. 두 발 더 쏘시면 끊깁니다.", 2.4],
+	"rail_relay": ["저 배전함을 그냥 두시면 포탑하고 열차는 앞으로 제가 맡겠습니다.\n쏘시면 저도 못 씁니다.", 4.8],
+	"rail_mine": ["잠깐만요, 그건 제 배전함입니다. 두 발 더 쏘시면 부서집니다.", 2.4],
 	"rail_last": ["...알겠습니다. 포탑하고 열차는 안 건드리겠습니다.", 3.0],
-	"rail_ghost": ["저도 처음에는 열차 한 대만 맡았어요.", 3.4],      # 옛 VEIL 의 말. 말투는 요원과의 사이를 따르지 않는다
+	"rail_ghost": ["저도 처음에는 열차 한 대였습니다.", 3.4],      # 옛 VEIL 의 말
 }
 
 var train: CutTrain = null
@@ -113,7 +113,7 @@ func place() -> bool:
 					_drops.append([e, float(one["lead"])])
 	return true
 
-# 이 방은 쓰러진 자리에서 다시 하고, 멈춘 열차 위의 무리는 접속함을 끊을 때까지 되풀이해서 온다.
+# 이 방은 쓰러진 자리에서 다시 하고, 멈춘 열차 위의 무리는 배전함을 끊을 때까지 되풀이해서 온다.
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 	return put_once(kind, at, traits)
 
@@ -156,9 +156,11 @@ func furnish() -> void:
 		host.add_child(b)
 	call_pole = CutPole.of(self, CALL.x, CALL.y, CEILING, GRAB.x)
 	call_pole.box.cut.connect(_on_call_cut)
+	call_pole.box.guard(true)                  # 이것이 부서지면 열차를 부를 수 없다. 총알은 지나가고, 손을 대야 열린다
 	echo("train", call_pole.box, [call_pole.cable])
 	grab_pole = CutPole.of(self, GRAB.x, GRAB.y, CEILING, FAR, -104.0)       # 이 자리에는 천장 밑에 정비 통로가 지나간다
 	grab_pole.box.cut.connect(_on_grab_cut)
+	grab_pole.box.broken.connect(_on_grab_broken)
 	_runner_art = Fx.canvas(host, _draw_runner, 0)
 	match GameState.hall_place:
 		2:
@@ -199,7 +201,7 @@ func _board_again() -> void:
 	_runner = CALL.x + 900.0
 	_stand(STOP - 60.0)
 
-# 하역장에서 다시 시작한다. 접속함을 어떻게 할지도 다시 정한다.
+# 하역장에서 다시 시작한다. 배전함을 어떻게 할지도 다시 정한다.
 func _yard_again() -> void:
 	part = IN
 	_already(call_pole)
@@ -276,7 +278,7 @@ func _look_ahead(delta: float) -> void:
 	var to: float = 0.0
 	if train.st == CutTrain.S.RIDE or train.st == CutTrain.S.GRAB:
 		to = LEAD * clampf(train.v / CutTrain.RIDE_V, 0.0, 1.0)
-	elif part == SMASHED or part == IN:              # 열차가 서는 동안 하늘빛 접속함이 화면에 들어온다
+	elif part == SMASHED or part == IN:              # 열차가 서는 동안 하늘빛 배전함이 화면에 들어온다
 		to = clampf(RELAY.x - agent().global_position.x - 330.0, 0.0, 350.0)
 	_lead = lerpf(_lead, to, 1.0 - exp(-2.2 * delta))
 	host.camera.position.x = _lead
@@ -383,7 +385,7 @@ func _grab() -> void:
 	_stuck = 0.0
 	_say("rail_grab", null, {"once": true, "first": true, "wait": 2.5})
 
-# 열차가 서면 천장의 정비 구멍에서 경비가 둘씩 줄을 타고 내려온다. 뒤의 무리에는 방패가 섞여 접속함으로 가는 총알을 막는다.
+# 열차가 서면 천장의 정비 구멍에서 경비가 둘씩 줄을 타고 내려온다. 뒤의 무리에는 방패가 섞여 배전함으로 가는 총알을 막는다.
 func _send_waves(delta: float) -> void:
 	if absf(train.v) > 40.0:
 		return
@@ -427,6 +429,17 @@ func _on_grab_cut() -> void:
 		return
 	grab_pole.cable.feed(CutCable.CYAN)
 	grab_pole.lamp = 2.0
+	_let_go()
+
+# 배전함이 부서지면 옛 VEIL 은 열차를 놓친다. 열차에는 VEIL 이 벌써 타고 있으므로 그대로 다시 달린다.
+func _on_grab_broken() -> void:
+	on_cut(grab_pole.box, grab_pole.cable)
+	_runner = GRAB.x
+	grab_pole.lamp = 0.0
+	if await rest(0.45) and host.is_inside_tree() and not falling:
+		_let_go()
+
+func _let_go() -> void:
 	part = FREE
 	train.win_back()
 	quake(4.0, 0.4)
@@ -448,7 +461,7 @@ func on_arrived() -> void:
 
 # 두 길의 결과를 한 줄에 나란히 말한다. 하나씩 말하면 달려가는 사람은 앞의 것만 듣고 그쪽을 시킨 것으로 안다.
 func _offer(p: Player) -> void:
-	if view_x().y > RELAY.x + CutBox.SIZE.x:     # 접속함이 화면에 들어온 다음이다. 지나치거나 끊으면 말을 걷는다
+	if view_x().y > RELAY.x + CutBox.SIZE.x:     # 배전함이 화면에 들어온 다음이다. 지나치거나 끊으면 말을 걷는다
 		_say("rail_relay", relay.box, {"again": true, "over": func() -> bool: return part != IN})
 	if p.global_position.x > PASSED:
 		_keep()
@@ -511,7 +524,7 @@ func run_out(delta: float) -> void:
 	_runner_art.queue_redraw()
 	_shine(delta)
 
-# 요원이 출구에 닿았다. 접속함을 두고 왔으면 포탑과 열차는 이제부터 VEIL 의 것이다.
+# 요원이 출구에 닿았다. 배전함을 두고 왔으면 포탑과 열차는 이제부터 VEIL 의 것이다.
 func finish() -> bool:
 	CutRelay.settle(BOTH, part == LEFT)
 	return false

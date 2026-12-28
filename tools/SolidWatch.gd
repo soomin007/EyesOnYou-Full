@@ -8,6 +8,7 @@ extends RefCounted
 
 const SLACK: float = 6.0                 # 이만큼 겹친 것은 닿은 것으로 본다
 const PAIR_X: float = 16.0               # 두 적이 이만큼 붙어 있으면 한 사람으로 보인다
+const PAIR_T: int = 48                   # 0.8초. 달려들다 멈추거나 함정을 피해 모인 순간은 지나가는 것으로 본다
 const EVERY: int = 4                     # 몇 틱에 한 번 보는가. 센 수에는 이만큼 곱한다
 const PLATE: float = 8.0                 # 발판이 화면에 보이는 두께. 판정은 24 지만 그림은 앞 모서리만 이만큼 두껍다
 
@@ -120,5 +121,5 @@ func tell(room: String, least: int) -> void:
 	keys.sort_custom(func(a: String, b: String) -> bool: return int(_n[a][0]) > int(_n[b][0]))
 	for k: String in keys:
 		var v: Array = _n[k]
-		if int(v[0]) >= least:
+		if int(v[0]) >= (maxi(least, PAIR_T) if k.begins_with("겹쳐 선") else least):
 			print("[SOLID] %s  %s  %d틱, %d번째 틱부터, 자리 (%d, %d)" % [room, k, int(v[0]), int(v[1]), int((v[2] as Vector2).x), int((v[2] as Vector2).y)])

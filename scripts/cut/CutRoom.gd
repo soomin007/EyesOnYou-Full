@@ -1,24 +1,24 @@
 class_name CutRoom
 extends CutStage
 
-# 방에 놓인 접속함과 장치. 방 자료의 "boxes" 를 읽어 세운다. 끊고 잇는 규칙은 CutStage 에 있고, 판의 흐름은 다른 방과 같다.
+# 방에 놓인 배전함과 장치. 방 자료의 "boxes" 를 읽어 세운다. 끊고 잇는 규칙은 CutStage 에 있고, 판의 흐름은 다른 방과 같다.
 # 적과 보상은 방 자료대로 서고, 쓰러지면 사망 화면으로 가고, 출구에 닿으면 클리어로 이어진다.
 #
 # "boxes" 의 한 항목. 어느 장치에나 있는 것:
 #   what   장치의 종류. makers 의 이름
 #   at     장치의 자리. 포탑이면 총이 도는 축, 탐조등이면 "searchlights" 에 적힌 등의 자리, 방의 조명이면 케이블이 닿는 천장의 등
-#   box    접속함의 자리
-#   feed   케이블이 시설 쪽에서 접속함까지 지나는 점들. 탐조등과 조명은 등에서 시작하고, 빛은 접속함에서 등으로 흐른다
+#   box    배전함의 자리
+#   feed   케이블이 시설 쪽에서 배전함까지 지나는 점들. 탐조등과 조명은 등에서 시작하고, 빛은 배전함에서 등으로 흐른다
 #   grips  케이블을 기둥에 고리로 붙든 자리. feed 의 몇 번째 점인가(0 부터). 꺾이지 않는 곳에 둔다
 #   rods   케이블을 매단 자리의 x. 케이블 받침이 방의 그림에 들어 있으면 적지 않는다
-#   hint   접속함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 합쇼체, 해요체, 초]. 이름이 같은 말은 한 번만 한다
+#   hint   배전함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 말, 초]. 이름이 같은 말은 한 번만 한다
 #   won    이어받았을 때 하는 말. 꼴은 hint 와 같다. 눈으로 보면 아는 것은 적지 않는다
 #   crowd  이어받은 다음 줄을 타고 내려오는 적 [[종류, 발이 닿을 자리, 특징, 이어받고 나서 몇 초 뒤], …]. 그 자리의 위에 발판이 있으면 거기에 걸린다
 # 포탑에만 있는 것:
 #   look   할 일이 없을 때 총구가 보는 쪽(라디안). 반 바퀴는 왼쪽이다
 #   roof   기둥이 박힌 천장의 높이. 발판의 밑면에 매달 때 적는다
 #   stand  땅의 높이. 적으면 매다는 대신 그 땅에 기둥을 세우고 꼭대기에 앉힌다
-#   hang   접속함이 포탑의 기둥에서 떨어져 있을 때, 그 접속함을 매단 짧은 기둥이 박힌 높이. 발판의 밑면이나 천장이다
+#   hang   배전함이 포탑의 기둥에서 떨어져 있을 때, 그 배전함을 매단 짧은 기둥이 박힌 높이. 발판의 밑면이나 천장이다
 #   miss   처음 한 번은 요원의 발에서 이만큼 위를 쏘아 머리 위로 빗나간다. 적지 않으면 84 이다
 #   wake   요원이 이 x 를 지나야 움직인다. 위로 오르는 방에서는 wake_y 를 적는다. 발이 그 높이보다 올라와야 한다.
 #          아래로 내려가는 방에서는 적지 않아도 된다. 포탑은 축보다 위에 있는 요원을 겨누지 않는다
@@ -26,19 +26,19 @@ extends CutStage
 #   lag    이어받은 다음 VEIL 이 겨누고 쉬는 시간에 곱하는 수. 문이 잠긴 방에서 포탑 혼자 무리를 다 정리하지 않게 한다
 #   after  이만큼의 웨이브가 시작된 다음에야 요원을 겨눈다. 그 전에 끊어 둘 수도 있다
 #   first  이어받으면 맨 먼저 쏠 적의 종류. 그 적이 이미 쓰러졌으면 won 의 말도 하지 않는다
-#   floor  접속함이 포탑에서 멀리 떨어진 땅에 서 있고, 케이블이 바닥판의 앞면을 따라 둘을 잇는다. stand 를 함께 적고 feed 는 적지 않는다
+#   floor  배전함이 포탑에서 멀리 떨어진 땅에 서 있고, 케이블이 바닥판의 앞면을 따라 둘을 잇는다. stand 를 함께 적고 feed 는 적지 않는다
 #   low    시설에서 오는 케이블이 바닥판의 앞면을 지난다. 매달 천장이 없는 바깥에서 쓴다
 #   siege  부서지는 엄폐물 뒤에 숨은 요원에게도 한 발씩 쏘아 엄폐물을 깎는다
 #
-#   with   이 접속함이 함께 거느리는 다른 장치들. 항목의 모양은 같고 box 만 적지 않는다. 하나를 끊으면 모두 넘어온다. crowd 와 말은 앞의 항목에만 적는다
-#          포탑을 접속함과 같은 x 에 적고 stand 를 함께 적으면, 접속함의 기둥 꼭대기에 앉고 케이블도 그 기둥을 타고 오른다(막 3의 짝)
+#   with   이 배전함이 함께 거느리는 다른 장치들. 항목의 모양은 같고 box 만 적지 않는다. 하나를 끊으면 모두 넘어온다. crowd 와 말은 앞의 항목에만 적는다
+#          포탑을 배전함과 같은 x 에 적고 stand 를 함께 적으면, 배전함의 기둥 꼭대기에 앉고 케이블도 그 기둥을 타고 오른다(막 3의 짝)
 #
 # 막 4에서(되빼앗긴다, docs/design/act345_spine.md 4절):
-#   back   앞선 막의 끝에서 맡긴 장치일 때만 옛 VEIL 이 움직인다. 끊은 장치이면 접속함도 없이 꺼진 채로 있다
+#   back   앞선 막의 끝에서 맡긴 장치일 때만 옛 VEIL 이 움직인다. 끊은 장치이면 배전함도 없이 꺼진 채로 있다
 #
 # 방의 조명(lamps)은 어두운 방에만 놓고, 한 방에 하나다. 따로 적을 것은 없다.
 #
-# 바닥의 증기(steam)에는 at 과 feed 를 적지 않는다. 접속함은 땅에 세운 기둥에 달리고, 케이블은 바닥판의 앞면을 따라 분출구마다 이어진다.
+# 바닥의 증기(steam)에는 at 과 feed 를 적지 않는다. 배전함은 땅에 세운 기둥에 달리고, 케이블은 바닥판의 앞면을 따라 분출구마다 이어진다.
 #   vents  거느린 분출구의 x 들. "steam_vents" 에 있으면 그 구멍을 쓰고, 없으면 바닥에 새로 낸다. 왼쪽부터 번갈아 두 패로 나뉘어 뿜는다
 # 천장의 뜨거운 물(drip)도 같다. 케이블은 천장의 관들 위를 지난다.
 #   drips  거느린 관의 x 들. "drips" 에 있는 자리여야 한다
@@ -53,7 +53,7 @@ extends CutStage
 #   zones  거느린 구역들. 수이면 "arc_zones" 의 몇 번째인가이고, {"x", "w"} 이면 가운데와 너비를 적은 그 자리에 전극부터 세운다(다시 굽지 않는다)
 #   legs   구역에서 발판으로 올라가는 쇠 받침 [[zones 의 몇 번째, 받침의 x, 발판의 "pos"], …]. 이어받은 전기는 이것을 타고 발판 위의 적도 친다
 #
-# "held" 의 한 항목. 앞선 막의 끝에서 VEIL 에게 맡겼는지 끊었는지(GameState.held)에 따라 달라지는 장치이다. 접속함이 없다.
+# "held" 의 한 항목. 앞선 막의 끝에서 VEIL 에게 맡겼는지 끊었는지(GameState.held)에 따라 달라지는 장치이다. 배전함이 없다.
 #   what   장치의 종류. GameState.held 의 열쇠와 같다
 #   at     장치의 자리
 #   wake   맡겼으면 요원이 이 x 를 지날 때 깨어나 함께 싸운다. 끊었으면 매달린 채 움직이지 않는다
@@ -61,13 +61,13 @@ extends CutStage
 #   lag    포탑에만 적는다. 뜻은 "boxes" 와 같다
 #   look   깨어난 다음 할 일이 없을 때 총구가 보는 쪽
 #
-# 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 접속함)가 있어야 하고,
+# 새 장치는 파일 하나에 만들고 makers 에 한 줄을 더한다. 그 스크립트에는 static func place(stage, 항목) 과 box(제 배전함)가 있어야 하고,
 # 이어받은 순간에 stage.on_taken(self) 을 부른다. 보기는 CutGun 이다. 다음은 있으면 쓴다.
 #   covers(적) 이어받으면 이 장치가 맡을 적인가, keeps_word() won 의 말을 지킬 수 있는가, cue() 지금 hint 를 꺼내도 되는가. 거짓이면 기다린다
 #   slip(켬) 전파 간섭이 지나가는 동안 손을 놓친다, lend() 와 lose() 맡긴 장치로 서 있다가 눈앞에서 되빼앗긴다, static cold(stage, 항목) 끊은 장치로 세운다
-# 앞선 막의 끝에서 요원이 끊기로 한 장치(stage.sworn)이면, 접속함이 뜯겼을 때 이어받지 않고 한 번 크게 터뜨린 다음 stage.on_burnt(self) 를 부른다.
+# 앞선 막의 끝에서 요원이 끊기로 한 장치(stage.sworn)이면, 배전함이 뜯겼을 때 이어받지 않고 한 번 크게 터뜨린 다음 stage.on_burnt(self) 를 부른다.
 
-# 한 방에서만 쓰는 장치는 경로로 적는다. 이름을 적으면 그 스크립트가 부르는 것까지 접속함이 있는 모든 방에서 함께 읽힌다.
+# 한 방에서만 쓰는 장치는 경로로 적는다. 이름을 적으면 그 스크립트가 부르는 것까지 배전함이 있는 모든 방에서 함께 읽힌다.
 static var makers: Dictionary = {"gun": CutGun, "beam": CutLight, "lamps": CutLamps, "steam": CutSteam, "drip": CutDrip, "weight": CutWeight, "spark": CutSpark, "scan": CutScan,
 	"steam_boss": "res://scripts/boss/SentinelSteam.gd"}
 # 다른 이름으로 세어야 하는 장치. 뜨거운 물과 보스 방의 증기는 지도의 카드에도, 맡기거나 끊을 때도 증기다.
@@ -84,31 +84,33 @@ const HELD_SAY: Dictionary = {
 const LAST_SAY: Array = ["held_all", "맡기신 건 전부 쓰겠습니다. 코어는 같이 지키시죠.", 3.0]
 
 # 막 4에서 옛 VEIL 이 하는 말. 맡긴 장치를 되가져갈 때와, 아무것도 맡기지 않은 요원을 만났을 때다. 한 판에 한 번만 한다.
-const BACK_SAY: Array = ["take_back", "맡겨 보니까 편했죠? 그런데 원래 제 거예요. 이제 돌려받을게요.", 3.6]
-const NONE_SAY: Array = ["take_none", "아무것도 안 맡겼네요. 여기 사람들은 저한테 다 맡겼는데.", 4.4]
+const BACK_SAY: Array = ["take_back", "편했을 겁니다. 하지만 그 장치들은 원래 제 것입니다. 돌려받겠습니다.", 3.6]
+const NONE_SAY: Array = ["take_none", "요원은 아무것도 맡기지 않았습니다. 여기 사람들은 저에게 전부 맡겼습니다.", 4.4]
 const OURS_SAY: Array = ["take_ours", "되찾았습니다. 이번에는 안 뺏기겠습니다.", 3.0]
-const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 덮개를 떼 주신 것들은 이제 제가 쓰겠습니다.", 3.4]
-# 끊기로 한 장치의 접속함을 쏘았을 때. 이름이 같아서 어느 장치이든 한 판에 한 번이다. 마지막 보스전에서도 같은 말을 한다(FinalStage).
+const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 열어 주신 배전함으로 들어가겠습니다.", 3.4]
+const BROKE_SAY: Array = ["box_broke", "멈췄습니다. 배전함이 부서지면 저도 못 들어갑니다. 다음에는 손을 대 보세요.", 3.4]
+# 끊기로 한 장치의 배전함을 쏘았을 때. 이름이 같아서 어느 장치이든 한 판에 한 번이다. 마지막 보스전에서도 같은 말을 한다(FinalStage).
 static var seen_for: float = 0.6            # 맡긴 장치가 화면에 들어오고 이만큼 뒤에 되빼앗긴다
 
-# 지난 판에 맡긴 장치의 접속함은 이번 판에서 처음 만났을 때 하늘빛으로 한 번 깜박인다. 기록은 덮어썼지만 VEIL 의 자국이 남았다(docs/design/new_spine.md 8절).
+# 지난 판에 맡긴 장치의 배전함은 이번 판에서 처음 만났을 때 하늘빛으로 한 번 깜박인다. 기록은 덮어썼지만 VEIL 의 자국이 남았다(docs/design/new_spine.md 8절).
 # 장치마다 한 판에 한 번이고, VEIL 은 맨 처음 것에만 한마디 한다.
-const ECHO_SAY: Array = ["echo", "방금 저 접속함이 하늘색으로 깜빡였습니다. 제가 한 게 아닌데요.", 4.0]
+const ECHO_SAY: Array = ["echo", "방금 저 배전함이 하늘색으로 깜빡였습니다. 제가 한 게 아닌데요.", 4.0]
 const ECHO_LONG: float = 0.65            # 깜박이는 시간
-const ECHO_LATE: float = 1.2             # 누가 말하는 동안에는 접속함이 이만큼 보인 뒤에 깜박인다
+const ECHO_LATE: float = 1.2             # 누가 말하는 동안에는 배전함이 이만큼 보인 뒤에 깜박인다
 
 var devices: Array[Node2D] = []
-var _of: Dictionary = {}                 # 접속함과 장치 → 방 자료의 항목
+var _of: Dictionary = {}                 # 배전함과 장치 → 방 자료의 항목
 var _cued: Dictionary = {}               # 때를 가려 말하는 장치 → 지금 말할 때인가
-var _tried: Dictionary = {}              # 이 방에서 끊어 본 접속함의 hint 이름
+var _tried: Dictionary = {}              # 이 방에서 끊어 본 배전함의 hint 이름
 var _until: float = 0.0                  # 지금 하는 말이 끝나는 때
 var _asleep: Array = []                  # 맡겼지만 아직 깨어날 때가 되지 않은 장치 [장치, 방 자료의 항목, 할 말]
-var _lent: Array[Node2D] = []            # 막 4의 첫 방에서 하늘빛으로 서 있다가 곧 되빼앗길 장치. 접속함 하나에 달린 것은 함께 빼앗긴다
+var _lent: Array[Node2D] = []            # 막 4의 첫 방에서 하늘빛으로 서 있다가 곧 되빼앗길 장치. 배전함 하나에 달린 것은 함께 빼앗긴다
 var _lent_t: float = 0.0                 # 그 장치가 화면에 보인 시간
-var _slipped: bool = false               # 전파 간섭이 지나가서 VEIL 의 손이 장치에서 떨어져 있다
-var _tower: Interference = null          # 이 방의 송신탑. 레버로 끄기 전에는 VEIL 의 빛이 접속함까지 닿지 않는다
+var _slipped: Dictionary = {}            # 신호가 막혀 VEIL 이 놓치고 있는 장치. 전파 간섭이 지나가는 동안과 재머의 범위 안에서 그렇다
+var _jams: Array[Enemy] = []             # 이 방에 서 있는 재머
+var _tower: Interference = null          # 이 방의 송신탑. 레버로 끄기 전에는 VEIL 의 빛이 배전함까지 닿지 않는다
 var _hooked: bool = true                 # 지난 틱에 VEIL 의 빛이 닿았는가
-var _echoes: Array = []                  # 깜박일 접속함 [장치 이름, 접속함, 케이블들, 화면에 보인 시간]
+var _echoes: Array = []                  # 깜박일 배전함 [장치 이름, 배전함, 케이블들, 화면에 보인 시간]
 
 func furnish() -> void:
 	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("boxes", []):
@@ -124,6 +126,9 @@ func furnish() -> void:
 			next["box"] = one["box"]
 			next["share"] = b
 			_place(next)
+		# 끊기로 한 장치만 달린 함에는 VEIL 이 들어가지 않는다. 손을 대도 그대로이고, 쏘면 갈 데를 잃은 전기가 장치로 몰려가 한 번 크게 터진다.
+		if ([one] + (one.get("with", []) as Array)).all(func(o: Dictionary) -> bool: return sworn(_counted(o))):
+			b.hands = false
 		if d.has_method("cue"):
 			_cued[d] = false
 		else:
@@ -165,7 +170,7 @@ func _claim() -> void:
 	var from: float = agent().global_position.x
 	var near: Node2D = null
 	for d in devices:
-		# 접속함 하나에 맡기지 않은 장치가 함께 달려 있으면 고르지 않는다. 반은 하늘빛이고 반은 보랏빛인 접속함은 누구의 것인지 읽히지 않는다
+		# 배전함 하나에 맡기지 않은 장치가 함께 달려 있으면 고르지 않는다. 반은 하늘빛이고 반은 보랏빛인 배전함은 누구의 것인지 읽히지 않는다
 		if devices.all(func(o: Node2D) -> bool: return not is_same(o.get("box"), d.get("box")) or int(GameState.held.get(str((_of[o] as Dictionary)["what"]), 0)) == 1):
 			if near == null or absf(d.global_position.x - from) < absf(near.global_position.x - from):
 				near = d
@@ -186,7 +191,7 @@ func _stand_by(one: Dictionary) -> void:
 		1: _asleep.append([d, one, say[0]])
 		2: _tell(say[1], d, {"once": true})
 
-# 되짚어 나가는 방의 장치들(scripts/maps/MapsHome.gd 의 "ours"). 올 때 접속함을 떼어 이어받은 것이라 하늘빛인 채로 서 있다.
+# 되짚어 나가는 방의 장치들(scripts/maps/MapsHome.gd 의 "ours"). 올 때 배전함을 떼어 이어받은 것이라 하늘빛인 채로 서 있다.
 # 끊기로 한 종류이면 꺼져 있다.
 func _stay_ours() -> void:
 	for one: Dictionary in MapData.get_layout(GameState.current_route_id).get("ours", []):
@@ -204,6 +209,7 @@ func _past(line: float) -> bool:
 
 func run(delta: float) -> void:
 	_watch_lent(delta)
+	_watch_jam()
 	_watch_signal()
 	_watch_echo(delta)
 	for d: Node2D in _cued:
@@ -214,19 +220,19 @@ func run(delta: float) -> void:
 	for k in range(_asleep.size() - 1, -1, -1):
 		var one: Array = _asleep[k]
 		var spot: Dictionary = one[1]
-		if host.waves.begun() >= int(spot["wave"]) if spot.has("wave") else _past(float(spot["wake"])):
+		if (host.waves.begun() >= int(spot["wave"]) if spot.has("wave") else _past(float(spot["wake"]))) and not jammed((one[0] as Node2D).global_position):
 			_asleep.remove_at(k)
 			(one[0] as Node2D).call("wake")
 			devices.append(one[0])
 			_tell(one[2], one[0], {"once": true, "wait": 12.0 if spot.has("wave") else 5.0})
 
-# 이 접속함의 장치가 지난 판에 맡긴 것이면 깜박일 것으로 적어 둔다. 이번 판에서 이미 맡기거나 끊은 장치에는 하지 않는다.
+# 이 배전함의 장치가 지난 판에 맡긴 것이면 깜박일 것으로 적어 둔다. 이번 판에서 이미 맡기거나 끊은 장치에는 하지 않는다.
 func echo(kind: String, b: CutBox, lines: Array) -> void:
 	if int(GameState.rival_last_held.get(kind, 0)) == 1 and not GameState.held.has(kind) and not ("echo_" + kind) in GameState.said_this_run \
 			and not GameState.story_mode and not GameState.is_side_trip():
 		_echoes.append([kind, b, lines, 0.0])
 
-# 접속함이 화면에 들어오면 깜박인다. 들어서자마자 VEIL 이 길게 말하는 방이 있어, 요원이 쏘아 끊기 전에 보이도록 말이 끝날 때까지 기다리지는 않는다.
+# 배전함이 화면에 들어오면 깜박인다. 들어서자마자 VEIL 이 길게 말하는 방이 있어, 요원이 쏘아 끊기 전에 보이도록 말이 끝날 때까지 기다리지는 않는다.
 func _watch_echo(delta: float) -> void:
 	if _echoes.is_empty():
 		return
@@ -253,7 +259,7 @@ func _blink(b: CutBox, lines: Array) -> void:
 	var paint: Callable = func(k: float) -> void:
 		if b.done:
 			return
-		var c: Color = CutCable.VIOLET.lerp(CutCable.CYAN, k)      # 다 하늘빛이 되지는 않는다. 다 되면 VEIL 의 접속함이라는 뜻이다(CutBox.veils)
+		var c: Color = CutCable.VIOLET.lerp(CutCable.CYAN, k)      # 다 하늘빛이 되지는 않는다. 다 되면 VEIL 의 배전함이라는 뜻이다(CutBox.veils)
 		b.tint = c
 		for line: CutCable in lines:
 			line.paint(c)
@@ -287,15 +293,47 @@ func _watch_signal() -> void:
 	_hooked = linked()
 	var sight: VeilSight = host.veil_beats._veil_sight
 	var now: bool = _tower == null and sight != null and is_instance_valid(sight) and sight.interference > 0.5
-	if now == _slipped:
-		return
-	_slipped = now
 	for d in devices:
-		if d.has_method("slip") and d.get("ours") == true:
-			d.call("slip", now)
+		if not d.has_method("slip") or d.get("ours") != true:
+			continue
+		var off: bool = now or jammed(d.global_position)
+		if off != _slipped.has(d):
+			if off:
+				_slipped[d] = true
+			else:
+				_slipped.erase(d)
+			d.call("slip", off)
 
-func linked() -> bool:
-	return _tower == null or not is_instance_valid(_tower) or _tower.halted()
+func linked(at: Vector2 = Vector2.INF) -> bool:
+	return (_tower == null or not is_instance_valid(_tower) or _tower.halted()) and not jammed(at)
+
+# ─── 재머 ───
+# 재머가 서 있는 동안 그 범위 안에서는 VEIL 이 아무 장치도 쓰지 못한다. 덮개를 떼어 낸 배전함도 이어받지 못하고, 이미 쓰던 장치도 멎는다.
+# 재머가 부서지면 기다리던 것이 한꺼번에 켜진다.
+
+func jammed(at: Vector2) -> bool:
+	return _jammer_at(at) != null
+
+func _jammer_at(at: Vector2) -> Enemy:
+	for e in _jams:
+		if is_instance_valid(e) and not e.dead and at.distance_to(e.global_position) <= e.jam_radius():
+			return e
+	return null
+
+func _watch_jam() -> void:
+	_jams.clear()
+	for n in host.get_tree().get_nodes_in_group("jammer"):
+		if n is Enemy and not (n as Enemy).dead:
+			_jams.append(n as Enemy)
+	for b in _far_off:
+		var e: Enemy = _jammer_at(b.home) if is_instance_valid(b) else null
+		if e != null and (e.behavior as JammerBehavior).field.passes(b.home):
+			b.balk()
+
+func on_blocked(b: CutBox) -> void:
+	var e: Enemy = _jammer_at(b.home)
+	if e != null:
+		_tell(VeilDialogue.JAMMED, e, {"once": true, "first": true, "wait": 3.0})
 
 # ─── 본편의 흐름 ───
 
@@ -358,7 +396,7 @@ func put_once(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 func put(kind: String, at: Vector2, traits: Dictionary = {}) -> Enemy:
 	return host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy
 
-# 말하던 접속함이 뜯겼으면 가리키던 실을 거둔다. 그냥 두면 떨어지는 함을 따라 바닥까지 내려간다.
+# 말하던 배전함이 뜯겼으면 가리키던 실을 거둔다. 그냥 두면 떨어지는 함을 따라 바닥까지 내려간다.
 func on_cut(b: CutBox, line: CutCable) -> void:
 	if points_at(b):
 		host.veil_beats.let_go()
@@ -374,8 +412,20 @@ func on_taken(what: Node2D) -> void:
 	host.challenge.wired = true
 	if not what.has_method("keeps_word") or what.call("keeps_word"):
 		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
-	for c: Array in one.get("crowd", []):
+	_call_crowd(what)
+
+# 배전함이 열리거나 부서지면 그 자리로 경비가 내려온다. 불이 꺼진 방에서는 부르지 않는다.
+# 함은 손만 닿아도 열리므로, 어둠에 숨어 지나가던 요원이 저도 모르게 경비를 부르게 된다.
+func _call_crowd(what: Node2D) -> void:
+	if NightRules.on:
+		return
+	for c: Array in (_of.get(what, {}) as Dictionary).get("crowd", []):
 		_drop(c)
+
+# 배전함이 부서져 장치가 멎었다. 우리 편이 하나 줄었을 뿐이고, 오던 경비는 그대로 온다. 함 하나에 장치가 여럿이면 저마다 부르지만 적은 앞의 항목에만 적혀 있다.
+func on_broken(what: Node2D) -> void:
+	_tell(BROKE_SAY, null, {"first": true, "wait": 2.0})
+	_call_crowd(what)
 
 # 끊기로 한 장치가 터졌다. VEIL 이 이어받지 않은 까닭을 한 판에 한 번만 말한다.
 func on_burnt(what: Node2D) -> void:
@@ -429,13 +479,13 @@ func _tell(words: Array, about: Variant, how: Dictionary = {}) -> void:
 			(how["then"] as Callable).call()
 	host.subtitles.tell(str(words[1]), secs, about, rule)
 
-# 접속함을 쏘라는 말. 다른 말에 밀린 사이에 이미 끊었거나 말할 때가 지났으면 거둔다.
-# 같은 말을 단 접속함을 이 방에서 스스로 끊어 본 사람에게도 하지 않는다. 우연히 끊었을 수도 있어서 배운 것으로 적지는 않는다. 다른 방에서는 한 번 말해 준다.
+# 배전함을 쏘라는 말. 다른 말에 밀린 사이에 이미 끊었거나 말할 때가 지났으면 거둔다.
+# 같은 말을 단 배전함을 이 방에서 스스로 끊어 본 사람에게도 하지 않는다. 우연히 끊었을 수도 있어서 배운 것으로 적지는 않는다. 다른 방에서는 한 번 말해 준다.
 func _hint(d: Node2D, b: CutBox) -> void:
 	_tell((_of[b] as Dictionary).get("hint", []), b, {"over": func() -> bool:
 		return b.done or _tried.has(_lesson(b)) or (_cued.has(d) and not d.call("cue"))})
 
-# 접속함의 hint 이름. 없으면 빈 글이다.
+# 배전함의 hint 이름. 없으면 빈 글이다.
 func _lesson(b: CutBox) -> String:
 	var words: Array = (_of.get(b, {}) as Dictionary).get("hint", [])
 	return "" if words.is_empty() else str(words[0])

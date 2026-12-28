@@ -1,7 +1,7 @@
 class_name CutCrumble
 extends CutRoom
 
-# 파기한 판의 정비 복도(MapsEscape._escape_destroy_mezz). 지나온 쪽에서 천장이 기둥 한 칸씩 내려앉으며 따라온다(CaveIn, 붕괴 갱도와 같은 것).
+# 파기한 판의 정비 복도(MapsEscape._escape_destroy_mezz). 지나온 쪽에서 천장이 기둥 한 칸씩 내려앉으며 따라온다(CaveIn, 무너지는 터널와 같은 것).
 # 남은 경비도 같은 쪽으로 달아난다. 요원을 보지도 쏘지도 않는다.
 
 const POSTS: Array = [-320.0, 18.0, 212.0, 786.0, 1246.0, 1776.0, 2172.0]      # 천장을 받치는 기둥이 선 자리(tools/bake/rooms/escape_destroy_1.gd 의 POSTS)

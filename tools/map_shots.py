@@ -115,6 +115,7 @@ def cmd_trace(args: argparse.Namespace) -> int:
 SOLID_OK = [
     ("route_lab:0", "BossSentinel"),                 # 천장에 매달린 차체는 발판보다 뒤에 그린다(HulkRig.BEHIND)
     ("route_freight_lift", "요원 이(가) 움직이는 발판"),   # 리프트도 밑에서 뛰어 통과해 올라서는 발판이다
+    ("route_subway:1", "움직이는 발판 이(가) 발판(1450,348)"),     # 승강장에 붙은 디딤판은 선로의 안쪽에 있어, 그 앞에 선 열차에 가린다
     ("route_parking_lot:0", "겹쳐 선 두 적"),           # 어두운 방에서는 순찰하던 둘이 만나는 자리에서 함께 쉰다
     ("route_relay_station:1", "겹쳐 선 두 적"),
 ]
@@ -368,7 +369,7 @@ def main() -> int:
     r.add_argument("--size", default="1280x720", help="창 크기. 폰 가로 1600x720, 태블릿 1024x768 처럼 비율을 바꿔 볼 때")
     r.add_argument("--night", action="store_true", help="방의 불을 끄고 VEIL 이 다 그려 준 뒤에 찍는다")
     r.add_argument("--stand", default="", help="요원을 세워 둘 x")
-    r.add_argument("--cut", action="store_true", help="방의 접속함을 모두 끊고 VEIL 이 장치를 이어받은 다음에 찍는다")
+    r.add_argument("--cut", action="store_true", help="방의 배전함을 모두 끊고 VEIL 이 장치를 이어받은 다음에 찍는다")
     r.add_argument("--touch", action="store_true", help="터치 기기로 찍는다. 메뉴는 1.4배로 커지고, 맵에는 터치 단추가 뜬다")
     r.add_argument("--seams", action="store_true", help="구운 방의 이음매를 본다. 가까운 것만 남기고 뒤에 자홍색 판을 깐다(EOY_TEX=1 과 함께)")
     r.add_argument("--timeout", type=int, default=280)

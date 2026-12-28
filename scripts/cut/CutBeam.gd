@@ -87,7 +87,7 @@ func _physics_process(_delta: float) -> void:
 	var p: Player = stage.agent()
 	if not _met.has(0) and _touches(p.global_position, 12.0):
 		_met[0] = true
-		p.take_hit(1, true, "노란 들보")
+		p.take_hit(1, true, "노란 철골")
 		SfxPlayer.play_at("beam_knock", p.global_position)
 		var way: float = train.way()           # 들보는 열차가 달려가는 쪽에서 온다
 		p.apply_knockback(Vector2(-330.0 * way, -250.0), 0.20)

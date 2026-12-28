@@ -1,9 +1,9 @@
 extends Node
 
 # SENTINEL 싸움을 봇이 끝까지 해 보며 재는 감사. 규칙은 docs/design/sentinel_rework.md 의 맨 위 절에 있다.
-#   STEAM  증기로 꾀는 봇. 접속함을 쏘고 구멍 곁에 서서 보스를 부르고, 떨어진 보스에게 달려가 쏜다. 싸움의 길이를 이 봇으로 맞춘다
-#   GUN    총만 쓰는 봇. 접속함을 잠가 두고 끝까지 싸운다. 증기를 끝내 알아채지 못한 사람도 이길 수 있는지, 그리고 증기가 눈에 띄게 빠른지 본다
-#   BURN   VEIL 이 증기를 맡지 않는 판. 접속함을 두 번 맞혀 두고, 보스가 구멍 위에 왔을 때 마지막 한 발을 쏜다
+#   STEAM  증기로 꾀는 봇. 배전함에 손을 대고 구멍 너머로 돌아와 보스를 부르고, 떨어진 보스에게 달려가 쏜다. 싸움의 길이를 이 봇으로 맞춘다
+#   GUN    총만 쓰는 봇. 배전함을 잠가 두고 끝까지 싸운다. 증기를 끝내 알아채지 못한 사람도 이길 수 있는지, 그리고 증기가 눈에 띄게 빠른지 본다
+#   BURN   VEIL 이 증기를 맡지 않는 판. 배전함을 두 번 맞혀 두고, 보스가 구멍 위에 왔을 때 마지막 한 발을 쏜다
 #   LAST   자폭(바닥, 가운데 층, 위층, 도망, 오르기)과 급습(제자리, 대시)이 그려진 만큼만 아픈지
 #   STORY  스토리 모드. 한 번 떨어지면 절반이 깎이고, 총만으로도 끝난다
 #   HURTS  보스가 쏘고 떨어뜨리는 것에 맞으면 체력이 주는지
@@ -18,7 +18,7 @@ const PLAYS: Array = ["STEAM", "GUN", "BURN"]      # 여러 판을 모아 판정
 const TIME_CAP: float = 240.0
 
 # 길이의 밴드(초). 여러 판의 평균이 이 안에 든다
-const BAND: Dictionary = {"base.STEAM": Vector2(45.0, 65.0), "base.GUN": Vector2(80.0, 100.0), "standard.STEAM": Vector2(25.0, 65.0), "standard.GUN": Vector2(40.0, 100.0), "base.BURN": Vector2(35.0, 65.0)}
+const BAND: Dictionary = {"base.STEAM": Vector2(32.0, 65.0), "base.GUN": Vector2(80.0, 100.0), "standard.STEAM": Vector2(20.0, 65.0), "standard.GUN": Vector2(40.0, 100.0), "base.BURN": Vector2(35.0, 65.0)}
 const FIRST_FALL_MAX: float = 25.0       # 처음 증기에 맞기까지. 이보다 길면 할 일을 알고도 기다리기만 하는 싸움이다
 const STEAM_GAIN: float = 1.4            # 총만 쓴 싸움이 증기를 쓴 싸움보다 이만큼은 길다
 
@@ -235,7 +235,7 @@ func _listen() -> void:
 	for g in _holes():
 		(g as SentinelSteam).box.cut.connect(func() -> void:
 			st.ours_t.append(st.t)
-			_vlog("접속함 x=%d" % int(g.x)))
+			_vlog("배전함 x=%d" % int(g.x)))
 	_p.damaged.connect(_on_hurt)
 
 func _holes() -> Array:
@@ -385,9 +385,9 @@ class _DodgeBot extends _BotBase:
 	var _air_jump_cd: float = 0.0
 	var _stuck_t: float = 0.0
 	var script_mode: String = ""         # 자폭과 급습 시험에서 정해진 동작만 할 때. flee 달아나기, climb 오르기, lunge_stay 제자리, lunge_dash 대시
-	var plan: String = "GUN"             # STEAM 증기로 꾄다, BURN 때를 맞춰 접속함을 쏜다, GUN 총만 쓴다
-	var aim_box: CutBox = null           # 지금 쏘려는 접속함
-	var hold_fire: bool = false          # 접속함에 마지막 한 발을 남겨 두고 기다린다
+	var plan: String = "GUN"             # STEAM 증기로 꾄다, BURN 때를 맞춰 배전함을 쏜다, GUN 총만 쓴다
+	var aim_box: CutBox = null           # 지금 쏘려는 배전함
+	var hold_fire: bool = false          # 배전함에 마지막 한 발을 남겨 두고 기다린다
 	var script_t0: float = -1.0
 	var _flee_dash_t: float = 0.0
 	var combat_enabled: bool = true
@@ -715,9 +715,7 @@ class _DodgeBot extends _BotBase:
 		_perch = {}
 		var inward: float = 1.0 if g.x < 1100.0 else -1.0
 		if plan == "STEAM" and not g.ours:
-			# 방 안쪽에서 접속함을 쏜다
-			if _nav_to(Vector2(g.box.home.x + inward * 400.0, 1220.0), delta):
-				aim_box = g.box
+			_nav_to(Vector2(g.box.home.x + inward * 20.0, 1220.0), delta)      # 다가가서 손을 댄다
 			return true
 		# 보스가 구멍을 지나야 저에게 닿는 쪽에 선다
 		var beyond: float = -1.0 if boss.global_position.x > g.x else 1.0
@@ -1171,9 +1169,10 @@ func _play(b: Dictionary, plan: String, start: int) -> Run:
 	if not await _boot(b, 0, false, start, 2 if plan == "BURN" else 1):
 		await _teardown()
 		return null
-	if plan == "GUN":
+	if plan == "GUN":                    # 지나가다 손이 닿아 열리지 않게 함까지 잠근다
 		for g: SentinelSteam in _holes():
 			g.box.guard(true)
+			g.box.hands = false
 	var bot := _DodgeBot.new()
 	bot.p = _p
 	bot.boss = _boss
@@ -1345,8 +1344,7 @@ func _audit_story(b: Dictionary) -> void:
 		await _teardown()
 		return
 	var g: SentinelSteam = _holes()[0]
-	for i in CutBox.NEED:
-		g.box.take_damage(1, -1)
+	g.box.touch()
 	_p.clear_protect = true
 	_p.global_position = Vector2(g.x - 110.0, GROUND_Y - 1.0)
 	while _st.t < 30.0 and _st.fall_t.is_empty():
@@ -1370,7 +1368,7 @@ func _audit_hurts(b: Dictionary) -> void:
 	_boss._drop_bomb(0.0)
 	await _hurt_wait("폭탄이 터지면", spot, spot + Vector2(0.0, -260.0), 1.6)
 	# 불은 폭탄이 바닥에 남긴 것을 밟아 본다. 폭탄이 터질 때는 멀리 서 있는다
-	var aside: Vector2 = spot + Vector2(-260.0, 0.0)
+	var aside: Vector2 = spot + Vector2(260.0, 0.0)          # 두 배전함(720, 1480)에 몸이 닿지 않는 쪽이다
 	await _hurt_ready(aside, spot + Vector2(0.0, -260.0))
 	_boss._drop_bomb(0.0)
 	var lit: Node2D = null
@@ -1391,8 +1389,7 @@ func _audit_hurts(b: Dictionary) -> void:
 	var on := Vector2(g.x, GROUND_Y)
 	await _hurt_ready(on, far)
 	await _hurt_wait("옛 VEIL 의 증기에", on, far, 5.0)
-	for i in CutBox.NEED:
-		g.box.take_damage(1, -1)
+	g.box.touch()
 	await _hurt_ready(on, far)
 	var had: int = GameState.player_hp
 	for i in 300:

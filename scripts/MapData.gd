@@ -57,20 +57,30 @@ static func get_layout(route_id: String) -> Dictionary:
 	var data: Dictionary = _layout_raw(route_id)
 	var segs: Array = data.get("segments", [])
 	if segs.is_empty():
-		return data
+		return _rushed(route_id, 0, data)
 	var idx: int = clampi(GameState.current_segment, 0, segs.size() - 1)
 	var seg: Dictionary = segs[idx]
 	var out: Dictionary = seg.duplicate()
 	out["segment_index"] = idx
 	out["segment_count"] = segs.size()
+	out = _rushed(route_id, idx, out)
 	return dress.call(route_id, idx, out) if dress.is_valid() else out
 
 # 경로의 seg 번째 방. 지금 어느 방에 있는지와 상관없이 읽는다.
 static func room(route_id: String, seg: int) -> Dictionary:
 	var data: Dictionary = _layout_raw(route_id)
 	var segs: Array = data.get("segments", [])
-	var here: Dictionary = data if segs.is_empty() else segs[clampi(seg, 0, segs.size() - 1)]
+	var here: Dictionary = _rushed(route_id, seg, data if segs.is_empty() else segs[clampi(seg, 0, segs.size() - 1)])
 	return dress.call(route_id, seg, here) if dress.is_valid() else here
+
+# 떼로 몰려오는 경비(StageRush)의 자리는 방 자료와 따로 한 표(MapsRush)에 모아 둔다. 방에 직접 적은 것이 있으면 그것을 쓴다.
+static func _rushed(route_id: String, seg: int, here: Dictionary) -> Dictionary:
+	var key: String = "%s:%d" % [route_id, seg]
+	if here.has("rush") or not MapsRush.ROWS.has(key):
+		return here
+	var out: Dictionary = here.duplicate()
+	out["rush"] = MapsRush.ROWS[key]
+	return out
 
 # 라우트의 방 수(체인 아니면 1) · BotRunner가 방별 주파 루프를 돌 때 사용.
 static func segment_count(route_id: String) -> int:
@@ -121,7 +131,7 @@ static func enemy_pos(entry: Variant) -> Vector2:
 static func enemy_traits(entry: Variant) -> Dictionary:
 	return entry if entry is Dictionary else {}
 
-# 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복과 어두운 방의 경비와 접속함을 끊으면 내려오는 적을 모두 더한다.
+# 방 하나에 나오는 적을 종류별로 센다. 처음부터 서 있는 적과 웨이브와 매복과 어두운 방의 경비와 배전함을 끊으면 내려오는 적을 모두 더한다.
 static func enemy_counts(layout: Dictionary) -> Dictionary:
 	var night: Dictionary = layout.get("night", {})
 	var groups: Array = [layout.get("enemies", {}), {"jammer": night_jammers(night)}]
@@ -130,6 +140,9 @@ static func enemy_counts(layout: Dictionary) -> Dictionary:
 	for key: String in ["waves", "ambushes"]:
 		for w in layout.get(key, []):
 			groups.append((w as Dictionary).get("enemies", {}))
+	for r in layout.get("rush", []):                  # 떼로 줄을 타고 내려오는 경비(StageRush)
+		for m in (r as Dictionary).get("men", []):
+			groups.append({str((m as Dictionary).get("kind", "patrol")) if m is Dictionary else "patrol": [m]})
 	for b in layout.get("boxes", []):                 # 장치를 이어받은 다음 줄을 타고 내려오는 적
 		for c in (b as Dictionary).get("crowd", []):
 			groups.append({str((c as Array)[0]): [c]})

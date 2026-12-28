@@ -497,8 +497,8 @@ func ventilator(x: float, y: float, z: float, r: float = 88.0, o: Dictionary = {
 	return Rect2(x - w, y - w, w * 2.0, w * 2.0)
 
 # 벽을 따라가는 전선 다발. 까치발마다 걸려 조금씩 처진다. 까치발의 간격은 고르지 않다.
-# 양 끝은 벽의 접속함으로 들어간다. 화면 밖까지 이어지는 끝은 ends 로 끈다.
-# o: n(가닥 수 4), gap(가닥 사이 6), r(1.5), ends([왼쪽, 오른쪽] 끝에 접속함을 두는가. [true, true])
+# 양 끝은 벽의 배전함으로 들어간다. 화면 밖까지 이어지는 끝은 ends 로 끈다.
+# o: n(가닥 수 4), gap(가닥 사이 6), r(1.5), ends([왼쪽, 오른쪽] 끝에 배전함을 두는가. [true, true])
 func cables(x0: float, x1: float, y: float, z: float, o: Dictionary = {}) -> void:
 	var was: int = k._p.size()
 	var n: int = int(o.get("n", 4))

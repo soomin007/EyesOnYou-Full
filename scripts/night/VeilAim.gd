@@ -4,7 +4,7 @@ extends Node2D
 # VEIL 의 조준. 요원은 설 자리와 쏠 때를 고르고, 총구를 어디로 기울일지는 VEIL 이 정한다.
 # 바라보는 쪽에서 고르며, 싸우는 적이 먼저이고 그다음이 가까운 적이다. 겨눌 적이 없고 싸우는 중도 아니면 등을 겨눈다.
 # 깨지는 소리에 자폭병이 달려올 등은 아직 모르는 경비보다 먼저 겨눈다(NightBlasts.baited).
-# 조명의 접속함(CutLamps)은 어두울 때는 등과 같다. 들켜서 불이 켜져 있으면 덤비는 경비와 나란히 두고 가까운 쪽을 먼저 겨누며, 등은 겨누지 않는다.
+# 조명의 배전함(CutLamps)은 어두울 때는 등과 같다. 들켜서 불이 켜져 있으면 덤비는 경비와 나란히 두고 가까운 쪽을 먼저 겨누며, 등은 겨누지 않는다.
 # VEIL 의 눈으로 고르므로 VEIL 이 못 보는 적은 겨누지 못하고, 남이 그려 넣은 거짓 윤곽은 진짜로 믿고 겨눈다.
 # 거짓이 섞인 것을 안 뒤로는 거짓을 겨누지 않는다("known", NightStolen). 그때부터는 요원이 알아보고 쏜다.
 
@@ -109,7 +109,7 @@ func _physics_process(_delta: float) -> void:
 			if r[1] != target and also.size() < NightSkills.MARKS - 1:
 				also.append(r[1])
 
-# 조명의 접속함을 겨누고 있는가.
+# 조명의 배전함을 겨누고 있는가.
 func at_box() -> bool:
 	return target != null and target.is_in_group("cut_box")
 
@@ -173,7 +173,7 @@ func _process(delta: float) -> void:
 	_near = move_toward(_near, 1.0 if live and NightRules.on and NightRules.stage.prey() == target else 0.0, delta * 10.0)
 	queue_redraw()
 
-# 마주 보는 경비는 방탄조끼가 버티는 만큼, 등을 보인 경비와 등불은 한 발이다. 거짓 윤곽도 진짜로 믿고 센다. 접속함은 뜯기까지 남은 만큼이다.
+# 마주 보는 경비는 방탄조끼가 버티는 만큼, 등을 보인 경비와 등불은 한 발이다. 거짓 윤곽도 진짜로 믿고 센다. 배전함은 뜯기까지 남은 만큼이다.
 func _need(n: Node2D) -> int:
 	if n.is_in_group("cut_box"):
 		return int(n.get("left"))

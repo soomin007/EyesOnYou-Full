@@ -79,7 +79,7 @@ def py_job(name: str, cmd: list[str], env_extra: dict = {}) -> tuple[str, bool, 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,enemy,first,camp,mash,rule,final,play,cards,solid,bosses")
+    ap.add_argument("--only", default="", help="lint,load,boot,inv,trap,jump,rush,enemy,first,camp,mash,rule,final,play,cards,solid,bosses")
     ap.add_argument("--shots", default="")
     ap.add_argument("--trace", default="")
     ap.add_argument("--bosses", action="store_true")
@@ -145,6 +145,10 @@ def main() -> int:
                                ("trap", "tools/trap_sweep.tscn"), ("jump", "tools/jump_reach_sweep.tscn")]:
                 if want(key):
                     fs.append(ex.submit(godot_job, key, scene, {}, tmp, 180))
+            if want("rush"):
+                # 떼로 몰려오는 경비를 방마다 불러 본다. 표에 적힌 만큼 제때 내려서는가, 매달린 채로 죽지 않는가.
+                for i in range(5):
+                    fs.append(ex.submit(godot_job, f"rush:{i}", "tools/rush_sweep.tscn", {"RUSH_PART": f"{i}/5"}, tmp, 280))
             if want("enemy"):
                 # 적의 눈과 귀, 공격 차례, 종류별 행동의 약속(EnemyScenarios 의 rule_ 시나리오)이 지켜지는지 본다.
                 fs.append(ex.submit(godot_job, "enemy", "tools/enemy_scenarios.tscn", {"SCEN_ONLY": "rule_", "SCEN_OUT": str(tmp / "scen")}, tmp, 180))

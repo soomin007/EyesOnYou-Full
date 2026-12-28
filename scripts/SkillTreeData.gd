@@ -59,7 +59,7 @@ const LINES: Array = [
 	{
 		"id": "dash_boost", "family": FAMILY_MOBILITY,
 		"tiers": [
-			{"name": "대시 강화", "desc": "대시 대기 시간이 20% 줄어듭니다.", "active": false},
+			{"name": "대시 강화", "desc": "대시 쿨타임이 20% 줄어듭니다.", "active": false},
 			{"name": "대시 거리+", "desc": "대시로 30% 더 멀리 갑니다.", "active": false},
 			{"name": "대시 무적", "desc": "대시하는 내내 다치지 않습니다. 대시가 끝난 직후에도 잠깐은 안전합니다.", "active": false},
 		],
@@ -94,7 +94,7 @@ const LINES: Array = [
 # 베이스라인 스킬 (트리 외, 시작 시 자동 보유).
 # GameState.skills에 항상 tier 1로 들어 있고, 추가 티어 없음.
 const BASELINE: Dictionary = {
-	"dash": {"name": "대시", "desc": "짧게 내달립니다. 출발하는 순간에는 다치지 않습니다.", "family": FAMILY_MOBILITY, "active": true, "key": "dash"},
+	"dash": {"name": "대시", "desc": "앞으로 짧게 돌진합니다. 출발하는 순간에는 맞아도 다치지 않습니다.", "family": FAMILY_MOBILITY, "active": true, "key": "dash"},
 	"double_jump": {"name": "더블 점프", "desc": "공중에서 한 번 더 뜁니다.", "family": FAMILY_MOBILITY, "active": false},
 }
 

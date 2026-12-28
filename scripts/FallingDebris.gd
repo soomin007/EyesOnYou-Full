@@ -22,6 +22,7 @@ const TELE_DUR: float = 0.9
 const FALL_SPEED: float = 1050.0
 const IMPACT_DUR: float = 0.5
 const CHUNK_R: float = 20.0
+const BESIDE: float = 62.0           # 덩이와 줄에 매달린 경비가 이만큼은 떨어진다
 const ENEMY_DAMAGE: int = 3   # 무거운 덩이 · 정찰/자폭/저격 즉사, 방패병도 크게
 
 var x_min: float = 400.0
@@ -103,12 +104,12 @@ func _physics_process(delta: float) -> void:
 				_hit_done = false
 				_hit_enemies.clear()
 				# 낙하점 · 구간 안 임의 + 플레이어가 구간 안이면 근처로 살짝 유도(위협 체감).
-				_drop_x = randf_range(x_min, x_max)
-				var p: Node = get_tree().get_first_node_in_group("player")
-				if p is Node2D:
-					var px: float = (p as Node2D).global_position.x
-					if px > x_min and px < x_max and randf() < 0.5:
-						_drop_x = clampf(px + randf_range(-90.0, 90.0), x_min, x_max)
+				# 줄을 타고 내려오는 경비의 머리 위는 고르지 않는다. 매달린 적은 비킬 수 없어서, 싸워 보기도 전에 죽는다.
+				_drop_x = _pick()
+				for i in 6:
+					if not _roped(_drop_x):
+						break
+					_drop_x = _pick()
 				# 착지면 = 낙하선 위 최상단 발판(없으면 지면) · 발판 관통 폐지(2026-08-23 사용자
 				# "관통이 맞아?"). 덩이는 첫 표면에서 부서진다: 발판 위 = 여전히 위협(캠핑 대책
 				# 유지), 발판 아래 = 엄폐처("발판은 짧은 회피 고지" 맵 설계와 정합).
@@ -143,6 +144,21 @@ func _physics_process(delta: float) -> void:
 				_t = 0.0
 	_show_rock()
 	queue_redraw()
+
+func _pick() -> float:
+	var p := get_tree().get_first_node_in_group("player") as Node2D
+	if p != null and p.global_position.x > x_min and p.global_position.x < x_max and randf() < 0.5:
+		return clampf(p.global_position.x + randf_range(-90.0, 90.0), x_min, x_max)
+	return randf_range(x_min, x_max)
+
+func _roped(x: float) -> bool:
+	return get_tree().get_nodes_in_group("enemy").any(func(n: Node) -> bool:
+		var e := n as Enemy
+		return e != null and not e.dead and not e.behavior.flies and not e.is_on_floor() and absf(e.global_position.x - x) < BESIDE)
+
+# 이 자리로 곧 떨어지는가. 줄을 타고 내려올 경비가 이것을 묻고 옆으로 비켜 내려온다(StageWaves.free_landing).
+func falls_at(x: float) -> bool:
+	return _state in [S.TELE, S.FALL] and absf(x - _drop_x) < BESIDE
 
 func _check_hit() -> void:
 	if _hit_done:
@@ -294,7 +310,7 @@ func _mark(k: float) -> void:
 	ring(self, Vector2(_drop_x, _land_y), k)
 
 # 바닥에 누운 그림자와 좁혀 드는 고리. half 는 비켜야 하는 폭의 절반이고 a 는 진하기다.
-# 머리 위에서 무엇이 떨어질 때는 모두 이 표시를 쓴다. 붕괴 갱도의 바위와 돌무더기(CutMine), 뜨거운 물방울(CondensateDrip)이 그렇다.
+# 머리 위에서 무엇이 떨어질 때는 모두 이 표시를 쓴다. 무너지는 터널의 바위와 돌무더기(CutMine), 뜨거운 물방울(CondensateDrip)이 그렇다.
 static func ring(ci: CanvasItem, at: Vector2, k: float, half: float = MARK_R, a: float = 1.0) -> void:
 	var c: Color = WARN
 	ci.draw_set_transform(at + Vector2(0.0, -1.0), 0.0, Vector2(1.0, FLAT))

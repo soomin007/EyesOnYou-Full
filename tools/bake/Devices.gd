@@ -67,8 +67,9 @@ const Zone: GDScript = preload("res://tools/bake/Zone.gd")
 const Weight: GDScript = preload("res://tools/bake/Weight.gd")
 const Fall: GDScript = preload("res://tools/bake/Fall.gd")
 const Slump: GDScript = preload("res://tools/bake/Slump.gd")
+const Jam: GDScript = preload("res://tools/bake/Jam.gd")
 
-# 접속함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
+# 배전함, 기둥, 케이블, 매달린 포탑. 무엇을 찍을지도 Link.rows 가 적는다
 func link(what: String, args: Array) -> void:
 	Link.new(k).callv(what, args)
 
@@ -95,6 +96,10 @@ func fall(what: String, args: Array) -> void:
 # 통째로 내려앉은 갱도의 천장과 그것을 받치던 동발
 func slump(what: String, args: Array) -> void:
 	Slump.new(k).callv(what, args)
+
+# VEIL 의 신호를 막는 기계
+func jam(what: String, args: Array) -> void:
+	Jam.new(k).callv(what, args)
 
 # 바닥에 묻은 가시판과 가시
 func spikes(what: String, args: Array) -> void:
@@ -366,25 +371,26 @@ func _holes(x: float, foot: float, w: float, h: float, z: float, dmg: int, shift
 		var r: float = (1.35 + 0.75 * fposmod(float(i) * 0.37 + shift, 1.0)) * big
 		k.mark(J.BULLET, at, Vector2(r * 4.0, r * 4.0), Kit.F.WALL, Color.WHITE, 1.0, Vector4.ZERO, 37.0 * float(i))
 
-# 작은 정비 승합차. 짐칸 옆면이 이쪽을 보고 있고, 지붕 짐받이의 앞 모서리가 밟는 끝이다.
+# 정비 승합차. 짐칸 옆면이 이쪽을 보고 있고, 지붕 짐받이의 앞 모서리가 밟는 끝이다.
+# 사람의 키 56 을 1.75m 로 잡으면 1m 가 32 다. 짐받이까지 2.25m 인 차(72)는 길이가 5.2m 이므로 168 이 되어야 한다. 전에는 96 이라 장난감 같았다(2026-12-28).
 func _van(x: float, foot: float, w: float, h: float, dmg: int, hurt: float) -> void:
 	var L: float = w * 0.5 - 1.0
 	var sill: float = foot - 11.0
 	var top: float = foot - h + 8.6
 	var hy: float = (sill - top) * 0.5
 	var belt: float = top + hy
-	var hz: float = 21.0
-	var arm: float = 19.0
+	var hz: float = 28.0
+	var arm: float = 30.0                    # 바퀴의 축에서 차의 끝까지
 	var open: float = clampf((hurt - 0.45) * 2.0, 0.0, 1.0)       # 유리가 빠진 정도
 	var coat := Color(0.5, 0.5, 0.5)
 	var c := Vector3(x, (sill + top) * 0.5, -hz)
 	var from: int = k._p.size()
-	k.put(D.VAN, c, Vector3(L, hy, hz), X.COAT, {"tint": coat, "wear": 0.22 + 0.14 * hurt, "r": 1.0, "b": Vector4(0.7, 0.3, 0.0, 0.0), "takes": true, "seed": 131, "a": Vector4(0.0, open, 13.2, arm)})
+	k.put(D.VAN, c, Vector3(L, hy, hz), X.COAT, {"tint": coat, "wear": 0.22 + 0.14 * hurt, "r": 1.0, "b": Vector4(0.7, 0.3, 0.0, 0.0), "takes": true, "seed": 131, "a": Vector4(0.0, open, 14.2, arm)})
 	# 속. 유리가 빠지면 좌석 등받이가 보인다
 	_black(Vector3(x - L + 6.0, top + 4.0, -hz * 2.0 + 4.0), Vector3(x + L - 10.0, sill - 2.0, -22.0))
 	k.put(D.RBOX, Vector3(x + L - 25.0, belt - 7.0, -19.0), Vector3(4.6, 10.0, 6.0), X.PLASTIC, {"tint": Color(0.034, 0.034, 0.036), "r": 2.4})
 	if open < 0.99:
-		k.put(D.VAN, c, Vector3(L, hy, hz), X.GLASS, {"tint": Color(0.030, 0.036, 0.041), "r": 1.0, "a": Vector4(1.0, open, 13.2, arm), "seed": 57, "takes": true})
+		k.put(D.VAN, c, Vector3(L, hy, hz), X.GLASS, {"tint": Color(0.030, 0.036, 0.041), "r": 1.0, "a": Vector4(1.0, open, 14.2, arm), "seed": 57, "takes": true})
 	var glass := Vector3(x + L - 21.0, top + hy * 0.52, 0.0)
 	if hurt > 0.0:
 		k.mark(J.STAR, glass + Vector3(2.0, -1.0, 0.0), Vector2(17.0, 17.0), Kit.F.WALL, Color.WHITE, minf(1.0, 0.65 + hurt), Vector4(13.0, 0.0, 0.0, 0.0))
@@ -392,9 +398,9 @@ func _van(x: float, foot: float, w: float, h: float, dmg: int, hurt: float) -> v
 	_black(Vector3(x - L + 4.0, sill - 6.0, -hz * 2.0 + 2.0), Vector3(x + L - 4.0, foot - 5.5, -9.0))
 	for s in [-1.0, 1.0]:
 		var flat: float = 2.8 if hurt > 0.6 and s > 0.0 else 0.0
-		var wc := Vector3(x + (L - arm) * float(s), foot - 10.0 + flat, -5.6)
-		k.put(D.TYRE, wc, Vector3(10.0, 10.0, 5.4), Kit.M.RUBBER, {"tint": Color(0.024, 0.024, 0.025), "r": 2.2, "a": Vector4(6.2, flat, 0.0, 0.0)})
-		k.put(Kit.S.SHEAVE, wc + Vector3(0.0, 0.0, 1.0), Vector3(6.6, 6.6, 3.0), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.72, "wear": 0.52, "r": 0.3, "a": Vector4(1.2, 0.9, 2.4, 6.0), "b": Vector4(1.0, 0.0, 0.0, 0.0)})
+		var wc := Vector3(x + (L - arm) * float(s), foot - 11.0 + flat, -5.6)
+		k.put(D.TYRE, wc, Vector3(11.0, 11.0, 5.4), Kit.M.RUBBER, {"tint": Color(0.024, 0.024, 0.025), "r": 2.2, "a": Vector4(7.0, flat, 0.0, 0.0)})
+		k.put(Kit.S.SHEAVE, wc + Vector3(0.0, 0.0, 1.0), Vector3(7.4, 7.4, 3.0), Kit.M.PAINT, {"tint": Parts.STEEL_L * 0.72, "wear": 0.52, "r": 0.3, "a": Vector4(1.2, 0.9, 2.4, 6.0), "b": Vector4(1.0, 0.0, 0.0, 0.0)})
 		k.put(D.RCYL, wc + Vector3(0.0, 0.0, 3.4), Vector3(1.9, 1.3, 1.9), Kit.M.STEEL, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Parts.STEEL_L, "r": 0.8})
 	# 앞뒤 범퍼와 문턱의 고무
 	for s in [-1.0, 1.0]:
@@ -415,7 +421,7 @@ func _van(x: float, foot: float, w: float, h: float, dmg: int, hurt: float) -> v
 		_rod(Vector3(x + L - 7.0, belt - 1.0, -2.0), Vector3(x + L - 6.0, belt + 1.4, 1.8), 0.7, Parts.BLACK, Kit.M.RUBBER)
 	k.put(D.RBOX, Vector3(x - L + 14.0, belt + 10.6, -0.9), Vector3(3.4, 3.4, 0.9), X.COAT, {"tint": coat * 0.97, "wear": 0.40, "r": 0.7, "takes": true, "seed": 90, "b": Vector4(0.8, 0.0, 0.0, 0.0)})
 	# 지붕의 짐받이. 낙숫물받이에 다리를 물리고 철판을 깔았다. 여기에 올라설 수 있다
-	for dx in [-L + 8.0, -L * 0.36, L * 0.18, L - 15.0]:
+	for dx in [-L + 8.0, -L * 0.46, 0.0, L * 0.42, L - 15.0]:
 		_paint(Vector3(x + float(dx) - 1.3, foot - h + 2.6, -3.4), Vector3(x + float(dx) + 1.3, top + 3.4, -1.0), Parts.STEEL_L * 0.8, 0.5, 0.4, Vector4(0.8, 0.0, 0.0, 0.0), {"seed": 73})
 		_paint(Vector3(x + float(dx) - 2.4, top + 1.6, -4.0), Vector3(x + float(dx) + 2.4, top + 4.0, 0.0), Parts.STEEL_L * 0.8, 0.6, 0.5, Vector4(0.8, 0.0, 0.0, 0.0), {"seed": 74})
 	_paint(Vector3(x - w * 0.5 + 0.5, foot - h + 0.3, -26.0), Vector3(x + w * 0.5 - 0.5, foot - h + 2.2, 0.4), Color(0.046, 0.047, 0.047), 0.60, 0.4, Vector4(0.6, 0.0, 0.0, 0.6), {"takes": true, "seed": 71})
@@ -947,7 +953,7 @@ func gate_slab(x: float, y0: float, y1: float, lock: bool) -> void:
 	k.put(D.RBOX, Vector3(x, y1 - 3.8, -20.0), Vector3(23.0, 3.8, 21.0), Kit.M.RUBBER, {"tint": Color(0.028, 0.028, 0.030), "r": 2.2})
 
 # 레버에서 관문까지 벽을 따라가는 전선관. 레버 뒤에서 곧게 올라가 옆으로 꺾인다. pts 는 stage/StageMidGate.gd 가 넘기는 세 점과 같다.
-# 관 위의 작은 등(pip)은 게임이 얹는다. 옆으로 가는 토막은 앵글에 얹혀 가고 끝은 관문 기둥의 접속함에 꽂힌다. 벽이 멀리 있는 방에서도 관이 떠 보이지 않는다.
+# 관 위의 작은 등(pip)은 게임이 얹는다. 옆으로 가는 토막은 앵글에 얹혀 가고 끝은 관문 기둥의 배전함에 꽂힌다. 벽이 멀리 있는 방에서도 관이 떠 보이지 않는다.
 func signal_pipe(pts: PackedVector2Array) -> void:
 	k.card(0.0)          # 등과 함께 움직여야 한다
 	var last: int = pts.size() - 1
@@ -1719,7 +1725,7 @@ func sealed_door(x: float, foot: float) -> void:
 
 # ── 옛 기록 단말 ───────────────────────────────────────────
 # 바닥에 선 철제 함에 브라운관과 자판이 달려 있다. 켜진 화면(terminal_lit)은 따로 찍어 게임이 물들이고, 화면 밑의 상태 글자도 게임이 얹는다.
-# x 는 가운데, foot 은 바닥, z 는 몸통의 앞면이다. 굵은 전선이 양쪽 바닥의 접속함으로 간다.
+# x 는 가운데, foot 은 바닥, z 는 몸통의 앞면이다. 굵은 전선이 양쪽 바닥의 배전함으로 간다.
 # 방과 함께 구울 때는 앞면을 게임 면 가까이로 당긴다. 켜진 화면은 게임이 z = 0 에 얹으므로, 뒤에 두면 화면 가장자리에서 틀 밖으로 밀려 나온다.
 func terminal(x: float, foot: float, z: float = -14.0) -> void:
 	var skin := Color(0.158, 0.152, 0.132)      # 누렇게 바랜 칠
@@ -1771,7 +1777,7 @@ func terminal(x: float, foot: float, z: float = -14.0) -> void:
 	for i in 3:
 		_peg(Vector3(x + 16.0 + 8.0 * float(i), foot - 42.4, z + 0.8), 1.5, 0.8, Kit.M.STEEL, {"tint": Parts.BARE * 0.7})
 	k.close()
-	# 바닥의 전선과 접속함
+	# 바닥의 전선과 배전함
 	k.card(z)
 	for e in [[45.0, 118.0, 2.0], [-45.0, -98.0, 1.6]]:
 		var s: float = signf(float(e[0]))
@@ -2204,7 +2210,7 @@ const HURDLES: Array[Vector2] = [Vector2(50.0, 90.0), Vector2(50.0, 115.0), Vect
 
 static func sheet() -> Array:
 	var out: Array = []
-	for e in [[96.0, 72.0, 3], [110.0, 64.0, 4]]:
+	for e in [[168.0, 72.0, 3], [150.0, 64.0, 4]]:
 		for d in int(e[2]):
 			out.append({"name": "van%d_%d" % [int(e[0]), d], "make": "cover", "args": [0.0, FLOOR_Y, e[0], e[1], "car", d, e[2]], "at": Vector2(0.0, FLOOR_Y),
 				"box": Rect2(-float(e[0]) * 0.5 - 14.0, -float(e[1]) - 11.0, float(e[0]) + 28.0, float(e[1]) + 14.0), "dots": 2.0, "page": "cover", "floor": true, "coat": true})
@@ -2321,4 +2327,5 @@ static func sheet() -> Array:
 	out.append_array(Weight.rows())
 	out.append_array(Fall.rows())
 	out.append_array(Slump.rows())
+	out.append_array(Jam.rows())
 	return out

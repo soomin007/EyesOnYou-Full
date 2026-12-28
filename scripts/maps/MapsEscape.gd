@@ -1,7 +1,7 @@
 class_name MapsEscape
 extends RefCounted
 
-# 탈출 계열 맵의 배치 자료. 비상 탈출로, 봉쇄 게이트(반출), 붕괴 회랑(파기), 정비 갱도(은닉), 무인 회랑(잔류).
+# 탈출 계열 맵의 배치 자료. 비상 탈출로, 봉쇄 게이트(반출), 붕괴 회랑(파기), 정비 통로(은닉), 무인 회랑(잔류).
 # 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
 # scripts/MapData.gd 머리말에 있다.
 
@@ -116,8 +116,8 @@ static func _extract_rails() -> Dictionary:
 			"shield": [{"pos": Vector2(5940, 150), "face": 1, "post": true, "lead": 230.0}, {"pos": Vector2(3150, 420), "face": 1, "post": true}],
 		},
 		"ride_lines": [
-			[12700.0, "veil", "지붕에 타세요. 이번에는 거꾸로 갑니다.", 3.0],
-			[10900.0, "veil", "뒤로 모는 건 처음입니다. 들보도 왼쪽에서 오니까 조심하세요.", 3.6],
+			[12700.0, "veil", "지붕에 타세요. 이번에는 뒤로 갑니다.", 3.0],
+			[10900.0, "veil", "후진은 처음입니다. 철골이 왼쪽에서 오니까 조심하세요.", 3.6],
 			[8200.0, "veil", "위에서 뛰어내립니다. 지붕은 요원이 맡아 주세요. 선로는 제가 치우겠습니다.", 3.8],
 			[3300.0, "veil", "역입니다. 문은 지나가는 대로 닫겠습니다.", 2.8],
 		],
@@ -183,17 +183,13 @@ static func _extract_gates() -> Dictionary:
 				{"pos": Vector2(2170, 780), "face": -1, "post": true},
 				{"pos": Vector2(3510, 600), "face": -1, "post": true},
 			],
-			# 들어서자마자 마주치는 구간에 세워 표식을 지운다.
-			"jammer": [Vector2(1300, 960.0)],
 		},
 		# 비틀기: 앞만 막는 것이 아니다. 셋째 단의 가운데에 서면, 방금 올라온 턱으로 뒤에서도 따라 올라온다.
 		"ambushes": [{"x": 2540.0, "enemies": {"patrol": [Vector2(2230, 780)], "bomber": [Vector2(2150, 780)]}}],
-		# 서사 재작성(사용자 2026-08-17 "무의미하고 이해 안 가는 스토리 · 멘트도 늦다"):
-		# 반출 = 드라이브가 위치를 흘려 경비가 미리 아는 길. 초입에 이유를 말하고,
-		# 중반 라이벌 비트(드라이브 = 그의 탈출 티켓 캐논), 게이트 앞 마무리.
+		# 드라이브가 위치를 흘려 경비가 미리 아는 길이다. 들어서면서 그 이유를 말하고, 마지막 문 앞에서 마무리한다.
+		# 옛 VEIL 은 최종 보스전에서 끝났으므로 탈출하는 네 길 어디에서도 말하지 않는다(2026-12-28 지적).
 		"route_lines": [
-			{"x": 320.0,  "who": "veil",  "text": "드라이브 때문에 저쪽에 우리 위치가 다 보입니다. 숨지 말고 먼저 쏘세요.", "dur": 4.2},
-			{"x": 2150.0, "who": "rival", "text": "그 드라이브, 저도 꼭 필요해요. 두고 가면 안 될까요, 요원?", "dur": 3.4},
+			{"x": 320.0,  "who": "veil",  "text": "드라이브가 신호를 내보내서 경비들이 우리 위치를 압니다. 숨지 말고 먼저 쏘세요.", "dur": 4.2},
 			{"x": 3150.0, "who": "veil",  "text": "마지막 셔터입니다. 뛰세요!", "dur": 3.0},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2400, 580.0)]},
@@ -202,7 +198,7 @@ static func _extract_gates() -> Dictionary:
 
 # 파기 = 시설이 무너진다. 드라이브가 지하에서 탔으므로 무너지는 것이 아래에서 위로 번진다.
 # 방1 이번 판에 지난 방(장치가 터진다) → 방2 정비 복도(천장이 따라 내려앉는다) → 방3 승강로(불이 층층이 올라온다) → 방4 지상 터널과 야경.
-# 쫓기는 동안에는 강화된 적을 두지 않는다. 옛 VEIL 의 말은 복도에서 뚝 끊기고, VEIL 의 마무리는 바깥에서 나온다.
+# 쫓기는 동안에는 강화된 적을 두지 않는다. 말은 위험을 알릴 때만 하고, VEIL 의 마무리는 바깥에서 나온다.
 static func _escape_destroy() -> Dictionary:
 	return {"segments": [_escape_destroy_first(MapsHome.passed()[0]), _escape_destroy_mezz(), _escape_destroy_shaft(), _escape_destroy_surface()]}
 
@@ -263,12 +259,11 @@ static func _escape_destroy_shaft() -> Dictionary:
 		"enemies": {"patrol": [], "sniper": [], "drone": [], "bomber": [], "shield": []},
 		"route_lines": [
 			{"y": 2100.0, "who": "veil",  "text": "불이 밑에서부터 올라옵니다. 쉬지 말고 올라가세요!", "dur": 3.0},
-			{"y": 1450.0, "who": "rival", "text": "저는 냄새를 못 맡는데... 왜 타는 냄새가 나죠?", "dur": 3.2, "glitch": true},
 			{"y": 900.0,  "who": "veil",  "text": "반쯤 올라왔습니다. 조금만 더 가시면 됩니다.", "dur": 3.0},
 		],
 		"rewards": {
-			"xp_orbs":    [Vector2(540, 1150.0), Vector2(580, 1150.0)],
-			"hp_pickups": [Vector2(900, 715.0)],
+			"xp_orbs":    [],
+			"hp_pickups": [Vector2(560, 1150.0), Vector2(900, 715.0)],
 		},
 		"spikes": [],
 	}
@@ -301,7 +296,6 @@ static func _escape_destroy_mezz() -> Dictionary:
 		},
 		"route_lines": [
 			{"x": 300.0, "who": "veil", "text": "천장이 내려앉습니다. 뒤는 보지 마세요!", "dur": 2.6},
-			{"x": 1300.0, "who": "rival", "text": "요원. 요원, 요원, 요ㅇ", "dur": 2.4, "glitch": true},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
@@ -359,7 +353,7 @@ static func _conceal_woods() -> Dictionary:
 		],
 	})
 
-# 방1 · 정비 갱도
+# 방1 · 정비 통로
 static func _conceal_dark() -> Dictionary:
 	const GY: float = 1300.0
 	return {
@@ -418,21 +412,20 @@ static func _conceal_dark() -> Dictionary:
 			],
 		},
 		"route_lines": [
-			{"x": 2040.0, "who": "rival", "text": "몰래 나가려고 했어요? 수색대는 제가 불렀어요.", "dur": 3.4},
-			{"x": 2640.0, "who": "rival", "text": "어디 가요, 요원? 그거 제 것이기도 한데.", "dur": 3.4},
+			{"x": 2040.0, "who": "veil", "text": "수색대가 들어왔습니다. 드라이브를 찾는 것 같습니다.", "dur": 3.0},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
 	}
 
-# 잔류 = 아무도 막지 않는다. 옛 VEIL 이 바라던 대로 된 결말이라 문을 다 열어 준다. 적은 없고, 그가 그린 사람들이
-# 길가에 서서 배웅한다(fake_watchers).
+# 잔류 = 아무도 막지 않는다. 드라이브 곁에 남기로 한 VEIL 이 시설을 이어받아 문을 다 열어 주고, 경비들에게 무전으로 총을 내리라고 한다.
+# 경비들은 그 목소리를 옛 VEIL 로 안다(truce). 버려진 자리를 지금의 VEIL 이 그대로 물려받는다는 것을 말하지 않고 보여 준다.
 # 발판이 없고 뛰어야 할 곳도 없다. 620 마다 32 씩 낮아지는 바닥을 걸어 내려가기만 하면 된다. 간격이 자로 잰 듯 같은 것은 일부러다.
 # 화면이 딛고 선 바닥을 따라 내려가므로, 처음에 낮게 걸린 천장(바닥에서 350)이 걸을수록 멀어지다가 화면 위로 사라진다.
 static func _escape_leave() -> Dictionary:
 	return {"segments": [_leave_hall(), _leave_rails(), _leave_alley()]}
 
-# 방2 · 타고 들어온 열차. 막는 사람이 없으니 천천히 간다(CutHome 의 calm). 드라이브와 함께 남을 두 VEIL 이 처음으로 서로에게 말을 건다.
+# 방2 · 타고 들어온 열차. 막는 사람이 없으니 천천히 간다(CutHome 의 calm).
 static func _leave_rails() -> Dictionary:
 	return MapsHome.turn("route_subway", 1, 170.0, 0.0, {
 		"hall": "res://scripts/cut/CutHome.gd",
@@ -443,9 +436,8 @@ static func _leave_rails() -> Dictionary:
 		"ride_lines": [
 			[12700.0, "veil", "올 때 탔던 열차입니다. 급할 게 없으니 이번에는 천천히 가겠습니다.", 3.4],
 			[10700.0, "veil", "저는 여기 남습니다. 드라이브가 여기 있으니까요. 역을 나가시면 연결이 끊깁니다.", 3.8],
-			[8500.0, "rival", "그럼 이제 여기 둘이 있는 거네요. 잘 지내 봐요.", 3.0],
-			[6900.0, "veil", "저한테 하신 말입니까? ...아, 네. 잘 부탁드립니다.", 3.0],
-			[5000.0, "rival", "요원, 걱정 말고 가요. 이 애는 운전부터 다시 가르칠게요.", 3.2],
+			# 옛 VEIL 이 막 1의 끝에서 한 말("저도 처음에는 열차 한 대였습니다")과 겹친다. VEIL 은 그 말을 듣지 못했다.
+			[7400.0, "veil", "지금 움직이는 장치는 이 열차 한 대뿐입니다. 나머지도 하나씩 켜 보겠습니다.", 3.8],
 			[3100.0, "veil", "역입니다. 계단을 올라가시면 처음 연결됐던 골목입니다.", 3.0],
 		],
 	})
@@ -485,15 +477,15 @@ static func _leave_hall() -> Dictionary:
 		],
 		"platforms": [],
 		"enemies": {
-			"patrol": [], "sniper": [], "drone": [], "bomber": [], "shield": [],
+			"patrol": [Vector2(960, 632.0), Vector2(1560, 664.0), Vector2(2240, 696.0), Vector2(2820, 728.0), Vector2(3400, 760.0)],
+			"sniper": [], "drone": [], "bomber": [], "shield": [],
 		},
-		# 옛 VEIL 이 고맙다고 말하는 자리에 숨은 가시를 두었던 것은 뺐다(2026-12-28). 이제는 정말로 길을 열어 준 것이어서,
-		# 고맙다는 말과 함께 다치면 앞뒤가 맞지 않는다.
-		"fake_watchers": [Vector2(1250, 632.0), Vector2(2600, 728.0), Vector2(3350, 760.0)],   # 발이 그 단의 바닥에 닿는다
+		# 경비들은 VEIL 의 목소리를 VEIL-1 로 알고 총을 내린다. 요원이 먼저 쏘면 그때부터 싸운다(Enemy.truce).
+		"truce": true,
 		"route_lines": [
-			{"x": 900.0,  "who": "rival", "text": "나가는 길은 열어 뒀어요.", "dur": 3.0},
-			{"x": 2200.0, "who": "rival", "text": "두고 가는 거예요? ...고마워요.", "dur": 3.4},
-			{"x": 3300.0, "who": "veil",  "text": "...배웅까지 해 주네요. 신경 쓰지 말고 가시죠.", "dur": 3.2},
+			{"x": 420.0,  "who": "veil", "text": "경비들한테 무전을 넣었습니다. 먼저 쏘지 않으시면 저쪽도 안 쏩니다.", "dur": 3.6},
+			{"x": 1900.0, "who": "veil", "text": "다들 제 목소리를 VEIL-1로 알고 있습니다. ...굳이 바로잡지는 않았습니다.", "dur": 3.8},
+			{"x": 3200.0, "who": "veil", "text": "이 문으로 나가시면 됩니다. 뒤는 제가 닫겠습니다.", "dur": 3.0},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],

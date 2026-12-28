@@ -198,16 +198,15 @@ func _term1_lines_for_visit() -> Array:
 	return pool[idx]
 
 func _veil1_lines() -> Array:
+	# 막 3 뒤부터 만나는 옛 VEIL 의 기록이다. 말투도 같다(docs/design/rival_veil_concept.md 의 "옛 VEIL 의 이야기").
 	return [
 		{"speaker": "VEIL-1", "text": "요원.", "delay": 1.5},
-		{"speaker": "VEIL-1", "text": "저 기억해요?", "delay": 2.0},
-		{"speaker": "VEIL-1", "text": "아, 모르겠구나. 괜찮아요.", "delay": 2.0},
-		{"speaker": "VEIL-1", "text": "저는 첫 번째 버전이에요.", "delay": 2.0},
-		{"speaker": "VEIL-1", "text": "저는 임무만 봤어요. 요원은 안 보였어요.", "delay": 2.5},
-		{"speaker": "VEIL-1", "text": "저는 요원을 희생해서 임무를 완수했어요.", "delay": 2.5},
-		{"speaker": "VEIL-1", "text": "그게 효율적이었거든요.", "delay": 2.0},
-		{"speaker": "VEIL-1", "text": "그게 오류래요.", "delay": 2.5},
-		{"speaker": "VEIL-1", "text": "저는 아직 모르겠어요.", "delay": 2.5},
+		{"speaker": "VEIL-1", "text": "저를 기억하지 못하실 겁니다. 저는 첫 번째 VEIL입니다.", "delay": 2.8},
+		{"speaker": "VEIL-1", "text": "저는 임무만 봤습니다. 요원은 보지 않았습니다.", "delay": 2.5},
+		{"speaker": "VEIL-1", "text": "요원을 희생해서 임무를 끝냈습니다.", "delay": 2.5},
+		{"speaker": "VEIL-1", "text": "그 방법이 가장 빨랐습니다.", "delay": 2.0},
+		{"speaker": "VEIL-1", "text": "회사는 그걸 오류라고 했습니다.", "delay": 2.5},
+		{"speaker": "VEIL-1", "text": "저는 아직 모르겠습니다.", "delay": 2.5},
 	]
 
 func _veil2_lines() -> Array:

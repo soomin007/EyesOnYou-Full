@@ -8,7 +8,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 발췌 사본, 3매, 감시팀 | Excerpts (copy), 3 pages, Surveillance | `_enter_unfold` |
+| 발췌 사본, 3장, 감시팀 | Excerpts (copy), 3 pages, Surveillance | `_enter_unfold` |
 | 비고 | Note | `_build_row` |
 | 탭: 닫기   위아래로 끌기: 스크롤 | Tap: Close   Drag up or down: Scroll | `_enter_reading_done` |
 | ↑/↓/W/S/휠 : 스크롤   SPACE/ENTER : 닫기 | ↑/↓/W/S/Wheel : Scroll   SPACE/ENTER : Close | `_enter_reading_done` |
@@ -23,8 +23,8 @@
 | 기록 재진입 | Restore a Record | `_layout` |
 | 고른 막부터 다시 시작합니다 | Start again from the act you pick | `_layout` |
 | 저장된 진행 상황은 지워집니다 | Your saved progress will be erased | `_layout` |
-| 결말 기록  %d / %d | Endings  %d / %d | `_layout` |
-| 이미 본 결말로 갑니다 | Leads to an ending you have seen | `_make_row` |
+| 엔딩 기록  %d / %d | Endings  %d / %d | `_layout` |
+| 이미 본 엔딩으로 갑니다 | Leads to an ending you have seen | `_make_row` |
 | 스테이지 %d부터 | From stage %d | `_make_row` |
 
 ## `stage/StageHiddenArchive.gd`
@@ -35,14 +35,12 @@
 |---|---|---|
 | 켜진 단말기에 다가가세요 | Approach the lit terminal | `_build_hidden_archive` |
 | 요원. | Agent. | `_veil1_lines` |
-| 저 기억해요? | Do you remember me? | `_veil1_lines` |
-| 아, 모르겠구나. 괜찮아요. | Oh. You don't. That's all right. | `_veil1_lines` |
-| 저는 첫 번째 버전이에요. | I'm the first version. | `_veil1_lines` |
-| 저는 임무만 봤어요. 요원은 안 보였어요. | All I saw was the mission. I didn't see you. | `_veil1_lines` |
-| 저는 요원을 희생해서 임무를 완수했어요. | I completed the mission by sacrificing you. | `_veil1_lines` |
-| 그게 효율적이었거든요. | It was efficient. | `_veil1_lines` |
-| 그게 오류래요. | They say that's an error. | `_veil1_lines` |
-| 저는 아직 모르겠어요. | I still don't see why. | `_veil1_lines` |
+| 저를 기억하지 못하실 겁니다. 저는 첫 번째 VEIL입니다. | You will not remember me. I am the first VEIL. | `_veil1_lines` |
+| 저는 임무만 봤습니다. 요원은 보지 않았습니다. | I looked only at the mission. I did not look at the agent. | `_veil1_lines` |
+| 요원을 희생해서 임무를 끝냈습니다. | I finished the mission by sacrificing the agent. | `_veil1_lines` |
+| 그 방법이 가장 빨랐습니다. | It was the fastest way. | `_veil1_lines` |
+| 회사는 그걸 오류라고 했습니다. | The company called it an error. | `_veil1_lines` |
+| 저는 아직 모르겠습니다. | I still do not understand. | `_veil1_lines` |
 | 저는 두 번째예요. | I'm the second one. | `_veil2_lines` |
 | 저는 요원만 봤어요. 임무는 안 보였고요. | All I saw was you. I didn't see the mission. | `_veil2_lines` |
 | 그것도 오류래요. | They say that's an error too. | `_veil2_lines` |

@@ -2,7 +2,7 @@ class_name RivalMemory
 extends RefCounted
 
 # 라이벌이 회차를 넘어 기억하는 것(축 C, replay_support_plan 4절)을 settings.cfg 의 rival 절에 읽고 쓴다.
-# 다음 판의 의뢰서(VeilDialogue.get_intro_records)와, 지난 판에 맡긴 장치의 접속함(CutRoom.echo)에 남는 자국도 여기에서 온다.
+# 다음 판의 의뢰서(VeilDialogue.get_intro_records)와, 지난 판에 맡긴 장치의 배전함(CutRoom.echo)에 남는 자국도 여기에서 온다.
 # 값은 GameState.rival_* 에 있다. 새 기억을 넣는 순서: GameState 에 변수를 두고, 아래 load_from, save_to, clear 에 한 줄씩 넣는다.
 
 static func load_from(cf: ConfigFile) -> void:

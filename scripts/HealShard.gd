@@ -3,6 +3,7 @@ extends Node2D
 
 # 회복 조각. 가까이에서 잡은 적에게서 튀어나와 요원에게 날아간다(docs/design/fun_pass.md 3.4).
 # 멀리서 쏘면 안전하지만 조각이 없고, 붙어서 싸우면 위험하지만 체력을 되찾는다.
+# 드라이브를 들고 나가는 길에서는 멀리서 잡아도 나온다. 경험치 대신이고, 달리면서 쏘는 자리라 붙어 싸울 수 없다.
 # 나오는 조건과 날아가는 그림만 여기 있다. 몇 개가 한 칸인지는 GameState, 언제 쓰는지는 Player 가 정한다.
 # 처음 얻었을 때 VEIL 이 하는 말은 VeilDialogue 에 있다.
 
@@ -25,7 +26,9 @@ var _art: Node2D = null              # 3D 로 구운 십자. 있으면 _draw 는
 static func drop(host: Node, at: Vector2, player: Node2D) -> void:
 	if GameState.story_mode or GameState.heal_shards >= GameState.HEAL_SHARDS_PER_HP:
 		return
-	if player == null or not is_instance_valid(player) or player.global_position.distance_to(at) > NEAR:
+	if player == null or not is_instance_valid(player):
+		return
+	if player.global_position.distance_to(at) > NEAR and not GameState.leaving():
 		return
 	var s := HealShard.new()
 	s.position = at + Vector2(0.0, -24.0)
@@ -73,7 +76,7 @@ func _arrive(player: Node2D) -> void:
 # 쓰러진 적도 날아오는 것도 없어 이 말과 맞지 않으므로, 적에게서 나온 조각이 닿은 여기서만 부른다.
 # 방해 장치가 VEIL 을 끊은 동안에는 말할 수 없으므로 다음 조각까지 미룬다.
 func _introduce() -> void:
-	if GameState.playground_active or NightRules.cut_off():
+	if GameState.playground_active or NightRules.cut_off() or GameState.leaving():      # 나가는 길은 얻는 법이 달라 이 말이 맞지 않는다
 		return
 	var stage_node := get_tree().get_first_node_in_group("stage")
 	if stage_node == null:

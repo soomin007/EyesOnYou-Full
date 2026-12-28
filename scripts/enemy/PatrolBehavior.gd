@@ -15,6 +15,8 @@ enum State { ROAMING, FIRING, TELEGRAPH, CHARGING, RECOVERING }
 const SPEED: float = 70.0             # 요원을 모를 때의 순찰 걸음
 const FIGHT_SPEED: float = 115.0      # 교전 중 자리를 옮기는 걸음. 요원(240)의 절반이라 거리를 맞출 뿐 따라잡지는 못한다
 const GAPS: Array[float] = [270.0, 340.0, 410.0]   # 교전 중 지키려는 거리. 쏠 때마다 다음 값으로 옮겨 늘 같은 자리에 서지 않는다
+const SWARM_SPEED: float = 168.0      # 떼로 몰려오는 경비(Enemy.swarm)가 다가오는 걸음과, 그들이 서려는 거리. 물러서지 않는다
+const SWARM_GAPS: Array[float] = [130.0, 180.0, 230.0]
 const GAP_SLACK: float = 26.0         # 지키려는 거리에서 이만큼은 어긋나도 움직이지 않는다
 const FRIEND_GAP: float = 46.0        # 앞선 동료와 이만큼 가까우면 멈춘다. 둘이 겹쳐 하나로 보이지 않게 한다
 
@@ -33,6 +35,7 @@ const TELEGRAPH_TIME: float = 0.45
 const CHARGE_DURATION: float = 0.6
 const RECOVERY: float = 1.0
 const SHOTS_BEFORE_RUSH: int = 2      # 이만큼 쏘고도 끝나지 않으면 거리를 좁혀 들이받는다. 한자리에서 버티는 요원을 움직이게 한다
+const STAY_TIME: float = 2.0
 const RUSH_GAP: float = 140.0         # 들이받으려고 좁히는 거리
 const PART_TIME: float = 0.8          # 다른 적과 겹쳐 있으면 쏘기를 이만큼까지 미루고 먼저 비켜선다. 갈 곳이 없으면 그 뒤로는 겹친 채로 쏜다
 
@@ -65,6 +68,7 @@ var gap_slot: int = 0           # GAPS 의 몇 번째 거리를 지키는가
 var cornered: bool = false      # 물러설 곳이 없는가. 그러면 맞받아 들이받는다
 var boxed: bool = false         # 뒤가 막혀 나섰는데 앞도 막혔는가. 다음에 쏠 때까지 그 자리에 선다. 아니면 좁은 자리의 끝에서 끝으로 쉬지 않고 오간다
 var held: float = 0.0           # 다른 적과 겹쳐서 쏘기를 미룬 시간. 떨어지면 다시 0이다
+var stay: float = 0.0           # 비켜선 자리에 이만큼 더 머문다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
 var foot: EnemyFooting = null
 var wall: EnemyWall = null
@@ -76,9 +80,7 @@ var crouching: bool:
 
 func _init() -> void:
 	id = "patrol"
-	base_hp = 2
-	hp_bonus_act4 = 1
-	hp_bonus_act5 = 2
+	base_hp = 2                 # 어느 막에서나 두 발이다. 뒤로 갈수록 단단해지는 대신 수가 는다(StageRush)
 	elite_hp = 6
 	trim_half_w = 20.0
 	trim_top_y = -56.0
@@ -186,10 +188,14 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
 	var rushing: bool = (volley >= SHOTS_BEFORE_RUSH or cornered) and not NightRules.on
+	if e.escort_leader == null and part(delta):
+		stay = STAY_TIME
+		return
+	stay -= delta
 	var shared: bool = overlapping()
 	if not shared:
 		held = 0.0
-	elif absf(gap - GAPS[gap_slot]) <= GAP_SLACK:
+	elif absf(gap - _gaps()[gap_slot]) <= GAP_SLACK:
 		gap_slot = (gap_slot + 1) % GAPS.size()   # 이 거리에는 누가 먼저 서 있다. 다음 거리로 옮긴다
 	if level and e.senses.sees and e.on_screen():
 		# 앞이 끊겼으면 달려들지 않고 쏜다. 달려들어도 한 걸음 만에 멈추니, 옆 발판의 요원 앞에서 붉게 번쩍이기만 되풀이한다.
@@ -200,6 +206,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 			if not shared or held >= PART_TIME:
 				state = State.FIRING
 				fire_armed = true
+				EnemyTurns.aimed()
 				state_timer = NightRules.aim_time() if NightRules.on else FIRE_AIM_TIME
 				_bears(p)
 				e.velocity.x = 0.0
@@ -207,8 +214,10 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 			held += delta
 	if e.escort_leader != null:
 		_walk_escort(p)
+	elif stay > 0.0 and gap <= FIRE_RANGE:
+		e.velocity.x = 0.0      # 방금 비켜선 자리다. 지키려던 거리로 곧바로 돌아가면 또 겹친다
 	elif level:
-		_keep_gap(p, gap, RUSH_GAP if rushing else GAPS[gap_slot])
+		_keep_gap(p, gap, RUSH_GAP if rushing else _gaps()[gap_slot])
 	elif not Flight.live.is_empty():
 		_take_stairs(p)
 	elif not foot.seek(e.senses.player_floor, p, FIRE_RANGE if e.hunt else INF):
@@ -235,7 +244,7 @@ func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 			volley = 0          # 더 다가갈 길이 없다. 다음 발까지는 여기 서서 쏜다. 바로 물러서면 좁은 발판에서 끝과 끝을 오간다
 			boxed = true
 			cornered = false
-	elif gap < want - GAP_SLACK and not cornered and not boxed:
+	elif gap < want - GAP_SLACK and not cornered and not boxed and not e.swarm:
 		# 등 뒤의 턱은 뛰어넘지 않는다. 넘으면 요원과 높이가 달라져 도로 다가오고, 내려서면 또 물러서기를 끝없이 되풀이한다.
 		cornered = _walled(-e.dir) or not _fight_walk(-e.dir, p)
 	else:
@@ -303,7 +312,8 @@ func _tick_charging(delta: float) -> void:
 		cornered = false
 
 func _tick_recovering(delta: float) -> void:
-	e.velocity.x = 0.0
+	if not part(delta):              # 여럿이 같은 자리까지 달려들었으면 숨을 고르면서 비켜선다
+		e.velocity.x = 0.0
 	state_timer -= delta
 	if state_timer <= 0.0:
 		e.origin_x = e.global_position.x  # 돌진 후 새 위치 기준으로 순찰
@@ -347,7 +357,7 @@ func _fight_walk(way: int, p: Node2D) -> bool:
 		return false   # 제자리 경비는 지키던 자리에서 멀리 가지 않는다
 	if way == e.dir and _friend_ahead(way):
 		return true
-	var speed: float = ELITE_FIGHT_SPEED if e.elite else (NightRules.fight_speed() if NightRules.on else FIGHT_SPEED)
+	var speed: float = ELITE_FIGHT_SPEED if e.elite else (NightRules.fight_speed() if NightRules.on else (SWARM_SPEED if e.swarm else FIGHT_SPEED))
 	if e.is_on_floor():
 		# 농성 맵의 적은 요원이 사거리 밖에 있으면 어디서든 내려서서 다가간다. 그 밖에는 요원보다 낮은 곳으로 내려서지 않는다.
 		var near: bool = absf(p.global_position.x - e.global_position.x) <= FIRE_RANGE
@@ -389,7 +399,7 @@ func _walk_escort(p: Node2D) -> void:
 
 # 멀리에서 날아온 요원의 총알을 제자리에서 뛰어 피한다. 뛰었으면 true.
 func _duck_shot(p: Node2D) -> bool:
-	if hop_cd > 0.0 or GameState.story_mode or NightRules.on or not e.senses.sees or GameState.act_for_stage(GameState.current_stage) < HOP_ACT:
+	if hop_cd > 0.0 or e.swarm or GameState.story_mode or NightRules.on or not e.senses.sees or GameState.act_for_stage(GameState.current_stage) < HOP_ACT:
 		return false
 	if absf(p.global_position.x - e.global_position.x) < HOP_FROM:
 		return false
@@ -419,6 +429,9 @@ func _tell_hop() -> void:
 		stage.call("_tell", "이 거리에서는 경비가 총알을 보고 피합니다. 더 가까이 가서 쏘세요.", 2.8, e, {"topic": "hops_shots"})
 
 # ─── 수치와 사격 ───
+
+func _gaps() -> Array[float]:
+	return SWARM_GAPS if e.swarm else GAPS
 
 func _speed() -> float:
 	return ELITE_SPEED if e.elite else (float(e.get_meta("pace", NightRules.WALK)) if NightRules.on else SPEED)      # pace 는 탐조등을 따라오는 수색대의 걸음이다(NightRail)

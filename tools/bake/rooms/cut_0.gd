@@ -694,7 +694,7 @@ func _station() -> void:
 	_plate("shut", Vector3(8130.0, 212.0, STATION + 2.6), Vector2(62.0, 14.0), 17.0, ENAMEL * 0.9, Color(0.10, 0.030, 0.022))
 	for x in [7360.0, 7716.0, 8068.0]:
 		rl.bench(float(x), PLAT, STATION + 24.0, 72.0)
-	for e in [[7052.0, 0.35], [7404.0, 0.25], [8212.0, 0.55]]:      # 고르게 서지 않는다. 하나는 무너져서 걷어 냈다. 접속함(CutLine.GRAB)의 바로 뒤에는 세우지 않는다
+	for e in [[7052.0, 0.35], [7404.0, 0.25], [8212.0, 0.55]]:      # 고르게 서지 않는다. 하나는 무너져서 걷어 냈다. 배전함(CutLine.GRAB)의 바로 뒤에는 세우지 않는다
 		rl.column(float(e[0]), LID, PLAT, -150.0, 17.0, {"b": Vector4(0.0, 0.0, 0.9, float(e[1]))})
 	k.block(Vector3(7694.0, PLAT - 46.0, -168.0), Vector3(7730.0, PLAT, -132.0), Kit.M.CONCRETE, {"shape": Kit.S.RAGGED, "tint": Parts.CONC_DARK * 0.9, "r": 0.6, "wear": 0.8, "a": Vector4(8.0, 9.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.6, 0.5)})
 	rl.rebars(Vector3(7698.0, PLAT - 46.0, -150.0), Vector3(7726.0, PLAT - 46.0, -150.0), Vector3(0.1, -1.0, 0.0), 26.0, 4)

@@ -1,6 +1,6 @@
 extends "res://tools/bake/parts/Cool.gd"
 
-# 막 4(화물 리프트와 감시 회랑)의 부품. 깊은 갱과 맞은편 층들, 갱의 입에 걸친 가시 틀, 층 표시등, 갠트리 크레인, 천장 레일이다.
+# 막 4(화물 리프트와 감시 복도)의 부품. 깊은 갱과 맞은편 층들, 갱의 입에 걸친 가시 틀, 층 표시등, 갠트리 크레인, 천장 레일이다.
 #     var h: RefCounted = Hoist.new(kit)
 #
 # 잿빛의 막이다. 비추는 빛은 투광 백 하나(FLOOD)이고, 콘크리트는 ASH, 철골은 IRON 이다. 푸른 역광도 호박색 작업등도 쓰지 않는다. 방은 빛의 자리와 재질의 밝기로 가르고, 화물 리프트의 옅은 강철빛은 look.json 이 얹는다.
@@ -302,7 +302,7 @@ func cargo_door(x0: float, x1: float, y0: float, foot: float, z: float, low: flo
 	k.block(Vector3(x0, low - 2.0, z + 2.0), Vector3(x1, low + 5.0, z + 9.0), Kit.M.RUBBER, {"tint": Parts.BLACK, "r": 1.4})
 	k.uncard()
 
-# ── 감시 회랑 ─────────────────────────────────────────────
+# ── 감시 복도 ─────────────────────────────────────────────
 
 # 천장에 바짝 붙은 긴 등. 같은 길이의 등기구를 이어 달아 한 줄로 보인다. x0~x1 을 채우고, off 에 적은 차례의 것은 꺼져 있다. y 는 천장의 아랫면이다.
 func light_run(x0: float, x1: float, y: float, z: float, power: float, group: int, off: Array = []) -> void:

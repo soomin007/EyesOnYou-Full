@@ -443,13 +443,14 @@ func _topple(delta: float) -> void:
 
 # ─── 치는 일 ───
 
-func _in_way(at: Vector2, was: float) -> bool:
-	return at.y > roof() + 6.0 and at.x > minf(x, was) - HALF and at.x < maxf(x, was) + HALF
+# wide 는 몸의 반폭이다. 막 출발해 느리게 나아가는 열차가 앞에 선 사람의 몸에 반쯤 파묻힌 채로 밀고 가지 않게 한다.
+func _in_way(at: Vector2, was: float, wide: float = 0.0) -> bool:
+	return at.y > roof() + 6.0 and at.x > minf(x, was) - HALF - wide and at.x < maxf(x, was) + HALF + wide
 
 func _strike_foes(was: float) -> void:
 	for e in stage.foes():
 		var id: int = e.get_instance_id()
-		if _hit.has(id) or e.harmless or not _in_way(e.global_position, was):
+		if _hit.has(id) or e.harmless or not _in_way(e.global_position, was, 13.0):
 			continue
 		if absf(v) < 60.0:
 			continue
@@ -468,7 +469,7 @@ func _strike_foes(was: float) -> void:
 		clash(tall, 2.1)
 		stage.quake(7.0, 0.2)
 
-# 선로에 떨어져 있던 접속함과 뚜껑을 친다.
+# 선로에 떨어져 있던 배전함과 뚜껑을 친다.
 func _strike_boxes(was: float) -> void:
 	if absf(v) < 60.0:
 		return

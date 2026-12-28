@@ -58,6 +58,7 @@ const FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
 # 게임 속에 뜨는 제목과 이름과 점수도 이 글씨로 적는다. 첫 화면과 메뉴와 설정, 글쇠 안내, 길게 읽는 설명에는 쓰지 않는다(docs/design/ui_text.md).
 const SAY: int = 10
 const OLD: int = 11
+const PRIOR: int = 12      # 옛 VEIL 의 말. 세로로 길다
 const SAID: int = 24       # 점 하나가 화면의 두 점이 되어 또렷하다. 좁은 화면에서만 BODY 로 낮춘다
 const SIGN: int = 36       # 점 글씨로 적는 제목. 점 글씨의 크기는 12의 배수라야 점이 고르다
 const LOUD: int = 48       # 점 글씨로 화면에 한 줄
@@ -79,6 +80,8 @@ static func read_size(tight: bool) -> int:
 
 # 굵기. 0 보통, 1 조금 굵게(제목, 버튼), 2 굵게(큰 제목). 글꼴이 한 벌뿐이라 획을 살짝 불린다.
 static func font(weight: int = 0) -> Font:
+	if weight == PRIOR:
+		return Loc.prior()
 	if weight >= SAY:
 		return Loc.voice(weight == OLD)
 	if not _fonts.has(weight):
@@ -308,6 +311,17 @@ static func divider(col: Color = EDGE, thick: float = 1.0) -> ColorRect:
 		r.color = Color(0.010, 0.014, 0.020, 0.80)
 		r.draw.connect(func() -> void: r.draw_rect(Rect2(0.0, r.size.y, r.size.x, 1.0), Color(0.66, 0.80, 1.0, 0.10)))
 	return r
+
+# 옛 VEIL 의 이름표. 막 4에서 누구인지 밝히기 전까지는 "?" 다(StageRivalMarks). 지난 판에 끝까지 가 본 사람에게는 처음부터 밝힌다.
+# 자리를 빼앗은 옛 VEIL 은 VEIL 이라는 이름으로 말한다(FinalClose). 이름이 같으므로 보이지 않는 글자 하나로 가른다.
+const PRIOR_NAME: String = "VEIL-1"
+const PRIOR_TAKEN: String = "VEIL\u200b"
+
+static func prior_name() -> String:
+	return PRIOR_NAME if GameState.rival_lock_beat4_shown or GameState.rival_kills > 0 else "?"
+
+static func is_prior(who: String) -> bool:
+	return who == "?" or who == PRIOR_NAME or who == PRIOR_TAKEN
 
 # 말하는 이의 얼굴. veil, rival_eye(드러난 옛 VEIL), rival_hidden(아직 숨은 옛 VEIL), agent.
 static func face(who: String, s: float, mood: String = "calm") -> Control:

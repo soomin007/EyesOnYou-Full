@@ -44,7 +44,7 @@
 | 총알이 튕김 | Bullet deflected | `CAPTION_MAP` |
 | 열차가 다가옴 | Train approaching | `CAPTION_MAP` |
 | 열차가 지나감 | Train passing | `CAPTION_MAP` |
-| 수색등이 다가옴 | Searchlight approaching | `CAPTION_MAP` |
+| 서치라이트가 다가옴 | Searchlight approaching | `CAPTION_MAP` |
 | 천장에서 잔해가 떨어짐 | Debris falling | `CAPTION_MAP` |
 | 물이 차오름 | Water rising | `CAPTION_MAP` |
 | 시설이 무너짐 | Facility collapsing | `CAPTION_MAP` |
@@ -78,7 +78,7 @@
 | 방패병 | Shield Guard | `ENEMIES` |
 | 유탄병 | Grenadier | `ENEMIES` |
 | 방해 장치 | Jammer | `ENEMIES` |
-| 호출병 | Radio Guard | `ENEMIES` |
+| 통신병 | Radio Guard | `ENEMIES` |
 | 정예 | Elite | `ENEMIES` |
 
 ## `Bomb.gd`
@@ -107,7 +107,7 @@
 
 ## `CondensateDrip.gd`
 
-응축기 구역 시그니처 해저드 · 응축수 낙수(map_identity_rework §8, 2026-08-17).
+냉각 배관 구역 시그니처 해저드 · 응축수 낙수(map_identity_rework §8, 2026-08-17).
 
 | 한국어 | English | 자리 |
 |---|---|---|
@@ -129,7 +129,6 @@
 | SPACE : 다시 시도   ESC : 메인 메뉴 | SPACE : Try Again   ESC : Main Menu | `_done_hint` |
 | A : 다시 시도   B : 메인 메뉴 | A : Try Again   B : Main Menu | `_done_hint` |
 | 이 방부터 다시 시작 | Restart from this room | `_boss_resume_line` |
-| 갱도 입구부터 다시 시작 | Restart from the tunnel entrance | `_boss_resume_line` |
 | 터널 입구부터 다시 시작 | Restart from the tunnel entrance | `_boss_resume_line` |
 | 열차에 올라탄 자리부터 다시 시작 | Restart from where you boarded the train | `_boss_resume_line` |
 | 하역장부터 다시 시작 | Restart from the loading yard | `_boss_resume_line` |
@@ -142,7 +141,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 방류구의 물줄기 | Water from an outlet | `_check_hit` |
+| 배수관의 물줄기 | Water from a drain pipe | `_check_hit` |
 
 ## `ElectricArc.gd`
 
@@ -175,12 +174,12 @@
 | 적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다. | Dash right before an enemy's attack lands and time slows for a moment. You also get a heal shard. | `TIPS` |
 | 저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다. | When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses. | `TIPS` |
 | 드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요. | Drones don't rise when you jump. Step aside, double jump to their level, then shoot. | `TIPS` |
-| 방패병이 방패로 밀친 직후에는 앞이 빕니다. 피한 다음 바로 쏘세요. | A shield guard's front is open right after it shoves. Dodge the shove, then shoot. | `TIPS` |
+| 방패병이 방패로 밀친 직후에는 빈틈이 생깁니다. 피한 다음 바로 쏘세요. | A shield guard's front is open right after it shoves. Dodge the shove, then shoot. | `TIPS` |
 | 레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다. | When you level up, the card marked "VEIL's pick" is a skill that suits the stage you're in. | `TIPS` |
 | 쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요. | You move slower while you shoot. When you need to move fast, stop shooting for a moment. | `TIPS` |
 | 체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다. | Heal shards you pick up at full health are saved, up to four, and used automatically once you get hurt. | `TIPS` |
-| 활강은 점프를 누르고 있는 동안만 이어집니다. 손을 떼면 바로 떨어집니다. | You glide only while you hold jump. Let go and you drop. | `TIPS` |
-| 결말은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요. | There's more than one ending. Next time, try doing something else with the drive. | `TIPS` |
+| 활강은 점프를 누르고 있는 동안만 유지됩니다. 손을 떼면 바로 떨어집니다. | You glide only while you hold jump. Let go and you drop. | `TIPS` |
+| 엔딩은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요. | There's more than one ending. Next time, try doing something else with the drive. | `TIPS` |
 
 ## `GameState.gd`
 
@@ -291,7 +290,7 @@
 | 유도 사격 | Homing Shot | `LINES` |
 | 공중에서 쏘면 총알 한 발이 적을 쫓습니다. 그 총알은 피해를 1 더 줍니다. | Midair shots include a homing bullet. It deals 1 extra damage. | `LINES` |
 | 대시 강화 | Quick Dash | `LINES` |
-| 대시 대기 시간이 20% 줄어듭니다. | Your dash cooldown is 20% shorter. | `LINES` |
+| 대시 쿨타임이 20% 줄어듭니다. | Your dash cooldown is 20% shorter. | `LINES` |
 | 대시 거리+ | Long Dash | `LINES` |
 | 대시로 30% 더 멀리 갑니다. | Your dash goes 30% farther. | `LINES` |
 | 대시 무적 | Invincible Dash | `LINES` |
@@ -315,7 +314,7 @@
 | 방어막 무적 | Lasting Barrier | `LINES` |
 | 공격을 막은 뒤 0.6초 동안 다치지 않습니다. | You can't be hurt for 0.6 seconds after the barrier blocks a hit. | `LINES` |
 | 대시 | Dash | `BASELINE` |
-| 짧게 내달립니다. 출발하는 순간에는 다치지 않습니다. | A short burst of speed. You can't be hurt at the start of it. | `BASELINE` |
+| 앞으로 짧게 돌진합니다. 출발하는 순간에는 맞아도 다치지 않습니다. | A short burst of speed. You can't be hurt at the start of it. | `BASELINE` |
 | 더블 점프 | Double Jump | `BASELINE` |
 | 공중에서 한 번 더 뜁니다. | Jump once more in midair. | `BASELINE` |
 
@@ -421,7 +420,7 @@
 | 다 됐습니다. 출구로 나가면 바로 SILO-7입니다.<br>저도 준비됐습니다. ...아마도요. | That's everything. SILO-7 is right outside the exit.<br>I'm ready, too. ...I think. | `_advance_to` |
 | 저건 한 번에 안 닿습니다. 공중에서 한 번 더 뛰세요. | You can't reach that in one jump. Jump again in midair. | `_teach_double` |
 | 제일 높이 떴을 때 한 번 더 누르세요. | Press it again at the top of your jump. | `_miss` |
-| 맨 위에 있는 초록색 보석을 집어야 문이 열립니다. | The door opens once you grab the green gem at the top. | `_physics_process` |
+| 맨 위에 있는 초록색 보석을 얻어야 문이 열립니다. | The door opens once you grab the green gem at the top. | `_physics_process` |
 | 이 스킬은 훈련용이라 작전에는 못 가져갑니다. | This skill's only for training. You can't take it on the mission. | `_show_levelup` |
 | 표적 둘 더 쏘기 | Shoot two more targets | `_build_skill_sign` |
 | 꾹 눌러 던지기 | Hold to throw | `_build_skill_sign` |
@@ -442,14 +441,14 @@
 | 회색 칸 여섯 개가 모두 구분되도록 맞추세요. 기본값은 100%입니다. | Adjust it until you can tell all six gray boxes apart. The default is 100%. | `_init` |
 | 배경 그림 | Background Art | `_init` |
 | 배경이 산만하거나 눈이 피로하면 낮추세요. 요원과 적, 발판은 그대로 보입니다. 기본값은 100%입니다. | Lower this if the background is distracting or tiring on the eyes. The agent, enemies and platforms look the same. The default is 100%. | `_init` |
-| 또렷함 | Clarity | `_init` |
+| 선명도 | Clarity | `_init` |
 | 효과음 자막 | Sound Captions | `_init` |
 | 적의 총소리나 폭발처럼 중요한 소리를 화면 오른쪽 위에 글로 보여 줍니다. 소리를 끄고 할 때 켜세요. | Shows important sounds, like gunfire and explosions, as text in the top right corner. Turn this on if you play with the sound off. | `_init` |
 | 자막 표시 | Show Captions | `_init` |
 | 흔들림과 번쩍임 | Screen Shake and Flashing | `_init` |
 | 어지럽거나 눈이 부시면 끄세요. 꺼도 게임 규칙은 달라지지 않습니다. | Turn these off if they make you dizzy or hurt your eyes. It won't change how the game plays. | `_init` |
 | 화면 흔들림 | Screen Shake | `_init` |
-| 번쩍임과 화면 깨짐 | Flashing and Glitch Effects | `_init` |
+| 번쩍임과 글리치 | Flashing and Glitch Effects | `_init` |
 | 밝기 | Brightness | `_make_brightness_row` |
 
 ## `settings/SettingsAvTab.gd`
@@ -476,7 +475,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 누가 만들었고 어떤 음악과 글꼴을 썼는지 적어 두었습니다. 크레딧은 결말을 본 뒤에도 한 번 나옵니다. | See who made the game, plus its music and fonts. The credits also play once after an ending. | `_init` |
+| 누가 만들었고 어떤 음악과 글꼴을 썼는지 적어 두었습니다. 크레딧은 엔딩을 본 뒤에도 한 번 나옵니다. | See who made the game, plus its music and fonts. The credits also play once after an ending. | `_init` |
 | 크레딧 보기 | View Credits | `_init` |
 
 ## `settings/SettingsDataTab.gd`
@@ -485,11 +484,11 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 진행 기록 지우기 | Erase Save Data | `DATA_RESET_LABEL` |
+| 저장 데이터 삭제 | Erase Save Data | `DATA_RESET_LABEL` |
 | 정말 지울까요? 한 번 더 누르면 지워집니다. | Are you sure? Press again to erase. | `DATA_RESET_CONFIRM_LABEL` |
-| 완주 | Runs Completed | `_init` |
-| 결말 | Endings | `_init` |
-| 완주 횟수와 결말, 이어하기 기록을 모두 지웁니다. 조작법과 화면, 소리, 접근성 설정은 그대로 둡니다. | This erases your completed runs, your endings and your saved game. Controls, display, sound and accessibility settings stay as they are. | `_init` |
+| 클리어 | Runs Completed | `_init` |
+| 엔딩 | Endings | `_init` |
+| 클리어 횟수와 엔딩, 이어하기 기록을 모두 지웁니다. 조작법과 화면, 소리, 접근성 설정은 그대로 둡니다. | This erases your completed runs, your endings and your saved game. Controls, display, sound and accessibility settings stay as they are. | `_init` |
 | 지운 기록은 되살릴 수 없습니다. 지운 뒤에는 메인 메뉴로 돌아갑니다. | This can't be undone. You'll go back to the main menu. | `_init` |
 | %d회 | %d | `refresh_status` |
 | 기록 있음 | Saved | `refresh_status` |

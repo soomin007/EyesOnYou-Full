@@ -261,7 +261,7 @@ func _lamp() -> void:
 	k.rect_light(HEAD + Vector3(9.0, 0.0, 3.0), wide * 6.6, aim.cross(wide) * 4.5, aim, WARM, 1950.0, 12.0, 86.0, G.WORK)
 	s._ground_cable(Vector3(HEAD.x + 4.0, gy - 1.7, HEAD.z + 9.0), Vector3(388.0, gy - 1.7, -150.0), 1.1)
 	h.settle(was)
-	# 전선을 감은 틀. 작업등의 전선이 여기서 나와 벽의 접속함으로 간다
+	# 전선을 감은 틀. 작업등의 전선이 여기서 나와 벽의 배전함으로 간다
 	k.card(-150.0)
 	for z in [-160.0, -144.0]:
 		h.disc(Vector3(372.0, gy - 18.0, float(z)), 16.0, 1.3, Kit.M.PLAIN, {"tint": Hangar.NAVY * 1.5, "takes": false})

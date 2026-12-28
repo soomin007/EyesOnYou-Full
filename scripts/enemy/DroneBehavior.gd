@@ -50,7 +50,6 @@ var _hover_audio: AudioStreamPlayer2D = null
 func _init() -> void:
 	id = "drone"
 	base_hp = 1
-	hp_bonus_act5 = 1
 	elite_hp = 3
 	flies = true
 	trim_half_w = 26.0

@@ -362,7 +362,7 @@ func _enter_unfold() -> void:
 	wrap.add_child(env)
 	# 봉투 라벨 · 발췌 사본 픽션(세 문서가 한 봉투에 묶인 이유 = 감시팀이 추린 사본 묶음).
 	var env_lab := Label.new()
-	env_lab.text = "발췌 사본, 3매, 감시팀"
+	env_lab.text = "발췌 사본, 3장, 감시팀"
 	env_lab.add_theme_font_size_override("font_size", 15)
 	env_lab.add_theme_color_override("font_color", Color(0.35, 0.29, 0.18, 0.85))
 	env_lab.position = Vector2(22.0, env_h - 36.0)

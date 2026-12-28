@@ -715,7 +715,7 @@ func _finish(p: Player, s: FinalStage) -> void:
 	else:
 		var way: int = 1 if gap > 0.0 else -1
 		_walk(way if p.facing != way else 0)
-		if s.close._knot.open and p.facing == way:
+		if s.close._knot.open and p.facing == way and s.close.moved >= OS.get_environment("LAST_WAIT").to_float():      # 얼마나 듣고 나서 쏘는가(초)
 			_poke("attack")
 
 # ─── 규칙, 카드, 장면 ───
@@ -1018,18 +1018,21 @@ func _rule_dark() -> void:
 		b.due = 0.0
 	_expect("셋째 장에서 겨눈 총알은 보스에게 맞는다", hit == spots.size(), "(%d/%d)" % [hit, spots.size()])
 
-# 끝 장면. 쏘지 않고 있으면 하고 싶던 말을 다 하고, 어디서 쏘든 한 발에 가닥이 하나씩 끊기며, 다 끊기면 끝난다.
+# 끝 장면. 어디서 쏘든 한 발에 가닥이 하나씩 끊기고, 다 끊기면 끝난다. 쏘지 않거나 쏘다 멈추면 옛 VEIL 이 말을 이으며 옮겨 간다.
 func _rule_last() -> void:
 	await _boot(3, true)
 	var s: FinalStage = _s()
 	await _until(func() -> bool: return s.close != null and s.close._knot.open, 8.0)
 	_put(Vector2(250.0, FinalStage.FLOOR))
 	_p().facing = 1
-	_expect("쏘지 않으면 하고 싶던 말을 끝까지 한다", await _until(func() -> bool: return s.told().has("dare"), 40.0), "(%d마디)" % s.close.said)
+	_expect("쏘지 않으면 하고 싶던 말을 한다", await _until(func() -> bool: return s.told().has("end_2"), 9.0), "(%d마디)" % s.close.said)
+	var was: float = s.close.moved
 	await _wait(0.6)
 	_poke("attack")
-	await _wait(1.2)
-	_expect("멀리서 쏘아도 한 발에 한 가닥이 끊긴다", s.close.hits == 1 and not s.close.done and s.told().has("cry1"), "(%d)" % s.close.hits)
+	await _wait(1.0)
+	_expect("멀리서 쏘아도 한 발에 한 가닥이 끊긴다", s.close.hits == 1 and not s.close.done and s.told().has("end_cry1"), "(%d)" % s.close.hits)
+	_expect("맞으면 보랏빛이 밀려났다가 다시 오른다", s.close.moved < was + 1.6 and s.close.moved > was - 0.4, "(%.1f → %.1f)" % [was, s.close.moved])
+	_expect("쏘다 멈추어도 말을 잇는다", await _until(func() -> bool: return s.told().has("end_4") and s.speaking(), 14.0), "(%d마디)" % s.close.said)
 	_put(Vector2(520.0, FinalStage.FLOOR))
 	for i in 80:
 		_walk(1)
@@ -1047,7 +1050,7 @@ func _rule_last() -> void:
 		shots += 1
 		_poke("attack")
 		await _wait(0.5)
-	_expect("일곱 발을 맞으면 끊긴다", s.close.done and shots == FinalClose.STRANDS, "(%d발)" % shots)
+	_expect("일곱 발을 맞으면 끊긴다", s.close.done and not s.close.taken and s.close.hits == FinalClose.STRANDS - 1, "(%d발)" % (s.close.hits + 1))      # 마지막 한 발은 끊는 발이라 hits 에 들지 않는다
 	await _wait(1.5)
 	_put(Vector2(530.0, FinalStage.FLOOR))
 	_walk(1)
@@ -1058,6 +1061,14 @@ func _rule_last() -> void:
 	_expect("천이 내려앉은 다음에는 한 번 뛰어 넘어간다", _p().global_position.x > 640.0 + 62.0, "(x %d)" % int(_p().global_position.x))
 	_expect("천이 다 내려앉고 불이 돌아오면 끝난다", await _until(func() -> bool: return FinalRun.want == "end", 9.0))
 	await _leave()
+	# 끝까지 끊지 않으면 옛 VEIL 이 VEIL 의 자리를 차지하고, 방이 이 장면의 처음부터 다시 열린다.
+	await _boot(3, true)
+	s = _s()
+	await _until(func() -> bool: return s.close != null and s.close._knot.open, 8.0)
+	_put(Vector2(300.0, FinalStage.FLOOR))
+	_expect("끝까지 끊지 않으면 자리를 빼앗긴다", await _until(func() -> bool: return s.close.taken, FinalClose.MOVE + 3.0), "(%.1f초)" % s.close.moved)
+	_expect("하고 싶던 말을 끝까지 했다", s.close.said == FinalClose.WORDS.size(), "(%d/%d)" % [s.close.said, FinalClose.WORDS.size()])
+	_expect("인사를 하고 넘어간다", await _until(func() -> bool: return FinalRun.want == "taken", 14.0))
 
 func _card_up() -> bool:
 	return Trial.live != null and is_instance_valid(Trial.live) and is_instance_valid(Trial.live._card)

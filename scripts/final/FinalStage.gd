@@ -49,12 +49,22 @@ var _said: Dictionary = {}               # 이 방을 연 뒤로 하려고 꺼�
 func told() -> Dictionary:
 	return _said
 
-func _other_says(line: String, secs: float) -> void:
+# 화면 가장자리의 빛. VEIL 이 끊기면 꺼지고, 돌아오면 다시 켜진다.
+func rim(a: float, tone: Color = VeilSight.CALM) -> void:
+	var sight: VeilSight = host.veil_beats._veil_sight
+	if sight != null:
+		sight.rim = a
+		sight.tone = tone
+
+func speaker() -> FinalVoice:
 	if voice == null:
 		voice = FinalVoice.new()
 		host.add_child(voice)
+	return voice
+
+func _other_says(line: String, secs: float) -> void:
 	SfxPlayer.play("veil_subtitle_in", 0.0, 0.72)
-	voice.say(line, voice_at[0], int(voice_at[1]), float(voice_at[2]), secs)
+	speaker().say(line, voice_at[0], int(voice_at[1]), float(voice_at[2]), secs)
 
 func _clear_words() -> void:
 	super()
@@ -123,7 +133,7 @@ func open_room() -> bool:
 	var steps: Array = []
 	for i in 3:
 		steps.append(float(FinalRun.ENDS[i]) / float(FinalRun.TOUGH))
-	bar = BossBar.of("?", Color(0.82, 0.66, 1.0), Color(0.66, 0.36, 1.0), steps)
+	bar = BossBar.of("VEIL-1", Color(0.82, 0.66, 1.0), Color(0.66, 0.36, 1.0), steps)
 	host.hud.strip.add_child(bar)
 	host.hud.strip.move_child(bar, 0)
 	bar.start_at(float(boss.hp) / float(FinalRun.TOUGH))
@@ -405,7 +415,7 @@ func on_bitten(w: FinalWork) -> void:
 func _reach(at: Vector2) -> void:
 	if not await rest(0.12):
 		return
-	SfxPlayer.play("veil_take")         # 켜지는 순간이 이 소리에 들어 있다. 본편의 접속함과 같은 소리다
+	SfxPlayer.play("veil_take")         # 켜지는 순간이 이 소리에 들어 있다. 본편의 배전함과 같은 소리다
 	if not await rest(0.18):
 		return
 	FxLight.flash(at, FinalWork.CYAN, 2.6, 380.0, 0.5, 70.0, 5.0)
@@ -424,7 +434,7 @@ func _begin(again: bool) -> void:
 						return
 				if not await rest(0.5):
 					return
-				say("hello", "왔네요, 요원. 이번에는 오래 걸렸어요.", 3.4, false, "rival")
+				say("hello", "기다렸습니다, 요원.\n새 버전을 두고 저를 데려가십시오.", 4.2, false, "rival")
 				if not await rest(0.6):
 					return
 				marks.reveal()
@@ -491,7 +501,7 @@ func _crack() -> void:
 	SfxPlayer.play("eye_wake")
 	if not await rest(0.9):                  # 눈이 켜지는 것을 보고 난 다음에 말이 온다
 		return
-	say("two", "팔 하나는 이제 쉽죠? 두 개씩 갈게요.", 3.0, false, "rival")
+	say("two", "팔 하나로는 부족했습니다. 두 개로 늘리겠습니다.", 3.0, false, "rival")
 	if not await rest(1.6) or falling:
 		return
 	for h in boss.hands:
@@ -563,7 +573,7 @@ func _open_dark(again: bool) -> void:
 	if bare == null:
 		_go_dark(again)
 	if not again:
-		say("screen", "요원은 늘 그 화면에서 마음을 놓더라고요.", 2.8, true, "rival")
+		say("screen", "요원들은 늘 그 화면에서 방심했습니다.", 2.8, true, "rival")
 		if not await rest(2.9):
 			return
 	if falling:
@@ -621,9 +631,19 @@ func over() -> void:
 		GameState.rival_kills += 1            # 판을 넘어 남는다. 다음 판부터는 옛 VEIL 의 얼굴을 가리지 않는다(StoryDialogue)
 		GameState.save_settings()
 	agent().clear_protect = true
-	GameState.add_xp(int(host._map_data.get("arena_clear_xp", 0)), false)      # 오른 레벨의 카드는 띄우지 않는다. 남은 것은 탈출뿐이다
 	host.hud._refresh_hud()
 	way_out.unlock()
+
+# 마지막 케이블을 끝까지 끊지 않아서 옛 VEIL 이 VEIL 의 자리를 차지했다(FinalClose). 숨은 엔딩을 보고 나면 그 장면의 처음으로 돌아온다.
+# 같은 말을 다시 들을 수 있게, 이 장면에서 한 말의 기록은 지운다.
+func replaced() -> void:
+	FinalRun.want = "taken"
+	GameState.said_this_run = GameState.said_this_run.filter(func(k: Variant) -> bool: return not str(k).begins_with("final_end_"))
+	if FinalRun.done.is_valid():             # 시험 주소와 재는 도구는 엔딩 화면을 거치지 않고 다시 연다
+		SceneRouter.go(host.get_tree(), SceneRouter.STAGE)
+		return
+	GameState.swapped = true
+	SceneRouter.go(host.get_tree(), SceneRouter.ENDING)
 
 # 요원이 터널에 들어섰다. 다음에 이 방에 오면 처음부터 싸운다.
 func finish() -> bool:

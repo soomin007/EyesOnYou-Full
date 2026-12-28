@@ -158,9 +158,88 @@ func glass(at: Vector3) -> void:
 	org = at
 	_glow(Kit.S.BALL, Vector3(0.0, 0.0, 0.0), Vector3(4.4, 4.4, 2.4), 1.5)
 
+# ── 끝 장면에서 끊어지는 케이블 ──────────────────────────────
+# 요원이 쏠 때마다 가닥이 하나씩 끊어진다(scripts/final/FinalClose.gd). x 를 따라 놓이고 원점은 찢어진 자리의 가운데다.
+# 고무 겉이 양쪽으로 찢어져 말려 있고 그 사이로 속의 가닥이 드러난다. 가운데의 유리심은 마지막까지 남아 빛을 나른다.
+
+const SHEATH := Color(0.050, 0.052, 0.060)          # 케이블의 검은 고무. Link.gd 와 같다
+const CORD: float = 3.4
+const SPLIT: float = 15.0                           # 찢어진 자리의 반 길이
+const CORES: int = 6                                # 유리심을 두른 가닥의 수
+const JACKET: Array[Color] = [Color(0.42, 0.40, 0.36), Color(0.20, 0.21, 0.23), Color(0.46, 0.21, 0.09), Color(0.34, 0.35, 0.37), Color(0.16, 0.24, 0.21), Color(0.46, 0.21, 0.09)]      # 가닥을 싼 겉. 둘은 맨 구리다
+
+# 구리가 드러난 끝. at 에서 way 쪽으로 가느다란 가닥이 벌어진다
+func _brush(at: Vector3, way: Vector3, long_: float, n: int, d: RandomNumberGenerator) -> void:
+	for i in n:
+		var off := Vector3(d.randf_range(-0.2, 0.2), d.randf_range(-1.0, 1.0), d.randf_range(-1.0, 1.0))
+		var mid: Vector3 = at + way * long_ * 0.5 + off * long_ * 0.12
+		_rod(at + off * 0.6, mid, 0.42, COPPER * d.randf_range(2.0, 3.4))
+		_rod(mid, mid + way * long_ * d.randf_range(0.3, 0.6) + off * long_ * 0.34, 0.36, COPPER * d.randf_range(2.0, 3.4))
+
+# left 는 유리심 말고 아직 이어져 있는 가닥의 수다
+func burst(left: int, at: Vector3) -> void:
+	org = at
+	var d := RandomNumberGenerator.new()
+	d.seed = 41
+	for s: float in [-1.0, 1.0]:
+		_roll(Vector3((SPLIT + 9.0) * s, 0.0, 0.0), CORD, 9.4, Kit.M.RUBBER, {"tint": SHEATH * 1.15})
+		_roll(Vector3((SPLIT + 5.5) * s, 0.0, 0.0), CORD + 0.9, 1.5, Kit.M.STEEL, {"tint": BRIGHT * 0.7})
+		for i in 7:                             # 찢어져 뒤로 말린 고무
+			var a: float = TAU * (float(i) + d.randf_range(-0.22, 0.22)) / 7.0
+			var out := Vector3(0.0, cos(a), sin(a))
+			var long_: float = d.randf_range(5.0, 10.0)
+			var p: Vector3 = Vector3((SPLIT + 1.0) * s, 0.0, 0.0) + out * CORD * 0.92
+			var m: Vector3 = p + Vector3(-long_ * 0.55 * s, 0.0, 0.0) + out * d.randf_range(1.4, 2.4)
+			var q: Vector3 = m + Vector3(-long_ * 0.16 * s, 0.0, 0.0) + out * d.randf_range(2.6, 4.6)
+			k.bar(RBOX, _to(p), _to(m), 1.7, 0.55, Kit.M.RUBBER, {"tint": SHEATH * 1.5, "r": 0.4}, rad_to_deg(a))
+			k.bar(RBOX, _to(m), _to(q), 1.2, 0.45, Kit.M.RUBBER, {"tint": SHEATH * 1.7, "r": 0.3}, rad_to_deg(a))
+	_glow(Kit.S.CYL, Vector3.ZERO, Vector3(1.35, SPLIT + 4.0, 1.35), 1.35, {}, Vector3(0.0, 0.0, 90.0))
+	for i in 3:
+		k.ball_light(_to(Vector3(-10.0 + 10.0 * float(i), 0.0, 0.5)), 0.6, Color.WHITE, 26.0)
+	for i in CORES:
+		var a: float = TAU * (float(i) + 0.5) / float(CORES) + 0.35
+		var out := Vector3(0.0, cos(a), sin(a))
+		var bulge: float = d.randf_range(3.6, 6.4)
+		var slip: float = d.randf_range(-3.0, 3.0)
+		var line: Array = []
+		for j in 11:
+			var u: float = float(j) / 10.0 * 2.0 - 1.0
+			line.append(Vector3(u * (SPLIT + 4.0), 0.0, 0.0) + out * (1.9 + bulge * pow(cos(u * PI * 0.5), 1.4)) + Vector3(slip * cos(u * PI * 0.5), 0.0, 0.0))
+		var skin: Color = JACKET[i]
+		var bare: bool = i == 2 or i == 5
+		if i < left:
+			_wire(line, 1.15, skin * (1.6 if bare else 1.0))
+			continue
+		for s: float in [-1.0, 1.0]:            # 끊어진 가닥은 양쪽에 토막만 남아 바깥으로 휘어 있다
+			var stub: Array = []
+			var n: int = d.randi_range(3, 4)
+			for j in n:
+				var u: float = float(j) / 10.0
+				stub.append(Vector3(s * (SPLIT + 4.0) * (1.0 - u * 2.0), 0.0, 0.0) + out * (1.9 + bulge * 2.6 * u * (1.0 + u * 2.4)))
+			_wire(stub, 1.15, skin * (1.6 if bare else 1.0))
+			var end: Vector3 = stub[n - 1]
+			_brush(end, (end - (stub[n - 2] as Vector3)).normalized(), d.randf_range(5.0, 7.5), 5, d)
+
+# 끊어져 늘어진 가닥 하나의 겉. 되풀이해 이어 쓴다
+func strand(y: float) -> void:
+	k.bar(Kit.S.CYL, Vector3(-24.0, y, 0.0), Vector3(48.0, y, 0.0), 1.35, 1.35, Kit.M.RUBBER, {"tint": JACKET[3]})
+
+# 그 끝. 원점은 겉이 끝나는 자리이고 +x 쪽으로 구리가 풀려 있다
+func strand_tip(at: Vector3) -> void:
+	org = at
+	var d := RandomNumberGenerator.new()
+	d.seed = 11
+	_rod(Vector3(-20.0, 0.0, 0.0), Vector3(0.4, 0.0, 0.0), 1.35, JACKET[3], Kit.M.RUBBER)
+	_rod(Vector3(0.0, 0.0, 0.0), Vector3(3.0, 0.0, 0.0), 0.95, COPPER * 2.4)
+	_brush(Vector3(2.4, 0.0, 0.0), Vector3(1.0, 0.0, 0.0), 8.0, 9, d)
+
 static func rows() -> Array:
 	var out: Array = []
 	var lit: Dictionary = {"own": true, "peak": 1.9, "dots": 1.35}
+	for n in CORES + 1:
+		out.append(part("ring", "burst_%d" % n, "burst", [n, HERE], Rect2(-30.0, -14.0, 60.0, 28.0), {"own": true, "peak": 1.9, "dots": 4.0}))
+	out.append(part("ring", "strand", "strand", [HERE.y], Rect2(0.0, -3.0, 24.0, 6.0), {"dots": 4.0}))
+	out.append(part("ring", "strand_tip", "strand_tip", [HERE], Rect2(-8.0, -8.0, 24.0, 16.0), {"dots": 4.0}))
 	out.append(part("ring", "ring", "whole", [HERE], Rect2(-178.0, -236.0, 356.0, 414.0), lit))
 	for i in BITS.size():
 		var box := Rect2()

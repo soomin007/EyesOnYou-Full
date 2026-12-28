@@ -1,9 +1,9 @@
 class_name Cooling
 extends RefCounted
 
-# 막2의 물과 공기(냉각 시설 세 방, 응축기 구역 세 방). 녹회색 강재와 창백한 형광 백색.
+# 막2의 물과 공기(냉각 시설 세 방, 냉각 배관 구역 세 방). 녹회색 강재와 창백한 형광 백색.
 # 냉각 시설은 바람이 지나는 길을 따라간다: 흡기 루버, 열교환 홀, 배기 스택.
-# 응축기 구역은 물이 모이는 길을 따라간다: 매니폴드, 코일 홀, 집수조.
+# 냉각 배관 구역은 물이 모이는 길을 따라간다: 매니폴드, 코일 홀, 집수조.
 
 const FLUO: Color = Color(0.863, 0.922, 0.867)
 const AIR: Color = Color(0.074, 0.096, 0.090)
@@ -551,7 +551,7 @@ static func _damper(p: MeshPainter, x: float, y: float, w: float, h: float) -> v
 		p.rect(x, yy + h / n - 3.0, w, 3.0, Color(0.014, 0.018, 0.017))
 	p.grain = 0.0
 
-# ── 응축기 구역 1, 인입 매니폴드 ──────────────────────────
+# ── 냉각 배관 구역 1, 인입 매니폴드 ──────────────────────────
 # 굵은 관 하나가 오른쪽으로 가며 셋, 여섯, 여러 줄로 갈라진다. 관 사이의 벽등이 빛을 흘린다.
 static func condenser_inlet(c: RoomCtx) -> void:
 	var rng: RandomNumberGenerator = c.rng
@@ -656,7 +656,7 @@ static func _condenser_front(c: RoomCtx, gloss: float, under: int, hang_from: fl
 		sk.deck(t, pos.x, pos.y, w, false)
 	t.commit(c.host, 0, "ArtGround")
 
-# ── 응축기 구역 2, 코일 홀 ────────────────────────────────
+# ── 냉각 배관 구역 2, 코일 홀 ────────────────────────────────
 # 굽이치는 코일이 층층이 쌓여 있고 그 사이로 뒤의 빛이 샌다. 가운데로 갈수록 김이 서리고 바닥이 젖는다.
 static func condenser_hall(c: RoomCtx) -> void:
 	var rng: RandomNumberGenerator = c.rng
@@ -736,7 +736,7 @@ static func _coil_bank(p: MeshPainter, x0: float, x1: float, y0: float, rows: in
 		p.glint(Vector2(x0 + rng.randf_range(60.0, w - 60.0), y0 + 22.0 + rng.randi_range(0, rows - 1) * pitch + 9.0), rng.randf_range(5.0, 9.0), _a(FLUO, 0.42))
 	p.end_light()
 
-# ── 응축기 구역 3, 집수조 ─────────────────────────────────
+# ── 냉각 배관 구역 3, 집수조 ─────────────────────────────────
 # 유리벽 너머가 온통 물이다. 위에서 든 빛이 물결을 지나 천장과 벽에 어른거린다. 넘친 물은 오른쪽 턱으로 떨어진다.
 static func condenser_basin(c: RoomCtx) -> void:
 	var rng: RandomNumberGenerator = c.rng

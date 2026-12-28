@@ -118,21 +118,23 @@ ROOMS: dict[str, dict] = {
             # 멈추지 않고 달린다. 들키지만 불이 켜질 즈음에는 이미 멀리 가 있다
             "run": """with dash,double_jump; chase 0 8; go 755; hop 940; go 1165; leap 1290; leap 1420; until floor 1; go 1530; hold move_right; hold jump; wait 0.7; free jump; dash; until floor 2;
                 go 2150; leap 2240; leap 2400; go 2540; hop 2860; go 2880; wait 1""",
-            # 스킬 없이, 한 번 들켰다가 다시 숨는다. 등불에 드러나 불이 켜지면 접속함을 쏘아 불을 끄고, 승합차 지붕을 디뎌 발판 위로 올라간다. 살피러 온 증원이 돌아간 다음에는 끝까지 다시 들키지 않는다
-            "caught": """wait 0.5; chase 0 8; go 720; until toward 1 6; until away 1 6; chase 1 6; go 1420; until alarm 5; hold attack; until taken 5; free attack; expect not alarm 0;
+            # 스킬 없이, 한 번 들켰다가 다시 숨는다. 등불에 드러나 불이 켜지면 배전함을 쏘아 불을 끄고, 승합차 지붕을 디뎌 발판 위로 올라간다. 살피러 온 증원이 돌아간 다음에는 끝까지 다시 들키지 않는다
+            "caught": """wait 0.5; chase 0 8; go 720; until toward 1 6; until away 1 6; chase 1 6; go 1420; until alarm 5; hold attack; until taken 5; until dead 3 3; free attack; expect not alarm 0;
                 go 1345; leap 1262; until floor 2; leap 1420; until floor 2; go 1470; until calm 12; expect calm 0; until toward 4 5; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
                 hold attack; until dead 8 4; free attack; expect not raised 2 0; go 2880; wait 0.5""",
         },
         "rules": {
-            "불이 켜졌을 때 접속함을 쏘면 불이 곧 꺼지고, 몰려오던 경비가 요원을 놓친다": """wait 0.3; hp 30; slay 2; slay 3; put 1420 600; face r; until raised 1 5; until crew 2 4; expect alarm 0; until plug 2; expect tells cut_lamps 0; hold attack; until taken 4; free attack;
-                expect taken 0; expect not alarm 0; expect not lamp 0; wait 0.1; expect tells cut_dark 0; put 520 600; until calm 20; expect calm 0""",
-            "들키기 전에 접속함을 쏘면, 무전이 끝나도 불이 켜지지 않고 증원도 오지 않는다": """wait 0.3; hp 30; slay 2; slay 3; slay 4; put 1556 338; face r; until plug 2; expect plug 0; hold attack; until taken 4; free attack; expect taken 0; expect not raised 1 0;
+            "불이 켜졌을 때 배전함을 쏘면 불이 곧 꺼지고, 몰려오던 경비가 요원을 놓친다": """wait 0.3; hp 30; slay 2; slay 3; put 1420 600; face r; until raised 1 5; until crew 2 4; expect alarm 0; until plug 2; expect tells cut_lamps 0; hold attack; until taken 4; free attack;
+                expect taken 0; expect not alarm 0; expect not lamp 0; wait 0.1; expect tells box_broke 0; put 520 600; until calm 20; expect calm 0""",
+            "불이 켜졌을 때 배전함에 손을 대면 VEIL 이 불을 끄겠다고 말하고 곧 끈다": """wait 0.3; hp 30; slay 2; slay 3; put 1420 600; face r; until raised 1 5; until crew 2 4; expect alarm 0; put 1750 545; until taken 2; expect taken 0;
+                expect not alarm 0; expect not lamp 0; wait 0.1; expect tells cut_dark 0; put 520 600; until calm 20; expect calm 0""",
+            "들키기 전에 배전함을 쏘면, 무전이 끝나도 불이 켜지지 않고 증원도 오지 않는다": """wait 0.3; hp 30; slay 2; slay 3; slay 4; put 1556 338; face r; until plug 2; expect plug 0; hold attack; until taken 4; free attack; expect taken 0; expect not raised 1 0;
                 put 2150 600; face r; until spurned 8; expect spurned 0; expect not alarm 0; wait 4; expect not raised 1 0; expect not crew 1 0; expect not alarm 0""",
             "불이 꺼지는 순간 가까이 있던 경비는 눈을 가리고, 앞에서 쏘아도 한 발에 쓰러진다": """wait 0.3; hp 30; slay 2; slay 4; put 1420 600; face r; until alarm 5; put 1420 600; seat 3 1300 600; until plug 2; hold attack; until taken 4; free attack; expect not alarm 0;
                 expect reels 3 0; wait 0.5; expect reels 3 0; seat 3 1600 600; face r; until man 1; tap attack; wait 0.35; expect dead 3 0""",
-            "접속함을 쏘지 않으면 10초 뒤에 불이 꺼지고, 다시 들키면 또 켜진다": """wait 0.3; hp 60; slay 4; put 1420 600; face r; until alarm 5; put 520 600; wait 5; expect alarm 0; until not alarm 8; expect not alarm 0; expect not taken 0;
+            "배전함을 쏘지 않으면 10초 뒤에 불이 꺼지고, 다시 들키면 또 켜진다": """wait 0.3; hp 60; slay 4; put 1420 600; face r; until alarm 5; put 520 600; wait 5; expect alarm 0; until not alarm 8; expect not alarm 0; expect not taken 0;
                 put 2150 600; face r; until raised 2 9; expect alarm 0""",
-            "이어받은 조명은 쓰러졌다가 다시 서도 VEIL 의 것이다": "wait 0.3; hp 3; slay 2; slay 3; slay 4; put 1556 338; face r; until plug 2; hold attack; until taken 4; free attack; fall; wait 3; expect level -1 600 0; expect taken 0; expect not lamp 0; expect not plug 0",
+            "이어받은 조명은 쓰러졌다가 다시 서도 VEIL 의 것이다": "wait 0.3; hp 3; slay 2; slay 3; slay 4; put 1750 545; until taken 2; fall; wait 3; expect level -1 600 0; expect taken 0; expect not lamp 0; expect not plug 0",
         },
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
@@ -155,7 +157,8 @@ ROOMS: dict[str, dict] = {
             "자폭병은 요원이 아니라 소리가 난 자리로 온다. 쏘고 비켜서면 다치지 않는다": "wait 0.3; slay 0; put 376 600; face l; wait 0.2; tap attack; go 140; until dead 2 5; expect not raised 1 0; expect hearts 3 0",
             "방패에 튕긴 소리가 뒤의 자폭병을 부른다": "wait 0.3; put 2080 600; face r; until man 2; tap attack; until dead 7 4; expect dead 6 0; expect shots 1 0",
             "터지는 소리가 다음 자폭병을 부른다": "wait 3; put 3346 600; face r; until lamp 2; tap attack; go 3200; until dead 13 3; expect dead 10 0; expect dead 11 0; expect dead 12 0; expect not dead 14 0; until dead 14 5; expect dead 14 0; expect hearts 3 0",
-            "접속함을 끊으면 셋의 머리 위에서 등이 번쩍이고 꺼져 둘이 눈을 가린다. 총소리만 냈을 뿐 불은 켜지지 않았다": "wait 3; put 3150 600; face r; until plug 2; tap attack; wait 0.45; tap attack; wait 0.45; tap attack; until taken 5; wait 0.1; expect reels 11 0; expect reels 12 0; expect not alarm 0",
+            "배전함에 손을 대면 셋의 머리 위에서 등이 번쩍이고 꺼져 둘이 눈을 가린다. 불은 켜지지 않았다": "wait 3; put 3300 600; go 3390; until taken 5; wait 0.1; expect reels 11 0; expect reels 12 0; expect not alarm 0",
+            "배전함을 쏘면 등이 꺼지기만 한다. 총소리만 냈을 뿐 불은 켜지지 않았다": "wait 3; put 3150 600; face r; until plug 2; tap attack; wait 0.45; tap attack; wait 0.45; tap attack; until taken 5; wait 0.1; expect not reels 11 0; expect not lamp 0; expect not alarm 0",
             "앞을 못 보는 자폭병은 코앞에 선 요원도 모른다": "wait 1; seat 1 690 600; put 975 600; face l; wait 1; expect mood 2 UNAWARE 0; until close 2 74 4; tap attack; wait 0.4; expect dead 2 0; expect mood 1 UNAWARE 0; expect hearts 3 0",
         },
         "falls": (0.0, 1.5),
@@ -195,8 +198,8 @@ ROOMS: dict[str, dict] = {
     "substation:2": {
         "begin": "cut 0 5; until night 3",
         "ways": {
-            # 스킬 없이 땅으로 간다. 살피러 온 하나는 발판에서 내려서며, 둘은 지나간 뒤에 쫓아가서 쓰러뜨린다. 문 앞의 셋은 크게 한 발 쏘아 불러내고, 못 찾고 돌아설 때 뒤를 친다
-            "quiet": """cut 0 5; until night 3; until before 1 1215 5; go 1262; until floor 2; face l; chase 1 3; go 790; face r; until mood 3 LOST 12; chase 2 6; chase 3 6; go 1880; face r; tap attack;
+            # 스킬 없이 땅으로 간다. 배전함은 들어오면서 쏘아 부숴 두었다. 살피러 온 하나는 발판에서 내려서며, 둘은 지나간 뒤에 쫓아가서 쓰러뜨린다. 문 앞의 셋은 크게 한 발 쏘아 불러내고, 못 찾고 돌아설 때 뒤를 친다
+            "quiet": """cut 0 5; until night 3; smash 0; until before 1 1215 5; go 1262; until floor 2; face l; chase 1 3; go 790; face r; until mood 3 LOST 12; chase 2 6; chase 3 6; go 1880; face r; tap attack;
                 go 1440; face r; until mood 8 LOST 12; chase 6 8; chase 7 8; chase 8 8; expect not raised 1 0; expect hearts 3 0; go 2680; wait 1""",
             # 멈추지 않고 달린다. 발판에서 발판으로 건너뛰어 살피러 오는 셋과 문 앞의 셋 위로 지나간다. 저격수만 지나가는 길에 쓰러뜨린다
             "over": """with dash,double_jump; cut 0 5; until night 3; go 1235; hold move_right; hold jump; wait 0.4; free jump; wait 0.03; hold jump; wait 0.3; dash; until floor 2; free jump; wait 0.03; tap attack;

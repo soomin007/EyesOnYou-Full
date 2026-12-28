@@ -47,6 +47,7 @@ func _place_enemies() -> void:
 	if not waves.is_empty():
 		_init_waves(waves)
 		_spawn_wave(0)
+		host.rush.arm()
 		return
 	# 일반 모드 · 모든 적 즉시 spawn.
 	var enemies: Dictionary = host._map_data.get("enemies", {})
@@ -57,6 +58,7 @@ func _place_enemies() -> void:
 	_spawn_deceits()
 	_spawn_feigns()
 	_arm_ambushes()
+	host.rush.arm()
 
 # §4 거짓 렌더 · 위장한 적(참 종류로 스폰 + disguise_as). deceits: [{"pos","true","as"}]. 맵당 소수(드묾).
 func _spawn_deceits() -> void:
@@ -91,7 +93,11 @@ func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
 			continue
 		var kind_int: int = int(KIND_IDS.get(kind_name, 0))
 		for entry in enemies[kind_name]:
-			_spawn_enemy(kind_int, MapData.enemy_pos(entry), wave_idx, -1, false, false, MapData.enemy_traits(entry))
+			var e: Node = _spawn_enemy(kind_int, MapData.enemy_pos(entry), wave_idx, -1, false, false, MapData.enemy_traits(entry))
+			if bool(host._map_data.get("truce", false)):
+				(e as Enemy).keep_truce()
+			if kind_int == 5 and wave_idx >= 1:
+				((e as Enemy).behavior as JammerBehavior).fall_in()
 
 # ─── 매복 ───
 # 요원이 정해 둔 선을 지나면 등 뒤나 위아래에서 적이 나온다. 맵 자료의 "ambushes" 를 읽는다.
@@ -154,16 +160,30 @@ func free_landing(at: Vector2, speed: float = Enemy.MAX_FALL_SPEED) -> Vector2:
 		return at                     # 문이나 발판에서 걸어 나온다
 	for dx: float in [0.0, 44.0, -44.0, 88.0, -88.0]:
 		var here := Vector2(at.x + dx, at.y)
-		if absf(_land_under(here) - land) > 4.0:
-			continue
-		var free: bool = true
-		for n in host.get_tree().get_nodes_in_group("enemy"):
-			var o := n as Enemy
-			if o != null and not o.dead and not o.behavior.flies and absf(o.global_position.x + o.get_real_velocity().x * secs - here.x) < LANDING:
-				free = false
-		if free:
+		if absf(_land_under(here) - land) <= 4.0 and _is_free(here.x, secs):
 			return here
 	return at
+
+# 그 밑에 먼저 온 적이나 떨어질 물건이 없는가. secs 는 바닥에 닿기까지 걸리는 시간이다.
+func _is_free(x: float, secs: float) -> bool:
+	if host.get_tree().get_nodes_in_group("falling_debris").any(func(d: Node) -> bool: return d.call("falls_at", x)):
+		return false
+	for n in host.get_tree().get_nodes_in_group("enemy"):
+		var o := n as Enemy
+		if o != null and not o.dead and not o.behavior.flies and absf(o.global_position.x + o.get_real_velocity().x * secs - x) < LANDING:
+			return false
+	return true
+
+# 이 줄로 내려오면 누구와도 겹치지 않는가. 가까운 다른 자리까지 다 찼을 때만 아니라고 답한다.
+func has_landing(at: Vector2, speed: float) -> bool:
+	var land: float = _land_under(at)
+	var secs: float = (land - at.y) / speed
+	if not is_finite(land) or secs < 0.2:
+		return true
+	for dx: float in [0.0, 44.0, -44.0, 88.0, -88.0]:
+		if absf(_land_under(Vector2(at.x + dx, at.y)) - land) <= 4.0 and _is_free(at.x + dx, secs):
+			return true
+	return false
 
 func _land_under(at: Vector2) -> float:
 	var q := PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 1200.0), 1)
@@ -204,6 +224,7 @@ func _init_waves(waves: Array) -> void:
 class _WaveSpawnTelegraph extends Node2D:
 	var lifetime: float = 0.85
 	var t: float = 0.0
+	var above: bool = false          # 위에서 떨어지는 것. 떨어질 자리의 그늘이 점점 짙어진다
 	func _ready() -> void:
 		z_index = 5
 	func _process(delta: float) -> void:
@@ -216,6 +237,11 @@ class _WaveSpawnTelegraph extends Node2D:
 		var k: float = clampf(t / maxf(lifetime, 0.01), 0.0, 1.0)
 		var blink: float = 0.55 + 0.45 * sin(t * 26.0)
 		var col := Color(1.0, 0.32, 0.30, (0.35 + 0.45 * k) * blink)
+		if above:
+			draw_set_transform(Vector2(0.0, 28.0), 0.0, Vector2(1.0, 0.16))
+			for i in 4:
+				draw_circle(Vector2.ZERO, lerpf(16.0, 34.0, k) + 5.0 * float(i), Color(0.0, 0.0, 0.0, 0.10 + 0.13 * k))
+			draw_set_transform(Vector2.ZERO)
 		# 바닥 경고 셰브론(∨ 두 겹) · "여기로 온다"
 		for i in 2:
 			var off: float = -8.0 - float(i) * 10.0
@@ -226,9 +252,10 @@ class _WaveSpawnTelegraph extends Node2D:
 		var beam := Color(1.0, 0.55, 0.40, 0.10 + 0.22 * k)
 		draw_rect(Rect2(Vector2(-10.0, -86.0), Vector2(20.0, 86.0)), beam, true)
 
-func _new_wave_telegraph(lifetime: float, pos: Vector2) -> Node2D:
+func _new_wave_telegraph(lifetime: float, pos: Vector2, above: bool = false) -> Node2D:
 	var tel := _WaveSpawnTelegraph.new()
 	tel.lifetime = lifetime
+	tel.above = above
 	tel.position = pos
 	host.add_child(tel)
 	return tel
@@ -259,7 +286,7 @@ func _telegraph_wave_spawn(idx: int) -> void:
 	for kind_name in enemies.keys():
 		var positions: Array = enemies[kind_name]
 		for entry in positions:
-			_new_wave_telegraph(WAVE_SPAWN_TELEGRAPH, MapData.enemy_pos(entry))
+			_new_wave_telegraph(WAVE_SPAWN_TELEGRAPH, MapData.enemy_pos(entry), str(kind_name) == "jammer")
 	# pause 존중 타이머(process_always=false). Stage가 해제되면 메서드 Callable은 자동 무효 ·
 	# 람다를 쓰면 freed self 참조 크래시 위험이 있어 반드시 메서드 bind로 연결.
 	host.get_tree().create_timer(WAVE_SPAWN_TELEGRAPH, false).timeout.connect(_do_spawn_wave.bind(idx))
@@ -413,9 +440,11 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.collision_layer = 4
 	e.collision_mask = 1
 	e.set("enemy_type", kind)
-	for key: String in ["face", "post", "deaf", "hunt"]:
+	for key: String in ["face", "post", "deaf", "hunt", "swarm"]:
 		if traits.has(key):
 			e.set(key, traits[key])
+	if traits.has("reach"):                         # 재머가 신호를 막는 범위
+		e.set_meta("jam_reach", float(traits["reach"]))
 	if traits.has("range"):
 		e.set("patrol_range", float(traits["range"]))
 	# 무보상 스폰(경보 진압·호출 증원)은 분모 제외(2026-08-23) · 전원 처치 보너스의 분모이자
@@ -458,7 +487,8 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	# 어두운 방(NightRules)에는 황금도 엘리트도 없다. 경비마다 한 발과 세 발의 규칙이 같아야 한다. 난수는 똑같이 꺼내고 결과만 버린다.
 	# 꺼내는 수가 달라지면 그 뒤의 모든 우연이 달라져서, 고치기 전과 견줄 수 없다.
 	var shiny: bool = (not GameState.playground_active) and kind != 5 \
-		and disguise_kind < 0 and not feign and randf() < SHINY_CHANCE and not GameState.shiny_met and not host.night.plain()
+		and disguise_kind < 0 and not feign and randf() < SHINY_CHANCE and not GameState.shiny_met and not host.night.plain() \
+		and not GameState.leaving()
 	e.set("shiny", shiny)
 	e.set("disguise_as", disguise_kind)   # §4 거짓 렌더 · >=0이면 위장 렌더(_ready에서 소비)
 	e.set("feign_ambush", feign)          # §4 시선 거짓 · true면 딴 데 보는 척 기습(patrol, _ready에서 소비)
@@ -474,7 +504,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	# 위장/시선 거짓(이중 기만 금지 §4.1, 계급장이 위장을 깨는 모순) · 스토리.
 	# 연습장은 기본 제외(테스트 노이즈), 단 "엘리트 강제" 토글이면 전원 승격(전 타입 체험용).
 	var elite: bool = false
-	if kind != 5 and kind != 6 and disguise_kind < 0 and not feign \
+	if kind != 5 and kind != 6 and disguise_kind < 0 and not feign and not traits.has("swarm") \
 			and not (kind == 1 and bool(host._map_data.get("nest_snipers", false))) \
 			and not GameState.story_mode:
 		if float(host._map_data.get("elite_chance", -1.0)) >= 1.0:
@@ -535,8 +565,8 @@ func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = fa
 	if not no_reward:
 		GameState.register_kill(elite, shiny)
 		host.hud._refresh_hud()   # 킬 점수 실시간 반영(우상단 SCORE)
-		# skip_orb = 경험치를 남기지 않는 적(gem: false). 점수는 그대로 준다.
-		if not skip_orb:
+		# skip_orb = 경험치를 남기지 않는 적(gem: false). 점수는 그대로 준다. 나가는 길에서는 아무도 남기지 않는다(GameState.leaving).
+		if not skip_orb and not GameState.leaving():
 			host.rewards._spawn_orb(at_position + Vector2(0, -20.0), false, 999999.0 if far else -1.0)
 			# 엘리트 · 오브 1개 추가(총 가치 2, 위험 증가에 보상 동행 §2).
 			if elite:

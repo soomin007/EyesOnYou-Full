@@ -9,18 +9,33 @@ extends RefCounted
 const AIM_LIMIT: Array[int] = [1, 2, 2, 3, 3]     # 막 1은 배우는 구간이라 한 번에 하나만 겨눈다
 const BOSS_AIM_LIMIT: int = 1                      # 보스와 싸우는 방. 보스도 공격 자리를 차지하므로 졸병은 하나씩만 겨눈다
 const RUSH_LIMIT: Array[int] = [1, 1, 1, 1, 1]    # 달려드는 적은 언제나 하나다. 둘이 겹치면 피할 쪽이 없다
+# 한 사람이 겨누기 시작하고 다음 사람이 겨누기까지의 가장 짧은 사이(초). 떼로 몰려와도 총알과 총알 사이에 뛸 틈이 남는다.
+const AIM_APART: Array[float] = [1.0, 0.75, 0.62, 0.52, 0.45]
+
+static var _aimed_at: int = 0                      # 마지막으로 누가 겨누기 시작한 물리 틱
 
 static func may_aim(e: Enemy) -> bool:
 	var limit: int = NightRules.aimers() if NightRules.on else _limit(AIM_LIMIT)
 	if e.get_tree().get_first_node_in_group("boss_fight") != null:
 		limit = mini(limit, BOSS_AIM_LIMIT)
+	if not NightRules.on:
+		var since: int = Engine.get_physics_frames() - _aimed_at
+		if since >= 0 and float(since) < AIM_APART[_act()] * float(Engine.physics_ticks_per_second):
+			return false
 	return _busy(e, EnemyBehavior.Turn.AIM) < limit
+
+# 방금 겨누기 시작했다.
+static func aimed() -> void:
+	_aimed_at = Engine.get_physics_frames()
 
 static func may_rush(e: Enemy) -> bool:
 	return _busy(e, EnemyBehavior.Turn.RUSH) < _limit(RUSH_LIMIT)
 
 static func _limit(by_act: Array[int]) -> int:
-	return by_act[clampi(GameState.act_for_stage(GameState.current_stage), 0, by_act.size() - 1)]
+	return by_act[_act()]
+
+static func _act() -> int:
+	return clampi(GameState.act_for_stage(GameState.current_stage), 0, AIM_LIMIT.size() - 1)
 
 static func _busy(me: Enemy, turn: int) -> int:
 	var n: int = 0

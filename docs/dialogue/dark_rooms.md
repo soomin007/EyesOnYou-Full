@@ -53,12 +53,12 @@
 
 ## `night/NightRail.gd`
 
-눈을 잃은 VEIL 과 지나는 방(정비 갱도, docs/design/dark_rooms.md).
+눈을 잃은 VEIL 과 지나는 방(정비 통로, docs/design/dark_rooms.md).
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 수색등이 켜졌습니다. 누가 알린 것 같습니다. 불빛 바로 뒤에 붙어 가세요. | The searchlight's on. I think someone raised the alarm. Stay right behind the light. | `_power` |
-| 불빛이 따라붙었습니다. 대시로 떼어 내세요. | The light's on you. Dash to shake it off. | `_watch` |
+| 서치라이트가 켜졌습니다. 누가 경보를 울린 것 같습니다. 불빛 바로 뒤에 붙어 가세요. | The searchlight's on. I think someone raised the alarm. Stay right behind the light. | `_power` |
+| 불빛이 따라붙었습니다. 대시로 따돌리세요. | The light's on you. Dash to shake it off. | `_watch` |
 | 불빛이 돌아옵니다. 파란 띠가 있는 칸에 숨거나, 대시로 뚫고 가세요. | The light's coming back. Hide in a blue-striped alcove, or dash through it. | `_teach` |
 | 뒤에서 발소리가 납니다. 제가 출구 쪽에서 소리를 낼 테니까 그쪽으로 뛰세요! | I hear footsteps behind you. I'll make a noise by the exit. Run toward it! | `_teach` |
 
@@ -78,8 +78,8 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 방금 그 윤곽, 제가 그린 게 아닙니다. 속이 비어 있으면 가짜입니다. | That outline just now. I didn't draw that. If it's hollow, it's fake. | `speak` |
-| 저 빈 윤곽을 쏘면 숨어 있던 경비들이 뛰어나옵니다. 나오는 대로 쏘세요. | Shoot that hollow outline, and the hidden guards will come running out. Shoot them as they come. | `speak` |
+| 방금 그 표시, 제가 한 게 아닙니다. 속이 비어 있으면 가짜입니다. | That outline just now. I didn't draw that. If it's hollow, it's fake. | `speak` |
+| 저 빈 표시를 쏘면 숨어 있던 경비들이 뛰어나옵니다. 나오는 대로 쏘세요. | Shoot that hollow outline, and the hidden guards will come running out. Shoot them as they come. | `speak` |
 | 저 경비, 이제 제대로 보입니다. 앞에서 쏴도 한 발이면 됩니다. | I can see that guard properly now. One shot will do, even from the front. | `speak` |
 
 ## `night/VeilAim.gd`
@@ -110,7 +110,7 @@ VEIL 의 조준.
 | 앞에 방해 장치가 있습니다. 가까이 가면 저하고 연결이 끊기니까, 그것부터 부수세요. | There's a jammer ahead. Get close and you'll lose me, so break it first. | `_cut_off` |
 | 보입니다. 이제 겨누겠습니다. | I see them. I'm aiming now. | `_carry` |
 | 경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 겁니다. | They saw the one on the floor. They'll search around there. | `_find_bodies` |
-| 방금 그 윤곽, 제가 그린 게 아닙니다. | That outline just now. I didn't draw that. | `_tear` |
+| 방금 그 표시, 제가 한 게 아닙니다. | That outline just now. I didn't draw that. | `_tear` |
 | 문은 제가 열겠습니다. 그동안 주위를 봐 주세요. | I'll open the door. Keep an eye out while I do, please. | `_open_door` |
 | 앞은 방탄조끼가 막습니다. 뒤에서는 한 발이면 됩니다. | Their armor covers the front. From behind, one shot will do. | `on_held` |
 | 경비가 등을 돌리고 있습니다. '제압'이 뜰 때까지 다가가서 공격하세요. | The guard's back is turned. Get close until you see "Take down," then attack. | `finish` |

@@ -1,6 +1,6 @@
 extends "res://tools/bake/parts/Rail.gd"
 
-# 막 5 의 탈출 네 방(비상 갱도, 봉쇄 게이트, 정비 갱도, 무인 회랑)의 부품.
+# 막 5 의 탈출 네 방(비상 갱도, 봉쇄 게이트, 정비 통로, 무인 회랑)의 부품.
 #     var e: RefCounted = Exit.new(kit)
 #     e.uplight(606.0, 600.0, -126.0, 346.0, -150.0, 900.0, G.ONE)
 #     e.chill()                      # 방을 다 지은 뒤, 게임의 장치를 놓기 전에 한 번
@@ -361,7 +361,7 @@ func slant_fill(a: Vector2, b: Vector2, z: float, e: float, group: int) -> void:
 		var u: Vector2 = (b - a) * 0.5 / float(MANY)
 		k.rect_light(Vector3(c.x, c.y, z), Vector3(u.x, u.y, 0.0), Vector3(0.0, 70.0, 56.0), Vector3(0.0, 0.34, -0.94), CORE, e * (z + 420.0) / 230.0, 70.0, 89.0, group)
 
-# ── 정비 갱도의 것들 ─────────────────────────────────────────
+# ── 정비 통로의 것들 ─────────────────────────────────────────
 
 # 천장에 박은 네모난 등판. at 은 천장 아랫면의 자리, half 는 판의 반 크기(x, z)다. power 가 0 이면 꺼진 판이다.
 func panel_lamp(at: Vector3, half: Vector2, power: float, group: int, col: Color = CORE) -> void:

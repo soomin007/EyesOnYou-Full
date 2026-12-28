@@ -28,7 +28,7 @@ func _init(pick_language: Callable) -> void:
 	v.add_child(back)
 	back.add_child(SettingsWidgets.header("배경 그림"))
 	back.add_child(SettingsWidgets.note("배경이 산만하거나 눈이 피로하면 낮추세요. 요원과 적, 발판은 그대로 보입니다. 기본값은 100%입니다."))
-	var sharp: UiSlide = SettingsWidgets.slider("또렷함", 0.5, 1.5, GameState.backdrop)
+	var sharp: UiSlide = SettingsWidgets.slider("선명도", 0.5, 1.5, GameState.backdrop)
 	sharp.bar.value_changed.connect(_on_backdrop_changed)
 	back.add_child(sharp)
 
@@ -46,7 +46,7 @@ func _init(pick_language: Callable) -> void:
 	fx.add_child(SettingsWidgets.header("흔들림과 번쩍임"))
 	fx.add_child(SettingsWidgets.note("어지럽거나 눈이 부시면 끄세요. 꺼도 게임 규칙은 달라지지 않습니다."))
 	fx.add_child(_make_fx_row("화면 흔들림", "camera"))
-	fx.add_child(_make_fx_row("번쩍임과 화면 깨짐", "fx"))
+	fx.add_child(_make_fx_row("번쩍임과 글리치", "fx"))
 
 func _make_fx_row(label_text: String, kind: String) -> Control:
 	var t: UiSwitch = SettingsWidgets.toggle(label_text, GameState.camera_shake_enabled if kind == "camera" else GameState.screen_fx_enabled)

@@ -62,7 +62,7 @@ def _tell(log: str) -> bool:
 
 def _check(a: argparse.Namespace) -> int:
     jobs = [("rules", 1)] + [("play", s) for s in range(1, a.runs + 1)] + [("run", 1), ("lost", 1)]
-    # 짝수 판은 VEIL 의 회선을 끊는다. 승강장은 접속함을 어떻게 하는가, 막 1에서 열차를 어떻게 했는가, 무엇을 빼앗아 왔는가를 바꾸어 가며 본다
+    # 짝수 판은 VEIL 의 회선을 끊는다. 승강장은 배전함을 어떻게 하는가, 막 1에서 열차를 어떻게 했는가, 무엇을 빼앗아 왔는가를 바꾸어 가며 본다
     plans = [{"pick": "" if s % 2 else "cut"} for _, s in jobs]
     for pick, rail, taken in DOCKS:
         jobs.append(("play", len(jobs)))

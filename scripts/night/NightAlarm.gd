@@ -119,7 +119,7 @@ func _raise(p: Player) -> void:
 	SfxPlayer.play("siren_flash", -4.0)
 	VeilFace.feel("worry", 2.4)
 	if night.cord != null and night.cord.call("speaks"):
-		return                       # 눈앞의 접속함을 쏘라는 말을 대신 한다(CutLamps). 둘을 이어서 하면 뒤의 말이 싸움이 끝날 때쯤 나온다
+		return                       # 눈앞의 배전함에 손을 대 달라는 말을 대신 한다(CutLamps). 둘을 이어서 하면 뒤의 말이 싸움이 끝날 때쯤 나온다
 	night._say("alarm", "들켰습니다! 5초만 버티세요. 제가 불을 끄겠습니다." if NightSkills.has("dark")
 		else "들켰습니다! 10초만 버티세요. 제가 불을 끄겠습니다.", 3.4, true)
 

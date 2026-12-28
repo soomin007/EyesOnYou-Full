@@ -1,7 +1,7 @@
 class_name CutMine
 extends CutRoom
 
-# 붕괴 갱도(MapsHazard._collapse 의 "hall"). 방 전체가 한 장면이다. 뒤에서 갱도의 천장이 버팀틀 한 칸씩 내려앉으며 따라오고(CaveIn), 요원은 뛰어 달아나다가
+# 무너지는 터널(MapsHazard._collapse 의 "hall"). 방 전체가 한 장면이다. 뒤에서 갱도의 천장이 버팀틀 한 칸씩 내려앉으며 따라오고(CaveIn), 요원은 뛰어 달아나다가
 # 열차에 올라타 달리고, 선로가 끊긴 낭떠러지에서 건너편 턱으로 뛴다.
 #
 # 노란 띠를 두른 동발은 한 발에 부러지고, 그것이 받치던 천장이 밑의 경비를 덮친다(CutProp).
@@ -9,7 +9,7 @@ extends CutRoom
 #
 # 막 1의 승강장에서 정한 대로 열차가 나온다(GameState.held).
 #   맡겼으면     옛 VEIL 의 열차가 앞에서 거듭 달려든다. 선로의 잔해를 부수며 지나가 뒤의 더미에 처박히고, 무너짐은 그 자리에서 잠깐 멎는다.
-#               신호기의 접속함을 끊으면 VEIL 이 다음 열차를 뒷걸음으로 불러 요원 앞에 세운다.
+#               신호기의 배전함에 손을 대면 VEIL 이 다음 열차를 뒷걸음으로 불러 요원 앞에 세운다.
 #   아니면       같은 자리에 불 꺼진 열차가 서 있다. 요원이 노란 레버를 당겨 굴린다. 달려드는 열차가 없는 대신 천장이 먼저 떨어진다.
 # 올라탄 뒤는 어느 판에서나 같다. 벽이 맨 뒤 칸부터 삼키므로 지붕에서 앞으로 걸어야 하고, 앞의 천장에서 바위가 지붕으로 떨어진다.
 #
@@ -18,7 +18,7 @@ extends CutRoom
 
 const CEILING: float = 150.0             # 케이블이 지나는 높이
 const ROOF: float = 128.0                # 갱도의 천장
-const SIGNAL: Vector2 = Vector2(2780.0, 409.0)      # 접속함. 마지막 턱(2380~2600)에 서면 총구가 같은 높이에 온다
+const SIGNAL: Vector2 = Vector2(2622.0, 409.0)      # 배전함. 마지막 턱(2380~2600)의 끝에 서면 손이 닿는다
 const LEVER: Vector2 = Vector2(2540.0, 408.0)
 const STOP: float = 3060.0               # 열차가 서는 자리. 꼬리의 발판이 그 턱의 끝에 닿는다
 const HOLD: float = 1990.0               # 동발이 촘촘한 데. 요원이 열차를 기다리는 동안 벽이 여기에서 버틴다
@@ -119,6 +119,7 @@ func furnish() -> void:
 	pole = CutPole.of(self, SIGNAL.x, SIGNAL.y, CEILING, CABLE, ROOF)
 	if ours and not again:
 		pole.box.cut.connect(_on_cut)
+		pole.box.guard(true)                   # 부서지면 열차를 부를 수 없다. 손을 대야 열린다
 	else:
 		pole.quit(ours)
 	for one: Array in HEAPS:

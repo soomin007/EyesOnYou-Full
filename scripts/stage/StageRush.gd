@@ -1,0 +1,121 @@
+class_name StageRush
+extends StageModule
+
+# 떼로 몰려오는 경비. 요원이 정해 둔 선을 지나면 가벼운 차림의 경비(Enemy.swarm)가 천장에서 줄줄이 줄을 타고 내려온다.
+# 방 자료의 "rush" 를 읽는다. 방마다 여러 번 온다.
+#   {"x": 1200.0, "men": [1560.0, 1610.0, 860.0, {"kind": "shield", "x": 1700.0}]}      세로 방은 "x" 대신 "y"
+#   {"wave": 1, "after": 5.0, "men": […]}      문이 잠긴 방(웨이브)에서는 그 웨이브가 시작되고 after 초 뒤에 온다. 첫 웨이브가 0 이다
+#
+# 2026-12-28 "적이 쏟아져 나오고 내가 쓸어 담아야 재미있는데 맵이 텅텅 빈 느낌이다. 뒤로 갈수록 강하든지 많든지 해야 한다"에서 나왔다.
+# 뒤쪽 막의 경비는 수는 그대로인데 네 발씩 맞아야 쓰러져서, 방은 비어 보이고 총질은 지루했다. 그래서 단단함을 수로 바꿨다.
+# - 한 발에 하나씩 쓰러진다. 가까이에서 잡으면 회복 조각이 나온다(HealShard). 떼는 위협이면서 체력을 되찾을 기회다.
+# - 매달려 내려오는 동안에도 맞는다. 땅에 닿기 전에 뛰어서 쏘면 싸움이 짧아진다.
+# - 동시에 겨누는 수와 총알 사이의 틈은 EnemyTurns 가 막는다. 수가 늘어도 피할 틈은 그대로다.
+# - 화면에 싸우는 적이 많으면 자리가 날 때까지 기다렸다가 온다. 한꺼번에 겹치지 않고 끊이지 않게 이어진다.
+# 이야기 모드에서는 무리마다 둘씩만 온다. 자리는 tools/RushPlan.gd 가 고르고 tools/PlacementRules.gd 가 검사한다.
+
+const APART: float = 0.15                          # 한 사람이 내려오고 다음 사람이 내려오기까지
+const PACE: float = 480.0                          # 줄을 타고 내려오는 빠르기
+const ROOM_FOR: Array[int] = [2, 3, 3, 4, 4]       # 화면에 이보다 많은 적이 남아 있으면 기다린다(막마다)
+const PATIENCE: float = 10.0                       # 이만큼 기다려도 자리가 나지 않으면 오지 않는다
+const HOLD: int = 120                              # 설 자리가 나지 않아도 12초 뒤에는 내려온다
+const CLEAR: float = 130.0                         # 요원의 머리 위로는 내려오지 않는다
+const STORY_MEN: int = 2
+const SAY: String = "위에서 내려옵니다! 바닥에 닿기 전에 쏘세요."
+
+var _lines: Array = []                             # 아직 부르지 않은 무리
+var _due: Array = []                               # 자리가 나기를 기다리는 무리 [자료, 기다린 시간]
+var _wave_t: Dictionary = {}                       # 무리의 자료 → 그 웨이브가 시작한 뒤 흐른 시간
+
+func arm() -> void:
+	_lines = (host._map_data.get("rush", []) as Array).duplicate()
+
+func tick(delta: float) -> void:
+	if (_lines.is_empty() and _due.is_empty()) or host.goal_reached or not is_instance_valid(host.player):
+		return
+	for i in range(_lines.size() - 1, -1, -1):
+		if _called(_lines[i], delta):
+			_due.append([_lines[i], 0.0])
+			_lines.remove_at(i)
+			host.waves._wave_pending_spawns += 1      # 문이 잠긴 방이 이들을 남겨 두고 끝나지 않는다
+	if _due.is_empty():
+		return
+	var first: Array = _due[0]
+	first[1] = float(first[1]) + delta
+	if fighting() > ROOM_FOR[_act()]:
+		if float(first[1]) > PATIENCE and not (first[0] as Dictionary).has("wave"):
+			_due.pop_front()
+			host.waves._wave_pending_spawns -= 1
+		return
+	_due.pop_front()
+	_drop(first[0])
+
+func _called(one: Dictionary, delta: float) -> bool:
+	if not one.has("wave"):
+		return host.waves._ambush_line_crossed(one, host.player.global_position)
+	if host.waves.begun() <= int(one["wave"]):
+		return false
+	_wave_t[one] = float(_wave_t.get(one, 0.0)) + delta
+	return float(_wave_t[one]) >= float(one.get("after", 0.0))
+
+func _act() -> int:
+	return clampi(GameState.act_for_stage(GameState.current_stage), 0, ROOM_FOR.size() - 1)
+
+# 화면에서 싸우고 있는 적의 수.
+func fighting() -> int:
+	var n: int = 0
+	for node in host.get_tree().get_nodes_in_group("enemy"):
+		var e := node as Enemy
+		if e != null and not e.spent() and not e.has_meta("avoid_only") and e.on_screen():
+			n += 1
+	return n
+
+func _drop(one: Dictionary) -> void:
+	var men: Array = one.get("men", [])
+	if GameState.story_mode:
+		men = men.slice(0, STORY_MEN)
+	var top: float = CutWire.TOP
+	if host._camera_mode == "VERTICAL":
+		top += (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
+	SfxPlayer.play("hatch_open", 0.0, 1.0, "guards_in")
+	host.subtitles.tell(SAY, 2.4, null, {"key": "rush_first", "once": "rush_first", "topic": "rush", "first": true, "wait": 1.2})
+	var left: Array[Dictionary] = []
+	for m: Variant in men:
+		left.append(m if m is Dictionary else {"x": float(m)})
+	var held: int = 0
+	while not left.is_empty():
+		var k: int = _open(left, top, held)
+		if k < 0:                                      # 내려설 자리가 난 사람이 없다. 자리가 날 때까지 기다린다
+			held += 1
+			if not await rest(0.1) or host.goal_reached:
+				return
+			continue
+		held = 0
+		_lower(left[k], top, left.size() == men.size())
+		left.remove_at(k)
+		if not left.is_empty() and not await rest(APART):
+			return
+	host.waves._wave_pending_spawns = maxi(0, host.waves._wave_pending_spawns - 1)
+
+# 지금 내려보낼 수 있는 첫 사람. 없으면 -1. held 는 아무도 내려보내지 못한 채 지난 시간(0.1초씩)이다.
+# 앞사람이 그 밑에 있거나 좁은 발판이 꽉 찼으면 다른 자리의 사람부터 내려온다. 그래도 자리가 나지 않으면 HOLD 뒤에는 그냥 내려온다.
+func _open(left: Array[Dictionary], top: float, held: int) -> int:
+	for i in left.size():
+		var x: float = float(left[i]["x"])
+		if held < 8 and absf(host.player.global_position.x - x) < CLEAR:
+			continue                                   # 요원이 그 밑에 있으면 비켜날 때까지 잠깐 기다린다
+		if held >= HOLD or host.waves.has_landing(Vector2(x, top), PACE):
+			return i
+	return -1
+
+# 한 사람을 내려보낸다. 경험치는 무리에서 하나만 남긴다. 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다.
+func _lower(man: Dictionary, top: float, gem: bool) -> void:
+	var kind: String = str(man.get("kind", "patrol"))
+	var traits: Dictionary = {"gem": true} if gem or kind != "patrol" else {"gem": false}
+	if kind == "patrol" and not man.has("tough"):
+		traits["swarm"] = true
+	var at: Vector2 = host.waves.free_landing(Vector2(float(man["x"]), top), PACE)
+	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy
+	e.set_meta("rush", true)
+	host._enemies_remaining += 1
+	CutWire.of(host, e, top).pace = PACE

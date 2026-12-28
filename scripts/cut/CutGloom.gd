@@ -2,7 +2,7 @@ class_name CutGloom
 extends Node2D
 
 # 막 끝의 역(하역장과 승강장)의 불. 구운 방에는 등이 꺼진 모습과 켜진 모습이 함께 담겨 있어서(방 파일의 setting()["again"]) 등마다의 밝기만 넘기면 된다(BakedRoom.bulbs).
-# 등은 VEIL 의 빛이 지나간 자리부터 하나씩 켜지고, 회선이 끊기면 접속함에 가까운 것부터 꺼진다. 끊긴 다음에는 방 위에 옅은 어둠을 덮어 처음보다 조금 더 가라앉힌다.
+# 등은 VEIL 의 빛이 지나간 자리부터 하나씩 켜지고, 회선이 끊기면 배전함에 가까운 것부터 꺼진다. 끊긴 다음에는 방 위에 옅은 어둠을 덮어 처음보다 조금 더 가라앉힌다.
 # 어둠은 방의 그림 위와 사람의 뒤에 덮이므로 사람과 표시는 그대로 보인다. 구운 방이 없으면 이 어둠만으로 세 가지 밝기를 흉내 낸다.
 
 const LAMP_Y: float = -34.0              # 등의 높이
@@ -13,12 +13,12 @@ const LOST: float = 0.80                 # 회선이 끊긴 다음 구운 방에
 const FULL: float = 1.0
 const RISE: float = 0.20                 # 등 하나가 켜지는 시간
 const FALL: float = 0.34                 # 등 하나가 꺼지는 시간
-const LOSE_V: float = 2600.0             # 꺼짐이 접속함에서 번지는 빠르기
+const LOSE_V: float = 2600.0             # 꺼짐이 배전함에서 번지는 빠르기
 
 var from: float = 0.0
 var baked: bool = false                  # 켜고 끄는 등이 구워진 방인가
 var xs: Array[float] = []                # 등의 자리
-var core: float = 0.0                    # 접속함의 자리. 꺼질 때는 여기에 가까운 등부터 꺼진다
+var core: float = 0.0                    # 배전함의 자리. 꺼질 때는 여기에 가까운 등부터 꺼진다
 var lamps: PackedFloat32Array = PackedFloat32Array()     # 등마다 지금의 밝기(0~1)
 var _want: PackedFloat32Array = PackedFloat32Array()     # 등마다 가려는 밝기
 var _late: PackedFloat32Array = PackedFloat32Array()     # 등마다 바뀌기 시작할 때까지 남은 시간
@@ -26,7 +26,7 @@ var _now: PackedFloat32Array = PackedFloat32Array()      # 칸마다 지금의 �
 var _to: PackedFloat32Array = PackedFloat32Array()
 var _rate: float = 1.4
 
-# a 에서 b 까지를 덮는다. at 은 등의 자리들이고 relay 는 접속함의 자리다.
+# a 에서 b 까지를 덮는다. at 은 등의 자리들이고 relay 는 배전함의 자리다.
 static func of(host: Node2D, a: float, b: float, at: Array[float], relay: float) -> CutGloom:
 	var g := CutGloom.new()
 	g.from = a

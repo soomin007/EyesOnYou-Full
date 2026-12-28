@@ -2,7 +2,7 @@ class_name Sealed
 extends RefCounted
 
 # 닫힌 곳. 격리 병동, 블랙아웃 런, 실험 구역(막2 색: 녹회와 형광 백).
-# 붕괴 갱도와 저지선은 막4 색이라 LastLine.gd 에 있다.
+# 무너지는 터널와 저지선은 막4 색이라 LastLine.gd 에 있다.
 
 const FLUO: Color = Color(0.863, 0.922, 0.867)
 const AIR: Color = Color(0.086, 0.118, 0.106)

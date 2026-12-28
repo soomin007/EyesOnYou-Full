@@ -1,7 +1,7 @@
 class_name Watch
 extends RefCounted
 
-# 보는 자리. 통제실 복도 세 방(막3 색: 군청과 얼음 백)과 감시 회랑(막4 색: 잿빛과 투광 백).
+# 보는 자리. 통제실 복도 세 방(막3 색: 군청과 얼음 백)과 감시 복도(막4 색: 잿빛과 투광 백).
 # 얼음 백은 색상 224도로 둔다. 청록 쪽으로 가면 VEIL 표시와 섞인다.
 
 const ICE: Color = Color(0.812, 0.851, 0.961)
@@ -330,7 +330,7 @@ static func _on_box(d: Vector2, hw: float, hh: float) -> Vector2:
 	var s: float = minf(hw / maxf(absf(d.x), 0.001), hh / maxf(absf(d.y), 0.001))
 	return d * s
 
-# ── 감시 회랑 ─────────────────────────────────────────────
+# ── 감시 복도 ─────────────────────────────────────────────
 # 긴 회랑의 주인공은 천장의 스캔 레일이다. 레일은 오른쪽 끝의 격납고로 들어간다. 벽에는 몸을 숨기는 칸이 있다.
 static func sweep_hall(c: RoomCtx) -> void:
 	var rng: RandomNumberGenerator = c.rng

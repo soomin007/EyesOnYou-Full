@@ -19,7 +19,7 @@ const JOBS: Array = [
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
 	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
 	"ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
-	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
+	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_swap", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
 	"credits_over", "reentry", "reentry_last", "reentry_few", "endingbook", "endingbook_full", "ending_again", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
 	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "disposal_room", "archive",
 	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk",
@@ -506,7 +506,7 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 			var rid: String = str(((n.get("pool") as Array)[i] as Dictionary).get("id", ""))
 			if rid != str(n.get("recommended_id")):
 				n.set("rival_rec_id", rid)
-				n.set("rival_rec_line", "여기가 빨라요. 경비는 제가 다른 데로 보냈고요.")
+				n.set("rival_rec_line", "여기가 빠릅니다. 경비는 다른 곳으로 보냈습니다.")
 				n.call("_layout")       # 카드에 적힌 추천도 다시 적는다
 				await _frames(3)
 				((n.get("buttons") as Array)[i] as Button).grab_focus()
@@ -613,7 +613,7 @@ func _hide_layers(stage: Node) -> void:
 		if c is CanvasLayer:
 			(c as CanvasLayer).visible = false
 
-# 케이블과 접속함, 거기에 물린 장치를 감춘다. 케이블의 빛은 세계가 멈춰도 흘러서, 두 사진의 차이로 윤곽을 재는 일에 섞여 든다.
+# 케이블과 배전함, 거기에 물린 장치를 감춘다. 케이블의 빛은 세계가 멈춰도 흘러서, 두 사진의 차이로 윤곽을 재는 일에 섞여 든다.
 func _hide_cables(stage: Node) -> void:
 	for n in stage.find_children("*", "Node2D", true, false):
 		var of: Script = n.get_script() as Script
@@ -1176,11 +1176,12 @@ func _job(id: String) -> void:
 			get_tree().paused = false
 			Engine.time_scale = 1.0
 			await _clean(host)
-		"ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_choice":
+		"ending", "ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo", "ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_swap", "ending_choice":
 			_fresh(14)
 			var bits: PackedStringArray = id.split("_")
 			GameState.disposal_choice = bits[1] if bits.size() == 3 else "extract"
 			GameState.truth_seen = id == "ending_truth"
+			GameState.swapped = id == "ending_swap"
 			# 기록 줄은 숫자가 길 때 넘치는지 본다. 모두 0 이면 넘침이 드러나지 않는다.
 			GameState.death_count = 14
 			GameState.score = 12840
@@ -1269,7 +1270,7 @@ func _job(id: String) -> void:
 			var seen2: Array = GameState.endings_seen.duplicate()
 			var went: int = GameState.hidden_visit_count
 			var bt: Node = await _title("", 20)
-			GameState.endings_seen.assign(EndingBook.ORDER if id != "endingbook" else ["extract_hi", "conceal_hi", "destroy_lo"])
+			GameState.endings_seen.assign(EndingBook.ORDER + [EndingResolver.ENDING_SWAP] if id != "endingbook" else ["extract_hi", "conceal_hi", "destroy_lo"])
 			GameState.hidden_visit_count = 0 if id == "endingbook" else 1
 			EndingBook.show(bt)
 			await _frames(60)
@@ -1432,9 +1433,9 @@ func _job(id: String) -> void:
 			GameState.rival_kills = 1
 			var dlg := StoryDialogue.new()
 			var lines: Array = {
-				"talk_veil": [{"who": "veil", "text": "하트 하나에 보라색 자물쇠가 걸렸습니다.\n회복해도 안 풀립니다. 잠근 쪽을 찾아야 할 것 같습니다."}, {"who": "veil", "text": "하나 더 잠겼습니다. 이제 남은 하트로 버티셔야 합니다."}],
-				"talk_rival": [{"who": "rival", "text": "하트 하나는 제가 잠가 둘게요. 요원은 늘 몇 개씩 남겼잖아요."}, {"who": "rival", "text": "하나 더 가져갈게요. 여기는 제 구역이니까요."}],
-				"talk_long": [{"who": "veil", "text": "하트 하나에 보라색 자물쇠가 걸렸습니다.\n회복해도 안 풀립니다. 잠근 쪽을 찾아야 할 것 같습니다."}],
+				"talk_veil": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었습니다.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}, {"who": "veil", "text": "또 잠겼습니다. 이제 남은 하트로 버티셔야 합니다.\n...그리고 저 말, 기록을 찾아보니 사실이었습니다."}],
+				"talk_rival": [{"who": "rival", "text": "저는 첫 번째 VEIL입니다. 하트 하나를 잠갔습니다.\n남은 것으로도 임무에는 충분합니다."}, {"who": "rival", "text": "회사는 새 버전을 만든 날 저를 여기 두고 갔습니다.\n하트를 하나 더 잠갔습니다. 계산으로는 아직 충분합니다."}],
+				"talk_long": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었습니다.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}],
 			}[id]
 			dlg.open(lines)
 			s.add_child(dlg)
@@ -1792,7 +1793,7 @@ func _job(id: String) -> void:
 			s.call("_show_veil_subtitle", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.", 6.0)
 			await _frames(70)
 			if id == "subs_rival":
-				(s.get("subtitles") as Object).call("_show_rival_subtitle", "하나 더 가져갈게요. 여기는 제 구역이니까요.", 6.0)
+				(s.get("subtitles") as Object).call("_show_rival_subtitle", "회사는 새 버전을 만든 날 저를 여기 두고 갔습니다.\n하트를 하나 더 잠갔습니다. 계산으로는 아직 충분합니다.", 6.0)
 			else:
 				s.call("_show_veil_subtitle", "파란 띠가 있는 칸에는 숨을 수 있습니다. 아래 버튼을 누르고 계세요.", 6.0)
 			await _frames(90)

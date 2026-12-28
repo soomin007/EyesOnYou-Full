@@ -3,7 +3,7 @@ extends RefCounted
 
 # 달리는 열차가 있는 방(scripts/cut/CutLine.gd, CutMine.gd)에서 봇이 하는 일. BotDriver 가 매 틱 부르고, 참을 돌려주면 그 틱의 손은 여기서 다 쓴 것이다.
 # 열차가 서면 지붕에 올라타고, 들보를 뛰어넘고, 지붕으로 뛰어든 적과 싸운다. 선로에 서 있는데 옛 VEIL 의 열차가 달려들면 두 번 뛰어 넘긴다.
-# 붕괴 갱도에서는 뒤에서 무너지는 벽보다 앞에 서고, 떨어지는 바위의 그늘에서 비키고, 선로가 끊긴 데서 건너편으로 뛴다.
+# 무너지는 터널에서는 뒤에서 무너지는 벽보다 앞에 서고, 떨어지는 바위의 그늘에서 비키고, 선로가 끊긴 데서 건너편으로 뛴다.
 # 선로를 걷는 일과 하역장은 여느 방과 같아 BotDriver 가 한다. 스테이지의 스크립트를 이름으로 부르지 않으려고 열차와 들보와 바위와 벽은 무리로 찾는다(tools/load_order.py).
 
 const REACH: float = 470.0               # 이보다 가까운 것을 쏜다
@@ -115,6 +115,16 @@ func _ride(bot: BotDriver, p: CharacterBody2D) -> void:
 	var roof: float = _train.call("roof")
 	var mid: float = (tail + front) * 0.5
 	var held: bool = str(_train.call("phase")) == "GRAB"
+	# 앞머리의 앞에 내려섰다. 앞면이 가로막으므로 그 자리에서 두 번 뛰어 지붕으로 넘어간다.
+	if _train.get("aboard") != true and p.global_position.x > front - 6.0 and p.global_position.x < front + 130.0 and p.global_position.y > roof + 2.0:
+		_hold(false)
+		_walk(0.0 if p.global_position.x > front + 14.0 or not p.is_on_floor() else 1.0)
+		if p.is_on_floor():
+			if _hop(bot):
+				_since = 0.0
+		elif _since > 0.25 and _since < 0.32:
+			_jump(bot, 12)
+		return
 	if _train.get("aboard") != true and p.is_on_floor():
 		_hold(false)
 		if p.global_position.y > roof + 110.0:      # 선로에 서 있다. 꼬리의 발판이나 앞머리로 오른다
@@ -173,7 +183,7 @@ func _fire(bot: BotDriver, p: CharacterBody2D) -> bool:
 	for n in bot.get_tree().get_nodes_in_group("cut_box"):
 		var b := n as Node2D
 		var d: Vector2 = b.global_position - (p.global_position + Vector2(0.0, -31.0))
-		if (bot.cuts or here()) and b.get("done") != true and b.get("veils") != true and absf(d.y) < 22.0 and absf(d.x) < best:
+		if (bot.cuts or here()) and b.get("done") != true and b.get("veils") != true and int(b.get("collision_layer")) != 0 and absf(d.y) < 22.0 and absf(d.x) < best:
 			best = absf(d.x)
 			_aim = signf(d.x)
 	if _aim == 0.0:

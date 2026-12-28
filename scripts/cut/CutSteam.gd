@@ -1,8 +1,8 @@
 class_name CutSteam
 extends CutPipes
 
-# 케이블로 조종되는 바닥의 증기. 접속함 하나가 분출구 여럿을 거느린다. 옛 VEIL 이 쥔 동안에는 두 패로 번갈아 뿜고, 밑에 선 것은 경비라도 덴다.
-# 접속함이 뜯기면 하늘빛이 바닥을 따라 나아가며 가까운 구멍부터 차례로 솟고, 둘레에 선 적이 떠올랐다가 떨어지며 쓰러진다.
+# 케이블로 조종되는 바닥의 증기. 배전함 하나가 분출구 여럿을 거느린다. 옛 VEIL 이 쥔 동안에는 두 패로 번갈아 뿜고, 밑에 선 것은 경비라도 덴다.
+# 배전함이 뜯기면 하늘빛이 바닥을 따라 나아가며 가까운 구멍부터 차례로 솟고, 둘레에 선 적이 떠올랐다가 떨어지며 쓰러진다.
 # 그다음부터는 적이 구멍 위에 올 때마다 솟는다. 요원이 구멍에서 뛰면 김이 밀어 올려, 두 번 뛰어서는 닿지 않는 데까지 오른다.
 #
 # 분출구는 "steam_vents" 가 이미 세워 두었다(SteamVent). 이 스크립트는 그것을 언제 뿜을지 정하고, 뿜는 김에 닿은 적과 요원을 옮긴다.
@@ -59,7 +59,7 @@ func _ready() -> void:
 		CutPole.post(BakedDevice.new(), ground - box.home.y, -62.0).commit(self, 0, "Post")
 		_crown(Vector2(0.0, -92.0))
 
-# 접속함도 케이블도 없이 바닥에 혼자 있는 분출구. 빛이 꺼져 있고 뿜지 않는다. 요원이 맡긴 증기를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.
+# 배전함도 케이블도 없이 바닥에 혼자 있는 분출구. 빛이 꺼져 있고 뿜지 않는다. 요원이 맡긴 증기를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.
 # VEIL 이 wake 로 깨우면 이어받은 구멍과 똑같이 움직이고, sleep 으로 멎는다. 방의 "steam_vents" 는 읽지 않는다.
 static func asleep(s: CutStage, at: Vector2) -> CutSteam:
 	var g := CutSteam.new()
@@ -89,7 +89,7 @@ func sleep() -> void:
 	(_ends[0] as SteamVent).quench()
 	_sigh(-7.0)
 
-# 막 4에서 요원이 끊기로 한 증기. 접속함도 없이 식은 분출구만 남아 있다(CutRoom 의 "back").
+# 막 4에서 요원이 끊기로 한 증기. 배전함도 없이 식은 분출구만 남아 있다(CutRoom 의 "back").
 static func cold(s: CutStage, one: Dictionary) -> void:
 	for x in one["vents"]:
 		asleep(s, Vector2(float(x), s.host.GROUND_Y))

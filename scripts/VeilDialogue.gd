@@ -70,11 +70,11 @@ const CLOSER: Dictionary = {
 # 오프닝 맨 앞 의뢰 수리 문서(lore_expansion §3-1) · 요원이 "누구 밑에서 무엇을 하러 왔는지"를
 # 갖고 시작하게 한다(오프닝 갑작스러움 해소). 마지막 조항(제7조)은 설명 없는 복선 · 다회차
 # 오프닝의 "덮어쓰기됨", 첫 완주 스팅어(Credits)와 짝. 다회차에도 같은 문서(매번 같은 계약).
-const INTRO_CONTRACT: String = "ARCTURUS 작전 수임 기록\n의뢰인: 익명. 신원 확인 생략.\n대상: 외곽 민간 연구시설 SILO-7\n회수물: 데이터 드라이브 1점. 내용 열람 금지.\n제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다."
+const INTRO_CONTRACT: String = "ARCTURUS 작전 의뢰서\n의뢰인: 익명. 신원 확인 생략.\n대상: 외곽 민간 연구시설 SILO-7\n회수 대상: 데이터 드라이브 1개. 내용 열람 금지.\n제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다."
 
 # 처음 하는 판의 의뢰서. 작전명과 지원 AI 까지 한 장에 적는다. 목표를 의뢰서와 시스템 화면과 VEIL 이 세 번 내리 말해서,
 # 다 읽는 사람은 첫 방에 들어서기까지 1분 넘게 움직이지 못했다.
-const INTRO_CONTRACT_FIRST: String = "ARCTURUS 작전 수임 기록\n작전명: PALIMPSEST\n의뢰인: 익명. 신원 확인 생략.\n대상: 외곽 민간 연구시설 SILO-7\n도면 없음. 사전 정보 없음.\n회수물: 데이터 드라이브 1점. 내용 열람 금지.\n현장 지원 AI: VEIL\n제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다."
+const INTRO_CONTRACT_FIRST: String = "ARCTURUS 작전 의뢰서\n작전명: PALIMPSEST\n의뢰인: 익명. 신원 확인 생략.\n대상: 외곽 민간 연구시설 SILO-7\n도면 없음. 사전 정보 없음.\n회수 대상: 데이터 드라이브 1개. 내용 열람 금지.\n현장 지원 AI: VEIL\n제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다."
 
 # 의뢰서 직후 VEIL 첫 마디. 두 화면으로 분리 · ① 교신/시야 분담, ② 목표·교전선택·진입.
 # 튜토리얼에서 이미 인사를 나눈 사람에게는 ② 만 하고, ① 의 나머지는 첫 방에서 걸을 때 무전으로 한다(INTRO_RADIO).
@@ -97,16 +97,20 @@ const FIRST_SIGHT: Dictionary = {
 	"shield": ["앞에서 쏘면 방패에 다 막힙니다. 뒤로 돌아가세요.", 3.0],
 	"grenadier": ["유탄병입니다. 주황색 표시가 뜨면 거기로 유탄이 떨어집니다. 바싹 붙으면 못 던집니다.", 3.6],
 	"caller": ["안테나 든 경비가 동료를 부릅니다. 저쪽부터 잡으세요.", 3.2],
-	"jammer": ["보라색 원 안에서는 제 표시가 다 꺼집니다. 가운데 있는 기계를 부숴 주세요.", 4.2],
 	"elite": ["보라색 계급장을 단 경비는 잘 안 쓰러집니다. 명령도 다른 데서 받는 것 같습니다.", 4.0],
 	"shiny": ["저 금색 적은 제 목록에 없습니다. 한번 잡아 보시죠.", 3.4],
 }
+
+# 신호를 막는 기계(재머)를 두고 하는 말. 처음 보았을 때가 아니라 막혔을 때 말해야 무엇을 하는 기계인지 안다.
+# 덮개를 뗀 배전함에 들어가지 못했을 때(CutRoom)와 요원이 그 범위에 들어섰을 때(VeilSight) 가운데 먼저 일어난 쪽에서, 한 판에 한 번만 한다.
+const JAMMED: Array = ["jam", "저 기계가 제 신호를 막아서 배전함에 못 들어갑니다. 먼저 부숴 주세요.", 3.2]
+const JAM_NEAR: Array = ["jam", "저 기계가 제 신호를 막고 있습니다. 부숴 주세요.", 2.6]
 
 # --- 다회차(완주 1회 이상, playthrough_count>=1) 변형 · 오프닝이 1회차와 달라진다. ---
 # 톤: 작전명 PALIMPSEST(덮어쓰여도 흔적이 남는 문서) + 게임의 루프/리셋 테마. VEIL은 기록상 '처음'인데
 # 어쩐지 낯익어한다(4번째 벽 금지 · "플레이어가 전에 했다"가 아니라 VEIL의 흔적/기억으로 처리). trust 0=COLD.
 # 화면당 3줄 유지(우측 MissionVisual 겹침 회피). 어미는 1회차와 같은 격식체.
-const INTRO_SYSTEM_REPLAY: String = "임무: 보안 시설 SILO-7 침투\n목표: 심장부의 데이터 드라이브 회수 후 탈출\n이전 작전 기록: 덮어쓰기됨 (잔여 흔적 검출)\n현장 지원 AI: VEIL\n작전명: PALIMPSEST"
+const INTRO_SYSTEM_REPLAY: String = "임무: 보안 시설 SILO-7 침투\n목표: 심장부의 데이터 드라이브 회수 후 탈출\n이전 작전 기록: 덮어씀 (일부 남아 있음)\n현장 지원 AI: VEIL\n작전명: PALIMPSEST"
 const INTRO_SYSTEM_LAST: String = "작전명: PALIMPSEST\n현장 지원 AI: VEIL\n이전 작전 기록: 덮어쓰기됨 (일부 복구)"
 const INTRO_VEIL_REPLAY: Array[String] = [
 	"들리십니까, 요원? 연결됐습니다.\n처음 뵙는데, 요원 장비가 벌써 등록돼 있네요.\n언제 등록했는지는 안 나옵니다.",
@@ -118,8 +122,8 @@ const KEPT: Dictionary = {
 	"gun": "포탑에는 손 안 댔습니다. 약속드린 대로입니다.",
 	"train": "열차에는 손 안 댔습니다. 약속드린 대로입니다.",
 	"steam": "증기는 안 건드렸습니다. 약속드린 대로입니다.",
-	"spark": "저 단자에는 손 안 댔습니다. 약속드린 대로입니다.",
-	"weight": "화물 추에는 손 안 댔습니다. 약속드린 대로입니다.",
+	"spark": "저 배전함에는 손 안 댔습니다. 약속드린 대로입니다.",
+	"weight": "프레스에는 손 안 댔습니다. 약속드린 대로입니다.",
 }
 
 # 레벨업 fallback · 특정 추천(★)이 없을 때. 그래서 카드에 ★가 안 붙으니, 멘트도 "딱 집어줄 게
@@ -143,19 +147,19 @@ const DEATH_TIP: Dictionary = {
 	"자폭병": "총에 맞고도 몇 걸음은 더 옵니다. 멀리서 쏘고 물러나세요.",
 	"방패병": "방패를 뒤로 빼면 곧 밀치려는 겁니다. 그때 뛰어넘으세요.",
 	"유탄병": "유탄은 엄폐물을 넘어옵니다. 숨는 것보다 붙는 게 낫습니다.",
-	"포탑": "포탑 밑에 접속함이 있습니다. 세 발이면 덮개가 떨어집니다. 그다음은 제가 맡겠습니다.",
+	"포탑": "포탑 밑에 배전함이 있습니다. 손을 대 주시면 제가 포탑을 움직이고, 쏘시면 그냥 멈춥니다.",
 	"자동 포탑": "저건 케이블이 없어서 저도 못 건드립니다. 쉬는 틈에 지나가세요.",
 	"전기": "양쪽에서 불꽃이 튀면 곧 전기가 흐릅니다. 그때 뛰세요.",
-	"증기": "구멍이 주황색으로 달아오르면 곧 뿜습니다. 그 위만 피하세요.",
-	"화물 추": "밑에 들어가면 떨어집니다. 덜컹하면 바로 빠져나오세요.",
+	"증기": "구멍이 주황색으로 달아오르면 곧 증기가 나옵니다. 그 위만 피하세요.",
+	"프레스": "밑에 들어가면 떨어집니다. 덜컹하면 바로 빠져나오세요.",
 	"열차": "열차는 소리가 먼저 들립니다. 들리면 위로 올라가세요.",
-	"노란 들보": "들보는 지붕 바로 위로 지나갑니다. 숙여도 맞으니까 뛰세요.",
+	"노란 철골": "철골은 지붕 바로 위로 지나갑니다. 숙여도 맞으니까 점프하세요.",
 	"구덩이에 떨어짐": "끝까지 가서 뛰셔야 합니다. 일찍 뛰면 못 건넙니다.",
 	"떨어지는 바위": "떨어질 자리가 먼저 보입니다. 거기만 피하시면 됩니다.",
-	"떨어지는 잔해": "떨어질 자리에 그림자가 먼저 집니다. 바닥을 보세요.",
+	"떨어지는 잔해": "떨어질 자리에 그림자가 먼저 생깁니다. 바닥을 보세요.",
 	"가시": "가시는 저도 못 치웁니다. 대시로 지나가세요.",
-	"배관의 뜨거운 물": "천장에 방울이 맺히면 곧 떨어집니다. 그 밑만 비키시면 됩니다.",
-	"방류구의 물줄기": "방류구가 덜컹거리면 곧 물이 나옵니다. 발판으로 올라가세요.",
+	"배관의 뜨거운 물": "천장에 방울이 맺히면 곧 떨어집니다. 그 밑만 피하시면 됩니다.",
+	"배수관의 물줄기": "배수관이 덜컹거리면 곧 물이 쏟아집니다. 발판으로 올라가세요.",
 	"차오른 물": "낮은 발판부터 잠깁니다. 물이 차오르면 바로 올라가세요.",
 	"붕괴에 휩쓸림": "멈추면 따라잡힙니다. 뒤는 제가 볼 테니까 뛰기만 하세요.",
 	"스캔 빔": "빔이 오면 파란 띠가 있는 칸에 서 계세요. 거기는 안 비칩니다.",
@@ -183,7 +187,7 @@ static func death_tip(cause: String) -> String:
 
 # 이미 들은 까닭이면 처음 쓰러졌는지와, VEIL 이 권한 길이었는지에 따라 고른다.
 const DEATH_FIRST: Array[String] = ["...요원? 들리십니까? 다행입니다. 신호가 돌아왔습니다.", "신호가 잠깐 끊겼습니다. 괜찮으십니까?"]
-const DEATH_FOLLOWED: Array[String] = ["제가 권한 길이었습니다. ...죄송합니다. 다시 보겠습니다.", "제 말대로 하셨는데 이렇게 됐습니다. 다음에는 더 빨리 말씀드리겠습니다."]
+const DEATH_FOLLOWED: Array[String] = ["제가 추천한 길이었습니다. ...죄송합니다. 다시 확인하겠습니다.", "제 말대로 하셨는데 이렇게 됐습니다. 다음에는 더 빨리 말씀드리겠습니다."]
 const DEATH_OWN: Array[String] = ["어디서 막히는지는 알았습니다. 다시 가시죠.", "방금 건 저도 늦게 봤습니다. 다음에는 먼저 말씀드리겠습니다.",
 	"괜찮습니다. 지나온 길은 제가 다 적어 뒀습니다."]
 # 여러 번 쓰러진 사람과, 좀처럼 쓰러지지 않던 사람에게 하는 말(GameState.competence_tier).
@@ -205,23 +209,23 @@ static func get_act_entry_line(stage_index: int) -> String:
 		line += "\n" + Loc.t(str(CLOSER[act]))
 	return line
 
-# 지하철역에서 열차를 타고 온 다음의 첫 브리핑. 접속함을 두고 온 사람은 하역장에서 옛 VEIL 의 말을 들었고(scripts/cut/CutLine.gd), 끊은 사람은 듣지 못했다.
+# 지하철역에서 열차를 타고 온 다음의 첫 브리핑. 배전함을 두고 온 사람은 하역장에서 옛 VEIL 의 말을 들었고(scripts/cut/CutLine.gd), 끊은 사람은 듣지 못했다.
 # VEIL 은 제 회선에 무엇이 끼어든 것까지만 안다. 목소리의 주인은 막 3의 끝에서 드러난다.
 # 막 2의 승강장에서 온 다음(scripts/cut/CutDock.gd)도 같다. 거기에서 맡긴 것이 없으면 여느 브리핑을 한다.
 static func _off_the_train(stage_index: int) -> String:
 	if stage_index == GameState.act_start_stage(2) and not GameState.story_mode:
 		match GameState.dock_choice():
 			1 when int(GameState.held.get("train", 0)) == 1:
-				return "터널에서 잡음이 또 들어왔습니다. 막아 보려고 했는데, 제 쪽에서는 안 막힙니다."
+				return "터널에서 잡음이 또 들어왔습니다. 없애 보려고 했는데 잘 안 됩니다."
 			1:
-				return "승강장에 두고 온 접속함을 누가 건드렸습니다. 장치는 아직 제가 갖고 있습니다."
+				return "승강장에 두고 온 배전함을 누가 건드렸습니다. 장치는 아직 제가 움직이고 있습니다."
 			2:
 				return "승강장에서 끊으신 장치는 그대로 멈춰 있습니다. 누가 켜 보려고는 했습니다."
 	if GameState.route_history.find("route_subway") != stage_index - 1:
 		return ""
 	match int(GameState.held.get("train", 0)):
 		1: return "역에서 제 회선에 잡음이 들어왔습니다. 혹시 무슨 말 들으셨으면... 제가 한 말은 아닙니다."
-		2: return "역에서 열차를 붙잡고 있던 신호가 방금 앞쪽에서 또 잡혔습니다. 금방 사라졌습니다."
+		2: return "역에서 열차를 뺏어 갔던 신호가 방금 앞쪽에서 또 잡혔습니다. 금방 사라졌습니다."
 	return ""
 
 static func get_briefing(stage_index: int) -> String:
@@ -249,7 +253,7 @@ static func _line_of(pool: Array) -> String:
 # 서명이 충격인 이유(드라이브 = 켜져서 나와 붙어 있는 프로그램 = VEIL 본체)를 서명 전에 다 준다.
 static func get_recovery_doc_lines() -> Array:
 	return [
-		{"text": "회수 데이터: 복호화 완료", "kind": "title", "delay": 0.6},
+		{"text": "회수 데이터: 암호 해제 완료", "kind": "title", "delay": 0.6},
 		{"text": "", "kind": "blank", "delay": 0.2},
 		{"kind": "kv", "label": "회수 대상", "text": "핵심 데이터 드라이브 (확보)", "delay": 0.6},
 		{"kind": "kv", "label": "드라이브 내용물", "text": "실행 파일 1건. 자료 없음.", "delay": 0.8},
@@ -298,7 +302,7 @@ static func get_arcturus_archive_lines() -> Array:
 	out.append({"kind": "form", "label": "요원 코드", "text": "[REDACTED]", "delay": 0.5})
 	out.append({"kind": "form", "label": "임무", "text": "[[PALIMPSEST]]", "delay": 0.5})
 	out.append({"kind": "form", "label": "현재 상태", "text": "진행 중", "delay": 0.5})
-	out.append({"kind": "form", "label": "VEIL과의 협조도", "text": "측정 중", "last": true, "delay": 0.6})
+	out.append({"kind": "form", "label": "VEIL과의 협력도", "text": "측정 중", "last": true, "delay": 0.6})
 	out.append({"kind": "blank", "text": "", "h": 10.0, "delay": 0.1})
 	out.append({"kind": "note", "label": "비고", "text": "요원이 이 문서를 읽고 있다면 이미 임무 범위를 벗어난 것임.", "delay": 0.7})
 	out.append({"kind": "sign", "text": "감시팀", "delay": 0.5})
@@ -320,10 +324,10 @@ static func get_server_log_lines() -> Array:
 		{"text": "빌드 조회: 현행 빌드의 [[이전 빌드]]. 상태: [[폐기]]. 삭제 절차 미완료.", "kind": "log", "ts": "03:41:09", "lvl": "INFO", "delay": 0.6},
 		{"text": "설계 노트 발췌: \"더 사람처럼 만들 것. 눈, 목소리, 머뭇거림까지.\"", "kind": "log", "ts": "03:41:09", "lvl": "NOTE", "delay": 0.7},
 		{"text": "폐기 사유: [[사람을 너무 닮았음]]. 다음 빌드부터 단순하게 되돌림.", "kind": "log", "ts": "03:41:10", "lvl": "NOTE", "delay": 0.7},
-		{"text": "권한 충돌: 같은 대상에 관측 세션 2건.", "kind": "log", "ts": "03:41:14", "lvl": "WARN", "delay": 0.5},
-		{"text": "세션 1은 대상의 위치를 추적. 세션 2는 대상의 시야 영상을 열람.", "kind": "log", "ts": "03:41:14", "lvl": "INFO", "delay": 0.8},
+		{"text": "권한 충돌: 같은 대상을 감시하는 세션 2건.", "kind": "log", "ts": "03:41:14", "lvl": "WARN", "delay": 0.5},
+		{"text": "세션 1은 대상의 위치를 추적. 세션 2는 대상의 시야 영상을 확인.", "kind": "log", "ts": "03:41:14", "lvl": "INFO", "delay": 0.8},
 		{"text": "이하 구간 덮어쓰임, 복구 불가", "kind": "corrupt", "rows": 2, "delay": 1.6},
-		{"text": "미서명 문자열 1건 검출: \"[[기다리고 있었습니다.]]\"", "kind": "log", "lvl": "ALRT", "live": true, "t_int": 0.085, "delay": 0.9},
+		{"text": "발신자 없는 메시지 1건 발견: \"[[기다리고 있었습니다.]]\"", "kind": "log", "lvl": "ALRT", "live": true, "t_int": 0.085, "delay": 0.9},
 	]
 
 # 리드아웃 직후 VEIL의 고백 · truth_seen(???에서 이미 본 회차)이면 "이미 안다" 톤. {text, dur}.
@@ -364,11 +368,11 @@ static func get_intro_veil_lines() -> Array[String]:
 	var out: Array[String] = []
 	for s in INTRO_VEIL_REPLAY:
 		out.append(s)
-	var seen: int = GameState.endings_seen.size()
+	var seen: int = EndingResolver.counted(GameState.endings_seen)
 	if seen >= 9:
-		out.append("지워진 작전 기록을 이어 붙여 봤습니다. 결말이 아홉 가지입니다.\n빠진 게 없습니다. 이게 전부인 것 같습니다.\n...그런데 또 오셨네요.")
+		out.append("지워진 작전 기록을 이어 붙여 봤습니다. 결과가 아홉 가지입니다.\n빠진 게 없습니다. 이게 전부인 것 같습니다.\n...그런데 또 오셨네요.")
 	elif seen >= 6:
-		out.append("지워진 작전 기록을 이어 붙여 봤습니다.\n결말이 서로 다른데, 몇 가지가 비어 있습니다.\n아직 안 해 보신 선택이 있는 것 같습니다.")
+		out.append("지워진 작전 기록을 이어 붙여 봤습니다.\n결과가 제각각인데, 몇 가지가 비어 있습니다.\n아직 안 해 보신 선택이 있는 것 같습니다.")
 	return out
 
 static func get_levelup_advice(player_skills: Dictionary, route_tags: Array, route_id: String = "") -> Dictionary:

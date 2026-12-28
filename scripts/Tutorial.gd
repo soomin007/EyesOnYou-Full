@@ -621,7 +621,7 @@ func _physics_process(_delta: float) -> void:
 		_watch_climb()
 		if not wall_told and x > float(GATES[Step.JUMP]) - 60.0 and player.is_on_floor():
 			wall_told = true       # 발판에 오르지 않고 그 밑으로 걸어온 사람이다
-			_veil_say("맨 위에 있는 초록색 보석을 집어야 문이 열립니다.", 4.0)
+			_veil_say("맨 위에 있는 초록색 보석을 얻어야 문이 열립니다.", 4.0)
 	if step == Step.LEVELUP:
 		if not levelup_triggered and levelup_kills >= 2:
 			levelup_triggered = true

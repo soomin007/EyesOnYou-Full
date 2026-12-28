@@ -88,7 +88,7 @@ const ALL_ROUTES: Array = [
 		"veil_comment": "역은 닫혔는데 열차가 다닙니다. 선로를 따라가면 시설 안입니다.",
 		# 옥상이나 탑에서 온 사람에게는 어떻게 땅 밑에 왔는지부터 말한다(entry_comment_high). 열차의 규칙은 선로에서 그때그때 거든다(CutLine).
 		"entry_comment": "닫힌 역인데 불이 켜져 있네요. 선로는 오른쪽입니다.",
-		"entry_comment_high": "승강기가 지하철역까지 내려왔네요. 선로는 오른쪽입니다.",
+		"entry_comment_high": "엘리베이터가 지하철역까지 내려왔네요. 선로는 오른쪽입니다.",
 	},
 	{
 		"id": "route_cooling",
@@ -144,7 +144,7 @@ const ALL_ROUTES: Array = [
 		"device": "weight",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "경비를 다 잡아야 문이 열립니다.",
-		"entry_comment": "문이 잠겼습니다. 경비가 들어오는 문마다 위에 접속함이 하나씩 있네요.",
+		"entry_comment": "문이 잠겼습니다. 경비가 들어오는 문마다 배전함이 하나씩 있네요.",
 	},
 	{
 		"id": "route_escape",
@@ -174,7 +174,7 @@ const ALL_ROUTES: Array = [
 		"disposal": "extract",
 		"tags": ["전투", "노출"],
 		"veil_comment": "드라이브가 계속 신호를 냅니다. 경비가 그걸 보고 몰려올 겁니다.",
-		"entry_comment": "우리가 들어왔던 길입니다. 거꾸로 뛰시면 됩니다.",
+		"entry_comment": "우리가 들어왔던 길입니다. 이번에는 반대로 뛰시면 됩니다.",
 	},
 	{
 		"id": "route_escape_destroy",
@@ -189,25 +189,25 @@ const ALL_ROUTES: Array = [
 	},
 	{
 		"id": "route_escape_conceal",
-		"name": "정비 갱도",
+		"name": "정비 통로",
 		"risk": 2, "reward_type": "",
 		"hidden": false,
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "conceal",
 		"tags": ["은폐", "우회", "어두운_환경"],   # 막 5 의 어두운 방이다(docs/design/dark_rooms.md)
 		"veil_comment": "조용히 나가야 합니다. 아직은 아무도 모릅니다.",
-		"entry_comment": "경비들은 아직 모릅니다. 평소처럼 순찰만 돌고 있습니다. 살살 가시죠.",
+		"entry_comment": "경비들은 우리가 온 걸 아직 모릅니다. 평소처럼 순찰만 돌고 있습니다. 조용히 가시죠.",
 	},
 	{
 		"id": "route_escape_leave",
-		"name": "아무도 없는 시설",
+		"name": "조용해진 시설",
 		"risk": 1, "reward_type": "",
 		"hidden": false,
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "leave",
 		"tags": ["우회"],
 		"veil_comment": "막는 사람이 없습니다. 걸어서 나가시면 됩니다.",
-		"entry_comment": "문이 다 열려 있습니다. 저쪽에서 열어 준 것 같습니다.",
+		"entry_comment": "문은 제가 다 열어 뒀습니다. 불도 켜 놨고요.",
 	},
 	{
 		"id": "route_lab",
@@ -235,7 +235,7 @@ const ALL_ROUTES: Array = [
 		"available_stages": [4, 5],
 		"guaranteed_in_stages": [5],
 		"tags": ["도전", "어두운_환경"],
-		"veil_comment": "안에서는 통신이 안 됩니다. 33초 안에 나오셔야 합니다.",
+		"veil_comment": "안에서는 통신이 안 됩니다. 38초 안에 나오셔야 합니다.",
 		"entry_comment": "저는 여기까지입니다. 반대쪽에서 기다리겠습니다.",
 	},
 	{
@@ -322,7 +322,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["근접전", "어두운_환경", "전투"],
-		"veil_comment": "헐다 만 건물입니다. 아직도 조금씩 무너집니다.",
+		"veil_comment": "철거하다 만 건물입니다. 아직도 조금씩 무너집니다.",
 		"entry_comment": "머리 위 조심하세요. 어디가 떨어질지 저도 모르겠습니다.",
 	},
 	{
@@ -374,7 +374,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "원거리", "전투"],
-		"veil_comment": "검문소입니다. 바닥에 전기를 깔아 놨습니다.",
+		"veil_comment": "검문소입니다. 바닥에 전기가 흐릅니다.",
 		"entry_comment": "바닥이 주황색이면 잠깐 멈추세요. 저격수도 거기를 보고 있습니다.",
 	},
 	{
@@ -392,7 +392,7 @@ const ALL_ROUTES: Array = [
 	},
 	{
 		"id": "route_condenser",
-		"name": "응축기 구역",
+		"name": "냉각 배관 구역",
 		"risk": 2,
 		"reward_type": "record",
 		"device": "steam",
@@ -412,7 +412,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["우회", "이동"],
-		"veil_comment": "탐조등만 피하면 조용한 길입니다.",
+		"veil_comment": "서치라이트만 피하면 조용한 길입니다.",
 		"entry_comment": "울타리를 따라가면 됩니다. 망루 위도 보시고요.",
 	},
 	{
@@ -424,8 +424,8 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "이동"],
-		"veil_comment": "천장에 무거운 추들이 줄줄이 달려 있습니다.",
-		"entry_comment": "추는 밑으로 들어가면 떨어집니다. 멈추지만 않으시면 됩니다.",
+		"veil_comment": "천장에 프레스가 줄줄이 달려 있습니다.",
+		"entry_comment": "프레스는 밑으로 들어가면 떨어집니다. 멈추지만 않으시면 됩니다.",
 	},
 	{
 		"id": "route_freight_lift",
@@ -455,7 +455,7 @@ const ALL_ROUTES: Array = [
 	},
 	{
 		"id": "route_collapse",
-		"name": "붕괴 갱도",
+		"name": "무너지는 터널",
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
@@ -465,7 +465,7 @@ const ALL_ROUTES: Array = [
 		"guaranteed_in_stages": [11],
 		"device": "train", "lent": true,
 		"tags": ["이동", "노출"],
-		"veil_comment": "무너지고 있는 갱도입니다. 서두르셔야 합니다.",
+		"veil_comment": "터널이 무너지고 있습니다. 서두르셔야 합니다.",
 		"entry_comment": "뒤가 무너집니다. 뛰세요!",
 	},
 	{
@@ -483,7 +483,7 @@ const ALL_ROUTES: Array = [
 	},
 	{
 		"id": "route_scanner_sweep",
-		"name": "감시 회랑",
+		"name": "감시 복도",
 		"device": "scan",
 		"risk": 3,
 		"reward_type": "recon",
@@ -734,11 +734,11 @@ static func reward_type_label(t: String) -> String:
 
 # 그곳에서 케이블을 끊어 빼앗을 수 있는 장치. 라우트의 "device" 를 카드에 적는 이름이다(MapPieces.choice).
 const DEVICE_LABELS: Dictionary = {
-	"gun": "포탑", "beam": "탐조등", "scan": "스캔 빔", "lamps": "조명", "train": "열차", "steam": "증기", "spark": "전기", "weight": "화물 추",
+	"gun": "포탑", "beam": "서치라이트", "scan": "스캔 빔", "lamps": "조명", "train": "열차", "steam": "증기", "spark": "전기", "weight": "프레스",
 }
 
-# 방에 접속함이 아직 없는 곳은 빈 글자를 준다. 카드가 없는 것을 약속하지 않게 한다.
-# "lent" 가 적힌 곳은 그 장치를 맡겼던 판에서만 되찾을 것이 있다. 끊은 판에는 접속함 대신 레버가 있다(CutMine).
+# 방에 배전함이 아직 없는 곳은 빈 글자를 준다. 카드가 없는 것을 약속하지 않게 한다.
+# "lent" 가 적힌 곳은 그 장치를 맡겼던 판에서만 되찾을 것이 있다. 끊은 판에는 배전함 대신 레버가 있다(CutMine).
 static func device_label(route: Dictionary) -> String:
 	if route.get("lent", false) == true and int(GameState.held.get(str(route["device"]), 0)) != 1:
 		return ""
@@ -760,7 +760,7 @@ const REC_REASON: Dictionary = {
 	"first": [
 		"처음이니까 쉬운 쪽이 좋겠습니다.",
 		"이쪽이 제일 덜 위험합니다.",
-		"처음 맞춰 보는 거니까 이쪽이 낫겠습니다.",
+		"처음 호흡을 맞추는 거니까 이쪽이 낫겠습니다.",
 	],
 	"struggling": [
 		"방금 많이 맞으셨습니다. 이쪽이 그나마 낫습니다.",

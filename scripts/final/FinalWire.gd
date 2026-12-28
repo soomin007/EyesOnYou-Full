@@ -13,7 +13,7 @@ enum Cap { NONE, DARK, LIT, BARE }       # 플러그의 그림. 꺼진 것, 빛�
 const PAGE: String = "link"
 const NEAR: int = 9                      # 고리에서 집게까지를 나누는 수
 const FAR: int = 15                      # 집게에서 장치까지
-const WIDE: float = 0.84                 # 접속함에 꽂히는 케이블보다 조금 가늘다. 방의 뒤쪽에서 오기 때문이다
+const WIDE: float = 0.84                 # 배전함에 꽂히는 케이블보다 조금 가늘다. 방의 뒤쪽에서 오기 때문이다
 const CORE: Dictionary = {"own": Color(0.05, 0.05, 0.06), "wide": WIDE}
 const BLOOM: float = 15.0
 const LINKS: int = 12

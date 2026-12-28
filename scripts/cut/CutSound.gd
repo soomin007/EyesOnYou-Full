@@ -1,7 +1,7 @@
 class_name CutSound
 extends Node
 
-# 접속함이 있는 방에서 끊이지 않고 이어지는 소리. 한 번 나고 마는 소리는 저마다의 자리가 SfxPlayer 로 부른다.
+# 배전함이 있는 방에서 끊이지 않고 이어지는 소리. 한 번 나고 마는 소리는 저마다의 자리가 SfxPlayer 로 부른다.
 # 여기서는 옛 VEIL 이 쥔 케이블의 거친 울림과 우리 VEIL 이 쥔 장치의 맑은 울림을 돌본다. 누가 그 장치를 쥐고 있는지를 색뿐 아니라
 # 소리로도 늘 알게 한다(docs/design/sfx_map.md 의 "끊고 잇기"). 달리는 열차의 소리는 CutTrainSound 가 더한다.
 #

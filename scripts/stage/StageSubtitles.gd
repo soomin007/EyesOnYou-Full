@@ -75,9 +75,9 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 	VeilFace.blink()
 	_told = {"line": _talk.say("VEIL", message, duration, 0.12 if fast_in else 0.3)}
 
-# §7 라이벌 VEIL 자막 · 내 VEIL(시안)과 색과 테두리로 가른다. 아직 정체를 모르므로 이름은 "?" 다.
+# 옛 VEIL 의 자막. 지금의 VEIL(하늘색)과 색과 테두리로 가르고, 이름표는 정체를 밝히기 전까지 "?" 다. as_name 을 주면 그 이름으로 뜬다.
 # 말할 때마다 화면을 번쩍이지 않는다(사용자 2026-08-14 2차). 글리치는 구조 비트(P2 진입, 가짜 클리어 찢김)에만 쓴다.
-func _show_rival_subtitle(message: String, duration: float) -> void:
+func _show_rival_subtitle(message: String, duration: float, as_name: String = "") -> void:
 	if not host.is_inside_tree():
 		return
 	SfxPlayer.play("veil_subtitle_in")
@@ -85,7 +85,7 @@ func _show_rival_subtitle(message: String, duration: float) -> void:
 	host.veil_beats.let_go()
 	_told = {}
 	_seek = {}
-	_talk.say("?", message, duration, 0.35)
+	_talk.say(UiKit.prior_name() if as_name == "" else as_name, message, duration, 0.35)
 
 # 말 한 줄을 맡긴다. about 은 가리키는 것이다. 노드를 주거나, 장치의 이름(KINDS, 적의 종류, "gate", "line", "bay")을 주면 가까운 것을 찾는다.
 # how: first 눈앞의 위험을 알리는 말이라 먼저 한다, who "rival" 이면 옛 VEIL 의 말, off 실이 닿을 자리의 어긋남, wait 기다리는 한도, over 할 까닭이 없어졌는지 묻는 함수,
@@ -204,7 +204,7 @@ func _fold() -> void:
 static func _spent(who: Variant) -> bool:
 	if not is_instance_valid(who) or (who as Node).is_queued_for_deletion() or who.get("dead") == true:
 		return true
-	return who.get("done") == true or (who is LeverInteractable and (who as LeverInteractable).active)      # done 은 이미 끊은 접속함
+	return who.get("done") == true or (who is LeverInteractable and (who as LeverInteractable).active)      # done 은 이미 끊은 배전함
 
 # 말이 가리키는 것이 화면에 있으면 [노드, 실이 닿을 자리의 어긋남] 을 준다. 없으면 빈 배열이다.
 func _spot(about: Variant) -> Array:

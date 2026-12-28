@@ -61,7 +61,7 @@ var rail: NightRail = null           # 레일을 오가는 탐조등. VEIL 이 �
 var blasts: NightBlasts = null       # 자폭병이나 방패병이 있는 방에서만
 var _glance: float = 0.0             # 보는 쪽으로 화면을 옮겨 둔 거리
 var breaker: NightBreaker = null     # 차단기를 내린 다음부터 어두워지는 방에서만
-var cord: Node2D = null              # 조명을 움직이는 케이블(CutLamps). 접속함이 있는 방에만 있다
+var cord: Node2D = null              # 조명을 움직이는 케이블(CutLamps). 배전함이 있는 방에만 있다
 var unlit: bool = false              # VEIL 이 조명을 쥐고 있다. 들켜도 불이 켜지지 않고 매달린 등도 꺼져 있다
 var lead: float = LEAD
 var now: int = 0                     # 지금 만남
@@ -545,7 +545,7 @@ func _tear(p: Player, delta: float) -> void:
 				continue
 			SfxPlayer.play_at("bestiary_first_seen", mid)
 			VeilFace.feel("worry", 2.4)
-			_say("torn", "방금 그 윤곽, 제가 그린 게 아닙니다.", 3.0)
+			_say("torn", "방금 그 표시, 제가 한 게 아닙니다.", 3.0)
 		torn += maxf(delta, 0.001) / TEAR
 		e.set_meta("forged", minf(torn, 1.0))
 		if torn >= 1.0:

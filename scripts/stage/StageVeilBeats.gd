@@ -109,7 +109,7 @@ func _arm_act3_vision_subtitle() -> void:
 	var stage: int = GameState.current_stage
 	# 비상 탈출로는 "탈출" 비트 · 시야 붕괴 아크에서 제외(스토리 stage4는 아래 조건으로 이미 빠지지만,
 	# 일반 모드 stage6은 stage>=5에 걸려 여기서 재발동되므로 route로 명시 차단). 사용자: 탈출 맵은 붕괴 꺼져야 함.
-	if GameState.current_route_id.begins_with("route_escape"):
+	if GameState.leaving():
 		return
 	# 시야 역전(reversal)은 딱 한 번만 발동 · 이미 붕괴된 뒤 후속 맵은 _arm_degraded_hazard_warning이
 	# "여기 잘 못 봐요" 경고를 맡는다. 여기서 또 reversal 자막+begin_degradation을 내면 중복이라 가드.

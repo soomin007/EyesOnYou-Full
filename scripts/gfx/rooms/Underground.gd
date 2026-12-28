@@ -264,7 +264,7 @@ static func _silo_pipes(p: MeshPainter, x0: float, x1: float, y: float, gy: floa
 			BackdropProps.flange_h(p, fx, y + float(e[0]), r, col)
 			fx += rng.randf_range(170.0, 390.0)
 	BackdropProps.shade_below(p, x0, y + 56.0, x1 - x0, 22.0, 0.42)
-	# 벽을 내려가다 사람 키 위에서 접속함으로 들어가는 가지
+	# 벽을 내려가다 사람 키 위에서 배전함으로 들어가는 가지
 	BackdropProps.tube_v(p, 1700.0, y + 8.0, 132.0, 8.0, STEEL.darkened(0.08))
 	p.rect_v(1668.0, y + 138.0, 64.0, 50.0, STEEL.lightened(0.04), STEEL.darkened(0.50))
 	p.rect(1672.0, y + 162.0, 56.0, 1.5, Color(0, 0, 0, 0.5))
@@ -380,7 +380,7 @@ static func subway_tracks(c: RoomCtx) -> void:
 		if w > 300.0:
 			_broken_platform(t, sk, pos, w, gy, rng)
 		else:
-			# 선로 옆 접속함 위의 점검 단
+			# 선로 옆 배전함 위의 점검 단
 			t.grain = _metal(0.18)
 			t.rect_v(pos.x - w * 0.5 + 16.0, pos.y + 10.0, w - 32.0, gy - pos.y - 10.0, STEEL.darkened(0.42), STEEL.darkened(0.70))
 			t.rect(pos.x - 1.0, pos.y + 14.0, 1.5, gy - pos.y - 16.0, Color(0, 0, 0, 0.5))

@@ -1,6 +1,6 @@
 """방에 놓이는 장치를 3D 로 지어 찍고, 게임이 쓰는 그림판으로 모은다.
 
-    python tools/bake/devices.py [--only van96_*,exit] [--draft]      조각을 찍고 다시 모은다(--only 는 그 조각만 새로 찍는다)
+    python tools/bake/devices.py [--only van168_*,exit] [--draft]      조각을 찍고 다시 모은다(--only 는 그 조각만 새로 찍는다)
     python tools/bake/devices.py --pack                               찍지 않고 모으기만 한다
     python tools/bake/devices.py --page still                         그 판에 드는 조각만 찍어 그 판만 다시 모은다. 나머지 판의 파일과 자리표는 그대로 둔다
     python tools/bake/devices.py --view <그림.png> [--only deck180]    찍은 조각에 빛을 비춰 크게 늘어놓는다
@@ -409,8 +409,10 @@ def rooms() -> int:
 
 
 def parts_of(page: str) -> list[str]:
-    """그 판에 드는 조각의 이름. 지금 있는 자리표에서 읽는다."""
+    """그 판에 드는 조각의 이름. 지금 있는 자리표에서 읽고, 처음 찍는 판이면 찍을 조각의 목록에서 읽는다."""
     got = re.findall(rf'^\t"(\w+)": \["{page}",', TABLE.read_text(encoding="utf-8"), re.M)
+    if not got:
+        got = [r["name"] for r in rows() if r["page"] == page]
     if not got:
         raise SystemExit(f"{page} 이라는 판이 없다")
     return got

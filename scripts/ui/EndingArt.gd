@@ -34,6 +34,10 @@ static func ahead(disposal: String) -> void:
 
 func _ready() -> void:
 	super()
+	if ending == EndingResolver.ENDING_SWAP:
+		_taken_face()
+		_curtain()
+		return
 	_baked = BakedSheet.new("story/end_" + ending, far, near)
 	add_child(_baked)
 	_baked.came.connect(_appear)
@@ -50,6 +54,18 @@ func _ready() -> void:
 func _appear() -> void:
 	root.modulate = Color(0.0, 0.0, 0.0)
 	create_tween().tween_property(root, "modulate", Color.WHITE, 0.4)
+
+# 옛 VEIL 이 자리를 차지했다. 얼굴은 VEIL 의 것이고 빛깔만 다르다.
+func _taken_face() -> void:
+	var p: MeshPainter = layer()
+	p.rect_v(-40.0, -20.0, 1360.0, 760.0, Color(0.050, 0.030, 0.085), Color(0.014, 0.010, 0.026))
+	p.commit(far, 0, "Back")
+	var look := VeilFace.bust(500.0)
+	look.pose = Vector2.ZERO
+	look.take()
+	look.size = Vector2(500.0, 500.0)
+	look.position = Vector2(500.0, -20.0)
+	near.add_child(look)
 
 # 붓으로 그리는 예전 그림
 func _draw_old() -> void:

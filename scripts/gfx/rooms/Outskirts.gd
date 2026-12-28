@@ -181,7 +181,7 @@ static func _alley_props(p: MeshPainter, gy: float, rng: RandomNumberGenerator) 
 	BackdropProps.tube_h(p, 640.0, 348.0, 236.0, 7.0, RUST)
 	BackdropProps.elbow(p, Vector2(876.0, 348.0), 7.0, 18.0, 1.0, 1.0, RUST)
 	BackdropProps.tube_v(p, 894.0, 366.0, 62.0, 7.0, RUST)
-	# 배관은 사람 키 위에서 벽 속 접속함으로 들어간다.
+	# 배관은 사람 키 위에서 벽 속 배전함으로 들어간다.
 	p.rect_v(870.0, 424.0, 48.0, 38.0, STEEL.lightened(0.02), STEEL.darkened(0.45))
 	p.rect(870.0, 424.0, 48.0, 1.5, STEEL.lightened(0.18))
 	BackdropProps.shade_below(p, 868.0, 462.0, 52.0, 16.0, 0.4)

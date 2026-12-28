@@ -31,7 +31,7 @@ var _plate: Node2D = null        # 노즐 철판(상시 실물). 캐릭터 뒤 z
 var _plate_hot: float = -1.0
 var _lamps: Node2D = null        # 구운 그림의 경고등(DeviceBaked.vent). 예전 그림이면 없다
 
-# 접속함이 거느린 분출구는 스스로 박자를 세지 않는다. 시킬 때만 김이 새고 나서 뿜거나(warm) 곧바로 뿜는다(blow). 시키는 쪽은 scripts/cut 에 있다.
+# 배전함이 거느린 분출구는 스스로 박자를 세지 않는다. 시킬 때만 김이 새고 나서 뿜거나(warm) 곧바로 뿜는다(blow). 시키는 쪽은 scripts/cut 에 있다.
 var corded: bool = false
 var ours: bool = false           # VEIL 이 쥐고 있는가
 var dark: bool = false           # 아무도 쥐지 않아 빛이 꺼져 있는가

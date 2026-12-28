@@ -2042,22 +2042,25 @@ func _sc_rule_apart_stuck() -> void:
 	_expect(_brain(1).shots >= 3, "10초 동안 %d번밖에 쏘지 않았다" % _brain(1).shots)
 	_expect(int(_apart.get("shake", 0)) == 0, "제자리에서 %d번 오락가락했다" % int(_apart.get("shake", 0)))
 
-# 요원과 같은 높이의 발판에 다른 적이 먼저 서 있다. 순찰병은 그 옆으로 뛰어오른다. 옆에 설 데가 없는 좁은 발판이면 겹치더라도 오른다.
+# 요원과 같은 높이의 발판에 다른 적이 먼저 서 있다. 순찰병은 그 옆으로 뛰어오른다. 옆에 설 데가 없는 좁은 발판이면 오르지 않는다.
+# 같은 좁은 발판이라도 아무도 없으면 오른다.
 func _sc_rule_apart_perch() -> void:
 	_plank(700.0, 460.0, 200.0)
 	_place(800.0, 460.0)
-	for wide in [300.0, 40.0]:
+	for one in [[300.0, true, true], [40.0, true, false], [40.0, false, true]]:   # 너비, 먼저 온 적이 있는가, 올라야 하는가
+		var what: String = "너비 %.0f, %s" % [float(one[0]), "먼저 온 적이 있다" if bool(one[1]) else "비어 있다"]
 		var i: int = _foes.size()
-		_plank(300.0, 460.0, wide)
+		_plank(300.0, 460.0, float(one[0]))
 		var plank: Node = _world.get_child(-1)
-		_spawn(CALLER, Vector2(320.0, 450.0), {"harmless": true})
+		if bool(one[1]):
+			_spawn(CALLER, Vector2(320.0, 450.0), {"harmless": true})
 		_spawn(PATROL, Vector2(320.0, 590.0), {"roused": true})
 		await _play(150, func(_f: int) -> void: _watch_apart())
-		_expect(_foe(i + 1).global_position.y < 470.0, "너비 %.0f: 발판에 오르지 못했다" % wide)
-		if wide > 100.0:
-			_expect_apart(0)
-		for k in 2:
-			_foe(i + k).queue_free()
+		var up: bool = _foe(_foes.size() - 1).global_position.y < 470.0
+		_expect(up == bool(one[2]), "%s: %s" % [what, "뛰어올라 겹쳐 섰다" if up else "발판에 오르지 못했다"])
+		_expect_apart(0)
+		for k in range(i, _foes.size()):
+			_foe(k).queue_free()
 		plank.queue_free()
 		await _play(2)
 

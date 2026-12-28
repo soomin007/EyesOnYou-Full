@@ -29,6 +29,10 @@ enum Turn { NONE, AIM, RUSH }
 
 const BEAT_PAUSE: float = 0.8       # 순찰 끝에서 멈춰 서는 시간. 곧 돌아선다는 신호라 등 뒤로 다가갈 때를 읽을 수 있다
 const BODY_GAP: float = 24.0        # 서 있는 두 적이 이보다 가까우면 한 몸으로 보인다
+const ASIDE_STEP: float = 28.0      # 비켜설 자리를 이 간격으로 찾는다
+const ASIDE_FAR: int = 6            # 이만큼의 칸 안에 빈자리가 없으면 그대로 선다
+const ASIDE_SPEED: float = 130.0
+const ASIDE_LOOK: int = 8           # 이만큼의 틱에 한 번만 주변을 살핀다. 스무 명이 매 틱 서로를 보면 폰에서 느려진다
 const LONG: float = 9999.0          # 저절로 멈출 때가 정해지지 않은 걸음(초). will_overlap 에 넣는다
 const QUEUE_GAP: float = 46.0       # 같은 소리를 듣고 살피러 온 경비가 먼저 온 경비의 뒤에 서는 거리
 
@@ -141,6 +145,8 @@ func on_exit_tree() -> void:
 
 # 요원을 모르거나, 막 알아챘거나, 놓쳤을 때의 한 틱. 교전 중이면 아무것도 하지 않고 false.
 func tick_calm(delta: float, speed: float) -> bool:
+	if e.senses.mood not in [EnemySenses.Mood.NOTICING, EnemySenses.Mood.ENGAGED] and part(delta):
+		return true
 	match e.senses.mood:
 		EnemySenses.Mood.UNAWARE:
 			_walk_beat(delta, speed)
@@ -158,6 +164,11 @@ func tick_calm(delta: float, speed: float) -> bool:
 func _walk_beat(delta: float, speed: float) -> void:
 	if not e.is_on_floor():
 		e.velocity.x = 0.0
+		return
+	var near: Node2D = e.find_player() if e.truce else null
+	if near != null and absf(near.global_position.x - e.global_position.x) < 320.0:
+		e.velocity.x = 0.0                   # 지나가는 요원을 서서 지켜본다
+		e.dir = e.dir_to(near)
 		return
 	if e.post:
 		e.velocity.x = 0.0
@@ -195,13 +206,58 @@ func birth_order() -> int:
 func overlapping() -> bool:
 	var still: bool = absf(e.velocity.x) <= 1.0
 	for o in _standing_at(e.global_position):
-		if not still or o.behavior.id != id or o.get_index() < e.get_index():
-			return true
+		if not still or o.behavior.id != id or o.get_index() < e.get_index() or o.behavior.turn() != Turn.NONE:
+			return true                      # 겨누거나 달려드는 쪽은 자리를 옮길 수 없으니 먼저 태어났어도 내가 비킨다
 	return false
 
 # 그 자리에 다른 적이 서 있는가. 뛰어오를 자리를 고를 때 본다.
 func taken(at: Vector2) -> bool:
 	return not _standing_at(at).is_empty()
+
+# 다른 적과 한자리에 서 버렸으면 가까운 빈자리로 걸어간다. 걷는 동안 참이다. 서로 다른 데서 온 둘이 같은 곳에 멈추는 일은 미리 막을 수 없다.
+# 갈 자리는 한 번 고르면 닿을 때까지 바꾸지 않는다. 매 틱 다시 고르면 둘 사이에서 떤다.
+var _aside: float = INF
+var _aside_left: float = 0.0
+
+func part(delta: float) -> bool:
+	if NightRules.on or not e.is_on_floor():
+		return false
+	if not is_finite(_aside):
+		if (Engine.get_physics_frames() + e.get_index()) % ASIDE_LOOK != 0 or absf(e.velocity.x) > 1.0 or not overlapping():
+			return false                     # 지나가는 길에 스친 것은 겹쳐 선 것이 아니다
+		_aside = _free_spot()
+		_aside_left = 1.5
+		if not is_finite(_aside):
+			return false
+	_aside_left -= delta
+	var way: int = 1 if _aside > e.global_position.x else -1
+	var left: float = absf(_aside - e.global_position.x)      # 갈 자리까지만 바닥이 있으면 된다. 좁은 발판에서는 그 너머가 끊겨 있다
+	if left <= 3.0 or _aside_left <= 0.0 or _walled(way) or not e.has_ground_ahead(way, left):
+		_aside = INF
+		e.velocity.x = 0.0
+		return false
+	e.velocity.x = float(way) * ASIDE_SPEED
+	return true
+
+# 걸어서 갈 수 있는 가장 가까운 빈자리의 x. 이미 조금 비켜 있는 쪽부터 본다.
+func _free_spot() -> float:
+	var here: Vector2 = e.global_position
+	var others: Array[Enemy] = _standing_at(here)
+	var first: float = -float(e.dir)
+	if not others.is_empty() and absf(here.x - others[0].global_position.x) > 1.0:
+		first = signf(here.x - others[0].global_position.x)
+	var open: Dictionary = {first: true, -first: true}
+	for step in range(1, ASIDE_FAR + 1):
+		for way: float in [first, -first]:
+			if not open[way]:
+				continue
+			var far: float = ASIDE_STEP * float(step)
+			var at: Vector2 = here + Vector2(way * far, 0.0)
+			if not e.has_ground_ahead(int(way), far) or not e.is_clear(here + Vector2(0.0, -20.0), at + Vector2(way * 14.0, -20.0)):
+				open[way] = false
+			elif not taken(at) and not (e.post and absf(at.x - e.home.x) > e.patrol_range):
+				return at.x
+	return INF
 
 # 지금 속도로 left 초를 더 달리면 서 있는 적과 겹쳐 멈추게 되는가. 그 적의 바로 앞에 왔을 때 한 번만 그렇다고 답한다.
 # 지나쳐 갈 만큼 남았으면 아니다. 다만 그 적이 발판의 끝에 서 있으면 시간이 남았어도 거기서 멈추므로 겹친다.

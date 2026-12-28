@@ -1,7 +1,7 @@
 class_name MapsWater
 extends RefCounted
 
-# 물 계열 맵의 배치 자료. 옛 배수로, 냉각 시설, 배수 펌프장, 응축기 구역.
+# 물 계열 맵의 배치 자료. 옛 배수로, 냉각 시설, 배수 펌프장, 냉각 배관 구역.
 # 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
 # scripts/MapData.gd 머리말에 있다.
 
@@ -112,8 +112,8 @@ static func _sewers_junction() -> Dictionary:
 			{"pos": Vector2(520, 2160), "w": 160.0},  # 골 직전. 나가는 문의 초소(570부터) 옆에서 끊는다
 		],
 		# 묻는 것: 세 갈래 가운데 어디로 내려가 어디에서 물을 기다릴 것인가. 왼쪽 벽의 포탑과 오른쪽 저격수 가운데 먼저 만나는 쪽이 갈래마다 다르다.
-		# 왼쪽은 접속함 바로 옆에 내려선다. 가운데는 빠르지만 양쪽의 눈앞에 선다(640,1280). 오른쪽은 저격수를 등 뒤에서 잡고 그가 지키던 보상을
-		# 얻지만 접속함에서 멀다. 물이 차면 기다릴 합류 발판(580,1440)은 포탑의 눈앞이고 저격수의 조준선에도 든다. 포탑을 빼앗으면 그 자리가 조용해진다.
+		# 왼쪽은 배전함 바로 옆에 내려선다. 가운데는 빠르지만 양쪽의 눈앞에 선다(640,1280). 오른쪽은 저격수를 등 뒤에서 잡고 그가 지키던 보상을
+		# 얻지만 배전함에서 멀다. 물이 차면 기다릴 합류 발판(580,1440)은 포탑의 눈앞이고 저격수의 조준선에도 든다. 포탑을 빼앗으면 그 자리가 조용해진다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(230, 770), "face": -1},
@@ -126,13 +126,13 @@ static func _sewers_junction() -> Dictionary:
 		},
 		"devices": ["link"],
 		# 왼쪽 계단의 발판 밑에 매단 포탑. 축보다 위는 겨누지 못하고 저격수의 조준선은 발판에 막힌다. 그래서 한 층 위(640,1000)에 선 요원은 아무도 겨누지 않아,
-		# 포탑과 접속함과 적을 한눈에 읽고 내려온다. 접속함은 세 갈래가 끝나는 1280 층에 선 요원의 총구와 같은 높이이다. 왼쪽 경비는 접속함에 가려져 있어서,
-		# 그를 쏘려던 사람도 케이블을 끊게 된다. 이어받은 포탑은 저격수를 먼저 쏘고, 왼쪽 경비와 물가의 셋(1590)을 맡는다. 물가의 셋은 포탑의 총이 닿는
+		# 포탑과 배전함과 적을 한눈에 읽고 내려온다. 배전함은 세 갈래가 끝나는 1280 층에서 왼쪽 경비에게 가는 길에 걸려 있어서,
+		# 그쪽으로 뛰면 손이 닿는다. 이어받은 포탑은 저격수를 먼저 쏘고, 왼쪽 경비와 물가의 셋(1590)을 맡는다. 물가의 셋은 포탑의 총이 닿는
 		# 왼쪽 절반(509 까지)에서만 움직인다. 줄을 타고 내려오는 적은 위의 발판에 걸리므로 두지 않는다.
 		"boxes": [
-			{"what": "gun", "at": Vector2(356, 1180), "box": Vector2(356, 1237), "roof": 1132.0, "look": 0.5, "pace": 1.45, "first": "sniper",
-				"feed": [Vector2(300, 690), Vector2(402, 690), Vector2(402, 1120), Vector2(366, 1156)],
-				"hint": ["cut_gun", "저 포탑은 케이블로 움직입니다. 밑에 달린 접속함을 쏴 주세요. 덮개만 떨어지면 제가 들어가겠습니다.", 3.2]},
+			{"what": "gun", "at": Vector2(356, 1180), "box": Vector2(300, 1200), "roof": 1132.0, "hang": 1132.0, "look": 0.5, "pace": 1.45, "first": "sniper",
+				"feed": [Vector2(300, 690), Vector2(402, 690), Vector2(402, 1120), Vector2(384, 1140), Vector2(314, 1140)],
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있습니다.", 3.8]},
 		],
 		"rewards": {
 			# 좌측(경비 통로) XP 2개. 경비를 잡으면 경험치가 더 붙는다.
@@ -173,7 +173,7 @@ static func _sewers_junction() -> Dictionary:
 static func _cooling() -> Dictionary:
 	return {"segments": [_cooling_intake(), _cooling_core(), _cooling_exhaust()]}
 
-# 방1, 흡기 회랑. 증기 셋을 접속함 하나가 거느린다. 케이블을 끊으면 증기가 우리 편이 된다는 것을 여기서 배운다.
+# 방1, 흡기 회랑. 증기 셋을 배전함 하나가 거느린다. 케이블을 끊으면 증기가 우리 편이 된다는 것을 여기서 배운다.
 # 앞의 반은 증기가 일하고, 뒤의 반은 막 1 의 끝에서 맡긴 포탑이 돕는다. 두 장치가 한 싸움에 겹치지 않는다.
 static func _cooling_intake() -> Dictionary:
 	return {
@@ -185,7 +185,7 @@ static func _cooling_intake() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link"],
 		"boxes": [
-			{"what": "steam", "box": Vector2(860, 560), "vents": [520, 1050, 1600],
+			{"what": "steam", "box": Vector2(860, 512), "vents": [520, 1050, 1600],
 				"won": ["cut_steam", "김 나오는 구멍을 밟고 뛰세요. 제가 띄워 드리겠습니다.", 3.0],
 				"crowd": [["patrol", Vector2(1540, 600), {"face": -1}, 1.4], ["patrol", Vector2(1680, 600), {"face": -1}, 2.0]]},
 		],
@@ -223,7 +223,7 @@ static func _cooling_intake() -> Dictionary:
 		"no_spike_fallback": true,   # 증기 리듬이 시그니처 · 가시 소음 금지
 	}
 
-# 방2, 열교환 홀. 접속함 둘이 증기 아홉을 나누어 거느린다. 이어받은 김을 타면 교환기 위의 점검 통로로 올라, 아래층의 싸움을 건너뛰고 구슬과 회복 조각을 얻는다.
+# 방2, 열교환 홀. 배전함 둘이 증기 아홉을 나누어 거느린다. 이어받은 김을 타면 교환기 위의 점검 통로로 올라, 아래층의 싸움을 건너뛰고 구슬과 회복 조각을 얻는다.
 # 위층은 모두 윗면이 168이다. 가장 높은 아래층 발판(레버가 있는 368)에서도 200이라 두 번 뛰어서는 닿지 않는다.
 static func _cooling_core() -> Dictionary:
 	return {
@@ -235,9 +235,9 @@ static func _cooling_core() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link"],
 		"boxes": [
-			{"what": "steam", "box": Vector2(780, 560), "vents": [380, 900, 1380, 1760],
+			{"what": "steam", "box": Vector2(780, 512), "vents": [380, 900, 1380, 1760],
 				"crowd": [["patrol", Vector2(1365, 600), {"face": -1}, 1.6], ["patrol", Vector2(1450, 600), {"face": -1}, 2.2]]},
-			{"what": "steam", "box": Vector2(2480, 560), "vents": [2360, 2820, 3250, 3700, 4100],
+			{"what": "steam", "box": Vector2(2480, 512), "vents": [2360, 2820, 3250, 3700, 4100],
 				"crowd": [["patrol", Vector2(3290, 600), {"face": -1}, 1.4]]},
 		],
 		"platforms": [
@@ -275,7 +275,7 @@ static func _cooling_core() -> Dictionary:
 		# 레버 발판 자체는 비워 둔다(사용자 2026-06-19, 레버는 안전한 자리에).
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(860, 600), "face": 1, "post": true},      # 등을 보이고 있다. 접속함부터 쏠 틈이 난다
+				{"pos": Vector2(860, 600), "face": 1, "post": true},      # 등을 보이고 있다. 배전함부터 쏠 틈이 난다
 				{"pos": Vector2(960, 600), "face": 1, "post": true},
 				{"pos": Vector2(2750, 600), "face": -1, "post": true},
 				{"pos": Vector2(2860, 600), "face": -1, "post": true},
@@ -298,8 +298,8 @@ static func _cooling_core() -> Dictionary:
 		"no_spike_fallback": true,   # 증기와 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 	}
 
-# 방3, 배기 스택. 배기 밸브 레버(상단 배관)를 당겨야 격벽이 열린다(mid_gate lever, 펌프장과 같은 것). 접속함 하나가 방의 증기를 모두 거느린다.
-# 접속함은 빛이 떨어지는 스택의 가운데에, 레버는 1080px 떨어진 밸브실에 있어 한 화면에 함께 오래 보이지 않는다. 앞에서 이어받아 두면 문 앞의 싸움을 증기가 돕는다.
+# 방3, 배기 스택. 배기 밸브 레버(상단 배관)를 당겨야 격벽이 열린다(mid_gate lever, 펌프장과 같은 것). 배전함 하나가 방의 증기를 모두 거느린다.
+# 배전함은 빛이 떨어지는 스택의 가운데에, 레버는 1080px 떨어진 밸브실에 있어 한 화면에 함께 오래 보이지 않는다. 앞에서 이어받아 두면 문 앞의 싸움을 증기가 돕는다.
 static func _cooling_exhaust() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -309,9 +309,9 @@ static func _cooling_exhaust() -> Dictionary:
 		"goal_pos":     Vector2(3080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link"],
-		# 높은 기둥에 달려 있다. 발판(1150,440)에 올라서면 총구와 나란하다.
+		# 기둥에 달려 있고, 땅에서 뛰면 손이 닿는다.
 		"boxes": [
-			{"what": "steam", "box": Vector2(1480, 396), "vents": [420, 820, 1300, 1660, 2060, 2700, 2960]},
+			{"what": "steam", "box": Vector2(1480, 500), "vents": [420, 820, 1300, 1660, 2060, 2700, 2960]},
 		],
 		# 레버 y = 발판 top(440) - 22(레버 받침 바닥 오프셋) · 공중 부양 금지(사용자 2026-08-18).
 		"mid_gate": {"x": 2840.0, "mode": "lever", "lever": Vector2(2560.0, 418.0), "own_hint": true},
@@ -347,6 +347,7 @@ static func _cooling_exhaust() -> Dictionary:
 			# 소프트락 위험(봇 실측 · 유도 없는 실플레이어도 동형).
 			"drone":  [Vector2(1860, 240)],
 			"grenadier": [{"pos": Vector2(1800, 438), "face": -1, "post": true}],
+			"jammer": [{"pos": Vector2(1790, 600), "reach": 400.0}],      # 방패병의 등 뒤. 높이 달린 배전함까지 막는다
 		},
 		"ambushes": [{"x": 2480.0, "enemies": {"bomber": [Vector2(1980, 600)]}}],
 		"rewards": {
@@ -408,7 +409,7 @@ static func _pump_station() -> Dictionary:
 		],
 		"route_lines": [
 			# (호칭 통일 "배관 입구"→"방류구" · 진입 코멘트·브리핑과 한 이름 · 무맥락 검수 1차)
-			{"x": 560.0, "about": "jet", "who": "veil", "text": "방류구가 덜컹거리면 곧 물이 나옵니다. 위로 올라가세요.", "dur": 4.4, "topic": "jet"},
+			{"x": 560.0, "about": "jet", "who": "veil", "text": "배수관이 덜컹거리면 곧 물이 쏟아집니다. 위로 올라가세요.", "dur": 4.4, "topic": "jet"},
 		],
 		# 묻는 것: 저격수의 눈앞에 잠깐 서서 케이블을 끊을 것인가, 그 밑으로 달려 지나갈 것인가. 저격수 바로 밑은 사각이지만 방류가 그 바닥을 쓸고 가고 포탑이 본다.
 		# 문을 사이에 둔 두 구역에 저격수와 포탑이 한 쌍씩 있다. 레버로 가는 길목(2500 바닥, 2840 발판)의 둘은 요원의 총으로 상대하고, 3300~3800은 비운다.
@@ -430,14 +431,14 @@ static func _pump_station() -> Dictionary:
 		},
 		"devices": ["link"],
 		# 두 포탑 모두 저격수의 거치대 뒤에서 천장에 매달려 있다. 물을 피해 올라서는 발판(1150, 3800)에서는 그 거치대가 포탑의 눈을 가려 저격수만 상대하고,
-		# 접속함은 거기에 선 요원의 총구와 같은 높이이다. 끊지 않고 바닥으로 달리면 저격수의 사각에 들어설 때 포탑이 겨눈다.
+		# 배전함은 거기에 선 요원의 총구와 같은 높이이다. 끊지 않고 바닥으로 달리면 저격수의 사각에 들어설 때 포탑이 겨눈다.
 		# 첫 포탑은 저격수, 1900 발판의 둘, 바닥의 하나(2010)를 잇달아 쏜다. 둘째 포탑은 저격수, 방패병의 등, 줄을 타고 온 셋, 4950 의 저격수를 쏜다.
-		# 둘째 접속함은 저격수의 거치대 밑에 따로 달려 있어서, 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다.
+		# 둘째 배전함은 저격수의 거치대 밑에 따로 달려 있어서, 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다.
 		"boxes": [
-			{"what": "gun", "at": Vector2(1600, 312), "box": Vector2(1600, 427), "roof": 84.0, "look": PI - 0.6, "pace": 1.2, "first": "sniper",
+			{"what": "gun", "at": Vector2(1600, 312), "box": Vector2(1600, 460), "roof": 84.0, "look": PI - 0.6, "pace": 1.2, "first": "sniper",
 				"feed": [Vector2(3186, 93), Vector2(1626, 93), Vector2(1608, 109)],
-				"hint": ["cut_gun", "저 포탑은 케이블로 움직입니다. 밑에 달린 접속함을 쏴 주세요. 덮개만 떨어지면 제가 들어가겠습니다.", 3.2]},
-			{"what": "gun", "at": Vector2(4370, 312), "box": Vector2(4150, 427), "roof": -150.0, "hang": 352.0, "look": PI - 0.5, "first": "sniper",
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있습니다.", 3.8]},
+			{"what": "gun", "at": Vector2(4370, 312), "box": Vector2(4150, 460), "roof": -150.0, "hang": 352.0, "look": PI - 0.5, "first": "sniper",
 				"feed": [Vector2(5236, -70), Vector2(4396, -70), Vector2(4382, -54), Vector2(4382, 344), Vector2(4346, 376), Vector2(4270, 388), Vector2(4196, 376), Vector2(4160, 360)],
 				"crowd": [["patrol", Vector2(4040, 600), {"face": 1}, 0.9], ["patrol", Vector2(4300, 600), {"face": -1}, 1.3], ["patrol", Vector2(4440, 600), {"face": -1}, 1.9]]},
 		],
@@ -450,7 +451,7 @@ static func _pump_station() -> Dictionary:
 		"spikes": [],
 	}
 
-# ─── 23. 응축기 구역 (HORIZONTAL, 막2) · 증기 타이밍 + 드론(cooling 자매, 게이트 없음) ──
+# ─── 23. 냉각 배관 구역 (HORIZONTAL, 막2) · 증기 타이밍 + 드론(cooling 자매, 게이트 없음) ──
 # 시그니처 = 증기 분출구(SteamVent) 타이밍 통과 + 머리 위 드론. cooling과 같은 해저드 계열이나
 # 글라이드 게이트 없는 순수 통과형(드론 처리·증기 회피 학습).
 # 방 체인 3방(2026-08-21 배치 4 · room_chain_expansion §3 "낙수 3방" · 사용자 "왜 이렇게
@@ -471,8 +472,8 @@ static func _condenser_inlet() -> Dictionary:
 		"devices": ["link"],
 		"held": [{"what": "gun", "at": Vector2(1900, 290), "wake": 1440.0}],      # 막 1 의 끝에서 맡긴 포탑. 앞쪽 반은 물의 몫이고 포탑은 뒤쪽 반을 맡는다
 		"boxes": [
-			{"what": "drip", "box": Vector2(1040, 560), "drips": [900, 1500, 2050],
-				"won": ["cut_drip", "경비가 배관 밑으로 지나가면 뜨거운 물을 붓겠습니다.", 2.6],
+			{"what": "drip", "box": Vector2(1040, 512), "drips": [900, 1500, 2050],
+				"won": ["cut_drip", "경비가 배관 밑으로 지나가면 뜨거운 물을 틀겠습니다.", 2.6],
 				"crowd": [["patrol", Vector2(1420, 600), {"face": -1}, 1.6], ["patrol", Vector2(1600, 600), {"face": -1}, 2.6],
 					["patrol", Vector2(2160, 600), {"face": -1}, 5.5], ["patrol", Vector2(2350, 600), {"face": -1}, 6.5]]},
 		],
@@ -490,7 +491,7 @@ static func _condenser_inlet() -> Dictionary:
 		],
 		"route_lines": [
 		],
-		# 묻는 것: 관 밑으로 누구를 끌어들일 것인가. 접속함을 뜯으면 관마다 VEIL 의 물이 기다리므로, 요원을 보고 다가오는 적은 저절로 관 밑을 지난다.
+		# 묻는 것: 관 밑으로 누구를 끌어들일 것인가. 배전함을 뜯으면 관마다 VEIL 의 물이 기다리므로, 요원을 보고 다가오는 적은 저절로 관 밑을 지난다.
 		# 뜯지 않으면 낙수를 피할 자리와 유탄이 닿지 않는 자리(유탄병의 발밑)를 골라 가며 뒤쪽의 셋과 싸운다.
 		"enemies": {
 			"patrol": [
@@ -510,7 +511,7 @@ static func _condenser_inlet() -> Dictionary:
 		"spikes": [],
 	}
 
-# 방2, 응축기 홀. 접속함 둘이 관 여섯을 셋씩 거느린다. 앞의 것은 땅에서, 뒤의 것은 매달린 발판(2040,460)에 올라서면 총구와 나란하다.
+# 방2, 응축기 홀. 배전함 둘이 관 여섯을 셋씩 거느린다. 앞의 것은 땅에서, 뒤의 것은 매달린 발판(2040,460)에 올라서면 총구와 나란하다.
 static func _condenser_hall() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -521,9 +522,9 @@ static func _condenser_hall() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link"],
 		"boxes": [
-			{"what": "drip", "box": Vector2(990, 560), "drips": [420, 880, 1340],
+			{"what": "drip", "box": Vector2(990, 512), "drips": [420, 880, 1340],
 				"crowd": [["patrol", Vector2(1780, 600), {"face": -1}, 2.0]]},
-			{"what": "drip", "box": Vector2(2200, 417), "drips": [1820, 2300, 2760],
+			{"what": "drip", "box": Vector2(2200, 454), "drips": [1820, 2300, 2760],
 				"crowd": [["patrol", Vector2(2420, 600), {"face": -1}, 2.0], ["patrol", Vector2(2720, 600), {"face": -1}, 4.5], ["patrol", Vector2(3090, 600), {"face": -1}, 6.5]]},
 		],
 		"no_spike_fallback": true,
@@ -548,7 +549,7 @@ static func _condenser_hall() -> Dictionary:
 			{"x": 2300.0, "interval": 2.6, "phase": 0.55},
 			{"x": 2760.0, "interval": 3.0, "phase": 0.85},
 		],
-		# 묻는 것: 윗길로 갈 것인가. 코일 위(1560,340)는 드론과 가깝고 꼭대기를 경비가 지킨다. 아랫길에서는 접속함을 뜯을 때까지 물이 양쪽에서 떨어지고, 뜯은 다음에는 드론까지 그 물에 맞는다.
+		# 묻는 것: 윗길로 갈 것인가. 코일 위(1560,340)는 드론과 가깝고 꼭대기를 경비가 지킨다. 아랫길에서는 배전함을 뜯을 때까지 물이 양쪽에서 떨어지고, 뜯은 다음에는 드론까지 그 물에 맞는다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(840, 600), "face": 1},
@@ -570,8 +571,8 @@ static func _condenser_hall() -> Dictionary:
 		"spikes": [],
 	}
 
-# 방3, 집수조(절정). 접속함 하나가 방의 관을 모두 거느린다. 파이프 위의 저격수가 겨누면 VEIL 이 그 사이에 물을 쏟아 김으로 가리고,
-# 레버가 여는 문 앞에서는 관 밑으로 들어온 적이 물을 맞는다. 접속함과 레버는 1370px 떨어져 있다.
+# 방3, 집수조(절정). 배전함 하나가 방의 관을 모두 거느린다. 파이프 위의 저격수가 겨누면 VEIL 이 그 사이에 물을 쏟아 김으로 가리고,
+# 레버가 여는 문 앞에서는 관 밑으로 들어온 적이 물을 맞는다. 배전함과 레버는 1370px 떨어져 있다.
 static func _condenser_basin() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
@@ -583,7 +584,7 @@ static func _condenser_basin() -> Dictionary:
 		"no_spike_fallback": true,
 		"devices": ["link"],
 		"boxes": [
-			{"what": "drip", "box": Vector2(1010, 560), "drips": [480, 900, 1320, 1740, 2120, 2560],
+			{"what": "drip", "box": Vector2(1010, 512), "drips": [480, 900, 1320, 1740, 2120, 2560],
 				"crowd": [["patrol", Vector2(1430, 600), {"face": -1}, 2.0], ["patrol", Vector2(1560, 600), {"face": -1}, 3.2]]},
 		],
 		# 레버 y = 발판 top(440) - 22 · Δ160(더블점프 직행) · 상공 드론 초기 배치 금지 규칙 준수.
@@ -620,6 +621,7 @@ static func _condenser_basin() -> Dictionary:
 			"sniper": [Vector2(1640, 428)],
 			"drone":  [Vector2(1150, 240), Vector2(2000, 250)],
 			"shield": [{"pos": Vector2(2060, 600), "face": -1}],
+			"jammer": [{"pos": Vector2(1430, 600), "reach": 440.0}],      # 낙수 밑을 지키는 둘의 뒤. 저격수의 조준선 안에 있다
 		},
 		"ambushes": [{"x": 2300.0, "enemies": {"patrol": [Vector2(1960, 600), Vector2(1880, 600)]}}],
 		"rewards": {

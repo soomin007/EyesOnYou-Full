@@ -1,7 +1,7 @@
 class_name CondensateDrip
 extends Node2D
 
-# 응축기 구역 시그니처 해저드 · 응축수 낙수(map_identity_rework §8, 2026-08-17).
+# 냉각 배관 구역 시그니처 해저드 · 응축수 낙수(map_identity_rework §8, 2026-08-17).
 # 천장 배관의 응축수가 맺혀서 떨어진다. 냉각 시설(바닥에서 솟는 증기)과 축 반전:
 # 위에서 떨어지는 고온 응축수 · 사이클: 맺힘 0.9s(방울이 커진다 + 바닥 착점 마커) →
 # 낙하 → 튐. 회피 = 맺히는 방울/바닥 마커 보고 비키기. dmg 1 · 즉사 없음.
@@ -9,7 +9,7 @@ extends Node2D
 #
 # 사용: MapData "drips" = [{x, src_y?, interval?, phase?, dmg?}]. Stage가 ground_y 전달.
 #
-# 접속함에 묶인 관(corded, CutDrip)은 제 박자로 떨어지지 않고 시킬 때만 물을 낸다. 옛 VEIL 은 form 으로 한 덩이를 떨어뜨리고,
+# 배전함에 묶인 관(corded, CutDrip)은 제 박자로 떨어지지 않고 시킬 때만 물을 낸다. 옛 VEIL 은 form 으로 한 덩이를 떨어뜨리고,
 # 이어받은 VEIL 은 pour 로 물줄기를 쏟는다. VEIL 의 물은 요원을 다치게 하지 않는다. 적에게 닿는 일은 CutDrip 이 본다.
 
 signal landed                          # 물이 바닥에 닿았다
@@ -58,7 +58,7 @@ func setup(cfg: Dictionary, g_y: float) -> void:
 	_t = fmod(float(cfg.get("phase", 0.0)), 1.0) * interval
 	_life = fmod(absf(position.x) * 0.0137, 10.0)      # 관마다 김이 제 박자로 오른다
 
-# 접속함에 묶인다. 관의 끝 위에 등이 달리고, 스스로 떨어지는 일을 그만둔다.
+# 배전함에 묶인다. 관의 끝 위에 등이 달리고, 스스로 떨어지는 일을 그만둔다.
 func cord() -> void:
 	corded = true
 	_state = S.IDLE

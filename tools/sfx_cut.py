@@ -1,6 +1,6 @@
 """케이블을 끊고 VEIL 이 잇는 소리와, 폐쇄 지하철의 장치 소리를 짓는다. 묶는 일은 sfx_day.py 가 한다.
 
-이 게임의 규칙은 하나다. 요원이 접속함을 쏘아 보랏빛 케이블을 끊으면, VEIL 이 그 장치를 이어받는다(docs/design/new_spine.md 3절).
+이 게임의 규칙은 하나다. 요원이 배전함을 쏘아 보랏빛 케이블을 끊으면, VEIL 이 그 장치를 이어받는다(docs/design/new_spine.md 3절).
 그래서 소리도 누가 쥐고 있는지를 먼저 말한다. 두 VEIL 은 같은 솔에서 운다. 옛 VEIL 은 솔에 반음 위를 겹쳐 서로 부딪히며 거칠게 울고,
 우리 VEIL 은 솔과 레와 높은 솔을 맑게 겹친다. 이어받는 소리는 부딪히던 반음이 풀려 맑아지는 모양이고, 도로 빼앗기는 소리는 그 반대다.
 왜 이렇게 지었는지는 docs/design/sfx_map.md 의 "끊고 잇기" 절에 있다.
@@ -13,7 +13,7 @@ from sfx_kit import (DO5, RE4, RE5, RE6, SOL3, SOL4, SOL5, air, arcs, aside, bla
                      strike, swarm, swoop, thud, voice)
 
 GRIP = (98.0, 104.0)                # 옛 VEIL 의 두 음. 솔과 그 반음 위
-TOUCH = 0.20                        # 접속함의 등이 두 번 깜빡이고 켜지기까지(초). CutBox.wake 를 부른 때에서 잰 것이다
+TOUCH = 0.20                        # 배전함의 등이 두 번 깜빡이고 켜지기까지(초). CutBox.wake 를 부른 때에서 잰 것이다
 SEIZE = 0.24                        # 빼앗긴 장치의 접점이 떨어지는 때
 LOCK = 0.43                         # 포탑의 조준선이 굳는 때. CutGun 은 0.44초, FinalGun 은 0.42초이다
 AIMED = 0.62                        # 쏘는 때
@@ -53,7 +53,7 @@ def sing(n: int, hz: np.ndarray, fall: float) -> np.ndarray:
     return out * np.minimum(t / 0.012, 1) / 1.7
 
 
-# ── 접속함 ──────────────────────────────────────────────────
+# ── 배전함 ──────────────────────────────────────────────────
 
 def case(m: Made, n: int, hollow: float, u: float, fall: float, soft: float = 0.7) -> np.ndarray:
     """속이 빈 강철 함이 맞은 소리. 얇은 철판의 높이가 빽빽하게 울다가 금방 멎고, 함 속의 공기가 hollow 의 높이로 텅 하고 남는다.
@@ -64,7 +64,7 @@ def case(m: Made, n: int, hollow: float, u: float, fall: float, soft: float = 0.
 
 
 def box_knock(i: int) -> np.ndarray:
-    """접속함에 첫 총알이 맞았다. 속이 빈 강철 함이 텅 하고 낮은 솔로 운다. 아직 단단해서 아무것도 덜그럭거리지 않는다."""
+    """배전함에 첫 총알이 맞았다. 속이 빈 강철 함이 텅 하고 낮은 솔로 운다. 아직 단단해서 아무것도 덜그럭거리지 않는다."""
     m = Made(2000 + i)
     n = int(0.40 * R)
     return here(filt(case(m, n, SOL3, [1.0, 0.975][i], 0.030), 130, 6500, 2), 0.16, n, i)
@@ -85,7 +85,7 @@ def box_loose(i: int) -> np.ndarray:
 
 
 def severed(ours: bool, i: int) -> np.ndarray:
-    """셋째 총알에 접속함이 뜯기고 케이블이 끊긴다. 철판이 우지직 찢기고, 끊어진 심에서 전기가 여섯 번 지직거리며 붙었다 떨어지는데 붙을 때마다 울림이 낮아지고 성겨진다.
+    """셋째 총알에 배전함이 뜯기고 케이블이 끊긴다. 철판이 우지직 찢기고, 끊어진 심에서 전기가 여섯 번 지직거리며 붙었다 떨어지는데 붙을 때마다 울림이 낮아지고 성겨진다.
     크게 부풀었다 꺼지는 모양이면 폭발로 들리므로, 토막토막 끊기며 죽어 가는 모양으로 짓는다. 풀린 끝이 허공을 휙 돌아 바닥을 때리는 소리가 작게 남는다.
     큰 소리는 모두 0.36초 안에 끝난다. 그다음의 빈 박자에 VEIL 의 빛이 들어온다. ours 는 VEIL 의 회선을 끊을 때의 것이다. 꺼지는 울림이 맑다."""
     m = Made(2020 + i + 5 * ours)

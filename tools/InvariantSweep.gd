@@ -238,7 +238,7 @@ func _sweep_placement() -> void:
 		var segs: Array = raw.get("segments", [raw])
 		for i in segs.size():
 			rooms += 1
-			var bad: Array = PlacementRules.check(rid, act, segs[i])
+			var bad: Array = PlacementRules.check(rid, act, MapData.room(rid, i))
 			if not bad.is_empty():
 				broken.append("%s:%d" % [rid, i])
 				for line in bad:

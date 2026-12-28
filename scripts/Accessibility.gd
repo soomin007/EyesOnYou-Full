@@ -74,7 +74,7 @@ const CAPTION_MAP: Dictionary = {
 	"train_near": "열차가 다가옴",
 	"train_call": "열차가 다가옴",
 	"train_pass": "열차가 지나감",
-	"beam_near": "수색등이 다가옴",
+	"beam_near": "서치라이트가 다가옴",
 	"debris_near": "천장에서 잔해가 떨어짐",
 	"water_rise": "물이 차오름",
 	"collapse": "시설이 무너짐",

@@ -34,7 +34,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	var ending_ids: Array = [
 		"extract_hi", "destroy_hi", "conceal_hi",
 		"extract_lo", "destroy_lo", "conceal_lo",
-		"leave_hi", "leave_lo", EndingResolver.ENDING_TRUTH,
+		"leave_hi", "leave_lo", EndingResolver.ENDING_TRUTH, EndingResolver.ENDING_SWAP,
 	]
 	for eid in ending_ids:
 		var btn := SettingsWidgets.small("%s (%s)" % [EndingResolver.get_ending_title(eid), eid])
@@ -50,7 +50,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	v.add_child(SettingsWidgets.header("메타데이터 관리"))
 	var fact_box: VBoxContainer = SettingsWidgets.column(UiKit.S1)
 	v.add_child(fact_box)
-	for word in ["완주", "엔딩", "본 적", "재진입 기록", "이어하기", "라이벌 처치"]:
+	for word in ["클리어", "엔딩", "본 적", "재진입 기록", "이어하기", "라이벌 처치"]:
 		_facts.append(SettingsWidgets.fact(fact_box, word))
 	_write_facts()
 	var meta_grid := SettingsWidgets.wrap()
@@ -137,7 +137,7 @@ func _open_debug_doc(style: String) -> void:
 var _facts: Array = []
 
 func _write_facts() -> void:
-	var now: Array = ["%d회" % GameState.playthrough_count, "%d/9" % GameState.endings_seen.size(), "%d종" % GameState.seen_enemies.size(),
+	var now: Array = ["%d회" % GameState.playthrough_count, "%d/9" % EndingResolver.counted(GameState.endings_seen), "%d종" % GameState.seen_enemies.size(),
 		"있음" if GameState.has_any_confirmed_snapshot() else "없음", "있음" if GameState.has_run() else "없음", "%d회" % GameState.rival_kills]
 	for k in _facts.size():
 		(_facts[k] as Label).text = str(now[k])

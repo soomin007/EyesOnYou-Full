@@ -1,11 +1,11 @@
 class_name CutLight
 extends Node2D
 
-# 케이블로 조종되는 탐조등. 옛 VEIL 이 쥐고 있는 동안에는 빛을 훑으며 요원을 찾는다(Searchlight 그대로). 접속함이 뜯기면 등이 꺼져
+# 케이블로 조종되는 탐조등. 옛 VEIL 이 쥐고 있는 동안에는 빛을 훑으며 요원을 찾는다(Searchlight 그대로). 배전함이 뜯기면 등이 꺼져
 # 고개를 떨구고, VEIL 의 빛이 케이블을 타고 등까지 가면 하늘빛으로 켜져 저격수의 얼굴을 비춘다. 빛을 받은 저격수는 팔로 눈을 가리고 겨누지 못한다.
 # 등 하나가 한 번에 한 명만 비춘다. 누구를 먼저 비추는지는 _rank 가 정한다. 요원이 자리를 옮기면 빛도 옮겨 간다.
 #
-# 등은 "searchlights" 가 이미 세워 두었다. 이 스크립트는 그 등에 접속함과 케이블을 달고, 이어받은 다음 등을 돌리는 일만 한다.
+# 등은 "searchlights" 가 이미 세워 두었다. 이 스크립트는 그 등에 배전함과 케이블을 달고, 이어받은 다음 등을 돌리는 일만 한다.
 
 enum S { HUNT, LIMP, OURS }
 
@@ -38,7 +38,7 @@ var _on: float = 0.0                     # 그이를 비추기 시작한 뒤 지
 var _rest: float = 0.0                   # 할 일이 없을 때 보는 쪽
 var _grate: Array[RID] = []              # 빛이 지나가는 둥지의 바닥
 
-# 본편의 방 자료 한 항목으로 세운다(항목의 뜻은 CutRoom 의 머리말). 보랏빛은 접속함에서 등으로 흐른다.
+# 본편의 방 자료 한 항목으로 세운다(항목의 뜻은 CutRoom 의 머리말). 보랏빛은 배전함에서 등으로 흐른다.
 static func place(s: CutStage, one: Dictionary) -> CutLight:
 	var g := CutLight.new()
 	g.stage = s
@@ -53,12 +53,13 @@ static func place(s: CutStage, one: Dictionary) -> CutLight:
 	g.box = CutBox.of(one["box"])
 	s.host.add_child(g.box)
 	g.box.cut.connect(g._on_cut)
+	g.box.broken.connect(g._on_broken)
 	s.host.add_child(g)
 	return g
 
 # ─── CutRoom 이 묻는 것 ───
 
-# 등이 눈에 들어온 다음에 말을 꺼낸다. 접속함만 보이고 등은 화면 위에 있으면 무엇을 두고 하는 말인지 모른다. 위쪽 두 귀에는 화면의 표시가 떠 있다.
+# 등이 눈에 들어온 다음에 말을 꺼낸다. 배전함만 보이고 등은 화면 위에 있으면 무엇을 두고 하는 말인지 모른다. 위쪽 두 귀에는 화면의 표시가 떠 있다.
 func cue() -> bool:
 	var at: Vector2 = get_viewport().get_canvas_transform() * lamp.global_position
 	return st == S.HUNT and get_viewport_rect().grow_individual(0.0, -112.0, 0.0, -34.0).has_point(at)
@@ -178,11 +179,21 @@ func _go(to: int) -> void:
 
 # ─── 끊고 잇기 ───
 
-# 접속함이 뜯겼다. 등이 꺼지고, VEIL 의 빛이 빠진 케이블 끝으로 들어가 등까지 간다.
-func _on_cut() -> void:
+# 배전함이 뜯겼다. 등이 꺼지고, VEIL 의 빛이 빠진 케이블 끝으로 들어가 등까지 간다.
+func _drop() -> void:
 	lamp.lean = lamp._current_angle()
 	lamp.held = true
 	_go(S.LIMP)
+
+# 배전함이 부서졌다. 등은 꺼진 채로 멎는다.
+func _on_broken() -> void:
+	_drop()
+	lamp.remove_from_group("searchlight")
+	stage.on_cut(box, cable)
+	stage.on_broken(self)
+
+func _on_cut() -> void:
+	_drop()
 	if await stage.refill(box, cable):
 		wake()
 		stage.on_taken(self)

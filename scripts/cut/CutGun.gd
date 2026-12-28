@@ -1,7 +1,7 @@
 class_name CutGun
 extends Node2D
 
-# 천장에서 내려온 기둥에 매달린 포탑. 옛 VEIL 이 움직이는 동안에는 요원을 겨누고, 접속함이 뜯기면 VEIL 이 이어받아 적을 겨눈다.
+# 천장에서 내려온 기둥에 매달린 포탑. 옛 VEIL 이 움직이는 동안에는 요원을 겨누고, 요원이 배전함에 손을 대면 VEIL 이 이어받아 적을 겨눈다. 쏘아 부수면 멎기만 한다.
 # 겨누는 줄이 먼저 보이고, 줄이 멈춘 다음 세 발이 나간다. 총알은 발판을 뚫지 못한다.
 
 enum S { WATCH, AIM, FIRE, REST, LIMP }
@@ -11,10 +11,16 @@ const LOCK: float = 0.18                 # 그 끝에 총구가 멈추는 시간
 const SHOTS: int = 3
 const EVERY: float = 0.085
 const REST: float = 1.05
-const OUR_AIM: float = 0.18              # VEIL 이 겨누는 시간과 쉬는 시간. 적의 것보다 훨씬 짧다
-const OUR_REST: float = 0.20
-const BURST_T: float = 2.4               # 이어받은 다음 이만큼은 쉬지 않고 쏜다. 처음 겨눈 적은 쓰러지고 나머지는 비틀거린다
-const EASE: float = 3.2                  # 그다음부터는 겨누고 쉬는 시간에 곱한다. 싸움을 거들되 대신하지 않는다(CutStage.wound)
+const OUR_AIM: float = 0.18              # VEIL 이 이어받은 직후에 겨누는 시간과 쉬는 시간
+const OUR_REST: float = 0.30
+const BURST_T: float = 1.4               # 이어받은 다음 이만큼은 쉬지 않고 쏜다. 누구의 편이 되었는지 한눈에 보인다
+# 그다음부터는 엄호만 한다. 요원을 겨누는 적을 먼저 쏘고, 한 번 쏘면 오래 쉰다. 하나 뺏으면 요원이 총을 쏠 일이 없다는
+# 지적을 받고 늦췄다(2026-12-28). 쓸어 담는 것은 요원의 몫이다.
+# 누가 요원을 겨누면 바로 돌아가 쏜다. 경비가 겨누는 0.7초가 끝나기 전에 맞으므로 그 총은 나오지 않는다. 아무도 겨누지 않으면 잠깐 기다렸다가
+# 가까운 적을 쏜다.
+const COVER_AIM: float = 0.42
+const COVER_REST: float = 3.4
+const COVER_WAIT: float = 1.2
 const LIMP: float = 0.30                 # 케이블이 끊겨 축 늘어진 시간
 const REACH: float = 680.0
 const FAST: float = 660.0
@@ -23,7 +29,7 @@ const BLAST: float = 150.0               # 끊기로 한 포탑이 떨어져 터
 const WEAK: int = 3                      # 그때 정예와 방패병이 다치는 정도. 나머지는 쓰러진다
 
 var stage: CutStage = null
-var box: CutBox = null                   # 이 포탑의 접속함. 회선을 따로 받는 포탑(asleep)에는 없다
+var box: CutBox = null                   # 이 포탑의 배전함. 회선을 따로 받는 포탑(asleep)에는 없다
 var cable: CutCable = null
 var ours: bool = false
 var st: int = S.WATCH
@@ -36,12 +42,13 @@ var kick: float = 0.0                    # 쏜 반동(0~1)
 var _shot: int = 0
 var _aim: int = 0                        # 겨누는 소리의 번호. 겨눔이 깨지면 그 소리도 멎는다
 var _foe: Enemy = null
+var _sudden: bool = false                # 지금 겨눈 적이 요원을 겨누고 있던 적인가
 var miss: float = 0.0                    # 처음 한 번은 요원의 발에서 이만큼 위를 쏘아 머리 위로 빗나간다. 어디서 쏘는지 다치기 전에 안다
 var wake_x: float = -INF                 # 요원이 여기를 지나기 전에는 움직이지 않는다
 var wake_y: float = INF                  # 위아래로 난 방에서는 요원의 발이 이 높이보다 올라와야 움직인다
 var first: String = ""                   # 이어받으면 이 종류부터 겨눈다. VEIL 이 말로 먼저 알린 적이다
 var pace: float = 1.0                    # 겨누고 쉬는 시간에 곱한다. 처음 만나는 포탑은 1 보다 크게 두어 느리게 움직인다
-var lag: float = 1.0                     # VEIL 이 이어받은 다음 겨누고 쉬는 시간에 곱한다. 문이 잠긴 방에서는 크게 두어, 포탑 혼자 무리를 다 정리하지 않는다
+var lag: float = 1.0                     # VEIL 이 이어받은 다음 쉬는 시간에 곱한다. 문이 잠긴 방에서는 크게 두어, 포탑 혼자 무리를 다 정리하지 않는다
 var _held_t: float = 0.0                 # VEIL 이 쥔 다음 흐른 시간
 var owed: bool = true                    # 이어받은 VEIL 이 적 하나를 쓰러뜨려 보일 차례인가. 쓰러뜨리고 나면 거짓이다(CutShot)
 var spree: bool = false                  # 켜져 있는 동안에는 몇이든 쓰러뜨린다. 하역장에서 맡긴 포탑이 문 뒤를 쓰는 장면이 그렇다(CutLine)
@@ -50,17 +57,17 @@ var _cued: bool = false                  # 이번에 겨누는 소리를 냈는�
 var roof: float = CutPole.ROOF           # 기둥이 박힌 천장. 발판의 밑면에 매단 포탑은 그 높이를 적는다
 var stand: float = INF                   # 땅에 세운 기둥이면 그 땅의 높이. 포탑은 기둥의 꼭대기에 앉는다
 var siege: bool = false                  # 부서지는 엄폐물 뒤에 숨은 요원도 겨눈다. 그때는 한 발씩만 쏘아 엄폐물을 깎는다
-var far: bool = false                    # 접속함이 케이블로 멀리 이어져 있다. VEIL 의 빛도 그 케이블을 타고 온다
-var perched: bool = false                # 다른 장치의 접속함이 달린 기둥의 꼭대기에 앉아 있다. 그 아래의 기둥과 신호등은 그 장치가 세운다
+var far: bool = false                    # 배전함이 케이블로 멀리 이어져 있다. VEIL 의 빛도 그 케이블을 타고 온다
+var perched: bool = false                # 다른 장치의 배전함이 달린 기둥의 꼭대기에 앉아 있다. 그 아래의 기둥과 신호등은 그 장치가 세운다
 var _carving: bool = false               # 지금 엄폐물을 겨누고 있다
 var _light: Node2D = null
 var _tube: MeshInstance2D = null         # 구운 총열과 총몸. 없으면 네모와 원으로 그린다
 var _body: MeshInstance2D = null
 var _eye: int = -1                       # 눈의 빛. 0 꺼짐, 1 보라, 2 하늘색
 
-# at 은 총이 도는 축, plug 은 접속함의 자리, feed 는 시설 쪽에서 기둥 꼭대기까지 오는 케이블의 점들이다.
+# at 은 총이 도는 축, plug 은 배전함의 자리, feed 는 시설 쪽에서 기둥 꼭대기까지 오는 케이블의 점들이다.
 # rods 는 케이블을 천장에 매단 자리의 x 다. 케이블 받침이 방의 그림에 들어 있으면 비워 둔다.
-# line 을 주면 케이블을 새로 만들지 않고 그것을 쓴다. 접속함에서 포탑으로 나가는 케이블(CutCable.out)이다.
+# line 을 주면 케이블을 새로 만들지 않고 그것을 쓴다. 배전함에서 포탑으로 나가는 케이블(CutCable.out)이다.
 static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float, rods: Array = [], top: float = CutPole.ROOF, ground: float = INF, line: CutCable = null, one: Dictionary = {}) -> CutGun:
 	var g := CutGun.new()
 	g.stage = s
@@ -86,6 +93,7 @@ static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float
 	if not g.box.is_inside_tree():
 		s.host.add_child(g.box)
 	g.box.cut.connect(g._on_cut)
+	g.box.broken.connect(g._on_broken)
 	s.host.add_child(g)
 	return g
 
@@ -102,7 +110,7 @@ static func place(s: CutStage, one: Dictionary) -> CutGun:
 	g.siege = one.has("siege")
 	if g.perched:
 		g.box.plugs.append(0.0)
-	if g.far and not one.has("share") and BakedDevice.here(CutBox.PAGE):      # 땅에 세운 기둥에 달린 접속함
+	if g.far and not one.has("share") and BakedDevice.here(CutBox.PAGE):      # 땅에 세운 기둥에 달린 배전함
 		var off: Vector2 = g.box.home - g.position
 		CutPole.post(BakedDevice.new(), g.stand - g.position.y, off.y - 62.0, off.x).commit(g, 0, "BoxPost")
 	g.miss = float(one.get("miss", 84.0))
@@ -112,12 +120,12 @@ static func place(s: CutStage, one: Dictionary) -> CutGun:
 	g.after = int(one.get("after", 0))
 	g.wake_y = float(one.get("wake_y", INF))
 	g.first = str(one.get("first", ""))
-	if one.has("hang") and BakedDevice.here(CutBox.PAGE):      # 떨어진 접속함은 제 기둥에 매달린다
+	if one.has("hang") and BakedDevice.here(CutBox.PAGE):      # 떨어진 배전함은 제 기둥에 매달린다
 		var to: Vector2 = g.box.home - g.position
 		CutPole.post(BakedDevice.new(), to.y - CutPole.KEEP, float(one["hang"]) - g.position.y, to.x).commit(g, 0, "BoxPost")
 	return g
 
-# 땅에 선 포탑과 땅에 선 접속함을 잇는 케이블. 포탑의 기둥을 내려와 바닥판의 앞면을 따라가다가 접속함의 기둥으로 올라간다(막 2의 증기와 같은 모습이다).
+# 땅에 선 포탑과 땅에 선 배전함을 잇는 케이블. 포탑의 기둥을 내려와 바닥판의 앞면을 따라가다가 배전함의 기둥으로 올라간다(막 2의 증기와 같은 모습이다).
 static func _along(one: Dictionary) -> CutCable:
 	var gun: Vector2 = one["at"]
 	var plug: Vector2 = one["box"]
@@ -130,7 +138,7 @@ static func _along(one: Dictionary) -> CutCable:
 	c.hum_at = plug
 	return c
 
-# 접속함의 기둥 꼭대기에 앉은 포탑의 케이블. 접속함에서 그 기둥을 타고 올라간다.
+# 배전함의 기둥 꼭대기에 앉은 포탑의 케이블. 배전함에서 그 기둥을 타고 올라간다.
 static func _up(one: Dictionary) -> CutCable:
 	var gun: Vector2 = one["at"]
 	var plug: Vector2 = one["box"]
@@ -139,7 +147,7 @@ static func _up(one: Dictionary) -> CutCable:
 	c.hum_at = plug
 	return c
 
-# 접속함이 이 포탑과 같은 기둥에 달려 있는가. 떨어져 있으면 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다.
+# 배전함이 이 포탑과 같은 기둥에 달려 있는가. 떨어져 있으면 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다.
 func _on_post() -> bool:
 	return box != null and absf(box.home.x - global_position.x) < 30.0
 
@@ -158,7 +166,7 @@ static func asleep(s: CutStage, at: Vector2, one: Dictionary = {}) -> CutGun:
 	s.host.add_child(g)
 	return g
 
-# 막 4에서 요원이 끊기로 한 포탑. 접속함도 없이 축 늘어진 채로 있다(CutRoom 의 "back").
+# 막 4에서 요원이 끊기로 한 포탑. 배전함도 없이 축 늘어진 채로 있다(CutRoom 의 "back").
 static func cold(s: CutStage, one: Dictionary) -> void:
 	asleep(s, one["at"], one)
 
@@ -264,16 +272,19 @@ func _target() -> Vector2:
 	_foe = _nearest(int(StageWaves.KIND_IDS.get(first, -1)))
 	first = ""
 	if _foe == null:
+		_foe = _nearest(-1, true)
+		_sudden = _foe != null
+	if _foe == null and (_eager() or t > COVER_WAIT):
 		_foe = _nearest(-1)
 	return _foe.global_position + Vector2(0.0, -28.0) if _foe != null else Vector2.INF
 
-# 화면에 보이고 총이 닿는 적 가운데 가장 가까운 것. kind 가 음수가 아니면 그 종류에서만 고른다.
-func _nearest(kind: int) -> Enemy:
+# 화면에 보이고 총이 닿는 적 가운데 가장 가까운 것. kind 가 음수가 아니면 그 종류에서만, aiming 이면 지금 요원을 겨누거나 달려드는 적에서만 고른다.
+func _nearest(kind: int, aiming: bool = false) -> Enemy:
 	var out: Enemy = null
 	var best: float = REACH
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
-		if e == null or e.spent() or e.harmless or not e.on_screen() or (kind >= 0 and int(e.enemy_type) != kind):
+		if e == null or e.spent() or e.harmless or not e.on_screen() or (kind >= 0 and int(e.enemy_type) != kind) or (aiming and not e.behavior.is_telegraphing()):
 			continue
 		var d: float = e.global_position.distance_to(global_position)
 		if d < best and _sees(e) and not _shut(e) and not _spent(e):
@@ -307,9 +318,9 @@ func _turn(to: Vector2, rate: float, delta: float) -> void:
 		a = PI + 0.10
 	lean = lerpf(lean, a, 1.0 - exp(-rate * delta))
 
-# VEIL 이 겨누고 쉬는 시간에 곱하는 값.
-func _ease() -> float:
-	return lag if _held_t < BURST_T else maxf(lag, EASE)
+# VEIL 이 지금 잇달아 쏘는 때인가.
+func _eager() -> bool:
+	return spree or _held_t < BURST_T
 
 func _physics_process(delta: float) -> void:
 	t += delta
@@ -328,7 +339,7 @@ func _physics_process(delta: float) -> void:
 				lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
 		S.AIM:
 			at = _target()
-			var long: float = OUR_AIM * _ease() if ours else AIM * pace
+			var long: float = (OUR_AIM if _eager() or _sudden else COVER_AIM) if ours else AIM * pace
 			if not ours and not _cued and t >= long - AIM:
 				_cued = true
 				_aim = SfxPlayer.play_at("turret_aim", global_position)      # 소리는 0.44초에 물리고 0.62초에 멎는다. 줄이 멈추는 때와 쏘는 때에 맞춘다
@@ -350,7 +361,9 @@ func _physics_process(delta: float) -> void:
 				miss = 0.0
 				_go(S.REST)
 		S.REST:
-			if t >= (OUR_REST * _ease() if ours else REST * pace):
+			if t >= ((OUR_REST if _eager() else COVER_REST * lag) if ours else REST * pace):
+				if ours and not _eager():
+					_foe = null                      # 쉬는 동안 겨누는 적이 바뀌었을 수 있다
 				_go(S.WATCH)
 		S.LIMP:
 			line_k = 0.0
@@ -373,7 +386,7 @@ func _fire() -> void:
 	Fx.muzzle(stage.host, muzzle(), dir, CutCable.CYAN if ours else Fx.ENEMY_FLASH, 1.1)
 	CutShot.fire(stage.host, muzzle(), dir * FAST, ours, self)
 
-# 접속함의 덮개가 떨어졌다. 포탑이 축 늘어지고, VEIL 이 접속해 이어받는다.
+# 배전함의 덮개가 떨어졌다. 포탑이 축 늘어지고, VEIL 이 접속해 이어받는다.
 func _on_cut() -> void:
 	_go(S.LIMP)
 	if stage.sworn("gun"):
@@ -393,6 +406,15 @@ func _on_cut() -> void:
 		return
 	wake()
 	stage.on_taken(self)
+
+# 배전함이 부서졌다. 포탑이 축 늘어지고, 이제 아무도 움직이지 못한다.
+func _on_broken() -> void:
+	if stage.sworn("gun"):
+		_on_cut()
+		return
+	_go(S.LIMP)
+	stage.on_cut(box, cable)
+	stage.on_broken(self)
 
 # 끊기로 한 포탑이다. 갈 데를 잃은 전기가 총몸으로 몰려가, 총몸이 기둥에서 뜯겨 떨어지고 바닥에 부딪혀 터진다. 밑에 선 적이 쓰러진다.
 func _blow_out() -> void:

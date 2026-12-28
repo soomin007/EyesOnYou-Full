@@ -1,7 +1,7 @@
 class_name NightRail
 extends Node2D
 
-# 눈을 잃은 VEIL 과 지나는 방(정비 갱도, docs/design/dark_rooms.md). 윤곽도 바닥의 줄도 조준도 없다.
+# 눈을 잃은 VEIL 과 지나는 방(정비 통로, docs/design/dark_rooms.md). 윤곽도 바닥의 줄도 조준도 없다.
 # 천장의 레일을 오가는 탐조등이 이 방에 하나뿐인 빛이고, 적이 켠 그 빛이 스친 것만 보인다. 그래서 빛을 피해 숨지 않고 빛의 바로 뒤를 따라간다.
 #
 #   빛이 스친 경비는 모습이 드러나고, 눈이 부셔서 잠깐 앞을 못 본다(EnemySenses.dazed. 방의 불이 갑자기 꺼졌을 때와 같다).
@@ -269,7 +269,7 @@ func _power(l: Light, delta: float, p: Player) -> void:
 		return
 	if not l.woken and is_finite(l.wake):
 		SfxPlayer.play_at("beam_near", l.global_position, 0.0)
-		night._say("follow", "수색등이 켜졌습니다. 누가 알린 것 같습니다. 불빛 바로 뒤에 붙어 가세요.", 3.8, true)
+		night._say("follow", "서치라이트가 켜졌습니다. 누가 경보를 울린 것 같습니다. 불빛 바로 뒤에 붙어 가세요.", 3.8, true)
 	l.woken = true
 	l.lit = true
 	l.way = Way.GO if l.hunts else Way.WAIT
@@ -378,7 +378,7 @@ func _watch(l: Light, delta: float, p: Player) -> void:
 			l.out = 0.0
 			SfxPlayer.play_at("torch_click", l.global_position, 0.0, 1.32)
 			VeilFace.feel("worry", 1.6)
-			night._say("caught", "불빛이 따라붙었습니다. 대시로 떼어 내세요.", 2.4, true)
+			night._say("caught", "불빛이 따라붙었습니다. 대시로 따돌리세요.", 2.4, true)
 	elif l.inside:
 		_cut.append([_glass(l), _glass(l).lerp(_me, l.eye), 0.0])
 		if signf(p.global_position.x - l.position.x) == -l.side and not p.hiding and not night.fighting():

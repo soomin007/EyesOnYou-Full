@@ -23,7 +23,7 @@ const BASE_FONT: String = "res://assets/fonts/Pretendard-Regular.otf"
 const DOT_FONT: String = "res://assets/fonts/NeoDunggeunmo.ttf"
 # 인물의 말에 쓰는 점 글꼴(tools/say_font.py 로 만든다). 아홉 언어의 글자가 다 있고, 없는 한자 아홉 자만 기본 글꼴 쪽에서 빌린다.
 const SAY_FONT: String = "res://assets/fonts/say_dots.ttf"
-# 네오둥근모에 글자가 없는 말. 옛 VEIL 과 시설도 이 말들로는 SAY_FONT 로 말하고, 글자 사이만 한 점씩 띄운다.
+# 네오둥근모에 글자가 없는 말. 시설도 이 말들로는 SAY_FONT 로 적고, 글자 사이만 한 점씩 띄운다.
 const NO_NEO: Array = ["ja", "zh_CN", "ru"]
 # 기본 글꼴에 없는 글자를 채우는 글꼴. 번역문에 나오는 글자만 추려 담았다(tools/i18n.py fonts).
 # 일본어 글꼴에는 전각 물음표와 괄호가 없어 중국어 글꼴에서 빌린다.
@@ -44,8 +44,9 @@ static var _index: Dictionary = {}    # 묶음의 차례표: 말마다 [자리, 
 static var _index_end: int = 0        # 차례표가 끝나고 덩이가 시작되는 자리
 static var _dot: Font = null          # 이웃 글꼴을 붙여 둔 채로 붙들고 있어야 풀려나지 않는다
 static var _say: Font = null          # VEIL 의 글씨
-static var _old: Font = null          # 옛 VEIL 과 시설의 글씨
+static var _old: Font = null          # 시설의 글씨
 static var _neo: FontFile = null      # 창의 크기에 맞춰 가장자리를 다듬는 네오둥근모
+static var _prior: FontVariation = null      # 옛 VEIL 의 글씨
 
 # 화면의 글은 줄 끝에 마침표를 찍지 않는다. 한국어와 일본어와 중국어 자막의 관례이고, 줄마다 찍힌 마침표는 딱딱하게 읽힌다(2026-12-27).
 # 원문과 번역에는 마침표를 그대로 적는다. 문장이 어디에서 끝나는지로 줄을 나누기 때문이다. 지우는 일은 여기서만 한다.
@@ -161,6 +162,19 @@ static func use(code: String) -> void:
 	if _say != null:
 		_seat_voice()
 	TranslationServer.set_locale(lang)
+
+# 옛 VEIL 의 글씨. 지금의 VEIL 과 뼈대는 같고 세로로 길다. 같은 회사가 만든 앞 번호의 기계이기 때문이다.
+# 전에는 둥근 네오둥근모로 "~해요" 라고 말해서 최종 보스가 귀여워 보였다(2026-12-28 사용자 지적).
+const PRIOR_TALL: float = 4.0 / 3.0
+static func prior() -> Font:
+	voice(false)
+	if _prior == null:
+		_prior = FontVariation.new()
+		_prior.base_font = _say
+		_prior.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.0, PRIOR_TALL), Vector2.ZERO)
+		_prior.spacing_glyph = 1
+		_prior.spacing_top = 5
+	return _prior
 
 # 말하는 글씨. 화면은 UiKit.SAY 와 UiKit.OLD 로 부른다.
 static func voice(old: bool) -> Font:

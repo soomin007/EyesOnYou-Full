@@ -29,7 +29,7 @@ const END_Y: float = 758.0
 const END_H: float = 84.0
 const END_GAP: float = 18.0
 const ENDINGS: Array = [
-	["A", "인계 완료"],
+	["A", "전달 완료"],
 	["B", "소각 확인"],
 	["C", "실종 2건"],
 	["D", "사유 미기재"],

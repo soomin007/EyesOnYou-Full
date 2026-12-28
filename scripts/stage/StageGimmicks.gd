@@ -31,18 +31,6 @@ func _play_arrival_beat() -> void:
 		if is_instance_valid(layer):
 			layer.queue_free())
 
-# 배웅하는 병사. MapData "fake_watchers": [Vector2]. 잔류 탈출의 정체성(§3.2): 옛 VEIL 이 그려 넣은 병사(DrawnWatcher)가
-# 길가에 서서 요원을 겨눈 채 배웅한다. 판정이 없고, 쏘면 그림이 찢겼다가 다시 붙는다. 두 번 찢기면 흩어진다.
-func _build_fake_watchers() -> void:
-	var arr: Array = host._map_data.get("fake_watchers", [])
-	if arr.is_empty() or GameState.story_mode:
-		return
-	for p in arr:
-		var m := DrawnWatcher.new()
-		m.lifetime = 99999.0
-		m.position = p
-		host.add_child(m)
-
 # 아레나 방어(DefenseCore 기믹) · MapData "defense_core" = {pos, hp?, radius?, interval?}.
 # dome 안 적이 와인드업(예고 게이지) 후 코어를 직접 타격, 0이면 방어 실패. 웨이브 전멸이 클리어.
 # (2026-08-12 재설계: 오라 드레인 → 이산 타격. 인과 가독 + 밀어내기 유효화.)

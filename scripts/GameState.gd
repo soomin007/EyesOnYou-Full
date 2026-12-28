@@ -206,7 +206,7 @@ var death_restart_in_place: bool = false
 const DEVICES: Array = ["gun", "train", "steam", "spark", "weight"]
 
 # 시설의 장치를 VEIL 에게 맡겼는가. 장치의 이름(gun 포탑, train 열차) → 1 맡겼다, 2 끊었다. 없으면 아직 정하지 않았다.
-# 막 끝의 접속함(CutRelay)을 지나가면 맡긴 것이고, 쏘아 끊으면 끊은 것이다. 맡긴 장치는 그 뒤의 방에서 처음부터 우리 편이고, 끊은 장치는 아무도 움직이지 못한다.
+# 막 끝의 배전함(CutRelay)을 지나가면 맡긴 것이고, 쏘아 끊으면 끊은 것이다. 맡긴 장치는 그 뒤의 방에서 처음부터 우리 편이고, 끊은 장치는 아무도 움직이지 못한다.
 var held: Dictionary = {}
 
 func hold(devices: Array, how: int) -> void:
@@ -243,7 +243,7 @@ func leave_dock() -> void:
 	if dock_from != "":
 		current_route_id = dock_from
 
-# 승강장의 접속함에서 정한 것. 1 맡겼다, 2 끊었다, 0 맡길 장치가 없었다.
+# 승강장의 배전함에서 정한 것. 1 맡겼다, 2 끊었다, 0 맡길 장치가 없었다.
 func dock_choice() -> int:
 	for d in ["steam", "spark", "weight"]:
 		if held.has(d):
@@ -381,6 +381,8 @@ var visited_arcturus: bool = false
 
 # 본 엔딩 목록(A/B/C/D) · settings.cfg에 영속. 다회차 "엔딩 모으기" + 리플레이 대사 차별화의 토대.
 var endings_seen: Array = []
+# 마지막 케이블을 끊지 않아 옛 VEIL 이 자리를 차지했다(FinalClose). 엔딩 화면이 읽고 곧바로 끈다. 저장하지 않는다.
+var swapped: bool = false
 # 엔딩까지 도달한 완주 횟수 · settings.cfg에 영속.
 var playthrough_count: int = 0
 # 이번에 켠 뒤로 제목 화면을 지나왔는가. 저장하지 않는다. 게임에서 돌아왔을 때는 제목을 건너뛰고 메뉴부터 보인다.
@@ -783,7 +785,7 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	# 그 외, 보스/탈출 직전 첫 전투 맵(일반 stage>=4 / 스토리 stage2~3, 아직 안 붕괴)은 "진입부터 붕괴"
 	# onset으로: VeilSight가 시작부터 어둡고 진입 시 역전 멘트 1회(Stage가 pending으로 처리). 중간 글리치·
 	# 자막 겹침을 없애 "갑자기 와다닥" 느낌 제거(사용자 보고).
-	if rid.begins_with("route_escape"):
+	if leaving():
 		veil_degraded = false
 		veil_reversal_pending = false
 	elif not veil_degraded:
@@ -892,7 +894,14 @@ func is_high_risk() -> bool:
 func xp_to_next() -> int:
 	return XP_PER_LEVEL + player_level * 2
 
+# 드라이브를 어떻게 할지 고르고 나가는 길. 새 스킬을 써 볼 시간이 없는데 레벨업 화면만 뛰는 흐름을 끊으므로
+# 이 길에서는 경험치를 주지 않는다. 적을 잡으면 거리와 상관없이 회복 조각이 나온다(StageWaves, HealShard).
+func leaving() -> bool:
+	return current_route_id.begins_with("route_escape")
+
 func add_xp(amount: int, apply_risk_bonus: bool = true) -> bool:
+	if leaving():
+		return false
 	# high-risk 루트(risk=3)에서 적 처치 XP +50% (스테이지 클리어 보상은 apply_risk_bonus=false로 호출).
 	# 반올림 함정 수정(2026-08-23): 가치 1 오브에 round(1.5)=2로 +100%가 되던 것을 분수 캐리로 ·
 	# 기대값 정확히 +50%(2개당 1 추가). 사용자 "버블이 2씩 오르는 것 같다"의 정체.
@@ -983,8 +992,7 @@ func is_dead() -> bool:
 
 func register_death() -> void:
 	death_count += 1
-	var leaving: bool = current_route_id.begins_with("route_escape") and not story_mode
-	if hall_place > 0 or leaving:
+	if hall_place > 0 or (leaving() and not story_mode):
 		hall_falls += 1       # 방 전체가 한 장면이면 닿은 자리부터 다시 한다(StageHall). 나가는 길에서는 쓰러진 방부터다
 	else:
 		current_segment = 0   # 이어진 방. 쓰러지면 첫 방부터 다시 한다(스토리와 연습장도 같다)
@@ -998,8 +1006,8 @@ func register_death() -> void:
 	# "보스전만 같은 자리"가 14-1에만 구현돼 lab은 막3 처음으로 끌려갔다 · 7차 갤러리 지적).
 	# 판정은 "죽은 맵"(되감기 전 current_route_id)으로만 · 결과는 플래그로 Death에 전달.
 	# 드라이브 앞에서 처리만 다시 고른 판은 탈출로만 다시 한다. 막의 처음으로 보내면 이미 이긴 마지막 싸움을 또 해야 한다.
-	# 이미 결말을 고르고 나가는 길도 같다. 되짚는 방이 넷이라, 막의 처음으로 보내면 마지막 싸움과 고른 것까지 다시 해야 한다(docs/design/escapes.md).
-	death_restart_in_place = hall_place > 0 or leaving or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
+	# 이미 엔딩을 고르고 나가는 길도 같다. 되짚는 방이 넷이라, 막의 처음으로 보내면 마지막 싸움과 고른 것까지 다시 해야 한다(docs/design/escapes.md).
+	death_restart_in_place = hall_place > 0 or leaving() or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
 	if not death_restart_in_place:
 		current_stage = act_start_stage(act_for_stage(current_stage))
 		rival_phase_reached = 0
@@ -1190,6 +1198,13 @@ func mark_enemy_seen(id: String) -> void:
 	if id == "" or id in seen_enemies or is_side_trip():
 		return
 	seen_enemies.append(id)
+	save_settings()
+
+# 숨은 엔딩을 보았다. 판은 끝나지 않았으므로(보스의 끝 장면으로 돌아간다) 본 것만 적는다.
+func note_swap(id: String) -> void:
+	if is_side_trip() or id in endings_seen:
+		return
+	endings_seen.append(id)
 	save_settings()
 
 # 엔딩 도달 1회 처리 · 본 엔딩 기록(중복 제외) + 완주 카운트 + 진행 저장 삭제. Ending._ready에서 호출(런당 1회).

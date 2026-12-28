@@ -493,10 +493,9 @@ func _play_sentinel_reveal() -> void:
 	await get_tree().create_timer(1.2, false).timeout
 	if not is_inside_tree():
 		return
-	# EN: "Nicely done, Agent. That was just a machine I left by the door. The drive is further in. Take your time."
 	host._play_story_dialogue([
-		{"who": "rival", "text": "수고했어요, 요원. 그건 문 앞에 세워 둔 기계예요.\n드라이브는 더 안쪽에 있어요. 천천히 와요."},
-		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 회선으로 들어왔습니다.\n...언제부터 듣고 있었을까요."},
+		{"who": "rival", "text": "수고했습니다, 요원. 그건 문을 지키던 기계입니다.\n드라이브는 더 안쪽에 있습니다. 오십시오."},
+		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 통신으로 들어왔습니다.\n...언제부터 듣고 있었을까요."},
 	], _finish_sentinel_reveal)
 
 func _finish_sentinel_reveal() -> void:

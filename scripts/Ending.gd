@@ -41,6 +41,9 @@ func _goto_credits() -> void:
 	if _leaving:
 		return
 	_leaving = true
+	if ending_id == EndingResolver.ENDING_SWAP and not EndingBook.back and not GameState.debug_preview_run:
+		SceneRouter.go(get_tree(), SceneRouter.STAGE)      # 마지막 케이블을 다시 끊을 수 있는 자리로 돌아간다
+		return
 	SceneRouter.go(get_tree(), SceneRouter.TITLE if EndingBook.back else SceneRouter.CREDITS)
 
 func _ready() -> void:
@@ -48,8 +51,14 @@ func _ready() -> void:
 	get_tree().paused = false
 	# 드라이브의 처리와 시설을 누가 쥐었는지로 여덟이 갈리고, 숨은 기록실을 본 결말이 하나 더 있다.
 	ending_id = EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.facility_kept())
-	# 런 완주 1회 처리, 본 엔딩 기록(엔딩 모으기/리플레이 토대) + 완주 카운트 + 진행 저장(run.cfg) 삭제.
-	GameState.record_ending(ending_id)
+	var swapped: bool = GameState.swapped
+	GameState.swapped = false
+	if swapped:
+		ending_id = EndingResolver.ENDING_SWAP
+		GameState.note_swap(ending_id)
+	else:
+		# 런 완주 1회 처리, 본 엔딩 기록(엔딩 모으기/리플레이 토대) + 완주 카운트 + 진행 저장(run.cfg) 삭제.
+		GameState.record_ending(ending_id)
 	# 맵별 소요 실측, 페이싱 진단용 콘솔 기록(웹 콘솔에서도 회수 가능).
 	print("[RUN] 총 %s · 맵별 소요: %s" % [GameState.run_time_text(), " / ".join(GameState.stage_time_log)])
 	# 파일로도 누적(2026-08-18), 세션 밖 도구(봇 캘리브레이션, 페이싱 밴드 검증)가 읽는다.
@@ -59,7 +68,7 @@ func _ready() -> void:
 		GameState.hits_taken, GameState.kills_total, GameState.score, GameState.death_count,
 		" / ".join(GameState.stage_time_log)]
 	# 디버그 파생 런(연습장 실런, 엔딩 미리보기)도 실완주 실측에 섞지 않는다(감사 A-9).
-	if not GameState.persist_blocked and not GameState.is_side_trip():
+	if not GameState.persist_blocked and not GameState.is_side_trip() and not swapped:
 		var fa: FileAccess = FileAccess.open("user://run_history.log", FileAccess.READ_WRITE)
 		if fa == null:
 			fa = FileAccess.open("user://run_history.log", FileAccess.WRITE)
@@ -74,7 +83,7 @@ func _ready() -> void:
 	if lines.is_empty():
 		push_warning("[Ending] lines is EMPTY for ending_id='%s' · fallback line 표시" % ending_id)
 		# 안전판, 빈 결말이면 최소한 마무리 한 줄 보여주기.
-		_take([{"speaker": "VEIL", "text": "임무 종료. 수고했어요, 요원.", "delay": 3.0}])
+		_take([{"speaker": "VEIL", "text": "임무 종료. 수고하셨습니다, 요원.", "delay": 3.0}])
 	add_child(EndingArt.new(ending_id))
 	# 진실 엔딩, 정적과 노이즈 분위기(구 결말 D 연출 재사용). "다 알고도" 톤에 맞음.
 	if ending_id == EndingResolver.ENDING_TRUTH:
@@ -96,7 +105,9 @@ func _take(raw: Array) -> void:
 
 func _hold_hint_text() -> String:
 	if EndingBook.back:
-		return GameState.hint("SPACE : 3초 누르면 결말 기록", "A : 3초 누르면 결말 기록")
+		return GameState.hint("SPACE : 3초 누르면 엔딩 기록", "A : 3초 누르면 엔딩 기록")
+	if ending_id == EndingResolver.ENDING_SWAP:
+		return GameState.hint("SPACE : 3초 누르면 마지막 장면부터 다시", "A : 3초 누르면 마지막 장면부터 다시")
 	return GameState.hint("SPACE : 3초 누르면 크레딧", "A : 3초 누르면 크레딧")
 
 func _on_input_kind_changed(_kind: String) -> void:
@@ -125,10 +136,11 @@ func _layout() -> void:
 	head.add_child(UiKit.label("MISSION COMPLETE", UiKit.LOUD if not tight else UiKit.SAID, UiKit.SOFT if quiet else UiKit.TEXT, UiKit.SAY))
 	var named: HBoxContainer = UiKit.row(UiKit.S5)
 	head.add_child(named)
-	named.add_child(UiKit.label(Loc.t("결말  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY))
+	named.add_child(UiKit.label(Loc.t("엔딩  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY))
 	# 처음 본 결말에서는 몇 개 가운데 하나인지 알리지 않는다. 그 사람에게는 그것이 진짜 결말이다. 둘째부터 센다(docs/design/new_spine.md 8절).
-	if GameState.endings_seen.size() > 1 and not GameState.debug_preview_run:
-		var nth: Label = UiKit.label("%d / %d" % [GameState.endings_seen.size(), EndingBook.ORDER.size()], UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY)
+	var seen: int = EndingResolver.counted(GameState.endings_seen)
+	if seen > 1 and not GameState.debug_preview_run and ending_id != EndingResolver.ENDING_SWAP:
+		var nth: Label = UiKit.label("%d / %d" % [seen, EndingBook.ORDER.size()], UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY)
 		nth.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		named.add_child(nth)
 	_page.add_child(head)
@@ -142,8 +154,11 @@ func _layout() -> void:
 	talk.size = Vector2(view.x - m * 2.0, 64.0)
 	_page.add_child(talk)
 	var who: HBoxContainer = UiKit.row(UiKit.S3)
+	var old: bool = ending_id == EndingResolver.ENDING_SWAP
 	who.add_child(UiKit.face("veil", 64.0 if not tight else 48.0))
-	who.add_child(UiKit.label("VEIL", UiKit.SAID if not tight else UiKit.BODY, UiKit.VEIL, UiKit.SAY))
+	who.add_child(UiKit.label("VEIL", UiKit.SAID if not tight else UiKit.BODY, UiKit.RIVAL if old else UiKit.VEIL, UiKit.PRIOR if old else UiKit.SAY))
+	if old:
+		(who.get_child(0) as VeilFace).take()
 	talk.add_child(who)
 	_speaker = who
 	text_label = UiKit.label("", UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT)
@@ -166,7 +181,7 @@ func _layout() -> void:
 	_hold = _build_hold_hint(tight)
 	_hold.position = Vector2(view.x - m - _hold.custom_minimum_size.x, view.y - (58.0 if not tight else 34.0) - (0.0 if not OrientationGuard.is_touch_device() else 20.0))
 	_page.add_child(_hold)
-	_record.visible = sequence_complete and GameState.run_play_secs > 0.0      # 본 결말을 다시 볼 때는 적을 기록이 없다
+	_record.visible = sequence_complete and GameState.run_play_secs > 0.0 and not old      # 본 결말을 다시 볼 때는 적을 기록이 없다
 	_hold.visible = sequence_complete
 	if line_idx < lines.size() or sequence_complete:
 		_put_line(lines[mini(line_idx, lines.size() - 1)] if lines.size() > 0 else {}, revealed)
@@ -231,7 +246,7 @@ func _build_hold_hint(tight: bool) -> Control:
 	hold_progress_bar = null
 	if OrientationGuard.is_touch_device():
 		# 폰은 화면 어디를 눌러도 넘어간다. 눌러야 할 자리가 보이도록 단추 모양만 둔다.
-		var b: Button = UiKit.button("크레딧" if not EndingBook.back else "결말 기록", UiKit.NORMAL, UiKit.BODY, 132.0)
+		var b: Button = UiKit.button("크레딧" if not EndingBook.back else "엔딩 기록", UiKit.NORMAL, UiKit.BODY, 132.0)
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.position = Vector2(260.0 - 132.0, -26.0)
@@ -269,14 +284,15 @@ func _put_line(line: Dictionary, shown: int) -> void:
 	var full: String = str(line.get("text", ""))
 	var veil: bool = str(line.get("speaker", "")) == "VEIL"
 	_speaker.visible = veil and full != ""
-	var ink: int = UiKit.SAY if veil else 0
+	var old: bool = ending_id == EndingResolver.ENDING_SWAP
+	var ink: int = (UiKit.PRIOR if old else UiKit.SAY) if veil else 0
 	var fs: int = text_label.get_theme_font_size("font_size")
 	var room: float = _page.size.x - (128.0 if fs >= UiKit.HEAD else 60.0) - (_speaker.get_combined_minimum_size().x + float(UiKit.S3) if veil else 0.0)
 	text_label.text = UiKit.by_sentence(full, fs, room - 2.0, ink)      # 말이 긴 언어에서는 두 줄이 된다
 	text_label.visible_characters = clampi(shown, 0, full.length())
 	# VEIL 은 시안이 도는 밝은 글자, 지문은 한 톤 낮은 글자로 적는다.
 	text_label.add_theme_font_override("font", UiKit.font(ink))
-	text_label.add_theme_color_override("font_color", UiKit.TEXT.lerp(UiKit.VEIL, 0.30) if veil else UiKit.TEXT.lerp(UiKit.SOFT, 0.45))
+	text_label.add_theme_color_override("font_color", UiKit.TEXT.lerp(UiKit.RIVAL if old else UiKit.VEIL, 0.30) if veil else UiKit.TEXT.lerp(UiKit.SOFT, 0.45))
 
 func _start_line() -> void:
 	# 매 새 라인마다 watchdog reset, 첫 라인뿐 아니라 followup, 이후 라인 모두 보호.
@@ -403,7 +419,7 @@ func _on_sequence_done() -> void:
 		var last: Dictionary = lines[lines.size() - 1]
 		revealed = str(last.get("text", "")).length()
 		_put_line(last, revealed)
-	for c in [_record, _hold] if GameState.run_play_secs > 0.0 else [_hold]:
+	for c in [_record, _hold] if GameState.run_play_secs > 0.0 and ending_id != EndingResolver.ENDING_SWAP else [_hold]:
 		(c as Control).visible = true
 		(c as Control).modulate.a = 0.0
 		(c as Control).create_tween().tween_property(c, "modulate:a", 1.0, 0.6)

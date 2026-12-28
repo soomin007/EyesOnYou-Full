@@ -197,7 +197,7 @@ func _build_line(ln: Dictionary) -> void:
 	_holder.add_child(_row)
 	_row.add_child(_halo(tone))
 
-	var who: String = "?" if rival else "VEIL"
+	var who: String = str(ln.get("name", UiKit.prior_name())) if rival else "VEIL"
 	var panel: PanelContainer = VisorPane.of(tone, 24.0, 28.0, who, rival) if UiKit.steel() else _flat_box(rival, tone)
 	if panel is VisorPane:
 		(panel as VisorPane).fill = 0.95      # 멈춘 화면의 자막이 뒤에서 비치지 않게 한다
@@ -211,7 +211,7 @@ func _build_line(ln: Dictionary) -> void:
 	_row.add_child(panel)
 	# 판 안쪽 폭을 재어, 한 줄이 넘는 말은 문장이 끝나는 곳에서 접는다.
 	var room: float = get_viewport().get_visible_rect().size.x + panel.offset_right - panel.offset_left - box.content_margin_left - box.content_margin_right
-	var ink: int = UiKit.OLD if rival else UiKit.SAY
+	var ink: int = UiKit.PRIOR if rival else UiKit.SAY
 	_msg_label = UiKit.para(UiKit.fold(str(ln.get("text", "")), UiKit.SAID, room, 0, ink), UiKit.SAID, Color(0.93, 0.86, 1.0) if rival else UiKit.TEXT, 0.0, ink)
 	_msg_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -179,8 +179,7 @@ func _hole() -> SentinelSteam:
 	return null
 
 func _shoot() -> void:
-	for i in CutBox.NEED:
-		_hole().box.take_damage(1, -1)
+	_hole().box.touch()
 
 func _put(n: Node2D, at: Vector2) -> void:
 	n.global_position = at

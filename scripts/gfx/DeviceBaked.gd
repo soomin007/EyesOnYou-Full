@@ -301,7 +301,7 @@ static func cross(host: Node, half: float, tint: Color) -> Node2D:
 
 # 그림이 있는 크기. [조각 이름, 너비, 높이, 단계 수]
 const COVERS: Dictionary = {
-	"car": [["van96", 96.0, 72.0, 3], ["van110", 110.0, 64.0, 4]],
+	"car": [["van168", 168.0, 72.0, 3], ["van150", 150.0, 64.0, 4]],
 	"container": [["box", 90.0, 150.0, 5]],
 	"barricade": [["wall92", 92.0, 92.0, 6], ["wall84", 84.0, 78.0, 6]],
 }

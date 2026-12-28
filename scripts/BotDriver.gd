@@ -20,15 +20,16 @@ var hunt: bool = true               # 전멸 성향(프로필 hunt_ratio ≥ 0.6
 var hunt_range: float = 760.0       # 사냥 탐지 반경(통과형 맵에서 우회 한도)
 var style: String = ""             # "" 평소 / "runner" 싸우지 않고 달리기 / "camper" 멀리 서서 쏘기(tools/FunProbe.gd)
 var hunt_dy: float = 280.0          # 사냥 목적지 높이 한도(등반 불가 지형 제외)
-var cuts: bool = OS.get_environment("BOT_CUTS") != "0"      # 시설의 접속함이 보이면 뜯는다. 0 이면 못 본 체하고 지나간다
-var severs: bool = false            # VEIL 의 회선이 지나는 접속함까지 끊는다
-var lost: bool = false              # 길을 막은 접속함도 알아보지 못한다(tools/CutPlay.gd)
+var cuts: bool = OS.get_environment("BOT_CUTS") != "0"      # 시설의 배전함이 보이면 뜯는다. 0 이면 못 본 체하고 지나간다
+var severs: bool = false            # VEIL 의 회선이 지나는 배전함까지 끊는다
+var lost: bool = false              # 길을 막은 배전함도 알아보지 못한다(tools/CutPlay.gd)
 var luck: int = 1                   # 지붕에서 날아오는 총알을 가끔 못 피하는 우연의 씨앗
 
 var _stage: Node = null
 var _player: Node2D = null
 var _stuck_t: float = 0.0
 var _react_t: float = 0.0
+var _vault: float = 0.0             # 배전함으로 건너뛸 쪽. 0 이면 밑에 가서 뛴다
 var _jump_pulse: int = 0            # >0이면 이번 틱 jump 유지 후 해제
 var _dash_pulse: int = 0
 var _drop_pulse: int = 0            # 발판을 뚫고 내려가는 아래 키
@@ -53,6 +54,7 @@ var _spikes: Array[Area2D] = []     # 눈에 보이는 가시의 판정. 발을 
 var _spikes_read: bool = false
 var _leap: float = 0.0              # 가시를 뛰어넘는 중인 쪽. 땅에 닿을 때까지 멈추지 않는다
 var _leap_age: int = 0
+var _leap_once: bool = false        # 배전함으로 건너뛸 때에는 한 번만 뛴다
 var _dash_travel_t: float = 0.0     # 이동 대시 리듬
 var _dash_period: float = 15.0      # dash_pm에서 유도
 var _dodge_cd: float = 0.0          # 회피 대시 재시도 쿨
@@ -70,12 +72,12 @@ var _cross_dir: float = 0.0
 var _cross_id: int = 0
 var _aa_id: int = 0                 # 대공 표적(드론) 교착 추적
 var _aa_t: float = 0.0
-var _perch: Node2D = null           # 접속함을 쏠 자리. 사냥 목적지처럼 찾아간다
+var _perch: Node2D = null           # 배전함을 쏠 자리. 사냥 목적지처럼 찾아간다
 var _cross_count: Dictionary = {}   # 방패병당 크로스 시도 횟수(2회 제한 · 초과 시 포기 경로)
 var _rail: BotRail = BotRail.new()  # 달리는 열차가 있는 방에서 할 일. 승강대로 구덩이를 건너는 방이면 BotFerry
 var _hands: RandomNumberGenerator = null      # 있으면 가끔 손을 놓는다(falter)
 var _off_t: float = 0.0             # 손을 놓고 있는 남은 시간
-var _box_id: int = 0                # 지금 노리는 접속함
+var _box_id: int = 0                # 지금 노리는 배전함
 
 func setup(stage: Node) -> void:
 	_stage = stage
@@ -229,8 +231,8 @@ func _physics_process(delta: float) -> void:
 			if absf(rel0.x) < nav_dx:
 				nav_dx = absf(rel0.x)
 				nav = e0
-	# 접속함은 총구가 같은 높이에 오는 발판에 올라서서 쏜다. 그런 발판이 없으면 밑에서 뛰어오르며 쏜다.
-	var key_box: bool = _rail.here() and not lost         # 열차를 불러야 지나가는 방에서는 싸우지 않는 봇도 접속함을 뜯는다
+	# 배전함은 총구가 같은 높이에 오는 발판에 올라서서 쏜다. 그런 발판이 없으면 밑에서 뛰어오르며 쏜다.
+	var key_box: bool = _rail.here() and not lost         # 열차를 불러야 지나가는 방에서는 싸우지 않는 봇도 배전함을 뜯는다
 	var box: Node2D = _box_ahead() if key_box or (cuts and style != "runner") else null
 	var box_dx: float = 1e9
 	if box != null:
@@ -254,7 +256,7 @@ func _physics_process(delta: float) -> void:
 			_nav_t = 0.0
 	# 교전 표적 · 같은 높이 근사만(사람의 수평 사격 습관). 사냥/아레나는 전방향, 통과형 직행은 전방만.
 	var target: Node2D = null
-	var best: float = engage_range if box == null else minf(engage_range, 300.0)      # 접속함을 끊으러 가는 길에는 가까운 적만 상대한다
+	var best: float = engage_range if box == null else minf(engage_range, 300.0)      # 배전함을 끊으러 가는 길에는 가까운 적만 상대한다
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or not (e is Node2D):
 			continue
@@ -271,10 +273,10 @@ func _physics_process(delta: float) -> void:
 		if absf(rel.x) < best and not _rail.shut_away(_player, e):
 			best = absf(rel.x)
 			target = e
-	if style == "runner" and not arena and not _gate_wants_kills() and not (key_box and box != null):      # 길을 여는 접속함 앞을 막아선 적은 쏜다
+	if style == "runner" and not arena and not _gate_wants_kills() and not (key_box and box != null):      # 길을 여는 배전함 앞을 막아선 적은 쏜다
 		target = null
-	# 접속함이 총구와 같은 높이에 왔고 더 가까이에 적이 없으면 접속함을 쏜다.
-	if box != null and box_dx < 470.0 and (target == null or best > minf(box_dx, 300.0)) and absf(_player.global_position.y - _perch.global_position.y) < 18.0:
+	# 배전함이 총구와 같은 높이에 왔고 더 가까이에 적이 없으면 배전함을 쏜다.
+	if box != null and not _by_hand(box) and box_dx < 470.0 and (target == null or best > minf(box_dx, 300.0)) and absf(_player.global_position.y - _perch.global_position.y) < 18.0:
 		target = box
 		best = maxf(box_dx, 60.0)
 	# 같은 표적 6s 교착 = 포기(방패병 정면 등 · 사람도 지나친다). 10s 뒤 재고려 ·
@@ -384,7 +386,7 @@ func _physics_process(delta: float) -> void:
 			var away: float = -1.0 if target.global_position.x > _player.global_position.x else 1.0
 			var walled: bool = (_player as CharacterBody2D).is_on_wall() and (_player as CharacterBody2D).get_wall_normal().x * away < 0.0
 			move_dir = -away if walled else away
-		# 접속함을 겨눈 채 벨트에 실려 물러나면 닿는 끝에서 겨눴다 놓았다 하며 한 발도 쏘지 못한다. 사람처럼 벨트를 거슬러 걸으며 쏜다.
+		# 배전함을 겨눈 채 벨트에 실려 물러나면 닿는 끝에서 겨눴다 놓았다 하며 한 발도 쏘지 못한다. 사람처럼 벨트를 거슬러 걸으며 쏜다.
 		elif target == box and best > 200.0 and float(_player.get("floor_push_x")) * (box.global_position.x - _player.global_position.x) < 0.0:
 			move_dir = signf(box.global_position.x - _player.global_position.x)
 	elif aa != null:
@@ -396,7 +398,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			move_dir = 0.0
 			aa_fire = true
-	elif nav != null and nav_dx < (12.0 if nav == _perch else 90.0):      # 접속함을 쏠 자리에는 바짝 가서 선다. 몇 걸음 모자라면 총알이 닿지 않는다
+	elif nav != null and nav_dx < (12.0 if nav == _perch else 90.0):      # 배전함을 쏠 자리에는 바짝 가서 선다. 몇 걸음 모자라면 총알이 닿지 않는다
 		# 목적지 바로 아래 도착 · dx 부호 진동으로 좌우 떨림 방지(서서 싸운다).
 		move_dir = 0.0
 	# 이단 점프로 닿지 않는 높이에 볼일이 있으면 중간 발판부터 밟는다. 물이 차오르면 마른 발판이 먼저다.
@@ -435,6 +437,9 @@ func _physics_process(delta: float) -> void:
 		var clear: float = _fall_clear()
 		if clear != 0.0:
 			move_dir = clear
+	if _leap_once and box == null:       # 손이 닿았다. 이제 가고 싶은 데로 간다
+		_leap = 0.0
+		_leap_once = false
 	if _leap != 0.0:
 		_leap_age += 1
 		if _leap_age > 4 and (_player as CharacterBody2D).is_on_floor():
@@ -442,9 +447,23 @@ func _physics_process(delta: float) -> void:
 		else:
 			move_dir = _leap
 			# 한 번 뛰면 155px 를 간다. 넓은 가시(106px)까지 넘도록 꼭대기에서 한 번 더 뛴다.
-			if _leap_age == 16 and _jump_pulse == 0:
+			if _leap_age == 16 and _jump_pulse == 0 and not _leap_once:
 				Input.action_press("jump")
 				_jump_pulse = 2
+	# 높이 달린 배전함의 밑에 왔으면 뛰어올라 손을 댄다. 한 번에 닿지 않으면 꼭대기에서 한 번 더 뛴다.
+	if box != null and _by_hand(box) and _vault != 0.0:
+		if _leap == 0.0 and nav_dx < 16.0 and absf(_player.global_position.y - _perch.global_position.y) < 6.0 and (_player as CharacterBody2D).is_on_floor():
+			_leap = _vault
+			_leap_age = 0
+			_leap_once = true
+			move_dir = _vault
+			Input.action_press("jump")
+			_jump_pulse = 14
+	elif box != null and _by_hand(box) and _jump_pulse == 0 and box_dx < 70.0:
+		var up: float = _player.global_position.y - 90.0 - (box.global_position.y + 23.0)
+		if up > 0.0 and ((_player as CharacterBody2D).is_on_floor() or absf((_player as CharacterBody2D).velocity.y) < 40.0):
+			Input.action_press("jump")
+			_jump_pulse = 14
 	if move_dir > 0.0:
 		Input.action_release("move_left")
 		Input.action_press("move_right")
@@ -626,6 +645,7 @@ func _physics_process(delta: float) -> void:
 		_jump_pulse = 2
 		_leap = move_dir
 		_leap_age = 0
+		_leap_once = false
 	# 막힘 감지 → 점프(허들·게이트·단차). 오래 막히면 이단 점프.
 	if move_dir != 0.0 and absf(float(_player.velocity.x)) < 18.0:
 		_stuck_t += delta
@@ -637,7 +657,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_stuck_t = 0.0
 
-# 접속함을 쏘려고 발판에 올라서 있는데, 대시하면 그 끝을 넘어가는가.
+# 배전함을 쏘려고 발판에 올라서 있는데, 대시하면 그 끝을 넘어가는가.
 func _brink() -> bool:
 	if not (_player as CharacterBody2D).is_on_floor():
 		return true
@@ -888,7 +908,7 @@ func _gate_wants_kills() -> bool:
 	return absf(_player.global_position.x - float(gate.get("x", 0.0))) < 1000.0
 
 # 포기 등록 · 1회차는 10~12s 무시 후 재고려, 2회차부터 영구 무시(못 잡는 적 무한 회귀 차단).
-# 화면에 들어와 있고 아직 뜯지 않은 접속함 가운데 가장 가까운 것.
+# 화면에 들어와 있고 아직 뜯지 않은 배전함 가운데 가장 가까운 것.
 func _box_ahead() -> Node2D:
 	var best: float = INF
 	var pick: Node2D = null
@@ -912,14 +932,60 @@ func _box_ahead() -> Node2D:
 		add_child(_perch)
 	return pick
 
-# 접속함을 쏠 때 발을 디딜 자리. 총구는 발에서 31 위에 있다.
+# 손을 대면 VEIL 이 들어가는 배전함인가. VEIL 의 함이거나 끊기로 한 함이면 쏜다.
+func _by_hand(b: Node2D) -> bool:
+	return b.get("hands") == true and b.get("veils") != true
+
+# 배전함에 손이 닿는 자리. 거기에서 뛰면 닿는다. 옆으로 떨어진 발판이면 그 끝에서 건너뛰고, 그쪽을 _vault 에 적는다.
+func _hand_stand(b: Node2D) -> Vector2:
+	var at: Vector2 = b.global_position
+	var feet: Vector2 = _player.global_position
+	var room: Variant = _stage.get("_map_data")
+	var low: float = MapData.floor_top(room, at.x) if room is Dictionary else feet.y
+	var spots: Array = [[at.x, low, 0.0]]
+	for entry in ((room as Dictionary).get("platforms", []) if room is Dictionary else []):
+		var p: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)
+		var half: float = float((entry as Dictionary).get("w", 220.0)) * 0.5 - 10.0
+		spots.append([clampf(at.x, p.x - half, p.x + half), p.y - 12.0, 0.0])
+	var best: float = INF
+	var pick := Vector2(at.x, low)
+	_vault = 0.0
+	for one: Array in spots:
+		var x: float = one[0]
+		var top: float = one[1]
+		var up: float = top - at.y - 107.0
+		var gap: float = absf(x - at.x)
+		if top < at.y - 20.0 or up > 180.0 or gap > 240.0:
+			continue
+		var far: bool = gap > 46.0
+		if far and not _vaults(top, gap, at.y):
+			continue
+		var cost: float = absf(x - feet.x) + absf(top - feet.y) * 1.5 + (0.0 if far or up < 96.0 else 500.0)      # 두 번 뛰어야 닿는 자리는 다른 자리가 없을 때 쓴다
+		if cost < best:
+			best = cost
+			pick = Vector2(x, top)
+			_vault = signf(at.x - x) if far else 0.0
+	return pick
+
+# 윗면이 top 인 자리의 끝에서 달려가며 한 번 뛰면 gap 만큼 떨어진 배전함에 손이 닿는가.
+static func _vaults(top: float, gap: float, y: float) -> bool:
+	for i in range(1, 60):
+		var t: float = float(i) / 60.0
+		var feet: float = top - 540.0 * t + 700.0 * t * t
+		if gap - 240.0 * t < 50.0 and y - 23.0 < feet and y + 107.0 > feet:
+			return true
+	return false
+
+# 배전함을 쏠 때 발을 디딜 자리. 총구는 발에서 31 위에 있다.
 func _box_stand(b: Node2D) -> Vector2:
+	if _by_hand(b):
+		return _hand_stand(b)
 	var room: Variant = _stage.get("_map_data")
 	var feet: Vector2 = _player.global_position
 	var pick := Vector2(b.global_position.x + (170.0 if feet.x > b.global_position.x else -170.0), feet.y)
 	if room is Dictionary:
 		var low: float = MapData.floor_top(room, pick.x)
-		pick.y = low if absf(low - 31.0 - b.global_position.y) < 30.0 else minf(pick.y, low)      # 바닥에서 맞는 접속함은 내려가서 쏘고, 단 위에 매달려 있으면 그 단에 올라선다
+		pick.y = low if absf(low - 31.0 - b.global_position.y) < 30.0 else minf(pick.y, low)      # 바닥에서 맞는 배전함은 내려가서 쏘고, 단 위에 매달려 있으면 그 단에 올라선다
 	var best: float = INF
 	for entry in ((room as Dictionary).get("platforms", []) if room is Dictionary else []):
 		var at: Vector2 = (entry as Dictionary).get("pos", Vector2.ZERO)

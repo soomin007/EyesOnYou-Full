@@ -1,7 +1,7 @@
 class_name MapsHazard
 extends RefCounted
 
-# 위험 시설 계열 맵의 배치 자료. 실험 구역, 중앙 배선실(최종 보스), 함정 통로, 붕괴 갱도, 반응로 제어실, 감시 회랑, 저지선.
+# 위험 시설 계열 맵의 배치 자료. 실험 구역, 중앙 배선실(최종 보스), 함정 통로, 무너지는 터널, 반응로 제어실, 감시 복도, 저지선.
 # 게임은 이 파일을 직접 부르지 않고 MapData.get_layout 으로 읽는다. 사전의 키 뜻과 맵을 새로 넣는 순서는
 # scripts/MapData.gd 머리말에 있다.
 
@@ -16,10 +16,10 @@ static func _testing_grounds() -> Dictionary:
 		"goal_pos":     Vector2(3280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "weight"],
-		# 시험용 누름틀이 천장에 줄지어 매달려 있다. 하나뿐인 접속함이 다섯을 모두 거느린다
+		# 시험용 누름틀이 천장에 줄지어 매달려 있다. 하나뿐인 배전함이 다섯을 모두 거느린다
 		"boxes": [
-			{"what": "weight", "box": Vector2(1325, 560), "weights": [Vector2(795, 438), Vector2(1170, 330), Vector2(1660, 330), Vector2(2130, 438), Vector2(2685, 330)],
-				"won": ["cut_weight", "추를 내려놨습니다. 올라타시면 올려 드리겠습니다.", 3.0],
+			{"what": "weight", "box": Vector2(1325, 512), "weights": [Vector2(795, 438), Vector2(1170, 330), Vector2(1660, 330), Vector2(2130, 438), Vector2(2685, 330)],
+				"won": ["cut_weight", "프레스를 내려놨습니다. 올라타시면 올려 드리겠습니다.", 3.0],
 				"crowd": [["patrol", Vector2(1840, 600), {"face": -1}, 1.8], ["patrol", Vector2(2316, 600), {"face": -1}, 3.4]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2240, 290), "wake": 1680.0}],      # 막 1 의 끝에서 맡긴 포탑
@@ -32,8 +32,9 @@ static func _testing_grounds() -> Dictionary:
 			{"pos": Vector2(2460, 470), "w": 200.0},
 			{"pos": Vector2(2900, 470), "w": 180.0},
 		],
-		# 묻는 것: 표시가 가려진 그늘에서 무엇을 보고 움직일 것인가. 방해 장치가 표시를 지워도, 떨어질 추의 빛과 그림자는 바닥에 그대로 그려진다.
-		# 방해 장치와 폭탄병은 둘째 추의 양옆에 붙어 서 있다. 케이블을 끊으면 한꺼번에 깔리고 표시가 돌아온다.
+		# 묻는 것: 신호가 막힌 장치를 어떻게 살릴 것인가. 방해 장치를 처음 배우는 방이다(CutRoom 의 재머 절).
+		# 배전함(1325)은 멀리서도 쏠 수 있지만 VEIL 이 들어가지 못한다. 막고 있는 기계는 방패병의 등 뒤에 있어서, 넘어가야만 부술 수 있다.
+		# 부수는 순간 추가 모두 살아나, 곁에 서 있던 폭탄병이 셋째 추에 깔린다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(900, 600), "face": -1},
@@ -47,8 +48,6 @@ static func _testing_grounds() -> Dictionary:
 				{"pos": Vector2(1420, 600), "face": -1},
 				{"pos": Vector2(2460, 600), "face": -1},
 			],
-			# 재머 · "부재로 가르치기"(인지 강화 ③, 2026-08-14): 중반 재밍 그늘에서 마커가 꺼지는
-			# 대비를 초반부(s3~5)에 한 번 겪게 한다. 봉인 실험 베이의 관측 차단 장치라는 설정과도 맞물린다.
 			"jammer": [Vector2(1606, 600)],
 			"grenadier": [{"pos": Vector2(2500, 448), "face": -1, "post": true}],   # 방패병 앞에 멈춰 선 자리로 던진다
 		},
@@ -90,7 +89,7 @@ static func _core_recovery() -> Dictionary:
 		"enemies": {},
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
-		"devices": ["link", "crane", "ring"],             # 케이블과 접속함, 보스가 빼앗은 정비 팔, 배선 고리(BakedDevice.needs)
+		"devices": ["link", "crane", "ring"],             # 케이블과 배전함, 보스가 빼앗은 정비 팔, 배선 고리(BakedDevice.needs)
 	}
 
 # 왼쪽 끝과 오른쪽 끝과 윗면의 높이로 적는 발판
@@ -99,9 +98,9 @@ static func _deck(x0: float, x1: float, top: float) -> Dictionary:
 
 # ─── 25. 함정 통로 (HORIZONTAL, 막2) · 함정 내비게이션(적 적음, 포탑 다수) ──
 # 방 셋이 이어진다(2026-08-21 배치 4). 적보다 함정이 많은 방이라는 성격은 그대로 두고, 함정을 천장의 추로 바꾸었다(2026-12-26).
-# 접속함을 쏘려고 멈춰 서기 쉬운 자리(400에서 460 앞)에는 추를 두지 않는다. 멈춰 서서 쏘는 자리가 늘 추 밑이면 끊지 말라는 말이 된다.
+# 배전함을 쏘려고 멈춰 서기 쉬운 자리(400에서 460 앞)에는 추를 두지 않는다. 멈춰 서서 쏘는 자리가 늘 추 밑이면 끊지 말라는 말이 된다.
 # 추는 달리는 요원의 발뒤꿈치에 차례로 떨어지고, 몇 개는 앞질러 떨어져서 뛰어넘거나 딛고 가게 한다. 멈추지 않으면 다치지 않는다.
-# 접속함을 뜯으면 둘째와 셋째 칸의 추는 레일을 굴러 요원의 앞을 따라가며 적을 친다.
+# 배전함을 뜯으면 둘째와 셋째 칸의 추는 레일을 굴러 요원의 앞을 따라가며 적을 친다.
 static func _gauntlet() -> Dictionary:
 	return {"segments": [_gauntlet_entry(), _gauntlet_main(), _gauntlet_grid()]}
 
@@ -117,8 +116,8 @@ static func _gauntlet_entry() -> Dictionary:
 		"no_spike_fallback": true,
 		"devices": ["link", "weight"],
 		"boxes": [
-			{"what": "weight", "box": Vector2(1430, 560), "weights": [785, 908, Vector2(1097, 438), Vector2(1610, 448), Vector2(2070, 448), 2220], "early": [2220],
-				"won": ["cut_weight", "추를 내려놨습니다. 올라타시면 올려 드리겠습니다.", 3.0],
+			{"what": "weight", "box": Vector2(1430, 512), "weights": [785, 908, Vector2(1097, 438), Vector2(1610, 448), Vector2(2070, 448), 2220], "early": [2220],
+				"won": ["cut_weight", "프레스를 내려놨습니다. 올라타시면 올려 드리겠습니다.", 3.0],
 				"crowd": [["patrol", Vector2(2145, 600), {"face": -1}, 1.4], ["patrol", Vector2(2320, 600), {"face": -1}, 2.6]]},
 		],
 		"platforms": [
@@ -128,7 +127,7 @@ static func _gauntlet_entry() -> Dictionary:
 		],
 		"route_lines": [
 		],
-		# 묻는 것: 떨어지는 추 사이를 멈추지 않고 달릴 것인가, 접속함부터 뜯을 것인가. 넷째 추의 양옆에 선 둘은 케이블이 끊기는 순간 함께 깔린다.
+		# 묻는 것: 떨어지는 추 사이를 멈추지 않고 달릴 것인가, 배전함부터 뜯을 것인가. 넷째 추의 양옆에 선 둘은 케이블이 끊기는 순간 함께 깔린다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(1660, 600), "face": 1, "post": true},
@@ -155,9 +154,9 @@ static func _gauntlet_main() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "weight"],
 		"boxes": [
-			{"what": "weight", "box": Vector2(1242, 560), "weights": [725, 900, 1385, 1745, 1885], "early": [900, 1885], "roam": Vector2(730, 2170),
+			{"what": "weight", "box": Vector2(1242, 512), "weights": [725, 900, 1385, 1745, 1885], "early": [900, 1885], "roam": Vector2(730, 2170),
 				"crowd": [["patrol", Vector2(1700, 600), {"face": -1}, 1.6], ["patrol", Vector2(1910, 600), {"face": -1}, 2.6]]},
-			{"what": "gun", "at": Vector2(2930, 270), "box": Vector2(2930, 417), "look": PI - 0.4, "wake": 2330.0,
+			{"what": "gun", "at": Vector2(2930, 270), "box": Vector2(2930, 460), "look": PI - 0.4, "wake": 2330.0,
 				"feed": [Vector2(3380, 34), Vector2(2956, 34), Vector2(2938, 50)], "pace": 1.45, "first": "shield",
 				"crowd": [["patrol", Vector2(3120, 600), {"face": -1}, 1.6]]},
 		],
@@ -208,7 +207,7 @@ static func _gauntlet_grid() -> Dictionary:
 		"no_spike_fallback": true,
 		"devices": ["link", "weight"],
 		"boxes": [
-			{"what": "weight", "box": Vector2(1350, 560), "weights": [800, 1008, 1470, 1600, 1915, 2060], "early": [800, 1600, 2060], "roam": Vector2(710, 2400),
+			{"what": "weight", "box": Vector2(1350, 512), "weights": [800, 1008, 1470, 1600, 1915, 2060], "early": [800, 1600, 2060], "roam": Vector2(710, 2400),
 				# 폭탄병은 요원의 뒤로 내려와 등을 떠민다. 추는 앞에 있으므로 달리거나 돌아서서 쏘아야 한다
 				"crowd": [["patrol", Vector2(1890, 600), {"face": -1}, 1.6], ["patrol", Vector2(2120, 600), {"face": -1}, 2.6], ["bomber", Vector2(1290, 600), {"face": 1}, 3.6]]},
 		],
@@ -247,7 +246,7 @@ static func _gauntlet_grid() -> Dictionary:
 		"spikes": [],
 	}
 
-# ─── 붕괴 갱도 (HORIZONTAL) · 막 4의 마지막 장소. 갱도가 뒤에서 무너져 오고, 열차가 길을 연다 ─────────
+# ─── 무너지는 터널 (HORIZONTAL) · 막 4의 마지막 장소. 갱도가 뒤에서 무너져 오고, 열차가 길을 연다 ─────────
 # 천장이 뒤에서부터 한 칸씩 내려앉고(CaveIn), 떨어지는 덩어리에 깔리면 죽는다. 뛰어 달아나다가 열차를 빼앗아 타고, 선로가 끊긴 낭떠러지에서 건너편 턱으로 뛴다.
 # 방 전체가 한 장면이라 scripts/cut/CutMine.gd 가 맡는다. 열차와 신호기와 레버, 선로를 막은 잔해, 떨어지는 바위, 벽의 걸음은 거기에 있다.
 # 막 1의 승강장에서 열차를 맡겼으면 옛 VEIL 의 열차가 선로를 달려들고, 아니면 불 꺼진 열차가 서 있다. 배치는 두 판이 같다.
@@ -314,13 +313,13 @@ static func _core_defense() -> Dictionary:
 		# 지켜야 할 코어 · 중앙 지면. dome 반경 360(=x 600..1320). 적은 이 밖에서 스폰해 안으로 밀려온다.
 		# 타격 기반(2026-08-12): 적 1기가 1.5s 와인드업마다 1피해. hp 14 ≈ 적 1기 방치 21초(구 드레인
 		# 120/6=20초와 등가) · 예고·요격 여지만큼 실질은 관대해짐. 밸런스 실플레이 대상.
-		"defense_core": {"pos": Vector2(960.0, 820.0), "hp": 14.0, "radius": 360.0, "interval": 1.5},
+		"defense_core": {"pos": Vector2(960.0, 820.0), "hp": 24.0, "radius": 360.0, "interval": 1.5},
 		# 앞에서 맡긴 장치들이 함께 코어를 지키는 방. 맡긴 것은 웨이브가 시작될 때마다 하나씩 깨어나고, 끊은 것은 멎은 채로 있다.
-		# 코어로 드는 길목의 증기만은 아직 옛 VEIL 이 쥐고 있다. 접속함은 왼쪽 발판에 올라서서 바깥쪽으로 쏘아야 맞으므로, 끊으러 간 동안 오른쪽이 빈다.
+		# 코어로 드는 길목의 증기만은 아직 옛 VEIL 이 쥐고 있다. 배전함은 왼쪽 문 앞에 있어서, 손을 대러 간 동안 오른쪽이 빈다.
 		"devices": ["link", "hazard", "weight"],
-		"boxes": [{"what": "steam", "box": Vector2(420, 647), "vents": [690.0, 1230.0]}],
+		"boxes": [{"what": "steam", "box": Vector2(420, 690), "vents": [690.0, 1230.0]}],
 		"held": [
-			{"what": "gun", "at": Vector2(1190, 300), "wave": 1, "look": PI * 0.3, "lag": 3.0},
+			{"what": "gun", "at": Vector2(1190, 300), "wave": 1, "look": PI * 0.3, "lag": 1.25},
 			{"what": "spark", "at": Vector2(560, 820), "wave": 2},
 			{"what": "weight", "at": Vector2(1497, 820), "wave": 3, "roof": -55.0},
 		],
@@ -373,10 +372,8 @@ static func _core_defense() -> Dictionary:
 					"patrol": [Vector2(130, 790.0), Vector2(220, 790.0), Vector2(1800, 790.0)],
 					"sniper": [Vector2(1660, 530.0)],
 					"drone":  [Vector2(960, 220.0)],
-					# 막5 s12 절정(act_identity §7) · 코어 방어 최고조에서 좌측 시야가 꺼진다. dome 밖
-					# (x480 < dome 좌측 600)이라 코어는 안 깎고, 좌측 진입로(스폰 220~600 구간) 마커만 소등.
-					# 우측은 밝게 유지(비대칭, fair). ENEMY_CLEAR라 반드시 처치("우선 표적").
-					"jammer": [Vector2(480, 790.0)],
+					# 왼쪽의 배전함과 김과 전기가 한꺼번에 멎는다. 오른쪽의 포탑과 추는 그대로다. 부수면 왼쪽이 돌아온다.
+					"jammer": [Vector2(462, 790.0)],      # 배전함의 기둥(420)과 발판(485부터) 사이로 떨어진다
 				},
 			},
 		],
@@ -387,7 +384,7 @@ static func _core_defense() -> Dictionary:
 			"drone":  [Vector2(960, 220.0)],
 			"bomber": [Vector2(200, 790.0), Vector2(1720, 790.0)],
 			"shield": [Vector2(1720, 790.0)],
-			"jammer": [Vector2(480, 790.0)],
+			"jammer": [Vector2(462, 790.0)],
 		},
 		"rewards": {
 			# dome 밖 발판 위 소량 보상(코어 곁을 오래 비우지 않게 dome 근처엔 안 둠).
@@ -398,7 +395,7 @@ static func _core_defense() -> Dictionary:
 		"arena_clear_xp": 4,
 	}
 
-# ─── 감시 회랑 (HORIZONTAL) · 쓸어내는 스캔 빔(리듬) 기믹 맵 (막4) ─────────
+# ─── 감시 복도 (HORIZONTAL) · 쓸어내는 스캔 빔(리듬) 기믹 맵 (막4) ─────────
 # 정체성: 수직 스캔 빔(SweepBeam)이 통로를 왼→오로 주기적으로 훑는다. 빔이 지날 때 차폐 니치(감시
 #   사각) 안에 있으면 스캔을 피하고, 노출되면 피해. rest→경고→훑기 리듬 = 예측 가능.
 #   · 빔은 380px/s(플레이어 240보다 빠름) · 앞지르지 못하고 니치로 대피해야. rest(빔 없음) 동안 다음
@@ -429,12 +426,12 @@ static func _scanner_sweep() -> Dictionary:
 			"speed": 380.0, "rest": 1.2, "telegraph": 0.7, "beam_half": 24.0,
 			"near": true, "gate_open": [3740.0, 4640.0],
 		},
-		# 관문 앞의 대기 칸(3520) 오른쪽 벽기둥에 접속함이 있다. 칸에 숨었다가 빔이 지나간 사이에 쏘아 끊으면 빔은 VEIL 의 것이 되고 관문도 열린 채로 남는다.
-		# 뒤쪽 절반은 하늘빛 빔이 요원의 앞을 훑으며 경비의 눈을 부시게 하는 구간이다. 끊지 않은 요원은 예전처럼 빔을 뒤쫓아 관문을 지나고 끝까지 피해 다닌다.
-		# 막 1과 막 2에서 맡긴 포탑과 전기가 있으면 뒤쪽 절반에서 옛 VEIL 의 것으로 기다리다가, 이 접속함 하나에 함께 넘어온다.
+		# 관문 앞의 대기 칸(3520) 오른쪽 벽기둥에 배전함이 있다. 칸에 숨었다가 빔이 지나간 사이에 뛰어나가 손을 대면 빔은 VEIL 의 것이 되고 관문도 열린 채로 남는다.
+		# 뒤쪽 절반은 하늘빛 빔이 요원의 앞을 훑으며 경비의 눈을 부시게 하는 구간이다. 그냥 지나친 요원은 예전처럼 빔을 뒤쫓아 관문을 지나고 끝까지 피해 다닌다.
+		# 막 1과 막 2에서 맡긴 포탑과 전기가 있으면 뒤쪽 절반에서 옛 VEIL 의 것으로 기다리다가, 이 배전함 하나에 함께 넘어온다.
 		"devices": ["link", "hazard"],
 		"boxes": [
-			{"what": "scan", "box": Vector2(3636, 556), "with": [
+			{"what": "scan", "box": Vector2(3636, 512), "with": [
 				{"what": "gun", "back": true, "at": Vector2(5130, 372), "stand": 600.0, "floor": true, "look": PI, "pace": 1.3},
 				{"what": "spark", "back": true, "zones": [{"x": 4480.0, "w": 160.0}, {"x": 5690.0, "w": 180.0}]}],
 				"crowd": [["shield", Vector2(4180, 600), {"face": -1}, 1.5], ["patrol", Vector2(4290, 600), {"face": -1}, 1.9], ["patrol", Vector2(5060, 600), {"face": -1}, 2.4]]},
@@ -460,9 +457,8 @@ static func _scanner_sweep() -> Dictionary:
 			"shield": [{"pos": Vector2(2220, 600), "face": -1}],        # 대피 칸
 			"grenadier": [{"pos": Vector2(4760, 600), "face": -1}],     # 대피 칸
 			"drone": [Vector2(3420, 220)],   # 관문 앞에서 빔을 기다리는 동안 온다. 기다리는 시간이 비지 않는다
-			# 막4 재머 흔해짐(act_identity §6) · 후반 니치(3100) 오염: 대피처에 서면 시야가 꺼진다.
-			# 빔 rest 동안 니치 안에서 부술 수 있어(HP3) fair. 대기 니치(3520)는 반경(340) 밖.
-			"jammer": [Vector2(3100, 540.0)],
+			# 관문 앞의 대기 칸을 차지하고 배전함(3636)을 막고 있다. 빛이 오기 전에 한 칸 앞(3100)에서 쏘아 부술 수 있다.
+			"jammer": [Vector2(3518, 600.0)],
 		},
 		# 비틀기: 관문은 빔이 지나는 2.4초만 열린다. 닫힌 문 앞에서 기다리는 동안 지나온 쪽에서 경비 둘이 따라붙는다.
 		# 문을 등지고 버티다가, 빔이 오면 대기 칸(3520)에 숨고, 지나가면 뒤쫓아 달린다.
@@ -496,16 +492,16 @@ static func _holdout() -> Dictionary:
 			{"pos": Vector2(1450.0, 820.0), "w": 84.0, "h": 78.0, "hp": 8},
 		],
 		# 저격 발판 밑에 매달린 포탑 둘. 바리케이드 뒤에 숨은 요원에게도 한 발씩 쏘아 바리케이드를 깎는다. 왼쪽은 처음부터, 오른쪽은 넷째 웨이브부터 쏜다.
-		# 접속함은 계단 발판에 올라서면 눈앞이다. 가운데의 엄폐를 버리고 나가야 끊을 수 있으므로, 어느 쪽을 언제 끊을지가 이 방의 물음이다.
-		# 앞에서 맡긴 증기와 전기는 왼쪽에, 화물 추는 오른쪽에 딸려 온다.
+		# 배전함은 계단 발판에 올라서면 눈앞이다. 가운데의 엄폐를 버리고 나가야 손이 닿으므로, 어느 쪽을 언제 맡을지가 이 방의 물음이다.
+		# 앞에서 맡긴 증기와 전기는 왼쪽에, 프레스는 오른쪽에 딸려 온다.
 		"devices": ["link", "hazard", "weight"],
 		"boxes": [
-			{"what": "gun", "at": Vector2(300, 592), "box": Vector2(400, 657), "roof": 544.0, "hang": 544.0, "look": 0.4, "siege": true, "pace": 2.2, "lag": 4.0,
-				"feed": [Vector2(434, 8), Vector2(434, 600), Vector2(420, 618)], "with": [
+			{"what": "gun", "at": Vector2(300, 592), "box": Vector2(400, 622), "roof": 544.0, "hang": 544.0, "look": 0.4, "siege": true, "pace": 2.2, "lag": 1.5,
+				"feed": [Vector2(434, 8), Vector2(434, 566), Vector2(420, 584)], "with": [
 				{"what": "spark", "back": true, "zones": [{"x": 612.0, "w": 140.0}]},
 				{"what": "steam", "back": true, "vents": [860.0, 1060.0]}]},
-			{"what": "gun", "at": Vector2(1620, 592), "box": Vector2(1520, 657), "roof": 544.0, "hang": 544.0, "look": PI - 0.4, "siege": true, "pace": 2.2, "lag": 4.0, "after": 4,
-				"feed": [Vector2(1484, 8), Vector2(1484, 600), Vector2(1498, 618)], "with": [
+			{"what": "gun", "at": Vector2(1620, 592), "box": Vector2(1520, 622), "roof": 544.0, "hang": 544.0, "look": PI - 0.4, "siege": true, "pace": 2.2, "lag": 1.5, "after": 4,
+				"feed": [Vector2(1484, 8), Vector2(1484, 566), Vector2(1498, 584)], "with": [
 				{"what": "weight", "back": true, "weights": [960.0], "roof": 8.0}]},
 		],
 		"platforms": [
@@ -568,8 +564,8 @@ static func _holdout() -> Dictionary:
 				"enemies": {
 					# 오른쪽에서 순찰병 둘이 오고, 그 뒤의 유탄병이 방벽 너머로 던진다.
 					# 여기까지 방벽 뒤에서 버틴 요원이 처음으로 자리를 옮겨야 하는 웨이브다.
-					# 오른쪽 접속함을 끊으러 나온 요원의 코앞에 나타나지 않게 셔터 앞에서 들어온다. 방패병은 세우지 않는다.
-					# 접속함 밑의 바리케이드에 방패병이 기대서면 요원이 계단 발판에서 내려설 자리가 없어, 이 한 웨이브에서 방의 절반을 맞았다.
+					# 오른쪽 배전함을 끊으러 나온 요원의 코앞에 나타나지 않게 셔터 앞에서 들어온다. 방패병은 세우지 않는다.
+					# 배전함 밑의 바리케이드에 방패병이 기대서면 요원이 계단 발판에서 내려설 자리가 없어, 이 한 웨이브에서 방의 절반을 맞았다.
 					"patrol": [Vector2(1690, 790.0), Vector2(1770, 790.0)],
 					"grenadier": [Vector2(1840, 790.0)],
 				},
@@ -583,7 +579,7 @@ static func _holdout() -> Dictionary:
 					"shield": [Vector2(1690, 790.0)],
 					"patrol": [Vector2(1770, 790.0), Vector2(150, 790.0)],
 					"sniper": [Vector2(340, 502.0)],
-					"jammer": [Vector2(1300, 790.0)],   # 오른쪽 방벽(1180)과 겹치지 않게 그 바깥에 둔다
+					"jammer": [{"pos": Vector2(1300, 790.0), "reach": 400.0}],   # 오른쪽 방벽(1180)의 바깥. 오른쪽 포탑과 가운데 추가 멎는다
 				},
 			},
 		],

@@ -62,7 +62,7 @@ func _name(who: String, size_px: int) -> void:
 	at.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	add_child(at)
 	_head = UiKit.row(9)
-	_head.add_child(UiKit.label(who, size_px, tone, UiKit.OLD if stolen else UiKit.SAY))      # 창 속의 말과 같은 크기
+	_head.add_child(UiKit.label(who, size_px, tone, UiKit.PRIOR if stolen else UiKit.SAY))      # 창 속의 말과 같은 크기
 	at.add_child(_head)
 	var seat: Callable = func() -> void:
 		_head.position = Vector2(maxf(_pad, ARM + 6.0), -_head.size.y * 0.5).round()      # 조준틀의 팔을 덮지 않는다

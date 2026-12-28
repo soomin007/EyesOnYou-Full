@@ -1,10 +1,10 @@
 class_name CutCable
 extends Node2D
 
-# 시설 쪽에서 장치의 접속함까지 내려오는 케이블. 속에 빛이 흐른다.
+# 시설 쪽에서 장치의 배전함까지 내려오는 케이블. 속에 빛이 흐른다.
 # 보라는 옛 VEIL 의 것으로 시설에서 장치로 내려온다. 그 빛이 잦아지면 곧 장치가 움직인다. 끊기면 빛은 시설 쪽으로 물러나고,
-# 접속함에 꽂혀 있던 끝은 마지막 고리에 매달려 흔들린다. 하늘빛은 VEIL 의 것이다. 접속함에서 시설로 나가는 케이블(outward)이 끊기면
-# 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다. 접속함과 멀리 떨어진 등으로 나가는 케이블이면 VEIL 이 빠진 끝에 제 빛을 흘려 넣어(feed) 되살린다.
+# 배전함에 꽂혀 있던 끝은 마지막 고리에 매달려 흔들린다. 하늘빛은 VEIL 의 것이다. 배전함에서 시설로 나가는 케이블(outward)이 끊기면
+# 뒤를 잇는 빛이 없어 배전함 쪽부터 어두워진다. 배전함과 멀리 떨어진 등으로 나가는 케이블이면 VEIL 이 빠진 끝에 제 빛을 흘려 넣어(feed) 되살린다.
 
 signal fed_through                       # 흘려 넣은 빛이 장치에 닿았다
 
@@ -23,14 +23,15 @@ const BEND: float = 15.0                 # 굽은 자리의 반지름. 그림에
 const BLOOM: float = 17.0                # 빛이 케이블 밖으로 번지는 거리
 const CORE: Dictionary = {"own": Color(0.05, 0.05, 0.06)}      # 빛이 지나가지 않을 때 유리심의 색
 
-var path: PackedVector2Array = PackedVector2Array()      # 시설 쪽에서 접속함까지
+var path: PackedVector2Array = PackedVector2Array()      # 시설 쪽에서 배전함까지
 var hook: int = 0                        # 끝이 매달리는 마지막 고리. path 의 몇 번째 점인가
 var rush: float = 0.0                    # 0 이면 가끔 한 알, 1 이면 잇달아 흐른다
 var tint: Color = VIOLET
-var outward: bool = false                # 빛이 접속함에서 시설 쪽으로 나간다
-var hum_at: Vector2 = Vector2.INF        # 울림이 나는 자리. 적지 않으면 케이블에서 가장 가까운 데다. 방을 가로지르는 케이블은 접속함에서만 울린다
+var outward: bool = false                # 빛이 배전함에서 시설 쪽으로 나간다
+var hum_at: Vector2 = Vector2.INF        # 울림이 나는 자리. 적지 않으면 케이블에서 가장 가까운 데다. 방을 가로지르는 케이블은 배전함에서만 울린다
 var alive: bool = true
 var fed: float = -1.0                    # 끊긴 뒤 VEIL 이 흘려 넣은 빛이 나아간 거리. 음수면 넣지 않았다
+var eaten: float = 0.0                   # 꽂힌 끝에서부터 남의 빛이 차지한 길이
 var _far: PackedFloat32Array = PackedFloat32Array()      # 점마다 처음부터 잰 거리
 var _run: float = 0.0                    # 흐른 거리
 var _gone: float = 0.0                   # 끊긴 뒤 빛이 물러난 거리
@@ -41,7 +42,7 @@ var _link: float = 0.0
 var rods: Array = []                     # 천장에서 봉으로 매단 자리의 x. 케이블 받침이 방의 그림에 없는 방에서만 채운다
 var strung: bool = false                 # 첫 토막뿐 아니라 같은 높이로 이어지는 토막도 모두 봉에 매달려 있는가(CutDrip)
 var grips: Array = []                    # 벽이나 기둥에 고리로 붙든 자리. path 의 몇 번째 점인가
-var clip: bool = true                    # 마지막 고리를 이 케이블이 그리는가. 고리가 팔에 달린 접속함(CutRelay)에서는 끈다
+var clip: bool = true                    # 마지막 고리를 이 케이블이 그리는가. 고리가 팔에 달린 배전함(CutRelay)에서는 끈다
 var _body: MeshInstance2D = null         # 구운 케이블. 없으면 선으로 그린다
 var _loose: MeshInstance2D = null        # 끊겨서 흔들리는 끝
 var _flow: ShaderMaterial = null         # 속을 흐르는 빛. 케이블마다 빛의 자리가 달라 재질을 따로 갖는다
@@ -61,7 +62,7 @@ static func of(points: Array, clamp_at: int) -> CutCable:
 		c._far.append(d)
 	return c
 
-# 접속함에서 멀리 있는 장치로 나가는 케이블. 방 자료의 "feed" 는 장치에서 시작해 접속함 쪽으로 적는다(CutRoom 의 머리말).
+# 배전함에서 멀리 있는 장치로 나가는 케이블. 방 자료의 "feed" 는 장치에서 시작해 배전함 쪽으로 적는다(CutRoom 의 머리말).
 static func out(one: Dictionary) -> CutCable:
 	var pts: Array = (one["feed"] as Array).duplicate()
 	pts.append((one["box"] as Vector2) + Vector2(0.0, -CutBox.SIZE.y * 0.5))
@@ -159,12 +160,12 @@ func at(d: float) -> Vector2:
 			return path[i - 1].lerp(path[i], (d - _far[i - 1]) / maxf(_far[i] - _far[i - 1], 0.001))
 	return path[path.size() - 1]
 
-# 옛 VEIL 의 빛이 물러난다. 케이블은 접속함에 꽂힌 채로 있다.
+# 옛 VEIL 의 빛이 물러난다. 케이블은 배전함에 꽂힌 채로 있다.
 func quench() -> void:
 	alive = false
 	_gone = 0.0
 
-# 접속함이 뜯겨 케이블이 빠졌다. push 는 총알이 밀어낸 쪽이다.
+# 배전함이 뜯겨 케이블이 빠졌다. push 는 총알이 밀어낸 쪽이다.
 func snap(push: float) -> void:
 	alive = false
 	_gone = 0.0
@@ -181,7 +182,7 @@ func snap(push: float) -> void:
 		_hang()
 	queue_redraw()
 
-# VEIL 이 접속함에서 이 케이블로 제 빛을 흘려 넣는다. 빛이 반대쪽 끝에 닿을 때까지 기다린다.
+# VEIL 이 배전함에서 이 케이블로 제 빛을 흘려 넣는다. 빛이 반대쪽 끝에 닿을 때까지 기다린다.
 # 그 뒤로 이 케이블에는 VEIL 의 빛이 흐른다. 누가 그 장치를 쥐고 있는지 케이블의 색으로도 안다.
 func feed(c: Color) -> void:
 	paint(c)
@@ -248,16 +249,18 @@ func _process(_delta: float) -> void:
 		var edge: float = 0.0
 		var span := Vector2(-1000000.0, 1000000.0)
 		var kept: float = _kept()
-		if fed >= 0.0 and not outward:                               # 시설에서 오는 케이블은 접속함 쪽부터 밝아진다
+		if fed >= 0.0 and not outward:                               # 시설에서 오는 케이블은 배전함 쪽부터 밝아진다
 			if fed < kept:
 				span.x = kept - fed
-		elif fed >= 0.0:                                             # 접속함에서 VEIL 의 빛이 나아간다
+		elif fed >= 0.0:                                             # 배전함에서 VEIL 의 빛이 나아간다
 			span.x = _all - kept
 			if fed < kept:
 				span.y = span.x + fed
 				edge = 1.0
-		elif not alive and outward:                                  # 뒤를 잇는 빛이 없어 접속함 쪽부터 어두워진다
+		elif not alive and outward:                                  # 뒤를 잇는 빛이 없어 배전함 쪽부터 어두워진다
 			span.x = maxf(_all - kept, _gone * 0.25)
+		elif alive and eaten > 0.0:                                  # 끝에서부터 다른 빛이 거슬러 올라왔다(FinalClose)
+			span.y = _all - eaten
 		elif not alive:                                              # 빛이 시설 쪽으로 물러난다
 			span.y = kept - _gone
 			edge = 1.0

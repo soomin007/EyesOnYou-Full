@@ -124,7 +124,7 @@ func _check_hit() -> void:
 	# 끝도 렌더(mouth + reach)와 같은 자리.
 	if along >= MOUTH_X and along <= MOUTH_X + reach and rel.y > -BAND_H and rel.y <= 8.0:
 		if p.has_method("take_hit"):
-			p.call("take_hit", damage, false, "방류구의 물줄기")
+			p.call("take_hit", damage, false, "배수관의 물줄기")
 			_hit_this_jet = true
 			SfxPlayer.play_at("spike_hit", (p as Node2D).global_position, 0.0, 1.0, "water_hit")
 

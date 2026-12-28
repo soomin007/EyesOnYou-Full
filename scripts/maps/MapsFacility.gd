@@ -9,10 +9,10 @@ extends RefCounted
 # 지면 → step → mid(서버 랙) → step → 상층(드론) 단계화로 도달성 보장.
 # waves 필드가 있으면 StageWaves._spawn_enemies가 웨이브 모드로 동작 (enemies는 폴백용).
 #
-# 묻는 것: 어느 문부터 막을까(docs/design/act345_spine.md 3절). 경비는 양쪽 벽의 문으로 들어오고, 문마다 접속함 하나가 그 문과 그 위의 랙을 함께 지킨다.
-# 끊은 쪽은 VEIL 이 맡으므로, 요원은 남은 쪽과 가운데와 위층을 맡는다. 요원은 두 문의 한가운데에서 시작한다.
-#   왼쪽   바닥의 전기와 포탑. 접속함은 랙과 같은 높이에 있어서 랙 위에서 쏜다. 왼쪽 문 앞에는 랙과 디딤판이 있어 추가 오르내릴 자리가 없다.
-#   오른쪽 화물 추와 포탑. 옛 VEIL 의 추는 요원만 노리므로, 끊지 않은 문으로는 모두 걸어 들어온다.
+# 묻는 것: 어느 문부터 막을까(docs/design/act345_spine.md 3절). 경비는 양쪽 벽의 문으로 들어오고, 문마다 배전함 하나가 그 문과 그 위의 랙을 함께 지킨다.
+# 이어받은 쪽은 VEIL 이 맡으므로, 요원은 남은 쪽과 가운데와 위층을 맡는다. 요원은 두 문의 한가운데에서 시작한다.
+#   왼쪽   바닥의 전기와 포탑. 배전함은 랙의 왼쪽 끝에서 손이 닿는다. 왼쪽 문 앞에는 랙과 디딤판이 있어 추가 오르내릴 자리가 없다.
+#   오른쪽 화물 추와 포탑. 옛 VEIL 의 추는 요원만 노리므로, 그대로 둔 문으로는 모두 걸어 들어온다. 배전함은 그 문 바로 앞의 바닥에서 뛰어야 닿는다.
 #          추가 떨어져 서 있는 자리에서 적이 나오면 바닥에 박힌다. 오른쪽 문의 적은 추(1762)의 오른쪽 끝보다 바깥(1836 부터)에서 나온다.
 # 포탑은 제 축보다 위를 겨누지 못한다. 위층과 드론은 끝까지 요원의 몫이다.
 static func _datacenter() -> Dictionary:
@@ -27,9 +27,9 @@ static func _datacenter() -> Dictionary:
 		"devices": ["link", "hazard", "weight"],
 		# 물결로 이어지는 방이라 crowd 를 적지 않는다. 줄을 타고 내려온 적은 남은 수에 들지 않아서, 쓰러지면 방이 일찍 끝난다.
 		"boxes": [
-			{"what": "spark", "box": Vector2(28, 537), "zones": [{"x": 330.0, "w": 180.0, "y": 820.0}],
-				"with": [{"what": "gun", "at": Vector2(28, 372), "stand": 820.0, "look": 0.35, "pace": 1.25}]},
-			{"what": "weight", "box": Vector2(1892, 537), "weights": [1762], "roof": -60.0,
+			{"what": "spark", "box": Vector2(28, 490), "zones": [{"x": 330.0, "w": 180.0, "y": 820.0}],
+				"with": [{"what": "gun", "at": Vector2(28, 325), "stand": 820.0, "look": 0.35, "pace": 1.25}]},
+			{"what": "weight", "box": Vector2(1892, 640), "weights": [1762], "roof": -60.0,
 				"with": [{"what": "gun", "at": Vector2(1892, 372), "stand": 820.0, "look": PI - 0.35, "pace": 1.25}]},
 		],
 		"held": [{"what": "spark", "at": Vector2(900, 820), "wake": 560.0}],      # 막 2의 끝에서 맡긴 전기. 문이 아니라 한가운데를 지킨다
@@ -60,7 +60,7 @@ static func _datacenter() -> Dictionary:
 		# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 		"waves": [
 			{
-				# 두 문을 둘씩 지키고 서 있다. 어느 쪽이든 접속함을 끊으면 그 앞의 둘이 한꺼번에 쓰러진다.
+				# 두 문을 둘씩 지키고 서 있다. 어느 쪽이든 배전함을 끊으면 그 앞의 둘이 한꺼번에 쓰러진다.
 				"trigger": "immediate",
 				"banner":  "WAVE 1",
 				"enemies": {
@@ -111,7 +111,7 @@ static func _datacenter() -> Dictionary:
 				},
 			},
 			{
-				# 두 문으로 한꺼번에 들어온다. 한가운데에는 전파 방해 장치. 끊지 않은 문이 있으면 여기에서 앞뒤로 몰린다.
+				# 두 문으로 한꺼번에 들어온다. 오른쪽에 떨어진 방해 장치가 그쪽의 추와 포탑을 멎게 한다. 끊지 않은 문이 있으면 여기에서 앞뒤로 몰린다.
 				"trigger": "prev_clear",
 				"banner":  "FINAL WAVE",
 				"enemies": {
@@ -119,7 +119,7 @@ static func _datacenter() -> Dictionary:
 					"patrol": [Vector2(60, 790.0), Vector2(100, 790.0), Vector2(1840, 790.0), Vector2(1876, 790.0)],
 					"sniper": [Vector2(1480, 550.0)],
 					# 부숴야만 끝나는 우선 표적. 이 막에서는 맵에 하나만 놓는다.
-					"jammer": [Vector2(1080, 790.0)],
+					"jammer": [{"pos": Vector2(1570, 790.0), "reach": 540.0}],
 				},
 			},
 		],
@@ -131,7 +131,7 @@ static func _datacenter() -> Dictionary:
 			"bomber": [Vector2(80, 790.0), Vector2(1860, 790.0)],
 			"grenadier": [Vector2(1400, 550.0)],
 			"shield": [Vector2(960, 790.0)],
-			"jammer": [Vector2(1080, 790.0)],
+			"jammer": [Vector2(1570, 790.0)],
 			"caller": [Vector2(130, 790.0)],
 		},
 		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(960, 310.0)]},   # 상층 중앙 · 6웨이브 장기전 유지력
@@ -141,7 +141,8 @@ static func _datacenter() -> Dictionary:
 
 # ─── 10. 핵심부 (ARENA, 보스의 방) ────────────────────────────
 # 보스 SENTINEL 과만 싸우는 격납고다. 발판은 바닥에서 꼭대기까지 124~156px 씩 오르는 사다리로 놓였다.
-# 방의 양끝(x 480, 1720)에 증기가 나오는 구멍이 하나씩 있고 저마다 접속함이 있다(SentinelSteam). 떨어진 보스를 바닥에서 쏘는 줄이 막히지 않도록
+# 방의 양끝(x 480, 1720)에 증기가 나오는 구멍이 하나씩 있고, 그 안쪽(x 720, 1480)에 저마다 배전함이 있다(SentinelSteam).
+# 요원은 구멍을 지나가 배전함에 손을 대고, 다시 구멍 너머로 돌아와 보스를 부른다. 함이 출발 자리 옆에 있으면 아무것도 하지 않아도 열린다. 떨어진 보스를 바닥에서 쏘는 줄이 막히지 않도록
 # 두 구멍의 둘레 바닥은 비워 두고, 기둥이 서는 자리(가운데에서 32)를 어떤 발판도 가로막지 않는다.
 static func _lab() -> Dictionary:
 	return {
@@ -196,12 +197,12 @@ static func _lab() -> Dictionary:
 		# won 의 이름이 같아서 어느 쪽을 먼저 이어받든 한 번만 말한다. EN: "Bring it over this vent and I'll hit it with the steam."
 		# hint 는 앞선 막에서 증기를 끊기로 한 요원에게만 한다(SentinelSteam.cue). EN: "Shoot that box and the steam blows once, hard. Do it when the enemy's right over it."
 		"boxes": [
-			{"what": "steam_boss", "box": Vector2(300.0, 1174.0), "vents": [480.0], "story": true,
+			{"what": "steam_boss", "box": Vector2(720.0, 1174.0), "vents": [480.0], "story": true,
 				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.", 4.0],
-				"hint": ["sentinel_burn", "저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
-			{"what": "steam_boss", "box": Vector2(1900.0, 1174.0), "vents": [1720.0], "late": 1.6,
+				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
+			{"what": "steam_boss", "box": Vector2(1480.0, 1174.0), "vents": [1720.0], "late": 1.6,
 				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.", 4.0],
-				"hint": ["sentinel_burn", "저 접속함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
+				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
 		],
 	}
 
@@ -229,8 +230,8 @@ static func _hidden() -> Dictionary:
 # (재밍 어둠 속 혼성 전투 절정 · 관문 없음 = 재머 파괴가 사실상의 문). 목표 합산 90~120s.
 # 재머는 방당 1기(화면당 1기 유지 · §4.1 남발 금지의 정신).
 #
-# 이 길의 접속함은 바닥의 전기와 포탑을 함께 거느린다(docs/design/act345_spine.md 3절). 바닥이 달아오르면 뛰거나 랙에 올라야 하고, 그 높이를 포탑이 지켜본다.
-# 이어받으면 전기가 방패를 떨어뜨리고 포탑이 그 앞을 쏜다. 접속함은 모두 랙과 같은 높이에 있다. 랙에 올라서면 바닥에 선 경비의 머리 너머로 맞는다.
+# 이 길의 배전함은 바닥의 전기와 포탑을 함께 거느린다(docs/design/act345_spine.md 3절). 바닥이 달아오르면 뛰거나 랙에 올라야 하고, 그 높이를 포탑이 지켜본다.
+# 이어받으면 전기가 방패를 떨어뜨리고 포탑이 그 앞을 쏜다. 배전함은 모두 랙과 같은 높이에 있다. 랙에 올라서면 바닥에 선 경비의 머리 너머로 맞는다.
 static func _server_hall() -> Dictionary:
 	return {"segments": [_server_stacks(), _server_main(), _server_switchroom()]}
 
@@ -244,10 +245,10 @@ static func _server_stacks() -> Dictionary:
 		"goal_pos":     Vector2(2280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard"],
-		"crowd_max":    6,            # 셋은 접속함 하나에 함께 쓰러진다
+		"crowd_max":    6,            # 셋은 배전함 하나에 함께 쓰러진다
 		# 첫 랙에서 끊으면 두 구역에 선 셋이 한꺼번에 감전되고, 포탑이 건너편 랙의 경비를 쏜다. 저격수와 유탄병이 있는 뒤쪽은 요원의 몫이다.
 		"boxes": [
-			{"what": "spark", "box": Vector2(820, 427), "zones": [{"x": 960.0, "w": 180.0}, {"x": 1240.0, "w": 180.0}],
+			{"what": "spark", "box": Vector2(820, 460), "zones": [{"x": 960.0, "w": 180.0}, {"x": 1240.0, "w": 180.0}],
 				"with": [{"what": "gun", "at": Vector2(820, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.25, "wake": 480.0}]},
 		],
 		"platforms": [
@@ -289,12 +290,12 @@ static func _server_main() -> Dictionary:
 		"goal_pos":     Vector2(4680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard"],
-		"crowd_max":    6,            # 뒤의 둘은 접속함 하나에 함께 쓰러진다
-		# 앞뒤의 접속함이 저마다 랙 밑의 둘과 그 뒤의 방패병을 맡는다. 가운데(1900~3100)는 장치가 닿지 않는 요원의 몫이다.
+		"crowd_max":    6,            # 뒤의 둘은 배전함 하나에 함께 쓰러진다
+		# 앞뒤의 배전함이 저마다 랙 밑의 둘과 그 뒤의 방패병을 맡는다. 가운데(1900~3100)는 장치가 닿지 않는 요원의 몫이다.
 		"boxes": [
-			{"what": "spark", "box": Vector2(830, 427), "zones": [{"x": 1040.0, "w": 180.0}, {"x": 1720.0, "w": 220.0}],
+			{"what": "spark", "box": Vector2(830, 460), "zones": [{"x": 1040.0, "w": 180.0}, {"x": 1720.0, "w": 220.0}],
 				"with": [{"what": "gun", "at": Vector2(830, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.5}]},
-			{"what": "spark", "box": Vector2(3205, 427), "zones": [{"x": 3500.0, "w": 180.0}, {"x": 4220.0, "w": 200.0}],
+			{"what": "spark", "box": Vector2(3205, 460), "zones": [{"x": 3500.0, "w": 180.0}, {"x": 4220.0, "w": 200.0}],
 				"with": [{"what": "gun", "at": Vector2(3205, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.25, "wake": 2640.0, "first": "grenadier"}]},
 		],
 		"held": [{"what": "steam", "at": Vector2(2855, 600), "wake": 2400.0}],      # 막 2의 끝에서 맡긴 증기
@@ -333,9 +334,7 @@ static func _server_main() -> Dictionary:
 				{"pos": Vector2(4250, 600), "face": -1},
 			],
 			"grenadier": [{"pos": Vector2(3540, 448), "face": -1, "post": true}],
-			# 라이벌 VEIL 첫 간섭(rival_veil_concept §5·§6, 막3부터). 후반 클러스터 옆에 재밍 장치 ·
-			# 반경(340) 안의 유탄병과 순찰병과 저격수 표시가 꺼진다. 부수면 시야 복구("우선 표적").
-			"jammer": [Vector2(3300, 600)],
+			"jammer": [Vector2(3300, 600)],      # 둘째 배전함(3205)을 막는다. 앞의 배전함으로 배운 것을 여기서는 제힘으로 살려야 한다
 		},
 		# §4 거짓 렌더 2번째 타입 · 위장 함정(가시를 안전한 바닥으로 렌더 강탈). rack@2000 직후 개활
 		# 지면, 드론@2500·patrol@2300을 보느라 바닥을 방심하는 지점(위→드론 보는 통과형 특성 이용).
@@ -369,10 +368,10 @@ static func _server_switchroom() -> Dictionary:
 		"devices": ["link", "hazard", "weight"],
 		# 둘째 구역(1620~1820)은 뒤에서 덮치는 경비가 나오는 자리이다. 끊어 두었으면 나오자마자 감전된다.
 		"boxes": [
-			{"what": "spark", "box": Vector2(860, 427), "zones": [{"x": 1010.0, "w": 180.0}, {"x": 1720.0, "w": 200.0}],
+			{"what": "spark", "box": Vector2(860, 460), "zones": [{"x": 1010.0, "w": 180.0}, {"x": 1720.0, "w": 200.0}],
 				"with": [{"what": "gun", "at": Vector2(860, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.1}]},
 		],
-		"held": [{"what": "weight", "at": Vector2(2210, 600), "wake": 1740.0}],      # 막 2의 끝에서 맡긴 화물 추
+		"held": [{"what": "weight", "at": Vector2(2210, 600), "wake": 1740.0}],      # 막 2의 끝에서 맡긴 프레스
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
 			{"pos": Vector2(1350, 460), "w": 180.0},
@@ -391,7 +390,6 @@ static func _server_switchroom() -> Dictionary:
 			"drone":  [Vector2(1500, 240.0)],
 			"bomber": [],
 			"shield": [{"pos": Vector2(1230, 600.0), "face": -1}],
-			"jammer": [Vector2(1420, 600.0)],
 			"grenadier": [{"pos": Vector2(1990, 448.0), "face": -1, "post": true}],
 		},
 		"ambushes": [{"x": 1880.0, "enemies": {"patrol": [Vector2(1660, 600)], "bomber": [Vector2(2340, 600)]}}],
@@ -468,11 +466,11 @@ static func _control_anteroom() -> Dictionary:
 				{"act": 2, "pos": Vector2(2125.0, 600.0), "face": -1, "post": true},
 			],
 		},
-		# 벽의 화면과 방의 불을 움직이는 케이블. 셋째 만남의 거짓 앞에 접속함이 매달려 있다. 쏘려면 총소리를 세 번 내야 하고, 어둠 속의 둘이 그 소리를 듣고 달려온다.
-		# 끊으면 켜져 있던 화면이 번쩍이고 꺼져 그 앞을 지나던 경비가 눈을 가린다. 그 뒤로는 들켜도 불이 켜지지 않고 증원도 오지 않는다.
+		# 벽의 화면과 방의 불을 움직이는 케이블. 셋째 만남의 거짓 앞에 배전함이 매달려 있다. 쏘아 부수려면 총소리를 세 번 내야 하고, 어둠 속의 둘이 그 소리를 듣고 달려온다. 손을 대면 조용하지만 눈앞까지 가야 한다.
+		# 손을 대면 켜져 있던 화면이 번쩍이고 꺼져 그 앞을 지나던 경비가 눈을 가린다. 그 뒤로는 들켜도 불이 켜지지 않고 증원도 오지 않는다.
 		"devices": ["link"],
 		"boxes": [
-			{"what": "lamps", "at": Vector2(1745, 216), "box": Vector2(1745, 427), "glare": true,
+			{"what": "lamps", "at": Vector2(1745, 216), "box": Vector2(1745, 500), "glare": true,
 				"feed": [Vector2(1745, -60), Vector2(1745, 216), Vector2(1745, 347)], "grips": []},
 		],
 		"rewards": {
@@ -493,14 +491,14 @@ static func _control_main() -> Dictionary:
 		"goal_pos":     Vector2(4280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard", "weight"],
-		"crowd_max":    6,            # 앞의 둘은 접속함 하나에 함께 쓰러진다
-		# 바닥의 증기와 천장의 화물 추를 접속함 하나가 함께 거느린다. 이어받으면 김이 먼저 솟아 하나를 띄우고, 추가 뒤따라 떨어져 하나를 깐다.
+		"crowd_max":    6,            # 앞의 둘은 배전함 하나에 함께 쓰러진다
+		# 바닥의 증기와 천장의 화물 추를 배전함 하나가 함께 거느린다. 이어받으면 김이 먼저 솟아 하나를 띄우고, 추가 뒤따라 떨어져 하나를 깐다.
 		# 줄을 타고 내려온 방패병은 김에 떠올라 방패를 놓치고, 정신을 차려 나오다가 다시 뜨거나 추에 깔린다.
 		# 가운데 무리(2280, 2440, 2650)는 요원의 몫이다. 누가 방패를 숨겼는지 가려내는 동안 장치가 끼어들지 않는다.
 		"boxes": [
-			{"what": "steam", "box": Vector2(1706, 427), "vents": [1915, 2205], "with": [{"what": "weight", "weights": [1815]}],
+			{"what": "steam", "box": Vector2(1706, 460), "vents": [1915, 2205], "with": [{"what": "weight", "weights": [1815]}],
 				"crowd": [["shield", Vector2(2240, 600), {"face": -1}, 1.4]]},
-			{"what": "steam", "box": Vector2(3208, 427), "vents": [3425], "with": [{"what": "weight", "weights": [3320, 3790]}],
+			{"what": "steam", "box": Vector2(3208, 460), "vents": [3425], "with": [{"what": "weight", "weights": [3320, 3790]}],
 				"crowd": [["shield", Vector2(3900, 600), {"face": -1}, 1.6], ["patrol", Vector2(3960, 600), {"face": -1}, 2.2]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2400, 290), "wake": 2000.0}],      # 막 1의 끝에서 맡긴 포탑
@@ -584,7 +582,7 @@ static func _control_checkgate() -> Dictionary:
 		# 맨 뒤의 구멍(2010)은 노란 선에 걸쳐 있다. 앞에서 끊어 두면 문 앞의 경비가 달려 나오다가 떠오르고, 두고 오면 저격수의 조준선 속에서 요원이 그 위를 지난다.
 		# 거기에 추를 달면 끊은 판에서 쇠줄이 끊어진 추가 길을 막고 누워, 요원의 총알을 가리고 저격수만 살려 두었다.
 		"boxes": [
-			{"what": "steam", "box": Vector2(850, 427), "vents": [1060, 1250, 2010], "with": [{"what": "weight", "weights": [945]}],
+			{"what": "steam", "box": Vector2(850, 460), "vents": [1060, 1250, 2010], "with": [{"what": "weight", "weights": [945]}],
 				"crowd": [["patrol", Vector2(1290, 600), {"face": -1}, 1.3], ["patrol", Vector2(1290, 600), {"face": -1}, 2.5]]},
 		],
 		"held": [{"what": "spark", "at": Vector2(1880, 600), "wake": 1500.0}],      # 막 2의 끝에서 맡긴 전기

@@ -22,6 +22,7 @@ var risk_mark: UiMark
 var map_label: Label
 var score_label: Label
 var trust_mark: UiMark
+var face: VeilFace = null                # VEIL 의 얼굴
 var slots: Dictionary = {}            # 스킬 라인 -> HudSlot
 var told: Array = []                  # 칸을 세우지 않는 스킬. 폰의 단추가 대신 알려 준다(slim)
 
@@ -60,6 +61,7 @@ func _build_vitals() -> void:
 	life.add_child(HealShardPips.new())
 	var grow_row := UiKit.row(8)
 	v.add_child(grow_row)
+	grow_row.visible = not GameState.leaving()      # 나가는 길에는 경험치도 레벨도 없다
 	xp_bar = XpBar.new()
 	xp_bar.custom_minimum_size = Vector2(108.0, 14.0)
 	xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,7 +107,8 @@ func _build_place() -> void:
 	# VEIL 의 얼굴과 장치 다섯의 눈금
 	var w := UiKit.column(3)
 	h.add_child(w)
-	w.add_child(VeilFace.small(FACE))
+	face = VeilFace.small(FACE)
+	w.add_child(face)
 	trust_mark = UiMark.devices(10.0, UiKit.VEIL)
 	trust_mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	w.add_child(trust_mark)
