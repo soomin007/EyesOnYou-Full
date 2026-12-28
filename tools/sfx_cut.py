@@ -381,10 +381,10 @@ def cave_creak(i: int) -> np.ndarray:
 
 def cave_fall(i: int) -> np.ndarray:
     """천장 한 칸이 내려앉는다. 쿵 하고 바닥을 치고 잔돌이 와르르 구른다. 폭발과 다르게 앞머리에 터지는 바람이 없다."""
-    m = Made(2510 + i)
+    m = Made(2510)                                                                             # 변주는 높이만 조금 다르다. 돌이 구르는 순서까지 바꾸면 다른 물건처럼 들린다
     n = int(1.35 * R)
     t = clock(n)
-    u = [1.0, 0.95, 1.06][i]
+    u = [1.0, 0.98, 1.03][i]
     out = 1.0 * push(0.45 * one_(drop(n, 112 * u, 46 * u, 13, 7.0)) + 1.0 * mass(m, n, 711, 82, 1500, 24, 0.075, 1.7, 0.30, 0.55, u), 1.8)
     order = np.random.default_rng(2510).uniform(0, 1, 30)                                       # 잔돌의 크기와 차례는 변주끼리 같다
     for a in range(30):

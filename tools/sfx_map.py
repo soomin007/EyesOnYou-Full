@@ -390,6 +390,8 @@ KNOWN: dict = {
     ("boss_hurt", "box_knock"): "접속함(CutBox)은 보스가 있는 방에 놓지 않는다",
     ("cave_creak", "arm_run"): "정비 팔은 최종 보스의 방에만 있고, 무너지는 천장은 붕괴 갱도에만 있다",
     ("cave_creak", "hand_slam"): "위와 같다",
+    ("cave_creak", "box_loose"): "붕괴 갱도에는 접속함이 없다",
+    ("cave_creak", "challenge_clear"): "붕괴 갱도에는 도전 방이 이어지지 않는다",
     ("cave_fall", "boss_slam"): "붕괴 갱도에는 보스가 없다",
     ("cave_fall", "ring_smash"): "배선 고리도 최종 보스의 방에만 있다",
     ("cave_fall", "boss_death"): "붕괴 갱도에는 보스가 없다. 보스가 무너지는 소리와는 닮아도 된다",
