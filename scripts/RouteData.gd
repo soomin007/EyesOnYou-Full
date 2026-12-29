@@ -921,7 +921,7 @@ static func get_route_by_id(rid: String) -> Dictionary:
 	return {}
 
 # 지도에 나오지 않는 본편의 방. 막 2의 마지막 장소에 이어진다(GameState.enter_dock).
-const OFF_MAP: Array = [{"id": "route_dock", "name": "지하 승강장", "tags": [], "risk": 1, "available_stages": [5]}]
+const OFF_MAP: Array = [{"id": "route_dock", "name": "지하 승강장", "tags": [], "risk": 1, "min_stage": 5, "available_stages": [5]}]
 
 # 본편에 있는 방 모두. 방을 하나씩 열어 보는 도구들이 쓴다.
 static func every_place() -> Array:

@@ -205,7 +205,7 @@ func _build_stage_row() -> HBoxContainer:
 		hb.add_child(b)
 	return hb
 
-# 루트 목록 · RouteData.ALL_ROUTES 전체를 **막(Act)별로 그룹화**해 스크롤 박스에 보인다.
+# 본편의 방(RouteData.every_place) 전체를 막별로 모아 스크롤 박스에 보인다. 지도에 나오지 않는 지하 승강장도 들어 있다.
 # 막 경계는 GameState.ACTS(act_for_stage) 단일 소스에서 파생 · 맵이 늘거나 막이 추가돼도 자동 정렬.
 # 라이벌 VEIL 요소(재머/위장/reveal)가 있는 맵은 바이올렛으로 강조 + 툴팁에 상세(사용자: "정돈해서 보여줘").
 func _build_route_section() -> HBoxContainer:
@@ -225,7 +225,7 @@ func _build_route_section() -> HBoxContainer:
 	for _i in GameState.ACTS.size():
 		buckets.append([])
 	var special: Array = []
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		var rid_s: String = str(route.get("id", ""))
 		if rid_s == "":
@@ -418,7 +418,7 @@ func _on_route_pressed(rid: String) -> void:
 	GameState.cards_due = 0         # 앞의 방 출구에서 오른 레벨의 카드가 옮겨 간 방의 첫머리에 뜨지 않게 한다
 	# 맵 선택 시 그 맵의 기본 위험/보상/스테이지로 자동 설정(직관적 테스트 · 사용자 요청).
 	# (이후 Risk/Reward/스테이지 행에서 따로 미세조정 가능.)
-	for r in RouteData.ALL_ROUTES:
+	for r in RouteData.every_place():
 		var route: Dictionary = r
 		if route.get("id", "") == rid:
 			GameState.current_route_tags = route.get("tags", [])
