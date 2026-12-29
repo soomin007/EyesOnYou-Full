@@ -69,14 +69,18 @@ uniform int bulb_n = 0;
 uniform vec3 bulb_how = vec3(0.0, 1.0, 1.0);                     // x 켜진 그림이 드러나기 시작하는 자리, y 거기서부터 다 드러날 때까지의 너비, z 등 하나가 맡는 거리
 uniform vec3 calm_soft = vec3(0.0);       // 나눈 자리를 사이에 두고 두 칸을 섞는 반 폭. 0 이면 딱 잘라 나눈다. 뒤로 뻗은 바닥이나 옆벽에 금이 보이는 방에만 적혀 있다
 
-varying vec2 wp;                          // 화면에 보이는 자리
-varying vec2 lp;                          // 그림 속의 자리
-varying vec2 eye;
-varying float par;
+// 꼭짓점에서 화소로 넘기는 값은 넷씩 묶는다(tools/shader_rows.py)
+varying vec4 v_wl;
+#define wp v_wl.xy                        // 화면에 보이는 자리
+#define lp v_wl.zw                        // 그림 속의 자리
+varying vec4 v_ep;
+#define eye v_ep.xy
+#define par v_ep.z
+#define shown v_ep.w                      // LIT 와 DIM 이 비치는 몫
 varying flat vec4 how;
-varying flat float fade;                  // 연출이 그림을 흐릴 때의 몫(노드의 modulate 알파). 방에 놓인 그림은 늘 1 이다
-varying float shown;                      // LIT 와 DIM 이 비치는 몫
-varying flat float mirror;                // 노드를 좌우로 뒤집었으면 -1(왼쪽으로 달리는 열차). 굴곡도 함께 뒤집어야 빛이 맞는 쪽에서 든다
+varying flat vec2 v_fm;
+#define fade v_fm.x                       // 연출이 그림을 흐릴 때의 몫(노드의 modulate 알파). 방에 놓인 그림은 늘 1 이다
+#define mirror v_fm.y                     // 노드를 좌우로 뒤집었으면 -1(왼쪽으로 달리는 열차). 굴곡도 함께 뒤집어야 빛이 맞는 쪽에서 든다
 
 // 자리 x 가 켜진 모습에 얼마나 가까운가. 켜진 그림은 등을 모두 켜고 구웠으므로, 하나씩 켜질 때는 가까운 등의 밝기를 더 많이 따른다.
 // tools/bake/bake.py 의 bulbs 와 같은 셈이다.

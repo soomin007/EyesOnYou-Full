@@ -52,16 +52,20 @@ uniform vec4 flow_col = vec4(1.0);                            // 빛의 색(선�
 const float FLOW_GAP = 330.0;                                 // 한가할 때 빛알 사이의 거리. 잦아지면 그 사이에 둘이 더 생긴다
 const float FLOW_LONG = 30.0;                                 // 꼬리가 반 넘게 스러지는 거리
 
-varying vec2 v_uv;
-varying vec2 v_w;
-varying vec2 v_at;
+// 꼭짓점에서 화소로 넘기는 값은 넷씩 묶는다. 오래된 그래픽 칩은 15줄까지만 넘길 수 있고 엔진이 그중 9줄을 쓴다(tools/shader_rows.py)
+varying vec4 v_uw;
+#define v_uv v_uw.xy
+#define v_w v_uw.zw
 varying vec4 v_turn;                                          // 그림의 x 축과 y 축이 화면에서 향하는 쪽
-varying vec3 v_deep;                                          // 그림의 x 축과 y 축과 법선이 눈 쪽으로 기운 몫. 화면과 나란한 그림은 0, 0, 1 이다
-varying vec2 v_side;                                          // 법선이 화면의 옆과 위아래로 기운 몫
+varying vec4 v_dk;
+#define v_deep v_dk.xyz                                       // 그림의 x 축과 y 축과 법선이 눈 쪽으로 기운 몫. 화면과 나란한 그림은 0, 0, 1 이다
+#define v_kind v_dk.w
+varying vec3 v_sm;
+#define v_side v_sm.xy                                        // 법선이 화면의 옆과 위아래로 기운 몫. 물건에만 쓴다
+#define v_more v_sm.xy                                        // 빛무리의 숨쉬기와 잘리는 높이. 빛무리와 그늘과 케이블의 빛에만 쓴다
+#define v_sweep v_sm.z                                        // 줍는 것 위로 반짝임이 훑고 지나가는 방향으로 잰 자리
 varying vec4 v_own;
 varying vec4 v_mod;
-varying float v_kind;
-varying vec2 v_more;                                          // 빛무리의 숨쉬기와 잘리는 높이
 
 vec3 posed(vec3 v) {
 	vec4 q = vec4(pose.xyz, sqrt(max(0.0, 1.0 - dot(pose.xyz, pose.xyz))));
@@ -72,19 +76,20 @@ void vertex() {
 	v_uv = UV;
 	v_own = CUSTOM1;
 	v_kind = floor(CUSTOM0.w + 0.5);
-	v_more = CUSTOM0.xy;
 	v_mod = COLOR;
 	// 알파만 내린 modulate 도 함께 흐려지게 한다. 그대로 두면 빛만 남은 유령처럼 보인다
 	if (v_mod.a < 0.999) v_mod.rgb *= min(1.0, v_mod.a / max(max(v_mod.r, v_mod.g), max(v_mod.b, 0.0001)));
-	v_at = VERTEX;
+	v_sweep = VERTEX.x * 0.8 + VERTEX.y * 0.5;
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	vec2 ax = (MODEL_MATRIX * vec4(CUSTOM0.xy, 0.0, 0.0)).xy;
 	vec2 ay = (MODEL_MATRIX * vec4(vec2(-CUSTOM0.y, CUSTOM0.x) * CUSTOM0.z, 0.0, 0.0)).xy;
 	v_turn = vec4(ax / max(length(ax), 0.0001), ay / max(length(ay), 0.0001));
 	v_deep = vec3(0.0, 0.0, 1.0);
 	v_side = vec2(0.0);
-	if (v_kind > 7.5) v_more = CUSTOM0.zz;
-	if ((v_kind == 2.0 || v_kind == 4.0) && CUSTOM0.z != 1.0) {
+	bool haze = v_kind == 2.0 || v_kind == 4.0;
+	if (v_kind > 7.5 && CUSTOM0.w < 10.0) v_more = CUSTOM0.zz;
+	else if (haze) v_more = CUSTOM0.xy;
+	if (haze && CUSTOM0.z != 1.0) {
 		vec2 eye = (inverse(SCREEN_MATRIX * CANVAS_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xy - vec2(0.0, EYE_UP + view_lift);
 		v_w += (v_w - eye) * ((CUSTOM0.z - 1.0) / (EYE_D - CUSTOM0.z + 1.0));
 		VERTEX = (inverse(MODEL_MATRIX) * vec4(v_w, 0.0, 1.0)).xy;
@@ -267,7 +272,7 @@ void fragment() {
 			if (v_kind < 0.5) c += v_own.rgb * base * (tc.a * tc.a * v_own.a);
 			vec3 shine_ = base * ember * (0.6 + 2.8 * smoothstep(0.952, 1.0, g)) * (coat ? vec3(1.0) : v_own.rgb);
 			if (coat && v_own.a > 0.0) {
-				float s = (v_at.x * 0.8 + v_at.y * 0.5 - mix(-34.0, 110.0, fract(TIME * 0.42 + v_own.a))) / 5.0;
+				float s = (v_sweep - mix(-34.0, 110.0, fract(TIME * 0.42 + v_own.a))) / 5.0;
 				shine_ += (base * 1.6 + 0.10) * exp(-s * s);
 			}
 			if (hush.z > 0.0) {

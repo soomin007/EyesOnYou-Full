@@ -73,11 +73,14 @@ const float REACH = 4.0;
 varying vec4 v_col;
 varying vec4 v_mat;                                // xy 옛 방식 법선(구운 부품은 부품 위의 자리), z 빛나는 정도, w 종류
 varying vec4 v_mod;
-varying vec3 v_p;                                  // xy 인물 기준 자리, z 깊이
-varying vec2 v_w;
-varying vec2 v_uv;
+// 꼭짓점에서 화소로 넘기는 값은 넷씩 묶는다. 오래된 그래픽 칩은 15줄까지만 넘길 수 있고 엔진이 그중 9줄을 쓴다(tools/shader_rows.py)
+varying vec4 v_pd;
+#define v_p v_pd.xyz                               // xy 인물 기준 자리, z 깊이
+#define v_day v_pd.w                               // 큰 불빛에 눈이 부신 정도
+varying vec4 v_uw;
+#define v_uv v_uw.xy
+#define v_w v_uw.zw
 varying vec4 v_turn;                               // 그림의 x 축과 y 축이 화면에서 향하는 쪽
-varying float v_day;                               // 큰 불빛에 눈이 부신 정도
 
 float hash1(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);

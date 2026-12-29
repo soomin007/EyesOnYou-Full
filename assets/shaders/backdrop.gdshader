@@ -25,9 +25,10 @@ uniform bool plain = false;      // 폰에서는 굴곡을 빼고 얼룩만 쓴�
 
 varying flat float fx;
 varying flat float lit;
-varying vec2 lp;
+varying vec4 v_lq;               // 넷씩 묶는다(tools/shader_rows.py)
+#define lp v_lq.xy
+#define q v_lq.zw
 varying vec3 wp;                 // xy 화면에 보이는 월드 자리, z 순간 빛을 받는 정도(멀거나 앞으로 나온 그림은 덜 받는다)
-varying vec2 q;
 varying flat float shape;
 varying flat float extra;
 

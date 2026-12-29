@@ -33,6 +33,7 @@ const BAR_AFTER: float = 0.5       # 이보다 오래 걸릴 때만 막대를 �
 
 # 브라우저 쪽 코드. KEEP 은 받아 둔 파일을 몇 바이트까지 들고 있는가이다(방 하나에 2~3MB, 인물 하나에 0.7MB). 죽고 다시 시작할 때 또 받지 않으려고 들고 있는다.
 #   inside  Worker 속에서 돈다. 그림을 풀어 화소를 그대로 돌려주고, half 면 2x2 를 고르게 섞어 반으로 줄인다
+#           다 푼 그림이 텅 비었으면(그래픽 메모리가 모자라 그림판을 잃은 기기) 압축된 그대로 넘겨 엔진이 풀게 한다
 #   test    투명한 곳의 색까지 그대로 나오는 브라우저인지 작은 그림으로 먼저 본다. 아니면(plain) 압축된 그대로 넘겨 엔진이 풀게 한다
 #   state   0 없음, 1 받는 중, 2 받음, 3 푸는 중, 5 받지 못함(8초 뒤에 지워 다시 받을 수 있게 한다)
 const JS: String = """
@@ -94,6 +95,8 @@ const JS: String = """
 				}
 				var out = new Uint8Array(w * h * 4);
 				g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, out);
+				for (var any = 0, k = 0; k < out.length && !any; k += 1021) { any = out[k]; }
+				if (!any || g.isContextLost()) { g = null; throw new Error('blank'); }
 				self.postMessage({ n: m.n, w: w, h: h, data: out.buffer }, [out.buffer]);
 			}).catch(function (err) { self.postMessage({ n: m.n, err: String(err) }); });
 		};
@@ -231,6 +234,9 @@ class Room extends RefCounted:
 
 static var _me: RoomPages = null
 static var _js: JavaScriptObject = null
+# 이 기기에서 그려지지 않는 그림의 종류("actors", "devices"). 적힌 것은 없는 것으로 치고 예전 그림을 쓴다(LookTest).
+static var blind_to: Array[String] = []
+static var _proved: bool = false
 
 var _rooms: Dictionary = {}           # 방 이름 → Room
 var _next: Array[String] = []
@@ -242,10 +248,11 @@ var _cover: CanvasLayer = null
 var _dark: ColorRect = null
 var _track: ColorRect = null
 var _bar: ColorRect = null
+var _test: LookTest = null
 
 # 새 그림을 쓰는 중이고 이 이름으로 구운 것이 있는가.
 static func known(id: String) -> bool:
-	return TexLook.on() and RoomList.FILES.has(id)
+	return TexLook.on() and RoomList.FILES.has(id) and not blind_to.has(id.get_slice("/", 0))
 
 # 이 방의 구운 그림 이름. 없거나, 구운 뒤에 방의 배치가 바뀌었으면(RoomMark) 빈 글자다.
 static func id_of(rid: String, seg: int) -> String:
@@ -367,7 +374,7 @@ static func hold(ids: Array[String], then: Callable) -> bool:
 		return false
 	var me: RoomPages = _it()
 	var late: Array[String] = ids.filter(func(id: String) -> bool: return me._room(id).state == OPENING)
-	if late.is_empty():
+	if late.is_empty() and _proved:
 		return false
 	me._wait(late, then)
 	return true
@@ -378,8 +385,16 @@ static func _web() -> bool:
 		_js = JavaScriptBridge.get_interface("eoyRooms")
 	return _js != null
 
+# 패드의 브라우저는 컴퓨터용 페이지를 달라고 하면서 스스로를 리눅스나 맥이라고 알릴 때가 많다. 그대로 믿으면 큰 그림을 다 받아 그래픽 메모리가 넘친다.
+# 그래서 손가락으로 쓰고 마우스가 없는 기기인지도 함께 묻는다.
+const ASK_HAND: String = "((navigator.maxTouchPoints||0)>0&&window.matchMedia&&!matchMedia('(any-pointer: fine)').matches)?'1':'0'"
+static var _small: int = -1
+
 static func _half() -> bool:
-	return OS.has_feature("web_android") or OS.has_feature("web_ios")
+	if _small < 0:
+		var said: String = str(JavaScriptBridge.eval(ASK_HAND, true)) if OS.has_feature("web") else "0"
+		_small = 1 if OS.has_feature("web_android") or OS.has_feature("web_ios") or said == "1" else 0
+	return _small == 1
 
 static func _it() -> RoomPages:
 	if _me == null or not is_instance_valid(_me):
@@ -435,7 +450,7 @@ func _process(delta: float) -> void:
 		if _next_in <= 0.0:
 			want(_next)
 			_next = []
-	if not _waiting.is_empty():
+	if _then.is_valid():
 		_step_wait(delta)
 
 # 풀린 그림을 옮긴다. 게임이 도는 중에는 한 프레임에 한 장만, 화면을 가린 채 기다릴 때는 온 것을 모두 옮긴다.
@@ -515,6 +530,27 @@ func _wait(ids: Array[String], then: Callable) -> void:
 	if is_inside_tree():
 		get_tree().paused = true
 
+# 첫 방에 들어서기 전에 한 번, 인물과 장치가 이 기기에서 그려지는지 본다. 다 보았으면 참이다.
+func _prove() -> bool:
+	if _test == null:
+		var kinds: Array[String] = []
+		for e: Array in [["actors", "actors/agent"], ["devices", "devices/common"]]:
+			if known(str(e[1])) and _room(str(e[1])).state == READY:
+				kinds.append(str(e[0]))
+		if kinds.is_empty():
+			return true                 # 아직 볼 그림이 없다. 다음 방에 들어설 때 다시 본다
+		_test = LookTest.new()
+		_test.kinds = kinds
+		add_child(_test)
+		return false
+	if not _test.done:
+		return false
+	blind_to = _test.failed
+	_test.queue_free()
+	_test = null
+	_proved = true
+	return true
+
 func _step_wait(delta: float) -> void:
 	_waited += delta
 	_dark.color.a = minf(_dark.color.a + delta * 6.0, 1.0)
@@ -527,7 +563,7 @@ func _step_wait(delta: float) -> void:
 		whole += size
 		got += size if _room(id).state != OPENING else minf(float(_js.got(id)), size) * 0.9
 		late = late or _room(id).state == OPENING
-	var k: float = got / whole
+	var k: float = got / maxf(whole, 1.0)
 	_track.size = Vector2(view.x * 0.3, 2.0)
 	_track.position = Vector2(view.x * 0.35, view.y * 0.5)
 	_bar.size = Vector2(_track.size.x * k, 2.0)
@@ -539,10 +575,13 @@ func _step_wait(delta: float) -> void:
 	for id in _waiting:
 		if _room(id).state == OPENING:
 			_room(id).state = LOST
+	if not _proved and not _prove():
+		return
 	_waiting = []
 	get_tree().paused = false
-	_then.call()
+	var then: Callable = _then
 	_then = Callable()
+	then.call()
 	var cover: CanvasLayer = _cover
 	_cover = null
 	await get_tree().process_frame

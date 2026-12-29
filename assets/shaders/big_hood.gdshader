@@ -60,18 +60,25 @@ uniform vec4 hang[6];                                    // 줄마다 끊어진 
 uniform vec3 front = vec3(1.0);                          // 가는 케이블이 천의 앞에 보이는가
 uniform float clock = 0.0;
 
-varying vec2 v_p;                                        // 다 돌린 뒤의 자리(px)
-varying vec2 v_w;
-varying vec2 v_uv;
-varying vec3 v_at;                                       // 눈의 판에서는 판 위의 자리와 옅어지는 몫, 다발에서는 x 가 천장까지의 몫이다
-varying float v_face;                                    // 보는 쪽으로 향한 정도. 0 이 윤곽이다
-varying float v_open;
-varying vec3 v_fx;
-varying flat float v_kind;
-varying flat float v_keep;
-varying flat vec3 v_mix;                                 // 세 빛을 섞는 몫
-varying vec2 v_near;                                     // 두 눈에 가까운 정도. 눈의 빛은 가까운 천에만 번진다. 테두리를 다 물들이면 커다란 눈알로 보인다. 줄에서는 보이는 토막의 처음과 끝이다
-varying vec3 v_lie;                                      // 바닥에 누운 자락인가와, 구겨져 접힌 자리의 그늘과, 정수리의 소켓에 가까운 정도(속천에서는 얼굴에서 먼 정도). 줄에서는 끊어진 끝의 무늬와 가닥의 수와 해진 길이다
+// 꼭짓점에서 화소로 넘기는 값은 넷씩 묶는다. 오래된 그래픽 칩은 15줄까지만 넘길 수 있고 엔진이 그중 9줄을 쓴다(tools/shader_rows.py)
+varying vec4 v_pw;
+#define v_p v_pw.xy                                        // 다 돌린 뒤의 자리(px)
+#define v_w v_pw.zw
+varying vec4 v_un;
+#define v_uv v_un.xy
+varying vec4 v_af;
+#define v_at v_af.xyz                                       // 눈의 판에서는 판 위의 자리와 옅어지는 몫, 다발에서는 x 가 천장까지의 몫이다
+#define v_face v_af.w                                    // 보는 쪽으로 향한 정도. 0 이 윤곽이다
+varying vec4 v_fo;
+#define v_fx v_fo.xyz
+#define v_open v_fo.w
+varying flat vec4 v_km;
+#define v_kind v_km.w
+#define v_mix v_km.xyz                                 // 세 빛을 섞는 몫
+#define v_near v_un.zw                                     // 두 눈에 가까운 정도. 눈의 빛은 가까운 천에만 번진다. 테두리를 다 물들이면 커다란 눈알로 보인다. 줄에서는 보이는 토막의 처음과 끝이다
+varying vec4 v_lk;
+#define v_keep v_lk.w                                    // 천의 폭이 붙어 있는 정도. 한 폭의 꼭짓점은 모두 같은 값이다
+#define v_lie v_lk.xyz                                      // 바닥에 누운 자락인가와, 구겨져 접힌 자리의 그늘과, 정수리의 소켓에 가까운 정도(속천에서는 얼굴에서 먼 정도). 줄에서는 끊어진 끝의 무늬와 가닥의 수와 해진 길이다
 
 // r 은 도는 축이고 그 길이가 각이다
 vec3 spun(vec3 v, vec3 r) {
@@ -135,7 +142,7 @@ vec3 burning(vec2 p, vec4 e, vec4 l, float px) {
 }
 
 void vertex() {
-	v_kind = mod(CUSTOM1.w, 16.0);
+	float kind = mod(CUSTOM1.w, 16.0);
 	int id = int(CUSTOM1.w * 0.0625 + 0.001);
 	v_uv = UV;
 	v_face = 1.0;
@@ -145,7 +152,7 @@ void vertex() {
 	v_lie = vec3(0.0);
 	vec3 n = vec3(0.0, 0.0, 1.0);
 	vec2 a = pose.xy;
-	if (v_kind > 6.5) {
+	if (kind > 6.5) {
 		float t = mix(cut, 1.0, VERTEX.x);
 		vec3 r = loose[id].xyz, from = pin[id] + spun(CUSTOM0.xyz - pin[id], r) + slid[id].xyz, out_ = spun(unfold(CUSTOM0.w), r);
 		from = rolled(turned(from, a));
@@ -171,14 +178,14 @@ void vertex() {
 			else if (near_) v_near = whole ? vec2(2.0, -1.0) : vec2(0.35, 2.0);
 		}
 		VERTEX = at;
-	} else if (v_kind > 0.5 && v_kind < 1.5) {
+	} else if (kind > 0.5 && kind < 1.5) {
 		v_at = vec3(0.0);
 		VERTEX = on_glass(vec3(VERTEX.x, lying.x, VERTEX.y));
 	} else {
 		vec3 p = vec3(VERTEX, CUSTOM0.x), way = unfold(CUSTOM0.y), near = unfold(CUSTOM0.z), past = unfold(CUSTOM0.w);
 		v_at = vec3(CUSTOM1.x, CUSTOM1.z, UV.x);
 		vec3 big = normalize(vec3(p.x, 0.0, p.z * 1.18));    // 주름을 뺀 두건의 겉이 보는 쪽
-		if (v_kind > 2.5) {
+		if (kind > 2.5) {
 			vec4 l = loose[id], s = slid[id];
 			vec3 r = l.xyz * mix(0.25 + 0.75 * CUSTOM1.y, 1.0, step(1.5, s.w));      // 매달린 데서 멀수록 더 벌어져 천이 휜다. 떨어져 나가면 통째로 돈다
 			p = pin[id] + spun(p - pin[id], r) + s.xyz;
@@ -193,14 +200,14 @@ void vertex() {
 			v_near = vec2(exp(-dot(d0, d0) / far), exp(-dot(d1, d1) / far));
 			d0 = (p - crown).xy;
 			v_lie.z = exp(-dot(d0, d0) / 1500.0);
-			if (v_kind < 3.5 && v_at.y > 0.5 && v_at.y < 1.5) v_lie.z = smoothstep(58.0, 112.0, length(p.xy - vec2(0.0, 6.0)));      // 깊은 속일수록 어둡다
+			if (kind < 3.5 && v_at.y > 0.5 && v_at.y < 1.5) v_lie.z = smoothstep(58.0, 112.0, length(p.xy - vec2(0.0, 6.0)));      // 깊은 속일수록 어둡다
 		}
-		float low = smoothstep(neck.x, neck.y, p.y), iron = step(3.5, v_kind) * step(v_kind, 4.5) * step(0.5, -crown.y) * (1.0 - deep), az = atan(p.z, p.x);
+		float low = smoothstep(neck.x, neck.y, p.y), iron = step(3.5, kind) * step(kind, 4.5) * step(0.5, -crown.y) * (1.0 - deep), az = atan(p.z, p.x);
 		p = (iron > 0.5 ? hung(crown) + p - crown : hung(p)) * swell;      // 쇠 소켓은 찌그러지지 않는다
 		a *= 1.0 - 0.40 * low;                               // 목 아래의 자락은 덜 따라 돌아, 돌릴수록 주름이 비스듬히 꼬인다
 		vec3 q = rolled(turned(p, a)) * (1.0 + pose.w);
 		n = rolled(turned(way, a));
-		if (v_kind < 0.5) q = rolled(turned(p, a * (1.0 - CUSTOM1.x))) * (1.0 + pose.w);
+		if (kind < 0.5) q = rolled(turned(p, a * (1.0 - CUSTOM1.x))) * (1.0 + pose.w);
 		q.xy += low * vec2(2.2 * sin(clock * 0.9 + p.x * 0.03), 0.0) + trail * low * (0.55 + 0.45 * low + 0.20 * sin(p.x * 0.11 + p.z * 0.09 + clock * 9.0));
 		q.x += ripple.x * sin(p.y * 0.075 + ripple.y) * (1.0 - smoothstep(0.35, 0.95, p.y / min(crown.y, -1.0)));
 		if (slump.x > 0.0) {
@@ -227,22 +234,22 @@ void vertex() {
 			q.y = lying.x - (1.0 + 4.0 * fold) * smoothstep(0.0, 14.0, over);
 			v_lie.xy = vec2(smoothstep(0.0, 9.0, over), fold);
 		}
-		if (v_kind > 4.5) {                                  // 올은 언제나 보는 쪽으로 넓적하다
+		if (kind > 4.5) {                                  // 올은 언제나 보는 쪽으로 넓적하다
 			q.xy += normalize(vec2(-n.y, n.x) + vec2(0.0001, 0.0)) * CUSTOM1.x;
 			n = vec3(0.0, 0.0, 1.0);
-		} else if (v_kind > 0.5 && (v_kind < 1.5 || v_kind > 2.5)) {
+		} else if (kind > 0.5 && (kind < 1.5 || kind > 2.5)) {
 			vec3 see = normalize(vec3(-seat.xy, seat.z) - q);
-			if (v_kind < 3.5) q -= (vec3(normalize(q.xz + vec2(0.001, 0.0)), 0.0).xzy * 1.2 + n * 1.3) * step(0.5, v_at.y);      // 안감과 받친 천은 겉의 윤곽 밖으로 나오지 않는다. 비탈진 정수리에서는 옆으로만 옮겨서는 모자란다
+			if (kind < 3.5) q -= (vec3(normalize(q.xz + vec2(0.001, 0.0)), 0.0).xzy * 1.2 + n * 1.3) * step(0.5, v_at.y);      // 안감과 받친 천은 겉의 윤곽 밖으로 나오지 않는다. 비탈진 정수리에서는 옆으로만 옮겨서는 모자란다
 			near = rolled(turned(near, a));
 			float a0 = dot(near, see), a1 = dot(rolled(turned(past, a)), see);
 			v_face = a0 * a1 <= 0.0 ? 0.0 : (a0 > 0.0 ? min(a0, a1) : max(a0, a1));
 			// 윤곽의 가까이에서만 주름마다 가린다. 앞쪽의 깊은 골까지 가리면 그 틈으로 뒤가 점점이 비친다
 			float wide = dot(rolled(turned(big, a)), see);
-			if (v_kind < 3.5) v_face = mix(v_face, wide, deep * smoothstep(0.20, 0.42, abs(wide)));
+			if (kind < 3.5) v_face = mix(v_face, wide, deep * smoothstep(0.20, 0.42, abs(wide)));
 			// 누운 자락은 위를 보고 있어 보인다. 머리의 뒤로 돌아간 것은 몸에 가려 있어야 하므로 그대로 둔다
 			float lain = step(0.001, over) * v_lie.x, fore = smoothstep(-0.12, 0.16, near.z);
-			v_face = v_kind < 3.5 && v_at.y > 2.5 ? mix(-1.0, 0.5, lain * (1.0 - fore)) : mix(v_face, 0.5, lain * fore);
-			if (v_kind < 3.5 && v_at.y > 1.5 && v_at.y < 2.5) v_face = mix(v_face, wide, deep) + 0.12;
+			v_face = kind < 3.5 && v_at.y > 2.5 ? mix(-1.0, 0.5, lain * (1.0 - fore)) : mix(v_face, 0.5, lain * fore);
+			if (kind < 3.5 && v_at.y > 1.5 && v_at.y < 2.5) v_face = mix(v_face, wide, deep) + 0.12;
 		}
 		VERTEX = on_glass(q);
 	}
@@ -250,7 +257,7 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	v_fx = fx_light(v_w, normalize(vec3(n.xy, max(n.z, 0.0) + 0.15)), 0.3);
 	float side = clamp(a.x / 0.698, -1.0, 1.0);
-	v_mix = vec3(max(-side, 0.0), 1.0 - abs(side), max(side, 0.0));
+	v_km = vec4(max(-side, 0.0), 1.0 - abs(side), max(side, 0.0), kind);
 }
 
 void fragment() {
