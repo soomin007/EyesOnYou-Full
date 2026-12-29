@@ -265,7 +265,7 @@ func _add_limb(sid: String, hue: Color, out: Vector2, pts: Array, pitch: float, 
 	_wires.limbs.append({"sid": sid, "hue": hue, "from": out, "pts": pts, "radii": radii, "seat": seat, "owned": owned, "box": Rect2(b.position, b.size)})
 	for t in 3:
 		var n := Knob.new()
-		n.state = "own" if t < owned else ("next" if t == owned else "lock")
+		n.state = "own" if t < owned else ("next" if t == owned and SkillTreeData.is_open(t + 1, GameState.act_for_stage(GameState.current_stage)) else "lock")
 		n.hue = hue
 		n.body = "T%d" % (t + 1) if t > 0 else ""
 		var d: float = float(radii[t]) * 2.0
@@ -392,10 +392,13 @@ func _show_line_desc(sid: String) -> void:
 	if not base.is_empty():
 		_step("own", hue, "", "", str(base.get("desc", "")), bool(base.get("active", false)), fs)
 	else:
+		var act: int = GameState.act_for_stage(GameState.current_stage)
 		for t in range(1, SkillTreeData.TIER_MAX + 1):
 			var td: Dictionary = SkillTreeData.find_tier(sid, t)
-			var state: String = "own" if t <= owned else ("next" if t == owned + 1 else "lock")
-			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(고를 수 있음)", "lock": "(잠김)"}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
+			var shut: bool = t > owned and not SkillTreeData.is_open(t, act)
+			var state: String = "own" if t <= owned else ("next" if t == owned + 1 and not shut else "lock")
+			var lock: String = Loc.t("(%d막부터)") % (int(SkillTreeData.OPEN_ACT[t - 1]) + 1) if shut else "(잠김)"
+			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(고를 수 있음)", "lock": lock}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
 	# 그림은 글을 다 앉히고 남은 높이로 짓는다. 글이 긴 말에서도 판이 "닫기"를 덮지 않는다.
 	var tall: float = (158.0 if get_viewport().get_visible_rect().size.y > 700.0 else 118.0) if wide else 96.0
 	var left: float = _foot - _panel.position.y - _pad.y * 2.0 - _stack(_detail) - _detail.get_theme_constant("separation")

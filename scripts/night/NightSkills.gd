@@ -85,7 +85,7 @@ func learned(id: String) -> void:
 
 # 총알 하나가 방탄조끼를 깎는 몫. 조끼는 셋을 버티고, 방의 자료에 따라 다섯까지 버틴다(NightRules.tough).
 # 관통탄이 조끼를 한 발에 뚫던 때에는 뒤로 돌아갈 까닭이 사라져서, 앞만 보고 쏘는 사람도 한 번도 쓰러지지 않고 끝까지 갔다.
-# 본편에서는 사격 강화가 같은 몫을 한다. 단계가 더 올라도 두 발 밑으로는 내려가지 않는다.
+# 본편에서는 사격 계열의 첫 단계(속사)가 같은 몫을 한다. 밝은 방의 스킬을 고쳐도 어두운 방이 어려워지지 않게 그대로 둔 것이다. 단계가 더 올라도 두 발 밑으로는 내려가지 않는다.
 static func bite() -> int:
 	return 2 if has("pierce") or (not NightRules.trial and GameState.get_skill_tier("fire_boost") >= 1) else 1
 

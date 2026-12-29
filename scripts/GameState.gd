@@ -80,13 +80,10 @@ const STARTING_SKILLS: Dictionary = {"dash": 1, "double_jump": 1}
 # SentinelAudit 하니스가 같은 배열을 참조한다(복제 드리프트 방지 · 2026-09-11). add_skill 경유로 쌓아
 # 즉시 효과(hp 라인 최대 체력)도 실런과 같게 적용된다.
 const STANDARD_BUILD_LV18: Array = [
-	"fire_boost", "fire_boost", "fire_boost",   # 사격 강화·속사·관통
-	"multishot", "multishot", "multishot",      # 세 갈래, 다섯 갈래, 사거리 연장
-	"glide", "glide", "glide",                  # 활강·삼단 점프·유도 사격
-	"hp", "hp", "hp",                           # 최대 체력 +2·피격 슬로모
-	"explosive", "explosive",                   # 폭발물·폭발물+
-	"dash_boost", "dash_boost",                 # 대시 강화·거리+
-	"barrier",                                  # 에너지 방어막
+	# 고르는 차례대로 적는다. 앞에서부터 몇 장을 떼어도 그 막에서 고를 수 있는 단계다(SkillTreeData.OPEN_ACT).
+	"fire_boost", "multishot", "glide", "hp",                                                # 막 1에서 네 장, 첫 단계만
+	"fire_boost", "multishot", "explosive", "hp", "dash_boost", "glide", "explosive", "dash_boost", "barrier",   # 막 2와 3에서 아홉 장, 둘째 단계까지
+	"fire_boost", "multishot", "glide", "hp",                                                # 막 4와 5에서 네 장, 셋째 단계
 ]
 
 var current_stage: int = 0
@@ -915,13 +912,10 @@ func add_xp(amount: int, apply_risk_bonus: bool = true) -> bool:
 func offense_factor() -> float:
 	var fb: int = get_skill_tier("fire_boost")
 	var ms: int = get_skill_tier("multishot")
-	var dmg: float = 2.0 if fb >= 1 else 1.0
-	var rate: float = (1.0 / 0.70) if fb >= 2 else 1.0
-	var shots: float = 1.0
-	if ms >= 2:
-		shots = 3.2
-	elif ms == 1:
-		shots = 2.2
+	var dmg: float = 2.0 if fb >= 3 else 1.0
+	var rate: float = (1.0 / SkillTreeData.RAPID) if fb >= 1 else 1.0
+	# 여러 갈래로 쏘아도 한 몸에는 한 발만 박힌다(Bullet.volley). 움직이는 보스를 조금 더 자주 맞힐 뿐이다.
+	var shots: float = [1.0, 1.1, 1.2, 1.2][clampi(ms, 0, 3)]
 	return dmg * rate * shots
 
 func has_skill(id: String) -> bool:

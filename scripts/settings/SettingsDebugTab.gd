@@ -70,7 +70,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 
 	# ── 검증 직행(2026-09-04 · 검증 부담 상한 정책) · 갤러리 카드마다 2분 안에 그 장면에 닿는 점프. ──
 	# 연습장 모드(playground_active)로 들어가 죽어도 그 자리에서 다시 시작하고 진행 데이터를 건드리지 않는다.
-	# 빌드는 s13 시점 표준(lv18 · 2단 점프·대시·사격 강화 2·다발·활강). 맵별 세부는 연습장 HUD 패널에서.
+	# 빌드는 s13 시점 표준(lv18 · 2단 점프·대시·속사와 관통·다발·활강). 맵별 세부는 연습장 HUD 패널에서.
 	v.add_child(SettingsWidgets.spacer(UiKit.S3))
 	v.add_child(SettingsWidgets.header("확인할 장면으로 바로 가기"))
 	v.add_child(SettingsWidgets.note("갤러리에 올린 장면을 바로 엽니다. 본편 기록에는 영향이 없고, 쓰러지면 그 자리에서 다시 시작합니다."))
@@ -225,7 +225,8 @@ func _debug_jump_stage(rid: String, stage_idx: int, rival_phase: int, boss_phase
 	GameState.player_max_hp = 3
 	GameState.overflow_hp_bonus = 0
 	# 픽 배열은 GameState.STANDARD_BUILD_LV18 단일 소스(SentinelAudit 하니스와 공유 · 2026-09-11).
-	for pick in GameState.STANDARD_BUILD_LV18:
+	# 막 3의 보스는 셋째 단계가 열리기 전이라 앞의 열세 장만 쥐고 싸운다.
+	for pick in GameState.STANDARD_BUILD_LV18.slice(0, 13 if GameState.current_stage < 9 else 17):
 		GameState.add_skill(str(pick))
 	GameState.rival_phase_reached = rival_phase
 	GameState.rival_locks_broken = mini(rival_phase, 2)      # 14-1 은 단계가 넘어갈 때마다 잠긴 하트가 하나씩 풀린다

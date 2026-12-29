@@ -18,7 +18,7 @@ const PLAYS: Array = ["STEAM", "GUN", "BURN"]      # 여러 판을 모아 판정
 const TIME_CAP: float = 240.0
 
 # 길이의 밴드(초). 여러 판의 평균이 이 안에 든다
-const BAND: Dictionary = {"base.STEAM": Vector2(32.0, 65.0), "base.GUN": Vector2(80.0, 100.0), "standard.STEAM": Vector2(20.0, 65.0), "standard.GUN": Vector2(40.0, 100.0), "base.BURN": Vector2(35.0, 65.0)}
+const BAND: Dictionary = {"base.STEAM": Vector2(20.0, 45.0), "base.GUN": Vector2(40.0, 80.0), "standard.STEAM": Vector2(20.0, 45.0), "standard.GUN": Vector2(40.0, 90.0), "base.BURN": Vector2(20.0, 50.0)}
 const FIRST_FALL_MAX: float = 25.0       # 처음 증기에 맞기까지. 이보다 길면 할 일을 알고도 기다리기만 하는 싸움이다
 const STEAM_GAIN: float = 1.4            # 총만 쓴 싸움이 증기를 쓴 싸움보다 이만큼은 길다
 
@@ -71,7 +71,8 @@ class Run extends RefCounted:
 	var lunge_marker_pos: Vector2 = Vector2.INF
 
 func _build_defs() -> Dictionary:
-	return {"standard": {"label": "standard", "picks": GameState.STANDARD_BUILD_LV18}, "base": {"label": "base", "picks": []}}
+	# standard 는 SENTINEL 의 방에 닿을 때쯤의 판이다. 셋째 단계는 막 4부터 나오므로(SkillTreeData.OPEN_ACT) 둘째 단계까지만 고른 열세 장이다.
+	return {"standard": {"label": "standard", "picks": GameState.STANDARD_BUILD_LV18.slice(0, 13)}, "base": {"label": "base", "picks": []}}
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
 	print("[AUDIT] %s %s %s" % ["PASS" if ok else "FAIL", label, detail])

@@ -10,7 +10,8 @@ extends CanvasLayer
 # 하던 판의 저장 자료는 건드리지 않는다.
 
 const FIRST: String = "freight_lift_0"      # 이름을 적지 않았을 때 처음 서는 방
-const PICKS: int = 12          # 화물 승강기에 닿을 무렵까지 고른 기술의 수
+# 막마다 그 막의 한가운데쯤까지 고른 카드의 수. 12월 29일까지는 어느 방이든 열두 장을 쥐여 주어, 첫 방에서도 총알 세기와 관통과 다섯 갈래를 다 가진 채였다.
+const PICKS: Array = [2, 6, 11, 14, 16]
 
 static var tour: TexSample = null          # 지금 방을 차례로 둘러보는 중이면 그 진행자
 
@@ -145,9 +146,10 @@ func _enter(spot: Vector2) -> void:
 	GameState.current_segment = int(room[1])
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
-	GameState.player_level = PICKS + 1
+	var picks: int = PICKS[clampi(GameState.act_for_stage(GameState.current_stage), 0, 4)]
+	GameState.player_level = picks + 1
 	GameState.set_block_signals(true)      # 아직 화면에 남은 앞 방의 요원에게 기술을 얻는 빛이 번쩍이지 않게 한다
-	for i in PICKS:
+	for i in picks:
 		GameState.add_skill(str(GameState.STANDARD_BUILD_LV18[i]))
 	GameState.set_block_signals(false)
 	GameState.player_hp = GameState.effective_max_hp()

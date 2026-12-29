@@ -18,6 +18,16 @@ const FAMILY_COLORS: Dictionary = {
 
 const TIER_MAX: int = 3
 
+# 단계가 열리는 막(0 이 막 1). 둘째 단계는 막 2부터, 셋째 단계는 막 4부터 카드에 나온다.
+# 카드는 스테이지마다 한두 장씩 나오므로, 막아 두지 않으면 공격 스킬만 고른 사람은 막 2에서 모든 공격 스킬을 끝까지 익힌다(2026-12-29,
+# "10분이면 다 썰고 다닌다"). 할로우 나이트가 대못을 벼릴 광석을 뒤쪽 지역에만 두는 것과 같은 방법이다. 많이 잡는다고 앞당겨지지 않는다.
+const OPEN_ACT: Array = [0, 1, 3]
+
+const RAPID: float = 0.83       # 속사를 익히면 쏘는 사이가 이만큼으로 준다(20% 빨라진다)
+
+static func is_open(tier: int, act: int) -> bool:
+	return act >= int(OPEN_ACT[clampi(tier, 1, TIER_MAX) - 1])
+
 # 각 라인은 id + family + tiers(1~3 효과 정의).
 # 글의 수는 Player.gd 의 상수와 맞춘다. 수를 바꾸면 여기와 번역도 함께 바꾼다. 말투는 docs/design/ui_text.md.
 # tiers[0] = T1, tiers[1] = T2, tiers[2] = T3.
@@ -26,15 +36,16 @@ const LINES: Array = [
 	{
 		"id": "fire_boost", "family": FAMILY_COMBAT,
 		"tiers": [
+			# 피해가 2가 되면 보통 경비가 한 발에 쓰러진다. 그래서 마지막 단계에 둔다.
+			{"name": "속사", "desc": "20% 더 빨리 쏩니다. 쏘는 동안 발도 덜 느려집니다.", "active": false},
+			{"name": "관통", "desc": "총알이 적 한 명을 뚫고 나가 뒤에 있는 적까지 맞힙니다.", "active": false},
 			{"name": "사격 강화", "desc": "총알 피해가 1에서 2로 늘어납니다.", "active": false},
-			{"name": "속사", "desc": "40% 더 빨리 쏩니다. 쏘는 동안 발도 덜 느려집니다.", "active": false},
-			{"name": "관통", "desc": "총알이 적을 뚫고 나갑니다. 뚫을 때마다 피해가 줄어듭니다.", "active": false},
 		],
 	},
 	{
 		"id": "multishot", "family": FAMILY_COMBAT,
 		"tiers": [
-			{"name": "세 갈래 사격", "desc": "총알 세 발을 부채꼴로 쏩니다.", "active": false},
+			{"name": "세 갈래 사격", "desc": "총알 세 발을 부채꼴로 쏩니다. 적 한 명에게는 한 발만 맞습니다.", "active": false},
 			{"name": "다섯 갈래 사격", "desc": "총알 다섯 발을 부채꼴로 쏩니다.", "active": false},
 			{"name": "사거리 연장", "desc": "다섯 발이 45% 더 멀리 날아갑니다.", "active": false},
 		],
@@ -53,7 +64,7 @@ const LINES: Array = [
 		"tiers": [
 			{"name": "활강", "desc": "점프를 누르고 있으면 천천히 떨어집니다.", "active": false},
 			{"name": "삼단 점프", "desc": "공중에서 한 번 더 뛸 수 있습니다. 모두 세 번까지 뜁니다.", "active": false},
-			{"name": "유도 사격", "desc": "공중에서 쏘면 총알 한 발이 적을 쫓습니다. 그 총알은 피해를 1 더 줍니다.", "active": false},
+			{"name": "유도 사격", "desc": "공중에서 쏘면 총알 한 발이 적 쪽으로 조금 휘어집니다.", "active": false},
 		],
 	},
 	{

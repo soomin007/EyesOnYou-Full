@@ -265,58 +265,58 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 생존 | Survival | `FAMILY_SURVIVAL` |
-| 사격 강화 | Firepower | `LINES` |
-| 총알 피해가 1에서 2로 늘어납니다. | Bullet damage goes up from 1 to 2. | `LINES` |
-| 속사 | Rapid Fire | `LINES` |
-| 40% 더 빨리 쏩니다. 쏘는 동안 발도 덜 느려집니다. | You shoot 40% faster. Shooting slows you down less, too. | `LINES` |
-| 관통 | Pierce | `LINES` |
-| 총알이 적을 뚫고 나갑니다. 뚫을 때마다 피해가 줄어듭니다. | Bullets go through enemies but lose power with each one. | `LINES` |
-| 세 갈래 사격 | Triple Shot | `LINES` |
-| 총알 세 발을 부채꼴로 쏩니다. | Fires three bullets in a fan. | `LINES` |
-| 다섯 갈래 사격 | Five-Way Shot | `LINES` |
-| 총알 다섯 발을 부채꼴로 쏩니다. | Fires five bullets in a fan. | `LINES` |
-| 사거리 연장 | Long Barrel | `LINES` |
-| 다섯 발이 45% 더 멀리 날아갑니다. | All five bullets fly 45% farther. | `LINES` |
-| 폭발물 | Explosives | `LINES` |
-| 스킬 버튼을 꾹 눌러 폭발물을 던집니다. 3.5초마다 한 번 쓸 수 있습니다. | Hold the skill button to throw. You can throw one every 3.5 seconds. | `LINES` |
-| 폭발물+ | Bigger Blast | `LINES` |
-| 폭발 범위가 30% 넓어집니다. 3초마다 쓸 수 있습니다. | The blast is 30% wider. You can throw one every 3 seconds. | `LINES` |
-| 이중 충전 | Double Charge | `LINES` |
-| 폭발물이 두 개까지 쌓입니다. 연달아 던질 수 있습니다. | You can store up to two explosives and throw them back to back. | `LINES` |
-| 활강 | Glide | `LINES` |
-| 점프를 누르고 있으면 천천히 떨어집니다. | Hold jump to fall slowly. | `LINES` |
-| 삼단 점프 | Triple Jump | `LINES` |
-| 공중에서 한 번 더 뛸 수 있습니다. 모두 세 번까지 뜁니다. | Jump once more in midair, for three jumps in all. | `LINES` |
-| 유도 사격 | Homing Shot | `LINES` |
-| 공중에서 쏘면 총알 한 발이 적을 쫓습니다. 그 총알은 피해를 1 더 줍니다. | Midair shots include a homing bullet. It deals 1 extra damage. | `LINES` |
-| 대시 강화 | Quick Dash | `LINES` |
-| 대시 쿨타임이 20% 줄어듭니다. | Your dash cooldown is 20% shorter. | `LINES` |
-| 대시 거리+ | Long Dash | `LINES` |
-| 대시로 30% 더 멀리 갑니다. | Your dash goes 30% farther. | `LINES` |
-| 대시 무적 | Invincible Dash | `LINES` |
-| 대시하는 내내 다치지 않습니다. 대시가 끝난 직후에도 잠깐은 안전합니다. | You can't be hurt while dashing, or for a moment after. | `LINES` |
-| 체력 강화 | Extra Heart | `LINES` |
-| 체력 칸이 하나 늘고, 한 칸 회복합니다. | Adds one heart and restores one. | `LINES` |
-| 체력 강화+ | Extra Heart+ | `LINES` |
-| 체력 칸이 하나 더 늘고, 한 칸 회복합니다. 맞은 뒤에는 1초 동안 다치지 않습니다. | Adds one more heart and restores one. After a hit, you can't be hurt for 1 second. | `LINES` |
-| 슬로모션 | Slow Motion | `LINES` |
-| 맞는 순간 시간이 잠깐 느려집니다. | Time slows for a moment when you're hit. | `LINES` |
-| 비상 부활 | Revive | `LINES` |
-| 쓰러지면 체력 한 칸으로 되살아납니다. 한 번 쓰면 사라집니다. | When you go down, you get back up with one heart. It's gone once you use it. | `LINES` |
-| 부활 회복+ | Revive+ | `LINES` |
-| 쓰러지면 체력 두 칸으로 되살아납니다. 한 번 쓰면 사라집니다. | When you go down, you get back up with two hearts. It's gone once you use it. | `LINES` |
-| 부활 재충전 | Recharging Revive | `LINES` |
-| 한 번 써도 사라지지 않습니다. 30초가 지나면 또 되살아날 수 있습니다. | It's no longer single-use. You can revive again after 30 seconds. | `LINES` |
-| 방어막 | Barrier | `LINES` |
-| 10초마다 방어막이 찹니다. 공격을 한 번 막아 줍니다. | A barrier charges every 10 seconds. It blocks one hit. | `LINES` |
-| 방어막 가속 | Quick Barrier | `LINES` |
-| 방어막이 6초마다 찹니다. | The barrier charges every 6 seconds. | `LINES` |
-| 방어막 무적 | Lasting Barrier | `LINES` |
-| 공격을 막은 뒤 0.6초 동안 다치지 않습니다. | You can't be hurt for 0.6 seconds after the barrier blocks a hit. | `LINES` |
-| 대시 | Dash | `BASELINE` |
-| 앞으로 짧게 돌진합니다. 출발하는 순간에는 맞아도 다치지 않습니다. | A short burst of speed. You can't be hurt at the start of it. | `BASELINE` |
-| 더블 점프 | Double Jump | `BASELINE` |
-| 공중에서 한 번 더 뜁니다. | Jump once more in midair. | `BASELINE` |
+| 속사 | Rapid Fire | `is_open` |
+| 20% 더 빨리 쏩니다. 쏘는 동안 발도 덜 느려집니다. | You shoot 20% faster. Shooting slows you down less, too. | `is_open` |
+| 관통 | Pierce | `is_open` |
+| 총알이 적 한 명을 뚫고 나가 뒤에 있는 적까지 맞힙니다. | Bullets go through one enemy and hit the next one behind. | `is_open` |
+| 사격 강화 | Firepower | `is_open` |
+| 총알 피해가 1에서 2로 늘어납니다. | Bullet damage goes up from 1 to 2. | `is_open` |
+| 세 갈래 사격 | Triple Shot | `is_open` |
+| 총알 세 발을 부채꼴로 쏩니다. 적 한 명에게는 한 발만 맞습니다. | Fires three bullets in a fan. Only one can hit the same enemy. | `is_open` |
+| 다섯 갈래 사격 | Five-Way Shot | `is_open` |
+| 총알 다섯 발을 부채꼴로 쏩니다. | Fires five bullets in a fan. | `is_open` |
+| 사거리 연장 | Long Barrel | `is_open` |
+| 다섯 발이 45% 더 멀리 날아갑니다. | All five bullets fly 45% farther. | `is_open` |
+| 폭발물 | Explosives | `is_open` |
+| 스킬 버튼을 꾹 눌러 폭발물을 던집니다. 3.5초마다 한 번 쓸 수 있습니다. | Hold the skill button to throw. You can throw one every 3.5 seconds. | `is_open` |
+| 폭발물+ | Bigger Blast | `is_open` |
+| 폭발 범위가 30% 넓어집니다. 3초마다 쓸 수 있습니다. | The blast is 30% wider. You can throw one every 3 seconds. | `is_open` |
+| 이중 충전 | Double Charge | `is_open` |
+| 폭발물이 두 개까지 쌓입니다. 연달아 던질 수 있습니다. | You can store up to two explosives and throw them back to back. | `is_open` |
+| 활강 | Glide | `is_open` |
+| 점프를 누르고 있으면 천천히 떨어집니다. | Hold jump to fall slowly. | `is_open` |
+| 삼단 점프 | Triple Jump | `is_open` |
+| 공중에서 한 번 더 뛸 수 있습니다. 모두 세 번까지 뜁니다. | Jump once more in midair, for three jumps in all. | `is_open` |
+| 유도 사격 | Homing Shot | `is_open` |
+| 공중에서 쏘면 총알 한 발이 적 쪽으로 조금 휘어집니다. | In midair, one of your bullets curves a little toward an enemy. | `is_open` |
+| 대시 강화 | Quick Dash | `is_open` |
+| 대시 쿨타임이 20% 줄어듭니다. | Your dash cooldown is 20% shorter. | `is_open` |
+| 대시 거리+ | Long Dash | `is_open` |
+| 대시로 30% 더 멀리 갑니다. | Your dash goes 30% farther. | `is_open` |
+| 대시 무적 | Invincible Dash | `is_open` |
+| 대시하는 내내 다치지 않습니다. 대시가 끝난 직후에도 잠깐은 안전합니다. | You can't be hurt while dashing, or for a moment after. | `is_open` |
+| 체력 강화 | Extra Heart | `is_open` |
+| 체력 칸이 하나 늘고, 한 칸 회복합니다. | Adds one heart and restores one. | `is_open` |
+| 체력 강화+ | Extra Heart+ | `is_open` |
+| 체력 칸이 하나 더 늘고, 한 칸 회복합니다. 맞은 뒤에는 1초 동안 다치지 않습니다. | Adds one more heart and restores one. After a hit, you can't be hurt for 1 second. | `is_open` |
+| 슬로모션 | Slow Motion | `is_open` |
+| 맞는 순간 시간이 잠깐 느려집니다. | Time slows for a moment when you're hit. | `is_open` |
+| 비상 부활 | Revive | `is_open` |
+| 쓰러지면 체력 한 칸으로 되살아납니다. 한 번 쓰면 사라집니다. | When you go down, you get back up with one heart. It's gone once you use it. | `is_open` |
+| 부활 회복+ | Revive+ | `is_open` |
+| 쓰러지면 체력 두 칸으로 되살아납니다. 한 번 쓰면 사라집니다. | When you go down, you get back up with two hearts. It's gone once you use it. | `is_open` |
+| 부활 재충전 | Recharging Revive | `is_open` |
+| 한 번 써도 사라지지 않습니다. 30초가 지나면 또 되살아날 수 있습니다. | It's no longer single-use. You can revive again after 30 seconds. | `is_open` |
+| 방어막 | Barrier | `is_open` |
+| 10초마다 방어막이 찹니다. 공격을 한 번 막아 줍니다. | A barrier charges every 10 seconds. It blocks one hit. | `is_open` |
+| 방어막 가속 | Quick Barrier | `is_open` |
+| 방어막이 6초마다 찹니다. | The barrier charges every 6 seconds. | `is_open` |
+| 방어막 무적 | Lasting Barrier | `is_open` |
+| 공격을 막은 뒤 0.6초 동안 다치지 않습니다. | You can't be hurt for 0.6 seconds after the barrier blocks a hit. | `is_open` |
+| 대시 | Dash | `is_open` |
+| 앞으로 짧게 돌진합니다. 출발하는 순간에는 맞아도 다치지 않습니다. | A short burst of speed. You can't be hurt at the start of it. | `is_open` |
+| 더블 점프 | Double Jump | `is_open` |
+| 공중에서 한 번 더 뜁니다. | Jump once more in midair. | `is_open` |
 
 ## `SkillTreeOverlay.gd`
 
@@ -334,8 +334,9 @@
 | %s 계열 | %s Branch | `_show_line_desc` |
 | 기본 스킬 | Base Skill | `_show_line_desc` |
 | (%d / 3단계) | (Tier %d of 3) | `_show_line_desc` |
-| (고를 수 있음) | (Available) | `_show_line_desc` |
+| (%d막부터) | (from Act %d) | `_show_line_desc` |
 | (잠김) | (Locked) | `_show_line_desc` |
+| (고를 수 있음) | (Available) | `_show_line_desc` |
 | 눌러서 사용 | Active | `_step` |
 
 ## `Stage.gd`

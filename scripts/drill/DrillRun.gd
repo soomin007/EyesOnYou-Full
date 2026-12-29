@@ -9,7 +9,7 @@ extends RefCounted
 
 const HEARTS: int = 3
 const PLATES: int = 4
-const CELL: int = 48                     # 갑옷 한 장의 몫. 사격 강화 한 단계를 가진 요원의 탄이 한 발에 2를 깎고, 0.42초에 한 발씩 나간다
+const CELL: int = 48                     # 갑옷 한 장의 몫. 사격 강화까지 익힌 요원의 탄이 한 발에 2를 깎고, 0.35초에 한 발씩 나간다
 const CORE: int = 150                    # 알맹이의 몫
 const TOUGH: int = CELL * PLATES + CORE
 
@@ -37,7 +37,7 @@ static func start(from: int = 0) -> void:
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
 	GameState.learn("marks")
-	for id: String in ["dash", "double_jump", "fire_boost"]:
+	for id: String in ["dash", "double_jump", "fire_boost", "fire_boost", "fire_boost"]:
 		GameState.add_skill(id)
 	GameState.player_max_hp = HEARTS
 	hp = TOUGH

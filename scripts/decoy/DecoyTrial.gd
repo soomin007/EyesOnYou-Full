@@ -24,7 +24,7 @@ static func ready_run() -> void:
 	GameState.learn("marks")
 	GameState.current_stage = 8
 	GameState.record_route_choice({"id": "route_lab", "tags": [], "risk": 1}, "")
-	for id: String in ["dash", "double_jump", "fire_boost"]:
+	for id: String in ["dash", "double_jump", "fire_boost", "fire_boost", "fire_boost"]:
 		GameState.add_skill(id)
 	GameState.player_max_hp = HEARTS
 	GameState.player_hp = GameState.effective_max_hp()

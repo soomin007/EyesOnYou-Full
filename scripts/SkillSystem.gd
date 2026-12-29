@@ -2,12 +2,14 @@ class_name SkillSystem
 extends RefCounted
 
 # 레벨업 시 다음 티어 후보를 굴린다. 각 라인에서 보유 티어 +1이 다음 후보.
-# 이미 T3까지 찍은 라인은 후보에서 제외. 베이스라인은 트리 외라 후보에 안 뜸.
+# 이미 T3까지 찍은 라인과 아직 열리지 않은 단계(SkillTreeData.OPEN_ACT)는 후보에서 제외. 베이스라인은 트리 외라 후보에 안 뜸.
 
 # owned: GameState.skills (Dictionary[String, int] · line_id → 보유 티어 0~3).
 # route_id가 주어지면 현재 맵의 적 약점 스킬(상성)을 후보에 있을 때 첫 슬롯으로 보장해 출현↑.
 static func roll_choices(owned: Dictionary, count: int = 3, route_id: String = "") -> Array:
 	var available: Array = []
+	var closed: Array = []                  # 아직 열리지 않은 단계의 카드
+	var act: int = GameState.act_for_stage(GameState.current_stage)
 	for line in SkillTreeData.LINES:
 		var line_dict: Dictionary = line
 		var line_id: String = line_dict.get("id", "")
@@ -17,7 +19,11 @@ static func roll_choices(owned: Dictionary, count: int = 3, route_id: String = "
 			continue
 		var card: Dictionary = SkillTreeData.make_card(line_id, next_tier)
 		if not card.is_empty():
-			available.append(card)
+			(available if SkillTreeData.is_open(next_tier, act) else closed).append(card)
+	# 구슬을 남김없이 모은 사람은 막 3의 끝에서 열린 단계를 거의 다 익힌다. 고를 것이 모자라면 닫힌 단계를 앞당겨 채운다.
+	closed.shuffle()
+	while available.size() < count and not closed.is_empty():
+		available.append(closed.pop_back())
 	available.shuffle()
 	# 상성 가중 · 현재 맵 약점 스킬이 후보에 있으면 셔플 후 첫 슬롯으로 끌어와 픽에 보장.
 	var mskill: String = SkillTreeData.matchup_skill_for_route(route_id, owned)

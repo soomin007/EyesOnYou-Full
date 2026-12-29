@@ -49,7 +49,7 @@ static func _sewers_inflow() -> Dictionary:
 				{"act": 1, "pos": Vector2(1110.0, 448.0), "face": 1, "post": true},
 				{"act": 1, "pos": Vector2(1168.0, 600.0), "face": 1, "post": true},
 				{"act": 1, "pos": Vector2(1385.0, 600.0), "face": -1, "post": true},
-				# 셋째 만남은 같은 일을 뒤집는다. 빛 바로 뒤의 경비가 이쪽을 본다. 발판 밑의 경비가 없으면 사격 강화를 익힌 요원은
+				# 셋째 만남은 같은 일을 뒤집는다. 빛 바로 뒤의 경비가 이쪽을 본다. 발판 밑의 경비가 없으면 속사를 익힌 요원은
 				# 앞에서 쏘기만 해도 절반은 다치지 않고 지나간다
 				{"act": 2, "pos": Vector2(1580.0, 458.0), "face": -1, "range": 50.0},
 				{"act": 2, "pos": Vector2(1560.0, 600.0), "face": 1, "post": true},

@@ -146,7 +146,7 @@ var _charging: bool = false
 var _grenade_charge: float = 0.0
 var _aim_preview: Node2D = null
 var _press_t: float = -1.0       # 어두운 방에서 스킬 단추를 누르고 있은 시간. 음수이면 누르기 시작하지 않은 것이다(_night_button)
-var _volley: int = 0             # 여러 갈래로 쏠 때마다 하나씩 오르는 번호. 어두운 방에서만 센다(Bullet.volley)
+var _volley: int = 0             # 여러 갈래로 쏠 때마다 하나씩 오르는 번호. 한 번에 나간 총알은 한 몸에 하나만 박힌다(Bullet.volley)
 
 # 겉모습(AgentRig). 자세와 총구 불꽃은 이 노드가 속도와 상태를 읽어 스스로 만든다.
 # 여기서는 좌우 뒤집기, 숨기, 무적 깜빡임, 스킨 색만 정한다(_update_visual).
@@ -458,11 +458,11 @@ func _handle_input(delta: float) -> void:
 		var dash_speed_mult: float = 1.3 if GameState.get_skill_tier("dash_boost") >= 2 else 1.0
 		velocity.x = float(facing) * DASH_SPEED * dash_speed_mult
 	else:
-		# 사격 감속 · 발사 직후 창 동안 이동 ×0.7(fire_boost T2는 ×0.85). 홀드 연사 = 지속 감속.
+		# 사격 감속 · 발사 직후 창 동안 이동 ×0.7(속사는 ×0.85). 홀드 연사 = 지속 감속.
 		# 대시 분기가 위에서 우선이라 대시 회피는 감속과 무관(사격 중 탈출 수단 보존).
 		var move_mult: float = 1.0
 		if fire_slow_t > 0.0:
-			move_mult = _FIRE_SLOW_MULT_T2 if GameState.get_skill_tier("fire_boost") >= 2 else _FIRE_SLOW_MULT
+			move_mult = _FIRE_SLOW_MULT_T2 if GameState.get_skill_tier("fire_boost") >= 1 else _FIRE_SLOW_MULT
 		if torch_on:
 			move_mult = minf(move_mult, _FIRE_SLOW_MULT)
 		if stairs.on != null:
@@ -603,7 +603,7 @@ func _try_jump() -> bool:
 
 # 현재 티어가 반영된 실제 max 쿨다운 (HUD 게이지 표시용).
 func get_attack_cd_max() -> float:
-	return ATTACK_COOLDOWN * (0.70 if GameState.get_skill_tier("fire_boost") >= 2 else 1.0)
+	return ATTACK_COOLDOWN * (SkillTreeData.RAPID if GameState.get_skill_tier("fire_boost") >= 1 else 1.0)
 
 func get_dash_cd_max() -> float:
 	return DASH_COOLDOWN * (0.8 if GameState.get_skill_tier("dash_boost") >= 1 else 1.0)
@@ -630,10 +630,7 @@ func _try_attack() -> void:
 		if not NightRules.trial:      # 총을 쏘지 않아도 공격한 것이다. 시험판의 검사(tools/night_play.py)는 총을 쏜 것만 센다
 			shots_fired += 1
 		return
-	# fire_boost T2 "속사": 사격 쿨다운 -30%(연사 속도↑) + 사격 감속 완화(_handle_input에서 적용).
-	var fb_tier: int = GameState.get_skill_tier("fire_boost")
-	var cd_mult: float = 0.70 if fb_tier >= 2 else 1.0
-	attack_cd = ATTACK_COOLDOWN * cd_mult
+	attack_cd = get_attack_cd_max()
 	shots_fired += 1   # 이스터에그(평화주의) 판정용 · 이 스테이지에서 발포했는가
 	GameState.profile_note_shot(not is_on_floor(), _nearest_enemy_dist())
 	fire_slow_t = _FIRE_SLOW_DURATION  # 사격 감속 창 갱신(티어 무관 · T2는 배율만 완화)
@@ -650,8 +647,7 @@ func _try_attack() -> void:
 		shots = 3
 	elif ms_tier >= 2:
 		shots = 5
-	if NightRules.on:
-		_volley += 1
+	_volley += 1
 	for i in shots:
 		_spawn_bullet(i, shots)
 
@@ -667,12 +663,11 @@ func fire_again() -> void:
 func _spawn_bullet(idx: int, total: int) -> void:
 	var b := Bullet.new()
 	b.dir = facing
-	# fire_boost: T1=데미지 +1(→2 고정), T2=연사 속도(데미지 추가 없음), T3=관통. 베이스 1.
-	# 추가 데미지는 방패병(HP3) 외엔 효용 낮아(대부분 적 HP 1~2) T2를 연사로 전환(피드백 2026-06-12).
-	# 방패병은 폭발물이 상성 카운터라 데미지 스택이 불필요.
+	# 속사, 관통, 사격 강화의 차례다. 피해 2는 보통 경비(체력 2)를 한 발에 쓰러뜨리므로 막 4부터 나오는 마지막 단계에 둔다(2026-12-29).
+	# 첫 카드에 두었을 때는 그 한 장으로 끝까지 모든 경비가 한 발이었다.
 	var fb_tier: int = GameState.get_skill_tier("fire_boost")
-	b.damage = 2 if fb_tier >= 1 else 1  # T0=1, T1+=2 고정
-	b.pierce = fb_tier >= 3
+	b.damage = 2 if fb_tier >= 3 else 1
+	b.pierce = fb_tier >= 2
 	b.style_tier = fb_tier               # 총알 외형 분기용 (성장 가시화)
 	# multishot T3 · 사거리 연장(총알 수명 +45%). 추적은 반려(2026-08-15 사용자) · 유도는
 	# glide T3의 정체성이라 중복이었고, 오연사는 "부채꼴을 더 멀리"가 어울린다.
@@ -685,25 +680,26 @@ func _spawn_bullet(idx: int, total: int) -> void:
 	# 유도(조준 비용 전면 면제)가 벤치에서 max=base의 절반 + 피탄 0을 만든 주범. 중앙 1발이면
 	# "한 놈은 확실히"라는 정체성만 남고 오연사×유도 곱이 끊긴다. idx*2==total-1 = 부채꼴 각 0.
 	var gl_tier: int = GameState.get_skill_tier("glide")
+	# 피해 +1 과 24도까지 꺾이던 것을 걷어 냈다(2026-12-29 "너무 오버파워"). 겨눈 것이 조금 빗나갔을 때 바로잡아 주는 만큼만 휜다.
 	if gl_tier >= 3 and not is_on_floor() and idx * 2 == total - 1:
-		b.damage += 1
 		b.tracking = true
-		b.tracking_blend = 0.12      # 약한 추적(0.03)보다 강하게 · "완전 유도" 체감
-		b.tracking_max_angle = 0.42  # ~24도
+		b.tracking_blend = 0.09
+		b.tracking_max_angle = 0.26  # 15도쯤
 	# 부채꼴 · 가운데를 0으로 양 끝으로 10°씩 벌림.
 	# T1(3발): -10°/0/+10°. T2(5발): -20/-10/0/+10/+20.
 	if total > 1:
 		var step: float = deg_to_rad(10.0)
 		var center: float = float(total - 1) * 0.5
 		b.angle = (float(idx) - center) * step
+	b.volley = _volley if total > 1 else 0
 	if NightRules.on:
 		b.angle += NightRules.stage.aim.angle      # VEIL 이 겨눠 준 각
+		b.through = 99
 		b.swift = true
 		b.speed_mult = NightRules.BOLT / Bullet.BASE_SPEED
 		b.lifetime_mult *= Bullet.BASE_SPEED / NightRules.BOLT      # 빨라져도 닿는 거리는 그대로다
 		b.pierce = b.pierce or NightSkills.has("pierce")
 		b.damage = NightSkills.bite()
-		b.volley = _volley if total > 1 else 0
 		if NightRules.stage.aim.target != null:
 			b.tracking = false        # VEIL 이 이미 겨눠 두었다. 스스로 휘면 옆에 선 것을 맞힌다
 	var muzzle_x: float = ATTACK_MUZZLE_X * float(facing)

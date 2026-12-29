@@ -21,7 +21,7 @@ const HEART: float = 47.0           # 하트와 하트 사이(화면 픽셀)
 # 스킬 -> 단계마다의 무대. 단계가 모자라면 마지막 것을 쓴다.
 # [장면, 한 바퀴의 길이(초), 멈춰 있는 순간, 키우는 배율, 요원이 서는 자리]. 자리는 가운데에서 잰 게임의 거리이고, 없으면 사람 없이 물건만 놓는다.
 const PLAN: Dictionary = {
-	"fire_boost": [["fire", 2.00, 0.575, 1.70, -60.0], ["fire", 2.30, 0.936, 1.70, -60.0], ["fire", 2.30, 0.530, 1.70, -64.0]],
+	"fire_boost": [["fire", 2.30, 0.936, 1.70, -60.0], ["fire", 2.30, 0.530, 1.70, -64.0], ["fire", 2.00, 0.575, 1.70, -60.0]],
 	"multishot": [["fan", 1.90, 0.405, 1.70, -64.0], ["fan", 1.90, 0.405, 1.70, -64.0], ["fan", 2.00, 0.585, 1.25, -92.0]],
 	"explosive": [["throw", 1.75, 0.645, 1.50, -66.0], ["throw", 1.75, 0.645, 1.50, -66.0], ["throw", 1.95, 0.625, 1.50, -68.0]],
 	"glide": [["glide", 4.60, 0.860, 1.35, -50.0], ["hop", 3.40, 0.745, 0.98, -46.0], ["seek", 2.60, 0.800, 1.35, -72.0]],
@@ -300,8 +300,9 @@ func _over(a: float, b: float) -> float:
 # ── 스킬마다의 동작 ───────────────────────────────────────
 
 func _do_fire() -> void:
-	var gap: float = 0.42 * (0.70 if tier >= 2 else 1.0)
-	for i in 4 if tier >= 2 else 2:
+	# 속사는 넉 발을 잇달아 쏘고, 관통과 사격 강화는 한 발씩 떼어 쏜다
+	var gap: float = 0.42 * SkillTreeData.RAPID * (1.0 if tier == 1 else 1.4)
+	for i in 4 if tier == 1 else 2:
 		if _now(0.30 + gap * i):
 			_body.attack_cd = gap
 			_fire = [0.0]
@@ -511,7 +512,7 @@ func _fly(dt: float) -> void:
 				var who: int = int(next[1])
 				if who >= 0:
 					_struck[who] = 0.0
-					_before.spawn(FxRecipes.R.HIT_METAL, Vector2(float(next[0]), b.at.y), 1.5 if id == "fire_boost" and tier == 1 else 1.1, PI, Color.WHITE)
+					_before.spawn(FxRecipes.R.HIT_METAL, Vector2(float(next[0]), b.at.y), 1.7 if id == "fire_boost" and tier == 3 else 1.1, PI, Color.WHITE)
 				if b.hits.is_empty() and b.stop:
 					b.at.x = float(next[0])
 					b.dead = 0.0
@@ -528,7 +529,7 @@ func _fly(dt: float) -> void:
 		var b: Bolt = _shot_at(mouth, deg_to_rad(float(a)))
 		match _kind:
 			"fire":
-				if tier == 2:
+				if tier == 1:
 					b.speed = 215.0          # 줄지어 날아가는 것이 보이게 더 천천히 보낸다
 				for n in _targets().size():
 					b.hits.append([float(_targets()[n]) - 5.0, n])
@@ -548,7 +549,7 @@ func _targets() -> Array:
 		return [minf(_half - 26.0, 82.0)]
 	if _kind != "fire":
 		return []
-	return [minf(_half - 26.0, 68.0)] if tier < 3 else [10.0, minf(_half - 24.0, 72.0)]
+	return [minf(_half - 26.0, 68.0)] if tier != 2 else [10.0, minf(_half - 24.0, 72.0)]
 
 # 하트가 모두 몇 칸인가. 마지막 하나가 새로 켜진다.
 func _hearts() -> int:
@@ -580,7 +581,7 @@ func _draw() -> void:
 			var spots: Array = _targets()
 			for n in spots.size():
 				var hit: float = float(_struck[n])
-				var turn: float = (0.10 if id == "fire_boost" and tier == 1 else 0.07) * sin(hit * 40.0) * exp(-hit * 6.0)
+				var turn: float = (0.13 if id == "fire_boost" and tier == 3 else 0.07) * sin(hit * 40.0) * exp(-hit * 6.0)
 				draw_set_transform(ground + Vector2(float(spots[n]) * _k, 0.0), turn, Vector2.ONE * _k * 33.0 / 59.0)
 				draw_texture_rect_region(SteelBox.sheet(), Rect2(Vector2(-21.0, -100.0), half), Rect2(part.position / SteelSheet.DOTS, half))
 			draw_set_transform(Vector2.ZERO)
@@ -622,10 +623,10 @@ func _draw_air(ci: Node2D) -> void:
 			Fx.shape(ci, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), Color(Fx.ENEMY_SHOT, 1.0 - maxf(0.0, b.dead) * 9.0), clampf(minf(past, 36.0 - maxf(0.0, b.dead) * FOE) / 36.0, 0.0, 1.0))
 		elif b.dead < 0.0:
 			var boost: int = tier if id == "fire_boost" else 0
-			var tail: float = [0.0, 0.20, 0.80, 1.0][boost]
-			if boost > 0:
-				ci.draw_set_transform(b.at, b.angle, Vector2(1.10, 1.10))
-			Fx.shape(ci, FxRecipes.K_BOLT, Vector2(-20.0, 0.0), Vector2(36.0, 10.0), Color(1.0, 0.80, 0.24) if boost > 0 else Fx.PLAYER_SHOT, minf(36.0 + 16.0 * tail, past) / Bullet.TAIL_MAX, 1 if boost >= 3 else 0)
+			var tail: float = [0.0, 0.40, 1.0, 1.0][boost]      # 총알의 모양은 Bullet._draw 와 같다
+			if boost >= 3:
+				ci.draw_set_transform(b.at, b.angle, Vector2(1.30, 1.30))
+			Fx.shape(ci, FxRecipes.K_BOLT, Vector2(-20.0, 0.0), Vector2(36.0, 10.0), Color(1.0, 0.80, 0.24) if boost > 0 else Fx.PLAYER_SHOT, minf(36.0 + 16.0 * tail, past) / Bullet.TAIL_MAX, 1 if boost >= 2 else 0)
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	match _kind:
 		"throw":

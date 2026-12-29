@@ -12,6 +12,7 @@ extends Node
 # FUN_FILM 에 폴더를 주면 플레이하는 동안의 화면을 일정한 간격으로 찍는다(FUN_FILM_AT=처음,끝,간격, 단위는 프레임).
 # 봇이 어떻게 싸우는지 숫자로 모자랄 때 눈으로 본다. python tools/fun_probe.py film 이 이 기능을 쓴다.
 # FUN_START=x,y 이면 요원을 그 자리에 세우고 시작한다. 봇이 못 오르는 세로 방의 위층을 볼 때 쓴다.
+# FUN_BUILDS 에 막 다섯의 기술을 JSON 으로 주면 BUILDS 대신 쓴다([{"fire_boost":1}, …]). 기술의 세기를 고치기 전과 후를 나란히 잴 때 쓴다.
 # FUN_PLAYS=1 이면 한 번 완주한 사람의 판으로 돌린다(run --plays 1). 완주한 횟수가 홀수이면 거짓 표시가 다른 자리에 선다.
 # FUN_HITS=1 이면 적이 장치에 죽을 때마다 때와 자리와 장치를, 맞을 때마다 자리와 때린 스크립트를, 유탄이 날아올 때마다 떨어질 자리를, 매복이 터질 때마다 앞에 남은
 # 적의 수를, 수색 빔이 요원을 지나갈 때마다 숨어 있었는지를, 저격수마다 겨누고 쏜 횟수를, 엄폐물이 몇 초에 부서졌는지를
@@ -36,6 +37,7 @@ const BUILDS: Array = [
 	{"dash": 2, "double_jump": 1, "fire_boost": 3, "multishot": 3, "explosive": 2, "glide": 2},
 ]
 
+var _builds: Array = BUILDS
 var _pool: int = HP_POOL
 var _rows: PackedStringArray = PackedStringArray()
 var _film: String = ""
@@ -58,6 +60,8 @@ func _run() -> void:
 	var styles: PackedStringArray = PackedStringArray(["runner", "camper", "fighter"])
 	if OS.get_environment("FUN_STYLES") != "":
 		styles = OS.get_environment("FUN_STYLES").split(",")
+	if OS.get_environment("FUN_BUILDS") != "":
+		_builds = JSON.parse_string(OS.get_environment("FUN_BUILDS"))
 	_film = OS.get_environment("FUN_FILM")
 	if _film != "":
 		# 게임은 화면비를 지키지만, 필름은 창을 넓히면(film --size 1600x720) 그만큼 더 보이게 찍는다.
@@ -127,7 +131,7 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	GameState.rival_lock_beat4_shown = true
 	GameState.rival_lock_beat5_shown = true
 	var act: int = GameState.act_for_stage(GameState.current_stage)
-	var build: Dictionary = BUILDS[clampi(act, 0, BUILDS.size() - 1)]
+	var build: Dictionary = _builds[clampi(act, 0, _builds.size() - 1)]
 	for key in build:
 		GameState.skills[str(key)] = int(build[key])
 	GameState.player_level = 99 if not _clean else int([2, 6, 10, 13, 16][clampi(act, 0, 4)])

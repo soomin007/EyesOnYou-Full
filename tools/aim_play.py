@@ -152,7 +152,7 @@ def _check(a: argparse.Namespace) -> int:
     return 1 if bad else 0
 
 
-KITS = [("없음", "none"), ("사격 강화 3 (관통)", "fire_boost3"), ("다섯 갈래", "multishot2"), ("다섯 갈래, 먼 사거리", "multishot3"), ("활강 3 (유도)", "glide3"),
+KITS = [("없음", "none"), ("사격 계열 셋 (속사, 관통, 사격 강화)", "fire_boost3"), ("다섯 갈래", "multishot2"), ("다섯 갈래, 먼 사거리", "multishot3"), ("활강 3 (유도)", "glide3"),
         ("대시 강화 3", "dash_boost3"), ("방어막 2", "barrier2"), ("셋 다 3", "fire_boost3,multishot3,glide3")]
 
 

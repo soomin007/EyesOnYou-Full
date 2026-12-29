@@ -29,12 +29,13 @@ signal self_destruct_started
 signal detonated(pos: Vector2)
 
 # ─── 체력 ───
-const HP_MAX: int = 50
+const HP_MAX: int = 34                   # 총알 한 발이 1을 깎는다. 여러 갈래로 쏘아도 한 발만 박히게 바꾸면서(2026-12-29) 싸움이 길어지지 않게 50에서 줄였다
+const USUAL_POWER: float = 1.45          # 막 3까지 고를 수 있는 보통의 카드가 내는 화력(GameState.offense_factor). 이보다 센 요원에게만 체력을 더한다
 const HP_MAX_STORY: int = 8              # 스토리 모드. 페이즈가 없다
 const HP_PHASE2_RATIO: float = 0.70      # 체력으로 페이즈가 넘어가는 자리. 막대의 눈금과 같다
 const HP_PHASE3_RATIO: float = 0.35
 const END_RATIO: float = 0.10            # 이만큼 남으면 총알로는 더 줄지 않고 터질 준비를 한다
-const LAST_STRETCH: float = 0.18         # 두 번 떨어진 보스는 이만큼 남으면 일찍 일어난다. 마지막 페이즈를 총으로 끝낼 몫이다
+const LAST_STRETCH: float = 0.26         # 두 번 떨어진 보스는 이만큼 남으면 일찍 일어난다. 마지막 페이즈를 총으로 끝낼 몫이다
 const END_STORY: int = 2
 const FALL_BITE: float = 0.25            # 증기에 맞아 떨어질 때 빠지는 몫
 const FALL_BITE_STORY: float = 0.50
@@ -143,7 +144,7 @@ var _down_x: float = 0.0
 var _bomb_pair_t: float = 0.0
 var _bomb_pair_dir: int = 1
 var _debris_nodes: Array = []
-var _end_owed: bool = false              # 돌진하는 도중에 체력이 바닥났다. 멈춘 다음에 터질 준비를 한다
+var _end_owed: bool = false              # 돌진하는 도중이나 마지막 공격을 보이기 전에 체력이 바닥났다. 마저 하고 나서 터질 준비를 한다
 # 돌진과 급습의 차례. 0 없음, 1 예고, 2 첫 돌진, 3 벽에서 돌아섬, 4 둘째 돌진, 5 붉은 자국, 6 내리꽂음, 7 박혀 있음
 var _sweep_state: int = 0
 var _sweep_t: float = 0.0
@@ -191,7 +192,7 @@ func _ready() -> void:
 func toughen(power: float) -> void:
 	if story_simplified:
 		return
-	max_hp = roundi(float(HP_MAX) * sqrt(maxf(1.0, power)))
+	max_hp = roundi(float(HP_MAX) * sqrt(maxf(1.0, power / USUAL_POWER)))
 	hp = max_hp
 	_recalc_thresholds()
 
@@ -254,7 +255,7 @@ func _physics_process(delta: float) -> void:
 		_sweep_process(delta)
 		_check_touch_player()
 		return
-	if _end_owed:
+	if _end_owed and _shown_all():
 		_arm_self_destruct()
 		return
 	if _next_phase() > phase:
@@ -294,6 +295,10 @@ func _next_phase() -> int:
 		return by_falls
 	var by_hp: int = 3 if hp <= p3_threshold else (2 if hp <= p2_threshold else 1)
 	return maxi(phase, by_hp) if phase == 1 or _swept else phase
+
+# 마지막 페이즈의 큰 공격까지 보였는가. 그 전에 체력이 바닥나면 남은 페이즈를 하나씩 지난 다음에 터질 준비를 한다.
+func _shown_all() -> bool:
+	return story_simplified or (phase >= 3 and _swept)
 
 func _transition_to(new_phase: int) -> void:
 	phase = new_phase
@@ -365,13 +370,13 @@ func _down_process(delta: float) -> void:
 				_touch_down()
 		2:
 			stall_t -= delta
-			if hp <= wake_hp() and not _end_owed:
+			if hp <= wake_hp() and not (_end_owed and _shown_all()):
 				stall_t = minf(stall_t, WAKE_T)
 			velocity = Vector2((_down_x - global_position.x) * FALL_PULL, 0.0)
 			move_and_slide()
 			if stall_t > LIE_T - 0.25:
 				_shove_aside()
-			elif _end_owed and stall_t < LIE_T - 0.7:
+			elif _end_owed and _shown_all() and stall_t < LIE_T - 0.7:
 				_arm_self_destruct()
 				return
 			if stall_t <= 0.0:
@@ -824,7 +829,7 @@ func take_damage(amount: int, from_dir: int = 0) -> void:
 	if hp > last_hp() or _end_owed:
 		return
 	_end_owed = true
-	if not _in_dash() and down != 1:
+	if _shown_all() and not _in_dash() and down != 1:
 		_arm_self_destruct()
 
 # 맞지 않는 때에 맞은 총알은 튕겨 나간다

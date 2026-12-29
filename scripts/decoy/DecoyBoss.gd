@@ -25,7 +25,7 @@ signal crashed(trap: DecoyTrap)
 
 enum Act { SEEK, TRACK, LOCK, HOP, DWELL, STUCK, DAZE, LAST, HUG }
 
-const TOUGH: int = 200               # 사격 강화 한 단계를 가진 요원의 탄이 한 발에 2를 깎는다
+const TOUGH: int = 200               # 사격 강화까지 익힌 요원의 탄이 한 발에 2를 깎는다
 const TRACK_T: float = 0.35
 const LOCK_T: float = 0.70
 const DIVE_T: float = 0.22           # LOCK 의 끝에 떨어지는 시간. 고리가 닫히는 순간에 바닥에 닿는다

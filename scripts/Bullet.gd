@@ -10,6 +10,7 @@ const BASE_LIFETIME: float = 0.55
 var dir: int = 1
 var damage: int = 1
 var pierce: bool = false
+var through: int = 1            # 뚫고 지나갈 수 있는 몸의 수
 # fire_boost 티어 · 총알 외형(크기·색·잔상)으로 사격 성장 가시화. Player._spawn_bullet에서 전달.
 var style_tier: int = 0
 var speed_mult: float = 1.0
@@ -34,7 +35,7 @@ const MERGE: float = 75.0
 var muzzle: Callable = Callable()   # 보이는 총구의 자리를 묻는 곳(AgentRig.muzzle_at)
 var _lead: float = 0.0          # 쏜 자리에서 보이는 총구까지. 가는 쪽으로 잰다
 var _lift: Vector2 = Vector2.ZERO   # 보이는 총구가 판정의 선에서 벗어난 만큼
-var volley: int = 0             # 어두운 방에서 한 번에 여러 갈래로 쏜 묶음의 번호. 0 이면 따로 쏜 것이다
+var volley: int = 0             # 한 번에 여러 갈래로 쏜 묶음의 번호. 0 이면 따로 쏜 것이다
 var swift: bool = false         # 어두운 방의 총알. 한 프레임에 몸 하나보다 멀리 가므로 지나온 길을 훑는다(sweep)
 var was: Vector2 = Vector2.INF  # 앞 프레임의 자리. 빠른 총알이 지나간 길을 재는 쪽이 읽는다
 
@@ -59,7 +60,7 @@ func _ready() -> void:
 	material = Fx.material()
 
 # ── 외형: fire_boost 티어와 관통 여부로 탄과 꼬리가 달라진다(스킬 성장 가시화) ──
-# T0 노랑 → T1 더 크고 짙은 금빛 → T2 긴 꼬리 → 관통(T3) 가늘고 긴 궤적탄. 강한 유도(활강 T3)는 시안.
+# T0 노랑 → T1 속사, 짙은 금빛에 조금 긴 꼬리 → T2 관통, 가늘고 긴 궤적탄 → T3 사격 강화, 굵은 탄. 유도(활강 T3)는 시안.
 # 밝은 심이 판정(14x6)과 겹친다. 사각형 한 장이라 여러 발이 떠도 한 번에 묶여 그려진다.
 func _draw() -> void:
 	var col: Color = Fx.PLAYER_SHOT
@@ -67,13 +68,12 @@ func _draw() -> void:
 	var tail: float = 0.0
 	if style_tier >= 1:
 		col = Color(1.0, 0.80, 0.24)
-		scl = 1.10
-		tail = 0.20
-	if style_tier >= 2:
-		tail = 0.80
+		tail = 0.40
+	if style_tier >= 3:
+		scl = 1.30
 	if pierce:
 		tail = 1.0
-	if tracking and tracking_blend >= 0.1:
+	if tracking and tracking_blend >= 0.05:
 		col = Color(0.42, 0.90, 1.0)
 		tail = maxf(tail, 0.7)
 	var past: float = _flown - _lead          # 보이는 총구를 지나온 거리
@@ -202,11 +202,11 @@ func _on_body_entered(body: Node) -> void:
 			if blocked == true:
 				queue_free()
 				return
-		if not pierce:
+		if not pierce or through <= 0:
 			queue_free()
 		else:
-			# A안 곱 차단(2026-08-18): 관통마다 다음 대상 피해 절반(최소 1). "줄 세우면
-			# 이득" 정체성은 유지하되 관통×다발이 무비용 광역이 되는 것을 끊는다.
+			# 뒤의 적에게는 절반만 들어간다(최소 1). 몇이든 뚫고 가던 때에는 줄지어 선 무리가 한 발에 사라졌다(2026-12-29).
+			through -= 1
 			damage = maxi(1, ceili(damage * 0.5))
 	elif body.is_in_group("platform"):
 		# 원웨이 발판도 탄을 막는다(관통 포함). 경위: 데모 초기 "코앞 사격이 발판에 막힌다"로

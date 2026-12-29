@@ -20,7 +20,7 @@ const ENDING_ESCAPES: Array = [
 
 # 스킬 라인 · 연습장에서 티어 자유 조정용(짧은 라벨).
 const SKILL_LINES: Array = [
-	{"id": "fire_boost", "label": "사격강화"},
+	{"id": "fire_boost", "label": "속사"},
 	{"id": "multishot",  "label": "다중사격"},
 	{"id": "explosive",  "label": "폭발물"},
 	{"id": "glide",      "label": "활강"},

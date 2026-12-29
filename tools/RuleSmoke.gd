@@ -97,7 +97,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -1346,6 +1346,9 @@ func _sentinel_guns_case() -> void:
 		var p := get_tree().get_first_node_in_group("player") as Player
 		p.global_position = Vector2(1100.0, 1219.0)
 		b.killed.disconnect(Callable(_sd(lab), "_on_boss_killed"))
+		if strong:
+			b.toughen(2.9)             # 속사와 다섯 갈래와 사격 강화까지. 막 3에서 만날 수 있는 가장 센 총이다(GameState.offense_factor)
+		var gap: float = 0.35 if strong else 0.42
 		var seen: Array = [b.phase]
 		var booms: Array = []
 		var arms: Array = []
@@ -1361,10 +1364,10 @@ func _sentinel_guns_case() -> void:
 			await get_tree().physics_frame
 			t += 1.0 / 60.0
 			acc += 1.0 / 60.0
-			if acc >= 0.42 and not gone[0]:
+			if acc >= gap and not gone[0]:
 				acc = 0.0
 				var was: int = b.hp
-				b.take_damage(4 if strong else 1)      # 스킬 열일곱 개를 익힌 총이 제 몫으로 늘어난 체력을 깎는 빠르기를 체력 50 으로 옮긴 값
+				b.take_damage(2 if strong else 1)
 				if b.hp == was and not b.self_destruct_active and was > b.last_hp():
 					blocked += 1
 		var who: String = "센 총" if strong else "맨 처음 총"
@@ -5009,7 +5012,7 @@ func _dark_shots_case() -> void:
 		room._forget(e)
 		e.queue_free()
 	await _frames(2)
-	for kit: Array in [["아무 스킬도 없으면", {}, 3], ["사격 강화", {"fire_boost": 1}, 2], ["여러 갈래", {"multishot": 2}, 3], ["다 익혀도", {"fire_boost": 3, "multishot": 3, "glide": 3}, 2]]:
+	for kit: Array in [["아무 스킬도 없으면", {}, 3], ["속사", {"fire_boost": 1}, 2], ["여러 갈래", {"multishot": 2}, 3], ["다 익혀도", {"fire_boost": 3, "multishot": 3, "glide": 3}, 2]]:
 		GameState.skills = kit[1]
 		var front: int = await _shots_to_fell(room, p, -1)
 		var back: int = await _shots_to_fell(room, p, 1)
@@ -5018,7 +5021,7 @@ func _dark_shots_case() -> void:
 	GameState.skills = {"fire_boost": 1}
 	var thick: int = await _shots_to_fell(room, p, -1)
 	var thin: int = await _shots_to_fell(room, p, 1)
-	_check("조끼가 두꺼운 방에서는 사격 강화를 익혀도 앞에서 3발, 등 뒤에서 1발", thick == 3 and thin == 1, "앞 %d, 뒤 %d" % [thick, thin])
+	_check("조끼가 두꺼운 방에서는 속사를 익혀도 앞에서 3발, 등 뒤에서 1발", thick == 3 and thin == 1, "앞 %d, 뒤 %d" % [thick, thin])
 	NightRules.tough = NightRules.TOUGH
 	var foe: Enemy = _frozen_guard(room, -1)
 	foe.take_damage(2, 0)
@@ -5041,6 +5044,61 @@ func _dark_shots_case() -> void:
 	Input.action_release("skill")
 	stage.queue_free()
 	await _frames(3)
+
+# 스킬이 강해지는 속도. 첫 카드 한 장으로 끝까지 모든 경비가 한 발에 쓰러지던 것(2026-12-29)이 되돌아오지 않는지 본다.
+func _growth_case() -> void:
+	var stage: Node = await _boot("route_back_alley", 0)
+	var p: Player = get_tree().get_first_node_in_group("player") as Player
+	_clear_enemies()
+	var top: Array = [0, 0, 0, 0, 0]          # 막마다 카드에 나온 가장 높은 단계
+	var least: int = 9
+	for pair: Array in [[0, 0], [3, 1], [6, 2], [9, 3], [12, 4]]:
+		GameState.current_stage = pair[0]
+		for i in 60:
+			var have: Dictionary = {}
+			for c: Dictionary in SkillTreeData.LINES:         # 앞의 세 줄은 열린 단계를 남겨 둔다. 셋도 남지 않으면 닫힌 단계를 앞당겨 채운다
+				have[c["id"]] = randi_range(0, mini(1 if have.size() < 3 else 2, int(pair[1])))
+			for c: Dictionary in SkillSystem.roll_choices(have, 3, ""):
+				top[pair[1]] = maxi(int(top[pair[1]]), int(c["tier"]))
+	_check("막 1에는 첫 단계만, 막 2와 3에는 둘째 단계까지, 막 4부터 셋째 단계가 나온다", top == [1, 2, 2, 3, 3], str(top))
+	GameState.current_stage = 8
+	var full: Dictionary = {}
+	for c: Dictionary in SkillTreeData.LINES:
+		full[c["id"]] = 2
+		least = mini(least, SkillSystem.roll_choices(full, 3, "").size())
+	_check("열린 단계를 거의 다 익혀도 카드는 세 장이다", least == 3, "%d장" % least)
+	# 보통 경비(체력 2)가 몇 발에 쓰러지는가. 코앞에서 쏜다.
+	for kit: Array in [["아무것도 없으면", {}, 2], ["속사", {"fire_boost": 1}, 2], ["속사와 다섯 갈래", {"fire_boost": 1, "multishot": 2}, 2], ["관통", {"fire_boost": 2}, 2], ["사격 강화", {"fire_boost": 3}, 1]]:
+		GameState.skills = kit[1]
+		var row: Array = await _row_of_guards(stage, p, 3)
+		var shots: int = 0
+		while shots < 6 and is_instance_valid(row[0]) and not (row[0] as Enemy).spent():
+			await _pull(p)
+			shots += 1
+		_check("%s 보통 경비는 %d발" % [kit[0], kit[2]], shots == int(kit[2]), "%d발" % shots)
+		if str(kit[0]) == "관통":
+			var hurt: Array = row.map(func(n: Variant) -> int: return 2 if not is_instance_valid(n) or (n as Enemy).spent() else 2 - (n as Enemy).hp)
+			_check("관통은 바로 뒤의 한 명까지만 맞힌다", hurt == [2, 2, 0], str(hurt))
+		_clear_enemies()
+		await _frames(3)
+	stage.queue_free()
+	await _frames(3)
+
+# 요원의 앞에 보통 경비 n 명을 한 줄로 세우고 꼼짝 못 하게 한다.
+func _row_of_guards(stage: Node, p: Player, n: int) -> Array:
+	var out: Array = []
+	for i in n:
+		var e := (stage.get("waves") as StageWaves)._spawn_enemy(0, p.global_position + Vector2(90.0 + 60.0 * float(i), 0.0)) as Enemy
+		e.set_physics_process(false)
+		out.append(e)
+	p.facing = 1
+	await _frames(4)
+	return out
+
+func _pull(p: Player) -> void:
+	p.attack_cd = 0.0
+	p._try_attack()
+	await _ticks(34)
 
 # 첫 경비를 다시 세우고 꼼짝 못 하게 한다.
 func _frozen_guard(room: StageNight, dir: int) -> Enemy:
