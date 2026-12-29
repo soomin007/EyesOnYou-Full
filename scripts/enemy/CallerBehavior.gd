@@ -28,7 +28,8 @@ var _voice: int = 0                # 부르는 소리의 번호
 
 func _init() -> void:
 	id = "caller"
-	base_hp = 2
+	base_hp = 3
+	easy_hp = Vector2i(2, 0)
 
 func build_visual() -> Node2D:
 	return CharacterArt.build_caller(e)

@@ -11,7 +11,7 @@ extends CutPipes
 const WAVE: float = 70.0                 # 이어받는 순간에는 전극 밖으로 이만큼 더 번진다
 const REST: float = 3.4                  # 한 구역이 다시 흐르기까지. 그사이에 다른 적은 지나간다
 const CLEAR: float = 14.0                # 경비가 전극에서 이만큼 더 떨어져 선다(Peril)
-const HURT: int = 2
+const HURT: int = 2                      # 정예와 방패병이 다치는 정도. 나머지는 쓰러진다
 const NUMB: float = 1.2                  # 쓰러지지 않은 적이 굳어 있는 시간
 const HELD: float = 1.8                  # 어두운 방에서 굳어 있는 시간
 const SLACK: float = 4.0                 # 방패병이 방패를 다시 들기까지
@@ -240,7 +240,8 @@ func _shock(a: CutArc, on: Array, more: float) -> void:
 		if LightsOut.on:                                         # 어두운 방에서는 굳히기만 한다. 굳은 경비는 앞에서 쏘아도 한 발이다(NightRules.fells)
 			_numb(e, HELD, SLACK)
 			continue
-		CutStage.wound(e, HURT, e.dir if e.elite else 0, more > 0.0)
+		var tough: bool = e.elite or e.behavior.id == "shield"
+		CutStage.wound(e, HURT if tough else maxi(e.hp, HURT), e.dir if e.elite else 0, more > 0.0)
 		if not e.spent():
 			_numb(e, NUMB, SLACK)
 

@@ -45,8 +45,9 @@ var shove_cd: float = 0.0
 
 func _init() -> void:
 	id = "shield"
-	base_hp = 3
-	elite_hp = 7
+	base_hp = 4
+	elite_hp = 10
+	easy_hp = Vector2i(3, 7)
 	trim_half_w = 24.0
 	trim_top_y = -60.0
 	touch_cooldown = TOUCH_COOLDOWN
@@ -216,16 +217,6 @@ func blocks_hit(from_dir: int) -> bool:
 			sn.call("_tell", "저 방패는 폭발도 막습니다. 뒤로 돌아가세요.", 3.8, e, {"first": true, "topic": "shield_blast"})
 		return true
 	return false
-
-# 상성 명문화(2026-08-21 "폭탄 두 방에 안 죽는다" → 2026-08-22 "왜 한 방에 죽지"): 폭발
-# (from_dir 0)은 방패병에게 정확히 2방 계약. +1 보정은 막 진행 상향분(hp > 3)에만 적용 ·
-# 만피 3(막1~2)에 +1을 주면 폭탄(2+1=3) 한 방 즉사가 되어 EXPLOSION_DAMAGE 3→2 너프의
-# 원 설계("방패병을 한 방에 못 죽이게")를 배신한다. 이 게이트로 어느 막이든 1방 생존·2방 처치:
-# 막1~2(HP3) 2+2 · 막3(HP4) 3+2 · 막4~5(HP5) 3+3. (엘리트 방패는 위 폭발 무효 분기에서 걸러짐.)
-func damage_taken(amount: int, from_dir: int) -> int:
-	if from_dir == 0 and e.hp > 3:
-		return amount + 1
-	return amount
 
 # ─── 막는 그림 ───
 

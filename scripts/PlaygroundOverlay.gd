@@ -416,6 +416,9 @@ func _on_route_pressed(rid: String) -> void:
 	GameState.current_route_id = rid
 	GameState.current_segment = 0   # 방 체인 · 디버그 점프는 항상 첫 방부터
 	GameState.cards_due = 0         # 앞의 방 출구에서 오른 레벨의 카드가 옮겨 간 방의 첫머리에 뜨지 않게 한다
+	GameState.held = {}             # 앞의 방에서 맡기거나 끊은 장치를 잊는다. 어느 방이든 처음 온 것처럼 연다
+	GameState.taken = []
+	GameState.dock_from = ""
 	# 맵 선택 시 그 맵의 기본 위험/보상/스테이지로 자동 설정(직관적 테스트 · 사용자 요청).
 	# (이후 Risk/Reward/스테이지 행에서 따로 미세조정 가능.)
 	for r in RouteData.every_place():

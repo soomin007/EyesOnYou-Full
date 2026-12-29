@@ -45,7 +45,7 @@ def _shard(i: int, n: int, a: argparse.Namespace, out: Path, tmp: Path) -> tuple
 def cmd_run(a: argparse.Namespace) -> int:
     out = Path(a.out)
     fresh(out, ("part*.csv",))
-    t0, bad, hits, cores, envs, booms, wits = time.time(), 0, {}, {}, {}, [], {}
+    t0, bad, hits, cores, envs, booms, wits, lives = time.time(), 0, {}, {}, {}, [], {}, {}
     with tempfile.TemporaryDirectory(prefix="funprobe_", ignore_cleanup_errors=True) as td:
         with ThreadPoolExecutor(a.shards) as ex:
             for i, f in enumerate([ex.submit(_shard, i, a.shards, a, out, Path(td)) for i in range(a.shards)]):
@@ -59,6 +59,9 @@ def cmd_run(a: argparse.Namespace) -> int:
                     elif "[FUN] ENV" in ln:
                         room, style, t, x, y, by, kind = ln.split("[FUN] ENV ")[1].split(" ")
                         envs.setdefault((room, by), {}).setdefault(style, []).append((float(t), f"{t}초 {kind}({x},{y})"))
+                    elif "[FUN] LIFE" in ln:
+                        room, style, kind, secs, acts, far, first = ln.split("[FUN] LIFE ")[1].split(" ")
+                        lives.setdefault(style, {}).setdefault(kind, []).append((float(secs), int(acts), int(far), float(first)))
                     elif "[FUN] BOOM" in ln:
                         booms.append(ln.split("[FUN] BOOM ")[1])
                     elif "[FUN] WALL" in ln or "[FUN] HOP" in ln:
@@ -71,6 +74,11 @@ def cmd_run(a: argparse.Namespace) -> int:
                 if rc != 0 or errs or "[FUN] DONE" not in log:
                     bad += 1
                     print(f"[fun] shard {i} rc={rc}\n" + ("\n".join(errs[:8]) or log[-1200:]))
+    for style, kinds in sorted(lives.items()):       # 쓰러진 적이 화면에서 산 시간의 가운뎃값과, 한 번도 공격하지 못한 몫
+        for kind, them in sorted(kinds.items(), key=lambda kv: -len(kv[1])):
+            secs, far, first = sorted(one[0] for one in them), sorted(one[2] for one in them), sorted(one[3] for one in them if one[3] >= 0)
+            print(f"[fun] 산 시간 {style:8s} {kind:10s} {len(them):4d}명  {secs[len(secs) // 2]:5.1f}초  공격 못 하고 쓰러짐 {100 * sum(1 for one in them if one[1] == 0) // len(them):3d}%"
+                  f"  쓰러진 거리 {far[len(far) // 2]:4d}  예고까지 {first[len(first) // 2] if first else -1:4.1f}초({100 * len(first) // len(them)}%)")
     for (room, by), who in sorted(hits.items()):
         print(f"{room[6:]:24s} {by}  " + "  ".join(f"[{k}] {' '.join(sorted(v, key=lambda s: int(s.split(',')[0])))}" for k, v in sorted(who.items())))
     for (room, by), who in sorted(envs.items()):

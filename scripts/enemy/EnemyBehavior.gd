@@ -44,6 +44,8 @@ var stride: float = 0.0             # 교전 중 마지막으로 내디딘 속�
 var id: String = ""                 # 적의 이름(BestiaryData)과 지도의 그림을 찾는 이름
 var base_hp: int = 2
 var elite_hp: int = 0               # 엘리트 체력. 0이면 일반 개체와 같다
+# 스토리 모드와 어두운 방의 체력과 엘리트 체력. 스토리 모드는 쉬운 채로 두고, 어두운 방에는 뒤에서 한 발이라는 규칙이 따로 있다.
+var easy_hp: Vector2i = Vector2i(2, 0)
 var flies: bool = false             # 늘 떠 있는 종류. 바닥에 붙이지 않고 표시를 몸 중심에 맞춘다
 var trim_half_w: float = 16.0       # 엘리트 테두리 치수. StageWaves._spawn_enemy 의 충돌 상자와 맞춘다
 var trim_top_y: float = -42.0

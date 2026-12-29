@@ -55,6 +55,7 @@ var _env: bool = false                 # 요원의 몫이 아닌 장치에 맞�
 func _init() -> void:
 	id = "bomber"
 	base_hp = 1
+	easy_hp = Vector2i(1, 0)
 	wakes = true
 
 func setup() -> void:

@@ -25,6 +25,8 @@ const FIRE_AIM_TIME: float = 0.7      # 조준. 보고 뛰거나 숨을 수 있�
 const FIRE_INTERVAL: float = 1.5      # 쏜 뒤 다시 겨눌 때까지
 const FIRE_FOLLOW: float = 0.25       # 쏜 뒤 자세를 푸는 시간. 이 동안은 서 있어 되받아치기 좋다
 const FIRE_RANGE: float = 460.0       # 탄 사거리(480) 바로 안쪽
+const ACE_RANGE: float = 600.0        # 조준병은 긴 총을 들어 요원의 탄(495)이 닿지 않는 데서 먼저 겨눈다. 화면의 반(640)보다는 가깝다
+const ACE_GAPS: Array[float] = [380.0, 440.0, 500.0]   # 조준병이 서는 거리. 다가오면 물러서지 않고 버티고 서서 쏜다
 const LEVEL_DY: float = 30.0          # 층이 이만큼 이내로 같을 때만 쏘고 들이받는다. 탄이 수평이라 이보다 어긋나면 어차피 맞지 않는다
 const BULLET_DAMAGE: int = 1
 
@@ -32,7 +34,7 @@ const BULLET_DAMAGE: int = 1
 # 요원은 수평으로만 쏘므로 받아칠 수 없는 공격이다. 그래서 붉은 줄을 먼저 보이고, 쏘기 직전에는 줄을 멈춘다. 움직이고 있으면 맞지 않는다.
 # 처음에는 막 2부터 모든 정찰병이 이렇게 쐈는데, 같은 모습이 막에 따라 다르게 쏘면 억울하다는 지적을 받고 모습이 다른 적에게 옮겼다.
 const SLANT_MOST: float = 0.86                   # 위아래로 돌릴 수 있는 각(라디안). 이보다 서면 팔이 꺾여 보인다
-const SLANT_TIME: float = 0.95                   # 줄이 보이는 시간
+const SLANT_TIME: float = 0.75                   # 줄이 보이는 시간. 비키라는 신호는 줄이 하얘지는 것이므로 그 앞의 따라오는 시간만 줄였다(0.95에서)
 const SLANT_LOCK: float = 0.24                   # 쏘기 전 이만큼은 줄이 멈춰 있다
 const SLANT_REST: float = 1.5                    # 겨눠 쏜 다음 다시 겨눌 때까지
 const SLANT_SHOTS: int = 2                       # 쏠 수 있는 자리면 이만큼 쏠 때까지 내려가지 않는다. 위의 경비를 먼저 잡으려면 뛰면서 쏴야 한다
@@ -91,8 +93,9 @@ var crouching: bool:
 
 func _init() -> void:
 	id = "patrol"
-	base_hp = 2                 # 어느 막에서나 두 발이다. 뒤로 갈수록 단단해지는 대신 수가 는다(StageRush)
-	elite_hp = 6
+	base_hp = 3                 # 어느 막에서나 같다. 조준병은 한 발을 더 버틴다(Enemy.ACE_TOUGH)
+	elite_hp = 9
+	easy_hp = Vector2i(2, 6)
 	trim_half_w = 20.0
 	trim_top_y = -56.0
 	wakes = true
@@ -208,7 +211,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	wall.look(delta, p)
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
-	var rushing: bool = (volley >= SHOTS_BEFORE_RUSH or cornered) and not NightRules.on
+	var rushing: bool = (volley >= SHOTS_BEFORE_RUSH or cornered) and not NightRules.on and not _longs()
 	if e.escort_leader == null and part(delta):
 		stay = STAY_TIME
 		return
@@ -223,7 +226,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		if gap <= CHARGE_RANGE and not NightRules.on and e.can_rush(gap) and EnemyTurns.may_rush(e):
 			_start_charge()
 			return
-		if fire_cd <= 0.0 and gap <= FIRE_RANGE and EnemyTurns.may_aim(e):
+		if fire_cd <= 0.0 and gap <= (ACE_RANGE if _longs() else FIRE_RANGE) and EnemyTurns.may_aim(e):
 			if e.ace and not NightRules.on:
 				if (not shared or held >= PART_TIME) and _leans(p):
 					_take_line()
@@ -287,7 +290,7 @@ func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 			volley = 0          # 더 다가갈 길이 없다. 다음 발까지는 여기 서서 쏜다. 바로 물러서면 좁은 발판에서 끝과 끝을 오간다
 			boxed = true
 			cornered = false
-	elif gap < want - GAP_SLACK and not cornered and not boxed and not e.swarm:
+	elif gap < want - GAP_SLACK and not cornered and not boxed and not e.swarm and not _longs():
 		# 등 뒤의 턱은 뛰어넘지 않는다. 넘으면 요원과 높이가 달라져 도로 다가오고, 내려서면 또 물러서기를 끝없이 되풀이한다.
 		cornered = _walled(-e.dir) or not _fight_walk(-e.dir, p)
 	else:
@@ -489,12 +492,20 @@ func _duck_shot(p: Node2D) -> bool:
 func _tell_hop() -> void:
 	var stage: Node = e.get_tree().get_first_node_in_group("stage")
 	if stage != null and stage.has_method("_tell") and not GameState.playground_active and e.on_screen(40.0):
-		stage.call("_tell", "이 거리에서는 경비가 총알을 보고 피합니다. 더 가까이 가서 쏘세요.", 2.8, e, {"topic": "hops_shots"})
+		stage.call("_tell", "이 거리에서는 조준병이 총알을 보고 피합니다. 더 가까이 가서 쏘세요.", 2.8, e, {"topic": "hops_shots"})
 
 # ─── 수치와 사격 ───
 
 func _gaps() -> Array[float]:
-	return SWARM_GAPS if e.swarm else GAPS
+	return SWARM_GAPS if e.swarm else (ACE_GAPS if _longs() else GAPS)
+
+# 긴 총으로 멀리서 쏘는 조준병인가. 스토리 모드에는 조준병이 없고, 어두운 방의 경비는 모습만 같고 규칙이 따로 있다.
+func _longs() -> bool:
+	return e.ace and not NightRules.on and not GameState.story_mode
+
+# 총알이 닿는 거리
+func _reach() -> float:
+	return ACE_RANGE + 20.0 if _longs() else EnemyBullet.REACH
 
 func _speed() -> float:
 	return ELITE_SPEED if e.elite else (float(e.get_meta("pace", NightRules.WALK)) if NightRules.on else SPEED)      # pace 는 탐조등을 따라오는 수색대의 걸음이다(NightRail)
@@ -513,7 +524,7 @@ func _fire() -> void:
 	b.ace = e.ace
 	b.from = e.title()
 	b.velocity = Vector2(float(e.dir), 0.0) * pace
-	b.lifetime = EnemyBullet.REACH / pace
+	b.lifetime = _reach() / pace
 	b.global_position = e.global_position + Vector2(float(e.dir) * 8.0, muzzle_y)
 	var way := Vector2(float(e.dir) * cos(slant), sin(slant))
 	if aslant:
@@ -536,7 +547,7 @@ func _at_angle(p: Node2D) -> bool:
 	var from: Vector2 = e.global_position + NightRules.SHOULDER
 	var to: Vector2 = p.global_position + Vector2(0.0, EnemySenses.TARGET_CHEST_Y)
 	var a: float = atan2(to.y - from.y, absf(to.x - from.x))
-	if absf(a) > SLANT_MOST or from.distance_to(to) > EnemyBullet.REACH - 30.0 or not e.is_clear(from, to):
+	if absf(a) > SLANT_MOST or from.distance_to(to) > _reach() - 30.0 or not e.is_clear(from, to):
 		return false
 	slant = a
 	return true
@@ -548,8 +559,8 @@ func _draw_line() -> void:
 		return
 	var from: Vector2 = e.visual.call("muzzle_at") if e.visual != null and e.visual.has_method("muzzle_at") else e.global_position + NightRules.SHOULDER
 	var way := Vector2(float(e.dir) * cos(slant), sin(slant))
-	var hit: Dictionary = e.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + way * EnemyBullet.REACH, 1))
-	var to: Vector2 = from + way * EnemyBullet.REACH if hit.is_empty() else hit["position"]
+	var hit: Dictionary = e.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + way * _reach(), 1))
+	var to: Vector2 = from + way * _reach() if hit.is_empty() else hit["position"]
 	if state_timer > SLANT_LOCK:
 		line.track(from, to, clampf(1.0 - state_timer / SLANT_TIME, 0.0, 1.0))
 	else:

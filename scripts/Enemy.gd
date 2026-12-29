@@ -198,16 +198,18 @@ func _make_behavior(kind: int) -> EnemyBehavior:
 	b.e = self
 	return b
 
+const ACE_TOUGH: int = 2             # 조준병이 경비보다 더 버티는 발수
+
 func _start_hp() -> int:
 	if swarm:
 		return 1
-	# 엘리트(라이벌의 군대) · HP 오버라이드(§2, bomber는 1 유지 = 원거리 1샷 정답 보존).
-	# HP 상향(2026-08-11: "엘리트가 강한 느낌이 안 든다" · 금방 죽어 강화 패턴을 못 보여줌).
+	if GameState.story_mode or NightRules.on:
+		return behavior.easy_hp.y if elite and behavior.easy_hp.y > 0 else behavior.easy_hp.x
 	if elite and behavior.elite_hp > 0:
 		return behavior.elite_hp
-	# 막에 따라 체력을 올리지 않는다(2026-12-28 "맵이 텅텅 빈 느낌이다. 적이 쏟아져 나와야 재미있다"). 막 5의 방패병만 하나 더 갖던 것도 12-29에 없앴다.
-	# 네 발을 맞아야 쓰러지는 적 다섯보다 한두 발에 쓰러지는 적 열다섯이 낫다. 어려움은 수(StageRush)와 엘리트가 맡는다.
-	return behavior.base_hp
+	# 막에 따라 체력을 바꾸지 않는다. 같은 모습이면 어느 막에서나 같은 발수에 쓰러진다. 뒤로 갈수록 어려워지는 것은 떼의 수(StageRush)와 조준병과 엘리트가 맡는다.
+	# 2026-12-29에 일반 모드의 체력을 한두 칸 올렸다. 재 보니 경비의 72%, 조준병의 88%가 한 번도 공격하지 못하고 쓰러졌다(docs/design/fun_pass.md).
+	return behavior.base_hp + (ACE_TOUGH if ace else 0)
 
 # 쓰러진 화면에 적히는 이름
 func title() -> String:

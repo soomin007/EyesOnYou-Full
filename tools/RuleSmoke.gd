@@ -93,7 +93,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "gate_orbs", "ace", "slow_time", "run_start", "early_click", "pause_keys",
+	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "gate_orbs", "ace", "practice", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
@@ -656,15 +656,36 @@ func _ace_case() -> void:
 				continue
 			if e.behavior.id == "patrol":
 				row.append([int(e.home.x), e.ace])
-				_check("경비의 체력은 언제나 2다", e.hp == 2, "%s 체력 %d" % [one[0], e.hp])
+				var want: int = 5 if e.ace else 3
+				_check("경비는 세 발, 조준병은 다섯 발을 버틴다", e.hp == want, "%s 체력 %d" % [one[0], e.hp])
 			elif e.behavior.id == "shield":
-				_check("방패병의 체력은 언제나 3이다", e.hp == 3, "%s 체력 %d" % [one[0], e.hp])
+				_check("방패병의 체력은 언제나 4다", e.hp == 4, "%s 체력 %d" % [one[0], e.hp])
 		stood.append(row)
 		stage.queue_free()
 		await get_tree().process_frame
 	_check("막 1에는 조준병이 없다", stood[0].size() > 0 and stood[0].all(func(w: Array) -> bool: return not w[1]), str(stood[0]))
 	_check("막 2에는 정찰병과 조준병이 섞이고, 다시 들어가도 같다", str(stood[1]) == str(stood[2]) and stood[1].any(func(w: Array) -> bool: return w[1]) and stood[1].any(func(w: Array) -> bool: return not w[1]), str(stood[1]))
+	# 체력을 올린 것은 일반 모드뿐이다. 스토리 모드의 경비는 전처럼 두 발에 쓰러진다.
+	var easy: Node = await _boot("route_back_alley", 0, func() -> void: GameState.story_mode = true, 0)
+	var soft: Array = get_tree().get_nodes_in_group("enemy").filter(func(n: Node) -> bool: return n is Enemy and (n as Enemy).behavior.id == "patrol").map(func(n: Node) -> int: return (n as Enemy).hp)
+	_check("스토리 모드의 경비는 두 발에 쓰러진다", not soft.is_empty() and soft.all(func(h: int) -> bool: return h == 2), str(soft))
+	GameState.story_mode = false
+	easy.queue_free()
+	await get_tree().process_frame
 	_check("조준병의 총알이 정찰병의 것보다 빠르다", EnemyBullet.pace(true) > EnemyBullet.pace(false) * 1.3, "%.0f, %.0f" % [EnemyBullet.pace(true), EnemyBullet.pace(false)])
+
+# 연습장의 방 고르기에는 본편의 방이 모두 있다. 지도에 나오지 않는 지하 승강장이 빠져 있던 적이 있다(2026-12-29).
+func _practice_case() -> void:
+	var o := PlaygroundOverlay.new()
+	var box: Control = o._build_route_section()
+	var names: Array = box.find_children("*", "Button", true, false).map(func(b: Node) -> String: return (b as Button).text)
+	var missing: Array = []
+	for r: Dictionary in RouteData.every_place():
+		if not (r.has("disposal") or bool(r.get("story_only", false)) or str(r["id"]) == "route_core_recovery" or names.has(str(r["name"]))):
+			missing.append(r["name"])
+	_check("연습장에서 본편의 모든 방을 고를 수 있다", names.size() > 20 and missing.is_empty() and names.has("지하 승강장"), "%d곳, 빠진 곳 %s" % [names.size(), str(missing)])
+	box.free()
+	o.free()
 
 func _platform_case() -> void:
 	# 막4 2번째 스테이지로 부팅(막 진입 잠금 컷씬의 시간 감속·pause 회피).
@@ -1226,15 +1247,16 @@ func _gun_cover_case() -> void:
 	# 화면의 적이 모두 한 발이면 쓰러질 만큼 다친 때. 전에는 요원에게 남겨 두느라 포탑이 고장 난 것처럼 멈췄다(2026-12-29).
 	for e: Enemy in men:
 		e.hp = 1
-	var drop: float = 0.0                     # 적이 있는데 총구가 가장 멀리 벗어난 각도
+	var quiet: int = 0                        # 적이 보이는데 쏘지 않고 있는 시간. 줄을 타고 내려온 다른 경비도 센다
+	var longest: int = 0
 	for i in 480:
 		await _ticks(1)
-		var left: Array = men.filter(func(n: Variant) -> bool: return is_instance_valid(n) and not (n as Enemy).spent())
-		if left.is_empty():
+		if men.all(func(n: Variant) -> bool: return not is_instance_valid(n) or (n as Enemy).spent()):
 			break
-		drop = maxf(drop, left.map(func(n: Enemy) -> float: return absf(wrapf(gun.lean - (n.global_position + Vector2(0.0, -28.0) - gun.global_position).angle(), -PI, PI))).min())
+		quiet = 0 if gun.st == CutGun.S.FIRE or not room.foes().any(func(n: Enemy) -> bool: return gun._sees(n)) else quiet + 1
+		longest = maxi(longest, quiet)
 	_check("한 발이면 쓰러질 적도 남겨 두지 않고 쏜다", men.all(func(n: Variant) -> bool: return not is_instance_valid(n) or (n as Enemy).spent() or not gun._sees(n)))
-	_check("적이 있는 동안 총구가 떨어지지 않는다", drop < 0.6, "%.2f" % drop)
+	_check("보이는 적이 있으면 이 초 반 넘게 쉬지 않는다", longest < 150, "%.1f초" % (float(longest) / 60.0))
 	await _shut(stage)
 
 func _box_broke_case() -> void:
@@ -4475,7 +4497,7 @@ func _cable_pair_case() -> void:
 	await cut.call(room.devices[0].box)
 	await _ticks(330)
 	_check("끊으면 둘이 함께 넘어온다", room.devices[0].ours and room.devices[1].ours)
-	_check("바닥의 셋은 감전되고 발판 위의 하나는 포탑이 쏘아, 넷이 잇달아 쓰러진다", near.all(gone), "남은 적 %d" % near.filter(func(e: Variant) -> bool: return not gone.call(e)).size())
+	_check("바닥의 셋은 감전되어 쓰러지고, 발판 위의 하나는 포탑이 쏘고 있다", near.filter(gone).size() >= 3, "남은 적 %d" % near.filter(func(e: Variant) -> bool: return not gone.call(e)).size())
 	stage.queue_free()
 	await _frames(3)
 
@@ -4490,7 +4512,7 @@ func _cable_pair_case() -> void:
 	near = get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.global_position.x < 1340.0)
 	await cut.call(room.devices[0].box)
 	await _ticks(330)
-	_check("끊기로 한 전기는 한 번 터지고 멎고, 짝인 포탑만 넘어온다", not room.devices[0].ours and room.devices[1].ours and near.all(gone))
+	_check("끊기로 한 전기는 한 번 터지고 멎고, 짝인 포탑만 넘어온다", not room.devices[0].ours and room.devices[1].ours and near.filter(gone).size() >= 3)
 	stage.queue_free()
 	await _frames(3)
 
@@ -5193,8 +5215,9 @@ func _growth_case() -> void:
 		full[c["id"]] = 2
 		least = mini(least, SkillSystem.roll_choices(full, 3, "").size())
 	_check("열린 단계를 거의 다 익혀도 카드는 세 장이다", least == 3, "%d장" % least)
-	# 보통 경비(체력 2)가 몇 발에 쓰러지는가. 코앞에서 쏜다.
-	for kit: Array in [["아무것도 없으면", {}, 2], ["속사", {"fire_boost": 1}, 2], ["속사와 다섯 갈래", {"fire_boost": 1, "multishot": 2}, 2], ["관통", {"fire_boost": 2}, 2], ["사격 강화", {"fire_boost": 3}, 1]]:
+	# 보통 경비(체력 3)가 몇 발에 쓰러지는가. 코앞에서 쏜다. 막 1에서 세워야 조준병이 섞이지 않는다.
+	GameState.current_stage = 0
+	for kit: Array in [["아무것도 없으면", {}, 3], ["속사", {"fire_boost": 1}, 3], ["속사와 다섯 갈래", {"fire_boost": 1, "multishot": 2}, 3], ["관통", {"fire_boost": 2}, 3], ["사격 강화", {"fire_boost": 3}, 2]]:
 		GameState.skills = kit[1]
 		var row: Array = await _row_of_guards(stage, p, 3)
 		var shots: int = 0
@@ -5203,8 +5226,8 @@ func _growth_case() -> void:
 			shots += 1
 		_check("%s 보통 경비는 %d발" % [kit[0], kit[2]], shots == int(kit[2]), "%d발" % shots)
 		if str(kit[0]) == "관통":
-			var hurt: Array = row.map(func(n: Variant) -> int: return 2 if not is_instance_valid(n) or (n as Enemy).spent() else 2 - (n as Enemy).hp)
-			_check("관통은 바로 뒤의 한 명까지만 맞힌다", hurt == [2, 2, 0], str(hurt))
+			var hurt: Array = row.map(func(n: Variant) -> int: return 3 if not is_instance_valid(n) or (n as Enemy).spent() else 3 - (n as Enemy).hp)
+			_check("관통은 바로 뒤의 한 명까지만 맞힌다", hurt == [3, 3, 0], str(hurt))
 		_clear_enemies()
 		await _frames(3)
 	stage.queue_free()

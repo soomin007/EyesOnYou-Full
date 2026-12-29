@@ -243,6 +243,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 					danger = true
 			if _hits and e is Enemy and (e as Enemy).behavior is SniperBehavior:
 				_watch_sniper(e as Enemy, snipers)
+			if _hits and e is Enemy and absf(d.x) <= SCREEN_X and absf(d.y) <= 360.0:
+				_watch_life(e as Enemy, "%s:%d %s" % [rid, seg, style])
 		for b in get_tree().get_nodes_in_group("enemy_bullet"):
 			if b is Node2D and ((b as Node2D).global_position - p.global_position).length() < 320.0:
 				danger = true
@@ -327,6 +329,33 @@ func _log_env(at: Vector2, e: Enemy, tag: String, seen_at: int, tick: int) -> vo
 			return
 		by += "+VEIL"
 	print("[FUN] ENV %s %.1f %d %d %s %s" % [tag, (seen_at + Engine.get_physics_frames() - tick) / 60.0, at.x, at.y, by, e.behavior.id])
+
+# 적이 화면에 들어온 뒤 몇 초를 살았고 그동안 몇 번 공격했는가. 공격은 예고를 0.4초 넘게 끌고 간 것만 센다.
+# 한 번도 공격하지 못하고 쓰러지는 적이 많으면, 적마다 다르게 지은 공격과 예고를 아무도 보지 못한다.
+func _watch_life(e: Enemy, tag: String) -> void:
+	var now: int = Engine.get_physics_frames()
+	if not e.has_meta("life"):
+		var kind: String = "떼" if e.swarm else ("정예" if e.elite else ("조준병" if e.ace else e.behavior.id))
+		var fresh: Array = [now, 0, -1, -1]      # [화면에 들어온 틱, 공격한 횟수, 예고를 시작한 틱, 맨 처음 예고한 틱]
+		e.set_meta("life", fresh)
+		e.killed.connect(_log_life.bind(e, fresh, "%s %s" % [tag, kind]))
+	var life: Array = e.get_meta("life")
+	if e.veil_is_telegraphing():
+		if int(life[2]) < 0:
+			life[2] = now
+		if int(life[3]) < 0:
+			life[3] = now
+	elif int(life[2]) >= 0:
+		if now - int(life[2]) >= 24:
+			life[1] = int(life[1]) + 1
+		life[2] = -1
+
+func _log_life(at: Vector2, e: Enemy, life: Array, tag: String) -> void:
+	var p: Node2D = get_tree().get_first_node_in_group("player") as Node2D
+	if e.env_killed or p == null:
+		return
+	print("[FUN] LIFE %s %.2f %d %d %.2f" % [tag, (Engine.get_physics_frames() - int(life[0])) / 60.0, int(life[1]),
+		int(absf(at.x - p.global_position.x)), (int(life[3]) - int(life[0])) / 60.0 if int(life[3]) >= 0 else -1.0])
 
 # 방패병을 앞세운 적과 총알을 뛰어 피한 적을 센다. 한 적이 여러 번 해도 방패는 한 번만, 피한 것은 할 때마다 센다.
 func _log_wits(tag: String) -> void:

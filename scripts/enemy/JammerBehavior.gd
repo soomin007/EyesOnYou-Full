@@ -19,6 +19,7 @@ var _speed: float = 0.0
 func _init() -> void:
 	id = "jammer"
 	base_hp = 3
+	easy_hp = Vector2i(3, 0)
 
 func build_visual() -> Node2D:
 	return CharacterArt.build_jammer(e)

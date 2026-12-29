@@ -49,8 +49,9 @@ var _hover_audio: AudioStreamPlayer2D = null
 
 func _init() -> void:
 	id = "drone"
-	base_hp = 1
+	base_hp = 1        # 앞으로만 쏘는 총으로 두 번 뛰어 맞히는 적이다. 맞히기가 어려우므로 일반 모드에서도 한 발에 떨어진다
 	elite_hp = 3
+	easy_hp = Vector2i(1, 3)
 	flies = true
 	trim_half_w = 26.0
 	trim_top_y = -18.0

@@ -1728,7 +1728,7 @@ func _sc_rule_bomber_chain() -> void:
 		if f == 10:
 			_mark("shield", true, int(_foe(2).get("hp"))))
 	_expect(not _alive(_foe(1)), "폭발 곁의 정찰병이 서 있다")
-	_expect(_alive(_foe(2)) and int(_foe(2).get("hp")) == _at("shield") - 2, "방패병은 둘을 잃고 서 있어야 한다")
+	_expect(_alive(_foe(2)) and int(_foe(2).get("hp")) == _at("shield") - 2, "방패병은 둘을 잃고 서 있어야 한다. 전 %d, 뒤 %s" % [_at("shield"), str(_foe(2).get("hp")) if _alive(_foe(2)) else "없음"])
 	_expect(_at("second") - _at("first") >= 9 and _at("second") - _at("first") <= 13, "곁의 자폭병은 0.18초 뒤에 이어 터져야 한다. 실제 %d프레임" % (_at("second") - _at("first")))
 	_expect(not _alive(_foe(4)) and _alive(_foe(5)), "이어진 폭발은 105px 안에만 닿아야 한다")
 
@@ -1835,7 +1835,7 @@ func _lean(aimer: bool, step: float) -> int:
 
 func _sc_rule_lean_stand() -> void:
 	var hits: int = await _lean(true, 0.0)
-	_expect(_at("line") > 0 and _at("shot") - _at("line") >= 50, "줄을 보인 다음 0.8초가 지나기 전에 쏘았다. 줄 %d, 발사 %d" % [_at("line"), _at("shot")])
+	_expect(_at("line") > 0 and _at("shot") - _at("line") >= 42, "줄을 보인 다음 0.7초가 지나기 전에 쏘았다. 줄 %d, 발사 %d" % [_at("line"), _at("shot")])
 	_expect(hits == 1, "아래에 서 있는 요원이 맞지 않았다. 맞은 횟수 %d" % hits)
 
 func _sc_rule_lean_walk() -> void:

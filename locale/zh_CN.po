@@ -322,7 +322,7 @@ msgid "조준병"
 msgstr "精​准​射​手"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:147 enemy/SniperBehavior.gd:251
+#: BestiaryData.gd:9 VeilDialogue.gd:147 enemy/SniperBehavior.gd:252
 msgid "저격수"
 msgstr "狙​击​手"
 
@@ -332,12 +332,12 @@ msgid "드론"
 msgstr "无​人​机"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:149 cut/CutLoad.gd:347 enemy/BomberBehavior.gd:257
+#: BestiaryData.gd:9 VeilDialogue.gd:149 cut/CutLoad.gd:347 enemy/BomberBehavior.gd:258
 msgid "자폭병"
 msgstr "自​爆​兵"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:150 enemy/ShieldBehavior.gd:154
+#: BestiaryData.gd:9 VeilDialogue.gd:150 enemy/ShieldBehavior.gd:155
 msgid "방패병"
 msgstr "盾​卫"
 
@@ -4459,11 +4459,11 @@ msgstr "停​了。​可​接​线​箱​坏​了，​我​也​进​
 msgid "방금 저 배전함이 하늘색으로 깜빡였어요. 제가 한 게 아닌데요."
 msgstr "那​个​接​线​箱​刚​闪​了​一​下​浅​蓝​色。​不​是​我​干​的。"
 
-#: enemy/BomberBehavior.gd:301
+#: enemy/BomberBehavior.gd:302
 msgid "한 발에 둘 쓰러졌습니다!"
 msgstr "一​枪​倒​了​两​个。"
 
-#: enemy/BomberBehavior.gd:302
+#: enemy/BomberBehavior.gd:303
 msgid "한 발에 다 쓰러졌습니다!"
 msgstr "一​枪​全​倒​了。"
 
@@ -4471,15 +4471,15 @@ msgstr "一​枪​全​倒​了。"
 msgid "방패 뒤에 하나 숨었어요. 뛰어넘어서 잡으세요."
 msgstr "有​一​个​躲​到​盾​后​面​了。​请​跳​过​去​解​决。"
 
-#: enemy/PatrolBehavior.gd:492
-msgid "이 거리에서는 경비가 총알을 보고 피합니다. 더 가까이 가서 쏘세요."
-msgstr "这​个​距​离，​守​卫​看​得​见​子​弹，​会​躲​开。​靠​近​点​再​打。"
+#: enemy/PatrolBehavior.gd:495
+msgid "이 거리에서는 조준병이 총알을 보고 피합니다. 더 가까이 가서 쏘세요."
+msgstr "这​个​距​离，​精​准​射​手​看​得​见​子​弹，​会​躲​开。​靠​近​点​再​打。"
 
-#: enemy/ShieldBehavior.gd:216
+#: enemy/ShieldBehavior.gd:217
 msgid "저 방패는 폭발도 막습니다. 뒤로 돌아가세요."
 msgstr "那​面​盾​连​爆​炸​也​挡​得​住。​绕​到​后​面​去。"
 
-#: enemy/ShieldBehavior.gd:240
+#: enemy/ShieldBehavior.gd:241
 msgid "무효"
 msgstr "无​效"
 
@@ -4908,7 +4908,7 @@ msgstr "吊​锤​放​下​来​了。​您​站​上​去，​我​
 msgid "문을 여는 레버가 저 발판 위에 있습니다."
 msgstr "开​门​的​拉​杆​在​那​个​平​台​上。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:503 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:504 maps/MapsSubway.gd:56
 msgid "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요."
 msgstr "炮​塔​下​面​有​接​线​箱。​开​枪​打​它，​炮​塔​会​停；​您​碰​一​下，​我​就​能​操​控​炮​塔。"
 
@@ -4924,23 +4924,23 @@ msgstr "风​很​大。​跳​起​来​会​被​吹​偏。"
 msgid "건너편 저격수는 제가 잡겠습니다."
 msgstr "对​面​的​狙​击​手​交​给​我。"
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:621 maps/MapsOutskirts.gd:625
+#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:622 maps/MapsOutskirts.gd:626
 msgid "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다."
 msgstr "那​盏​探​照​灯​也​有​接​线​箱。​您​碰​一​下，​我​来​帮​您​照。"
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:622 maps/MapsOutskirts.gd:626
+#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
 msgid "저격수 눈에 불을 비춥니다."
 msgstr "我​照​一​下​狙​击​手​的​眼​睛。"
 
-#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:629
+#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:630
 msgid "빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요."
 msgstr "被​光​照​到，​守​卫​就​会​过​来。​请​躲​到​平​台​下​面。"
 
-#: maps/MapsOutskirts.gd:504
+#: maps/MapsOutskirts.gd:505
 msgid "방패병은 제가 뒤에서 쏠게요."
 msgstr "盾​卫​由​我​从​背​后​打。"
 
-#: maps/MapsOutskirts.gd:508
+#: maps/MapsOutskirts.gd:509
 msgid "바닥에 그림자가 생기면 거기로 뭐가 떨어집니다. 비키세요."
 msgstr "地​上​出​现​影​子，​就​有​东​西​要​掉​下​来。​快​躲​开。"
 

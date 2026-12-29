@@ -35,8 +35,9 @@ var _spot: Vector2 = Vector2.INF      # 팔을 들 때 본 자리. 던지는 순
 
 func _init() -> void:
 	id = "grenadier"
-	base_hp = 3
-	elite_hp = 6
+	base_hp = 4
+	elite_hp = 8
+	easy_hp = Vector2i(3, 6)
 	trim_half_w = 19.0
 	trim_top_y = -54.0
 	wakes = true

@@ -68,8 +68,9 @@ var _charge: int = 0            # 겨누는 소리의 번호. 겨눔이 끝나�
 
 func _init() -> void:
 	id = "sniper"
-	base_hp = 1
-	elite_hp = 3
+	base_hp = 2
+	elite_hp = 4
+	easy_hp = Vector2i(1, 3)
 
 # 저격수의 그림은 붙는 순간의 좌우를 제가 보는 쪽으로 삼고, 겨누거나 걸을 때만 돌아선다. 그래서 붙이기 전에 정해 둔다.
 func build_visual() -> Node2D:
