@@ -50,6 +50,78 @@ def _node_brotli():
     sys.modules["brotli"] = m
 
 
+# 쌍지읒은 원본이 윗줄을 하나로 이어 그려서 '위쪽'이 '위족'으로 읽힌다(2026-12-29 지적). 윗줄을 두 개로 나눈다.
+TOPS = {5: "##.##", 7: "###.###", 9: "####.####", 10: "####..####"}
+
+
+def _dots(g, unit):
+    """점으로만 그린 글자를 칸으로 읽는다. 돌려주는 것은 채운 칸 {(가로, 세로)} 이고 세로는 위로 갈수록 크다."""
+    ends = [0] + [e + 1 for e in g.endPtsOfContours]
+    walls = []
+    for a, b in zip(ends, ends[1:]):
+        pts = list(g.coordinates[a:b])
+        walls += [(p, q) for p, q in zip(pts, pts[1:] + pts[:1]) if p[0] == q[0]]
+    out = set()
+    for y in range(g.yMin // unit, g.yMax // unit):
+        at = (y + 0.5) * unit
+        for x in range(g.xMin // unit, g.xMax // unit):
+            if sum((1 if q[1] > p[1] else -1) for p, q in walls if p[0] > (x + 0.5) * unit and min(p[1], q[1]) < at < max(p[1], q[1])):
+                out.add((x, y))
+    return out
+
+
+def _outline(cells, unit):
+    """채운 칸들의 테두리. 칸마다 따로 그리면 크기가 맞지 않을 때 칸 사이에 실금이 보인다."""
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    way = {}
+    for x, y in cells:
+        for no, a, b in (((x, y + 1), (x, y + 1), (x + 1, y + 1)), ((x + 1, y), (x + 1, y + 1), (x + 1, y)),
+                         ((x, y - 1), (x + 1, y), (x, y)), ((x - 1, y), (x, y), (x, y + 1))):
+            if no not in cells:
+                way.setdefault(a, []).append(b)
+    pen = TTGlyphPen(None)
+    while way:
+        start = min(way)
+        at, d, line = start, None, [start]
+        while True:
+            nexts = way[at]
+            turn = lambda b: 0 if d is None else (b[0] - at[0]) * d[1] - (b[1] - at[1]) * d[0]
+            to = max(nexts, key=turn)              # 모서리끼리 닿은 칸은 오른쪽으로 꺾어 따로 두른다
+            nexts.remove(to)
+            if not nexts:
+                del way[at]
+            d, at = (to[0] - at[0], to[1] - at[1]), to
+            if at == start:
+                break
+            line.append(at)
+        keep = [p for i, p in enumerate(line) if (p[0] - line[i - 1][0], p[1] - line[i - 1][1]) != (line[(i + 1) % len(line)][0] - p[0], line[(i + 1) % len(line)][1] - p[1])]
+        pen.moveTo((keep[0][0] * unit, keep[0][1] * unit))
+        for p in keep[1:]:
+            pen.lineTo((p[0] * unit, p[1] * unit))
+        pen.closePath()
+    return pen.glyph()
+
+
+def part_tops(f):
+    unit = f["head"].unitsPerEm // 12
+    n = 0
+    for code, name in f.getBestCmap().items():
+        if not 0xC9DC <= code <= 0xCC27:       # 쌍지읒으로 시작하는 글자
+            continue
+        cells = _dots(f["glyf"][name], unit)
+        top = max(y for _, y in cells)
+        x0 = min(x for x, y in cells if y == top)
+        run = next(k for k in range(1, 13) if (x0 + k, top) not in cells)
+        if run in TOPS:
+            cells -= {(x0 + k, top) for k, c in enumerate(TOPS[run]) if c == "."}
+            g = _outline(cells, unit)
+            f["glyf"][name] = g
+            g.recalcBounds(f["glyf"])
+            f["hmtx"][name] = (f["hmtx"][name][0], g.xMin)
+            n += 1
+    return n
+
+
 def build(src):
     try:
         import brotli  # noqa: F401
@@ -68,6 +140,7 @@ def build(src):
     s.populate(unicodes=sorted(wanted() & have))
     s.subset(f)
     f.flavor = None
+    print("윗줄을 나눈 글자", part_tops(f))
     plain = NAME.replace(" ", "")
     for r in f["name"].names:
         new = {1: NAME, 3: "1.0;EOY;" + plain, 4: NAME, 6: plain, 16: NAME, 18: NAME, 21: NAME, 25: plain}.get(r.nameID)
