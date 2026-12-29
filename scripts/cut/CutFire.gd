@@ -104,14 +104,14 @@ func _draw_coal() -> void:
 			PackedColorArray([COAL, COAL, COAL.darkened(0.6), COAL.darkened(0.6)]))
 
 # 숯 속에서 천천히 밝아졌다 어두워지는 불씨
-func _draw_ash() -> void:
+func _draw_ash(ci: Node2D) -> void:
 	if not is_finite(rise):
 		return
 	for i in 14:
 		var x: float = lerpf(span.x, span.y, fposmod(float(i) * 0.381 + 0.07, 1.0))
 		var y: float = rise + 190.0 + 46.0 * float(i % 5) + 18.0 * sin(float(i) * 2.1)
 		var k: float = 0.5 + 0.5 * sin(_t * (0.9 + 0.13 * float(i % 4)) + float(i) * 1.9)
-		Fx.shape(_ash, FxRecipes.K_GLOW, Vector2(x, y), Vector2(120.0, 42.0), Color(1.0, 0.30, 0.07, 0.10 + 0.22 * k))
+		Fx.shape(ci, FxRecipes.K_GLOW, Vector2(x, y), Vector2(120.0, 42.0), Color(1.0, 0.30, 0.07, 0.10 + 0.22 * k))
 
 func _embers(x0: float, x1: float, y: float, n: int, high: float, k: float, key: int) -> void:
 	for i in n:

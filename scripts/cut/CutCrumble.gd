@@ -15,8 +15,7 @@ var chase: CaveIn = null
 
 func furnish() -> void:
 	super()
-	chase = CaveIn.of(self, POSTS, START, CEILING)
-	host.add_child(chase)
+	chase = CaveIn.of(self, POSTS, START, CEILING)      # 방에 들어가는 것까지 거기서 한다
 	chase.max_gap = GAP
 	chase.catchup = 330.0
 
