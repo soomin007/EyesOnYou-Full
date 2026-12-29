@@ -4,6 +4,7 @@ extends Area2D
 # 포탑의 총알. 옛 VEIL 이 쏘게 한 것은 요원만 맞히고, VEIL 이 쏘게 한 것은 적만 맞힌다.
 
 const LIFE: float = 1.6
+const PIN: float = 1.0               # 맞고도 서 있는 적이 몸을 가누지 못하는 시간. 겨누던 총도 놓친다. 엄호는 이것으로 한다
 
 var velocity: Vector2 = Vector2.ZERO
 var ours: bool = false
@@ -57,6 +58,8 @@ func _on_body(body: Node) -> void:
 		var e := body as Enemy
 		var kills: bool = GameState.story_mode or is_instance_valid(gun) and (gun.owed or gun.spree)
 		CutStage.strike(e, maxi(e.hp, 1) if kills else 1, 1 if velocity.x > 0.0 else -1, true)
+		if not e.spent() and not e.behavior.flies:
+			e.dazzle(PIN, e.global_position.x - velocity.x)
 		if is_instance_valid(gun):
 			gun.owed = false
 		queue_free()
