@@ -90,7 +90,7 @@ func _show_rival_subtitle(message: String, duration: float, as_name: String = ""
 	_talk.say(UiKit.prior_name() if as_name == "" else as_name, message, duration, 0.35)
 
 # 말 한 줄을 맡긴다. about 은 가리키는 것이다. 노드를 주거나, 장치의 이름(KINDS, 적의 종류, "gate", "line", "bay")을 주면 가까운 것을 찾는다.
-# how: first 눈앞의 위험을 알리는 말이라 먼저 한다, who "rival" 이면 옛 VEIL 의 말, off 실이 닿을 자리의 어긋남, wait 기다리는 한도, over 할 까닭이 없어졌는지 묻는 함수,
+# how: first 눈앞의 위험을 알리는 말이라 먼저 한다, reply 요원이 방금 한 일에 답하는 말이라 앞의 말이 끝나기를 기다리지 않는다, who "rival" 이면 옛 VEIL 의 말, off 실이 닿을 자리의 어긋남, wait 기다리는 한도, over 할 까닭이 없어졌는지 묻는 함수,
 #      calm 둘레에 적이 없을 때만 한다, blind 앞이 보이지 않는 VEIL 도 하는 말(StageOutage), key 같은 이름의 말이 이미 줄에 있으면 더하지 않는다, then 말하는 순간에 부르는 함수
 # VEIL 은 되도록 말하지 않는다(2026-12-26 "너무 열심히 알려주고, 쓸데없는 대사도 많아서"). 그래서 말마다 다음 셋 가운데 하나를 적는다.
 #      topic 설명의 이름. 한 번 들은 설명은 판이 바뀌어도 다시 하지 않는다, once 한 판에 한 번만 하는 말의 이름,
@@ -146,7 +146,7 @@ func tick(delta: float) -> void:
 		var how: Dictionary = w["how"]
 		if w["about"] != null and _clock < SETTLE:
 			continue
-		if wait_left(how.get("first") == true) > 0.0:
+		if wait_left(how.get("first") == true, how.get("reply") == true) > 0.0:
 			continue
 		if float(w["stuck"]) < float(how.get("hint", 0.0)) or (how.get("calm") == true and not _calm()):
 			continue
@@ -172,11 +172,19 @@ func tick(delta: float) -> void:
 		return
 
 # 앞의 말을 읽는 데 남은 시간. 눈앞의 위험을 알리는 말(rush)은 앞의 말을 빨리 읽는 사람이 다 읽었을 때 나온다(1초에 16글자). 앞의 말은 그때 걷힌다.
-func wait_left(rush: bool) -> float:
+# 요원이 방금 한 일에 답하는 말(reply)은 더 기다리지 않는다. 늦으면 이미 눈으로 본 일을 말하게 된다.
+func wait_left(rush: bool, reply: bool = false) -> float:
 	if _talk == null or not is_instance_valid(_talk):
 		return 0.0
 	var top: TalkLine = _talk.newest()
-	return 0.0 if top == null else maxf(0.0, (minf(top.due, maxf(1.8, top.due * HURRY)) if rush else top.due) - top.age)
+	if top == null:
+		return 0.0
+	var due: float = top.due
+	if reply:
+		due = minf(due, TalkLine.MIN_SHOWN)
+	elif rush:
+		due = minf(due, maxf(1.8, due * HURRY))
+	return maxf(0.0, due - top.age)
 
 func _too_late(w: Dictionary) -> bool:
 	var how: Dictionary = w["how"]

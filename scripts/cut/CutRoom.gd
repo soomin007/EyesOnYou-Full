@@ -410,7 +410,7 @@ func on_taken(what: Node2D) -> void:
 	var place: String = RouteData.device_of(GameState.current_route_id)       # 카드에 적힌 이름으로 센다. 한 장소에서 끊는 것의 모습은 여럿일 수 있다(증기와 뜨거운 물)
 	GameState.take(place if place != "" else _counted(one))
 	if not what.has_method("keeps_word") or what.call("keeps_word"):
-		_tell(one.get("won", []), null, {"first": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
+		_tell(one.get("won", []), null, {"first": true, "reply": true, "wait": 2.0})      # 앞의 말에 밀려 늦어지면 하지 않는다. 그때는 이미 눈으로 보았다
 	_call_crowd(what)
 
 # 배전함이 열리거나 부서지면 그 자리로 경비가 내려온다. 불이 꺼진 방에서는 부르지 않는다.
