@@ -203,7 +203,7 @@
 5. `python tools/night_play.py check --room 이름` 은 적은 길이 모두 통하는지, 지도에서 들어와 멈추고 쓰러지고 나가는 동안 탈이 없는지 본다. `python tools/night_play.py odds --room 이름` 은 보이면 쏘고 앞으로 가기만 하는 사람이 얼마나 다치는지 잰다.
    3막부터는 `--skills "dash,double_jump,fire_boost:2,multishot:1"` 처럼 그 막에 갖추고 올 만한 스킬로도 잰다. 스킬을 들었을 때 거의 다치지 않으면 `"tough"` 를 올리거나 셋 넘게 함께 보는 자리를 늘린다.
 6. `python tools/night_play.py pics 폴더 "길" --room 이름 --film 처음,끝,간격` 으로 찍어 직접 본다. 폰은 `--touch --size 1600x740` 을 붙인다. 화면에서 밝아 보이는 자리와 규칙이 밝다고 치는 자리가 같은지, 자막이 두 줄을 넘지 않는지 본다.
-7. `RouteData` 의 설명과 VEIL의 말을 고친다. 막에서 처음 만나는 어두운 방이면 `guaranteed_in_stages` 를 적는다. 지도의 방 그림은 저절로 어두워지지만, VEIL이 그을 윤곽은 `scripts/ui/MapRooms.gd` 의 그 방 함수에 `_edge` 로 적어 주어야 나온다.
+7. `RouteData` 의 설명과 VEIL의 말을 고친다. 막에서 처음 만나는 어두운 방이면 `guaranteed_in_stages` 를 적는다.
 8. `python tools/qa.py --only load,lint,inv,rule` 과 시험판의 `check`, `odds`, `odds --room alley` 를 돌려 다른 방이 그대로인지 본다.
 
 ## 옛 배수로 첫째 칸

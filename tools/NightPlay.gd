@@ -352,7 +352,6 @@ func _flow(room: String) -> void:
 		print("[NIGHT] %d FAIL" % _bad)
 		get_tree().quit()
 		return
-	await _wait_for(func() -> bool: return get_tree().current_scene.get("arrival") == null, 900)      # 막이 바뀐 첫 지도에서는 시설의 단면이 먼저 나온다(ZoneArrival)
 	await _frames(80)                            # 지도가 뜨고 1초는 고르지 못한다
 	((get_tree().current_scene.get("buttons") as Array)[at] as Control).grab_focus()
 	await _frames(45)

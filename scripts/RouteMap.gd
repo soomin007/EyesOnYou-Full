@@ -5,7 +5,9 @@ extends Control
 #   그 아래       고른 방을 두고 VEIL 이 하는 말 한마디. 정체 모를 목소리가 권하는 방이면 그 말이 뒤따른다
 #   그림 위에     몇 번째 스테이지인지와 지금 체력. 회복이 얼마나 급한지 그림을 보면서 알 수 있다
 #   바탕          고른 방의 그림을 아주 어둡게 깔아, 고르는 대로 화면의 빛깔이 바뀐다
-# 막이 바뀐 첫 지도에서는 시설의 단면과 들어오는 열차를 잠깐 먼저 보여 준다(ZoneArrival). 화면 크기가 바뀌면 _layout 이 전부 다시 놓는다.
+# 화면 크기가 바뀌면 _layout 이 전부 다시 놓는다.
+# 막이 바뀔 때 시설의 단면을 따로 보여 주던 화면은 없앴다. 구운 그림들 사이에서 혼자 단순한 도형으로 그린 그림이었고,
+# 바로 앞의 브리핑이 새 막의 그림을 이미 보여 준다(2026-12-29).
 
 var pool: Array = []
 var recommended_id: String = ""
@@ -55,7 +57,6 @@ var talk: Control = null             # VEIL 과 정체 모를 목소리의 말
 var hearts: HeartRow = null          # 다음 방에 들어설 때의 하트
 var count: Label = null              # 몇 번째 스테이지인가
 var go: Button = null                # 손가락으로 할 때만 있는, 켜진 방으로 들어가는 단추
-var arrival: ZoneArrival = null      # 막이 바뀔 때의 단면. 걷히면 비운다
 var _backs: Array[TextureRect] = []  # 바탕에 어둡게 깐 그림 둘. 번갈아 쓰며 겹쳐 바꾼다
 var _back_tw: Tween = null
 var _talk_at: Rect2 = Rect2()
@@ -104,20 +105,12 @@ func _ready() -> void:
 	_layout()
 	_settle = get_tree().create_timer(GameState.INPUT_LOCKOUT_DURATION)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
-	var line: String = _device_line()
-	if reveal or _by_train() or line != "":
-		page.visible = false
-		var art := RouteMapArt.new(_zone(), _exit_id(), _guest_id())
-		arrival = ZoneArrival.of(art, line, Vector2i(GameState.stages_through_act3(), GameState.displayed_total_stages()) if reveal else Vector2i.ZERO)
-		_light_rooms(art)
-		add_child(arrival)
-		arrival.over.connect(_open)
-	else:
-		_open()
+	_open()
+	if reveal:
+		_roll_count(GameState.stages_through_act3(), GameState.displayed_total_stages())
 
 # 고를 것을 띄운다. 뜨고 1초 동안은 앞 화면을 넘기던 손에 골라지지 않게 막는다.
 func _open() -> void:
-	arrival = null
 	page.visible = true
 	if buttons.size() > 0:
 		GameState.arm_focus_with_delay(self, buttons[0])
@@ -125,45 +118,7 @@ func _open() -> void:
 	UiKit.hold_clicks(self, GameState.INPUT_LOCKOUT_DURATION)
 	UiKit.enter(page, 0.06)
 
-# ── 막이 바뀔 때의 단면 ───────────────────────────────────
-
-# 지금 보여 줄 구역. 후보가 놓인 곳을 따르고, 두 구역이 섞이면(스토리 모드) 더 깊은 쪽을 보여 준다.
-func _zone() -> int:
-	var z: int = -1
-	for r in pool:
-		z = maxi(z, MapRooms.zone_of(str((r as Dictionary).get("id", ""))))
-	return z if z >= 0 else mini(3, GameState.act_for_stage(GameState.current_stage))
-
-func _guest_id() -> String:
-	var z: int = _zone()
-	for r in pool:
-		var id: String = str((r as Dictionary).get("id", ""))
-		if MapRooms.zone_of(id) != z:
-			return id
-	return ""
-
-func _exit_id() -> String:
-	for r in pool:
-		var id: String = str((r as Dictionary).get("id", ""))
-		if id.begins_with("route_escape"):
-			return id
-	return "route_escape_extract"
-
-# 열차를 타고 이 구역에 막 들어왔는가. 이 구역에서 지나온 방이 아직 없을 때이다.
-func _by_train() -> bool:
-	var z: int = _zone()
-	return RouteMapArt.came_by_train(z) and not GameState.route_history.is_empty() and MapRooms.zone_of(str(GameState.route_history.back())) < z
-
-func _light_rooms(art: RouteMapArt) -> void:
-	for id in GameState.route_history:
-		if MapRooms.zone_of(str(id)) == art.zone:
-			art.light(str(id), "past", 0.0)
-	if art.has_train():
-		art.light(RouteMapArt.ARRIVE[art.zone], "open", 0.0)
-	for r in pool:
-		art.light(str((r as Dictionary).get("id", "")), "open", 0.0)
-
-# 막 끝에서 장치를 맡기거나 끊은 바로 다음에만, 그것이 어디에 쓰이는지 적는다.
+# 막 끝에서 장치를 맡기거나 끊은 바로 다음에만, 그것이 어디에 쓰이는지 안내 위에 작게 적는다.
 func _device_line() -> String:
 	if GameState.held.is_empty() or not GameState.current_stage in ([2] if GameState.story_mode else [GameState.act_start_stage(1), GameState.act_start_stage(2)]):
 		return ""
@@ -190,8 +145,6 @@ func _layout() -> void:
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.visible = shown
 	add_child(page)
-	if arrival != null and is_instance_valid(arrival):
-		move_child(page, arrival.get_index())
 	talk = null
 	var tight: bool = _tight()
 	var hand: bool = OrientationGuard.is_touch_device()
@@ -205,8 +158,13 @@ func _layout() -> void:
 	# 위에서부터 단계와 체력, 그림, 말, 안내. 남는 높이는 그림이 갖고, 그래도 남으면 위아래로 똑같이 비운다.
 	var bar: float = 28.0 if not tight else 22.0
 	var foot: float = maxf(44.0, UiKit.touch()) if hand else 22.0
+	var aside: Label = null
+	if _device_line() != "":
+		aside = UiKit.label(UiKit.fold(_device_line(), UiKit.NOTE, size.x - pad * 2.0), UiKit.NOTE, UiKit.SOFT)
+		aside.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var below: float = aside.get_combined_minimum_size().y + 10.0 if aside != null else 0.0
 	var gaps: Array = [12.0, 22.0, 18.0] if not tight else [6.0, 10.0, 8.0]
-	var rest: float = bar + float(gaps[0]) + cap + float(gaps[1]) + says + float(gaps[2]) + foot
+	var rest: float = bar + float(gaps[0]) + cap + float(gaps[1]) + says + float(gaps[2]) + below + foot
 	var margin: float = 34.0 if not tight else 10.0
 	var pic: float = clampf(size.y - rest - margin * 2.0, MIN_PIC, w * 0.80)
 	var y: float = roundf((size.y - rest - pic) * 0.5)
@@ -218,6 +176,11 @@ func _layout() -> void:
 	y += pic + cap + float(gaps[1])
 	_talk_at = Rect2(pad, y, size.x - pad * 2.0, says)
 	y += says + float(gaps[2])
+	if aside != null:
+		aside.position = Vector2(pad, y)
+		aside.size.x = size.x - pad * 2.0
+		page.add_child(aside)
+		y += below
 	_build_foot(Rect2(pad, y, size.x - pad * 2.0, foot), hand)
 	_refresh(0.0)
 	if had_focus:
@@ -225,7 +188,7 @@ func _layout() -> void:
 
 # 그림들의 위쪽. 왼쪽 끝에 몇 번째 스테이지인지, 오른쪽 끝에 다음 방에 들어설 때의 하트를 둔다.
 func _build_status(at: Rect2, tight: bool) -> void:
-	count = UiKit.label("STAGE %d / %d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY)
+	count = UiKit.label(_stage_of(GameState.displayed_total_stages()), UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY)
 	count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	count.position = at.position
 	count.size.y = at.size.y
@@ -238,6 +201,16 @@ func _build_status(at: Rect2, tight: bool) -> void:
 	hearts.scale = Vector2.ONE * minf(0.84 if not tight else 0.64, (at.size.x * 0.6) / hearts.size.x)
 	hearts.position = Vector2(at.end.x - hearts.size.x * hearts.scale.x, at.position.y + (at.size.y - hearts.size.y * hearts.scale.y) * 0.5)
 	page.add_child(hearts)
+
+func _stage_of(total: int) -> String:
+	return "STAGE %d / %d" % [GameState.current_stage + 1, total]
+
+# 막 4에 처음 들어서면 숨어 있던 스테이지가 드러난다. 그림 위에 적힌 숫자가 그 자리에서 늘어난다.
+func _roll_count(from: int, to: int) -> void:
+	count.text = _stage_of(from)
+	var tw: Tween = create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_method(func(v: float) -> void: count.text = _stage_of(roundi(v)), float(from), float(to), 1.2)
 
 # 다음 방에 들어설 때의 하트. 차례대로 지금 칸, 최대 칸, 라이벌이 잠근 칸이다.
 # 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸을 멀쩡한 하트로 둔다. 잠그는 장면은 방에 들어간 뒤에 나온다(StageRivalMarks).
@@ -448,7 +421,7 @@ func _wash(id: String, dur: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	# 일시정지 중엔 SPACE 소비 안 함, 일시정지 메뉴 버튼의 ui_accept(SPACE)를 막지 않게.
-	if pause_overlay != null or arrival != null:
+	if pause_overlay != null:
 		return
 	# 폰에는 갖다 대 보는 일이 없어서 누르는 순간 들어가 버리면 다른 길의 설명을 읽을 수 없다. 처음 누르면 설명만 띄우고,
 	# 설명이 떠 있는 길을 다시 누르거나 판의 단추를 누르면 들어간다. 이 함수보다 먼저 설명이 바뀌기도 하므로 프레임으로 견준다.
@@ -467,7 +440,7 @@ func _input(event: InputEvent) -> void:
 			_point_at_hint()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if pause_overlay != null or arrival != null:
+	if pause_overlay != null:
 		return  # 일시정지 중엔 카드 확정 입력 무시(점프/스킵으로 뒤에서 결정되는 사고 방지). 닫는 키는 PausePage 가 받는다.
 	# 뒤로(ESC, 패드 B)는 메인 메뉴로 돌아간다. 진행은 방과 방 사이에서 저장되어 있어 잃는 것이 없고, 메뉴에서 이어하기를 누르면 다시 이 화면이다.
 	# 전에는 멈춤 메뉴가 떠서, 이어하기를 잘못 누른 사람이 뒤로를 눌러도 메뉴로 가지 못했다(2026-12-28 사용자 지적).

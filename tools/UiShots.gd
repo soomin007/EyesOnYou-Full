@@ -13,7 +13,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
 	"title", "title_menu", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_language",
-	"routemap_first", "routemap", "routemap_s2", "routemap_arrive", "routemap_arrive_cut", "routemap_arrive3", "routemap_arrive3_cut", "routemap_arrive4", "routemap_act2", "routemap_outage", "routemap_act3", "routemap_lab", "routemap_act4",
+	"routemap_first", "routemap", "routemap_s2", "routemap_held", "routemap_act2", "routemap_outage", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
@@ -460,10 +460,8 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 	_fresh(stage_idx)
 	GameState.story_mode = id.begins_with("routemap_story")
 	GameState.player_level = 3
-	if id.ends_with("_cut"):
-		GameState.hold(["gun", "train"], 2)
-	elif id == "routemap_arrive3":
-		GameState.hold(GameState.DEVICES, 1)
+	if stage_idx == GameState.act_start_stage(1):      # 막 1의 끝에서 장치를 맡긴 다음이다
+		GameState.hold(["gun", "train"], 1)
 	GameState.map_extension_seen = id != "routemap_act4"      # 숨은 단계가 드러나는 연출은 막4 첫 지도에서만 찍는다
 	GameState.route_history = WALK.slice(0, stage_idx) if id != "routemap_story_end" else ["route_back_alley", "route_subway", "route_testing_grounds", "route_lab"]
 	GameState.current_route_id = str(GameState.route_history.back()) if stage_idx > 0 else ""
@@ -492,9 +490,6 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 	seed(pick)
 	var n := _scene("res://scenes/route_map.tscn")
 	await _frames(90 if id != "routemap_act4" else 170)      # 숨은 단계가 다 드러날 때까지 기다린다
-	if n.get("arrival") != null and not id.begins_with("routemap_arrive") and id != "routemap_act4":
-		(n.get("arrival") as ZoneArrival).call("_leave")      # 막이 바뀔 때의 단면을 걷고 고르는 화면을 찍는다
-		await _frames(50)
 	if want != "":
 		for i in (n.get("pool") as Array).size():
 			if str(((n.get("pool") as Array)[i] as Dictionary).get("id", "")) == want:
@@ -964,12 +959,8 @@ func _job(id: String) -> void:
 			await _route_map(id, 1, "")
 		"routemap_s2":
 			await _route_map(id, 2, "")
-		"routemap_arrive", "routemap_arrive_cut":      # 지하철역에서 열차를 타고 온 첫 지도. 열차를 맡긴 판과 끊은 판
+		"routemap_held":                       # 장치를 맡긴 바로 다음의 지도. 그것이 엔딩과 이어진다고 적는다
 			await _route_map(id, 3, "")
-		"routemap_arrive3", "routemap_arrive3_cut":      # 지하 승강장에서 열차를 타고 온 막 3의 첫 지도
-			await _route_map(id, 6, "")
-		"routemap_arrive4":      # 저장고를 지나온 열차가 갱도의 끝에 선 막 4의 첫 지도
-			await _route_map(id, 9, "")
 		"routemap_act2":                       # 체력이 깎인 채로 회복이 있는 길을 보는 자리
 			await _route_map(id, 4, "route_testing_grounds")
 		"routemap_outage":

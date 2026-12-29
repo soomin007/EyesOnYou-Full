@@ -56,7 +56,6 @@ func _ui() -> void:
 	var jobs: Array = [["title", func() -> Control: return TitleArt.new()]]
 	for k in 5:
 		jobs.append(["act%d" % (k + 1), func() -> Control: return ActScene.new(k, true)])
-		jobs.append(["routemap%d" % (k + 1), func() -> Control: return RouteMapArt.new(k, "")])
 	for id in ["extract_hi", "extract_lo", "destroy_hi", "destroy_lo", "conceal_hi", "conceal_lo", "leave_hi", "leave_lo", "truth"]:
 		jobs.append(["ending_" + str(id), func() -> Control: return EndingArt.new(str(id))])
 	for id in ["extract", "destroy", "conceal", "leave"]:

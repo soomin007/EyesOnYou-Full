@@ -648,7 +648,7 @@ msgid "다시 시도"
 msgstr "リトライ"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:157 RouteMap.gd:300
+#: Death.gd:157 RouteMap.gd:273
 msgid "메인 메뉴"
 msgstr "タイトル"
 
@@ -2311,42 +2311,42 @@ msgid "지하 승강장"
 msgstr "地下​ホーム"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:19
+#: RouteMap.gd:21
 msgid "이쪽이 조용합니다. 방금 확인했습니다."
 msgstr "こちらは​静かです。​たった​今確認しました。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:20
+#: RouteMap.gd:22
 msgid "이 길은 비워 뒀습니다. 믿으셔도 됩니다."
 msgstr "この​道は​空けておきました。​信じて​構いません。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:21
+#: RouteMap.gd:23
 msgid "여기가 빠릅니다. 경비는 다른 데로 보냈습니다."
 msgstr "こちらが​早いです。​警備は​別の​場所へ​送りました。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:50
+#: RouteMap.gd:52
 msgid "이번에는 거짓말이 아닙니다."
 msgstr "今回は​嘘ではありません。"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:170
+#: RouteMap.gd:125
 msgid "VEIL에게 맡긴 장치와 끊은 장치 중 어느 쪽이 많은지에 따라 엔딩이 달라집니다"
 msgstr "VEILに​任せた​装置と​切った​装置のどちらが​多いかで、​結末が​変わります"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:294
+#: RouteMap.gd:267
 msgid "이 길로 가기"
 msgstr "この​ルートで​進む"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:393
+#: RouteMap.gd:366
 msgid "←/→ : 이동   ENTER : 선택   ESC : 메인 메뉴"
 msgstr "←/→ : 選​択   ENTER : 決​定   ESC : タ​イ​ト​ル​へ​戻る"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:394
+#: RouteMap.gd:367
 msgid "D-Pad/스틱 : 이동   A : 선택   B : 메인 메뉴"
 msgstr "D-Pad/​ス​ティッ​ク : 選​択   A : 決​定   B : タ​イ​ト​ル​へ​戻る"
 
