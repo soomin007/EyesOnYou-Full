@@ -9,9 +9,12 @@ extends Area2D
 # 뒤로 걷기만 해도 맞지 않았다(2026-12-23). 330은 걸어서는 못 벗어나고 점프나 대시로는 피하는 속도다.
 # 그때는 260px 안에서 쐈고 지금은 순찰병이 240~460px 에서 쏘므로 보고 뛸 시간은 그때보다 길다.
 const BASE_SPEED: float = 330.0
-# 막마다 빨라진다(2026-12-29 사용자 "적의 공격은 지금처럼 엄청 느리고"). 겨누는 0.7초는 줄이지 않는다.
-# 언제 뛰어야 하는지는 겨누는 동작이 알려 주고, 총알이 빨라지면 보고 나서 움직일 틈만 짧아진다. 스토리 모드는 BASE_SPEED 그대로다.
-const BY_ACT: Array[float] = [380.0, 440.0, 500.0, 560.0, 620.0]
+# 빠르기는 쏜 사람을 따르고 막이 바뀌어도 그대로다(2026-12-29 사용자 "똑같이 생겼는데 총알 속도까지 달라진다면 불합리하다").
+# 그날 낮에는 막마다 빨라지게 했다가(380~620) 저녁에 걷어 냈다. 뒤로 갈수록 어려워지는 것은 조준병이 늘어나는 것(StageWaves.ACE_SHARE)이 맡는다.
+const PLAIN_SPEED: float = 420.0     # 정찰병
+const ACE_SPEED: float = 620.0       # 조준병. 탄이 길고 분홍빛이 돌아서 날아오는 것만 보고도 가를 수 있다
+const ACE_SHOT: Color = Color(1.0, 0.20, 0.60)
+const ACE_FORM: Vector2 = Vector2(1.6, 0.9)      # 조준병의 탄 그림을 늘리는 배율
 const REACH: float = 480.0                             # 요원의 탄(495)과 맞먹는 사거리
 const BASE_LIFETIME: float = REACH / BASE_SPEED
 
@@ -21,6 +24,7 @@ var lifetime: float = BASE_LIFETIME
 var from: String = "정찰병"       # 누가 쏘았는가. 쓰러진 화면에 적힌다(Player.take_hit)
 var by_enemy: bool = true        # 포탑의 탄이면 false. 박자가 정해져 있어 대시로 흘려보내도 회복 조각을 주지 않는다
 var muzzle_flash: bool = true    # 쏘는 쪽의 몸 그림이 제 총구에 불꽃을 그리면 false (정찰병)
+var ace: bool = false            # 조준병의 탄
 var swift: bool = false          # 어두운 방의 총알. 빨라서 지나온 길을 훑어 맞힌다(Bullet.sweep)
 const TAIL: float = 36.0         # 꼬리 길이(px). 셰이더(K_EBOLT)의 숫자와 같다
 var _flown: float = 0.0          # 날아온 거리. 꼬리는 이만큼까지만 자라서 쏜 적의 몸을 뚫고 나오지 않는다
@@ -30,9 +34,12 @@ var muzzle: Callable = Callable()    # 보이는 총구의 자리를 묻는 곳(
 var _lead: float = 0.0           # 태어난 자리에서 보이는 총구까지. 가는 쪽으로 잰다
 var _lift: Vector2 = Vector2.ZERO    # 보이는 총구가 판정의 선에서 벗어난 만큼
 
-# 지금 막에서 사람이 쏘는 총알의 속도
-static func pace() -> float:
-	return BASE_SPEED if GameState.story_mode else BY_ACT[clampi(GameState.act_for_stage(GameState.current_stage), 0, BY_ACT.size() - 1)]
+# 경비가 쏘는 총알의 빠르기
+static func pace(aimer: bool) -> float:
+	return BASE_SPEED if GameState.story_mode else (ACE_SPEED if aimer else PLAIN_SPEED)
+
+func _tail() -> float:
+	return TAIL * (ACE_FORM.x if ace else 1.0)
 
 func _ready() -> void:
 	add_to_group("enemy_bullet")   # BotDriver 회피 감지용(사람의 "날아오는 탄 보고 피하기" 근사)
@@ -63,9 +70,8 @@ func _draw() -> void:
 	var past: float = _flown - _lead
 	if past < 0.0 or muzzle.is_valid():      # 보이는 총구를 아직 묻지 않은 첫 프레임. 그리면 쏘는 쪽의 몸 한가운데에 붉은 점이 한 번 박힌다
 		return
-	if _lift != Vector2.ZERO:
-		draw_set_transform(Fx.merge(_lift, past / MERGE).rotated(-rotation))
-	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), Fx.ENEMY_SHOT, minf(1.0, (past + 4.0) / TAIL))
+	draw_set_transform(Fx.merge(_lift, past / MERGE).rotated(-rotation), 0.0, ACE_FORM if ace else Vector2.ONE)
+	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), ACE_SHOT if ace else Fx.ENEMY_SHOT, minf(1.0, (past + 4.0) / _tail()))
 
 func _show_muzzle() -> void:
 	if is_inside_tree() and velocity != Vector2.ZERO:
@@ -84,7 +90,7 @@ func _process(delta: float) -> void:
 			return
 	else:
 		position += velocity * delta
-	if _flown < TAIL + _lead + MERGE:
+	if _flown < _tail() + _lead + MERGE:
 		_flown += velocity.length() * delta
 		queue_redraw()
 	lifetime -= delta

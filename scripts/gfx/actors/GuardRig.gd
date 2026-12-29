@@ -16,6 +16,8 @@ const EYE := Color(1.0, 0.36, 0.30)
 const LAMP := Vector2(-3.1, -5.3)             # 구운 투구의 옆 등 자리
 
 const TIP := Vector2(14.5, -1.9)              # 총에서 총구의 자리
+const ACE_TIP := Vector2(22.4, -1.9)          # 조준병의 긴 총
+const SCOPE := Vector2(6.8, -5.0)             # 조준병의 투구에서 조준경 유리의 자리
 
 const ROAM: int = 0
 const FIRE: int = 1
@@ -127,18 +129,39 @@ func _init() -> void:
 
 # 떼로 몰려오는 경비(Enemy.swarm)는 어깨 보호대와 무전기를 벗은 가벼운 차림이다. 한 발이면 쓰러진다는 것이 생김새로 보인다.
 var light: bool = false
+# 조준병(Enemy.ace). 정찰병과 같은 뼈대에 잿빛 장갑, 한쪽 눈 조준경, 솟은 어깨 날, 긴 총을 입힌다.
+var ace: bool = false:
+	set(on):
+		ace = on
+		red = Color(0.45, 0.43, 0.57) if on else RED
+		deep = Color(0.31, 0.29, 0.41) if on else RED_DEEP
+		cloth = Color(0.27, 0.26, 0.32) if on else CLOTH
+		bone = Color(0.70, 0.67, 0.80) if on else BONE
+		eye_col = Color(0.76, 0.42, 1.0) if on else EYE
+		if on:
+			gun_ends[2] = Vector2(ACE_TIP.x, -1.2)
+			gun_ends[3] = Vector2(ACE_TIP.x, -2.6)
+var red: Color = RED
+var deep: Color = RED_DEEP
+var cloth: Color = CLOTH
+var bone: Color = BONE
+var eye_col: Color = EYE
 
 func mount(parent: Node2D, key: String) -> ActorRig:
 	light = parent.get("swarm") == true
+	ace = parent.get("ace") == true
 	return super(parent, key)
 
 func _mesh_id(key: String) -> String:
-	return super(key + "-" if light else key)
+	return super(key + ("-" if light else ("+" if ace else "")))
+
+func _end() -> Vector2:
+	return ACE_TIP if ace else TIP
 
 func _paint(p: ActorPainter) -> void:
 	_paint_arm(p, false, 0.74)
-	paint_leg(p, false, 0.74, CLOTH, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), RED_DEEP)
-	paint_leg(p, true, 1.0, CLOTH, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), BONE)
+	paint_leg(p, false, 0.74, cloth, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), deep)
+	paint_leg(p, true, 1.0, cloth, BLACK, Vector4(3.9, 2.8, 2.7, 2.0), bone)
 	_paint_torso(p)
 	_paint_head(p)
 	_paint_gun(p)
@@ -147,7 +170,7 @@ func _paint(p: ActorPainter) -> void:
 # ── 3D 로 구운 몸 (assets/baked/actors/guard_*.webp) ──────
 
 func _sheet() -> String:
-	return "guard"
+	return "ace" if ace else "guard"
 
 func _paint_baked(p: BakedPainter) -> void:
 	p.bone = SHADE
@@ -173,7 +196,10 @@ func _paint_baked(p: BakedPainter) -> void:
 		p.part("pauldron", UARM_F, -1, 0.0, 8.4, 0.0, true)
 	# 눈에서 번지는 빛과 투구 옆 등(돌진 예고, 빛 채널 1)
 	p.bone = HEAD
-	p.glow(Vector2(4.6, -5.1), 7.0, 5.0, Color(EYE.r, EYE.g * 0.8, EYE.b * 0.7, 0.50), 2.2)
+	if ace:
+		p.glow(SCOPE, 7.5, 6.0, Color(eye_col, 0.62), 2.2)
+	else:
+		p.glow(Vector2(4.6, -5.1), 7.0, 5.0, Color(eye_col.r, eye_col.g * 0.8, eye_col.b * 0.7, 0.50), 2.2)
 	p.chan = 1
 	p.lamp(LAMP, 1.35, Color(1.0, 0.30, 0.22), 8.0, 0.9)
 	p.chan = 0
@@ -183,18 +209,18 @@ func _dress_baked() -> void:
 		Vector4(UARM_F, -1.5, 7.2, 3.6), Vector4(FARM_F, 0.0, 7.4, 2.3), Vector4(100 + GUN, -7.0, 11.0, 1.6), Vector4(HEAD, -8.0, -2.0, 4.8),
 		Vector4(THIGH_F, 0.5, 11.0, 3.4), Vector4(SHIN_F, 0.0, 10.4, 2.6), Vector4(CHEST, -14.0, -3.0, 5.2), Vector4(0, 0, 0, 0)]))
 	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(7.0, 7.0, 5.4, 1.8), Vector4(3.4, 3.5, 0.0, 0.0)]))
-	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, 5.6, -5.1, 4.5), Vector4.ZERO]))
-	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(1.50, 0.34, 0.22, 9.0), Vector4.ZERO]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, SCOPE.x, SCOPE.y, 5.0) if ace else Vector4(HEAD, 5.6, -5.1, 4.5), Vector4.ZERO]))
+	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(0.95, 0.42, 1.50, 9.0) if ace else Vector4(1.50, 0.34, 0.22, 9.0), Vector4.ZERO]))
 
 func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
-	paint_arm(p, front, tone, CLOTH, BLACK, Vector4(2.6, 2.2, 2.3, 1.9))
+	paint_arm(p, front, tone, cloth, BLACK, Vector4(2.6, 2.2, 2.3, 1.9))
 	# 들이받는 어깨판. 두 장을 겹쳤고, 노란 계급 표시를 세로로 두 줄 붙였다.
 	p.tone = tone
 	p.bone = UARM_F if front else UARM_B
 	p.plate(1.2, Vector2(0.0, -0.10))
 	p.sep = 0.5 if front else 0.0
-	p.shape(p.rounded([Vector2(-3.9, 1.0), Vector2(4.1, 0.6), Vector2(3.3, 5.2), Vector2(-3.1, 5.4)], 1.0), BONE)
-	p.shape(p.smooth([Vector2(-4.4, 1.6), Vector2(-4.4, -2.2), Vector2(-1.4, -4.4), Vector2(2.8, -3.8), Vector2(4.8, -0.4), Vector2(4.2, 2.6), Vector2(0.0, 3.0)], 4), RED)
+	p.shape(p.rounded([Vector2(-3.9, 1.0), Vector2(4.1, 0.6), Vector2(3.3, 5.2), Vector2(-3.1, 5.4)], 1.0), bone)
+	p.shape(p.smooth([Vector2(-4.4, 1.6), Vector2(-4.4, -2.2), Vector2(-1.4, -4.4), Vector2(2.8, -3.8), Vector2(4.8, -0.4), Vector2(4.2, 2.6), Vector2(0.0, 3.0)], 4), red)
 	p.sep = 0.0
 	p.outline = false
 	p.lit(0.55)
@@ -207,7 +233,7 @@ func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
 func _paint_torso(p: ActorPainter) -> void:
 	p.bone = HIP
 	p.cloth(2.2)
-	p.shape(p.smooth([Vector2(-5.4, -3.6), Vector2(5.0, -3.6), Vector2(5.6, 0.4), Vector2(1.6, 3.0), Vector2(-2.8, 3.0), Vector2(-5.8, 0.6)], 4), CLOTH)
+	p.shape(p.smooth([Vector2(-5.4, -3.6), Vector2(5.0, -3.6), Vector2(5.6, 0.4), Vector2(1.6, 3.0), Vector2(-2.8, 3.0), Vector2(-5.8, 0.6)], 4), cloth)
 	# 등에 멘 무전기
 	p.bone = PACK
 	p.plate(0.8)
@@ -217,17 +243,17 @@ func _paint_torso(p: ActorPainter) -> void:
 	p.sep = 0.4
 	p.cloth(3.0)
 	p.shape(p.smooth([Vector2(-2.8, -17.0), Vector2(-7.0, -14.8), Vector2(-7.4, -9.0), Vector2(-5.6, -3.6), Vector2(-5.6, -1.0),
-			Vector2(5.2, -1.0), Vector2(5.2, -4.0), Vector2(7.6, -8.4), Vector2(7.4, -13.4), Vector2(3.6, -17.0)], 4), RED_DEEP)
+			Vector2(5.2, -1.0), Vector2(5.2, -4.0), Vector2(7.6, -8.4), Vector2(7.4, -13.4), Vector2(3.6, -17.0)], 4), deep)
 	p.sep = 0.0
 	# 가슴판
 	p.bone = BREAST
 	p.plate(1.4, Vector2(0.05, -0.10))
-	p.shape(p.rounded([Vector2(-1.8, -15.4), Vector2(5.0, -15.2), Vector2(8.2, -11.6), Vector2(7.4, -6.4), Vector2(0.4, -5.8), Vector2(-2.8, -9.4)], 1.4), RED)
+	p.shape(p.rounded([Vector2(-1.8, -15.4), Vector2(5.0, -15.2), Vector2(8.2, -11.6), Vector2(7.4, -6.4), Vector2(0.4, -5.8), Vector2(-2.8, -9.4)], 1.4), red)
 	p.outline = false
 	# 가슴판 가운데 이음매와 앞섶 주머니
-	p.stroke([Vector2(2.6, -15.0), Vector2(3.4, -10.6), Vector2(2.8, -6.2)], 0.6, RED_DEEP.darkened(0.25))
+	p.stroke([Vector2(2.6, -15.0), Vector2(3.4, -10.6), Vector2(2.8, -6.2)], 0.6, deep.darkened(0.25))
 	p.plate(0.5, Vector2(0.0, -0.2))
-	p.shape(p.rounded([Vector2(3.9, -10.6), Vector2(7.2, -10.4), Vector2(6.8, -7.4), Vector2(3.6, -7.2)], 0.5), RED_DEEP)
+	p.shape(p.rounded([Vector2(3.9, -10.6), Vector2(7.2, -10.4), Vector2(6.8, -7.4), Vector2(3.6, -7.2)], 0.5), deep)
 	# 띠와 탄주머니
 	p.bone = CHEST
 	p.plate(0.6)
@@ -250,17 +276,22 @@ func _paint_head(p: ActorPainter) -> void:
 	p.puff = 0.95
 	p.dome = 0.62
 	p.shape(p.rounded([Vector2(-4.9, -1.6), Vector2(-5.6, -6.4), Vector2(-3.8, -10.4), Vector2(1.4, -11.2), Vector2(4.9, -9.6), Vector2(7.0, -6.6), Vector2(1.0, -6.2),
-			Vector2(-0.4, -2.0)], 1.6, 4), RED)
+			Vector2(-0.4, -2.0)], 1.6, 4), red)
 	p.sep = 0.3
 	p.outline = false
 	# 투구 앞에서 뒤로 넘어가는 밝은 띠
 	p.plate(0.6, Vector2(0.0, -0.3))
-	p.shape(p.smooth([Vector2(4.6, -9.9), Vector2(1.4, -11.5), Vector2(-2.6, -10.9), Vector2(-5.0, -8.4), Vector2(-3.8, -8.0), Vector2(-1.8, -9.6), Vector2(1.4, -10.0), Vector2(4.0, -8.9)], 3), BONE.darkened(0.14))
+	p.shape(p.smooth([Vector2(4.6, -9.9), Vector2(1.4, -11.5), Vector2(-2.6, -10.9), Vector2(-5.0, -8.4), Vector2(-3.8, -8.0), Vector2(-1.8, -9.6), Vector2(1.4, -10.0), Vector2(4.0, -8.9)], 3), bone.darkened(0.14))
 	p.sep = 0.0
 	# 눈. 챙 아래 붉은 한 줄.
 	p.lit()
-	p.shape(p.rounded([Vector2(1.4, -6.0), Vector2(6.0, -6.1), Vector2(5.8, -4.0), Vector2(1.7, -4.2)], 0.5), EYE)
-	p.glow(Vector2(4.6, -5.0), 6.4, 4.6, Color(EYE.r, EYE.g, EYE.b, 0.55), 2.0)
+	p.shape(p.rounded([Vector2(1.4, -6.0), Vector2(6.0, -6.1), Vector2(5.8, -4.0), Vector2(1.7, -4.2)], 0.5), eye_col)
+	p.glow(Vector2(4.6, -5.0), 6.4, 4.6, Color(eye_col.r, eye_col.g, eye_col.b, 0.55), 2.0)
+	if ace:
+		p.plate(0.8)
+		p.shape(p.box(3.6, -6.9, SCOPE.x, -3.1, 0.7), STEEL.darkened(0.4))
+		p.lit()
+		p.disc(SCOPE, 0.9, 1.8, eye_col)
 	# 투구 옆 등. 돌진 예고 때 켜진다.
 	p.plate(0.5)
 	p.disc(Vector2(-2.3, -5.4), 1.7, 1.7, BLACK)
@@ -277,7 +308,9 @@ func _paint_gun(p: ActorPainter) -> void:
 	# 개머리판, 탄창, 몸체, 총열 덮개와 총열
 	p.shape(p.rounded([Vector2(-2.4, -2.9), Vector2(-8.5, -2.9), Vector2(-8.5, 1.4), Vector2(-7.4, 1.4), Vector2(-2.6, -0.5)], 0.5), STEEL.darkened(0.45))
 	p.shape(p.rounded([Vector2(2.6, -0.6), Vector2(5.0, -0.6), Vector2(5.6, 5.0), Vector2(3.4, 5.2)], 0.5), STEEL.darkened(0.45))
-	p.shape(p.box(12.0, -2.7, TIP.x, -1.1, 0.3), STEEL.darkened(0.45))
+	p.shape(p.box(12.0, -2.7, _end().x, -1.1, 0.3), STEEL.darkened(0.45))
+	if ace:
+		p.shape(p.box(-1.8, -7.0, 6.4, -4.6, 0.6), STEEL.darkened(0.5))
 	p.shape(p.rounded([Vector2(-3.0, -3.4), Vector2(7.0, -3.4), Vector2(7.2, -0.5), Vector2(-1.4, -0.1), Vector2(-3.0, -0.5)], 0.6), STEEL.darkened(0.18))
 	p.shape(p.box(6.7, -3.0, 10.8, -0.5, 0.4), STEEL.darkened(0.40))
 	p.shape(p.box(10.5, -2.9, 13.3, -0.9, 0.3), STEEL.darkened(0.26))
@@ -407,8 +440,8 @@ func _pose(dt: float) -> void:
 	# 돌진 예고 등. 예고가 시작되면 바로 켜지고 초당 세 번보다 느리게 깜빡인다.
 	_tell_t = _tell_t + dt if state == TELL else 0.0
 	glow.x = maxf(_rush, _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))
-	show_flash(TIP, _kick, Fx.ENEMY_FLASH, 20.0)
+	show_flash(_end(), _kick, Fx.ENEMY_FLASH, 20.0)
 
 # 지금 그려진 총구의 자리(월드). 탄의 그림이 여기서 시작한다.
 func muzzle_at() -> Vector2:
-	return to_global(_on_body(tip(GUN, TIP)))
+	return to_global(_on_body(tip(GUN, _end())))

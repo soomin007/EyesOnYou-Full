@@ -286,7 +286,7 @@ func _aim_time() -> float:
 
 func _interval() -> float:
 	var interval: float = ELITE_FIRE_INTERVAL if e.elite else FIRE_INTERVAL
-	var base: float = interval * e.pressure_interval_mul()
+	var base: float = interval
 	if _is_nest():
 		base *= NEST_INTERVAL_MUL
 	return base

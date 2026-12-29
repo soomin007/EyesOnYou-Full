@@ -416,11 +416,28 @@ const SHINY_CHANCE: float = 1.0 / 900.0
 # 엘리트(라이벌의 군대, elite_enemies_plan.md §4) · 막4부터 확률 승격. 라이벌이 시설 유닛을
 # 물들여 군대를 만드는 중이라는 서사 = 스테이지 램프. risk3은 소폭 가산(개체수 배율로 모수가 이미 큼).
 # 맵당 상한 = "전원 엘리트" 클러스터 차단 안전핀.
-const ELITE_CHANCES_BY_STAGE: Dictionary = {9: 0.05, 10: 0.12, 11: 0.18, 12: 0.30}
-const ELITE_RISK3_BONUS: float = 0.05
-const ELITE_CAP_ACT4: int = 2
-const ELITE_CAP_ACT5: int = 4
+const ELITE_CHANCES_BY_STAGE: Dictionary = {9: 0.10, 10: 0.16, 11: 0.22, 12: 0.32}      # 2026-12-29 막 4부터 쏘는 간격을 줄이던 숫자를 없앤 만큼 조금 올렸다
+const ELITE_RISK3_BONUS: float = 0.12
+const ELITE_CAP_ACT4: int = 3
+const ELITE_CAP_ACT5: int = 5
 var _elite_spawned: int = 0
+# 정찰병 자리에 서는 조준병(Enemy.ace)의 비율. 막 1에는 없고 뒤로 갈수록 는다. 어려움은 눈에 보이는 것, 곧 적의 수와 강한 적의 비율로만 올린다.
+# 같은 모습의 적이 막에 따라 다르게 쏘거나 단단해지거나 빨라지는 숫자는 두지 않는다(2026-12-29 사용자, docs/design/fun_pass.md).
+const ACE_SHARE: Array[float] = [0.0, 0.34, 0.5, 0.62, 0.72]
+const ACE_RISK3_BONUS: float = 0.15
+var _guards: int = 0
+
+# 이번 정찰병 자리에 조준병이 서는가. 차례는 방마다 정해져 있어서, 쓰러지고 다시 와도 같은 자리에 같은 적이 선다.
+func _ace_next() -> bool:
+	if GameState.story_mode or host.get_tree().get_first_node_in_group("boss_fight") != null:
+		return false        # 보스와 싸우는 방에서는 보스의 공격만 읽으면 되도록 앞으로만 쏘는 정찰병만 둔다
+	var share: float = ACE_SHARE[clampi(GameState.act_for_stage(GameState.current_stage), 0, ACE_SHARE.size() - 1)]
+	if GameState.playground_active:
+		share = 0.5         # 연습장에서는 둘을 나란히 볼 수 있다
+	elif share > 0.0 and GameState.is_high_risk():
+		share += ACE_RISK3_BONUS
+	_guards += 1
+	return fposmod(float(_guards) * share + float(absi(GameState.current_route_id.hash()) % 97) / 97.0, 1.0) < share
 
 func _elite_chance_here() -> float:
 	# MapData "elite_chance" 오버라이드(unfair 맵 0 잠금 / 세트피스 확정 배치) > 스테이지 램프.
@@ -520,6 +537,9 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 				_elite_spawned += 1
 	elite = elite and not host.night.plain()
 	e.set("elite", elite)
+	if kind == 0 and disguise_kind < 0 and not feign and not traits.has("swarm"):
+		var aimer: bool = _ace_next()      # 정예가 뽑히든 말든 차례는 센다. 그래야 다시 와도 같은 자리에 선다
+		e.set("ace", aimer or elite or host.night.plain())
 	host.add_child(e)
 	# 접지 그림자 · 재머(장치)는 제외, 나머지 전 유닛(공중 드론 포함 = 지면 투영이 높이감).
 	if kind != 5:

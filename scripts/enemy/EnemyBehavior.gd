@@ -22,7 +22,7 @@ extends RefCounted
 #  apply_gravity, has_ground_ahead, try_hunt_hop                걷고 떨어지고 턱을 넘는다
 #  on_screen                                                    화면에 보이는지 묻는다
 #  flip_visual, blink, untint, flash_visual, show_glitch, unmask_flash        몸 그림을 바꾼다
-#  pressure_interval_mul, reveal_disguise, die                  공격 간격 배수, 위장 벗기, 죽기
+#  reveal_disguise, die                                         위장 벗기, 죽기
 
 # 공격 차례의 종류(EnemyTurns.gd)
 enum Turn { NONE, AIM, RUSH }
@@ -43,8 +43,6 @@ var stride: float = 0.0             # 교전 중 마지막으로 내디딘 속�
 # ─── 종류별 기본값. 물려받은 파일이 _init 에서 채운다 ───
 var id: String = ""                 # 적의 이름(BestiaryData)과 지도의 그림을 찾는 이름
 var base_hp: int = 2
-var hp_bonus_act4: int = 0          # 막4와 막5의 일반 개체가 더 받는 체력(이유는 Enemy._start_hp 주석)
-var hp_bonus_act5: int = 0
 var elite_hp: int = 0               # 엘리트 체력. 0이면 일반 개체와 같다
 var flies: bool = false             # 늘 떠 있는 종류. 바닥에 붙이지 않고 표시를 몸 중심에 맞춘다
 var trim_half_w: float = 16.0       # 엘리트 테두리 치수. StageWaves._spawn_enemy 의 충돌 상자와 맞춘다

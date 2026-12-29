@@ -28,13 +28,13 @@ const FIRE_RANGE: float = 460.0       # 탄 사거리(480) 바로 안쪽
 const LEVEL_DY: float = 30.0          # 층이 이만큼 이내로 같을 때만 쏘고 들이받는다. 탄이 수평이라 이보다 어긋나면 어차피 맞지 않는다
 const BULLET_DAMAGE: int = 1
 
-# 다른 층의 요원에게 비스듬히 쏘기(2026-12-29 사용자 "수평으로만 날아오게 하는 게 맞을까"). 전에는 층이 다르면 쏘지 않아서, 발판 하나만 올라서면 안전했다.
-# 요원은 수평으로만 쏘므로 받아칠 수 없는 공격이다. 그래서 줄을 먼저 보이고, 쏘기 직전에는 줄을 멈춘다. 움직이고 있으면 맞지 않고 한자리에 서 있으면 맞는다.
-const SLANT_ACT: int = 1                         # 막 2부터. 막 1은 배우는 구간이다
-const SLANT: Vector2 = Vector2(0.26, 0.86)       # 쏠 수 있는 각(라디안). 이보다 누우면 잘못 쏜 수평탄처럼 보이고, 이보다 서면 팔이 꺾여 보인다
+# 조준병(Enemy.ace)의 겨눠 쏘기. 전에는 층이 다르면 아무도 쏘지 않아서 발판 하나만 올라서면 안전했다(2026-12-29 사용자 "수평으로만 날아오게 하는 게 맞을까").
+# 요원은 수평으로만 쏘므로 받아칠 수 없는 공격이다. 그래서 붉은 줄을 먼저 보이고, 쏘기 직전에는 줄을 멈춘다. 움직이고 있으면 맞지 않는다.
+# 처음에는 막 2부터 모든 정찰병이 이렇게 쐈는데, 같은 모습이 막에 따라 다르게 쏘면 억울하다는 지적을 받고 모습이 다른 적에게 옮겼다.
+const SLANT_MOST: float = 0.86                   # 위아래로 돌릴 수 있는 각(라디안). 이보다 서면 팔이 꺾여 보인다
 const SLANT_TIME: float = 0.95                   # 줄이 보이는 시간
 const SLANT_LOCK: float = 0.24                   # 쏘기 전 이만큼은 줄이 멈춰 있다
-const SLANT_REST: float = 1.9                    # 비스듬히 쏜 다음 다시 겨눌 때까지
+const SLANT_REST: float = 1.5                    # 겨눠 쏜 다음 다시 겨눌 때까지
 const SLANT_SHOTS: int = 2                       # 쏠 수 있는 자리면 이만큼 쏠 때까지 내려가지 않는다. 위의 경비를 먼저 잡으려면 뛰면서 쏴야 한다
 
 # 들이받기
@@ -51,7 +51,7 @@ const PART_TIME: float = 0.8          # 다른 적과 겹쳐 있으면 쏘기를
 const FEIGN_AMBUSH_RANGE: float = 170.0   # §4 시선 거짓 · 이 거리 안으로 접근하면 각성(홱 돌아 기습)
 const ESCORT_GAP: float = 80.0            # 리더 뒤 유지 거리
 
-# 총알 피하기(2026-12-27 사용자 "일반 모드에서는 애들을 좀 더 똑똑하게"). 멀리에서 쏜 총알만, 겨누거나 달려들지 않을 때만, 한 번 피하면 한동안 못 피한다.
+# 조준병의 총알 피하기(2026-12-27 사용자 "일반 모드에서는 애들을 좀 더 똑똑하게"). 멀리에서 쏜 총알만, 겨누거나 달려들지 않을 때만, 한 번 피하면 한동안 못 피한다.
 # 가까이 붙어서 쏘거나 겨누는 틈에 쏘면 늘 맞는다. 붙어서 잡아야 회복 조각이 나오는 규칙과 같은 쪽을 가리킨다.
 const HOP_FROM: float = 320.0             # 요원이 이보다 멀리 있어야 보고 피한다. 지키는 거리 셋 가운데 가장 가까운 자리에서는 못 피한다
 const HOP_SEE: Vector2 = Vector2(0.13, 0.24)      # 총알이 닿기까지 이만큼(초) 남았을 때 뛴다. 이보다 늦으면 몸이 다 뜨기 전에 맞는다
@@ -59,7 +59,6 @@ const HOP_UP: float = 440.0               # 솟는 속도. 발이 69px 까지 �
 const HOP_OVER: float = 36.0              # 발에서 이 높이까지의 총알을 넘을 수 있다. 서서 쏜 총알은 31px 이고, 뛰면서 쏜 총알은 그보다 높아서 못 피한다
 const HOP_REST: float = 3.2               # 다시 피하기까지. 그사이의 총알은 맞는다
 const ELITE_HOP_REST: float = 2.0
-const HOP_ACT: int = 1                    # 막 2부터 피한다. 막 1은 배우는 구간이다
 
 # 엘리트 수치(elite_enemies_plan.md §2) · 텔레그래프 "시간"은 어디에도 안 건드림(§0.2)
 const ELITE_SPEED: float = 85.0
@@ -225,7 +224,11 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 			_start_charge()
 			return
 		if fire_cd <= 0.0 and gap <= FIRE_RANGE and EnemyTurns.may_aim(e):
-			if not shared or held >= PART_TIME:
+			if e.ace and not NightRules.on:
+				if (not shared or held >= PART_TIME) and _leans(p):
+					_take_line()
+					return
+			elif not shared or held >= PART_TIME:
 				state = State.FIRING
 				fire_armed = true
 				EnemyTurns.aimed()
@@ -235,15 +238,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 				return
 			held += delta
 	elif not level and fire_cd <= 0.0 and _leans(p) and EnemyTurns.may_aim(e):
-		state = State.FIRING
-		fire_armed = true
-		aslant = true
-		EnemyTurns.aimed()
-		state_timer = SLANT_TIME
-		e.velocity.x = 0.0
-		line = SniperAimLine.new()
-		line.thin = 0.55
-		e.get_parent().add_child(line)
+		_take_line()
 		return
 	if e.escort_leader != null:
 		_walk_escort(p)
@@ -259,6 +254,18 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	elif not foot.seek(e.senses.player_floor, p, FIRE_RANGE if e.hunt else INF):
 		# 다른 층에 있다. 옮겨 갈 자리를 찾아 요원 쪽으로 다가가되 바로 밑이나 위에서는 멈춘다.
 		_fight_walk(e.dir if gap > EnemyFooting.LAND_GAP + 30.0 else 0, p)
+
+# 붉은 줄을 긋고 겨누기 시작한다(조준병).
+func _take_line() -> void:
+	state = State.FIRING
+	fire_armed = true
+	aslant = true
+	EnemyTurns.aimed()
+	state_timer = SLANT_TIME
+	e.velocity.x = 0.0
+	line = SniperAimLine.new()
+	line.thin = 0.55
+	e.get_parent().add_child(line)
 
 # 요원이 있는 층으로 계단을 걸어서 간다. 계단이 있는 방에서는 발판으로 뛰어오르지 않는다. 길이 없으면 요원을 보고 선다.
 func _take_stairs(p: Node2D) -> void:
@@ -288,7 +295,7 @@ func _keep_gap(p: Node2D, gap: float, want: float) -> void:
 
 func _start_charge() -> void:
 	state = State.TELEGRAPH
-	state_timer = _telegraph_time()
+	state_timer = TELEGRAPH_TIME
 	e.velocity.x = 0.0
 
 func _tick_firing(delta: float, p: Node2D) -> void:
@@ -299,7 +306,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 			_stand_down()   # 화면 밖으로 나간 채로는 쏘지 않는다
 			return
 		if aslant and state_timer > SLANT_LOCK and not _at_angle(p):
-			_stand_down()   # 가려졌거나 같은 층으로 왔다
+			_stand_down()   # 가려졌거나 총을 돌릴 수 없는 자리로 갔다
 			fire_cd = 0.4
 			return
 		if not aslant or state_timer > SLANT_LOCK:
@@ -332,7 +339,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 		gap_slot = (gap_slot + 1) % GAPS.size()
 	elif state_timer <= 0.0:
 		state = State.ROAMING
-		fire_cd = (NightRules.FIRE_GAP if NightRules.on else (SLANT_REST if aslant else FIRE_INTERVAL)) * e.pressure_interval_mul() - FIRE_FOLLOW
+		fire_cd = (NightRules.FIRE_GAP if NightRules.on else (SLANT_REST if aslant else FIRE_INTERVAL)) - FIRE_FOLLOW
 		_drop_line()
 
 func _tick_telegraph(delta: float) -> void:
@@ -399,7 +406,7 @@ func _spring_ambush(p: Node2D) -> void:
 	e.unmask_flash()
 	e.senses.rouse()
 	state = State.TELEGRAPH
-	state_timer = _telegraph_time() * 0.5   # 압축 텔레그래프(기습 · 일반 돌진보다 짧게)
+	state_timer = TELEGRAPH_TIME * 0.5   # 압축 텔레그래프(기습이라 일반 돌진보다 짧다)
 
 # ─── 걸음 ───
 
@@ -453,9 +460,9 @@ func _walk_escort(p: Node2D) -> void:
 	var ddx: float = behind_x - e.global_position.x
 	_fight_walk(0 if absf(ddx) <= 12.0 else (1 if ddx > 0.0 else -1), p)
 
-# 멀리에서 날아온 요원의 총알을 제자리에서 뛰어 피한다. 뛰었으면 true.
+# 멀리에서 날아온 요원의 총알을 제자리에서 뛰어 피한다(조준병). 뛰었으면 true.
 func _duck_shot(p: Node2D) -> bool:
-	if hop_cd > 0.0 or e.swarm or GameState.story_mode or NightRules.on or not e.senses.sees or GameState.act_for_stage(GameState.current_stage) < HOP_ACT:
+	if hop_cd > 0.0 or not e.ace or GameState.story_mode or NightRules.on or not e.senses.sees:
 		return false
 	if absf(p.global_position.x - e.global_position.x) < HOP_FROM:
 		return false
@@ -492,11 +499,6 @@ func _gaps() -> Array[float]:
 func _speed() -> float:
 	return ELITE_SPEED if e.elite else (float(e.get_meta("pace", NightRules.WALK)) if NightRules.on else SPEED)      # pace 는 탐조등을 따라오는 수색대의 걸음이다(NightRail)
 
-# Risk 3 루트에서는 적이 더 빨리 반응한다.
-# 수치는 보수적으로 잡았으니 플레이테스트 후 조정 필요 (상의 항목).
-func _telegraph_time() -> float:
-	return TELEGRAPH_TIME * (0.6 if GameState.is_high_risk() else 1.0)
-
 func _fire() -> void:
 	shots += 1
 	SfxPlayer.play_at("enemy_patrol_fire", e.global_position)
@@ -507,7 +509,9 @@ func _fire() -> void:
 	# Patrol은 sniper가 아니므로 정밀 조준 안 함. 그냥 자기 dir 방향으로 수평 발사.
 	# 플레이어가 위/아래에 있으면 점프/숙임으로 회피 가능 · 정찰병 정체성에 맞음.
 	var muzzle_y: float = -18.0
-	var pace: float = EnemyBullet.pace()
+	var pace: float = EnemyBullet.pace(e.ace)
+	b.ace = e.ace
+	b.from = e.title()
 	b.velocity = Vector2(float(e.dir), 0.0) * pace
 	b.lifetime = EnemyBullet.REACH / pace
 	b.global_position = e.global_position + Vector2(float(e.dir) * 8.0, muzzle_y)
@@ -523,18 +527,16 @@ func _fire() -> void:
 	b.muzzle = Callable(e.visual, "muzzle_at")
 	e.get_parent().add_child(b)
 
-# 다른 층의 요원을 겨눌 수 있는가. 보스와 싸우는 방에서는 보스의 공격만 읽으면 되도록 쏘지 않는다.
+# 조준병이 지금 요원을 겨눌 수 있는가
 func _leans(p: Node2D) -> bool:
-	return not NightRules.on and not GameState.story_mode and not e.harmless and e.senses.sees and e.on_screen() \
-		and GameState.act_for_stage(GameState.current_stage) >= SLANT_ACT \
-		and e.get_tree().get_first_node_in_group("boss_fight") == null and _at_angle(p)
+	return e.ace and not NightRules.on and not GameState.story_mode and not e.harmless and e.senses.sees and e.on_screen() and _at_angle(p)
 
 # 어깨에서 요원의 가슴까지 트여 있고 총을 돌릴 수 있는 각인가. 그러면 그 각을 적어 둔다.
 func _at_angle(p: Node2D) -> bool:
 	var from: Vector2 = e.global_position + NightRules.SHOULDER
 	var to: Vector2 = p.global_position + Vector2(0.0, EnemySenses.TARGET_CHEST_Y)
 	var a: float = atan2(to.y - from.y, absf(to.x - from.x))
-	if absf(a) < SLANT.x or absf(a) > SLANT.y or from.distance_to(to) > EnemyBullet.REACH - 30.0 or not e.is_clear(from, to):
+	if absf(a) > SLANT_MOST or from.distance_to(to) > EnemyBullet.REACH - 30.0 or not e.is_clear(from, to):
 		return false
 	slant = a
 	return true

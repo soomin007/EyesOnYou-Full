@@ -3,6 +3,7 @@ class_name RoomList
 # 구운 그림 파일: 이름 → [파일 크기, 내용에서 뽑은 값]. 내용이 바뀌면 주소도 바뀌어 브라우저가 예전 파일을 쓰지 않는다.
 # tools/bake/roomfile.py 가 적는다. 손으로 고치지 않는다.
 const FILES: Dictionary = {
+	"actors/ace": [247004, "ca9c43e8"],
 	"actors/agent": [440184, "cd010bba"],
 	"actors/agent_back": [164030, "65c281bf"],
 	"actors/bare": [67198, "b8b85855"],

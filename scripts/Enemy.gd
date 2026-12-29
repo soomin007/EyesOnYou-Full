@@ -28,6 +28,10 @@ enum EnemyType { PATROL, SNIPER, DRONE, BOMBER, SHIELD, JAMMER, CALLER, GRENADIE
 # 엘리트(라이벌의 군대, elite_enemies_plan.md) · StageWaves._spawn_enemy가 add_child 전에 켠다.
 # HP·템포 강화 + 바이올렛 고정 계급장(EnemyEliteCrest). 텔레그래프 시간은 불변(§0.2 인지 계약).
 @export var elite: bool = false
+# 조준병. 잿빛 장갑에 한쪽 눈 조준경을 쓰고 긴 총을 든 강한 경비다. 붉은 줄을 그어 겨누고, 다른 층도 쏘고, 멀리에서 온 총알을 뛰어 피한다.
+# 정찰병은 어느 막에서나 앞으로만 쏜다. 하는 일이 다르면 생김새도 다르다(2026-12-29 사용자 "아예 딱 봐도 달라 보이는 걸로").
+# 어두운 방의 경비와 정예 경비도 겨눠 쏘므로 모두 이 모습이다. StageWaves._spawn_enemy 가 add_child 전에 켠다.
+@export var ace: bool = false
 # 이스터에그 · 황금 희귀 개체(shiny). StageWaves._spawn_enemy가 낮은 확률로 켠다. 처치 시 보너스 XP.
 # 색은 visual/self modulate가 텔레그래프·피격 플래시로 흰색 리셋되므로, 독립된 오라 자식으로 표현.
 var shiny: bool = false
@@ -201,14 +205,13 @@ func _start_hp() -> int:
 	# HP 상향(2026-08-11: "엘리트가 강한 느낌이 안 든다" · 금방 죽어 강화 패턴을 못 보여줌).
 	if elite and behavior.elite_hp > 0:
 		return behavior.elite_hp
-	# 뒤로 갈수록 보통 경비의 체력을 올리던 것을 걷어 냈다(2026-12-28 "맵이 텅텅 빈 느낌이다. 적이 쏟아져 나와야 재미있다").
+	# 막에 따라 체력을 올리지 않는다(2026-12-28 "맵이 텅텅 빈 느낌이다. 적이 쏟아져 나와야 재미있다"). 막 5의 방패병만 하나 더 갖던 것도 12-29에 없앴다.
 	# 네 발을 맞아야 쓰러지는 적 다섯보다 한두 발에 쓰러지는 적 열다섯이 낫다. 어려움은 수(StageRush)와 엘리트가 맡는다.
-	var act_now: int = GameState.act_for_stage(GameState.current_stage)
-	if act_now >= 4:
-		return behavior.base_hp + behavior.hp_bonus_act5
-	if act_now == 3:
-		return behavior.base_hp + behavior.hp_bonus_act4
 	return behavior.base_hp
+
+# 쓰러진 화면에 적히는 이름
+func title() -> String:
+	return BestiaryData.title("ace" if ace else behavior.id)
 
 # 엘리트(라이벌의 군대) 계급장. 위장/시선 거짓과는 스폰 단계에서 배타(Stage 가드) · 계급장이 위장을 깨는 모순 방지.
 func _add_elite_marks() -> void:
@@ -311,7 +314,7 @@ func _check_touch_player() -> void:
 		return
 	if player.has_method("take_hit"):
 		# 달려들어 들이받은 것만 공격으로 친다. 서 있는 적의 몸을 대시로 지나가는 것은 아슬아슬하게 피한 것이 아니다.
-		player.take_hit(behavior.touch_damage, behavior.turn() == EnemyBehavior.Turn.RUSH, BestiaryData.title(behavior.id))
+		player.take_hit(behavior.touch_damage, behavior.turn() == EnemyBehavior.Turn.RUSH, title())
 		touch_cd = behavior.touch_cooldown
 
 # ─── 피해와 사망 ────────────────────────────────────────────
@@ -396,7 +399,7 @@ func _check_first_encounter() -> void:
 		GameState.shiny_met = true
 	if GameState.playground_active:
 		return
-	for kind: String in ["shiny" if shiny else "", "elite" if elite else "", behavior.id]:
+	for kind: String in ["shiny" if shiny else "", "elite" if elite else "", "ace" if ace and not NightRules.on else "", behavior.id]:
 		var words: Array = VeilDialogue.FIRST_SIGHT.get(kind, [])
 		if words.is_empty() or GameState.knows(kind):
 			continue
@@ -566,19 +569,6 @@ func try_hop(way: int) -> bool:
 		return false
 	velocity.y = HUNT_HOP_VELOCITY
 	return true
-
-# 사격 빈도 압박 배수 · risk3(0.7)과 막 진행(막4 0.85 / 막5 0.75)을 곱하지 않고 min으로 결합
-# (기준 2 곱연산 차단은 적 쪽도 동일 · SniperBehavior.ELITE_FIRE_INTERVAL "회피 가능선" 주석의 0.7 하한 보존).
-# 예고(텔레그래프) 시간은 안 건드린다 · 빈도만 조이고 공정성은 유지(elite_enemies_plan §0.2와 동형).
-func pressure_interval_mul() -> float:
-	var risk_mul: float = 0.7 if GameState.is_high_risk() else 1.0
-	var act_now: int = GameState.act_for_stage(GameState.current_stage)
-	var act_mul: float = 1.0
-	if act_now >= 4:
-		act_mul = 0.75
-	elif act_now == 3:
-		act_mul = 0.85
-	return minf(risk_mul, act_mul)
 
 # 종류마다 정한 크기(1.3배, 1.4배)는 그대로 두고 좌우만 바꾼다.
 func flip_visual(facing_left: bool) -> void:

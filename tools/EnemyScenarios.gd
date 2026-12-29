@@ -1817,12 +1817,12 @@ func _shoot(x: float) -> void:
 	_world.add_child(b)
 	b.global_position = Vector2(x, FLOOR_Y + Player.ATTACK_MUZZLE_Y)
 
-# 멀리에서 쏜 첫 총알은 뛰어서 피하고, 바로 뒤의 총알은 맞는다. 막 1에서는 피하지 않는다.
+# 조준병은 멀리에서 쏜 첫 총알을 뛰어서 피하고, 바로 뒤의 총알은 맞는다.
 # 발판 위의 경비와 그 아래에 선 요원. 줄이 멈춘 다음부터 요원이 한 프레임에 step 만큼 걷는다. 맞은 횟수를 돌려준다.
-func _lean(act_no: int, step: float) -> int:
-	_act(act_no)
+func _lean(aimer: bool, step: float) -> int:
+	_act(2 if aimer else 5)
 	_plank(700.0, 470.0, 300.0)
-	_spawn(PATROL, Vector2(722.0, 460.0), {"roused": true, "face": -1})
+	_spawn(PATROL, Vector2(722.0, 460.0), {"roused": true, "face": -1, "ace": aimer})
 	_place(470.0)
 	await _play(135, func(f: int) -> void:
 		var mind: PatrolBehavior = _foe(0).get("behavior")
@@ -1834,23 +1834,23 @@ func _lean(act_no: int, step: float) -> int:
 	return _player.hits
 
 func _sc_rule_lean_stand() -> void:
-	var hits: int = await _lean(2, 0.0)
+	var hits: int = await _lean(true, 0.0)
 	_expect(_at("line") > 0 and _at("shot") - _at("line") >= 50, "줄을 보인 다음 0.8초가 지나기 전에 쏘았다. 줄 %d, 발사 %d" % [_at("line"), _at("shot")])
 	_expect(hits == 1, "아래에 서 있는 요원이 맞지 않았다. 맞은 횟수 %d" % hits)
 
 func _sc_rule_lean_walk() -> void:
-	var hits: int = await _lean(2, 4.0)
+	var hits: int = await _lean(true, 4.0)
 	_expect(_at("shot") > 0 and hits == 0, "줄이 멈춘 다음 걸어갔는데 맞았다. 발사 %d, 맞은 횟수 %d" % [_at("shot"), hits])
 
-# 막 1에서는 다른 층으로 쏘지 않는다.
+# 정찰병은 막 5에서도 다른 층으로 쏘지 않는다. 겨눠 쏘는 것은 모습이 다른 조준병뿐이다.
 func _sc_rule_lean_first() -> void:
-	await _lean(1, 0.0)
-	_expect(_at("line") < 0, "막 1의 경비가 다른 층으로 쏘았다. 줄 %d" % _at("line"))
+	await _lean(false, 0.0)
+	_expect(_at("line") < 0, "정찰병이 다른 층으로 쏘았다. 줄 %d" % _at("line"))
 
 func _sc_rule_hop_far() -> void:
 	var was: int = GameState.current_stage
 	GameState.current_stage = 5
-	_spawn(PATROL, Vector2(760.0, 590.0), {"roused": true})
+	_spawn(PATROL, Vector2(760.0, 590.0), {"roused": true, "ace": true})
 	_place(330.0)
 	var hp: Array = [0, 0, 0]
 	await _play(220, func(f: int) -> void:
@@ -1876,7 +1876,7 @@ func _sc_rule_hop_far() -> void:
 func _sc_rule_hop_near() -> void:
 	var was: int = GameState.current_stage
 	GameState.current_stage = 5
-	_spawn(PATROL, Vector2(760.0, 590.0), {"roused": true})
+	_spawn(PATROL, Vector2(760.0, 590.0), {"roused": true, "ace": true})
 	_place(540.0)
 	var hp: Array = [0, 0]
 	await _play(160, func(f: int) -> void:

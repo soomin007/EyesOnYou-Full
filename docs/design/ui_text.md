@@ -72,7 +72,7 @@ VEIL 의 얼굴은 털실로 짠 두건이고 옛 VEIL 의 얼굴은 해진 털�
 | 체력, 체력 한 칸, 회복 조각 (인물이 말할 때는 보이는 대로 하트) | health, heart, heal shard | HP |
 | 점수, 경험치 | score, XP | 스코어 |
 | 적, 방 안의 표시에서는 경비 | enemy, guard | 개체, 유닛, 병력 |
-| 정찰병, 저격수, 드론, 자폭병 | Patrol Guard, Sniper, Drone, Bomber | 공습 드론 |
+| 정찰병, 조준병, 저격수, 드론, 자폭병 | Patrol Guard, Marksman, Sniper, Drone, Bomber | 공습 드론 |
 | 방패병, 유탄병, 호출병, 방해 장치 | Shield Guard, Grenadier, Radio Guard, Jammer | 교란기 |
 | 정예, 황금색 경비 | elite, gold guard | 강화 개체, 황금 개체 |
 | 총알, 폭발물(요원), 유탄(유탄병), 폭탄(드론과 보스) | bullet, explosive, grenade, bomb | 탄 |

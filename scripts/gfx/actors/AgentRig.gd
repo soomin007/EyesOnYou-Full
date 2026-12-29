@@ -65,7 +65,7 @@ var _windup: float = 0.0
 var _throw: float = 0.0
 var _was_charging: bool = false
 var _down: float = -1.0             # 0 이상이면 쓰러지는 중(실제 시간)
-static var _to_warm: Array = ["patrol", "sniper", "drone", "bomber", "shield", "grenadier", "caller", "jammer", "swarm"]
+static var _to_warm: Array = ["patrol", "sniper", "drone", "bomber", "shield", "grenadier", "caller", "jammer", "swarm", "ace"]
 var _glide_pose: Stance = Stance.new()
 var _throw_pose: Stance = Stance.new()
 var _fell_pose: Stance = Stance.new()
@@ -208,6 +208,10 @@ func _warm_next() -> void:
 			var guard := GuardRig.new()
 			guard.light = true
 			ActorRig.warm(guard, "patrol")
+		"ace":
+			var aimer := GuardRig.new()
+			aimer.ace = true
+			ActorRig.warm(aimer, "patrol")
 
 # 스킬에 따라 장비를 바꿔 그린다. 같은 조합은 한 번 그린 메시를 다시 쓴다.
 func wear(skills: Dictionary) -> void:

@@ -130,7 +130,7 @@ func _tick_windup(delta: float, p: Node2D) -> void:
 		_throw(p)
 	state = State.FOLLOW
 	state_timer = FOLLOW_TIME
-	_next_gap(INTERVAL * e.pressure_interval_mul())
+	_next_gap(INTERVAL)
 
 func _tick_follow(delta: float) -> void:
 	e.velocity.x = 0.0

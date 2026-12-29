@@ -114,6 +114,10 @@ GUARD: dict[str, tuple] = {
     "gun": ("GUARD_GUN", [-13, -10, 33, 21], [0.0], [0, 0, 0, 0]),
 }
 
+# 조준병. 정찰병의 부품에서 투구, 어깨판, 총만 크기가 다르다
+ACE = {**GUARD, "helmet": ("GUARD_HELMET", [-10, -17, 23, 21], [0.0], [0, 0, 0, 0]), "pauldron": ("GUARD_PAULDRON", [-13, -16, 24, 26], [0.0], [0, 0, 0, 0]),
+       "gun": ("GUARD_GUN", [-13, -11, 39, 22], [0.0], [0, 0, 0, 0])}
+
 # 정찰병 다음에 만든 적은 두 다리가 같은 그림을 쓴다. 먼 쪽 다리는 게임 셰이더가 깊이를 보고 어둡게 한다.
 SHIELD: dict[str, tuple] = {
     "helmet": ("SHIELD_HELMET", [-10, -15, 20, 19], [0.0], [0, 0, 0, 0]),
@@ -240,6 +244,7 @@ ACTORS = {
     "agent": ("agent_parts.gdshaderinc", AGENT),
     "agent_back": ("agent_back_parts.gdshaderinc", AGENT_BACK, 2.5),        # 점 수가 정수가 아니므로 네모의 너비와 높이는 짝수로 적는다
     "guard": ("guard_parts.gdshaderinc", GUARD, 3),
+    "ace": ("ace_parts.gdshaderinc", ACE, 3),
     "shield": ("shield_parts.gdshaderinc", SHIELD, 3),
     "sniper": ("sniper_parts.gdshaderinc", SNIPER, 3),
     "bomber": ("bomber_parts.gdshaderinc", BOMBER, 3),

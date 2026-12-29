@@ -93,7 +93,7 @@ const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
-	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
+	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "gate_orbs", "ace", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
@@ -308,7 +308,7 @@ func _outage_case() -> void:
 		for i in CutBox.NEED:
 			box.take_damage(1, 1)
 			await get_tree().create_timer(0.3).timeout
-		await get_tree().create_timer(3.4).timeout
+		await get_tree().create_timer(3.4 if box == hall.boxes[1] else 1.6).timeout      # 마지막 말은 아직 떠 있을 때 본다
 	var last: TalkLine = (stage.get("subtitles") as StageSubtitles)._talk.newest()
 	_check("셋째까지 부순 다음의 말", last != null and last._raw.begins_with("연결이 완전히"), "없음" if last == null else last._raw)
 	stage.queue_free()
@@ -579,6 +579,92 @@ func _drone_shot_case() -> void:
 	_check("평지에서 두 번 뛰어 쏘면 드론이 맞는다", not is_instance_valid(d) or d.dead, "총구 %.0fpx, 드론까지 %.0fpx" % [muzzle, gap])
 	stage.queue_free()
 	await get_tree().process_frame
+
+# 노란 경험치는 두 번 뛰어서는 닿지 않고 세 번 뛰면 닿는다. 자리는 방마다 셈으로 보고, 뛰는 것은 한 방에서 해 본다.
+func _gate_orbs_case() -> void:
+	var bad: Array = []
+	var rooms: int = 0
+	var rules: GDScript = load("res://tools/PlacementRules.gd")
+	for r: Dictionary in RouteData.ALL_ROUTES:
+		for seg in MapData.segment_count(str(r["id"])):
+			var room: Dictionary = MapData.room(str(r["id"]), seg)
+			var orbs: Array = (room.get("rewards", {}) as Dictionary).get("gate_orbs", [])
+			if orbs.is_empty():
+				continue
+			rooms += 1
+			if GameState.act_for_stage(int(r.get("max_stage", 0))) == 0:
+				bad.append("%s 는 삼단 점프가 열리지 않는 막 1의 방이다" % r["id"])
+			for at: Vector2 in orbs:
+				var under: float = INF
+				var near: float = INF         # 발판 한 장 너비 남짓한 둘레에서 가장 높은 자리
+				for s: Dictionary in rules.call("_surfaces", room):
+					var away: float = maxf(maxf(float(s["left"]) - at.x, at.x - float(s["right"])), 0.0)
+					var top: float = float(s["top"])
+					if away == 0.0 and top > at.y:
+						under = minf(under, top)
+					if away < 330.0:
+						near = minf(near, top)
+				for m: Dictionary in room.get("moving_platforms", []):      # 오가는 발판은 지나는 길 어디에서나 뛸 수 있다
+					var a: Vector2 = m["from"]
+					var b: Vector2 = m["to"]
+					var half: float = float(m.get("w", 170.0)) * 0.5
+					if maxf(maxf(minf(a.x, b.x) - half - at.x, at.x - maxf(a.x, b.x) - half), 0.0) < 330.0:
+						near = minf(near, minf(a.y, b.y) - 12.0)
+				if under - at.y < 60.0:
+					continue                  # 높은 선반 위에 얹은 것. 선반에 올라서는 것부터 삼단 점프가 든다
+				if absf(under - at.y - StageRewards.GATE_UP) > 24.0 or near - at.y < 238.0:
+					bad.append("%s:%d (%d,%d) 발밑까지 %.0f, 곁의 높은 자리까지 %.0f" % [r["id"], seg, int(at.x), int(at.y), under - at.y, near - at.y])
+	_check("노란 경험치는 모두 삼단 점프로만 닿는 높이에 있다", bad.is_empty() and rooms >= 12, "방 %d곳 %s" % [rooms, str(bad)])
+	var stage: Node = await _boot("route_warehouse", 4, Callable(), 1)
+	var p := get_tree().get_first_node_in_group("player") as Player
+	_clear_enemies()
+	await get_tree().process_frame
+	GameState.skills["double_jump"] = 1
+	var got: Array = []
+	for tier in [0, 2]:
+		GameState.skills["glide"] = tier
+		p.global_position = Vector2(3740.0, 440.0)
+		p.velocity = Vector2.ZERO
+		for i in 40:
+			await get_tree().physics_frame
+		for jump in 3:
+			Input.action_press("jump")
+			for i in 3:
+				await get_tree().physics_frame
+			Input.action_release("jump")
+			for i in 60:
+				if p.velocity.y >= 0.0:
+					break
+				await get_tree().physics_frame
+		for i in 20:
+			await get_tree().physics_frame
+		got.append(get_tree().get_nodes_in_group("exp_orb").filter(func(o: Node) -> bool: return o.get("is_gate") == true and o.get("collected") != true).size())
+	_check("두 번 뛰어서는 그대로 있고 세 번 뛰면 가진다", int(got[0]) == 2 and int(got[1]) < 2, "남은 개수 %s, 발 %s" % [str(got), str(p.global_position)])
+	GameState.skills.erase("glide")
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 같은 모습의 적은 어느 막에서나 똑같다. 조준병은 막 1에 없고, 다시 들어가도 같은 자리에 선다.
+func _ace_case() -> void:
+	var stood: Array = []
+	for one: Array in [["route_back_alley", 0, 0], ["route_warehouse", 4, 1], ["route_warehouse", 4, 1], ["route_car_cover", 12, 0]]:
+		var stage: Node = await _boot(str(one[0]), int(one[1]), Callable(), int(one[2]))
+		var row: Array = []
+		for n in get_tree().get_nodes_in_group("enemy"):
+			var e := n as Enemy
+			if e == null or e.dead or e.elite:
+				continue
+			if e.behavior.id == "patrol":
+				row.append([int(e.home.x), e.ace])
+				_check("경비의 체력은 언제나 2다", e.hp == 2, "%s 체력 %d" % [one[0], e.hp])
+			elif e.behavior.id == "shield":
+				_check("방패병의 체력은 언제나 3이다", e.hp == 3, "%s 체력 %d" % [one[0], e.hp])
+		stood.append(row)
+		stage.queue_free()
+		await get_tree().process_frame
+	_check("막 1에는 조준병이 없다", stood[0].size() > 0 and stood[0].all(func(w: Array) -> bool: return not w[1]), str(stood[0]))
+	_check("막 2에는 정찰병과 조준병이 섞이고, 다시 들어가도 같다", str(stood[1]) == str(stood[2]) and stood[1].any(func(w: Array) -> bool: return w[1]) and stood[1].any(func(w: Array) -> bool: return not w[1]), str(stood[1]))
+	_check("조준병의 총알이 정찰병의 것보다 빠르다", EnemyBullet.pace(true) > EnemyBullet.pace(false) * 1.3, "%.0f, %.0f" % [EnemyBullet.pace(true), EnemyBullet.pace(false)])
 
 func _platform_case() -> void:
 	# 막4 2번째 스테이지로 부팅(막 진입 잠금 컷씬의 시간 감속·pause 회피).

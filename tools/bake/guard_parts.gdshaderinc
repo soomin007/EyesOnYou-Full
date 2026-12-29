@@ -4,14 +4,27 @@
 
 #include "res://tools/bake/human_parts.gdshaderinc"
 
+#ifdef ACE
+const vec3 RED = vec3(0.335, 0.320, 0.420);         // 이름은 정찰병의 것이고, 조준병는 보랏빛이 도는 잿빛이다
+const vec3 RED_DEEP = vec3(0.215, 0.205, 0.290);
+const vec3 CLOTH = vec3(0.165, 0.160, 0.190);
+const vec3 BAND = vec3(0.640, 0.360, 0.960);
+const vec3 BONE = vec3(0.520, 0.500, 0.600);
+const vec3 EYE = vec3(0.760, 0.400, 1.0);
+const vec3 CORE = vec3(0.93, 0.78, 1.0);
+const vec3 GLASS = vec3(0.14, 0.05, 0.20);
+#else
 const vec3 RED = vec3(0.640, 0.200, 0.160);
 const vec3 RED_DEEP = vec3(0.420, 0.150, 0.140);
 const vec3 CLOTH = vec3(0.268, 0.258, 0.285);
-const vec3 BLACK = vec3(0.150, 0.146, 0.162);
-const vec3 STEEL = vec3(0.56, 0.555, 0.58);
 const vec3 BAND = vec3(0.900, 0.700, 0.220);
 const vec3 BONE = vec3(0.600, 0.580, 0.560);
 const vec3 EYE = vec3(1.0, 0.300, 0.200);
+const vec3 CORE = vec3(1.0, 0.56, 0.44);
+const vec3 GLASS = vec3(0.26, 0.045, 0.04);
+#endif
+const vec3 BLACK = vec3(0.150, 0.146, 0.162);
+const vec3 STEEL = vec3(0.56, 0.555, 0.58);
 
 // ── 투구와 얼굴 가리개 ────────────────────────────────────
 #ifdef GUARD_HELMET
@@ -51,7 +64,11 @@ vec2 shape(vec3 p) {
 	vec2 r = vec2(smin(shell, brim, 0.4), 1.0);
 	r.x = min(r.x, smin(r.x, slab(tilt(q, vec3(-4.6, -1.9, 0.0), -0.45), vec3(-5.2, -1.9, 0.0), vec3(1.5, 0.55, 4.0), 0.4), 0.7));   // 목 뒤로 벌어진 자락
 	// 앞에서 뒤로 넘어가는 볏. 도드라져서 옆에서도 보인다.
+#ifdef ACE
+	float crest = smax(raw - 2.8, abs(q.z) - 1.05, 0.5);          // 높은 볏
+#else
 	float crest = smax(raw - 0.95, abs(q.z) - 1.55, 0.6);
+#endif
 	crest = smax(crest, smax(q.y + 7.7 + 0.10 * q.x, max(q.x - 4.0, -5.6 - q.x), 0.4), 0.3);
 	crest = groove(crest, fract((q.x + 0.4) / 2.6) - 0.5, 0.09, 0.18);
 	r = both(r, vec2(crest, 2.0));
@@ -73,6 +90,14 @@ vec2 shape(vec3 p) {
 	float can = drum(q, vec3(4.0, -1.9, 0.8), vec3(5.0, -1.45, 1.9), 1.45, 0.35);
 	can = groove(can, length(q - vec3(5.0, -1.45, 1.9)) - 0.85, 0.2, 0.2);
 	r = both(r, vec2(can, 7.0));
+#ifdef ACE
+	// 한쪽 눈에 덧댄 조준경. 앞으로 길게 나와서 옆에서도 보인다
+	vec3 e0 = vec3(3.0, -5.0, 1.7);
+	float tube = drum(q, e0, e0 + vec3(5.2, 0.0, 0.9), 2.25, 0.45);
+	tube = groove(tube, abs(q.x - 5.6) - 0.35, 0.2, 0.25);
+	r = both(r, vec2(tube, 3.0));
+	r = both(r, vec2(egg(q, e0 + vec3(5.35, 0.0, 0.92), vec3(0.80, 1.80, 1.80)), 9.0));
+#endif
 	// 목
 	r = both(r, vec2(limb(q, vec3(-0.3, -2.0, 0.0), vec3(-0.2, 0.9, 0.0), 3.2, 3.5), 8.0));
 	return r;
@@ -86,17 +111,18 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 		col = mix(col, vec3(0.10, 0.075, 0.085), smoothstep(-0.45, -0.75, dome(q)));     // 안쪽은 어둡다
 	} else if (id < 2.5) hard(q, BONE, 0.44, worn, pit, col, shine);
 	else if (id < 3.5) metal(q, BLACK * 1.8, worn, pit, col, shine);
-	else if (id < 4.5) { col = vec3(0.26, 0.045, 0.04); shine = 0.96; }
+	else if (id < 4.5) { col = GLASS; shine = 0.96; }
 	else if (id < 5.5) {
 		col = mix(vec3(0.070, 0.055, 0.070), vec3(0.125, 0.105, 0.12), smoothstep(-3.6, -2.8, q.y));
 		shine = mix(0.94, 0.40, smoothstep(-3.6, -2.8, q.y));
 	} else if (id < 6.5) {
 		float line = q.y + 5.15 - 0.06 * abs(q.z);
-		col = mix(EYE * vec3(1.0, 0.72, 0.66), vec3(1.0, 0.56, 0.44), smoothstep(0.8, 0.1, abs(line)));
+		col = mix(EYE * vec3(1.0, 0.72, 0.66), CORE, smoothstep(0.8, 0.1, abs(line)));
 		shine = 0.95;
 		glow = 1.0;
 	} else if (id < 7.5) metal(q, STEEL * 0.72, worn, pit, col, shine);
-	else cloth(q, BLACK * 0.9, worn, pit, col, shine);
+	else if (id < 8.5) cloth(q, BLACK * 0.9, worn, pit, col, shine);
+	else { col = mix(EYE, vec3(0.95, 0.86, 1.0), 0.45); shine = 0.96; glow = 1.0; }
 }
 #endif
 
@@ -346,8 +372,13 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 // ── 들이받는 어깨판. 두 겹이고 노란 계급 줄 둘을 칠했다 ──
 #ifdef GUARD_PAULDRON
 const float TURN = 0.34;
+#ifdef ACE
+const float WIDE = 1.2;
+#else
+const float WIDE = 1.0;
+#endif
 vec2 shape(vec3 p) {
-	vec3 q = tilt(toward(p, TURN), vec3(0.0), -0.05);
+	vec3 q = tilt(toward(p / WIDE, TURN), vec3(0.0), -0.05);
 	// 윗판. 위가 넓고 아래로 좁아지는 방패꼴이며 가운데에 세로로 꺾인 능선이 있다.
 	float side = abs(q.x - 0.15) + 0.16 * (q.y + 0.4);
 	float form = smax(egg(q, vec3(0.15, -0.6, -0.4), vec3(5.9, 5.9, 5.1)), side - 4.45, 0.9);
@@ -363,11 +394,18 @@ vec2 shape(vec3 p) {
 	low = smax(smax(low, q.y - 5.0 + 0.03 * q.x * q.x, 0.4), 1.2 - q.y, 0.3);
 	low = groove(low, abs(q.x) - 1.55, 0.22, 0.22);
 	r = both(r, vec2(low, 2.0));
-	return r;
+#ifdef ACE
+	// 뒤로 누우며 솟은 날. 어깨선이 뾰족해진다
+	vec3 h = tilt(q, vec3(-1.0, -3.0, 0.6), 0.42);
+	float fin = slab(h, vec3(-1.0, -6.0, 0.6), vec3(2.2, 3.6, 0.8), 0.35);
+	fin = smax(fin, dot(h.xy - vec2(1.2, -6.2), normalize(vec2(0.82, -0.57))), 0.35);
+	r = both(r, vec2(fin, 1.0));
+#endif
+	return vec2(r.x * WIDE, r.y);
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	vec3 q = tilt(toward(p, TURN), vec3(0.0), -0.05);
+	vec3 q = tilt(toward(p / WIDE, TURN), vec3(0.0), -0.05);
 	glow = 0.0;
 	if (id < 1.5) {
 		armor(q, RED, 1.0, worn, pit, col, shine);
@@ -436,6 +474,16 @@ vec2 shape(vec3 p) {
 	r = both(r, vec2(slab(p, vec3(12.9, -3.3, 0.0), vec3(0.26, 0.85, 0.3), 0.12), 2.0));
 	r = both(r, vec2(drum(p, vec3(13.1, -1.9, 0.0), vec3(14.5, -1.9, 0.0), 0.74, 0.15), 3.0));
 	r = both(r, vec2(drum(p, vec3(14.3, -1.9, 0.0), vec3(14.55, -1.9, 0.0), 0.42, 0.05), 4.0));
+#ifdef ACE
+	// 길게 뺀 총열과 소염기, 위에 얹은 조준경, 총열 밑의 조준 장치
+	r = both(r, vec2(drum(p, vec3(13.0, -1.9, 0.0), vec3(20.6, -1.9, 0.0), 0.66, 0.12), 3.0));
+	r = both(r, vec2(drum(p, vec3(20.0, -1.9, 0.0), vec3(22.4, -1.9, 0.0), 1.10, 0.2), 2.0));
+	r = both(r, vec2(drum(p, vec3(-1.8, -5.8, 0.0), vec3(5.6, -5.8, 0.0), 1.30, 0.3), 2.0));
+	r = both(r, vec2(drum(p, vec3(4.4, -5.8, 0.0), vec3(6.6, -5.8, 0.0), 1.75, 0.25), 3.0));
+	r = both(r, vec2(egg(p, vec3(6.7, -5.8, 0.0), vec3(0.45, 1.35, 1.35)), 5.0));
+	r = both(r, vec2(slab(p, vec3(15.4, -0.45, 0.0), vec3(1.8, 0.72, 0.6), 0.2), 2.0));
+	r = both(r, vec2(ball(p, vec3(17.3, -0.45, 0.0), 0.50), 5.0));
+#endif
 	return r;
 }
 
@@ -444,6 +492,7 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 	if (id < 1.5) hard(p, STEEL * 0.66, 0.48, worn, pit, col, shine);
 	else if (id < 2.5) hard(p, BLACK * 0.95, 0.32, worn, pit, col, shine);
 	else if (id < 3.5) { metal(p, STEEL * 0.62, worn * 0.7, pit, col, shine); shine = 0.63; }
-	else { col = vec3(0.01); shine = 0.1; }
+	else if (id < 4.5) { col = vec3(0.01); shine = 0.1; }
+	else { col = mix(EYE, vec3(0.95, 0.86, 1.0), 0.35); shine = 0.95; glow = 1.0; }
 }
 #endif

@@ -26,7 +26,7 @@ const ALSO: Dictionary = {
 	"route_core_recovery": ["shroud", "bare"],
 }
 # 방 자료의 열쇠 → 그 열쇠가 놓는 기계나 적의 그림. 어두운 방의 경비는 "enemies" 가 아니라 "night" 에 적혀 있다.
-const GEAR: Dictionary = {"traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "night_rail": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase", "night": "guard"}
+const GEAR: Dictionary = {"traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "night_rail": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase", "night": "ace"}
 const MAGIC: int = 0x52594f45      # "EOYR"
 const GIVE_UP: float = 15.0        # 이만큼 아무것도 오지 않으면 예전 그림으로 시작한다(초). 느려도 오고 있으면 기다린다
 
@@ -276,7 +276,11 @@ static func needs(rid: String, seg: int) -> Array[String]:
 		return out
 	if id_of(rid, seg) != "":
 		out.append(id_of(rid, seg))
-	for kind in ["agent", "agent_back"] + _foes(MapData.room(rid, seg)) + (ALSO.get(rid, []) as Array):
+	var foes: Array = _foes(MapData.room(rid, seg))
+	# 정찰병이 서는 방에는 막 2부터 조준병이 섞인다(StageWaves.ACE_SHARE)
+	if foes.has("patrol") and not GameState.story_mode and GameState.act_for_stage(int(RouteData.get_route_by_id(rid).get("max_stage", 99))) > 0:
+		foes.append("ace")
+	for kind in ["agent", "agent_back"] + foes + (ALSO.get(rid, []) as Array):
 		var id: String = "actors/" + str(SHEET.get(kind, kind))
 		if known(id) and not out.has(id):
 			out.append(id)

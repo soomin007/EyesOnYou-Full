@@ -46,7 +46,6 @@ var shove_cd: float = 0.0
 func _init() -> void:
 	id = "shield"
 	base_hp = 3
-	hp_bonus_act5 = 1
 	elite_hp = 7
 	trim_half_w = 24.0
 	trim_top_y = -60.0
