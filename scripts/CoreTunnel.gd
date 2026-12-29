@@ -419,7 +419,7 @@ func _type_signature(l: Label, lab: String, full: String, i: int) -> void:
 func _begin_confession() -> void:
 	if _skipped or not is_inside_tree():
 		return
-	_conf_lines = VeilDialogue.get_recovery_confession(GameState.truth_seen)
+	_conf_lines = VeilDialogue.get_recovery_confession()
 	_conf_idx = 0
 	_talk = TalkBox.bottom()
 	_talk.thumbs = false
@@ -489,13 +489,13 @@ func _show_end_panel() -> void:
 	mid.add_child(_end_panel)
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	_end_panel.add_child(v)
-	v.add_child(UiKit.label("14-2 프로토 종료 지점", UiKit.HEAD, UiKit.TEXT, 1))
-	v.add_child(UiKit.para("본편에서는 코어를 목격하는 이 순간, 처리 선택이 등장합니다.", UiKit.BODY, UiKit.SOFT, 460.0))
+	v.add_child(UiKit.label("터널 시험 구간의 끝입니다", UiKit.HEAD, UiKit.TEXT, 1))
+	v.add_child(UiKit.para("본편에서는 여기에서 드라이브를 어떻게 할지 고릅니다.", UiKit.BODY, UiKit.SOFT, 460.0))
 	v.add_child(UiKit.gap(UiKit.S2))
-	var preview_btn: Button = UiKit.button("처리 선택 미리보기", UiKit.STRONG)
+	var preview_btn: Button = UiKit.button("선택 화면 보기", UiKit.STRONG)
 	preview_btn.pressed.connect(_on_preview_choice)
 	v.add_child(preview_btn)
-	var again_btn: Button = UiKit.button("다시 걷기")
+	var again_btn: Button = UiKit.button("처음부터 다시")
 	again_btn.pressed.connect(_restart)
 	v.add_child(again_btn)
 	var exit_btn: Button = UiKit.button("메인 메뉴로")

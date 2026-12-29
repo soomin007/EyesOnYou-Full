@@ -36,7 +36,7 @@ func _raise(p: Player) -> void:
 			e.senses.seek(_where)
 	SfxPlayer.play("light_clunk", -2.0)      # 누가 스위치를 올렸다. 그래도 불은 켜지지 않는다
 	VeilFace.feel("glad", 1.6)
-	night._say("no_power", "차단기를 내리셨으니까 경비들이 불을 못 켭니다. 대신 더 몰려옵니다. 자리부터 옮기세요.", 3.8, true)
+	night._say("no_power", "차단기를 내리셨으니까 경비들이 불을 못 켜요. 대신 더 몰려올 거예요. 자리부터 옮기세요.", 3.8, true)
 
 func _send(way: int, p: Player) -> void:
 	var e: Enemy = _bring(way, p, false)

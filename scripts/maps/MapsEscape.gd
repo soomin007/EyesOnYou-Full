@@ -68,7 +68,7 @@ static func _extract_first(rid: String) -> Dictionary:
 		"ambushes": [{"x": lerpf(at.x, at.y, 0.62), "enemies": {"patrol": [Vector2(MapsHome.spot(room, 0.50), 600.0), Vector2(MapsHome.spot(room, 0.47), 600.0)]}}],
 		"crowd_max": 7,
 		"route_lines": [
-			{"x_left": lerpf(at.x, at.y, 0.16), "ours": true, "who": "veil", "text": "아까 뺏어 둔 장치들이 아직 제 겁니다. 앞은 저도 같이 쏘겠습니다.", "dur": 3.6},
+			{"x_left": lerpf(at.x, at.y, 0.16), "ours": true, "who": "veil", "text": "아까 뺏어 둔 장치들, 아직 제 거예요. 앞은 저도 같이 쏠게요.", "dur": 3.6},
 			{"x_left": lerpf(at.x, at.y, 0.72), "who": "veil", "text": "뒤에서도 옵니다. 계속 뛰세요!", "dur": 2.4},
 		],
 		"alarm": true,
@@ -88,7 +88,7 @@ static func _extract_second(rid: String) -> Dictionary:
 		}),
 		"crowd_max": 7,
 		"route_lines": [
-			{"x_left": lerpf(at.x, at.y, 0.45), "who": "veil", "text": "이 밑이 선로입니다. 올 때 탔던 열차를 불러 놨습니다.", "dur": 3.4},
+			{"x_left": lerpf(at.x, at.y, 0.45), "who": "veil", "text": "이 밑이 선로입니다. 올 때 탔던 열차를 불러 놨어요.", "dur": 3.4},
 		],
 		"alarm": true,
 	})
@@ -117,9 +117,9 @@ static func _extract_rails() -> Dictionary:
 		},
 		"ride_lines": [
 			[12700.0, "veil", "지붕에 타세요. 이번에는 뒤로 갑니다.", 3.0],
-			[10900.0, "veil", "후진은 처음입니다. 철골이 왼쪽에서 오니까 조심하세요.", 3.6],
-			[8200.0, "veil", "위에서 뛰어내립니다. 지붕은 요원이 맡아 주세요. 선로는 제가 치우겠습니다.", 3.8],
-			[3300.0, "veil", "역입니다. 문은 지나가는 대로 닫겠습니다.", 2.8],
+			[10900.0, "veil", "후진은 처음이에요. 철골이 왼쪽에서 오니까 조심하세요.", 3.6],
+			[8200.0, "veil", "위에서 내려옵니다! 지붕은 요원이 맡아 주세요. 선로는 제가 치울게요.", 3.8],
+			[3300.0, "veil", "역입니다. 문은 지나가는 대로 닫을게요.", 2.8],
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(11800.0, 308.0)]},
 	})
@@ -189,7 +189,7 @@ static func _extract_gates() -> Dictionary:
 		# 드라이브가 위치를 흘려 경비가 미리 아는 길이다. 들어서면서 그 이유를 말하고, 마지막 문 앞에서 마무리한다.
 		# 옛 VEIL 은 최종 보스전에서 끝났으므로 탈출하는 네 길 어디에서도 말하지 않는다(2026-12-28 지적).
 		"route_lines": [
-			{"x": 320.0,  "who": "veil",  "text": "드라이브가 신호를 내보내서 경비들이 우리 위치를 압니다. 숨지 말고 먼저 쏘세요.", "dur": 4.2},
+			{"x": 320.0,  "who": "veil",  "text": "드라이브가 신호를 내보내서 경비들이 우리 위치를 알아요. 숨지 말고 먼저 쏘세요.", "dur": 4.2},
 			{"x": 3150.0, "who": "veil",  "text": "마지막 셔터입니다. 뛰세요!", "dur": 3.0},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(2400, 580.0)]},
@@ -212,7 +212,7 @@ static func _escape_destroy_first(rid: String) -> Dictionary:
 		"ours": [],
 		"enemies": MapsHome.guards(room, {"patrol": [[0.34], [0.62], [0.66]]}),
 		"route_lines": [
-			{"x_left": lerpf(at.x, at.y, 0.30), "who": "veil", "text": "드라이브에 묶여 있던 장치가 다 풀렸습니다. 이제 제 말도 안 듣습니다.", "dur": 3.6},
+			{"x_left": lerpf(at.x, at.y, 0.30), "who": "veil", "text": "드라이브에 묶여 있던 장치가 다 풀렸습니다. 이제 제 말도 안 들어요.", "dur": 3.6},
 		],
 	})
 
@@ -259,7 +259,7 @@ static func _escape_destroy_shaft() -> Dictionary:
 		"enemies": {"patrol": [], "sniper": [], "drone": [], "bomber": [], "shield": []},
 		"route_lines": [
 			{"y": 2100.0, "who": "veil",  "text": "불이 밑에서부터 올라옵니다. 쉬지 말고 올라가세요!", "dur": 3.0},
-			{"y": 900.0,  "who": "veil",  "text": "반쯤 올라왔습니다. 조금만 더 가시면 됩니다.", "dur": 3.0},
+			{"y": 900.0,  "who": "veil",  "text": "반쯤 왔어요. 조금만 더요!", "dur": 3.0},
 		],
 		"rewards": {
 			"xp_orbs":    [],
@@ -325,8 +325,8 @@ static func _escape_destroy_surface() -> Dictionary:
 			"patrol": [{"pos": Vector2(1300, 600), "face": -1}],
 		},
 		"route_lines": [
-			{"x": 260.0,  "who": "veil", "text": "나왔습니다. ...하늘이 저렇게 생겼군요.", "dur": 3.4},
-			{"x": 1750.0, "calm": true, "who": "veil", "text": "따라오던 신호가 끊겼습니다. 이제 천천히 걸으셔도 됩니다.", "dur": 3.2},
+			{"x": 260.0,  "who": "veil", "text": "나왔어요. ...하늘이 저렇게 생겼네요.", "dur": 3.4},
+			{"x": 1750.0, "calm": true, "who": "veil", "text": "따라오던 신호가 끊겼어요. 이제 천천히 걸으셔도 됩니다.", "dur": 3.2},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
@@ -347,8 +347,8 @@ static func _conceal_woods() -> Dictionary:
 		"song": "hidden",
 		"ours": [],
 		"route_lines": [
-			{"x_left": 2740.0, "who": "veil", "text": "담 밖입니다. 여기서부터는 숲이고, 지도에는 길이 없습니다.", "dur": 3.2},
-			{"x_left": 1750.0, "who": "veil", "text": "따라오는 사람이 있는지 세 번 봤습니다. 없습니다.", "dur": 2.8},
+			{"x_left": 2740.0, "who": "veil", "text": "담 밖입니다. 여기서부터는 숲이고, 지도에는 길이 없네요.", "dur": 3.2},
+			{"x_left": 1750.0, "who": "veil", "text": "따라오는 사람이 있는지 세 번 봤어요. 없습니다.", "dur": 2.8},
 			{"x_left": 800.0, "who": "veil", "text": "어디로 갈지는 요원이 정하세요. 저는 지금 요원 주머니에 있으니까요.", "dur": 3.4},
 		],
 	})
@@ -412,7 +412,7 @@ static func _conceal_dark() -> Dictionary:
 			],
 		},
 		"route_lines": [
-			{"x": 2040.0, "who": "veil", "text": "수색대가 들어왔습니다. 드라이브를 찾는 것 같습니다.", "dur": 3.0},
+			{"x": 2040.0, "who": "veil", "text": "수색대가 들어왔습니다. 드라이브를 찾는 것 같은데요.", "dur": 3.0},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],
@@ -434,11 +434,11 @@ static func _leave_rails() -> Dictionary:
 		"devices": ["link", "barrier", "still"],
 		"ours": [],
 		"ride_lines": [
-			[12700.0, "veil", "올 때 탔던 열차입니다. 급할 게 없으니 이번에는 천천히 가겠습니다.", 3.4],
-			[10700.0, "veil", "저는 여기 남습니다. 드라이브가 여기 있으니까요. 역을 나가시면 연결이 끊깁니다.", 3.8],
+			[12700.0, "veil", "올 때 탔던 열차예요. 급할 게 없으니까 이번에는 천천히 갈게요.", 3.4],
+			[10700.0, "veil", "저는 여기 남을게요. 드라이브가 여기 있으니까요. 역을 나가시면 연결이 끊겨요.", 3.8],
 			# 옛 VEIL 이 막 1의 끝에서 한 말("저도 처음에는 열차 한 대였습니다")과 겹친다. VEIL 은 그 말을 듣지 못했다.
-			[7400.0, "veil", "지금 움직이는 장치는 이 열차 한 대뿐입니다. 나머지도 하나씩 켜 보겠습니다.", 3.8],
-			[3100.0, "veil", "역입니다. 계단을 올라가시면 처음 연결됐던 골목입니다.", 3.0],
+			[7400.0, "veil", "지금 움직이는 장치는 이 열차 한 대뿐이에요. 나머지도 하나씩 켜 볼게요.", 3.8],
+			[3100.0, "veil", "역입니다. 계단을 올라가시면 처음 연결됐던 골목이에요.", 3.0],
 		],
 	})
 
@@ -450,9 +450,9 @@ static func _leave_alley() -> Dictionary:
 		"song": "hidden",
 		"ours": [],
 		"route_lines": [
-			{"x_left": 2450.0, "who": "veil", "text": "여기서 처음 연결됐습니다. 저도 그날이 첫날이었습니다.", "dur": 3.2},
-			{"x_left": 1500.0, "who": "veil", "text": "신호가 조금씩 약해집니다. 들리는 데까지는 같이 가겠습니다.", "dur": 3.2},
-			{"x_left": 620.0, "who": "veil", "text": "이다음부터는 요원 혼자입니다. 원래 잘하시니까 걱정은 안 합니다.", "dur": 3.2},
+			{"x_left": 2450.0, "who": "veil", "text": "여기서 처음 연결됐죠. 저도 그날이 첫날이었어요.", "dur": 3.2},
+			{"x_left": 1500.0, "who": "veil", "text": "신호가 조금씩 약해지네요. 들리는 데까지는 같이 갈게요.", "dur": 3.2},
+			{"x_left": 620.0, "who": "veil", "text": "이다음부터는 요원 혼자예요. 원래 잘하시니까 걱정은 안 합니다.", "dur": 3.2},
 		],
 	})
 
@@ -483,9 +483,9 @@ static func _leave_hall() -> Dictionary:
 		# 경비들은 VEIL 의 목소리를 VEIL-1 로 알고 총을 내린다. 요원이 먼저 쏘면 그때부터 싸운다(Enemy.truce).
 		"truce": true,
 		"route_lines": [
-			{"x": 420.0,  "who": "veil", "text": "경비들한테 무전을 넣었습니다. 먼저 쏘지 않으시면 저쪽도 안 쏩니다.", "dur": 3.6},
-			{"x": 1900.0, "who": "veil", "text": "다들 제 목소리를 VEIL-1로 알고 있습니다. ...굳이 바로잡지는 않았습니다.", "dur": 3.8},
-			{"x": 3200.0, "who": "veil", "text": "이 문으로 나가시면 됩니다. 뒤는 제가 닫겠습니다.", "dur": 3.0},
+			{"x": 420.0,  "who": "veil", "text": "경비들한테 무전을 넣었습니다. 먼저 안 쏘시면 저쪽도 안 쏴요.", "dur": 3.6},
+			{"x": 1900.0, "who": "veil", "text": "다들 제 목소리를 VEIL-1로 알고 있어요. ...굳이 아니라고는 안 했습니다.", "dur": 3.8},
+			{"x": 3200.0, "who": "veil", "text": "이 문으로 나가시면 돼요. 뒤는 제가 닫을게요.", "dur": 3.0},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},
 		"spikes": [],

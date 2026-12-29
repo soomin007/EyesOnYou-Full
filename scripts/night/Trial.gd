@@ -246,12 +246,12 @@ func _show_end(told: Array) -> void:
 		sheet.add_child(line)
 	var body: String = "다시 하면 다른 스킬을 고를 수 있습니다."
 	if is_finite(told[1]):
-		body = ("이번이 지금까지 중에 가장 빨랐습니다." if told[0] < told[1] else "가장 빨랐을 때는 %s였습니다." % _span(told[1])) + "\n" + body
+		body = ("지금까지 중에 가장 빨랐습니다." if told[0] < told[1] else "가장 빨랐을 때는 %s였습니다." % _span(told[1])) + "\n" + body
 	var acts: Array = [["다시 하기", _enter], ["메인 메뉴로", leave]]
 	if room() == NightRules.ROUTE:
 		body += "\n본편의 첫 방도 같은 규칙으로 해 볼 수 있습니다."
 		acts.push_front(["본편의 첫 방으로", _go_on])
-	_open("출구에 닿았습니다", body, sheet, acts)
+	_open("무사히 빠져나왔습니다", body, sheet, acts)
 
 # 고른 스킬을 들고 본편의 첫 방으로 간다.
 func _go_on() -> void:

@@ -287,7 +287,7 @@ func _back() -> void:
 	jam = 0.0
 	LightsOut.wave_r = 0.0
 	VeilFace.feel("spot", 1.8)
-	_say("back", "다시 연결됐습니다. 이제 보입니다.", 2.4, true)
+	_say("back", "다시 연결됐습니다. 이제 보여요.", 2.4, true)
 
 # 요원이 방해 장치에 얼마나 가까운가. 가장자리에서 옅어지기 시작해 조금만 더 들어가면 다 끊긴다(VeilSight 와 같은 값이다).
 func _cut_off(p: Player) -> void:
@@ -475,7 +475,7 @@ func _carry(p: Player, delta: float) -> void:
 		if e.senses.glare and e.has_meta("no_marker") and not NightRules.blind:
 			e.remove_meta("no_marker")       # 요원이 비춰 준 것은 VEIL 도 본다
 			VeilFace.feel("spot", 1.6)
-			_say("shown", "보입니다. 이제 겨누겠습니다.", 2.6)
+			_say("shown", "보여요. 이제 겨눌게요.", 2.6)
 
 func _slant(e: Enemy, to: Vector2) -> float:
 	var d: Vector2 = to - (e.global_position + Vector2(15.0 * float(e.dir), -31.0))
@@ -524,7 +524,7 @@ func _find_bodies(p: Player) -> void:
 			_found[i] = true
 			e.senses.heed(at)
 			if not NightRules.blind:
-				_say("body", "경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 겁니다.", 3.4, false, e)
+				_say("body", "경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 거예요.", 3.4, false, e)
 			break
 
 # 거짓 윤곽은 총알이 지나가거나 손전등이 닿거나 요원이 바로 앞까지 가면 찢긴다.
@@ -545,7 +545,7 @@ func _tear(p: Player, delta: float) -> void:
 				continue
 			SfxPlayer.play_at("bestiary_first_seen", mid)
 			VeilFace.feel("worry", 2.4)
-			_say("torn", "방금 그 표시, 제가 한 게 아닙니다.", 3.0)
+			_say("torn", "방금 그 표시, 제가 한 게 아니에요.", 3.0)
 		torn += maxf(delta, 0.001) / TEAR
 		e.set_meta("forged", minf(torn, 1.0))
 		if torn >= 1.0:
@@ -571,7 +571,7 @@ func _open_door(p: Player, delta: float) -> void:
 	var at_door: bool = absf(p.global_position.x - gate._mid_gate_x) <= NightRules.DOOR_NEAR and p.is_on_floor() and jam < 0.5
 	if at_door:
 		VeilFace.glance(host.get_viewport().get_canvas_transform() * Vector2(gate._mid_gate_x, p.global_position.y - 60.0), 0.3)
-		_say("door", "문은 제가 열겠습니다. 그동안 주위를 봐 주세요.", 2.6)
+		_say("door", "문은 제가 열게요. 그동안 주위를 봐 주세요.", 2.6)
 	door = minf(1.0, door + delta / NightRules.DOOR_TIME) if at_door else maxf(0.0, door - delta * 1.6)
 	DeviceArt.set_lamp(gate._mid_gate_lamp, DeviceArt.DANGER.lerp(DeviceArt.AMBER, minf(door * 3.0, 1.0)))
 	if door >= 1.0:
@@ -735,7 +735,7 @@ func on_lamp_broken(l: NightLamp) -> void:
 func on_held(e: Enemy) -> void:
 	if e.behavior is ShieldBehavior:
 		return
-	_say("plate", "앞은 방탄조끼가 막습니다. 뒤에서는 한 발이면 됩니다.", 3.4)
+	_say("plate", "앞은 방탄조끼가 막아요. 뒤에서는 한 발이면 됩니다.", 3.4)
 
 # 경비가 요원을 알아챘다.
 func on_seen(e: Enemy) -> void:
@@ -907,7 +907,7 @@ const FADE: float = 0.17             # 거둔 말이 사라지는 시간
 const READ: float = 0.45             # 떠 있을 시간에서 이만큼을 채웠으면 읽은 것으로 친다
 const TRIES: int = 3                 # 읽을 새가 없었어도 이만큼 띄웠으면 그만한다
 const HELLO: float = 4.5             # 방에 들어서며 하는 첫 말이 떠 있는 시간(StageVeilBeats)
-const BACK_TURNED: String = "경비가 등을 돌리고 있습니다. '제압'이 뜰 때까지 다가가서 공격하세요."
+const BACK_TURNED: String = "경비가 등을 돌리고 있어요. '제압'이 뜰 때까지 다가가서 공격하세요."
 # 한 번 배우면 다른 어두운 방에서도, 다음 판에서도 그대로 쓰는 것. GameState.explained 에 "dark_" 를 붙여 적는다.
 const LESSONS: Array[String] = ["dark", "first", "seek", "lamp", "screen", "steps", "plate", "body", "call", "alarm", "gap", "cut", "jam", "bomb", "bomb_me", "clang",
 	"post", "lever", "blind", "volley", "armed", "follow", "turn", "call_out", "slip", "pierce", "cross", "lure"]
@@ -1048,11 +1048,11 @@ func _speak(p: Player, delta: float) -> void:
 		return
 	for e in living():
 		if e.senses.seeking() and absf(e.velocity.x) > 10.0 and not e.has_meta("haste") and host.subtitles._in_view(e.global_position) and p.global_position.distance_to(e.global_position) < 520.0 and (blasts == null or not blasts.busy()) and (breaker == null or breaker.heard(e)):
-			_say("seek", "경비가 소리를 들은 것 같습니다. 이쪽으로 오니까 비키세요.", 3.2, false, e)
+			_say("seek", "경비가 소리를 들은 것 같아요. 이쪽으로 오니까 비키세요.", 3.2, false, e)
 			return
 	if aim.target is NightScreen:
-		_say("screen", "저 화면을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다.", 3.2)
+		_say("screen", "저 화면을 쏘면 어두워져요. 대신 깨지는 소리가 큽니다.", 3.2)
 	elif aim.target is NightLamp:
-		_say("lamp", "저 전등을 쏘면 어두워집니다. 대신 깨지는 소리가 큽니다.", 3.2)
+		_say("lamp", "저 전등을 쏘면 어두워져요. 대신 깨지는 소리가 큽니다.", 3.2)
 	elif (now >= 2 or not NightRules.trial) and not NightRules.blind and marks.hears_steps():
-		_say("steps", "발소리는 나는데 저한테는 안 보입니다. 손전등으로 비춰 주세요.", 4.2)
+		_say("steps", "발소리는 나는데 저한테는 안 보여요. 손전등으로 비춰 주세요.", 4.2)

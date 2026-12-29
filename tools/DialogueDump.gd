@@ -2,7 +2,7 @@ extends Node
 
 # 방마다 플레이어가 읽는 말을 코드에서 모아 한 줄의 JSON 으로 낸다. tools/dialogue_doc.py 가 불러 대사집의 표를 다시 쓴다.
 
-const CARD: Array[String] = ["name", "veil_comment", "entry_comment", "entry_comment_replay", "entry_comment_high"]
+const CARD: Array[String] = ["name", "veil_comment", "entry_comment", "entry_comment_high"]
 
 func _ready() -> void:
 	var out: Dictionary = {}

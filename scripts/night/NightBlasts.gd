@@ -128,7 +128,7 @@ func clang(e: Enemy) -> bool:
 	night.marks.ring(at, NightShield.CLANG)
 	EnemySenses.make_noise(e, at, NightShield.CLANG)
 	if heard:
-		night._say("clang", "방패에 튕기는 소리도 큽니다. 자폭병이 그쪽으로 뛰어갑니다.", 2.8, true, e)
+		night._say("clang", "방패에 튕기는 소리도 커요. 자폭병이 그쪽으로 뛰어갑니다.", 2.8, true, e)
 	return heard
 
 # ─── VEIL 의 조준 ───
@@ -183,10 +183,10 @@ func speak() -> void:
 	var clear: bool = night._next.is_empty() and night._read() and (night._told.has("first") or night.aim.target is NightLamp)
 	for b in bombers():
 		if menaces(b):
-			night._say("bomb_me", "자폭병이 이쪽으로 옵니다. 붉은 표시 밖으로 나가세요!", 2.6, true, b.e)
+			night._say("bomb_me", "자폭병이 이쪽으로 옵니다! 붉은 표시 밖으로 나가세요!", 2.6, true, b.e)
 			return
 		if clear and b.state == BomberBehavior.State.ROAMING and b.e.senses.blind and b.e.on_screen(40.0) and LightsOut.drawn(b.e.global_position):
-			night._say("bomb", "자폭병은 소리가 난 데로 뛰어가서 터집니다. 거기 자기편이 있어도 그럽니다.", 4.0, true, b.e)
+			night._say("bomb", "자폭병은 소리가 난 데로 뛰어가서 터집니다. 거기 자기편이 있어도 그래요.", 4.0, true, b.e)
 			return
 
 # ─── 그리기 ───

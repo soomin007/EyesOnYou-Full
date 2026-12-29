@@ -198,10 +198,10 @@ static func _lab() -> Dictionary:
 		# hint 는 앞선 막에서 증기를 끊기로 한 요원에게만 한다(SentinelSteam.cue). EN: "Shoot that box and the steam blows once, hard. Do it when the enemy's right over it."
 		"boxes": [
 			{"what": "steam_boss", "box": Vector2(720.0, 1174.0), "vents": [480.0], "story": true,
-				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.", 4.0],
+				"won": ["sentinel_lure", "저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요.", 4.0],
 				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
 			{"what": "steam_boss", "box": Vector2(1480.0, 1174.0), "vents": [1720.0], "late": 1.6,
-				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.", 4.0],
+				"won": ["sentinel_lure", "저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요.", 4.0],
 				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
 		],
 	}
@@ -276,7 +276,7 @@ static func _server_stacks() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 340.0, "about": "sniper", "who": "veil", "text": "밑에서는 저격수가 안 맞습니다. 같은 높이까지 올라가세요.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
+			{"x": 340.0, "about": "sniper", "who": "veil", "text": "밑에서는 저격수가 안 맞아요. 같은 높이까지 올라가세요.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
 		],
 	}
 
@@ -400,7 +400,7 @@ static func _server_switchroom() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 320.0, "who": "veil", "text": "케이블이 다 한쪽으로 갑니다. 우리가 가는 쪽입니다.", "dur": 4.0},
+			{"x": 320.0, "who": "veil", "text": "케이블이 다 한쪽으로 가네요. 우리가 가는 쪽이에요.", "dur": 4.0},
 		],
 	}
 
@@ -563,7 +563,7 @@ static func _control_main() -> Dictionary:
 		"spikes": [],
 		# 불이 꺼진 앞방에서는 딴청을 부리는 경비가 없어졌다. 이 길에서 처음 만나는 데가 여기(900)이므로 앞방에 있던 말을 옮겨 왔다.
 		"route_lines": [
-			{"x": 340.0, "about": "fake", "who": "veil", "text": "붉게 지직거리는 경비는 조심하세요. 보이는 것하고 다를 수 있습니다.", "dur": 3.4, "topic": "fake"},
+			{"x": 340.0, "about": "fake", "who": "veil", "text": "붉게 지직거리는 경비는 조심하세요. 보이는 거랑 다를 수 있어요.", "dur": 3.4, "topic": "fake"},
 		],
 	}
 

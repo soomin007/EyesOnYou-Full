@@ -216,11 +216,11 @@ func speak(p: Player) -> void:
 	# 앞의 둘은 때를 놓치면 소용이 없다. 하던 말이 있으면 읽을 만큼 보여 준 뒤에 거두고 말한다.
 	if night._read():
 		if known and night._t - _torn < 3.5:
-			night._say("stolen", "방금 그 표시, 제가 한 게 아닙니다. 속이 비어 있으면 가짜입니다.", 3.8, true)
+			night._say("stolen", "방금 그 표시, 제가 한 게 아니에요. 속이 비어 있으면 가짜입니다.", 3.8, true)
 		if night.now == 2 and _in_line(p) >= 2:
 			night._say("lure", "저 빈 표시를 쏘면 숨어 있던 경비들이 뛰어나옵니다. 나오는 대로 쏘세요.", 4.2, true)
 	if night._hush <= 0.0 and _found(p) != null:
-		night._say("found", "저 경비, 이제 제대로 보입니다. 앞에서 쏴도 한 발이면 됩니다.", 3.4, false, _found(p))
+		night._say("found", "저 경비, 이제 제대로 보여요. 앞에서 쏴도 한 발이면 됩니다.", 3.4, false, _found(p))
 
 # 윤곽을 되찾은 경비 가운데 요원의 앞에 보이는 하나
 func _found(p: Player) -> Enemy:

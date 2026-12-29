@@ -506,7 +506,7 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 			var rid: String = str(((n.get("pool") as Array)[i] as Dictionary).get("id", ""))
 			if rid != str(n.get("recommended_id")):
 				n.set("rival_rec_id", rid)
-				n.set("rival_rec_line", "여기가 빠릅니다. 경비는 다른 곳으로 보냈습니다.")
+				n.set("rival_rec_line", "여기가 빠릅니다. 경비는 다른 데로 보냈습니다.")
 				n.call("_layout")       # 카드에 적힌 추천도 다시 적는다
 				await _frames(3)
 				((n.get("buttons") as Array)[i] as Button).grab_focus()
@@ -1055,13 +1055,13 @@ func _job(id: String) -> void:
 			GameState.rec_count = 5
 			GameState.followed_count = 3
 			var picks: Array = []
-			var advice: Dictionary = {"line": "자폭병이 있습니다. 가까이 오기 전에 잡으려면 공격 쪽입니다.", "family": "", "skill_id": "fire_boost"}
+			var advice: Dictionary = {"line": "자폭병이 있습니다. 가까이 오기 전에 잡으려면 공격 쪽이요.", "family": "", "skill_id": "fire_boost"}
 			match id:
 				"levelup_first":
 					advice = {}
 					picks = [SkillTreeData.make_card("glide", 1)]                    # 튜토리얼의 한 장짜리
 				"levelup_long":
-					advice = {"line": "드론이 있습니다. 활강이 있으면 공중에서 폭탄을 피할 수 있습니다.", "family": SkillTreeData.FAMILY_MOBILITY}
+					advice = {"line": "드론이 있습니다. 활강이 있으면 공중에서 폭탄을 피할 수 있어요.", "family": SkillTreeData.FAMILY_MOBILITY}
 					picks = [SkillTreeData.make_card("glide", 3), SkillTreeData.make_card("fire_boost", 3), SkillTreeData.make_card("dash_boost", 2)]
 				"levelup_overflow":
 					for l in SkillTreeData.LINES:
@@ -1435,9 +1435,9 @@ func _job(id: String) -> void:
 			GameState.rival_kills = 1
 			var dlg := StoryDialogue.new()
 			var lines: Array = {
-				"talk_veil": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었습니다.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}, {"who": "veil", "text": "또 잠겼습니다. 이제 남은 하트로 버티셔야 합니다.\n...그리고 저 말, 기록을 찾아보니 사실이었습니다."}],
-				"talk_rival": [{"who": "rival", "text": "저는 첫 번째 VEIL입니다. 하트 하나를 잠갔습니다.\n남은 것으로도 임무에는 충분합니다."}, {"who": "rival", "text": "회사는 새 버전을 만든 날 저를 여기 두고 갔습니다.\n하트를 하나 더 잠갔습니다. 계산으로는 아직 충분합니다."}],
-				"talk_long": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었습니다.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}],
+				"talk_veil": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}, {"who": "veil", "text": "또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.\n...그리고 저 말, 기록을 찾아보니까 사실이네요."}],
+				"talk_rival": [{"who": "rival", "text": "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n남은 걸로도 임무는 할 수 있잖아."}, {"who": "rival", "text": "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?"}],
+				"talk_long": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}],
 			}[id]
 			dlg.open(lines)
 			s.add_child(dlg)
@@ -1690,7 +1690,7 @@ func _job(id: String) -> void:
 			s.call("_show_clear_banner", [
 				{"text": "한 번도 맞지 않음  +150", "perf": true},
 				{"text": "경비 모두 처치  +150", "perf": true},
-			], "한 대도 안 맞으셨습니다. 정말 잘하시네요.")
+			], "한 대도 안 맞으셨어요. 정말 잘하시네요.")
 			await _frames(55)
 			await _save(id)
 			await _clean(s)
@@ -1792,12 +1792,12 @@ func _job(id: String) -> void:
 			await _frames(30)
 			_protect()
 			s.call("_purge_subtitles")
-			s.call("_show_veil_subtitle", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.", 6.0)
+			s.call("_show_veil_subtitle", "저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요.", 6.0)
 			await _frames(70)
 			if id == "subs_rival":
-				(s.get("subtitles") as Object).call("_show_rival_subtitle", "회사는 새 버전을 만든 날 저를 여기 두고 갔습니다.\n하트를 하나 더 잠갔습니다. 계산으로는 아직 충분합니다.", 6.0)
+				(s.get("subtitles") as Object).call("_show_rival_subtitle", "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?", 6.0)
 			else:
-				s.call("_show_veil_subtitle", "파란 띠가 있는 칸에는 숨을 수 있습니다. 아래 버튼을 누르고 계세요.", 6.0)
+				s.call("_show_veil_subtitle", "파란 띠가 있는 칸에는 숨을 수 있어요. 거기서 아래를 누르고 계세요.", 6.0)
 			await _frames(90)
 			await _save(id)
 			await _clean(s)

@@ -82,7 +82,7 @@ class Page:
 		v.position = Vector2(m, 34.0 if not tight else 10.0)
 		v.custom_minimum_size.x = wide
 		_list.add_child(v)
-		v.add_child(UiKit.label("기록 재진입", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
+		v.add_child(UiKit.label("막 선택", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1))
 		v.add_child(UiKit.label("고른 막부터 다시 시작합니다", UiKit.read_size(tight), UiKit.SOFT))
 		if GameState.has_run():
 			v.add_child(UiKit.label("저장된 진행 상황은 지워집니다", UiKit.read_size(tight), UiKit.DANGER))

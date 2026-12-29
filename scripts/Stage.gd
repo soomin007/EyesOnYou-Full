@@ -120,7 +120,7 @@ func _ready() -> void:
 		if GameState.veilsight_recon_active:
 			get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 				if is_inside_tree():
-					subtitles.tell("아까 정찰한 게 도움이 됐습니다. 숨은 레버하고 보급품은 파란색으로 표시했습니다.", 3.6, null, {"once": "recon"}))
+					subtitles.tell("아까 정찰한 게 도움이 됐네요. 숨은 레버하고 보급품은 파란색으로 표시했습니다.", 3.6, null, {"once": "recon"}))
 
 # 맵 → BGM 트랙 매핑.
 # BPM 점진 증가 (Glass→Cold Gear→Cold Wire→Chrome Grit) 순서를 stage 진행과 매칭.

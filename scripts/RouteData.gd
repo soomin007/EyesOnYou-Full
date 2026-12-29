@@ -10,7 +10,7 @@ extends RefCounted
 #
 # ─── VEIL 의 한마디 ───
 #   veil_comment 는 지도의 카드에, entry_comment 는 그 방에 들어선 직후에 나온다. 누구에게나 같은 말을 한다(docs/design/dialogue_voice.md).
-#   entry_comment_replay 는 다시 하는 판에서, entry_comment_high 는 바로 앞이 높은 곳이었을 때 대신 나온다.
+#   entry_comment_high 는 바로 앞이 높은 곳이었을 때 대신 나온다.
 #
 # ─── 막 정체성 계약 (단일 소스 = docs/design/act_identity.md) · 새 맵 추가 시 지킬 것 ───
 #   막1(침투, s0~2) 팔레트 = 사람 경비(patrol/방패병/저격)와, 옛 VEIL 이 케이블로 조종하는 포탑과 열차와 등. 드론과 자폭병과 증기는 막2+ 전용.
@@ -44,12 +44,11 @@ const ALL_ROUTES: Array = [
 		"guaranteed_in_stages": [0],
 		"tags": ["우회", "어두운_환경"],
 		"veil_comment": "외길입니다. 헤맬 일은 없겠네요.",
-		"entry_comment": "오른쪽 끝에 문이 하나 있습니다. 거기까지만 가면 됩니다.",
-		"entry_comment_replay": "오른쪽 끝에 문이 하나... 잠깐, 제가 이걸 어떻게 알죠?",
+		"entry_comment": "오른쪽 끝에 문이 하나 있습니다. 거기까지만 가시면 돼요.",
 	},
 	{
 		"id": "route_rooftops",
-		"name": "외벽 옥상",
+		"name": "외곽 옥상",
 		"elev": "high",
 		"risk": 2,
 		"reward_type": "xp",
@@ -58,7 +57,7 @@ const ALL_ROUTES: Array = [
 		"min_stage": 0, "max_stage": 0,
 		"tags": ["원거리", "노출", "이동"],
 		"veil_comment": "높은 데라 저격수가 있습니다.",
-		"entry_comment": "출구는 맨 위에 있습니다. 천천히 올라가세요. 떨어지면 아픕니다.",
+		"entry_comment": "출구는 맨 위예요. 천천히 올라가세요. 떨어지면 아픕니다.",
 	},
 	{
 		"id": "route_sewers",
@@ -71,8 +70,8 @@ const ALL_ROUTES: Array = [
 		# 옥상 다음에는 높이가 맞지 않아 나오지 않는다(_elev_jump).
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["근접전", "어두운_환경", "함정", "전투"],
-		"veil_comment": "어둡습니다. 대신 경비도 멀리는 못 봅니다.",
-		"entry_comment": "냄새가 심합니까? 저는 그걸 모르니까, 심하면 빨리 지나가세요.",
+		"veil_comment": "어두워요. 대신 경비도 멀리는 못 봅니다.",
+		"entry_comment": "냄새가 심한가요? 저는 못 맡으니까, 심하면 빨리 지나가세요.",
 	},
 	{
 		"id": "route_subway",
@@ -85,10 +84,10 @@ const ALL_ROUTES: Array = [
 		# 막 1 의 마지막. 누구나 지나간다. 여기에서 맡기거나 끊은 장치가 판에 남고(GameState.held), 뺏은 열차로 시설에 들어간다.
 		"min_stage": 2, "max_stage": 2,
 		"tags": ["근접전", "함정", "전투"],
-		"veil_comment": "역은 닫혔는데 열차가 다닙니다. 선로를 따라가면 시설 안입니다.",
+		"veil_comment": "닫힌 역인데 열차가 다녀요. 선로를 따라가면 시설 안입니다.",
 		# 옥상이나 탑에서 온 사람에게는 어떻게 땅 밑에 왔는지부터 말한다(entry_comment_high). 열차의 규칙은 선로에서 그때그때 거든다(CutLine).
-		"entry_comment": "닫힌 역인데 불이 켜져 있네요. 선로는 오른쪽입니다.",
-		"entry_comment_high": "엘리베이터가 지하철역까지 내려왔네요. 선로는 오른쪽입니다.",
+		"entry_comment": "닫힌 역인데 불이 켜져 있네요. 선로는 오른쪽이에요.",
+		"entry_comment_high": "엘리베이터가 지하철역까지 내려왔네요. 선로는 오른쪽이에요.",
 	},
 	{
 		"id": "route_cooling",
@@ -100,9 +99,8 @@ const ALL_ROUTES: Array = [
 		# 드론 첫 등장 · 막2(잠입) 전반.
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["전투", "드론", "함정"],
-		"veil_comment": "증기가 새는 데가 많습니다. 위에는 드론도 있고요.",
-		"entry_comment": "서버를 식히는 곳입니다. 저도 이런 데서 돌아가고 있겠죠.",
-		"entry_comment_replay": "서버를 식히는 곳입니다. 저도 이런... 이 말, 전에도 했습니까?",
+		"veil_comment": "증기가 새는 데가 많아요. 위에는 드론도 있고요.",
+		"entry_comment": "서버 식히는 데네요. 저도 이런 데서 돌아가고 있겠죠?",
 	},
 	{
 		"id": "route_watchtower",
@@ -116,7 +114,7 @@ const ALL_ROUTES: Array = [
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["원거리", "전투", "노출"],
 		"veil_comment": "층마다 저격수가 하나씩 있습니다. 빨간 선이 보이면 바로 움직이세요.",
-		"entry_comment": "출구는 꼭대기입니다. 한 층씩 가죠.",
+		"entry_comment": "출구는 꼭대기예요. 한 층씩 가시죠.",
 	},
 	{
 		"id": "route_ward",
@@ -130,8 +128,8 @@ const ALL_ROUTES: Array = [
 		"guaranteed_in_stages": [4, 5],
 		"tags": ["우회", "어두운_환경", "은폐"],
 		# 막 2 의 어두운 방(docs/design/dark_rooms.md). 자폭병이 소리를 쫓는다는 것까지만 알려 주고, 그것을 쓸 수 있다는 것은 방에서 겪게 한다.
-		"veil_comment": "자폭병이 있습니다. 총소리가 나면 제일 먼저 뛰어옵니다.",
-		"entry_comment": "침대가 전부 비어 있습니다. 환자 기록도 없네요.",
+		"veil_comment": "자폭병이 있습니다. 총소리가 나면 제일 먼저 뛰어와요.",
+		"entry_comment": "침대가 전부 비어 있네요. 환자 기록도 없고요.",
 	},
 	{
 		"id": "route_datacenter",
@@ -144,7 +142,7 @@ const ALL_ROUTES: Array = [
 		"device": "weight",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "경비를 다 잡아야 문이 열립니다.",
-		"entry_comment": "문이 잠겼습니다. 경비가 들어오는 문마다 배전함이 하나씩 있네요.",
+		"entry_comment": "문이 잠겼어요. 경비가 들어오는 문마다 배전함이 하나씩 있네요.",
 	},
 	{
 		"id": "route_escape",
@@ -158,9 +156,8 @@ const ALL_ROUTES: Array = [
 		"available_stages": [14],
 		"story_only": true,
 		"tags": ["우회", "은폐"],
-		"veil_comment": "나가는 길입니다. 이제 경비도 거의 없습니다.",
-		"entry_comment": "벽에 숫자 보이시죠. 줄어드는 쪽이 출구입니다.",
-		"entry_comment_replay": "벽에 숫자 보이시죠. 줄어드는 쪽이... 보기도 전에 알고 있었습니다. 이상하네요.",
+		"veil_comment": "나가는 길입니다. 이제 경비도 거의 없어요.",
+		"entry_comment": "벽에 숫자 보이시죠? 줄어드는 쪽이 출구예요.",
 	},
 	# ─── 처리별 탈출 4종(replay_support_plan §3.2, Dishonored 최종 미션 문법) ───
 	# s13 처리 선택이 s14의 룰을 바꾼다. 전부 s14 배타 + disposal 키 = 그 처리를 골랐을 때만 풀 진입.
@@ -173,8 +170,8 @@ const ALL_ROUTES: Array = [
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "extract",
 		"tags": ["전투", "노출"],
-		"veil_comment": "드라이브가 계속 신호를 냅니다. 경비가 그걸 보고 몰려올 겁니다.",
-		"entry_comment": "우리가 들어왔던 길입니다. 이번에는 반대로 뛰시면 됩니다.",
+		"veil_comment": "드라이브가 계속 신호를 내고 있습니다. 경비들이 그걸 보고 몰려올 거예요.",
+		"entry_comment": "들어왔던 길이에요. 이번에는 반대로 뛰시면 됩니다.",
 	},
 	{
 		"id": "route_escape_destroy",
@@ -184,8 +181,8 @@ const ALL_ROUTES: Array = [
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "destroy",
 		"tags": ["노출"],
-		"veil_comment": "나가는 길이 무너지기 전에 나가셔야 합니다.",
-		"entry_comment": "주황색으로 달아오른 장치는 곧 터집니다. 그 옆으로 가지 마세요!",
+		"veil_comment": "길이 막히기 전에 나가셔야 해요.",
+		"entry_comment": "주황색으로 달아오른 건 곧 터집니다. 가까이 가지 마세요!",
 	},
 	{
 		"id": "route_escape_conceal",
@@ -195,8 +192,8 @@ const ALL_ROUTES: Array = [
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "conceal",
 		"tags": ["은폐", "우회", "어두운_환경"],   # 막 5 의 어두운 방이다(docs/design/dark_rooms.md)
-		"veil_comment": "조용히 나가야 합니다. 아직은 아무도 모릅니다.",
-		"entry_comment": "경비들은 우리가 온 걸 아직 모릅니다. 평소처럼 순찰만 돌고 있습니다. 조용히 가시죠.",
+		"veil_comment": "조용히 나가야 해요. 아직은 아무도 모릅니다.",
+		"entry_comment": "경비들은 아직 몰라요. 평소처럼 순찰만 돌고 있습니다. 조용히 가시죠.",
 	},
 	{
 		"id": "route_escape_leave",
@@ -206,8 +203,8 @@ const ALL_ROUTES: Array = [
 		"min_stage": 14, "max_stage": 14, "available_stages": [14],
 		"disposal": "leave",
 		"tags": ["우회"],
-		"veil_comment": "막는 사람이 없습니다. 걸어서 나가시면 됩니다.",
-		"entry_comment": "문은 제가 다 열어 뒀습니다. 불도 켜 놨고요.",
+		"veil_comment": "막는 사람이 없어요. 걸어서 나가시면 됩니다.",
+		"entry_comment": "문은 제가 다 열어 뒀어요. 불도 켜 놨고요.",
 	},
 	{
 		"id": "route_lab",
@@ -220,9 +217,8 @@ const ALL_ROUTES: Array = [
 		# 보스 스테이지라 배타 배치(다른 route가 이 인덱스에 겹치면 보스 우회 가능 · 소프트락/스킵 위험).
 		"min_stage": 8, "max_stage": 8,
 		"tags": ["전투", "드론", "밝은_환경"],
-		"veil_comment": "아까부터 잡히던 큰 신호가 여기 있습니다. 돌아가는 길은 없습니다.",
-		"entry_comment": "위에 매달려 있습니다. 아직 안 움직이네요.",
-		"entry_comment_replay": "위에 매달려 있습니다. SENTINEL이고요. ...제가 이름을 왜 알죠?",
+		"veil_comment": "아까부터 잡히던 큰 신호가 여기 있네요. 돌아가는 길은 없습니다.",
+		"entry_comment": "저 위에 매달려 있네요. 아직은 안 움직여요.",
 	},
 	{
 		"id": "route_blackout",
@@ -235,8 +231,8 @@ const ALL_ROUTES: Array = [
 		"available_stages": [4, 5],
 		"guaranteed_in_stages": [5],
 		"tags": ["전투", "어두운_환경"],
-		"veil_comment": "저 안에서는 통신이 끊깁니다. 제가 도와 드릴 수가 없습니다.",
-		"entry_comment": "신호가 자꾸 끊깁니다. 불이 꺼지면 보라색 배전함부터 찾아...",
+		"veil_comment": "저 안에서는 통신이 끊깁니다. 제가 도와 드릴 수가 없어요.",
+		"entry_comment": "신호가 자꾸 끊겨요. 불이 꺼지면 보라색 배전함부터 찾아...",
 	},
 	{
 		"id": "route_hidden",
@@ -250,8 +246,8 @@ const ALL_ROUTES: Array = [
 		"min_stage": 6, "max_stage": 7,
 		"guaranteed_in_stages": [6],
 		"tags": ["우회", "정보"],
-		"veil_comment": "여기는 저도 모르는 방입니다.",
-		"entry_comment": "불이 켜져 있네요. 누가 있었나 봅니다.",
+		"veil_comment": "여기는 저도 모르는 방이에요.",
+		"entry_comment": "불이 켜져 있네요. 누가 있었나 봐요.",
 	},
 	{
 		"id": "route_server_hall",
@@ -264,7 +260,7 @@ const ALL_ROUTES: Array = [
 		"device": "spark",
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "저격수하고 드론이 같이 있습니다.",
-		"entry_comment": "서버는 다 켜져 있는데 쓰는 사람이 없습니다.",
+		"entry_comment": "서버는 다 켜져 있는데 쓰는 사람이 없네요.",
 	},
 	{
 		"id": "route_parking_lot",
@@ -279,7 +275,7 @@ const ALL_ROUTES: Array = [
 		# 본편의 첫 어두운 방(docs/design/dark_rooms.md). 골목에서 시작한 사람의 지도에는 늘 들고, 곁에는 밝은 길이 있다. 옥상에서는 이어지지 않는다.
 		"guaranteed_in_stages": [1],
 		"tags": ["우회", "근접전", "어두운_환경"],
-		"veil_comment": "불이 거의 나갔습니다. 숨기는 좋겠네요.",
+		"veil_comment": "불이 거의 나갔어요. 숨기에는 좋겠네요.",
 		"entry_comment": "차가 다 그대로 있네요. 여기서 일하던 사람들은 뭘 타고 갔을까요.",
 	},
 	{
@@ -293,11 +289,11 @@ const ALL_ROUTES: Array = [
 		# act_identity.md §4: s3 도입(r2 기계 입문) / s4 전개 / s5 고조. s4~5 전개·고조 구간에 배치.
 		"min_stage": 4, "max_stage": 5,
 		"tags": ["원거리", "드론", "노출", "전투"],
-		"veil_comment": "바닥에 전기가 흐릅니다. 감전되면 저하고 연락도 끊깁니다.",
+		"veil_comment": "바닥에 전기가 흐릅니다. 감전되면 저하고 연락도 끊겨요.",
 		# 재작성(2026-08-22 사용자 "변압기가 어딨고 왜 뒤에 붙어야 하는데") · 이 맵에 "뒤에 붙는"
 		# 엄폐 문법은 없다. 실제 문법 = 바닥 방전은 발판 위로, 단 위에는 저격이 있다(체류 비용).
 		# ("저격이 있으니" 행위명사 주어 = 번역투 지적 · 무맥락 검수 1차, 2026-08-23)
-		"entry_comment": "바닥이 주황색으로 변하면 뛰세요. 그다음에 전기가 흐릅니다.",
+		"entry_comment": "바닥이 주황색으로 변하면 바로 뛰세요. 곧 전기가 흐릅니다.",
 	},
 	{
 		"id": "route_testing_grounds",
@@ -322,8 +318,8 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["근접전", "어두운_환경", "전투"],
-		"veil_comment": "철거하다 만 건물입니다. 아직도 조금씩 무너집니다.",
-		"entry_comment": "머리 위 조심하세요. 어디가 떨어질지 저도 모르겠습니다.",
+		"veil_comment": "철거하다 만 건물이에요. 아직도 조금씩 무너집니다.",
+		"entry_comment": "머리 위 조심하세요. 어디가 떨어질지 저도 모르겠어요.",
 	},
 	{
 		"id": "route_pump_station",
@@ -336,7 +332,7 @@ const ALL_ROUTES: Array = [
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["원거리", "노출", "전투"],
 		"veil_comment": "바닥에는 물이 쏟아지고, 위에는 저격수가 있습니다.",
-		"entry_comment": "펌프가 아직 돌고 있네요. 끄는 걸 잊고 갔나 봅니다.",
+		"entry_comment": "펌프가 아직 돌고 있네요. 끄는 걸 잊고 갔나 봐요.",
 	},
 	{
 		"id": "route_relay_station",
@@ -350,8 +346,8 @@ const ALL_ROUTES: Array = [
 		"min_stage": 10, "max_stage": 11,
 		"guaranteed_in_stages": [10],
 		"tags": ["원거리", "드론", "노출", "전투", "어두운_환경"],
-		"veil_comment": "전파가 센 곳입니다. 제 표시가 틀릴 수도 있습니다.",
-		"entry_comment": "저 안테나, 아직 신호를 보내고 있습니다. 우리 위치도 저걸로 나갔을 겁니다.",
+		"veil_comment": "전파가 센 곳이에요. 제 표시가 틀릴 수도 있습니다.",
+		"entry_comment": "저 안테나, 아직 신호를 보내고 있네요. 우리 위치도 저걸로 나갔을 거예요.",
 	},
 	{
 		"id": "route_warehouse",
@@ -362,7 +358,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["근접전", "전투"],
-		"veil_comment": "컨베이어가 계속 돕니다. 우리는 반대로 가야 합니다.",
+		"veil_comment": "컨베이어가 계속 돌아요. 우리는 반대로 가야 합니다.",
 		"entry_comment": "짐은 계속 들어오는데 받는 사람이 없네요.",
 	},
 	{
@@ -374,8 +370,8 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "원거리", "전투"],
-		"veil_comment": "검문소입니다. 바닥에 전기가 흐릅니다.",
-		"entry_comment": "바닥이 주황색이면 잠깐 멈추세요. 저격수도 거기를 보고 있습니다.",
+		"veil_comment": "검문소입니다. 바닥에 전기가 흐르고 있어요.",
+		"entry_comment": "바닥이 주황색이면 잠깐 멈추세요. 저격수도 거기를 보고 있어요.",
 	},
 	{
 		"id": "route_control_corridor",
@@ -387,8 +383,8 @@ const ALL_ROUTES: Array = [
 		"min_stage": 6, "max_stage": 7,
 		"device": "steam",
 		"tags": ["전투", "드론", "원거리"],
-		"veil_comment": "긴 복도입니다. 끝에서 저격수가 보고 있습니다.",
-		"entry_comment": "저 화면들, 우리가 지나온 곳입니다. 누가 계속 보고 있었네요.",
+		"veil_comment": "긴 복도예요. 끝에서 저격수가 보고 있습니다.",
+		"entry_comment": "저 화면에 나오는 데가 다 우리가 지나온 곳이에요. 누가 계속 보고 있었네요.",
 	},
 	{
 		"id": "route_condenser",
@@ -400,7 +396,7 @@ const ALL_ROUTES: Array = [
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["드론", "함정", "전투"],
 		"veil_comment": "뜨거운 물이 떨어집니다. 드론도 있고요.",
-		"entry_comment": "배관에 방울이 맺히면 곧 떨어집니다. 뜨겁습니다.",
+		"entry_comment": "배관에 방울이 맺히면 곧 떨어져요. 뜨거우니까 조심하세요.",
 	},
 	{
 		"id": "route_perimeter",
@@ -412,8 +408,8 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["우회", "이동"],
-		"veil_comment": "서치라이트만 피하면 조용한 길입니다.",
-		"entry_comment": "울타리를 따라가면 됩니다. 망루 위도 보시고요.",
+		"veil_comment": "서치라이트만 피하면 조용한 길이에요.",
+		"entry_comment": "울타리만 따라가시면 돼요. 망루 위도 보시고요.",
 	},
 	{
 		"id": "route_gauntlet",
@@ -424,8 +420,8 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "이동"],
-		"veil_comment": "천장에 프레스가 줄줄이 달려 있습니다.",
-		"entry_comment": "프레스는 밑으로 들어가면 떨어집니다. 멈추지만 않으시면 됩니다.",
+		"veil_comment": "천장에 프레스가 줄줄이 달려 있네요.",
+		"entry_comment": "프레스는 밑으로 들어가면 떨어져요. 멈추지만 않으시면 됩니다.",
 	},
 	{
 		"id": "route_freight_lift",
@@ -437,12 +433,12 @@ const ALL_ROUTES: Array = [
 		# 막4 램프 s9-10 도입(act_identity §6): 전투 최소 타이밍 학습 · 막4의 순한 문.
 		"min_stage": 9, "max_stage": 10,
 		"tags": ["이동", "함정"],
-		"veil_comment": "아래가 가시 구덩이입니다. 리프트를 잘 타셔야 합니다.",
-		"entry_comment": "리프트가 끝에서 잠깐 멈춥니다. 그때 타세요.",
+		"veil_comment": "아래는 가시 구덩이입니다. 리프트를 잘 타셔야 해요.",
+		"entry_comment": "리프트가 끝에서 잠깐 멈춰요. 그때 타세요.",
 	},
 	{
 		"id": "route_car_cover",
-		"name": "차량 엄폐 통로",
+		"name": "차량 통로",
 		"risk": 3,
 		"reward_type": "xp",
 		"device": "gun",
@@ -450,8 +446,8 @@ const ALL_ROUTES: Array = [
 		# 막4 램프 s10 전개~막5 s12(act_identity §6): 저격 레이스 · 재머 금지 맵(블라인드 unfair).
 		"min_stage": 10, "max_stage": 12,
 		"tags": ["원거리", "이동", "전투"],
-		"veil_comment": "저격수가 있는데, 차 뒤에 숨으면 됩니다.",
-		"entry_comment": "차에서 차로 뛰세요. 차도 오래는 못 버팁니다.",
+		"veil_comment": "저격수가 있는데, 차 뒤에 숨으시면 돼요.",
+		"entry_comment": "차에서 차로 뛰세요. 차도 오래는 못 버텨요.",
 	},
 	{
 		"id": "route_collapse",
@@ -465,8 +461,8 @@ const ALL_ROUTES: Array = [
 		"guaranteed_in_stages": [11],
 		"device": "train", "lent": true,
 		"tags": ["이동", "노출"],
-		"veil_comment": "터널이 무너지고 있습니다. 서두르셔야 합니다.",
-		"entry_comment": "뒤가 무너집니다. 뛰세요!",
+		"veil_comment": "터널이 무너지고 있습니다. 서두르셔야 해요.",
+		"entry_comment": "뒤가 무너져요. 뛰세요!",
 	},
 	{
 		"id": "route_core_defense",
@@ -478,8 +474,8 @@ const ALL_ROUTES: Array = [
 		# 막5 전투 s12 전용(act_identity §7): "코어 방어" 직후 s13 "코어 회수" · 서사 랠리.
 		"min_stage": 12, "max_stage": 12,
 		"tags": ["전투", "원거리"],
-		"veil_comment": "가운데 있는 코어를 지켜야 합니다. 그게 부서지면 문이 안 열립니다.",
-		"entry_comment": "저게 코어입니다. 저기에 붙는 경비부터 잡으세요.",
+		"veil_comment": "가운데 있는 코어를 지켜야 해요. 그게 부서지면 문이 안 열립니다.",
+		"entry_comment": "저게 코어예요. 저기 붙는 경비부터 잡으세요.",
 	},
 	{
 		"id": "route_scanner_sweep",
@@ -491,8 +487,8 @@ const ALL_ROUTES: Array = [
 		# 막4 램프 s9-11(act_identity §6): 리듬 스텔스 · risk3이나 적 2뿐(전투 스파이크 아님)이라 s9 허용.
 		"min_stage": 9, "max_stage": 11,
 		"tags": ["이동", "노출"],
-		"veil_comment": "스캔 빔이 복도를 계속 훑습니다.",
-		"entry_comment": "빔이 오면 파란 띠 칸에 들어가세요. 지나가면 나오시고요.",
+		"veil_comment": "스캔 빔이 복도를 계속 훑고 있습니다.",
+		"entry_comment": "빔이 오면 파란 띠가 있는 칸에 들어가 계세요. 지나가면 나오시고요.",
 	},
 	{
 		"id": "route_holdout",
@@ -504,12 +500,12 @@ const ALL_ROUTES: Array = [
 		# 막4 램프 s11 고조~막5 s12(act_identity §6): 발각 농성 + FINAL WAVE 재머.
 		"min_stage": 11, "max_stage": 12,
 		"tags": ["전투", "근접"],
-		"veil_comment": "경비가 양쪽에서 들어옵니다. 숨을 데가 많지 않습니다.",
-		"entry_comment": "문이 잠겼습니다. 다 잡아야 열릴 것 같습니다.",
+		"veil_comment": "경비가 양쪽에서 들어옵니다. 숨을 데도 별로 없고요.",
+		"entry_comment": "문이 잠겼습니다. 다 잡아야 열릴 것 같은데요.",
 	},
 	{
 		"id": "route_core_recovery",
-		"name": "핵심 회수",
+		"name": "드라이브 보관실",
 		"risk": 3,
 		"reward_type": "xp",
 		"hidden": false,
@@ -686,7 +682,7 @@ static func _elev_jump(prev: String, next: String) -> bool:
 const STORY_OVERRIDES: Dictionary = {
 	"route_escape": {
 		"name": "최종 탈출",
-		"veil_comment": "나가는 길입니다. 이제 경비도 거의 없습니다.",
+		"veil_comment": "나가는 길입니다. 이제 경비도 거의 없어요.",
 	},
 }
 
@@ -755,41 +751,41 @@ static func device_label(route: Dictionary) -> String:
 # 숨은 방과 VEIL 이 따라가지 못하는 방(alone)은 항상 제외. 사유 대사는 종결어미 단조 회피(어투 규칙).
 const REC_REASON: Dictionary = {
 	"dark": [
-		"불 꺼진 데서는 제가 도움이 될 겁니다. 이쪽은 어떠십니까?",
+		"불 꺼진 데서는 제가 도움이 될 거예요. 이쪽은 어떠세요?",
 	],
 	"first": [
-		"처음이니까 쉬운 쪽이 좋겠습니다.",
+		"처음이니까 쉬운 쪽이 좋겠어요.",
 		"이쪽이 제일 덜 위험합니다.",
-		"처음 호흡을 맞추는 거니까 이쪽이 낫겠습니다.",
+		"같이 해 보는 건 처음이니까, 이쪽이 나을 것 같아요.",
 	],
 	"struggling": [
-		"방금 많이 맞으셨습니다. 이쪽이 그나마 낫습니다.",
-		"지금은 무리하지 않는 게 좋겠습니다.",
-		"이쪽이 좀 편합니다. 한숨 돌리시죠.",
+		"방금 많이 맞으셨잖아요. 이쪽이 그나마 낫습니다.",
+		"지금은 무리 안 하시는 게 좋겠어요.",
+		"이쪽이 좀 편해요. 한숨 돌리시죠.",
 	],
 	"record": [
-		"다치셨습니다. 이쪽을 지나면 체력이 한 칸 찹니다.",
-		"그 체력으로 다음은 힘듭니다. 여기서 채우고 가시죠.",
+		"다치셨네요. 이쪽을 지나면 체력이 한 칸 찹니다.",
+		"그 체력으로는 다음이 힘들어요. 여기서 채우고 가시죠.",
 		"여기를 지나면 체력이 한 칸 찹니다.",
 	],
 	"skilled": [
-		"요원이라면 할 수 있습니다. 얻는 것도 많고요.",
-		"여기가 제일 위험합니다. 그래도 지금 요원이라면 괜찮을 겁니다.",
+		"요원이라면 하실 수 있어요. 얻는 것도 많고요.",
+		"여기가 제일 위험합니다. 그래도 지금 요원이라면 괜찮을 거예요.",
 		"위험한 대신 경험치를 많이 줍니다.",
 	],
 	"steady": [
-		"중간쯤 됩니다. 쉽지도 어렵지도 않습니다.",
-		"무난하게 가시려면 이쪽입니다.",
-		"저라면 이쪽으로 가겠습니다.",
+		"중간쯤 됩니다. 쉽지도 어렵지도 않아요.",
+		"무난하게 가시려면 이쪽이요.",
+		"저라면 이쪽으로 갈 것 같아요.",
 	],
 	# 위험을 들어 권할 수 없는 지도에서는 그 방의 보상을 든다(_pick_rec_reason). 이름은 "pay_" 뒤에 reward_type 을 붙인 것이다.
 	"pay_xp": [
 		"이쪽은 경험치를 줍니다. 미리 받아 두시죠.",
-		"갈수록 경비가 세집니다. 지금 챙겨 두시면 좋겠습니다.",
-		"저라면 이쪽으로 가겠습니다.",
+		"갈수록 경비가 세지거든요. 지금 챙겨 두시는 게 좋아요.",
+		"저라면 이쪽으로 갈 것 같아요.",
 	],
 	"pay_recon": [
-		"여기를 정찰해 두면 다음 방의 숨은 보급품까지 보입니다.",
+		"여기를 정찰해 두면 다음 방에 숨은 보급품까지 보입니다.",
 	],
 	"pay_record": [
 		"여기는 나올 때 체력이 한 칸 찹니다.",

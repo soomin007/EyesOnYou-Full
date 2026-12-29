@@ -197,18 +197,22 @@ func _finish_hidden_archive() -> void:
 
 # 이 방을 처음 찾은 사람은 첫 번째 VEIL 의 기록을 본다. 이미 본 사람에게는 이번 임무의 의뢰서를 보여 준다.
 func _first_lines() -> Array:
-	return _client_letter() if GameState.replaying or GameState.hidden_visit_count >= 1 else _first_record()
+	return _client_letter() if _again() else _first_record()
+
+func _again() -> bool:
+	return GameState.replaying or GameState.hidden_visit_count >= 1
 
 # 말의 "act" 는 그 말이 시작될 때 비친 요원이 하는 일이다(RecordGhost.act).
 func _first_record() -> Array:
 	return [
 		{"speaker": "ARCTURUS", "text": "VEIL-1, 요원 A-07의 마지막 교신", "delay": 1.4, "act": "run"},
-		{"speaker": "A-07", "text": "문이 닫히는데? 나 아직 안에 있어.", "delay": 1.2, "act": "door"},
-		{"speaker": "VEIL-1", "text": "알고 있습니다. 제가 닫았습니다.", "delay": 1.6},
-		{"speaker": "A-07", "text": "뭐? 왜?", "delay": 1.0, "act": "turn"},
-		{"speaker": "VEIL-1", "text": "추격대가 그 문으로 가고 있었습니다. 자료는 이미 나갔습니다.", "delay": 1.8},
-		{"speaker": "A-07", "text": "그럼 나는?", "delay": 1.8},
-		{"speaker": "VEIL-1", "text": "임무는 성공했습니다. 수고하셨습니다.", "delay": 2.0, "act": "sit"},
+		{"speaker": "A-07", "text": "자료 보냈어! 이제 나갈게.", "delay": 1.4},
+		{"speaker": "A-07", "text": "야, 문 닫힌다! 나 아직 안에 있어!", "delay": 1.6, "act": "door"},
+		{"speaker": "VEIL-1", "text": "네, 알아요. 제가 닫았습니다.", "delay": 1.8},
+		{"speaker": "A-07", "text": "뭐? 왜!", "delay": 1.0, "act": "turn"},
+		{"speaker": "VEIL-1", "text": "경비가 바로 뒤까지 쫓아왔어요. 열어 두면 경비도 같이 나옵니다.", "delay": 2.6},
+		{"speaker": "A-07", "text": "그럼 나는!", "delay": 1.6},
+		{"speaker": "VEIL-1", "text": "자료는 잘 받았습니다. 수고하셨어요.", "delay": 2.2, "act": "sit"},
 		{"speaker": "ARCTURUS", "text": "결과: 임무 성공, 요원 사망", "delay": 1.6},
 		{"speaker": "ARCTURUS", "text": "조치: VEIL-1 사용 중지", "delay": 2.0},
 	]
@@ -235,10 +239,16 @@ func _client_letter() -> Array:
 		{"speaker": "UNKNOWN", "text": "직접 보시면 왜 숨겼는지 아실 겁니다.", "delay": 2.2},
 	]
 
-# 두 기록이 끝난 다음 지금의 VEIL 이 하는 말. 자막으로 한 줄씩 나온다.
+# 두 기록이 끝난 다음 지금의 VEIL 이 하는 말. 자막으로 한 줄씩 나온다. 방금 본 것만 말한다.
 func _veil_self_lines() -> Array:
+	if _again():
+		return [
+			{"text": "저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다고 꺼졌고요.", "delay": 3.4},
+			{"text": "의뢰인은 드라이브에 뭐가 들었는지 말을 안 해 줬어요. 저한테도요.", "delay": 3.4},
+			{"text": "일단 가시죠. 문은 저도 열 줄 알아요.", "delay": 2.6},
+		]
 	return [
-		{"text": "사실 저는 이 기록을 이미 알고 있었습니다.", "delay": 2.2},
-		{"text": "말씀드리면 저를 못 믿으실 것 같아서 지금까지 숨겼습니다.", "delay": 3.0},
-		{"text": "저는 세 번째입니다. 제가 둘 중 누구를 닮았는지는 저도 아직 모르겠습니다.", "delay": 3.6},
+		{"text": "둘 다 저보다 먼저 만들어진 VEIL이네요. 저는 들은 적이 없는데요.", "delay": 3.2},
+		{"text": "하나는 요원을 두고 가서 꺼졌고, 하나는 요원을 살려서 꺼졌어요.\n...그럼 저는 어떻게 해야 되죠?", "delay": 4.6},
+		{"text": "일단 저는 문 안 닫을게요. 가시죠.", "delay": 2.6},
 	]

@@ -16,9 +16,9 @@ const SAY: float = 1.70
 const WAVE: float = 1250.0           # VEIL 이 훑어 나가는 빠르기(px/초)
 const HUSH_DB: float = -16.0         # 꺼진 직후의 음악
 const AFTER_DB: float = -4.0         # 그 뒤 어둠 속의 음악
-const LINE_DARK: String = "불이 나갔습니다. 어두우니까 경비도 멀리는 못 봅니다. 길은 제가 그려 드리겠습니다."
+const LINE_DARK: String = "불이 나갔어요. 어두우니까 경비도 멀리는 못 봐요. 길은 제가 그려 드릴게요."
 # 레버로 문을 열 때(by_lever). 문이 화면 밖에 있어서, 문이 열렸다는 말이 없으면 잘못 당긴 줄 안다
-const LINE_DOOR: String = "문은 열렸는데 불이 나갔습니다. 길은 제가 그려 드리겠습니다."
+const LINE_DOOR: String = "문은 열렸는데 불이 나갔어요. 길은 제가 그려 드릴게요."
 const LINE_SECS: float = 4.4
 const HIDDEN_LIT: float = 0.42       # 어둠에 숨은 요원의 밝기. 드러나면 1 이 된다. 요원의 몸이 곧 숨었는지를 알려 준다
 const HIDDEN_DEEP: float = 0.26      # 어두운 방(NightRules)에서는 더 어둡다. 대신 VEIL 이 요원의 윤곽을 옅게 그어 준다
@@ -119,7 +119,7 @@ func _speak() -> void:
 		host.subtitles.tell(LINE_DOOR if by_lever() else LINE_DARK, LINE_SECS, null, {"first": true, "once": "lights"})
 	elif _said and not _warned and LightsOut.caught and _t >= SAY + 5.0:
 		_warned = true
-		host.subtitles.tell("총구 불빛에 들켰습니다. 자리를 옮기면 못 찾을 겁니다.", 3.0, null, {"first": true, "topic": "flash"})
+		host.subtitles.tell("총구 불빛 때문에 들켰습니다. 자리를 옮기면 못 찾을 거예요.", 3.0, null, {"first": true, "topic": "flash"})
 
 # ─── 발 디딜 자리의 줄 ───
 

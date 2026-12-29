@@ -26,7 +26,7 @@ static func _warehouse_dock() -> Dictionary:
 		"devices": ["link", "weight"],
 		"boxes": [
 			{"what": "weight", "box": Vector2(1400, 512), "weights": [880, Vector2(1610, 238), 2498],
-				"won": ["cut_weight", "프레스를 내려놨습니다. 올라타시면 올려 드리겠습니다.", 3.0],
+				"won": ["cut_weight", "프레스를 내려놨어요. 올라타시면 올려 드릴게요.", 3.0],
 				"crowd": [["patrol", Vector2(490, 600), {"face": 1}, 1.4], ["patrol", Vector2(760, 600), {"face": 1}, 2.6]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(1500, 290), "wake": 930.0}],      # 막 1 의 끝에서 맡긴 포탑
@@ -190,7 +190,7 @@ static func _warehouse_shipping() -> Dictionary:
 		"route_lines": [
 			# own_hint로 공통 게이트 힌트를 껐으므로, 거기에만 있던 "노란 선" 시각 안내를 이 줄이 흡수.
 			# "검수 인원" → "경비": 구역 라벨("남은 경비 N")과 호칭 통일(무맥락 검수 FAIL① 수정, 2026-08-24).
-			{"x": 1250.0, "about": "line", "who": "veil", "text": "경비가 문 앞에 몰려 있습니다. 노란 선 안에 있는 경비만 잡으면 열립니다.", "dur": 3.6, "hint": 5.0},
+			{"x": 1250.0, "about": "line", "who": "veil", "text": "경비가 문 앞에 몰려 있어요. 노란 선 안에 있는 경비만 잡으면 열립니다.", "dur": 3.6, "hint": 5.0},
 		],
 	}
 

@@ -204,7 +204,7 @@ func _slip(p: Player, s: Shaft) -> void:
 		s.paid = true
 		GameState.gain_heal_shard()
 		HealShardPips.pop_over(p)
-	NightRules.stage._say("slip", "안 들켰습니다. 잘하셨습니다.", 3.2)
+	NightRules.stage._say("slip", "안 들켰어요. 잘하셨습니다.", 3.2)
 
 # ─── 빛을 뚫고 나가 쏘기 ───
 # 빛 바로 뒤에 선 경비는 빛을 뚫고 나온 대시가 닿는 자리에 있다. 닿은 다음에야 누르라고 하면 누를 틈이 0.1초뿐이라 손이 따라가지 못한다.

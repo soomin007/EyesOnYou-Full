@@ -28,7 +28,7 @@ func _setup_veil_mistakes() -> void:
 	if GameState.current_route_id == "route_ward":
 		# 한 줄에 합쳐 큐 부담 최소화 · 이전 3줄(...,오래됐어요,봉인했는지 몰라요)이
 		# 이스터에그 paused 동안 쌓였다가 풀린 뒤 줄줄이 표시되어 겹친 듯 보이던 문제.
-		_say_at(900.0, "전기를 쓰는 층이 하나 더 있습니다. 층별 안내에는 없는 층입니다.", 3.6)
+		_say_at(900.0, "전기를 쓰는 층이 하나 더 있습니다. 층별 안내에는 없는 층이에요.", 3.6)
 	# 튜토리얼을 마친 사람은 브리핑에서 첫인사를 듣지 않았다. 첫 경비를 지나 다음 경비를 만나기 전에 나머지를 말한다.
 	if GameState.current_route_id == SceneRouter.FIRST_ROUTE and GameState.current_segment == 0 and GameState.current_stage == 0 \
 			and GameState.death_count == 0 and VeilDialogue.met_in_training():
@@ -42,16 +42,11 @@ func _setup_veil_mistakes() -> void:
 	elif GameState.current_segment == 0 and host.hall.greets():
 		# 방 체인 중간 방(세그먼트 1+)은 진입 멘트 반복 안 함 · 첫 방에서 이미 들었다.
 		var entry: String = ""
-		var entry_rep: String = ""
 		for r in RouteData.ALL_ROUTES:
 			if r.get("id", "") == GameState.current_route_id:
 				var way: String = "entry_comment_high" if RouteData.from_high() and r.has("entry_comment_high") else "entry_comment"
 				entry = str(r.get(way, ""))
-				entry_rep = str(r.get("entry_comment_replay", ""))
 				break
-		# 다회차(완주 1회+/리플레이)면 그 맵의 진입 멘트 변형을 우선(있을 때만). 없으면 1회차 멘트.
-		if GameState.is_replay_run() and entry_rep != "":
-			entry = entry_rep
 		if entry != "":
 			# 맵 진입 첫 멘트 · 빠른 fade-in(0.12s) + 긴 표시(4.5s)로 진입 직후 바로/오래 인지되게.
 			host.subtitles._show_veil_subtitle(host.night.greet(entry), StageNight.HELLO, false, true)
@@ -64,7 +59,7 @@ func _setup_veil_mistakes() -> void:
 # 막1→막2 문턱(B-4) · 막1은 인간 경비만(드론 0)이라, 런에서 드론이 처음 깔린 맵(막2+)에 들어서면
 # "기계가 깨어났다"를 VEIL이 1회 짚어준다. 진입 멘트(4.5s)와 안 겹치게 지연. 플래그는 *발동 시* 세워
 # 발동 전 사망/재시도엔 다시 armed → 살아남으면 그때 1회 발동(한 번 떴으면 런 내내 재발동 없음).
-const DRONE_LINE: String = "드론입니다. 뛰는 쪽 앞에다 폭탄을 떨어뜨립니다. 떨어지는 걸 보고 방향을 바꾸세요."
+const DRONE_LINE: String = "드론입니다. 뛰는 쪽 앞에다 폭탄을 떨어뜨려요. 떨어지는 걸 보고 방향을 바꾸세요."
 
 func _arm_drone_intro() -> void:
 	if GameState.story_mode or GameState.playground_active:
@@ -180,13 +175,13 @@ func _act3_vision_line(stage: int) -> String:
 	if GameState.story_mode:
 		# 보스 직전(stage 2)은 역전의 시작, 보스(stage 3)는 클라이맥스로 점증.
 		if stage >= 3:
-			return "이제 저한테는 소리만 들립니다. 앞은 요원이 봐 주세요."
-		return "여기부터는 제 표시를 다 믿지 마세요. 틀릴 수 있습니다."
+			return "이제 저한테는 소리만 들려요. 앞은 요원이 봐 주세요."
+		return "여기부터는 제 표시를 다 믿지 마세요. 틀릴 수 있어요."
 	if stage >= GameState.effective_total_stages() - 1:
-		return "이제 저한테는 소리만 들립니다. 앞은 요원이 봐 주세요."
+		return "이제 저한테는 소리만 들려요. 앞은 요원이 봐 주세요."
 	# 본편 onset은 막5(재구조화 후) · 막3 붕괴·reveal·막4 추적을 다 겪은 뒤의 재발이라
 	# "처음 알리는" 옛 문장은 시점이 안 맞았다(2026-08-15 지적). 겪어 본 현상의 귀환 톤으로.
-	return "못 보시는 쪽은 제가 보겠다고 했는데... 여기서는 저도 안 보입니다. 이번에는 요원이 봐 주세요."
+	return "못 보시는 쪽은 제가 보겠다고 했는데... 여기서는 저도 안 보여요. 이번에는 요원이 봐 주세요."
 
 # ─── 시야 붕괴 후 위험 미리 경고 (못 잡는 적 안내 §2) ───────────────
 # 이미 시야가 붕괴(GameState.veil_degraded)한 ACT3 후속 맵에 진입하면, VEIL은 함정·매복을
@@ -205,9 +200,9 @@ func _arm_degraded_hazard_warning() -> void:
 	var has_nest: bool = bool(host._map_data.get("nest_snipers", false))
 	if not (has_traps or has_nest):
 		return
-	var line: String = "함정이 있어도 저한테는 안 보입니다. 발밑하고 천장을 봐 주세요."
+	var line: String = "함정이 있어도 저한테는 안 보여요. 발밑하고 천장을 봐 주세요."
 	if has_nest and not has_traps:
-		line = "저격수가 있어도 저한테는 안 보입니다. 높은 데를 봐 주세요."
+		line = "저격수가 있어도 저한테는 안 보여요. 높은 데를 봐 주세요."
 	# 진입 멘트(4.5s)가 가신 뒤 한 박자 늦게 · 겹쳐서 줄줄이 뜨지 않게.
 	host.subtitles.tell(line, 3.8, null, {"wait": 14.0, "once": "blind_room"})
 
@@ -335,7 +330,7 @@ func _warn_gun(gun: BulletTrap) -> void:
 	_trap_warned = true
 	if GameState.veil_degraded or _covered("turret"):      # VEIL 의 화면이 꺼진 방에서는 방에 들어설 때 이미 말했다(_arm_degraded_hazard_warning)
 		return
-	host.subtitles.tell("저 포탑은 케이블이 없어서 저도 못 건드립니다. 쉬는 틈에 지나가세요.", 3.6, gun, {"first": true, "topic": "turret"})
+	host.subtitles.tell("저 포탑은 케이블이 없어서 저도 못 건드려요. 쉬는 틈에 지나가세요.", 3.6, gun, {"first": true, "topic": "turret"})
 
 # 감지선은 포탑과 따로 말한다. 지하철의 포탑 둘은 붉은 빛을 건드리기 전에는 쏘지 않는데 "쏘고 나서 쉴 때 지나가십시오"라고만 해서,
 # 처음 하는 사람은 쏘지 않는 포탑 앞에서 기다렸다(2026-12-26).
@@ -346,7 +341,7 @@ func _warn_wire(wire: LaserTripwire) -> void:
 	if wire.length < WIRE_LOW:
 		host.subtitles.tell("저 붉은 줄은 건드리면 포탑이 쏩니다. 뛰어넘으세요.", 3.2, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
 	else:
-		host.subtitles.tell("저 붉은 줄은 건드리면 포탑이 쏩니다. 한 번 건드려 놓고, 다 쏘면 지나가세요.", 4.0, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
+		host.subtitles.tell("저 붉은 줄은 건드리면 포탑이 쏴요. 한 번 건드려 놓고, 다 쏘면 지나가세요.", 4.0, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
 
 # 뻗은 실을 거둔다. 다음 말이 나올 때마다 부른다.
 func let_go() -> void:
@@ -372,5 +367,5 @@ func _tick_avoid_warning() -> void:
 		if host.player.global_position.distance_to(en.global_position) < 430.0 and host.subtitles._in_view(en.global_position) and not host.hall.covers(en as Enemy):
 			_avoid_warned = true
 			if not GameState.veil_degraded:
-				host.subtitles.tell("저 저격수는 밑에서 못 잡습니다. 선만 피해서 지나가세요.", 3.6, en, {"first": true, "topic": "nest"})
+				host.subtitles.tell("저 저격수는 밑에서 못 잡아요. 선만 피해서 지나가세요.", 3.6, en, {"first": true, "topic": "nest"})
 			return

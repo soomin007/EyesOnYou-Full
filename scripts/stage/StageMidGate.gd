@@ -275,7 +275,7 @@ func _tick_mid_gate(_delta: float) -> void:
 		# 문구는 화면에 보이는 것의 일상어만 · 설계 용어(격벽·동기) 노출 금지(사용자 2026-08-17).
 		match _mid_gate_mode:
 			"lever":
-				host.subtitles.tell("문이 잠겼습니다. 근처에 레버가 있을 겁니다.", 3.2, "gate", {"hint": STUCK, "over": opened})
+				host.subtitles.tell("문이 잠겼네요. 근처에 레버가 있을 거예요.", 3.2, "gate", {"hint": STUCK, "over": opened})
 			"clear":
 				host.subtitles.tell("노란 선 안에 있는 경비만 잡으면 문이 열립니다.", 3.6, "line", {"hint": STUCK, "over": opened})
 			"beam":

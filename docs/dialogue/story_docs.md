@@ -20,7 +20,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 기록 재진입 | Restore a Record | `_layout` |
+| 막 선택 | Select Act | `_layout` |
 | 고른 막부터 다시 시작합니다 | Start again from the act you pick | `_layout` |
 | 저장된 진행 상황은 지워집니다 | Your saved progress will be erased | `_layout` |
 | 엔딩 기록  %d / %d | Endings  %d / %d | `_layout` |
@@ -35,12 +35,13 @@
 |---|---|---|
 | 켜진 단말기에 다가가세요 | Approach the lit terminal | `_build_hidden_archive` |
 | VEIL-1, 요원 A-07의 마지막 교신 | VEIL-1 and Agent A-07, last transmission | `_first_record` |
-| 문이 닫히는데? 나 아직 안에 있어. | The door's closing? I'm still in here. | `_first_record` |
-| 알고 있습니다. 제가 닫았습니다. | I know. I closed it. | `_first_record` |
-| 뭐? 왜? | What? Why? | `_first_record` |
-| 추격대가 그 문으로 가고 있었습니다. 자료는 이미 나갔습니다. | A pursuit team was heading for that door. The data is already out. | `_first_record` |
-| 그럼 나는? | Then what about me? | `_first_record` |
-| 임무는 성공했습니다. 수고하셨습니다. | The mission is a success. Thank you for your work. | `_first_record` |
+| 자료 보냈어! 이제 나갈게. | Data's sent! I'm coming out! | `_first_record` |
+| 야, 문 닫힌다! 나 아직 안에 있어! | Hey, the door's closing! I'm still inside! | `_first_record` |
+| 네, 알아요. 제가 닫았습니다. | Yes, I know. I closed it. | `_first_record` |
+| 뭐? 왜! | What? Why! | `_first_record` |
+| 경비가 바로 뒤까지 쫓아왔어요. 열어 두면 경비도 같이 나옵니다. | The guards are right behind you. If I leave it open, they come out too. | `_first_record` |
+| 그럼 나는! | Then what about me! | `_first_record` |
+| 자료는 잘 받았습니다. 수고하셨어요. | I received the data. Thank you for your work. | `_first_record` |
 | 결과: 임무 성공, 요원 사망 | Result: mission success, agent dead | `_first_record` |
 | 조치: VEIL-1 사용 중지 | Action: VEIL-1 taken out of service | `_first_record` |
 | VEIL-2, 요원 B-12의 마지막 교신 | VEIL-2 and Agent B-12, last transmission | `_second_record` |
@@ -58,9 +59,12 @@
 | SILO-7에 있는 드라이브를 가져와 주세요. 돈은 이미 보냈습니다. | Please bring me the drive from SILO-7. The money has already been sent. | `_client_letter` |
 | 안에 무엇이 들었는지는 묻지 말아 주세요. | Please don't ask what's on it. | `_client_letter` |
 | 직접 보시면 왜 숨겼는지 아실 겁니다. | When you see it for yourself, you'll know why it was hidden. | `_client_letter` |
-| 사실 저는 이 기록을 이미 알고 있었습니다. | The truth is, I already knew about these records. | `_veil_self_lines` |
-| 말씀드리면 저를 못 믿으실 것 같아서 지금까지 숨겼습니다. | I thought you'd stop trusting me if I told you, so I kept it from you until now. | `_veil_self_lines` |
-| 저는 세 번째입니다. 제가 둘 중 누구를 닮았는지는 저도 아직 모르겠습니다. | I'm the third. Which of the two I take after, I still don't know. | `_veil_self_lines` |
+| 저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다고 꺼졌고요. | So there was a VEIL made before me. And it was shut down for saving an agent. | `_veil_self_lines` |
+| 의뢰인은 드라이브에 뭐가 들었는지 말을 안 해 줬어요. 저한테도요. | The client never told you what's on the drive. They didn't tell me, either. | `_veil_self_lines` |
+| 일단 가시죠. 문은 저도 열 줄 알아요. | Let's go for now. I know how to open doors, too. | `_veil_self_lines` |
+| 둘 다 저보다 먼저 만들어진 VEIL이네요. 저는 들은 적이 없는데요. | They were both VEILs made before me. I never heard about either one. | `_veil_self_lines` |
+| 하나는 요원을 두고 가서 꺼졌고, 하나는 요원을 살려서 꺼졌어요.<br>...그럼 저는 어떻게 해야 되죠? | One was shut down for leaving an agent behind, the other for saving one.<br>...Then what am I supposed to do? | `_veil_self_lines` |
+| 일단 저는 문 안 닫을게요. 가시죠. | For a start, I won't close the door. Let's go. | `_veil_self_lines` |
 
 ## `stage/StageSecrets.gd`
 
@@ -68,11 +72,11 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 거기는 임무 범위 밖입니다.<br>뭐가 있는지는 저도 모릅니다. | That's outside the mission area.<br>I don't know what's in there, either. | `_on_locked_door_approached` |
+| 거기는 임무 범위 밖이에요.<br>뭐가 있는지는 저도 모릅니다. | That's outside the mission area.<br>I don't know what's in there, either. | `_on_locked_door_approached` |
 | 아까 그 문, 잠금이 풀렸습니다. 문 앞의 발판을 밟아 보세요. | That door from before just unlocked. Try stepping on the plate in front of it. | `_on_arcturus_lever_pulled` |
 | 잠금 해제 | Unlocked | `_unlock_door_visual` |
-| ...이 기록, 제가 남긴 게 아닙니다. | ...I didn't leave this record. | `_build_server_hall_secret` |
-| 가시가 들어갔습니다. 이제 지나가셔도 됩니다. | The spikes are down. You can cross now. | `_build_datacenter_secret` |
-| 오른쪽 위에서 뭐가 열렸습니다. 올라가 보시죠. | Something opened up above you on the right. Let's have a look. | `_build_back_alley_secret` |
+| ...이 기록, 제가 남긴 게 아니에요. | ...I didn't leave this record. | `_build_server_hall_secret` |
+| 가시가 들어갔어요. 이제 지나가셔도 됩니다. | The spikes are down. You can cross now. | `_build_datacenter_secret` |
+| 오른쪽 위에서 뭐가 열렸어요. 올라가 보시죠. | Something opened up above you on the right. Let's have a look. | `_build_back_alley_secret` |
 | 레버 옆에 뭘 숨겨 뒀네요. 챙기세요. | Somebody hid something by the lever. Take it. | `_build_cooling_secret` |
-| 이 파일들, 저도 읽었습니다.<br>...계속 가시죠, 요원. | I've read these files, too.<br>...Let's keep going, Agent. | `_on_arcturus_lines_done` |
+| '협력도 측정 중'이라고 적혀 있네요. 우리를 누가 보고 있나 봐요.<br>...일단 가시죠. | It says "measuring cooperation." Looks like someone's watching us.<br>...Let's go for now. | `_on_arcturus_lines_done` |

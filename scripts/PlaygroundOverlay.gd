@@ -11,11 +11,11 @@ extends Node
 # 엔딩 에필로그(처리별 탈출 4종 + 스토리 원형) 직행 · disposal_choice까지 세팅해야 맵이
 # 실런과 같은 룰(경보 밀도·붕괴·수색·배웅)로 뜬다. 일반 루트 버튼에선 제외(아래 필터).
 const ENDING_ESCAPES: Array = [
-	{"rid": "route_escape_extract", "label": "반출, 봉쇄", "disposal": "extract"},
-	{"rid": "route_escape_destroy", "label": "파기, 붕괴", "disposal": "destroy"},
-	{"rid": "route_escape_conceal", "label": "은닉, 통로", "disposal": "conceal"},
-	{"rid": "route_escape_leave",   "label": "잔류, 무인", "disposal": "leave"},
-	{"rid": "route_escape",         "label": "원형(스토리)", "disposal": ""},
+	{"rid": "route_escape_extract", "label": "반출", "disposal": "extract"},
+	{"rid": "route_escape_destroy", "label": "파기", "disposal": "destroy"},
+	{"rid": "route_escape_conceal", "label": "은닉", "disposal": "conceal"},
+	{"rid": "route_escape_leave",   "label": "잔류", "disposal": "leave"},
+	{"rid": "route_escape",         "label": "스토리 모드", "disposal": ""},
 ]
 
 # 스킬 라인 · 연습장에서 티어 자유 조정용(짧은 라벨).
@@ -103,28 +103,28 @@ func _open_panel() -> void:
 
 	# ── 섹션 1 · 종반 직행 · 보스 페이즈 + 엔딩 에필로그. 맨 위 고정(오버플로로 안 보였던
 	# 이력, 2026-08-12) + 별도 세팅(페이즈 플래그·처리 플래그)이 필요해 일반 루트와 분리.
-	v.add_child(_make_section_header("종반 직행", UiKit.RIVAL))
+	v.add_child(_make_section_header("최종 보스와 엔딩", UiKit.RIVAL))
 	var ch14 := HBoxContainer.new()
 	ch14.add_theme_constant_override("separation", 6)
-	ch14.add_child(_make_row_label("14장"))
+	ch14.add_child(_make_row_label("최종 보스"))
 	var first14: Button = null
-	for entry in [["14-1 두 팔", 0], ["두 눈", 1], ["어둠", 2], ["마지막 케이블", 3]]:
+	for entry in [["두 팔", 0], ["두 눈", 1], ["어둠", 2], ["마지막 케이블", 3]]:
 		var e14: Array = entry
 		var b14 := _mini_button(str(e14[0]))
 		b14.pressed.connect(_on_ch14_phase.bind(int(e14[1])))
 		ch14.add_child(b14)
 		if first14 == null:
 			first14 = b14
-	var t_proto := _mini_button("14-2 프로토")
+	var t_proto := _mini_button("터널 시험 구간")
 	t_proto.pressed.connect(_on_tunnel_proto)
 	ch14.add_child(t_proto)
-	var t_live := _mini_button("14-2 실런")
+	var t_live := _mini_button("보스전 뒤 터널")
 	t_live.pressed.connect(_on_tunnel_live)
 	ch14.add_child(t_live)
 	v.add_child(ch14)
 	var end_hb := HBoxContainer.new()
 	end_hb.add_theme_constant_override("separation", 6)
-	end_hb.add_child(_make_row_label("엔딩"))
+	end_hb.add_child(_make_row_label("탈출"))
 	for entry in ENDING_ESCAPES:
 		var ed: Dictionary = entry
 		var be := _mini_button(str(ed.get("label", "")))
@@ -135,14 +135,14 @@ func _open_panel() -> void:
 	v.add_child(UiKit.divider())
 
 	# ── 섹션 2 · 진행 · 스테이지/위험·보상/루트.
-	v.add_child(_make_section_header("진행과 맵", UiKit.RECON))
+	v.add_child(_make_section_header("스테이지와 맵", UiKit.RECON))
 	v.add_child(_build_stage_row())
 	v.add_child(_build_risk_reward_row())
 	v.add_child(_build_route_section())
 	v.add_child(UiKit.divider())
 
 	# ── 섹션 3 · 빌드 · 스킬 3계열 + 기본기 + 전체 조작.
-	v.add_child(_make_section_header("스킬 (티어 직접 지정)", Color(0.95, 0.75, 0.45)))
+	v.add_child(_make_section_header("스킬 단계", Color(0.95, 0.75, 0.45)))
 	v.add_child(_build_skill_families())
 	v.add_child(_build_baseline_row())
 	v.add_child(UiKit.divider())
@@ -150,24 +150,24 @@ func _open_panel() -> void:
 	# ── 섹션 4 · 토글 + 종료.
 	var tg_hb := HBoxContainer.new()
 	tg_hb.add_theme_constant_override("separation", 14)
-	tg_hb.add_child(_make_row_label("토글"))
+	tg_hb.add_child(_make_row_label("켜고 끄기"))
 	var inv_cb := CheckButton.new()
 	inv_cb.text = "무적"
 	inv_cb.button_pressed = GameState.debug_invincible
 	inv_cb.toggled.connect(_on_invincible_toggled)
 	tg_hb.add_child(inv_cb)
 	var el_cb := CheckButton.new()
-	el_cb.text = "엘리트 강제"
+	el_cb.text = "모두 정예병으로"
 	el_cb.button_pressed = GameState.debug_force_elite
 	el_cb.toggled.connect(_on_force_elite_toggled)
 	tg_hb.add_child(el_cb)
 	var vd_cb := CheckButton.new()
-	vd_cb.text = "시야 붕괴"
+	vd_cb.text = "VEIL의 표시 끄기"
 	vd_cb.button_pressed = GameState.veil_degraded
 	vd_cb.toggled.connect(_on_veil_degraded_cb)
 	tg_hb.add_child(vd_cb)
 	v.add_child(tg_hb)
-	var exit_btn: Button = _mini_button("연습장 종료 (타이틀로)")
+	var exit_btn: Button = _mini_button("연습장 나가기 (첫 화면으로)")
 	exit_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	exit_btn.pressed.connect(_on_exit)
 	v.add_child(exit_btn)
@@ -253,7 +253,7 @@ func _build_route_section() -> HBoxContainer:
 		if not (buckets[ai] as Array).is_empty():
 			vb.add_child(_route_act_section(header, buckets[ai]))
 	if not special.is_empty():
-		vb.add_child(_route_act_section("따로 있는 곳", special))
+		vb.add_child(_route_act_section("순서에 없는 맵", special))
 	sc.add_child(vb)
 	hb.add_child(sc)
 	return hb
@@ -277,7 +277,7 @@ func _route_act_section(header: String, routes: Array) -> VBoxContainer:
 		var rival: String = _route_rival_info(rid)
 		var tip: String = "%s\nrisk %d, %s" % [rid, int(route.get("risk", 1)), RouteData.reward_type_label(str(route.get("reward_type", "")))]
 		if rival != "":
-			tip += "\n라이벌: " + rival
+			tip += "\n옛 VEIL이 둔 것: " + rival
 			for k in ["font_color", "font_hover_color", "font_focus_color"]:
 				b.add_theme_color_override(k, UiKit.RIVAL.lightened(0.2))   # 라이벌 맵 = 보라 강조
 		b.tooltip_text = tip
@@ -291,13 +291,13 @@ func _route_rival_info(rid: String) -> String:
 	var layout: Dictionary = MapData.get_layout(rid)
 	var parts: Array = []
 	if _layout_has_jammer(layout):
-		parts.append("재머")
+		parts.append("방해 장치")
 	if not (layout.get("deceits", []) as Array).is_empty():
-		parts.append("위장 적")
+		parts.append("가짜 경비")
 	if not (layout.get("feigns", []) as Array).is_empty():
-		parts.append("시선 거짓")
+		parts.append("가짜 표시")
 	if not (layout.get("deceit_spikes", []) as Array).is_empty():
-		parts.append("위장 함정")
+		parts.append("가짜 가시")
 	if rid == "route_lab":
 		parts.append("SENTINEL reveal")
 	return " / ".join(parts)
@@ -314,9 +314,9 @@ func _layout_has_jammer(layout: Dictionary) -> bool:
 func _build_risk_reward_row() -> HBoxContainer:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 6)
-	hb.add_child(_make_row_label("위험/보상"))
+	hb.add_child(_make_row_label("위험도와 보상"))
 	for n in [1, 2, 3]:
-		var b: Button = _mini_button("위험 %d" % n, GameState.current_route_risk == n)
+		var b: Button = _mini_button("위험도 %d" % n, GameState.current_route_risk == n)
 		b.pressed.connect(_on_risk_pressed.bind(n))
 		hb.add_child(b)
 	var gap := Label.new()
@@ -385,10 +385,10 @@ func _build_baseline_row() -> HBoxContainer:
 	var gap := Label.new()
 	gap.text = "  "
 	hb.add_child(gap)
-	var b_max: Button = _mini_button("전체 MAX")
+	var b_max: Button = _mini_button("모두 최고 단계로")
 	b_max.pressed.connect(_on_skill_all.bind(3))
 	hb.add_child(b_max)
-	var b_clr: Button = _mini_button("전체 해제")
+	var b_clr: Button = _mini_button("모두 빼기")
 	b_clr.pressed.connect(_on_skill_all.bind(0))
 	hb.add_child(b_clr)
 	return hb

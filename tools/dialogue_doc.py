@@ -29,7 +29,7 @@ BOOKS = [
     ("veil_ingame", "방에서 하는 무전", r"stage/|enemy/|cut/|boss/|BossSentinel|VeilSight"),
     ("ui", "화면의 문구", r""),
 ]
-KEYS = {"name": "이름", "veil_comment": "지도의 한마디", "entry_comment": "들어간 직후", "entry_comment_replay": "들어간 직후, 다시 하는 판",
+KEYS = {"name": "이름", "veil_comment": "지도의 한마디", "entry_comment": "들어간 직후",
         "entry_comment_high": "들어간 직후, 높은 곳에서 내려왔을 때"}
 
 

@@ -79,7 +79,7 @@ static func _sewers_junction() -> Dictionary:
 		"water_level": {"low_y": 2500.0, "high_y": 1520.0, "rise": 2.6, "hold_high": 5.0,
 			"fall": 2.2, "hold_low": 9.0, "start_delay": 0.5},
 		"route_lines": [
-			{"y_down": 200.0, "who": "veil", "text": "출구는 맨 밑입니다. 내려가시면 됩니다.", "dur": 3.4, "topic": "down"},
+			{"y_down": 200.0, "who": "veil", "text": "출구는 맨 밑이에요. 내려가시면 됩니다.", "dur": 3.4, "topic": "down"},
 			# 세 갈래가 끝나고 합류 발판에 내려서는 때다. 물은 가장 높이 차도 이 발판보다 80px 아래에 머문다.
 			{"y_down": 900.0, "who": "veil", "text": "물이 찼다가 빠졌다가 합니다. 차오르면 위로 올라가세요.", "dur": 4.0, "topic": "water"},
 		],
@@ -132,7 +132,7 @@ static func _sewers_junction() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(356, 1180), "box": Vector2(300, 1200), "roof": 1132.0, "hang": 1132.0, "look": 0.5, "pace": 1.45, "first": "sniper",
 				"feed": [Vector2(300, 690), Vector2(402, 690), Vector2(402, 1120), Vector2(384, 1140), Vector2(314, 1140)],
-				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있습니다.", 3.8]},
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요.", 3.8]},
 		],
 		"rewards": {
 			# 좌측(경비 통로) XP 2개. 경비를 잡으면 경험치가 더 붙는다.
@@ -186,7 +186,7 @@ static func _cooling_intake() -> Dictionary:
 		"devices": ["link"],
 		"boxes": [
 			{"what": "steam", "box": Vector2(860, 512), "vents": [520, 1050, 1600],
-				"won": ["cut_steam", "김 나오는 구멍을 밟고 뛰세요. 제가 띄워 드리겠습니다.", 3.0],
+				"won": ["cut_steam", "김 나오는 구멍을 밟고 뛰세요. 제가 띄워 드릴게요.", 3.0],
 				"crowd": [["patrol", Vector2(1540, 600), {"face": -1}, 1.4], ["patrol", Vector2(1680, 600), {"face": -1}, 2.0]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2150, 290), "wake": 1640.0}],      # 막 1 의 끝에서 맡긴 포탑
@@ -437,7 +437,7 @@ static func _pump_station() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(1600, 312), "box": Vector2(1600, 460), "roof": 84.0, "look": PI - 0.6, "pace": 1.2, "first": "sniper",
 				"feed": [Vector2(3186, 93), Vector2(1626, 93), Vector2(1608, 109)],
-				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있습니다.", 3.8]},
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요.", 3.8]},
 			{"what": "gun", "at": Vector2(4370, 312), "box": Vector2(4150, 460), "roof": -150.0, "hang": 352.0, "look": PI - 0.5, "first": "sniper",
 				"feed": [Vector2(5236, -70), Vector2(4396, -70), Vector2(4382, -54), Vector2(4382, 344), Vector2(4346, 376), Vector2(4270, 388), Vector2(4196, 376), Vector2(4160, 360)],
 				"crowd": [["patrol", Vector2(4040, 600), {"face": 1}, 0.9], ["patrol", Vector2(4300, 600), {"face": -1}, 1.3], ["patrol", Vector2(4440, 600), {"face": -1}, 1.9]]},
@@ -473,7 +473,7 @@ static func _condenser_inlet() -> Dictionary:
 		"held": [{"what": "gun", "at": Vector2(1900, 290), "wake": 1440.0}],      # 막 1 의 끝에서 맡긴 포탑. 앞쪽 반은 물의 몫이고 포탑은 뒤쪽 반을 맡는다
 		"boxes": [
 			{"what": "drip", "box": Vector2(1040, 512), "drips": [900, 1500, 2050],
-				"won": ["cut_drip", "경비가 배관 밑으로 지나가면 뜨거운 물을 틀겠습니다.", 2.6],
+				"won": ["cut_drip", "경비가 배관 밑으로 지나가면 뜨거운 물을 틀게요.", 2.6],
 				"crowd": [["patrol", Vector2(1420, 600), {"face": -1}, 1.6], ["patrol", Vector2(1600, 600), {"face": -1}, 2.6],
 					["patrol", Vector2(2160, 600), {"face": -1}, 5.5], ["patrol", Vector2(2350, 600), {"face": -1}, 6.5]]},
 		],
@@ -605,7 +605,7 @@ static func _condenser_basin() -> Dictionary:
 			{"x": 2560.0, "interval": 2.4, "phase": 0.0},
 		],
 		"route_lines": [
-			{"x": 1900.0, "about": "lever", "who": "veil", "text": "문은 앞에 있는 레버로 엽니다.", "dur": 3.6, "hint": 5.0},
+			{"x": 1900.0, "about": "lever", "who": "veil", "text": "문은 앞에 있는 레버로 열어요.", "dur": 3.6, "hint": 5.0},
 		],
 		# 묻는 것: 저격수의 사선으로 언제 나설 것인가. 이어받은 다음에는 겨누는 선이 뜰 때마다 김이 일고, 그사이에 발판 밑까지 달릴 수 있다.
 		# 압력 절정은 레버 접근(1900~2380)이다. 앞에는 방패병과 문을 지키는 둘이 있고, 뒤에서는 둘이 쫓아와 관(2120) 밑을 지난다.

@@ -79,7 +79,7 @@
 | 유탄병 | Grenadier | `ENEMIES` |
 | 방해 장치 | Jammer | `ENEMIES` |
 | 통신병 | Radio Guard | `ENEMIES` |
-| 정예 | Elite | `ENEMIES` |
+| 정예병 | Elite | `ENEMIES` |
 
 ## `Bomb.gd`
 
@@ -173,7 +173,7 @@
 | 가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다. | Take down an enemy up close and a heal shard flies to you. Four of them restore one heart. | `TIPS` |
 | 적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다. | Dash right before an enemy's attack lands and time slows for a moment. You also get a heal shard. | `TIPS` |
 | 저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다. | When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses. | `TIPS` |
-| 드론은 밑에서 점프해도 따라 올라오지 않습니다. 옆으로 비켜서 더블 점프로 같은 높이까지 뛰어올라 쏘세요. | Drones don't rise when you jump. Step aside, double jump to their level, then shoot. | `TIPS` |
+| 총알은 똑바로 앞으로만 나갑니다. 머리 위의 드론은 더블 점프로 같은 높이까지 뛰어올라 쏘세요. | Bullets only go straight ahead. For a drone overhead, double jump up to its height and shoot. | `TIPS` |
 | 방패병이 방패로 밀친 직후에는 빈틈이 생깁니다. 피한 다음 바로 쏘세요. | A shield guard's front is open right after it shoves. Dodge the shove, then shoot. | `TIPS` |
 | 레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다. | When you level up, the card marked "VEIL's pick" is a skill that suits the stage you're in. | `TIPS` |
 | 쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요. | You move slower while you shoot. When you need to move fast, stop shooting for a moment. | `TIPS` |
@@ -344,7 +344,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 아까 정찰한 게 도움이 됐습니다. 숨은 레버하고 보급품은 파란색으로 표시했습니다. | The scouting paid off. I've marked the hidden levers and supplies in blue. | `_ready` |
+| 아까 정찰한 게 도움이 됐네요. 숨은 레버하고 보급품은 파란색으로 표시했습니다. | The scouting paid off. I've marked the hidden levers and supplies in blue. | `_ready` |
 
 ## `Title.gd`
 
@@ -404,7 +404,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 들리십니까, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠. | Do you read me, Agent? This is VEIL. Let's warm up before the mission. | `_ready` |
+| 들리세요, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠. | Do you read me, Agent? This is VEIL. Let's warm up before the mission. | `_ready` |
 | 내려가기 | Drop Down | `_build_signs` |
 | 레벨 업 | Level Up | `_refresh_hud` |
 | 스킬 사용 | Use a Skill | `_refresh_hud` |
@@ -413,14 +413,14 @@
 | 튜토리얼 %d/%d | Tutorial %d/%d | `_refresh_hud` |
 | 발판으로 올라가 보세요. | Try getting up on the platform. | `_advance_to` |
 | 표적입니다. 편하게 쏘세요. | These are targets. Take your time. | `_advance_to` |
-| 저 둘을 잡으면 레벨이 오릅니다. 레벨이 오를 때마다 스킬을 하나씩 고르시면 됩니다. | Take down those two and you'll level up. Every time you do, you get to choose a skill. | `_advance_to` |
-| 폭발물입니다. 꾹 눌렀다가 놓으면 던집니다. | That's an explosive. Hold, then let go to throw it. | `_advance_to` |
-| 오래 누를수록 멀리 날아갑니다. 던지기 싫으면 아래를 누르세요. | The longer you hold, the farther it goes. If you change your mind, press down. | `_advance_to` |
+| 저 둘을 잡으면 레벨이 올라요. 그때마다 스킬을 하나씩 고르시면 됩니다. | Take down those two and you'll level up. Every time you do, you get to choose a skill. | `_advance_to` |
+| 폭발물이에요. 꾹 눌렀다가 떼면 던집니다. | That's an explosive. Hold, then let go to throw it. | `_advance_to` |
+| 오래 누를수록 멀리 날아갑니다. 안 던지시려면 아래를 누르세요. | The longer you hold, the farther it goes. If you change your mind, press down. | `_advance_to` |
 | 가시는 대시로 지나가세요. ...훈련장인데 진짜 가시네요. | Dash across the spikes. ...This is a training room, and those are real spikes. | `_advance_to` |
-| 다 됐습니다. 출구로 나가면 바로 SILO-7입니다.<br>저도 준비됐습니다. ...아마도요. | That's everything. SILO-7 is right outside the exit.<br>I'm ready, too. ...I think. | `_advance_to` |
-| 저건 한 번에 안 닿습니다. 공중에서 한 번 더 뛰세요. | You can't reach that in one jump. Jump again in midair. | `_teach_double` |
+| 다 됐어요. 출구로 나가면 바로 SILO-7입니다.<br>저도 준비됐습니다. ...아마도요. | That's everything. SILO-7 is right outside the exit.<br>I'm ready, too. ...I think. | `_advance_to` |
+| 저기는 한 번 뛰어서는 못 올라가요. 공중에서 한 번 더 뛰세요. | You can't reach that in one jump. Jump again in midair. | `_teach_double` |
 | 제일 높이 떴을 때 한 번 더 누르세요. | Press it again at the top of your jump. | `_miss` |
-| 맨 위에 있는 초록색 보석을 얻어야 문이 열립니다. | The door opens once you grab the green gem at the top. | `_physics_process` |
+| 맨 위에 있는 초록색 보석을 가져와야 문이 열립니다. | The door opens once you grab the green gem at the top. | `_physics_process` |
 | 이 스킬은 훈련용이라 작전에는 못 가져갑니다. | This skill's only for training. You can't take it on the mission. | `_show_levelup` |
 | 표적 둘 더 쏘기 | Shoot two more targets | `_build_skill_sign` |
 | 꾹 눌러 던지기 | Hold to throw | `_build_skill_sign` |

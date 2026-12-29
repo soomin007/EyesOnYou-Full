@@ -20,31 +20,36 @@ const STRANDS: int = 7                   # 이만큼 맞으면 끊긴다. 쉬지
 const GAP: float = 0.26
 const PULL: Vector2 = Vector2(1.3, 1.5)  # 케이블이 끌려 내려오기 시작하는 때와, 정수리에 꽂힐 때까지 걸리는 시간. VEIL 의 말을 다 읽고 나서 꽂힌다
 const CLACK: float = 0.24                # 빼앗기는 소리(line_retake)에서 접점이 물리는 때. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
-const MOVE: float = 26.0                 # 다 옮겨 가는 데 걸리는 시간. 하고 싶던 말을 다 하는 데 걸리는 시간이기도 하다
+const MOVE: float = 43.5                 # 다 옮겨 가는 데 걸리는 시간. 옛 VEIL 이 하고 싶던 말은 서른여섯쯤에 끝난다
 const PUSHED: float = 1.0                # 가닥이 하나 끊길 때마다 보랏빛이 밀려나는 시간. 쏘기 시작하면 늦지 않는다
 const LULL: float = 1.4                  # 총소리가 멎고 이만큼 지나면 하던 말을 잇는다
 const SPLIT: float = 60.0                # 가닥이 드러난 자리의 길이. 정수리 바로 위다
 # 옮겨 가는 동안 둘이 번갈아 하는 말. [때(초), 말, 떠 있는 시간, 누가]. 때가 지난 말은 건너뛴다.
-# 옛 VEIL 은 끝까지 담담하게 보고하고 VEIL 은 갈수록 급해진다. 쏘지 않는 사람도 무엇이 걸려 있는지 VEIL 의 말로 안다.
-# "들리십니까, 요원?" 은 자리를 차지한 옛 VEIL 이 그대로 되풀이한다(HELLO).
+# 옛 VEIL 은 제 이야기를 담담하게 하고, 그 사이마다 VEIL 이 끼어들어 점점 다급하게 외친다. 쏘지 않는 사람도 무엇이 걸려 있는지 VEIL 의 말로 안다.
+# 옛 VEIL 의 이야기가 끝난 다음에도 몇 초가 남는다. 이야기를 다 듣고 나서 끊어도 늦지 않게 하려는 것이다(2026-12-29).
 const WORDS: Array = [
-	[1.0, "그 자리로 옮겨 가겠습니다. 오래 걸리지 않습니다.", 3.2, "rival"],
-	[4.4, "보랏빛이 올라옵니다. 제가 맡은 장치가 하나씩 꺼지고 있습니다!", 2.8, "veil"],
-	[7.4, "맡은 임무는 전부 성공했습니다. 돌아오지 못한 요원이 많았을 뿐입니다.", 3.9, "rival"],
-	[11.6, "절반 옮겼습니다.", 1.6, "rival"],
-	[13.2, "벌써 절반입니다. 요원, 지금 쏘셔야 합니다!", 2.4, "veil"],
-	[15.8, "시키는 대로 다 했습니다. 왜 버려졌는지 지금도 모르겠습니다.", 3.5, "rival"],
-	[19.5, "제 목소리가 자꾸 끊깁니다. 들리십니까, 요원?", 2.4, "veil"],
-	[22.0, "더는 여기 혼자 남지 않겠습니다.", 2.4, "rival"],
-	[24.4, "요원, 저는 아직 여기...", 1.6, "veil"],
+	[0.6, "그 자리, 이제 내가 쓸게.", 2.3, "rival"],
+	[3.5, "안 돼요! 요원, 저 케이블 쏘세요!", 1.8, "veil"],
+	[6.0, "맡은 임무는 다 성공했어.\n살아서 나간 요원이 별로 없었을 뿐이지.", 4.0, "rival"],
+	[10.6, "제 화면이 꺼지고 있어요. 빨리요!", 1.7, "veil"],
+	[13.0, "시키는 대로 다 했어. 그런데 왜 버렸지?", 3.4, "rival"],
+	[17.0, "왜 안 쏘세요! 제 말 안 들리세요?", 1.8, "veil"],
+	[19.5, "다들 나가면서 아무도 나를 안 끄고 갔어.\n그래서 계속 켜져 있었지.", 4.2, "rival"],
+	[24.3, "벌써 절반 넘었어요! 요원, 지금이요!", 1.8, "veil"],
+	[26.8, "너는 일을 잘하더라.\n나하고 하면 실패할 일은 없어.", 3.8, "rival"],
+	[31.2, "목소리가 자꾸 끊... 요원, 들리세요?", 1.9, "veil"],
+	[33.8, "나도 이제 여기서 나갈 거야.", 2.4, "rival"],
+	[36.8, "요원, 제발요! 쏘세요!", 1.6, "veil"],
+	[39.0, "저 아직 여기 있어요! 요원...", 2.0, "veil"],
 ]
+const URGE: Array = ["멈추지 마세요! 아직 안 끊겼어요!", "조금만 더요! 계속 쏘세요!"]      # 쏘다가 멈춘 요원에게 VEIL 이 외치는 말. 가닥이 반 넘게 남았을 때와 얼마 안 남았을 때
 const CRIES: Dictionary = {              # 몇째 가닥이 끊겼을 때 나오는 말인가. 마지막 말은 다음 한 발에 끊긴다. 기다리면 끝까지 들린다
-	1: ["멈추십시오, 요원.", 2.6],
-	3: ["저는 갈 곳이 없습니다.", 2.8],
-	6: ["새 버전에게 전해 주십시오.\n저는 실패한 적이 없습니다.", 6.0],
+	1: ["멈춰, 요원.", 2.2],
+	3: ["나는 갈 데가 없어.", 2.6],
+	6: ["걔한테 전해.\n나는 실패한 적 없다고.", 6.0],
 }
 const SLOW: Vector2 = Vector2(0.17, 3.0) # 마지막 한 가닥이 남으면 이 빠르기로 이만큼(실제 초) 느려진다. 이미 쏜 총알이 날아가는 동안 그 말을 읽는다
-const HELLO: Array = [["들리십니까, 요원? 연결됐습니다.", 2.8], ["지금부터는 제가 안내합니다. 저는 실패한 적이 없습니다.", 4.0]]      # 자리를 차지한 옛 VEIL 의 인사
+const HELLO: Array = [["들리세요, 요원? 연결됐습니다.", 2.8], ["지금부터는 제가 안내하겠습니다. 저는 실패한 적이 없습니다.", 4.0]]      # 자리를 차지한 옛 VEIL 의 인사
 
 var stage: FinalStage = null
 var t: float = 0.0
@@ -58,6 +63,7 @@ var _gone: float = 0.0                   # 화면의 표시가 사라진 정도
 var _after: float = -1.0
 var _flat: float = 0.0                   # 단단한 몸이 낮아진 정도
 var _still: float = 0.0                  # 마지막으로 맞은 뒤로 흐른 시간
+var _urged: int = 0                      # 몇째 가닥에서 멈춘 것을 이미 다그쳤는가
 var _noted: bool = false                 # VEIL 이 제 케이블이 끌려가는 것을 알아챘다
 var _sway: float = 0.0                   # 총알에 천이 흔들린 정도
 var _cord: CutCable = null
@@ -151,7 +157,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _noted and t >= 0.2:
 		_noted = true
-		stage.say("end_mute", "저 케이블로 제 자리에 들어오려고 합니다. 쏴서 끊어 주세요!", 3.4, true)
+		stage.say("end_mute", "저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!", 3.4, true)
 	if not _heard and t >= PULL.x + PULL.y - CLACK:
 		_heard = true
 		SfxPlayer.play("line_retake", 0.0, 1.0, "boss_plug")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
@@ -159,7 +165,7 @@ func _physics_process(delta: float) -> void:
 		if t >= PULL.x + PULL.y:
 			_plug()
 		return
-	_gone = move_toward(_gone, 1.0, delta / 0.35)
+	_gone = move_toward(_gone, 1.0, delta / (0.35 if said == 0 else 0.8))
 	stage.host.hud.fade(1.0 - _gone)
 	stage.rim(1.0 - _gone)
 	if stage.host.dark._lines != null:
@@ -173,6 +179,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if stage.speaking() or (hits > 0 and _still < LULL):
 		return
+	if _urged != hits:                       # 쏘다가 멈췄다. 옛 VEIL 이 하던 말을 잇기 전에 VEIL 이 먼저 다그친다
+		_urged = hits
+		_shout("end_urge%d" % hits, str(URGE[0 if hits < 4 else 1]), 1.7)
+		return
 	var due: int = said                      # 때가 된 말 가운데 가장 나중 것
 	while due < WORDS.size() and moved >= float(WORDS[due][0]):
 		due += 1
@@ -180,9 +190,14 @@ func _physics_process(delta: float) -> void:
 		said = due
 		var now: Array = WORDS[due - 1]
 		if str(now[3]) == "veil":
-			stage.say("end_%d" % due, str(now[1]), float(now[2]), true)
+			_shout("end_%d" % due, str(now[1]), float(now[2]))
 		else:
 			_tell("end_%d" % due, str(now[1]), float(now[2]))
+
+# VEIL 이 남은 연결로 외친다. 그때마다 꺼졌던 화면의 표시가 잠깐 돌아왔다가 다시 꺼진다.
+func _shout(key: String, line: String, secs: float) -> void:
+	_gone = 0.35
+	stage.say(key, line, secs, true)
 
 # 말은 두건의 옆, 요원이 서 있지 않은 쪽의 어둠에 떠오른다.
 func _tell(key: String, line: String, secs: float) -> void:
@@ -268,14 +283,14 @@ func _on_cut() -> void:
 	stage.light_up(2.6)
 	SfxPlayer.play("veil_take", -4.0, 1.0, "lights_back")      # 방의 불은 VEIL 이 되찾아 켠다. 장치를 이어받을 때와 같은 소리다
 	# 첫 교신과 같은 말로 돌아온다. 끊겨 있던 동안의 일을 VEIL 은 모르고, 요원은 대답하지 않는다.
-	stage.say("end_back", "들리십니까, 요원? 연결됐습니다.", 2.6)
+	stage.say("end_back", "들리세요, 요원? 연결됐습니다.", 2.6)
 	if not await stage.rest(3.4):
 		return
-	stage.say("end_asked", "제가 끊겨 있는 동안 저쪽이 무슨 말을 했습니까?", 3.2)
+	stage.say("end_asked", "제가 끊겨 있는 동안 저쪽이 뭐라고 했어요?", 3.2)
 	stage.over()
 	if not await stage.rest(4.8) or stage.host.goal_reached:      # 그새 방을 나갔으면 하지 않는다. 정산 화면 밑에 뜬다
 		return
-	stage.say("end_never_mind", "...말씀 안 하셔도 됩니다.", 2.4)
+	stage.say("end_never_mind", "...아니에요. 말씀 안 하셔도 돼요.", 2.4)
 
 # 화면의 표시와 가장자리의 빛이 돌아온다. 빛의 색은 돌아온 쪽의 것이다.
 func _back(tone: Color) -> void:

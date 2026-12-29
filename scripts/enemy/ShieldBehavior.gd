@@ -214,7 +214,7 @@ func blocks_hit(from_dir: int) -> bool:
 		# 폭발이 막히는 것을 처음 본 순간 VEIL 이 까닭과 할 일을 알려 준다(2026-08-11 사용자 제안).
 		var sn := e.get_tree().get_first_node_in_group("stage")
 		if sn != null:
-			sn.call("_tell", "저 방패는 폭발도 막습니다. 뒤로 돌아가세요.", 3.8, e, {"first": true, "topic": "shield_blast"})
+			sn.call("_tell", "저 방패는 폭발도 막아요. 뒤로 돌아가세요.", 3.8, e, {"first": true, "topic": "shield_blast"})
 		return true
 	return false
 

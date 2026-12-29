@@ -430,7 +430,7 @@ func _rule_relay() -> void:
 		await _secs(CutRelay.PAUSE + 0.1)
 	_expect("이어서 쏘면 세 발에 끊기고, 포탑이 잠든다", b.done and l.part == CutLine.LEFT and not l.gun.ours and l.hushed())
 	_expect("끊은 다음에는 잠기지 않은 문이 저절로 열린다", await _wait_for(func() -> bool: return l.gate.open_k >= 1.0, 6.0))
-	_expect("VEIL 이 손대지 않겠다고 말한다", await _wait_for(func() -> bool: return _heard_line("안 건드리"), 4.0))
+	_expect("VEIL 이 손대지 않겠다고 말한다", await _wait_for(func() -> bool: return _heard_line("안 건드릴"), 4.0))
 	_put(CutLine.GATE + 430.0, 420.0)
 	_expect("끊고 나가면 끊은 것으로 남는다", await _wait_for(func() -> bool: return GameState.current_stage == 3, 14.0) and GameState.held == {"gun": 2, "train": 2}, str(GameState.held))
 

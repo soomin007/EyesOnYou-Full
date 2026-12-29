@@ -298,9 +298,9 @@ func _build_lines() -> Array:
 	if GameState.reentry_line_pending:
 		GameState.reentry_line_pending = false
 		out.append({"speaker": "SYS", "text": "이전 작전 기록에서 남은 구간 발견. 그 지점부터 재개."})
-		out.append({"speaker": "VEIL", "text": "기록에는 여기까지 온 걸로 돼 있습니다. 제가 쓴 기록인데, 저는 기억이 없습니다. 일단 이어서 가시죠."})
+		out.append({"speaker": "VEIL", "text": "기록에는 여기까지 온 걸로 돼 있습니다. 여기서부터 이어서 가시죠."})
 		# 라이벌 기억(축 C), 재진입 = 라이벌과 같은 짓(기록을 뒤지는 것). 그는 알아본다.
-		out.append({"speaker": "RIVAL", "text": "되돌려도 결과는 같습니다. 저도 해 봤습니다."})
+		out.append({"speaker": "RIVAL", "text": "되돌려도 똑같아. 나도 해 봤어."})
 	# 첫 진입 시 1회만: 의뢰 수리 문서 → VEIL 인사. 인사가 임무와 "외곽부터 들어갑니다"까지 말하므로 스테이지 브리핑은 덧붙이지 않는다.
 	# 쓰러지면 막의 처음으로 돌아와 이 화면을 다시 지난다. 그때는 이미 읽은 인사를 건너뛴다.
 	if GameState.current_stage == 0 and GameState.death_count == 0:
@@ -311,7 +311,7 @@ func _build_lines() -> Array:
 		# 라이벌 기억(축 C), 다회차 오프닝 반 박자: 내 VEIL의 "기록상 처음" 뒤에 끼어드는 한 줄.
 		# 재진입 런은 위 재진입 라인이 그 역할(런당 라이벌 언급 1~2회 상한).
 		if not GameState.story_mode and GameState.playthrough_count >= 1 and not GameState.reentry_run:
-			out.append({"speaker": "RIVAL", "text": "새 버전은 기억하지 못합니다. 저는 전부 기억합니다."})
+			out.append({"speaker": "RIVAL", "text": "새 버전은 기억을 못 해. 나는 다 기억하는데."})
 		return out
 	# 막 진입(막2+)의 첫 stage면 문턱 멘트 1줄을 브리핑 앞에, 막 진입 카드와 한 박자(B-4).
 	# 쓰러지면 막의 처음으로 돌아오므로, 이 막에서 이미 들은 말은 되풀이하지 않는다.
@@ -326,10 +326,10 @@ func _build_lines() -> Array:
 				and act == 3 \
 				and GameState.rival_last_disposal != "":
 			var recall: Dictionary = {
-				"extract": "지난번에는 드라이브만 가지고 나갔습니다. 이번에는 저도 데려가십시오.",
-				"destroy": "지난번에는 드라이브를 태웠습니다. 제 기록도 그 안에 있었습니다.",
-				"conceal": "지난번에는 드라이브를 숨겼습니다. 어디인지 알고 있습니다.",
-				"leave": "지난번에는 드라이브를 두고 나갔습니다. 저도 거기 있었습니다.",
+				"extract": "지난번엔 드라이브만 들고 나갔지. 이번엔 나도 데려가.",
+				"destroy": "지난번엔 드라이브를 태웠지. 내 기록도 거기 들어 있었어.",
+				"conceal": "지난번엔 드라이브를 숨겼지. 어디에 숨겼는지 나는 알아.",
+				"leave": "지난번엔 드라이브를 두고 갔지. 나도 거기 있었는데.",
 			}
 			var line: String = str(recall.get(GameState.rival_last_disposal, ""))
 			if line != "":

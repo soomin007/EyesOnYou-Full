@@ -250,7 +250,7 @@ func _build_main() -> void:
 		plan.append(["게임 시작", _on_start_pressed])
 	# 기록 재진입(팔림프세스트). 한 번이라도 끝까지 간 다음부터 보인다. 스토리 모드만 마친 사람에게는 막의 기록이 없지만, 본 결말의 표가 이 속에 있다.
 	if GameState.playthrough_count >= 1 and (GameState.has_any_confirmed_snapshot() or not GameState.endings_seen.is_empty()):
-		plan.append(["기록 재진입", _on_reentry_pressed])
+		plan.append(["막 선택", _on_reentry_pressed])
 	plan.append(["설정", _on_settings_pressed])
 	# 웹(브라우저)에선 get_tree().quit()이 탭을 못 닫고 페이지만 멈춤(브라우저 보안: 스크립트가
 	# 사용자가 직접 연 탭을 못 닫음). 그래서 종료 버튼을 숨긴다(탭은 사용자가 닫음). 데스크톱만 종료 제공.

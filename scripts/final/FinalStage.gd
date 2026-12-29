@@ -344,7 +344,7 @@ func tick(delta: float) -> void:
 		_dry += delta
 		if (_dry > PATIENCE or FinalRun.tries >= FALLS) and _dry > 6.0 and _open_knot() != null:
 			_dry = 0.0
-			say("hint", "표시한 데를 쏘세요. 케이블이 거기 꽂혀 있습니다.", 3.6)
+			say("hint", "표시한 데를 쏘세요. 케이블이 거기 꽂혀 있어요.", 3.6)
 
 func _open_knot() -> FinalKnot:
 	for w in works:
@@ -367,18 +367,18 @@ func fall() -> bool:
 
 func on_tug(w: FinalWork) -> void:
 	if not w.kept:
-		say("tug", "표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 하겠습니다.", 4.2, true)
+		say("tug", "표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 할게요.", 4.2, true)
 
 func on_face_down() -> void:
 	while saying("kept_word"):                   # 하던 말을 끊지 않는다. 얼굴은 5초 동안 내려와 있다
 		if not await rest(0.1):
 			return
 	if boss.head.down():
-		say("down", "얼굴이 내려왔습니다. 올라가기 전에 쏘세요.", 3.0, true)
+		say("down", "머리가 내려왔습니다! 올라가기 전에 쏘세요!", 3.0, true)
 
 # 셋째 장에서 눈이 방을 비추기 시작한다.
 func on_gaze() -> void:
-	say("gaze", "저 빛에 닿으면 바로 쏩니다. 발판 밑은 안 비칩니다.", 3.0, true)
+	say("gaze", "저 빛에 걸리면 바로 쏩니다. 발판 밑은 안 비쳐요.", 3.0, true)
 
 # 셋째 장에서 쏜 탄이 보스 앞의 발판에 막혔다.
 func on_blocked() -> void:
@@ -402,7 +402,7 @@ func on_cut(w: FinalWork) -> void:
 	freeze(0.05)
 	if w.kept:                                   # VEIL 은 손대지 않는다(FinalWork.backfire)
 		return
-	say("cut", "뽑혔습니다. 이걸로 저 팔을 치겠습니다.", 2.8, true)
+	say("cut", "뽑혔습니다. 이걸로 저 팔을 칠게요.", 2.8, true)
 	_reach(at)
 
 # 장치가 팔을 부러뜨렸다. 요원이 끊은 장치에는 VEIL 이 손대지 않았는데도 팔이 탔다. 한 판에 한 번 그 까닭을 말한다.
@@ -434,7 +434,7 @@ func _begin(again: bool) -> void:
 						return
 				if not await rest(0.5):
 					return
-				say("hello", "기다렸습니다, 요원.\n새 버전을 두고 저를 데려가십시오.", 4.2, false, "rival")
+				say("hello", "기다렸어, 요원.\n걔는 두고 나를 데려가.", 4.2, false, "rival")
 				if not await rest(0.6):
 					return
 				marks.reveal()
@@ -501,7 +501,7 @@ func _crack() -> void:
 	SfxPlayer.play("eye_wake")
 	if not await rest(0.9):                  # 눈이 켜지는 것을 보고 난 다음에 말이 온다
 		return
-	say("two", "팔 하나로는 부족했습니다. 두 개로 늘리겠습니다.", 3.0, false, "rival")
+	say("two", "팔 하나로는 모자랐네. 두 개로 하자.", 3.0, false, "rival")
 	if not await rest(1.6) or falling:
 		return
 	for h in boss.hands:
@@ -573,12 +573,12 @@ func _open_dark(again: bool) -> void:
 	if bare == null:
 		_go_dark(again)
 	if not again:
-		say("screen", "요원들은 늘 그 화면에서 방심했습니다.", 2.8, true, "rival")
+		say("screen", "다들 그 화면만 보면 긴장을 풀더라.", 2.8, true, "rival")
 		if not await rest(2.9):
 			return
 	if falling:
 		return
-	say("draw", "발판은 제가 그렸습니다. 조준도 제가 할 테니까 쏘기만 하세요.", 3.2)
+	say("draw", "발판은 제가 그렸어요. 조준도 제가 할 테니까 쏘기만 하세요.", 3.2)
 	if not await rest(2.4 if not again else 0.7):
 		return
 	scene = false

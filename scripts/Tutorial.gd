@@ -150,7 +150,7 @@ func _ready() -> void:
 		add_child(pad)
 	# 어투 아크의 출발점 · 튜토리얼은 첫 접촉이라 가장 차갑고 격식 있는 격식체(~습니다).
 	# 후반으로 갈수록 ~해요체로 풀린다(친근함). 동시에 SILO-7/요원/작전이라는 세계를 도입.
-	_veil_say("들리십니까, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠.", 5.0)
+	_veil_say("들리세요, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠.", 5.0)
 
 # ─── 배경 / 지면 ───────────────────────────────────────────────
 
@@ -535,17 +535,17 @@ func _advance_to(next: int) -> void:
 			_veil_say("표적입니다. 편하게 쏘세요.", 3.0)
 		Step.LEVELUP:
 			_spawn_levelup_dummies()
-			_veil_say("저 둘을 잡으면 레벨이 오릅니다. 레벨이 오를 때마다 스킬을 하나씩 고르시면 됩니다.", 4.0)
+			_veil_say("저 둘을 잡으면 레벨이 올라요. 그때마다 스킬을 하나씩 고르시면 됩니다.", 4.0)
 		Step.SKILL:
 			_build_skill_sign()
 			_spawn_skill_dummies()
-			_veil_say("폭발물입니다. 꾹 눌렀다가 놓으면 던집니다.", 3.5)
-			_veil_after(4.3, "오래 누를수록 멀리 날아갑니다. 던지기 싫으면 아래를 누르세요.", 3.5)
+			_veil_say("폭발물이에요. 꾹 눌렀다가 떼면 던집니다.", 3.5)
+			_veil_after(4.3, "오래 누를수록 멀리 날아갑니다. 안 던지시려면 아래를 누르세요.", 3.5)
 		Step.DASH:
 			sign_dash.visible = true
 			_veil_say("가시는 대시로 지나가세요. ...훈련장인데 진짜 가시네요.", 3.5)
 		Step.DONE:
-			_veil_say("다 됐습니다. 출구로 나가면 바로 SILO-7입니다.\n저도 준비됐습니다. ...아마도요.", 5.5)
+			_veil_say("다 됐어요. 출구로 나가면 바로 SILO-7입니다.\n저도 준비됐습니다. ...아마도요.", 5.5)
 			# 골 빛이 충분한 시각 유도 · 별도 안내문 없음.
 	_refresh_hud()
 
@@ -580,7 +580,7 @@ func _teach_double() -> void:
 	var at := Vector2(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y + 96.0)
 	sign_double = _hang(KeySign.twice(jump_cap, "A", "jump", "더블 점프", at), at)
 	_refresh_hud()
-	_veil_say("저건 한 번에 안 닿습니다. 공중에서 한 번 더 뛰세요.", 5.0)
+	_veil_say("저기는 한 번 뛰어서는 못 올라가요. 공중에서 한 번 더 뛰세요.", 5.0)
 
 func _miss() -> void:
 	misses += 1
@@ -621,7 +621,7 @@ func _physics_process(_delta: float) -> void:
 		_watch_climb()
 		if not wall_told and x > float(GATES[Step.JUMP]) - 60.0 and player.is_on_floor():
 			wall_told = true       # 발판에 오르지 않고 그 밑으로 걸어온 사람이다
-			_veil_say("맨 위에 있는 초록색 보석을 얻어야 문이 열립니다.", 4.0)
+			_veil_say("맨 위에 있는 초록색 보석을 가져와야 문이 열립니다.", 4.0)
 	if step == Step.LEVELUP:
 		if not levelup_triggered and levelup_kills >= 2:
 			levelup_triggered = true

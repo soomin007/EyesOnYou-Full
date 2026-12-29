@@ -272,7 +272,7 @@ func _outage_case() -> void:
 	await get_tree().create_timer(StageOutage.HEARD + 0.8).timeout
 	_check("첫 등 밑을 지나면 불이 모두 꺼진다", gone.out and Array(gone.bulbs).max() == 0.0, str(gone.bulbs))
 	_check("VEIL 의 말과 표시가 사라진다", gone.cut_off() and gone.unseen() and not sight.visible)
-	(stage.get("subtitles") as StageSubtitles)._show_veil_subtitle("들리십니까, 요원? 연결됐습니다.", 2.0)
+	(stage.get("subtitles") as StageSubtitles)._show_veil_subtitle("들리세요, 요원? 연결됐습니다.", 2.0)
 	_check("끊긴 동안의 말은 뜨지 않는다", (stage.get("subtitles") as StageSubtitles)._talk == null or (stage.get("subtitles") as StageSubtitles)._talk.get_children().all(func(c: Node) -> bool: return not c is TalkLine or (c as TalkLine).gone))
 	var boxes: Array = hall.boxes
 	_check("배전함은 셋이다", boxes.size() == 3, str(boxes.size()))
@@ -2586,7 +2586,7 @@ func _title_press_case() -> void:
 # 한국어, 일본어, 중국어의 화면 글에는 마침표를 찍지 않는다. 문장마다 줄이 바뀌고 말줄임표는 남는다. 다른 말은 그대로다.
 func _full_stops_case() -> void:
 	var stop := RegEx.create_from_string("。|(?<![.])[.](?![.0-9A-Za-z])")
-	var pair: String = "프레스를 내려놨습니다. 올라타시면 올려 드리겠습니다."
+	var pair: String = "프레스를 내려놨어요. 올라타시면 올려 드릴게요."
 	for code in ["ko", "ja", "zh_CN", "en"]:
 		Loc.use(code)
 		var left: Array = []
@@ -2750,7 +2750,7 @@ func _voice_langs_case() -> void:
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))
 		var lost: String = ""
-		for body in ["요원이 정하시면 됩니다. 어느 쪽이든 따르겠습니다.", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "붉은 선 위로 올라가세요", "미등록 인원 1명 감지.\n출입 권한 없음."]:
+		for body in ["요원이 정해 주세요. 어느 쪽이든 따를게요.", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "붉은 선 위로 올라가세요", "미등록 인원 1명 감지.\n출입 권한 없음."]:
 			for ch in Loc.t(str(body)):
 				if ch != "\n" and ch != "\u200b" and not (_drawn(UiKit.font(UiKit.SAY), ch) and _drawn(UiKit.font(UiKit.OLD), ch)):
 					lost += ch
@@ -2763,10 +2763,10 @@ func _voice_langs_case() -> void:
 # 바닥이 화면 끝에 가까운 방(중간 보스)의 자막은 바닥 선 아래에 든다. 위로 올라오면 바닥에 선 요원의 다리를 가린다.
 func _talk_low_case() -> void:
 	const FLOOR: float = 668.0         # 1280x720 화면에서 그 방의 바닥 선
-	const LINES: Array = ["저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨리겠습니다.",
+	const LINES: Array = ["저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요.",
 		"저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.",
-		"구멍 옆에 있는 배전함에 손을 대 주세요. 저 증기를 제가 쓰겠습니다.",
-		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", "바닥에 떨어졌습니다. 지금 쏘세요!"]
+		"구멍 옆에 있는 배전함에 손을 대 주세요. 저 증기, 제가 써 볼게요.",
+		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", "바닥에 떨어졌습니다! 지금 쏘세요!"]
 	get_window().size = Vector2i(1280, 720)
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))
@@ -2814,7 +2814,7 @@ func _reentry_hands_case() -> void:
 		await get_tree().create_timer(0.3).timeout
 		var all: Array = []
 		_collect_buttons(title, all, "")
-		var open: Button = all.filter(func(b: Button) -> bool: return b.text == "기록 재진입")[0]
+		var open: Button = all.filter(func(b: Button) -> bool: return b.text == "막 선택")[0]
 		open.grab_focus()
 		for again in 2:
 			if how == "마우스로":
@@ -4725,10 +4725,10 @@ func _veil_call_case() -> void:
 
 # 폰의 자막은 한 줄이 스무 글자쯤이다(배율 1.1, 양옆에 단추). 방에 들어서자마자 뜨는 말도 그 폭에 맞춰 접히고, 붙어 다니는 낱말은 갈라지지 않는다.
 func _phone_words_case() -> void:
-	const LINES: Array = ["문이 잠겼습니다. 경비가 들어오는 문마다 배전함이 하나씩 있네요.", "경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 하겠습니다.",
-		"심장부입니다. 드라이브 옆에 신호가 하나 더 있습니다. 먼저 와 있었네요.", "저격수가 있어도 저한테는 안 보입니다. 높은 데를 봐 주세요.",
-		"총소리가 나면 경비가 모입니다. 안 쏘고 지나갈 수 있으면 그것도 좋습니다.", "빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요.",
-		"드라이브가 여기 없습니다. 더 안쪽입니다. 제가 구역을 잘못 셌습니다. ...죄송합니다."]
+	const LINES: Array = ["문이 잠겼어요. 경비가 들어오는 문마다 배전함이 하나씩 있네요.", "경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 할게요.",
+		"심장부입니다. 드라이브 옆에 신호가 하나 더 있어요. 먼저 와 있었네요.", "저격수가 있어도 저한테는 안 보여요. 높은 데를 봐 주세요.",
+		"총소리가 나면 경비가 모여들어요. 안 쏘고 지나갈 수 있으면 그것도 좋고요.", "빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요.",
+		"드라이브가 여기 없어요. 더 안쪽이에요. 제가 구역을 잘못 셌습니다. ...죄송합니다."]
 	const TIED: Array = ["지나갈|수", "안|쏘고", "하나|더", "안|보입니다.", "지나가게|두고", "봐|주세요.", "지나갈|때만", "바로|뒤에"]
 	var win: Window = get_window()
 	var was: float = win.content_scale_factor

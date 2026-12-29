@@ -95,19 +95,19 @@ func _call_out(what: String, line: String) -> void:
 
 # 붉은 경로선이 처음 뜰 때. EN: "It charges along that red line. Get above it or below it."
 func _on_boss_sweep_telegraphed() -> void:
-	if not _teach("sentinel_charge", "저 붉은 선을 따라 돌진합니다. 위나 아래로 피하세요.", 2.8):
-		_call_out("charge", "또 돌진합니다.")
+	if not _teach("sentinel_charge", "저 붉은 선을 따라 돌진합니다! 위나 아래로 피하세요.", 2.8):
+		_call_out("charge", "또 옵니다!")
 
 # 증기에 맞은 몸이 바닥에 닿았을 때. EN: "It's down. Shoot now."
 func _on_boss_fell(_at: Vector2) -> void:
 	host._camera_shake(11.0, 0.4)
 	boss_bar.knock()
-	_teach("sentinel_down", "바닥에 떨어졌습니다. 지금 쏘세요!", 2.4)
+	_teach("sentinel_down", "바닥에 떨어졌습니다! 지금 쏘세요!", 2.4)
 
 # 다시 떠올랐다. 깔고 누웠던 구멍은 망가졌고 반대쪽에 하나가 남았다. EN: "That vent's done for. Get to the one on the other side."
 func _on_boss_rose() -> void:
 	if GameState.boss_holes.size() == 1 and not GameState.story_mode:
-		_teach("sentinel_other", "이 구멍은 망가졌습니다. 반대쪽에 하나 더 있습니다.", 3.0)
+		_teach("sentinel_other", "이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다.", 3.0)
 
 func _on_boss_lunge_slam(_pos: Vector2) -> void:
 	host._camera_shake(10.0, 0.3)
@@ -494,8 +494,8 @@ func _play_sentinel_reveal() -> void:
 	if not is_inside_tree():
 		return
 	host._play_story_dialogue([
-		{"who": "rival", "text": "수고했습니다, 요원. 그건 문을 지키던 기계입니다.\n드라이브는 더 안쪽에 있습니다. 오십시오."},
-		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 통신으로 들어왔습니다.\n...언제부터 듣고 있었을까요."},
+		{"who": "rival", "text": "수고했어, 요원. 그건 문이나 지키던 기계야.\n드라이브는 더 안쪽에 있어. 들어와."},
+		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 통신으로 들어왔어요.\n...언제부터 듣고 있었을까요."},
 	], _finish_sentinel_reveal)
 
 func _finish_sentinel_reveal() -> void:

@@ -29,7 +29,7 @@ const CREDITS_LINES: Array[String] = [
 	"",
 	"[HEADER]Development & Design",
 	"Claude (Anthropic)",
-	"[SUB]시스템 디자인, GDScript 프로그래밍, 게임과 레벨 디자인",
+	"[SUB]게임 디자인, 레벨 디자인, 시스템 디자인, GDScript 프로그래밍",
 	"[SUB]VEIL의 대사, 엔딩, ARCTURUS 문서",
 	"[SUB]코드로 만든 3D 그림과 효과음, UI, 디버깅",
 	"[SUB]Soomin Kim의 디렉팅을 받아 작업",
@@ -102,7 +102,7 @@ var _morph_tween: Tween = null
 # 블록 셰이드(U+2591~2593, 2588)는 Pretendard 미커버 = 두부 위험. 커버 확인된 문자로 대체(2026-08-18).
 const GLITCH_CHARS: String = "■□▪◇◆#@%&/\\?ㅁㅇㄹㅂㅈ"
 const REPLAY_LABEL: String = "다시 플레이하기"
-const REPLAY_LABEL_GLITCH: String = "덮어쓴 기록 찾으러 가기"
+const REPLAY_LABEL_GLITCH: String = "남은 기록 찾으러 가기"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -316,7 +316,7 @@ func _show_end_menu() -> void:
 	if _menu_shown:
 		return
 	# 첫 완주 스팅어(관측 로그, lore_expansion §3-4), 메뉴보다 먼저 1화면. 타이틀의
-	# "기록 재진입" 버튼이 처음 나타나는 순간과 서사적 짝(해금 = 폭로). 1회만(영속).
+	# "막 선택" 버튼이 처음 나타나는 순간과 서사적 짝(해금 = 폭로). 1회만(영속).
 	# 결말 미리보기에서는 틀지 않는다. 여기서 본 것으로 적히면 진짜로 끝까지 간 날에 나오지 않는다.
 	if not _is_overlay and not _stinger_active and GameState.playthrough_count >= 1 \
 			and not GameState.observer_stinger_seen and not GameState.is_side_trip():

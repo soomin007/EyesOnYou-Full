@@ -17,17 +17,17 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 
 	v.add_child(SettingsWidgets.header("연습장"))
 
-	v.add_child(SettingsWidgets.note("스테이지/루트/난이도를 자유롭게 바꿔가며 테스트할 수 있어요. HUD에 토글 패널이 떠 있어 그 자리에서 설정을 바꾸면 맵이 즉시 다시 생성됩니다. 일반 진행 데이터에는 영향 없음."))
+	v.add_child(SettingsWidgets.note("스테이지와 맵, 난이도를 마음대로 바꿔 가며 해 볼 수 있습니다. F1을 누르면 설정 창이 열리고, 바꾸면 맵이 바로 새로 만들어집니다. 본편 기록에는 영향이 없습니다."))
 
-	var enter_btn := SettingsWidgets.button("연습장으로 진입")
+	var enter_btn := SettingsWidgets.button("연습장으로 가기")
 	enter_btn.pressed.connect(_on_playground_pressed)
 	v.add_child(enter_btn)
 
 	# 엔딩 미리보기 · 9종 직접 진입(처리 4 × 신뢰 2 + 진실 1). 처리/신뢰/진실 플래그를 임시 세팅해
 	# EndingResolver 분기를 강제한다. (대사는 플레이스홀더 · 사용자 검토.)
 	v.add_child(SettingsWidgets.spacer(UiKit.S3))
-	v.add_child(SettingsWidgets.header("엔딩 미리보기 (9종)"))
-	v.add_child(SettingsWidgets.note("각 엔딩을 즉시 진입해 텍스트, BGM, 연출을 확인. 진행 데이터는 갱신되지 않아요."))
+	v.add_child(SettingsWidgets.header("엔딩 미리 보기 (9종)"))
+	v.add_child(SettingsWidgets.note("고른 엔딩을 바로 보여 줍니다. 본편 기록은 바뀌지 않습니다."))
 	var ending_row := SettingsWidgets.wrap()
 	v.add_child(ending_row)
 	var ending_btns: Array = []
@@ -47,39 +47,39 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 
 	# ── 메타데이터 관리(사용자 2026-08-13) · 새 환경 테스트용 초기화 + 현황 표시. ──
 	v.add_child(SettingsWidgets.spacer(UiKit.S3))
-	v.add_child(SettingsWidgets.header("메타데이터 관리"))
+	v.add_child(SettingsWidgets.header("저장된 기록"))
 	var fact_box: VBoxContainer = SettingsWidgets.column(UiKit.S1)
 	v.add_child(fact_box)
-	for word in ["클리어", "엔딩", "본 적", "재진입 기록", "이어하기", "라이벌 처치"]:
+	for word in ["클리어", "엔딩", "발견한 적", "막 선택 기록", "이어하기", "옛 VEIL을 이긴 횟수"]:
 		_facts.append(SettingsWidgets.fact(fact_box, word))
 	_write_facts()
 	var meta_grid := SettingsWidgets.wrap()
 	v.add_child(meta_grid)
 	var meta_btn_defs: Array = [
-		{"label": "전체 초기화 (새 환경)", "cb": _on_meta_wipe_all},
-		{"label": "완주, 엔딩 기록 초기화", "cb": _on_meta_reset_endings},
-		{"label": "본 적, 발견 초기화", "cb": _on_meta_reset_found},
-		{"label": "이어하기, 재진입 기록 삭제", "cb": _on_meta_reset_saves},
+		{"label": "모두 지우기 (처음 하는 상태로)", "cb": _on_meta_wipe_all},
+		{"label": "클리어와 엔딩 기록 지우기", "cb": _on_meta_reset_endings},
+		{"label": "발견한 적 기록 지우기", "cb": _on_meta_reset_found},
+		{"label": "이어하기와 막 선택 기록 지우기", "cb": _on_meta_reset_saves},
 	]
 	for entry in meta_btn_defs:
 		var d: Dictionary = entry
 		var mb := SettingsWidgets.small(str(d.get("label", "")))
 		mb.pressed.connect(d.get("cb"))
 		meta_grid.add_child(mb)
-	v.add_child(SettingsWidgets.warn("즉시 적용, 되돌릴 수 없어요. 전체 초기화 후에는 게임 재시작(웹은 새로고침)을 권장해요. 키 바인드, 볼륨은 유지됩니다."))
+	v.add_child(SettingsWidgets.warn("누르면 바로 지워지고 되돌릴 수 없습니다. 모두 지운 뒤에는 게임을 다시 켜 주세요. 웹에서는 새로고침하시면 됩니다. 조작 키와 소리 크기는 그대로 남습니다."))
 
 	# ── 검증 직행(2026-09-04 · 검증 부담 상한 정책) · 갤러리 카드마다 2분 안에 그 장면에 닿는 점프. ──
 	# 연습장 모드(playground_active)로 들어가 죽어도 그 자리에서 다시 시작하고 진행 데이터를 건드리지 않는다.
 	# 빌드는 s13 시점 표준(lv18 · 2단 점프·대시·사격 강화 2·다발·활강). 맵별 세부는 연습장 HUD 패널에서.
 	v.add_child(SettingsWidgets.spacer(UiKit.S3))
-	v.add_child(SettingsWidgets.header("검증 직행"))
-	v.add_child(SettingsWidgets.note("검증 갤러리 카드의 장면으로 바로 들어가요. 연습장 모드라 진행 데이터에 영향 없고, 쓰러지면 그 자리에서 다시 시작합니다."))
+	v.add_child(SettingsWidgets.header("확인할 장면으로 바로 가기"))
+	v.add_child(SettingsWidgets.note("갤러리에 올린 장면을 바로 엽니다. 본편 기록에는 영향이 없고, 쓰러지면 그 자리에서 다시 시작합니다."))
 	var jump_defs: Array = [
-		{"label": "14-1 최종 보스전, 처음부터 (두 팔)", "rid": "route_core_recovery", "stage": 13, "rival": 0, "boss": 0},
-		{"label": "14-1 최종 보스전, 셋째 단계부터 (불이 꺼진 방)", "rid": "route_core_recovery", "stage": 13, "rival": 2, "boss": 0},
-		{"label": "14-2 터널 (코어 목격, 리드아웃, 고백, 처리 선택)", "tunnel": true},
-		{"label": "SENTINEL 보스전, 처음부터", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 0},
-		{"label": "SENTINEL 보스전, 3페이즈부터 (사망 재개 상태 확인)", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 3},
+		{"label": "최종 보스전 처음부터 (두 팔)", "rid": "route_core_recovery", "stage": 13, "rival": 0, "boss": 0},
+		{"label": "최종 보스전 셋째 단계부터 (불 꺼진 방)", "rid": "route_core_recovery", "stage": 13, "rival": 2, "boss": 0},
+		{"label": "보스전 뒤 터널 (드라이브를 어떻게 할지 고르는 곳)", "tunnel": true},
+		{"label": "SENTINEL 보스전 처음부터", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 0},
+		{"label": "SENTINEL 보스전 셋째 단계부터", "rid": "route_lab", "stage": 8, "rival": 0, "boss": 3},
 	]
 	for jump_entry in jump_defs:
 		var jd: Dictionary = jump_entry
@@ -95,12 +95,12 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 	# 인게임 문서 3양식을 설정 위에서 바로 연다(문구 단일 소스 = VeilDialogue). 버튼에 실제 등장 위치를 적어
 	# 실플레이 확인 경로도 안내. 타이틀 메뉴 버튼으로 냈던 것은 같은 날 회수(사용자 지정 자리 = 디버그 탭).
 	v.add_child(SettingsWidgets.spacer(UiKit.S3))
-	v.add_child(SettingsWidgets.header("문서 열람"))
-	v.add_child(SettingsWidgets.note("인게임 문서 3양식을 바로 열어 서식, 등장 연출을 확인해요. 괄호 뒤는 실제 등장 위치."))
+	v.add_child(SettingsWidgets.header("문서 보기"))
+	v.add_child(SettingsWidgets.note("게임에 나오는 문서 세 가지를 바로 엽니다. 뒤에 적은 곳에서 실제로 나옵니다."))
 	var doc_defs: Array = [
-		{"label": "아카이브 문서 (종이), 격리 병동 잠긴 문 너머", "style": "paper"},
-		{"label": "서버 로그 (콘솔), 서버 복도 두 번째 방 선반 위 레버", "style": "terminal"},
-		{"label": "회수 드라이브 (뷰어), 스토리 모드 핵심부 보스 뒤 (본편 14-2는 터널 리드아웃)", "style": "drive"},
+		{"label": "종이 문서, 격리 병동의 잠긴 문 너머", "style": "paper"},
+		{"label": "서버 로그, 서버 복도 두 번째 방의 레버", "style": "terminal"},
+		{"label": "드라이브 내용, 스토리 모드의 핵심부 보스 뒤", "style": "drive"},
 	]
 	for doc_entry in doc_defs:
 		var dd: Dictionary = doc_entry

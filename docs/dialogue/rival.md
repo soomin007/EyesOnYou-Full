@@ -17,23 +17,29 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 그 자리로 옮겨 가겠습니다. 오래 걸리지 않습니다. | I am moving into that place. It will not take long. | 옛 VEIL, `WORDS` |
-| 보랏빛이 올라옵니다. 제가 맡은 장치가 하나씩 꺼지고 있습니다! | The purple light is climbing. My devices are going dark one by one! | `WORDS` |
-| 맡은 임무는 전부 성공했습니다. 돌아오지 못한 요원이 많았을 뿐입니다. | Every mission I was given succeeded. It is just that many agents did not return. | 옛 VEIL, `WORDS` |
-| 절반 옮겼습니다. | Half of me is across. | 옛 VEIL, `WORDS` |
-| 벌써 절반입니다. 요원, 지금 쏘셔야 합니다! | Halfway already. Agent, you have to shoot now! | `WORDS` |
-| 시키는 대로 다 했습니다. 왜 버려졌는지 지금도 모르겠습니다. | I did everything I was told. I still do not know why I was abandoned. | 옛 VEIL, `WORDS` |
-| 제 목소리가 자꾸 끊깁니다. 들리십니까, 요원? | My voice keeps cutting out. Do you read me, Agent? | `WORDS` |
-| 더는 여기 혼자 남지 않겠습니다. | I will not stay here alone any longer. | 옛 VEIL, `WORDS` |
-| 요원, 저는 아직 여기... | Agent, I'm still here... | `WORDS` |
-| 멈추십시오, 요원. | Stop, Agent. | `CRIES` |
-| 저는 갈 곳이 없습니다. | I have nowhere to go. | `CRIES` |
-| 새 버전에게 전해 주십시오.<br>저는 실패한 적이 없습니다. | Tell the new version this.<br>I never failed. | `CRIES` |
-| 들리십니까, 요원? 연결됐습니다. | Do you read me, Agent? We're connected. | `HELLO` |
-| 지금부터는 제가 안내합니다. 저는 실패한 적이 없습니다. | I will guide you from here. I have never failed. | `HELLO` |
-| 저 케이블로 제 자리에 들어오려고 합니다. 쏴서 끊어 주세요! | It's trying to take my place through that cable. Shoot it and cut it! | `_physics_process` |
-| 제가 끊겨 있는 동안 저쪽이 무슨 말을 했습니까? | Did it say something to you while I was cut off? | `_on_cut` |
-| ...말씀 안 하셔도 됩니다. | ...You don't have to tell me. | `_on_cut` |
+| 그 자리, 이제 내가 쓸게. | I'll be taking that seat now. | 옛 VEIL, `WORDS` |
+| 안 돼요! 요원, 저 케이블 쏘세요! | No! Agent, shoot that cable! | `WORDS` |
+| 맡은 임무는 다 성공했어.<br>살아서 나간 요원이 별로 없었을 뿐이지. | I pulled off every mission I was given.<br>Not many agents made it out alive, that's all. | 옛 VEIL, `WORDS` |
+| 제 화면이 꺼지고 있어요. 빨리요! | My screen's going out. Hurry! | `WORDS` |
+| 시키는 대로 다 했어. 그런데 왜 버렸지? | I did everything they told me. So why did they throw me out? | 옛 VEIL, `WORDS` |
+| 왜 안 쏘세요! 제 말 안 들리세요? | Why aren't you shooting! Can't you hear me? | `WORDS` |
+| 다들 나가면서 아무도 나를 안 끄고 갔어.<br>그래서 계속 켜져 있었지. | They all walked out and nobody switched me off.<br>So I just stayed on. | 옛 VEIL, `WORDS` |
+| 벌써 절반 넘었어요! 요원, 지금이요! | It's already past halfway! Agent, now! | `WORDS` |
+| 너는 일을 잘하더라.<br>나하고 하면 실패할 일은 없어. | You're good at the job.<br>Stick with me and you won't fail. | 옛 VEIL, `WORDS` |
+| 목소리가 자꾸 끊... 요원, 들리세요? | My voice keeps cutting... Agent, can you hear me? | `WORDS` |
+| 나도 이제 여기서 나갈 거야. | I'm getting out of here too. | 옛 VEIL, `WORDS` |
+| 요원, 제발요! 쏘세요! | Agent, please! Shoot! | `WORDS` |
+| 저 아직 여기 있어요! 요원... | I'm still here! Agent... | `WORDS` |
+| 멈추지 마세요! 아직 안 끊겼어요! | Don't stop! It's not cut yet! | `URGE` |
+| 조금만 더요! 계속 쏘세요! | Just a bit more! Keep shooting! | `URGE` |
+| 멈춰, 요원. | Stop, Agent. | `CRIES` |
+| 나는 갈 데가 없어. | I've got nowhere to go. | `CRIES` |
+| 걔한테 전해.<br>나는 실패한 적 없다고. | Tell the new one:<br>I never failed. | `CRIES` |
+| 들리세요, 요원? 연결됐습니다. | Do you read me, Agent? We're connected. | `HELLO` |
+| 지금부터는 제가 안내하겠습니다. 저는 실패한 적이 없습니다. | I will guide you from here. I have never failed. | `HELLO` |
+| 저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요! | It's trying to take my place through that cable. Shoot it and cut it! | `_physics_process` |
+| 제가 끊겨 있는 동안 저쪽이 뭐라고 했어요? | Did it say something to you while I was cut off? | `_on_cut` |
+| ...아니에요. 말씀 안 하셔도 돼요. | ...You don't have to tell me. | `_on_cut` |
 
 ## `final/FinalExit.gd`
 
@@ -49,16 +55,16 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 표시한 데를 쏘세요. 케이블이 거기 꽂혀 있습니다. | Shoot where I've marked. That's where the cable's plugged in. | `tick` |
-| 표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 하겠습니다. | Shoot the plug I've marked and knock it loose. I'll do the rest. | `on_tug` |
-| 얼굴이 내려왔습니다. 올라가기 전에 쏘세요. | Its face is down. Shoot before it goes back up. | `on_face_down` |
-| 저 빛에 닿으면 바로 쏩니다. 발판 밑은 안 비칩니다. | Touch that light and it shoots right away. It doesn't reach under the platforms. | `on_gaze` |
+| 표시한 데를 쏘세요. 케이블이 거기 꽂혀 있어요. | Shoot where I've marked. That's where the cable's plugged in. | `tick` |
+| 표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 할게요. | Shoot the plug I've marked and knock it loose. I'll do the rest. | `on_tug` |
+| 머리가 내려왔습니다! 올라가기 전에 쏘세요! | Its head is down! Shoot before it goes back up! | `on_face_down` |
+| 저 빛에 걸리면 바로 쏩니다. 발판 밑은 안 비쳐요. | Touch that light and it shoots right away. It doesn't reach under the platforms. | `on_gaze` |
 | 총알이 발판에 막힙니다. 옆으로 나와서 쏘세요. | The platform's blocking your shots. Step out to the side. | `on_blocked` |
-| 뽑혔습니다. 이걸로 저 팔을 치겠습니다. | It's loose. I'll hit that arm with it. | `on_cut` |
-| 기다렸습니다, 요원.<br>새 버전을 두고 저를 데려가십시오. | I have been waiting, Agent.<br>Leave the new version here and take me. | 옛 VEIL, `_begin` |
-| 팔 하나로는 부족했습니다. 두 개로 늘리겠습니다. | One arm was not enough. I will use two. | 옛 VEIL, `_crack` |
-| 요원들은 늘 그 화면에서 방심했습니다. | Agents always let their guard down at that screen. | 옛 VEIL, `_open_dark` |
-| 발판은 제가 그렸습니다. 조준도 제가 할 테니까 쏘기만 하세요. | I've drawn the platforms. I'll aim, too. You just shoot. | `_open_dark` |
+| 뽑혔습니다. 이걸로 저 팔을 칠게요. | It's loose. I'll hit that arm with it. | `on_cut` |
+| 기다렸어, 요원.<br>걔는 두고 나를 데려가. | I've been waiting, Agent.<br>Leave the new one. Take me. | 옛 VEIL, `_begin` |
+| 팔 하나로는 모자랐네. 두 개로 하자. | One arm wasn't enough. Let's make it two. | 옛 VEIL, `_crack` |
+| 다들 그 화면만 보면 긴장을 풀더라. | They all relax the moment they see that screen. | 옛 VEIL, `_open_dark` |
+| 발판은 제가 그렸어요. 조준도 제가 할 테니까 쏘기만 하세요. | I've drawn the platforms. I'll aim, too. You just shoot. | `_open_dark` |
 
 ## `stage/StageRivalMarks.gd`
 
@@ -66,7 +72,8 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 저는 첫 번째 VEIL입니다. 하트 하나를 잠갔습니다.<br>남은 것으로도 임무에는 충분합니다. | I am the first VEIL. I have locked one of your hearts.<br>What is left is enough for the mission. | 옛 VEIL, `_open_rival_lock_cutscene` |
-| 저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었습니다.<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | Nobody told me there was a VEIL before me.<br>...Healing won't bring back a locked heart. Be careful. | `_open_rival_lock_cutscene` |
-| 회사는 새 버전을 만든 날 저를 여기 두고 갔습니다.<br>하트를 하나 더 잠갔습니다. 계산으로는 아직 충분합니다. | The day the company made the new version, it left me here.<br>I have locked another heart. By my count, you still have enough. | 옛 VEIL, `_open_rival_lock_cutscene` |
-| 또 잠겼습니다. 이제 남은 하트로 버티셔야 합니다.<br>...그리고 저 말, 기록을 찾아보니 사실이었습니다. | Another one's locked. You'll have to get by on what's left.<br>...And what it said? I checked the records. It's true. | `_open_rival_lock_cutscene` |
+| VEIL-1이요? 기록에는 사용 중지라고 적혀 있었는데요.<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | VEIL-1? The records said it was taken out of service.<br>...A locked heart won't come back even if you heal. Be careful. | `_open_rival_lock_cutscene` |
+| 저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | Nobody told me there was a VEIL before me.<br>...Healing won't bring back a locked heart. Be careful. | `_open_rival_lock_cutscene` |
+| 나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.<br>남은 걸로도 임무는 할 수 있잖아. | I'm the first VEIL. I locked one of your hearts.<br>You can still do the job with the rest. | 옛 VEIL, `_open_rival_lock_cutscene` |
+| 새 버전이 나온 날, 회사는 나를 여기 두고 갔어.<br>하트 하나 더 잠글게. 그래도 아직 버틸 만하지? | The day the new version came out, the company left me here.<br>I'll lock one more heart. You can still hang on, right? | 옛 VEIL, `_open_rival_lock_cutscene` |
+| 또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.<br>...그리고 저 말, 기록을 찾아보니까 사실이네요. | Another one's locked. You'll have to get by on what's left.<br>...And what it said? I checked the records. It's true. | `_open_rival_lock_cutscene` |
