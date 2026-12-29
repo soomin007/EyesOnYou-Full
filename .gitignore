@@ -51,6 +51,8 @@ Eyes on You.offline.html
 *.html
 *.wasm
 *.js
+# 게임을 받는 동안 보이는 화면. 빌드가 만든 것이 아니라 손으로 쓴 스크립트다(2026-12-29 에 이것 때문에 웹에 올라가지 않았다)
+!assets/web/*.js
 *.png.import
 !icon.svg.import
 # 밉맵과 압축을 따로 정한 그림. 빠지면 배포본만 기본값으로 가져와 자글거린다.

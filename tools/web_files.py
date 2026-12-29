@@ -11,6 +11,7 @@
 import argparse
 import re
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -35,6 +36,13 @@ def baked() -> dict[str, Path]:
 def page() -> dict[str, Path]:
     """게임을 받는 동안 보이는 화면. export_presets.cfg 의 head_include 가 load/load.js 를 부른다."""
     return {p.stem: p for p in sorted((ROOT / "assets" / "web").iterdir()) if p.suffix in (".js", ".webp")}
+
+
+def shut_out(files: list[Path]) -> list[str]:
+    """.gitignore 에 걸려 저장소에 올라가지 않는 파일. 내 컴퓨터에는 있어서 내 빌드는 멀쩡하고 배포한 것에만 빠진다."""
+    names = "\n".join(p.relative_to(ROOT).as_posix() for p in files)
+    r = subprocess.run(["git", "check-ignore", "--stdin"], input=names, capture_output=True, text=True, encoding="utf-8", cwd=ROOT)
+    return [x for x in r.stdout.split("\n") if x]
 
 
 def _put(out: Path, sub: str, files: dict[str, Path]) -> int:
@@ -67,6 +75,9 @@ def copy(out: Path) -> int:
     # 내보내기가 만든 index.png 는 색을 줄이지 않아 세 배쯤 크다. 게임보다 먼저 받는 파일이므로 줄여 둔 원본으로 바꾼다.
     if (out / "index.png").exists():
         shutil.copyfile(ROOT / "assets" / "splash.png", out / "index.png")
+    if not {"load", "wall"} <= page().keys():
+        print("[web] 받는 동안 보이는 화면(assets/web)의 파일이 모자란다")
+        return 1
     return _put(out, "bgm", tracks()) or _put(out, "baked", baked()) or _put(out, "load", page())
 
 
@@ -93,9 +104,12 @@ if __name__ == "__main__":
         gone = [str(p.relative_to(ROOT)) for p in want.values() if not p.exists()]
         print(f"[web] 옮길 파일 {len(want)}개, 없는 것 {len(gone)}개 {' '.join(gone[:6])}")
         cold = cold_shaders()
+        lost = shut_out(list(want.values()))
+        if lost:
+            print(f"[web] .gitignore 에 걸려 올라가지 않는 파일: {' '.join(lost)}")
         if cold:
             print(f"[web] ShaderWarm.gd 의 목록에 없는 셰이더: {' '.join(cold)}")
-        sys.exit(1 if gone or cold or len(want) < 40 else 0)
+        sys.exit(1 if gone or cold or lost or len(want) < 40 else 0)
     if not a.out:
         ap.error("빌드 폴더를 적는다")
     folder = Path(a.out).resolve()
