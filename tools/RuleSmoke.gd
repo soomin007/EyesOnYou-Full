@@ -5060,6 +5060,12 @@ func _growth_case() -> void:
 				have[c["id"]] = randi_range(0, mini(1 if have.size() < 3 else 2, int(pair[1])))
 			for c: Dictionary in SkillSystem.roll_choices(have, 3, ""):
 				top[pair[1]] = maxi(int(top[pair[1]]), int(c["tier"]))
+	GameState.current_stage = 0
+	var mixed: bool = true
+	for i in 40:
+		var kinds: Array = SkillSystem.roll_choices({}, 3, "").map(func(c: Dictionary) -> String: return str(c["family"]))
+		mixed = mixed and kinds == [SkillTreeData.FAMILY_COMBAT, SkillTreeData.FAMILY_MOBILITY, SkillTreeData.FAMILY_SURVIVAL]
+	_check("카드는 전투, 이동, 생존에서 한 장씩 나온다", mixed)
 	_check("막 1에는 첫 단계만, 막 2와 3에는 둘째 단계까지, 막 4부터 셋째 단계가 나온다", top == [1, 2, 2, 3, 3], str(top))
 	GameState.current_stage = 8
 	var full: Dictionary = {}

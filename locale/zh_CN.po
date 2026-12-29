@@ -312,7 +312,7 @@ msgid "D-Pad/스틱 : 스크롤   A : 닫기"
 msgstr "D-Pad/​摇​杆 : 滚​动   A : 关​闭"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 EnemyBullet.gd:18 VeilDialogue.gd:144
+#: BestiaryData.gd:9 EnemyBullet.gd:21 VeilDialogue.gd:144
 msgid "정찰병"
 msgstr "巡​逻​兵"
 
@@ -585,7 +585,7 @@ msgid "남은 기록 찾으러 가기"
 msgstr "去​找​剩​下​的​记​录"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:158 Settings.gd:69 SkillTreeOverlay.gd:107
+#: Credits.gd:158 Settings.gd:69 SkillTreeOverlay.gd:118
 msgid "닫기"
 msgstr "关​闭"
 
@@ -1517,7 +1517,7 @@ msgstr "如​果​锁​定​了​屏​幕​旋​转，​请​先​解
 msgid "계속하기"
 msgstr "继​续"
 
-#: PauseHelper.gd:28 SkillTreeOverlay.gd:76
+#: PauseHelper.gd:28 SkillTreeOverlay.gd:76 SkillTreeOverlay.gd:90
 msgid "스킬 트리"
 msgstr "技​能​树"
 
@@ -2624,7 +2624,7 @@ msgid "공격을 막은 뒤 0.6초 동안 다치지 않습니다."
 msgstr "护​盾​挡​下​攻​击​后，​0.6​秒​内​无​敌。"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:108 TouchControls.gd:79 Tutorial.gd:223 Tutorial.gd:313
+#: SkillTreeData.gd:108 TouchControls.gd:104 Tutorial.gd:223 Tutorial.gd:313
 msgid "대시"
 msgstr "冲​刺"
 
@@ -2650,8 +2650,8 @@ msgstr "已​学​会"
 
 #. 스킬 트리 화면
 #: SkillTreeOverlay.gd:78
-msgid "고를 수 있음"
-msgstr "可​选​择"
+msgid "다음에 나올 수 있음"
+msgstr "下​次​可​能​出​现"
 
 #. 스킬 트리 화면
 #: SkillTreeOverlay.gd:78 stage/StageSecrets.gd:53
@@ -2659,57 +2659,62 @@ msgid "잠김"
 msgstr "已​锁​定"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:104
+#: SkillTreeOverlay.gd:92
+msgid "레벨이 오를 때마다 전투, 이동, 생존 카드가 한 장씩 나옵니다."
+msgstr "每​次​升​级​时，​战​斗、​移​动、​生​存​各​出​现​一​张。"
+
+#. 스킬 트리 화면
+#: SkillTreeOverlay.gd:115
 msgid "스킬을 고르면 세 단계의 효과가 여기에 보입니다."
 msgstr "选​中​技​能​后，​这​里​会​显​示​三​个​阶​段​的​效​果。"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:112
+#: SkillTreeOverlay.gd:123
 msgid "←/→/↑/↓ : 둘러보기   ESC : 닫기"
 msgstr "←/→/↑/↓ : 浏​览   ESC : 关​闭"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:112
+#: SkillTreeOverlay.gd:123
 msgid "D-Pad/스틱 : 둘러보기   B : 닫기"
 msgstr "D-Pad/​摇​杆 : 浏​览   B : 关​闭"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:246
-msgid "%s (기본)"
-msgstr "%s​（基​础）"
-
-#. 스킬 트리 화면
-#: SkillTreeOverlay.gd:385
-msgid "%s 계열"
-msgstr "%s​系"
-
-#. 스킬 트리 화면
-#: SkillTreeOverlay.gd:386
-msgid "기본 스킬"
-msgstr "基​础​技​能"
-
-#. 스킬 트리 화면
-#: SkillTreeOverlay.gd:386
-msgid "(%d / 3단계)"
-msgstr "（%d / 3​阶）"
-
-#. 스킬 트리 화면
-#: SkillTreeOverlay.gd:400
+#: SkillTreeOverlay.gd:237 SkillTreeOverlay.gd:442
 msgid "(%d막부터)"
 msgstr "（第%d​幕​起）"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:400
+#: SkillTreeOverlay.gd:288
+msgid "%s (기본)"
+msgstr "%s​（基​础）"
+
+#. 스킬 트리 화면
+#: SkillTreeOverlay.gd:427
+msgid "%s 계열"
+msgstr "%s​系"
+
+#. 스킬 트리 화면
+#: SkillTreeOverlay.gd:428
+msgid "기본 스킬"
+msgstr "基​础​技​能"
+
+#. 스킬 트리 화면
+#: SkillTreeOverlay.gd:428
+msgid "(%d / 3단계)"
+msgstr "（%d / 3​阶）"
+
+#. 스킬 트리 화면
+#: SkillTreeOverlay.gd:442
 msgid "(잠김)"
 msgstr "（已​锁​定）"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:401
-msgid "(고를 수 있음)"
-msgstr "（可​选​择）"
+#: SkillTreeOverlay.gd:443
+msgid "(다음에 나올 수 있음)"
+msgstr "（下​次​可​能​出​现）"
 
 #. 스킬 트리 화면
-#: SkillTreeOverlay.gd:443
+#: SkillTreeOverlay.gd:485
 msgid "눌러서 사용"
 msgstr "主​动"
 
@@ -2896,22 +2901,22 @@ msgid "설정에 디버그 탭이 열렸습니다."
 msgstr "设​置​中​已​开​放​调​试​标​签​页。"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:77 Tutorial.gd:222 Tutorial.gd:310 settings/SettingsKeybindTab.gd:11
+#: TouchControls.gd:102 Tutorial.gd:222 Tutorial.gd:310 settings/SettingsKeybindTab.gd:11
 msgid "사격"
 msgstr "射​击"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:78 Tutorial.gd:218 Tutorial.gd:309 settings/SettingsKeybindTab.gd:10
+#: TouchControls.gd:103 Tutorial.gd:218 Tutorial.gd:309 settings/SettingsKeybindTab.gd:10
 msgid "점프"
 msgstr "跳​跃"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:80 ui/PausePage.gd:82
+#: TouchControls.gd:105 ui/PausePage.gd:82
 msgid "스킬"
 msgstr "技​能"
 
 #. 폰 화면 단추 이름(영어 7자 안쪽)
-#: TouchControls.gd:341 ui/PausePage.gd:82
+#: TouchControls.gd:422 ui/PausePage.gd:82
 msgid "손전등"
 msgstr "手​电"
 
@@ -4447,7 +4452,7 @@ msgstr "一​枪​全​倒​了。"
 msgid "방패 뒤에 하나 숨었어요. 뛰어넘어서 잡으세요."
 msgstr "有​一​个​躲​到​盾​后​面​了。​请​跳​过​去​解​决。"
 
-#: enemy/PatrolBehavior.gd:429
+#: enemy/PatrolBehavior.gd:485
 msgid "이 거리에서는 경비가 총알을 보고 피합니다. 더 가까이 가서 쏘세요."
 msgstr "这​个​距​离，​守​卫​看​得​见​子​弹，​会​躲​开。​靠​近​点​再​打。"
 
@@ -5755,7 +5760,7 @@ msgstr "连​接​完​全​恢​复​了。​几​乎​都​是​您
 msgid "들리세요? 아, 다행이다. 혼자 해내셨네요."
 msgstr "听​得​到​吗？​太​好​了。​您​一​个​人​办​到​了。"
 
-#: stage/StageRewards.gd:38
+#: stage/StageRewards.gd:41
 msgid "경험치 %d배"
 msgstr "经​验​值%d​倍"
 

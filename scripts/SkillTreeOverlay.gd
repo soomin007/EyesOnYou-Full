@@ -75,7 +75,7 @@ func _layout() -> void:
 	_page.add_child(head)
 	head.add_child(UiKit.label("스킬 트리", UiKit.SIGN if not tight else UiKit.SAID, UiKit.TEXT, UiKit.SAY))
 	var legend: HBoxContainer = UiKit.row(UiKit.S5 - 4)
-	for e in [["own", "익힘"], ["next", "고를 수 있음"], ["lock", "잠김"]]:
+	for e in [["own", "익힘"], ["next", "다음에 나올 수 있음"], ["lock", "잠김"]]:
 		var r: HBoxContainer = UiKit.row(7)
 		var kn := Knob.new()
 		kn.state = str(e[0])
@@ -86,6 +86,17 @@ func _layout() -> void:
 		r.add_child(UiKit.label(str(e[1]), UiKit.NOTE if tight else UiKit.BODY, UiKit.TEXT if str(e[0]) != "lock" else UiKit.SOFT))
 		legend.add_child(r)
 	head.add_child(legend)
+	# 나무만 보면 아무 마디나 고를 수 있는 것으로 읽힌다. 카드가 어떻게 나오는지 이름 옆에 적는다(2026-12-29 지적).
+	var from: float = head.position.x + UiKit.text_width("스킬 트리", UiKit.SIGN if not tight else UiKit.SAID, UiKit.SAY) + 26.0
+	var span: float = _panel_left(view, pw, m) - from - 20.0
+	var how: String = UiKit.plain(Loc.t("레벨이 오를 때마다 전투, 이동, 생존 카드가 한 장씩 나옵니다."))
+	var hs: int = UiKit.BODY if not tight and UiKit.text_width(how, UiKit.BODY) <= span else UiKit.NOTE
+	var rule: Label = UiKit.label(TextUtil.keep_all(UiKit.by_sentence(how, hs, span)), hs, UiKit.TEXT)
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rule.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	rule.position = Vector2(from, head.position.y - 4.0)
+	rule.custom_minimum_size = Vector2(span, 44.0 if not tight else 30.0)
+	_page.add_child(rule)
 
 	_pad = UiKit.inset(22.0, 20.0) if not tight else UiKit.inset(14.0, 12.0)
 	_panel = UiKit.panel(_pad.x, _pad.y)
@@ -116,6 +127,9 @@ func _layout() -> void:
 	if redo and _picked == "" and _limbs.size() > 0 and get_viewport().gui_get_focus_owner() == null:
 		GameState.arm_focus_with_delay(self, _limbs[0] as Button, 0.25)
 
+func _panel_left(view: Vector2, pw: float, m: float) -> float:
+	return view.x - pw - m
+
 # ── 나무 ──────────────────────────────────────────────────
 
 func _build_tree(room: Vector2, tight: bool) -> void:
@@ -133,6 +147,8 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 	_wires.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_wires.k = k
 	_page.add_child(_wires)
+
+	_add_floors(room, side, side + pitch * 3.0 + gap * 0.5, cx, tight, k)
 
 	var fams: Array = [SkillTreeData.FAMILY_COMBAT, SkillTreeData.FAMILY_MOBILITY, SkillTreeData.FAMILY_SURVIVAL]
 	var x: float = side + pitch * 0.5
@@ -201,6 +217,32 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 		stand.add_child(who)
 		_page.add_child(stand)
 	_wire_focus()
+
+# 둘째 단계와 셋째 단계가 몇 막부터 나오는지 나무에 층으로 긋는다. 이미 열린 층은 긋지 않으므로 막이 올라가면 줄이 하나씩 사라진다.
+func _add_floors(room: Vector2, side: float, at: float, cx: float, tight: bool, k: float) -> void:
+	var act: int = GameState.act_for_stage(GameState.current_stage)
+	for t: int in [2, 3]:
+		if SkillTreeData.is_open(t, act):
+			continue
+		var line := Floor.new()
+		line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.from = side
+		line.to = room.x - side
+		line.mid = cx
+		line.half = room.x * 0.5
+		line.top = (346.0 if t == 2 else 226.0) * k
+		line.drop = 34.0 * k
+		_page.add_child(line)
+		var tag: Label = UiKit.label(Loc.t("(%d막부터)") % (int(SkillTreeData.OPEN_ACT[t - 1]) + 1), UiKit.NOTE if not tight else 12, UiKit.TEXT)
+		tag.text = tag.text.lstrip("(（").rstrip(")）")
+		UiKit.ground(tag, 5, 0.94)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_page.add_child(tag)
+		var wide: Vector2 = tag.get_combined_minimum_size()
+		tag.position = Vector2(at, line.y_at(at)) - wide * 0.5
+		tag.z_index = 1
+		line.hole = Vector2(at - wide.x * 0.5 - 9.0, at + wide.x * 0.5 + 9.0)
 
 # 나무가 선 방. 바닥에 박힌 조명 한 줄이 나무 뒤 벽을 밝힌다.
 func _draw_room(room: Vector2, cx: float, ground: float, k: float) -> void:
@@ -398,7 +440,7 @@ func _show_line_desc(sid: String) -> void:
 			var shut: bool = t > owned and not SkillTreeData.is_open(t, act)
 			var state: String = "own" if t <= owned else ("next" if t == owned + 1 and not shut else "lock")
 			var lock: String = Loc.t("(%d막부터)") % (int(SkillTreeData.OPEN_ACT[t - 1]) + 1) if shut else "(잠김)"
-			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(고를 수 있음)", "lock": lock}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
+			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(다음에 나올 수 있음)", "lock": lock}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
 	# 그림은 글을 다 앉히고 남은 높이로 짓는다. 글이 긴 말에서도 판이 "닫기"를 덮지 않는다.
 	var tall: float = (158.0 if get_viewport().get_visible_rect().size.y > 700.0 else 118.0) if wide else 96.0
 	var left: float = _foot - _panel.position.y - _pad.y * 2.0 - _stack(_detail) - _detail.get_theme_constant("separation")
@@ -498,6 +540,29 @@ class Knob:
 			draw_string(f, Vector2(c.x - tw * 0.5, c.y + fs * 0.36), body, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
 
 # ── 전선 가지 ─────────────────────────────────────────────
+# 아직 열리지 않은 층의 경계. 나무 갓처럼 바깥으로 갈수록 낮아지는 점선이다.
+class Floor:
+	extends Control
+
+	var from: float = 0.0
+	var to: float = 0.0
+	var mid: float = 0.0
+	var half: float = 1.0
+	var top: float = 0.0
+	var drop: float = 0.0
+	var hole: Vector2 = Vector2.ZERO        # 글이 놓인 자리. 여기에는 긋지 않는다
+
+	func y_at(x: float) -> float:
+		var u: float = (x - mid) / half
+		return top + u * u * drop
+
+	func _draw() -> void:
+		var x: float = from
+		while x < to:
+			if x + 7.0 < hole.x or x > hole.y:
+				draw_line(Vector2(x, y_at(x)), Vector2(x + 7.0, y_at(x + 7.0)), Color(UiKit.SOFT, 0.55), 1.5, true)
+			x += 13.0
+
 class Wires:
 	extends Control
 
