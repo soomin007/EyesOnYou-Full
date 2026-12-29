@@ -28,6 +28,7 @@ const LIST: Array = [
 	["title_lens", [Mode.RECT]],
 	["film_pic", [Mode.RECT]],
 	["flame_film", [Mode.RECT]],
+	["fire_wall", [Mode.RECT]],
 	["fire", [Mode.RECT]],
 	["glitch", [Mode.RECT]],
 	["veil_vignette", [Mode.RECT]],
