@@ -8,6 +8,9 @@ const SHINY_ORB_VALUE: int = 5
 # 저절로 날아와서, 위험한 자리에 놓아도 뜻이 없었다. 회복은 HpOrb.PICKUP_RANGE 가 같은 값이다.
 const PLACED_ATTRACT: float = 110.0
 const EXP_ORB: GDScript = preload("res://scripts/ExpOrb.gd")
+# 적이 떨어뜨린 구슬은 어디에 떨어졌든 스스로 날아온다(2026-12-29 사용자 "자동 흡수가 된다거나"). 전에는 220px 까지 다가가야 했는데,
+# 앞으로 달리는 게임에서 지나온 구슬을 주우러 돌아서는 것은 재미가 아니라 뒤처리였다. 방에 미리 놓인 구슬은 그대로 찾아가서 먹는다.
+const ANYWHERE: float = 999999.0
 const HP_ORB: GDScript = preload("res://scripts/HpOrb.gd")
 const GOLD: Color = Color(1.0, 0.82, 0.26)
 

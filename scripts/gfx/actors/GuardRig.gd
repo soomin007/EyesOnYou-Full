@@ -397,7 +397,7 @@ func _pose(dt: float) -> void:
 	var held: float = maxf(maxf(alert, _beam) * (1.0 - busy), _fire) * (1.0 - 0.7 * turned * turned)
 	brace(0.6 - 0.3 * held)
 	trail(dt, 1.0 - 0.6 * held)
-	shoulder_gun(held, lerpf(lerpf(0.52 + look * 0.8, 0.04 + f("lantern_tilt"), _beam), 0.05, _fire) - _kick * 0.06, _kick * 1.4, 3.0 * _fire)
+	shoulder_gun(held, lerpf(lerpf(0.52 + look * 0.8, 0.04 + f("lantern_tilt"), _beam), 0.05 + f("gun_tilt"), _fire) - _kick * 0.06, _kick * 1.4, 3.0 * _fire)
 	climb_into()
 	plant(moved, dt, ground)
 	on_treads(ground)

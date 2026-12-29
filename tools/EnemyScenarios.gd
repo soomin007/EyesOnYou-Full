@@ -50,6 +50,7 @@ const CASES: Array = [
 	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_bomber_fuse", "rule_bomber_chain", "rule_bomber_near", "rule_bomber_story", "rule_bomber_climb",
 	"rule_wall_join", "rule_wall_leave", "rule_wall_story", "rule_hop_far", "rule_hop_near",
+	"rule_lean_stand", "rule_lean_walk", "rule_lean_first",
 	"rule_apart_stand", "rule_apart_pair", "rule_apart_charge", "rule_apart_shove", "rule_apart_escort", "rule_apart_beat", "rule_apart_stuck", "rule_apart_train", "rule_apart_perch",
 	"rule_drone_roof", "rule_drone_still", "rule_drone_pair", "rule_drone_wait", "rule_drone_gate", "rule_drone_jump", "rule_drone_follow", "rule_drone_spread",
 	"rule_grenade_stand", "rule_grenade_leave", "rule_grenade_close", "rule_grenade_cover", "rule_grenade_roof", "rule_grenade_up",
@@ -1817,6 +1818,35 @@ func _shoot(x: float) -> void:
 	b.global_position = Vector2(x, FLOOR_Y + Player.ATTACK_MUZZLE_Y)
 
 # 멀리에서 쏜 첫 총알은 뛰어서 피하고, 바로 뒤의 총알은 맞는다. 막 1에서는 피하지 않는다.
+# 발판 위의 경비와 그 아래에 선 요원. 줄이 멈춘 다음부터 요원이 한 프레임에 step 만큼 걷는다. 맞은 횟수를 돌려준다.
+func _lean(act_no: int, step: float) -> int:
+	_act(act_no)
+	_plank(700.0, 470.0, 300.0)
+	_spawn(PATROL, Vector2(722.0, 460.0), {"roused": true, "face": -1})
+	_place(470.0)
+	await _play(135, func(f: int) -> void:
+		var mind: PatrolBehavior = _foe(0).get("behavior")
+		_mark("line", mind.line != null, f)
+		_mark("lock", mind.line != null and mind.state_timer <= PatrolBehavior.SLANT_LOCK, f)
+		_mark("shot", mind.shots > 0, f)
+		if _at("lock") > 0:
+			_place(470.0 - step * float(f - _at("lock"))))
+	return _player.hits
+
+func _sc_rule_lean_stand() -> void:
+	var hits: int = await _lean(2, 0.0)
+	_expect(_at("line") > 0 and _at("shot") - _at("line") >= 50, "줄을 보인 다음 0.8초가 지나기 전에 쏘았다. 줄 %d, 발사 %d" % [_at("line"), _at("shot")])
+	_expect(hits == 1, "아래에 서 있는 요원이 맞지 않았다. 맞은 횟수 %d" % hits)
+
+func _sc_rule_lean_walk() -> void:
+	var hits: int = await _lean(2, 4.0)
+	_expect(_at("shot") > 0 and hits == 0, "줄이 멈춘 다음 걸어갔는데 맞았다. 발사 %d, 맞은 횟수 %d" % [_at("shot"), hits])
+
+# 막 1에서는 다른 층으로 쏘지 않는다.
+func _sc_rule_lean_first() -> void:
+	await _lean(1, 0.0)
+	_expect(_at("line") < 0, "막 1의 경비가 다른 층으로 쏘았다. 줄 %d" % _at("line"))
+
 func _sc_rule_hop_far() -> void:
 	var was: int = GameState.current_stage
 	GameState.current_stage = 5

@@ -28,6 +28,15 @@ const FIRE_RANGE: float = 460.0       # 탄 사거리(480) 바로 안쪽
 const LEVEL_DY: float = 30.0          # 층이 이만큼 이내로 같을 때만 쏘고 들이받는다. 탄이 수평이라 이보다 어긋나면 어차피 맞지 않는다
 const BULLET_DAMAGE: int = 1
 
+# 다른 층의 요원에게 비스듬히 쏘기(2026-12-29 사용자 "수평으로만 날아오게 하는 게 맞을까"). 전에는 층이 다르면 쏘지 않아서, 발판 하나만 올라서면 안전했다.
+# 요원은 수평으로만 쏘므로 받아칠 수 없는 공격이다. 그래서 줄을 먼저 보이고, 쏘기 직전에는 줄을 멈춘다. 움직이고 있으면 맞지 않고 한자리에 서 있으면 맞는다.
+const SLANT_ACT: int = 1                         # 막 2부터. 막 1은 배우는 구간이다
+const SLANT: Vector2 = Vector2(0.26, 0.86)       # 쏠 수 있는 각(라디안). 이보다 누우면 잘못 쏜 수평탄처럼 보이고, 이보다 서면 팔이 꺾여 보인다
+const SLANT_TIME: float = 0.95                   # 줄이 보이는 시간
+const SLANT_LOCK: float = 0.24                   # 쏘기 전 이만큼은 줄이 멈춰 있다
+const SLANT_REST: float = 1.9                    # 비스듬히 쏜 다음 다시 겨눌 때까지
+const SLANT_SHOTS: int = 2                       # 쏠 수 있는 자리면 이만큼 쏠 때까지 내려가지 않는다. 위의 경비를 먼저 잡으려면 뛰면서 쏴야 한다
+
 # 들이받기
 const CHARGE_RANGE: float = 170.0     # 돌진이 실제로 닿는 거리(280 x 0.6초 = 168). 예전 240은 가만히 선 요원에게도 닿지 않았다
 const CHARGE_SPEED: float = 280.0
@@ -72,6 +81,9 @@ var stay: float = 0.0           # 비켜선 자리에 이만큼 더 머문다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
 var foot: EnemyFooting = null
 var wall: EnemyWall = null
+var leaned: int = 0             # 이 자리에서 비스듬히 쏜 횟수. 같은 층에 서면 다시 0이다
+var aslant: bool = false        # 지금 겨누거나 방금 쏜 것이 다른 층으로 비스듬히 쏘는 것인가
+var line: SniperAimLine = null  # 그때 보이는 줄
 var hop_cd: float = 0.0         # 총알을 다시 피할 수 있을 때까지 남은 시간
 var slant: float = 0.0          # 어두운 방에서 겨눈 각(라디안, 아래가 양수). 본편의 순찰병은 수평으로만 쏜다
 # 뛰기 전에 웅크린 중인가. 그림(GuardRig)이 읽는다.
@@ -157,7 +169,17 @@ func reel(delta: float) -> void:
 		e.untint()
 	state = State.ROAMING
 	fire_armed = false
+	_drop_line()
 	super(delta)
+
+# 줄은 방에 붙어 있어서 경비와 함께 사라지지 않는다.
+func on_death() -> void:
+	_drop_line()
+	super()
+
+func on_exit_tree() -> void:
+	_drop_line()
+	super()
 
 func step_aside(delta: float, way: int) -> void:
 	_stand_down()
@@ -212,11 +234,25 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 				e.velocity.x = 0.0
 				return
 			held += delta
+	elif not level and fire_cd <= 0.0 and _leans(p) and EnemyTurns.may_aim(e):
+		state = State.FIRING
+		fire_armed = true
+		aslant = true
+		EnemyTurns.aimed()
+		state_timer = SLANT_TIME
+		e.velocity.x = 0.0
+		line = SniperAimLine.new()
+		line.thin = 0.55
+		e.get_parent().add_child(line)
+		return
 	if e.escort_leader != null:
 		_walk_escort(p)
 	elif stay > 0.0 and gap <= FIRE_RANGE:
 		e.velocity.x = 0.0      # 방금 비켜선 자리다. 지키려던 거리로 곧바로 돌아가면 또 겹친다
+	elif not level and leaned < SLANT_SHOTS and _leans(p):
+		e.velocity.x = 0.0
 	elif level:
+		leaned = 0
 		_keep_gap(p, gap, RUSH_GAP if rushing else _gaps()[gap_slot])
 	elif not Flight.live.is_empty():
 		_take_stairs(p)
@@ -262,7 +298,14 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 		if p == null or not e.on_screen(0.0):
 			_stand_down()   # 화면 밖으로 나간 채로는 쏘지 않는다
 			return
-		e.dir = e.dir_to(p)
+		if aslant and state_timer > SLANT_LOCK and not _at_angle(p):
+			_stand_down()   # 가려졌거나 같은 층으로 왔다
+			fire_cd = 0.4
+			return
+		if not aslant or state_timer > SLANT_LOCK:
+			e.dir = e.dir_to(p)
+		if aslant:
+			_draw_line()
 		# 조준 표시 · 돌진 예고(빨강)와 구분되는 노란 점멸.
 		# 어두운 방에서는 총구에서 뻗는 붉은 줄이 대신 알린다(NightMarks).
 		if NightRules.on:
@@ -279,13 +322,18 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 				# 2발째 · 짧은 지연 뒤 생존/트리 확인 후 발사(콜백 안전 가드, known_issues).
 				e.get_tree().create_timer(ELITE_BURST_GAP, false).timeout.connect(_fire_second_shot)
 		fire_armed = false
+		if aslant:
+			leaned += 1
+			line.queue_free()       # 총은 자세를 풀 때까지 기울인 채로 둔다
+			line = null
 		state_timer = FIRE_FOLLOW
 		volley += 1
 		boxed = false
 		gap_slot = (gap_slot + 1) % GAPS.size()
 	elif state_timer <= 0.0:
 		state = State.ROAMING
-		fire_cd = (NightRules.FIRE_GAP if NightRules.on else FIRE_INTERVAL) * e.pressure_interval_mul() - FIRE_FOLLOW
+		fire_cd = (NightRules.FIRE_GAP if NightRules.on else (SLANT_REST if aslant else FIRE_INTERVAL)) * e.pressure_interval_mul() - FIRE_FOLLOW
+		_drop_line()
 
 func _tick_telegraph(delta: float) -> void:
 	e.velocity.x = 0.0
@@ -325,6 +373,14 @@ func _stand_down() -> void:
 		state = State.ROAMING
 		e.untint()
 	fire_armed = false
+	_drop_line()
+
+func _drop_line() -> void:
+	aslant = false
+	e.gun_tilt = 0.0
+	if line != null:
+		line.queue_free()
+		line = null
 
 # §4 시선 거짓 · 딴 데 보는 척: 각성을 숨긴 채 정지하고 플레이어 반대로 응시(안전해 보임).
 # 근접(FEIGN_AMBUSH_RANGE)하면 홱 돌아 기습. 지직거림 tell이 항상 켜져 있어 fair(주의하면 알아챔).
@@ -451,16 +507,51 @@ func _fire() -> void:
 	# Patrol은 sniper가 아니므로 정밀 조준 안 함. 그냥 자기 dir 방향으로 수평 발사.
 	# 플레이어가 위/아래에 있으면 점프/숙임으로 회피 가능 · 정찰병 정체성에 맞음.
 	var muzzle_y: float = -18.0
-	b.velocity = Vector2(float(e.dir), 0.0) * EnemyBullet.BASE_SPEED
+	var pace: float = EnemyBullet.pace()
+	b.velocity = Vector2(float(e.dir), 0.0) * pace
+	b.lifetime = EnemyBullet.REACH / pace
 	b.global_position = e.global_position + Vector2(float(e.dir) * 8.0, muzzle_y)
+	var way := Vector2(float(e.dir) * cos(slant), sin(slant))
+	if aslant:
+		b.velocity = way * pace
+		b.global_position = e.global_position + NightRules.SHOULDER + way * 8.0
 	if NightRules.on:
-		var way := Vector2(float(e.dir) * cos(slant), sin(slant))
 		b.swift = true
 		b.velocity = way * NightRules.SHOT_SPEED
 		b.lifetime = EnemyBullet.REACH / NightRules.SHOT_SPEED
 		b.global_position = e.global_position + NightRules.SHOULDER + way * 8.0
 	b.muzzle = Callable(e.visual, "muzzle_at")
 	e.get_parent().add_child(b)
+
+# 다른 층의 요원을 겨눌 수 있는가. 보스와 싸우는 방에서는 보스의 공격만 읽으면 되도록 쏘지 않는다.
+func _leans(p: Node2D) -> bool:
+	return not NightRules.on and not GameState.story_mode and not e.harmless and e.senses.sees and e.on_screen() \
+		and GameState.act_for_stage(GameState.current_stage) >= SLANT_ACT \
+		and e.get_tree().get_first_node_in_group("boss_fight") == null and _at_angle(p)
+
+# 어깨에서 요원의 가슴까지 트여 있고 총을 돌릴 수 있는 각인가. 그러면 그 각을 적어 둔다.
+func _at_angle(p: Node2D) -> bool:
+	var from: Vector2 = e.global_position + NightRules.SHOULDER
+	var to: Vector2 = p.global_position + Vector2(0.0, EnemySenses.TARGET_CHEST_Y)
+	var a: float = atan2(to.y - from.y, absf(to.x - from.x))
+	if absf(a) < SLANT.x or absf(a) > SLANT.y or from.distance_to(to) > EnemyBullet.REACH - 30.0 or not e.is_clear(from, to):
+		return false
+	slant = a
+	return true
+
+# 총구에서 총알이 갈 길을 따라 줄을 긋는다.
+func _draw_line() -> void:
+	e.gun_tilt = slant
+	if line == null:
+		return
+	var from: Vector2 = e.visual.call("muzzle_at") if e.visual != null and e.visual.has_method("muzzle_at") else e.global_position + NightRules.SHOULDER
+	var way := Vector2(float(e.dir) * cos(slant), sin(slant))
+	var hit: Dictionary = e.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + way * EnemyBullet.REACH, 1))
+	var to: Vector2 = from + way * EnemyBullet.REACH if hit.is_empty() else hit["position"]
+	if state_timer > SLANT_LOCK:
+		line.track(from, to, clampf(1.0 - state_timer / SLANT_TIME, 0.0, 1.0))
+	else:
+		line.lock(from, to)
 
 # 요원 쪽으로 총구를 기울인다. 위아래로 돌릴 수 있는 각을 벗어나면 거짓을 준다.
 func _bears(p: Node2D) -> bool:

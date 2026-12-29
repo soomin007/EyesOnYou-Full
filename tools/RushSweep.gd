@@ -97,14 +97,14 @@ func _group(room: String, row: Dictionary) -> void:
 	if row.has("wave"):
 		stage.rush._lines.clear()                # 적을 치우면 다음 웨이브가 시작된다. 그 무리까지 섞이지 않게 한다
 		stage.rush._drop(row)
-	var men: Array = []                         # [적, 내려선 틱, 죽은 틱, 마지막 자리]
+	var men: Array = []                         # [적, 내려선 틱, 죽은 틱, 마지막 자리, 곁에 있던 것, 자폭병인가]
 	for t in WATCH:
 		await get_tree().physics_frame
 		if stage.gimmicks._defense_core != null:
 			stage.gimmicks._defense_core._hp = 99.0    # 지켜야 할 코어가 무너지면 방이 끝나 버린다
 		for e: Enemy in _came():
 			if not men.any(func(m: Array) -> bool: return m[0] == e):
-				men.append([e, -1, -1, e.global_position, ""])
+				men.append([e, -1, -1, e.global_position, "", e.behavior.id == "bomber"])
 		for m: Array in men:
 			if not is_instance_valid(m[0]) or (m[0] as Enemy).dead:
 				if int(m[2]) < 0:
@@ -120,8 +120,8 @@ func _group(room: String, row: Dictionary) -> void:
 		_bad("%s: %d명이 와야 하는데 %d명이 왔다" % [name, want, men.size()])
 	for m: Array in men:
 		var foot: Vector2 = m[3]
-		if int(m[2]) >= 0 and OURS in str(m[4]):
-			continue
+		if int(m[2]) >= 0 and (OURS in str(m[4]) or (bool(m[5]) and foot.distance_to(p.global_position) < 120.0)):
+			continue                                # 요원 앞까지 온 자폭병은 할 일을 하고 터진 것이다
 		if int(m[2]) >= 0 and int(m[1]) >= 0:
 			lost += 1
 			print("[RUSH] %s: (%d,%d)에서 요원을 쫓다가 %d틱에 함정에 죽었다. 곁에 있던 것: %s" % [name, int(foot.x), int(foot.y), int(m[2]), m[4]])

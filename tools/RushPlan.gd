@@ -10,13 +10,14 @@ const FIRST: float = 420.0               # 출발점에서 첫 무리까지
 const LAST: float = 460.0                # 마지막 무리에서 골까지
 const APART: float = 50.0                # 한 무리 속의 두 사람 사이
 const SLIDE: Array[float] = [0.0, 60.0, -60.0, 120.0, -120.0, 180.0, -180.0, 240.0, 300.0]
-# 막마다 번갈아 오는 무리의 짜임 [앞, 뒤, 앞에 섞는 단단한 적]
+# 막마다 번갈아 오는 무리의 짜임 [앞, 뒤, 앞에 섞는 다른 적]. 막 2부터는 한 무리에 하나씩 공격이 다른 적을 섞는다.
+# 전에는 거의 다 경비라서 총알이 수평으로만 날아왔다(2026-12-29 지적). 척탄병은 포물선으로 던지고, 자폭병은 바닥을 달려온다.
 const SHAPES: Array = [
 	[[2, 0, ""], [3, 0, ""]],
-	[[3, 0, ""], [3, 1, ""], [2, 2, ""]],
-	[[4, 0, ""], [3, 2, ""], [4, 1, ""]],
-	[[4, 1, ""], [3, 2, "shield"], [5, 0, ""], [3, 2, "tough"]],
-	[[4, 2, "tough"], [5, 1, ""], [3, 3, "shield"], [4, 2, ""], [3, 2, "grenadier"]],
+	[[3, 0, ""], [3, 1, "bomber"], [2, 2, ""]],
+	[[4, 0, "grenadier"], [3, 2, ""], [4, 1, "bomber"]],
+	[[4, 1, "grenadier"], [3, 2, "shield"], [5, 0, "bomber"], [3, 2, "tough"]],
+	[[4, 2, "tough"], [5, 1, "bomber"], [3, 3, "shield"], [4, 2, "grenadier"], [3, 2, "grenadier"]],
 ]
 # 이미 떼가 나오거나(지하철), 달아나거나 보는 방이거나, 위로 오르는 방이다.
 const SKIP: Array[String] = ["route_subway:1", "route_dock:0", "route_collapse:0", "route_hidden:0", "route_core_recovery:0", "route_lab:0", "route_blackout:0"]      # 통신 두절 구역은 무리를 방 자료에 손으로 적었다
@@ -86,8 +87,11 @@ func _group(d: Dictionary, line: float, way: float, shape: Array) -> Array:
 	if ahead.is_empty() or (ahead.size() < 2 and behind.is_empty()):
 		return []
 	var men: Array = ahead.duplicate()
-	if str(shape[2]) != "":
-		men[men.size() - 1] = {"kind": "patrol", "x": ahead[-1], "tough": true} if str(shape[2]) == "tough" else {"kind": str(shape[2]), "x": ahead[-1]}
+	var other: String = str(shape[2])
+	if other == "bomber" and d.has("steam_vents"):
+		other = ""                  # 자폭병은 앞만 보고 달려서 증기에 저절로 죽는다
+	if other != "":
+		men[men.size() - 1] = {"kind": "patrol", "x": ahead[-1], "tough": true} if other == "tough" else {"kind": other, "x": ahead[-1]}
 	return men + behind
 
 func _siege(key: String, d: Dictionary) -> Array:

@@ -118,6 +118,7 @@ var calling: bool = false            # 무전을 치고 있는가(NightAlarm)
 var glared: bool = false             # 탐조등에 눈이 부신가(NightRail, dazzle). 팔로 눈을 가린다
 var reels: bool = false              # 그 빛이 얼굴에 쏟아져 아무것도 하지 못하는가(dazzle). 열차의 등이 스친 경비는 걷던 길을 계속 걷는다
 var lantern_tilt: float = 0.0        # 손전등이 위아래로 기운 각(라디안, 아래가 양수)
+var gun_tilt: float = 0.0            # 다른 층의 요원에게 겨눌 때 총이 위아래로 기운 각(라디안, 아래가 양수)
 var gaze: float:
 	get: return senses.gaze() if senses != null and behavior.wakes else 0.0
 var home: Vector2 = Vector2.ZERO     # 처음 선 자리. 요원을 놓치면 여기로 돌아온다

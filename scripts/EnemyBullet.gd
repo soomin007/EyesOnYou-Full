@@ -9,6 +9,9 @@ extends Area2D
 # 뒤로 걷기만 해도 맞지 않았다(2026-12-23). 330은 걸어서는 못 벗어나고 점프나 대시로는 피하는 속도다.
 # 그때는 260px 안에서 쐈고 지금은 순찰병이 240~460px 에서 쏘므로 보고 뛸 시간은 그때보다 길다.
 const BASE_SPEED: float = 330.0
+# 막마다 빨라진다(2026-12-29 사용자 "적의 공격은 지금처럼 엄청 느리고"). 겨누는 0.7초는 줄이지 않는다.
+# 언제 뛰어야 하는지는 겨누는 동작이 알려 주고, 총알이 빨라지면 보고 나서 움직일 틈만 짧아진다. 스토리 모드는 BASE_SPEED 그대로다.
+const BY_ACT: Array[float] = [380.0, 440.0, 500.0, 560.0, 620.0]
 const REACH: float = 480.0                             # 요원의 탄(495)과 맞먹는 사거리
 const BASE_LIFETIME: float = REACH / BASE_SPEED
 
@@ -26,6 +29,10 @@ const MERGE: float = 90.0
 var muzzle: Callable = Callable()    # 보이는 총구의 자리를 묻는 곳(GuardRig.muzzle_at)
 var _lead: float = 0.0           # 태어난 자리에서 보이는 총구까지. 가는 쪽으로 잰다
 var _lift: Vector2 = Vector2.ZERO    # 보이는 총구가 판정의 선에서 벗어난 만큼
+
+# 지금 막에서 사람이 쏘는 총알의 속도
+static func pace() -> float:
+	return BASE_SPEED if GameState.story_mode else BY_ACT[clampi(GameState.act_for_stage(GameState.current_stage), 0, BY_ACT.size() - 1)]
 
 func _ready() -> void:
 	add_to_group("enemy_bullet")   # BotDriver 회피 감지용(사람의 "날아오는 탄 보고 피하기" 근사)
