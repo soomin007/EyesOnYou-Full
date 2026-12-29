@@ -16,7 +16,7 @@ const JOBS: Array = [
 	"routemap_first", "routemap", "routemap_s2", "routemap_held", "routemap_act2", "routemap_outage", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
-	"skilltree_new", "skilltree_full", "skilltree_base", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
+	"skilltree_new", "skilltree_full", "skilltree_base", "wait_room", "wait_lesson", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
 	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
 	"ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
 	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_swap", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
@@ -1065,6 +1065,15 @@ func _job(id: String) -> void:
 			await _frames(80)
 			await _save(id)
 			await _clean(host)
+		"wait_room", "wait_lesson":
+			_fresh(3)
+			var cover: WaitCover = WaitCover.of("route_subway" if id == "wait_room" else "tutorial")
+			add_child(cover)
+			for i in 120:
+				cover.step(0.52 if id == "wait_room" else 1.0, 1.0 / 60.0)
+				await get_tree().process_frame
+			await _save(id)
+			await _clean(cover)
 		"skilltree", "skilltree_new", "skilltree_full", "skilltree_base":
 			_fresh(3)
 			var have: Array = [["fire_boost", 2], ["glide", 1], ["hp", 1], ["multishot", 1]]

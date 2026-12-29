@@ -25,6 +25,7 @@ static func go(tree: SceneTree, path: String) -> void:
 	# 트리에서 떼어내 엔진 크래시까지 간다(2026-08-20 크레딧 ESC 연타 사건, known_issues).
 	# 구운 방 그림을 아직 받는 중이면(웹) 다 받은 다음에 넘어간다.
 	var rid: String = "tutorial" if path == TUTORIAL else GameState.current_route_id
+	RoomPages.cover = func() -> CanvasLayer: return WaitCover.of(rid)
 	if path in [STAGE, TUTORIAL] and RoomPages.hold(RoomPages.needs(rid, GameState.current_segment),
 			func() -> void: _turn.call_deferred(tree, path)):
 		return

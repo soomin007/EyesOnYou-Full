@@ -5926,3 +5926,7 @@ msgstr "Чей-то выбор"
 #: ui/PlaceCard.gd:111
 msgid "시간 제한"
 msgstr "На время"
+
+#: ui/WaitCover.gd:85
+msgid "훈련장"
+msgstr "Полигон"

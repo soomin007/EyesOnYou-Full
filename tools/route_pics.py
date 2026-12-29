@@ -61,6 +61,7 @@ FRAMES = {
     "route_substation": (1193, 335, 640),
     "route_subway": (585, 210, 640),
     "route_testing_grounds": (974, 330, 620),
+    "route_training": (2110, 380, 620),      # 고르는 길은 아니다. 훈련장의 그림을 받는 동안 보인다(scripts/ui/WaitCover.gd)
     "route_ward": (657, 472, 457),
     "route_warehouse": (2093, 375, 640),
     "route_watchtower": (580, 1115, 680),

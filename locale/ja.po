@@ -5926,3 +5926,7 @@ msgstr "誰かのおすすめ"
 #: ui/PlaceCard.gd:111
 msgid "시간 제한"
 msgstr "時間制限"
+
+#: ui/WaitCover.gd:85
+msgid "훈련장"
+msgstr "訓練場"

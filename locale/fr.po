@@ -5926,3 +5926,7 @@ msgstr "Choix d'un inconnu"
 #: ui/PlaceCard.gd:111
 msgid "시간 제한"
 msgstr "Temps limité"
+
+#: ui/WaitCover.gd:85
+msgid "훈련장"
+msgstr "Salle d'entraînement"

@@ -28,8 +28,7 @@ const ALSO: Dictionary = {
 # 방 자료의 열쇠 → 그 열쇠가 놓는 기계나 적의 그림. 어두운 방의 경비는 "enemies" 가 아니라 "night" 에 적혀 있다.
 const GEAR: Dictionary = {"traps": "gear", "searchlights": "gear", "sweep_beam": "gear", "night_rail": "gear", "tripwires": "gear", "defense_core": "defense_core", "chase_hazard": "chase", "night": "guard"}
 const MAGIC: int = 0x52594f45      # "EOYR"
-const GIVE_UP: float = 20.0        # 이만큼 기다려도 오지 않으면 예전 그림으로 시작한다(초)
-const BAR_AFTER: float = 0.5       # 이보다 오래 걸릴 때만 막대를 보인다
+const GIVE_UP: float = 15.0        # 이만큼 아무것도 오지 않으면 예전 그림으로 시작한다(초). 느려도 오고 있으면 기다린다
 
 # 브라우저 쪽 코드. KEEP 은 받아 둔 파일을 몇 바이트까지 들고 있는가이다(방 하나에 2~3MB, 인물 하나에 0.7MB). 죽고 다시 시작할 때 또 받지 않으려고 들고 있는다.
 #   inside  Worker 속에서 돈다. 그림을 풀어 화소를 그대로 돌려주고, half 면 2x2 를 고르게 섞어 반으로 줄인다
@@ -231,6 +230,7 @@ class Room extends RefCounted:
 	var tex: Dictionary = {}          # 그림 이름 → Texture2D
 	var pages: Dictionary = {}        # 그림 이름 → Page. 일꾼 스레드가 푸는 중인 것
 	var left: int = 0
+	var total: int = 0
 
 static var _me: RoomPages = null
 static var _js: JavaScriptObject = null
@@ -243,11 +243,9 @@ var _next: Array[String] = []
 var _next_in: float = 0.0
 var _waiting: Array[String] = []
 var _then: Callable = Callable()
-var _waited: float = 0.0
+var _still: float = 0.0               # 마지막으로 무엇이 온 다음에 흐른 시간
+var _had: float = 0.0
 var _cover: CanvasLayer = null
-var _dark: ColorRect = null
-var _track: ColorRect = null
-var _bar: ColorRect = null
 var _test: LookTest = null
 
 # 새 그림을 쓰는 중이고 이 이름으로 구운 것이 있는가.
@@ -486,6 +484,7 @@ func _step_web(r: Room) -> bool:
 		r.plan = head["plan"]
 		r.mips = bool(head.get("mips", false))
 		r.left = (head["files"] as Dictionary).size()
+		r.total = r.left
 	var bytes: PackedByteArray = JavaScriptBridge.js_buffer_to_packed_byte_array(_js.take(r.id) as JavaScriptObject)
 	var w: int = int(_js.last(r.id, "w"))
 	var h: int = int(_js.last(r.id, "h"))
@@ -507,25 +506,18 @@ func _step_web(r: Room) -> bool:
 		r.state = READY
 	return true
 
-# 화면을 가리고 기다린다. 대개 앞 화면이 이미 어두워진 뒤라 보이지 않게 지나간다.
+# 화면을 가리고 기다린다. 대개 앞 화면이 이미 어두워진 뒤라 보이지 않게 지나간다. 오래 걸리면 곧 들어갈 방의 그림이 뜬다.
+# 가리는 화면은 글쇠 이름과 방 이름까지 쓴다. 여기서 부르면 스크립트가 서로 물려 웹에서 읽는 차례가 길어지므로 SceneRouter 가 만드는 법을 건네준다.
+static var cover: Callable = Callable()
+
 func _wait(ids: Array[String], then: Callable) -> void:
 	_waiting = ids
 	_then = then
-	_waited = 0.0
+	_still = 0.0
+	_had = -1.0
 	if _cover != null:
 		_cover.queue_free()
-	_cover = CanvasLayer.new()
-	_cover.layer = 120
-	_dark = ColorRect.new()
-	_dark.color = Color(0.0, 0.0, 0.0, 0.0)
-	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_cover.add_child(_dark)
-	_track = ColorRect.new()
-	_track.color = Color(0.82, 0.86, 0.88, 0.0)
-	_cover.add_child(_track)
-	_bar = ColorRect.new()
-	_bar.color = _track.color
-	_cover.add_child(_bar)
+	_cover = cover.call()
 	add_child(_cover)
 	if is_inside_tree():
 		get_tree().paused = true
@@ -552,25 +544,23 @@ func _prove() -> bool:
 	return true
 
 func _step_wait(delta: float) -> void:
-	_waited += delta
-	_dark.color.a = minf(_dark.color.a + delta * 6.0, 1.0)
-	var view: Vector2 = _dark.get_viewport_rect().size
 	var whole: float = 0.0
 	var got: float = 0.0
 	var late: bool = false
 	for id in _waiting:
 		var size: float = float((RoomList.FILES[id] as Array)[0])
+		var r: Room = _room(id)
 		whole += size
-		got += size if _room(id).state != OPENING else minf(float(_js.got(id)), size) * 0.9
-		late = late or _room(id).state == OPENING
-	var k: float = got / maxf(whole, 1.0)
-	_track.size = Vector2(view.x * 0.3, 2.0)
-	_track.position = Vector2(view.x * 0.35, view.y * 0.5)
-	_bar.size = Vector2(_track.size.x * k, 2.0)
-	_bar.position = _track.position
-	_bar.color.a = clampf((_waited - BAR_AFTER) * 4.0, 0.0, 0.8)
-	_track.color.a = _bar.color.a * 0.2
-	if late and _waited < GIVE_UP:
+		if r.state != OPENING:
+			got += size
+			continue
+		late = true
+		var opened: float = 1.0 - float(r.left) / maxf(float(r.total), 1.0) if r.left >= 0 else 0.0
+		got += size * (0.6 * minf(float(_js.got(id)) / size, 1.0) + 0.4 * opened)      # 받는 데 든 만큼과 푸는 데 든 만큼
+	_still = 0.0 if got > _had else _still + delta
+	_had = maxf(_had, got)
+	_cover.call("step", got / maxf(whole, 1.0), delta)
+	if late and _still < GIVE_UP:
 		return
 	for id in _waiting:
 		if _room(id).state == OPENING:
@@ -582,8 +572,5 @@ func _step_wait(delta: float) -> void:
 	var then: Callable = _then
 	_then = Callable()
 	then.call()
-	var cover: CanvasLayer = _cover
+	_cover.call("leave")
 	_cover = null
-	await get_tree().process_frame
-	await get_tree().process_frame
-	cover.queue_free()

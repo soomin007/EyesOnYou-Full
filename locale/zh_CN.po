@@ -5926,3 +5926,7 @@ msgstr "某​人​推​荐"
 #: ui/PlaceCard.gd:111
 msgid "시간 제한"
 msgstr "限​时"
+
+#: ui/WaitCover.gd:85
+msgid "훈련장"
+msgstr "训​练​场"

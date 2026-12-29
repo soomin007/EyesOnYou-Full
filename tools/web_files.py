@@ -32,6 +32,11 @@ def baked() -> dict[str, Path]:
     return {k: ROOT / "assets" / "baked" / f"{k}.room" for k in re.findall(r'^\t"([\w/]+)":', src, re.M)}
 
 
+def page() -> dict[str, Path]:
+    """게임을 받는 동안 보이는 화면. export_presets.cfg 의 head_include 가 load/load.js 를 부른다."""
+    return {p.stem: p for p in sorted((ROOT / "assets" / "web").iterdir()) if p.suffix in (".js", ".webp")}
+
+
 def _put(out: Path, sub: str, files: dict[str, Path]) -> int:
     dst = out / sub
     dst.mkdir(parents=True, exist_ok=True)
@@ -59,7 +64,10 @@ def cold_shaders() -> list[str]:
 
 
 def copy(out: Path) -> int:
-    return _put(out, "bgm", tracks()) or _put(out, "baked", baked())
+    # 내보내기가 만든 index.png 는 색을 줄이지 않아 세 배쯤 크다. 게임보다 먼저 받는 파일이므로 줄여 둔 원본으로 바꾼다.
+    if (out / "index.png").exists():
+        shutil.copyfile(ROOT / "assets" / "splash.png", out / "index.png")
+    return _put(out, "bgm", tracks()) or _put(out, "baked", baked()) or _put(out, "load", page())
 
 
 def pack(out: Path, dst: Path) -> int:
@@ -81,7 +89,7 @@ if __name__ == "__main__":
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     if a.check:
-        want = {**tracks(), **baked()}
+        want = {**tracks(), **baked(), **page()}
         gone = [str(p.relative_to(ROOT)) for p in want.values() if not p.exists()]
         print(f"[web] 옮길 파일 {len(want)}개, 없는 것 {len(gone)}개 {' '.join(gone[:6])}")
         cold = cold_shaders()

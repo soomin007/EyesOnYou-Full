@@ -4,6 +4,7 @@ extends Node
 # 웹 로딩 화면의 진행 막대가 그림 위에 얹혀도 읽히게 한다. 타이틀 그림을 고치면 다시 뽑는다.
 # 실행: python tools/hidden_desktop.py --timeout 40 --env SHOT_OUT=<저장할 파일> -- --path . --audio-driver Dummy
 #       --windowed --resolution 1280x720 tools/splash_shot.tscn
+# 웹 로딩 화면의 벽(assets/web/wall.webp)은 --env SHOT_EYE=0 을 더해 눈을 끄고 찍어 WebP(품질 80)로 저장한다. 눈은 load.js 가 그린다.
 # 찍은 그림은 256색으로 줄여서 넣는다. 첫 화면보다 먼저 내려받는 파일이라 669KB 를 239KB 로 줄인 것이고, 눈으로는 구별되지 않는다.
 # from PIL import Image; m = Image.open(찍은 그림).convert("RGB")
 # m.quantize(256, palette=m.quantize(256, method=Image.Quantize.MAXCOVERAGE), dither=3).save("assets/splash.png", optimize=True)
@@ -22,7 +23,10 @@ func _run() -> void:
 	await get_tree().process_frame
 	art.root.scale = Vector2(ZOOM, ZOOM)
 	art.root.position = Vector2(640.0, 316.0) - LOOK * ZOOM
-	art.look_at_ui(Vector2(640.0, 560.0))
+	var eye: Vector2 = Vector2(99.0, 220.4)          # 제목의 왼쪽 눈(TitleBaked.EYES)
+	art.look_at_ui(art.root.position + eye * ZOOM)   # 정면을 본다. 웹 로딩 화면이 같은 자리에서 눈을 움직이기 시작한다
+	if OS.get_environment("SHOT_EYE") == "0":
+		((art.find_child("Lens0", true, false) as Sprite2D).material as ShaderMaterial).set_shader_parameter("on", 0.0)
 	var edge := ColorRect.new()
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var m := ShaderMaterial.new()
