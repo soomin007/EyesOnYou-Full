@@ -456,12 +456,11 @@ func stir(ahead: float, fast: float, run: bool, stride: float, ground: bool, dt:
 		if pace > fast * 0.6 and _pace < fast * 0.25:
 			go = 1.0
 			if _stood:
-				# 뛰기는 뒤에 있던 발이 그 자리에서 땅을 미는 순간부터, 걷기는 앞에 있던 발로 딛고 뒤에 있던 발을 떼는 순간부터 시작한다.
+				# 앞에 있던 발로 땅을 밀고 뒤에 있던 발이 먼저 나간다. 이동 키를 짧게 끊어 눌러 한 걸음씩 뗄 때에도 두 발이 번갈아 나간다.
 				var half: float = stride * duty * 0.5
 				var way: float = signf(ahead)
-				var near: bool = (lead * way > 0.0) != run       # 땅에 남는 발이 보는 쪽 발인가
-				var x: float = _treads[0 if near else 1].at * way
-				x = clampf(x, -half * 0.93, -half * 0.14) if run else clampf(x, -half * 0.40, half * 0.93)
+				var near: bool = lead * way > 0.0                # 땅에 남는 발이 보는 쪽 발인가
+				var x: float = clampf(_treads[0 if near else 1].at * way, -half * 0.40, half * 0.93)
 				phase = fposmod((1.0 - x * way / half) * duty * 0.5 + (0.0 if near else 0.5), 1.0)
 		elif pace < fast * 0.17 and _pace > fast * 0.6 and _stood:
 			_halt_t = 0.0

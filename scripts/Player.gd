@@ -11,6 +11,7 @@ const GRAVITY: float = 1400.0
 const MAX_FALL_SPEED: float = 1100.0
 const GLIDE_FALL_SPEED: float = 130.0  # glide(공중 글라이드) 시 점프 키 홀드 중 최대 낙하 속도
 const ATTACK_COOLDOWN: float = 0.42  # 연사 하향 0.30→0.42(2026-08-20): 무지성 홀드 억제 + 권총 무게. T2 속사(×0.70)면 예전 기본과 비슷.
+const STROLL: float = 0.30           # 스틱을 살짝 기울였을 때의 걸음. 뛰는 빠르기의 몇 배인가
 const DASH_SPEED: float = 720.0
 const DASH_DURATION: float = 0.18
 const DASH_COOLDOWN: float = 0.7
@@ -448,6 +449,8 @@ func _handle_input(delta: float) -> void:
 	var dir: float = Input.get_axis("move_left", "move_right")
 	if dir != 0.0:
 		facing = 1 if dir > 0.0 else -1
+		# 스틱을 살짝 기울이면 걷고, 절반을 넘기면 끝까지 기울인 것과 같다. 키보드와 화면 단추는 늘 1 이다.
+		dir = signf(dir) * lerpf(STROLL, 1.0, smoothstep(0.15, 0.50, absf(dir)))
 
 	if _knockback_t > 0.0:
 		# 외부 넉백(열차 등) 우선 · 잠깐 입력 대신 임펄스 속도. 대시보다도 우선(치인 쪽이 진실).

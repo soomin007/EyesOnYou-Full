@@ -23,6 +23,8 @@ const GUN_LEN: float = 15.8          # 손잡이에서 총구까지. 화력 강�
 const BORE: float = -1.8             # 총에서 총열의 높이
 const STRIDE: float = 112.0          # 달리기 한 바퀴(두 걸음)에 가는 거리. 초당 네 걸음쯤이다
 const STALK: float = 70.0            # 겨누고 걸을 때의 한 바퀴. 보폭을 줄여 발을 자주 옮긴다
+const WALK: float = 58.0             # 스틱을 조금만 기울여 천천히 걸을 때의 한 바퀴
+const WALK_PACE: Vector2 = Vector2(100.0, 165.0)      # 이보다 느리면 걷고, 이보다 빠르면 뛴다
 const HOLD: float = 0.50             # 마지막 발을 쏜 뒤 총을 어깨에 두는 시간. 쏘는 동안 느려지는 시간(Player._FIRE_SLOW_DURATION)보다 조금 길다
 const WING_NEAR: int = X1
 const WING_FAR: int = X2
@@ -38,6 +40,7 @@ var _kick: float = 0.0
 var _press: float = 0.0              # 앞의 벽이 총구를 밀어낸 거리
 var _feel: PhysicsRayQueryParameters2D = null
 var _run: float = 0.0
+var _walk: float = 0.0               # 뛰지 않고 걷는 정도
 var _land: float = 0.0
 var _hop: float = 0.0
 var _rise: float = 0.0               # 그림이 따라가는 세로 빠르기. 위가 음수다
@@ -680,8 +683,13 @@ func _pose(dt: float) -> void:
 	var speed: float = absf(fwd)
 	var moved: float = gone(v.x, dt) * face()
 	var run_stride: float = stair_stride(STRIDE, 3.0)
-	var stalk_stride: float = stair_stride(STALK, 2.0)
-	stir(fwd, 240.0, true, lerpf(run_stride, stalk_stride, _low), ground, dt)
+	if speed > 8.0:
+		# 뛰는 걸음을 느리게 돌리면 발이 떠 있는 시간이 길어져 다리를 저는 것처럼 보인다. 느릴 때는 걷는 걸음으로 바꾼다.
+		var want: float = 1.0 - smoothstep(WALK_PACE.x, WALK_PACE.y, speed) if stairs == null else 0.0
+		_walk = want if _run < 0.05 else ease_to(_walk, want, 12.0, dt)
+	var easy: float = maxf(_low, _walk)
+	var stalk_stride: float = lerpf(stair_stride(STALK, 2.0), WALK, _walk * (1.0 - _low))
+	stir(fwd, lerpf(240.0, 100.0, _walk), true, lerpf(run_stride, stalk_stride, easy), ground, dt)
 	_read_states(dt, v, ground)
 
 	_stand_pose()
@@ -689,13 +697,13 @@ func _pose(dt: float) -> void:
 	# 땅을 막 떠난 동안에는 달리던 발을 그대로 두고 공중의 자세로 넘어간다. 선 자세로 되돌리면 끌어 올리던 무릎이 한 번 떨어진다.
 	var leaving: bool = not ground and _air < 0.97
 	if not leaving:
-		_run = ease_to(_run, clampf(speed / 150.0, 0.0, 1.0) if ground else 0.0, 20.0, dt)
+		_run = ease_to(_run, clampf(speed / lerpf(150.0, 40.0, _walk), 0.0, 1.0) if ground else 0.0, 20.0, dt)
 	if ground or leaving:
-		stride_between(_g, _low, moved if ground else 0.0, run_stride, stalk_stride, _run)
-	var ahead: float = fore(speed > 30.0, run_stride, fwd, dt)
+		stride_between(_g, easy, moved if ground else 0.0, run_stride, stalk_stride, _run)
+	var ahead: float = fore(speed > 30.0 and _walk < 0.5, run_stride, fwd, dt)
 	if _run > 0.01:
-		_run_pose(_run * (1.0 - _low), ahead)
-		sway_into(_g, _creep, _run * _low)
+		_run_pose(_run * (1.0 - easy), ahead)
+		sway_into(_g, _creep, _run * easy)
 
 	st.copy(_g)
 	if _air > 0.002:

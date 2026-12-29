@@ -21,6 +21,8 @@ const JOBS: Dictionary = {
 	"agent_aim": ["build_player", 0, {"velocity": Vector2(RUN, 0.0), "fire": true}],
 	"agent_slow": ["build_player", 0, {"velocity": Vector2(168.0, 0.0), "fire": true}],
 	"agent_go": ["build_player", 0, {}, [[0, {"velocity": Vector2(RUN, 0.0)}]], [0, 2, 4, 6, 9, 12, 16, 22]],
+	"agent_walk": ["build_player", 0, {"velocity": Vector2(72.0, 0.0)}],
+	"agent_tap": ["build_player", 0, {}, [[0, {"velocity": Vector2(RUN, 0.0)}], [5, {"velocity": Vector2.ZERO}], [18, {"velocity": Vector2(RUN, 0.0)}], [23, {"velocity": Vector2.ZERO}]], [2, 5, 8, 16, 20, 23, 26, 34]],
 	"agent_stop": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2.ZERO}]], [0, 2, 4, 6, 9, 13, 18, 30]],
 	"agent_turn": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2(-RUN, 0.0), "side": -1.0}]], [0, 1, 2, 4, 6, 8, 11, 15]],
 	"agent_jump": ["build_player", 0, {"velocity": Vector2(RUN, 0.0)}, [[0, {"velocity": Vector2(RUN, -540.0), "ground": false, "jumps_used": 1}], [47, {"ground": true, "velocity": Vector2(RUN, 0.0), "jumps_used": 0}]], [1, 5, 11, 18, 25, 33, 42, 47]],
