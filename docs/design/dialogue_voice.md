@@ -183,6 +183,25 @@ OpenAI 는 그 답이 "지나치게 편을 들지만 진심이 아니었다"고 
 줄을 새로 쓸 때는 이 가운데 무엇인지 먼저 정하고, 정할 수 없으면 쓰지 않습니다. 고친 다음에는 `python tools/campaign.py --cases extract_hi --say all`
 로 한 판의 말을 차례대로 뽑아 읽습니다. 보스 방을 빼고 한 방에 두 줄이 넘으면 무엇을 뺄지 다시 봅니다.
 
+## 말의 빠르기와 크기 (2026년 12월 29일 밤)
+
+사용자가 "산나비처럼 대사의 단어 나오는 속도나 크기가 중간중간 바뀌면 더 분위기도 살고 몰입도 더 잘 되지 않을까?"라고 물어서 넣었습니다.
+산나비가 이것을 어떻게 만들었는지 적은 글은 찾지 못했고, 비슷한 게임 셋을 보고 정했습니다.
+역전재판은 글자가 나오는 속도를 말마다 바꾸고 문장 사이에서 멈춥니다 [29]. 셀레스트는 글자의 크기와 움직임으로 감정을 나타냅니다 [31].
+RPG를 만드는 사람들은 모든 대사 창에 멈춤을 넣으면 금방 지겨워진다고 말합니다 [30].
+
+그래서 모든 말에 넣지 않고, 문장부호가 시키는 만큼만 바꿉니다(`scripts/ui/SayPace.gd`).
+
+| 문장 | 나오는 방법 |
+|---|---|
+| "!"로 끝나는 짧은 문장 | 글씨가 커지고 빨리 나옵니다. 화면 너비의 절반에 가까운 긴 문장은 커지지 않습니다. |
+| "..."로 시작하는 문장 | 천천히 나옵니다. |
+| 그 밖의 문장 | 늘 같은 크기와 속도로 나오고, 한 문장이 끝나면 잠깐 쉽니다. |
+
+문장부호만으로 모자란 자리는 물음표 방처럼 문장마다 `beat` 를 적습니다(`quick`, `slow`, `flat`, `firm`, `loud`).
+글자를 흔들지는 않습니다. 읽는 동안 글자가 움직이면 읽기 어렵습니다. 커진 글씨가 요원의 다리를 가리게 되면 커지지 않습니다.
+최종 보스전의 마지막 장면에서는 VEIL의 글씨가 밀려날수록 작아지고, 옛 VEIL의 마지막 말이 가장 큽니다.
+
 ## 출처
 
 [1] epiloguegaming.com/titanfall-2-more-than-a-shooter, [2] titanfall.wiki.gg/BT-7274,
@@ -209,4 +228,7 @@ OpenAI 는 그 답이 "지나치게 편을 들지만 진심이 아니었다"고 
 [25] theportalwiki.com/wiki/GLaDOS_voice_lines/ko (정식 자막인지 팬 번역인지는 적혀 있지 않습니다),
 [26] openai.com/index/sycophancy-in-gpt-4o,
 [27] techcrunch.com/2025/04/29/openai-explains-why-chatgpt-became-too-sycophantic,
-[28] deeplearning.ai/the-batch/openai-pulls-gpt-4o-update-after-users-report-sycophantic-behavior
+[28] deeplearning.ai/the-batch/openai-pulls-gpt-4o-update-after-users-report-sycophantic-behavior,
+[29] indiedb.com/tutorials/creating-an-ace-attorney-style-dialogue-system-in-unity,
+[30] rpgmaker.net/forums/topics/20253,
+[31] buttondown.com/adventures/archive/video-games-and-wiggletechtm

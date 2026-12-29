@@ -67,8 +67,20 @@ def _check(a: argparse.Namespace) -> int:
     for pick, rail, taken in DOCKS:
         jobs.append(("play", len(jobs)))
         plans.append({"pick": pick, "room": 4, "rail": rail, "taken": taken})
+    fell: list[str] = []
+
+    def one(i: int) -> str:
+        # 봇이 거듭 쓰러져 끝까지 못 간 판은 다른 씨앗으로 다시 본다. 여기서 보려는 것은 규칙이고, 얼마나 어려운지는 아래의 평균이 말한다
+        log = ""
+        for more in (0, 100, 200):
+            log = _go(jobs[i][0], argparse.Namespace(**{**vars(a), **plans[i]}), jobs[i][1] + more)[1]
+            if "끝. 못 지나감" not in log:
+                break
+            fell.append(f"{jobs[i][0]} {jobs[i][1] + more}")
+        return log
+
     with ThreadPoolExecutor(4) as ex:
-        logs = list(ex.map(lambda i: _go(jobs[i][0], argparse.Namespace(**{**vars(a), **plans[i]}), jobs[i][1])[1], range(len(jobs))))
+        logs = list(ex.map(one, range(len(jobs))))
     bad = 0
     rooms: list[list[tuple[float, int, int]]] = []
     for (mode, seed), plan, log in zip(jobs, plans, logs):
@@ -87,6 +99,10 @@ def _check(a: argparse.Namespace) -> int:
         rows = [g[i] for g in rooms if len(g) > i]
         print(f"  {i + 1}번째 방  평균 {sum(r[0] for r in rows) / len(rows):5.1f}초 ({min(r[0] for r in rows):.0f}~{max(r[0] for r in rows):.0f}), "
               f"맞은 횟수 {sum(r[1] for r in rows) / len(rows):.1f}, 쓰러진 횟수 {sum(r[2] for r in rows) / len(rows):.1f}")
+    print(f"  봇이 끝까지 못 간 판 {len(fell)}개: {', '.join(sorted(fell)) or '없음'}")
+    if len(fell) * 2 > len(jobs):
+        print("FAIL 못 끝낸 판이 너무 많다")
+        bad += 1
     return 1 if bad else 0
 
 

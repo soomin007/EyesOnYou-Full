@@ -412,8 +412,8 @@ msgstr "Según el registro, ya habíamos llegado hasta aquí. Sigamos desde este
 
 #. 막 시작 브리핑과 작전 수임 기록
 #: Briefing.gd:304
-msgid "되돌려도 똑같아. 나도 해 봤어."
-msgstr "Aunque vuelvas atrás, acaba igual. Yo ya probé."
+msgid "또 왔네, 요원. 걔는 기록만 보고 아는 거고, 나는 다 기억해."
+msgstr "Otra vez aquí, agente. La otra solo sabe lo que pone en el registro. Yo lo recuerdo todo."
 
 #. 막 시작 브리핑과 작전 수임 기록
 #: Briefing.gd:315

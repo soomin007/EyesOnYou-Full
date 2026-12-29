@@ -424,7 +424,7 @@ func _call_crowd(what: Node2D) -> void:
 # 배전함이 부서져 장치가 멎었다. 우리 편이 하나 줄었을 뿐이고, 오던 경비는 그대로 온다. 함 하나에 장치가 여럿이면 저마다 부르지만 적은 앞의 항목에만 적혀 있다.
 func on_broken(what: Node2D) -> void:
 	if not host.outage.out:                                                   # 그 방에서는 VEIL 이 돌아왔다는 말이 먼저다(StageOutage.relight)
-		_tell(BROKE_SAY, null, {"first": true, "wait": 2.0})
+		_tell(BROKE_SAY, null, {"first": true, "reply": true, "wait": 2.0})
 	_call_crowd(what)
 
 # 끊기로 한 장치가 터졌다. VEIL 이 이어받지 않은 까닭을 한 판에 한 번만 말한다.

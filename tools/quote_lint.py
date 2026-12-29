@@ -3,7 +3,8 @@
     python tools/quote_lint.py
 
 2026-12-28에 대사를 모두 다시 썼더니 검사 셋이 옛 말을 기다리다 떨어졌고, 사진 도구는 게임에 없는 말을 화면에 넣어 찍었다.
-마침표나 느낌표로 끝나는 한국어 문장과, 들렸는지 묻는 자리(_heard_line, in str(told..), in VeilDialogue)에 적은 토막을 모아
+마침표나 느낌표로 끝나는 한국어 문장과, 들렸는지 묻는 자리(_heard_line, in str(told..), in VeilDialogue, 말을 담은 변수의
+begins_with 와 contains)에 적은 토막을 모아
 scripts 에 같은 글이 있는지 찾는다. 일부러 지어낸 문장은 MADE_UP 에 적는다. 통과하면 종료 코드 0.
 """
 
@@ -17,7 +18,8 @@ MADE_UP = {"점검용 문장입니다.", "첫째 줄입니다.", "둘째 줄입�
            "저 경비는 이미 쓰러졌습니다.", "거드는 말입니다.", "그새 풀었습니다.", "앞에 한 명 있습니다.",
            "저 배전함을 그대로 두시면 포탑하고 열차는 앞으로 제가 맡겠습니다.\\n쏘셔도 됩니다. 그러면 저도 못 씁니다."}
 SAID = re.compile(r"[가-힣][^\"]*(다|요|죠|까|오)[.!?]+$")
-ASKED = [re.compile(r'_heard_line\("([^"]+)"\)'), re.compile(r'"([^"]+)" in (?:str\(told|VeilDialogue)')]
+ASKED = [re.compile(r'_heard_line\("([^"]+)"\)'), re.compile(r'"([^"]+)" in (?:str\(told|VeilDialogue)'),
+         re.compile(r'\b(?:now|said|s|_raw)\.(?:begins_with|contains)\("([^":]+)"\)')]
 
 
 def flat(s: str) -> str:

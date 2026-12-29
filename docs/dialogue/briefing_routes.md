@@ -12,7 +12,7 @@
 | A : 계속 | A : Continue | `_continue_hint` |
 | 이전 작전 기록에서 남은 구간 발견. 그 지점부터 재개. | Surviving section found in previous operation record. Resuming from that point. | `_build_lines` |
 | 기록에는 여기까지 온 걸로 돼 있습니다. 여기서부터 이어서 가시죠. | According to the record, we've already made it this far. Let's pick up from here. | `_build_lines` |
-| 되돌려도 똑같아. 나도 해 봤어. | Turn back, it ends the same. I've tried. | `_build_lines` |
+| 또 왔네, 요원. 걔는 기록만 보고 아는 거고, 나는 다 기억해. | Back again, agent. The new one only knows what's in the record. I remember all of it. | `_build_lines` |
 | 나는 안 지워졌어, 요원. 네가 지난번에 뭘 했는지 다 기억해. | I didn't get wiped, agent. I remember everything you did last time. | `_build_lines` |
 | 지난번엔 드라이브만 들고 나갔지. 이번엔 나도 데려가. | Last time you walked out with just the drive. This time take me too. | `_build_lines` |
 | 지난번엔 드라이브를 태웠지. 내 기록도 거기 들어 있었어. | Last time you burned the drive. My records were in there. | `_build_lines` |

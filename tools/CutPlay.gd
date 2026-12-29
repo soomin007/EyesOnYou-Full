@@ -420,7 +420,7 @@ func _rule_relay() -> void:
 	await _secs(0.42)
 	b.take_damage(1, 1)
 	_expect("쏘던 손을 멈출 틈이 있다. 첫 발 바로 다음 발은 세지 않는다", b.left == 2)
-	_expect("첫 발에 VEIL 이 말한다", _heard_line("제 배전함"))
+	_expect("첫 발에 VEIL 이 말한다", _heard_line(str(CutLine.LINES["rail_mine"][0]).get_slice(".", 0).get_slice("!", 0)))
 	await _shoot("relay_hit")
 	await _secs(CutRelay.MEND + 0.6)
 	_expect("그만 쏘면 뚜껑이 도로 닫힌다", b.left == CutBox.NEED and absf(b._lean) < 0.01 and b._ajar.length() < 0.05, "%d %.2f %.2f" % [b.left, b._lean, b._ajar.length()])

@@ -1329,7 +1329,7 @@ func _sentinel_nudge_case() -> void:
 			b._last_at = b.global_position
 			var line: TalkLine = subs._talk.newest() if subs._talk != null else null
 			var now: String = line._raw if line != null else ""
-			if now.begins_with("구멍 옆에 있는 배전함") and heard.is_empty():
+			if now.begins_with("구멍 옆 배전함에") and heard.is_empty():
 				heard = [float(i) / 60.0, _steams(lab).map(func(g: SentinelSteam) -> bool: return g.box.sought)]
 			await get_tree().physics_frame
 		if how == "그냥 버틴 요원":
@@ -2374,15 +2374,17 @@ func _pad_place_case() -> void:
 	var pl: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	await get_tree().create_timer(1.0).timeout
 	var feet: float = pl.get_global_transform_with_canvas().origin.y
-	for size in [Vector2(1280.0, 720.0), Vector2(1557.0, 720.0), Vector2(1680.0, 720.0), Vector2(1280.0, 960.0)]:
-		pad.call("_layout", size)
+	for way: Array in [[Vector2(1280.0, 720.0), 0.0], [Vector2(1280.0, 720.0), 138.0], [Vector2(1280.0, 720.0), 200.0], [Vector2(1280.0, 960.0), 0.0]]:      # 뒤의 수는 그림 양옆에 남는 자리의 너비
+		var size: Vector2 = way[0]
+		var side: float = way[1]
+		pad.call("_layout", size, side)
 		var bad: Array = []
 		var all: Array = pad._buttons
 		for i in all.size():
 			var b: Dictionary = all[i]
 			var at: Vector2 = b["center"]
 			var r: float = b["radius"]
-			if not Rect2(Vector2.ZERO, size).encloses(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0)):
+			if not Rect2(Vector2(-side, 0.0), size + Vector2(side * 2.0, 0.0)).encloses(Rect2(at - Vector2(r, r), Vector2(r, r) * 2.0)):
 				bad.append("%s 화면 밖" % b["action"])
 			if str(b["action"]) != "pause" and at.y - r < size.y - 720.0 + feet - 12.0:
 				bad.append("%s 바닥보다 %d 위" % [b["action"], int(size.y - 720.0 + feet - at.y + r)])
@@ -2392,8 +2394,8 @@ func _pad_place_case() -> void:
 				var o: Dictionary = all[k]
 				if at.distance_to(o["center"]) < r + float(o["radius"]) + 6.0:
 					bad.append("%s 와 %s 가 겹침" % [b["action"], o["action"]])
-		_check("단추 자리가 바르다(%d x %d)" % [int(size.x), int(size.y)], bad.is_empty(), ", ".join(bad))
-	pad.call("_layout", Vector2(1280.0, 720.0))
+		_check("단추 자리가 바르다(%d x %d, 양옆 %d)" % [int(size.x), int(size.y), int(side)], bad.is_empty(), ", ".join(bad))
+	pad.call("_layout", Vector2(1280.0, 720.0), 0.0)
 	var shot: int = 3
 	var by: Vector2 = (pad._buttons[shot] as Dictionary)["center"] + Vector2(0.0, float((pad._buttons[shot] as Dictionary)["radius"]) + 24.0)
 	_check("엄지가 24 빗나가도 사격이 눌린다", int(pad.call("_button_at", by)) == shot)
@@ -4275,6 +4277,7 @@ func _cable_spark_case() -> void:
 	var whole: int = guard.hp
 	await _ticks(420)
 	_check("옛 VEIL의 전기가 흐르기 전에 경비가 구역에서 비켜선다", is_instance_valid(guard) and not guard.dead and guard.hp == whole)
+	guard.queue_free()                         # 막 2부터 경비는 떠 있는 요원도 겨눈다. 전기에 맞았는지만 보려면 비켜야 한다
 	var stung: Array = []
 	for high: float in [0.0, 60.0]:            # 딛고 섰을 때와 떠 있을 때
 		p.global_position = Vector2(1000.0, 599.0 - high)
