@@ -173,7 +173,8 @@ func _physics_process(delta: float) -> void:
 	stage._duck_to = -26.0
 	_sway = maxf(0.0, _sway - delta * 2.2)
 	_still += delta
-	moved += delta
+	if not stage.saying("end_urge%d" % _urged):      # VEIL 이 다그치는 동안은 보랏빛이 멈춘다. 그사이에 때가 지나가면 다음 말을 건너뛰게 된다
+		moved += delta
 	if moved >= MOVE:
 		_on_taken()
 		return

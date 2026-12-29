@@ -1542,7 +1542,7 @@ func _side_trip_case() -> void:
 	GameState.player_hp = 2
 	GameState.kills_total = 21
 	GameState.add_skill("dash")
-	var labels: Array = ["연습장으로 진입", "14-1 최종 보스전, 셋째 단계부터", "14-2 터널", "(extract_hi)"]
+	var labels: Array = ["연습장으로 가기", "최종 보스전 셋째 단계부터", "보스전 뒤 터널", "(extract_hi)"]
 	for i in labels.size():
 		GameState.current_segment = i % 2   # 방 체인의 첫 방과 둘째 방에서 번갈아 멈춘다
 		var was: String = _run_text()
@@ -1554,7 +1554,7 @@ func _side_trip_case() -> void:
 		_check("%s, 이어하기 뒤에 멈춘 때 그대로" % labels[i], now == was and GameState._metrics == ruler,
 			"레벨 %d, 체력 %d/%d" % [GameState.player_level, GameState.player_hp, GameState.player_max_hp] + _first_diff(was, now))
 	# 게임을 껐다 켜면 담아 둔 것은 사라지고 저장 파일로 이어진다.
-	await _side_trip(stage, "연습장으로 진입", saved)
+	await _side_trip(stage, "연습장으로 가기", saved)
 	RunStore._held = {}
 	_press(get_tree().current_scene, "이어하기")
 	map = await _arrive(SceneRouter.ROUTE_MAP)
@@ -1563,7 +1563,7 @@ func _side_trip_case() -> void:
 	# 내려놓은 판이 있어도 새 판을 시작하면 이어하기는 없어진다.
 	map.call("_on_button_pressed", 0)
 	stage = await _arrive(SceneRouter.STAGE)
-	await _side_trip(stage, "연습장으로 진입", FileAccess.get_file_as_bytes(SMOKE_RUN))
+	await _side_trip(stage, "연습장으로 가기", FileAccess.get_file_as_bytes(SMOKE_RUN))
 	get_tree().current_scene.call("_start", false, false)
 	await _arrive(SceneRouter.BRIEFING)
 	_check("새 판을 시작하면 이어하기가 없다", not GameState.has_run() and not FileAccess.file_exists(SMOKE_RUN))
@@ -2973,7 +2973,7 @@ func _pause_holds_case() -> void:
 	room.call("_on_archive_finished")
 	await _sit(2.0)
 	_check("마지막 말에서 멈추면 방이 끝나지 않는다", not GameState.truth_seen)
-	await _go_on(12.0)
+	await _go_on(16.0)
 	_check("계속하면 방이 끝난다", GameState.truth_seen)
 	Engine.time_scale = 1.0
 	stage.queue_free()
