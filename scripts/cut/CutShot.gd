@@ -4,11 +4,10 @@ extends Area2D
 # 포탑의 총알. 옛 VEIL 이 쏘게 한 것은 요원만 맞히고, VEIL 이 쏘게 한 것은 적만 맞힌다.
 
 const LIFE: float = 1.6
-const PIN: float = 1.0               # 쓰러지지 않은 적이 몸을 가누지 못하는 시간. 그 틈에 요원이 마무리한다
 
 var velocity: Vector2 = Vector2.ZERO
 var ours: bool = false
-var gun: CutGun = null               # 쏜 포탑. 이어받고 처음 하나는 쓰러뜨리고 그다음부터는 다치게만 한다(CutGun.owed)
+var gun: CutGun = null               # 쏜 포탑. 말로 먼저 알린 적과 몰아 쏠 때(spree)는 한 발에 쓰러뜨리고, 나머지는 체력을 한 칸씩 깎는다
 var _t: float = 0.0
 
 static func fire(host: Node2D, from: Vector2, v: Vector2, mine: bool, by: CutGun = null) -> void:
@@ -56,12 +55,10 @@ func _on_body(body: Node) -> void:
 		if (body as Enemy).dead or not ours:      # 옛 VEIL 의 총알은 제 경비를 지나간다. 다른 적의 총알도 그렇다(EnemyBullet)
 			return
 		var e := body as Enemy
-		var kills: bool = is_instance_valid(gun) and gun.owed
-		CutStage.wound(e, 2, 1 if velocity.x > 0.0 else -1, kills)
-		if e.spent() and kills:
-			gun.owed = gun.spree
-		elif not e.spent() and not e.behavior.flies and e.hp <= 1:
-			e.dazzle(PIN, e.global_position.x - velocity.x)
+		var kills: bool = GameState.story_mode or is_instance_valid(gun) and (gun.owed or gun.spree)
+		CutStage.strike(e, maxi(e.hp, 1) if kills else 1, 1 if velocity.x > 0.0 else -1, true)
+		if is_instance_valid(gun):
+			gun.owed = false
 		queue_free()
 	elif body is StaticBody2D and body is not CutBox:
 		if not ours and body.has_method("hit_by_bullet"):

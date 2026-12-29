@@ -11,16 +11,16 @@ const LOCK: float = 0.18                 # 그 끝에 총구가 멈추는 시간
 const SHOTS: int = 3
 const EVERY: float = 0.085
 const REST: float = 1.05
-const OUR_AIM: float = 0.18              # VEIL 이 이어받은 직후에 겨누는 시간과 쉬는 시간
+const OUR_AIM: float = 0.18              # 요원을 겨누는 적을 보았을 때와 몰아 쏠 때(spree)에 겨누는 시간과 쉬는 시간
 const OUR_REST: float = 0.30
-const BURST_T: float = 1.4               # 이어받은 다음 이만큼은 쉬지 않고 쏜다. 누구의 편이 되었는지 한눈에 보인다
-# 그다음부터는 엄호만 한다. 요원을 겨누는 적을 먼저 쏘고, 한 번 쏘면 오래 쉰다. 하나 뺏으면 요원이 총을 쏠 일이 없다는
-# 지적을 받고 늦췄다(2026-12-28). 쓸어 담는 것은 요원의 몫이다.
+# 이어받은 다음에는 처음부터 끝까지 같은 빠르기로 한 발씩 쏜다. 요원을 겨누는 적을 먼저 쏜다. 하나 뺏으면 요원이 총을 쏠 일이 없다는
+# 지적을 받고 늦췄고(2026-12-28), 한 발만 맞으면 쓰러질 적을 요원에게 남겨 두던 규칙은 뺐다. 화면의 적이 모두 그렇게 되면 포탑이 고장 난 것처럼 멈췄다(12-29).
 # 누가 요원을 겨누면 바로 돌아가 쏜다. 경비가 겨누는 0.7초가 끝나기 전에 맞으므로 그 총은 나오지 않는다. 아무도 겨누지 않으면 잠깐 기다렸다가
 # 가까운 적을 쏜다.
 const COVER_AIM: float = 0.42
 const COVER_REST: float = 1.05           # 엄호할 때는 한 발씩 천천히 쏜다. 세 발을 몰아 쏘고 한참 쉬었더니 멈춘 것처럼 보였다
 const COVER_WAIT: float = 0.25           # 요원을 겨누는 적이 없으면 이만큼만 기다렸다가 가까운 적을 쏜다
+const KEEP: float = 1.6                  # 적이 사라진 다음 이만큼은 겨누던 쪽을 보고 있다
 const LIMP: float = 0.30                 # 케이블이 끊겨 축 늘어진 시간
 const REACH: float = 680.0
 const FAST: float = 660.0
@@ -50,7 +50,7 @@ var first: String = ""                   # 이어받으면 이 종류부터 겨�
 var pace: float = 1.0                    # 겨누고 쉬는 시간에 곱한다. 처음 만나는 포탑은 1 보다 크게 두어 느리게 움직인다
 var lag: float = 1.0                     # VEIL 이 이어받은 다음 쉬는 시간에 곱한다. 문이 잠긴 방에서는 크게 두어, 포탑 혼자 무리를 다 정리하지 않는다
 var _held_t: float = 0.0                 # VEIL 이 쥔 다음 흐른 시간
-var owed: bool = true                    # 이어받은 VEIL 이 적 하나를 쓰러뜨려 보일 차례인가. 쓰러뜨리고 나면 거짓이다(CutShot)
+var owed: bool = false                   # 말로 먼저 알린 적(first)을 겨누는 중인가. 그 적은 한 발에 쓰러뜨린다(CutShot)
 var spree: bool = false                  # 켜져 있는 동안에는 몇이든 쓰러뜨린다. 하역장에서 맡긴 포탑이 문 뒤를 쓰는 장면이 그렇다(CutLine)
 var after: int = 0                       # 이만큼의 웨이브가 시작된 다음에야 요원을 겨눈다
 var _cued: bool = false                  # 이번에 겨누는 소리를 냈는가
@@ -267,9 +267,10 @@ func _target() -> Vector2:
 			_carving = siege and _behind_cover(chest)
 			return chest if _carving else Vector2.INF
 		return chest if miss == 0.0 else p.global_position + Vector2(0.0, -miss)
-	if is_instance_valid(_foe) and not _foe.spent() and _sees(_foe) and not _shut(_foe) and not _spent(_foe):
+	if is_instance_valid(_foe) and not _foe.spent() and _sees(_foe) and not _shut(_foe):
 		return _foe.global_position + Vector2(0.0, -28.0)
 	_foe = _nearest(int(StageWaves.KIND_IDS[first])) if StageWaves.KIND_IDS.has(first) else null
+	owed = _foe != null
 	first = ""
 	if _foe == null:
 		_foe = _nearest(-1, true)
@@ -287,14 +288,28 @@ func _nearest(kind: int, aiming: bool = false) -> Enemy:
 		if e == null or e.spent() or e.harmless or not e.on_screen() or (kind >= 0 and int(e.enemy_type) != kind) or (aiming and not e.behavior.is_telegraphing()):
 			continue
 		var d: float = e.global_position.distance_to(global_position)
-		if d < best and _sees(e) and not _shut(e) and not _spent(e):
+		if d < best and _sees(e) and not _shut(e):
 			best = d
 			out = e
 	return out
 
-# 총알 하나면 끝날 만큼 다쳐서 요원에게 남겨 둘 적인가.
-func _spent(e: Enemy) -> bool:
-	return not owed and e.hp <= 1 and not CutStage.finishes(e, false)
+# VEIL 의 포탑은 쉴 때도, 총이 닿지 않을 때도 화면에 보이는 가장 가까운 적을 따라 본다. 총구가 떨어지면 고장 난 것처럼 보인다.
+# 볼 적이 없으면 거짓이다.
+func _follow(delta: float) -> bool:
+	var near: Enemy = _watched() if ours else null
+	if near != null:
+		_turn(near.global_position + Vector2(0.0, -28.0), 5.0, delta)
+	return near != null
+
+func _watched() -> Enemy:
+	var out: Enemy = null
+	var best: float = INF
+	for e in stage.foes():
+		var d: float = e.global_position.distance_to(global_position)
+		if not e.harmless and e.on_screen() and d < best:
+			best = d
+			out = e
+	return out
 
 # 방패로 이쪽을 막고 있는가. VEIL 은 막힐 총을 쏘지 않고 등을 보일 때까지 다른 적을 겨눈다.
 func _shut(e: Enemy) -> bool:
@@ -320,7 +335,7 @@ func _turn(to: Vector2, rate: float, delta: float) -> void:
 
 # VEIL 이 지금 잇달아 쏘는 때인가.
 func _eager() -> bool:
-	return spree or _held_t < BURST_T
+	return spree
 
 func _physics_process(delta: float) -> void:
 	t += delta
@@ -336,7 +351,8 @@ func _physics_process(delta: float) -> void:
 				_cued = false
 				_go(S.AIM)
 			else:
-				lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
+				if not _follow(delta) and (not ours or t > KEEP):
+					lean = lerpf(lean, idle + sin(t * 0.8) * 0.16, 1.0 - exp(-3.0 * delta))
 		S.AIM:
 			at = _target()
 			var long: float = (OUR_AIM if _eager() or _sudden else COVER_AIM) if ours else AIM * pace
@@ -361,6 +377,7 @@ func _physics_process(delta: float) -> void:
 				miss = 0.0
 				_go(S.REST)
 		S.REST:
+			_follow(delta)
 			if t >= ((OUR_REST if _eager() else COVER_REST * lag) if ours else REST * pace):
 				if ours and not _eager():
 					_foe = null                      # 쉬는 동안 겨누는 적이 바뀌었을 수 있다

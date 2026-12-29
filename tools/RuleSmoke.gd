@@ -1137,6 +1137,18 @@ func _gun_cover_case() -> void:
 		was = gun.st
 	_check("십오 초 동안 한 발씩 여덟 발에서 열네 발쯤 거든다", seen.size() >= 8 and seen.size() <= 14, "%d발" % seen.size())
 	_check("요원을 겨누는 적이 있으면 그쪽을 노린다", int(aimed[0]) > 0 and int(aimed[2]) == 0, str(aimed))
+	# 화면의 적이 모두 한 발이면 쓰러질 만큼 다친 때. 전에는 요원에게 남겨 두느라 포탑이 고장 난 것처럼 멈췄다(2026-12-29).
+	for e: Enemy in men:
+		e.hp = 1
+	var drop: float = 0.0                     # 적이 있는데 총구가 가장 멀리 벗어난 각도
+	for i in 480:
+		await _ticks(1)
+		var left: Array = men.filter(func(n: Variant) -> bool: return is_instance_valid(n) and not (n as Enemy).spent())
+		if left.is_empty():
+			break
+		drop = maxf(drop, left.map(func(n: Enemy) -> float: return absf(wrapf(gun.lean - (n.global_position + Vector2(0.0, -28.0) - gun.global_position).angle(), -PI, PI))).min())
+	_check("한 발이면 쓰러질 적도 남겨 두지 않고 쏜다", men.all(func(n: Variant) -> bool: return not is_instance_valid(n) or (n as Enemy).spent() or not gun._sees(n)))
+	_check("적이 있는 동안 총구가 떨어지지 않는다", drop < 0.6, "%.2f" % drop)
 	await _shut(stage)
 
 func _box_broke_case() -> void:
@@ -4338,7 +4350,7 @@ func _cable_pair_case() -> void:
 	var near: Array = get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.global_position.x < 1340.0)
 	_check("배전함이 붙어 있는 동안에는 둘 다 옛 VEIL의 것이고, 구역 속의 경비 셋은 쓰러지지 않는다", not room.devices[0].ours and not room.devices[1].ours and near.size() == 4 and not near.any(gone))
 	await cut.call(room.devices[0].box)
-	await _ticks(150)
+	await _ticks(330)
 	_check("끊으면 둘이 함께 넘어온다", room.devices[0].ours and room.devices[1].ours)
 	_check("바닥의 셋은 감전되고 발판 위의 하나는 포탑이 쏘아, 넷이 잇달아 쓰러진다", near.all(gone), "남은 적 %d" % near.filter(func(e: Variant) -> bool: return not gone.call(e)).size())
 	stage.queue_free()
@@ -4354,7 +4366,7 @@ func _cable_pair_case() -> void:
 	await _ticks(40)
 	near = get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.global_position.x < 1340.0)
 	await cut.call(room.devices[0].box)
-	await _ticks(150)
+	await _ticks(330)
 	_check("끊기로 한 전기는 한 번 터지고 멎고, 짝인 포탑만 넘어온다", not room.devices[0].ours and room.devices[1].ours and near.all(gone))
 	stage.queue_free()
 	await _frames(3)
