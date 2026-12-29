@@ -125,6 +125,9 @@ func _physics_process(delta: float) -> void:
 				_state = S.FALL
 				_t = 0.0
 				_chunk_y = top_y
+				# 덩이는 터져 나오는 먼지 속에서 이미 떨어지면서 나온다
+				if _source() > _view_top() - 20.0:
+					Fx.smoke_pop(get_parent(), Vector2(_drop_x, _source()), 1.15, POWDER)
 		S.FALL:
 			Peril.mark(self, _drop_x - CHUNK_R - 26.0, _drop_x + CHUNK_R + 26.0, _land_y)
 			_chunk_y += FALL_SPEED * delta
@@ -202,14 +205,17 @@ func _check_enemy_hits() -> void:
 const STONE: Color = Color(0.50, 0.48, 0.46)
 const RUBBLE_X: PackedFloat32Array = [-4.0, 12.0, -17.0, 22.0, -26.0]
 const WARN: Color = Color(1.0, 0.60, 0.25)
+const POWDER: Color = Color(0.46, 0.43, 0.40)
 
 # ── 그림 ──────────────────────────────────────────────────
-# 예고는 두 곳에서 보인다. 덩이가 떨어져 나올 자리에서는 덩이가 비어져 나와 떨리며 부스러기를 흘리고, 바닥에서는 그림자가 짙어지고 주황 고리가 좁혀 든다.
+# 덩이는 떨어지기 전에는 보이지 않는다. 멀쩡하던 벽에 돌이 생겨나 흔들리는 것이 어색하다는 지적을 받았다(2026-12-29).
+# 예고는 두 곳에서 보인다. 덩이가 떨어져 나올 자리에서는 먼지와 부스러기가 점점 많이 쏟아지고, 바닥에서는 그림자가 짙어지고 주황 고리가 좁혀 든다.
 # 바닥의 표시는 실제로 닿는 면(가장 위 발판이나 지면) 한 곳에만 그린다. 그 아래는 안전하다. 안쪽 고리의 반지름이 요원이 비켜야 하는 폭이다.
 
 const MARK_R: float = 26.0
 const FLAT: float = 0.26                 # 바닥에 누운 고리의 눌린 정도
-const CRUMBS: int = 6
+const CRUMBS: int = 8
+const WHEN: PackedFloat32Array = [0.05, 0.26, 0.42, 0.55, 0.66, 0.75, 0.83, 0.90]      # 부스러기가 떨어지기 시작하는 때. 뒤로 갈수록 잦다
 
 var from_y: float = NAN                  # 덩이가 떨어져 나오는 높이. 적지 않으면 top_y 다. 이보다 위에서는 덩이를 그리지 않는다
 var belts: Array = []                    # 돌을 나르는 벨트의 줄 [[처음, 끝]]. Vector3 의 z 는 구운 방에서의 깊이다. 적으면 덩이가 그 벨트에서 굴러떨어진다
@@ -256,23 +262,18 @@ func _show_rock() -> void:
 	for n in _bits:
 		n.visible = false
 	if _state == S.TELE:
-		var k: float = _t / TELE_DUR
-		var out: float = smoothstep(0.0, 0.85, k)
-		_rock.visible = src > _view_top() - 40.0
-		_rock.position = Vector2(_drop_x + sin(_t * 41.0) * 0.8 * out, src - 15.0 + 16.0 * out + sin(_t * 53.0) * 0.5 * out)
-		FallArt.tumble(_rock, _kind(), 0.02, 0.10 * out * (1.0 if _kind() == 1 else -1.0), 1.0, top_y if top_y > 0.0 else FallArt.NOWHERE)
 		var start: float = maxf(src, _view_top() - 14.0)
 		for i in CRUMBS:
-			var t: float = _t - 0.05 - 0.11 * float(i)
+			var t: float = _t - TELE_DUR * WHEN[i]
 			if t > 0.0:
 				_bits[i].visible = true
 				_bits[i].position = Vector2(_drop_x + sin(float(i) * 2.4 + _drop_x) * 17.0, start + 60.0 * t + 700.0 * t * t)
 				_bits[i].rotation = t * (5.0 + float(i)) * (1.0 if i % 2 == 0 else -1.0)
 				_bits[i].visible = _bits[i].position.y < _land_y - 3.0
 	elif _state == S.FALL:
-		# 떨어지는 셈은 화면 밖(top_y)에서 시작한다. 덩이는 그 높이가 제자리에 올 때까지 걸려 있다가 함께 떨어진다
-		_rock.visible = src > _view_top() - 40.0 or _chunk_y > src
-		_rock.position = Vector2(_drop_x, maxf(_chunk_y, src + 1.0))
+		# 떨어지는 셈은 화면 밖(top_y)에서 시작한다. 그 높이가 떨어져 나온 자리를 지난 다음부터 보인다
+		_rock.visible = _chunk_y > src
+		_rock.position = Vector2(_drop_x, _chunk_y)
 		FallArt.tumble(_rock, _kind(), 0.02 + _t * 1.15, (0.10 + _t * 1.5) * (1.0 if _kind() == 1 else -1.0))
 
 func _draw() -> void:
@@ -324,7 +325,7 @@ static func ring(ci: CanvasItem, at: Vector2, k: float, half: float = MARK_R, a:
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	Fx.shape(ci, FxRecipes.K_GLOW, at + Vector2(0.0, -7.0), Vector2(half + 20.0, 26.0), Color(c.r, c.g, c.b, (0.14 + 0.30 * k) * a))
 
-# 덩이가 비어져 나오는 틈에서 흘러내리는 먼지
+# 덩이가 떨어져 나올 자리에서 흘러내리는 먼지
 func _dust_fall(k: float) -> void:
 	dust(self, Vector2(_drop_x, maxf(_source(), _view_top() - 10.0)), _t, k)
 

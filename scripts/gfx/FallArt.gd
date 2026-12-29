@@ -104,8 +104,8 @@ class Crumbs:
 class Bits:
 	extends Node2D
 
-	const STAY: float = 2.6
-	const GONE: float = 0.7
+	const STAY: float = 0.9
+	const GONE: float = 0.45
 	const PULL: float = 1700.0
 	const COUNT: int = 9
 

@@ -3,7 +3,7 @@ extends EnemyBehavior
 
 # 재머. 움직이지도 쏘지도 않고 주변에서 VEIL 의 신호를 막는 기계다. 막힌 범위에서는 VEIL 이 적을 표시하지 못하고(VeilSight),
 # 배전함을 이어받지 못하고, 이미 쓰던 장치도 놓친다(CutRoom). 부수면 막혀 있던 것이 한꺼번에 돌아온다.
-# 스폰 때 바닥에 한 번 붙은 뒤로는 중력도 받지 않는다. 스스로 공격하지 않고, 몸에 닿으면 다친다.
+# 스폰 때 바닥에 한 번 붙은 뒤로는 중력도 받지 않는다. 공격하지 않는 기계라 몸에 닿아도 다치지 않는다(2026-12-29).
 #
 # 전에는 적의 표시만 껐다. 밝은 방에서는 표시가 없어도 적이 보여서 무엇을 하는 기계인지 알 수 없다는 지적을 받았다(2026-12-28).
 
@@ -22,6 +22,9 @@ func _init() -> void:
 
 func build_visual() -> Node2D:
 	return CharacterArt.build_jammer(e)
+
+func can_touch() -> bool:
+	return false
 
 func setup() -> void:
 	e.add_to_group("jammer")
