@@ -203,7 +203,8 @@ func _layout() -> void:
 		if _tip.visible:
 			foot = minf(foot, _tip.position.y - 8.0)
 		_target.position = Vector2(size.x - _target.size.x * k - (56.0 if not tight else 24.0), foot - _target.size.y * k)
-	hint_label.position = Vector2(x, size.y - (118.0 if not tight else 84.0))
+	# 도움말이 두 줄이면 그 위로 비켜선다. 폰에서는 글쇠 안내를 띄우지 않는다.
+	hint_label.position = Vector2(x, minf(size.y - (118.0 if not tight else 84.0), _tip.position.y - 42.0 if _tip.visible else size.y))
 	hint_label.size.x = 400.0
 	_next.position = hint_label.position
 	_next.size = _next.custom_minimum_size
