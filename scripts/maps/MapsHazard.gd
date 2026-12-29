@@ -52,6 +52,7 @@ static func _testing_grounds() -> Dictionary:
 			"grenadier": [{"pos": Vector2(2500, 448), "face": -1, "post": true}],   # 방패병 앞에 멈춰 선 자리로 던진다
 		},
 		"rewards": {
+			"gate_orbs":  [Vector2(2480, 194.0), Vector2(2520, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1020, 420.0), Vector2(1240, 180.0), Vector2(2035, 420.0), Vector2(2755, 180.0)],   # 높이 뜬 둘은 추를 타고 올라가 뛰면 쉽게 닿는다
 			"hp_pickups": [Vector2(1735, 180.0), Vector2(2430, 440.0)],   # 셋째 추의 위, 그리고 유탄병의 곁
 		},
@@ -182,6 +183,7 @@ static func _gauntlet_main() -> Dictionary:
 			"grenadier": [{"pos": Vector2(2540, 438), "face": -1, "post": true}],
 		},
 		"rewards": {
+			"gate_orbs":  [Vector2(1020, 164.0), Vector2(1060, 164.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1060, 410.0), Vector2(2060, 410.0)],
 			"hp_pickups": [Vector2(2610, 430.0)],   # 유탄병의 등 뒤
 		},
@@ -288,6 +290,7 @@ static func _collapse() -> Dictionary:
 			"shield": [{"pos": Vector2(6640, 330), "face": -1, "post": true, "lead": 250.0}],
 		},
 		"rewards": {
+			"gate_orbs":  [Vector2(2480, 176.0), Vector2(2520, 176.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(935, 410.0), Vector2(1705, 410.0), Vector2(5650, 380.0), Vector2(7225, 380.0)],   # 둘은 턱 위, 둘은 열차가 부술 잔해의 바로 위
 			"hp_pickups": [Vector2(2430, 412.0)],   # 신호기 앞의 턱
 		},

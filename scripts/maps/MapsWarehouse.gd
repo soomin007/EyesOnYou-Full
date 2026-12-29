@@ -121,6 +121,7 @@ static func _warehouse_racks() -> Dictionary:
 			"shield": [{"pos": Vector2(2160, 600), "face": -1}],
 		},
 		"rewards": {
+			"gate_orbs":  [Vector2(3720, 184.0), Vector2(3760, 184.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1180, 300.0), Vector2(1515, 208.0), Vector2(2060, 410.0), Vector2(3335, 300.0), Vector2(4150, 208.0)],
 			"hp_pickups": [Vector2(1895, 300.0), Vector2(2960, 208.0), Vector2(4215, 208.0)],   # 적재탑 B와 위층 둘
 		},

@@ -3,6 +3,7 @@ extends StageModule
 # 줍는 것: 경험치 오브, 회복 오브, 맵에 미리 놓인 보상, 황금색 적을 잡았을 때의 보상.
 # Stage._ready 가 _build_rewards 로 놓인 보상을 깔고, 처치 보상은 StageWaves._on_enemy_killed 가 부른다.
 
+const GATE_UP: float = 264.0      # 노란 경험치가 디디는 곳에서 뜨는 높이(px). 두 번 뛰면 236까지, 세 번 뛰면 324까지 닿는다
 const SHINY_ORB_VALUE: int = 5
 # 놓아 둔 경험치가 끌려오는 거리. 적이 떨어뜨린 것(220)보다 짧다. 220이면 발판 위에 놓은 보상이 아래를 지나는 요원에게
 # 저절로 날아와서, 위험한 자리에 놓아도 뜻이 없었다. 회복은 HpOrb.PICKUP_RANGE 가 같은 값이다.
@@ -84,9 +85,11 @@ func _build_rewards() -> void:
 	var rewards: Dictionary = host._map_data.get("rewards", {})
 	for pos in rewards.get("xp_orbs", []):
 		_spawn_orb(pos, true, PLACED_ATTRACT).add_to_group("recon_poi")
-	# 글라이드 게이트 보상 · is_gate로 황금 마름모 + 가치 3 + 흡인 44px + LoS 차단.
-	# 실제 알코브에 삼단점프로 도달해야만 획득 → 게이트 의미 보존(아래/옆 메인 경로에서 안 빨려옴).
-	for pos in rewards.get("gate_orbs", []):
+	# 노란 경험치. 삼단 점프로만 닿는 높이에 떠 있고, 44px 안으로 들어와야 끌려온다. 하나에 경험치 3이다.
+	# 두 번 뛰면 발이 192px 까지 올라가므로 디디는 곳에서 GATE_UP 만큼 띄운다. 삼단 점프가 열리기 전의 막에는 놓지 않는다(스토리 모드의 격리 병동).
+	# 곁의 더 높은 발판에서 두 번 뛰어 닿는 자리에는 놓지 않는다(검사 RuleSmoke 의 gate_orbs).
+	var opened: bool = GameState.act_for_stage(GameState.current_stage) >= int(SkillTreeData.OPEN_ACT[1])
+	for pos in (rewards.get("gate_orbs", []) if opened else []):
 		_spawn_orb(pos, true, -1.0, true).add_to_group("recon_poi")
 	for pos in rewards.get("hp_pickups", []):
 		_spawn_hp_orb(pos).add_to_group("recon_poi")

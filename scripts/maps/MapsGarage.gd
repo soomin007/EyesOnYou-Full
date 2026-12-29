@@ -145,6 +145,7 @@ static func _checkpoint() -> Dictionary:
 			"grenadier": [{"pos": Vector2(2640, 448), "face": -1, "post": true}],
 		},
 		"rewards": {
+			"gate_orbs":  [Vector2(2660, 194.0), Vector2(2700, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1080, 430.0), Vector2(2215, 430.0),
 				Vector2(3180, 430.0), Vector2(4420, 430.0), Vector2(5000, 560.0)],
 			"hp_pickups": [Vector2(2720, 440.0), Vector2(5940, 440.0)],   # 앞의 것은 유탄병의 등 뒤

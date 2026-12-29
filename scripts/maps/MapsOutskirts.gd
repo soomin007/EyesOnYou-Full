@@ -374,7 +374,7 @@ static func _ward() -> Dictionary:
 				"won": ["cut_dark", "불 끕니다.", 1.4]},
 		],
 		"rewards": {
-			# 글라이드 알코브(1380,200) 위 보상 · 삼단점프/활강으로만 회수(gate_orbs=흡인 반경 축소).
+			# 높은 선반(1380,200)의 노란 경험치. 삼단 점프로만 올라선다
 			"xp_orbs":    [],
 			"gate_orbs":  [Vector2(1355, 168.0), Vector2(1405, 168.0)],
 			"hp_pickups": [Vector2(2640, 388.0)],   # 환기구 끝, 경비의 눈앞

@@ -110,6 +110,7 @@ static func _substation_yard() -> Dictionary:
 		},
 		"rewards": {
 			# 리스크-리워드 · 아크 상공 우회 발판 위(수칙 4).
+			"gate_orbs":  [Vector2(3000, 194.0), Vector2(3040, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1300, 310.0), Vector2(2280, 300.0)],
 			"hp_pickups": [Vector2(1520, 430.0)],
 		},
@@ -239,6 +240,7 @@ static func _relay_yard() -> Dictionary:
 			"grenadier": [{"pos": Vector2(2600, 448), "face": -1, "post": true}],
 		},
 		"rewards": {
+			"gate_orbs":  [Vector2(1920, 174.0), Vector2(1960, 174.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1050, 490.0), Vector2(2600, 440.0)],
 			"hp_pickups": [],
 		},

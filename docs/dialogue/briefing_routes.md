@@ -426,6 +426,7 @@ VEIL 의 말을 모아 두는 곳.
 | 건물 도면은 저도 못 받았어요. 대신 못 보시는 쪽은 제가 볼게요. | They didn't give me a floor plan either. But whatever you can't see, I'll watch for you. | `INTRO_RADIO` |
 | 길하고 경비는 선으로 표시합니다. 조준도 제가 할 테니까 쏘기만 하세요. | I'll draw the path and the guards for you. I'll aim, too. You just shoot. | `DARK_ROOM` |
 | 적은 하늘색 선으로 표시합니다. 주황색으로 바뀌면 피하세요. | I'll outline enemies in light blue. When it turns orange, get out of the way. | `FIRST_SIGHT` |
+| 조준병입니다. 위아래로도 겨눠서 쏴요. 빨간 선이 하얘지면 그때 비키세요. | Marksman. They aim up and down, too. When the red line turns white, that's when you move. | `FIRST_SIGHT` |
 | 저격수입니다. 빨간 선이 하얘지면 그때 비키세요. | Sniper. When the red line turns white, that's when you move. | `FIRST_SIGHT` |
 | 자폭병입니다. 쏘면 터지니까 멀리 있을 때 쏘세요. | Bomber. It blows up when it's shot, so shoot while it's far away. | `FIRST_SIGHT` |
 | 앞에서 쏘면 방패에 다 막혀요. 뒤로 돌아가세요. | The shield stops everything from the front. Get behind it. | `FIRST_SIGHT` |
@@ -451,6 +452,7 @@ VEIL 의 말을 모아 두는 곳.
 | 뭘 고르시든 거기에 맞추겠습니다. | Whatever you pick, I'll adjust. | `SKILL_GENERIC_COMMENTS` |
 | 급한 것부터 고르세요. 나머지는 다음에 또 나와요. | Take what you need most. The rest will come around again. | `SKILL_GENERIC_COMMENTS` |
 | 가까이 붙으면 들이받습니다. 붉게 깜빡이면 뛰어넘으세요. | Get close and it rams you. When it flashes red, jump over it. | `DEATH_TIP` |
+| 빨간 선이 따라오다 멈추면 곧 쏩니다. 그때 자리를 옮기세요. | The red line follows you, then stops. The shot comes right after, so move then. | `DEATH_TIP` |
 | 선이 하얘지면 더는 안 따라와요. 그때 비키시면 됩니다. | Once the line turns white, it stops following you. Move then. | `DEATH_TIP` |
 | 뛰는 쪽 앞에다 폭탄을 떨어뜨립니다. 떨어지는 게 보이면 돌아서세요. | It drops bombs ahead of where you're running. When you see one fall, turn around. | `DEATH_TIP` |
 | 총에 맞고도 몇 걸음은 더 와요. 멀리서 쏘고 물러나세요. | It keeps coming a few steps even after it's hit. Shoot from far away, then back off. | `DEATH_TIP` |

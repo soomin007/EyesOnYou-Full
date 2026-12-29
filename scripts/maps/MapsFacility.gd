@@ -349,6 +349,7 @@ static func _server_main() -> Dictionary:
 			{"x": 2450, "w": 120, "dmg": 2},
 		],
 		"rewards": {
+			"gate_orbs":  [Vector2(1980, 194.0), Vector2(2020, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(2000, 440), Vector2(3055, 440), Vector2(3555, 438)],
 			"hp_pickups": [Vector2(4050, 440)],
 		},
@@ -557,6 +558,7 @@ static func _control_main() -> Dictionary:
 			{"pos": Vector2(4000, 600.0)},
 		],
 		"rewards": {
+			"gate_orbs":  [Vector2(2580, 194.0), Vector2(2620, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(2115, 440.0), Vector2(3115, 438.0), Vector2(3660, 440.0)],   # 모두 적이 선 발판 위
 			"hp_pickups": [Vector2(1080, 440.0)],   # 첫 저격수의 사선 안
 		},

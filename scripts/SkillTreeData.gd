@@ -63,7 +63,7 @@ const LINES: Array = [
 		"id": "glide", "family": FAMILY_MOBILITY,
 		"tiers": [
 			{"name": "활강", "desc": "점프를 누르고 있으면 천천히 떨어집니다.", "active": false},
-			{"name": "삼단 점프", "desc": "공중에서 한 번 더 뛸 수 있습니다. 모두 세 번까지 뜁니다.", "active": false},
+			{"name": "삼단 점프", "desc": "공중에서 한 번 더 뛸 수 있습니다. 높이 떠 있는 노란 경험치에도 닿습니다.", "active": false},
 			{"name": "유도 사격", "desc": "공중에서 쏘면 총알 한 발이 적 쪽으로 조금 휘어집니다.", "active": false},
 		],
 	},

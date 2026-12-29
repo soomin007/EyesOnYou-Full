@@ -565,6 +565,7 @@ static func _condenser_hall() -> Dictionary:
 			"grenadier": [{"pos": Vector2(2520, 418), "face": -1, "post": true}],
 		},
 		"rewards": {
+			"gate_orbs":  [Vector2(2000, 184.0), Vector2(2040, 184.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1100, 400.0), Vector2(1605, 310.0)],
 			"hp_pickups": [Vector2(3040, 440.0)],
 		},

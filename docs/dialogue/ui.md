@@ -72,6 +72,7 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 정찰병 | Patrol Guard | `ENEMIES` |
+| 조준병 | Marksman | `ENEMIES` |
 | 저격수 | Sniper | `ENEMIES` |
 | 드론 | Drone | `ENEMIES` |
 | 자폭병 | Bomber | `ENEMIES` |
@@ -286,7 +287,7 @@
 | 활강 | Glide | `is_open` |
 | 점프를 누르고 있으면 천천히 떨어집니다. | Hold jump to fall slowly. | `is_open` |
 | 삼단 점프 | Triple Jump | `is_open` |
-| 공중에서 한 번 더 뛸 수 있습니다. 모두 세 번까지 뜁니다. | Jump once more in midair, for three jumps in all. | `is_open` |
+| 공중에서 한 번 더 뛸 수 있습니다. 높이 떠 있는 노란 경험치에도 닿습니다. | Jump once more in midair. You can also reach the yellow XP floating high up. | `is_open` |
 | 유도 사격 | Homing Shot | `is_open` |
 | 공중에서 쏘면 총알 한 발이 적 쪽으로 조금 휘어집니다. | In midair, one of your bullets curves a little toward an enemy. | `is_open` |
 | 대시 강화 | Quick Dash | `is_open` |
