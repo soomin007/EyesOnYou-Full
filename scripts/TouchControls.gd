@@ -45,6 +45,7 @@ var _finger: Dictionary = {}   # 터치 index -> 누르고 있는 버튼 인덱�
 var _down: Dictionary = {}     # 버튼 인덱스 -> true (시각 하이라이트용)
 var _was_paused: bool = false
 var _state_sig: String = ""   # 버튼 상태(vis/en/dim) 서명 · 바뀔 때만 재그리기
+var _wings: Array[_Wing] = []  # 게임 그림의 왼쪽과 오른쪽에 남는 자리에 그리는 판
 
 # 그리기 전용 자식 Control · CanvasLayer 자신은 CanvasItem이 아니라 _draw가 없어서,
 # Control 하나를 두고 그 _draw에서 host._render(self)를 호출하게 한다.
@@ -53,6 +54,30 @@ class _Pad extends Control:
 	func _draw() -> void:
 		if host != null and host.has_method("_render"):
 			host.call("_render", self)
+
+# 폰은 대개 16:9 보다 길어서 게임 그림의 양옆이 검게 남는다. 단추를 그림의 모서리에 맞추면 그만큼 손에서 멀어진다(2026-12-29 폰에서 직접 해 본 말).
+# 그래서 남는 자리에도 단추를 그린다. 엔진은 16:9 로 맞춘 자리만 그리므로, 방에 있는 동안만 그림판을 창 크기로 넓히고 게임의 그림을 가운데로 밀어 놓는다.
+# 노드가 아는 화면 크기는 1280x720 그대로라서 HUD 와 카메라는 달라지지 않는다. 그림 밖으로 비어져 나온 방은 검은 판이 덮고, 단추는 그 위에 그린다.
+class _Wing extends Control:
+	var pad: _Pad = null
+
+	func _init(host: Object) -> void:
+		clip_contents = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad = _Pad.new()
+		pad.host = host
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(pad)
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+
+	func lay(area: Rect2) -> void:
+		position = area.position
+		size = area.size
+		pad.position = -area.position
+		pad.size = area.size
+		queue_redraw()
 
 func _ready() -> void:
 	# paused(레벨업·일시정지) 중에도 _process로 가시성을 끄려면 ALWAYS여야 한다. 대신 _input은
@@ -88,26 +113,80 @@ func _fit() -> void:
 	if _pad != null:
 		_pad.position = Vector2.ZERO
 		_pad.size = vs
-	_layout(vs)
+	var side: float = _spread(vs)
+	_layout(vs, side)
+	_redraw()
+
+# 그림 양옆에 남는 폭을 게임의 눈금으로 돌려주고, 쓸 만큼 남으면 그 자리에 판을 편다.
+const WING_MIN: float = 40.0
+var _bars: CanvasLayer = null        # 검은 판과 그 위의 단추. 방의 어떤 그림보다도 위다
+var _win: Vector2i = Vector2i.ZERO   # 마지막으로 맞춘 창의 크기
+var _wide: bool = false              # 그림판을 넓혀 두었는가
+
+func _spread(vs: Vector2) -> float:
+	_win = get_window().size
+	var k: float = minf(float(_win.x) / vs.x, float(_win.y) / vs.y)
+	var side: float = (float(_win.x) - vs.x * k) * 0.5 / maxf(k, 0.001)
+	if side < WING_MIN or not OrientationGuard.is_touch_device():
+		for w in _wings:
+			w.visible = false
+		_widen.call_deferred(false)
+		return 0.0
+	if _wings.is_empty():
+		_bars = CanvasLayer.new()
+		_bars.layer = 126
+		add_child(_bars)
+		for i in 2:
+			var w := _Wing.new(self)
+			w.pad.visible = _pad.visible
+			_wings.append(w)
+			_bars.add_child(w)
+	# 화소에 맞지 않는 가장자리로 방이 한 줄 비치지 않게 바깥으로 조금 더 편다
+	_wings[0].lay(Rect2(-side - 2.0, 0.0, side + 2.0, vs.y))
+	_wings[1].lay(Rect2(vs.x, 0.0, side + 2.0, vs.y))
+	for w in _wings:
+		w.visible = true
+	_widen.call_deferred(true)      # 엔진이 이번 크기 변경을 다 마친 다음에 덮어쓴다
+	return side
+
+func _widen(on: bool) -> void:
+	var root: Window = get_tree().root if is_inside_tree() else null
+	if root == null or (not on and not _wide):
+		return
+	_wide = on
+	var fit: Transform2D = root.get_final_transform()                  # 엔진이 16:9 로 맞춘 배율과, 옆에 남긴 폭(화소)
+	var area: Vector2 = root.get_visible_rect().size * Vector2(fit.x.x, fit.y.y)
+	var full: Rect2 = Rect2(Vector2.ZERO, Vector2(root.size)) if on else Rect2(fit.origin, area.round())
+	var id: RID = root.get_viewport_rid()
+	RenderingServer.viewport_set_size(id, int(full.size.x), int(full.size.y))
+	RenderingServer.viewport_attach_to_screen(id, full)
+	RenderingServer.viewport_set_global_canvas_transform(id, Transform2D(fit.x, fit.y, fit.origin if on else Vector2.ZERO))
+
+func _redraw() -> void:
 	if _pad != null:
 		_pad.queue_redraw()
+	for w in _wings:
+		w.pad.queue_redraw()
 
 # 코너 기준 배치 · 화면 폭/높이에 맞춰 매 _fit마다 다시 계산(폰 비율이 1280x720보다 넓어도 코너에 붙음).
-func _layout(vs: Vector2) -> void:
-	var w: float = vs.x
+# side 는 그림 옆에 남는 폭이다. 단추는 그림이 아니라 화면의 끝에서 잰다.
+func _layout(vs: Vector2, side: float) -> void:
+	var w: float = vs.x + side
+	var l: float = -side
 	var h: float = vs.y
 	# 좌하단 = 이동 D-pad(왼손). 좌우 나란히 + '아래'(▼)는 그 밑 중앙 · 아이콘 방향과 위치를 일치시켜
 	# "아래인데 위에 있어 어색"을 해소. 손가락 기본 위치(버튼 사이 빈 공간)에 맞게 안쪽으로 모음.
-	_set_center("move_left",  Vector2(140.0, h - 128.0))
-	_set_center("move_right", Vector2(296.0, h - 128.0))
-	_set_center("move_down",  Vector2(218.0, h - 52.0))
+	_set_center("move_left",  Vector2(l + 140.0, h - 128.0))
+	_set_center("move_right", Vector2(l + 296.0, h - 128.0))
+	_set_center("move_down",  Vector2(l + 218.0, h - 52.0))
 	# 우하단 = 액션(오른손). 옆으로 긴 방은 바닥이 화면 아래에서 216 위에 있다. 단추가 그 선보다 높으면 오른쪽에서
 	# 다가오는 적이 단추 뒤로 들어가 보이지 않는다. 그래서 네 단추를 모두 그 선 아래에 두 줄로 모은다.
 	_set_center("attack", Vector2(w - 112.0, h - 98.0))
 	_set_center("jump",   Vector2(w - 252.0, h - 80.0))
 	_set_center("dash",   Vector2(w - 198.0, h - 180.0))
 	_set_center("skill",  Vector2(w - 316.0, h - 176.0))
-	_set_center("pause",  Vector2(w - pause_at.x, pause_at.y))
+	# 옆이 넉넉히 남으면 일시정지도 그림 밖으로 뺀다. 그 자리에는 가릴 것이 없으므로 방마다 옮기지 않는다.
+	_set_center("pause", Vector2(vs.x + side * 0.5, 62.0) if side > 96.0 else Vector2(vs.x - pause_at.x, pause_at.y))
 
 func put_pause(at: Vector2) -> void:
 	pause_at = at
@@ -193,10 +272,11 @@ func _activate(bi: int, on: bool) -> void:
 		Input.action_press(action)
 	else:
 		Input.action_release(action)
-	if _pad != null:
-		_pad.queue_redraw()
+	_redraw()
 
 func _process(delta: float) -> void:
+	if get_window().size != _win:
+		_fit()                 # 폭만 달라지면 엔진이 크기가 바뀌었다고 알리지 않는다
 	var p: bool = get_tree().paused
 	if p != _was_paused:
 		_was_paused = p
@@ -204,6 +284,8 @@ func _process(delta: float) -> void:
 			_release_all()  # 일시정지 진입 시 눌린 채로 멈춘 액션이 carry되지 않게
 		if _pad != null:
 			_pad.visible = not p
+		for w in _wings:
+			w.pad.visible = not p
 	# 보일 때만 버튼 상태(쿨다운/미보유/전투차단) 갱신 · 바뀌면 재그리기.
 	if not p:
 		_peek(delta)
@@ -285,8 +367,7 @@ func _update_states() -> void:
 		sig += "%d%d%.2f%d%d|" % [1 if vis else 0, 1 if en else 0, dim, int(ready_at * 48.0), int(float(b.get("thin", 0.0)) * 12.0)]
 	if sig != _state_sig:
 		_state_sig = sig
-		if _pad != null:
-			_pad.queue_redraw()
+		_redraw()
 
 # 눌려 있던 모든 액션 해제 · 일시정지 진입/씬 이탈 시 유령 입력 방지.
 func _release_all() -> void:
@@ -299,11 +380,11 @@ func _release_all() -> void:
 				Input.action_release(action)
 	_finger.clear()
 	_down.clear()
-	if _pad != null:
-		_pad.queue_redraw()
+	_redraw()
 
 func _exit_tree() -> void:
 	_release_all()
+	_widen(false)              # 메뉴는 16:9 로 맞춘 자리만 쓴다
 
 # --- 그리기 (자식 _Pad의 _draw에서 호출) ---
 
