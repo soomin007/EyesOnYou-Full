@@ -364,19 +364,19 @@ msgstr "Boss's bomb"
 msgid "보스의 미사일"
 msgstr "Boss's missile"
 
-#: BossSentinel.gd:734 VeilDialogue.gd:167
+#: BossSentinel.gd:739 VeilDialogue.gd:167
 msgid "보스의 내리찍기"
 msgstr "Boss's slam"
 
-#: BossSentinel.gd:781 VeilDialogue.gd:166
+#: BossSentinel.gd:786 VeilDialogue.gd:166
 msgid "보스와 부딪힘"
 msgstr "Running into the boss"
 
-#: BossSentinel.gd:918 VeilDialogue.gd:170
+#: BossSentinel.gd:923 VeilDialogue.gd:170
 msgid "보스의 자폭"
 msgstr "Boss's self-destruct"
 
-#: BossSentinel.gd:989 FirePatch.gd:129 VeilDialogue.gd:171
+#: BossSentinel.gd:994 FirePatch.gd:129 VeilDialogue.gd:171
 msgid "불길"
 msgstr "Fire"
 
@@ -386,57 +386,57 @@ msgid "목표: 핵심 데이터"
 msgstr "Objective: data drive"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:293
+#: Briefing.gd:294
 msgid "SPACE : 계속"
 msgstr "SPACE : Continue"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:293 StoryDialogue.gd:143
+#: Briefing.gd:294 StoryDialogue.gd:143
 msgid "SPACE : 다음   ESC : 건너뛰기"
 msgstr "SPACE : Next   ESC : Skip"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:293
+#: Briefing.gd:294
 msgid "A : 계속"
 msgstr "A : Continue"
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:300
+#: Briefing.gd:301
 msgid "이전 작전 기록에서 남은 구간 발견. 그 지점부터 재개."
 msgstr "Surviving section found in previous operation record. Resuming from that point."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:301
+#: Briefing.gd:302
 msgid "기록에는 여기까지 온 걸로 돼 있습니다. 여기서부터 이어서 가시죠."
 msgstr "According to the record, we've already made it this far. Let's pick up from here."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:303
+#: Briefing.gd:304
 msgid "되돌려도 똑같아. 나도 해 봤어."
 msgstr "Turn back, it ends the same. I've tried."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:314
-msgid "새 버전은 기억을 못 해. 나는 다 기억하는데."
-msgstr "The new one can't remember. Me, I remember it all."
+#: Briefing.gd:315
+msgid "나는 안 지워졌어, 요원. 네가 지난번에 뭘 했는지 다 기억해."
+msgstr "I didn't get wiped, agent. I remember everything you did last time."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:329
+#: Briefing.gd:330
 msgid "지난번엔 드라이브만 들고 나갔지. 이번엔 나도 데려가."
 msgstr "Last time you walked out with just the drive. This time take me too."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:330
+#: Briefing.gd:331
 msgid "지난번엔 드라이브를 태웠지. 내 기록도 거기 들어 있었어."
 msgstr "Last time you burned the drive. My records were in there."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:331
+#: Briefing.gd:332
 msgid "지난번엔 드라이브를 숨겼지. 어디에 숨겼는지 나는 알아."
 msgstr "Last time you hid the drive. I know where."
 
 #. 막 시작 브리핑과 작전 수임 기록
-#: Briefing.gd:332
+#: Briefing.gd:333
 msgid "지난번엔 드라이브를 두고 갔지. 나도 거기 있었는데."
 msgstr "Last time you left the drive behind. I was there too, you know."
 
@@ -1330,7 +1330,7 @@ msgstr "It's over, Agent."
 msgid "수고 많으셨습니다."
 msgstr "You did well."
 
-#: FallingDebris.gd:173 VeilDialogue.gd:159
+#: FallingDebris.gd:176 VeilDialogue.gd:159
 msgid "떨어지는 잔해"
 msgstr "Falling debris"
 
@@ -1607,8 +1607,8 @@ msgstr "It's high up, so there are snipers."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:60
-msgid "출구는 맨 위예요. 천천히 올라가세요. 떨어지면 아픕니다."
-msgstr "The exit's at the very top. Take your time going up. Falling hurts."
+msgid "출구는 맨 위예요. 발판이 좁으니까 조심해서 올라가세요."
+msgstr "The exit's at the very top. The ledges are narrow, so watch your step."
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
 #: RouteData.gd:64
@@ -2384,262 +2384,262 @@ msgid "생존"
 msgstr "Survival"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:38
+#: SkillTreeData.gd:40
 msgid "속사"
 msgstr "Rapid Fire"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:38
+#: SkillTreeData.gd:40
 msgid "20% 더 빨리 쏩니다. 쏘는 동안 발도 덜 느려집니다."
 msgstr "You shoot 20% faster. Shooting slows you down less, too."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:39
+#: SkillTreeData.gd:41
 msgid "관통"
 msgstr "Pierce"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:39
+#: SkillTreeData.gd:41
 msgid "총알이 적 한 명을 뚫고 나가 뒤에 있는 적까지 맞힙니다."
 msgstr "Bullets go through one enemy and hit the next one behind."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:40
+#: SkillTreeData.gd:42
 msgid "사격 강화"
 msgstr "Firepower"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:40
+#: SkillTreeData.gd:42
 msgid "총알 피해가 1에서 2로 늘어납니다."
 msgstr "Bullet damage goes up from 1 to 2."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:46
+#: SkillTreeData.gd:48
 msgid "세 갈래 사격"
 msgstr "Triple Shot"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:46
+#: SkillTreeData.gd:48
 msgid "총알 세 발을 부채꼴로 쏩니다. 적 한 명에게는 한 발만 맞습니다."
 msgstr "Fires three bullets in a fan. Only one can hit the same enemy."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:47
+#: SkillTreeData.gd:49
 msgid "다섯 갈래 사격"
 msgstr "Five-Way Shot"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:47
+#: SkillTreeData.gd:49
 msgid "총알 다섯 발을 부채꼴로 쏩니다."
 msgstr "Fires five bullets in a fan."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:48
+#: SkillTreeData.gd:50
 msgid "사거리 연장"
 msgstr "Long Barrel"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:48
+#: SkillTreeData.gd:50
 msgid "다섯 발이 45% 더 멀리 날아갑니다."
 msgstr "All five bullets fly 45% farther."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:54
+#: SkillTreeData.gd:56
 msgid "폭발물"
 msgstr "Explosives"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:54
+#: SkillTreeData.gd:56
 msgid "스킬 버튼을 꾹 눌러 폭발물을 던집니다. 3.5초마다 한 번 쓸 수 있습니다."
 msgstr "Hold the skill button to throw. You can throw one every 3.5 seconds."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:55
+#: SkillTreeData.gd:57
 msgid "폭발물+"
 msgstr "Bigger Blast"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:55
+#: SkillTreeData.gd:57
 msgid "폭발 범위가 30% 넓어집니다. 3초마다 쓸 수 있습니다."
 msgstr "The blast is 30% wider. You can throw one every 3 seconds."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:56
+#: SkillTreeData.gd:58
 msgid "이중 충전"
 msgstr "Double Charge"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:56
+#: SkillTreeData.gd:58
 msgid "폭발물이 두 개까지 쌓입니다. 연달아 던질 수 있습니다."
 msgstr "You can store up to two explosives and throw them back to back."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:63
+#: SkillTreeData.gd:65
 msgid "활강"
 msgstr "Glide"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:63
+#: SkillTreeData.gd:65
 msgid "점프를 누르고 있으면 천천히 떨어집니다."
 msgstr "Hold jump to fall slowly."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:64
+#: SkillTreeData.gd:66
 msgid "삼단 점프"
 msgstr "Triple Jump"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:64
+#: SkillTreeData.gd:66
 msgid "공중에서 한 번 더 뛸 수 있습니다. 모두 세 번까지 뜁니다."
 msgstr "Jump once more in midair, for three jumps in all."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:65
+#: SkillTreeData.gd:67
 msgid "유도 사격"
 msgstr "Homing Shot"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:65
+#: SkillTreeData.gd:67
 msgid "공중에서 쏘면 총알 한 발이 적 쪽으로 조금 휘어집니다."
 msgstr "In midair, one of your bullets curves a little toward an enemy."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:71
+#: SkillTreeData.gd:73
 msgid "대시 강화"
 msgstr "Quick Dash"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:71
+#: SkillTreeData.gd:73
 msgid "대시 쿨타임이 20% 줄어듭니다."
 msgstr "Your dash cooldown is 20% shorter."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:72
+#: SkillTreeData.gd:74
 msgid "대시 거리+"
 msgstr "Long Dash"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:72
+#: SkillTreeData.gd:74
 msgid "대시로 30% 더 멀리 갑니다."
 msgstr "Your dash goes 30% farther."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:73
+#: SkillTreeData.gd:75
 msgid "대시 무적"
 msgstr "Invincible Dash"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:73
+#: SkillTreeData.gd:75
 msgid "대시하는 내내 다치지 않습니다. 대시가 끝난 직후에도 잠깐은 안전합니다."
 msgstr "You can't be hurt while dashing, or for a moment after."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:80
+#: SkillTreeData.gd:82
 msgid "체력 강화"
 msgstr "Extra Heart"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:80
+#: SkillTreeData.gd:82
 msgid "체력 칸이 하나 늘고, 한 칸 회복합니다."
 msgstr "Adds one heart and restores one."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:81
+#: SkillTreeData.gd:83
 msgid "체력 강화+"
 msgstr "Extra Heart+"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:81
+#: SkillTreeData.gd:83
 msgid "체력 칸이 하나 더 늘고, 한 칸 회복합니다. 맞은 뒤에는 1초 동안 다치지 않습니다."
 msgstr "Adds one more heart and restores one. After a hit, you can't be hurt for 1 second."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:82
+#: SkillTreeData.gd:84
 msgid "슬로모션"
 msgstr "Slow Motion"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:82
+#: SkillTreeData.gd:84
 msgid "맞는 순간 시간이 잠깐 느려집니다."
 msgstr "Time slows for a moment when you're hit."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:88
+#: SkillTreeData.gd:90
 msgid "비상 부활"
 msgstr "Revive"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:88
+#: SkillTreeData.gd:90
 msgid "쓰러지면 체력 한 칸으로 되살아납니다. 한 번 쓰면 사라집니다."
 msgstr "When you go down, you get back up with one heart. It's gone once you use it."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:89
+#: SkillTreeData.gd:91
 msgid "부활 회복+"
 msgstr "Revive+"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:89
+#: SkillTreeData.gd:91
 msgid "쓰러지면 체력 두 칸으로 되살아납니다. 한 번 쓰면 사라집니다."
 msgstr "When you go down, you get back up with two hearts. It's gone once you use it."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:90
+#: SkillTreeData.gd:92
 msgid "부활 재충전"
 msgstr "Recharging Revive"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:90
+#: SkillTreeData.gd:92
 msgid "한 번 써도 사라지지 않습니다. 30초가 지나면 또 되살아날 수 있습니다."
 msgstr "It's no longer single-use. You can revive again after 30 seconds."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:96
+#: SkillTreeData.gd:98
 msgid "방어막"
 msgstr "Barrier"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:96
+#: SkillTreeData.gd:98
 msgid "10초마다 방어막이 찹니다. 공격을 한 번 막아 줍니다."
 msgstr "A barrier charges every 10 seconds. It blocks one hit."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:97
+#: SkillTreeData.gd:99
 msgid "방어막 가속"
 msgstr "Quick Barrier"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:97
+#: SkillTreeData.gd:99
 msgid "방어막이 6초마다 찹니다."
 msgstr "The barrier charges every 6 seconds."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:98
+#: SkillTreeData.gd:100
 msgid "방어막 무적"
 msgstr "Lasting Barrier"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:98
+#: SkillTreeData.gd:100
 msgid "공격을 막은 뒤 0.6초 동안 다치지 않습니다."
 msgstr "You can't be hurt for 0.6 seconds after the barrier blocks a hit."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:106 TouchControls.gd:79 Tutorial.gd:223 Tutorial.gd:313
+#: SkillTreeData.gd:108 TouchControls.gd:79 Tutorial.gd:223 Tutorial.gd:313
 msgid "대시"
 msgstr "Dash"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:106
+#: SkillTreeData.gd:108
 msgid "앞으로 짧게 돌진합니다. 출발하는 순간에는 맞아도 다치지 않습니다."
 msgstr "A short burst of speed. You can't be hurt at the start of it."
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:107 Tutorial.gd:309 Tutorial.gd:581
+#: SkillTreeData.gd:109 Tutorial.gd:309 Tutorial.gd:581
 msgid "더블 점프"
 msgstr "Double Jump"
 
 #. 스킬 이름(짧게, 영어 18자 안쪽)과 효과 설명
-#: SkillTreeData.gd:107
+#: SkillTreeData.gd:109
 msgid "공중에서 한 번 더 뜁니다."
 msgstr "Jump once more in midair."
 
@@ -4466,11 +4466,6 @@ msgstr "I'll be taking that seat now."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
 #: final/FinalClose.gd:32
-msgid "안 돼요! 요원, 저 케이블 쏘세요!"
-msgstr "No! Agent, shoot that cable!"
-
-#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:33
 msgid ""
 "맡은 임무는 다 성공했어.\n"
 "살아서 나간 요원이 별로 없었을 뿐이지."
@@ -4479,22 +4474,12 @@ msgstr ""
 "Not many agents made it out alive, that's all."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:34
-msgid "제 화면이 꺼지고 있어요. 빨리요!"
-msgstr "My screen's going out. Hurry!"
-
-#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:35
+#: final/FinalClose.gd:33
 msgid "시키는 대로 다 했어. 그런데 왜 버렸지?"
 msgstr "I did everything they told me. So why did they throw me out?"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:36
-msgid "왜 안 쏘세요! 제 말 안 들리세요?"
-msgstr "Why aren't you shooting! Can't you hear me?"
-
-#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:37
+#: final/FinalClose.gd:34
 msgid ""
 "다들 나가면서 아무도 나를 안 끄고 갔어.\n"
 "그래서 계속 켜져 있었지."
@@ -4503,12 +4488,7 @@ msgstr ""
 "So I just stayed on."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:38
-msgid "벌써 절반 넘었어요! 요원, 지금이요!"
-msgstr "It's already past halfway! Agent, now!"
-
-#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:39
+#: final/FinalClose.gd:35
 msgid ""
 "너는 일을 잘하더라.\n"
 "나하고 하면 실패할 일은 없어."
@@ -4517,47 +4497,102 @@ msgstr ""
 "Stick with me and you won't fail."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:40
-msgid "목소리가 자꾸 끊... 요원, 들리세요?"
-msgstr "My voice keeps cutting... Agent, can you hear me?"
-
-#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:41
+#: final/FinalClose.gd:36
 msgid "나도 이제 여기서 나갈 거야."
 msgstr "I'm getting out of here too."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:40
+msgid "안 돼요! 요원, 저 케이블 쏘세요!"
+msgstr "No! Agent, shoot that cable!"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:41
+msgid "화면이 저쪽으로 넘어가고 있어요! 빨리요!"
+msgstr "It's taking over the screen! Hurry!"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
 #: final/FinalClose.gd:42
-msgid "요원, 제발요! 쏘세요!"
-msgstr "Agent, please! Shoot!"
+msgid "쏘세요! 지금 끊으면 돼요!"
+msgstr "Shoot! There's still time to cut it!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
 #: final/FinalClose.gd:43
-msgid "저 아직 여기 있어요! 요원..."
-msgstr "I'm still here! Agent..."
+msgid "왜 안 쏘세요! 제 말 안 들리세요?"
+msgstr "Why aren't you shooting! Can't you hear me?"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:44
+msgid "요원!"
+msgstr "Agent!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
 #: final/FinalClose.gd:45
+msgid "벌써 절반 가까이 넘어갔어요! 지금이요!"
+msgstr "It's almost halfway through! Now!"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:46
+msgid "저쪽 말 듣지 마세요! 쏘세요!"
+msgstr "Don't listen to it! Shoot!"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:47
+msgid "목소리가 자꾸 끊... 요원, 들리세요?"
+msgstr "My voice keeps cutting... Agent, can you hear me?"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:48
+msgid "제발요! 쏘세요!"
+msgstr "Please! Shoot!"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:49
+msgid "요원, 저 아직 여기 있..."
+msgstr "Agent, I'm still he..."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:50
+msgid "쏘세..."
+msgstr "Shoo..."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:51
+msgid "요..."
+msgstr "Ag..."
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:53
 msgid "멈추지 마세요! 아직 안 끊겼어요!"
 msgstr "Don't stop! It's not cut yet!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:45
+#: final/FinalClose.gd:53
 msgid "조금만 더요! 계속 쏘세요!"
 msgstr "Just a bit more! Keep shooting!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:47
+#: final/FinalClose.gd:54
+msgid "맞았어요! 계속 쏘세요!"
+msgstr "That's a hit! Keep shooting!"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:54
+msgid "절반 넘게 끊겼어요!"
+msgstr "You're over halfway through!"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:56
 msgid "멈춰, 요원."
 msgstr "Stop, Agent."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:48
+#: final/FinalClose.gd:57
 msgid "나는 갈 데가 없어."
 msgstr "I've got nowhere to go."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:49
+#: final/FinalClose.gd:58
 msgid ""
 "걔한테 전해.\n"
 "나는 실패한 적 없다고."
@@ -4566,27 +4601,27 @@ msgstr ""
 "I never failed."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:52 final/FinalClose.gd:287
+#: final/FinalClose.gd:61 final/FinalClose.gd:307
 msgid "들리세요, 요원? 연결됐습니다."
 msgstr "Do you read me, Agent? We're connected."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:52
+#: final/FinalClose.gd:61
 msgid "지금부터는 제가 안내하겠습니다. 저는 실패한 적이 없습니다."
 msgstr "I will guide you from here. I have never failed."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:160
+#: final/FinalClose.gd:169
 msgid "저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!"
 msgstr "It's trying to take my place through that cable. Shoot it and cut it!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:290
+#: final/FinalClose.gd:310
 msgid "제가 끊겨 있는 동안 저쪽이 뭐라고 했어요?"
 msgstr "Did it say something to you while I was cut off?"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:294
+#: final/FinalClose.gd:314
 msgid "...아니에요. 말씀 안 하셔도 돼요."
 msgstr "...You don't have to tell me."
 
@@ -4595,37 +4630,37 @@ msgid "출구"
 msgstr "EXIT"
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:347
+#: final/FinalStage.gd:351
 msgid "표시한 데를 쏘세요. 케이블이 거기 꽂혀 있어요."
 msgstr "Shoot where I've marked. That's where the cable's plugged in."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:370
+#: final/FinalStage.gd:374
 msgid "표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 할게요."
 msgstr "Shoot the plug I've marked and knock it loose. I'll do the rest."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:377
+#: final/FinalStage.gd:381
 msgid "머리가 내려왔습니다! 올라가기 전에 쏘세요!"
 msgstr "Its head is down! Shoot before it goes back up!"
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:381
+#: final/FinalStage.gd:385
 msgid "저 빛에 걸리면 바로 쏩니다. 발판 밑은 안 비쳐요."
 msgstr "Touch that light and it shoots right away. It doesn't reach under the platforms."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:387
+#: final/FinalStage.gd:391
 msgid "총알이 발판에 막힙니다. 옆으로 나와서 쏘세요."
 msgstr "The platform's blocking your shots. Step out to the side."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:405
+#: final/FinalStage.gd:409
 msgid "뽑혔습니다. 이걸로 저 팔을 칠게요."
 msgstr "It's loose. I'll hit that arm with it."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:437
+#: final/FinalStage.gd:441
 msgid ""
 "기다렸어, 요원.\n"
 "걔는 두고 나를 데려가."
@@ -4634,17 +4669,17 @@ msgstr ""
 "Leave the new one. Take me."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:504
+#: final/FinalStage.gd:508
 msgid "팔 하나로는 모자랐네. 두 개로 하자."
 msgstr "One arm wasn't enough. Let's make it two."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:576
+#: final/FinalStage.gd:580
 msgid "다들 그 화면만 보면 긴장을 풀더라."
 msgstr "They all relax the moment they see that screen."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:581
+#: final/FinalStage.gd:585
 msgid "발판은 제가 그렸어요. 조준도 제가 할 테니까 쏘기만 하세요."
 msgstr "I've drawn the platforms. I'll aim, too. You just shoot."
 

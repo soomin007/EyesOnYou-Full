@@ -21,6 +21,7 @@ var rows: int = 1                   # 몇 줄로 접혔는지
 var receding: bool = false
 var _say: Label = null
 var _raw: String = ""
+var fade_to: float = 1.0          # 다 나타났을 때의 진하기. 멀어지는 목소리는 흐리게 뜬다(FinalClose)
 var _tone: Color = UiKit.VEIL
 var _stolen: bool = false         # 라이벌이 빼앗은 화면
 var _band: bool = false
@@ -71,7 +72,7 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE, rows
 func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
 	due = hold if cut else 0.15 + type_time(_raw) + minf(maxf(float(_raw.length()) / READ, 1.2), hold)
 	var tw: Tween = create_tween()
-	tw.tween_property(self, "modulate:a", 1.0, fade_in if not _band else minf(fade_in, 0.10))
+	tw.tween_method(func(v: float) -> void: modulate.a = v * fade_to, 0.0, 1.0, fade_in if not _band else minf(fade_in, 0.10))
 	if _band:
 		var fr: Tween = create_tween()
 		fr.tween_method(func(v: float) -> void:

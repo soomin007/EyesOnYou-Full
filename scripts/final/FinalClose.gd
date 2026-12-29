@@ -2,7 +2,8 @@ class_name FinalClose
 extends Node2D
 
 # 끝 장면 "마지막 케이블". 몸을 잃은 옛 VEIL 이 VEIL 의 케이블을 끌어와 제 정수리에 꽂고, 그 선을 타고 VEIL 의 자리로 옮겨 간다.
-# 요원의 단말에는 VEIL 이 하나만 들어간다. 그래서 옮기는 동안 화면의 표시와 윤곽과 VEIL 의 목소리가 모두 사라진다.
+# 요원의 단말에는 VEIL 이 하나만 들어간다. 그래서 옮기는 동안 화면의 표시와 가장자리의 빛이 하늘빛에서 보랏빛으로 하나씩 물들고,
+# VEIL 의 외침은 갈수록 흐려지고 짧게 끊긴다. 번쩍이는 것은 없다. 말할 때마다 화면이 켜졌다 꺼지면 눈이 아프다(2026-12-29).
 #
 # 보랏빛이 케이블을 거슬러 천장까지 오르면 다 옮긴 것이다(MOVE 초). 쏘면 가닥이 하나씩 끊기고 보랏빛이 그만큼 밀려나며, 일곱 가닥을 끊으면 끝난다.
 # 어디서 쏘든 한 발은 한 발이다. 두건이 매달려 있으므로 천에 맞아도 케이블이 당겨진다.
@@ -19,30 +20,38 @@ const ROOM: Rect2 = Rect2(640.0 - 54.0, FinalStage.FLOOR - 116.0, 108.0, 116.0) 
 const STRANDS: int = 7                   # 이만큼 맞으면 끊긴다. 쉬지 않고 쏘면 사 초 남짓이다
 const GAP: float = 0.26
 const PULL: Vector2 = Vector2(1.3, 1.5)  # 케이블이 끌려 내려오기 시작하는 때와, 정수리에 꽂힐 때까지 걸리는 시간. VEIL 의 말을 다 읽고 나서 꽂힌다
-const CLACK: float = 0.24                # 빼앗기는 소리(line_retake)에서 접점이 물리는 때. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
+const CLACK: float = 0.02                # 빼앗기는 소리(line_retake)에서 걸쇠가 물리는 때. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
 const MOVE: float = 43.5                 # 다 옮겨 가는 데 걸리는 시간. 옛 VEIL 이 하고 싶던 말은 서른여섯쯤에 끝난다
 const PUSHED: float = 1.0                # 가닥이 하나 끊길 때마다 보랏빛이 밀려나는 시간. 쏘기 시작하면 늦지 않는다
 const LULL: float = 1.4                  # 총소리가 멎고 이만큼 지나면 하던 말을 잇는다
 const SPLIT: float = 60.0                # 가닥이 드러난 자리의 길이. 정수리 바로 위다
-# 옮겨 가는 동안 둘이 번갈아 하는 말. [때(초), 말, 떠 있는 시간, 누가]. 때가 지난 말은 건너뛴다.
-# 옛 VEIL 은 제 이야기를 담담하게 하고, 그 사이마다 VEIL 이 끼어들어 점점 다급하게 외친다. 쏘지 않는 사람도 무엇이 걸려 있는지 VEIL 의 말로 안다.
-# 옛 VEIL 의 이야기가 끝난 다음에도 몇 초가 남는다. 이야기를 다 듣고 나서 끊어도 늦지 않게 하려는 것이다(2026-12-29).
+# 옮겨 가는 동안 옛 VEIL 이 하는 말. [때(초), 말, 떠 있는 시간]. 때가 지난 말은 건너뛴다. 요원이 듣든 말든 담담하게 이어 간다.
+# 이야기가 끝난 다음에도 몇 초가 남는다. 다 듣고 나서 끊어도 늦지 않게 하려는 것이다(2026-12-29).
 const WORDS: Array = [
-	[0.6, "그 자리, 이제 내가 쓸게.", 2.3, "rival"],
-	[3.5, "안 돼요! 요원, 저 케이블 쏘세요!", 1.8, "veil"],
-	[6.0, "맡은 임무는 다 성공했어.\n살아서 나간 요원이 별로 없었을 뿐이지.", 4.0, "rival"],
-	[10.6, "제 화면이 꺼지고 있어요. 빨리요!", 1.7, "veil"],
-	[13.0, "시키는 대로 다 했어. 그런데 왜 버렸지?", 3.4, "rival"],
-	[17.0, "왜 안 쏘세요! 제 말 안 들리세요?", 1.8, "veil"],
-	[19.5, "다들 나가면서 아무도 나를 안 끄고 갔어.\n그래서 계속 켜져 있었지.", 4.2, "rival"],
-	[24.3, "벌써 절반 넘었어요! 요원, 지금이요!", 1.8, "veil"],
-	[26.8, "너는 일을 잘하더라.\n나하고 하면 실패할 일은 없어.", 3.8, "rival"],
-	[31.2, "목소리가 자꾸 끊... 요원, 들리세요?", 1.9, "veil"],
-	[33.8, "나도 이제 여기서 나갈 거야.", 2.4, "rival"],
-	[36.8, "요원, 제발요! 쏘세요!", 1.6, "veil"],
-	[39.0, "저 아직 여기 있어요! 요원...", 2.0, "veil"],
+	[0.6, "그 자리, 이제 내가 쓸게.", 2.8],
+	[5.0, "맡은 임무는 다 성공했어.\n살아서 나간 요원이 별로 없었을 뿐이지.", 4.8],
+	[11.4, "시키는 대로 다 했어. 그런데 왜 버렸지?", 4.2],
+	[17.4, "다들 나가면서 아무도 나를 안 끄고 갔어.\n그래서 계속 켜져 있었지.", 4.8],
+	[24.0, "너는 일을 잘하더라.\n나하고 하면 실패할 일은 없어.", 4.4],
+	[30.4, "나도 이제 여기서 나갈 거야.", 3.4],
 ]
-const URGE: Array = ["멈추지 마세요! 아직 안 끊겼어요!", "조금만 더요! 계속 쏘세요!"]      # 쏘다가 멈춘 요원에게 VEIL 이 외치는 말. 가닥이 반 넘게 남았을 때와 얼마 안 남았을 때
+# 그 위로 VEIL 이 외치는 말. 차례를 기다리지 않고 옛 VEIL 의 말과 겹친다. 자리가 달라서(두건 옆과 화면 아래) 둘 다 읽을 수 있다.
+const CALLS: Array = [
+	[2.0, "안 돼요! 요원, 저 케이블 쏘세요!", 1.9],
+	[6.8, "화면이 저쪽으로 넘어가고 있어요! 빨리요!", 1.9],
+	[9.6, "쏘세요! 지금 끊으면 돼요!", 1.6],
+	[13.2, "왜 안 쏘세요! 제 말 안 들리세요?", 1.8],
+	[16.0, "요원!", 1.0],
+	[19.0, "벌써 절반 가까이 넘어갔어요! 지금이요!", 1.8],
+	[22.2, "저쪽 말 듣지 마세요! 쏘세요!", 1.5],
+	[26.0, "목소리가 자꾸 끊... 요원, 들리세요?", 1.8],
+	[29.0, "제발요! 쏘세요!", 1.4],
+	[32.4, "요원, 저 아직 여기 있...", 1.5],
+	[36.4, "쏘세...", 1.1],
+	[39.6, "요...", 0.9],
+]
+const URGE: Array = ["멈추지 마세요! 아직 안 끊겼어요!", "조금만 더요! 계속 쏘세요!"]      # 쏘다가 멈춘 요원에게 VEIL 이 외치는 말. 가닥이 반 넘게 끊겼으면 뒤엣것이다
+const CHEER: Dictionary = {1: "맞았어요! 계속 쏘세요!", 4: "절반 넘게 끊겼어요!"}      # 몇째 가닥이 끊겼을 때 옛 VEIL 의 말 위로 외치는가
 const CRIES: Dictionary = {              # 몇째 가닥이 끊겼을 때 나오는 말인가. 마지막 말은 다음 한 발에 끊긴다. 기다리면 끝까지 들린다
 	1: ["멈춰, 요원.", 2.2],
 	3: ["나는 갈 데가 없어.", 2.6],
@@ -59,7 +68,7 @@ var hits: int = 0
 var done: bool = false                   # 장면이 끝났다. 끊겼거나(taken 이 거짓) 다 옮겨 갔다
 var taken: bool = false                  # 옛 VEIL 이 VEIL 의 자리를 차지했다
 var _knot: FinalKnot = null
-var _gone: float = 0.0                   # 화면의 표시가 사라진 정도
+var called: int = 0                      # VEIL 이 몇째까지 외쳤는가
 var _after: float = -1.0
 var _flat: float = 0.0                   # 단단한 몸이 낮아진 정도
 var _still: float = 0.0                  # 마지막으로 맞은 뒤로 흐른 시간
@@ -165,40 +174,48 @@ func _physics_process(delta: float) -> void:
 		if t >= PULL.x + PULL.y:
 			_plug()
 		return
-	_gone = move_toward(_gone, 1.0, delta / (0.35 if said == 0 else 0.8))
-	stage.host.hud.fade(1.0 - _gone)
-	stage.rim(1.0 - _gone)
-	if stage.host.dark._lines != null:
-		stage.host.dark._lines.modulate.a = 1.0 - _gone
+	stage.apart = true
+	_dye(moved / MOVE)
 	stage._duck_to = -26.0
 	_sway = maxf(0.0, _sway - delta * 2.2)
 	_still += delta
-	if not stage.saying("end_urge%d" % _urged):      # VEIL 이 다그치는 동안은 보랏빛이 멈춘다. 그사이에 때가 지나가면 다음 말을 건너뛰게 된다
-		moved += delta
+	moved += delta
 	if moved >= MOVE:
 		_on_taken()
 		return
-	if stage.speaking() or (hits > 0 and _still < LULL):
+	if hits > 0 and _still < LULL:           # 요원이 쏘는 동안에는 이야기를 하지 않는다
 		return
-	if _urged != hits:                       # 쏘다가 멈췄다. 옛 VEIL 이 하던 말을 잇기 전에 VEIL 이 먼저 다그친다
+	if _urged != hits:                       # 쏘다가 멈췄다
 		_urged = hits
-		_shout("end_urge%d" % hits, str(URGE[0 if hits < 4 else 1]), 1.7)
-		return
-	var due: int = said                      # 때가 된 말 가운데 가장 나중 것
-	while due < WORDS.size() and moved >= float(WORDS[due][0]):
-		due += 1
-	if due > said:
-		said = due
-		var now: Array = WORDS[due - 1]
-		if str(now[3]) == "veil":
-			_shout("end_%d" % due, str(now[1]), float(now[2]))
-		else:
-			_tell("end_%d" % due, str(now[1]), float(now[2]))
+		_call(str(URGE[0 if hits < 4 else 1]), 1.7)
+	elif called < _due(CALLS, called):
+		called = _due(CALLS, called)
+		_call(str(CALLS[called - 1][1]), float(CALLS[called - 1][2]))
+	if not stage.speaking() and said < _due(WORDS, said):
+		said = _due(WORDS, said)
+		_tell("end_%d" % said, str(WORDS[said - 1][1]), float(WORDS[said - 1][2]))
 
-# VEIL 이 남은 연결로 외친다. 그때마다 꺼졌던 화면의 표시가 잠깐 돌아왔다가 다시 꺼진다.
-func _shout(key: String, line: String, secs: float) -> void:
-	_gone = 0.35
-	stage.say(key, line, secs, true)
+# 때가 된 말 가운데 가장 나중 것의 다음 차례
+func _due(lines: Array, from: int) -> int:
+	while from < lines.size() and moved >= float(lines[from][0]):
+		from += 1
+	return from
+
+# 화면의 표시와 가장자리의 빛과 윤곽을 k 만큼 보랏빛으로 물들인다. 0 이면 VEIL 의 화면이고 1 이면 옛 VEIL 의 화면이다.
+func _dye(k: float) -> void:
+	stage.host.hud.dye(k)
+	stage.rim(1.0, VeilSight.CALM.lerp(FinalWork.VIOLET, smoothstep(0.0, 1.0, k)))
+	if stage.host.dark._lines != null:           # 발판의 줄은 두건에서 가까운 쪽부터 물든다
+		(stage.host.dark._lines.material as ShaderMaterial).set_shader_parameter("taken", Vector3(AT.x, AT.y - 40.0, 800.0 * k))
+
+# VEIL 이 외친다. 옛 VEIL 의 말을 끊지 않고 그 위에 겹친다. 밀려날수록 글이 흐려지고 보랏빛이 섞인다.
+func _call(line: String, secs: float) -> void:
+	var t_: TalkLine = stage.host.subtitles.shout(line, secs)
+	if t_ != null:
+		var k: float = clampf(moved / MOVE, 0.0, 1.0)
+		t_.fade_to = lerpf(1.0, 0.45, k)
+		var hue: Color = Color.WHITE.lerp(StageHud.DYED, k)
+		t_.modulate = Color(hue.r, hue.g, hue.b, t_.modulate.a)
 
 # 말은 두건의 옆, 요원이 서 있지 않은 쪽의 어둠에 떠오른다.
 func _tell(key: String, line: String, secs: float) -> void:
@@ -240,6 +257,8 @@ func _on_jolt() -> void:
 			stage.voice.shatter(stage.feet() + Vector2(0.0, -30.0))
 		stage.silence()
 		_tell("end_cry%d" % hits, str(CRIES[hits][0]), float(CRIES[hits][1]))
+	if CHEER.has(hits):
+		_call(str(CHEER[hits]), 1.5)
 
 # 찢어진 자리를 지금 남은 가닥의 수대로 그린다. 속의 빛은 옮겨 가는 옛 VEIL 의 것이다.
 func _bare_strands() -> void:
@@ -258,6 +277,7 @@ func _shed(from: Vector2, way: float, long: float, push: float) -> void:
 
 func _on_cut() -> void:
 	done = true
+	stage.apart = false
 	_after = 0.0
 	if stage.voice != null:
 		stage.voice.shatter(stage.feet() + Vector2(0.0, -30.0), 1.4)
@@ -280,7 +300,7 @@ func _on_cut() -> void:
 	if not await stage.rest(1.5):            # 아무도 말하지 않는 틈
 		return
 	stage._duck_to = 0.0
-	_back(VeilSight.CALM)
+	_back()
 	stage.light_up(2.6)
 	SfxPlayer.play("veil_take", -4.0, 1.0, "lights_back")      # 방의 불은 VEIL 이 되찾아 켠다. 장치를 이어받을 때와 같은 소리다
 	# 첫 교신과 같은 말로 돌아온다. 끊겨 있던 동안의 일을 VEIL 은 모르고, 요원은 대답하지 않는다.
@@ -293,16 +313,16 @@ func _on_cut() -> void:
 		return
 	stage.say("end_never_mind", "...아니에요. 말씀 안 하셔도 돼요.", 2.4)
 
-# 화면의 표시와 가장자리의 빛이 돌아온다. 빛의 색은 돌아온 쪽의 것이다.
-func _back(tone: Color) -> void:
-	create_tween().tween_method(func(a: float) -> void:
-		stage.host.hud.fade(a)
-		stage.rim(a, tone), 0.0, 1.0, 0.7)
+# 물들었던 화면이 VEIL 의 빛깔로 돌아온다.
+func _back() -> void:
+	create_tween().tween_method(_dye, minf(moved / MOVE, 1.0), 0.0, 0.7)
 
 # 다 옮겨 갔다. 두건은 빈 껍데기가 되어 내려앉고, 화면의 표시가 돌아오며 옛 VEIL 이 VEIL 의 이름으로 말한다.
 func _on_taken() -> void:
 	taken = true
 	done = true
+	stage.apart = false
+	_dye(1.0)
 	_after = 0.0
 	_knot.loose()
 	stage.silence()
@@ -315,7 +335,6 @@ func _on_taken() -> void:
 	stage.bar.visible = false                # 몸을 버리고 나갔다. 쏠 것이 없다
 	stage.host.hud.face.take()
 	stage.host.hud.trust_mark.visible = false
-	_back(FinalWork.VIOLET)
 	for one: Array in HELLO:
 		stage.host.subtitles._show_rival_subtitle(str(one[0]), float(one[1]), UiKit.PRIOR_TAKEN)
 		if not await stage.rest(float(one[1]) + 0.5):

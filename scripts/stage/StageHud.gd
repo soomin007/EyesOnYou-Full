@@ -142,6 +142,15 @@ func fade(a: float) -> void:
 	for c in canvas.get_children() + strip.get_children():
 		(c as CanvasItem).modulate.a = a
 
+# 옛 VEIL 이 VEIL 의 자리로 옮겨 오는 동안(FinalClose) 화면의 표시가 하나씩 보랏빛으로 물든다. k 는 옮겨 온 정도다. VEIL 의 얼굴이 가장 늦게까지 버틴다.
+const DYED: Color = Color(1.12, 0.62, 1.12)
+func dye(k: float) -> void:
+	var all: Array = strip.get_children() + canvas.get_children()
+	for i in all.size():
+		var from: float = 0.08 + 0.50 * float(i) / float(maxi(all.size() - 1, 1))
+		(all[i] as CanvasItem).modulate = Color.WHITE.lerp(DYED, smoothstep(from, from + 0.18, k))
+	face.turn(smoothstep(0.45, 1.0, k))
+
 # 일시정지 화면이 떠 있는 동안 싸움의 정보를 모두 감춘다. 어두운 바탕 뒤로 비치면 글이 서로 겹쳐 보인다.
 func show_all(on: bool) -> void:
 	canvas.visible = on

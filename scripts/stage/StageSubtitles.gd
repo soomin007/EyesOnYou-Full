@@ -77,6 +77,11 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 	VeilFace.blink()
 	_told = {"line": _talk.say("VEIL", message, duration, 0.12 if fast_in else 0.3)}
 
+# VEIL 이 다른 말과 겹쳐 외친다. 떠 있던 다른 자막은 바로 거둔다(FinalClose).
+func shout(line: String, secs: float) -> TalkLine:
+	_show_veil_subtitle(line, secs, false, true)
+	return _told.get("line", null) as TalkLine
+
 # 옛 VEIL 의 자막. 지금의 VEIL(하늘색)과 색과 테두리로 가르고, 이름표는 정체를 밝히기 전까지 "?" 다. as_name 을 주면 그 이름으로 뜬다.
 # 말할 때마다 화면을 번쩍이지 않는다(사용자 2026-08-14 2차). 글리치는 구조 비트(P2 진입, 가짜 클리어 찢김)에만 쓴다.
 func _show_rival_subtitle(message: String, duration: float, as_name: String = "") -> void:

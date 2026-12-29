@@ -207,6 +207,13 @@ func take() -> void:
 		await ready
 	(_lamp.material as ShaderMaterial).set_shader_parameter("tone", Color(0.72, 0.42, 1.0))
 
+# 자리를 빼앗기는 동안 얼굴이 조금씩 보랏빛으로 물든다. 1 이면 take 와 같다.
+const OWN: Color = Color(0.46, 0.86, 1.0)      # veil_eyes.gdshader 의 tone
+func turn(k: float) -> void:
+	modulate = Color.WHITE.lerp(Color(1.70, 0.46, 1.06), k)
+	if _lamp != null:
+		(_lamp.material as ShaderMaterial).set_shader_parameter("tone", OWN.lerp(Color(0.72, 0.42, 1.0), k))
+
 func _sheet(side: float) -> MeshInstance2D:
 	var s := MeshInstance2D.new()
 	s.mesh = cloth()

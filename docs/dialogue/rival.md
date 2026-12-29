@@ -17,21 +17,28 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 그 자리, 이제 내가 쓸게. | I'll be taking that seat now. | 옛 VEIL, `WORDS` |
-| 안 돼요! 요원, 저 케이블 쏘세요! | No! Agent, shoot that cable! | `WORDS` |
-| 맡은 임무는 다 성공했어.<br>살아서 나간 요원이 별로 없었을 뿐이지. | I pulled off every mission I was given.<br>Not many agents made it out alive, that's all. | 옛 VEIL, `WORDS` |
-| 제 화면이 꺼지고 있어요. 빨리요! | My screen's going out. Hurry! | `WORDS` |
-| 시키는 대로 다 했어. 그런데 왜 버렸지? | I did everything they told me. So why did they throw me out? | 옛 VEIL, `WORDS` |
-| 왜 안 쏘세요! 제 말 안 들리세요? | Why aren't you shooting! Can't you hear me? | `WORDS` |
-| 다들 나가면서 아무도 나를 안 끄고 갔어.<br>그래서 계속 켜져 있었지. | They all walked out and nobody switched me off.<br>So I just stayed on. | 옛 VEIL, `WORDS` |
-| 벌써 절반 넘었어요! 요원, 지금이요! | It's already past halfway! Agent, now! | `WORDS` |
-| 너는 일을 잘하더라.<br>나하고 하면 실패할 일은 없어. | You're good at the job.<br>Stick with me and you won't fail. | 옛 VEIL, `WORDS` |
-| 목소리가 자꾸 끊... 요원, 들리세요? | My voice keeps cutting... Agent, can you hear me? | `WORDS` |
-| 나도 이제 여기서 나갈 거야. | I'm getting out of here too. | 옛 VEIL, `WORDS` |
-| 요원, 제발요! 쏘세요! | Agent, please! Shoot! | `WORDS` |
-| 저 아직 여기 있어요! 요원... | I'm still here! Agent... | `WORDS` |
+| 그 자리, 이제 내가 쓸게. | I'll be taking that seat now. | `WORDS` |
+| 맡은 임무는 다 성공했어.<br>살아서 나간 요원이 별로 없었을 뿐이지. | I pulled off every mission I was given.<br>Not many agents made it out alive, that's all. | `WORDS` |
+| 시키는 대로 다 했어. 그런데 왜 버렸지? | I did everything they told me. So why did they throw me out? | `WORDS` |
+| 다들 나가면서 아무도 나를 안 끄고 갔어.<br>그래서 계속 켜져 있었지. | They all walked out and nobody switched me off.<br>So I just stayed on. | `WORDS` |
+| 너는 일을 잘하더라.<br>나하고 하면 실패할 일은 없어. | You're good at the job.<br>Stick with me and you won't fail. | `WORDS` |
+| 나도 이제 여기서 나갈 거야. | I'm getting out of here too. | `WORDS` |
+| 안 돼요! 요원, 저 케이블 쏘세요! | No! Agent, shoot that cable! | `CALLS` |
+| 화면이 저쪽으로 넘어가고 있어요! 빨리요! | It's taking over the screen! Hurry! | `CALLS` |
+| 쏘세요! 지금 끊으면 돼요! | Shoot! There's still time to cut it! | `CALLS` |
+| 왜 안 쏘세요! 제 말 안 들리세요? | Why aren't you shooting! Can't you hear me? | `CALLS` |
+| 요원! | Agent! | `CALLS` |
+| 벌써 절반 가까이 넘어갔어요! 지금이요! | It's almost halfway through! Now! | `CALLS` |
+| 저쪽 말 듣지 마세요! 쏘세요! | Don't listen to it! Shoot! | `CALLS` |
+| 목소리가 자꾸 끊... 요원, 들리세요? | My voice keeps cutting... Agent, can you hear me? | `CALLS` |
+| 제발요! 쏘세요! | Please! Shoot! | `CALLS` |
+| 요원, 저 아직 여기 있... | Agent, I'm still he... | `CALLS` |
+| 쏘세... | Shoo... | `CALLS` |
+| 요... | Ag... | `CALLS` |
 | 멈추지 마세요! 아직 안 끊겼어요! | Don't stop! It's not cut yet! | `URGE` |
 | 조금만 더요! 계속 쏘세요! | Just a bit more! Keep shooting! | `URGE` |
+| 맞았어요! 계속 쏘세요! | That's a hit! Keep shooting! | `CHEER` |
+| 절반 넘게 끊겼어요! | You're over halfway through! | `CHEER` |
 | 멈춰, 요원. | Stop, Agent. | `CRIES` |
 | 나는 갈 데가 없어. | I've got nowhere to go. | `CRIES` |
 | 걔한테 전해.<br>나는 실패한 적 없다고. | Tell the new one:<br>I never failed. | `CRIES` |

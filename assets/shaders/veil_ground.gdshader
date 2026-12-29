@@ -12,6 +12,9 @@ uniform vec3 tone : source_color = vec3(0.42, 0.86, 1.0);
 uniform float shown = 1.0;          // VEIL 과 이어진 정도. 방해 장치에 가까워지면 0 이 된다(StageNight)
 uniform float keep = 1.0;           // 물결이 지나간 자리에 줄이 남는 정도. 눈을 잃은 VEIL 은 소리가 닿은 순간만 짚는다(NightRail)
 
+uniform vec3 taken = vec3(0.0);     // 옛 VEIL 이 차지한 자리의 한가운데와 반지름. 그 속의 줄은 보랏빛이다(FinalClose)
+const vec3 OLD = vec3(0.72, 0.42, 1.0);      // FinalWork.VIOLET
+
 global uniform float view_lift;      // baked.gdshader 와 같은 값
 const float EYE_D = 1300.0;
 const float EYE_UP = 190.0;
@@ -34,5 +37,6 @@ void fragment() {
 	float front = exp(-pow((gone + 34.0) / 70.0, 2.0));
 	float near = 1.0 - smoothstep(220.0, 780.0, distance(v_w, me));
 	float a = (line + glow) * COLOR.a * (on * (0.15 + 0.62 * near) * keep + 0.75 * front * on);
-	COLOR = vec4(tone * a * shown, 1.0);
+	float stolen = taken.z <= 0.0 ? 0.0 : 1.0 - smoothstep(taken.z - 60.0, taken.z, distance(v_w, taken.xy));
+	COLOR = vec4(mix(tone, OLD, stolen) * a * shown, 1.0);
 }

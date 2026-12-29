@@ -312,7 +312,7 @@ func _build_lines() -> Array:
 		# 라이벌 기억(축 C), 다회차 오프닝 반 박자: 내 VEIL의 "기록상 처음" 뒤에 끼어드는 한 줄.
 		# 재진입 런은 위 재진입 라인이 그 역할(런당 라이벌 언급 1~2회 상한).
 		if not GameState.story_mode and GameState.playthrough_count >= 1 and not GameState.reentry_run:
-			out.append({"speaker": "RIVAL", "text": "새 버전은 기억을 못 해. 나는 다 기억하는데."})
+			out.append({"speaker": "RIVAL", "text": "나는 안 지워졌어, 요원. 네가 지난번에 뭘 했는지 다 기억해."})
 		return out
 	# 막 진입(막2+)의 첫 stage면 문턱 멘트 1줄을 브리핑 앞에, 막 진입 카드와 한 박자(B-4).
 	# 쓰러지면 막의 처음으로 돌아오므로, 이 막에서 이미 들은 말은 되풀이하지 않는다.

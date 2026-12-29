@@ -66,8 +66,12 @@ func _other_says(line: String, secs: float) -> void:
 	SfxPlayer.play("veil_subtitle_in", 0.0, 0.72)
 	speaker().say(line, voice_at[0], int(voice_at[1]), float(voice_at[2]), secs)
 
+# 끝 장면에서는 두 VEIL 의 말이 겹친다. 켜 두면 한쪽이 말을 꺼내도 다른 쪽의 말은 그대로 남는다(FinalClose).
+var apart: bool = false
+
 func _clear_words() -> void:
-	super()
+	if not apart:
+		super()
 	if voice != null:
 		voice.leave()
 

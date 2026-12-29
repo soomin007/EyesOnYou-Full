@@ -25,6 +25,7 @@
 | 화물을 끌어 올릴 때 | `weight_hoist` | METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 0.05초 |
 | 케이블이 끊어질 때 | `thread_cut` | R25-12-Large Plucked Bow on Wood | [Red_Library_Foley_Props_3](https://archive.org/details/Red_Library_Foley_Props_3) | 9.69, 38.7초 |
 | 케이블에서 불꽃이 튈 때 | `thread_burn` | G32-08-Buzzing Sparks | [GOLD_TAPE_32_Electricity](https://archive.org/details/GOLD_TAPE_32_Electricity) | 2.65초 |
+| 옛 VEIL이 장치를 도로 빼앗거나 케이블을 꽂을 때 | `line_retake` | R16-35-Metal Thump | [Red_Library_Metal](https://archive.org/details/Red_Library_Metal) | 1.27초 |
 | 마지막 케이블이 끊어질 때 | `last_thread` | ELECSprk_Loud electrical effect; sparks and hum_CS_USC | [SSE_Library_ELECTRICITY](https://archive.org/details/SSE_Library_ELECTRICITY) | 0.04초 |
 | 무너지는 터널이 쫓아올 때(이어지는 소리) | `cave_rumble` | NATDAval_Boulders crashing down mountain [two speeds]_CS_USC | [SSE_Library_NATURAL_DISASTER](https://archive.org/details/SSE_Library_NATURAL_DISASTER) | 2.2초 |
 
