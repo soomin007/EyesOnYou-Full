@@ -7,7 +7,7 @@ extends Node2D
 
 # 지금의 VEIL 과 뼈대가 같은 각진 글씨를 세로로 길게 늘이고, 점 줄 사이를 어둡게 비운다(old_voice.gdshader). 앞 번호의 기계에 남은 낡은 화면의 글씨다.
 const SIZE: int = 36                    # 점 글씨는 12의 배수에서만 점이 고르다
-const ROW: float = 64.0
+const ROW: float = 64.0                 # SIZE 일 때의 줄 사이
 const PACE: float = 0.045               # 글자 하나가 나타나는 사이(초)
 const OUT: float = 0.32
 const FALL: float = 1300.0
@@ -18,6 +18,7 @@ const RIM := Color(0.025, 0.012, 0.05, 0.94)
 
 class Glyph:
 	var c: String = ""
+	var px: int = SIZE
 	var at := Vector2.ZERO              # 글자의 왼쪽 아래
 	var half := Vector2.ZERO            # 돌 때의 축
 	var age: float = 0.0                # 0 보다 작으면 아직 나타나지 않았다
@@ -28,7 +29,8 @@ class Glyph:
 	var turn: float = 0.0
 
 var pace: float = PACE
-var row_wait: float = 0.0               # 줄이 바뀔 때 숨을 고르는 시간
+var row_wait: float = 0.0               # 줄이 바뀔 때 더 쉬는 시간
+var px: int = SIZE                      # 다음 말의 크기
 var real: bool = false                  # 화면이 느려져도 말은 제 빠르기로 나온다
 var _glyphs: Array[Glyph] = []
 var _font: Font = null
@@ -50,23 +52,28 @@ func say(raw: String, at: Vector2, way: int, room: float, secs: float) -> void:
 	if OS.has_environment("EOY_SAY_LOG"):
 		print("[SAY] ? %d %s" % [GameState.current_stage, Loc.t(raw)])
 	_font = UiKit.font(UiKit.PRIOR)
-	var rows: PackedStringArray = UiKit.by_sentence(raw, SIZE, room, UiKit.PRIOR).split("\n")
-	var n: int = 0
+	(material as ShaderMaterial).set_shader_parameter("dot_tall", float(px) / 12.0 * Loc.PRIOR_TALL)
+	var rows: PackedStringArray = UiKit.by_sentence(raw, px, room, UiKit.PRIOR).split("\n")
+	var due: float = 0.0
 	for k in rows.size():
-		var wide: float = _font.get_string_size(rows[k], HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
+		var wide: float = _font.get_string_size(rows[k], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var x: float = roundf(at.x - wide * (0.5 if way == 0 else 0.0 if way > 0 else 1.0))
+		var n: int = 0
 		for c in rows[k]:
 			var g := Glyph.new()
 			g.c = c
-			var w: float = _font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE).x
-			g.at = Vector2(x, roundf(at.y + ROW * float(k)))
-			g.half = Vector2(w * 0.5, -SIZE / 9.0 * 4.0)      # 점 줄의 배수라야 가로줄이 점에 맞는다
-			g.age = -pace * float(n) - row_wait * float(k)
+			g.px = px
+			var w: float = _font.get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+			g.at = Vector2(x, roundf(at.y + ROW * float(px) / float(SIZE) * float(k)))
+			g.half = Vector2(w * 0.5, -px / 9.0 * 4.0)      # 점 줄의 배수라야 가로줄이 점에 맞는다
+			n += 1
+			g.age = -due
+			due += pace + SayPace.rest(rows[k], n, pace)
 			g.end = secs
 			x += w
-			n += 1
 			if c != " " and c != "\u200b":
 				_glyphs.append(g)
+		due += maxf(row_wait, pace * 5.0)
 
 # 하던 말을 거둔다. 부서져 떨어지는 글자는 그대로 떨어지게 둔다.
 func leave() -> void:
@@ -124,7 +131,7 @@ func _draw() -> void:
 			var rise: float = 0.0 if g.loose else 5.0 * (1.0 - smoothstep(0.0, 0.14, g.age))
 			draw_set_transform(g.at + g.half + Vector2(0.0, rise), g.turn)
 			if pass_ == 0:
-				draw_char_outline(_font, -g.half, g.c, SIZE, 10, Color(RIM, RIM.a * a))
+				draw_char_outline(_font, -g.half, g.c, g.px, 10, Color(RIM, RIM.a * a))
 			else:
-				draw_char(_font, -g.half, g.c, SIZE, Color(INK if g.loose else BORN.lerp(INK, smoothstep(0.02, 0.26, g.age)), a))
+				draw_char(_font, -g.half, g.c, g.px, Color(INK if g.loose else BORN.lerp(INK, smoothstep(0.02, 0.26, g.age)), a))
 	draw_set_transform(Vector2.ZERO)

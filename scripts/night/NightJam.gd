@@ -143,4 +143,4 @@ func _smashed(at: Vector2, e: Enemy, i: int) -> void:
 	night._back()
 	if quiet:
 		night.skills.armed = true
-		night._say("volley", "다시 연결됐습니다. 지금 쏘시면 제가 한 번에 셋까지 맞힐게요.", 3.0, true)
+		night._say("volley", "다시 연결됐습니다. 지금 쏘시면 한 번에 셋까지 맞습니다.", 3.0, true)

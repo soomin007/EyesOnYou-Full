@@ -11,8 +11,8 @@ extends Node
 signal finished
 signal cue(what: String)              # 말에 적힌 순간("act")이 왔다. 단말기 옆에 비친 요원이 움직인다
 
-# 텍스트 속도, 사용자: "좀 늦춰줘". 기존 0.045 → 0.08로 한 박자 느리게.
-const TYPE_INTERVAL: float = 0.08
+# 글자 하나가 나오는 사이. 사용자가 늦춰 달라고 해서 0.08 이었는데, 이제 문장 끝과 말줄임표에서 쉬고 느린 말은 따로 느려지므로 보통 말은 조금 빠르게 한다.
+const STEP: float = 0.055
 # 시작 전 정지, 사용자: "시작하기 전에 1초 정도 딜레이".
 const START_DELAY: float = 1.0
 
@@ -22,12 +22,11 @@ var panel: PanelContainer
 const ROWS: int = 3
 var _rows: Array = []        # 위에서 아래로 [발화자 라벨, 말 라벨]
 var _log: Array = []         # 지금까지 찍힌 줄
-var _live: Label = null      # 지금 찍히는 줄
+var _live: Control = null    # 지금 찍히는 줄. 그 줄의 말 라벨을 잠시 대신한다
 
 var queued_lines: Array = []
 var line_idx: int = 0
-var current_full: String = ""
-var revealed: int = 0
+var _pace: SayPace = null
 var typing: bool = false
 var pause_remaining: float = 0.0
 var t: float = 0.0
@@ -51,8 +50,6 @@ func _ready() -> void:
 		who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(who)
 		var said: Label = UiKit.label(" ", UiKit.SAID, UiKit.TEXT, UiKit.OLD)
-		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		said.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(said)
 		v.add_child(row)
@@ -94,27 +91,29 @@ func _start_line() -> void:
 	var line: Dictionary = queued_lines[line_idx]
 	# 말은 다 찍혔을 때의 폭으로 미리 나눠 둔다. 찍는 동안 낱말이 다음 줄로 튀지 않는다.
 	var room: float = maxf(240.0, panel.size.x - 56.0 - 116.0 - float(UiKit.S4) - 2.0)
-	current_full = UiKit.fold(str(line.get("text", "")), UiKit.SAID, room, 0, _ink(str(line.get("speaker", ""))))
-	revealed = 0
+	_pace = SayPace.of(str(line.get("text", "")), UiKit.SAID, room, 0, _ink(str(line.get("speaker", ""))), line.get("beat", []), true, STEP / float(Loc.pace()))
 	t = 0.0
 	typing = true
 	pause_remaining = 0.0
-	_log.append([str(line.get("speaker", "")), current_full])
+	_log.append([str(line.get("speaker", "")), _pace.raw])
 	if line.has("act"):
 		cue.emit(str(line["act"]))
 	_refresh()
-	if _live != null:
-		_live.visible_characters = 0
+	_pace.put(_live, 0.0)
 
 # 끝의 세 줄을 다시 앉힌다. 같은 이가 이어 말하면 이름은 한 번만 적는다.
 func _refresh() -> void:
 	var from: int = maxi(0, _log.size() - ROWS)
 	var above: String = ""
-	_live = null
+	if _live != null:
+		_live.get_parent().remove_child(_live)
+		_live.queue_free()
+		_live = null
 	for k in ROWS:
 		var who: Label = _rows[k][0]
 		var said: Label = _rows[k][1]
-		said.visible_characters = -1
+		said.show()
+		SayPace.seat(who, 0.0)
 		if from + k >= _log.size():
 			who.text = " "
 			said.text = " "
@@ -128,9 +127,13 @@ func _refresh() -> void:
 			(l as Label).add_theme_font_override("font", UiKit.font(_ink(sp)))
 		who.add_theme_color_override("font_color", col if newest else col.lerp(UiKit.PLATE, 0.25))
 		said.text = TextUtil.keep_all(str(_log[from + k][1]))
-		said.add_theme_color_override("font_color", UiKit.TEXT if newest else UiKit.SOFT)
-		if newest:
-			_live = said
+		said.add_theme_color_override("font_color", UiKit.SOFT)
+		if newest:                # 지금 하는 말은 크기가 섞일 수 있어 따로 앉힌다. 지나간 말은 제 크기로 돌아간다
+			said.hide()
+			_live = _pace.node(UiKit.TEXT)
+			_live.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			said.get_parent().add_child(_live)
+			SayPace.seat(who, _pace.drop)
 
 # 첫 번째 VEIL 은 케이블과 최종 보스에서 듣는 그 글씨와 보랏빛 그대로 말한다. 이름을 풀어 말하지 않아도 같은 목소리임을 안다.
 func _ink(sp: String) -> int:
@@ -151,15 +154,10 @@ func _process(delta: float) -> void:
 		return
 	if typing:
 		t += delta
-		if t >= TYPE_INTERVAL:
-			t = 0.0
-			revealed += Loc.pace()
-			if revealed >= current_full.length():
-				revealed = current_full.length()
-				typing = false
-				pause_remaining = float(queued_lines[line_idx].get("delay", 1.6))
-			if _live != null:
-				_live.visible_characters = TextUtil.keep_all(current_full.substr(0, revealed)).length() if typing else -1
+		_pace.put(_live, t)
+		if t >= _pace.total:
+			typing = false
+			pause_remaining = float(queued_lines[line_idx].get("delay", 1.6))
 		return
 	# 줄 사이 침묵
 	pause_remaining -= delta

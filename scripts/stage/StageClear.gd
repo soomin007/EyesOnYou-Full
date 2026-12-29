@@ -320,7 +320,7 @@ func _begin_clear_sequence() -> void:
 	if _check_pacifist_clear():
 		GameState.pacifist_line_shown = true
 		delay = maxf(delay, 3.2)   # 대사 읽을 여유
-		host.subtitles._show_veil_subtitle("한 발도 안 쏘셨어요. 이렇게도 지나갈 수 있네요.", 3.0)
+		host.subtitles._show_veil_subtitle("한 발도 안 쏘셨네요. 이렇게도 지나갈 수 있군요.", 3.0)
 	# 회수 문서 연출(ArcturusDocumentOverlay, layer 25)이 클리어 후 화면을 덮는 맵은 클리어 페이드
 	# (layer 38)가 문서를 가린다 → 페이드 생략(문서 자체 배경으로 어두워짐). ④ 이후 종이 문서는
 	# 스토리 lab 경로에만 남고, core_recovery는 터널 씬으로 전환이라 페이드가 자연스러운 이음새
@@ -382,7 +382,7 @@ func _begin_clear_sequence() -> void:
 			and GameState.current_stage - GameState.bonus_line_last_stage >= 3:
 		GameState.bonus_line_last_stage = GameState.current_stage
 		if GameState.last_clear_nohit:
-			veil_line = "한 대도 안 맞으셨어요. 정말 잘하시네요."
+			veil_line = "한 대도 안 맞으셨네요. 보고서에 그대로 적겠습니다."
 		else:
 			veil_line = "전부 쓰러졌어요. 이제 신호가 하나도 없습니다."
 	# 엔딩으로 나가는 길에서는 점수판을 띄우지 않는다. 밖으로 걸어 나간 다음 곧바로 검은 화면의 말로 이어진다.

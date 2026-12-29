@@ -576,7 +576,7 @@ func _teach(p: Player) -> void:
 	if first.lit and ends and p.global_position.x < first.position.x:
 		night._say("turn", "불빛이 돌아와요. 파란 띠가 있는 칸에 숨거나, 대시로 뚫고 가세요.", 4.0, true)
 	if hunting == 2 and _since > 0.6 and not night.fighting() and night._read():
-		night._say("call_out", "뒤에서 발소리가 나요. 제가 출구 쪽에서 소리를 낼 테니까 그쪽으로 뛰세요!", 4.0, true)
+		night._say("call_out", "뒤에서 발소리가 나요! 출구 쪽에서 소리를 낼 테니까 그쪽으로 뛰세요!", 4.0, true)
 
 # ─── 그림 ───
 

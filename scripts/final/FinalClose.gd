@@ -50,7 +50,7 @@ const CALLS: Array = [
 	[36.4, "쏘세...", 1.1],
 	[39.6, "요...", 0.9],
 ]
-const URGE: Array = ["멈추지 마세요! 아직 안 끊겼어요!", "조금만 더요! 계속 쏘세요!"]      # 쏘다가 멈춘 요원에게 VEIL 이 외치는 말. 가닥이 반 넘게 끊겼으면 뒤엣것이다
+const URGE: Array = ["멈추지 마세요! 아직 안 끊겼어요!", "거의 다 됐어요! 계속 쏘세요!"]      # 쏘다가 멈춘 요원에게 VEIL 이 외치는 말. 가닥이 반 넘게 끊겼으면 뒤엣것이다
 const CHEER: Dictionary = {1: "맞았어요! 계속 쏘세요!", 4: "절반 넘게 끊겼어요!"}      # 몇째 가닥이 끊겼을 때 옛 VEIL 의 말 위로 외치는가
 const CRIES: Dictionary = {              # 몇째 가닥이 끊겼을 때 나오는 말인가. 마지막 말은 다음 한 발에 끊긴다. 기다리면 끝까지 들린다
 	1: ["멈춰, 요원.", 2.2],
@@ -208,9 +208,9 @@ func _dye(k: float) -> void:
 	if stage.host.dark._lines != null:           # 발판의 줄은 두건에서 가까운 쪽부터 물든다
 		(stage.host.dark._lines.material as ShaderMaterial).set_shader_parameter("taken", Vector3(AT.x, AT.y - 40.0, 800.0 * k))
 
-# VEIL 이 외친다. 옛 VEIL 의 말을 끊지 않고 그 위에 겹친다. 밀려날수록 글이 흐려지고 보랏빛이 섞인다.
+# VEIL 이 외친다. 옛 VEIL 의 말을 끊지 않고 그 위에 겹친다. 밀려날수록 글이 작아지고 흐려지고 보랏빛이 섞인다. 옛 VEIL 의 글씨는 그만큼 커진다(_tell).
 func _call(line: String, secs: float) -> void:
-	var t_: TalkLine = stage.host.subtitles.shout(line, secs)
+	var t_: TalkLine = stage.host.subtitles.shout(line, secs, 0 if moved < MOVE * 0.36 else UiKit.SAID if moved < MOVE * 0.65 else UiKit.BODY)
 	if t_ != null:
 		var k: float = clampf(moved / MOVE, 0.0, 1.0)
 		t_.fade_to = lerpf(1.0, 0.45, k)
@@ -224,6 +224,7 @@ func _tell(key: String, line: String, secs: float) -> void:
 	var v: FinalVoice = stage.speaker()
 	v.real = true                            # 화면이 느려져도 말은 제 빠르기로 나온다
 	v.pace = 0.018 if key.begins_with("end_cry") else FinalVoice.PACE
+	v.px = 48 if line == str(WORDS[-1][1]) else FinalVoice.SIZE      # 거의 다 넘어왔을 때의 말은 VEIL 의 외침을 덮을 만큼 크다
 	v.row_wait = 0.75 if key == "end_cry6" else 0.0
 	stage.say(key, line, secs, true, "rival")
 

@@ -204,7 +204,7 @@ const ALL_ROUTES: Array = [
 		"disposal": "leave",
 		"tags": ["우회"],
 		"veil_comment": "막는 사람이 없어요. 걸어서 나가시면 됩니다.",
-		"entry_comment": "문은 제가 다 열어 뒀어요. 불도 켜 놨고요.",
+		"entry_comment": "문은 다 열어 뒀습니다. 불도 켜 놨고요.",
 	},
 	{
 		"id": "route_lab",
@@ -751,7 +751,7 @@ static func device_label(route: Dictionary) -> String:
 # 숨은 방과 VEIL 이 따라가지 못하는 방(alone)은 항상 제외. 사유 대사는 종결어미 단조 회피(어투 규칙).
 const REC_REASON: Dictionary = {
 	"dark": [
-		"불 꺼진 데서는 제가 도움이 될 거예요. 이쪽은 어떠세요?",
+		"불 꺼진 데서는 우리가 유리해요. 이쪽은 어떠세요?",
 	],
 	"first": [
 		"처음이니까 쉬운 쪽이 좋겠어요.",
@@ -760,7 +760,7 @@ const REC_REASON: Dictionary = {
 	],
 	"struggling": [
 		"방금 많이 맞으셨잖아요. 이쪽이 그나마 낫습니다.",
-		"지금은 무리 안 하시는 게 좋겠어요.",
+		"지금은 무리하지 마세요.",
 		"이쪽이 좀 편해요. 한숨 돌리시죠.",
 	],
 	"record": [
@@ -769,8 +769,8 @@ const REC_REASON: Dictionary = {
 		"여기를 지나면 체력이 한 칸 찹니다.",
 	],
 	"skilled": [
-		"요원이라면 하실 수 있어요. 얻는 것도 많고요.",
-		"여기가 제일 위험합니다. 그래도 지금 요원이라면 괜찮을 거예요.",
+		"위험하긴 한데, 그만큼 얻는 것도 많습니다.",
+		"여기가 제일 위험합니다. 그래도 지금까지 하신 걸 보면 될 것 같아요.",
 		"위험한 대신 경험치를 많이 줍니다.",
 	],
 	"steady": [

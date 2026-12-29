@@ -120,8 +120,8 @@ func _raise(p: Player) -> void:
 	VeilFace.feel("worry", 2.4)
 	if night.cord != null and night.cord.call("speaks"):
 		return                       # 눈앞의 배전함에 손을 대 달라는 말을 대신 한다(CutLamps). 둘을 이어서 하면 뒤의 말이 싸움이 끝날 때쯤 나온다
-	night._say("alarm", "들켰어요! 5초만 버티세요. 제가 불을 끌게요." if NightSkills.has("dark")
-		else "들켰어요! 10초만 버티세요. 제가 불을 끌게요.", 3.4, true)
+	night._say("alarm", "들켰어요! 5초만 버티세요. 불 끕니다!" if NightSkills.has("dark")
+		else "들켰어요! 10초만 버티세요. 불 끕니다!", 3.4, true)
 
 # 불이 켜져 있는 동안. 증원을 들여보내고, VEIL 이 불을 끌 때까지 센다.
 func _hold(delta: float, p: Player) -> void:
@@ -168,7 +168,7 @@ func _way_in(way: int, p: Player) -> float:
 
 func _cut() -> void:
 	douse()
-	night._say("cut", "불 껐어요. 지금 자리를 옮기세요.", 3.0, true)
+	night._say("cut", "불 껐습니다. 지금 자리를 옮기세요.", 3.0, true)
 
 # VEIL 이 불을 껐다. 오던 증원은 더 오지 않고, 싸우던 경비는 요원을 놓치고 마지막으로 본 자리부터 뒤진다.
 func douse() -> void:

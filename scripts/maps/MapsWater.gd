@@ -132,7 +132,7 @@ static func _sewers_junction() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(356, 1180), "box": Vector2(300, 1200), "roof": 1132.0, "hang": 1132.0, "look": 0.5, "pace": 1.45, "first": "sniper",
 				"feed": [Vector2(300, 690), Vector2(402, 690), Vector2(402, 1120), Vector2(384, 1140), Vector2(314, 1140)],
-				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요.", 3.8]},
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8]},
 		],
 		"rewards": {
 			# 좌측(경비 통로) XP 2개. 경비를 잡으면 경험치가 더 붙는다.
@@ -437,7 +437,7 @@ static func _pump_station() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(1600, 312), "box": Vector2(1600, 460), "roof": 84.0, "look": PI - 0.6, "pace": 1.2, "first": "sniper",
 				"feed": [Vector2(3186, 93), Vector2(1626, 93), Vector2(1608, 109)],
-				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요.", 3.8]},
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8]},
 			{"what": "gun", "at": Vector2(4370, 312), "box": Vector2(4150, 460), "roof": -150.0, "hang": 352.0, "look": PI - 0.5, "first": "sniper",
 				"feed": [Vector2(5236, -70), Vector2(4396, -70), Vector2(4382, -54), Vector2(4382, 344), Vector2(4346, 376), Vector2(4270, 388), Vector2(4196, 376), Vector2(4160, 360)],
 				"crowd": [["patrol", Vector2(4040, 600), {"face": 1}, 0.9], ["patrol", Vector2(4300, 600), {"face": -1}, 1.3], ["patrol", Vector2(4440, 600), {"face": -1}, 1.9]]},

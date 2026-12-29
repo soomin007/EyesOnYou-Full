@@ -40,7 +40,8 @@ func _dress() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", int(GAP))
 
-func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool = false) -> TalkLine:
+# most_px 는 글자 크기의 한도다. 0 이면 자리에 맞춰 고른다. 작아지는 목소리에 쓰고, 그때는 외쳐도 커지지 않는다.
+func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool = false, most_px: int = 0) -> TalkLine:
 	if OS.has_environment("EOY_SAY_LOG"):      # 한 판에 몇 마디를 하는지 센다(python tools/campaign.py --say)
 		print("[SAY] %s %d %s" % [who, GameState.current_stage, body.replace("\n", " / ")])
 	var fit: Array = _fit(body, UiKit.PRIOR if UiKit.is_prior(who) else UiKit.SAY)
@@ -52,10 +53,15 @@ func say(who: String, body: String, hold: float, fade_in: float = 0.3, cut: bool
 			(c as TalkLine).recede()
 	if at_top:
 		live.reverse()
-	var t: TalkLine = TalkLine.of(who, body, float(fit[1]), int(fit[0]), int(fit[3]))
-	var rows: int = t.rows
-	var tall: float = float(fit[2]) + _tall(t.rows, int(fit[0]), UiKit.PRIOR if UiKit.is_prior(who) else UiKit.SAY)
+	var px: int = int(fit[0]) if most_px == 0 else mini(int(fit[0]), most_px)
+	var t: TalkLine = TalkLine.of(who, body, float(fit[1]), px, int(fit[3]), [], most_px == 0)
+	var tall: float = float(fit[2]) + _tall(t.rows, px, UiKit.PRIOR if UiKit.is_prior(who) else UiKit.SAY) + t._pace.taller
 	var under: float = INF if at_top else _under() + SLACK
+	if t._pace.taller > 0.0 and tall > under:      # 큰 글자 때문에 요원의 다리를 가리게 되면 키우지 않는다
+		tall -= t._pace.taller
+		t.free()
+		t = TalkLine.of(who, body, float(fit[1]), px, int(fit[3]), [], false)
+	var rows: int = t.rows
 	for k in range(live.size() - 1, -1, -1):
 		var past: TalkLine = live[k]
 		rows += past.rows

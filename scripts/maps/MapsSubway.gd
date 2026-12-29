@@ -53,7 +53,7 @@ static func _subway_transfer() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(1150, 112), "box": Vector2(1150, 240), "look": 0.0, "pace": 1.45,
 				"feed": [Vector2(2760, -74), Vector2(1176, -74), Vector2(1158, -58)], "rods": HANGERS.slice(0),
-				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요.", 3.8]},
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8]},
 			{"what": "gun", "at": Vector2(2092, 318), "box": Vector2(2092, 130), "look": PI, "pace": 1.6,
 				"feed": [Vector2(2760, -85), Vector2(2118, -85), Vector2(2100, -69)], "rods": HANGERS.slice(5),
 				"crowd": [["patrol", Vector2(2330, 420), {"face": -1}, 1.6], ["patrol", Vector2(2425, 420), {"face": -1}, 2.3]]},

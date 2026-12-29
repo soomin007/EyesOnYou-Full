@@ -3,7 +3,8 @@ extends PanelContainer
 
 # 자막 한 덩이. 요원의 바이저에 뜨는 말 가운데 가장 조용한 모습이다. 어두운 띠에 작은 얼굴과 이름과 글만 둔다.
 # 네 귀퉁이 조준틀(VisorPane)은 말을 꺼내는 순간에만 조여들었다가 FRAME_T 뒤에 사라진다. 적을 짚는 틀과 헷갈리지 않게 하려는 것이다.
-# 길면 뜻이 나뉘는 곳에서 두 줄로 접는다. 글자는 타자 치듯 나온다. 판의 크기는 처음부터 다 쓴 글에 맞춰 두므로 치는 동안 흔들리지 않는다.
+# 길면 뜻이 나뉘는 곳에서 두 줄로 접는다. 글자는 타자 치듯 나온다. 빠르기와 크기는 SayPace 가 정한다. 판의 크기는 처음부터 다 쓴 글에 맞춰 두므로
+# 치는 동안 흔들리지 않는다.
 # 이름과 글이 한 문장처럼 읽히지 않게 얼굴과 색과 넓은 틈으로 가른다(2026-08-11 지적).
 
 const SIZE: int = UiKit.SAID       # 싸우면서 읽는 글이라 본문(18)보다 크다
@@ -19,7 +20,8 @@ var due: float = 0.0               # 다 읽을 수 있는 때(나이). 다음 �
 var gone: bool = false
 var rows: int = 1                   # 몇 줄로 접혔는지
 var receding: bool = false
-var _say: Label = null
+var _say: Control = null
+var _pace: SayPace = null
 var _raw: String = ""
 var fade_to: float = 1.0          # 다 나타났을 때의 진하기. 멀어지는 목소리는 흐리게 뜬다(FinalClose)
 var _tone: Color = UiKit.VEIL
@@ -27,7 +29,8 @@ var _stolen: bool = false         # 라이벌이 빼앗은 화면
 var _band: bool = false
 var _frame: float = 1.0           # 조준틀의 나이. 0 에서 1 까지 가면 사라진다
 
-static func of(who: String, body: String, room: float, size_px: int = SIZE, rows_most: int = 0) -> TalkLine:
+# beats 는 문장마다 어떻게 말하는지(SayPace). swell 이 거짓이면 외치는 말도 커지지 않는다.
+static func of(who: String, body: String, room: float, size_px: int = SIZE, rows_most: int = 0, beats: Array = [], swell: bool = true) -> TalkLine:
 	var t := TalkLine.new()
 	var rival: bool = UiKit.is_prior(who)
 	var tone: Color = UiKit.RIVAL if rival else UiKit.VEIL
@@ -60,17 +63,18 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE, rows
 		var bar: ColorRect = UiKit.divider(Color(tone.r, tone.g, tone.b, 0.45))
 		bar.custom_minimum_size = Vector2(1.0, 0.0)
 		h.add_child(bar)
-	t._raw = UiKit.fold(body, size_px, room, rows_most if rows_most > 0 else most(), ink)
-	t.rows = t._raw.count("\n") + 1
-	t._say = UiKit.para(t._raw, size_px, Color(0.94, 0.88, 1.0) if rival else UiKit.TEXT, 0.0, ink)
-	t._say.custom_minimum_size.x = minf(room, UiKit.text_width(t._raw, size_px, ink) + 2.0)
+	t._pace = SayPace.of(body, size_px, room, rows_most if rows_most > 0 else most(), ink, beats, swell)
+	t._raw = t._pace.raw
+	t.rows = t._pace.rows
+	t._say = t._pace.node(Color(0.94, 0.88, 1.0) if rival else UiKit.TEXT)
+	SayPace.seat(name_l, t._pace.drop)
 	h.add_child(t._say)
 	t.modulate.a = 0.0
 	return t
 
 # 나타나고, 치고, 머물고, 사라진다. cut 이 참이면 치는 시간만큼 더 기다려 주지 않는다(통신이 끊기는 연출).
 func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
-	due = hold if cut else 0.15 + type_time(_raw) + minf(maxf(float(_raw.length()) / READ, 1.2), hold)
+	due = hold if cut else 0.15 + _pace.total + minf(maxf(float(_raw.length()) / READ, 1.2), hold)
 	var tw: Tween = create_tween()
 	tw.tween_method(func(v: float) -> void: modulate.a = v * fade_to, 0.0, 1.0, fade_in if not _band else minf(fade_in, 0.10))
 	if _band:
@@ -78,7 +82,7 @@ func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
 		fr.tween_method(func(v: float) -> void:
 			_frame = v
 			queue_redraw(), 0.0, 1.0, FRAME_T)
-	tw.tween_interval(hold if cut else hold + type_time(_raw))
+	tw.tween_interval(hold if cut else hold + _pace.total)
 	tw.tween_callback(leave.bind(0.5))
 	type_in()
 
@@ -89,22 +93,10 @@ func show_plain(wait: float) -> void:
 	UiKit.enter(self, wait, 0.0, 0.25)
 
 func type_in(wait: float = 0.15) -> void:
-	_say.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
-	_say.visible_characters = 0
+	_pace.put(_say, 0.0)
 	var tw: Tween = _say.create_tween()
 	tw.tween_interval(wait)
-	# 처음과 끝은 천천히, 가운데는 빠르게(등속은 늘어진다는 2026-08-25 지적)
-	tw.tween_method(_type_to, 0.0, float(_raw.length()), type_time(_raw)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-
-func _type_to(v: float) -> void:
-	if int(v) >= _raw.length():
-		_say.visible_characters = -1
-	else:
-		_say.visible_characters = TextUtil.keep_all(_raw.substr(0, int(v))).length()
-
-# 글자마다 16ms, 0.2~0.85초. 머무는 시간을 늘리는 데에도 같은 값을 쓴다.
-static func type_time(body: String) -> float:
-	return clampf(float(body.length()) * 0.016, 0.2, 0.85)
+	tw.tween_method(func(v: float) -> void: _pace.put(_say, v), 0.0, _pace.total, _pace.total)
 
 func _process(delta: float) -> void:
 	age += delta

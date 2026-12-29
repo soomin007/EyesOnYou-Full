@@ -66,7 +66,7 @@ func _floor_on_screen() -> float:
 	return (host.get_viewport().get_canvas_transform() * Vector2(0.0, MapData.floor_top(host._map_data, x))).y
 
 # 자막창을 흔들거나 지직거리게 하지 않는다(2026-08-14 2차: 잠깐의 떨림조차 "글씨를 읽을 수 없다" 반려).
-func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false) -> void:
+func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool = false, fast_in: bool = false, most_px: int = 0) -> void:
 	if not host.is_inside_tree() or host.outage.cut_off():
 		return   # 방을 떠난 뒤에 도착한 말이거나, 교신이 끊긴 방이다
 	host.veil_beats.let_go()
@@ -75,11 +75,11 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 	SfxPlayer.play("veil_subtitle_in")
 	_ensure_talk()
 	VeilFace.blink()
-	_told = {"line": _talk.say("VEIL", message, duration, 0.12 if fast_in else 0.3)}
+	_told = {"line": _talk.say("VEIL", message, duration, 0.12 if fast_in else 0.3, false, most_px)}
 
 # VEIL 이 다른 말과 겹쳐 외친다. 떠 있던 다른 자막은 바로 거둔다(FinalClose).
-func shout(line: String, secs: float) -> TalkLine:
-	_show_veil_subtitle(line, secs, false, true)
+func shout(line: String, secs: float, most_px: int = 0) -> TalkLine:
+	_show_veil_subtitle(line, secs, false, true, most_px)
 	return _told.get("line", null) as TalkLine
 
 # 옛 VEIL 의 자막. 지금의 VEIL(하늘색)과 색과 테두리로 가르고, 이름표는 정체를 밝히기 전까지 "?" 다. as_name 을 주면 그 이름으로 뜬다.

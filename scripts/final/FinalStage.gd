@@ -371,7 +371,7 @@ func fall() -> bool:
 
 func on_tug(w: FinalWork) -> void:
 	if not w.kept:
-		say("tug", "표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 할게요.", 4.2, true)
+		say("tug", "표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 합니다.", 4.2, true)
 
 func on_face_down() -> void:
 	while saying("kept_word"):                   # 하던 말을 끊지 않는다. 얼굴은 5초 동안 내려와 있다
@@ -406,7 +406,7 @@ func on_cut(w: FinalWork) -> void:
 	freeze(0.05)
 	if w.kept:                                   # VEIL 은 손대지 않는다(FinalWork.backfire)
 		return
-	say("cut", "뽑혔습니다. 이걸로 저 팔을 칠게요.", 2.8, true)
+	say("cut", "뽑혔습니다. 이제 저 팔은 제가 치겠습니다.", 2.8, true)
 	_reach(at)
 
 # 장치가 팔을 부러뜨렸다. 요원이 끊은 장치에는 VEIL 이 손대지 않았는데도 팔이 탔다. 한 판에 한 번 그 까닭을 말한다.
@@ -582,7 +582,7 @@ func _open_dark(again: bool) -> void:
 			return
 	if falling:
 		return
-	say("draw", "발판은 제가 그렸어요. 조준도 제가 할 테니까 쏘기만 하세요.", 3.2)
+	say("draw", "발판은 선으로 표시했습니다. 조준도 제가 할 테니까 쏘기만 하세요.", 3.2)
 	if not await rest(2.4 if not again else 0.7):
 		return
 	scene = false

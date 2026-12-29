@@ -331,7 +331,7 @@ func _call_threat(who: Node2D, spos: Vector2, me: Vector2) -> void:
 	var line: String
 	if not GameState.knows("marks"):
 		GameState.learn("marks")
-		line = "안 보이는 쪽은 제가 보고 있을게요. 화면 끝에 표시가 뜨면 거기 적이 있는 거예요."
+		line = "안 보이는 쪽은 제가 보고 있습니다. 화면 끝에 표시가 뜨면 거기 적이 있는 거예요."
 	elif _is_degraded():
 		_called += 1
 		line = Loc.t("%s에 하나 있어요. 흐려서 뭔지는 모르겠네요.") % dir_txt

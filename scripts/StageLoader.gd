@@ -104,6 +104,7 @@ const ORDER: Array = [
 	"scripts/DisposalChoiceOverlay.gd",
 	"scripts/gfx/TexSample.gd",
 	"scripts/ui/AlertPlate.gd",
+	"scripts/ui/SayPace.gd",
 	"scripts/ui/TalkLine.gd",
 	"scripts/CondensateDrip.gd",
 	"scripts/CycleShutter.gd",

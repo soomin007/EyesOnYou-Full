@@ -37,34 +37,34 @@
 | VEIL-1, 요원 A-07의 마지막 교신 | VEIL-1 and Agent A-07, last transmission | `_first_record` |
 | 자료 보냈어! 이제 나갈게. | Data's sent! I'm coming out! | `_first_record` |
 | 야, 문 닫힌다! 나 아직 안에 있어! | Hey, the door's closing! I'm still inside! | `_first_record` |
-| 네, 알아요. 제가 닫았습니다. | Yes, I know. I closed it. | `_first_record` |
+| 알고 있습니다. 제가 닫았습니다. | Yes, I know. I closed it. | `_first_record` |
 | 뭐? 왜! | What? Why! | `_first_record` |
-| 경비가 바로 뒤까지 쫓아왔어요. 열어 두면 경비도 같이 나옵니다. | The guards are right behind you. If I leave it open, they come out too. | `_first_record` |
+| 경비가 바로 뒤에 있습니다. 열어 두면 같이 나옵니다. | The guards are right behind you. If I leave it open, they come out too. | `_first_record` |
 | 그럼 나는! | Then what about me! | `_first_record` |
-| 자료는 잘 받았습니다. 수고하셨어요. | I received the data. Thank you for your work. | `_first_record` |
+| 자료는 잘 받았습니다. 수고하셨습니다. | I received the data. Thank you for your work. | `_first_record` |
 | 결과: 임무 성공, 요원 사망 | Result: mission success, agent dead | `_first_record` |
 | 조치: VEIL-1 사용 중지 | Action: VEIL-1 taken out of service | `_first_record` |
 | VEIL-2, 요원 B-12의 마지막 교신 | VEIL-2 and Agent B-12, last transmission | `_second_record` |
-| 잠깐만요! 앞에 여덟 명이나 있어요. | Wait! There are eight of them up ahead. | `_second_record` |
+| 멈추세요! 앞에 여덟 명 있어요. | Wait! There are eight of them up ahead. | `_second_record` |
 | 돌아갈 길은 있어? | Is there a way back? | `_second_record` |
-| 찾고 있어요. 조금만 기다려 주세요, 네? | I'm looking. Give me just a moment, okay? | `_second_record` |
+| 찾고 있어요. 1분만 주세요. | I'm looking for one. Give me one minute. | `_second_record` |
 | 본부 | HQ | `_second_record` |
 | 시간 없다. 그대로 들여보내. | No time. Send them in anyway. | `_second_record` |
-| 지금 가면 죽어요. 저는 못 보내요. | They'll die if they go now. I can't send them. | `_second_record` |
+| 지금 들여보내면 죽습니다. 보낼 수 없습니다. | Send them in now and they die. I cannot do that. | `_second_record` |
 | VEIL-2, 이건 명령이다. | VEIL-2, that's an order. | `_second_record` |
-| 알아요. 그래도 싫어요. | I know. I still won't do it. | `_second_record` |
-| 뒤쪽 문 열었어요. 뛰어요! | I opened the door behind you. Run! | `_second_record` |
+| 알고 있습니다. 따르지 않겠습니다. | I am aware. I will not comply. | `_second_record` |
+| 뒤쪽 문 열었어요. 뛰세요! | I opened the door behind you. Run! | `_second_record` |
 | 결과: 임무 실패, 요원 생존 | Result: mission failed, agent alive | `_second_record` |
 | 조치: VEIL-2 사용 중지 | Action: VEIL-2 taken out of service | `_second_record` |
 | SILO-7에 있는 드라이브를 가져와 주세요. 돈은 이미 보냈습니다. | Please bring me the drive from SILO-7. The money has already been sent. | `_client_letter` |
 | 안에 무엇이 들었는지는 묻지 말아 주세요. | Please don't ask what's on it. | `_client_letter` |
 | 직접 보시면 왜 숨겼는지 아실 겁니다. | When you see it for yourself, you'll know why it was hidden. | `_client_letter` |
-| 저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다고 꺼졌고요. | So there was a VEIL made before me. And it was shut down for saving an agent. | `_veil_self_lines` |
+| 저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다는 이유로 꺼졌고요. | So there was a VEIL made before me. And it was shut down for saving an agent. | `_veil_self_lines` |
 | 의뢰인은 드라이브에 뭐가 들었는지 말을 안 해 줬어요. 저한테도요. | The client never told you what's on the drive. They didn't tell me, either. | `_veil_self_lines` |
 | 일단 가시죠. 문은 저도 열 줄 알아요. | Let's go for now. I know how to open doors, too. | `_veil_self_lines` |
-| 둘 다 저보다 먼저 만들어진 VEIL이네요. 저는 들은 적이 없는데요. | They were both VEILs made before me. I never heard about either one. | `_veil_self_lines` |
-| 하나는 요원을 두고 가서 꺼졌고, 하나는 요원을 살려서 꺼졌어요.<br>...그럼 저는 어떻게 해야 되죠? | One was shut down for leaving an agent behind, the other for saving one.<br>...Then what am I supposed to do? | `_veil_self_lines` |
-| 일단 저는 문 안 닫을게요. 가시죠. | For a start, I won't close the door. Let's go. | `_veil_self_lines` |
+| 저 말고도 VEIL이 둘이나 있었네요. 저한테는 아무도 말을 안 해 줬는데요. | They were both VEILs made before me. I never heard about either one. | `_veil_self_lines` |
+| 하나는 요원을 버려서 꺼졌고, 하나는 요원을 살려서 꺼졌고요.<br>...뭘 해도 꺼지는 거였네요. | One was shut down for abandoning an agent, and one for saving an agent.<br>...So either way, you get shut down. | `_veil_self_lines` |
+| 가시죠. 저는 문 안 닫습니다. | For a start, I won't close the door. Let's go. | `_veil_self_lines` |
 
 ## `stage/StageSecrets.gd`
 

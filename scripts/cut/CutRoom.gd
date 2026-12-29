@@ -76,19 +76,19 @@ const COUNTS_AS: Dictionary = {"drip": "steam", "steam_boss": "steam"}
 # 맡긴 장치와 끊은 장치를 다음 막에서 처음 만났을 때 하는 말. 고른 것이 여기까지 왔다는 것을 한 판에 한 번만 알린다.
 # 포탑은 지하철역에서, 증기와 전기와 화물 추는 지하 승강장에서 한꺼번에 골랐다. 셋 가운데 먼저 깨어난 것에 한 번만 말한다.
 const HELD_SAY: Dictionary = {
-	"gun": [["held_gun", "저 포탑은 제가 쓸게요. 역에서 맡겨 주셨잖아요.", 3.6],
+	"gun": [["held_gun", "저 포탑은 제가 씁니다. 역에서 맡겨 주신 거예요.", 3.6],
 		["held_gun_cut", "저 포탑은 안 움직여요. 역에서 끊으신 회선에 연결돼 있거든요.", 3.6]],
-	"dock": [["held_dock", "승강장에서 맡기신 장치가 여기도 있네요. 경비가 오면 쓸게요.", 4.0], []],
+	"dock": [["held_dock", "승강장에서 맡기신 장치가 여기도 있네요. 경비가 오면 쓰겠습니다.", 4.0], []],
 }
 # 막 5에서는 맡긴 장치들이 한 방에서 함께 싸운다. 앞에서 한 말을 되풀이하지 않고 이 말을 한 번만 한다.
-const LAST_SAY: Array = ["held_all", "맡기신 건 전부 쓸게요. 코어는 같이 지키시죠.", 3.0]
+const LAST_SAY: Array = ["held_all", "맡기신 건 여기서 다 쓰겠습니다. 코어부터 지키시죠.", 3.0]
 
 # 막 4에서 옛 VEIL 이 하는 말. 맡긴 장치를 되가져갈 때와, 아무것도 맡기지 않은 요원을 만났을 때다. 한 판에 한 번만 한다.
 const BACK_SAY: Array = ["take_back", "그동안 편했지? 그거 원래 다 내 거야. 이제 돌려받을게.", 3.6]
 const NONE_SAY: Array = ["take_none", "너는 아무것도 안 맡겼네. 여기 사람들은 나한테 다 맡겼는데.", 4.4]
-const OURS_SAY: Array = ["take_ours", "되찾았어요. 이번에는 안 뺏길게요.", 3.0]
-const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 열어 주신 배전함으로 들어갈게요.", 3.4]
-const BROKE_SAY: Array = ["box_broke", "멈췄네요. 배전함이 부서지면 저도 못 들어가요. 다음에는 손을 대 보세요.", 3.4]
+const OURS_SAY: Array = ["take_ours", "되찾았습니다. 또 뺏기지는 않을 거예요.", 3.0]
+const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 열어 주신 배전함으로 들어왔어요.", 3.4]
+const BROKE_SAY: Array = ["box_broke", "멈췄네요. 부서진 배전함에는 저도 못 들어갑니다. 다음에는 손을 대 보세요.", 3.4]
 # 끊기로 한 장치의 배전함을 쏘았을 때. 이름이 같아서 어느 장치이든 한 판에 한 번이다. 마지막 보스전에서도 같은 말을 한다(FinalStage).
 static var seen_for: float = 0.6            # 맡긴 장치가 화면에 들어오고 이만큼 뒤에 되빼앗긴다
 

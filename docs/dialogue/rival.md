@@ -36,7 +36,7 @@
 | 쏘세... | Shoo... | `CALLS` |
 | 요... | Ag... | `CALLS` |
 | 멈추지 마세요! 아직 안 끊겼어요! | Don't stop! It's not cut yet! | `URGE` |
-| 조금만 더요! 계속 쏘세요! | Just a bit more! Keep shooting! | `URGE` |
+| 거의 다 됐어요! 계속 쏘세요! | Just a bit more! Keep shooting! | `URGE` |
 | 맞았어요! 계속 쏘세요! | That's a hit! Keep shooting! | `CHEER` |
 | 절반 넘게 끊겼어요! | You're over halfway through! | `CHEER` |
 | 멈춰, 요원. | Stop, Agent. | `CRIES` |
@@ -63,15 +63,15 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 표시한 데를 쏘세요. 케이블이 거기 꽂혀 있어요. | Shoot where I've marked. That's where the cable's plugged in. | `tick` |
-| 표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 할게요. | Shoot the plug I've marked and knock it loose. I'll do the rest. | `on_tug` |
+| 표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 합니다. | Shoot the plug I've marked and knock it loose. I'll do the rest. | `on_tug` |
 | 머리가 내려왔습니다! 올라가기 전에 쏘세요! | Its head is down! Shoot before it goes back up! | `on_face_down` |
 | 저 빛에 걸리면 바로 쏩니다. 발판 밑은 안 비쳐요. | Touch that light and it shoots right away. It doesn't reach under the platforms. | `on_gaze` |
 | 총알이 발판에 막힙니다. 옆으로 나와서 쏘세요. | The platform's blocking your shots. Step out to the side. | `on_blocked` |
-| 뽑혔습니다. 이걸로 저 팔을 칠게요. | It's loose. I'll hit that arm with it. | `on_cut` |
+| 뽑혔습니다. 이제 저 팔은 제가 치겠습니다. | It's out. Now I'll hit that arm. | `on_cut` |
 | 기다렸어, 요원.<br>걔는 두고 나를 데려가. | I've been waiting, Agent.<br>Leave the new one. Take me. | 옛 VEIL, `_begin` |
 | 팔 하나로는 모자랐네. 두 개로 하자. | One arm wasn't enough. Let's make it two. | 옛 VEIL, `_crack` |
 | 다들 그 화면만 보면 긴장을 풀더라. | They all relax the moment they see that screen. | 옛 VEIL, `_open_dark` |
-| 발판은 제가 그렸어요. 조준도 제가 할 테니까 쏘기만 하세요. | I've drawn the platforms. I'll aim, too. You just shoot. | `_open_dark` |
+| 발판은 선으로 표시했습니다. 조준도 제가 할 테니까 쏘기만 하세요. | I've drawn the platforms. I'll aim, too. You just shoot. | `_open_dark` |
 
 ## `stage/StageRivalMarks.gd`
 

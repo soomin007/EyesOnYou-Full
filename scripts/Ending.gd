@@ -353,7 +353,7 @@ func _process(delta: float) -> void:
 		return
 	if not typing_done:
 		t += delta
-		if t >= TYPE_INTERVAL:
+		if t >= TYPE_INTERVAL + SayPace.rest(str(line.get("text", "")), revealed, TYPE_INTERVAL):
 			t = 0.0
 			revealed += Loc.pace()
 			var full: String = str(line.get("text", ""))

@@ -28,8 +28,8 @@
 | 어두운_환경 | Dark | `ALL_ROUTES` |
 | 외길입니다. 헤맬 일은 없겠네요. | One way through. No getting lost in there. | 지도의 한마디 |
 | 오른쪽 끝에 문이 하나 있습니다. 거기까지만 가시면 돼요. | There's a door at the far right. That's all we need to reach. | 들어간 직후 |
-| 포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요. | There's a junction box under the turret. Shoot it and the turret stops. Touch it and I can run the turret. | `_back_alley` |
-| 접속됐습니다. 저 포탑은 이제 제가 움직일게요. | I'm in. I'll run that turret from now on. | `_back_alley` |
+| 포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요. | There's a junction box under the turret. Shoot it and the turret stops. Touch it and I can run the turret. | `_back_alley` |
+| 접속됐습니다. 저 포탑은 이제 제가 씁니다. | I'm in. I'll run that turret from now on. | `_back_alley` |
 
 ## 외곽 옥상
 
@@ -42,7 +42,7 @@
 | 높은 데라 저격수가 있습니다. | It's high up, so there are snipers. | 지도의 한마디 |
 | 출구는 맨 위예요. 발판이 좁으니까 조심해서 올라가세요. | The exit's at the very top. The ledges are narrow, so watch your step. | 들어간 직후 |
 | 바람이 셉니다. 뛰면 옆으로 밀려요. | The wind's strong. It'll push you sideways when you jump. | `_rooftops` |
-| 건너편 저격수는 제가 맡을게요. | I'll take care of the sniper across the way. | `_rooftops` |
+| 건너편 저격수는 제가 잡겠습니다. | I'll take care of the sniper across the way. | `_rooftops` |
 
 ## 옛 배수로
 
@@ -79,8 +79,8 @@
 | 감시탑 | Watchtower | 이름 |
 | 층마다 저격수가 하나씩 있습니다. 빨간 선이 보이면 바로 움직이세요. | There's a sniper on every floor. If you see a red line, move. | 지도의 한마디 |
 | 출구는 꼭대기예요. 한 층씩 가시죠. | The exit's at the top. One floor at a time. | 들어간 직후 |
-| 저 서치라이트에도 배전함이 있네요. 손을 대 주시면 제가 비출게요. | That searchlight has a junction box, too. Touch it, and I'll aim the light for you. | `_watchtower` |
-| 저격수 눈을 비춰 볼게요. | Let me shine it in the sniper's eyes. | `_watchtower` |
+| 저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다. | That searchlight has a junction box, too. Touch it, and I'll aim the light for you. | `_watchtower` |
+| 저격수 눈에 불을 비춥니다. | Let me shine it in the sniper's eyes. | `_watchtower` |
 | 빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요. | If the light catches you, guards will come. Hide under a platform. | `_watchtower` |
 
 ## 격리 병동
@@ -138,7 +138,7 @@
 |---|---|---|
 | 조용해진 시설 | Quiet Facility | 이름 |
 | 막는 사람이 없어요. 걸어서 나가시면 됩니다. | Nobody's in the way. You can walk right out. | 지도의 한마디 |
-| 문은 제가 다 열어 뒀어요. 불도 켜 놨고요. | I've opened all the doors. The lights are on, too. | 들어간 직후 |
+| 문은 다 열어 뒀습니다. 불도 켜 놨고요. | I've opened all the doors. The lights are on, too. | 들어간 직후 |
 
 ## route_lab, `_lab`
 
@@ -147,7 +147,7 @@
 | 밝은_환경 | Bright | `ALL_ROUTES` |
 | 아까부터 잡히던 큰 신호가 여기 있네요. 돌아가는 길은 없습니다. | That big signal I've been picking up is in here. There's no way around. | 지도의 한마디 |
 | 저 위에 매달려 있네요. 아직은 안 움직여요. | It's hanging up there. It isn't moving yet. | 들어간 직후 |
-| 저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요. | That machine follows you. Bring it over this vent, and I'll knock it down with steam. | `_lab` |
+| 저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다. | That machine follows you. Bring it over this vent, and I'll knock it down with steam. | `_lab` |
 | 저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요. | Shoot that junction box and the vent lets out one big burst of steam. Do it when the machine is right above. | `_lab` |
 
 ## 통신 두절 구역
@@ -181,8 +181,8 @@
 | 지하 주차장 | Underground Garage | 이름 |
 | 불이 거의 나갔어요. 숨기에는 좋겠네요. | Most of the lights are out. Good for hiding. | 지도의 한마디 |
 | 차가 다 그대로 있네요. 여기서 일하던 사람들은 뭘 타고 갔을까요. | The cars are all still here. So how did the people who worked here leave? | 들어간 직후 |
-| 저 배전함에 손을 대 주시면 제가 불을 끌게요. | Touch that junction box, and I'll turn off the lights. | `_parking_lot` |
-| 불 끌게요. | Lights out. | `_parking_lot` |
+| 저 배전함에 손을 대 주세요. 여기 불을 끌 수 있습니다. | Touch that junction box, and I'll turn off the lights. | `_parking_lot` |
+| 불 끕니다. | Lights out. | `_parking_lot` |
 
 ## 변전소
 
@@ -199,7 +199,7 @@
 | 실험 구역 | Test Labs | 이름 |
 | 천장에 무거운 게 매달려 있습니다. 밑으로 갈 때 한 번씩 올려다보세요. | There's something heavy hanging from the ceiling. Look up before you walk under. | 지도의 한마디 |
 | 시험장입니다. 뭘 시험했는지는 안 나와 있네요. | It's a testing ground. It doesn't say what they were testing. | 들어간 직후 |
-| 프레스를 내려놨어요. 올라타시면 올려 드릴게요. | I've brought the weight down. Step on, and I'll lift you up. | `_testing_grounds` |
+| 프레스 내려놨습니다. 올라타시면 위로 올립니다. | I've brought the weight down. Step on, and I'll lift you up. | `_testing_grounds` |
 
 ## 철거 구역
 
@@ -341,18 +341,18 @@
 | 열차 | Train | `reward_type_label` |
 | 증기 | Steam | `reward_type_label` |
 | 프레스 | Cargo weight | `reward_type_label` |
-| 불 꺼진 데서는 제가 도움이 될 거예요. 이쪽은 어떠세요? | I can be useful in the dark. How about this way? | `device_label` |
+| 불 꺼진 데서는 우리가 유리해요. 이쪽은 어떠세요? | I can be useful in the dark. How about this way? | `device_label` |
 | 처음이니까 쉬운 쪽이 좋겠어요. | It's our first one, so let's take the easy way. | `device_label` |
 | 이쪽이 제일 덜 위험합니다. | This one's the least dangerous. | `device_label` |
 | 같이 해 보는 건 처음이니까, 이쪽이 나을 것 같아요. | It's our first time working together, so this one's better. | `device_label` |
 | 방금 많이 맞으셨잖아요. 이쪽이 그나마 낫습니다. | You took a lot of hits back there. This way's a bit easier. | `device_label` |
-| 지금은 무리 안 하시는 게 좋겠어요. | Let's not push it right now. | `device_label` |
+| 지금은 무리하지 마세요. | Let's not push it right now. | `device_label` |
 | 이쪽이 좀 편해요. 한숨 돌리시죠. | This one's easier. Catch your breath. | `device_label` |
 | 다치셨네요. 이쪽을 지나면 체력이 한 칸 찹니다. | You're hurt. This way gives you one heart back. | `device_label` |
 | 그 체력으로는 다음이 힘들어요. 여기서 채우고 가시죠. | The next one will be hard in that shape. Let's recover here first. | `device_label` |
 | 여기를 지나면 체력이 한 칸 찹니다. | You get one heart back when you clear this one. | `device_label` |
-| 요원이라면 하실 수 있어요. 얻는 것도 많고요. | You can handle this one, Agent. And it pays well. | `device_label` |
-| 여기가 제일 위험합니다. 그래도 지금 요원이라면 괜찮을 거예요. | This one's the most dangerous. But the way you're doing, I think you'll be fine. | `device_label` |
+| 위험하긴 한데, 그만큼 얻는 것도 많습니다. | It's dangerous, but you get that much more out of it. | `device_label` |
+| 여기가 제일 위험합니다. 그래도 지금까지 하신 걸 보면 될 것 같아요. | This one's the most dangerous. But the way you're doing, I think you'll be fine. | `device_label` |
 | 위험한 대신 경험치를 많이 줍니다. | It's dangerous, but it gives a lot of XP. | `device_label` |
 | 중간쯤 됩니다. 쉽지도 어렵지도 않아요. | Somewhere in the middle. Not easy, not hard. | `device_label` |
 | 무난하게 가시려면 이쪽이요. | If you want a safe bet, this is it. | `device_label` |
@@ -382,7 +382,7 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 사실 저도 현장은 오늘이 처음이에요. 모르는 건 모른다고 할게요. 그때는 요원이 정해 주세요. | This is my first day in the field, too. If I don't know something, I'll say so. Then it's your call. | `BRIEFINGS` |
+| 사실 저도 현장은 오늘이 처음입니다. 모르는 건 모른다고 할게요. 그때는 요원이 정해 주세요. | This is my first day in the field, too. If I don't know something, I'll say so. Then it's your call. | `BRIEFINGS` |
 | 경비가 같은 길만 왔다 갔다 하네요. 한 바퀴 지켜보고 움직이셔도 돼요. | The guards keep walking the same path. You can watch one round before you move. | `BRIEFINGS` |
 | 첫 구역, 이상 없음. ...이렇게 적으면 되는 거 맞죠? | First zone, all clear. ...Is that how I'm supposed to write it? | `BRIEFINGS` |
 | 총소리가 나면 경비가 모여들어요. 안 쏘고 지나갈 수 있으면 그것도 좋고요. | Gunshots bring the guards together. If you can get by without shooting, that works, too. | `BRIEFINGS` |
@@ -418,14 +418,14 @@ VEIL 의 말을 모아 두는 곳.
 | 심장부입니다. 드라이브 옆에 신호가 하나 더 있어요. 먼저 와 있었네요. | This is the heart of the facility. There's another signal next to the drive. It got here first. | `ACT_ENTRY` |
 | ...여기까지 이렇게 빨리 올 줄은 몰랐어요. | ...I didn't think we'd get this far this fast. | `CLOSER` |
 | ...그래도 같이 온 사람이 요원이라서 다행이에요. | ...Still, I'm glad you're the one who came with me. | `CLOSER` |
-| 무슨 일이 있어도 말은 계속할게요. 듣고 계세요. | Whatever happens, I'll keep talking. Keep listening. | `CLOSER` |
+| 계속 말을 걸겠습니다. 안 들리면 바로 알려 주세요. | I'll keep talking. If you can't hear me, tell me right away. | `CLOSER` |
 | ARCTURUS 작전 의뢰서<br>의뢰인: 익명. 신원 확인 생략.<br>대상: 외곽 민간 연구시설 SILO-7<br>회수 대상: 데이터 드라이브 1개. 내용 열람 금지.<br>제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다. | ARCTURUS / Letter of Engagement<br>Client: Anonymous. Identity check waived.<br>Target: SILO-7, private research facility, city outskirts<br>For recovery: one data drive. Contents not to be viewed.<br>Article 7. All field records will be overwritten on completion. | `INTRO_CONTRACT` |
 | ARCTURUS 작전 의뢰서<br>작전명: PALIMPSEST<br>의뢰인: 익명. 신원 확인 생략.<br>대상: 외곽 민간 연구시설 SILO-7<br>도면 없음. 사전 정보 없음.<br>회수 대상: 데이터 드라이브 1개. 내용 열람 금지.<br>현장 지원 AI: VEIL<br>제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다. | ARCTURUS / Letter of Engagement<br>Codename: PALIMPSEST<br>Client: Anonymous. Identity check waived.<br>Target: SILO-7, private research facility, city outskirts<br>No floor plan. No prior intel.<br>For recovery: one data drive. Contents not to be viewed.<br>Field support AI: VEIL<br>Article 7. All field records will be overwritten on completion. | `INTRO_CONTRACT_FIRST` |
 | 들리세요, 요원? 연결됐습니다.<br>건물 도면은 저도 못 받았어요.<br>대신 못 보시는 쪽은 제가 볼게요. | Do you read me, Agent? We're connected.<br>They didn't give me a floor plan either.<br>But whatever you can't see, I'll watch for you. | `INTRO_VEIL` |
 | 들어가서 드라이브를 찾아 나오면 됩니다.<br>경비를 다 잡을 필요는 없어요. 출구까지만 가시면 돼요.<br>그럼 시작하시죠. | Get in, find the drive, and get out.<br>You don't have to take down every guard. Just reach the exit.<br>Let's get started. | `INTRO_VEIL` |
 | 건물 도면은 저도 못 받았어요. 대신 못 보시는 쪽은 제가 볼게요. | They didn't give me a floor plan either. But whatever you can't see, I'll watch for you. | `INTRO_RADIO` |
-| 길하고 경비는 제가 선으로 그려 드릴게요. 조준도 제가 할 테니까 쏘기만 하세요. | I'll draw the path and the guards for you. I'll aim, too. You just shoot. | `DARK_ROOM` |
-| 적은 하늘색 선으로 표시할게요. 주황색으로 바뀌면 피하세요. | I'll outline enemies in light blue. When it turns orange, get out of the way. | `FIRST_SIGHT` |
+| 길하고 경비는 선으로 표시합니다. 조준도 제가 할 테니까 쏘기만 하세요. | I'll draw the path and the guards for you. I'll aim, too. You just shoot. | `DARK_ROOM` |
+| 적은 하늘색 선으로 표시합니다. 주황색으로 바뀌면 피하세요. | I'll outline enemies in light blue. When it turns orange, get out of the way. | `FIRST_SIGHT` |
 | 저격수입니다. 빨간 선이 하얘지면 그때 비키세요. | Sniper. When the red line turns white, that's when you move. | `FIRST_SIGHT` |
 | 자폭병입니다. 쏘면 터지니까 멀리 있을 때 쏘세요. | Bomber. It blows up when it's shot, so shoot while it's far away. | `FIRST_SIGHT` |
 | 앞에서 쏘면 방패에 다 막혀요. 뒤로 돌아가세요. | The shield stops everything from the front. Get behind it. | `FIRST_SIGHT` |
@@ -448,7 +448,7 @@ VEIL 의 말을 모아 두는 곳.
 | 이번에는 저도 뭐가 나은지 모르겠어요. | I can't tell which one's better this time, either. | `SKILL_GENERIC_COMMENTS` |
 | 하시던 대로 고르시면 돼요. | Just choose the way you've been choosing. | `SKILL_GENERIC_COMMENTS` |
 | 이건 저보다 요원이 잘 아실 거예요. | You'd know this better than I do, Agent. | `SKILL_GENERIC_COMMENTS` |
-| 뭘 고르시든 제가 맞출게요. | Whatever you pick, I'll adjust. | `SKILL_GENERIC_COMMENTS` |
+| 뭘 고르시든 거기에 맞추겠습니다. | Whatever you pick, I'll adjust. | `SKILL_GENERIC_COMMENTS` |
 | 급한 것부터 고르세요. 나머지는 다음에 또 나와요. | Take what you need most. The rest will come around again. | `SKILL_GENERIC_COMMENTS` |
 | 가까이 붙으면 들이받습니다. 붉게 깜빡이면 뛰어넘으세요. | Get close and it rams you. When it flashes red, jump over it. | `DEATH_TIP` |
 | 선이 하얘지면 더는 안 따라와요. 그때 비키시면 됩니다. | Once the line turns white, it stops following you. Move then. | `DEATH_TIP` |
@@ -476,7 +476,7 @@ VEIL 의 말을 모아 두는 곳.
 | 차오른 물 | Rising water | `DEATH_TIP` |
 | 낮은 발판부터 잠깁니다. 물이 차오르면 바로 올라가세요. | The low platforms go under first. When the water rises, climb right away. | `DEATH_TIP` |
 | 붕괴에 휩쓸림 | The cave-in | `DEATH_TIP` |
-| 멈추면 따라잡혀요. 뒤는 제가 볼 테니까 뛰기만 하세요. | If you stop, it catches up. I'll watch behind you. You just run. | `DEATH_TIP` |
+| 멈추면 따라잡힙니다. 뒤는 제가 볼 테니까 뛰기만 하세요. | If you stop, it catches up. I'll watch behind you. You just run. | `DEATH_TIP` |
 | 빔이 오면 파란 띠가 있는 칸에 서 계세요. 거기는 안 비쳐요. | When the beam comes, stand in one of the blue-striped alcoves. It doesn't reach in there. | `DEATH_TIP` |
 | 그 기계에 부딪치면 다쳐요. 붉은 선이 뜨면 위나 아래로 피하세요. | Just touching that machine hurts. When the red line shows up, move above it or below it. | `DEATH_TIP` |
 | 바닥에 붉은 표시가 뜨면 거기를 내리찍어요. 찍고 나면 잠깐 박혀 있으니까 그때 쏘세요. | When a red mark shows on the floor, it slams down there. It gets stuck for a moment afterward. Shoot it then. | `DEATH_TIP` |

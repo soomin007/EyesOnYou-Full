@@ -1361,8 +1361,8 @@ func _job(id: String) -> void:
 				talk._light_terminal(StageHiddenArchive.SPOTS[1], "term_2", RecordGhost.SECOND)
 			(room.get("player") as Node2D).global_position.x = StageHiddenArchive.SPOTS[1 if second else 0] - 30.0
 			var ar: ArchiveOverlay = room.get_node("ArchiveOverlay") as ArchiveOverlay
-			for stop in [[1, 9], [3, 5], [5, 12], [6, 17]] if not second else [[1, 14], [4, 12], [7, 10], [8, 15]]:
-				while ar.line_idx < int(stop[0]) or ar.revealed < int(stop[1]):
+			for stop in [[2, 0.8], [3, 1.6], [4, 0.6], [6, 0.7]] if not second else [[1, 0.6], [5, 2.2], [7, 2.4], [8, 1.4]]:
+				while ar.line_idx < int(stop[0]) or (ar.line_idx == int(stop[0]) and ar.typing and ar.t < float(stop[1])):
 					await _frames(1)
 				await _save("%s_%d" % [id, int(stop[0])])
 			await _clean(room)
@@ -1690,7 +1690,7 @@ func _job(id: String) -> void:
 			s.call("_show_clear_banner", [
 				{"text": "한 번도 맞지 않음  +150", "perf": true},
 				{"text": "경비 모두 처치  +150", "perf": true},
-			], "한 대도 안 맞으셨어요. 정말 잘하시네요.")
+			], "한 대도 안 맞으셨네요. 보고서에 그대로 적겠습니다.")
 			await _frames(55)
 			await _save(id)
 			await _clean(s)
@@ -1792,7 +1792,7 @@ func _job(id: String) -> void:
 			await _frames(30)
 			_protect()
 			s.call("_purge_subtitles")
-			s.call("_show_veil_subtitle", "저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요.", 6.0)
+			s.call("_show_veil_subtitle", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.", 6.0)
 			await _frames(70)
 			if id == "subs_rival":
 				(s.get("subtitles") as Object).call("_show_rival_subtitle", "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?", 6.0)

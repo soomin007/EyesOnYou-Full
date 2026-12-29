@@ -475,7 +475,7 @@ func _carry(p: Player, delta: float) -> void:
 		if e.senses.glare and e.has_meta("no_marker") and not NightRules.blind:
 			e.remove_meta("no_marker")       # 요원이 비춰 준 것은 VEIL 도 본다
 			VeilFace.feel("spot", 1.6)
-			_say("shown", "보여요. 이제 겨눌게요.", 2.6)
+			_say("shown", "보입니다. 조준은 제가 합니다.", 2.6)
 
 func _slant(e: Enemy, to: Vector2) -> float:
 	var d: Vector2 = to - (e.global_position + Vector2(15.0 * float(e.dir), -31.0))
@@ -571,7 +571,7 @@ func _open_door(p: Player, delta: float) -> void:
 	var at_door: bool = absf(p.global_position.x - gate._mid_gate_x) <= NightRules.DOOR_NEAR and p.is_on_floor() and jam < 0.5
 	if at_door:
 		VeilFace.glance(host.get_viewport().get_canvas_transform() * Vector2(gate._mid_gate_x, p.global_position.y - 60.0), 0.3)
-		_say("door", "문은 제가 열게요. 그동안 주위를 봐 주세요.", 2.6)
+		_say("door", "문 엽니다. 그동안 주위를 봐 주세요.", 2.6)
 	door = minf(1.0, door + delta / NightRules.DOOR_TIME) if at_door else maxf(0.0, door - delta * 1.6)
 	DeviceArt.set_lamp(gate._mid_gate_lamp, DeviceArt.DANGER.lerp(DeviceArt.AMBER, minf(door * 3.0, 1.0)))
 	if door >= 1.0:

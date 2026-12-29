@@ -198,10 +198,10 @@ static func _lab() -> Dictionary:
 		# hint 는 앞선 막에서 증기를 끊기로 한 요원에게만 한다(SentinelSteam.cue). EN: "Shoot that box and the steam blows once, hard. Do it when the enemy's right over it."
 		"boxes": [
 			{"what": "steam_boss", "box": Vector2(720.0, 1174.0), "vents": [480.0], "story": true,
-				"won": ["sentinel_lure", "저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요.", 4.0],
+				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.", 4.0],
 				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
 			{"what": "steam_boss", "box": Vector2(1480.0, 1174.0), "vents": [1720.0], "late": 1.6,
-				"won": ["sentinel_lure", "저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요.", 4.0],
+				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.", 4.0],
 				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
 		],
 	}

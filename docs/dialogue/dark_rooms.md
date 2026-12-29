@@ -9,10 +9,10 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 저 경비가 무전을 쳐요. 끝나기 전에 쏘세요. 안 그러면 더 와요. | That guard's on the radio. Shoot before the call ends, or more will come. | `calls` |
-| 들켰어요! 5초만 버티세요. 제가 불을 끌게요. | They've seen you! Hold out for five seconds. I'll get the lights off. | `_raise` |
-| 들켰어요! 10초만 버티세요. 제가 불을 끌게요. | They've seen you! Hold out for ten seconds. I'll get the lights off. | `_raise` |
+| 들켰어요! 5초만 버티세요. 불 끕니다! | They've seen you! Hold out for five seconds. I'll get the lights off. | `_raise` |
+| 들켰어요! 10초만 버티세요. 불 끕니다! | They've seen you! Hold out for ten seconds. I'll get the lights off. | `_raise` |
 | 밝으니까 방탄조끼 틈이 보여요. 앞에서 쏴도 한 발이면 됩니다. | In the light I can see the gaps in their armor. One shot will do, even from the front. | `_send` |
-| 불 껐어요. 지금 자리를 옮기세요. | Lights are off. Move now. | `_cut` |
+| 불 껐습니다. 지금 자리를 옮기세요. | Lights are off. Move now. | `_cut` |
 | VEIL이 불을 끄는 중 | VEIL is cutting lights | `_init` |
 
 ## `night/NightBlasts.gd`
@@ -32,7 +32,7 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 문 앞에 선 셋은 안 움직입니다. 멀리서 한 발 쏘면 나와 볼 거예요. | The three by the door aren't moving. Fire one shot from far away, and they'll come out to look. | `speak` |
-| 경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 할게요. | A guard's coming to check the breaker. Let them pass, then shoot from behind. I'll aim. | `speak` |
+| 경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 합니다. | A guard's coming to check the breaker. Let them pass, then shoot from behind. I'll aim. | `speak` |
 
 ## `night/NightJam.gd`
 
@@ -41,7 +41,7 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 저 장치 옆은 저도 안 보여요. 부숴 주시면 보일 거예요. | I can't see anything near that device. Break it, and I should be able to. | `tick` |
-| 다시 연결됐습니다. 지금 쏘시면 제가 한 번에 셋까지 맞힐게요. | We're connected again. Shoot now, and I can hit up to three at once. | `_smashed` |
+| 다시 연결됐습니다. 지금 쏘시면 한 번에 셋까지 맞습니다. | We're connected again. Shoot now, and I can hit up to three at once. | `_smashed` |
 
 ## `night/NightRadio.gd`
 
@@ -60,7 +60,7 @@
 | 서치라이트가 켜졌습니다. 누가 경보를 울린 것 같아요. 불빛 바로 뒤에 붙어 가세요. | The searchlight's on. I think someone raised the alarm. Stay right behind the light. | `_power` |
 | 불빛이 따라붙었어요. 대시로 따돌리세요. | The light's on you. Dash to shake it off. | `_watch` |
 | 불빛이 돌아와요. 파란 띠가 있는 칸에 숨거나, 대시로 뚫고 가세요. | The light's coming back. Hide in a blue-striped alcove, or dash through it. | `_teach` |
-| 뒤에서 발소리가 나요. 제가 출구 쪽에서 소리를 낼 테니까 그쪽으로 뛰세요! | I hear footsteps behind you. I'll make a noise by the exit. Run toward it! | `_teach` |
+| 뒤에서 발소리가 나요! 출구 쪽에서 소리를 낼 테니까 그쪽으로 뛰세요! | I hear footsteps behind you. I'll make a noise by the exit. Run toward it! | `_teach` |
 
 ## `night/NightShafts.gd`
 
@@ -68,7 +68,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 안 들켰어요. 잘하셨습니다. | They didn't see you. Nicely done. | `_slip` |
+| 안 들켰습니다. | They didn't notice you. | `_slip` |
 | 빛 바로 뒤에 경비가 있습니다. 대시로 뚫고 나가서 바로 쏘세요. | There's a guard right behind the light. Dash through and shoot right away. | `_teach` |
 | 저 빛을 지켜보는 경비가 있습니다. 걷지 말고 대시로 건너세요. | There's a guard watching that light. Don't walk. Dash across. | `_teach` |
 
@@ -96,8 +96,8 @@ VEIL 의 조준.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 불이 나갔어요. 어두우니까 경비도 멀리는 못 봐요. 길은 제가 그려 드릴게요. | The lights went out. In the dark, the guards can't see far either. I'll draw the path for you. | `LINE_DARK` |
-| 문은 열렸는데 불이 나갔어요. 길은 제가 그려 드릴게요. | The door's open, but the lights went out. I'll draw the path for you. | `LINE_DOOR` |
+| 불이 나갔어요. 어두우니까 경비도 멀리는 못 봅니다. 길은 선으로 표시할게요. | The lights went out. In the dark, the guards can't see far either. I'll draw the path for you. | `LINE_DARK` |
+| 문은 열렸는데 불이 나갔어요. 길은 선으로 표시할게요. | The door's open, but the lights went out. I'll draw the path for you. | `LINE_DOOR` |
 | 총구 불빛 때문에 들켰습니다. 자리를 옮기면 못 찾을 거예요. | They saw the muzzle flash. Move, and they'll lose you. | `_speak` |
 
 ## `stage/StageNight.gd`
@@ -108,10 +108,10 @@ VEIL 의 조준.
 |---|---|---|
 | 다시 연결됐습니다. 이제 보여요. | We're connected again. I can see now. | `_back` |
 | 앞에 방해 장치가 있습니다. 가까이 가면 저하고 연결이 끊기니까, 그것부터 부수세요. | There's a jammer ahead. Get close and you'll lose me, so break it first. | `_cut_off` |
-| 보여요. 이제 겨눌게요. | I see them. I'm aiming now. | `_carry` |
+| 보입니다. 조준은 제가 합니다. | I see them. I'm aiming now. | `_carry` |
 | 경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 거예요. | They saw the one on the floor. They'll search around there. | `_find_bodies` |
 | 방금 그 표시, 제가 한 게 아니에요. | That outline just now. I didn't draw that. | `_tear` |
-| 문은 제가 열게요. 그동안 주위를 봐 주세요. | I'll open the door. Keep an eye out while I do, please. | `_open_door` |
+| 문 엽니다. 그동안 주위를 봐 주세요. | I'll open the door. Keep an eye out while I do, please. | `_open_door` |
 | 앞은 방탄조끼가 막아요. 뒤에서는 한 발이면 됩니다. | Their armor covers the front. From behind, one shot will do. | `on_held` |
 | 경비가 등을 돌리고 있어요. '제압'이 뜰 때까지 다가가서 공격하세요. | The guard's back is turned. Get close until you see "Take down," then attack. | `finish` |
 | 경비가 소리를 들은 것 같아요. 이쪽으로 오니까 비키세요. | I think they heard that. They're coming this way. Move. | `_speak` |

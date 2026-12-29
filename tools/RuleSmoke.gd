@@ -94,7 +94,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
@@ -2589,7 +2589,7 @@ func _title_press_case() -> void:
 # 한국어, 일본어, 중국어의 화면 글에는 마침표를 찍지 않는다. 문장마다 줄이 바뀌고 말줄임표는 남는다. 다른 말은 그대로다.
 func _full_stops_case() -> void:
 	var stop := RegEx.create_from_string("。|(?<![.])[.](?![.0-9A-Za-z])")
-	var pair: String = "프레스를 내려놨어요. 올라타시면 올려 드릴게요."
+	var pair: String = "프레스 내려놨습니다. 올라타시면 위로 올립니다."
 	for code in ["ko", "ja", "zh_CN", "en"]:
 		Loc.use(code)
 		var left: Array = []
@@ -2763,13 +2763,44 @@ func _voice_langs_case() -> void:
 		_check("%s: 두 목소리의 글씨가 빠진 글자 없이 서로 다르다" % str(l[0]), lost == "" and apart, "빠진 글자 %s, %s/%s" % [lost, a.get_font_name(), b.get_font_name()])
 	Loc.use("ko")
 
+# 말의 빠르기와 크기(SayPace). 짧은 외침만 커지고, 물음표 방의 줄에 적은 말투(beat)는 어느 말로 옮겨도 문장 수가 맞고, 다 나온 글은 폭에 들어간다.
+func _say_pace_case() -> void:
+	const ROOM: float = 700.0
+	var shout: SayPace = SayPace.of("들켰어요! 5초만 버티세요. 불 끕니다!", UiKit.SAID, 820.0, 2, UiKit.SAY)
+	_check("짧은 외침은 커진다", shout.swells() and shout.drop > 0.0, "내림 %.1f" % shout.drop)
+	_check("외치는 말도 금방 다 나온다", shout.total < 1.2, "%.2f초" % shout.total)
+	var plain: SayPace = SayPace.of("경비가 소리를 들은 것 같아요. 이쪽으로 오니까 비키세요.", UiKit.SAID, 820.0, 2, UiKit.SAY)
+	_check("보통 말은 그대로다", not plain.swells() and plain.node(Color.WHITE) is Label, "%.2f초" % plain.total)
+	_check("작아지는 목소리는 외쳐도 커지지 않는다", not SayPace.of("쏘세요!", UiKit.BODY, 820.0, 2, UiKit.SAY, [], false).swells())
+	var hall := StageHiddenArchive.new(null)
+	for l: Array in Loc.ready_langs():
+		Loc.use(str(l[0]))
+		var out: PackedStringArray = PackedStringArray()
+		for line: Dictionary in hall._first_record() + hall._second_record():
+			var p: SayPace = SayPace.of(str(line["text"]), UiKit.SAID, ROOM, 0, UiKit.OLD, line.get("beat", []), true, 0.055 / float(Loc.pace()))
+			var want: int = (line.get("beat", []) as Array).size()
+			if want > 0 and SayPace._parts(Loc.t(str(line["text"]))).size() != want:
+				out.append("문장 수 %s" % Loc.t(str(line["text"])))
+			var on: Control = p.node(Color.WHITE)
+			add_child(on)
+			await get_tree().process_frame
+			p.put(on, p.total + 0.01)
+			var seen: int = (on as RichTextLabel).visible_characters if on is RichTextLabel else (on as Label).visible_characters
+			if seen != -1 or on.size.x > ROOM + 4.0 or p.total > 7.0:
+				out.append("%d자 %.0f폭 %.1f초 %s" % [seen, on.size.x, p.total, p.raw])
+			on.queue_free()
+		_check("%s: 물음표 방의 말투가 문장마다 맞고 폭에 들어간다" % str(l[0]), out.is_empty(), " | ".join(out))
+	Loc.use("ko")
+	hall.free()
+
 # 바닥이 화면 끝에 가까운 방(중간 보스)의 자막은 바닥 선 아래에 든다. 위로 올라오면 바닥에 선 요원의 다리를 가린다.
 func _talk_low_case() -> void:
 	const FLOOR: float = 668.0         # 1280x720 화면에서 그 방의 바닥 선
-	const LINES: Array = ["저 기계는 요원을 따라와요. 이 구멍 위로 끌고 와 주시면 제가 증기로 떨어뜨릴게요.",
+	const LINES: Array = ["저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.",
 		"저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.",
-		"구멍 옆에 있는 배전함에 손을 대 주세요. 저 증기, 제가 써 볼게요.",
-		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", "바닥에 떨어졌습니다! 지금 쏘세요!"]
+		"구멍 옆 배전함에 손을 대 주세요. 저 증기, 쓸 수 있을 것 같은데요.",
+		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", "바닥에 떨어졌습니다! 지금 쏘세요!",
+		"저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!"]
 	get_window().size = Vector2i(1280, 720)
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))
@@ -4728,7 +4759,7 @@ func _veil_call_case() -> void:
 
 # 폰의 자막은 한 줄이 스무 글자쯤이다(배율 1.1, 양옆에 단추). 방에 들어서자마자 뜨는 말도 그 폭에 맞춰 접히고, 붙어 다니는 낱말은 갈라지지 않는다.
 func _phone_words_case() -> void:
-	const LINES: Array = ["문이 잠겼어요. 경비가 들어오는 문마다 배전함이 하나씩 있네요.", "경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 할게요.",
+	const LINES: Array = ["문이 잠겼어요. 경비가 들어오는 문마다 배전함이 하나씩 있네요.", "경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 합니다.",
 		"심장부입니다. 드라이브 옆에 신호가 하나 더 있어요. 먼저 와 있었네요.", "저격수가 있어도 저한테는 안 보여요. 높은 데를 봐 주세요.",
 		"총소리가 나면 경비가 모여들어요. 안 쏘고 지나갈 수 있으면 그것도 좋고요.", "빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요.",
 		"드라이브가 여기 없어요. 더 안쪽이에요. 제가 구역을 잘못 셌습니다. ...죄송합니다."]

@@ -41,8 +41,8 @@ static func _back_alley() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(2064, 300), "box": Vector2(2064, 512), "look": PI - 0.5, "wake": 1500.0, "pace": 1.45,
 				"feed": [Vector2(2900, 34), Vector2(2090, 34), Vector2(2072, 50)],
-				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요.", 3.8],
-				"won": ["cut_won", "접속됐습니다. 저 포탑은 이제 제가 움직일게요.", 1.8],
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8],
+				"won": ["cut_won", "접속됐습니다. 저 포탑은 이제 제가 씁니다.", 1.8],
 				"crowd": [["patrol", Vector2(2440, 600), {"face": -1}, 0.9], ["patrol", Vector2(2610, 600), {"face": -1}, 1.3], ["patrol", Vector2(2330, 460), {"face": -1}, 2.0]]},
 		],
 	}
@@ -123,8 +123,8 @@ static func _rooftops() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(866, 1022), "box": Vector2(800, 1036), "roof": 997.0, "hang": 997.0, "calm": [1053.0], "look": PI - 0.35, "wake_y": 1340.0, "pace": 1.45, "first": "sniper",
 				"feed": [Vector2(1300, 884), Vector2(1000, 884), Vector2(940, 952), Vector2(896, 1003), Vector2(814, 1003)],
-				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요.", 3.8],
-				"won": ["cut_sniper", "건너편 저격수는 제가 맡을게요.", 2.8]},
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8],
+				"won": ["cut_sniper", "건너편 저격수는 제가 잡겠습니다.", 2.8]},
 		],
 		# 묻는 것: 바람이 부는 동안 누구의 눈앞에 설 것인가. 순찰병은 요원이 올라서는 쪽에 등을 보이고 서 있다.
 		# 저격수는 옥상 발판이 아니라 측면 둥지에 둔다(순찰병과 같은 발판에 섞이지 않게, 사용자 피드백). 드론은 쓰지 않는다.
@@ -235,12 +235,12 @@ static func _watchtower() -> Dictionary:
 			{"what": "beam", "at": Vector2(1240, 1760), "box": Vector2(849, 2010),
 				"feed": [Vector2(1262, 1770), Vector2(1208, 1800), Vector2(1150, 1808), Vector2(1090, 1808), Vector2(1032, 1821), Vector2(975, 1825), Vector2(915, 1818),
 					Vector2(846, 1798), Vector2(847, 1842)], "grips": [2, 3],
-				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손을 대 주시면 제가 비출게요.", 3.0],
-				"won": ["cut_blind", "저격수 눈을 비춰 볼게요.", 2.4]},
+				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
+				"won": ["cut_blind", "저격수 눈에 불을 비춥니다.", 2.4]},
 			{"what": "beam", "at": Vector2(40, 1100), "box": Vector2(181, 1350),
 				"feed": [Vector2(18, 1110), Vector2(66, 1160), Vector2(118, 1189), Vector2(150, 1189), Vector2(181, 1193), Vector2(181, 1216)], "grips": [3],
-				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손을 대 주시면 제가 비출게요.", 3.0],
-				"won": ["cut_blind", "저격수 눈을 비춰 볼게요.", 2.4]},
+				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
+				"won": ["cut_blind", "저격수 눈에 불을 비춥니다.", 2.4]},
 		],
 		# 꼭대기의 등이 보일 때 한다. 아래에서는 배전함을 두고 하는 말이 먼저다. 빛에 걸리면 무엇이 오는지는 그 순간에 따로 말한다.
 		"route_lines": [
@@ -370,8 +370,8 @@ static func _ward() -> Dictionary:
 		"boxes": [
 			{"what": "lamps", "at": Vector2(3420, 216), "box": Vector2(3420, 500), "glare": true,
 				"feed": [Vector2(3420, -60), Vector2(3420, 216), Vector2(3420, 372)], "grips": [],
-				"hint": ["cut_lamps", "저 배전함에 손을 대 주시면 제가 불을 끌게요.", 2.8],
-				"won": ["cut_dark", "불 끌게요.", 1.4]},
+				"hint": ["cut_lamps", "저 배전함에 손을 대 주세요. 여기 불을 끌 수 있습니다.", 2.8],
+				"won": ["cut_dark", "불 끕니다.", 1.4]},
 		],
 		"rewards": {
 			# 글라이드 알코브(1380,200) 위 보상 · 삼단점프/활강으로만 회수(gate_orbs=흡인 반경 축소).
@@ -501,7 +501,7 @@ static func _demo_street() -> Dictionary:
 		"boxes": [
 			{"what": "gun", "at": Vector2(1740, 350), "box": Vector2(1740, 512), "stand": 600.0, "look": PI - 0.35, "wake": 1130.0, "first": "shield",
 				"feed": [Vector2(3300, 594), Vector2(1772, 594), Vector2(1759, 580), Vector2(1759, 446), Vector2(1748, 438)],
-				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대 주시면 제가 포탑을 움직일 수 있어요.", 3.8],
+				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8],
 				"won": ["cut_back", "방패병은 제가 뒤에서 쏠게요.", 2.2],
 				"crowd": [["patrol", Vector2(1950, 600), {"face": -1}, 1.8], ["patrol", Vector2(2230, 600), {"face": -1}, 2.5]]},
 		],
@@ -619,12 +619,12 @@ static func _perimeter() -> Dictionary:
 		"boxes": [
 			{"what": "beam", "at": Vector2(1400, 316), "box": Vector2(1400, 470),
 				"feed": [Vector2(1400, 326), Vector2(1412, 342), Vector2(1412, 358), Vector2(1412, 386)], "grips": [2],
-				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손을 대 주시면 제가 비출게요.", 3.0],
-				"won": ["cut_blind", "저격수 눈을 비춰 볼게요.", 2.4]},
+				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
+				"won": ["cut_blind", "저격수 눈에 불을 비춥니다.", 2.4]},
 			{"what": "beam", "at": Vector2(2620, 316), "box": Vector2(2620, 400),
 				"feed": [Vector2(2620, 326), Vector2(2632, 342), Vector2(2632, 350), Vector2(2632, 366)], "grips": [2], "calm": [428.0],
-				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손을 대 주시면 제가 비출게요.", 3.0],
-				"won": ["cut_blind", "저격수 눈을 비춰 볼게요.", 2.4]},
+				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
+				"won": ["cut_blind", "저격수 눈에 불을 비춥니다.", 2.4]},
 		],
 		"route_lines": [
 			{"x": 300.0, "about": "light", "who": "veil", "text": "빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요.", "dur": 4.0, "topic": "light"},

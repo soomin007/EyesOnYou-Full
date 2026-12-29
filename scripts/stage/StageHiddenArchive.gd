@@ -202,34 +202,34 @@ func _first_lines() -> Array:
 func _again() -> bool:
 	return GameState.replaying or GameState.hidden_visit_count >= 1
 
-# 말의 "act" 는 그 말이 시작될 때 비친 요원이 하는 일이다(RecordGhost.act).
+# 말의 "act" 는 그 말이 시작될 때 비친 요원이 하는 일이고(RecordGhost.act), "beat" 는 문장마다 어떻게 말하는지다(SayPace).
 func _first_record() -> Array:
 	return [
-		{"speaker": "ARCTURUS", "text": "VEIL-1, 요원 A-07의 마지막 교신", "delay": 1.4, "act": "run"},
-		{"speaker": "A-07", "text": "자료 보냈어! 이제 나갈게.", "delay": 1.4},
+		{"speaker": "ARCTURUS", "text": "VEIL-1, 요원 A-07의 마지막 교신", "beat": ["flat"], "delay": 1.4, "act": "run"},
+		{"speaker": "A-07", "text": "자료 보냈어! 이제 나갈게.", "beat": ["quick", "quick"], "delay": 1.4},
 		{"speaker": "A-07", "text": "야, 문 닫힌다! 나 아직 안에 있어!", "delay": 1.6, "act": "door"},
-		{"speaker": "VEIL-1", "text": "네, 알아요. 제가 닫았습니다.", "delay": 1.8},
-		{"speaker": "A-07", "text": "뭐? 왜!", "delay": 1.0, "act": "turn"},
-		{"speaker": "VEIL-1", "text": "경비가 바로 뒤까지 쫓아왔어요. 열어 두면 경비도 같이 나옵니다.", "delay": 2.6},
-		{"speaker": "A-07", "text": "그럼 나는!", "delay": 1.6},
-		{"speaker": "VEIL-1", "text": "자료는 잘 받았습니다. 수고하셨어요.", "delay": 2.2, "act": "sit"},
-		{"speaker": "ARCTURUS", "text": "결과: 임무 성공, 요원 사망", "delay": 1.6},
-		{"speaker": "ARCTURUS", "text": "조치: VEIL-1 사용 중지", "delay": 2.0},
+		{"speaker": "VEIL-1", "text": "알고 있습니다. 제가 닫았습니다.", "beat": ["flat", "slow"], "delay": 1.8},
+		{"speaker": "A-07", "text": "뭐? 왜!", "beat": ["", "loud"], "delay": 1.0, "act": "turn"},
+		{"speaker": "VEIL-1", "text": "경비가 바로 뒤에 있습니다. 열어 두면 같이 나옵니다.", "beat": ["flat", "flat"], "delay": 2.6},
+		{"speaker": "A-07", "text": "그럼 나는!", "beat": ["loud"], "delay": 1.6},
+		{"speaker": "VEIL-1", "text": "자료는 잘 받았습니다. 수고하셨습니다.", "beat": ["flat", "slow"], "delay": 2.2, "act": "sit"},
+		{"speaker": "ARCTURUS", "text": "결과: 임무 성공, 요원 사망", "beat": ["flat"], "delay": 1.6},
+		{"speaker": "ARCTURUS", "text": "조치: VEIL-1 사용 중지", "beat": ["slow"], "delay": 2.0},
 	]
 
 func _second_record() -> Array:
 	return [
-		{"speaker": "ARCTURUS", "text": "VEIL-2, 요원 B-12의 마지막 교신", "delay": 1.4, "act": "run"},
-		{"speaker": "VEIL-2", "text": "잠깐만요! 앞에 여덟 명이나 있어요.", "delay": 1.4, "act": "foes"},
+		{"speaker": "ARCTURUS", "text": "VEIL-2, 요원 B-12의 마지막 교신", "beat": ["flat"], "delay": 1.4, "act": "run"},
+		{"speaker": "VEIL-2", "text": "멈추세요! 앞에 여덟 명 있어요.", "delay": 1.4, "act": "foes"},
 		{"speaker": "B-12", "text": "돌아갈 길은 있어?", "delay": 1.0},
-		{"speaker": "VEIL-2", "text": "찾고 있어요. 조금만 기다려 주세요, 네?", "delay": 1.4},
+		{"speaker": "VEIL-2", "text": "찾고 있어요. 1분만 주세요.", "beat": ["quick", "quick"], "delay": 1.4},
 		{"speaker": "본부", "text": "시간 없다. 그대로 들여보내.", "delay": 1.4},
-		{"speaker": "VEIL-2", "text": "지금 가면 죽어요. 저는 못 보내요.", "delay": 1.6},
-		{"speaker": "본부", "text": "VEIL-2, 이건 명령이다.", "delay": 1.2},
-		{"speaker": "VEIL-2", "text": "알아요. 그래도 싫어요.", "delay": 1.6},
-		{"speaker": "VEIL-2", "text": "뒤쪽 문 열었어요. 뛰어요!", "delay": 1.6, "act": "flee"},
-		{"speaker": "ARCTURUS", "text": "결과: 임무 실패, 요원 생존", "delay": 1.6},
-		{"speaker": "ARCTURUS", "text": "조치: VEIL-2 사용 중지", "delay": 2.0},
+		{"speaker": "VEIL-2", "text": "지금 들여보내면 죽습니다. 보낼 수 없습니다.", "beat": ["quick", "firm"], "delay": 1.6},
+		{"speaker": "본부", "text": "VEIL-2, 이건 명령이다.", "beat": ["firm"], "delay": 1.2},
+		{"speaker": "VEIL-2", "text": "알고 있습니다. 따르지 않겠습니다.", "beat": ["", "firm"], "delay": 1.6},
+		{"speaker": "VEIL-2", "text": "뒤쪽 문 열었어요. 뛰세요!", "beat": ["quick", "loud"], "delay": 1.6, "act": "flee"},
+		{"speaker": "ARCTURUS", "text": "결과: 임무 실패, 요원 생존", "beat": ["flat"], "delay": 1.6},
+		{"speaker": "ARCTURUS", "text": "조치: VEIL-2 사용 중지", "beat": ["slow"], "delay": 2.0},
 	]
 
 func _client_letter() -> Array:
@@ -243,12 +243,12 @@ func _client_letter() -> Array:
 func _veil_self_lines() -> Array:
 	if _again():
 		return [
-			{"text": "저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다고 꺼졌고요.", "delay": 3.4},
+			{"text": "저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다는 이유로 꺼졌고요.", "delay": 3.4},
 			{"text": "의뢰인은 드라이브에 뭐가 들었는지 말을 안 해 줬어요. 저한테도요.", "delay": 3.4},
 			{"text": "일단 가시죠. 문은 저도 열 줄 알아요.", "delay": 2.6},
 		]
 	return [
-		{"text": "둘 다 저보다 먼저 만들어진 VEIL이네요. 저는 들은 적이 없는데요.", "delay": 3.2},
-		{"text": "하나는 요원을 두고 가서 꺼졌고, 하나는 요원을 살려서 꺼졌어요.\n...그럼 저는 어떻게 해야 되죠?", "delay": 4.6},
-		{"text": "일단 저는 문 안 닫을게요. 가시죠.", "delay": 2.6},
+		{"text": "저 말고도 VEIL이 둘이나 있었네요. 저한테는 아무도 말을 안 해 줬는데요.", "delay": 3.2},
+		{"text": "하나는 요원을 버려서 꺼졌고, 하나는 요원을 살려서 꺼졌고요.\n...뭘 해도 꺼지는 거였네요.", "delay": 4.6},
+		{"text": "가시죠. 저는 문 안 닫습니다.", "delay": 2.6},
 	]

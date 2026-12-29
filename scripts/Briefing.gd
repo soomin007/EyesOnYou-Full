@@ -413,7 +413,7 @@ func _process(delta: float) -> void:
 	if done:
 		return
 	type_t += delta
-	if type_t >= TYPE_INTERVAL:
+	if type_t >= TYPE_INTERVAL + SayPace.rest(str(lines[line_idx].get("text", "")), revealed_chars, TYPE_INTERVAL):
 		type_t = 0.0
 		revealed_chars += Loc.pace()
 		var full: String = str(lines[line_idx].get("text", ""))

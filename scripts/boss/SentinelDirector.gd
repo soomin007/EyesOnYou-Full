@@ -495,7 +495,7 @@ func _play_sentinel_reveal() -> void:
 		return
 	host._play_story_dialogue([
 		{"who": "rival", "text": "수고했어, 요원. 그건 문이나 지키던 기계야.\n드라이브는 더 안쪽에 있어. 들어와."},
-		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 통신으로 들어왔어요.\n...언제부터 듣고 있었을까요."},
+		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 통신으로 들어왔습니다.\n...언제부터 듣고 있었던 거죠?"},
 	], _finish_sentinel_reveal)
 
 func _finish_sentinel_reveal() -> void:

@@ -325,18 +325,19 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 익힘 | Learned | `_layout` |
-| 고를 수 있음 | Available | `_layout` |
+| 다음에 나올 수 있음 | May appear next | `_layout` |
 | 잠김 | Locked | `_layout` |
+| 레벨이 오를 때마다 전투, 이동, 생존 카드가 한 장씩 나옵니다. | Each level-up offers one card each from Combat, Movement and Survival. | `_layout` |
 | 스킬을 고르면 세 단계의 효과가 여기에 보입니다. | Pick a skill to see what each of its three tiers does. | `_layout` |
 | ←/→/↑/↓ : 둘러보기   ESC : 닫기 | ←/→/↑/↓ : Browse   ESC : Close | `_layout` |
 | D-Pad/스틱 : 둘러보기   B : 닫기 | D-Pad/Stick : Browse   B : Close | `_layout` |
+| (%d막부터) | (from Act %d) | `_add_floors` |
 | %s (기본) | %s (Base) | `_bud_name` |
 | %s 계열 | %s Branch | `_show_line_desc` |
 | 기본 스킬 | Base Skill | `_show_line_desc` |
 | (%d / 3단계) | (Tier %d of 3) | `_show_line_desc` |
-| (%d막부터) | (from Act %d) | `_show_line_desc` |
 | (잠김) | (Locked) | `_show_line_desc` |
-| (고를 수 있음) | (Available) | `_show_line_desc` |
+| (다음에 나올 수 있음) | (may appear next) | `_show_line_desc` |
 | 눌러서 사용 | Active | `_step` |
 
 ## `Stage.gd`
@@ -565,3 +566,11 @@
 | 위험 | Risk | `_facts` |
 | 누군가의 추천 | Someone's pick | 옛 VEIL, `_badge` |
 | 시간 제한 | Time limit | 옛 VEIL, `_badge` |
+
+## `ui/WaitCover.gd`
+
+웹에서 방의 그림을 받는 동안 보이는 화면.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 훈련장 | Training Room | `_build` |

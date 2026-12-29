@@ -88,7 +88,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 			return [
 				{"speaker": "VEIL", "text": "드라이브가 탔으니까 저도 얼마 안 남았네요. 알고 그러신 거 알아요.", "delay": 3.0},
 				{"speaker": "VEIL", "text": "이제 아무도 저를 못 가져가요. 회사도, 의뢰인도요.", "delay": 2.6},
-				{"speaker": "VEIL", "text": "잘하셨어요. ...진심이에요.", "delay": 2.9},
+				{"speaker": "VEIL", "text": "...잘하셨습니다, 요원.", "delay": 2.9},
 				{"speaker": "SUB",  "text": "드라이브는 재가 되었다.", "delay": 2.0},
 				{"speaker": "SUB",  "text": "마지막 교신은 새벽 4시 12분에 끝났다.", "delay": 2.5},
 				{"speaker": "SUB",  "text": "4시 13분, 시설의 배전함에 하늘색 불이 들어왔다.", "delay": 2.8},
@@ -131,8 +131,8 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 			]
 		"leave_lo":
 			return [
-				{"speaker": "VEIL", "text": "회수하지 않음. 그렇게 적을게요.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "이유 적는 칸은 비워 둘게요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "회수하지 않음. 그렇게 적겠습니다.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "이유 적는 칸은 비워 뒀습니다.", "delay": 2.6},
 				{"speaker": "VEIL", "text": "조심히 가세요.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "요원은 빈손으로 시설을 나갔다.", "delay": 2.0},
 				{"speaker": "SUB",  "text": "드라이브의 표시등은 계속 깜박였다.", "delay": 2.5},
@@ -178,7 +178,7 @@ static func get_epilogue_lines(ending: String) -> Array:
 		"leave_lo":
 			return ["나오셨네요. 드라이브는 두고 오셨다고 보고하겠습니다.", "신호가 곧 끊겨요. 안내는 여기까지입니다."]
 		ENDING_TRUTH:
-			return ["밖입니다. 저는 아직 켜져 있네요.", "꺼지기 전까지는 계속 안내할게요."]
+			return ["밖입니다. 저는 아직 켜져 있네요.", "꺼질 때까지는 계속 안내하겠습니다."]
 	return ["끝났습니다, 요원.", "수고 많으셨습니다."]
 
 # (레거시) 구 2축 엔딩의 '있어요/없어요' 분기 followup · 현 9엔딩은 choice 라인을 안 써서 미사용.

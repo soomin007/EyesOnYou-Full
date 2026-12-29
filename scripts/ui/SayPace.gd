@@ -1,0 +1,219 @@
+class_name SayPace
+extends RefCounted
+
+# 말이 나오는 빠르기와 글자의 크기를 정한다. 짧게 외치는 말은 크고 빠르게, 머뭇거리는 말은 천천히 나오고, 문장이 끝나면 숨을 쉰다
+# (2026-12-29 사용자 "산나비처럼 단어가 나오는 속도나 크기가 바뀌면"). 모든 말에 힘을 주면 금방 무뎌지므로 문장부호가 시키는 만큼만 하고,
+# 더 세게 할 자리는 대사 옆에 문장마다 적는다(beats). 글자를 떨거나 번쩍이게 하지는 않는다(2026-08-14 "글씨를 읽을 수 없다").
+#
+# beats 에 적는 말: "" 문장부호대로, "quick" 급하게, "slow" 말을 고르며, "flat" 감정 없이 고르게, "firm" 한 글자씩 또박또박 크게, "loud" 가장 크게
+
+const NATURAL: float = 0.016      # 자막에서 글자 하나가 나오는 사이(초)
+const SHORT: float = 0.42         # 외치는 말은 이 폭(방의 몫)에 들어갈 때만 커진다. 길면 크기는 그대로 두고 빨리 나온다
+
+var raw: String = ""              # 줄을 나눈 글
+var total: float = 0.0            # 다 나올 때까지 걸리는 시간
+var rows: int = 1
+var wide: float = 0.0
+var drop: float = 0.0             # 첫 줄에 큰 글자가 있을 때 이름표를 내릴 만큼
+var taller: float = 0.0           # 큰 글자가 든 줄 때문에 더 높아진 만큼
+var _size: int = 0
+var _ink: int = 0
+var _px: PackedInt32Array = PackedInt32Array()
+var _at: PackedFloat32Array = PackedFloat32Array()
+
+static func of(body: String, size: int, room: float, most: int, ink: int, beats: Array = [], swell: bool = true, step: float = 0.0) -> SayPace:
+	var p := SayPace.new()
+	p._size = size
+	p._ink = ink
+	var said: String = Loc.t(body)
+	var parts: PackedStringArray = _parts(said)
+	var hows: PackedStringArray = PackedStringArray()
+	var sizes: PackedInt32Array = PackedInt32Array()
+	var extra: float = 0.0
+	for k in parts.size():
+		var how: String = str(beats[k]) if k < beats.size() else ""
+		var s: int = size
+		if how == "":
+			if "!！".contains(parts[k].right(1)):
+				how = "shout"
+				if swell and UiKit.text_width(parts[k], _big(size, ink, false), ink) <= room * SHORT:
+					s = _big(size, ink, false)
+			elif parts[k].begins_with("..."):
+				how = "doubt"
+		elif how == "firm" or how == "loud":
+			s = _big(size, ink, how == "loud")
+		if s != size:
+			extra += UiKit.text_width(parts[k], s, ink) - UiKit.text_width(parts[k], size, ink)
+		hows.append(how)
+		sizes.append(s)
+	p.raw = UiKit.fold(body, size, maxf(room - extra, room * 0.5), most, ink)
+	p.rows = p.raw.count("\n") + 1
+	p._lay(said, parts, hows, sizes, step)
+	return p
+
+# 점 글씨는 점 하나가 고르게 그려지는 크기에서만 키운다. VEIL 과 옛 VEIL 의 글씨는 12, 시설의 글씨는 16의 배수다.
+static func _big(size: int, ink: int, most: bool) -> int:
+	if size < UiKit.SAID:
+		return 36 if most else 24
+	return 48 if most else (32 if ink == UiKit.OLD else 36)
+
+static func _ends(s: String, k: int) -> bool:
+	if s[k] == "\n":
+		return true
+	if not TextUtil.STOPS.contains(s[k]):
+		return false
+	var next: String = s[k + 1] if k + 1 < s.length() else " "
+	return " \n\u200b".contains(next) or ("。？！".contains(s[k]) and not TextUtil.STOPS.contains(next))
+
+static func _parts(said: String) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var from: int = 0
+	for k in said.length():
+		if _ends(said, k) or k == said.length() - 1:
+			var one: String = said.substr(from, k + 1 - from).lstrip(" \n\u200b").rstrip(" \n\u200b")
+			if one != "":
+				out.append(one)
+			from = k + 1
+	return out
+
+# 접은 글의 글자마다 몇째 문장인지 찾아 크기와 나타나는 때를 적는다. 접을 때 지운 마침표는 건너뛴다.
+func _lay(said: String, parts: PackedStringArray, hows: PackedStringArray, sizes: PackedInt32Array, step: float) -> void:
+	var flat: String = ""
+	var of_part: PackedInt32Array = PackedInt32Array()
+	for k in parts.size():
+		for c in parts[k]:
+			if not " \n\u200b".contains(c):
+				flat += c
+				of_part.append(k)
+	var n: int = raw.length()
+	if step <= 0.0:
+		step = clampf(float(n) * NATURAL, 0.2, 0.85) / maxf(float(n), 1.0)
+	var breath: float = clampf(step * 9.0, 0.14, 0.42)
+	var at: float = 0.0
+	var j: int = 0
+	var part: int = 0
+	for k in n:
+		var c: String = raw[k]
+		if not " \n\u200b".contains(c):
+			var skip: int = 0
+			while skip < 4 and j + skip < flat.length() and flat[j + skip] != c:
+				skip += 1
+			if skip < 4 and j + skip < flat.length():
+				if of_part[j + skip] != part:
+					part = of_part[j + skip]
+					at += breath
+				j += skip + 1
+		var how: String = hows[part] if part < hows.size() else ""
+		at += clampf(step * 5.0, 0.08, 0.20) if c == "." and _dots(k) else _gap(how, step)
+		_px.append(sizes[part] if part < sizes.size() else _size)
+		_at.append(at)
+		if ",、，".contains(c):
+			at += breath * 0.5
+	total = at
+	var f: Font = UiKit.font(_ink)
+	for row in _runs():
+		var w: float = 0.0
+		var high: float = f.get_height(_size)
+		for run in row:
+			high = maxf(high, f.get_height(int(run[1])))
+			w += f.get_string_size(run[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(run[1])).x
+			if wide == 0.0 and int(run[1]) > _size:
+				drop = maxf(drop, f.get_ascent(int(run[1])) - f.get_ascent(_size))
+		wide = maxf(wide, w)
+		taller += high - f.get_height(_size)
+
+func _dots(k: int) -> bool:
+	return (k > 0 and raw[k - 1] == ".") or (k + 1 < raw.length() and raw[k + 1] == ".")
+
+static func _gap(how: String, step: float) -> float:
+	match how:
+		"shout", "loud":
+			return step * 0.4
+		"quick":
+			return step * 0.6
+		"doubt":
+			return step * 1.7
+		"slow":
+			return maxf(step * 1.8, 0.055)
+		"firm":
+			return maxf(step * 1.7, 0.060)
+	return step
+
+# 줄마다 같은 크기끼리 묶은 [글, 크기]
+func _runs() -> Array:
+	var out: Array = [[]]
+	for k in raw.length():
+		if raw[k] == "\n":
+			out.append([])
+			continue
+		var row: Array = out[-1]
+		if row.is_empty() or int(row[-1][1]) != _px[k]:
+			row.append(["", _px[k]])
+		row[-1][0] = str(row[-1][0]) + raw[k]
+	return out
+
+func swells() -> bool:
+	for s in _px:
+		if s != _size:
+			return true
+	return false
+
+# 글을 담을 노드. 크기가 섞인 말만 RichTextLabel 이다. 자리는 다 나온 글에 맞춰 두므로 나오는 동안 흔들리지 않는다.
+func node(col: Color) -> Control:
+	var out: Control = null
+	if not swells():
+		var l: Label = UiKit.para(raw, _size, col, 0.0, _ink)
+		l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+		out = l
+	else:
+		var r := RichTextLabel.new()
+		r.bbcode_enabled = true
+		r.fit_content = true
+		r.scroll_active = false
+		r.autowrap_mode = TextServer.AUTOWRAP_OFF
+		r.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.add_theme_font_override("normal_font", UiKit.font(_ink))
+		r.add_theme_font_size_override("normal_font_size", _size)
+		r.add_theme_color_override("default_color", col)
+		r.add_theme_constant_override("line_separation", int(round(_size * 0.34)))
+		var lines: PackedStringArray = PackedStringArray()
+		for row in _runs():
+			var s: String = ""
+			for run in row:
+				var body: String = TextUtil.keep_all(run[0]).replace("[", "[lb]")
+				s += body if int(run[1]) == _size else "[font_size=%d]%s[/font_size]" % [int(run[1]), body]
+			lines.append(s)
+		r.text = "\n".join(lines)
+		out = r
+	out.custom_minimum_size.x = wide + 2.0
+	return out
+
+# 나오기 시작한 지 t 초가 된 모습
+func put(on: Control, t: float) -> void:
+	var k: int = raw.length() if t >= total else _at.bsearch(t)
+	var n: int = -1 if k >= raw.length() else TextUtil.keep_all(raw.substr(0, k)).length()
+	if on is RichTextLabel:
+		(on as RichTextLabel).visible_characters = n
+	else:
+		(on as Label).visible_characters = n
+
+# 한 글자씩 세며 찍는 화면(브리핑, 엔딩)이 n 자를 찍고 더 쉴 시간. 문장이 끝나면 숨을 쉬고, 말줄임표는 점을 하나씩 찍는다.
+static func rest(full: String, n: int, step: float) -> float:
+	if n <= 0 or n >= full.length():
+		return 0.0
+	var c: String = full[n - 1]
+	if c == "." and full[n] == ".":
+		return clampf(step * 4.0, 0.08, 0.2)
+	if _ends(full, n - 1):
+		return clampf(step * 7.0, 0.14, 0.36)
+	return clampf(step * 3.0, 0.06, 0.16) if ",、，".contains(c) else 0.0
+
+# 이름표를 큰 글자의 글줄에 맞춘다.
+static func seat(tag: Control, down: float) -> void:
+	if down <= 0.0:
+		tag.remove_theme_stylebox_override("normal")
+		return
+	var box := StyleBoxEmpty.new()
+	box.content_margin_top = down
+	tag.add_theme_stylebox_override("normal", box)

@@ -145,7 +145,7 @@
 | 이 임무는 어디에도 기록되지 않았다. | There is no record of this mission. | `get_ending_lines` |
 | 드라이브가 탔으니까 저도 얼마 안 남았네요. 알고 그러신 거 알아요. | The drive's burned, so I don't have long, either. I know you knew that. | `get_ending_lines` |
 | 이제 아무도 저를 못 가져가요. 회사도, 의뢰인도요. | Nobody can take me now. Not the company, and not the client. | `get_ending_lines` |
-| 잘하셨어요. ...진심이에요. | You did the right thing. ...I mean it. | `get_ending_lines` |
+| ...잘하셨습니다, 요원. | You did the right thing. ...I mean it. | `get_ending_lines` |
 | 드라이브는 재가 되었다. | The drive burned to ash. | `get_ending_lines` |
 | 마지막 교신은 새벽 4시 12분에 끝났다. | The last transmission ended at 4:12 a.m. | `get_ending_lines` |
 | 4시 13분, 시설의 배전함에 하늘색 불이 들어왔다. | At 4:13, blue lights came on in the facility's junction boxes. | `get_ending_lines` |
@@ -173,8 +173,8 @@
 | 드라이브는 있던 자리에 남았다. | The drive stayed where it was. | `get_ending_lines` |
 | 시설의 전원은 지금도 켜져 있다. | The facility's power is still on. | `get_ending_lines` |
 | 이듬해 다른 요원이 시설에 들어갔다. 하늘색 불이 켜진 포탑이 그 요원을 겨눴다. | A year later, another agent entered the facility. A turret glowing blue took aim. | `get_ending_lines` |
-| 회수하지 않음. 그렇게 적을게요. | Not recovered. I'll write it down that way. | `get_ending_lines` |
-| 이유 적는 칸은 비워 둘게요. | I'll leave the reason blank. | `get_ending_lines` |
+| 회수하지 않음. 그렇게 적겠습니다. | Not recovered. I'll write it down that way. | `get_ending_lines` |
+| 이유 적는 칸은 비워 뒀습니다. | I'll leave the reason blank. | `get_ending_lines` |
 | 조심히 가세요. | Take care. | `get_ending_lines` |
 | 요원은 빈손으로 시설을 나갔다. | The Agent left the facility empty-handed. | `get_ending_lines` |
 | 드라이브의 표시등은 계속 깜박였다. | The light on the drive kept blinking. | `get_ending_lines` |
@@ -206,6 +206,6 @@
 | 나오셨네요. 드라이브는 두고 오셨다고 보고하겠습니다. | You're out. And you left the drive. I'll report it that way. | `get_epilogue_lines` |
 | 신호가 곧 끊겨요. 안내는 여기까지입니다. | My signal's about to cut out. This is as far as I can take you. | `get_epilogue_lines` |
 | 밖입니다. 저는 아직 켜져 있네요. | We're outside. Looks like I'm still on. | `get_epilogue_lines` |
-| 꺼지기 전까지는 계속 안내할게요. | I'll keep guiding you until I shut off. | `get_epilogue_lines` |
+| 꺼질 때까지는 계속 안내하겠습니다. | I'll keep guiding you until I shut off. | `get_epilogue_lines` |
 | 끝났습니다, 요원. | It's over, Agent. | `get_epilogue_lines` |
 | 수고 많으셨습니다. | You did well. | `get_epilogue_lines` |
