@@ -3967,23 +3967,24 @@ func _cable_light_case() -> void:
 	stage.queue_free()
 	await _frames(3)
 
-# 외곽 순찰로의 경계등 둘. 멀리 지나온 저격수는 비추지 않고, 그럴 때는 저격수를 비추겠다고 말하지도 않는다. 가까이 덤비는 경비는 어느 등이든 눈을 가린다.
+# 외곽 순찰로의 경계등 넷 가운데 앞의 둘. 멀리 지나온 저격수는 비추지 않고, 그럴 때는 저격수를 비추겠다고 말하지도 않는다. 가까이 덤비는 경비는 어느 등이든 눈을 가린다.
 func _cable_yard_case() -> void:
 	GameState.explained = []
 	var stage: Stage = await _boot("route_perimeter", 2) as Stage
 	var room := stage.hall as CutRoom
-	_check("경계등 둘에 모두 배전함이 달려 있다", room != null and room.devices.size() == 2)
-	if room == null or room.devices.size() < 2:
+	_check("경계등 넷에 모두 배전함이 달려 있다", room != null and room.devices.size() == 4)
+	if room == null or room.devices.size() < 4:
 		stage.queue_free()
 		return
 	var near := room.devices[0] as CutLight
 	var far := room.devices[1] as CutLight
 	var p: Player = stage.player as Player
 	var sniper: Enemy = _sniper_at(Vector2(1680.0, 448.0))
-	var guard: Enemy = null
 	for e in get_tree().get_nodes_in_group("enemy"):
-		if absf((e as Enemy).global_position.x - 3200.0) < 60.0:
-			guard = e as Enemy
+		var at: float = (e as Enemy).global_position.x
+		if at > 2900.0 or absf(at - 2470.0) < 60.0:      # 둘째 등에 닿는 적을 치우고, 빛이 드는 자리에 경비 한 명만 세운다
+			(e as Enemy).queue_free()
+	var guard: Enemy = room.put("patrol", Vector2(3150.0, 599.0), {"face": -1, "post": true})
 	p.set_physics_process(false)
 	GameState.player_hp = 99
 	p.global_position = Vector2(2780.0, 467.0)
@@ -3994,7 +3995,7 @@ func _cable_yard_case() -> void:
 	_check("멀리 지나온 저격수는 비추지 않고, 비추겠다고 말하지도 않는다", far.ours and far.foe != sniper and not GameState.knows("cut_blind"))
 	p.global_position = Vector2(2860.0, 599.0)
 	await _ticks(90)
-	_check("출구 앞의 경비가 눈을 가린다", guard != null and far.foe == guard and guard.reels)
+	_check("등 가까이의 경비가 눈을 가린다", guard != null and far.foe == guard and guard.reels)
 	p.global_position = Vector2(1120.0, 457.0)
 	await _ticks(200)
 	_check("이 방에서 스스로 끊어 본 사람에게는 다음 배전함 앞에서 쏘라고 하지 않는다", near.cue() and not GameState.knows("cut_light"))
@@ -4017,7 +4018,11 @@ func _cable_lamps_case() -> void:
 	if g == null:
 		stage.queue_free()
 		return
-	await _dark_act(p, stage._map_data["night"]["acts"], 1)
+	var acts: Array = stage._map_data["night"]["acts"]
+	var by_box: int = 0                 # 배전함이 서 있는 만남에서 잰다. 멀리 있으면 그것을 두고 말하지 않는다
+	while by_box + 1 < acts.size() and float(acts[by_box + 1]["x"]) <= g.box.global_position.x:
+		by_box += 1
+	await _dark_act(p, acts, by_box)
 	p.global_position.y = 600.0
 	await _real(0.8)
 	_check("들키기 전에는 배전함을 쏘라고 하지 않는다", not GameState.knows("cut_lamps") and g.cable.rush == 0.0)
@@ -4034,8 +4039,13 @@ func _cable_lamps_case() -> void:
 	var near: Array = room.living().filter(func(e: Enemy) -> bool: return e.on_screen(-40.0))
 	_check("VEIL이 조명을 이어받으면 켜져 있던 불과 매달린 등이 모두 꺼진다", room.unlit and not room.alarm.on and _hung(room) == 0 and room.alarm._due.is_empty(), "켜진 등 %d" % _hung(room))
 	_check("그 순간 눈앞의 경비는 모두 눈을 가린다", not near.is_empty() and near.all(func(e: Enemy) -> bool: return e.reels), "경비 %d" % near.size())
-	await _real(CutLamps.BLIND + 0.4)
-	_check("눈을 뜬 경비는 요원을 놓쳤다", room.living().all(func(e: Enemy) -> bool: return not e.reels) and not room.living().any(func(e: Enemy) -> bool: return e.senses.engaged()))
+	p.global_position.x -= 900.0      # 그 자리에 서 있으면 눈을 뜬 경비가 곧바로 다시 본다
+	for i in 300:                       # 불이 나간 때부터 눈을 뜨기까지는 경비마다 다르다. 시계가 아니라 게임의 시간으로 기다린다
+		await _ticks(1)
+		if not room.living().any(func(e: Enemy) -> bool: return e.reels):
+			break
+	_check("눈을 뜬 경비는 요원을 놓쳤다", room.living().all(func(e: Enemy) -> bool: return not e.reels) and not room.living().any(func(e: Enemy) -> bool: return e.senses.engaged()),
+		str(room.living().filter(func(e: Enemy) -> bool: return e.reels or e.senses.engaged()).map(func(e: Enemy) -> String: return "%s %d,%d dir %d" % [e.behavior.id, int(e.global_position.x), int(e.global_position.y), e.dir])))
 	var rang: int = room.alarm.times
 	var had: int = room.living().size()
 	room.alarm._raise(p)
