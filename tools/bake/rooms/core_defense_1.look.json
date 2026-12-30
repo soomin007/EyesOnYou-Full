@@ -1,0 +1,19 @@
+{
+ "exposure": 2.1,
+ "white": [0.985, 0.992, 1.015],
+ "cool": [0.965, 0.985, 1.05],
+ "warm": [1.0, 1.0, 1.0],
+ "lift": 0.012,
+ "open": 0.9,
+ "halo": 0.12,
+ "halo_from": 1.0,
+ "halo_top": 7.0,
+ "sharp": 0.45,
+ "layers": {
+  "beam": {"gain": 0.7},
+  "far": {"sharp": 0.0, "calm": 1.2},
+  "mid": {"sharp": 0.15, "calm": 1.4},
+  "lit": {"halo": 1.5, "halo_from": 0.05, "halo_top": 1.2, "sharp": 0.0},
+  "floor": {"shade": [546, 600, 0.92, 0.72], "knee": [0.24, 0.32]}
+ }
+}

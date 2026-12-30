@@ -342,6 +342,7 @@ func build(kit: RefCounted) -> void:
 | 4 | `collapse_0` | 4200 x 720 | 새 그림 |
 | 4 | `holdout_0` (싸움터) | 1920 x 900 | 새 그림 |
 | 5 | `core_defense_0` (싸움터) | 1920 x 900 | 새 그림 |
+| 5 | `core_defense_1` | 3000 x 720 | 새 그림 |
 | 5 | `escape_0` | 3800 x 720 | 새 그림 |
 | 5 | `escape_extract_0` | 3800 x 1170, 다섯 단 오름 | 새 그림 |
 | 5 | `escape_destroy_0` (세로), `escape_destroy_1`, `escape_destroy_2` | 1280 x 2200, 2400, 3240 x 720 | 새 그림 |
