@@ -93,11 +93,12 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	var on: int = 0xFFFF & ~(G.EARTH | G.TRAIN)
 	return {
-		"far": {"scale": 0.80, "spp": 96, "lights": on},
-		"wall": {"scale": 0.97, "spp": 80, "lights": on},
-		"near": {"scale": 1.04, "spp": 72, "lights": on},
-		"rush": {"scale": 0.70, "spp": 80, "lights": on},      # 열차로 지나가는 구간. 한눈에 오래 머물지 않는다
-		"earth": {"scale": 0.50, "spp": 64, "lights": G.EARTH},
+		"far": {"scale": 0.50, "spp": 96, "lights": on},
+		"cross": {"scale": 0.80, "spp": 80, "lights": on},      # 가로 갱도의 속. 비스듬한 널벽은 성기게 구우면 널 사이의 틈이 끊겨 보인다
+		"wall": {"scale": 0.76, "spp": 80, "lights": on},
+		"near": {"scale": 1.00, "spp": 72, "lights": on},
+		"rush": {"scale": 0.46, "spp": 80, "lights": on},      # 열차로 지나가는 구간. 한눈에 오래 머물지 않는다
+		"earth": {"scale": 0.36, "spp": 64, "lights": G.EARTH},
 		"train": {"scale": 1.5, "spp": 128, "lights": G.TRAIN, "fog": 0.0},
 	}
 
@@ -300,7 +301,7 @@ func _pit() -> void:
 
 func _cross() -> void:
 	const TOP: float = 344.0
-	k.zone = "far"
+	k.zone = "cross"
 	k.solid(Vector3(CROSS.x - 90.0, GROUND + 0.2, DEEP), Vector3(CROSS.y + 90.0, GROUND + 14.0, f.wall.y - 29.0), Kit.M.CONCRETE, f.stone(0.36, {"wear": 0.9, "seed": 68}), {"sides": "t", "look": "floor"})
 	var cut: Array = [f.wall.y - 20.0, -560.0, -920.0, -1360.0, DEEP]
 	for i in cut.size() - 1:
@@ -331,7 +332,7 @@ func _cross() -> void:
 	f.tub(5450.0, GROUND - 5.0, -700.0, f.ASH * 1.7)
 	k.zone = "wall"      # 어귀 위의 벽
 	k.solid(Vector3(CROSS.x - 20.0, f.wall.x - 6.0, f.wall.y - 30.0), Vector3(CROSS.y + 20.0, TOP + 2.0, f.wall.y - 2.0), Kit.M.CONCRETE, f.stone(0.5), {"sides": "b"})
-	k.zone = "far"
+	k.zone = "cross"
 	for z in [-470.0, -1080.0]:
 		f.shade_lamp(Vector3(5450.0, 372.0, float(z)), 12.0, 900.0, 18.0, {"group": G.CROSS, "col": f.WHITE, "glass": Color(1.0, 0.975, 0.93), "shine": 9.0, "tint": f.ASH * 0.8, "rope": true, "inner": 54.0, "outer": 80.0})
 
