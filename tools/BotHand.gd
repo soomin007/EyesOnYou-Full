@@ -139,6 +139,8 @@ func _mind(p: CharacterBody2D, way: float, now: float) -> float:
 	return way
 
 func _keep_off(bot: BotDriver, p: CharacterBody2D, way: float) -> float:
+	if bot.style == "runner":      # 무너지는 벽에 쫓긴다. 막아선 적을 밀치고라도 달린다
+		return way
 	var feet: Vector2 = p.global_position
 	var gap: float = float(_k["gap"])
 	var left: float = INF                  # 양옆에서 가장 가까운 적까지
@@ -149,10 +151,10 @@ func _keep_off(bot: BotDriver, p: CharacterBody2D, way: float) -> float:
 		if e == null or e.dead or e.harmless or e.behavior.flies:
 			continue
 		var d: Vector2 = e.global_position - feet
-		if absf(d.x) > 420.0 or not _notices(e, bot._clock):
+		if absf(d.x) > 420.0 or bot._rail.shut_away(p, e) or not _notices(e, bot._clock):
 			continue
 		var drops: bool = not e.is_on_floor() and e.velocity.y > 40.0 and d.y < 0.0 and d.y > -760.0
-		if absf(d.y) < 70.0 or drops:
+		if absf(d.y) < (50.0 if bot._rail.here() else 70.0) or drops:
 			if d.x >= 0.0:
 				right = minf(right, d.x)
 			else:

@@ -35,7 +35,7 @@ func drive(bot: BotDriver, p: CharacterBody2D, delta: float) -> bool:
 	if not here():
 		return false
 	if is_instance_valid(_wall):             # 벽이 바짝 오면 싸우던 것을 두고 달린다
-		var chased: bool = p.global_position.x - float(_wall.call("front")) < CHASED
+		var chased: bool = p.global_position.x - float(_wall.call("front")) < CHASED and float(_wall.get("speed")) > 60.0
 		bot.style = "runner" if chased else _ways[0]
 		bot.hunt = not chased and _ways[1]
 	_cool = maxf(0.0, _cool - delta)
