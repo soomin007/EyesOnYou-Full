@@ -54,7 +54,7 @@ FRAMES = {
     "route_perimeter": (1585, 405, 640),
     "route_pump_station": (3428, 350, 600),
     "route_relay_station": (337, 320, 640),
-    "route_rooftops": (626, 1155, 640),
+    "route_rooftops": (626, 2255, 640),
     "route_scanner_sweep": (3660, 370, 600),
     "route_server_hall": (818, 380, 640),
     "route_sewers": (1268, 450, 457),
