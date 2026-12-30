@@ -220,6 +220,10 @@ func _walk(way: float) -> void:
 	_set_key("move_left", way < 0.0)
 	_set_key("move_right", way > 0.0)
 
+# 구덩이를 뛰어 건너는 중인가. 사람은 떠 있는 동안에는 손을 멈추지 않는다(BotFerry)
+func aloft() -> bool:
+	return false
+
 func _hold(down: bool) -> void:
 	_set_key("attack", down)
 

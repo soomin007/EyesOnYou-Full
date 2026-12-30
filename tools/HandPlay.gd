@@ -6,6 +6,7 @@ extends "res://tools/CampaignSmoke.gd"
 # 환경: HAND_KIND=new|usual|deft (tools/BotHand.gd), HAND_SEED=<번호>, HAND_ACT=<막, 0부터>, HAND_TRIES=<이만큼 쓰러지면 그만둔다>,
 #       HAND_ROUTES=<맵,맵,...> 이면 갈림길에서 그 맵이 나왔을 때 고른다, HAND_HELP=<개> 이면 쓰러질 때마다 하트를 하나씩 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)
 #       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다
+#       HAND_ROOM=<번호> 를 함께 적으면 그 맵에서 이 방 하나만 한다(0부터). 그 방을 끝내면 판이 끝난다
 #       HAND_HERE=1 이면 쓰러진 방의 처음부터 다시 한다(이것도 아직 없는 규칙이다)
 # 마지막 줄: [HAND] DONE {json}
 
@@ -17,6 +18,7 @@ var _act: int = 0
 var _tries: int = 8
 var _wants: PackedStringArray = []
 var _only: Dictionary = {}        # HAND_ONLY 의 맵
+var _first_room: int = -1         # HAND_ROOM. 그 맵에서 이 방 하나만 잰다
 var _jumped: bool = false
 var _bot: BotDriver = null
 var _room: Dictionary = {}        # 지금 방 {id, seg, t, hits, hp}
@@ -41,6 +43,8 @@ func _ready() -> void:
 	_wants = OS.get_environment("HAND_ROUTES").split(",", false)
 	if OS.get_environment("HAND_ONLY") != "":
 		_only = RouteData.get_route_by_id(OS.get_environment("HAND_ONLY"))
+	if OS.get_environment("HAND_ROOM") != "":
+		_first_room = int(OS.get_environment("HAND_ROOM"))
 	_luck.seed = 4001 + _dice * 7919
 	seed(20261230 + _dice * 7919)
 	super()
@@ -109,6 +113,10 @@ func _on_stage(sc: Node) -> void:
 			_fell(sc)
 		_push_on()
 		return
+	if _for == 0 and _first_room > GameState.current_segment:      # HAND_ROOM 의 방부터 잰다
+		GameState.current_segment = _first_room
+		get_tree().reload_current_scene()
+		return
 	if sc.get_instance_id() != _for:      # 방이 멈춘 채로 열리기도 하므로 장면이 바뀐 것을 보고 넣는다
 		_for = sc.get_instance_id()
 		_enter(sc)
@@ -127,6 +135,8 @@ func _on_stage(sc: Node) -> void:
 		_trace(sc)
 	if bool(sc.get("goal_reached")):
 		_leave("GOAL")
+		if _first_room >= 0:
+			_done("PASS")
 	elif int(_room["t"]) > 240 * 60:
 		_leave("STUCK")
 		_done("STUCK")

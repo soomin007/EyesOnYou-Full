@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		_release_all()
 		return
 	_clock += delta
-	if _hands != null and _hands_off(delta) or hand != null and hand.call("blank", self, delta):
+	if not _rail.aloft() and (_hands != null and _hands_off(delta) or hand != null and hand.call("blank", self, delta)):
 		return
 	# 진전(킬)이 나면 교착 타이머 전부 리셋 · 포기는 무진전일 때만.
 	if GameState.kills_total != _kills_seen:
