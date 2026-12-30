@@ -5,7 +5,8 @@ extends "res://tools/CampaignSmoke.gd"
 #
 # 환경: HAND_KIND=new|usual|deft (tools/BotHand.gd), HAND_SEED=<번호>, HAND_ACT=<막, 0부터>, HAND_TRIES=<이만큼 쓰러지면 그만둔다>,
 #       HAND_ROUTES=<맵,맵,...> 이면 갈림길에서 그 맵이 나왔을 때 고른다, HAND_HELP=<개> 이면 쓰러질 때마다 하트를 하나씩 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)
-#       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다
+#       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다.
+#       <맵>:<방, 0부터> 로 적으면 앞의 방을 건너뛰고 그 방에서 시작한다. 건너뛴 방에서 받았을 카드를 방마다 두 장씩 받고 들어간다
 #       HAND_HERE=1 이면 쓰러진 방의 처음부터 다시 한다(이것도 아직 없는 규칙이다)
 # 마지막 줄: [HAND] DONE {json}
 
@@ -17,6 +18,8 @@ var _act: int = 0
 var _tries: int = 8
 var _wants: PackedStringArray = []
 var _only: Dictionary = {}        # HAND_ONLY 의 맵
+var _seg: int = 0                 # HAND_ONLY 를 <맵>:<방> 으로 적었을 때의 방. 0부터 센다
+var _first: int = 0               # 그 방으로 건너뛰기 전에 열렸던 첫 방 장면
 var _jumped: bool = false
 var _bot: BotDriver = null
 var _room: Dictionary = {}        # 지금 방 {id, seg, t, hits, hp}
@@ -40,7 +43,9 @@ func _ready() -> void:
 	_tries = maxi(1, int(OS.get_environment("HAND_TRIES")))
 	_wants = OS.get_environment("HAND_ROUTES").split(",", false)
 	if OS.get_environment("HAND_ONLY") != "":
-		_only = RouteData.get_route_by_id(OS.get_environment("HAND_ONLY"))
+		var want: PackedStringArray = OS.get_environment("HAND_ONLY").split(":")
+		_only = RouteData.get_route_by_id(want[0])
+		_seg = int(want[1]) if want.size() > 1 else 0
 	_luck.seed = 4001 + _dice * 7919
 	seed(20261230 + _dice * 7919)
 	super()
@@ -101,7 +106,24 @@ func _physics_process(delta: float) -> void:
 		return
 	super(delta)
 
+# 건너뛴 방에서 받았을 카드. 봇이 방 하나를 지날 때마다 둘쯤 받았다.
+func _deal(count: int) -> void:
+	for i in count:
+		var cards: Array = SkillSystem.roll_choices(GameState.skills)
+		if cards.is_empty():
+			return
+		var card: Dictionary = cards[_luck.randi_range(0, cards.size() - 1)]
+		GameState.add_skill(str(card["id"]))
+		GameState.player_level += 1
+
 func _on_stage(sc: Node) -> void:
+	if _seg > 0 and _first == 0:          # 앞의 방들을 건너뛰고 적어 준 방에서 시작한다
+		_first = sc.get_instance_id()
+		GameState.current_segment = _seg
+		_deal(2 * _seg)
+		SceneRouter.go(get_tree(), SceneRouter.STAGE)
+	if sc.get_instance_id() == _first:
+		return
 	if get_tree().paused:
 		if _bot != null and is_instance_valid(_bot):
 			_bot._release_all()

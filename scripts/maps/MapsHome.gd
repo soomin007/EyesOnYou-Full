@@ -16,7 +16,7 @@ const LATE: Dictionary = {          # 막 4와 막 5
 }
 const MID: Dictionary = {           # 막 3
 	"route_server_hall": {"seg": 0, "door": 128.0},
-	"route_control_corridor": {"seg": 2, "door": 128.0},
+	"route_control_corridor": {"seg": 2, "door": 128.0, "far": 2740.0},
 }
 # 방 자료에서 그대로 가져오는 것. 나머지는 탈출하는 판의 것을 새로 적는다.
 const KEEP: Array[String] = ["world_type", "world_size", "ground_y", "camera_mode", "platforms", "hurdles", "ceilings", "destructible_covers"]

@@ -90,7 +90,7 @@ def main() -> int:
     ap.add_argument("--first", type=int, default=0, help="첫 시드")
     ap.add_argument("--tries", type=int, default=8, help="이만큼 쓰러지면 그 판은 그만둔다")
     ap.add_argument("--routes", default="")
-    ap.add_argument("--only", default="", help="이 맵 하나만 하트 셋으로 되풀이한다. 막은 이 맵이 나오는 막으로 적는다")
+    ap.add_argument("--only", default="", help="이 맵 하나만 하트 셋으로 되풀이한다. 막은 이 맵이 나오는 막으로 적는다. <맵>:2 처럼 적으면 그 방(0부터)에서 시작한다")
     ap.add_argument("--here", action="store_true", help="막의 처음이 아니라 쓰러진 방의 처음부터 다시 한다(아직 없는 규칙을 미리 재 본다)")
     ap.add_argument("--help-hearts", type=int, default=0, help="쓰러질 때마다 하트를 하나씩, 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)")
     ap.add_argument("--out", default="")
