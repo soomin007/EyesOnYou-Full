@@ -83,7 +83,7 @@ const FILES: Dictionary = {
 	"rooms/relay_station_0": [1321364, "5bdf877a"],
 	"rooms/relay_station_1": [1789384, "f11259ad"],
 	"rooms/relay_station_2": [1273430, "adb6edfa"],
-	"rooms/rooftops_0": [2973582, "15c586b2"],
+	"rooms/rooftops_0": [2907148, "885e36a2"],
 	"rooms/scanner_sweep_0": [1482246, "98fecebd"],
 	"rooms/server_hall_0": [610180, "2e3ff1d2"],
 	"rooms/server_hall_1": [1331916, "c6d50d40"],

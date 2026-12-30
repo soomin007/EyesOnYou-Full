@@ -81,7 +81,7 @@ func setting() -> Dictionary:
 
 func zones() -> Dictionary:
 	return {
-		"near": {"scale": 1.30, "spp": 64},
+		"near": {"scale": 1.28, "spp": 64},
 		"mid": {"scale": 1.48, "spp": 64, "far": 9000.0, "together": 0.006},
 		"deep": {"scale": 1.08, "spp": 48, "far": 16000.0, "together": 0.01, "lights": G.SKY | G.MOON | G.FAR},
 		"low": {"scale": 1.00, "spp": 48, "lights": G.LOW, "fog_lights": 0},
@@ -721,6 +721,7 @@ func _steps() -> void:
 	# 고층의 디딤. 문 위의 차양과 실외기 받침이 번갈아 온다
 	st.shelf(D[13].x, D[13].y, D[13].z, TOWER_Z, 6.4, {"solid": true, "feet": [622.0, 730.0, 814.0]})
 	st.shelf(D[15].x, D[15].y, D[15].z, TOWER_Z, 6.4, {"feet": [664.0, 742.0, 818.0]})
+	_hanger(866.0, D[15].z)
 	_perch(D[22], SIGN_Z + 4.0, [1126.0, 1174.0], 90.0, 1.0)
 
 # ── 새 층 ───────────────────────────────────────────────────
@@ -741,6 +742,7 @@ func _mid() -> void:
 	_ear(452.0, N[10].x + 16.0, N[10].z, 96.0, TOWER_Z)
 	_ear(808.0, N[10].y - 16.0, N[10].z, 62.0, TOWER_Z)
 	_slab(N[12], TOWER_Z, {"feet": [584.0, 700.0, 812.0], "wet": 0.18})
+	_hanger(886.0, N[9].z)
 	# 포탑이 매달린 차양. 바깥 끝은 위층 바닥에서 내린 쇠막대가 붙든다
 	st.shelf(N[9].x, N[9].y, N[9].z, TOWER_Z, 6.4, {"solid": true, "feet": [728.0, 764.0]})
 	for z in [-112.0, -12.0]:
@@ -754,6 +756,15 @@ func _mid() -> void:
 	_builders()
 	_court()
 	_rest()
+
+# 차양 밑에 포탑을 매단 짧은 쇠틀. 포탑의 윗판은 차양의 윗면에서 24px 밑에 있다
+func _hanger(x: float, y: float) -> void:
+	k.card(-6.0)
+	p.plate(Vector3(x - 17.0, y + 6.0, -26.0), Vector3(x + 17.0, y + 10.0, -6.0), st.DEEP * 1.5, 0.6)
+	for q in [-10.0, 10.0]:
+		k.bar(Kit.S.CHANNEL, Vector3(x + float(q), y + 9.0, -14.0), Vector3(x + float(q), y + 30.0, -14.0), 3.6, 4.0, Kit.M.PAINT, {"tint": st.DEEP * 1.9, "wear": 0.6, "a": Vector4(1.0, 0.0, 0.0, 0.0)})
+	st.rod(Vector3(x - 10.0, y + 11.0, -9.0), Vector3(x + 10.0, y + 24.0, -9.0), 1.0, st.DEEP * 1.7)
+	k.uncard()
 
 # 새 층의 벽. 창과 문과 띠
 func _mid_wall() -> void:
@@ -835,7 +846,9 @@ func _works() -> void:
 	st._boards(low.x, low.y, low.z, -41.0, 6.0, d)
 	st.lip(low.x, low.y, low.z, 3.2, 6.4)
 	k.close()
-	st.scaffold(N[4].x, N[3].y, y, [[N[3].z, N[3].x, N[3].y], [N[4].z, N[4].x, N[4].y]], -44.0, 6.4, {"posts": [976.0, 1066.0, 1146.0], "tie": false, "tint": steel})
+	for z in [-37.6, 0.4]:      # 널이 닿지 않는 바깥 기둥은 쇠보 위에 굄목을 놓고 세웠다
+		k.block(Vector3(1136.0, low.z, float(z) - 5.0), Vector3(1156.0, y + 1.2, float(z) + 5.0), Kit.M.WOOD, {"tint": Color(0.050, 0.040, 0.030), "wear": 0.6})
+	st.scaffold(N[4].x, N[3].y, low.z, [[N[3].z, N[3].x, N[3].y], [N[4].z, N[4].x, N[4].y]], -44.0, 6.4, {"posts": [976.0, 1066.0, 1146.0], "tie": false, "tint": steel})
 	p.railing(low.x + 2.0, 960.0, low.z, -38.0, 33.0, 40.0, st.DARK, 1.1)
 	# 안전망. 한쪽은 아직 팽팽하고 한쪽은 고리가 빠져 늘어졌다
 	var net := Color(0.058, 0.080, 0.062)
