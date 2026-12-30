@@ -432,11 +432,12 @@ func on_broken(what: Node2D) -> void:
 		_tell(BROKE_SAY, null, {"first": true, "reply": true, "wait": 2.0})
 	_call_crowd(what)
 
-# 끊기로 한 장치가 터졌다. VEIL 이 이어받지 않은 까닭을 한 판에 한 번만 말한다.
+# 끊기로 한 장치가 터졌다. VEIL 이 이어받지 않은 이유를 한 판에 한 번만 말한다. 경비는 이어받았을 때와 똑같이 오고, 전기로 움직이는 문도 살아난다.
 func on_burnt(what: Node2D) -> void:
 	var kind: String = str((_of.get(what, {}) as Dictionary).get("what", ""))
 	if VeilDialogue.KEPT.has(kind):
 		_tell(["kept_word", VeilDialogue.KEPT[kind], 2.6], null, {"once": true, "first": true, "wait": 2.0})
+	_call_crowd(what)
 
 # 이어받으면 장치가 맡을 적인가. 그런 적을 두고 VEIL 이 피해 가라고 따로 말하지 않는다.
 func covers(e: Enemy) -> bool:

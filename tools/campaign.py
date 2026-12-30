@@ -21,8 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hidden_desktop import ROOT, isolated_env, run_headless  # noqa: E402
 
 TOURS = 5       # 맵 전부를 이만큼으로 나누어 동시에 돈다
-# 갈래마다 타이틀에서 시작해 한 판을 끝낸다. 이름이 곧 보러 갈 결말이다. tour 는 갈림길에서 맵을 차례로 골라 모두 지나간다.
-CASES = [f"{d}_{t}" for d in ("extract", "destroy", "conceal", "leave") for t in ("hi", "lo")] + ["truth", "story_hi", "story_lo"] + [f"tour{k}" for k in range(TOURS)]
+# 갈래마다 타이틀에서 시작해 한 판을 끝낸다. 이름이 곧 보러 갈 결말이다. tour 는 갈림길에서 맵을 차례로 골라 모두 지나가고,
+# cut 은 막의 끝에서 장치를 모두 끊기로 한 판으로 같은 맵들을 지나간다. 끊은 장치는 VEIL 이 이어받지 않고 터지므로, 배전함에 걸린 문이 그때도 열리는지 본다.
+CASES = [f"{d}_{t}" for d in ("extract", "destroy", "conceal", "leave") for t in ("hi", "lo")] + ["truth", "story_hi", "story_lo"] + [f"{t}{k}" for t in ("tour", "cut") for k in range(TOURS)]
 
 
 def tours() -> list[str]:
@@ -34,8 +35,8 @@ def tours() -> list[str]:
 
 def env_of(case: str, timeout: int) -> dict:
     """갈래 하나를 도는 데 필요한 환경. 전체 검사(tools/qa.py)도 이것으로 띄운다."""
-    tour = case.startswith("tour")
-    return {"CAMP_CASE": "tour" if tour else case, "CAMP_TOUR": tours()[int(case[4:])] if tour else "", "CAMP_WALL": str(timeout - 10)}
+    tour = case.startswith(("tour", "cut"))
+    return {"CAMP_CASE": "tour" if tour else case, "CAMP_TOUR": tours()[int(case[-1])] if tour else "", "CAMP_CUT": "1" if case.startswith("cut") else "", "CAMP_WALL": str(timeout - 10)}
 
 
 def one(case: str, a: argparse.Namespace, tmp: Path) -> tuple[bool, str]:
