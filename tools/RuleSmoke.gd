@@ -4581,14 +4581,13 @@ func _cable_pair_case() -> void:
 			await cut.call(room.devices[0].box)
 			await _ticks(130)
 			_check("하나는 김에 뜨고 하나는 추에 깔려 함께 쓰러진다", room.devices[0].ours and room.devices[1].ours and pair.all(gone), "남은 적 %d" % pair.filter(func(e: Variant) -> bool: return not gone.call(e)).size())
-			var shield: Array = []
-			for i in 110:
+			var crew: Array = []
+			for i in 40:
 				await _ticks(10)
-				if shield.is_empty():
-					shield = get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.behavior.id == "shield" and e.global_position.x > 1700.0 and e.global_position.x < 2300.0)
-				elif shield.all(gone):
-					break
-			_check("뒤이어 내려온 방패병은 김에 크게 다쳐 총알 하나만 남긴다", shield.size() == 1 and shield.all(func(e: Variant) -> bool: return gone.call(e) or (e as Enemy).hp <= 1), "방패병 %s" % str(shield.filter(func(e: Variant) -> bool: return not gone.call(e)).map(func(e: Enemy) -> Array: return [e.hp, int(e.global_position.x)])))
+				for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+					if e.swarm and not crew.has(e) and not pair.has(e) and e.global_position.x > 1900.0 and e.global_position.x < 2400.0:
+						crew.append(e)
+			_check("뒤이어 가벼운 차림의 경비 셋이 장치의 뒤로 내려온다", crew.size() == 3, "내려온 적 %d" % crew.size())
 		_check("%s: 다가가기 전에는 가운데의 포탑이 멎어 있다" % what, gun != null and gun.box == null and not gun.ours and gun.st == CutGun.S.LIMP)
 		p.global_position = Vector2(2050.0, 458.0)
 		await _ticks(90)
