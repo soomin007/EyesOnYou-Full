@@ -184,7 +184,7 @@ func plugged(x0: float, x1: float, y0: float, foot: float, z: float, out: Vector
 	k.unfold()
 	for s in [-1.0, 1.0]:
 		var x: float = x0 if float(s) < 0.0 else x1
-		k.fold(Vector2(x, z), Vector2(x, z + out.y), y0, foot, NAN, float(s))
+		k.fold(Vector2(x, z), Vector2(x, z + out.y), y0, foot, x + 620.0 * float(s), float(s))      # 그 면이 보이는 쪽에서 굽는다. 반대쪽에서 구우면 앞에 덧댄 형강이 묻어난다
 		k.put(Kit.S.TAPER, at, half, Kit.M.CONCRETE, opt)
 		k.unfold()
 

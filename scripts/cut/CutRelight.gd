@@ -23,7 +23,11 @@ static func place(s: CutStage, one: Dictionary) -> CutRelight:
 	g.box = s.box_of(one)
 	var plug: Vector2 = one["box"]
 	var plan: Dictionary = s.host._map_data["outage"]
-	var lamp := Vector2(plan["lamps"][int(g.lamps[-1])], plan["y"])
+	var lamp := Vector2(INF, plan["y"])      # 맡은 등 가운데 배전함에 가장 가까운 것에서 케이블이 내려온다
+	for i: int in g.lamps:
+		for x: float in plan["tubes"][i]:
+			if absf(x - plug.x) < absf(lamp.x - plug.x):
+				lamp.x = x
 	var down: float = plug.x - (13.0 if one.has("share") else 0.0)      # 다른 장치의 케이블이 가운데로 내려오면 그 옆으로 내려온다
 	g.position = lamp
 	g.cable = CutCable.out({"box": Vector2(down, plug.y), "feed": [lamp, Vector2(lamp.x, UP), Vector2(down, UP)]})

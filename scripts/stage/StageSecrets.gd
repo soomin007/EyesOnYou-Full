@@ -10,8 +10,8 @@ extends StageModule
 const SPOTS: Dictionary = {
 	"route_back_alley": {"lever": Vector2(2120.0, 588.0), "hatch": [Vector2(2300.0, 290.0), Vector2(80.0, 50.0)], "drops": [[Vector2(2150.0, 200.0), Vector2(2150.0, 380.0), 100.0]],
 		"wires": [[Vector2(2120.0, 582.0), Vector2(2120.0, 290.0), Vector2(2258.0, 290.0)], [Vector2(2120.0, 290.0), Vector2(2120.0, 160.0)]]},
-	"route_rooftops": {"lever": Vector2(200.0, 2368.0), "hatch": [Vector2(200.0, 2120.0), Vector2(70.0, 60.0)], "drops": [[Vector2(180.0, 2000.0), Vector2(180.0, 2260.0), 90.0], [Vector2(140.0, 1920.0), Vector2(140.0, 2180.0), 90.0]],
-		"wires": [[Vector2(200.0, 2362.0), Vector2(200.0, 2152.0)], [Vector2(212.0, 2088.0), Vector2(212.0, 1960.0)], [Vector2(165.0, 1920.0), Vector2(165.0, 1880.0)]]},
+	"route_rooftops": {"lever": Vector2(200.0, 3468.0), "hatch": [Vector2(200.0, 3220.0), Vector2(70.0, 60.0)], "drops": [[Vector2(180.0, 3100.0), Vector2(180.0, 3360.0), 90.0], [Vector2(140.0, 3020.0), Vector2(140.0, 3280.0), 90.0]],
+		"wires": [[Vector2(200.0, 3462.0), Vector2(200.0, 3252.0)], [Vector2(212.0, 3188.0), Vector2(212.0, 3060.0)], [Vector2(165.0, 3020.0), Vector2(165.0, 2980.0)]]},
 	"route_ward": {"lever": Vector2(2900.0, 388.0)},
 	"route_cooling": {"lever": Vector2(1560.0, 360.0), "seg": 1},
 	"route_datacenter": {"lever": Vector2(1200.0, 320.0),
@@ -350,7 +350,7 @@ func _build_cooling_secret() -> void:
 	)
 
 # ── rooftops 비밀칸 ───────────────────────────────────────────
-# 레버는 시작 지면(2380)의 왼쪽 외벽 근처, 닫힌 환기구는 그 위 벽에 있다. 2026-06-24 에 맵 높이를 3200에서 2500으로 줄일 때
+# 레버는 시작 지면(3480)의 왼쪽 외벽 근처, 닫힌 환기구는 그 위 벽에 있다. 2026-06-24 에 맵 높이를 3200에서 2500으로 줄일 때
 # 따라 옮기지 않아 땅속에 묻혀 있던 것을 2026-12-23 에 700px 올렸다. 맵 높이를 다시 바꾸면 여기도 옮긴다(BootSweep 이 레버 밑을 본다).
 # 당기면 환기구가 열리고 사다리 발판 둘이 내려온다. HP 1, XP 4.
 func _build_rooftops_secret() -> void:
@@ -366,10 +366,10 @@ func _build_rooftops_secret() -> void:
 		_open_hatch(hatch, run.due(0))
 		_descend_drop_platform(step1)
 		_descend_drop_platform(step2)
-		_unveil(host.rewards._spawn_hp_orb(Vector2(200.0, 2120.0)), run.due(0))
+		_unveil(host.rewards._spawn_hp_orb(Vector2(200.0, 3220.0)), run.due(0))
 		# 레버 보상 상향(XP2→4) · 외곽 진입로 해치(XP5)보다 어려운 맵(수직 등반+저격)인데
 		# 더 적던 역전 해소. 글라이드 게이트 제거 보전도 겸함. 사용자 피드백 2026-06-12.
-		for p: Vector2 in [Vector2(160.0, 2110.0), Vector2(200.0, 2110.0), Vector2(240.0, 2110.0), Vector2(200.0, 2070.0)]:
+		for p: Vector2 in [Vector2(160.0, 3210.0), Vector2(200.0, 3210.0), Vector2(240.0, 3210.0), Vector2(200.0, 3170.0)]:
 			_unveil(host.rewards._spawn_orb(p, true), run.due(0))
 	)
 

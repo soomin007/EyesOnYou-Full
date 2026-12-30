@@ -185,10 +185,15 @@ func has_landing(at: Vector2, speed: float) -> bool:
 			return true
 	return false
 
+# 몸의 가운데와 두 어깨 가운데 가장 먼저 닿는 자리. 가운데만 보면 어깨가 문이나 난간의 꼭대기에 걸린다(통신 두절 구역의 문 위에 한 사람이 서서 문이 열리지 않았다)
 func _land_under(at: Vector2) -> float:
-	var q := PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 1200.0), 1)
-	var hit: Dictionary = host.get_world_2d().direct_space_state.intersect_ray(q)
-	return INF if hit.is_empty() else (hit["position"] as Vector2).y
+	var top: float = INF
+	for side: float in [-18.0, 0.0, 18.0]:
+		var from := Vector2(at.x + side, at.y)
+		var hit: Dictionary = host.get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + Vector2(0.0, 1200.0), 1))
+		if not hit.is_empty():
+			top = minf(top, (hit["position"] as Vector2).y)
+	return top
 
 # ─── ARENA 웨이브 시스템 ───
 # datacenter (world_layout §2.8) 처럼 단계 spawn이 필요한 ARENA 전용.
@@ -539,6 +544,8 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.set("elite", elite)
 	if kind == 0 and disguise_kind < 0 and not feign and not traits.has("swarm"):
 		var aimer: bool = _ace_next()      # 정예가 뽑히든 말든 차례는 센다. 그래야 다시 와도 같은 자리에 선다
+		if traits.has("ace"):              # 방이 정한 자리. 통신 두절 구역처럼 어두운 데에서 조준병이 겹치면 지나갈 수 없는 방에 적는다
+			aimer = bool(traits["ace"]) and not GameState.story_mode
 		e.set("ace", aimer or elite or host.night.plain())
 	host.add_child(e)
 	# 접지 그림자 · 재머(장치)는 제외, 나머지 전 유닛(공중 드론 포함 = 지면 투영이 높이감).

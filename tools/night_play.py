@@ -86,20 +86,27 @@ ROOMS: dict[str, dict] = {
         "ways": {
             # 스킬 없이 간다. 첫 빛 건너의 경비를 등 뒤에서 쏘고 물러나, 그 소리를 살피러 나온 경비가 돌아가는 뒤를 따라 빛을 지난다. 둘째 빛은 어둠에서 건너편을 쏜다
             "lure": """wait 0.2; chase 0 5; chase 1 6; go 880; face r; wait 0.3; until man 1; tap attack; wait 0.2; expect dead 3 0; go 285; face r; until mood 4 LOST 16; until away 4 9; chase 4 9;
-                chase 6 5; until toward 7 6; until away 7 6; chase 7 5; go 1548; face r; wait 0.2; hold attack; until dead 8 4; free attack; go 2100; wait 1""",
+                chase 6 5; until toward 7 6; until away 7 6; chase 7 5; go 1548; face r; wait 0.2; hold attack; until dead 8 4; free attack;
+                go 2160; face r; until lamp 3; tap attack; wait 0.1; go 1960; face r; until mood 10 LOST 16; until away 10 9; chase 10 9; chase 11 8;
+                go 3118; face r; until man 3; hold attack; until dead 14 4; free attack; go 2960; face r; until mood 15 LOST 14; until away 15 9; chase 15 5; go 3760; wait 1""",
             # 발판으로 넘어간다. 빛을 공중에서 대시로 가르고, 발판마다 등을 돌린 경비 뒤에 내려선다
             "roof": """with dash,double_jump; chase 0 5; until away 1 4; chase 1 5; go 790; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.16; dash; until floor 2; free jump; free move_right; chase 2 3;
                 go 1140; until toward 5 6; until away 5 6; hold move_right; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.22; dash; until floor 2; free jump; free move_right; chase 5 3;
-                go 1655; hold move_right; hold jump; wait 0.3; free jump; wait 0.03; hold jump; dash; until floor 2; free jump; free move_right; chase 9 3; go 2100; wait 1""",
+                go 1655; hold move_right; hold jump; wait 0.3; free jump; wait 0.03; hold jump; dash; until floor 2; free jump; free move_right; chase 8 3;
+                go 2070; hop 2200; until floor 2; go 2270; leap 2350; until floor 2; chase 9 3; go 2500; leap 2590; until floor 2; go 2745; until floor 2; chase 11 3; chase 10 3;
+                go 3040; hop 3170; until floor 2; chase 12 3; go 3270; leap 3345; until floor 2; chase 13 3; go 3512; until floor 2; chase 14 3; wait 0.3; face r; until man 3; hold attack; until dead 15 4; free attack; go 3760; wait 1""",
             # 멈추지 않고 달린다. 두 빛을 모두 대시로 뚫고 나가 그 뒤의 경비를 쏜다
             "run": """with dash,double_jump; chase 0 5; until away 1 3; chase 1 5; go 940; hold move_right; dash; tap attack; until dead 3 1; until close 4 200 3; dash; until close 4 140 1; tap attack; free move_right; chase 4 2; chase 6 3; chase 7 3;
-                go 1710; hold move_right; dash; tap attack; free move_right; chase 8 2; go 2100; wait 1""",
+                go 1710; hold move_right; dash; tap attack; free move_right; chase 8 2;
+                go 2300; hold move_right; dash; hold attack; until dead 10 3; free move_right; until dead 11 3; free attack;
+                go 3118; hold attack; until dead 14 4; until dead 15 5; free attack; go 3760; wait 1""",
         },
         "rules": {
             "대시로 빛을 가로지르면 지켜보던 경비가 알아채지 못한다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; wait 0.8; expect past -1 1080 0; expect mood 4 UNAWARE 0; expect mood 3 UNAWARE 0; expect hearts 3 0",
             "걸어서 빛을 지나면 들킨다": "with dash; wait 0.3; seat 1 300 600; put 950 600; face r; wait 0.1; hold move_right; until mood 4 ENGAGED 1; expect mood 4 ENGAGED 0",
             "빛을 뚫는 대시 도중에 누른 공격은 코앞에 닿을 때 소리 없이 나간다": "with dash; wait 0.3; seat 1 300 600; put 960 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 3 0; expect mood 4 UNAWARE 0; expect mood 5 UNAWARE 0",
             "빛 바로 뒤에서 이쪽을 보는 경비도 같은 손놀림으로 쓰러진다": "with dash; wait 0.3; seat 7 200 600; put 1720 600; face r; wait 0.1; dash; tap attack; wait 0.5; expect dead 8 0; expect mood 5 UNAWARE 0; expect mood 9 UNAWARE 0",
+            "작업등을 깨면 건너편의 둘이 소리를 듣고 살피러 온다": "wait 0.3; put 2160 600; face r; until lamp 3; tap attack; wait 0.5; expect mood 10 SEEKING 0; expect mood 11 SEEKING 0",
             "이 방에서는 물이 차오르지 않는다": "wait 14; expect hearts 3 0; expect calm 0",
         },
         "falls": (0.0, 1.5),

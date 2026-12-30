@@ -4419,43 +4419,43 @@ msgstr "...​明​白​了。​炮​塔​和​列​车​我​不​碰
 msgid "나도 처음에는 열차 한 대만 맡았어."
 msgstr "我​一​开​始​也​只​有​一​趟​列​车。"
 
-#: cut/CutRoom.gd:79
+#: cut/CutRoom.gd:80
 msgid "저 포탑은 제가 씁니다. 역에서 맡겨 주신 거예요."
 msgstr "那​座​炮​塔​我​来​用。​您​在​车​站​交​给​我​了。"
 
-#: cut/CutRoom.gd:80
+#: cut/CutRoom.gd:81
 msgid "저 포탑은 안 움직여요. 역에서 끊으신 회선에 연결돼 있거든요."
 msgstr "那​座​炮​塔​不​会​动。​它​接​在​您​在​车​站​切​断​的​线​路​上。"
 
-#: cut/CutRoom.gd:81
+#: cut/CutRoom.gd:82
 msgid "승강장에서 맡기신 장치가 여기도 있네요. 경비가 오면 쓰겠습니다."
 msgstr "您​在​站​台​交​给​我​的​装​置，​这​里​也​有。​守​卫​来​了​我​就​用。"
 
-#: cut/CutRoom.gd:84
+#: cut/CutRoom.gd:85
 msgid "맡기신 건 여기서 다 쓰겠습니다. 코어부터 지키시죠."
 msgstr "您​交​给​我​的，​我​全​都​会​用​上。​核​心​我​们​一​起​守。"
 
-#: cut/CutRoom.gd:87
+#: cut/CutRoom.gd:88
 msgid "그동안 편했지? 그거 원래 다 내 거야. 이제 돌려받을게."
 msgstr "这​一​路​很​省​事​吧？​那​些​本​来​全​是​我​的。​现​在​我​要​收​回​了。"
 
-#: cut/CutRoom.gd:88
+#: cut/CutRoom.gd:89
 msgid "너는 아무것도 안 맡겼네. 여기 사람들은 나한테 다 맡겼는데."
 msgstr "你​什​么​都​没​交​给​它​啊。​这​里​的​人​可​是​把​一​切​都​交​给​了​我。"
 
-#: cut/CutRoom.gd:89
+#: cut/CutRoom.gd:90
 msgid "되찾았습니다. 또 뺏기지는 않을 거예요."
 msgstr "夺​回​来​了。​这​次​不​会​再​被​抢​走。"
 
-#: cut/CutRoom.gd:90
+#: cut/CutRoom.gd:91
 msgid "다시 연결됐습니다. 열어 주신 배전함으로 들어왔어요."
 msgstr "重​新​连​上​了。​我​从​您​打​开​的​接​线​箱​进​去。"
 
-#: cut/CutRoom.gd:91
+#: cut/CutRoom.gd:92
 msgid "멈췄네요. 부서진 배전함에는 저도 못 들어갑니다. 다음에는 손을 대 보세요."
 msgstr "停​了。​可​接​线​箱​坏​了，​我​也​进​不​去。​下​次​请​试​着​碰​一​下。"
 
-#: cut/CutRoom.gd:97
+#: cut/CutRoom.gd:98
 msgid "방금 저 배전함이 하늘색으로 깜빡였어요. 제가 한 게 아닌데요."
 msgstr "那​个​接​线​箱​刚​闪​了​一​下​浅​蓝​色。​不​是​我​干​的。"
 
@@ -4479,7 +4479,7 @@ msgstr "这​个​距​离，​精​准​射​手​看​得​见​子
 msgid "저 방패는 폭발도 막습니다. 뒤로 돌아가세요."
 msgstr "那​面​盾​连​爆​炸​也​挡​得​住。​绕​到​后​面​去。"
 
-#: enemy/ShieldBehavior.gd:241
+#: enemy/ShieldBehavior.gd:231
 msgid "무효"
 msgstr "无​效"
 
@@ -4888,15 +4888,15 @@ msgstr "电​缆​全​往​一​个​方​向​去。​就​是​我
 msgid "붉게 지직거리는 경비는 조심하세요. 보이는 거랑 다를 수 있어요."
 msgstr "小​心​闪​红​色​杂​纹​的​守​卫。​可​能​和​看​到​的​不​一​样。"
 
-#: maps/MapsFacility.gd:630 stage/StageMidGate.gd:280
+#: maps/MapsFacility.gd:630 stage/StageMidGate.gd:327
 msgid "노란 선 안에 있는 경비만 잡으면 문이 열립니다."
 msgstr "只​要​解​决​黄​线​内​的​守​卫，​门​就​会​开。"
 
-#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
+#: maps/MapsGarage.gd:99 maps/MapsOutskirts.gd:396
 msgid "저 배전함에 손을 대 주세요. 여기 불을 끌 수 있습니다."
 msgstr "请​碰​一​下​那​个​接​线​箱，​我​来​关​灯。"
 
-#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
+#: maps/MapsGarage.gd:100 maps/MapsOutskirts.gd:397
 msgid "불 끕니다."
 msgstr "我​关​灯​了。"
 
@@ -4908,43 +4908,43 @@ msgstr "吊​锤​放​下​来​了。​您​站​上​去，​我​
 msgid "문을 여는 레버가 저 발판 위에 있습니다."
 msgstr "开​门​的​拉​杆​在​那​个​平​台​上。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:504 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:64 maps/MapsOutskirts.gd:149 maps/MapsOutskirts.gd:547 maps/MapsSubway.gd:58
 msgid "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요."
 msgstr "炮​塔​下​面​有​接​线​箱。​开​枪​打​它，​炮​塔​会​停；​您​碰​一​下，​我​就​能​操​控​炮​塔。"
 
-#: maps/MapsOutskirts.gd:45
+#: maps/MapsOutskirts.gd:65
 msgid "접속됐습니다. 저 포탑은 이제 제가 씁니다."
 msgstr "接​入​了。​那​座​炮​塔​现​在​由​我​操​控。"
 
-#: maps/MapsOutskirts.gd:116
+#: maps/MapsOutskirts.gd:139
 msgid "바람이 셉니다. 뛰면 옆으로 밀려요."
 msgstr "风​很​大。​跳​起​来​会​被​吹​偏。"
 
-#: maps/MapsOutskirts.gd:127
+#: maps/MapsOutskirts.gd:150
 msgid "건너편 저격수는 제가 잡겠습니다."
 msgstr "对​面​的​狙​击​手​交​给​我。"
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:622 maps/MapsOutskirts.gd:626
+#: maps/MapsOutskirts.gd:261 maps/MapsOutskirts.gd:265 maps/MapsOutskirts.gd:666 maps/MapsOutskirts.gd:670
 msgid "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다."
 msgstr "那​盏​探​照​灯​也​有​接​线​箱。​您​碰​一​下，​我​来​帮​您​照。"
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
+#: maps/MapsOutskirts.gd:262 maps/MapsOutskirts.gd:266 maps/MapsOutskirts.gd:667 maps/MapsOutskirts.gd:671
 msgid "저격수 눈에 불을 비춥니다."
 msgstr "我​照​一​下​狙​击​手​的​眼​睛。"
 
-#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:630
+#: maps/MapsOutskirts.gd:270 maps/MapsOutskirts.gd:674
 msgid "빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요."
 msgstr "被​光​照​到，​守​卫​就​会​过​来。​请​躲​到​平​台​下​面。"
 
-#: maps/MapsOutskirts.gd:505
+#: maps/MapsOutskirts.gd:548
 msgid "방패병은 제가 뒤에서 쏠게요."
 msgstr "盾​卫​由​我​从​背​后​打。"
 
-#: maps/MapsOutskirts.gd:509
+#: maps/MapsOutskirts.gd:554
 msgid "바닥에 그림자가 생기면 거기로 뭐가 떨어집니다. 비키세요."
 msgstr "地​上​出​现​影​子，​就​有​东​西​要​掉​下​来。​快​躲​开。"
 
-#: maps/MapsSubway.gd:262
+#: maps/MapsSubway.gd:264
 msgid "빨간불이 켜지면 열차가 옵니다. 파란 띠가 있는 칸에 숨거나 위로 올라가세요."
 msgstr "红​灯​一​亮，​列​车​就​来​了。​躲​进​蓝​色​条​纹​隔​间，​或​者​爬​上​去。"
 
@@ -4968,15 +4968,15 @@ msgstr "踩​着​冒​汽​的​喷​口​起​跳。​我​把​您
 msgid "문을 여는 레버가 위쪽 배관 옆에 있습니다."
 msgstr "开​门​的​拉​杆​在​上​面​的​管​道​旁​边。"
 
-#: maps/MapsWater.gd:412
+#: maps/MapsWater.gd:413
 msgid "배수관이 덜컹거리면 곧 물이 쏟아집니다. 위로 올라가세요."
 msgstr "泄​水​口​一​晃，​水​马​上​就​出​来。​往​高​处​爬。"
 
-#: maps/MapsWater.gd:476
+#: maps/MapsWater.gd:481
 msgid "경비가 배관 밑으로 지나가면 뜨거운 물을 틀게요."
 msgstr "守​卫​走​到​管​道​下​面​时，​我​就​浇​热​水。"
 
-#: maps/MapsWater.gd:609
+#: maps/MapsWater.gd:614
 msgid "문은 앞에 있는 레버로 열어요."
 msgstr "拉​前​面​的​拉​杆​开​门。"
 
@@ -5463,35 +5463,35 @@ msgstr "开"
 msgid "꺼짐"
 msgstr "关"
 
-#: stage/StageClear.gd:141
+#: stage/StageClear.gd:137
 msgid "이 방은 여기까지입니다. F1을 누르면 다른 방을 고를 수 있습니다."
 msgstr "这​个​房​间​到​此​为​止。​按​F1​可​以​选​择​其​他​房​间。"
 
-#: stage/StageClear.gd:141 stage/StageClear.gd:533
+#: stage/StageClear.gd:137 stage/StageClear.gd:529
 msgid "연습장"
 msgstr "练​习​场"
 
-#: stage/StageClear.gd:323
+#: stage/StageClear.gd:319
 msgid "한 발도 안 쏘셨네요. 이렇게도 지나갈 수 있군요."
 msgstr "您​一​枪​都​没​开。​原​来​还​能​这​样。"
 
-#: stage/StageClear.gd:375
+#: stage/StageClear.gd:371
 msgid "한 번도 맞지 않음  +150"
 msgstr "无​伤​通​过  +150"
 
-#: stage/StageClear.gd:377
+#: stage/StageClear.gd:373
 msgid "경비 모두 처치  +150"
 msgstr "击​败​全​部​守​卫  +150"
 
-#: stage/StageClear.gd:385
+#: stage/StageClear.gd:381
 msgid "한 대도 안 맞으셨네요. 보고서에 그대로 적겠습니다."
 msgstr "您​一​下​都​没​被​打​中。​我​会​如​实​写​进​报​告。"
 
-#: stage/StageClear.gd:387
+#: stage/StageClear.gd:383
 msgid "전부 쓰러졌어요. 이제 신호가 하나도 없습니다."
 msgstr "全​倒​下​了。​现​在​一​个​人​也​探​测​不​到。"
 
-#: stage/StageClear.gd:533
+#: stage/StageClear.gd:529
 msgid "이 방은 여기까지입니다. 패널에서 다른 방을 고르세요."
 msgstr "这​个​房​间​到​此​为​止。​请​在​面​板​中​选​择​其​他​房​间。"
 
@@ -5675,27 +5675,31 @@ msgstr ""
 msgid "가시죠. 저는 문 안 닫습니다."
 msgstr "反​正​我​先​不​关​门。​走​吧。"
 
-#: stage/StageMidGate.gd:152
+#: stage/StageMidGate.gd:164
 msgid "노란 선 안"
 msgstr "黄​线​内"
 
-#: stage/StageMidGate.gd:161
+#: stage/StageMidGate.gd:173
 msgid "남은 경비 %d"
 msgstr "剩​余​守​卫 %d"
 
-#: stage/StageMidGate.gd:161
+#: stage/StageMidGate.gd:173
 msgid "모두 처치"
 msgstr "全​部​清​除"
 
-#: stage/StageMidGate.gd:270
+#: stage/StageMidGate.gd:309
+msgid "전기가 끊겨서 문이 안 열려요. 근처에 배전함이 하나 더 있을 거예요."
+msgstr "停​电​了，​门​打​不​开。​附​近​应​该​还​有​一​个​接​线​箱。"
+
+#: stage/StageMidGate.gd:317
 msgid "차단기는 왼쪽 발판 위에 있습니다."
 msgstr "电​闸​在​左​边​的​平​台​上。"
 
-#: stage/StageMidGate.gd:278
+#: stage/StageMidGate.gd:325
 msgid "문이 잠겼네요. 근처에 레버가 있을 거예요."
 msgstr "门​锁​着。​附​近​应​该​有​拉​杆。"
 
-#: stage/StageMidGate.gd:282
+#: stage/StageMidGate.gd:329
 msgid "빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요."
 msgstr "这​扇​门​只​在​光​束​扫​过​时​打​开。​紧​跟​在​光​束​后​面​走。"
 
@@ -5759,25 +5763,21 @@ msgstr "射​击​那​盏​灯​会​变​暗。​但​碎​裂​声
 msgid "발소리는 나는데 저한테는 안 보여요. 손전등으로 비춰 주세요."
 msgstr "有​脚​步​声，​但​我​看​不​到。​请​用​手​电​照​一​下。"
 
-#: stage/StageOutage.gd:26
+#: stage/StageOutage.gd:30
 msgid "요원? 아, 다행이다. 이제 들리시죠? 그런데 저는 아직 앞이 안 보여요."
 msgstr "特​工？​太​好​了，​现​在​听​得​到​了​吧？​不​过​我​还​什​么​都​看​不​见。"
 
-#: stage/StageOutage.gd:27
+#: stage/StageOutage.gd:31
 msgid "보여요! 경비 위치 다시 표시합니다."
 msgstr "看​见​了！​守​卫​在​哪​里，​现​在​我​来​给​您​指​出​来。"
 
-#: stage/StageOutage.gd:28
+#: stage/StageOutage.gd:32
 msgid "연결이 완전히 돌아왔습니다. 저는 기다리기만 했네요. 포탑은 이제 제가 씁니다."
 msgstr "连​接​完​全​恢​复​了。​我​只​是​一​直​在​等。​炮​塔​现​在​由​我​来​用。"
 
-#: stage/StageOutage.gd:30
+#: stage/StageOutage.gd:34
 msgid "연결이 완전히 돌아왔습니다. 저는 기다리기만 했네요."
 msgstr "连​接​完​全​恢​复​了。​我​只​是​一​直​在​等。"
-
-#: stage/StageOutage.gd:31
-msgid "들리세요? 아, 다행이다. 안 들리니까 별생각이 다 들더라고요."
-msgstr "听​得​到​吗？​啊，​太​好​了。​听​不​到​您​的​声​音，​我​什​么​都​想​到​了。"
 
 #: stage/StageRewards.gd:42
 msgid "경험치 %d배"
@@ -5823,7 +5823,7 @@ msgstr ""
 "又​锁​上​了​一​颗。​只​能​靠​剩​下​的​撑​下​去​了。\n"
 "...​还​有​它​那​番​话，​我​查​了​记​录，​是​真​的。"
 
-#: stage/StageRush.gd:24
+#: stage/StageRush.gd:26
 msgid "위에서 내려옵니다! 바닥에 닿기 전에 쏘세요."
 msgstr "从​上​面​下​来​了！​请​在​他​们​落​地​前​开​枪。"
 

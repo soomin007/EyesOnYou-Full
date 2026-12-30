@@ -3,6 +3,7 @@
     python tools/hand_play.py [--act 1] [--hands new,usual,deft] [--seeds 8] [--routes rooftops,sewers] [--out <폴더>] [--jobs 5]
     python tools/hand_play.py --only pump_station [--act 1] [--seeds 8]     맵 하나만 빠르게. 쓰러지면 하트를 채워 그 방부터 다시 한다
     python tools/hand_play.py show <폴더> [--before <이전 폴더>]
+    python tools/hand_play.py where <폴더> <손> <방:번호> [--step 300]      자리마다 몇 번 쓰러지고 무엇에 맞았는지
 
 new 는 처음 해 보는 사람, usual 은 보통 사람, deft 는 익숙한 사람을 흉내 낸다. 하트 셋을 막의 끝까지 들고 가고, 쓰러지면 막의 처음부터 다시 한다.
 봇의 손재주는 사람을 재서 얻은 것이 아니라 정한 것이다. 방을 고치기 전과 후를 비교하고, 어느 자리에서 쓰러지는지를 볼 때 쓴다.
@@ -71,7 +72,30 @@ def show(runs: list[dict]) -> None:
             print("  쓰러진 자리", ", ".join(f"{k[0]} x{k[1]} {k[2]} {n}번" for k, n in where.most_common(8)))
 
 
+def where(folder: str, hand: str, room: str, step: int) -> None:
+    runs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(folder).glob("*.json"))]
+    runs = [r for r in runs if r["hand"] == hand]
+    came = sum(f"{m['id']}:{m['seg']}" == room for r in runs for m in r["rooms"])
+    fell = Counter(f["x"] // step * step for r in runs for f in r["falls"] if f"{f['id']}:{f['seg']}" == room)
+    hits: dict[int, Counter] = defaultdict(Counter)
+    for r in runs:
+        for b in r.get("blows", []):
+            if b["id"] == room:      # 62px 안에서 맞은 것은 총알이 아니라 몸이 부딪힌 것이다
+                hits[b["x"] // step * step]["몸" if b["near"] < 62 and b["by"] in ("정찰병", "방패병", "조준병", "자폭병") else b["by"]] += 1
+    print(WHO[hand], room, came, "번 들어감")
+    for x in sorted(set(hits) | set(fell)):
+        print(f"  x {x:5d} 쓰러짐 {fell[x]:2d}  한 번에 맞은 수 {sum(hits[x].values()) / max(came, 1):.2f}  {dict(hits[x])}")
+
+
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "where":
+        ap = argparse.ArgumentParser()
+        for name in ("cmd", "folder", "hand", "room"):
+            ap.add_argument(name)
+        ap.add_argument("--step", type=int, default=300)
+        a = ap.parse_args()
+        where(a.folder, a.hand, a.room, a.step)
+        return 0
     if len(sys.argv) > 1 and sys.argv[1] == "show":
         ap = argparse.ArgumentParser()
         ap.add_argument("cmd")

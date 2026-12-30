@@ -260,7 +260,9 @@ func _voice_of(slip: int) -> AudioStreamPlayer2D:
 
 # 통신 두절 구역. 불이 나가면 VEIL 의 말과 표시가 사라지고, 배전함에 손을 댈 때마다 한 가지씩 돌아온다.
 func _outage_case() -> void:
+	_rushed = true                    # 나가는 문은 그 앞에 내려오는 떼까지 센다
 	var stage: Node = await _boot(StageOutage.ROOM, 4)
+	_rushed = false
 	var gone: StageOutage = stage.get("outage") as StageOutage
 	var hall: CutRoom = stage.get("hall") as CutRoom
 	var sight: VeilSight = stage.get("veil_beats").get("_veil_sight") as VeilSight
@@ -268,6 +270,11 @@ func _outage_case() -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		e.set("harmless", true)
 	_check("들어설 때는 환하고 VEIL 이 곁에 있다", not gone.out and sight.visible and gone.bulbs[0] == 1.0)
+	p.global_position.x = float(StageOutage.SHAKY[0][0]) + 10.0
+	await get_tree().create_timer(0.14).timeout
+	_check("먼저 등이 한 번 깜빡인다", not gone.out and gone.bulbs[0] < 0.9 and gone.bulbs[1] == 1.0, str(gone.bulbs))
+	await get_tree().create_timer(0.6).timeout
+	_check("깜빡인 등이 돌아온다", gone.bulbs[0] == 1.0, str(gone.bulbs))
 	p.global_position.x = StageOutage.EDGE + 10.0
 	await get_tree().create_timer(StageOutage.HEARD + 0.8).timeout
 	_check("첫 등 밑을 지나면 불이 모두 꺼진다", gone.out and Array(gone.bulbs).max() == 0.0, str(gone.bulbs))
@@ -282,10 +289,24 @@ func _outage_case() -> void:
 	(boxes[1] as CutBox).touch()
 	await get_tree().create_timer(3.0).timeout
 	_check("둘째 배전함: 표시가 돌아온다", gone.bulbs[3] == 1.0 and gone.bulbs[4] == 0.0 and sight.visible and not gone.unseen(), "%s 되찾은 수 %d" % [gone.bulbs, gone.found])
+	var door: StageMidGate = stage.get("mid_gate") as StageMidGate
+	_check("전기가 없으면 나가는 문은 죽어 있다", not door.powered() and not door.opened())
+	p.invuln = 9999.0
+	p.global_position.x = 4420.0      # 어둠 속의 떼를 지나온 다음에 배전함에 닿는다
+	await get_tree().create_timer(2.0).timeout
 	(boxes[2] as CutBox).touch()
 	await get_tree().create_timer(3.0).timeout
 	var guns: Array = hall.devices.filter(func(d: Node2D) -> bool: return d is CutGun)
+	_check("전기가 돌아오면 문이 살아나고, 싸움이 끝나기 전에는 열리지 않는다", door.powered() and not door.opened())
 	_check("셋째 배전함: 다 밝아지고 포탑이 VEIL 의 것이 된다", Array(gone.bulbs).min() == 1.0 and guns.size() == 1 and (guns[0] as CutGun).ours and gone.found == 3, str(gone.bulbs))
+	for i in 40:
+		for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+			if not e.spent():
+				e.take_damage(99, 1)
+		await get_tree().create_timer(0.4).timeout
+		if door.opened():
+			break
+	_check("문 앞의 적을 모두 쓰러뜨리면 열린다", door.opened(), "기다리는 떼 %s 오는 사람 %d 남은 %s" % [door._mid_gate_waits, door._mid_gate_coming, door._mid_gate_guards.filter(func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Enemy).spent())])
 	stage.queue_free()
 	await get_tree().process_frame
 	# 배전함을 부숴도 불이 켜지고 VEIL 이 돌아온다. 앞을 쏘다가 저절로 부수는 사람이 많다
@@ -294,6 +315,7 @@ func _outage_case() -> void:
 	hall = stage.get("hall") as CutRoom
 	for e in get_tree().get_nodes_in_group("enemy"):
 		e.set("harmless", true)
+	GameState.learn("ace")            # 조준병을 처음 보고 하는 말이 뒤의 말을 밀어낸다
 	gone.cut()
 	await get_tree().create_timer(0.8).timeout
 	var b: CutBox = hall.boxes[0]
@@ -1209,21 +1231,22 @@ func _jam_box_case() -> void:
 		else:
 			n.queue_free()
 	await _ticks(4)
-	var b: CutBox = null
-	for o: CutBox in room.boxes:
-		if room.jammed(o.home):
-			b = o
-	_check("재머가 신호를 막는 배전함이 있다", jams.size() == 1 and b != null)
-	if b == null or jams.is_empty():
-		await _shut(stage)
-		return
-	var mine: Array = room.devices.filter(func(d: Node2D) -> bool: return is_same(d.get("box"), b))
-	p.global_position = Vector2(b.home.x, 599.0)
-	await _ticks(90)
-	_check("재머가 서 있으면 손을 대도 VEIL 이 못 들어간다", b.done and mine.all(func(d: Node2D) -> bool: return d.get("ours") != true))
-	(jams[0] as Enemy).take_damage(99, 1)
-	await _ticks(120)
-	_check("재머를 부수면 기다리던 VEIL 이 들어간다", mine.all(func(d: Node2D) -> bool: return d.get("ours") == true))
+	var shut: Array = room.boxes.filter(func(o: CutBox) -> bool: return room.jammed(o.home))
+	_check("재머마다 신호가 막힌 배전함이 하나씩 있다", not shut.is_empty() and jams.size() == shut.size(), "%d %d" % [jams.size(), shut.size()])
+	for b: CutBox in shut:
+		var jam: Enemy = null            # 이 배전함을 막는 것. 가장 가까이 있다
+		for n: Variant in jams:
+			if is_instance_valid(n) and not (n as Enemy).dead and (jam == null or absf((n as Enemy).global_position.x - b.home.x) < absf(jam.global_position.x - b.home.x)):
+				jam = n
+		if jam == null:
+			break
+		var mine: Array = room.devices.filter(func(d: Node2D) -> bool: return is_same(d.get("box"), b))
+		p.global_position = Vector2(b.home.x, 599.0)
+		await _ticks(90)
+		_check("재머가 서 있으면 손을 대도 VEIL 이 못 들어간다", b.done and mine.all(func(d: Node2D) -> bool: return d.get("ours") != true), "%.0f" % b.home.x)
+		jam.take_damage(99, 1)
+		await _ticks(120)
+		_check("재머를 부수면 기다리던 VEIL 이 들어간다", mine.all(func(d: Node2D) -> bool: return d.get("ours") == true), "%.0f" % b.home.x)
 	await _shut(stage)
 
 # 드라이브를 두고 나가는 복도. 경비들은 총을 내리고 보내 주지만, 요원이 먼저 쏘면 모두 싸운다.
@@ -4018,7 +4041,11 @@ func _cable_lamps_case() -> void:
 	if g == null:
 		stage.queue_free()
 		return
-	await _dark_act(p, stage._map_data["night"]["acts"], 1)
+	var acts: Array = stage._map_data["night"]["acts"]
+	var by_box: int = 0                 # 배전함이 서 있는 만남에서 잰다. 멀리 있으면 그것을 두고 말하지 않는다
+	while by_box + 1 < acts.size() and float(acts[by_box + 1]["x"]) <= g.box.global_position.x:
+		by_box += 1
+	await _dark_act(p, acts, by_box)
 	p.global_position.y = 600.0
 	await _real(0.8)
 	_check("들키기 전에는 배전함을 쏘라고 하지 않는다", not GameState.knows("cut_lamps") and g.cable.rush == 0.0)
@@ -4035,8 +4062,13 @@ func _cable_lamps_case() -> void:
 	var near: Array = room.living().filter(func(e: Enemy) -> bool: return e.on_screen(-40.0))
 	_check("VEIL이 조명을 이어받으면 켜져 있던 불과 매달린 등이 모두 꺼진다", room.unlit and not room.alarm.on and _hung(room) == 0 and room.alarm._due.is_empty(), "켜진 등 %d" % _hung(room))
 	_check("그 순간 눈앞의 경비는 모두 눈을 가린다", not near.is_empty() and near.all(func(e: Enemy) -> bool: return e.reels), "경비 %d" % near.size())
-	await _real(CutLamps.BLIND + 0.4)
-	_check("눈을 뜬 경비는 요원을 놓쳤다", room.living().all(func(e: Enemy) -> bool: return not e.reels) and not room.living().any(func(e: Enemy) -> bool: return e.senses.engaged()))
+	p.global_position.x -= 900.0      # 그 자리에 서 있으면 눈을 뜬 경비가 곧바로 다시 본다
+	for i in 300:                       # 불이 나간 때부터 눈을 뜨기까지는 경비마다 다르다. 시계가 아니라 게임의 시간으로 기다린다
+		await _ticks(1)
+		if not room.living().any(func(e: Enemy) -> bool: return e.reels):
+			break
+	_check("눈을 뜬 경비는 요원을 놓쳤다", room.living().all(func(e: Enemy) -> bool: return not e.reels) and not room.living().any(func(e: Enemy) -> bool: return e.senses.engaged()),
+		str(room.living().filter(func(e: Enemy) -> bool: return e.reels or e.senses.engaged()).map(func(e: Enemy) -> String: return "%s %d,%d dir %d" % [e.behavior.id, int(e.global_position.x), int(e.global_position.y), e.dir])))
 	var rang: int = room.alarm.times
 	var had: int = room.living().size()
 	room.alarm._raise(p)

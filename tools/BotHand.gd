@@ -96,6 +96,14 @@ func _dangers(p: CharacterBody2D, now: float) -> Array:
 			gone += FallingDebris.TELE_DUR
 		var half: float = FallingDebris.CHUNK_R + BODY.x + 4.0
 		out.append({"area": Rect2(d._drop_x - half, -4000.0, half * 2.0, 4000.0 + d._land_y), "left": left, "key": "%d:%d" % [d.get_instance_id(), int(d._drop_x)], "since": now - gone})
+	for n in p.get_tree().get_nodes_in_group("cut_load"):       # 옛 VEIL 의 누름틀. 덜컹거린 다음 떨어진다
+		var w := n as CutLoad
+		if w == null or w.who != CutLoad.Who.OLD or not (w.st == CutLoad.S.SHAKE or w.st == CutLoad.S.FALL):
+			continue
+		var gone: float = w._t + (CutLoad.WARN if w.st == CutLoad.S.FALL else 0.0)
+		var half: float = CutLoad.BODY.x * 0.5 + BODY.x + 4.0
+		out.append({"area": Rect2(w.position.x - half, w.bottom(), half * 2.0, w.ground - w.bottom()), "left": maxf(0.0, CutLoad.WARN + CutLoad.DROP - gone),
+			"key": "%d:%d" % [w.get_instance_id(), roundi((now - gone) * 4.0)], "since": now - gone, "run": true})      # 멈추지 않으면 지나갈 수 있다
 	for n in p.get_tree().get_nodes_in_group("discharge_jet"):
 		var j := n as DischargeJet
 		if j == null:
@@ -115,7 +123,7 @@ func _dangers(p: CharacterBody2D, now: float) -> Array:
 			"key": "%d:%d" % [j.get_instance_id(), int((now - j._t) / DischargeJet.PERIOD) if j._state != DischargeJet.S.IDLE else -1], "since": now - gone})
 	return out
 
-# 떨어지는 돌의 그림자 밑에 있으면 비키고, 물줄기가 나올 자리에는 지나갈 틈이 날 때까지 들어가지 않는다.
+# 떨어지는 돌의 그림자나 덜컹거리는 누름틀 밑에 있으면 비키고, 물줄기가 나올 자리에는 지나갈 틈이 날 때까지 들어가지 않는다.
 func _mind(p: CharacterBody2D, way: float, now: float) -> float:
 	var at: Vector2 = p.global_position
 	for d: Dictionary in _dangers(p, now):
@@ -130,6 +138,8 @@ func _mind(p: CharacterBody2D, way: float, now: float) -> float:
 		if at.x > r.position.x and at.x < r.end.x:
 			var to_left: float = at.x - r.position.x
 			var to_right: float = r.end.x - at.x
+			if d.has("run") and way != 0.0 and (to_right if way > 0.0 else to_left) / 240.0 < float(d["left"]):
+				continue
 			if float(d["left"]) < minf(to_left, to_right) / 240.0 + 0.5:
 				return -1.0 if to_left < to_right else 1.0
 			continue
