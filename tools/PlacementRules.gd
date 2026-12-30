@@ -752,6 +752,28 @@ static func rush_spot(layout: Dictionary, x: float, gate: bool = false) -> Strin
 			return "배전함의 기둥에 걸린다"
 	return ""
 
+# 세로 방에서 벽을 타고 내려올 자리. 줄을 맨 높이(from)에서 요원이 방금 올라선 지붕까지 아무것도 없어야 하고, 요원이 올라서는 자리(at)에서 떨어져 있어야 한다.
+static func rush_ledge(layout: Dictionary, one: Dictionary, x: float) -> String:
+	var from: float = float(one.get("from", -INF))
+	var foot: Dictionary = {}
+	for s in _surfaces(layout):
+		if float(s["top"]) > from and x + BODY_HALF_W > float(s["left"]) and x - BODY_HALF_W < float(s["right"]) and (foot.is_empty() or float(s["top"]) < float(foot["top"])):
+			foot = s
+	if foot.is_empty() or x - BODY_HALF_W < float(foot["left"]) or x + BODY_HALF_W > float(foot["right"]):
+		return "발밑이 없거나 발판의 끝에 걸린다"
+	var top: float = float(foot["top"])
+	if absf(top - float(one["y"])) > 60.0:
+		return "요원이 올라선 지붕이 아니라 y%d 에 내려선다" % int(top)
+	if top - from < 180.0:
+		return "줄이 %dpx 로 너무 짧다" % int(top - from)
+	if absf(x - float(one["at"])) < AMBUSH_NEAR:
+		return "요원이 올라서는 자리(x%d)와 너무 가깝다" % int(one["at"])
+	for u in _entries(layout.get("enemies", {})):
+		var o: Vector2 = u["at"]
+		if absf(o.x - x) < 44.0 and absf(o.y - top) < 40.0:
+			return "먼저 서 있는 적과 겹친다"
+	return ""
+
 # 사람이 내려서면 다치거나 이상해 보이는 x 의 구간들.
 static func rush_perils(layout: Dictionary, gate: bool = false) -> Array[Vector2]:
 	var out: Array[Vector2] = []
@@ -795,12 +817,12 @@ static func _check_rush(layout: Dictionary, units: Array) -> Array:
 	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
 	for one: Dictionary in layout.get("rush", []):
 		var men: Array = one.get("men", [])
-		var name: String = "몰려오는 무리(%s)" % ("x%d" % int(one["x"]) if one.has("x") else "웨이브 %d" % (int(one["wave"]) + 1))
+		var name: String = "몰려오는 무리(%s)" % ("x%d" % int(one["x"]) if one.has("x") else ("y%d" % int(one["y"]) if one.has("y") else "웨이브 %d" % (int(one["wave"]) + 1)))
 		if men.is_empty() or men.size() > RUSH_MEN:
 			bad.append("%s가 %d명이다(1~%d)" % [name, men.size(), RUSH_MEN])
 		var xs: Array = men.map(func(m: Variant) -> float: return float((m as Dictionary)["x"]) if m is Dictionary else float(m))
 		for i in xs.size():
-			var why: String = rush_spot(layout, xs[i], bool(one.get("gate", false)))
+			var why: String = rush_ledge(layout, one, xs[i]) if one.has("y") else rush_spot(layout, xs[i], bool(one.get("gate", false)))
 			if why != "":
 				bad.append("%s의 %d 자리: %s" % [name, int(xs[i]), why])
 			for j in range(i + 1, xs.size()):

@@ -22,16 +22,26 @@ func _ready() -> void:
 	var only: String = OS.get_environment("RUSH_ONLY")
 	var part: PackedStringArray = (OS.get_environment("RUSH_PART") if OS.get_environment("RUSH_PART") != "" else "0/1").split("/")
 	var n: int = 0
-	for key: String in MapsRush.ROWS:
+	for key: String in _rooms():
 		n += 1
 		if (only != "" and not only.split(",").has(key.trim_prefix("route_"))) or n % int(part[1]) != int(part[0]):
 			continue
-		await _room(key.get_slice(":", 0), int(key.get_slice(":", 1)), MapsRush.ROWS[key])
+		await _room(key.get_slice(":", 0), int(key.get_slice(":", 1)), MapData.room(key.get_slice(":", 0), int(key.get_slice(":", 1)))["rush"])
 	if lost > ceili(float(came) * STRAY):
 		_bad("요원을 쫓다가 함정에 죽은 경비가 너무 많다")
 	print("[RUSH] 무리 %d번, 경비 %d명 가운데 쫓다가 함정에 죽은 경비 %d명" % [groups, came, lost])
 	print("[RUSH] %s" % ("ALL PASS" if fails == 0 else "%d FAIL" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
+
+# 떼가 오는 모든 방. MapsRush 의 표에 있는 방과, 방 자료에 손으로 적은 방(길게 늘린 방)을 함께 본다.
+func _rooms() -> Array[String]:
+	var out: Array[String] = []
+	for r: Dictionary in RouteData.every_place():
+		var rid: String = str(r.get("id", ""))
+		for seg in MapData.segment_count(rid):
+			if not (MapData.room(rid, seg).get("rush", []) as Array).is_empty() and not out.has("%s:%d" % [rid, seg]):
+				out.append("%s:%d" % [rid, seg])
+	return out
 
 func _bad(what: String) -> void:
 	fails += 1
@@ -93,7 +103,10 @@ func _group(room: String, row: Dictionary) -> void:
 		e.queue_free()
 	await _ticks(2)
 	p.global_position = Vector2(at, MapData.floor_top(stage._map_data, at))
-	var name: String = "%s %s" % [room, "x%d" % int(row["x"]) if row.has("x") else "웨이브 %d" % (int(row["wave"]) + 1)]
+	if row.has("y"):                             # 세로 방에서는 떼가 오는 지붕에 올라서 있는다
+		p.global_position = Vector2(float(row["at"]), float(row["y"]) - 14.0)
+		stage.camera.reset_smoothing()
+	var name: String = "%s %s" % [room, "x%d" % int(row["x"]) if row.has("x") else ("y%d" % int(row["y"]) if row.has("y") else "웨이브 %d" % (int(row["wave"]) + 1))]
 	if row.has("wave"):
 		stage.rush._lines.clear()                # 적을 치우면 다음 웨이브가 시작된다. 그 무리까지 섞이지 않게 한다
 		stage.rush._drop(row)

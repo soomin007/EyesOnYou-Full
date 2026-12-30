@@ -3,7 +3,8 @@ extends StageModule
 
 # 떼로 몰려오는 경비. 요원이 정해 둔 선을 지나면 가벼운 차림의 경비(Enemy.swarm)가 천장에서 줄줄이 줄을 타고 내려온다.
 # 방 자료의 "rush" 를 읽는다. 방마다 여러 번 온다.
-#   {"x": 1200.0, "men": [1560.0, 1610.0, 860.0, {"kind": "shield", "x": 1700.0}]}      세로 방은 "x" 대신 "y"
+#   {"x": 1200.0, "men": [1560.0, 1610.0, 860.0, {"kind": "shield", "x": 1700.0}]}
+#   {"y": 1780.0, "at": 800.0, "from": 1350.0, "men": […]}      세로 방. y 를 지나 올라서면 온다. from 은 줄을 맨 자리의 높이이고, at 은 요원이 올라서는 x 로 검사 도구만 읽는다
 #   {"x": 4300.0, "gate": true, "men": […]}      경비를 모두 잡아야 열리는 문 앞의 마지막 싸움. 이 사람들도 문이 세고, 자리가 날 때까지 기다렸다가 꼭 온다
 #   {"wave": 1, "after": 5.0, "men": […]}      문이 잠긴 방(웨이브)에서는 그 웨이브가 시작되고 after 초 뒤에 온다. 첫 웨이브가 0 이다
 #
@@ -80,7 +81,7 @@ func _drop(one: Dictionary) -> void:
 		host.mid_gate.reinforce(men.size())
 	var top: float = CutWire.TOP
 	if host._camera_mode == "VERTICAL":
-		top += (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
+		top = maxf(top + (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y, float(one.get("from", -INF)))
 	SfxPlayer.play("hatch_open", 0.0, 1.0, "guards_in")
 	host.subtitles.tell(SAY, 2.4, null, {"key": "rush_first", "once": "rush_first", "topic": "rush", "first": true, "wait": 1.2})
 	var left: Array[Dictionary] = []
