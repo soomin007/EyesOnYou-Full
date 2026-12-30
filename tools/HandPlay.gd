@@ -82,8 +82,8 @@ func _jump() -> void:
 	var from: int = GameState.act_start_stage(_act)
 	for n in range(from, from + 3):
 		if RouteData._stage_in_range(_only, n):
-			if n == 0:
-				return                       # 첫 스테이지는 게임이 알아서 데려간다
+			if str(_only["id"]) == SceneRouter.FIRST_ROUTE:
+				return                       # 첫 맵은 게임이 알아서 데려간다. 같은 스테이지의 다른 맵(외벽 옥상)은 지도에서 고른다
 			if _act == 0:                    # 막 1의 둘째 스테이지부터는 카드를 두세 장 받은 다음이다
 				GameState.skills["dash"] = 1
 				GameState.skills["double_jump"] = 1

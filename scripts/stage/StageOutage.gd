@@ -6,14 +6,18 @@ extends StageModule
 # VEIL 이 무엇을 해 주고 있었는지 알게 하는 방이다.
 # 손을 대든 쏘아 부수든 불과 VEIL 은 돌아온다. 손을 대면 그 함에 매인 장치(바닥의 전기, 포탑)까지 VEIL 의 것이 된다. 다른 방과 같은 규칙이다.
 # 처음에는 부수면 VEIL 이 돌아오지 않게 했는데, 앞의 경비를 쏘는 총알에 배전함이 저절로 부서져서 이유를 알 수 없는 벌이 되었다.
-# 하나도 풀지 않고 어둠 속을 그냥 달려 나가도 된다.
+# 앞의 두 배전함은 지나쳐도 되지만 나가는 문은 전기로 움직이므로 마지막 것은 켜야 한다(StageMidGate 의 "power").
+#
+# 불은 갑자기 나가지 않는다. 등이 두 번 깜빡이고 VEIL 의 얼굴에 잡음이 낀 다음에 나간다. 들어서자마자 꺼져서 당황스럽다는 말을 들었다(2026-12-29 지적).
 #
 # 전에는 38초 안에 어둠 속의 가시를 건너 나가는 도전 방이었다. 적을 쓸어 담고 장치를 이어받는 지금의 게임과 맞지 않았다(2026-12-28 지적).
 
 const ROOM: String = "route_blackout"
-const EDGE: float = 540.0                # 요원이 여기를 지나면 불이 나간다
+const EDGE: float = 640.0                # 요원이 여기를 지나면 불이 나간다
 const HEARD: float = 2.6                 # 달려가는 사람도 VEIL 의 말을 이만큼은 읽는다
-const LATE: float = 4.8                  # 머뭇거려도 이때는 나간다
+const LATE: float = 5.6                  # 머뭇거려도 이때는 나간다
+const SHAKY: Array = [[240.0, 1.9, 1, 0.0], [430.0, 3.8, 3, 0.55]]      # 그 전에 등이 깜빡이는 때. 요원의 자리, 머뭇거려도 이때(초), 몇 묶음, 얼굴에 끼는 잡음
+const DROOP: float = 0.16                # 깜빡일 때 남는 밝기
 const FALL: float = 0.09                 # 등 하나가 꺼지는 시간
 const RISE: float = 0.16
 const STEP: float = 0.26                 # 등이 차례로 켜지는 사이
@@ -28,12 +32,14 @@ const BACK: Array = [
 	["연결이 완전히 돌아왔습니다. 저는 기다리기만 했네요. 포탑은 이제 제가 씁니다.", 3.6],
 ]
 const NO_GUN: Array = ["연결이 완전히 돌아왔습니다. 저는 기다리기만 했네요.", 3.0]      # 마지막에 포탑을 이어받지 않았을 때
-const ALONE: String = "들리세요? 아, 다행이다. 안 들리니까 별생각이 다 들더라고요."      # 하나도 되찾지 않고 나온 요원에게
 
 var out: bool = false                    # 불이 나갔다. 이 방이 아니면 늘 거짓이다
 var found: int = 0                       # VEIL 이 되찾은 수. 1 목소리, 2 적을 짚는 표시, 3 모두
-var bulbs: PackedFloat32Array = PackedFloat32Array()      # 등마다 지금의 밝기(0~1)
-var _lamps: Array = []                   # 천장의 등이 달린 자리(방 자료의 "outage")
+var bulbs: PackedFloat32Array = PackedFloat32Array()      # 묶음마다 지금의 밝기(0~1)
+var _lamps: Array = []                   # 등 묶음의 가운데(방 자료의 "outage")
+var _tubes: Array = []                   # 묶음마다 등이 달린 자리들
+var _shaken: int = 0                     # 깜빡인 횟수
+var _hiss: float = 0.0                   # 깜빡이는 동안 VEIL 의 얼굴에 잡음이 끼어 있을 시간
 var _lamp_y: float = 0.0
 var _want: PackedFloat32Array = PackedFloat32Array()
 var _late: PackedFloat32Array = PackedFloat32Array()
@@ -50,6 +56,7 @@ func open_room() -> void:
 	if not _here:
 		return
 	_lamps = plan["lamps"]
+	_tubes = plan["tubes"]
 	_lamp_y = plan["y"]
 	for i in _lamps.size():
 		bulbs.append(1.0)
@@ -68,9 +75,16 @@ func tick(delta: float) -> void:
 	if not _here:
 		return
 	_t += delta
-	if not out and is_instance_valid(host.player) and (_t >= LATE or (_t >= HEARD and (host.player as Node2D).global_position.x >= EDGE)):
-		cut()
+	if not out and is_instance_valid(host.player):
+		var x: float = (host.player as Node2D).global_position.x
+		if _shaken < SHAKY.size() and (x >= float(SHAKY[_shaken][0]) or _t >= float(SHAKY[_shaken][1])):
+			_shake(SHAKY[_shaken])
+		if _t >= LATE or (_t >= HEARD and x >= EDGE):
+			cut()
 	_burn(delta)
+	if _hiss > 0.0 and not out:
+		_hiss -= delta
+		VeilFace.lose(float(SHAKY[_shaken - 1][3]) if _hiss > 0.0 else 0.0)
 	if _layer != null and _want.count(0.0) == 0 and bulbs == _want:      # 다 밝아졌다. 화면을 덮던 것을 걷는다
 		_layer.queue_free()
 		_layer = null
@@ -80,6 +94,21 @@ func tick(delta: float) -> void:
 	if _mat != null:
 		_k = move_toward(_k, 1.0, delta / 0.30)
 		_aim()
+
+# 등이 한 번 어두워졌다가 돌아온다. 앞쪽 묶음부터 차례로 옮겨 간다.
+func _shake(how: Array) -> void:
+	_shaken += 1
+	_hiss = 0.0 if float(how[3]) == 0.0 else 0.45
+	SfxPlayer.play("light_clunk", -4.0, 0.72 if _shaken == 1 else 0.60)
+	for i in int(how[2]):
+		_want[i] = DROOP
+		_late[i] = 0.07 * float(i)
+	await rest(0.16 if _shaken == 1 else 0.24)
+	if out or not host.is_inside_tree():
+		return
+	for i in int(how[2]):
+		_want[i] = 1.0
+		_late[i] = 0.07 * float(i)
 
 # 불이 나간다. 하던 말도 그 자리에서 끊긴다.
 func cut() -> void:
@@ -133,18 +162,26 @@ func _burn(delta: float) -> void:
 		_drawn = BakedRoom.live
 		_drawn.bulbs(bulbs)
 
-# 등 하나가 켜진다. 그 밑에 있던 경비는 갑자기 밝아져서 눈을 가린다.
+# 등 한 묶음이 켜진다. 그 밑에 있던 경비는 갑자기 밝아져서 눈을 가린다.
 func _strike(i: int) -> void:
-	var at := Vector2(_lamps[i], _lamp_y)
-	SfxPlayer.play_at("light_clunk", at + Vector2(0.0, 120.0), 0.0, 1.0 + 0.06 * float(i % 2))
-	FxLight.flash(at, Color(0.86, 1.0, 0.94), 2.0, 380.0, 0.35, 60.0, 5.0)
+	SfxPlayer.play_at("light_clunk", Vector2(_lamps[i], _lamp_y + 120.0), 0.0, 1.0 + 0.06 * float(i % 2))
+	for x: float in _tubes[i]:
+		FxLight.flash(Vector2(x, _lamp_y), Color(0.86, 1.0, 0.94), 2.0, 380.0, 0.35, 60.0, 5.0)
 	var lo: float = -INF if i == 0 else (float(_lamps[i - 1]) + float(_lamps[i])) * 0.5
 	var hi: float = INF if i == _lamps.size() - 1 else (float(_lamps[i]) + float(_lamps[i + 1])) * 0.5
 	for e: Enemy in _guards():
 		if e.global_position.x > lo and e.global_position.x <= hi:
 			e.behavior.sight = float(e.get_meta("bright_sight", e.behavior.sight))
 			if not e.behavior.flies:
-				e.dazzle(BLIND, float(_lamps[i]))
+				e.dazzle(BLIND, _nearest(i, e.global_position.x))
+
+# 묶음 i 의 등 가운데 x 에 가장 가까운 것의 자리
+func _nearest(i: int, x: float) -> float:
+	var at: float = _tubes[i][0]
+	for q: float in _tubes[i]:
+		if absf(q - x) < absf(at - x):
+			at = q
+	return at
 
 func _guards() -> Array:
 	return host.get_tree().get_nodes_in_group("enemy").filter(func(n: Node) -> bool: return n is Enemy and not (n as Enemy).spent())

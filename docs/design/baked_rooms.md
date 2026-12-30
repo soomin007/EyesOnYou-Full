@@ -306,8 +306,8 @@ func build(kit: RefCounted) -> void:
 |---|---|---|---|
 | 1 | `back_alley_0` | 2800 x 720 | 새 그림 |
 | 1 | `rooftops_0` (세로) | 1280 x 2500 | 새 그림 |
-| 1 | `sewers_0` | 2200 x 720 | 새 그림 |
-| 1 | `sewers_1` (세로) | 1280 x 2400 | 새 그림 |
+| 1 | `sewers_0` | 3900 x 720 | 새 그림. 2026-12-30에 2200에서 늘리며 다시 구웠다 |
+| 1 | `sewers_1` (세로) | 1280 x 3400 | 새 그림. 2026-12-30에 2400에서 늘리며 다시 구웠다 |
 | 1 | `subway_2`(환승홀), `cut_0`(선로와 하역장) | 2600 x 480, 13200 x 720 | 새 그림. 게임의 `route_subway` 두 방이 쓴다. 방의 이름과 그림의 이름이 다르므로 `RoomMark.MOVED` 에 적어 두었다. 하역장의 등 다섯은 게임이 하나씩 켜고 끈다 |
 | 시험판 | `subway_0`, `subway_1` | 2000, 4600 x 480 | 새 그림. 예전의 승강장과 선로다. 지금은 `route_subway_old` 이고, 중간 보스의 시험판이 선로를 빌려 쓴다. 막 4에서 다시 쓰려고 남겨 두었다 |
 | 1 | `watchtower_0` (세로) | 1280 x 2500 | 새 그림 |
@@ -322,7 +322,7 @@ func build(kit: RefCounted) -> void:
 | 2 | `blackout_0` | 2760 x 720 | 새 그림, 켜진 불과 꺼진 불 두 벌 |
 | 2 | `warehouse_0`, `warehouse_1`, `warehouse_2` | 3000, 4600, 3200 x 720 | 새 그림 |
 | 2 | `substation_0`, `substation_1`, `substation_2` | 2600, 3600, 2800 x 720 | 새 그림 |
-| 2 | `testing_grounds_0` | 3400 x 720 | 새 그림 |
+| 2 | `testing_grounds_0` | 5500 x 720 | 새 그림 |
 | 2 | `checkpoint_0` | 6400 x 720 | 새 그림 |
 | 2 | `condenser_0`, `condenser_1`, `condenser_2` | 2600, 3400, 3000 x 720 | 새 그림 |
 | 2 | `gauntlet_0`, `gauntlet_1`, `gauntlet_2` | 2600, 3400, 3000 x 720 | 새 그림 |

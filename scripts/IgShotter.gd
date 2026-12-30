@@ -244,8 +244,8 @@ func _shot_map_rooftops() -> void:
 	var stage: Node = await _load_stage("route_rooftops", 0, {"multishot": 1, "dash_boost": 1})
 	if stage == null:
 		return
-	# 분기 옥상(640,2040) 부근 · 등반 동선·발판·별 배경이 자연스럽게.
-	_place_player(stage, Vector2(640.0, 2010.0), 1)
+	# 분기 옥상(640,2785) 부근 · 등반 동선·발판·별 배경이 자연스럽게.
+	_place_player(stage, Vector2(640.0, 2755.0), 1)
 	await _wait(10)
 	_say(stage, "옥상이 출구예요. 멈추면 저격에 잡혀요. 계속 움직여요.")
 	await _wait(14)

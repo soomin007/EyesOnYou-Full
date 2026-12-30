@@ -4419,43 +4419,43 @@ msgstr "...分かりました。​タレットと​列車には​触りませ
 msgid "나도 처음에는 열차 한 대만 맡았어."
 msgstr "私も​最初は​列車一本だった。"
 
-#: cut/CutRoom.gd:79
+#: cut/CutRoom.gd:80
 msgid "저 포탑은 제가 씁니다. 역에서 맡겨 주신 거예요."
 msgstr "あの​タレットは​私が​使います。​駅で​任せて​くださいましたから。"
 
-#: cut/CutRoom.gd:80
+#: cut/CutRoom.gd:81
 msgid "저 포탑은 안 움직여요. 역에서 끊으신 회선에 연결돼 있거든요."
 msgstr "あの​タレットは​動きません。​駅で​切った​回線につながっています。"
 
-#: cut/CutRoom.gd:81
+#: cut/CutRoom.gd:82
 msgid "승강장에서 맡기신 장치가 여기도 있네요. 경비가 오면 쓰겠습니다."
 msgstr "ホームで​任せていただいた​装置が、​ここにもあります。​警備が​来たら​使います。"
 
-#: cut/CutRoom.gd:84
+#: cut/CutRoom.gd:85
 msgid "맡기신 건 여기서 다 쓰겠습니다. 코어부터 지키시죠."
 msgstr "任されたものはすべて​使います。​コアは​一緒に​守りましょう。"
 
-#: cut/CutRoom.gd:87
+#: cut/CutRoom.gd:88
 msgid "그동안 편했지? 그거 원래 다 내 거야. 이제 돌려받을게."
 msgstr "今まで​楽だっただろう？ あれは​全部もともと​私のものだ。​返してもらう。"
 
-#: cut/CutRoom.gd:88
+#: cut/CutRoom.gd:89
 msgid "너는 아무것도 안 맡겼네. 여기 사람들은 나한테 다 맡겼는데."
 msgstr "君は​何も​任せていないんだな。​ここの​連中は​私に​全部任せたのに。"
 
-#: cut/CutRoom.gd:89
+#: cut/CutRoom.gd:90
 msgid "되찾았습니다. 또 뺏기지는 않을 거예요."
 msgstr "取り​戻しました。​今度は​奪わせません。"
 
-#: cut/CutRoom.gd:90
+#: cut/CutRoom.gd:91
 msgid "다시 연결됐습니다. 열어 주신 배전함으로 들어왔어요."
 msgstr "再接続しました。​開けていただいた​接続箱から​入ります。"
 
-#: cut/CutRoom.gd:91
+#: cut/CutRoom.gd:92
 msgid "멈췄네요. 부서진 배전함에는 저도 못 들어갑니다. 다음에는 손을 대 보세요."
 msgstr "止まりました。​ただ、​壊れた​接続箱には​私も​入れません。​次は​触れてみて​ください。"
 
-#: cut/CutRoom.gd:97
+#: cut/CutRoom.gd:98
 msgid "방금 저 배전함이 하늘색으로 깜빡였어요. 제가 한 게 아닌데요."
 msgstr "今、​あの​接続箱が​水色に​光りました。​私ではありません。"
 
@@ -4479,7 +4479,7 @@ msgstr "この​距離だと、​射手は​弾を​見て​避けます。
 msgid "저 방패는 폭발도 막습니다. 뒤로 돌아가세요."
 msgstr "あの​盾は​爆発も​防ぎます。​後ろに​回って​ください。"
 
-#: enemy/ShieldBehavior.gd:241
+#: enemy/ShieldBehavior.gd:231
 msgid "무효"
 msgstr "無効"
 
@@ -4888,15 +4888,15 @@ msgstr "ケーブルが​全部同じ​方向に​伸びています。​私
 msgid "붉게 지직거리는 경비는 조심하세요. 보이는 거랑 다를 수 있어요."
 msgstr "赤くちらつく​警備には​気をつけて​ください。​見たままとは​限りません。"
 
-#: maps/MapsFacility.gd:630 stage/StageMidGate.gd:280
+#: maps/MapsFacility.gd:630 stage/StageMidGate.gd:327
 msgid "노란 선 안에 있는 경비만 잡으면 문이 열립니다."
 msgstr "黄色い​線の​中の​警備だけ​倒せば、​扉が​開きます。"
 
-#: maps/MapsGarage.gd:70 maps/MapsOutskirts.gd:373
+#: maps/MapsGarage.gd:99 maps/MapsOutskirts.gd:396
 msgid "저 배전함에 손을 대 주세요. 여기 불을 끌 수 있습니다."
 msgstr "あの​接続箱に​触れていただければ、​私が​明かりを​消します。"
 
-#: maps/MapsGarage.gd:71 maps/MapsOutskirts.gd:374
+#: maps/MapsGarage.gd:100 maps/MapsOutskirts.gd:397
 msgid "불 끕니다."
 msgstr "明かりを​消します。"
 
@@ -4908,43 +4908,43 @@ msgstr "重りを​下ろしました。​乗っていただければ、​引
 msgid "문을 여는 레버가 저 발판 위에 있습니다."
 msgstr "扉を​開ける​レバーは、​あの​足場の​上です。"
 
-#: maps/MapsOutskirts.gd:44 maps/MapsOutskirts.gd:126 maps/MapsOutskirts.gd:504 maps/MapsSubway.gd:56
+#: maps/MapsOutskirts.gd:64 maps/MapsOutskirts.gd:149 maps/MapsOutskirts.gd:547 maps/MapsSubway.gd:58
 msgid "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요."
 msgstr "タレットの​下に​接続箱があります。​撃てば​タレットは​止まり、​触れていただければ​私が​動かせます。"
 
-#: maps/MapsOutskirts.gd:45
+#: maps/MapsOutskirts.gd:65
 msgid "접속됐습니다. 저 포탑은 이제 제가 씁니다."
 msgstr "接続しました。​あの​タレットは、​これから​私が​動かします。"
 
-#: maps/MapsOutskirts.gd:116
+#: maps/MapsOutskirts.gd:139
 msgid "바람이 셉니다. 뛰면 옆으로 밀려요."
 msgstr "風が​強いです。​跳ぶと​横に​流されます。"
 
-#: maps/MapsOutskirts.gd:127
+#: maps/MapsOutskirts.gd:150
 msgid "건너편 저격수는 제가 잡겠습니다."
 msgstr "向かいの​狙撃兵は​私が​引き​受けます。"
 
-#: maps/MapsOutskirts.gd:238 maps/MapsOutskirts.gd:242 maps/MapsOutskirts.gd:622 maps/MapsOutskirts.gd:626
+#: maps/MapsOutskirts.gd:261 maps/MapsOutskirts.gd:265 maps/MapsOutskirts.gd:666 maps/MapsOutskirts.gd:670
 msgid "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다."
 msgstr "あの​探照灯にも​接続箱があります。​触れていただければ、​私が​照らします。"
 
-#: maps/MapsOutskirts.gd:239 maps/MapsOutskirts.gd:243 maps/MapsOutskirts.gd:623 maps/MapsOutskirts.gd:627
+#: maps/MapsOutskirts.gd:262 maps/MapsOutskirts.gd:266 maps/MapsOutskirts.gd:667 maps/MapsOutskirts.gd:671
 msgid "저격수 눈에 불을 비춥니다."
 msgstr "狙撃兵の​目を​照らしてみます。"
 
-#: maps/MapsOutskirts.gd:247 maps/MapsOutskirts.gd:630
+#: maps/MapsOutskirts.gd:270 maps/MapsOutskirts.gd:674
 msgid "빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요."
 msgstr "光に​捕まると​警備が​来ます。​足場の​下に​隠れて​ください。"
 
-#: maps/MapsOutskirts.gd:505
+#: maps/MapsOutskirts.gd:548
 msgid "방패병은 제가 뒤에서 쏠게요."
 msgstr "盾兵は​私が​後ろから​撃ちます。"
 
-#: maps/MapsOutskirts.gd:509
+#: maps/MapsOutskirts.gd:554
 msgid "바닥에 그림자가 생기면 거기로 뭐가 떨어집니다. 비키세요."
 msgstr "床に​影ができたら、​そこに​何か​落ちてきます。​離れて​ください。"
 
-#: maps/MapsSubway.gd:262
+#: maps/MapsSubway.gd:264
 msgid "빨간불이 켜지면 열차가 옵니다. 파란 띠가 있는 칸에 숨거나 위로 올라가세요."
 msgstr "赤い​ランプがついたら​列車が​来ます。​青い​帯の​区画に​隠れるか、​上に​登って​ください。"
 
@@ -4968,15 +4968,15 @@ msgstr "蒸気の​出る​穴を​踏んで​跳んで​ください。​
 msgid "문을 여는 레버가 위쪽 배관 옆에 있습니다."
 msgstr "扉を​開ける​レバーは、​上の​パイプの​横です。"
 
-#: maps/MapsWater.gd:412
+#: maps/MapsWater.gd:413
 msgid "배수관이 덜컹거리면 곧 물이 쏟아집니다. 위로 올라가세요."
 msgstr "放流口が​ガタガタしたら、​すぐ​水が​出ます。​上に​登って​ください。"
 
-#: maps/MapsWater.gd:476
+#: maps/MapsWater.gd:481
 msgid "경비가 배관 밑으로 지나가면 뜨거운 물을 틀게요."
 msgstr "警備が​パイプの​下を​通ったら、​熱湯を​浴びせます。"
 
-#: maps/MapsWater.gd:609
+#: maps/MapsWater.gd:614
 msgid "문은 앞에 있는 레버로 열어요."
 msgstr "扉は​前の​レバーで​開きます。"
 
@@ -5463,35 +5463,35 @@ msgstr "オン"
 msgid "꺼짐"
 msgstr "オフ"
 
-#: stage/StageClear.gd:141
+#: stage/StageClear.gd:137
 msgid "이 방은 여기까지입니다. F1을 누르면 다른 방을 고를 수 있습니다."
 msgstr "この​部屋はここまでです。​F1を​押すと​別の​部屋を​選べます。"
 
-#: stage/StageClear.gd:141 stage/StageClear.gd:533
+#: stage/StageClear.gd:137 stage/StageClear.gd:529
 msgid "연습장"
 msgstr "練習場"
 
-#: stage/StageClear.gd:323
+#: stage/StageClear.gd:319
 msgid "한 발도 안 쏘셨네요. 이렇게도 지나갈 수 있군요."
 msgstr "一発も​撃ちませんでしたね。​そういうやり​方もあるんですね。"
 
-#: stage/StageClear.gd:375
+#: stage/StageClear.gd:371
 msgid "한 번도 맞지 않음  +150"
 msgstr "ノーダメージ  +150"
 
-#: stage/StageClear.gd:377
+#: stage/StageClear.gd:373
 msgid "경비 모두 처치  +150"
 msgstr "警備をすべて​撃破  +150"
 
-#: stage/StageClear.gd:385
+#: stage/StageClear.gd:381
 msgid "한 대도 안 맞으셨네요. 보고서에 그대로 적겠습니다."
 msgstr "一度も​当たりませんでしたね。​報告書にそのまま​書きます。"
 
-#: stage/StageClear.gd:387
+#: stage/StageClear.gd:383
 msgid "전부 쓰러졌어요. 이제 신호가 하나도 없습니다."
 msgstr "全員倒れました。​もう​誰の​反応もありません。"
 
-#: stage/StageClear.gd:533
+#: stage/StageClear.gd:529
 msgid "이 방은 여기까지입니다. 패널에서 다른 방을 고르세요."
 msgstr "この​部屋はここまでです。​パネルで​別の​部屋を​選んで​ください。"
 
@@ -5675,27 +5675,31 @@ msgstr ""
 msgid "가시죠. 저는 문 안 닫습니다."
 msgstr "とりあえず、​私は​扉を​閉めません。​行きましょう。"
 
-#: stage/StageMidGate.gd:152
+#: stage/StageMidGate.gd:164
 msgid "노란 선 안"
 msgstr "黄色い​線の​内側"
 
-#: stage/StageMidGate.gd:161
+#: stage/StageMidGate.gd:173
 msgid "남은 경비 %d"
 msgstr "警備残り%d体"
 
-#: stage/StageMidGate.gd:161
+#: stage/StageMidGate.gd:173
 msgid "모두 처치"
 msgstr "制圧完了"
 
-#: stage/StageMidGate.gd:270
+#: stage/StageMidGate.gd:309
+msgid "전기가 끊겨서 문이 안 열려요. 근처에 배전함이 하나 더 있을 거예요."
+msgstr "停電で​扉が​開きません。​近くに​接続箱がもう​一つあるはずです。"
+
+#: stage/StageMidGate.gd:317
 msgid "차단기는 왼쪽 발판 위에 있습니다."
 msgstr "ブレーカーは​左の​足場の​上です。"
 
-#: stage/StageMidGate.gd:278
+#: stage/StageMidGate.gd:325
 msgid "문이 잠겼네요. 근처에 레버가 있을 거예요."
 msgstr "扉が​ロックされています。​近くに​レバーがあるはずです。"
 
-#: stage/StageMidGate.gd:282
+#: stage/StageMidGate.gd:329
 msgid "빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요."
 msgstr "ビームが​通る​間だけ​開く​扉です。​ビームのすぐ​後ろについて​行って​ください。"
 
@@ -5759,25 +5763,21 @@ msgstr "あの​照明を​撃てば​暗くなります。​ただし、​
 msgid "발소리는 나는데 저한테는 안 보여요. 손전등으로 비춰 주세요."
 msgstr "足音はしますが、​私には​見えません。​ライトで​照らして​ください。"
 
-#: stage/StageOutage.gd:26
+#: stage/StageOutage.gd:30
 msgid "요원? 아, 다행이다. 이제 들리시죠? 그런데 저는 아직 앞이 안 보여요."
 msgstr "エージェント？ よかった、​もう​聞こえますよね？ ただ、​私はまだ​前が​見えません。"
 
-#: stage/StageOutage.gd:27
+#: stage/StageOutage.gd:31
 msgid "보여요! 경비 위치 다시 표시합니다."
 msgstr "見えました！ 警備の​位置は、​これから​私がお​教えします。"
 
-#: stage/StageOutage.gd:28
+#: stage/StageOutage.gd:32
 msgid "연결이 완전히 돌아왔습니다. 저는 기다리기만 했네요. 포탑은 이제 제가 씁니다."
 msgstr "接続が​完全に​戻りました。​私は​待っていただけでしたね。​砲台はここから​私が​使います。"
 
-#: stage/StageOutage.gd:30
+#: stage/StageOutage.gd:34
 msgid "연결이 완전히 돌아왔습니다. 저는 기다리기만 했네요."
 msgstr "接続が​完全に​戻りました。​私は​待っていただけでしたね。"
-
-#: stage/StageOutage.gd:31
-msgid "들리세요? 아, 다행이다. 안 들리니까 별생각이 다 들더라고요."
-msgstr "聞こえますか？​あ、​よかった。​声が​聞こえないと、​いろいろ​考えてしまって。"
 
 #: stage/StageRewards.gd:42
 msgid "경험치 %d배"
@@ -5823,7 +5823,7 @@ msgstr ""
 "また​ロックされました。​残りの​ハートで​持​ち​こ​た​え​る​し​か​あ​り​ま​せ​ん。\n"
 "...​そ​れ​と​あ​の​話、​記録を​調べたら​本当でした。"
 
-#: stage/StageRush.gd:24
+#: stage/StageRush.gd:26
 msgid "위에서 내려옵니다! 바닥에 닿기 전에 쏘세요."
 msgstr "上から​降りてきます！ 床に​着く​前に​撃って​ください。"
 
