@@ -125,9 +125,9 @@ static func _checkpoint() -> Dictionary:
 		# 검색대마다 저격수의 발판으로 올라가는 쇠 받침이 하나씩 물려 있다. 이어받은 전기는 그 위까지 간다.
 		"boxes": [
 			{"what": "spark", "box": Vector2(1230, 512), "zones": [{"x": 1420.0, "w": 180.0}, {"x": 1910.0, "w": 200.0}], "legs": [[0, 1552.0, Vector2(1640, 470)], [1, 2084.0, Vector2(2160, 460)]],
-				"crowd": [["patrol", Vector2(1430, 600), {"face": -1}, 1.6], ["patrol", Vector2(1785, 600), {"face": -1}, 2.6]]},
+				"crowd": [["patrol", Vector2(1430, 600), {"face": -1, "ace": false}, 1.6]]},
 			{"what": "spark", "box": Vector2(4660, 460), "zones": [{"x": 4860.0, "w": 180.0}, {"x": 5290.0, "w": 200.0}], "legs": [[1, 5416.0, Vector2(5460, 460)]],
-				"crowd": [["patrol", Vector2(5110, 600), {"face": -1}, 2.0], ["patrol", Vector2(5320, 600), {"face": -1}, 3.0]]},
+				"crowd": [["patrol", Vector2(5320, 600), {"face": -1, "ace": false}, 2.4]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(1900, 290), "wake": 1320.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"mid_gate": {"x": 3350.0, "mode": "clear", "zone": [2780.0, 3330.0]},
@@ -148,37 +148,45 @@ static func _checkpoint() -> Dictionary:
 		],
 		# 묻는 것: 검색대의 전기를 뛰어넘을 것인가, 빼앗아서 경비를 치게 할 것인가. 경비는 저마다 검색대의 가장자리에 서 있다.
 		#   앞(1230): 첫 검색대 양쪽의 둘과 발판의 저격수, 둘째 검색대 너머의 방패병과 발판의 경비. 방패병은 검색대를 건너와야 요원에게 닿는다.
-		#   관문 구역(2780~3330): 경비 둘과 저격수. 문은 이들을 다 쓰러뜨려야 열린다. 방패병은 구역 밖에만 둔다(정면 교착에서 문이 안 열린다).
-		#   뒤(4660): 셋째 검색대 양쪽의 경비와 방패병, 넷째 검색대의 경비와 그 위의 저격수. 자폭병은 달려오다가 넷째 검색대를 밟는다.
+		#   관문 구역(2780~3330): 경비 둘과 조준병. 문은 이들을 다 쓰러뜨려야 열린다. 방패병은 구역 밖에만 둔다(정면 교착에서 문이 안 열린다).
+		#   뒤(4660): 셋째 검색대 너머의 경비와 방패병, 넷째 검색대의 경비와 그 위의 저격수. 자폭병은 달려오다가 넷째 검색대를 밟는다.
 		"enemies": {
 			"patrol": [
-				Vector2(820, 600),
-				{"pos": Vector2(1300, 600), "face": -1, "post": true},
-				{"pos": Vector2(1545, 600), "face": -1, "post": true},
-				{"pos": Vector2(2160, 438), "face": -1},
-				{"pos": Vector2(2900, 600), "face": -1}, {"pos": Vector2(3200, 600), "face": -1},
+				{"pos": Vector2(820, 600), "face": 1, "ace": false},
+				{"pos": Vector2(1300, 600), "face": -1, "post": true, "ace": false},      # 이 둘은 저격수의 밑이라 조준병이 아니다
+				{"pos": Vector2(1545, 600), "face": -1, "post": true, "ace": false},
+				{"pos": Vector2(2205, 438), "face": -1, "post": true, "range": 20.0, "ace": false},   # 뛰어오르는 쪽을 비운다
+				{"pos": Vector2(2900, 600), "face": -1, "ace": false}, {"pos": Vector2(3200, 600), "face": -1, "ace": false},
+				{"pos": Vector2(3060, 600), "face": -1, "post": true, "ace": true},   # 발판(3120)에는 아무도 세우지 않는다. 저격수의 조준선은 유탄병과 싸우는 자리까지 닿고, 경비는 문 앞에서 맞힐 수 없는 자리에 선다
 				{"pos": Vector2(3780, 600), "face": -1},
-				{"pos": Vector2(4440, 438), "face": -1, "post": true},   # 뒤의 배전함을 쏠 자리에 서 있다
 				{"pos": Vector2(4735, 600), "face": -1, "post": true},
-				{"pos": Vector2(5160, 600), "face": -1, "post": true},
-				{"pos": Vector2(5965, 448), "face": -1, "post": true},   # 출구 앞의 발판. 회복 앞을 지킨다
+				{"pos": Vector2(5420, 600), "face": -1, "post": true},
+				{"pos": Vector2(6005, 448), "face": -1, "post": true, "range": 20.0, "ace": false},   # 출구 앞의 발판. 회복 앞을 지킨다
 			],
-			"sniper": [Vector2(1640, 438), Vector2(3120, 428), Vector2(5460, 428)],
-			"drone":  [Vector2(4700, 240), Vector2(5700, 230)],
+			"sniper": [Vector2(1700, 438), Vector2(5460, 428)],
+			"drone":  [Vector2(5700, 230)],
 			"bomber": [Vector2(5640, 600)],
 			"shield": [
-				{"pos": Vector2(2050, 600), "face": -1},
-				{"pos": Vector2(4985, 600), "face": -1},
+				{"pos": Vector2(2050, 600), "face": -1, "post": true, "range": 60.0},
+				{"pos": Vector2(4985, 600), "face": -1, "post": true, "range": 60.0},
 			],
-			"jammer": [{"pos": Vector2(5075, 600), "reach": 470.0}],      # 뒤의 배전함(4660)을 막는다. 방패병의 등 뒤다
+			"jammer": [{"pos": Vector2(5150, 600), "reach": 540.0}],      # 뒤의 배전함(4660)을 막는다. 방패병의 등 뒤다. 160px 를 비워야 넘어간 요원이 끼지 않는다
 			"grenadier": [{"pos": Vector2(2640, 448), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"gate_orbs":  [Vector2(2660, 194.0), Vector2(2700, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1080, 430.0), Vector2(2215, 430.0),
 				Vector2(3180, 430.0), Vector2(4420, 430.0), Vector2(5000, 560.0)],
-			"hp_pickups": [Vector2(2720, 440.0), Vector2(5940, 440.0)],   # 앞의 것은 유탄병의 등 뒤
+			# 싸움마다 그다음의 쉬는 자리에 하나씩. 2720 의 것은 유탄병의 등 뒤
+			"hp_pickups": [Vector2(1150, 570.0), Vector2(1750, 570.0), Vector2(2380, 570.0), Vector2(2720, 440.0), Vector2(3480, 570.0), Vector2(4360, 570.0), Vector2(5060, 570.0), Vector2(5620, 570.0), Vector2(5940, 440.0)],
 		},
+		# 저격수 밑의 싸움(1230~1760)과 뒤의 배전함 싸움(4660~5100)에는 떼를 부르지 않고, 등 뒤로도 내리지 않는다
+		"rush": [
+			{"x": 560.0, "men": [890.0, 940.0]},
+			{"x": 2160.0, "men": [2400.0, 2450.0]},
+			{"x": 3880.0, "men": [4160.0, 4210.0, 4260.0]},
+			{"x": 5480.0, "men": [5760.0, 5810.0]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,   # 검색대와 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 	}

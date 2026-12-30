@@ -28,7 +28,7 @@ static func _substation_switchyard() -> Dictionary:
 		"boxes": [
 			{"what": "spark", "box": Vector2(840, 512), "zones": [0, 1],
 				"won": ["cut_spark", "하늘색 바닥은 밟으셔도 돼요. 경비한테만 전기를 흘릴게요.", 2.6],
-				"crowd": [["patrol", Vector2(1110, 600), {"face": -1}, 1.2], ["patrol", Vector2(1230, 600), {"face": -1}, 1.9]]},
+				"crowd": [["patrol", Vector2(1110, 600), {"face": -1, "ace": false}, 1.2], ["patrol", Vector2(1230, 600), {"face": -1, "ace": false}, 1.9]]},
 		],
 		"platforms": [
 			{"pos": Vector2(700, 460),  "w": 200.0},
@@ -41,23 +41,23 @@ static func _substation_switchyard() -> Dictionary:
 		],
 		# 묻는 것: 전기가 흐르는 바닥을 뛰어넘을 것인가, 빼앗아서 쓸 것인가. 경비는 저마다 구역의 가장자리에 서 있다. 옛 VEIL 의 전기에는 저희도 감전되므로 한가운데에는 서지 않는다.
 		# 둘째 구역의 방패병은 앞에서 쏘아도 막지만, 전기에 닿으면 방패를 떨어뜨린다.
-		# 저격수는 발판의 왼쪽 끝에 세운다. 가운데(2000)에 있으면 방패병을 멀리서 상대하는 자리(1360)에 사거리(600)가 닿지 않는다.
+		# 저격수는 발판의 오른쪽 끝에 세운다. 사거리(600)가 1460 까지라 둘째 구역을 건널 때부터 겨눈다. 왼쪽 끝(1920)에 세우면 방패병과 경비를 상대하는 내내 조준선 안에 있게 된다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(725, 438), "face": -1, "post": true},
-				{"pos": Vector2(925, 600), "face": 1, "post": true},
-				{"pos": Vector2(1180, 600), "face": -1, "post": true},
-				{"pos": Vector2(1350, 428), "face": -1, "post": true},
-				{"pos": Vector2(1615, 600), "face": -1, "post": true},
+				{"pos": Vector2(925, 600), "face": 1, "post": true, "ace": false},
+				{"pos": Vector2(1180, 600), "face": -1, "post": true, "ace": false},
+				{"pos": Vector2(1615, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(2250, 600), "face": -1},
 			],
-			"sniper": [Vector2(1920, 428)],
+			"sniper": [Vector2(2060, 428)],
 			"shield": [{"pos": Vector2(1885, 600), "face": -1}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1410, 420.0)],   # 발판 위 경비의 등 뒤
-			"hp_pickups": [],
+			"xp_orbs":    [Vector2(1410, 420.0)],
+			"hp_pickups": [Vector2(560, 570.0), Vector2(1270, 570.0), Vector2(2130, 570.0)],   # 뒤의 둘은 저격수의 사거리(1460~)에 들기 앞과 지난 다음
 		},
+		# 배전함 앞의 싸움(925~1230)과 저격수의 사거리(1460~2060)에는 떼를 부르지 않는다
+		"rush": [{"x": 1980.0, "men": [2330.0, 2380.0]}],
 		"spikes": [],
 		"no_spike_fallback": true,
 	}
@@ -76,9 +76,9 @@ static func _substation_yard() -> Dictionary:
 		# 이어받은 전기가 받침을 타고 올라 그 저격수를 친다. 마지막 저격수(3020)에게는 받침이 없다. 그와 방패병은 요원의 몫이다.
 		"boxes": [
 			{"what": "spark", "box": Vector2(1130, 372), "zones": [{"x": 850.0, "w": 150.0}, 0], "legs": [[1, 1436.0, Vector2(1520, 460)]],
-				"crowd": [["patrol", Vector2(1395, 600), {"face": -1}, 1.6], ["patrol", Vector2(1710, 600), {"face": -1}, 3.4]]},
+				"crowd": [["patrol", Vector2(1395, 600), {"face": -1, "ace": false}, 1.6]]},
 			{"what": "spark", "box": Vector2(1860, 460), "zones": [1, {"x": 2770.0, "w": 170.0}], "legs": [[0, 2436.0, Vector2(2520, 460)]],
-				"crowd": [["patrol", Vector2(2188, 600), {"face": -1}, 1.8]]},
+				"crowd": [["patrol", Vector2(2188, 600), {"face": -1, "ace": false}, 1.8]]},
 		],
 		"platforms": [
 			# 변압기 뱅크 + 아크 상공 우회 2층(레벨 디자인 수칙 3·6 · 등간격 해체, 2026-08-17).
@@ -92,19 +92,19 @@ static func _substation_yard() -> Dictionary:
 			{"pos": Vector2(3020, 470), "w": 200.0},   # 결
 		],
 		# 묻는 것: 저격수의 조준선 속으로 올라가 배전함을 쏠 것인가. 구역은 넷이고 경비는 저마다 그 가장자리에 서 있다.
-		#   앞의 배전함(1130): 첫 구역 너머의 경비, 아크1 양쪽의 경비 둘, 둥지의 저격수 1520. 상공 우회 발판 위의 드론은 전기가 닿지 않는다.
+		#   앞의 배전함(1130): 첫 구역 너머의 경비, 아크1 양쪽의 경비 둘, 둥지의 저격수 1520. 위의 발판(1300)으로 올라가면 저격수와 높이가 어긋난다.
 		#   뒤의 배전함(1860): 변압기 위의 유탄병이 쏠 자리를 흔든다. 아크2 너머의 경비와 저격수 2520, 그다음 구역의 경비.
 		#   골 앞: 저격수 3020 아래를 방패병이 막는다. 물러서면 방패병이 마지막 구역(2685~2855)을 밟고 따라온다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(965, 600), "face": -1, "post": true},
-				{"pos": Vector2(1180, 600), "face": -1, "post": true},
+				{"pos": Vector2(965, 600), "face": -1, "post": true, "ace": false},
+				{"pos": Vector2(1180, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(1440, 600), "face": -1, "post": true},
 				{"pos": Vector2(2440, 600), "face": -1, "post": true},
 				{"pos": Vector2(2890, 600), "face": -1, "post": true},
 			],
 			"sniper": [Vector2(1520, 428), Vector2(2520, 428), Vector2(3020, 438)],
-			"drone":  [Vector2(1300, 230), Vector2(2280, 235)],
+			"drone":  [Vector2(2280, 235)],      # 앞의 배전함 싸움에는 저격수만 둔다
 			"grenadier": [{"pos": Vector2(2020, 418), "face": -1, "post": true}],
 			"shield": [{"pos": Vector2(3250, 600), "face": -1}],
 		},
@@ -112,8 +112,11 @@ static func _substation_yard() -> Dictionary:
 			# 리스크-리워드 · 아크 상공 우회 발판 위(수칙 4).
 			"gate_orbs":  [Vector2(3000, 194.0), Vector2(3040, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1300, 310.0), Vector2(2280, 300.0)],
-			"hp_pickups": [Vector2(1520, 430.0)],
+			"hp_pickups": [Vector2(700, 570.0), Vector2(1520, 430.0), Vector2(1650, 570.0), Vector2(2630, 570.0)],
 		},
+		"rush": [
+			{"x": 1420.0, "men": [1700.0, 1750.0]},
+		],
 		"spikes": [],
 		"arc_zones": [
 			{"x1": 1210.0, "x2": 1400.0, "phase": 0.0},
@@ -137,7 +140,7 @@ static func _substation_control() -> Dictionary:
 		# 케이블을 끊어 두었으면 차단기를 내린 뒤에도 구역 셋은 VEIL 의 것이라 하늘빛으로 남는다. 차단기를 살피러 오는 경비가 둘째 구역을 건너다 감전된다.
 		# 끊지 않았으면 차단기를 내리는 순간 전기도 함께 죽는다.
 		"boxes": [{"what": "spark", "box": Vector2(840, 512), "zones": [0, 1, 2],
-			"crowd": [["patrol", Vector2(740, 600), {"face": -1}, 1.4], ["patrol", Vector2(1010, 600), {"face": -1}, 2.2]]}],
+			"crowd": [["patrol", Vector2(740, 600), {"face": -1, "ace": false}, 1.4], ["patrol", Vector2(1010, 600), {"face": -1, "ace": false}, 2.2]]}],
 		"mid_gate": {"x": 2440.0, "mode": "lever", "lever": Vector2(1150.0, 428.0), "own_hint": true, "wire": [Vector2(2296.0, 372.0), Vector2(2400.0, 372.0)]},
 		"lights": "lever",
 		"platforms": [
@@ -184,7 +187,7 @@ static func _substation_control() -> Dictionary:
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 398.0), Vector2(2140, 410.0)],
-			"hp_pickups": [Vector2(1440, 570.0)],   # 방전이 흐르는 바닥 한가운데, 경비의 발밑
+			"hp_pickups": [Vector2(1180, 570.0), Vector2(1440, 570.0)],   # 차단기 밑과, 방전이 흐르는 바닥 한가운데
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
