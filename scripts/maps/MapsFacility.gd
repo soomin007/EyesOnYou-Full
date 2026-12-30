@@ -60,52 +60,49 @@ static func _datacenter() -> Dictionary:
 		# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 		"waves": [
 			{
-				# 두 문을 둘씩 지키고 서 있다. 어느 쪽이든 배전함을 끊으면 그 앞의 둘이 한꺼번에 쓰러진다.
+				# 두 문을 하나씩 지키고 서 있다. 어느 쪽이든 배전함을 끊으면 그 앞의 경비가 쓰러진다. 요원이 한가운데에서 시작하므로 양쪽에서 겨누는 수를 줄였다.
 				"trigger": "immediate",
 				"banner":  "WAVE 1",
 				"enemies": {
 					"patrol": [
-						{"pos": Vector2(285, 790), "face": 1, "post": true, "range": 30.0},
-						{"pos": Vector2(375, 790), "face": 1, "post": true, "range": 30.0},
-						{"pos": Vector2(1728, 790), "face": -1, "post": true, "range": 20.0},
-						{"pos": Vector2(1806, 790), "face": -1, "post": true, "range": 20.0},
+						{"pos": Vector2(285, 790), "face": 1, "post": true, "range": 30.0, "ace": false},
+						{"pos": Vector2(1806, 790), "face": -1, "post": true, "range": 20.0, "ace": false},
 					],
 				},
 			},
 			{
-				# 랙 위의 둘은 포탑의 눈앞이다. 끊어 두었으면 나오자마자 쓰러지고, 드론은 요원이 맡는다.
+				# 랙 위의 둘은 포탑의 눈앞이다. 끊어 두었으면 나오자마자 쓰러진다.
 				"trigger": "prev_half",
 				"banner":  "WAVE 2",
 				"enemies": {
 					"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
-					"drone":  [Vector2(960, 200.0)],
 				},
 			},
 			{
-				# 왼쪽 문으로 방패와 호위 둘, 오른쪽 문으로 자폭병.
+				# 오른쪽 문으로 방패와 호위 하나와 자폭병이 들어온다. 왼쪽 배전함은 문의 바로 위라, 거기에 방패병을 들이면 배전함을 뜯는 요원이 문과 방패 사이에 끼인다.
 				"trigger": "prev_clear",
 				"banner":  "WAVE 3",
 				"enemies": {
-					"shield": [Vector2(150, 790.0)],
-					"patrol": [Vector2(100, 790.0), Vector2(60, 790.0)],
+					"shield": [Vector2(1780, 790.0)],
+					"patrol": [{"pos": Vector2(1822, 790.0), "ace": false}],
 					"bomber": [Vector2(1860, 790.0)],
 				},
 			},
 			{
-				# 위에는 드론 하나. 왼쪽 문 앞의 호출병은 살려 두면 계속 부른다. 부른 것은 문과 전기 구역에서 나오므로, 끊어 두었으면 전기가 맡는다.
+				# 위에는 드론 하나. 바닥 한가운데의 호출병은 살려 두면 계속 부른다. 문 옆에 세우면 배전함을 뜯는 요원이 불려 나온 적과 몸이 부딪친다. 부른 것은 문과 전기 구역에서 나오므로, 끊어 두었으면 전기가 맡는다.
 				"trigger": "prev_half",
 				"banner":  "WAVE 4",
 				"enemies": {
 					"drone":  [Vector2(1320, 200.0)],
-					"caller": [Vector2(130, 790.0)],
+					"caller": [Vector2(1200, 790.0)],
 				},
 			},
 			{
-				# 오른쪽 문으로 셋이 나란히, 왼쪽 문으로 자폭병. 오른쪽 랙의 유탄병은 한자리에 머무는 요원에게 던진다.
+				# 오른쪽 문으로 둘이 나란히, 왼쪽 문으로 자폭병. 오른쪽 랙의 유탄병은 한자리에 머무는 요원에게 던진다.
 				"trigger": "prev_clear",
 				"banner":  "WAVE 5",
 				"enemies": {
-					"patrol": [Vector2(1838, 790.0), Vector2(1858, 790.0), Vector2(1878, 790.0)],
+					"patrol": [{"pos": Vector2(1838, 790.0), "ace": true}, {"pos": Vector2(1878, 790.0), "ace": false}],
 					"grenadier": [Vector2(1400, 550.0)],
 					"bomber": [Vector2(80, 790.0)],
 				},
@@ -115,9 +112,8 @@ static func _datacenter() -> Dictionary:
 				"trigger": "prev_clear",
 				"banner":  "FINAL WAVE",
 				"enemies": {
-					"shield": [Vector2(150, 790.0)],
-					"patrol": [Vector2(60, 790.0), Vector2(100, 790.0), Vector2(1840, 790.0), Vector2(1876, 790.0)],
-					"sniper": [Vector2(1480, 550.0)],
+					"shield": [Vector2(1790, 790.0)],
+					"patrol": [{"pos": Vector2(100, 790.0), "ace": false}, {"pos": Vector2(1840, 790.0), "ace": true}],
 					# 부숴야만 끝나는 우선 표적. 이 막에서는 맵에 하나만 놓는다.
 					"jammer": [{"pos": Vector2(1570, 790.0), "reach": 540.0}],
 				},
@@ -125,16 +121,24 @@ static func _datacenter() -> Dictionary:
 		],
 		# 폴백 enemies (waves 미인식 환경에서도 비슷한 도전이 되도록 합집합 유지)
 		"enemies": {
-			"patrol": [Vector2(285, 790.0), Vector2(375, 790.0), Vector2(1728, 790.0), Vector2(1806, 790.0)],
+			"patrol": [Vector2(285, 790.0), Vector2(1806, 790.0)],
 			"sniper": [Vector2(200, 550.0), Vector2(1480, 550.0)],
-			"drone":  [Vector2(960, 200.0)],
+			"drone":  [Vector2(1320, 200.0)],
 			"bomber": [Vector2(80, 790.0), Vector2(1860, 790.0)],
 			"grenadier": [Vector2(1400, 550.0)],
 			"shield": [Vector2(960, 790.0)],
 			"jammer": [Vector2(1570, 790.0)],
-			"caller": [Vector2(130, 790.0)],
+			"caller": [Vector2(1200, 790.0)],
 		},
-		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(960, 310.0)]},   # 상층 중앙 · 6웨이브 장기전 유지력
+		"rewards": {"xp_orbs": [], "hp_pickups": [Vector2(960, 310.0), Vector2(1000, 550.0), Vector2(600, 550.0), Vector2(200, 550.0), Vector2(1400, 550.0), Vector2(1100, 790.0)]},   # 위층의 가운데, 랙마다 하나, 바닥
+		# 떼는 두 문이 아니라 왼쪽에서 둘째 랙(600) 위에 줄지어 내려온다. 셋째 랙은 요원이 시작하는 자리(900)와 가까워 내려오지 못하고, 넷째 랙은 저격수와 유탄병의 자리이다. 문에서는 물결의 적이 들어오고, 배전함을 끊는 요원이 거기에 있다.
+		"rush": [
+			{"wave": 0, "after": 6.0, "men": [490.0, 540.0, 590.0, 640.0, 690.0]},
+			{"wave": 1, "after": 6.0, "men": [490.0, 540.0, 590.0, 640.0]},
+			{"wave": 2, "after": 8.0, "men": [490.0, 540.0, 590.0, 640.0]},
+			{"wave": 3, "after": 6.0, "men": [490.0, 540.0, 590.0, 640.0]},
+			{"wave": 4, "after": 8.0, "men": [490.0, 540.0, 590.0, 640.0, 690.0]},
+		],
 		"spikes": [],
 		"arena_clear_xp": 5,   # 웨이브 3→6 확장 상향(2026-08-19)
 	}
