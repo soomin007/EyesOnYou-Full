@@ -107,34 +107,45 @@ ROOMS: dict[str, dict] = {
     },
     "parking_lot": {
         "ways": {
-            # 아래층. 스킬 없이 뒤로만 붙어 여섯을 쓰러뜨리고, 등을 깨서 둘을 불러낸 다음 그 위의 발판으로 건너가 뒤에 내려선다. 마지막 하나만 앞에서 쏜다
+            # 아래층. 스킬 없이 뒤로만 붙는다. 앞의 두 만남에서는 승합차 지붕에서 등을 깨서 둘을 불러내고, 그 위의 발판으로 건너가 뒤에 내려선다. 세차 칸에서는 등을 깨고 물러나 기다렸다가 돌아가는 경비를 따라간다.
+            # 셔터의 배전함에 손을 대면 등불 밑의 경비가 눈을 가린다. 마지막 하나만 앞에서 쏜다
             "floor": """wait 0.5; chase 0 8; go 720; until toward 1 6; until away 1 6; chase 1 6; go 1170; leap 1240; until floor 2; until lamp 3; tap attack; wait 0.1; go 1284; leap 1420; until floor 2;
-                go 1556; until before 3 1562 5; go 1600; until floor 2; face l; chase 3 4; chase 2 4; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
-                hold attack; until dead 8 4; free attack; go 2880; wait 0.5""",
-            # 위층 데크. 구슬 둘을 줍고, 일부러 크게 한 발 쏘아 아래의 둘을 불러 모은 다음 그 위로 넘어가 뒤에 내려선다. 끝에서는 초소 지붕에서 출구까지 한 번에 뛴다
+                go 1556; until before 3 1562 5; go 1600; until floor 2; face l; chase 3 4; chase 2 4; go 1935; until away 5 8; chase 5 6;
+                go 2450; leap 2520; until floor 2; until lamp 3; tap attack; wait 0.1; go 2564; leap 2660; until floor 2; go 2796; until before 7 2802 6; go 2840; until floor 2; face l; chase 7 4; chase 6 4; go 3130; chase 9 6;
+                go 3650; until toward 10 8; until away 10 8; chase 10 6; go 3860; face r; until lamp 3; tap attack; go 3640; face r; until mood 12 LOST 14; chase 12 8;
+                go 4530; face r; wait 0.5; tap jump; until taken 2; until reels 13 2; expect reels 13 0; chase 13 4; until away 15 8; chase 15 5; hold attack; until dead 16 5; free attack; go 5480; wait 0.5""",
+            # 위의 길. 데크에서 크게 한 발 쏘아 아래의 둘을 불러 모은 다음 그 위로 넘어가 그대로 지나간다. 정비 칸과 세차 칸에서는 매단 다리를 지키는 경비를 잡고, 아래에서 이쪽을 보던 경비의 뒤로 내려선다
             "deck": """with dash,double_jump; wait 0.3; chase 0 8; go 755; hop 940; until floor 2; go 915; hop 1115; until floor 2; go 1185; until toward 4 6; until away 4 6; go 1290; hop 1395;
-                until floor 2; chase 4 3; go 1562; face r; tap attack; go 1520; until before 3 1730 6; go 1725; until floor 2; face l; chase 3 2; chase 2 2; go 1935; until toward 5 8; until away 5 8;
-                chase 5 6; go 2572; hold jump; wait 0.36; free jump; wait 0.03; hold jump; wait 0.25; hold move_left; until floor 2; free move_left; free jump; chase 6 3; go 2535; hop 2860; wait 1""",
+                until floor 2; chase 4 3; go 1364; hop 1280; until floor 2; face r; tap attack; go 1290; hop 1395; until floor 2; go 1556; until before 3 1440 6; go 1935; until away 5 8; chase 5 6;
+                go 2460; leap 2520; until floor 2; leap 2680; until floor 2; go 2806; hop 2950; until floor 2; wait 0.2; chase 8 4; go 3140; until floor 2; face l; chase 7 4; chase 6 4; go 3130; chase 9 6;
+                go 3640; until toward 10 8; until away 10 8; go 3770; hop 3880; until floor 2; go 3986; hop 4090; until floor 2; chase 11 4; go 4390; until floor 2; go 4516; until floor 2; face l; chase 12 4;
+                go 4760; until away 13 6; chase 13 6; chase 15 8; hold attack; until dead 16 4; free attack; go 5480; wait 0.5""",
             # 멈추지 않고 달린다. 들키지만 불이 켜질 즈음에는 이미 멀리 가 있다
-            "run": """with dash,double_jump; chase 0 8; go 755; hop 940; go 1165; leap 1290; leap 1420; until floor 1; go 1530; hold move_right; hold jump; wait 0.7; free jump; dash; until floor 2;
-                go 2150; leap 2240; leap 2400; go 2540; hop 2860; go 2880; wait 1""",
-            # 스킬 없이, 한 번 들켰다가 다시 숨는다. 등불에 드러나 불이 켜지면 배전함을 쏘아 불을 끄고, 승합차 지붕을 디뎌 발판 위로 올라간다. 살피러 온 증원이 돌아간 다음에는 끝까지 다시 들키지 않는다
-            "caught": """wait 0.5; chase 0 8; go 720; until toward 1 6; until away 1 6; chase 1 6; go 1420; until alarm 5; hold attack; until taken 5; until dead 3 3; free attack; expect not alarm 0;
-                go 1345; leap 1262; until floor 2; leap 1420; until floor 2; go 1470; until calm 12; expect calm 0; until toward 4 5; go 1935; until toward 5 8; until away 5 8; chase 5 6; until toward 7 9; until away 7 9; chase 7 5;
-                hold attack; until dead 8 4; free attack; expect not raised 2 0; go 2880; wait 0.5""",
+            "run": """with dash,double_jump; chase 0 8; go 755; hop 940; go 1165; leap 1290; leap 1420; until floor 1; go 1530; hold move_right; hold jump; wait 0.7; free jump; dash; until floor 2; go 1850; leap 1990; go 2080;
+                go 2450; leap 2520; leap 2680; go 2800; hop 2950; until floor 1; go 3112; leap 3260; until floor 1; go 3390; dash; go 3760; hop 3880; until floor 1; go 3990; hop 4090; until floor 1; go 4262; leap 4380; until floor 1;
+                go 4740; leap 4830; until floor 1; hop 4990; until floor 1; go 5140; hop 5440; go 5480; wait 1""",
+            # 스킬 없이, 한 번 들켰다가 다시 숨는다. 셔터 너머의 등불에 드러나 불이 켜지면 배전함을 쏘아 불을 끄고, 셔터 뒤로 물러난다. 살피러 온 증원이 돌아간 다음에는 끝까지 다시 들키지 않는다
+            "caught": """wait 0.5; chase 0 8; go 720; until toward 1 6; until away 1 6; chase 1 6; go 1170; leap 1240; until floor 2; until lamp 3; tap attack; wait 0.1; go 1284; leap 1420; until floor 2;
+                go 1556; until before 3 1562 5; go 1600; until floor 2; face l; chase 3 4; chase 2 4; go 1935; until away 5 8; chase 5 6;
+                go 2450; leap 2520; until floor 2; until lamp 3; tap attack; wait 0.1; go 2564; leap 2660; until floor 2; go 2796; until before 7 2802 6; go 2840; until floor 2; face l; chase 7 4; chase 6 4; go 3130; chase 9 6;
+                go 3650; until toward 10 8; until away 10 8; chase 10 6; go 3860; face r; until lamp 3; tap attack; go 3640; face r; until mood 12 LOST 14; chase 12 8;
+                go 4980; until alarm 6; go 4700; face l; until plug 2; hold attack; until taken 5; free attack; expect not alarm 0; go 3700; until calm 20; expect calm 0; wait 4;
+                go 4740; until toward 13 8; until away 13 8; chase 13 5; until away 15 8; chase 15 5; hold attack; until dead 16 4; free attack; expect not raised 2 0; go 5480; wait 0.5""",
         },
         "rules": {
-            "불이 켜졌을 때 배전함을 쏘면 불이 곧 꺼지고, 몰려오던 경비가 요원을 놓친다": """wait 0.3; hp 30; slay 2; slay 3; put 1420 600; face r; until raised 1 5; until crew 2 4; expect alarm 0; until plug 2; expect tells cut_lamps 0; hold attack; until taken 4; free attack;
-                expect taken 0; expect not alarm 0; expect not lamp 0; wait 0.1; expect tells box_broke 0; put 520 600; until calm 20; expect calm 0""",
-            "불이 켜졌을 때 배전함에 손을 대면 VEIL 이 불을 끄겠다고 말하고 곧 끈다": """wait 0.3; hp 30; slay 2; slay 3; put 1420 600; face r; until raised 1 5; until crew 2 4; expect alarm 0; put 1750 545; until taken 2; expect taken 0;
-                expect not alarm 0; expect not lamp 0; wait 0.1; expect tells cut_dark 0; put 520 600; until calm 20; expect calm 0""",
-            "들키기 전에 배전함을 쏘면, 무전이 끝나도 불이 켜지지 않고 증원도 오지 않는다": """wait 0.3; hp 30; slay 2; slay 3; slay 4; put 1556 338; face r; until plug 2; expect plug 0; hold attack; until taken 4; free attack; expect taken 0; expect not raised 1 0;
-                put 2150 600; face r; until spurned 8; expect spurned 0; expect not alarm 0; wait 4; expect not raised 1 0; expect not crew 1 0; expect not alarm 0""",
-            "불이 꺼지는 순간 가까이 있던 경비는 눈을 가리고, 앞에서 쏘아도 한 발에 쓰러진다": """wait 0.3; hp 30; slay 2; slay 4; put 1420 600; face r; until alarm 5; put 1420 600; seat 3 1300 600; until plug 2; hold attack; until taken 4; free attack; expect not alarm 0;
-                expect reels 3 0; wait 0.5; expect reels 3 0; seat 3 1600 600; face r; until man 1; tap attack; wait 0.35; expect dead 3 0""",
-            "배전함을 쏘지 않으면 10초 뒤에 불이 꺼지고, 다시 들키면 또 켜진다": """wait 0.3; hp 60; slay 4; put 1420 600; face r; until alarm 5; put 520 600; wait 5; expect alarm 0; until not alarm 8; expect not alarm 0; expect not taken 0;
-                put 2150 600; face r; until raised 2 9; expect alarm 0""",
-            "이어받은 조명은 쓰러졌다가 다시 서도 VEIL 의 것이다": "wait 0.3; hp 3; slay 2; slay 3; slay 4; put 1750 545; until taken 2; fall; wait 3; expect level -1 600 0; expect taken 0; expect not lamp 0; expect not plug 0",
+            "불이 켜졌을 때 배전함을 쏘면 불이 곧 꺼지고, 몰려오던 경비가 요원을 놓친다": """wait 0.3; hp 30; slay 12; slay 13; slay 15; put 5000 600; face r; until raised 1 5; until crew 2 4; expect alarm 0; put 4700 600; face l; until tells cut_lamps 2; expect tells cut_lamps 0; until plug 2;
+                hold attack; until taken 4; free attack; expect taken 0; expect not alarm 0; expect not lamp 0; wait 0.1; expect tells box_broke 0; put 520 600; until calm 25; expect calm 0""",
+            "불이 켜졌을 때 배전함에 손을 대면 VEIL 이 불을 끄겠다고 말하고 곧 끈다": """wait 0.3; hp 30; slay 12; slay 13; slay 15; put 5000 600; face r; until raised 1 5; until crew 2 4; expect alarm 0; put 4530 545; until taken 2; expect taken 0;
+                expect not alarm 0; expect not lamp 0; wait 0.1; expect tells cut_dark 0; put 520 600; until calm 25; expect calm 0""",
+            "들키기 전에 배전함을 쏘면, 무전이 끝나도 불이 켜지지 않고 증원도 오지 않는다": """wait 0.3; hp 30; slay 10; slay 11; slay 12; slay 15; put 4440 458; face r; until plug 5; expect plug 0; hold attack; until taken 4; free attack; expect taken 0; expect not raised 1 0;
+                put 4850 600; face r; until spurned 8; expect spurned 0; expect not alarm 0; wait 4; expect not raised 1 0; expect not crew 1 0; expect not alarm 0""",
+            "들키기 전에 손을 대면 등불 밑의 경비가 눈을 가리고, 앞에서 쏘아도 한 발에 쓰러진다": """wait 0.3; hp 30; slay 12; slay 14; slay 15; slay 16; put 4540 600; face r; wait 1; tap jump; until taken 2; until reels 13 1; expect reels 13 0; expect not raised 1 0;
+                put 4760 600; face r; until man 1; tap attack; wait 0.35; expect dead 13 0""",
+            "불이 꺼지는 순간 가까이 있던 경비는 눈을 가리고, 앞에서 쏘아도 한 발에 쓰러진다": """wait 0.3; hp 30; slay 12; slay 13; slay 14; slay 15; put 5000 600; face r; until alarm 5; put 4700 600; seat 16 4820 600; face l; until plug 2; hold attack; until taken 4; free attack; expect not alarm 0;
+                expect reels 16 0; wait 0.5; expect reels 16 0; seat 16 4512 600; face l; until man 1; wait 0.15; tap attack; wait 0.35; expect dead 16 0""",
+            "배전함을 쏘지 않으면 10초 뒤에 불이 꺼지고, 다시 들키면 또 켜진다": """wait 0.3; hp 60; slay 10; slay 11; slay 12; slay 13; slay 14; slay 15; put 5000 600; face r; until alarm 5; put 3600 600; wait 5; expect alarm 0; until not alarm 8; expect not alarm 0; expect not taken 0;
+                put 5000 600; face r; until raised 2 9; expect alarm 0""",
+            "이어받은 조명은 쓰러졌다가 다시 서도 VEIL 의 것이다": "wait 0.3; hp 3; slay 12; slay 13; slay 14; put 4530 545; until taken 2; fall; wait 3; expect level -1 600 0; expect taken 0; expect not lamp 0; expect not plug 0",
         },
         "falls": (0.0, 1.5),
         "lost": (1.0, 4.0),
