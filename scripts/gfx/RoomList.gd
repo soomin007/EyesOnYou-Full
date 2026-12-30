@@ -41,7 +41,7 @@ const FILES: Dictionary = {
 	"devices/weight": [197516, "b07ebe5d"],
 	"rooms/back_alley_0": [3691790, "407a85ba"],
 	"rooms/blackout_0": [1010134, "22ee4f2d"],
-	"rooms/car_cover_0": [668818, "acf9033a"],
+	"rooms/car_cover_0": [1203566, "d7041820"],
 	"rooms/car_cover_1": [815100, "afe3ef2e"],
 	"rooms/checkpoint_0": [1423966, "3fd65a24"],
 	"rooms/collapse_0": [3017106, "4c1d2ff3"],
@@ -123,7 +123,7 @@ const FILES: Dictionary = {
 const LAID: Dictionary = {
 	"back_alley_0": 1781032973,
 	"blackout_0": 2078303067,
-	"car_cover_0": 1934677526,
+	"car_cover_0": 413425727,
 	"car_cover_1": 1475447001,
 	"checkpoint_0": 579395119,
 	"collapse_0": 557523545,

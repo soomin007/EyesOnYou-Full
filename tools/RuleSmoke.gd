@@ -4232,14 +4232,18 @@ func _out_of_reach_case() -> void:
 	GameState.player_hp = 3
 	var car: DestructibleCover = null
 	for n in stage.find_children("*", "StaticBody2D", true, false):
-		if n is DestructibleCover and absf((n as Node2D).global_position.x - 1260.0) < 60.0:
+		if n is DestructibleCover and absf((n as Node2D).global_position.x - 2290.0) < 60.0:
 			car = n
 	_check("포탑과 요원 사이에 차가 있다", car != null)
 	if car != null:
+		stage._map_data["rush"] = []
+		stage.rush.arm()        # 이 자리에 서면 지나온 떼들이 한꺼번에 내려온다. 포탑만 보려고 부르지 않는다
 		p.global_position = Vector2(car.global_position.x - 98.0, stage.GROUND_Y)
 		var had: int = car._hp
-		await _ticks(230)
-		_check("숨은 요원은 다치지 않고 차가 깎인다", GameState.player_hp == 3 and is_instance_valid(car) and car._hp < had and car._hp > 0, "체력 %d, 차 %d에서 %d" % [GameState.player_hp, had, car._hp if is_instance_valid(car) else 0])
+		await _ticks(5)
+		var whole: int = GameState.player_hp        # 발밑의 회복을 주운 뒤의 체력
+		await _ticks(225)
+		_check("숨은 요원은 다치지 않고 차가 깎인다", GameState.player_hp == whole and is_instance_valid(car) and car._hp < had and car._hp > 0, "체력 %d, 차 %d에서 %d" % [GameState.player_hp, had, car._hp if is_instance_valid(car) else 0])
 	stage.queue_free()
 	await _frames(3)
 
