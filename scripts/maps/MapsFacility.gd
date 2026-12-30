@@ -593,8 +593,8 @@ static func _control_main() -> Dictionary:
 			{"x": 560.0, "men": [785.0, 830.0, 875.0, {"kind": "bomber", "x": 1000.0}]},
 			{"x": 900.0, "men": [1122.0, 1164.0, 1210.0]},
 			{"x": 1340.0, "men": [1565.0, 1605.0, 1645.0]},
-			{"x": 3640.0, "men": [3970.0, 4015.0, 4060.0, 4105.0, 4150.0]},
-			{"x": 3900.0, "men": [3680.0, 3640.0, 3600.0, 3560.0]},
+			{"x": 3640.0, "men": [3970.0, 4015.0, 4060.0, 4105.0, {"kind": "grenadier", "x": 4150.0}]},
+			{"x": 3900.0, "men": [3680.0, 3640.0, 3600.0, {"kind": "bomber", "x": 3560.0}]},
 		],
 		"feigns": [
 			{"pos": Vector2(900, 600.0)},
@@ -667,8 +667,9 @@ static func _control_checkgate() -> Dictionary:
 		# 문 앞에서 묻는 것: 넷을 어떤 순서로 끊을 것인가. 저격수, 가까운 경비, 먼 경비, 마지막에 달려오는 폭탄병이 한 구역에 있다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(930, 600.0), "face": -1, "post": true, "range": 20.0},
-				{"pos": Vector2(1004, 600.0), "face": -1, "post": true, "range": 20.0},
+				# 배전함 곁의 둘은 등을 돌리고 총소리에도 돌아보지 않는다. 이쪽을 보고 서 있으면 앞에서 떼와 싸우는 동안 조준병이 함께 겨눈다
+				{"pos": Vector2(930, 600.0), "face": 1, "post": true, "range": 20.0, "deaf": true, "ace": false},
+				{"pos": Vector2(1004, 600.0), "face": 1, "post": true, "range": 20.0, "deaf": true, "ace": false},
 				{"pos": Vector2(2520, 600.0), "face": -1, "range": 30.0},
 				{"pos": Vector2(3310, 600.0), "face": -1, "range": 40.0},
 				{"pos": Vector2(3550, 600.0), "face": -1, "range": 30.0},
