@@ -159,28 +159,39 @@ ROOMS: dict[str, dict] = {
     },
     "ward": {
         "ways": {
-            # 스킬 없이 아래로 간다. 등 셋과 방패 하나로 자폭병을 불러 다섯 발에 열둘을 쓰러뜨린다. 터지는 것을 지켜본 다음에 지나간다
+            # 스킬 없이 아래로 간다. 등 다섯과 방패 하나로 자폭병을 부르고 다섯은 뒤에서 잡아, 열한 발에 스물넷을 쓰러뜨린다. 터지는 것을 지켜본 다음에 지나간다.
+            # 처치실의 방패병과 마지막 하나는 터진 자리를 살피러 온다. 못 찾고 돌아서면 그 뒤를 따라가 쓰러뜨린다
             "lamps": """wait 0.5; chase 0 8; wait 0.3; go 376; until lamp 2; tap attack; until dead 2 3; expect dead 1 0; go 1252; until lamp 2; tap attack; until dead 5 3; expect dead 3 0; expect dead 4 0;
-                go 2080; until man 2; tap attack; until dead 7 4; expect dead 6 0; go 3344; until lamp 2; tap attack; until dead 13 3; expect dead 10 0; expect dead 11 0; expect dead 12 0; go 4320; wait 0.5""",
-            # 같은 길을 스킬 없이 멈추지 않고 달린다. 달리면서 쏘고, 터지는 순간 그 위를 뛰어넘는다. 한 번도 들키지 않아 경보가 울리지 않는다
-            "leap": """chase 0 8; go 376; tap attack; go 610; leap 800; go 1252; tap attack; go 1465; leap 1700; go 2070; tap attack; go 2270; leap 2500; go 3344; tap attack; go 3545; leap 3800;
-                expect not raised 1 0; go 4320; wait 0.5""",
-            # 환기구 위로 건너간다. 등을 돌린 둘만 소리 없이 쓰러뜨리고 자폭병은 하나도 깨우지 않는다. 마지막 셋은 등 위로 뛰어넘어 뒤에 내려선다
+                go 2080; until man 2; tap attack; until dead 7 4; expect dead 6 0;
+                go 3318; until lamp 2; tap attack; until dead 12 3; expect dead 10 0; expect dead 11 0; until mood 13 LOST 12; chase 13 8;
+                go 4420; chase 15 6; go 4560; face r; until lamp 2; tap attack; go 4440; until dead 17 3; expect dead 16 0; until dead 19 5; expect dead 18 0;
+                go 5890; chase 21 6; go 6354; until lamp 2; tap attack; go 6200; until dead 25 3; expect dead 22 0; expect dead 23 0; expect dead 24 0; until dead 27 5; until mood 26 LOST 12; chase 26 8;
+                expect not raised 1 0; expect hearts 3 0; go 7320; wait 0.5""",
+            # 같은 길을 스킬 없이 달린다. 달리면서 쏘고, 터지는 순간 그 위를 뛰어넘는다. 둘째 폭발이 따라오는 세탁실에서만 물러나 기다린다. 한 번도 들키지 않아 경보가 울리지 않는다
+            "leap": """chase 0 8; go 376; tap attack; go 610; leap 800; go 1252; tap attack; go 1465; leap 1700; go 2070; tap attack; go 2270; leap 2500;
+                go 3318; tap attack; go 3505; leap 3760; go 3850; leap 4060; go 4420; chase 15 6; go 4560; face r; tap attack; go 4440; until dead 19 6;
+                go 5890; chase 21 6; go 6354; tap attack; go 6545; leap 6800; expect not raised 1 0; go 7320; wait 0.5""",
+            # 환기구 위로 건너간다. 등을 돌린 이들만 소리 없이 쓰러뜨리고 자폭병은 하나도 깨우지 않는다. 마지막 셋은 등 위로 뛰어넘어 뒤에 내려선다
             "vents": """with dash,double_jump; chase 0 8; go 590; hop 800; until floor 1; leap 870; until floor 1; go 1110; leap 1270; go 1490; leap 1650; go 1870; leap 2005; until floor 1; chase 8 2; go 2250;
-                leap 2400; chase 9 3; go 2630; leap 2830; go 3020; leap 3120; until floor 1; go 3465; hop 3880; expect not raised 1 0; expect alive 11 4 0; go 4320; wait 0.5""",
+                leap 2400; chase 9 3; go 2630; leap 2830; go 3020; leap 3120; until floor 1;
+                go 3300; hop 3420; until floor 1; leap 3570; until floor 1; go 3765; leap 3900; until floor 1; chase 14 4; go 4440; chase 15 6;
+                go 4440; hop 4660; until floor 1; leap 4790; until floor 1; go 4985; leap 5120; until floor 1; chase 20 4; go 5500; until floor 1;
+                go 5890; chase 21 6; go 6465; hop 6880; expect not raised 1 0; expect alive 22 4 0; chase 26 4; expect hearts 3 0; go 7320; wait 0.5""",
         },
         "rules": {
             "자폭병은 등이 깨진 자리로 달려와 터지고 그 밑의 경비가 함께 쓰러진다": "wait 0.3; slay 0; put 376 600; face r; until lamp 2; tap attack; until dead 2 3; expect dead 1 0; expect not raised 1 0; expect shots 1 0",
             "등을 깬 다음에 더 쏘아도 자폭병은 정한 자리로 간다": "wait 0.3; slay 0; put 376 600; face r; until lamp 2; tap attack; wait 0.5; tap attack; wait 0.4; tap attack; until dead 2 3; expect dead 1 0; expect hearts 3 0",
             "자폭병은 요원이 아니라 소리가 난 자리로 온다. 쏘고 비켜서면 다치지 않는다": "wait 0.3; slay 0; put 376 600; face l; wait 0.2; tap attack; go 140; until dead 2 5; expect not raised 1 0; expect hearts 3 0",
             "방패에 튕긴 소리가 뒤의 자폭병을 부른다": "wait 0.3; put 2080 600; face r; until man 2; tap attack; until dead 7 4; expect dead 6 0; expect shots 1 0",
-            "터지는 소리가 다음 자폭병을 부른다": "wait 3; put 3346 600; face r; until lamp 2; tap attack; go 3200; until dead 13 3; expect dead 10 0; expect dead 11 0; expect dead 12 0; expect not dead 14 0; until dead 14 5; expect dead 14 0; expect hearts 3 0",
-            "배전함에 손을 대면 셋의 머리 위에서 등이 번쩍이고 꺼져 둘이 눈을 가린다. 불은 켜지지 않았다": "wait 3; put 3300 600; go 3390; until taken 5; wait 0.1; expect reels 11 0; expect reels 12 0; expect not alarm 0",
-            "배전함을 쏘면 등이 꺼지기만 한다. 총소리만 냈을 뿐 불은 켜지지 않았다": "wait 3; put 3150 600; face r; until plug 2; tap attack; wait 0.45; tap attack; wait 0.45; tap attack; until taken 5; wait 0.1; expect not reels 11 0; expect not lamp 0; expect not alarm 0",
+            "처치실의 방패병은 터진 자리를 살피러 왔다가, 못 찾으면 등을 보이고 돌아간다": "slay 6; slay 7; slay 8; slay 9; wait 3; put 3250 600; go 3318; until lamp 2; tap attack; until dead 12 3; expect not dead 13 0; until mood 13 SEEKING 2; until mood 13 LOST 12; until away 13 4; expect away 13 0; expect hearts 3 0; expect not raised 1 0",
+            "세탁실에서는 터지는 소리가 둘째 자폭병을 부르고, 살피러 오던 방패병까지 함께 쓰러진다": "slay 14; wait 3; put 4420 600; chase 15 6; go 4560; face r; until lamp 2; tap attack; go 4440; until dead 17 3; expect dead 16 0; expect not dead 18 0; until dead 19 5; expect dead 18 0; expect hearts 3 0; expect not raised 1 0",
+            "터지는 소리가 다음 자폭병을 부른다": "slay 21; wait 3; put 6290 600; go 6354; until lamp 2; tap attack; go 6200; until dead 25 3; expect dead 22 0; expect dead 23 0; expect dead 24 0; expect not dead 27 0; until dead 27 5; expect dead 27 0; expect hearts 3 0",
+            "배전함에 손을 대면 셋의 머리 위에서 등이 번쩍이고 꺼져 둘이 눈을 가린다. 불은 켜지지 않았다": "slay 21; wait 3; put 6300 600; go 6390; until taken 5; wait 0.1; expect reels 23 0; expect reels 24 0; expect not alarm 0",
+            "배전함을 쏘면 등이 꺼지기만 한다. 총소리만 냈을 뿐 불은 켜지지 않았다": "slay 21; wait 3; put 6150 600; face r; until plug 2; tap attack; wait 0.45; tap attack; wait 0.45; tap attack; until taken 5; wait 0.1; expect not reels 23 0; expect not lamp 0; expect not alarm 0",
             "앞을 못 보는 자폭병은 코앞에 선 요원도 모른다": "wait 1; seat 1 690 600; put 975 600; face l; wait 1; expect mood 2 UNAWARE 0; until close 2 74 4; tap attack; wait 0.4; expect dead 2 0; expect mood 1 UNAWARE 0; expect hearts 3 0",
         },
         "falls": (0.0, 1.5),
-        "lost": (1.0, 4.0),
+        "lost": (1.5, 6.5),      # 만남이 다섯이다. 한 만남에서 잃는 체력은 셋이던 때와 비슷하다
     },
     "relay_station:1": {
         "ways": {
