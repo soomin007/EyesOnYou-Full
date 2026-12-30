@@ -1841,7 +1841,7 @@ func _job(id: String) -> void:
 			gone.cut()
 			var n: int = ["outage_dark", "outage_voice", "outage_marks"].find(id)
 			var me := _player()
-			me.global_position.x = [620.0, 1010.0, 1480.0][n]
+			me.global_position.x = [700.0, 1010.0, 2690.0][n]
 			me.reset_physics_interpolation()
 			await _frames(50)
 			for k in n:

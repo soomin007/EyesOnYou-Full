@@ -288,6 +288,9 @@ static func _check_boxes(layout: Dictionary) -> Array:
 			var under: Dictionary = _footing(layout, foot)
 			if under.is_empty() or absf(float(under["top"]) - foot.y) > SNAP_UP or foot.x < BODY_HALF_W or foot.x > world.x - BODY_HALF_W:
 				bad.append("%s을 끊으면 내려오는 적(%d,%d)이 디딜 곳이 없다" % [name, int(foot.x), int(foot.y)])
+			# 자리가 차 있으면 옆으로 44px 비켜 내려온다. 그래도 문의 꼭대기에 걸리지 않아야 한다
+			if absf(foot.x - float((layout.get("mid_gate", {}) as Dictionary).get("x", -INF))) < 24.0 + BODY_HALF_W + 44.0:
+				bad.append("%s을 끊으면 내려오는 적(%d)이 문의 꼭대기에 걸린다" % [name, int(foot.x)])
 		for key: String in ["hint", "won"]:
 			var words: Array = one.get(key, [])
 			if not words.is_empty() and words.size() != 3:

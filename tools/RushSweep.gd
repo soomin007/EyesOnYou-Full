@@ -135,6 +135,8 @@ func _group(room: String, row: Dictionary) -> void:
 		var foot: Vector2 = m[3]
 		if int(m[2]) >= 0 and (OURS in str(m[4]) or (bool(m[5]) and foot.distance_to(p.global_position) < 120.0)):
 			continue                                # 요원 앞까지 온 자폭병은 할 일을 하고 터진 것이다
+		if int(m[2]) >= 0 and men.any(func(b: Array) -> bool: return bool(b[5]) and absi(int(b[2]) - int(m[2])) <= 1 and (b[3] as Vector2).distance_to(foot) < 200.0):
+			continue                                # 곁에서 터진 자폭병에 말려든 것이다. 함정이 아니라 요원 앞에서 벌어진 일이다
 		if int(m[2]) >= 0 and int(m[1]) >= 0:
 			lost += 1
 			print("[RUSH] %s: (%d,%d)에서 요원을 쫓다가 %d틱에 함정에 죽었다. 곁에 있던 것: %s" % [name, int(foot.x), int(foot.y), int(m[2]), m[4]])

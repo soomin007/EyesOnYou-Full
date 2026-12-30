@@ -118,11 +118,7 @@ func _on_goal_reached(body: Node) -> void:
 		return
 	if not (body is CharacterBody2D and body == host.player):
 		return
-	# 통신 두절 구역에서 VEIL 을 하나도 되찾지 않고 나왔다. 밖에서는 다시 들린다.
-	var alone: bool = host.outage.cut_off()
 	host.goal_reached = true
-	if alone:
-		host.subtitles._show_veil_subtitle(StageOutage.ALONE, 2.5)
 	VeilFace.feel("glad", 2.4)
 	if NightRules.trial:
 		host.night.finish()
