@@ -32,6 +32,7 @@ const BED: float = 692.0                  # 배수로의 바닥
 const STONE: float = 690.0                # 옹벽이 돌쌓기에서 콘크리트로 바뀌는 자리
 const HIGH := Vector3(3012.0, 3990.0, 196.0)      # 가장 높은 벽(왼쪽 끝, 오른쪽 끝, 윗선). 점검 통로가 붙어 있다
 const NEXT := Vector3(3990.0, 5336.0, 318.0)      # 그다음의 벽. 여기부터 하늘이 다시 보인다
+const HANG := Color(0.225, 0.238, 0.240)      # 배전함을 매단 기둥과 팔. 뒤의 탱크와 하늘보다 조금 밝아야 매달린 것으로 보인다
 const PAST: float = 5664.0                # 정문의 왼쪽에서 낮은 벽이 끝나는 자리
 
 # 빛 묶음(비트)
@@ -875,12 +876,14 @@ func _crossing() -> void:
 	dr.sandbags(4628.0, GROUND, -128.0, 3, 3)
 	# 배전함을 다는 기둥과 케이블을 받는 기둥
 	was = k._p.size()
-	for x in [4590.0, 4810.0]:
-		st.post(float(x), 203.0, d.z, -22.0, 2.8, st.DARK)
-		st.base(Vector3(float(x), d.z, -22.0), 8.0, st.DEEP)
-		st.bar(Vector3(float(x) - 11.0, 226.0, -18.0), Vector3(float(x) + 11.0, 226.0, -18.0), 1.8, 1.6, st.DARK)      # 상자의 뒤판을 무는 가로쇠 둘
-		st.bar(Vector3(float(x) - 11.0, 272.0, -18.0), Vector3(float(x) + 11.0, 272.0, -18.0), 1.8, 1.6, st.DARK)
-		st.rod(Vector3(float(x), 204.0, -22.0), Vector3(float(x), 204.0, -2.0), 1.4, st.DARK)
+	for e in [[4590.0, 36.0], [4810.0, -36.0]]:      # 상자의 가운데와, 거기에서 기둥까지의 거리. 케이블이 오지 않는 쪽에 세운다
+		var x: float = e[0]
+		var at: float = x + float(e[1])
+		st.post(at, 190.0, d.z, -66.0, 3.0, HANG)
+		st.base(Vector3(at, d.z, -66.0), 9.0, st.DARK)
+		st.bar(Vector3(at, 200.0, -66.0), Vector3(x, 202.0, -8.0), 2.4, 2.4, HANG)      # 기둥에서 상자 위로 뻗은 팔과 그 밑의 버팀대
+		st.rod(Vector3(at, 232.0, -66.0), Vector3(lerpf(at, x, 0.55), 203.0, -42.0), 1.6, HANG)
+		st.bar(Vector3(x - 15.0, 202.0, -8.0), Vector3(x + 15.0, 202.0, -8.0), 2.0, 2.0, HANG)      # 상자의 고리를 거는 가로쇠
 	for x in [4326.0, 5114.0]:
 		st.post(float(x), 205.0, GROUND, -30.0, 3.2, st.DARK)
 		st.base(Vector3(float(x), GROUND, -30.0), 10.0, st.DEEP)
