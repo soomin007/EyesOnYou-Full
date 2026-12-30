@@ -62,7 +62,7 @@ static func _subway_transfer() -> Dictionary:
 		],
 		"rewards": {
 			"xp_orbs":    [Vector2(2000, 188.0), Vector2(2050, 188.0)],
-			"hp_pickups": [Vector2(1380, 330)],                          # 무너진 보 위. 첫 싸움과 둘째 객차 사이의 쉬는 자리
+			"hp_pickups": [Vector2(1380, 330), Vector2(1660, 288)],      # 무너진 보 위와 방패병 뒤의 디딤. 둘 다 싸움 다음의 쉬는 자리이다
 		},
 		"spikes": [],
 		"no_spike_fallback": true,

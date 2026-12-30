@@ -446,7 +446,7 @@ static func _pump_station() -> Dictionary:
 			# 거치대 위 경험치는 올라가서 끊은 사람의 몫이다. 첫 저격수의 거치대에도 두어, 처음 만나는 답에 보상이 있게 한다.
 			"xp_orbs":    [Vector2(1500, 282.0), Vector2(3060, 300.0), Vector2(4950, 282.0),
 				Vector2(5300, 560.0)],
-			"hp_pickups": [Vector2(1900, 440.0), Vector2(5560, 440.0)],
+			"hp_pickups": [Vector2(1150, 438.0), Vector2(1900, 440.0), Vector2(3400, 566.0), Vector2(4550, 438.0), Vector2(5560, 440.0)],   # 싸움마다 그 다음의 쉬는 자리에 하나씩
 		},
 		"spikes": [],
 	}
