@@ -39,28 +39,30 @@ static func _subway_transfer() -> Dictionary:
 			"patrol": [
 				{"pos": Vector2(560, 420), "face": 1},                       # 처음 만나는 경비. 등을 보이고 섰다
 				{"pos": Vector2(820, 208), "face": -1, "post": true},        # 첫 지붕
-				{"pos": Vector2(1215, 420), "face": -1},                     # 첫 포탑 밑의 무리
-				{"pos": Vector2(1262, 420), "face": -1},
-				{"pos": Vector2(1308, 420), "face": -1},
-				{"pos": Vector2(1790, 420), "face": -1, "post": true, "range": 40.0},      # 방패의 뒤. 멀리서 방패만 쏘는 요원에게는 이 총알이 닿지 않는다
-				{"pos": Vector2(2215, 420), "face": -1, "post": true, "range": 40.0},      # 둘째 포탑의 밑
+				{"pos": Vector2(1940, 208), "face": -1, "post": true},       # 둘째 지붕
+				{"pos": Vector2(1960, 420), "face": -1, "post": true, "range": 40.0},      # 방패병을 지난 다음에 만난다. 둘이 붙어 있으면 방패를 뚫는 동안 총알을 그대로 맞는다
 			],
 			"shield": [{"pos": Vector2(1590, 420), "face": -1, "post": true, "range": 30.0}],
-			"sniper": [{"pos": Vector2(1940, 208), "face": -1, "post": true}],
 		},
+		# 첫 포탑 밑의 무리는 줄을 타고 내려온다. 한 발에 하나씩 쓰러지므로 배전함에 손이 닿기 전에도 맞설 만하고, 빼앗고 나면 포탑이 쓸어 준다.
+		# 전에는 체력이 셋인 경비 셋이 처음부터 포탑 밑에 서 있어서, 여기에서만 여러 번 쓰러졌다(2026-12-30).
+		"rush": [
+			{"x": 800.0, "men": [1215.0, 1262.0, 1308.0]},
+			{"x": 1540.0, "men": [1820.0, 1870.0, 1990.0]},
+		],
 		"devices": ["link"],
 		# 두 케이블이 나란히 가는 자리에서 겹치지 않게 11 을 띄운다. 둘째 포탑은 첫째보다 느리게 겨눈다. 두 줄이 번갈아 와야 어느 쪽의 배전함부터 갈지를 고른다.
 		"boxes": [
 			{"what": "gun", "at": Vector2(1150, 112), "box": Vector2(1150, 240), "look": 0.0, "pace": 1.45,
 				"feed": [Vector2(2760, -74), Vector2(1176, -74), Vector2(1158, -58)], "rods": HANGERS.slice(0),
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8]},
-			{"what": "gun", "at": Vector2(2092, 318), "box": Vector2(2092, 130), "look": PI, "pace": 1.6,
+			{"what": "gun", "at": Vector2(2092, 318), "box": Vector2(2092, 130), "look": PI, "pace": 1.6, "wake": 1700.0,
 				"feed": [Vector2(2760, -85), Vector2(2118, -85), Vector2(2100, -69)], "rods": HANGERS.slice(5),
-				"crowd": [["patrol", Vector2(2330, 420), {"face": -1}, 1.6], ["patrol", Vector2(2425, 420), {"face": -1}, 2.3]]},
+				"crowd": [["patrol", Vector2(2330, 420), {"face": -1}, 1.2], ["patrol", Vector2(2380, 420), {"face": -1}, 1.7], ["patrol", Vector2(2425, 420), {"face": -1}, 2.2]]},
 		],
 		"rewards": {
 			"xp_orbs":    [Vector2(2000, 188.0), Vector2(2050, 188.0)],
-			"hp_pickups": [],
+			"hp_pickups": [Vector2(1380, 330), Vector2(1660, 288)],      # 무너진 보 위와 방패병 뒤의 디딤. 둘 다 싸움 다음의 쉬는 자리이다
 		},
 		"spikes": [],
 		"no_spike_fallback": true,

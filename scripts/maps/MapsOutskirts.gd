@@ -38,7 +38,6 @@ static func _back_alley() -> Dictionary:
 				{"pos": Vector2(640, 600), "face": 1, "post": true},
 				{"pos": Vector2(1320, 600), "face": -1},
 				{"pos": Vector2(1500, 438), "face": 1, "post": true},
-				{"pos": Vector2(2080, 600), "face": 1, "post": true},
 				{"pos": Vector2(2420, 600), "face": -1},
 				{"pos": Vector2(2860, 494), "face": -1, "post": true},
 				{"pos": Vector2(3500, 600), "face": 1, "post": true},      # 등을 보이고 짐을 살핀다
@@ -50,11 +49,11 @@ static func _back_alley() -> Dictionary:
 		# 첫 포탑의 떼를 치우고 초소에 이르기까지는 쉰다. 마지막 떼는 문을 여는 싸움이라 문이 함께 센다.
 		"rush": [
 			{"x": 560.0, "men": [840.0, 890.0]},
-			{"x": 1540.0, "men": [1790.0, 1870.0, 1920.0]},
 			{"x": 3440.0, "men": [3780.0, 3830.0, 3900.0]},
 			{"x": 4280.0, "gate": true, "men": [4505.0, 4770.0, 4820.0, 4870.0]},
 		],
-		"rewards": {"xp_orbs": [Vector2(1550, 430), Vector2(3700, 408), Vector2(4700, 428)], "hp_pickups": [Vector2(3560, 408)]},   # 발판 위 경비의 눈앞
+		"rewards": {"xp_orbs": [Vector2(1550, 430), Vector2(3700, 408), Vector2(4700, 428)], "hp_pickups": [Vector2(1100, 488), Vector2(1860, 566), Vector2(2700, 566), Vector2(3960, 488)]},   # 경험치는 발판 위 경비의 눈앞
+		# 회복은 싸움마다 그 다음의 쉬는 자리에 하나씩 둔다. 하트가 가득한 사람에게는 달라지는 것이 없고 맞은 사람만 돕는다. 1860은 포탑이 보지 못하는 그늘이다.
 		"spikes": [],
 		# 시설의 담장에서 처음 만나는 포탑(docs/design/act1_spine.md). 처음 한 번은 요원의 머리 위로 빗나간다.
 		# 1900 발판의 그늘(1750~1973)에서는 포탑이 요원을 보지 못한다. 배전함은 그 밑을 지나가면 손이 닿는 높이에 걸려 있다.
@@ -64,7 +63,7 @@ static func _back_alley() -> Dictionary:
 				"feed": [Vector2(2572, -60), Vector2(2572, 34), Vector2(2090, 34), Vector2(2072, 50)],
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8],
 				"won": ["cut_won", "접속됐습니다. 저 포탑은 이제 제가 씁니다.", 1.8],
-				"crowd": [["patrol", Vector2(2440, 600), {"face": -1}, 0.9], ["patrol", Vector2(2610, 600), {"face": -1}, 1.3], ["patrol", Vector2(2330, 460), {"face": -1}, 2.0]]},
+				"crowd": [["patrol", Vector2(2440, 600), {"face": -1}, 0.9], ["patrol", Vector2(2610, 600), {"face": -1}, 1.8]]},
 			# 두 번째 포탑. 배전함이 포탑에서 떨어져 있다. 초소의 지붕 밑은 포탑이 보지 못하고, 거기에서 배전함까지 뛰어야 한다.
 			{"what": "gun", "at": Vector2(3150, 372), "box": Vector2(2996, 512), "stand": 600.0, "floor": true, "look": PI - 0.2, "wake": 2730.0, "pace": 1.7,
 				"crowd": [["patrol", Vector2(3400, 600), {"face": -1}, 0.9], ["patrol", Vector2(3560, 600), {"face": -1}, 1.5], ["patrol", Vector2(3640, 440), {"face": -1}, 2.1]]},
@@ -542,7 +541,7 @@ static func _demo_street() -> Dictionary:
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1100, 420.0), Vector2(2320, 350.0)],   # 둘 다 잔해가 떨어지고 경비가 지키는 발판
-			"hp_pickups": [],
+			"hp_pickups": [Vector2(1700, 566), Vector2(2960, 566)],         # 포탑의 기둥 밑과, 잔해가 떨어지지 않는 출구 앞
 		},
 		"spikes": [],
 		# 바닥에서 위로 쏘던 예전 포탑은 뺐다. 케이블로 움직이는 포탑 옆에 쏴도 부서지지 않는 포탑이 있으면 포탑이 두 가지 뜻이 된다.
@@ -607,7 +606,7 @@ static func _demo_yard() -> Dictionary:
 		"rewards": {
 			# 셋 다 낙하 구간 한가운데에 있다. 회복은 바닥이라 그림자가 지나간 사이에 뛰어들어야 한다.
 			"xp_orbs":    [Vector2(1000, 420.0), Vector2(2140, 400.0)],
-			"hp_pickups": [Vector2(1100, 570.0)],
+			"hp_pickups": [Vector2(1100, 570.0), Vector2(1360, 438.0)],     # 하나는 그림자 밑, 하나는 처마 밑의 발판
 		},
 		"spikes": [],
 		"traps": [],

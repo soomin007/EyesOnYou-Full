@@ -24,6 +24,9 @@ var cuts: bool = OS.get_environment("BOT_CUTS") != "0"      # 시설의 배전�
 var severs: bool = false            # VEIL 의 회선이 지나는 배전함까지 끊는다
 var lost: bool = false              # 길을 막은 배전함도 알아보지 못한다(tools/CutPlay.gd)
 var luck: int = 1                   # 지붕에서 날아오는 총알을 가끔 못 피하는 우연의 씨앗
+var hand: Object = null             # 있으면 그 손재주로 피하고 머뭇거린다(tools/BotHand.gd). 배포판에는 없는 파일이라 이름으로 부른다
+var stand_off: float = 0.75         # 쏠 수 있는 거리의 이만큼까지 다가가서 멈춘다
+var hop_mult: float = 3.0           # 뛰면서 쏘는 간격의 배수
 
 var _stage: Node = null
 var _player: Node2D = null
@@ -46,6 +49,7 @@ var _clock: float = 0.0
 var _hop_t: float = 0.0             # 교전 중 점프 사격 리듬
 var _hop_period: float = 1.2        # air_shot_ratio에서 유도(작을수록 자주 뛴다)
 var _climb_t: float = 0.0           # 머리 위 목적지 등반 리듬
+var _twice: float = 0.3             # 두 번째 점프를 누르기까지
 var _climb_seq: int = 0             # 0 대기 → 1 점프 직후(더블점프 예약) → 2 휴지
 var _step: Vector2 = Vector2.INF    # 다음에 밟을 발판(어느 x 에서, 윗면 y). 바로 닿으면 INF
 var _step_from: Rect2 = Rect2()     # 지금 선 발판(왼쪽 끝, 윗면, 폭). 뛰기 전에는 이 끝을 넘어 걷지 않는다
@@ -124,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		_release_all()
 		return
 	_clock += delta
-	if _hands != null and _hands_off(delta):
+	if _hands != null and _hands_off(delta) or hand != null and hand.call("blank", self, delta):
 		return
 	# 진전(킬)이 나면 교착 타이머 전부 리셋 · 포기는 무진전일 때만.
 	if GameState.kills_total != _kills_seen:
@@ -308,7 +312,7 @@ func _physics_process(delta: float) -> void:
 	if _cross_t >= 0.0:
 		_cross_t += delta
 		var ct: Node2D = instance_from_id(_cross_id) as Node2D
-		if ct == null or not is_instance_valid(ct) or _gone(ct) or _cross_t > 1.6:
+		if ct == null or not is_instance_valid(ct) or _gone(ct) or _cross_t > (1.6 if hand == null else 2.4):
 			_cross_t = -1.0
 		else:
 			var cdx: float = ct.global_position.x - _player.global_position.x
@@ -325,7 +329,7 @@ func _physics_process(delta: float) -> void:
 			_cross_count[_cross_id] = int(_cross_count.get(_cross_id, 0)) + 1
 			_cross_t = 0.0
 			_tgt_t = 0.0
-			if _jump_pulse == 0:
+			if _jump_pulse == 0 and hand == null:      # 손이 있으면 뛸 자리까지 걸어가서 뛴다
 				Input.action_press("jump")
 				_jump_pulse = 2
 	# 대공 표적(사용자 기법: "옆에 비껴 서서 점프샷") · 지상 사냥감(nav)이 다 떨어졌을 때만.
@@ -378,7 +382,7 @@ func _physics_process(delta: float) -> void:
 	elif lever_pos != Vector2.INF and target == null:
 		# 레버가 알아보는 폭은 40px(반폭 20)이다. 멈추는 문턱이 넓으면 그 밖에 서서 헛손질한다.
 		move_dir = signf(lever_dx) if absf(lever_dx) > 14.0 else 0.0
-	elif target != null and best < engage_range * (1.0 if style == "camper" else 0.75):
+	elif target != null and best < engage_range * (1.0 if style == "camper" else stand_off):
 		move_dir = 0.0
 		# 몸이 겹치면 총구가 적을 지나쳐 맞지 않는다. 한 걸음 떨어져서 다시 겨눈다. 벽에 몰려 있으면 적을 지나 반대쪽으로 나간다.
 		# 멀리서 쏘는 봇도 움직이지 않는 저격수의 몸 위에 내려앉았으면 떨어진다.
@@ -464,6 +468,8 @@ func _physics_process(delta: float) -> void:
 		if up > 0.0 and ((_player as CharacterBody2D).is_on_floor() or absf((_player as CharacterBody2D).velocity.y) < 40.0):
 			Input.action_press("jump")
 			_jump_pulse = 14
+	if hand != null:
+		move_dir = hand.call("steer", self, _player, move_dir, delta)
 	if move_dir > 0.0:
 		Input.action_release("move_left")
 		Input.action_press("move_right")
@@ -521,7 +527,7 @@ func _physics_process(delta: float) -> void:
 	# 허공 갈기기 중엔 항상 풀 리듬(점프 궤적에서 같은 높이 필터가 공중 적을 잡아 준다).
 	var hop_period: float = _hop_period
 	if GameState.get_skill_tier("glide") < 3 and not blind_fire:
-		hop_period = _hop_period * 3.0
+		hop_period = _hop_period * hop_mult
 	# 발판을 오르는 중에는 뛰면서 쏘지 않는다. 이단 점프를 헛되이 써서 한 층을 열 번씩 시도했다.
 	if target != null or (blind_fire and _step == Vector2.INF):
 		_hop_t += delta
@@ -560,7 +566,9 @@ func _physics_process(delta: float) -> void:
 			_jump_pulse = 2
 			_climb_seq = 1
 			_climb_t = 0.0
-		elif _climb_seq == 1 and _climb_t > 0.3 and _jump_pulse == 0:
+			if hand != null:
+				_twice = hand.call("twice")
+		elif _climb_seq == 1 and _climb_t > _twice and _jump_pulse == 0:
 			Input.action_press("jump")   # 공중 재입력 = 더블점프
 			_jump_pulse = 2
 			_climb_seq = 2
@@ -598,7 +606,15 @@ func _physics_process(delta: float) -> void:
 		_pull_t = 0.6   # 도착 즉시 첫 시도가 나가게
 	# 대시 ① 회피 · 날아오는 적탄이 가까우면 대시(무적 프레임 · 사람의 "보고 피하기").
 	_dodge_cd = maxf(_dodge_cd - delta, 0.0)
-	if _dodge_cd <= 0.0 and _dash_pulse == 0 and style == "" and not (box != null and _brink()):
+	if hand != null:
+		var act: String = hand.call("dodge", _player, _clock)
+		if act == "jump" and _jump_pulse == 0:
+			Input.action_press("jump")
+			_jump_pulse = 2
+		elif act == "dash" and _dash_pulse == 0 and not (box != null and _brink()):
+			Input.action_press("dash")
+			_dash_pulse = 2
+	elif _dodge_cd <= 0.0 and _dash_pulse == 0 and style == "" and not (box != null and _brink()):
 		for b in get_tree().get_nodes_in_group("enemy_bullet"):
 			if not is_instance_valid(b) or not (b is Node2D):
 				continue
