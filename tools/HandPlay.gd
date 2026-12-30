@@ -202,6 +202,12 @@ func _enter(sc: Node) -> void:
 	_bot = BotDriver.new()
 	# 같은 방에 다시 들어오면 게임의 난수도 처음부터 다시 간다. 손이 정확한 봇은 매번 똑같이 움직여서 여덟 판이 한 판과 같았다. 나서는 때를 판마다 다르게 한다.
 	_wait = 1 + (_dice * 13 + _falls.size() * 29) % 60
+	# HAND_PLUS=<떼의 줄 JSON> 이면 방 자료를 고치지 않고 그 줄을 더 부른다. 떼를 어디에 더 넣을 수 있는지 재 볼 때 쓴다.
+	if OS.get_environment("HAND_PLUS") != "" and (_seg < 0 or GameState.current_segment == _seg):
+		var data: Dictionary = sc.get("_map_data")
+		var lines: Array = (data.get("rush", []) as Array).filter(func(l: Dictionary) -> bool: return not l.has("plus"))
+		data["rush"] = lines + (JSON.parse_string(OS.get_environment("HAND_PLUS")) as Array)
+		(sc.get("rush") as StageRush).arm()
 	_bot.process_mode = Node.PROCESS_MODE_DISABLED
 	_bot.luck = _dice + _tick
 	(load("res://tools/BotHand.gd") as GDScript).new(_hand, _dice * 31 + _rooms.size()).call("take", _bot)

@@ -251,7 +251,7 @@ static func _cooling_intake() -> Dictionary:
 				{"pos": Vector2(1000, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(1110, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(1980, 448), "face": -1, "ace": false},
-				{"pos": Vector2(2470, 600), "face": -1},
+				{"pos": Vector2(2470, 600), "face": -1, "ace": true},      # 앞 500px이 비어 있어, 조준병 혼자서 먼저 겨눈다
 			],
 			"shield": [
 				{"pos": Vector2(1190, 600), "face": -1, "post": true, "range": 40.0},
@@ -261,7 +261,11 @@ static func _cooling_intake() -> Dictionary:
 			"xp_orbs":    [Vector2(990, 200.0), Vector2(1425, 430.0), Vector2(2050, 440.0)],
 			"hp_pickups": [Vector2(1110, 200.0), Vector2(1270, 570.0), Vector2(1860, 570.0), Vector2(2330, 570.0)],   # 첫 것은 김을 타야 닿는다. 나머지는 싸움을 지난 자리
 		},
-		"rush": [{"x": 1360.0, "men": [1740.0, 1790.0]}],      # 구멍을 지키는 셋과 싸우는 동안에는 부르지 않는다
+		"rush": [
+			{"x": 400.0, "men": [690.0, 740.0, 810.0]},
+			{"x": 1360.0, "men": [1690.0, 1740.0, 1790.0]},      # 구멍을 지키는 셋(1000~1190)과 싸우는 동안에는 부르지 않는다
+			{"x": 2280.0, "men": [2520.0, 2570.0, {"kind": "bomber", "x": 2620.0}]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,   # 증기 리듬이 시그니처 · 가시 소음 금지
 	}
@@ -337,8 +341,9 @@ static func _cooling_core() -> Dictionary:
 		},
 		# 배전함 앞의 셋(2750~2900)이나 드론과 방패병(3800)과 싸우는 동안에는 부르지 않고, 등 뒤로도 내리지 않는다
 		"rush": [
-			{"x": 1180.0, "men": [1450.0, 1665.0]},
-			{"x": 2900.0, "men": [3130.0, 3170.0]},
+			{"x": 1180.0, "men": [1450.0, 1510.0, 1560.0, 1665.0]},
+			{"x": 2900.0, "men": [3130.0, 3170.0, 3330.0]},
+			{"x": 3640.0, "men": [3920.0, 3980.0, {"kind": "bomber", "x": 4030.0}]},
 		],
 		"spikes": [],
 		"no_spike_fallback": true,   # 증기와 짜 놓은 조우 사이에 자동 가시가 끼지 않게
@@ -397,7 +402,11 @@ static func _cooling_exhaust() -> Dictionary:
 			"xp_orbs":    [Vector2(1150, 410.0), Vector2(1300, 210.0), Vector2(2560, 350.0)],      # 가운데 것은 하늘빛 김을 타야 닿는다
 			"hp_pickups": [Vector2(560, 570.0), Vector2(1130, 570.0), Vector2(1855, 430.0), Vector2(2200, 570.0)],   # 1855 의 것은 유탄병의 자리
 		},
-		"rush": [{"x": 620.0, "men": [950.0, 1000.0]}],      # 유탄병의 앞(1480)과 레버의 발판(2560)에는 부르지 않는다
+		"rush": [
+			{"x": 620.0, "men": [950.0, 1000.0, 1080.0]},
+			{"x": 1680.0, "men": [1940.0, 1990.0, 2130.0]},      # 방해 장치와 유탄병 앞(1480)에서는 부르지 않는다
+			{"x": 2200.0, "men": [2470.0, 2540.0, {"kind": "bomber", "x": 2590.0}]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
@@ -546,7 +555,7 @@ static func _condenser_inlet() -> Dictionary:
 			"patrol": [
 				{"pos": Vector2(920, 600), "face": 1, "ace": false},
 				{"pos": Vector2(1545, 600), "face": -1, "post": true},
-				{"pos": Vector2(2280, 600), "face": -1},
+				{"pos": Vector2(2280, 600), "face": -1, "ace": false},      # 조준병(600px)이면 유탄병과 방패병을 상대하는 내내 함께 겨눈다
 			],
 			"grenadier": [{"pos": Vector2(1800, 448), "face": -1, "post": true, "range": 20.0}],      # 뛰어오르는 쪽을 비운다
 			"shield": [{"pos": Vector2(2110, 600), "face": -1, "post": true, "range": 80.0}],
@@ -556,8 +565,8 @@ static func _condenser_inlet() -> Dictionary:
 			"hp_pickups": [Vector2(1260, 570.0), Vector2(1920, 570.0)],   # 관 밑의 둘과 유탄병의 앞, 방패병의 앞
 		},
 		"rush": [
-			{"x": 500.0, "men": [780.0, 830.0]},
-			{"x": 1860.0, "men": [2370.0, 2420.0]},
+			{"x": 500.0, "men": [780.0, 830.0, 970.0]},
+			{"x": 1640.0, "men": [1900.0, 1950.0, 1390.0]},      # 유탄병의 발밑에서 맞는다. 방패병(2110)과 싸우는 동안에는 부르지 않는다
 		],
 		"spikes": [],
 	}
@@ -669,9 +678,9 @@ static func _condenser_basin() -> Dictionary:
 			"patrol": [
 				{"pos": Vector2(870, 600), "face": 1, "ace": false},
 				{"pos": Vector2(1290, 600), "face": -1, "post": true, "ace": false},      # 저격수가 겨누는 자리라 조준병이 아니고 혼자다
-				{"pos": Vector2(2200, 600), "face": -1},
-				{"pos": Vector2(2600, 600), "face": -1},
-				{"pos": Vector2(2810, 600), "face": -1},
+				{"pos": Vector2(2270, 600), "face": -1, "post": true, "range": 40.0, "ace": false},      # 방패병을 뛰어넘은 요원이 내려설 자리를 200px 비운다
+				{"pos": Vector2(2600, 600), "face": -1, "ace": false},
+				{"pos": Vector2(2810, 600), "face": -1, "ace": true},      # 문이 열리고 나서야 만난다. 앞에 세우면 저격수, 방패병과 함께 겨눈다
 			],
 			"sniper": [Vector2(1755, 428)],      # 배전함(1010) 앞의 싸움까지는 조준선이 닿지 않는다
 			"drone":  [Vector2(2000, 250)],
@@ -684,7 +693,7 @@ static func _condenser_basin() -> Dictionary:
 			"hp_pickups": [Vector2(600, 570.0), Vector2(1080, 570.0), Vector2(1530, 570.0), Vector2(1910, 570.0)],   # 1530 의 것은 저격수의 사선 안, 낙수 둘(1320, 1740) 사이의 바닥
 		},
 		"rush": [
-			{"x": 440.0, "men": [720.0, 770.0]},
+			{"x": 440.0, "men": [720.0, 770.0, 820.0]},
 		],
 		"spikes": [],
 	}

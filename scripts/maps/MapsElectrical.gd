@@ -47,7 +47,7 @@ static func _substation_switchyard() -> Dictionary:
 				{"pos": Vector2(925, 600), "face": 1, "post": true, "ace": false},
 				{"pos": Vector2(1180, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(1615, 600), "face": -1, "post": true, "ace": false},
-				{"pos": Vector2(2250, 600), "face": -1},
+				{"pos": Vector2(2250, 600), "face": -1, "ace": false},      # 조준병이면 앞의 저격수, 방패병과 함께 겨눈다
 			],
 			"sniper": [Vector2(2060, 428)],
 			"shield": [{"pos": Vector2(1885, 600), "face": -1}],
@@ -57,7 +57,10 @@ static func _substation_switchyard() -> Dictionary:
 			"hp_pickups": [Vector2(560, 570.0), Vector2(1270, 570.0), Vector2(2130, 570.0)],   # 뒤의 둘은 저격수의 사거리(1460~)에 들기 앞과 지난 다음
 		},
 		# 배전함 앞의 싸움(925~1230)과 저격수의 사거리(1460~2060)에는 떼를 부르지 않는다
-		"rush": [{"x": 1980.0, "men": [2330.0, 2380.0]}],
+		"rush": [
+			{"x": 400.0, "men": [640.0, 690.0, 740.0]},
+			{"x": 1980.0, "men": [2330.0, 2380.0, 2430.0]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,
 	}
@@ -86,7 +89,7 @@ static func _substation_yard() -> Dictionary:
 			{"pos": Vector2(1000, 450), "w": 150.0},
 			{"pos": Vector2(1300, 340), "w": 140.0},   # 아크1 상공 우회(리스크: 드론 사선)
 			{"pos": Vector2(1520, 460), "w": 200.0},
-			{"pos": Vector2(2080, 440), "w": 160.0},
+			{"pos": Vector2(2080, 456), "w": 160.0},   # 건너편 저격수(2520)의 발판과 높이를 맞춘다. 20px 높았을 때는 요원의 총알이 저격수의 머리 위로 지나갔다
 			{"pos": Vector2(2280, 330), "w": 130.0},   # 아크2 상공(전 · 세트피스)
 			{"pos": Vector2(2520, 460), "w": 200.0},
 			{"pos": Vector2(3020, 470), "w": 200.0},   # 결
@@ -103,19 +106,19 @@ static func _substation_yard() -> Dictionary:
 				{"pos": Vector2(2440, 600), "face": -1, "post": true},
 				{"pos": Vector2(2890, 600), "face": -1, "post": true},
 			],
-			"sniper": [Vector2(1520, 428), Vector2(2520, 428), Vector2(3020, 438)],
-			"drone":  [Vector2(2280, 235)],      # 앞의 배전함 싸움에는 저격수만 둔다
-			"grenadier": [{"pos": Vector2(2020, 418), "face": -1, "post": true}],
+			"sniper": [Vector2(1520, 428), Vector2(2520, 428), Vector2(3020, 438)],      # 저격수가 셋인 방이라 드론은 두지 않는다. 드론을 보느라 발판(2080)에 선 채 저격수에게 맞는 일이 가장 많았다
+			"grenadier": [{"pos": Vector2(2020, 434), "face": -1, "post": true}],
 			"shield": [{"pos": Vector2(3250, 600), "face": -1}],
 		},
 		"rewards": {
 			# 리스크-리워드 · 아크 상공 우회 발판 위(수칙 4).
 			"gate_orbs":  [Vector2(3000, 194.0), Vector2(3040, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1300, 310.0), Vector2(2280, 300.0)],
-			"hp_pickups": [Vector2(700, 570.0), Vector2(1520, 430.0), Vector2(1650, 570.0), Vector2(2630, 570.0)],
+			"hp_pickups": [Vector2(700, 570.0), Vector2(1520, 430.0), Vector2(1650, 570.0), Vector2(2080, 424.0), Vector2(2630, 570.0)],      # 넷째는 저격수와 마주 서는 발판의 위
 		},
 		"rush": [
-			{"x": 1420.0, "men": [1700.0, 1750.0]},
+			{"x": 380.0, "men": [625.0, 675.0]},                 # 첫 저격수의 사거리(920~)에 들기 앞
+			{"x": 1500.0, "men": [1720.0, 1760.0, 1800.0]},      # 첫 저격수의 발밑에 들어선 다음에 부른다
 		],
 		"spikes": [],
 		"arc_zones": [

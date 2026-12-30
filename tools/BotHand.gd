@@ -37,8 +37,11 @@ var _seen: Dictionary = {}      # 총알마다 언제 보았고, 피할 마음�
 
 func _init(who: String = "usual", dice: int = 0) -> void:
 	kind = who if KINDS.has(who) else "usual"
-	_k = KINDS[kind]
+	_k = (KINDS[kind] as Dictionary).duplicate()
 	_dice.seed = 90210 + dice * 7919
+	# 같은 솜씨라도 사람마다 조금씩 다르다. 이렇게 하지 않으면 손이 정확한 봇 열이 모두 같은 자리에서 같은 총알에 맞아서, 열 판이 한 판과 같았다.
+	for one: Array in [["react", 0.15], ["near", 0.10], ["gap", 0.25], ["hop", 0.20], ["off", 0.25]]:
+		_k[one[0]] = float(_k[one[0]]) * (1.0 + _dice.randf_range(-1.0, 1.0) * float(one[1]))
 
 # 봇이 방에 들어설 때 한 번 부른다.
 func take(bot: BotDriver) -> void:

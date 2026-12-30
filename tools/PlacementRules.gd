@@ -52,6 +52,10 @@ const LOAD_AIR: float = 5.0          # 오르내리는 추와 발판 사이의 �
 const CUT_FAR: float = 470.0      # 요원의 총알이 닿는 거리(495)에서 한 걸음을 뺐다
 const CUT_NEAR: float = 30.0
 const MUZZLE: float = 31.0        # 발에서 총구까지
+const SNIPER_H: float = 40.0      # 무릎을 꿇은 저격수의 키(StageWaves._spawn_enemy 의 판정)
+const BULLET_HALF: float = 3.0    # 요원의 총알의 반높이(Bullet)
+const OVER_MOST: float = 40.0     # 이보다 많이 높으면 층이 다르다는 것이 눈에 보인다
+const PLATE_HALF: float = 12.0    # 발판의 가운데에서 윗면까지
 const HOP: float = 100.0          # 한 번 뛰어 오르는 높이(104)에서 조금 뺐다
 const TWICE: float = 172.0        # 두 번 뛰어 오르는 높이. 꼭대기에 닿아야만 되는 자리는 치지 않는다
 
@@ -115,6 +119,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 		bad.append_array(_check_start(layout, u))
 		bad.append_array(_check_goal(layout, u))
 		bad.append_array(_check_throw(layout, u))
+		bad.append_array(_check_overhead(layout, u))
 	bad.append_array(_check_start_ground(layout))
 	bad.append_array(_check_low_platforms(layout))
 	bad.append_array(_check_gems(layout))
@@ -571,6 +576,24 @@ static func _check_tripwires(layout: Dictionary) -> Array:
 			return str(g.get("trigger_id", "")) == str(wire.get("trigger_id", "")))
 		if linked.is_empty():
 			bad.append("감지선(%d) 이어진 포탑이 없다" % int(wire.get("x", 0.0)))
+	return bad
+
+# 저격수와 마주 보는 발판이 조금 높으면, 저격수는 요원을 맞히는데 요원의 총알은 저격수의 머리 위로 지나간다. 높이가 비슷해 보여서 왜 맞지 않는지도 알 수 없다.
+# 요원은 왼쪽에서 오므로 그쪽 발판만 본다. 정면으로 잡지 못하게 만든 둥지의 저격수(nest_snipers)와 세로 방은 뺀다.
+static func _check_overhead(layout: Dictionary, u: Dictionary) -> Array:
+	if u["kind"] != "sniper" or _is_vertical(layout) or bool(layout.get("nest_snipers", false)):
+		return []
+	var at: Vector2 = u["at"]
+	var under: Dictionary = _footing(layout, at)
+	if under.is_empty():
+		return []
+	var bad: Array = []
+	for p in layout.get("platforms", []):
+		var c: Vector2 = (p as Dictionary)["pos"]
+		var gap: float = at.x - c.x - float((p as Dictionary).get("w", 160.0)) * 0.5
+		var up: float = float(under["top"]) - (c.y - PLATE_HALF)
+		if gap > 0.0 and gap < CUT_FAR and up > SNIPER_H - MUZZLE + BULLET_HALF and up < SNIPER_H - MUZZLE + OVER_MOST:
+			bad.append("%s 마주 보는 발판(x%d)이 %dpx 높아서 요원의 총알이 머리 위로 지나간다" % [_name(u), int(c.x), int(up)])
 	return bad
 
 static func _check_goal(layout: Dictionary, u: Dictionary) -> Array:
