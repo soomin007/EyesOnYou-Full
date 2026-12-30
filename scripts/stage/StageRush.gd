@@ -7,6 +7,8 @@ extends StageModule
 #   {"y": 1780.0, "at": 800.0, "from": 1350.0, "men": […]}      세로 방. y 를 지나 올라서면 온다. from 은 줄을 맨 자리의 높이이고, at 은 요원이 올라서는 x 로 검사 도구만 읽는다
 #   {"x": 4300.0, "gate": true, "men": […]}      경비를 모두 잡아야 열리는 문 앞의 마지막 싸움. 이 사람들도 문이 세고, 자리가 날 때까지 기다렸다가 꼭 온다
 #   {"wave": 1, "after": 5.0, "men": […]}      문이 잠긴 방(웨이브)에서는 그 웨이브가 시작되고 after 초 뒤에 온다. 첫 웨이브가 0 이다
+#   {"x": 1700.0, "elite": true} 는 무리의 앞장이다. 보라색 계급장을 단 정예병이 함께 내려온다(막 4부터). 이야기 모드에서는 여느 떼와 같다
+#   {"x": 1700.0, "ace": true} 는 조준병이 앞장서는 무리다(막 2부터)
 #   "next": true 는 앞 무리의 나머지다. 둘씩 나누어 자주 내리는 방에서 쓴다. 경험치를 또 남기지 않고, 이야기 모드에서는 오지 않는다
 #
 # 2026-12-28 "적이 쏟아져 나오고 내가 쓸어 담아야 재미있는데 맵이 텅텅 빈 느낌이다. 뒤로 갈수록 강하든지 많든지 해야 한다"에서 나왔다.
@@ -161,11 +163,14 @@ func _aside(x: float, top: float) -> float:
 			return there
 	return x
 
-# 한 사람을 내려보낸다. 경험치는 무리에서 하나만 남긴다. 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다.
+# 한 사람을 내려보낸다. 경험치는 무리에서 하나만 남긴다. 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다. 앞장은 제 몫을 따로 남긴다.
 func _lower(man: Dictionary, top: float, gem: bool, wave: int) -> Enemy:
 	var kind: String = str(man.get("kind", "patrol"))
 	var traits: Dictionary = {"gem": true} if gem or kind != "patrol" else {"gem": false}
-	if kind == "patrol" and not man.has("tough"):
+	var lead: String = "" if GameState.story_mode else ("elite" if man.get("elite") == true else ("ace" if man.get("ace") == true else ""))
+	if lead != "":
+		traits = {"gem": true, lead: true}
+	elif kind == "patrol" and not man.has("tough"):
 		traits["swarm"] = true
 	var at: Vector2 = host.waves.free_landing(Vector2(_aside(float(man["x"]), top), top), PACE)
 	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, wave, -1, false, false, traits) as Enemy

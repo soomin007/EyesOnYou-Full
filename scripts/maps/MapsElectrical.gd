@@ -54,12 +54,12 @@ static func _substation_switchyard() -> Dictionary:
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1410, 420.0)],
-			"hp_pickups": [Vector2(560, 570.0), Vector2(1270, 570.0), Vector2(2130, 570.0)],   # 뒤의 둘은 저격수의 사거리(1460~)에 들기 앞과 지난 다음
+			"hp_pickups": [Vector2(1270, 570.0)],   # 저격수의 사거리(1460~)에 들기 앞
 		},
 		# 배전함 앞의 싸움(925~1230)과 저격수의 사거리(1460~2060)에는 떼를 부르지 않는다
 		"rush": [
-			{"x": 400.0, "men": [640.0, 690.0, 740.0]},
-			{"x": 1980.0, "men": [2330.0, 2380.0, 2430.0]},
+			{"x": 400.0, "men": [640.0, 690.0, {"x": 740.0, "ace": true}]},
+			{"x": 1980.0, "men": [2330.0, 2380.0, {"x": 2430.0, "ace": true}]},
 		],
 		"spikes": [],
 		"no_spike_fallback": true,
@@ -114,11 +114,11 @@ static func _substation_yard() -> Dictionary:
 			# 리스크-리워드 · 아크 상공 우회 발판 위(수칙 4).
 			"gate_orbs":  [Vector2(3000, 194.0), Vector2(3040, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1300, 310.0), Vector2(2280, 300.0)],
-			"hp_pickups": [Vector2(700, 570.0), Vector2(1520, 430.0), Vector2(1650, 570.0), Vector2(2080, 424.0), Vector2(2630, 570.0)],      # 넷째는 저격수와 마주 서는 발판의 위
+			"hp_pickups": [Vector2(1520, 430.0), Vector2(2080, 424.0), Vector2(2630, 570.0)],      # 둘째는 저격수와 마주 서는 발판의 위
 		},
 		"rush": [
 			{"x": 380.0, "men": [625.0, 675.0]},                 # 첫 저격수의 사거리(920~)에 들기 앞
-			{"x": 1500.0, "men": [1720.0, 1760.0, 1800.0]},      # 첫 저격수의 발밑에 들어선 다음에 부른다
+			{"x": 1500.0, "men": [1720.0, 1760.0, {"x": 1800.0, "ace": true}]},      # 첫 저격수의 발밑에 들어선 다음에 부른다
 		],
 		"spikes": [],
 		"arc_zones": [
@@ -243,16 +243,15 @@ static func _relay_yard() -> Dictionary:
 		"rewards": {
 			"gate_orbs":  [Vector2(1920, 174.0), Vector2(1960, 174.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1050, 490.0), Vector2(2600, 440.0)],
-			"hp_pickups": [Vector2(520, 570.0), Vector2(960, 570.0), Vector2(1350, 570.0), Vector2(2130, 570.0)],
+			"hp_pickups": [Vector2(960, 570.0), Vector2(2130, 570.0)],
 		},
-		"elite_chance": 0.0,      # 하트 하나가 잠긴 막이고 이 방에는 다른 위협이 이미 겹쳐 있어, 정예는 섞지 않는다
 		# 떼는 드론이 깨기 전의 앞쪽 바닥과, 저격수(1380~2580)를 지난 뒤쪽 바닥에 줄지어 내려온다. 드론과 떼가 겹치면 하트 둘로는 버티지 못한다.
 		"rush": [
 			{"x": 170.0, "men": [600.0, 765.0, 808.0]},
-			{"x": 420.0, "men": [851.0, 894.0, 937.0]},
-			{"x": 2060.0, "men": [2300.0, 2345.0, 2390.0, 2435.0, 2475.0]},
-			{"x": 2310.0, "men": [2710.0, 2753.0, 2796.0, 2839.0, 2882.0]},
-			{"x": 2620.0, "men": [2885.0, 2928.0, 2971.0, 3014.0]},
+			{"x": 420.0, "men": [851.0, 894.0, {"x": 937.0, "elite": true}]},
+			{"x": 2060.0, "men": [2300.0, 2345.0, 2390.0, 2435.0, {"x": 2475.0, "elite": true}]},
+			{"x": 2310.0, "men": [2710.0, 2753.0, 2796.0, 2839.0, {"x": 2882.0, "ace": true}]},
+			{"x": 2620.0, "men": [2885.0, 2928.0, 2971.0, {"x": 3014.0, "elite": true}]},
 		],
 		"spikes": [],
 		"no_spike_fallback": true,
@@ -348,7 +347,7 @@ static func _relay_mast() -> Dictionary:
 				"feed": [Vector2(3260, 617), Vector2(1191, 617), Vector2(1191, 512)], "low": true, "grips": [1, 2]},
 			{"what": "gun", "at": Vector2(2520, 336), "box": Vector2(2520, 512), "stand": 600.0, "look": PI, "crowd": [
 				["patrol", Vector2(2790, 600), {"face": -1, "post": true, "ace": false}, 0.1], ["patrol", Vector2(2150, 600), {"face": 1, "hunt": true, "ace": false}, 0.4],
-				["patrol", Vector2(3000, 600), {"face": -1, "post": true, "ace": false}, 0.7], ["patrol", Vector2(2060, 600), {"face": 1, "hunt": true, "ace": false}, 1.1]],
+				["patrol", Vector2(3000, 600), {"face": -1, "post": true, "elite": true}, 0.7], ["patrol", Vector2(2060, 600), {"face": 1, "hunt": true, "ace": false}, 1.1]],
 				"feed": [Vector2(3260, 617), Vector2(2551, 617), Vector2(2551, 512)], "low": true, "grips": [1, 2]},
 		],
 		"mid_gate": {"x": 2620.0, "mode": "lever", "lever": Vector2(2340.0, 418.0), "own_hint": true},
@@ -371,13 +370,13 @@ static func _relay_mast() -> Dictionary:
 		"ambushes": [{"x": 1960.0, "enemies": {"patrol": [{"pos": Vector2(1660, 600), "ace": false}, {"pos": Vector2(1580, 600), "ace": false}]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1500, 410.0)],
-			"hp_pickups": [Vector2(1050, 570.0), Vector2(1840, 570.0), Vector2(2240, 570.0), Vector2(2760, 570.0)],
+			"hp_pickups": [Vector2(1050, 570.0), Vector2(2240, 570.0)],
 		},
-		"elite_chance": 0.0,      # 하트 하나가 잠긴 막이고 이 방에는 다른 위협이 이미 겹쳐 있어, 정예는 섞지 않는다
-		# 떼의 첫 줄은 첫 포탑이 닿기 전(560)에 맞는 자리이고, 둘째 줄은 저격수의 등 뒤에 있는 트인 바닥이다.
+		# 떼의 첫 줄은 첫 포탑이 닿기 전(560)에 맞는 자리이고, 둘째 줄은 저격수의 등 뒤에 있는 트인 바닥이다. 셋째 줄은 문을 나선 다음, 나가는 길을 막는다.
 		"rush": [
-			{"x": 300.0, "men": [720.0, 763.0, 806.0, 849.0, 892.0]},
-			{"x": 1400.0, "men": [1660.0, 1710.0, 1760.0, 1810.0, 1850.0]},
+			{"x": 300.0, "men": [720.0, 763.0, 806.0, 849.0, {"x": 892.0, "elite": true}]},
+			{"x": 1400.0, "men": [1660.0, 1710.0, 1760.0, 1810.0, {"x": 1850.0, "elite": true}]},
+			{"x": 2655.0, "men": [2880.0, 2922.0, {"x": 2962.0, "elite": true}]},
 		],
 		"spikes": [],
 		"no_spike_fallback": true,

@@ -19,9 +19,7 @@ extends RefCounted
 static func _bot_bench() -> Dictionary:
 	return {
 		"world_type":   "ARENA",
-		# 엘리트 롤 잠금 · 후반 스테이지 계측(막5 벤치)에서 확률 승격이 분산을 오염시키지 않게.
 		# 막 진행 강화(HP·사격 빈도)는 결정적이라 그대로 측정된다.
-		"elite_chance": 0.0,
 		"world_size":   Vector2(1600.0, 760.0),
 		"player_start": Vector2(200.0, 620.0),
 		"goal_type":    "ENEMY_CLEAR",
@@ -55,7 +53,6 @@ static func _bot_bench() -> Dictionary:
 static func _bot_bench_late() -> Dictionary:
 	return {
 		"world_type":   "ARENA",
-		"elite_chance": 0.0,
 		"world_size":   Vector2(1600.0, 760.0),
 		"player_start": Vector2(200.0, 620.0),
 		"goal_type":    "ENEMY_CLEAR",

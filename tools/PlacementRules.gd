@@ -129,6 +129,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 	bad.append_array(_check_gate(layout, standing))
 	bad.append_array(_check_ambushes(layout, act, rid))
 	bad.append_array(_check_rush(layout, standing))
+	bad.append_array(_check_leads(layout, act))
 	bad.append_array(_check_night(layout))
 	return bad
 
@@ -867,6 +868,27 @@ static func _check_rush(layout: Dictionary, units: Array) -> Array:
 				var x: float = float((m as Dictionary)["x"]) if m is Dictionary else float(m)
 				if one.has("x") and (float(one["x"]) < float(g["x"])) != (x < float(g["x"])):
 					bad.append("몰려오는 무리의 %d 자리와 선 사이를 관문이 막는다" % int(x))
+	return bad
+
+# 떼의 앞장(StageRush). 조준병은 막 2부터, 정예병은 막 4부터 서고, 한 무리에 하나만 선다. 자리를 지키는 정예병도 막 4부터다.
+const LEADS: Dictionary = {"ace": 1, "elite": 3}
+const ELITE_ALONE: int = 2           # 떼를 이끌기 앞서 막 3에서 혼자 한 번 만난다
+
+static func _check_leads(layout: Dictionary, act: int) -> Array:
+	var bad: Array = []
+	for one: Dictionary in layout.get("rush", []):
+		var leads: int = 0
+		for m in one.get("men", []):
+			for key: String in LEADS:
+				if m is Dictionary and (m as Dictionary).get(key) == true:
+					leads += 1
+					if act < int(LEADS[key]):
+						bad.append("몰려오는 무리의 %d 자리: %s 는 막 %d부터 나온다" % [int(m["x"]), key, int(LEADS[key]) + 1])
+		if leads > 1:
+			bad.append("몰려오는 무리(%s) 하나에 앞장이 %d명이다" % [str(one.get("x", one.get("y", one.get("wave")))), leads])
+	for u: Dictionary in _entries(layout.get("enemies", {})):
+		if (u.get("traits", {}) as Dictionary).get("elite") == true and act < ELITE_ALONE:
+			bad.append("%s: 혼자 서는 정예병은 막 %d부터 나온다" % [_name(u), ELITE_ALONE + 1])
 	return bad
 
 # 뒤에서 나온 적은 걸어가는 요원을 따라잡지 못한다. 적탄은 480px 를 나는 동안 요원(240)보다 130px 밖에 더 가지 못하고,

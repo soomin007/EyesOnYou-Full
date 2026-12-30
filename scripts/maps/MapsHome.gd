@@ -48,7 +48,7 @@ static func back(rid: String, more: Dictionary) -> Dictionary:
 static func turn(rid: String, seg: int, door: float, far: float, more: Dictionary) -> Dictionary:
 	var raw: Dictionary = MapData._layout_raw(rid)
 	var from: Dictionary = (raw.get("segments", [raw]) as Array)[seg]
-	var out: Dictionary = {"goal_type": "POSITION", "elite_chance": 0.0, "no_spike_fallback": true, "spikes": [], "platforms": [], "enemies": {},
+	var out: Dictionary = {"goal_type": "POSITION", "no_spike_fallback": true, "spikes": [], "platforms": [], "enemies": {},
 		"devices": ["link", "still", "hazard", "weight"], "rewards": {"xp_orbs": [], "hp_pickups": []}}
 	for k in KEEP:
 		if from.has(k):

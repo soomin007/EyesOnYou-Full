@@ -424,14 +424,6 @@ func _spawn_enemies_fallback() -> void:
 # 1/67 은 한 판에 셋, 1/200 은 한두 번이라 두 번 다 너무 잦다는 말을 들었다(2026-08-20, 2026-12-27).
 const SHINY_CHANCE: float = 1.0 / 900.0
 
-# 엘리트(라이벌의 군대, elite_enemies_plan.md §4) · 막4부터 확률 승격. 라이벌이 시설 유닛을
-# 물들여 군대를 만드는 중이라는 서사 = 스테이지 램프. risk3은 소폭 가산(개체수 배율로 모수가 이미 큼).
-# 맵당 상한 = "전원 엘리트" 클러스터 차단 안전핀.
-const ELITE_CHANCES_BY_STAGE: Dictionary = {9: 0.10, 10: 0.16, 11: 0.22, 12: 0.32}      # 2026-12-29 막 4부터 쏘는 간격을 줄이던 숫자를 없앤 만큼 조금 올렸다
-const ELITE_RISK3_BONUS: float = 0.12
-const ELITE_CAP_ACT4: int = 3
-const ELITE_CAP_ACT5: int = 5
-var _elite_spawned: int = 0
 # 정찰병 자리에 서는 조준병(Enemy.ace)의 비율. 막 1에는 없고 뒤로 갈수록 는다. 어려움은 눈에 보이는 것, 곧 적의 수와 강한 적의 비율로만 올린다.
 # 같은 모습의 적이 막에 따라 다르게 쏘거나 단단해지거나 빨라지는 숫자는 두지 않는다(2026-12-29 사용자, docs/design/fun_pass.md).
 const ACE_SHARE: Array[float] = [0.0, 0.34, 0.5, 0.62, 0.72]
@@ -449,16 +441,6 @@ func _ace_next() -> bool:
 		share += ACE_RISK3_BONUS
 	_guards += 1
 	return fposmod(float(_guards) * share + float(absi(GameState.current_route_id.hash()) % 97) / 97.0, 1.0) < share
-
-func _elite_chance_here() -> float:
-	# MapData "elite_chance" 오버라이드(unfair 맵 0 잠금 / 세트피스 확정 배치) > 스테이지 램프.
-	var override_v: float = float(host._map_data.get("elite_chance", -1.0))
-	if override_v >= 0.0:
-		return override_v
-	var base: float = float(ELITE_CHANCES_BY_STAGE.get(GameState.current_stage, 0.0))
-	if base > 0.0 and GameState.is_high_risk():
-		base += ELITE_RISK3_BONUS
-	return base
 
 # 반환: 생성된 적 노드 · 호출자가 후처리(14-1 제어 노드 HP 오버라이드 등)에 쓸 수 있다(대부분 무시).
 # traits 는 맵 자료에 사전으로 적은 성질이다(MapData 머리말). 같은 이름의 적 속성으로 넘긴다.
@@ -528,25 +510,14 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4, 7] \
 			and disguise_kind < 0 and not feign:
 		e.set("hunt", true)
-	# 엘리트 롤 · 제외: 재머(라이벌의 "손"은 별개 문법) · 둥지 저격수(등반 완화 튜닝 역행) ·
-	# 위장/시선 거짓(이중 기만 금지 §4.1, 계급장이 위장을 깨는 모순) · 스토리.
-	# 연습장은 기본 제외(테스트 노이즈), 단 "엘리트 강제" 토글이면 전원 승격(전 타입 체험용).
-	var elite: bool = false
-	if kind != 5 and kind != 6 and disguise_kind < 0 and not feign and not traits.has("swarm") \
+	# 정예병(보라색 계급장). 방이 자리를 정한다("elite": true). 막 3에서 혼자 선 것을 먼저 만나고, 막 4와 막 5에서는 떼의 절반 남짓에 하나씩 앞장을 선다(StageRush).
+	# 우연에 맡겨 섞으면 포탑이나 저격수와 겹쳐 지나갈 수 없는 판이 나오고, 다시 와도 같은 자리에 같은 적이 서지 않는다.
+	# 방해 장치와 호출병, 둥지 저격수, 위장하거나 못 본 척하는 적은 정예병이 되지 않는다(계급장이 거짓을 깬다). 이야기 모드와 어두운 방에도 없다.
+	# 연습장에서는 "정예 강제"를 켜면 모두 정예병이다.
+	var elite: bool = traits.get("elite") == true or (GameState.playground_active and GameState.debug_force_elite)
+	elite = elite and kind != 5 and kind != 6 and disguise_kind < 0 and not feign and not traits.has("swarm") \
 			and not (kind == 1 and bool(host._map_data.get("nest_snipers", false))) \
-			and not GameState.story_mode:
-		if float(host._map_data.get("elite_chance", -1.0)) >= 1.0:
-			# 세트피스 확정(14-1 P1 "라이벌의 군대") · 확률 램프의 클러스터 안전핀(cap)과
-			# 연습장 노이즈 제외를 둘 다 무시한다. 전원 엘리트가 이 맵의 설계.
-			elite = true
-		elif GameState.playground_active:
-			elite = GameState.debug_force_elite
-		else:
-			var cap: int = ELITE_CAP_ACT5 if GameState.act_for_stage(GameState.current_stage) >= 4 else ELITE_CAP_ACT4
-			if _elite_spawned < cap and randf() < _elite_chance_here():
-				elite = true
-				_elite_spawned += 1
-	elite = elite and not host.night.plain()
+			and not GameState.story_mode and not host.night.plain()
 	e.set("elite", elite)
 	if kind == 0 and disguise_kind < 0 and not feign and not traits.has("swarm"):
 		var aimer: bool = _ace_next()      # 정예가 뽑히든 말든 차례는 센다. 그래야 다시 와도 같은 자리에 선다

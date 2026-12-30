@@ -97,7 +97,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -1178,6 +1178,41 @@ func _rush_men_case() -> void:
 		_check("경험치는 하나만 남긴다", get_tree().get_nodes_in_group("xp_orb").size() - gems <= 1, str(get_tree().get_nodes_in_group("xp_orb").size() - gems))
 		GameState.story_mode = false
 		await _shut(stage)
+	_rushed = false
+
+# 떼의 앞장. 막 2의 방에는 조준병이, 막 4의 방에는 정예병이 무리에 하나 섞여 내려온다. 이야기 모드에서는 여느 떼만 온다.
+func _crowd_lead_case() -> void:
+	_rushed = true
+	for one: Array in [["route_testing_grounds", 4, "ace", 5], ["route_freight_lift", 9, "elite", 9]]:
+		var key: String = one[2]
+		for easy: bool in [false, true]:
+			var stage: Stage = await _boot(str(one[0]), int(one[1]), func() -> void: GameState.story_mode = easy) as Stage
+			var rows: Array = (stage._map_data.get("rush", []) as Array).filter(func(r: Dictionary) -> bool:
+				return (r["men"] as Array).any(func(m: Variant) -> bool: return m is Dictionary and (m as Dictionary).get(key) == true))
+			_check("앞장이 선 무리가 적혀 있다", not rows.is_empty(), str(one[0]))
+			if rows.is_empty():
+				await _shut(stage)
+				continue
+			var row: Dictionary = rows[0]
+			var p: Player = stage.player as Player
+			p.set_physics_process(false)
+			p.invuln = 9999.0
+			for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+				e.remove_from_group("enemy")
+				e.queue_free()
+			p.global_position = Vector2(float(row["x"]) + 6.0, stage.GROUND_Y)
+			await _ticks(260)
+			var men: Array = get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool: return e.has_meta("rush") and not (e as Enemy).dead)
+			var leads: Array = men.filter(func(e: Enemy) -> bool: return e.get(key) == true)
+			_check("%s 앞장이 %s" % [key, "오지 않는다" if easy else "하나 온다"], leads.size() == (0 if easy else 1), "%d/%d" % [leads.size(), men.size()])
+			_check("앞장은 한 발에 쓰러지지 않는다", leads.all(func(e: Enemy) -> bool: return not e.swarm and e.hp == int(one[3])), str(leads.map(func(e: Enemy) -> int: return e.hp)))
+			# 앞의 선을 건너뛰어 왔으므로 앞줄의 떼도 함께 내려온다. 떼마다 앞장은 하나까지다
+			var led: int = 0 if easy else (stage._map_data.get("rush", []) as Array).filter(func(r: Dictionary) -> bool:
+				return float(r.get("x", INF)) <= float(row["x"]) and (r["men"] as Array).any(func(m: Variant) -> bool: return m is Dictionary and ((m as Dictionary).has("ace") or (m as Dictionary).has("elite")))).size()
+			var heavy: Array = men.filter(func(e: Enemy) -> bool: return not e.swarm and e.behavior.id == "patrol")
+			_check("나머지는 한 발에 쓰러지는 떼다", not men.is_empty() and heavy.size() <= led, "%d/%d" % [heavy.size(), led])
+			GameState.story_mode = false
+			await _shut(stage)
 	_rushed = false
 
 # 경비를 모두 잡아야 열리는 문은 문 앞에 마지막으로 내려오는 떼까지 센다. 처음에 선 경비만 잡아도 열리면 떼는 지나쳐도 되는 적이 되어 방의 마무리가 싱겁다.

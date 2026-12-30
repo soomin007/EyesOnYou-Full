@@ -24,7 +24,6 @@ static func _dark_alley() -> Dictionary:
 	d["goal_pos"] = Vector2(2680.0, 540.0)
 	d["platforms"] = (d["platforms"] as Array).filter(func(p: Dictionary) -> bool: return (p["pos"] as Vector2).x < 2480.0)
 	d["player_start"] = Vector2(140.0, GROUND)
-	d["elite_chance"] = 0.0
 	d["no_spike_fallback"] = true
 	d["enemies"] = {}
 	d["rewards"] = {"xp_orbs": [], "hp_pickups": []}
@@ -67,7 +66,6 @@ static func _dark_trial() -> Dictionary:
 		"goal_pos":     Vector2(3530.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"ground_y":     GROUND,
-		"elite_chance": 0.0,
 		"no_spike_fallback": true,
 		"platforms": [
 			# ① 뒤에서, 그리고 등

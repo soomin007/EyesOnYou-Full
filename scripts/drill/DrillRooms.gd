@@ -37,7 +37,6 @@ static func dress(rid: String, seg: int, data: Dictionary) -> Dictionary:
 	out["rewards"] = {"xp_orbs": [], "hp_pickups": []}
 	out["traps"] = []
 	out["route_lines"] = []
-	out["elite_chance"] = 0.0
 	out["no_spike_fallback"] = true
 	# 격납고에는 방 번호를 적지 않는다. 방이 하나뿐인 경로라 본래 번호가 없고, 적으면 배치의 지문이 달라져 구운 그림 대신 예전 그림이 나온다.
 	if out.has("segment_index"):
