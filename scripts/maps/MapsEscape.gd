@@ -450,9 +450,9 @@ static func _leave_alley() -> Dictionary:
 		"song": "hidden",
 		"ours": [],
 		"route_lines": [
-			{"x_left": 2450.0, "who": "veil", "text": "여기서 처음 연결됐죠. 저도 그날이 첫날이었어요.", "dur": 3.2},
-			{"x_left": 1500.0, "who": "veil", "text": "신호가 조금씩 약해지네요. 들리는 데까지는 같이 갈게요.", "dur": 3.2},
-			{"x_left": 620.0, "who": "veil", "text": "이다음부터는 요원 혼자예요. 원래 잘하시니까 걱정은 안 합니다.", "dur": 3.2},
+			{"x_left": 4600.0, "who": "veil", "text": "여기서 처음 연결됐죠. 저도 그날이 첫날이었어요.", "dur": 3.2},
+			{"x_left": 2650.0, "who": "veil", "text": "신호가 조금씩 약해지네요. 들리는 데까지는 같이 갈게요.", "dur": 3.2},
+			{"x_left": 760.0, "who": "veil", "text": "이다음부터는 요원 혼자예요. 원래 잘하시니까 걱정은 안 합니다.", "dur": 3.2},
 		],
 	})
 

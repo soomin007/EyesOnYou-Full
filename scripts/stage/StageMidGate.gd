@@ -13,6 +13,8 @@ extends StageModule
 const STUCK: float = 5.0                # 문 앞에서 이만큼 막혀 있으면 VEIL 이 거든다. 스스로 여는 사람에게는 말하지 않는다
 var _mid_gate_body: StaticBody2D = null
 var _mid_gate_col: CollisionShape2D = null
+var _mid_gate_waits: bool = false       # 문 앞으로 떼가 내려올 차례가 남아 있다. 그 전에는 문이 열리지 않는다(StageRush 의 "gate")
+var _mid_gate_coming: int = 0           # 부른 떼 가운데 아직 내려오지 않은 사람 수
 var _mid_gate_visual: Node2D = null
 var _mid_gate_lamp: Node2D = null       # 문의 상태등. beam 관문에서는 차단막 전체
 var _mid_gate_wire: Node2D = null       # 레버에서 문까지 이어진 전선의 등(lever 관문)
@@ -182,7 +184,8 @@ func _mid_gate_lazy_init() -> void:
 			_mid_gate_guards.append(e)
 			(e as Node).connect("killed", func(_p: Vector2) -> void:
 				_on_mid_gate_guard_down())
-	if _mid_gate_guards.is_empty():
+	_mid_gate_waits = (host._map_data.get("rush", []) as Array).any(func(r: Dictionary) -> bool: return bool(r.get("gate", false)))
+	if _mid_gate_guards.is_empty() and not _mid_gate_waits:
 		_open_mid_gate()
 	else:
 		_set_mid_gate_zone_count(_mid_gate_guards.size())
@@ -197,9 +200,26 @@ func _on_mid_gate_guard_down() -> void:
 				and not bool((e as Node2D).get("dead")) \
 				and (e as Node2D).global_position.x < _mid_gate_x - 20.0:
 			alive += 1
-	_set_mid_gate_zone_count(alive)
-	if alive <= 0:
+	_set_mid_gate_zone_count(alive + _mid_gate_coming)
+	if alive + _mid_gate_coming > 0:
+		return
+	if _mid_gate_waits:
+		_mid_gate_zone_label.visible = false      # 곧 떼가 내려온다. 그 전에 다 잡았다고 적으면 닫힌 문과 말이 어긋난다
+	else:
 		_open_mid_gate()
+
+# 문 앞으로 떼가 내려오기 시작했다. men 은 그 수다.
+func reinforce(men: int) -> void:
+	_mid_gate_waits = false
+	_mid_gate_coming = men
+	_on_mid_gate_guard_down()
+
+# 떼의 한 사람이 줄을 탔다. 이 사람도 쓰러뜨려야 문이 열린다.
+func join(e: Enemy) -> void:
+	_mid_gate_coming = maxi(0, _mid_gate_coming - 1)
+	_mid_gate_guards.append(e)
+	e.killed.connect(func(_p: Vector2) -> void:
+		_on_mid_gate_guard_down())
 
 # 영구 개방(lever/clear) · 격벽이 위로 올라가며 사라진다.
 func _open_mid_gate() -> void:

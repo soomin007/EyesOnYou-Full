@@ -5,10 +5,6 @@ class_name MapsRush
 # 방에 직접 "rush" 를 적으면 이 표보다 먼저 쓴다(MapData.room).
 
 const ROWS: Dictionary = {
-	"route_back_alley:0": [
-		{"x": 560.0, "men": [840.0, 890.0]},
-		{"x": 1540.0, "men": [1790.0, 1870.0, 1920.0]},
-	],
 	"route_subway:0": [
 		{"x": 560.0, "men": [890.0, 970.0]},
 		{"x": 1540.0, "men": [1820.0, 1870.0, 1990.0]},

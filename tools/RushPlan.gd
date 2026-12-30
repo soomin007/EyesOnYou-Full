@@ -38,6 +38,9 @@ func _ready() -> void:
 		for n in MapData.segment_count(id):
 			var key: String = "%s:%d" % [id, n]
 			var d: Dictionary = MapData.room(id, n)
+			var raw: Dictionary = MapData._layout_raw(id)
+			if (raw if not raw.has("segments") else raw["segments"][n] as Dictionary).has("rush"):
+				continue                                  # 무리를 방 자료에 손으로 적은 방이다. 늘린 방은 싸움의 차례를 손으로 짠다(docs/design/room_growth.md)
 			var act: int = GameState.act_for_stage(int(one.get("min_stage", (one.get("available_stages", [0]) as Array)[0])))
 			if d.has("waves"):
 				_print(key, _siege(key, d))

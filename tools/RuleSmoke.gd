@@ -97,7 +97,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -1154,6 +1154,42 @@ func _rush_men_case() -> void:
 		await _ticks(4)
 		_check("한 발이면 쓰러진다", men.all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead or not (e as Enemy).swarm))
 		_check("경험치는 하나만 남긴다", get_tree().get_nodes_in_group("xp_orb").size() - gems <= 1, str(get_tree().get_nodes_in_group("xp_orb").size() - gems))
+		GameState.story_mode = false
+		await _shut(stage)
+	_rushed = false
+
+# 경비를 모두 잡아야 열리는 문은 문 앞에 마지막으로 내려오는 떼까지 센다. 처음에 선 경비만 잡아도 열리면 떼는 지나쳐도 되는 적이 되어 방의 마무리가 싱겁다.
+func _last_crowd_case() -> void:
+	_rushed = true
+	for easy: bool in [false, true]:
+		var stage: Stage = await _boot("route_back_alley", 0, func() -> void: GameState.story_mode = easy) as Stage
+		var rows: Array = (stage._map_data.get("rush", []) as Array).filter(func(r: Dictionary) -> bool: return bool(r.get("gate", false)))
+		_check("문 앞에 마지막 떼가 하나 적혀 있다", rows.size() == 1)
+		if rows.is_empty():
+			await _shut(stage)
+			continue
+		var row: Dictionary = rows[0]
+		var p: Player = stage.player as Player
+		p.set_physics_process(false)
+		p.invuln = 9999.0
+		await _ticks(10)
+		for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+			e.take_damage(99, 1)
+		await _ticks(30)
+		_check("처음에 선 경비만 잡아서는 열리지 않는다", not stage.mid_gate.opened())
+		p.global_position = Vector2(float(row["x"]) + 6.0, stage.GROUND_Y)
+		await _ticks(260)
+		var men: Array = get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool: return e.has_meta("rush") and not (e as Enemy).dead and (e as Enemy).global_position.x > float(row["x"]))
+		var want: int = StageRush.STORY_MEN if easy else (row["men"] as Array).size()
+		_check("문 앞의 떼가 온다", men.size() == want, str(men.size()))
+		for i in range(1, men.size()):
+			(men[i] as Enemy).take_damage(99, 1)
+		await _ticks(6)
+		_check("한 사람이 남아 있으면 닫혀 있다", not stage.mid_gate.opened())
+		if not men.is_empty():
+			(men[0] as Enemy).take_damage(99, 1)
+		await _ticks(6)
+		_check("마지막 사람까지 쓰러지면 열린다", stage.mid_gate.opened())
 		GameState.story_mode = false
 		await _shut(stage)
 	_rushed = false

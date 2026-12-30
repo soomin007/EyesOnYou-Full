@@ -39,7 +39,7 @@ const FILES: Dictionary = {
 	"devices/slump": [2081470, "afe1309e"],
 	"devices/still": [236886, "91899288"],
 	"devices/weight": [197516, "b07ebe5d"],
-	"rooms/back_alley_0": [2321030, "6589034c"],
+	"rooms/back_alley_0": [3691790, "407a85ba"],
 	"rooms/blackout_0": [1010134, "22ee4f2d"],
 	"rooms/car_cover_0": [668818, "acf9033a"],
 	"rooms/car_cover_1": [815100, "afe3ef2e"],
@@ -121,7 +121,7 @@ const FILES: Dictionary = {
 
 # 방 이름 → 그 그림을 구운 배치의 지문(RoomMark). 지금 배치와 다르면 그 방은 예전 그림으로 나온다.
 const LAID: Dictionary = {
-	"back_alley_0": 484760616,
+	"back_alley_0": 1781032973,
 	"blackout_0": 2078303067,
 	"car_cover_0": 1934677526,
 	"car_cover_1": 1475447001,

@@ -720,8 +720,8 @@ static func _check_ambushes(layout: Dictionary, act: int, rid: String) -> Array:
 const RUSH_MEN: int = 7                  # 한 무리의 상한
 const RUSH_CLEAR: float = 26.0           # 장치가 떨어지거나 솟는 자리에서 비키는 거리(몸의 반폭에 더한다)
 
-# 천장에서 x 로 내려온 경비가 설 수 있는 자리인가. 설 수 없으면 그 까닭을 준다.
-static func rush_spot(layout: Dictionary, x: float) -> String:
+# 천장에서 x 로 내려온 경비가 설 수 있는 자리인가. 설 수 없으면 그 까닭을 준다. gate 는 문 앞의 마지막 떼이다. 그 떼만 노란 선 안에 내려선다.
+static func rush_spot(layout: Dictionary, x: float, gate: bool = false) -> String:
 	var foot: Dictionary = {}
 	for s in _surfaces(layout):
 		if x > float(s["left"]) and x < float(s["right"]) and (foot.is_empty() or float(s["top"]) < float(foot["top"])):
@@ -740,7 +740,7 @@ static func rush_spot(layout: Dictionary, x: float) -> String:
 	for s in _surfaces(layout):                 # 옆 발판의 끝에 어깨가 걸린다
 		if s != foot and float(s["top"]) < top and x + BODY_HALF_W > float(s["left"]) and x - BODY_HALF_W < float(s["right"]):
 			return "내려오는 길을 발판이 막는다"
-	for r: Vector2 in rush_perils(layout):
+	for r: Vector2 in rush_perils(layout, gate):
 		if x > r.x - BODY_HALF_W - RUSH_CLEAR and x < r.y + BODY_HALF_W + RUSH_CLEAR:
 			return "장치의 자리다"
 	for u2 in _entries(layout.get("enemies", {})):
@@ -753,7 +753,7 @@ static func rush_spot(layout: Dictionary, x: float) -> String:
 	return ""
 
 # 사람이 내려서면 다치거나 이상해 보이는 x 의 구간들.
-static func rush_perils(layout: Dictionary) -> Array[Vector2]:
+static func rush_perils(layout: Dictionary, gate: bool = false) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var at := func(v: Variant, half: float) -> void:
 		var x: float = (v as Vector2).x if v is Vector2 else float(v)
@@ -785,7 +785,7 @@ static func rush_perils(layout: Dictionary) -> Array[Vector2]:
 	var g: Dictionary = layout.get("mid_gate", {})
 	if not g.is_empty():
 		at.call(g.get("x", 0.0), 40.0)
-		if str(g.get("mode", "lever")) == "clear":      # 전멸 관문은 처음에 놓인 경비만 센다
+		if str(g.get("mode", "lever")) == "clear" and not gate:      # 전멸 관문은 처음에 놓인 경비와 문 앞의 마지막 떼만 센다
 			var zone: Array = g.get("zone", [0.0, 0.0])
 			out.append(Vector2(float(zone[0]) - 40.0, float(g.get("x", 0.0))))
 	return out
@@ -800,7 +800,7 @@ static func _check_rush(layout: Dictionary, units: Array) -> Array:
 			bad.append("%s가 %d명이다(1~%d)" % [name, men.size(), RUSH_MEN])
 		var xs: Array = men.map(func(m: Variant) -> float: return float((m as Dictionary)["x"]) if m is Dictionary else float(m))
 		for i in xs.size():
-			var why: String = rush_spot(layout, xs[i])
+			var why: String = rush_spot(layout, xs[i], bool(one.get("gate", false)))
 			if why != "":
 				bad.append("%s의 %d 자리: %s" % [name, int(xs[i]), why])
 			for j in range(i + 1, xs.size()):

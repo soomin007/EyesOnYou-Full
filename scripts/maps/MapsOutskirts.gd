@@ -9,10 +9,10 @@ extends RefCounted
 static func _back_alley() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(2800.0, 720.0),
+		"world_size":   Vector2(5200.0, 720.0),
 		"player_start": Vector2(140.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2680.0, 540.0),
+		"goal_pos":     Vector2(5080.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"platforms": [
 			{"pos": Vector2(400, 520),  "w": 160.0},
@@ -21,7 +21,16 @@ static func _back_alley() -> Dictionary:
 			{"pos": Vector2(1500, 460), "w": 160.0},
 			{"pos": Vector2(1900, 520), "w": 180.0},
 			{"pos": Vector2(2300, 460), "w": 160.0},
+			{"pos": Vector2(2860, 516), "w": 150.0},      # 초소의 지붕
+			{"pos": Vector2(3360, 520), "w": 150.0},      # 하역장의 짐 부리는 단
+			{"pos": Vector2(3620, 440), "w": 280.0},      # 하역장의 처마
+			{"pos": Vector2(3960, 520), "w": 160.0},
+			{"pos": Vector2(4353, 501), "w": 140.0},      # 세워 둔 화물차의 지붕
+			{"pos": Vector2(4640, 460), "w": 200.0},      # 문을 지키는 단
 		],
+		"hurdles": [{"x": 4140.0, "w": 46.0, "h": 42.0}],
+		# 시설의 문. 앞에 선 경비와 떼를 모두 쓰러뜨리면 열린다.
+		"mid_gate": {"x": 4960.0, "mode": "clear", "zone": [4240.0, 4900.0]},
 		# 묻는 것: 저 사람이 지금 어디를 보고 있는가(docs/design/encounters.md).
 		# 첫 사람은 등을 보이고 서 있어 뒤에서 다가가면 들키지 않는다. 마지막 둘은 서로의 등을 봐 준다.
 		"enemies": {
@@ -31,19 +40,34 @@ static func _back_alley() -> Dictionary:
 				{"pos": Vector2(1500, 438), "face": 1, "post": true},
 				{"pos": Vector2(2080, 600), "face": 1, "post": true},
 				{"pos": Vector2(2420, 600), "face": -1},
+				{"pos": Vector2(2860, 494), "face": -1, "post": true},
+				{"pos": Vector2(3500, 600), "face": 1, "post": true},      # 등을 보이고 짐을 살핀다
+				{"pos": Vector2(3620, 418), "face": -1, "post": true},
+				{"pos": Vector2(4640, 438), "face": -1, "post": true},
+				{"pos": Vector2(4610, 600), "face": -1},
 			],
 		},
-		"rewards": {"xp_orbs": [Vector2(1550, 430)], "hp_pickups": []},   # 발판 위 경비의 눈앞
+		# 첫 포탑의 떼를 치우고 초소에 이르기까지는 쉰다. 마지막 떼는 문을 여는 싸움이라 문이 함께 센다.
+		"rush": [
+			{"x": 560.0, "men": [840.0, 890.0]},
+			{"x": 1540.0, "men": [1790.0, 1870.0, 1920.0]},
+			{"x": 3440.0, "men": [3780.0, 3830.0, 3900.0]},
+			{"x": 4280.0, "gate": true, "men": [4505.0, 4770.0, 4820.0, 4870.0]},
+		],
+		"rewards": {"xp_orbs": [Vector2(1550, 430), Vector2(3700, 408), Vector2(4700, 428)], "hp_pickups": [Vector2(3560, 408)]},   # 발판 위 경비의 눈앞
 		"spikes": [],
 		# 시설의 담장에서 처음 만나는 포탑(docs/design/act1_spine.md). 처음 한 번은 요원의 머리 위로 빗나간다.
 		# 1900 발판의 그늘(1750~1973)에서는 포탑이 요원을 보지 못한다. 배전함은 그 밑을 지나가면 손이 닿는 높이에 걸려 있다.
 		"devices": ["link"],
 		"boxes": [
 			{"what": "gun", "at": Vector2(2064, 300), "box": Vector2(2064, 512), "look": PI - 0.5, "wake": 1500.0, "pace": 1.45,
-				"feed": [Vector2(2900, 34), Vector2(2090, 34), Vector2(2072, 50)],
+				"feed": [Vector2(2572, -60), Vector2(2572, 34), Vector2(2090, 34), Vector2(2072, 50)],
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8],
 				"won": ["cut_won", "접속됐습니다. 저 포탑은 이제 제가 씁니다.", 1.8],
 				"crowd": [["patrol", Vector2(2440, 600), {"face": -1}, 0.9], ["patrol", Vector2(2610, 600), {"face": -1}, 1.3], ["patrol", Vector2(2330, 460), {"face": -1}, 2.0]]},
+			# 두 번째 포탑. 배전함이 포탑에서 떨어져 있다. 초소의 지붕 밑은 포탑이 보지 못하고, 거기에서 배전함까지 뛰어야 한다.
+			{"what": "gun", "at": Vector2(3150, 372), "box": Vector2(2996, 512), "stand": 600.0, "floor": true, "look": PI - 0.2, "wake": 2730.0, "pace": 1.7,
+				"crowd": [["patrol", Vector2(3400, 600), {"face": -1}, 0.9], ["patrol", Vector2(3560, 600), {"face": -1}, 1.5], ["patrol", Vector2(3640, 440), {"face": -1}, 2.1]]},
 		],
 	}
 

@@ -4,6 +4,7 @@ extends StageModule
 # 떼로 몰려오는 경비. 요원이 정해 둔 선을 지나면 가벼운 차림의 경비(Enemy.swarm)가 천장에서 줄줄이 줄을 타고 내려온다.
 # 방 자료의 "rush" 를 읽는다. 방마다 여러 번 온다.
 #   {"x": 1200.0, "men": [1560.0, 1610.0, 860.0, {"kind": "shield", "x": 1700.0}]}      세로 방은 "x" 대신 "y"
+#   {"x": 4300.0, "gate": true, "men": […]}      경비를 모두 잡아야 열리는 문 앞의 마지막 싸움. 이 사람들도 문이 세고, 자리가 날 때까지 기다렸다가 꼭 온다
 #   {"wave": 1, "after": 5.0, "men": […]}      문이 잠긴 방(웨이브)에서는 그 웨이브가 시작되고 after 초 뒤에 온다. 첫 웨이브가 0 이다
 #
 # 2026-12-28 "적이 쏟아져 나오고 내가 쓸어 담아야 재미있는데 맵이 텅텅 빈 느낌이다. 뒤로 갈수록 강하든지 많든지 해야 한다"에서 나왔다.
@@ -43,7 +44,7 @@ func tick(delta: float) -> void:
 	var first: Array = _due[0]
 	first[1] = float(first[1]) + delta
 	if fighting() > ROOM_FOR[_act()]:
-		if float(first[1]) > PATIENCE and not (first[0] as Dictionary).has("wave"):
+		if float(first[1]) > PATIENCE and not (first[0] as Dictionary).has("wave") and not (first[0] as Dictionary).has("gate"):
 			_due.pop_front()
 			host.waves._wave_pending_spawns -= 1
 		return
@@ -74,6 +75,9 @@ func _drop(one: Dictionary) -> void:
 	var men: Array = one.get("men", [])
 	if GameState.story_mode:
 		men = men.slice(0, STORY_MEN)
+	var gate: bool = bool(one.get("gate", false))
+	if gate:
+		host.mid_gate.reinforce(men.size())
 	var top: float = CutWire.TOP
 	if host._camera_mode == "VERTICAL":
 		top += (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
@@ -91,7 +95,9 @@ func _drop(one: Dictionary) -> void:
 				return
 			continue
 		held = 0
-		_lower(left[k], top, left.size() == men.size())
+		var e: Enemy = _lower(left[k], top, left.size() == men.size())
+		if gate:
+			host.mid_gate.join(e)
 		left.remove_at(k)
 		if not left.is_empty() and not await rest(APART):
 			return
@@ -109,7 +115,7 @@ func _open(left: Array[Dictionary], top: float, held: int) -> int:
 	return -1
 
 # 한 사람을 내려보낸다. 경험치는 무리에서 하나만 남긴다. 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다.
-func _lower(man: Dictionary, top: float, gem: bool) -> void:
+func _lower(man: Dictionary, top: float, gem: bool) -> Enemy:
 	var kind: String = str(man.get("kind", "patrol"))
 	var traits: Dictionary = {"gem": true} if gem or kind != "patrol" else {"gem": false}
 	if kind == "patrol" and not man.has("tough"):
@@ -119,3 +125,4 @@ func _lower(man: Dictionary, top: float, gem: bool) -> void:
 	e.set_meta("rush", true)
 	host._enemies_remaining += 1
 	CutWire.of(host, e, top).pace = PACE
+	return e

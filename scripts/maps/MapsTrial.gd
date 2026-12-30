@@ -17,8 +17,12 @@ static func _deck(x0: float, x1: float, top: float) -> Dictionary:
 # 등은 본편의 그림에서 이미 빛이 고여 있는 자리(셔터 밑, 열린 문, 가게 앞)에 맞췄다.
 static func _dark_alley() -> Dictionary:
 	var d: Dictionary = MapsOutskirts._back_alley()
-	d.erase("boxes")
-	d.erase("devices")
+	for key in ["boxes", "devices", "hurdles", "mid_gate", "rush"]:
+		d.erase(key)
+	# 본편의 방은 2026-12-30에 5200으로 길어졌다. 시험판은 담장이 시작되는 데까지만 쓴다.
+	d["world_size"] = Vector2(2800.0, 720.0)
+	d["goal_pos"] = Vector2(2680.0, 540.0)
+	d["platforms"] = (d["platforms"] as Array).filter(func(p: Dictionary) -> bool: return (p["pos"] as Vector2).x < 2480.0)
 	d["player_start"] = Vector2(140.0, GROUND)
 	d["elite_chance"] = 0.0
 	d["no_spike_fallback"] = true
