@@ -61,6 +61,7 @@ func _place_enemies() -> void:
 	host.rush.arm()
 
 # §4 거짓 렌더 · 위장한 적(참 종류로 스폰 + disguise_as). deceits: [{"pos","true","as"}]. 맵당 소수(드묾).
+# 서 있는 적처럼 face, post, range, deaf 를 함께 적을 수 있다.
 func _spawn_deceits() -> void:
 	var deceits: Array = _deceit_slots("deceits")
 	if deceits.is_empty() or GameState.story_mode:
@@ -70,7 +71,7 @@ func _spawn_deceits() -> void:
 		var true_kind: int = int(KIND_IDS.get(str(d.get("true", "bomber")), 3))
 		var as_kind: int = int(KIND_IDS.get(str(d.get("as", "patrol")), 0))
 		var pos: Vector2 = d.get("pos", Vector2.ZERO)
-		_spawn_enemy(true_kind, pos, -1, as_kind)
+		_spawn_enemy(true_kind, pos, -1, as_kind, false, false, MapData.enemy_traits(d))
 
 # §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). feigns: [{pos}]. patrol이 각성을 숨긴 채 응시하다 근접 시 홱 기습.
 func _spawn_feigns() -> void:
