@@ -115,13 +115,26 @@ func _open(left: Array[Dictionary], top: float, held: int) -> int:
 			return i
 	return -1
 
+# 요원이 그 밑에서 비켜나지 않으면 내려오는 사람이 자리를 옮긴다. 닫힌 문에 붙어 있던 사람의 머리 위로 떼가 떨어져서, 피할 곳이 없이 몸에 맞았다(2026-12-31).
+# 같은 높이의 바닥이 있는 쪽으로만 옮긴다. 세로 방은 발판이 좁아서 그대로 둔다.
+func _aside(x: float, top: float) -> float:
+	var me: float = host.player.global_position.x
+	if absf(me - x) >= CLEAR or host._camera_mode == "VERTICAL":
+		return x
+	var way: float = signf(x - me) if x != me else -1.0
+	for side: float in [way, -way]:
+		var there: float = me + side * CLEAR
+		if there > 60.0 and there < host._world_size.x - 60.0 and absf(host.waves._land_under(Vector2(there, top)) - host.waves._land_under(Vector2(x, top))) <= 4.0:
+			return there
+	return x
+
 # 한 사람을 내려보낸다. 경험치는 무리에서 하나만 남긴다. 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다.
 func _lower(man: Dictionary, top: float, gem: bool) -> Enemy:
 	var kind: String = str(man.get("kind", "patrol"))
 	var traits: Dictionary = {"gem": true} if gem or kind != "patrol" else {"gem": false}
 	if kind == "patrol" and not man.has("tough"):
 		traits["swarm"] = true
-	var at: Vector2 = host.waves.free_landing(Vector2(float(man["x"]), top), PACE)
+	var at: Vector2 = host.waves.free_landing(Vector2(_aside(float(man["x"]), top), top), PACE)
 	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy
 	e.set_meta("rush", true)
 	host._enemies_remaining += 1

@@ -206,15 +206,24 @@ func _physics_process(delta: float) -> void:
 				nav = heldn
 				nav_dx = absf(reln.x)
 	# 닫힌 전멸 관문 앞에서는 남은 경비를 먼저 찾아간다. 발판 위의 저격수를 두고는 문이 열리지 않는다.
+	# 두 번 포기한 경비만 남았으면 다시 찾아간다. 포기한 채로 두면 닫힌 문에 붙어 뛰기만 하다가 위에서 쏘는 총에 쓰러졌다.
 	if nav == null and _gate_wants_kills():
-		for g in (_stage.get("mid_gate") as Object).get("_mid_gate_guards"):
-			if not is_instance_valid(g) or _gone(g) \
-					or (_ignore.has(g.get_instance_id()) and _clock < float(_ignore[g.get_instance_id()])):
-				continue
-			var gx: float = absf((g as Node2D).global_position.x - _player.global_position.x)
-			if gx < nav_dx:
-				nav_dx = gx
-				nav = g
+		for again: bool in [false, true]:
+			for g in (_stage.get("mid_gate") as Object).get("_mid_gate_guards"):
+				if not is_instance_valid(g) or _gone(g):
+					continue
+				var gid: int = g.get_instance_id()
+				if _ignore.has(gid) and _clock < float(_ignore[gid]):
+					if not again:
+						continue
+					_ignore.erase(gid)
+					_giveup.erase(gid)
+				var gx: float = absf((g as Node2D).global_position.x - _player.global_position.x)
+				if gx < nav_dx:
+					nav_dx = gx
+					nav = g
+			if nav != null:
+				break
 	if nav == null and (arena or hunt):
 		for e0 in get_tree().get_nodes_in_group("enemy"):
 			if not is_instance_valid(e0) or not (e0 is Node2D):
