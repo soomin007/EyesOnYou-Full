@@ -1209,21 +1209,22 @@ func _jam_box_case() -> void:
 		else:
 			n.queue_free()
 	await _ticks(4)
-	var b: CutBox = null
-	for o: CutBox in room.boxes:
-		if room.jammed(o.home):
-			b = o
-	_check("재머가 신호를 막는 배전함이 있다", jams.size() == 1 and b != null)
-	if b == null or jams.is_empty():
-		await _shut(stage)
-		return
-	var mine: Array = room.devices.filter(func(d: Node2D) -> bool: return is_same(d.get("box"), b))
-	p.global_position = Vector2(b.home.x, 599.0)
-	await _ticks(90)
-	_check("재머가 서 있으면 손을 대도 VEIL 이 못 들어간다", b.done and mine.all(func(d: Node2D) -> bool: return d.get("ours") != true))
-	(jams[0] as Enemy).take_damage(99, 1)
-	await _ticks(120)
-	_check("재머를 부수면 기다리던 VEIL 이 들어간다", mine.all(func(d: Node2D) -> bool: return d.get("ours") == true))
+	var shut: Array = room.boxes.filter(func(o: CutBox) -> bool: return room.jammed(o.home))
+	_check("재머마다 신호가 막힌 배전함이 하나씩 있다", not shut.is_empty() and jams.size() == shut.size(), "%d %d" % [jams.size(), shut.size()])
+	for b: CutBox in shut:
+		var jam: Enemy = null            # 이 배전함을 막는 것. 가장 가까이 있다
+		for n: Variant in jams:
+			if is_instance_valid(n) and not (n as Enemy).dead and (jam == null or absf((n as Enemy).global_position.x - b.home.x) < absf(jam.global_position.x - b.home.x)):
+				jam = n
+		if jam == null:
+			break
+		var mine: Array = room.devices.filter(func(d: Node2D) -> bool: return is_same(d.get("box"), b))
+		p.global_position = Vector2(b.home.x, 599.0)
+		await _ticks(90)
+		_check("재머가 서 있으면 손을 대도 VEIL 이 못 들어간다", b.done and mine.all(func(d: Node2D) -> bool: return d.get("ours") != true), "%.0f" % b.home.x)
+		jam.take_damage(99, 1)
+		await _ticks(120)
+		_check("재머를 부수면 기다리던 VEIL 이 들어간다", mine.all(func(d: Node2D) -> bool: return d.get("ours") == true), "%.0f" % b.home.x)
 	await _shut(stage)
 
 # 드라이브를 두고 나가는 복도. 경비들은 총을 내리고 보내 주지만, 요원이 먼저 쏘면 모두 싸운다.
