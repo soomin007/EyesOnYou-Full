@@ -55,7 +55,7 @@ const FILES: Dictionary = {
 	"rooms/cooling_1": [1788546, "a94afcf1"],
 	"rooms/cooling_2": [1505256, "05dd7f3c"],
 	"rooms/core_defense_0": [480976, "9e0ccfaa"],
-	"rooms/core_defense_1": [771974, "06046346"],
+	"rooms/core_defense_1": [810484, "90d8b18a"],
 	"rooms/cut_0": [3433588, "0092f2aa"],
 	"rooms/dark_trial_0": [1952226, "1cfbca0c"],
 	"rooms/datacenter_0": [457920, "ab7de6da"],

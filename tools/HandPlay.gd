@@ -8,9 +8,11 @@ extends "res://tools/CampaignSmoke.gd"
 #       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다.
 #       <맵>:<방, 0부터> 로 적으면 그 방 하나만 한다. 건너뛴 방에서 받았을 카드를 방마다 두 장씩 받고 들어가고, 그 방을 끝내면 판이 끝난다
 #       HAND_HERE=1 이면 쓰러진 방의 처음부터 다시 한다(이것도 아직 없는 규칙이다)
+#       HAND_WHOLE=1 이면 막 1부터 HAND_ACT 의 막까지 이어서 한다. 아니면 HAND_ACT 의 막만 한다. 앞의 막에서 받았을 카드(LEVEL_AT)와 정했을 장치를 쥐고 들어가고, 보스 앞에서 끝낸다
 # 마지막 줄: [HAND] DONE {json}
 
 const LIMIT: float = 1500.0       # 한 판의 게임 시간(초). 넘으면 거기까지만 적는다
+const LEVEL_AT: Array[int] = [1, 6, 11, 14, 17]      # 막마다 들어설 때의 레벨. 막 1부터 이어서 한 판을 재어 얻었다(docs/design/growth_system.md)
 
 var _hand: String = "usual"
 var _dice: int = 0
@@ -57,46 +59,63 @@ func _on_title(sc: Node) -> void:
 	elif _in_scene == 60:
 		_started = true
 		sc.call("_start", false, false)
-		if _act > 0:
-			_skip_to(_act)
-
-# 막 2부터 재려면 그 막에 어울리는 스킬을 들려 준다(FunProbe 의 표).
-func _skip_to(act: int) -> void:
-	GameState.current_stage = GameState.act_start_stage(act)
-	var kit: Dictionary = (load("res://tools/FunProbe.gd") as GDScript).get_script_constant_map()["BUILDS"][act - 1]
-	for id: String in kit:
-		GameState.skills[id] = int(kit[id])
 
 func _way(sc: Node) -> int:
 	if not _only.is_empty():
 		sc.set("pool", [_only])
 		return 0
 	var pool: Array = sc.get("pool")
+	var open: Array = []
 	for i in pool.size():
-		if _wants.has(str((pool[i] as Dictionary).get("id", ""))):
+		var id: String = str((pool[i] as Dictionary).get("id", ""))
+		if _wants.has(id):
 			return i
-	return _luck.randi_range(0, pool.size() - 1)
+		if id not in ["route_hidden", "route_lab", "route_core_recovery"]:      # 숨은 방은 기록을 읽는 방이라 봇이 나오지 못한다
+			open.append(i)
+	if open.is_empty():
+		_done("PASS")                        # 보스전은 따로 잰다(SentinelAudit, final_play.py)
+		return 0
+	return int(open[_luck.randi_range(0, open.size() - 1)])
 
-# HAND_ONLY 의 맵이 나오는 스테이지로 간다.
+# 브리핑이 뜨면 재려는 자리로 건너간다. HAND_ONLY 의 맵이 나오는 스테이지이거나, 그 막의 처음이다.
+# 게임은 브리핑으로 가기 바로 앞에서 레벨과 기술을 모두 되돌린다(GameState.start_main_game). 타이틀에서 쥐여 준 것은 그때 사라진다.
 func _jump() -> void:
 	_jumped = true
 	var from: int = GameState.act_start_stage(_act)
-	for n in range(from, from + 3):
-		if RouteData._stage_in_range(_only, n):
-			if str(_only["id"]) == SceneRouter.FIRST_ROUTE:
-				return                       # 첫 맵은 게임이 알아서 데려간다. 같은 스테이지의 다른 맵(외벽 옥상)은 지도에서 고른다
-			if _act == 0:                    # 막 1의 둘째 스테이지부터는 카드를 두세 장 받은 다음이다
-				GameState.skills["dash"] = 1
-				GameState.skills["double_jump"] = 1
-			GameState.current_stage = n
-			break
+	var at: int = from
+	if not _only.is_empty():
+		if str(_only["id"]) == SceneRouter.FIRST_ROUTE:
+			return                           # 첫 맵은 게임이 알아서 데려간다. 같은 스테이지의 다른 맵(외벽 옥상)은 지도에서 고른다
+		while at < from + 2 and not RouteData._stage_in_range(_only, at):
+			at += 1
+	_grow(at - from)
+	GameState.current_stage = at
+	GameState.player_hp = GameState.effective_max_hp()
+	GameState.capture_act_checkpoint()
 	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+
+# 앞의 막과 스테이지에서 받았을 카드를 아무거나 골라 받고, 지나온 맵과 정했을 장치를 적어 둔다.
+func _grow(into: int) -> void:
+	GameState.route_history = []
+	for n in range(GameState.act_start_stage(_act) + into):
+		var ways: Array = RouteData.ALL_ROUTES.filter(func(r: Dictionary) -> bool: return RouteData._stage_in_range(r, n) and not GameState.route_history.has(str(r["id"])) and str(r["id"]) != str(_only.get("id", "")))
+		GameState.route_history.append(str((ways[_luck.randi_range(0, ways.size() - 1)] as Dictionary)["id"]) if not ways.is_empty() else "")
+	if _act == 0:
+		return
+	for a in _act:
+		GameState.current_stage = GameState.act_start_stage(a)      # 카드의 단계는 막마다 열린다
+		_deal(LEVEL_AT[a + 1] - LEVEL_AT[a])
+	GameState.current_stage = GameState.act_start_stage(_act)
+	_deal(into * (2 if _act < 3 else 1))
+	GameState.hold(["gun", "train"], _luck.randi_range(1, 2))
+	if _act > 1:
+		GameState.hold(["steam", "spark", "weight"], _luck.randi_range(1, 2))
 
 func _physics_process(delta: float) -> void:
 	if _over:
 		return
 	var sc: Node = get_tree().current_scene
-	if not _jumped and not _only.is_empty() and _started and sc != null and _name(sc) == "briefing":
+	if not _jumped and (not _only.is_empty() or _act > 0 and OS.get_environment("HAND_WHOLE") == "") and _started and sc != null and _name(sc) == "briefing":
 		_jump()
 		return
 	if _started and sc != null and _name(sc) != "stage" and (GameState.act_for_stage(GameState.current_stage) > _act or not _only.is_empty() and _rooms.size() > 0 and str(_rooms[-1]["end"]) == "GOAL"):
@@ -110,9 +129,9 @@ func _physics_process(delta: float) -> void:
 		GameState.current_segment = _seg      # 길을 고른 다음이고 방이 열리기 전이다
 		if not _dealt:
 			_dealt = true
-			_deal(2 * _seg)
+			_deal(_seg * (2 if _act == 0 else 1))
 
-# 건너뛴 방에서 받았을 카드. 봇이 방 하나를 지날 때마다 둘쯤 받았다.
+# 건너뛴 방에서 받았을 카드. 막 1에서는 방 하나를 지날 때마다 둘쯤, 그 뒤로는 하나쯤 받았다.
 func _deal(count: int) -> void:
 	for i in count:
 		var cards: Array = SkillSystem.roll_choices(GameState.skills)
