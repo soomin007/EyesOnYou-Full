@@ -1,0 +1,196 @@
+extends "res://tools/CampaignSmoke.gd"
+# 손재주가 다른 봇이 진짜 하트로 막을 끝까지 해 본다(python tools/hand_play.py).
+# 방마다 하트를 넉넉히 주고 재는 tools/FunProbe.gd 로는 처음 하는 사람이 막을 넘기는지 알 수 없었다. 여기서는 하트 셋을 막의 끝까지 들고 가고,
+# 쓰러지면 게임의 규칙대로 막의 처음부터 다시 하며, 레벨업 카드도 실제로 받는다. 화면 전환은 CampaignSmoke 의 것을 그대로 쓴다.
+#
+# 환경: HAND_KIND=new|usual|deft (tools/BotHand.gd), HAND_SEED=<번호>, HAND_ACT=<막, 0부터>, HAND_TRIES=<이만큼 쓰러지면 그만둔다>,
+#       HAND_ROUTES=<맵,맵,...> 이면 갈림길에서 그 맵이 나왔을 때 고른다, HAND_HELP=<개> 이면 쓰러질 때마다 하트를 하나씩 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)
+#       HAND_HERE=1 이면 쓰러진 방의 처음부터 다시 한다(이것도 아직 없는 규칙이다)
+# 마지막 줄: [HAND] DONE {json}
+
+const LIMIT: float = 1500.0       # 한 판의 게임 시간(초). 넘으면 거기까지만 적는다
+
+var _hand: String = "usual"
+var _dice: int = 0
+var _act: int = 0
+var _tries: int = 8
+var _wants: PackedStringArray = []
+var _bot: BotDriver = null
+var _room: Dictionary = {}        # 지금 방 {id, seg, t, hits, hp}
+var _rooms: Array = []            # 지나온 방들. 쓰러진 방도 들어간다
+var _falls: Array = []            # 쓰러진 자리들
+var _blows: Array = []            # 맞은 것 하나하나
+var _deaths: int = 0
+var _hits: int = 0
+var _hp: int = 0
+var _shards: int = 0              # 이 방에서 얻은 회복 조각
+var _had: int = 0
+var _for: int = 0                 # 봇을 넣은 방 장면
+var _back: Dictionary = {}        # HAND_HERE 로 되돌아갈 자리
+var _play_t: int = 0              # 방 안에서 움직인 프레임
+var _luck: RandomNumberGenerator = RandomNumberGenerator.new()
+
+func _ready() -> void:
+	_hand = OS.get_environment("HAND_KIND")
+	_dice = int(OS.get_environment("HAND_SEED"))
+	_act = int(OS.get_environment("HAND_ACT"))
+	_tries = maxi(1, int(OS.get_environment("HAND_TRIES")))
+	_wants = OS.get_environment("HAND_ROUTES").split(",", false)
+	_luck.seed = 4001 + _dice * 7919
+	seed(20261230 + _dice * 7919)
+	super()
+
+func _on_title(sc: Node) -> void:
+	if _in_scene == 20:
+		sc.call("_on_start_pressed")
+	elif _in_scene == 60:
+		_started = true
+		sc.call("_start", false, false)
+		if _act > 0:
+			_skip_to(_act)
+
+# 막 2부터 재려면 그 막에 어울리는 스킬을 들려 준다(FunProbe 의 표).
+func _skip_to(act: int) -> void:
+	GameState.current_stage = GameState.act_start_stage(act)
+	var kit: Dictionary = (load("res://tools/FunProbe.gd") as GDScript).get_script_constant_map()["BUILDS"][act - 1]
+	for id: String in kit:
+		GameState.skills[id] = int(kit[id])
+
+func _way(sc: Node) -> int:
+	var pool: Array = sc.get("pool")
+	for i in pool.size():
+		if _wants.has(str((pool[i] as Dictionary).get("id", ""))):
+			return i
+	return _luck.randi_range(0, pool.size() - 1)
+
+func _physics_process(delta: float) -> void:
+	if _over:
+		return
+	var sc: Node = get_tree().current_scene
+	if _started and sc != null and _name(sc) != "stage" and GameState.act_for_stage(GameState.current_stage) > _act:
+		_done("PASS")
+		return
+	if _tick > int(LIMIT * 60.0):
+		_done("TIME")
+		return
+	super(delta)
+
+func _on_stage(sc: Node) -> void:
+	if get_tree().paused:
+		if _bot != null and is_instance_valid(_bot):
+			_bot._release_all()
+		if GameState.death_count > _deaths:
+			_fell(sc)
+		_push_on()
+		return
+	if sc.get_instance_id() != _for:      # 방이 멈춘 채로 열리기도 하므로 장면이 바뀐 것을 보고 넣는다
+		_for = sc.get_instance_id()
+		_enter(sc)
+	if _room.is_empty():
+		return
+	_play_t += 1
+	_room["t"] = int(_room["t"]) + 1
+	if GameState.hits_taken > _hits:
+		_room["hits"] = int(_room["hits"]) + GameState.hits_taken - _hits
+		_hits = GameState.hits_taken
+		_blows.append(_blow(sc))
+	if GameState.heal_shards > _had:
+		_shards += GameState.heal_shards - _had
+	_had = GameState.heal_shards
+	if OS.get_environment("HAND_LOG") != "" and _play_t % int(OS.get_environment("HAND_LOG")) == 0:
+		_trace(sc)
+	if bool(sc.get("goal_reached")):
+		_leave("GOAL")
+	elif int(_room["t"]) > 240 * 60:
+		_leave("STUCK")
+		_done("STUCK")
+
+# 무엇에 어떻게 맞았는가. 총알이 아니라 몸이 부딪힌 것이면 touch 다.
+func _blow(sc: Node) -> Dictionary:
+	var p := sc.get("player") as CharacterBody2D
+	var near: float = 9999.0
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Node2D and (e as Node2D).get("dead") != true:
+			near = minf(near, (e as Node2D).global_position.distance_to(p.global_position))
+	return {"id": str(_room["id"]) + ":" + str(_room["seg"]), "x": int(p.global_position.x), "y": int(p.global_position.y), "by": GameState.hurt_by, "near": int(near),
+		"air": not p.is_on_floor(), "vx": int(p.velocity.x), "t": snappedf(float(_room["t"]) / 60.0, 0.1), "act": str(_bot.hand.get("last")) if _bot != null and _bot.hand != null else ""}
+
+# HAND_LOG=<틱> 이면 그만큼마다 요원과 가까운 적, 누르고 있는 키를 적는다.
+func _trace(sc: Node) -> void:
+	var p := sc.get("player") as CharacterBody2D
+	var foes: Array = []
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is Node2D and (e as Node2D).get("dead") != true and absf((e as Node2D).global_position.x - p.global_position.x) < 700.0:
+			foes.append("%d,%d%s" % [int((e as Node2D).global_position.x), int((e as Node2D).global_position.y), "!" if (e as Node).get("harmless") == true else ""])
+	var keys: Array = []
+	for k in ["move_left", "move_right", "move_down", "jump", "attack", "dash"]:
+		if Input.is_action_pressed(k):
+			keys.append(k.trim_prefix("move_"))
+	print("[HAND] t %.1f %s x %d y %d vx %d hp %d %s 표적 %s 적 %s" % [float(_room["t"]) / 60.0, str(_room["id"]), int(p.global_position.x), int(p.global_position.y), int(p.velocity.x), GameState.player_hp,
+		"+".join(keys), str(_bot._tgt_id != 0 and _bot._tgt_t > 0.0), " ".join(foes)])
+
+func _enter(sc: Node) -> void:
+	var more: int = mini(_falls.size(), int(OS.get_environment("HAND_HELP")))
+	if more > 0 and GameState.player_max_hp < 3 + more:
+		GameState.player_max_hp = 3 + more
+		GameState.player_hp = GameState.effective_max_hp()
+	_hits = GameState.hits_taken
+	_shards = 0
+	_had = GameState.heal_shards
+	_back = {"current_stage": GameState.current_stage, "current_route_id": GameState.current_route_id, "current_route_risk": GameState.current_route_risk, "current_segment": GameState.current_segment, "route_history": GameState.route_history.duplicate()}
+	_room = {"id": GameState.current_route_id.trim_prefix("route_"), "seg": GameState.current_segment, "t": 0, "hits": 0, "hp": GameState.player_hp, "try": _falls.size(), "lv": GameState.player_level}
+	_bot = BotDriver.new()
+	_bot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_bot.luck = _dice + _tick
+	(load("res://tools/BotHand.gd") as GDScript).new(_hand, _dice * 31 + _rooms.size()).call("take", _bot)
+	sc.add_child(_bot)
+	_bot.setup(sc)
+
+func _leave(how: String) -> void:
+	if _room.is_empty():
+		return
+	_room["end"] = how
+	_room["t"] = snappedf(float(_room["t"]) / 60.0, 0.1)
+	_room["left"] = GameState.player_hp
+	_room["shards"] = _shards
+	_rooms.append(_room)
+	_room = {}
+	if _bot != null and is_instance_valid(_bot):
+		_bot.stop()
+	_bot = null
+
+func _fell(sc: Node) -> void:
+	_deaths = GameState.death_count
+	var p: Node2D = sc.get("player")
+	var at: Vector2 = p.global_position if p != null and is_instance_valid(p) else Vector2.ZERO
+	_falls.append({"id": str(_room.get("id", "")), "seg": int(_room.get("seg", 0)), "x": int(at.x), "y": int(at.y), "by": GameState.hurt_by})
+	if not _room.is_empty():
+		_room["hits"] = int(_room["hits"]) + GameState.hits_taken - _hits
+	_leave("FELL")
+	if OS.get_environment("HAND_HERE") == "1":
+		for key: String in _back:
+			GameState.set(key, _back[key])
+		GameState.death_restart_in_place = true
+	if _falls.size() >= _tries:
+		_done("GAVE_UP")
+
+# 레벨업 카드는 아무거나 고른다. 처음 하는 사람은 무엇이 좋은지 모른다.
+func _push_on() -> void:
+	if _tick % 40 == 0:
+		var bs: Array = []
+		_buttons(get_tree().root, bs)
+		var cards: Array = bs.filter(func(b: Button) -> bool: return b.text == "" and b.get_child_count() > 0)
+		if get_tree().paused and cards.size() > 1:
+			(cards[_luck.randi_range(0, cards.size() - 1)] as Button).pressed.emit()
+			return
+	super()
+
+func _finish(ok: bool, why: String) -> void:
+	_done(("PASS" if ok else "FAIL") + " " + why)
+
+func _done(how: String) -> void:
+	if _over:
+		return
+	_over = true
+	print("[HAND] DONE ", JSON.stringify({"hand": _hand, "seed": _dice, "act": _act, "end": how, "falls": _falls, "blows": _blows, "rooms": _rooms, "play": snappedf(_play_t / 60.0, 0.1), "level": GameState.player_level}))
+	get_tree().quit()

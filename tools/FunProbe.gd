@@ -157,6 +157,8 @@ func _play(route: Dictionary, rid: String, seg: int, style: String, sd: int) -> 
 	bot.setup(stage)
 	if OS.get_environment("FUN_HUMAN") == "1":
 		bot.falter(sd)
+	if OS.get_environment("FUN_HAND") != "":
+		(load("res://tools/BotHand.gd") as GDScript).new(OS.get_environment("FUN_HAND"), sd).call("take", bot)
 	if style != "idle":
 		add_child(bot)
 	var kills0: int = GameState.kills_total

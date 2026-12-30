@@ -1,0 +1,112 @@
+"""손재주가 다른 봇 셋이 진짜 하트로 막을 끝까지 해 본다(tools/HandPlay.gd, tools/BotHand.gd).
+
+    python tools/hand_play.py [--act 1] [--hands new,usual,deft] [--seeds 8] [--routes rooftops,sewers] [--out <폴더>] [--jobs 5]
+    python tools/hand_play.py show <폴더> [--before <이전 폴더>]
+
+new 는 처음 해 보는 사람, usual 은 보통 사람, deft 는 익숙한 사람을 흉내 낸다. 하트 셋을 막의 끝까지 들고 가고, 쓰러지면 막의 처음부터 다시 한다.
+봇의 손재주는 사람을 재서 얻은 것이 아니라 정한 것이다. 방을 고치기 전과 후를 비교하고, 어느 자리에서 쓰러지는지를 볼 때 쓴다.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import statistics as st
+import sys
+import tempfile
+import time
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hidden_desktop import ROOT, isolated_env, run_headless  # noqa: E402
+
+WHO = {"new": "처음 하는 사람", "usual": "보통 사람", "deft": "익숙한 사람"}
+
+
+def one(hand: str, seed: int, a: argparse.Namespace, tmp: Path) -> dict:
+    routes = ",".join("route_" + r.removeprefix("route_") for r in a.routes.split(",") if r)
+    env = isolated_env(tmp / f"{hand}{seed}", {"HAND_KIND": hand, "HAND_SEED": str(seed), "HAND_ACT": str(a.act - 1), "HAND_TRIES": str(a.tries), "HAND_ROUTES": routes, "HAND_HELP": str(a.help_hearts), "HAND_HERE": "1" if a.here else ""})
+    try:
+        _, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/hand_play.tscn"], env, a.timeout)
+    except Exception as e:  # 시간 초과
+        return {"hand": hand, "seed": seed, "end": type(e).__name__, "falls": [], "rooms": [], "play": 0.0, "level": 0}
+    errs = [ln.strip() for ln in log.splitlines() if "SCRIPT ERROR" in ln or "Parse Error" in ln]
+    for ln in log.splitlines():
+        if ln.startswith("[HAND] DONE "):
+            got = json.loads(ln[12:])
+            got["errs"] = errs[:3]
+            return got
+    return {"hand": hand, "seed": seed, "end": "죽음 " + " / ".join(errs[:2] or log.splitlines()[-3:]), "falls": [], "rooms": [], "play": 0.0, "level": 0}
+
+
+def show(runs: list[dict]) -> None:
+    by = defaultdict(list)
+    for r in runs:
+        by[r["hand"]].append(r)
+    for hand in [h for h in WHO if h in by]:
+        rs = by[hand]
+        ok = [r for r in rs if r["end"] == "PASS"]
+        falls = [len(r["falls"]) for r in rs]
+        print(f"\n{WHO[hand]} {len(rs)}판: 막을 끝낸 판 {len(ok)}, 쓰러진 횟수 평균 {st.mean(falls):.1f} (가운데 {st.median(falls):.0f}, 한 번도 안 쓰러진 판 {falls.count(0)}), "
+              f"방 안에서 보낸 시간 {st.mean(r['play'] for r in rs):.0f}초")
+        odd = [f"{r['seed']}:{r['end'][:120]}" for r in rs if r["end"] not in ("PASS", "GAVE_UP")] + [e for r in rs for e in r.get("errs", [])][:3]
+        if odd:
+            print("  끝까지 못 잰 판", odd)
+        rooms = defaultdict(list)
+        for r in rs:
+            for m in r["rooms"]:
+                rooms[f"{m['id']}:{m['seg']}"].append(m)
+        for k, ms in rooms.items():
+            done = [m for m in ms if m["end"] == "GOAL"]
+            t = st.mean(m["t"] for m in done) if done else 0.0
+            hit = st.mean(m["hits"] for m in ms)
+            fell = sum(m["end"] == "FELL" for m in ms)
+            secs = sum(m["t"] for m in ms)
+            print(f"  {k:22s} {len(ms):3d}번 들어가 {fell:2d}번 쓰러짐, 끝낸 판 {t:5.1f}초, 맞은 횟수 {hit:4.1f}, 1분에 {60 * sum(m['hits'] for m in ms) / max(secs, 1):4.1f}")
+        where = Counter((f"{f['id']}:{f['seg']}", f["x"] // 200 * 200, f["by"]) for r in rs for f in r["falls"])
+        if where:
+            print("  쓰러진 자리", ", ".join(f"{k[0]} x{k[1]} {k[2]} {n}번" for k, n in where.most_common(8)))
+
+
+def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == "show":
+        ap = argparse.ArgumentParser()
+        ap.add_argument("cmd")
+        ap.add_argument("folder")
+        ap.add_argument("--before")
+        a = ap.parse_args()
+        for title, f in [("이전", a.before), ("지금", a.folder)]:
+            if f:
+                print(f"== {title} {f}")
+                show([json.loads(p.read_text(encoding="utf-8")) for p in sorted(Path(f).glob("*.json"))])
+        return 0
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--act", type=int, default=1)
+    ap.add_argument("--hands", default="new,usual,deft")
+    ap.add_argument("--seeds", type=int, default=8)
+    ap.add_argument("--first", type=int, default=0, help="첫 시드")
+    ap.add_argument("--tries", type=int, default=8, help="이만큼 쓰러지면 그 판은 그만둔다")
+    ap.add_argument("--routes", default="")
+    ap.add_argument("--here", action="store_true", help="막의 처음이 아니라 쓰러진 방의 처음부터 다시 한다(아직 없는 규칙을 미리 재 본다)")
+    ap.add_argument("--help-hearts", type=int, default=0, help="쓰러질 때마다 하트를 하나씩, 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)")
+    ap.add_argument("--out", default="")
+    ap.add_argument("--jobs", type=int, default=5)
+    ap.add_argument("--timeout", type=int, default=240)
+    a = ap.parse_args()
+    t0 = time.time()
+    with tempfile.TemporaryDirectory(prefix="hand_", ignore_cleanup_errors=True) as td, ThreadPoolExecutor(a.jobs) as ex:
+        want = [(h, s) for s in range(a.first, a.first + a.seeds) for h in a.hands.split(",")]
+        runs = list(ex.map(lambda w: one(w[0], w[1], a, Path(td)), want))
+    if a.out:
+        out = Path(a.out)
+        out.mkdir(parents=True, exist_ok=True)
+        for r in runs:
+            (out / f"{r['hand']}_{r['seed']:02d}.json").write_text(json.dumps(r, ensure_ascii=False), encoding="utf-8")
+    show(runs)
+    print(f"\n[hand] {len(runs)}판, {time.time() - t0:.0f}초")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
