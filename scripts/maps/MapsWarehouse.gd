@@ -27,7 +27,7 @@ static func _warehouse_dock() -> Dictionary:
 		"boxes": [
 			{"what": "weight", "box": Vector2(1400, 512), "weights": [880, Vector2(1610, 238), 2498],
 				"won": ["cut_weight", "프레스 내려놨습니다. 올라타시면 위로 올립니다.", 3.0],
-				"crowd": [["patrol", Vector2(490, 600), {"face": 1}, 1.4], ["patrol", Vector2(760, 600), {"face": 1}, 2.6]]},
+				"crowd": [["patrol", Vector2(490, 600), {"face": 1, "ace": false}, 1.4], ["patrol", Vector2(760, 600), {"face": 1, "ace": false}, 2.6]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(1500, 290), "wake": 930.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
@@ -37,23 +37,24 @@ static func _warehouse_dock() -> Dictionary:
 			{"pos": Vector2(2350, 450), "w": 180.0},
 			{"pos": Vector2(1800, 250), "w": 200.0},   # 둘째 추를 타야 닿는 위층. 아래 발판에서는 두 번 뛰어도 닿지 않는다
 		],
-		# 묻는 것: 벨트에 실려 누구 앞으로 가는가. 벨트 끝마다 앞을 막는 적과 위에서 내려다보는 적을 짝지었다.
-		# 예전 배치는 "별거 없이 쉽게 지나왔어"(사용자 2026-08-18)라는 말을 들었다. 수를 줄이지 않는다.
+		# 묻는 것: 벨트에 실려 누구 앞으로 가는가. 벨트의 끝마다 앞을 막는 적이 서 있고, 둘째 벨트는 유탄병이 위에서 내려다본다.
+		# 예전 배치는 "별거 없이 쉽게 지나왔어"(사용자 2026-08-18)라는 말을 들어 수를 늘렸다. 2026-12-29 에 적의 체력을 올린 다음에는 보통 봇이 32번 들어가 31번 쓰러져서, 발판의 경비를 빼고 벨트 끝의 방패병을 경비로 바꿨다(2026-12-31).
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(700, 600), "face": 1},
-				{"pos": Vector2(1240, 428), "face": -1, "post": true},
-				{"pos": Vector2(1665, 600), "face": 1, "post": true},
+				{"pos": Vector2(700, 600), "face": 1, "ace": false},
+				{"pos": Vector2(1665, 600), "face": 1, "post": true, "ace": false},
+				{"pos": Vector2(1310, 600), "face": -1, "post": true, "ace": false},      # 첫 벨트의 끝을 막고 선다
 				{"pos": Vector2(2660, 600), "face": -1},
 			],
 			"bomber": [{"pos": Vector2(1560, 600), "face": 1, "post": true}, Vector2(2600, 600)],
-			"shield": [{"pos": Vector2(1320, 600), "face": -1}],
 			"grenadier": [{"pos": Vector2(2350, 428), "face": -1, "post": true}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1295, 420.0), Vector2(2405, 420.0), Vector2(1760, 208.0)],   # 앞의 둘은 발판 위 적의 등 뒤
-			"hp_pickups": [Vector2(1850, 208.0)],
+			"xp_orbs":    [Vector2(1295, 420.0), Vector2(2405, 420.0), Vector2(1760, 208.0)],
+			"hp_pickups": [Vector2(1450, 570.0), Vector2(1720, 570.0), Vector2(1850, 208.0), Vector2(2700, 570.0)],
 		},
+		# 첫 벨트(460~1180) 위로는 내리지 않는다. 실려 가다가 그대로 부딪힌다
+		"rush": [{"x": 1600.0, "men": [1930.0, 1980.0]}],
 		"spikes": [],
 		"no_spike_fallback": true,   # 벨트 리듬이 시그니처 · 가시 소음 금지(지하철 동형)
 		"conveyors": [
@@ -76,10 +77,9 @@ static func _warehouse_racks() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "weight"],
 		"boxes": [
-			{"what": "weight", "box": Vector2(1390, 512), "weights": [Vector2(890, 318), Vector2(1700, 238)],
-				"crowd": [["patrol", Vector2(2210, 600), {"face": -1}, 1.8]]},
+			{"what": "weight", "box": Vector2(1390, 512), "weights": [Vector2(890, 318), Vector2(1700, 238)]},
 			{"what": "weight", "box": Vector2(2400, 512), "weights": [Vector2(2780, 238), Vector2(3430, 318), Vector2(3970, 238)],
-				"crowd": [["patrol", Vector2(3120, 600), {"face": -1}, 1.8]]},
+				"crowd": [["patrol", Vector2(3120, 600), {"face": -1, "ace": false}, 1.8]]},
 		],
 		"platforms": [
 			# 적재함 + 적재탑 3개(수칙 3·5) · 벨트와 결합: 순방향(700~1350) 탄력으로 탑 A,
@@ -103,28 +103,32 @@ static func _warehouse_racks() -> Dictionary:
 		],
 		# 묻는 것: 벨트가 어느 추 밑으로 누구를 실어 오는가. 배전함 둘이 추를 다섯 거느리고, 추는 모두 벨트의 끝이나 탑의 곁에 있다.
 		# 폭탄병 셋 가운데 둘은 추의 바로 곁에 등을 보이고 서 있다. 케이블을 끊는 순간 깔려서 곁의 경비까지 함께 터진다.
-		# 거꾸로 흐르는 벨트(1700~2350, 3600~4300)는 방패병과 마지막 폭탄병을 추 밑으로 싣고 온다. 저항을 몰아 둔 자리다(사용자 2026-08-18).
+		# 거꾸로 흐르는 마지막 벨트(3600~4300)는 폭탄병을 추 밑으로 싣고 온다. 저항을 몰아 둔 자리다(사용자 2026-08-18).
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(780, 600), "face": 1},
-				{"pos": Vector2(1755, 600), "face": 1, "post": true},     # 첫 배전함의 추 곁
-				{"pos": Vector2(1860, 308), "face": -1, "post": true},   # 적재탑 B
-				{"pos": Vector2(2726, 600), "face": 1, "post": true},     # 둘째 배전함의 추 곁
+				{"pos": Vector2(780, 600), "face": 1, "ace": false},
+				{"pos": Vector2(1755, 600), "face": 1, "post": true, "ace": false},     # 첫 배전함의 추 곁
+				{"pos": Vector2(1860, 308), "face": -1, "post": true, "ace": false},   # 적재탑 B
+				{"pos": Vector2(2726, 600), "face": 1, "post": true, "ace": true},     # 둘째 배전함의 추 곁. 이 방의 조준병은 이 하나다
 				{"pos": Vector2(3300, 308), "face": -1, "post": true},   # 적재탑 C
 			],
-			"sniper": [Vector2(4180, 428)],                              # 마지막 벨트의 정면. 건너편 발판과 추 위에서 총이 닿는다
+			"sniper": [Vector2(4235, 428)],                              # 마지막 벨트의 정면. 건너편 발판과 추 위에서 총이 닿는다
 			"bomber": [
 				{"pos": Vector2(1646, 600), "face": 1, "post": true},
 				{"pos": Vector2(2834, 600), "face": 1, "post": true},
 				{"pos": Vector2(4300, 600), "face": -1},
 			],
-			"shield": [{"pos": Vector2(2160, 600), "face": -1}],
+			"shield": [{"pos": Vector2(2560, 600), "face": -1, "post": true, "range": 40.0}],      # 벨트의 바깥. 벨트(1700~2350)에 세우면 요원이 추에서 내려서는 자리(1650)까지 실려 간다
 		},
 		"rewards": {
 			"gate_orbs":  [Vector2(3720, 184.0), Vector2(3760, 184.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1180, 300.0), Vector2(1515, 208.0), Vector2(2060, 410.0), Vector2(3335, 300.0), Vector2(4150, 208.0)],
-			"hp_pickups": [Vector2(1895, 300.0), Vector2(2960, 208.0), Vector2(4215, 208.0)],   # 적재탑 B와 위층 둘
+			"hp_pickups": [Vector2(1450, 570.0), Vector2(1895, 300.0), Vector2(2480, 570.0), Vector2(2960, 208.0), Vector2(3560, 570.0), Vector2(3860, 570.0), Vector2(4215, 208.0)],   # 배전함 곁의 둘과 마지막 벨트의 앞, 적재탑 B와 위층 둘
 		},
+		"rush": [
+			{"x": 800.0, "men": [1280.0, 1320.0]},
+			{"x": 2700.0, "men": [3090.0, 3140.0]},
+		],
 		"spikes": [],
 		# 시그니처 · 컨베이어 바닥(§8 확산 6호, 2026-08-17): 지면 구간이 흐른다.
 		# 벨트 A = 순방향(타면 빠름) / 벨트 B = 역방향(거스르며 자폭병·방패병 상대 = 이 맵 손맛) /
@@ -152,7 +156,7 @@ static func _warehouse_shipping() -> Dictionary:
 		"devices": ["link", "weight"],
 		"boxes": [
 			{"what": "weight", "box": Vector2(1600, 512), "weights": [Vector2(1060, 428), Vector2(1752, 438), Vector2(2290, 428), Vector2(2800, 448)],
-				"crowd": [["patrol", Vector2(2130, 600), {"face": -1}, 1.4]]},
+				"crowd": [["patrol", Vector2(1752, 600), {"face": -1, "ace": false}, 1.4]]},      # 둘째 추의 밑
 		],
 		"mid_gate": {"x": 2950.0, "mode": "clear", "zone": [2300.0, 2900.0], "own_hint": true},
 		"platforms": [
@@ -162,26 +166,26 @@ static func _warehouse_shipping() -> Dictionary:
 			{"pos": Vector2(2640, 460), "w": 180.0},   # 검수 구역 상단(저격 배점)
 		],
 		# 묻는 것: 누구부터 끊어야 문이 열리는가. 노란 선 안쪽에 역할이 다른 넷을 두었다(관문 저항은 사용자 2026-08-18 요청).
-		# 방패병은 구역(2300~) 밖에만 둔다. 구역 안에 넣으면 정면 교착에서 문이 안 열린다(봇 실측 90초 초과).
+		# 방패병은 두지 않는다. 구역(2300~) 안에 넣으면 정면 교착에서 문이 안 열리고(봇 실측 90초 초과), 벨트(600~1500)에 세우면 내려놓은 추의 뒤로 실려 가 길을 막는다.
 		"enemies": {
 			"patrol": [
-				Vector2(900, 600),
-				{"pos": Vector2(1300, 418), "face": -1, "post": true},     # 거꾸로 흐르는 벨트를 내려다본다
-				{"pos": Vector2(1658, 600), "face": 1, "post": true},      # 둘째 추에 폭탄병이 깔리면 함께 쓰러진다
-				{"pos": Vector2(1945, 428), "face": -1, "post": true},
-				{"pos": Vector2(2400, 600), "face": -1},
-				{"pos": Vector2(2540, 600), "face": -1},
+				{"pos": Vector2(900, 600), "ace": false},
+				{"pos": Vector2(1658, 600), "face": 1, "post": true, "ace": false},      # 둘째 추에 폭탄병이 깔리면 함께 쓰러진다
+				{"pos": Vector2(2540, 600), "face": -1, "ace": false},      # 둘째 벨트(1800~2500)의 바깥. 벨트에 세우면 왼쪽 끝으로 실려 가 뛰어오르는 자리에 쌓인다
+				{"pos": Vector2(2620, 600), "face": -1},
 			],
 			"bomber": [{"pos": Vector2(1700, 600), "face": 1, "post": true}],
-			"sniper": [Vector2(2640, 428)],
-			"shield": [{"pos": Vector2(1420, 600), "face": -1}],
-			"jammer": [Vector2(1852, 428)],      # 선반 위에 있어 바닥에서는 맞지 않는다. 높이가 같은 앞의 발판(1300)에서 쏘거나 올라가야 한다
+			"sniper": [Vector2(2705, 428)],      # 발판의 오른쪽 끝. 배전함과 방해 장치를 다루는 자리까지는 조준선이 닿지 않는다
+			"jammer": [Vector2(1915, 428)],      # 뛰어오르는 왼쪽 끝을 비운다. 선반 위에 있어 바닥에서는 맞지 않는다. 높이가 같은 앞의 발판(1300)에서 쏘거나 올라가야 한다
 			"grenadier": [{"pos": Vector2(2744, 600), "face": -1, "post": true}],   # 마지막 추의 바로 곁. 배전함을 끊어 두면 VEIL 이 맡는다
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1300, 410.0), Vector2(1955, 420.0)],
-			"hp_pickups": [Vector2(2695, 430.0)],   # 구역 안, 저격수의 자리
+			"hp_pickups": [Vector2(540, 570.0), Vector2(1560, 570.0), Vector2(2180, 570.0), Vector2(2695, 430.0)],   # 마지막 것은 구역 안, 저격수의 자리
 		},
+		"rush": [
+			{"x": 500.0, "men": [780.0, 830.0]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,
 		"conveyors": [

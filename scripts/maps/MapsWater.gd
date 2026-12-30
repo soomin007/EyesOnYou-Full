@@ -231,7 +231,7 @@ static func _cooling_intake() -> Dictionary:
 		"boxes": [
 			{"what": "steam", "box": Vector2(860, 512), "vents": [520, 1050, 1600],
 				"won": ["cut_steam", "김 나오는 구멍을 밟고 뛰세요. 제가 띄워 드릴게요.", 3.0],
-				"crowd": [["patrol", Vector2(1540, 600), {"face": -1}, 1.4], ["patrol", Vector2(1680, 600), {"face": -1}, 2.0]]},
+				"crowd": [["patrol", Vector2(1680, 600), {"face": -1, "ace": false}, 1.6]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2150, 290), "wake": 1640.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"platforms": [
@@ -248,21 +248,20 @@ static func _cooling_intake() -> Dictionary:
 		# 묻는 것: 경비 셋이 버티는 구멍을 뚫고 지나갈 것인가, 그 구멍을 빼앗을 것인가.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(1000, 600), "face": -1, "post": true},
-				{"pos": Vector2(1110, 600), "face": -1, "post": true},
-				{"pos": Vector2(1390, 438), "face": -1, "post": true},
-				{"pos": Vector2(1980, 448), "face": -1},
+				{"pos": Vector2(1000, 600), "face": -1, "post": true, "ace": false},
+				{"pos": Vector2(1110, 600), "face": -1, "post": true, "ace": false},
+				{"pos": Vector2(1980, 448), "face": -1, "ace": false},
 				{"pos": Vector2(2470, 600), "face": -1},
 			],
 			"shield": [
-				{"pos": Vector2(1190, 600), "face": -1},
-				{"pos": Vector2(2290, 600), "face": -1},
+				{"pos": Vector2(1190, 600), "face": -1, "post": true, "range": 40.0},
 			],
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(990, 200.0), Vector2(1425, 430.0), Vector2(2050, 440.0)],
-			"hp_pickups": [Vector2(1110, 200.0)],
+			"hp_pickups": [Vector2(1110, 200.0), Vector2(1270, 570.0), Vector2(1860, 570.0), Vector2(2330, 570.0)],   # 첫 것은 김을 타야 닿는다. 나머지는 싸움을 지난 자리
 		},
+		"rush": [{"x": 1360.0, "men": [1740.0, 1790.0]}],      # 구멍을 지키는 셋과 싸우는 동안에는 부르지 않는다
 		"spikes": [],
 		"no_spike_fallback": true,   # 증기 리듬이 시그니처 · 가시 소음 금지
 	}
@@ -280,9 +279,8 @@ static func _cooling_core() -> Dictionary:
 		"devices": ["link"],
 		"boxes": [
 			{"what": "steam", "box": Vector2(780, 512), "vents": [380, 900, 1380, 1760],
-				"crowd": [["patrol", Vector2(1365, 600), {"face": -1}, 1.6], ["patrol", Vector2(1450, 600), {"face": -1}, 2.2]]},
-			{"what": "steam", "box": Vector2(2480, 512), "vents": [2360, 2820, 3250, 3700, 4100],
-				"crowd": [["patrol", Vector2(3290, 600), {"face": -1}, 1.4]]},
+				"crowd": [["patrol", Vector2(1365, 600), {"face": -1, "ace": false}, 1.6]]},
+			{"what": "steam", "box": Vector2(2480, 512), "vents": [2360, 2820, 3250, 3700, 4100]},
 		],
 		"platforms": [
 			# 파이프 발판 · 증기 분출구를 넘거나 드론을 피하는 위치.
@@ -319,25 +317,29 @@ static func _cooling_core() -> Dictionary:
 		# 레버 발판 자체는 비워 둔다(사용자 2026-06-19, 레버는 안전한 자리에).
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(860, 600), "face": 1, "post": true},      # 등을 보이고 있다. 배전함부터 쏠 틈이 난다
-				{"pos": Vector2(960, 600), "face": 1, "post": true},
-				{"pos": Vector2(2750, 600), "face": -1, "post": true},
+				{"pos": Vector2(860, 600), "face": 1, "post": true, "ace": false},      # 등을 보이고 있다. 배전함부터 쏠 틈이 난다
+				{"pos": Vector2(960, 600), "face": 1, "post": true, "ace": false},
+				{"pos": Vector2(2750, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(2860, 600), "face": -1, "post": true},
-				{"pos": Vector2(2570, 418), "face": -1, "post": true},     # 케이블이 끊기는 느린 순간에 발판을 뚫고 내려서면 몸이 발판에 낀 채로 보인다
-				{"pos": Vector2(4220, 438), "face": -1},
+				{"pos": Vector2(4220, 438), "face": -1, "ace": false},
 			],
-			"drone":  [Vector2(1180, 320), Vector2(3850, 250)],
+			"drone":  [Vector2(3850, 250)],
 			"grenadier": [{"pos": Vector2(1900, 438), "face": -1, "post": true}],
-			"shield": [{"pos": Vector2(2900, 600), "face": -1}, {"pos": Vector2(3800, 600), "face": -1}],
+			"shield": [{"pos": Vector2(2900, 600), "face": -1}, {"pos": Vector2(3800, 600), "face": -1, "post": true, "range": 60.0}],
 		},
-		# 비틀기: 다 지났다고 믿은 출구 쪽에서 폭탄병이 뛰어온다. 방패병(3560)을 그냥 넘어왔다면 앞뒤로 끼인다.
+		# 비틀기: 다 지났다고 믿은 출구 쪽에서 폭탄병이 뛰어온다. 방패병(3800)을 그냥 넘어왔다면 앞뒤로 끼인다.
 		"ambushes": [{"x": 3900.0, "enemies": {"bomber": [Vector2(4360, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1250, 140.0), Vector2(1950, 430.0), Vector2(2640, 140.0), Vector2(3850, 410.0)],
 			# 알코브(2120,180), 흡인 반경 축소(직접 도달 필요). XP 3.
 			"gate_orbs":  [Vector2(2095, 148.0), Vector2(2120, 148.0), Vector2(2145, 148.0)],
-			"hp_pickups": [Vector2(1900, 140.0), Vector2(2655, 410.0)],   # 위층 통로의 가운데, 발판 위 경비의 등 뒤
+			"hp_pickups": [Vector2(1900, 140.0), Vector2(2655, 410.0), Vector2(500, 570.0), Vector2(1120, 570.0), Vector2(2230, 570.0), Vector2(3560, 570.0), Vector2(3940, 570.0)],   # 위층 통로의 가운데, 배전함 너머의 발판, 그리고 싸움마다 그다음의 바닥
 		},
+		# 배전함 앞의 셋(2750~2900)이나 드론과 방패병(3800)과 싸우는 동안에는 부르지 않고, 등 뒤로도 내리지 않는다
+		"rush": [
+			{"x": 1180.0, "men": [1450.0, 1665.0]},
+			{"x": 2900.0, "men": [3130.0, 3170.0]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,   # 증기와 짜 놓은 조우 사이에 자동 가시가 끼지 않게
 	}
@@ -380,24 +382,22 @@ static func _cooling_exhaust() -> Dictionary:
 		# 묻는 것: 레버를 당기기 전에 뒤를 비웠는가. 레버로 오르는 순간 뒤에서 폭탄병이 달려온다. 증기를 빼앗아 두었으면 폭탄병은 구멍(2060)을 넘다가 김에 걸린다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(900, 600), "face": 1},
-				{"pos": Vector2(1360, 600), "face": -1, "post": true},
-				{"pos": Vector2(1600, 600), "face": -1, "post": true},
+				{"pos": Vector2(900, 600), "face": 1, "ace": false},
+				{"pos": Vector2(1570, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(2640, 600), "face": -1},
 				{"pos": Vector2(2770, 600), "face": -1},
 			],
-			"shield": [{"pos": Vector2(1725, 600), "face": -1}, {"pos": Vector2(3000, 600), "face": -1}],
-			# 드론은 레버(2560) 상공 초기 점유 금지 · 호버 고도가 레버 발판과 겹쳐 당기기
-			# 소프트락 위험(봇 실측 · 유도 없는 실플레이어도 동형).
-			"drone":  [Vector2(1860, 240)],
-			"grenadier": [{"pos": Vector2(1800, 438), "face": -1, "post": true}],
-			"jammer": [{"pos": Vector2(1790, 600), "reach": 400.0}],      # 방패병의 등 뒤. 높이 달린 배전함까지 막는다
+			"shield": [{"pos": Vector2(3000, 600), "face": -1}],
+			# 드론은 두지 않는다. 레버(2560) 위에 뜨면 레버를 당길 수 없고, 1860 에 두면 유탄병과 방해 장치에 겹친다.
+			"grenadier": [{"pos": Vector2(1850, 438), "face": -1, "post": true, "range": 20.0}],
+			"jammer": [{"pos": Vector2(1790, 600), "reach": 400.0}],      # 유탄병의 발판 밑. 높이 달린 배전함까지 막는다
 		},
 		"ambushes": [{"x": 2480.0, "enemies": {"bomber": [Vector2(1980, 600)]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0), Vector2(1300, 210.0), Vector2(2560, 350.0)],      # 가운데 것은 하늘빛 김을 타야 닿는다
-			"hp_pickups": [Vector2(1855, 430.0)],   # 유탄병의 자리
+			"hp_pickups": [Vector2(560, 570.0), Vector2(1130, 570.0), Vector2(1855, 430.0), Vector2(2200, 570.0)],   # 1855 의 것은 유탄병의 자리
 		},
+		"rush": [{"x": 620.0, "men": [950.0, 1000.0]}],      # 유탄병의 앞(1480)과 레버의 발판(2560)에는 부르지 않는다
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
@@ -523,8 +523,8 @@ static func _condenser_inlet() -> Dictionary:
 		"boxes": [
 			{"what": "drip", "box": Vector2(1040, 512), "drips": [900, 1500, 2050],
 				"won": ["cut_drip", "경비가 배관 밑으로 지나가면 뜨거운 물을 틀게요.", 2.6],
-				"crowd": [["patrol", Vector2(1420, 600), {"face": -1}, 1.6], ["patrol", Vector2(1600, 600), {"face": -1}, 2.6],
-					["patrol", Vector2(2160, 600), {"face": -1}, 5.5], ["patrol", Vector2(2350, 600), {"face": -1}, 6.5]]},
+				"crowd": [["patrol", Vector2(1600, 600), {"face": -1, "post": true, "ace": false}, 2.0],
+					["patrol", Vector2(2160, 600), {"face": -1, "ace": false}, 5.5]]},
 		],
 		"no_spike_fallback": true,
 		"platforms": [
@@ -544,19 +544,21 @@ static func _condenser_inlet() -> Dictionary:
 		# 뜯지 않으면 낙수를 피할 자리와 유탄이 닿지 않는 자리(유탄병의 발밑)를 골라 가며 뒤쪽의 셋과 싸운다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(920, 600), "face": 1},
-				{"pos": Vector2(1180, 428), "face": -1},
-				{"pos": Vector2(1465, 600), "face": -1, "post": true},
+				{"pos": Vector2(920, 600), "face": 1, "ace": false},
 				{"pos": Vector2(1545, 600), "face": -1, "post": true},
 				{"pos": Vector2(2280, 600), "face": -1},
 			],
-			"grenadier": [{"pos": Vector2(1750, 448), "face": -1, "post": true}],
-			"shield": [{"pos": Vector2(2110, 600), "face": -1}],
+			"grenadier": [{"pos": Vector2(1800, 448), "face": -1, "post": true, "range": 20.0}],      # 뛰어오르는 쪽을 비운다
+			"shield": [{"pos": Vector2(2110, 600), "face": -1, "post": true, "range": 80.0}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1225, 420.0)],   # 발판 위 경비의 등 뒤
-			"hp_pickups": [],
+			"xp_orbs":    [Vector2(1225, 420.0)],
+			"hp_pickups": [Vector2(1260, 570.0), Vector2(1920, 570.0)],   # 관 밑의 둘과 유탄병의 앞, 방패병의 앞
 		},
+		"rush": [
+			{"x": 500.0, "men": [780.0, 830.0]},
+			{"x": 1860.0, "men": [2370.0, 2420.0]},
+		],
 		"spikes": [],
 	}
 
@@ -572,9 +574,9 @@ static func _condenser_hall() -> Dictionary:
 		"devices": ["link"],
 		"boxes": [
 			{"what": "drip", "box": Vector2(990, 512), "drips": [420, 880, 1340],
-				"crowd": [["patrol", Vector2(1780, 600), {"face": -1}, 2.0]]},
+				"crowd": [["patrol", Vector2(1780, 600), {"face": -1, "ace": false}, 2.0]]},
 			{"what": "drip", "box": Vector2(2200, 454), "drips": [1820, 2300, 2760],
-				"crowd": [["patrol", Vector2(2420, 600), {"face": -1}, 2.0], ["patrol", Vector2(2720, 600), {"face": -1}, 4.5], ["patrol", Vector2(3090, 600), {"face": -1}, 6.5]]},
+				"crowd": [["patrol", Vector2(2420, 600), {"face": -1, "ace": false}, 2.0], ["patrol", Vector2(2720, 600), {"face": -1, "ace": false}, 4.5]]},
 		],
 		"no_spike_fallback": true,
 		"platforms": [
@@ -601,23 +603,27 @@ static func _condenser_hall() -> Dictionary:
 		# 묻는 것: 윗길로 갈 것인가. 코일 위(1560,340)는 드론과 가깝고 꼭대기를 경비가 지킨다. 아랫길에서는 배전함을 뜯을 때까지 물이 양쪽에서 떨어지고, 뜯은 다음에는 드론까지 그 물에 맞는다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(840, 600), "face": 1},
-				{"pos": Vector2(1290, 600), "face": -1, "post": true},
+				{"pos": Vector2(840, 600), "face": 1, "ace": false},
+				{"pos": Vector2(1290, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(1385, 600), "face": -1, "post": true},
 				{"pos": Vector2(1560, 318), "face": -1, "post": true},
 				{"pos": Vector2(1870, 600), "face": -1, "post": true},
-				{"pos": Vector2(2370, 600), "face": -1, "post": true},
 				{"pos": Vector2(3000, 600), "face": -1},
 			],
-			"shield": [{"pos": Vector2(2280, 600), "face": -1}],
-			"drone":  [Vector2(1130, 250), Vector2(2040, 240), Vector2(2800, 250)],
+			"shield": [{"pos": Vector2(2280, 600), "face": -1, "post": true, "range": 60.0}],
+			"drone":  [Vector2(2800, 250)],
 			"grenadier": [{"pos": Vector2(2520, 418), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"gate_orbs":  [Vector2(2000, 184.0), Vector2(2040, 184.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1100, 400.0), Vector2(1605, 310.0)],
-			"hp_pickups": [Vector2(3040, 440.0)],
+			"hp_pickups": [Vector2(1100, 570.0), Vector2(1620, 570.0), Vector2(2040, 570.0), Vector2(3040, 440.0)],   # 싸움마다 그다음에 물이 떨어지지 않는 자리
 		},
+		"rush": [
+			{"x": 500.0, "men": [740.0, 790.0]},
+			{"x": 1540.0, "men": [1920.0, 1970.0]},
+			{"x": 2400.0, "men": [2640.0, 2690.0, 2830.0]},
+		],
 		"spikes": [],
 	}
 
@@ -635,7 +641,7 @@ static func _condenser_basin() -> Dictionary:
 		"devices": ["link"],
 		"boxes": [
 			{"what": "drip", "box": Vector2(1010, 512), "drips": [480, 900, 1320, 1740, 2120, 2560],
-				"crowd": [["patrol", Vector2(1430, 600), {"face": -1}, 2.0], ["patrol", Vector2(1560, 600), {"face": -1}, 3.2]]},
+				"crowd": [["patrol", Vector2(1560, 600), {"face": -1, "ace": false}, 2.4]]},
 		],
 		# 레버 y = 발판 top(440) - 22 · Δ160(더블점프 직행) · 상공 드론 초기 배치 금지 규칙 준수.
 		"mid_gate": {"x": 2700.0, "mode": "lever", "lever": Vector2(2380.0, 418.0), "own_hint": true},
@@ -661,22 +667,24 @@ static func _condenser_basin() -> Dictionary:
 		# 압력 절정은 레버 접근(1900~2380)이다. 앞에는 방패병과 문을 지키는 둘이 있고, 뒤에서는 둘이 쫓아와 관(2120) 밑을 지난다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(870, 600), "face": 1},
-				{"pos": Vector2(1290, 600), "face": -1, "post": true},
-				{"pos": Vector2(1365, 600), "face": -1, "post": true},
+				{"pos": Vector2(870, 600), "face": 1, "ace": false},
+				{"pos": Vector2(1290, 600), "face": -1, "post": true, "ace": false},      # 저격수가 겨누는 자리라 조준병이 아니고 혼자다
 				{"pos": Vector2(2200, 600), "face": -1},
 				{"pos": Vector2(2600, 600), "face": -1},
 				{"pos": Vector2(2810, 600), "face": -1},
 			],
-			"sniper": [Vector2(1640, 428)],
-			"drone":  [Vector2(1150, 240), Vector2(2000, 250)],
-			"shield": [{"pos": Vector2(2060, 600), "face": -1}],
-			"jammer": [{"pos": Vector2(1430, 600), "reach": 440.0}],      # 낙수 밑을 지키는 둘의 뒤. 저격수의 조준선 안에 있다
+			"sniper": [Vector2(1755, 428)],      # 배전함(1010) 앞의 싸움까지는 조준선이 닿지 않는다
+			"drone":  [Vector2(2000, 250)],
+			"shield": [{"pos": Vector2(2060, 600), "face": -1, "post": true, "range": 60.0}],
+			"jammer": [{"pos": Vector2(1430, 600), "reach": 440.0}],      # 낙수 밑을 지키는 경비의 뒤. 저격수의 조준선 안에 있다
 		},
-		"ambushes": [{"x": 2300.0, "enemies": {"patrol": [Vector2(1960, 600), Vector2(1880, 600)]}}],
+		"ambushes": [{"x": 2300.0, "enemies": {"patrol": [{"pos": Vector2(1960, 600), "ace": false}, {"pos": Vector2(1880, 600), "ace": false}]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0)],
-			"hp_pickups": [Vector2(1530, 570.0)],   # 저격수의 사선 안, 낙수 둘(1320, 1740) 사이의 바닥
+			"hp_pickups": [Vector2(600, 570.0), Vector2(1080, 570.0), Vector2(1530, 570.0), Vector2(1910, 570.0)],   # 1530 의 것은 저격수의 사선 안, 낙수 둘(1320, 1740) 사이의 바닥
 		},
+		"rush": [
+			{"x": 440.0, "men": [720.0, 770.0]},
+		],
 		"spikes": [],
 	}

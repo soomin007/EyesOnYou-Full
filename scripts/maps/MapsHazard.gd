@@ -140,7 +140,7 @@ static func _gauntlet_entry() -> Dictionary:
 		"boxes": [
 			{"what": "weight", "box": Vector2(1430, 512), "weights": [785, 908, Vector2(1097, 438), Vector2(1610, 448), Vector2(2070, 448), 2220], "early": [2220],
 				"won": ["cut_weight", "프레스 내려놨습니다. 올라타시면 위로 올립니다.", 3.0],
-				"crowd": [["patrol", Vector2(2145, 600), {"face": -1}, 1.4], ["patrol", Vector2(2320, 600), {"face": -1}, 2.6]]},
+				"crowd": [["patrol", Vector2(2145, 600), {"face": -1, "ace": false}, 1.4], ["patrol", Vector2(2320, 600), {"face": -1, "ace": false}, 2.6]]},
 		],
 		"platforms": [
 			{"pos": Vector2(620, 460),  "w": 190.0},
@@ -152,16 +152,17 @@ static func _gauntlet_entry() -> Dictionary:
 		# 묻는 것: 떨어지는 추 사이를 멈추지 않고 달릴 것인가, 배전함부터 뜯을 것인가. 넷째 추의 양옆에 선 둘은 케이블이 끊기는 순간 함께 깔린다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(1660, 600), "face": 1, "post": true},
-				{"pos": Vector2(1900, 438), "face": -1, "post": true},
+				{"pos": Vector2(1660, 600), "face": 1, "post": true, "ace": false},
+				{"pos": Vector2(1900, 438), "face": -1, "post": true, "ace": false},
 			],
 			"bomber": [{"pos": Vector2(1565, 600), "face": 1, "post": true}],
 			"shield": [{"pos": Vector2(2330, 600), "face": -1}],         # 요원을 따라 추 둘의 밑을 지나온다
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1250, 420.0)],
-			"hp_pickups": [],
+			"hp_pickups": [Vector2(1260, 570.0), Vector2(1790, 570.0)],   # 추 셋을 지난 자리와 방패병의 앞
 		},
+		"rush": [{"x": 830.0, "men": [1370.0]}],      # 추를 피해 뛰어 나오는 자리(1190)에는 내리지 않는다
 		"spikes": [],
 	}
 
@@ -177,10 +178,10 @@ static func _gauntlet_main() -> Dictionary:
 		"devices": ["link", "weight"],
 		"boxes": [
 			{"what": "weight", "box": Vector2(1242, 512), "weights": [725, 900, 1385, 1745, 1885], "early": [900, 1885], "roam": Vector2(730, 2170),
-				"crowd": [["patrol", Vector2(1700, 600), {"face": -1}, 1.6], ["patrol", Vector2(1910, 600), {"face": -1}, 2.6]]},
-			{"what": "gun", "at": Vector2(2930, 270), "box": Vector2(2930, 460), "look": PI - 0.4, "wake": 2330.0,
+				"crowd": [["patrol", Vector2(1700, 600), {"face": -1, "ace": false}, 1.6], ["patrol", Vector2(1910, 600), {"face": -1, "ace": false}, 2.6]]},
+			{"what": "gun", "at": Vector2(2930, 270), "box": Vector2(2930, 460), "look": PI - 0.4, "wake": 2620.0,
 				"feed": [Vector2(3380, 34), Vector2(2956, 34), Vector2(2938, 50)], "pace": 1.45, "first": "shield",
-				"crowd": [["patrol", Vector2(3120, 600), {"face": -1}, 1.6]]},
+				"crowd": [["patrol", Vector2(3120, 600), {"face": -1, "ace": false}, 1.6]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2300, 290), "wake": 1720.0}],      # 막 1 의 끝에서 맡긴 포탑
 		"no_spike_fallback": true,
@@ -194,20 +195,24 @@ static func _gauntlet_main() -> Dictionary:
 		# 묻는 것: 앞을 막는 추를 뛰어넘을 것인가, 딛고 갈 것인가. 발판 위의 경비는 달리는 요원을 내려다보고, 유탄병은 멈춘 자리로 던진다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(1060, 600), "face": 1},
-				{"pos": Vector2(1500, 600), "face": 1, "post": true},        # 셋째 추에 폭탄병이 깔리면 함께 쓰러진다
-				{"pos": Vector2(1510, 438), "face": -1, "post": true},
+				{"pos": Vector2(1060, 600), "face": 1, "ace": false},
+				{"pos": Vector2(1500, 600), "face": 1, "post": true, "ace": false},        # 셋째 추에 폭탄병이 깔리면 함께 쓰러진다
 				{"pos": Vector2(2300, 600), "face": -1},
 			],
 			"bomber": [{"pos": Vector2(1445, 600), "face": 1, "post": true}],
-			"shield": [{"pos": Vector2(2820, 600), "face": -1}],         # 케이블에 달린 포탑이 등을 쏘아 줄 수 있다
+			"shield": [{"pos": Vector2(2820, 600), "face": -1, "post": true, "range": 40.0}],         # 배전함 밑을 지킨다. 유탄병과 싸우는 자리까지 쫓아오지 않는다. 케이블에 달린 포탑이 등을 쏘아 줄 수 있다
 			"grenadier": [{"pos": Vector2(2540, 438), "face": -1, "post": true}],
 		},
 		"rewards": {
 			"gate_orbs":  [Vector2(1020, 164.0), Vector2(1060, 164.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1060, 410.0), Vector2(2060, 410.0)],
-			"hp_pickups": [Vector2(2610, 430.0)],   # 유탄병의 등 뒤
+			"hp_pickups": [Vector2(1150, 570.0), Vector2(2010, 570.0), Vector2(2420, 570.0), Vector2(2610, 430.0)],   # 유탄병의 등 뒤
 		},
+		# 포탑과 방패병이 있는 끝(2330~)에는 떼를 부르지 않는다
+		"rush": [
+			{"x": 620.0, "men": [990.0, 1040.0]},
+			{"x": 1660.0, "men": [1990.0, 2130.0]},
+		],
 		"spikes": [],
 		# 감지선이 부르는 바닥 포탑은 하나만 둔다. 추의 레일이 끝난 다음에 있다. 발판 밑에 두면 총알이 발판에 먹힌다(2026-08-24)
 		"traps": [
@@ -232,7 +237,7 @@ static func _gauntlet_grid() -> Dictionary:
 		"boxes": [
 			{"what": "weight", "box": Vector2(1350, 512), "weights": [800, 1008, 1470, 1600, 1915, 2060], "early": [800, 1600, 2060], "roam": Vector2(710, 2400),
 				# 폭탄병은 요원의 뒤로 내려와 등을 떠민다. 추는 앞에 있으므로 달리거나 돌아서서 쏘아야 한다
-				"crowd": [["patrol", Vector2(1890, 600), {"face": -1}, 1.6], ["patrol", Vector2(2120, 600), {"face": -1}, 2.6], ["bomber", Vector2(1290, 600), {"face": 1}, 3.6]]},
+				"crowd": [["patrol", Vector2(1890, 600), {"face": -1, "ace": false}, 1.6], ["patrol", Vector2(2120, 600), {"face": -1, "ace": false}, 2.6], ["bomber", Vector2(1290, 600), {"face": 1}, 3.6]]},
 		],
 		# 레버 y = 발판 top(440) - 22 · Δ160 · 상공 드론 없음(규칙 준수).
 		"mid_gate": {"x": 2600.0, "mode": "lever", "lever": Vector2(2300.0, 418.0), "own_hint": true},
@@ -254,9 +259,9 @@ static func _gauntlet_grid() -> Dictionary:
 		# 레버 발판에 올라서면 발판이 저격수의 조준선을 가려 준다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(700, 600), "face": 1},
+				{"pos": Vector2(700, 600), "face": 1, "ace": false},
 				{"pos": Vector2(1625, 600), "face": 1, "post": true},
-				{"pos": Vector2(1750, 438), "face": -1},
+				{"pos": Vector2(1750, 438), "face": -1, "ace": false},
 			],
 			"bomber": [{"pos": Vector2(1530, 600), "face": 1, "post": true}],
 			"sniper": [Vector2(2490, 600)],   # 닫힌 문 앞. 레버로 가는 바닥을 훑는다
@@ -264,8 +269,13 @@ static func _gauntlet_grid() -> Dictionary:
 		},
 		"rewards": {
 			"xp_orbs":    [Vector2(1150, 410.0)],
-			"hp_pickups": [Vector2(1805, 430.0)],   # 둘째 포탑이 달린 발판, 경비의 등 뒤
+			"hp_pickups": [Vector2(1230, 570.0), Vector2(1805, 430.0), Vector2(2180, 570.0)],   # 가운데 것은 발판 위 경비의 등 뒤
 		},
+		# 발판 위(1150, 1750)로는 내리지 않는다. 추를 피해 뛰어오르다가 부딪힌다
+		"rush": [
+			{"x": 760.0, "men": [1255.0, 1297.0]},
+			{"x": 2160.0, "men": [{"kind": "bomber", "x": 2440.0}]},
+		],
 		"spikes": [],
 	}
 
