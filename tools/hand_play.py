@@ -1,6 +1,7 @@
 """손재주가 다른 봇 셋이 진짜 하트로 막을 끝까지 해 본다(tools/HandPlay.gd, tools/BotHand.gd).
 
     python tools/hand_play.py [--act 1] [--hands new,usual,deft] [--seeds 8] [--routes rooftops,sewers] [--out <폴더>] [--jobs 5]
+    python tools/hand_play.py --only pump_station [--act 1] [--seeds 8]     맵 하나만 빠르게. 쓰러지면 하트를 채워 그 방부터 다시 한다
     python tools/hand_play.py show <폴더> [--before <이전 폴더>]
 
 new 는 처음 해 보는 사람, usual 은 보통 사람, deft 는 익숙한 사람을 흉내 낸다. 하트 셋을 막의 끝까지 들고 가고, 쓰러지면 막의 처음부터 다시 한다.
@@ -26,7 +27,8 @@ WHO = {"new": "처음 하는 사람", "usual": "보통 사람", "deft": "익숙�
 
 def one(hand: str, seed: int, a: argparse.Namespace, tmp: Path) -> dict:
     routes = ",".join("route_" + r.removeprefix("route_") for r in a.routes.split(",") if r)
-    env = isolated_env(tmp / f"{hand}{seed}", {"HAND_KIND": hand, "HAND_SEED": str(seed), "HAND_ACT": str(a.act - 1), "HAND_TRIES": str(a.tries), "HAND_ROUTES": routes, "HAND_HELP": str(a.help_hearts), "HAND_HERE": "1" if a.here else ""})
+    env = isolated_env(tmp / f"{hand}{seed}", {"HAND_KIND": hand, "HAND_SEED": str(seed), "HAND_ACT": str(a.act - 1), "HAND_TRIES": str(a.tries), "HAND_ROUTES": routes, "HAND_HELP": str(a.help_hearts), "HAND_HERE": "1" if a.here else "",
+                                                       "HAND_ONLY": "route_" + a.only.removeprefix("route_") if a.only else ""})
     try:
         _, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/hand_play.tscn"], env, a.timeout)
     except Exception as e:  # 시간 초과
@@ -88,6 +90,7 @@ def main() -> int:
     ap.add_argument("--first", type=int, default=0, help="첫 시드")
     ap.add_argument("--tries", type=int, default=8, help="이만큼 쓰러지면 그 판은 그만둔다")
     ap.add_argument("--routes", default="")
+    ap.add_argument("--only", default="", help="이 맵 하나만 하트 셋으로 되풀이한다. 막은 이 맵이 나오는 막으로 적는다")
     ap.add_argument("--here", action="store_true", help="막의 처음이 아니라 쓰러진 방의 처음부터 다시 한다(아직 없는 규칙을 미리 재 본다)")
     ap.add_argument("--help-hearts", type=int, default=0, help="쓰러질 때마다 하트를 하나씩, 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)")
     ap.add_argument("--out", default="")

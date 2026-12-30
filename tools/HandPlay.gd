@@ -5,6 +5,7 @@ extends "res://tools/CampaignSmoke.gd"
 #
 # 환경: HAND_KIND=new|usual|deft (tools/BotHand.gd), HAND_SEED=<번호>, HAND_ACT=<막, 0부터>, HAND_TRIES=<이만큼 쓰러지면 그만둔다>,
 #       HAND_ROUTES=<맵,맵,...> 이면 갈림길에서 그 맵이 나왔을 때 고른다, HAND_HELP=<개> 이면 쓰러질 때마다 하트를 하나씩 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)
+#       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다
 #       HAND_HERE=1 이면 쓰러진 방의 처음부터 다시 한다(이것도 아직 없는 규칙이다)
 # 마지막 줄: [HAND] DONE {json}
 
@@ -15,6 +16,8 @@ var _dice: int = 0
 var _act: int = 0
 var _tries: int = 8
 var _wants: PackedStringArray = []
+var _only: Dictionary = {}        # HAND_ONLY 의 맵
+var _jumped: bool = false
 var _bot: BotDriver = null
 var _room: Dictionary = {}        # 지금 방 {id, seg, t, hits, hp}
 var _rooms: Array = []            # 지나온 방들. 쓰러진 방도 들어간다
@@ -36,6 +39,8 @@ func _ready() -> void:
 	_act = int(OS.get_environment("HAND_ACT"))
 	_tries = maxi(1, int(OS.get_environment("HAND_TRIES")))
 	_wants = OS.get_environment("HAND_ROUTES").split(",", false)
+	if OS.get_environment("HAND_ONLY") != "":
+		_only = RouteData.get_route_by_id(OS.get_environment("HAND_ONLY"))
 	_luck.seed = 4001 + _dice * 7919
 	seed(20261230 + _dice * 7919)
 	super()
@@ -57,17 +62,38 @@ func _skip_to(act: int) -> void:
 		GameState.skills[id] = int(kit[id])
 
 func _way(sc: Node) -> int:
+	if not _only.is_empty():
+		sc.set("pool", [_only])
+		return 0
 	var pool: Array = sc.get("pool")
 	for i in pool.size():
 		if _wants.has(str((pool[i] as Dictionary).get("id", ""))):
 			return i
 	return _luck.randi_range(0, pool.size() - 1)
 
+# HAND_ONLY 의 맵이 나오는 스테이지로 간다.
+func _jump() -> void:
+	_jumped = true
+	var from: int = GameState.act_start_stage(_act)
+	for n in range(from, from + 3):
+		if RouteData._stage_in_range(_only, n):
+			if n == 0:
+				return                       # 첫 스테이지는 게임이 알아서 데려간다
+			if _act == 0:                    # 막 1의 둘째 스테이지부터는 카드를 두세 장 받은 다음이다
+				GameState.skills["dash"] = 1
+				GameState.skills["double_jump"] = 1
+			GameState.current_stage = n
+			break
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+
 func _physics_process(delta: float) -> void:
 	if _over:
 		return
 	var sc: Node = get_tree().current_scene
-	if _started and sc != null and _name(sc) != "stage" and GameState.act_for_stage(GameState.current_stage) > _act:
+	if not _jumped and not _only.is_empty() and _started and sc != null and _name(sc) == "briefing":
+		_jump()
+		return
+	if _started and sc != null and _name(sc) != "stage" and (GameState.act_for_stage(GameState.current_stage) > _act or not _only.is_empty() and _rooms.size() > 0 and str(_rooms[-1]["end"]) == "GOAL"):
 		_done("PASS")
 		return
 	if _tick > int(LIMIT * 60.0):
@@ -167,7 +193,7 @@ func _fell(sc: Node) -> void:
 	if not _room.is_empty():
 		_room["hits"] = int(_room["hits"]) + GameState.hits_taken - _hits
 	_leave("FELL")
-	if OS.get_environment("HAND_HERE") == "1":
+	if OS.get_environment("HAND_HERE") == "1" or not _only.is_empty():
 		for key: String in _back:
 			GameState.set(key, _back[key])
 		GameState.death_restart_in_place = true

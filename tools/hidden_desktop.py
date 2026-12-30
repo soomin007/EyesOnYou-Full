@@ -47,7 +47,7 @@ def _find_godot() -> str:
 
 GODOT = _find_godot()
 WINDOWED_SLOTS = 3
-HEADLESS_SLOTS = 7
+HEADLESS_SLOTS = int(os.environ.get("EOY_SLOTS", "7"))      # 사용자가 컴퓨터를 쓰지 않는다고 했을 때만 EOY_SLOTS=14 처럼 늘린다
 IS_WIN = sys.platform == "win32"
 # 있을 수 없는 장치 번호만 허용해 연결된 패드를 전부 무시하게 한다(Godot 은 SDL 로 패드를 읽는다).
 PAD_OFF = {"SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT": "0x0001/0x0001"}
@@ -118,7 +118,7 @@ def _slot(kind: str, count: int):
     if not IS_WIN:
         yield
         return
-    seats = (W.HANDLE * count)(*[_k32.CreateMutexW(None, False, f"Local\\eoy_{kind}_seat_{i}") for i in range(count)])
+    seats = (W.HANDLE * count)(*[_k32.CreateMutexW(None, False, f"Local\\eoy_{kind}_seat_{i}") for i in reversed(range(count))])      # 자리를 늘린 쪽이 늘어난 자리부터 쓴다
     r = _k32.WaitForMultipleObjects(count, seats, False, 180_000)
     mine = r & 0x7F if r < 0x80 + count and (r & 0x7F) < count else -1     # 0x80 부터는 주인이 죽어 돌아온 자리
     try:
