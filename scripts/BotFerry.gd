@@ -18,6 +18,10 @@ var _boats: Array[Node2D] = []           # 옆으로 오가는 승강대. 왼쪽
 var _pit := Vector2.ZERO                 # 건너는 중인 구덩이. 구덩이 앞이 아니면 비어 있다
 var _to: Node2D = null                   # 뛰어서 내려설 승강대. 없으면 건너편 땅이다
 var _ground: float = 600.0
+var _stay: float = NAN                  # 구덩이 앞의 땅에서 총알을 뛰어넘는 중이면 도로 내려설 자리
+var _aside: float = 0.0                 # 비스듬히 꽂히는 총알을 피해 옮겨 딛는 쪽
+var _aside_t: float = 0.0
+var _leaping: bool = false              # 구덩이 위에 떠 있다
 
 # 옆으로 오가는 승강대가 구덩이 위에 걸린 방인가.
 static func wanted(room: Variant) -> bool:
@@ -31,6 +35,9 @@ static func _over(room: Dictionary, from: Vector2, to: Vector2) -> Vector2:
 		if maxf(from.x, to.x) > float(s["x"]) - half and minf(from.x, to.x) < float(s["x"]) + half:
 			return Vector2(float(s["x"]) - half, float(s["x"]) + half)
 	return Vector2.ZERO
+
+func aloft() -> bool:
+	return _leaping
 
 func _look(bot: BotDriver) -> void:
 	_looked = true
@@ -50,16 +57,29 @@ func drive(bot: BotDriver, p: CharacterBody2D, delta: float) -> bool:
 		_look(bot)
 	_cool = maxf(0.0, _cool - delta)
 	_since += delta
+	_leaping = false
 	var at: Vector2 = p.global_position
 	if not p.is_on_floor():
 		if _pit == Vector2.ZERO:
+			for one in _pits:                                                 # 싸우다가 구덩이 조금 앞에서 뛰었다. 건너뛰지 않고 그 앞에 내려선다
+				if at.x > one.x - 190.0 and at.x < one.x + 40.0:
+					_walk(-1.0 if at.x > one.x - 60.0 else 0.0)
+					return true
+				if p.velocity.x < 0.0 and at.x > one.y - 40.0 and at.x < one.y + 150.0:      # 건넌 다음에 물러서다가 등 뒤의 구덩이로 들어가지 않는다
+					_walk(1.0)
+					return true
 			return false
+		_leaping = true
 		_fly(bot, at)
 		return true
 	_pit = Vector2.ZERO
+	_stay = NAN
 	for one in _pits:
 		if at.x > one.x - 90.0 and at.x < one.y + 10.0:
 			_pit = one
+		if p.velocity.x < 0.0 and at.x >= one.y + 10.0 and at.x < one.y + 60.0:
+			_walk(1.0)
+			return true
 	if _pit == Vector2.ZERO:
 		return false
 	var sunk: bool = at.y > _ground - 20.0 and at.x > _pit.x + 10.0      # 가시를 밟고 섰다
@@ -74,6 +94,7 @@ func drive(bot: BotDriver, p: CharacterBody2D, delta: float) -> bool:
 	var gap: float = absf(_reach_to(_to, brim, at.y)) if _to != null else _pit.y + 26.0 - brim
 	if gap <= _span(at.y - (_to.global_position.y - 12.0 if _to != null else _ground)):
 		if (sunk or absf(brim - at.x) < 14.0) and _hop(bot):
+			_hold(false)                                                       # 쏘면서 뛰면 느려서(168) 재어 둔 거리에 닿지 못한다
 			_since = 0.0
 			_walk(1.0 if _to == null or _to.global_position.x > at.x else -1.0)
 			return true
@@ -85,11 +106,28 @@ func drive(bot: BotDriver, p: CharacterBody2D, delta: float) -> bool:
 	_walk(0.0 if absf(brim - at.x) < 8.0 else signf(brim - at.x))
 	var cool: float = _cool
 	_to = null
-	_duck_shots(bot, p)
+	_dodge(bot, p, foot, delta)
 	if _cool > cool:                                                      # 총알을 뛰어넘는 중이다. 딛고 있던 데로 되돌아온다
 		_to = _under(at)
+		_stay = at.x if _to == null else NAN
 		_since = 9.0
 	return true
+
+# 기다리는 동안 날아오는 총알을 피한다. 손재주가 있는 봇은 그 손으로 보고 피하고, 비스듬히 꽂히는 총알은 대시하면 구덩이로 떨어지므로 넓은 쪽으로 옮겨 딛는다.
+func _dodge(bot: BotDriver, p: CharacterBody2D, foot: Vector2, delta: float) -> void:
+	if bot.hand == null:
+		_duck_shots(bot, p)
+		return
+	_aside_t -= delta
+	match str(bot.hand.call("dodge", p, bot.get("_clock"))):
+		"jump":
+			_hop(bot)
+		"dash":
+			var x: float = p.global_position.x
+			_aside = -1.0 if x - foot.x > foot.y - x or _under(p.global_position) == null else 1.0
+			_aside_t = 0.24
+	if _aside_t > 0.0:
+		_walk(_aside)
 
 # 지금 딛고 선 것의 왼쪽 끝과 오른쪽 끝. 구덩이 앞의 땅이면 구덩이의 가장자리까지이다.
 func _footing(bot: BotDriver, at: Vector2) -> Vector2:
@@ -139,8 +177,11 @@ static func _span(up: float) -> float:
 
 # 떠 있는 동안. 내려설 자리 쪽으로 몸을 옮기고 한 번 더 뛴다. 이미 넉넉히 닿으면 두 번째는 뛰지 않는다.
 func _fly(bot: BotDriver, at: Vector2) -> void:
+	_hold(false)
 	var to := Vector2(_pit.y + 40.0, _ground)
-	if is_instance_valid(_to):
+	if not is_nan(_stay):
+		to = Vector2(_stay, _ground)
+	elif is_instance_valid(_to):
 		to = Vector2((_to.call("_pos_at", float(_to.get("_t")) + 0.15) as Vector2).x, _to.global_position.y - 12.0)
 	var off: float = to.x - at.x
 	_walk(0.0 if absf(off) < 18.0 else signf(off))

@@ -124,12 +124,6 @@ const ROWS: Dictionary = {
 		{"x": 1420.0, "men": [1700.0, 1800.0]},
 		{"x": 2160.0, "men": [{"kind": "bomber", "x": 2440.0}, 1820.0]},
 	],
-	"route_freight_lift:0": [
-		{"x": 1940.0, "men": [2180.0, {"kind": "bomber", "x": 2230.0}]},
-	],
-	"route_freight_lift:1": [
-		{"x": 1880.0, "men": [2150.0, {"kind": "bomber", "x": 2250.0}]},
-	],
 	"route_car_cover:0": [
 		{"x": 370.0, "men": [620.0, 670.0, {"kind": "patrol", "x": 760.0, "tough": true}, 50.0, 100.0]},
 		{"x": 1090.0, "men": [1370.0, 1420.0, 1470.0, {"kind": "grenadier", "x": 1520.0}, 760.0]},
