@@ -54,8 +54,8 @@ func setting() -> Dictionary:
 func zones() -> Dictionary:
 	return {
 		"far": {"scale": 1.4, "spp": 96, "lens": 4.0, "focus": -400.0, "far": 9000.0, "together": 0.010},
-		"mid": {"scale": 1.4, "spp": 80},
-		"near": {"scale": 1.6, "spp": 80},
+		"mid": {"scale": 1.17, "spp": 80},
+		"near": {"scale": 1.40, "spp": 80},
 		"low": {"scale": 1.2, "spp": 64},
 	}
 
