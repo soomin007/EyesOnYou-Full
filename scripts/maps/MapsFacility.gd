@@ -306,11 +306,12 @@ static func _server_main() -> Dictionary:
 		"devices": ["link", "hazard"],
 		"crowd_max":    6,            # 뒤의 둘은 배전함 하나에 함께 쓰러진다
 		# 앞뒤의 배전함이 저마다 랙 밑의 둘과 그 뒤의 방패병을 맡는다. 가운데(1900~3100)는 장치가 닿지 않는 요원의 몫이다.
+		# 한 자리에서 묻는 것은 하나로 한다. 포탑(680px)과 저격수(600px)와 떼가 한꺼번에 닿던 자리에서 보통 사람이 거의 다 쓰러졌다.
 		"boxes": [
 			{"what": "spark", "box": Vector2(830, 460), "zones": [{"x": 1040.0, "w": 180.0}, {"x": 1720.0, "w": 220.0}],
-				"with": [{"what": "gun", "at": Vector2(830, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.5}]},
+				"with": [{"what": "gun", "at": Vector2(830, 266), "stand": 600.0, "look": PI - 0.4, "pace": 2.0}]},
 			{"what": "spark", "box": Vector2(3205, 460), "zones": [{"x": 3500.0, "w": 180.0}, {"x": 4220.0, "w": 200.0}],
-				"with": [{"what": "gun", "at": Vector2(3205, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.25, "wake": 2640.0, "first": "grenadier"}]},
+				"with": [{"what": "gun", "at": Vector2(3205, 266), "stand": 600.0, "look": PI - 0.4, "pace": 2.6, "wake": 2640.0, "first": "grenadier"}]},      # 방해 장치부터 부숴야 하므로 앞의 포탑보다 느리다
 		],
 		"held": [{"what": "steam", "at": Vector2(2855, 600), "wake": 2400.0}],      # 막 2의 끝에서 맡긴 증기
 		"platforms": [
@@ -331,18 +332,16 @@ static func _server_main() -> Dictionary:
 		# 비밀 레버가 있는 서버(2000,470)와 위장 가시 두 자리(2150, 2450)에는 아무도 세우지 않는다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(995, 600), "face": -1, "post": true, "range": 30.0},
-				{"pos": Vector2(1085, 600), "face": -1, "post": true, "range": 30.0},
-				{"pos": Vector2(1050, 448), "face": -1},
-				{"pos": Vector2(2300, 600), "face": -1, "range": 70.0},
-				{"pos": Vector2(2540, 448), "face": -1},
-				{"pos": Vector2(3110, 600), "face": -1},
-				{"pos": Vector2(3455, 600), "face": -1, "post": true, "range": 30.0},
-				{"pos": Vector2(3545, 600), "face": -1, "post": true, "range": 30.0},
-				{"pos": Vector2(4170, 600), "face": -1},
+				# 전기 구역의 둘은 가운데(1040, 3500)보다 왼쪽에 세운다. 켜지면 가까운 쪽 끝으로 비켜서므로, 오른쪽에 세우면 끊어도 감전되지 않는다
+				{"pos": Vector2(975, 600), "face": -1, "post": true, "range": 30.0, "ace": false},
+				{"pos": Vector2(1025, 600), "face": -1, "post": true, "range": 30.0, "ace": false},
+				{"pos": Vector2(2870, 600), "face": -1, "post": true, "range": 30.0, "ace": false},      # 이 둘은 맡긴 증기의 자리에 선다
+				{"pos": Vector2(2930, 600), "face": -1, "post": true, "range": 30.0, "ace": false},
+				{"pos": Vector2(3435, 600), "face": -1, "post": true, "range": 30.0, "ace": false},
+				{"pos": Vector2(3485, 600), "face": -1, "post": true, "range": 30.0, "ace": false},
 			],
-			"sniper": [Vector2(1500, 438), Vector2(3000, 438)],
-			"drone":  [Vector2(2500, 180)],
+			"sniper": [Vector2(1590, 438), Vector2(4140, 438)],      # 앞의 것은 첫 떼를 부르는 선(940)에서, 뒤의 것은 유탄병의 발판에 오르기 전에는 닿지 않는다
+			"drone":  [Vector2(4400, 180)],      # 잡지 않으면 끝까지 따라온다. 앞에 두면 방해 장치가 화면을 어둡게 하는 자리까지 따라와 포탑과 겹쳤다
 			"shield": [
 				{"pos": Vector2(1760, 600), "face": -1},
 				{"pos": Vector2(4250, 600), "face": -1},
@@ -351,7 +350,7 @@ static func _server_main() -> Dictionary:
 			"jammer": [Vector2(3300, 600)],      # 둘째 배전함(3205)을 막는다. 앞의 배전함으로 배운 것을 여기서는 제힘으로 살려야 한다
 		},
 		# §4 거짓 렌더 2번째 타입 · 위장 함정(가시를 안전한 바닥으로 렌더 강탈). rack@2000 직후 개활
-		# 지면, 드론@2500·patrol@2300을 보느라 바닥을 방심하는 지점(위→드론 보는 통과형 특성 이용).
+		# 지면. 앞뒤로 내려오는 떼(1800의 선)와 앞의 경비 둘(2870)을 보느라 바닥을 방심하는 지점이다.
 		# 항상 붉은 지직거림 tell(원거리 가독) + 근접/신뢰 warm 시 리빌 + 밟으면 실제 dmg2(하드 페널티).
 		# server_hall의 deception은 이 1개(재머는 §3 정직-블랙아웃이라 거짓 아님) → 맵당 ≤1(§4.1 드물게).
 		"deceit_spikes": [
@@ -365,8 +364,13 @@ static func _server_main() -> Dictionary:
 		"rewards": {
 			"gate_orbs":  [Vector2(1980, 194.0), Vector2(2020, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(2000, 440), Vector2(3055, 440), Vector2(3555, 438)],
-			"hp_pickups": [Vector2(4050, 440)],
+			"hp_pickups": [Vector2(1200, 570), Vector2(1890, 570), Vector2(2970, 570), Vector2(3720, 570)],      # 싸움마다 그 다음의 쉬는 자리
 		},
+		"rush": [
+			{"x": 940.0, "men": [1262.0, 1302.0, 1342.0]},               # 낮은 칸막이 위에 내려와 이어받은 전기를 건너온다
+			{"x": 1800.0, "men": [2030.0, 2075.0, 1500.0, 1545.0]},      # 방패병을 지나면 앞뒤로 내려온다. 뒤의 둘은 이어받은 전기를 건너온다
+			{"x": 4300.0, "men": [4530.0, 4580.0, 4625.0]},
+		],
 		"spikes": [],
 	}
 
