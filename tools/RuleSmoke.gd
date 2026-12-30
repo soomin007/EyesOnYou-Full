@@ -3967,23 +3967,24 @@ func _cable_light_case() -> void:
 	stage.queue_free()
 	await _frames(3)
 
-# 외곽 순찰로의 경계등 둘. 멀리 지나온 저격수는 비추지 않고, 그럴 때는 저격수를 비추겠다고 말하지도 않는다. 가까이 덤비는 경비는 어느 등이든 눈을 가린다.
+# 외곽 순찰로의 경계등 넷 가운데 앞의 둘. 멀리 지나온 저격수는 비추지 않고, 그럴 때는 저격수를 비추겠다고 말하지도 않는다. 가까이 덤비는 경비는 어느 등이든 눈을 가린다.
 func _cable_yard_case() -> void:
 	GameState.explained = []
 	var stage: Stage = await _boot("route_perimeter", 2) as Stage
 	var room := stage.hall as CutRoom
-	_check("경계등 둘에 모두 배전함이 달려 있다", room != null and room.devices.size() == 2)
-	if room == null or room.devices.size() < 2:
+	_check("경계등 넷에 모두 배전함이 달려 있다", room != null and room.devices.size() == 4)
+	if room == null or room.devices.size() < 4:
 		stage.queue_free()
 		return
 	var near := room.devices[0] as CutLight
 	var far := room.devices[1] as CutLight
 	var p: Player = stage.player as Player
 	var sniper: Enemy = _sniper_at(Vector2(1680.0, 448.0))
-	var guard: Enemy = null
 	for e in get_tree().get_nodes_in_group("enemy"):
-		if absf((e as Enemy).global_position.x - 3200.0) < 60.0:
-			guard = e as Enemy
+		var at: float = (e as Enemy).global_position.x
+		if at > 2900.0 or absf(at - 2470.0) < 60.0:      # 둘째 등에 닿는 적을 치우고, 빛이 드는 자리에 경비 한 명만 세운다
+			(e as Enemy).queue_free()
+	var guard: Enemy = room.put("patrol", Vector2(3150.0, 599.0), {"face": -1, "post": true})
 	p.set_physics_process(false)
 	GameState.player_hp = 99
 	p.global_position = Vector2(2780.0, 467.0)
@@ -3994,7 +3995,7 @@ func _cable_yard_case() -> void:
 	_check("멀리 지나온 저격수는 비추지 않고, 비추겠다고 말하지도 않는다", far.ours and far.foe != sniper and not GameState.knows("cut_blind"))
 	p.global_position = Vector2(2860.0, 599.0)
 	await _ticks(90)
-	_check("출구 앞의 경비가 눈을 가린다", guard != null and far.foe == guard and guard.reels)
+	_check("등 가까이의 경비가 눈을 가린다", guard != null and far.foe == guard and guard.reels)
 	p.global_position = Vector2(1120.0, 457.0)
 	await _ticks(200)
 	_check("이 방에서 스스로 끊어 본 사람에게는 다음 배전함 앞에서 쏘라고 하지 않는다", near.cue() and not GameState.knows("cut_light"))
