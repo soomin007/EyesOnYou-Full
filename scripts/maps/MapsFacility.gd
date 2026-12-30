@@ -239,44 +239,58 @@ static func _server_hall() -> Dictionary:
 static func _server_stacks() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(2400.0, 720.0),
+		"world_size":   Vector2(3700.0, 720.0),
 		"player_start": Vector2(140.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2280.0, 540.0),
+		"goal_pos":     Vector2(3580.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard"],
 		"crowd_max":    6,            # 셋은 배전함 하나에 함께 쓰러진다
 		# 첫 랙에서 끊으면 두 구역에 선 셋이 한꺼번에 감전되고, 포탑이 건너편 랙의 경비를 쏜다. 저격수와 유탄병이 있는 뒤쪽은 요원의 몫이다.
+		# 둘째 배전함은 이어받은 전기를 써 보는 자리다. 방패병은 구역을 건너오다 방패를 떨어뜨리고, 뒤이어 내려온 떼는 건너오다 쓰러진다.
 		"boxes": [
 			{"what": "spark", "box": Vector2(820, 460), "zones": [{"x": 960.0, "w": 180.0}, {"x": 1240.0, "w": 180.0}],
-				"with": [{"what": "gun", "at": Vector2(820, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.25, "wake": 480.0}]},
+				"with": [{"what": "gun", "at": Vector2(820, 266), "stand": 600.0, "look": PI - 0.4, "pace": 1.8, "wake": 700.0}]},
+			{"what": "spark", "box": Vector2(1700, 460), "zones": [{"x": 1960.0, "w": 180.0}, {"x": 2230.0, "w": 180.0}]},
 		],
 		"platforms": [
 			{"pos": Vector2(650, 470),  "w": 200.0},
 			{"pos": Vector2(1250, 470), "w": 200.0},
-			{"pos": Vector2(1850, 470), "w": 200.0},
+			{"pos": Vector2(1840, 470), "w": 180.0},
+			{"pos": Vector2(2110, 380), "w": 160.0},      # 여기로 넘어가면 방패병의 머리 위를 지난다
+			{"pos": Vector2(2860, 470), "w": 160.0},      # 저격수와 같은 높이
+			{"pos": Vector2(3150, 470), "w": 200.0},
 		],
 		# 묻는 것: 위에서 볼 것인가 아래로 지나갈 것인가. 서버 위는 유리하지만, 마지막 서버 밑의 유탄병이 위에 머무는 요원을 노린다.
-		# 저격수는 서버의 왼쪽 끝에 세운다. 가운데(1850)에서는 유탄병을 멀리서 쏘고 밑으로 걸어가면 겨누기만 하다 끝났다.
+		# 저격수는 서버의 왼쪽 끝에 세운다. 가운데(3150)에서는 유탄병을 멀리서 쏘고 밑으로 걸어가면 겨누기만 하다 끝났다.
 		"enemies": {
-			"patrol": [
-				{"pos": Vector2(915, 600.0), "face": -1, "post": true, "range": 30.0},
-				{"pos": Vector2(1005, 600.0), "face": -1, "post": true, "range": 30.0},
-				{"pos": Vector2(1220, 448.0), "face": -1},
-				{"pos": Vector2(1215, 600.0), "face": -1, "post": true, "range": 30.0},
-				{"pos": Vector2(2100, 600.0), "face": -1},
+			"patrol": [      # 적은 차례대로 첫째, 셋째, 다섯째가 조준병이 된다. 맨 앞의 경비는 둘째에 적어 앞으로만 쏘게 한다
+				{"pos": Vector2(1285, 448.0), "face": -1},
+				{"pos": Vector2(1000, 600.0), "face": -1, "post": true, "range": 30.0},
+				# 전기가 켜지면 경비는 가까운 쪽 끝으로 비켜선다. 둘째 구역의 둘을 가운데(1240)보다 왼쪽에 세워야 함께 왼쪽으로 비켜서고, 끊었을 때 함께 감전된다
+				{"pos": Vector2(1170, 600.0), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(1225, 600.0), "face": -1, "post": true, "range": 30.0},
+				{"pos": Vector2(2110, 358.0), "face": -1},
 			],
-			"sniper": [Vector2(1780, 438.0)],
-			"grenadier": [{"pos": Vector2(1760, 600.0), "face": -1, "post": true}],
+			"shield": [
+				{"pos": Vector2(2130, 600.0), "face": -1},
+			],
+			"sniper": [Vector2(3080, 438.0)],
+			"grenadier": [{"pos": Vector2(3040, 600.0), "face": -1, "post": true}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1310, 440.0)],   # 서버 위 경비의 등 뒤
-			"hp_pickups": [],
+			"xp_orbs":    [Vector2(1310, 440.0), Vector2(2150, 350.0), Vector2(2900, 440.0)],   # 서버 위 경비의 등 뒤
+			"hp_pickups": [Vector2(1100, 570.0), Vector2(1600, 570.0), Vector2(2620, 570.0)],
 		},
+		"rush": [
+			{"x": 940.0, "men": [1400.0, 1450.0, 1500.0]},      # 배전함을 지나면 내려온다. 이어받은 전기를 건너오다 쓰러진다. 포탑이 겨누는 앞쪽에는 떼를 두지 않는다
+			{"x": 1990.0, "men": [2385.0, 2435.0, 2485.0, 1610.0]},      # 저격수의 눈이 닿지 않는 데서 끝난다
+			{"x": 3140.0, "men": [3400.0, 3450.0, 3500.0]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 340.0, "about": "sniper", "who": "veil", "text": "밑에서는 저격수가 안 맞아요. 같은 높이까지 올라가세요.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
+			{"x": 1540.0, "about": "sniper", "who": "veil", "text": "밑에서는 저격수가 안 맞아요. 같은 높이까지 올라가세요.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
 		],
 	}
 
