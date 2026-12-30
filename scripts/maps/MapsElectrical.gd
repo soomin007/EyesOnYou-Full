@@ -218,11 +218,11 @@ static func _relay_yard() -> Dictionary:
 		"camera_mode":  "HORIZONTAL",
 		"interference": {"period": 12.0, "blur": 2.2},
 		"devices": ["link"],
-		# 마당 가운데의 기둥에 선 포탑. 왼쪽과 오른쪽의 저격수를 다 겨눈다. 이어받은 다음에도 안테나가 신호를 보내는 동안에는 VEIL 이 놓친다.
+		# 마당 가운데의 기둥에 선 포탑. 왼쪽 기단에 올라선 요원과 오른쪽의 저격수를 다 겨눈다. 이어받은 다음에도 안테나가 신호를 보내는 동안에는 VEIL 이 놓친다.
 		"boxes": [
 			{"what": "gun", "at": Vector2(1450, 336), "box": Vector2(1450, 522), "stand": 600.0, "look": PI,
 				"feed": [Vector2(3260, 617), Vector2(1481, 617), Vector2(1481, 512)], "low": true, "grips": [1, 2],
-				"crowd": [["patrol", Vector2(1240, 600), {"face": 1}, 1.0], ["patrol", Vector2(1770, 600), {"face": -1}, 1.5]]},
+				"crowd": [["patrol", Vector2(1240, 600), {"face": 1, "ace": false}, 1.0], ["patrol", Vector2(1770, 600), {"face": -1, "ace": false}, 1.5]]},
 		],
 		"platforms": [
 			{"pos": Vector2(620, 460),  "w": 220.0},   # 안테나 기단 A(랜드마크·저격)
@@ -233,20 +233,24 @@ static func _relay_yard() -> Dictionary:
 		],
 		# 묻는 것: 표시가 흐려지는 동안 무엇을 기억할 것인가. 간섭이 오기 전에 누가 어디 있는지 보아 두어야 한다.
 		"enemies": {
-			"patrol": [
-				{"pos": Vector2(640, 438), "face": 1},
-				{"pos": Vector2(850, 600), "face": -1},
-				{"pos": Vector2(2350, 600), "face": -1},
-			],
-			"sniper": [Vector2(1050, 498.0), Vector2(1900, 438.0)],
-			"drone":  [Vector2(1330, 215.0)],
-			"grenadier": [{"pos": Vector2(2600, 448), "face": -1, "post": true}],
+			"patrol": [],
+			"drone":  [Vector2(1400, 215.0)],      # 요원이 700에 오면 깬다. 앞의 떼 두 줄을 치운 다음이고, 포탑이 닿기(850) 전이다
+			"sniper": [Vector2(1980, 438.0)],      # 발판의 먼 쪽 끝. 이 방에 처음부터 서 있는 적은 이 하나와 앞의 드론이고, 나머지는 줄을 타고 내려온다. 막 4에서는 하트 하나가 잠겨 있어 두 번만 맞아도 쓰러진다
 		},
 		"rewards": {
 			"gate_orbs":  [Vector2(1920, 174.0), Vector2(1960, 174.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
 			"xp_orbs":    [Vector2(1050, 490.0), Vector2(2600, 440.0)],
-			"hp_pickups": [],
+			"hp_pickups": [Vector2(520, 570.0), Vector2(960, 570.0), Vector2(1350, 570.0), Vector2(2130, 570.0)],
 		},
+		"elite_chance": 0.0,      # 하트 하나가 잠긴 막이고 이 방에는 다른 위협이 이미 겹쳐 있어, 정예는 섞지 않는다
+		# 떼는 드론이 깨기 전의 앞쪽 바닥과, 저격수(1380~2580)를 지난 뒤쪽 바닥에 줄지어 내려온다. 드론과 떼가 겹치면 하트 둘로는 버티지 못한다.
+		"rush": [
+			{"x": 170.0, "men": [600.0, 765.0, 808.0]},
+			{"x": 420.0, "men": [851.0, 894.0, 937.0]},
+			{"x": 2060.0, "men": [2300.0, 2345.0, 2390.0, 2435.0, 2475.0]},
+			{"x": 2310.0, "men": [2710.0, 2753.0, 2796.0, 2839.0, 2882.0]},
+			{"x": 2620.0, "men": [2885.0, 2928.0, 2971.0, 3014.0]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
@@ -340,8 +344,8 @@ static func _relay_mast() -> Dictionary:
 			{"what": "gun", "at": Vector2(1160, 336), "box": Vector2(1160, 512), "stand": 600.0, "look": PI,
 				"feed": [Vector2(3260, 617), Vector2(1191, 617), Vector2(1191, 512)], "low": true, "grips": [1, 2]},
 			{"what": "gun", "at": Vector2(2520, 336), "box": Vector2(2520, 512), "stand": 600.0, "look": PI, "crowd": [
-				["patrol", Vector2(2790, 600), {"face": -1, "post": true}, 0.1], ["patrol", Vector2(2150, 600), {"face": 1, "hunt": true}, 0.4],
-				["shield", Vector2(2960, 600), {"face": -1, "post": true, "range": 60.0}, 0.7], ["patrol", Vector2(2060, 600), {"face": 1, "hunt": true}, 1.1]],
+				["patrol", Vector2(2790, 600), {"face": -1, "post": true, "ace": false}, 0.1], ["patrol", Vector2(2150, 600), {"face": 1, "hunt": true, "ace": false}, 0.4],
+				["patrol", Vector2(3000, 600), {"face": -1, "post": true, "ace": false}, 0.7], ["patrol", Vector2(2060, 600), {"face": 1, "hunt": true, "ace": false}, 1.1]],
 				"feed": [Vector2(3260, 617), Vector2(2551, 617), Vector2(2551, 512)], "low": true, "grips": [1, 2]},
 		],
 		"mid_gate": {"x": 2620.0, "mode": "lever", "lever": Vector2(2340.0, 418.0), "own_hint": true},
@@ -355,20 +359,23 @@ static func _relay_mast() -> Dictionary:
 		# 묻는 것: 간섭을 먼저 끌 것인가, 적을 먼저 끊을 것인가. 레버(2340)를 당기면 표시가 돌아오지만 가는 길이 막혀 있다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(900, 600), "face": -1},
-				{"pos": Vector2(1700, 600), "face": -1},
-				{"pos": Vector2(2480, 600), "face": -1},
+				{"pos": Vector2(566, 600), "face": 1, "post": true, "ace": false},   # 등을 보이고 있다. 문 앞은 둘째 포탑이 혼자 지킨다
 			],
-			"sniper": [Vector2(1500, 428.0)],
-			"drone":  [Vector2(700, 240.0)],
+			"sniper": [Vector2(1580, 428.0)],      # 발판의 먼 쪽 끝
 			"bomber": [{"pos": Vector2(2100, 600), "face": -1}],
 		},
-		# 비틀기: 폭탄병과 문 앞의 경비를 보는 동안 등 뒤에서 둘이 들어온다. 레버 발판으로 뛰면 높이와 표시를 함께 얻는다.
-		"ambushes": [{"x": 1960.0, "enemies": {"patrol": [Vector2(1660, 600), Vector2(1580, 600)]}}],
+		# 비틀기: 폭탄병과 문 앞의 포탑을 보는 동안 등 뒤에서 둘이 들어온다. 레버 발판으로 뛰면 높이와 표시를 함께 얻는다.
+		"ambushes": [{"x": 1960.0, "enemies": {"patrol": [{"pos": Vector2(1660, 600), "ace": false}, {"pos": Vector2(1580, 600), "ace": false}]}}],
 		"rewards": {
 			"xp_orbs":    [Vector2(1500, 410.0)],
-			"hp_pickups": [],
+			"hp_pickups": [Vector2(1050, 570.0), Vector2(1840, 570.0), Vector2(2240, 570.0), Vector2(2760, 570.0)],
 		},
+		"elite_chance": 0.0,      # 하트 하나가 잠긴 막이고 이 방에는 다른 위협이 이미 겹쳐 있어, 정예는 섞지 않는다
+		# 떼의 첫 줄은 첫 포탑이 닿기 전(560)에 맞는 자리이고, 둘째 줄은 저격수의 등 뒤에 있는 트인 바닥이다.
+		"rush": [
+			{"x": 300.0, "men": [720.0, 763.0, 806.0, 849.0, 892.0]},
+			{"x": 1400.0, "men": [1660.0, 1710.0, 1760.0, 1810.0, 1850.0]},
+		],
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
