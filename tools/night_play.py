@@ -300,6 +300,7 @@ def _go(plan: str, a: argparse.Namespace, out: Path | None = None, room: str = "
 
 
 # 꾀를 부리지 않는 사람은 끝까지 갈 수는 있되 값을 치러야 한다. 모두 합쳐 이만큼은 쓰러지고, 이보다 자주 쓰러지지는 않는다.
+MEETS = 9                       # 한 방의 만남은 이보다 적다
 FALLS: dict[str, tuple[float, float]] = {"": (1.0, 8.0), "alley": (0.4, 5.0)}
 
 
@@ -308,9 +309,9 @@ def _odds(a: argparse.Namespace) -> int:
 
     def one(seed: int) -> tuple[int, list[int], float, str, str, list[int], list[int]]:
         log = _go("; ".join([*filter(None, [ROOMS.get(a.room, {}).get("begin", "")]), f"casual 145 {seed}"]), a)[1]
-        falls, lost, rang, act = [0, 0, 0], [0, 0, 0], [0, 0, 0], 0
+        falls, lost, rang, act = [0] * MEETS, [0] * MEETS, [0] * MEETS, 0
         for ln in log.splitlines():
-            act = int(m.group(1)) if (m := re.search(r"만남: \d -> (\d)", ln)) else act
+            act = min(int(m.group(1)), MEETS - 1) if (m := re.search(r"만남: \d -> (\d)", ln)) else act
             falls[act] += "쓰러짐:" in ln
             rang[act] += "경보: false -> true" in ln
             if m := re.search(r"하트: (\d+) -> (\d+)", ln):
@@ -326,8 +327,9 @@ def _odds(a: argparse.Namespace) -> int:
         runs = list(ex.map(one, range(1, a.runs + 1)))
     for seed, falls, secs, end, word, lost, rang in runs:
         print(word, seed, falls, f"{secs:.0f}초" if word == "PASS" else end, f"잃은 체력 {lost} 경보 {rang}" if main_room else "")
-    mean, hurt, bell = ([sum(r[k][i] for r in runs) / len(runs) for i in range(3)] for k in (1, 5, 6))
     room = ROOMS.get(a.room, {})
+    meets = max([2] + [i for r in runs for k in (1, 5, 6) for i in range(MEETS) if r[k][i]]) + 1
+    mean, hurt, bell = ([sum(r[k][i] for r in runs) / len(runs) for i in range(meets)] for k in (1, 5, 6))
     want, cost = FALLS.get(a.room, room.get("falls", (0.0, 99.0))), room.get("lost", (0.0, 99.0))
     fine = all(r[4] == "PASS" for r in runs) and want[0] <= sum(mean) <= want[1] and cost[0] <= sum(hurt) <= cost[1]
     print("PASS" if fine else "FAIL", "만남마다 쓰러진 횟수 평균 %s, 합 %.1f (바라는 범위 %.1f ~ %.1f), 걸린 시간 평균 %.0f초" % (
