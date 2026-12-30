@@ -217,7 +217,7 @@ func speak(p: Player) -> void:
 	if night._read():
 		if known and night._t - _torn < 3.5:
 			night._say("stolen", "방금 그 표시, 제가 한 게 아니에요. 속이 비어 있으면 가짜입니다.", 3.8, true)
-		if night.now == 2 and _in_line(p) >= 2:
+		if night.now >= 2 and _in_line(p) >= 2:
 			night._say("lure", "저 빈 표시를 쏘면 숨어 있던 경비들이 뛰어나옵니다. 나오는 대로 쏘세요.", 4.2, true)
 	if night._hush <= 0.0 and _found(p) != null:
 		night._say("found", "저 경비, 이제 제대로 보여요. 앞에서 쏴도 한 발이면 됩니다.", 3.4, false, _found(p))

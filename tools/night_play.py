@@ -245,15 +245,20 @@ ROOMS: dict[str, dict] = {
     },
     "control_corridor": {
         "ways": {
-            # 빈 윤곽을 알아보고 쏜다. 첫째와 둘째 만남에서는 거짓을 찢은 총알이 뒤에 선 주인까지 쓰러뜨리고, 셋째 만남에서는 총소리에 달려오는 둘을 어둠 속에서 하나씩 받는다
-            "read": """wait 0.3; go 300; tap attack; wait 0.4; go 850; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4; go 1489; tap attack; wait 0.45; until man 2; tap attack;
-                wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4; go 2280; wait 0.4""",
+            # 빈 윤곽을 알아보고 쏜다. 첫째와 둘째 만남에서는 거짓을 찢은 총알이 뒤에 선 주인까지 쓰러뜨리고, 셋째와 넷째 만남에서는 총소리에 달려오는 둘을 어둠 속에서 하나씩 받는다.
+            # 셋째 만남의 발판에 선 하나는 그 밑으로 한 걸음 다가서야 총구가 닿는다
+            "read": """wait 0.3; go 300; tap attack; wait 0.4; go 850; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4; go 1500; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4;
+                go 1620; until man 1; tap attack; wait 0.4; go 2589; wait 0.3; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4; go 3380; wait 0.4""",
             # 손전등으로 소리 없이 찢는다. 등을 보인 하나는 뒤에 붙어 쓰러뜨리고, 화면을 쏘아 꺼서 둘째 만남의 셋을 어두운 바닥으로 불러낸다
             "torch": """wait 0.3; tap skill; wait 0.1; tap skill; chase 1 6; go 800; tap skill; go 878; tap skill; go 666; face r; until lamp 2; tap attack; wait 0.45; until man 4; tap attack; wait 0.3; go 760; until man 4; tap attack;
-                wait 0.3; go 858; until man 4; tap attack; wait 0.45; go 1530; tap skill; wait 0.1; tap skill; until man 3; tap attack; wait 0.45; until man 3; tap attack; wait 0.45; go 1590; until man 3; tap attack; wait 0.4; go 2280; wait 0.4""",
+                wait 0.3; go 858; until man 4; tap attack; wait 0.45; go 1540; tap skill; wait 0.1; tap skill; go 1620; until man 2; tap attack; wait 0.45; until man 3; tap attack; wait 0.45; until man 3; tap attack; wait 0.45;
+                go 2630; tap skill; wait 0.1; tap skill; until man 3; tap attack; wait 0.45; until man 3; tap attack; wait 0.45; go 2690; until man 3; tap attack; wait 0.4; go 3380; wait 0.4""",
+            # 셋째 만남을 위로 넘는다. 손전등으로 거짓을 소리 없이 찢고, 발판에 선 하나를 뛰어들어 쓰러뜨린 다음, 등을 돌린 하나의 뒤로 내려서서 이어 쓰러뜨린다
+            "over": """with dash,double_jump; wait 0.3; go 300; tap attack; wait 0.4; go 850; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4; go 1540; tap skill; wait 0.1; tap skill; hop 1670; until floor 1; hop 1790; chase 10 3; until floor 1;
+                chase 11 3; face r; hold attack; until dead 12 2; free attack; wait 0.4; go 2589; wait 0.3; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.45; until man 2; tap attack; wait 0.4; go 3380; wait 0.4""",
             # 멈추지 않고 달리면서 앞에 보이는 것을 쏜다
-            "run": """with dash,double_jump; chase 1 6; go 840; hold move_right; hold attack; until dead 7 1.5; until dead 6 1.5; free attack; free move_right; go 1489; hold move_right; hold attack; until dead 13 3; free attack; free move_right;
-                go 2280; wait 0.3""",
+            "run": """with dash,double_jump; chase 1 6; go 840; hold move_right; hold attack; until dead 7 1.5; until dead 6 1.5; free attack; free move_right; go 1500; hold move_right; hold attack; until dead 12 3; free attack; free move_right;
+                go 2589; hold move_right; hold attack; until dead 18 3; free attack; free move_right; go 3380; wait 0.3""",
         },
         "falls": (0.0, 1.5),
         "lost": (1.5, 4.0),

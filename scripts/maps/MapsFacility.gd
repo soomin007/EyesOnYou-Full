@@ -415,35 +415,40 @@ static func _control_corridor() -> Dictionary:
 	return {"segments": [_control_anteroom(), _control_main(), _control_checkgate()]}
 
 # 방1 · 모니터 전실. 불이 꺼진 방이다. 누군가 VEIL 이 그은 윤곽을 떼어다 빈자리에 세워 두었다(NightStolen).
-# 거짓은 첫 만남에 하나, 둘째와 셋째에 셋씩 선다. 거짓을 찢으면 그 주인을 VEIL 이 겨눠 주고, 앞에서도 한 발에 쓰러진다.
+# 거짓은 첫 만남에 하나, 둘째에 셋, 셋째에 둘, 넷째에 셋 선다. 거짓을 찢으면 그 주인을 VEIL 이 겨눠 주고, 앞에서도 한 발에 쓰러진다.
+# 셋째 만남에서는 거짓이 바닥에서 눈을 끄는 동안 진짜 하나가 머리 위에 서 있다. 위로 뛰어오르면 거짓을 건드리지 않고 넘어간다.
 static func _control_anteroom() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(2400.0, 720.0),
+		"world_size":   Vector2(3500.0, 720.0),
 		"player_start": Vector2(140.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2280.0, 540.0),
+		"goal_pos":     Vector2(3380.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
 			{"pos": Vector2(1350, 460), "w": 180.0},
-			{"pos": Vector2(1900, 470), "w": 180.0},
+			{"pos": Vector2(1680, 470), "w": 140.0},
+			{"pos": Vector2(1960, 460), "w": 200.0},
+			{"pos": Vector2(3000, 470), "w": 180.0},
 		],
 		"enemies": {},
 		"night": {
 			"acts": [
 				{"x": 0.0,    "start": Vector2(140.0, 600.0)},
 				{"x": 645.0,  "start": Vector2(666.0, 600.0)},
-				{"x": 1320.0, "start": Vector2(1480.0, 600.0)},
+				{"x": 1420.0, "start": Vector2(1500.0, 600.0)},
+				{"x": 2420.0, "start": Vector2(2580.0, 600.0)},
 			],
-			"crew": [2, 3, 4],
+			"crew": [2, 3, 3, 4],
 			"tough": 5,               # 거짓을 찢지 않고 앞에서 쏘면 다섯 발이다. 사격 계열을 익힌 요원도 세 발이 들어서, 찢는 쪽이 언제나 싸다
 			# 벽에 구워 넣은 감시 화면. 켜진 화면의 양 끝이 곧 빛의 양 끝이고, 사이사이의 어두운 틈에는 화면이 없거나 꺼져 있다.
 			"lamps": [
 				{"act": 0, "pos": Vector2(438.0, 388.0), "reach": 202.0, "foot": 600.0, "bare": false, "screen": true},
 				{"act": 1, "pos": Vector2(850.0, 388.0), "aim": Vector2(940.0, 400.0), "reach": 158.0, "foot": 600.0, "bare": false, "screen": true},
 				{"act": 1, "pos": Vector2(1178.0, 388.0), "reach": 122.0, "foot": 600.0, "bare": false, "screen": true},
-				{"act": 2, "pos": Vector2(1638.0, 320.0), "reach": 77.0, "foot": 600.0, "bare": false, "screen": true},
+				{"act": 2, "pos": Vector2(2030.0, 388.0), "reach": 130.0, "foot": 600.0, "bare": false, "screen": true},
+				{"act": 3, "pos": Vector2(2738.0, 320.0), "reach": 77.0, "foot": 600.0, "bare": false, "screen": true},
 			],
 			"guards": [
 				# ① 몸 없는 윤곽과 윤곽 없는 몸을 한눈에 본다. 주인은 등을 돌리고 있어 안전하다.
@@ -458,25 +463,33 @@ static func _control_anteroom() -> Dictionary:
 				{"act": 1, "pos": Vector2(1318.0, 600.0), "face": -1, "post": true},
 				{"act": 1, "pos": Vector2(1376.0, 600.0), "face": -1, "post": true},
 				{"act": 1, "pos": Vector2(1290.0, 448.0), "face": -1, "post": true},
-				# ③ 거짓 셋이 한 줄로 서 있고 주인 셋은 더 뒤의 어둠에 있다. 바닥의 둘은 거짓을 꿰뚫은 총알이 닿지 않는 데에 있다가 총소리를 듣고 달려온다.
-				{"act": 2, "pos": Vector2(1760.0, 600.0), "face": -1, "post": true, "forged": true, "of": [11]},
-				{"act": 2, "pos": Vector2(1830.0, 600.0), "face": -1, "post": true, "forged": true, "of": [12]},
-				{"act": 2, "pos": Vector2(1900.0, 600.0), "face": -1, "post": true, "forged": true, "of": [13]},
-				{"act": 2, "pos": Vector2(1850.0, 446.0), "face": -1, "range": 30.0},
-				{"act": 2, "pos": Vector2(2055.0, 600.0), "face": -1, "post": true},
-				{"act": 2, "pos": Vector2(2125.0, 600.0), "face": -1, "post": true},
+				# ③ 바닥의 거짓 둘이 눈을 끄는 동안 진짜 하나는 바로 위의 발판에 서 있다. 밝은 바닥은 그 발판의 밑이라, 위로 가면 빛을 밟지 않고 넘어가 등 뒤로 내려선다.
+				#    빛의 끝에서 등을 돌린 하나는 바닥으로 다가온 사람의 몫이고, 그 뒤의 하나는 발판에 가려 위를 보지 못한다.
+				#    발판에 선 사람의 거짓을 줄의 맨 뒤에 둔다. 앞에 두면 손전등이 위로 들려서 남은 거짓을 비추지 못한다.
+				{"act": 2, "pos": Vector2(1800.0, 600.0), "face": -1, "post": true, "forged": true, "of": [11, 12]},
+				{"act": 2, "pos": Vector2(1870.0, 600.0), "face": -1, "post": true, "forged": true, "of": [10]},
+				{"act": 2, "pos": Vector2(1876.0, 448.0), "face": -1, "post": true},
+				{"act": 2, "pos": Vector2(2120.0, 600.0), "face": 1, "post": true},
+				{"act": 2, "pos": Vector2(2200.0, 600.0), "face": -1, "post": true},
+				# ④ 거짓 셋이 한 줄로 서 있고 주인 셋은 더 뒤의 어둠에 있다. 바닥의 둘은 거짓을 꿰뚫은 총알이 닿지 않는 데에 있다가 총소리를 듣고 달려온다.
+				{"act": 3, "pos": Vector2(2860.0, 600.0), "face": -1, "post": true, "forged": true, "of": [16]},
+				{"act": 3, "pos": Vector2(2930.0, 600.0), "face": -1, "post": true, "forged": true, "of": [17]},
+				{"act": 3, "pos": Vector2(3000.0, 600.0), "face": -1, "post": true, "forged": true, "of": [18]},
+				{"act": 3, "pos": Vector2(2950.0, 446.0), "face": -1, "range": 30.0},
+				{"act": 3, "pos": Vector2(3155.0, 600.0), "face": -1, "post": true},
+				{"act": 3, "pos": Vector2(3225.0, 600.0), "face": -1, "post": true},
 			],
 		},
-		# 벽의 화면과 방의 불을 움직이는 케이블. 셋째 만남의 거짓 앞에 배전함이 매달려 있다. 쏘아 부수려면 총소리를 세 번 내야 하고, 어둠 속의 둘이 그 소리를 듣고 달려온다. 손을 대면 조용하지만 눈앞까지 가야 한다.
+		# 벽의 화면과 방의 불을 움직이는 케이블. 넷째 만남의 거짓 앞에 배전함이 매달려 있다. 쏘아 부수려면 총소리를 세 번 내야 하고, 어둠 속의 둘이 그 소리를 듣고 달려온다. 손을 대면 조용하지만 눈앞까지 가야 한다.
 		# 손을 대면 켜져 있던 화면이 번쩍이고 꺼져 그 앞을 지나던 경비가 눈을 가린다. 그 뒤로는 들켜도 불이 켜지지 않고 증원도 오지 않는다.
 		"devices": ["link"],
 		"boxes": [
-			{"what": "lamps", "at": Vector2(1745, 216), "box": Vector2(1745, 500), "glare": true,
-				"feed": [Vector2(1745, -60), Vector2(1745, 216), Vector2(1745, 347)], "grips": []},
+			{"what": "lamps", "at": Vector2(2845, 216), "box": Vector2(2845, 514), "glare": true,
+				"feed": [Vector2(2845, -60), Vector2(2845, 216), Vector2(2845, 347)], "grips": []},
 		],
 		"rewards": {
-			"xp_orbs":    [Vector2(1405, 430.0)],   # 발판 위에 선 경비의 등 뒤
-			"hp_pickups": [],
+			"xp_orbs":    [Vector2(1405, 430.0), Vector2(1985, 420.0), Vector2(2025, 420.0)],   # 발판 위에 선 경비의 등 뒤
+			"hp_pickups": [Vector2(1470, 570.0), Vector2(2480, 570.0)],   # 셋째와 넷째 만남을 앞두고 숨을 고르는 자리
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
@@ -574,59 +587,72 @@ static func _control_main() -> Dictionary:
 static func _control_checkgate() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(2800.0, 720.0),
+		"world_size":   Vector2(4000.0, 720.0),
 		"player_start": Vector2(140.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2680.0, 540.0),
+		"goal_pos":     Vector2(3880.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"mid_gate": {"x": 2560.0, "mode": "clear", "zone": [2000.0, 2500.0], "own_hint": true},
+		"mid_gate": {"x": 3760.0, "mode": "clear", "zone": [3200.0, 3700.0], "own_hint": true},
 		"devices": ["link", "hazard", "weight"],
-		# 맨 뒤의 구멍(2010)은 노란 선에 걸쳐 있다. 앞에서 끊어 두면 문 앞의 경비가 달려 나오다가 떠오르고, 두고 오면 저격수의 조준선 속에서 요원이 그 위를 지난다.
+		# 첫 배전함은 구멍 둘과 추 하나로 이어받은 김이 무엇을 하는지 보여 준다. 둘째 배전함의 김은 방패병을 띄우고, 요원이 타면 높은 선반까지 올려 준다.
+		# 맨 뒤의 구멍(3210)은 노란 선에 걸쳐 있다. 앞에서 끊어 두면 문 앞의 경비가 달려 나오다가 떠오르고, 두고 오면 저격수의 조준선 속에서 요원이 그 위를 지난다.
 		# 거기에 추를 달면 끊은 판에서 쇠줄이 끊어진 추가 길을 막고 누워, 요원의 총알을 가리고 저격수만 살려 두었다.
 		"boxes": [
-			{"what": "steam", "box": Vector2(850, 460), "vents": [1060, 1250, 2010], "with": [{"what": "weight", "weights": [945]}],
-				"crowd": [["patrol", Vector2(1290, 600), {"face": -1}, 1.3], ["patrol", Vector2(1290, 600), {"face": -1}, 2.5]]},
+			{"what": "steam", "box": Vector2(850, 460), "vents": [1060, 1250], "with": [{"what": "weight", "weights": [945]}],
+				"crowd": [["patrol", Vector2(1290, 600), {"face": -1}, 1.6]]},
+			{"what": "steam", "box": Vector2(1960, 460), "vents": [2120, 2300, 3210]},
 		],
-		"held": [{"what": "spark", "at": Vector2(1880, 600), "wake": 1500.0}],      # 막 2의 끝에서 맡긴 전기
+		"held": [{"what": "spark", "at": Vector2(3080, 600), "wake": 2700.0}],      # 막 2의 끝에서 맡긴 전기
 		"platforms": [
 			{"pos": Vector2(700, 470),  "w": 200.0},
-			{"pos": Vector2(1400, 460), "w": 180.0},
-			# 접근 엄폐(2026-08-21 사용자 "대놓고 한 번 맞고 지나가라는 거냐"): 1400→2240이
+			{"pos": Vector2(1560, 470), "w": 180.0},
+			{"pos": Vector2(2480, 330), "w": 180.0},   # 높은 선반. 이어받은 김(2300)을 타거나 다음 발판(2600)에서 되돌아 뛰면 닿는다. 적은 없고 경험치만 있다
+			{"pos": Vector2(2600, 460), "w": 180.0},
+			# 접근 엄폐(2026-08-21 사용자 "대놓고 한 번 맞고 지나가라는 거냐"): 2600→3440이
 			# 840px 무엄폐 평지라 존 교전 개시 = 확정 피격이었다. 낮은 발판 = 저격 LoS 차단
 			# (발판이 탄·시선을 막음) + 교전 개시 거점. 밑에 붙으면 저격이 못 본다.
-			{"pos": Vector2(1780, 510), "w": 150.0},
-			{"pos": Vector2(2240, 460), "w": 180.0},   # 검증 구역 상단(저격 배점)
+			# 두 발판은 높이가 같다. 저격수의 발판이 더 높으면 여기에 올라서서 쏜 총알이 저격수의 발밑에 박힌다.
+			{"pos": Vector2(3040, 510), "w": 280.0},
+			{"pos": Vector2(3440, 510), "w": 180.0},   # 검증 구역 상단(저격 배점)
 		],
-		# 묻는 것: 문 앞의 넷을 어떤 순서로 끊을 것인가. 저격수, 가까운 경비, 먼 경비, 마지막에 달려오는 폭탄병이 한 구역에 있다.
+		# 가운데에서 묻는 것: 두 구멍 사이의 방패병을 김으로 띄울 것인가, 김을 타고 그 위를 넘을 것인가.
+		# 문 앞에서 묻는 것: 넷을 어떤 순서로 끊을 것인가. 저격수, 가까운 경비, 먼 경비, 마지막에 달려오는 폭탄병이 한 구역에 있다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(930, 600.0), "face": -1, "post": true, "range": 20.0},
 				{"pos": Vector2(1004, 600.0), "face": -1, "post": true, "range": 20.0},
-				{"pos": Vector2(2110, 600.0), "face": -1, "range": 40.0},
-				{"pos": Vector2(2350, 600.0), "face": -1, "range": 30.0},
+				{"pos": Vector2(2520, 600.0), "face": -1, "range": 30.0},
+				{"pos": Vector2(3310, 600.0), "face": -1, "range": 40.0},
+				{"pos": Vector2(3550, 600.0), "face": -1, "range": 30.0},
 			],
-			"sniper": [Vector2(2240, 438.0)],
+			"sniper": [Vector2(3440, 488.0)],
 			"drone":  [],
-			# 자폭병 존 후열(2300→2450) · 교전 개시 순간 즉시 돌진하지 않고, 존 깊숙이
+			# 자폭병은 존의 뒤쪽(3650)에 세운다. 교전 개시 순간 즉시 돌진하지 않고, 존 깊숙이
 			# 밀고 들어갈 때 2파로 온다(원거리 1샷 답을 낼 시간이 생김).
-			"bomber": [{"pos": Vector2(2455, 600.0), "face": -1, "range": 30.0}],
-			"shield": [],
+			"bomber": [{"pos": Vector2(3655, 600.0), "face": -1, "range": 30.0}],
+			"shield": [{"pos": Vector2(2180, 600.0), "face": -1, "range": 20.0}],
 		},
-		"deceits": [
-			{"pos": Vector2(1550, 600.0), "true": "shield", "as": "patrol"},
+		# 떼는 첫 배전함의 싸움 앞뒤에서만 내려온다. 그 싸움과 겹치게 두었더니(1120) 보통 솜씨의 봇이 열에 넷은 거기에서 쓰러졌다.
+		# 두 방패병 사이(2340)에도 두어 보았지만 앞뒤로 몸이 끼어 맞는 수만 늘었다.
+		"rush": [
+			{"x": 380.0, "men": [660.0, 710.0, {"kind": "bomber", "x": 760.0}]},
+			{"x": 1400.0, "men": [1625.0, 1775.0, 1820.0, 1865.0]},
 		],
-		# 완주한 횟수가 홀수인 판의 자리. 첫 판에서는 1550을 넘기고 나면 저격수의 조준선을 피해 1780 발판 밑으로 뛰어들었다.
-		# 이번에는 그 그늘을 먼저 차지하고 있다. 1580보다 왼쪽은 저격수가 발판 끝까지 나와도 닿지 않으므로, 알아본 사람은 끌어내 싸울 수 있다.
+		"deceits": [
+			{"pos": Vector2(2750, 600.0), "true": "shield", "as": "patrol"},
+		],
+		# 완주한 횟수가 홀수인 판의 자리. 첫 판에서는 2750을 넘기고 나면 저격수의 조준선을 피해 3040 발판 밑으로 뛰어들었다.
+		# 이번에는 그 그늘을 먼저 차지하고 있다. 2780보다 왼쪽은 저격수가 발판 끝까지 나와도 닿지 않으므로, 알아본 사람은 끌어내 싸울 수 있다.
 		"deceits_alt": [
-			{"pos": Vector2(1760, 600.0), "true": "shield", "as": "patrol"},
+			{"pos": Vector2(2960, 600.0), "true": "shield", "as": "patrol"},
 		],
 		"rewards": {
-			"xp_orbs":    [Vector2(1400, 430.0)],
-			"hp_pickups": [Vector2(1620, 570.0)],   # 위장한 방패병의 등 뒤. 다회차에는 그 앞이라 집으려면 방패를 마주 본다
+			"xp_orbs":    [Vector2(2450, 290.0), Vector2(2480, 290.0), Vector2(2510, 290.0), Vector2(2600, 430.0)],
+			"hp_pickups": [Vector2(1340, 570.0), Vector2(1890, 570.0), Vector2(2820, 570.0)],   # 싸움마다 그 다음에 하나. 맨 뒤의 것은 위장한 방패병의 등 뒤이고, 다회차에는 그 앞이라 집으려면 방패를 마주 본다
 		},
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 1250.0, "about": "line", "who": "veil", "text": "노란 선 안에 있는 경비만 잡으면 문이 열립니다.", "dur": 3.6, "hint": 5.0},
+			{"x": 2450.0, "about": "line", "who": "veil", "text": "노란 선 안에 있는 경비만 잡으면 문이 열립니다.", "dur": 3.6, "hint": 5.0},
 		],
 	}

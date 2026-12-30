@@ -5,8 +5,8 @@ extends "res://tools/CampaignSmoke.gd"
 #
 # 환경: HAND_KIND=new|usual|deft (tools/BotHand.gd), HAND_SEED=<번호>, HAND_ACT=<막, 0부터>, HAND_TRIES=<이만큼 쓰러지면 그만둔다>,
 #       HAND_ROUTES=<맵,맵,...> 이면 갈림길에서 그 맵이 나왔을 때 고른다, HAND_HELP=<개> 이면 쓰러질 때마다 하트를 하나씩 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)
-#       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다
-#       HAND_ROOM=<번호> 를 함께 적으면 그 맵에서 이 방 하나만 한다(0부터). 그 방을 끝내면 판이 끝난다
+#       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다.
+#       <맵>:<방, 0부터> 로 적으면 그 방 하나만 한다. 건너뛴 방에서 받았을 카드를 방마다 두 장씩 받고 들어가고, 그 방을 끝내면 판이 끝난다
 #       HAND_HERE=1 이면 쓰러진 방의 처음부터 다시 한다(이것도 아직 없는 규칙이다)
 # 마지막 줄: [HAND] DONE {json}
 
@@ -18,7 +18,9 @@ var _act: int = 0
 var _tries: int = 8
 var _wants: PackedStringArray = []
 var _only: Dictionary = {}        # HAND_ONLY 의 맵
-var _first_room: int = -1         # HAND_ROOM. 그 맵에서 이 방 하나만 잰다
+var _seg: int = -1                # HAND_ONLY 를 <맵>:<방> 으로 적었을 때의 방. 0부터 센다
+var _dealt: bool = false          # 그 방으로 건너뛰었다
+var _wait: int = 0                # 방에 들어서서 이만큼(프레임)은 가만히 있는다
 var _jumped: bool = false
 var _bot: BotDriver = null
 var _room: Dictionary = {}        # 지금 방 {id, seg, t, hits, hp}
@@ -42,9 +44,9 @@ func _ready() -> void:
 	_tries = maxi(1, int(OS.get_environment("HAND_TRIES")))
 	_wants = OS.get_environment("HAND_ROUTES").split(",", false)
 	if OS.get_environment("HAND_ONLY") != "":
-		_only = RouteData.get_route_by_id(OS.get_environment("HAND_ONLY"))
-	if OS.get_environment("HAND_ROOM") != "":
-		_first_room = int(OS.get_environment("HAND_ROOM"))
+		var want: PackedStringArray = OS.get_environment("HAND_ONLY").split(":")
+		_only = RouteData.get_route_by_id(want[0])
+		_seg = int(want[1]) if want.size() > 1 else -1
 	_luck.seed = 4001 + _dice * 7919
 	seed(20261230 + _dice * 7919)
 	super()
@@ -104,6 +106,21 @@ func _physics_process(delta: float) -> void:
 		_done("TIME")
 		return
 	super(delta)
+	if _seg > 0 and _rooms.is_empty() and GameState.current_route_id == str(_only.get("id", "")) and (sc == null or _name(sc) != "stage"):
+		GameState.current_segment = _seg      # 길을 고른 다음이고 방이 열리기 전이다
+		if not _dealt:
+			_dealt = true
+			_deal(2 * _seg)
+
+# 건너뛴 방에서 받았을 카드. 봇이 방 하나를 지날 때마다 둘쯤 받았다.
+func _deal(count: int) -> void:
+	for i in count:
+		var cards: Array = SkillSystem.roll_choices(GameState.skills)
+		if cards.is_empty():
+			return
+		var card: Dictionary = cards[_luck.randi_range(0, cards.size() - 1)]
+		GameState.add_skill(str(card["id"]))
+		GameState.player_level += 1
 
 func _on_stage(sc: Node) -> void:
 	if get_tree().paused:
@@ -113,15 +130,15 @@ func _on_stage(sc: Node) -> void:
 			_fell(sc)
 		_push_on()
 		return
-	if _for == 0 and _first_room > GameState.current_segment:      # HAND_ROOM 의 방부터 잰다
-		GameState.current_segment = _first_room
-		get_tree().reload_current_scene()
-		return
 	if sc.get_instance_id() != _for:      # 방이 멈춘 채로 열리기도 하므로 장면이 바뀐 것을 보고 넣는다
 		_for = sc.get_instance_id()
 		_enter(sc)
 	if _room.is_empty():
 		return
+	if _wait > 0:
+		_wait -= 1
+		if _wait == 0:
+			_bot.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_play_t += 1
 	_room["t"] = int(_room["t"]) + 1
 	if GameState.hits_taken > _hits:
@@ -135,7 +152,7 @@ func _on_stage(sc: Node) -> void:
 		_trace(sc)
 	if bool(sc.get("goal_reached")):
 		_leave("GOAL")
-		if _first_room >= 0:
+		if _seg >= 0:
 			_done("PASS")
 	elif int(_room["t"]) > 240 * 60:
 		_leave("STUCK")
@@ -165,6 +182,13 @@ func _trace(sc: Node) -> void:
 	print("[HAND] t %.1f %s x %d y %d vx %d hp %d %s 표적 %s 적 %s" % [float(_room["t"]) / 60.0, str(_room["id"]), int(p.global_position.x), int(p.global_position.y), int(p.velocity.x), GameState.player_hp,
 		"+".join(keys), str(_bot._tgt_id != 0 and _bot._tgt_t > 0.0), " ".join(foes)])
 
+# 지금까지 얻은 경험치를 모두 더한 것
+func _gained() -> int:
+	var sum: int = GameState.player_xp
+	for lv in range(1, GameState.player_level):
+		sum += GameState.XP_PER_LEVEL + lv * 2
+	return sum
+
 func _enter(sc: Node) -> void:
 	var more: int = mini(_falls.size(), int(OS.get_environment("HAND_HELP")))
 	if more > 0 and GameState.player_max_hp < 3 + more:
@@ -174,9 +198,11 @@ func _enter(sc: Node) -> void:
 	_shards = 0
 	_had = GameState.heal_shards
 	_back = {"current_stage": GameState.current_stage, "current_route_id": GameState.current_route_id, "current_route_risk": GameState.current_route_risk, "current_segment": GameState.current_segment, "route_history": GameState.route_history.duplicate()}
-	_room = {"id": GameState.current_route_id.trim_prefix("route_"), "seg": GameState.current_segment, "t": 0, "hits": 0, "hp": GameState.player_hp, "try": _falls.size(), "lv": GameState.player_level}
+	_room = {"id": GameState.current_route_id.trim_prefix("route_"), "seg": GameState.current_segment, "t": 0, "hits": 0, "hp": GameState.player_hp, "try": _falls.size(), "lv": GameState.player_level, "xp": _gained()}
 	_bot = BotDriver.new()
-	_bot.process_mode = Node.PROCESS_MODE_PAUSABLE
+	# 같은 방에 다시 들어오면 게임의 난수도 처음부터 다시 간다. 손이 정확한 봇은 매번 똑같이 움직여서 여덟 판이 한 판과 같았다. 나서는 때를 판마다 다르게 한다.
+	_wait = 1 + (_dice * 13 + _falls.size() * 29) % 60
+	_bot.process_mode = Node.PROCESS_MODE_DISABLED
 	_bot.luck = _dice + _tick
 	(load("res://tools/BotHand.gd") as GDScript).new(_hand, _dice * 31 + _rooms.size()).call("take", _bot)
 	sc.add_child(_bot)
@@ -189,8 +215,10 @@ func _leave(how: String) -> void:
 	_room["t"] = snappedf(float(_room["t"]) / 60.0, 0.1)
 	_room["left"] = GameState.player_hp
 	_room["shards"] = _shards
+	_room["xp"] = _gained() - int(_room["xp"])      # 이 방에서 얻은 경험치. 방을 끝낸 보상은 다음에 들어오므로 빠진다
 	_rooms.append(_room)
 	_room = {}
+	_wait = 0
 	if _bot != null and is_instance_valid(_bot):
 		_bot.stop()
 	_bot = null
