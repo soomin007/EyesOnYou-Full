@@ -4555,8 +4555,9 @@ func _cable_pair_case() -> void:
 	# 서버 복도의 첫 칸. 바닥의 전기와 포탑
 	var stage: Stage = await _boot("route_server_hall", 6) as Stage
 	var room := stage.hall as CutRoom
-	_check("서버 복도의 첫 칸은 배전함 하나가 전기와 포탑을 함께 거느린다", room != null and room.devices.size() == 2 and room.devices[0] is CutSpark and room.devices[1] is CutGun and room.devices[0].box == room.devices[1].box)
-	if room == null or room.devices.size() != 2:
+	var ones: Array = [] if room == null or room.devices.is_empty() else room.devices.filter(func(e: Node2D) -> bool: return is_same(e.get("box"), room.devices[0].box))      # 뒤쪽의 둘째 배전함에 달린 것은 세지 않는다
+	_check("서버 복도의 첫 배전함은 하나로 전기와 포탑을 함께 거느린다", ones.size() == 2 and ones[0] is CutSpark and ones[1] is CutGun)
+	if ones.size() != 2:
 		stage.queue_free()
 		return
 	var p: Player = stage.player as Player
@@ -4565,7 +4566,7 @@ func _cable_pair_case() -> void:
 	p.global_position = Vector2(560.0, 458.0)
 	await _ticks(40)
 	var near: Array = get_tree().get_nodes_in_group("enemy").filter(func(e: Enemy) -> bool: return e.global_position.x < 1340.0)
-	_check("배전함이 붙어 있는 동안에는 둘 다 옛 VEIL의 것이고, 구역 속의 경비 셋은 쓰러지지 않는다", not room.devices[0].ours and not room.devices[1].ours and near.size() == 4 and not near.any(gone))
+	_check("배전함이 붙어 있는 동안에는 둘 다 옛 VEIL의 것이고, 구역 속의 경비 셋은 쓰러지지 않는다", not room.devices[0].ours and not room.devices[1].ours and near.size() == 4 and not near.any(gone), "%s" % str(near.map(func(e: Enemy) -> Array: return [e.behavior.id, int(e.global_position.x), int(e.global_position.y), e.hp, e.dead])))
 	await cut.call(room.devices[0].box)
 	await _ticks(330)
 	_check("끊으면 둘이 함께 넘어온다", room.devices[0].ours and room.devices[1].ours)

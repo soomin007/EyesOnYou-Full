@@ -15,7 +15,7 @@ const LATE: Dictionary = {          # 막 4와 막 5
 	"route_scanner_sweep": {"seg": 0, "door": 150.0, "far": 3420.0},
 }
 const MID: Dictionary = {           # 막 3
-	"route_server_hall": {"seg": 0, "door": 128.0},
+	"route_server_hall": {"seg": 0, "door": 128.0, "far": 2480.0},
 	"route_control_corridor": {"seg": 2, "door": 128.0, "far": 2740.0},
 }
 # 방 자료에서 그대로 가져오는 것. 나머지는 탈출하는 판의 것을 새로 적는다.

@@ -656,7 +656,7 @@ func _physics_process(delta: float) -> void:
 	elif _use_grenade and _gren_cd <= 0.0 and target != null and _tgt_t > 1.2 and best < 600.0:
 		_gren_hold = 0.0
 	# 가시 앞에서 뛴다. 눈에 보이는 가시를 그냥 밟고 지나가면 방의 숫자가 가시로 채워진다.
-	if move_dir != 0.0 and _jump_pulse == 0 and (_player as CharacterBody2D).is_on_floor() and _spike_ahead(move_dir):
+	if move_dir != 0.0 and _jump_pulse == 0 and (_player as CharacterBody2D).is_on_floor() and (_spike_ahead(move_dir) or _spike_under(move_dir)):
 		Input.action_press("jump")
 		_jump_pulse = 2
 		_leap = move_dir
@@ -705,6 +705,17 @@ func _spike_ahead(way: float) -> bool:
 	for s in _spikes_here():
 		var near: float = (s.x - _player.global_position.x) * way - s.y
 		if near > 0.0 and near < 44.0:
+			return true
+	return false
+
+# 발판의 끝에 왔는데 내려설 바닥에 가시가 있는가. 그냥 걸어 나가면 _fall_clear 가 도로 발판 위로 끌어당겨, 끝에서 끝없이 서성였다(서버 복도의 둘째 방).
+func _spike_under(way: float) -> bool:
+	var feet: Vector2 = _player.global_position
+	if _ledge_at(feet.x + way * 24.0):
+		return false
+	for s in _spikes_here(280.0):
+		var near: float = (s.x - feet.x) * way - s.y
+		if s.y < 120.0 and near > -24.0 and near < 120.0:
 			return true
 	return false
 
