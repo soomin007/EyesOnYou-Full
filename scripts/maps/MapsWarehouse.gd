@@ -272,24 +272,29 @@ static func _freight_yard() -> Dictionary:
 static func _freight_relay() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(3000.0, 720.0),
+		"world_size":   Vector2(4400.0, 720.0),
 		"player_start": Vector2(140.0, 520.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2880.0, 540.0),
+		"goal_pos":     Vector2(4280.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		# 포탑의 배전함은 둘째 승강대에 탄 채로 앞을 쏘면 맞는다. 이어받으면 거치대의 저격수와 내리는 자리의 경비를 VEIL 이 맡는다.
 		# 추의 배전함은 막 2에서 추를 맡긴 판에만 있다. 추는 두 승강대 사이의 틈에 매달려 있어서, 되찾으면 기다리지 않고 딛고 건너는 디딤돌이 된다.
 		# 땅과 가까운 틈에는 매달지 않는다. 구덩이에 빠진 사람이 뛰어 나오려다 추의 밑면에 머리를 부딪힌다.
-		"devices": ["link", "weight"],
+		# 넓은 턱의 배전함은 바닥의 전기 두 줄을 쥐고 있다. 되찾으면 건너오는 방패병이 그 위에서 방패를 떨어뜨리고, 뒤따라오는 떼가 쓰러진다.
+		"devices": ["link", "weight", "hazard"],
 		"boxes": [
 			{"what": "weight", "back": true, "box": Vector2(560, 512), "weights": [1330.0], "high": 384.0},
 			{"what": "gun", "at": Vector2(2100, 200), "box": Vector2(2100, 442), "look": PI,
-				"feed": [Vector2(3380, 34), Vector2(2126, 34), Vector2(2108, 50)], "rods": [2214.0, 2402.0, 2560.0, 2771.0, 2935.0]},
+				"pace": 1.4,
+				"feed": [Vector2(4780, 34), Vector2(2126, 34), Vector2(2108, 50)], "rods": [2214.0, 2402.0, 2560.0, 2771.0, 2935.0, 3118.0, 3296.0, 3471.0, 3667.0, 3842.0, 4020.0, 4213.0, 4349.0]},
+			{"what": "spark", "box": Vector2(2840, 460), "zones": [{"x": 2990.0, "w": 140.0}, {"x": 3195.0, "w": 150.0}]},
 		],
 		"no_spike_fallback": true,
 		"platforms": [
 			# 감시 저격 거치대 · 오르면 저격 정면 처치 + HP(리스크-리워드).
 			{"pos": Vector2(2200, 430), "w": 130.0},
+			{"pos": Vector2(2682, 470), "w": 170.0},   # 짐을 받는 턱. 첫 떼가 여기로 내려와 뛰어내린다
+			{"pos": Vector2(3560, 440), "w": 200.0},   # 감시대
 		],
 		"moving_platforms": [
 			# 승강대 1이 오른쪽 끝에 설 때 승강대 2도 왼쪽 끝에 와 선다(위상 0.0 과 0.5, 주기는 같다).
@@ -299,28 +304,34 @@ static func _freight_relay() -> Dictionary:
 			{"from": Vector2(700, 520),  "to": Vector2(1180, 520), "w": 170.0, "cycle": 5.6, "phase": 0.0},
 			{"from": Vector2(1480, 485), "to": Vector2(1830, 485), "w": 170.0, "cycle": 5.6, "phase": 0.5},
 			# 마무리 단일 페리.
-			{"from": Vector2(2400, 520), "to": Vector2(2680, 520), "w": 170.0, "cycle": 5.0, "phase": 0.3},
+			{"from": Vector2(3800, 520), "to": Vector2(4080, 520), "w": 170.0, "cycle": 5.0, "phase": 0.3},
 		],
 		"route_lines": [
 		],
 		# 묻는 것: 갈아타며 저격수를 먼저 끊을 것인가. 거치대의 저격수는 갈아타는 자리(700~1950)를 겨누고,
 		# 마지막 승강대를 기다리는 자리에는 건너편 유탄병의 유탄이 떨어진다.
+		# 그 사이의 넓은 턱에서는 땅을 딛고 싸운다. 받는 턱에서 뛰어내리는 떼, 전기 두 줄 너머의 방패병, 감시대에서 뛰어내리는 떼의 차례이다.
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(590, 600), "face": 1, "range": 40.0},
-				{"pos": Vector2(2256, 600), "face": -1, "post": true, "range": 40.0},   # 내리는 자리를 지킨다. 다음 승강대의 밑으로는 들어가지 않는다
+				{"pos": Vector2(2330, 600), "face": -1, "post": true, "range": 40.0},   # 내리는 자리를 지킨다. 다음 승강대의 밑으로는 들어가지 않는다
 			],
 			"sniper": [Vector2(2200, 398.0)],
-			"drone": [Vector2(1150, 230)],   # 첫 승강대를 기다리는 사람에게 온다. 기다리는 시간이 비지 않는다
-			"grenadier": [{"pos": Vector2(2760, 600), "face": -1, "post": true}],
+			"grenadier": [{"pos": Vector2(4160, 600), "face": -1, "post": true}],
+			"shield": [{"pos": Vector2(3350, 600), "face": -1, "post": true, "range": 40.0}],   # 전기 두 줄의 바로 뒤. 되찾은 전기를 건너오면 방패를 떨어뜨린다
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1325, 430.0)],
-			"hp_pickups": [Vector2(2200, 400.0)],
+			"gate_orbs":  [Vector2(2662, 194.0), Vector2(2702, 194.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
+			"xp_orbs":    [Vector2(1325, 430.0), Vector2(2682, 430.0)],
+			"hp_pickups": [Vector2(2200, 400.0), Vector2(2796, 570.0), Vector2(3610, 400.0)],
 		},
 		"spikes": [
 			{"x": 1350.0, "w": 1360.0, "dmg": 2},   # 릴레이 구덩이 전체(670~2030)
-			{"x": 2540.0, "w": 300.0, "dmg": 2},
+			{"x": 3940.0, "w": 300.0, "dmg": 2},
+		],
+		"rush": [
+			{"x": 2400.0, "men": [2622.0, 2664.0, 2706.0, 2748.0]},
+			{"x": 3290.0, "men": [3514.0, 3556.0, 3598.0, {"kind": "bomber", "x": 3640.0}]},
 		],
 	}
 
@@ -328,46 +339,60 @@ static func _freight_relay() -> Dictionary:
 static func _freight_gantry() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(3000.0, 720.0),
+		"world_size":   Vector2(4500.0, 720.0),
 		"player_start": Vector2(140.0, 520.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2880.0, 540.0),
+		"goal_pos":     Vector2(4380.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		# 둘째 칸과 같은 짜임이 길어진다. 포탑은 마지막 승강대의 끝에서 내리는 사람을 기다리고, 배전함은 그 승강대에 탄 채로 손이 닿는다.
+		# 앞의 두 승강대를 갈아타고 넓은 섬에서 싸운 다음, 마지막 승강대로 구덩이를 하나 더 건넌다. 포탑은 마지막 승강대의 끝에서 내리는 사람을 기다리고, 배전함은 그 승강대에 탄 채로 손이 닿는다.
 		"devices": ["link", "weight"],
 		"boxes": [
-			{"what": "weight", "back": true, "box": Vector2(400, 512), "weights": [1180.0, 1930.0], "high": 384.0},
-			{"what": "gun", "at": Vector2(2690, 250), "box": Vector2(2690, 467), "look": PI,
-				"feed": [Vector2(3380, 34), Vector2(2716, 34), Vector2(2698, 50)], "rods": [2806.0, 2948.0]},
+			{"what": "weight", "back": true, "box": Vector2(400, 512), "weights": [1180.0], "high": 384.0},
+			{"what": "weight", "back": true, "box": Vector2(2060, 512), "weights": [2250.0, 2760.0], "high": 384.0},      # 넓은 섬의 하역 틀에 매달린 추 둘
+			{"what": "gun", "at": Vector2(4190, 250), "box": Vector2(4190, 467), "look": PI,
+				"wake": 3560.0, "pace": 1.8,
+				"feed": [Vector2(4880, 34), Vector2(4216, 34), Vector2(4198, 50)], "rods": [4306.0, 4448.0]},
 		],
 		"no_spike_fallback": true,
 		"platforms": [
-			# 저격 크로스 거치대 2 · 구덩이 상공 좌/우에서 릴레이 동선을 교차로 조준.
+			# 레일 보에 매단 화물대 둘. 앞의 것에는 저격수가 서고, 뒤의 것에는 보상이 있다.
 			{"pos": Vector2(1340, 380), "w": 120.0},
-			{"pos": Vector2(2350, 400), "w": 120.0},
+			{"pos": Vector2(3850, 400), "w": 120.0},
+			{"pos": Vector2(2980, 450), "w": 200.0},   # 하역 틀의 난간길
 		],
 		"moving_platforms": [
-			# 셋을 잇달아 갈아탄다. 주기가 같고 앞의 것이 오른쪽 끝에 설 때마다 다음 것이 왼쪽 끝에 와 서므로, 때를 놓치지 않으면 멈추지 않고 건넌다.
-			# 주기가 서로 다르면(전에는 5.2 와 5.0) 만나는 때가 조금씩 어긋나서, 셋째 승강대를 1분 넘게 기다리는 판이 나온다.
+			# 앞의 둘을 잇달아 갈아탄다. 주기가 같고 앞의 것이 오른쪽 끝에 설 때마다 다음 것이 왼쪽 끝에 와 서므로, 때를 놓치지 않으면 멈추지 않고 건넌다.
+			# 주기가 서로 다르면(전에는 5.2 와 5.0) 만나는 때가 조금씩 어긋나서, 다음 승강대를 1분 넘게 기다리는 판이 나온다.
 			{"from": Vector2(550, 520),  "to": Vector2(1030, 520), "w": 170.0, "cycle": 5.6, "phase": 0.0},
 			{"from": Vector2(1330, 485), "to": Vector2(1780, 485), "w": 170.0, "cycle": 5.6, "phase": 0.5},
-			{"from": Vector2(2080, 510), "to": Vector2(2540, 510), "w": 170.0, "cycle": 5.6, "phase": 0.0},
+			{"from": Vector2(3580, 510), "to": Vector2(4040, 510), "w": 170.0, "cycle": 5.6, "phase": 0.0},
 		],
 		"route_lines": [
 		],
-		# 묻는 것: 두 조준선 사이에서 언제 뛸 것인가. 첫 섬은 비워 둔다. 승강대를 기다리며 조준선이 도는 때를 재는 자리다.
+		# 묻는 것: 조준선을 보고 언제 뛸 것인가. 첫 턱은 비워 둔다. 승강대를 기다리며 조준선이 도는 때를 재는 자리다.
+		# 섬에서는 떼가 세 번 온다. 땅, 하역 틀 위, 섬의 끝이다. 컨테이너는 다섯 발에 부서지는 가림막이다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(2750, 600), "face": -1},
-				{"pos": Vector2(2830, 600), "face": -1},
+				{"pos": Vector2(2330, 600), "face": -1, "post": true, "range": 40.0},   # 내리는 자리에서 멀찍이 선다
+				{"pos": Vector2(4330, 600), "face": -1, "post": true},   # 마지막 승강대에서 내리는 자리는 비워 둔다
 			],
-			"sniper": [Vector2(1340, 348.0), Vector2(2350, 368.0)],
+			"sniper": [Vector2(1340, 348.0)],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1600, 430.0)],
-			"hp_pickups": [],
+			"gate_orbs":  [Vector2(2960, 174.0), Vector2(3000, 174.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
+			"xp_orbs":    [Vector2(1600, 430.0), Vector2(2980, 410.0), Vector2(3830, 360.0), Vector2(3870, 360.0)],
+			"hp_pickups": [Vector2(2690, 570.0), Vector2(3400, 570.0)],
 		},
 		"spikes": [
-			{"x": 1550.0, "w": 2100.0, "dmg": 2},   # 갠트리 구덩이 전체(500~2600)
+			{"x": 1200.0, "w": 1400.0, "dmg": 2},   # 갠트리 구덩이 전체(500~1900)
+			{"x": 3765.0, "w": 670.0, "dmg": 2},    # 섬을 지난 다음의 구덩이(3430~4100)
+		],
+		"destructible_covers": [
+			{"pos": Vector2(2610, 600), "w": 90.0, "h": 150.0, "hp": 5, "style": "container"},
+		],
+		"rush": [
+			{"x": 2200.0, "men": [2425.0, 2466.0, 2507.0]},
+			{"x": 2710.0, "men": [2942.0, 2983.0, 3024.0, 3065.0]},
+			{"x": 2990.0, "men": [3215.0, 3258.0, 3301.0, 3344.0]},
 		],
 	}
