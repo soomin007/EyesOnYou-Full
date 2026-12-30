@@ -3815,7 +3815,7 @@ func _tap_key(code: Key) -> void:
 func _cable_room_case() -> void:
 	var stage: Stage = await _boot("route_back_alley", 0, func() -> void: GameState.explained.erase("cut_gun")) as Stage
 	var room := stage.hall as CutRoom
-	_check("배전함이 있는 방은 CutRoom 이 맡는다", room != null and room.devices.size() == 1 and room.boxes.size() == 1)
+	_check("배전함이 있는 방은 CutRoom 이 맡는다", room != null and room.devices.size() == 2 and room.boxes.size() == 2)
 	if room == null:
 		stage.queue_free()
 		return
