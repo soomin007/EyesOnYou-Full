@@ -30,7 +30,7 @@ SHARDS = 3
 FRAMES = {
     "route_back_alley": (1501, 389, 640),
     "route_blackout": (1520, 372, 640),      # 등이 세 개만 켜진 모습. 켜진 데와 꺼진 데가 한 장에 담긴다(SHOT_RUN)
-    "route_car_cover": (2098, 350, 640),
+    "route_car_cover": (3098, 350, 640),
     "route_checkpoint": (1305, 360, 620),
     "route_collapse": (8503, 358, 620),
     "route_condenser": (1198, 340, 640),

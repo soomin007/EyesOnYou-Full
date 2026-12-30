@@ -196,50 +196,72 @@ static func _checkpoint() -> Dictionary:
 static func _car_cover() -> Dictionary:
 	return {"segments": [_carcover_row(), _carcover_yard()]}
 
-# 방1 · 정비로(원형 계승). 저격 3 분산 + 우측 포탑 침식 · 엄폐 전진 학습과 본 손맛.
+# 방1, 차량 야적장. 차에서 차로 옮겨 가며 떼를 쓸고, 포탑이 차를 부수기 전에 그 너머의 배전함을 빼앗는다.
 static func _carcover_row() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(3000.0, 720.0),
+		"world_size":   Vector2(5000.0, 720.0),
 		"player_start": Vector2(130.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2960.0, 540.0),
+		"goal_pos":     Vector2(4960.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
-		"devices": ["link"],
+		"devices": ["link", "hazard"],
+		# 2026-12-31 에 3000 에서 5000 으로 늘렸다(docs/design/room_growth.md). 배우기(0~1480), 트레일러(1480~2480), 포탑(2480~3400), 세차장(3400~4400), 문 앞(4400~).
 		# 길 가운데의 기둥에 선 포탑이 양쪽을 다 내려다본다. 차 뒤에 숨어도 한 발씩 쏘아 차를 깎는다. 배전함은 포탑을 지나 다음 차의 등 뒤에 있다.
-		# 포탑 밑까지 갈수록 차의 그늘이 짧아진다. 거기까지 가서 손을 대면 남은 저격수와 유탄병을 VEIL 이 함께 맡는다.
+		# 포탑 밑까지 갈수록 차의 그늘이 짧아진다. 거기까지 가서 손을 대면 뒤에서 쫓아오는 조준병과 떼를 VEIL 이 맡는다.
+		# 포탑은 요원이 짐칸을 지났을 때 깨어난다. 첫 발까지 1초쯤 걸리므로 그때 요원은 차 뒤에 있고, 총알은 차에 맞는다.
+		# 선을 2180 에 두었을 때는 차 지붕을 넘는 순간이 첫 발과 겹쳐서, 멈추지 않고 달린 봇이 모두 같은 자리에서 맞았다.
+		# 세차장의 배전함은 증기와 문 앞의 포탑을 쥔다. 손을 대면 김 너머에서 몰려오던 떼가 제 발밑에서 솟은 김에 뜬다.
 		"boxes": [
-			{"what": "gun", "at": Vector2(1540, 372), "box": Vector2(1850, 512), "stand": 600.0, "floor": true, "siege": true, "look": PI, "calm": [528.0, 536.0],
-				"crowd": [["patrol", Vector2(1420, 600), {"face": 1, "hunt": true}, 0.8], ["patrol", Vector2(2250, 600), {"face": -1}, 1.3]]},
+			{"what": "gun", "at": Vector2(2540, 372), "box": Vector2(2850, 512), "stand": 600.0, "floor": true, "siege": true, "look": PI, "wake": 2080.0, "calm": [528.0, 536.0],
+				"crowd": [["patrol", Vector2(2480, 600), {"face": 1, "hunt": true}, 1.0]]},
+			{"what": "steam", "box": Vector2(3660, 512), "vents": [3800.0, 3960.0], "calm": [528.0, 536.0], "with": [
+				{"what": "gun", "back": true, "at": Vector2(4300, 372), "stand": 600.0, "floor": true, "siege": true, "look": PI}]},
 		],
 		"no_spike_fallback": true,
 		# 엘리트 잠금 · 저격 레이스 맵이라 강화 개체가 unfair(재머 금지와 같은 원칙).
 		"elite_chance": 0.0,
-		"platforms": [],
+		"platforms": [
+			{"pos": Vector2(1900, 500), "w": 220.0},   # 트레일러의 짐칸. 위에는 경험치가 있고, 떼는 밑으로 온다
+		],
 		# 바닥(y=600)에 늘어선 정비 차량이 엄폐물이다. 차와 차 사이가 안전한 자리이고, 차를 넘는 동안이 위험하다.
 		# 차의 길이는 사람 키에 맞춘 값이다(tools/bake/Devices.gd 의 _van). 전에는 96 이라 사람 옆에서 장난감처럼 보였다(2026-12-28).
 		"destructible_covers": [
 			{"pos": Vector2(450, 600),  "w": 168.0, "h": 72.0, "hp": 4},
 			{"pos": Vector2(880, 600),  "w": 150.0, "h": 64.0, "hp": 4},
 			{"pos": Vector2(1260, 600), "w": 168.0, "h": 72.0, "hp": 4},
-			{"pos": Vector2(1710, 600), "w": 168.0, "h": 72.0, "hp": 4},
-			{"pos": Vector2(2110, 600), "w": 150.0, "h": 64.0, "hp": 4},
-			{"pos": Vector2(2500, 600), "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(1600, 600), "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(2290, 600), "w": 168.0, "h": 72.0, "hp": 4},   # 포탑을 마주 보는 차라서 큰 것을 세운다
+			{"pos": Vector2(2710, 600), "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(3110, 600), "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(3500, 600), "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(4230, 600), "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(4500, 600), "w": 168.0, "h": 72.0, "hp": 4},
 		],
-		# 묻는 것: 숨은 자리가 무너지기 전에 어디까지 갈 것인가. 저격수 셋은 차 뒤에 숨으면 못 쏘지만,
+		# 묻는 것: 숨은 자리가 무너지기 전에 어디까지 갈 것인가. 저격수는 차 뒤에 숨으면 못 쏘지만,
 		# 유탄병은 차 너머로 던진다. 저격수를 목표 앞에 몰아 두면 숨어서는 못 치므로 통로에 나눠 세운다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(714, 600), "face": -1},
-				{"pos": Vector2(1570, 600), "face": -1},
+				{"pos": Vector2(4030, 600), "face": -1, "post": true, "range": 20.0},
 			],
-			"sniper": [Vector2(1110, 600), Vector2(1980, 600), Vector2(2700, 600)],
-			"grenadier": [{"pos": Vector2(2330, 600), "face": -1}],
+			"sniper": [Vector2(4385, 600), Vector2(4700, 600)],
+			"grenadier": [{"pos": Vector2(3330, 600), "face": -1}],
 		},
+		# 앞의 절반(0~2000)에는 저격수도 조준병도 세우지 않는다. 차를 넘는 동안 몸이 드러나는데, 요원의 총알은 차에 막혀 되쏠 수 없어서 거기서만 쓰러졌다(2026-12-31, 봇으로 잼).
+		# 떼는 다른 위협이 비는 자리에 온다. 선은 차를 막 지난 트인 자리에 긋는다. 차 앞에 그으면 떼가 차를 넘어 머리 위로 떨어진다. 포탑을 빼앗으면 양쪽에서, 세차장을 빼앗으면 김 너머에서, 마지막은 문 앞에서 온다.
+		"rush": [
+			{"x": 560.0, "men": [780.0, 985.0, 1030.0]},
+			{"x": 970.0, "men": [1366.0, 1410.0, 1454.0, 1494.0]},
+			{"x": 1810.0, "men": [2035.0, 2080.0, 2125.0, {"kind": "grenadier", "x": 2175.0}]},
+			{"x": 3060.0, "men": [3285.0, 3375.0, {"kind": "bomber", "x": 3600.0}, 2480.0, 2525.0]},
+			{"x": 3730.0, "men": [4075.0, 4120.0, 3285.0, 3240.0]},
+			{"x": 4390.0, "men": [4750.0, 4795.0, 4840.0, 4130.0, 4080.0]},
+		],
 		"rewards": {
-			# 차와 차 사이, 저격수와 순찰병이 선 칸에 둔다. 회복은 마지막 차를 지나 숨을 데가 없는 자리에 있다.
-			"xp_orbs":    [Vector2(1040, 560.0), Vector2(1480, 560.0), Vector2(1940, 560.0)],
-			"hp_pickups": [Vector2(2820, 560.0)],
+			# 경험치는 차와 차 사이와 짐칸 위에 둔다. 회복은 싸움마다 그 다음의 쉬는 자리에 있고, 마지막 것은 숨을 데가 없는 문 앞에 있다.
+			"xp_orbs":    [Vector2(1040, 560.0), Vector2(1480, 560.0), Vector2(1840, 450.0), Vector2(3370, 560.0), Vector2(4020, 560.0)],
+			"gate_orbs":  [Vector2(1880, 224.0), Vector2(1920, 224.0)],
+			"hp_pickups": [Vector2(1440, 560.0), Vector2(2170, 560.0), Vector2(2940, 560.0), Vector2(4340, 560.0), Vector2(4820, 560.0)],
 		},
 		"spikes": [],
 	}
@@ -252,20 +274,25 @@ static func _carcover_row() -> Dictionary:
 static func _carcover_yard() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(2800.0, 720.0),
+		"world_size":   Vector2(4800.0, 720.0),
 		"player_start": Vector2(130.0, 540.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2760.0, 540.0),
+		"goal_pos":     Vector2(4760.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		"devices": ["link", "hazard"],
-		# 배전함 하나가 포탑 둘을 거느린다. 왼쪽 포탑의 총이 닿는 데를 다 지나야 배전함이 있고, 거기서 손을 대면 앞을 막은 오른쪽 포탑까지 함께 넘어온다.
+		# 2026-12-31 에 2800 에서 4800 으로 늘렸다(docs/design/room_growth.md). 배우기(0~1935), 빈 야드의 떼(1935~2400), 비계(2400~3000), 두 번째 포탑(3000~4090), 문 앞(4090~).
+		# 배전함이 둘이다. 첫째는 왼쪽 포탑과 첫 육교 밑의 증기를, 둘째는 길 가운데의 포탑과 문 앞의 포탑과 증기를 거느린다.
+		# 둘 다 포탑의 총이 닿는 데에 있고, 바로 앞에 컨테이너가 하나씩 서 있다. 컨테이너를 넘는 동안만 포탑에 드러난다.
 		# 증기는 막 2에서 맡긴 것이다. 두 육교 밑에서 솟고, 육교는 철망이라 김이 위에 선 저격수에게까지 닿는다.
-		# 포탑과 증기를 끊은 판에는 오른쪽 포탑이 늘어져 있고 구멍은 식어 있다. 왼쪽 포탑은 배전함을 끊으면 터진다.
+		# 포탑과 증기를 끊은 판에는 문 앞의 포탑이 늘어져 있고 구멍은 식어 있다. 앞의 두 포탑은 배전함을 끊으면 터진다.
 		"boxes": [
-			{"what": "gun", "at": Vector2(820, 372), "box": Vector2(1700, 512), "stand": 600.0, "floor": true, "siege": true, "look": PI, "calm": [528.0, 536.0], "with": [
-				{"what": "gun", "back": true, "at": Vector2(2390, 372), "stand": 600.0, "floor": true, "siege": true, "look": PI},
-				{"what": "steam", "back": true, "vents": [1420.0, 2320.0]}],
-				"crowd": [["patrol", Vector2(1960, 600), {"face": -1}, 0.9], ["patrol", Vector2(2260, 600), {"face": -1}, 1.4]]},
+			{"what": "gun", "at": Vector2(820, 372), "box": Vector2(1322, 512), "stand": 600.0, "floor": true, "siege": true, "look": PI, "wake": 420.0, "calm": [528.0, 536.0], "with": [
+				{"what": "steam", "back": true, "vents": [1420.0]}],
+				"crowd": [["patrol", Vector2(1730, 600), {"face": -1}, 0.9]]},
+			{"what": "gun", "at": Vector2(3850, 372), "box": Vector2(3490, 512), "stand": 600.0, "floor": true, "siege": true, "look": PI, "wake": 3280.0, "calm": [528.0], "with": [
+				{"what": "gun", "back": true, "at": Vector2(4390, 372), "stand": 600.0, "floor": true, "siege": true, "look": PI},
+				{"what": "steam", "back": true, "vents": [4320.0]}],
+				"crowd": [["patrol", Vector2(3240, 600), {"face": 1, "hunt": true}, 1.6]]},
 		],
 		"no_spike_fallback": true,
 		"elite_chance": 0.0,
@@ -273,34 +300,50 @@ static func _carcover_yard() -> Dictionary:
 			# 육교 A(고가 · 스텝 경유 Δ110+Δ110) + 육교 B(저가 · 더블점프 직행 Δ140).
 			{"pos": Vector2(1090, 490), "w": 100.0},   # A 접근 스텝
 			{"pos": Vector2(1420, 380), "w": 160.0},   # 육교 A(고가 저격)
-			{"pos": Vector2(2320, 460), "w": 140.0},   # 육교 B(저가 저격)
+			{"pos": Vector2(2500, 470), "w": 180.0},   # 비계의 첫 칸. 컨테이너의 꼭대기를 밟고 둘째 칸으로 간다
+			{"pos": Vector2(2880, 390), "w": 200.0},   # 비계의 둘째 칸(고가 저격)
+			{"pos": Vector2(4320, 460), "w": 140.0},   # 육교 B(저가 저격)
 		],
 		"destructible_covers": [
 			{"pos": Vector2(360, 600),  "w": 168.0, "h": 72.0, "hp": 4},
 			{"pos": Vector2(660, 600),  "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},
 			{"pos": Vector2(945, 600),  "w": 168.0, "h": 72.0, "hp": 4},
-			{"pos": Vector2(1240, 600), "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(1240, 600), "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},      # 뒤에서 따라오는 포탑의 총을 여기부터 막아 준다
 			{"pos": Vector2(1588, 600), "w": 150.0, "h": 64.0, "hp": 4},
 			{"pos": Vector2(1890, 600), "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},
-			{"pos": Vector2(2170, 600), "w": 150.0, "h": 64.0, "hp": 4},
-			{"pos": Vector2(2500, 600), "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(2690, 600), "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},
+			{"pos": Vector2(3390, 600), "w": 90.0,  "h": 150.0, "hp": 5, "style": "container"},
+			{"pos": Vector2(3630, 600), "w": 168.0, "h": 72.0, "hp": 4},
+			{"pos": Vector2(4170, 600), "w": 150.0, "h": 64.0, "hp": 4},
+			{"pos": Vector2(4500, 600), "w": 168.0, "h": 72.0, "hp": 4},
 		],
 		# 묻는 것: 어느 차의 그늘이 높은 조준선까지 가리는가. 육교 위 저격수는 낮은 차 너머를 보고, 컨테이너만 못 뚫는다.
 		"enemies": {
 			"patrol": [
-				{"pos": Vector2(556, 600), "face": 1, "range": 40.0},
-				{"pos": Vector2(2660, 600), "face": -1},
+				{"pos": Vector2(2960, 600), "face": 1, "range": 40.0},   # 비계 밑에서 등을 보인다. 컨테이너를 넘어서면 먼저 쏠 수 있다
+				{"pos": Vector2(4660, 600), "face": -1},
 			],
-			"sniper": [Vector2(1100, 600), Vector2(1790, 600),
-				Vector2(1420, 348.0), Vector2(2320, 428.0)],
+			"sniper": [Vector2(1420, 348.0), Vector2(2880, 358.0), Vector2(4320, 428.0)],
+			"grenadier": [{"pos": Vector2(4060, 600), "face": -1}],
 			"bomber": [{"pos": Vector2(1990, 600), "face": -1}],
 		},
+		# 떼는 야드가 트인 자리와 비계를 내려선 자리에서 앞에서 오고, 둘째 배전함을 빼앗으면 포탑 밑으로 쏟아진다. 마지막은 문 앞에서 양쪽으로 온다.
+		"rush": [
+			{"x": 170.0, "men": [500.0, 545.0]},
+			{"x": 370.0, "men": [745.0, 790.0]},
+			{"x": 1360.0, "men": [1684.0, 1774.0, 1819.0]},
+			{"x": 2010.0, "men": [2235.0, 2280.0, 2325.0, {"kind": "grenadier", "x": 2375.0}]},
+			{"x": 2900.0, "men": [3130.0, 3180.0, 3230.0, 3280.0, {"kind": "bomber", "x": 3325.0}]},
+			{"x": 3560.0, "men": [3840.0, 3890.0, 3940.0, {"kind": "bomber", "x": 3985.0}, 3280.0]},
+			{"x": 4290.0, "men": [4610.0, {"kind": "bomber", "x": 4710.0}, 3920.0, 3965.0, 4010.0]},
+		],
 		"route_lines": [
 		],
 		"rewards": {
 			# 육교 A 위의 경험치는 올라가 저격수를 끊은 사람의 몫이다. 회복은 컨테이너 그늘을 벗어난 칸에 있다.
-			"xp_orbs":    [Vector2(780, 560.0), Vector2(1420, 350.0)],
-			"hp_pickups": [Vector2(2060, 560.0)],
+			"xp_orbs":    [Vector2(780, 560.0), Vector2(1420, 350.0), Vector2(2500, 430.0), Vector2(3940, 560.0)],
+			"gate_orbs":  [Vector2(2860, 114.0), Vector2(2900, 114.0)],
+			"hp_pickups": [Vector2(1165, 560.0), Vector2(2060, 560.0), Vector2(2615, 560.0), Vector2(3080, 560.0), Vector2(4060, 560.0)],
 		},
 		"spikes": [],
 	}

@@ -10,7 +10,7 @@ class_name MapsHome
 #   far   여기에서 시작한다. 적지 않으면 그 방의 출구 앞이다. 긴 방은 가운데에서 시작한다
 #   lob   유탄병이 설 자리. 적지 않으면 0.76 이다. 차가 늘어선 방에서는 머리 위가 트인 데가 따로 있다
 const LATE: Dictionary = {          # 막 4와 막 5
-	"route_car_cover": {"seg": 1, "door": 128.0, "lob": 0.64},
+	"route_car_cover": {"seg": 1, "door": 128.0, "far": 3060.0, "lob": 0.54},
 	"route_relay_station": {"seg": 2, "door": 128.0},
 	"route_scanner_sweep": {"seg": 0, "door": 150.0, "far": 3420.0},
 }
@@ -61,7 +61,7 @@ static func turn(rid: String, seg: int, door: float, far: float, more: Dictionar
 		out["world_size"] = Vector2(far + 140.0, (from["world_size"] as Vector2).y)
 	else:
 		out["player_start"] = (from["goal_pos"] as Vector2) + Vector2(-60.0, 0.0)
-	out["ours"] = _taken(from)
+	out["ours"] = _taken(from).filter(func(d: Dictionary) -> bool: return float(d["x"] if d.has("x") else (d["at"] as Vector2).x) < (out["world_size"] as Vector2).x)      # 가운데에서 시작하는 방은 그 오른쪽의 장치를 세우지 않는다
 	out.merge(more, true)
 	return out
 
