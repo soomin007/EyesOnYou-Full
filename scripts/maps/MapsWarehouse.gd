@@ -211,22 +211,27 @@ static func _freight_lift() -> Dictionary:
 static func _freight_yard() -> Dictionary:
 	return {
 		"world_type":   "HORIZONTAL",
-		"world_size":   Vector2(2600.0, 720.0),
+		"world_size":   Vector2(3800.0, 720.0),
 		"player_start": Vector2(140.0, 520.0),
 		"goal_type":    "POSITION",
-		"goal_pos":     Vector2(2480.0, 540.0),
+		"goal_pos":     Vector2(3680.0, 540.0),
 		"camera_mode":  "HORIZONTAL",
 		# 구덩이 건너편의 포탑이 승강대에 탄 요원을 노린다. 배전함은 이쪽 땅에서 구덩이 너머로 쏠 수 있다.
 		# 프레스는 막 2에서 맡긴 판에만 보랏빛으로 깨어난다. 내리는 자리마다 하나씩 매달려 있고, 되찾으면 거기 서 있던 경비 위로 떨어진다.
 		"devices": ["link", "weight"],
 		"boxes": [
 			{"what": "gun", "at": Vector2(1204, 336), "box": Vector2(1204, 512), "look": PI,
-				"feed": [Vector2(2980, 34), Vector2(1230, 34), Vector2(1212, 50)], "rods": [1312.0, 1498.0, 1655.0, 1862.0, 2034.0, 2246.0, 2418.0], "with": [
-				{"what": "weight", "back": true, "weights": [1462.0, 2320.0], "high": 384.0}]},
+				"wake": 860.0, "pace": 1.8,      # 승강대에 올라탄 다음에 깨어나고, 겨누는 시간이 길어서 줄을 보고 비킬 수 있다
+				"feed": [Vector2(4180, 34), Vector2(1230, 34), Vector2(1212, 50)], "rods": [1312.0, 1498.0, 1655.0, 1862.0, 2034.0, 2246.0, 2418.0, 2611.0, 2774.0, 2982.0, 3143.0, 3338.0, 3546.0, 3702.0], "with": [
+				{"what": "weight", "back": true, "weights": [1462.0], "high": 384.0}]},
+			# 벨트를 다 거슬러 온 다음의 추. 손을 대면 문 앞에 선 방패병 위로 떨어진다
+			{"what": "weight", "back": true, "box": Vector2(3110, 512), "weights": [3490.0], "high": 384.0},
 		],
 		"no_spike_fallback": true,
 		"platforms": [
 			{"pos": Vector2(1330, 300), "w": 150.0},   # 수직 리프트 상단 보너스 알코브
+			{"pos": Vector2(2680, 470), "w": 170.0},   # 벨트 위의 점검대 둘. 올라서면 벨트에 밀리지 않는다
+			{"pos": Vector2(2880, 400), "w": 190.0},
 		],
 		"moving_platforms": [
 			{"from": Vector2(800, 520), "to": Vector2(1064, 520), "w": 180.0, "cycle": 4.6, "phase": 0.0},
@@ -240,19 +245,26 @@ static func _freight_yard() -> Dictionary:
 				{"pos": Vector2(610, 600), "face": 1},
 				{"pos": Vector2(1500, 600), "face": -1},
 				{"pos": Vector2(1370, 268), "face": 1, "post": true},   # 높은 칸의 보상을 지킨다
-				{"pos": Vector2(2390, 600), "face": -1},
 			],
-			# 내리는 자리에서 조금 떨어져 선다. 땅에 막 내린 요원을 밀치면(약 95px 밀린다) 가시 구덩이로 도로 떨어지므로, 밀려도 땅 위에 남을 만큼 물렸다.
-			# 추를 되찾으면 바로 머리 위에 매달려 있다
-			"shield": [{"pos": Vector2(2320, 600), "face": -1, "post": true, "range": 40.0}],
+			# 문 앞의 마지막 고비. 밀쳐도(약 95px 밀린다) 떨어질 구덩이가 없는 자리에 세웠다. 추를 되찾으면 바로 머리 위에 매달려 있다
+			"shield": [{"pos": Vector2(3490, 600), "face": -1, "post": true, "range": 40.0}],
 		},
 		"rewards": {
-			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1390, 270.0)],
-			"hp_pickups": [],
+			"gate_orbs":  [Vector2(2860, 124.0), Vector2(2900, 124.0)],   # 삼단 점프로만 닿는 높이(StageRewards.GATE_UP)
+			"xp_orbs":    [Vector2(1300, 270.0), Vector2(1390, 270.0), Vector2(2650, 430.0)],
+			"hp_pickups": [Vector2(2190, 570.0), Vector2(3040, 570.0)],   # 구덩이를 다 건넌 자리, 벨트를 다 거슬러 온 자리
 		},
 		"spikes": [
 			{"x": 960.0, "w": 300.0, "dmg": 2},
 			{"x": 1850.0, "w": 340.0, "dmg": 2},
+		],
+		# 짐을 나누는 벨트. 거꾸로 흘러서 요원을 구덩이 쪽으로 밀고, 줄을 타고 내려온 떼를 요원 앞으로 실어 온다. 벨트의 끝에서 구덩이까지는 320px 이 남는다.
+		"conveyors": [{"x1": 2340.0, "x2": 2800.0, "dir": -1, "speed": 120.0}],
+		# 차례: 벨트가 실어 오는 떼, 점검대에서 벨트로 뛰어내리는 떼, 문 앞의 떼와 방패병. 구덩이를 건넌 자리와 벨트를 지난 자리에 회복이 하나씩 있다. 두 구덩이 사이의 섬은 좁고 장치가 많아서 떼를 부르지 않는다.
+		"rush": [
+			{"x": 2230.0, "men": [2455.0, 2505.0, 2555.0]},
+			{"x": 2530.0, "men": [2800.0, 2845.0, 2890.0, 2935.0]},
+			{"x": 3070.0, "men": [3292.0, 3334.0, 3376.0]},
 		],
 	}
 

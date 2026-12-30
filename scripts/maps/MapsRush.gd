@@ -146,9 +146,6 @@ const ROWS: Dictionary = {
 		{"x": 1420.0, "men": [1700.0, 1800.0]},
 		{"x": 2160.0, "men": [{"kind": "bomber", "x": 2440.0}, 1820.0]},
 	],
-	"route_freight_lift:0": [
-		{"x": 1940.0, "men": [2180.0, {"kind": "bomber", "x": 2230.0}]},
-	],
 	"route_freight_lift:1": [
 		{"x": 1880.0, "men": [2150.0, {"kind": "bomber", "x": 2250.0}]},
 	],
