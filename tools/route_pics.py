@@ -32,7 +32,7 @@ FRAMES = {
     "route_blackout": (1520, 372, 640),      # 등이 세 개만 켜진 모습. 켜진 데와 꺼진 데가 한 장에 담긴다(SHOT_RUN)
     "route_car_cover": (3098, 350, 640),
     "route_checkpoint": (1305, 360, 620),
-    "route_collapse": (8503, 358, 620),
+    "route_collapse": (11703, 358, 620),
     "route_condenser": (1198, 340, 640),
     "route_control_corridor": (443, 457, 457),
     "route_cooling": (2364, 330, 600),

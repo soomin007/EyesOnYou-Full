@@ -5687,13 +5687,15 @@ func _mine_case() -> void:
 				if t.phase() == "AWAY" and mine._buried > 0:
 					break
 			_check("옛 VEIL의 열차가 선로의 잔해를 부수고 뒤의 벽에 처박힌다", mine._buried >= 4 and mine.heaps[0].st == CutMine.Heap.GONE, "묻힌 칸 %d" % mine._buried)
-			p.global_position = Vector2(2560.0, 439.0)
+			p.global_position = Vector2(5760.0, 439.0)
+			mine.chase.start_at(CutMine.LAST_HOLD)      # 요원을 한 번에 옮겼으므로 무너짐도 버티는 자리까지 옮긴다
 			await _ticks(5)
 			mine.pole.box.touch()
 			await _ticks(3)
 		else:
 			_check("끊은 판에는 달려드는 열차가 없고 불 꺼진 열차가 서 있다", t.phase() == "DONE" and absf(t.x - CutMine.STOP) < 1.0)
 			p.global_position = CutMine.LEVER
+			mine.chase.start_at(CutMine.LAST_HOLD)
 			await _ticks(5)
 			mine.lever.try_pull()
 		for i in 1500:
@@ -5705,9 +5707,9 @@ func _mine_case() -> void:
 		p.set_physics_process(true)
 		for i in 1200:
 			await _ticks(1)
-			if t.phase() == "RIDE" and t.x > 6500.0:
+			if t.phase() == "RIDE" and t.x > 9700.0:
 				break
-		_check(how + ": 올라타면 떠나고, 무너지는 벽이 맨 뒤 칸부터 삼킨다", t.x > 6500.0 and t.left < 5 and t.left >= 2 and t.aboard, "남은 칸 %d" % t.left)
+		_check(how + ": 올라타면 떠나고, 무너지는 벽이 맨 뒤 칸부터 삼킨다", t.x > 9700.0 and t.left < 5 and t.left >= 2 and t.aboard, "남은 칸 %d" % t.left)
 		var space := p.get_world_2d().direct_space_state
 		var over := func(x: float) -> bool: return not space.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(x, t.roof() - 20.0), Vector2(x, t.roof() + 12.0), 1)).is_empty()
 		_check(how + ": 없어진 칸의 지붕은 딛지 못한다", over.call(t.front() - 60.0) and not over.call(t.tail() - 60.0))
@@ -5827,7 +5829,7 @@ func _cave_case() -> void:
 	p.set_physics_process(true)
 	for i in 900:
 		await _ticks(1)
-		if t.phase() == "RIDE" and t.x > 4300.0:
+		if t.phase() == "RIDE" and t.x > 7500.0:
 			break
 	p.set_physics_process(false)
 	p.clear_protect = false
