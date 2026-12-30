@@ -1,6 +1,7 @@
 """손재주가 다른 봇 셋이 진짜 하트로 막을 끝까지 해 본다(tools/HandPlay.gd, tools/BotHand.gd).
 
-    python tools/hand_play.py [--act 1] [--hands new,usual,deft] [--seeds 8] [--routes rooftops,sewers] [--out <폴더>] [--jobs 5]
+    python tools/hand_play.py [--act 1] [--whole] [--hands new,usual,deft] [--seeds 8] [--routes rooftops,sewers] [--out <폴더>] [--jobs 5]
+        막을 적으면 그 막의 처음에서, 앞의 막에서 받았을 만큼의 카드를 쥐고 시작한다. --whole 이면 막 1부터 그 막까지 이어서 한다
     python tools/hand_play.py --only pump_station [--act 1] [--seeds 8]     맵 하나만 빠르게. 쓰러지면 하트를 채워 그 방부터 다시 한다
     python tools/hand_play.py show <폴더> [--before <이전 폴더>]
     python tools/hand_play.py where <폴더> <손> <방:번호> [--step 300]      자리마다 몇 번 쓰러지고 무엇에 맞았는지
@@ -67,7 +68,8 @@ def show(runs: list[dict]) -> None:
             fell = sum(m["end"] == "FELL" for m in ms)
             secs = sum(m["t"] for m in ms)
             print(f"  {k:22s} {len(ms):3d}번 들어가 {fell:2d}번 쓰러짐, 끝낸 판 {t:5.1f}초, 맞은 횟수 {hit:4.1f}, 1분에 {60 * sum(m['hits'] for m in ms) / max(secs, 1):4.1f}"
-                  + (f", 경험치 {st.mean(m['xp'] for m in done):4.1f}" if done and all("xp" in m for m in done) else ""))
+                  + (f", 경험치 {st.mean(m['xp'] for m in done):4.1f}" if done and all("xp" in m for m in done) else "")
+                  + (f", 코어에 남은 체력 {st.mean(m['core'] for m in done):.0f} (가장 적을 때 {min(m['core'] for m in done):.0f})" if done and all("core" in m for m in done) else ""))
         where = Counter((f"{f['id']}:{f['seg']}", f["x"] // 200 * 200, f["by"]) for r in rs for f in r["falls"])
         if where:
             print("  쓰러진 자리", ", ".join(f"{k[0]} x{k[1]} {k[2]} {n}번" for k, n in where.most_common(8)))

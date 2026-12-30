@@ -107,6 +107,12 @@ func _dangers(p: CharacterBody2D, now: float) -> Array:
 		var half: float = CutLoad.BODY.x * 0.5 + BODY.x + 4.0
 		out.append({"area": Rect2(w.position.x - half, w.bottom(), half * 2.0, w.ground - w.bottom()), "left": maxf(0.0, CutLoad.WARN + CutLoad.DROP - gone),
 			"key": "%d:%d" % [w.get_instance_id(), roundi((now - gone) * 4.0)], "since": now - gone, "run": true})      # 멈추지 않으면 지나갈 수 있다
+	for n in p.get_tree().get_nodes_in_group("cut_arc"):         # 옛 VEIL 의 전기. 바닥이 달아오르며 잔불꽃이 튄 다음에 흐른다
+		var a := n as CutArc
+		if a == null or not (a.warming() or a.live()):
+			continue
+		out.append({"area": Rect2(a.global_position.x - a.half - 6.0, a.global_position.y - 14.0, a.half * 2.0 + 12.0, 24.0), "left": maxf(0.0, CutArc.WARM - a._beat),
+			"key": "%d:%d" % [a.get_instance_id(), roundi((now - a._beat) * 4.0)], "since": now - a._beat, "run": true})
 	for n in p.get_tree().get_nodes_in_group("discharge_jet"):
 		var j := n as DischargeJet
 		if j == null:
@@ -164,7 +170,7 @@ func _keep_off(bot: BotDriver, p: CharacterBody2D, way: float) -> float:
 		if e == null or e.dead or e.harmless or e.behavior.flies:
 			continue
 		var d: Vector2 = e.global_position - feet
-		if absf(d.x) > 420.0 or bot._rail.shut_away(p, e) or not _notices(e, bot._clock):
+		if absf(d.x) > 420.0 or bot._rail.shut_away(p, e) or not _notices(e, bot._clock) or _let_be(e):
 			continue
 		var drops: bool = not e.is_on_floor() and e.velocity.y > 40.0 and d.y < 0.0 and d.y > -760.0
 		if absf(d.y) < (50.0 if bot._rail.here() else 70.0) or drops:
@@ -205,6 +211,23 @@ func _shield_near(p: CharacterBody2D) -> bool:
 	var dx: float = (one.global_position.x - p.global_position.x) * _bot._cross_dir
 	return dx > 30.0 and dx < float(_hurdle[1])
 
+# 봇이 잡기를 그만두고 지나치기로 한 적인가. 거리를 두려고 멈추면, 제자리를 지키는 방패병 앞에서 끝없이 서 있는다.
+func _let_be(e: Enemy) -> bool:
+	return _bot != null and _bot._ignore.has(e.get_instance_id()) and _bot._clock < float(_bot._ignore[e.get_instance_id()])
+
+# 지나치기로 한 적의 바로 앞까지 걸어왔는가. 부딪히지 않게 뛰어넘는다.
+func _passes(p: CharacterBody2D) -> bool:
+	if absf(p.velocity.x) < 60.0:
+		return false
+	for n in p.get_tree().get_nodes_in_group("enemy"):
+		var e := n as Enemy
+		if e == null or e.dead or e.harmless or e.behavior.flies or not _let_be(e) or absf(e.global_position.y - p.global_position.y) > 60.0:
+			continue
+		var dx: float = (e.global_position.x - p.global_position.x) * signf(p.velocity.x)
+		if dx > 30.0 and dx < 110.0:
+			return true
+	return false
+
 # 달려드는 적이 곧 부딪히는가. 그러면 뛰어넘는다.
 func _rushed(p: CharacterBody2D, now: float) -> bool:
 	for n in p.get_tree().get_nodes_in_group("enemy"):
@@ -237,6 +260,9 @@ func dodge(p: CharacterBody2D, now: float) -> String:
 	var grounded: bool = p.is_on_floor()
 	if grounded and _shield_near(p):
 		last = "cross@%.2f" % now
+		return "jump"
+	if grounded and _passes(p):
+		last = "past@%.2f" % now
 		return "jump"
 	if grounded and _rushed(p, now):
 		last = "over@%.2f" % now

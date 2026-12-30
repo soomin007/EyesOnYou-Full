@@ -393,9 +393,12 @@ func _physics_process(delta: float) -> void:
 		move_dir = signf(lever_dx) if absf(lever_dx) > 14.0 else 0.0
 	elif target != null and best < engage_range * (1.0 if style == "camper" else stand_off):
 		move_dir = 0.0
+		# 배전함에 붙어 서면 총구가 함을 지나친다. 쏠 자리까지 걸어간다. 전에는 바로 밑에 서서 여섯 초를 헛쏘며 그 위의 포탑에 맞았다(화물 리프트 둘째 방).
+		if target == box and box_dx < 70.0 and nav_dx > 40.0:
+			move_dir = goal_dir
 		# 몸이 겹치면 총구가 적을 지나쳐 맞지 않는다. 한 걸음 떨어져서 다시 겨눈다. 벽에 몰려 있으면 적을 지나 반대쪽으로 나간다.
 		# 멀리서 쏘는 봇도 움직이지 않는 저격수의 몸 위에 내려앉았으면 떨어진다.
-		if best < 44.0 and (style == "" or int(target.get("enemy_type")) == 1):
+		elif best < 44.0 and (style == "" or int(target.get("enemy_type")) == 1):
 			var away: float = -1.0 if target.global_position.x > _player.global_position.x else 1.0
 			var walled: bool = (_player as CharacterBody2D).is_on_wall() and (_player as CharacterBody2D).get_wall_normal().x * away < 0.0
 			move_dir = -away if walled else away
@@ -709,6 +712,10 @@ func _spikes_here(below: float = 40.0) -> Array[Vector2]:
 		out.append(Vector2(z.global_position.x, (col.shape as RectangleShape2D).size.x * 0.5))
 	return out
 
+# 그 자리에 내려서면 가시를 밟는가.
+func _over_spikes(x: float) -> bool:
+	return _spikes_here(280.0).any(func(s: Vector2) -> bool: return absf(s.x - x) < s.y + 14.0)
+
 # 걷는 쪽으로 한 걸음 앞에 가시가 있는가.
 func _spike_ahead(way: float) -> bool:
 	for s in _spikes_here():
@@ -1018,7 +1025,10 @@ func _box_stand(b: Node2D) -> Vector2:
 		return _hand_stand(b)
 	var room: Variant = _stage.get("_map_data")
 	var feet: Vector2 = _player.global_position
-	var pick := Vector2(b.global_position.x + (170.0 if feet.x > b.global_position.x else -170.0), feet.y)
+	var side: float = 170.0 if feet.x > b.global_position.x else -170.0
+	if _over_spikes(b.global_position.x + side) and not _over_spikes(b.global_position.x - side):
+		side = -side                     # 그쪽 바닥이 가시면 건너가서 쏜다. 가지도 못하고 배전함의 바로 밑에 서서 여섯 초를 뛰기만 했다(화물 리프트 둘째 방)
+	var pick := Vector2(b.global_position.x + side, feet.y)
 	if room is Dictionary:
 		var low: float = MapData.floor_top(room, pick.x)
 		pick.y = low if absf(low - 31.0 - b.global_position.y) < 30.0 else minf(pick.y, low)      # 바닥에서 맞는 배전함은 내려가서 쏘고, 단 위에 매달려 있으면 그 단에 올라선다

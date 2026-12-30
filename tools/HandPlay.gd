@@ -240,6 +240,10 @@ func _leave(how: String) -> void:
 	_room["t"] = snappedf(float(_room["t"]) / 60.0, 0.1)
 	_room["left"] = GameState.player_hp
 	_room["shards"] = _shards
+	var props: Variant = get_tree().current_scene.get("gimmicks") if get_tree().current_scene != null else null
+	var core: Variant = (props as Object).get("_defense_core") if props is Object else null
+	if core is Object and is_instance_valid(core):
+		_room["core"] = snappedf(float((core as Object).get("_hp")), 0.5)      # 지키던 코어에 남은 체력
 	_room["xp"] = _gained() - int(_room["xp"])      # 이 방에서 얻은 경험치. 방을 끝낸 보상은 다음에 들어오므로 빠진다
 	_rooms.append(_room)
 	_room = {}
@@ -252,7 +256,7 @@ func _fell(sc: Node) -> void:
 	_deaths = GameState.death_count
 	var p: Node2D = sc.get("player")
 	var at: Vector2 = p.global_position if p != null and is_instance_valid(p) else Vector2.ZERO
-	_falls.append({"id": str(_room.get("id", "")), "seg": int(_room.get("seg", 0)), "x": int(at.x), "y": int(at.y), "by": GameState.hurt_by})
+	_falls.append({"id": str(_room.get("id", "")), "seg": int(_room.get("seg", 0)), "x": int(at.x), "y": int(at.y), "by": "코어" if GameState.core_lost else GameState.hurt_by})
 	if not _room.is_empty():
 		_room["hits"] = int(_room["hits"]) + GameState.hits_taken - _hits
 	_leave("FELL")
@@ -275,6 +279,12 @@ func _push_on() -> void:
 	super()
 
 func _finish(ok: bool, why: String) -> void:
+	var sc: Node = get_tree().current_scene
+	if not ok and sc != null and _name(sc) == "death":      # 지키던 코어가 부서지면 방 위에 겹쳐 뜨지 않고 장면이 바뀐다. 이것도 쓰러진 것으로 센다
+		if GameState.death_count > _deaths:
+			_fell(sc)
+		_push_on()
+		return
 	_done(("PASS" if ok else "FAIL") + " " + why)
 
 func _done(how: String) -> void:
