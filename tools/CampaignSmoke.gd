@@ -8,7 +8,7 @@ extends Node
 # 환경: CAMP_CASE=<갈래>. 결말의 이름(extract_hi 부터 leave_lo 까지와 truth)이면 그 결말을 보러 간다. story_hi 와 story_lo 는 스토리 모드다.
 #       _hi 는 VEIL이 권한 길을 늘 따르고 장치를 맡기며, _lo 는 늘 마다하고 VEIL의 배전함을 끊는다. 끝에 나온 결말이 보러 간 것과 다르면 떨어진다.
 #       CAMP_WALL=<실제 시간 제한(초)>,
-#       CAMP_CASE=tour 와 CAMP_TOUR=<맵,맵,...> 이면 갈림길에서 그 맵들을 차례로 골라 전부 지나간다,
+#       CAMP_CASE=tour 와 CAMP_TOUR=<맵,맵,...> 이면 갈림길에서 그 맵들을 차례로 골라 전부 지나간다. CAMP_CUT=1 을 함께 적으면 장치를 모두 끊기로 한 판이다,
 #       CAMP_LOG=<틱> 이면 그만큼마다 요원의 자리를 적는다(어디서 막히는지 볼 때).
 # EOY_LANG 을 함께 주면 지나가는 화면마다 한국어가 남은 글을 [LEAK] 으로 알린다.
 # 마지막 줄: [CAMP] PASS|FAIL <갈래> 결말=<이름> 지나온 방=<목록>
@@ -99,6 +99,9 @@ func _physics_process(_delta: float) -> void:
 						GameState.current_stage = n
 						break
 				sc.set("pool", [route])
+				if OS.get_environment("CAMP_CUT") != "":
+					for kind: String in VeilDialogue.KEPT:
+						GameState.held[kind] = 2
 				sc.call("_on_button_pressed", 0)
 			elif _in_scene == 40:
 				sc.call("_on_button_pressed", _way(sc))
