@@ -46,8 +46,8 @@ func _place_enemies() -> void:
 	var waves: Array = host._map_data.get("waves", [])
 	if not waves.is_empty():
 		_init_waves(waves)
+		host.rush.arm()               # 첫 웨이브의 수를 셀 때 떼의 표를 본다
 		_spawn_wave(0)
-		host.rush.arm()
 		return
 	# 일반 모드 · 모든 적 즉시 spawn.
 	var enemies: Dictionary = host._map_data.get("enemies", {})
@@ -202,12 +202,17 @@ func _land_under(at: Vector2) -> float:
 #   "immediate"  · 즉시
 #   "prev_half"  · 직전 웨이브 절반(올림) 처치 시
 #   "prev_clear" · 직전 웨이브 전원 처치 시
+#   "prev_gone"  : 직전 웨이브에 줄을 타고 내려온 떼(StageRush)까지 모두 쓰러졌을 때. 웨이브 사이에 숨을 돌린다
 var _waves_data: Array = []
 var _wave_initial_count: Array = []  # 각 웨이브 spawn 직후 적 수 (risk mult 반영)
 var _wave_alive_count: Array = []    # 현재 살아있는 적 수
 var _wave_spawned: Array = []        # bool · spawn 이미 됐는지(예고 시작 시점에 set · 중복 트리거 방지)
 var _wave_banners_played: Array = [] # bool · 배너 표시 여부
 var _wave_pending_spawns: int = 0    # 예고(텔레그래프) 중이라 아직 투입 전인 웨이브 수 · 조기 클리어 방지
+
+# 이 웨이브는 떼까지 다 쓰러져야 다음 웨이브가 오는가. 마지막 웨이브는 앞의 것을 따른다.
+func waits_for_all(idx: int) -> bool:
+	return str((_waves_data[mini(idx + 1, _waves_data.size() - 1)] as Dictionary).get("trigger", "")) == "prev_gone"
 
 # 지금까지 시작된 웨이브의 수.
 func begun() -> int:
@@ -308,7 +313,7 @@ func _do_spawn_wave(idx: int) -> void:
 	var after: int = host.get_tree().get_nodes_in_group("enemy").size()
 	var spawned: int = after - before
 	_wave_initial_count[idx] = spawned
-	_wave_alive_count[idx] = spawned
+	_wave_alive_count[idx] = spawned + host.rush.men_of(idx)
 	# ARENA enemy_clear 카운트 갱신 · _setup_arena_clear_tracking이 wave 0 직후 측정한 값에
 	# 후속 웨이브 spawn 수를 누적. (idx==0은 _setup이 측정 전이라 카운트 누적 X)
 	if idx >= 1:
@@ -403,7 +408,7 @@ func _check_wave_progress(killed_wave_idx: int) -> void:
 			var alive: int = _wave_alive_count[killed_wave_idx]
 			var killed: int = initial - alive
 			should_spawn = killed >= int(ceil(float(initial) * 0.5))
-		"prev_clear":
+		"prev_clear", "prev_gone":
 			should_spawn = _wave_alive_count[killed_wave_idx] <= 0
 	if should_spawn:
 		_spawn_wave(next_idx)

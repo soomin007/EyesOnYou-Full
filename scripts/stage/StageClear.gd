@@ -140,10 +140,13 @@ func _on_goal_reached(body: Node) -> void:
 		note.run(9999.0)
 		return
 	# 방 체인 · 마지막 방이 아니면 스테이지 클리어가 아니라 다음 방으로 문 전환.
-	if int(host._map_data.get("segment_count", 1)) > int(host._map_data.get("segment_index", 0)) + 1:
+	if _more_rooms():
 		_begin_segment_transition()
 		return
 	_trigger_stage_clear()
+
+func _more_rooms() -> bool:
+	return int(host._map_data.get("segment_count", 1)) > int(host._map_data.get("segment_index", 0)) + 1
 
 # 방을 차례로 둘러보는 중(TexSample)에는 연습장처럼 세우지 않는다. 요원이 문으로 걸어 나가는 것까지 보여 주고 다음 방으로 간다.
 func _tour_on(wait: float) -> void:
@@ -223,7 +226,48 @@ func _on_arena_cleared() -> void:
 	var bonus_xp: int = int(data.get("arena_clear_xp", 0))
 	if bonus_xp > 0:
 		GameState.add_xp(bonus_xp, false)
+	# 적을 다 쓰러뜨려야 끝나는 방에도 이어지는 방이 있다(반응로 제어실). 연습장에서는 여느 방처럼 여기에서 멈춘다.
+	if _more_rooms() and not GameState.playground_active:
+		_run_on()
+		return
 	_trigger_stage_clear()
+
+const FELL: float = 0.9          # 마지막 적이 쓰러지는 것을 보고 나서 달리기까지
+const RUN_SEEN: float = 1.0      # 달려 나가는 것이 보인 다음에 화면이 어두워진다
+
+# 싸움이 끝난 방에서 다음 방 쪽으로 달려 나간다. 카메라가 멈춘 방에는 요원이 닿을 출구가 없다. 조작을 거두고 오른쪽으로 달리게 하면서 화면을 어둡게 한다.
+# 이것이 없으면 요원이 선 자리에서 화면만 바뀌어, 문을 열어 놓고 순간 이동한 것처럼 보인다.
+func _run_on() -> void:
+	GameState.restrict_combat_input = true
+	if is_instance_valid(host.player):
+		host.player.set("clear_protect", true)
+	if not await rest(FELL):
+		return
+	if is_instance_valid(host.player):
+		RunOn.by(host.player as Player)
+	if await rest(RUN_SEEN):
+		_begin_segment_transition()
+
+class RunOn extends ExitWalk:
+	const STEP: float = 0.29
+	var _pace: float = 0.0
+
+	static func by(p: Player) -> void:
+		var w := RunOn.new()
+		w._p = p
+		p.leaving = w
+		p.flung = null
+
+	func step(dt: float) -> void:
+		_p.facing = 1
+		_p.velocity.x = lerpf(_p.velocity.x, RUN, 1.0 - exp(-dt * 8.0))
+		if not _p.is_on_floor():
+			_p.fall(dt)
+		_p.move_and_slide()
+		_pace += dt if _p.is_on_floor() else 0.0
+		if _pace >= STEP:
+			_pace -= STEP
+			_sound("player_step")
 
 # 스테이지의 마지막 문으로 나간다. 걸린 시간을 돌려주고, 그사이에 방이 없어졌으면 음수다.
 # 발판 밑에서 닿은 것처럼 문까지 갈 수 없는 자리였으면 그 자리에서 빛나며 사라진다.

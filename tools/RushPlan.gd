@@ -21,10 +21,19 @@ const SHAPES: Array = [
 ]
 # 이미 떼가 나오거나(지하철), 달아나거나 보는 방이거나, 위로 오르는 방이다.
 const SKIP: Array[String] = ["route_subway:1", "route_dock:0", "route_collapse:0", "route_hidden:0", "route_core_recovery:0", "route_lab:0", "route_blackout:0"]      # 통신 두절 구역은 무리를 방 자료에 손으로 적었다
-# 문이 잠긴 방은 물결마다 한두 번 더 온다 [물결, 몇 초 뒤, 왼쪽, 오른쪽]
+# 문이 잠긴 방은 물결마다 한두 번 더 온다 [물결, 몇 초 뒤, 왼쪽, 오른쪽, 가운데에서 떨어진 거리(적지 않으면 520)]
 const SIEGE: Dictionary = {
 	"route_datacenter:0": [[0, 7.0, 2, 2], [1, 5.0, 3, 2], [2, 6.0, 3, 3], [2, 15.0, 2, 3]],
-	"route_core_defense:0": [[0, 6.0, 3, 2], [1, 5.0, 3, 3], [2, 5.0, 3, 3], [2, 14.0, 3, 3], [3, 6.0, 3, 3]],
+	# 떼가 둘씩 방의 끝에 내려 코어까지 걸어온다. 코어 가까이에 한꺼번에 내리면 요원이 내려서는 떼와 몸이 부딪힌다.
+	# 저격수가 오른쪽에 서는 마지막 웨이브에서는 왼쪽부터 내린다
+	"route_core_defense:0": [
+		[0, 5.0, 0, 2, 880.0], [0, 7.2, 0, 2, 880.0], [0, 9.4, 0, 2, 880.0],
+		[1, 8.0, 0, 2, 880.0], [1, 10.2, 0, 2, 880.0], [1, 12.4, 2, 0, 820.0], [1, 14.6, 2, 0, 820.0],
+		[2, 6.0, 0, 2, 880.0], [2, 8.2, 0, 2, 880.0], [2, 10.4, 0, 2, 880.0], [2, 12.6, 2, 0, 820.0], [2, 14.8, 2, 0, 820.0], [2, 17.0, 2, 0, 820.0],
+		[3, 9.0, 2, 0, 820.0], [3, 11.2, 2, 0, 820.0], [3, 13.4, 0, 2, 880.0], [3, 15.6, 0, 2, 880.0], [3, 17.8, 0, 2, 880.0], [3, 20.0, 0, 2, 880.0],
+		[4, 8.0, 2, 0, 820.0], [4, 10.2, 2, 0, 820.0], [4, 12.4, 2, 0, 820.0], [4, 14.6, 2, 0, 820.0], [4, 16.8, 0, 2, 880.0], [4, 19.0, 0, 2, 880.0],
+		[5, 6.0, 0, 2, 880.0], [5, 8.2, 0, 2, 880.0], [5, 10.4, 0, 2, 880.0], [5, 12.6, 2, 0, 820.0], [5, 14.8, 2, 0, 820.0], [5, 17.0, 2, 0, 820.0],
+		[6, 8.0, 2, 0, 820.0], [6, 10.2, 2, 0, 820.0], [6, 12.4, 2, 0, 820.0], [6, 14.6, 2, 0, 820.0], [6, 16.8, 0, 2, 880.0], [6, 19.0, 0, 2, 880.0], [6, 21.2, 0, 2, 880.0], [6, 23.4, 0, 2, 880.0]],
 	"route_holdout:0": [[0, 6.0, 3, 2], [1, 5.0, 3, 3], [2, 5.0, 3, 3], [3, 6.0, 3, 3], [4, 6.0, 3, 3]],
 }
 
@@ -102,9 +111,13 @@ func _siege(key: String, d: Dictionary) -> Array:
 	var mid: float = (d["world_size"] as Vector2).x * 0.5
 	for w: Array in SIEGE.get(key, []):
 		var spots: Array = _spots(d, mid, 900.0, 200.0)
-		var left: Array = _pick(spots.filter(func(x: float) -> bool: return x < mid), mid - 520.0, int(w[2]))
-		var right: Array = _pick(spots.filter(func(x: float) -> bool: return x > mid), mid + 520.0, int(w[3]))
-		out.append({"wave": w[0], "after": w[1], "men": left + right})
+		var from: float = float(w[4]) if w.size() > 4 else 520.0      # 가운데에서 이만큼 떨어진 데부터 채운다
+		var left: Array = _pick(spots.filter(func(x: float) -> bool: return x < mid), mid - from, int(w[2]))
+		var right: Array = _pick(spots.filter(func(x: float) -> bool: return x > mid), mid + from, int(w[3]))
+		var one: Dictionary = {"wave": w[0], "after": w[1], "men": left + right}
+		if w.size() > 4 and out.any(func(o: Dictionary) -> bool: return o["wave"] == w[0]):
+			one["next"] = true      # 둘씩 나누어 자주 내리는 방에서 같은 무리의 나머지
+		out.append(one)
 	return out
 
 # 선 앞뒤에서 내려설 수 있는 자리들.

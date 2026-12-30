@@ -7,6 +7,7 @@ extends StageModule
 #   {"y": 1780.0, "at": 800.0, "from": 1350.0, "men": […]}      세로 방. y 를 지나 올라서면 온다. from 은 줄을 맨 자리의 높이이고, at 은 요원이 올라서는 x 로 검사 도구만 읽는다
 #   {"x": 4300.0, "gate": true, "men": […]}      경비를 모두 잡아야 열리는 문 앞의 마지막 싸움. 이 사람들도 문이 세고, 자리가 날 때까지 기다렸다가 꼭 온다
 #   {"wave": 1, "after": 5.0, "men": […]}      문이 잠긴 방(웨이브)에서는 그 웨이브가 시작되고 after 초 뒤에 온다. 첫 웨이브가 0 이다
+#   "next": true 는 앞 무리의 나머지다. 둘씩 나누어 자주 내리는 방에서 쓴다. 경험치를 또 남기지 않고, 이야기 모드에서는 오지 않는다
 #
 # 2026-12-28 "적이 쏟아져 나오고 내가 쓸어 담아야 재미있는데 맵이 텅텅 빈 느낌이다. 뒤로 갈수록 강하든지 많든지 해야 한다"에서 나왔다.
 # 뒤쪽 막의 경비는 수는 그대로인데 네 발씩 맞아야 쓰러져서, 방은 비어 보이고 총질은 지루했다. 그래서 단단함을 수로 바꿨다.
@@ -19,6 +20,7 @@ extends StageModule
 const APART: float = 0.15                          # 한 사람이 내려오고 다음 사람이 내려오기까지
 const PACE: float = 480.0                          # 줄을 타고 내려오는 빠르기
 const ROOM_FOR: Array[int] = [2, 3, 3, 4, 4]       # 화면에 이보다 많은 적이 남아 있으면 기다린다(막마다)
+const FEW: int = 2                                 # 이만큼만 남았으면 같은 웨이브의 다음 무리를 일찍 부른다
 const PATIENCE: float = 10.0                       # 이만큼 기다려도 자리가 나지 않으면 오지 않는다
 const HOLD: int = 120                              # 설 자리가 나지 않아도 12초 뒤에는 내려온다
 const CLEAR: float = 130.0                         # 요원의 머리 위로는 내려오지 않는다
@@ -31,6 +33,8 @@ var _wave_t: Dictionary = {}                       # 무리의 자료 → 그 �
 
 func arm() -> void:
 	_lines = (host._map_data.get("rush", []) as Array).duplicate()
+	if GameState.story_mode:
+		_lines = _lines.filter(func(one: Dictionary) -> bool: return not one.has("next"))
 
 func tick(delta: float) -> void:
 	if (_lines.is_empty() and _due.is_empty()) or host.goal_reached or not is_instance_valid(host.player):
@@ -40,6 +44,8 @@ func tick(delta: float) -> void:
 			_due.append([_lines[i], 0.0])
 			_lines.remove_at(i)
 			host.waves._wave_pending_spawns += 1      # 문이 잠긴 방이 이들을 남겨 두고 끝나지 않는다
+	if _due.is_empty():
+		_call_early()
 	if _due.is_empty():
 		return
 	var first: Array = _due[0]
@@ -59,6 +65,33 @@ func _called(one: Dictionary, delta: float) -> bool:
 		return false
 	_wave_t[one] = float(_wave_t.get(one, 0.0)) + delta
 	return float(_wave_t[one]) >= float(one.get("after", 0.0))
+
+# 떼까지 세는 웨이브에서 싸울 적이 거의 남지 않았으면, 정해 둔 시간을 기다리지 않고 다음 무리를 부른다.
+# 빨리 쓰러뜨리는 사람에게는 끊이지 않게 오고, 느린 사람에게는 정해 둔 틈이 남는다.
+# 웨이브의 첫 무리는 앞장선 적을 다 쓰러뜨려야 일찍 온다. 방패병이나 드론을 먼저 혼자 만나게 하려는 것이다.
+func _call_early() -> void:
+	if host.waves._wave_pending_spawns > 0:
+		return
+	for one: Dictionary in _lines:
+		if wave_of(one) >= 0 and wave_of(one) == host.waves.begun() - 1:
+			var left: Array = host.get_tree().get_nodes_in_group("enemy").filter(func(n: Node) -> bool: return n is Enemy and not (n as Enemy).spent())
+			if left.size() <= (FEW if one.has("next") else 0):
+				_due.append([one, 0.0])
+				_lines.erase(one)
+				host.waves._wave_pending_spawns += 1
+			return
+
+# 이 무리가 어느 웨이브의 수에 드는가. 떼까지 다 쓰러뜨려야 다음이 오는 웨이브("prev_gone")에서만 센다. 아니면 -1.
+func wave_of(one: Dictionary) -> int:
+	return int(one["wave"]) if one.has("wave") and host.waves.waits_for_all(int(one["wave"])) else -1
+
+# 그 웨이브에 내려올 떼의 수.
+func men_of(wave: int) -> int:
+	var n: int = 0
+	for one: Dictionary in _lines:
+		if wave_of(one) == wave:
+			n += mini((one["men"] as Array).size(), STORY_MEN) if GameState.story_mode else (one["men"] as Array).size()
+	return n
 
 func _act() -> int:
 	return clampi(GameState.act_for_stage(GameState.current_stage), 0, ROOM_FOR.size() - 1)
@@ -96,7 +129,7 @@ func _drop(one: Dictionary) -> void:
 				return
 			continue
 		held = 0
-		var e: Enemy = _lower(left[k], top, left.size() == men.size())
+		var e: Enemy = _lower(left[k], top, left.size() == men.size() and not one.has("next"), wave_of(one))
 		if gate:
 			host.mid_gate.join(e)
 		left.remove_at(k)
@@ -129,13 +162,13 @@ func _aside(x: float, top: float) -> float:
 	return x
 
 # 한 사람을 내려보낸다. 경험치는 무리에서 하나만 남긴다. 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다.
-func _lower(man: Dictionary, top: float, gem: bool) -> Enemy:
+func _lower(man: Dictionary, top: float, gem: bool, wave: int) -> Enemy:
 	var kind: String = str(man.get("kind", "patrol"))
 	var traits: Dictionary = {"gem": true} if gem or kind != "patrol" else {"gem": false}
 	if kind == "patrol" and not man.has("tough"):
 		traits["swarm"] = true
 	var at: Vector2 = host.waves.free_landing(Vector2(_aside(float(man["x"]), top), top), PACE)
-	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, -1, -1, false, false, traits) as Enemy
+	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, wave, -1, false, false, traits) as Enemy
 	e.set_meta("rush", true)
 	host._enemies_remaining += 1
 	CutWire.of(host, e, top).pace = PACE

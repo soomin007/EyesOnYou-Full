@@ -354,13 +354,16 @@ static func _collapse() -> Dictionary:
 		"no_spike_fallback": true,
 	}
 
-# ─── 반응로 제어실 (ARENA, 웨이브) · 아레나 방어 기믹 맵 (막5 첫 스테이지) ─────────
-# 정체성: 중앙의 코어(DefenseCore)를 지킨다. 코어를 둘러싼 침입 dome 안에 적이 머물면 코어 HP가
-#   깎이고 0이면 방어 실패. 적 AI는 무변경(플레이어를 쫓음) · 플레이어가 코어 곁(중앙)에 서면 적이
-#   dome로 몰려든다 → 자리를 못 비우고 양 측면을 막아야 한다. datacenter(자유 사냥 kill-all)와 정반대.
-# 역할 분리: 근접(patrol/bomber/shield)=지면으로 들어와 코어 위협 / 원거리(sniper 발판·drone)=플레이어 압박.
-# 클리어=웨이브 3 전멸(ENEMY_CLEAR). 실패=코어 함락. 램프: risk3.
+# ─── 반응로 제어실 (첫 방은 ARENA 웨이브, 둘째 방은 HORIZONTAL), 막 5의 첫 스테이지 ─────────
+# 앞에서 맡긴 장치들과 함께 코어를 지키고, 열린 문으로 달려 나가 마지막 떼를 뚫는 맵이다.
+# 첫 방의 규칙: 코어를 둘러싼 원 안에 적이 머물면 코어의 체력이 깎이고, 다 깎이면 진다. 적은 코어로 오므로 요원은 자리를 오래 비울 수 없다.
+#   데이터 센터는 적을 찾아다니며 쓰러뜨리는 방이고, 이 방은 그 반대이다.
+# 경비와 자폭병과 방패병은 바닥으로 걸어 들어와 코어를 노리고, 저격수와 드론은 요원을 노린다.
+# 웨이브 일곱을 모두 쓰러뜨리면 요원이 오른쪽으로 달려 나가고 둘째 방이 이어진다(StageClear._run_on).
 static func _core_defense() -> Dictionary:
+	return {"segments": [_core_defense_hall(), _core_defense_pipes()]}
+
+static func _core_defense_hall() -> Dictionary:
 	return {
 		"world_type":   "ARENA",
 		"world_size":   Vector2(1920.0, 900.0),
@@ -369,10 +372,10 @@ static func _core_defense() -> Dictionary:
 		"goal_pos":     Vector2.ZERO,
 		"camera_mode":  "FIXED",
 		"ground_y":     820.0,
-		# 지켜야 할 코어 · 중앙 지면. dome 반경 360(=x 600..1320). 적은 이 밖에서 스폰해 안으로 밀려온다.
-		# 타격 기반(2026-08-12): 적 1기가 1.5s 와인드업마다 1피해. hp 14 ≈ 적 1기 방치 21초(구 드레인
-		# 120/6=20초와 등가) · 예고·요격 여지만큼 실질은 관대해짐. 밸런스 실플레이 대상.
-		"defense_core": {"pos": Vector2(960.0, 820.0), "hp": 24.0, "radius": 360.0, "interval": 1.5},
+		# 지켜야 할 코어는 가운데 바닥에 있고, 원의 반지름은 360이다(x 600~1320). 적은 이 밖에서 나와 안으로 들어온다.
+		# 원 안의 적 하나가 1.5초마다 체력을 하나씩 깎는다. 한 번에 셋까지만 깎고, 떼는 절반만 깎는다.
+		# 웨이브가 넷에서 일곱으로 늘어 24에서 36으로 올렸다. 봇 셋이 끝까지 지키면 31에서 36이 남는다.
+		"defense_core": {"pos": Vector2(960.0, 820.0), "hp": 36.0, "radius": 360.0, "interval": 1.5},
 		# 앞에서 맡긴 장치들이 함께 코어를 지키는 방. 맡긴 것은 웨이브가 시작될 때마다 하나씩 깨어나고, 끊은 것은 멎은 채로 있다.
 		# 코어로 드는 길목의 증기만은 아직 옛 VEIL 이 쥐고 있다. 배전함은 왼쪽 문 앞에 있어서, 손을 대러 간 동안 오른쪽이 빈다.
 		"devices": ["link", "hazard", "weight"],
@@ -394,45 +397,66 @@ static func _core_defense() -> Dictionary:
 		# 이 플래그 없이는 가장자리 스폰(220/1700)이 중앙(960)을 영영 감지 못 해 "밀려온다"가
 		# 성립하지 않는다(저지선과 같은 함정 · 2026-08-11 저지선 실플레이에서 발견, 여기도 동형).
 		"waves_hunt": true,
-		# waves: 방어 압박이 단계적으로 고조. 모두 dome 밖(x<600 또는 x>1320)에서 스폰해 밀려온다.
-		# 양쪽의 무게를 다르게 둔다. 첫 웨이브는 오른쪽이 무겁고, 마지막은 표시가 꺼진 왼쪽으로 둘이 온다.
+		"elite_chance": 0.0,       # 막 5는 옛 VEIL 이 하트를 잠가 둘로 시작한다. 그 막의 첫 스테이지라 정예를 섞지 않는다
+		# 적은 모두 원의 밖에서 나온다. 웨이브마다 한쪽이 무겁고, 떼는 한 번에 한쪽으로만 내린다(tools/RushPlan.gd 의 SIEGE).
 		# 무거운 쪽으로 나가면 가벼운 쪽이 코어에 닿으므로, 어느 쪽을 비울지 웨이브마다 다시 정해야 한다.
+		# 떼까지 다 쓰러뜨려야 다음 웨이브가 온다("prev_gone"). 앞장선 적만 세면 웨이브 서넛이 겹쳐서, 하트 둘로 시작한 봇이 20초를 버티지 못했다.
+		# 다음 웨이브는 앞 웨이브가 끝난 쪽의 반대편에서 시작한다. 막 쓰러뜨린 자리에 새 적이 바로 나타나지 않게 하려는 것이다.
+		# 조준병은 세우지 않는다("ace": false). 저절로 섞이게 두면 막 5에서는 경비 넷 가운데 셋이 조준병이 된다.
 		"waves": [
 			{
 				"trigger": "immediate",
 				"banner":  "WAVE 1",
 				"enemies": {
-					"patrol": [Vector2(220, 790.0), Vector2(1700, 790.0), Vector2(1790, 790.0)],
+					"patrol": [{"pos": Vector2(220, 790.0), "ace": false}, {"pos": Vector2(1700, 790.0), "ace": false}],
 				},
 			},
 			{
-				"trigger": "prev_half",   # 1웨이브 절반 처치 시 · 근접 러셔 + 저격 도입
+				"trigger": "prev_gone",   # 왼쪽. 자폭병과 경비가 앞서고 떼가 뒤를 잇는다
 				"banner":  "WAVE 2",
 				"enemies": {
-					"bomber": [Vector2(200, 790.0), Vector2(1720, 790.0)],
-					"sniper": [Vector2(260, 530.0)],
-					"patrol": [Vector2(1800, 790.0)],   # 왼쪽 저격수를 잡으러 가면 이쪽이 코어에 닿는다
+					"bomber": [Vector2(200, 790.0)],
+					"patrol": [{"pos": Vector2(130, 790.0), "ace": false}],
 				},
 			},
 			{
-				"trigger": "prev_half",   # 무거운 쪽이 왼쪽으로 옮겨 온다. 유탄병은 오른쪽 뒤에서 코어 곁의 요원에게 던진다
+				"trigger": "prev_gone",   # 오른쪽에서 왼쪽으로. 유탄병은 오른쪽 뒤에서 코어 곁의 요원에게 던진다
 				"banner":  "WAVE 3",
 				"enemies": {
-					"patrol": [Vector2(120, 790.0), Vector2(200, 790.0)],
+					"patrol": [{"pos": Vector2(1700, 790.0), "ace": false}],
 					"grenadier": [Vector2(1790, 790.0)],
 				},
 			},
 			{
-				"trigger": "prev_clear",  # 앞 웨이브 전멸 시 · 최고조: 방패병 + 순찰 + 저격 + 드론
-				"banner":  "FINAL WAVE",
+				"trigger": "prev_gone",   # 방패병과 떼가 오른쪽에서 온다. 앞 웨이브에서 깨어난 추가 방패병이 지나는 바닥을 친다
+				"banner":  "WAVE 4",
 				"enemies": {
-					"shield": [Vector2(1700, 790.0)],
-					# 오른쪽 순찰병은 방패 뒤에 붙어 오고, 왼쪽 둘은 방해 장치가 표시를 지운 길로 온다
-					"patrol": [Vector2(130, 790.0), Vector2(220, 790.0), Vector2(1800, 790.0)],
-					"sniper": [Vector2(1660, 530.0)],
-					"drone":  [Vector2(960, 220.0)],
+					"shield": [Vector2(1720, 790.0)],
+				},
+			},
+			{
+				"trigger": "prev_gone",   # 드론이 왼쪽 끝에서 혼자 날아오고, 떼가 뒤를 잇는다. 자폭병까지 함께 두었더니 봇이 여기서 가장 많이 쓰러졌다
+				"banner":  "WAVE 5",
+				"enemies": {
+					"drone":  [Vector2(160, 220.0)],
+				},
+			},
+			{
+				"trigger": "prev_gone",   # 왼쪽은 방해 장치가 표시와 장치를 재운다. 부수기 전에는 왼쪽을 요원 혼자 막는다
+				"banner":  "WAVE 6",
+				"enemies": {
+					"patrol": [{"pos": Vector2(130, 790.0), "ace": false}],
+					"bomber": [Vector2(200, 790.0)],
 					# 왼쪽의 배전함과 김과 전기가 한꺼번에 멎는다. 오른쪽의 포탑과 추는 그대로다. 부수면 왼쪽이 돌아온다.
 					"jammer": [Vector2(462, 790.0)],      # 배전함의 기둥(420)과 발판(485부터) 사이로 떨어진다
+				},
+			},
+			{
+				"trigger": "prev_gone",   # 방해 장치를 부순 다음이라 장치가 모두 살아 있다. 가장 많은 수를 장치와 함께 막는다
+				"banner":  "FINAL WAVE",
+				"enemies": {
+					"patrol": [{"pos": Vector2(1800, 790.0), "ace": false}],
+					"sniper": [Vector2(1660, 530.0)],     # 저격수는 여기에만 세운다. 떼는 저격수가 없는 왼쪽부터 내린다
 				},
 			},
 		],
@@ -448,10 +472,55 @@ static func _core_defense() -> Dictionary:
 		"rewards": {
 			# dome 밖 발판 위 소량 보상(코어 곁을 오래 비우지 않게 dome 근처엔 안 둠).
 			"xp_orbs":    [Vector2(260, 520.0), Vector2(1660, 520.0)],
-			"hp_pickups": [Vector2(960, 640.0)],   # 코어 바로 뒤 위 · 방어 중 회복
+			"gate_orbs":  [Vector2(240, 284.0), Vector2(280, 284.0)],
+			"hp_pickups": [Vector2(220, 520.0), Vector2(560, 650.0), Vector2(1360, 650.0), Vector2(1700, 520.0)],   # 코어 위에 두면 하트가 찬 채로 시작하자마자 집는다. 둘은 낮은 단에, 둘은 저격수가 서는 높은 단에 있다
 		},
 		"spikes": [],
 		"arena_clear_xp": 4,
+	}
+
+# 냉각수 배관 통로. 코어를 지켜서 연 문으로 나가면 나오는 방이다. 코어를 식히는 물이 지나는 관을 따라 드라이브 보관실로 간다.
+# 묻는 것: 김과 전기를 빼앗아 달려가며 쓸 것인가. 앞 방에서는 자리를 지켰으므로 여기서는 앞으로 뚫고 나간다.
+# 배전함에 손을 대면 김이 방패병을 띄우고, 전기가 걸어 들어오는 떼를 굳힌다. 지나치면 요원이 김과 전기를 피하며 싸워야 한다.
+# 저격수는 세우지 않는다. 떼가 다섯 번 내리는 방이라, 저격수를 섞었더니 봇이 열여섯 번 들어가 열다섯 번 쓰러졌다.
+# 점검대로 건너가면 전기 위를 지나 경비의 머리 위로 내려온다. 여기서 쓰러지면 막의 첫 방부터 다시 하므로 앞 방보다 가볍게 둔다.
+static func _core_defense_pipes() -> Dictionary:
+	return {
+		"world_type":   "HORIZONTAL",
+		"world_size":   Vector2(3000.0, 720.0),
+		"player_start": Vector2(140.0, 540.0),
+		"goal_type":    "POSITION",
+		"goal_pos":     Vector2(2880.0, 540.0),
+		"camera_mode":  "HORIZONTAL",
+		"elite_chance": 0.0,
+		"devices": ["link", "hazard"],
+		"boxes": [{"what": "steam", "box": Vector2(1010, 460), "vents": [1150.0, 1330.0], "with": [{"what": "spark", "zones": [{"x": 1960.0, "w": 180.0}]}]}],
+		"platforms": [
+			{"pos": Vector2(520, 470),  "w": 180.0},
+			{"pos": Vector2(1860, 470), "w": 180.0},
+			{"pos": Vector2(2140, 380), "w": 180.0},      # 배관 점검대
+		],
+		"enemies": {
+			"patrol": [
+				{"pos": Vector2(2350, 600), "face": -1, "post": true, "ace": false},
+			],
+			"shield": [{"pos": Vector2(1410, 600), "face": -1}],      # 분출구 둘을 지나 걸어온다. 앞의 떼를 치운 다음에 혼자 만난다
+			"grenadier": [{"pos": Vector2(2560, 600), "face": -1}],
+		},
+		"rush": [
+			{"x": 260.0, "men": [700.0, 750.0, 800.0]},
+			{"x": 520.0, "men": [850.0, 900.0, 950.0]},
+			{"x": 1340.0, "men": [1600.0, 1650.0, 1700.0, 1750.0]},      # 방패병을 지난 다음이다. 전기의 띠로 걸어 들어온다
+			{"x": 1930.0, "men": [2290.0, 2410.0, 2460.0, 2510.0]},
+			{"x": 2320.0, "men": [2630.0, 2680.0, 2730.0, 1810.0]},
+		],
+		"rewards": {
+			"xp_orbs":    [Vector2(480, 430.0), Vector2(560, 430.0), Vector2(1905, 430.0), Vector2(1935, 430.0)],
+			"gate_orbs":  [Vector2(2120, 104.0), Vector2(2160, 104.0)],
+			"hp_pickups": [Vector2(520, 430.0), Vector2(1795, 430.0)],
+		},
+		"spikes": [],
+		"no_spike_fallback": true,
 	}
 
 # ─── 감시 복도 (HORIZONTAL) · 쓸어내는 스캔 빔(리듬) 기믹 맵 (막4) ─────────

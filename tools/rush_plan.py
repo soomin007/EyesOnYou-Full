@@ -41,7 +41,7 @@ def main():
         text += '\t"%s": [\n' % key
         for r in got:
             where = '"wave": %d, "after": %s' % (r["wave"], num(r["after"])) if "wave" in r else '"x": %s' % num(r["x"])
-            text += "\t\t{%s, \"men\": [%s]},\n" % (where, ", ".join(man(m) for m in r["men"]))
+            text += "\t\t{%s, \"men\": [%s]%s},\n" % (where, ", ".join(man(m) for m in r["men"]), ', "next": true' if r.get("next") else "")
             men += len(r["men"])
             groups += 1
         text += "\t],\n"

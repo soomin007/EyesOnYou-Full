@@ -98,6 +98,8 @@ func _group(room: String, row: Dictionary) -> void:
 	var at: float = stage._world_size.x * 0.5
 	if row.has("x"):
 		at = float(row["x"]) + 6.0 * signf(float(row["x"]) - stage.PLAYER_START.x)
+	if row.has("wave"):
+		stage.rush._lines.clear()                # 적을 치우면 다음 무리나 다음 웨이브가 바로 온다. 그들까지 섞이지 않게 먼저 비운다
 	for e: Enemy in _foes():                    # 앞의 무리와 먼저 서 있던 적은 치운다. 여기서는 새로 온 무리만 본다
 		e.remove_from_group("enemy")
 		e.queue_free()
@@ -108,7 +110,6 @@ func _group(room: String, row: Dictionary) -> void:
 		stage.camera.reset_smoothing()
 	var name: String = "%s %s" % [room, "x%d" % int(row["x"]) if row.has("x") else ("y%d" % int(row["y"]) if row.has("y") else "웨이브 %d" % (int(row["wave"]) + 1))]
 	if row.has("wave"):
-		stage.rush._lines.clear()                # 적을 치우면 다음 웨이브가 시작된다. 그 무리까지 섞이지 않게 한다
 		stage.rush._drop(row)
 	var men: Array = []                         # [적, 내려선 틱, 죽은 틱, 마지막 자리, 곁에 있던 것, 자폭병인가]
 	for t in WATCH:
