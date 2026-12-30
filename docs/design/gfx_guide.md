@@ -411,7 +411,7 @@ st.nest(1150.0, D[22].z, 1430.0)                                                
 st.nest(130.0, D[23].z, 1430.0)
 ```
 
-**`sewers_0`** 너비 2200, 바닥 600, 천장 190. 게임의 물이 y 530 까지 차오르므로 등과 전선은 그 위에 둔다.
+**`sewers_0`** 너비 3900, 바닥 600, 천장 190. 게임의 물이 y 530 까지 차오르므로 등과 전선은 그 위에 둔다.
 ```gdscript
 var conc: Dictionary = wt.skin(Parts.CONC_DARK, Vector4(150.0, 110.0, 1.0, 0.9))
 var brick: Dictionary = wt.skin(wt.BRICK, Vector4(0.0, 0.0, 1.0, 0.8))
@@ -428,7 +428,7 @@ wt.bulkhead(Vector3(1700.0, 508.0, BACK), 9.0, 90.0, 30.0)                      
 wt.water(760.0, 2360.0, GROUND + 7.0, BACK, -100.0, {"wall": BACK, "gloss": 0.5, "foam": 0.4, "flow": 0.8, "tint": Color(0.024, 0.032, 0.029)})      # 보도 뒤의 흐린 물길
 ```
 
-**`sewers_1`** 너비 1280, 바닥 2280, 천장 90(높이 2400, 아래로 내려간다). 물이 y 1520 까지 차올랐던 자국이 마른 콘크리트와 젖은 벽돌의 경계다.
+**`sewers_1`** 너비 1280, 바닥 3280, 천장 90(높이 3400, 아래로 내려간다). 물이 y 2520 까지 차올랐던 자국이 마른 콘크리트와 젖은 벽돌의 경계다.
 ```gdscript
 var dry: Dictionary = wt.skin(Parts.CONC_DARK, Vector4(150.0, 110.0, 0.8, 0.5))
 var wetb: Dictionary = wt.skin(wt.BRICK, Vector4(0.0, 0.0, 1.0, 0.9))
