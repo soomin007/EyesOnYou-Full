@@ -311,7 +311,7 @@ func build(kit: RefCounted) -> void:
 | 1 | `subway_2`(환승홀), `cut_0`(선로와 하역장) | 2600 x 480, 13200 x 720 | 새 그림. 게임의 `route_subway` 두 방이 쓴다. 방의 이름과 그림의 이름이 다르므로 `RoomMark.MOVED` 에 적어 두었다. 하역장의 등 다섯은 게임이 하나씩 켜고 끈다 |
 | 시험판 | `subway_0`, `subway_1` | 2000, 4600 x 480 | 새 그림. 예전의 승강장과 선로다. 지금은 `route_subway_old` 이고, 중간 보스의 시험판이 선로를 빌려 쓴다. 막 4에서 다시 쓰려고 남겨 두었다 |
 | 1 | `watchtower_0` (세로) | 1280 x 2500 | 새 그림 |
-| 1 | `parking_lot_0` | 3000 x 720 | 새 그림 |
+| 1 | `parking_lot_0` | 5600 x 720 | 새 그림 |
 | 1 | `demolition_zone_0` | 3200 x 720 | 새 그림 |
 | 1 | `demolition_zone_1` | 2800 x 720 | 새 그림 |
 | 1 | `pump_station_0` | 6200 x 720 | 새 그림 |
