@@ -338,7 +338,7 @@ func build(kit: RefCounted) -> void:
 | 4 | `relay_station_1` | 3400 x 720 | 새 그림 |
 | 4 | `relay_station_2` | 3200 x 720 | 새 그림 |
 | 4 | `car_cover_0` | 5000 x 720 | 새 그림 |
-| 4 | `car_cover_1` | 2800 x 720 | 새 그림 |
+| 4 | `car_cover_1` | 4800 x 720 | 새 그림 |
 | 4 | `collapse_0` | 4200 x 720 | 새 그림 |
 | 4 | `holdout_0` (싸움터) | 1920 x 900 | 새 그림 |
 | 5 | `core_defense_0` (싸움터) | 1920 x 900 | 새 그림 |

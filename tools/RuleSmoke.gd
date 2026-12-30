@@ -4141,8 +4141,8 @@ func _taken_back_case() -> void:
 	CutRoom.seen_for = 1000.0      # 다 살펴볼 때까지 되빼앗지 않게 한다
 	var stage: Stage = await _boot("route_car_cover", 10, func() -> void: GameState.hold(GameState.DEVICES, 1), 1) as Stage
 	var room := stage.hall as CutRoom
-	_check("맡긴 판의 차량 야적장에는 배전함 하나에 포탑 둘과 증기가 달려 있다", room != null and room.boxes.size() == 1 and room.devices.size() == 3)
-	if room == null or room.devices.size() < 3:
+	_check("맡긴 판의 정비 야드에는 배전함 둘에 포탑 셋과 증기 둘이 달려 있다", room != null and room.boxes.size() == 2 and room.devices.size() == 5)
+	if room == null or room.devices.size() < 5:
 		stage.queue_free()
 		return
 	var p: Player = stage.player as Player
@@ -4151,11 +4151,13 @@ func _taken_back_case() -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		(e as Enemy).queue_free()
 	var gun := room.devices[0] as CutGun
-	var pipes := room.devices[2] as CutSteam
+	var pipes := room.devices[1] as CutSteam
 	var box: CutBox = room.boxes[0]
+	var far := room.devices[2] as CutGun
 	p.global_position = Vector2(-200.0, stage.GROUND_Y)
-	var all: Callable = func(on: bool) -> bool: return room.devices.all(func(d: Node2D) -> bool: return bool(d.get("ours")) == on)
+	var all: Callable = func(on: bool) -> bool: return room.devices.slice(0, 2).all(func(d: Node2D) -> bool: return bool(d.get("ours")) == on)
 	_check("맡긴 장치가 하늘빛으로 서 있다", all.call(true) and box.veils)
+	_check("뒤의 배전함은 처음부터 옛 VEIL의 것이다", not far.ours and not (room.boxes[1] as CutBox).veils)
 	_check("그 배전함은 쏘아도 끊기지 않는다", box.collision_layer == 0 and not box.is_in_group("boss_hittable"))
 	CutRoom.seen_for = 0.6
 	p.global_position = Vector2(600.0, stage.GROUND_Y)
@@ -4170,7 +4172,7 @@ func _taken_back_case() -> void:
 	box.touch()
 	await _ticks(3)
 	await _ticks(300)
-	_check("하나를 끊으면 VEIL이 셋을 다 되찾는다", all.call(true) and not pipes.spent and GameState.said_this_run.has("take_ours"), str(GameState.said_this_run))
+	_check("하나를 끊으면 VEIL이 거기 달린 것만 다 되찾는다", all.call(true) and not far.ours and not pipes.spent and GameState.said_this_run.has("take_ours"), str(GameState.said_this_run))
 	_check("배전함 하나는 한 번만 센다", room.cuts == 1, str(room.cuts))
 	stage.queue_free()
 	await _frames(3)
@@ -4184,7 +4186,7 @@ func _taken_back_case() -> void:
 		(e as Enemy).queue_free()
 	GameState.learn("patrol")        # 막 1에서 들은 말이다. 여기서 처음 나오면 뒤의 말을 밀어낸다
 	var cold: Array = get_tree().get_nodes_in_group("steam_vent")
-	_check("끊은 판에는 포탑 하나만 움직이고, 오른쪽 포탑과 증기는 꺼져 있다", room.devices.size() == 1 and room.boxes.size() == 1 and cold.size() == 2 and cold.all(func(v: SteamVent) -> bool: return v.dark))
+	_check("끊은 판에는 앞의 두 포탑만 움직이고, 문 앞의 포탑과 증기는 꺼져 있다", room.devices.size() == 2 and room.boxes.size() == 2 and cold.size() == 2 and cold.all(func(v: SteamVent) -> bool: return v.dark))
 	gun = room.devices[0] as CutGun
 	p.global_position = Vector2(500.0, stage.GROUND_Y)
 	await _ticks(10)

@@ -157,12 +157,6 @@ const ROWS: Dictionary = {
 	"route_freight_lift:1": [
 		{"x": 1880.0, "men": [2150.0, {"kind": "bomber", "x": 2250.0}]},
 	],
-	"route_car_cover:1": [
-		{"x": 370.0, "men": [730.0, 780.0, {"kind": "patrol", "x": 830.0, "tough": true}, 50.0, 100.0]},
-		{"x": 850.0, "men": [{"kind": "grenadier", "x": 1120.0}, 510.0]},
-		{"x": 1570.0, "men": [{"kind": "shield", "x": 2040.0}, 1120.0]},
-		{"x": 2290.0, "men": [2610.0, {"kind": "bomber", "x": 2710.0}]},
-	],
 	"route_core_defense:0": [
 		{"wave": 0, "after": 6.0, "men": [500.0, 550.0, 600.0, 1480.0, 1530.0]},
 		{"wave": 1, "after": 5.0, "men": [500.0, 550.0, 600.0, 1420.0, 1480.0, 1530.0]},
