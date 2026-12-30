@@ -463,7 +463,7 @@ static func _pump_station() -> Dictionary:
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(800, 600), "face": 1},
-				{"pos": Vector2(1900, 448), "face": -1, "post": true},
+				{"pos": Vector2(1930, 448), "face": -1, "post": true, "range": 20.0},      # 발판의 오른쪽을 지킨다. 왼쪽 끝에 뛰어올라도 몸이 닿지 않는다
 				{"pos": Vector2(2560, 600), "face": -1, "post": true},     # 물이 쓸고 가는 자리(2190~2590)에 들어서기 전에 밖에서 쏠 수 있다
 				Vector2(5350, 600),
 				{"pos": Vector2(5560, 448), "face": -1, "post": true},
