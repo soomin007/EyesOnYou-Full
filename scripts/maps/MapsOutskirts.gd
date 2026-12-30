@@ -37,7 +37,7 @@ static func _back_alley() -> Dictionary:
 			"patrol": [
 				{"pos": Vector2(640, 600), "face": 1, "post": true},
 				{"pos": Vector2(1320, 600), "face": -1},
-				{"pos": Vector2(1500, 438), "face": 1, "post": true},
+				{"pos": Vector2(1530, 438), "face": 1, "post": true, "range": 20.0},      # 발판의 오른쪽을 지킨다. 왼쪽 끝은 비워서, 처음 하는 사람이 뛰어오르자마자 부딪히지 않는다
 				{"pos": Vector2(2420, 600), "face": -1},
 				{"pos": Vector2(2860, 494), "face": -1, "post": true},
 				{"pos": Vector2(3500, 600), "face": 1, "post": true},      # 등을 보이고 짐을 살핀다
@@ -63,10 +63,11 @@ static func _back_alley() -> Dictionary:
 				"feed": [Vector2(2572, -60), Vector2(2572, 34), Vector2(2090, 34), Vector2(2072, 50)],
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8],
 				"won": ["cut_won", "접속됐습니다. 저 포탑은 이제 제가 씁니다.", 1.8],
-				"crowd": [["patrol", Vector2(2440, 600), {"face": -1}, 0.9], ["patrol", Vector2(2610, 600), {"face": -1}, 1.8]]},
+				# 배전함이 부르는 경비를 처음 만나는 방이라, 이 방에서는 한 발에 쓰러지는 가벼운 차림이 온다
+				"crowd": [["patrol", Vector2(2440, 600), {"face": -1, "swarm": true}, 0.9], ["patrol", Vector2(2610, 600), {"face": -1, "swarm": true}, 1.8]]},
 			# 두 번째 포탑. 배전함이 포탑에서 떨어져 있다. 초소의 지붕 밑은 포탑이 보지 못하고, 거기에서 배전함까지 뛰어야 한다.
 			{"what": "gun", "at": Vector2(3150, 372), "box": Vector2(2996, 512), "stand": 600.0, "floor": true, "look": PI - 0.2, "wake": 2730.0, "pace": 1.7,
-				"crowd": [["patrol", Vector2(3400, 600), {"face": -1}, 0.9], ["patrol", Vector2(3560, 600), {"face": -1}, 1.5], ["patrol", Vector2(3640, 440), {"face": -1}, 2.1]]},
+				"crowd": [["patrol", Vector2(3400, 600), {"face": -1, "swarm": true}, 0.9], ["patrol", Vector2(3560, 600), {"face": -1, "swarm": true}, 1.5], ["patrol", Vector2(3640, 440), {"face": -1, "swarm": true}, 2.1]]},
 		],
 	}
 
