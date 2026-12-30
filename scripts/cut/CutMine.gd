@@ -18,43 +18,46 @@ extends CutRoom
 
 const CEILING: float = 150.0             # 케이블이 지나는 높이
 const ROOF: float = 128.0                # 갱도의 천장
-const SIGNAL: Vector2 = Vector2(2622.0, 409.0)      # 배전함. 마지막 턱(2380~2600)의 끝에 서면 손이 닿는다
-const LEVER: Vector2 = Vector2(2540.0, 408.0)
-const STOP: float = 3060.0               # 열차가 서는 자리. 꼬리의 발판이 그 턱의 끝에 닿는다
-const HOLD: float = 1990.0               # 동발이 촘촘한 데. 요원이 열차를 기다리는 동안 벽이 여기에서 버틴다
-const BRINK: float = 8500.0              # 선로가 끊긴 자리와 건너편 턱의 끝. 지붕에서는 한 번 뛰어 건넌다
-const LAND: float = 8820.0
-const CABLE: float = 9300.0              # 케이블이 오는 쪽의 끝. 출구가 난 격벽 속이다
+const SIGNAL: Vector2 = Vector2(5822.0, 409.0)      # 배전함. 마지막 턱(5580~5800)의 끝에 서면 손이 닿는다
+const LEVER: Vector2 = Vector2(5740.0, 408.0)
+const STOP: float = 6260.0               # 열차가 서는 자리. 꼬리의 발판이 그 턱의 끝에 닿는다
+# 무너짐이 잠깐 버티는 자리 [여기까지 와서 멎는다, 버티는 시간, 요원이 여기를 지나면 다시 온다]. 자리마다 한 번씩만 버틴다. 버티는 시간이 지나면 천천히 밀려온다(CREEP).
+# 앞의 셋은 떼와 싸우는 자리이고, 마지막은 열차를 기다리는 자리다. 멎는 데는 틀이 선 자리(CUTS)의 바로 뒤라 다음 칸이 삐걱거리지 않는다
+const HOLDS: Array = [[2130.0, 16.0, 3130.0], [3345.0, 9.0, 4180.0], [4295.0, 14.0, 5120.0], [LAST_HOLD, 14.0, STOP + CutTrain.HALF + 260.0]]
+const LAST_HOLD: float = 5190.0
+const BRINK: float = 11700.0              # 선로가 끊긴 자리와 건너편 턱의 끝. 지붕에서는 한 번 뛰어 건넌다
+const LAND: float = 12020.0
+const CABLE: float = 12500.0              # 케이블이 오는 쪽의 끝. 출구가 난 격벽 속이다
 const WARN_X: float = 480.0              # 첫 열차를 부르는 자리. 걸어서 첫 턱에 올라설 만한 때에 온다
+const QUIET: Vector2 = Vector2(1650.0, 5540.0)      # 이 사이에서는 열차를 부르지 않는다. 떼와 싸우는 자리라, 지나가는 열차가 경비를 대신 다 쓸어 버린다. 다음 열차는 마지막 턱의 바로 앞에서 부른다
 const LEAD: float = 130.0                # 달리는 동안 카메라가 앞을 더 보여 주는 거리. 뒤의 벽도 보여야 하므로 지하철보다 짧다
 const LEAD_END: float = 260.0            # 낭떠러지가 다가올 때
 const SLOW: float = 560.0                # 앞머리가 낭떠러지에서 이만큼 남았을 때 제동한다. 멈추지는 못한다
 const SLOW_V: float = 440.0
 
-# 천장을 받치는 틀이 서 있는 자리(tools/bake/rooms/collapse_0.gd 의 SETS 와 LOGS). 천장은 이 사이가 한 칸씩 내려앉는다. 넓은 방(5440~6400)에는 틀이 없다
-const CUTS: Array = [-300.0, 84.0, 306.0, 790.0, 1052.0, 1352.0, 1668.0, 1904.0, 2114.0, 2386.0, 2652.0, 2934.0, 3226.0, 3476.0, 3706.0, 4132.0, 4416.0, 4702.0, 4872.0, 5208.0, 5440.0, 6400.0, 6700.0, 6980.0, 7096.0, 7350.0, 7572.0, 7866.0, 8064.0, 8300.0, 8438.0]
+# 천장을 받치는 틀이 서 있는 자리(tools/bake/rooms/collapse_0.gd 의 SETS 와 LOGS). 천장은 이 사이가 한 칸씩 내려앉는다. 넓은 방(4290~5104, 8640~9600)에는 틀이 없다
+const CUTS: Array = [-300.0, 84.0, 306.0, 790.0, 1052.0, 1352.0, 1668.0, 1904.0, 2114.0, 2386.0, 2470.0, 2716.0, 2950.0, 3180.0, 3340.0, 3590.0, 3800.0, 4020.0, 4290.0, 5104.0, 5314.0, 5586.0, 5852.0, 6134.0, 6426.0, 6676.0, 6906.0, 7332.0, 7616.0, 7902.0, 8072.0, 8408.0, 8640.0, 9600.0, 9900.0, 10180.0, 10296.0, 10550.0, 10772.0, 11066.0, 11264.0, 11500.0, 11638.0]
 const START: float = -350.0
 
 # 무너져 오는 빠르기
 const WALK: float = 205.0
 const WALK_QUIET: float = 188.0          # 열차가 달려들지 않는 판. 벽을 멎게 할 것이 없으므로 그만큼 느리다
 const GAP: float = 660.0                 # 앞서 달아나도 이보다 멀어지지 않는다
-const PATIENCE: float = 14.0             # 버티는 시간. 지나면 천천히 다시 밀려온다
-const CREEP: float = 45.0
+const CREEP: float = 45.0                # 버티는 시간이 지난 다음
 const CLOSE: float = 260.0               # 열차의 꼬리를 따라잡을 때 열차보다 빠른 만큼과, 칸을 삼킬 때 빠른 만큼
 const BITE: float = 130.0
 const MOST: float = 480.0                # 앞의 두 칸은 낭떠러지까지 남는다
 
 # 선로의 잔해 [x, 종류, 처음에는 천장에 매달려 있는가]. 종류의 치수는 Heap.SIZE 이다.
-const HEAPS: Array = [[690.0, 0, false], [1500.0, 0, false], [2240.0, 0, true], [5650.0, 1, false], [7180.0, 0, false], [7270.0, 1, false]]
+const HEAPS: Array = [[690.0, 0, false], [1500.0, 0, false], [5440.0, 0, true], [8850.0, 1, false], [10380.0, 0, false], [10470.0, 1, false]]
 # 노란 띠를 두른 동발이 선 자리. 부러지면 그 위의 천장이 바로 밑으로 떨어진다
-const PROPS: Array[float] = [1085.0, 1870.0]
+const PROPS: Array[float] = [1085.0, 1870.0, 2790.0, 4070.0, 4810.0]
 const BREATH: float = 1.3                # 열차에서 떨어진 다음 무너짐이 늦춰 주는 시간
 const SHOWER: float = 620.0              # 제 발로 뛰는 동안 이만큼 갈 때마다 앞에 바위가 하나 떨어진다
 # 달리는 동안 바위가 떨어지는 때 [앞머리의 자리, [요원에게서 이만큼 떨어진 데…]]
-const FALLS: Array = [[4350.0, [0.0]], [5150.0, [0.0, 170.0]], [6000.0, [0.0]], [6500.0, [70.0, -90.0]], [7450.0, [0.0, 140.0]], [7800.0, [0.0]]]
+const FALLS: Array = [[7550.0, [0.0]], [8350.0, [0.0, 170.0]], [9200.0, [0.0]], [9700.0, [70.0, -90.0]], [10380.0, [0.0, 140.0]], [11050.0, [0.0]]]      # 앞의 것이 다 떨어진 다음에 다음 것이 떨어진다
 # 열차가 달려들지 않는 판에서 걷는 동안 떨어지는 바위 [요원이 지나는 자리, 떨어지는 자리…]
-const RAIN: Array = [[430.0, 700.0, 900.0], [900.0, 1180.0, 1330.0], [1350.0, 1620.0], [1700.0, 2000.0, 2110.0]]
+const RAIN: Array = [[430.0, 700.0, 900.0], [900.0, 1180.0, 1330.0], [1350.0, 1620.0], [1700.0, 2000.0, 2110.0], [4160.0, 4370.0], [5080.0, 5290.0]]
 
 enum { LOOK, CALLED, RODE, LEAP, OUT, FOOT }
 
@@ -72,7 +75,8 @@ var _drops: Array = []
 var _rush_t: float = INF
 var _stall: float = 0.0                  # 열차가 처박혀 벽이 멎어 있는 시간
 var _buried: int = 0
-var _wait: float = 0.0                   # 벽이 버틴 시간
+var _wait: float = 0.0                   # 지금 자리에서 벽이 버틴 시간
+var _brace: int = 0                      # 다음에 버틸 자리(HOLDS)
 var _fall: int = 0                       # 다음에 떨어질 바위
 var _rain: int = 0
 var _lead: float = 0.0
@@ -126,6 +130,7 @@ func furnish() -> void:
 		if not again or float(one[0]) > STOP:
 			heaps.append(Heap.of(self, float(one[0]), int(one[1]), bool(one[2])))
 	if not again:
+		host.rush.arm()                        # 떼로 내려오는 경비. 방을 맡은 대본이 있으면 저절로 준비되지 않는다
 		for x in PROPS:
 			var prop := CutProp.of(host, x, host.GROUND_Y)
 			var h := Heap.of(self, x, 1, true)
@@ -138,7 +143,7 @@ func furnish() -> void:
 	SfxPlayer.bring("day_cut")            # 무너지는 소리도 이 묶음에 있다
 	if again:
 		part = CALLED
-		chase.start_at(HOLD)
+		chase.start_at(LAST_HOLD)
 		var p: Player = agent()
 		p.global_position = Vector2(STOP - 200.0, train.roof() - 1.0)
 		p.reset_physics_interpolation()
@@ -178,7 +183,7 @@ func leaves() -> bool:
 func on_depart() -> void:
 	part = RODE
 	SfxPlayer.play("train_go")
-	_roar(HOLD, 7.0)
+	_roar(chase.line(), 7.0)
 
 func on_stopped() -> void:
 	_reach()
@@ -251,7 +256,7 @@ func _watch_track(p: Player, delta: float) -> void:
 	_rush_t -= delta
 	if p.global_position.x > WARN_X and is_inf(_rush_t):
 		_rush_t = 0.0
-	if _rush_t <= 0.0 and train.st == CutTrain.S.AWAY:
+	if _rush_t <= 0.0 and train.st == CutTrain.S.AWAY and (p.global_position.x < QUIET.x or p.global_position.x > QUIET.y):
 		_rush_t = CutTrain.AGAIN
 		_buried = 0
 		train.warn()
@@ -371,7 +376,7 @@ func _haul(p: Player) -> void:
 func _press_on(p: Player, delta: float) -> void:
 	_stall = maxf(0.0, _stall - delta)
 	var edge: float = chase.front()
-	var to: float = WALK if ours else WALK_QUIET
+	var to: float = WALK if ours and p.global_position.x < QUIET.x else WALK_QUIET
 	var far: float = GAP
 	var in_tow: float = edge - (train.x - CutTrain.HALF)      # 열차의 맨 뒤 끝에서 잰 자리
 	_breath = maxf(0.0, _breath - delta)
@@ -394,9 +399,9 @@ func _press_on(p: Player, delta: float) -> void:
 	elif _breath > 0.0:
 		to = CREEP
 		far = INF
-	elif part <= CALLED and edge >= HOLD and p.global_position.x < STOP + CutTrain.HALF + 260.0:
+	elif part <= CALLED and _braced(p.global_position.x, edge):
 		_wait += delta
-		to = 0.0 if _wait < PATIENCE else CREEP
+		to = 0.0 if _wait < float(HOLDS[_brace][1]) else CREEP
 		far = INF
 	chase.speed = to
 	chase.max_gap = far
@@ -404,6 +409,13 @@ func _press_on(p: Player, delta: float) -> void:
 	chase.press(p, delta)
 	if train.st != CutTrain.S.RUSH and chase.line() > train.tail() - 60.0 and train.st > CutTrain.S.COME:
 		_chew(chase.line(), delta)
+
+# 무너짐이 버티는 자리에 와 있는가. 요원이 그 자리를 벗어났으면 다음 자리로 넘긴다.
+func _braced(px: float, edge: float) -> bool:
+	while _brace < HOLDS.size() and px >= float(HOLDS[_brace][2]):
+		_brace += 1
+		_wait = 0.0
+	return _brace < HOLDS.size() and edge >= float(HOLDS[_brace][0])
 
 # 천장이 칸을 덮치는 동안 불꽃과 조각이 튀고, 다 삼키면 크게 부서진다.
 func _chew(edge: float, delta: float) -> void:
