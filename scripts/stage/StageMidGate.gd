@@ -10,11 +10,14 @@ extends StageModule
 #   "모든 적과 싸울 필요 없다" 정체성 보존) · beam = 스캔 빔이 게이트를 지나는 동안만 개방
 #   (빔을 피하는 대신 꽁무니를 쫓아 통과하는 리듬 역전, scanner 전용).
 # 구성 중복 금지(2026-08-16 사용자): 파일럿 4맵이 서로 다른 모드/텍스처를 쓴다.
+# "power" 를 적은 문은 전기가 끊겨 있는 동안 죽어 있다. 등도 노란 선도 없다. 전기가 돌아오면(power) 그때부터 clear 관문이 된다(통신 두절 구역).
 const STUCK: float = 5.0                # 문 앞에서 이만큼 막혀 있으면 VEIL 이 거든다. 스스로 여는 사람에게는 말하지 않는다
 var _mid_gate_body: StaticBody2D = null
 var _mid_gate_col: CollisionShape2D = null
 var _mid_gate_waits: bool = false       # 문 앞으로 떼가 내려올 차례가 남아 있다. 그 전에는 문이 열리지 않는다(StageRush 의 "gate")
 var _mid_gate_coming: int = 0           # 부른 떼 가운데 아직 내려오지 않은 사람 수
+var _mid_gate_called: bool = false      # 그 떼를 이미 불렀다
+var _mid_gate_dead: bool = false        # 전기가 끊겨 움직이지 않는다
 var _mid_gate_visual: Node2D = null
 var _mid_gate_lamp: Node2D = null       # 문의 상태등. beam 관문에서는 차단막 전체
 var _mid_gate_wire: Node2D = null       # 레버에서 문까지 이어진 전선의 등(lever 관문)
@@ -73,6 +76,9 @@ func line_ends() -> Array:
 func opened() -> bool:
 	return _mid_gate_opened
 
+func powered() -> bool:
+	return not _mid_gate_dead
+
 func _build_mid_gate() -> void:
 	var g: Dictionary = host._map_data.get("mid_gate", {})
 	if g.is_empty():
@@ -110,6 +116,10 @@ func _build_mid_gate() -> void:
 		DeviceArt.gate_frame(host, top, gate_h, -2)
 		DeviceArt.gate_door(_mid_gate_visual, gate_h, top_y + 6.0)
 		_mid_gate_lamp = DeviceArt.lamp(_mid_gate_visual, Vector2(0.0, gate_h - 137.5), 20.0, 6.0, DeviceArt.DANGER, 0, 26.0, top_y + 6.0)
+	_mid_gate_dead = bool(g.get("power", false))
+	if _mid_gate_dead:
+		DeviceArt.set_lamp(_mid_gate_lamp, Color(0.05, 0.05, 0.06))
+		return
 	if _mid_gate_mode == "lever":
 		var lv: Vector2 = g.get("lever", Vector2(_mid_gate_x - 480.0, host.GROUND_Y - 32.0))
 		var lever := host.secrets._spawn_lever(lv, "mid_gate_power")
@@ -180,18 +190,18 @@ func _mid_gate_lazy_init() -> void:
 		if (e as Node2D).get("harmless"):
 			continue
 		var ex: float = (e as Node2D).global_position.x
-		if ex >= float(zone[0]) and ex <= minf(float(zone[1]), _mid_gate_x - 40.0):
+		if ex >= float(zone[0]) and ex <= minf(float(zone[1]), _mid_gate_x - 40.0) and not _mid_gate_guards.has(e):
 			_mid_gate_guards.append(e)
 			(e as Node).connect("killed", func(_p: Vector2) -> void:
 				_on_mid_gate_guard_down())
-	_mid_gate_waits = (host._map_data.get("rush", []) as Array).any(func(r: Dictionary) -> bool: return bool(r.get("gate", false)))
+	_mid_gate_waits = not _mid_gate_called and (host._map_data.get("rush", []) as Array).any(func(r: Dictionary) -> bool: return bool(r.get("gate", false)))
 	if _mid_gate_guards.is_empty() and not _mid_gate_waits:
 		_open_mid_gate()
 	else:
 		_set_mid_gate_zone_count(_mid_gate_guards.size())
 
 func _on_mid_gate_guard_down() -> void:
-	if _mid_gate_opened:
+	if _mid_gate_opened or _mid_gate_dead:
 		return
 	var alive: int = 0
 	for e in _mid_gate_guards:
@@ -211,7 +221,19 @@ func _on_mid_gate_guard_down() -> void:
 # 문 앞으로 떼가 내려오기 시작했다. men 은 그 수다.
 func reinforce(men: int) -> void:
 	_mid_gate_waits = false
-	_mid_gate_coming = men
+	_mid_gate_called = true
+	_mid_gate_coming += men
+	_on_mid_gate_guard_down()
+
+# 전기가 돌아왔다. 문의 등과 노란 선이 켜진다. men 은 같은 배전함이 부른 무리의 수다. 이 사람들도 문이 센다(CutRoom).
+func power(men: int) -> void:
+	if not _mid_gate_dead:
+		return
+	_mid_gate_dead = false
+	_mid_gate_coming += men
+	DeviceArt.set_lamp(_mid_gate_lamp, DeviceArt.DANGER)
+	_build_mid_gate_zone((host._map_data["mid_gate"] as Dictionary).get("zone", []))
+	_mid_gate_lazy_init()
 	_on_mid_gate_guard_down()
 
 # 떼의 한 사람이 줄을 탔다. 이 사람도 쓰러뜨려야 문이 열린다.
@@ -280,6 +302,11 @@ func blocks_sound(x0: float, x1: float) -> bool:
 
 func _tick_mid_gate(_delta: float) -> void:
 	if _mid_gate_mode == "":
+		return
+	if _mid_gate_dead:
+		if not _mid_gate_far_told and is_instance_valid(host.player) and host.player.global_position.x > _mid_gate_x - 520.0:
+			_mid_gate_far_told = true
+			host.subtitles.tell("전기가 끊겨서 문이 안 열려요. 근처에 배전함이 하나 더 있을 거예요.", 3.4, "gate", {"hint": STUCK, "blind": true, "over": powered})
 		return
 	if not _mid_gate_inited:
 		_mid_gate_lazy_init()

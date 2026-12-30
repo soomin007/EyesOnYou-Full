@@ -28,6 +28,7 @@ const SHOVE_PUSH: Vector2 = Vector2(430.0, -190.0)   # 맞은 요원이 밀려�
 const SHOVE_PUSH_TIME: float = 0.22
 const OPEN_TIME: float = 0.9              # 앞이 열리는 시간. 사격 간격이 0.42초라 세 발이 들어간다
 const SHOVE_REST: float = 1.3             # 자세를 고친 뒤 다시 밀치기까지
+const POST_SLACK: float = 24.0            # 제자리 경비가 지키던 자리에서 이만큼 더 나와 있으면 뒷걸음으로 돌아간다
 const REGRIP_TIME: float = 0.4            # 빈틈이 끝난 직후에는 몸이 닿아도 아프지 않다. 가까이서 쏘던 요원이 물러날 틈이다
 
 # 방패병 정면 회전 지연 · 한 번 돈 뒤 일정 시간 다시 못 돌게.
@@ -104,7 +105,7 @@ func _tick_guard(delta: float, p: Node2D) -> void:
 	if e.dir != e.dir_to(p):
 		return   # 등을 잡혔다. 다시 돌 수 있을 때까지 버틴다
 	# 턱 끝에서는 밀치지 않는다. 방패를 당겨 놓고 한 걸음도 못 나간 채 앞만 열고 서 있게 된다.
-	if gap <= SHOVE_RANGE and shove_cd <= 0.0 and absf(p.global_position.y - e.global_position.y) <= LEVEL_DY \
+	if gap <= SHOVE_RANGE and shove_cd <= 0.0 and _strayed() <= POST_SLACK and absf(p.global_position.y - e.global_position.y) <= LEVEL_DY \
 			and e.senses.sees and e.on_screen() and e.can_rush(gap) and EnemyTurns.may_rush(e):
 		state = State.TELL
 		state_timer = SHOVE_TELL
@@ -167,10 +168,16 @@ func _face(p: Node2D) -> void:
 		e.dir = desired_dir
 		dir_lock_timer = ELITE_DIR_LOCK_DURATION if e.elite else DIR_LOCK_DURATION
 
-# 방패를 앞세우고 다가간다. 발판 끝에서는 멈추고, 낮은 엄폐는 넘는다. 제자리 경비는 지키던 자리 둘레에서만 움직인다.
+# 방패를 앞세우고 다가간다. 발판 끝에서는 멈추고, 낮은 엄폐는 넘는다. 제자리 경비는 지키던 자리 주변에서만 움직인다.
+# 밀칠 때마다 150px 씩 앞으로 나가므로, 자리를 벗어났으면 방패를 앞에 둔 채 뒷걸음으로 돌아가고, 돌아간 다음에 다시 밀친다.
+# 돌아가지 않으면 몇 번 밀친 다음에는 처음 선 곳에서 수백 px 앞까지 따라와 있다(2026-12-31, 철거 구역에서 1600 을 지켜야 할 방패병이 1250 까지 나왔다).
 # 사냥 모드는 끝을 보지 않는다(평지 농성 맵이라 엄폐 꼭대기에서 굳지 않게).
 func _advance() -> void:
-	if e.post and (e.global_position.x - e.home.x) * float(e.dir) > e.patrol_range:
+	var out: float = _strayed()
+	if out > 0.0:
+		if out > POST_SLACK and e.has_ground_ahead(-e.dir):
+			stride = -float(e.dir) * ADVANCE_SPEED
+			e.velocity.x = stride
 		return
 	if not e.hunt and not e.has_ground_ahead(e.dir):
 		return
@@ -178,6 +185,12 @@ func _advance() -> void:
 	e.velocity.x = stride
 	if e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0 and not e.try_hop(e.dir):
 		e.velocity.x = 0.0
+
+# 제자리 경비가 지키던 자리(home 에서 patrol_range 까지)를 요원 쪽으로 얼마나 벗어나 있는가. 자리를 지키지 않는 방패병은 언제나 0 이다.
+func _strayed() -> float:
+	if not e.post or e.hunt:
+		return 0.0
+	return maxf(0.0, (e.global_position.x - e.home.x) * float(e.dir) - e.patrol_range)
 
 # Shield는 정면(dir 쪽) 근접거리 안에 있을 때만 데미지 · 등 뒤로 돌면 안전. 밀치는 동안은 _shove_lands 가 맡고,
 # 밀친 뒤 앞이 열린 동안에는 부딪혀도 아프지 않다.

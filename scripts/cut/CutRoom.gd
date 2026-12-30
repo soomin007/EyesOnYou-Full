@@ -14,6 +14,7 @@ extends CutStage
 #   hint   배전함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 말, 초]. 이름이 같은 말은 한 번만 한다
 #   won    이어받았을 때 하는 말. 꼴은 hint 와 같다. 눈으로 보면 아는 것은 적지 않는다
 #   crowd  이어받은 다음 줄을 타고 내려오는 적 [[종류, 발이 닿을 자리, 특징, 이어받고 나서 몇 초 뒤], …]. 그 자리의 위에 발판이 있으면 거기에 걸린다
+#   gate   이 배전함이 전기로 움직이는 문(방 자료의 mid_gate 에 "power" 를 적은 문)을 살린다. 문은 crowd 의 적까지 센다
 # 포탑에만 있는 것:
 #   look   할 일이 없을 때 총구가 보는 쪽(라디안). 반 바퀴는 왼쪽이다
 #   roof   기둥이 박힌 천장의 높이. 발판의 밑면에 매달 때 적는다
@@ -418,8 +419,12 @@ func on_taken(what: Node2D) -> void:
 func _call_crowd(what: Node2D) -> void:
 	if NightRules.on:
 		return
-	for c: Array in (_of.get(what, {}) as Dictionary).get("crowd", []):
-		_drop(c)
+	var one: Dictionary = _of.get(what, {})
+	var men: Array = one.get("crowd", [])
+	if one.has("gate"):
+		host.mid_gate.power(men.size())
+	for c: Array in men:
+		_drop(c, one.has("gate"))
 
 # 배전함이 부서져 장치가 멎었다. 우리 편이 하나 줄었을 뿐이고, 오던 경비는 그대로 온다. 함 하나에 장치가 여럿이면 저마다 부르지만 적은 앞의 항목에만 적혀 있다.
 func on_broken(what: Node2D) -> void:
@@ -441,7 +446,7 @@ func covers(e: Enemy) -> bool:
 	return false
 
 # 화면 위에서 줄을 타고 내려온다. 맨땅에 갑자기 서지 않는다.
-func _drop(c: Array) -> void:
+func _drop(c: Array, gate: bool = false) -> void:
 	if not await rest(float(c[3])) or quiet():
 		return
 	var tries: int = 18
@@ -452,7 +457,10 @@ func _drop(c: Array) -> void:
 	var top: float = CutWire.TOP
 	if host._camera_mode == "VERTICAL":
 		top += (host.get_viewport().get_canvas_transform().affine_inverse() * Vector2.ZERO).y
-	CutWire.of(host, put(str(c[0]), host.waves.free_landing(Vector2((c[1] as Vector2).x, top), CutWire.SLOW), c[2]), top)
+	var man: Enemy = put(str(c[0]), host.waves.free_landing(Vector2((c[1] as Vector2).x, top), CutWire.SLOW), c[2])
+	if gate:
+		host.mid_gate.join(man)
+	CutWire.of(host, man, top)
 
 func _carried(x: float) -> bool:
 	return host._map_data.has("conveyors") and foes().any(func(e: Enemy) -> bool: return not e.behavior.flies and absf(e.velocity.x) <= 1.0 and absf(e.global_position.x - x) < 150.0)

@@ -31,13 +31,20 @@ extends RefCounted
 #   "camera_steps": true 면 화면의 아래 끝이 요원이 딛고 선 단을 따라간다(가로 맵만).
 #   "enemies":      Dictionary of {kind: Array}. 한 칸은 Vector2 하나거나, 성질을 붙인 사전이다.
 #                     {"pos": Vector2, "face": -1 또는 1(처음 보는 쪽), "post": true(제자리 경비. 저격수는 아예 걷지 않는다),
-#                      "deaf": true(소리를 못 들음), "range": 순찰 반경}
+#                      "deaf": true(소리를 못 들음), "range": 순찰 반경, "ace": 이 자리에 조준병을 세울지(정찰병만. 적지 않으면 막의 비율로 정한다)}
 #                     통과형 방은 적힌 그대로 세우고, 웨이브만 위험 배율로 불린다(StageWaves).
 #   "ambushes":     Array of {"x" 또는 "y": 요원이 지나면 터지는 선, "enemies": 위와 같은 사전}. 방마다 하나까지.
 #                     배치 규칙과 방마다 묻는 것은 docs/design/encounters.md, 검사는 tools/PlacementRules.gd.
 #   "deceits":      Array of {"pos": Vector2, "true": 참 종류, "as": 보이는 종류}. 위장한 적.
 #   "feigns":       Array of {"pos": Vector2}. 못 본 척하는 경비. 바닥처럼 보이는 가시는 "deceit_spikes" 이다.
 #                     세 이름 뒤에 _alt 를 붙인 것은 완주한 횟수가 홀수인 판의 자리다(StageWaves._deceit_slots).
+#   "rush":         Array of {"x": 요원이 지나면 부르는 선, "men": 줄을 타고 내려올 자리들}. 위로 오르는 방은 {"y", "at", "from", "men"}(StageRush 의 머리말).
+#                     "gate": true 를 적은 떼는 mid_gate 의 clear 문이 함께 센다. 적지 않은 방의 떼는 MapsRush.gd 의 표에서 온다.
+#   "crowd_max":    한 화면에 서 있어도 되는 적의 수. 적지 않으면 막마다의 값이다(tools/PlacementRules.gd 의 CROWD_MAX).
+#   "mid_gate":     길을 막는 문 하나. {"x", "mode": "lever" | "clear" | "beam", ...}(StageMidGate 의 머리말).
+#                     "power": true 이면 배전함이 전기를 돌려줄 때까지 죽어 있다. 그 배전함에는 "gate": true 를 적는다.
+#   "outage":       통신 두절 구역의 등. {"lamps": 묶음마다 가운데의 x, "tubes": 묶음마다 등이 달린 x 들, "y": 등의 높이}(StageOutage).
+#   "boxes":        배전함과 거기에 매인 장치들(scripts/cut/CutRoom.gd 의 머리말).
 #   "rewards":      Dictionary of {"xp_orbs": Array of Vector2, "hp_pickups": Array of Vector2}
 #   "spikes":       Array of {"x": float, "y": float}  (y 생략 가능)
 #   "waves":        Array of wave configs (ARENA 전용, 선택)

@@ -136,7 +136,8 @@ func _searchlight_do_spawn(pos: Vector2) -> void:
 	# 진압 경비 = 추격 방패병 + 무보상(점수·XP 0) · 정면 사격이 안 통하는 게 쫓아오고,
 	# 잡아도 얻는 게 없어 "들키면 순손해"를 몸으로 학습(사용자 2026-08-17 위압감 재작업).
 	# 막1 "인간 경비만" 계약 준수(방패병 = 인간 팔레트).
-	var e := host.waves._spawn_enemy(4, pos, -1, -1, false, true)
+	# 위로 오르는 방에서는 보통 경비가 온다. 발판이 좁아 방패를 넘어갈 자리가 없어서, 감시탑에서 쓰러진 까닭의 셋 가운데 둘이 이 방패병과 몸이 부딪힌 것이었다(2026-12-31).
+	var e := host.waves._spawn_enemy(0 if host._camera_mode == "VERTICAL" else 4, pos, -1, -1, false, true)
 	e.set("hunt", true)
 	_searchlight_guard = e
 	host._enemies_remaining += 1
