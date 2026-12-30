@@ -3837,6 +3837,9 @@ func _cable_room_case() -> void:
 	_check("포탑은 처음 한 번을 빗나가게 쏜다", gun.miss == 0.0 and GameState.player_hp == 3, "빗나감 %.0f, 체력 %d" % [gun.miss, GameState.player_hp])
 	p.global_position = Vector2(1900.0, 508.0)
 	var kills: int = GameState.kills_total
+	for e in get_tree().get_nodes_in_group("enemy"):       # 배전함 너머를 지키는 경비를 포탑의 앞으로 데려온다. 제자리에서는 2300 발판이 포탑의 총을 막는다
+		if absf((e as Enemy).global_position.x - 2420.0) < 160.0 and (e as Enemy).global_position.y > 560.0:
+			(e as Enemy).global_position.x = 2180.0
 	_check("배전함을 알려 주는 말은 앞의 말이 끝나기를 기다린다", asks.call())
 	get_tree().call_group("cut_box", "touch")
 	await _ticks(4)
@@ -3845,7 +3848,7 @@ func _cable_room_case() -> void:
 	_check("VEIL이 포탑을 이어받는다", gun.ours)
 	_check("이미 끊은 배전함은 쏘라고 하지 않는다", not asks.call() and not GameState.knows("cut_gun"))
 	p.global_position = Vector2(1620.0, stage.GROUND_Y)
-	await _ticks(200)
+	await _ticks(340)                              # 한 발씩 쏘므로 체력이 셋인 경비를 쓰러뜨리는 데 5초쯤 걸린다
 	_check("이어받은 포탑이 경비를 쏘고, 쓰러진 경비는 요원의 몫이다", GameState.kills_total > kills, str(GameState.kills_total - kills))
 	_check("쓰러짐과 클리어는 본편의 흐름을 따른다", not room.fall() and not room.finish())
 	stage.queue_free()
