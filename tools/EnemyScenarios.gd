@@ -1870,7 +1870,7 @@ func _sc_rule_strike() -> void:
 		_expect(lift.size() >= 2 and hit.size() >= 2, "%s: 5초 동안 %d번 들고 %d번 때렸다" % [one[0], lift.size(), hit.size()])
 		if lift.size() >= 2 and hit.size() >= 2:
 			var wind: int = int(hit[0]) - int(lift[0])
-			_expect(absi(wind - roundi(float(one[2]) * 60.0)) <= 2, "%s: 들고 나서 %d프레임 만에 때렸다" % [one[0], wind])
+			_expect(absi(wind - roundi((float(one[2]) + EnemyStrike.LAND * 0.8) * 60.0)) <= 2, "%s: 들고 나서 %d프레임 만에 때렸다" % [one[0], wind])
 			_expect(int(hit[1]) - int(hit[0]) >= 84, "%s: %d프레임 만에 또 때렸다" % [one[0], int(hit[1]) - int(hit[0])])
 			_expect(hit.size() <= lift.size(), "%s: %d번 들고 %d번 때렸다" % [one[0], lift.size(), hit.size()])
 		_expect(int(log["red"]) == 1, "%s: 드는 동안 VEIL 의 윤곽이 바뀌지 않는다" % one[0])
@@ -1917,7 +1917,7 @@ func _sc_rule_strike_cut() -> void:
 		var i: int = _foes.size()
 		_spawn(PATROL, Vector2(440.0, 590.0), {"roused": true, "elite": true})      # 한 대에 쓰러지지 않는 적으로 본다
 		var log: Dictionary = {"since": -1, "again": -1, "was": _player.hits}
-		await _play(50, func(f: int) -> void:
+		await _play(66, func(f: int) -> void:
 			var brain := _brain(i) as PatrolBehavior
 			brain.fire_cd = 9.0
 			if int(log["since"]) < 0 and brain.strike.winding:

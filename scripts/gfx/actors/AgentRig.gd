@@ -71,6 +71,9 @@ var _throw_pose: Stance = Stance.new()
 var _fell_pose: Stance = Stance.new()
 var _club: float = 0.0               # 뛰어드는 동안 총을 돌려 잡은 정도(NightPounce)
 var _fell: float = 0.0               # 개머리로 치는 자세
+var _fell_t: float = 0.0             # 내리친 정도(0~1)
+var _swept: SwingTrail = null
+const FELL: float = 0.085            # 머리 위의 개머리가 앞에 닿기까지
 var _dash_pose: Stance = Stance.new()
 var _hide_pose: Stance = Stance.new()        # 몸을 낮춘 자세. 스킬을 보여 주는 장면이 쓴다
 var _bay_pose: Stance = Stance.new()         # 대피 칸의 뒷벽 앞에 선 자세
@@ -144,15 +147,17 @@ func _init() -> void:
 	_tuck_pose.off = Vector2(6.0, 8.6)
 	_tuck_pose.two = 0.0
 	# 뛰어들어 총의 개머리로 치는 자세. 앞발을 깊이 딛고 가슴을 실어 두 손으로 내지른다.
-	_fell_pose.hip = Vector2(3.8, -22.8)
-	_fell_pose.lean = 0.34
-	_fell_pose.head = 0.06
-	_fell_pose.turn = 0.40
-	_fell_pose.ff = Vector2(12.0, 0.0)
-	_fell_pose.bf = Vector2(-11.0, 0.0)
-	_fell_pose.ba = 0.45
-	_fell_pose.gun = Vector2(12.8, -4.4)
-	_fell_pose.ga = -2.86
+	# 총열을 두 손으로 쥐고 개머리를 머리 위에서 앞으로 내리친다. 경비가 치는 자세(GuardRig._blow_pose)와 짝이 된다.
+	_fell_pose.hip = Vector2(4.4, -21.8)
+	_fell_pose.lean = 0.42
+	_fell_pose.head = -0.04
+	_fell_pose.turn = 0.44
+	_fell_pose.ff = Vector2(13.4, 0.0)
+	_fell_pose.bf = Vector2(-11.8, 0.0)
+	_fell_pose.ba = 0.55
+	_fell_pose.gun = Vector2(13.4, 0.2)
+	_fell_pose.ga = 3.30
+	_fell_pose.grasp = 1.0
 	# 수류탄을 어깨 뒤로 당긴 자세. 뒤쪽 손이 던지고 앞쪽 손은 총을 내려 잡는다.
 	_throw_pose.lean = -0.16
 	_throw_pose.gun = Vector2(4.0, 10.6)
@@ -390,6 +395,18 @@ func _dress_baked() -> void:
 	_shine_core()
 
 # 겨누면 두 팔이 가슴 장치 앞을 가린다. 가려진 빛이 팔을 뚫고 비치지 않게 줄인다.
+func _fell_into(dt: float) -> void:
+	if not b("felling"):
+		_fell_t = 0.0
+		_fell = ease_to(_fell, 0.0, 10.0, dt)
+		return
+	if _fell_t <= 0.0:
+		if _swept == null:
+			_swept = SwingTrail.on(self, Color(0.74, 0.94, 1.0, 0.85))
+		_swept.clear()
+	_fell_t = minf(_fell_t + dt / FELL, 1.0)
+	_fell = pow(_fell_t, 1.4)
+
 func _shine_core() -> void:
 	glow.x = 1.0 - 0.62 * _aim
 	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(0.30, 0.95, 1.35, 11.0) * Vector4(glow.x, glow.x, glow.x, 1.0), Vector4(0.30, 1.05, 1.15, 7.0)]))
@@ -733,8 +750,9 @@ func _pose(dt: float) -> void:
 		st.head = lerpf(st.head, 0.06, free)
 	st.toward(_dash_pose, _dash)
 	if _club > 0.0:
-		st.gun = st.gun.lerp(Vector2(0.6, 2.6), _club)
-		st.ga = lerpf(st.ga, -2.05, _club)
+		st.gun = st.gun.lerp(Vector2(-1.4, -13.0), _club)
+		st.ga = lerpf(st.ga, 0.86, _club)
+		st.grasp = lerpf(st.grasp, 1.0, _club)
 		st.two = lerpf(st.two, 1.0, _club)
 	if _fell > 0.0:
 		var feet: Array = [st.ff, st.fa, st.bf, st.ba]
@@ -802,6 +820,10 @@ func _pose(dt: float) -> void:
 	plant(moved, dt, ground and _dash < 0.3)
 	on_treads(ground and _dash < 0.3)
 	solve()
+	if _swept != null:
+		if _fell_t > 0.0 and _fell < 0.999 and b("felling"):
+			_swept.feed(_on_body(tip(HAND_F, Vector2.ZERO)), _on_body(tip(GUN, butt)))
+		_swept.step(dt)
 
 	shift = Vector2(0.0, Flung.SAG * flung.tuck()) if flung != null else Vector2.ZERO
 	squash = Vector2(1.0 + _land * 0.03 - _hop * 0.03, 1.0 - _land * 0.03 + _hop * 0.03)
@@ -1039,8 +1061,9 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_air = ease_to(_air, 0.0 if ground else 1.0, 26.0 if ground else lerpf(18.0, 30.0, _hop), dt)
 	var rush: bool = f("dash_timer") > 0.0 or b("pouncing")
 	_dash = ease_to(_dash, 1.0 if rush else 0.0, 52.0 if rush else (34.0 if b("felling") else 14.0), dt)
-	_club = ease_to(_club, 1.0 if b("pouncing") else 0.0, 40.0 if b("pouncing") else 26.0, dt)
-	_fell = ease_to(_fell, 1.0 if b("felling") else 0.0, 44.0 if b("felling") else 10.0, dt)
+	var lift: bool = b("pouncing") or (b("felling") and _fell_t < 0.55)      # 뛰어드는 동안, 그리고 내리치기 시작할 때 개머리를 머리 위로 든다
+	_club = ease_to(_club, 1.0 if lift else 0.0, 48.0 if lift else 26.0, dt)
+	_fell_into(dt)
 	_hide = clampf(f("_hide_k"), 0.0, 1.0)
 	_bay = clampf(f("_bay_k"), 0.0, 1.0)
 	var cd: float = f("attack_cd")

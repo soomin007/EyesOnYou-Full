@@ -17,7 +17,7 @@ const BEHIND: float = 32.0
 const HIGH: float = 40.0
 const MOST: int = 3
 const PUSH: float = 54.0
-const SWING: float = 0.16          # 치는 자세로 있는 시간
+const SWING: float = 0.25          # 치는 자세로 있는 시간. 맞는 것은 누른 순간이고, 이것은 보이는 시간이다. 0.16초일 때는 쳤는지 알아보기 어려웠다
 const AGAIN: float = 0.42          # 다시 칠 수 있을 때까지. 총을 쏜 다음에는 기다리지 않고 바로 칠 수 있다
 const CHEST := Vector2(0.0, -30.0)
 

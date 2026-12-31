@@ -40,8 +40,9 @@ const JOBS: Array = [
 # film_sentinel_near 는 요원이 보스의 몸에 닿아 있는 네 때(떠 있을 때, 김을 뿜을 때, 내리찍고 선 때, 바닥에서 터지기 전)를 석 장씩 찍는다.
 # shot_look 은 적의 탄이 뒤의 그림에서 갈라져 보이는지, cable_glow 는 케이블의 빛이 얼마나 오르내리는지 잰다.
 # film_jump 는 높은 데 선 요원에게 경비가 뛰어올라 쏘는 것, 발로 뛰어 오르는 것, 줄을 쏘아 오르는 것, 로봇이 불꽃을 뿜으며 뛰는 것이다. 한 장면이 사진 한 장이다.
+# film_jab 은 요원이 붙은 적을 개머리로 치는 것이다.
 # film_strike 는 붙은 요원을 경비, 떼, 조준병이 총을 들어 치는 것과, 달려든 경비가 치는 동작으로 끝나는 것이다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jump", "shot_look", "cable_glow"]
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jab", "film_jump", "shot_look", "cable_glow"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -830,6 +831,10 @@ func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> v
 		var at: Vector2 = who.global_position
 		var cam := _zoom_cam(at + Vector2(0.0, -26.0), zoom)
 		var f: int = 0
+		for i in int(row[5]) if row.size() > 5 else 0:      # 여섯째 값만큼 먼저 돌리고 찍기 시작한다
+			act.call(f)
+			f += 1
+			await _frames(1)
 		for i in n:
 			for k in every:
 				act.call(f)
@@ -2048,6 +2053,30 @@ func _job(id: String) -> void:
 					else:
 						Input.action_release(str(k).substr(1))]], 8, Vector2i(160, 136), 1.6)
 			await _clean(s)
+		"film_jab":                      # 요원이 붙은 적을 개머리로 치는 것. 서서, 달리며, 떠서
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			_hide_layers(s)
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			var rows: Array = []
+			for one: Array in [[0.0, 0.0], [240.0, 0.0], [0.0, -60.0]]:
+				rows.append([func() -> Node2D:
+					_remove_enemies()
+					p.global_position = Vector2(900.0, gy + float(one[1]))
+					p.velocity = Vector2(float(one[0]), 0.0)
+					p.reset_physics_interpolation()
+					var e: Enemy = (s.get("waves") as StageWaves)._spawn_enemy(0, Vector2(938.0, gy), -1, -1, false, true, {"elite": true}) as Enemy
+					e.harmless = false
+					return p,
+					18, 1, func(f: int) -> void:
+						p.set("facing", 1)
+						if f == 3:
+							p.call("_jab"), Vector2(916.0, gy - 34.0 + float(one[1]) * 0.5)])
+			await _film(id, rows, 9, Vector2i(240, 236), 3.0)
+			await _clean(s)
 		"film_strike":
 			var s := _stage("route_back_alley", 1)
 			await _frames(20)
@@ -2057,7 +2086,7 @@ func _job(id: String) -> void:
 			var gy: float = float(s.get("GROUND_Y"))
 			var p := _player()
 			var rows: Array = []
-			for one: Array in [[{"ace": false}, 38.0], [{"swarm": true}, 38.0], [{"ace": true}, 38.0], [{"ace": false}, 150.0]]:
+			for one: Array in [[{"ace": false}, 38.0, 26], [{"swarm": true}, 38.0, 26], [{"ace": true}, 38.0, 32], [{"elite": true}, 38.0, 32], [{"ace": false}, 150.0, 48]]:
 				GameState.shiny_met = true
 				rows.append([func() -> Node2D:
 					_remove_enemies()
@@ -2067,9 +2096,9 @@ func _job(id: String) -> void:
 					var e: Enemy = (s.get("waves") as StageWaves)._spawn_enemy(0, Vector2(900.0 + float(one[1]), gy), -1, -1, false, true, one[0]) as Enemy
 					e.senses.rouse()
 					return e,
-					18, 2 if float(one[1]) < 100.0 else 4, func(_f: int) -> void:
-						p.set("facing", 1)])
-			await _film(id, rows, 6, Vector2i(212, 150), 2.1)
+					18, 2, func(_f: int) -> void:
+						p.set("facing", 1), Vector2(916.0, gy - 34.0), one[2]])
+			await _film(id, rows, 9, Vector2i(240, 236), 3.0)
 			await _clean(s)
 		"film_jump":
 			await _film_jump(id)

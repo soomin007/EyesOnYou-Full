@@ -5,8 +5,8 @@ extends RefCounted
 #
 # 전에는 몸이 36px 안에 들기만 해도 요원이 다쳤다. 적을 치려고 다가서면 치기도 전에 다치니, 가까이 가라고 만든 공격이 벌이 됐다
 # (2026-12-31 사용자 "근접 공격을 할 만큼 바짝 붙으면 이미 충돌 피해를 입어"). 이제 몸은 겹쳐도 아무 일이 없고, 다치는 것은 적이 총을 들었다가 내지를 때뿐이다.
-#   예고      걸음을 멈추고 총을 어깨 위로 든다. 윗몸이 젖혀지고 몸이 서서히 붉어진다. VEIL 의 윤곽도 쏠 때처럼 바뀐다
-#   치기      들기 시작할 때 보던 쪽으로만 내지른다. 등 뒤로 지나간 요원은 맞지 않는다
+#   예고      걸음을 멈추고 총을 거꾸로 쥐어 머리 위로 치켜든다. 윗몸이 젖혀지고 몸이 서서히 붉어진다. VEIL 의 윤곽도 쏠 때처럼 바뀐다
+#   치기      들기 시작할 때 보던 쪽으로만 내리친다. 개머리가 지나간 자리가 잠깐 남는다(SwingTrail). 등 뒤로 지나간 요원은 맞지 않는다
 #   거두기    내지른 다음에는 숨을 고르느라 아무것도 하지 못한다(PatrolBehavior.State.RECOVERING). 요원이 칠 때다
 #   피하기    물러서거나, 대시로 지나가거나(아슬아슬하게 피한 것으로 친다), 뛰어넘거나, 먼저 쳐서 끊는다
 #   차례      달려들기와 한 차례를 나눠 쓴다(EnemyTurns). 여럿이 둘러싸도 한 번에 하나만 치고, 다음 사람은 잠깐 뒤에 든다
@@ -16,17 +16,18 @@ const NEAR: float = 46.0            # 요원이 이만큼 안에 들면 총을 �
 const HIGH: float = 40.0            # 위아래로 이만큼까지
 const REACH: float = 50.0           # 내지른 개머리가 닿는 거리
 const BEHIND: float = 14.0          # 몸이 겹쳐 조금 뒤에 있는 요원까지는 맞는다
-const WIND: float = 0.40            # 드는 시간. 보고 물러설 수 있어야 한다
-const HARD_WIND: float = 0.50       # 조준병과 정예
+const WIND: float = 0.55            # 드는 시간. 보고 물러설 수 있어야 한다. 0.40초일 때는 무엇을 하는지 알아보기 전에 맞았다
+const HARD_WIND: float = 0.65       # 조준병과 정예
 const STORY_WIND: float = 0.25      # "이야기"에서는 이만큼 더 오래 든다
-const BLOW: float = 0.10            # 내지르는 시간. 이 동안 앞에 있으면 맞는다
+const BLOW: float = 0.22            # 내리치는 시간. 이 동안 앞에 있으면 맞는다
+const LAND: float = SwingTrail.LAND      # 그 가운데 머리 위의 개머리가 앞에 닿기까지. 그 전에는 맞지 않는다
 const REST: float = 0.70            # 거두고 숨을 고르는 시간
 const AGAIN: float = 1.40           # 한 번 내지른 다음 다시 들기까지
 const CUT: float = 0.60             # 들다가 끊기면 이만큼 뒤에 다시 든다
 const RUSH_FROM: float = 62.0       # 달려들던 경비가 이만큼 앞에서 내지르기 시작한다. 팔을 뻗는 동안에도 앞으로 나간다
 const SLOW: float = 1500.0          # 그때 멈추는 빠르기(px/s²)
 const STEP: float = 160.0           # 서 있다가 칠 때 앞발을 내디디는 빠르기. 8px 쯤 나간다. 이미 붙어 있으면 내디디지 않는다
-const CLOSE: float = 34.0
+const CLOSE: float = 40.0
 const DAMAGE: int = 1
 const CHEST := Vector2(0.0, -30.0)
 const HEAT := Color(1.42, 0.74, 0.64)      # 드는 동안 서서히 이 색이 된다. 깜빡이지 않는다
@@ -78,7 +79,7 @@ func tick(delta: float, p: Node2D) -> bool:
 				e.velocity.x = float(e.dir) * STEP
 		return false
 	e.velocity.x = 0.0 if e.cliff_ahead() else move_toward(e.velocity.x, 0.0, SLOW * delta)
-	if not _met and p != null and p.has_method("take_hit") and _within(p, REACH, BEHIND):
+	if not _met and _t <= BLOW - LAND * 0.8 and p != null and p.has_method("take_hit") and _within(p, REACH, BEHIND):
 		_met = true
 		p.call("take_hit", DAMAGE, true, e.title())
 	if _t > 0.0:

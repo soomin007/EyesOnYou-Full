@@ -42,7 +42,8 @@ var _kick: float = 0.0
 var _tell_t: float = 0.0
 var _dip: float = 0.0
 var _wind: float = 0.0             # 총을 어깨 위로 든 정도(EnemyStrike)
-var _blow: float = 0.0             # 개머리를 내지른 정도
+var _blow: float = 0.0             # 개머리를 내리친 정도
+var _held: float = 0.0
 var _start_pose: Stance = Stance.new()
 var _dip_pose: Stance = Stance.new()
 var _call_pose: Stance = Stance.new()
@@ -134,26 +135,29 @@ func _init() -> void:
 	_rest_pose.bf = Vector2(-5.5, 0.0)
 	_rest_pose.gun = Vector2(3.2, 11.5)
 	_rest_pose.ga = 1.15
-	# 붙은 요원을 치려고 총을 거꾸로 돌려 어깨 위로 든다. 무게를 뒷발에 싣고 윗몸을 젖힌다. 개머리가 요원을 보고 있다.
-	_wind_pose.hip = Vector2(-4.6, -21.6)
-	_wind_pose.lean = -0.26
-	_wind_pose.head = 0.12
+	# 붙은 요원을 치려고 총열을 두 손으로 쥐고 개머리를 머리 위로 치켜든다. 무게를 뒷발에 싣고 윗몸을 젖힌다.
+	# 총이 몸에 겹치면 윤곽이 뭉개져 무엇을 하려는지 보이지 않는다. 든 총은 언제나 몸 밖으로 나와 있어야 한다.
+	_wind_pose.hip = Vector2(-4.8, -21.4)
+	_wind_pose.lean = -0.30
+	_wind_pose.head = 0.20
 	_wind_pose.turn = -0.34
-	_wind_pose.ff = Vector2(6.8, 0.0)
-	_wind_pose.fa = -0.18
-	_wind_pose.bf = Vector2(-8.4, 0.0)
-	_wind_pose.gun = Vector2(-1.6, -12.8)
-	_wind_pose.ga = -2.84
-	# 앞발을 내디디며 개머리를 앞으로 내지른다. 요원이 치는 자세(AgentRig._fell_pose)와 짝이 된다.
-	_blow_pose.hip = Vector2(3.4, -20.4)
-	_blow_pose.lean = 0.36
-	_blow_pose.head = 0.02
-	_blow_pose.turn = 0.40
-	_blow_pose.ff = Vector2(12.4, 0.0)
-	_blow_pose.bf = Vector2(-10.6, 0.0)
-	_blow_pose.ba = 0.5
-	_blow_pose.gun = Vector2(11.8, -1.6)
-	_blow_pose.ga = -2.98
+	_wind_pose.ff = Vector2(7.4, 0.0)
+	_wind_pose.fa = -0.24
+	_wind_pose.bf = Vector2(-8.8, 0.0)
+	_wind_pose.gun = Vector2(-2.0, -13.6)
+	_wind_pose.ga = 0.86
+	_wind_pose.grasp = 1.0
+	# 앞발을 크게 내디디며 개머리를 머리 위에서 앞으로 내리친다. 요원이 치는 자세(AgentRig._fell_pose)와 짝이 된다.
+	_blow_pose.hip = Vector2(4.6, -19.6)
+	_blow_pose.lean = 0.46
+	_blow_pose.head = -0.10
+	_blow_pose.turn = 0.46
+	_blow_pose.ff = Vector2(14.0, 0.0)
+	_blow_pose.bf = Vector2(-11.6, 0.0)
+	_blow_pose.ba = 0.6
+	_blow_pose.gun = Vector2(13.6, 1.0)
+	_blow_pose.ga = 3.36
+	_blow_pose.grasp = 1.0
 
 # 떼로 몰려오는 경비(Enemy.swarm)는 투구와 갑옷 없이 복면과 붉은 천옷만 입는다. 한 발이면 쓰러진다는 것이 생김새로 보인다.
 var light: bool = false
@@ -441,8 +445,9 @@ func _pose(dt: float) -> void:
 	_rush = ease_to(_rush, 1.0 if state == CHARGE else 0.0, 20.0, dt)
 	_rest = ease_to(_rest, 1.0 if state == REST else 0.0, 9.0, dt)
 	_dip = ease_to(_dip, 1.0 if mb("crouching") else 0.0, 22.0, dt)
-	_wind = ease_to(_wind, 1.0 if mb("winding") else 0.0, 16.0 if mb("winding") else 30.0, dt)
-	_blow = ease_to(_blow, 1.0 if mb("swinging") else 0.0, 48.0 if mb("swinging") else 9.0, dt)
+	if not mb("swinging"):               # 내리치는 동안에는 치켜든 자리에서 이어진다
+		_wind = ease_to(_wind, 1.0 if mb("winding") else 0.0, 12.0 if mb("winding") else 30.0, dt)
+	_blow_into(dt)
 	read_mood(dt)
 	_beam = ease_to(_beam, 1.0 if b("lantern") else 0.0, 10.0, dt)
 	_call = ease_to(_call, 1.0 if b("calling") else 0.0, 13.0, dt)
@@ -556,10 +561,36 @@ func _pose(dt: float) -> void:
 	haul(7.4, 3.8, 0.55, dt)
 	_burn(v, ground, dt)
 	put(BREAST, tip(CHEST, Vector2(5.4 * (cos(FACE - st.turn) - cos(FACE)), 0.0)), bone_angle(CHEST))
+	if _swept != null:
+		if _blow_t > 0.0 and _blow < 0.999 and mb("swinging"):
+			_swept.feed(_on_body(tip(HAND_F, Vector2.ZERO)), _on_body(tip(GUN, butt)))
+		_swept.step(dt)
 	# 돌진 예고 등. 예고가 시작되면 바로 켜지고 초당 세 번보다 느리게 깜빡인다.
 	_tell_t = _tell_t + dt if state == TELL else 0.0
 	glow.x = maxf(maxf(_rush, _wind), _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))
 	show_flash(_end(), _kick, Fx.ENEMY_FLASH, 20.0)
+
+# 내리치는 동작은 시간으로 센다. 느리게 돌기 시작해 앞에 닿을 때 가장 빠르고, 뻗은 채로 잠깐 멈춰 있다가 거둔다.
+# 전에는 세 프레임 만에 자세가 바뀌고 바로 거두어서, 쳤는지조차 알아보기 어려웠다.
+const HELD: float = 0.12             # 다 내리친 다음 뻗은 채로 머무는 시간
+var _blow_t: float = 0.0             # 내리친 정도(0~1). 1 을 넘은 만큼은 뻗은 채로 머문 시간이다
+var _swept: SwingTrail = null
+
+func _blow_into(dt: float) -> void:
+	if mb("swinging"):
+		if _blow_t <= 0.0:
+			if _swept == null:
+				_swept = SwingTrail.on(self, Color(1.0, 0.80, 0.74, 0.85))
+			_swept.clear()
+		_wind = ease_to(_wind, 1.0, 40.0, dt)      # 달려들던 경비는 치켜들 틈이 없었으므로 내리치면서 든다
+		_blow_t = minf(_blow_t + dt / SwingTrail.LAND, 1.0)
+		_blow = pow(_blow_t, 1.6)
+		_held = HELD
+	elif _held > 0.0:
+		_held -= dt
+	else:
+		_blow_t = 0.0
+		_blow = ease_to(_blow, 0.0, 8.0, dt)
 
 # 고개를 나누어 돌린다. look 은 부드럽게 따라가는 값이라 가장 가까운 칸으로 옮겨 쓴다.
 func look_after(k: float, gun: float) -> void:

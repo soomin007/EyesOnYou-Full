@@ -26,6 +26,7 @@ class Stance:
 	var drop: float = 0.0              # 두 어깨가 처진 거리
 	var nod: Vector2 = Vector2.ZERO    # 목을 빼거나 움츠려 머리가 옮겨 간 거리. 뺨을 개머리에 댈 때 쓴다
 	var pel: float = 0.35              # 골반이 윗몸의 기울기를 따라가는 정도. 깊이 숙일수록 커야 허리가 꺾여 보이지 않는다
+	var grasp: float = 0.0             # 총을 거꾸로 쥔 정도. 1 이면 두 손이 총열 쪽을 쥐어, 개머리가 몽둥이처럼 손 밖으로 길게 나온다
 
 	func copy(o: Stance) -> void:
 		hip = o.hip
@@ -44,6 +45,7 @@ class Stance:
 		drop = o.drop
 		nod = o.nod
 		pel = o.pel
+		grasp = o.grasp
 
 	func toward(o: Stance, k: float) -> void:
 		if k <= 0.0:
@@ -64,6 +66,7 @@ class Stance:
 		drop = lerpf(drop, o.drop, k)
 		nod = nod.lerp(o.nod, k)
 		pel = lerpf(pel, o.pel, k)
+		grasp = lerpf(grasp, o.grasp, k)
 
 	# 두 발을 맞바꾼다. 어느 발이 앞에 있었는지에 따라 같은 자세를 거울처럼 쓴다.
 	func swap_feet() -> void:
@@ -901,14 +904,19 @@ func solve() -> void:
 	var gun_at: Vector2 = sh + st.gun - Vector2(slide * (1.0 - st.two), 0.0)
 	put(GUN, gun_at, st.ga)
 	var wrist: Vector2 = reach(UARM_F, FARM_F, sh + Vector2(-0.4 - slide, 0.4 + st.turn * 0.8), gun_at, uarm, farm, -1.0)
-	if wrist.distance_squared_to(gun_at) > 0.05:
+	if st.grasp > 0.001:
+		put(GUN, wrist - (grip_b * st.grasp).rotated(st.ga), st.ga)      # 앞쪽 손이 총열 덮개까지 미끄러져 간 만큼 총이 손 밖으로 물러난다
+	elif wrist.distance_squared_to(gun_at) > 0.05:
 		put(GUN, wrist, st.ga)
 	var far_sh: Vector2 = sh + Vector2(1.0 + slide, 0.2 - st.turn * 0.8)
-	var hold: Vector2 = tip(GUN, grip_b)
+	var hold: Vector2 = tip(GUN, grip_b * (1.0 + 0.62 * st.grasp))
 	reach(UARM_B, FARM_B, far_sh, (far_sh + st.off).lerp(hold, st.two), uarm, farm, -1.0)
 	if baked != "":
 		# 앞쪽 손은 총 손잡이를 쥐고 뒤쪽 손은 총 밑을 받치므로 총과 같은 각도로 선다.
-		bones[HAND_F] = bones[GUN]
+		if st.grasp > 0.001:
+			put(HAND_F, wrist, st.ga)
+		else:
+			bones[HAND_F] = bones[GUN]
 		put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), lerp_angle(bone_angle(FARM_B) + limp, st.ga, st.two))
 		bones[TIPS] = bones[HAND_B]
 		if st.two < 0.5:
