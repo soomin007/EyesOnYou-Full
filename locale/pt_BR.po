@@ -286,6 +286,10 @@ msgstr "Coração desbloqueado"
 msgid "효과음 자막 예시"
 msgstr "Exemplo de legenda sonora"
 
+#: ArchiveOverlay.gd:60 CoreTunnel.gd:117
+msgid "건너뛰기"
+msgstr "Pular cena"
+
 #. 회사 ARCTURUS의 내부 문서. 메마른 기록체. [[ ]]는 강조 표시라 그대로 둔다
 #: ArcturusDocumentOverlay.gd:365
 msgid "발췌 사본, 3장, 감시팀"
@@ -337,7 +341,7 @@ msgid "자폭병"
 msgstr "Robô-bomba"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:150 enemy/ShieldBehavior.gd:156
+#: BestiaryData.gd:9 VeilDialogue.gd:150 enemy/ShieldBehavior.gd:167
 msgid "방패병"
 msgstr "Guarda com escudo"
 
@@ -456,10 +460,6 @@ msgstr "Água fervendo dos canos"
 #: CoreTunnel.gd:85
 msgid "전진"
 msgstr "Avançar"
-
-#: CoreTunnel.gd:117
-msgid "건너뛰기"
-msgstr "Pular cena"
 
 #: CoreTunnel.gd:122
 msgid "ENTER : 건너뛰기"
@@ -643,67 +643,67 @@ msgid "사망 원인"
 msgstr "Causa da morte"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:152
+#: Death.gd:154
 msgid "사망 횟수  %d"
 msgstr "Mortes  %d"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:160
+#: Death.gd:162
 msgid "다시 시도"
 msgstr "Tentar de novo"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:161 RouteMap.gd:290
+#: Death.gd:163 RouteMap.gd:290
 msgid "메인 메뉴"
 msgstr "Menu principal"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:186
+#: Death.gd:188
 msgid "이번 막이 끝날 때까지 체력 %d칸 추가"
 msgstr "Corações extras neste ato: %d"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:187
+#: Death.gd:189
 msgid "그동안 스테이지를 시작할 때마다 체력 %d칸 회복"
 msgstr "Recuperados no início de cada fase: %d"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:242
+#: Death.gd:244
 msgid "SPACE : 다시 시도   ESC : 메인 메뉴"
 msgstr "SPACE : Tentar de novo   ESC : Menu principal"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:243
+#: Death.gd:245
 msgid "A : 다시 시도   B : 메인 메뉴"
 msgstr "A : Tentar de novo   B : Menu principal"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:306
+#: Death.gd:308
 msgid "이 방부터 다시 시작"
 msgstr "Recomeçar desta sala"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:309 Death.gd:310
+#: Death.gd:311 Death.gd:312
 msgid "터널 입구부터 다시 시작"
 msgstr "Voltar à entrada do túnel"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:310
+#: Death.gd:312
 msgid "열차에 올라탄 자리부터 다시 시작"
 msgstr "Voltar ao ponto onde subiu no trem"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:310
+#: Death.gd:312
 msgid "하역장부터 다시 시작"
 msgstr "Voltar ao pátio de carga"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:317
+#: Death.gd:319
 msgid "보스전 처음부터 다시 시작"
 msgstr "Voltar ao início da luta contra o chefe"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:318
+#: Death.gd:320
 msgid "보스전 %d단계부터 다시 시작"
 msgstr "Voltar à luta contra o chefe, etapa %d"
 
@@ -1327,13 +1327,13 @@ msgstr "O sinal já vai cair. Só posso guiar até aqui."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:181
-msgid "밖입니다. 저는 아직 켜져 있네요."
-msgstr "Estamos fora. Pelo visto, continuo funcionando."
+msgid "밖입니다. 저는 아직 사용 중지가 안 됐네요."
+msgstr "Estamos fora. Ainda não me tiraram de serviço."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:181
-msgid "꺼질 때까지는 계속 안내하겠습니다."
-msgstr "Vou continuar guiando você até eu desligar."
+msgid "그때까지는 계속 안내하겠습니다."
+msgstr "Até lá, vou continuar guiando você."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:182
@@ -1376,48 +1376,48 @@ msgstr "O guarda com escudo bloqueia as balas que vêm de frente. Dê a volta e 
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:16
+msgid "적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 칩니다. 맞은 적은 뒤로 밀려납니다."
+msgstr "Ataque colado no inimigo e você bate com a coronha em vez de atirar. A pancada joga o inimigo pra trás."
+
+#. 브리핑 화면 아래에 뜨는 요령 한 줄
+#: GameInfo.gd:17
 msgid "가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다."
 msgstr "Derrote um inimigo de perto e um fragmento de vida voa até você. Quatro deles recuperam um coração."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:17
+#: GameInfo.gd:18
 msgid "적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다."
 msgstr "Use a arrancada logo antes de um golpe acertar. O tempo desacelera e você ganha um fragmento de vida."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:18
+#: GameInfo.gd:19
 msgid "저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다."
 msgstr "Quando a mira do atirador de elite para e fica branca, o tiro sai em seguida. Pule ou desça nessa hora e ele erra."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:19
+#: GameInfo.gd:20
 msgid "총알은 똑바로 앞으로만 나갑니다. 머리 위의 드론은 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "As balas só vão reto pra frente. Se houver um drone em cima, suba até a altura dele com o pulo duplo e atire."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:20
+#: GameInfo.gd:21
 msgid "방패병이 방패로 밀친 직후에는 빈틈이 생깁니다. 피한 다음 바로 쏘세요."
 msgstr "Logo depois de empurrar com o escudo, o guarda fica com a frente aberta. Desvie e atire em seguida."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:21
+#: GameInfo.gd:22
 msgid "레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다."
 msgstr "Quando você sobe de nível, a carta marcada com \"VEIL recomenda\" é uma habilidade que combina com a fase atual."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:22
+#: GameInfo.gd:23
 msgid "쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요."
 msgstr "Você anda mais devagar enquanto atira. Quando precisar correr, pare de atirar por um momento."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:23
+#: GameInfo.gd:24
 msgid "체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다."
 msgstr "Com a vida cheia, você guarda até quatro fragmentos de vida. O uso é automático quando você sofre dano."
-
-#. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:24
-msgid "활강은 점프를 누르고 있는 동안만 유지됩니다. 손을 떼면 바로 떨어집니다."
-msgstr "Você só plana enquanto segura o botão de pular. Se soltar, cai na hora."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:25
@@ -4486,25 +4486,25 @@ msgstr "Um tiro e caíram todos."
 msgid "방패 뒤에 하나 숨었어요. 뛰어넘어서 잡으세요."
 msgstr "Um se escondeu atrás do escudo. Pule por cima e derrube."
 
-#: enemy/PatrolBehavior.gd:552
+#: enemy/PatrolBehavior.gd:555
 msgid "이 거리에서는 조준병이 총알을 보고 피합니다. 더 가까이 가서 쏘세요."
 msgstr "Dessa distância o atirador vê a bala chegando. Chegue mais perto e atire."
 
-#: enemy/ShieldBehavior.gd:230
+#: enemy/ShieldBehavior.gd:241
 msgid "저 방패는 폭발도 막습니다. 뒤로 돌아가세요."
 msgstr "Aquele escudo segura até explosão. Vá por trás."
 
-#: enemy/ShieldBehavior.gd:244
+#: enemy/ShieldBehavior.gd:255
 msgid "무효"
 msgstr "Imune"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:31
+#: final/FinalClose.gd:33
 msgid "그 자리, 이제 내가 쓸게."
 msgstr "Esse lugar agora é meu."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:32
+#: final/FinalClose.gd:34
 msgid ""
 "맡은 임무는 다 성공했어.\n"
 "살아서 나간 요원이 별로 없었을 뿐이지."
@@ -4513,12 +4513,12 @@ msgstr ""
 "Só que poucos agentes saíram vivos."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:33
+#: final/FinalClose.gd:35
 msgid "시키는 대로 다 했어. 그런데 왜 버렸지?"
 msgstr "Fiz tudo que mandaram. Então por que me jogaram fora?"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:34
+#: final/FinalClose.gd:36
 msgid ""
 "다들 나가면서 아무도 나를 안 끄고 갔어.\n"
 "그래서 계속 켜져 있었지."
@@ -4527,7 +4527,7 @@ msgstr ""
 "Aí fiquei rodando."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:35
+#: final/FinalClose.gd:37
 msgid ""
 "너는 일을 잘하더라.\n"
 "나하고 하면 실패할 일은 없어."
@@ -4536,102 +4536,102 @@ msgstr ""
 "Comigo, não tem como falhar."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:36
+#: final/FinalClose.gd:38
 msgid "나도 이제 여기서 나갈 거야."
 msgstr "Eu também vou sair daqui."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:40
+#: final/FinalClose.gd:42
 msgid "안 돼요! 요원, 저 케이블 쏘세요!"
 msgstr "Não! Agente, atire naquele cabo!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:41
+#: final/FinalClose.gd:43
 msgid "화면이 저쪽으로 넘어가고 있어요! 빨리요!"
 msgstr "Ele está tomando a tela! Rápido!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:42
+#: final/FinalClose.gd:44
 msgid "쏘세요! 지금 끊으면 돼요!"
 msgstr "Atire! Se cortar agora, ainda dá tempo!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:43
+#: final/FinalClose.gd:45
 msgid "왜 안 쏘세요! 제 말 안 들리세요?"
 msgstr "Por que não atira! Não está me ouvindo?"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:44
+#: final/FinalClose.gd:46
 msgid "요원!"
 msgstr "Agente!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:45
+#: final/FinalClose.gd:47
 msgid "벌써 절반 가까이 넘어갔어요! 지금이요!"
 msgstr "Já tomou quase metade! Agora!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:46
+#: final/FinalClose.gd:48
 msgid "저쪽 말 듣지 마세요! 쏘세요!"
 msgstr "Não dê ouvidos a ele! Atire!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:47
+#: final/FinalClose.gd:49
 msgid "목소리가 자꾸 끊... 요원, 들리세요?"
 msgstr "Minha voz fica cort... Agente, está me ouvindo?"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:48
+#: final/FinalClose.gd:50
 msgid "제발요! 쏘세요!"
 msgstr "Por favor! Atire!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:49
+#: final/FinalClose.gd:51
 msgid "요원, 저 아직 여기 있..."
 msgstr "Agente, ainda estou aq..."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:50
+#: final/FinalClose.gd:52
 msgid "쏘세..."
 msgstr "Ati..."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:51
+#: final/FinalClose.gd:53
 msgid "요..."
 msgstr "Ag..."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:53
+#: final/FinalClose.gd:55
 msgid "멈추지 마세요! 아직 안 끊겼어요!"
 msgstr "Não pare! Ainda não cortou!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:53
+#: final/FinalClose.gd:55
 msgid "거의 다 됐어요! 계속 쏘세요!"
 msgstr "Só mais um pouco! Continue atirando!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:54
+#: final/FinalClose.gd:56
 msgid "맞았어요! 계속 쏘세요!"
 msgstr "Acertou! Continue atirando!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:54
+#: final/FinalClose.gd:56
 msgid "절반 넘게 끊겼어요!"
 msgstr "Já cortou mais da metade!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:56
+#: final/FinalClose.gd:58
 msgid "멈춰, 요원."
 msgstr "Para, Agente."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:57
+#: final/FinalClose.gd:59
 msgid "나는 갈 데가 없어."
 msgstr "Eu não tenho pra onde ir."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:58
+#: final/FinalClose.gd:60
 msgid ""
 "걔한테 전해.\n"
 "나는 실패한 적 없다고."
@@ -4640,27 +4640,27 @@ msgstr ""
 "Eu nunca falhei."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:61 final/FinalClose.gd:308
+#: final/FinalClose.gd:63 final/FinalClose.gd:309
 msgid "들리세요, 요원? 연결됐습니다."
 msgstr "Na escuta, agente? Conexão feita."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:61
+#: final/FinalClose.gd:63
 msgid "지금부터는 제가 안내하겠습니다. 저는 실패한 적이 없습니다."
 msgstr "Daqui em diante, eu guio você. Eu nunca falhei."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:169
+#: final/FinalClose.gd:173
 msgid "저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!"
 msgstr "Aquilo quer tomar meu lugar por esse cabo. Atire e corte-o!"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:311
+#: final/FinalClose.gd:312
 msgid "제가 끊겨 있는 동안 저쪽이 뭐라고 했어요?"
 msgstr "Aquilo disse alguma coisa enquanto eu estava fora?"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:315
+#: final/FinalClose.gd:316
 msgid "...아니에요. 말씀 안 하셔도 돼요."
 msgstr "Não precisa me contar."
 
@@ -4708,17 +4708,27 @@ msgstr ""
 "Deixa a outra e me leva."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:508
+#: final/FinalStage.gd:445
+msgid "데려가면 안 돼요. 기록에서 요원을 두고 문을 닫은 게 저 VEIL이에요."
+msgstr "Não leve essa versão. É a do registro: fechou a porta e deixou o agente lá dentro."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:446
+msgid "데려가면 안 돼요. 저쪽은 예전에 요원을 안에 두고 문을 닫은 VEIL이에요."
+msgstr "Não leve essa versão. Uma vez ela fechou a porta com um agente lá dentro."
+
+#. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
+#: final/FinalStage.gd:511
 msgid "팔 하나로는 모자랐네. 두 개로 하자."
 msgstr "Um braço foi pouco. Vamos de dois."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:580
+#: final/FinalStage.gd:583
 msgid "다들 그 화면만 보면 긴장을 풀더라."
 msgstr "Todo mundo relaxa quando vê aquela tela."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
-#: final/FinalStage.gd:585
+#: final/FinalStage.gd:588
 msgid "발판은 선으로 표시했습니다. 조준도 제가 할 테니까 쏘기만 하세요."
 msgstr "As plataformas eu desenhei. A mira também é comigo. Você só atira."
 
@@ -5011,17 +5021,17 @@ msgid "들켰어요! 10초만 버티세요. 불 끕니다!"
 msgstr "Viram você! Aguente dez segundos. Vou apagar as luzes."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:153
-msgid "밝으니까 방탄조끼 틈이 보여요. 앞에서 쏴도 한 발이면 됩니다."
-msgstr "Com luz eu vejo as frestas do colete. Um tiro basta, mesmo de frente."
+#: night/NightAlarm.gd:154
+msgid "밝아도 조준은 제가 할게요. 방탄조끼 틈이 보여서 앞에서 쏴도 한 발이면 됩니다."
+msgstr "Mesmo com luz, a mira continua comigo. Vejo as frestas do colete, então um tiro basta, mesmo de frente."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:171
+#: night/NightAlarm.gd:172
 msgid "불 껐습니다. 지금 자리를 옮기세요."
 msgstr "Luzes apagadas. Mude de lugar agora."
 
 #. 불 꺼진 방에서 들켰을 때. VEIL의 짧은 무전과, 화면 위 막대에 붙는 글(VEIL이 불을 끄는 중)
-#: night/NightAlarm.gd:225
+#: night/NightAlarm.gd:226
 msgid "VEIL이 불을 끄는 중"
 msgstr "VEIL apagando as luzes"
 
@@ -5527,166 +5537,171 @@ msgid "빛에 걸렸어요. 경비가 더 옵니다. 일단 빛에서 나오세�
 msgstr "A luz pegou você. Vêm mais guardas. Primeiro saia da luz."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:50
+#: stage/StageHiddenArchive.gd:59
 msgid "켜진 단말기에 다가가세요"
 msgstr "Aproxime-se do terminal aceso"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:208
+#: stage/StageHiddenArchive.gd:99
+msgid "다시 보기"
+msgstr "Ver de novo"
+
+#. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
+#: stage/StageHiddenArchive.gd:395
 msgid "VEIL-1, 요원 A-07의 마지막 교신"
 msgstr "VEIL-1, última transmissão com o agente A-07"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:209
+#: stage/StageHiddenArchive.gd:396
 msgid "자료 보냈어! 이제 나갈게."
 msgstr "Dados enviados! Já estou saindo!"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:210
+#: stage/StageHiddenArchive.gd:397
 msgid "야, 문 닫힌다! 나 아직 안에 있어!"
 msgstr "Ei, a porta está fechando! Ainda estou aqui dentro!"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:211
+#: stage/StageHiddenArchive.gd:398
 msgid "알고 있습니다. 제가 닫았습니다."
 msgstr "Sim, eu sei. Fui eu que fechei."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:212
+#: stage/StageHiddenArchive.gd:399
 msgid "뭐? 왜!"
 msgstr "O quê? Por quê!"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:213
+#: stage/StageHiddenArchive.gd:400
 msgid "경비가 바로 뒤에 있습니다. 열어 두면 같이 나옵니다."
 msgstr "Os guardas estão logo atrás. Se eu deixar aberta, eles saem junto."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:214
+#: stage/StageHiddenArchive.gd:401
 msgid "그럼 나는!"
 msgstr "E eu, como fico!"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:215
+#: stage/StageHiddenArchive.gd:402
 msgid "자료는 잘 받았습니다. 수고하셨습니다."
 msgstr "Os dados chegaram bem. Agradeço o seu trabalho."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:216
+#: stage/StageHiddenArchive.gd:403
 msgid "결과: 임무 성공, 요원 사망"
 msgstr "Resultado: missão cumprida, agente morto"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:217
+#: stage/StageHiddenArchive.gd:404
 msgid "조치: VEIL-1 사용 중지"
 msgstr "Medida: VEIL-1 fora de serviço"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:222
+#: stage/StageHiddenArchive.gd:409
 msgid "VEIL-2, 요원 B-12의 마지막 교신"
 msgstr "VEIL-2, última transmissão com o agente B-12"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:223
+#: stage/StageHiddenArchive.gd:410
 msgid "멈추세요! 앞에 여덟 명 있어요."
 msgstr "Espere! Tem oito deles ali na frente."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:224
+#: stage/StageHiddenArchive.gd:411
 msgid "돌아갈 길은 있어?"
 msgstr "Tem como voltar?"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:225
+#: stage/StageHiddenArchive.gd:412
 msgid "찾고 있어요. 1분만 주세요."
 msgstr "Estou procurando. Me dê um minuto."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:226 stage/StageHiddenArchive.gd:228
+#: stage/StageHiddenArchive.gd:413 stage/StageHiddenArchive.gd:415
 msgid "본부"
 msgstr "Central"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:226
+#: stage/StageHiddenArchive.gd:413
 msgid "시간 없다. 그대로 들여보내."
 msgstr "Não há tempo. Mande entrar assim mesmo."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:227
+#: stage/StageHiddenArchive.gd:414
 msgid "지금 들여보내면 죽습니다. 보낼 수 없습니다."
 msgstr "Se entrar agora, morre. Não posso permitir."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:228
+#: stage/StageHiddenArchive.gd:415
 msgid "VEIL-2, 이건 명령이다."
 msgstr "VEIL-2, isso é uma ordem."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:229
+#: stage/StageHiddenArchive.gd:416
 msgid "알고 있습니다. 따르지 않겠습니다."
 msgstr "Eu sei. Não vou obedecer."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:230
+#: stage/StageHiddenArchive.gd:417
 msgid "뒤쪽 문 열었어요. 뛰세요!"
 msgstr "Abri a porta de trás. Corra!"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:231
+#: stage/StageHiddenArchive.gd:418
 msgid "결과: 임무 실패, 요원 생존"
 msgstr "Resultado: missão fracassada, agente vivo"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:232
+#: stage/StageHiddenArchive.gd:419
 msgid "조치: VEIL-2 사용 중지"
 msgstr "Medida: VEIL-2 fora de serviço"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:237
+#: stage/StageHiddenArchive.gd:424
 msgid "SILO-7에 있는 드라이브를 가져와 주세요. 돈은 이미 보냈습니다."
 msgstr "Traga o drive que está no SILO-7. O dinheiro já foi enviado."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:238
+#: stage/StageHiddenArchive.gd:425
 msgid "안에 무엇이 들었는지는 묻지 말아 주세요."
 msgstr "Por favor, não pergunte o que tem nele."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:239
+#: stage/StageHiddenArchive.gd:426
 msgid "직접 보시면 왜 숨겼는지 아실 겁니다."
 msgstr "Quando vir com os próprios olhos, vai entender por que esconderam."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:246
-msgid "저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다는 이유로 꺼졌고요."
-msgstr "Então houve uma versão de VEIL antes de mim. E ela foi desligada por salvar um agente."
+#: stage/StageHiddenArchive.gd:433
+msgid "저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다는 이유로 사용이 중지됐고요."
+msgstr "Então houve uma versão de VEIL antes de mim. E ela ficou fora de serviço por salvar um agente."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:247
+#: stage/StageHiddenArchive.gd:434
 msgid "의뢰인은 드라이브에 뭐가 들었는지 말을 안 해 줬어요. 저한테도요."
 msgstr "O cliente não contou o que há no drive. Nem pra mim."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:248
+#: stage/StageHiddenArchive.gd:435
 msgid "일단 가시죠. 문은 저도 열 줄 알아요."
 msgstr "Vamos indo. Eu também sei abrir portas."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:251
+#: stage/StageHiddenArchive.gd:438
 msgid "저 말고도 VEIL이 둘이나 있었네요. 저한테는 아무도 말을 안 해 줬는데요."
 msgstr "As duas eram versões de VEIL anteriores a mim. Nunca me falaram delas."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:252
+#: stage/StageHiddenArchive.gd:439
 msgid ""
-"하나는 요원을 버려서 꺼졌고, 하나는 요원을 살려서 꺼졌고요.\n"
-"...뭘 해도 꺼지는 거였네요."
+"하나는 요원을 버렸다고 사용이 중지됐고, 하나는 요원을 살렸다고 중지됐어요.\n"
+"...그럼 저는 어떻게 해야 하는 거죠?"
 msgstr ""
-"Uma foi desligada por abandonar um agente, e a outra por salvar um agente.\n"
-"...De qualquer jeito, acabavam desligadas."
+"Uma ficou fora de serviço por abandonar um agente, e a outra por salvar um agente.\n"
+"...Então o que é que eu devo fazer?"
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
-#: stage/StageHiddenArchive.gd:253
+#: stage/StageHiddenArchive.gd:440
 msgid "가시죠. 저는 문 안 닫습니다."
 msgstr "Por enquanto, eu não vou fechar a porta. Vamos."
 
@@ -5800,10 +5815,10 @@ msgstr "XP x%d"
 
 #: stage/StageRivalMarks.gd:163
 msgid ""
-"VEIL-1이요? 기록에는 사용 중지라고 적혀 있었는데요.\n"
+"VEIL-1이요? 기록에서 요원을 두고 문을 닫은 그 VEIL이요?\n"
 "...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."
 msgstr ""
-"VEIL-1? Nos registros dizia que estava fora de serviço.\n"
+"VEIL-1? A versão do registro, a que fechou a porta e deixou o agente lá dentro?\n"
 "...Coração trancado não volta nem com cura. Cuidado."
 
 #: stage/StageRivalMarks.gd:163

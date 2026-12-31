@@ -178,7 +178,7 @@ static func get_epilogue_lines(ending: String) -> Array:
 		"leave_lo":
 			return ["나오셨네요. 드라이브는 두고 오셨다고 보고하겠습니다.", "신호가 곧 끊겨요. 안내는 여기까지입니다."]
 		ENDING_TRUTH:
-			return ["밖입니다. 저는 아직 켜져 있네요.", "꺼질 때까지는 계속 안내하겠습니다."]
+			return ["밖입니다. 저는 아직 사용 중지가 안 됐네요.", "그때까지는 계속 안내하겠습니다."]
 	return ["끝났습니다, 요원.", "수고 많으셨습니다."]
 
 # (레거시) 구 2축 엔딩의 '있어요/없어요' 분기 followup · 현 9엔딩은 choice 라인을 안 써서 미사용.
