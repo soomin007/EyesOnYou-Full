@@ -57,6 +57,7 @@ var settings_overlay: Control
 func _ready() -> void:
 	add_to_group("stage")
 	RoomLight.forget()
+	GameState.level_here = GameState.level
 	# 플레이 습관 프로필 수집 시작(실플레이만 · 연습장/스토리/봇은 내부 게이트로 제외).
 	GameState.profile_stage_begin()
 	# 안전망: 이전 scene에서 paused=true 상태가 carry되어 새 stage가 freeze되는 패턴 차단
@@ -65,7 +66,7 @@ func _ready() -> void:
 	# 진입 회복 = 막 단위(2026-08-24 회복 보상 구조 개편 · 4차 피드백 "회복 보상이 필요 없다"의
 	# 근본 원인이 매 스테이지 풀 힐이었다). 막 첫 스테이지(사망 복귀 포함)에서만 가득 채우고,
 	# 막 안에서는 체력이 스테이지를 넘어 이월된다 · 회복(record) 루트·바닥 회복 픽업이 실보상이 된다.
-	# 스토리 모드·연습장은 종전대로 항상 가득(서사/실험 공간에 압력을 주지 않는다).
+	# "이야기"와 연습장은 언제나 가득 찬 채로 시작한다.
 	# 방 체인 중간 방(세그먼트 1+)은 어느 규칙에서든 HP 유지 · 체인은 한 스테이지다.
 	# 연습장에 다녀와서 "이어하기"로 돌아온 방도 새로 들어온 것이 아니므로 멈춘 때의 체력 그대로다.
 	if GameState.current_segment == 0 and not GameState.resume_in_room:
@@ -190,7 +191,7 @@ func _apply_bgm_for_current_route() -> void:
 	# 막4+(라이벌 영역)는 막 기반 선곡(GameState.ACTS.bgm) · 막4/5에 겹쳐 등장하는 라우트가
 	# 스테이지에 따라 자동 분기(pursuit/confront)하고, 신규 라우트가 매핑 누락으로 "early" 폴백되던
 	# 함정(known_issues, core_recovery 사례)도 이 구간에선 원천 차단된다. 막1~3은 라우트 매핑 유지.
-	if not GameState.story_mode and GameState.act_for_stage(GameState.current_stage) >= 3:
+	if GameState.act_for_stage(GameState.current_stage) >= 3:
 		BgmPlayer.play(str(GameState.act_def(GameState.current_stage).get("bgm", "mid_late")))
 		return
 	BgmPlayer.play(str(_ROUTE_TRACKS.get(rid, "early")))
@@ -680,9 +681,6 @@ func _show_clear_banner(lines: Array, veil_line: String) -> void:
 
 func _do_clear_fade(duration: float) -> void:
 	stage_clear._do_clear_fade(duration)
-
-func _lab_recovery_doc_lines() -> Array:
-	return stage_clear._lab_recovery_doc_lines()
 
 func _arcturus_document_lines() -> Array:
 	return secrets._arcturus_document_lines()

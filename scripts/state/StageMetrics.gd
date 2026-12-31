@@ -5,6 +5,8 @@ extends RefCounted
 # 재는 구간은 맵을 고른 순간(begin_stage_metrics)부터 클리어(finalize_stage_metrics)까지이고, 사망 재시도도 같은 구간에 쌓인다.
 # 저장되는 결과(hits_taken, recent_stage_hits, stage_time_log 등)는 GameState 에 있고 여기에는 재는 동안의 값만 있다.
 
+const PERFECT: int = 150              # 한 번도 맞지 않거나 경비를 모두 잡고 나올 때 더 받는 점수(난이도로 곱하기 전)
+
 var _stage_hits_base: int = 0        # 현재 스테이지 진입 시점 hits_taken 스냅샷
 var stage_deaths_base: int = 0       # 현재 스테이지 진입 시점 death_count 스냅샷
 # 스테이지 타이머 · wall clock이 아니라 _process delta 누적(2026-08-20). 일시정지(ESC 메뉴·
@@ -70,16 +72,16 @@ func finalize_stage_metrics() -> void:
 		GameState.current_stage + 1, GameState.current_route_id, GameState.last_stage_secs, segs_txt,
 		GameState.kills_total - _stage_kills_base, GameState.stage_enemies_spawned, hits, stage_xp_gained])
 	# 수행 보너스 판정(2026-08-23) · 무피격 / 전원 직접 처치(kills_total은 환경 처치 미포함이라
-	# 열차·낙석 킬은 자동 제외). 본편 런만(연습장·스토리 모드 점수 무의미).
+	# 열차·낙석 킬은 자동 제외). 연습장에서는 주지 않는다.
 	GameState.last_clear_nohit = false
 	GameState.last_clear_allkill = false
-	if not GameState.story_mode and not GameState.playground_active:
+	if not GameState.playground_active:
 		if hits == 0:
 			GameState.last_clear_nohit = true
-			GameState.score += 150
+			GameState.earn(PERFECT)
 		if GameState.stage_enemies_spawned > 0 and GameState.kills_total - _stage_kills_base >= GameState.stage_enemies_spawned:
 			GameState.last_clear_allkill = true
-			GameState.score += 150
+			GameState.earn(PERFECT)
 	GameState.recent_stage_hits.append(hits)
 	GameState.recent_stage_deaths.append(deaths)
 	if GameState.recent_stage_hits.size() > 2:

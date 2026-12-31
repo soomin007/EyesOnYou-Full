@@ -28,7 +28,6 @@ const TARGETS: Array = [
 	# 문서 서식 리뉴얼(2026-08-30) · 회의록(B)·요원 기록(C) 장 정지컷.
 	{"id": "arcturus_doc_minutes", "route": "route_back_alley", "stage": 1, "setup": "doc_paper", "doc_tag": "B"},
 	{"id": "arcturus_doc_record", "route": "route_back_alley", "stage": 1, "setup": "doc_paper", "doc_tag": "C"},
-	{"id": "recovery_doc_drive", "route": "route_back_alley", "stage": 1, "setup": "doc_drive"},
 	# 문서 등장 연출(2026-08-25 5차 피드백 · 2026-08-31 봉투 시퀀스 v3) · 봉인 정지컷 + 펼침/켜짐 애니메이션.
 	# 봉투 v3 전체(봉인→뜯김→편지 인출→펼침)는 ~4.2s라 anim 88 × every 3 = 4.4s로 커버.
 	{"id": "arcturus_doc_seal", "route": "route_back_alley", "stage": 1, "setup": "doc_seal"},
@@ -195,20 +194,16 @@ func _shot(d: Dictionary) -> void:
 				tl += get_physics_process_delta_time()
 				if p is Node2D:
 					(p as Node2D).global_position = Vector2(1250.0, 600.0)
-		"doc", "doc_paper", "doc_drive":
+		"doc", "doc_paper":
 			# 문서 3양식(콘솔 서버 로그 / 종이 아카이브 / 드라이브 뷰어) · 타이핑을 강제 완료한 뒤
 			# 종이 머리(또는 doc_tag 장)로 되감아 찍는다. 프레임 고정 대기는 주사율에 따라 게임 초가
 			# 달라져 타이핑 도중에 찍혔다(2026-08-30 실측 · known_issues "프레임 수 ≠ 게임 초").
 			var doc_p := ArcturusDocumentOverlay.new()
 			if setup == "doc":
 				doc_p.style = "terminal"   # 실제 서버 로그 트리거와 동일 스타일
-			elif setup == "doc_drive":
-				doc_p.style = "drive"
 			stage.add_child(doc_p)
 			if setup == "doc":
 				doc_p.show_doc(stage.call("_server_log_doc_lines"))
-			elif setup == "doc_drive":
-				doc_p.show_doc(stage.call("_lab_recovery_doc_lines"))
 			else:
 				doc_p.show_doc(stage.call("_arcturus_document_lines"))
 			await _doc_force_complete(doc_p)

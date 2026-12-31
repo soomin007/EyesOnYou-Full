@@ -5,7 +5,7 @@ extends Node
 # 90초(게임 시간) 동안 아무것도 나아가지 않으면 막힌 것으로 보고, 그때 떠 있던 것을 적는다.
 #
 # 실행: python tools/campaign.py [--cases destroy_lo,story_hi,...] [--lang en]. 전체 검사(tools/qa.py)에도 들어 있다.
-# 환경: CAMP_CASE=<갈래>. 결말의 이름(extract_hi 부터 leave_lo 까지와 truth)이면 그 결말을 보러 간다. story_hi 와 story_lo 는 스토리 모드다.
+# 환경: CAMP_CASE=<갈래>. 결말의 이름(extract_hi 부터 leave_lo 까지와 truth)이면 그 결말을 보러 간다. 앞에 easy_, hard_, story_ 가 붙으면 신입 요원, 베테랑 요원, 이야기로 한다.
 #       _hi 는 VEIL이 권한 길을 늘 따르고 장치를 맡기며, _lo 는 늘 마다하고 VEIL의 배전함을 끊는다. 끝에 나온 결말이 보러 간 것과 다르면 떨어진다.
 #       CAMP_WALL=<실제 시간 제한(초)>,
 #       CAMP_CASE=tour 와 CAMP_TOUR=<맵,맵,...> 이면 갈림길에서 그 맵들을 차례로 골라 전부 지나간다. CAMP_CUT=1 을 함께 적으면 장치를 모두 끊기로 한 판이다,
@@ -18,6 +18,7 @@ const STEP: float = 24.0          # 한 틱에 옮기는 거리(px)
 const STUCK: int = 90 * 60        # 이만큼 나아가지 않으면 막힌 것이다(프레임)
 
 var case_id: String = "extract_hi"
+var level: int = Difficulty.FIELD
 var tour: PackedStringArray = []  # 비어 있지 않으면 갈림길에서 이 맵들을 차례로 고른다(다 돌면 끝)
 var _tick: int = 0
 var _in_scene: int = 0            # 이 장면에 들어온 뒤의 프레임
@@ -39,6 +40,10 @@ func _ready() -> void:
 	GameState.persist_blocked = true
 	if OS.get_environment("CAMP_CASE") != "":
 		case_id = OS.get_environment("CAMP_CASE")
+	var hard: int = ["story", "easy", "", "hard"].find(case_id.get_slice("_", 0))
+	if hard >= 0:
+		level = hard
+		case_id = case_id.substr(case_id.find("_") + 1)
 	tour = OS.get_environment("CAMP_TOUR").split(",", false)
 	_wall = int(OS.get_environment("CAMP_WALL")) * 1000
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -135,14 +140,14 @@ func _name(sc: Node) -> String:
 func _on_title(sc: Node) -> void:
 	if _started:
 		if _in_scene == 30:
-			var want: String = case_id.replace("story", "extract")      # 스토리 모드는 드라이브를 어디로 보낼지 묻지 않는다
-			_finish(_ending == want, "결말 없이 타이틀로 돌아왔다" if _ending == "" else "" if _ending == want else "보러 간 결말은 " + want)
+			_finish(_ending == case_id, "결말 없이 타이틀로 돌아왔다" if _ending == "" else "" if _ending == case_id else "보러 간 결말은 " + case_id)
 		return
 	if _in_scene == 20:
 		sc.call("_on_start_pressed")
 	elif _in_scene == 60:
 		_started = true
-		sc.call("_start", case_id.begins_with("story"), false)
+		sc.set("_level", level)
+		sc.call("_start", false)
 
 # 갈림길에서 몇째 길로 갈까. 숨은 방은 진실의 결말로만 이어지므로 그것을 보러 갈 때만 들른다.
 func _way(sc: Node) -> int:

@@ -33,7 +33,7 @@ func _ready() -> void:
 				_set_condition(story, s)
 				if _dump(rid) != base:
 					fails += 1
-					print("[MAPDUMP] FAIL %s 자료가 조건을 탄다(스토리 모드 %s, 스테이지 %d)" % [rid, story, s])
+					print("[MAPDUMP] FAIL %s 자료가 조건을 탄다(\"이야기\" %s, 스테이지 %d)" % [rid, story, s])
 		var fa: FileAccess = FileAccess.open("%s/%s.txt" % [out, rid], FileAccess.WRITE)
 		if fa == null:
 			fails += 1
@@ -45,7 +45,7 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 func _set_condition(story: bool, stage_idx: int) -> void:
-	GameState.story_mode = story
+	GameState.level = Difficulty.STORY if story else Difficulty.FIELD
 	GameState.current_stage = stage_idx
 
 func _route_ids() -> PackedStringArray:

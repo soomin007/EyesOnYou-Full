@@ -16,18 +16,16 @@ const ROOMY: int = 7               # 이보다 많으면 줄의 폭은 그대로
 var hp: int = 0
 var max_hp: int = 0
 var locks: int = 0
-var extra: int = 0              # max_hp 가운데 쓰러져서 더 받은 하트. 오른쪽부터 이만큼에 더하기 표시를 넣는다
 var draw_scale: float = BASE_SCALE
 var pulse_locks: bool = false   # 잠금 컷씬, 잠긴 하트가 맥동해 새로 뺏긴 칸을 가리킨다
 var _pulse_t: float = 0.0
 var _loss_t: float = 0.0
 var _loss_from: int = 0
 
-func set_state(p_hp: int, p_max: int, p_locks: int, p_extra: int = 0) -> void:
+func set_state(p_hp: int, p_max: int, p_locks: int) -> void:
 	var was: int = hp
-	if maxi(0, p_hp) == hp and maxi(0, p_max) == max_hp and maxi(0, p_locks) == locks and p_extra == extra and custom_minimum_size.y > 0.0:
+	if maxi(0, p_hp) == hp and maxi(0, p_max) == max_hp and maxi(0, p_locks) == locks and custom_minimum_size.y > 0.0:
 		return
-	extra = p_extra
 	hp = maxi(0, p_hp)
 	max_hp = maxi(0, p_max)
 	locks = maxi(0, p_locks)
@@ -76,12 +74,10 @@ func _draw() -> void:
 			if i < hp:
 				draw_colored_polygon(pts, full)
 				draw_polyline(pts, full, 2.25, true)
-				_plus(i, c, k, UiKit.INK)
 				continue
 			if i < _loss_from and _loss_t > 0.0:
 				draw_colored_polygon(pts, Color(UiKit.HURT, _loss_t / LOSS_SEC))
 			draw_polyline(heart_points(c, big * 0.94), EMPTY_COL, 1.8 * k + 1.25, true)
-			_plus(i, c, k, EMPTY_COL)
 			continue
 		# 잠긴 하트, 같은 윤곽에 보라 선과 자물쇠
 		var lock_col: Color = LOCK_COL
@@ -96,12 +92,3 @@ func _draw() -> void:
 		bow.append(lc + Vector2(3.4, -2.0) * k)
 		draw_polyline(bow, bright, 1.9 * k + 1.25, true)
 		draw_rect(Rect2(lc + Vector2(-5.4, -2.6) * k, Vector2(10.8, 8.0) * k), bright, true)
-
-# 쓰러져서 더 받은 하트의 더하기 표시. 채운 하트에는 어둡게 파내고, 빈 하트에는 윤곽과 같은 색으로 얹는다.
-func _plus(i: int, c: Vector2, k: float, col: Color) -> void:
-	if i < max_hp - extra:
-		return
-	var at: Vector2 = c + Vector2(0.0, 0.6 * k)
-	draw_rect(Rect2(at - Vector2(6.0, 1.5) * k, Vector2(12.0, 3.0) * k), col)
-	draw_rect(Rect2(at - Vector2(1.5, 6.0) * k, Vector2(3.0, 4.5) * k), col)
-	draw_rect(Rect2(at + Vector2(-1.5, 1.5) * k, Vector2(3.0, 4.5) * k), col)

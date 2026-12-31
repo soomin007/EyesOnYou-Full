@@ -56,7 +56,7 @@ static func _datacenter() -> Dictionary:
 			{"pos": Vector2(1200, 340), "w": 140.0},
 		],
 		# waves: 트리거 조건과 함께 웨이브 단위 spawn. 땅의 경비는 두 문(왼쪽 60~150, 오른쪽 1836~1880)에서 들어온다.
-		# 소프트락 규칙: 드론 단독 웨이브 금지(스토리 모드 드론 스킵 = 빈 웨이브 = 체인 정지).
+		# 소프트락 규칙: 드론만 나오는 웨이브는 두지 않는다. "이야기"에는 드론이 없어서 웨이브가 비고 다음이 오지 않는다.
 		# 방패 근처(300px) 정찰병은 스폰 직후 그 방패의 호위가 된다(StageWaves._assign_wave_escorts).
 		"waves": [
 			{
@@ -201,7 +201,7 @@ static func _lab() -> Dictionary:
 		# won 의 이름이 같아서 어느 쪽을 먼저 이어받든 한 번만 말한다. EN: "Bring it over this vent and I'll hit it with the steam."
 		# hint 는 앞선 막에서 증기를 끊기로 한 요원에게만 한다(SentinelSteam.cue). EN: "Shoot that box and the steam blows once, hard. Do it when the enemy's right over it."
 		"boxes": [
-			{"what": "steam_boss", "box": Vector2(720.0, 1174.0), "vents": [480.0], "story": true,
+			{"what": "steam_boss", "box": Vector2(720.0, 1174.0), "vents": [480.0],
 				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.", 4.0],
 				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
 			{"what": "steam_boss", "box": Vector2(1480.0, 1174.0), "vents": [1720.0], "late": 1.6,

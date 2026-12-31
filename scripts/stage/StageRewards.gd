@@ -86,7 +86,7 @@ func _build_rewards() -> void:
 	for pos in rewards.get("xp_orbs", []):
 		_spawn_orb(pos, true, PLACED_ATTRACT).add_to_group("recon_poi")
 	# 노란 경험치. 삼단 점프로만 닿는 높이에 떠 있고, 44px 안으로 들어와야 끌려온다. 하나에 경험치 3이다.
-	# 두 번 뛰면 발이 192px 까지 올라가므로 디디는 곳에서 GATE_UP 만큼 띄운다. 삼단 점프가 열리기 전의 막에는 놓지 않는다(스토리 모드의 격리 병동).
+	# 두 번 뛰면 발이 192px 까지 올라가므로 디디는 곳에서 GATE_UP 만큼 띄운다. 삼단 점프가 열리기 전의 막에는 놓지 않는다.
 	# 곁의 더 높은 발판에서 두 번 뛰어 닿는 자리에는 놓지 않는다(검사 RuleSmoke 의 gate_orbs).
 	var opened: bool = GameState.act_for_stage(GameState.current_stage) >= int(SkillTreeData.OPEN_ACT[1])
 	for pos in (rewards.get("gate_orbs", []) if opened else []):

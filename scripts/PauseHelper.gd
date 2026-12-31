@@ -32,5 +32,12 @@ static func build(owner: Node, on_resume: Callable, on_settings: Callable, on_to
 	if NightRules.trial:               # 어두운 방 시험판에는 경험치도 스킬도 없다
 		page.scene_kind = "trial"
 		page.acts.remove_at(1)
+	elif owner.scene_file_path in [SceneRouter.STAGE, SceneRouter.ROUTE_MAP]:
+		var note: String = "체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻은 점수는 그대로입니다." if page.scene_kind == "stage" else "이미 얻은 점수는 그대로입니다."
+		page.acts.insert(2, {"text": "난이도", "level": true, "cb": func() -> void: LevelList.open(layer, note, func(fresh: bool) -> void:
+			if fresh:
+				page.renew()
+				if owner.has_method("_on_level_changed"):
+					owner.call("_on_level_changed"))})
 	layer.add_child(page)
 	return layer

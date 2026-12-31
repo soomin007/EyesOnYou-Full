@@ -155,7 +155,7 @@ func _boot(b: Dictionary, phase: int = 0, story: bool = false, start: int = 0, h
 		GameState.add_skill(str(pick))
 	GameState.player_level = 99              # 레벨업 화면이 끼어들지 않게
 	GameState.player_hp = GameState.effective_max_hp()
-	GameState.story_mode = story
+	GameState.level = Difficulty.STORY if story else Difficulty.FIELD
 	GameState.debug_invincible = false
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.current_stage = 8
@@ -202,7 +202,7 @@ func _teardown() -> void:
 	GameState.boss_phase_reached = 0
 	GameState.boss_holes = []
 	GameState.playground_active = false
-	GameState.story_mode = false
+	GameState.level = Difficulty.FIELD
 	if is_instance_valid(_stage):
 		_stage.queue_free()
 	_stage = null
@@ -1322,35 +1322,23 @@ func _until_blast(mode: String) -> int:
 		_check("자폭.오르기 띠 위까지 제때 오른다", up >= 0.0 and up < BossSentinel.SELF_DESTRUCT_TIME, "%.1f초 / %.1f초" % [up, BossSentinel.SELF_DESTRUCT_TIME])
 	return _st.dmg
 
-# ─── 스토리 모드 ───
+# ─── 이야기 난이도 ───
 
+# 규칙은 다른 난이도와 같다. 보스의 체력이 적고, 요원은 맞아도 줄지 않는다. 증기를 쓰는 법을 끝내 몰라도 싸움이 끝나는지 본다.
 func _audit_story(b: Dictionary) -> void:
 	if not await _boot(b, 0, true):
 		await _teardown()
 		return
-	var holes: Array = _holes()
-	_check("스토리.구멍은 하나", holes.size() == 1, "%d" % holes.size())
+	var soft: int = _boss.max_hp
+	_check("이야기.보스의 체력이 적다", soft < BossSentinel.HP_MAX and soft >= BossSentinel.HP_MAX / 2, "%d / %d" % [soft, BossSentinel.HP_MAX])
 	var acc: float = 0.0
-	_p.clear_protect = true
-	while _st.t < 60.0 and _st.kill_t < 0.0 and is_instance_valid(_boss):
+	while _st.t < 120.0 and _st.kill_t < 0.0 and is_instance_valid(_boss):
 		await _tick()
 		acc += get_physics_process_delta_time()
 		if acc >= 1.6 and is_instance_valid(_boss):      # 넷에 하나쯤 맞히는 총
 			acc = 0.0
 			_boss.take_damage(1)
-	_check("스토리.총만으로도 끝난다", _st.kill_t >= 0.0 and _st.kill_t <= 30.0, "%.1f초" % _st.kill_t)
-	_check("스토리.돌진도 급습도 없다", not _st.seen.has("돌진") and not _st.seen.has("급습"), str(_st.seen))
-	await _teardown()
-	if not await _boot(b, 0, true):
-		await _teardown()
-		return
-	var g: SentinelSteam = _holes()[0]
-	g.box.touch()
-	_p.clear_protect = true
-	_p.global_position = Vector2(g.x - 110.0, GROUND_Y - 1.0)
-	while _st.t < 30.0 and _st.fall_t.is_empty():
-		await _tick()
-	_check("스토리.한 번 떨어지면 절반이 깎인다", not _st.fall_t.is_empty() and _boss.hp <= _boss.max_hp / 2, "%d/%d, %.1f초" % [_boss.hp, _boss.max_hp, _st.t])
+	_check("이야기.총만으로도 끝나고 체력은 줄지 않는다", _st.kill_t >= 0.0 and _st.kill_t <= 100.0 and GameState.player_hp == GameState.effective_max_hp(), "%.1f초, 체력 %d" % [_st.kill_t, GameState.player_hp])
 	await _teardown()
 
 # ─── 보스의 무기 ───

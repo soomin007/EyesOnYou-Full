@@ -1,0 +1,69 @@
+class_name Difficulty
+extends RefCounted
+
+# 난이도. 시작할 때 고르고(Title), 하는 도중에도 일시정지 화면과 쓰러진 화면에서 바꾼다(ui/LevelList.gd). 바꿔서 잃는 것은 없다.
+# 난이도마다 다른 숫자는 모두 여기에 있다. 정한 이유는 docs/design/balance_framework.md 14절에 적었다.
+# - 이야기: 체력이 줄지 않고 적이 적고 순하다(GameState.story_mode). 방과 이야기는 다른 난이도와 똑같다.
+# - 신입 요원: 체력이 두 칸 많고, 쓰러지면 그 스테이지부터 다시 한다. 떼가 한 사람 적게 온다.
+# - 현장 요원: 다른 난이도의 기준이 된다.
+# - 베테랑 요원: 떼마다 한 사람이 더 오고, 조준병이 더 자주 서고, 한 번에 겨누는 적이 하나 더 많다.
+# 같은 모습의 적은 어느 난이도에서나 똑같이 단단하고 똑같이 빠르다. 어려움은 눈에 보이는 것, 곧 적의 수와 강한 적의 비율로만 올린다.
+
+enum { STORY, ROOKIE, FIELD, VETERAN }
+
+const NAMES: Array[String] = ["이야기", "신입 요원", "현장 요원", "베테랑 요원"]
+const PLAIN: Array[String] = ["", "쉬움", "보통", "어려움"]
+const ABOUT: Array[String] = [
+	"맞아도 체력이 줄지 않고, 적이 적게 나옵니다.",
+	"체력이 5칸이고, 쓰러지면 그 스테이지부터 다시 시작합니다.",
+	"체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다.",
+	"현장 요원과 규칙이 같고, 적이 더 많이 나옵니다.",
+]
+# 점수의 배율. 가장 낮은 난이도를 1로 두고 위로 올린다. 낮은 쪽을 깎으면 벌로 보인다.
+const SCORE: Array[int] = [1, 2, 3, 5]
+const HEARTS: Array[int] = [0, 2, 0, 0]                    # 더 주는 체력
+const AIMERS: Array[int] = [0, -1, 0, 1]                   # 한 번에 겨누는 적의 수(EnemyTurns.AIM_LIMIT)에 더하는 값
+const APART: Array[float] = [1.0, 1.25, 1.0, 0.8]          # 겨누기와 겨누기 사이(EnemyTurns.AIM_APART)에 곱하는 값
+const ACES: Array[float] = [0.0, -0.15, 0.0, 0.2]          # 조준병의 비율(StageWaves.ACE_SHARE)에 더하는 값
+const BOSS: Array[float] = [0.6, 1.0, 1.0, 1.0]            # 보스의 체력에 곱하는 값
+const STORY_MEN: int = 2                                   # "이야기"에서 한 무리에 오는 사람
+
+# 화면에 적는 이름. 보통 쓰는 말을 괄호에 함께 적는다.
+static func title(k: int) -> String:
+	return Loc.t(NAMES[k]) if PLAIN[k] == "" else "%s (%s)" % [Loc.t(NAMES[k]), Loc.t(PLAIN[k])]
+
+static func hearts() -> int:
+	return HEARTS[GameState.level]
+
+static func aimers(n: int) -> int:
+	return maxi(1, n + AIMERS[GameState.level])
+
+static func apart() -> float:
+	return APART[GameState.level]
+
+# 방에 적을 세우는 규칙은 그 방에 들어설 때의 난이도를 따른다. 방에서 난이도를 바꾸면 문이 미리 세어 둔 적의 수와 어긋나기 때문이다.
+static func aces(share: float) -> float:
+	return clampf(share + ACES[GameState.level_here], 0.0, 0.95) if share > 0.0 else 0.0
+
+# "이야기"로 들어온 방인가. 떼의 앞장도, 매복도, 위장한 적도 없다.
+static func calm() -> bool:
+	return GameState.level_here == STORY
+
+static func boss_share() -> float:
+	return BOSS[GameState.level]
+
+# 한 무리로 내려오는 사람들(StageRush). 하나 더 오는 사람은 맨 앞사람의 자리에 이어서 내려온다. 막 2부터는 조준병이다.
+static func crew(men: Array) -> Array:
+	match GameState.level_here:
+		STORY:
+			return men.slice(0, STORY_MEN)
+		ROOKIE:
+			return men.slice(0, maxi(STORY_MEN, men.size() - 1))
+		VETERAN when not men.is_empty():
+			var at: float = float((men[0] as Dictionary)["x"]) if men[0] is Dictionary else float(men[0])
+			return men + [{"x": at, "ace": GameState.act_for_stage(GameState.current_stage) > 0, "gem": false}]
+	return men
+
+# 쓰러진 스테이지부터 다시 하는가. 아니면 그 막의 처음부터 한다.
+static func near_retry() -> bool:
+	return GameState.level <= ROOKIE

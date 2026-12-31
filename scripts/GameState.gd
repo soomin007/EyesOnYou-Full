@@ -226,7 +226,7 @@ const DOCK: String = "route_dock"
 var dock_from: String = ""
 
 func dock_due() -> bool:
-	return dock_from == "" and not story_mode and not bot_headless and not is_side_trip() \
+	return dock_from == "" and not bot_headless and not is_side_trip() \
 		and act_for_stage(current_stage) == 1 and act_for_stage(current_stage + 1) == 2
 
 func enter_dock() -> void:
@@ -269,11 +269,6 @@ var current_route_hidden: bool = false     # 히든 맵 여부 · 고비 판정�
 
 var player_max_hp: int = 3
 var player_hp: int = 3
-# 쓰러진 사람에게 더 주는 하트. 쓰러질 때마다 하나씩, HELP_HEARTS 개까지이고 그 막이 끝나면 없어진다(docs/design/balance_framework.md 14절).
-# 몇 막에서 받았는지를 함께 적어 두고 그 막에서만 센다. 막이 바뀔 때 지우는 자리를 따로 두면, 숨은 방처럼 다른 길로 막을 넘을 때 빠뜨리기 쉽다.
-const HELP_HEARTS: int = 2
-var help_given: int = 0
-var help_act: int = -1
 var hurt_by: String = ""       # 마지막으로 맞은 것의 이름(Player.take_hit). 쓰러진 화면이 보여 준다
 var core_lost: bool = false     # 요원이 아니라 지키던 코어가 부서져서 끝났다(StageDeath)
 # 회복 조각(docs/design/fun_pass.md 3.4). 가까이에서 잡은 적이나 대시로 흘려보낸 공격에서 하나씩 얻고, 네 개가 체력 한 칸이다.
@@ -336,11 +331,47 @@ const WINDOW_SIZES: Array[Vector2i] = [
 	Vector2i(3840, 2160),
 ]
 
-# 스토리 모드 · 키보드/패드 조작이 어려운 사람을 위한 간략화 모드.
-# 체력 무제한 / 드론 배제 / 보스 P1만 / 스테이지·맵 수 축소.
-# Title의 "스토리 모드" 버튼으로만 켜지고, ending에서 reset() 시 꺼진다.
-var story_mode: bool = false
-const STORY_TOTAL_STAGES: int = 5
+# 난이도(Difficulty). 시작할 때 고르고 하는 도중에도 바꾼다. 판에 딸린 값이라 run.cfg 에 함께 적힌다.
+var level: int = Difficulty.FIELD
+var level_last: int = Difficulty.FIELD     # 지난번에 고른 난이도. 새로 시작할 때 거기부터 골라져 있다(settings.cfg)
+var level_here: int = Difficulty.FIELD     # 지금 방에 들어설 때의 난이도. 방의 적은 이것을 따른다(Stage 가 적는다)
+var _level_owed: int = 0                   # 난이도를 올릴 때 체력이 모자라 빼지 못한 칸
+# "이야기"인가. 체력이 줄지 않고 적이 적고 순하다. 방과 이야기는 다른 난이도와 똑같다.
+var story_mode: bool:
+	get:
+		return level == Difficulty.STORY
+	set(_v):
+		assert(false, "story_mode 는 읽기만 한다. level 을 바꾼다")
+
+# 하는 도중에 난이도를 바꾼다. 늘어난 하트는 찬 채로 늘고, 줄어들 때는 적어도 한 칸은 남긴다. 그때 빼지 못한 칸은 적어 두었다가
+# 다시 낮출 때 그만큼 덜 준다. 오르내리기만 해서 체력이 차면 안 된다.
+func change_level(to: int) -> void:
+	var was: int = effective_max_hp()
+	level = to
+	var had: int = player_hp
+	var more: int = effective_max_hp() - was
+	if more > 0:
+		player_hp += maxi(0, more - _level_owed)
+		_level_owed = 0
+	else:
+		var off: int = mini(-more, maxi(0, player_hp - 1))
+		player_hp -= off
+		_level_owed += -more - off
+	player_hp = mini(player_hp, effective_max_hp())
+	if not is_side_trip():
+		level_last = to
+		save_settings()
+		RunStore.save_level(player_hp - had)
+
+# 점수를 얻는다. 얻는 순간의 난이도로 곱하므로, 도중에 난이도를 바꿔도 앞서 얻은 점수는 그대로다.
+func earn(points: int) -> void:
+	score += worth(points)
+
+# 이 난이도에서 받는 점수. 화면에 적는 값도 이것이다.
+func worth(points: int) -> int:
+	return points * Difficulty.SCORE[level]
+
+var best_score: int = 0        # 끝까지 간 판의 가장 높은 점수(settings.cfg)
 
 # 디버그 연습장 모드 · Settings에서 진입. 영속화하지 않음.
 var playground_active: bool = false
@@ -547,7 +578,7 @@ func _ready() -> void:
 # 반려 · 어차피 깰 사람은 어려워도 깬다" · 자원은 HP 하나, 페널티는 막 되감기로 무겁게.
 # 라이벌 강탈은 최대 HP 잠금으로 이식: 막4/5 진입 시 1칸씩 잠기고(보라 하트), 14-1 의 단계가
 # 넘어갈 때마다 부순다. rival_locks_broken은 런 영속이다. 한 번 부순 잠금은 사망에도 다시
-# 안 잠긴다(팔림프세스트: 지워도 흔적은 남는다). 스토리 모드·연습장은 시스템 제외.
+# 안 잠긴다(팔림프세스트: 지워도 흔적은 남는다). 연습장에는 없다.
 var rival_locks_broken: int = 0
 var rival_lock_beat4_shown: bool = false
 var rival_lock_beat5_shown: bool = false
@@ -575,7 +606,7 @@ func note_segment_split() -> void:
 # "실시간으로 안 오른다" 지적). 기본 10, 엘리트 +20, 황금 +40. 클리어 가산(100×스테이지)과 병행.
 func register_kill(elite: bool = false, shiny: bool = false) -> void:
 	kills_total += 1
-	score += 10 + (20 if elite else 0) + (40 if shiny else 0)
+	earn(10 + (20 if elite else 0) + (40 if shiny else 0))
 
 func run_time_text() -> String:
 	var total: int = int(run_play_secs)
@@ -583,8 +614,6 @@ func run_time_text() -> String:
 
 # 라이벌이 잠근 칸 수 · 막4부터 1, 막5부터 2. 부순 잠금(rival_locks_broken)만큼 돌아온다.
 func rival_locks_active() -> int:
-	if story_mode:
-		return 0
 	var act: int = act_for_stage(current_stage)
 	var locks: int = 0
 	if act >= 3:
@@ -594,29 +623,12 @@ func rival_locks_active() -> int:
 	# 하한 가드(2026-08-25 사용자 보고): 최대 HP를 안 키운 런(기본 3)은 막5에서 3-2=1칸이
 	# 되어 저격 밸런스와 겹쳐 즉사 루프였다. 잠금은 실효 최대가 2칸 밑으론 못 내려간다 ·
 	# 안 걸린 잠금은 컷씬도 생략된다(StageRivalMarks._maybe_rival_lock_beat 게이트).
-	locks = mini(locks, maxi(0, player_max_hp - 2))
+	locks = mini(locks, maxi(0, player_max_hp + Difficulty.hearts() - 2))
 	return maxi(0, locks - rival_locks_broken)
 
-# 지금 막에서 쓰러져서 더 받은 하트. 스토리 모드는 하트가 닳지 않고, 연습장의 하트는 요원이 직접 정한다.
-func help_hearts() -> int:
-	if story_mode or playground_active or help_act != act_for_stage(current_stage):
-		return 0
-	return help_given
-
-func _give_help_heart() -> void:
-	var act: int = act_for_stage(current_stage)
-	help_given = mini((help_given if help_act == act else 0) + 1, HELP_HEARTS)
-	help_act = act
-
-# 새 맵에 들어설 때 저절로 차는 하트의 수. 쓰러져서 더 받은 만큼까지 찬다. 같은 도움을 회복 아이템으로 주는 것과 비교해 보니
-# 처음 하는 사람에게는 이쪽이 나았다. 아이템은 하트가 가득할 때는 쓸모가 없고, 집으러 가다가 맞는다(balance_framework 14절).
-func next_refill() -> int:
-	return clampi(effective_max_hp() - player_hp, 0, help_hearts())
-
-# 실제로 채울 수 있는 하트의 수. 회복, 다시 시작, 화면의 하트가 모두 이 값을 쓴다. 라이벌이 잠근 칸은 빠지고, 쓰러져서 더 받은 하트는 들어간다.
-# 잠글 수는 더 받은 하트를 빼고 정한다. 함께 세면 막 5에서는 더 받은 만큼 더 잠겨서 도움이 되지 않는다.
+# 실제로 채울 수 있는 하트의 수. 회복, 다시 시작, 화면의 하트가 모두 이 값을 쓴다. 난이도가 더 주는 칸이 들어가고 라이벌이 잠근 칸은 빠진다.
 func effective_max_hp() -> int:
-	return maxi(1, player_max_hp - rival_locks_active()) + help_hearts()
+	return maxi(1, player_max_hp + Difficulty.hearts() - rival_locks_active())
 
 func reset() -> void:
 	current_stage = 0
@@ -643,10 +655,13 @@ func reset() -> void:
 	recon_note_pending = false
 	last_clear_reward_note = ""
 	current_route_hidden = false
+	level = Difficulty.FIELD
+	_level_owed = 0
+	stage_before = {}
+	stage_from = {}
+	_fell = {}
 	player_max_hp = 3
 	player_hp = 3
-	help_given = 0
-	help_act = -1
 	heal_shards = 0
 	player_xp = 0
 	player_level = 1
@@ -655,7 +670,6 @@ func reset() -> void:
 	map_extension_seen = false
 	act_line_told = -1
 	boss_intro_seen_run = false
-	story_mode = false
 	veil_degraded = false
 	veil_reversal_pending = false
 	truth_seen = false
@@ -727,9 +741,8 @@ func start_main_game() -> void:
 	last_clear_reward_note = ""
 	current_route_hidden = false
 	player_max_hp = 3
-	player_hp = player_max_hp
-	help_given = 0
-	help_act = -1
+	player_hp = effective_max_hp()
+	_level_owed = 0
 	heal_shards = 0
 	player_xp = 0
 	player_level = 1
@@ -779,11 +792,11 @@ func start_main_game() -> void:
 	capture_act_checkpoint()   # 막0 시작 검문 · 사망 되감기의 파생 상태 복원 기준점
 
 func record_route_choice(route: Dictionary, recommended_id: String) -> void:
+	stage_before = _values()
 	var rid: String = route.get("id", "")
 	route_history.append(rid)
 	current_route_id = rid
 	current_segment = 0
-	heal_player(next_refill())
 	dock_from = ""
 	leave_hall()
 	current_route_tags = route.get("tags", [])
@@ -795,7 +808,7 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	recon_note_pending = veilsight_recon_active
 	current_route_hidden = bool(route.get("hidden", false))
 	# 비상 탈출로: 시야 붕괴 해제(끌려온 degradation 끔). 탈출=종착이라 이후 맵·엔딩 영향 없음.
-	# 그 외, 보스/탈출 직전 첫 전투 맵(일반 stage>=4 / 스토리 stage2~3, 아직 안 붕괴)은 "진입부터 붕괴"
+	# 그 외, 보스/탈출 직전 첫 전투 맵(아직 안 붕괴)은 "진입부터 붕괴"
 	# onset으로: VeilSight가 시작부터 어둡고 진입 시 역전 멘트 1회(Stage가 pending으로 처리). 중간 글리치·
 	# 자막 겹침을 없애 "갑자기 와다닥" 느낌 제거(사용자 보고).
 	if leaving():
@@ -818,10 +831,11 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	# 공격성 · 전투 태그가 붙은 곳을 고른 횟수. 엔딩 축이며 어투 trust와는 무관(§2 두 축 분리).
 	if "전투" in current_route_tags or "근접전" in current_route_tags:
 		aggression_score += 1
+	stage_from = _values()
 	_metrics.begin_stage_metrics()
 
 # 피격 1회 등록 · Player.take_hit이 invuln을 통과한 실제 타격마다 호출.
-# (스토리 모드 체력 무제한이어도 타격 자체는 카운트 → 모드 무관 실력 신호.)
+# ("이야기"는 체력이 줄지 않지만 맞은 것은 센다. 실력을 보는 값이다.)
 func register_hit() -> void:
 	hits_taken += 1
 
@@ -888,10 +902,8 @@ func facility_kept() -> bool:
 
 # 장치 다섯을 어떻게 했는가. 0 아직 정하지 않았다, 1 맡겼다, 2 끊었다. 화면의 눈금(UiMark.devices)이 이 차례로 그린다.
 # 눈금과 결말이 같은 것을 보아야 한다. 어긋나면 눈금을 보고 결말을 노린 사람이 속는다(2026-08-14 사용자 지적).
-# 스토리 모드에는 지하 승강장이 없어 포탑과 열차만 정한다. 채울 수 없는 칸은 그리지 않는다.
 func device_marks(of_run: Dictionary = held) -> Array:
-	var asked: Array = DEVICES.slice(0, 2) if story_mode and is_same(of_run, held) else DEVICES
-	return asked.map(func(k: String) -> int: return int(of_run.get(k, 0)))
+	return DEVICES.map(func(k: String) -> int: return int(of_run.get(k, 0)))
 
 func is_high_risk() -> bool:
 	return current_route_risk >= 3
@@ -972,7 +984,7 @@ func add_skill(id: String) -> void:
 	emit_signal("skills_changed")
 
 func damage_player(amount: int) -> void:
-	# 스토리 모드는 체력 무제한 · 피격 자체를 무시. (Player.take_hit의 invuln 등은 그대로 동작)
+	# "이야기"에서는 체력이 줄지 않는다. 맞는 모습과 잠깐의 무적(Player.take_hit)은 그대로다.
 	if story_mode:
 		return
 	profile_note_damage(amount)   # 플레이 습관 프로필(실플레이만 · _ps_active 게이트)
@@ -982,7 +994,7 @@ func heal_player(amount: int) -> void:
 	# 상한 = 실효 최대(라이벌 잠금 반영) · 잠긴 칸은 회복으로도 안 찬다(잠금이 잠금이려면).
 	player_hp = min(effective_max_hp(), player_hp + amount)
 
-# 회복 조각을 하나 얻는다. 스토리 모드는 체력이 닳지 않으므로 조각도 없다.
+# 회복 조각을 하나 얻는다. "이야기"는 체력이 줄지 않으므로 조각도 없다.
 func gain_heal_shard() -> void:
 	if not story_mode:
 		heal_shards = mini(heal_shards + 1, HEAL_SHARDS_PER_HP)
@@ -1000,23 +1012,42 @@ func is_dead() -> bool:
 
 func register_death() -> void:
 	death_count += 1
-	if hall_place > 0 or (leaving() and not story_mode):
+	if hall_place > 0 or leaving():
 		hall_falls += 1       # 방 전체가 한 장면이면 닿은 자리부터 다시 한다(StageHall). 나가는 길에서는 쓰러진 방부터다
 	else:
-		current_segment = 0   # 이어진 방. 쓰러지면 첫 방부터 다시 한다(스토리와 연습장도 같다)
+		current_segment = 0   # 이어진 방. 쓰러지면 첫 방부터 다시 한다(연습장도 같다)
 	# 사망 = 그 막 첫 스테이지로 후퇴(2026-08-23 통일 · 자원은 HP 하나). 여기서 즉시 후퇴·저장을
 	# 마쳐 타이틀 이탈 후 이어하기로도 무를 수 없게 한다(이어하기 무름 방지). 예외 = 보스전:
 	# 같은 스테이지, 도달한 페이즈부터(§9.4 · rival_phase_reached/boss_phase_reached 유지).
 	death_restart_in_place = false
-	if story_mode or playground_active:
+	if playground_active:
 		return
-	_give_help_heart()
+	_fell = {}
+	for f: String in ACT_CHECKPOINT_FIELDS + ["current_stage", "route_history", "current_route_id", "rival_phase_reached", "boss_phase_reached", "boss_holes"]:
+		_fell[f] = _copy(get(f))
+	settle_fall()
+
+var _fell: Dictionary = {}       # 쓰러진 순간의 값(settle_fall). 다시 서면 쓸모가 없다
+
+static func _copy(v: Variant) -> Variant:
+	return v.duplicate(true) if v is Array or v is Dictionary else v
+
+# 어디부터 다시 할지 정하고 저장한다. 쓰러진 화면에서 난이도를 바꾸면 쓰러진 순간으로 돌려놓고 새 난이도로 다시 정한다.
+func settle_fall() -> void:
+	for f: String in _fell:
+		set(f, _copy(_fell[f]))
 	# 보스전 사망 = 그 자리(보스전 처음)부터 · 14-1과 SENTINEL(lab) 공통(2026-08-23 통일
 	# "보스전만 같은 자리"가 14-1에만 구현돼 lab은 막3 처음으로 끌려갔다 · 7차 갤러리 지적).
 	# 판정은 "죽은 맵"(되감기 전 current_route_id)으로만 · 결과는 플래그로 Death에 전달.
 	# 드라이브 앞에서 처리만 다시 고른 판은 탈출로만 다시 한다. 막의 처음으로 보내면 이미 이긴 마지막 싸움을 또 해야 한다.
 	# 이미 엔딩을 고르고 나가는 길도 같다. 되짚는 방이 넷이라, 막의 처음으로 보내면 마지막 싸움과 고른 것까지 다시 해야 한다(docs/design/escapes.md).
-	death_restart_in_place = hall_place > 0 or leaving() or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
+	# "이야기"와 신입 요원은 어느 스테이지에서든 그 스테이지부터 다시 한다(Difficulty.near_retry).
+	var here: bool = hall_place > 0 or leaving() or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
+	death_restart_in_place = here or Difficulty.near_retry()
+	if not here and death_restart_in_place:
+		_put_back(stage_from)
+	elif here and hall_place == 0:
+		score = int(stage_from.get("score", score))          # 같은 방을 다시 하면서 같은 적으로 점수를 또 얻지 않게 한다
 	if not death_restart_in_place:
 		current_stage = act_start_stage(act_for_stage(current_stage))
 		rival_phase_reached = 0
@@ -1036,7 +1067,30 @@ func register_death() -> void:
 		# 존재하지 않는 "직전 맵" 기준으로 풀을 깎는다(불변식: current_route_id == 기록 끝).
 		current_route_id = str(route_history.back()) if not route_history.is_empty() else ""
 	player_hp = effective_max_hp()
+	_save_fall()
+
+# 이 스테이지를 고르기 직전과 직후의 값. 막의 처음 값(act_checkpoint)과 같은 것들이다.
+var stage_before: Dictionary = {}
+var stage_from: Dictionary = {}
+
+func _values() -> Dictionary:
+	var out: Dictionary = {}
+	for f: String in ACT_CHECKPOINT_FIELDS:
+		out[f] = _copy(get(f))
+	return out
+
+func _put_back(those: Dictionary) -> void:
+	for f: String in those:
+		set(f, _copy(those[f]))
+
+# 이어하기는 스테이지를 고르는 지도에서 시작한다. 같은 스테이지를 다시 하는 판을 그대로 저장하면, 이어서 고를 때 추천을 따른 횟수 같은 것을
+# 두 번 세게 된다. 그래서 파일에는 그 스테이지를 고르기 전의 값을 적는다.
+func _save_fall() -> void:
+	var now: Dictionary = _values()
+	if death_restart_in_place:
+		_put_back(stage_before)
 	save_run()
+	_put_back(now)
 
 # ??? 방을 나설 때. 이 방은 클리어 보상도 실력 판정도 없지만, 머문 시간은 판의 총 시간에 들어가야 한다.
 func on_archive_leave() -> void:
@@ -1059,7 +1113,7 @@ func on_stage_clear() -> bool:
 		trust_score += 2
 		shared_hardship += 1
 	current_stage += 1
-	score += 100 * current_stage
+	earn(100 * current_stage)
 	var leveled: bool = false
 	last_clear_reward_note = ""
 	# 클리어 경험치 = 위험도(보상 축 개편 2026-08-19). 위험할수록 항상 더 번다 ·
@@ -1093,7 +1147,7 @@ func on_stage_clear() -> bool:
 	# regen은 획득 시점에 max_hp +1 효과만 · 매 stage HP 풀 회복이라 heal_player 불필요
 	# 막 경계 검문(2026-08-25 감사 A-1) · 이 클리어의 적립까지 전부 반영된 "막 진입 시점"을
 	# 보관한다. 사망 = 막 되감기가 이 시점으로 파생 상태를 복원한다(record 이중 집계 차단).
-	if not story_mode and not playground_active and is_act_start(current_stage):
+	if not playground_active and is_act_start(current_stage):
 		capture_act_checkpoint()
 	return leveled
 
@@ -1119,21 +1173,15 @@ func act_start_stage(act_idx: int) -> int:
 	return s
 
 # 막의 *첫* stage 판정 · 막 진입 카드(Briefing) 표시용. stage 0 또는 직전 stage와 막이 다르면 막 진입.
-# 본편(비스토리) 전용 의도 · 호출처(Briefing)에서 story_mode 가드. ACTS stages 누적 경계와 자동 일치.
+# ACTS stages 누적 경계와 자동 일치.
 func is_act_start(stage: int) -> bool:
 	if stage <= 0:
 		return true
 	return act_for_stage(stage) != act_for_stage(stage - 1)
 
 # 시야붕괴 onset 막(마지막 막) 판정 · 보스/탈출 직전 첫 전투 맵에서 켜진다.
-# 스토리 모드는 5스테이지 비트가 촘촘해 기존 삼항(s==2 or s==3)을 그대로 반환(동작 보존).
 func is_late_act(stage: int) -> bool:
-	if story_mode:
-		return stage == 2 or stage == 3
 	return act_for_stage(stage) == ACTS.size() - 1
-
-func effective_total_stages() -> int:
-	return STORY_TOTAL_STAGES if story_mode else TOTAL_STAGES
 
 # 막1~3의 내부 stage 수(=막4 시작 index) · 노드맵 반전 공개의 기준점.
 func stages_through_act3() -> int:
@@ -1143,11 +1191,8 @@ func stages_through_act3() -> int:
 	return acc
 
 # 표시용 총 스테이지 · 막1~3 동안은 막3 끝(9)까지만 보여준다. 막4/5 확장 구간은 막4 진입에서야
-# 드러난다(반전 공개, 사용자 제안 2026-08-10). UI(헤더/노드맵) 전용 · 로직 판정은
-# effective_total_stages()를 그대로 쓴다.
+# 드러난다(반전 공개, 사용자 제안 2026-08-10). UI(헤더/노드맵) 전용이고, 로직 판정은 TOTAL_STAGES 로 한다.
 func displayed_total_stages() -> int:
-	if story_mode:
-		return STORY_TOTAL_STAGES
 	if current_stage >= stages_through_act3():
 		return TOTAL_STAGES
 	return stages_through_act3()
@@ -1165,14 +1210,14 @@ func grant_overflow_reward() -> String:
 	if player_hp < effective_max_hp():
 		heal_player(OVERFLOW_HEAL_AMOUNT)
 		return "heal"
-	score += OVERFLOW_SCORE_BONUS
+	earn(OVERFLOW_SCORE_BONUS)
 	return "score"
 
 func has_overflow_hp_room() -> bool:
 	return overflow_hp_bonus < OVERFLOW_HP_CAP
 
 func is_final_stage_done() -> bool:
-	return current_stage >= effective_total_stages()
+	return current_stage >= TOTAL_STAGES
 
 # VEIL 이 이것을 이미 설명했는가.
 func knows(topic: String) -> bool:
@@ -1217,14 +1262,12 @@ func record_ending(id: String) -> void:
 	if id != "" and not (id in endings_seen):
 		endings_seen.append(id)
 	playthrough_count += 1
-	# 라이벌 기억 적립(축 C) · 본편 완주만. 처리 이력 + 상충 추천 간파율(런 누적 → 영속 합산).
-	if not story_mode:
-		RivalMemory.absorb_finished_run()
+	best_score = maxi(best_score, score)
+	# 라이벌 기억 적립(축 C) · 처리 이력 + 상충 추천 간파율(런 누적 → 영속 합산).
+	RivalMemory.absorb_finished_run()
 	save_settings()
 	# 팔림프세스트 승격 · 완주한 런의 막 경계 스냅샷만 재진입 원료가 된다.
-	# 스토리 모드 완주는 본편 런이 아니므로 승격하지 않음(버려진 본편 pending 오염 방지).
-	if not story_mode:
-		promote_act_snapshots()
+	promote_act_snapshots()
 	clear_run()
 
 # 다회차 · 완주 1회 이상(영속) 또는 즉시 리플레이(replaying). 오프닝/인게임 대사 변형의 단일 신호.

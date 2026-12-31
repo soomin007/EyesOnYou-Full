@@ -24,6 +24,8 @@ var _tail: Control = null                # 말이 끝난 뒤에 드러나는 줄
 var _wide: float = 0.0                   # 글 기둥의 폭. 이보다 넓은 줄이 있으면 글이 오른쪽에 붙는 배치에서 화면 밖으로 나간다
 var _hint: UiHint = null
 var _title_btn: Control = null           # 폰에서만 있다
+var _level_btn: Control = null
+var _levels: LevelList = null            # 떠 있는 난이도 창
 
 func _ready() -> void:
 	if not overlay_mode:
@@ -39,14 +41,7 @@ func _ready() -> void:
 	if full_text == "":
 		full_text = VeilDialogue.get_death_briefing(GameState.death_count, GameState.followed_veil_last_choice)
 	full_text = Loc.t(full_text)
-	# 재개 지점 고지(2026-08-23 통일), 사망 = 그 막 첫 스테이지부터. 어디서 다시 서는지는
-	# 반드시 화면에 명시. register_death가 이미 후퇴를 마친 뒤라
-	# current_stage = 재개 지점이다. 보스전은 도달한 단계부터(final_boss_rework §9.4, 2026-09-04).
-	if not GameState.story_mode and not GameState.playground_active:
-		if GameState.death_restart_in_place:
-			resume_text = _boss_resume_line()
-		else:
-			resume_text = Loc.t("%d막 첫 스테이지부터 다시 시작") % (GameState.act_for_stage(GameState.current_stage) + 1)
+	resume_text = _resume_line()
 	# BGM 그대로 두되 살짝 먹먹하게, 트랙 전환 없이 -12dB ducking.
 	# 재시도 시 stage._ready에서 set_ducked(false)로 복원.
 	BgmPlayer.set_ducked(true)
@@ -146,51 +141,39 @@ func _layout() -> void:
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		box.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
 		tail.add_child(box)
-	if GameState.help_hearts() > 0:
-		tail.add_child(_help_row(tight, fs0, wide))
 	# 스테이지 번호는 적지 않는다. current_stage 는 이미 되감긴 값이고, 다시 서는 곳은 바로 위 칸이 말한다.
-	# 좁은 화면에서는 하트를 알리는 줄이 들어오면 횟수를 뺀다. 둘 다 두면 긴 말에서는 제목이 화면 위로 넘어간다.
-	if not tight or GameState.help_hearts() == 0:
-		tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, fs0, UiKit.SOFT, UiKit.SAY))
+	if _may_change():
+		tail.add_child(UiKit.label("%s  %s" % [Loc.t("난이도"), Loc.t(Difficulty.NAMES[GameState.level])], fs0, UiKit.SOFT, UiKit.SAY))
+	tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, fs0, UiKit.SOFT, UiKit.SAY))
 	if UiKit.steel():
 		tail.add_child(UiKit.gap(2.0 if not tight else 0.0))
 	_title_btn = null
+	_level_btn = null
 	_hint = null
 	if OrientationGuard.is_touch_device():
-		# 폰에는 키가 없다. 어디를 눌러도 다시 시도하고, 타이틀로 가는 단추만 따로 둔다.
+		# 폰에는 키가 없다. 어디를 눌러도 다시 시도하고, 난이도를 바꾸거나 타이틀로 가는 단추만 따로 둔다.
 		var two: HBoxContainer = UiKit.row(UiKit.S3)
-		var again: Button = UiKit.button("다시 시도", UiKit.STRONG, UiKit.BODY, 180.0)
-		var home: Button = UiKit.button("메인 메뉴", UiKit.NORMAL, UiKit.BODY, 130.0)
-		for b in [again, home]:
+		var again: Button = UiKit.button("다시 시도", UiKit.STRONG, UiKit.BODY, 150.0)
+		var home: Button = UiKit.button("메인 메뉴", UiKit.NORMAL, UiKit.BODY, 120.0)
+		var level: Button = UiKit.button("난이도", UiKit.NORMAL, UiKit.BODY, 100.0)
+		for b in [again, level, home] if _may_change() else [again, home]:
 			(b as Button).focus_mode = Control.FOCUS_NONE
 			two.add_child(b)
 		tail.add_child(two)
 		_title_btn = home
+		if _may_change():
+			_level_btn = level
+		else:
+			level.free()
 	else:
 		_hint = UiHint.of(_done_hint(), 0.0, UiKit.BODY)
 		_hint.custom_minimum_size.x = wide
 		tail.add_child(_hint)
+	if right:
+		# 말이 긴 언어에서는 폰의 단추 셋이 글 기둥보다 길다. 왼쪽에 남는 만큼 옮겨 화면 밖으로 나가지 않게 한다.
+		v.offset_left = x - maxf(0.0, tail.get_combined_minimum_size().x - wide)
 	_show_text()
 	_tail.modulate.a = 1.0 if done else 0.0
-
-# 다시 시작할 때의 하트. 쓰러져서 더 받은 하트에는 더하기 표시가 있고, 방에 들어가면 화면 왼쪽 위에 같은 줄이 있다.
-# 하트를 글 옆에 두면 글이 오른쪽에 붙는 배치에서 둘째 줄이 화면 밖으로 나간다. 하트를 위에 두고 글은 기둥의 폭 안에서 줄을 바꾼다.
-func _help_row(tight: bool, px: int, wide: float) -> VBoxContainer:
-	var row: VBoxContainer = UiKit.column(2 if not tight else 0)
-	var hearts := HeartRow.new()
-	hearts.draw_scale = HeartRow.BASE_SCALE * (0.88 if not tight else 0.72)
-	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hearts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	var most: int = GameState.effective_max_hp()
-	hearts.set_state(most, most, GameState.rival_locks_active(), GameState.help_hearts())
-	row.add_child(hearts)
-	row.add_child(UiKit.gap(4.0 if not tight else 0.0))
-	for l: Label in [UiKit.label(Loc.t("이번 막이 끝날 때까지 체력 %d칸 추가") % GameState.help_hearts(), px, UiKit.TEXT, UiKit.SAY),
-			UiKit.label(Loc.t("그동안 스테이지를 시작할 때마다 체력 %d칸 회복") % GameState.help_hearts(), px, UiKit.SOFT, UiKit.SAY)]:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = wide
-		row.add_child(l)
-	return row
 
 # 쓰러진 요원이 화면 어디에 있는지. 오버레이가 아니면 그림의 볼거리가 있는 오른쪽을 돌려준다.
 func _fallen_at(view: Vector2) -> Vector2:
@@ -240,9 +223,24 @@ func _on_input_kind_changed(_kind: String) -> void:
 		_hint.text = _done_hint()
 
 func _done_hint() -> String:
-	return GameState.hint(
-		"SPACE : 다시 시도   ESC : 메인 메뉴",
-		"A : 다시 시도   B : 메인 메뉴")
+	if _may_change():
+		return GameState.hint("SPACE : 다시 시도   TAB : 난이도 바꾸기   ESC : 메인 메뉴", "A : 다시 시도   Y : 난이도 바꾸기   B : 메인 메뉴")
+	return GameState.hint("SPACE : 다시 시도   ESC : 메인 메뉴", "A : 다시 시도   B : 메인 메뉴")
+
+# 연습장과 시험판에는 난이도가 없다.
+func _may_change() -> bool:
+	return not GameState.is_side_trip() and Trial.live == null
+
+func _change_level() -> void:
+	if not done:
+		_finish_text()
+	_levels = LevelList.open(self, "이미 얻은 점수는 그대로입니다.", func(fresh: bool) -> void:
+		_levels = null
+		input_lockout_t = LevelList.HOLD        # 고른 손이 곧바로 다시 시도까지 누르지 않게 한다
+		if fresh:
+			GameState.settle_fall()             # 어디부터 다시 할지는 난이도를 따른다
+			resume_text = _resume_line()
+			_layout())
 
 func _process(delta: float) -> void:
 	if input_lockout_t > 0.0:
@@ -264,10 +262,14 @@ func _process(delta: float) -> void:
 # 같은 이벤트가 Stage._unhandled_input(can_process가 방금 true가 됨)에 닿아 일시정지 메뉴를 열었다 = 트리가 다시
 # pause된 채 타이틀이 로드 → 포커스만 움직이고 아무것도 안 눌리는 메뉴(known_issues 2026-09-11).
 func _input(event: InputEvent) -> void:
-	if input_lockout_t > 0.0:
+	if input_lockout_t > 0.0 or _levels != null:
 		return
 	var tap: bool = OrientationGuard.is_tap(event)
-	# 폰의 타이틀 단추도 여기서 가려낸다. 탭은 버튼까지 내려가지 않는다.
+	# 폰의 단추도 여기서 가려낸다. 탭은 버튼까지 내려가지 않는다.
+	if _may_change() and (_level_key(event) or (tap and done and _level_btn != null and _level_btn.get_global_rect().has_point((event as InputEventScreenTouch).position))):
+		get_viewport().set_input_as_handled()
+		_change_level()
+		return
 	var home: bool = tap and done and _title_btn != null and _title_btn.get_global_rect().has_point((event as InputEventScreenTouch).position)
 	if home or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -285,25 +287,31 @@ func _input(event: InputEvent) -> void:
 			return
 		_restart_stage()
 
+static func _level_key(event: InputEvent) -> bool:
+	if event is InputEventKey:
+		return event.is_pressed() and not event.is_echo() and (event as InputEventKey).keycode == KEY_TAB
+	return event is InputEventJoypadButton and event.is_pressed() and (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y
+
 func _restart_stage() -> void:
 	get_tree().paused = false   # 오버레이 모드의 pause 해제, 전환될 새 씬이 얼어 있으면 안 된다
 	GameState.player_hp = GameState.effective_max_hp()
-	# 스토리 모드, 연습장 = 그 스테이지 재시작(쉬운 모드 문법 유지).
-	if GameState.story_mode or GameState.playground_active:
-		SceneRouter.go(get_tree(), SceneRouter.STAGE)
-		return
 	# 보스전 사망 = 같은 자리, 도달한 단계부터(14-1 은 rival_phase_reached, SENTINEL 은 boss_phase_reached 를 그대로 둔다).
-	# 판정은 register_death가 "죽은 맵" 기준으로 세운 플래그만 본다. current_route_id로 보면 막
-	# 되감기 뒤 직전 맵이 lab인 막4 사망이 보스전으로 오인된다(2026-08-29 실사고).
-	if GameState.death_restart_in_place:
+	# 판정은 settle_fall이 "죽은 맵" 기준으로 세운 플래그만 본다. current_route_id로 보면 막
+	# 되감기 뒤 직전 맵이 lab인 막4 사망이 보스전으로 오인된다(2026-08-29 실사고). 연습장은 늘 그 방을 다시 연다.
+	if GameState.death_restart_in_place or GameState.playground_active:
 		SceneRouter.go(get_tree(), SceneRouter.STAGE)
 		return
-	# 본편 사망 = 막 첫 스테이지(2026-08-23 통일). current_stage 후퇴, 저장은 register_death가
+	# 본편 사망 = 막 첫 스테이지(2026-08-23 통일). current_stage 후퇴, 저장은 settle_fall이
 	# 이미 마쳤고, 여기선 브리핑으로 보낸다(막 첫 구역의 루트 재선택부터).
 	SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
 
-# 보스전 재개 지점 문구, 도달한 단계 번호를 그대로 적는다(14-1 = 두 팔/두 눈/어둠/마지막 케이블, SENTINEL = 1/2/3페이즈).
-func _boss_resume_line() -> String:
+# 어디부터 다시 시작하는지는 반드시 화면에 적는다. settle_fall 이 이미 되돌린 뒤라 current_stage 가 곧 다시 시작할 자리다.
+# 보스전은 닿은 단계의 번호를 그대로 적는다(14-1 = 두 팔/두 눈/어둠/마지막 케이블, SENTINEL = 1/2/3페이즈).
+func _resume_line() -> String:
+	if GameState.playground_active:
+		return ""
+	if not GameState.death_restart_in_place:
+		return Loc.t("%d막 첫 스테이지부터 다시 시작") % (GameState.act_for_stage(GameState.current_stage) + 1)
 	if GameState.leaving():
 		return "이 방부터 다시 시작"
 	if GameState.hall_place > 0:
@@ -315,6 +323,8 @@ func _boss_resume_line() -> String:
 		ph = GameState.rival_phase_reached + 1
 	elif GameState.current_route_id == "route_lab":
 		ph = maxi(1, GameState.boss_phase_reached)
+	else:
+		return "이 스테이지부터 다시 시작"
 	if ph <= 1:
 		return "보스전 처음부터 다시 시작"
 	return Loc.t("보스전 %d단계부터 다시 시작") % ph

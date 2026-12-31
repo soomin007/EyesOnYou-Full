@@ -266,8 +266,8 @@ func _on_spike_touched(body: Node, zone: Area2D) -> void:
 # _build_spike로 만든 뒤 시각만 숨기고(DisguisedSpike), 항상 켜진 지직거림 tell + 근접/밟기 리빌.
 func _build_disguised_spikes() -> void:
 	var arr: Array = host.waves._deceit_slots("deceit_spikes")
-	if arr.is_empty() or GameState.story_mode:
-		return   # 스토리 모드는 단순화 · 거짓 렌더 제외(deceits와 동형)
+	if arr.is_empty() or Difficulty.calm():
+		return   # "이야기"에는 거짓으로 보이는 것이 없다
 	for entry in arr:
 		var d: Dictionary = entry
 		_spawn_disguised_spike(float(d.get("x", 0.0)), float(d.get("y", host.GROUND_Y - 6.0)),

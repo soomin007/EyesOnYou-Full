@@ -86,7 +86,7 @@ const HELD_SAY: Dictionary = {
 const LAST_SAY: Array = ["held_all", "맡기신 건 여기서 다 쓰겠습니다. 코어부터 지키시죠.", 3.0]
 
 # 막 4에서 옛 VEIL 이 하는 말. 맡긴 장치를 되가져갈 때와, 아무것도 맡기지 않은 요원을 만났을 때다. 한 판에 한 번만 한다.
-const BACK_SAY: Array = ["take_back", "그동안 편했지? 그거 원래 다 내 거야. 이제 돌려받을게.", 3.6]
+const BACK_SAY: Array = ["take_back", "그동안 잘 썼지? 그 장치들, 원래 다 내 거야. 이제 돌려받을게.", 3.6]
 const NONE_SAY: Array = ["take_none", "너는 아무것도 안 맡겼네. 여기 사람들은 나한테 다 맡겼는데.", 4.4]
 const OURS_SAY: Array = ["take_ours", "되찾았습니다. 또 뺏기지는 않을 거예요.", 3.0]
 const LINK_SAY: Array = ["link_back", "다시 연결됐습니다. 열어 주신 배전함으로 들어왔어요.", 3.4]
@@ -231,7 +231,7 @@ func run(delta: float) -> void:
 # 이 배전함의 장치가 지난 판에 맡긴 것이면 깜박일 것으로 적어 둔다. 이번 판에서 이미 맡기거나 끊은 장치에는 하지 않는다.
 func echo(kind: String, b: CutBox, lines: Array) -> void:
 	if int(GameState.rival_last_held.get(kind, 0)) == 1 and not GameState.held.has(kind) and not ("echo_" + kind) in GameState.said_this_run \
-			and not GameState.story_mode and not GameState.is_side_trip():
+			and not GameState.is_side_trip():
 		_echoes.append([kind, b, lines, 0.0])
 
 # 배전함이 화면에 들어오면 깜박인다. 들어서자마자 VEIL 이 길게 말하는 방이 있어, 요원이 쏘아 끊기 전에 보이도록 말이 끝날 때까지 기다리지는 않는다.

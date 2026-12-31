@@ -12,27 +12,27 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_menu", "title_continue", "title_mode", "title_mode_story", "title_mode_again", "title_confirm", "title_language",
+	"title", "title_menu", "title_continue", "title_level", "title_level_story", "title_doors", "title_doors_again", "title_confirm", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_held", "routemap_act2", "routemap_outage", "routemap_act3", "routemap_lab", "routemap_act4",
-	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_story", "routemap_story_end", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
+	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "wait_room", "wait_lesson", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
-	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_story", "ending",
+	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_rookie", "ending",
 	"ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
 	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_swap", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
 	"credits_over", "reentry", "reentry_last", "reentry_few", "endingbook", "endingbook_full", "ending_again", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
 	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "disposal_room", "archive",
 	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk",
-	"lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal", "doc_drive",
+	"lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal",
 	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "playground", "playground_goal",
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
 	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
 	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "outage_dark", "outage_voice", "outage_marks",
 	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel",
-	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "hud_help", "film_death", "film_sentinel",
+	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel",
 	"film_faces", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
-	"pause_settings", "pause_tree", "pause_map",
+	"pause_settings", "pause_tree", "pause_map", "pause_level", "death_level",
 ]
 # 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장,
 # turn_faces 는 옛 VEIL 과 지금의 VEIL 의 얼굴이 고개를 끝에서 끝까지 돌리는 것을 늘어놓은 것이다.
@@ -458,12 +458,11 @@ const WALK: Array = ["route_back_alley", "route_parking_lot", "route_subway", "r
 
 func _route_map(id: String, stage_idx: int, want: String) -> void:
 	_fresh(stage_idx)
-	GameState.story_mode = id.begins_with("routemap_story")
 	GameState.player_level = 3
 	if stage_idx == GameState.act_start_stage(1):      # 막 1의 끝에서 장치를 맡긴 다음이다
 		GameState.hold(["gun", "train"], 1)
 	GameState.map_extension_seen = id != "routemap_act4"      # 숨은 단계가 드러나는 연출은 막4 첫 지도에서만 찍는다
-	GameState.route_history = WALK.slice(0, stage_idx) if id != "routemap_story_end" else ["route_back_alley", "route_subway", "route_testing_grounds", "route_lab"]
+	GameState.route_history = WALK.slice(0, stage_idx)
 	GameState.current_route_id = str(GameState.route_history.back()) if stage_idx > 0 else ""
 	GameState.recent_stage_hits = [[], [2, 3, 1], [0, 1, 1]][mini(1, stage_idx) if stage_idx < 12 else 2]      # 앞의 방에서 맞은 횟수. VEIL 이 이것을 보고 권한다
 	GameState.recent_stage_deaths = [0, 0, 0] if stage_idx > 0 else []
@@ -501,7 +500,7 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 			var rid: String = str(((n.get("pool") as Array)[i] as Dictionary).get("id", ""))
 			if rid != str(n.get("recommended_id")):
 				n.set("rival_rec_id", rid)
-				n.set("rival_rec_line", "여기가 빠릅니다. 경비는 다른 데로 보냈습니다.")
+				n.set("rival_rec_line", "이 길에는 경비가 없습니다. 제가 다른 데로 보냈습니다.")
 				n.call("_layout")       # 카드에 적힌 추천도 다시 적는다
 				await _frames(3)
 				((n.get("buttons") as Array)[i] as Button).grab_focus()
@@ -510,7 +509,7 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 		await _frames(24)
 	await _save(id)
 	await _clean(n)
-	GameState.story_mode = false
+	GameState.level = Difficulty.FIELD
 
 # 모든 방의 카드를 셋이 나란히 설 때의 폭으로 늘어놓고, 글이 테두리를 넘으면 실패로 알린다. --touch 를 주면 폰 크기로 본다.
 func _route_names(id: String) -> void:
@@ -932,10 +931,10 @@ func _job(id: String) -> void:
 	match id:
 		"turn_faces":
 			await _turn_faces(id)
-		"title", "title_menu", "title_mode", "title_language":
+		"title", "title_menu", "title_level", "title_doors", "title_language":
 			_fake_saves(false, [])
 			GameState.playthrough_count = 0
-			var n: Node = await _title({"title": "STATE_PRESS", "title_menu": "", "title_mode": "STATE_MODE", "title_language": "STATE_LANGUAGE"}[id])
+			var n: Node = await _title({"title": "STATE_PRESS", "title_menu": "", "title_level": "STATE_LEVEL", "title_doors": "STATE_DOORS", "title_language": "STATE_LANGUAGE"}[id])
 			await _save(id)
 			await _clean(n)
 		"title_continue", "title_confirm":
@@ -946,16 +945,16 @@ func _job(id: String) -> void:
 			await _clean(n)
 			_fake_saves(false, [])
 			GameState.playthrough_count = 0
-		"title_mode_story":
-			var n: Node = await _title("STATE_MODE")
-			await _press("ui_right")
-			await _press("ui_right")
+		"title_level_story":
+			var n: Node = await _title("STATE_LEVEL")
+			await _press("ui_up")
+			await _press("ui_up")
 			await _frames(40)
 			await _save(id)
 			await _clean(n)
-		"title_mode_again":
+		"title_doors_again":
 			GameState.tutorial_done = true        # 튜토리얼을 마친 사람에게는 "바로 시작"을 먼저 권한다
-			var n: Node = await _title("STATE_MODE")
+			var n: Node = await _title("STATE_DOORS")
 			await _frames(20)
 			await _save(id)
 			await _clean(n)
@@ -986,10 +985,6 @@ func _job(id: String) -> void:
 			await _route_map(id, 12, "")
 		"routemap_exit":
 			await _route_map(id, 14, "")
-		"routemap_story":
-			await _route_map(id, 2, "")
-		"routemap_story_end":                  # 열차 없이 갱도의 끝에서 시작하는 마지막 지도
-			await _route_map(id, 4, "")
 		"briefing_first", "briefing_act2", "briefing_act3", "briefing_act4", "briefing_act5":
 			# 막 카드를 먼저 찍고, 이어서 첫 말이 다 찍힌 모습을 찍는다.
 			var act: int = {"briefing_act2": 1, "briefing_act3": 2, "briefing_act4": 3, "briefing_act5": 4}.get(id, 0)
@@ -1127,7 +1122,7 @@ func _job(id: String) -> void:
 			await _save(id)
 			GameState.alt_skin_unlocked = false
 			await _clean(n)
-		"death", "death_boss", "death_many", "death_story":
+		"death", "death_boss", "death_many", "death_rookie", "death_level":
 			_fresh(3)
 			GameState.death_count = 1
 			GameState.hurt_by = "저격수"
@@ -1144,12 +1139,11 @@ func _job(id: String) -> void:
 					_fresh(12)
 					GameState.core_lost = true
 					GameState.death_count = 27
-				"death_story":
+				"death_rookie":
 					_fresh(6)
 					GameState.death_count = 2
-					GameState.story_mode = true
-			for i in GameState.death_count:
-				GameState._give_help_heart()      # 쓰러진 횟수만큼 하트를 더 받은 판
+					GameState.level = Difficulty.ROOKIE
+					GameState.death_restart_in_place = true
 			seed(SEED)
 			var n := _scene("res://scenes/death.tscn")
 			if id != "death":
@@ -1158,10 +1152,13 @@ func _job(id: String) -> void:
 				await _frames(40)
 			else:
 				await _frames(260)
+			if id == "death_level":
+				n.call("_change_level")
+				await _frames(40)
 			await _save(id)
 			await _clean(n)
 			GameState.death_restart_in_place = false
-			GameState.story_mode = false
+			GameState.level = Difficulty.FIELD
 		"death_over":
 			# 플레이 중의 진짜 사망. 한 박자 느려진 뒤 멈춘 화면 위에 스스로 얹힌다.
 			_fresh(1)
@@ -1491,14 +1488,14 @@ func _job(id: String) -> void:
 			await _save(id)
 			await _clean(s)
 			GameState.rival_phase_reached = 0
-		"doc_paper", "doc_terminal", "doc_drive":
+		"doc_paper", "doc_terminal":
 			var s := _stage("route_server_hall", 7)
 			await _frames(30)
 			_protect()
 			var doc := ArcturusDocumentOverlay.new()
-			doc.style = {"doc_paper": "paper", "doc_terminal": "terminal", "doc_drive": "drive"}[id]
+			doc.style = {"doc_paper": "paper", "doc_terminal": "terminal"}[id]
 			s.add_child(doc)
-			doc.show_doc({"doc_paper": VeilDialogue.get_arcturus_archive_lines(), "doc_terminal": VeilDialogue.get_server_log_lines(), "doc_drive": VeilDialogue.get_recovery_doc_lines()}[id])
+			doc.show_doc({"doc_paper": VeilDialogue.get_arcturus_archive_lines(), "doc_terminal": VeilDialogue.get_server_log_lines()}[id])
 			await _frames(100)
 			Engine.time_scale = 10.0
 			for k in 5000:
@@ -1673,6 +1670,18 @@ func _job(id: String) -> void:
 			_protect()
 			s.call("_show_pause")
 			await _frames(30)
+			await _save(id)
+			await _clean(s)
+		"pause_level":
+			var s := _stage("route_back_alley", 1)
+			await _frames(40)
+			_protect()
+			s.call("_show_pause")
+			await _frames(10)
+			for b in (s.get("pause_overlay") as Node).find_children("*", "Button", true, false):
+				if (b as Button).text.contains(Loc.t("난이도")):
+					(b as Button).pressed.emit()
+			await _frames(40)
 			await _save(id)
 			await _clean(s)
 		"pause_settings", "pause_tree":
@@ -2095,30 +2104,6 @@ func _job(id: String) -> void:
 						if f == 18:
 							p.set("facing", 1)
 							p.call("_try_dash")]], 9, Vector2i(210, 170), 1.5)
-			await _clean(s)
-		"hud_help":
-			# 쓰러져서 더 받은 하트. 하나, 둘, 하나 잃은 때, 모두 잃은 때, 막 5에서 하트가 잠긴 채로, 가장 많을 때(아홉).
-			var s := _stage("route_back_alley", 1)
-			await _frames(20)
-			_remove_enemies()
-			_protect()
-			var cut := Vector2i(400, 130)
-			var sheet := Image.create(cut.x * 3, cut.y * 2, false, Image.FORMAT_RGBA8)
-			var i: int = 0
-			for row in [[3, 1, 4, 0], [3, 2, 5, 0], [3, 2, 4, 0], [3, 2, 3, 0], [4, 2, 4, 13], [7, 2, 6, 13]]:      # 하트, 더 받은 하트, 남은 하트, 스테이지
-				GameState.current_stage = int(row[3])
-				GameState.player_max_hp = int(row[0])
-				GameState.help_given = int(row[1])
-				GameState.help_act = GameState.act_for_stage(int(row[3]))
-				GameState.player_hp = int(row[2])
-				await _frames(40)
-				await RenderingServer.frame_post_draw
-				var img: Image = get_viewport().get_texture().get_image()
-				img.convert(Image.FORMAT_RGBA8)
-				sheet.blit_rect(img, Rect2i(Vector2i.ZERO, cut), Vector2i((i % 3) * cut.x, (i / 3) * cut.y))
-				i += 1
-			if sheet.save_png("%s/%s.png" % [_out, id]) == OK:
-				_saved += 1
 			await _clean(s)
 		"hud_shards":
 			# 왼쪽 위 판. 조각 0~4개, 막 하나 얻은 순간, 체력이 한 칸 남았을 때.

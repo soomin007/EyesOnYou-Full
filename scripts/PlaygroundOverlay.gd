@@ -8,14 +8,13 @@ extends Node
 # 루트 목록은 RouteData.ALL_ROUTES 단일 소스에서 파생한다(_build_route_section). 예전엔 여기에 12개를
 # 하드코딩해서 새 맵(반응로 제어실·무너지는 터널 등 17종)이 연습장에 안 뜨는 문제가 있었다(2026-07-04 수정).
 
-# 엔딩 에필로그(처리별 탈출 4종 + 스토리 원형) 직행 · disposal_choice까지 세팅해야 맵이
+# 엔딩 에필로그(처리별 탈출 4종) 직행 · disposal_choice까지 세팅해야 맵이
 # 실런과 같은 룰(경보 밀도·붕괴·수색·배웅)로 뜬다. 일반 루트 버튼에선 제외(아래 필터).
 const ENDING_ESCAPES: Array = [
 	{"rid": "route_escape_extract", "label": "반출", "disposal": "extract"},
 	{"rid": "route_escape_destroy", "label": "파기", "disposal": "destroy"},
 	{"rid": "route_escape_conceal", "label": "은닉", "disposal": "conceal"},
 	{"rid": "route_escape_leave",   "label": "잔류", "disposal": "leave"},
-	{"rid": "route_escape",         "label": "스토리 모드", "disposal": ""},
 ]
 
 # 스킬 라인 · 연습장에서 티어 자유 조정용(짧은 라벨).
@@ -232,7 +231,7 @@ func _build_route_section() -> HBoxContainer:
 			continue
 		# 종반 직행 섹션이 전담하는 맵은 일반 목록에서 제외 · 처리 플래그(disposal_choice)나
 		# 페이즈 플래그(rival_phase_reached) 세팅 없이 들어가면 실런과 다른 룰로 뜬다(중복+혼란).
-		if route.has("disposal") or bool(route.get("story_only", false)) or rid_s == "route_core_recovery":
+		if route.has("disposal") or rid_s == "route_core_recovery":
 			continue
 		if not route.has("min_stage"):
 			special.append(route)

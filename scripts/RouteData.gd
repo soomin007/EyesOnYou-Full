@@ -39,7 +39,7 @@ const ALL_ROUTES: Array = [
 		"device": "gun",
 		"hidden": false,
 		"min_stage": 0, "max_stage": 0,
-		# 첫 지도는 스토리 모드처럼 늘 이 길이 골라진 채로 열린다. 섞어 두었을 때는 읽지 않고 확인을 누른 사람의
+		# 첫 지도는 늘 이 길이 골라진 채로 열린다. 섞어 두었을 때는 읽지 않고 확인을 누른 사람의
 		# 절반이 첫 싸움을 저격수가 있는 옥상에서 했다.
 		"guaranteed_in_stages": [0],
 		"tags": ["우회", "어두운_환경"],
@@ -143,21 +143,6 @@ const ALL_ROUTES: Array = [
 		"tags": ["전투", "드론", "원거리"],
 		"veil_comment": "경비를 다 잡아야 문이 열립니다.",
 		"entry_comment": "문이 잠겼어요. 경비가 들어오는 문마다 배전함이 하나씩 있네요.",
-	},
-	{
-		"id": "route_escape",
-		"name": "비상 탈출로",
-		"risk": 1,
-		"reward_type": "",
-		"hidden": false,
-		# 막5 종착(s15=내부14). 본편은 처리별 탈출 4종(아래)이 대체 · 이 원형은 **스토리 모드 전용**
-		# (STORY_SCHEDULE이 직접 참조). story_only는 본편 풀에서 제외 플래그(replay_support_plan §3.2).
-		"min_stage": 14, "max_stage": 14,
-		"available_stages": [14],
-		"story_only": true,
-		"tags": ["우회", "은폐"],
-		"veil_comment": "나가는 길입니다. 이제 경비도 거의 없어요.",
-		"entry_comment": "벽에 숫자 보이시죠? 줄어드는 쪽이 출구예요.",
 	},
 	# ─── 처리별 탈출 4종(replay_support_plan §3.2, Dishonored 최종 미션 문법) ───
 	# s13 처리 선택이 s14의 룰을 바꾼다. 전부 s14 배타 + disposal 키 = 그 처리를 골랐을 때만 풀 진입.
@@ -519,18 +504,6 @@ const ALL_ROUTES: Array = [
 	},
 ]
 
-# 스토리 모드 · 5스테이지 고정 스케줄. 드론과 통신이 끊기는 방과 ??? 맵을 모두 빼고 핵심 동선만.
-# Stage 3 lab 보스 → Stage 4 escape (보스 처치 후 빠져나오는 탈출로).
-# 사용자 의도: 비상탈출로는 보스 잡고 나가는 길.
-const STORY_SCHEDULE: Dictionary = {
-	0: ["route_back_alley", "route_rooftops"],
-	1: ["route_subway"],
-	# 셋째 스테이지에서 VEIL 의 화면이 무너지기 시작한다. 격리 병동은 이야기의 복선이라 두고(불 꺼진 방), 곁에는 늘 밝은 길을 하나 놓는다.
-	2: ["route_ward", "route_testing_grounds"],
-	3: ["route_lab"],
-	4: ["route_escape"],
-}
-
 # 해당 stage에 등장 가능한 맵 풀을 만든다.
 # visited: 이미 선택한 route id 목록 (중복 방문 금지). 비워두면 필터 안 함.
 # guaranteed_in_stages가 있는 맵은 셔플 전 우선 포함된다.
@@ -548,8 +521,6 @@ static func from_high() -> bool:
 	return GameState.route_history.size() >= 2 and _route_elev(str(GameState.route_history[-2])) == "high"
 
 static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> Array:
-	if GameState.story_mode:
-		return _get_story_route_pool(stage_index)
 	# 고도 인접 전이 필터(2026-08-25 A안) · 직전 맵이 옥상/탑(high)이면 지하(under) 후보 제외,
 	# 지하였으면 high 제외. "옥상 직후 폐지하철" 같은 공간 비약 차단(사용자 지적). 막1 전용
 	# (elev는 막1 맵에만 달려 있고, 막2+ 내부 맵은 "" = 무제약).
@@ -566,9 +537,6 @@ static func get_route_pool_for_stage(stage_index: int, visited: Array = []) -> A
 			continue
 		if _elev_jump(prev_elev, _route_elev_of(route)):
 			elev_cut.append(route)
-			continue
-		# 스토리 전용 원형(비상 탈출로)은 본편 풀에서 제외 · 처리별 4종이 대체.
-		if bool(route.get("story_only", false)):
 			continue
 		# 처리별 탈출 · disposal 키가 있으면 이번 런의 처리 선택과 일치할 때만(§3.2).
 		# 빈 값 폴백은 EndingResolver와 동일하게 extract(정상 흐름에선 s13 터널에서 항상 설정됨).
@@ -644,24 +612,6 @@ static func device_of(route_id: String) -> String:
 static func _worth(route: Dictionary) -> String:
 	return "???" if bool(route.get("hidden", false)) else "%d %s" % [int(route.get("risk", 0)), str(route.get("reward_type", ""))]
 
-static func _get_story_route_pool(stage_index: int) -> Array:
-	var ids: Array = STORY_SCHEDULE.get(stage_index, [])
-	# 스토리 고정 스케줄에도 고도 전이 필터 적용 · 옥상(s0) 뒤 지하철(s1) 같은 비약 조합은
-	# 그 판에서 숨긴다. 전부 걸러지면 필터 해제(선택지 0 방지).
-	var prev_elev: String = _route_elev(GameState.current_route_id)
-	var out: Array = []
-	var cut: Array = []
-	for rid in ids:
-		for r in ALL_ROUTES:
-			var route: Dictionary = r
-			if route.get("id", "") == rid:
-				if _elev_jump(prev_elev, _route_elev_of(route)):
-					cut.append(_apply_story_overrides(route))
-				else:
-					out.append(_apply_story_overrides(route))
-				break
-	return out if not out.is_empty() else cut
-
 # ─── 고도 밴드(elev) · 막1 공간 개연성 필터 ───
 static func _route_elev_of(route: Dictionary) -> String:
 	return str(route.get("elev", ""))
@@ -676,25 +626,6 @@ static func _route_elev(route_id: String) -> String:
 # 옥상/탑(high) ↔ 지하(under) 직행만 비약으로 본다. 지상(ground)·미지정("")은 어느 쪽과도 인접 가능.
 static func _elev_jump(prev: String, next: String) -> bool:
 	return (prev == "high" and next == "under") or (prev == "under" and next == "high")
-
-# 스토리 모드에서 명칭/설명/멘트가 일반 모드와 의미가 다른 경우 override.
-# 사용자 피드백: "비상 탈출로"가 보스 후 stage라 임무 시작 단계에서 어색했음.
-const STORY_OVERRIDES: Dictionary = {
-	"route_escape": {
-		"name": "최종 탈출",
-		"veil_comment": "나가는 길입니다. 이제 경비도 거의 없어요.",
-	},
-}
-
-static func _apply_story_overrides(route: Dictionary) -> Dictionary:
-	var rid: String = str(route.get("id", ""))
-	if not STORY_OVERRIDES.has(rid):
-		return route
-	var copy: Dictionary = route.duplicate()
-	var override: Dictionary = STORY_OVERRIDES[rid]
-	for k in override.keys():
-		copy[k] = override[k]
-	return copy
 
 static func _stage_in_range(route: Dictionary, stage_index: int) -> bool:
 	# 명시적 available_stages가 있으면 우선 (디버그/특수 용도).
@@ -861,7 +792,7 @@ static func choose_veil_recommendation_with_reason(pool: Array, dark: String = "
 static func entry_hp() -> int:
 	if GameState.story_mode or GameState.playground_active or GameState.is_act_start(GameState.current_stage):
 		return GameState.effective_max_hp()
-	return mini(GameState.player_hp + GameState.next_refill(), GameState.effective_max_hp())
+	return mini(GameState.player_hp, GameState.effective_max_hp())
 
 # 카드에 적힌 위험 가운데 가장 낮은 것과 가장 높은 것. 숨은 방은 물음표로 적히므로 세지 않는다.
 static func _risk_span(pool: Array) -> Vector2i:
@@ -934,11 +865,9 @@ static func place_name(rid: String) -> String:
 			return str(r["name"])
 	return ""
 
-# id → 표시용 맵 이름. 스토리 모드면 override 명칭(예: route_escape="최종 탈출")을 반영한다.
+# id → 표시용 맵 이름.
 static func name_for_id(rid: String) -> String:
 	var route: Dictionary = get_route_by_id(rid)
 	if route.is_empty():
 		return "?"
-	if GameState.story_mode:
-		route = _apply_story_overrides(route)
 	return str(route.get("name", "?"))

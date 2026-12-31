@@ -95,7 +95,7 @@ func hurt(n: int, at: Vector2, big: bool) -> void:
 
 # 요원의 총에 맞았다. 총알이 가진 피해 n 을 이 싸움의 크기로 바꾸어 깎고, 깎은 몫을 돌려준다.
 func shot(n: int, at: Vector2, big: bool) -> float:
-	var worth: float = float(n) * GRAZE * pow(GameState.offense_factor(), PUNCH - 1.0)
+	var worth: float = float(n) * GRAZE * pow(GameState.offense_factor(), PUNCH - 1.0) / Difficulty.boss_share()
 	_crumb += worth
 	var whole: int = int(_crumb)
 	_crumb -= float(whole)

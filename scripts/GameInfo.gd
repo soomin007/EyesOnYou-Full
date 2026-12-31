@@ -5,8 +5,8 @@ extends RefCounted
 # 말투와 낱말은 docs/design/ui_text.md 를 따른다. 화면에 뜨는 글에는 em dash(U+2014)와 가운뎃점을 쓰지 않는다.
 # 업데이트 내역 화면은 2026-12-27에 없앴다. 그때까지 실렸던 글은 docs/release/changes_2026.md 에 있다.
 
-# 스테이지마다 한 줄씩 차례대로 보이는 요령. 한 판은 열다섯 스테이지이므로 열다섯 줄이면 되고,
-# 스토리 모드에서는 앞의 다섯 줄만 나온다. 적이나 스킬의 규칙이 바뀌면 여기도 함께 고친다.
+# 스테이지마다 한 줄씩 차례대로 보이는 요령. 한 판은 열다섯 스테이지이므로 열다섯 줄이면 된다.
+# 적이나 스킬의 규칙이 바뀌면 여기도 함께 고친다. "이야기"에는 회복 조각이 없으므로 그것을 말하는 줄은 뺀다.
 const TIPS: Array = [
 	"공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요.",
 	"적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다.",
@@ -27,8 +27,5 @@ const TIPS: Array = [
 
 # 팁 1개 · index로 결정적 선택(맵마다 다르게 돌리되 Math.random 없이).
 static func tip_at(index: int) -> String:
-	if TIPS.is_empty():
-		return ""
-	var i: int = index % TIPS.size()
-	var t: String = TIPS[i]
-	return t
+	var says: Array = TIPS.filter(func(t: String) -> bool: return not (GameState.story_mode and t.contains("회복 조각")))
+	return str(says[index % says.size()])

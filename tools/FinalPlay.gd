@@ -985,11 +985,11 @@ func _rule_falls() -> void:
 	_expect("하트 수만큼 맞으면 쓰러진다", s.falling, "(하트 %d)" % hearts)
 	_expect("막의 처음이 아니라 이 자리에서 다시 한다", GameState.death_restart_in_place and GameState.current_stage == FinalRun.STAGE and GameState.current_route_id == FinalRun.ROOM)
 	var card: Node = (load("res://scripts/Death.gd") as GDScript).new()
-	_expect("사망 화면이 그 장부터라고 말한다", str(card.call("_boss_resume_line")) == Loc.t("보스전 %d단계부터 다시 시작") % 2, str(card.call("_boss_resume_line")))
+	_expect("사망 화면이 그 장부터라고 말한다", str(card.call("_resume_line")) == Loc.t("보스전 %d단계부터 다시 시작") % 2, str(card.call("_resume_line")))
 	card.free()
 	_expect("쓰러지면 다시 열기를 청한다", await _until(func() -> bool: return FinalRun.want == "again", 6.0))
 	await _boot()
-	_expect("같은 장이 하트를 하나 더 받아 가득 찬 체력으로 다시 열린다", FinalRun.chapter == 1 and GameState.player_hp == hearts + 1 and GameState.player_hp == GameState.effective_max_hp() and _s().boss.hp == FinalRun.ENDS[0], "(체력 %d, 보스 %d)" % [GameState.player_hp, _s().boss.hp])
+	_expect("같은 장이 가득 찬 체력으로 다시 열린다", FinalRun.chapter == 1 and GameState.player_hp == hearts and GameState.player_hp == GameState.effective_max_hp() and _s().boss.hp == FinalRun.ENDS[0], "(체력 %d, 보스 %d)" % [GameState.player_hp, _s().boss.hp])
 
 # 불 꺼진 장에서는 VEIL 이 총구를 맞춘다. 막힌 것이 없는 자리에서 쏘면 맞는다.
 func _rule_dark() -> void:

@@ -40,7 +40,7 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 					"desc": Loc.t("스킬을 모두 익혔습니다. 대신 체력을 %d칸 회복합니다.") % GameState.OVERFLOW_HEAL_AMOUNT}]
 			else:
 				picks = [{"id": OVERFLOW_PICK_ID, "name": "추가 점수", "family": "", "tier": 0,
-					"desc": Loc.t("스킬을 모두 익혔습니다. 대신 점수를 %d점 받습니다.") % GameState.OVERFLOW_SCORE_BONUS}]
+					"desc": Loc.t("스킬을 모두 익혔습니다. 대신 점수를 %d점 받습니다.") % GameState.worth(GameState.OVERFLOW_SCORE_BONUS)}]
 	if overflow_mode:
 		# 만렙 상태에선 추천 멘트가 가리킬 스킬 카드가 없다, 혼란 방지로 멘트/추천 생략.
 		advice_line = ""

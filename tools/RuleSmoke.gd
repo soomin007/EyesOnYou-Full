@@ -13,9 +13,9 @@ extends Node
 #      쓰러지는 사이에 출구에 밀려 들어가거나 마지막 적이나 첫 보스가 쓰러져도 깬 것이 아니고, 그때 뜬 레벨업 카드를 골라도
 #      사망 화면 뒤의 세계는 멈춘 채다.
 #   ⑦ 보스전에서 쓰러지면 그때의 단계에서 다시 한다: 14-1 의 단계와 제자리, SENTINEL 의 둘째와 셋째 페이즈(체력, 망가진 구멍)
-#   ⑧ 문서 서식: 종이/콘솔/뷰어 3양식이 행마다 컨테이너·타이핑 라벨을 1:1로 갖고, 실측 높이가 0보다 크며
-#      종이 높이 = 행 합 · 종이 문서엔 장(section) 3개 · 글자 없는 행(괘선·장 경계·게이지)은 정적 판정
-#   ⑨ 설정 디버그 탭 "문서 열람": 잠금 해제 상태의 설정에 문서 버튼 3개 · 각 버튼이 해당 양식 오버레이를 열고
+#   ⑧ 문서 서식: 종이와 콘솔 두 양식이 행마다 컨테이너·타이핑 라벨을 1:1로 갖고, 실측 높이가 0보다 크며
+#      종이 높이 = 행 합 · 종이 문서엔 장(section) 3개 · 글자 없는 행(괘선·장 경계)은 정적 판정
+#   ⑨ 설정 디버그 탭 "문서 열람": 잠금 해제 상태의 설정에 문서 버튼 2개 · 각 버튼이 해당 양식 오버레이를 열고
 #      (행 > 0 · pause · layer 60) 닫으면 pause 해제 + 노드 제거 · 타이틀 메인 메뉴엔 문서 버튼 없음 ·
 #      Stage 래퍼와 VeilDialogue 단일 소스가 같은 행 수
 #   ⑪ 타이틀 pause 안전망(09-10): pause·time_scale이 넘어온 상태로 타이틀 진입 → _ready가 복원 ·
@@ -23,10 +23,10 @@ extends Node
 #   ⑫ 탈출로의 음악: 터널 안에서는 제 음량이고, 터널을 나서면 골까지 서서히 잦아든다. 다음 방은 다시 제 음량이다.
 #   ⑬ 회복 조각(12-23): 200px 안에서 잡으면 하나, 멀리서 잡으면 없음 · 네 개 = 체력 한 칸 · 가득하면 네 개까지 모아 두었다가
 #      맞은 뒤의 무적이 끝날 때 쓴다 · 저장과 막 되감기 · 대시로 적의 공격을 흘려보내면 0.25초 느려지고 하나(1.5초에 한 번) ·
-#      장치의 피해와 맞은 뒤의 무적은 세지 않는다 · 스토리 모드에는 없다
+#      장치의 피해와 맞은 뒤의 무적은 세지 않는다 · "이야기"에는 없다
 #   ⑭ 호출병이 증원을 부르고 0.6초 안에 죽어도 증원은 온다(12-23)
 #   ⑮ 매복(12-23): 선을 넘기 전에는 없고, 넘으면 예고가 먼저 뜬 뒤 0.85초에 요원을 보며 나온다. 한 번 터진 매복은
-#      되돌아와도 다시 터지지 않고, 이야기 모드에서는 걸리지 않는다.
+#      되돌아와도 다시 터지지 않고, "이야기"에서는 걸리지 않는다.
 #   ⑯ 부서지는 엄폐물(12-23): 한 번의 사격은 몇 발이든 한 번만 깎는다. 방벽은 곁에서 쏜 요원의 탄을 틈으로 내보내고,
 #      멀리서 쏜 탄과 적의 탄은 막는다. 차는 요원의 탄을 내보내지 않는다.
 #   ⑰ 웨이브의 적은 위험도와 상관없이 자료에 적힌 수만큼, 적힌 자리에 나온다(12-23).
@@ -99,7 +99,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "help_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -465,12 +465,12 @@ func _heal_shards_case() -> void:
 	_dash_through(p, true)
 	_check("무적이 끝난 뒤에는 다시 센다", GameState.heal_shards == 2, "n=%d" % GameState.heal_shards)
 	await get_tree().create_timer(0.4, true, false, true).timeout
-	# 스토리 모드
-	GameState.story_mode = true
+	# "이야기"
+	GameState.level = Difficulty.STORY
 	GameState.heal_shards = 0
 	await _kill_at(stage, p, 120.0)
-	_check("스토리 모드에는 조각이 없다", GameState.heal_shards == 0)
-	GameState.story_mode = false
+	_check("\"이야기\"에는 조각이 없다", GameState.heal_shards == 0)
+	GameState.level = Difficulty.FIELD
 	stage.queue_free()
 	await get_tree().process_frame
 
@@ -699,11 +699,11 @@ func _ace_case() -> void:
 		await get_tree().process_frame
 	GameState.playground_active = false
 	_check("막 2에는 정찰병과 조준병이 섞이고, 다시 들어가도 같다", str(stood[1]) == str(stood[2]) and stood[1].any(func(w: Array) -> bool: return w[1]) and stood[1].any(func(w: Array) -> bool: return not w[1]), str(stood[1]))
-	# 체력을 올린 것은 일반 모드뿐이다. 스토리 모드의 경비는 전처럼 두 발에 쓰러진다.
-	var easy: Node = await _boot("route_back_alley", 0, func() -> void: GameState.story_mode = true, 0)
+	# 체력을 올린 것은 "이야기"가 아닐 때뿐이다. "이야기"의 경비는 전처럼 두 발에 쓰러진다.
+	var easy: Node = await _boot("route_back_alley", 0, func() -> void: GameState.level = Difficulty.STORY, 0)
 	var soft: Array = get_tree().get_nodes_in_group("enemy").filter(func(n: Node) -> bool: return n is Enemy and (n as Enemy).behavior.id == "patrol").map(func(n: Node) -> int: return (n as Enemy).hp)
-	_check("스토리 모드의 경비는 두 발에 쓰러진다", not soft.is_empty() and soft.all(func(h: int) -> bool: return h == 2), str(soft))
-	GameState.story_mode = false
+	_check("\"이야기\"의 경비는 두 발에 쓰러진다", not soft.is_empty() and soft.all(func(h: int) -> bool: return h == 2), str(soft))
+	GameState.level = Difficulty.FIELD
 	easy.queue_free()
 	await get_tree().process_frame
 	_check("조준병의 총알이 정찰병의 것보다 빠르다", EnemyBullet.pace(true) > EnemyBullet.pace(false) * 1.3, "%.0f, %.0f" % [EnemyBullet.pace(true), EnemyBullet.pace(false)])
@@ -880,10 +880,10 @@ func _ambush_case() -> void:
 	await stand.call(700.0, 0.2)
 	await stand.call(960.0, 1.2)
 	_check("한 번 터진 매복은 다시 터지지 않는다", count.call() == before + 1 and waves._ambushes.is_empty())
-	GameState.story_mode = true
+	GameState.level_here = Difficulty.STORY
 	waves._arm_ambushes()
-	_check("이야기 모드에서는 걸리지 않는다", waves._ambushes.is_empty())
-	GameState.story_mode = false
+	_check("\"이야기\"에서는 걸리지 않는다", waves._ambushes.is_empty())
+	GameState.level_here = Difficulty.FIELD
 	stage.queue_free()
 	await get_tree().process_frame
 
@@ -1241,7 +1241,7 @@ func _sheet_of(e: Node) -> String:
 func _rush_men_case() -> void:
 	_rushed = true
 	for easy: bool in [false, true]:
-		var stage: Stage = await _boot("route_testing_grounds", 8, func() -> void: GameState.story_mode = easy) as Stage
+		var stage: Stage = await _boot("route_testing_grounds", 8, func() -> void: GameState.level = Difficulty.STORY if easy else Difficulty.FIELD) as Stage
 		var row: Dictionary = (stage._map_data.get("rush", [{"x": 0.0, "men": []}]) as Array)[0]
 		var p: Player = stage.player as Player
 		p.set_physics_process(false)
@@ -1263,7 +1263,7 @@ func _rush_men_case() -> void:
 			e.queue_free()
 		await _ticks(200)
 		var men: Array = came.call()
-		_check("자리가 나면 %s" % ("둘만 온다" if easy else "표에 적힌 수만큼 온다"), men.size() == (StageRush.STORY_MEN if easy else (row["men"] as Array).size()), str(men.size()))
+		_check("자리가 나면 %s" % ("둘만 온다" if easy else "표에 적힌 수만큼 온다"), men.size() == (Difficulty.STORY_MEN if easy else (row["men"] as Array).size()), str(men.size()))
 		_check("모두 땅에 내려선다", men.all(func(e: Enemy) -> bool: return e.is_on_floor()))
 		# 몇 발에 쓰러지는지가 그림에서 보여야 한다. 한 발은 복면, 세 발은 붉은 투구, 다섯 발은 보라색 조준병이다
 		_check("한 발에 쓰러지는 사람은 복면을 쓴 그림이다", men.all(func(e: Enemy) -> bool: return e.elite or _sheet_of(e) == ("swarm" if e.swarm else ("ace" if e.ace else "guard"))),
@@ -1279,7 +1279,7 @@ func _rush_men_case() -> void:
 		await _ticks(4)
 		_check("한 발이면 쓰러진다", men.all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead or not (e as Enemy).swarm))
 		_check("경험치는 하나만 남긴다", get_tree().get_nodes_in_group("xp_orb").size() - gems <= 1, str(get_tree().get_nodes_in_group("xp_orb").size() - gems))
-		GameState.story_mode = false
+		GameState.level = Difficulty.FIELD
 		await _shut(stage)
 	_rushed = false
 
@@ -1289,7 +1289,7 @@ func _crowd_lead_case() -> void:
 	for one: Array in [["route_testing_grounds", 4, "ace", 5], ["route_freight_lift", 9, "elite", 9]]:
 		var key: String = one[2]
 		for easy: bool in [false, true]:
-			var stage: Stage = await _boot(str(one[0]), int(one[1]), func() -> void: GameState.story_mode = easy) as Stage
+			var stage: Stage = await _boot(str(one[0]), int(one[1]), func() -> void: GameState.level = Difficulty.STORY if easy else Difficulty.FIELD) as Stage
 			var rows: Array = (stage._map_data.get("rush", []) as Array).filter(func(r: Dictionary) -> bool:
 				return (r["men"] as Array).any(func(m: Variant) -> bool: return m is Dictionary and (m as Dictionary).get(key) == true))
 			_check("앞장이 선 무리가 적혀 있다", not rows.is_empty(), str(one[0]))
@@ -1314,7 +1314,7 @@ func _crowd_lead_case() -> void:
 				return float(r.get("x", INF)) <= float(row["x"]) and (r["men"] as Array).any(func(m: Variant) -> bool: return m is Dictionary and ((m as Dictionary).has("ace") or (m as Dictionary).has("elite")))).size()
 			var heavy: Array = men.filter(func(e: Enemy) -> bool: return not e.swarm and e.behavior.id == "patrol")
 			_check("나머지는 한 발에 쓰러지는 떼다", not men.is_empty() and heavy.size() <= led, "%d/%d" % [heavy.size(), led])
-			GameState.story_mode = false
+			GameState.level = Difficulty.FIELD
 			await _shut(stage)
 	_rushed = false
 
@@ -1322,7 +1322,7 @@ func _crowd_lead_case() -> void:
 func _last_crowd_case() -> void:
 	_rushed = true
 	for easy: bool in [false, true]:
-		var stage: Stage = await _boot("route_back_alley", 0, func() -> void: GameState.story_mode = easy) as Stage
+		var stage: Stage = await _boot("route_back_alley", 0, func() -> void: GameState.level = Difficulty.STORY if easy else Difficulty.FIELD) as Stage
 		var rows: Array = (stage._map_data.get("rush", []) as Array).filter(func(r: Dictionary) -> bool: return bool(r.get("gate", false)))
 		_check("문 앞에 마지막 떼가 하나 적혀 있다", rows.size() == 1)
 		if rows.is_empty():
@@ -1340,7 +1340,7 @@ func _last_crowd_case() -> void:
 		p.global_position = Vector2(float(row["x"]) + 6.0, stage.GROUND_Y)
 		await _ticks(260)
 		var men: Array = get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool: return e.has_meta("rush") and not (e as Enemy).dead and (e as Enemy).global_position.x > float(row["x"]))
-		var want: int = StageRush.STORY_MEN if easy else (row["men"] as Array).size()
+		var want: int = Difficulty.STORY_MEN if easy else (row["men"] as Array).size()
 		_check("문 앞의 떼가 온다", men.size() == want, str(men.size()))
 		for i in range(1, men.size()):
 			(men[i] as Enemy).take_damage(99, 1)
@@ -1350,7 +1350,7 @@ func _last_crowd_case() -> void:
 			(men[0] as Enemy).take_damage(99, 1)
 		await _ticks(6)
 		_check("마지막 사람까지 쓰러지면 열린다", stage.mid_gate.opened())
-		GameState.story_mode = false
+		GameState.level = Difficulty.FIELD
 		await _shut(stage)
 	_rushed = false
 
@@ -1709,13 +1709,12 @@ func _sentinel_burn_case() -> void:
 	_check("쓴 구멍은 망가지고 배전함도 멎는다", g.crushed and g.box.done and GameState.boss_holes == [480])
 	await _leave(lab)
 
-# ⑧ 문서 서식 · 3양식을 실제 Stage 위에서 열어 행 배치 정합을 단언한다(타이핑은 기다리지 않는다).
+# ⑧ 문서 서식 · 2양식을 실제 Stage 위에서 열어 행 배치 정합을 단언한다(타이핑은 기다리지 않는다).
 func _doc_format_case() -> void:
 	var stage: Node = await _boot("route_back_alley", 1)
 	var specs: Array = [
 		{"style": "paper", "fn": "_arcturus_document_lines", "sections": 3},
 		{"style": "terminal", "fn": "_server_log_doc_lines", "sections": 0},
-		{"style": "drive", "fn": "_lab_recovery_doc_lines", "sections": 0},
 	]
 	for sp_raw in specs:
 		var sp: Dictionary = sp_raw
@@ -1760,12 +1759,9 @@ func _doc_format_case() -> void:
 		for d2_raw in ld:
 			var d2: Dictionary = d2_raw
 			var k: String = str(d2.get("kind", "body"))
-			if k == "blank" or k == "rule" or k == "sheet" or k == "bar":
+			if k == "blank" or k == "rule" or k == "sheet":
 				expect_static += 1
 		_check("%s · 정적 행 = 글자 없는 행(%d)" % [style, expect_static], statics == expect_static, "statics=%d typed=%d" % [statics, typed])
-		# 첫 행이 정적(뷰어의 게이지)이어도 타이핑 상태가 멈추지 않고 delay로 넘어간다.
-		if bool(doc.call("_is_static_row", 0)):
-			pass
 		doc.call("_start_finalize")
 		doc.queue_free()
 		await get_tree().process_frame
@@ -1773,7 +1769,7 @@ func _doc_format_case() -> void:
 	stage.queue_free()
 	await get_tree().process_frame
 
-# ⑨ 설정 디버그 탭 문서 열람 · Stage 없이 VeilDialogue 단일 소스로 3양식이 열린다. 타이틀 메인 메뉴에는
+# ⑨ 설정 디버그 탭 문서 열람 · Stage 없이 VeilDialogue 단일 소스로 두 양식이 열린다. 타이틀 메인 메뉴에는
 # 문서 버튼이 없어야 한다(메뉴 버튼으로 냈다가 회수 · 2026-08-30 사용자 지정 자리 = 디버그 탭).
 func _settings_docs_case() -> void:
 	var title: Node = (load("res://scenes/title.tscn") as PackedScene).instantiate()
@@ -1796,9 +1792,9 @@ func _settings_docs_case() -> void:
 		await get_tree().process_frame
 	var doc_btns: Array = []
 	_collect_buttons(settings, doc_btns, "doc_style")
-	_check("설정 디버그 탭 문서 버튼 3개", doc_btns.size() == 3, str(doc_btns.size()))
-	var styles: Array = ["paper", "terminal", "drive"]
-	for i in 3:
+	_check("설정 디버그 탭 문서 버튼 2개", doc_btns.size() == 2, str(doc_btns.size()))
+	var styles: Array = ["paper", "terminal"]
+	for i in 2:
 		if i >= doc_btns.size():
 			break
 		(doc_btns[i] as Button).pressed.emit()
@@ -1872,7 +1868,7 @@ func _side_trip_case() -> void:
 	map.call("_on_button_pressed", 0)
 	stage = await _arrive(SceneRouter.STAGE)
 	await _side_trip(stage, "연습장으로 가기", FileAccess.get_file_as_bytes(SMOKE_RUN))
-	get_tree().current_scene.call("_start", false, false)
+	get_tree().current_scene.call("_start", false)
 	await _arrive(SceneRouter.BRIEFING)
 	_check("새 판을 시작하면 이어하기가 없다", not GameState.has_run() and not FileAccess.file_exists(SMOKE_RUN))
 	get_tree().current_scene.queue_free()
@@ -1947,8 +1943,6 @@ func _death_fit_case() -> void:
 	GameState.death_count = 1
 	GameState.hurt_by = "보스의 내리찍기"
 	GameState.current_stage = 13
-	GameState.help_given = GameState.HELP_HEARTS
-	GameState.help_act = GameState.act_for_stage(GameState.current_stage)
 	for phone in [false, true]:
 		OrientationGuard._touch_cached = 1 if phone else 0
 		win.content_scale_factor = OrientationGuard.MENU_UI_SCALE if phone else 1.0
@@ -1970,22 +1964,24 @@ func _death_fit_case() -> void:
 					if (n as Label).text == "MISSION FAILED" and (n as Label).global_position.y < least:
 						least = (n as Label).global_position.y
 						worst = "%s %s" % [code, line]
-			if scr._tail.get_combined_minimum_size().x - scr._wide > float(over[0]):
-				over = [scr._tail.get_combined_minimum_size().x - scr._wide, code]
+			for row: Control in scr._tail.get_children():
+				# 단추 셋은 글 기둥과 요원 사이의 빈자리(90)까지 나가도 된다
+				var out: float = row.get_combined_minimum_size().x - scr._wide - (0.0 if row.find_children("*", "Button", true, false).is_empty() else 90.0)
+				if out > float(over[0]):
+					over = [out, code]
 			for n in scr._tail.find_children("*", "Label", true, false):
 				if (n as Label).get_line_count() > 1:
 					turned.append("%s %s" % [code, (n as Label).text])
 			scr.queue_free()
 			await _frames(2)
-		_check("%s: 다시 시작하는 자리와 하트를 알리는 줄이 글 기둥보다 넓지 않다" % ("폰" if phone else "컴퓨터"), float(over[0]) <= 1.0, "%.0f 넘침, %s" % over)
-		_check("%s: 하트를 알리는 두 줄은 어느 말로도 한 줄에 들어간다" % ("폰" if phone else "컴퓨터"), turned.is_empty(), ", ".join(turned))
+		_check("%s: 다시 시작하는 자리와 난이도를 알리는 줄이 글 기둥보다 넓지 않다" % ("폰" if phone else "컴퓨터"), float(over[0]) <= 1.0, "%.0f 넘침, %s" % over)
+		_check("%s: 아래쪽의 줄들은 어느 말로도 한 줄에 들어간다" % ("폰" if phone else "컴퓨터"), turned.is_empty(), ", ".join(turned))
 		_check("%s: 제목이 화면 위로 넘어가지 않는다" % ("폰" if phone else "컴퓨터"), least >= 4.0, "가장 높은 때 %.0f, %s" % [least, worst])
 	Loc.use(tongue)
 	OrientationGuard._touch_cached = finger
 	win.content_scale_factor = was
 	GameState.hurt_by = ""
 	GameState.current_stage = 0
-	GameState.help_given = 0
 	await _frames(1)
 
 # 쓰러진 화면이 마지막으로 맞은 것을 적는다. 지키던 코어를 잃었을 때는 그것을 적는다.
@@ -2095,9 +2091,6 @@ func _last_run_case() -> void:
 	GameState.start_main_game()
 	var page: String = VeilDialogue.get_intro_records()[1]
 	_check("다음 판의 의뢰서 뒷장에 그것이 적혀 있다", "처리: 파기" in page and "맡긴 장치: 포탑, 증기" in page and "끊은 장치: 열차, 전기, 프레스" in page, page.replace("\n", " / "))
-	GameState.story_mode = true
-	_check("스토리 모드의 의뢰서에는 적지 않는다", VeilDialogue.get_intro_records()[1] == VeilDialogue.INTRO_SYSTEM_REPLAY)
-	GameState.story_mode = false
 	for how: String in ["맡겼던 장치", "말을 듣는 동안 만난, 맡겼던 장치", "끊었던 장치", "이번 판에서 이미 본 장치"]:
 		var stage: Stage = await _boot("route_back_alley", 0, func() -> void:
 			GameState.rival_last_held = {"gun": 2 if how == "끊었던 장치" else 1}
@@ -2360,7 +2353,7 @@ func _run_start_case() -> void:
 				(await _arrive(SceneRouter.TUTORIAL)).call("_finish_tutorial")
 			"튜토리얼을 건너뛴 판":
 				SceneRouter.go(get_tree(), SceneRouter.TITLE)
-				(await _arrive(SceneRouter.TITLE)).call("_start", false, false)
+				(await _arrive(SceneRouter.TITLE)).call("_start", false)
 			_:
 				SceneRouter.go(get_tree(), SceneRouter.CREDITS)
 				(await _arrive(SceneRouter.CREDITS)).call("_on_replay_pressed")
@@ -2659,7 +2652,7 @@ func _map_finger_case() -> void:
 				map.set("hovered_idx", 0)
 				map.set("recommended_id", str((three[0] as Dictionary).get("id", "")))
 				map.set("rival_rec_id", str((three[-1] as Dictionary).get("id", "")))
-				map.set("rival_rec_line", "이번에는 거짓말이 아닙니다.")
+				map.set("rival_rec_line", "이번에는 정말입니다. 이쪽이 안전합니다.")
 				map.call("_layout")
 				for i in three.size():
 					map.set("hovered_idx", i)
@@ -5915,15 +5908,6 @@ func _route_mix_case() -> void:
 			GameState.route_history.append(next)
 			GameState.current_route_id = next
 	randomize()
-	GameState.story_mode = true            # 스토리 모드는 나올 길이 정해져 있으므로, 앞에서 고를 수 있는 길마다 다음 지도를 열어 본다
-	for s in GameState.STORY_TOTAL_STAGES:
-		for past in ([""] if s == 0 else RouteData.STORY_SCHEDULE[s - 1]):
-			GameState.current_stage = s
-			GameState.current_route_id = str(past)
-			var ids: Array = RouteData.get_route_pool_for_stage(s).map(func(r: Dictionary) -> String: return str(r["id"]))
-			if ids.all(func(id: String) -> bool: return MapData.is_dark(id)):
-				dark.append("스토리 모드 STAGE %d 어두운 길만 있음 %s" % [s + 1, ids])
-	GameState.story_mode = false
 	var rates: PackedStringArray = PackedStringArray()
 	for s in GameState.TOTAL_STAGES:
 		if same.has(s):
@@ -5970,9 +5954,6 @@ func _dock_case() -> void:
 		return GameState.dock_due())
 	_check("승강장은 막 2의 마지막 스테이지에만 붙는다", when == [5], str(when))
 	GameState.current_stage = 5
-	GameState.story_mode = true
-	_check("스토리 모드에는 승강장이 없다", not GameState.dock_due())
-	GameState.story_mode = false
 	var lost: Array = []
 	for q in RouteData.ALL_ROUTES:
 		if not RouteData._stage_in_range(q, 5):
@@ -6005,7 +5986,7 @@ func _dock_case() -> void:
 	_check("새 판에는 빼앗은 장치가 없다", GameState.taken.is_empty() and GameState.dock_from == "")
 	RunStore.restore_run_state(cf, "run")
 	_check("저장한 판을 이으면 빼앗은 장치가 그대로다", GameState.taken == ["steam", "weight"], str(GameState.taken))
-	# 막 3의 첫 브리핑은 승강장에서 정한 것을 두고 말한다. 정한 것이 없거나 스토리 모드이면 여느 브리핑이다.
+	# 막 3의 첫 브리핑은 승강장에서 정한 것을 두고 말한다. 정한 것이 없으면 여느 브리핑이다.
 	var said: Dictionary = {}
 	for rail in [1, 2]:
 		for dock in [0, 1, 2]:
@@ -6250,11 +6231,9 @@ func _trust_dots_case() -> void:
 					apart.append("%d%d 눈금 %s" % [first, second, marks])
 	_check("맡긴 장치가 더 많으면 시설이 남고, 정한 것이 없으면 추천을 따른 비율로 가르며, 눈금도 그와 같다", apart.is_empty(), str(apart.slice(0, 5)))
 	GameState.held = {"gun": 1, "train": 1}
-	GameState.story_mode = true
 	var two: Array = GameState.device_marks()
-	var whole: Array = GameState.device_marks({"gun": 2, "train": 2, "steam": 1})      # 본편에서 남긴 기록을 보여 줄 때
-	GameState.story_mode = false
-	_check("스토리 모드의 눈금은 정할 수 있는 둘만 그리고, 본편의 기록은 다섯을 다 그린다", two == [1, 1] and whole == [2, 2, 1, 0, 0], "%s %s" % [two, whole])
+	var whole: Array = GameState.device_marks({"gun": 2, "train": 2, "steam": 1})      # 지난 판의 기록을 보여 줄 때
+	_check("눈금은 늘 다섯을 다 그린다", two == [1, 1, 0, 0, 0] and whole == [2, 2, 1, 0, 0], "%s %s" % [two, whole])
 	GameState.start_main_game()
 	GameState.trust_score = 14
 	GameState.shared_hardship = 3
@@ -6399,21 +6378,24 @@ func _fire_floor_case() -> void:
 func _map_hearts_case() -> void:
 	RunStore.path = SMOKE_RUN
 	get_tree().current_scene = null
-	# 이름, 스테이지, 지금 칸, 최대 칸, 스토리 모드 / 지도와 방에 보일 하트(찬 칸, 최대 칸, 잠긴 칸)
+	# 이름, 스테이지, 지금 칸, 카드로 늘린 최대 칸, 난이도 / 지도와 방에 보일 하트(찬 칸, 최대 칸, 잠긴 칸)
 	for row in [
-		["막 안", 1, 1, 3, false, Vector3i(1, 3, 0), Vector3i(1, 3, 0)],
-		["막2의 첫 지도", 3, 1, 3, false, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
-		["막4의 첫 지도", 9, 1, 4, false, Vector3i(4, 4, 0), Vector3i(3, 3, 1)],
-		["막4 안", 10, 2, 4, false, Vector3i(2, 3, 1), Vector3i(2, 3, 1)],
-		["막5의 첫 지도", 12, 1, 5, false, Vector3i(4, 4, 1), Vector3i(3, 3, 2)],
-		["스토리 모드", 2, 1, 3, true, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
+		["막 안", 1, 1, 3, Difficulty.FIELD, Vector3i(1, 3, 0), Vector3i(1, 3, 0)],
+		["막2의 첫 지도", 3, 1, 3, Difficulty.FIELD, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
+		["막4의 첫 지도", 9, 1, 4, Difficulty.FIELD, Vector3i(4, 4, 0), Vector3i(3, 3, 1)],
+		["막4 안", 10, 2, 4, Difficulty.FIELD, Vector3i(2, 3, 1), Vector3i(2, 3, 1)],
+		["막5의 첫 지도", 12, 1, 5, Difficulty.FIELD, Vector3i(4, 4, 1), Vector3i(3, 3, 2)],
+		["신입 요원의 막 안", 1, 4, 3, Difficulty.ROOKIE, Vector3i(4, 5, 0), Vector3i(4, 5, 0)],
+		["신입 요원의 막5 첫 지도", 12, 1, 5, Difficulty.ROOKIE, Vector3i(6, 6, 1), Vector3i(5, 5, 2)],
+		["베테랑 요원의 막2 첫 지도", 3, 1, 3, Difficulty.VETERAN, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
+		["이야기의 막 안", 1, 3, 3, Difficulty.STORY, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
 	]:
 		var c: Array = row
 		GameState.start_main_game()
 		GameState.current_stage = int(c[1])
 		GameState.player_max_hp = int(c[3])
 		GameState.player_hp = int(c[2])
-		GameState.story_mode = bool(c[4])
+		GameState.level = int(c[4])
 		GameState.rival_lock_beat4_shown = int(c[1]) > 9
 		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
 		var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
@@ -6427,7 +6409,7 @@ func _map_hearts_case() -> void:
 			await get_tree().process_frame
 		var in_room: Vector3i = _hearts_of((stage.get("hud") as StageHud).hp_hearts)
 		_check("%s, 지도의 하트와 들어간 방의 하트" % c[0], on_map == c[5] and in_room == c[6], "지도 %s 방 %s" % [str(on_map), str(in_room)])
-	GameState.story_mode = false
+	GameState.level = Difficulty.FIELD
 	var was: int = OrientationGuard.get("_touch_cached")
 	get_window().size = Vector2i(1280, 720)
 	for hand in [1, 0]:
@@ -6436,8 +6418,7 @@ func _map_hearts_case() -> void:
 		var map: Node = await _open_map(14)
 		GameState.player_max_hp = 7
 		GameState.player_hp = 3
-		GameState.help_given = GameState.HELP_HEARTS      # 카드로 늘릴 수 있는 만큼 늘린 다음에 두 번 쓰러진 판
-		GameState.help_act = 4
+		GameState.level = Difficulty.ROOKIE      # 카드로 늘릴 수 있는 만큼 늘린 신입 요원의 판. 하트가 가장 많다
 		var over: Array = []
 		var least: float = INF
 		for row in Loc.ready_langs():
@@ -6448,7 +6429,7 @@ func _map_hearts_case() -> void:
 			if box.position.x < (map.get("count") as Control).get_global_rect().end.x + 12.0 or box.end.x > (map as Control).size.x:
 				over.append("%s %d" % [str((row as Array)[0]), int(box.position.x)])
 		Loc.use("ko")
-		_check("하트 아홉 칸도 스테이지 번호와 겹치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(5, 7, 2),
+		_check("하트 아홉 칸도 스테이지 번호와 겹치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(3, 7, 2),
 			"화면 %s, 넘친 말 %s, 가장 작은 하트 %.0fpx" % [str((map as Control).size.round()), str(over), least])
 	OrientationGuard.set("_touch_cached", was)
 	get_tree().current_scene.queue_free()
@@ -6456,108 +6437,243 @@ func _map_hearts_case() -> void:
 	GameState.start_main_game()
 	await get_tree().process_frame
 
-# 쓰러지면 그 막에서만 하트를 하나씩, 둘까지 더 받는다(GameState.help_hearts). 쓰러진 화면과 지도와 방이 같은 하트를 보여 준다.
-func _help_hearts_case() -> void:
+# 난이도 넷(scripts/state/Difficulty.gd). 고른 것은 끝까지 그대로이고, 도중에 바꾸어도 잃거나 거저 얻는 것이 없다.
+func _levels_case() -> void:
 	RunStore.path = SMOKE_RUN
 	PalimpsestStore.path = SMOKE_PAGES
 	get_tree().current_scene = null
-	GameState.start_main_game()
+	var names: Array = Difficulty.NAMES
+	# 난이도마다 하트의 수와, 쓰러졌을 때 다시 시작하는 자리
 	var got: Array = []
-	for i in 3:
-		GameState.current_stage = 2
+	for k in names.size():
+		GameState.start_main_game()
+		GameState.level = k
+		GameState.player_hp = GameState.effective_max_hp()
+		for i in 2:
+			GameState.record_route_choice(RouteData.ALL_ROUTES[i], "")
+			GameState.current_stage += 1
+		GameState.record_route_choice(RouteData.ALL_ROUTES[2], "")
 		GameState.player_hp = 0
 		GameState.register_death()
 		got.append([GameState.player_hp, GameState.effective_max_hp(), GameState.current_stage])
-	_check("쓰러질 때마다 하트가 하나씩, 둘까지 늘고 가득 찬 채로 막의 처음에 선다", got == [[4, 4, 0], [5, 5, 0], [5, 5, 0]], str(got))
+	_check("난이도마다 하트의 수와 다시 시작하는 자리", got == [[3, 3, 2], [5, 5, 2], [3, 3, 0], [3, 3, 0]], str(got))
+	# 여러 번 쓰러져도 하트는 늘지도 줄지도 않는다. 막이 바뀌어도 같다
+	got = []
+	for k in names.size():
+		GameState.start_main_game()
+		GameState.level = k
+		for i in 4:
+			GameState.register_death()
+		got.append(GameState.effective_max_hp())
+		GameState.current_stage = 3
+		got.append(GameState.effective_max_hp())
+	_check("쓰러진 횟수와 막이 하트의 수를 바꾸지 않는다", got == [3, 3, 5, 5, 3, 3, 3, 3], str(got))
+	# 도중에 바꾸기. 늘어난 칸은 찬 채로 오고, 줄어들 때도 하나는 남으며, 왔다 갔다 해도 하트를 벌 수 없다
+	GameState.start_main_game()
+	GameState.player_hp = 1
+	GameState.change_level(Difficulty.ROOKIE)
+	var up: Array = [GameState.player_hp, GameState.effective_max_hp()]
+	GameState.change_level(Difficulty.FIELD)
+	var down: Array = [GameState.player_hp, GameState.effective_max_hp()]
+	_check("쉬운 쪽으로 바꾸면 하트 둘이 더 오고, 되돌리면 도로 나간다", up == [3, 5] and down == [1, 3], "%s %s" % [up, down])
+	GameState.change_level(Difficulty.ROOKIE)
+	GameState.player_hp = 1
+	GameState.change_level(Difficulty.VETERAN)
+	var low: int = GameState.player_hp
+	for i in 3:
+		GameState.change_level(Difficulty.ROOKIE)
+		GameState.change_level(Difficulty.FIELD)
+	_check("하트가 하나 남았을 때 바꾸어도 쓰러지지 않고, 왔다 갔다 해도 늘지 않는다", low == 1 and GameState.player_hp == 1, "%d %d" % [low, GameState.player_hp])
+	# 점수는 얻는 순간의 난이도로 곱한다. 이미 얻은 것은 바뀌지 않는다
+	got = []
+	for k in names.size():
+		GameState.start_main_game()
+		GameState.level = k
+		GameState.earn(10)
+		got.append(GameState.score)
+	_check("점수의 배율", got == Difficulty.SCORE.map(func(m: int) -> int: return m * 10), str(got))
+	GameState.start_main_game()
+	GameState.level = Difficulty.FIELD
+	GameState.earn(10)
+	GameState.change_level(Difficulty.STORY)
+	var kept: int = GameState.score
+	GameState.earn(10)
+	_check("바꾸어도 이미 얻은 점수는 그대로이다", kept == 30 and GameState.score == 40, "%d %d" % [kept, GameState.score])
+	# 같은 스테이지를 다시 할 때는 그 스테이지에 들어설 때의 값으로 돌아간다
+	GameState.start_main_game()
+	GameState.level = Difficulty.ROOKIE
+	GameState.record_route_choice(RouteData.ALL_ROUTES[0], "")
+	GameState.earn(10)
+	GameState.current_stage = 1
+	GameState.record_route_choice(RouteData.ALL_ROUTES[1], str((RouteData.ALL_ROUTES[1] as Dictionary)["id"]))
+	var had: Array = [GameState.score, GameState.route_history.size(), GameState.rec_count, GameState.held.size()]
+	GameState.earn(50)
+	GameState.hold(["gun"], 1)
+	GameState.register_death()
+	var again: Array = [GameState.score, GameState.route_history.size(), GameState.rec_count, GameState.held.size()]
+	_check("다시 하는 스테이지에서 점수를 두 번 얻지 않는다", had == again and GameState.current_stage == 1, "%s %s" % [had, again])
 	GameState.reset()
 	GameState.continue_run()
-	_check("껐다가 이어 해도 그대로이다", GameState.help_hearts() == 2 and GameState.effective_max_hp() == 5, "더 받은 하트 %d" % GameState.help_hearts())
-	GameState.current_stage = 3
-	_check("다음 막에서는 원래 하트로 돌아간다", GameState.effective_max_hp() == 3 and RouteData.entry_hp() == 3, "하트 %d" % GameState.effective_max_hp())
-	GameState.register_death()
-	_check("다음 막에서 쓰러지면 다시 하나부터 받는다", GameState.help_hearts() == 1, "더 받은 하트 %d" % GameState.help_hearts())
-	# 스테이지, 하트의 수 / 쓰러지기 전과 쓰러진 뒤에 쓸 수 있는 하트. 막 4와 막 5에서는 라이벌이 하트를 잠근다. 잠긴 수는 그대로이다.
-	var odd: Array = []
-	for row in [[9, 3, 2], [9, 5, 4], [12, 3, 2], [12, 5, 3], [12, 7, 5]]:
-		GameState.start_main_game()
-		GameState.current_stage = int(row[0])
-		GameState.player_max_hp = int(row[1])
-		var locks: int = GameState.rival_locks_active()
-		var had: int = GameState.effective_max_hp()
-		GameState.register_death()
-		GameState.register_death()
-		if had != int(row[2]) or GameState.effective_max_hp() != had + 2 or GameState.rival_locks_active() != locks:
-			odd.append([row, had, GameState.effective_max_hp(), GameState.rival_locks_active()])
-	_check("하트가 잠긴 막에서도 쓸 수 있는 하트가 받은 만큼 는다", odd.is_empty(), str(odd))
+	_check("쓰러지고 나서 껐다가 이어 하면, 같은 난이도로 그 스테이지를 고르는 지도에 선다",
+		GameState.level == Difficulty.ROOKIE and GameState.current_stage == 1 and GameState.route_history.size() == 1 and GameState.rec_count == 0 and GameState.player_hp == 5,
+		"난이도 %d, 스테이지 %d, 지나온 길 %d, 따른 횟수 %d, 하트 %d" % [GameState.level, GameState.current_stage, GameState.route_history.size(), GameState.rec_count, GameState.player_hp])
+	# 방에서 바꾼 것도 저장된다. 저장 파일은 그 방을 고르기 전의 것이다
 	GameState.start_main_game()
-	GameState.current_stage = 8
-	GameState.current_route_id = "route_lab"
-	GameState.register_death()
-	_check("보스전에서 쓰러져도 하나 더 받고 그 자리에 선다", GameState.current_stage == 8 and GameState.player_hp == 4, "스테이지 %d, 하트 %d" % [GameState.current_stage, GameState.player_hp])
+	GameState.save_run()
+	GameState.record_route_choice(RouteData.ALL_ROUTES[0], "")
+	GameState.change_level(Difficulty.ROOKIE)
+	GameState.reset()
+	GameState.continue_run()
+	_check("방에서 바꾼 난이도로 이어 한다", GameState.level == Difficulty.ROOKIE and GameState.route_history.is_empty() and GameState.player_hp == 5, "난이도 %d, 지나온 길 %d, 하트 %d" % [GameState.level, GameState.route_history.size(), GameState.player_hp])
+	# 예전 판의 저장에는 난이도가 없다
+	for easy: bool in [false, true]:
+		GameState.start_main_game()
+		for i in 4:
+			GameState.record_route_choice(RouteData.ALL_ROUTES[i], "")
+			GameState.current_stage += 1
+		GameState.save_run()
+		var cf := ConfigFile.new()
+		cf.load(SMOKE_RUN)
+		cf.erase_section_key("run", "level")
+		cf.set_value("run", "story_mode", easy)
+		cf.save(SMOKE_RUN)
+		GameState.reset()
+		RunStore._held = {}
+		GameState.continue_run()
+		var want: Array = [Difficulty.STORY, 1, 1] if easy else [Difficulty.FIELD, 4, 4]
+		var now: Array = [GameState.level, GameState.current_stage, GameState.route_history.size()]
+		_check("예전의 %s 저장을 이어 한다" % ("스토리 모드" if easy else "일반 모드"), now == want, str(now))
+	# 적. 이야기에서는 떼가 둘까지, 베테랑 요원에서는 한 번에 겨누는 적과 강한 적의 비율이 늘어난다
+	const FIVE: Array = [600, 700, 800, 900, 1000]
+	GameState.start_main_game()
+	GameState.current_stage = 6
 	got = []
-	for kind in ["story_mode", "playground_active"]:
-		GameState.start_main_game()
-		GameState.set(kind, true)
-		GameState.register_death()
-		got.append(GameState.effective_max_hp())
-		GameState.set(kind, false)
-	_check("스토리 모드와 연습장의 하트는 그대로이다", got == [3, 3], str(got))
-	# 화면. 쓰러진 다음에 보이는 세 곳의 하트 줄이 같아야 한다.
+	for k in names.size():
+		GameState.level = k
+		GameState.level_here = k
+		got.append([Difficulty.crew(FIVE).size(), Difficulty.aimers(2), snappedf(Difficulty.aces(0.5), 0.01), snappedf(Difficulty.apart(), 0.01)])
+	_check("난이도마다 적의 수와 겨누는 수, 강한 적의 비율이 다르다",
+		got.map(func(g: Array) -> int: return int(g[0])) == [Difficulty.STORY_MEN, 4, 5, 6] and int(got[1][1]) < int(got[2][1]) and int(got[2][1]) < int(got[3][1])
+		and float(got[1][2]) < float(got[2][2]) and float(got[2][2]) < float(got[3][2]) and float(got[3][3]) < float(got[2][3]), str(got))
+	# 방에 들어선 다음에 바꾸면 그 방의 적은 그대로이고 다음 방부터 바뀐다
+	GameState.level = Difficulty.FIELD
+	var stage: Stage = await _boot("route_parking_lot", 1) as Stage
+	GameState.change_level(Difficulty.STORY)
+	_check("방에 들어선 뒤에 바꾸면 적의 수는 다음 방부터 바뀐다", GameState.level_here == Difficulty.FIELD and Difficulty.crew(FIVE).size() == 5, "%d" % GameState.level_here)
+	stage.queue_free()
+	await get_tree().process_frame
+	# 연습장과 시험판은 고른 난이도를 바꾸지 않는다
 	GameState.start_main_game()
-	GameState.current_stage = 1
-	GameState.register_death()
+	GameState.level_last = Difficulty.VETERAN
+	GameState.playground_active = true
+	GameState.change_level(Difficulty.STORY)
+	_check("연습장에서 바꾼 것은 다음 판에 남지 않는다", GameState.level_last == Difficulty.VETERAN)
+	GameState.playground_active = false
+	# 막 4가 있다는 것은 거기 닿기 전에 알리지 않는다
+	_check("스킬 트리가 막 4를 미리 말하지 않는다", SkillTreeOverlay.opens(2).contains("2") and not SkillTreeOverlay.opens(3).contains("4"), "%s %s" % [SkillTreeOverlay.opens(2), SkillTreeOverlay.opens(3)])
+	RunStore.path = RunStore.RUN_PATH
+	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
+	GameState.level_last = Difficulty.FIELD
+	GameState.level = Difficulty.FIELD
+	GameState.start_main_game()
+	await get_tree().process_frame
+
+# 난이도를 고르는 세 곳. 시작할 때의 첫 화면, 일시정지 화면, 쓰러진 화면이다.
+func _level_pick_case() -> void:
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	GameState.reset()
+	GameState.clear_run()
+	GameState.level_last = Difficulty.FIELD
+	GameState.tutorial_done = true
+	SceneRouter.go(get_tree(), SceneRouter.TITLE)
+	var title: Node = await _arrive(SceneRouter.TITLE)
+	title.call("_set_state", title.get("STATE_LEVEL"))
+	await _ticks(40)
+	var says: Array = title.get("_level_says")
+	var read: Callable = func(k: int) -> String: return (says[k] as Label).text.replace("\u2060", "")      # 낱말이 갈라지지 않게 끼운 글자를 뺀다
+	var first: Control = get_viewport().gui_get_focus_owner()
+	_check("처음에는 현장 요원이 골라져 있고, 그 규칙이 적혀 있다", first is Button and (first as Button).text.contains(Loc.t("현장 요원")) and str(read.call(0)).contains("3칸"),
+		"%s / %s" % [(first as Button).text if first is Button else "없음", read.call(0)])
+	var seen: Array = []
+	var worth: Array = []
+	for b in title.get("buttons_box").find_children("*", "Button", true, false):
+		for k in Difficulty.NAMES.size():
+			if (b as Button).text.contains(Loc.t(Difficulty.NAMES[k])):
+				(b as Button).grab_focus()
+				await get_tree().process_frame
+				seen.append(read.call(0))
+				worth.append(str(read.call(1)).contains("%d배" % Difficulty.SCORE[k]))
+	_check("넷을 옮겨 다니면 규칙과 점수가 따라 바뀐다", says.size() == 2 and seen.size() == 4 and seen[0] != seen[1] and seen[1] != seen[2] and seen[2] != seen[3] and worth.all(func(w: bool) -> bool: return w), "%s %s" % [seen, worth])
+	title.call("_on_level_picked", Difficulty.ROOKIE)
+	await _ticks(40)
+	_check("고르면 어디에서 시작할지 묻는다", int(title.get("state")) == int(title.get("STATE_DOORS")))
+	title.call("_on_back_pressed")
+	await _ticks(10)
+	_check("뒤로 가면 난이도로 돌아온다", int(title.get("state")) == int(title.get("STATE_LEVEL")) and int(title.get("_level")) == Difficulty.ROOKIE)
+	title.call("_start", false)
+	await _arrive(SceneRouter.BRIEFING)
+	_check("고른 난이도로 시작하고, 다음에도 그것이 먼저 골라져 있다", GameState.level == Difficulty.ROOKIE and GameState.level_last == Difficulty.ROOKIE and GameState.effective_max_hp() == 5 and GameState.player_hp == 5,
+		"%d %d 하트 %d/%d" % [GameState.level, GameState.level_last, GameState.player_hp, GameState.effective_max_hp()])
+	# 일시정지
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+	map.call("_on_button_pressed", 0)
+	var stage: Node = await _arrive(SceneRouter.STAGE)
+	(stage.get("player") as Player).invuln = 9999.0
+	await _ticks(20)
+	stage.call("_show_pause")
+	for i in 30:
+		await get_tree().process_frame
+	_press(stage.get("pause_overlay") as Node, "난이도")
+	for i in 30:
+		await get_tree().process_frame
+	var lists: Array = get_tree().root.find_children("*", "LevelList", true, false)
+	_check("일시정지에서 난이도 창이 열린다", lists.size() == 1)
+	if lists.size() == 1:
+		var rows: Array = (lists[0] as LevelList)._rows
+		_check("지금 난이도에 초점이 있다", (rows[Difficulty.ROOKIE] as Button).has_focus())
+		(rows[Difficulty.VETERAN] as Button).pressed.emit()
+	for i in 10:
+		await get_tree().process_frame
+	var hud_row: Vector3i = _hearts_of((stage.get("hud") as StageHud).hp_hearts)
+	_check("바꾸면 창이 닫히고 하트가 바로 바뀐다", GameState.level == Difficulty.VETERAN and get_tree().root.find_children("*", "LevelList", true, false).is_empty() and get_tree().paused,
+		"%d" % GameState.level)
+	stage.call("_on_pause_resume")
+	for i in 10:
+		await get_tree().process_frame
+	hud_row = _hearts_of((stage.get("hud") as StageHud).hp_hearts)
+	_check("방의 하트도 셋이 된다", hud_row == Vector3i(3, 3, 0), str(hud_row))
+	# 쓰러진 화면
 	GameState.register_death()
 	SceneRouter.go(get_tree(), SceneRouter.DEATH)
 	var fell: Node = await _arrive(SceneRouter.DEATH)
 	fell.call("_finish_text")
-	await get_tree().process_frame
-	var rows: Array = fell.find_children("*", "HeartRow", true, false)
-	var said: Array = fell.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text.contains("2칸") and l.is_visible_in_tree())
-	_check("쓰러진 화면에 다시 시작할 때의 하트와 더 받은 수가 적힌다", rows.size() == 1 and _hearts_of(rows[0]) == Vector3i(5, 5, 0) and int(rows[0].get("extra")) == 2 and said.size() == 2,
-		"하트 줄 %d개, 글 %d개" % [rows.size(), said.size()])
-	GameState.save_run()
-	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
-	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
-	var on_map: HeartRow = map.get("hearts")
-	_check("지도의 하트에도 더 받은 둘이 표시된다", _hearts_of(on_map) == Vector3i(5, 5, 0) and on_map.extra == 2, "%s, 표시 %d" % [str(_hearts_of(on_map)), on_map.extra])
-	map.call("_on_button_pressed", 0)
-	var stage: Node = await _arrive(SceneRouter.STAGE)
-	for i in 6:
-		await get_tree().process_frame
-	var in_room: Object = (stage.get("hud") as StageHud).hp_hearts
-	_check("방의 하트에도 더 받은 둘이 표시된다", _hearts_of(in_room) == Vector3i(5, 5, 0) and int(in_room.get("extra")) == 2, "%s, 표시 %d" % [str(_hearts_of(in_room)), int(in_room.get("extra"))])
-	GameState.player_hp = 4
-	(stage.get("hud") as StageHud)._refresh_hud()
-	_check("맞으면 더 받은 하트부터 줄어든다", int(in_room.get("hp")) == 4 and int(in_room.get("max_hp")) - int(in_room.get("extra")) == 3, str(_hearts_of(in_room)))
-	# 새 맵에 들어설 때마다 받은 만큼 다시 찬다. 지도에서 하나씩 차는 것이 보인다
-	GameState.current_stage = 1
-	GameState.player_hp = 1
-	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
-	map = await _arrive(SceneRouter.ROUTE_MAP)
-	var low: Vector3i = _hearts_of(map.get("hearts"))
-	await _ticks(100)
-	var high: Vector3i = _hearts_of(map.get("hearts"))
-	_check("지도에서 하트가 받은 만큼 찬다", low == Vector3i(1, 5, 0) and high == Vector3i(3, 5, 0), "%s 에서 %s" % [str(low), str(high)])
-	map.call("_on_button_pressed", 0)
-	await _arrive(SceneRouter.STAGE)
-	_check("고른 맵에 채운 하트로 들어선다", GameState.player_hp == 3, "하트 %d" % GameState.player_hp)
-	GameState.player_hp = 4
-	_check("가득 차고도 남는 만큼은 버린다", GameState.next_refill() == 1 and RouteData.entry_hp() == 5, "%d, %d" % [GameState.next_refill(), RouteData.entry_hp()])
-	# 막 4가 있다는 것은 거기 닿기 전에 알리지 않는다
-	_check("스킬 트리가 막 4를 미리 말하지 않는다", SkillTreeOverlay.opens(2).contains("2") and not SkillTreeOverlay.opens(3).contains("4"), "%s %s" % [SkillTreeOverlay.opens(2), SkillTreeOverlay.opens(3)])
-	# 기록에서 다시 시작하는 판은 그때 받은 하트를 물려받지 않는다
-	GameState.start_main_game()
-	GameState.current_stage = 4
-	GameState.register_death()
-	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
-	await _arrive(SceneRouter.ROUTE_MAP)
-	GameState.promote_act_snapshots()
-	var came: bool = GameState.start_reentry(1)
-	_check("기록에서 시작한 판은 원래 하트로 시작한다", came and GameState.current_stage == 3 and GameState.effective_max_hp() == 3 and GameState.help_hearts() == 0,
-		"스테이지 %d, 하트 %d" % [GameState.current_stage, GameState.effective_max_hp()])
+	await _ticks(60)
+	var was: String = str(fell.get("resume_text"))
+	var key := InputEventKey.new()
+	key.keycode = KEY_TAB
+	key.pressed = true
+	Input.parse_input_event(key)
+	await _ticks(20)
+	lists = get_tree().root.find_children("*", "LevelList", true, false)
+	_check("쓰러진 화면에서 TAB 을 누르면 난이도 창이 열린다", lists.size() == 1)
+	if lists.size() == 1:
+		((lists[0] as LevelList)._rows[Difficulty.ROOKIE] as Button).pressed.emit()
+	await _ticks(10)
+	_check("쉬운 쪽으로 바꾸면 다시 시작할 자리가 그 스테이지로 바뀌고 화면에 적힌다", GameState.level == Difficulty.ROOKIE and str(fell.get("resume_text")) != was and GameState.death_restart_in_place and GameState.player_hp == 5,
+		"%s 에서 %s, 하트 %d" % [was, fell.get("resume_text"), GameState.player_hp])
+	fell.call("_restart_stage")
+	stage = await _arrive(SceneRouter.STAGE)
+	_check("그 스테이지로 다시 들어간다", GameState.current_stage == 0 and GameState.route_history.size() == 1, "%d %d" % [GameState.current_stage, GameState.route_history.size()])
 	get_tree().current_scene.queue_free()
 	RunStore.path = RunStore.RUN_PATH
 	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
+	GameState.level_last = Difficulty.FIELD
+	GameState.level = Difficulty.FIELD
+	GameState.tutorial_done = false
 	GameState.start_main_game()
 	await get_tree().process_frame
 

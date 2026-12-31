@@ -21,7 +21,7 @@ func _show_clear_banner(lines: Array, veil_line: String) -> void:
 	holder.add_child(ClearBoard.of(lines, veil_line, GameState.score))
 	# 사운드 · 수행 보너스가 있을 때만 짧은 클리어 스팅(도배 방지: 종류 보상 단독은 무음).
 	for ln in lines:
-		if bool((ln as Dictionary).get("perf", false)):
+		if (ln as Dictionary).has("gain"):
 			SfxPlayer.play("challenge_clear", -8.0)
 			break
 	# 수명 · 홀드 뒤 페이드 아웃(씬 전환이 먼저 오면 Stage와 함께 정리되고, 암전 위라 잘림이 안 보인다).
@@ -191,6 +191,8 @@ func _begin_segment_transition() -> void:
 		GameState.enter_dock()
 	else:
 		GameState.current_segment += 1
+		if GameState.leaving():
+			GameState.stage_from["score"] = GameState.score      # 나가는 길에서는 쓰러진 방부터 다시 한다
 	# 봇 계측(BotRunner) 중엔 씬 전환이 러너 씬을 파괴한다 · 러너가 다음 방을 직접 띄운다.
 	if GameState.bot_headless:
 		return
@@ -409,12 +411,12 @@ func _begin_clear_sequence() -> void:
 	var banner_lines: Array = []
 	if GameState.last_clear_reward_note != "":
 		# 종류 보상(기록·정찰)은 지급 순간이 안 보이면 없는 것과 같다 · 위 카드가 없을 때 표시.
-		banner_lines.append({"text": GameState.last_clear_reward_note, "perf": false})
+		banner_lines.append({"text": GameState.last_clear_reward_note})
 	# 수행 보너스(2026-08-23 사용자) · 무피격 / 전원 처치는 위 카드와 별개로 위에 쌓인다.
 	if GameState.last_clear_nohit:
-		banner_lines.append({"text": "한 번도 맞지 않음  +150", "perf": true})
+		banner_lines.append({"text": "한 번도 맞지 않음", "gain": GameState.worth(StageMetrics.PERFECT)})
 	if GameState.last_clear_allkill:
-		banner_lines.append({"text": "경비 모두 처치  +150", "perf": true})
+		banner_lines.append({"text": "경비 모두 처치", "gain": GameState.worth(StageMetrics.PERFECT)})
 	# VEIL 수행 멘트 · 매 스테이지 도배 방지(3스테이지 간격). 자막 스택(레이어 20)은 페이드에
 	# 가려지므로 배너의 부속 줄로 함께 올린다.
 	var veil_line: String = ""
@@ -467,13 +469,7 @@ func _on_clear_levelup_picked(_picked_id: String) -> void:
 func _transition_after_clear() -> void:
 	# 5막 엔드게임(§7.1 · 2026-08-12 ④ 배선): 14-1 보스 클리어는 14-2 코어 대면 터널로 직결
 	# (맵 선택 없음). 회수 리드아웃·고백·처리 선택은 터널의 목격 비트로 이주(CoreTunnel).
-	# 스토리 모드는 5스테이지 골격이라 예전대로 보스(lab) 직후 종이 문서 경로 유지.
-	var is_recovery_stage: bool = GameState.current_route_id == "route_core_recovery"
-	var story_boss: bool = GameState.story_mode and GameState.current_route_id == "route_lab"
-	if story_boss:
-		_play_lab_recovery_and_disposal()
-		return
-	if is_recovery_stage:
+	if GameState.current_route_id == "route_core_recovery":
 		GameState.core_tunnel_live = true
 		SceneRouter.go(host.get_tree(), SceneRouter.CORE_TUNNEL)
 		return
@@ -483,46 +479,6 @@ func _transition_after_clear() -> void:
 		_play_final_epilogue()
 	else:
 		SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
-
-# 막3 핵심부(lab) 클라이맥스 · 보스 처치 후: 회수한 드라이브를 문서로 reveal(ArcturusDocumentOverlay
-# 재사용) → 처리 선택(DisposalChoiceOverlay 4지선다) → 선택 저장 후 다음 스테이지(탈출 s8)로.
-# 대사 문구는 플레이스홀더(사용자 검토 대기). truth_seen(???에서 진실을 이미 본 회차)이면 reveal을
-# "이미 안다"는 톤으로 변형(엔딩은 truth_seen이면 처리·신뢰 무관 '진실' 엔딩으로 수렴).
-func _play_lab_recovery_and_disposal() -> void:
-	GameState.restrict_combat_input = true
-	var doc := ArcturusDocumentOverlay.new()
-	doc.style = "drive"   # 회수 드라이브 복호화 뷰어 양식(3차 피드백: 문서별 양식 분화)
-	host.add_child(doc)
-	doc.finished.connect(_on_lab_recovery_doc_done)
-	doc.show_doc(_lab_recovery_doc_lines())
-
-func _on_lab_recovery_doc_done() -> void:
-	# 문서(기록)가 닫힌 뒤 VEIL 고백 자막 비트 → 처리 선택. 문서 안에 해설·대사를 섞지 않는 구조
-	# (사용자 지적 2026-08-10: "문서면 문서답게, 말은 컷씬처럼").
-	_play_recovery_confession()
-
-# 회수 문서 직후 VEIL의 고백 · 문서에서 빠진 해설("회수 대상 = VEIL")을 VEIL 자신의 입으로.
-# 대사 단일 소스 = VeilDialogue.get_recovery_confession(14-2 터널과 공유). 끝나면 처리 선택.
-func _play_recovery_confession() -> void:
-	if not await rest(0.6):
-		return
-	for ln_raw in VeilDialogue.get_recovery_confession():
-		var ln: Dictionary = ln_raw
-		var dur: float = float(ln.get("dur", 3.8))
-		host.subtitles._show_veil_subtitle(str(ln.get("text", "")), dur)
-		if not await rest(dur + 0.6):
-			return
-	DisposalChoiceOverlay.show(host, _on_disposal_picked)
-
-func _on_disposal_picked(choice_id: String) -> void:
-	GameState.disposal_choice = choice_id
-	# SceneRouter.go가 paused=false 보장 후 전환 · 탈출(s8) 브리핑으로.
-	SceneRouter.go(host.get_tree(), SceneRouter.BRIEFING)
-
-# 회수 드라이브 reveal 문서 · 단일 소스 = VeilDialogue.get_recovery_doc_lines(14-2 터널 리드아웃과
-# 공유). 문서는 기록체만, 해설·대사는 고백 비트가 맡는다(사용자 지적 2026-08-10 구조 유지).
-func _lab_recovery_doc_lines() -> Array:
-	return VeilDialogue.get_recovery_doc_lines()
 
 # 탈출(escape) 클리어 → 엔딩 사이의 에필로그 1챕터. 검은 화면 위 VEIL의 "빠져나온 직후" 한 호흡.
 # 엔딩별로 내용이 다르다(처리 결과 반영) · EndingResolver.get_epilogue_lines. ENDING 씬과 동일한 입력

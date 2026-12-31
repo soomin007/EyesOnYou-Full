@@ -1856,9 +1856,9 @@ func _sc_rule_bomber_near() -> void:
 	_expect(_at("hit") >= 0 and _player.hits == 1, "130px 에서 쏘고 서 있으면 폭발에 맞아야 한다. 맞은 횟수 %d" % _player.hits)
 
 func _sc_rule_bomber_story() -> void:
-	GameState.story_mode = true
+	GameState.level = Difficulty.STORY
 	await _sc_story_bomber()
-	GameState.story_mode = false
+	GameState.level = Difficulty.FIELD
 
 func _sc_story_bomber() -> void:
 	_spawn(BOMBER, Vector2(300.0, 590.0), {"roused": true})
@@ -1871,8 +1871,8 @@ func _sc_story_bomber() -> void:
 		if _at("hit") < 0 and _gap(0) <= 130.0:
 			_hit(0, 1, -1)
 			_mark("hit", true, f))
-	_expect(_at("hit") >= 0 and _player.hits == 0, "스토리 모드에서는 쏘아 터뜨린 폭발에 다치지 않는다. 맞은 횟수 %d" % _player.hits)
-	_expect(float(top[0]) < 211.0, "스토리 모드의 자폭병은 예전 빠르기여야 한다. 실제 %.0f" % float(top[0]))
+	_expect(_at("hit") >= 0 and _player.hits == 0, "\"이야기\"에서는 쏘아 터뜨린 폭발에 다치지 않는다. 맞은 횟수 %d" % _player.hits)
+	_expect(float(top[0]) < 211.0, "\"이야기\"의 자폭병은 예전 빠르기여야 한다. 실제 %.0f" % float(top[0]))
 
 # 방패보다 앞에 나와 있던 순찰병이 방패 뒤로 물러나 붙고, 자폭병도 그 뒤를 따라오다가 가까워지면 튀어나온다.
 func _sc_rule_wall_join() -> void:
@@ -1912,13 +1912,13 @@ func _sc_rule_wall_leave() -> void:
 	_expect(_at("left") > 0 and _at("left") - int(over[0]) < 5, "방패가 등을 돌렸는데도 그 뒤에 남았다. %d, %d" % [int(over[0]), _at("left")])
 
 func _sc_rule_wall_story() -> void:
-	GameState.story_mode = true
+	GameState.level = Difficulty.STORY
 	_spawn(SHIELD, Vector2(620.0, 590.0), {"roused": true})
 	_spawn(PATROL, Vector2(720.0, 590.0), {"roused": true})
 	_place(160.0)
 	await _play(120, func(f: int) -> void: _mark("joined", _foe(1).get("escort_leader") != null, f))
-	GameState.story_mode = false
-	_expect(_at("joined") < 0, "스토리 모드에서도 방패 뒤에 숨는다")
+	GameState.level = Difficulty.FIELD
+	_expect(_at("joined") < 0, "\"이야기\"에서도 방패 뒤에 숨는다")
 
 # 겨누거나 달려들지 않는 순간의 순찰병인가. 이때만 총알을 피할 수 있다.
 func _idle(e: CharacterBody2D) -> bool:

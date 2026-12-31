@@ -44,16 +44,7 @@ const LEAVING: Dictionary = {
 	"leave": "드라이브는 그대로 뒀으니까 아무도 안 쫓아와요. 천천히 나가시죠.",
 }
 
-# 스토리 모드의 다섯 구역. 이야기가 짧아서 줄도 하나씩이다.
-const STORY_BRIEFINGS: Array = [
-	["사실 저도 현장은 오늘이 처음입니다. 모르는 건 모른다고 할게요. 그때는 요원이 정해 주세요."],
-	["총소리가 나면 경비가 모여들어요. 안 쏘고 지나갈 수 있으면 그것도 좋고요."],
-	["경비 수를 세면 자꾸 하나가 더 나와요. 세 번이나 셌는데."],
-	["제 화면이 거의 나갔습니다. 여기서는 요원이 봐 주셔야 해요."],
-	["이제 나가는 길만 남았어요. 제 화면은 꺼졌는데, 말은 할 수 있습니다."],
-]
-
-# 막이 바뀐 뒤의 첫마디. 막 1 은 첫인사가 대신한다. 본편에서만 한다. 열쇠는 막의 번호(act_for_stage)다.
+# 막이 바뀐 뒤의 첫마디. 막 1 은 첫인사가 대신한다. 열쇠는 막의 번호(act_for_stage)다.
 const ACT_ENTRY: Dictionary = {
 	1: "시설 안입니다. 사람은 없는데 설비는 다 돌고 있네요.",
 	2: "핵심부입니다. 여기는 저도 안 보이는 데가 있어요. 그런 데는 요원이 봐 주세요.",
@@ -201,7 +192,7 @@ const DEATH_SKILLED: Array[String] = ["여기서 막히실 줄은 몰랐어요. 
 
 # 막이 바뀐 뒤의 첫 구역이면 첫마디, 아니면 "". Briefing 이 막의 이름을 띄운 다음 브리핑 앞에 끼운다.
 static func get_act_entry_line(stage_index: int) -> String:
-	if GameState.story_mode or not GameState.is_act_start(stage_index):
+	if not GameState.is_act_start(stage_index):
 		return ""
 	var act: int = GameState.act_for_stage(stage_index)
 	if not ACT_ENTRY.has(act):
@@ -215,7 +206,7 @@ static func get_act_entry_line(stage_index: int) -> String:
 # VEIL 은 제 회선에 무엇이 끼어든 것까지만 안다. 목소리의 주인은 막 3의 끝에서 드러난다.
 # 막 2의 승강장에서 온 다음(scripts/cut/CutDock.gd)도 같다. 거기에서 맡긴 것이 없으면 여느 브리핑을 한다.
 static func _off_the_train(stage_index: int) -> String:
-	if stage_index == GameState.act_start_stage(2) and not GameState.story_mode:
+	if stage_index == GameState.act_start_stage(2):
 		match GameState.dock_choice():
 			1 when int(GameState.held.get("train", 0)) == 1:
 				return "터널에서 잡음이 또 들어왔어요. 없애 보려고 했는데 잘 안 되네요."
@@ -234,12 +225,11 @@ static func get_briefing(stage_index: int) -> String:
 	var fresh: String = _off_the_train(stage_index)
 	if fresh != "":
 		return fresh
-	var all: Array = STORY_BRIEFINGS if GameState.story_mode else BRIEFINGS
-	if stage_index < 0 or stage_index >= all.size():
+	if stage_index < 0 or stage_index >= BRIEFINGS.size():
 		return ""
-	if not GameState.story_mode and stage_index == all.size() - 1 and LEAVING.has(GameState.disposal_choice):
+	if stage_index == BRIEFINGS.size() - 1 and LEAVING.has(GameState.disposal_choice):
 		return str(LEAVING[GameState.disposal_choice])
-	return _line_of(all[stage_index])
+	return _line_of(BRIEFINGS[stage_index])
 
 # 처음 하는 판에서는 언제나 앞의 말을 한다. 이야기가 그 차례로 이어지기 때문이다.
 static func _line_of(pool: Array) -> String:
@@ -343,11 +333,11 @@ static func get_recovery_confession() -> Array:
 # (웹 개인 플레이라 닫았다 와도 영속). replaying(즉시 리플레이)도 다회차다.
 static func get_intro_records() -> Array[String]:
 	if GameState.is_replay_run():
-		return [INTRO_CONTRACT, INTRO_SYSTEM_REPLAY if GameState.story_mode or GameState.rival_last_disposal == "" else _last_record()]
+		return [INTRO_CONTRACT, INTRO_SYSTEM_REPLAY if GameState.rival_last_disposal == "" else _last_record()]
 	return [INTRO_CONTRACT_FIRST]
 
 # 덮어쓴 지난 작전의 기록에서 되살아난 줄. 본편을 끝까지 간 사람이면 그때 고른 드라이브 처리와, VEIL 에게 맡기고 끊은 장치가 적혀 있다.
-# 결말을 하나 더 보려는 사람이 무엇을 다르게 할지 여기에서 떠올린다. 스토리 모드의 판은 적지 않는다(RivalMemory).
+# 결말을 하나 더 보려는 사람이 무엇을 다르게 할지 여기에서 떠올린다.
 static func _last_record() -> String:
 	var rows: Array[String] = [Loc.t(INTRO_SYSTEM_LAST), Loc.t("드라이브 처리: %s") % Loc.t(EndingResolver.disposal_label(GameState.rival_last_disposal))]
 	for how: int in [1, 2]:
