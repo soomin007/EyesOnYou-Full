@@ -732,7 +732,14 @@ func _pose(dt: float) -> void:
 		st.gun = st.gun.lerp(Vector2(0.6, 2.6), _club)
 		st.ga = lerpf(st.ga, -2.05, _club)
 		st.two = lerpf(st.two, 1.0, _club)
-	st.toward(_fell_pose, _fell)
+	if _fell > 0.0:
+		var feet: Array = [st.ff, st.fa, st.bf, st.ba]
+		st.toward(_fell_pose, _fell)
+		if _air > 0.0:                    # 떠서 칠 때는 윗몸만 내지른다
+			st.ff = st.ff.lerp(feet[0], _air)
+			st.fa = lerpf(st.fa, feet[1], _air)
+			st.bf = st.bf.lerp(feet[2], _air)
+			st.ba = lerpf(st.ba, feet[3], _air)
 	st.toward(_hide_pose, _hide)
 	if _bay > 0.0:
 		st.toward(_bay_pose, smoothstep(0.0, 1.0, _bay))
@@ -1033,7 +1040,7 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_hide = clampf(f("_hide_k"), 0.0, 1.0)
 	_bay = clampf(f("_bay_k"), 0.0, 1.0)
 	var cd: float = f("attack_cd")
-	if cd > _cd + 0.02 and not b("pouncing"):      # 뛰어들어 치는 것은 쏜 것이 아니다
+	if cd > _cd + 0.02 and not b("pouncing") and not b("felling"):      # 개머리로 치는 것은 쏜 것이 아니다
 		_kick = 1.0
 		_since = 0.0
 		_aim = 1.0                  # 첫 발부터 총구가 제자리에 있어야 한다. 불꽃이 자세가 바뀌는 것을 가린다

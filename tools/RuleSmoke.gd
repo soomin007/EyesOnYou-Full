@@ -97,7 +97,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "help_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "help_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -695,6 +695,61 @@ func _ace_case() -> void:
 	easy.queue_free()
 	await get_tree().process_frame
 	_check("조준병의 총알이 정찰병의 것보다 빠르다", EnemyBullet.pace(true) > EnemyBullet.pace(false) * 1.3, "%.0f, %.0f" % [EnemyBullet.pace(true), EnemyBullet.pace(false)])
+
+# 몸이 겹친 적은 총알이 지나쳐 버리므로 개머리로 친다(CloseHit). 맞은 적은 밀려나고 요원은 부딪쳐 다치지 않는다.
+func _close_hit_case() -> void:
+	var stage: Stage = await _boot("route_back_alley", 0) as Stage
+	stage.death_transition_enabled = false
+	var p := stage.player as Player
+	var waves: StageWaves = stage.waves
+	# [이름, 적의 종류, 요원에게서 떨어진 거리, 적이 보는 쪽(요원을 보면 -1), 달려드는 중인가]
+	for one: Array in [["앞에 겹친 경비", 0, 14.0, -1, false], ["등 쪽에 겹친 경비", 0, -20.0, 1, false], ["몸이 닿은 경비", 0, 36.0, -1, false],
+			["돌진하는 경비", 0, 40.0, -1, true], ["방패병의 앞", 4, 34.0, -1, false], ["방패병의 등", 4, 34.0, 1, false], ["떨어져 있는 경비", 0, 90.0, -1, false]]:
+		_clear_foes()
+		get_tree().call_group("player_bullet", "queue_free")
+		p.global_position = Vector2(760.0, stage.GROUND_Y - 1.0)
+		p.velocity = Vector2.ZERO
+		p.facing = 1
+		p.invuln = 9999.0
+		p.attack_cd = 0.0
+		await _ticks(30)
+		var e := waves._spawn_enemy(int(one[1]), Vector2(p.global_position.x + float(one[2]), p.global_position.y)) as Enemy
+		await _ticks(2)
+		e.dir = int(one[3])
+		e.global_position.x = p.global_position.x + float(one[2])
+		if one[4]:
+			(e.behavior as PatrolBehavior).state = PatrolBehavior.State.CHARGING
+			(e.behavior as PatrolBehavior).state_timer = 0.5
+		var hp: int = e.hp
+		var hearts: int = GameState.player_hp
+		var at: float = e.global_position.x
+		var shots: int = p.shots_fired
+		p.invuln = 0.0
+		p.attack_cd = 0.3 if str(one[0]) == "몸이 닿은 경비" else 0.0      # 막 쏜 다음이어도 바로 친다
+		Input.action_press("attack")
+		await _ticks(2)
+		var flew: int = get_tree().get_nodes_in_group("player_bullet").size()
+		Input.action_release("attack")
+		var way: int = p.facing
+		await _ticks(24)
+		var lost: int = hp - e.hp if is_instance_valid(e) else hp
+		var moved: float = e.global_position.x - at if is_instance_valid(e) else 0.0
+		var said: String = "깎인 체력 %d, 밀려난 거리 %.0f, 총알 %d, 요원이 잃은 하트 %d, 보는 쪽 %d" % [lost, moved, flew, hearts - GameState.player_hp, way]
+		match str(one[0]):
+			"떨어져 있는 경비":
+				_check("%s: 쏜다" % one[0], flew == 1 and p.jab_t <= 0.0, said)
+			"돌진하는 경비":
+				_check("%s: 맞기는 하지만 밀리지 않고 하던 대로 달려든다" % one[0], lost == 2 and flew == 0 and moved < -30.0, said)
+			"방패병의 앞":
+				_check("%s: 다치지 않고 방패째로 조금 밀리며, 요원도 다치지 않는다" % one[0], lost == 0 and flew == 0 and moved > 15.0 and GameState.player_hp == hearts, said)
+			"등 쪽에 겹친 경비":
+				_check("%s: 돌아서서 치고 그쪽으로 밀어낸다" % one[0], lost == 2 and flew == 0 and moved < -40.0 and way == -1 and GameState.player_hp == hearts, said)
+			_:
+				_check("%s: 두 칸을 깎고 밀어내며, 요원은 다치지 않는다" % one[0], lost == 2 and flew == 0 and moved > 40.0 and GameState.player_hp == hearts, said)
+		_check("%s: 공격한 것으로 센다" % one[0], p.shots_fired == shots + 1)
+		p.invuln = 9999.0
+	stage.queue_free()
+	await get_tree().process_frame
 
 # 연습장의 방 고르기에는 본편의 방이 모두 있다. 지도에 나오지 않는 지하 승강장이 빠져 있던 적이 있다(2026-12-29).
 func _practice_case() -> void:
@@ -4054,9 +4109,8 @@ func _cable_yard_case() -> void:
 	var sniper: Enemy = _sniper_at(Vector2(1680.0, 448.0))
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var at: float = (e as Enemy).global_position.x
-		if at > 2900.0 or absf(at - 2470.0) < 60.0:      # 둘째 등에 닿는 적을 치우고, 빛이 드는 자리에 경비 한 명만 세운다
+		if at > 2900.0 or absf(at - 2470.0) < 60.0:      # 둘째 등에 닿는 적을 치운다
 			(e as Enemy).queue_free()
-	var guard: Enemy = room.put("patrol", Vector2(3150.0, 599.0), {"face": -1, "post": true})
 	p.set_physics_process(false)
 	GameState.player_hp = 99
 	p.global_position = Vector2(2780.0, 467.0)
@@ -4066,6 +4120,11 @@ func _cable_yard_case() -> void:
 	await _ticks(100)
 	_check("멀리 지나온 저격수는 비추지 않고, 비추겠다고 말하지도 않는다", far.ours and far.foe != sniper and not GameState.knows("cut_blind"))
 	p.global_position = Vector2(2860.0, 599.0)
+	# 두 발판 사이로 빛이 드는 자리에 경비 한 명만 세운다. 요원과 높이가 같을 때 세워야 쏠 자리를 찾아 다른 데로 옮겨 가지 않는다.
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if (e as Enemy).global_position.x > 2200.0:
+			(e as Enemy).queue_free()
+	var guard: Enemy = room.put("patrol", Vector2(3090.0, 599.0), {"face": -1, "post": true})
 	await _ticks(90)
 	_check("등 가까이의 경비가 눈을 가린다", guard != null and far.foe == guard and guard.reels)
 	p.global_position = Vector2(1120.0, 457.0)

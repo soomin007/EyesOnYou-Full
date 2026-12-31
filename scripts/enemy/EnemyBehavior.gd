@@ -73,9 +73,17 @@ func tick(_delta: float) -> void:
 # 센 불빛이 얼굴에 쏟아지는 동안(Enemy.dazzle) tick 대신 불린다. 하던 공격을 접고 그 자리에서 눈을 가린다.
 func reel(delta: float) -> void:
 	e.apply_gravity(delta)
-	e.velocity.x = 0.0
+	e.velocity.x = e.drift()
 	e.flip_visual(e.dir < 0)
 	e.walk()
+
+# 요원의 개머리에 맞아 밀려나는 동안(Enemy.shove) tick 대신 불린다. 하던 공격을 접고 미끄러진다.
+func give_way(delta: float) -> void:
+	reel(delta)
+
+# 이미 달려들고 있는가. 이때는 개머리로 쳐도 밀리지 않는다.
+func rushing() -> bool:
+	return false
 
 # 장치가 이 자리를 치려고 한다(Peril). 겨누던 것을 접고 way 쪽으로 벗어난다. 달려들던 중이면 불리지 않는다.
 func step_aside(delta: float, way: int) -> void:

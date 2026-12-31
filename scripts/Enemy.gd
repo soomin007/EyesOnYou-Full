@@ -290,13 +290,44 @@ func _physics_process(delta: float) -> void:
 		reels = false
 		glared = false
 	var out: int = 0 if reels or fuse_lit or behavior.flies or not is_on_floor() or behavior.turn() == EnemyBehavior.Turn.RUSH else Peril.way_out(self)
-	if reels and not fuse_lit:
+	if shoved > 0.0 and not fuse_lit:
+		shoved = maxf(shoved - delta, 0.0)
+		behavior.give_way(delta)
+	elif reels and not fuse_lit:
 		behavior.reel(delta)
 	elif out != 0:
 		behavior.step_aside(delta, out)
 	else:
 		behavior.tick(delta)
 	_check_touch_player()
+
+# 요원의 개머리에 맞았다(CloseHit). way 쪽으로 far 만큼 미끄러지듯 밀려난다. 하던 공격이 끊기고, 그동안과 그 뒤로 잠깐은 몸이 닿아도
+# 요원이 다치지 않는다. 방패로 막았으면 덜 밀린다. 발판의 끝에서는 멈춘다.
+const SHOVE_TIME: float = 0.24
+const APART: float = 0.30            # 밀려난 뒤에도 이만큼은 부딪쳐도 다치지 않는다
+var shoved: float = 0.0              # 밀려나는 시간이 남은 만큼. 그림(HumanRig)이 읽는다
+var _shove_v: float = 0.0
+var butted: bool = false             # 지금 맞는 것이 총알이 아니라 개머리인가. 총알 박히는 소리를 내지 않는다
+
+func shove(way: int, far: float, harm: int) -> void:
+	var firm: bool = behavior.rushing() or behavior.flies or not behavior.wakes
+	butted = true
+	var held: bool = take_damage(harm, way)
+	butted = false
+	if spent():
+		return
+	touch_cd = maxf(touch_cd, 0.0 if behavior.rushing() else SHOVE_TIME + APART)
+	if firm:
+		return
+	shoved = SHOVE_TIME
+	_shove_v = float(way) * (far * 0.6 if held else far) * 2.0 / SHOVE_TIME
+	Fx.skid_dust(get_parent(), global_position, way)
+
+# 밀려나는 빠르기. 뒤로 갈수록 느려진다.
+func drift() -> float:
+	if shoved <= 0.0 or (is_on_floor() and not has_ground_ahead(int(signf(_shove_v)), 20.0)):
+		return 0.0
+	return _shove_v * shoved / SHOVE_TIME
 
 # 센 불빛이 얼굴에 닿는다(CutLight). 비추는 쪽이 매 틱 부르고, 빛이 떠난 뒤에도 secs 동안은 앞을 보지 못한다.
 # from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다. 눈을 가린 적에게는 부딪쳐도 다치지 않는다.
@@ -350,7 +381,7 @@ func take_damage(amount: int, from_dir: int = 0) -> bool:
 	# 교전(피격) = 위장이 벗겨지는 주 시점 · 지직거림 tell을 못 봤어도 여기서 정체가 드러난다.
 	reveal_disguise()
 	# from_dir != 0이면 bullet 명중. 폭발/스킬(from_dir == 0)은 자체 SFX 별도.
-	if from_dir != 0:
+	if from_dir != 0 and not butted:
 		SfxPlayer.play_at("bullet_impact_enemy", global_position)
 	behavior.on_damaged()
 	# 어두운 방에서는 등 뒤에서 맞은 경비가 한 발에 쓰러진다. 마주 보고 쏘면 방탄조끼가 몇 발을 버틴다.

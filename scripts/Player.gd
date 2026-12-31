@@ -72,6 +72,8 @@ var aim_up: bool = false         # 쏘지 않는 동안에도 총을 어깨에 �
 var pounce: NightPounce = null   # 모르는 경비에게 뛰어들어 제압하는 중
 var pouncing: bool = false       # 그 가운데 뛰어드는 동안
 var felling: bool = false        # 닿아서 치고 거두는 동안
+var jab_t: float = 0.0            # 붙은 적을 개머리로 치고(CloseHit) 거두기까지 남은 시간. 그동안 felling 이다
+var jab_cd: float = 0.0
 var torch_on: bool = false       # 손전등을 켜고 있는가. 켜면 겨눈 채 천천히 걷는다
 var haste: float = 1.0           # 발의 빠르기에 곱한다(NightSkills 의 가속)
 # hp T3 "피격 슬로모" · 피격 시 짧게 Engine.time_scale 감소.
@@ -355,6 +357,11 @@ func _tick_timers(delta: float) -> void:
 		attack_cd -= delta
 	if fire_slow_t > 0.0:
 		fire_slow_t -= delta
+	jab_cd = maxf(jab_cd - delta, 0.0)
+	if jab_t > 0.0:
+		jab_t -= delta
+		if jab_t <= 0.0:
+			felling = false
 	if dash_timer > 0.0:
 		dash_timer -= delta
 		if dash_timer <= 0.0 and is_on_floor():
@@ -448,7 +455,8 @@ func _tick_barrier(delta: float) -> void:
 func _handle_input(delta: float) -> void:
 	var dir: float = Input.get_axis("move_left", "move_right")
 	if dir != 0.0:
-		facing = 1 if dir > 0.0 else -1
+		if jab_t <= 0.0:              # 치는 동안에는 치던 쪽을 본다
+			facing = 1 if dir > 0.0 else -1
 		# 스틱을 살짝 기울이면 걷고, 절반을 넘기면 끝까지 기울인 것과 같다. 키보드와 화면 단추는 늘 1 이다.
 		dir = signf(dir) * lerpf(STROLL, 1.0, smoothstep(0.15, 0.50, absf(dir)))
 
@@ -625,13 +633,30 @@ func aim_pivot() -> Vector2:
 func aim_from(angle: float) -> Vector2:
 	return aim_pivot() + Vector2(cos(angle) * float(facing), sin(angle)) * AIM_REACH
 
+# 붙어 있는 적은 쏘지 않고 개머리로 친다. 총을 막 쏜 다음이어도 바로 나간다. 기다리게 하면 그사이에 부딪쳐 다친다.
+func _jab() -> bool:
+	if jab_cd > 0.0 or dash_timer > 0.0 or not CloseHit.strike(self, (NightSkills.bite() if NightRules.on else _harm()) + 1):
+		return false
+	jab_t = CloseHit.SWING
+	jab_cd = CloseHit.AGAIN
+	felling = true
+	attack_cd = get_attack_cd_max()
+	fire_slow_t = _FIRE_SLOW_DURATION
+	shots_fired += 1
+	return true
+
 func _try_attack() -> void:
-	if attack_cd > 0.0 or (NightRules.on and NightRules.stage.holds_fire()):
+	if NightRules.on and NightRules.stage.holds_fire():
+		return
+	if attack_cd > 0.0:
+		_jab()
 		return
 	if NightRules.on and NightRules.stage.strike():
 		attack_cd = 0.0               # 거두는 동안(NightPounce.REST)만 쉰다. 나란히 선 경비 둘을 잇달아 제압할 수 있어야 한다
 		if not NightRules.trial:      # 총을 쏘지 않아도 공격한 것이다. 시험판의 검사(tools/night_play.py)는 총을 쏜 것만 센다
 			shots_fired += 1
+		return
+	if _jab():
 		return
 	attack_cd = get_attack_cd_max()
 	shots_fired += 1   # 이스터에그(평화주의) 판정용 · 이 스테이지에서 발포했는가
@@ -663,13 +688,16 @@ func fire_again() -> void:
 	LightsOut.flash()
 	_spawn_bullet(0, 1)
 
+# 총알 한 발의 피해. 속사, 관통, 사격 강화의 차례다. 피해 2는 보통 경비(체력 2)를 한 발에 쓰러뜨리므로 막 4부터 나오는 마지막 단계에
+# 둔다(2026-12-29). 첫 카드에 두었을 때는 그 한 장으로 끝까지 모든 경비가 한 발이었다.
+func _harm() -> int:
+	return 2 if GameState.get_skill_tier("fire_boost") >= 3 else 1
+
 func _spawn_bullet(idx: int, total: int) -> void:
 	var b := Bullet.new()
 	b.dir = facing
-	# 속사, 관통, 사격 강화의 차례다. 피해 2는 보통 경비(체력 2)를 한 발에 쓰러뜨리므로 막 4부터 나오는 마지막 단계에 둔다(2026-12-29).
-	# 첫 카드에 두었을 때는 그 한 장으로 끝까지 모든 경비가 한 발이었다.
 	var fb_tier: int = GameState.get_skill_tier("fire_boost")
-	b.damage = 2 if fb_tier >= 3 else 1
+	b.damage = _harm()
 	b.pierce = fb_tier >= 2
 	b.style_tier = fb_tier               # 총알 외형 분기용 (성장 가시화)
 	# multishot T3 · 사거리 연장(총알 수명 +45%). 추적은 반려(2026-08-15 사용자) · 유도는

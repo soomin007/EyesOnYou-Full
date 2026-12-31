@@ -185,6 +185,8 @@ var st: Stance = Stance.new()       # 이번 프레임에 그릴 자세
 var start: float = 0.0              # 요원을 막 알아채고 움찔한 정도. 느낌표가 떠 있는 동안 1 이다
 var alert: float = 0.0              # 싸울 태세를 갖춘 정도. 요원을 알고 있는 동안 1 이다
 var look: float = 0.0               # 다른 층에 있는 요원을 보는 각도. 아래가 양수다
+var buffet: float = 0.0             # 요원의 개머리에 맞아 밀려나는 정도(Enemy.shove)
+var _buffet_way: float = -1.0       # 앞에서 맞아 뒤로 밀리면 -1, 등 뒤에서 맞아 앞으로 밀리면 1
 var _shot: FxSprite = null          # 총구 불꽃. 처음 쏠 때 만든다
 var _shot_k: float = 0.0            # 직전 프레임의 반동
 var _shots: int = -1                # 마지막으로 본 발사 횟수
@@ -595,6 +597,31 @@ func read_mood(dt: float) -> void:
 	start = ease_to(start, 1.0 if up else 0.0, 30.0 if up else 9.0, dt)
 	alert = ease_to(alert, 1.0 if b("alert") else 0.0, 9.0, dt)
 	look = ease_to(look, clampf(f("gaze"), -0.8, 0.8), 8.0, dt)
+	var pushed: bool = f("shoved") > 0.0
+	if pushed and buffet < 0.2:
+		_buffet_way = signf(f("_shove_v")) * face()
+	buffet = ease_to(buffet, 1.0 if pushed else 0.0, 44.0 if pushed else 9.0, dt)
+
+# 개머리에 맞아 비틀거린다. 앞에서 맞으면 윗몸이 젖혀지며 앞발이 들리고 뒷발이 바닥을 긁는다. 등 뒤에서 맞으면 앞으로 고꾸라질 듯 숙인다.
+func _stagger(k: float) -> void:
+	if _buffet_way < 0.0:
+		st.lean -= 0.46 * k
+		st.head += 0.16 * k               # 턱이 가슴에 붙는다
+		st.hip += Vector2(-2.6, 2.4) * k
+		st.ff = st.ff.lerp(Vector2(9.6, -3.4), k)
+		st.fa = lerpf(st.fa, -0.40, k)
+		st.bf = st.bf.lerp(Vector2(-10.4, 0.0), k)
+		st.ba = lerpf(st.ba, 0.10, k)
+		st.drop -= 1.6 * k
+	else:
+		st.lean += 0.52 * k
+		st.head -= 0.20 * k
+		st.hip += Vector2(3.0, 2.0) * k
+		st.ff = st.ff.lerp(Vector2(12.0, 0.0), k)
+		st.fa = lerpf(st.fa, 0.0, k)
+		st.bf = st.bf.lerp(Vector2(-9.0, -2.4), k)
+		st.ba = lerpf(st.ba, 0.90, k)
+	st.off = st.off.lerp(hand_at(0.95 * -_buffet_way, 0.5), k * (1.0 - st.two))
 
 func advance(delta: float) -> void:
 	var down: bool = grounded()
@@ -801,6 +828,8 @@ func _on_body(at: Vector2) -> Vector2:
 
 # st 를 뼈로 옮긴다.
 func solve() -> void:
+	if buffet > 0.01 and _dying < 0.0:
+		_stagger(buffet)
 	if flung != null and _dying < 0.0:
 		_be_thrown()
 	elif _shelter > 0.0 and _shelter < 1.0:

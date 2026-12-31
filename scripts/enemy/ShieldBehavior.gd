@@ -68,6 +68,9 @@ func is_telegraphing() -> bool:
 func turn() -> int:
 	return Turn.RUSH if state == State.TELL or state == State.SHOVE else Turn.NONE
 
+func rushing() -> bool:
+	return state == State.SHOVE
+
 func tick(delta: float) -> void:
 	e.apply_gravity(delta)
 	dir_lock_timer = maxf(dir_lock_timer - delta, 0.0)
@@ -89,6 +92,14 @@ func reel(delta: float) -> void:
 	state = State.OPEN
 	state_timer = REGRIP_TIME
 	super(delta)
+
+# 개머리는 방패째로 밀어낼 뿐 앞을 열지 못한다. 밀치려던 것은 끊긴다.
+func give_way(delta: float) -> void:
+	if state == State.TELL:
+		e.untint()
+		state = State.GUARD
+		shove_cd = maxf(shove_cd, REGRIP_TIME)
+	super.reel(delta)
 
 # ─── 상태별 ───
 

@@ -77,6 +77,10 @@ func tick(delta: float) -> void:
 	e.heed()
 	e.move_and_slide()
 
+func give_way(delta: float) -> void:
+	_stand_down()
+	super(delta)
+
 func step_aside(delta: float, way: int) -> void:
 	_stand_down()
 	super(delta, way)

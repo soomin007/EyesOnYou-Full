@@ -112,7 +112,7 @@ func tick(delta: float) -> void:
 
 # 몸을 돌리는 것은 그림이 맡는다(SniperRig).
 func reel(delta: float) -> void:
-	e.velocity.x = 0.0
+	e.velocity.x = e.drift()
 	e.apply_gravity(delta)
 	e.move_and_slide()
 	_ring.follow(null)                   # 앞이 보이지 않는 동안에는 눈길의 부채꼴도 거둔다

@@ -132,6 +132,9 @@ func turn() -> int:
 		return Turn.RUSH
 	return Turn.AIM if state == State.FIRING and fire_armed else Turn.NONE
 
+func rushing() -> bool:
+	return state == State.CHARGING
+
 func pretending() -> bool:
 	return feigning
 
