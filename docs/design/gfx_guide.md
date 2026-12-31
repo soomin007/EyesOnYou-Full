@@ -221,11 +221,11 @@ export BAKE_RAW=<내 폴더>
 python tools/bake/title.py shoot                                          # 모두 굽는다. 카드를 혼자 쓰면 1분쯤 걸린다. --only wall,roof 처럼 고를 수 있다
 python tools/bake/title.py draft home sky,mid,+air:mid,wall,roof,agent <그림.jpg>   # 묶기 전에 겹쳐 본다. + 는 더하는 빛이다
 python tools/bake/title.py pack                                           # 현상 값과 칠만 바꿨으면 굽지 않고 이것만 돌린다
-python tools/map_shots.py run <폴더> --scene ui --only title,title_menu,title_continue,title_mode --shards 2
+python tools/map_shots.py run <폴더> --scene ui --only title,title_menu,title_continue,title_level,title_doors --shards 2
 ```
 
 1. 문의 등과 두 눈은 빛만 따로 구운 장이다. 그 등을 켠 화면에서 끈 화면을 뺀 값이라, 세기 1로 더하면 함께 구운 것과 같다. 등을 옮기면 그 등의 장(`door0`과 `core0`, `eye0` 따위)만 다시 굽는다.
-2. 글이 놓이는 데는 `calm`이 가라앉힌다. 메뉴는 VEIL의 렌즈 아래 빈 벽에, 모드의 설명은 문 앞의 길에 놓인다. 메뉴의 벽 오른쪽에는 요원의 그림자를 드리워 벽이 비어 보이지 않게 했다. 등을 밝게 했으면 PC와 폰의 사진에서 글과 바탕의 대비(4.5 이상)를 다시 잰다. 폰은 부제가 제목에 더 붙어 있어 먼저 모자란다.
+2. 글이 놓이는 데는 `calm`이 가라앉힌다. 메뉴와 난이도는 VEIL의 렌즈 아래 빈 벽에, 문의 설명은 문 앞의 길에 놓인다. 메뉴의 벽 오른쪽에는 요원의 그림자를 드리워 벽이 비어 보이지 않게 했다. 등을 밝게 했으면 PC와 폰의 사진에서 글과 바탕의 대비(4.5 이상)를 다시 잰다. 폰은 부제가 제목에 더 붙어 있어 먼저 모자란다.
 3. 자리(`TitleArt.HOME`, `DOORS_AT`, `BOARD_AT`, `DOOR_X`, `STREET_Y`)는 `Title.gd`가 글을 놓는 데 쓰므로 바꾸지 않는다. 바꾸면 `SHOTS`의 눈과 상자도 함께 바꾼다.
 4. 벽이나 제목이 달라지면 시작 그림(`assets/splash.png`)도 다시 뽑는다. 방법은 `tools/SplashShot.gd`의 첫머리에 있다. 두 그림이 다르면 켜지는 순간에 화면이 튄다.
 5. 스킬 트리 앞에 선 요원도 같은 묶음의 `back`이다. 표지(`tools/CoverShot.gd`)는 아직 예전 그림의 재료로 그린다.
