@@ -8,6 +8,7 @@ extends ActorPainter
 #   p.part("leg", ActorRig.THIGH_F, ActorRig.SHIN_F, 12.4, 3.0)   # 부품, 위 마디 뼈, 아래 마디 뼈, 위 마디 길이, 깊이
 #   p.part("head", ActorRig.HEAD, -1, 0.0, 1.0)                   # 뼈 하나에 붙는 부품
 # 부르는 순서가 곧 그리는 순서다. 테두리와 빛무리는 모든 부품보다 먼저 깔린다.
+# chan 을 켜 두고 부르면 그 부품에서 스스로 빛나는 자리가 그 빛 채널을 따라 꺼지고 켜진다. 채널은 종류의 소수 첫째 자리에 적는다.
 # tone 을 1 보다 낮추면 그다음에 붙이는 부품이 그만큼 어두워진다(0.55 까지). 같은 그림을 먼 쪽 팔다리에 쓸 때 쓴다.
 
 const BODY: int = 100
@@ -58,7 +59,7 @@ func part(id: String, a: int, b: int = -1, pivot: float = 0.0, z: float = 0.0, b
 				_v.append(Vector2(x, y) + _off)
 				_uv.append((uv0 + (Vector2(x, y) - at) * dots) / _size)
 				_c0.append_array(PackedFloat32Array([bones_code, w, pivot, z]))
-				_c1.append_array(PackedFloat32Array([row[8], row[9] + _pick, cell.x + 4096.0 * cell.y, float(kind + (dim if kind == BODY else 0))]))
+				_c1.append_array(PackedFloat32Array([row[8], row[9] + _pick, cell.x + 4096.0 * cell.y, float(kind) + (float(dim) + 0.1 * float(chan) if kind == BODY else 0.0)]))
 		var into: PackedInt32Array = PackedInt32Array()
 		for i in ys.size() - 1:
 			var k: int = first + i * 2

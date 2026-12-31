@@ -123,6 +123,23 @@ SWARM = {**{k: GUARD[k] for k in ("belt", "boot", "grip", "palm", "tips", "gun")
          "torso": ("SWARM_TORSO", [-11, -21, 22, 29], turns(28, 5), [0, 0, 0, 0]), "leg": ("SWARM_LEG", [-19, -17, 27, 29], bends(0, 150, 16), [0, 0, 0, 0]),
          "sleeve": ("SWARM_SLEEVE", [-7, -12, 21, 22], bends(-160, -10, 16), [0, 0, 0, 0])}
 
+# 경비 로봇과 대형 로봇. 두 몸이 한 파일을 함께 쓴다. 이름이 big_ 이나 _plate 인 것은 대형 로봇만 붙인다(GuardRig)
+ROBO: dict[str, tuple] = {
+    **{k: ("ROBO_HAND", *GUARD[k][1:]) for k in ("grip", "palm", "tips")},
+    "gun": ACE["gun"],
+    "helmet": ("ROBO_HEAD", [-10, -17, 20, 21], [0.0], [0, 0, 0, 0]),
+    "big_helmet": ("ROBO_HEAD", [-11, -17, 21, 21], [0.0], [1, 0, 0, 0]),
+    "torso": ("ROBO_TORSO", [-11, -20, 22, 26], turns(28, 5), [0, 0, 0, 0]),
+    "radio": ("ROBO_PACK", [-14, -21, 16, 17], [0.0], [0, 0, 0, 0]),
+    "leg": ("ROBO_LEG", [-19, -17, 27, 29], bends(0, 150, 16), [0, 0, 0, 0]),
+    "boot": ("ROBO_FOOT", [-10, -10, 20, 17], bends(-60, 45, 8), [0, 0, 0, 0]),
+    "sleeve": ("ROBO_ARM", [-7, -12, 21, 22], bends(-160, -10, 16), [0, 0, 0, 0]),
+    "pauldron": ("ROBO_SHOULDER", [-7, -6, 14, 12], [0.0], [0, 0, 0, 0]),
+    "big_pauldron": ("ROBO_SHOULDER", [-10, -12, 20, 20], [0.0], [1, 0, 0, 0]),
+    "chest_plate": ("ROBO_CHEST_PLATE", [-7, -22, 20, 23], turns(28, 5), [0, 0, 0, 0]),
+    "shin_plate": ("ROBO_SHIN_PLATE", [-6, -5, 13, 17], [0.0], [0, 0, 0, 0]),
+}
+
 # 정찰병 다음에 만든 적은 두 다리가 같은 그림을 쓴다. 먼 쪽 다리는 게임 셰이더가 깊이를 보고 어둡게 한다.
 SHIELD: dict[str, tuple] = {
     "helmet": ("SHIELD_HELMET", [-10, -15, 20, 19], [0.0], [0, 0, 0, 0]),
@@ -251,6 +268,7 @@ ACTORS = {
     "guard": ("guard_parts.gdshaderinc", GUARD, 3),
     "ace": ("ace_parts.gdshaderinc", ACE, 3),
     "swarm": ("swarm_parts.gdshaderinc", SWARM, 3),
+    "robo": ("robo_parts.gdshaderinc", ROBO, 3),
     "shield": ("shield_parts.gdshaderinc", SHIELD, 3),
     "sniper": ("sniper_parts.gdshaderinc", SNIPER, 3),
     "bomber": ("bomber_parts.gdshaderinc", BOMBER, 3),
