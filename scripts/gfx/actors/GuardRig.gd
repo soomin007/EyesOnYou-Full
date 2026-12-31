@@ -14,6 +14,7 @@ const BAND := Color(0.96, 0.84, 0.38)
 const BONE := Color(0.80, 0.755, 0.72)        # 무릎과 어깨 아랫단의 밝은 판
 const EYE := Color(1.0, 0.36, 0.30)
 const LAMP := Vector2(-3.1, -5.3)             # 구운 투구의 옆 등 자리
+const EAR := Vector2(-2.4, -4.2)              # 떼의 복면에서 귀에 낀 수신기의 자리. 투구가 없으니 등이 여기에 있다
 
 const TIP := Vector2(14.5, -1.9)              # 총에서 총구의 자리
 const ACE_TIP := Vector2(22.4, -1.9)          # 조준병의 긴 총
@@ -127,7 +128,7 @@ func _init() -> void:
 	_rest_pose.gun = Vector2(3.2, 11.5)
 	_rest_pose.ga = 1.15
 
-# 떼로 몰려오는 경비(Enemy.swarm)는 어깨 보호대와 무전기를 벗은 가벼운 차림이다. 한 발이면 쓰러진다는 것이 생김새로 보인다.
+# 떼로 몰려오는 경비(Enemy.swarm)는 투구와 갑옷 없이 복면과 붉은 천옷만 입는다. 한 발이면 쓰러진다는 것이 생김새로 보인다.
 var light: bool = false
 # 조준병(Enemy.ace). 정찰병과 같은 뼈대에 잿빛 장갑, 한쪽 눈 조준경, 솟은 어깨 날, 긴 총을 입힌다.
 var ace: bool = false:
@@ -170,7 +171,7 @@ func _paint(p: ActorPainter) -> void:
 # ── 3D 로 구운 몸 (assets/baked/actors/guard_*.webp) ──────
 
 func _sheet() -> String:
-	return "ace" if ace else "guard"
+	return "ace" if ace else ("swarm" if light else "guard")
 
 func _paint_baked(p: BakedPainter) -> void:
 	p.bone = SHADE
@@ -179,7 +180,7 @@ func _paint_baked(p: BakedPainter) -> void:
 	if not light:
 		p.part("pauldron", UARM_B, -1, 0.0, -6.2)
 	p.part("palm", FARM_B, HAND_B, farm, -4.5, 1.2)
-	p.part("leg_far", THIGH_B, SHIN_B, thigh, -4.5)
+	p.part("leg" if light else "leg_far", THIGH_B, SHIN_B, thigh, -4.5)
 	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.7)
 	if not light:
 		p.part("radio", PACK, -1, 0.0, -2.5)
@@ -198,10 +199,12 @@ func _paint_baked(p: BakedPainter) -> void:
 	p.bone = HEAD
 	if ace:
 		p.glow(SCOPE, 7.5, 6.0, Color(eye_col, 0.62), 2.2)
+	elif light:
+		p.glow(EAR, 4.5, 4.0, Color(eye_col.r, eye_col.g * 0.8, eye_col.b * 0.7, 0.34), 2.2)
 	else:
 		p.glow(Vector2(4.6, -5.1), 7.0, 5.0, Color(eye_col.r, eye_col.g * 0.8, eye_col.b * 0.7, 0.50), 2.2)
 	p.chan = 1
-	p.lamp(LAMP, 1.35, Color(1.0, 0.30, 0.22), 8.0, 0.9)
+	p.lamp(EAR if light else LAMP, 1.0 if light else 1.35, Color(1.0, 0.30, 0.22), 8.0, 0.9)
 	p.chan = 0
 
 func _dress_baked() -> void:
@@ -209,6 +212,8 @@ func _dress_baked() -> void:
 		Vector4(UARM_F, -1.5, 7.2, 3.6), Vector4(FARM_F, 0.0, 7.4, 2.3), Vector4(100 + GUN, -7.0, 11.0, 1.6), Vector4(HEAD, -8.0, -2.0, 4.8),
 		Vector4(THIGH_F, 0.5, 11.0, 3.4), Vector4(SHIN_F, 0.0, 10.4, 2.6), Vector4(CHEST, -14.0, -3.0, 5.2), Vector4(0, 0, 0, 0)]))
 	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(7.0, 7.0, 5.4, 1.8), Vector4(3.4, 3.5, 0.0, 0.0)]))
+	if light:
+		return                       # 눈에서 나는 빛이 없다
 	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, SCOPE.x, SCOPE.y, 5.0) if ace else Vector4(HEAD, 5.6, -5.1, 4.5), Vector4.ZERO]))
 	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(0.95, 0.42, 1.50, 9.0) if ace else Vector4(1.50, 0.34, 0.22, 9.0), Vector4.ZERO]))
 

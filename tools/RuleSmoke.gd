@@ -1229,6 +1229,13 @@ func _shut(stage: Node) -> void:
 	stage.queue_free()
 	await _ticks(4)
 
+# 이 적이 쓰는 그림의 이름
+func _sheet_of(e: Node) -> String:
+	for c in e.find_children("*", "Node2D", true, false):
+		if c is ActorRig:
+			return (c as ActorRig)._sheet()
+	return ""
+
 # 떼로 몰려오는 경비(StageRush). 선을 지나면 표에 적힌 수만큼 줄을 타고 내려오고, 한 발에 쓰러지고, 경험치는 무리에서 하나만 남긴다.
 # 화면에 적이 많으면 자리가 날 때까지 기다리고, 이야기 모드에서는 둘만 온다. 자리마다의 검사는 tools/RushSweep.gd 가 한다.
 func _rush_men_case() -> void:
@@ -1258,6 +1265,13 @@ func _rush_men_case() -> void:
 		var men: Array = came.call()
 		_check("자리가 나면 %s" % ("둘만 온다" if easy else "표에 적힌 수만큼 온다"), men.size() == (StageRush.STORY_MEN if easy else (row["men"] as Array).size()), str(men.size()))
 		_check("모두 땅에 내려선다", men.all(func(e: Enemy) -> bool: return e.is_on_floor()))
+		# 몇 발에 쓰러지는지가 그림에서 보여야 한다. 한 발은 복면, 세 발은 붉은 투구, 다섯 발은 보라색 조준병이다
+		_check("한 발에 쓰러지는 사람은 복면을 쓴 그림이다", men.all(func(e: Enemy) -> bool: return e.elite or _sheet_of(e) == ("swarm" if e.swarm else ("ace" if e.ace else "guard"))),
+			str(men.map(_sheet_of)))
+		for key: String in MapsRush.ROWS:
+			var need: Array = RoomPages.needs(key.get_slice(":", 0), int(key.get_slice(":", 1)))
+			if not need.is_empty() and not need.has("actors/swarm"):
+				_check("떼가 오는 방은 그 그림을 미리 받는다", false, key)
 		var gems: int = get_tree().get_nodes_in_group("xp_orb").size()
 		for e: Enemy in men:
 			if e.swarm:

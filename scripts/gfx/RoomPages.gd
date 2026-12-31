@@ -280,6 +280,9 @@ static func needs(rid: String, seg: int) -> Array[String]:
 	# 정찰병이 서는 방에는 막 2부터 조준병이 섞인다(StageWaves.ACE_SHARE)
 	if foes.has("patrol") and not GameState.story_mode and GameState.act_for_stage(int(RouteData.get_route_by_id(rid).get("max_stage", 99))) > 0:
 		foes.append("ace")
+	# 떼로 몰려오는 경비(Enemy.swarm). 줄을 타고 오는 떼이거나, 자리마다 "swarm" 이라고 적은 경비다
+	if MapData.room(rid, seg).has("rush") or str(MapData.room(rid, seg)).contains("\"swarm\": true"):
+		foes.append("swarm")
 	for kind in ["agent", "agent_back"] + foes + (ALSO.get(rid, []) as Array):
 		var id: String = "actors/" + str(SHEET.get(kind, kind))
 		if known(id) and not out.has(id):

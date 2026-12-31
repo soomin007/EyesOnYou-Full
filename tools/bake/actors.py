@@ -118,6 +118,11 @@ GUARD: dict[str, tuple] = {
 ACE = {**GUARD, "helmet": ("GUARD_HELMET", [-10, -17, 23, 21], [0.0], [0, 0, 0, 0]), "pauldron": ("GUARD_PAULDRON", [-13, -16, 24, 26], [0.0], [0, 0, 0, 0]),
        "gun": ("GUARD_GUN", [-13, -11, 39, 22], [0.0], [0, 0, 0, 0])}
 
+# 떼로 몰려오는 경비. 투구와 갑옷이 없고, 손과 장화와 허리띠와 총은 정찰병의 것이다
+SWARM = {**{k: GUARD[k] for k in ("belt", "boot", "grip", "palm", "tips", "gun")}, "helmet": ("SWARM_HEAD", [-9, -13, 18, 18], [0.0], [0, 0, 0, 0]),
+         "torso": ("SWARM_TORSO", [-11, -21, 22, 29], turns(28, 5), [0, 0, 0, 0]), "leg": ("SWARM_LEG", [-19, -17, 27, 29], bends(0, 150, 16), [0, 0, 0, 0]),
+         "sleeve": ("SWARM_SLEEVE", [-7, -12, 21, 22], bends(-160, -10, 16), [0, 0, 0, 0])}
+
 # 정찰병 다음에 만든 적은 두 다리가 같은 그림을 쓴다. 먼 쪽 다리는 게임 셰이더가 깊이를 보고 어둡게 한다.
 SHIELD: dict[str, tuple] = {
     "helmet": ("SHIELD_HELMET", [-10, -15, 20, 19], [0.0], [0, 0, 0, 0]),
@@ -245,6 +250,7 @@ ACTORS = {
     "agent_back": ("agent_back_parts.gdshaderinc", AGENT_BACK, 2.5),        # 점 수가 정수가 아니므로 네모의 너비와 높이는 짝수로 적는다
     "guard": ("guard_parts.gdshaderinc", GUARD, 3),
     "ace": ("ace_parts.gdshaderinc", ACE, 3),
+    "swarm": ("swarm_parts.gdshaderinc", SWARM, 3),
     "shield": ("shield_parts.gdshaderinc", SHIELD, 3),
     "sniper": ("sniper_parts.gdshaderinc", SNIPER, 3),
     "bomber": ("bomber_parts.gdshaderinc", BOMBER, 3),

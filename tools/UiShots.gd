@@ -635,15 +635,15 @@ func _style_family() -> void:
 	await _frames(16)
 	await _style_pair("agent_back", p, at + Vector2(0.0, -40.0))
 	p.visible = false
-	for one in [[0, "guard"], [0, "ace"], [1, "sniper"], [2, "drone"], [3, "bomber"], [4, "shield"], [5, "jammer"], [6, "caller"], [7, "grenadier"]]:
+	for one in [[0, "guard"], [0, "ace"], [0, "swarm"], [1, "sniper"], [2, "drone"], [3, "bomber"], [4, "shield"], [5, "jammer"], [6, "caller"], [7, "grenadier"]]:
 		var spec: Array = one
 		var air: bool = int(spec[0]) == 2
 		var e: Node2D = null
-		if str(spec[1]) == "ace":               # 보스 방에는 조준병이 나오지 않으므로 따로 세운다
+		if str(spec[1]) in ["ace", "swarm"]:      # 보스 방에는 조준병이 나오지 않으므로 따로 세운다
 			e = CharacterBody2D.new()
 			e.set_script(load("res://scripts/Enemy.gd"))
 			e.set("collision_mask", 1)
-			e.set("ace", true)
+			e.set(str(spec[1]), true)
 			s.add_child(e)
 			e.global_position = at + Vector2(0.0, -4.0)
 		else:
