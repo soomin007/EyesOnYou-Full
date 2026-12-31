@@ -690,6 +690,14 @@ func _ace_case() -> void:
 		stage.queue_free()
 		await get_tree().process_frame
 	_check("막 1에는 조준병이 없다", stood[0].size() > 0 and stood[0].all(func(w: Array) -> bool: return not w[1]), str(stood[0]))
+	# 시험 주소(?tex=)와 연습장으로 연 방에도 본편과 같은 적이 선다. 거기서 해 보고 남긴 말이 본편에도 맞아야 한다.
+	for one: Array in [["route_back_alley", 0, 0, 0], ["route_warehouse", 4, 1, 1], ["route_car_cover", 12, 0, 3]]:
+		var yard: Node = await _boot(str(one[0]), int(one[1]), func() -> void: GameState.playground_active = true, int(one[2]))
+		var same: Array = get_tree().get_nodes_in_group("enemy").filter(func(n: Node) -> bool: return n is Enemy and not (n as Enemy).dead and not (n as Enemy).elite and (n as Enemy).behavior.id == "patrol").map(func(n: Node) -> Array: return [int((n as Enemy).home.x), (n as Enemy).ace])
+		_check("연습장에도 본편과 같은 적이 선다", str(same) == str(stood[int(one[3])]), "%s 본편 %s 연습장 %s" % [one[0], stood[int(one[3])], same])
+		yard.queue_free()
+		await get_tree().process_frame
+	GameState.playground_active = false
 	_check("막 2에는 정찰병과 조준병이 섞이고, 다시 들어가도 같다", str(stood[1]) == str(stood[2]) and stood[1].any(func(w: Array) -> bool: return w[1]) and stood[1].any(func(w: Array) -> bool: return not w[1]), str(stood[1]))
 	# 체력을 올린 것은 일반 모드뿐이다. 스토리 모드의 경비는 전처럼 두 발에 쓰러진다.
 	var easy: Node = await _boot("route_back_alley", 0, func() -> void: GameState.story_mode = true, 0)

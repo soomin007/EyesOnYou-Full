@@ -431,13 +431,12 @@ const ACE_RISK3_BONUS: float = 0.15
 var _guards: int = 0
 
 # 이번 정찰병 자리에 조준병이 서는가. 차례는 방마다 정해져 있어서, 쓰러지고 다시 와도 같은 자리에 같은 적이 선다.
+# 연습장도 본편과 같다. 예전에는 연습장에서만 절반을 조준병으로 세워서, 시험 주소로 연 막 1의 방에 본편에는 없는 조준병이 있었다.
 func _ace_next() -> bool:
 	if GameState.story_mode or host.get_tree().get_first_node_in_group("boss_fight") != null:
 		return false        # 보스와 싸우는 방에서는 보스의 공격만 읽으면 되도록 앞으로만 쏘는 정찰병만 둔다
 	var share: float = ACE_SHARE[clampi(GameState.act_for_stage(GameState.current_stage), 0, ACE_SHARE.size() - 1)]
-	if GameState.playground_active:
-		share = 0.5         # 연습장에서는 둘을 나란히 볼 수 있다
-	elif share > 0.0 and GameState.is_high_risk():
+	if share > 0.0 and GameState.is_high_risk():
 		share += ACE_RISK3_BONUS
 	_guards += 1
 	return fposmod(float(_guards) * share + float(absi(GameState.current_route_id.hash()) % 97) / 97.0, 1.0) < share
