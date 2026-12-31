@@ -28,6 +28,9 @@ const REST: int = 4
 
 var _walk: float = 0.0
 var _fire: float = 0.0
+var _level: float = 0.0            # 총을 어깨에 붙이고 수평으로 겨눈 정도. 일어서거나 뛰어올라 쏠 때다(EnemyLeap)
+var _jet: float = 0.0              # 로봇이 뛰어오를 때 다리에서 뿜는 불꽃의 세기
+var _jets: Node2D = null
 var _beam: float = 0.0             # 손전등을 켜고 총을 수평으로 든 정도(어두운 방)
 var _jog: bool = false             # 총을 든 채 가볍게 뛰는가(어두운 방)
 var _call: float = 0.0             # 무전을 치는 정도(어두운 방). 총을 내리고 빈손을 투구 옆에 댄다
@@ -431,7 +434,9 @@ func _pose(dt: float) -> void:
 	var state: int = int(mf("state"))
 	var ground: bool = grounded()
 	soar(v, ground, dt)
-	_fire = ease_to(_fire, 1.0 if state == FIRE and not b("lantern") else 0.0, 14.0, dt)      # 손전등을 켠 경비는 선 채로 쏜다
+	var up: bool = mb("raised")
+	_fire = ease_to(_fire, 1.0 if state == FIRE and not b("lantern") and not up else 0.0, 14.0, dt)      # 손전등을 켠 경비와 뛰어오르는 경비는 무릎을 꿇지 않는다
+	_level = ease_to(_level, 1.0 if up else 0.0, 14.0, dt)
 	_tell = ease_to(_tell, 1.0 if state == TELL else 0.0, 18.0, dt)
 	_rush = ease_to(_rush, 1.0 if state == CHARGE else 0.0, 20.0, dt)
 	_rest = ease_to(_rest, 1.0 if state == REST else 0.0, 9.0, dt)
@@ -510,7 +515,7 @@ func _pose(dt: float) -> void:
 	sway_into(_g, _charge, _walk * _rush)
 
 	st.copy(_g)
-	hover(24.8, 1.3, 1.0)
+	hover(24.8, lerpf(1.3, 0.95, _level), 1.0)      # 뛰어올라 쏠 때는 무릎을 덜 당긴다. 웅크린 채 떠 있는 것처럼 보이지 않게 한다
 	if robo:
 		st.hip.y += land * 4.0        # 무거운 몸이라 뛰어내리면 무릎을 더 깊이 굽힌다
 		st.lean += land * 0.12
@@ -539,15 +544,17 @@ func _pose(dt: float) -> void:
 	# 다른 동작을 하는 동안에는 그 동작의 자리에 총을 둔다.
 	var busy: float = maxf(maxf(maxf(_rush, _tell), maxf(_rest, _dip)), maxf(maxf(start, maxf(_wind, _blow)), maxf(_call, _glare)))
 	# 손전등을 켜고 있으면 총을 수평으로 들고 비춘다(어두운 방).
-	var held: float = maxf(maxf(alert, _beam) * (1.0 - busy), _fire) * (1.0 - 0.7 * turned * turned)
+	var held: float = maxf(maxf(alert, _beam) * (1.0 - busy), maxf(_fire, _level * (1.0 - _dip))) * (1.0 - 0.7 * turned * turned)
 	brace(0.6 - 0.3 * held)
 	trail(dt, 1.0 - 0.6 * held)
-	shoulder_gun(held, lerpf(lerpf(0.52 + look * 0.8, 0.04 + f("lantern_tilt"), _beam), 0.05 + f("gun_tilt"), _fire) - _kick * 0.06, _kick * 1.4, 3.0 * _fire)
+	shoulder_gun(held, lerpf(lerpf(0.52 + look * 0.8, 0.04 + f("lantern_tilt"), _beam), 0.05 + f("gun_tilt"), maxf(_fire, _level)) - _kick * 0.06, _kick * 1.4, 3.0 * maxf(_fire, _level))
+	hang(dt)
 	climb_into()
 	plant(moved * (1.0 - _blow), dt, ground)      # 내지르며 내디딜 때는 두 발이 몸과 함께 나간다. 뒷발을 바닥에 붙여 두면 다리가 찢어지며 주저앉는다
 	on_treads(ground)
 	solve()
 	haul(7.4, 3.8, 0.55, dt)
+	_burn(v, ground, dt)
 	put(BREAST, tip(CHEST, Vector2(5.4 * (cos(FACE - st.turn) - cos(FACE)), 0.0)), bone_angle(CHEST))
 	# 돌진 예고 등. 예고가 시작되면 바로 켜지고 초당 세 번보다 느리게 깜빡인다.
 	_tell_t = _tell_t + dt if state == TELL else 0.0
@@ -580,6 +587,33 @@ func _pose_dying(t: float, dt: float) -> void:
 	if _shorts > 0:
 		Fx.steam_puff(_smoke_in, from, Vector2(-0.10, -1.0).normalized(), 0.62, Color(0.30, 0.30, 0.32, 0.60))
 	_shorts += 1
+
+# 로봇(Enemy.robot)은 두 발바닥에서 불꽃을 뿜으며 뛰어오른다. 사람보다 훨씬 높이 뜨는 이유가 눈에 보이게 한다.
+func _burn(v: Vector2, ground: bool, dt: float) -> void:
+	var on: bool = not ground and v.y < -40.0 and b("robot")
+	if on and _jet <= 0.08:
+		if _jets == null:
+			_jets = Fx.canvas(self, _draw_jets)
+			_jets.show_behind_parent = true
+		var feet: Vector2 = (host as Node2D).global_position
+		Fx.smoke_pop(host.get_parent(), feet + Vector2(0.0, -4.0), 0.8, Color(0.34, 0.32, 0.33), feet.y)
+		FxLight.flash(feet + Vector2(0.0, -8.0), Fx.ENEMY_FLASH, 1.6, 150.0, 0.25, 34.0, 10.0)
+	_jet = ease_to(_jet, 1.0 if on else 0.0, 30.0 if on else 18.0, dt)
+	if _jets != null:
+		_jets.visible = _jet > 0.08
+		_jets.queue_redraw()
+
+func _draw_jets(ci: Node2D) -> void:
+	var i: int = 0
+	for bone: int in [FOOT_B, FOOT_F]:
+		var at: Vector2 = _on_body(tip(bone, Vector2(0.6, 2.4)))
+		var long: float = (30.0 + 4.0 * sin(clock * 41.0 + float(i) * 2.0)) * _jet
+		Fx.shape(ci, FxRecipes.K_GLOW, at + Vector2(0.0, long * 0.3), Vector2(20.0, 26.0) * _jet, Color(1.0, 0.46, 0.18, 0.55 * _jet))
+		ci.draw_set_transform(at, PI + bone_angle(bone) * 0.4, Vector2.ONE)
+		Fx.shape(ci, FxRecipes.K_FLAME, Vector2(0.0, -long * 0.5), Vector2(5.2, long * 0.5), Color(1.0, 0.60, 0.26, 0.95), fposmod(clock * 1.5 + float(i) * 0.4, 1.0), 9 + i * 8)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Fx.shape(ci, FxRecipes.K_CORE, at + Vector2(0.0, 3.0), Vector2(4.6, 7.0) * _jet, Color(1.0, 0.88, 0.70, 0.95 * _jet))
+		i += 1
 
 # 지금 그려진 총구의 자리(월드). 탄의 그림이 여기서 시작한다.
 func muzzle_at() -> Vector2:

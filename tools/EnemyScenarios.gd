@@ -47,7 +47,7 @@ const CASES: Array = [
 	"rule_shutter_wait",
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
-	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_leap_shot", "rule_leap_down", "rule_leap_roof", "rule_leap_over", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
+	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_hop", "rule_robot_climb", "rule_wire_fall", "rule_wire_bomber", "rule_patrol_descend", "rule_patrol_low_step", "rule_leap_shot", "rule_leap_down", "rule_leap_roof", "rule_leap_over", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_touch", "rule_strike", "rule_strike_miss", "rule_strike_cut", "rule_strike_turns", "rule_shove", "rule_shove_jump", "rule_bomber", "rule_bomber_fuse", "rule_bomber_chain", "rule_bomber_near", "rule_bomber_story", "rule_bomber_climb",
 	"rule_wall_join", "rule_wall_leave", "rule_wall_story", "rule_hop_far", "rule_hop_near",
 	"rule_lean_stand", "rule_lean_walk", "rule_lean_first",
@@ -1477,15 +1477,73 @@ func _sc_rule_patrol_climb() -> void:
 	_place(950.0, 460.0)
 	await _play(700, func(f: int) -> void:
 		var e := _foe(0)
-		_mark("crouch", (_brain(0) as PatrolBehavior).crouching, f)
-		if _marks.has("crouch"):
-			_mark("leap", not e.is_on_floor(), f)
+		var foot: EnemyFooting = (_brain(0) as PatrolBehavior).foot
+		_mark("throw", foot.roping, f)
+		_mark("pull", foot.step == EnemyFooting.Step.WIRE, f)
+		_mark("over", _marks.has("pull") and foot.step != EnemyFooting.Step.WIRE, f)
+		_expect(not (foot.roping and _brain(0).is_telegraphing()), "줄에 매달린 채 겨눴다")
 		if e.is_on_floor() and absf(e.global_position.y - 460.0) < 3.0 and not _marks.has("land"):
 			_marks["land"] = f
 			_marks["gap"] = _gap(0))
-	_expect(_at("leap") - _at("crouch") >= 14, "웅크린 시간이 0.25초보다 짧다")
+	_expect(_at("throw") > 0, "140px 높은 발판에 줄을 쏘지 않았다")
+	_expect(_at("pull") - _at("throw") >= 18, "줄을 쏘고 %d프레임 만에 끌려 올라갔다" % (_at("pull") - _at("throw")))
+	_expect(_at("over") - _at("pull") >= 34 and _at("over") - _at("pull") <= 56, "끌려 올라가는 데 %d프레임이 걸렸다" % (_at("over") - _at("pull")))
 	_expect(_at("land") > 0, "발판 위의 요원을 따라 오르지 못했다")
 	_expect(float(_marks.get("gap", 0.0)) >= 105.0, "요원에게 너무 가까이 내려섰다(%s)" % str(_marks.get("gap")))
+
+# 사람은 86px 까지의 발판에만 발로 뛰어오른다. 뜨는 높이는 요원의 한 번 점프를 넘지 않는다. 로봇은 170px 까지 뛰어오르고 줄을 쓰지 않는다.
+func _climb_by_foot(up: float, robot: bool, most: float) -> void:
+	_plank(560.0, FLOOR_Y - up, 420.0)
+	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true, "robot": robot})
+	_place(950.0, FLOOR_Y - up)
+	var top: Array = [0.0]
+	await _play(500, func(f: int) -> void:
+		var e := _foe(0)
+		var foot: EnemyFooting = (_brain(0) as PatrolBehavior).foot
+		_mark("crouch", (_brain(0) as PatrolBehavior).crouching, f)
+		_mark("rope", foot.roping, f)
+		if _marks.has("crouch"):
+			_mark("leap", not e.is_on_floor(), f)
+		_mark("land", _marks.has("leap") and e.is_on_floor() and absf(e.global_position.y - (FLOOR_Y - up)) < 3.0, f)
+		if not _marks.has("land"):
+			top[0] = maxf(float(top[0]), FLOOR_Y - e.global_position.y))
+	_expect(_at("leap") - _at("crouch") >= 14, "웅크린 시간이 0.25초보다 짧다")
+	_expect(_at("land") > 0, "%.0fpx 높은 발판으로 뛰어오르지 못했다" % up)
+	_expect(not _marks.has("rope"), "발로 오를 수 있는데 줄을 쏘았다")
+	_expect(float(top[0]) <= most, "%.0fpx 까지 떴다" % float(top[0]))
+
+func _sc_rule_patrol_hop() -> void:
+	await _climb_by_foot(80.0, false, 105.0)
+
+func _sc_rule_robot_climb() -> void:
+	await _climb_by_foot(150.0, true, 190.0)
+
+# 줄에 매달린 경비를 개머리나 불빛으로 끊으면 줄을 놓치고 떨어진다. 줄은 남지 않는다.
+func _sc_rule_wire_fall() -> void:
+	_plank(560.0, 460.0, 420.0)
+	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
+	_place(950.0, 460.0)
+	var foot: EnemyFooting = (_brain(0) as PatrolBehavior).foot
+	await _play(500, func(f: int) -> void:
+		if foot.step == EnemyFooting.Step.WIRE and foot.hauled > 0.4 and not _marks.has("cut"):
+			_marks["cut"] = f
+			_foe(0).call("shove", -1, 30.0, 1)
+		if _marks.has("cut") and f == _at("cut") + 45:
+			_marks["low"] = _foe(0).global_position.y
+			_marks["wires"] = _world.get_children().filter(func(n: Node) -> bool: return n is EnemyWire).size())
+	_expect(_marks.has("cut"), "줄을 타지 않았다")
+	_expect(float(_marks.get("low", 0.0)) > FLOOR_Y - 5.0, "줄을 끊었는데 떨어지지 않았다(%s)" % str(_marks.get("low")))
+	_expect(int(_marks.get("wires", 1)) == 0, "놓친 줄이 남아 있다")
+
+# 자폭병도 사람이라 높은 발판에는 줄로 오른다.
+func _sc_rule_wire_bomber() -> void:
+	_plank(560.0, 460.0, 420.0)
+	_spawn(BOMBER, Vector2(300.0, 590.0), {"roused": true})
+	_place(950.0, 460.0)
+	await _play(300, func(f: int) -> void:
+		if _alive(_foe(0)):
+			_mark("rope", (_brain(0) as BomberBehavior).foot.roping, f))
+	_expect(_marks.has("rope"), "자폭병이 줄을 쏘지 않았다")
 
 # 발판 위에서 요원을 내려다보면 쏘지 않고 먼저 내려온다. 발판을 뚫거나 끝에서 뛰어내린다.
 func _sc_rule_patrol_descend() -> void:
@@ -1531,15 +1589,16 @@ func _count_perch(i: int, seen: Array) -> void:
 
 # 낮은 데 선 순찰병이 뛰어올라 쏜다. 겨누기 시작해서 쏠 때까지 0.7초는 걸리고, 총알은 선 요원의 몸을 지나는 높이로 나오고, 뛴 자리에 내려온다.
 func _sc_rule_leap_shot() -> void:
-	for up: float in [40.0, 90.0, 132.0]:
+	for up: float in [24.0, 40.0, 90.0, 118.0, 132.0, 160.0]:      # 118 까지는 사람, 그 위는 로봇이다
 		_solid(640.0, FLOOR_Y - up, 100.0, 24.0)
 		var plank: Node = _world.get_child(_world.get_child_count() - 1)
 		_place(690.0, FLOOR_Y - up)
 		var i: int = _foes.size()
-		_spawn(PATROL, Vector2(330.0, 590.0), {"roused": true})
-		var log: Dictionary = {"aim": -1, "short": 0, "high": -INF, "low": INF, "drift": 0.0, "x": 0.0, "fired": 0}
+		_spawn(PATROL, Vector2(330.0, 590.0), {"roused": true, "robot": up > 120.0})
+		var log: Dictionary = {"top": 0.0, "aim": -1, "short": 0, "high": -INF, "low": INF, "drift": 0.0, "x": 0.0, "fired": 0}
 		await _play(600, func(f: int) -> void:
 			var brain := _brain(i) as PatrolBehavior
+			log["top"] = maxf(float(log["top"]), FLOOR_Y - _foe(i).global_position.y)
 			if brain.fire_armed and int(log["aim"]) < 0:
 				log["aim"] = f
 				log["x"] = _foe(i).global_position.x
@@ -1547,7 +1606,7 @@ func _sc_rule_leap_shot() -> void:
 				if brain.shots > int(log["fired"]):
 					log["fired"] = brain.shots
 					log["short"] = maxi(int(log["short"]), 42 - (f - int(log["aim"])))
-					var over: float = FLOOR_Y - up - (_foe(i).global_position.y - 18.0)      # 총알의 높이. 요원의 발에서 잰다
+					var over: float = FLOOR_Y - up - (_foe(i).global_position.y - brain.leap.gun())      # 총알의 높이. 요원의 발에서 잰다
 					log["high"] = maxf(float(log["high"]), over)
 					log["low"] = minf(float(log["low"]), over)
 					log["drift"] = maxf(float(log["drift"]), absf(_foe(i).global_position.x - float(log["x"])))
@@ -1555,6 +1614,8 @@ func _sc_rule_leap_shot() -> void:
 		_expect(_brain(i).shots >= 3, "높이가 %.0fpx 다른 요원에게 10초 동안 %d번밖에 쏘지 않았다" % [up, _brain(i).shots])
 		_expect(int(log["short"]) <= 3, "뛰어서 쏠 때의 예고가 0.7초보다 %d프레임 짧다(높이 %.0f)" % [int(log["short"]), up])
 		_expect(float(log["low"]) > 8.0 and float(log["high"]) < 46.0, "총알이 요원의 몸을 벗어난다. 발에서 %.0f~%.0fpx(높이 %.0f)" % [float(log["low"]), float(log["high"]), up])
+		_expect(float(log["top"]) <= (182.0 if up > 120.0 else 105.0), "높이가 %.0fpx 다른 요원을 쏘려고 %.0fpx 까지 떴다" % [up, float(log["top"])])
+		_expect((float(log["top"]) > 12.0) == (up > 30.0), "높이가 %.0fpx 다른 요원에게 %.0fpx 떴다" % [up, float(log["top"])])
 		_expect(float(log["drift"]) < 3.0, "뛰면서 옆으로 %.0fpx 흘렀다" % float(log["drift"]))
 		_foe(i).queue_free()
 		plank.queue_free()
@@ -1584,9 +1645,9 @@ func _sc_rule_leap_down() -> void:
 
 # 뛰어올라도 머리 위가 막힌 자리에서는 트인 데로 걸어 나와 뛴다.
 func _sc_rule_leap_roof() -> void:
-	_plank(660.0, FLOOR_Y - 120.0, 90.0)
+	_plank(660.0, FLOOR_Y - 100.0, 90.0)
 	_solid(330.0, FLOOR_Y - 96.0, 300.0, 24.0)
-	_place(690.0, FLOOR_Y - 132.0)
+	_place(690.0, FLOOR_Y - 112.0)
 	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
 	await _play(600)
 	_expect(_brain(0).shots >= 2, "머리 위가 막힌 자리에서 10초 동안 %d번 쏘았다" % _brain(0).shots)
@@ -1658,7 +1719,7 @@ func _sc_rule_patrol_hunt_near() -> void:
 
 # 순찰병이 층을 옮기려고 뛰어오른 횟수를 센다. seen 은 [횟수, 앞 틱에 공중에 있었는가].
 func _count_climb(i: int, seen: Array) -> void:
-	var up: bool = (_brain(i) as PatrolBehavior).foot.step == EnemyFooting.Step.AIR
+	var up: bool = (_brain(i) as PatrolBehavior).foot.step in [EnemyFooting.Step.AIR, EnemyFooting.Step.WIRE]
 	if up and not bool(seen[1]):
 		seen[0] = int(seen[0]) + 1
 	seen[1] = up
@@ -2334,7 +2395,7 @@ func _sc_rule_apart_stuck() -> void:
 # 같은 좁은 발판이라도 아무도 없으면 오른다.
 func _sc_rule_apart_perch() -> void:
 	_plank(700.0, 460.0, 200.0)
-	_place(800.0, 460.0)
+	_place(735.0, 460.0)        # 올라선 데서 총이 닿는 거리
 	for one in [[300.0, true, true], [40.0, true, false], [40.0, false, true]]:   # 너비, 먼저 온 적이 있는가, 올라야 하는가
 		var what: String = "너비 %.0f, %s" % [float(one[0]), "먼저 온 적이 있다" if bool(one[1]) else "비어 있다"]
 		var i: int = _foes.size()
