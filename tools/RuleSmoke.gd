@@ -6660,14 +6660,23 @@ func _level_pick_case() -> void:
 		"%s / %s" % [(first as Button).text if first is Button else "없음", read.call(0)])
 	var seen: Array = []
 	var worth: Array = []
+	var wall: TitleBaked = (title.get("art") as TitleArt)._pic
 	for b in title.get("buttons_box").find_children("*", "Button", true, false):
 		for k in Difficulty.NAMES.size():
 			if (b as Button).text.contains(Loc.t(Difficulty.NAMES[k])):
 				(b as Button).grab_focus()
 				await get_tree().process_frame
-				seen.append(read.call(0))
-				worth.append(str(read.call(1)).contains("%d배" % Difficulty.SCORE[k]))
-	_check("넷을 옮겨 다니면 규칙과 점수가 따라 바뀐다", says.size() == 2 and seen.size() == 4 and seen[0] != seen[1] and seen[1] != seen[2] and seen[2] != seen[3] and worth.all(func(w: bool) -> bool: return w), "%s %s" % [seen, worth])
+				var all: PackedStringArray = PackedStringArray()
+				for i in says.size():
+					all.append(str(read.call(i)))
+				seen.append(" ".join(all))
+				worth.append(all[-1].contains("%d배" % Difficulty.SCORE[k]))
+				GameState.level = k
+				if k != Difficulty.STORY:
+					worth.append(all[0].contains("%d칸" % GameState.effective_max_hp()))
+				worth.append(wall == null or wall.level_now == k)
+	GameState.level = Difficulty.FIELD
+	_check("넷을 옮겨 다니면 표와 벽의 그림자가 따라 바뀌고, 표의 체력과 점수가 규칙과 같다", says.size() == Difficulty.RULES.size() and seen.size() == 4 and seen[0] != seen[1] and seen[1] != seen[2] and seen[2] != seen[3] and worth.all(func(w: bool) -> bool: return w), "%s %s" % [seen, worth])
 	title.call("_on_level_picked", Difficulty.ROOKIE)
 	await _ticks(40)
 	_check("고르면 어디에서 시작할지 묻는다", int(title.get("state")) == int(title.get("STATE_DOORS")))

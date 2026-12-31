@@ -16,7 +16,7 @@ const Night: GDScript = preload("res://tools/bake/parts/Night.gd")
 const Tracer: GDScript = preload("res://tools/bake/TitleTracer.gd")
 
 # 빛 묶음
-enum G { LAMP = 1, SKY = 2, MOON = 4, YARD = 8, GLOW = 16, SWEEP = 32, EYE = 64, EYE2 = 128, DOOR0 = 256, DOOR1 = 512, IN0 = 1024, IN1 = 2048, MENU = 4096, RIM = 8192, TREE = 16384, TORCH = 32768, BEAM = 65536 }
+enum G { LAMP = 1, SKY = 2, MOON = 4, YARD = 8, GLOW = 16, SWEEP = 32, EYE = 64, EYE2 = 128, DOOR0 = 256, DOOR1 = 512, IN0 = 1024, IN1 = 2048, MENU = 4096, RIM = 8192, TREE = 16384, TORCH = 32768, BEAM = 65536, LEVEL = 131072 }
 
 const HOME := Vector2(640.0, 430.0)          # 자리마다 눈의 자리. HOME 의 눈높이는 요원의 어깨쯤이라 지평선이 그 뒤로 지나간다
 const DOORS := Vector2(-780.0, 706.0)        # 길에 선 사람의 눈높이
@@ -45,6 +45,8 @@ var s: RefCounted = null
 var layers: Dictionary = {}                  # 이름 → 도형 번호들. 그림마다 첫 광선이 볼 것을 고른다
 var eye: Vector2 = HOME                      # at 이 재는 눈
 var open: int = -1                           # 열어 둘 문. TitleBake 가 짓기 전에 정한다
+var shade: int = 0                           # 난이도를 고르는 벽에 그림자로 설 요원의 자세. 1 총 없이 편하게, 2 총구를 내리고, 3 겨누고 선다. 윤곽만 쓴다
+var turned: int = 0                          # 그때 몸이 오른쪽으로 돌아선 각도
 var menu: int = 0                            # 1 이면 요원이 메뉴 벽 앞, 우리 눈길에서 벗어난 데에 선다. 벽에 지는 그림자만 쓴다
 
 func build(kit: RefCounted) -> void:
@@ -54,6 +56,11 @@ func build(kit: RefCounted) -> void:
 		body_mid = feet + Vector3(0.0, -100.0, 0.0)
 		look = 34.0
 		head_turn = 20.0
+	if shade > 0:
+		look = -float(turned)
+		head_turn = [0.0, 8.0, -6.0, 0.0][shade]
+		body_half = Vector3(92.0, 112.0, 92.0)
+		body_mid = feet + Vector3(0.0, -104.0, 0.0)
 	p = Parts.new(kit)
 	st = Street.new(kit)
 	s = Night.new(kit, 600.0 + HOME.y - Kit.REST.y)      # 먼 풍경의 자리를 HOME 의 눈높이에 맞춘다
@@ -463,6 +470,36 @@ func _yaw(a: float) -> Basis:
 func _lean(pitch: float, splay: float = 0.0, twist: float = 0.0) -> Basis:
 	return Basis(Vector3(0.0, 1.0, 0.0), deg_to_rad(-twist)) * Basis(Vector3(1.0, 0.0, 0.0), deg_to_rad(splay)) * Basis(Vector3(0.0, 0.0, 1.0), deg_to_rad(pitch))
 
+# 어깨에서 손목까지 팔을 뻗는다. 팔꿈치는 out 쪽으로 나간다. 돌려주는 것은 [팔의 방향, 굽힌 각도]이다
+func _stretch(from: Vector3, to: Vector3, out: Vector3) -> Array:
+	var d: Vector3 = to - from
+	var down: Vector3 = d.normalized()
+	var front: Vector3 = -(out - down * out.dot(down)).normalized()
+	return [Basis(front, down, front.cross(down)), -2.0 * acos(clampf(d.length() / 15.2, 0.1, 0.999))]
+
+# 그림자로 설 요원의 두 팔과 총. 몸통이 twist 만큼 돌아 있으면 두 어깨도 함께 돈다
+func _shade_arms(hip: Vector3, twist: float) -> void:
+	var t: Basis = _lean(0.0, 0.0, twist)
+	var gun := Vector3(6.2, -8.6, 3.4) if shade == 2 else Vector3(7.6, -14.0, 3.6)
+	var gun_turn: Basis = _lean(34.0, 0.0, -14.0) if shade == 2 else _lean(0.0, 0.0, -5.0)
+	for left in [false, true]:
+		var side: float = -1.0 if left else 1.0
+		var shoulder: Vector3 = hip + t * Vector3(-0.2, -14.2, 5.9 * side)
+		var hand: Vector3 = hip + gun + (gun_turn * Vector3(6.8, 0.4, 0.0) if left else Vector3.ZERO)
+		var out := Vector3(-0.5, 0.9, 0.7 * side)
+		if shade == 1:
+			hand = shoulder + (Vector3(1.8, 14.6, -1.2) if left else Vector3(-0.6, 14.7, 1.6))
+			out = Vector3(-1.0, 0.0, 0.5 * side)
+		var got: Array = _stretch(shoulder, hand, out)
+		var arm: Basis = got[0]
+		var bend: float = got[1]
+		var elbow: Vector3 = shoulder + arm * Vector3(7.8 * sin(bend * 0.5), 7.8 * cos(bend * 0.5), 0.0)
+		_part("PAULDRON", shoulder, arm, Vector3(-4.0, -4.2, -4.0), Vector3(4.0, 5.2, 4.4), 0.0, left)
+		_part("SLEEVE", elbow, arm, Vector3(-6.0, -11.0, -3.6), Vector3(6.6, 9.4, 3.6), bend, left)
+		_part("HAND", hand, arm * _lean(-12.0) if shade == 1 else gun_turn, Vector3(-3.6, -4.4, -3.4), Vector3(4.6, 5.4, 3.4), 0.3 if left or shade == 1 else 0.0, left)
+	if shade > 1:
+		_part("GUN", hip + gun, gun_turn, Vector3(-9.4, -5.8, -2.0), Vector3(16.6, 6.0, 2.0))
+
 func _agent() -> void:
 	_body()
 	var hip := Vector3(0.0, -25.8 * LEG_TALL, 0.0)
@@ -484,6 +521,9 @@ func _agent() -> void:
 	_part("COWL", hip, _lean(1.0), Vector3(-7.4, -19.4, -7.6), Vector3(7.4, -9.4, 7.6))
 	_part("TAIL", hip + Vector3(-4.7, 6.0, -0.4), _lean(-3.0) * Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0)), Vector3(-4.4, -8.0, -2.4), Vector3(4.4, 10.2, 2.4))
 	_part("HEAD", hip + Vector3(0.45, -17.0, 0.0), _lean(3.0, 0.0, -head_turn), Vector3(-7.0, -13.0, -5.6), Vector3(6.6, 3.8, 5.6))
+	if shade > 0:
+		_shade_arms(hip, 22.0 if shade > 1 else 0.0)
+		return
 	for left in [false, true]:
 		var side: float = -1.0 if left else 1.0
 		var bend: float = -0.34 if left else -0.52
@@ -723,6 +763,9 @@ func _lights() -> void:
 	s.moonlight(Vector3(-780.0, 60.0, 0.0), Vector3(-0.04, -0.91, 0.41), 4.2, G.BEAM, Color(0.90, 0.96, 1.0))
 	# 메뉴 벽을 비추는 불빛 하나. 우리 등 뒤에서 와서 요원의 그림자를 크게 드리운다
 	k.rect_light(Vector3(-380.0, 100.0, 1667.0), Vector3(6.0, 0.0, 0.0), Vector3(0.0, 6.0, 0.0), Vector3(-0.035, -0.02, -1.0), WARM, 9000.0, 3.0, 19.0, G.MENU)
+	# 난이도를 고를 때 같은 벽의 오른쪽을 비추는 불빛. 몸 없이 흰빛으로 구워 두고, 그림자를 오리고 색을 입히는 일은 게임이 한다(title_level.gdshader).
+	# 글이 놓이는 왼쪽과 가운데에는 닿지 않게 좁게 모은다
+	k.rect_light(Vector3(-290.0, 34.0, 1667.0), Vector3(6.0, 0.0, 0.0), Vector3(0.0, 6.0, 0.0), Vector3(0.0, -0.004, -1.0), Color(1.0, 0.97, 0.93), 15000.0, 7.0, 16.5, G.LEVEL)
 	# VEIL 의 눈에서 새는 빛
 	for i in 4:
 		var c: Vector3 = EYES[i]

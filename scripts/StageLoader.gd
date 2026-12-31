@@ -46,6 +46,7 @@ const ORDER: Array = [
 	"scripts/EndingResolver.gd",
 	"scripts/VeilDialogue.gd",
 	"scripts/enemy/LandingMark.gd",
+	"scripts/state/Difficulty.gd",
 	"scripts/FirePatch.gd",
 	"scripts/Bomb.gd",
 	"scripts/enemy/PatrolBehavior.gd",

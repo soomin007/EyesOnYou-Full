@@ -376,7 +376,6 @@
 | F11 : 전체 화면 | F11 : Fullscreen | `_build_hint` |
 | 난이도는 게임 중에도 바꿀 수 있습니다. | You can change the difficulty during the game. | `_build_level` |
 | 뒤로 | Back | `_build_level` |
-| 점수 %d배 | Score x%d | `_on_level_focused` |
 | 어디에서 시작할까요? | Where do you want to start? | `_build_doors` |
 | 튜토리얼부터 | Play Tutorial | `_build_doors` |
 | 바로 시작 | Skip Tutorial | `_build_doors` |
@@ -565,6 +564,27 @@
 | 체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다. | You have 5 hearts and face slightly fewer enemies. If you go down, you restart from that stage. | `ABOUT` |
 | 체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다. | You have 3 hearts. If you go down, the act starts over. | `ABOUT` |
 | 현장 요원과 규칙이 같고, 적이 더 많이 나옵니다. | Same rules as Field Agent, with more enemies. | `ABOUT` |
+| 체력 | Hearts | `RULES` |
+| 쓰러지면 | If downed | `RULES` |
+| 적 | Enemies | `RULES` |
+| 해당 없음 | You can't be downed | `FALLEN` |
+| 그 스테이지부터 다시 시작합니다. | You restart from that stage | `FALLEN` |
+| 그 막의 첫 스테이지부터 다시 시작합니다. | You restart from the act's first stage | `FALLEN` |
+| 적게 나옵니다. | Fewer | `FOES` |
+| 조금 적게 나옵니다. | Slightly fewer | `FOES` |
+| 기본 수만큼 나옵니다. | The normal number | `FOES` |
+| 더 많이 나옵니다. | More | `FOES` |
+| 맞아도 줄지 않습니다. | Hits don't cost any | `rules` |
+| %d칸 | %d | `rules` |
+| %d배 | x%d | `rules` |
+
+## `ui/LevelList.gd`
+
+하는 도중에 난이도를 바꾸는 창.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 점수 %d배 | Score x%d | `_row` |
 
 ## `ui/PausePage.gd`
 

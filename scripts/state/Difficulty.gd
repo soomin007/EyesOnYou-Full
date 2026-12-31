@@ -19,6 +19,11 @@ const ABOUT: Array[String] = [
 	"체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다.",
 	"현장 요원과 규칙이 같고, 적이 더 많이 나옵니다.",
 ]
+# 난이도를 고르는 화면(Title)의 표. 왼쪽 낱말은 넷이 같고 오른쪽만 바뀌어, 무엇이 다른지 눈으로 비교할 수 있다. ABOUT 과 같은 규칙을 말해야 한다.
+const RULES: Array[String] = ["체력", "쓰러지면", "적", "점수"]
+const HEART: int = 3                                       # 시작할 때의 체력(GameState.player_max_hp)
+const FALLEN: Array[String] = ["해당 없음", "그 스테이지부터 다시 시작합니다.", "그 막의 첫 스테이지부터 다시 시작합니다.", "그 막의 첫 스테이지부터 다시 시작합니다."]
+const FOES: Array[String] = ["적게 나옵니다.", "조금 적게 나옵니다.", "기본 수만큼 나옵니다.", "더 많이 나옵니다."]
 # 점수의 배율. 가장 낮은 난이도를 1로 두고 위로 올린다. 낮은 쪽을 깎으면 벌로 보인다.
 const SCORE: Array[int] = [1, 2, 3, 5]
 const HEARTS: Array[int] = [0, 2, 0, 0]                    # 더 주는 체력
@@ -34,6 +39,11 @@ const EXTRA: Array[Array] = [["ace"], ["ace", ""], ["ace", ""], ["elite", ""], [
 # 화면에 적는 이름. 보통 쓰는 말을 괄호에 함께 적는다.
 static func title(k: int) -> String:
 	return Loc.t(NAMES[k]) if PLAIN[k] == "" else "%s (%s)" % [Loc.t(NAMES[k]), Loc.t(PLAIN[k])]
+
+# 표의 오른쪽에 적는 것. RULES 와 차례가 같다.
+static func rules(k: int) -> Array[String]:
+	var life: String = Loc.t("맞아도 줄지 않습니다.") if k == STORY else Loc.t("%d칸") % (HEART + HEARTS[k])
+	return [life, Loc.t(FALLEN[k]), Loc.t(FOES[k]), Loc.t("%d배") % SCORE[k]]
 
 static func hearts() -> int:
 	return HEARTS[GameState.level]

@@ -622,7 +622,7 @@ msgid "A : 빨리 감기   B : 닫기"
 msgstr "A : Ускорить   B : Закрыть"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:352 Title.gd:271
+#: Credits.gd:352 Title.gd:287
 msgid "피드백 보내기"
 msgstr "Оставить отзыв"
 
@@ -852,7 +852,7 @@ msgstr "Выбор"
 msgid "사망"
 msgstr "Смерти"
 
-#: Ending.gd:199
+#: Ending.gd:199 state/Difficulty.gd:23
 msgid "점수"
 msgstr "Счет"
 
@@ -1572,7 +1572,7 @@ msgstr "Продолжить"
 msgid "스킬 트리"
 msgstr "Дерево навыков"
 
-#: PauseHelper.gd:29 Settings.gd:40 Title.gd:259
+#: PauseHelper.gd:29 Settings.gd:40 Title.gd:275
 msgid "설정"
 msgstr "Настройки"
 
@@ -1581,7 +1581,7 @@ msgid "체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻
 msgstr "Число сердец изменится сразу, число врагов со следующей комнаты. Уже набранные очки не изменятся."
 
 #. 완주한 기록의 막 경계에서 다시 시작하는 화면
-#: ReentryOverlay.gd:85 Title.gd:258
+#: ReentryOverlay.gd:85 Title.gd:274
 msgid "막 선택"
 msgstr "Выбор акта"
 
@@ -2771,137 +2771,132 @@ msgid "A : 다음   B : 건너뛰기"
 msgstr "A : Дальше   B : Пропустить"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:217
+#: Title.gd:233
 msgid "VEIL과 함께하는 침투 작전"
 msgstr "Проникновение в паре с VEIL"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:228
+#: Title.gd:244
 msgid "화면을 누르세요"
 msgstr "Коснитесь экрана"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:228
+#: Title.gd:244
 msgid "아무 키나 누르세요"
 msgstr "Нажмите любую клавишу"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:228
+#: Title.gd:244
 msgid "아무 버튼이나 누르세요"
 msgstr "Нажмите любую кнопку"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:252 settings/SettingsDataTab.gd:22
+#: Title.gd:268 settings/SettingsDataTab.gd:22
 msgid "이어하기"
 msgstr "Продолжить"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:253 Title.gd:483
+#: Title.gd:269 Title.gd:548
 msgid "새로 시작"
 msgstr "Начать заново"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:255
+#: Title.gd:271
 msgid "게임 시작"
 msgstr "Начать игру"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:263
+#: Title.gd:279
 msgid "게임 종료"
 msgstr "Выйти из игры"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:269
+#: Title.gd:285
 msgid "검증 갤러리"
 msgstr "Галерея проверки"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:273 settings/SettingsAccessTab.gd:14
+#: Title.gd:289 settings/SettingsAccessTab.gd:14
 msgid "언어 (Language)"
 msgstr "Язык (Language)"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:339
+#: Title.gd:355
 msgid "F11 : 전체 화면"
 msgstr "F11 : Полный экран"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:378
+#: Title.gd:376
 msgid "난이도는 게임 중에도 바꿀 수 있습니다."
 msgstr "Сложность можно менять и во время игры."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:385 Title.gd:449 Title.gd:519
+#: Title.gd:406 Title.gd:514 Title.gd:584
 msgid "뒤로"
 msgstr "Назад"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:400 ui/LevelList.gd:107
-msgid "점수 %d배"
-msgstr "Очки x%d"
-
-#. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:410
+#: Title.gd:475
 msgid "어디에서 시작할까요?"
 msgstr "С чего начать?"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:427
+#: Title.gd:492
 msgid "튜토리얼부터"
 msgstr "Сначала обучение"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:427
+#: Title.gd:492
 msgid "바로 시작"
 msgstr "Сразу в игру"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:444
+#: Title.gd:509
 msgid "조작을 익힌 다음 첫 스테이지로 갑니다."
 msgstr "Сначала управление, затем первый этап."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:444
+#: Title.gd:509
 msgid "첫 스테이지로 바로 갑니다."
 msgstr "Сразу на первый этап."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:481
+#: Title.gd:546
 msgid "하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다."
 msgstr "У вас есть незаконченная игра. Если начать новую, она будет стерта."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:484
+#: Title.gd:549
 msgid "취소"
 msgstr "Отмена"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:553
+#: Title.gd:618
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택"
 msgstr "↑/↓ : Перейти   ENTER/SPACE : Выбрать"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:553
+#: Title.gd:618
 msgid "D-Pad/스틱 : 이동   A : 선택"
 msgstr "D-Pad/Стик : Перейти   A : Выбрать"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:555
+#: Title.gd:620
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택   ESC : 뒤로"
 msgstr "↑/↓ : Перейти   ENTER/SPACE : Выбрать   ESC : Назад"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:555
+#: Title.gd:620
 msgid "D-Pad/스틱 : 이동   A : 선택   B : 뒤로"
 msgstr "D-Pad/Стик : Перейти   A : Выбрать   B : Назад"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:621
+#: Title.gd:686
 msgid "숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다."
 msgstr "Открыт скрытый цвет снаряжения. Он появится со следующей игры."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:694
+#: Title.gd:759
 msgid "설정에 디버그 탭이 열렸습니다."
 msgstr "В настройках открылась вкладка «Отладка»."
 
@@ -5979,6 +5974,62 @@ msgstr "3 сердца. После гибели акт начинается за
 #: state/Difficulty.gd:20
 msgid "현장 요원과 규칙이 같고, 적이 더 많이 나옵니다."
 msgstr "Правила те же, что у полевого агента, но врагов больше."
+
+#: state/Difficulty.gd:23
+msgid "체력"
+msgstr "Сердца"
+
+#: state/Difficulty.gd:23
+msgid "쓰러지면"
+msgstr "После гибели"
+
+#: state/Difficulty.gd:23
+msgid "적"
+msgstr "Враги"
+
+#: state/Difficulty.gd:25
+msgid "해당 없음"
+msgstr "Погибнуть нельзя"
+
+#: state/Difficulty.gd:25
+msgid "그 스테이지부터 다시 시작합니다."
+msgstr "Этап начинается заново"
+
+#: state/Difficulty.gd:25
+msgid "그 막의 첫 스테이지부터 다시 시작합니다."
+msgstr "Акт начинается заново"
+
+#: state/Difficulty.gd:26
+msgid "적게 나옵니다."
+msgstr "Меньше"
+
+#: state/Difficulty.gd:26
+msgid "조금 적게 나옵니다."
+msgstr "Немного меньше"
+
+#: state/Difficulty.gd:26
+msgid "기본 수만큼 나옵니다."
+msgstr "Обычное число"
+
+#: state/Difficulty.gd:26
+msgid "더 많이 나옵니다."
+msgstr "Больше"
+
+#: state/Difficulty.gd:45
+msgid "맞아도 줄지 않습니다."
+msgstr "Попадания их не отнимают"
+
+#: state/Difficulty.gd:45
+msgid "%d칸"
+msgstr "%d"
+
+#: state/Difficulty.gd:46
+msgid "%d배"
+msgstr "x%d"
+
+#: ui/LevelList.gd:107
+msgid "점수 %d배"
+msgstr "Очки x%d"
 
 #: ui/PausePage.gd:86
 msgid "손전등, 길게 누르면 폭발물"
