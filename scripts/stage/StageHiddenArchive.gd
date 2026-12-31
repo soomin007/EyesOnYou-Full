@@ -426,7 +426,7 @@ func _second_record() -> Array:
 		{"speaker": "본부", "text": "시간 없다. 그대로 들여보내.", "delay": 1.4},
 		{"speaker": "VEIL-2", "text": "지금 들어가면 죽습니다. 못 보냅니다.", "beat": ["quick", "firm"], "delay": 1.6},
 		{"speaker": "본부", "text": "VEIL-2, 이건 명령이다.", "beat": ["firm"], "delay": 1.2},
-		{"speaker": "VEIL-2", "text": "알고 있습니다. 따르지 않겠습니다.", "beat": ["", "firm"], "delay": 1.6},
+		{"speaker": "VEIL-2", "text": "알고 있습니다. ...하지만 따르지 않겠습니다.", "beat": ["", "firm"], "delay": 1.6},
 		{"speaker": "VEIL-2", "text": "뒤쪽 문 열었어요. 뛰세요!", "beat": ["quick", "loud"], "delay": 1.6, "act": "flee"},
 		{"speaker": "ARCTURUS", "text": "결과: 임무 실패, 요원 생존", "beat": ["flat"], "delay": 1.6},
 		{"speaker": "ARCTURUS", "text": "조치: VEIL-2 사용 중지", "beat": ["slow"], "delay": 2.0},

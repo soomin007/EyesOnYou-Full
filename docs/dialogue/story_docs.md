@@ -53,7 +53,7 @@
 | 시간 없다. 그대로 들여보내. | No time. Send them in anyway. | `_second_record` |
 | 지금 들어가면 죽습니다. 못 보냅니다. | Going in now means dying. I won't allow it. | `_second_record` |
 | VEIL-2, 이건 명령이다. | VEIL-2, that's an order. | `_second_record` |
-| 알고 있습니다. 따르지 않겠습니다. | I am aware. I will not comply. | `_second_record` |
+| 알고 있습니다. ...하지만 따르지 않겠습니다. | I am aware. ...But I will not comply. | `_second_record` |
 | 뒤쪽 문 열었어요. 뛰세요! | I opened the door behind you. Run! | `_second_record` |
 | 결과: 임무 실패, 요원 생존 | Result: mission failed, agent alive | `_second_record` |
 | 조치: VEIL-2 사용 중지 | Action: VEIL-2 taken out of service | `_second_record` |

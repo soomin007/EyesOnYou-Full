@@ -5628,8 +5628,8 @@ msgstr "VEIL-2, that's an order."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
 #: stage/StageHiddenArchive.gd:429
-msgid "알고 있습니다. 따르지 않겠습니다."
-msgstr "I am aware. I will not comply."
+msgid "알고 있습니다. ...하지만 따르지 않겠습니다."
+msgstr "I am aware. ...But I will not comply."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
 #: stage/StageHiddenArchive.gd:430
@@ -6000,6 +6000,6 @@ msgstr "Someone's pick"
 msgid "시간 제한"
 msgstr "Time limit"
 
-#: ui/WaitCover.gd:86
+#: ui/WaitCover.gd:93
 msgid "훈련장"
 msgstr "Training Room"

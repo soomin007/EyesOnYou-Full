@@ -88,7 +88,7 @@ func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
 	tw.tween_callback(leave.bind(0.5))
 	type_in()
 
-# 글씨를 from 색으로 적고, 나오는 글자를 share 만큼 to 로 물들인다. 뜨자마자 부른다. 두 목소리가 겹치는 장면에서만 쓴다(StageSubtitles.taken).
+# 글씨를 from 색으로 적되, 뒤쪽의 글자는 share 만큼 처음부터 to 색으로 나온다. 뜨자마자 부른다. 두 목소리가 겹치는 장면에서만 쓴다(StageSubtitles.taken).
 func turn(from: Color, to: Color, share: float) -> void:
 	var was: Control = _say
 	_pace.dye(to, share)

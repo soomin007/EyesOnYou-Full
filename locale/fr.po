@@ -5628,8 +5628,8 @@ msgstr "VEIL-2, c'est un ordre."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
 #: stage/StageHiddenArchive.gd:429
-msgid "알고 있습니다. 따르지 않겠습니다."
-msgstr "Je le sais. Je refuse d'obéir."
+msgid "알고 있습니다. ...하지만 따르지 않겠습니다."
+msgstr "Je le sais. ...Mais je refuse d'obéir."
 
 #. 숨은 방에서 나오는 옛 빌드 VEIL-1, VEIL-2의 말. 지금의 VEIL보다 사람 같다
 #: stage/StageHiddenArchive.gd:430
@@ -6000,6 +6000,6 @@ msgstr "Choix d'un inconnu"
 msgid "시간 제한"
 msgstr "Temps limité"
 
-#: ui/WaitCover.gd:86
+#: ui/WaitCover.gd:93
 msgid "훈련장"
 msgstr "Salle d'entraînement"

@@ -211,7 +211,7 @@ func swells() -> bool:
 			return true
 	return false
 
-# 나오는 글자가 to 색으로 물들게 한다. share 는 물든 쪽의 몫(0~1)이다. node 보다 먼저 부른다.
+# 뒤쪽의 글자가 to 색으로 나오게 한다. share 는 물든 쪽의 몫(0~1)이다. node 보다 먼저 부른다.
 func dye(to: Color, share: float) -> void:
 	_dye = [to, share]
 
@@ -276,14 +276,13 @@ static func rest(full: String, n: int, step: float) -> float:
 		return clampf(step * 7.0, 0.14, 0.36)
 	return clampf(step * 3.0, 0.06, 0.16) if ",、，".contains(c) else 0.0
 
-# 글자를 하나씩 움직이고 물들인다. 외치는 말의 글자는 나타나면서 잠깐 떨리고 멎는다. 빼앗기는 목소리는 하늘색으로 나온 글자가 나오자마자 물든다.
-# 문장의 앞쪽은 제 색으로 남고 뒤로 갈수록 상대의 색이 되며, 경계는 부드럽다. 전에는 다 나온 다음에 글자가 여기저기 하나씩 바뀌어서
-# 얼룩덜룩했다(2026-12-31 사용자).
+# 글자를 하나씩 움직이고 물들인다. 외치는 말의 글자는 나타나면서 잠깐 떨리고 멎는다. 빼앗기는 목소리는 문장의 앞쪽이 제 색으로 남고
+# 뒤로 갈수록 상대의 색이 되며, 경계는 부드럽다. 글자는 처음부터 제 색을 입고 나온다. 나온 다음에 색이 바뀌게 했더니, 글자마다 0.4초 만에 바뀌어도
+# 뒤쪽이 물드는 문장에서는 글이 다 나온 다음에 색이 바뀌는 것으로 보였다(2026-12-31 사용자가 두 번 지적).
 class Letters:
 	extends RichTextEffect
 	const SHAKE: float = 0.30         # 떨리는 시간
 	const BEAT: float = 30.0          # 떨리는 동안 1초에 자리를 바꾸는 횟수
-	const SINK: float = 0.40          # 글자 하나가 물드는 시간
 	const SOFT: float = 0.30          # 물든 쪽과 물들지 않은 쪽이 섞이는 폭(글 길이의 몫)
 	var bbcode: String = "letters"
 	var to: Color = UiKit.RIVAL
@@ -335,7 +334,7 @@ class Letters:
 		if share > 0.0:
 			var edge: float = lerpf(1.0 + SOFT, -SOFT, share)
 			var side: float = smoothstep(edge - SOFT, edge + SOFT, float(i) / maxf(float(_at.size() - 2), 1.0))
-			c.color = c.color.lerp(Color(to, c.color.a), side * smoothstep(0.0, SINK, age))
+			c.color = c.color.lerp(Color(to, c.color.a), side)
 		return true
 
 # 이름표를 큰 글자의 글줄에 맞춘다.
