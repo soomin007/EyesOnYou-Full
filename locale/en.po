@@ -6035,7 +6035,7 @@ msgstr "Same rules as Field Agent, with more enemies."
 
 #: state/Difficulty.gd:23
 msgid "적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다."
-msgstr "As many enemies as Veteran Agent. If you go down, the whole game starts over."
+msgstr "As many enemies as Veteran Agent. One fall restarts the game."
 
 #: state/Difficulty.gd:26
 msgid "체력"

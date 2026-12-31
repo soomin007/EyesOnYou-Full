@@ -6035,7 +6035,7 @@ msgstr "Mismas reglas que Agente de campo, con más enemigos."
 
 #: state/Difficulty.gd:23
 msgid "적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다."
-msgstr "Tantos enemigos como en Agente veterano. Al morir, el juego empieza de cero."
+msgstr "Enemigos como en Agente veterano. Al morir, todo empieza de cero."
 
 #: state/Difficulty.gd:26
 msgid "체력"
