@@ -2427,7 +2427,7 @@ func _film_jump(id: String) -> void:
 		var p := _player()
 		p.global_position = Vector2(float(one[4]), gy - float(one[1]))
 		GameState.shiny_met = true
-		var e: Enemy = (s.get("waves") as StageWaves)._spawn_enemy(int(one[8]), Vector2(float(one[5]), gy), -1, -1, false, true, {"ace": bool(one[6]), "swarm": bool(one[9])}) as Enemy
+		var e: Enemy = (s.get("waves") as StageWaves)._spawn_enemy(int(one[8]), Vector2(float(one[5]), gy), -1, -1, false, true, {"swarm": true} if bool(one[9]) else {"ace": bool(one[6])}) as Enemy
 		e.senses.rouse()
 		var foot := e.behavior.get("foot") as EnemyFooting
 		for f in 400:
