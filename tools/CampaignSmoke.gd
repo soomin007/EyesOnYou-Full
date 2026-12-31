@@ -188,10 +188,10 @@ func _on_stage(sc: Node) -> void:
 		_board(p, sc.get("hall") as CutDock)
 		return
 	if GameState.current_route_id == "route_hidden":
-		# 숨은 방. 첫 단말기를 켜 놓고, 말이 끝나기 전에 두 번째 단말기 앞에 먼저 가서 기다린다.
+		# 숨은 방. 첫 단말기를 켜 놓고, 말이 끝나기 전에 두 번째 단말기 앞에 먼저 가서 기다린다. 문이 열리면 그리로 들어간다.
 		var ar: Object = sc.get("archive")
 		var first: bool = str(ar.get("archive_active_term")) == "" and not bool(ar.get("archive_term1_done"))
-		goal = Vector2(1500.0 if first else 2700.0, p.global_position.y)
+		goal = Vector2(StageHiddenArchive.DOOR if bool(ar.get("door_open")) else StageHiddenArchive.SPOTS[0 if first else 1], p.global_position.y)
 		_held = 0
 	elif str(sc.get("_goal_type")) != "POSITION":
 		return        # 다 쓰러뜨려야 끝나는 방은 제자리에서 기다린다

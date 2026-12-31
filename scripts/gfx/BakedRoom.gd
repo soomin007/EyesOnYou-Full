@@ -409,7 +409,7 @@ func antennas() -> Array:
 func screens() -> Array:
 	return _rig.get("screens", [])
 
-# ── 잠기는 문. 방 파일의 rig()["gates"] 에 [닫히는 데 걸리는 초, 열리는 데 걸리는 초]를 적은 방에만 있다 ──
+# ── 잠기는 문. 방 파일의 rig()["gates"] 에 [닫히는 데 걸리는 초, 열리는 데 걸리는 초, 등이 바뀌는 데 걸리는 초]를 적은 방에만 있다. 셋째는 적지 않으면 0.2 다 ──
 # 적을 다 정리해야 나가는 싸움터의 셔터다. 판정은 없고 그림만 움직인다. 들어서면 등 뒤에서 내려와 붉은 등이 켜지고, 다 정리하면 초록 등이 켜지며 올라간다.
 # 셔터는 rig()["moves"] 의 lift 가 움직이고, 등은 켜고 끄는 등(bulbs)으로 굽는다. 평소의 그림이 잠긴 때이고 켜진 그림이 풀린 때다
 # (tools/bake/rooms/datacenter_0.gd).
@@ -434,7 +434,7 @@ func bolt(shut: bool) -> bool:
 func _swing(delta: float) -> void:
 	var pace: Array = _rig["gates"]
 	_ajar = move_toward(_ajar, 1.0 if _unbarred else 0.0, delta / float(pace[1] if _unbarred else pace[0]))
-	_free = move_toward(_free, 1.0 if _unbarred or _ajar > 0.0 else 0.0, delta / 0.2)
+	_free = move_toward(_free, 1.0 if _unbarred or _ajar > 0.0 else 0.0, delta / (float(pace[2]) if pace.size() > 2 else 0.2))
 	if _free == _shown:
 		return
 	_shown = _free

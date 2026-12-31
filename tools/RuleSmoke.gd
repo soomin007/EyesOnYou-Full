@@ -86,6 +86,8 @@ extends Node
 #   증기로 싸우는 첫 보스(12-27): 배전함에 손을 대 VEIL 이 이어받은 구멍 위로 보스가 오면 떨어지고, 돌진하며 지나가도 떨어진다. 쓴 구멍은 하나씩
 #      망가지고, 옛 VEIL 이 쥔 동안에는 요원만 다친다. 총만 써도 페이즈를 하나씩 지나 끝나며 자폭은 한 번이다. 증기를 끊기로 한 판에서는
 #      배전함에 손을 댄 순간 한 번 터지고, 때를 놓치면 배전함이 다시 닫힌다.
+#   ??? 방(12-31): 처음 보는 기록은 건너뛸 수 없고, 다시 볼 때와 예전 판에서 본 것은 건너뛴다. 다시 보기는 그 기록을 처음부터 튼다.
+#      문은 두 기록과 VEIL 의 말이 끝날 때 열리고, 들어가면 진실을 본 것으로 한 번만 센다. 문 앞에 서 있던 사람을 저절로 끌고 가지 않는다.
 #   새 효과음(12-25): 켜지 않으면 예전 소리 그대로다. 켜도 게임의 주사위와 소리 자막은 예전과 같고, 문 소리를 물줄기로 빌려 쓰는 자리는 바뀌지 않는다.
 # 실행: godot --headless --path . --audio-driver Dummy tools/rule_smoke.tscn (종료 코드 0 = 전부 PASS)
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,outage (이름은 아래 CASES).
@@ -97,7 +99,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "help_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "help_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -134,10 +136,12 @@ func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: in
 func _ready() -> void:
 	GameState.persist_blocked = true
 	GameState.title_passed = true      # 타이틀을 거치는 항목은 메뉴부터 시작한다. 제목은 title_press 가 따로 본다
-	# 감시견. 어떤 이유로든 150s 안에 못 끝나면 종료(멈춤 방지).
-	get_tree().create_timer(150.0).timeout.connect(func() -> void:
-		print("[RULE] WATCHDOG timeout")
-		get_tree().quit(2))
+	# 감시견. 어떤 이유로든 150s 안에 못 끝나면 종료(멈춤 방지). 엔진을 여덟 배로 돌리는 항목도 있고 느려지는 연출을 되풀이하는 항목도 있어서, 게임의 시간이 아니라 시계로 잰다.
+	var began: int = Time.get_ticks_msec()
+	get_tree().process_frame.connect(func() -> void:
+		if Time.get_ticks_msec() - began > 150000:
+			print("[RULE] WATCHDOG timeout")
+			get_tree().quit(2))
 	# SMOKE_ONLY=sniper,boss_phases 처럼 고르면 그 항목만 돈다(tools/qa.py 가 나눠서 동시에 돌린다).
 	var only: String = OS.get_environment("SMOKE_ONLY")
 	for id in CASES:
@@ -3279,9 +3283,9 @@ func _pause_holds_case() -> void:
 	room.set("archive_active_term", "term_2")
 	room.call("_on_archive_finished")
 	await _sit(2.0)
-	_check("마지막 말에서 멈추면 방이 끝나지 않는다", not GameState.truth_seen)
+	_check("마지막 말에서 멈추면 문이 열리지 않는다", not room.get("door_open"))
 	await _go_on(16.0)
-	_check("계속하면 방이 끝난다", GameState.truth_seen)
+	_check("계속하면 문이 열리고, 들어가기 전에는 방이 끝나지 않는다", room.get("door_open") and not GameState.truth_seen)
 	Engine.time_scale = 1.0
 	stage.queue_free()
 	if get_tree().current_scene != null:
@@ -3301,6 +3305,132 @@ func _pause_holds_case() -> void:
 			if lines[i].contains("create_timer(") and not lines[i].contains(", false)") and not lines[i].contains(", false, ") and not lines[i].contains(", true, "):
 				loose.append("%s:%d" % [f.get_file(), i + 1])
 	_check("방에서 쓰는 타이머는 멈추면 선다", files.size() > 20 and loose.is_empty(), ", ".join(loose))
+
+# ??? 방의 기록과 문. 기록 창과 다시 보기는 진짜 글쇠로 누르고, 걸어가는 것은 자리를 옮겨서 대신한다.
+func _archive_room_case() -> void:
+	RunStore.path = SMOKE_RUN
+	var past: int = GameState.hidden_visit_count
+	GameState.hidden_visit_count = 0
+	GameState.replaying = false
+	# 처음 온 사람
+	var stage: Stage = await _hold_at("route_hidden", 6) as Stage
+	var room: StageHiddenArchive = stage.archive
+	var pane: ArchiveOverlay = stage.get_node("ArchiveOverlay") as ArchiveOverlay
+	var keys: Dictionary = room._keys
+	await _stand(stage, StageHiddenArchive.SPOTS[0])
+	await get_tree().create_timer(6.0).timeout
+	var at: int = pane.line_idx
+	await _tap(_key(KEY_S))
+	_check("처음 보는 기록은 건너뛸 수 없다", pane.playing and room._record == "first" and at > 0 and pane.line_idx >= at and not pane._skip.visible)
+	_check("기록이 나오는 동안에는 다시 보기가 뜨지 않는다", not (keys["term_1"] as Control).visible)
+	await _sit(0.5)
+	at = pane.line_idx
+	await get_tree().create_timer(6.0).timeout
+	_check("멈춘 동안 기록도 서 있다", pane.playing and pane.line_idx == at)
+	await _go_on(0.2)
+	_check("첫 기록이 끝까지 나온다", await _record_ends(pane))
+	_check("끝나면 다시 보기가 뜬다", (keys["term_1"] as Control).visible and room.archive_term1_done)
+	var seat: Rect2 = (keys["term_1"] as Control).get_global_rect()
+	_check("다시 보기는 단말기 바로 위에 있다", absf(seat.get_center().x - StageHiddenArchive.SPOTS[0]) < 2.0 and seat.end.y < stage.GROUND_Y - 200.0 and seat.end.y > stage.GROUND_Y - 260.0, str(seat))
+	await get_tree().create_timer(0.6).timeout
+	await _tap(_key(KEY_S))
+	_check("다시 보기는 그 기록을 처음부터 튼다", pane.playing and pane.line_idx <= 0 and room._record == "first")
+	_check("다시 볼 때는 건너뛸 수 있다", pane._skip.visible)
+	await get_tree().create_timer(3.0).timeout
+	var hint: Rect2 = pane._skip.get_global_rect()
+	_check("건너뛰기는 기록 창을 가리지 않고 화면 안에 있다", not hint.intersects(pane.panel.get_global_rect()) and get_viewport().get_visible_rect().encloses(hint), str(hint))
+	await _tap(_key(KEY_S))
+	await get_tree().create_timer(1.0).timeout
+	_check("건너뛰면 바로 닫히고, 누른 김에 다시 틀지 않는다", not pane.playing and not pane.panel.visible and (keys["term_1"] as Control).visible)
+	_check("다시 봐도 두 번째 단말기는 한 번만 켜진다", stage.get_children().filter(func(n: Node) -> bool: return str(n.name).contains("Screen_term_2")).size() == 1)
+	await _stand(stage, StageHiddenArchive.SPOTS[1])
+	_check("두 번째 기록은 다가서면 나온다", pane.playing and room._record == "second" and not pane._skip.visible)
+	await _stand(stage, StageHiddenArchive.DOOR)
+	_check("기록이 끝나기 전에는 문으로 나갈 수 없다", not stage.goal_reached and not room.door_open)
+	await _stand(stage, StageHiddenArchive.SPOTS[1])
+	_check("두 번째 기록이 끝까지 나온다", await _record_ends(pane))
+	await get_tree().create_timer(6.0).timeout
+	_check("VEIL 이 말하는 동안에는 문도 다시 보기도 기다린다", room.archive_active_term == "veil_self" and not room.door_open and not (keys["term_2"] as Control).visible)
+	var away: bool = false
+	for i in 400:
+		away = away or stage.camera.top_level
+		if room.door_open and room.archive_active_term == "" and not stage.camera.top_level:
+			break
+		await get_tree().process_frame
+	_check("마지막 줄에서 문이 열리고, 카메라가 그 문을 보여 주고 돌아온다", room.door_open and away and not stage.camera.top_level and stage.camera.position_smoothing_enabled)
+	_check("문이 열려도 방은 저절로 끝나지 않는다", not stage.goal_reached and not GameState.truth_seen)
+	await get_tree().create_timer(0.6).timeout
+	await _tap(_key(KEY_S))
+	_check("문이 열린 다음에도 두 번째 기록을 다시 본다", pane.playing and room._record == "second" and pane._skip.visible)
+	await _sit(2.0, 3.0)
+	await _go_on(0.6)
+	await _tap(_key(KEY_S))
+	await get_tree().create_timer(4.0).timeout
+	_check("다시 본 뒤에 VEIL 이 같은 말을 되풀이하지 않는다", not pane.playing and room.archive_active_term == "")
+	var step: int = GameState.current_stage
+	await _tap(_key(KEY_S))
+	await _stand(stage, StageHiddenArchive.DOOR)
+	_check("문으로 들어가면 나오던 기록이 닫힌다", stage.goal_reached and not pane.playing and not pane.panel.visible)
+	await get_tree().create_timer(8.0).timeout
+	_check("문으로 들어가면 진실을 본 것으로 한 번만 센다", GameState.truth_seen and GameState.hidden_visit_count == 1 and GameState.current_stage == step + 1, "횟수 %d, 단계 %d" % [GameState.hidden_visit_count, GameState.current_stage])
+	await _leave_archive(stage)
+	# 다시 온 사람. 첫 단말기가 편지를 먼저 보여 주고, 다시 볼 때마다 첫 기록과 번갈아 나온다
+	stage = await _hold_at("route_hidden", 6) as Stage
+	room = stage.archive
+	pane = stage.get_node("ArchiveOverlay") as ArchiveOverlay
+	await _stand(stage, StageHiddenArchive.SPOTS[0])
+	_check("두 번째로 온 사람은 편지를 처음 본다", room._record == "letter" and not pane._skip.visible)
+	_check("편지가 끝까지 나온다", await _record_ends(pane))
+	var turns: Array = []
+	for i in 3:
+		await get_tree().create_timer(0.6).timeout
+		await _tap(_key(KEY_S))
+		turns.append(room._record if pane.playing and pane._skip.visible else "")
+		await get_tree().create_timer(0.6).timeout
+		await _tap(_key(KEY_S))
+	_check("다시 볼 때마다 첫 기록과 편지가 번갈아 나오고 모두 건너뛸 수 있다", turns == ["first", "letter", "first"], str(turns))
+	await _stand(stage, StageHiddenArchive.SPOTS[1])
+	_check("예전에 본 두 번째 기록은 처음부터 건너뛸 수 있다", pane.playing and pane._skip.visible)
+	await get_tree().create_timer(0.6).timeout
+	await _tap(_key(KEY_S))
+	_check("건너뛰어도 다 본 것과 똑같이 이어진다", room.archive_active_term == "veil_self")
+	await _stand(stage, StageHiddenArchive.DOOR)
+	await get_tree().create_timer(20.0).timeout
+	_check("문 앞에 서 있던 사람을 저절로 끌고 가지 않는다", room.door_open and not stage.goal_reached)
+	Input.action_press("move_right")
+	await get_tree().create_timer(0.5).timeout
+	Input.action_release("move_right")
+	_check("걸으려고 하면 들어간다", stage.goal_reached)
+	await get_tree().create_timer(8.0).timeout
+	_check("두 번째로 온 것도 한 번만 센다", GameState.hidden_visit_count == 2, "횟수 %d" % GameState.hidden_visit_count)
+	await _leave_archive(stage)
+	# 세 번째로 온 사람은 편지도 본 것이다
+	stage = await _hold_at("route_hidden", 6) as Stage
+	await _stand(stage, StageHiddenArchive.SPOTS[0])
+	pane = stage.get_node("ArchiveOverlay") as ArchiveOverlay
+	_check("세 번째로 온 사람은 편지도 건너뛸 수 있다", pane.playing and pane._skip.visible)
+	await _leave_archive(stage)
+	GameState.hidden_visit_count = past
+	RunStore.path = RunStore.RUN_PATH
+
+func _stand(stage: Stage, x: float) -> void:
+	stage.player.global_position.x = x
+	stage.player.reset_physics_interpolation()
+	await get_tree().create_timer(0.5).timeout
+
+func _record_ends(pane: ArchiveOverlay) -> bool:
+	for i in 1200:
+		if not pane.playing:
+			return true
+		await get_tree().process_frame
+	return false
+
+func _leave_archive(stage: Stage) -> void:
+	Engine.time_scale = 1.0
+	stage.queue_free()
+	if get_tree().current_scene != null:
+		get_tree().current_scene.queue_free()
+	await get_tree().process_frame
 
 func _hold_at(route_id: String, stage_idx: int) -> Node:
 	Engine.time_scale = 1.0

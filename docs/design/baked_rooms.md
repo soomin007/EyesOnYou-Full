@@ -155,6 +155,8 @@ placed = dev.place(map, "back_alley_0")     # rig() 의 devices 에 placed 와 "
 
 연출 코드가 움직이는 물건(격납고의 등장 장면에서 갈라지는 덧문)은 방에 놓지 않고 코드에 넘긴다. `k.sprite`에 이름을 적어 짓고 `rig()`의 `loose`에 그 이름을 적으면, 게임은 그 그림을 방에 붙이지 않고 `BakedRoom.live.loose("이름")`을 부른 코드에 노드로 준다. 구운 방이 아니면 `null`이 돌아오므로 그때는 예전 그림을 만든다. 노드의 `modulate` 알파로 흐려지게 할 수 있다. 본보기는 `lab_0.gd`의 덧문과 `scripts/boss/SentinelDirector.gd`의 `shutter_panel`이다. 이런 그림은 불이 꺼진 장면에 나오는 때가 많으므로, 방의 빛이 아니라 그 장면의 어둠에 맞춘 약한 등 하나로 따로 비춰 굽는다.
 
+나가는 문이 처음에 닫혀 있어야 하면 `Devices`의 `shut`에 켜진 유리를 담을 자리(zone), 문짝의 이름(sprite), 문 안쪽 등의 묶음(group)을 적는다. 문짝이 닫힌 채로 구워지고 표지와 안쪽의 등은 꺼진 그림과 켜진 그림이 따로 나온다. 등의 묶음은 `setting()`의 `lights`에서 빼고 `again`에 적어야 닫힌 문 앞바닥에 빛이 번지지 않는다. 게임에서는 `BakedRoom.live.bolt(false)`가 문짝을 밀고 불을 켠다. `rig()`의 `gates` 셋째 수는 불이 다 켜지는 데 걸리는 초다. 본보기는 `hidden_0.gd`다.
+
 ### 3.8 뼈대
 
 화물 승강기의 둘째와 셋째 방, 지하철 승강장에서 시험한 코드다. 위의 설명과 `MapData.room`의 인자만 바꾸면 바로 구워진다. 빛의 색과 밝기는 `<방>.look.json`에 적고, 없으면 견본 방의 것을 베껴 시작한다.

@@ -2,7 +2,9 @@ extends RefCounted
 
 # 도면에 없는 층(3막). 서버 홀의 바닥 밑에 콘크리트만 부어 놓고 공사를 멈춘 층이다. 덮개를 씌운 장비들이 서 있고, 누가 켜 두고 간 작업등 하나가 빛난다.
 # 누군가 천장의 슬래브를 세 군데 뜯어 위층 바닥 밑의 배선을 끌어 내렸다. 첫째와 둘째 구멍에서 내려온 다발이 옛 단말 두 대로 가고, 셋째 구멍에는 사다리가 걸려 있다.
-# 왼쪽은 거푸집을 떼어 낸 벽이고, 오른쪽으로 갈수록 시공 표시, 비계, 세우다 만 벽체, 떼지 않은 거푸집이 나온다. 오른쪽 끝은 철근만 엮어 둔 바위다.
+# 왼쪽은 거푸집을 떼어 낸 벽이고, 오른쪽으로 갈수록 시공 표시, 비계, 세우다 만 벽체, 떼지 않은 거푸집이 나온다. 오른쪽 끝은 콘크리트로 먼저 부어 둔
+# 계단실이고, 나가는 철문이 거기에 달려 있다. 문은 처음에 닫혀 있고 불도 꺼져 있다. 기록을 다 보면 VEIL 이 열고 켠다(BakedRoom.bolt).
+# 그래서 문의 불빛만 따로 묶어(G.DOOR) 켜진 모습을 한 벌 더 굽고, 문짝은 움직이는 그림으로 굽는다.
 #
 # 적도 발판도 없는 방이라 배치 자료에는 크기만 있다. 단말 두 대의 자리는 StageHiddenArchive.SPOTS 이고, 몸체는 여기서 함께 굽고 켜진 화면과 상태 글자는 게임이 얹는다.
 # 주된 빛은 작업등 하나다. 이 막에서 하나뿐인 따뜻한 빛이고, 장비들의 왼쪽 면을 차례로 비추며 멀어진다. 나머지는 천장의 뜯긴 틈으로 새는 얼음빛이다.
@@ -28,7 +30,10 @@ const WIDE: float = 4400.0
 const HOLES: Array = [Vector2(940.0, 1260.0), Vector2(2080.0, 2330.0), Vector2(3180.0, 3560.0)]      # 옛 그림에서 천장이 뜯긴 자리
 const GAP: Rect2 = Rect2(3060.0, 252.0, 440.0, 348.0)      # 벽체를 세우다 만 자리
 const TEAR: Vector3 = Vector3(1748.0, 306.0, 46.0)          # 벽 틈의 가운데와 반지름. 벽 속으로 위층의 배선이 지나간다
-const CORES: Array = [Vector3(3990.0, -112.0, 15.0), Vector3(4262.0, -196.0, 21.0)]      # 천장에 둥글게 뚫어 둔 구멍의 x, z, 반지름
+const CORES: Array = [Vector3(3976.0, -112.0, 15.0), Vector3(4076.0, -206.0, 19.0)]      # 천장에 둥글게 뚫어 둔 구멍의 x, z, 반지름
+const DOOR: float = StageHiddenArchive.DOOR
+const STAIR: float = DOOR - 142.0      # 계단실의 왼쪽 벽. 열린 문짝이 이 벽 속으로 들어간다
+const SHELL: float = -16.0             # 계단실 벽의 앞면. 문틀이 여기에 맞춰 선다
 const HEAD: Vector3 = Vector3(648.0, 467.0, -118.0)        # 작업등의 유리 한가운데
 const WARM: Color = Color(1.24, 1.0, 0.62)                 # 비추는 빛(#f0d8b0)
 const CYAN: Color = Color(0.34, 1.0, 1.12)                 # 첫 단말의 화면이 둘레에 번진 빛
@@ -36,10 +41,10 @@ const CYAN: Color = Color(0.34, 1.0, 1.12)                 # 첫 단말의 화�
 # 덮개를 씌운 장비마다 [왼쪽, 너비, 높이, 모양, 뒤 끝, 앞 끝, 천의 빛깔(0 은 먼지 앉은 회색, 1 은 남색)]
 const COVERED: Array = [
 	[96.0, 232.0, 176.0, 0, -262.0, -152.0, 0], [820.0, 150.0, 262.0, 1, -297.0, -184.0, 0], [1036.0, 284.0, 206.0, 0, -256.0, -146.0, 0], [1788.0, 312.0, 226.0, 2, -272.0, -150.0, 0],
-	[2134.0, 142.0, 284.0, 1, -258.0, -162.0, 1], [2868.0, 170.0, 188.0, 0, -246.0, -146.0, 0], [3356.0, 126.0, 246.0, 1, -226.0, -132.0, 0], [3620.0, 318.0, 212.0, 2, -270.0, -150.0, 1], [4096.0, 236.0, 256.0, 0, -262.0, -146.0, 0]]
+	[2134.0, 142.0, 284.0, 1, -258.0, -162.0, 1], [2868.0, 170.0, 188.0, 0, -246.0, -146.0, 0], [3356.0, 126.0, 246.0, 1, -226.0, -132.0, 0], [3620.0, 318.0, 212.0, 2, -270.0, -150.0, 1]]
 
 # 빛 묶음(비트)
-enum G { WORK = 1, LEAK = 2, TERM = 4, INNER = 8, LOW = 16, FILL = 32, CORE = 64 }
+enum G { WORK = 1, LEAK = 2, TERM = 4, INNER = 8, LOW = 16, FILL = 32, CORE = 64, DOOR = 128 }
 
 var k: RefCounted = null
 var p: RefCounted = null
@@ -53,7 +58,8 @@ var placed: Array = []
 
 func setting() -> Dictionary:
 	return {
-		"view": Kit.view_of(map), "lights": 0xFFFF, "fog_lights": G.LOW,
+		"view": Kit.view_of(map), "lights": 0xFFFF & ~G.DOOR, "fog_lights": G.LOW,
+		"again": {"x": [3800.0, WIDE + 90.0], "lights": G.DOOR, "zones": ["near", "wall"]},      # 문이 열리고 불이 켜진 모습
 		"fog": 0.00042, "fog_g": 0.45, "amb": Vector4(0.0027, 0.0030, 0.0036, 0.024),
 		"fog_tint": Vector4(0.94, 0.98, 1.06, 0.0), "fog_room": Vector4(200.0, 900.0, 0.3, 0.7),
 	}
@@ -63,6 +69,7 @@ func zones() -> Dictionary:
 		"deep": {"scale": 1.10, "spp": 80, "far": 4000.0},
 		"wall": {"scale": 1.28, "spp": 80},
 		"near": {"scale": 1.44, "spp": 72},
+		"go": {"scale": 1.44, "spp": 72, "lit": true},      # 문이 열렸을 때 켜지는 등의 유리
 		"low": {"scale": 0.96, "spp": 64},
 	}
 
@@ -79,10 +86,13 @@ func beams() -> Array:
 	return out
 
 func rig() -> Dictionary:
-	return {"devices": placed, "hosts": [], "ground": gy, "slab": [gy, gy + 66.0, EDGE], "moves": []}
+	# 문이 여닫히는 초와, 문이 열릴 때 불이 켜지는 데 걸리는 초. 불이 먼저 다 켜지면 닫힌 문 앞에 빛이 번진다
+	return {"devices": placed, "hosts": [], "ground": gy, "slab": [gy, gy + 66.0, EDGE],
+		"gates": [0.6, 1.2, 1.0], "bulbs": {"x": [DOOR], "from": 3800.0, "ramp": 160.0, "reach": 4000.0},
+		"moves": [{"sprite": "leaf", "at": [DOOR, gy], "lift": [-Devices.EXIT_SLIDE, 0.0]}]}
 
 func spots() -> Dictionary:
-	return {}
+	return {"leaf": {"at": [DOOR, gy], "moves": [[0.0, 0.0], [-Devices.EXIT_SLIDE * 0.5, 0.0], [-Devices.EXIT_SLIDE, 0.0]]}}
 
 func build(kit: RefCounted) -> void:
 	k = kit
@@ -198,13 +208,12 @@ func _ends() -> void:
 	# 왼쪽은 요원이 들어온 철문이 난 벽이다
 	k.solid(Vector3(-420.0, CEIL, BACK), Vector3(0.0, gy, 6.0), Kit.M.CONCRETE, Hangar.raw_of(0.86, 150.0, 41), {"sides": "r", "hollow": true})
 	h.side_door(0.0, gy, -214.0, -148.0, 1.0)
-	# 오른쪽은 파다 만 바위다. 앞에 철근만 두 겹으로 엮어 두었다
-	k.mass(Vector3(WIDE - 6.0, CEIL, BACK), Vector3(WIDE + 420.0, gy, 46.0), {"sides": "l", "tol": 36.0, "hollow": true})
-	h.ledges(WIDE + 6.0, CEIL, gy, BACK, 46.0, Hangar.RAW * 0.92)
-	for z in [-262.0, -196.0, -118.0, -48.0]:
-		h.rod(Vector3(WIDE - 14.0, CEIL + 0.7, float(z)), Vector3(WIDE - 14.0, gy - 0.7, float(z)), 1.9, Color(0.078, 0.048, 0.032), Kit.M.RUST)
-	for y in [258.0, 334.0, 421.0, 512.0]:
-		h.rod(Vector3(WIDE - 18.0, float(y), BACK + 1.0), Vector3(WIDE - 18.0, float(y), 44.0), 1.9, Color(0.078, 0.048, 0.032), Kit.M.RUST)
+	# 오른쪽은 계단실이다. 뒷벽에서 게임 면까지 나온 덩어리에 문이 설 구멍만 내었다. 문과 계단참은 Devices.exit_door 가 짓는다
+	var wide: float = WIDE + 420.0
+	var hole := Rect2(DOOR - 34.0, gy - 162.0, 68.0, 162.0)
+	k.mass(Vector3(STAIR, CEIL, BACK), Vector3(wide, gy, SHELL), {"sides": "l", "hollow": true})
+	for e in [[STAIR, CEIL, hole.position.x, gy], [hole.end.x, CEIL, wide, gy], [hole.position.x - 6.0, CEIL, hole.end.x + 6.0, hole.position.y]]:      # 위의 것은 양옆과 조금 겹친다. 끝을 맞대면 둥근 모서리가 가는 줄로 보인다
+		k.block(Vector3(float(e[0]), float(e[1]), BACK), Vector3(float(e[2]), float(e[3]), SHELL), Kit.M.CONCRETE, Hangar.raw_of(0.96, 156.0, 42))
 	k.close()
 
 # ── 단말이 선 칸 ──────────────────────────────────────────
@@ -215,6 +224,7 @@ func _cells() -> void:
 		h.cell(StageHiddenArchive.SPOTS[i], 128.0, 334.0, gy - 0.7, BACK, -76.0, 0.86, 210 + 20 * i)
 	var dev: RefCounted = Devices.new(k)
 	dev.group = G.TERM
+	dev.shut = {"zone": "go", "sprite": "leaf", "group": G.DOOR}
 	dev.base = ground
 	placed = dev.place(map, NAME)
 
@@ -239,7 +249,7 @@ func _works() -> void:
 	k.unfold()
 	# 떼지 않은 거푸집
 	_in("wall")
-	h.forms([3990.0, 4082.0, 4170.0, 4262.0, 4346.0, 4396.0], 262.0, gy, BACK, [306.0, 404.0, 520.0])
+	h.forms([3966.0, 4048.0, STAIR - 10.0], 262.0, gy, BACK, [306.0, 404.0, 520.0])
 	# 묶어 둔 철근. 바닥에 눕혀 놓아 발에 걸릴 높이가 아니다
 	_in("near")
 	k.card(-104.0)
@@ -353,7 +363,11 @@ func _lights() -> void:
 	k.rect_light(Vector3(3250.0, CEIL + 3.0, -660.0), Vector3(210.0, 0.0, 0.0), Vector3(0.0, 0.0, 56.0), Vector3(0.05, 1.0, -0.26), Hangar.ICE, 3.4, 40.0, 78.0, G.INNER)
 	h.fill(-200.0, WIDE + 200.0, 240.0, 0.30, {"group": G.FILL, "col": Color(0.96, 1.0, 1.12)})
 	for i in 11:      # 천장에서 되비친 빛. 덮개의 윗면과 바닥을 옅게 밝힌다. 양 끝의 벽에 바싹 붙이면 벽의 위쪽에 흰 점이 튄다
-		k.rect_light(Vector3(250.0 + 390.0 * float(i), CEIL + 9.0, -140.0), Vector3(180.0, 0.0, 0.0), Vector3(0.0, 0.0, 100.0), Vector3(0.0, 1.0, -0.1), Color(0.96, 1.0, 1.14), 0.16, 60.0, 88.0, G.FILL)
+		var half: float = 180.0 if i < 10 else 66.0      # 마지막 것은 계단실의 벽 앞에서 끝난다
+		k.rect_light(Vector3(250.0 + 390.0 * float(i) if i < 10 else 4024.0, CEIL + 9.0, -140.0), Vector3(half, 0.0, 0.0), Vector3(0.0, 0.0, 100.0), Vector3(0.0, 1.0, -0.1), Color(0.96, 1.0, 1.14), 0.16, 60.0, 88.0, G.FILL)
+
+	# 문에만 드는 옅은 빛. 문은 늘 화면의 오른쪽에 있어서 오른쪽 문틀의 안쪽 면이 보이는데, 거기가 새까마면 문이 조금 열린 것처럼 보인다
+	k.rect_light(Vector3(DOOR - 230.0, gy - 200.0, 130.0), Vector3(20.0, 0.0, 12.0), Vector3(0.0, 20.0, 0.0), Vector3(256.0, 120.0, -150.0).normalized(), Color(0.96, 1.0, 1.12), 22.0, 4.0, 15.0, G.FILL)
 
 # ── 바닥 밑 ───────────────────────────────────────────────
 
