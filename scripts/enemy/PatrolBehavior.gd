@@ -29,6 +29,7 @@ const FIRE_RANGE: float = 460.0       # 탄 사거리(480) 바로 안쪽
 const ACE_RANGE: float = 600.0        # 조준병은 긴 총을 들어 요원의 탄(495)이 닿지 않는 데서 먼저 겨눈다. 화면의 반(640)보다는 가깝다
 const ACE_GAPS: Array[float] = [380.0, 440.0, 500.0]   # 조준병이 서는 거리. 다가오면 물러서지 않고 버티고 서서 쏜다
 const HIGH_WAIT: float = 2.0           # 제자리 경비가 쏠 수 없는 자리에서 요원을 이만큼 보고 있으면 자리를 뜬다
+const HIGH_LAND: float = 64.0          # 위에서 그만큼 내려다보기만 했으면 요원에게 이만큼까지 가까이 내려선다
 const LEVEL_DY: float = 30.0          # 층이 이만큼 이내로 같을 때만 쏘고 들이받는다. 탄이 수평이라 이보다 어긋나면 어차피 맞지 않는다
 const BULLET_DAMAGE: int = 1
 
@@ -86,6 +87,7 @@ var foot: EnemyFooting = null
 var wall: EnemyWall = null
 var leap: EnemyLeap = null
 var useless: float = 0.0        # 요원이 보이는데 이 자리에서는 쏠 수 없는 채로 지난 시간
+var perched: float = 0.0        # 요원보다 높은 데 서서 내려다보기만 한 시간
 var leaned: int = 0             # 이 자리에서 비스듬히 쏜 횟수. 같은 층에 서면 다시 0이다
 var aslant: bool = false        # 지금 겨누거나 방금 쏜 것이 다른 층으로 비스듬히 쏘는 것인가
 var line: SniperAimLine = null  # 그때 보이는 줄
@@ -219,6 +221,8 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
 	foot.leaps = EnemyLeap.MOST if _jumps() else 0.0
 	var low: bool = _jumps() and leap.low(e.senses.player_floor)
+	perched = perched + delta if gap <= FIRE_RANGE and e.senses.player_floor - e.global_position.y > LEVEL_DY else 0.0
+	foot.land_gap = EnemyFooting.LAND_GAP if perched < HIGH_WAIT else HIGH_LAND
 	var rushing: bool = (volley >= SHOTS_BEFORE_RUSH or cornered) and not NightRules.on and not _longs()
 	if e.escort_leader == null and part(delta):
 		stay = STAY_TIME
@@ -255,7 +259,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		_take_leap()
 		return
 	if e.post:
-		_weigh_post(delta, p, low, level, gap)
+		_weigh_post(delta, p, level, gap)
 	if e.escort_leader != null:
 		_walk_escort(p)
 	elif stay > 0.0 and gap <= FIRE_RANGE:
@@ -269,21 +273,28 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		_take_stairs(p)
 	elif foot.seek(e.senses.player_floor, p, FIRE_RANGE if e.hunt else INF):
 		pass
-	elif low and is_finite(leap.spot(delta, p, _gaps()[gap_slot])):
-		var to: float = leap.spot(0.0, p, _gaps()[gap_slot]) - e.global_position.x      # 머리 위가 트인 데로 나와서 뛴다
+	elif _can_find_shot(delta, p, low, level):
+		var to: float = _shot_spot(0.0, p) - e.global_position.x      # 머리 위가 트인 데로 나와서 뛰거나, 요원이 보이는 데로 물러나서 겨눈다
 		_fight_walk(0 if absf(to) <= 6.0 else int(signf(to)), p)
 	else:
 		# 다른 층에 있다. 옮겨 갈 자리를 찾아 요원 쪽으로 다가가되 바로 밑이나 위에서는 멈춘다.
-		_fight_walk(e.dir if gap > EnemyFooting.LAND_GAP + 30.0 else 0, p)
+		_fight_walk(e.dir if gap > foot.land_gap + 30.0 else 0, p)
 
 # 제자리 경비도 쏠 수 없는 높이에서 요원을 보고 있기만 하면 자리를 뜬다. 그대로 두면 문을 지키는 단 위에서 내려다보기만 한다.
-func _weigh_post(delta: float, p: Node2D, low: bool, level: bool, gap: float) -> void:
-	if level or not _jumps() or gap > FIRE_RANGE or not e.on_screen() or (low and is_finite(leap.spot(delta, p, _gaps()[gap_slot]))):
+func _weigh_post(delta: float, p: Node2D, level: bool, gap: float) -> void:
+	if level or not (_jumps() or _longs()) or gap > FIRE_RANGE or not e.on_screen() or _can_find_shot(delta, p, _jumps() and leap.low(e.senses.player_floor), level):
 		useless = 0.0
 		return
 	useless += delta
 	if useless >= HIGH_WAIT:
 		e.post = false
+
+# 다른 층에 있는 요원을 쏠 수 있는 자리가 걸어갈 만한 데 있는가. 순찰병은 거기서 뛰어오르고, 조준병은 거기서 총을 기울인다.
+func _can_find_shot(delta: float, p: Node2D, low: bool, level: bool) -> bool:
+	return (low or (_longs() and not level)) and is_finite(_shot_spot(delta, p))
+
+func _shot_spot(delta: float, p: Node2D) -> float:
+	return leap.spot(delta, p, _gaps()[gap_slot], _leans_from if _longs() else leap.open)
 
 # 뛰어올라 쏘기 시작한다(EnemyLeap).
 func _take_leap() -> void:
@@ -592,15 +603,26 @@ func _fire() -> void:
 func _leans(p: Node2D) -> bool:
 	return e.ace and not NightRules.on and not GameState.story_mode and not e.harmless and e.senses.sees and e.on_screen() and _at_angle(p)
 
+# x 에 서면 요원을 겨눌 수 있는가. 바로 밑이나 발판의 그늘에서는 총을 그만큼 세우지 못하므로 물러나야 한다.
+func _leans_from(x: float, p: Node2D) -> bool:
+	return is_finite(_angle_from(Vector2(x, e.global_position.y), p, 0.05))
+
 # 어깨에서 요원의 가슴까지 트여 있고 총을 돌릴 수 있는 각인가. 그러면 그 각을 적어 둔다.
 func _at_angle(p: Node2D) -> bool:
-	var from: Vector2 = e.global_position + NightRules.SHOULDER
-	var to: Vector2 = p.global_position + Vector2(0.0, EnemySenses.TARGET_CHEST_Y)
-	var a: float = atan2(to.y - from.y, absf(to.x - from.x))
-	if absf(a) > SLANT_MOST or from.distance_to(to) > _reach() - 30.0 or not e.is_clear(from, to):
+	var a: float = _angle_from(e.global_position, p)
+	if not is_finite(a):
 		return false
 	slant = a
 	return true
+
+# at 에 서서 요원의 가슴을 겨눌 각. 가려졌거나 멀거나 총을 그만큼 세울 수 없으면 INF.
+func _angle_from(at: Vector2, p: Node2D, spare: float = 0.0) -> float:
+	var from: Vector2 = at + NightRules.SHOULDER
+	var to: Vector2 = p.global_position + Vector2(0.0, EnemySenses.TARGET_CHEST_Y)
+	var a: float = atan2(to.y - from.y, absf(to.x - from.x))
+	if absf(a) > SLANT_MOST - spare or from.distance_to(to) > _reach() - 30.0 or not e.is_clear(from, to):
+		return INF
+	return a
 
 # 총구에서 총알이 갈 길을 따라 줄을 긋는다.
 func _draw_line() -> void:

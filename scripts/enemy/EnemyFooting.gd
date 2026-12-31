@@ -24,6 +24,7 @@ const HOLE_TIME: float = 0.35        # 딛고 있던 발판을 통과하는 동�
 const REACH: Array[float] = [0.0, 40.0, -40.0, 80.0, -80.0, 120.0, -120.0, 160.0, -160.0]   # 뛰어오를 자리를 찾는 좌우 거리
 
 var e: Enemy = null
+var land_gap: float = LAND_GAP       # 위에서 오래 내려다보기만 한 적은 요원에게 더 가까이 내려선다(PatrolBehavior.perched)
 var leaps: float = 0.0               # 요원보다 이만큼 낮은 데서도 뛰어서 쏠 수 있다(EnemyLeap). 0 이면 높이가 가까울수록 좋은 자리로 친다
 var step: int = Step.NONE
 var _t: float = 0.0
@@ -85,7 +86,7 @@ func may_step_off(way: int, target_y: float, p: Node2D) -> bool:
 		return false
 	var x: float = e.global_position.x + float(way) * Enemy.EDGE_LOOKAHEAD_X
 	var land: Vector2 = _ray(Vector2(x, e.global_position.y - 6.0), Vector2(x, e.global_position.y + MAX_DROP))
-	return land != Vector2.INF and land.y <= target_y + maxf(MIN_CLIMB, leaps) and absf(x + float(way) * 40.0 - p.global_position.x) > LAND_GAP
+	return land != Vector2.INF and land.y <= target_y + maxf(MIN_CLIMB, leaps) and absf(x + float(way) * 40.0 - p.global_position.x) > land_gap
 
 # 그쪽으로 한 걸음 나가면 요원보다 낮은 곳으로 내려서는가. 그러면 곧바로 같은 발판으로 다시 뛰어올라, 오르내리기만 되풀이한다.
 # Enemy.has_ground_ahead 는 발밑 74px 까지를 이어진 바닥으로 보므로 낮은 발판과 엄폐의 끝을 알아보지 못한다.
@@ -161,7 +162,7 @@ func _flat_at(x: float, y: float) -> bool:
 
 # 딛고 있는 발판을 뚫고 내려갈 수 있는가. 바닥은 못 뚫고, 요원이 있는 층보다 더 아래로는 가지 않는다.
 func _can_sink(target_y: float, p: Node2D) -> bool:
-	if _floor_body() == null or absf(e.global_position.x - p.global_position.x) < LAND_GAP:
+	if _floor_body() == null or absf(e.global_position.x - p.global_position.x) < land_gap:
 		return false
 	var at: Vector2 = e.global_position
 	var land: Vector2 = _ray(at + Vector2(0.0, 30.0), at + Vector2(0.0, MAX_DROP))

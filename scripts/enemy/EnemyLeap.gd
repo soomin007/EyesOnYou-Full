@@ -10,12 +10,12 @@ extends RefCounted
 # 조준병(Enemy.ace)은 총을 기울여 쏘므로 뛰지 않고, 어두운 방의 경비는 규칙이 따로 있다(NightRules).
 
 const LOW: float = 14.0        # 이보다 더 낮으면 서서 쏜 총알이 요원이 선 발판의 옆면에 맞는다
-const MOST: float = 150.0      # 이보다 높은 데 선 요원에게는 닿게 뛰지 못한다. 그때는 층부터 옮긴다(EnemyFooting)
-const READY: float = 0.42      # 뛰기 전에 겨누고 서 있는 시간. 뛰어오르는 시간(0.18~0.48초)을 더하면 서서 쏠 때의 예고(0.7초)만큼 된다
+const MOST: float = 178.0      # 이보다 높은 데 선 요원에게는 닿게 뛰지 못한다. 발판으로 뛰어오를 때(EnemyFooting)와 같은 높이까지다
+const READY: float = 0.42      # 뛰기 전에 겨누고 서 있는 시간. 뛰어오르는 시간(0.18~0.52초)을 더하면 서서 쏠 때의 예고(0.7초)만큼 된다
 const OVER: float = 8.0        # 요원의 발보다 이만큼 높이 뜬다. 발에서 18px 위로 나가는 총알이 선 요원의 가슴을 지난다
-const NEAR: float = 120.0      # 요원과 이만큼은 떨어진 데서 뛴다
-const FAR: float = 440.0
-const BODY: Vector2 = Vector2(15.0, 64.0)      # 뛰어오를 길에 비어 있어야 하는 반너비와, 다 뜬 자리의 발에서 머리 위까지
+const NEAR: float = 100.0      # 요원과 이만큼은 떨어진 데서 뛴다
+const FAR: float = 460.0
+const BODY: Vector2 = Vector2(21.0, 64.0)      # 뛰어오를 길에 비어 있어야 하는 반너비와, 다 뜬 자리의 발에서 머리 위까지. 몸보다 좁게 보면 옆 발판의 끝에 올라선다
 const STEP: float = 28.0       # 뛸 자리를 이 간격으로 찾는다
 const STEPS: int = 11
 const LOOK: float = 0.4        # 뛸 자리를 이만큼에 한 번 다시 찾는다
@@ -65,8 +65,8 @@ func drop() -> void:
 	on = false
 	flying = false
 
-# 걸어서 갈 수 있는 자리 가운데 뛰어서 쏠 수 있고 요원과의 거리가 want 에 가장 가까운 x. 없으면 INF.
-func spot(delta: float, p: Node2D, want: float) -> float:
+# 걸어서 갈 수 있는 자리 가운데 쏠 수 있고(fits) 요원과의 거리가 want 에 가장 가까운 x. 없으면 INF.
+func spot(delta: float, p: Node2D, want: float, fits: Callable = open) -> float:
 	_look -= delta
 	if _look > 0.0:
 		return _to
@@ -82,7 +82,7 @@ func spot(delta: float, p: Node2D, want: float) -> float:
 			if e.post and absf(x - e.home.x) > e.patrol_range:
 				break
 			var off: float = absf(absf(p.global_position.x - x) - want) + float(i) * 6.0      # 비슷하면 가까운 데서 뛴다
-			if off < best and open(x, p) and (i == 0 or not e.behavior.taken(Vector2(x, here.y))):
+			if off < best and fits.call(x, p) and (i == 0 or not e.behavior.taken(Vector2(x, here.y))):
 				best = off
 				_to = x
 	return _to
