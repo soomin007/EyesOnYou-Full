@@ -28,6 +28,7 @@ const FRIEND_GAP: float = 46.0        # 앞선 동료와 이만큼 가까우면 
 const FIRE_AIM_TIME: float = 0.7      # 조준. 보고 뛰거나 숨을 수 있는 길이라 줄이지 않는다(2026-06-06 사용자 피드백으로 1.0에서 0.7)
 const FIRE_INTERVAL: float = 1.5      # 쏜 뒤 다시 겨눌 때까지
 const FIRE_FOLLOW: float = 0.25       # 쏜 뒤 자세를 푸는 시간. 이 동안은 서 있어 되받아치기 좋다
+const STAY_SLACK: float = 40.0        # 비켜선 자리가 사거리를 이만큼 벗어나도 잠깐은 그대로 선다. 곧바로 돌아가면 겹친 동료와 사이를 오락가락한다
 const FIRE_RANGE: float = 460.0       # 탄 사거리(480) 바로 안쪽
 const ACE_RANGE: float = 600.0        # 조준병은 긴 총을 들어 요원의 탄(495)이 닿지 않는 데서 먼저 겨눈다. 화면의 반(640)보다는 가깝다
 const ACE_GAPS: Array[float] = [380.0, 440.0, 500.0]   # 조준병이 서는 거리. 다가오면 물러서지 않고 버티고 서서 쏜다
@@ -99,7 +100,10 @@ var hop_cd: float = 0.0         # 총알을 다시 피할 수 있을 때까지 �
 var slant: float = 0.0          # 어두운 방에서 겨눈 각(라디안, 아래가 양수). 본편의 순찰병은 수평으로만 쏜다
 # 뛰기 전에 웅크린 중인가. 그림(GuardRig)이 읽는다.
 var crouching: bool:
-	get: return foot != null and foot.crouching()
+	get: return foot != null and (foot.crouching() or leap.coiling(state_timer))
+# 일어서거나 뛰어올라서, 총을 어깨에 붙이고 쏘는 중인가. 그림이 읽는다.
+var raised: bool:
+	get: return leap != null and leap.raised
 # 총을 들고 있는가, 내지르고 있는가. 이것도 그림이 읽는다.
 var winding: bool:
 	get: return strike != null and strike.winding
@@ -194,6 +198,7 @@ func reel(delta: float) -> void:
 	state = State.ROAMING
 	fire_armed = false
 	leap.drop()
+	foot.let_go()
 	strike.drop()
 	_drop_line()
 	super(delta)
@@ -238,7 +243,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	wall.look(delta, p)
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
-	foot.leaps = EnemyLeap.MOST if _jumps() else 0.0
+	foot.leaps = leap.most() if _jumps() else 0.0
 	var low: bool = _jumps() and leap.low(e.senses.player_floor)
 	perched = perched + delta if gap <= FIRE_RANGE and e.senses.player_floor - e.global_position.y > LEVEL_DY else 0.0
 	foot.land_gap = EnemyFooting.LAND_GAP if perched < HIGH_WAIT else HIGH_LAND
@@ -283,7 +288,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		_weigh_post(delta, p, level, gap)
 	if e.escort_leader != null:
 		_walk_escort(p)
-	elif stay > 0.0 and gap <= FIRE_RANGE:
+	elif stay > 0.0 and gap <= FIRE_RANGE + STAY_SLACK:
 		e.velocity.x = 0.0      # 방금 비켜선 자리다. 지키려던 거리로 곧바로 돌아가면 또 겹친다
 	elif not level and leaned < SLANT_SHOTS and _leans(p):
 		e.velocity.x = 0.0
@@ -299,6 +304,8 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	elif _can_find_shot(delta, p, low, level):
 		var to: float = _shot_spot(0.0, p) - e.global_position.x      # 머리 위가 트인 데로 나와서 뛰거나, 요원이 보이는 데로 물러나서 겨눈다
 		_fight_walk(0 if absf(to) <= EnemyLeap.HERE else int(signf(to)), p)
+	elif is_finite(foot.under_perch(delta, e.senses.player_floor, p)):
+		_fight_walk(int(signf(foot.under_perch(0.0, e.senses.player_floor, p) - e.global_position.x)), p, true)      # 오를 수 있는 발판의 밑으로 간다
 	else:
 		# 다른 층에 있다. 옮겨 갈 자리를 찾아 요원 쪽으로 다가가되 바로 밑이나 위에서는 멈춘다.
 		_fight_walk(e.dir if gap > foot.land_gap + 30.0 else 0, p)
@@ -325,7 +332,7 @@ func _take_leap() -> void:
 	fire_armed = true
 	leap.begin()
 	EnemyTurns.aimed()
-	state_timer = EnemyLeap.READY + leap.up_time(e.senses.player_floor)
+	state_timer = leap.span(e.senses.player_floor)
 	stride = 0.0                # 뜬 채로 옆으로 흐르지 않는다
 	e.velocity.x = 0.0
 
@@ -388,7 +395,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 				_stand_down()   # 요원이 다른 층으로 갔거나 가려졌다
 				fire_cd = 0.4
 				return
-			if state_timer <= leap.up_time(e.senses.player_floor):
+			if leap.hops(e.senses.player_floor) and state_timer <= leap.up_time(e.senses.player_floor):
 				leap.launch()
 		if not leap.flying and (not aslant or state_timer > SLANT_LOCK):
 			e.dir = e.dir_to(p)
@@ -410,7 +417,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 				# 2발째 · 짧은 지연 뒤 생존/트리 확인 후 발사(콜백 안전 가드, known_issues).
 				e.get_tree().create_timer(ELITE_BURST_GAP, false).timeout.connect(_fire_second_shot)
 		fire_armed = false
-		leap.drop()
+		leap.shot()
 		if aslant:
 			leaned += 1
 			line.queue_free()       # 총은 자세를 풀 때까지 기울인 채로 둔다
@@ -421,6 +428,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 		gap_slot = (gap_slot + 1) % GAPS.size()
 	elif state_timer <= 0.0:
 		state = State.ROAMING
+		leap.drop()
 		fire_cd = (NightRules.FIRE_GAP if NightRules.on else (SLANT_REST if aslant else FIRE_INTERVAL)) - FIRE_FOLLOW
 		_drop_line()
 
@@ -512,19 +520,24 @@ func _spring_ambush(p: Node2D) -> void:
 # ─── 걸음 ───
 
 # 교전 중의 한 걸음. way 는 가는 쪽(0이면 선다)이고 몸은 늘 요원을 본다. 막혀서 못 가면 false.
-func _fight_walk(way: int, p: Node2D) -> bool:
+# past 이면 앞의 동료를 지나쳐 간다. 갈 자리가 정해져 있을 때만 쓴다. 아직 요원을 못 본 동료의 뒤에 서면 끝없이 기다린다.
+func _fight_walk(way: int, p: Node2D, past: bool = false) -> bool:
 	e.velocity.x = 0.0
 	stride = 0.0
 	if way == 0:
 		return true
 	if e.post and (e.global_position.x - e.home.x) * float(way) > e.patrol_range:
 		return false   # 제자리 경비는 지키던 자리에서 멀리 가지 않는다
-	if way == e.dir and _friend_ahead(way):
+	if way == e.dir and not past and _friend_ahead(way):
 		return true
 	var speed: float = ELITE_FIGHT_SPEED if e.elite else (NightRules.fight_speed() if NightRules.on else (SWARM_SPEED if e.swarm else FIGHT_SPEED))
 	if e.is_on_floor():
-		# 농성 맵의 적은 요원이 사거리 밖에 있으면 어디서든 내려서서 다가간다. 그 밖에는 요원보다 낮은 곳으로 내려서지 않는다.
+		# 요원이 사거리 밖에 있으면 발판에서 내려서서 다가간다. 농성 맵의 적은 어디서든, 그 밖에는 도로 올라올 수 있는 데로만 내려선다.
+		# 사거리 안에서는 요원보다 낮은 곳으로 내려서지 않는다.
 		var near: bool = absf(p.global_position.x - e.global_position.x) <= FIRE_RANGE
+		if not near and not e.hunt and foot.may_go_down(way, e.senses.player_floor):
+			foot.step_off(float(way) * speed)
+			return true
 		if (near or not e.hunt) and foot.drops_under(way, e.senses.player_floor):
 			return false
 		if not e.hunt and not e.has_ground_ahead(way):
@@ -621,7 +634,7 @@ func _fire() -> void:
 	# 2026-06-05 사용자 피드백 · 발사가 수평이 아니라 살짝 비스듬해서 옆으로 날아옴.
 	# Patrol은 sniper가 아니므로 정밀 조준 안 함. 그냥 자기 dir 방향으로 수평 발사.
 	# 플레이어가 위/아래에 있으면 점프/숙임으로 회피 가능 · 정찰병 정체성에 맞음.
-	var muzzle_y: float = -18.0
+	var muzzle_y: float = -leap.gun() if leap.raised else -18.0
 	var pace: float = EnemyBullet.pace(e.ace)
 	b.ace = e.ace
 	b.from = e.title()

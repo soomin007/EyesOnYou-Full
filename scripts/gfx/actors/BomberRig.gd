@@ -284,6 +284,7 @@ func _pose(dt: float) -> void:
 	st.hip.x -= hurt * 1.6
 	brace(0.6 * (1.0 - _arm))
 	trail(dt)
+	hang(dt)
 	plant(moved if state != ARM else 0.0, dt, ground)      # 무장하고 미끄러질 때는 발도 함께 미끄러진다
 	solve()
 	# 등짐은 무겁고 헐거워서 걸음마다 한 박자 늦게 출렁인다.

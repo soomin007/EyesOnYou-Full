@@ -65,6 +65,10 @@ func setup() -> void:
 func build_visual() -> Node2D:
 	return CharacterArt.build_bomber(e)
 
+func reel(delta: float) -> void:
+	foot.let_go()
+	super(delta)
+
 func is_telegraphing() -> bool:
 	return state == State.ARMING or state == State.LIT
 

@@ -548,6 +548,40 @@ func hover(tall: float, knee: float, loose: float, mid: float = 0.0) -> void:
 	st.lean += land * 0.20
 	st.head += land * 0.10
 
+# 줄을 쏘아 발판으로 끌려 올라가는 몸(EnemyFooting). 한 손에 쥔 총은 옆으로 내리고, 빈 팔을 고리 쪽으로 뻗어 줄을 쥔다. 다리는 늘어뜨렸다가
+# 발판에 이르면 무릎을 당겨 넘어선다. 고리는 제자리에 있으므로 다 올라가면 그 손이 발판을 짚고 몸을 미는 그림이 된다. solve 앞에서 부른다.
+var _hang: float = 0.0
+func hang(dt: float) -> void:
+	var foot: Object = mind.get("foot") as Object if mind != null else null
+	var on: bool = foot != null and bool(foot.get("roping"))
+	_hang = ease_to(_hang, 1.0 if on else 0.0, 18.0 if on else 11.0, dt)
+	if _hang < 0.01 or foot == null:
+		return
+	var up: float = float(foot.get("hauled")) if on else 1.0
+	var over: float = smoothstep(0.62, 0.90, up)          # 발판을 넘어서는 정도
+	var k: float = _hang * lifted                         # 땅에서 줄을 쏠 때는 다리가 그대로 서 있다
+	st.ff = st.ff.lerp(Vector2(3.4, -3.2).lerp(Vector2(8.6, -12.5), over), k)
+	st.fa = lerpf(st.fa, lerpf(0.55, 0.0, over), k)
+	st.bf = st.bf.lerp(Vector2(-4.4, -5.6).lerp(Vector2(-4.0, -4.0), over), k)
+	st.ba = lerpf(st.ba, lerpf(1.0, 0.7, over), k)
+	st.hip.y = lerpf(st.hip.y, -25.2, k)
+	st.lean = lerpf(st.lean, lerpf(-0.10, 0.42, over), _hang)
+	st.head = lerpf(st.head, lerpf(-0.42, 0.0, over), _hang)
+	st.turn = lerpf(st.turn, -0.30, _hang)
+	st.two = lerpf(st.two, 0.0, _hang)
+	st.nod = st.nod.lerp(Vector2.ZERO, _hang)
+	st.gun = st.gun.lerp(hand_at(-0.22, 0.42), _hang)
+	st.ga = lerpf(st.ga, 1.02, _hang)
+	var r: Vector4 = _root()
+	var at: Vector2 = to_local(foot.get("hook") as Vector2)
+	at = Vector2((at.x - r.z) / r.x, (at.y - r.w) / r.y)
+	var from: Vector2 = st.hip + shoulder.rotated(st.lean) + Vector2(1.0 + girth * (sin(FACE - st.turn) - sin(FACE)), st.drop)
+	st.off = st.off.lerp((at - from).limit_length(uarm + farm - 0.4), _hang)
+
+# 빈손의 자리(월드). 줄이 여기에서 나간다.
+func glove_at() -> Vector2:
+	return to_global(_on_body(tip(FARM_B, Vector2(0.0, farm))))
+
 # 고개와 어깨가 몸통을 한 박자 뒤에서 따라오게 한다. 총을 쥔 손의 자리를 정하기 전에 부른다. soft 는 그 폭이다.
 func trail(dt: float, soft: float = 1.0) -> void:
 	var late: float = _jolt.follow(st.hip.y, 7.5, 0.34, dt)
