@@ -3,7 +3,7 @@ extends Control
 # 제목과 메인 메뉴. 키보드, 마우스, 패드, 터치가 모두 같은 흐름을 탄다.
 #   STATE_PRESS : 제목. 제목과 그림만 있고, 무엇이든 누르면 메뉴로 간다. 켤 때 한 번만 나온다(GameState.title_passed)
 #   STATE_MAIN  : 게임 시작 / 이어하기 / 기록 재진입 / 설정 ...
-#   STATE_LEVEL : 난이도 넷. 고르고 있는 것의 규칙이 아래에 적힌다 / 뒤로
+#   STATE_LEVEL : 난이도 넷. 왼쪽에서 고르고, 가운데에서 그 규칙을 읽고, 오른쪽 벽의 그림자로 느낌을 본다 / 뒤로
 #   STATE_DOORS : 문 둘. "튜토리얼부터"와 "바로 시작" 가운데 하나를 누르면 시작한다 / 뒤로
 #   STATE_LANGUAGE : 언어 고르기. 말을 바꾸면 화면을 처음부터 다시 짜야 하므로 여기에서만 바꾼다.
 # 단계가 바뀔 때마다 page 를 비우고 다시 짠다. ESC와 패드 B는 한 단계 뒤로.
@@ -32,7 +32,7 @@ var settings_overlay: Control = null
 var _reentry: CanvasLayer = null    # 열려 있는 기록 재진입 창
 var state: int = STATE_MAIN
 var _level: int = Difficulty.FIELD    # 고르고 있는 난이도
-var _level_says: Array = []           # 그 난이도의 규칙과 점수를 적는 줄 둘
+var _level_says: Array = []           # 그 난이도의 규칙을 적는 칸 넷(Difficulty.RULES 와 차례가 같다)
 var _leaving: bool = false            # 시작을 눌러 문이 열린 뒤
 var _prompt: Label = null             # 제목에서 무엇이든 누르라는 글
 
@@ -86,6 +86,8 @@ func _set_state(new_state: int) -> void:
 			art.walk_to(TitleArt.HOME)
 		_:
 			art.walk_to(TitleArt.MENU_AT)
+	if state != STATE_LEVEL and state != STATE_DOORS:
+		art.level(-1)                       # 문 앞에 서 있는 동안에는 그대로 둔다. 화면 밖이고, 뒤로 가면 다시 보인다
 	art.torch_cut()
 	art.open_door(-1)
 	art.light_door(-1)
@@ -169,12 +171,14 @@ const PAINT: Color = Color(0.86, 0.84, 0.80)      # 벽에 적힌 글. 제목과
 const LIT: Color = Color(1.0, 0.99, 0.97)         # VEIL 의 눈빛이 비춘 글
 const REST: Color = Color(0.64, 0.625, 0.60)       # 메뉴에서 고르지 않은 글. 고른 것과 한눈에 갈리게 어둡다. 벽과의 대비는 5:1 이다
 
+const WORD_PAD: float = 16.0
+
 # 벽에 적힌 글 한 줄. 고르면 밝아지면서, big 이면 조금 커진다. 색을 못 가려도 크기로 알 수 있다.
 func _word(body: String, size_px: int, h: float, act: Callable, big: bool = false) -> Button:
 	var b: Button = UiKit.hotspot()
 	var box := StyleBoxEmpty.new()
-	box.content_margin_left = 16.0
-	box.content_margin_right = 16.0
+	box.content_margin_left = WORD_PAD
+	box.content_margin_right = WORD_PAD
 	for st in ["normal", "hover", "focus", "pressed", "hover_pressed", "disabled"]:
 		b.add_theme_stylebox_override(st, box)
 	b.text = body
@@ -196,7 +200,7 @@ func _word(body: String, size_px: int, h: float, act: Callable, big: bool = fals
 
 func _swell_word(b: Button, to: float) -> void:
 	if b.is_inside_tree():
-		b.pivot_offset = b.size * 0.5
+		b.pivot_offset = Vector2(b.size.x * 0.5 if b.alignment == HORIZONTAL_ALIGNMENT_CENTER else WORD_PAD, b.size.y * 0.5)
 		b.create_tween().tween_property(b, "scale", Vector2(to, to), 0.12).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 # 눈빛이 비출 네모. 줄의 넓이가 아니라 글이 차지한 넓이다. 벽에 적힌 글을 고른 것이 아니면 넓이가 0 이다.
@@ -206,9 +210,21 @@ func _word_rect() -> Rect2:
 	var b: Button = get_viewport().gui_get_focus_owner() as Button
 	if settings_overlay != null or b == null or not b.has_meta("word") or not is_ancestor_of(b):
 		return Rect2()
-	var w: float = b.get_theme_font("font").get_string_size(b.atr(b.text), HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size")).x
-	var at: Vector2 = b.get_global_rect().get_center()
-	var half: Vector2 = Vector2(w * 0.5, b.get_theme_font_size("font_size") * 0.66) * b.scale
+	return _said(b)
+
+# 단추에서 글이 차지한 네모. 왼쪽에 맞춘 글은 단추의 한가운데에 있지 않다.
+func _said(b: Button) -> Rect2:
+	var f: Font = b.get_theme_font("font")
+	var px: int = b.get_theme_font_size("font_size")
+	var w: float = 0.0
+	var lines: PackedStringArray = b.atr(b.text).split("\n")
+	for l in lines:
+		w = maxf(w, f.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var box: Rect2 = b.get_global_rect()
+	var at: Vector2 = box.get_center()
+	var half: Vector2 = Vector2(w * 0.5, px * 0.66 + f.get_height(px) * 0.5 * (lines.size() - 1)) * b.scale
+	if b.alignment == HORIZONTAL_ALIGNMENT_LEFT:
+		at.x = box.position.x + WORD_PAD * b.scale.x + half.x
 	return Rect2(at - half, half * 2.0)
 
 # 제목. 고를 것이 없고, 무엇이든 누르면 메뉴로 넘어간다. 웹에서는 이 한 번의 입력으로 소리도 켜진다.
@@ -345,59 +361,108 @@ func _build_hint() -> void:
 func _f11_shows() -> bool:
 	return not GameState.is_pad_mode() and not OrientationGuard.is_fullscreen_now() and _hint.natural_width() + 22.0 + _f11_hint.natural_width() <= _hint_room
 
-# 난이도. 넷을 벽 한가운데에 크게 적고, 고르고 있는 것의 규칙과 점수를 그 아래에 적는다. 지난번에 고른 것이 처음부터 골라져 있다.
+# 난이도. 왼쪽에서 고르고, 가운데에서 고른 것의 규칙을 읽고, 오른쪽 벽의 그림자로 느낌을 본다. 눈이 왼쪽에서 오른쪽으로 한 번만 지나간다.
+# 전에는 이름 넷과 규칙을 벽 한가운데에 위아래로 쌓아서, 고르는 것과 읽는 것이 한 덩어리로 보였다(2026-12-31 사용자 지적).
 # 처음 온 사람은 게임이 얼마나 어려운지 모르는 채로 고른다. 그래서 규칙을 숫자로 적고, 도중에 바꿀 수 있다고 여기에서 말해 둔다.
+const LEVEL_X: float = 66.0                           # 이름이 시작하는 자리(그림 좌표). 제목의 왼쪽 끝과 같다
+const RULES_X: Vector2 = Vector2(420.0, 792.0)        # 규칙을 적는 자리의 왼쪽 끝과 오른쪽 끝. 그 너머는 그림자의 자리다
+
 func _build_level() -> void:
 	var tight: bool = _tight()
 	var hand: bool = OrientationGuard.is_touch_device()
 	_build_hint()
-	var mid: float = art.to_ui(Vector2(MID, 0.0)).x
+	_place(UiKit.label("난이도", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1), LEVEL_X, 24.0)
+	var left: float = art.to_ui(Vector2(LEVEL_X, 0.0)).x
+	var later: Label = UiKit.label("난이도는 게임 중에도 바꿀 수 있습니다.", UiKit.read_size(tight), UiKit.SOFT)
+	_place(later, LEVEL_X + 2.0, 78.0 if not tight else 66.0)
+	var read: Vector2 = Vector2(art.to_ui(Vector2(RULES_X.x, 0.0)).x, art.to_ui(Vector2(RULES_X.y, 0.0)).x)
+	UiKit.fit(later, art.to_ui(Vector2(580.0, 0.0)).x - later.position.x)      # 벽에 달린 눈까지는 가지 않는다
 	var foot: float = size.y - (UiKit.touch() + (8.0 if hand else 62.0 + _hint_up))
-	var says: float = 104.0 if not tight else 74.0
-	var top: float = art.to_ui(Vector2(0.0, 184.0 if not tight else 176.0)).y
+	var top: float = art.to_ui(Vector2(0.0, 190.0 if not tight else 178.0)).y
 	var n: int = Difficulty.NAMES.size()
-	var h: float = clampf((foot - says - top) / n, 40.0, maxf(68.0, UiKit.touch()))
-	var wide: float = minf(640.0, size.x - 40.0)
+	var h: float = clampf((foot - 10.0 - top) / n, 40.0, maxf(84.0, UiKit.touch()))
+	var wide: float = read.x - left - 8.0
 	var col: VBoxContainer = UiKit.column(0)
 	col.custom_minimum_size.x = wide
-	col.position = Vector2(mid - wide * 0.5, top + maxf(0.0, foot - says - top - h * n) * 0.42).round()
+	col.position = Vector2(left - WORD_PAD, top + maxf(0.0, foot - 10.0 - top - h * n) * 0.42).round()
 	buttons_box.add_child(col)
 	var rows: Array = []
+	# 넷의 글자 크기는 같다. 고르면 1.12배로 커지고 귀퉁이 표시가 양옆으로 나가므로, 그만큼 남기고 가장 긴 이름에 맞춘다.
+	# 이름이 긴 언어에서는 글자를 줄이는 대신 괄호를 아랫줄로 내린다. 고를 것이 옆의 표보다 작으면 눈이 표로 먼저 간다.
+	var names: Array = range(n).map(func(k: int) -> String: return Difficulty.title(k))
+	var most: float = read.x - left - 36.0
+	var full: int = 32 if not tight else UiKit.HEAD - 2
+	var px: int = _name_size(names, full, most)
+	if px < full - 4:
+		names = names.map(func(s: String) -> String: return s.replace(" (", "\n("))
+		px = _name_size(names, mini(full - 4, int((h - 16.0) / 2.9)), most)
 	for k in n:
-		var b: Button = _word(Difficulty.title(k), 34 if not tight else UiKit.HEAD, h, _on_level_picked.bind(k), true)
+		var b: Button = _word(str(names[k]), px, h, _on_level_picked.bind(k), true)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_entered.connect(_on_level_focused.bind(k))
 		col.add_child(b)
 		rows.append([b])
-	# 언어마다 줄 수가 달라도 위의 이름이 움직이지 않게, 글은 정해 둔 자리의 위쪽부터 적는다.
-	var under: VBoxContainer = UiKit.column(UiKit.S2 if not tight else 2)
-	var room: float = minf(860.0, size.x - 40.0)
-	under.position = Vector2(mid - room * 0.5, col.position.y + h * n + (14.0 if not tight else 4.0)).round()
-	under.custom_minimum_size.x = room
-	buttons_box.add_child(under)
-	for k in 3:
-		var l: Label = UiKit.para("난이도는 게임 중에도 바꿀 수 있습니다." if k == 2 else "", UiKit.read_size(tight), LIT if k == 0 else PAINT, room)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if k < 2:
-			_level_says.append(l)
-		elif not tight:
-			under.add_child(UiKit.gap(UiKit.S1))
-		under.add_child(l)
+	_build_rules(read, col.position.y + h * n * 0.5)
 	var back: Button = _word("뒤로", UiKit.read_size(tight), UiKit.touch(), _on_back_pressed)
+	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	back.add_theme_color_override("font_color", REST.lightened(0.12))
 	back.custom_minimum_size.x = 120.0
-	back.position = Vector2(mid - 60.0, foot).round()
+	back.position = Vector2(left - WORD_PAD, foot).round()
 	buttons_box.add_child(back)
 	rows.append([back])
 	_first = rows[_level][0]
 	_wire_rows(rows)
 	_on_level_focused(_level)
 
+# 이름이 모두 room 에 들어가는 가장 큰 글자. full 보다 크게 하지 않는다.
+func _name_size(names: Array, full: int, room: float) -> int:
+	var px: int = full
+	for s in names:
+		for l in str(s).split("\n"):
+			while px > 14 and UiKit.text_width(l, px, 1) * 1.12 > room:
+				px -= 1
+	return px
+
+# 규칙의 표. 낱말 넷은 그대로 있고 값만 바뀐다. 줄마다 가장 긴 값이 들어갈 높이를 미리 잡아 두어, 난이도를 옮겨도 줄이 움직이지 않는다.
+# 줄의 간격은 왼쪽 이름의 간격보다 좁다. 같으면 줄마다 이름 하나의 설명으로 잘못 읽힌다. at 은 표의 왼쪽 끝과 오른쪽 끝, mid 는 가운데의 높이다.
+func _build_rules(at: Vector2, mid: float) -> void:
+	var tight: bool = _tight()
+	var px: int = UiKit.read_size(tight) + (2 if not tight else 1)
+	var name_w: float = 0.0
+	for w in Difficulty.RULES:
+		name_w = maxf(name_w, UiKit.text_width(Loc.t(w), px))
+	name_w = ceilf(name_w) + (28.0 if not tight else 18.0)
+	var room: float = at.y - at.x - name_w
+	var list: VBoxContainer = UiKit.column(0)
+	list.custom_minimum_size.x = at.y - at.x
+	buttons_box.add_child(list)
+	var line := Color(REST, 0.26)
+	list.add_child(UiKit.divider(line))
+	var tall: float = 1.0
+	for k in Difficulty.RULES.size():
+		var most: int = 1
+		for lv in Difficulty.NAMES.size():
+			most = maxi(most, UiKit.by_sentence(Difficulty.rules(lv)[k], px, room).count("\n") + 1)
+		var row: HBoxContainer = UiKit.row(0)
+		row.custom_minimum_size.y = roundf(px * 1.34 * most + (26.0 if not tight else 14.0))
+		tall += row.custom_minimum_size.y + 1.0
+		var what: Label = UiKit.label(Difficulty.RULES[k], px, REST.lightened(0.12))
+		what.custom_minimum_size.x = name_w
+		row.add_child(what)
+		var says: Label = UiKit.para("", px, LIT, room)
+		row.add_child(says)
+		_level_says.append(says)
+		list.add_child(row)
+		list.add_child(UiKit.divider(line))
+	list.position = Vector2(at.x, mid - tall * 0.5).round()
+
 func _on_level_focused(k: int) -> void:
 	_level = k
-	var room: float = (_level_says[0] as Label).custom_minimum_size.x
-	var px: int = UiKit.read_size(_tight())
-	(_level_says[0] as Label).text = TextUtil.keep_all(UiKit.by_sentence(Loc.t(Difficulty.ABOUT[k]), px, room))
-	(_level_says[1] as Label).text = Loc.t("점수 %d배") % Difficulty.SCORE[k]
+	art.level(k)
+	var rules: Array[String] = Difficulty.rules(k)
+	for i in _level_says.size():
+		var l: Label = _level_says[i]
+		l.text = TextUtil.keep_all(UiKit.by_sentence(rules[i], l.get_theme_font_size("font_size"), l.custom_minimum_size.x))
 
 func _on_level_picked(k: int) -> void:
 	_level = k
@@ -539,7 +604,7 @@ func _on_language_picked(code: String) -> void:
 
 func _on_focus_moved(b: Button) -> void:
 	if b.is_inside_tree():
-		art.look_at_ui(b.global_position + b.size * 0.5)
+		art.look_at_ui(_said(b).get_center() if b.has_meta("word") else b.global_position + b.size * 0.5)
 
 func _on_input_kind_changed(_kind: String) -> void:
 	_refresh_prompt()

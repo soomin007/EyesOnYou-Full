@@ -12,7 +12,7 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_menu", "title_continue", "title_level", "title_level_rookie", "title_level_story", "title_doors", "title_doors_again", "title_confirm", "title_language",
+	"title", "title_menu", "title_continue", "title_level", "title_level_rookie", "title_level_story", "title_level_veteran", "title_doors", "title_doors_again", "title_confirm", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_held", "routemap_act2", "routemap_outage", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
@@ -950,10 +950,10 @@ func _job(id: String) -> void:
 			await _clean(n)
 			_fake_saves(false, [])
 			GameState.playthrough_count = 0
-		"title_level_rookie", "title_level_story":
+		"title_level_rookie", "title_level_story", "title_level_veteran":
 			var n: Node = await _title("STATE_LEVEL")
-			for k in (1 if id == "title_level_rookie" else 2):
-				await _press("ui_up")
+			for k in (2 if id == "title_level_story" else 1):
+				await _press("ui_down" if id == "title_level_veteran" else "ui_up")
 			await _frames(40)
 			await _save(id)
 			await _clean(n)
