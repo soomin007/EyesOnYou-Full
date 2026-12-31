@@ -36,6 +36,7 @@ var p: RefCounted = null
 var group: int = 1             # 장치에 달린 등이 속할 빛 묶음
 var lamps: bool = true         # 끄면 등을 켜지 않는다(실행 중에 켜고 끄는 등은 구우면 안 된다)
 var base: int = -1             # 장치가 선 바닥의 덩어리(k.mass 가 돌려준 번호). 문턱과 바닥의 칠은 여기에 붙여야 바닥과 함께 움직인다
+var shut: Dictionary = {}      # 처음에 닫혀 있다가 게임이 여는 출구의 문. {"zone": 켜진 유리를 담을 자리, "sprite": 문짝의 이름, "group": 문이 열릴 때 켜지는 빛 묶음}. 비어 있으면 늘 열려 있는 문이다. 쓰는 방은 hidden_0.gd
 var recess: float = 0.0        # 나가는 문과 대피 칸을 품은 벽이 보통 방보다 이만큼 더 뒤에 있다. 열차가 요원의 줄을 지나는 방은 차체가 벽에 닿지 않게 물린다. rig() 의 "recess" 에도 같은 값을 적는다(BakedRoom.recess)
 
 func _init(kit: RefCounted) -> void:
@@ -192,14 +193,17 @@ func exit_door(x: float, foot: float, deep: float = 96.0, sign_half: float = 37.
 	# 벽등
 	k.card(back)
 	_paint(Vector3(x - 15.0, top + 15.0, back), Vector3(x + 13.0, top + 21.0, back + 3.0), Parts.STEEL_L * 0.8, 0.3)
-	k.put(Kit.S.BOX, Vector3(x - 1.0, top + 18.0, back + 3.6), Vector3(12.0, 1.9, 0.8), Kit.M.GLOW, {"tint": Color(1.0, 0.74, 0.40), "b": Vector4(3.0, 0.0, 0.0, 0.0), "r": 0.8})
+	_lamp_glass(Vector3(x - 1.0, top + 18.0, back + 3.6), Vector3(12.0, 1.9, 0.8), Color(1.0, 0.74, 0.40), 3.0, 0.8, back)
 	k.uncard()
 	# 밀려 들어간 문짝의 끝. 두꺼운 고무를 물고 있고 손잡이가 달렸다
-	k.card(z - 20.0)
-	_paint(Vector3(x - 32.0, top - 6.0, z - 27.0), Vector3(x - 24.4, foot - 1.0, z - 20.0), Parts.STEEL * 0.95, 0.26, 0.8, Vector4(0.8, 0.0, 0.0, 0.0), {"seed": 97})
-	k.block(Vector3(x - 25.0, top - 6.0, z - 26.0), Vector3(x - 22.6, foot - 1.0, z - 21.0), Kit.M.RUBBER, {"tint": Parts.BLACK, "r": 1.1})
-	k.block(Vector3(x - 28.4, foot - 84.0, z - 20.0), Vector3(x - 26.8, foot - 58.0, z - 17.0), Kit.M.STEEL, {"tint": Parts.BARE * 0.8, "r": 0.8})
-	k.uncard()
+	if shut.is_empty():
+		k.card(z - 20.0)
+		_paint(Vector3(x - 32.0, top - 6.0, z - 27.0), Vector3(x - 24.4, foot - 1.0, z - 20.0), Parts.STEEL * 0.95, 0.26, 0.8, Vector4(0.8, 0.0, 0.0, 0.0), {"seed": 97})
+		k.block(Vector3(x - 25.0, top - 6.0, z - 26.0), Vector3(x - 22.6, foot - 1.0, z - 21.0), Kit.M.RUBBER, {"tint": Parts.BLACK, "r": 1.1})
+		k.block(Vector3(x - 28.4, foot - 84.0, z - 20.0), Vector3(x - 26.8, foot - 58.0, z - 17.0), Kit.M.STEEL, {"tint": Parts.BARE * 0.8, "r": 0.8})
+		k.uncard()
+	else:
+		_exit_leaf(x, foot, z)
 	# 문틀. 접은 철판 기둥에 볼트를 박았고 아래쪽은 짐에 부딪혀 닳았다
 	for s in [-1.0, 1.0]:
 		var cx: float = x + 34.6 * float(s)
@@ -223,7 +227,7 @@ func exit_door(x: float, foot: float, deep: float = 96.0, sign_half: float = 37.
 	k.card(z)
 	_paint(Vector3(x + 31.0, foot - 82.0, z), Vector3(x + 38.4, foot - 66.0, z + 2.6), frame * 0.8, 0.4, 0.7)
 	_peg(Vector3(x + 34.7, foot - 71.0, z + 3.0), 1.7, 0.9, Kit.M.STEEL, {"tint": Parts.BARE})
-	k.put(Kit.S.BOX, Vector3(x + 34.7, foot - 78.0, z + 2.8), Vector3(2.2, 1.1, 0.3), Kit.M.GLOW, {"tint": Color(1.0, 0.72, 0.34), "b": Vector4(1.4, 0.0, 0.0, 0.0), "r": 0.1})
+	_lamp_glass(Vector3(x + 34.7, foot - 78.0, z + 2.8), Vector3(2.2, 1.1, 0.3), Color(1.0, 0.72, 0.34), 1.4, 0.1, z)
 	k.uncard()
 	# 문턱. 눈물 무늬 철판이 문틀 사이에 깔려 있다
 	_floor()
@@ -231,8 +235,47 @@ func exit_door(x: float, foot: float, deep: float = 96.0, sign_half: float = 37.
 	k.close()
 	if lamps:
 		# 천장의 등. 계단참을 채우고 문 앞 바닥까지 조금 새어 나온다
-		k.rect_light(Vector3(x, top - 3.0, back + 40.0), Vector3(24.0, 0.0, 0.0), Vector3(0.0, 0.0, 12.0), Vector3(0.0, 1.0, 0.05), Color(1.0, 0.70, 0.36), 46.0, 76.0, 89.0, group)
-		k.rect_light(Vector3(x - 1.0, top + 18.0, back + 6.0), Vector3(12.0, 0.0, 0.0), Vector3(0.0, 2.0, 0.0), Vector3(0.0, 0.25, 1.0), Color(1.0, 0.70, 0.36), 20.0, 76.0, 89.0, group)
+		var g: int = int(shut.get("group", group))
+		k.rect_light(Vector3(x, top - 3.0, back + 40.0), Vector3(24.0, 0.0, 0.0), Vector3(0.0, 0.0, 12.0), Vector3(0.0, 1.0, 0.05), Color(1.0, 0.70, 0.36), 46.0, 76.0, 89.0, g)
+		k.rect_light(Vector3(x - 1.0, top + 18.0, back + 6.0), Vector3(12.0, 0.0, 0.0), Vector3(0.0, 2.0, 0.0), Vector3(0.0, 0.25, 1.0), Color(1.0, 0.70, 0.36), 20.0, 76.0, 89.0, g)
+
+# 문에 달린 등의 유리. 처음에 꺼져 있는 문이면 꺼진 유리를 방에 굽고, 켜진 유리는 등이 켜졌을 때만 보이는 자리(shut 의 zone)에 겹쳐 둔다. z 는 지금 열어 둔 card 의 깊이다.
+func _lamp_glass(at: Vector3, half: Vector3, tint: Color, power: float, r: float, z: float) -> void:
+	if shut.is_empty():
+		k.put(Kit.S.BOX, at, half, Kit.M.GLOW, {"tint": tint, "b": Vector4(power, 0.0, 0.0, 0.0), "r": r})
+		return
+	k.put(Kit.S.BOX, at, half, Kit.M.PLAIN, {"tint": Color(0.105, 0.092, 0.070), "b": Vector4(0.35, 0.0, 0.0, 0.0), "r": r, "takes": false})
+	var was: String = k.zone
+	k.zone = str(shut["zone"])
+	k.kind = Kit.MOVER      # 꺼진 모습의 바닥과 벽에 비치지 않게 한다
+	k.card(z + 0.4)
+	k.put(Kit.S.BOX, at + Vector3(0.0, 0.0, 0.4), half, Kit.M.GLOW, {"tint": tint, "b": Vector4(power, 0.0, 0.0, 0.0), "r": r})
+	k.uncard()
+	k.kind = Kit.SOLID
+	k.zone = was
+
+# 게임이 옆으로 밀어 여는 문짝. 닫힌 자리에 짓는다. EXIT_SLIDE 만큼 왼쪽으로 가면 오른쪽 끝이 늘 열려 있는 문의 문짝 끝과 같은 자리에 온다.
+# 왼쪽 벽 속으로 들어가므로 문을 품은 벽이 문의 왼쪽으로 100 은 이어져 있어야 한다.
+const EXIT_SLIDE: float = 55.0
+
+func _exit_leaf(x: float, foot: float, z: float) -> void:
+	var top: float = foot - 156.0
+	var steel: Color = Parts.STEEL * 1.25
+	var plain := Vector4(0.8, 0.0, 0.0, 0.0)
+	k.sprite = str(shut["sprite"])
+	k.kind = Kit.MOVER
+	k.card(z - 20.0)
+	_paint(Vector3(x - 37.0, top, z - 27.0), Vector3(x + 30.6, foot - 1.0, z - 20.0), steel, 0.22, 0.8, plain, {"seed": 97, "takes": true})
+	k.block(Vector3(x + 30.0, top, z - 26.0), Vector3(x + 32.4, foot - 1.0, z - 21.0), Kit.M.RUBBER, {"tint": Parts.BLACK, "r": 1.1})
+	for e in [[foot - 142.0, foot - 97.0], [foot - 88.0, foot - 40.0]]:      # 눌러 접은 두 칸. 어두운 홈 안에 판이 한 단 솟아 있다
+		_black(Vector3(x - 27.0, float(e[0]), z - 20.0), Vector3(x + 19.0, float(e[1]), z - 19.7))
+		_paint(Vector3(x - 25.4, float(e[0]) + 1.6, z - 20.0), Vector3(x + 17.4, float(e[1]) - 1.6, z - 18.8), steel * 1.06, 0.2, 0.7, plain, {"seed": 98, "takes": true})
+	_paint(Vector3(x - 37.0, foot - 31.0, z - 20.0), Vector3(x + 30.0, foot - 4.0, z - 19.0), steel * 0.72, 0.46, 0.5, plain, {"seed": 99, "takes": true})      # 발에 차이는 데를 덧댄 철판
+	_bolts(x - 24.0, x + 26.0, foot - 28.0, foot - 7.0, z - 18.8, 4, 2, 1.0, steel * 1.1)
+	k.block(Vector3(x + 26.6, foot - 84.0, z - 20.0), Vector3(x + 28.2, foot - 58.0, z - 17.0), Kit.M.STEEL, {"tint": Parts.BARE * 0.8, "r": 0.8})
+	k.uncard()
+	k.kind = Kit.SOLID
+	k.sprite = ""
 
 # 문 위에 걸린 켜진 표지. 두 팔로 구동함에 달려 있다. 글자는 게임이 말에 맞춰 쓴다(BakedRoom.exit_sign, StageProps.exit_door).
 func exit_sign(x: float, foot: float, half: float = 37.0) -> void:
@@ -251,7 +294,7 @@ func exit_sign(x: float, foot: float, half: float = 37.0) -> void:
 		if recess <= 0.0:
 			_rod(Vector3(x + float(dx), top - 19.0, z - 4.0), Vector3(x + float(dx), top - 11.0, z - 6.0), 1.5, Parts.STEEL * 0.8, Kit.M.PAINT)
 	_paint(Vector3(x - half, foot - 195.0, z - 10.0), Vector3(x + half, foot - 167.0, z + 4.0), Parts.STEEL * 0.9, 0.42, 1.0, Vector4(0.7, 0.0, 0.0, 1.0), {"seed": 12})
-	k.put(Kit.S.BOX, Vector3(x, foot - 181.0, z + 4.4), Vector3(half - 4.0, 10.0, 0.6), Kit.M.GLOW, {"tint": WARM, "b": Vector4(1.1, 0.0, 0.0, 0.0), "r": 0.3})
+	_lamp_glass(Vector3(x, foot - 181.0, z + 4.4), Vector3(half - 4.0, 10.0, 0.6), WARM, 1.1, 0.3, 0.0)
 	k.uncard()
 
 # ── 이동 발판과 레일 ───────────────────────────────────────
@@ -2025,7 +2068,8 @@ func _place(map: Dictionary, room: String) -> Array[String]:
 	if str(map.get("goal_type", "")) == "SEQUENCE":
 		for x in StageHiddenArchive.SPOTS:
 			terminal(x, ground, -6.0)
-		out.append("terminal")
+		exit_door(StageHiddenArchive.DOOR, ground)
+		out.append_array(["terminal", "exit"])
 	for e in map.get("discharge_jets", []):
 		outlet(float((e as Dictionary)["x"]), ground, float((e as Dictionary).get("dir", 1)))
 		_once(out, "outlet")
