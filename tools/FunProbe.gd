@@ -337,7 +337,7 @@ func _log_env(at: Vector2, e: Enemy, tag: String, seen_at: int, tick: int) -> vo
 func _watch_life(e: Enemy, tag: String) -> void:
 	var now: int = Engine.get_physics_frames()
 	if not e.has_meta("life"):
-		var kind: String = "떼" if e.swarm else ("정예" if e.elite else ("조준병" if e.ace else e.behavior.id))
+		var kind: String = "떼" if e.swarm else ("대형 로봇" if e.elite else ("경비 로봇" if e.ace else e.behavior.id))
 		var fresh: Array = [now, 0, -1, -1]      # [화면에 들어온 틱, 공격한 횟수, 예고를 시작한 틱, 맨 처음 예고한 틱]
 		e.set_meta("life", fresh)
 		e.killed.connect(_log_life.bind(e, fresh, "%s %s" % [tag, kind]))

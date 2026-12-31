@@ -157,7 +157,7 @@ func _open_panel() -> void:
 	inv_cb.toggled.connect(_on_invincible_toggled)
 	tg_hb.add_child(inv_cb)
 	var el_cb := CheckButton.new()
-	el_cb.text = "모두 정예병으로"
+	el_cb.text = "모두 정예로"
 	el_cb.button_pressed = GameState.debug_force_elite
 	el_cb.toggled.connect(_on_force_elite_toggled)
 	tg_hb.add_child(el_cb)

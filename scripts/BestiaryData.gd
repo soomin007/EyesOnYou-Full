@@ -7,7 +7,9 @@ extends RefCounted
 
 const ENEMIES: Dictionary = {
 	"patrol": "정찰병", "ace": "조준병", "sniper": "저격수", "drone": "드론", "bomber": "자폭병", "shield": "방패병",
-	"grenadier": "유탄병", "jammer": "방해 장치", "caller": "통신병", "elite": "정예병",
+	"grenadier": "유탄병", "jammer": "방해 장치", "caller": "통신병",
+	# 밝은 방의 조준병과 정예병은 로봇이다(Enemy.robot). "조준병"은 어두운 방의 사람만 쓴다
+	"robot": "경비 로봇", "elite": "대형 로봇",
 }
 
 static func title(id: String) -> String:

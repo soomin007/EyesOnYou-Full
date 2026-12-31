@@ -554,7 +554,7 @@ func _duck_shot(p: Node2D) -> bool:
 func _tell_hop() -> void:
 	var stage: Node = e.get_tree().get_first_node_in_group("stage")
 	if stage != null and stage.has_method("_tell") and not GameState.playground_active and e.on_screen(40.0):
-		stage.call("_tell", "이 거리에서는 조준병이 총알을 보고 피합니다. 더 가까이 가서 쏘세요.", 2.8, e, {"topic": "hops_shots"})
+		stage.call("_tell", "이 거리에서는 로봇이 총알을 보고 피합니다. 더 가까이 가서 쏘세요.", 2.8, e, {"topic": "hops_shots"})
 
 # ─── 수치와 사격 ───
 

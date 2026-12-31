@@ -30,7 +30,7 @@ enum EnemyType { PATROL, SNIPER, DRONE, BOMBER, SHIELD, JAMMER, CALLER, GRENADIE
 @export var elite: bool = false
 # 조준병. 잿빛 장갑에 한쪽 눈 조준경을 쓰고 긴 총을 든 강한 경비다. 붉은 줄을 그어 겨누고, 다른 층도 쏘고, 멀리에서 온 총알을 뛰어 피한다.
 # 정찰병은 어느 막에서나 앞으로만 쏜다. 하는 일이 다르면 생김새도 다르다(2026-12-29 사용자 "아예 딱 봐도 달라 보이는 걸로").
-# 어두운 방의 경비와 정예 경비도 겨눠 쏘므로 모두 이 모습이다. StageWaves._spawn_enemy 가 add_child 전에 켠다.
+# 이 모습은 어두운 방의 경비에게만 남았다. 밝은 방의 조준병과 정예병은 아래의 robot 이 켜져 로봇으로 나온다. StageWaves._spawn_enemy 가 add_child 전에 켠다.
 @export var ace: bool = false
 # 사람이 아니라 경비 로봇인가. 밝은 방의 조준병과 정예병이 그렇다(2026-12-31 사용자 "애초에 적 보스가 인공지능인데, 적군은 죄다 사람일 필요 없잖아?").
 # 어두운 방의 경비도 겨눠 쏘지만 사람이다. StageWaves._spawn_enemy 가 add_child 전에 켠다.
@@ -216,6 +216,8 @@ func _start_hp() -> int:
 
 # 쓰러진 화면에 적히는 이름
 func title() -> String:
+	if robot:
+		return BestiaryData.title("elite" if elite else "robot")
 	return BestiaryData.title("ace" if ace else behavior.id)
 
 # 엘리트(라이벌의 군대) 계급장. 위장/시선 거짓과는 스폰 단계에서 배타(Stage 가드) · 계급장이 위장을 깨는 모순 방지.

@@ -342,7 +342,7 @@ func _call_threat(who: Node2D, spos: Vector2, me: Vector2) -> void:
 
 func _kind_of(who: Node2D) -> String:
 	var foe := who as Enemy
-	return "적 하나" if foe == null or foe.is_disguised() else BestiaryData.title(foe.behavior.id)
+	return "적 하나" if foe == null or foe.is_disguised() else (foe.title() if foe.robot else BestiaryData.title(foe.behavior.id))
 
 # 요원이 선 자리에서 본 방향을 여덟 가지 말로 바꾼다(화면 좌표라 y 는 아래가 +). 화면 가운데를 기준으로 삼으면 안 된다.
 # 카메라가 가는 쪽을 넓게 보여 주느라 요원은 가운데에 있지 않고, 바로 머리 위의 적이 "왼쪽 위"가 된다.
