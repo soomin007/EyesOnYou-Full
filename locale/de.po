@@ -622,7 +622,7 @@ msgid "A : 빨리 감기   B : 닫기"
 msgstr "A : Vorspulen   B : Schließen"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:352 Title.gd:282
+#: Credits.gd:352 Title.gd:287
 msgid "피드백 보내기"
 msgstr "Feedback senden"
 
@@ -1572,7 +1572,7 @@ msgstr "Weiterspielen"
 msgid "스킬 트리"
 msgstr "Fähigkeitenbaum"
 
-#: PauseHelper.gd:29 Settings.gd:40 Title.gd:270
+#: PauseHelper.gd:29 Settings.gd:40 Title.gd:275
 msgid "설정"
 msgstr "Einstellungen"
 
@@ -1581,7 +1581,7 @@ msgid "체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻
 msgstr "Die Herzen ändern sich sofort, die Zahl der Gegner ab dem nächsten Raum. Bereits verdiente Punkte bleiben erhalten."
 
 #. 완주한 기록의 막 경계에서 다시 시작하는 화면
-#: ReentryOverlay.gd:85 Title.gd:269
+#: ReentryOverlay.gd:85 Title.gd:274
 msgid "막 선택"
 msgstr "Akt wählen"
 
@@ -2771,132 +2771,132 @@ msgid "A : 다음   B : 건너뛰기"
 msgstr "A : Weiter   B : Überspringen"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:228
+#: Title.gd:233
 msgid "VEIL과 함께하는 침투 작전"
 msgstr "Infiltration mit VEIL im Ohr"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:239
+#: Title.gd:244
 msgid "화면을 누르세요"
 msgstr "Bildschirm antippen"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:239
+#: Title.gd:244
 msgid "아무 키나 누르세요"
 msgstr "Beliebige Taste drücken"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:239
+#: Title.gd:244
 msgid "아무 버튼이나 누르세요"
 msgstr "Beliebigen Knopf drücken"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:263 settings/SettingsDataTab.gd:22
+#: Title.gd:268 settings/SettingsDataTab.gd:22
 msgid "이어하기"
 msgstr "Fortsetzen"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:264 Title.gd:529
+#: Title.gd:269 Title.gd:548
 msgid "새로 시작"
 msgstr "Neues Spiel"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:266
+#: Title.gd:271
 msgid "게임 시작"
 msgstr "Spiel starten"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:274
+#: Title.gd:279
 msgid "게임 종료"
 msgstr "Spiel beenden"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:280
+#: Title.gd:285
 msgid "검증 갤러리"
 msgstr "Testgalerie"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:284 settings/SettingsAccessTab.gd:14
+#: Title.gd:289 settings/SettingsAccessTab.gd:14
 msgid "언어 (Language)"
 msgstr "Sprache (Language)"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:350
+#: Title.gd:355
 msgid "F11 : 전체 화면"
 msgstr "F11 : Vollbild"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:371
+#: Title.gd:376
 msgid "난이도는 게임 중에도 바꿀 수 있습니다."
 msgstr "Die Schwierigkeit lässt sich auch im Spiel ändern."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:396 Title.gd:495 Title.gd:565
+#: Title.gd:406 Title.gd:514 Title.gd:584
 msgid "뒤로"
 msgstr "Zurück"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:456
+#: Title.gd:475
 msgid "어디에서 시작할까요?"
 msgstr "Wo soll es losgehen?"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:473
+#: Title.gd:492
 msgid "튜토리얼부터"
 msgstr "Tutorial spielen"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:473
+#: Title.gd:492
 msgid "바로 시작"
 msgstr "Direkt starten"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:490
+#: Title.gd:509
 msgid "조작을 익힌 다음 첫 스테이지로 갑니다."
 msgstr "Erst die Steuerung lernen, dann zur ersten Stage."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:490
+#: Title.gd:509
 msgid "첫 스테이지로 바로 갑니다."
 msgstr "Direkt zur ersten Stage."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:527
+#: Title.gd:546
 msgid "하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다."
 msgstr "Es gibt ein laufendes Spiel. Ein neues Spiel löscht diesen Spielstand."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:530
+#: Title.gd:549
 msgid "취소"
 msgstr "Abbrechen"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:599
+#: Title.gd:618
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택"
 msgstr "↑/↓ : Bewegen   ENTER/SPACE : Auswählen"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:599
+#: Title.gd:618
 msgid "D-Pad/스틱 : 이동   A : 선택"
 msgstr "D-Pad/Stick : Bewegen   A : Auswählen"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:601
+#: Title.gd:620
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택   ESC : 뒤로"
 msgstr "↑/↓ : Bewegen   ENTER/SPACE : Auswählen   ESC : Zurück"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:601
+#: Title.gd:620
 msgid "D-Pad/스틱 : 이동   A : 선택   B : 뒤로"
 msgstr "D-Pad/Stick : Bewegen   A : Auswählen   B : Zurück"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:667
+#: Title.gd:686
 msgid "숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다."
 msgstr "Geheime Ausrüstungsfarbe freigeschaltet. Sie gilt ab dem nächsten Spiel."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:740
+#: Title.gd:759
 msgid "설정에 디버그 탭이 열렸습니다."
 msgstr "Debug-Reiter in den Einstellungen freigeschaltet."
 
@@ -5988,7 +5988,7 @@ msgid "적"
 msgstr "Gegner"
 
 #: state/Difficulty.gd:25
-msgid "쓰러지지 않습니다."
+msgid "해당 없음"
 msgstr "Kein Tod möglich"
 
 #: state/Difficulty.gd:25
@@ -6008,7 +6008,7 @@ msgid "조금 적게 나옵니다."
 msgstr "Etwas weniger"
 
 #: state/Difficulty.gd:26
-msgid "보통만큼 나옵니다."
+msgid "기본 수만큼 나옵니다."
 msgstr "Normale Anzahl"
 
 #: state/Difficulty.gd:26

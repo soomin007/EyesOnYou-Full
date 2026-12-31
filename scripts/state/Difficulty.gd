@@ -22,8 +22,8 @@ const ABOUT: Array[String] = [
 # 난이도를 고르는 화면(Title)의 표. 왼쪽 낱말은 넷이 같고 오른쪽만 바뀌어, 무엇이 다른지 눈으로 비교할 수 있다. ABOUT 과 같은 규칙을 말해야 한다.
 const RULES: Array[String] = ["체력", "쓰러지면", "적", "점수"]
 const HEART: int = 3                                       # 시작할 때의 체력(GameState.player_max_hp)
-const FALLEN: Array[String] = ["쓰러지지 않습니다.", "그 스테이지부터 다시 시작합니다.", "그 막의 첫 스테이지부터 다시 시작합니다.", "그 막의 첫 스테이지부터 다시 시작합니다."]
-const FOES: Array[String] = ["적게 나옵니다.", "조금 적게 나옵니다.", "보통만큼 나옵니다.", "더 많이 나옵니다."]
+const FALLEN: Array[String] = ["해당 없음", "그 스테이지부터 다시 시작합니다.", "그 막의 첫 스테이지부터 다시 시작합니다.", "그 막의 첫 스테이지부터 다시 시작합니다."]
+const FOES: Array[String] = ["적게 나옵니다.", "조금 적게 나옵니다.", "기본 수만큼 나옵니다.", "더 많이 나옵니다."]
 # 점수의 배율. 가장 낮은 난이도를 1로 두고 위로 올린다. 낮은 쪽을 깎으면 벌로 보인다.
 const SCORE: Array[int] = [1, 2, 3, 5]
 const HEARTS: Array[int] = [0, 2, 0, 0]                    # 더 주는 체력
