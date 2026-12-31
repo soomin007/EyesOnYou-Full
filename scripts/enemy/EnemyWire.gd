@@ -5,8 +5,6 @@ extends Node2D
 # 다 오르거나 도중에 손을 놓으면 고리가 풀려 장갑으로 돌아온다. 떼가 위에서 타고 내려오는 줄(CutWire)과 같은 강철 줄이다.
 
 const BACK: float = 1500.0               # 풀린 고리가 돌아오는 빠르기
-const DARK: Color = Color(0.030, 0.032, 0.038)
-const STEEL: Color = Color(0.58, 0.61, 0.66)
 
 var who: Enemy = null
 var hook: Vector2 = Vector2.ZERO         # 고리가 걸리는 자리(월드)
@@ -29,6 +27,7 @@ static func of(e: Enemy, at: Vector2) -> EnemyWire:
 	w.z_index = 1                        # 줄을 쥔 사람의 앞, 요원의 뒤
 	w.process_physics_priority = 1       # 적이 움직인 다음에 자리를 읽는다
 	w.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	RopeArt.prepare(w)
 	e.get_parent().add_child(w)
 	return w
 
@@ -60,15 +59,10 @@ func _draw() -> void:
 		return
 	var side: Vector2 = way.orthogonal() / long
 	var slack: float = minf(1.0, _loose * 9.0) * 7.0 if free else (1.0 - out) * 5.0      # 날아가거나 풀린 줄은 출렁이고, 걸린 줄은 곧다
-	var pts := PackedVector2Array()
-	for i in 13:
-		var u: float = float(i) / 12.0
+	var pts := PackedVector2Array([_glove])
+	var many: int = 1 if slack < 0.05 else 12
+	for i in range(1, many + 1):
+		var u: float = float(i) / float(many)
 		pts.append(_glove + way * u + side * sin(u * 9.0 - _loose * 26.0) * slack * sin(u * PI))
-	draw_polyline(pts, DARK, 3.2, true)
-	draw_polyline(pts, STEEL, 1.3, true)
-	# 고리. 세 갈래 발톱이 진행 방향으로 벌어져 있다
-	var f: Vector2 = way / long
-	for s: float in [-1.0, 0.0, 1.0]:
-		var claw := PackedVector2Array([_tip - f * 3.5, _tip + f * 0.8 + side * s * 3.2, _tip + f * 3.0 + side * s * 1.6])
-		draw_polyline(claw, DARK, 3.0, true)
-		draw_polyline(claw, STEEL, 1.3, true)
+	RopeArt.line(self, pts, fposmod(-long, RopeArt.LONG))           # 줄은 장갑 쪽으로 감긴다. 무늬는 갈고리 쪽 끝에 붙어 있다
+	RopeArt.claw(self, _tip, way)

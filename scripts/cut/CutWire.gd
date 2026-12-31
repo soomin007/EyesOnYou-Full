@@ -9,8 +9,6 @@ const TOP: float = -112.0                # 줄이 나오는 높이. 화면의 �
 const SLOW: float = 700.0                # 매달려 내려오는 빠르기
 const HOOK: Vector2 = Vector2(-7.0, -40.0)      # 발에서 등의 고리까지. 오른쪽을 볼 때의 값이다
 const WIND: float = 1300.0               # 풀린 줄이 말려 올라가는 빠르기
-const DARK: Color = Color(0.030, 0.032, 0.038)
-const STEEL: Color = Color(0.50, 0.53, 0.58)
 
 var who: Enemy = null
 var pace: float = SLOW                   # 떼로 내려오는 무리는 이보다 천천히 내려온다. 매달린 동안에 쏘라는 것이다(StageRush)
@@ -36,6 +34,7 @@ static func of(host: Node, e: Enemy, from: float = TOP) -> CutWire:
 	w.process_physics_priority = 1       # 적이 움직인 다음에 빠르기를 줄인다
 	w.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	w.visible = not e.robot
+	RopeArt.prepare(w)
 	host.add_child(w)
 	return w
 
@@ -92,13 +91,11 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var a := Vector2(_top, top)
-	var pts := PackedVector2Array()
+	var pts := PackedVector2Array([a])
 	var free: float = maxf(0.0, _off)
-	for i in 13:                         # 풀린 줄은 아래로 갈수록 크게 출렁인다
-		var u: float = float(i) / 12.0
+	var many: int = 12 if _off >= 0.0 else 1                       # 사람이 매달려 있는 줄은 곧다
+	for i in range(1, many + 1):                                   # 풀린 줄은 아래로 갈수록 크게 출렁인다
+		var u: float = float(i) / float(many)
 		pts.append(a.lerp(_low, u) + Vector2(sin(u * 7.0 - free * 26.0) * 9.0 * u * minf(1.0, free * 9.0), 0.0))
-	draw_polyline(pts, DARK, 3.4, true)
-	draw_polyline(pts, STEEL, 1.4, true)
-	var tip: Vector2 = pts[12]
-	draw_rect(Rect2(tip + Vector2(-2.5, -3.0), Vector2(5.0, 7.0)), DARK)
-	draw_rect(Rect2(tip + Vector2(-1.5, -2.0), Vector2(1.5, 5.0)), STEEL)
+	RopeArt.line(self, pts, fposmod(-a.distance_to(_low), RopeArt.LONG))      # 줄은 천장에서 풀려 나온다. 무늬는 사람 쪽 끝에 붙어 있다
+	RopeArt.snap(self, pts[many], pts[many] - pts[many - 1])

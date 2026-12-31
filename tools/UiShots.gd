@@ -42,7 +42,7 @@ const JOBS: Array = [
 # film_jump 는 높은 데 선 요원에게 경비가 뛰어올라 쏘는 것, 발로 뛰어 오르는 것, 줄을 쏘아 오르는 것, 로봇이 불꽃을 뿜으며 뛰는 것이다. 한 장면이 사진 한 장이다.
 # film_jab 은 요원이 붙은 적을 개머리로 치는 것이다.
 # film_strike 는 붙은 요원을 경비, 떼, 조준병이 총을 들어 치는 것과, 달려든 경비가 치는 동작으로 끝나는 것이다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jab", "film_jump", "shot_look", "cable_glow"]
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jab", "film_jump", "film_drop", "shot_look", "cable_glow"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -2156,6 +2156,21 @@ func _job(id: String) -> void:
 							for e in get_tree().get_nodes_in_group("enemy"):
 								(e as Node).call("take_damage", 99, 1)])
 			await _film(id, rows, 8, Vector2i(160, 150), 1.5)
+			await _clean(s)
+		"film_drop":
+			# 떼의 경비가 천장에서 줄을 타고 내려와 선다. 줄은 발이 닿으면 풀려 위로 말려 올라간다
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			_hide_layers(s)
+			p.global_position = Vector2(1060.0, gy)
+			p.reset_physics_interpolation()
+			var e: Enemy = (s as Stage).waves._spawn_enemy(0, Vector2(1310.0, gy - 330.0), -1, -1, false, true, {"swarm": true})
+			CutWire.of(s, e, gy - 700.0).pace = StageRush.PACE
+			await _film(id, [[e, 14, 6, func(_f: int) -> void: pass, Vector2(1310.0, gy - 130.0)]], 7, Vector2i(260, 660), 2.6)
 			await _clean(s)
 		"film_grenade":
 			# 유탄병이 팔을 들고, 던지고, 터질 때까지. 위의 세 줄은 보통 개체이고 아래 세 줄은 두 발을 던지는 정예다.
