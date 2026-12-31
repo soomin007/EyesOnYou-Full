@@ -174,7 +174,7 @@ static func _sewers_junction() -> Dictionary:
 				"feed": [Vector2(1290, 1092), Vector2(1004, 1092), Vector2(986, 1110), Vector2(986, 1130), Vector2(966, 1150), Vector2(902, 1150)],
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8]},
 			{"what": "gun", "at": Vector2(356, 2180), "box": Vector2(300, 2200), "roof": 2132.0, "hang": 2132.0, "look": 0.5, "pace": 1.45, "first": "sniper",
-				"feed": [Vector2(300, 1690), Vector2(402, 1690), Vector2(402, 2120), Vector2(384, 2140), Vector2(314, 2140)],
+				"feed": [Vector2(402, 1289), Vector2(402, 1420), Vector2(402, 1640), Vector2(402, 1880), Vector2(402, 2120), Vector2(384, 2140), Vector2(314, 2140)], "grips": [1, 2, 3], "root": "plate",
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8]},
 		],
 		"rewards": {
@@ -488,7 +488,7 @@ static func _pump_station() -> Dictionary:
 		# 둘째 배전함은 저격수의 거치대 밑에 따로 달려 있어서, 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다.
 		"boxes": [
 			{"what": "gun", "at": Vector2(1600, 312), "box": Vector2(1600, 460), "roof": 84.0, "look": PI - 0.6, "pace": 1.4, "first": "sniper",
-				"feed": [Vector2(3186, 93), Vector2(1626, 93), Vector2(1608, 109)],
+				"feed": [Vector2(3186, 93), Vector2(1626, 93), Vector2(1608, 109)], "root": "art",
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8]},
 			{"what": "gun", "at": Vector2(4370, 312), "box": Vector2(4150, 460), "roof": -150.0, "hang": 352.0, "look": PI - 0.5, "pace": 1.4, "first": "shield",
 				"won": ["cut_back", "방패병은 제가 뒤에서 쏠게요.", 2.2],

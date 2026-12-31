@@ -88,6 +88,7 @@ static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float
 		g.cable.z_index = 0 if one.has("low") else -2
 		g.cable.rods = rods
 		g.cable.grips = one.get("grips", [])
+		g.cable.root = str(one.get("root", "")) == "plate"
 	s.host.add_child(g.cable)
 	g.box = s.box_of(one) if one.has("share") else CutBox.of(plug)
 	if not g.box.is_inside_tree():

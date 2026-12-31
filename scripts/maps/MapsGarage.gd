@@ -95,7 +95,7 @@ static func _parking_lot() -> Dictionary:
 		"devices": ["link"],
 		"boxes": [
 			{"what": "lamps", "at": Vector2(4588, 216), "box": Vector2(4530, 466), "glare": true,
-				"feed": [Vector2(4588, 150), Vector2(4588, 319), Vector2(4588, 372), Vector2(4549, 372)], "grips": [1],
+				"feed": [Vector2(4588, 141), Vector2(4588, 319), Vector2(4588, 372), Vector2(4549, 372)], "grips": [1], "root": "plate",
 				"hint": ["cut_lamps", "저 배전함에 손을 대 주세요. 여기 불을 끌 수 있습니다.", 2.8],
 				"won": ["cut_dark", "불 끕니다.", 1.4]},
 		],

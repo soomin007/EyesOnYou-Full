@@ -42,6 +42,7 @@ var _link: float = 0.0
 var rods: Array = []                     # 천장에서 봉으로 매단 자리의 x. 케이블 받침이 방의 그림에 없는 방에서만 채운다
 var strung: bool = false                 # 첫 토막뿐 아니라 같은 높이로 이어지는 토막도 모두 봉에 매달려 있는가(CutDrip)
 var grips: Array = []                    # 벽이나 기둥에 고리로 붙든 자리. path 의 몇 번째 점인가
+var root: bool = false                   # 첫 점이 방 안에 있는 케이블. 보나 벽에 볼트로 박은 받침에서 나온다. 받침이 없으면 허공에서 시작한 것처럼 보인다(2026-12-31 사용자 지적)
 var clip: bool = true                    # 마지막 고리를 이 케이블이 그리는가. 고리가 팔에 달린 배전함(CutRelay)에서는 끈다
 var _body: MeshInstance2D = null         # 구운 케이블. 없으면 선으로 그린다
 var _loose: MeshInstance2D = null        # 끊겨서 흔들리는 끝
@@ -69,6 +70,7 @@ static func out(one: Dictionary) -> CutCable:
 	var c: CutCable = of(pts, pts.size() - 2)
 	c.outward = true
 	c.grips = one.get("grips", [])
+	c.root = str(one.get("root", "")) == "plate"
 	c.z_index = -2
 	return c
 
@@ -84,6 +86,8 @@ func _ready() -> void:
 		_flow = n.material.duplicate() as ShaderMaterial
 		_flow.set_shader_parameter("flow_col", _linear(tint, 0.42))
 		n.material = _flow
+		if root:                                                     # 빛은 받침 속에서 나온다. 받침을 맨 위에 그린다
+			BakedDevice.new().part("pole_end", path[0], {"turn": (path[1] - path[0]).angle() + PI * 0.5}).commit(self, 0, "Root")
 	_light = Fx.canvas(self, _draw_light)
 
 static func _linear(c: Color, more: float) -> Vector4:

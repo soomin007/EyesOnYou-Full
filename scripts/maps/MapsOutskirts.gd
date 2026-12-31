@@ -672,7 +672,7 @@ static func _demo_yard() -> Dictionary:
 		# 빼앗은 포탑은 뒤쪽 방패병의 앞에 있다. 방패병을 넘어가면 그가 요원을 돌아보고, 포탑에게 등을 보인다.
 		"boxes": [
 			{"what": "gun", "at": Vector2(1462, 330), "box": Vector2(1238, 372), "roof": 292.0, "look": PI - 0.35, "wake": 960.0, "pace": 1.4,
-				"feed": [Vector2(1500, 140), Vector2(1500, 300), Vector2(1256, 300), Vector2(1243, 330)]},
+				"feed": [Vector2(1482, 226), Vector2(1500, 226), Vector2(1500, 300), Vector2(1256, 300), Vector2(1243, 330)], "root": "plate"},
 		],
 		"route_lines": [
 		],

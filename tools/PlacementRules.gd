@@ -259,6 +259,13 @@ static func _check_boxes(layout: Dictionary) -> Array:
 			bad.append("%s에 두 번 뛰어야 손이 닿는다(%s 윗면 %d)" % [name, hand[0][0], int(hand[0][1])])
 		if str(one["what"]) == "gun" and not one.has("floor") and (one.get("feed", []) as Array).size() < 2:
 			bad.append("%s에 닿는 케이블(feed)이 없다" % name)
+		for part: Dictionary in [one] + (one.get("with", []) as Array):
+			var line: Array = part.get("feed", [])
+			if line.is_empty() or str(part.get("what", "")) == "beam" or part.has("root"):      # 탐조등의 케이블은 등에서 나온다
+				continue
+			var from: Vector2 = line[0]
+			if from.x > 0.0 and from.x < world.x and from.y > 10.0:
+				bad.append("%s의 케이블이 허공(%d,%d)에서 시작한다. 받침(root)을 적는다" % [name, int(from.x), int(from.y)])
 		for pair: Array in [["vents", "steam_vents"], ["drips", "drips"]]:
 			for x in one.get("with", []).reduce(func(all: Array, w: Dictionary) -> Array: return all + w.get(pair[0], []), one.get(pair[0], [])):
 				var key: String = "%s %d" % [pair[1], int(x)]

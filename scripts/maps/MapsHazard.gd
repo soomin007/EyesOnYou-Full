@@ -182,7 +182,7 @@ static func _gauntlet_main() -> Dictionary:
 			{"what": "weight", "box": Vector2(1242, 512), "weights": [725, 900, 1385, 1745, 1885], "early": [900, 1885], "roam": Vector2(730, 2170),
 				"crowd": [["patrol", Vector2(1700, 600), {"face": -1, "ace": false}, 1.6], ["patrol", Vector2(1910, 600), {"face": -1, "ace": false}, 2.6]]},
 			{"what": "gun", "at": Vector2(2930, 270), "box": Vector2(2930, 460), "look": PI - 0.4, "wake": 2620.0,
-				"feed": [Vector2(3380, 34), Vector2(2956, 34), Vector2(2938, 50)], "pace": 1.45, "first": "shield",
+				"feed": [Vector2(3440, 34), Vector2(2956, 34), Vector2(2938, 50)], "pace": 1.45, "first": "shield",
 				"crowd": [["patrol", Vector2(3120, 600), {"face": -1, "ace": false}, 1.6]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2300, 290), "wake": 1720.0}],      # 막 1 의 끝에서 맡긴 포탑
