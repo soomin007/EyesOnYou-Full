@@ -28,9 +28,9 @@ const JOBS: Array = [
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
 	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
 	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "outage_dark", "outage_voice", "outage_marks",
-	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "fight_alley", "fight_roof",
-	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel",
-	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "hud_help", "film_death", "film_sentinel",
+	"intro_alert", "lineup_ground", "lineup_elite", "lineup_guards", "lineup_player", "boss_sentinel", "fight_alley", "fight_roof",
+	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_robots", "fight_sentinel",
+	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_robots", "film_grenade", "film_shard", "hud_shards", "hud_help", "film_death", "film_sentinel",
 	"film_faces", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
 	"pause_settings", "pause_tree", "pause_map",
 ]
@@ -623,6 +623,7 @@ func _style_family() -> void:
 	await _frames(20)
 	_protect()
 	_hide_layers(s)
+	_hide_cables(s)                  # 케이블을 따라 흐르는 빛도 두 장의 차이에 섞인다
 	_remove_enemies()
 	await _frames(4)
 	var gy: float = float(s.get("GROUND_Y"))
@@ -635,15 +636,16 @@ func _style_family() -> void:
 	await _frames(16)
 	await _style_pair("agent_back", p, at + Vector2(0.0, -40.0))
 	p.visible = false
-	for one in [[0, "guard"], [0, "ace"], [0, "swarm"], [1, "sniper"], [2, "drone"], [3, "bomber"], [4, "shield"], [5, "jammer"], [6, "caller"], [7, "grenadier"]]:
+	for one in [[0, "guard"], [0, "ace"], [0, "swarm"], [0, "robo"], [0, "robo_big"], [1, "sniper"], [2, "drone"], [3, "bomber"], [4, "shield"], [5, "jammer"], [6, "caller"], [7, "grenadier"]]:
 		var spec: Array = one
 		var air: bool = int(spec[0]) == 2
 		var e: Node2D = null
-		if str(spec[1]) in ["ace", "swarm"]:      # 보스 방에는 조준병이 나오지 않으므로 따로 세운다
+		if str(spec[1]) in ["ace", "swarm", "robo", "robo_big"]:      # 보스 방에는 나오지 않으므로 따로 세운다
 			e = CharacterBody2D.new()
 			e.set_script(load("res://scripts/Enemy.gd"))
 			e.set("collision_mask", 1)
-			e.set(str(spec[1]), true)
+			for flag: String in {"robo": ["ace", "robot"], "robo_big": ["ace", "robot", "elite"]}.get(str(spec[1]), [str(spec[1])]):
+				e.set(flag, true)
 			s.add_child(e)
 			e.global_position = at + Vector2(0.0, -4.0)
 		else:
@@ -1745,6 +1747,7 @@ func _job(id: String) -> void:
 		"fight_checkpoint": await _fight(id, "route_checkpoint")
 		"fight_datacenter": await _fight(id, "route_datacenter")
 		"fight_holdout": await _fight(id, "route_holdout")
+		"fight_robots": await _fight(id, "route_freight_lift", true)      # 대형 로봇이 떼를 이끄는 막 4의 방
 		"fight_sentinel":
 			var s := _stage("route_lab", 8)
 			var sd: Node = s.get("sentinel_director")
@@ -1864,6 +1867,35 @@ func _job(id: String) -> void:
 				gone.relight([k * 2, k * 2 + 1], true)
 				await _frames(150)
 			await _save(id)
+			await _clean(s)
+		"lineup_guards":
+			# 정찰병의 뼈대를 쓰는 넷을 요원과 나란히 세운다. 떼, 경비, 경비 로봇, 대형 로봇. 센 적일수록 크고 사람에서 멀다
+			var s := _stage("route_back_alley", 1)
+			await _frames(12)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var row: Array = [{"swarm": true}, {}, {"ace": true}, {"elite": true}]
+			for i in row.size():
+				var e: Node = (s as Stage).waves._spawn_enemy(0, Vector2(925.0 + float(i) * 96.0, gy), -1, -1, false, true, row[i])
+				e.set("harmless", true)
+				e.set("dir", -1)
+				e.set_physics_process(false)
+			await _frames(2)
+			for e in get_tree().get_nodes_in_group("enemy"):
+				(e as CharacterBody2D).velocity = Vector2(0.0, 120.0)
+				(e as CharacterBody2D).move_and_slide()
+				(e as CharacterBody2D).velocity = Vector2.ZERO
+				(e as Enemy).flip_visual(true)
+			var p := _player()
+			p.global_position = Vector2(838.0, gy)
+			p.reset_physics_interpolation()
+			await _frames(14)
+			_hide_layers(s)
+			var cam := _zoom_cam(Vector2(1030.0, gy - 50.0), 2.6)
+			await _frames(40)                       # VEIL 이 윤곽을 다 그을 때까지
+			await _save(id)
+			cam.queue_free()
 			await _clean(s)
 		"lineup_ground", "lineup_elite":
 			var s := _stage("route_back_alley", 1)
@@ -2028,6 +2060,32 @@ func _job(id: String) -> void:
 							for e in get_tree().get_nodes_in_group("enemy"):
 								(e as Node).call("take_damage", 99, 1)])
 			await _film(id, rows, 8, Vector2i(160, 112), 1.5)
+			await _clean(s)
+		"film_robots":
+			# 경비 로봇과 대형 로봇이 걷고, 겨눠 쏘고, 쓰러져 꺼진다. 셋째 줄은 떼의 앞장으로 뛰어내려 무릎으로 받는 모습이다
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			_hide_layers(s)
+			var rows: Array = []
+			for one: Array in [["ace", 10, 90], ["elite", 10, 90], ["elite", 4, 9999]]:
+				rows.append([func() -> Node2D:
+					_remove_enemies()
+					p.global_position = Vector2(900.0, gy)
+					p.reset_physics_interpolation()
+					var falls: bool = int(one[1]) == 4
+					var e: Enemy = (s as Stage).waves._spawn_enemy(0, Vector2(1150.0, gy - 700.0 if falls else gy), -1, -1, false, true, {str(one[0]): true})
+					if falls:
+						CutWire.of(s, e, gy - 700.0).pace = StageRush.PACE
+					return e,
+					32 if int(one[1]) == 4 else 16, int(one[1]), func(f: int) -> void:
+						if f == int(one[2]):
+							for e in get_tree().get_nodes_in_group("enemy"):
+								(e as Node).call("take_damage", 99, 1)])
+			await _film(id, rows, 8, Vector2i(160, 150), 1.5)
 			await _clean(s)
 		"film_grenade":
 			# 유탄병이 팔을 들고, 던지고, 터질 때까지. 위의 세 줄은 보통 개체이고 아래 세 줄은 두 발을 던지는 정예다.
@@ -2249,7 +2307,8 @@ func _job(id: String) -> void:
 # 자세를 하나씩 만들어 찍는 표로는 보이지 않는, 몸과 이펙트와 배경이 겹쳤을 때의 모습을 본다.
 const FIGHT_SHOTS: int = 4
 
-func _fight(id: String, rid: String) -> void:
+# led 면 대형 로봇이 앞장선 떼가 오는 선 앞에서 시작하고, 그 로봇이 화면에 있을 때만 찍는다.
+func _fight(id: String, rid: String, led: bool = false) -> void:
 	var at: int = 1
 	for i in 15:
 		if RouteData._stage_in_range(_route(rid), i):
@@ -2258,6 +2317,12 @@ func _fight(id: String, rid: String) -> void:
 	var s := _stage(rid, at)
 	for pair in [["fire_boost", 1], ["multishot", 1], ["explosive", 1], ["dash", 1], ["double_jump", 1]]:
 		GameState.skills[str((pair as Array)[0])] = int((pair as Array)[1])
+	if led:
+		for row: Dictionary in (s.get("_map_data") as Dictionary).get("rush", []):
+			if (row["men"] as Array).any(func(m: Variant) -> bool: return m is Dictionary and (m as Dictionary).has("elite")):
+				_player().global_position = Vector2(float(row["x"]) - 60.0, float(s.get("GROUND_Y")) - 2.0)
+				_player().reset_physics_interpolation()
+				break
 	GameState.bot_headless = true
 	var bot := BotDriver.new()
 	bot.setup(s)
@@ -2276,6 +2341,8 @@ func _fight(id: String, rid: String) -> void:
 		if rest > 0:
 			continue
 		need = maxf(2.0, need - 0.04)
+		if led and not get_tree().get_nodes_in_group("enemy").any(func(e: Node) -> bool: return e.get("elite") == true and (e as Enemy).on_screen(-60.0) and (e as Enemy).is_on_floor()):
+			continue
 		if _busy() >= need:
 			shot += 1
 			await _save("%s_%d" % [id, shot])

@@ -38,6 +38,9 @@ class Puppet extends Node2D:
 	var glared: bool = false
 	var reels: bool = false
 	var elite: bool = false
+	var ace: bool = false
+	var robot: bool = false
+	var swarm: bool = false
 	var shiny: bool = false
 	var harmless: bool = false
 	var aim_line: Line2D = null
@@ -173,7 +176,8 @@ func _actor(hold: Node2D, pose: Dictionary, side: int) -> void:
 	hold.add_child(who)
 	who.position.y = float(pose.get("lift", 0.0))
 	who.enemy_type = int(pose.get("type", 0))
-	who.elite = bool(pose.get("elite", false))
+	for key: String in ["elite", "ace", "robot", "swarm"]:
+		who.set(key, bool(pose.get(key, false)))
 	who.shiny = bool(pose.get("shiny", false))
 	who.skill_only = bool(pose.get("skill_only", false))
 	var maker: String = pose["make"]
@@ -237,6 +241,11 @@ func _with(base: Dictionary, script: Array) -> Dictionary:
 	out["script"] = script
 	return out
 
+func _as_robot(pose: Dictionary, big: bool) -> Dictionary:
+	var out: Dictionary = pose.duplicate()
+	out.merge({"ace": true, "robot": true, "elite": big, "box": (pose["box"] as Vector2) * GuardRig.size_of(true, big), "tall": 78.0 if big else 66.0}, true)
+	return out
+
 # ── 자세 목록 ─────────────────────────────────────────────
 
 func _poses(job: String) -> Array:
@@ -292,6 +301,22 @@ func _poses(job: String) -> Array:
 				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 3, "velocity": Vector2(280, 0)}]]},
 				{"make": "build_patrol", "box": bx, "script": [[40, {"state": 4}]]},
 			]
+		"robo":                      # 경비 로봇. robo_fight 는 싸우는 자세이고, big 과 big_fight 는 대형 로봇이다
+			return _poses("patrol").map(func(d: Dictionary) -> Dictionary: return _as_robot(d, false))
+		"robo_fight":
+			return _poses("patrol_fight").map(func(d: Dictionary) -> Dictionary: return _as_robot(d, false))
+		"big":
+			return _poses("patrol").map(func(d: Dictionary) -> Dictionary: return _as_robot(d, true))
+		"big_fight":
+			return _poses("patrol_fight").map(func(d: Dictionary) -> Dictionary: return _as_robot(d, true))
+		"guards":                    # 정찰병의 뼈대를 쓰는 다섯을 나란히 세운다
+			var one: Dictionary = _poses("patrol_fight")[2]
+			var rush := _with(one, one["script"])
+			rush["swarm"] = true
+			var aimer := _with(one, one["script"])
+			aimer["ace"] = true
+			rush["tall"] = 78.0
+			return [rush, one, aimer, _as_robot(one, false), _as_robot(one, true)]
 		"patrol_fight":
 			var bf := Vector2(36.0, 52.0)
 			return [
