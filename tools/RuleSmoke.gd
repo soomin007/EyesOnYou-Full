@@ -99,7 +99,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "help_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "help_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -752,6 +752,28 @@ func _close_hit_case() -> void:
 				_check("%s: 두 칸을 깎고 밀어내며, 요원은 다치지 않는다" % one[0], lost == 2 and flew == 0 and moved > 40.0 and GameState.player_hp == hearts, said)
 		_check("%s: 공격한 것으로 센다" % one[0], p.shots_fired == shots + 1)
 		p.invuln = 9999.0
+	stage.queue_free()
+	await get_tree().process_frame
+
+# 서 있는 적의 그림은 요원이 다가온다고 움직이지 않는다. 가까이 오면 뒤로 물러나게 그렸더니 밀리는 것처럼 보인다는 말을 두 번 들었다(2026-12-27, 31).
+func _lane_case() -> void:
+	var stage: Stage = await _boot("route_back_alley", 0) as Stage
+	stage.death_transition_enabled = false
+	var p := stage.player as Player
+	for one: Array in [["경비", 0], ["저격수", 1], ["방패병", 4], ["재머", 5], ["호출병", 6], ["유탄병", 7]]:
+		_clear_foes()
+		p.invuln = 9999.0
+		p.global_position = Vector2(500.0, stage.GROUND_Y - 1.0)
+		var e := stage.waves._spawn_enemy(int(one[1]), Vector2(760.0, stage.GROUND_Y - 1.0)) as Enemy
+		e.harmless = true
+		await _ticks(20)
+		var deep: Array = []
+		for far: float in [220.0, 90.0, 60.0, 30.0, 0.0, -30.0, -90.0]:
+			p.invuln = 9999.0
+			p.global_position = Vector2(e.global_position.x - far, stage.GROUND_Y - 1.0)
+			await _ticks(8)
+			deep.append((e.visual as ActorRig).aside)
+		_check("%s: 요원이 앞을 지나가도 그림이 앞뒤로 움직이지 않는다" % one[0], float(deep.max()) - float(deep.min()) < 0.5 and float(deep.min()) > 5.0, str(deep))
 	stage.queue_free()
 	await get_tree().process_frame
 

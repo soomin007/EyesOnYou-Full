@@ -68,8 +68,8 @@ var _lit: RoomLight.Seat = null        # 구운 몸이 방에서 받는 빛
 var baked: String = ""                 # 3D 로 구운 그림을 쓰면 그 이름. 비어 있으면 예전 그림이다
 var edge_light: Vector3 = Vector3(1.55, 0.78, 0.52)      # 구운 몸의 윤곽에 걸리는 빛. 적은 달아오른 주황, 요원은 시안이라 멀리서도 갈린다
 var ground_gap: float = 0.0            # 떨어져 누웠을 때 원점이 바닥에서 떠 있는 높이. 원점이 몸 가운데인 기계가 쓴다
-var aside: float = 0.0                 # 요원에게 길을 비켜 뒤로 물러난 깊이(_step_aside). 발밑의 그림자도 이만큼 물러난다
-var _yield: float = 1.0                # 비켜 줄 마음. 들이받으려고 달려드는 동안에는 0 으로 간다
+var aside: float = 0.0                 # 요원의 줄보다 뒤로 물러나 선 깊이(_step_aside). 발밑의 그림자도 이만큼 물러난다
+var _yield: float = 1.0                # 적의 줄에 서 있는 정도. 들이받으려고 달려드는 동안에는 0 으로 간다
 var _small: float = 1.0                # 물러난 몸이 작아지는 배율
 var _off: Vector2 = Vector2.ZERO       # 물러난 몸이 눈 쪽으로 당겨지는 거리. 이 노드의 좌우 뒤집힘에 맞춘 값이다
 var _key: String = ""
@@ -276,20 +276,22 @@ func _root() -> Vector4:
 
 # ── 요원과 엇갈릴 때 ──────────────────────────────────────
 
-# 적의 판정은 요원과 같은 줄에 있다. 그대로 그리면 둘이 엇갈릴 때 두 몸이 한자리에 겹친다. 그래서 그림에서는 가까워진 적이 반걸음 뒤로
-# 물러나 요원의 등 뒤를 지나간다. 물러난 몸은 구운 방의 원근대로 작아지고 눈 쪽으로 당겨져, 발이 요원의 발보다 뒤쪽 바닥을 딛는다.
-# 물러나는 깊이는 두 몸의 거리에서만 나온다. 들이받으려고 달려드는 적은 비켜 주지 않는다. 그때는 부딪히는 것이 맞는 그림이다.
-const ASIDE: float = 24.0
-const ASIDE_X: Vector2 = Vector2(30.0, 96.0)      # 가로로 앞의 값보다 가까우면 다 물러나 있고, 뒤의 값보다 멀면 제 줄에 있다
-const ASIDE_Y: Vector2 = Vector2(48.0, 100.0)
-# 총을 내린 경비(Enemy.truce)는 요원이 다가오면 벽 쪽으로 물러서서 길을 비켜 준다. 싸움이 시작되면 제 줄로 돌아온다.
-const LET_BY: float = 130.0
-const LET_BY_X: Vector2 = Vector2(300.0, 460.0)
-var _let: float = 0.0
+# 적의 판정은 요원과 같은 줄에 있다. 그대로 그리면 둘이 엇갈릴 때 두 몸이 한자리에 겹친다. 그래서 그림에서는 적이 언제나 요원의 줄보다
+# LANE 만큼 뒤에 서 있고, 요원은 그 앞을 지나간다. 물러난 몸은 구운 방의 원근대로 작아지고 눈 쪽으로 당겨져, 발이 요원의 발보다 뒤쪽 바닥을 딛는다.
+# 처음에는 요원이 가까이 왔을 때만 물러나게 했다. 가만히 서 있는 적이 작아지며 위로 떠서, 뒤로 밀리는 것처럼 보인다는 말을 두 번 들었다
+# (2026-12-27 재머, 12-31 저격수). 서 있는 몸은 요원이 다가온다고 움직이지 않는다.
+# 들이받으려고 달려드는 적만 요원의 줄로 나온다. 그때는 부딪히는 것이 맞는 그림이다.
+const LANE: float = 12.0
 const RUSH: int = 2                               # 적의 행동(EnemyBehavior.Turn)에서 달려드는 차례의 번호
-# 바닥에 박힌 물건은 비켜서지 못한다. 요원이 다가올 때 작아지며 위로 뜨는 것이 이상하다는 말을 들었다(2026-12-27 재머).
-# 이런 것은 처음부터 끝까지 한 걸음 뒤에 서 있다. 요원은 그 앞으로 지나간다.
+# 바닥에 박힌 물건은 처음부터 끝까지 이만큼 뒤에 서 있다. 구운 그림도 이 깊이로 지었다(JammerRig).
+const ASIDE: float = 24.0
 var rooted: bool = false
+# 총을 내린 경비(Enemy.truce)는 요원이 다가오면 벽 쪽으로 걸어가서 길을 비켜 준다. 싸움이 시작되면 제 줄로 뛰어나온다.
+const LET_BY: float = 130.0
+const LET_BY_AT: Vector2 = Vector2(480.0, 600.0)  # 요원이 앞의 값보다 가까워지면 비키고, 뒤의 값보다 멀어지면 돌아온다
+const LET_PACE: Vector2 = Vector2(125.0, 390.0)   # 비켜 줄 때와 싸우러 나올 때의 걸음
+var _let: float = 0.0
+var sidle: float = 0.0                            # 앞뒤로 걷는 빠르기. 옆모습의 다리도 이만큼 걷는다(GuardRig)
 
 func _step_aside(delta: float) -> void:
 	if rooted:
@@ -299,16 +301,20 @@ func _step_aside(delta: float) -> void:
 	if acts == null or bool(acts.get("flies")) or not is_inside_tree():
 		return
 	_yield = move_toward(_yield, 0.0 if int(acts.call("turn")) == RUSH else 1.0, delta * 6.0)
-	var deep: float = 0.0
+	_let_by(delta)
+	_set_aside(maxf(LANE * _yield, LET_BY * _let))
+
+func _let_by(delta: float) -> void:
+	var calm: bool = host.get("truce") == true
+	sidle = 0.0
+	if delta <= 0.0 or not calm and _let <= 0.0:
+		return
 	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
-	if hero != null:
-		var d: Vector2 = (hero.global_position - global_position).abs()
-		var tucked: Variant = hero.get("inward")      # 요원이 대피 칸이나 문 안에 들어가 있으면 적이 그 앞을 지나간다
-		deep = ASIDE * (1.0 - smoothstep(ASIDE_X.x, ASIDE_X.y, d.x)) * (1.0 - smoothstep(ASIDE_Y.x, ASIDE_Y.y, d.y)) * _yield
-		deep *= clampf(1.0 - (float(tucked) if tucked != null else 0.0) / 16.0, 0.0, 1.0)
-		_let = move_toward(_let, 1.0 - smoothstep(LET_BY_X.x, LET_BY_X.y, d.x) if host.get("truce") == true else 0.0, delta * 3.0)
-		deep = maxf(deep, LET_BY * _let)
-	_set_aside(deep)
+	var far: float = absf(hero.global_position.x - global_position.x) if hero != null else INF
+	var was: float = _let
+	_let = move_toward(_let, 1.0 if calm and far < (LET_BY_AT.y if _let > 0.5 else LET_BY_AT.x) else 0.0,
+		delta * (LET_PACE.x if calm else LET_PACE.y) / LET_BY)
+	sidle = absf(_let - was) * LET_BY / delta
 
 func _set_aside(deep: float) -> void:
 	aside = deep
@@ -585,7 +591,7 @@ func _advance_dying(delta: float) -> void:
 		_fly(at.x, 0.0)
 		_roll()
 	else:
-		_set_aside(move_toward(aside, 0.0, delta * 60.0))
+		_set_aside(aside)                  # 쓰러진 자리에 그대로 눕는다
 	flush()
 	# 쓰러진 몸은 어두워지며 빛을 잃고 사라진다.
 	var dim: float = (0.22 if stay else 0.55) * smoothstep(0.15, 0.7, _dying)

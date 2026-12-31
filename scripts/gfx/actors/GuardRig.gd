@@ -323,7 +323,7 @@ func _paint_gun(p: ActorPainter) -> void:
 func _pose(dt: float) -> void:
 	var v: Vector2 = read_stairs(vel(), dt)
 	var fwd: float = v.x * face()
-	var speed: float = absf(fwd)
+	var speed: float = maxf(absf(fwd), sidle)      # 길을 비켜 줄 때는 앞뒤로 걷는다
 	var state: int = int(mf("state"))
 	var ground: bool = grounded()
 	soar(v, ground, dt)
@@ -339,7 +339,7 @@ func _pose(dt: float) -> void:
 	_kick = maxf(0.0, _kick - dt * 8.0)
 	if just_fired():
 		_kick = 1.0
-	var moved: float = gone(v.x, dt) * face()
+	var moved: float = gone(v.x, dt) * face() + sidle * dt
 	# 어두운 방에서 소리를 듣고 오거나 자리를 옮길 때는 걷기에 빠른 속도라 가볍게 뛴다. 걸음으로 그리면 발이 종종거린다.
 	_jog = b("lantern") and fwd > (100.0 if _jog else 112.0)
 	var rush: bool = _rush > 0.5
