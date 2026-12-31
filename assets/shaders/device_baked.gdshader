@@ -46,11 +46,13 @@ uniform vec3 hush = vec3(0.0);                                // 요원의 몸 �
 uniform vec4 line_col = vec4(0.0);                            // VEIL 이 긋는 윤곽의 색
 uniform vec4 line_how = vec4(1.0, 0.0, 1.5, 1.2);             // 위에서부터 그어 내려온 만큼, 신호가 무너진 정도, 굵기(px), 화면 1px 에 든 그림의 점 수
 uniform vec2 line_span = vec2(0.0, 1.0);                      // 윤곽을 긋기 시작하는 높이와 끝나는 높이(월드 y)
-uniform vec4 flow = vec4(0.0);                                // 흘러온 거리(FLOW_GAP 으로 나눈 나머지), 잦아진 정도(0~1), 세기, 끝(flow_span.y)에서 튀는 빛
+uniform vec4 flow = vec4(0.0);                                // 흘러온 거리(FLOW_GAP 으로 나눈 나머지), 달아오른 정도(0~1), 세기, 끝(flow_span.y)에서 튀는 빛
 uniform vec2 flow_span = vec2(-1.0e6, 1.0e6);                 // 빛이 있는 토막. 빛이 나오는 곳에서 잰 거리의 처음과 끝
 uniform vec4 flow_col = vec4(1.0);                            // 빛의 색(선형)과 겉으로 번지는 세기
-const float FLOW_GAP = 330.0;                                 // 한가할 때 빛알 사이의 거리. 잦아지면 그 사이에 둘이 더 생긴다
-const float FLOW_LONG = 30.0;                                 // 꼬리가 반 넘게 스러지는 거리
+const float FLOW_GAP = 330.0;                                 // 물결의 마루와 마루 사이
+const float FLOW_REST = 0.055;                                // 한가할 때와 달아올랐을 때의 밝기
+const float FLOW_BUSY = 0.16;
+const float FLOW_SWELL = 0.30;                                // 물결이 오르내리는 폭
 
 // 꼭짓점에서 화소로 넘기는 값은 넷씩 묶는다. 오래된 그래픽 칩은 15줄까지만 넘길 수 있고 엔진이 그중 9줄을 쓴다(tools/shader_rows.py)
 varying vec4 v_uw;
@@ -157,11 +159,10 @@ vec4 lit_by(float layer) {
 	return texture(grid, vec2(at.x / room.y, (at.y + room.z * layer) / (room.z * 3.0)));
 }
 
-// 케이블의 이 자리를 지나는 빛의 세기. 앞머리가 밝고 꼬리가 길게 스러진다.
+// 케이블의 이 자리가 밝은 정도. 늘 은은하게 켜져 있고, 넓은 물결 하나가 천천히 지나간다. 달아오르면 물결은 그대로이고 전체가 밝아진다.
+// 전에는 밝은 빛알이 어두운 케이블을 달려서, 한 점이 1초에 많게는 열 번 번쩍였다(2026-12-31 사용자 지적).
 float flow_at(float d) {
-	float s = mod(flow.x - d, FLOW_GAP), t = mod(flow.x - d, FLOW_GAP / 3.0);
-	float k = max(exp(-s / FLOW_LONG), exp((s - FLOW_GAP) / 3.0));
-	k = max(k, flow.y * max(exp(-t / FLOW_LONG), exp((t - FLOW_GAP / 3.0) / 3.0)));
+	float k = mix(FLOW_REST, FLOW_BUSY, flow.y) * (1.0 + FLOW_SWELL * cos((flow.x - d) * 6.283185 / FLOW_GAP));
 	k *= flow.z * smoothstep(flow_span.x - 3.0, flow_span.x + 3.0, d);
 	k = max(k, flow.w * exp((d - flow_span.y) / 26.0));
 	return k * smoothstep(flow_span.y + 3.0, flow_span.y - 3.0, d);

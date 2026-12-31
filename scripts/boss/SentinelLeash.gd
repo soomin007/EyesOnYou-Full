@@ -9,7 +9,7 @@ const PAGE: String = "link"
 const CEILING: float = -40.0
 # 방의 케이블과 같은 값이다(CutCable). 거기서 가져다 쓰면 이 파일이 스테이지의 묶음에 끌려 들어가므로 따로 적는다(tools/load_order.py)
 const VIOLET: Color = Color(0.66, 0.34, 1.0)
-const PACE: float = 560.0
+const PACE: float = 150.0
 const GAP: float = 330.0
 const BLOOM: float = 17.0
 const CORE: Dictionary = {"own": Color(0.05, 0.05, 0.06)}
@@ -114,7 +114,7 @@ func _shine(delta: float) -> void:
 	var lying: bool = _loose >= 0.0 or boss.down != 0
 	_rush = 1.0 if order >= 0.0 else move_toward(_rush, 1.0 if waking else 0.0, delta * 2.5)
 	_dim = _dim + 900.0 * delta if lying else maxf(0.0, _dim - 700.0 * delta)
-	_run += PACE * (1.0 + 0.9 * _rush) * delta
+	_run += PACE * delta
 	var tip: float = 1000000.0
 	var head: float = 0.0
 	if order >= 0.0 and order < HulkRig.ORDER_T:
@@ -122,5 +122,5 @@ func _shine(delta: float) -> void:
 		head = 1.0
 	elif _dim > 0.0:
 		tip = -_dim
-	_flow.set_shader_parameter("flow", Vector4(fmod(_run, GAP), _rush, 0.62 + 0.75 * _rush, head))
+	_flow.set_shader_parameter("flow", Vector4(fmod(_run, GAP), _rush, 1.0 + 0.35 * _rush, head))
 	_flow.set_shader_parameter("flow_span", Vector2(-1000000.0, tip))

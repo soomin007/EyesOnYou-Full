@@ -368,7 +368,7 @@ func _pose(moving: bool) -> void:
 	var body: Transform3D = _frame()
 	var eye: Vector2 = Depth.eye(self) - global_position if moving else Vector2.ZERO
 	var from: Vector3 = Vector3(eye.x, eye.y, Depth.EYE_D) if moving else Vector3.INF
-	var spark: float = maxf(0.0, 1.0 - _t / 0.4) * (0.5 + 0.5 * sin(_t * 70.0)) if done else 1.0
+	var spark: float = maxf(0.0, 1.0 - _t / 0.4) if done else 1.0
 	var o: Dictionary = {"own": tint.lerp(Color(0.05, 0.05, 0.06), 1.0 - (spark if not taken else lit))}
 	var b := BakedDevice.new()
 	if _lost(0) and _lost(1):

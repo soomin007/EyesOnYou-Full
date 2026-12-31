@@ -20,7 +20,7 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1 | 2  # 벽/플랫폼 + 플레이어
 	body_entered.connect(_on_body_entered)
-	z_index = 2
+	z_index = 6                              # 적의 탄과 같은 층(EnemyBullet.OVER)
 	add_to_group("boss_missile")
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()

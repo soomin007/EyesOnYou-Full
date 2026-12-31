@@ -15,7 +15,7 @@ const ACCEL: float = 3000.0          # 200px 를 0.3초 안에 온다. 싸움이
 const SPEED_MAX: float = 1300.0
 const REACH: float = 20.0
 const BODY: Vector2 = Vector2(0.0, -28.0)
-const TINT: Color = UiKit.HEAL       # 화면 위 하트 조각과 같은 흰빛. 적의 탄은 붉고 길쭉하다
+const TINT: Color = UiKit.HEAL       # 화면 위 하트 조각과 같은 흰빛. 적의 탄은 분홍빛이고 길쭉하다
 
 var _t: float = 0.0
 var _v: Vector2 = Vector2.ZERO

@@ -407,19 +407,20 @@ void fragment() {
 			solid + (tail * 0.30 + halo * halo * 0.15) * rest) * amt;
 	} else if (kind == K_EBOLT) {
 		// 적의 탄. 사각형 56 x 24px, 원점은 중심에서 앞으로 12px, 판정 10 x 5px. 꼬리는 진행도 자리(0~1)만큼 36px까지 길어진다.
-		// 붉은 껍질 둘레를 어둡게 눌러서 밝은 배경에서도 끊어 보인다. 요원 탄과 색뿐 아니라 둥근 모양으로도 갈린다.
-		vec2 p = c * vec2(28.0, 12.0) - vec2(12.0, 0.0);
-		float body = length(vec2(max(0.0, abs(p.x) - 2.4), p.y)) - 3.9;
-		float solid = smoothstep(0.8, -0.8, body);
-		float core = smoothstep(-1.4, -2.9, body);
+		// 씨앗 자리가 1이면 조준병의 긴 탄이다(사각형 80 x 24px, 원점은 앞으로 24px, 꼬리 54px). 2이면 VEIL 의 탄이라 어두운 테가 없다.
+		// 하얀 심의 굵기가 판정과 같고, 그 밖을 색 껍질 2px 과 어두운 테 3px 이 두른다. 테가 있어서 밝은 데서도, 불꽃이나 케이블 앞에서도 끊어 보인다.
+		float far = step(0.5, seed) * step(seed, 1.5);
+		vec2 p = c * vec2(28.0 + 12.0 * far, 12.0) - vec2(12.0 + 12.0 * far, 0.0);
+		float body = length(vec2(max(0.0, abs(p.x) - 2.5 - 4.5 * far), p.y)) - 4.5;
+		float solid = smoothstep(0.6, -0.6, body);
+		float core = smoothstep(-1.5, -2.5, body);
 		float rest = 1.0 - solid;
-		float rim = smoothstep(4.6, 0.2, body) * rest;
-		float tx = clamp(-(p.x + 1.0) / max(1.0, 36.0 * u), 0.0, 1.0);
+		float rim = smoothstep(3.0, 1.4, body) * rest * step(seed, 1.5);
+		float tx = clamp(-(p.x + 1.0) / max(1.0, (36.0 + 18.0 * far) * u), 0.0, 1.0);
 		float ton = step(p.x, -1.0) * (1.0 - tx);
 		float tail = smoothstep(3.7 * ton + 0.15, 0.0, abs(p.y)) * ton * ton;
-		float halo = max(0.0, 1.0 - length(p * vec2(0.85, 1.0)) / 12.0);
-		vec3 w = mix(col, vec3(1.0, 0.94, 0.86), core);
-		o = vec4(w * solid + col * (tail * 0.85 + halo * halo * 0.62) * rest, clamp(solid + rim * 0.45 + tail * 0.25, 0.0, 1.0)) * amt;
+		vec3 w = mix(col, vec3(1.0, 0.97, 0.98), core);
+		o = vec4(w * solid + col * tail * 0.95 * rest * (1.0 - rim * 0.6), clamp(solid + rim * 0.86 + tail * 0.35, 0.0, 1.0)) * amt;
 #endif
 	} else if (kind == K_GEM) {
 		float e = abs(c.x) * 1.35 + abs(c.y);

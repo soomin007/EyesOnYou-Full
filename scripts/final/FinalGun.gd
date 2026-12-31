@@ -160,7 +160,7 @@ func _shoot(i: int, mine: bool) -> void:
 	_kick[i] = 1.0
 	if not mine or _shot % 2 == 1:           # VEIL 은 0.055초마다 쏘므로 한 발 걸러 소리를 낸다. 모두 내면 다른 소리의 자리를 빼앗는다
 		SfxPlayer.play_at("gun_ours" if mine else "enemy_patrol_fire", b[0], 0.0, 1.0, "turret_fire")
-	Fx.muzzle(stage.host, b[0], b[1], CYAN if mine else Fx.ENEMY_SHOT, 1.2 if mine else 1.0)
+	Fx.muzzle(stage.host, b[0], b[1], CYAN if mine else Fx.ENEMY_FLASH, 1.2 if mine else 1.0)
 	if mine:
 		var to: Vector2 = _face_at + Vector2(float(_shot % 5) * 11.0 - 22.0, float(_shot % 3) * 12.0 - 12.0)
 		Fx.tracer(stage.host, b[0], to, CYAN)

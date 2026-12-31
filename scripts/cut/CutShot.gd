@@ -23,7 +23,7 @@ static func fire(host: Node2D, from: Vector2, v: Vector2, mine: bool, by: CutGun
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = (1 | 4) if ours else (1 | 2 | 4)
-	z_index = 3
+	z_index = 3 if ours else EnemyBullet.OVER
 	if not ours:
 		add_to_group("enemy_bullet")     # 봇이 날아오는 총알을 보고 피한다
 	var col := CollisionShape2D.new()
@@ -35,8 +35,11 @@ func _ready() -> void:
 	material = Fx.material()
 
 func _draw() -> void:
-	var col: Color = CutCable.CYAN if ours else Fx.ENEMY_SHOT
-	Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-14.0, 0.0), Vector2(36.0, 12.0), col, minf(1.0, (_t * velocity.length() + 6.0) / 40.0))
+	var grown: float = minf(1.0, (_t * velocity.length() + 6.0) / 40.0)
+	if ours:                                 # 요원을 다치게 하지 않는 탄이라 어두운 테를 두르지 않는다
+		Fx.shape(self, FxRecipes.K_EBOLT, Vector2(-12.0, 0.0), Vector2(28.0, 12.0), CutCable.CYAN, grown, 2)
+	else:
+		EnemyBullet.paint(self, Fx.ENEMY_SHOT, grown)
 
 func _physics_process(delta: float) -> void:
 	position += velocity * delta
