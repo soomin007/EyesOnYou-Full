@@ -1782,8 +1782,8 @@ func _sc_rule_touch() -> void:
 # 두 번째로 치는 자리까지 보아야 하므로 겨누기를 막고, 물러서는 경비를 요원이 따라붙는다. 마지막에는 따라붙지 않고 떨어져 서는 거리를 본다.
 func _sc_rule_strike() -> void:
 	for one: Array in [["경비", {}, EnemyStrike.WIND], ["떼", {"swarm": true}, EnemyStrike.WIND], ["조준병", {"ace": true}, EnemyStrike.HARD_WIND], ["정예병", {"elite": true}, EnemyStrike.HARD_WIND],
-			["스토리 모드의 경비", {}, EnemyStrike.WIND + EnemyStrike.STORY_WIND]]:
-		GameState.story_mode = str(one[0]).begins_with("스토리")
+			["\"이야기\"의 경비", {}, EnemyStrike.WIND + EnemyStrike.STORY_WIND]]:
+		GameState.level = Difficulty.STORY if str(one[0]).contains("이야기") else Difficulty.FIELD
 		_place(400.0)
 		var i: int = _foes.size()
 		var o: Dictionary = {"roused": true}
@@ -1816,7 +1816,7 @@ func _sc_rule_strike() -> void:
 		_expect(float(log["near"]) >= 20.0, "%s: 치지 않을 때 요원과 %.0fpx 까지 붙어 있다" % [one[0], float(log["near"])])
 		_foe(i).queue_free()
 		await _play(40)
-	GameState.story_mode = false
+	GameState.level = Difficulty.FIELD
 
 # 피하는 방법 셋 가운데 둘. 물러서거나 등 뒤로 지나가면 맞지 않는다. 벽 너머의 요원에게는 총을 들지 않는다.
 func _sc_rule_strike_miss() -> void:
