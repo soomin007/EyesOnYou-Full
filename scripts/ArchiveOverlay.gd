@@ -6,7 +6,7 @@ extends Node
 # StageHiddenArchive._build_hidden_archive에서 단말기 트리거 시 play() 호출.
 #
 # lines: Array of {speaker: "VEIL-1"/"VEIL-2"/"VEIL", text: String, delay: float}
-# 다 끝나면 finished 시그널 emit.
+# 다 끝나면 finished 시그널 emit. 이미 본 기록이면(play 의 known) 창 아래에 "건너뛰기"가 뜨고, 누르면 그 자리에서 끝난 것이 된다.
 
 signal finished
 signal cue(what: String)              # 말에 적힌 순간("act")이 왔다. 단말기 옆에 비친 요원이 움직인다
@@ -30,7 +30,10 @@ var _pace: SayPace = null
 var typing: bool = false
 var pause_remaining: float = 0.0
 var t: float = 0.0
-var _finalizing: bool = false
+var playing: bool = false            # 기록이 나오는 중인가. 마지막 줄이 사라지는 동안까지 참이다
+var _skip: RecordKey = null
+var _low: float = 0.0                # 이번 기록에서 창이 가장 길었을 때의 높이
+var _fade: Tween = null
 
 func _ready() -> void:
 	add_to_group("records")
@@ -54,6 +57,10 @@ func _ready() -> void:
 		row.add_child(said)
 		v.add_child(row)
 		_rows.append([who, said])
+	_skip = RecordKey.of("건너뛰기")
+	_skip.pressed.connect(_end)
+	_skip.resized.connect(_place)
+	layer.add_child(_skip)
 	_place()
 	get_viewport().size_changed.connect(_place)
 	panel.minimum_size_changed.connect(_place)
@@ -67,15 +74,21 @@ func _place() -> void:
 	panel.size = Vector2(w, 0.0)
 	var y: float = view.y * (0.24 if OrientationGuard.is_touch_device() else 0.15)
 	panel.position = Vector2((view.x - w) * 0.5, y)
+	# 건너뛰기는 창의 오른쪽 아래에 앉힌다. 위에는 체력과 점수가 있다. 창은 말의 크기를 따라 늘었다 줄었다 하므로, 한 번 내려간 자리에서 다시 올라오지 않게 해서 덜 움직인다.
+	_low = maxf(_low, panel.size.y)
+	_skip.position = Vector2((view.x + w) * 0.5 - _skip.size.x, y + _low + 8.0)
 
-func play(lines: Array) -> void:
+# known 은 이미 본 기록인가. 그러면 건너뛸 수 있다.
+func play(lines: Array, known: bool = false) -> void:
 	queued_lines = lines
+	playing = true
+	_low = 0.0
 	# -1로 시작 → _process가 pause_remaining 다 쓰고 line_idx += 1 = 0 → _start_line(line 0).
 	line_idx = -1
-	_finalizing = false
 	panel.visible = true
 	panel.modulate.a = 0.0
-	panel.create_tween().tween_property(panel, "modulate:a", 1.0, 0.35)
+	_fresh_fade().tween_property(panel, "modulate:a", 1.0, 0.35)
+	_skip.offer(known)
 	# 시작 전 한 박자, 텍스트가 갑자기 떠오르는 느낌 줄이고 패널이 인지된 뒤 전개.
 	_log.clear()
 	_refresh()
@@ -165,23 +178,31 @@ func _process(delta: float) -> void:
 		line_idx += 1
 		_start_line()
 
-func hide_panel() -> void:
-	if panel != null:
-		panel.visible = false
+# 창의 밝기를 바꾸는 일은 하나만 돈다. 건너뛰고 곧바로 다시 틀면 앞의 것이 남아서 새로 뜬 창을 지운다.
+func _fresh_fade() -> Tween:
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
+	_fade = panel.create_tween()
+	return _fade
+
+# 끝났다고 알리지 않고 창만 닫는다. 기록이 나오는 도중에 방을 나갈 때 쓴다.
+func shut() -> void:
+	playing = false
+	typing = false
+	line_idx = queued_lines.size()
+	if _fade != null and _fade.is_valid():
+		_fade.kill()
+	panel.visible = false
+	_skip.offer(false)
+
+func _end() -> void:
+	if playing:
+		shut()
+		finished.emit()
 
 func _start_finalize() -> void:
 	# 마지막 대사가 delay까지 다 보여진 시점. 한 박자 더 띄워두고 부드럽게 페이드아웃 후 finished.
-	if _finalizing:
-		return
-	_finalizing = true
-	if panel == null:
-		emit_signal("finished")
-		return
-	var tw := panel.create_tween()
+	var tw: Tween = _fresh_fade()
 	tw.tween_interval(1.4)  # 마지막 대사 더 보여줌
 	tw.tween_property(panel, "modulate:a", 0.0, 1.6)  # 부드러운 페이드아웃
-	tw.tween_callback(func() -> void:
-		if panel != null:
-			panel.visible = false
-		emit_signal("finished")
-	)
+	tw.tween_callback(_end)

@@ -33,7 +33,7 @@
 |---|---|---|
 | `playthrough_count >= 1` | 완주(엔딩 도달) 1회 이상. 영속(settings.cfg). | 오프닝, 인게임 대사 변형 대부분 |
 | `endings_seen` (size) | 본 엔딩 수(A/B/C/D). 영속. | 엔딩 수집 비트(남은 갈래/완수) |
-| `hidden_visit_count >= 1` | 이 ??? 방을 본 적. 영속. | ??? 방 첫 단말기(reveal vs 변형) |
+| `hidden_visit_count >= 1` | 이 ??? 방을 본 적. 영속. | ??? 방 첫 단말기(reveal vs 변형), 이미 본 기록의 건너뛰기 |
 | `replaying` | 크레딧 "다시 플레이하기"로 즉시 진입. 세션. | ??? 방(보조), 즉시 리플레이 강조 |
 
 → 인게임 대사 변형은 기본 `playthrough_count >= 1`을 쓴다(닫았다 와도 유지).
@@ -45,6 +45,8 @@
 - **엔딩 수집 비트**: 3/4 봤으면 "아직 닿지 않은 결말이 하나 남았습니다...", 4/4면 "결말은 다 보셨습니다.
   그런데도 또 오셨군요..." (오프닝 끝에 한 화면 추가)
 - **??? 방 첫 단말기**: `replaying or hidden_visit_count >= 1`이면 추가 풀(이미 본 사람), 아니면 VEIL-1 reveal.
+  2026-12-31부터 이미 나온 단말기 앞에서 기록을 다시 볼 수 있다. 다시 온 사람의 첫 단말기는 의뢰인의 편지와 VEIL-1의 기록을 번갈아 튼다.
+  이미 본 기록은 건너뛸 수 있다. 두 기록이 끝나면 VEIL이 마지막 줄을 말하면서 문을 열고, 요원이 그 문으로 걸어 나가야 방이 끝난다.
 - **인게임 비트 (배선 ✅ 2026-06-23)**: 채택 A1(back_alley)·B2(lab)·C(보스 처치)·D(escape)·E(cooling).
   신호 `GameState.is_replay_run()`(완주 1회+ 또는 replaying). 맵 진입은 RouteData `entry_comment_replay`
   키 → `StageVeilBeats._setup_veil_mistakes`가 우선 사용, 보스 처치는 `SentinelDirector._on_boss_killed` 분기. **비트 F 드롭.**
