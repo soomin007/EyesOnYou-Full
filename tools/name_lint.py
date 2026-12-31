@@ -96,6 +96,7 @@ def main() -> int:
     defined: set[str] = set()
     for s in src.values():
         defined |= set(re.findall(r"\b(?:var|const|func|signal|class)\s+(\w+)", s))
+        defined |= {n for body in re.findall(r"^enum(?:\s+\w+)?\s*\{([^}]*)\}", s, re.M | re.S) for n in re.findall(r"\b([A-Z_][A-Z0-9_]*)\b", body)}
         defined |= set(re.findall(r'"(\w+)"\s*:', s)) | set(re.findall(r'\[\s*"(\w+)"\s*\]\s*=', s))    # 사전의 열쇠도 get 으로 꺼낸다
 
     # 이름마다, 그 이름의 변수를 가진 스크립트와 그 자료형. 무리에 들지 않는 것은 누구인지 모르고 물을 일이 없다(여섯째 검사)

@@ -64,8 +64,8 @@ func _place_enemies() -> void:
 # 서 있는 적처럼 face, post, range, deaf 를 함께 적을 수 있다.
 func _spawn_deceits() -> void:
 	var deceits: Array = _deceit_slots("deceits")
-	if deceits.is_empty() or GameState.story_mode:
-		return   # 스토리 모드는 단순화 · 거짓 렌더 제외
+	if deceits.is_empty() or Difficulty.calm():
+		return   # "이야기"에는 거짓으로 보이는 것이 없다
 	for item in deceits:
 		var d: Dictionary = item
 		var true_kind: int = int(KIND_IDS.get(str(d.get("true", "bomber")), 3))
@@ -76,8 +76,8 @@ func _spawn_deceits() -> void:
 # §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). feigns: [{pos}]. patrol이 각성을 숨긴 채 응시하다 근접 시 홱 기습.
 func _spawn_feigns() -> void:
 	var feigns: Array = _deceit_slots("feigns")
-	if feigns.is_empty() or GameState.story_mode:
-		return   # 스토리 모드는 단순화 · 거짓 렌더 제외(deceits와 동형)
+	if feigns.is_empty() or Difficulty.calm():
+		return   # "이야기"에는 거짓으로 보이는 것이 없다
 	for item in feigns:
 		var d: Dictionary = item
 		var pos: Vector2 = d.get("pos", Vector2.ZERO)
@@ -89,8 +89,8 @@ func _spawn_feigns() -> void:
 # 발판 위의 저격수가 허공에 생겨 떨어지고 짜 놓은 조우가 깨졌다. 위험도의 차이는 방 자료의 적 수와 구성이 직접 담는다.
 func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
 	for kind_name in enemies.keys():
-		# 스토리 모드 · 드론은 위에서 떨어지는 폭격이라 패턴 인지가 어렵다. 통째로 스킵.
-		if GameState.story_mode and str(kind_name) == "drone":
+		# "이야기"에는 드론이 없다. 위에서 떨어지는 폭탄은 읽기 어렵다.
+		if Difficulty.calm() and str(kind_name) == "drone":
 			continue
 		var kind_int: int = int(KIND_IDS.get(kind_name, 0))
 		for entry in enemies[kind_name]:
@@ -106,13 +106,13 @@ func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
 # - 방마다 하나까지, 그 방의 절정에 쓴다. 자주 쓰면 요원이 걸음마다 뒤를 보게 되고 놀라움도 사라진다.
 # - 선을 넘는 순간 바닥 예고(웨이브 증원과 같은 그림과 소리)가 뜨고 0.85초 뒤에 나온다. 예고가 안 보이면 억울한 매복이라
 #   나올 자리는 그 순간의 화면 안이어야 하고, 요원과 너무 가까워도 안 된다. 두 조건은 InvariantSweep 이 본다.
-# - 이야기 모드에서는 나오지 않는다(위장한 적과 같은 이유).
+# - 난이도가 "이야기"이면 나오지 않는다(위장한 적과 같은 이유).
 var _ambushes: Array = []   # 아직 터지지 않은 것
 const LANDING: float = 36.0   # 뛰어내리는 적과 먼저 있던 적 사이
 
 func _arm_ambushes() -> void:
 	_ambushes.clear()
-	if GameState.story_mode:
+	if Difficulty.calm():
 		return
 	for a in host._map_data.get("ambushes", []):
 		_ambushes.append(a)
@@ -309,7 +309,7 @@ func _do_spawn_wave(idx: int) -> void:
 	var wave: Dictionary = _waves_data[idx]
 	var enemies: Dictionary = wave.get("enemies", {})
 	_spawn_from_enemies_dict(enemies, idx)
-	# 실제로 나온 수. 그룹 크기의 차이로 세어, 이야기 모드에서 빠지는 드론까지 맞게 센다.
+	# 실제로 나온 수. 그룹 크기의 차이로 세어, "이야기"에서 빠지는 드론까지 맞게 센다.
 	var after: int = host.get_tree().get_nodes_in_group("enemy").size()
 	var spawned: int = after - before
 	_wave_initial_count[idx] = spawned
@@ -433,11 +433,12 @@ var _guards: int = 0
 # 이번 정찰병 자리에 조준병이 서는가. 차례는 방마다 정해져 있어서, 쓰러지고 다시 와도 같은 자리에 같은 적이 선다.
 # 연습장도 본편과 같다. 예전에는 연습장에서만 절반을 조준병으로 세워서, 시험 주소로 연 막 1의 방에 본편에는 없는 조준병이 있었다.
 func _ace_next() -> bool:
-	if GameState.story_mode or host.get_tree().get_first_node_in_group("boss_fight") != null:
+	if Difficulty.calm() or host.get_tree().get_first_node_in_group("boss_fight") != null:
 		return false        # 보스와 싸우는 방에서는 보스의 공격만 읽으면 되도록 앞으로만 쏘는 정찰병만 둔다
 	var share: float = ACE_SHARE[clampi(GameState.act_for_stage(GameState.current_stage), 0, ACE_SHARE.size() - 1)]
 	if share > 0.0 and GameState.is_high_risk():
 		share += ACE_RISK3_BONUS
+	share = Difficulty.aces(share)
 	_guards += 1
 	return fposmod(float(_guards) * share + float(absi(GameState.current_route_id.hash()) % 97) / 97.0, 1.0) < share
 
@@ -511,17 +512,17 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		e.set("hunt", true)
 	# 정예병. 대형 로봇의 모습이다. 방이 자리를 정한다("elite": true). 막 3에서 혼자 선 것을 먼저 만나고, 막 4와 막 5에서는 떼의 절반 남짓에 하나씩 앞장을 선다(StageRush).
 	# 우연에 맡겨 섞으면 포탑이나 저격수와 겹쳐 지나갈 수 없는 판이 나오고, 다시 와도 같은 자리에 같은 적이 서지 않는다.
-	# 방해 장치와 호출병, 둥지 저격수, 위장하거나 못 본 척하는 적은 정예병이 되지 않는다(계급장이 거짓을 깬다). 이야기 모드와 어두운 방에도 없다.
+	# 방해 장치와 호출병, 둥지 저격수, 위장하거나 못 본 척하는 적은 정예병이 되지 않는다(계급장이 거짓을 깬다). "이야기"와 어두운 방에도 없다.
 	# 연습장에서는 "정예 강제"를 켜면 모두 정예병이다.
 	var elite: bool = traits.get("elite") == true or (GameState.playground_active and GameState.debug_force_elite)
 	elite = elite and kind != 5 and kind != 6 and disguise_kind < 0 and not feign and not traits.has("swarm") \
 			and not (kind == 1 and bool(host._map_data.get("nest_snipers", false))) \
-			and not GameState.story_mode and not host.night.plain()
+			and not Difficulty.calm() and not host.night.plain()
 	e.set("elite", elite)
 	if kind == 0 and disguise_kind < 0 and not feign and not traits.has("swarm"):
 		var aimer: bool = _ace_next()      # 정예가 뽑히든 말든 차례는 센다. 그래야 다시 와도 같은 자리에 선다
 		if traits.has("ace"):              # 방이 정한 자리. 통신 두절 구역처럼 어두운 데에서 조준병이 겹치면 지나갈 수 없는 방에 적는다
-			aimer = bool(traits["ace"]) and not GameState.story_mode
+			aimer = bool(traits["ace"]) and not Difficulty.calm()
 		e.set("ace", aimer or elite or host.night.plain())
 		var robot: bool = (aimer or elite) and not host.night.plain()
 		e.set("robot", robot)

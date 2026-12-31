@@ -92,15 +92,14 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 		v.add_child(jb)
 
 	# ── 문서 열람(개발용 · 2026-08-30 갤러리 14차 전체 메모 "서식을 직접 체험할 수 있게 디버그 탭에") ──
-	# 인게임 문서 3양식을 설정 위에서 바로 연다(문구 단일 소스 = VeilDialogue). 버튼에 실제 등장 위치를 적어
+	# 인게임 문서 2양식을 설정 위에서 바로 연다(문구 단일 소스 = VeilDialogue). 버튼에 실제 등장 위치를 적어
 	# 실플레이 확인 경로도 안내. 타이틀 메뉴 버튼으로 냈던 것은 같은 날 회수(사용자 지정 자리 = 디버그 탭).
 	v.add_child(SettingsWidgets.spacer(UiKit.S3))
 	v.add_child(SettingsWidgets.header("문서 보기"))
-	v.add_child(SettingsWidgets.note("게임에 나오는 문서 세 가지를 바로 엽니다. 뒤에 적은 곳에서 실제로 나옵니다."))
+	v.add_child(SettingsWidgets.note("게임에 나오는 문서 두 가지를 바로 엽니다. 뒤에 적은 곳에서 실제로 나옵니다."))
 	var doc_defs: Array = [
 		{"label": "종이 문서, 격리 병동의 잠긴 문 너머", "style": "paper"},
 		{"label": "서버 로그, 서버 복도 두 번째 방의 레버", "style": "terminal"},
-		{"label": "드라이브 내용, 스토리 모드의 핵심부 보스 뒤", "style": "drive"},
 	]
 	for doc_entry in doc_defs:
 		var dd: Dictionary = doc_entry
@@ -128,8 +127,6 @@ func _open_debug_doc(style: String) -> void:
 	match style:
 		"terminal":
 			doc.show_doc(VeilDialogue.get_server_log_lines())
-		"drive":
-			doc.show_doc(VeilDialogue.get_recovery_doc_lines())
 		_:
 			doc.show_doc(VeilDialogue.get_arcturus_archive_lines())
 

@@ -1,6 +1,6 @@
 """한 판을 타이틀에서 결말까지 실제 장면 전환으로 끝내 본다(그림 없이, 막마다 나누어 동시에).
 
-    python tools/campaign.py                          결말 아홉 가지, 스토리 모드 둘, 그리고 갈림길에 나오는 모든 맵(tour)
+    python tools/campaign.py                          결말 아홉 가지, 다른 난이도로 셋, 그리고 갈림길에 나오는 모든 맵(tour)
     python tools/campaign.py --cases destroy_lo,tour0  일부만
     python tools/campaign.py --lang en                다른 언어로 돌며 한국어가 남은 글을 찾는다
     python tools/campaign.py --cases extract_hi --say  VEIL 이 한 판에 몇 마디를 하는지 센다. 스테이지마다의 수와 되풀이한 말을 보여 준다(--say all 이면 차례대로 모두)
@@ -23,7 +23,7 @@ from hidden_desktop import ROOT, isolated_env, run_headless  # noqa: E402
 TOURS = 5       # 맵 전부를 이만큼으로 나누어 동시에 돈다
 # 갈래마다 타이틀에서 시작해 한 판을 끝낸다. 이름이 곧 보러 갈 결말이다. tour 는 갈림길에서 맵을 차례로 골라 모두 지나가고,
 # cut 은 막의 끝에서 장치를 모두 끊기로 한 판으로 같은 맵들을 지나간다. 끊은 장치는 VEIL 이 이어받지 않고 터지므로, 배전함에 걸린 문이 그때도 열리는지 본다.
-CASES = [f"{d}_{t}" for d in ("extract", "destroy", "conceal", "leave") for t in ("hi", "lo")] + ["truth", "story_hi", "story_lo"] + [f"{t}{k}" for t in ("tour", "cut") for k in range(TOURS)]
+CASES = [f"{d}_{t}" for d in ("extract", "destroy", "conceal", "leave") for t in ("hi", "lo")] + ["truth", "story_extract_hi", "easy_leave_lo", "hard_destroy_hi"] + [f"{t}{k}" for t in ("tour", "cut") for k in range(TOURS)]
 
 
 def tours() -> list[str]:

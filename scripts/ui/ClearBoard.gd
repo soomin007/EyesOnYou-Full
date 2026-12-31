@@ -7,7 +7,7 @@ extends VBoxContainer
 const GOLD: Color = Color(1.0, 0.84, 0.44)
 const WIDE: float = 460.0
 
-# lines 는 [{text, perf}]. 글은 "이름  값" 이나 "이름 · 덧붙임" 이다.
+# lines 는 [{text, gain}]. gain 은 얻은 점수이고 없어도 된다. 글은 "이름" 이거나 "이름  값" 이다.
 static func of(lines: Array, veil_line: String, total: int) -> ClearBoard:
 	var b := ClearBoard.new()
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -16,19 +16,20 @@ static func of(lines: Array, veil_line: String, total: int) -> ClearBoard:
 	var gained: int = 0
 	var at: float = 0.05
 	for ln in lines:
-		var perf: bool = bool((ln as Dictionary).get("perf", false))
+		var gain: int = int((ln as Dictionary).get("gain", 0))
 		var parts: PackedStringArray = _split(Loc.t(str((ln as Dictionary).get("text", ""))))
+		if gain > 0:
+			parts = PackedStringArray([parts[0], "+%d" % gain])
+			gained += gain
 		var r: HBoxContainer = UiKit.row(UiKit.S5)
 		r.custom_minimum_size.x = WIDE
 		var l: Label = UiKit.label(parts[0], UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(l)
 		if parts.size() > 1:
-			var v: Label = UiKit.label(parts[1], UiKit.SAID, GOLD if perf else UiKit.SOFT, UiKit.SAY)
+			var v: Label = UiKit.label(parts[1], UiKit.SAID, GOLD if gain > 0 else UiKit.SOFT, UiKit.SAY)
 			v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			r.add_child(v)
-			if perf:
-				gained += int(parts[1])
 		b.add_child(r)
 		UiKit.enter(r, at, 0.0, 0.18)
 		at += 0.12

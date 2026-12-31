@@ -112,10 +112,9 @@ func _arm_act3_vision_subtitle() -> void:
 	# 일반 모드: 보스(lab=ARENA, 잡몹 없어 마커 무의미)·탈출 직전의 *잡몹 전투 맵*(데이터센터 등, index 4)에서
 	# 역전을 실연한다. 기존 stage>=5는 보스/탈출에서만 떠 시각이 전투 맵에 안 내려앉고 대사 아크(stage4~)와
 	# 어긋났음(사용자 보고). → 막3(마지막 막) 첫 후보 전투 맵에서 1회 발동(위 veil_degraded 가드로 중복 없음).
-	# 스토리 ACT3 = 보스 직전(ward/testing_grounds, stage 2)에서 먼저 · 보스(stage 3, ARENA)는 마커 무의미라 제외.
-	# 막 경계 판정은 GameState.is_late_act로 통일(스토리 s2~3 / 본편 마지막 막).
+	# 막 경계 판정은 GameState.is_late_act로 통일(마지막 막).
 	var is_act3: bool = GameState.is_late_act(stage)
-	if not is_act3 or (GameState.story_mode and NightRules.on):      # 어두운 방이라 다음 구역으로 미뤘다(StageNight.ready_room)
+	if not is_act3:
 		return
 	var line: String = _act3_vision_line(stage)
 	if line == "":
@@ -168,16 +167,10 @@ func _fire_act3_vision(line: String) -> void:
 	if line != "":
 		host.subtitles._show_veil_subtitle(line, 4.0)
 
-# 시야 역전 최고조 한 줄 (v3 §4). 스토리 s3 = 최고조(서버 접근 톤),
-# 일반 모드는 첫 ACT3(stage 5) 핵심부 진입 → 최종 stage 서버 접근으로 점증.
+# 시야 역전 최고조 한 줄 (v3 §4). 마지막 막의 첫 방 → 최종 stage 서버 접근으로 점증.
 func _act3_vision_line(stage: int) -> String:
 	# 서사 비트라 밴드 이원화(어투 스윕) · 기본 = 중립 보고체, warm은 기존 부드러운 문안 유지.
-	if GameState.story_mode:
-		# 보스 직전(stage 2)은 역전의 시작, 보스(stage 3)는 클라이맥스로 점증.
-		if stage >= 3:
-			return "이제 저한테는 소리만 들려요. 앞은 요원이 봐 주세요."
-		return "여기부터는 제 표시를 다 믿지 마세요. 틀릴 수 있어요."
-	if stage >= GameState.effective_total_stages() - 1:
+	if stage >= GameState.TOTAL_STAGES - 1:
 		return "이제 저한테는 소리만 들려요. 앞은 요원이 봐 주세요."
 	# 본편 onset은 막5(재구조화 후) · 막3 붕괴·reveal·막4 추적을 다 겪은 뒤의 재발이라
 	# "처음 알리는" 옛 문장은 시점이 안 맞았다(2026-08-15 지적). 겪어 본 현상의 귀환 톤으로.
@@ -236,7 +229,7 @@ func _on_veil_calls_threat(text: String, who: Node2D) -> void:
 # 플레이어가 x를 처음 넘는 순간 1회 출력(탈출 4종의 배웅/중계 비트, replay_support_plan §3.2).
 func _build_route_lines() -> void:
 	var arr: Array = host._map_data.get("route_lines", [])
-	if arr.is_empty() or GameState.story_mode:
+	if arr.is_empty():
 		return
 	var trig := _RouteLineTriggers.new()
 	trig.host = host

@@ -1,7 +1,7 @@
 class_name DisposalChoiceOverlay
 extends RefCounted
 
-# 드라이브를 회수한 직후에 뜬다. 본편은 코어 복도(CoreTunnel), 스토리 모드는 lab 보스전 뒤(StageClear)다. 회수한 드라이브(=VEIL 소스코드)를
+# 드라이브를 회수한 직후에 코어 복도(CoreTunnel)에서 뜬다. 회수한 드라이브(=VEIL 소스코드)를
 # 어떻게 "처리"할지 4지선다 → on_picked.call(disposal_id) 후 오버레이 자동 정리.
 # 화면은 드라이브 하나를 가운데 두고(DisposalArt), 초점이 온 처리에 맞춰 그 둘레가 바뀐다.
 # 되돌릴 수 없는 일이라 한 번 누르는 것으로는 정해지지 않는다. 이름을 HOLD 초 동안 누르고 있어야 하고, 그동안 그림 속의 일이 실제로 나아간다.

@@ -3,7 +3,8 @@ extends Control
 # 제목과 메인 메뉴. 키보드, 마우스, 패드, 터치가 모두 같은 흐름을 탄다.
 #   STATE_PRESS : 제목. 제목과 그림만 있고, 무엇이든 누르면 메뉴로 간다. 켤 때 한 번만 나온다(GameState.title_passed)
 #   STATE_MAIN  : 게임 시작 / 이어하기 / 기록 재진입 / 설정 ...
-#   STATE_MODE  : 일반 모드와 스토리 모드의 문. 문마다 "튜토리얼부터"와 "바로 시작"이 있어 한 번만 누르면 시작한다 / 뒤로
+#   STATE_LEVEL : 난이도 넷. 고르고 있는 것의 규칙이 아래에 적힌다 / 뒤로
+#   STATE_DOORS : 문 둘. "튜토리얼부터"와 "바로 시작" 가운데 하나를 누르면 시작한다 / 뒤로
 #   STATE_LANGUAGE : 언어 고르기. 말을 바꾸면 화면을 처음부터 다시 짜야 하므로 여기에서만 바꾼다.
 # 단계가 바뀔 때마다 page 를 비우고 다시 짠다. ESC와 패드 B는 한 단계 뒤로.
 # 그림은 TitleArt 가 맡는다. 여기서는 그림 위에 글과 버튼을 놓고, 초점에 맞춰 등을 켜 달라고 할 뿐이다.
@@ -12,9 +13,9 @@ extends Control
 # 전에는 제목과 그림과 메뉴가 한 화면에 있었다. 눈이 그림으로 먼저 가고 정작 골라야 할 글은 왼쪽 벽에 몰려 있어서
 # 제목과 메뉴를 두 단계로 나누었다(2026-12-28 사용자 지적).
 
-enum { STATE_PRESS, STATE_MAIN, STATE_MODE, STATE_NEWGAME_CONFIRM, STATE_LANGUAGE }
+enum { STATE_PRESS, STATE_MAIN, STATE_LEVEL, STATE_DOORS, STATE_NEWGAME_CONFIRM, STATE_LANGUAGE }
 
-const MENU_X: float = 52.0            # 모드를 고르는 화면에서 제목과 뒤로 단추가 시작하는 자리(그림 좌표)
+const MENU_X: float = 52.0            # 문 앞에서 제목과 뒤로 단추가 시작하는 자리(그림 좌표)
 const MID: float = 640.0              # 메뉴가 놓이는 벽의 한가운데
 
 var art: TitleArt = null
@@ -30,7 +31,8 @@ var _hint_room: float = INF   # 한 줄에 함께 들어갈 수 있는 넓이. �
 var settings_overlay: Control = null
 var _reentry: CanvasLayer = null    # 열려 있는 기록 재진입 창
 var state: int = STATE_MAIN
-var _mode_names: Array = []           # 문 아래에 적힌 이름 둘. 고른 쪽만 밝다
+var _level: int = Difficulty.FIELD    # 고르고 있는 난이도
+var _level_says: Array = []           # 그 난이도의 규칙과 점수를 적는 줄 둘
 var _leaving: bool = false            # 시작을 눌러 문이 열린 뒤
 var _prompt: Label = null             # 제목에서 무엇이든 누르라는 글
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	if not is_equal_approx(Engine.time_scale, 1.0):
 		Engine.time_scale = 1.0
 	GameState.reset()
+	_level = GameState.level_last
 	# 웹 개인 플레이. 본 적(seen_enemies)과 본 엔딩은 누적 영속. 부스 가정의 "매 진입=새 세션" 리셋
 	# 제거(2026-06-23 방향 전환). 진행 이어하기는 별도 run.cfg가 담당(reset과 무관).
 	GameState.save_settings()
@@ -77,7 +80,7 @@ func _ready() -> void:
 func _set_state(new_state: int) -> void:
 	state = new_state
 	match state:
-		STATE_MODE:
+		STATE_DOORS:
 			art.walk_to(TitleArt.DOORS_AT)
 		STATE_PRESS:
 			art.walk_to(TitleArt.HOME)
@@ -103,14 +106,16 @@ func _rebuild() -> void:
 	_prompt = null
 	_hint = null
 	_f11_hint = null
-	_mode_names.clear()
+	_level_says.clear()
 	match state:
 		STATE_PRESS:
 			_build_press()
 		STATE_MAIN:
 			_build_main()
-		STATE_MODE:
-			_build_mode()
+		STATE_LEVEL:
+			_build_level()
+		STATE_DOORS:
+			_build_doors()
 		STATE_NEWGAME_CONFIRM:
 			_build_confirm()
 		STATE_LANGUAGE:
@@ -248,7 +253,7 @@ func _build_main() -> void:
 		plan.append(["새로 시작", _on_start_pressed])
 	else:
 		plan.append(["게임 시작", _on_start_pressed])
-	# 기록 재진입(팔림프세스트). 한 번이라도 끝까지 간 다음부터 보인다. 스토리 모드만 마친 사람에게는 막의 기록이 없지만, 본 결말의 표가 이 속에 있다.
+	# 기록 재진입(팔림프세스트). 한 번이라도 끝까지 간 다음부터 보인다. 본 결말의 표도 이 속에 있다.
 	if GameState.playthrough_count >= 1 and (GameState.has_any_confirmed_snapshot() or not GameState.endings_seen.is_empty()):
 		plan.append(["막 선택", _on_reentry_pressed])
 	plan.append(["설정", _on_settings_pressed])
@@ -340,49 +345,109 @@ func _build_hint() -> void:
 func _f11_shows() -> bool:
 	return not GameState.is_pad_mode() and not OrientationGuard.is_fullscreen_now() and _hint.natural_width() + 22.0 + _f11_hint.natural_width() <= _hint_room
 
-# 모드와 튜토리얼을 한 화면에서 묻는다. 전에는 모드를 고른 다음 화면에서 튜토리얼을 또 물었다. 처음 온 사람은 게임을
-# 모르는 채로 두 번을 골라야 했으므로, 문마다 시작하는 길 둘을 나란히 두어 한 번만 누르면 시작하게 했다(2026-12-24).
-# 문을 누르면 시작하지 않고 그쪽 문에 불이 켜지기만 한다. 폰에서는 그림부터 눌러 보는 사람이 많다.
-func _build_mode() -> void:
+# 난이도. 넷을 벽 한가운데에 크게 적고, 고르고 있는 것의 규칙과 점수를 그 아래에 적는다. 지난번에 고른 것이 처음부터 골라져 있다.
+# 처음 온 사람은 게임이 얼마나 어려운지 모르는 채로 고른다. 그래서 규칙을 숫자로 적고, 도중에 바꿀 수 있다고 여기에서 말해 둔다.
+func _build_level() -> void:
 	var tight: bool = _tight()
-	var q: Label = UiKit.label("어느 모드로 시작할까요?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1)
-	_place(q, MENU_X + 14.0, 24.0 if not tight else 30.0)
-	var texts: Array = [
-		["일반 모드", "쓰러지면 그 막의 첫 스테이지로 돌아갑니다.", ["체력 3칸", Loc.t("스테이지 %d개") % GameState.stages_through_act3(), "보스전 3단계까지", "모든 종류의 적"], "normal"],
-		["스토리 모드", "쓰러지지 않고 이야기를 끝까지 볼 수 있습니다.", ["체력이 줄지 않음", Loc.t("스테이지 %d개") % GameState.STORY_TOTAL_STAGES, "보스전 1단계만", "드론 없음"], "story"],
-	]
+	var hand: bool = OrientationGuard.is_touch_device()
+	_build_hint()
+	var mid: float = art.to_ui(Vector2(MID, 0.0)).x
+	var foot: float = size.y - (UiKit.touch() + (8.0 if hand else 62.0 + _hint_up))
+	var says: float = 104.0 if not tight else 74.0
+	var top: float = art.to_ui(Vector2(0.0, 184.0 if not tight else 176.0)).y
+	var n: int = Difficulty.NAMES.size()
+	var h: float = clampf((foot - says - top) / n, 40.0, maxf(68.0, UiKit.touch()))
+	var wide: float = minf(640.0, size.x - 40.0)
+	var col: VBoxContainer = UiKit.column(0)
+	col.custom_minimum_size.x = wide
+	col.position = Vector2(mid - wide * 0.5, top + maxf(0.0, foot - says - top - h * n) * 0.42).round()
+	buttons_box.add_child(col)
+	var rows: Array = []
+	for k in n:
+		var b: Button = _word(Difficulty.title(k), 34 if not tight else UiKit.HEAD, h, _on_level_picked.bind(k), true)
+		b.focus_entered.connect(_on_level_focused.bind(k))
+		col.add_child(b)
+		rows.append([b])
+	# 언어마다 줄 수가 달라도 위의 이름이 움직이지 않게, 글은 정해 둔 자리의 위쪽부터 적는다.
+	var under: VBoxContainer = UiKit.column(UiKit.S2 if not tight else 2)
+	var room: float = minf(860.0, size.x - 40.0)
+	under.position = Vector2(mid - room * 0.5, col.position.y + h * n + (14.0 if not tight else 4.0)).round()
+	under.custom_minimum_size.x = room
+	buttons_box.add_child(under)
+	for k in 3:
+		var l: Label = UiKit.para("난이도는 게임 중에도 바꿀 수 있습니다." if k == 2 else "", UiKit.read_size(tight), LIT if k == 0 else PAINT, room)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if k < 2:
+			_level_says.append(l)
+		elif not tight:
+			under.add_child(UiKit.gap(UiKit.S1))
+		under.add_child(l)
+	var back: Button = _word("뒤로", UiKit.read_size(tight), UiKit.touch(), _on_back_pressed)
+	back.add_theme_color_override("font_color", REST.lightened(0.12))
+	back.custom_minimum_size.x = 120.0
+	back.position = Vector2(mid - 60.0, foot).round()
+	buttons_box.add_child(back)
+	rows.append([back])
+	_first = rows[_level][0]
+	_wire_rows(rows)
+	_on_level_focused(_level)
+
+func _on_level_focused(k: int) -> void:
+	_level = k
+	var room: float = (_level_says[0] as Label).custom_minimum_size.x
+	var px: int = UiKit.read_size(_tight())
+	(_level_says[0] as Label).text = TextUtil.keep_all(UiKit.by_sentence(Loc.t(Difficulty.ABOUT[k]), px, room))
+	(_level_says[1] as Label).text = Loc.t("점수 %d배") % Difficulty.SCORE[k]
+
+func _on_level_picked(k: int) -> void:
+	_level = k
+	_set_state(STATE_DOORS)
+
+# 문 둘. 왼쪽은 튜토리얼로, 오른쪽은 첫 스테이지로 간다. 튜토리얼을 마친 적이 없으면 왼쪽을, 있으면 오른쪽을 먼저 권한다.
+# 문을 누르면 시작하지 않고 그쪽에 불이 켜지기만 한다. 폰에서는 그림부터 눌러 보는 사람이 많다.
+func _build_doors() -> void:
+	var tight: bool = _tight()
+	_place(UiKit.label("어디에서 시작할까요?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1), MENU_X + 14.0, 24.0 if not tight else 24.0)
+	# 폰에서는 앞 화면에서 이름을 누르는 순간 넘어오므로, 고른 난이도의 규칙을 여기에서 읽고 되돌아갈 수 있게 한다.
+	var said: String = "%s: %s" % [Loc.t("난이도"), Difficulty.title(_level)]
+	if OrientationGuard.is_touch_device():
+		said += "   " + Loc.t(Difficulty.ABOUT[_level])
+	var chosen: Label = UiKit.label(said, UiKit.read_size(tight), UiKit.SOFT)
+	_place(chosen, MENU_X + 16.0, 78.0 if not tight else 62.0)
+	UiKit.fit(chosen, size.x - chosen.position.x - 20.0)
 	var y: float = size.y - (26.0 if not tight else 8.0) - UiKit.touch()
 	var pitch: float = (art.to_ui(Vector2(float(TitleArt.DOOR_X[1]), 0.0)) - art.to_ui(Vector2(float(TitleArt.DOOR_X[0]), 0.0))).x
-	var wide: float = minf(pitch - 20.0, 400.0)
+	var wide: float = minf(pitch - 20.0, 320.0)
 	var order: Array = []
 	for k in 2:
-		var t: Array = texts[k]
+		var learn: bool = k == 0
+		var offer: bool = learn != GameState.tutorial_done
 		var top: Vector2 = art.to_ui(Vector2(float(TitleArt.DOOR_X[k]), 132.0))
-		var keys: Array = _start_keys(k == 1, str(t[3]), Rect2(top.x - wide * 0.5, y, wide, UiKit.touch()))
-		order.append_array(keys)
+		var key: Button = UiKit.button("튜토리얼부터" if learn else "바로 시작", UiKit.STRONG if offer else UiKit.NORMAL, UiKit.BODY, wide)
+		key.position = Vector2(top.x - wide * 0.5, y).round()
+		key.pressed.connect(_start.bind(learn))
+		key.focus_entered.connect(art.light_door.bind(k))
+		order.append(key)
+		if offer:
+			_first = key
 		var door: Button = UiKit.hotspot()
 		door.focus_mode = Control.FOCUS_NONE
 		door.position = Vector2(top.x - wide * 0.5, top.y).round()
 		door.size = Vector2(wide, y - top.y - 6.0)
 		for ev in [door.pressed, door.mouse_entered]:
-			(ev as Signal).connect(_on_door_touched.bind(keys))
+			(ev as Signal).connect(func() -> void:
+				if not key.has_focus():
+					key.grab_focus())
 		buttons_box.add_child(door)
-		var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else 3)
-		v.position = Vector2(0.0, art.to_ui(Vector2(0.0, TitleArt.STREET_Y + (38.0 if not tight else 22.0))).y - door.position.y)
-		v.size.x = wide
-		door.add_child(v)
-		var name_l: Label = UiKit.label(str(t[0]), UiKit.HEAD if not tight else UiKit.BODY, UiKit.SOFT, 1)
-		_mode_names.append(name_l)
-		v.add_child(name_l)
-		v.add_child(UiKit.label(str(t[1]), UiKit.read_size(tight), UiKit.TEXT))
-		for f in (t[2] as Array):
-			v.add_child(UiKit.label(str(f), UiKit.read_size(tight), UiKit.SOFT))
-		for l in v.get_children():
-			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		buttons_box.add_child(key)
+		var about: Label = UiKit.para("조작을 익힌 다음 첫 스테이지로 갑니다." if learn else "첫 스테이지로 바로 갑니다.", UiKit.read_size(tight), UiKit.TEXT, wide)
+		about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		about.position = Vector2(0.0, art.to_ui(Vector2(0.0, TitleArt.STREET_Y + (62.0 if not tight else 34.0))).y - door.position.y)
+		door.add_child(about)
 	# 폰에서는 왼쪽 아래까지 첫째 문의 단추가 차지하므로 오른쪽 끝에 둔다.
 	var back: Button = UiKit.button("뒤로", UiKit.NORMAL, UiKit.BODY, 120.0 if not tight else 104.0)
 	back.pressed.connect(_on_back_pressed)
-	back.focus_entered.connect(_on_mode_focused.bind("back"))
+	back.focus_entered.connect(art.light_door.bind(-1))
 	buttons_box.add_child(back)
 	if tight:
 		back.position = Vector2(size.x - back.custom_minimum_size.x - 16.0, y).round()
@@ -391,33 +456,6 @@ func _build_mode() -> void:
 		back.position = Vector2(art.to_ui(Vector2(MENU_X, 0.0)).x, y).round()
 		order.push_front(back)
 	UiKit.ring_focus(order, false)
-
-# 한쪽 문에서 시작하는 단추 둘. 튜토리얼을 마친 적이 없으면 "튜토리얼부터"를, 있으면 "바로 시작"을 먼저 권한다.
-func _start_keys(story: bool, which: String, at: Rect2) -> Array:
-	var r: HBoxContainer = UiKit.row(UiKit.S3 if not _tight() else UiKit.S1)
-	r.position = at.position.round()
-	r.size = at.size
-	buttons_box.add_child(r)
-	var keys: Array = []
-	for learn in [true, false]:
-		var offer: bool = learn != GameState.tutorial_done
-		var b: Button = UiKit.button("튜토리얼부터" if learn else "바로 시작", UiKit.STRONG if offer else UiKit.NORMAL, UiKit.BODY if not _tight() else UiKit.NOTE + 1)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.size_flags_stretch_ratio = 1.0
-		b.pressed.connect(_start.bind(story, learn))
-		b.focus_entered.connect(_on_mode_focused.bind(which))
-		r.add_child(b)
-		keys.append(b)
-		if offer and not story:
-			_first = b
-	return keys
-
-# 문에 손을 대면 그쪽 단추로 초점을 옮긴다. 이미 그쪽을 보고 있으면 그대로 둔다.
-func _on_door_touched(keys: Array) -> void:
-	for b in keys:
-		if (b as Button).has_focus():
-			return
-	(keys[1 if GameState.tutorial_done else 0] as Button).grab_focus()
 
 # 진행 저장 덮어쓰기 경고(사용자 제안). 실제 삭제는 _start 에서 하고 여기서는 안내와 확인만.
 func _build_confirm() -> void:
@@ -441,7 +479,7 @@ func _build_confirm() -> void:
 	var fs: int = UiKit.read_size(_tight())
 	v.add_child(UiKit.para(UiKit.break_sentence("하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다.", fs, w), fs, Color(1.0, 0.82, 0.66), w))
 	v.add_child(UiKit.gap(2.0))
-	var again: Button = _key("새로 시작", UiKit.RISKY, _set_state.bind(STATE_MODE))
+	var again: Button = _key("새로 시작", UiKit.RISKY, _set_state.bind(STATE_LEVEL))
 	var cancel: Button = _key("취소", UiKit.NORMAL, _set_state.bind(STATE_MAIN))
 	v.add_child(again)
 	v.add_child(cancel)
@@ -501,12 +539,6 @@ func _on_language_picked(code: String) -> void:
 func _on_focus_moved(b: Button) -> void:
 	if b.is_inside_tree():
 		art.look_at_ui(b.global_position + b.size * 0.5)
-
-func _on_mode_focused(which: String) -> void:
-	var k: int = {"normal": 0, "story": 1}.get(which, -1)
-	art.light_door(k)
-	for i in _mode_names.size():
-		(_mode_names[i] as Label).add_theme_color_override("font_color", UiKit.TEXT if i == k else UiKit.SOFT)
 
 func _on_input_kind_changed(_kind: String) -> void:
 	_refresh_prompt()
@@ -663,11 +695,11 @@ func _show_debug_unlock_toast() -> void:
 # ── 버튼이 하는 일 ────────────────────────────────────────
 
 func _on_start_pressed() -> void:
-	# 진행 중 저장이 있으면 새 게임이 그걸 덮어쓴다고 먼저 경고(사용자 제안). 없으면 바로 모드 선택.
+	# 진행 중 저장이 있으면 새 게임이 그걸 덮어쓴다고 먼저 경고(사용자 제안). 없으면 바로 난이도를 고른다.
 	if GameState.has_run():
 		_set_state(STATE_NEWGAME_CONFIRM)
 	else:
-		_set_state(STATE_MODE)
+		_set_state(STATE_LEVEL)
 
 func _on_continue_pressed() -> void:
 	# 이어하기. 저장된 런을 GameState에 복원하고 루트 선택(스테이지 사이)으로 복귀. 내려놓은 판이 있으면 멈춘 방으로 간다.
@@ -681,14 +713,16 @@ func _on_reentry_pressed() -> void:
 		_reentry = ReentryOverlay.show(self)
 
 # 새 게임을 시작한다. 고른 문이 열리고, 그 빛이 화면을 덮은 뒤에 넘어간다. 이전 진행 저장(run.cfg)은 여기서 지운다.
-func _start(story: bool, want_tutorial: bool) -> void:
+func _start(want_tutorial: bool) -> void:
 	if _leaving:
 		return
 	_leaving = true
-	GameState.story_mode = story
+	GameState.level = _level
+	GameState.level_last = _level
+	GameState.save_settings()
 	GameState.clear_run()
-	art.open_door(1 if story else 0)
-	art.light_door(1 if story else 0)
+	art.open_door(0 if want_tutorial else 1)
+	art.light_door(0 if want_tutorial else 1)
 	var tw: Tween = create_tween()
 	tw.tween_property(buttons_box, "modulate:a", 0.0, 0.10)
 	tw.tween_interval(0.16)
@@ -705,7 +739,9 @@ func _on_back_pressed() -> void:
 	if _leaving:
 		return
 	match state:
-		STATE_MODE:
+		STATE_DOORS:
+			_set_state(STATE_LEVEL)
+		STATE_LEVEL:
 			_set_state(STATE_MAIN)
 		STATE_NEWGAME_CONFIRM:
 			_set_state(STATE_MAIN)

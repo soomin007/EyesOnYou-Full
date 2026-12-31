@@ -115,10 +115,6 @@ func _darken() -> void:
 	NightRules.tough = int(_plan.get("tough", NightRules.TOUGH))
 	NightRules.blind = bool(_plan.get("blind", false))
 	NightSound.open(get_tree())
-	# 이야기만 보는 모드에서는 VEIL 의 시야가 무너지기 시작하는 구역이 어두운 방이다. 여기는 VEIL 이 그려 주는 선에 기대어 다니는 곳이므로 다음 구역으로 미룬다.
-	if GameState.story_mode and GameState.veil_reversal_pending:
-		GameState.veil_degraded = false
-		GameState.veil_reversal_pending = false
 	if not NightRules.trial:
 		for key in LESSONS:
 			if GameState.knows("dark_" + key):

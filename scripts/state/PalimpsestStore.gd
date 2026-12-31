@@ -23,7 +23,7 @@ static func forget() -> void:
 		SaveFile.erase(path)
 
 static func save_act_snapshot() -> void:
-	if GameState.story_mode or GameState.is_side_trip() or not _may_write():
+	if GameState.is_side_trip() or not _may_write():
 		return
 	if not GameState.is_act_start(GameState.current_stage):
 		return
@@ -31,7 +31,7 @@ static func save_act_snapshot() -> void:
 
 # 드라이브 앞(CoreTunnel). 스테이지 번호는 이미 탈출로의 것이다.
 static func save_drive_snapshot() -> void:
-	if GameState.story_mode or GameState.is_side_trip() or not _may_write():
+	if GameState.is_side_trip() or not _may_write():
 		return
 	_store(DRIVE)
 
@@ -127,8 +127,8 @@ static func start_reentry(act: int) -> bool:
 		return false
 	GameState.reset()   # 런 파생 세션 상태 청소(체크포인트·터널 플래그 등) 후 스냅샷 복원
 	RunStore.restore_run_state(cf, sec)
-	GameState.help_given = 0   # 기록은 막의 처음 지도에서 남기므로, 쓰러져서 돌아온 지도였다면 그때 받은 하트가 함께 적혀 있다. 새로 시작하는 판이 물려받지 않는다
-	GameState.help_act = -1
+	if GameState.level != GameState.level_last:
+		GameState.change_level(GameState.level_last)      # 기록에는 그때의 난이도가 적혀 있다. 지금 하는 난이도로 이어 간다
 	# 스냅샷은 막 시작 스테이지의 RouteMap 진입 시점 상태라 current_stage가 이미 막 경계지만,
 	# 명시 고정으로 불변식(route_history.size() == current_stage)을 보증한다.
 	if act != DRIVE:

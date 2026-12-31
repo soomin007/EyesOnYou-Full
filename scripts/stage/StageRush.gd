@@ -7,9 +7,9 @@ extends StageModule
 #   {"y": 1780.0, "at": 800.0, "from": 1350.0, "men": […]}      세로 방. y 를 지나 올라서면 온다. from 은 줄을 맨 자리의 높이이고, at 은 요원이 올라서는 x 로 검사 도구만 읽는다
 #   {"x": 4300.0, "gate": true, "men": […]}      경비를 모두 잡아야 열리는 문 앞의 마지막 싸움. 이 사람들도 문이 세고, 자리가 날 때까지 기다렸다가 꼭 온다
 #   {"wave": 1, "after": 5.0, "men": […]}      문이 잠긴 방(웨이브)에서는 그 웨이브가 시작되고 after 초 뒤에 온다. 첫 웨이브가 0 이다
-#   {"x": 1700.0, "elite": true} 는 무리의 앞장이다. 대형 로봇이 줄 없이 함께 뛰어내린다(막 4부터). 이야기 모드에서는 여느 떼와 같다
+#   {"x": 1700.0, "elite": true} 는 무리의 앞장이다. 대형 로봇이 줄 없이 함께 뛰어내린다(막 4부터). 난이도가 "이야기"이면 여느 떼와 같다
 #   {"x": 1700.0, "ace": true} 는 경비 로봇이 앞장서는 무리다(막 2부터)
-#   "next": true 는 앞 무리의 나머지다. 둘씩 나누어 자주 내리는 방에서 쓴다. 경험치를 또 남기지 않고, 이야기 모드에서는 오지 않는다
+#   "next": true 는 앞 무리의 나머지다. 둘씩 나누어 자주 내리는 방에서 쓴다. 경험치를 또 남기지 않고, 난이도가 "이야기"이면 오지 않는다
 #
 # 2026-12-28 "적이 쏟아져 나오고 내가 쓸어 담아야 재미있는데 맵이 텅텅 빈 느낌이다. 뒤로 갈수록 강하든지 많든지 해야 한다"에서 나왔다.
 # 뒤쪽 막의 경비는 수는 그대로인데 네 발씩 맞아야 쓰러져서, 방은 비어 보이고 총질은 지루했다. 그래서 단단함을 수로 바꿨다.
@@ -17,7 +17,7 @@ extends StageModule
 # - 매달려 내려오는 동안에도 맞는다. 땅에 닿기 전에 뛰어서 쏘면 싸움이 짧아진다.
 # - 동시에 겨누는 수와 총알 사이의 틈은 EnemyTurns 가 막는다. 수가 늘어도 피할 틈은 그대로다.
 # - 화면에 싸우는 적이 많으면 자리가 날 때까지 기다렸다가 온다. 한꺼번에 겹치지 않고 끊이지 않게 이어진다.
-# 이야기 모드에서는 무리마다 둘씩만 온다. 자리는 tools/RushPlan.gd 가 고르고 tools/PlacementRules.gd 가 검사한다.
+# 한 무리에 몇 사람이 오는지는 난이도에 따라 다르다(Difficulty.crew). 자리는 tools/RushPlan.gd 가 고르고 tools/PlacementRules.gd 가 검사한다.
 
 const APART: float = 0.15                          # 한 사람이 내려오고 다음 사람이 내려오기까지
 const PACE: float = 480.0                          # 줄을 타고 내려오는 빠르기
@@ -26,7 +26,6 @@ const FEW: int = 2                                 # 이만큼만 남았으면 �
 const PATIENCE: float = 10.0                       # 이만큼 기다려도 자리가 나지 않으면 오지 않는다
 const HOLD: int = 120                              # 설 자리가 나지 않아도 12초 뒤에는 내려온다
 const CLEAR: float = 130.0                         # 요원의 머리 위로는 내려오지 않는다
-const STORY_MEN: int = 2
 const SAY: String = "위에서 내려옵니다! 바닥에 닿기 전에 쏘세요."
 
 var _lines: Array = []                             # 아직 부르지 않은 무리
@@ -35,7 +34,7 @@ var _wave_t: Dictionary = {}                       # 무리의 자료 → 그 �
 
 func arm() -> void:
 	_lines = (host._map_data.get("rush", []) as Array).duplicate()
-	if GameState.story_mode:
+	if Difficulty.calm():
 		_lines = _lines.filter(func(one: Dictionary) -> bool: return not one.has("next"))
 
 func tick(delta: float) -> void:
@@ -92,7 +91,7 @@ func men_of(wave: int) -> int:
 	var n: int = 0
 	for one: Dictionary in _lines:
 		if wave_of(one) == wave:
-			n += mini((one["men"] as Array).size(), STORY_MEN) if GameState.story_mode else (one["men"] as Array).size()
+			n += Difficulty.crew(one["men"]).size()
 	return n
 
 func _act() -> int:
@@ -108,9 +107,7 @@ func fighting() -> int:
 	return n
 
 func _drop(one: Dictionary) -> void:
-	var men: Array = one.get("men", [])
-	if GameState.story_mode:
-		men = men.slice(0, STORY_MEN)
+	var men: Array = Difficulty.crew(one.get("men", []))
 	var gate: bool = bool(one.get("gate", false))
 	if gate:
 		host.mid_gate.reinforce(men.size())
@@ -167,9 +164,9 @@ func _aside(x: float, top: float) -> float:
 func _lower(man: Dictionary, top: float, gem: bool, wave: int) -> Enemy:
 	var kind: String = str(man.get("kind", "patrol"))
 	var traits: Dictionary = {"gem": true} if gem or kind != "patrol" else {"gem": false}
-	var lead: String = "" if GameState.story_mode else ("elite" if man.get("elite") == true else ("ace" if man.get("ace") == true else ""))
+	var lead: String = "" if Difficulty.calm() else ("elite" if man.get("elite") == true else ("ace" if man.get("ace") == true else ""))
 	if lead != "":
-		traits = {"gem": true, lead: true}
+		traits = {"gem": man.get("gem", true), lead: true}
 	elif kind == "patrol" and not man.has("tough"):
 		traits["swarm"] = true
 	var at: Vector2 = host.waves.free_landing(Vector2(_aside(float(man["x"]), top), top), PACE)

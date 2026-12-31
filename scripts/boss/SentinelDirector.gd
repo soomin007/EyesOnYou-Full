@@ -43,20 +43,17 @@ func _spawn_boss(boss_meta: Dictionary) -> void:
 		boss.add_child(leash)
 		boss.move_child(leash, 0)
 	# 쓰러졌다가 다시 온 요원은 닿았던 페이즈에서 시작한다. 이미 쓴 구멍은 망가진 채로 있다(SentinelSteam).
-	if not GameState.story_mode and GameState.boss_phase_reached >= 2:
+	if GameState.boss_phase_reached >= 2:
 		boss.restore_phase(GameState.boss_phase_reached, GameState.boss_holes.size())
 		_refresh_boss_hp_bar()
 		boss_bar.start_at(boss_bar.fill.size.x / BossBar.W)
-	# 스토리 모드에는 등장 장면이 없으므로 빨간불의 뜻을 여기서 말한다.
-	if GameState.story_mode:
-		host._show_boss_alert("몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", Color(0.95, 0.55, 0.55), 4.0)
 	_play_boss_intro()
 
 # ─── 체력 막대 ───
 
 func _build_boss_hp_bar() -> void:
 	boss_bar = BossBar.of("SENTINEL", Color(1.0, 0.62, 0.58), Color(0.95, 0.30, 0.30),
-		[] if GameState.story_mode else [BossSentinel.HP_PHASE2_RATIO, BossSentinel.HP_PHASE3_RATIO])
+		[BossSentinel.HP_PHASE2_RATIO, BossSentinel.HP_PHASE3_RATIO])
 	host.hud.strip.add_child(boss_bar)
 	host.hud.strip.move_child(boss_bar, 0)
 
@@ -106,7 +103,7 @@ func _on_boss_fell(_at: Vector2) -> void:
 
 # 다시 떠올랐다. 깔고 누웠던 구멍은 망가졌고 반대쪽에 하나가 남았다. EN: "That vent's done for. Get to the one on the other side."
 func _on_boss_rose() -> void:
-	if GameState.boss_holes.size() == 1 and not GameState.story_mode:
+	if GameState.boss_holes.size() == 1:
 		_teach("sentinel_other", "이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다.", 3.0)
 
 func _on_boss_lunge_slam(_pos: Vector2) -> void:
@@ -204,8 +201,6 @@ func _boss_intro_input(event: InputEvent) -> void:
 
 func _play_boss_intro() -> void:
 	if boss == null or not is_instance_valid(boss):
-		return
-	if GameState.story_mode:
 		return
 	if GameState.boss_intro_seen_run:
 		# 다시 온 요원에게는 되풀이하지 않는다. 음악이 아직 달아오르는 데면 싸움이 시작되는 데로 건너뛴다.

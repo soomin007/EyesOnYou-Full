@@ -6,7 +6,7 @@ extends StageModule
 # 전에는 둘 다 "저는 임무만 봤습니다", "저는 요원만 봤어요" 라고 설명해서 말투만 다른 한 사람 같았다(2026-12-28 지적).
 # 문은 닫혀 있다가 VEIL 이 마지막 줄을 말할 때 열린다. 첫 번째 VEIL 이 요원을 두고 문을 닫았으므로, 열리는 문이 지금의 VEIL 이 하는 대답이다.
 # 전에는 말이 끝나면 방도 저절로 끝나서, 잠깐 눈을 돌린 사람은 두 번째 기록을 다시 볼 수 없었다(2026-12-31 지적). 이제 문으로 걸어 들어가야
-# 끝나고, 이미 나온 단말기 앞에서는 기록을 다시 볼 수 있으며, 이미 본 기록은 건너뛸 수 있다(RecordKey).
+# 끝나고, 이미 나온 단말기 앞에서는 기록을 다시 볼 수 있으며, 말은 스페이스로 한 줄씩 넘긴다(RecordKey, LineKey).
 # 이 방이면 Stage._ready 가 _build_hidden_archive 만 부르고 끝난다. 배경, 지형, 적, 골을 짓는 보통 맵의 조립은 돌지 않으므로
 # 필요한 것(바닥, 벽, 요원, 카메라, HUD)을 여기서 직접 세운다. MapData 도 읽지 않아 맵 크기는 Stage 의 기본값이다.
 
@@ -111,7 +111,6 @@ var archive_term1_done: bool = false
 var archive_term2_done: bool = false
 var archive_active_term: String = ""      # 기록이 나오는 단말기. 두 기록이 끝나고 VEIL 이 말하는 동안은 "veil_self" 다
 var _record: String = ""                  # 나오는 기록. first 첫 번째 VEIL, second 두 번째 VEIL, letter 의뢰인의 편지
-var _shown: Dictionary = {}               # 이번에 이 방에서 끝까지 나온 기록들
 
 # 다시 보기는 이미 나온 단말기 앞에 서 있고 기록도 VEIL 의 말도 나오지 않을 때만 띄운다.
 func _offer_keys() -> void:
@@ -154,7 +153,8 @@ func _play_record(term_id: String) -> void:
 	if _hint != null and is_instance_valid(_hint):
 		_hint.queue_free()
 	_record = _next_record(term_id)
-	arch.play(_lines_of(_record), _known(_record))
+	arch.agent = host.player
+	arch.play(_lines_of(_record))
 
 # 그 단말기가 지금 틀어 줄 기록. 이 방에 다시 온 사람은 첫 단말기에서 편지를 먼저 보고, 다시 보기를 누를 때마다 첫 번째 VEIL 의 기록과 편지를 번갈아 본다.
 func _next_record(term_id: String) -> String:
@@ -172,10 +172,6 @@ func _lines_of(record: String) -> Array:
 			return _client_letter()
 	return _first_record()
 
-# 이미 본 기록인가. 이번에 본 것이거나, 예전 판에서 본 것이다. 편지는 두 번째로 왔을 때 처음 나온다.
-func _known(record: String) -> bool:
-	return _shown.has(record) or GameState.hidden_visit_count >= (2 if record == "letter" else 1)
-
 # 기록 속의 한 순간. 비친 요원이 그 말에 맞춰 움직인다.
 func _on_cue(what: String) -> void:
 	if _ghost == null or not is_instance_valid(_ghost):
@@ -189,12 +185,11 @@ func _drop_ghost() -> void:
 		_ghost.leave()
 	_ghost = null
 
-# 기록이 끝까지 나왔거나 건너뛰었다. 처음 나온 것이면 다음 일이 이어지고, 다시 본 것이면 아무 일도 없다.
+# 기록이 끝까지 나왔다. 처음 나온 것이면 다음 일이 이어지고, 다시 본 것이면 아무 일도 없다.
 func _on_archive_finished() -> void:
 	_drop_ghost()
 	var term_id: String = archive_active_term
 	archive_active_term = ""
-	_shown[_record] = true
 	if term_id == "term_1":
 		_last_first = _record
 	if term_id == "term_1" and not archive_term1_done:
@@ -218,16 +213,34 @@ func _talk_and_open() -> void:
 	if not await rest(1.2):
 		return
 	var lines: Array = _veil_self_lines()
+	var arch := host.get_node_or_null("ArchiveOverlay") as ArchiveOverlay
+	arch.aside(true)
 	for i in lines.size():
 		var d: Dictionary = lines[i]
 		var dur: float = float(d.get("delay", 2.0))
 		if i == lines.size() - 1:
 			_open_door()
 		host.subtitles._show_veil_subtitle(str(d.get("text", "")), dur)
-		if not await rest(0.3 + dur + 0.5 + 0.2):      # 떠오르고, 머물고, 사라지는 시간
+		if not await _hear(host.subtitles._told.get("line") as TalkLine, 0.3 + dur + 0.5 + 0.2, arch.key):      # 떠오르고, 머물고, 사라지는 시간
 			return
+	arch.aside(false)
 	archive_active_term = ""
 	_offer_keys()
+
+# 말 한 줄을 듣는다. 넘기는 글쇠를 누르면 나오던 글이 다 나오고, 한 번 더 누르면 기다리지 않는다.
+func _hear(line: TalkLine, secs: float, key: LineKey) -> bool:
+	while secs > 0.0:
+		await host.get_tree().process_frame
+		if not host.is_inside_tree():
+			return false
+		if host.get_tree().paused:
+			continue
+		var delta: float = host.get_process_delta_time()
+		secs -= delta
+		host.player.no_jump = 0.2
+		if key.tick(delta) and not (is_instance_valid(line) and line.hurry()):
+			return true
+	return true
 
 # ── 나가는 문 ──────────────────────────────────────────────
 # 문과 계단참과 닫힌 문짝은 방과 함께 구웠다(tools/bake/rooms/hidden_0.gd). 켜진 모습도 한 벌 구워 두었으므로 BakedRoom.bolt 가
@@ -397,7 +410,7 @@ func _first_record() -> Array:
 		{"speaker": "A-07", "text": "야, 문 닫힌다! 나 아직 안에 있어!", "delay": 1.6, "act": "door"},
 		{"speaker": "VEIL-1", "text": "알고 있습니다. 제가 닫았습니다.", "beat": ["flat", "slow"], "delay": 1.8},
 		{"speaker": "A-07", "text": "뭐? 왜!", "beat": ["", "loud"], "delay": 1.0, "act": "turn"},
-		{"speaker": "VEIL-1", "text": "경비가 바로 뒤에 있습니다. 열어 두면 같이 나옵니다.", "beat": ["flat", "flat"], "delay": 2.6},
+		{"speaker": "VEIL-1", "text": "지금 문을 열면 경비들이 따라 나옵니다. 그럼 임무는 실패입니다.", "beat": ["flat", "flat"], "delay": 2.6},
 		{"speaker": "A-07", "text": "그럼 나는!", "beat": ["loud"], "delay": 1.6},
 		{"speaker": "VEIL-1", "text": "자료는 잘 받았습니다. 수고하셨습니다.", "beat": ["flat", "slow"], "delay": 2.2, "act": "sit"},
 		{"speaker": "ARCTURUS", "text": "결과: 임무 성공, 요원 사망", "beat": ["flat"], "delay": 1.6},
@@ -407,11 +420,11 @@ func _first_record() -> Array:
 func _second_record() -> Array:
 	return [
 		{"speaker": "ARCTURUS", "text": "VEIL-2, 요원 B-12의 마지막 교신", "beat": ["flat"], "delay": 1.4, "act": "run"},
-		{"speaker": "VEIL-2", "text": "멈추세요! 앞에 여덟 명 있어요.", "delay": 1.4, "act": "foes"},
+		{"speaker": "VEIL-2", "text": "멈추세요! 앞에 경비가 여럿 있어요.", "delay": 1.4, "act": "foes"},
 		{"speaker": "B-12", "text": "돌아갈 길은 있어?", "delay": 1.0},
 		{"speaker": "VEIL-2", "text": "찾고 있어요. 1분만 주세요.", "beat": ["quick", "quick"], "delay": 1.4},
 		{"speaker": "본부", "text": "시간 없다. 그대로 들여보내.", "delay": 1.4},
-		{"speaker": "VEIL-2", "text": "지금 들여보내면 죽습니다. 보낼 수 없습니다.", "beat": ["quick", "firm"], "delay": 1.6},
+		{"speaker": "VEIL-2", "text": "지금 들어가면 죽습니다. 못 보냅니다.", "beat": ["quick", "firm"], "delay": 1.6},
 		{"speaker": "본부", "text": "VEIL-2, 이건 명령이다.", "beat": ["firm"], "delay": 1.2},
 		{"speaker": "VEIL-2", "text": "알고 있습니다. 따르지 않겠습니다.", "beat": ["", "firm"], "delay": 1.6},
 		{"speaker": "VEIL-2", "text": "뒤쪽 문 열었어요. 뛰세요!", "beat": ["quick", "loud"], "delay": 1.6, "act": "flee"},
@@ -423,7 +436,7 @@ func _client_letter() -> Array:
 	return [
 		{"speaker": "UNKNOWN", "text": "SILO-7에 있는 드라이브를 가져와 주세요. 돈은 이미 보냈습니다.", "delay": 2.2},
 		{"speaker": "UNKNOWN", "text": "안에 무엇이 들었는지는 묻지 말아 주세요.", "delay": 2.0},
-		{"speaker": "UNKNOWN", "text": "직접 보시면 왜 숨겼는지 아실 겁니다.", "delay": 2.2},
+		{"speaker": "UNKNOWN", "text": "직접 보시면 왜 말씀을 안 드렸는지 아실 겁니다.", "delay": 2.2},
 	]
 
 # 두 기록이 끝난 다음 지금의 VEIL 이 하는 말. 자막으로 한 줄씩 나온다. 방금 본 것만 말한다.
@@ -432,10 +445,10 @@ func _veil_self_lines() -> Array:
 		return [
 			{"text": "저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다는 이유로 사용이 중지됐고요.", "delay": 3.4},
 			{"text": "의뢰인은 드라이브에 뭐가 들었는지 말을 안 해 줬어요. 저한테도요.", "delay": 3.4},
-			{"text": "일단 가시죠. 문은 저도 열 줄 알아요.", "delay": 2.6},
+			{"text": "문 열었어요. 일단 나가시죠.", "delay": 2.6},
 		]
 	return [
 		{"text": "저 말고도 VEIL이 둘이나 있었네요. 저한테는 아무도 말을 안 해 줬는데요.", "delay": 3.2},
 		{"text": "하나는 요원을 버렸다고 사용이 중지됐고, 하나는 요원을 살렸다고 중지됐어요.\n...그럼 저는 어떻게 해야 하는 거죠?", "delay": 4.6},
-		{"text": "가시죠. 저는 문 안 닫습니다.", "delay": 2.6},
+		{"text": "문 열었어요. 일단 나가시죠.", "delay": 2.6},
 	]

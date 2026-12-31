@@ -38,9 +38,6 @@ static func place(s: CutStage, one: Dictionary) -> CutSteam:
 	if roundi(at.x) in GameState.boss_holes:
 		_crush(v)
 		return null
-	if GameState.story_mode and one.get("story") != true:      # 스토리 모드에서는 하나만 쓴다
-		v.quench()
-		return null
 	var g := SentinelSteam.new()
 	g.stage = s
 	g.x = at.x
@@ -75,7 +72,7 @@ func alive() -> bool:
 # 끊기로 한 판에서만 배전함을 두고 말한다. 다른 판의 요원은 막 1부터 배전함을 쏘아 왔다.
 func cue() -> bool:
 	var b: BossSentinel = prey()
-	return stage.sworn("steam") and not GameState.story_mode and not box.done and b != null and not b.intro_hold
+	return stage.sworn("steam") and not box.done and b != null and not b.intro_hold
 
 # ─── 옛 VEIL ───
 

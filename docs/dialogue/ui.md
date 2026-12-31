@@ -121,20 +121,25 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 코어 | Core | `_ready` |
-| %d막 첫 스테이지부터 다시 시작 | Restart from the first stage of Act %d | `_ready` |
 | 지키던 코어가 부서짐 | The core was destroyed | `_layout` |
 | 사망 원인 | Killed by | `_layout` |
+| 난이도 | Difficulty | `_layout` |
 | 사망 횟수  %d | Deaths  %d | `_layout` |
 | 다시 시도 | Try Again | `_layout` |
 | 메인 메뉴 | Main Menu | `_layout` |
+| SPACE : 다시 시도   TAB : 난이도 바꾸기   ESC : 메인 메뉴 | SPACE : Try Again   TAB : Difficulty   ESC : Main Menu | `_done_hint` |
+| A : 다시 시도   Y : 난이도 바꾸기   B : 메인 메뉴 | A : Try Again   Y : Difficulty   B : Main Menu | `_done_hint` |
 | SPACE : 다시 시도   ESC : 메인 메뉴 | SPACE : Try Again   ESC : Main Menu | `_done_hint` |
 | A : 다시 시도   B : 메인 메뉴 | A : Try Again   B : Main Menu | `_done_hint` |
-| 이 방부터 다시 시작 | Restart from this room | `_boss_resume_line` |
-| 터널 입구부터 다시 시작 | Restart from the tunnel entrance | `_boss_resume_line` |
-| 열차에 올라탄 자리부터 다시 시작 | Restart from where you boarded the train | `_boss_resume_line` |
-| 하역장부터 다시 시작 | Restart from the loading yard | `_boss_resume_line` |
-| 보스전 처음부터 다시 시작 | Restart the boss fight from the beginning | `_boss_resume_line` |
-| 보스전 %d단계부터 다시 시작 | Restart the boss fight from phase %d | `_boss_resume_line` |
+| 이미 얻은 점수는 그대로입니다. | Points you already have stay as they are. | `_change_level` |
+| %d막 첫 스테이지부터 다시 시작 | Restart from the first stage of Act %d | `_resume_line` |
+| 이 방부터 다시 시작 | Restart from this room | `_resume_line` |
+| 터널 입구부터 다시 시작 | Restart from the tunnel entrance | `_resume_line` |
+| 열차에 올라탄 자리부터 다시 시작 | Restart from where you boarded the train | `_resume_line` |
+| 하역장부터 다시 시작 | Restart from the loading yard | `_resume_line` |
+| 이 스테이지부터 다시 시작 | Restart from this stage | `_resume_line` |
+| 보스전 처음부터 다시 시작 | Restart the boss fight from the beginning | `_resume_line` |
+| 보스전 %d단계부터 다시 시작 | Restart the boss fight from phase %d | `_resume_line` |
 
 ## `DischargeJet.gd`
 
@@ -171,6 +176,7 @@
 | 대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다. | You can't be hurt at the start of a dash. Dash just as a bullet reaches you and it passes right through. | `TIPS` |
 | 적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다. | You don't have to take down every enemy. In most rooms, getting to the exit is enough. | `TIPS` |
 | 방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요. | Shield guards block bullets from the front. Get behind them and shoot, or throw an explosive if you have one. | `TIPS` |
+| 적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 칩니다. 맞은 적은 뒤로 밀려납니다. | Attack right up against an enemy and you hit them with the gunstock instead of firing. The hit knocks them back. | `TIPS` |
 | 가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다. | Take down an enemy up close and a heal shard flies to you. Four of them restore one heart. | `TIPS` |
 | 적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다. | Dash right before an enemy's attack lands and time slows for a moment. You also get a heal shard. | `TIPS` |
 | 저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다. | When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses. | `TIPS` |
@@ -179,7 +185,6 @@
 | 레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다. | When you level up, the card marked "VEIL's pick" is a skill that suits the stage you're in. | `TIPS` |
 | 쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요. | You move slower while you shoot. When you need to move fast, stop shooting for a moment. | `TIPS` |
 | 체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다. | Heal shards you pick up at full health are saved, up to four, and used automatically once you get hurt. | `TIPS` |
-| 활강은 점프를 누르고 있는 동안만 유지됩니다. 손을 떼면 바로 떨어집니다. | You glide only while you hold jump. Let go and you drop. | `TIPS` |
 | 엔딩은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요. | There's more than one ending. Next time, try doing something else with the drive. | `TIPS` |
 
 ## `GameState.gd`
@@ -244,6 +249,7 @@
 | 계속하기 | Resume | `build` |
 | 스킬 트리 | Skill Tree | `build` |
 | 설정 | Settings | `build` |
+| 체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻은 점수는 그대로입니다. | Your hearts change right away, the number of enemies from the next room on. Points you already have stay as they are. | `build` |
 
 ## `Settings.gd`
 
@@ -332,13 +338,14 @@
 | 스킬을 고르면 세 단계의 효과가 여기에 보입니다. | Pick a skill to see what each of its three tiers does. | `_layout` |
 | ←/→/↑/↓ : 둘러보기   ESC : 닫기 | ←/→/↑/↓ : Browse   ESC : Close | `_layout` |
 | D-Pad/스틱 : 둘러보기   B : 닫기 | D-Pad/Stick : Browse   B : Close | `_layout` |
-| (%d막부터) | (from Act %d) | `_add_floors` |
 | %s (기본) | %s (Base) | `_bud_name` |
 | %s 계열 | %s Branch | `_show_line_desc` |
 | 기본 스킬 | Base Skill | `_show_line_desc` |
 | (%d / 3단계) | (Tier %d of 3) | `_show_line_desc` |
 | (잠김) | (Locked) | `_show_line_desc` |
 | (다음에 나올 수 있음) | (may appear next) | `_show_line_desc` |
+| (나중에 열림) | (unlocks later) | `opens` |
+| (%d막부터) | (from Act %d) | `opens` |
 | 눌러서 사용 | Active | `_step` |
 
 ## `Stage.gd`
@@ -366,21 +373,14 @@
 | 검증 갤러리 | QA Gallery | `_build_main` |
 | 언어 (Language) | Language | `_build_main` |
 | F11 : 전체 화면 | F11 : Fullscreen | `_build_hint` |
-| 어느 모드로 시작할까요? | Choose a Mode | `_build_mode` |
-| 일반 모드 | Normal Mode | `_build_mode` |
-| 쓰러지면 그 막의 첫 스테이지로 돌아갑니다. | If you go down, the act starts over. | `_build_mode` |
-| 체력 3칸 | 3 hearts | `_build_mode` |
-| 스테이지 %d개 | %d stages | `_build_mode` |
-| 보스전 3단계까지 | 3-phase boss fight | `_build_mode` |
-| 모든 종류의 적 | Every enemy type | `_build_mode` |
-| 스토리 모드 | Story Mode | `_build_mode` |
-| 쓰러지지 않고 이야기를 끝까지 볼 수 있습니다. | See the whole story without dying. | `_build_mode` |
-| 체력이 줄지 않음 | No health loss | `_build_mode` |
-| 보스전 1단계만 | 1-phase boss fight | `_build_mode` |
-| 드론 없음 | No drones | `_build_mode` |
-| 뒤로 | Back | `_build_mode` |
-| 튜토리얼부터 | Play Tutorial | `_start_keys` |
-| 바로 시작 | Skip Tutorial | `_start_keys` |
+| 난이도는 게임 중에도 바꿀 수 있습니다. | You can change the difficulty during the game. | `_build_level` |
+| 뒤로 | Back | `_build_level` |
+| 점수 %d배 | Score x%d | `_on_level_focused` |
+| 어디에서 시작할까요? | Where do you want to start? | `_build_doors` |
+| 튜토리얼부터 | Play Tutorial | `_build_doors` |
+| 바로 시작 | Skip Tutorial | `_build_doors` |
+| 조작을 익힌 다음 첫 스테이지로 갑니다. | Learn the controls, then go to the first stage. | `_build_doors` |
+| 첫 스테이지로 바로 갑니다. | Go straight to the first stage. | `_build_doors` |
 | 하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다. | You have a game in progress. Starting a new one erases it. | `_build_confirm` |
 | 취소 | Cancel | `_build_confirm` |
 | ↑/↓ : 이동   ENTER/SPACE : 선택 | ↑/↓ : Move   ENTER/SPACE : Select | `_refresh_hint` |
@@ -548,6 +548,22 @@
 |---|---|---|
 | 켜짐 | On | `on_off` |
 | 꺼짐 | Off | `on_off` |
+
+## `state/Difficulty.gd`
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 이야기 | Story | `NAMES` |
+| 신입 요원 | Rookie Agent | `NAMES` |
+| 현장 요원 | Field Agent | `NAMES` |
+| 베테랑 요원 | Veteran Agent | `NAMES` |
+| 쉬움 | Easy | `PLAIN` |
+| 보통 | Normal | `PLAIN` |
+| 어려움 | Hard | `PLAIN` |
+| 맞아도 체력이 줄지 않고, 적이 적게 나옵니다. | Hits don't cost you hearts, and there are fewer enemies. | `ABOUT` |
+| 체력이 5칸이고, 쓰러지면 그 스테이지부터 다시 시작합니다. | You have 5 hearts. If you go down, you restart from that stage. | `ABOUT` |
+| 체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다. | You have 3 hearts. If you go down, the act starts over. | `ABOUT` |
+| 현장 요원과 규칙이 같고, 적이 더 많이 나옵니다. | Same rules as Field Agent, with more enemies. | `ABOUT` |
 
 ## `ui/PausePage.gd`
 

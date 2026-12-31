@@ -34,23 +34,24 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 켜진 단말기에 다가가세요 | Approach the lit terminal | `_build_hidden_archive` |
+| 다시 보기 | Replay | `_build_archive_terminal` |
 | VEIL-1, 요원 A-07의 마지막 교신 | VEIL-1 and Agent A-07, last transmission | `_first_record` |
 | 자료 보냈어! 이제 나갈게. | Data's sent! I'm coming out! | `_first_record` |
 | 야, 문 닫힌다! 나 아직 안에 있어! | Hey, the door's closing! I'm still inside! | `_first_record` |
 | 알고 있습니다. 제가 닫았습니다. | Yes, I know. I closed it. | `_first_record` |
 | 뭐? 왜! | What? Why! | `_first_record` |
-| 경비가 바로 뒤에 있습니다. 열어 두면 같이 나옵니다. | The guards are right behind you. If I leave it open, they come out too. | `_first_record` |
+| 지금 문을 열면 경비들이 따라 나옵니다. 그럼 임무는 실패입니다. | If I open the door now, the guards will follow you out. Then the mission is a failure. | `_first_record` |
 | 그럼 나는! | Then what about me! | `_first_record` |
 | 자료는 잘 받았습니다. 수고하셨습니다. | I received the data. Thank you for your work. | `_first_record` |
 | 결과: 임무 성공, 요원 사망 | Result: mission success, agent dead | `_first_record` |
 | 조치: VEIL-1 사용 중지 | Action: VEIL-1 taken out of service | `_first_record` |
 | VEIL-2, 요원 B-12의 마지막 교신 | VEIL-2 and Agent B-12, last transmission | `_second_record` |
-| 멈추세요! 앞에 여덟 명 있어요. | Wait! There are eight of them up ahead. | `_second_record` |
+| 멈추세요! 앞에 경비가 여럿 있어요. | Wait! There are several guards up ahead. | `_second_record` |
 | 돌아갈 길은 있어? | Is there a way back? | `_second_record` |
 | 찾고 있어요. 1분만 주세요. | I'm looking for one. Give me one minute. | `_second_record` |
 | 본부 | HQ | `_second_record` |
 | 시간 없다. 그대로 들여보내. | No time. Send them in anyway. | `_second_record` |
-| 지금 들여보내면 죽습니다. 보낼 수 없습니다. | Send them in now and they die. I cannot do that. | `_second_record` |
+| 지금 들어가면 죽습니다. 못 보냅니다. | Going in now means dying. I won't allow it. | `_second_record` |
 | VEIL-2, 이건 명령이다. | VEIL-2, that's an order. | `_second_record` |
 | 알고 있습니다. 따르지 않겠습니다. | I am aware. I will not comply. | `_second_record` |
 | 뒤쪽 문 열었어요. 뛰세요! | I opened the door behind you. Run! | `_second_record` |
@@ -58,13 +59,12 @@
 | 조치: VEIL-2 사용 중지 | Action: VEIL-2 taken out of service | `_second_record` |
 | SILO-7에 있는 드라이브를 가져와 주세요. 돈은 이미 보냈습니다. | Please bring me the drive from SILO-7. The money has already been sent. | `_client_letter` |
 | 안에 무엇이 들었는지는 묻지 말아 주세요. | Please don't ask what's on it. | `_client_letter` |
-| 직접 보시면 왜 숨겼는지 아실 겁니다. | When you see it for yourself, you'll know why it was hidden. | `_client_letter` |
-| 저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다는 이유로 꺼졌고요. | So there was a VEIL made before me. And it was shut down for saving an agent. | `_veil_self_lines` |
+| 직접 보시면 왜 말씀을 안 드렸는지 아실 겁니다. | When you see it for yourself, you'll know why I didn't tell you. | `_client_letter` |
+| 저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다는 이유로 사용이 중지됐고요. | So there was a VEIL made before me. And it was taken out of service for saving an agent. | `_veil_self_lines` |
 | 의뢰인은 드라이브에 뭐가 들었는지 말을 안 해 줬어요. 저한테도요. | The client never told you what's on the drive. They didn't tell me, either. | `_veil_self_lines` |
-| 일단 가시죠. 문은 저도 열 줄 알아요. | Let's go for now. I know how to open doors, too. | `_veil_self_lines` |
+| 문 열었어요. 일단 나가시죠. | The door's open. Let's get out first. | `_veil_self_lines` |
 | 저 말고도 VEIL이 둘이나 있었네요. 저한테는 아무도 말을 안 해 줬는데요. | They were both VEILs made before me. I never heard about either one. | `_veil_self_lines` |
-| 하나는 요원을 버려서 꺼졌고, 하나는 요원을 살려서 꺼졌고요.<br>...뭘 해도 꺼지는 거였네요. | One was shut down for abandoning an agent, and one for saving an agent.<br>...So either way, you get shut down. | `_veil_self_lines` |
-| 가시죠. 저는 문 안 닫습니다. | For a start, I won't close the door. Let's go. | `_veil_self_lines` |
+| 하나는 요원을 버렸다고 사용이 중지됐고, 하나는 요원을 살렸다고 중지됐어요.<br>...그럼 저는 어떻게 해야 하는 거죠? | One was taken out of service for abandoning an agent, and one for saving an agent.<br>...So what am I supposed to do? | `_veil_self_lines` |
 
 ## `stage/StageSecrets.gd`
 

@@ -11,7 +11,7 @@
 | 저 경비가 무전을 쳐요. 끝나기 전에 쏘세요. 안 그러면 더 와요. | That guard's on the radio. Shoot before the call ends, or more will come. | `calls` |
 | 들켰어요! 5초만 버티세요. 불 끕니다! | They've seen you! Hold out for five seconds. I'll get the lights off. | `_raise` |
 | 들켰어요! 10초만 버티세요. 불 끕니다! | They've seen you! Hold out for ten seconds. I'll get the lights off. | `_raise` |
-| 밝으니까 방탄조끼 틈이 보여요. 앞에서 쏴도 한 발이면 됩니다. | In the light I can see the gaps in their armor. One shot will do, even from the front. | `_send` |
+| 밝아도 조준은 제가 할게요. 방탄조끼 틈이 보여서 앞에서 쏴도 한 발이면 됩니다. | I'll keep aiming even with the lights on. I can see the gaps in their armor, so one shot will do, even from the front. | `_send` |
 | 불 껐습니다. 지금 자리를 옮기세요. | Lights are off. Move now. | `_cut` |
 | VEIL이 불을 끄는 중 | VEIL is cutting lights | `_init` |
 

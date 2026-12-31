@@ -12,7 +12,7 @@
 | A : 계속 | A : Continue | `_continue_hint` |
 | 이전 작전 기록에서 남은 구간 발견. 그 지점부터 재개. | Surviving section found in previous operation record. Resuming from that point. | `_build_lines` |
 | 기록에는 여기까지 온 걸로 돼 있습니다. 여기서부터 이어서 가시죠. | According to the record, we've already made it this far. Let's pick up from here. | `_build_lines` |
-| 또 왔네, 요원. 걔는 기록만 보고 아는 거고, 나는 다 기억해. | Back again, agent. The new one only knows what's in the record. I remember all of it. | `_build_lines` |
+| 또 왔네, 요원. 새 VEIL은 기록을 봐야 알지만, 나는 네가 한 걸 다 기억해. | Back again, agent. The new VEIL has to look it up. I remember everything you did. | `_build_lines` |
 | 나는 안 지워졌어, 요원. 네가 지난번에 뭘 했는지 다 기억해. | I didn't get wiped, agent. I remember everything you did last time. | `_build_lines` |
 | 지난번엔 드라이브만 들고 나갔지. 이번엔 나도 데려가. | Last time you walked out with just the drive. This time take me too. | `_build_lines` |
 | 지난번엔 드라이브를 태웠지. 내 기록도 거기 들어 있었어. | Last time you burned the drive. My records were in there. | `_build_lines` |
@@ -43,6 +43,7 @@
 | 출구는 맨 위예요. 발판이 좁으니까 조심해서 올라가세요. | The exit's at the very top. The ledges are narrow, so watch your step. | 들어간 직후 |
 | 바람이 셉니다. 뛰면 옆으로 밀려요. | The wind's strong. It'll push you sideways when you jump. | `_rooftops` |
 | 건너편 저격수는 제가 잡겠습니다. | I'll take care of the sniper across the way. | `_rooftops` |
+| 방패병은 제가 뒤에서 쏠게요. | I'll shoot the shield trooper from behind. | `_rooftops` |
 
 ## 옛 배수로
 
@@ -99,14 +100,6 @@
 | 데이터 센터 | Data Center | 이름 |
 | 경비를 다 잡아야 문이 열립니다. | The door won't open until every guard is down. | 지도의 한마디 |
 | 문이 잠겼어요. 경비가 들어오는 문마다 배전함이 하나씩 있네요. | The door's locked. There's a junction box at each door the guards use. | 들어간 직후 |
-
-## 비상 탈출로
-
-| 한국어 | English | 자리 |
-|---|---|---|
-| 비상 탈출로 | Emergency Exit | 이름 |
-| 나가는 길입니다. 이제 경비도 거의 없어요. | This is the way out. Hardly any guards left. | 지도의 한마디 |
-| 벽에 숫자 보이시죠? 줄어드는 쪽이 출구예요. | See the numbers on the wall? They count down toward the exit. | 들어간 직후 |
 
 ## 돌아가는 길
 
@@ -330,7 +323,6 @@
 | 드라이브 보관실 | Drive Vault | 이름 |
 | 드라이브가 여기 있습니다. 우리를 따라오던 신호도 같이 있고요. | The drive is in here. So is the signal that's been following us. | 지도의 한마디 |
 | ...저쪽이 먼저 왔네요. | ...They got here first. | 들어간 직후 |
-| 최종 탈출 | Final Escape | 이름 |
 | 경험치 | XP | `_stage_in_range` |
 | 회복 | Health | `_stage_in_range` |
 | 정찰 | Recon | `_stage_in_range` |
@@ -368,9 +360,9 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 이쪽이 조용합니다. 방금 확인했습니다. | It is quiet this way. I have just checked. | `_RIVAL_LURES` |
-| 이 길은 비워 뒀습니다. 믿으셔도 됩니다. | I have cleared this route. You can trust me. | `_RIVAL_LURES` |
-| 여기가 빠릅니다. 경비는 다른 데로 보냈습니다. | This way is faster. I sent the guards elsewhere. | `_RIVAL_LURES` |
-| 이번에는 거짓말이 아닙니다. | This time it is not a lie. | `_setup_rival_lure` |
+| 이 길에는 경비가 없습니다. 제가 다른 데로 보냈습니다. | There are no guards on this route. I sent them elsewhere. | `_RIVAL_LURES` |
+| 이 길이 더 빠릅니다. 저를 믿고 이쪽으로 가세요. | This way is faster. Trust me and go this way. | `_RIVAL_LURES` |
+| 이번에는 정말입니다. 이쪽이 안전합니다. | This time I mean it. This way is safe. | `_setup_rival_lure` |
 | VEIL에게 맡긴 장치와 끊은 장치 중 어느 쪽이 많은지에 따라 엔딩이 달라집니다 | The ending depends on whether you entrust more devices to VEIL or cut more of them | `_device_line` |
 | 이 길로 가기 | Take this route | `_build_foot` |
 | ←/→ : 이동   ENTER : 선택   ESC : 메인 메뉴 | ←/→ : Move   ENTER : Select   ESC : Main Menu | `_refresh_hint` |
@@ -411,7 +403,6 @@ VEIL 의 말을 모아 두는 곳.
 | 드라이브가 부서졌으니까 시설도 오래 못 버텨요. 바로 나가셔야 합니다. | With the drive gone, the facility won't last long, either. We have to leave now. | `LEAVING` |
 | 드라이브가 없어진 걸 아직 아무도 몰라요. 모르는 동안에 나가야 합니다. | Nobody knows the drive is gone yet. We have to get out before they do. | `LEAVING` |
 | 드라이브는 그대로 뒀으니까 아무도 안 쫓아와요. 천천히 나가시죠. | The drive is still where it was, so nobody's after us. We can take our time. | `LEAVING` |
-| 제 화면이 거의 나갔습니다. 여기서는 요원이 봐 주셔야 해요. | My screen's almost gone. You'll have to do the looking in here. | `STORY_BRIEFINGS` |
 | 시설 안입니다. 사람은 없는데 설비는 다 돌고 있네요. | We're inside. There's nobody here, but everything's still running. | `ACT_ENTRY` |
 | 핵심부입니다. 여기는 저도 안 보이는 데가 있어요. 그런 데는 요원이 봐 주세요. | This is the core section. There are places in here even I can't see. You'll have to watch those for me. | `ACT_ENTRY` |
 | 드라이브가 여기 없어요. 더 안쪽이에요. 제가 구역을 잘못 셌습니다. ...죄송합니다. | The drive isn't here. It's further in. I counted the zones wrong. ...I'm sorry. | `ACT_ENTRY` |
@@ -742,7 +733,6 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 방패병은 제가 뒤에서 쏠게요. | I'll shoot the shield trooper from behind. | `_demo_street` |
 | 바닥에 그림자가 생기면 거기로 뭐가 떨어집니다. 비키세요. | A shadow on the floor means something's about to fall there. Step away. | `_demo_street` |
 
 ## 폐쇄 지하철, `_subway_tracks`

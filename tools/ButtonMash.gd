@@ -431,7 +431,7 @@ func _restart() -> void:
 		SceneRouter.go(get_tree(), SceneRouter.TITLE)
 		return
 	GameState.start_main_game()
-	GameState.current_stage = rng.randi_range(0, GameState.effective_total_stages() - 1)
+	GameState.current_stage = rng.randi_range(0, GameState.TOTAL_STAGES - 1)
 	note("새 판 stage=%d" % GameState.current_stage)
 	if r <= 3:
 		for i in GameState.current_stage:

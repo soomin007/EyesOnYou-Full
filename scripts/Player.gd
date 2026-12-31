@@ -258,6 +258,7 @@ func fall(delta: float) -> void:
 # 그래서 점프가 W 와 Space 에 함께 묶여 있을 때, W 에 손가락을 얹은 채 Space 를 누르면 점프가 나가지 않았다(2026-12-26 사용자).
 # 그렇게 누른 것을 여기에 적어 다음 틱에 함께 센다.
 const TAPS: Array[StringName] = [&"jump", &"dash", &"skill"]
+var no_jump: float = 0.0                 # 이만큼(초)은 뛰지 않는다. 말을 넘기는 글쇠가 점프와 같은 자리에서 쓴다(ArchiveOverlay)
 var _held: Dictionary = {}               # 지난 틱에 눌려 있던 동작
 var _again: Array[StringName] = []       # 이미 눌려 있는 동작의 다른 키를 새로 누른 것
 
@@ -489,7 +490,8 @@ func _handle_input(delta: float) -> void:
 
 	# 점프 입력은 버퍼에 기억해 두고 매 프레임 소비를 시도(jump buffer). 착지 직전 입력도
 	# 착지 순간 발동하고, coyote 윈도우 안이면 가장자리 이탈 직후에도 지상 점프가 나간다.
-	if _tapped(&"jump"):
+	no_jump = maxf(0.0, no_jump - delta)
+	if _tapped(&"jump") and no_jump <= 0.0:
 		_jump_buffer_t = JUMP_BUFFER_TIME
 	if _jump_buffer_t > 0.0:
 		_jump_buffer_t = maxf(_jump_buffer_t - delta, 0.0)

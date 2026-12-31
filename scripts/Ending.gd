@@ -199,6 +199,9 @@ func _build_record(tight: bool, width: float) -> Control:
 	var items: Array = [["처리", EndingResolver.disposal_label(GameState.disposal_choice)], ["사망", str(GameState.death_count)], ["점수", str(GameState.score)]]
 	if not GameState.held.is_empty():
 		items.push_front(["맡긴 장치", ""])
+	items.push_front(["난이도", Loc.t(Difficulty.NAMES[GameState.level])])
+	if GameState.best_score > GameState.score:
+		items.append(["최고 점수", str(GameState.best_score)])
 	if GameState.truth_seen:
 		items.append(["진실", ""])
 	items.append_array([["걸린 시간", GameState.run_time_text()], ["맞은 횟수", str(GameState.hits_taken)], ["처치", str(GameState.kills_total)]])

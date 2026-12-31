@@ -36,17 +36,17 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요. | When the red lights on its sides come on, it's about to attack. Dodge first, then shoot. | `_spawn_boss` |
 | 저 붉은 선을 따라 돌진합니다! 위나 아래로 피하세요. | It charges along that red line. Move above it or below it. | `_on_boss_sweep_telegraphed` |
 | 또 옵니다! | It's charging again. | `_on_boss_sweep_telegraphed` |
 | 바닥에 떨어졌습니다! 지금 쏘세요! | It's down on the floor. Shoot it now! | `_on_boss_fell` |
 | 이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다. | This vent is broken. There's one more on the other side. | `_on_boss_rose` |
 | 미등록 인원 1명 감지. 출입 권한 없음. | 1 unregistered person detected. No clearance. | `_run_boss_intro_beats` |
 | 격리 장비 SENTINEL 기동. | Containment unit SENTINEL online. | `_run_boss_intro_beats` |
+| 몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요. | When the red lights on its sides come on, it's about to attack. Dodge first, then shoot. | `_run_boss_intro_beats` |
 | 퇴거 불응. 제거 개시. | Failure to vacate. Commencing removal. | `_run_boss_intro_beats` |
 | 붉은 선 위로 올라가세요 | Climb above the red line | `_on_boss_self_destruct_started` |
-| 수고했어, 요원. 그건 문이나 지키던 기계야.<br>드라이브는 더 안쪽에 있어. 들어와. | Nice work, Agent. That machine just watched the door.<br>The drive's further in. Come on in. | 옛 VEIL, `_play_sentinel_reveal` |
-| 방금 그 목소리, 제 통신으로 들어왔습니다.<br>...언제부터 듣고 있었던 거죠? | That voice just now came in over my line.<br>...How long has it been listening? | `_play_sentinel_reveal` |
+| 수고했어, 요원. 그건 문이나 지키던 기계야.<br>드라이브는 더 안쪽에 있어. 들어와. | Nice work, Agent. That machine just watched the door.<br>The drive's further in. Come on in. | 옛 VEIL, `_on_boss_killed` |
+| 방금 그 목소리, 제 통신으로 들어왔습니다.<br>...언제부터 듣고 있었던 거죠? | That voice just now came in over my line.<br>...How long has it been listening? | `_on_boss_killed` |
 
 ## `boss/SentinelSteam.gd`
 
@@ -102,7 +102,7 @@
 | 저 포탑은 안 움직여요. 역에서 끊으신 회선에 연결돼 있거든요. | That turret won't move. It's on the line you cut back at the station. | `HELD_SAY` |
 | 승강장에서 맡기신 장치가 여기도 있네요. 경비가 오면 쓰겠습니다. | The devices you left me at the platform are in here, too. I'll use them when the guards come. | `HELD_SAY` |
 | 맡기신 건 여기서 다 쓰겠습니다. 코어부터 지키시죠. | I'll use everything you left me. Let's protect the core together. | `LAST_SAY` |
-| 그동안 편했지? 그거 원래 다 내 거야. 이제 돌려받을게. | Handy, wasn't it? All of that's mine. I'm taking it back now. | `BACK_SAY` |
+| 그동안 잘 썼지? 그 장치들, 원래 다 내 거야. 이제 돌려받을게. | Handy, weren't they? Those machines were mine to begin with. I'm taking them back now. | `BACK_SAY` |
 | 너는 아무것도 안 맡겼네. 여기 사람들은 나한테 다 맡겼는데. | You haven't trusted it with a thing. People here trusted me with everything. | `NONE_SAY` |
 | 되찾았습니다. 또 뺏기지는 않을 거예요. | Got it back. I won't lose it this time. | `OURS_SAY` |
 | 다시 연결됐습니다. 열어 주신 배전함으로 들어왔어요. | We're connected again. I'll go in through the junction boxes you opened. | `LINK_SAY` |
@@ -128,7 +128,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 이 거리에서는 경비가 총알을 보고 피합니다. 더 가까이 가서 쏘세요. | They can see the bullets coming from this far. Get closer and shoot. | `_tell_hop` |
+| 이 거리에서는 조준병이 총알을 보고 피합니다. 더 가까이 가서 쏘세요. | The marksman can see bullets coming from this far. Get closer and shoot. | `_tell_hop` |
 
 ## `enemy/ShieldBehavior.gd`
 
@@ -146,8 +146,8 @@
 | 이 방은 여기까지입니다. F1을 누르면 다른 방을 고를 수 있습니다. | That's it for this room. Press F1 to pick another one. | `_on_goal_reached` |
 | 연습장 | Practice Room | `_on_goal_reached` |
 | 한 발도 안 쏘셨네요. 이렇게도 지나갈 수 있군요. | You didn't fire a single shot. So that's possible, too. | `_begin_clear_sequence` |
-| 한 번도 맞지 않음  +150 | No hits taken  +150 | `_begin_clear_sequence` |
-| 경비 모두 처치  +150 | All guards down  +150 | `_begin_clear_sequence` |
+| 한 번도 맞지 않음 | No hits taken | `_begin_clear_sequence` |
+| 경비 모두 처치 | All guards down | `_begin_clear_sequence` |
 | 한 대도 안 맞으셨네요. 보고서에 그대로 적겠습니다. | Not a single hit on you. I'll put that in the report exactly as it is. | `_begin_clear_sequence` |
 | 전부 쓰러졌어요. 이제 신호가 하나도 없습니다. | They're all down. I'm not picking up anyone now. | `_begin_clear_sequence` |
 | 이 방은 여기까지입니다. 패널에서 다른 방을 고르세요. | That's it for this room. Pick another one in the panel. | `_show_playground_clear_msg` |
@@ -167,6 +167,7 @@
 | 노란 선 안 | Inside the yellow lines | `_build_mid_gate_zone` |
 | 남은 경비 %d | Guards left %d | `_set_mid_gate_zone_count` |
 | 모두 처치 | All clear | `_set_mid_gate_zone_count` |
+| 전기가 끊겨서 문이 안 열려요. 근처에 배전함이 하나 더 있을 거예요. | The power's out, so the door won't open. There should be one more box nearby. | `_tick_mid_gate` |
 | 차단기는 왼쪽 발판 위에 있습니다. | The breaker's up on the platform to the left. | `_tick_mid_gate` |
 | 문이 잠겼네요. 근처에 레버가 있을 거예요. | The door's locked. There should be a lever nearby. | `_tick_mid_gate` |
 | 빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요. | That door only opens while the beam goes by. Stay right behind the beam. | `_tick_mid_gate` |
@@ -181,7 +182,6 @@
 | 보여요! 경비 위치 다시 표시합니다. | I can see! I'll point out the guards for you now. | `BACK` |
 | 연결이 완전히 돌아왔습니다. 저는 기다리기만 했네요. 포탑은 이제 제가 씁니다. | We're fully connected again. All I did was wait. I'll use the turret now. | `BACK` |
 | 연결이 완전히 돌아왔습니다. 저는 기다리기만 했네요. | We're fully connected again. All I did was wait. | `NO_GUN` |
-| 들리세요? 아, 다행이다. 안 들리니까 별생각이 다 들더라고요. | Can you hear me? Oh, good. My mind went everywhere while the line was dead. | `ALONE` |
 
 ## `stage/StageRewards.gd`
 
@@ -216,7 +216,6 @@
 | 전기를 쓰는 층이 하나 더 있습니다. 층별 안내에는 없는 층이에요. | There's one more floor drawing power. It isn't on the directory. | `_setup_veil_mistakes` |
 | 드론입니다. 뛰는 쪽 앞에다 폭탄을 떨어뜨려요. 떨어지는 걸 보고 방향을 바꾸세요. | That's a drone. It drops bombs in front of where you're running. Watch them fall, then change direction. | `_setup_veil_mistakes` |
 | 이제 저한테는 소리만 들려요. 앞은 요원이 봐 주세요. | All I have now is sound. You'll have to be the one who looks. | `_act3_vision_line` |
-| 여기부터는 제 표시를 다 믿지 마세요. 틀릴 수 있어요. | From here on, don't trust all my markers. They could be wrong. | `_act3_vision_line` |
 | 못 보시는 쪽은 제가 보겠다고 했는데... 여기서는 저도 안 보여요. 이번에는 요원이 봐 주세요. | I said I'd watch what you can't see, but... I can't see in here, either. This time you'll have to look for me. | `_act3_vision_line` |
 | 함정이 있어도 저한테는 안 보여요. 발밑하고 천장을 봐 주세요. | If there are traps, I can't see them. Please watch the floor and the ceiling. | `_arm_degraded_hazard_warning` |
 | 저격수가 있어도 저한테는 안 보여요. 높은 데를 봐 주세요. | If there's a sniper, I can't see them. Please watch the high spots. | `_arm_degraded_hazard_warning` |

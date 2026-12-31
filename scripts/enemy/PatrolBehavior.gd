@@ -561,7 +561,7 @@ func _tell_hop() -> void:
 func _gaps() -> Array[float]:
 	return SWARM_GAPS if e.swarm else (ACE_GAPS if _longs() else GAPS)
 
-# 긴 총으로 멀리서 쏘는 조준병인가. 스토리 모드에는 조준병이 없고, 어두운 방의 경비는 모습만 같고 규칙이 따로 있다.
+# 긴 총으로 멀리서 쏘는 조준병인가. "이야기"에는 조준병이 없고, 어두운 방의 경비는 모습만 같고 규칙이 따로 있다.
 func _longs() -> bool:
 	return e.ace and not NightRules.on and not GameState.story_mode
 

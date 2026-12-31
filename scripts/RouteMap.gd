@@ -19,8 +19,8 @@ var rival_rec_line: String = ""
 # 유인 멘트, 말투 A(결이 어긋난 정중함) 플레이스홀더. 감언과 실제(최고위험 맵)의 어긋남이 본체.
 const _RIVAL_LURES: Array = [
 	"이쪽이 조용합니다. 방금 확인했습니다.",
-	"이 길은 비워 뒀습니다. 믿으셔도 됩니다.",
-	"여기가 빠릅니다. 경비는 다른 데로 보냈습니다.",
+	"이 길에는 경비가 없습니다. 제가 다른 데로 보냈습니다.",
+	"이 길이 더 빠릅니다. 저를 믿고 이쪽으로 가세요.",
 ]
 
 # 막4+(라이벌 노골화)에서 후보가 둘 이상이면, 라이벌이 내 VEIL과 **다른** 맵을 권한다(§4 상충).
@@ -29,7 +29,7 @@ const _RIVAL_LURES: Array = [
 func _setup_rival_lure() -> void:
 	rival_rec_id = ""
 	rival_rec_line = ""
-	if GameState.story_mode or GameState.act_for_stage(GameState.current_stage) < 3:
+	if GameState.act_for_stage(GameState.current_stage) < 3:
 		return
 	var best_risk: int = -1
 	for r in pool:
@@ -49,14 +49,12 @@ func _setup_rival_lure() -> void:
 		# 감언을 접고 역수를 던진다. 그조차 신뢰할 수 없다는 게 본체(tell, 최고위험 유인은 유지).
 		if GameState.rival_lure_shown_total >= 6 \
 				and GameState.rival_lure_followed_total * 3 <= GameState.rival_lure_shown_total:
-			rival_rec_line = "이번에는 거짓말이 아닙니다."
+			rival_rec_line = "이번에는 정말입니다. 이쪽이 안전합니다."
 var hovered_idx: int = 0
 var buttons: Array = []              # 방 카드(PlaceCard). pool 과 차례가 같다
 var page: Control = null
 var talk: Control = null             # VEIL 과 정체 모를 목소리의 말
 var hearts: HeartRow = null          # 다음 방에 들어설 때의 하트
-var _soon: int = 0                   # 다음 방에 들어서며 저절로 차는 하트(GameState.next_refill). 이 화면에서 하나씩 찬다
-var _poured: int = 0                 # 그 가운데 이미 찬 것. 창의 크기가 바뀌어 판을 다시 지어도 이어진다
 var count: Label = null              # 몇 번째 스테이지인가
 var go: Button = null                # 손가락으로 할 때만 있는, 켜진 방으로 들어가는 단추
 var _backs: Array[TextureRect] = []  # 바탕에 어둡게 깐 그림 둘. 번갈아 쓰며 겹쳐 바꾼다
@@ -83,14 +81,14 @@ func _ready() -> void:
 	# (이 시점 불변식: route_history.size() == current_stage)
 	GameState.save_run()
 	# 팔림프세스트, 막 경계(막 시작 스테이지)면 재진입용 스냅샷도 같은 시점에 기록.
-	# 가드(스토리/연습장/막 경계 아님)는 함수 안에서. 완주(record_ending) 시 확정 승격.
+	# 가드(연습장/막 경계 아님)는 함수 안에서. 완주(record_ending) 시 확정 승격.
 	GameState.save_act_snapshot()
 	pool = RouteData.get_route_pool_for_stage(GameState.current_stage, GameState.route_history)
 	var rec: Dictionary = RouteData.choose_veil_recommendation_with_reason(pool, MapData.first_dark(pool, GameState.route_history))
 	recommended_id = str(rec.get("id", ""))
 	recommended_reason = str(rec.get("reason", ""))
 	_setup_rival_lure()
-	var reveal: bool = not GameState.story_mode and GameState.current_stage >= GameState.stages_through_act3() and not GameState.map_extension_seen
+	var reveal: bool = GameState.current_stage >= GameState.stages_through_act3() and not GameState.map_extension_seen
 	if reveal:                       # 막 4 첫 진입, 숨어 있던 단계의 첫 공개(런당 한 번, run.cfg 에 적어 재개할 때 되풀이하지 않는다)
 		GameState.map_extension_seen = true
 		GameState.save_run()
@@ -103,14 +101,11 @@ func _ready() -> void:
 		back.modulate = Color(BACK, 0.0)
 		add_child(back)
 		_backs.append(back)
-	_soon = 0 if GameState.is_act_start(GameState.current_stage) else GameState.next_refill()
 	resized.connect(_layout)
 	_layout()
 	_settle = get_tree().create_timer(GameState.INPUT_LOCKOUT_DURATION)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 	_open()
-	if _soon > 0:
-		_pour()
 	if reveal:
 		_roll_count(GameState.stages_through_act3(), GameState.displayed_total_stages())
 
@@ -125,7 +120,7 @@ func _open() -> void:
 
 # 막 끝에서 장치를 맡기거나 끊은 바로 다음에만, 그것이 어디에 쓰이는지 안내 위에 작게 적는다.
 func _device_line() -> String:
-	if GameState.held.is_empty() or not GameState.current_stage in ([2] if GameState.story_mode else [GameState.act_start_stage(1), GameState.act_start_stage(2)]):
+	if GameState.held.is_empty() or not GameState.current_stage in [GameState.act_start_stage(1), GameState.act_start_stage(2)]:
 		return ""
 	return "VEIL에게 맡긴 장치와 끊은 장치 중 어느 쪽이 많은지에 따라 엔딩이 달라집니다"
 
@@ -201,7 +196,7 @@ func _build_status(at: Rect2, tight: bool) -> void:
 	var life: Vector3i = _life()
 	hearts = HeartRow.new()
 	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hearts.set_state(life.x - _soon + _poured, life.y, life.z, GameState.help_hearts())
+	hearts.set_state(life.x, life.y, life.z)
 	hearts.size = hearts.custom_minimum_size
 	hearts.scale = Vector2.ONE * minf(0.84 if not tight else 0.64, (at.size.x * 0.6) / hearts.size.x)
 	hearts.position = Vector2(at.end.x - hearts.size.x * hearts.scale.x, at.position.y + (at.size.y - hearts.size.y * hearts.scale.y) * 0.5)
@@ -209,18 +204,6 @@ func _build_status(at: Rect2, tight: bool) -> void:
 
 func _stage_of(total: int) -> String:
 	return "STAGE %d / %d" % [GameState.current_stage + 1, total]
-
-# 쓰러져서 더 받은 하트가 다음 방에 들어서기 전에 하나씩 찬다. 회복 아이템을 얻을 때와 같은 소리가 난다.
-func _pour() -> void:
-	var tw: Tween = create_tween()
-	tw.tween_interval(0.5)
-	for i in _soon:
-		tw.tween_callback(func() -> void:
-			_poured += 1
-			var life: Vector3i = _life()
-			hearts.set_state(life.x - _soon + _poured, life.y, life.z, GameState.help_hearts())
-			SfxPlayer.play("hp_collect", -4.0))
-		tw.tween_interval(0.25)
 
 # 막 4에 처음 들어서면 숨어 있던 스테이지가 드러난다. 그림 위에 적힌 숫자가 그 자리에서 늘어난다.
 func _roll_count(from: int, to: int) -> void:
@@ -505,6 +488,10 @@ func _hide_pause() -> void:
 
 func _on_pause_resume() -> void:
 	_hide_pause()
+
+# 일시정지 화면에서 난이도를 바꿨다. 다음 방에 들어설 때의 하트를 다시 그린다.
+func _on_level_changed() -> void:
+	_layout()
 
 func _on_pause_settings() -> void:
 	if settings_overlay != null:

@@ -12,6 +12,9 @@
 | 건너뛰기 | Skip | `_build_skip` |
 | ENTER : 건너뛰기 | ENTER : Skip | `_build_skip` |
 | START : 건너뛰기 | START : Skip | `_build_skip` |
+| 다음 | Next | `_build_next` |
+| SPACE : 다음 | SPACE : Next | `_build_next` |
+| A : 다음 | A : Next | `_build_next` |
 | 터널 시험 구간의 끝입니다 | This is the end of the tunnel test section | `_show_end_panel` |
 | 본편에서는 여기에서 드라이브를 어떻게 할지 고릅니다. | In the full game, this is where you choose what to do with the drive. | `_show_end_panel` |
 | 선택 화면 보기 | Preview the choice | `_show_end_panel` |
@@ -52,7 +55,7 @@
 
 ## `DisposalChoiceOverlay.gd`
 
-드라이브를 회수한 직후에 뜬다.
+드라이브를 회수한 직후에 코어 복도(CoreTunnel)에서 뜬다.
 
 | 한국어 | English | 자리 |
 |---|---|---|
@@ -88,6 +91,7 @@
 | 사망 | Deaths | `_build_record` |
 | 점수 | Score | `_build_record` |
 | 맡긴 장치 | Entrusted devices | `_build_record` |
+| 최고 점수 | High Score | `_build_record` |
 | 진실 | Truth | `_build_record` |
 | 걸린 시간 | Time | `_build_record` |
 | 맞은 횟수 | Hits Taken | `_build_record` |
@@ -205,7 +209,7 @@
 | 제 신호가 큰길까지는 닿거든요. 거기까지는 안내할게요. | My signal reaches as far as the main road. I'll guide you that far. | `get_epilogue_lines` |
 | 나오셨네요. 드라이브는 두고 오셨다고 보고하겠습니다. | You're out. And you left the drive. I'll report it that way. | `get_epilogue_lines` |
 | 신호가 곧 끊겨요. 안내는 여기까지입니다. | My signal's about to cut out. This is as far as I can take you. | `get_epilogue_lines` |
-| 밖입니다. 저는 아직 켜져 있네요. | We're outside. Looks like I'm still on. | `get_epilogue_lines` |
-| 꺼질 때까지는 계속 안내하겠습니다. | I'll keep guiding you until I shut off. | `get_epilogue_lines` |
+| 밖입니다. 저는 아직 사용 중지가 안 됐네요. | We're outside. They haven't taken me out of service yet. | `get_epilogue_lines` |
+| 그때까지는 계속 안내하겠습니다. | Until they do, I'll keep guiding you. | `get_epilogue_lines` |
 | 끝났습니다, 요원. | It's over, Agent. | `get_epilogue_lines` |
 | 수고 많으셨습니다. | You did well. | `get_epilogue_lines` |

@@ -7,7 +7,7 @@ extends Control
 
 const HOLD: float = 0.2            # 멈추자마자 눌리는 사고를 막는 시간
 
-var acts: Array = []               # [{text, cb}]
+var acts: Array = []               # [{text, cb}]. level 이 참인 줄에는 지금 난이도를 함께 적는다
 var scene_kind: String = ""        # stage, map, tutorial, trial. 무엇을 적을지 정한다
 var layer: CanvasLayer = null
 var _page: Control = null
@@ -74,6 +74,10 @@ func _layout() -> void:
 	if at >= 0:
 		GameState.arm_focus_with_delay(layer, _buttons[at] as Button, HOLD)
 
+# 난이도를 바꾼 다음. 초점은 바꾸는 창이 열리기 전에 있던 줄에 그대로 둔다.
+func renew() -> void:
+	_layout()
+
 # 어두운 방에서는 스킬 단추가 손전등이다. 폭발물을 익힌 요원은 길게 눌러 던진다(Player._night_button).
 func _keys() -> String:
 	var line: String = GameState.controls_hint_line()
@@ -90,7 +94,10 @@ func _menu(at: Vector2, tight: bool) -> void:
 	v.add_child(title)
 	v.add_child(UiKit.gap(UiKit.S5 if not tight else UiKit.S2))
 	for a in acts:
-		var b: Button = UiKit.button(str((a as Dictionary)["text"]), UiKit.NORMAL if OrientationGuard.is_touch_device() else UiKit.QUIET, UiKit.BODY, 280.0)
+		var says: String = str((a as Dictionary)["text"])
+		if (a as Dictionary).has("level"):
+			says = "%s: %s" % [Loc.t(says), Loc.t(Difficulty.NAMES[GameState.level])]
+		var b: Button = UiKit.button(says, UiKit.NORMAL if OrientationGuard.is_touch_device() else UiKit.QUIET, UiKit.BODY, 280.0)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.process_mode = Node.PROCESS_MODE_ALWAYS
 		b.pressed.connect((a as Dictionary)["cb"] as Callable)

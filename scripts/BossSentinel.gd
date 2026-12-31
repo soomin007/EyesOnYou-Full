@@ -31,14 +31,11 @@ signal detonated(pos: Vector2)
 # ─── 체력 ───
 const HP_MAX: int = 34                   # 총알 한 발이 1을 깎는다. 여러 갈래로 쏘아도 한 발만 박히게 바꾸면서(2026-12-29) 싸움이 길어지지 않게 50에서 줄였다
 const USUAL_POWER: float = 1.45          # 막 3까지 고를 수 있는 보통의 카드가 내는 화력(GameState.offense_factor). 이보다 센 요원에게만 체력을 더한다
-const HP_MAX_STORY: int = 8              # 스토리 모드. 페이즈가 없다
 const HP_PHASE2_RATIO: float = 0.70      # 체력으로 페이즈가 넘어가는 자리. 막대의 눈금과 같다
 const HP_PHASE3_RATIO: float = 0.35
 const END_RATIO: float = 0.10            # 이만큼 남으면 총알로는 더 줄지 않고 터질 준비를 한다
 const LAST_STRETCH: float = 0.26         # 두 번 떨어진 보스는 이만큼 남으면 일찍 일어난다. 마지막 페이즈를 총으로 끝낼 몫이다
-const END_STORY: int = 2
 const FALL_BITE: float = 0.25            # 증기에 맞아 떨어질 때 빠지는 몫
-const FALL_BITE_STORY: float = 0.50
 const PAUSE: float = 1.2                 # 페이즈가 바뀔 때 울부짖으며 멈춰 있는 시간. 총알은 그대로 맞는다
 
 # ─── 떨어지고 눕고 일어나기 ───
@@ -123,7 +120,6 @@ var p3_threshold: int = 15
 var intro_hold: bool = false             # 등장 장면이 흐르는 동안(SentinelDirector)
 var waking: int = 0                      # 등장 장면에서 어디까지 깨어났나. 0 잠듦, 1 눈과 불이 켜짐, 2 울부짖음, 3 어깨의 등이 켜짐. 그림(HulkRig)만 본다
 var phase: int = 1
-var story_simplified: bool = false
 var dir: int = 1
 var dead: bool = false
 var visual: Node2D
@@ -172,10 +168,6 @@ func _ready() -> void:
 	add_to_group("boss")
 	collision_layer = 4
 	collision_mask = 0                   # 떠다니는 몸은 발판을 지나다닌다
-	story_simplified = GameState.story_mode
-	if story_simplified:
-		max_hp = HP_MAX_STORY
-		hp = HP_MAX_STORY
 	_recalc_thresholds()
 	var col := CollisionShape2D.new()
 	var shape := RectangleShape2D.new()
@@ -190,9 +182,7 @@ func _ready() -> void:
 
 # 스킬로 세진 요원에게는 체력도 조금 많다. 화력이 커진 만큼을 그대로 곱하면 스킬을 키운 보람이 없으므로 제곱근으로 누그러뜨린다.
 func toughen(power: float) -> void:
-	if story_simplified:
-		return
-	max_hp = roundi(float(HP_MAX) * sqrt(maxf(1.0, power / USUAL_POWER)))
+	max_hp = roundi(float(HP_MAX) * sqrt(maxf(1.0, power / USUAL_POWER)) * Difficulty.boss_share())
 	hp = max_hp
 	_recalc_thresholds()
 
@@ -202,17 +192,15 @@ func _recalc_thresholds() -> void:
 
 # 총알로 더 줄지 않는 자리. 여기에 닿으면 터질 준비를 한다.
 func last_hp() -> int:
-	return END_STORY if story_simplified else maxi(2, roundi(float(max_hp) * END_RATIO))
+	return maxi(2, roundi(float(max_hp) * END_RATIO))
 
 # 누운 보스가 일찍 일어나는 체력. 처음 떨어졌을 때는 페이즈 3의 눈금이다.
 func wake_hp() -> int:
-	if story_simplified:
-		return last_hp()
 	return maxi(last_hp() + 1, roundi(float(max_hp) * LAST_STRETCH)) if falls >= 2 else p3_threshold
 
 # 다시 도전한 요원은 닿았던 페이즈에서 시작한다. broken 은 이미 망가진 구멍의 수다.
 func restore_phase(target: int, broken: int) -> void:
-	if story_simplified or dead or target < 2:
+	if dead or target < 2:
 		return
 	phase = mini(target, 3)
 	falls = broken
@@ -264,8 +252,6 @@ func _physics_process(delta: float) -> void:
 	_move()
 	_bomb_tick(delta)
 	_check_touch_player()
-	if story_simplified:
-		return
 	if phase >= 3:
 		_lunge_cd -= delta
 		if _lunge_cd <= 0.0:
@@ -288,8 +274,6 @@ func _pause_step(delta: float) -> void:
 
 # 떨어진 횟수와 체력 가운데 앞선 쪽. 떨어져서 넘어가는 것이 아니면, 이 페이즈의 큰 공격을 한 번은 보인 다음에 넘어간다.
 func _next_phase() -> int:
-	if story_simplified:
-		return 1
 	var by_falls: int = mini(falls + 1, 3)
 	if by_falls > phase:
 		return by_falls
@@ -298,7 +282,7 @@ func _next_phase() -> int:
 
 # 마지막 페이즈의 큰 공격까지 보였는가. 그 전에 체력이 바닥나면 남은 페이즈를 하나씩 지난 다음에 터질 준비를 한다.
 func _shown_all() -> bool:
-	return story_simplified or (phase >= 3 and _swept)
+	return phase >= 3 and _swept
 
 func _transition_to(new_phase: int) -> void:
 	phase = new_phase
@@ -399,8 +383,7 @@ func _touch_down() -> void:
 	global_position.y = _down_y
 	velocity = Vector2.ZERO
 	falls += 1
-	var bite: float = FALL_BITE_STORY if story_simplified else FALL_BITE
-	hp = maxi(last_hp(), hp - maxi(1, roundi(float(max_hp) * bite)))
+	hp = maxi(last_hp(), hp - maxi(1, roundi(float(max_hp) * FALL_BITE)))
 	_end_owed = hp <= last_hp()
 	var at := Vector2(global_position.x, _down_y + LIE_Y)
 	SfxPlayer.play_at("bomb_explode", at, -2.0, 1.0, "boss_slam")

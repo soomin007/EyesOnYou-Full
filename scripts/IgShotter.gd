@@ -67,7 +67,7 @@ func _run() -> void:
 func _new_game(stage_idx: int, skills: Dictionary, story: bool = false) -> void:
 	get_tree().paused = false  # 앞의 장면이 멈춰 둔 채로 끝났을 때를 막는다
 	GameState.start_main_game()
-	GameState.story_mode = story
+	GameState.level = Difficulty.STORY if story else Difficulty.FIELD
 	GameState.current_stage = stage_idx
 	GameState.seen_enemies = BestiaryData.all_ids()
 	for k in skills.keys():

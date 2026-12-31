@@ -9,14 +9,12 @@ extends StageModule
 # HUD·자막은 CanvasLayer라 무관) + 드물게 화면 간섭 밴드. 거짓-렌더 tell(대상 지정·붉은 혼합)과 달리
 # 화면 전체·바이올렛 단독이라 구별된다. 막5(대면)는 캐스트·빈도 모두 강화. 막1~3은 깨끗(대비 좌표).
 func _apply_act_rival_tint() -> void:
-	if GameState.story_mode:
-		return
 	var act: int = GameState.act_for_stage(GameState.current_stage)
 	if act < 3:   # 0-based: 3=막4, 4=막5
 		return
 	var final_act: bool = act >= 4
-	# 구운 방은 막의 색까지 그림에 담겨 있다. 그 위에 한 번 더 얹으면 막4의 잿빛이 자줏빛으로 탁해지고,
-	# 이 색을 얹지 않는 스토리 모드와도 빛깔이 달라진다. 그래서 색은 예전 그림의 방에만 얹고, 간섭 띠는 둘 다에 둔다.
+	# 구운 방은 막의 색까지 그림에 담겨 있다. 그 위에 한 번 더 얹으면 막4의 잿빛이 자줏빛으로 탁해진다.
+	# 그래서 색은 예전 그림의 방에만 얹고, 간섭 띠는 둘 다에 둔다.
 	if BakedRoom.live == null:
 		var cast := CanvasModulate.new()
 		cast.color = Color(0.99, 0.88, 1.0) if final_act else Color(1.0, 0.94, 1.0)
@@ -62,7 +60,7 @@ func _rival_interference_flash(layer: CanvasLayer) -> void:
 # 14-1 P2/P3 도달 · 라이벌의 최대 HP 잠금을 부순다(런 영속, 사망 P1 리셋에도 유지).
 # 풀린 하트는 채워서 반환(되찾음이 보상으로 체감되게).
 func _break_rival_lock(count: int) -> void:
-	if GameState.story_mode or GameState.rival_locks_broken >= count:
+	if GameState.rival_locks_broken >= count:
 		return
 	GameState.rival_locks_broken = count
 	GameState.player_hp = mini(GameState.player_hp + 1, GameState.effective_max_hp())
@@ -73,7 +71,7 @@ func _break_rival_lock(count: int) -> void:
 # 강탈이라 컷씬을 틀고 잠긴 하트를 잠깐 맥동시킨다. 수치는 rival_locks_active()가
 # 막 함수로 이미 반영하므로 이 비트는 전달 전담(각본 비트 = 죽음 반응형 아님, 공정).
 func _maybe_rival_lock_beat() -> void:
-	if GameState.story_mode or GameState.playground_active:
+	if GameState.playground_active:
 		return
 	if not GameState.is_act_start(GameState.current_stage):
 		return
@@ -155,7 +153,7 @@ func _open_rival_lock_cutscene(act_num: int) -> void:
 	var showcase := HeartRow.new()
 	showcase.draw_scale = 2.1
 	showcase.pulse_locks = true
-	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active(), GameState.help_hearts())
+	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
 	# 라이벌 초상은 은닉판 고정 · 이 비트의 라이벌은 실체 없는 무전 목소리다(정체 공개는 14-1).
 	# 다회차(공개 게이트 통과) 런에서 거대 눈이 뜨던 것도 함께 막는다(4차 피드백 "징그럽다").
 	host.subtitles._play_story_dialogue(lock_lines(act_num, GameState.truth_seen), Callable(), showcase)
