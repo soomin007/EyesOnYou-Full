@@ -117,6 +117,7 @@ const ORDER: Array = [
 	"scripts/ArchiveOverlay.gd",
 	"scripts/EnemyIcon.gd",
 	"scripts/stage/RecordGhost.gd",
+	"scripts/cut/CutWire.gd",
 	"scripts/LeverInteractable.gd",
 	"scripts/BulletTrap.gd",
 	"scripts/LaserTripwire.gd",

@@ -276,18 +276,20 @@ static func needs(rid: String, seg: int) -> Array[String]:
 		return out
 	if id_of(rid, seg) != "":
 		out.append(id_of(rid, seg))
-	var foes: Array = _foes(MapData.room(rid, seg))
-	# 정찰병이 서는 방에는 막 2부터 조준병이 섞인다(StageWaves.ACE_SHARE)
-	if foes.has("patrol") and not GameState.story_mode and GameState.act_for_stage(int(RouteData.get_route_by_id(rid).get("max_stage", 99))) > 0:
-		foes.append("ace")
+	var room: Dictionary = MapData.room(rid, seg)
+	var foes: Array = _foes(room)
+	# 정찰병이 서는 밝은 방에는 막 2부터 경비 로봇이 섞인다(StageWaves.ACE_SHARE). 떼의 앞장으로만 오는 로봇은 그 자리에 적혀 있다. 어두운 방의 경비는 사람이다
+	if not GameState.story_mode and not room.has("night") and (foes.has("patrol") and GameState.act_for_stage(int(RouteData.get_route_by_id(rid).get("max_stage", 99))) > 0
+			or str(room).contains("\"elite\": true") or str(room).contains("\"ace\": true")):
+		foes.append("robo")
 	# 떼로 몰려오는 경비(Enemy.swarm). 줄을 타고 오는 떼이거나, 자리마다 "swarm" 이라고 적은 경비다
-	if MapData.room(rid, seg).has("rush") or str(MapData.room(rid, seg)).contains("\"swarm\": true"):
+	if room.has("rush") or str(room).contains("\"swarm\": true"):
 		foes.append("swarm")
 	for kind in ["agent", "agent_back"] + foes + (ALSO.get(rid, []) as Array):
 		var id: String = "actors/" + str(SHEET.get(kind, kind))
 		if known(id) and not out.has(id):
 			out.append(id)
-	for page in BakedDevice.needs(MapData.room(rid, seg)):
+	for page in BakedDevice.needs(room):
 		if known("devices/" + page):
 			out.append("devices/" + page)
 	return out

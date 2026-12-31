@@ -424,7 +424,7 @@ func _spawn_enemies_fallback() -> void:
 # 1/67 은 한 판에 셋, 1/200 은 한두 번이라 두 번 다 너무 잦다는 말을 들었다(2026-08-20, 2026-12-27).
 const SHINY_CHANCE: float = 1.0 / 900.0
 
-# 정찰병 자리에 서는 조준병(Enemy.ace)의 비율. 막 1에는 없고 뒤로 갈수록 는다. 어려움은 눈에 보이는 것, 곧 적의 수와 강한 적의 비율로만 올린다.
+# 정찰병 자리에 서는 조준병(Enemy.ace)의 비율. 밝은 방에서는 경비 로봇의 모습이다(Enemy.robot). 막 1에는 없고 뒤로 갈수록 는다. 어려움은 눈에 보이는 것, 곧 적의 수와 강한 적의 비율로만 올린다.
 # 같은 모습의 적이 막에 따라 다르게 쏘거나 단단해지거나 빨라지는 숫자는 두지 않는다(2026-12-29 사용자, docs/design/fun_pass.md).
 const ACE_SHARE: Array[float] = [0.0, 0.34, 0.5, 0.62, 0.72]
 const ACE_RISK3_BONUS: float = 0.15
@@ -509,7 +509,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	if bool(host._map_data.get("waves_hunt", false)) and kind in [0, 3, 4, 7] \
 			and disguise_kind < 0 and not feign:
 		e.set("hunt", true)
-	# 정예병(보라색 계급장). 방이 자리를 정한다("elite": true). 막 3에서 혼자 선 것을 먼저 만나고, 막 4와 막 5에서는 떼의 절반 남짓에 하나씩 앞장을 선다(StageRush).
+	# 정예병. 대형 로봇의 모습이다. 방이 자리를 정한다("elite": true). 막 3에서 혼자 선 것을 먼저 만나고, 막 4와 막 5에서는 떼의 절반 남짓에 하나씩 앞장을 선다(StageRush).
 	# 우연에 맡겨 섞으면 포탑이나 저격수와 겹쳐 지나갈 수 없는 판이 나오고, 다시 와도 같은 자리에 같은 적이 서지 않는다.
 	# 방해 장치와 호출병, 둥지 저격수, 위장하거나 못 본 척하는 적은 정예병이 되지 않는다(계급장이 거짓을 깬다). 이야기 모드와 어두운 방에도 없다.
 	# 연습장에서는 "정예 강제"를 켜면 모두 정예병이다.
@@ -523,13 +523,16 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		if traits.has("ace"):              # 방이 정한 자리. 통신 두절 구역처럼 어두운 데에서 조준병이 겹치면 지나갈 수 없는 방에 적는다
 			aimer = bool(traits["ace"]) and not GameState.story_mode
 		e.set("ace", aimer or elite or host.night.plain())
-		e.set("robot", (aimer or elite) and not host.night.plain())
+		var robot: bool = (aimer or elite) and not host.night.plain()
+		e.set("robot", robot)
+		shape.size = GuardRig.box_of(robot, elite)      # 로봇은 몸이 크다
+		col.position.y = -shape.size.y * 0.5
 	host.add_child(e)
 	# 접지 그림자 · 재머(장치)는 제외, 나머지 전 유닛(공중 드론 포함 = 지면 투영이 높이감).
 	if kind != 5:
 		var esh := GroundShadow.new()
 		esh.target = e
-		esh.base_width = 30.0 if kind in [0, 4, 7] else 24.0
+		esh.base_width = (30.0 if kind in [0, 4, 7] else 24.0) * GuardRig.size_of(e.get("robot") == true, elite)
 		host.add_child(esh)
 	_had_enemies = true   # 이스터에그(평화주의) · 적이 있던 맵에서만 인정
 	e.global_position = pos
@@ -547,18 +550,18 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		if is_instance_valid(e):
 			if e.get("env_killed") == true:
 				suppressed = true
-		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, bare)
+		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, bare, is_instance_valid(e) and (e as Enemy).robot)
 		# 회복 조각은 요원이 잡은 적만 낸다. 스스로 터진 자폭병은 맞아 준 것이지 잡은 것이 아니다.
 		if not suppressed and is_instance_valid(e) and not (e as Enemy).behavior.blew_up():
 			HealShard.drop(host, at_pos, host.player))
 	return e
 
-func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false) -> void:
+func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false, robot: bool = false) -> void:
 	# 처치 파편(그래픽 패키지 1차) · 보상 여부와 무관한 그림(환경 처치도 부서지는 건 같다).
 	# 엘리트·황금은 짧은 히트스톱까지(일반 처치는 빈도가 높아 제외 · 피로 방지).
 	if not host.night.hushing:
 		if not NightRules.on:                 # 어두운 방의 경비는 사람답게 맞고 쓰러진다. 터지는 불덩이는 숨어 다니는 방에 어울리지 않는다
-			Fx.death_burst(host, at_position, elite, shiny)
+			Fx.death_burst(host, at_position, elite, shiny, robot)
 	if elite or shiny:
 		Fx.kill_hitstop(host.get_tree())
 	# 무보상 경로 2종 · 점수도 XP도 없음. ⓐ 경보 진압 경비 · "들키면 파밍 이득"을 원천 차단

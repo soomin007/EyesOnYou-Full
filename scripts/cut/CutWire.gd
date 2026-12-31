@@ -3,6 +3,7 @@ extends Node2D
 
 # 천장의 정비 구멍에서 경비를 내려 주는 강철 줄. 경비의 등에 걸려 있어서, 사람이 허공에서 나타나지 않고 화면 위에서 매달려 내려온다.
 # 발이 닿거나 도중에 쓰러지면 고리가 풀리고, 줄은 위로 말려 올라간다.
+# 로봇(Enemy.robot)은 줄을 타지 않고 뛰어내려 무릎으로 받는다. 줄을 탄 사람과 같은 때에 닿도록 화면 위에서 그만큼 기다렸다가 떨어진다.
 
 const TOP: float = -112.0                # 줄이 나오는 높이. 화면의 윗변보다 위다
 const SLOW: float = 700.0                # 매달려 내려오는 빠르기
@@ -20,6 +21,7 @@ var _low: Vector2 = Vector2.ZERO         # 줄의 아래 끝
 var _was: Vector2 = Vector2.ZERO         # 지난 물리 틱과 이번 물리 틱의 발 자리. 화면에는 그 사이가 보인다
 var _now: Vector2 = Vector2.ZERO
 var _side: float = 0.0
+var _wait: float = INF                   # 로봇이 뛰어내리기까지 남은 시간. INF 면 아직 재지 않았다
 var _off: float = -1.0                   # 고리가 풀린 뒤 흐른 시간. 아직 걸려 있으면 음수다
 
 static func of(host: Node, e: Enemy, from: float = TOP) -> CutWire:
@@ -34,10 +36,11 @@ static func of(host: Node, e: Enemy, from: float = TOP) -> CutWire:
 	w.z_index = -1                       # 사람의 등 뒤로 지나간다
 	w.process_physics_priority = 1       # 적이 움직인 다음에 빠르기를 줄인다
 	w.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	w.visible = not e.robot
 	host.add_child(w)
 	return w
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _off >= 0.0:
 		return
 	if not is_instance_valid(who) or who.dead:
@@ -46,10 +49,37 @@ func _physics_process(_delta: float) -> void:
 	who.touch_cd = maxf(who.touch_cd, SOFT)
 	if who.is_on_floor():
 		_off = 0.0
+		if who.robot:
+			Fx.land_dust(get_parent(), who.global_position, 1.0)
+		return
+	if who.robot:
+		if is_inf(_wait):
+			_wait = _late()
+		if _wait > 0.0:
+			_wait -= delta
+			who.velocity.y = -Enemy.GRAVITY * delta      # 다음 틱에 붙을 빠르기를 미리 뺀다. 그동안 제자리에 떠 있다
 		return
 	who.velocity.y = minf(who.velocity.y, pace)
 	_was = _now
 	_now = who.global_position
+
+# 줄을 타고 내려오는 것보다 뛰어내리는 것이 빠른 만큼. 밑에 바닥이 없으면 기다리지 않는다.
+func _late() -> float:
+	var land: float = INF
+	for side: float in [-18.0, 0.0, 18.0]:
+		var from := Vector2(who.global_position.x + side, who.global_position.y)
+		var hit: Dictionary = get_world_2d().direct_space_state.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + Vector2(0.0, 1200.0), 1))
+		if not hit.is_empty():
+			land = minf(land, (hit["position"] as Vector2).y)
+	if is_inf(land):
+		return 0.0
+	var high: float = maxf(land - who.global_position.y, 0.0)
+	return _drop_time(high, pace) - _drop_time(high, Enemy.MAX_FALL_SPEED)
+
+# 가만히 있다가 떨어져서 high 만큼 내려오는 데 걸리는 시간. 빠르기는 most 를 넘지 않는다.
+static func _drop_time(high: float, most: float) -> float:
+	var ramp: float = most * most / (2.0 * Enemy.GRAVITY)
+	return sqrt(2.0 * high / Enemy.GRAVITY) if high <= ramp else most / Enemy.GRAVITY + (high - ramp) / most
 
 func _process(delta: float) -> void:
 	if _off < 0.0 and is_instance_valid(who):

@@ -387,19 +387,19 @@ func read_stairs(v: Vector2, dt: float) -> Vector2:
 	var on: bool = stairs != null and feet.on != null
 	_uphill = ease_to(_uphill, -signf(stairs.slope()) * face() if on else 0.0, 10.0, dt)
 	if on:
-		v.x = (host as CharacterBody2D).get_position_delta().x / get_physics_process_delta_time()
+		v.x = (host as CharacterBody2D).get_position_delta().x / get_physics_process_delta_time() / bulk
 	_pair = ease_to(_pair, 1.0 if on and _uphill < -0.3 and absf(v.x) < 8.0 else 0.0, 14.0, dt)
 	return v
 
 # 계단에서는 한 발에 디딤판 treads 개를 오르는 보폭으로 걷는다.
 func stair_stride(flat: float, treads: float) -> float:
-	return lerpf(flat, stairs.deep() * treads * 2.0, absf(_uphill)) if stairs != null else flat
+	return lerpf(flat, stairs.deep() * treads * 2.0 / bulk, absf(_uphill)) if stairs != null else flat
 
 # 서 있을 때는 두 발을 이웃한 디딤판에 하나씩 놓는다. 평지처럼 벌리면 뒷발이 두 층 위에 걸려 무릎을 꿇은 것처럼 보인다.
 func stand_on_stairs(s: Stance) -> void:
 	if stairs == null:
 		return
-	var half: float = stairs.deep() * 0.5
+	var half: float = stairs.deep() * 0.5 / bulk
 	s.ff.x = lerpf(s.ff.x, half, absf(_uphill))
 	s.bf.x = lerpf(s.bf.x, -half, absf(_uphill))
 
@@ -421,7 +421,7 @@ func on_treads(ground: bool) -> void:
 	st.bf = _on_tread(1, st.bf, at)
 
 func _on_tread(i: int, sole: Vector2, at: Vector2) -> Vector2:
-	var x: float = at.x + sole.x * face()
+	var x: float = at.x + sole.x * bulk * face()
 	var n: int = _rungs[i]
 	if sole.y <= -0.6:
 		_rungs[i] = NO_RUNG
@@ -431,10 +431,10 @@ func _on_tread(i: int, sole: Vector2, at: Vector2) -> Vector2:
 		_rungs[i] = n
 	# 든 발은 디딤판의 코를 이은 줄을 따라 넘어가고, 내려놓을수록 디딤판의 가운데로 간다.
 	var k: float = clampf(1.0 + sole.y / 5.0, 0.0, 1.0)
-	var out := Vector2((lerpf(x, stairs.middle(n, x), k) - at.x) * face(), sole.y + lerpf(stairs.line(x), stairs.top(n), k) - at.y)
+	var out := Vector2((lerpf(x, stairs.middle(n, x), k) - at.x) * face() / bulk, sole.y + (lerpf(stairs.line(x), stairs.top(n), k) - at.y) / bulk)
 	if _pair > 0.0:
 		var m: int = stairs.rung(at.x)
-		out = out.lerp(Vector2((stairs.middle(m, at.x) - at.x) * face() + 2.2 * signf(sole.x), stairs.top(m) - at.y), _pair)
+		out = out.lerp(Vector2((stairs.middle(m, at.x) - at.x) * face() / bulk + 2.2 * signf(sole.x), (stairs.top(m) - at.y) / bulk), _pair)
 	return out
 
 # 출발과 멈춤과 돌아서기를 알아챈다. ahead 는 지금 앞으로 가는 빠르기(뒷걸음이면 음수), fast 는 이 걸음의 보통 빠르기다. 걸음을 섞기 전에 부른다.
@@ -882,7 +882,7 @@ func solve() -> void:
 		# 발밑 그늘. 두 발 가운데에 깔리고 발이 뜨면 작아져 사라진다.
 		var low: float = minf(st.hip.x, minf(fr.x, bk.x))
 		var far: float = maxf(st.hip.x, maxf(fr.x, bk.x))
-		put(SHADE, Vector2((low + far) * 0.5 + 1.0, clampf(_ground - global_position.y, 0.0, 60.0)), 0.0, _stand * (0.62 + (far - low) / 44.0) * clampf(1.0 - climb / 12.0, 0.0, 1.0))
+		put(SHADE, Vector2((low + far) * 0.5 + 1.0, clampf((_ground - global_position.y) / bulk, 0.0, 60.0)), 0.0, _stand * (0.62 + (far - low) / 44.0) * clampf(1.0 - climb / 12.0, 0.0, 1.0))
 		if stairs != null and _uphill != 0.0:
 			# 층계에는 넓은 그늘이 깔릴 바닥이 없다. 낮은 쪽 발 밑에만 작게 깐다.
 			put(SHADE, st.ff if st.ff.y > st.bf.y else st.bf, 0.0, _stand * 0.45)

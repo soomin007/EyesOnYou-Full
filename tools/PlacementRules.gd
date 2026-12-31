@@ -877,7 +877,7 @@ static func _check_rush(layout: Dictionary, units: Array) -> Array:
 					bad.append("몰려오는 무리의 %d 자리와 선 사이를 관문이 막는다" % int(x))
 	return bad
 
-# 떼의 앞장(StageRush). 조준병은 막 2부터, 정예병은 막 4부터 서고, 한 무리에 하나만 선다. 자리를 지키는 정예병도 막 4부터다.
+# 떼의 앞장(StageRush). 조준병(경비 로봇)은 막 2부터, 정예병(대형 로봇)은 막 4부터 서고, 한 무리에 하나만 선다. 자리를 지키는 정예병도 막 4부터다.
 const LEADS: Dictionary = {"ace": 1, "elite": 3}
 const ELITE_ALONE: int = 2           # 떼를 이끌기 앞서 막 3에서 혼자 한 번 만난다
 

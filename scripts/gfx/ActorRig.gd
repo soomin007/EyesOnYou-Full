@@ -56,11 +56,13 @@ var mat: ShaderMaterial = null
 var bones: PackedVector4Array = PackedVector4Array()
 var clock: float = 0.0
 var squash: Vector2 = Vector2.ONE      # 발밑 기준 눌림
+var bulk: float = 1.0                  # 몸의 크기. 같은 뼈대와 그림을 발밑 기준으로 통째로 키운다(로봇, GuardRig). 자세의 치수는 키우기 전의 것이다
 var shift: Vector2 = Vector2.ZERO      # 몸 전체 이동(떨림)
 var glow: Vector4 = Vector4.ONE        # 빛 채널 네 개
 var hurt: float = 0.0                  # 맞은 직후 1, 곧 0
 var keep_scale: bool = false           # true 면 주인이 정한 크기를 그대로 받는다(숨기 때 작아지는 요원)
 var flash_gain: float = 1.0            # 주인이 1 보다 큰 modulate 를 줄 때 몸이 그 색으로 번쩍이는 세기
+var stark: bool = false                # 몸집이 이미 센 적이라고 말해 주는 정예. 보라색은 몸에 붙은 가는 선으로만 두르고 계급장도 작다. 넓게 번지면 앞을 지나는 탄이 묻힌다
 var head_top: float = -56.0            # 머리 꼭대기. 계급장이 여기서 조금 위에 뜬다
 var middle: float = -28.0              # 몸 가운데 높이
 var bounds: Rect2 = Rect2(-90.0, -120.0, 180.0, 180.0)   # 뼈가 움직여 닿을 수 있는 범위. 화면 밖 판정에 쓴다
@@ -272,7 +274,7 @@ func flush() -> void:
 # 몸 전체를 놓는 값. xy 는 크기이고 zw 는 옮기는 거리다.
 func _root() -> Vector4:
 	var k: Vector2 = unscale()
-	return Vector4(squash.x * _small * k.x, squash.y * _small * k.y, (shift.x * _small + _off.x) * k.x, (shift.y * _small + _off.y) * k.y)
+	return Vector4(squash.x * bulk * _small * k.x, squash.y * bulk * _small * k.y, (shift.x * _small + _off.x) * k.x, (shift.y * _small + _off.y) * k.y)
 
 # ── 요원과 엇갈릴 때 ──────────────────────────────────────
 
@@ -426,8 +428,9 @@ func _watch_marks() -> void:
 		mat.set_shader_parameter("lamp_tint", Vector4(0.80, 0.50, 1.0, 0.9) if _elite else Vector4.ZERO)
 		if baked != "":
 			# 구운 그림은 윤곽에서 4픽셀까지만 거리를 알므로 빛무리가 그 안에서 끝나야 한다.
-			mat.set_shader_parameter("edge", 0.95 if _elite else 0.15)
-			mat.set_shader_parameter("halo", 2.75 if _elite else 1.1)
+			mat.set_shader_parameter("edge", ((0.50 if stark else 0.95) if _elite else 0.15) / bulk)
+			mat.set_shader_parameter("halo", ((0.70 if stark else 2.75) if _elite else 1.1) / bulk)
+			mat.set_shader_parameter("edge_glow", (0.25 if stark else 0.7) if _elite else 0.0)
 			if not _elite:
 				mat.set_shader_parameter("edge_col", Color(0.01, 0.015, 0.03, 0.42))
 	if b("shiny") != _shiny:
@@ -447,7 +450,7 @@ func _watch_marks() -> void:
 
 func _place_marks() -> void:
 	if _elite:
-		put(MARK, Vector2(0.0, head_top - 5.0))
+		put(MARK, Vector2(0.0, head_top - 5.0 / bulk), 0.0, (0.6 if stark else 1.0) / bulk)      # 계급장은 몸이 커도 같은 크기다
 	else:
 		hide_bone(MARK)
 	if _shiny:
@@ -656,7 +659,7 @@ func seat(n: Node2D, at: Vector2, ang: float) -> void:
 	var r: Vector4 = _root()
 	n.position = Vector2(at.x * r.x + r.z, at.y * r.y + r.w)
 	n.rotation = Vector2(cos(ang) * signf(squash.x), sin(ang)).angle()
-	n.scale = unscale() * _small
+	n.scale = unscale() * _small * bulk
 
 func bone_angle(i: int) -> float:
 	return atan2(bones[i].y, bones[i].x)

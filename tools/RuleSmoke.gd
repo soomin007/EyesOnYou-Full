@@ -1265,8 +1265,8 @@ func _rush_men_case() -> void:
 		var men: Array = came.call()
 		_check("자리가 나면 %s" % ("둘만 온다" if easy else "표에 적힌 수만큼 온다"), men.size() == (StageRush.STORY_MEN if easy else (row["men"] as Array).size()), str(men.size()))
 		_check("모두 땅에 내려선다", men.all(func(e: Enemy) -> bool: return e.is_on_floor()))
-		# 몇 발에 쓰러지는지가 그림에서 보여야 한다. 한 발은 복면, 세 발은 붉은 투구, 다섯 발은 보라색 조준병이다
-		_check("한 발에 쓰러지는 사람은 복면을 쓴 그림이다", men.all(func(e: Enemy) -> bool: return e.elite or _sheet_of(e) == ("swarm" if e.swarm else ("ace" if e.ace else "guard"))),
+		# 몇 발에 쓰러지는지가 그림에서 보여야 한다. 한 발은 복면, 세 발은 붉은 투구, 다섯 발은 경비 로봇, 아홉 발은 대형 로봇이다
+		_check("한 발에 쓰러지는 사람은 복면을 쓴 그림이다", men.all(func(e: Enemy) -> bool: return _sheet_of(e) == ("robo" if e.robot else ("swarm" if e.swarm else "guard"))),
 			str(men.map(_sheet_of)))
 		for key: String in MapsRush.ROWS:
 			var need: Array = RoomPages.needs(key.get_slice(":", 0), int(key.get_slice(":", 1)))

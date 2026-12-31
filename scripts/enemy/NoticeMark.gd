@@ -30,7 +30,7 @@ static func show_on(e: Enemy, lost: bool = false) -> void:
 	m.puzzled = lost
 	m.col = Color(0.86, 0.90, 0.94) if lost else (VIOLET if e.elite else ORANGE)
 	var rig := e.visual as ActorRig
-	var top: float = rig.head_top if rig != null else -52.0
+	var top: float = rig.head_top * rig.bulk if rig != null else -52.0
 	m.position = Vector2(0.0, top - (CREST_GAP if e.elite else HEAD_GAP))
 	m.z_index = 6
 	e.add_child(m)

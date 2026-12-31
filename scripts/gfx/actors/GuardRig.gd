@@ -142,6 +142,37 @@ var ace: bool = false:
 		if on:
 			gun_ends[2] = Vector2(ACE_TIP.x, -1.2)
 			gun_ends[3] = Vector2(ACE_TIP.x, -2.6)
+# 밝은 방의 조준병과 정예병은 사람이 아니라 옛 VEIL 이 움직이는 로봇이다(Enemy.robot). 뼈대와 자세는 그대로이고 그림과 크기가 다르다.
+# 둘은 같은 그림을 쓴다. 대형 로봇(big)은 몸을 더 키우고 앞가슴, 어깨, 정강이, 머리에 판을 덧댄다.
+const ROBO_BULK := Vector2(1.20, 1.40)        # 경비 로봇과 대형 로봇의 크기. 머리가 납작해서 이만큼 키워야 사람의 1.15배와 1.35배가 된다
+const LENS := Vector2(5.4, -5.0)              # 감지기 머리에서 렌즈의 가운데
+const LENS_COL := Color(0.72, 0.36, 1.0)
+const STIFF: float = 0.35                     # 걸을 때 윗몸이 흔들리는 정도(사람이 1). 로봇은 숨도 쉬지 않는다
+const NOTCH: float = 0.20                     # 고개가 한 번에 도는 각도. 로봇은 요원을 부드럽게 따라 보지 않고 나누어 돌아본다
+var robo: bool = false
+var big: bool = false
+var _notch: float = 0.0            # 고개가 지금 멈춰 있는 칸
+var _shorts: int = 0               # 지금까지 튄 불꽃의 수
+
+# 몸의 크기
+static func size_of(is_robot: bool, is_elite: bool) -> float:
+	return (ROBO_BULK.y if is_elite else ROBO_BULK.x) if is_robot else 1.0
+
+# 충돌 상자(StageWaves). 키는 몸이 커진 만큼 크고, 옆으로는 그 절반만 넓다. 사람의 상자가 이미 몸보다 넓었다.
+static func box_of(is_robot: bool, is_elite: bool) -> Vector2:
+	var k: float = size_of(is_robot, is_elite)
+	return Vector2(36.0 * lerpf(1.0, k, 0.5), 52.0 * k).round()
+
+func make_robot(is_big: bool) -> void:
+	robo = true
+	big = is_big
+	bulk = size_of(true, big)
+	stark = true
+	eye = Vector2(3.4, 0.6)           # 렌즈가 조준경 위로 내다본다. 뺨을 총에 붙이지 않는다
+	neck = Vector2(1.4, -15.2) if big else Vector2(0.8, -16.4)      # 대형 로봇은 머리가 어깨 사이에 묻힌다
+	head_top = -53.5 if big else -53.0
+	thud = "shell_fall"
+
 var red: Color = RED
 var deep: Color = RED_DEEP
 var cloth: Color = CLOTH
@@ -151,10 +182,12 @@ var eye_col: Color = EYE
 func mount(parent: Node2D, key: String) -> ActorRig:
 	light = parent.get("swarm") == true
 	ace = parent.get("ace") == true
+	if parent.get("robot") == true:
+		make_robot(parent.get("elite") == true)
 	return super(parent, key)
 
 func _mesh_id(key: String) -> String:
-	return super(key + ("-" if light else ("+" if ace else "")))
+	return super(key + (("*" if big else "%") if robo else ("-" if light else ("+" if ace else ""))))
 
 func _end() -> Vector2:
 	return ACE_TIP if ace else TIP
@@ -171,9 +204,12 @@ func _paint(p: ActorPainter) -> void:
 # ── 3D 로 구운 몸 (assets/baked/actors/guard_*.webp) ──────
 
 func _sheet() -> String:
-	return "ace" if ace else ("swarm" if light else "guard")
+	return "robo" if robo else ("ace" if ace else ("swarm" if light else "guard"))
 
 func _paint_baked(p: BakedPainter) -> void:
+	if robo:
+		_paint_robot(p)
+		return
 	p.bone = SHADE
 	p.shade(Vector2(0.0, 0.7), 23.0, 3.6, 0.80)
 	p.part("sleeve", UARM_B, FARM_B, uarm, -6.5, 1.9)
@@ -207,6 +243,45 @@ func _paint_baked(p: BakedPainter) -> void:
 	p.lamp(EAR if light else LAMP, 1.0 if light else 1.35, Color(1.0, 0.30, 0.22), 8.0, 0.9)
 	p.chan = 0
 
+# 로봇의 몸. 순서와 깊이는 정찰병과 같고, 허리띠가 없는 대신 대형 로봇만 덧판을 입는다.
+func _paint_robot(p: BakedPainter) -> void:
+	var cap: String = "big_pauldron" if big else "pauldron"
+	p.bone = SHADE
+	p.shade(Vector2(0.0, 0.7), 23.0, 3.6, 0.80)
+	p.tone = 0.82
+	p.part("sleeve", UARM_B, FARM_B, uarm, -6.5, 1.9)
+	p.part(cap, UARM_B, -1, 0.0, -6.2)
+	p.part("palm", FARM_B, HAND_B, farm, -4.5, 1.2)
+	p.part("leg", THIGH_B, SHIN_B, thigh, -4.5)
+	if big:
+		p.part("shin_plate", SHIN_B, -1, 0.0, -4.0)
+	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.7)
+	p.tone = 1.0
+	p.part("radio", PACK, -1, 0.0, -2.5)
+	p.part("torso", CHEST, HIP, 0.0, 0.0, 3.4, true)
+	p.part("leg", THIGH_F, SHIN_F, thigh, 3.4, 2.6, true)
+	if big:
+		p.part("shin_plate", SHIN_F, -1, 0.0, 3.6, 0.0, true)
+	p.part("boot", SHIN_F, FOOT_F, shin, 3.5, 1.7, true)
+	p.chan = 2
+	p.part("big_helmet" if big else "helmet", HEAD, -1, 0.0, 1.8, 0.0, true)
+	p.chan = 0
+	if big:
+		p.part("chest_plate", CHEST, HIP, 0.0, 4.4, 3.4, true)
+	p.part("gun", GUN, -1, 0.0, 5.4, 0.0, true)
+	p.part("tips", TIPS, -1, 0.0, 6.0)
+	p.part("sleeve", UARM_F, FARM_F, uarm, 7.0, 1.9, true)
+	p.part("grip", FARM_F, HAND_F, farm, 7.6, 1.2, true)
+	p.part(cap, UARM_F, -1, 0.0, 8.4, 0.0, true)
+	# 렌즈에서 번지는 빛(빛 채널 2)과 머리 옆의 등(돌진 예고, 빛 채널 1). 등의 유리는 머리에 함께 구웠고 여기서는 켜졌을 때의 빛만 얹는다
+	p.bone = HEAD
+	p.chan = 2
+	p.glow(LENS, 5.4, 4.8, Color(LENS_COL, 0.42), 2.0)      # 총구 쪽을 덮지 않을 만큼만
+	p.chan = 1
+	p.glow(LAMP, 3.0, 3.0, Color(1.0, 0.62, 0.50, 1.0), 1.2)
+	p.glow(LAMP, 11.0, 11.0, Color(1.0, 0.30, 0.22, 0.95), 2.0)
+	p.chan = 0
+
 func _dress_baked() -> void:
 	mat.set_shader_parameter("bars", PackedVector4Array([
 		Vector4(UARM_F, -1.5, 7.2, 3.6), Vector4(FARM_F, 0.0, 7.4, 2.3), Vector4(100 + GUN, -7.0, 11.0, 1.6), Vector4(HEAD, -8.0, -2.0, 4.8),
@@ -214,7 +289,7 @@ func _dress_baked() -> void:
 	mat.set_shader_parameter("bar_z", PackedVector4Array([Vector4(7.0, 7.0, 5.4, 1.8), Vector4(3.4, 3.5, 0.0, 0.0)]))
 	if light:
 		return                       # 눈에서 나는 빛이 없다
-	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, SCOPE.x, SCOPE.y, 5.0) if ace else Vector4(HEAD, 5.6, -5.1, 4.5), Vector4.ZERO]))
+	mat.set_shader_parameter("worn_p", PackedVector4Array([Vector4(HEAD, LENS.x, LENS.y, 5.0) if robo else Vector4(HEAD, SCOPE.x, SCOPE.y, 5.0) if ace else Vector4(HEAD, 5.6, -5.1, 4.5), Vector4.ZERO]))
 	mat.set_shader_parameter("worn_c", PackedVector4Array([Vector4(0.95, 0.42, 1.50, 9.0) if ace else Vector4(1.50, 0.34, 0.22, 9.0), Vector4.ZERO]))
 
 func _paint_arm(p: ActorPainter, front: bool, tone: float) -> void:
@@ -326,7 +401,7 @@ func _paint_gun(p: ActorPainter) -> void:
 	p.sep = 0.0
 
 func _pose(dt: float) -> void:
-	var v: Vector2 = read_stairs(vel(), dt)
+	var v: Vector2 = read_stairs(vel() / bulk, dt)
 	var fwd: float = v.x * face()
 	var speed: float = maxf(absf(fwd), sidle)      # 길을 비켜 줄 때는 앞뒤로 걷는다
 	var state: int = int(mf("state"))
@@ -352,7 +427,7 @@ func _pose(dt: float) -> void:
 	var stride: float = stair_stride(112.0 if rush else (88.0 if _jog else lerpf(50.0, 58.0, alert)), 3.0 if rush or _jog else 2.0)
 	stir(fwd, 240.0 if rush else (125.0 if _jog else 66.0), run, stride, ground, dt)
 
-	var breath: float = sin(clock * 1.9)
+	var breath: float = 0.0 if robo else sin(clock * 1.9)
 	_g.hip = Vector2(-0.6, -23.2 + breath * 0.3)
 	_g.lean = 0.06 + breath * 0.01
 	_g.head = 0.02
@@ -403,12 +478,16 @@ func _pose(dt: float) -> void:
 		_g.off = _g.off.lerp(hand_at(-0.05 - 1.05 * s, 1.45 - 0.25 * s), _rush)
 		_g.two = lerpf(_g.two, 0.0, _rush)
 		_g.turn += 0.18 * _rush
-	sway_into(_g, _patrol, calm)
-	sway_into(_g, _hunt, _walk * alert * (1.0 - _rush))
+	var soft: float = STIFF if robo else 1.0
+	sway_into(_g, _patrol, calm * soft)
+	sway_into(_g, _hunt, _walk * alert * (1.0 - _rush) * soft)
 	sway_into(_g, _charge, _walk * _rush)
 
 	st.copy(_g)
 	hover(24.8, 1.3, 1.0)
+	if robo:
+		st.hip.y += land * 4.0        # 무거운 몸이라 뛰어내리면 무릎을 더 깊이 굽힌다
+		st.lean += land * 0.12
 	look_after(1.0 - _rush, 0.80)
 	st.toward(_start_pose, start)
 	st.toward(_dip_pose, _dip)
@@ -446,6 +525,33 @@ func _pose(dt: float) -> void:
 	_tell_t = _tell_t + dt if state == TELL else 0.0
 	glow.x = maxf(_rush, _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))
 	show_flash(_end(), _kick, Fx.ENEMY_FLASH, 20.0)
+
+# 고개를 나누어 돌린다. look 은 부드럽게 따라가는 값이라 가장 가까운 칸으로 옮겨 쓴다.
+func look_after(k: float, gun: float) -> void:
+	if not robo:
+		super(k, gun)
+		return
+	var smooth: float = look
+	_notch = move_toward(_notch, snappedf(look, NOTCH), 4.0 * get_process_delta_time())
+	look = _notch
+	super(k, gun)
+	look = smooth
+
+# 로봇이 꺼진다. 렌즈가 깜박이다 꺼지고, 끊어진 전선에서 불꽃이 튀고 몸에서 연기가 오른다.
+const SHORTS: Array[float] = [0.14, 0.40, 0.66, 0.98]      # 쓰러지기 시작한 뒤 불꽃이 튀는 때
+func _pose_dying(t: float, dt: float) -> void:
+	super(t, dt)
+	if not robo:
+		return
+	glow.x = 0.0
+	glow.y = 0.0 if t > 0.62 else (1.0 if sin(t * 61.0) + sin(t * 23.0) > 0.5 * t else 0.12)
+	if _smoke_in == null or _shorts >= SHORTS.size() or t < SHORTS[_shorts]:
+		return
+	var from: Vector2 = to_global(_on_body(tip(CHEST, Vector2(0.0, -5.0)) if _shorts % 2 == 0 else tip(HEAD, Vector2(0.0, -2.0))))
+	Fx.spark_shower(_smoke_in, from, 0.62 if _shorts == 0 else 0.42)
+	if _shorts > 0:
+		Fx.steam_puff(_smoke_in, from, Vector2(-0.10, -1.0).normalized(), 0.62, Color(0.30, 0.30, 0.32, 0.60))
+	_shorts += 1
 
 # 지금 그려진 총구의 자리(월드). 탄의 그림이 여기서 시작한다.
 func muzzle_at() -> Vector2:

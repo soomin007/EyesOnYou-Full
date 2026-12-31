@@ -18,7 +18,7 @@ const FRAMES: Dictionary = {
 	"jammer": [Rect2(-34.0, -61.0, 68.0, 64.0), Rect2(-24.0, -52.0, 48.0, 48.0)],
 	"caller": [Rect2(-32.0, -61.0, 64.0, 64.0), Rect2(-20.0, -59.0, 36.0, 36.0)],
 	"grenadier": [Rect2(-30.0, -57.0, 60.0, 60.0), Rect2(-15.0, -54.0, 31.0, 31.0)],
-	"elite": [Rect2(-39.0, -76.0, 78.0, 79.0), Rect2(-20.0, -73.0, 40.0, 40.0)],
+	"elite": [Rect2(-42.0, -88.0, 91.0, 91.0), Rect2(-17.0, -86.0, 38.0, 38.0)],
 }
 
 const WAIT: float = 4.0             # 이만큼 기다려도 그림이 오지 않으면 예전 그림으로 그린다(초)
@@ -34,6 +34,8 @@ var _waited: float = 0.0
 # 몸 그림이 올라서는 자리. 그림은 주인의 상태를 이름으로 읽으므로 필요한 것만 들고 있다.
 class Stand extends Node2D:
 	var elite: bool = false
+	var ace: bool = false
+	var robot: bool = false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -59,7 +61,7 @@ func _place() -> void:
 		set_process(false)
 		return
 	var kind: String = "patrol" if enemy_id == "elite" else enemy_id
-	if _waited < WAIT and RoomPages.late("actors/" + str(RoomPages.SHEET.get(kind, kind))):
+	if _waited < WAIT and RoomPages.late("actors/" + ("robo" if enemy_id == "elite" else str(RoomPages.SHEET.get(kind, kind)))):
 		_waited += get_process_delta_time()
 		return          # 웹에서 그림을 받는 중이다. 자리를 비워 두었다가 오면 그린다
 	if not ActorRig.is_drawn(kind):
@@ -67,7 +69,9 @@ func _place() -> void:
 			return      # 이번 프레임에는 다른 적을 그렸다. 다음 프레임에 다시 온다
 		_drew_on = Engine.get_process_frames()
 	_stand = Stand.new()
-	_stand.elite = enemy_id == "elite"
+	_stand.elite = enemy_id == "elite"      # 정예병은 대형 로봇이다
+	_stand.ace = _stand.elite
+	_stand.robot = _stand.elite
 	_pane.add_child(_stand)
 	var figure: ActorRig = _figure(kind)
 	figure.sit_for_card()

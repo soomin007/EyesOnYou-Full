@@ -18,6 +18,7 @@ extends Object
 const STEEL: Color = Color(0.42, 0.45, 0.52)
 const ENEMY_ACCENT: Color = Color(0.85, 0.38, 0.34)   # 경비 유닛 적갈 계열
 const ELITE_ACCENT: Color = Color(0.72, 0.42, 1.0)    # 엘리트 바이올렛
+const ROBOT_ACCENT: Color = Color(0.46, 0.47, 0.52)    # 로봇의 잿빛 강판. 사람의 붉은 방호복 조각이 튀면 안 된다
 const SPARK_HOT: Color = Color(1.0, 0.85, 0.45)
 const PLAYER_HURT: Color = Color(1.0, 0.45, 0.40)
 const DUST: Color = Color(0.60, 0.60, 0.62, 0.42)
@@ -428,13 +429,13 @@ static func level_up(parent: Node, who: Node2D, col: Color = XP_GREEN) -> void:
 # ── 처치 ─────────────────────────────────────────────────────
 
 # 몸이 강판 조각으로 터져 흩어진다. 엘리트는 바이올렛 고리가, 황금은 금빛 조각이 더해진다.
-static func enemy_death(parent: Node, at: Vector2, elite: bool = false, shiny: bool = false) -> void:
+static func enemy_death(parent: Node, at: Vector2, elite: bool = false, shiny: bool = false, robot: bool = false) -> void:
 	var l: FxLayer = layer(parent)
 	if l == null:
 		return
 	_note_fire(at, 60.0)
 	var ground: float = ground_below(parent, at, 90.0)
-	var accent: Color = ENEMY_ACCENT
+	var accent: Color = ROBOT_ACCENT if robot else ENEMY_ACCENT
 	if elite:
 		accent = ELITE_ACCENT
 	if shiny:
@@ -466,14 +467,14 @@ static func hit_sparks(parent: Node, pos: Vector2, from_dir: int = 0, col: Color
 		at.y = contact.y
 	l.spawn(FxRecipes.R.HIT_METAL, at, 1.0, PI if from_dir > 0 else 0.0, Color.WHITE)
 
-static func death_burst(parent: Node, pos: Vector2, elite: bool = false, shiny: bool = false) -> void:
+static func death_burst(parent: Node, pos: Vector2, elite: bool = false, shiny: bool = false, robot: bool = false) -> void:
 	if parent == null or not parent.is_inside_tree():
 		return
 	# 지상 적은 원점이 발이라 그대로 터뜨리면 절반이 바닥에 묻힌다. 발이 바닥에 닿아 있으면 몸 가운데로 올린다.
 	var at: Vector2 = pos
 	if ground_below(parent, pos + Vector2(0.0, -2.0), 12.0) < 900.0:
 		at.y -= 25.0
-	enemy_death(parent, at, elite, shiny)
+	enemy_death(parent, at, elite, shiny, robot)
 
 # 처치 히트스톱. 엘리트나 황금처럼 "무게 있는" 처치만 아주 짧게 시간을 문다.
 # 기존 슬로모(hp T3 피격, 보스 격파 비트)와 겹치지 않게 time_scale이 정상일 때만.
