@@ -142,22 +142,38 @@ static func gate_door(host: Node, h: float, roof: float = -INF) -> Node2D:
 	return p.commit(host, 0, "GateDoor")
 
 # 빛 차단막. 빔이 지날 때만 꺼지는 관문에 쓴다. 원점은 위쪽 가운데.
+# 빛줄기 넷이 위쪽 렌즈에서 나와 받침대의 렌즈로 들어간다. 심은 두 번 겹쳐 더해서 하얗게 달아오르고, 주변의 빛은 바깥으로 갈수록 옅어진다.
+const FIELD_X: Array[float] = [-20.0, -7.0, 7.0, 20.0]
+const FIELD_LENS: float = 16.6            # 바닥에서 받침대의 렌즈까지의 높이
+
 static func gate_field(host: Node, h: float) -> Node2D:
 	var p := MeshPainter.new()
+	var foot: float = h - FIELD_LENS
 	p.begin_light(MeshPainter.PULSE, 0.2)
-	p.rect_h(-24.0, 0.0, 24.0, h, Color(1, 1, 1, 0.10), Color(1, 1, 1, 0.34))
-	p.rect_h(0.0, 0.0, 24.0, h, Color(1, 1, 1, 0.34), Color(1, 1, 1, 0.10))
-	p.glow(Vector2(0.0, h), 90.0, 26.0, Color(1, 1, 1, 0.30), 1.6)
+	_beam(p, 0.0, 36.0, foot, 0.26)
+	p.glow(Vector2(0.0, h - 5.0), 96.0, 22.0, Color(1, 1, 1, 0.42), 1.6)
 	p.end_light()
 	p.begin_light(MeshPainter.STEADY)
-	for lx in [-20.0, -7.0, 7.0, 20.0]:
-		p.rect(float(lx) - 0.9, 0.0, 1.8, h, Color(1, 1, 1, 0.85))
 	var y: float = 14.0
-	while y < h - 8.0:
-		p.rect(-22.0, y, 44.0, 1.0, Color(1, 1, 1, 0.24))
+	while y < foot - 6.0:
+		p.rect_h(-20.0, y, 20.0, 0.8, Color(1, 1, 1, 0.08), Color(1, 1, 1, 0.24))
+		p.rect_h(0.0, y, 20.0, 0.8, Color(1, 1, 1, 0.24), Color(1, 1, 1, 0.08))
 		y += 22.0
+	for x in FIELD_X:
+		_beam(p, x, 6.5, foot, 0.30)
+		_beam(p, x, 1.9, foot, 0.75)
+		for k in 2:
+			p.rect(x - 0.55, 0.0, 1.1, foot, Color(1, 1, 1, 0.80))
+		p.glow(Vector2(x, foot), 8.0, 4.6, Color(1, 1, 1, 0.95), 1.5)
+		p.glow(Vector2(x, 3.6), 8.0, 4.6, Color(1, 1, 1, 0.95), 1.5)
 	p.end_light()
 	return p.commit(host, 0, "GateField")
+
+# 가운데가 가장 밝고 양옆으로 사라지는 세로 빛줄기
+static func _beam(p: MeshPainter, x: float, w: float, h: float, a: float) -> void:
+	var none := Color(1, 1, 1, 0.0)
+	p.rect_h(x - w, 0.0, w, h, none, Color(1, 1, 1, a))
+	p.rect_h(x, 0.0, w, h, Color(1, 1, 1, a), none)
 
 # 빛 차단막을 쏘는 위아래 발광기. 막이 꺼져도 남는다.
 static func gate_emitters(host: Node, at: Vector2, h: float, z: int) -> Node2D:
