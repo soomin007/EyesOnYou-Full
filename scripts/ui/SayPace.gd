@@ -3,7 +3,11 @@ extends RefCounted
 
 # 말이 나오는 빠르기와 글자의 크기를 정한다. 짧게 외치는 말은 크고 빠르게, 머뭇거리는 말은 천천히 나오고, 문장이 끝나면 숨을 쉰다
 # (2026-12-29 사용자 "산나비처럼 단어가 나오는 속도나 크기가 바뀌면"). 모든 말에 힘을 주면 금방 무뎌지므로 문장부호가 시키는 만큼만 하고,
-# 더 세게 할 자리는 대사 옆에 문장마다 적는다(beats). 글자를 떨거나 번쩍이게 하지는 않는다(2026-08-14 "글씨를 읽을 수 없다").
+# 더 세게 할 자리는 대사 옆에 문장마다 적는다(beats).
+#
+# 흔들림과 색은 읽는 데 걸리지 않는 만큼만 쓴다(2026-12-31 사용자 "산나비같은 색 변경이나 흔들림 효과"). 외치는 말의 글자는 나타나는 순간에만 떨리고
+# 곧 멎는다. 떠 있는 내내 떨면 "글씨를 읽을 수 없다"(2026-08-14). 설정에서 화면 흔들림을 끄면 떨지 않는다. 색은 화면에 있는 것의 색을 부르는 낱말에만
+# 그 색을 입힌다(HueWords). 번쩍이게 하지는 않는다.
 #
 # beats 에 적는 말: "" 문장부호대로, "quick" 급하게, "slow" 말을 고르며, "flat" 감정 없이 고르게, "firm" 낱말마다 끊어서 크게, "loud" 가장 크게
 #
@@ -26,6 +30,12 @@ var _size: int = 0
 var _ink: int = 0
 var _px: PackedInt32Array = PackedInt32Array()
 var _at: PackedFloat32Array = PackedFloat32Array()
+var _hue: PackedInt32Array = PackedInt32Array()          # 글자마다 입힐 색. 없으면 비어 있다
+var _jolt: PackedFloat32Array = PackedFloat32Array()     # 글자마다 떨리는 폭(px)
+var _shaky: bool = false
+var _dye: Array = []              # [넘어갈 색, 몫]. 빼앗기는 목소리에만 있다(dye)
+var _fx: Letters = null
+var _said: float = 0.0            # 여기까지 나왔다(초)
 
 static func of(body: String, size: int, room: float, most: int, ink: int, beats: Array = [], swell: bool = true, step: float = 0.0) -> SayPace:
 	var p := SayPace.new()
@@ -36,6 +46,7 @@ static func of(body: String, size: int, room: float, most: int, ink: int, beats:
 	var hows: PackedStringArray = PackedStringArray()
 	var sizes: PackedInt32Array = PackedInt32Array()
 	var extra: float = 0.0
+	p._shaky = swell and GameState.camera_shake_enabled
 	for k in parts.size():
 		var how: String = str(beats[k]) if k < beats.size() else ""
 		var s: int = size
@@ -130,9 +141,12 @@ func _lay(said: String, parts: PackedStringArray, hows: PackedStringArray, sizes
 			at += _gap(how, step, open, words[part] if part < words.size() else 1)
 		_px.append(sizes[part] if part < sizes.size() else _size)
 		_at.append(at)
+		_jolt.append(float(_px[k]) * (0.12 if how == "loud" else 0.08) if _shaky and (how == "loud" or how == "shout") else 0.0)
 		if ",、，".contains(c):
 			at += breath * 0.5
 	total = at
+	_shaky = not Array(_jolt).all(func(j: float) -> bool: return j == 0.0)
+	_hue = HueWords.of(raw)
 	var f: Font = UiKit.font(_ink)
 	for row in _runs():
 		var w: float = 0.0
@@ -177,7 +191,7 @@ static func _before(how: String) -> float:
 			return 1.6
 	return 1.0
 
-# 줄마다 같은 크기끼리 묶은 [글, 크기]
+# 줄마다 크기와 색이 같은 것끼리 묶은 [글, 크기, 색]
 func _runs() -> Array:
 	var out: Array = [[]]
 	for k in raw.length():
@@ -185,8 +199,9 @@ func _runs() -> Array:
 			out.append([])
 			continue
 		var row: Array = out[-1]
-		if row.is_empty() or int(row[-1][1]) != _px[k]:
-			row.append(["", _px[k]])
+		var hue: int = -1 if _hue.is_empty() else _hue[k]
+		if row.is_empty() or int(row[-1][1]) != _px[k] or int(row[-1][2]) != hue:
+			row.append(["", _px[k], hue])
 		row[-1][0] = str(row[-1][0]) + raw[k]
 	return out
 
@@ -196,10 +211,14 @@ func swells() -> bool:
 			return true
 	return false
 
-# 글을 담을 노드. 크기가 섞이거나 글자마다 색이 바뀌는 말만 RichTextLabel 이다. 자리는 다 나온 글에 맞춰 두므로 나오는 동안 흔들리지 않는다.
-func node(col: Color, turn: Turn = null) -> Control:
+# 나오는 글자가 to 색으로 물들게 한다. share 는 물든 쪽의 몫(0~1)이다. node 보다 먼저 부른다.
+func dye(to: Color, share: float) -> void:
+	_dye = [to, share]
+
+# 글을 담을 노드. 크기나 색이 섞이거나 글자가 움직이는 말만 RichTextLabel 이다. 자리는 다 나온 글에 맞춰 두므로 나오는 동안 흔들리지 않는다.
+func node(col: Color) -> Control:
 	var out: Control = null
-	if turn == null and not swells():
+	if _dye.is_empty() and _hue.is_empty() and not _shaky and not swells():
 		var l: Label = UiKit.para(raw, _size, col, 0.0, _ink)
 		l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		out = l
@@ -220,19 +239,25 @@ func node(col: Color, turn: Turn = null) -> Control:
 			var s: String = ""
 			for run in row:
 				var body: String = TextUtil.keep_all(run[0]).replace("[", "[lb]")
+				if int(run[2]) >= 0 and _dye.is_empty():
+					body = "[color=#%s]%s[/color]" % [HueWords.COLORS[int(run[2])].to_html(false), body]
 				s += body if int(run[1]) == _size else "[font_size=%d]%s[/font_size]" % [int(run[1]), body]
 			lines.append(s)
 		r.text = "\n".join(lines)
-		if turn != null:
-			turn.many = raw.length()
-			r.install_effect(turn)
-			r.text = "[turn]%s[/turn]" % r.text
+		if _shaky or not _dye.is_empty():
+			_fx = Letters.new()
+			_fx.take(self)
+			r.install_effect(_fx)
+			r.text = "[letters]%s[/letters]" % r.text
 		out = r
 	out.custom_minimum_size.x = wide + 2.0
 	return out
 
 # 나오기 시작한 지 t 초가 된 모습
 func put(on: Control, t: float) -> void:
+	if _fx != null:
+		_fx.mark(minf(t, total), _said)
+	_said = minf(t, total)
 	var k: int = raw.length() if t >= total else _at.bsearch(t)
 	var n: int = -1 if k >= raw.length() else TextUtil.keep_all(raw.substr(0, k)).length()
 	if on is RichTextLabel:
@@ -251,21 +276,66 @@ static func rest(full: String, n: int, step: float) -> float:
 		return clampf(step * 7.0, 0.14, 0.36)
 	return clampf(step * 3.0, 0.06, 0.16) if ",、，".contains(c) else 0.0
 
-# 다 나온 글자가 하나씩 다른 색으로 넘어간다. 번쩍이지 않게 글자마다 천천히 바뀌고, 차례는 이웃한 글자가 잇달아 넘어가지 않게 흩어 놓는다.
-class Turn:
+# 글자를 하나씩 움직이고 물들인다. 외치는 말의 글자는 나타나면서 잠깐 떨리고 멎는다. 빼앗기는 목소리는 하늘색으로 나온 글자가 나오자마자 물든다.
+# 문장의 앞쪽은 제 색으로 남고 뒤로 갈수록 상대의 색이 되며, 경계는 부드럽다. 전에는 다 나온 다음에 글자가 여기저기 하나씩 바뀌어서
+# 얼룩덜룩했다(2026-12-31 사용자).
+class Letters:
 	extends RichTextEffect
-	const EACH: float = 0.16          # 글자 하나가 넘어가는 시간
-	const ALL: float = 1.1            # 모두 넘어간다면 걸리는 시간. 넘어갈 글자가 적으면 그만큼 일찍 끝난다
-	var bbcode: String = "turn"
+	const SHAKE: float = 0.30         # 떨리는 시간
+	const BEAT: float = 30.0          # 떨리는 동안 1초에 자리를 바꾸는 횟수
+	const SINK: float = 0.40          # 글자 하나가 물드는 시간
+	const SOFT: float = 0.30          # 물든 쪽과 물들지 않은 쪽이 섞이는 폭(글 길이의 몫)
+	var bbcode: String = "letters"
 	var to: Color = UiKit.RIVAL
-	var share: float = 0.0            # 넘어갈 글자의 몫(0~1)
-	var after: float = 0.0            # 넘어가기 시작하는 때(초)
-	var many: int = 1
+	var share: float = 0.0
+	var _at := PackedFloat32Array()   # 화면의 글자마다 나타나는 때. 줄이 끊기지 않게 끼워 넣은 글자(TextUtil.keep_all)까지 센다
+	var _jolt := PackedFloat32Array()
+	var _now: float = 0.0
+	var _fresh: bool = true
+	var _base: float = 0.0            # 글이 나오기 시작한 때
+
+	func take(p: SayPace) -> void:
+		if not p._dye.is_empty():
+			to = p._dye[0]
+			share = p._dye[1]
+		var k: int = 0
+		for row in p._runs():
+			for run in row:
+				var from: int = k
+				var body: String = run[0]
+				for c in TextUtil.keep_all(body):
+					if k < from + body.length() and c == body[k - from]:
+						k += 1
+					_at.append(p._at[k - 1])
+					_jolt.append(p._jolt[k - 1])
+			_at.append(0.0 if _at.is_empty() else _at[-1])      # 줄이 바뀌는 자리
+			_jolt.append(0.0)
+			k += 1
+
+	# 글이 t 초까지 나왔다. was 에서 한꺼번에 건너왔으면 그사이의 글자는 지금 나온 것이다.
+	func mark(t: float, was: float) -> void:
+		_now = t
+		_fresh = true
+		if t > was + 0.25:
+			for i in _at.size():
+				if _at[i] > was:
+					_at[i] = t
 
 	func _process_custom_fx(c: CharFXTransform) -> bool:
-		var turn_at: float = fposmod(float(c.relative_index) * 0.618 + 0.37, 1.0)
-		if turn_at < share:
-			c.color = c.color.lerp(to, smoothstep(0.0, EACH, c.elapsed_time - after - turn_at * ALL))
+		if _fresh:
+			_fresh = false
+			_base = c.elapsed_time - _now
+		var i: int = c.range.x
+		if i >= _at.size():
+			return true
+		var age: float = c.elapsed_time - _base - _at[i]
+		if _jolt[i] > 0.0 and age < SHAKE:
+			var beat: float = floorf(maxf(age, 0.0) * BEAT) + float(i) * 0.37
+			c.offset += Vector2(sin(beat * 12.99), cos(beat * 39.35)) * _jolt[i] * (1.0 - maxf(age, 0.0) / SHAKE)
+		if share > 0.0:
+			var edge: float = lerpf(1.0 + SOFT, -SOFT, share)
+			var side: float = smoothstep(edge - SOFT, edge + SOFT, float(i) / maxf(float(_at.size() - 2), 1.0))
+			c.color = c.color.lerp(Color(to, c.color.a), side * smoothstep(0.0, SINK, age))
 		return true
 
 # 이름표를 큰 글자의 글줄에 맞춘다.

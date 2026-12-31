@@ -51,7 +51,7 @@ extends Node
 #      그때 하던 판이 지워진다.
 #   ㉗ 멈춘 동안(12-23): 출구에 닿은 뒤, 보스의 등장, 보스가 쓰러진 뒤의 대화, ??? 방의 마지막 말에서 멈추면 아무것도 저절로 흘러가지
 #      않고, 계속하면 이어진다. 방에서 쓰는 타이머는 모두 멈추면 서는 것(create_timer 의 둘째 값 false)이다.
-#   ㉘ 대화 건너뛰기(12-23): 쏘던 손을 떼지 않은 채 대화가 열려도 통째로 넘어가지 않는다. 한 번 뗐다가 길게 누르면 건너뛴다.
+#   ㉘ 대화 넘기기(12-23, 12-31): 쏘던 손을 떼지 않은 채 대화가 열려도 저절로 넘어가지 않는다. 한 번 뗐다가 누르고 있으면 줄이 하나씩 빠르게 지나간다.
 #   ㉙ 첫 완주의 기록 화면(12-23): 크레딧이 끝까지 올라가면 기록 화면이 6초 넘게 보이고, 그다음에 메뉴가 뜬다.
 #   ㉚ 코어 터널의 패드(12-23): 안내가 보여 주는 대로 스틱이나 십자 단추를 위로 밀면 나아가고, 아래로 밀면 물러난다.
 #   ㉛ 세로로 든 폰(12-23): 터치 기기를 세로로 들면 "기기를 가로로 돌려 주세요"가 뜨고 방이 멈추며, 밑에 가린 버튼은 눌리지 않는다. 가로로
@@ -3092,6 +3092,14 @@ func _say_pace_case() -> void:
 	_check("외치는 말도 금방 다 나온다", shout.total < 1.2, "%.2f초" % shout.total)
 	var plain: SayPace = SayPace.of("경비가 소리를 들은 것 같아요. 이쪽으로 오니까 비키세요.", UiKit.SAID, 820.0, 2, UiKit.SAY)
 	_check("보통 말은 그대로다", not plain.swells() and plain.node(Color.WHITE) is Label, "%.2f초" % plain.total)
+	# 색과 떨림
+	var red: PackedInt32Array = HueWords.of("빨간 선이 하얘지면 비키세요. 보라색 배전함은 VEIL-1의 것입니다.")
+	_check("색을 부르는 낱말과 첫 번째 VEIL의 이름에만 색을 입힌다", red.count(0) == 2 and red.count(1) == 9 and red.count(-1) == red.size() - 11 and HueWords.of("이쪽으로 오니까 비키세요").is_empty(), str(red))
+	_check("외치는 말만 떨린다", shout._shaky and not plain._shaky and shout._jolt[0] > 0.0 and shout._jolt[-1] > 0.0 and shout._jolt[8] == 0.0)
+	var was: bool = GameState.camera_shake_enabled
+	GameState.camera_shake_enabled = false
+	_check("화면 흔들림을 끄면 글씨도 떨지 않는다", not SayPace.of("들켰어요!", UiKit.SAID, 820.0, 2, UiKit.SAY)._shaky)
+	GameState.camera_shake_enabled = was
 	_check("작아지는 목소리는 외쳐도 커지지 않는다", not SayPace.of("쏘세요!", UiKit.BODY, 820.0, 2, UiKit.SAY, [], false).swells())
 	# 말투마다 빠르기가 달라 보이는가. 보통 말은 읽는 속도(1초에 열두 글자)보다 조금 앞서 나오고, 말을 고르는 말은 그보다 천천히 나온다.
 	const ONE: String = "이쪽으로 오니까 비키세요"
@@ -3403,9 +3411,16 @@ func _archive_room_case() -> void:
 	var keys: Dictionary = room._keys
 	await _stand(stage, StageHiddenArchive.SPOTS[0])
 	await get_tree().create_timer(6.0).timeout
+	while not pane.typing:
+		await get_tree().process_frame
 	var at: int = pane.line_idx
-	await _tap(_key(KEY_S))
-	_check("처음 보는 기록은 건너뛸 수 없다", pane.playing and room._record == "first" and at > 0 and pane.line_idx >= at and not pane._skip.visible)
+	var ground: float = stage.player.global_position.y
+	await _tap(_key(KEY_SPACE))
+	_check("스페이스를 누르면 나오던 줄이 다 나온다", pane.playing and room._record == "first" and at > 0 and pane.line_idx == at and not pane.typing and pane._next.visible)
+	await _tap(_key(KEY_SPACE))
+	_check("한 번 더 누르면 다음 줄로 간다", pane.playing and pane.line_idx == at + 1, "%d에서 %d" % [at, pane.line_idx])
+	await get_tree().create_timer(0.4).timeout
+	_check("말을 넘기는 동안 요원은 뛰지 않는다", absf(stage.player.global_position.y - ground) < 1.0 and stage.player.is_on_floor())
 	_check("기록이 나오는 동안에는 다시 보기가 뜨지 않는다", not (keys["term_1"] as Control).visible)
 	await _sit(0.5)
 	at = pane.line_idx
@@ -3419,16 +3434,16 @@ func _archive_room_case() -> void:
 	await get_tree().create_timer(0.6).timeout
 	await _tap(_key(KEY_S))
 	_check("다시 보기는 그 기록을 처음부터 튼다", pane.playing and pane.line_idx <= 0 and room._record == "first")
-	_check("다시 볼 때는 건너뛸 수 있다", pane._skip.visible)
 	await get_tree().create_timer(3.0).timeout
-	var hint: Rect2 = pane._skip.get_global_rect()
-	_check("건너뛰기는 기록 창을 가리지 않고 화면 안에 있다", not hint.intersects(pane.panel.get_global_rect()) and get_viewport().get_visible_rect().encloses(hint), str(hint))
-	await _tap(_key(KEY_S))
+	var hint: Rect2 = pane._next.get_global_rect()
+	_check("다음 안내는 기록 창을 가리지 않고 화면 안에 있다", not hint.intersects(pane.panel.get_global_rect()) and get_viewport().get_visible_rect().encloses(hint), str(hint))
+	var lines: Array = await _hold_space(pane)
+	_check("누르고 있으면 줄이 하나도 빠지지 않고 빠르게 지나간다", lines == range(lines[0], 10) and not pane.playing, str(lines))
 	await get_tree().create_timer(1.0).timeout
-	_check("건너뛰면 바로 닫히고, 누른 김에 다시 틀지 않는다", not pane.playing and not pane.panel.visible and (keys["term_1"] as Control).visible)
+	_check("다 넘기면 바로 닫히고, 누른 김에 다시 틀지 않는다", not pane.playing and not pane.panel.visible and (keys["term_1"] as Control).visible)
 	_check("다시 봐도 두 번째 단말기는 한 번만 켜진다", stage.get_children().filter(func(n: Node) -> bool: return str(n.name).contains("Screen_term_2")).size() == 1)
 	await _stand(stage, StageHiddenArchive.SPOTS[1])
-	_check("두 번째 기록은 다가서면 나온다", pane.playing and room._record == "second" and not pane._skip.visible)
+	_check("두 번째 기록은 다가서면 나온다", pane.playing and room._record == "second" and pane._next.visible)
 	await _stand(stage, StageHiddenArchive.DOOR)
 	_check("기록이 끝나기 전에는 문으로 나갈 수 없다", not stage.goal_reached and not room.door_open)
 	await _stand(stage, StageHiddenArchive.SPOTS[1])
@@ -3445,10 +3460,10 @@ func _archive_room_case() -> void:
 	_check("문이 열려도 방은 저절로 끝나지 않는다", not stage.goal_reached and not GameState.truth_seen)
 	await get_tree().create_timer(0.6).timeout
 	await _tap(_key(KEY_S))
-	_check("문이 열린 다음에도 두 번째 기록을 다시 본다", pane.playing and room._record == "second" and pane._skip.visible)
+	_check("문이 열린 다음에도 두 번째 기록을 다시 본다", pane.playing and room._record == "second" and pane._next.visible)
 	await _sit(2.0, 3.0)
 	await _go_on(0.6)
-	await _tap(_key(KEY_S))
+	await _hold_space(pane)
 	await get_tree().create_timer(4.0).timeout
 	_check("다시 본 뒤에 VEIL 이 같은 말을 되풀이하지 않는다", not pane.playing and room.archive_active_term == "")
 	var step: int = GameState.current_stage
@@ -3463,21 +3478,26 @@ func _archive_room_case() -> void:
 	room = stage.archive
 	pane = stage.get_node("ArchiveOverlay") as ArchiveOverlay
 	await _stand(stage, StageHiddenArchive.SPOTS[0])
-	_check("두 번째로 온 사람은 편지를 처음 본다", room._record == "letter" and not pane._skip.visible)
+	_check("두 번째로 온 사람은 편지를 처음 본다", room._record == "letter")
 	_check("편지가 끝까지 나온다", await _record_ends(pane))
 	var turns: Array = []
 	for i in 3:
 		await get_tree().create_timer(0.6).timeout
 		await _tap(_key(KEY_S))
-		turns.append(room._record if pane.playing and pane._skip.visible else "")
-		await get_tree().create_timer(0.6).timeout
-		await _tap(_key(KEY_S))
-	_check("다시 볼 때마다 첫 기록과 편지가 번갈아 나오고 모두 건너뛸 수 있다", turns == ["first", "letter", "first"], str(turns))
+		turns.append(room._record if pane.playing else "")
+		await _hold_space(pane)
+	_check("다시 볼 때마다 첫 기록과 편지가 번갈아 나온다", turns == ["first", "letter", "first"], str(turns))
 	await _stand(stage, StageHiddenArchive.SPOTS[1])
-	_check("예전에 본 두 번째 기록은 처음부터 건너뛸 수 있다", pane.playing and pane._skip.visible)
-	await get_tree().create_timer(0.6).timeout
-	await _tap(_key(KEY_S))
-	_check("건너뛰어도 다 본 것과 똑같이 이어진다", room.archive_active_term == "veil_self")
+	await _hold_space(pane)
+	_check("빨리 넘겨도 다 본 것과 똑같이 이어진다", room.archive_active_term == "veil_self")
+	await get_tree().create_timer(2.2).timeout
+	hint = pane._next.get_global_rect()
+	_check("VEIL 이 말하는 동안에도 넘기는 안내가 화면 안에 있다", pane._next.visible and get_viewport().get_visible_rect().encloses(hint), str(hint))
+	var told: TalkLine = stage.subtitles._told.get("line") as TalkLine
+	await _tap(_key(KEY_SPACE))
+	await _tap(_key(KEY_SPACE))
+	await get_tree().create_timer(0.3).timeout
+	_check("VEIL 의 말도 스페이스로 넘긴다", stage.subtitles._told.get("line") != told)
 	await _stand(stage, StageHiddenArchive.DOOR)
 	await get_tree().create_timer(20.0).timeout
 	_check("문 앞에 서 있던 사람을 저절로 끌고 가지 않는다", room.door_open and not stage.goal_reached)
@@ -3488,12 +3508,6 @@ func _archive_room_case() -> void:
 	await get_tree().create_timer(8.0).timeout
 	_check("두 번째로 온 것도 한 번만 센다", GameState.hidden_visit_count == 2, "횟수 %d" % GameState.hidden_visit_count)
 	await _leave_archive(stage)
-	# 세 번째로 온 사람은 편지도 본 것이다
-	stage = await _hold_at("route_hidden", 6) as Stage
-	await _stand(stage, StageHiddenArchive.SPOTS[0])
-	pane = stage.get_node("ArchiveOverlay") as ArchiveOverlay
-	_check("세 번째로 온 사람은 편지도 건너뛸 수 있다", pane.playing and pane._skip.visible)
-	await _leave_archive(stage)
 	GameState.hidden_visit_count = past
 	RunStore.path = RunStore.RUN_PATH
 
@@ -3501,6 +3515,24 @@ func _stand(stage: Stage, x: float) -> void:
 	stage.player.global_position.x = x
 	stage.player.reset_physics_interpolation()
 	await get_tree().create_timer(0.5).timeout
+
+# 기록이 끝날 때까지 스페이스를 누르고 있는다. 그동안 지나간 줄의 차례를 준다.
+func _hold_space(pane: ArchiveOverlay) -> Array:
+	var down: InputEventKey = _key(KEY_SPACE)
+	down.pressed = true
+	Input.parse_input_event(down)
+	var seen: Array = []
+	for i in 900:
+		await get_tree().process_frame
+		if not pane.playing:
+			break
+		if pane.line_idx >= 0 and not seen.has(pane.line_idx):
+			seen.append(pane.line_idx)
+	var up: InputEventKey = _key(KEY_SPACE)
+	up.pressed = false
+	Input.parse_input_event(up)
+	await get_tree().process_frame
+	return seen
 
 func _record_ends(pane: ArchiveOverlay) -> bool:
 	for i in 1200:
@@ -3543,14 +3575,20 @@ func _held_skip_case() -> void:
 		down.pressed = true
 		Input.parse_input_event(down)
 		await get_tree().create_timer(0.3).timeout
-		(stage.get("subtitles") as Object).call("_play_story_dialogue", [{"who": "rival", "text": "첫째 줄."}, {"who": "veil", "text": "둘째 줄."}])
+		(stage.get("subtitles") as Object).call("_play_story_dialogue", [{"who": "rival", "text": "첫째 줄."}, {"who": "veil", "text": "둘째 줄."}, {"who": "rival", "text": "셋째 줄."}, {"who": "veil", "text": "넷째 줄."}])
 		await get_tree().create_timer(2.0).timeout
 		_check("%s 를 누른 채 열린 대화가 남아 있다" % (key as InputEventKey).as_text(), StoryDialogue.active != null)
 		await _tap(key)
 		_check("다시 누르면 다음으로 넘어간다", StoryDialogue.active != null and int(StoryDialogue.active.get("_idx")) == 1)
 		Input.parse_input_event(down)
-		await get_tree().create_timer(0.9).timeout
-		_check("뗐다가 길게 누르면 건너뛴다", StoryDialogue.active == null and not get_tree().paused)
+		var seen: Array = []
+		for i in 180:
+			await get_tree().process_frame
+			if StoryDialogue.active == null:
+				break
+			if not seen.has(int(StoryDialogue.active.get("_idx"))):
+				seen.append(int(StoryDialogue.active.get("_idx")))
+		_check("뗐다가 누르고 있으면 줄이 하나씩 빠르게 지나가고 끝난다", seen == [1, 2, 3] and StoryDialogue.active == null and not get_tree().paused, str(seen))
 		await _tap(key)
 	stage.queue_free()
 	await get_tree().process_frame

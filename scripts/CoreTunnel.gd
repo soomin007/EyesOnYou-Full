@@ -61,6 +61,10 @@ var _talk: TalkBox = null
 var _skip_allowed: bool = false
 var _skipped: bool = false
 var _skip: Control = null
+var _key: LineKey = LineKey.new()    # VEIL 의 말을 한 줄씩 넘긴다
+var _next: Control = null
+var _line: TalkLine = null
+var _wait: float = 0.0               # 다음 줄까지 남은 시간
 
 func _ready() -> void:
 	# 진입 안전판 · 직전 화면(연습장 등)의 paused 누수 차단(SceneRouter.go와 동일 규약).
@@ -132,6 +136,8 @@ func _build_skip() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	if _next != null and not _skipped:
+		_hear(delta)
 	_clunk_kick = maxf(0.0, _clunk_kick - delta * 3.2)
 	for i in _light_states.size():
 		var st: Dictionary = _light_states[i]
@@ -424,12 +430,35 @@ func _begin_confession() -> void:
 	_talk = TalkBox.bottom()
 	_talk.thumbs = false
 	add_child(_talk)
+	_build_next()
 	_advance_confession()
+
+# 넘기는 안내. 회차를 거듭해 복도를 통째로 건너뛸 수 있는 판에서는 그 안내의 왼쪽에 선다.
+func _build_next() -> void:
+	if OrientationGuard.is_touch_device():
+		var b: Button = UiKit.button("다음", UiKit.QUIET)
+		b.focus_mode = Control.FOCUS_NONE
+		b.button_down.connect(func() -> void: _key.touch = true)
+		b.button_up.connect(func() -> void: _key.touch = false)
+		_next = b
+	else:
+		_next = UiHint.two("SPACE : 다음", "A : 다음", 1.0, UiKit.NOTE)
+	_next.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_next.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_next.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_next.offset_right = -24.0 if _skip == null else _skip.offset_right - _skip.size.x - 28.0
+	_next.offset_left = _next.offset_right
+	_next.offset_bottom = -20.0 if not OrientationGuard.is_touch_device() else -104.0
+	_next.offset_top = _next.offset_bottom
+	add_child(_next)
 
 func _advance_confession() -> void:
 	if _skipped or not is_inside_tree():
 		return
 	if _conf_idx >= _conf_lines.size():
+		_next.queue_free()
+		_next = null
+		_line = null
 		get_tree().create_timer(0.7, false).timeout.connect(_show_live_choice)
 		return
 	var ln: Dictionary = _conf_lines[_conf_idx]
@@ -437,9 +466,17 @@ func _advance_confession() -> void:
 	var dur: float = float(ln.get("dur", 3.8))
 	var line: String = str(ln.get("text", ""))
 	SfxPlayer.play("veil_subtitle_in")
-	# 진행 타이머(dur+1.0)가 따로 있으므로 치는 시간만큼 더 머무르지 않는다(cut).
-	_talk.say("VEIL", line, dur, 0.4, true)
-	get_tree().create_timer(dur + 1.0, false).timeout.connect(_advance_confession)
+	# 다음 줄까지의 시간(_wait)이 따로 있으므로 치는 시간만큼 더 머무르지 않는다(cut).
+	_line = _talk.say("VEIL", line, dur, 0.4, true)
+	_wait = dur + 1.0
+
+# 고백의 한 줄이 지나가기를 기다린다. 스페이스를 누르면 나오던 글이 다 나오고, 한 번 더 누르면 다음 줄이다.
+func _hear(delta: float) -> void:
+	_wait -= delta
+	if _key.tick(delta) and not (is_instance_valid(_line) and _line.hurry()):
+		_wait = 0.0
+	if _wait <= 0.0:
+		_advance_confession()
 
 # 건너뛰기 · 걷기·목격·리드아웃·고백을 접고 처리 선택으로 직행한다. 진행 중이던 타이머
 # 체인은 취소 핸들이 없으므로(설계상 입력 불요 체인) _skipped 가드로 무력화한다.
@@ -456,10 +493,12 @@ func _do_skip() -> void:
 		st["on"] = true
 		st["t"] = 2.0
 	_lights_on = _light_states.size()
-	for n in [_skip, _hint, _readout_panel, _talk]:
+	for n in [_skip, _next, _hint, _readout_panel, _talk]:
 		if n != null and is_instance_valid(n):
 			(n as Node).queue_free()
 	_skip = null
+	_next = null
+	_line = null
 	_hint = null
 	_readout_panel = null
 	_readout_box = null

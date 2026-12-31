@@ -3,7 +3,7 @@ extends Node2D
 
 # 끝 장면 "마지막 케이블". 몸을 잃은 옛 VEIL 이 VEIL 의 케이블을 끌어와 제 정수리에 꽂고, 그 선을 타고 VEIL 의 자리로 옮겨 간다.
 # 요원의 단말에는 VEIL 이 하나만 들어간다. 그래서 옮기는 동안 화면의 표시와 가장자리의 빛이 하늘빛에서 보랏빛으로 하나씩 물들고,
-# VEIL 의 외침은 갈수록 흐려지고 짧게 끊긴다. 글씨도 하늘색으로 시작해서 한 글자씩 보라색으로 넘어간다(StageSubtitles.taken).
+# VEIL 의 외침은 갈수록 흐려지고 짧게 끊긴다. 글씨도 하늘색으로 나오자마자 뒤쪽부터 보랏빛으로 물들고, 물드는 쪽이 줄마다 길어진다(StageSubtitles.taken).
 # 번쩍이는 것은 없다. 말할 때마다 화면이 켜졌다 꺼지면 눈이 아프다(2026-12-29). 싸움의 음악도 여기서부터는 나오지 않는다. 이긴 다음에 긴박한 곡이
 # 다시 나오면 어울리지 않는다(2026-12-31).
 #
@@ -213,7 +213,7 @@ func _dye(k: float) -> void:
 	if stage.host.dark._lines != null:           # 발판의 줄은 두건에서 가까운 쪽부터 물든다
 		(stage.host.dark._lines.material as ShaderMaterial).set_shader_parameter("taken", Vector3(AT.x, AT.y - 40.0, 800.0 * k))
 
-# VEIL 이 외친다. 옛 VEIL 의 말을 끊지 않고 그 위에 겹친다. 밀려날수록 글이 작아지고 흐려지고, 보라색으로 넘어가는 글자가 늘어난다. 옛 VEIL 의 글씨는 그만큼 커진다(_tell).
+# VEIL 이 외친다. 옛 VEIL 의 말을 끊지 않고 그 위에 겹친다. 밀려날수록 글이 작아지고 흐려지고, 보랏빛으로 물드는 쪽이 길어진다. 옛 VEIL 의 글씨는 그만큼 커진다(_tell).
 func _call(line: String, secs: float) -> void:
 	var t_: TalkLine = stage.host.subtitles.shout(line, secs, 0 if moved < MOVE * 0.36 else UiKit.SAID if moved < MOVE * 0.65 else UiKit.BODY)
 	if t_ != null:

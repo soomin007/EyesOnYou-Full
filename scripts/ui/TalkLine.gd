@@ -23,6 +23,7 @@ var receding: bool = false
 var _say: Control = null
 var _pace: SayPace = null
 var _raw: String = ""
+var _typing: Tween = null         # 글이 나오는 중이다
 var fade_to: float = 1.0          # 다 나타났을 때의 진하기. 멀어지는 목소리는 흐리게 뜬다(FinalClose)
 var _tone: Color = UiKit.VEIL
 var _stolen: bool = false         # 라이벌이 빼앗은 화면
@@ -87,14 +88,11 @@ func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
 	tw.tween_callback(leave.bind(0.5))
 	type_in()
 
-# 글씨를 from 색으로 적고, 다 나온 다음 share 만큼의 글자를 하나씩 to 로 넘긴다. 뜨자마자 부른다. 두 목소리가 겹치는 장면에서만 쓴다(StageSubtitles.taken).
+# 글씨를 from 색으로 적고, 나오는 글자를 share 만큼 to 로 물들인다. 뜨자마자 부른다. 두 목소리가 겹치는 장면에서만 쓴다(StageSubtitles.taken).
 func turn(from: Color, to: Color, share: float) -> void:
-	var fx := SayPace.Turn.new()
-	fx.to = to
-	fx.share = share
-	fx.after = 0.15 + _pace.total
 	var was: Control = _say
-	_say = _pace.node(from, fx)
+	_pace.dye(to, share)
+	_say = _pace.node(from)
 	was.add_sibling(_say)
 	was.get_parent().remove_child(was)      # 치던 것도 이 노드와 함께 멎는다(type_in)
 	was.queue_free()
@@ -108,9 +106,17 @@ func show_plain(wait: float) -> void:
 
 func type_in(wait: float = 0.15) -> void:
 	_pace.put(_say, 0.0)
-	var tw: Tween = _say.create_tween()
-	tw.tween_interval(wait)
-	tw.tween_method(func(v: float) -> void: _pace.put(_say, v), 0.0, _pace.total, _pace.total)
+	_typing = _say.create_tween()
+	_typing.tween_interval(wait)
+	_typing.tween_method(func(v: float) -> void: _pace.put(_say, v), 0.0, _pace.total, _pace.total)
+
+# 나오던 글을 한 번에 다 보인다. 이미 다 나와 있으면 거짓을 준다.
+func hurry() -> bool:
+	if gone or _typing == null or not _typing.is_running():
+		return false
+	_typing.kill()
+	_pace.put(_say, INF)
+	return true
 
 func _process(delta: float) -> void:
 	age += delta

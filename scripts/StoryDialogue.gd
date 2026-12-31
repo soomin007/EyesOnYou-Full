@@ -5,15 +5,14 @@ extends CanvasLayer
 # 집중할 환경을 만들라") · 세계를 일시정지하고 대사를 한 줄씩 보여준다.
 #  - 대상: 구조/스토리 발화 비트(막3 reveal · 회선 잠금 · 14-1 페이즈 오프닝/자백/격파).
 #    전투 중 위협 콜아웃·조언·route_lines는 기존 자막 유지(눈앞의 것이 지시 대상이라 겹침이 정상).
-#  - 조작: 스페이스/클릭/탭 = 줄 완성 → 다음 줄. ESC = 전체 건너뛰기. 아무 키나 길게(0.55s)도
-#    전체 건너뛰기(터치·패드 대응). 진입 직후 0.3s는 잔여 입력 무시(문서 오버레이와 동형 가드).
+#  - 조작: 스페이스/클릭/탭 = 줄 완성 → 다음 줄. 누르고 있으면 줄이 빠르게 지나간다(LineKey 와 같은 빠르기).
+#    한꺼번에 다 건너뛰는 것은 ESC 와 패드의 B 뿐이다. 진입 직후 0.3s는 잔여 입력 무시(문서 오버레이와 동형 가드).
 #  - 일시정지 자립 관리: 열 때 pause, 닫을 때 복원(+ _exit_tree 안전판 · ArcturusDocumentOverlay 패턴).
 #  - 시각: 어둡게 깔린 정지 화면 + 레터박스(표준 컷씬 문법) + 자막(TalkLine)과 같은 화자 색을 큰 글로.
 #    게임 세계가 배경 무대로 얼어 있는 채 대사만 진행된다. 판은 글이 길면 위로 자란다.
 
 signal finished
 
-const HOLD_SKIP_SEC: float = 0.55
 const ENTER_LOCKOUT: float = 0.3
 const BAR_H: float = 52.0   # 레터박스 한 줄의 높이
 
@@ -135,7 +134,7 @@ func _ready() -> void:
 	_dots.offset_bottom = 0.0
 	_holder.add_child(_dots)
 	if OrientationGuard.is_touch_device():
-		var tip: Label = UiKit.label("탭: 다음   길게 누르기: 건너뛰기", UiKit.NOTE, UiKit.SOFT)
+		var tip: Label = UiKit.label("탭: 다음   길게 누르기: 빨리 넘기기", UiKit.NOTE, UiKit.SOFT)
 		tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_hint = tip
@@ -419,17 +418,11 @@ func _process(delta: float) -> void:
 		_pace.put(_msg_label, _type_t)
 		if _type_t >= _pace.total:
 			_said_all()
-	# 길게 누르면 전체 건너뛰기(터치·패드 포함) · 힌트 라벨이 채워지는 걸로 진행 표시.
-	if held and _hands_off:
-		_hold_t += delta
-		if _hint != null and is_instance_valid(_hint):
-			_hint.modulate = Color(1.0, 1.0, 1.0, 1.0).lerp(Color(0.85, 0.5, 1.0, 1.0), clampf(_hold_t / HOLD_SKIP_SEC, 0.0, 1.0))
-		if _hold_t >= HOLD_SKIP_SEC:
-			_skip_all()
-	else:
-		_hold_t = 0.0
-		if _hint != null and is_instance_valid(_hint):
-			_hint.modulate = Color(1, 1, 1, _hint.modulate.a)
+	# 누르고 있으면 줄이 빠르게 지나간다. 전에는 여기에서 남은 말이 한꺼번에 사라졌다(2026-12-31).
+	_hold_t = _hold_t + delta if held and _hands_off else 0.0
+	if _hold_t >= LineKey.HOLD:
+		_hold_t -= LineKey.EACH
+		_advance()
 
 func _input(event: InputEvent) -> void:
 	if _done or _lockout_t > 0.0 or OrientationGuard.is_tap_echo(event):
