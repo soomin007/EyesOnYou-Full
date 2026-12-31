@@ -7,7 +7,8 @@ extends StageModule
 var screen: CanvasLayer = null   # 떠 있는 사망 화면. 없으면 null
 
 func _on_player_died() -> void:
-	if host._death_beat_active or host.night.fall() or host.hall.fall():
+	# 어두운 방에서는 사망 화면 없이 그 자리에서 다시 선다. 한 번 쓰러지면 끝나는 난이도에서는 어두운 방에서도 끝난다.
+	if host._death_beat_active or (not Difficulty.one_life() and host.night.fall()) or host.hall.fall():
 		return
 	host._death_beat_active = true
 	GameState.register_death()

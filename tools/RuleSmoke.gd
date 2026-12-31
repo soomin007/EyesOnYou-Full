@@ -99,7 +99,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -6549,7 +6549,7 @@ func _map_hearts_case() -> void:
 	GameState.start_main_game()
 	await get_tree().process_frame
 
-# 난이도 넷(scripts/state/Difficulty.gd). 고른 것은 끝까지 그대로이고, 도중에 바꾸어도 잃거나 거저 얻는 것이 없다.
+# 난이도(scripts/state/Difficulty.gd). 고른 것은 끝까지 그대로이고, 도중에 바꾸어도 잃거나 거저 얻는 것이 없다. 전설 요원만의 규칙은 legend 가 본다.
 func _levels_case() -> void:
 	RunStore.path = SMOKE_RUN
 	PalimpsestStore.path = SMOKE_PAGES
@@ -6557,7 +6557,7 @@ func _levels_case() -> void:
 	var names: Array = Difficulty.NAMES
 	# 난이도마다 하트의 수와, 쓰러졌을 때 다시 시작하는 자리
 	var got: Array = []
-	for k in names.size():
+	for k in Difficulty.LEGEND:
 		GameState.start_main_game()
 		GameState.level = k
 		GameState.player_hp = GameState.effective_max_hp()
@@ -6571,7 +6571,7 @@ func _levels_case() -> void:
 	_check("난이도마다 하트의 수와 다시 시작하는 자리", got == [[3, 3, 2], [5, 5, 2], [3, 3, 0], [3, 3, 0]], str(got))
 	# 여러 번 쓰러져도 하트는 늘지도 줄지도 않는다. 막이 바뀌어도 같다
 	got = []
-	for k in names.size():
+	for k in Difficulty.LEGEND:
 		GameState.start_main_game()
 		GameState.level = k
 		for i in 4:
@@ -6665,7 +6665,8 @@ func _levels_case() -> void:
 		GameState.level_here = k
 		got.append([Difficulty.crew(FIVE).size(), Difficulty.aimers(2), snappedf(Difficulty.aces(0.5), 0.01), snappedf(Difficulty.apart(), 0.01)])
 	_check("난이도마다 적의 수와 겨누는 수, 강한 적의 비율이 다르다",
-		got.map(func(g: Array) -> int: return int(g[0])) == [Difficulty.STORY_MEN, 4, 5, 5 + (Difficulty.EXTRA[2] as Array).size()] and int(got[1][1]) < int(got[2][1]) and int(got[2][1]) < int(got[3][1])
+		got.map(func(g: Array) -> int: return int(g[0])) == [Difficulty.STORY_MEN, 4, 5, 5 + (Difficulty.EXTRA[2] as Array).size(), 5 + (Difficulty.EXTRA[2] as Array).size()] and int(got[1][1]) < int(got[2][1]) and int(got[2][1]) < int(got[3][1])
+		and got[4] == got[3]
 		and float(got[1][2]) < float(got[2][2]) and float(got[2][2]) < float(got[3][2]) and float(got[3][3]) < float(got[2][3]), str(got))
 	# 방에 들어선 다음에 바꾸면 그 방의 적은 그대로이고 다음 방부터 바뀐다
 	GameState.level = Difficulty.FIELD
@@ -6687,6 +6688,189 @@ func _levels_case() -> void:
 	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
 	GameState.level_last = Difficulty.FIELD
 	GameState.level = Difficulty.FIELD
+	GameState.start_main_game()
+	await get_tree().process_frame
+
+# 전설 요원. 현장 요원이나 그 위로 엔딩을 보면 열리고, 새로 시작할 때만 고른다. 어디에서든 한 번 쓰러지면 저장이 지워지고 게임의 처음으로 간다.
+# 쓰러진 화면에서 난이도를 낮추면 하던 게임을 잇지만, 전설 요원으로 되돌리지는 못한다.
+func _legend_case() -> void:
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	get_window().size = Vector2i(1280, 720)
+	get_tree().current_scene = null
+	SettingsStore.path = "user://smoke_settings.cfg"
+	var seen: Array = GameState.endings_seen.duplicate()
+	var finished: int = GameState.playthrough_count
+	# 여는 때
+	var got: Array = []
+	for k in Difficulty.LEGEND:
+		GameState.start_main_game()
+		GameState.legend_open = false
+		GameState.level = k
+		GameState.record_ending("extract_hi")
+		got.append(GameState.legend_open)
+	_check("현장 요원과 베테랑 요원으로 엔딩을 봐야 열린다", got == [false, false, true, true], str(got))
+	GameState.legend_told = true
+	GameState.save_settings()
+	GameState.legend_open = false
+	GameState.legend_told = false
+	GameState.load_settings()
+	_check("열린 것은 게임을 껐다 켜도 남는다", GameState.legend_open and GameState.legend_told)
+	got = []
+	for old: Array in [["extract_hi"], []]:                 # 이 난이도가 생기기 전의 설정 파일
+		GameState.endings_seen.assign(old)
+		GameState.save_settings()
+		var cf := ConfigFile.new()
+		cf.load(SettingsStore.path)
+		cf.erase_section_key("flags", "legend_open")
+		cf.save(SettingsStore.path)
+		GameState.load_settings()
+		got.append(GameState.legend_open)
+	_check("전에 엔딩을 본 사람에게는 처음부터 열려 있다", got == [true, false], str(got))
+	# 가려 둔 줄
+	GameState.reset()
+	GameState.clear_run()
+	GameState.legend_open = false
+	GameState.level_last = Difficulty.FIELD
+	GameState.tutorial_done = true
+	for open: bool in [false, true]:
+		GameState.legend_open = open
+		GameState.legend_told = true
+		SceneRouter.go(get_tree(), SceneRouter.TITLE)
+		var title: Node = await _arrive(SceneRouter.TITLE)
+		title.call("_set_state", title.get("STATE_LEVEL"))
+		await _ticks(40)
+		var row: Button = null
+		for b in title.get("buttons_box").find_children("*", "Button", true, false):
+			if (b as Button).text.contains(Loc.t("전설 요원")):
+				row = b
+		_check("난이도 화면의 맨 아래에 다섯째 줄이 있다", row != null)
+		if row == null:
+			continue
+		row.grab_focus()
+		await _ticks(6)
+		var wall: TitleBaked = (title.get("art") as TitleArt)._pic
+		var shut: Control = title.get("_level_shut")
+		var masked: bool = title.get("_level_mask") != null and row.get_theme_color("font_color").a == 0.0 and row.get_theme_color("font_focus_color").a == 0.0
+		if open:
+			_check("열리면 이름과 규칙이 보인다", not masked and shut == null and (title.get("_level_table") as Control).visible and (wall == null or wall.level_now == Difficulty.LEGEND))
+			row.pressed.emit()
+			await _ticks(40)
+			_check("고르면 어디에서 시작할지 묻는다", int(title.get("state")) == int(title.get("STATE_DOORS")))
+			title.call("_start", false)
+		else:
+			_check("열리기 전에는 이름을 가리고, 표 대신 여는 방법을 적고, 벽의 불을 끈다", masked and shut != null and shut.visible and not (title.get("_level_table") as Control).visible
+				and (wall == null or wall.level_now == TitleBaked.DARK))
+			row.pressed.emit()
+			await _ticks(20)
+			_check("열리기 전에는 눌러도 시작하지 않는다", int(title.get("state")) == int(title.get("STATE_LEVEL")))
+	await _arrive(SceneRouter.BRIEFING)
+	_check("전설 요원으로 시작한다", GameState.level == Difficulty.LEGEND and Difficulty.one_life() and GameState.effective_max_hp() == 3)
+	# 평범한 방에서 쓰러지기
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+	_check("이어하기는 다른 난이도와 같다", GameState.has_run())
+	map.call("_on_button_pressed", 0)
+	var stage: Stage = await _arrive(SceneRouter.STAGE) as Stage
+	await _ticks(20)
+	GameState.earn(10)
+	GameState.current_stage = 2
+	_die_now()
+	await _ticks(4)
+	_check("쓰러지는 순간 저장이 지워진다", GameState.run_over and not GameState.has_run() and not GameState.death_restart_in_place)
+	await _real(1.6)
+	_check("쓰러진 화면이 뜬다", stage.death.screen != null)
+	if stage.death.screen != null:
+		var fell: Node = stage.death.screen.get_child(0)
+		fell.call("_finish_text")
+		await _real(0.4)
+		_check("게임 처음부터 다시 시작한다고 적는다", str(fell.get("resume_text")).contains(Loc.t("게임 처음부터 다시 시작")), str(fell.get("resume_text")))
+		fell.call("_restart_stage")
+		await _arrive(SceneRouter.BRIEFING)
+		_check("같은 난이도로 게임의 처음에 선다", GameState.level == Difficulty.LEGEND and not GameState.run_over and GameState.current_stage == 0 and GameState.score == 0
+			and GameState.death_count == 0 and GameState.route_history.is_empty() and GameState.player_hp == 3 and not get_tree().paused,
+			"난이도 %d, 스테이지 %d, 점수 %d, 하트 %d" % [GameState.level, GameState.current_stage, GameState.score, GameState.player_hp])
+	# 어두운 방에서도 그 자리에서 다시 서지 않는다
+	stage = await _dark_room(func() -> void: GameState.level = Difficulty.LEGEND)
+	_die_now()
+	await _real(1.6)
+	_check("어두운 방에서도 판이 끝난다", GameState.run_over and stage.death.screen != null and not stage.night.down())
+	get_tree().paused = false
+	stage.queue_free()
+	await get_tree().process_frame
+	stage = await _dark_room(func() -> void:
+		GameState.level = Difficulty.LEGEND
+		GameState.playground_active = true)
+	_die_now()
+	await _real(1.0)
+	_check("연습장의 어두운 방에서는 그 자리에서 다시 선다", not GameState.run_over and stage.death.screen == null)
+	GameState.playground_active = false
+	stage.queue_free()
+	await get_tree().process_frame
+	# 보스전과 탈출에서도 같다. 낮추면 그 난이도의 규칙대로 잇고, 그때부터는 되돌릴 수 없다
+	got = []
+	for at: Array in [["route_lab", 8, 2], ["route_core_recovery", 13, 0], ["route_escape_destroy", 14, 0]]:
+		GameState.start_main_game()
+		GameState.level = Difficulty.LEGEND
+		for i in int(at[1]):
+			GameState.record_route_choice(RouteData.ALL_ROUTES[i % RouteData.ALL_ROUTES.size()], "")
+			GameState.current_stage += 1
+		GameState.current_route_id = str(at[0])
+		GameState.boss_phase_reached = int(at[2])
+		GameState.save_run()
+		GameState.register_death()
+		var over: Array = [GameState.run_over, GameState.has_run(), GameState.death_restart_in_place, Difficulty.on_offer()]
+		GameState.change_level(Difficulty.VETERAN)
+		GameState.settle_fall()
+		over.append_array([GameState.run_over, GameState.has_run(), GameState.death_restart_in_place, GameState.current_stage, GameState.boss_phase_reached, Difficulty.on_offer()])
+		GameState.change_level(Difficulty.LEGEND)
+		over.append(GameState.level)
+		got.append(over)
+	_check("보스전과 탈출에서 쓰러져도 판이 끝나고, 낮추면 그 자리에서 잇는다", got == [
+		[true, false, false, 5, false, true, true, 8, 2, 4, Difficulty.VETERAN],
+		[true, false, false, 5, false, true, true, 13, 0, 4, Difficulty.VETERAN],
+		[true, false, false, 5, false, true, true, 14, 0, 4, Difficulty.VETERAN]], str(got))
+	# 난이도 창의 줄. 폰에서도 다섯 줄과 단추가 화면에 다 들어간다
+	GameState.start_main_game()
+	got = []
+	var over_edge: Array = []
+	var touch: Variant = OrientationGuard.get("_touch_cached")
+	for how: Array in [[Vector2i(1280, 720), false, Difficulty.LEGEND], [Vector2i(1280, 720), false, Difficulty.FIELD], [Vector2i(1600, 740), true, Difficulty.LEGEND]]:
+		GameState.level = int(how[2])
+		OrientationGuard.set("_touch_cached", 1 if bool(how[1]) else 0)
+		get_window().size = how[0]
+		await _ticks(4)
+		var list: LevelList = LevelList.open(get_tree().root, "체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻은 점수는 그대로입니다.", Callable())
+		await _ticks(6)
+		got.append(list._rows.size() - 1)
+		var room: Rect2 = get_viewport().get_visible_rect()
+		var box: Rect2 = (list._page.get_child(0) as Control).get_global_rect()
+		if not room.encloses(box):
+			over_edge.append([how[0], box])
+		list.queue_free()
+		await get_tree().process_frame
+	OrientationGuard.set("_touch_cached", touch)
+	get_window().size = Vector2i(1280, 720)
+	_check("전설 요원으로 하는 판에서만 다섯째 줄이 보인다", got == [5, 4, 5], str(got))
+	_check("난이도 창이 화면을 벗어나지 않는다", over_edge.is_empty(), str(over_edge))
+	# 기록에서 잇는 판은 도중에서 시작하므로 전설 요원이 아니다
+	GameState.start_main_game()
+	GameState.level = Difficulty.LEGEND
+	GameState.level_last = Difficulty.LEGEND
+	GameState.save_act_snapshot()
+	GameState.record_ending("extract_hi")
+	_check("막 선택으로 이을 때는 베테랑 요원이 된다", PalimpsestStore.start_reentry(0) and GameState.level == Difficulty.VETERAN, "%d" % GameState.level)
+	GameState.endings_seen.assign(seen)
+	GameState.playthrough_count = finished
+	GameState.legend_open = false
+	GameState.legend_told = false
+	GameState.level_last = Difficulty.FIELD
+	GameState.level = Difficulty.FIELD
+	GameState.reentry_run = false
+	GameState.save_settings()
+	SettingsStore.path = SettingsStore.SETTINGS_PATH
+	RunStore.path = RunStore.RUN_PATH
+	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
 	GameState.start_main_game()
 	await get_tree().process_frame
 
@@ -6713,7 +6897,7 @@ func _level_pick_case() -> void:
 	var worth: Array = []
 	var wall: TitleBaked = (title.get("art") as TitleArt)._pic
 	for b in title.get("buttons_box").find_children("*", "Button", true, false):
-		for k in Difficulty.NAMES.size():
+		for k in Difficulty.LEGEND:
 			if (b as Button).text.contains(Loc.t(Difficulty.NAMES[k])):
 				(b as Button).grab_focus()
 				await get_tree().process_frame

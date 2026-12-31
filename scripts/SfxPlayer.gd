@@ -420,14 +420,14 @@ func _wire_recursive(node: Node) -> void:
 	if node is Button:
 		var b: Button = node
 		if not b.has_meta("ui_sfx_wired"):
-			b.set_meta("ui_sfx_wired", true)
 			b.focus_entered.connect(_on_ui_button_focus)
-			b.pressed.connect(_on_ui_button_pressed)
+			b.pressed.connect(_on_ui_button_pressed.bind(str(b.get_meta("ui_press", "ui_confirm"))))      # 잠긴 단추처럼 눌러도 넘어가지 않는 것은 소리를 따로 적어 둔다
+			b.set_meta("ui_sfx_wired", true)
 	for c in node.get_children():
 		_wire_recursive(c)
 
 func _on_ui_button_focus() -> void:
 	play("ui_focus")
 
-func _on_ui_button_pressed() -> void:
-	play("ui_confirm")
+func _on_ui_button_pressed(id: String) -> void:
+	play(id)

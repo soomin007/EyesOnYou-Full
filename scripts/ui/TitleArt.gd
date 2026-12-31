@@ -101,7 +101,7 @@ func torch_on(r: Rect2, delta: float) -> void:
 func torch_cut() -> void:
 	_torch_on = 0.0
 
-# 난이도를 고르는 동안 메뉴의 벽에 그 난이도의 그림자를 드리운다. k 가 -1 이면 메뉴의 벽으로 돌아간다. 예전 그림에는 없다.
+# 난이도를 고르는 동안 메뉴의 벽에 그 난이도의 그림자를 드리운다. k 가 -1 이면 메뉴의 벽으로 돌아가고 TitleBaked.DARK 이면 불을 끈다. 예전 그림에는 없다.
 func level(k: int) -> void:
 	if _pic != null:
 		_pic.level(k, _at.is_equal_approx(DOORS_AT))

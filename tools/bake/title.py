@@ -6,11 +6,11 @@
     python tools/bake/title.py pack                                               assets/title/title.room 으로 묶는다
     python tools/bake/title.py pack --only torch                                  그 그림만 바꾸고 나머지는 묶어 둔 것을 그대로 쓴다. torch 는 wall 의 날것도 있어야 한다
 
-난이도를 고르는 벽(night, level, beam2, cast0~3)은 그림자를 드리울 몸이 따로 있다. 몸의 자리와 크기는 CASTS 에 적는다.
+난이도를 고르는 벽(night, level, beam2, cast0~4)은 그림자를 드리울 몸이 따로 있다. 몸의 자리와 크기는 CASTS 에 적는다.
 
-    python tools/bake/title.py shoot --only night,level,beam2,calm,ready,aim
-    python tools/bake/title.py shade                                              경비와 로봇의 윤곽을 찍는다(TitleShade.gd)
-    python tools/bake/title.py pack --only night,level,beam2,cast0,cast1,cast2,cast3
+    python tools/bake/title.py shoot --only night,level,beam2,calm,ready,aim,aim_up
+    python tools/bake/title.py shade                                              경비와 로봇(TitleShade.gd), 옛 VEIL(FinalPose.gd)의 윤곽을 찍는다
+    python tools/bake/title.py pack --only night,level,beam2,cast0,cast1,cast2,cast3,cast4
 
 장면은 TitleScene.gd, 굽는 하니스는 TitleBake.gd, 요원을 끼운 추적기는 TitleTracer.gd 다. 게임에서는 scripts/ui/TitleBaked.gd 가 그린다.
 """
@@ -22,6 +22,7 @@ import json
 import math
 import os
 import struct
+import subprocess
 import sys
 import tempfile
 import time
@@ -65,6 +66,7 @@ SHOTS: list[dict] = [
     {"name": "calm", "eye": (962.3, 480.0), "box": [822, 270, 300, 340], "scale": 3.0, "spp": 8, "see": ["agent"], "lights": 0, "clean": [], "set": {"shade": 1, "turned": 25}},
     {"name": "ready", "eye": (962.3, 480.0), "box": [822, 270, 300, 340], "scale": 3.0, "spp": 8, "see": ["agent"], "lights": 0, "clean": [], "set": {"shade": 2, "turned": 80}},
     {"name": "aim", "eye": (962.3, 480.0), "box": [822, 270, 300, 340], "scale": 3.0, "spp": 8, "see": ["agent"], "lights": 0, "clean": [], "set": {"shade": 3, "turned": 80}},
+    {"name": "aim_up", "eye": (962.3, 480.0), "box": [822, 270, 300, 340], "scale": 3.0, "spp": 8, "see": ["agent"], "lights": 0, "clean": [], "set": {"shade": 4, "turned": 80}},
     {"name": "doors", "eye": DOORS, "box": [-1436, 484, 1462, 752], "scale": 1.5, "see": ["wall", "doors", "street"], "lights": SKY},
     {"name": "door0", "eye": DOORS, "box": [-1436, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR0, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR0},
     {"name": "door1", "eye": DOORS, "box": [-984, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR1, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR1},
@@ -361,13 +363,16 @@ def cmd_draft(a: argparse.Namespace) -> int:
 
 # 난이도마다 벽에 서는 몸. [윤곽, 발의 x, 발의 y, 키, 번짐, 짙기, 왼쪽을 보는가]이고 자리와 크기는 1280x720 화면의 px 이다.
 # 요원은 언제나 맨 왼쪽에 서서 오른쪽을 본다. 이야기에서만 혼자이고 총이 없다. 뒤에 선 큰 로봇은 벽에서 멀어 더 번지고 옅다.
+# 전설 요원에서는 옛 VEIL 이 위에서 내려온다. 서 있는 몸이 아니라서(HANG) 둘째와 셋째 값은 전체의 가운데 x 와 집게 끝의 y 이다.
 # 총구와 상대의 머리 사이는 50px 쯤 비운다. 닿으면 한 덩어리로 뭉쳐 누가 무엇을 하는지 읽히지 않는다.
 CASTS: list[list[tuple]] = [
     [("calm", 1024, 744, 510, 5.0, 1.0, False)],
     [("ready", 896, 744, 470, 5.0, 1.0, False), ("guard", 1180, 724, 412, 5.0, 1.0, True)],
     [("aim", 860, 744, 450, 5.0, 1.0, False), ("guard_up", 1106, 726, 398, 5.0, 1.0, True), ("guard", 1244, 730, 404, 6.0, 1.0, True)],
     [("giant_up", 1172, 796, 752, 7.0, 0.95, True), ("aim", 852, 744, 404, 4.0, 1.0, False)],
+    [("hood", 1022, 508, 514, 6.0, 0.96, False), ("aim_up", 968, 742, 240, 3.0, 1.0, False)],
 ]
+HANG: tuple = ("hood",)
 CAST_BOX, CAST_K = (720, 0, 560, 720), 0.5                         # 그림자를 담는 자리(화면)와 배율. 번진 그림자라 반 크기면 넉넉하다
 
 
@@ -389,6 +394,8 @@ def outline(name: str) -> np.ndarray:
     if (raw_dir() / f"{name}.json").exists():
         return lit(name)[1][..., 0]
     s = cv2.imread(str(raw_dir() / f"{name}.png"), cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
+    if name in HANG:
+        return np.clip((s - 0.3) / 0.4, 0.0, 1.0)
     return whole(np.clip((s - 0.62) / 0.2, 0.0, 1.0), name.startswith("giant"))      # 몸 가장자리의 옅은 그늘을 뺀다
 
 
@@ -400,7 +407,7 @@ def cast(rows: list[tuple]) -> np.ndarray:
     for name, x, y, tall, blur, dark, flip in rows:
         s = outline(name)
         rows_ = np.where(s.max(1) > 0.5)[0]
-        cols = np.where(s[rows_[-1] - s.shape[0] // 12:rows_[-1]].max(0) > 0.5)[0]
+        cols = np.where(s[0 if name in HANG else rows_[-1] - s.shape[0] // 12:rows_[-1]].max(0) > 0.5)[0]
         z = tall / float(rows_[-1] - rows_[0]) * k
         fx, sx = float(cols[0] + cols[-1]) * 0.5, -z if flip else z
         if z < 0.8:
@@ -412,7 +419,7 @@ def cast(rows: list[tuple]) -> np.ndarray:
 
 
 def cmd_shade(a: argparse.Namespace) -> int:
-    """경비와 로봇의 윤곽을 찍는다. 요원의 윤곽은 shoot --only calm,ready,aim 이 만든다."""
+    """경비와 로봇과 옛 VEIL 의 윤곽을 찍는다. 요원의 윤곽은 shoot --only calm,ready,aim,aim_up 이 만든다."""
     d = raw_dir()
     with tempfile.TemporaryDirectory(prefix="title_", ignore_cleanup_errors=True) as td:
         env = isolated_env(Path(td), {"SHADE_OUT": str(d).replace("\\", "/")})
@@ -421,6 +428,26 @@ def cmd_shade(a: argparse.Namespace) -> int:
         print(log[-3000:])
         return 1
     print("\n".join(ln for ln in log.splitlines() if ln.startswith("[BAKE]")))
+    return shade_hood(d)
+
+
+# 옛 VEIL 은 싸움터에 매달린 모습을 그대로 찍는다. 팔이 매달린 레일(위에서 70px)은 벽에 드리우면 천장처럼 보여서 자르고, 잘린 자리는 화면의 위 끝에 둔다.
+HOOD: dict = {"chapter": 0, "hud": False, "takes": [
+    {"tag": "rest", "home": True, "put": [560, 596], "alone": True, "shots": [20]},
+    {"tag": "hood", "put": [560, 596], "do": [["L", "=global_position", ["v2", 470, 520]], ["R", "=global_position", ["v2", 810, 520]]], "shots": [2]}]}
+
+
+def shade_hood(d: Path) -> int:
+    with tempfile.TemporaryDirectory(prefix="title_", ignore_cleanup_errors=True) as td:
+        job = Path(td) / "job.json"
+        job.write_text(json.dumps(HOOD), encoding="utf-8")
+        rc = subprocess.run([sys.executable, "tools/final_pose.py", str(job), str(Path(td) / "out"), "--size", "2560x1440", "--timeout", "100"], cwd=ROOT).returncode
+        if rc != 0:
+            return rc
+        s = cv2.imread(str(Path(td) / "out" / "hood_002.png"), cv2.IMREAD_UNCHANGED)[..., 3]
+    s[:140] = 0
+    cv2.imwrite(str(d / "hood.png"), s)
+    print("[BAKE] hood")
     return 0
 
 
@@ -447,6 +474,7 @@ SHEET: list[tuple] = [
     ("cast1", "", "cast", "", (0, 0, 0, 0), "level", 93),
     ("cast2", "", "cast", "", (0, 0, 0, 0), "level", 93),
     ("cast3", "", "cast", "", (0, 0, 0, 0), "level", 93),
+    ("cast4", "", "cast", "", (0, 0, 0, 0), "level", 93),
     ("doors", "near", "pic", "", (16, 16, 150, 16), "doors", 89),
     ("door0", "near", "light", "doors", (60, 40, 120, 30), "doors", 87),
     ("core0", "near", "light", "doors", (0, 0, 0, 0), "doors", 91),

@@ -2,7 +2,8 @@ class_name LevelList
 extends CanvasLayer
 
 # 하는 도중에 난이도를 바꾸는 창. 일시정지 화면(PauseHelper)과 쓰러진 화면(Death)이 연다. 시작할 때 고르는 화면은 Title 에 있다.
-# 넷의 규칙을 한꺼번에 보여서 비교하고 고르게 한다. 지금 것을 다시 누르거나 뒤로 가면 아무것도 바뀌지 않고 닫힌다.
+# 규칙을 한꺼번에 보여서 비교하고 고르게 한다. 지금 것을 다시 누르거나 뒤로 가면 아무것도 바뀌지 않고 닫힌다.
+# 전설 요원은 그것으로 시작한 판에서만 줄이 보이고, 한 번 낮추면 되돌리지 못한다. 어느 쪽이든 창의 아래에 적어 둔다.
 
 const HOLD: float = 0.25                 # 뜨자마자 눌리는 사고를 막는 시간
 
@@ -53,28 +54,40 @@ func _layout() -> void:
 		_page.queue_free()
 	_rows.clear()
 	var tight: bool = view.y < 600.0
+	var snug: bool = tight or OrientationGuard.is_touch_device()      # 손가락에 맞춰 줄이 높아지면 다섯 줄과 단추가 위아래로 다 들어가지 않는다
 	_page = CenterContainer.new()
 	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_page)
-	var pad: Vector2 = UiKit.inset(28.0, 22.0) if not tight else UiKit.inset(14.0, 8.0)
+	var pad: Vector2 = UiKit.inset(14.0, 8.0) if tight else UiKit.inset(28.0, 10.0 if snug else 22.0)
 	var box: PanelContainer = UiKit.panel(pad.x, pad.y)
 	box.custom_minimum_size.x = minf(800.0, view.x - 40.0)
 	_page.add_child(box)
-	var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else UiKit.S1)
+	var v: VBoxContainer = UiKit.column(UiKit.S2 if not snug else UiKit.S1)
 	box.add_child(v)
-	v.add_child(UiKit.label("난이도", UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1))
+	var back: Button = UiKit.button("돌아가기", UiKit.NORMAL, UiKit.BODY, 160.0)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_END
+	back.pressed.connect(_close.bind(false))
+	var head: HBoxContainer = UiKit.row(UiKit.S3)
+	var what: Label = UiKit.label("난이도", UiKit.HEAD if not tight else UiKit.BODY, UiKit.TEXT, 1)
+	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(what)
+	if snug:
+		head.add_child(back)
+	v.add_child(head)
 	v.add_child(UiKit.gap(2.0 if not tight else 0.0))
-	for k in Difficulty.NAMES.size():
+	for k in Difficulty.on_offer():
 		var b: Button = _row(k, tight)
 		v.add_child(b)
 		_rows.append(b)
 	v.add_child(UiKit.gap(2.0 if not tight else 0.0))
 	v.add_child(UiKit.para(_note, UiKit.read_size(tight), UiKit.SOFT))
-	var back: Button = UiKit.button("돌아가기", UiKit.NORMAL, UiKit.BODY, 160.0)
-	back.size_flags_horizontal = Control.SIZE_SHRINK_END
-	back.pressed.connect(_close.bind(false))
-	v.add_child(back)
+	if GameState.legend_open:
+		v.add_child(UiKit.para("난이도를 낮추면 전설 요원으로 되돌릴 수 없습니다." if Difficulty.one_life() else "전설 요원은 게임을 새로 시작할 때만 고를 수 있습니다.", UiKit.read_size(tight), UiKit.SOFT))
+	if snug:
+		v.add_child(UiKit.gap(4.0))
+	else:
+		v.add_child(back)
 	_rows.append(back)
 	UiKit.ring_focus(_rows)
 	for b in _rows:

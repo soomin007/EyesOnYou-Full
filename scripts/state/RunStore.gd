@@ -209,7 +209,7 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 	GameState.player_level = int(cf.get_value(section, "player_level", 1))
 	GameState.overflow_hp_bonus = int(cf.get_value(section, "overflow_hp_bonus", 0))
 	GameState.map_extension_seen = bool(cf.get_value(section, "map_extension_seen", false))
-	GameState.level = clampi(int(cf.get_value(section, "level", Difficulty.FIELD)), Difficulty.STORY, Difficulty.VETERAN)
+	GameState.level = clampi(int(cf.get_value(section, "level", Difficulty.FIELD)), Difficulty.STORY, Difficulty.LEGEND)
 	GameState._level_owed = int(cf.get_value(section, "level_owed", 0))
 	GameState.veil_degraded = bool(cf.get_value(section, "veil_degraded", false))
 	GameState.veil_reversal_pending = bool(cf.get_value(section, "veil_reversal_pending", false))

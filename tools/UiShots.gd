@@ -12,12 +12,12 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_menu", "title_continue", "title_level", "title_level_rookie", "title_level_story", "title_level_veteran", "title_doors", "title_doors_again", "title_confirm", "title_language",
+	"title", "title_menu", "title_continue", "title_level", "title_level_rookie", "title_level_story", "title_level_veteran", "title_level_shut", "title_level_legend", "title_opened", "title_doors", "title_doors_again", "title_confirm", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_held", "routemap_act2", "routemap_outage", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
 	"skilltree_new", "skilltree_full", "skilltree_base", "wait_room", "wait_lesson", "settings", "settings_av", "settings_access", "settings_data", "settings_credits",
-	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_rookie", "ending",
+	"settings_debug", "settings_debug_low", "settings_capture", "death", "death_over", "death_boss", "death_many", "death_rookie", "death_legend", "ending",
 	"ending_extract_hi", "ending_extract_lo", "ending_destroy_hi", "ending_destroy_lo", "ending_conceal_hi", "ending_conceal_lo",
 	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_swap", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
 	"credits_over", "reentry", "reentry_last", "reentry_few", "endingbook", "endingbook_full", "ending_again", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
@@ -32,7 +32,7 @@ const JOBS: Array = [
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_robots", "fight_sentinel",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_robots", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel",
 	"film_faces", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
-	"pause_settings", "pause_tree", "pause_map", "pause_level", "death_level",
+	"pause_settings", "pause_tree", "pause_map", "pause_level", "pause_level_legend", "death_level", "death_level_legend",
 ]
 # 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장,
 # turn_faces 는 옛 VEIL 과 지금의 VEIL 의 얼굴이 고개를 끝에서 끝까지 돌리는 것을 늘어놓은 것이다.
@@ -955,13 +955,24 @@ func _job(id: String) -> void:
 			await _clean(n)
 			_fake_saves(false, [])
 			GameState.playthrough_count = 0
-		"title_level_rookie", "title_level_story", "title_level_veteran":
+		"title_level_rookie", "title_level_story", "title_level_veteran", "title_level_shut", "title_level_legend":
+			GameState.legend_open = id == "title_level_legend"      # 닫혀 있으면(shut) 이름을 글리치로 가린다
+			GameState.legend_told = true
 			var n: Node = await _title("STATE_LEVEL")
-			for k in (2 if id == "title_level_story" else 1):
-				await _press("ui_down" if id == "title_level_veteran" else "ui_up")
+			for k in (1 if id.ends_with("rookie") or id.ends_with("veteran") else 2):
+				await _press("ui_up" if id.ends_with("rookie") or id.ends_with("story") else "ui_down")
 			await _frames(40)
 			await _save(id)
 			await _clean(n)
+			GameState.legend_open = false
+		"title_opened":                             # 엔딩을 보고 메뉴에 처음 돌아온 때
+			_fake_saves(false, [])
+			GameState.legend_open = true
+			GameState.legend_told = false
+			var n: Node = await _title("")
+			await _save(id)
+			await _clean(n)
+			GameState.legend_open = false
 		"title_doors_again":
 			GameState.tutorial_done = true        # 튜토리얼을 마친 사람에게는 "바로 시작"을 먼저 권한다
 			var n: Node = await _title("STATE_DOORS")
@@ -1132,7 +1143,7 @@ func _job(id: String) -> void:
 			await _save(id)
 			GameState.alt_skin_unlocked = false
 			await _clean(n)
-		"death", "death_boss", "death_many", "death_rookie", "death_level":
+		"death", "death_boss", "death_many", "death_rookie", "death_legend", "death_level", "death_level_legend":
 			_fresh(3)
 			GameState.death_count = 1
 			GameState.hurt_by = "저격수"
@@ -1154,6 +1165,11 @@ func _job(id: String) -> void:
 					GameState.death_count = 2
 					GameState.level = Difficulty.ROOKIE
 					GameState.death_restart_in_place = true
+				"death_legend", "death_level_legend":
+					_fresh(6)
+					GameState.legend_open = true
+					GameState.level = Difficulty.LEGEND
+					GameState.run_over = true
 			seed(SEED)
 			var n := _scene("res://scenes/death.tscn")
 			if id != "death":
@@ -1162,12 +1178,14 @@ func _job(id: String) -> void:
 				await _frames(40)
 			else:
 				await _frames(260)
-			if id == "death_level":
+			if id.begins_with("death_level"):
 				n.call("_change_level")
 				await _frames(40)
 			await _save(id)
 			await _clean(n)
 			GameState.death_restart_in_place = false
+			GameState.run_over = false
+			GameState.legend_open = false
 			GameState.level = Difficulty.FIELD
 		"death_over":
 			# 플레이 중의 진짜 사망. 한 박자 느려진 뒤 멈춘 화면 위에 스스로 얹힌다.
@@ -1682,8 +1700,11 @@ func _job(id: String) -> void:
 			await _frames(30)
 			await _save(id)
 			await _clean(s)
-		"pause_level":
+		"pause_level", "pause_level_legend":
 			var s := _stage("route_back_alley", 1)
+			if id == "pause_level_legend":
+				GameState.legend_open = true
+				GameState.level = Difficulty.LEGEND
 			await _frames(40)
 			_protect()
 			s.call("_show_pause")
@@ -1694,6 +1715,8 @@ func _job(id: String) -> void:
 			await _frames(40)
 			await _save(id)
 			await _clean(s)
+			GameState.legend_open = false
+			GameState.level = Difficulty.FIELD
 		"pause_settings", "pause_tree":
 			# 방에서 일시정지를 거쳐 여는 설정과 스킬 트리. 폰에서는 메뉴에서 열 때와 배율이 달라 자리가 다르다
 			var s := _stage("route_back_alley", 1)

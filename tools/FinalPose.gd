@@ -10,6 +10,7 @@ extends Node
 #   {"tag": "slam", "put": [640, 596], "do": [["L", "slam", [1.0]], ["R", "=back", 0]], "shots": [10, 20, 30]}
 #   put 은 요원을 세울 자리, do 는 부를 것이다(L 왼손, R 오른손, H 머리, V 머리의 그림, B 맨몸, C 끝 장면, S 무대, K 단단한 요원, "@steam" 처럼 적으면 장치). "=" 으로 시작하면 값을 넣는다.
 #   shots 는 그 뒤로 몇 번째 물리 걸음에서 찍을지다. 다음 줄은 앞줄의 상태를 이어받는다. "home" 이 참이면 두 손을 쉬는 자리로 돌려놓고 시작한다
+#   "alone": true 를 더하면 두 팔과 머리의 그림만 남기고 모두 감춘다. 뒤가 비어 있는 그림이라 윤곽을 따낼 수 있다(tools/bake/title.py 의 shade)
 #   "meter": true 를 더하면 그 자리에서 그리는 값을 재어 적는다. 보스를 켠 줄과 끈 줄(["H", "hide", []] 처럼)을 견주면 보스의 몫이 나온다
 
 var _stage: Stage = null
@@ -42,7 +43,7 @@ func _go() -> void:
 	_s().boss.calm = true
 	GameState.player_hp = 99
 	if not bool(job.get("hud", true)):
-		_stage.hud.visible = false
+		_stage.hud.canvas.visible = false
 	await _run(40)
 	for take: Dictionary in job["takes"]:
 		await _take(take)
@@ -107,6 +108,8 @@ func _take(d: Dictionary) -> void:
 			for v: Variant in (e[2] if e.size() > 2 else []):
 				args.append(_s().work_of(str(v).substr(1)) if v is String and str(v).begins_with("@") else _read(v))
 			who.callv(what, args)
+	if bool(d.get("alone", false)):
+		_alone()
 	var shots: Array = d.get("shots", [30])
 	var n: int = 0
 	for s: Variant in shots:
@@ -117,6 +120,17 @@ func _take(d: Dictionary) -> void:
 		get_viewport().get_texture().get_image().save_png("%s/%s_%03d.png" % [_out, str(d["tag"]), n])
 	if bool(d.get("meter", false)):
 		await _meter(str(d["tag"]))
+
+func _alone() -> void:
+	var b: FinalBoss = _s().boss      # 그림은 집게와 머리가 보일 때만 보인다
+	var keep: Array[Node] = [b.hands[0], b.hands[1], b.head, b.hands[0].arm, b.hands[1].arm, b.head.hood]
+	for n: Node in get_tree().root.find_children("*", "", true, false):
+		if keep.any(func(k: Node) -> bool: return k == n or k.is_ancestor_of(n) or n.is_ancestor_of(k)):
+			continue
+		if n is CanvasItem or n is CanvasLayer:
+			n.set("visible", false)
+	get_viewport().transparent_bg = true
+	RenderingServer.set_default_clear_color(Color(0.0, 0.0, 0.0, 0.0))
 
 # 한 장면을 그리는 값. 그리기 호출과 삼각형의 수, 화면 하나를 그리는 데 든 시간의 가운데값, 보스의 그림들이 한 번 움직이는 데 든 시간이다
 func _meter(tag: String) -> void:

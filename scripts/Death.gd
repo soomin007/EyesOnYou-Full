@@ -144,7 +144,12 @@ func _layout() -> void:
 	# 스테이지 번호는 적지 않는다. current_stage 는 이미 되감긴 값이고, 다시 서는 곳은 바로 위 칸이 말한다.
 	if _may_change():
 		tail.add_child(UiKit.label("%s  %s" % [Loc.t("난이도"), Loc.t(Difficulty.NAMES[GameState.level])], fs0, UiKit.SOFT, UiKit.SAY))
-	tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, fs0, UiKit.SOFT, UiKit.SAY))
+	if GameState.run_over:
+		# 판이 끝났으므로 쓰러진 횟수는 늘 1이다. 어디까지 왔는지를 적고, 버리지 않고 잇는 길이 있다고 알려 준다.
+		tail.add_child(UiKit.label(Loc.t("깬 스테이지  %d") % GameState.current_stage, fs0, UiKit.SOFT, UiKit.SAY))
+		tail.add_child(UiKit.para(UiKit.by_sentence(Loc.t("난이도를 낮추면 하던 게임을 이어서 할 수 있습니다."), fs0, wide, UiKit.SAY), fs0, UiKit.TEXT, wide, UiKit.SAY))
+	else:
+		tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, fs0, UiKit.SOFT, UiKit.SAY))
 	if UiKit.steel():
 		tail.add_child(UiKit.gap(2.0 if not tight else 0.0))
 	_title_btn = null
@@ -153,9 +158,9 @@ func _layout() -> void:
 	if OrientationGuard.is_touch_device():
 		# 폰에는 키가 없다. 어디를 눌러도 다시 시도하고, 난이도를 바꾸거나 타이틀로 가는 단추만 따로 둔다.
 		var two: HBoxContainer = UiKit.row(UiKit.S3)
-		var again: Button = UiKit.button("다시 시도", UiKit.STRONG, UiKit.BODY, 150.0)
+		var again: Button = UiKit.button("처음부터" if GameState.run_over else "다시 시도", UiKit.STRONG, UiKit.BODY, 150.0)
 		var home: Button = UiKit.button("메인 메뉴", UiKit.NORMAL, UiKit.BODY, 120.0)
-		var level: Button = UiKit.button("난이도", UiKit.NORMAL, UiKit.BODY, 100.0)
+		var level: Button = UiKit.button("난이도 낮추기" if GameState.run_over else "난이도", UiKit.NORMAL, UiKit.BODY, 100.0)
 		for b in [again, level, home] if _may_change() else [again, home]:
 			(b as Button).focus_mode = Control.FOCUS_NONE
 			two.add_child(b)
@@ -223,6 +228,8 @@ func _on_input_kind_changed(_kind: String) -> void:
 		_hint.text = _done_hint()
 
 func _done_hint() -> String:
+	if GameState.run_over:
+		return GameState.hint("SPACE : 처음부터   TAB : 난이도 낮추기   ESC : 메인 메뉴", "A : 처음부터   Y : 난이도 낮추기   B : 메인 메뉴")
 	if _may_change():
 		return GameState.hint("SPACE : 다시 시도   TAB : 난이도 바꾸기   ESC : 메인 메뉴", "A : 다시 시도   Y : 난이도 바꾸기   B : 메인 메뉴")
 	return GameState.hint("SPACE : 다시 시도   ESC : 메인 메뉴", "A : 다시 시도   B : 메인 메뉴")
@@ -294,6 +301,10 @@ static func _level_key(event: InputEvent) -> bool:
 
 func _restart_stage() -> void:
 	get_tree().paused = false   # 오버레이 모드의 pause 해제, 전환될 새 씬이 얼어 있으면 안 된다
+	if GameState.run_over:      # 전설 요원. 하던 것을 모두 버리고 같은 난이도로 새 판을 시작한다
+		GameState.start_main_game()
+		SceneRouter.go(get_tree(), SceneRouter.BRIEFING)
+		return
 	GameState.player_hp = GameState.effective_max_hp()
 	# 보스전 사망 = 같은 자리, 도달한 단계부터(14-1 은 rival_phase_reached, SENTINEL 은 boss_phase_reached 를 그대로 둔다).
 	# 판정은 settle_fall이 "죽은 맵" 기준으로 세운 플래그만 본다. current_route_id로 보면 막
@@ -310,6 +321,8 @@ func _restart_stage() -> void:
 func _resume_line() -> String:
 	if GameState.playground_active:
 		return ""
+	if GameState.run_over:
+		return "게임 처음부터 다시 시작"
 	if not GameState.death_restart_in_place:
 		return Loc.t("%d막 첫 스테이지부터 다시 시작") % (GameState.act_for_stage(GameState.current_stage) + 1)
 	if GameState.leaving():

@@ -121,11 +121,13 @@ func torch(at: Vector2, wide: float, tall: float, power: float) -> void:
 
 # 난이도를 고르는 벽. 같은 벽인데 오른쪽 불빛 앞에 서 있는 몸과 빛의 색이 난이도마다 다르다. 그림자가 그 난이도를 한눈에 알려 준다.
 # 이야기는 따뜻한 빛에 요원 혼자이고, 신입 요원은 경비 하나, 현장 요원은 둘이 맞서며, 베테랑 요원은 붉은 빛에 대형 로봇이 덮쳐 온다.
-const LEVEL_TINT: PackedVector3Array = [Vector3(1.32, 1.06, 0.74), Vector3(1.04, 1.02, 0.98), Vector3(1.10, 0.88, 0.67), Vector3(1.16, 0.56, 0.46)]
+# 전설 요원은 보랏빛에 옛 VEIL 이 두 팔을 내린다. 아직 열리지 않았으면 불이 꺼진다(DARK).
+const LEVEL_TINT: PackedVector3Array = [Vector3(1.32, 1.06, 0.74), Vector3(1.04, 1.02, 0.98), Vector3(1.10, 0.88, 0.67), Vector3(1.16, 0.56, 0.46), Vector3(1.00, 0.70, 1.42)]
+const DARK: int = 99
 const LEVEL_EASE: float = 9.0     # 0.35초쯤에 다 넘어간다
 var level_now: int = -1           # 보이고 있는 난이도. -1 이면 메뉴의 벽이다
 var _level_on: float = 0.0        # 메뉴의 벽을 덮은 정도
-var _level_who: Vector4 = Vector4.ZERO
+var _level_who: PackedFloat32Array = _only(DARK)
 
 # now 이면 벽이 화면 밖에 있을 때라 곧바로 바꾼다.
 func level(k: int, now: bool) -> void:
@@ -138,9 +140,10 @@ func level(k: int, now: bool) -> void:
 		_level_on = 1.0 if k >= 0 else 0.0
 	_show_level()
 
-static func _only(k: int) -> Vector4:
-	var v := Vector4.ZERO
-	v[k] = 1.0
+static func _only(k: int) -> PackedFloat32Array:
+	var v: PackedFloat32Array = [0.0, 0.0, 0.0, 0.0, 0.0]
+	if k != DARK:
+		v[k] = 1.0
 	return v
 
 func _show_level() -> void:
@@ -151,7 +154,8 @@ func _show_level() -> void:
 		n.visible = _level_on > 0.0 and n.texture != null
 		n.modulate = Color(1.0, 1.0, 1.0, _level_on) if id == "night" else Color(_level_on, _level_on, _level_on)
 		if id == "level":
-			(n.material as ShaderMaterial).set_shader_parameter("who", _level_who)
+			(n.material as ShaderMaterial).set_shader_parameter("who", Vector4(_level_who[0], _level_who[1], _level_who[2], _level_who[3]))
+			(n.material as ShaderMaterial).set_shader_parameter("last", _level_who[4])
 
 func _process(delta: float) -> void:
 	if not _wait.is_empty():
@@ -159,7 +163,9 @@ func _process(delta: float) -> void:
 	if level_now >= 0 or _level_on > 0.0:
 		_level_on = move_toward(_level_on, 1.0 if level_now >= 0 else 0.0, delta / 0.35)
 		if level_now >= 0:
-			_level_who = _level_who.lerp(_only(level_now), 1.0 - exp(-delta * LEVEL_EASE))
+			var to: PackedFloat32Array = _only(level_now)
+			for k in to.size():
+				_level_who[k] = lerpf(_level_who[k], to[k], 1.0 - exp(-delta * LEVEL_EASE))
 		_show_level()
 	if art._beams.size() == 2 and _node.has("sweep"):
 		var m: ShaderMaterial = (_node["sweep"] as Sprite2D).material

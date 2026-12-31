@@ -26,6 +26,7 @@ const LIST: Array = [
 	["title_pic", [Mode.RECT]],
 	["title_light", [Mode.RECT]],
 	["title_level", [Mode.RECT]],
+	["word_glitch", [Mode.RECT]],
 	["film_pic", [Mode.RECT]],
 	["flame_film", [Mode.RECT]],
 	["fire_wall", [Mode.RECT]],

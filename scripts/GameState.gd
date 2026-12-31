@@ -343,9 +343,17 @@ var story_mode: bool:
 	set(_v):
 		assert(false, "story_mode 는 읽기만 한다. level 을 바꾼다")
 
-# 하는 도중에 난이도를 바꾼다. 늘어난 하트는 찬 채로 늘고, 줄어들 때는 적어도 한 칸은 남긴다. 그때 빼지 못한 칸은 적어 두었다가
+# 전설 요원이 열렸는가와, 열렸다고 제목 화면이 알렸는가. 둘 다 settings.cfg 에 남는다.
+var legend_open: bool = false
+var legend_told: bool = false
+# 전설 요원으로 쓰러져 판이 끝났는가(settle_fall). 쓰러진 화면에서 다시 시도하면 첫 스테이지로 가고, 난이도를 낮추면 꺼지고 하던 데서 잇는다.
+var run_over: bool = false
+
+# 하는 도중에 난이도를 바꾼다. 도중에 전설 요원으로 올릴 수는 없다. 늘어난 하트는 찬 채로 늘고, 줄어들 때는 적어도 한 칸은 남긴다. 그때 빼지 못한 칸은 적어 두었다가
 # 다시 낮출 때 그만큼 덜 준다. 오르내리기만 해서 체력이 차면 안 된다.
 func change_level(to: int) -> void:
+	if to == Difficulty.LEGEND:
+		return
 	var was: int = effective_max_hp()
 	level = to
 	var had: int = player_hp
@@ -681,6 +689,7 @@ func reset() -> void:
 	boss_phase_reached = 0
 	boss_holes = []
 	death_restart_in_place = false
+	run_over = false
 	held = {}
 	taken = []
 	dock_from = ""
@@ -763,6 +772,7 @@ func start_main_game() -> void:
 	boss_phase_reached = 0
 	boss_holes = []
 	death_restart_in_place = false
+	run_over = false
 	held = {}
 	taken = []
 	dock_from = ""
@@ -1043,6 +1053,13 @@ func settle_fall() -> void:
 	# 이미 엔딩을 고르고 나가는 길도 같다. 되짚는 방이 넷이라, 막의 처음으로 보내면 마지막 싸움과 고른 것까지 다시 해야 한다(docs/design/escapes.md).
 	# "이야기"와 신입 요원은 어느 스테이지에서든 그 스테이지부터 다시 한다(Difficulty.near_retry).
 	var here: bool = hall_place > 0 or leaving() or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
+	# 전설 요원은 어디에서 쓰러지든 판이 끝난다. 저장은 여기에서 바로 지우고, 하던 판의 값은 그대로 둔다. 난이도를 낮추면 그 값으로 잇기 때문이다.
+	run_over = Difficulty.one_life()
+	if run_over:
+		death_restart_in_place = false
+		player_hp = effective_max_hp()
+		clear_run()
+		return
 	death_restart_in_place = here or Difficulty.near_retry()
 	if not here and death_restart_in_place:
 		_put_back(stage_from)
@@ -1261,6 +1278,8 @@ func record_ending(id: String) -> void:
 		return
 	if id != "" and not (id in endings_seen):
 		endings_seen.append(id)
+	if level >= Difficulty.FIELD:
+		legend_open = true
 	playthrough_count += 1
 	best_score = maxi(best_score, score)
 	# 라이벌 기억 적립(축 C) · 처리 이력 + 상충 추천 간파율(런 누적 → 영속 합산).
@@ -1286,6 +1305,8 @@ func reset_meta_memory() -> void:
 	visited_arcturus = false
 	endings_seen = []
 	playthrough_count = 0
+	legend_open = false
+	legend_told = false
 	alt_skin_unlocked = false
 	alt_skin_enabled = false
 	found_server_log = false

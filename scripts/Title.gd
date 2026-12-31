@@ -33,6 +33,10 @@ var _reentry: CanvasLayer = null    # 열려 있는 기록 재진입 창
 var state: int = STATE_MAIN
 var _level: int = Difficulty.FIELD    # 고르고 있는 난이도
 var _level_says: Array = []           # 그 난이도의 규칙을 적는 칸 넷(Difficulty.RULES 와 차례가 같다)
+var _level_table: Control = null      # 그 칸들이 든 표
+var _level_shut: Control = null       # 아직 열리지 않은 난이도에 초점이 있을 때 표 대신 보이는 글
+var _level_note: Label = null         # 제목 밑의 한 줄. 전설 요원에서만 다른 말을 한다
+var _level_mask: GlitchWord = null    # 아직 열리지 않은 이름을 가리는 글리치
 var _leaving: bool = false            # 시작을 눌러 문이 열린 뒤
 var _prompt: Label = null             # 제목에서 무엇이든 누르라는 글
 
@@ -51,7 +55,7 @@ func _ready() -> void:
 	if not is_equal_approx(Engine.time_scale, 1.0):
 		Engine.time_scale = 1.0
 	GameState.reset()
-	_level = GameState.level_last
+	_level = GameState.level_last if not _shut(GameState.level_last) else Difficulty.FIELD
 	# 웹 개인 플레이. 본 적(seen_enemies)과 본 엔딩은 누적 영속. 부스 가정의 "매 진입=새 세션" 리셋
 	# 제거(2026-06-23 방향 전환). 진행 이어하기는 별도 run.cfg가 담당(reset과 무관).
 	GameState.save_settings()
@@ -109,6 +113,10 @@ func _rebuild() -> void:
 	_hint = null
 	_f11_hint = null
 	_level_says.clear()
+	_level_table = null
+	_level_shut = null
+	_level_note = null
+	_level_mask = null
 	match state:
 		STATE_PRESS:
 			_build_press()
@@ -319,6 +327,10 @@ func _build_main() -> void:
 	rows.append(small)
 	_first = rows[0][0]
 	_wire_rows(rows)
+	if GameState.legend_open and not GameState.legend_told:
+		GameState.legend_told = true
+		GameState.save_settings()
+		_toast("전설 요원 난이도가 열렸습니다.", UiKit.VEIL, 3.6)
 
 # 초점이 옮겨 가는 길. rows 는 위에서 아래로 놓인 줄이고 줄마다 왼쪽부터 담는다. 위아래로는 이웃한 줄로, 좌우로는 같은 줄에서 옮겨 간다.
 # 맨 위와 맨 아래는 서로 이어진다. 칸의 수가 다른 줄로 갈 때는 늘 첫 칸으로 간다. 전에는 한 칸짜리 줄에 이웃을 두 번 적어
@@ -363,6 +375,7 @@ func _f11_shows() -> bool:
 # 난이도. 왼쪽에서 고르고, 가운데에서 고른 것의 규칙을 읽고, 오른쪽 벽의 그림자로 느낌을 본다. 눈이 왼쪽에서 오른쪽으로 한 번만 지나간다.
 # 전에는 이름 넷과 규칙을 벽 한가운데에 위아래로 쌓아서, 고르는 것과 읽는 것이 한 덩어리로 보였다(2026-12-31 사용자 지적).
 # 처음 온 사람은 게임이 얼마나 어려운지 모르는 채로 고른다. 그래서 규칙을 숫자로 적고, 도중에 바꿀 수 있다고 여기에서 말해 둔다.
+# 맨 아래의 전설 요원은 열리기 전까지 이름을 글리치로 가리고, 초점을 옮기면 벽의 불을 끄고 어떻게 여는지만 알려 준다(2027-01-01 사용자 제안).
 const LEVEL_X: float = 66.0                           # 이름이 시작하는 자리(그림 좌표). 제목의 왼쪽 끝과 같다
 const RULES_X: Vector2 = Vector2(420.0, 792.0)        # 규칙을 적는 자리의 왼쪽 끝과 오른쪽 끝. 그 너머는 그림자의 자리다
 
@@ -372,12 +385,11 @@ func _build_level() -> void:
 	_build_hint()
 	_place(UiKit.label("난이도", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1), LEVEL_X, 24.0)
 	var left: float = art.to_ui(Vector2(LEVEL_X, 0.0)).x
-	var later: Label = UiKit.label("난이도는 게임 중에도 바꿀 수 있습니다.", UiKit.read_size(tight), UiKit.SOFT)
-	_place(later, LEVEL_X + 2.0, 78.0 if not tight else 66.0)
+	_level_note = UiKit.label("", UiKit.read_size(tight), UiKit.SOFT)
+	_place(_level_note, LEVEL_X + 2.0, 78.0 if not tight else 66.0)
 	var read: Vector2 = Vector2(art.to_ui(Vector2(RULES_X.x, 0.0)).x, art.to_ui(Vector2(RULES_X.y, 0.0)).x)
-	UiKit.fit(later, art.to_ui(Vector2(580.0, 0.0)).x - later.position.x)      # 벽에 달린 눈까지는 가지 않는다
 	var foot: float = size.y - (UiKit.touch() + (8.0 if hand else 62.0 + _hint_up))
-	var top: float = art.to_ui(Vector2(0.0, 190.0 if not tight else 178.0)).y
+	var top: float = art.to_ui(Vector2(0.0, 104.0 if not tight else 112.0)).y
 	var n: int = Difficulty.NAMES.size()
 	var h: float = clampf((foot - 10.0 - top) / n, 40.0, maxf(84.0, UiKit.touch()))
 	var wide: float = read.x - left - 8.0
@@ -386,7 +398,7 @@ func _build_level() -> void:
 	col.position = Vector2(left - WORD_PAD, top + maxf(0.0, foot - 10.0 - top - h * n) * 0.42).round()
 	buttons_box.add_child(col)
 	var rows: Array = []
-	# 넷의 글자 크기는 같다. 고르면 1.12배로 커지고 귀퉁이 표시가 양옆으로 나가므로, 그만큼 남기고 가장 긴 이름에 맞춘다.
+	# 이름의 글자 크기는 모두 같다. 고르면 1.12배로 커지고 귀퉁이 표시가 양옆으로 나가므로, 그만큼 남기고 가장 긴 이름에 맞춘다.
 	# 이름이 긴 언어에서는 글자를 줄이는 대신 괄호를 아랫줄로 내린다. 고를 것이 옆의 표보다 작으면 눈이 표로 먼저 간다.
 	var names: Array = range(n).map(func(k: int) -> String: return Difficulty.title(k))
 	var most: float = read.x - left - 36.0
@@ -401,6 +413,9 @@ func _build_level() -> void:
 		b.focus_entered.connect(_on_level_focused.bind(k))
 		col.add_child(b)
 		rows.append([b])
+		if _shut(k):
+			_level_mask = GlitchWord.over(b, px, WORD_PAD, REST, LIT)
+			b.set_meta("ui_press", "ui_cancel")
 	_build_rules(read, col.position.y + h * n * 0.5)
 	var back: Button = _word("뒤로", UiKit.read_size(tight), UiKit.touch(), _on_back_pressed)
 	back.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -412,6 +427,10 @@ func _build_level() -> void:
 	_first = rows[_level][0]
 	_wire_rows(rows)
 	_on_level_focused(_level)
+
+# 아직 열리지 않은 난이도인가
+func _shut(k: int) -> bool:
+	return k == Difficulty.LEGEND and not GameState.legend_open
 
 # 이름이 모두 room 에 들어가는 가장 큰 글자. full 보다 크게 하지 않는다.
 func _name_size(names: Array, full: int, room: float) -> int:
@@ -435,6 +454,7 @@ func _build_rules(at: Vector2, mid: float) -> void:
 	var list: VBoxContainer = UiKit.column(0)
 	list.custom_minimum_size.x = at.y - at.x
 	buttons_box.add_child(list)
+	_level_table = list
 	var line := Color(REST, 0.26)
 	list.add_child(UiKit.divider(line))
 	var tall: float = 1.0
@@ -454,16 +474,38 @@ func _build_rules(at: Vector2, mid: float) -> void:
 		list.add_child(row)
 		list.add_child(UiKit.divider(line))
 	list.position = Vector2(at.x, mid - tall * 0.5).round()
+	if not _shut(Difficulty.LEGEND):
+		return
+	var how: HBoxContainer = UiKit.row(UiKit.S3)
+	how.add_child(UiMark.of("lock", 22.0 if not tight else 18.0, REST.lightened(0.12)))
+	var width: float = at.y - at.x - (38.0 if not tight else 32.0)
+	how.add_child(UiKit.para(UiKit.fold("현장 요원이나 베테랑 요원으로 엔딩을 보면 열립니다.", px, width), px, LIT, width))
+	buttons_box.add_child(how)
+	how.position = Vector2(at.x, mid - how.get_combined_minimum_size().y * 0.5).round()
+	_level_shut = how
 
 func _on_level_focused(k: int) -> void:
 	_level = k
-	art.level(k)
+	var shut: bool = _shut(k)
+	art.level(TitleBaked.DARK if shut else k)
+	_level_table.visible = not shut
+	if _level_shut != null:
+		_level_shut.visible = shut
+	# 전설 요원은 도중에 고를 수 없는 단 하나의 난이도다. 고르기 전에 알려 준다.
+	_level_note.text = "게임 중에 난이도를 낮추면 전설 요원으로 되돌릴 수 없습니다." if k == Difficulty.LEGEND and not shut else "난이도는 게임 중에도 바꿀 수 있습니다."
+	UiKit.style(_level_note, UiKit.read_size(_tight()), UiKit.SOFT)
+	UiKit.fit(_level_note, art.to_ui(Vector2(700.0, 0.0)).x - _level_note.position.x)      # 벽에 비친 빛까지는 가지 않는다
+	if shut:
+		return
 	var rules: Array[String] = Difficulty.rules(k)
 	for i in _level_says.size():
 		var l: Label = _level_says[i]
 		l.text = TextUtil.keep_all(UiKit.by_sentence(rules[i], l.get_theme_font_size("font_size"), l.custom_minimum_size.x))
 
 func _on_level_picked(k: int) -> void:
+	if _shut(k):
+		_level_mask.refuse()
+		return
 	_level = k
 	_set_state(STATE_DOORS)
 

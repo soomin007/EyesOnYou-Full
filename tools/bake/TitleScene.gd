@@ -41,7 +41,7 @@ var s: RefCounted = null
 var layers: Dictionary = {}                  # 이름 → 도형 번호들. 그림마다 첫 광선이 볼 것을 고른다
 var eye: Vector2 = HOME                      # at 이 재는 눈
 var open: int = -1                           # 열어 둘 문. TitleBake 가 짓기 전에 정한다
-var shade: int = 0                           # 난이도를 고르는 벽에 그림자로 설 요원의 자세. 1 총 없이 편하게, 2 총구를 내리고, 3 겨누고 선다. 윤곽만 쓴다
+var shade: int = 0                           # 난이도를 고르는 벽에 그림자로 설 요원의 자세. 1 총 없이 편하게, 2 총구를 내리고, 3 겨누고, 4 머리 위를 겨누고 선다. 윤곽만 쓴다
 var turned: int = 0                          # 그때 몸이 오른쪽으로 돌아선 각도
 var menu: int = 0                            # 1 이면 요원이 메뉴 벽 앞, 우리 눈길에서 벗어난 데에 선다. 벽에 지는 그림자만 쓴다
 
@@ -54,7 +54,7 @@ func build(kit: RefCounted) -> void:
 		head_turn = 20.0
 	if shade > 0:
 		look = -float(turned)
-		head_turn = [0.0, 8.0, -6.0, 0.0][shade]
+		head_turn = [0.0, 8.0, -6.0, 0.0, 0.0][shade]
 		body_half = Vector3(92.0, 112.0, 92.0)
 		body_mid = feet + Vector3(0.0, -104.0, 0.0)
 	p = Parts.new(kit)
@@ -441,15 +441,23 @@ const AIM_LEAN: float = 13.0                             # 몸통을 앞으로 �
 const AIM_GUN := Vector3(10.4, -16.4, 1.8)               # 골반에서 잰, 총 손잡이의 자리. 조준경이 눈높이에 온다
 const AIM_LEGS: Array[Vector2] = [Vector2(-16.0, 0.62), Vector2(20.0, 0.30)]      # 앞에 둔 왼다리와 뒤로 뻗은 오른다리. [넓적다리가 뒤로 넘어간 각도, 무릎을 굽힌 각도(라디안)]
 
+const AIM_UP: float = 36.0                               # 위를 겨눌 때(shade 4) 총구를 든 각도. 전설 요원의 벽에서 머리 위의 옛 VEIL 을 겨눈다
+const NECK := Vector3(0.0, -15.0, 0.0)                   # 그때 팔과 총이 함께 도는 자리
+
+# 몸통을 숙인 각도. 위를 겨눌 때는 뒤로 젖힌다
+func _stoop() -> float:
+	return AIM_LEAN if shade == 3 else -7.0 if shade == 4 else 0.0
+
 # 그림자로 설 요원의 두 팔과 총. 몸통이 twist 만큼 돌아 있으면 두 어깨도 함께 돈다
 func _shade_arms(hip: Vector3, twist: float) -> void:
-	var t: Basis = _lean(AIM_LEAN if shade == 3 else 0.0, 0.0, twist)
-	var gun := Vector3(6.2, -8.6, 3.4) if shade == 2 else AIM_GUN
-	var gun_turn: Basis = _lean(34.0, 0.0, -14.0) if shade == 2 else _lean(0.0, 0.0, -5.0)
+	var t: Basis = _lean(_stoop(), 0.0, twist)
+	var up: Basis = _lean(-AIM_UP if shade == 4 else 0.0)
+	var gun: Vector3 = Vector3(6.2, -8.6, 3.4) if shade == 2 else NECK + up * (AIM_GUN - NECK)
+	var gun_turn: Basis = _lean(34.0, 0.0, -14.0) if shade == 2 else up * _lean(0.0, 0.0, -5.0)
 	for left in [false, true]:
 		var side: float = -1.0 if left else 1.0
 		var shoulder: Vector3 = hip + t * Vector3(-0.2, -14.2, 5.9 * side)
-		var hand: Vector3 = hip + gun + (gun_turn * Vector3(7.6 if shade == 3 else 6.8, 0.4, 0.0) if left else Vector3.ZERO)
+		var hand: Vector3 = hip + gun + (gun_turn * Vector3(7.6 if shade >= 3 else 6.8, 0.4, 0.0) if left else Vector3.ZERO)
 		var out := Vector3(-0.5, 0.9, 0.7 * side)
 		if shade == 1:
 			hand = shoulder + (Vector3(1.8, 14.6, -1.2) if left else Vector3(-0.6, 14.7, 1.6))
@@ -466,9 +474,9 @@ func _shade_arms(hip: Vector3, twist: float) -> void:
 
 func _agent() -> void:
 	_body()
-	var aims: bool = shade == 3
+	var aims: bool = shade >= 3
 	var hip := Vector3(0.0, -27.0 if aims else -25.8 * LEG_TALL, 0.0)
-	var lean: float = AIM_LEAN if aims else 1.0
+	var lean: float = _stoop() if aims else 1.0
 	var up: Basis = _lean(lean, 0.0, 22.0) if aims else Basis.IDENTITY      # 몸통에 붙은 것들이 함께 기운다
 	# 다리. 어깨너비보다 조금 넓게 서고, 왼쪽 무릎을 조금 풀었다
 	for left in [false, true]:
@@ -487,7 +495,7 @@ func _agent() -> void:
 	_part("PACK", hip + up * Vector3(-0.35, 0.0, 0.0), _lean(lean), Vector3(-8.0, -15.6, -5.4), Vector3(-1.6, -4.4, 5.8))
 	_part("COWL", hip, _lean(lean), Vector3(-7.4, -19.4, -7.6), Vector3(7.4, -9.4, 7.6))
 	_part("TAIL", hip + Vector3(-4.7, 6.0, -0.4), _lean(-3.0) * Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0)), Vector3(-4.4, -8.0, -2.4), Vector3(4.4, 10.2, 2.4))
-	_part("HEAD", hip + up * Vector3(0.45, -17.0, 0.0), _lean(7.0 if aims else 3.0, 0.0, -head_turn), Vector3(-7.0, -13.0, -5.6), Vector3(6.6, 3.8, 5.6))
+	_part("HEAD", hip + up * Vector3(0.45, -17.0, 0.0), _lean((7.0 if shade == 3 else -30.0) if aims else 3.0, 0.0, -head_turn), Vector3(-7.0, -13.0, -5.6), Vector3(6.6, 3.8, 5.6))
 	if shade > 0:
 		_shade_arms(hip, 22.0 if shade > 1 else 0.0)
 		return

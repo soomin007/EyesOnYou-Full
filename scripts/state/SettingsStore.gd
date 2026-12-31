@@ -53,7 +53,10 @@ static func load_settings() -> void:
 			GameState.endings_seen.append(str(ev))
 	GameState.playthrough_count = int(cf.get_value("flags", "playthrough_count", 0))
 	GameState.best_score = int(cf.get_value("flags", "best_score", 0))
-	GameState.level_last = clampi(int(cf.get_value("flags", "level_last", Difficulty.FIELD)), Difficulty.STORY, Difficulty.VETERAN)
+	# 이 줄이 없는 파일은 전설 요원이 생기기 전의 것이다. 난이도가 없던 때의 판은 지금의 현장 요원과 같으므로, 그때 본 엔딩으로도 열린다.
+	GameState.legend_open = bool(cf.get_value("flags", "legend_open", EndingResolver.counted(GameState.endings_seen) > 0))
+	GameState.legend_told = bool(cf.get_value("flags", "legend_told", false))
+	GameState.level_last = clampi(int(cf.get_value("flags", "level_last", Difficulty.FIELD)), Difficulty.STORY, Difficulty.LEGEND if GameState.legend_open else Difficulty.VETERAN)
 	GameState.alt_skin_unlocked = bool(cf.get_value("flags", "alt_skin_unlocked", false))
 	GameState.alt_skin_enabled = bool(cf.get_value("flags", "alt_skin_on", false))      # 황금색 적으로 저절로 켜졌던 옛 기록(alt_skin_enabled)은 잇지 않는다
 	GameState.found_server_log = bool(cf.get_value("flags", "found_server_log", false))
@@ -140,6 +143,8 @@ static func save_settings() -> void:
 	cf.set_value("flags", "endings_seen", GameState.endings_seen)
 	cf.set_value("flags", "playthrough_count", GameState.playthrough_count)
 	cf.set_value("flags", "best_score", GameState.best_score)
+	cf.set_value("flags", "legend_open", GameState.legend_open)
+	cf.set_value("flags", "legend_told", GameState.legend_told)
 	cf.set_value("flags", "level_last", GameState.level_last)
 	cf.set_value("flags", "alt_skin_unlocked", GameState.alt_skin_unlocked)
 	cf.set_value("flags", "alt_skin_on", GameState.alt_skin_enabled)
