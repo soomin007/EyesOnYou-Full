@@ -6,7 +6,7 @@ extends UiBackdrop
 # 모드를 고를 때는 그 아래의 문 두 개 앞에 서고, 고른 문에만 등이 켜진다.
 #
 # 층은 셋이고 카메라가 움직일 때 다른 속도로 밀린다. far 하늘과 도시, mid 저장고 단지, near 벽과 요원.
-# 제목의 동그라미 두 개는 눈이다. 왼쪽은 VEIL 의 눈이라 늘 켜져 있고, 오른쪽은 한 번 끝까지 가 본 뒤에야 뜬다.
+# 벽에는 눈을 두지 않는다. 제목의 O 와 메뉴와 문 사이에 렌즈를 박아 두었는데, 눈알 모양이 거슬린다는 지적을 세 번 받고 모두 뺐다(2027-01-01).
 #
 # 그림은 두 벌이다. 스위치(TexLook)가 켜져 있으면 3D 로 지어 구운 그림(TitleBaked)을 같은 세 층에 얹고, 꺼져 있으면 여기서 도형으로 그린다.
 # 자리와 움직임은 두 벌이 같다.
@@ -36,19 +36,15 @@ var near: Node2D = Node2D.new()
 var _beams: Array = []
 var _lamps: Array = []         # 문 등(빛만 있는 메시)
 var _doors: Array = []         # 열린 문짝
-var _irises: Array = []        # [{node, home, reach}]
-var _gaze: Vector2 = Vector2(240.0, 420.0)
 var _t: float = 0.0
 var _at: Vector2 = HOME
 var _pan_tw: Tween = null
 var _lamp_tw: Tween = null
-var second_eye: bool = false
 var baked: bool = true         # 표지를 찍는 도구는 이 그림을 고쳐 쓰므로 끈다
 var _pic: TitleBaked = null
 
-func _init(open_second_eye: bool = false) -> void:
+func _init() -> void:
 	super(11)
-	second_eye = open_second_eye
 	for g in [far, mid, near]:
 		root.add_child(g)
 
@@ -73,19 +69,8 @@ func _process(delta: float) -> void:
 	for k in _beams.size():
 		var b: Node2D = _beams[k]
 		b.rotation = float(b.get_meta("rest")) + sin(_t * 0.23 + k * 2.1) * 0.34
-	for e in _irises:
-		var d: Dictionary = e
-		var n: Node2D = d["node"]
-		var home: Vector2 = d["home"]
-		var to: Vector2 = _gaze - near.position - home
-		var want: Vector2 = to.limit_length(1.0) * float(d["reach"]) * clampf(to.length() / 160.0, 0.0, 1.0)
-		n.position = n.position.lerp(home + want, minf(1.0, delta * 7.0))
 
-# 눈이 바라볼 곳(화면 배치 좌표).
-func look_at_ui(p: Vector2) -> void:
-	_gaze = (p - root.position) / maxf(0.01, root.scale.x)
-
-# 고른 글을 VEIL 의 눈이 내려다본다. r 은 글이 차지한 네모(화면 배치 좌표)이고, 넓이가 0 이면 끈다. 화면이 프레임마다 부른다.
+# 고른 글을 VEIL 의 푸른 빛이 비춘다. r 은 글이 차지한 네모(화면 배치 좌표)이고, 넓이가 0 이면 끈다. 화면이 프레임마다 부른다.
 # 꺼져 있다가 켜질 때는 그 자리에서 켜지고, 켜진 동안에는 다음 글로 미끄러져 간다. 빛의 폭은 글의 길이를 따라가지 않는다.
 const TORCH: float = 0.68                           # 벽이 이보다 밝으면 흰 글의 대비가 4.5:1 밑으로 떨어진다
 const TORCH_WIDE: float = 112.0
@@ -271,7 +256,6 @@ func _draw_near() -> void:
 	p.glow(LAMP_AT + Vector2(0.0, 10.0), 150.0, 70.0, Color(SODIUM.r, SODIUM.g, SODIUM.b, 0.36))
 	p.end_light()
 	p.commit(near, 0, "Wall")
-	_eyes()
 	_doors_scene(street)
 	_ledge()
 
@@ -293,7 +277,7 @@ static func _paint(q: Vector2) -> Color:
 	var k: float = clampf(1.18 - d.length() / 330.0, 0.30, 1.0)
 	return Color(0.60, 0.63, 0.65).lerp(Color(1.0, 0.95, 0.86), k)
 
-# 글자를 도형으로 그린다. 동그라미 둘은 비워 두고 _eyes 가 눈을 넣는다.
+# 글자를 도형으로 그린다.
 func _logo(p: MeshPainter) -> void:
 	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_CONCRETE, 0.20)
 	var u: float = LOGO_CAP
@@ -391,48 +375,9 @@ static func _on(c: Vector2, r: float, kx: float, turn: float) -> Vector2:
 func _shape(p: MeshPainter, pts: Array) -> void:
 	UiInk.shaded(p, UiInk.dense(PackedVector2Array(pts), 16.0), _paint, 1.0)
 
-# 제목 속 두 눈
-func _eyes() -> void:
-	var u: float = LOGO_CAP
-	var y: float = LOGO_AT.y + u * 1.60 + u * 0.30 + u * 0.5
-	var x0: float = LOGO_AT.x + u * 0.5
-	var x1: float = LOGO_AT.x + u * (1.0 + 0.15 + 0.76 + 0.15 + 0.34 + 0.82 + 0.15) + u * 0.5
-	for k in 2:
-		_iris(Vector2(x0 if k == 0 else x1, y), u * 0.324, EYE if k == 0 else Color(0.80, 0.48, 1.0), k == 0 or second_eye)
-
-# 렌즈 하나. 바깥 통은 그 자리에 있고 눈동자만 움직인다.
-func _iris(c: Vector2, r: float, tone: Color, on: bool) -> void:
-	var b: MeshPainter = layer()
-	b.disc(c, r, Color(0.020, 0.027, 0.036))
-	b.ring(c, r * 0.80, r * 0.86, Color(tone.r, tone.g, tone.b, 0.34 if on else 0.0).lerp(Color(0.10, 0.12, 0.14, 0.8), 0.0 if on else 1.0), 40, 0.8)
-	b.commit(near, 0, "Lens")
-	var n := Node2D.new()
-	n.position = c
-	near.add_child(n)
-	var p: MeshPainter = layer()
-	if on and tone == EYE:
-		# VEIL 의 눈. 동공이 없는 둥근 빛이다
-		p.begin_light()
-		p.glow(Vector2.ZERO, r * 1.9, r * 1.9, Color(tone.r, tone.g, tone.b, 0.40), 1.8)
-		p.end_light()
-		p.oval(Vector2.ZERO, r * 0.33, r * 0.50, tone)
-		p.oval(Vector2.ZERO, r * 0.21, r * 0.33, tone.lerp(Color.WHITE, 0.62))
-	elif on:
-		p.begin_light()
-		p.glow(Vector2.ZERO, r * 1.9, r * 1.9, Color(tone.r, tone.g, tone.b, 0.40), 1.8)
-		p.end_light()
-		p.disc(Vector2.ZERO, r * 0.50, tone.darkened(0.30))
-		p.disc(Vector2.ZERO, r * 0.42, tone.lerp(Color.WHITE, 0.18))
-		p.disc(Vector2.ZERO, r * 0.20, Color(0.01, 0.03, 0.05))
-		p.disc(Vector2(-r * 0.16, -r * 0.18), r * 0.09, Color(1, 1, 1, 0.92))
-	else:
-		p.oval(Vector2.ZERO, r * 0.50, r * 0.05, Color(0.20, 0.34, 0.40))      # 감은 눈
-	p.commit(n, 0, "Iris")
-	_irises.append({"node": n, "home": c, "reach": r * 0.40 if on else 0.0})
-
 # ── 문 두 개 ──────────────────────────────────────────────
 
-# 왼쪽은 두 짝 철문, 오른쪽은 창이 난 문이다. 가운데 벽의 눈이 고른 문을 바라본다.
+# 왼쪽은 두 짝 철문, 오른쪽은 창이 난 문이다.
 func _doors_scene(street: float) -> void:
 	var p: MeshPainter = layer()
 	var o: Vector2 = Vector2(DOORS_AT.x, DOORS_AT.y)
@@ -448,12 +393,6 @@ func _doors_scene(street: float) -> void:
 		BackdropProps.flange_h(p, o.x + float(x), o.y + 14.0, 9.0, STEEL.darkened(0.24))
 	for k in 2:
 		_door(p, o.x + float(DOOR_X[k]), street, k)
-	# 가운데 벽에 붙은 눈
-	var eye: Vector2 = o + Vector2(640.0, 168.0)
-	BackdropProps.tube_v(p, eye.x, o.y + 22.0, eye.y - o.y - 48.0, 4.0, STEEL.darkened(0.15))
-	p.disc(eye, 30.0, STEEL.darkened(0.45))
-	p.disc(eye + Vector2(0.0, -2.0), 28.0, STEEL.lightened(0.10))
-	p.disc(eye, 24.0, STEEL.darkened(0.30))
 	BackdropProps.barrel(p, o.x + 96.0, street, Color(0.110, 0.140, 0.160), 1.0)
 	BackdropProps.barrel(p, o.x + 131.0, street, Color(0.135, 0.150, 0.150), 1.0)
 	BackdropProps.crate(p, o.x + 164.0, street, 54.0, 46.0, Color(0.150, 0.130, 0.100))
@@ -461,7 +400,6 @@ func _doors_scene(street: float) -> void:
 	BackdropProps.crate(p, o.x + 1100.0, street - 60.0, 46.0, 38.0, Color(0.140, 0.122, 0.096))
 	BackdropProps.barrel(p, o.x + 1184.0, street, Color(0.110, 0.140, 0.160), 1.0)
 	p.commit(near, 0, "Doors")
-	_iris(eye, 19.0, EYE, true)
 	for k in 2:
 		_door_light(o.x + float(DOOR_X[k]), street, k)
 

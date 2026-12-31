@@ -50,16 +50,13 @@ SHOTS: list[dict] = [
     {"name": "mid", "eye": HOME, "box": [470, -72, 820, 900], "scale": 1.5, "see": ["yard", "tank"], "lights": YARD, "fog": 0.00011, "fog_lights": YARD, "far": 26000.0, "near": 90.0, "amb": [0.0040, 0.0060, 0.0095, 0.05]},
     {"name": "air", "eye": HOME, "box": [470, -214, 820, 1042], "scale": 0.5, "spp": 128, "see": ["yard", "tank"], "lights": YARD, "fog": 0.00011, "fog_lights": YARD, "far": 5600.0, "near": 90.0, "air": True},
     {"name": "sweep", "eye": HOME, "box": [550, 120, 350, 540], "scale": 0.75, "spp": 48, "see": ["yard", "tank"], "lights": SWEEP, "far": 9000.0, "near": 90.0, "amb": [0, 0, 0, 0]},
-    {"name": "wall", "eye": HOME, "box": [-16, -16, 536, 752], "scale": 1.5, "see": ["wall", "lamp", "eyes"], "lights": LAMP | SKY | GLOW, "fog": 0.00035, "fog_lights": LAMP},
+    {"name": "wall", "eye": HOME, "box": [-16, -16, 536, 752], "scale": 1.5, "see": ["wall", "lamp"], "lights": LAMP | SKY | GLOW, "fog": 0.00035, "fog_lights": LAMP},
     {"name": "roof", "eye": HOME, "box": [856, 340, 434, 530], "scale": 1.5, "see": ["roof"], "lights": STILL},
     {"name": "roofy", "eye": HOME, "box": [856, 340, 434, 530], "scale": 1.5, "spp": 128, "see": ["roof"], "lights": YARD, "amb": [0, 0, 0, 0]},
     {"name": "agent", "eye": HOME, "box": [966, 332, 160, 280], "scale": 1.5, "spp": 128, "see": ["agent"], "lights": STILL | YARD | RIM},
     {"name": "back", "eye": HOME, "box": [966, 332, 160, 280], "scale": 1.0, "spp": 128, "see": ["agent"], "lights": SKY | TREE},
-    {"name": "eye0", "eye": HOME, "box": [19, 140, 160, 160], "scale": 1.0, "see": ["wall", "eyes"], "lights": EYE, "amb": [0, 0, 0, 0]},
-    {"name": "eye1", "eye": HOME, "box": [241, 140, 160, 160], "scale": 1.0, "see": ["wall", "eyes"], "lights": EYE2, "amb": [0, 0, 0, 0]},
-    {"name": "torch", "eye": HOME, "box": [-16, 196, 536, 540], "scale": 1.0, "see": ["wall", "lamp", "eyes"], "lights": TORCH, "amb": [0, 0, 0, 0]},
+    {"name": "torch", "eye": HOME, "box": [-16, 196, 536, 540], "scale": 1.0, "see": ["wall", "lamp"], "lights": TORCH, "amb": [0, 0, 0, 0]},
     {"name": "menu", "eye": MENU_EYE, "box": [-1436, -346, 1312, 752], "scale": 1.5, "see": ["wall", "menu"], "lights": SKY | MENU, "set": {"menu": 1}},
-    {"name": "eye3", "eye": MENU_EYE, "box": [-900, -358, 240, 240], "scale": 1.0, "see": ["wall", "menu"], "lights": EYE, "amb": [0, 0, 0, 0]},
     {"name": "beam", "eye": MENU_EYE, "box": [-1200, -262, 840, 668], "scale": 1.0, "see": ["wall", "menu"], "lights": BEAM, "amb": [0, 0, 0, 0]},
     {"name": "night", "eye": MENU_EYE, "box": [-1436, -346, 1312, 752], "scale": 1.5, "see": ["wall", "menu"], "lights": SKY},
     {"name": "level", "eye": MENU_EYE, "box": [-1000, -346, 876, 752], "scale": 1.5, "see": ["wall", "menu"], "lights": LEVEL, "amb": [0, 0, 0, 0]},
@@ -73,9 +70,8 @@ SHOTS: list[dict] = [
     {"name": "door1", "eye": DOORS, "box": [-984, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR1, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR1},
     {"name": "core0", "eye": DOORS, "box": [-1120, 584, 220, 330], "scale": 1.5, "spp": 96, "see": ["wall", "doors", "street"], "lights": DOOR0, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR0},
     {"name": "core1", "eye": DOORS, "box": [-660, 584, 220, 330], "scale": 1.5, "spp": 96, "see": ["wall", "doors", "street"], "lights": DOOR1, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR1},
-    {"name": "eye2", "eye": DOORS, "box": [-900, 548, 240, 240], "scale": 0.75, "see": ["wall", "doors", "street"], "lights": EYE, "amb": [0, 0, 0, 0]},
     {"name": "edge", "eye": HOME, "box": [420, -360, 100, 1586], "scale": 0.5, "see": ["wall"], "lights": LAMP | SKY | GLOW},
-    {"name": "fill", "eye": (-500.0, 200.0), "box": [-1500, -360, 2020, 1584], "scale": 0.5, "spp": 48, "see": ["wall", "lamp", "eyes", "doors", "street", "menu"], "lights": LAMP | SKY | GLOW | MENU, "set": {"menu": 1}},
+    {"name": "fill", "eye": (-500.0, 200.0), "box": [-1500, -360, 2020, 1584], "scale": 0.5, "spp": 48, "see": ["wall", "lamp", "doors", "street", "menu"], "lights": LAMP | SKY | GLOW | MENU, "set": {"menu": 1}},
     {"name": "open0", "eye": DOORS, "box": [-1270, 590, 520, 640], "scale": 1.0, "see": ["wall", "doors", "street"], "lights": SKY | DOOR0 | IN0, "open": 0, "fog": 0.00035, "fog_lights": IN0},
     {"name": "open1", "eye": DOORS, "box": [-810, 590, 520, 640], "scale": 1.0, "see": ["wall", "doors", "street"], "lights": SKY | DOOR1 | IN1, "open": 1, "fog": 0.00035, "fog_lights": IN1},
 ]
@@ -114,7 +110,7 @@ def cmd_shoot(a: argparse.Namespace) -> int:
 
 LOOK = {"exposure": 1.84, "lift": 0.012, "halo": 0.1, "halo_from": 1.2, "halo_top": 7.0}
 AT_DOOR = {**LOOK, "exposure": 9.0}                                # 문은 옥상보다 두 층 아래라 하늘빛이 덜 든다
-LOOKS = {n: AT_DOOR for n in ("doors", "door0", "door1", "core0", "core1", "eye2", "open0", "open1")}
+LOOKS = {n: AT_DOOR for n in ("doors", "door0", "door1", "core0", "core1", "open0", "open1")}
 
 LOGO_AT, CAP = (66.0, 62.0), 66.0                                  # TitleArt.gd 와 같은 값
 PAINT = np.array([0.66, 0.655, 0.63], np.float32)                  # 벽에 칠한 흰 칠의 반사율
@@ -279,8 +275,6 @@ def finished(name: str) -> tuple[np.ndarray, np.ndarray]:
         c = c * (0.7 if name == "sweep" else 1.0)
     elif name == "roof":
         c = c + 0.34 * lit("roofy")[0]                             # 단지의 등이 거친 바닥에 번진 빛은 얼룩져 보이므로 옅게만 둔다
-    elif name in ("eye0", "eye1", "eye2"):
-        c = c * (0.35 if name == "eye2" else 0.65)                 # 쇠테가 제 빛에 하얗게 타지 않을 만큼만
     elif name == "air":
         # 저장고의 윤곽 바로 바깥이 성긴 화소 때문에 어둡게 파이지 않도록 한 화소 넓힌 뒤 고른다
         c = cv2.GaussianBlur(cv2.dilate(cv2.GaussianBlur(c, (0, 0), 1.2), np.ones((5, 5), np.uint8)), (0, 0), 1.6)
@@ -294,7 +288,7 @@ def ramp(v: np.ndarray, a: float, b: float) -> np.ndarray:
 
 
 STREET = 896.0
-ON_WALL = ("wall", "eye0", "eye1", "edge", "fill", "doors", "door0", "door1", "core0", "core1", "eye2", "open0", "open1")
+ON_WALL = ("wall", "edge", "fill", "doors", "door0", "door1", "core0", "core1", "open0", "open1")
 
 
 def calm(m: dict, name: str) -> np.ndarray:
@@ -367,11 +361,12 @@ def cmd_draft(a: argparse.Namespace) -> int:
 
 # 난이도마다 벽에 서는 몸. [윤곽, 발의 x, 발의 y, 키, 번짐, 짙기, 왼쪽을 보는가]이고 자리와 크기는 1280x720 화면의 px 이다.
 # 요원은 언제나 맨 왼쪽에 서서 오른쪽을 본다. 이야기에서만 혼자이고 총이 없다. 뒤에 선 큰 로봇은 벽에서 멀어 더 번지고 옅다.
+# 총구와 상대의 머리 사이는 50px 쯤 비운다. 닿으면 한 덩어리로 뭉쳐 누가 무엇을 하는지 읽히지 않는다.
 CASTS: list[list[tuple]] = [
     [("calm", 1024, 744, 510, 5.0, 1.0, False)],
     [("ready", 896, 744, 470, 5.0, 1.0, False), ("guard", 1180, 724, 412, 5.0, 1.0, True)],
-    [("aim", 880, 744, 450, 5.0, 1.0, False), ("guard_up", 1080, 726, 398, 5.0, 1.0, True), ("guard", 1218, 730, 404, 6.0, 1.0, True)],
-    [("giant_up", 1152, 796, 752, 7.0, 0.95, True), ("aim", 850, 744, 392, 4.0, 1.0, False), ("guard", 1006, 724, 352, 4.0, 1.0, True)],
+    [("aim", 860, 744, 450, 5.0, 1.0, False), ("guard_up", 1106, 726, 398, 5.0, 1.0, True), ("guard", 1244, 730, 404, 6.0, 1.0, True)],
+    [("giant_up", 1172, 796, 752, 7.0, 0.95, True), ("aim", 852, 744, 404, 4.0, 1.0, False)],
 ]
 CAST_BOX, CAST_K = (720, 0, 560, 720), 0.5                         # 그림자를 담는 자리(화면)와 배율. 번진 그림자라 반 크기면 넉넉하다
 
@@ -440,8 +435,6 @@ SHEET: list[tuple] = [
     ("fill", "near", "pic", "", (0, 0, 0, 0), "way", 71),
     ("edge", "near", "pic", "", (0, 0, 0, 0), "way", 71),
     ("wall", "near", "pic", "", (16, 16, 0, 16), "home", 93),
-    ("eye0", "near", "light", "wall", (30, 30, 30, 30), "home", 89),
-    ("eye1", "near", "light", "wall", (30, 30, 30, 30), "home", 89),
     ("torch", "near", "light", "wall", (0, 10, 60, 0), "home", 87),
     ("roof", "near", "pic", "", (0, 0, 0, 0), "home", 91),
     ("agent", "near", "pic", "", (0, 0, 0, 0), "home", 97),
@@ -449,7 +442,6 @@ SHEET: list[tuple] = [
     ("beam", "near", "light", "menu", (30, 10, 30, 10), "menu", 85),
     ("night", "near", "pic", "", (16, 16, 16, 16), "level", 81),
     ("level", "near", "light", "night", (90, 0, 0, 0), "level", 82),
-    ("eye3", "near", "light", "menu", (30, 30, 30, 30), "menu", 89),      # 난이도의 벽이 메뉴의 벽을 덮어도 눈에서 새는 빛은 남는다
     ("beam2", "near", "light", "night", (16, 10, 40, 10), "level", 83),
     ("cast0", "", "cast", "", (0, 0, 0, 0), "level", 93),
     ("cast1", "", "cast", "", (0, 0, 0, 0), "level", 93),
@@ -462,7 +454,6 @@ SHEET: list[tuple] = [
     ("core1", "near", "light", "doors", (0, 0, 0, 0), "doors", 91),
     ("open0", "near", "pic", "", (70, 40, 70, 60), "doors", 89),
     ("open1", "near", "pic", "", (70, 40, 70, 60), "doors", 89),
-    ("eye2", "near", "light", "doors", (40, 40, 40, 40), "doors", 87),
     ("back", "", "pic", "", (0, 0, 0, 0), "", 97),
 ]
 

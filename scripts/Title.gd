@@ -59,7 +59,7 @@ func _ready() -> void:
 	# 메인 테마(Glass Protocol)  타이틀/모드 선택/튜토리얼까지 동일 트랙 유지.
 	BgmPlayer.play("main_theme")
 	StageLoader.begin(get_tree())
-	art = TitleArt.new(GameState.playthrough_count >= 1)
+	art = TitleArt.new()
 	add_child(art)
 	buttons_box = _page()
 	add_child(buttons_box)
@@ -124,7 +124,6 @@ func _rebuild() -> void:
 			_build_language()
 	for b in _buttons_in(buttons_box, []):
 		var btn: Button = b
-		btn.focus_entered.connect(_on_focus_moved.bind(btn))
 		UiKit.hover_focus(btn)
 	if _first != null:
 		UiKit.focus_soon(_first)
@@ -601,10 +600,6 @@ func _on_language_picked(code: String) -> void:
 	_set_state(STATE_MAIN)
 
 # ── 초점 ──────────────────────────────────────────────────
-
-func _on_focus_moved(b: Button) -> void:
-	if b.is_inside_tree():
-		art.look_at_ui(_said(b).get_center() if b.has_meta("word") else b.global_position + b.size * 0.5)
 
 func _on_input_kind_changed(_kind: String) -> void:
 	_refresh_prompt()

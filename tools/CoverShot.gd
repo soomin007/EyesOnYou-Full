@@ -15,7 +15,7 @@ class Cover:
 	const CAP: float = 88.0              # 제목 글자의 높이
 
 	func _init() -> void:
-		super(false)
+		super()
 		baked = false
 
 	func _draw_far() -> void:

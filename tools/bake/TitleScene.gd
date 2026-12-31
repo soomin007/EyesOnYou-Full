@@ -4,7 +4,7 @@ extends RefCounted
 #
 # 콘크리트 벽 하나(z 0)를 카메라가 세 자리에서 본다. 자리마다 눈이 하나씩 있어 그 자리에서 보면 진짜 원근이다.
 #   HOME   제목과 메뉴. 벽의 오른쪽 끝 너머로 저장고 단지가 내려다보이고, 옥상 끝에 요원이 서 있다
-#   MENU   메뉴를 적는 조용한 벽. 문 바로 위이고, 위 가운데에 VEIL 의 눈이, 오른쪽에 요원의 그림자가 있다
+#   MENU   메뉴를 적는 조용한 벽. 문 바로 위이고, 오른쪽에 요원의 그림자가 있다
 #   DOORS  모드를 고르는 두 문. 벽의 아래쪽이고 땅이 보인다
 # 좌표는 방과 같다. x 는 오른쪽, y 는 아래, z 는 보는 쪽이 + 이고 눈은 벽에서 1300 떨어져 있다.
 # 벽과 옥상과 요원은 1m 가 116 이고(문이 2.1m), 저장고 단지는 방처럼 1m 가 32 다. 단지는 90m 앞에 있는 셈이다.
@@ -15,7 +15,7 @@ const Street: GDScript = preload("res://tools/bake/parts/Street.gd")
 const Night: GDScript = preload("res://tools/bake/parts/Night.gd")
 const Tracer: GDScript = preload("res://tools/bake/TitleTracer.gd")
 
-# 빛 묶음
+# 빛 묶음. EYE 와 EYE2 는 이 장면을 물려받은 두건과 이야기 장면(HoodScene, StoryScene)이 쓴다
 enum G { LAMP = 1, SKY = 2, MOON = 4, YARD = 8, GLOW = 16, SWEEP = 32, EYE = 64, EYE2 = 128, DOOR0 = 256, DOOR1 = 512, IN0 = 1024, IN1 = 2048, MENU = 4096, RIM = 8192, TREE = 16384, TORCH = 32768, BEAM = 65536, LEVEL = 131072 }
 
 const HOME := Vector2(640.0, 430.0)          # 자리마다 눈의 자리. HOME 의 눈높이는 요원의 어깨쯤이라 지평선이 그 뒤로 지나간다
@@ -25,15 +25,11 @@ const DOOR_TOP: float = 652.0
 const STREET: float = 896.0
 const EDGE: float = 480.0                     # 벽의 오른쪽 끝
 const DEEP: float = 351.0                     # 벽의 두께
-const EYES: Array[Vector3] = [Vector3(99.0, 220.4, 0.0), Vector3(321.4, 220.4, 0.0), Vector3(-780.0, 668.0, 26.0), Vector3(-780.0, -238.0, 9.0)]      # 제목의 두 O, 문 사이, 메뉴 위의 눈
-const EYE_R: float = 21.4
 
 const SODIUM := Color(1.0, 0.46, 0.13)
 const WARM := Color(1.0, 0.66, 0.36)
 const COOL := Color(0.62, 0.80, 1.0)
 const MOON := Color(0.52, 0.76, 1.0)
-const VEIL := Color(0.14, 0.72, 1.0)
-const RIVAL := Color(0.52, 0.18, 1.0)
 
 const DARK := Color(0.052, 0.058, 0.062)
 const CONC := Color(0.215, 0.212, 0.202)
@@ -70,7 +66,6 @@ func build(kit: RefCounted) -> void:
 	_as("wall", _wall)
 	_as("wall", _pipes)
 	_as("lamp", _lamp)
-	_as("eyes", _eyes)
 	_as("doors", _doors)
 	_as("street", _street)
 	_as("menu", _menu_wall)
@@ -145,26 +140,11 @@ func sign_lamp(at_: Vector3, r: float, power: float, group: int, col: Color = WA
 func _lamp() -> void:
 	sign_lamp(Vector3(288.4, 80.0, 140.0), 34.0, 350.0, G.LAMP)
 
-# VEIL 의 눈이 앉는 자리. 벽을 파고 두꺼운 쇠테를 두른 렌즈다. 눈동자는 게임이 그린다.
-func _socket(c: Vector3, r: float) -> void:
-	k.put(Kit.S.TUBE, c + Vector3(0.0, 0.0, 1.0), Vector3(r, 2.0, r), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.052, 0.057, 0.062), "wear": 0.55, "a": Vector4(r * 0.17, 0.0, 0.0, 0.0), "r": 1.2, "b": Vector4(0.3, 0.0, 0.0, 1.0)})
-	k.put(Kit.S.TUBE, c + Vector3(0.0, 0.0, 0.8), Vector3(r * 0.86, 2.2, r * 0.86), Kit.M.STEEL, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.10, 0.105, 0.11), "a": Vector4(r * 0.10, 0.0, 0.0, 0.0), "r": 0.6})
-	k.put(Kit.S.CYL, c + Vector3(0.0, 0.0, 0.3), Vector3(r * 0.84, 0.4, r * 0.84), Kit.M.PLAIN, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.010, 0.012, 0.014), "b": Vector4(0.25, 0.0, 0.0, 0.0), "takes": false})
-	for i in 6:
-		var a: float = TAU * (float(i) + 0.5) / 6.0
-		k.put(Kit.S.CYL, c + Vector3(cos(a) * r * 0.915, sin(a) * r * 0.915, 3.1), Vector3(0.9, 0.6, 0.9), Kit.M.STEEL, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.16, 0.16, 0.16)})
-
-func _eyes() -> void:
-	# 글자 O 의 가운데 구멍에 꼭 맞는다. 획의 두께는 O 의 0.176 배다
-	_socket(EYES[0], 21.0)
-	_socket(EYES[1], 21.0)
-
 # ── 문 두 개 ──────────────────────────────────────────────
 
 func _doors() -> void:
 	for i in 2:
 		_door(i)
-	_hanging_eye()
 	# 벽 위를 지나는 관 둘. 굵은 것은 물관, 가는 것은 오른쪽에서만 지나는 전선관이다
 	k.bar(Kit.S.CYL, Vector3(-2300.0, 514.0, 22.0), Vector3(-86.0, 514.0, 22.0), 9.0, 9.0, Kit.M.GALV, {"tint": Color(0.125, 0.130, 0.136), "wear": 0.6})
 	_into_wall(Vector3(-86.0, 514.0, 22.0), 9.0, Kit.M.GALV, Color(0.125, 0.130, 0.136))
@@ -326,17 +306,6 @@ func _inside(x: float, i: int) -> void:
 	# 복도 끝에서 길 쪽으로 쏟아지는 빛
 	k.rect_light(Vector3(x, (DOOR_TOP + STREET) * 0.5 - 20.0, -300.0), Vector3(50.0, 0.0, 0.0), Vector3(0.0, 90.0, 0.0), Vector3(0.0, 0.16, 1.0), col, 24.0, 24.0, 52.0, group)
 
-# 문 사이에 매달린 VEIL 의 눈. 물관에서 봉으로 내려온 감시 카메라다.
-func _hanging_eye() -> void:
-	var c: Vector3 = EYES[2]
-	var shell: Dictionary = {"tint": Color(0.105, 0.112, 0.118), "wear": 0.5, "b": Vector4(0.4, 0.0, 0.0, 1.0)}
-	k.put(Kit.S.TUBE, Vector3(c.x, 514.0, 22.0), Vector3(12.0, 7.0, 12.0), Kit.M.PAINT, {"rot": Vector3(0.0, 0.0, 90.0), "tint": DARK, "a": Vector4(3.0, 0.0, 0.0, 0.0)})
-	k.bar(Kit.S.CYL, Vector3(c.x, 524.0, 22.0), Vector3(c.x, c.y - 26.0, 22.0), 3.0, 3.0, Kit.M.PAINT, shell)
-	k.put(Kit.S.CYL, Vector3(c.x, c.y - 32.0, 22.0), Vector3(8.0, 5.0, 8.0), Kit.M.PAINT, shell)
-	k.put(Kit.S.BALL, c + Vector3(0.0, 0.0, -10.0), Vector3(30.0, 30.0, 16.0), Kit.M.PAINT, shell)
-	k.put(Kit.S.CYL, c + Vector3(0.0, 0.0, -4.0), Vector3(29.0, 5.0, 29.0), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.115, 0.122, 0.128), "wear": 0.5, "r": 2.0})
-	_socket(c, 22.6)
-
 func _street() -> void:
 	# 벽 밑은 낡은 보도이고, 두 걸음 앞에서 젖은 찻길로 한 단 내려간다
 	k.block(Vector3(-2300.0, STREET, 0.0), Vector3(EDGE + 200.0, STREET + 30.0, 124.0), Kit.M.CONCRETE, {"tint": CONC * 0.92, "b": Vector4(174.0, 116.0, 0.5, 0.75), "wear": 0.8, "r": 2.4, "seed": 9, "takes": true})
@@ -344,19 +313,8 @@ func _street() -> void:
 
 # ── 메뉴를 적는 벽 ────────────────────────────────────────
 
-# 글이 얹힐 가운데에는 아무것도 두지 않는다. 눈은 볼트로 박은 쇠판에 앉고 전선관이 위에서 내려온다.
+# 글이 얹힐 가운데에는 아무것도 두지 않는다.
 func _menu_wall() -> void:
-	var c: Vector3 = EYES[3]
-	k.block(Vector3(c.x - 47.0, c.y - 47.0, 0.0), Vector3(c.x + 47.0, c.y + 47.0, 5.0), Kit.M.PAINT, {"tint": Color(0.080, 0.088, 0.094), "wear": 0.7, "r": 5.0})
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			k.put(Kit.S.CYL, Vector3(c.x + 39.0 * float(sx), c.y + 39.0 * float(sy), 5.6), Vector3(3.6, 1.2, 3.6), Kit.M.STEEL, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.18, 0.18, 0.18)})
-	k.put(Kit.S.CYL, Vector3(c.x, c.y, 6.5), Vector3(39.0, 3.0, 39.0), Kit.M.PAINT, {"rot": Vector3(90.0, 0.0, 0.0), "tint": Color(0.100, 0.108, 0.114), "wear": 0.5, "r": 1.6})
-	_socket(c, 35.0)
-	k.bar(Kit.S.CYL, Vector3(c.x, -1000.0, 7.0), Vector3(c.x, c.y - 44.0, 7.0), 5.2, 5.2, Kit.M.GALV, {"tint": Color(0.150, 0.158, 0.166), "wear": 0.5})
-	st.collar(Vector3(c.x, c.y - 52.0, 7.0), 5.2, Vector3.UP, DARK)
-	for y in [-560.0, -420.0]:
-		k.block(Vector3(c.x - 16.0, y - 3.0, 0.0), Vector3(c.x + 16.0, y + 3.0, 2.6), Kit.M.PAINT, {"tint": DARK, "wear": 0.6})
 	# 왼쪽 끝을 타고 내려가는 관. 화면의 가장자리를 붙들어 준다
 	k.bar(Kit.S.CYL, Vector3(-1374.0, -1000.0, 14.0), Vector3(-1374.0, 440.0, 14.0), 9.0, 9.0, Kit.M.RUST, {"tint": Color(0.150, 0.062, 0.036), "wear": 0.7})
 	_into_wall(Vector3(-1374.0, 440.0, 14.0), 9.0, Kit.M.RUST, Color(0.150, 0.062, 0.036))
@@ -477,15 +435,21 @@ func _stretch(from: Vector3, to: Vector3, out: Vector3) -> Array:
 	var front: Vector3 = -(out - down * out.dot(down)).normalized()
 	return [Basis(front, down, front.cross(down)), -2.0 * acos(clampf(d.length() / 15.2, 0.1, 0.999))]
 
+# 겨누고 선 자세. 처음에는 등을 세우고 총을 가슴 높이로 내밀었더니 겨누는 것으로 보이지 않았다(2027-01-01 사용자 지적).
+# 윤곽만 남는 그림자에서는 눈과 총이 한 줄에 놓이고, 몸이 앞으로 실리고, 두 다리가 벌어져야 겨누는 자세로 읽힌다.
+const AIM_LEAN: float = 13.0                             # 몸통을 앞으로 숙인 각도
+const AIM_GUN := Vector3(10.4, -16.4, 1.8)               # 골반에서 잰, 총 손잡이의 자리. 조준경이 눈높이에 온다
+const AIM_LEGS: Array[Vector2] = [Vector2(-16.0, 0.62), Vector2(20.0, 0.30)]      # 앞에 둔 왼다리와 뒤로 뻗은 오른다리. [넓적다리가 뒤로 넘어간 각도, 무릎을 굽힌 각도(라디안)]
+
 # 그림자로 설 요원의 두 팔과 총. 몸통이 twist 만큼 돌아 있으면 두 어깨도 함께 돈다
 func _shade_arms(hip: Vector3, twist: float) -> void:
-	var t: Basis = _lean(0.0, 0.0, twist)
-	var gun := Vector3(6.2, -8.6, 3.4) if shade == 2 else Vector3(7.6, -14.0, 3.6)
+	var t: Basis = _lean(AIM_LEAN if shade == 3 else 0.0, 0.0, twist)
+	var gun := Vector3(6.2, -8.6, 3.4) if shade == 2 else AIM_GUN
 	var gun_turn: Basis = _lean(34.0, 0.0, -14.0) if shade == 2 else _lean(0.0, 0.0, -5.0)
 	for left in [false, true]:
 		var side: float = -1.0 if left else 1.0
 		var shoulder: Vector3 = hip + t * Vector3(-0.2, -14.2, 5.9 * side)
-		var hand: Vector3 = hip + gun + (gun_turn * Vector3(6.8, 0.4, 0.0) if left else Vector3.ZERO)
+		var hand: Vector3 = hip + gun + (gun_turn * Vector3(7.6 if shade == 3 else 6.8, 0.4, 0.0) if left else Vector3.ZERO)
 		var out := Vector3(-0.5, 0.9, 0.7 * side)
 		if shade == 1:
 			hand = shoulder + (Vector3(1.8, 14.6, -1.2) if left else Vector3(-0.6, 14.7, 1.6))
@@ -502,25 +466,28 @@ func _shade_arms(hip: Vector3, twist: float) -> void:
 
 func _agent() -> void:
 	_body()
-	var hip := Vector3(0.0, -25.8 * LEG_TALL, 0.0)
+	var aims: bool = shade == 3
+	var hip := Vector3(0.0, -27.0 if aims else -25.8 * LEG_TALL, 0.0)
+	var lean: float = AIM_LEAN if aims else 1.0
+	var up: Basis = _lean(lean, 0.0, 22.0) if aims else Basis.IDENTITY      # 몸통에 붙은 것들이 함께 기운다
 	# 다리. 어깨너비보다 조금 넓게 서고, 왼쪽 무릎을 조금 풀었다
 	for left in [false, true]:
 		var side: float = -1.0 if left else 1.0
-		var bend: float = 0.26 if left else 0.10
+		var bend: float = AIM_LEGS[0 if left else 1].y if aims else (0.26 if left else 0.10)
 		var splay: float = 6.4 * side
 		var thigh: Vector3 = hip + Vector3(-0.2, 0.2, 2.35 * side)
-		var leg: Basis = _lean(0.0, splay, 9.0 * side)
+		var leg: Basis = _lean(AIM_LEGS[0 if left else 1].x if aims else 0.0, splay, 9.0 * side)
 		# 엉덩이 관절에서 무릎까지는 부품 좌표로 (-12.4 sin(b/2), -12.4 cos(b/2)) 의 반대다
 		var knee: Vector3 = thigh + leg * Vector3(12.4 * sin(bend * 0.5), 12.4 * LEG_TALL * cos(bend * 0.5), 0.0)
 		var ankle: Vector3 = knee + leg * Vector3(-11.4 * sin(bend * 0.5), 11.4 * LEG_TALL * cos(bend * 0.5), 0.0)
 		_part("LEG", knee, leg, Vector3(-5.0, -16.6, -4.2), Vector3(5.0, 10.5, 4.8), bend, left)
 		_part("BOOT", ankle + Vector3(0.0, -2.45 - ankle.y, 0.0), _lean(0.0, 0.0, 17.0 * side), Vector3(-4.2, -7.0, -3.4), Vector3(6.4, 2.6, 3.4), 0.0, left)
-	_part("TORSO", hip, _lean(1.0), Vector3(-6.4, -19.6, -6.2), Vector3(6.2, 4.4, 6.2))
+	_part("TORSO", hip, _lean(lean), Vector3(-6.4, -19.6, -6.2), Vector3(6.2, 4.4, 6.2))
 	_part("BELT", hip, _lean(0.0), Vector3(-6.2, -6.6, -6.4), Vector3(6.2, 3.8, 6.6))
-	_part("PACK", hip + Vector3(-0.35, 0.0, 0.0), _lean(1.0), Vector3(-8.0, -15.6, -5.4), Vector3(-1.6, -4.4, 5.8))
-	_part("COWL", hip, _lean(1.0), Vector3(-7.4, -19.4, -7.6), Vector3(7.4, -9.4, 7.6))
+	_part("PACK", hip + up * Vector3(-0.35, 0.0, 0.0), _lean(lean), Vector3(-8.0, -15.6, -5.4), Vector3(-1.6, -4.4, 5.8))
+	_part("COWL", hip, _lean(lean), Vector3(-7.4, -19.4, -7.6), Vector3(7.4, -9.4, 7.6))
 	_part("TAIL", hip + Vector3(-4.7, 6.0, -0.4), _lean(-3.0) * Basis(Vector3(0.0, 0.0, 1.0), Vector3(0.0, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0)), Vector3(-4.4, -8.0, -2.4), Vector3(4.4, 10.2, 2.4))
-	_part("HEAD", hip + Vector3(0.45, -17.0, 0.0), _lean(3.0, 0.0, -head_turn), Vector3(-7.0, -13.0, -5.6), Vector3(6.6, 3.8, 5.6))
+	_part("HEAD", hip + up * Vector3(0.45, -17.0, 0.0), _lean(7.0 if aims else 3.0, 0.0, -head_turn), Vector3(-7.0, -13.0, -5.6), Vector3(6.6, 3.8, 5.6))
 	if shade > 0:
 		_shade_arms(hip, 22.0 if shade > 1 else 0.0)
 		return
@@ -757,8 +724,8 @@ func _lights() -> void:
 	# 스킬 트리 앞에 선 요원. 나무 뒤의 벽에서 오는 푸른 빛이 양쪽 가장자리에 걸린다
 	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(-0.46, 0.06, -0.88), 15.0, G.TREE)
 	s.moonlight(Vector3(962.0, 420.0, 262.0), Vector3(0.52, 0.06, -0.85), 15.0, G.TREE)
-	# 메뉴에서 고른 글을 비추는 빛. 제목의 O 자리에 박힌 VEIL 의 눈이 벽을 타고 내려다보는 빛이라, 바로 위에서 벽을 스치게 비춰 굽는다.
-	# 그래야 콘크리트의 결과 이음매가 드러난다. 벽 전체를 고르게 구워 두고, 눈에서 고른 글까지만 남기는 일은 게임이 한다(title_light.gdshader).
+	# 메뉴에서 고른 글을 비추는 VEIL 의 푸른 빛. 바로 위에서 벽을 스치게 비춰 굽는다. 그래야 콘크리트의 결과 이음매가 드러난다.
+	# 벽 전체를 고르게 구워 두고, 고른 글에만 남기는 일은 게임이 한다(title_light.gdshader).
 	s.moonlight(Vector3(210.0, 500.0, 0.0), Vector3(-0.07, -0.91, 0.41), 4.2, G.TORCH, Color(0.90, 0.96, 1.0))
 	s.moonlight(Vector3(-780.0, 60.0, 0.0), Vector3(-0.04, -0.91, 0.41), 4.2, G.BEAM, Color(0.90, 0.96, 1.0))
 	# 메뉴 벽을 비추는 불빛 하나. 우리 등 뒤에서 와서 요원의 그림자를 크게 드리운다
@@ -766,10 +733,6 @@ func _lights() -> void:
 	# 난이도를 고를 때 같은 벽의 오른쪽을 비추는 불빛. 몸 없이 흰빛으로 구워 두고, 그림자를 오리고 색을 입히는 일은 게임이 한다(title_level.gdshader).
 	# 글이 놓이는 왼쪽과 가운데에는 닿지 않게 좁게 모은다
 	k.rect_light(Vector3(-290.0, 34.0, 1667.0), Vector3(6.0, 0.0, 0.0), Vector3(0.0, 6.0, 0.0), Vector3(0.0, -0.004, -1.0), Color(1.0, 0.97, 0.93), 15000.0, 7.0, 16.5, G.LEVEL)
-	# VEIL 의 눈에서 새는 빛
-	for i in 4:
-		var c: Vector3 = EYES[i]
-		k.ball_light(c + Vector3(0.0, 0.0, 9.0), 6.0, [VEIL, RIVAL, VEIL, VEIL][i], 30.0, [G.EYE, G.EYE2, G.EYE, G.EYE][i])
 	# 탐조등이 저장고의 어깨에 닿은 자리. 게임이 이 장을 줄기의 기울기에 맞춰 가려서 얹는다
 	for e in [[SPOTS[0], Vector3(tank.x - 380.0, -150.0, tank.z + 330.0)], [SPOTS[1], Vector3(tank.x + 400.0, -120.0, tank.z + 330.0)]]:
 		var from: Vector3 = at((e[0] as Vector3).x, (e[0] as Vector3).y - 14.0, (e[0] as Vector3).z)
