@@ -39,7 +39,7 @@
 | 원거리 | Long range | `ALL_ROUTES` |
 | 노출 | Exposed | `ALL_ROUTES` |
 | 이동 | Movement | `ALL_ROUTES` |
-| 높은 데라 저격수가 있습니다. | It's high up, so there are snipers. | 지도의 한마디 |
+| 높은 데에 저격수가 있습니다. | There are snipers up high. | 지도의 한마디 |
 | 출구는 맨 위예요. 발판이 좁으니까 조심해서 올라가세요. | The exit's at the very top. The ledges are narrow, so watch your step. | 들어간 직후 |
 | 바람이 셉니다. 뛰면 옆으로 밀려요. | The wind's strong. It'll push you sideways when you jump. | `_rooftops` |
 | 건너편 저격수는 제가 잡겠습니다. | I'll take care of the sniper across the way. | `_rooftops` |
@@ -81,7 +81,7 @@
 | 층마다 저격수가 하나씩 있습니다. 빨간 선이 보이면 바로 움직이세요. | There's a sniper on every floor. If you see a red line, move. | 지도의 한마디 |
 | 출구는 꼭대기예요. 한 층씩 가시죠. | The exit's at the top. One floor at a time. | 들어간 직후 |
 | 저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다. | That searchlight has a junction box, too. Touch it, and I'll aim the light for you. | `_watchtower` |
-| 저격수 눈에 불을 비춥니다. | Let me shine it in the sniper's eyes. | `_watchtower` |
+| 저격수 눈에 조명을 비춥니다. | Let me shine it in the sniper's eyes. | `_watchtower` |
 | 빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요. | If the light catches you, guards will come. Hide under a platform. | `_watchtower` |
 
 ## 격리 병동
@@ -412,18 +412,18 @@ VEIL 의 말을 모아 두는 곳.
 | 계속 말을 걸겠습니다. 안 들리면 바로 알려 주세요. | I'll keep talking. If you can't hear me, tell me right away. | `CLOSER` |
 | ARCTURUS 작전 의뢰서<br>의뢰인: 익명. 신원 확인 생략.<br>대상: 외곽 민간 연구시설 SILO-7<br>회수 대상: 데이터 드라이브 1개. 내용 열람 금지.<br>제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다. | ARCTURUS / Letter of Engagement<br>Client: Anonymous. Identity check waived.<br>Target: SILO-7, private research facility, city outskirts<br>For recovery: one data drive. Contents not to be viewed.<br>Article 7. All field records will be overwritten on completion. | `INTRO_CONTRACT` |
 | ARCTURUS 작전 의뢰서<br>작전명: PALIMPSEST<br>의뢰인: 익명. 신원 확인 생략.<br>대상: 외곽 민간 연구시설 SILO-7<br>도면 없음. 사전 정보 없음.<br>회수 대상: 데이터 드라이브 1개. 내용 열람 금지.<br>현장 지원 AI: VEIL<br>제7조: 본 작전의 현장 기록은 종료와 동시에 덮어쓴다. | ARCTURUS / Letter of Engagement<br>Codename: PALIMPSEST<br>Client: Anonymous. Identity check waived.<br>Target: SILO-7, private research facility, city outskirts<br>No floor plan. No prior intel.<br>For recovery: one data drive. Contents not to be viewed.<br>Field support AI: VEIL<br>Article 7. All field records will be overwritten on completion. | `INTRO_CONTRACT_FIRST` |
-| 들리세요, 요원? 연결됐습니다.<br>건물 도면은 저도 못 받았어요.<br>대신 못 보시는 쪽은 제가 볼게요. | Do you read me, Agent? We're connected.<br>They didn't give me a floor plan either.<br>But whatever you can't see, I'll watch for you. | `INTRO_VEIL` |
+| 들리세요, 요원? 연결됐습니다.<br>건물 도면은 저도 못 받았어요.<br>대신 안 보이는 쪽은 제가 볼게요. | Do you read me, Agent? We're connected.<br>They didn't give me a floor plan either.<br>But whatever you can't see, I'll watch for you. | `INTRO_VEIL` |
 | 들어가서 드라이브를 찾아 나오면 됩니다.<br>경비를 다 잡을 필요는 없어요. 출구까지만 가시면 돼요.<br>그럼 시작하시죠. | Get in, find the drive, and get out.<br>You don't have to take down every guard. Just reach the exit.<br>Let's get started. | `INTRO_VEIL` |
-| 건물 도면은 저도 못 받았어요. 대신 못 보시는 쪽은 제가 볼게요. | They didn't give me a floor plan either. But whatever you can't see, I'll watch for you. | `INTRO_RADIO` |
+| 건물 도면은 저도 못 받았어요. 대신 안 보이는 쪽은 제가 볼게요. | They didn't give me a floor plan either. But whatever you can't see, I'll watch for you. | `INTRO_RADIO` |
 | 길하고 경비는 선으로 표시합니다. 조준도 제가 할 테니까 쏘기만 하세요. | I'll draw the path and the guards for you. I'll aim, too. You just shoot. | `DARK_ROOM` |
 | 적은 하늘색 선으로 표시합니다. 주황색으로 바뀌면 피하세요. | I'll outline enemies in light blue. When it turns orange, get out of the way. | `FIRST_SIGHT` |
-| 조준병입니다. 위아래로도 겨눠서 쏴요. 빨간 선이 하얘지면 그때 비키세요. | Marksman. They aim up and down, too. When the red line turns white, that's when you move. | `FIRST_SIGHT` |
+| 경비 로봇입니다. 위아래로도 겨눠서 쏴요. 빨간 선이 하얘지면 그때 비키세요. | That's a guard robot. It aims up and down, too. When the red line turns white, that's when you move. | `FIRST_SIGHT` |
 | 저격수입니다. 빨간 선이 하얘지면 그때 비키세요. | Sniper. When the red line turns white, that's when you move. | `FIRST_SIGHT` |
 | 자폭병입니다. 쏘면 터지니까 멀리 있을 때 쏘세요. | Bomber. It blows up when it's shot, so shoot while it's far away. | `FIRST_SIGHT` |
 | 앞에서 쏘면 방패에 다 막혀요. 뒤로 돌아가세요. | The shield stops everything from the front. Get behind it. | `FIRST_SIGHT` |
 | 유탄병입니다. 주황색 표시가 뜨면 거기로 유탄이 떨어져요. 바싹 붙으면 못 던집니다. | Grenadier. The grenade lands where the orange mark shows up. It can't throw if you're right up close. | `FIRST_SIGHT` |
 | 안테나 든 경비가 동료를 부릅니다. 저쪽부터 잡으세요. | The one with the antenna calls for backup. Take that one first. | `FIRST_SIGHT` |
-| 보라색 계급장을 단 경비는 잘 안 쓰러져요. 명령도 다른 데서 받는 것 같고요. | The ones with purple insignia are harder to bring down. I think they take orders from somewhere else. | `FIRST_SIGHT` |
+| 저 큰 로봇은 잘 안 쓰러져요. 명령도 다른 데서 받는 것 같고요. | That big robot is hard to bring down. I think it takes orders from somewhere else. | `FIRST_SIGHT` |
 | 저 금색 적은 제 목록에 없는데요. 한번 잡아 보시죠. | That gold one isn't on my list. Let's try taking it down. | `FIRST_SIGHT` |
 | 저 기계가 제 신호를 막아서 배전함에 못 들어가요. 먼저 부숴 주세요. | That machine is blocking my signal, so I can't get into the junction box. Break it first, please. | `JAMMED` |
 | 저 기계가 제 신호를 막고 있습니다. 부숴 주세요. | That machine is blocking my signal. Please break it. | `JAM_NEAR` |
@@ -442,8 +442,10 @@ VEIL 의 말을 모아 두는 곳.
 | 이건 저보다 요원이 잘 아실 거예요. | You'd know this better than I do, Agent. | `SKILL_GENERIC_COMMENTS` |
 | 뭘 고르시든 거기에 맞추겠습니다. | Whatever you pick, I'll adjust. | `SKILL_GENERIC_COMMENTS` |
 | 급한 것부터 고르세요. 나머지는 다음에 또 나와요. | Take what you need most. The rest will come around again. | `SKILL_GENERIC_COMMENTS` |
-| 가까이 붙으면 들이받습니다. 붉게 깜빡이면 뛰어넘으세요. | Get close and it rams you. When it flashes red, jump over it. | `DEATH_TIP` |
+| 경비는 가까이 붙으면 총으로 때려요. 총을 치켜들면 물러나고, 달려오면 뛰어넘으세요. | Up close, a guard swings his gun at you. Back off when he raises it, and jump over when he charges. | `DEATH_TIP` |
 | 빨간 선이 따라오다 멈추면 곧 쏩니다. 그때 자리를 옮기세요. | The red line follows you, then stops. The shot comes right after, so move then. | `DEATH_TIP` |
+| 빨간 선이 하얘지면 곧 쏩니다. 그때 자리를 옮기세요. | When the red line turns white, the shot comes right after. That's when you move. | `DEATH_TIP` |
+| 빨간 선이 하얘지면 큰 로봇이 곧 쏩니다. 금방은 안 쓰러지니까 피하면서 쏘세요. | When the red line turns white, the big robot is about to fire. It won't go down fast, so keep dodging while you shoot. | `DEATH_TIP` |
 | 선이 하얘지면 더는 안 따라와요. 그때 비키시면 됩니다. | Once the line turns white, it stops following you. Move then. | `DEATH_TIP` |
 | 뛰는 쪽 앞에다 폭탄을 떨어뜨립니다. 떨어지는 게 보이면 돌아서세요. | It drops bombs ahead of where you're running. When you see one fall, turn around. | `DEATH_TIP` |
 | 총에 맞고도 몇 걸음은 더 와요. 멀리서 쏘고 물러나세요. | It keeps coming a few steps even after it's hit. Shoot from far away, then back off. | `DEATH_TIP` |
@@ -471,11 +473,11 @@ VEIL 의 말을 모아 두는 곳.
 | 붕괴에 휩쓸림 | The cave-in | `DEATH_TIP` |
 | 멈추면 따라잡힙니다. 뒤는 제가 볼 테니까 뛰기만 하세요. | If you stop, it catches up. I'll watch behind you. You just run. | `DEATH_TIP` |
 | 빔이 오면 파란 띠가 있는 칸에 서 계세요. 거기는 안 비쳐요. | When the beam comes, stand in one of the blue-striped alcoves. It doesn't reach in there. | `DEATH_TIP` |
-| 그 기계에 부딪치면 다쳐요. 붉은 선이 뜨면 위나 아래로 피하세요. | Just touching that machine hurts. When the red line shows up, move above it or below it. | `DEATH_TIP` |
-| 바닥에 붉은 표시가 뜨면 거기를 내리찍어요. 찍고 나면 잠깐 박혀 있으니까 그때 쏘세요. | When a red mark shows on the floor, it slams down there. It gets stuck for a moment afterward. Shoot it then. | `DEATH_TIP` |
+| 빨간 선이 뜨면 그 기계가 선을 따라 달려와요. 위나 아래로 피하세요. | When the red line shows up, that machine charges along it. Move above it or below it. | `DEATH_TIP` |
+| 바닥에 빨간 표시가 뜨면 거기를 내리찍어요. 찍고 나면 잠깐 박혀 있으니까 그때 쏘세요. | When a red mark shows on the floor, it slams down there. It gets stuck for a moment afterward. Shoot it then. | `DEATH_TIP` |
 | 그 기계는 돌아설 때마다 미사일을 쏴요. 돌진을 피하셨어도 계속 움직이세요. | It fires missiles every time it turns around. Even after you dodge the charge, keep moving. | `DEATH_TIP` |
 | 머리 위까지 와서 폭탄을 떨어뜨려요. 멈추지 말고 계속 움직이세요. | It comes right over your head and drops bombs. Don't stop moving. | `DEATH_TIP` |
-| 그 기계가 터질 때는 바닥이 위험해요. 붉은 선이 뜨면 선보다 높은 데로 올라가세요. | When that machine blows up, the floor isn't safe. When the red line shows up, climb above it. | `DEATH_TIP` |
+| 그 기계가 터질 때는 바닥이 위험해요. 빨간 선이 뜨면 선보다 높은 데로 올라가세요. | When that machine blows up, the floor isn't safe. When the red line shows up, climb above it. | `DEATH_TIP` |
 | 불은 금방 꺼져요. 꺼지면 지나가세요. | The fire dies down quickly. Go once it's out. | `DEATH_TIP` |
 | 장치가 주황색으로 달아오르면 곧 터져요. 가까이 가지 마세요. | When a device glows orange, it's about to blow. Stay away from it. | `DEATH_TIP` |
 | 불붙은 파편 | Burning debris | `DEATH_TIP` |
@@ -502,7 +504,7 @@ VEIL 의 말을 모아 두는 곳.
 | 저도 뾰족한 수는 없어요. ...그래도 같이 찾아보시죠. | I don't have a clever answer, either. ...Let's find one together. | `death_tip` |
 | 쏘는 것보다 피하는 게 먼저인 것 같아요. 한번 그렇게 해 보시죠. | I think dodging comes before shooting here. Let's try it that way. | `death_tip` |
 | 여기서 막히실 줄은 몰랐어요. 다시 가시죠. | I didn't expect you to get stuck here. Let's go again. | `death_tip` |
-| 지금까지 너무 잘하셔서 저도 마음을 놓고 있었네요. | You've been doing so well that I let my guard down, too. | `death_tip` |
+| 지금까지 거의 안 쓰러지셔서 저도 마음을 놓고 있었네요. | You'd hardly gone down until now, so I let my guard down, too. | `death_tip` |
 | 터널에서 잡음이 또 들어왔어요. 없애 보려고 했는데 잘 안 되네요. | That noise came through again in the tunnel. I tried to block it, but I can't from my side. | `_off_the_train` |
 | 승강장에 두고 온 배전함을 누가 건드렸어요. 장치는 아직 제가 움직이고 있습니다. | Someone touched the junction box we left at the platform. I still have the devices, though. | `_off_the_train` |
 | 승강장에서 끊으신 장치는 그대로 멈춰 있어요. 누가 켜 보려고는 했더라고요. | The devices you cut at the platform are still dead. Somebody did try to turn them on, though. | `_off_the_train` |
@@ -689,14 +691,14 @@ VEIL 의 말을 모아 두는 곳.
 |---|---|---|
 | 여기서 처음 연결됐죠. 저도 그날이 첫날이었어요. | This is where we first connected. It was my first day, too. | `_leave_alley` |
 | 신호가 조금씩 약해지네요. 들리는 데까지는 같이 갈게요. | The signal's getting weaker. I'll stay with you as far as it reaches. | `_leave_alley` |
-| 이다음부터는 요원 혼자예요. 원래 잘하시니까 걱정은 안 합니다. | You're on your own from here. You've always been good at this, so I'm not worried. | `_leave_alley` |
+| 이다음부터는 요원 혼자예요. 여기까지 오셨으니까 걱정은 안 합니다. | You're on your own from here. You've made it this far, so I'm not worried. | `_leave_alley` |
 
 ## route_leave_hall, `_leave_hall`
 
 | 한국어 | English | 자리 |
 |---|---|---|
 | 경비들한테 무전을 넣었습니다. 먼저 안 쏘시면 저쪽도 안 쏴요. | I radioed the guards. They won't shoot unless you do. | `_leave_hall` |
-| 다들 제 목소리를 VEIL-1로 알고 있어요. ...굳이 아니라고는 안 했습니다. | They all think my voice is VEIL-1's. ...I didn't correct them. | `_leave_hall` |
+| 다들 저를 VEIL-1인 줄 알아요. ...굳이 아니라고는 안 했습니다. | They all think I'm VEIL-1. ...I didn't correct them. | `_leave_hall` |
 | 이 문으로 나가시면 돼요. 뒤는 제가 닫을게요. | You can go out through this door. I'll close it behind you. | `_leave_hall` |
 
 ## route_server_stacks, `_server_stacks`
@@ -715,7 +717,7 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 붉게 지직거리는 경비는 조심하세요. 보이는 거랑 다를 수 있어요. | Be careful of any guard that flickers red. It might not be what it looks like. | `_control_main` |
+| 빨갛게 지직거리는 경비는 조심하세요. 보이는 거랑 다를 수 있어요. | Be careful of any guard that flickers red. It might not be what it looks like. | `_control_main` |
 
 ## route_control_checkgate, `_control_checkgate`
 

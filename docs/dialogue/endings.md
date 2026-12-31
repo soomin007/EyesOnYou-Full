@@ -147,7 +147,7 @@
 | 드라이브는 의뢰인에게 넘어갔다. 남은 VEIL은 그 속에 든 하나뿐이었다. | The drive went to the client. The VEIL inside it was the only one left. | `get_ending_lines` |
 | 요원은 안에 무엇이 들었는지 보고하지 않았다. | The Agent did not report what was on it. | `get_ending_lines` |
 | 이 임무는 어디에도 기록되지 않았다. | There is no record of this mission. | `get_ending_lines` |
-| 드라이브가 탔으니까 저도 얼마 안 남았네요. 알고 그러신 거 알아요. | The drive's burned, so I don't have long, either. I know you knew that. | `get_ending_lines` |
+| 드라이브가 탔으니까 저도 얼마 안 남았네요. 알고 태우신 거죠? | The drive's burned, so I don't have long, either. You knew that when you burned it, didn't you? | `get_ending_lines` |
 | 이제 아무도 저를 못 가져가요. 회사도, 의뢰인도요. | Nobody can take me now. Not the company, and not the client. | `get_ending_lines` |
 | ...잘하셨습니다, 요원. | You did the right thing. ...I mean it. | `get_ending_lines` |
 | 드라이브는 재가 되었다. | The drive burned to ash. | `get_ending_lines` |

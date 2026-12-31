@@ -22,7 +22,7 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 방패에 튕기는 소리도 커요. 자폭병이 그쪽으로 뛰어갑니다. | Hitting the shield makes noise, too. The bomber's running toward it. | `clang` |
-| 자폭병이 이쪽으로 옵니다! 붉은 표시 밖으로 나가세요! | The bomber's coming this way. Get out of the red mark! | `speak` |
+| 자폭병이 이쪽으로 옵니다! 빨간 표시 밖으로 나가세요! | The bomber's coming this way. Get out of the red mark! | `speak` |
 | 자폭병은 소리가 난 데로 뛰어가서 터집니다. 거기 자기편이 있어도 그래요. | The bomber runs to wherever it hears a noise and blows up. Even if its own side is standing there. | `speak` |
 
 ## `night/NightBreaker.gd`

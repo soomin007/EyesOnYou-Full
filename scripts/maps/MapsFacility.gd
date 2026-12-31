@@ -630,7 +630,7 @@ static func _control_main() -> Dictionary:
 		"spikes": [],
 		# 불이 꺼진 앞방에서는 딴청을 부리는 경비가 없어졌다. 이 길에서 처음 만나는 데가 여기(900)이므로 앞방에 있던 말을 옮겨 왔다.
 		"route_lines": [
-			{"x": 340.0, "about": "fake", "who": "veil", "text": "붉게 지직거리는 경비는 조심하세요. 보이는 거랑 다를 수 있어요.", "dur": 3.4, "topic": "fake"},
+			{"x": 340.0, "about": "fake", "who": "veil", "text": "빨갛게 지직거리는 경비는 조심하세요. 보이는 거랑 다를 수 있어요.", "dur": 3.4, "topic": "fake"},
 		],
 	}
 

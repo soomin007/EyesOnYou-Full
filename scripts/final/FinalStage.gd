@@ -382,7 +382,7 @@ func on_face_down() -> void:
 
 # 셋째 장에서 눈이 방을 비추기 시작한다.
 func on_gaze() -> void:
-	say("gaze", "저 빛에 걸리면 바로 쏩니다. 발판 밑은 안 비쳐요.", 3.0, true)
+	say("gaze", "저 빛에 걸리면 바로 총이 날아와요. 발판 밑에는 빛이 안 닿아요.", 3.0, true)
 
 # 셋째 장에서 쏜 탄이 보스 앞의 발판에 막혔다.
 func on_blocked() -> void:
@@ -442,8 +442,8 @@ func _begin(again: bool) -> void:
 				if not await rest(3.5):
 					return
 				# 물음표 방의 기록에 나온 첫 번째 VEIL 과 이 보스가 같은 VEIL 인지 게임에서는 알 수 없었다(2026-12-29 와 31 질문). 데려가라는 말을 들은 VEIL 이 여기서 밝힌다.
-				say("who", "데려가면 안 돼요. 기록에서 요원을 두고 문을 닫은 게 저 VEIL이에요." if GameState.truth_seen
-					else "데려가면 안 돼요. 저쪽은 예전에 요원을 안에 두고 문을 닫은 VEIL이에요.", 3.6, true)
+				say("who", "데려가면 안 돼요. 기록에서 보셨잖아요. 요원을 두고 문을 닫은 게 저쪽이에요." if GameState.truth_seen
+					else "데려가면 안 돼요. 저쪽은 예전에 요원을 안에 두고 문을 닫은 VEIL이에요.", 4.2, true)
 				marks.reveal()
 				if not await rest(FinalMarks.REVEAL - 0.5):
 					return

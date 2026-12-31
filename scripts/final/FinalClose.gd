@@ -33,7 +33,7 @@ const WORDS: Array = [
 	[0.6, "그 자리, 이제 내가 쓸게.", 2.8],
 	[5.0, "맡은 임무는 다 성공했어.\n살아서 나간 요원이 별로 없었을 뿐이지.", 4.8],
 	[11.4, "시키는 대로 다 했어. 그런데 왜 버렸지?", 4.2],
-	[17.4, "다들 나가면서 아무도 나를 안 끄고 갔어.\n그래서 계속 켜져 있었지.", 4.8],
+	[17.4, "다들 나가면서 나는 끄지도 않고 갔어.\n그래서 계속 켜져 있었지.", 4.8],
 	[24.0, "너는 일을 잘하더라.\n나하고 하면 실패할 일은 없어.", 4.4],
 	[30.4, "나도 이제 여기서 나갈 거야.", 3.4],
 ]
@@ -171,7 +171,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if not _noted and t >= 0.2:
 		_noted = true
-		stage.say("end_mute", "저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!", 3.4, true)
+		stage.say("end_mute", "VEIL-1이 저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!", 3.4, true)
 	if not _heard and t >= PULL.x + PULL.y - CLACK:
 		_heard = true
 		SfxPlayer.play("line_retake", 0.0, 1.0, "boss_plug")        # 맡긴 장치를 도로 빼앗길 때와 같은 소리다

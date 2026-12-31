@@ -448,7 +448,7 @@ static func _leave_alley() -> Dictionary:
 		"route_lines": [
 			{"x_left": 4600.0, "who": "veil", "text": "여기서 처음 연결됐죠. 저도 그날이 첫날이었어요.", "dur": 3.2},
 			{"x_left": 2650.0, "who": "veil", "text": "신호가 조금씩 약해지네요. 들리는 데까지는 같이 갈게요.", "dur": 3.2},
-			{"x_left": 760.0, "who": "veil", "text": "이다음부터는 요원 혼자예요. 원래 잘하시니까 걱정은 안 합니다.", "dur": 3.2},
+			{"x_left": 760.0, "who": "veil", "text": "이다음부터는 요원 혼자예요. 여기까지 오셨으니까 걱정은 안 합니다.", "dur": 3.2},
 		],
 	})
 
@@ -480,7 +480,7 @@ static func _leave_hall() -> Dictionary:
 		"truce": true,
 		"route_lines": [
 			{"x": 420.0,  "who": "veil", "text": "경비들한테 무전을 넣었습니다. 먼저 안 쏘시면 저쪽도 안 쏴요.", "dur": 3.6},
-			{"x": 1900.0, "who": "veil", "text": "다들 제 목소리를 VEIL-1로 알고 있어요. ...굳이 아니라고는 안 했습니다.", "dur": 3.8},
+			{"x": 1900.0, "who": "veil", "text": "다들 저를 VEIL-1인 줄 알아요. ...굳이 아니라고는 안 했습니다.", "dur": 3.8},
 			{"x": 3200.0, "who": "veil", "text": "이 문으로 나가시면 돼요. 뒤는 제가 닫을게요.", "dur": 3.0},
 		],
 		"rewards": {"xp_orbs": [], "hp_pickups": []},

@@ -92,7 +92,7 @@ func _call_out(what: String, line: String) -> void:
 
 # 붉은 경로선이 처음 뜰 때. EN: "It charges along that red line. Get above it or below it."
 func _on_boss_sweep_telegraphed() -> void:
-	if not _teach("sentinel_charge", "저 붉은 선을 따라 돌진합니다! 위나 아래로 피하세요.", 2.8):
+	if not _teach("sentinel_charge", "저 빨간 선을 따라 돌진합니다! 위나 아래로 피하세요.", 2.8):
 		_call_out("charge", "또 옵니다!")
 
 # 증기에 맞은 몸이 바닥에 닿았을 때. EN: "It's down. Shoot now."
@@ -440,7 +440,7 @@ func _on_boss_self_destruct_started() -> void:
 	tw.tween_property(edge, "modulate:a", 1.0, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(edge, "modulate:a", 0.55, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# 남은 시간과 피하는 법. 붉은 선(y 900) 밑에 있으면 거리와 상관없이 맞는다. EN: "Get above the red line"
-	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "붉은 선 위로 올라가세요")
+	boss_self_destruct_plate = CountPlate.of("SENTINEL OVERLOAD", Color(1.0, 0.85, 0.30), "빨간 선 위로 올라가세요")
 	boss_self_destruct_plate.set_time(BossSentinel.SELF_DESTRUCT_TIME)
 	host.hud.strip.add_child(boss_self_destruct_plate)
 

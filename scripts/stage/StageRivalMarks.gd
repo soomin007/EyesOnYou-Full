@@ -165,7 +165,7 @@ static func lock_lines(act_num: int, knows: bool) -> Array:
 		# 물음표 방에서 VEIL-1의 기록을 본 판에서는 이미 아는 이름이다.
 		return [
 			{"who": "rival", "name": "?", "portrait": "hidden", "text": "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n남은 걸로도 임무는 할 수 있잖아.", "beat": ["slow"]},
-			{"who": "veil", "mood": "worry", "text": "VEIL-1이요? 기록에서 요원을 두고 문을 닫은 그 VEIL이요?\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요.", "beat": ["", "quick"]} if knows else
+			{"who": "veil", "mood": "worry", "text": "VEIL-1이요? 요원을 두고 문을 닫은 그 VEIL이요?\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요.", "beat": ["", "quick"]} if knows else
 			{"who": "veil", "mood": "worry", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."},
 		]
 	return [

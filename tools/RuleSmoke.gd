@@ -3120,7 +3120,7 @@ func _voice_langs_case() -> void:
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))
 		var lost: String = ""
-		for body in ["요원이 정해 주세요. 어느 쪽이든 따를게요.", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "붉은 선 위로 올라가세요", "미등록 인원 1명 감지.\n출입 권한 없음."]:
+		for body in ["요원이 정해 주세요. 어느 쪽이든 따를게요.", "그 드라이브, 저한테도 꼭 필요한 물건입니다. 내려놓고 가시죠, 요원.", "빨간 선 위로 올라가세요", "미등록 인원 1명 감지.\n출입 권한 없음."]:
 			for ch in Loc.t(str(body)):
 				if ch != "\n" and ch != "\u200b" and not (_drawn(UiKit.font(UiKit.SAY), ch) and _drawn(UiKit.font(UiKit.OLD), ch)):
 					lost += ch
@@ -3215,7 +3215,7 @@ func _talk_low_case() -> void:
 		"저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.",
 		"구멍 옆 배전함에 손을 대 주세요. 저 증기, 쓸 수 있을 것 같은데요.",
 		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", "바닥에 떨어졌습니다! 지금 쏘세요!",
-		"저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!"]
+		"VEIL-1이 저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!"]
 	get_window().size = Vector2i(1280, 720)
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))

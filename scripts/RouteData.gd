@@ -56,7 +56,7 @@ const ALL_ROUTES: Array = [
 		"hidden": false,
 		"min_stage": 0, "max_stage": 0,
 		"tags": ["원거리", "노출", "이동"],
-		"veil_comment": "높은 데라 저격수가 있습니다.",
+		"veil_comment": "높은 데에 저격수가 있습니다.",
 		"entry_comment": "출구는 맨 위예요. 발판이 좁으니까 조심해서 올라가세요.",
 	},
 	{

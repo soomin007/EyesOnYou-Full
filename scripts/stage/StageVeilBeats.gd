@@ -174,7 +174,7 @@ func _act3_vision_line(stage: int) -> String:
 		return "이제 저한테는 소리만 들려요. 앞은 요원이 봐 주세요."
 	# 본편 onset은 막5(재구조화 후) · 막3 붕괴·reveal·막4 추적을 다 겪은 뒤의 재발이라
 	# "처음 알리는" 옛 문장은 시점이 안 맞았다(2026-08-15 지적). 겪어 본 현상의 귀환 톤으로.
-	return "못 보시는 쪽은 제가 보겠다고 했는데... 여기서는 저도 안 보여요. 이번에는 요원이 봐 주세요."
+	return "안 보이는 쪽은 제가 보겠다고 했는데... 여기서는 저도 안 보여요. 이번에는 요원이 봐 주세요."
 
 # ─── 시야 붕괴 후 위험 미리 경고 (못 잡는 적 안내 §2) ───────────────
 # 이미 시야가 붕괴(GameState.veil_degraded)한 ACT3 후속 맵에 진입하면, VEIL은 함정·매복을
@@ -332,9 +332,9 @@ func _warn_wire(wire: LaserTripwire) -> void:
 	if GameState.veil_degraded or _covered("wire"):
 		return
 	if wire.length < WIRE_LOW:
-		host.subtitles.tell("저 붉은 줄은 건드리면 포탑이 쏩니다. 뛰어넘으세요.", 3.2, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
+		host.subtitles.tell("저 빨간 줄은 건드리면 포탑이 쏩니다. 뛰어넘으세요.", 3.2, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
 	else:
-		host.subtitles.tell("저 붉은 줄은 건드리면 포탑이 쏴요. 한 번 건드려 놓고, 다 쏘면 지나가세요.", 4.0, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
+		host.subtitles.tell("저 빨간 줄은 건드리면 포탑이 쏴요. 한 번 건드려 놓고, 포탑이 다 쏘면 지나가세요.", 4.0, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
 
 # 뻗은 실을 거둔다. 다음 말이 나올 때마다 부른다.
 func let_go() -> void:

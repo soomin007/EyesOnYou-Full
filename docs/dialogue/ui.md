@@ -80,7 +80,8 @@
 | 유탄병 | Grenadier | `ENEMIES` |
 | 방해 장치 | Jammer | `ENEMIES` |
 | 통신병 | Radio Guard | `ENEMIES` |
-| 정예병 | Elite | `ENEMIES` |
+| 경비 로봇 | Guard Robot | `ENEMIES` |
+| 대형 로봇 | Heavy Robot | `ENEMIES` |
 
 ## `Bomb.gd`
 

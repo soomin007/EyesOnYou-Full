@@ -86,7 +86,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 			]
 		"destroy_hi":
 			return [
-				{"speaker": "VEIL", "text": "드라이브가 탔으니까 저도 얼마 안 남았네요. 알고 그러신 거 알아요.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "드라이브가 탔으니까 저도 얼마 안 남았네요. 알고 태우신 거죠?", "delay": 3.0},
 				{"speaker": "VEIL", "text": "이제 아무도 저를 못 가져가요. 회사도, 의뢰인도요.", "delay": 2.6},
 				{"speaker": "VEIL", "text": "...잘하셨습니다, 요원.", "delay": 2.9},
 				{"speaker": "SUB",  "text": "드라이브는 재가 되었다.", "delay": 2.0},

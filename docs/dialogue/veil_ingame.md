@@ -9,7 +9,7 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 보스의 내리찍기 | Boss's slam | `_lunge_slam` |
-| 보스와 부딪힘 | Running into the boss | `_check_touch_player` |
+| 보스의 돌진 | Boss's charge | `_check_touch_player` |
 | 보스의 자폭 | Boss's self-destruct | `_detonate` |
 | 불길 | Fire | `_check_hit` |
 
@@ -36,7 +36,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 저 붉은 선을 따라 돌진합니다! 위나 아래로 피하세요. | It charges along that red line. Move above it or below it. | `_on_boss_sweep_telegraphed` |
+| 저 빨간 선을 따라 돌진합니다! 위나 아래로 피하세요. | It charges along that red line. Move above it or below it. | `_on_boss_sweep_telegraphed` |
 | 또 옵니다! | It's charging again. | `_on_boss_sweep_telegraphed` |
 | 바닥에 떨어졌습니다! 지금 쏘세요! | It's down on the floor. Shoot it now! | `_on_boss_fell` |
 | 이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다. | This vent is broken. There's one more on the other side. | `_on_boss_rose` |
@@ -44,7 +44,7 @@
 | 격리 장비 SENTINEL 기동. | Containment unit SENTINEL online. | `_run_boss_intro_beats` |
 | 몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요. | When the red lights on its sides come on, it's about to attack. Dodge first, then shoot. | `_run_boss_intro_beats` |
 | 퇴거 불응. 제거 개시. | Failure to vacate. Commencing removal. | `_run_boss_intro_beats` |
-| 붉은 선 위로 올라가세요 | Climb above the red line | `_on_boss_self_destruct_started` |
+| 빨간 선 위로 올라가세요 | Climb above the red line | `_on_boss_self_destruct_started` |
 | 수고했어, 요원. 그건 문이나 지키던 기계야.<br>드라이브는 더 안쪽에 있어. 들어와. | Nice work, Agent. That machine just watched the door.<br>The drive's further in. Come on in. | 옛 VEIL, `_on_boss_killed` |
 | 방금 그 목소리, 제 통신으로 들어왔습니다.<br>...언제부터 듣고 있었던 거죠? | That voice just now came in over my line.<br>...How long has it been listening? | `_on_boss_killed` |
 
@@ -128,7 +128,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 이 거리에서는 조준병이 총알을 보고 피합니다. 더 가까이 가서 쏘세요. | The marksman can see bullets coming from this far. Get closer and shoot. | `_tell_hop` |
+| 이 거리에서는 로봇이 총알을 보고 피합니다. 더 가까이 가서 쏘세요. | At this range the robot sees bullets coming and dodges. Get closer and shoot. | `_tell_hop` |
 
 ## `enemy/ShieldBehavior.gd`
 
@@ -216,10 +216,10 @@
 | 전기를 쓰는 층이 하나 더 있습니다. 층별 안내에는 없는 층이에요. | There's one more floor drawing power. It isn't on the directory. | `_setup_veil_mistakes` |
 | 드론입니다. 뛰는 쪽 앞에다 폭탄을 떨어뜨려요. 떨어지는 걸 보고 방향을 바꾸세요. | That's a drone. It drops bombs in front of where you're running. Watch them fall, then change direction. | `_setup_veil_mistakes` |
 | 이제 저한테는 소리만 들려요. 앞은 요원이 봐 주세요. | All I have now is sound. You'll have to be the one who looks. | `_act3_vision_line` |
-| 못 보시는 쪽은 제가 보겠다고 했는데... 여기서는 저도 안 보여요. 이번에는 요원이 봐 주세요. | I said I'd watch what you can't see, but... I can't see in here, either. This time you'll have to look for me. | `_act3_vision_line` |
+| 안 보이는 쪽은 제가 보겠다고 했는데... 여기서는 저도 안 보여요. 이번에는 요원이 봐 주세요. | I said I'd watch what you can't see, but... I can't see in here, either. This time you'll have to look for me. | `_act3_vision_line` |
 | 함정이 있어도 저한테는 안 보여요. 발밑하고 천장을 봐 주세요. | If there are traps, I can't see them. Please watch the floor and the ceiling. | `_arm_degraded_hazard_warning` |
 | 저격수가 있어도 저한테는 안 보여요. 높은 데를 봐 주세요. | If there's a sniper, I can't see them. Please watch the high spots. | `_arm_degraded_hazard_warning` |
 | 저 포탑은 케이블이 없어서 저도 못 건드려요. 쉬는 틈에 지나가세요. | That turret has no cable, so I can't touch it. Go while it pauses. | `_warn_gun` |
-| 저 붉은 줄은 건드리면 포탑이 쏩니다. 뛰어넘으세요. | If you touch that red line, the turret fires. Jump over it. | `_warn_wire` |
-| 저 붉은 줄은 건드리면 포탑이 쏴요. 한 번 건드려 놓고, 다 쏘면 지나가세요. | If you touch that red line, the turret fires. Set it off once, then go when it's done. | `_warn_wire` |
+| 저 빨간 줄은 건드리면 포탑이 쏩니다. 뛰어넘으세요. | If you touch that red line, the turret fires. Jump over it. | `_warn_wire` |
+| 저 빨간 줄은 건드리면 포탑이 쏴요. 한 번 건드려 놓고, 포탑이 다 쏘면 지나가세요. | If you touch that red line, the turret fires. Set it off once, then go when it's done. | `_warn_wire` |
 | 저 저격수는 밑에서 못 잡아요. 선만 피해서 지나가세요. | You can't get that sniper from down here. Just avoid the line and keep going. | `_tick_avoid_warning` |
