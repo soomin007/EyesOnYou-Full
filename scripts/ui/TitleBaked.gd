@@ -13,6 +13,7 @@ const FILE: String = "res://assets/title/title.room"
 const MAGIC: int = 0x52594f45      # "EOYR"
 const PIC: Shader = preload("res://assets/shaders/title_pic.gdshader")
 const LIGHT: Shader = preload("res://assets/shaders/title_light.gdshader")
+const LEVEL: Shader = preload("res://assets/shaders/title_level.gdshader")
 const LENS: Shader = preload("res://assets/shaders/title_lens.gdshader")
 # 눈. [가운데, 유리의 반지름, 등이 있는 쪽]
 const EYES: Array = [[Vector2(99.0, 220.4), 17.4, Vector2(0.60, -0.80)], [Vector2(321.4, 220.4), 17.4, Vector2(-0.36, -0.93)], [Vector2(-780.0, 667.2), 19.2, Vector2(-0.80, -0.60)], [Vector2(-780.0, -235.9), 29.2, Vector2(0.74, 0.67)]]
@@ -44,6 +45,9 @@ func open() -> bool:
 	var lamp: Array = [Node2D.new(), Node2D.new()]
 	for id in plan["order"]:
 		var e: Dictionary = pics[id]
+		if str(e["kind"]) == "cast":
+			_seat[id] = str(e["seat"])
+			_wait.append(str(id))
 		if str(e["layer"]) == "":
 			continue
 		var n := Sprite2D.new()
@@ -80,6 +84,14 @@ func open() -> bool:
 				for b: String in ["beam_a", "beam_b"]:
 					m.set_shader_parameter(b, Vector4(0.0, 0.0, 0.0, 0.0001))
 			"torch", "beam":
+				m.set_shader_parameter("at", n.position)
+				n.modulate = Color.BLACK
+			"level":
+				m.shader = LEVEL
+				var c: Dictionary = pics["cast0"]
+				m.set_shader_parameter("box", Vector4(float(c["at"][0]) - n.position.x, float(c["at"][1]) - n.position.y, float(c["size"][0]), float(c["size"][1])))
+				m.set_shader_parameter("tint", LEVEL_TINT)
+			"beam2":
 				m.set_shader_parameter("at", n.position)
 				n.modulate = Color.BLACK
 			"agent":
@@ -129,7 +141,7 @@ const TORCH: Color = Color(0.42, 0.86, 1.0)      # VEIL 의 빛이다. 제목의
 # 고른 글을 비추는 VEIL 의 눈빛. at 은 벽 좌표이고 wide 는 거기서 빛이 옆으로 퍼진 만큼, power 0 이면 꺼진다.
 # 제목에서는 글자 O 의 눈이, 메뉴에서는 그 벽의 위 가운데에 달린 눈이 내려다본다.
 func torch(at: Vector2, wide: float, tall: float, power: float) -> void:
-	for e: Array in [["torch", 0, at.x >= 0.0], ["beam", 3, at.x < 0.0]]:
+	for e: Array in [["torch", 0, at.x >= 0.0], ["beam", 3, at.x < 0.0 and level_now < 0], ["beam2", 3, at.x < 0.0 and level_now >= 0]]:
 		var n: Sprite2D = _node.get(str(e[0])) as Sprite2D
 		if n == null or n.texture == null:
 			continue
@@ -139,9 +151,48 @@ func torch(at: Vector2, wide: float, tall: float, power: float) -> void:
 			(n.material as ShaderMaterial).set_shader_parameter("lens", EYES[int(e[1])][0])
 			(n.material as ShaderMaterial).set_shader_parameter("spot", Vector4(at.x, at.y, maxf(wide, 1.0), tall))
 
+# 난이도를 고르는 벽. 같은 벽인데 오른쪽 불빛 앞에 서 있는 몸과 빛의 색이 난이도마다 다르다. 그림자가 그 난이도를 한눈에 알려 준다.
+# 이야기는 따뜻한 빛에 요원 혼자이고, 신입 요원은 경비 하나, 현장 요원은 둘이 맞서며, 베테랑 요원은 붉은 빛에 대형 로봇이 덮쳐 온다.
+const LEVEL_TINT: PackedVector3Array = [Vector3(1.32, 1.06, 0.74), Vector3(1.04, 1.02, 0.98), Vector3(1.10, 0.88, 0.67), Vector3(1.16, 0.56, 0.46)]
+const LEVEL_EASE: float = 9.0     # 0.35초쯤에 다 넘어간다
+var level_now: int = -1           # 보이고 있는 난이도. -1 이면 메뉴의 벽이다
+var _level_on: float = 0.0        # 메뉴의 벽을 덮은 정도
+var _level_who: Vector4 = Vector4.ZERO
+
+# now 이면 벽이 화면 밖에 있을 때라 곧바로 바꾼다.
+func level(k: int, now: bool) -> void:
+	level_now = k
+	if k >= 0:
+		ready_for("level")
+		if now or _level_on <= 0.0:
+			_level_who = _only(k)
+	if now:
+		_level_on = 1.0 if k >= 0 else 0.0
+	_show_level()
+
+static func _only(k: int) -> Vector4:
+	var v := Vector4.ZERO
+	v[k] = 1.0
+	return v
+
+func _show_level() -> void:
+	for id: String in ["night", "level"]:
+		var n: Sprite2D = _node.get(id) as Sprite2D
+		if n == null:
+			continue
+		n.visible = _level_on > 0.0 and n.texture != null
+		n.modulate = Color(1.0, 1.0, 1.0, _level_on) if id == "night" else Color(_level_on, _level_on, _level_on)
+		if id == "level":
+			(n.material as ShaderMaterial).set_shader_parameter("who", _level_who)
+
 func _process(delta: float) -> void:
 	if not _wait.is_empty():
 		_fill(_wait.pop_front())
+	if level_now >= 0 or _level_on > 0.0:
+		_level_on = move_toward(_level_on, 1.0 if level_now >= 0 else 0.0, delta / 0.35)
+		if level_now >= 0:
+			_level_who = _level_who.lerp(_only(level_now), 1.0 - exp(-delta * LEVEL_EASE))
+		_show_level()
 	_blink -= delta
 	if _blink < -0.17:
 		_blink = 3.0 + fposmod(_blink * 977.0, 4.0)
@@ -165,10 +216,14 @@ func _fill(id: String) -> void:
 	var tex: Texture2D = _picture(id)
 	if tex == null:
 		return
+	if id.begins_with("cast"):
+		if _node.has("level"):
+			((_node["level"] as Sprite2D).material as ShaderMaterial).set_shader_parameter(id, tex)
+		return
 	var n: Sprite2D = _node[id]
 	n.texture = tex
 	n.scale = (n.get_meta("size") as Vector2) / tex.get_size()
-	n.visible = not id in ["open0", "open1"] and (id != "eye1" or art.second_eye)
+	n.visible = not id in ["open0", "open1", "night", "level"] and (id != "eye1" or art.second_eye)
 
 func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -189,7 +244,7 @@ func _picture(id: String, mips: bool = false) -> Texture2D:
 	if img.load_webp_from_buffer(_all.slice(_from + int(at[0]), _from + int(at[0]) + int(at[1]))) != OK:
 		push_warning("[title] 풀지 못했다: " + id)
 		return null
-	if OS.has_feature("web_android") or OS.has_feature("web_ios"):      # 폰은 방의 그림처럼 반 크기로 쓴다
+	if (OS.has_feature("web_android") or OS.has_feature("web_ios")) and not id.begins_with("cast"):      # 폰은 방의 그림처럼 반 크기로 쓴다
 		img.shrink_x2()
 	if mips:
 		img.generate_mipmaps()

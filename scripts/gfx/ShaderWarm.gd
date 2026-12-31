@@ -25,6 +25,7 @@ const LIST: Array = [
 	["flood", [Mode.MESH]],
 	["title_pic", [Mode.RECT]],
 	["title_light", [Mode.RECT]],
+	["title_level", [Mode.RECT]],
 	["title_lens", [Mode.RECT]],
 	["film_pic", [Mode.RECT]],
 	["flame_film", [Mode.RECT]],
@@ -58,7 +59,7 @@ const TRIAL: Array = [
 ]
 
 # 구운 그림에만 쓰는 것. 스위치(TexLook)가 꺼져 있으면 만들지 않는다.
-const BAKED: Array[String] = ["actor_baked", "night_hollow", "device_baked", "flood", "title_pic", "title_light", "title_lens", "film_pic", "flame_film", "fire", "smear", "body_tear", "decoy_husk", "big_hood"]
+const BAKED: Array[String] = ["actor_baked", "night_hollow", "device_baked", "flood", "title_pic", "title_light", "title_level", "title_lens", "film_pic", "flame_film", "fire", "smear", "body_tear", "decoy_husk", "big_hood"]
 
 # 셰이더를 놓아주면 컴파일한 것도 함께 사라진다. 게임이 끝날 때까지 붙잡아 둔다.
 var _kept: Array[Shader] = []

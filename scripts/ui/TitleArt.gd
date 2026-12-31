@@ -90,6 +90,7 @@ func look_at_ui(p: Vector2) -> void:
 const TORCH: float = 0.68                           # 벽이 이보다 밝으면 흰 글의 대비가 4.5:1 밑으로 떨어진다
 const TORCH_WIDE: float = 112.0
 const TORCH_MENU: float = 1.25                      # 메뉴의 벽은 더 어둡다. 이 빛에서 고른 글의 대비가 6:1쯤이다
+const TORCH_LEVEL: float = 0.92                     # 난이도의 벽은 고른 이름이 메뉴의 글보다 작다. 작아도 읽히도록 대비를 4.5:1 위로 둔다
 var _torch_at: Vector2 = Vector2.ZERO
 var _torch_wide: float = TORCH_WIDE
 var _torch_on: float = 0.0
@@ -109,11 +110,17 @@ func torch_on(r: Rect2, delta: float) -> void:
 		_torch_at = _torch_at.lerp(to, move)
 		_torch_wide = lerpf(_torch_wide, wide, move)
 	_torch_on = move_toward(_torch_on, 1.0 if lit else 0.0, delta * 7.0)
-	_pic.torch(_torch_at, _torch_wide, _torch_tall, (TORCH if _torch_at.x >= 0.0 else TORCH_MENU) * _torch_on)
+	var most: float = TORCH if _torch_at.x >= 0.0 else (TORCH_LEVEL if _pic.level_now >= 0 else TORCH_MENU)
+	_pic.torch(_torch_at, _torch_wide, _torch_tall, most * _torch_on)
 
 # 화면을 옮길 때 끈다. 켜 둔 채로 옮기면 빛이 벽을 타고 따라온다.
 func torch_cut() -> void:
 	_torch_on = 0.0
+
+# 난이도를 고르는 동안 메뉴의 벽에 그 난이도의 그림자를 드리운다. k 가 -1 이면 메뉴의 벽으로 돌아간다. 예전 그림에는 없다.
+func level(k: int) -> void:
+	if _pic != null:
+		_pic.level(k, _at.is_equal_approx(DOORS_AT))
 
 func stand_at(at: Vector2) -> void:
 	_at = at

@@ -6,6 +6,12 @@
     python tools/bake/title.py pack                                               assets/title/title.room 으로 묶는다
     python tools/bake/title.py pack --only torch                                  그 그림만 바꾸고 나머지는 묶어 둔 것을 그대로 쓴다. torch 는 wall 의 날것도 있어야 한다
 
+난이도를 고르는 벽(night, level, beam2, cast0~3)은 그림자를 드리울 몸이 따로 있다. 몸의 자리와 크기는 CASTS 에 적는다.
+
+    python tools/bake/title.py shoot --only night,level,beam2,calm,ready,aim
+    python tools/bake/title.py shade                                              경비와 로봇의 윤곽을 찍는다(TitleShade.gd)
+    python tools/bake/title.py pack --only night,level,beam2,cast0,cast1,cast2,cast3
+
 장면은 TitleScene.gd, 굽는 하니스는 TitleBake.gd, 요원을 끼운 추적기는 TitleTracer.gd 다. 게임에서는 scripts/ui/TitleBaked.gd 가 그린다.
 """
 
@@ -33,7 +39,7 @@ from bake import ROOT, isolated_env, run_hidden  # noqa: E402
 ARGS = bake.BAKE_ARGS[:-1] + ["res://tools/bake/title_bake.tscn"]
 
 # 빛 묶음. TitleScene.gd 의 G 와 같다
-LAMP, SKY, MOON, YARD, GLOW, SWEEP, EYE, EYE2, DOOR0, DOOR1, IN0, IN1, MENU, RIM, TREE, TORCH, BEAM = (1 << i for i in range(17))
+LAMP, SKY, MOON, YARD, GLOW, SWEEP, EYE, EYE2, DOOR0, DOOR1, IN0, IN1, MENU, RIM, TREE, TORCH, BEAM, LEVEL = (1 << i for i in range(18))
 
 HOME, MENU_EYE, DOORS = (640.0, 430.0), (-780.0, 60.0), (-780.0, 706.0)
 STILL = SKY | MOON | GLOW
@@ -55,6 +61,13 @@ SHOTS: list[dict] = [
     {"name": "menu", "eye": MENU_EYE, "box": [-1436, -346, 1312, 752], "scale": 1.5, "see": ["wall", "menu"], "lights": SKY | MENU, "set": {"menu": 1}},
     {"name": "eye3", "eye": MENU_EYE, "box": [-900, -358, 240, 240], "scale": 1.0, "see": ["wall", "menu"], "lights": EYE, "amb": [0, 0, 0, 0]},
     {"name": "beam", "eye": MENU_EYE, "box": [-1200, -262, 840, 668], "scale": 1.0, "see": ["wall", "menu"], "lights": BEAM, "amb": [0, 0, 0, 0]},
+    {"name": "night", "eye": MENU_EYE, "box": [-1436, -346, 1312, 752], "scale": 1.5, "see": ["wall", "menu"], "lights": SKY},
+    {"name": "level", "eye": MENU_EYE, "box": [-1000, -346, 876, 752], "scale": 1.5, "see": ["wall", "menu"], "lights": LEVEL, "amb": [0, 0, 0, 0]},
+    {"name": "beam2", "eye": MENU_EYE, "box": [-1436, -262, 756, 668], "scale": 0.75, "see": ["wall", "menu"], "lights": BEAM, "amb": [0, 0, 0, 0]},
+    # 난이도를 고르는 벽에 그림자로 설 요원. 덮은 정도(윤곽)만 쓴다
+    {"name": "calm", "eye": (962.3, 480.0), "box": [822, 270, 300, 340], "scale": 3.0, "spp": 8, "see": ["agent"], "lights": 0, "clean": [], "set": {"shade": 1, "turned": 25}},
+    {"name": "ready", "eye": (962.3, 480.0), "box": [822, 270, 300, 340], "scale": 3.0, "spp": 8, "see": ["agent"], "lights": 0, "clean": [], "set": {"shade": 2, "turned": 80}},
+    {"name": "aim", "eye": (962.3, 480.0), "box": [822, 270, 300, 340], "scale": 3.0, "spp": 8, "see": ["agent"], "lights": 0, "clean": [], "set": {"shade": 3, "turned": 80}},
     {"name": "doors", "eye": DOORS, "box": [-1436, 484, 1462, 752], "scale": 1.5, "see": ["wall", "doors", "street"], "lights": SKY},
     {"name": "door0", "eye": DOORS, "box": [-1436, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR0, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR0},
     {"name": "door1", "eye": DOORS, "box": [-984, 540, 860, 696], "scale": 0.6, "see": ["wall", "doors", "street"], "lights": DOOR1, "amb": [0, 0, 0, 0], "fog": 0.00035, "fog_lights": DOOR1},
@@ -350,9 +363,75 @@ def cmd_draft(a: argparse.Namespace) -> int:
     return 0
 
 
+# ── 난이도를 고르는 벽의 그림자 ───────────────────────────────
+
+# 난이도마다 벽에 서는 몸. [윤곽, 발의 x, 발의 y, 키, 번짐, 짙기, 왼쪽을 보는가]이고 자리와 크기는 1280x720 화면의 px 이다.
+# 요원은 언제나 맨 왼쪽에 서서 오른쪽을 본다. 이야기에서만 혼자이고 총이 없다. 뒤에 선 큰 로봇은 벽에서 멀어 더 번지고 옅다.
+CASTS: list[list[tuple]] = [
+    [("calm", 1024, 744, 510, 5.0, 1.0, False)],
+    [("ready", 896, 744, 470, 5.0, 1.0, False), ("guard", 1180, 724, 412, 5.0, 1.0, True)],
+    [("aim", 880, 744, 450, 5.0, 1.0, False), ("guard_up", 1080, 726, 398, 5.0, 1.0, True), ("guard", 1218, 730, 404, 6.0, 1.0, True)],
+    [("giant_up", 1152, 796, 752, 7.0, 0.95, True), ("aim", 850, 744, 392, 4.0, 1.0, False), ("guard", 1006, 724, 352, 4.0, 1.0, True)],
+]
+CAST_BOX, CAST_K = (720, 0, 560, 720), 0.5                         # 그림자를 담는 자리(화면)와 배율. 번진 그림자라 반 크기면 넉넉하다
+
+
+def whole(s: np.ndarray, robot: bool) -> np.ndarray:
+    """게임 속 인물은 작게 그리려고 머리가 크고 다리가 짧다. 벽에 크게 드리우면 인형으로 보이므로 사람의 비율로 고친다(TitleScene.gd 의 요원과 같은 비율)."""
+    zoom, foot, hip, neck = 10.0, (560.0, 920.0), 25.0, 43.0       # TitleShade.gd 의 ZOOM 과 FOOT, 골반과 목의 높이(게임의 px)
+    tall, head = (1.05, 0.95) if robot else (1.14, 0.84)
+    y = (1060.0 - np.arange(1100, dtype=np.float32)) / zoom
+    x = (np.arange(s.shape[1], dtype=np.float32) - foot[0]) / zoom
+    xx, yy = np.meshgrid(x, y)
+    yy = np.where(yy < hip * tall, yy / tall, yy - hip * tall + hip)
+    k = 1.0 + (1.0 / head - 1.0) * ramp(yy, neck, neck + 2.0)
+    yy = np.where(yy > neck, neck + (yy - neck) * k, yy)
+    return cv2.remap(s, ((1.0 + (xx - 1.0) * k) * zoom + foot[0]).astype(np.float32), (foot[1] - yy * zoom).astype(np.float32), cv2.INTER_LINEAR, borderValue=0)
+
+
+def outline(name: str) -> np.ndarray:
+    """몸의 윤곽(0~1)"""
+    if (raw_dir() / f"{name}.json").exists():
+        return lit(name)[1][..., 0]
+    s = cv2.imread(str(raw_dir() / f"{name}.png"), cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
+    return whole(np.clip((s - 0.62) / 0.2, 0.0, 1.0), name.startswith("giant"))      # 몸 둘레의 옅은 그늘을 뺀다
+
+
+def cast(rows: list[tuple]) -> np.ndarray:
+    """벽에 남는 빛의 몫(0 그림자, 1 다 받음)"""
+    bx, by, bw, bh = CAST_BOX
+    k = CAST_K * 4.0                                               # 크게 얹고 줄인다
+    left = np.ones((int(bh * k), int(bw * k)), np.float32)
+    for name, x, y, tall, blur, dark, flip in rows:
+        s = outline(name)
+        rows_ = np.where(s.max(1) > 0.5)[0]
+        cols = np.where(s[rows_[-1] - s.shape[0] // 12:rows_[-1]].max(0) > 0.5)[0]
+        z = tall / float(rows_[-1] - rows_[0]) * k
+        fx, sx = float(cols[0] + cols[-1]) * 0.5, -z if flip else z
+        if z < 0.8:
+            s = cv2.GaussianBlur(s, (0, 0), 0.5 / z)
+        at = np.array([[sx, 0.0, (x - bx) * k - fx * sx], [0.0, z, (y - by) * k - float(rows_[-1]) * z]], np.float32)
+        s = cv2.warpAffine(s, at, (left.shape[1], left.shape[0]), flags=cv2.INTER_LINEAR)
+        left *= 1.0 - dark * cv2.GaussianBlur(s, (0, 0), blur * k)
+    return cv2.resize(left, (int(bw * CAST_K), int(bh * CAST_K)), interpolation=cv2.INTER_AREA)
+
+
+def cmd_shade(a: argparse.Namespace) -> int:
+    """경비와 로봇의 윤곽을 찍는다. 요원의 윤곽은 shoot --only calm,ready,aim 이 만든다."""
+    d = raw_dir()
+    with tempfile.TemporaryDirectory(prefix="title_", ignore_cleanup_errors=True) as td:
+        env = isolated_env(Path(td), {"SHADE_OUT": str(d).replace("\\", "/")})
+        rc, log = run_hidden(bake.BAKE_ARGS[:-1] + ["--quit-after", "900", "res://tools/bake/title_shade.tscn"], env, 90)
+    if rc != 0 or "[BAKE] DONE" not in log or "SCRIPT ERROR" in log:
+        print(log[-3000:])
+        return 1
+    print("\n".join(ln for ln in log.splitlines() if ln.startswith("[BAKE]")))
+    return 0
+
+
 # ── 묶기 ────────────────────────────────────────────────
 
-# 그리는 차례. [이름, 층, 갈래(pic 그림, light 더하는 빛), 더할 바탕, 가장자리를 지우는 폭(왼쪽, 위, 오른쪽, 아래), 쓰는 자리, 화질]
+# 그리는 차례. [이름, 층, 갈래(pic 그림, light 더하는 빛, cast 그 빛을 가리는 그림자), 더할 바탕, 가장자리를 지우는 폭(왼쪽, 위, 오른쪽, 아래), 쓰는 자리, 화질]
 SHEET: list[tuple] = [
     ("sky", "far", "pic", "", (0, 0, 0, 0), "home", 97),
     ("mid", "mid", "pic", "", (0, 0, 0, 0), "home", 91),
@@ -367,8 +446,15 @@ SHEET: list[tuple] = [
     ("roof", "near", "pic", "", (0, 0, 0, 0), "home", 91),
     ("agent", "near", "pic", "", (0, 0, 0, 0), "home", 97),
     ("menu", "near", "pic", "", (16, 16, 16, 16), "menu", 85),
-    ("eye3", "near", "light", "menu", (30, 30, 30, 30), "menu", 89),
     ("beam", "near", "light", "menu", (30, 10, 30, 10), "menu", 85),
+    ("night", "near", "pic", "", (16, 16, 16, 16), "level", 81),
+    ("level", "near", "light", "night", (90, 0, 0, 0), "level", 82),
+    ("eye3", "near", "light", "menu", (30, 30, 30, 30), "menu", 89),      # 난이도의 벽이 메뉴의 벽을 덮어도 눈에서 새는 빛은 남는다
+    ("beam2", "near", "light", "night", (16, 10, 40, 10), "level", 83),
+    ("cast0", "", "cast", "", (0, 0, 0, 0), "level", 93),
+    ("cast1", "", "cast", "", (0, 0, 0, 0), "level", 93),
+    ("cast2", "", "cast", "", (0, 0, 0, 0), "level", 93),
+    ("cast3", "", "cast", "", (0, 0, 0, 0), "level", 93),
     ("doors", "near", "pic", "", (16, 16, 150, 16), "doors", 89),
     ("door0", "near", "light", "doors", (60, 40, 120, 30), "doors", 87),
     ("core0", "near", "light", "doors", (0, 0, 0, 0), "doors", 91),
@@ -438,9 +524,14 @@ def cmd_pack(a: argparse.Namespace) -> int:
             at += n0
             pics[name] = kept["plan"]["pics"][name]
             continue
-        m = meta(name)
-        rgb, al = picture(name, kind, on)
-        img = np.sqrt(np.clip(rgb, 0.0, 1.0))                      # 어두운 데의 단계를 아낀다. 셰이더가 제곱해서 되돌린다
+        if kind == "cast":                                         # 빛의 몫이라 제곱근을 씌우지 않는다
+            img = np.repeat(cast(CASTS[int(name[-1])])[..., None], 3, 2)
+            m = {"x": CAST_BOX[0] - 1420.0, "y": CAST_BOX[1] - 330.0, "w": img.shape[1], "h": img.shape[0], "scale": CAST_K}
+            al = None
+        else:
+            m = meta(name)
+            rgb, al = picture(name, kind, on)
+            img = np.sqrt(np.clip(rgb, 0.0, 1.0))                  # 어두운 데의 단계를 아낀다. 셰이더가 제곱해서 되돌린다
         if al is not None:
             img = np.concatenate([img, al], 2)
         blob = bake._webp(img, max(1, quality + a.quality))
@@ -470,6 +561,7 @@ def main() -> int:
     k.add_argument("--quality", type=int, default=0, help="모든 그림의 화질에 더할 값. 크기를 맞출 때 쓴다")
     k.add_argument("--only", default="", help="다시 묶을 그림. 비우면 모두 다시 묶는다")
     k.set_defaults(fn=cmd_pack)
+    sp.add_parser("shade").set_defaults(fn=cmd_shade)
     v = sp.add_parser("draft")
     v.add_argument("seat")
     v.add_argument("names")
