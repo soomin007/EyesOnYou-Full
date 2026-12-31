@@ -1360,7 +1360,7 @@ func _job(id: String) -> void:
 			await _save(id)
 			await _clean(lab)
 		"archive", "archive_log":
-			# 단말기 앞에 선 요원과, 기록이 재생되는 동안의 네 순간
+			# 단말기 앞에 선 요원과, 기록이 재생되는 동안의 네 순간. 그다음은 다시 보기와 건너뛰기의 안내이고, 둘째 단말기에서는 문이 열리는 것도 찍는다
 			var room: Node = _stage("route_hidden", 6)
 			await _frames(30)
 			var talk: StageHiddenArchive = room.get("archive") as StageHiddenArchive
@@ -1374,6 +1374,20 @@ func _job(id: String) -> void:
 				while ar.line_idx < int(stop[0]) or (ar.line_idx == int(stop[0]) and ar.typing and ar.t < float(stop[1])):
 					await _frames(1)
 				await _save("%s_%d" % [id, int(stop[0])])
+			ar._end()
+			if second:
+				while not talk.door_open:
+					await _frames(1)
+				await _frames(20)
+				await _save("%s_door" % id)
+				while talk.archive_active_term != "":
+					await _frames(1)
+			await _frames(60)
+			await _save("%s_again" % id)
+			talk._play_record("term_2" if second else "term_1")
+			while ar.line_idx < 1 or ar.t < 0.8:
+				await _frames(1)
+			await _save("%s_skip" % id)
 			await _clean(room)
 		"tutorial":
 			_fresh(0)
