@@ -39,8 +39,9 @@ const JOBS: Array = [
 # ending_tiles 는 결말 표(EndingBook)에 놓을 작은 그림 아홉 장이다. python tools/bake/story.py tiles <이 그림> 이 게임의 파일로 만든다.
 # film_sentinel_near 는 요원이 보스의 몸에 닿아 있는 네 때(떠 있을 때, 김을 뿜을 때, 내리찍고 선 때, 바닥에서 터지기 전)를 석 장씩 찍는다.
 # shot_look 은 적의 탄이 뒤의 그림에서 갈라져 보이는지, cable_glow 는 케이블의 빛이 얼마나 오르내리는지 잰다.
+# film_jump 는 높은 데 선 요원에게 경비가 뛰어올라 쏘는 것, 발로 뛰어 오르는 것, 줄을 쏘아 오르는 것, 로봇이 불꽃을 뿜으며 뛰는 것이다. 한 장면이 사진 한 장이다.
 # film_strike 는 붙은 요원을 경비, 떼, 조준병이 총을 들어 치는 것과, 달려든 경비가 치는 동작으로 끝나는 것이다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "shot_look", "cable_glow"]
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jump", "shot_look", "cable_glow"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -834,7 +835,7 @@ func _film(id: String, rows: Array, cols: int, cell: Vector2i, zoom: float) -> v
 				f += 1
 				if is_instance_valid(who):
 					at = who.global_position
-				cam.global_position = at + Vector2(0.0, -26.0)
+				cam.global_position = row[4] if row.size() > 4 else at + Vector2(0.0, -26.0)      # 다섯째 값이 있으면 그 자리를 가만히 본다
 				await _frames(1)
 			await RenderingServer.frame_post_draw
 			var img: Image = get_viewport().get_texture().get_image()
@@ -2029,6 +2030,8 @@ func _job(id: String) -> void:
 						p.set("facing", 1)])
 			await _film(id, rows, 6, Vector2i(212, 150), 2.1)
 			await _clean(s)
+		"film_jump":
+			await _film_jump(id)
 		"shot_look":
 			await _shot_look(id)
 		"cable_glow":
@@ -2342,6 +2345,47 @@ func _boss_fight(id: String, s: Node) -> void:
 	await _clean(s)
 
 # 지금 화면이 얼마나 붐비는가. 적 하나에 1, 적의 탄 하나에 2, 요원의 탄 하나에 1.
+# 요원을 높은 발판에 세우고, 밑의 적이 움직이기 시작하면 카메라를 세워 두고 찍는다. 발판은 여기서 세운 회색 판이다.
+func _film_jump(id: String) -> void:
+	# 이름, 발판의 높이와 왼쪽 끝과 너비, 요원의 x, 적의 x, 로봇인가, 표본 간격, 적의 종류, 떼인가
+	for one: Array in [["shot", 110.0, 1000.0, 130.0, 1060.0, 1300.0, false, 4, 0, false], ["hop", 80.0, 900.0, 420.0, 960.0, 1290.0, false, 4, 0, false],
+			["wire", 150.0, 900.0, 380.0, 960.0, 1300.0, false, 5, 0, false], ["robot", 150.0, 900.0, 420.0, 960.0, 1290.0, true, 4, 0, false],
+			["wire_mask", 172.0, 900.0, 380.0, 960.0, 1300.0, false, 5, 0, true], ["wire_bomber", 150.0, 900.0, 380.0, 960.0, 1300.0, false, 5, 3, false]]:
+		var s := _stage("route_back_alley", 1)
+		await _frames(20)
+		_remove_enemies()
+		_protect()
+		_hide_layers(s)
+		var gy: float = float(s.get("GROUND_Y"))
+		var plank := StaticBody2D.new()
+		plank.add_to_group("platform")
+		plank.collision_layer = 1
+		var cs := CollisionShape2D.new()
+		cs.shape = RectangleShape2D.new()
+		(cs.shape as RectangleShape2D).size = Vector2(float(one[3]), 24.0)
+		cs.one_way_collision = true
+		cs.position = Vector2(float(one[3]) * 0.5, 12.0)
+		plank.add_child(cs)
+		var look := ColorRect.new()
+		look.color = Color(0.42, 0.45, 0.50)
+		look.size = Vector2(float(one[3]), 9.0)
+		plank.add_child(look)
+		plank.position = Vector2(float(one[2]), gy - float(one[1]))
+		s.add_child(plank)
+		var p := _player()
+		p.global_position = Vector2(float(one[4]), gy - float(one[1]))
+		GameState.shiny_met = true
+		var e: Enemy = (s.get("waves") as StageWaves)._spawn_enemy(int(one[8]), Vector2(float(one[5]), gy), -1, -1, false, true, {"ace": false, "swarm": bool(one[9])}) as Enemy
+		e.robot = bool(one[6])
+		e.senses.rouse()
+		var foot := e.behavior.get("foot") as EnemyFooting
+		for f in 400:
+			await _frames(1)
+			if (bool(e.behavior.get("raised")) if str(one[0]) == "shot" else foot.step != EnemyFooting.Step.NONE):
+				break
+		await _film("%s_%s" % [id, one[0]], [[e, 18, int(one[7]), func(_f: int) -> void: pass, Vector2(e.global_position.x - 30.0, gy - float(one[1]) * 0.5 - 40.0)]], 6, Vector2i(300, 440), 1.7)
+		await _clean(s)
+
 # 적의 탄이 뒤의 그림에서 갈라져 보이는가. 다섯 자리에서 탄이 없는 사진과 있는 사진을 함께 찍는다. 줄마다 자리가 하나이고,
 # 칸은 탄 없음, 정찰병의 탄, 조준병의 탄이다. 색의 차이는 tools/shot_look.py 가 잰다.
 func _shot_look(id: String) -> void:

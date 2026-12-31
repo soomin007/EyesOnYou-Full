@@ -80,7 +80,7 @@ func _crossing(b: Node) -> bool:
 	if e == null or e.behavior == null:
 		return false
 	var foot := e.behavior.get("foot") as EnemyFooting
-	return foot != null and foot.step == EnemyFooting.Step.AIR
+	return foot != null and foot.step in [EnemyFooting.Step.AIR, EnemyFooting.Step.WIRE]
 
 # 발판의 윗면이 몸을 가르고 지나가는가.
 func _split(cs: CollisionShape2D, plate: Node2D) -> bool:
