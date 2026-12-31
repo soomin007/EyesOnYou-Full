@@ -2,7 +2,7 @@
 """게임을 받는 동안 보이는 화면의 그림을 만든다. 요원이 달리는 복도를 3D 로 구워 옆으로 이어 붙일 수 있게 하고, 게임 속 요원의 달리는 모습을 뽑는다.
 
     python tools/bake/load.py hall [--res 1] [--spp 1]     복도 -> assets/web/hall.webp (위쪽은 등이 켜진 복도, 아래쪽은 꺼진 복도)
-    python tools/bake/load.py run                          달리는 요원 -> assets/ui/run.webp (웹의 첫 화면과 게임 속의 기다리는 화면이 함께 쓴다)
+    python tools/bake/load.py run                          달리는 요원 -> assets/web/run.webp (웹의 첫 화면), assets/ui/run.webp (게임 속의 기다리는 화면. 작게 나온다)
 
 장면은 LoadScene.gd, 굽는 하니스는 TitleBake.gd, 요원은 tools/RunStrip.gd 다. 그리는 쪽은 assets/web/load.js 와 scripts/ui/WaitCover.gd 다.
 """
@@ -27,12 +27,12 @@ from title import LAMP, SKY, ramp  # noqa: E402
 
 LONG, LAP = 640.0, 40.0                    # 되풀이되는 길이(LoadScene.gd 의 LONG)와 이음매를 겹치는 폭
 Y0, HIGH = 482.0, 140.0                    # 그림에 담는 높이
-SCALE = 3.5                                # 화면(1280x720)에서 게임의 1.75배로 보인다. 큰 화면에서도 또렷하게 그 두 배로 담는다. 요원(RunStrip.gd 의 ZOOM)과 같다
+SCALE = 6.0                                # 화면(1280x720)에서 게임의 2.9배로 보인다. 큰 화면에서도 또렷하게 그 두 배로 담는다. 요원(run.webp)과 같다
 SHOT = {"eye": (320.0, 400.0), "level": True, "box": [0, Y0, LONG + LAP, HIGH], "scale": SCALE, "see": ["hall"], "spp": 96}
 SHOTS = [{**SHOT, "name": "on", "lights": LAMP | SKY, "amb": [0.0030, 0.0040, 0.0058, 0.05]}, {**SHOT, "name": "off", "lights": SKY, "amb": [0.0048, 0.0072, 0.0115, 0.05], "set": {"dim": 1}}]
 LOOK = {"exposure": 1.5, "lift": 0.012, "halo": 0.12, "halo_from": 1.2, "halo_top": 7.0}
 PAGE = np.array([8, 10, 13], np.float32) / 255.0      # load.js 의 바탕색
-MOST = 90_000
+MOST = 220_000
 
 
 def loop(img: np.ndarray) -> np.ndarray:
@@ -67,11 +67,11 @@ def cmd_hall(a: argparse.Namespace) -> int:
     return 0 if size < MOST else 1
 
 
-def cmd_run(a: argparse.Namespace) -> int:
+def strip(zoom: float, to: Path, quality: int) -> int:
     with tempfile.TemporaryDirectory(prefix="run_", ignore_cleanup_errors=True) as td:
         png = Path(td) / "run.png"
         args = ["--path", ".", "--audio-driver", "Dummy", "--windowed", "--resolution", "640x360", "--fixed-fps", "60", "--disable-vsync", "res://tools/run_strip.tscn"]
-        rc, log = run_hidden(args, isolated_env(Path(td), {"RUN_OUT": png.as_posix()}), 60.0)
+        rc, log = run_hidden(args, isolated_env(Path(td), {"RUN_OUT": png.as_posix(), "RUN_ZOOM": str(zoom)}), 60.0)
         if rc or not png.exists():
             print(log[-2000:])
             return 1
@@ -84,9 +84,13 @@ def cmd_run(a: argparse.Namespace) -> int:
         if box is None or box[0] < 2 or box[2] > w - 2:
             print(f"[load] {i}째 칸의 그림이 끝에 닿는다: {box}")
             return 1
-    img.save(ROOT / "assets/ui/run.webp", quality=min(a.quality, 70), method=6, alpha_quality=60)      # 테두리의 단계를 줄이면 용량이 3분의 1 넘게 준다. 눈으로는 구별되지 않는다
-    print(f"[load] run.webp {img.width}x{img.height} {(ROOT / 'assets/ui/run.webp').stat().st_size / 1000:.1f} KB")
+    img.save(to, quality=min(quality, 70), method=6, alpha_quality=60)      # 테두리의 단계를 줄이면 용량이 3분의 1 넘게 준다. 눈으로는 구별되지 않는다
+    print(f"[load] {to.relative_to(ROOT).as_posix()} {img.width}x{img.height} {to.stat().st_size / 1000:.1f} KB")
     return 0
+
+
+def cmd_run(a: argparse.Namespace) -> int:
+    return strip(SCALE, ROOT / "assets/web/run.webp", a.quality) or strip(3.5, ROOT / "assets/ui/run.webp", a.quality)
 
 
 if __name__ == "__main__":

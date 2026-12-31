@@ -3,33 +3,36 @@ extends Node
 # 게임을 받는 동안 달리는 요원의 그림을 뽑는다. 게임 속 요원(AgentRig)의 달리기 한 바퀴를 같은 간격으로 찍어 옆으로 늘어놓는다.
 # 로딩 화면(assets/web/load.js)과 방을 기다리는 화면(WaitCover)이 같은 그림을 쓴다. 요원의 모습이나 걸음을 고치면 다시 뽑는다.
 #   python tools/bake/load.py run
-# 바탕이 투명한 PNG 한 장을 RUN_OUT 에 남긴다. 칸의 크기는 CELL * ZOOM 이고, 발은 위에서 FLOOR 의 자리에 닿는다.
+# 바탕이 투명한 PNG 한 장을 RUN_OUT 에 남긴다. 칸의 크기는 CELL * zoom 이고, 발은 위에서 FLOOR 의 자리에 닿는다.
+# 웹의 첫 화면에서는 크게 나오므로 RUN_ZOOM 으로 더 촘촘하게 뽑는다.
 # 인물은 화면 가운데에서 멀수록 깊이만큼 안쪽으로 밀려 그려지므로, 칸마다 화면을 따로 두고 늘 같은 자리에 세운다.
 
 const Sheet = preload("res://tools/ActorSheet.gd")
 const FRAMES: int = 16
-const ZOOM: float = 3.5
 const CELL := Vector2(62.0, 62.0)          # 게임 픽셀
 const FLOOR: float = 58.0
 const LEFT: float = 20.0                    # 칸의 왼쪽에서 두 발 사이까지. 달리는 몸은 그보다 앞으로 나간다
 const DT: float = 1.0 / 60.0
+var zoom: float = 3.5                       # 게임의 1px 을 몇 px 로 담는가
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
 	_run.call_deferred()
 
 func _run() -> void:
+	if OS.has_environment("RUN_ZOOM"):
+		zoom = float(OS.get_environment("RUN_ZOOM"))
 	var views: Array[SubViewport] = []
 	for i in FRAMES:
 		var vp := SubViewport.new()
-		vp.size = Vector2i((CELL * ZOOM).round())
+		vp.size = Vector2i((CELL * zoom).round())
 		vp.transparent_bg = true
 		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		vp.disable_3d = true
 		add_child(vp)
 		var hold := Node2D.new()
-		hold.position = Vector2(LEFT, FLOOR) * ZOOM
-		hold.scale = Vector2(ZOOM, ZOOM)
+		hold.position = Vector2(LEFT, FLOOR) * zoom
+		hold.scale = Vector2(zoom, zoom)
 		vp.add_child(hold)
 		_stand(hold, float(i) / float(FRAMES))
 		views.append(vp)
