@@ -408,8 +408,9 @@ func _on_level_picked(k: int) -> void:
 func _build_doors() -> void:
 	var tight: bool = _tight()
 	_place(UiKit.label("어디에서 시작할까요?", UiKit.DISPLAY if not tight else UiKit.HEAD, UiKit.TEXT, 1), MENU_X + 14.0, 24.0 if not tight else 24.0)
+	# 괄호의 "보통" 같은 말은 앞 화면에서 읽었으니 이름만 적는다. 길어지면 왼쪽 문의 전등에 글이 묻힌다.
+	var said: String = "%s: %s" % [Loc.t("난이도"), Loc.t(Difficulty.NAMES[_level])]
 	# 폰에서는 앞 화면에서 이름을 누르는 순간 넘어오므로, 고른 난이도의 규칙을 여기에서 읽고 되돌아갈 수 있게 한다.
-	var said: String = "%s: %s" % [Loc.t("난이도"), Difficulty.title(_level)]
 	if OrientationGuard.is_touch_device():
 		said += "   " + Loc.t(Difficulty.ABOUT[_level])
 	var chosen: Label = UiKit.label(said, UiKit.read_size(tight), UiKit.SOFT)
