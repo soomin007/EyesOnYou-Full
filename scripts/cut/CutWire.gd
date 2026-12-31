@@ -9,7 +9,6 @@ const TOP: float = -112.0                # 줄이 나오는 높이. 화면의 �
 const SLOW: float = 700.0                # 매달려 내려오는 빠르기
 const HOOK: Vector2 = Vector2(-7.0, -40.0)      # 발에서 등의 고리까지. 오른쪽을 볼 때의 값이다
 const WIND: float = 1300.0               # 풀린 줄이 말려 올라가는 빠르기
-const SOFT: float = 0.5                  # 내려선 뒤 이만큼은 몸이 닿아도 아프지 않다. 머리 위로 내려온 경비에게 까닭 없이 다치지 않게 한다
 const DARK: Color = Color(0.030, 0.032, 0.038)
 const STEEL: Color = Color(0.50, 0.53, 0.58)
 
@@ -46,7 +45,6 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(who) or who.dead:
 		_off = 0.0
 		return
-	who.touch_cd = maxf(who.touch_cd, SOFT)
 	if who.is_on_floor():
 		_off = 0.0
 		if who.robot:

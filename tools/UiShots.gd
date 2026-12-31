@@ -38,7 +38,9 @@ const JOBS: Array = [
 # turn_faces 는 옛 VEIL 과 지금의 VEIL 의 얼굴이 고개를 끝에서 끝까지 돌리는 것을 늘어놓은 것이다.
 # ending_tiles 는 결말 표(EndingBook)에 놓을 작은 그림 아홉 장이다. python tools/bake/story.py tiles <이 그림> 이 게임의 파일로 만든다.
 # film_sentinel_near 는 요원이 보스의 몸에 닿아 있는 네 때(떠 있을 때, 김을 뿜을 때, 내리찍고 선 때, 바닥에서 터지기 전)를 석 장씩 찍는다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles"]
+# shot_look 은 적의 탄이 뒤의 그림에서 갈라져 보이는지, cable_glow 는 케이블의 빛이 얼마나 오르내리는지 잰다.
+# film_strike 는 붙은 요원을 경비, 떼, 조준병이 총을 들어 치는 것과, 달려든 경비가 치는 동작으로 끝나는 것이다.
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "shot_look", "cable_glow"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -2045,6 +2047,33 @@ func _job(id: String) -> void:
 					else:
 						Input.action_release(str(k).substr(1))]], 8, Vector2i(160, 136), 1.6)
 			await _clean(s)
+		"film_strike":
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			_hide_layers(s)
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			var rows: Array = []
+			for one: Array in [[{"ace": false}, 38.0], [{"swarm": true}, 38.0], [{"ace": true}, 38.0], [{"ace": false}, 150.0]]:
+				GameState.shiny_met = true
+				rows.append([func() -> Node2D:
+					_remove_enemies()
+					EnemyTurns._struck_at = -9999
+					p.global_position = Vector2(900.0, gy)
+					p.reset_physics_interpolation()
+					var e: Enemy = (s.get("waves") as StageWaves)._spawn_enemy(0, Vector2(900.0 + float(one[1]), gy), -1, -1, false, true, one[0]) as Enemy
+					e.senses.rouse()
+					return e,
+					18, 2 if float(one[1]) < 100.0 else 4, func(_f: int) -> void:
+						p.set("facing", 1)])
+			await _film(id, rows, 6, Vector2i(212, 150), 2.1)
+			await _clean(s)
+		"shot_look":
+			await _shot_look(id)
+		"cable_glow":
+			await _cable_glow(id)
 		"film_enemies", "film_enemies2":
 			var s := _stage("route_back_alley", 1)
 			await _frames(20)
@@ -2365,6 +2394,127 @@ func _boss_fight(id: String, s: Node) -> void:
 	await _clean(s)
 
 # 지금 화면이 얼마나 붐비는가. 적 하나에 1, 적의 탄 하나에 2, 요원의 탄 하나에 1.
+# 적의 탄이 뒤의 그림에서 갈라져 보이는가. 다섯 자리에서 탄이 없는 사진과 있는 사진을 함께 찍는다. 줄마다 자리가 하나이고,
+# 칸은 탄 없음, 정찰병의 탄, 조준병의 탄이다. 색의 차이는 tools/shot_look.py 가 잰다.
+func _shot_look(id: String) -> void:
+	const CELL := Vector2i(300, 150)
+	const ZOOM: float = 5.0
+	var sheet := Image.create(CELL.x * 3, CELL.y * 5, false, Image.FORMAT_RGBA8)
+	for i in 5:
+		var rid: String = ["route_blackout", "route_lab", "route_back_alley", "route_back_alley", "route_back_alley"][i]
+		var s := _stage(rid, [9, 7, 1, 1, 1][i])
+		await _frames(20)
+		_remove_enemies()
+		_protect()
+		_hide_layers(s)
+		_hide_cables(s)
+		var gy: float = float(s.get("GROUND_Y"))
+		var p := _player()
+		p.global_position = Vector2(700.0, gy)
+		var at := Vector2(1000.0, gy - 31.0)
+		var cam := _zoom_cam(at, ZOOM)
+		await _frames(8)
+		match i:
+			2:
+				GameState.shiny_met = true
+				var e: Enemy = (s.get("waves") as StageWaves)._spawn_enemy(0, Vector2(at.x + 2.0, gy), -1, -1, false, true, {"ace": false}) as Enemy
+				e.harmless = true
+				await _frames(12)
+				cam.global_position.x = e.global_position.x
+			4:
+				var c: CutCable = CutCable.of([at + Vector2(-500.0, 0.0), at + Vector2(-90.0, 0.0), at + Vector2(500.0, 0.0)], 1)
+				c.tint = CutCable.CYAN
+				c.rush = 1.0
+				s.add_child(c)
+				await _frames(30)
+		at.x = cam.global_position.x
+		s.process_mode = Node.PROCESS_MODE_PAUSABLE
+		get_tree().paused = i != 3
+		for k in 3:
+			var b: EnemyBullet = null
+			if k > 0:
+				b = EnemyBullet.new()
+				b.velocity = Vector2(-1.0, 0.0)
+				b.muzzle_flash = false
+				b.ace = k == 2
+				b._flown = 400.0
+				b.global_position = at
+				s.add_child(b)
+				b.set_process(false)
+			if i == 3:
+				Fx.muzzle(s, at + Vector2(14.0, 0.0), Vector2.LEFT, Fx.ENEMY_FLASH, 1.0)
+			for w in 2:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var img: Image = get_viewport().get_texture().get_image()
+			img.convert(Image.FORMAT_RGBA8)
+			sheet.blit_rect(img, Rect2i(Vector2i(img.get_width(), img.get_height()) / 2 - CELL / 2, CELL), Vector2i(k * CELL.x, i * CELL.y))
+			if b != null:
+				b.free()
+		get_tree().paused = false
+		cam.queue_free()
+		await _clean(s)
+	if sheet.save_png("%s/%s.png" % [_out, id]) == OK:
+		_saved += 1
+
+# 케이블의 빛이 얼마나 오르내리는가. 한가할 때와 달아오를 때, 보라와 하늘빛을 4초 동안 재어 한 점의 밝기와 1초에 밝아지는 횟수를 적는다.
+func _cable_glow(id: String) -> void:
+	var s := _stage("route_back_alley", 1)
+	await _frames(20)
+	_remove_enemies()
+	_protect()
+	_hide_layers(s)
+	_hide_cables(s)
+	var gy: float = float(s.get("GROUND_Y"))
+	var at := Vector2(1000.0, gy - 90.0)
+	_player().global_position = Vector2(600.0, gy)
+	var cam := _zoom_cam(at, 3.0)
+	var strip := Image.create(960, 4 * 6 * 40, false, Image.FORMAT_RGBA8)
+	var line: int = 0
+	var said := FileAccess.open("%s/%s.txt" % [_out, id], FileAccess.WRITE)
+	for tint: Color in [CutCable.VIOLET, CutCable.CYAN]:
+		for rush: float in [0.0, 1.0]:
+			var c: CutCable = CutCable.of([at + Vector2(-700.0, 0.0), at + Vector2(-420.0, 0.0), at + Vector2(700.0, 0.0)], 1)
+			c.tint = tint
+			c.rush = rush
+			s.add_child(c)
+			await _frames(20)
+			var seen: Array = [[], [], []]
+			for f in 240:
+				await _frames(1)
+				await RenderingServer.frame_post_draw
+				var img: Image = get_viewport().get_texture().get_image()
+				var mid := Vector2i(img.get_width(), img.get_height()) / 2
+				for k in 3:
+					var sum: float = 0.0
+					for y in range(-24, 25, 3):
+						sum += img.get_pixelv(mid + Vector2i((k - 1) * 260, y)).get_luminance()
+					(seen[k] as Array).append(sum / 17.0)
+				if f % 6 == 0 and f < 36:
+					img.convert(Image.FORMAT_RGBA8)
+					strip.blit_rect(img, Rect2i(mid - Vector2i(480, 20), Vector2i(960, 40)), Vector2i(0, (line * 6 + f / 6) * 40))
+			for k in 3:
+				var v: Array = seen[k]
+				var lo: float = v.min()
+				var hi: float = v.max()
+				var ups: int = 0
+				var up: bool = v[0] > (lo + hi) * 0.5
+				for x: float in v:
+					var now: bool = x > (lo + hi) * 0.5
+					ups += 1 if now and not up else 0
+					up = now
+				var step: float = 0.0
+				for n in range(1, v.size()):
+					step = maxf(step, absf(float(v[n]) - float(v[n - 1])))
+				said.store_line("%s rush %.0f 자리 %d 밝기 %.3f ~ %.3f, 1초에 %.2f번, 한 프레임에 가장 크게 바뀐 폭 %.3f" % ["보라" if tint == CutCable.VIOLET else "하늘빛", rush, k, lo, hi, float(ups) / 4.0, step])
+			c.queue_free()
+			await _frames(2)
+			line += 1
+	cam.queue_free()
+	if strip.save_png("%s/%s.png" % [_out, id]) == OK:
+		_saved += 1
+	await _clean(s)
+
 func _busy() -> float:
 	var view: Rect2 = Rect2(Vector2(60.0, 60.0), get_viewport().get_visible_rect().size - Vector2(120.0, 120.0))
 	var sum: float = 0.0

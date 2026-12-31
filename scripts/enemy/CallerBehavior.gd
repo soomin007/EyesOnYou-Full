@@ -42,10 +42,6 @@ func setup() -> void:
 func is_telegraphing() -> bool:
 	return charging   # 호출 예고 중 = "지금 끊어야 하는" 순간
 
-# 호출병은 무공격 정체성이라 접촉도 없음.
-func can_touch() -> bool:
-	return false
-
 func tick(delta: float) -> void:
 	e.apply_gravity(delta)
 	e.velocity.x = 0.0

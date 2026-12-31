@@ -93,7 +93,7 @@ extends Node
 # 일부만: 환경 변수 SMOKE_ONLY=sniper,outage (이름은 아래 CASES).
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
-	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
+	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_bump", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "gate_orbs", "ace", "practice", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
@@ -708,7 +708,7 @@ func _ace_case() -> void:
 	await get_tree().process_frame
 	_check("조준병의 총알이 정찰병의 것보다 빠르다", EnemyBullet.pace(true) > EnemyBullet.pace(false) * 1.3, "%.0f, %.0f" % [EnemyBullet.pace(true), EnemyBullet.pace(false)])
 
-# 몸이 겹친 적은 총알이 지나쳐 버리므로 개머리로 친다(CloseHit). 맞은 적은 밀려나고 요원은 부딪쳐 다치지 않는다.
+# 몸이 겹친 적은 총알이 지나쳐 버리므로 개머리로 친다(CloseHit). 맞은 적은 밀려나고, 요원이 먼저 쳤으면 다치지 않는다.
 func _close_hit_case() -> void:
 	var stage: Stage = await _boot("route_back_alley", 0) as Stage
 	stage.death_transition_enabled = false
@@ -751,7 +751,7 @@ func _close_hit_case() -> void:
 			"떨어져 있는 경비":
 				_check("%s: 쏜다" % one[0], flew == 1 and p.jab_t <= 0.0, said)
 			"돌진하는 경비":
-				_check("%s: 맞기는 하지만 밀리지 않고 하던 대로 달려든다" % one[0], lost == 2 and flew == 0 and moved < -30.0, said)
+				_check("%s: 맞기는 하지만 밀리지 않고 하던 대로 요원을 친다" % one[0], lost == 2 and flew == 0 and moved < 5.0 and GameState.player_hp == hearts - 1, said)
 			"방패병의 앞":
 				_check("%s: 다치지 않고 방패째로 조금 밀리며, 요원도 다치지 않는다" % one[0], lost == 0 and flew == 0 and moved > 15.0 and GameState.player_hp == hearts, said)
 			"등 쪽에 겹친 경비":
@@ -1417,14 +1417,15 @@ func _gun_cover_case() -> void:
 	(stage.player as Player).invuln = 9999.0
 	for e: Enemy in get_tree().get_nodes_in_group("enemy"):
 		e.queue_free()
-	stage.player.global_position = Vector2(gun.box.home.x - 200.0, stage.GROUND_Y)
+	stage.player.global_position = Vector2(gun.box.home.x - 40.0, stage.GROUND_Y)
 	await _ticks(20)
 	gun.box.touch()
 	await _ticks(180)
 	_check("배전함에 손을 대면 포탑이 VEIL 의 것이 된다", gun.ours)
+	# 포탑에게 보이는 바닥은 배전함의 오른쪽 240px 과 왼쪽 360px 너머다. 그 사이는 짐 더미에 가린다. 경비는 이제 요원을 지나쳐 달리지 않으므로 보이는 쪽에 세운다
 	var men: Array = []
-	for dx: float in [240.0, 330.0]:
-		var e: Enemy = stage.waves._spawn_enemy(int(StageWaves.KIND_IDS["patrol"]), Vector2(gun.global_position.x - dx, stage.GROUND_Y), -1, -1) as Enemy
+	for dx: float in [160.0, 220.0]:
+		var e: Enemy = stage.waves._spawn_enemy(int(StageWaves.KIND_IDS["patrol"]), Vector2(gun.global_position.x + dx, stage.GROUND_Y), -1, -1) as Enemy
 		e.hp = 90
 		men.append(e)
 	var seen: Dictionary = {}
@@ -1572,6 +1573,58 @@ func _sentinel_steam_case() -> void:
 	_check("구멍 둘이 모두 망가졌다", far.crushed and GameState.boss_holes == [480, 1720])
 	_check("두 번 떨어지면 페이즈 3이 된다", await _till(func() -> bool: return b.phase == 3, 8.0) >= 0.0)
 	_check("체력은 조금만 남는다", b.hp > b.last_hp() and float(b.hp) / float(b.max_hp) <= 0.5, "%d/%d" % [b.hp, b.max_hp])
+	await _leave(lab)
+
+# 몸에 닿는 것만으로는 다치지 않고 옆으로 밀려난다. 다치는 것은 붉은 선을 보이고 달려올 때와 내리꽂을 때뿐이다(2026-12-31).
+func _sentinel_bump_case() -> void:
+	var lab: Node = await _sentinel()
+	var b: BossSentinel = _sd(lab).boss
+	var p := get_tree().get_first_node_in_group("player") as Player
+	p.clear_protect = false
+	GameState.debug_invincible = false
+	for one: Array in [["떠 있는 보스", 0, ""], ["돌진을 준비하는 보스", 1, ""], ["돌아서는 보스", 3, ""], ["박혀 있는 보스", 7, ""],
+			["돌진하는 보스", 2, "보스의 돌진"], ["되돌아 돌진하는 보스", 4, "보스의 돌진"], ["내리꽂는 보스", 6, "보스의 내리찍기"]]:
+		GameState.player_hp = 3
+		GameState.hurt_by = ""
+		p.invuln = 0.0
+		p.barrier_ready = false
+		p.velocity = Vector2.ZERO
+		p._knockback_t = 0.0
+		p.global_position = Vector2(1100.0, 1219.0)
+		b.global_position = Vector2(1080.0, 1190.0)
+		b._sweep_state = int(one[1])
+		b.touch_cd = 0.0
+		b._nudge_cd = 0.0
+		b._check_touch_player()
+		var said: String = "하트 %d, 원인 %s, 밀리는 시간 %.2f" % [GameState.player_hp, GameState.hurt_by, p._knockback_t]
+		if str(one[2]) == "":
+			_check("%s에 닿으면 다치지 않고 밀려난다" % one[0], GameState.player_hp == 3 and p._knockback_t > 0.0 and p._knockback_v.x > 0.0, said)
+		else:
+			_check("%s에 닿으면 다친다" % one[0], GameState.player_hp == 2 and GameState.hurt_by == str(one[2]), said)
+	b._sweep_state = 0
+	GameState.player_hp = 3
+	p.invuln = 0.0
+	p.global_position = Vector2(1100.0, 1219.0)
+	var most: float = 0.0
+	for i in 90:
+		b.bomb_cd = 9.0
+		b._sweep_cd = 9.0
+		b.velocity = Vector2.ZERO
+		b.global_position = Vector2(1080.0, 1190.0)
+		await get_tree().physics_frame
+		most = maxf(most, p.global_position.x - 1100.0)
+	_check("가만히 떠 있는 보스에 1.5초 동안 붙어 있어도 밀려나기만 한다", GameState.player_hp == 3 and most > 30.0, "하트 %d, 밀려난 거리 %.0f" % [GameState.player_hp, most])
+	# 방 끝에 몰려도 보스의 밑으로 빠져나갈 수 있어야 한다. 닿을 때마다 밀면 갇힌 채로 폭탄만 맞는다
+	p.global_position = Vector2(1100.0, 1219.0)
+	p._knockback_t = 0.0
+	b._nudge_cd = 0.0
+	b.global_position = Vector2(1080.0, 1190.0)
+	b._check_touch_player()
+	var once: bool = p._knockback_t > 0.0
+	p._knockback_t = 0.0
+	p.global_position = Vector2(1070.0, 1219.0)
+	b._check_touch_player()
+	_check("한 번 밀린 다음에는 보스의 몸을 지나갈 수 있다", once and p._knockback_t <= 0.0)
 	await _leave(lab)
 
 # 요원이 구멍 앞에서 멈춰 서도, 따라온 보스의 그려진 몸이나 망치가 기둥에 닿으면 떨어진다. 닿지 않았는데 떨어지지는 않는다.
@@ -4292,10 +4345,15 @@ func _cable_light_case() -> void:
 			for i in 40:
 				(e as Enemy).dazzle(0.1, 0.0)
 				await _ticks(1)
-			_check("눈을 가린 경비에게는 부딪쳐도 다치지 않는다", GameState.player_hp == 3, str(GameState.player_hp))
-			p.global_position = (e as Enemy).global_position
-			await _ticks(40)
-			_check("눈을 뜬 경비에게 부딪치면 다친다", GameState.player_hp < 3, str(GameState.player_hp))
+			_check("눈을 가린 경비는 곁에 붙은 요원을 치지 못한다", GameState.player_hp == 3, str(GameState.player_hp))
+			var lifted: bool = false
+			for i in 200:
+				p.global_position = (e as Enemy).global_position + Vector2(-34.0, 0.0)
+				await _ticks(1)
+				lifted = lifted or ((e as Enemy).behavior as PatrolBehavior).winding
+				if GameState.player_hp < 3:
+					break
+			_check("눈을 뜬 경비는 총을 들었다가 친다", lifted and GameState.player_hp == 2, "들었는가 %s, 하트 %d" % [lifted, GameState.player_hp])
 			break
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if (e as Enemy).behavior.id != "sniper":
@@ -6102,6 +6160,9 @@ func _cave_case() -> void:
 	mine.chase.max_gap = INF
 	await _ticks(60)
 	_check("동발이 받치는 천장은 요원이 다가가도 떨어지지 않는다", held != null and held.st == CutMine.Heap.HANG and not prop.broken)
+	for e: Enemy in mine.foes().filter(func(n: Enemy) -> bool: return absf(n.global_position.x - prop.position.x) < 200.0):
+		e.global_position = Vector2(prop.position.x + 20.0, 599.0)      # 요원에게 달려드는 중이면 동발 곁에 없다. 기둥 옆에 세워 두고 잰다
+		e.set_physics_process(false)
 	prop.take_damage(1, 1)
 	await _ticks(60)
 	var near: Array = mine.foes().filter(func(e: Enemy) -> bool: return absf(e.global_position.x - prop.position.x) < 90.0 and e.global_position.y > 500.0)

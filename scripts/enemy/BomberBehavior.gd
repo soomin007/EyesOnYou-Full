@@ -71,10 +71,6 @@ func is_telegraphing() -> bool:
 func turn() -> int:
 	return Turn.RUSH if sprinting or state == State.ARMING else Turn.NONE
 
-# bomber는 자체 폭발만 · 평상시 근접 데미지 없음.
-func can_touch() -> bool:
-	return false
-
 func reach() -> float:
 	return ELITE_BLAST_RADIUS if e.elite else BLAST_RADIUS
 

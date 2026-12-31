@@ -383,8 +383,8 @@ func _log_hit(tag: String) -> void:
 			var file: String = bt.get_frame_file(i).get_file().get_basename()
 			if by == "?" and file != "FunProbe" and file != "Player":
 				by = "%s.%s" % [file, bt.get_frame_function(i)]
-	if by == "Enemy._check_touch_player":
-		by = "몸에 닿음(%s)" % _nearest_kind(p.global_position)
+	if by == "EnemyStrike.tick":
+		by = "개머리(%s)" % _nearest_kind(p.global_position)
 	print("[FUN] HIT %s %d %d %s" % [tag, p.global_position.x, p.global_position.y, by])
 
 func _watch_sniper(e: Enemy, all: Dictionary) -> void:

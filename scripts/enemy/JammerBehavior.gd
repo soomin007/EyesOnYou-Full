@@ -24,9 +24,6 @@ func _init() -> void:
 func build_visual() -> Node2D:
 	return CharacterArt.build_jammer(e)
 
-func can_touch() -> bool:
-	return false
-
 func setup() -> void:
 	e.add_to_group("jammer")
 	field = JammerField.new()

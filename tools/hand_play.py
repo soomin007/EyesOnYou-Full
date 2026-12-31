@@ -84,8 +84,8 @@ def where(folder: str, hand: str, room: str, step: int) -> None:
     hits: dict[int, Counter] = defaultdict(Counter)
     for r in runs:
         for b in r.get("blows", []):
-            if b["id"] == room:      # 62px 안에서 맞은 것은 총알이 아니라 몸이 부딪힌 것이다
-                hits[b["x"] // step * step]["몸" if b["near"] < 62 and b["by"] in ("정찰병", "방패병", "조준병", "경비 로봇", "대형 로봇", "자폭병") else b["by"]] += 1
+            if b["id"] == room:      # 62px 안에서 맞은 것은 총알이 아니라 개머리나 방패에 맞은 것이다
+                hits[b["x"] // step * step]["붙어서" if b["near"] < 62 and b["by"] in ("정찰병", "방패병", "조준병", "경비 로봇", "대형 로봇", "자폭병") else b["by"]] += 1
     print(WHO[hand], room, came, "번 들어감")
     for x in sorted(set(hits) | set(fell)):
         print(f"  x {x:5d} 쓰러짐 {fell[x]:2d}  한 번에 맞은 수 {sum(hits[x].values()) / max(came, 1):.2f}  {dict(hits[x])}")

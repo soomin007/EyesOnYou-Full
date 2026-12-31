@@ -48,7 +48,8 @@ class Puppet extends Node2D:
 	var fire_timer: float = 0.0
 	var charging: bool = false
 	var bomb_cd: float = 0.0
-	var touch_cd: float = 0.0
+	var winding: bool = false
+	var swinging: bool = false
 	var _disguised: bool = false
 	var _feigning: bool = false
 	var skill_only: bool = false
@@ -328,6 +329,20 @@ func _poses(job: String) -> Array:
 				{"make": "build_patrol", "box": bf, "script": [[30, {"alert": true}], [13, {"crouching": true}]]},
 				{"make": "build_patrol", "box": bf, "script": [[30, {"alert": true}], [12, {"velocity": Vector2(90, -300), "ground": false}]]},
 			]
+		"patrol_strike":
+			var bs2 := Vector2(28.0, 40.0)
+			var stand := [40, {"alert": true}]
+			var lift := [24, {"state": 5, "winding": true}]
+			var hit := {"state": 5, "winding": false, "swinging": true}
+			return [
+				{"make": "build_patrol", "box": bs2, "script": [stand]},
+				{"make": "build_patrol", "box": bs2, "script": [stand, [6, {"state": 5, "winding": true}]]},
+				{"make": "build_patrol", "box": bs2, "script": [stand, lift]},
+				{"make": "build_patrol", "box": bs2, "script": [stand, lift, [2, hit]]},
+				{"make": "build_patrol", "box": bs2, "script": [stand, lift, [6, hit]]},
+				{"make": "build_patrol", "box": bs2, "script": [stand, lift, [6, hit], [10, {"state": 4, "swinging": false}]]},
+				{"make": "build_patrol", "box": bs2, "script": [stand, lift, [6, hit], [40, {"state": 4, "swinging": false}]]},
+			]
 		"shield_fight":
 			var bg := Vector2(40.0, 56.0)
 			return [
@@ -389,7 +404,6 @@ func _poses(job: String) -> Array:
 				{"make": "build_shield", "type": 4, "box": bh, "script": [[40, {}]]},
 				{"make": "build_shield", "type": 4, "box": bh, "script": [[44, {"velocity": Vector2(55, 0)}]]},
 				{"make": "build_shield", "type": 4, "box": bh, "script": [[62, {"velocity": Vector2(55, 0)}]]},
-				{"make": "build_shield", "type": 4, "box": bh, "script": [[40, {}], [7, {"touch_cd": 0.8}]]},
 				{"make": "build_shield", "type": 4, "box": bh, "elite": true, "script": [[40, {}]]},
 				{"make": "build_shield", "type": 4, "box": bh, "script": [[40, {}]], "dying": 40},
 			]

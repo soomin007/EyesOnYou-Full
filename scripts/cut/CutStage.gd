@@ -156,7 +156,7 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 	quake(6.0, 0.22)
 	freeze(0.07, 0.45, 0.16)
 
-# 배전함에서 불꽃이 튀면 가까이에 있던 적이 놀라 얼굴을 가린다. 그동안에는 쏘지 못하고, 부딪쳐도 요원이 다치지 않는다.
+# 배전함에서 불꽃이 튀면 가까이에 있던 적이 놀라 얼굴을 가린다. 그동안에는 쏘지도 치지도 못한다.
 # 손을 대려고 무리 한가운데로 뛰어든 요원이 VEIL 이 들어올 때까지 버틸 틈이다.
 func _startle(at: Vector2) -> void:
 	if NightRules.on:

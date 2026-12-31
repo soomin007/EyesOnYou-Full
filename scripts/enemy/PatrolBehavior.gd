@@ -2,16 +2,17 @@ class_name PatrolBehavior
 extends EnemyBehavior
 
 # 순찰병. 요원을 모를 때는 발판 위를 오가고, 알아채면 270~410px 을 지키며 수평으로 쏜다.
-# 요원이 170px 안으로 붙거나 두 번 쏘고도 끝나지 않으면 붉게 깜빡인 뒤 들이받는다. 요원이 다른 층에 있으면 뛰어오르거나 내려온다.
+# 요원이 170px 안으로 붙거나 두 번 쏘고도 끝나지 않으면 붉게 깜빡인 뒤 달려들어 총의 개머리로 친다. 바로 앞에 붙으면 달리지 않고
+# 총을 어깨 위로 들었다가 친다(EnemyStrike). 몸이 닿는 것만으로는 다치지 않는다. 요원이 다른 층에 있으면 뛰어오르거나 내려온다.
 # 요원보다 낮은 데서는 제자리에서 뛰어올라 요원의 높이에서 쏘고(EnemyLeap), 너무 높은 데서는 쏠 수 있는 높이까지 내려온다.
 # 일반 모드에서는 곁의 방패병 뒤에 숨고(EnemyWall), 멀리에서 날아온 총알을 뛰어서 피한다(_duck_shot).
 #
 # 요원을 알아채는 일은 EnemySenses 가, 동시에 겨누고 달려드는 수는 EnemyTurns 가, 층 옮기기는 EnemyFooting 이 맡는다.
 # ROAMING 은 "공격 동작을 하고 있지 않은 때"다. 요원을 모르면 순찰이고, 교전 중이면 자리 옮기기(_tick_manoeuvre)다.
-# 공격은 두 갈래다. FIRING(조준, 발사, 자세 풀기)과 TELEGRAPH, CHARGING, RECOVERING.
+# 공격은 세 갈래다. FIRING(조준, 발사, 자세 풀기)과 STRIKING(들기, 치기), 그리고 달려드는 TELEGRAPH, CHARGING. 뒤의 둘은 RECOVERING 으로 끝난다.
 # 원래 Enemy.gd 의 _tick_patrol, 2026-12-22 분리. 2026-12-23 에 교전 행동을 새로 썼다(docs/design/fun_pass.md 3.2).
 
-enum State { ROAMING, FIRING, TELEGRAPH, CHARGING, RECOVERING }
+enum State { ROAMING, FIRING, TELEGRAPH, CHARGING, RECOVERING, STRIKING }
 
 const SPEED: float = 70.0             # 요원을 모를 때의 순찰 걸음
 const FIGHT_SPEED: float = 115.0      # 교전 중 자리를 옮기는 걸음. 요원(240)의 절반이라 거리를 맞출 뿐 따라잡지는 못한다
@@ -19,6 +20,8 @@ const GAPS: Array[float] = [270.0, 340.0, 410.0]   # 교전 중 지키려는 거
 const SWARM_SPEED: float = 168.0      # 떼로 몰려오는 경비(Enemy.swarm)가 다가오는 걸음과, 그들이 서려는 거리. 물러서지 않는다
 const SWARM_GAPS: Array[float] = [130.0, 180.0, 230.0]
 const GAP_SLACK: float = 26.0         # 지키려는 거리에서 이만큼은 어긋나도 움직이지 않는다
+const ARM_GAP: float = 30.0           # 치지 않는 동안 요원이 이보다 가까우면 반걸음 물러선다. 두 사람이 겹쳐 한 몸으로 보이지 않게 한다
+const BACK_GAP: float = 120.0      # 치고 난 다음에는 이만큼 물러난다. 요원의 코앞에 선 채로 쏘거나 또 치면 숨을 돌릴 틈이 없다
 const FRIEND_GAP: float = 46.0        # 앞선 동료와 이만큼 가까우면 멈춘다. 둘이 겹쳐 하나로 보이지 않게 한다
 
 # 사격
@@ -42,7 +45,7 @@ const SLANT_LOCK: float = 0.24                   # 쏘기 전 이만큼은 줄�
 const SLANT_REST: float = 1.5                    # 겨눠 쏜 다음 다시 겨눌 때까지
 const SLANT_SHOTS: int = 2                       # 쏠 수 있는 자리면 이만큼 쏠 때까지 내려가지 않는다. 위의 경비를 먼저 잡으려면 뛰면서 쏴야 한다
 
-# 들이받기
+# 달려들기. 요원의 앞까지 가면 치는 동작으로 끝난다(EnemyStrike.burst)
 const CHARGE_RANGE: float = 170.0     # 돌진이 실제로 닿는 거리(280 x 0.6초 = 168). 예전 240은 가만히 선 요원에게도 닿지 않았다
 const CHARGE_SPEED: float = 280.0
 const TELEGRAPH_TIME: float = 0.45
@@ -86,6 +89,7 @@ var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 
 var foot: EnemyFooting = null
 var wall: EnemyWall = null
 var leap: EnemyLeap = null
+var strike: EnemyStrike = null
 var useless: float = 0.0        # 요원이 보이는데 이 자리에서는 쏠 수 없는 채로 지난 시간
 var perched: float = 0.0        # 요원보다 높은 데 서서 내려다보기만 한 시간
 var leaned: int = 0             # 이 자리에서 비스듬히 쏜 횟수. 같은 층에 서면 다시 0이다
@@ -96,6 +100,11 @@ var slant: float = 0.0          # 어두운 방에서 겨눈 각(라디안, 아�
 # 뛰기 전에 웅크린 중인가. 그림(GuardRig)이 읽는다.
 var crouching: bool:
 	get: return foot != null and foot.crouching()
+# 총을 들고 있는가, 내지르고 있는가. 이것도 그림이 읽는다.
+var winding: bool:
+	get: return strike != null and strike.winding
+var swinging: bool:
+	get: return strike != null and strike.swinging
 
 func _init() -> void:
 	id = "patrol"
@@ -117,6 +126,7 @@ func setup() -> void:
 	foot = EnemyFooting.new(e)
 	wall = EnemyWall.new(e)
 	leap = EnemyLeap.new(e)
+	strike = EnemyStrike.new(e)
 	gap_slot = birth_order() % GAPS.size()   # 난수를 쓰면 그 뒤의 모든 우연이 밀린다. 태어난 순서로 나눈다
 	# §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). patrol 전용, 위장(_disguised)과 배타(한 적이 종류와
 	# 각성을 동시에 속이면 과함 §4.1). 각성을 숨긴 채 정지·응시하다 근접 시 홱 기습. 지직거림 tell 공유.
@@ -125,15 +135,15 @@ func setup() -> void:
 		e.show_glitch()
 
 func is_telegraphing() -> bool:
-	return state == State.TELEGRAPH or state == State.CHARGING or (state == State.FIRING and fire_armed)
+	return state == State.TELEGRAPH or state == State.CHARGING or state == State.STRIKING or (state == State.FIRING and fire_armed)
 
 func turn() -> int:
-	if state == State.TELEGRAPH or state == State.CHARGING:
+	if state == State.TELEGRAPH or state == State.CHARGING or state == State.STRIKING:
 		return Turn.RUSH
 	return Turn.AIM if state == State.FIRING and fire_armed else Turn.NONE
 
 func rushing() -> bool:
-	return state == State.CHARGING
+	return state == State.CHARGING or strike.swinging
 
 func pretending() -> bool:
 	return feigning
@@ -157,6 +167,7 @@ func tick(delta: float) -> void:
 		return
 	fire_cd = maxf(fire_cd - delta, 0.0)
 	hop_cd = maxf(hop_cd - delta, 0.0)
+	strike.cd = maxf(strike.cd - delta, 0.0)
 
 	# 호위 리더 유효성 · 해제/사망 리더는 해제(is_instance_valid가 항상 맨 앞, known_issues).
 	if e.escort_leader != null and (not is_instance_valid(e.escort_leader) or bool(e.escort_leader.get("dead"))):
@@ -170,7 +181,8 @@ func tick(delta: float) -> void:
 		State.ROAMING: _tick_roaming(delta, p)
 		State.FIRING: _tick_firing(delta, p)
 		State.TELEGRAPH: _tick_telegraph(delta)
-		State.CHARGING: _tick_charging(delta)
+		State.CHARGING: _tick_charging(delta, p)
+		State.STRIKING: _tick_striking(delta, p)
 		State.RECOVERING: _tick_recovering(delta)
 
 	e.flip_visual(e.dir < 0)
@@ -182,6 +194,7 @@ func reel(delta: float) -> void:
 	state = State.ROAMING
 	fire_armed = false
 	leap.drop()
+	strike.drop()
 	_drop_line()
 	super(delta)
 
@@ -219,6 +232,9 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	if NightRules.on and NightRules.stage.alarm.calls(e):
 		e.velocity.x = 0.0      # 무전을 치는 동안에는 쏘지도 움직이지도 않는다
 		return
+	if e.senses.sees and strike.ready(p):
+		_start_strike(p)
+		return
 	wall.look(delta, p)
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
@@ -236,9 +252,11 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		held = 0.0
 	elif absf(gap - _gaps()[gap_slot]) <= GAP_SLACK:
 		gap_slot = (gap_slot + 1) % GAPS.size()   # 이 거리에는 누가 먼저 서 있다. 다음 거리로 옮긴다
+	if level and not NightRules.on and gap < (BACK_GAP if strike.cd > 0.0 and not e.swarm and not _longs() else ARM_GAP) and _fight_walk(-e.dir, p):
+		return
 	if level and e.senses.sees and e.on_screen():
 		# 앞이 끊겼으면 달려들지 않고 쏜다. 달려들어도 한 걸음 만에 멈추니, 옆 발판의 요원 앞에서 붉게 번쩍이기만 되풀이한다.
-		if gap <= CHARGE_RANGE and not NightRules.on and e.can_rush(gap) and EnemyTurns.may_rush(e):
+		if gap <= CHARGE_RANGE and strike.cd <= 0.0 and not NightRules.on and e.can_rush(gap) and EnemyTurns.may_rush(e):
 			_start_charge()
 			return
 		if fire_cd <= 0.0 and not low and gap <= (ACE_RANGE if _longs() else FIRE_RANGE) and EnemyTurns.may_aim(e):
@@ -416,19 +434,37 @@ func _tick_telegraph(delta: float) -> void:
 		state = State.CHARGING
 		state_timer = CHARGE_DURATION
 
-func _tick_charging(delta: float) -> void:
+# 총을 어깨 위로 든다. 걸음은 내지를 때까지 멈춘다.
+func _start_strike(p: Node2D) -> void:
+	state = State.STRIKING
+	stride = 0.0
+	strike.begin(p)
+
+# 치고 나면 숨을 고른다. 달려들어 쳤을 때는 달려든 다음만큼, 서서 쳤을 때는 조금 짧게 쉰다.
+func _tick_striking(delta: float, p: Node2D) -> void:
+	if strike.tick(delta, p):
+		_catch_breath((ELITE_RECOVERY if e.elite else RECOVERY) if strike.rushed else EnemyStrike.REST)
+
+func _catch_breath(secs: float) -> void:
+	state = State.RECOVERING
+	state_timer = secs
+	e.velocity.x = 0.0
+	volley = 0
+	cornered = false
+
+func _tick_charging(delta: float, p: Node2D) -> void:
 	e.velocity.x = float(e.dir) * (ELITE_CHARGE_SPEED if e.elite else CHARGE_SPEED)
 	state_timer -= delta
+	if strike.meets(p):
+		state = State.STRIKING
+		strike.burst()
+		return
 	# 발판 끝에 닿으면 선다. 전에는 80px 앞에서 서서, 끝에 선 요원은 가만히 있어도 닿지 않았다(2026-12-23).
 	var charge_edge_fall: bool = e.is_on_floor() and e.cliff_ahead()
 	# 앞을 막은 벽만 본다. 등 뒤의 벽까지 치면, 벽에 부딪히고 돌아선 순찰병이 한 걸음도 못 떼고 제자리에서 번쩍이기만 되풀이한다.
 	var walled: bool = e.is_on_wall() and e.get_wall_normal().x * float(e.dir) < 0.0
 	if walled or charge_edge_fall or state_timer <= 0.0 or will_overlap(state_timer):
-		state = State.RECOVERING
-		state_timer = ELITE_RECOVERY if e.elite else RECOVERY
-		e.velocity.x = 0.0
-		volley = 0
-		cornered = false
+		_catch_breath(ELITE_RECOVERY if e.elite else RECOVERY)
 
 func _tick_recovering(delta: float) -> void:
 	if not part(delta):              # 여럿이 같은 자리까지 달려들었으면 숨을 고르면서 비켜선다

@@ -377,7 +377,7 @@ func _wind(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_last = _pts
-	_run += 560.0 * 1.9 * delta
+	_run += CutCable.PACE * 1.9 * delta
 	_t += delta
 	if _gone >= 0.0:
 		_gone += 2600.0 * delta

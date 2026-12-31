@@ -3,6 +3,7 @@ extends EnemyBehavior
 
 # 방패병. 정면(facing dir)에서 오는 사격은 방패가 막는다. 측면/후면에서만 데미지 통함.
 # 알아채면 방패를 앞세우고 다가와, 150px 안에서 방패를 뒤로 당겼다가 몸을 던져 밀친다.
+# 요원이 다치는 것은 밀칠 때뿐이다. 방패에 몸이 닿기만 해서는 아무 일도 없다(2026-12-31).
 # 밀친 뒤에는 방패가 처져 0.9초 동안 앞이 열린다. 답은 셋이다. 뒤로 돌거나, 수류탄을 쓰거나, 밀치기를 끌어내 피한 뒤 쏜다.
 # 늘 요원 쪽으로 정면을 돌리지만 한 번 돌면 한동안 다시 못 돈다. 그 사이가 옆이나 뒤를 잡을 때다. 엘리트는 폭발도 막는다.
 # 원래 Enemy.gd 의 _tick_shield, 2026-12-22 분리. 2026-12-23 에 밀치기를 넣었다(docs/design/fun_pass.md 3.2).
@@ -14,8 +15,6 @@ const ADVANCE_SPEED: float = 78.0         # 다가오는 걸음. 요원의 3분�
 const SIGHT: float = 420.0
 const CLOSE_GAP: float = 34.0             # 이만큼 붙으면 더 밀고 들어가지 않는다
 const LEVEL_DY: float = 48.0              # 밀치기가 닿는 높이 차. 방패 높이만큼이다
-const MELEE_RANGE: float = 42.0
-const TOUCH_COOLDOWN: float = 0.8
 
 # 밀치기
 const SHOVE_RANGE: float = 150.0          # 밀치기가 실제로 닿는 거리(430 x 0.35초 = 150)
@@ -29,7 +28,7 @@ const SHOVE_PUSH_TIME: float = 0.22
 const OPEN_TIME: float = 0.9              # 앞이 열리는 시간. 사격 간격이 0.42초라 세 발이 들어간다
 const SHOVE_REST: float = 1.3             # 자세를 고친 뒤 다시 밀치기까지
 const POST_SLACK: float = 24.0            # 제자리 경비가 지키던 자리에서 이만큼 더 나와 있으면 뒷걸음으로 돌아간다
-const REGRIP_TIME: float = 0.4            # 빈틈이 끝난 직후에는 몸이 닿아도 아프지 않다. 가까이서 쏘던 요원이 물러날 틈이다
+const REGRIP_TIME: float = 0.4            # 개머리에 맞거나 눈이 부셨던 방패병이 자세를 다시 잡는 시간
 
 # 방패병 정면 회전 지연 · 한 번 돈 뒤 일정 시간 다시 못 돌게.
 # 대시 쿨다운(0.7s)보다 충분히 길어야 측면/후면 잡고 돌아갈 시간이 생김.
@@ -51,7 +50,6 @@ func _init() -> void:
 	easy_hp = Vector2i(3, 7)
 	trim_half_w = 24.0
 	trim_top_y = -60.0
-	touch_cooldown = TOUCH_COOLDOWN
 	wakes = true
 	sight = SIGHT
 
@@ -149,7 +147,6 @@ func _tick_open(delta: float) -> void:
 	if state_timer <= 0.0:
 		state = State.GUARD
 		shove_cd = SHOVE_REST
-		e.touch_cd = maxf(e.touch_cd, REGRIP_TIME)
 
 # secs 초 동안 방패를 내린다. 다른 데에 눈이 팔린 방패병이다.
 func lower(secs: float) -> void:
@@ -202,16 +199,6 @@ func _strayed() -> float:
 	if not e.post or e.hunt:
 		return 0.0
 	return maxf(0.0, (e.global_position.x - e.home.x) * float(e.dir) - e.patrol_range)
-
-# Shield는 정면(dir 쪽) 근접거리 안에 있을 때만 데미지 · 등 뒤로 돌면 안전. 밀치는 동안은 _shove_lands 가 맡고,
-# 밀친 뒤 앞이 열린 동안에는 부딪혀도 아프지 않다.
-func touches(player: Node2D) -> bool:
-	if state == State.SHOVE or state == State.OPEN:
-		return false
-	var rel_x: float = player.global_position.x - e.global_position.x
-	var dy: float = abs(player.global_position.y - e.global_position.y)
-	var same_side: bool = (rel_x > 0.0 and e.dir > 0) or (rel_x < 0.0 and e.dir < 0)
-	return same_side and abs(rel_x) <= MELEE_RANGE and dy <= 42.0
 
 # ─── 막기와 피해 ───
 

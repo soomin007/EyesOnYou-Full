@@ -1,8 +1,8 @@
 class_name CutCable
 extends Node2D
 
-# 시설 쪽에서 장치의 배전함까지 내려오는 케이블. 속에 빛이 흐른다.
-# 보라는 옛 VEIL 의 것으로 시설에서 장치로 내려온다. 그 빛이 잦아지면 곧 장치가 움직인다. 끊기면 빛은 시설 쪽으로 물러나고,
+# 시설 쪽에서 장치의 배전함까지 내려오는 케이블. 속에 은은한 빛이 켜져 있고 느린 물결이 흐른다.
+# 보라는 옛 VEIL 의 것으로 시설에서 장치로 내려온다. 그 빛이 서서히 밝아지면 곧 장치가 움직인다. 끊기면 빛은 시설 쪽으로 물러나고,
 # 배전함에 꽂혀 있던 끝은 마지막 고리에 매달려 흔들린다. 하늘빛은 VEIL 의 것이다. 배전함에서 시설로 나가는 케이블(outward)이 끊기면
 # 뒤를 잇는 빛이 없어 배전함 쪽부터 어두워진다. 배전함과 멀리 떨어진 등으로 나가는 케이블이면 VEIL 이 빠진 끝에 제 빛을 흘려 넣어(feed) 되살린다.
 
@@ -13,8 +13,10 @@ const CYAN: Color = Color(0.42, 0.90, 1.0)
 const DARK: Color = Color(0.050, 0.053, 0.064)
 const EDGE: Color = Color(0.21, 0.225, 0.262)
 const HALF: float = 3.4                  # 케이블의 반 굵기
-const PACE: float = 560.0                # 빛이 흐르는 빠르기(px/초)
-const GAP: float = 330.0                 # 한가할 때 빛알 사이의 거리
+const PACE: float = 150.0                # 물결이 흐르는 빠르기(px/초). 한 점이 1초에 한 번보다 자주 밝아지지 않는다
+const GAP: float = 330.0                 # 물결의 마루 사이. 셰이더(device_baked 의 FLOW_GAP)의 숫자와 같다
+const WARM: float = 1.6                  # 빛이 밝아지고 가라앉는 빠르기. 장치가 켜지고 꺼질 때마다 케이블이 번쩍이지 않게 한다
+const CALM: float = 0.35                 # VEIL 의 케이블이 달아오르는 폭. 요원이 피할 것이 아니라서 눈길을 끌지 않는다
 const FEED: float = 1500.0               # 되살리는 빛이 나아가는 빠르기
 const LONG: float = 74.0                 # 빛알의 길이
 const LINKS: int = 9
@@ -25,7 +27,8 @@ const CORE: Dictionary = {"own": Color(0.05, 0.05, 0.06)}      # 빛이 지나�
 
 var path: PackedVector2Array = PackedVector2Array()      # 시설 쪽에서 배전함까지
 var hook: int = 0                        # 끝이 매달리는 마지막 고리. path 의 몇 번째 점인가
-var rush: float = 0.0                    # 0 이면 가끔 한 알, 1 이면 잇달아 흐른다
+var rush: float = 0.0                    # 장치가 일하는 정도(0~1). 빛이 그만큼 밝아진다
+var _warm: float = 0.0                   # 지금 밝아져 있는 정도
 var tint: Color = VIOLET
 var outward: bool = false                # 빛이 배전함에서 시설 쪽으로 나간다
 var hum_at: Vector2 = Vector2.INF        # 울림이 나는 자리. 적지 않으면 케이블에서 가장 가까운 데다. 방을 가로지르는 케이블은 배전함에서만 울린다
@@ -218,7 +221,8 @@ func _hang() -> void:
 	BakedDevice.new().ribbon("cable", _rope, _held, core).part("cable_tip", _rope[n - 1], {"turn": out.angle(), "own": core["own"]}).into(_loose)
 
 func _physics_process(delta: float) -> void:
-	_run += PACE * (1.0 + rush * 0.9) * delta
+	_run += PACE * delta
+	_warm = move_toward(_warm, rush * (CALM if tint == CYAN else 1.0), WARM * delta)
 	if alive:
 		return
 	_gone += 2600.0 * delta
@@ -268,7 +272,7 @@ func _process(_delta: float) -> void:
 		elif not alive:                                              # 빛이 시설 쪽으로 물러난다
 			span.y = kept - _gone
 			edge = 1.0
-		_flow.set_shader_parameter("flow", Vector4(fmod(_run, GAP), rush, 0.62 + 0.38 * rush, edge))
+		_flow.set_shader_parameter("flow", Vector4(fmod(_run, GAP), _warm, 1.0, edge))
 		_flow.set_shader_parameter("flow_span", span)
 		if alive or _gone > 2000.0:                                  # 끊긴 자리에서 튀는 빛만 따로 그린다
 			return
@@ -314,7 +318,7 @@ func _draw_light(ci: Node2D) -> void:
 		_draw_beads(ci)
 	if not _rope.is_empty() and _gone < 1900.0:         # 끊긴 끝에서 잠깐 튀는 빛
 		var tip: Vector2 = _rope[_rope.size() - 1]
-		var k: float = (1.0 - _gone / 1900.0) * (0.55 + 0.45 * sin(_gone * 0.045))
+		var k: float = 1.0 - _gone / 1900.0
 		Fx.shape(ci, FxRecipes.K_GLOW, tip, Vector2(30.0, 30.0) * (0.6 + k), Color(tint.r, tint.g, tint.b, 0.7 * k))
 
 func _draw_beads(ci: Node2D) -> void:

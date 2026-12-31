@@ -68,8 +68,8 @@ func blank(bot: BotDriver, delta: float) -> bool:
 	bot._release_all()
 	return true
 
-# 가려던 쪽을 받아서 실제로 누른 쪽을 준다. 적에게 몸을 부딪히지 않게 멈추거나 물러서고, 가끔 헛손질을 한다.
-# 손이 없는 봇은 줄을 타고 내려오는 경비의 바로 밑으로 걸어 들어가서, 맞은 것의 절반이 넘게 몸이 부딪힌 것이었다.
+# 가려던 쪽을 받아서 실제로 누른 쪽을 준다. 적에게 맞붙지 않게 멈추거나 물러서고, 가끔 헛손질을 한다.
+# 손이 없는 봇은 줄을 타고 내려오는 경비의 바로 밑으로 걸어 들어간다. 붙어 선 요원은 경비가 개머리로 친다.
 func steer(bot: BotDriver, p: CharacterBody2D, way: float, delta: float) -> float:
 	if bot._leap == 0.0 and bot._cross_t < 0.0:
 		way = _keep_off(bot, p, way)
