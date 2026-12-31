@@ -4,6 +4,7 @@ extends Node
 # 표에 적힌 수만큼 나와서 제때 땅에 내려서는가, 그 뒤 몇 초 동안 함정에 저절로 죽지 않는가, 가벼운 차림의 경비가 한 발에 쓰러지는가를 본다.
 #   python tools/hidden_desktop.py --timeout 280 -- --headless --fixed-fps 60 --path . tools/rush_sweep.tscn
 # RUSH_ONLY=gauntlet:0,back_alley:0 처럼 고르면 그 방만 보고, RUSH_PART=0/3 은 나눠서 볼 때의 몫이다.
+# RUSH_LEVEL=3 이면 베테랑 요원으로 본다(scripts/state/Difficulty.gd 의 차례). 그때는 무리마다 한 명이 더 온다.
 
 const LAND_BY: int = 200                 # 선을 지난 뒤 이 틱 안에 모두 내려선다
 const WATCH: int = 330                   # 내려선 다음까지 지켜보는 시간
@@ -20,6 +21,8 @@ func _ready() -> void:
 	GameState.persist_blocked = true
 	GameState.title_passed = true
 	var only: String = OS.get_environment("RUSH_ONLY")
+	if OS.get_environment("RUSH_LEVEL") != "":
+		GameState.level = int(OS.get_environment("RUSH_LEVEL"))
 	var part: PackedStringArray = (OS.get_environment("RUSH_PART") if OS.get_environment("RUSH_PART") != "" else "0/1").split("/")
 	var n: int = 0
 	for key: String in _rooms():
@@ -128,7 +131,7 @@ func _group(room: String, row: Dictionary) -> void:
 			m[3] = (m[0] as Enemy).global_position
 			if int(m[1]) < 0 and (m[0] as Enemy).is_on_floor():
 				m[1] = t
-	var want: int = (row["men"] as Array).size()
+	var want: int = Difficulty.crew(row["men"]).size()
 	came += men.size()
 	if men.size() != want:
 		_bad("%s: %d명이 와야 하는데 %d명이 왔다" % [name, want, men.size()])

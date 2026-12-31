@@ -119,6 +119,8 @@ func _drop(one: Dictionary) -> void:
 	var left: Array[Dictionary] = []
 	for m: Variant in men:
 		left.append(m if m is Dictionary else {"x": float(m)})
+	if left.size() > (one.get("men", []) as Array).size():
+		left[-1]["x"] = _beside(left, top)
 	var held: int = 0
 	while not left.is_empty():
 		var k: int = _open(left, top, held)
@@ -135,6 +137,19 @@ func _drop(one: Dictionary) -> void:
 		if not left.is_empty() and not await rest(APART):
 			return
 	host.waves._wave_pending_spawns = maxi(0, host.waves._wave_pending_spawns - 1)
+
+# 베테랑 요원에게만 더 오는 한 사람의 자리. 방의 자료에는 이 사람의 자리가 없으므로, 앞사람과 같은 바닥에서 아무와도 겹치지 않는 가장 가까운 곳을 고른다.
+# 앞사람과 같은 자리에 두면 앞사람이 비켜날 때까지 줄에 오르지 못해, 싸움이 끝나 갈 때 혼자 내려온다.
+func _beside(left: Array[Dictionary], top: float) -> float:
+	var first: float = float(left[0]["x"])
+	var land: float = host.waves._land_under(Vector2(first, top))
+	for dx: float in [66.0, -66.0, 132.0, -132.0, 198.0, -198.0, 264.0, -264.0, 330.0, -330.0]:
+		var x: float = first + dx
+		if x < 60.0 or x > host._world_size.x - 60.0 or absf(host.waves._land_under(Vector2(x, top)) - land) > 4.0:
+			continue
+		if absf(host.player.global_position.x - x) >= CLEAR and left.slice(0, -1).all(func(m: Dictionary) -> bool: return absf(float(m["x"]) - x) >= 60.0):
+			return x
+	return first
 
 # 지금 내려보낼 수 있는 첫 사람. 없으면 -1. held 는 아무도 내려보내지 못한 채 지난 시간(0.1초씩)이다.
 # 앞사람이 그 밑에 있거나 좁은 발판이 꽉 찼으면 다른 자리의 사람부터 내려온다. 그래도 자리가 나지 않으면 HOLD 뒤에는 그냥 내려온다.
