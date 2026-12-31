@@ -11,6 +11,7 @@ extends Node2D
 # 바닥에 발을 붙인 적도 함께 싣는다(2026-12-26). 벨트의 끝에 매달린 추(CutWeight) 밑으로 적이 실려 오는 것이 물류 창고의 재미다.
 # 요원에게서 먼 적은 싣지 않는다. 그러지 않으면 방에 들어선 때부터 실려 가서, 요원이 볼 때는 모두 벨트의 끝에 몰려 있다.
 
+const GAIN: float = 45.0
 const CARRY: float = 760.0        # 요원에게서 이만큼 안에 든 적부터 싣는다. 화면의 반 너비보다 조금 넓다
 
 var x1: float = 400.0
@@ -64,15 +65,21 @@ static func flow_at(tree: SceneTree, x: float) -> float:
 			return b.speed * float(b.dir)
 	return 0.0
 
+# 적이 벨트에 밀리는 빠르기. 벨트(120~140)가 적의 걸음(84~115)보다 빨라서, 거슬러 오는 적은 제자리걸음만 하거나 뒤로 밀렸다(2026-12-31).
+# 거슬러 걷는 적은 1초에 GAIN 만큼씩은 나아가게 한다. flow 는 그 자리의 벨트가 흐르는 빠르기다.
+static func push_on(e: Enemy, flow: float) -> float:
+	var against: float = -e.velocity.x * signf(flow)
+	return signf(flow) * minf(absf(flow), maxf(against - GAIN, 0.0)) if against > 1.0 else flow
+
 # 바닥에 선 적을 싣고 간다. 벽이나 다른 몸에 막히면 그 자리에서 미끄러진다.
 func _carry(agent_x: float, delta: float) -> void:
-	var push := Vector2(speed * float(dir) * delta, 0.0)
 	for n in get_tree().get_nodes_in_group("enemy"):
 		var e := n as Enemy
 		if e == null or e.dead or e.behavior.flies or not e.is_on_floor():
 			continue
 		if e.global_position.x < x1 or e.global_position.x > x2 or absf(e.global_position.y - ground_y) > 12.0 or absf(e.global_position.x - agent_x) > CARRY:
 			continue
+		var push := Vector2(push_on(e, speed * float(dir)) * delta, 0.0)
 		if not e.test_move(e.global_transform.translated(Vector2(0.0, -2.0)), push):
 			e.global_position += push
 

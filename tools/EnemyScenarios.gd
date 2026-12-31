@@ -47,7 +47,7 @@ const CASES: Array = [
 	"rule_shutter_wait",
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
-	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_leap_shot", "rule_leap_down", "rule_leap_roof", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
+	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_leap_shot", "rule_leap_down", "rule_leap_roof", "rule_leap_over", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_bomber_fuse", "rule_bomber_chain", "rule_bomber_near", "rule_bomber_story", "rule_bomber_climb",
 	"rule_wall_join", "rule_wall_leave", "rule_wall_story", "rule_hop_far", "rule_hop_near",
 	"rule_lean_stand", "rule_lean_walk", "rule_lean_first",
@@ -1591,6 +1591,43 @@ func _sc_rule_leap_roof() -> void:
 	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
 	await _play(600)
 	_expect(_brain(0).shots >= 2, "머리 위가 막힌 자리에서 10초 동안 %d번 쏘았다" % _brain(0).shots)
+
+# 차 곁에 붙은 요원을 떼로 온 경비가 지붕에서 내려다본다. 바라보기만 하지 않고 요원의 머리를 넘어 반대쪽에 내려선다.
+# 차와 차 사이처럼 좁으면 요원의 앞으로 뛰어내린다. 어느 쪽이든 먼저 웅크리고, 내려서는 동안 요원의 몸에 닿지 않는다.
+func _sc_rule_leap_over() -> void:
+	for narrow: bool in [false, true]:
+		_solid(400.0, FLOOR_Y - 64.0, 150.0, 64.0)
+		var cars: Array = [_world.get_child(_world.get_child_count() - 1)]
+		if narrow:
+			_solid(664.0, FLOOR_Y - 72.0, 168.0, 72.0)
+			cars.append(_world.get_child(_world.get_child_count() - 1))
+		var stand: float = 645.0 if narrow else 600.0
+		_place(stand)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(500.0, FLOOR_Y - 70.0), {"roused": true, "swarm": true})
+		var log: Dictionary = {"bent": 0, "near": INF, "at": -1, "x": 0.0, "hit": 0}
+		await _play(420, func(f: int) -> void:
+			var brain := _brain(i) as PatrolBehavior
+			var e := _foe(i)
+			if int(log["at"]) >= 0:
+				log["hit"] = int(log["hit"]) + int(brain.state == PatrolBehavior.State.CHARGING)
+			elif brain.foot.step == EnemyFooting.Step.CROUCH:
+				log["bent"] = int(log["bent"]) + 1
+			elif brain.foot.step == EnemyFooting.Step.AIR:
+				log["near"] = minf(float(log["near"]), e.global_position.distance_to(Vector2(stand, FLOOR_Y)))
+			elif e.global_position.y > FLOOR_Y - 5.0:
+				log["at"] = f
+				log["x"] = e.global_position.x)
+		var way: String = "차 사이" if narrow else "트인 데"
+		_expect(int(log["at"]) >= 0 and int(log["at"]) < 260, "%s에서 %.1f초가 지나도록 지붕에 서 있었다" % [way, 7.0 if int(log["at"]) < 0 else float(log["at"]) / 60.0])
+		_expect(int(log["bent"]) >= 12, "%s에서 웅크리지 않고 뛰었다(%d프레임)" % [way, int(log["bent"])])
+		_expect(float(log["near"]) > 40.0, "%s에서 뛰는 동안 요원에게 %.0fpx까지 붙었다" % [way, float(log["near"])])
+		_expect((float(log["x"]) < stand) == narrow, "%s에서 %.0f에 내려섰다(요원 %.0f)" % [way, float(log["x"]), stand])
+		_expect(int(log["hit"]) > 0, "%s에서 내려선 다음 달려들지 않았다" % way)
+		_foe(i).queue_free()
+		for c: Node in cars:
+			c.queue_free()
+		await _play(2)
 
 # 농성 맵에서 요원이 멀리 있는 발판 위에 서 있다. 순찰병은 곁의 발판에 올라가 버리지 않고, 길을 막은 엄폐를 넘어 사거리 안까지 다가온다.
 # 요원과 높이가 같다는 까닭으로 먼 발판에 오르면, 그 발판을 걸어 내려왔다가 다시 뛰어오르기를 되풀이하며 다가오지 못한다.

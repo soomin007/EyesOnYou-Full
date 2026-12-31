@@ -276,6 +276,8 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		_take_stairs(p)
 	elif foot.seek(e.senses.player_floor, p, FIRE_RANGE if e.hunt else INF):
 		pass
+	elif perched >= HIGH_WAIT and _jumps() and gap <= foot.land_gap + 30.0 and foot.leap_over(e.senses.player_floor, p):
+		perched = 0.0
 	elif _can_find_shot(delta, p, low, level):
 		var to: float = _shot_spot(0.0, p) - e.global_position.x      # 머리 위가 트인 데로 나와서 뛰거나, 요원이 보이는 데로 물러나서 겨눈다
 		_fight_walk(0 if absf(to) <= EnemyLeap.HERE else int(signf(to)), p)

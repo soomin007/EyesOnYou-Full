@@ -149,7 +149,7 @@ func _aboard(p: Player) -> bool:
 func _under(e: Enemy, half: float, low: float, later: float = 0.0) -> bool:
 	var x: float = e.global_position.x
 	if later > 0.0 and absf(x - position.x) < 400.0:
-		x += (e.velocity.x + (ConveyorBelt.flow_at(get_tree(), x) if absf(e.global_position.y - ground) < 12.0 else 0.0)) * later
+		x += (e.velocity.x + (ConveyorBelt.push_on(e, ConveyorBelt.flow_at(get_tree(), x)) if absf(e.global_position.y - ground) < 12.0 else 0.0)) * later
 	return absf(x - position.x) <= half and e.global_position.y > bottom() - 8.0 and e.global_position.y <= low + 24.0
 
 func _fits(e: Enemy) -> bool:
