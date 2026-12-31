@@ -80,11 +80,8 @@ func setup() -> void:
 func is_telegraphing() -> bool:
 	return aim_line != null
 
-# 저격수가 서는 발판 끝은 요원이 올라서는 자리이기도 하다. 몸에 닿으면 다치던 때에는 뛰어오른 요원이 피할 틈이 없어서, 요원이 다가오면
-# 끝에서 물러서게 했다. 그랬더니 요원을 보고 뒤로 쑥 밀리는 것처럼 보였다(2026-12-31 사용자의 지적). 저격수에게서 피할 것은 총 하나다.
-func can_touch() -> bool:
-	return false
-
+# 저격수가 서는 발판 끝은 요원이 올라서는 자리이기도 하다. 그래도 요원을 보고 끝에서 물러서지 않는다. 물러서게 했더니 뒤로 쑥 밀리는 것처럼
+# 보였다(2026-12-31 사용자의 지적). 저격수에게서 피할 것은 총 하나이고, 붙으면 요원이 이긴다.
 func tick(delta: float) -> void:
 	var p := e.find_player()
 	_walk_to_open_shot(delta, p)

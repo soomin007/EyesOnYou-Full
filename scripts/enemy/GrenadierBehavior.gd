@@ -54,10 +54,6 @@ func is_telegraphing() -> bool:
 func turn() -> int:
 	return Turn.AIM if state == State.WINDUP else Turn.NONE
 
-# 몸으로는 다치게 하지 않는다. 붙으면 안전하다는 것을 배우게 하는 적이다.
-func can_touch() -> bool:
-	return false
-
 func on_notice() -> void:
 	super()
 	_stand_down()

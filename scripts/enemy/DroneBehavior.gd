@@ -108,10 +108,6 @@ func tick(delta: float) -> void:
 		_fly_to(way.perch(goal), p)
 	e.move_and_slide()
 
-# 몸으로는 때리지 않는다. 옆에서 뛰어올라 맞히는 것이 답인데, 그 사이에 머리 위로 파고들다 부딪히면 예고 없이 맞는 셈이다.
-func can_touch() -> bool:
-	return false
-
 # 맞으면 거리에 상관없이 깨어난다.
 func on_damaged() -> void:
 	e.parked = false

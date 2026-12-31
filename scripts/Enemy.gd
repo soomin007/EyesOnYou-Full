@@ -1,7 +1,7 @@
 class_name Enemy
 extends CharacterBody2D
 
-# 모든 적의 공통 몸체. 체력과 피해와 사망, 낙하와 발판 끝, 요원 찾기와 시야, 접촉 피해, 처음 마주쳤을 때의 말,
+# 모든 적의 공통 몸체. 체력과 피해와 사망, 낙하와 발판 끝, 요원 찾기와 시야, 처음 마주쳤을 때의 말,
 # 그리고 어느 종류에나 얹히는 엘리트와 황금과 위장을 맡는다.
 # 요원을 언제 알아채고 언제 놓치는지는 scripts/enemy/EnemySenses.gd(senses)가 정한다.
 # 종류마다 다른 행동과 수치와 그림은 scripts/enemy/ 의 행동 객체(behavior)가 맡는다.
@@ -131,7 +131,6 @@ var gaze: float:
 var home: Vector2 = Vector2.ZERO     # 처음 선 자리. 요원을 놓치면 여기로 돌아온다
 var origin_x: float = 0.0            # 지금 순찰의 가운데
 var dir: int = 1
-var touch_cd: float = 0.0
 var dead: bool = false
 var encountered: bool = false
 var visual: Node2D
@@ -280,8 +279,6 @@ func _physics_process(delta: float) -> void:
 			velocity.y = -600.0          # 낮은 엄폐물은 뛰어넘는다
 		move_and_slide()
 		return
-	if touch_cd > 0.0:
-		touch_cd -= delta
 	_check_first_encounter()
 	if _disguised:
 		_update_disguise()
@@ -302,12 +299,10 @@ func _physics_process(delta: float) -> void:
 		behavior.step_aside(delta, out)
 	else:
 		behavior.tick(delta)
-	_check_touch_player()
 
-# 요원의 개머리에 맞았다(CloseHit). way 쪽으로 far 만큼 미끄러지듯 밀려난다. 하던 공격이 끊기고, 그동안과 그 뒤로 잠깐은 몸이 닿아도
-# 요원이 다치지 않는다. 방패로 막았으면 덜 밀린다. 발판의 끝에서는 멈춘다.
+# 요원의 개머리에 맞았다(CloseHit). way 쪽으로 far 만큼 미끄러지듯 밀려난다. 하던 공격이 끊긴다. 방패로 막았으면
+# 덜 밀린다. 발판의 끝에서는 멈춘다.
 const SHOVE_TIME: float = 0.24
-const APART: float = 0.30            # 밀려난 뒤에도 이만큼은 부딪쳐도 다치지 않는다
 var shoved: float = 0.0              # 밀려나는 시간이 남은 만큼. 그림(HumanRig)이 읽는다
 var _shove_v: float = 0.0
 var butted: bool = false             # 지금 맞는 것이 총알이 아니라 개머리인가. 총알 박히는 소리를 내지 않는다
@@ -319,7 +314,6 @@ func shove(way: int, far: float, harm: int) -> void:
 	butted = false
 	if spent():
 		return
-	touch_cd = maxf(touch_cd, 0.0 if behavior.rushing() else SHOVE_TIME + APART)
 	if firm:
 		return
 	shoved = SHOVE_TIME
@@ -333,7 +327,7 @@ func drift() -> float:
 	return _shove_v * shoved / SHOVE_TIME
 
 # 센 불빛이 얼굴에 닿는다(CutLight). 비추는 쪽이 매 틱 부르고, 빛이 떠난 뒤에도 secs 동안은 앞을 보지 못한다.
-# from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다. 눈을 가린 적에게는 부딪쳐도 다치지 않는다.
+# from_x 는 빛이 오는 쪽이다. 무슨 빛인지 보려고 돌아섰다가 눈을 가린다. 눈을 가린 동안에는 아무 공격도 하지 못한다.
 func dazzle(secs: float, from_x: float) -> void:
 	if fuse_lit:
 		return
@@ -341,17 +335,6 @@ func dazzle(secs: float, from_x: float) -> void:
 	reels = true
 	senses.dazed = maxf(senses.dazed, secs)
 	dir = 1 if from_x > global_position.x else -1
-
-func _check_touch_player() -> void:
-	if harmless or reels or touch_cd > 0.0 or NightRules.on or not behavior.can_touch():
-		return
-	var player := find_player()
-	if player == null or not behavior.touches(player):
-		return
-	if player.has_method("take_hit"):
-		# 달려들어 들이받은 것만 공격으로 친다. 서 있는 적의 몸을 대시로 지나가는 것은 아슬아슬하게 피한 것이 아니다.
-		player.take_hit(behavior.touch_damage, behavior.turn() == EnemyBehavior.Turn.RUSH, title())
-		touch_cd = behavior.touch_cooldown
 
 # ─── 피해와 사망 ────────────────────────────────────────────
 

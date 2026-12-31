@@ -633,7 +633,7 @@ func aim_pivot() -> Vector2:
 func aim_from(angle: float) -> Vector2:
 	return aim_pivot() + Vector2(cos(angle) * float(facing), sin(angle)) * AIM_REACH
 
-# 붙어 있는 적은 쏘지 않고 개머리로 친다. 총을 막 쏜 다음이어도 바로 나간다. 기다리게 하면 그사이에 부딪쳐 다친다.
+# 붙어 있는 적은 쏘지 않고 개머리로 친다. 총을 막 쏜 다음이어도 바로 나간다. 기다리게 하면 그사이에 적이 먼저 친다.
 func _jab() -> bool:
 	if jab_cd > 0.0 or dash_timer > 0.0 or not CloseHit.strike(self, (NightSkills.bite() if NightRules.on else _harm()) + 1):
 		return false

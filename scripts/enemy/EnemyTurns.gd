@@ -12,7 +12,11 @@ const RUSH_LIMIT: Array[int] = [1, 1, 1, 1, 1]    # 달려드는 적은 언제�
 # 한 사람이 겨누기 시작하고 다음 사람이 겨누기까지의 가장 짧은 사이(초). 떼로 몰려와도 총알과 총알 사이에 뛸 틈이 남는다.
 const AIM_APART: Array[float] = [1.0, 0.75, 0.62, 0.52, 0.45]
 
+# 하나가 개머리로 치고(EnemyStrike) 다음 사람이 총을 들거나 달려들기까지(초). 예고하는 시간까지 더하면 맞는 때와 맞는 때 사이가 1초쯤 벌어져서, 떼에 둘러싸여도 빠져나올 틈이 남는다.
+const STRIKE_APART: float = 0.5
+
 static var _aimed_at: int = 0                      # 마지막으로 누가 겨누기 시작한 물리 틱
+static var _struck_at: int = -9999                 # 마지막으로 누가 개머리를 내지른 물리 틱
 
 static func may_aim(e: Enemy) -> bool:
 	var limit: int = NightRules.aimers() if NightRules.on else _limit(AIM_LIMIT)
@@ -28,8 +32,15 @@ static func may_aim(e: Enemy) -> bool:
 static func aimed() -> void:
 	_aimed_at = Engine.get_physics_frames()
 
+# 달려들거나 총을 들어 칠 차례인가. 둘은 한 차례를 나눠 쓴다.
 static func may_rush(e: Enemy) -> bool:
+	var since: int = Engine.get_physics_frames() - _struck_at
+	if since >= 0 and float(since) < STRIKE_APART * float(Engine.physics_ticks_per_second):
+		return false
 	return _busy(e, EnemyBehavior.Turn.RUSH) < _limit(RUSH_LIMIT)
+
+static func struck() -> void:
+	_struck_at = Engine.get_physics_frames()
 
 static func _limit(by_act: Array[int]) -> int:
 	return by_act[_act()]

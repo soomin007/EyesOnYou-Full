@@ -67,6 +67,10 @@ const SPARK_INTERVAL: float = 0.12
 
 const TOUCH_DAMAGE: int = 1
 const TOUCH_COOLDOWN: float = 1.0
+const NUDGE: float = 266.0              # 달려들지 않을 때 닿은 요원이 옆으로 밀려나는 빠르기. 다치지는 않는다(최종 보스의 몸과 같은 규칙이다)
+const NUDGE_TIME: float = 0.16
+const NUDGE_LEDGE: float = 46.0         # 밀려날 쪽으로 이만큼 앞에 발판이 없으면 밀지 않는다
+const NUDGE_REST: float = 0.3           # 이만큼 떨어져 있어야 다시 민다
 const TOUCH_BODY: Vector2 = Vector2(80.0, 58.0)     # 요원을 다치게 하는 몸통의 상자. 그려진 몸통보다 조금 작다
 const BODY_HALF: float = 47.0           # 그려진 몸통의 반 너비
 const HERO_BOX: Vector2 = Vector2(28.0, 56.0)       # 요원의 몸. 발이 원점이다
@@ -127,7 +131,8 @@ var story_simplified: bool = false
 var dir: int = 1
 var dead: bool = false
 var visual: Node2D
-var touch_cd: float = TOUCH_COOLDOWN
+var touch_cd: float = TOUCH_COOLDOWN     # 몸에 맞은 요원이 다시 맞기까지
+var _nudge_cd: float = 0.0               # 0 이 되어야 민다. 닿아 있는 동안에는 줄지 않는다
 var falls: int = 0                       # 증기에 맞아 떨어진 횟수. 갑옷이 떨어져 나간 정도이기도 하다
 var stall_t: float = 0.0                 # 누워 있을 남은 시간. 떨어지는 동안에는 줄지 않는다
 var down: int = 0                        # 0 아니다, 1 떨어진다, 2 누워 있다, 3 일어난다
@@ -234,6 +239,7 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	touch_cd = maxf(0.0, touch_cd - delta)
+	_nudge_cd = maxf(0.0, _nudge_cd - delta)
 	if order_t >= 0.0:
 		order_t += delta
 	_track_player_ground()
@@ -414,7 +420,6 @@ func _end_down() -> void:
 		return
 	down = 0
 	stall_t = 0.0
-	touch_cd = maxf(touch_cd, 0.5)       # 바로 옆에서 쏘던 요원이 비켜날 틈
 	bomb_cd = maxf(bomb_cd, 0.6)
 	_hold_debris(false)
 
@@ -778,13 +783,32 @@ func _debris_platforms() -> Array:
 
 # ─── 부딪힘 ───
 
+# 요원이 다치는 것은 붉은 줄을 보이고 달려오거나 내리꽂을 때뿐이다. 떠다니거나 바닥에 박혀 있는 몸에 닿으면 옆으로 밀려나기만 한다.
+# 다치는 이유가 늘 화면에 동작으로 보여야 한다(2026-12-31 사용자 "충돌 피해라는 컨셉을 아예 없애고").
 func _check_touch_player() -> void:
-	if touch_cd > 0.0:
+	var hits: bool = _in_dash()
+	if hits and touch_cd > 0.0:
 		return
 	var p: Node2D = _find_player()
-	if p != null and _overlaps(p.global_position) and p.has_method("take_hit"):
-		p.call("take_hit", TOUCH_DAMAGE, false, "보스와 부딪힘")
+	if p == null or not _overlaps(p.global_position):
+		return
+	if hits and p.has_method("take_hit"):
+		p.call("take_hit", TOUCH_DAMAGE, true, "보스의 내리찍기" if _sweep_state == 6 else "보스의 돌진")
 		touch_cd = TOUCH_COOLDOWN
+	elif not hits and p.has_method("apply_knockback"):
+		# 한 번 밀린 다음에도 그대로 파고들면 지나가게 둔다. 닿을 때마다 밀면 방 끝에 몰린 요원이 보스의 밑으로 빠져나가지 못하고 폭탄을 계속 맞는다
+		var fresh: bool = _nudge_cd <= 0.0
+		_nudge_cd = NUDGE_REST
+		if not fresh:
+			return
+		var side: float = signf(p.global_position.x - global_position.x + 0.01)
+		if not (p as CharacterBody2D).is_on_floor() or _has_floor(p.global_position + Vector2(side * NUDGE_LEDGE, 0.0)):
+			p.call("apply_knockback", Vector2(side * NUDGE, 0.0), NUDGE_TIME)
+
+# 발판에 선 요원을 밀어 떨어뜨리면 다시 올라오는 동안 폭탄만 맞는다. 떨어질 자리면 밀지 않고 겹친 채로 둔다
+func _has_floor(foot: Vector2) -> bool:
+	var q := PhysicsRayQueryParameters2D.create(foot + Vector2(0.0, -8.0), foot + Vector2(0.0, 14.0), 1)
+	return not get_world_2d().direct_space_state.intersect_ray(q).is_empty()
 
 # 발이 foot 에 있는 요원의 몸이 보이는 몸통이나 망치와 겹치는가
 func _overlaps(foot: Vector2) -> bool:

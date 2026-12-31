@@ -11,6 +11,7 @@ extends RefCounted
 #     언제 그 상태로 들어갈지는 평소 상태의 함수(_tick_roaming 등)에서 정한다.
 #  3. 공격을 예고하는 상태라면 is_telegraphing() 에도 넣는다. VEIL 표식의 경고색과 위장 해제가 이 값을 본다.
 #     시작하기 전에 e.on_screen() 과 EnemyTurns 의 차례를 묻고, turn() 에 겨누는 중인지 달려드는 중인지 적는다.
+#     몸이 닿는 것만으로는 아무도 다치지 않는다. 요원이 다치는 것은 언제나 예고가 있는 공격 때문이다(EnemyStrike).
 #     멈출 자리를 고르면 overlapping() 이나 taken() 을, 달리다 멈추면 will_overlap() 을 물어 다른 적과 겹쳐 서지 않게 한다.
 #  4. 맞을 때, 막을 때, 죽을 때 끼어들려면 아래 훅을 덮어쓴다.
 #  5. randf 는 게임 전체가 한 줄로 나눠 쓴다. 새로 부르면 그 뒤의 모든 우연이 달라지므로,
@@ -50,8 +51,6 @@ var flies: bool = false             # 늘 떠 있는 종류. 바닥에 붙이지
 var trim_half_w: float = 16.0       # 엘리트 테두리 치수. StageWaves._spawn_enemy 의 충돌 상자와 맞춘다
 var trim_top_y: float = -42.0
 var trim_bot_y: float = 0.0
-var touch_damage: int = 1
-var touch_cooldown: float = 0.6
 var wakes: bool = false             # 눈과 귀로 요원을 알아채는 종류인가. false 면 언제나 요원을 알고 있다
 var sight: float = EnemySenses.SIGHT_AHEAD   # 바라보는 쪽으로 알아채는 거리
 
@@ -81,7 +80,7 @@ func reel(delta: float) -> void:
 func give_way(delta: float) -> void:
 	reel(delta)
 
-# 이미 달려들고 있는가. 이때는 개머리로 쳐도 밀리지 않는다.
+# 이미 달려들거나 내지르고 있는가. 이때는 개머리로 쳐도 밀리지 않는다.
 func rushing() -> bool:
 	return false
 
@@ -108,14 +107,6 @@ func pretending() -> bool:
 func on_notice() -> void:
 	beat_pause = 0.0
 	e.velocity.x = 0.0
-
-# 닿으면 아픈 종류인가. false 면 접촉 피해가 아예 없다.
-func can_touch() -> bool:
-	return true
-
-# 지금 요원과 닿았는가.
-func touches(player: Node2D) -> bool:
-	return e.global_position.distance_to(player.global_position) < 36.0
 
 # 지금 그쪽에서 날아오는 총알을 막을 자세인가. 그림도 소리도 내지 않고 묻기만 한다.
 func shut(_from_dir: int) -> bool:

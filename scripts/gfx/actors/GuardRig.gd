@@ -2,8 +2,8 @@ class_name GuardRig
 extends HumanRig
 
 # 정찰병. 붉은 방호복에 넓은 어깨판, 각진 투구, 챙 아래 붉은 눈 한 줄.
-# 몸통이 넓고 다리가 짧아 요원보다 무겁게 읽힌다. 어깨가 큰 이유는 어깨로 들이받기 때문이다.
-# 투구 옆 등은 돌진을 준비할 때 붉게 깜빡인다(쓰러진 화면에서 VEIL 이 그렇게 알려 준다).
+# 몸통이 넓고 다리가 짧아 요원보다 무겁게 읽힌다. 어깨가 큰 이유는 어깨를 내밀고 달려들기 때문이다.
+# 투구 옆 등은 달려들 준비를 할 때 붉게 깜빡이고(쓰러진 화면에서 VEIL 이 그렇게 알려 준다), 총을 들어 치려고 할 때는 켜진 채로 있다.
 
 const RED := Color(0.82, 0.235, 0.19)
 const RED_DEEP := Color(0.64, 0.17, 0.165)
@@ -38,6 +38,8 @@ var _rest: float = 0.0
 var _kick: float = 0.0
 var _tell_t: float = 0.0
 var _dip: float = 0.0
+var _wind: float = 0.0             # 총을 어깨 위로 든 정도(EnemyStrike)
+var _blow: float = 0.0             # 개머리를 내지른 정도
 var _start_pose: Stance = Stance.new()
 var _dip_pose: Stance = Stance.new()
 var _call_pose: Stance = Stance.new()
@@ -45,6 +47,8 @@ var _glare_pose: Stance = Stance.new()
 var _fire_pose: Stance = Stance.new()
 var _tell_pose: Stance = Stance.new()
 var _rest_pose: Stance = Stance.new()
+var _wind_pose: Stance = Stance.new()
+var _blow_pose: Stance = Stance.new()
 var _patrol: Gait = Gait.new(1.4, 0.05, 0.040, 0.42, 0.50, 1.1)     # 순찰. 총을 한 손에 내려 들고 어깨를 흔들며 걷는다
 var _hunt: Gait = Gait.new(0.8, 0.05, 0.020, 0.12, 0.50, 1.2)       # 싸울 태세. 총을 어깨에 붙였으므로 윗몸은 조금만 흔들린다
 var _charge: Gait = Gait.new(2.6, 0.125, 0.080, 0.45, 0.30, 1.6)    # 돌진
@@ -127,6 +131,26 @@ func _init() -> void:
 	_rest_pose.bf = Vector2(-5.5, 0.0)
 	_rest_pose.gun = Vector2(3.2, 11.5)
 	_rest_pose.ga = 1.15
+	# 붙은 요원을 치려고 총을 거꾸로 돌려 어깨 위로 든다. 무게를 뒷발에 싣고 윗몸을 젖힌다. 개머리가 요원을 보고 있다.
+	_wind_pose.hip = Vector2(-4.6, -21.6)
+	_wind_pose.lean = -0.26
+	_wind_pose.head = 0.12
+	_wind_pose.turn = -0.34
+	_wind_pose.ff = Vector2(6.8, 0.0)
+	_wind_pose.fa = -0.18
+	_wind_pose.bf = Vector2(-8.4, 0.0)
+	_wind_pose.gun = Vector2(-1.6, -12.8)
+	_wind_pose.ga = -2.84
+	# 앞발을 내디디며 개머리를 앞으로 내지른다. 요원이 치는 자세(AgentRig._fell_pose)와 짝이 된다.
+	_blow_pose.hip = Vector2(3.4, -20.4)
+	_blow_pose.lean = 0.36
+	_blow_pose.head = 0.02
+	_blow_pose.turn = 0.40
+	_blow_pose.ff = Vector2(12.4, 0.0)
+	_blow_pose.bf = Vector2(-10.6, 0.0)
+	_blow_pose.ba = 0.5
+	_blow_pose.gun = Vector2(11.8, -1.6)
+	_blow_pose.ga = -2.98
 
 # 떼로 몰려오는 경비(Enemy.swarm)는 투구와 갑옷 없이 복면과 붉은 천옷만 입는다. 한 발이면 쓰러진다는 것이 생김새로 보인다.
 var light: bool = false
@@ -337,6 +361,8 @@ func _pose(dt: float) -> void:
 	_rush = ease_to(_rush, 1.0 if state == CHARGE else 0.0, 20.0, dt)
 	_rest = ease_to(_rest, 1.0 if state == REST else 0.0, 9.0, dt)
 	_dip = ease_to(_dip, 1.0 if mb("crouching") else 0.0, 22.0, dt)
+	_wind = ease_to(_wind, 1.0 if mb("winding") else 0.0, 16.0 if mb("winding") else 30.0, dt)
+	_blow = ease_to(_blow, 1.0 if mb("swinging") else 0.0, 48.0 if mb("swinging") else 9.0, dt)
 	read_mood(dt)
 	_beam = ease_to(_beam, 1.0 if b("lantern") else 0.0, 10.0, dt)
 	_call = ease_to(_call, 1.0 if b("calling") else 0.0, 13.0, dt)
@@ -417,6 +443,8 @@ func _pose(dt: float) -> void:
 	st.toward(_fire_pose, _fire)
 	st.toward(_tell_pose, _tell)
 	st.toward(_rest_pose, _rest)
+	st.toward(_wind_pose, _wind)
+	st.toward(_blow_pose, _blow)
 	if _rest > 0.05:
 		st.hip.y += sin(clock * 9.0) * 0.7 * _rest
 		st.lean += sin(clock * 9.0) * 0.03 * _rest
@@ -430,21 +458,21 @@ func _pose(dt: float) -> void:
 	# 요원을 알고 있는 동안에는 개머리를 어깨에 붙이고 총구를 내린 채 고개를 들고 걷는다(움직이거나 돌아설 때의 로 레디 자세).
 	# 쏘기 전에는 무릎을 꿇으며 총구를 수평으로 올리고 뺨을 총에 댄다. 몸과 총구와 고개가 함께 바뀌어 쏠 때를 미리 알 수 있다.
 	# 다른 동작을 하는 동안에는 그 동작의 자리에 총을 둔다.
-	var busy: float = maxf(maxf(maxf(_rush, _tell), maxf(_rest, _dip)), maxf(start, maxf(_call, _glare)))
+	var busy: float = maxf(maxf(maxf(_rush, _tell), maxf(_rest, _dip)), maxf(maxf(start, maxf(_wind, _blow)), maxf(_call, _glare)))
 	# 손전등을 켜고 있으면 총을 수평으로 들고 비춘다(어두운 방).
 	var held: float = maxf(maxf(alert, _beam) * (1.0 - busy), _fire) * (1.0 - 0.7 * turned * turned)
 	brace(0.6 - 0.3 * held)
 	trail(dt, 1.0 - 0.6 * held)
 	shoulder_gun(held, lerpf(lerpf(0.52 + look * 0.8, 0.04 + f("lantern_tilt"), _beam), 0.05 + f("gun_tilt"), _fire) - _kick * 0.06, _kick * 1.4, 3.0 * _fire)
 	climb_into()
-	plant(moved, dt, ground)
+	plant(moved * (1.0 - _blow), dt, ground)      # 내지르며 내디딜 때는 두 발이 몸과 함께 나간다. 뒷발을 바닥에 붙여 두면 다리가 찢어지며 주저앉는다
 	on_treads(ground)
 	solve()
 	haul(7.4, 3.8, 0.55, dt)
 	put(BREAST, tip(CHEST, Vector2(5.4 * (cos(FACE - st.turn) - cos(FACE)), 0.0)), bone_angle(CHEST))
 	# 돌진 예고 등. 예고가 시작되면 바로 켜지고 초당 세 번보다 느리게 깜빡인다.
 	_tell_t = _tell_t + dt if state == TELL else 0.0
-	glow.x = maxf(_rush, _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))
+	glow.x = maxf(maxf(_rush, _wind), _tell * (1.0 if fmod(_tell_t * 2.8, 1.0) < 0.62 else 0.2))
 	show_flash(_end(), _kick, Fx.ENEMY_FLASH, 20.0)
 
 # 지금 그려진 총구의 자리(월드). 탄의 그림이 여기서 시작한다.
