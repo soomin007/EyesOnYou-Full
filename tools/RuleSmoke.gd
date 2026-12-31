@@ -99,7 +99,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -1316,6 +1316,57 @@ func _crowd_lead_case() -> void:
 			_check("나머지는 한 발에 쓰러지는 떼다", not men.is_empty() and heavy.size() <= led, "%d/%d" % [heavy.size(), led])
 			GameState.level = Difficulty.FIELD
 			await _shut(stage)
+	_rushed = false
+
+# 레버로 여는 문 너머에 서 있는 무리(통신 중계소의 마지막 방). 문이 닫혀 있는 동안에는 가만히 서 있고, 열리면 앞장부터 걸어 나온다.
+# 줄을 타고 내려오게 했을 때는 내려서기도 전에 요원이 출구로 나가 버렸다(2026-12-31). 싸우지 않고 달리기만 하는 요원도 나가기 전에 공격을 받는지 네 난이도에서 본다.
+func _door_rush_case() -> void:
+	_rushed = true
+	for level: int in Difficulty.NAMES.size():
+		var stage: Stage = await _boot("route_relay_station", 9, func() -> void: GameState.level = level, 2) as Stage
+		var name: String = Difficulty.NAMES[level]
+		var row: Dictionary = (stage._map_data.get("rush", []) as Array).filter(func(r: Dictionary) -> bool: return r.has("door"))[0]
+		var gate_x: float = float(row["x"])
+		var p: Player = stage.player as Player
+		p.set_physics_process(false)
+		p.invuln = 9999.0
+		var men: Array = stage.rush.behind_door.duplicate()
+		_check("%s: 문 너머에 난이도만큼 서 있다" % name, men.size() == Difficulty.crew(row["men"]).size(), str(men.size()))
+		_check("%s: 로봇은 %s" % [name, "없다" if level == Difficulty.STORY else "맨 앞에 선다"],
+			men.all(func(e: Enemy) -> bool: return not e.elite) if level == Difficulty.STORY else ((men[0] as Enemy).elite and men.all(func(e: Enemy) -> bool: return e.global_position.x >= (men[0] as Enemy).global_position.x)))
+		p.global_position = (stage._map_data["mid_gate"] as Dictionary)["lever"]
+		var stood: Array = men.map(func(e: Enemy) -> float: return e.global_position.x)
+		await _ticks(90)
+		_check("%s: 문이 닫혀 있는 동안 요원을 모른 채 서 있다" % name, range(men.size()).all(func(i: int) -> bool:
+			return not (men[i] as Enemy).senses.engaged() and absf((men[i] as Enemy).global_position.x - float(stood[i])) < 4.0))
+		stage.mid_gate._open_mid_gate()
+		var hit_at: float = INF            # 요원이 처음 공격을 받는 x
+		var foes: Dictionary = {}
+		p.global_position.y = stage.GROUND_Y
+		while p.global_position.x < stage._goal_pos.x:
+			p.global_position.x += 4.0          # 멈추지 않고 달린다. 1초에 240px 이다
+			await get_tree().physics_frame
+			for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+				var how: PatrolBehavior = e.behavior as PatrolBehavior
+				if how != null and how.state in [PatrolBehavior.State.FIRING, PatrolBehavior.State.STRIKING, PatrolBehavior.State.CHARGING]:
+					foes[e.get_instance_id()] = true
+					hit_at = minf(hit_at, p.global_position.x)
+		_check("%s: 달려서 나가도 출구에 닿기 전에 둘 이상과 싸운다" % name, foes.size() >= 2 and hit_at < stage._goal_pos.x - 200.0, "%d명, 처음 x%d" % [foes.size(), int(minf(hit_at, 9999.0))])
+		await _shut(stage)
+		stage = await _boot("route_relay_station", 9, func() -> void: GameState.level = level, 2) as Stage
+		p = stage.player as Player
+		p.set_physics_process(false)
+		p.invuln = 9999.0
+		p.global_position = (stage._map_data["mid_gate"] as Dictionary)["lever"]
+		men = stage.rush.behind_door.duplicate()
+		await _ticks(20)
+		stage.mid_gate._open_mid_gate()
+		p.global_position.y = stage.GROUND_Y      # 차단기를 내린 요원은 발판에서 바닥으로 내려선다
+		await _ticks(110)
+		_check("%s: 문이 열리면 앞장이 문 밖으로 나온다" % name, (men[0] as Enemy).global_position.x < gate_x - 24.0, str(int((men[0] as Enemy).global_position.x)))
+		_check("%s: 모두 요원을 알고 있다" % name, men.all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead or (e as Enemy).senses.engaged()))
+		GameState.level = Difficulty.FIELD
+		await _shut(stage)
 	_rushed = false
 
 # 경비를 모두 잡아야 열리는 문은 문 앞에 마지막으로 내려오는 떼까지 센다. 처음에 선 경비만 잡아도 열리면 떼는 지나쳐도 되는 적이 되어 방의 마무리가 싱겁다.

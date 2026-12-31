@@ -68,6 +68,8 @@ func _room(rid: String, seg: int, rows: Array) -> void:
 	add_child(stage)
 	await _ticks(40)
 	for row: Dictionary in rows:
+		if row.has("door"):                      # 줄을 타고 내려오지 않는다. tools/RuleSmoke.gd 의 door_rush 가 본다
+			continue
 		await _group("%s:%d" % [rid.trim_prefix("route_"), seg], row)
 	stage.queue_free()
 	await _ticks(4)

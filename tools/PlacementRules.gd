@@ -808,10 +808,51 @@ static func rush_ledge(layout: Dictionary, one: Dictionary, x: float) -> String:
 			return "먼저 서 있는 적과 겹친다"
 	return ""
 
+# 무리에 적힌 한 사람의 x. 숫자 하나로 적기도 하고 성질을 붙인 사전으로 적기도 한다.
+static func man_x(m: Variant) -> float:
+	return float((m as Dictionary)["x"]) if m is Dictionary else float(m)
+
+# 총알을 받아 주는 사람인가. 로봇 둘(ace, elite)과 방패병이다.
+static func _takes_shots(m: Variant) -> bool:
+	return m is Dictionary and ((m as Dictionary).get("ace") == true or (m as Dictionary).get("elite") == true or str((m as Dictionary).get("kind", "")) == "shield")
+
+const DOOR_CLEAR: float = 60.0           # 문의 반폭 24에 로봇의 반폭과 틈을 더했다
+
+# 레버로 여는 문 너머에 처음부터 서 있는 무리("door"). 줄을 타고 내려오지 않으므로 화면과 거리의 규칙이 다르다.
+static func _check_door(layout: Dictionary, one: Dictionary) -> Array:
+	var bad: Array = []
+	var g: Dictionary = layout.get("mid_gate", {})
+	if str(g.get("mode", "")) != "lever" or float(g.get("x", 0.0)) != float(one["x"]):
+		return ["문 너머의 무리(x%d)가 기다릴 문이 없다. 레버로 여는 문의 자리에 적는다" % int(one["x"])]
+	var gate_x: float = float(g["x"])
+	var ahead: float = way(layout)
+	var men: Array = one.get("men", [])
+	if men.is_empty() or men.size() > RUSH_MEN:
+		bad.append("문 너머의 무리가 %d명이다(1~%d)" % [men.size(), RUSH_MEN])
+	var spots: Array = men.map(func(m: Variant) -> float: return man_x(m))
+	if not men.is_empty() and not (_takes_shots(men[0]) and spots.all(func(x: float) -> bool: return (x - float(spots[0])) * ahead >= 0.0)):
+		bad.append("문 너머의 무리는 총알을 받을 앞장이 문에서 가장 가까이 선다")
+	for i in 2:                                   # 베테랑 요원에서 맨 뒤에 이어 서는 사람들
+		spots.append(float(spots[-1]) + StageRush.BESIDE * ahead)
+	for i in spots.size():
+		var u: Dictionary = _unit("patrol", Vector2(float(spots[i]), MapData.floor_top(layout, float(spots[i])) - 2.0))
+		if (float(spots[i]) - gate_x) * ahead < DOOR_CLEAR:
+			bad.append("%s 문 너머에 서지 않는다" % _name(u))
+		bad.append_array(_check_spot(layout, u) + _check_goal(layout, u))
+		if i > 0 and absf(float(spots[i]) - float(spots[i - 1])) < StageRush.BESIDE:
+			bad.append("%s 앞사람과 너무 붙어 선다" % _name(u))
+		for u2 in _entries(layout.get("enemies", {})):
+			if absf((u2["at"] as Vector2).x - float(spots[i])) < 44.0 and absf((u2["at"] as Vector2).y - (u["at"] as Vector2).y) < 40.0:
+				bad.append("%s 먼저 서 있는 적과 겹친다" % _name(u))
+	return bad
+
 static func _check_rush(layout: Dictionary, units: Array) -> Array:
 	var bad: Array = []
 	var world: Vector2 = layout.get("world_size", Vector2(4400.0, 720.0))
 	for one: Dictionary in layout.get("rush", []):
+		if one.has("door"):
+			bad.append_array(_check_door(layout, one))
+			continue
 		var men: Array = one.get("men", [])
 		var name: String = "몰려오는 무리(%s)" % ("x%d" % int(one["x"]) if one.has("x") else ("y%d" % int(one["y"]) if one.has("y") else "웨이브 %d" % (int(one["wave"]) + 1)))
 		if men.is_empty() or men.size() > RUSH_MEN:
@@ -834,8 +875,8 @@ static func _check_rush(layout: Dictionary, units: Array) -> Array:
 	if not g.is_empty():
 		for one: Dictionary in layout.get("rush", []):
 			for m in one.get("men", []):
-				var x: float = float((m as Dictionary)["x"]) if m is Dictionary else float(m)
-				if one.has("x") and (float(one["x"]) < float(g["x"])) != (x < float(g["x"])):
+				var x: float = man_x(m)
+				if one.has("x") and not one.has("door") and (float(one["x"]) < float(g["x"])) != (x < float(g["x"])):
 					bad.append("몰려오는 무리의 %d 자리와 선 사이를 관문이 막는다" % int(x))
 	return bad
 

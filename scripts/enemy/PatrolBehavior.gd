@@ -22,6 +22,8 @@ const SWARM_GAPS: Array[float] = [130.0, 180.0, 230.0]
 const GAP_SLACK: float = 26.0         # 지키려는 거리에서 이만큼은 어긋나도 움직이지 않는다
 const ARM_GAP: float = 30.0           # 치지 않는 동안 요원이 이보다 가까우면 반걸음 물러선다. 두 사람이 겹쳐 한 몸으로 보이지 않게 한다
 const BACK_GAP: float = 120.0      # 치고 난 다음에는 이만큼 물러난다. 요원의 코앞에 선 채로 쏘거나 또 치면 숨을 돌릴 틈이 없다
+const SALLY_MOST: float = 1.6         # 앞이 막혀 이만큼 지나도 다 나오지 못하면 그 자리에서 싸운다
+const SALLY_NEAR: float = 6.0         # 걸어 나올 자리(Enemy.sally)에 이만큼 가까워지면 다 나온 것이다
 const FRIEND_GAP: float = 46.0        # 앞선 동료와 이만큼 가까우면 멈춘다. 둘이 겹쳐 하나로 보이지 않게 한다
 
 # 사격
@@ -85,6 +87,7 @@ var gap_slot: int = 0           # GAPS 의 몇 번째 거리를 지키는가
 var cornered: bool = false      # 물러설 곳이 없는가. 그러면 맞받아 들이받는다
 var boxed: bool = false         # 뒤가 막혀 나섰는데 앞도 막혔는가. 다음에 쏠 때까지 그 자리에 선다. 아니면 좁은 자리의 끝에서 끝으로 쉬지 않고 오간다
 var held: float = 0.0           # 다른 적과 겹쳐서 쏘기를 미룬 시간. 떨어지면 다시 0이다
+var sallied: float = 0.0        # 문 밖으로 걸어 나오기 시작한 뒤 지난 시간(Enemy.sally)
 var stay: float = 0.0           # 비켜선 자리에 이만큼 더 머문다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
 var foot: EnemyFooting = null
@@ -240,6 +243,8 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	if e.senses.sees and strike.ready(p):
 		_start_strike(p)
 		return
+	if is_finite(e.sally) and _sally_out(delta, p):
+		return
 	wall.look(delta, p)
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
@@ -309,6 +314,15 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	else:
 		# 다른 층에 있다. 옮겨 갈 자리를 찾아 요원 쪽으로 다가가되 바로 밑이나 위에서는 멈춘다.
 		_fight_walk(e.dir if gap > foot.land_gap + 30.0 else 0, p)
+
+# 문 밖의 정해진 자리까지 걸어 나온다. 앞사람을 앞지르지 않으므로 앞장이 맨 앞에 선 채로 나온다. 다 나왔거나 요원이 이미 지나갔으면 false.
+func _sally_out(delta: float, p: Node2D) -> bool:
+	var way: int = int(signf(e.sally - e.global_position.x))
+	sallied += delta
+	if sallied < SALLY_MOST and absf(e.sally - e.global_position.x) > SALLY_NEAR and way == e.dir and _fight_walk(way, p):
+		return true
+	e.sally = INF
+	return false
 
 # 제자리 경비도 쏠 수 없는 높이에서 요원을 보고 있기만 하면 자리를 뜬다. 그대로 두면 문을 지키는 단 위에서 내려다보기만 한다.
 func _weigh_post(delta: float, p: Node2D, level: bool, gap: float) -> void:

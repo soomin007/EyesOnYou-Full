@@ -6,9 +6,11 @@ extends StageModule
 #   {"x": 1200.0, "men": [1560.0, 1610.0, 860.0, {"kind": "shield", "x": 1700.0}]}
 #   {"y": 1780.0, "at": 800.0, "from": 1350.0, "men": […]}      세로 방. y 를 지나 올라서면 온다. from 은 줄을 맨 자리의 높이이고, at 은 요원이 올라서는 x 로 검사 도구만 읽는다
 #   {"x": 4300.0, "gate": true, "men": […]}      경비를 모두 잡아야 열리는 문 앞의 마지막 싸움. 이 사람들도 문이 세고, 자리가 날 때까지 기다렸다가 꼭 온다
+#   {"x": 2620.0, "door": true, "men": […]}      레버로 여는 문(mid_gate) 너머에 처음부터 서 있다가, 문이 열리는 순간 요원 쪽으로 쏟아져 나온다. x 는 문의 자리이고, 문에서 가까운 사람부터 적는다
 #   {"wave": 1, "after": 5.0, "men": […]}      문이 잠긴 방(웨이브)에서는 그 웨이브가 시작되고 after 초 뒤에 온다. 첫 웨이브가 0 이다
 #   {"x": 1700.0, "elite": true} 는 무리의 앞장이다. 대형 로봇이 줄 없이 함께 뛰어내린다(막 4부터). 난이도가 "이야기"이면 여느 떼와 같다
 #   {"x": 1700.0, "ace": true} 는 경비 로봇이 앞장서는 무리다(막 2부터)
+#   {"x": 1700.0, "tough": true} 는 가벼운 차림이 아니라 여느 경비다
 #   "next": true 는 앞 무리의 나머지다. 둘씩 나누어 자주 내리는 방에서 쓴다. 경험치를 또 남기지 않고, 난이도가 "이야기"이면 오지 않는다
 #
 # 2026-12-28 "적이 쏟아져 나오고 내가 쓸어 담아야 재미있는데 맵이 텅텅 빈 느낌이다. 뒤로 갈수록 강하든지 많든지 해야 한다"에서 나왔다.
@@ -17,6 +19,10 @@ extends StageModule
 # - 매달려 내려오는 동안에도 맞는다. 땅에 닿기 전에 뛰어서 쏘면 싸움이 짧아진다.
 # - 동시에 겨누는 수와 총알 사이의 틈은 EnemyTurns 가 막는다. 수가 늘어도 피할 틈은 그대로다.
 # - 화면에 싸우는 적이 많으면 자리가 날 때까지 기다렸다가 온다. 한꺼번에 겹치지 않고 끊이지 않게 이어진다.
+# 2026-12-31 "조무래기들은 공격 한 방에 다 쓸려나가서 의미가 없어 보인다"에서 한 무리를 세우는 차례를 정했다.
+# - 앞장이 요원에게서 가장 가까운 자리에 내려와 총알을 받는다. 맨 뒤에 두었을 때는 꿰뚫는 총알 한 발에 앞의 넷이 사라지고 로봇만 남았다.
+# - 나머지는 앞장의 바로 뒤와, 요원의 등 뒤나 발판 위로 나눈다. 네 사람을 한 줄로 세우지 않는다(tools/PlacementRules.gd 의 _check_swept).
+# - 표에는 앞장을 맨 먼저 적고, 등 뒤로 오는 사람을 맨 나중에 적는다. 난이도가 낮으면 뒤에서부터 덜어 내기 때문이다.
 # 한 무리에 몇 사람이 오는지는 난이도에 따라 다르다(Difficulty.crew). 자리는 tools/RushPlan.gd 가 고르고 tools/PlacementRules.gd 가 검사한다.
 
 const APART: float = 0.15                          # 한 사람이 내려오고 다음 사람이 내려오기까지
@@ -28,8 +34,11 @@ const HOLD: int = 120                              # 설 자리가 나지 않아
 const CLEAR: float = 130.0                         # 요원의 머리 위로는 내려오지 않는다
 const IN_SIGHT: float = 600.0                      # 화면의 반. 자리를 새로 고를 때는 요원이 볼 수 있는 데로 고른다
 const PERIL: float = 46.0                          # 장치에 다치는 구간과 배전함에서 이만큼은 비켜 내려선다
+const BESIDE: float = 46.0                         # 문 너머에 이어 세우는 사람 사이의 거리(PatrolBehavior.FRIEND_GAP)
+const SALLY: float = 130.0                         # 문이 열리면 이만큼 걸어 나온 다음에 싸운다
 const SAY: String = "위에서 내려옵니다! 바닥에 닿기 전에 쏘세요."
 
+var behind_door: Array = []                        # 잠긴 문 너머에 서서 문이 열리기를 기다리는 무리
 var _lines: Array = []                             # 아직 부르지 않은 무리
 var _due: Array = []                               # 자리가 나기를 기다리는 무리 [자료, 기다린 시간]
 var _wave_t: Dictionary = {}                       # 무리의 자료 → 그 웨이브가 시작한 뒤 흐른 시간
@@ -38,6 +47,48 @@ func arm() -> void:
 	_lines = (host._map_data.get("rush", []) as Array).duplicate()
 	if Difficulty.calm():
 		_lines = _lines.filter(func(one: Dictionary) -> bool: return not one.has("next"))
+	for one: Dictionary in _lines:
+		if one.has("door") and behind_door.is_empty():      # 재는 도구가 표를 바꾸고 다시 부를 때 두 번 세우지 않는다
+			_stand(one)
+	_lines = _lines.filter(func(one: Dictionary) -> bool: return not one.has("door"))
+
+# 문 너머에 서 있을 무리를 세운다. 문이 열리기 전에는 소리도 듣지 못하고 요원을 보지도 못한다(문이 가린다).
+# 베테랑 요원에게만 더 오는 적은 방의 자료에 자리가 없으므로 맨 뒤에 이어 세운다.
+func _stand(one: Dictionary) -> void:
+	var men: Array = Difficulty.crew(one["men"])
+	var last: float = float(one["x"])
+	var out: float = 1.0                               # 문에서 멀어지는 쪽
+	var gem: bool = true
+	for i in men.size():
+		var man: Dictionary = (men[i] as Dictionary).duplicate() if men[i] is Dictionary else {"x": float(men[i])}
+		if i == 0:
+			out = signf(float(man["x"]) - last)
+		elif i >= (one["men"] as Array).size():
+			man["x"] = last + BESIDE * out
+		last = float(man["x"])
+		var mine: bool = gem and _lead_of(man) == ""
+		gem = gem and not mine
+		var traits: Dictionary = _traits(man, mine)
+		traits.merge({"face": int(-out), "post": true})
+		if man.has("tough"):
+			traits["ace"] = false                      # 문 너머로 보이는 모습이 판마다 달라지지 않게 한다
+		var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[str(man.get("kind", "patrol"))]), Vector2(float(man["x"]), MapData.floor_top(host._map_data, float(man["x"]))), -1, -1, false, false, traits) as Enemy
+		e.set_meta("door", true)
+		host._enemies_remaining += 1
+		behind_door.append(e)
+
+# 문이 열렸다(StageMidGate). 서 있던 무리가 앞장부터 문 밖으로 걸어 나와 싸운다. 문 안에 그대로 서서 쏘면 요원은 좁은 문틈으로 한 사람씩만 상대한다.
+func burst() -> void:
+	for e: Variant in behind_door:
+		if not is_instance_valid(e) or (e as Enemy).dead:
+			continue
+		var man: Enemy = e
+		man.remove_meta("door")
+		man.post = false
+		man.hunt = true
+		man.senses.rouse()
+		man.sally = man.global_position.x + float(man.face) * SALLY
+	behind_door.clear()
 
 func tick(delta: float) -> void:
 	if (_lines.is_empty() and _due.is_empty()) or host.goal_reached or not is_instance_valid(host.player):
@@ -104,7 +155,7 @@ func fighting() -> int:
 	var n: int = 0
 	for node in host.get_tree().get_nodes_in_group("enemy"):
 		var e := node as Enemy
-		if e != null and not e.spent() and not e.has_meta("avoid_only") and e.on_screen():
+		if e != null and not e.spent() and not e.has_meta("avoid_only") and not e.has_meta("door") and e.on_screen():
 			n += 1
 	return n
 
@@ -124,6 +175,7 @@ func _drop(one: Dictionary) -> void:
 	for k in range((one.get("men", []) as Array).size(), left.size()):
 		left[k]["x"] = _behind(left.slice(0, k), top, gate)
 	var held: int = 0
+	var gem: bool = not one.has("next")                # 이 무리의 경험치를 아직 아무에게도 맡기지 않았다
 	while not left.is_empty():
 		var k: int = _open(left, top, held)
 		if k < 0:                                      # 내려설 자리가 난 사람이 없다. 자리가 날 때까지 기다린다
@@ -132,7 +184,9 @@ func _drop(one: Dictionary) -> void:
 				return
 			continue
 		held = 0
-		var e: Enemy = _lower(left[k], top, left.size() == men.size() and not one.has("next"), wave_of(one))
+		var mine: bool = gem and _lead_of(left[k]) == ""
+		gem = gem and not mine
+		var e: Enemy = _lower(left[k], top, mine, wave_of(one))
 		if gate:
 			host.mid_gate.join(e)
 		left.remove_at(k)
@@ -142,10 +196,12 @@ func _drop(one: Dictionary) -> void:
 
 # 베테랑 요원에게만 더 오는 적의 자리. 방의 자료에는 이들의 자리가 없다. 맨 나중에 내려오므로 되도록 요원에게서 먼 쪽에 세운다.
 # 앞에 온 사람과 같은 자리에 두면 그 사람이 비켜날 때까지 줄에 오르지 못하고, 싸움이 끝나 갈 때 혼자 내려온다.
+# 앞장(표의 첫 사람)이 온 쪽부터 찾는다. 무리가 앞뒤로 나뉘어 오므로, 먼 쪽만 보면 등 뒤에 적힌 사람의 곁에 로봇이 하나 더 내려온다.
 func _behind(men: Array, top: float, gate: bool) -> float:
 	var me: float = host.player.global_position.x
 	var spots: Array = men.map(func(m: Dictionary) -> float: return float(m["x"]))
-	spots.sort_custom(func(a: float, b: float) -> bool: return absf(a - me) > absf(b - me))
+	var front: float = signf(float(men[0]["x"]) - me)
+	spots.sort_custom(func(a: float, b: float) -> bool: return absf(a - me) > absf(b - me) if signf(a - me) == signf(b - me) else signf(a - me) == front)
 	var far: float = maxf(IN_SIGHT, absf(float(spots[0]) - me))
 	var bad: Array[Vector2] = perils(host._map_data, gate)
 	for box: Dictionary in host._map_data.get("boxes", []):
@@ -185,15 +241,25 @@ func _aside(x: float, top: float) -> float:
 			return there
 	return x
 
-# 한 사람을 내려보낸다. 경험치는 무리에서 하나만 남긴다. 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다. 앞장은 제 몫을 따로 남긴다.
+# 무리의 앞장이면 어느 로봇인가. 앞장이 아니면 빈 글자다. "이야기"에는 앞장이 없다.
+func _lead_of(man: Dictionary) -> String:
+	return "" if Difficulty.calm() else ("elite" if man.get("elite") == true else ("ace" if man.get("ace") == true else ""))
+
+# 표에 적힌 한 사람의 성질. 경험치는 무리에서 하나만 남긴다(gem). 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다. 앞장은 제 몫을 따로 남긴다.
+func _traits(man: Dictionary, gem: bool) -> Dictionary:
+	var kind: String = str(man.get("kind", "patrol"))
+	var lead: String = _lead_of(man)
+	if lead != "":
+		return {"gem": man.get("gem", true), lead: true}
+	var traits: Dictionary = {"gem": gem or kind != "patrol"}
+	if kind == "patrol" and not man.has("tough"):
+		traits["swarm"] = true
+	return traits
+
+# 한 사람을 내려보낸다.
 func _lower(man: Dictionary, top: float, gem: bool, wave: int) -> Enemy:
 	var kind: String = str(man.get("kind", "patrol"))
-	var traits: Dictionary = {"gem": true} if gem or kind != "patrol" else {"gem": false}
-	var lead: String = "" if Difficulty.calm() else ("elite" if man.get("elite") == true else ("ace" if man.get("ace") == true else ""))
-	if lead != "":
-		traits = {"gem": man.get("gem", true), lead: true}
-	elif kind == "patrol" and not man.has("tough"):
-		traits["swarm"] = true
+	var traits: Dictionary = _traits(man, gem)
 	var at: Vector2 = host.waves.free_landing(Vector2(_aside(float(man["x"]), top), top), PACE)
 	var e := host.waves._spawn_enemy(int(StageWaves.KIND_IDS[kind]), at, wave, -1, false, false, traits) as Enemy
 	e.set_meta("rush", true)

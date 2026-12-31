@@ -259,6 +259,7 @@ func _open_mid_gate() -> void:
 			(n as Node).call("halt")
 	if _mid_gate_col != null and is_instance_valid(_mid_gate_col):
 		_mid_gate_col.set_deferred("disabled", true)
+	host.rush.burst()            # 문 너머에 서 있던 무리가 나온다
 	if _mid_gate_lamp != null and is_instance_valid(_mid_gate_lamp):
 		DeviceArt.set_lamp(_mid_gate_lamp, DeviceArt.GO)
 	if host.dark.by_lever():
