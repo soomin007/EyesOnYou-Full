@@ -48,6 +48,9 @@ static func _subway_transfer() -> Dictionary:
 		"rush": [
 			{"x": 800.0, "men": [1215.0, 1262.0, 1308.0]},
 			{"x": 1540.0, "men": [1870.0, 1990.0]},      # 방패병을 지난 다음에 만난다. 전에는 땅에 경비가 한 명 더 서 있어서, 방패를 뚫는 동안 그 총알을 그대로 맞았다
+			# 둘째 지붕의 끝에 다가서면 포탑의 뒤쪽으로 내려온다. 배전함에 손을 대면 포탑이 기다리고 선 셋을 바로 쓸어 준다.
+			# 손을 댄 다음에 부르게 했더니, 내려서기 전에 요원이 나가 버렸다(2026-12-31).
+			{"x": 1900.0, "men": [{"x": 2330.0, "tough": true}, {"x": 2380.0, "tough": true}, {"x": 2425.0, "tough": true}]},
 		],
 		"devices": ["link"],
 		# 두 케이블이 나란히 가는 자리에서 겹치지 않게 11 을 띄운다. 둘째 포탑은 첫째보다 느리게 겨눈다. 두 줄이 번갈아 와야 어느 쪽의 배전함부터 갈지를 고른다.
@@ -56,8 +59,7 @@ static func _subway_transfer() -> Dictionary:
 				"feed": [Vector2(2760, -74), Vector2(1176, -74), Vector2(1158, -58)], "rods": HANGERS.slice(0),
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8]},
 			{"what": "gun", "at": Vector2(2092, 318), "box": Vector2(2092, 130), "look": PI, "pace": 1.6, "wake": 1700.0,
-				"feed": [Vector2(2760, -85), Vector2(2118, -85), Vector2(2100, -69)], "rods": HANGERS.slice(5),
-				"crowd": [["patrol", Vector2(2330, 420), {"face": -1}, 1.2], ["patrol", Vector2(2380, 420), {"face": -1}, 1.7], ["patrol", Vector2(2425, 420), {"face": -1}, 2.2]]},
+				"feed": [Vector2(2760, -85), Vector2(2118, -85), Vector2(2100, -69)], "rods": HANGERS.slice(5)},
 		],
 		"rewards": {
 			"xp_orbs":    [Vector2(2000, 188.0), Vector2(2050, 188.0)],

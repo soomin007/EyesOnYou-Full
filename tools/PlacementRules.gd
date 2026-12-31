@@ -108,6 +108,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 			for line in _check_kinds(rid, act, _entries((waves[i] as Dictionary).get("enemies", {}))):
 				bad.append("웨이브 %d의 %s" % [i + 1, line])
 		bad.append_array(_check_rush(layout, []))
+		bad.append_array(_check_swept(layout, act))
 		return bad
 	var standing: Array = _entries(layout.get("enemies", {}))
 	for d in layout.get("deceits", []):
@@ -129,6 +130,8 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 	bad.append_array(_check_gate(layout, standing))
 	bad.append_array(_check_ambushes(layout, act, rid))
 	bad.append_array(_check_rush(layout, standing))
+	bad.append_array(_check_swept(layout, act))
+	bad.append_array(_check_late(layout))
 	bad.append_array(_check_leads(layout, act))
 	bad.append_array(_check_night(layout))
 	return bad
@@ -878,6 +881,71 @@ static func _check_rush(layout: Dictionary, units: Array) -> Array:
 				var x: float = man_x(m)
 				if one.has("x") and not one.has("door") and (float(one["x"]) < float(g["x"])) != (x < float(g["x"])):
 					bad.append("몰려오는 무리의 %d 자리와 선 사이를 관문이 막는다" % int(x))
+	return bad
+
+const SWEPT: int = 4                 # 총알을 받아 줄 사람 없이 이만큼이 한 줄로 서면 꿰뚫는 총알 한 발에 모두 쓰러진다
+const SWEPT_ACT: int = 2             # 꿰뚫는 총알은 막 3부터 흔해진다. 앞의 두 막에서는 줄지어 선 떼를 쓸어 담게 둔다
+const SHOT_FAR: float = 495.0        # 요원의 총알이 닿는 거리(Bullet)
+
+# 한 무리에서 요원의 한쪽, 같은 바닥에 선 사람들을 본다. 넷 이상이면 요원에게 가장 가까운 사람이 로봇이나 방패병이어야 한다.
+static func _check_swept(layout: Dictionary, act: int) -> Array:
+	var bad: Array = []
+	if act < SWEPT_ACT:
+		return bad
+	for one: Dictionary in layout.get("rush", []):
+		var me: float = float(one.get("x", one.get("at", (layout.get("player_start", Vector2.ZERO) as Vector2).x)))
+		var rows: Dictionary = {}                 # [어느 쪽, 바닥의 높이] → [[거리, 적힌 사람], …]
+		for m: Variant in one.get("men", []):
+			var x: float = man_x(m)
+			var top: float = MapData.floor_top(layout, x)
+			for s in _surfaces(layout):
+				if x > float(s["left"]) and x < float(s["right"]):
+					top = minf(top, float(s["top"]))
+			var key: Array = [x > me, top]
+			if not rows.has(key):
+				rows[key] = []
+			(rows[key] as Array).append([absf(x - me), m])
+		for key: Array in rows:
+			var line: Array = rows[key]
+			line.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+			if line.size() >= SWEPT and not _takes_shots((line[0] as Array)[1]) and float((line[SWEPT - 1] as Array)[0]) - float((line[0] as Array)[0]) <= SHOT_FAR:
+				bad.append("몰려오는 무리(%s)의 %d명이 앞장 없이 한 줄로 선다. 한 발에 모두 쓰러진다" % [str(one.get("x", one.get("y", one.get("wave")))), line.size()])
+	return bad
+
+const RUN: float = 240.0             # 요원의 달리기(Player.SPEED)
+const TAKEN: float = 0.48            # 배전함에 손을 대고 VEIL 이 이어받아 무리를 부르기까지(CutStage._send)
+const AIM: float = 0.7               # 땅에 선 적이 한 번 겨누는 시간(PatrolBehavior.FIRE_AIM_TIME)
+
+# 선이나 배전함이 부른 무리가, 요원이 달려서 출구로 나가기 전에 싸움이 되는가. 무리의 반이 땅에 선 다음에 한 번 겨눌 시간이 남아야 한다.
+# 출구로 가는 길에 적을 모두 잡아야 열리는 문이 있으면 달려 나갈 수 없으므로 보지 않는다.
+static func _check_late(layout: Dictionary) -> Array:
+	if str(layout.get("goal_type", "POSITION")) != "POSITION" or _is_vertical(layout) or layout.has("night"):
+		return []
+	var g: Dictionary = layout.get("mid_gate", {})
+	var goal: float = (layout.get("goal_pos", Vector2.ZERO) as Vector2).x
+	var calls: Array = []                         # [이름, 부르는 x, 땅에 서는 때들]
+	for one: Dictionary in layout.get("rush", []):
+		if one.has("x") and not one.has("door"):
+			var lands: Array = []
+			for m: Variant in one.get("men", []):
+				lands.append(CutWire._drop_time(MapData.floor_top(layout, man_x(m)) - CutWire.TOP, StageRush.PACE) + StageRush.APART * lands.size())
+			calls.append(["몰려오는 무리(x%d)" % int(one["x"]), float(one["x"]), lands])
+	for one: Dictionary in layout.get("boxes", []):
+		if one.has("crowd"):
+			var held: bool = bool((layout.get("interference", {}) as Dictionary).get("lever_stops", false))      # 레버를 당겨야 VEIL 이 이어받는 방
+			var at: Vector2 = g["lever"] if held else one["box"]
+			calls.append(["배전함(x%d)이 부르는 무리" % int((one["box"] as Vector2).x), at.x, (one["crowd"] as Array).map(func(c: Array) -> float:
+				return TAKEN + float(c[3]) + CutWire._drop_time(MapData.floor_top(layout, (c[1] as Vector2).x) - CutWire.TOP, CutWire.SLOW))])
+	var bad: Array = []
+	for one: Array in calls:
+		var lands: Array = one[2]
+		if lands.is_empty() or (str(g.get("mode", "")) == "clear" and (float(g["x"]) - float(one[1])) * way(layout) > 0.0):
+			continue
+		lands.sort()
+		var out: float = (goal - float(one[1])) * way(layout) / RUN
+		var half: float = float(lands[ceili(lands.size() * 0.5) - 1])
+		if half + AIM > out:
+			bad.append("%s: 반이 땅에 서는 데 %.2f초가 걸리는데 요원은 %.2f초 만에 나간다" % [one[0], half, out])
 	return bad
 
 # 떼의 앞장(StageRush). 조준병(경비 로봇)은 막 2부터, 정예병(대형 로봇)은 막 4부터 서고, 한 무리에 하나만 선다. 자리를 지키는 정예병도 막 4부터다.
