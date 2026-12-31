@@ -17,10 +17,9 @@ extends Node
 #          gap) · form(표 행 · label/text · last) · para(문단) · num(번호 항목 · n) · note(비고 상자 ·
 #          label) · sign(서명 · sub) · redacted(검열 바) · sheet(장 경계) · cut(발췌 절단부 · 점선)
 #   콘솔   prompt(프롬프트 줄) · log(로그 행 · ts/lvl) · corrupt(덮어쓰인 구간 · rows) · gap(건너뜀 표기)
-#   뷰어   bar(복호화 게이지 · % 카운트업) · hex(헥스 덤프 줄)
+#   콘솔   hex(접속 배너와 헥스 덤프 줄)
 #   행 옵션(15차 리뉴얼 · 2026-08-31): fast=타이핑 없이 통째 등장(고속 덤프 · 연속되면 좌라락 스크롤) ·
-#   live=드러나는 순간 ts를 실제 현재 시각으로(지금 쓰이고 있는 줄) · slow=글자당 t_int로 느리게 +
-#   틱 SFX + 완성 스팅·화면 틴트(빌드 서명 VEIL 전용) · t_int=행별 타이핑 간격 오버라이드.
+#   live=드러나는 순간 ts를 실제 현재 시각으로(지금 쓰이고 있는 줄) · t_int=행별 타이핑 간격 오버라이드.
 #   타이핑 대상은 행마다 RichTextLabel 하나(labels[i]) · 행 컨테이너(rows[i])가 라벨 열·괘선·상자를 함께
 #   담는다. 행 높이는 실측(get_content_height)으로 쌓는다. [[키워드]]=강조색, [REDACTED]=검열 바.
 
@@ -120,20 +119,19 @@ func show_doc(input_lines: Array) -> void:
 	# 본문(A 온보딩 등)이 먼저 등장하는 것처럼 보임 (사용자 보고).
 	paper_target_y = MARGIN_TOP
 	# 문서별 양식(3차 피드백 "각 양식에 맞는 그래픽") · paper: 크림 종이+레터헤드+스탬프 /
-	# terminal: 서버 콘솔 / drive: 회수 드라이브 복호화 뷰어(어두운 보라).
+	# terminal: 서버 콘솔.
 	var is_term: bool = style == "terminal"
-	var is_drive: bool = style == "drive"
 	_setup_palette()
 	_kw_color = str(_pal["kw"])
 	# 콘솔 계열 양식은 픽셀 터미널 폰트(네오둥근모, OFL) · 사용자 확정 2026-08-31. D2Coding은
 	# 한글 자면이 프리텐다드와 구분이 안 돼 교체(실측 · 15차 피드백). 종이는 프리텐다드.
 	var mono: FontFile = null
-	if is_term or is_drive:
+	if is_term:
 		mono = load("res://assets/fonts/NeoDunggeunmo.ttf")
 	paper_visual = ColorRect.new()
 	paper_visual.color = _pal["paper"]
 	# 종이 양식은 레터헤드·스탬프 확대(4차 피드백 "더 커도 될 것 같다")로 머리 여백을 더 쓴다.
-	var head_room: float = 40.0 if (is_term or is_drive) else 68.0
+	var head_room: float = 40.0 if is_term else 68.0
 	_head_room = head_room
 	paper_visual.position = Vector2(-MARGIN_SIDE, -head_room)
 	paper_visual.size = paper.size + Vector2(MARGIN_SIDE * 2.0, head_room + 40.0)
@@ -145,11 +143,11 @@ func show_doc(input_lines: Array) -> void:
 	shadow.size = paper_visual.size
 	shadow.z_index = -1
 	paper.add_child(shadow)
-	if is_term or is_drive:
-		# 콘솔/뷰어 타이틀 바 · 창 점 3개 + 세션 경로. 화면 밖 스크롤을 따라가지 않게 paper가
+	if is_term:
+		# 콘솔 타이틀 바 · 창 점 3개 + 세션 경로. 화면 밖 스크롤을 따라가지 않게 paper가
 		# 아니라 layer(화면 고정)에 붙인다. 텍스트는 기술 표기(영문 경로)라 대사 검수 대상 아님.
 		var bar := ColorRect.new()
-		bar.color = Color(0.075, 0.095, 0.125, 1.0) if is_term else Color(0.105, 0.075, 0.165, 1.0)
+		bar.color = Color(0.075, 0.095, 0.125, 1.0)
 		bar.position = Vector2((VIEWPORT_W - PAPER_WIDTH) * 0.5 - MARGIN_SIDE, 0.0)
 		bar.size = Vector2(PAPER_WIDTH + MARGIN_SIDE * 2.0, 30.0)
 		bar.modulate.a = 0.0   # 켜짐 연출(_enter_power_on)이 창 점등 후 페이드 인
@@ -163,11 +161,11 @@ func show_doc(input_lines: Array) -> void:
 				dots.draw_circle(Vector2(4.0 + 13.0 * k, 0.0), 3.4, Color(0.45, 0.55, 0.60), true, -1.0, true))
 		bar.add_child(dots)
 		var path_l := Label.new()
-		path_l.text = "svr-03 : /var/log/veil.d/recovered.log" if is_term else "drive-A7 : decrypt, read-only"
+		path_l.text = "svr-03 : /var/log/veil.d/recovered.log"
 		if mono != null:
 			path_l.add_theme_font_override("font", mono)
 		path_l.add_theme_font_size_override("font_size", 16)
-		path_l.add_theme_color_override("font_color", Color(0.48, 0.75, 0.58) if is_term else Color(0.74, 0.58, 0.96))
+		path_l.add_theme_color_override("font_color", Color(0.48, 0.75, 0.58))
 		path_l.position = Vector2(0.0, 4.0)
 		path_l.size = Vector2(bar.size.x, 22.0)
 		path_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -183,7 +181,7 @@ func show_doc(input_lines: Array) -> void:
 		_frame = Panel.new()
 		var fr_sb := StyleBoxFlat.new()
 		fr_sb.bg_color = Color(0, 0, 0, 0)
-		fr_sb.border_color = Color(0.30, 0.55, 0.42, 0.55) if is_term else Color(0.48, 0.36, 0.72, 0.55)
+		fr_sb.border_color = Color(0.30, 0.55, 0.42, 0.55)
 		fr_sb.set_border_width_all(1)
 		_frame.add_theme_stylebox_override("panel", fr_sb)
 		_frame.position = paper_visual.position
@@ -200,19 +198,16 @@ func show_doc(input_lines: Array) -> void:
 		_chrome_nodes.append(foot)
 		layer.add_child(foot)
 		var foot_l := Label.new()
-		if is_term:
-			foot_l.text = "svr-03   READ-ONLY   %d LINES RECOVERED" % input_lines.size()
-		else:
-			foot_l.text = "drive-A7   DECRYPT OK   %d ENTRIES" % input_lines.size()
+		foot_l.text = "svr-03   READ-ONLY   %d LINES RECOVERED" % input_lines.size()
 		if mono != null:
 			foot_l.add_theme_font_override("font", mono)
 		foot_l.add_theme_font_size_override("font_size", 16)
-		foot_l.add_theme_color_override("font_color", Color(0.42, 0.62, 0.50) if is_term else Color(0.62, 0.50, 0.82))
+		foot_l.add_theme_color_override("font_color", Color(0.42, 0.62, 0.50))
 		foot_l.position = Vector2(14.0, 4.0)
 		foot_l.size = Vector2(foot.size.x - 48.0, 18.0)
 		foot.add_child(foot_l)
 		var cur := ColorRect.new()
-		cur.color = Color(0.45, 0.85, 0.58) if is_term else Color(0.75, 0.55, 1.0)
+		cur.color = Color(0.45, 0.85, 0.58)
 		cur.position = Vector2(foot.size.x - 24.0, 6.0)
 		cur.size = Vector2(8.0, 14.0)
 		cur.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -294,15 +289,15 @@ func show_doc(input_lines: Array) -> void:
 	if _frame != null:
 		_frame.size = vis_size
 	# 종이 양식 + 장 경계가 있으면 · 한 장 시각을 물리 분리된 종이 3장으로 분해(발췌 사본 픽션).
-	if not (is_term or is_drive):
+	if not is_term:
 		_layout_paper_sheets(shadow)
 	# 배경 페이드 인 → 양식별 등장 연출(5차 피드백 "처음부터 펼쳐져 있지 않게 · 양식에 맞게
-	# 펼쳐지거나 켜지게") → 타이핑 시작. 종이 = 봉인 펼침 / 콘솔·뷰어 = 전원 켜짐.
+	# 펼쳐지거나 켜지게") → 타이핑 시작. 종이 = 봉인 펼침 / 콘솔 = 전원 켜짐.
 	get_tree().paused = true
 	var tw_bg := bg.create_tween()
 	tw_bg.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw_bg.tween_property(bg, "color:a", 0.92, 0.5)
-	if is_term or is_drive:
+	if is_term:
 		_enter_power_on()
 	else:
 		_enter_unfold()
@@ -471,7 +466,7 @@ func _enter_unfold() -> void:
 		rt.tween_interval(2.2)
 		rt.tween_property(rn, "modulate:a", 0.0, 1.6)
 
-# 콘솔·뷰어 등장 · 수평 점화선이 번쩍이고 창이 세로로 켜진다(CRT 전원 문법) + 부팅 플리커.
+# 콘솔 등장 · 수평 점화선이 번쩍이고 창이 세로로 켜진다(CRT 전원 문법) + 부팅 플리커.
 # 플리커는 저진폭 2회(광과민 고려)이며 화면 효과 옵션이 꺼져 있으면 생략.
 func _enter_power_on() -> void:
 	# 창은 점화선 번쩍임 직후에야 보인다(그 전까지 alpha 0 · 꺼진 화면).
@@ -501,7 +496,7 @@ func _enter_power_on() -> void:
 	tw.tween_callback(ign.queue_free)
 	tw.tween_callback(_start_typing)
 
-# ── 양식 팔레트 · 종이(크림 위 진청) / 콘솔(어두운 청록 위 녹색·호박) / 뷰어(보라) ──────────
+# ── 양식 팔레트 · 종이(크림 위 진청) / 콘솔(어두운 청록 위 녹색·호박) ──────────
 func _setup_palette() -> void:
 	match style:
 		"terminal":
@@ -512,14 +507,6 @@ func _setup_palette() -> void:
 				"redact": Color(0.16, 0.21, 0.22), "kw": "#ffc857", "accent": Color(0.45, 0.85, 0.58),
 				"bad": Color(0.85, 0.36, 0.32),
 			}
-		"drive":
-			_pal = {
-				"paper": Color(0.055, 0.042, 0.085, 0.97), "body": Color(0.80, 0.75, 0.90),
-				"dim": Color(0.56, 0.48, 0.70), "title": Color(0.75, 0.55, 1.0),
-				"rule": Color(0.48, 0.36, 0.72, 0.55), "tint": Color(0.48, 0.36, 0.72, 0.12),
-				"redact": Color(0.19, 0.15, 0.26), "kw": "#c9a2ff", "accent": Color(0.75, 0.55, 1.0),
-				"bad": Color(0.85, 0.36, 0.32),
-			}
 		_:
 			_pal = {
 				"paper": Color(0.92, 0.90, 0.84, 0.96), "body": Color(0.10, 0.12, 0.18),
@@ -528,7 +515,7 @@ func _setup_palette() -> void:
 				"redact": Color(0.12, 0.12, 0.14), "kw": "#0a4a73", "accent": Color(0.33, 0.36, 0.48),
 				"bad": Color(0.72, 0.18, 0.16),
 			}
-	if style == "terminal" or style == "drive":
+	if style == "terminal":
 		# 픽셀 폰트(네오둥근모)는 embolden 합성이 픽셀을 뭉갠다 · 굵기 없이 색으로만 위계.
 		_font_main = load("res://assets/fonts/NeoDunggeunmo.ttf")
 		_font_bold = _font_main
@@ -547,7 +534,7 @@ func _c(key: String) -> Color:
 # 비정수 배 스케일은 픽셀이 불균일하게 깨진다. 실제 터미널처럼 본문은 단일 크기(16)로 눌러
 # "너무 잘 정리된" 위계를 지운다(15차 피드백). 종이 양식은 그대로 통과.
 func _fs(px: int) -> int:
-	if style == "terminal" or style == "drive":
+	if style == "terminal":
 		return 32 if px >= 24 else 16
 	return px
 
@@ -556,9 +543,7 @@ func _hex(key: String) -> String:
 
 # 양식별 머리 행 · 데이터(대사집 단일 소스) 밖의 기술 표기만 붙인다(영문 · 검수 대상 아님).
 # 15차 리뉴얼(2026-08-31 사용자 확정): 콘솔 = 접속 배너 + 일상 잡음 로그가 고속 덤프로 좌라락
-# 지나간 뒤(해킹 화면 클리셰) 복구 로그(단일 소스)가 제 속도로 나온다. 뷰어 = 의미 없는 암호문
-# 헥스가 빠르게 지나가고 DECRYPT 게이지가 차오른 뒤에야 평문 리드아웃(복호화가 지금 일어난다).
-# 옛 ELF 매직·VEIL 아스키 바이트는 폐기: 비개발자가 읽을 수 없고 서명 공개를 스포일한다(15차).
+# 지나간 뒤(해킹 화면 클리셰) 복구 로그(단일 소스)가 제 속도로 나온다.
 func _style_preamble() -> Array:
 	match style:
 		"terminal":
@@ -596,22 +581,6 @@ func _style_preamble() -> Array:
 			]:
 				var nr: Array = noise
 				out.append({"kind": "log", "ts": str(nr[0]), "lvl": str(nr[1]), "text": str(nr[2]), "fast": true, "delay": 0.05})
-			return out
-		"drive":
-			var out: Array = []
-			# 암호문 덤프 · 해독 전이라 바이트도 문자열 열도 전부 쓰레기(읽라고 있는 줄이 아니다).
-			for i in 6:
-				var line: String = "%04x  " % (i * 16)
-				var asc: String = ""
-				for j in 16:
-					line += "%02x " % (randi() % 256)
-					if j == 7:
-						line += " "
-					var g: int = randi() % 93 + 33
-					asc += char(g)
-				out.append({"kind": "hex", "text": "%s |%s|" % [line, asc], "fast": true, "delay": 0.06})
-			out.append({"kind": "bar", "text": "DECRYPT", "delay": 1.7})
-			out.append({"kind": "rule", "delay": 0.3})
 			return out
 	return []
 
@@ -672,7 +641,7 @@ func _rect(parent: Control, x: float, y: float, w: float, h: float, col: Color) 
 func _build_row(d: Dictionary) -> Dictionary:
 	var kind: String = str(d.get("kind", "body"))
 	var text: String = Loc.t(str(d.get("text", "")))
-	var is_paper: bool = not (style == "terminal" or style == "drive")
+	var is_paper: bool = style != "terminal"
 	var row := Control.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.size = Vector2(PAPER_WIDTH, 10.0)
@@ -681,7 +650,7 @@ func _build_row(d: Dictionary) -> Dictionary:
 	var h: float = 0.0
 	match kind:
 		"title":
-			var px: int = 30 if is_paper else (24 if style == "terminal" else 28)
+			var px: int = 30 if is_paper else 24
 			var bb: String = _to_bbcode(text)
 			if style == "terminal":
 				bb = "[color=%s]==> [/color]%s[color=%s] <==[/color]" % [_hex("dim"), bb, _hex("dim")]
@@ -862,17 +831,6 @@ func _build_row(d: Dictionary) -> Dictionary:
 				dash_x += 24.0
 			lbl = _rtl(row, 0.0, 20.0, PAPER_WIDTH, 15, _c("dim"), "[center]%s[/center]" % _to_bbcode(text))
 			h = 20.0 + lbl.size.y + 10.0
-		"bar":
-			# 복호화 게이지 · 드러날 때 0→100%로 차오르고 %가 카운트업(_reveal_row).
-			_lab(row, 0.0, 4.0, 110.0, 16, _c("dim"), text, true)
-			_rect(row, 110.0, 9.0, 560.0, 12.0, _c("tint"))
-			var fill: ColorRect = _rect(row, 110.0, 9.0, 0.0, 12.0, _c("accent"))
-			row.set_meta("bar_fill", fill)
-			row.set_meta("bar_w", 560.0)
-			var pct: Label = _lab(row, 684.0, 4.0, 160.0, 16, _c("accent"), "0%")
-			row.set_meta("bar_pct", pct)
-			lbl = _rtl(row, 0.0, 0.0, PAPER_WIDTH, 16, _c("body"), "")
-			h = 32.0
 		"hex":
 			lbl = _rtl(row, 0.0, 2.0, PAPER_WIDTH, 15, _c("dim"), _to_bbcode(text))
 			h = lbl.size.y + 4.0
@@ -953,21 +911,8 @@ func _reveal_row(i: int) -> void:
 	if row.has_meta("live_ts"):
 		var td: Dictionary = Time.get_time_dict_from_system()
 		(row.get_meta("live_ts") as Label).text = "%02d:%02d:%02d" % [int(td["hour"]), int(td["minute"]), int(td["second"])]
-	if row.has_meta("bar_fill"):
-		var fill: ColorRect = row.get_meta("bar_fill")
-		var pct: Label = row.get_meta("bar_pct")
-		var tw := fill.create_tween()
-		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-		tw.tween_property(fill, "size:x", float(row.get_meta("bar_w")), 1.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-		tw.parallel().tween_method(func(v: float) -> void:
-			if is_instance_valid(pct):
-				pct.text = "%d%%" % int(v)
-		, 0.0, 100.0, 1.3)
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(pct):
-				pct.text = "100%  OK")
 
-# 글자가 없는 행(괘선·장 경계·게이지)은 타이핑 없이 delay만 두고 지나간다.
+# 글자가 없는 행(괘선·장 경계)은 타이핑 없이 delay만 두고 지나간다.
 func _is_static_row(i: int) -> bool:
 	if i < 0 or i >= labels.size():
 		return true
@@ -1025,18 +970,6 @@ func _enter_line(i: int, skip_delay: bool) -> void:
 		_fast_streak = 0
 	_update_scroll_target()
 
-# slow 행(빌드 서명 VEIL) 완성 · 스팅 + 배경이 강조색으로 물든다(한 번 램프 · 점멸 아님,
-# 광과민 규칙). 스킵으로 완성해도 한 번은 낸다 · row 메타로 이중 발화 차단.
-func _slow_line_done() -> void:
-	var row: Control = _row(current_line)
-	if row == null or row.has_meta("slow_done"):
-		return
-	row.set_meta("slow_done", true)
-	SfxPlayer.play("veil_subtitle_in")
-	var tw := bg.create_tween()
-	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(bg, "color", Color(0.07, 0.03, 0.12, bg.color.a), 0.7)
-
 func _process(delta: float) -> void:
 	if done or paper == null or not is_instance_valid(paper):
 		return
@@ -1061,7 +994,7 @@ func _process(delta: float) -> void:
 		t += delta
 		if t >= float(line.get("t_int", TYPE_INTERVAL)):
 			t = 0.0
-			revealed += 1 if bool(line.get("slow", false)) else Loc.pace()
+			revealed += Loc.pace()
 			var label: RichTextLabel = labels[current_line]
 			var total: int = label.get_total_character_count()
 			if revealed >= total:
@@ -1069,14 +1002,9 @@ func _process(delta: float) -> void:
 				label.visible_characters = -1
 				typing = false
 				pause_after_line = float(line.get("delay", 0.4))
-				if bool(line.get("slow", false)):
-					_slow_line_done()
 			else:
 				label.visible_characters = revealed
-				if bool(line.get("slow", false)):
-					SfxPlayer.play("ui_slider_tick", -2.0)
-				else:
-					SfxPlayer.play("terminal_typewrite")
+				SfxPlayer.play("terminal_typewrite")
 		_update_scroll_target()
 		return
 	# 줄 사이 침묵 → 다음 줄로
@@ -1095,7 +1023,7 @@ func _update_scroll_target() -> void:
 		return
 	var lbl_y: float = row.position.y
 	# 타이핑 줄 앵커 = 화면 아래쪽(15차 판정 A안 · 2026-09-03 승인). 종전 42%는 타이핑 줄 아래로
-	# 빈 종이/화면이 절반 넘게 미리 노출됐다. 콘솔·뷰어(어두운 창)는 78%, 종이는 70%.
+	# 빈 종이/화면이 절반 넘게 미리 노출됐다. 콘솔(어두운 창)은 78%, 종이는 70%.
 	# paper의 절대 좌표가 (앵커 - lbl_y)일 때 그 줄이 앵커 높이에 온다.
 	var anchor: float = 0.70 if style == "paper" else 0.78
 	var target: float = VIEWPORT_H * anchor - lbl_y
@@ -1210,14 +1138,12 @@ func _input(event: InputEvent) -> void:
 		_enter_reading_done()
 		return
 	if typing:
-		# 현재 줄 즉시 완성 · slow 행(빌드 서명)은 스킵해도 스팅·틴트는 낸다.
+		# 현재 줄 즉시 완성
 		var rl: RichTextLabel = labels[current_line]
 		rl.visible_characters = -1
 		revealed = rl.get_total_character_count()
 		typing = false
 		pause_after_line = 0.0
-		if bool((lines_data[current_line] as Dictionary).get("slow", false)):
-			_slow_line_done()
 	else:
 		# 다음 줄로 스킵
 		current_line += 1
