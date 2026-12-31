@@ -177,7 +177,7 @@ func _on_stage(sc: Node) -> void:
 		_leave("STUCK")
 		_done("STUCK")
 
-# 무엇에 어떻게 맞았는가. 총알이 아니라 몸이 부딪힌 것이면 touch 다.
+# 무엇에 어떻게 맞았는가. near 는 가장 가까운 적까지의 거리다. 가까우면 총알이 아니라 개머리나 방패에 맞은 것이다.
 func _blow(sc: Node) -> Dictionary:
 	var p := sc.get("player") as CharacterBody2D
 	var near: float = 9999.0

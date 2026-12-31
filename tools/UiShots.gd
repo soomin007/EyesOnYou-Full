@@ -38,7 +38,8 @@ const JOBS: Array = [
 # turn_faces 는 옛 VEIL 과 지금의 VEIL 의 얼굴이 고개를 끝에서 끝까지 돌리는 것을 늘어놓은 것이다.
 # ending_tiles 는 결말 표(EndingBook)에 놓을 작은 그림 아홉 장이다. python tools/bake/story.py tiles <이 그림> 이 게임의 파일로 만든다.
 # film_sentinel_near 는 요원이 보스의 몸에 닿아 있는 네 때(떠 있을 때, 김을 뿜을 때, 내리찍고 선 때, 바닥에서 터지기 전)를 석 장씩 찍는다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles"]
+# film_strike 는 붙은 요원을 경비, 떼, 조준병이 총을 들어 치는 것과, 달려든 경비가 치는 동작으로 끝나는 것이다.
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -2003,6 +2004,29 @@ func _job(id: String) -> void:
 						Input.action_press(str(k).substr(1))
 					else:
 						Input.action_release(str(k).substr(1))]], 8, Vector2i(160, 136), 1.6)
+			await _clean(s)
+		"film_strike":
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			_hide_layers(s)
+			var gy: float = float(s.get("GROUND_Y"))
+			var p := _player()
+			var rows: Array = []
+			for one: Array in [[{"ace": false}, 38.0], [{"swarm": true}, 38.0], [{"ace": true}, 38.0], [{"ace": false}, 150.0]]:
+				GameState.shiny_met = true
+				rows.append([func() -> Node2D:
+					_remove_enemies()
+					EnemyTurns._struck_at = -9999
+					p.global_position = Vector2(900.0, gy)
+					p.reset_physics_interpolation()
+					var e: Enemy = (s.get("waves") as StageWaves)._spawn_enemy(0, Vector2(900.0 + float(one[1]), gy), -1, -1, false, true, one[0]) as Enemy
+					e.senses.rouse()
+					return e,
+					18, 2 if float(one[1]) < 100.0 else 4, func(_f: int) -> void:
+						p.set("facing", 1)])
+			await _film(id, rows, 6, Vector2i(212, 150), 2.1)
 			await _clean(s)
 		"film_enemies", "film_enemies2":
 			var s := _stage("route_back_alley", 1)

@@ -549,7 +549,7 @@ func _dodge(p: Player, way: int) -> int:
 		if s != null and s.aim_lock_point != Vector2.INF and s.fire_timer < 0.2 and on_floor and _noticed(e, true):
 			_poke("jump" if way == 0 else "dash" if p.dash_cd <= 0.0 else "jump")
 		var g := e.behavior as PatrolBehavior
-		if g != null and g.state == PatrolBehavior.State.CHARGING and on_floor and absf(e.global_position.x - feet.x) < 170.0 \
+		if g != null and (g.state == PatrolBehavior.State.CHARGING or g.winding) and on_floor and absf(e.global_position.x - feet.x) < 170.0 \
 				and absf(e.global_position.y - feet.y) < 40.0 and _noticed(e):
 			_poke("jump")
 	return way

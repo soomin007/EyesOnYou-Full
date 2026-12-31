@@ -48,7 +48,7 @@ const CASES: Array = [
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
 	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_leap_shot", "rule_leap_down", "rule_leap_roof", "rule_leap_over", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
-	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_bomber_fuse", "rule_bomber_chain", "rule_bomber_near", "rule_bomber_story", "rule_bomber_climb",
+	"rule_touch", "rule_strike", "rule_strike_miss", "rule_strike_cut", "rule_strike_turns", "rule_shove", "rule_shove_jump", "rule_bomber", "rule_bomber_fuse", "rule_bomber_chain", "rule_bomber_near", "rule_bomber_story", "rule_bomber_climb",
 	"rule_wall_join", "rule_wall_leave", "rule_wall_story", "rule_hop_far", "rule_hop_near",
 	"rule_lean_stand", "rule_lean_walk", "rule_lean_first",
 	"rule_apart_stand", "rule_apart_pair", "rule_apart_charge", "rule_apart_shove", "rule_apart_escort", "rule_apart_beat", "rule_apart_stuck", "rule_apart_train", "rule_apart_perch",
@@ -71,7 +71,7 @@ const STATE_KEYS: Dictionary = {
 		["caller_calls", "caller_calls"]],
 	GRENADIER: [["grenadier_state", "state"], ["grenadier_state_timer", "state_timer"], ["throw_cd", "throw_cd"], ["gap_slot", "gap_slot"], ["crowded", "crowded"]],
 }
-const COMMON_KEYS: Array = ["dir", "touch_cd", "origin_x", "encountered", "_disguised", "shelter_x", "env_killed"]
+const COMMON_KEYS: Array = ["dir", "origin_x", "encountered", "_disguised", "shelter_x", "env_killed"]
 
 var _out: String = "user://enemy_scenarios"
 var _only: PackedStringArray = PackedStringArray()
@@ -447,7 +447,7 @@ func _sc_patrol_roam() -> void:
 	_spawn(PATROL, Vector2(1050.0, 590.0))
 	await _play(900)
 
-# 사격 거리(250)에 붙어 조준, 발사, 대기, 재조준을 보고, 돌진 거리(170 안쪽), 이탈, 몸이 닿는 거리로 옮긴다.
+# 사격 거리(250)에 붙어 조준, 발사, 대기, 재조준을 보고, 돌진 거리(170 안쪽), 이탈, 개머리로 치는 거리로 옮긴다.
 # 2026-12-23: 돌진 거리가 240에서 170으로 줄어 180이던 가운데 구간을 150으로 당겼다.
 func _patrol_gap(f: int) -> float:
 	if f >= 60 and f < 420:
@@ -1185,14 +1185,13 @@ func _sc_rule_rush_edge() -> void:
 		var run: Array = [INF, -INF, 0]          # 달리기 시작한 자리, 달려간 가장 먼 자리, 요원이 맞은 횟수
 		run[2] = _player.hits
 		await _play(110, func(_f: int) -> void:
-			if _state(i) == PatrolBehavior.State.CHARGING:
+			if _state(i) in [PatrolBehavior.State.CHARGING, PatrolBehavior.State.STRIKING]:      # 60 과 90 은 요원의 바로 앞이라 거의 달리지 않고 친다
 				run[0] = minf(float(run[0]), _foe(i).global_position.x)
 			if is_finite(float(run[0])):
 				run[1] = maxf(float(run[1]), _foe(i).global_position.x))
-		var dist: float = float(run[1]) - float(run[0])
-		_expect(dist >= 34.0, "끝에서 %.0fpx 안쪽에서 번쩍이고 %.0fpx 만에 멈췄다" % [back, dist])   # 44px 에서 앞뒤 한 틱씩 뺀 값
+		_expect(float(run[1]) >= edge - 20.0 - EnemyStrike.REACH, "끝에서 %.0fpx 안쪽에서 번쩍이고 요원에게서 %.0fpx 앞에 멈췄다" % [back, edge - 20.0 - float(run[1])])
 		_expect(float(run[1]) <= edge - 20.0 and _foe(i).global_position.y < 352.0, "발판 끝에서 떨어졌다. x=%.0f" % float(run[1]))
-		_expect(_player.hits > int(run[2]), "발판 끝에 가만히 선 요원에게 닿지 않았다. 끝에서 %.0fpx 앞에 멈췄다" % (edge - float(run[1])))
+		_expect(_player.hits == int(run[2]) + 1, "발판 끝에 가만히 선 요원을 한 번 치지 못했다(%d번). 끝에서 %.0fpx 앞에 멈췄다" % [_player.hits - int(run[2]), edge - float(run[1])])
 		_foe(i).queue_free()
 		await _play(2)
 	# 방패병이 끝에 서 있고 요원은 건너편 발판에 있다. 밀칠 자리가 없으니 번쩍이지 않고 버틴다.
@@ -1222,7 +1221,7 @@ func _sc_rule_rush_gap() -> void:
 	_plank(600.0, 350.0, edge - 600.0)
 	_plank(edge + 10.0, 350.0, 500.0)
 	for back in [37.0, 44.0, 70.0, 100.0]:
-		_place(edge - back + 150.0, 350.0)
+		_place(edge - back + 168.0, 350.0)
 		var i: int = _foes.size()
 		_spawn(PATROL, Vector2(edge - back, 340.0), {"roused": true, "face": 1})
 		var run: Array = [INF, -INF]
@@ -1230,7 +1229,7 @@ func _sc_rule_rush_gap() -> void:
 			if _state(i) == PatrolBehavior.State.CHARGING:
 				run[0] = minf(float(run[0]), _foe(i).global_position.x)
 				run[1] = maxf(float(run[1]), _foe(i).global_position.x))
-		_expect(float(run[1]) - float(run[0]) > 140.0, "틈에서 %.0fpx 앞에 선 순찰병이 %.0fpx 만 달리고 멈췄다" % [back, float(run[1]) - float(run[0])])
+		_expect(float(run[1]) > edge, "틈에서 %.0fpx 앞에 선 순찰병이 %.0fpx 만 달리고 멈췄다" % [back, float(run[1]) - float(run[0])])
 		_foe(i).queue_free()
 		await _play(2)
 	_place(edge + 80.0, 350.0)
@@ -1610,7 +1609,7 @@ func _sc_rule_leap_over() -> void:
 			var brain := _brain(i) as PatrolBehavior
 			var e := _foe(i)
 			if int(log["at"]) >= 0:
-				log["hit"] = int(log["hit"]) + int(brain.state == PatrolBehavior.State.CHARGING)
+				log["hit"] = int(log["hit"]) + int(brain.state in [PatrolBehavior.State.CHARGING, PatrolBehavior.State.STRIKING])
 			elif brain.foot.step == EnemyFooting.Step.CROUCH:
 				log["bent"] = int(log["bent"]) + 1
 			elif brain.foot.step == EnemyFooting.Step.AIR:
@@ -1623,7 +1622,7 @@ func _sc_rule_leap_over() -> void:
 		_expect(int(log["bent"]) >= 12, "%s에서 웅크리지 않고 뛰었다(%d프레임)" % [way, int(log["bent"])])
 		_expect(float(log["near"]) > 40.0, "%s에서 뛰는 동안 요원에게 %.0fpx까지 붙었다" % [way, float(log["near"])])
 		_expect((float(log["x"]) < stand) == narrow, "%s에서 %.0f에 내려섰다(요원 %.0f)" % [way, float(log["x"]), stand])
-		_expect(int(log["hit"]) > 0, "%s에서 내려선 다음 달려들지 않았다" % way)
+		_expect(int(log["hit"]) > 0, "%s에서 내려선 다음 달려들거나 치지 않았다" % way)
 		_foe(i).queue_free()
 		for c: Node in cars:
 			c.queue_free()
@@ -1756,6 +1755,150 @@ func _sc_rule_offscreen() -> void:
 			_cam.position.x = 0.0)
 	_expect(_at("aim") >= 140, "화면 밖에서 겨눴다(%d프레임)" % _at("aim"))
 
+# 몸이 겹쳐 있기만 해서는 어느 적에게도 다치지 않는다. 경비가 겨누지도 치지도 못하게 해 두고 10초 동안 몸을 겹쳐 본다.
+func _sc_rule_touch() -> void:
+	for kind: int in [PATROL, SNIPER, DRONE, SHIELD, JAMMER, CALLER, GRENADIER]:
+		for off: float in [0.0, 24.0, -24.0]:
+			_place(400.0)
+			var i: int = _foes.size()
+			_spawn(kind, Vector2(400.0 + off, 566.0 if kind == DRONE else 590.0), {"roused": true})
+			var was: int = _player.hits
+			await _play(120, func(_f: int) -> void:
+				var brain := _brain(i)
+				match kind:
+					PATROL:
+						(brain as PatrolBehavior).fire_cd = 9.0
+						(brain as PatrolBehavior).strike.cd = 9.0
+					SNIPER: (brain as SniperBehavior).fire_timer = 9.0
+					DRONE: (brain as DroneBehavior).bomb_cd = 9.0
+					SHIELD: (brain as ShieldBehavior).shove_cd = 9.0
+					GRENADIER: (brain as GrenadierBehavior).throw_cd = 9.0
+				_place(_foe(i).global_position.x + off))
+			_expect(_player.hits == was, "%s와 %.0fpx 떨어져 겹쳐 있었더니 %d번 다쳤다" % [_brain(i).id, off, _player.hits - was])
+			_foe(i).queue_free()
+			await _play(2)
+
+# 붙어 선 요원을 총을 들었다가 친다. 드는 시간은 종류마다 정한 만큼이고, 한 번 들면 한 번 때리며, 다시 들기까지 쉬는 틈이 있다.
+# 두 번째로 치는 자리까지 보아야 하므로 겨누기를 막고, 물러서는 경비를 요원이 따라붙는다. 마지막에는 따라붙지 않고 떨어져 서는 거리를 본다.
+func _sc_rule_strike() -> void:
+	for one: Array in [["경비", {}, EnemyStrike.WIND], ["떼", {"swarm": true}, EnemyStrike.WIND], ["조준병", {"ace": true}, EnemyStrike.HARD_WIND], ["정예병", {"elite": true}, EnemyStrike.HARD_WIND],
+			["스토리 모드의 경비", {}, EnemyStrike.WIND + EnemyStrike.STORY_WIND]]:
+		GameState.story_mode = str(one[0]).begins_with("스토리")
+		_place(400.0)
+		var i: int = _foes.size()
+		var o: Dictionary = {"roused": true}
+		o.merge(one[1])
+		_spawn(PATROL, Vector2(436.0, 590.0), o)
+		var log: Dictionary = {"lift": [], "hit": [], "was": _player.hits, "up": false, "near": INF, "red": 0}
+		await _play(300, func(f: int) -> void:
+			var brain := _brain(i) as PatrolBehavior
+			brain.fire_cd = 9.0
+			if f < 200 and not brain.strike.winding and not brain.strike.swinging:
+				_place(_foe(i).global_position.x - 36.0)
+			if brain.strike.winding and not log["up"]:
+				(log["lift"] as Array).append(f)
+			log["up"] = brain.strike.winding
+			if _player.hits > int(log["was"]) and not brain.strike.rushed:      # 떨어지고 나서 달려들어 친 것은 세지 않는다
+				(log["hit"] as Array).append(f)
+			log["was"] = _player.hits
+			if brain.state == PatrolBehavior.State.ROAMING and f > 200:
+				log["near"] = minf(float(log["near"]), absf(_foe(i).global_position.x - _player.global_position.x))
+			log["red"] = maxi(int(log["red"]), int(brain.is_telegraphing())))
+		var lift: Array = log["lift"]
+		var hit: Array = log["hit"]
+		_expect(lift.size() >= 2 and hit.size() >= 2, "%s: 5초 동안 %d번 들고 %d번 때렸다" % [one[0], lift.size(), hit.size()])
+		if lift.size() >= 2 and hit.size() >= 2:
+			var wind: int = int(hit[0]) - int(lift[0])
+			_expect(absi(wind - roundi(float(one[2]) * 60.0)) <= 2, "%s: 들고 나서 %d프레임 만에 때렸다" % [one[0], wind])
+			_expect(int(hit[1]) - int(hit[0]) >= 84, "%s: %d프레임 만에 또 때렸다" % [one[0], int(hit[1]) - int(hit[0])])
+			_expect(hit.size() <= lift.size(), "%s: %d번 들고 %d번 때렸다" % [one[0], lift.size(), hit.size()])
+		_expect(int(log["red"]) == 1, "%s: 드는 동안 VEIL 의 윤곽이 바뀌지 않는다" % one[0])
+		_expect(float(log["near"]) >= 20.0, "%s: 치지 않을 때 요원과 %.0fpx 까지 붙어 있다" % [one[0], float(log["near"])])
+		_foe(i).queue_free()
+		await _play(40)
+	GameState.story_mode = false
+
+# 피하는 방법 셋 가운데 둘. 물러서거나 등 뒤로 지나가면 맞지 않는다. 벽 너머의 요원에게는 총을 들지 않는다.
+func _sc_rule_strike_miss() -> void:
+	for how: String in ["물러선 요원", "뒤로 지나간 요원", "뛰어오른 요원", "가만히 선 요원", "벽 너머의 요원"]:
+		if how == "벽 너머의 요원":
+			_solid(414.0, 480.0, 8.0, 120.0)
+		_place(400.0)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(444.0, 590.0), {"roused": true})
+		var log: Dictionary = {"since": -1, "swung": false, "was": _player.hits}
+		await _play(70, func(f: int) -> void:
+			var brain := _brain(i) as PatrolBehavior
+			brain.fire_cd = 9.0
+			if int(log["since"]) < 0 and brain.strike.winding:
+				log["since"] = f
+			log["swung"] = log["swung"] or brain.strike.swinging
+			var past: float = float(f - int(log["since"]) - 12) if int(log["since"]) >= 0 else 0.0      # 0.2초 만에 알아챈다
+			if past > 0.0 and how == "물러선 요원":
+				_place(400.0 - 4.0 * minf(past, 30.0))
+			elif past > 0.0 and how == "뒤로 지나간 요원":
+				_place(400.0 + 12.0 * minf(past, 8.0))
+			elif past > 0.0 and how == "뛰어오른 요원":
+				_place(400.0, FLOOR_Y - minf(8.0 * past, 80.0)))
+		var got: int = _player.hits - int(log["was"])
+		if how == "벽 너머의 요원":
+			_expect(int(log["since"]) < 0, "벽 너머의 요원을 치려고 했다")
+		else:
+			_expect(log["swung"], "%s: 치지 않았다" % how)
+			_expect(got == int(how == "가만히 선 요원"), "%s이 %d번 맞았다" % [how, got])
+		_foe(i).queue_free()
+		await _play(40)
+
+# 나머지 하나는 먼저 치기다. 드는 동안 개머리에 맞으면 끊기고, 한동안 다시 들지 못한다. 총알은 맞아도 끊기지 않는다. 겨눌 때와 같은 규칙이다.
+func _sc_rule_strike_cut() -> void:
+	for butt: bool in [true, false]:
+		_place(400.0)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(440.0, 590.0), {"roused": true, "elite": true})      # 한 대에 쓰러지지 않는 적으로 본다
+		var log: Dictionary = {"since": -1, "again": -1, "was": _player.hits}
+		await _play(50, func(f: int) -> void:
+			var brain := _brain(i) as PatrolBehavior
+			brain.fire_cd = 9.0
+			if int(log["since"]) < 0 and brain.strike.winding:
+				log["since"] = f
+			elif int(log["since"]) >= 0 and f == int(log["since"]) + 10:
+				if butt:
+					(_foe(i) as Enemy).shove(1, 54.0, 1)
+				else:
+					(_foe(i) as Enemy).take_damage(1, 1)
+			elif int(log["since"]) >= 0 and f > int(log["since"]) + 12 and butt and brain.strike.winding and int(log["again"]) < 0:
+				log["again"] = f - int(log["since"]) - 10)
+		var got: int = _player.hits - int(log["was"])
+		_expect(int(log["since"]) >= 0, "총을 들지 않았다")
+		_expect(got == int(not butt), "드는 동안 %s에 맞은 경비가 %d번 때렸다" % ["개머리" if butt else "총알", got])
+		_expect(int(log["again"]) < 0 or int(log["again"]) >= 36, "끊긴 지 %d프레임 만에 다시 들었다" % int(log["again"]))
+		_foe(i).queue_free()
+		await _play(40)
+
+# 여럿이 둘러싸도 한 번에 하나만 치고, 맞는 때와 맞는 때 사이에 1초쯤 틈이 있다. 달려드는 적도 같은 차례를 쓴다.
+func _sc_rule_strike_turns() -> void:
+	_place(400.0)
+	for x: float in [360.0, 330.0, 440.0, 470.0, 290.0]:
+		_spawn(PATROL, Vector2(x, 590.0), {"roused": true, "swarm": true})
+	var log: Dictionary = {"most": 0, "at": [], "was": 0}
+	await _play(900, func(f: int) -> void:
+		var busy: int = 0
+		for i in 5:
+			var brain := _brain(i) as PatrolBehavior
+			brain.fire_cd = 9.0
+			busy += int(brain.turn() == EnemyBehavior.Turn.RUSH)
+		log["most"] = maxi(int(log["most"]), busy)
+		if _player.hits > int(log["was"]):
+			(log["at"] as Array).append(f)
+		log["was"] = _player.hits)
+	var at: Array = log["at"]
+	var least: int = 9999
+	for k in range(1, at.size()):
+		least = mini(least, int(at[k]) - int(at[k - 1]))
+	_expect(int(log["most"]) == 1, "한꺼번에 %d명이 치거나 달려들었다" % int(log["most"]))
+	_expect(at.size() >= 6, "다섯이 둘러쌌는데 15초 동안 %d번 때렸다" % at.size())
+	_expect(least >= 50, "%d프레임 만에 다른 경비가 또 때렸다" % least)
+
 # 밀치기: 예고 0.5초, 돌진 0.35초, 빈틈 0.9초. 빈틈 동안에는 정면 사격이 통한다.
 func _shove_watch(frames: int, dodge: bool) -> void:
 	_spawn(SHIELD, Vector2(400.0, 590.0), {"roused": true, "face": 1})
@@ -1766,7 +1909,7 @@ func _shove_watch(frames: int, dodge: bool) -> void:
 		_mark("open", st == ShieldBehavior.State.OPEN, f)
 		if _marks.has("open") and st == ShieldBehavior.State.GUARD and not _marks.has("close"):
 			_marks["close"] = f
-			_marks["hits"] = _player.hits      # 이 뒤로는 몸이 닿아서 아픈 것이라 세지 않는다
+			_marks["hits"] = _player.hits
 		var up: bool = dodge and st == ShieldBehavior.State.SHOVE
 		_place(540.0, FLOOR_Y - (70.0 if up else 0.0))
 		if f == 4 or (_marks.has("open") and f == _at("open") + 10):
@@ -2102,22 +2245,24 @@ func _sc_rule_apart_charge() -> void:
 		_spawn(JAMMER, Vector2(spot, 590.0), {"harmless": true})
 		_spawn(PATROL, Vector2(250.0, 590.0), {"roused": true})
 		_marks.clear()
+		var was: int = _player.hits
 		await _play(150, func(f: int) -> void:
 			_watch_apart()
 			_mark("rush", _state(i + 1) == PatrolBehavior.State.CHARGING, f)
 			if _state(i + 1) == PatrolBehavior.State.RECOVERING and not _marks.has("stop"):
 				_marks["stop"] = f
 				_marks["x"] = _foe(i + 1).global_position.x)
-		_expect(_at("stop") > 0 and float(_marks.get("x", 0.0)) >= 344.0, "x=%.0f: 돌진이 요원에게 닿지 못했다(멈춘 자리 %s)" % [spot, str(_marks.get("x"))])
+		_expect(_at("stop") > 0 and _player.hits > was, "x=%.0f: 돌진이 요원에게 닿지 못했다(멈춘 자리 %s)" % [spot, str(_marks.get("x"))])
 		_expect_apart(6)
 		for k in 2:
 			_foe(i + k).queue_free()
 		await _play(2)
-	_spawn(JAMMER, Vector2(330.0, 590.0), {"harmless": true})
+	_place(410.0)
+	_spawn(JAMMER, Vector2(310.0, 590.0), {"harmless": true})
 	_spawn(PATROL, Vector2(250.0, 590.0), {"roused": true})
 	var last: int = _foes.size() - 1
-	await _play(120)
-	_expect(_foe(last).global_position.x > 400.0, "길 가운데에 선 적 앞에서 돌진을 그만뒀다. x=%.0f" % _foe(last).global_position.x)
+	await _play(60)
+	_expect(_foe(last).global_position.x > 350.0, "길 가운데에 선 적 앞에서 돌진을 그만뒀다. x=%.0f" % _foe(last).global_position.x)
 
 # 방패병의 밀치기가 끝나는 자리에 다른 적이 서 있다. 앞을 열고 서 있는 0.9초 동안 겹쳐 보이지 않게 그 앞에서 멈춘다.
 func _sc_rule_apart_shove() -> void:
