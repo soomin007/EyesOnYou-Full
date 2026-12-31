@@ -24,6 +24,7 @@ const HOLE_TIME: float = 0.35        # 딛고 있던 발판을 통과하는 동�
 const REACH: Array[float] = [0.0, 40.0, -40.0, 80.0, -80.0, 120.0, -120.0, 160.0, -160.0]   # 뛰어오를 자리를 찾는 좌우 거리
 
 var e: Enemy = null
+var leaps: float = 0.0               # 요원보다 이만큼 낮은 데서도 뛰어서 쏠 수 있다(EnemyLeap). 0 이면 높이가 가까울수록 좋은 자리로 친다
 var step: int = Step.NONE
 var _t: float = 0.0
 var _rest: float = 0.0
@@ -84,14 +85,15 @@ func may_step_off(way: int, target_y: float, p: Node2D) -> bool:
 		return false
 	var x: float = e.global_position.x + float(way) * Enemy.EDGE_LOOKAHEAD_X
 	var land: Vector2 = _ray(Vector2(x, e.global_position.y - 6.0), Vector2(x, e.global_position.y + MAX_DROP))
-	return land != Vector2.INF and land.y <= target_y + MIN_CLIMB and absf(x + float(way) * 40.0 - p.global_position.x) > LAND_GAP
+	return land != Vector2.INF and land.y <= target_y + maxf(MIN_CLIMB, leaps) and absf(x + float(way) * 40.0 - p.global_position.x) > LAND_GAP
 
 # 그쪽으로 한 걸음 나가면 요원보다 낮은 곳으로 내려서는가. 그러면 곧바로 같은 발판으로 다시 뛰어올라, 오르내리기만 되풀이한다.
 # Enemy.has_ground_ahead 는 발밑 74px 까지를 이어진 바닥으로 보므로 낮은 발판과 엄폐의 끝을 알아보지 못한다.
 func drops_under(way: int, target_y: float) -> bool:
 	var from := Vector2(e.global_position.x + float(way) * Enemy.EDGE_LOOKAHEAD_X, e.global_position.y - 6.0)
 	var land: Vector2 = _ray(from, Vector2(from.x, e.global_position.y + MAX_DROP))
-	return land == Vector2.INF or land.y > maxf(e.global_position.y, target_y) + MIN_CLIMB
+	var deep: float = maxf(MIN_CLIMB, leaps) if target_y - e.global_position.y > PatrolBehavior.LEVEL_DY else MIN_CLIMB      # 너무 높아 쏘지 못하는 적은 뛰어서 쏠 수 있는 데까지 내려간다
+	return land == Vector2.INF or land.y > maxf(e.global_position.y, target_y) + deep
 
 func step_off(vx: float) -> void:
 	step = Step.AIR
@@ -134,7 +136,7 @@ func _find_perch(target_y: float, p: Node2D, far: float) -> Vector2:
 		if away < LAND_GAP or away > far:
 			continue
 		var top: Vector2 = _ray(Vector2(x, from.y - MAX_CLIMB), Vector2(x, from.y - MIN_CLIMB))
-		if top == Vector2.INF or absf(target_y - top.y) >= best_off:
+		if top == Vector2.INF or absf(target_y - top.y) >= best_off or not _useful(top.y, target_y):
 			continue
 		var busy: bool = e.behavior.taken(top)
 		if busy and not NightRules.on:
@@ -145,6 +147,15 @@ func _find_perch(target_y: float, p: Node2D, far: float) -> Vector2:
 			best_off = off
 	return best
 
+# 그 높이에 오르면 쏠 수 있는가. 요원보다 30px 넘게 높은 발판에서는 총알이 머리 위로 지나가므로, 뛰어서 쏠 줄 아는 적은 그런 데로 오르지 않는다.
+# 지금 자리에서도 뛰어서 쏠 수 있으면 요원과 높이가 같은 데로만 옮긴다.
+func _useful(y: float, target_y: float) -> bool:
+	if leaps <= 0.0:
+		return true
+	if y < target_y - PatrolBehavior.LEVEL_DY:
+		return false
+	return absf(y - target_y) <= PatrolBehavior.LEVEL_DY or e.global_position.y - target_y > leaps
+
 func _flat_at(x: float, y: float) -> bool:
 	return _ray(Vector2(x, y - 8.0), Vector2(x, y + 8.0)) != Vector2.INF
 
@@ -154,7 +165,7 @@ func _can_sink(target_y: float, p: Node2D) -> bool:
 		return false
 	var at: Vector2 = e.global_position
 	var land: Vector2 = _ray(at + Vector2(0.0, 30.0), at + Vector2(0.0, MAX_DROP))
-	return land != Vector2.INF and land.y <= target_y + MIN_CLIMB
+	return land != Vector2.INF and land.y <= target_y + maxf(MIN_CLIMB, leaps)
 
 # 발밑의 뚫을 수 있는 발판. 움직이는 발판과 맨바닥은 아니다.
 func _floor_body() -> PhysicsBody2D:

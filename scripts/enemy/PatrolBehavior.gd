@@ -3,6 +3,7 @@ extends EnemyBehavior
 
 # 순찰병. 요원을 모를 때는 발판 위를 오가고, 알아채면 270~410px 을 지키며 수평으로 쏜다.
 # 요원이 170px 안으로 붙거나 두 번 쏘고도 끝나지 않으면 붉게 깜빡인 뒤 들이받는다. 요원이 다른 층에 있으면 뛰어오르거나 내려온다.
+# 요원보다 낮은 데서는 제자리에서 뛰어올라 요원의 높이에서 쏘고(EnemyLeap), 너무 높은 데서는 쏠 수 있는 높이까지 내려온다.
 # 일반 모드에서는 곁의 방패병 뒤에 숨고(EnemyWall), 멀리에서 날아온 총알을 뛰어서 피한다(_duck_shot).
 #
 # 요원을 알아채는 일은 EnemySenses 가, 동시에 겨누고 달려드는 수는 EnemyTurns 가, 층 옮기기는 EnemyFooting 이 맡는다.
@@ -27,6 +28,7 @@ const FIRE_FOLLOW: float = 0.25       # 쏜 뒤 자세를 푸는 시간. 이 동
 const FIRE_RANGE: float = 460.0       # 탄 사거리(480) 바로 안쪽
 const ACE_RANGE: float = 600.0        # 조준병은 긴 총을 들어 요원의 탄(495)이 닿지 않는 데서 먼저 겨눈다. 화면의 반(640)보다는 가깝다
 const ACE_GAPS: Array[float] = [380.0, 440.0, 500.0]   # 조준병이 서는 거리. 다가오면 물러서지 않고 버티고 서서 쏜다
+const HIGH_WAIT: float = 2.0           # 제자리 경비가 쏠 수 없는 자리에서 요원을 이만큼 보고 있으면 자리를 뜬다
 const LEVEL_DY: float = 30.0          # 층이 이만큼 이내로 같을 때만 쏘고 들이받는다. 탄이 수평이라 이보다 어긋나면 어차피 맞지 않는다
 const BULLET_DAMAGE: int = 1
 
@@ -82,6 +84,8 @@ var stay: float = 0.0           # 비켜선 자리에 이만큼 더 머문다
 var feigning: bool = false      # §4 시선 거짓 · 각성을 숨긴 채 딴 데 보는 척 중인가
 var foot: EnemyFooting = null
 var wall: EnemyWall = null
+var leap: EnemyLeap = null
+var useless: float = 0.0        # 요원이 보이는데 이 자리에서는 쏠 수 없는 채로 지난 시간
 var leaned: int = 0             # 이 자리에서 비스듬히 쏜 횟수. 같은 층에 서면 다시 0이다
 var aslant: bool = false        # 지금 겨누거나 방금 쏜 것이 다른 층으로 비스듬히 쏘는 것인가
 var line: SniperAimLine = null  # 그때 보이는 줄
@@ -110,6 +114,7 @@ func build_visual() -> Node2D:
 func setup() -> void:
 	foot = EnemyFooting.new(e)
 	wall = EnemyWall.new(e)
+	leap = EnemyLeap.new(e)
 	gap_slot = birth_order() % GAPS.size()   # 난수를 쓰면 그 뒤의 모든 우연이 밀린다. 태어난 순서로 나눈다
 	# §4 거짓 렌더 · 시선 거짓(딴 데 보는 척 기습). patrol 전용, 위장(_disguised)과 배타(한 적이 종류와
 	# 각성을 동시에 속이면 과함 §4.1). 각성을 숨긴 채 정지·응시하다 근접 시 홱 기습. 지직거림 tell 공유.
@@ -171,6 +176,7 @@ func reel(delta: float) -> void:
 		e.untint()
 	state = State.ROAMING
 	fire_armed = false
+	leap.drop()
 	_drop_line()
 	super(delta)
 
@@ -211,6 +217,8 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	wall.look(delta, p)
 	var gap: float = absf(p.global_position.x - e.global_position.x)
 	var level: bool = absf(e.senses.player_floor - e.global_position.y) <= LEVEL_DY or (NightRules.on and _bears(p))
+	foot.leaps = EnemyLeap.MOST if _jumps() else 0.0
+	var low: bool = _jumps() and leap.low(e.senses.player_floor)
 	var rushing: bool = (volley >= SHOTS_BEFORE_RUSH or cornered) and not NightRules.on and not _longs()
 	if e.escort_leader == null and part(delta):
 		stay = STAY_TIME
@@ -226,7 +234,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		if gap <= CHARGE_RANGE and not NightRules.on and e.can_rush(gap) and EnemyTurns.may_rush(e):
 			_start_charge()
 			return
-		if fire_cd <= 0.0 and gap <= (ACE_RANGE if _longs() else FIRE_RANGE) and EnemyTurns.may_aim(e):
+		if fire_cd <= 0.0 and not low and gap <= (ACE_RANGE if _longs() else FIRE_RANGE) and EnemyTurns.may_aim(e):
 			if e.ace and not NightRules.on:
 				if (not shared or held >= PART_TIME) and _leans(p):
 					_take_line()
@@ -243,6 +251,11 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 	elif not level and fire_cd <= 0.0 and _leans(p) and EnemyTurns.may_aim(e):
 		_take_line()
 		return
+	if low and fire_cd <= 0.0 and e.on_screen() and (not shared or held >= PART_TIME) and leap.open(e.global_position.x, p) and EnemyTurns.may_aim(e):
+		_take_leap()
+		return
+	if e.post:
+		_weigh_post(delta, p, low, level, gap)
 	if e.escort_leader != null:
 		_walk_escort(p)
 	elif stay > 0.0 and gap <= FIRE_RANGE:
@@ -254,9 +267,33 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		_keep_gap(p, gap, RUSH_GAP if rushing else _gaps()[gap_slot])
 	elif not Flight.live.is_empty():
 		_take_stairs(p)
-	elif not foot.seek(e.senses.player_floor, p, FIRE_RANGE if e.hunt else INF):
+	elif foot.seek(e.senses.player_floor, p, FIRE_RANGE if e.hunt else INF):
+		pass
+	elif low and is_finite(leap.spot(delta, p, _gaps()[gap_slot])):
+		var to: float = leap.spot(0.0, p, _gaps()[gap_slot]) - e.global_position.x      # 머리 위가 트인 데로 나와서 뛴다
+		_fight_walk(0 if absf(to) <= 6.0 else int(signf(to)), p)
+	else:
 		# 다른 층에 있다. 옮겨 갈 자리를 찾아 요원 쪽으로 다가가되 바로 밑이나 위에서는 멈춘다.
 		_fight_walk(e.dir if gap > EnemyFooting.LAND_GAP + 30.0 else 0, p)
+
+# 제자리 경비도 쏠 수 없는 높이에서 요원을 보고 있기만 하면 자리를 뜬다. 그대로 두면 문을 지키는 단 위에서 내려다보기만 한다.
+func _weigh_post(delta: float, p: Node2D, low: bool, level: bool, gap: float) -> void:
+	if level or not _jumps() or gap > FIRE_RANGE or not e.on_screen() or (low and is_finite(leap.spot(delta, p, _gaps()[gap_slot]))):
+		useless = 0.0
+		return
+	useless += delta
+	if useless >= HIGH_WAIT:
+		e.post = false
+
+# 뛰어올라 쏘기 시작한다(EnemyLeap).
+func _take_leap() -> void:
+	state = State.FIRING
+	fire_armed = true
+	leap.begin()
+	EnemyTurns.aimed()
+	state_timer = EnemyLeap.READY + leap.up_time(e.senses.player_floor)
+	stride = 0.0                # 뜬 채로 옆으로 흐르지 않는다
+	e.velocity.x = 0.0
 
 # 붉은 줄을 긋고 겨누기 시작한다(조준병).
 func _take_line() -> void:
@@ -312,7 +349,14 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 			_stand_down()   # 가려졌거나 총을 돌릴 수 없는 자리로 갔다
 			fire_cd = 0.4
 			return
-		if not aslant or state_timer > SLANT_LOCK:
+		if leap.on and not leap.flying:
+			if not leap.low(e.senses.player_floor) or not leap.open(e.global_position.x, p):
+				_stand_down()   # 요원이 다른 층으로 갔거나 가려졌다
+				fire_cd = 0.4
+				return
+			if state_timer <= leap.up_time(e.senses.player_floor):
+				leap.launch()
+		if not leap.flying and (not aslant or state_timer > SLANT_LOCK):
 			e.dir = e.dir_to(p)
 		if aslant:
 			_draw_line()
@@ -332,6 +376,7 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 				# 2발째 · 짧은 지연 뒤 생존/트리 확인 후 발사(콜백 안전 가드, known_issues).
 				e.get_tree().create_timer(ELITE_BURST_GAP, false).timeout.connect(_fire_second_shot)
 		fire_armed = false
+		leap.drop()
 		if aslant:
 			leaned += 1
 			line.queue_free()       # 총은 자세를 풀 때까지 기울인 채로 둔다
@@ -383,6 +428,7 @@ func _stand_down() -> void:
 		state = State.ROAMING
 		e.untint()
 	fire_armed = false
+	leap.drop()
 	_drop_line()
 
 func _drop_line() -> void:
@@ -502,6 +548,10 @@ func _gaps() -> Array[float]:
 # 긴 총으로 멀리서 쏘는 조준병인가. 스토리 모드에는 조준병이 없고, 어두운 방의 경비는 모습만 같고 규칙이 따로 있다.
 func _longs() -> bool:
 	return e.ace and not NightRules.on and not GameState.story_mode
+
+# 뛰어올라 쏘는 경비인가. 어두운 방과 조준병을 뺀 모든 순찰병이 그렇다. 똑같이 생겼으면 어느 막에서나 똑같이 군다.
+func _jumps() -> bool:
+	return not NightRules.on and not _longs() and not e.harmless
 
 # 총알이 닿는 거리
 func _reach() -> float:

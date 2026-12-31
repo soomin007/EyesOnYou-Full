@@ -47,7 +47,7 @@ const CASES: Array = [
 	"rule_shutter_wait",
 	"rule_sniper_below", "rule_sniper_landing", "rule_sniper_foot", "rule_sniper_post",
 	"rule_bomber_below",
-	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
+	"rule_patrol_rhythm", "rule_patrol_rhythm_mid", "rule_patrol_rhythm_far", "rule_patrol_climb", "rule_patrol_descend", "rule_patrol_low_step", "rule_leap_shot", "rule_leap_down", "rule_leap_roof", "rule_patrol_hunt_far", "rule_patrol_hunt_near", "rule_patrol_boxed", "rule_patrol_boxed_mid", "rule_patrol_boxed_far", "rule_turns_act1", "rule_turns_act5", "rule_turns_boss",
 	"rule_shove", "rule_shove_jump", "rule_bomber", "rule_bomber_fuse", "rule_bomber_chain", "rule_bomber_near", "rule_bomber_story", "rule_bomber_climb",
 	"rule_wall_join", "rule_wall_leave", "rule_wall_story", "rule_hop_far", "rule_hop_near",
 	"rule_lean_stand", "rule_lean_walk", "rule_lean_first",
@@ -1496,8 +1496,8 @@ func _sc_rule_patrol_descend() -> void:
 	_expect(_at("down") > 0, "아래에 있는 요원을 따라 내려오지 못했다")
 	_expect(_at("aim") > _at("down"), "높이가 다른데 겨눴다")
 
-# 오를 자리가 없는 좁은 발판에 요원이 서 있다. 순찰병은 옆의 낮은 발판(바닥에서 72px)에 올라 거기서 기다린다.
-# 요원 쪽으로 걸어 나가 떨어졌다가 같은 발판으로 다시 뛰어오르기를 되풀이하지 않는다. 블랙아웃의 발판과 같은 자리다.
+# 오를 자리가 없는 좁은 발판에 요원이 서 있다. 순찰병은 낮은 데서 뛰어올라 쏜다(EnemyLeap). 쳐다보고 서 있기만 하지 않는다.
+# 요원 쪽으로 걸어 나가 떨어졌다가 같은 발판으로 다시 뛰어오르기를 되풀이하지도 않는다. 블랙아웃의 발판과 같은 자리다.
 func _sc_rule_patrol_low_step() -> void:
 	_plank(570.0, FLOOR_Y - 132.0, 100.0)
 	_plank(830.0, FLOOR_Y - 72.0, 140.0)
@@ -1505,16 +1505,88 @@ func _sc_rule_patrol_low_step() -> void:
 		_place(620.0, FLOOR_Y - 132.0)
 		var i: int = _foes.size()
 		_spawn(PATROL, Vector2(from, 590.0), {"roused": true})
-		var climbs: Array = [0, false]
-		await _play(600, func(_f: int) -> void: _count_climb(i, climbs))
-		_expect(int(climbs[0]) == 1, "x=%.0f 에서 온 순찰병이 10초 동안 발판에 %d번 뛰어올랐다" % [from, int(climbs[0])])
-		_expect(_foe(i).global_position.y < FLOOR_Y - 60.0, "낮은 발판에서 기다리지 않고 바닥에 내려와 있다. x=%.0f" % _foe(i).global_position.x)
+		var perched: Array = [0, false]
+		await _play(600, func(_f: int) -> void: _count_perch(i, perched))
+		_expect(int(perched[0]) <= 1, "x=%.0f 에서 온 순찰병이 10초 동안 발판에 %d번 올라섰다" % [from, int(perched[0])])
+		_expect(_brain(i).shots >= 3, "x=%.0f 에서 온 순찰병이 10초 동안 %d번밖에 쏘지 않았다" % [from, _brain(i).shots])
 		# 요원이 바닥으로 내려오면 붙들려 있지 않고 따라 내려온다.
 		_place(420.0)
 		await _play(180)
 		_expect(_foe(i).global_position.y > FLOOR_Y - 5.0, "요원이 바닥에 내려왔는데 낮은 발판에 그대로 서 있다")
 		_foe(i).queue_free()
 		await _play(2)
+
+# 바닥이 아닌 발판에 새로 올라선 횟수. 뛰어올라 쏘고 제자리에 내려온 것은 세지 않는다.
+func _count_perch(i: int, seen: Array) -> void:
+	var e := _foe(i)
+	if e == null or not e.is_on_floor():
+		return
+	var up: bool = e.global_position.y < FLOOR_Y - 40.0
+	if up and not bool(seen[1]):
+		seen[0] = int(seen[0]) + 1
+	seen[1] = up
+
+# 낮은 데 선 순찰병이 뛰어올라 쏜다. 겨누기 시작해서 쏠 때까지 0.7초는 걸리고, 총알은 선 요원의 몸을 지나는 높이로 나오고, 뛴 자리에 내려온다.
+func _sc_rule_leap_shot() -> void:
+	for up: float in [40.0, 90.0, 132.0]:
+		_solid(640.0, FLOOR_Y - up, 100.0, 24.0)
+		var plank: Node = _world.get_child(_world.get_child_count() - 1)
+		_place(690.0, FLOOR_Y - up)
+		var i: int = _foes.size()
+		_spawn(PATROL, Vector2(330.0, 590.0), {"roused": true})
+		var log: Dictionary = {"aim": -1, "short": 0, "high": -INF, "low": INF, "drift": 0.0, "x": 0.0, "fired": 0}
+		await _play(600, func(f: int) -> void:
+			var brain := _brain(i) as PatrolBehavior
+			if brain.fire_armed and int(log["aim"]) < 0:
+				log["aim"] = f
+				log["x"] = _foe(i).global_position.x
+			elif not brain.fire_armed and int(log["aim"]) >= 0:
+				if brain.shots > int(log["fired"]):
+					log["fired"] = brain.shots
+					log["short"] = maxi(int(log["short"]), 42 - (f - int(log["aim"])))
+					var over: float = FLOOR_Y - up - (_foe(i).global_position.y - 18.0)      # 총알의 높이. 요원의 발에서 잰다
+					log["high"] = maxf(float(log["high"]), over)
+					log["low"] = minf(float(log["low"]), over)
+					log["drift"] = maxf(float(log["drift"]), absf(_foe(i).global_position.x - float(log["x"])))
+				log["aim"] = -1)
+		_expect(_brain(i).shots >= 3, "높이가 %.0fpx 다른 요원에게 10초 동안 %d번밖에 쏘지 않았다" % [up, _brain(i).shots])
+		_expect(int(log["short"]) <= 3, "뛰어서 쏠 때의 예고가 0.7초보다 %d프레임 짧다(높이 %.0f)" % [int(log["short"]), up])
+		_expect(float(log["low"]) > 8.0 and float(log["high"]) < 46.0, "총알이 요원의 몸을 벗어난다. 발에서 %.0f~%.0fpx(높이 %.0f)" % [float(log["low"]), float(log["high"]), up])
+		_expect(float(log["drift"]) < 3.0, "뛰면서 옆으로 %.0fpx 흘렀다" % float(log["drift"]))
+		_foe(i).queue_free()
+		plank.queue_free()
+		await _play(2)
+
+# 요원보다 41px 높은 단에 선 경비 셋. 그 높이에서는 서로 맞힐 수 없으므로 내려와서 쏜다. 자리를 지키는 경비도 2초쯤 지나면 자리를 뜬다.
+# 첫 방의 트럭 지붕과 문 앞의 단이 이렇게 놓여 있다(2026-12-31 사용자의 화면).
+func _sc_rule_leap_down() -> void:
+	_solid(423.0, FLOOR_Y - 99.0, 140.0, 24.0)
+	_plank(740.0, FLOOR_Y - 140.0, 200.0)
+	_place(470.0, FLOOR_Y - 111.0)
+	_spawn(PATROL, Vector2(740.0, FLOOR_Y - 160.0), {"post": true, "face": -1, "roused": true})
+	_spawn(PATROL, Vector2(700.0, FLOOR_Y - 160.0), {"roused": true})
+	_spawn(PATROL, Vector2(800.0, FLOOR_Y - 160.0), {"roused": true})
+	var log: Dictionary = {"quiet": 0, "most": 0, "shots": 0}
+	await _play(720, func(_f: int) -> void:
+		var shots: int = 0
+		for k in 3:
+			shots += _brain(k).shots
+		log["quiet"] = 0 if shots > int(log["shots"]) else int(log["quiet"]) + 1
+		log["shots"] = shots
+		log["most"] = maxi(int(log["most"]), int(log["quiet"])))
+	_expect(int(log["shots"]) >= 4, "12초 동안 셋이 %d번밖에 쏘지 않았다" % int(log["shots"]))
+	_expect(int(log["most"]) <= 270, "%.1f초 동안 아무도 쏘지 않고 서 있었다" % (float(log["most"]) / 60.0))
+	for k in 3:
+		_expect(_brain(k).shots > 0, "%d번 경비는 한 번도 쏘지 않았다" % k)
+
+# 뛰어올라도 머리 위가 막힌 자리에서는 트인 데로 걸어 나와 뛴다.
+func _sc_rule_leap_roof() -> void:
+	_plank(660.0, FLOOR_Y - 120.0, 90.0)
+	_solid(330.0, FLOOR_Y - 96.0, 300.0, 24.0)
+	_place(690.0, FLOOR_Y - 132.0)
+	_spawn(PATROL, Vector2(300.0, 590.0), {"roused": true})
+	await _play(600)
+	_expect(_brain(0).shots >= 2, "머리 위가 막힌 자리에서 10초 동안 %d번 쏘았다" % _brain(0).shots)
 
 # 농성 맵에서 요원이 멀리 있는 발판 위에 서 있다. 순찰병은 곁의 발판에 올라가 버리지 않고, 길을 막은 엄폐를 넘어 사거리 안까지 다가온다.
 # 요원과 높이가 같다는 까닭으로 먼 발판에 오르면, 그 발판을 걸어 내려왔다가 다시 뛰어오르기를 되풀이하며 다가오지 못한다.
