@@ -115,13 +115,16 @@ func _wire(at: Vector2, run_y: float, tip_y: float, turn_y: float, apart: float,
 		for i in mine:
 			grips.append(pts.size())
 			pts.append(Vector2(_tap(_ends[i]), run_y))
-		pts.append_array([Vector2(at.x + apart * side, run_y), Vector2(at.x + apart * side, turn_y), Vector2(at.x + 9.0 * side, at.y - CutBox.SIZE.y * 0.5)])
-		box.plugs.append(9.0 * side)
+		var lane: float = CutCable.lane(stage.host, at, side)            # 함을 함께 쓰는 다른 장치의 케이블이 이쪽으로 왔으면 반대쪽으로 돌아간다
+		var off: float = lane * (apart if CutCable.taken(stage.host, at, lane) else maxf(apart, 27.0))
+		pts.append_array([Vector2(at.x + off, run_y), Vector2(at.x + off, turn_y), Vector2(at.x + 9.0 * lane, at.y - CutBox.SIZE.y * 0.5)])
+		box.plugs.append(9.0 * lane)
 		var c: CutCable = CutCable.of(pts, pts.size() - 2)
 		c.outward = true
 		c.grips = grips
 		c.z_index = 0                      # 바닥판의 앞면을 지난다. 사람은 이 앞에 선다
 		c.hum_at = at
+		c.poles = [at.x]
 		stage.host.add_child(c)
 		var end: float = c._far[c.hook]
 		for k in mine.size():
@@ -250,7 +253,7 @@ func _on_broken() -> void:
 		_quench(e)
 	stage.on_cut(box, lines[0])
 	for c in lines.slice(1):
-		c.quench()
+		stage.unplug(box, c)
 	stage.on_broken(self)
 
 func _on_cut() -> void:
@@ -258,7 +261,7 @@ func _on_cut() -> void:
 		_halt(e)
 	stage.on_cut(box, lines[0])
 	for c in lines.slice(1):
-		c.quench()
+		stage.unplug(box, c)
 	spent = stage.sworn(_kind())
 	if spent:
 		if not await stage.rest(0.12):

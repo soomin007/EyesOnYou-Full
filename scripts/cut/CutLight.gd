@@ -52,6 +52,8 @@ static func place(s: CutStage, one: Dictionary) -> CutLight:
 	s.host.add_child(g.cable)
 	g.box = CutBox.of(one["box"])
 	s.host.add_child(g.box)
+	if one.has("stand"):
+		g.box.stand(one["stand"])
 	g.box.cut.connect(g._on_cut)
 	g.box.broken.connect(g._on_broken)
 	s.host.add_child(g)

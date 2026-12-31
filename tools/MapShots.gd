@@ -142,6 +142,13 @@ func _shoot(j: Dictionary) -> void:
 				(p0 as Node2D).reset_physics_interpolation()
 	if _watch != null:
 		_watch.set("on", false)
+	if OS.get_environment("SHOT_CUT") == "torn":             # 배전함을 모두 쏘아서 부순다. 케이블이 빠져 늘어진 다음에 찍는다
+		for i in 3:
+			get_tree().call_group("cut_box", "take_damage", 1, 1)
+			for k in 50:
+				await get_tree().physics_frame
+		for i in int(maxf(6.0, float(OS.get_environment("SHOT_WAIT") if OS.get_environment("SHOT_WAIT") != "" else "150"))):
+			await get_tree().physics_frame
 	if OS.get_environment("SHOT_CUT") == "1":
 		for i in 3:
 			get_tree().call_group("cut_box", "touch")

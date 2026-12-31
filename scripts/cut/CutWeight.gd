@@ -51,7 +51,7 @@ func _ready() -> void:
 	super()
 	if box != null and BakedDevice.here(CutBox.PAGE):
 		# 다른 장치의 배전함에 함께 달렸으면(with) 땅에서 배전함까지의 기둥은 이미 서 있다. 거기서 레일까지만 잇는다.
-		CutPole.post(BakedDevice.new(), -62.0 if guest else ground - position.y, ground - CutLoad.RAIL - 40.0 - position.y).commit(self, -1 if guest else 0, "Post")
+		CutPole.post(BakedDevice.new(), CutPole.HEAD if guest else ground - position.y, ground - CutLoad.RAIL - 40.0 - position.y).commit(self, CutPole.BACK, "Post")
 		if not guest:
 			_crown(Vector2(0.0, -92.0))
 

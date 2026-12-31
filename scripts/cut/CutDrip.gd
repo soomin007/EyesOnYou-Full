@@ -52,22 +52,21 @@ func _ready() -> void:
 	for c in lines:
 		_string(c)
 	if BakedDevice.here(CutBox.PAGE):
-		CutPole.post(BakedDevice.new(), ground - position.y, up).commit(self, 0, "Post")
+		CutPole.post(BakedDevice.new(), ground - position.y, up).commit(self, CutPole.BACK, "Post")
 		_crown(Vector2(0.0, -92.0))
 
 # 관과 관 사이의 케이블을 천장에 매단다. 관이 붙들고 있는 자리에는 봉을 더하지 않는다.
 func _string(c: CutCable) -> void:
 	var xs: Array = []
+	var rods: Array = []
 	for p in c.path:
 		if is_equal_approx(p.y, c.path[0].y):
 			xs.append(p.x)
 	for i in range(1, xs.size()):
 		var n: int = int(ceilf(absf(float(xs[i]) - float(xs[i - 1])) / SPAN))
 		for k in range(1, n):
-			c.rods.append(lerpf(float(xs[i - 1]), float(xs[i]), float(k) / float(n)))
-	c.strung = true
-	if c._body != null:
-		c._lay()
+			rods.append(lerpf(float(xs[i - 1]), float(xs[i]), float(k) / float(n)))
+	c.string_up(rods)
 
 # 이어받으면 이 물이 맡을 적인가(CutRoom.covers).
 func covers(e: Enemy) -> bool:

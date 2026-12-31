@@ -10,6 +10,8 @@ extends CutStage
 #   box    배전함의 자리
 #   feed   케이블이 시설 쪽에서 배전함까지 지나는 점들. 탐조등과 조명은 등에서 시작하고, 빛은 배전함에서 등으로 흐른다
 #   grips  케이블을 기둥에 고리로 붙든 자리. feed 의 몇 번째 점인가(0 부터). 꺾이지 않는 곳에 둔다
+#   side   배전함의 윗면이 아니라 옆(1 오른쪽, -1 왼쪽)에 케이블을 꽂는다. 지붕 밑에 바짝 매달려 위에 커넥터가 들어갈 자리가 없는 함에 적는다
+#   post   신호등이 없는 조명(lamps)의 배전함을 땅에 세운 기둥에 매단다. 탐조등(beam)에서는 기둥이 서는 높이를 stand 에 적는다
 #   root   feed 의 첫 점이 방 안에 있을 때 적는다. "plate" 는 보나 벽에 박은 받침을 그 자리에 그리고, "art" 는 방의 그림에 든 함에서 나온다는 뜻이다
 #   rods   케이블을 매단 자리의 x. 케이블 받침이 방의 그림에 들어 있으면 적지 않는다
 #   hint   배전함이 처음 화면에 들어왔을 때 VEIL 이 하는 말 [이름, 말, 초]. 이름이 같은 말은 한 번만 한다
@@ -128,6 +130,7 @@ func furnish() -> void:
 			next["box"] = one["box"]
 			next["share"] = b
 			_place(next)
+		CutCable.spread(b)
 		# 끊기로 한 장치만 달린 함에는 VEIL 이 들어가지 않는다. 손을 대도 그대로이고, 쏘면 갈 데를 잃은 전기가 장치로 몰려가 한 번 크게 터진다.
 		if ([one] + (one.get("with", []) as Array)).all(func(o: Dictionary) -> bool: return sworn(_counted(o))):
 			b.hands = false

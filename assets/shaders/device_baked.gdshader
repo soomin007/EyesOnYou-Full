@@ -15,11 +15,11 @@ render_mode blend_premul_alpha;
 //   CUSTOM0 = xy 그림의 x 축이 향하는 쪽(빛무리와 그늘은 x 천천히 밝아졌다 어두워지는 몫, y 잘리는 높이), z 뒤집혔으면 -1(빛무리와 그늘은 깊이에 1 을 더한 값),
 //             w 종류: 0 물건, 1 등이 켜진 빛만, 2 빛무리, 3 색을 입히는 물건, 4 둥근 그늘, 5 위가 잘리는 물건, 6 VEIL 이 긋는 윤곽.
 //               소수점 밑은 요원의 줄보다 앞으로 내놓는 깊이의 1000분의 1 이다(BakedDevice 의 ahead)
-//             w 8 과 9 는 케이블 속을 흐르는 빛이다. 8 은 케이블의 유리심과 그 둘레, 9 는 겉으로 번지는 빛이고, z 는 빛이 나오는 곳에서 잰 거리다
+//             w 8 과 9 는 케이블 속을 흐르는 빛이다. 8 은 유리관과 그 옆의 홈에 묻는 빛, 9 는 겉으로 번지는 빛이고, z 는 빛이 나오는 곳에서 잰 거리다
 //             w 가 10 보다 크면 입체의 한 면이다(BakedDevice.plane). SOLID 를 뺀 값이 꼭짓점의 깊이이고, xyz 는 그림이 놓인 방향을 적은 사원수다.
 //             방의 그림과 같은 눈으로 꼭짓점마다 제 깊이만큼 밀고, 눈을 등진 면은 접어 버린다. 그래서 문의 앞면이나 뒷면이 카메라를 따라 열리고 닫힌다
 //   CUSTOM1 = 종류 0 과 1 은 제 등의 색과 세기, 2 와 4 는 색과 몰린 정도, 3 은 입힐 색과 훑고 지나가는 반짝임의 때(0 이면 없음),
-//             5 는 제 등의 색과 잘리는 높이(월드 y). 감겨 올라가는 문은 이 높이보다 위를 그리지 않아 상자 속으로 들어가 보인다
+//             5 는 제 등의 색과 잘리는 높이(월드 y). 감겨 올라가는 문은 이 높이보다 위를 그리지 않아 상자 속으로 들어가 보인다. 8 은 x 가 유리관의 가운데에서 옆으로 잰 거리다
 //   COLOR   = 위아래로 흐려질 때의 몫(알파를 미리 곱한 흰색)
 // 흐려지게 하거나 물들일 때는 DeviceArt.fade, DeviceArt.lit 처럼 알파를 미리 곱한 modulate 를 쓴다.
 
@@ -53,6 +53,9 @@ const float FLOW_GAP = 330.0;                                 // 물결의 마�
 const float FLOW_REST = 0.055;                                // 한가할 때와 달아올랐을 때의 밝기
 const float FLOW_BUSY = 0.16;
 const float FLOW_SWELL = 0.30;                                // 물결이 오르내리는 폭
+const float TUBE = 1.35;                                      // 유리관의 반 굵기(tools/bake/Link.gd 의 TUBE)와, 속에서 꼬인 심 셋이 한 바퀴 도는 길이
+const float TWIST = 15.0;
+const float LIT = 3.3;                                        // 홈에 묻는 빛이 사라지는 데(BakedDevice.LIT)
 
 // 꼭짓점에서 화소로 넘기는 값은 넷씩 묶는다. 오래된 그래픽 칩은 15줄까지만 넘길 수 있고 엔진이 그중 9줄을 쓴다(tools/shader_rows.py)
 varying vec4 v_uw;
@@ -161,11 +164,35 @@ vec4 lit_by(float layer) {
 
 // 케이블의 이 자리가 밝은 정도. 늘 은은하게 켜져 있고, 넓은 물결 하나가 천천히 지나간다. 달아오르면 물결은 그대로이고 전체가 밝아진다.
 // 전에는 밝은 빛알이 어두운 케이블을 달려서, 한 점이 1초에 많게는 열 번 번쩍였다(2026-12-31 사용자 지적).
-float flow_at(float d) {
+// soft 는 빛이 있는 토막의 두 끝이 번지는 너비다. 겉으로 번지는 빛은 넓게 번져야 끝이 자른 듯 보이지 않는다.
+float flow_at(float d, float soft) {
 	float k = mix(FLOW_REST, FLOW_BUSY, flow.y) * (1.0 + FLOW_SWELL * cos((flow.x - d) * 6.283185 / FLOW_GAP));
-	k *= flow.z * smoothstep(flow_span.x - 3.0, flow_span.x + 3.0, d);
+	k *= flow.z * smoothstep(flow_span.x - soft, flow_span.x + soft, d);
 	k = max(k, flow.w * exp((d - flow_span.y) / 26.0));
-	return k * smoothstep(flow_span.y + 3.0, flow_span.y - 3.0, d);
+	return k * smoothstep(flow_span.y + soft, flow_span.y - soft, d);
+}
+
+// 스스로 빛나는 자리인가. 재질을 적은 칸은 값이 갑자기 바뀌므로 한 번만 읽으면 테두리가 계단처럼 깨진다. 테두리에서만 화면 한 점을 넷으로 나누어 읽는다.
+float lit_at(vec2 uv, vec2 dx, vec2 dy) {
+	return smoothstep(0.915, 0.945, textureGrad(tex_b, uv, dx * 0.5, dy * 0.5).b);
+}
+
+float lit_edge(float b, float turn, vec2 uv, vec2 dx, vec2 dy) {
+	if (turn < 0.04) return smoothstep(0.915, 0.945, b);
+	return 0.25 * (lit_at(uv + dx * 0.125 + dy * 0.375, dx, dy) + lit_at(uv - dx * 0.125 - dy * 0.375, dx, dy)
+		+ lit_at(uv + dx * 0.375 - dy * 0.125, dx, dy) + lit_at(uv - dx * 0.375 + dy * 0.125, dx, dy));
+}
+
+// 유리관 속의 빛. s 는 관의 가운데에서 옆으로 잰 자리(-1~1), d 는 길이를 따라 잰 자리, blur 는 화면 한 점의 크기다.
+// 꼬인 심 셋이 밝고, 그 주변의 유리는 옅은 색으로 비친다. 심은 화면 한 점보다 가늘어지면 그만큼 흐려져서, 작게 보아도 깜박이지 않는다.
+vec2 strands(float s, float d, float blur) {
+	float wide = sqrt(0.075 + blur * blur * 0.20), sum = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float a = d * 6.283185 / TWIST + float(i) * 2.094395;
+		float e = (s - 0.52 * sin(a)) / wide;
+		sum += exp(-e * e) * (0.62 + 0.38 * cos(a));
+	}
+	return vec2(sum * 0.274 / wide, sqrt(max(0.0, 1.0 - s * s * 0.92)));
 }
 
 void fragment() {
@@ -178,11 +205,17 @@ void fragment() {
 		o = v_kind > 3.5 ? vec4(0.0, 0.0, 0.0, v_own.r * r * v_mod.a) : vec4(v_own.rgb * r * v_mod.rgb, 0.0);
 	} else if (v_kind > 8.5) {
 		float r = max(1.0 - v_uv.y * v_uv.y, 0.0);
-		o = vec4(flow_col.rgb * (flow_at(v_more.x) * flow_col.a * r * r * r) * v_mod.rgb, 0.0);
+		o = vec4(flow_col.rgb * (flow_at(v_more.x, 16.0) * flow_col.a * r * r * r) * v_mod.rgb, 0.0);
 	} else if (v_kind > 7.5) {
 		vec4 ta = texture(tex_a, v_uv, -0.6);
-		float glow = smoothstep(0.915, 0.945, texture(tex_b, v_uv, -0.6).b), spill = texture(tex_c, v_uv, -0.6).a;
-		vec3 c = flow_col.rgb * (to_linear(ta.rgb) * spill * spill * v_own.a * (1.0 - glow) + 3.0 * glow) * flow_at(v_more.x);
+		float spill = texture(tex_c, v_uv, -0.6).a;
+		float s = v_own.r / TUBE, blur = max(fwidth(s), 0.001);
+		float tube = smoothstep(1.0 + blur * 0.5, 1.0 - blur * 0.5, abs(s));
+		vec2 in_ = strands(s, v_more.x, blur);
+		// 가장 밝은 심만 조금 희다. 온통 희면 누구의 케이블인지 색으로 읽히지 않는다
+		vec3 c = mix(flow_col.rgb, vec3(max(flow_col.r, max(flow_col.g, flow_col.b))), 0.30) * (in_.x * 5.2) + flow_col.rgb * (in_.y * 2.1);
+		spill *= smoothstep(LIT, LIT - 1.2, abs(v_own.r));
+		c = mix(flow_col.rgb * to_linear(ta.rgb) * (spill * spill * v_own.a * 1.6), c, tube) * flow_at(v_more.x, 3.0);
 		o = vec4(to_screen(c) * ta.a * v_mod.rgb, 0.0);
 	} else if (v_kind > 5.5) {
 		// 조각의 그림자를 사방으로 조금 부풀려 뒤에 깐다. 몸이 그 위를 덮어 바깥 테만 남는다
@@ -210,7 +243,7 @@ void fragment() {
 			tc = textureGrad(tex_c, v_uv, uv_x * k, uv_y * k);
 		}
 		vec3 base = to_linear(ta.rgb);
-		float glow = smoothstep(0.915, 0.945, tb.b);
+		float glow = lit_edge(tb.b, fwidth(tb.b), v_uv, uv_x, uv_y);
 		if (v_kind > 0.5 && v_kind < 1.5) {
 			// 등이 켜졌을 때 더해지는 빛. 등의 유리와 등이 비추는 제 몸이 함께 밝아진다
 			vec3 c = v_own.rgb * (base * tc.a * tc.a * v_own.a * (1.0 - glow) + 2.4 * glow);

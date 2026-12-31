@@ -128,6 +128,7 @@ func fill(id: String, area: Rect2, from: Vector2 = Vector2.ZERO, o: Dictionary =
 # 입체의 면을 알리는 값. 여기에 꼭짓점의 깊이를 더해 CUSTOM0 의 w 에 넣는다(device_baked.gdshader). 두 파일의 수가 같아야 한다.
 const SOLID: float = 1000.0
 # 면으로 쓰는 조각은 둘레에 이만큼 빈 데를 두고 굽는다. 바깥 윤곽이 매끈해지고, 이웃한 면과는 이만큼 겹쳐서 이음매가 비치지 않는다.
+const LIT: float = 3.3                   # 케이블 속의 빛이 유리관 밖의 홈에 묻는 데까지(셰이더의 LIT 과 같다)
 const RIM: float = 1.0
 
 # 조각 하나를 입체의 면으로 놓는다. frame 의 원점은 조각의 원점이 놓일 자리(z 는 깊이이고 보는 쪽이 +)이고, 두 축은 그림의 오른쪽과 아래가
@@ -234,6 +235,7 @@ func block(ids: Dictionary, frame: Transform3D, size: Vector3, o: Dictionary = {
 # from 은 줄의 시작이 조각의 무늬에서 몇 px 자리인가. 빛처럼 줄의 가운데 토막만 그릴 때 무늬가 어긋나지 않게 한다.
 # o 의 fade 는 처음과 끝의 짙기, wide 는 굵기의 배율이다. 나머지는 part 와 같다.
 # kind 가 FLOW 면 속을 흐르는 빛을 그린다. start 는 줄의 시작이 빛이 나오는 곳에서 떨어진 거리이고, way 는 빛이 줄의 앞뒤 어느 쪽으로 가는가(1 이나 -1)다.
+# 셰이더가 유리관의 굵기에 맞추어 빛을 그리도록, 가운데에서 옆으로 잰 거리를 색의 자리에 담아 보낸다.
 func ribbon(id: String, pts: PackedVector2Array, from: float = 0.0, o: Dictionary = {}) -> BakedDevice:
 	if pts.size() < 2:
 		return self
@@ -244,14 +246,18 @@ func ribbon(id: String, pts: PackedVector2Array, from: float = 0.0, o: Dictionar
 	var sheet: Vector2 = BakedDevices.PAGES[page]
 	var dots: float = float(e[7])
 	var long: float = float(e[3]) / dots
-	var top: float = float(e[6]) * float(o.get("wide", 1.0))
-	var tall: float = float(e[4]) / dots * float(o.get("wide", 1.0))
+	var thick: float = float(o.get("wide", 1.0))
+	var top: float = float(e[6]) * thick
+	var tall: float = float(e[4]) / dots * thick
 	var kind: float = float(int(o.get("kind", Kind.BODY)))
 	var own: Color = (o.get("own", Color.WHITE) as Color).srgb_to_linear()
 	var gain: float = float(e[8]) * float(o.get("gain", 1.0))
 	var fade: Vector2 = o.get("fade", Vector2.ONE)
 	var start: float = float(o.get("start", 0.0))
 	var way: float = float(o.get("way", 1.0))
+	var rim := Vector2(top, top + tall)
+	if kind > 7.5:                                                       # 빛은 홈의 주변만 그린다. 케이블만큼 넓게 그리면 급히 굽은 데에서 띠가 접혀 겹치고, 더해지는 빛이라 그 자리만 하얗게 탄다
+		rim = Vector2(maxf(top, -LIT * thick), minf(top + tall, LIT * thick))
 	var dirs: PackedVector2Array = PackedVector2Array()
 	var all: float = 0.0
 	for i in pts.size():
@@ -279,10 +285,10 @@ func ribbon(id: String, pts: PackedVector2Array, from: float = 0.0, o: Dictionar
 				var ay := Vector2(-ax.y, ax.x)
 				var f: float = lerpf(fade.x, fade.y, (run + done + step * float(k)) / maxf(all, 0.001))
 				for side in 2:
-					_v.append(mid + ay * (top + tall * float(side)))
-					_uv.append((Vector2(float(e[1]), float(e[2])) + Vector2(at + step * float(k), tall * float(side) / float(o.get("wide", 1.0))) * dots) / sheet)
+					_v.append(mid + ay * rim[side])
+					_uv.append((Vector2(float(e[1]), float(e[2])) + Vector2(at + step * float(k), (rim[side] - top) / thick) * dots) / sheet)
 					_c0.append_array(PackedFloat32Array([ax.x, ax.y, 1.0 if kind < 7.5 else start + way * (run + done + step * float(k)), kind]))
-					_c1.append_array(PackedFloat32Array([own.r, own.g, own.b, gain]))
+					_c1.append_array(PackedFloat32Array([own.r if kind < 7.5 else rim[side] / thick, own.g, own.b, gain]))
 					_k.append(Color(f, f, f, f))
 			_i.append_array(PackedInt32Array([n, n + 2, n + 3, n, n + 3, n + 1]))
 			done += step
@@ -290,20 +296,33 @@ func ribbon(id: String, pts: PackedVector2Array, from: float = 0.0, o: Dictionar
 	return self
 
 # 줄을 따라 번지는 빛. 케이블 속을 흐르는 빛(FLOW)의 둘레에 깐다. half 는 번지는 거리이고 start 와 way 는 ribbon 의 것과 같다.
+# 굽은 자리의 안쪽은 굽은 반지름보다 멀리 번지지 않게 줄인다. 그대로 두면 띠가 접혀 겹친 자리만 하얗게 탄다.
 func aura(pts: PackedVector2Array, half: float, start: float = 0.0, way: float = 1.0) -> BakedDevice:
-	var run: float = 0.0
-	for i in pts.size():
-		var d: Vector2 = pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]
-		var ax: Vector2 = d.normalized() if d.length_squared() > 0.0001 else Vector2.RIGHT
+	var n: int = pts.size()
+	var ax := PackedVector2Array()
+	var left := PackedFloat32Array()                                          # 두 쪽으로 번질 수 있는 거리
+	var right := PackedFloat32Array()
+	for i in n:
+		var d: Vector2 = pts[mini(i + 1, n - 1)] - pts[maxi(i - 1, 0)]
+		ax.append(d.normalized() if d.length_squared() > 0.0001 else Vector2.RIGHT)
+	for i in n:
+		var bend: float = ax[maxi(i - 1, 0)].angle_to(ax[mini(i + 1, n - 1)])
+		var run: float = pts[maxi(i - 1, 0)].distance_to(pts[i]) + pts[i].distance_to(pts[mini(i + 1, n - 1)])
+		var tight: float = minf(half, 0.94 * run / maxf(absf(bend), 0.0001))
+		left.append(tight if bend < 0.0 else half)
+		right.append(tight if bend > 0.0 else half)
+	var far: float = 0.0
+	for i in n:
 		if i > 0:
-			run += pts[i].distance_to(pts[i - 1])
-			var n: int = _v.size()
-			_i.append_array(PackedInt32Array([n - 2, n, n + 1, n - 2, n + 1, n - 1]))
+			far += pts[i].distance_to(pts[i - 1])
+			var k: int = _v.size()
+			_i.append_array(PackedInt32Array([k - 2, k, k + 1, k - 2, k + 1, k - 1]))
 		for side in 2:
-			var u: float = float(side) * 2.0 - 1.0
-			_v.append(pts[i] + Vector2(-ax.y, ax.x) * (half * u))
-			_uv.append(Vector2(0.0, u))
-			_c0.append_array(PackedFloat32Array([ax.x, ax.y, start + way * run, float(Kind.AURA)]))
+			var room_: PackedFloat32Array = left if side == 0 else right
+			var u: float = (float(side) * 2.0 - 1.0) * minf(room_[i], minf(room_[maxi(i - 1, 0)], room_[mini(i + 1, n - 1)]))
+			_v.append(pts[i] + Vector2(-ax[i].y, ax[i].x) * u)
+			_uv.append(Vector2(0.0, u / half))
+			_c0.append_array(PackedFloat32Array([ax[i].x, ax[i].y, start + way * far, float(Kind.AURA)]))
 			_c1.append_array(PackedFloat32Array([1.0, 1.0, 1.0, 0.0]))
 			_k.append(Color.WHITE)
 	return self

@@ -25,6 +25,7 @@ const LIMP: float = 0.30                 # 케이블이 끊겨 축 늘어진 시
 const REACH: float = 680.0
 const FAST: float = 660.0
 const LONG: float = 38.0                 # 축에서 총구까지
+const FOOT: float = 25.0                 # 축에서 받침의 밑변까지. 케이블이 여기에 꽂힌다
 const BLAST: float = 150.0               # 끊기로 한 포탑이 떨어져 터질 때 닿는 거리
 const WEAK: int = 3                      # 그때 정예와 방패병이 다치는 정도. 나머지는 쓰러진다
 
@@ -83,14 +84,18 @@ static func of(s: CutStage, at: Vector2, plug: Vector2, feed: Array, look: float
 		g.far = true
 	else:
 		var pts: Array = feed.duplicate()
-		pts.append(plug + Vector2(0.0, -CutBox.SIZE.y * 0.5))
+		pts.append(CutCable.plug(one.merged({"box": plug})))
 		g.cable = CutCable.of(pts, pts.size() - 2)
+		g.cable.enter(one)
 		g.cable.z_index = 0 if one.has("low") else -2
 		g.cable.rods = rods
+		g.cable.poles = [] if one.has("hang") else [plug.x]               # 떨어진 배전함의 기둥은 바로 위의 발판에서 내려온다. 케이블은 그보다 위에서 온다
 		g.cable.grips = one.get("grips", [])
 		g.cable.root = str(one.get("root", "")) == "plate"
 	s.host.add_child(g.cable)
 	g.box = s.box_of(one) if one.has("share") else CutBox.of(plug)
+	if one.has("side"):
+		g.box.plugs = []
 	if not g.box.is_inside_tree():
 		s.host.add_child(g.box)
 	g.box.cut.connect(g._on_cut)
@@ -105,7 +110,7 @@ static func place(s: CutStage, one: Dictionary) -> CutGun:
 	if one.has("floor"):
 		line = _along(one)
 	elif up:
-		line = _up(one)
+		line = _up(s, one)
 	var g: CutGun = of(s, one["at"], one["box"], one.get("feed", []), float(one.get("look", PI)), one.get("rods", []),
 		float(one.get("roof", CutPole.ROOF)), float(one.get("stand", INF)), line, one)
 	g.siege = one.has("siege")
@@ -113,7 +118,7 @@ static func place(s: CutStage, one: Dictionary) -> CutGun:
 		g.box.plugs.append(0.0)
 	if g.far and not one.has("share") and BakedDevice.here(CutBox.PAGE):      # 땅에 세운 기둥에 달린 배전함
 		var off: Vector2 = g.box.home - g.position
-		CutPole.post(BakedDevice.new(), g.stand - g.position.y, off.y - 62.0, off.x).commit(g, 0, "BoxPost")
+		CutPole.post(BakedDevice.new(), g.stand - g.position.y, off.y - 62.0, off.x).commit(g, CutPole.BACK, "BoxPost")
 	g.miss = float(one.get("miss", 84.0))
 	g.wake_x = float(one.get("wake", -INF))
 	g.pace = float(one.get("pace", 1.0))
@@ -123,7 +128,7 @@ static func place(s: CutStage, one: Dictionary) -> CutGun:
 	g.first = str(one.get("first", ""))
 	if one.has("hang") and BakedDevice.here(CutBox.PAGE):      # 떨어진 배전함은 제 기둥에 매달린다
 		var to: Vector2 = g.box.home - g.position
-		CutPole.post(BakedDevice.new(), to.y - CutPole.KEEP, float(one["hang"]) - g.position.y, to.x).commit(g, 0, "BoxPost")
+		CutPole.post(BakedDevice.new(), to.y - CutPole.KEEP, float(one["hang"]) - g.position.y, to.x).commit(g, CutPole.BACK, "BoxPost")
 	return g
 
 # 땅에 선 포탑과 땅에 선 배전함을 잇는 케이블. 포탑의 기둥을 내려와 바닥판의 앞면을 따라가다가 배전함의 기둥으로 올라간다(막 2의 증기와 같은 모습이다).
@@ -132,20 +137,24 @@ static func _along(one: Dictionary) -> CutCable:
 	var plug: Vector2 = one["box"]
 	var side: float = signf(plug.x - gun.x)
 	var ground: float = one["stand"]
-	var c: CutCable = CutCable.out({"box": plug, "grips": [1, 3], "feed": [
-		gun + Vector2(9.0 * side, 26.0), gun + Vector2(13.0 * side, 60.0), Vector2(gun.x + 13.0 * side, ground + 17.0),
+	var c: CutCable = CutCable.out({"box": plug, "grips": [2, 4], "feed": [
+		gun + Vector2(5.0 * side, FOOT), gun + Vector2(5.0 * side, FOOT + 30.0), gun + Vector2(13.0 * side, FOOT + 52.0), Vector2(gun.x + 13.0 * side, ground + 17.0),
 		Vector2(plug.x - 29.0 * side, ground + 17.0), Vector2(plug.x - 29.0 * side, plug.y - 52.0)]})
 	c.z_index = 0
 	c.hum_at = plug
+	c.mouth = true
+	c.poles = [gun.x, plug.x]
 	return c
 
-# 배전함의 기둥 꼭대기에 앉은 포탑의 케이블. 배전함에서 그 기둥을 타고 올라간다.
-static func _up(one: Dictionary) -> CutCable:
+# 배전함의 기둥 꼭대기에 앉은 포탑의 케이블. 배전함에서 그 기둥을 타고 올라가며, 가운데의 신호등은 옆으로 비켜 간다.
+static func _up(s: CutStage, one: Dictionary) -> CutCable:
 	var gun: Vector2 = one["at"]
 	var plug: Vector2 = one["box"]
-	var c: CutCable = CutCable.out({"box": plug, "grips": [1], "feed": [
-		gun + Vector2(9.0, 24.0), gun + Vector2(13.0, 56.0), plug + Vector2(13.0, -126.0), plug + Vector2(13.0, -58.0)]})
+	var side: float = CutCable.lane(s.host, plug, 1.0)
+	var c: CutCable = CutCable.out({"box": plug, "feed": [
+		gun + Vector2(5.0 * side, FOOT), gun + Vector2(5.0 * side, FOOT + 14.0), gun + Vector2(22.0 * side, FOOT + 42.0), plug + Vector2(22.0 * side, -70.0)]})
 	c.hum_at = plug
+	c.mouth = true
 	return c
 
 # 배전함이 이 포탑과 같은 기둥에 달려 있는가. 떨어져 있으면 케이블을 눈으로 따라가야 어느 포탑의 것인지 안다.
@@ -218,11 +227,12 @@ func _ready() -> void:
 	if BakedDevice.here(CutBox.PAGE):
 		var b := BakedDevice.new()
 		if stand < INF:
-			CutPole.post(b, (box.home.y - 52.0 if perched else stand) - global_position.y, 0.0)
+			CutPole.post(b, (box.home.y + CutPole.HEAD if perched else stand) - global_position.y, 0.0)
 		else:
 			var low: float = box.home.y - global_position.y - CutPole.KEEP if _on_post() else 0.0
 			CutPole.post(b, low if low > 0.0 else 24.0, roof - global_position.y - (0.0 if box != null else 6.0))      # 하역장 안쪽 통로의 천장은 6 높다
-		b.part("gun_base").commit(self, 0, "Post")
+		b.commit(self, CutPole.BACK + (1 if perched else 0), "Post")
+		BakedDevice.new().part("gun_base").commit(self, 0, "Base")
 		_tube = BakedDevice.new().part("gun_tube").commit(self, 0, "Tube")
 		_body = BakedDevice.blank(self, 0, "Body")
 	_light = Fx.canvas(self, _draw_light, 5)

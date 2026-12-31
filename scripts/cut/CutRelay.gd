@@ -72,7 +72,8 @@ static func settle(devices: Array, cut: bool) -> void:
 func _ready() -> void:
 	_baked = BakedDevice.here(CutBox.PAGE)
 	if _baked:
-		CutPole.post(BakedDevice.new(), box.home.y - CutPole.KEEP, ROOF).part("arm", Vector2(0.0, box.home.y - 92.0)).commit(self, 0, "Post")
+		CutPole.post(BakedDevice.new(), box.home.y - CutPole.KEEP, ROOF).commit(self, CutPole.BACK, "Post")
+		BakedDevice.new().part("arm", Vector2(0.0, box.home.y - 92.0)).commit(self, 0, "Arm")
 
 func _draw() -> void:
 	if _baked:

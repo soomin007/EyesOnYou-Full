@@ -6,6 +6,9 @@ extends Node2D
 const HALF: float = 6.0
 const KEEP: float = 44.0                 # 함의 자리에서 이만큼 위까지는 남는다
 const ROOF: float = -120.0               # 그림의 기둥이 박힌 천장. 천장이 다른 자리에서는 of 에 적어 준다
+const HEAD: float = -92.0                # 배전함의 가운데에서 신호등까지. 땅에서 올라온 기둥은 신호등의 뒤에서 끝난다. 그 아래에서 끝나면 신호등이 허공에 뜬다
+const BACK: int = -2                     # 기둥은 장치(층 -1)의 이만큼 뒤에 그린다. 케이블(-2)과 덮개가 열린 배전함(-1)이 기둥 앞에 온다.
+                                         # 같은 층에 두었을 때는 나중에 세운 기둥이 열린 배전함의 앞을 가로질렀다(2026-12-31 사용자 지적)
 
 var box: CutBox = null
 var cable: CutCable = null
@@ -23,6 +26,7 @@ static func of(s: CutStage, x: float, box_y: float, ceiling: float, far: float, 
 	p.z_index = -1
 	p.cable = CutCable.of([Vector2(far, ceiling), Vector2(x + 30.0, ceiling), Vector2(x + 13.0, ceiling + 16.0), Vector2(x + 13.0, box_y - 70.0), Vector2(x + 4.0, box_y - CutBox.SIZE.y * 0.5)], 3)
 	p.cable.z_index = -2
+	p.cable.poles = [x]
 	s.host.add_child(p.cable)
 	p.box = CutBox.of(Vector2(x, box_y))
 	p.box.plugs = [4.0]
@@ -46,13 +50,16 @@ func quit(taken: bool) -> void:
 
 func _ready() -> void:
 	if BakedDevice.here(CutBox.PAGE):
-		post(BakedDevice.new(), box.home.y - KEEP, roof).commit(self, 0, "Post")
+		post(BakedDevice.new(), box.home.y - KEEP, roof).commit(self, BACK, "Post")
 		_head = BakedDevice.blank(self, 0, "Head")
 	_light = Fx.canvas(self, _draw_light, 1)
 
 # 천장(top)에서 low 까지 내려온 기둥과 두 끝의 받침. 기둥이 노드의 x 에 있다. 포탑과 VEIL 의 배전함도 같은 기둥을 쓴다.
 static func post(b: BakedDevice, low: float, top: float = ROOF, x: float = 0.0) -> BakedDevice:
-	return b.column("pole", Vector2(x, top + 10.0), low - 20.0 - top).part("pole_end", Vector2(x, low)).part("pole_end", Vector2(x, top), {"turn": PI})
+	if low - top < 16.0:                                             # 천장에 바짝 붙은 함. 함을 붙든 쇠띠가 천장의 받침에 바로 닿는다
+		return b.part("pole_end", Vector2(x, top), {"turn": PI})
+	var edge: float = 10.0 if low - top > 44.0 else 3.0              # 짧은 기둥은 두 받침이 가까워 그 사이가 들여다보인다
+	return b.column("pole", Vector2(x, top + edge), low - top - edge * 2.0).part("pole_end", Vector2(x, low)).part("pole_end", Vector2(x, top), {"turn": PI})
 
 func _process(_delta: float) -> void:
 	_light.queue_redraw()

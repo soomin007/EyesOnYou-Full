@@ -11,7 +11,12 @@ const BOX := Vector3(40.0, 46.0, 20.0)              # 배전함의 몸. 앞면�
 const LID := Vector3(40.0, 46.0, 4.0)
 const SLIT_Y: float = -11.5                         # 빛이 새는 틈의 높이(함의 가운데에서)
 const CORD: float = 3.4                             # 케이블의 반 굵기
-const RUN: float = 48.0                             # 케이블 무늬가 되풀이되는 길이
+const RUN: float = 96.0                             # 케이블 무늬가 되풀이되는 길이
+const WALE: float = 4.0                             # 겉의 잔주름 사이
+const TUBE: float = 1.35                            # 유리관의 반 굵기. 셰이더(device_baked 의 TUBE)와 같다
+const STAY: float = 34.0                            # 기둥 옆의 케이블을 붙드는 팔의 가장 긴 길이
+const GLASS: int = 40
+const CRYSTAL: int = 44
 const LONG: float = 38.0                            # 포탑의 축에서 총구까지
 
 const SHELL := Color(0.225, 0.232, 0.230)           # 함의 칠
@@ -21,6 +26,10 @@ const COPPER := Color(0.420, 0.205, 0.090)
 const SHEATH := Color(0.050, 0.052, 0.060)          # 케이블의 검은 고무
 const PLUG: float = 26.0                            # 커넥터의 앞면에서 케이블이 들어가는 목까지
 const CLEAN: Dictionary = {"b": Vector4(0.2, 0.0, 0.0, 0.0)}      # 열두 px 보다 작은 부품. 녹을 크게 주면 벗겨진 자리가 몸보다 넓어진다
+
+# 속에서 켜진 유리. 가운데가 밝고 가장자리로 갈수록 짙다. 한 가지 밝기로 칠한 면(_glow)은 빛나는 유리가 아니라 색종이로 보인다
+func _tube(shape: int, at: Vector3, half: Vector3, power: float, rot: Vector3 = Vector3.ZERO) -> void:
+	_put(shape, at, half, CRYSTAL, {"tint": Color.WHITE, "wear": 0.0, "b": Vector4(power, 0.0, 0.0, 2.0), "r": 0.6}, rot)
 
 # ── 배전함 ─────────────────────────────────────────────────
 
@@ -51,8 +60,11 @@ func _inside(h: Vector3) -> void:
 	var z: float = -h.z + 2.0
 	_iron(Vector3(-16.6, -19.6, z), Vector3(16.6, 19.6, z + 1.0), BOARD, 0.10, 0.4, {"b": Vector4(0.0, 0.0, 0.0, 0.3)})
 	# 빛이 흐르는 유리관. 뚜껑의 틈과 같은 높이에 있어 닫혀 있을 때 그 틈으로 샌다
-	_glow(Kit.S.CYL, Vector3(0.0, SLIT_Y, z + 5.4), Vector3(2.9, 11.6, 2.9), 0.85, {}, Vector3(0.0, 0.0, 90.0))
-	_glow(Kit.S.CYL, Vector3(0.0, SLIT_Y, z + 7.2), Vector3(1.5, 10.0, 1.5), 1.9, {}, Vector3(0.0, 0.0, 90.0))
+	_tube(Kit.S.CYL, Vector3(0.0, SLIT_Y, z + 5.4), Vector3(3.1, 11.6, 3.1), 0.42, Vector3(0.0, 0.0, 90.0))
+	_tube(Kit.S.CYL, Vector3(0.0, SLIT_Y, z + 7.4), Vector3(1.5, 10.8, 1.5), 1.1, Vector3(0.0, 0.0, 90.0))
+	_glow(Kit.S.CYL, Vector3(0.0, SLIT_Y, z + 8.5), Vector3(0.5, 10.2, 0.5), 1.9, {}, Vector3(0.0, 0.0, 90.0))
+	for x in [-7.6, 0.4, 8.0]:                        # 유리관을 문 쇠테
+		_roll(Vector3(float(x), SLIT_Y, z + 5.4), 3.5, 0.5, Kit.M.STEEL, {"tint": Parts.BARE * 0.8, "r": 0.2})
 	for s in [-1.0, 1.0]:
 		_iron(Vector3(12.8 * s - 2.0, SLIT_Y - 4.2, z), Vector3(12.8 * s + 2.0, SLIT_Y + 4.2, z + 8.6), DARK, 0.16, 0.8)
 		_peg(Vector3(12.8 * s, SLIT_Y, z + 9.0), 1.2, 0.5, Kit.M.STEEL, {"tint": COPPER * 1.3})
@@ -98,8 +110,11 @@ func lid(side: String, hurt: int, at: Vector3) -> void:
 	_put(RBOX, Vector3(0.0, -h.y + 2.0, front - 0.7), Vector3(h.x - 0.4, 1.9, 1.1), Kit.M.PAINT, {"tint": BREAK, "wear": 0.34, "r": 0.6, "b": Vector4(0.6, 0.0, 0.20, 0.0), "takes": true, "seed": 43})
 	# 빛이 새는 틈. 두꺼운 검은 테가 깊은 자리에 유리를 물고 있다
 	_put(RBOX, Vector3(0.0, SLIT_Y, front - 0.2), Vector3(14.4, 4.9, 1.0), Kit.M.PAINT, {"tint": DARK, "wear": 0.16, "r": 0.9, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 44})
-	_glow(RBOX, Vector3(0.0, SLIT_Y, front + 0.6), Vector3(12.0, 2.5, 0.5), 0.85, {"r": 0.4})
-	_glow(RBOX, Vector3(0.0, SLIT_Y, front + 0.9), Vector3(10.4, 1.2, 0.4), 1.9, {"r": 0.3})
+	_tube(RCYL, Vector3(0.0, SLIT_Y, front + 0.2), Vector3(2.7, 12.0, 1.6), 0.50, Vector3(0.0, 0.0, 90.0))
+	_tube(RCYL, Vector3(0.0, SLIT_Y, front + 1.0), Vector3(1.4, 11.0, 1.0), 1.15, Vector3(0.0, 0.0, 90.0))
+	_glow(RBOX, Vector3(0.0, SLIT_Y, front + 1.9), Vector3(10.2, 0.45, 0.3), 1.9, {"r": 0.25})
+	for s in [-1.0, 1.0]:                             # 유리를 누른 두 턱
+		_iron(Vector3(-13.4, SLIT_Y + 3.2 * s - 0.5, front - 0.2), Vector3(13.4, SLIT_Y + 3.2 * s + 0.5, front + 1.5), IRON * 0.9, 0.16, 0.3, CLEAN)
 	for x in [-8.0, 0.0, 8.0]:
 		k.ball_light(_to(Vector3(float(x), SLIT_Y, front + 3.0)), 0.7, Color.WHITE, 34.0)
 	# 바람 드는 틈 셋
@@ -188,10 +203,11 @@ func head(at: Vector3) -> void:
 		_black(Vector3(-6.0, -19.6 + 1.9 * float(i), 4.0), Vector3(6.0, -18.8 + 1.9 * float(i), 4.68))   # 바람 드는 틈
 	# 렌즈. 동심원으로 깎은 유리가 어두운 테에 물려 있다
 	_peg(Vector3(0.0, 0.0, 4.6), 11.4, 0.7, Kit.M.PAINT, {"tint": DARK * 0.7, "wear": 0.1})
-	_glow(Kit.S.CYL, Vector3(0.0, 0.0, 5.2), Vector3(9.4, 0.8, 9.4), 0.66, {}, Vector3(90.0, 0.0, 0.0))
-	for r in [8.4, 6.2]:
-		_glow(TORUS, Vector3(0.0, 0.0, 6.0), Vector3(float(r), float(r), 0.9), 1.15, {"a": Vector4(0.7, 0.0, 0.0, 0.0)})
-	_glow(Kit.S.BALL, Vector3(0.0, 0.0, 5.6), Vector3(4.4, 4.4, 1.6), 1.9)
+	_tube(Kit.S.BALL, Vector3(0.0, 0.0, 4.4), Vector3(9.6, 9.6, 3.4), 0.50)
+	for r in [7.6, 5.6]:                              # 동심원의 골
+		_glow(TORUS, Vector3(0.0, 0.0, 6.4 if r > 7.0 else 7.2), Vector3(float(r), float(r), 0.7), 0.16, {"a": Vector4(0.32, 0.0, 0.0, 0.0)})
+	_tube(Kit.S.BALL, Vector3(0.0, 0.0, 6.4), Vector3(4.4, 4.4, 2.2), 1.2)
+	_tube(Kit.S.BALL, Vector3(0.0, 0.0, 7.6), Vector3(2.2, 2.2, 1.6), 1.9)
 	# 차양. 렌즈의 위쪽 반을 두른다
 	for i in 11:
 		var a: float = deg_to_rad(-198.0 + 21.6 * float(i))
@@ -217,32 +233,106 @@ func arm(at: Vector3) -> void:
 
 # ── 케이블 ─────────────────────────────────────────────────
 
-# 케이블의 겉. x 를 따라 놓이고 RUN 마다 되풀이된다. 매끈한 검은 고무의 앞쪽에 좁은 창이 길게 나 있고 그 속으로 유리심이 비친다.
-# 창을 가로지르는 띠가 STEP 마다 있어서, 빛이 겉에 그려진 줄이 아니라 속을 지나가는 것으로 보인다. 고무를 나선으로 감으면 멀리서 점선으로 보인다.
-# 유리심은 스스로 빛나는 것으로 찍는다. 빛이 없을 때는 게임이 검게 물들이고, 빛알이 지나가면 그 자리만 밝힌다(CutCable).
+# 케이블의 겉. x 를 따라 놓이고 RUN 마다 되풀이된다. 잔주름이 진 검은 고무 관의 앞쪽에 홈이 길게 나 있고, 그 속에 유리관이 들어 있다.
+# 여기서는 꺼진 유리관만 찍는다. 속의 빛은 셰이더가 유리관의 굵기(TUBE)에 맞추어 그린다(device_baked 의 FLOW).
+# 그림에 찍어 둔 빛은 한 가지 색의 띠로 보였고, 크게 보는 화면에서는 테두리가 계단처럼 깨졌다(2026-12-31 사용자 지적).
+# 관에는 늘 가는 신호선 하나가 붙어 다니고, 묶은 띠(band, zip)가 둘을 함께 죈다.
 func cable(y: float) -> void:
-	const STEP: float = 16.0
-	_cord(Vector3(-RUN, y, 0.0), RUN * 3.0, STEP)
-	for i in range(-2, 10):
-		k.ball_light(Vector3(STEP * 0.5 * float(i) + 4.0, y, CORD + 1.8), 0.5, Color.WHITE, 60.0)
+	for i in 23:                                       # 홈의 턱과 잔주름에 빛이 묻는 정도를 잰다. 등은 스물넷까지만 셈한다(device.comp)
+		k.ball_light(Vector3(-40.0 + 8.0 * float(i), y, CORD + 2.2), 0.4, Color.WHITE, 40.0)
+	_cord(Vector3(-RUN, y, 0.0), RUN * 3.0)
 
-# 고무 케이블 한 토막. from 에서 +x 로 long 만큼 간다.
-func _cord(from: Vector3, long: float, step: float) -> void:
+# 케이블 한 토막. from 에서 +x 로 long 만큼 간다.
+func _cord(from: Vector3, long: float) -> void:
 	var to: Vector3 = from + Vector3(long, 0.0, 0.0)
-	k.bar(Kit.S.CYL, from, to, CORD, CORD, Kit.M.RUBBER, {"tint": SHEATH})
-	k.put(RBOX, (from + to) * 0.5 + Vector3(0.0, 0.0, CORD - 0.5), Vector3(long * 0.5, 1.25, 0.8), Kit.M.GLOW, {"tint": Color.WHITE, "b": Vector4(1.25, 0.0, 0.0, 0.0), "r": 0.4})
+	k.bar(Kit.S.CYL, from, to, CORD, CORD, Kit.M.RUBBER, {"tint": SHEATH * 1.1})
+	for i in int(long / WALE):
+		var x: float = from.x + WALE * (float(i) + 0.5)
+		k.bar(Kit.S.CYL, Vector3(x - 1.0, from.y, from.z), Vector3(x + 1.0, from.y, from.z), CORD + 0.34, CORD + 0.34, Kit.M.RUBBER, {"tint": SHEATH * 1.35, "r": 0.34})
+	k.put(RBOX, (from + to) * 0.5 + Vector3(0.0, 0.0, CORD - 0.35), Vector3(long * 0.5, TUBE + 0.6, 0.7), Kit.M.PLAIN, {"tint": Color(0.016, 0.017, 0.020), "r": 0.2})
+	for s in [-1.0, 1.0]:                              # 홈의 두 턱
+		var lip := Vector3(0.0, (TUBE + 0.62) * float(s), CORD + 0.1)
+		k.bar(Kit.S.CYL, from + lip, to + lip, 0.46, 0.46, Kit.M.RUBBER, {"tint": SHEATH * 2.6})
+	k.bar(Kit.S.CYL, from + Vector3(0.0, 0.0, CORD + 0.1), to + Vector3(0.0, 0.0, CORD + 0.1), TUBE, TUBE, GLASS, {"tint": Color(0.040, 0.043, 0.050)})
+	var wire := Vector3(0.0, CORD + 1.0, 1.0)          # 꼬인 쇠줄로 지으면 작게 볼 때 자글거린다
+	k.bar(Kit.S.CYL, from + wire, to + wire, 0.95, 0.95, PLASTIC, {"tint": Color(0.185, 0.180, 0.168)})
+
+# 케이블과 신호선을 함께 죈 쇠띠. 원점은 케이블의 가운데다. 위로 접힌 귀에 나사가 있다.
+func band(at: Vector3) -> void:
+	org = at
+	_roll(Vector3.ZERO, CORD + 1.25, 1.5, Kit.M.STEEL, {"tint": Color(0.30, 0.305, 0.315), "b": Vector4(-0.2, 0.0, 0.0, 0.0), "r": 0.3})
+	_roll(Vector3(0.0, CORD + 1.0, 1.0), 1.75, 1.5, Kit.M.STEEL, {"tint": Color(0.30, 0.305, 0.315), "b": Vector4(-0.2, 0.0, 0.0, 0.0), "r": 0.3})
+	for x in [-1.2, 1.2]:
+		_roll(Vector3(float(x), 0.0, 0.0), CORD + 1.5, 0.26, Kit.M.STEEL, {"tint": Color(0.40, 0.405, 0.415), "r": 0.2})
+	_iron(Vector3(-1.4, -7.2, -0.4), Vector3(1.4, -4.0, 1.6), IRON * 1.7, 0.14, 0.4, CLEAN)
+	_peg(Vector3(0.0, -5.7, 1.9), 1.0, 0.5, Kit.M.STEEL, {"tint": Parts.BARE * 0.9})
+
+# 케이블과 신호선을 묶은 나일론 끈. 머리가 앞에 있고 자르고 남은 끝이 삐져나와 있다.
+func zip(at: Vector3) -> void:
+	org = at
+	var nylon: Dictionary = {"tint": Color(0.115, 0.118, 0.125), "r": 0.3}
+	_roll(Vector3.ZERO, CORD + 0.85, 0.85, PLASTIC, nylon)
+	_roll(Vector3(0.0, CORD + 1.0, 1.0), 1.5, 0.85, PLASTIC, nylon)
+	_put(RBOX, Vector3(0.0, -2.9, 3.0), Vector3(1.5, 1.35, 1.0), PLASTIC, {"tint": Color(0.150, 0.153, 0.160), "r": 0.4}, Vector3(40.0, 0.0, 0.0))
+	_rod(Vector3(0.0, -3.6, 3.0), Vector3(1.5, -6.6, 3.6), 0.5, Color(0.125, 0.128, 0.135), PLASTIC)
+
+# 벽이나 바닥판에 케이블을 눌러 붙인 새들. 원점은 케이블의 가운데이고 두 귀가 케이블의 양옆으로 나와 볼트로 박혀 있다.
+func saddle(at: Vector3) -> void:
+	org = at
 	for s in [-1.0, 1.0]:
-		k.bar(Kit.S.CYL, from + Vector3(0.0, 1.5 * float(s), CORD - 0.5), to + Vector3(0.0, 1.5 * float(s), CORD - 0.5), 0.5, 0.5, Kit.M.RUBBER, {"tint": SHEATH * 1.2})      # 창의 테
-	for i in int(long / step):
-		var x: float = from.x + step * (float(i) + 0.5)
-		k.bar(Kit.S.CYL, Vector3(x - 0.55, from.y, from.z), Vector3(x + 0.55, from.y, from.z), CORD + 0.55, CORD + 0.55, Kit.M.RUBBER, {"tint": SHEATH * 1.1, "r": 0.3})
+		var out: float = 8.8 if s < 0.0 else 9.6
+		var far: float = (out + 2.4) * float(s)
+		_iron(Vector3(-3.1, minf(3.0 * float(s), far), -3.6), Vector3(3.1, maxf(3.0 * float(s), far), -2.2), IRON * 1.5, 0.20, 0.7, {"b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 101 + int(s)})
+		_peg(Vector3(0.0, out * float(s), -1.9), 1.9, 0.35, Kit.M.PAINT, {"tint": IRON * 1.1})
+		_peg(Vector3(0.0, out * float(s), -1.3), 1.35, 0.55)
+	# 케이블과 신호선을 덮은 쇠 껍데기. 두 모서리가 말려 올라가 있다
+	for c in [[Vector3.ZERO, CORD + 1.35, 0.45], [Vector3(0.0, CORD + 1.0, 0.4), 2.3, 0.4]]:
+		var mid: Vector3 = c[0]
+		_roll(mid, float(c[1]), 2.7, Kit.M.PAINT, {"tint": IRON * 1.6, "wear": 0.20, "r": 0.5, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 103})
+		for x in [-2.5, 2.5]:
+			_roll(mid + Vector3(float(x), 0.0, 0.0), float(c[1]) + float(c[2]), 0.42, Kit.M.PAINT, {"tint": IRON * 1.9, "wear": 0.24, "r": 0.3, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+
+# 기둥 옆을 지나는 케이블을 붙든 팔. 케이블은 위아래로 지나가고, 팔은 왼쪽(-x)으로 STAY 만큼 뻗는다. 기둥까지의 거리에 맞게 게임이 잘라 쓴다.
+func stay(at: Vector3) -> void:
+	org = at
+	_iron(Vector3(-STAY, -1.7, -2.4), Vector3(-3.0, 1.7, -0.6), IRON * 1.35, 0.20, 0.5, {"b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 111})
+	for y in [-2.1, 2.1]:
+		_iron(Vector3(-STAY, float(y) - 0.45, -2.6), Vector3(-3.0, float(y) + 0.45, 0.9), IRON * 1.7, 0.22, 0.3, {"b": Vector4(0.2, 0.0, 0.0, 0.0), "seed": 112})
+	# 두 쪽으로 물린 고리. 케이블의 어느 옆에 신호선이 있든 덮도록 양옆을 같게 지었다
+	for s in [-1.0, 1.0]:
+		_put(RCYL, Vector3((CORD + 1.0) * float(s), 0.0, 0.4), Vector3(2.2, 2.6, 2.2), Kit.M.PAINT, {"tint": IRON * 1.6, "wear": 0.20, "r": 0.5, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 114 + int(s)})
+	_put(RCYL, Vector3.ZERO, Vector3(CORD + 1.35, 2.6, CORD + 1.35), Kit.M.PAINT, {"tint": IRON * 1.6, "wear": 0.20, "r": 0.5, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 113})
+	for y in [-2.4, 2.4]:
+		_put(RCYL, Vector3(0.0, float(y), 0.0), Vector3(CORD + 1.75, 0.42, CORD + 1.75), Kit.M.PAINT, {"tint": IRON * 1.9, "wear": 0.24, "r": 0.3, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
+	_peg(Vector3(0.0, 0.0, CORD + 1.4), 1.25, 0.5)
+
+# 그 팔이 기둥에 물린 자리. 원점은 팔의 가운데다.
+func stay_foot(at: Vector3) -> void:
+	org = at
+	_iron(Vector3(-3.0, -5.2, -3.0), Vector3(1.6, 5.2, 2.0), IRON * 1.45, 0.22, 0.9, {"b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 121})
+	for y in [-3.4, 3.4]:
+		_peg(Vector3(-0.7, float(y), 2.3), 1.1, 0.5)
+
+# 배전함에 꽂힌 케이블의 끝. 원점이 앞 끝이고 +x 쪽이 배전함이다. 주름진 고무 목, 돌려 잠그는 쇠고리, 구리 테가 차례로 있다.
+func socket(at: Vector3) -> void:
+	org = at
+	_roll(Vector3(-10.6, 0.3, 0.0), 5.0, 4.4, Kit.M.RUBBER, {"tint": SHEATH * 0.9, "r": 0.8})      # 주름 사이로 케이블의 빛이 비치지 않게 속을 채운다
+	_roll(Vector3(-13.6, 0.4, 0.0), 5.2, 1.2, Kit.M.RUBBER, {"tint": SHEATH * 1.5, "r": 0.8})
+	for i in 3:
+		_roll(Vector3(-11.4 + 2.0 * float(i), 0.3, 0.0), 5.3 + 0.25 * float(i), 0.72, Kit.M.RUBBER, {"tint": SHEATH * (1.9 if i != 1 else 1.4), "r": 0.5})
+	_roll(Vector3(-4.6, 0.0, 0.0), 5.3, 2.4, Kit.M.PAINT, {"tint": IRON * 1.3, "wear": 0.16, "r": 0.5, "b": Vector4(0.3, 0.0, 0.0, 0.0), "seed": 131})
+	for i in 12:
+		var a: float = TAU * (float(i) + 0.5) / 12.0
+		_put(RBOX, Vector3(-4.6, 5.5 * cos(a), 5.5 * sin(a)), Vector3(2.0, 0.78, 0.55), Kit.M.PAINT, {"tint": IRON * 1.8, "wear": 0.16, "r": 0.25, "b": Vector4(0.2, 0.0, 0.0, 0.0)}, Vector3(rad_to_deg(a), 0.0, 0.0))
+	_roll(Vector3(-1.2, 0.0, 0.0), 4.7, 1.2, Kit.M.STEEL, {"tint": COPPER * 1.15, "wear": 0.2, "r": 0.4, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
 
 # 케이블을 두른 조임쇠. 원점은 케이블의 가운데이고 케이블은 x 쪽으로 지나간다. 위의 귀에 매다는 봉이나 브래킷이 물린다.
 func ring(at: Vector3) -> void:
 	org = at
-	_roll(Vector3.ZERO, CORD + 1.5, 3.4, Kit.M.PAINT, {"tint": IRON * 1.34, "wear": 0.30, "r": 0.7})
-	for x in [-2.4, 2.4]:
-		_roll(Vector3(float(x), 0.0, 0.0), CORD + 1.9, 0.6, Kit.M.PAINT, {"tint": IRON * 1.1, "wear": 0.3})
+	_roll(Vector3.ZERO, CORD + 1.5, 3.2, Kit.M.PAINT, {"tint": IRON * 1.5, "wear": 0.22, "r": 0.7, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
+	_roll(Vector3(0.0, CORD + 1.0, 0.4), 2.4, 3.2, Kit.M.PAINT, {"tint": IRON * 1.5, "wear": 0.22, "r": 0.7, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
+	for x in [-2.8, 2.8]:
+		_roll(Vector3(float(x), 0.0, 0.0), CORD + 1.9, 0.5, Kit.M.PAINT, {"tint": IRON * 1.8, "wear": 0.22, "r": 0.3, "b": Vector4(0.2, 0.0, 0.0, 0.0)})
 	_iron(Vector3(-2.6, -9.0, -1.6), Vector3(2.6, -3.6, 1.6), IRON * 1.2, 0.30, 0.5)
 	_peg(Vector3(0.0, -6.8, 1.8), 1.2, 0.6)
 
@@ -253,7 +343,7 @@ func hanger(x: float, y0: float, y1: float) -> void:
 # 뜯긴 케이블의 끝. 원점은 케이블이 끝나는 자리이고 +x 쪽으로 구리 가닥이 풀려 있다.
 func tip(at: Vector3) -> void:
 	org = at
-	_cord(at + Vector3(-24.0, 0.0, 0.0), 22.0, 12.0)
+	_cord(at + Vector3(-26.0, 0.0, 0.0), 24.0)
 	_roll(Vector3(-6.0, 0.0, 0.0), CORD + 1.2, 2.6, Kit.M.STEEL, {"tint": COPPER * 0.95, "b": Vector4(0.3, 0.0, 0.0, 0.0)})
 	var d := RandomNumberGenerator.new()
 	d.seed = 7
@@ -313,8 +403,8 @@ func gun_body(at: Vector3) -> void:
 		_peg(Vector3(-8.4, 5.6 * s, 9.8), 1.0, 0.5)
 	# 눈. 어두운 테에 깊이 박힌 작은 유리다
 	_peg(Vector3(6.4, 0.0, 9.6), 5.6, 0.9, Kit.M.PAINT, {"tint": DARK, "wear": 0.12, "r": 0.5})
-	_glow(Kit.S.CYL, Vector3(6.4, 0.0, 10.2), Vector3(3.9, 0.7, 3.9), 0.8, {}, Vector3(90.0, 0.0, 0.0))
-	_glow(Kit.S.BALL, Vector3(6.4, 0.0, 10.6), Vector3(2.2, 2.2, 1.0), 1.9)
+	_tube(Kit.S.BALL, Vector3(6.4, 0.0, 10.0), Vector3(4.0, 4.0, 1.7), 0.55)
+	_tube(Kit.S.BALL, Vector3(6.4, 0.0, 10.9), Vector3(2.1, 2.1, 1.2), 1.9)
 	k.ball_light(_to(Vector3(6.4, 0.0, 13.0)), 1.0, Color.WHITE, 20.0)
 	_peg(Vector3(-5.0, 0.0, 9.8), 3.6, 0.8, Kit.M.PAINT, {"tint": IRON * 1.5, "wear": 0.3})                    # 축의 볼트
 	_peg(Vector3(-5.0, 0.0, 10.8), 1.8, 0.5, Kit.M.STEEL, {"tint": Parts.BARE * 0.7})
@@ -345,8 +435,8 @@ func plug(bare: bool, at: Vector3) -> void:
 	if bare:
 		_put(Kit.S.BALL, Vector3(eye, 0.0, 8.0), Vector3(3.4, 3.4, 1.2), PLASTIC, {"tint": Color(0.030, 0.032, 0.036), "b": Vector4(0.0, 0.0, 0.0, 0.0)})
 	else:
-		_glow(Kit.S.CYL, Vector3(eye, 0.0, 8.2), Vector3(3.5, 0.7, 3.5), 0.85, {}, Vector3(90.0, 0.0, 0.0))
-		_glow(Kit.S.BALL, Vector3(eye, 0.0, 8.6), Vector3(2.3, 2.3, 0.9), 1.9)
+		_tube(Kit.S.BALL, Vector3(eye, 0.0, 8.0), Vector3(3.6, 3.6, 1.6), 0.55)
+		_tube(Kit.S.BALL, Vector3(eye, 0.0, 8.8), Vector3(2.1, 2.1, 1.1), 1.9)
 		k.ball_light(_to(Vector3(eye, 0.0, 11.0)), 0.9, Color.WHITE, 16.0)
 	for s in [-1.0, 1.0]:                            # 고리와 몸통을 잇는 걸쇠
 		_iron(Vector3(from + 13.0 * way - 1.2, 5.3 * s - 0.9, 3.6), Vector3(from + 13.0 * way + 1.2, 5.3 * s + 0.9, 6.4), IRON * 1.5, 0.12, 0.4, CLEAN)
@@ -379,15 +469,21 @@ static func rows() -> Array:
 	out.append(face("link", "lid_top", "lid", ["top", 0, HERE], LID.x, LID.z))
 	out.append(part("link", "strap", "strap", ["front", HERE], Rect2(-19.0, -25.0, 38.0, 28.0)))
 	out.append(part("link", "strap_side", "strap", ["left", HERE], Rect2(-8.0, -25.0, 16.0, 28.0)))
-	out.append(part("link", "gland", "gland", [HERE], Rect2(-7.0, -9.0, 14.0, 11.0)))
+	out.append(part("link", "gland", "gland", [HERE], Rect2(-7.0, -9.0, 14.0, 11.0), {"dots": 4.0}))
 	out.append(part("link", "pole", "pole", [0.0, HERE.y - 224.0, HERE.y + 288.0], Rect2(-10.0, 0.0, 20.0, 64.0), {"eye": HERE.y + 32.0}))
 	out.append(part("link", "pole_end", "pole_end", [HERE], Rect2(-17.0, -16.0, 34.0, 18.0)))
 	out.append(part("link", "head", "head", [HERE], Rect2(-19.0, -28.0, 38.0, 56.0), lit))
 	out.append(part("link", "arm", "arm", [HERE], Rect2(-39.0, -11.0, 78.0, 36.0)))
-	out.append(part("link", "cable", "cable", [HERE.y], Rect2(0.0, -6.0, RUN, 12.0), {"dots": 4.0, "own": true, "peak": 1.9}))
-	out.append(part("link", "cable_ring", "ring", [HERE], Rect2(-6.0, -11.0, 12.0, 18.0)))
+	out.append(part("link", "cable", "cable", [HERE.y], Rect2(0.0, -6.0, RUN, 13.0), {"dots": 4.0, "own": true}))
+	out.append(part("link", "cable_ring", "ring", [HERE], Rect2(-6.0, -11.0, 12.0, 19.0), {"dots": 4.0}))
+	out.append(part("link", "cable_band", "band", [HERE], Rect2(-3.0, -9.0, 6.0, 17.0), {"dots": 4.0}))
+	out.append(part("link", "cable_zip", "zip", [HERE], Rect2(-3.0, -9.0, 6.0, 17.0), {"dots": 4.0}))
+	out.append(part("link", "cable_saddle", "saddle", [HERE], Rect2(-5.0, -12.5, 10.0, 26.0), {"dots": 4.0}))
+	out.append(part("link", "cable_stay", "stay", [HERE], Rect2(-STAY, -5.0, STAY + 9.0, 10.0), {"dots": 4.0}))
+	out.append(part("link", "stay_foot", "stay_foot", [HERE], Rect2(-5.0, -7.0, 8.0, 14.0), {"dots": 4.0}))
+	out.append(part("link", "cable_socket", "socket", [HERE], Rect2(-17.0, -8.0, 19.0, 16.0), {"dots": 4.0}))
 	out.append(part("link", "cable_rod", "hanger", [0.0, HERE.y - 200.0, HERE.y + 200.0], Rect2(-2.0, 0.0, 4.0, 32.0)))
-	out.append(part("link", "cable_tip", "tip", [HERE], Rect2(-13.0, -8.0, 26.0, 16.0), {"dots": 4.0, "own": true, "peak": 1.9}))
+	out.append(part("link", "cable_tip", "tip", [HERE], Rect2(-13.0, -8.0, 26.0, 16.0), {"dots": 4.0}))
 	out.append(part("link", "plug", "plug", [false, HERE], Rect2(-2.0, -11.0, 31.0, 22.0), {"dots": 4.0, "own": true, "peak": 1.9}))
 	out.append(part("link", "plug_bare", "plug", [true, HERE], Rect2(-3.0, -11.0, 38.0, 22.0), {"dots": 4.0}))
 	out.append(part("link", "gun_base", "gun_base", [HERE], Rect2(-22.0, -26.0, 44.0, 52.0)))

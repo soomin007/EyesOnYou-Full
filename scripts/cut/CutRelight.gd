@@ -28,12 +28,14 @@ static func place(s: CutStage, one: Dictionary) -> CutRelight:
 		for x: float in plan["tubes"][i]:
 			if absf(x - plug.x) < absf(lamp.x - plug.x):
 				lamp.x = x
-	var down: float = plug.x - (13.0 if one.has("share") else 0.0)      # 다른 장치의 케이블이 가운데로 내려오면 그 옆으로 내려온다
+	var down: float = plug.x - (22.0 if one.has("share") else 0.0)      # 다른 장치의 신호등과 케이블이 가운데에 있으면 그 옆으로 내려온다
 	g.position = lamp
-	g.cable = CutCable.out({"box": Vector2(down, plug.y), "feed": [lamp, Vector2(lamp.x, UP), Vector2(down, UP)]})
+	g.cable = CutCable.out({"box": plug, "feed": [lamp, Vector2(lamp.x, UP), Vector2(down, UP)]})
+	g.cable.poles = []
 	s.host.add_child(g.cable)
 	if not g.box.is_inside_tree():
 		s.host.add_child(g.box)
+		g.box.stand(s.host.GROUND_Y)
 	g.box.cut.connect(g._on_cut)
 	g.box.broken.connect(g._on_broken)
 	s.host.add_child(g)

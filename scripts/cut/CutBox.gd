@@ -63,7 +63,8 @@ var _art: MeshInstance2D = null          # 구운 그림. 없으면 네모로 �
 var _ajar: Vector2 = Vector2.ZERO        # 뚜껑이 지금 열린 각과 비뚤어진 각
 var _ajar_v: Vector2 = Vector2.ZERO
 var _t: float = 0.0                      # 뜯긴 뒤 흐른 시간
-var _ground: float = INF                 # 떨어질 바닥
+var _ground: float = INF                 # 뚜껑이 떨어질 바닥
+var _bed: float = INF                    # 함이 떨어질 바닥
 var _flap: Transform3D = Transform3D.IDENTITY      # 떨어져 나간 뚜껑의 자리(방 좌표)와 방향
 var _flap_v: Vector3 = Vector3.ZERO
 var _flap_w: Vector3 = Vector3.ZERO
@@ -106,6 +107,17 @@ func _ready() -> void:
 	if BakedDevice.here(PAGE):
 		_art = BakedDevice.blank(self, 0, "Box")
 		_pose(false)
+
+# 신호등이 없는 함을 땅에 세운 기둥에 매단다. 기둥이 없으면 함이 케이블 하나에 매달려 떠 있는 것으로 보인다.
+func stand(ground: float) -> void:
+	if BakedDevice.here(PAGE):
+		var post: MeshInstance2D = CutPole.post(BakedDevice.new(), ground - home.y, -62.0).commit(get_parent(), CutPole.BACK - 1, "BoxPost")
+		post.position = home
+
+# 케이블이 꽂히는 자리를 바꾼다.
+func replug(at: Array) -> void:
+	plugs = at
+	_moved = true
 
 func take_damage(_amount: int, from_dir: int = 0) -> void:
 	if done:
@@ -212,8 +224,13 @@ func drop(push: float, floor_y: float) -> void:
 	_v = Vector2(push * 150.0, -210.0)
 	_spin = push * 7.0
 	_floor = floor_y - SIZE.x * 0.42
+	_bed = floor_y
 	_ground = floor_y
 	_throw_lid(push)
+
+# 떨어지는 조각의 바로 밑에 있는 바닥. 옆으로 밀려 발판을 벗어난 조각은 그 아래의 바닥까지 떨어진다. 처음 잰 바닥(now)보다 높은 것에는 얹히지 않는다.
+func _under(at: Vector2, now: float) -> float:
+	return now if stage == null else maxf(now, stage.ground_under(at))
 
 func _throw_lid(push: float) -> void:
 	_flap = _lid_frame(_frame())
@@ -269,6 +286,8 @@ func _physics_process(delta: float) -> void:
 	if position.y > home.y + SIZE.y:
 		z_index = -1                         # 기둥을 벗어나 떨어지는 동안 사람의 뒤로 물러난다. 바닥에 누운 함이 그 앞을 지나는 사람을 가리지 않는다
 	_v.y += 1400.0 * delta
+	_bed = _under(position, _bed)
+	_floor = _bed - SIZE.x * 0.42
 	position += _v * delta
 	_lean += _spin * delta
 	if position.y >= _floor:
@@ -292,7 +311,7 @@ func _frame() -> Transform3D:
 	if u > 0.0 and u < 1.0:
 		b = b * Basis(Vector3(0.0, 1.0, 0.0), 0.8 * sin(PI * u)) * Basis(Vector3(1.0, 0.0, 0.0), -TAU * u)
 	var need: float = absf(sin(_lean)) * SIZE.x * 0.5 + absf(cos(_lean)) * SIZE.y * 0.5      # 도는 함의 아래 끝까지
-	var up: float = maxf(0.0, position.y + need - _ground) if is_finite(_ground) else 0.0
+	var up: float = maxf(0.0, position.y + need - _bed) if is_finite(_bed) else 0.0
 	return Transform3D(b, Vector3(0.0, -up, -16.0 * u))
 
 # 몸에 매달린 뚜껑의 자리. 위쪽 경첩을 축으로 열리고, 경첩이 상할수록 아래로 처진다.
@@ -342,6 +361,7 @@ func _tossed(delta: float) -> bool:
 # 떨어져 나간 뚜껑. 돌면서 날아가다가 바닥에 닿으면 한 번 튀고 납작하게 눕는다.
 func _fly(delta: float) -> void:
 	_flap_v.y += 1400.0 * delta
+	_ground = _under(Vector2(_flap.origin.x, _flap.origin.y), _ground)
 	_flap.origin += _flap_v * delta
 	var n: Vector3 = _flap.basis.z
 	var tall: float = LID.y * 0.5 * absf(_flap.basis.y.y) + LID.x * 0.5 * absf(_flap.basis.x.y) + 2.0

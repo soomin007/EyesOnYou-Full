@@ -48,6 +48,8 @@ static func place(s: CutStage, one: Dictionary) -> CutLamps:
 	g.box.cut.connect(g._on_cut)
 	g.box.broken.connect(g._on_broken)
 	s.host.add_child(g)
+	if one.has("post"):
+		g.box.stand(s.host.GROUND_Y)
 	g.night.cord = g
 	return g
 

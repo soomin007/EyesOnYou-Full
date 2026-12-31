@@ -19,6 +19,7 @@ const BUZZ: float = 0.7                  # 옛 VEIL 의 전기에 경비가 굳�
 const AGAIN: float = 4.5                 # 한 번 맞은 적이 다시 맞기까지. 구역을 건너는 동안 한 번만 맞는다
 const EDGE: float = 50.0                 # 화면 가장자리에서 이만큼 들어와야 보인 것으로 친다
 const LONE: float = 120.0                # 맡긴 구역의 너비
+const CLOSE: float = 60.0                # 기둥에서 이만큼도 떨어지지 않은 전극에는 케이블을 물리지 않는다
 
 var ground: float = 600.0
 var _cool: Dictionary = {}               # 구역 → 다시 흐를 수 있을 때까지
@@ -42,7 +43,7 @@ static func place(s: CutStage, one: Dictionary) -> CutSpark:
 	if one.has("share"):
 		g.box = one["share"]
 		g.guest = true
-	g._wire(at, g.ground + 17.0, g.ground, at.y - 52.0, 20.0 if g.guest else 29.0, ends)
+	g._wire(at, g.ground + (27.0 if g.guest else 17.0), g.ground, at.y - 52.0, 20.0 if g.guest else 29.0, ends)
 	return g
 
 # z 가 수이면 방 자료의 "arc_zones" 에 있는 구역이고, 사전이면 그 자리에 새로 세운다.
@@ -58,15 +59,16 @@ func _lay(z: Variant, from: float) -> CutArc:
 	a.side = 1.0 if a.position.x < from else -1.0
 	return a
 
-# 케이블은 배전함에 가까운 전극에 물린다.
+# 케이블은 배전함에 가까운 전극에 물린다. 그 전극이 케이블이 내려온 자리의 바로 옆이면 먼 쪽 전극까지 간다. 내려오자마자 되돌아 올라가면 케이블이 접힌다.
 func _tap(end: Node2D) -> float:
 	var a := end as CutArc
-	return a.global_position.x + a.half * a.side
+	var near: float = a.global_position.x + a.half * a.side
+	return near if absf(near - position.x) > CLOSE else a.global_position.x - a.half * a.side
 
 func _ready() -> void:
 	super()
 	if box != null and not guest and BakedDevice.here(CutBox.PAGE):
-		CutPole.post(BakedDevice.new(), ground - box.home.y, -62.0).commit(self, 0, "Post")
+		CutPole.post(BakedDevice.new(), ground - box.home.y, CutPole.HEAD).commit(self, CutPole.BACK, "Post")
 		_crown(Vector2(0.0, -92.0))
 
 # 배전함도 케이블도 없이 바닥에 혼자 있는 구역. 빛이 꺼져 있고 흐르지 않는다. 요원이 맡긴 전기를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.

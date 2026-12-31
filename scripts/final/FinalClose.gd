@@ -125,6 +125,7 @@ func _cable(low: float) -> CutCable:
 	c.tint = FinalWork.CYAN
 	c.rush = 0.7
 	c.clip = false
+	c.plugged = false                    # 배전함이 아니라 커다란 커넥터에 꽂힌다
 	c.visible = false
 	add_child(c)
 	return c
@@ -334,6 +335,8 @@ func _on_taken() -> void:
 	stage.agent().clear_protect = true
 	_cord.paint(FinalWork.VIOLET)
 	_whole.paint(FinalWork.VIOLET)
+	if _stain != null:                       # 두건이 떨어져 나가면 거기 꽂혀 있던 커넥터가 드러난다
+		BakedDevice.new().part("cable_socket", AT + Vector2(0.0, 3.0 - CROWN), {"turn": PI * 0.5}).commit(self, 0, "Plug")
 	if not await stage.rest(1.8):
 		return
 	stage.bar.visible = false                # 몸을 버리고 나갔다. 쏠 것이 없다

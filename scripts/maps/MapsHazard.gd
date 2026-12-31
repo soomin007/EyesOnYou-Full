@@ -634,11 +634,11 @@ static func _holdout() -> Dictionary:
 		"devices": ["link", "hazard", "weight"],
 		"boxes": [
 			{"what": "gun", "at": Vector2(300, 592), "box": Vector2(400, 622), "roof": 544.0, "hang": 544.0, "look": 0.4, "siege": true, "pace": 2.2, "lag": 1.5,
-				"feed": [Vector2(434, 8), Vector2(434, 566), Vector2(420, 584)], "with": [
+				"feed": [Vector2(434, 8), Vector2(434, 566)], "with": [
 				{"what": "spark", "back": true, "zones": [{"x": 612.0, "w": 140.0}]},
 				{"what": "steam", "back": true, "vents": [860.0, 1060.0]}]},
 			{"what": "gun", "at": Vector2(1620, 592), "box": Vector2(1520, 622), "roof": 544.0, "hang": 544.0, "look": PI - 0.4, "siege": true, "pace": 2.2, "lag": 1.5, "after": 4,
-				"feed": [Vector2(1484, 8), Vector2(1484, 566), Vector2(1498, 584)], "with": [
+				"feed": [Vector2(1484, 8), Vector2(1484, 566)], "with": [
 				{"what": "weight", "back": true, "weights": [960.0], "roof": 8.0}]},
 		],
 		"platforms": [

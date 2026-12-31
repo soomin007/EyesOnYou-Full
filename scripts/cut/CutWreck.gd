@@ -53,6 +53,7 @@ func _physics_process(delta: float) -> void:
 			Fx.smoke_pop(stage.host, global_position + Vector2(8.0 * sin(_t * 9.0), -10.0), 0.42 * (1.0 - _down / SMOKE) + 0.16)
 		return
 	_v.y += WEIGHT * delta
+	_floor = maxf(_floor, stage.ground_under(position) - RISE)      # 발판을 벗어났으면 그 아래까지 떨어진다
 	position += _v * delta
 	rotation += _spin * delta
 	if position.y < _floor:

@@ -128,10 +128,7 @@ func box_of(one: Dictionary) -> CutBox:
 # 배전함이 열린 순간. 요원이 손을 댔으면 덮개만 떨어지고 케이블의 보랏빛이 물러난다. 총에 맞았으면 함이 통째로 뜯기고 케이블이 빠져 매달린다.
 func on_cut(b: CutBox, line: CutCable) -> void:
 	var push: float = signf(b.home.x - agent().global_position.x)
-	if b.smashed:
-		line.snap(push)
-	else:
-		line.quench()
+	unplug(b, line)
 	if _opened.has(b):
 		return
 	_opened[b] = true
@@ -155,6 +152,13 @@ func on_cut(b: CutBox, line: CutCable) -> void:
 	SfxPlayer.play_at("veil_cut" if b.veils else "line_cut", at)
 	quake(6.0, 0.22)
 	freeze(0.07, 0.45, 0.16)
+
+# 배전함이 통째로 뜯겼으면 꽂혀 있던 케이블이 모두 함께 빠진다. 하나라도 남기면 커넥터가 허공에 떠 있게 된다.
+func unplug(b: CutBox, line: CutCable) -> void:
+	if b.smashed:
+		line.snap(signf(b.home.x - agent().global_position.x))
+	else:
+		line.quench()
 
 # 배전함에서 불꽃이 튀면 가까이에 있던 적이 놀라 얼굴을 가린다. 그동안에는 쏘지도 치지도 못한다.
 # 손을 대려고 무리 한가운데로 뛰어든 요원이 VEIL 이 들어올 때까지 버틸 틈이다.

@@ -34,7 +34,7 @@ static func place(s: CutStage, one: Dictionary) -> CutScan:
 func _ready() -> void:
 	super()
 	if BakedDevice.here(CutBox.PAGE):
-		CutPole.post(BakedDevice.new(), stage.host.GROUND_Y - position.y, beam.y_top - 12.0 - position.y).commit(self, 0, "Post")
+		CutPole.post(BakedDevice.new(), stage.host.GROUND_Y - position.y, beam.y_top - 12.0 - position.y).commit(self, CutPole.BACK, "Post")
 		_crown(Vector2(0.0, -92.0))
 
 # 빔은 앞선 막에서 맡기거나 끊는 다섯 장치에 들지 않는다.

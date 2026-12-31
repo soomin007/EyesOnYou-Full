@@ -164,11 +164,11 @@ static func _rooftops() -> Dictionary:
 		# 위 포탑: 갈림길을 내려다본다. 오른쪽 비계로 오르면 올라가는 내내 겨누지만 배전함이 바로 앞이고, 왼쪽으로 오르면 방패병을 지나야 배전함에 닿는다. 방패병은 가운데를 지키며 왼쪽을 본다. 양쪽 끝까지 나오지 않으므로 어느 쪽으로 올라서도 몸에 부딪히지 않는다.
 		"boxes": [
 			{"what": "gun", "at": Vector2(866, 2122), "box": Vector2(800, 2136), "roof": 2097.0, "hang": 2097.0, "calm": [2153.0], "look": PI - 0.35, "wake_y": 2440.0, "pace": 1.45, "first": "sniper",
-				"feed": [Vector2(1300, 1984), Vector2(1000, 1984), Vector2(940, 2052), Vector2(896, 2103), Vector2(814, 2103)],
+				"side": 1, "feed": [Vector2(1300, 1984), Vector2(1000, 1984), Vector2(940, 2052), Vector2(896, 2103), Vector2(850, 2103)],
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8],
 				"won": ["cut_sniper", "건너편 저격수는 제가 잡겠습니다.", 2.8]},
 			{"what": "gun", "at": Vector2(886, 1242), "box": Vector2(800, 1256), "roof": 1217.0, "hang": 1217.0, "calm": [1273.0], "look": PI - 0.35, "wake_y": 1700.0, "pace": 1.9, "first": "shield",
-				"feed": [Vector2(1300, 1104), Vector2(1010, 1104), Vector2(960, 1172), Vector2(916, 1223), Vector2(814, 1223)],
+				"side": 1, "feed": [Vector2(1300, 1104), Vector2(1010, 1104), Vector2(960, 1172), Vector2(916, 1223), Vector2(850, 1223)],
 				"hint": ["cut_gun", "포탑 밑에 배전함이 있습니다. 쏘면 포탑이 멈추고, 손을 대면 제가 쓸 수 있어요.", 3.8],
 				"won": ["cut_back", "방패병은 제가 뒤에서 쏠게요.", 2.2]},
 		],
@@ -459,7 +459,7 @@ static func _ward() -> Dictionary:
 		"devices": ["link"],
 		"boxes": [
 			{"what": "lamps", "at": Vector2(6420, 216), "box": Vector2(6420, 500), "glare": true,
-				"feed": [Vector2(6420, -60), Vector2(6420, 216), Vector2(6420, 372)], "grips": [],
+				"post": true, "feed": [Vector2(6420, -60), Vector2(6420, 216)], "grips": [],
 				"hint": ["cut_lamps", "저 배전함에 손을 대 주세요. 여기 불을 끌 수 있습니다.", 2.8],
 				"won": ["cut_dark", "불 끕니다.", 1.4]},
 		],
@@ -672,7 +672,7 @@ static func _demo_yard() -> Dictionary:
 		# 빼앗은 포탑은 뒤쪽 방패병의 앞에 있다. 방패병을 넘어가면 그가 요원을 돌아보고, 포탑에게 등을 보인다.
 		"boxes": [
 			{"what": "gun", "at": Vector2(1462, 330), "box": Vector2(1238, 372), "roof": 292.0, "look": PI - 0.35, "wake": 960.0, "pace": 1.4,
-				"feed": [Vector2(1482, 226), Vector2(1500, 226), Vector2(1500, 300), Vector2(1256, 300), Vector2(1243, 330)], "root": "plate"},
+				"feed": [Vector2(1482, 226), Vector2(1500, 226), Vector2(1500, 300), Vector2(1256, 300)], "root": "plate"},
 		],
 		"route_lines": [
 		],
@@ -760,15 +760,15 @@ static func _perimeter() -> Dictionary:
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
 				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4]},
 			{"what": "beam", "at": Vector2(2620, 316), "box": Vector2(2620, 400),
-				"feed": [Vector2(2620, 326), Vector2(2632, 342), Vector2(2632, 350), Vector2(2632, 366)], "grips": [2], "calm": [428.0],
+				"feed": [Vector2(2620, 326)], "calm": [428.0],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
 				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4]},
-			{"what": "beam", "at": Vector2(4300, 316), "box": Vector2(4590, 250),
-				"feed": [Vector2(4306, 306), Vector2(4326, 296), Vector2(4326, 206), Vector2(4392, 213), Vector2(4458, 215), Vector2(4524, 212), Vector2(4590, 204)], "grips": [2, 6],
+			{"what": "beam", "at": Vector2(4300, 316), "box": Vector2(4590, 250), "stand": 350.0,
+				"feed": [Vector2(4306, 306), Vector2(4326, 296), Vector2(4326, 206), Vector2(4392, 211), Vector2(4458, 210), Vector2(4524, 202), Vector2(4590, 186)], "grips": [2, 6],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
 				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4]},
-			{"what": "beam", "at": Vector2(5140, 316), "box": Vector2(4810, 250),
-				"feed": [Vector2(5134, 306), Vector2(5114, 296), Vector2(5114, 206), Vector2(5038, 214), Vector2(4962, 216), Vector2(4886, 212), Vector2(4810, 204)], "grips": [2, 6],
+			{"what": "beam", "at": Vector2(5140, 316), "box": Vector2(4810, 250), "stand": 350.0,
+				"feed": [Vector2(5134, 306), Vector2(5114, 296), Vector2(5114, 206), Vector2(5038, 212), Vector2(4962, 211), Vector2(4886, 202), Vector2(4810, 186)], "grips": [2, 6],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
 				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4],
 				"crowd": [["patrol", Vector2(4640, 350), {"face": 1}, 0.9]]},

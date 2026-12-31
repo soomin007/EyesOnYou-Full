@@ -56,7 +56,7 @@ static func place(s: CutStage, one: Dictionary) -> CutSteam:
 func _ready() -> void:
 	super()
 	if box != null and not guest and BakedDevice.here(CutBox.PAGE):
-		CutPole.post(BakedDevice.new(), ground - box.home.y, -62.0).commit(self, 0, "Post")
+		CutPole.post(BakedDevice.new(), ground - box.home.y, CutPole.HEAD).commit(self, CutPole.BACK, "Post")
 		_crown(Vector2(0.0, -92.0))
 
 # 배전함도 케이블도 없이 바닥에 혼자 있는 분출구. 빛이 꺼져 있고 뿜지 않는다. 요원이 맡긴 증기를 다른 방에 세울 때와, 케이블을 끊어 멎게 할 때 쓴다.

@@ -524,7 +524,7 @@ static func _control_anteroom() -> Dictionary:
 		"devices": ["link"],
 		"boxes": [
 			{"what": "lamps", "at": Vector2(2845, 216), "box": Vector2(2845, 514), "glare": true,
-				"feed": [Vector2(2845, -60), Vector2(2845, 216), Vector2(2845, 347)], "grips": []},
+				"post": true, "feed": [Vector2(2845, -60), Vector2(2845, 216)], "grips": []},
 		],
 		"rewards": {
 			"xp_orbs":    [Vector2(1405, 430.0), Vector2(1985, 420.0), Vector2(2025, 420.0)],   # 발판 위에 선 경비의 등 뒤
