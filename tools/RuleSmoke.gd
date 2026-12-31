@@ -97,7 +97,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "help_hearts", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "rush_men", "crowd_lead", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -1843,11 +1843,16 @@ func _death_fit_case() -> void:
 	says.append_array(VeilDialogue.DEATH_TIP.values())
 	GameState.death_count = 1
 	GameState.hurt_by = "보스의 내리찍기"
+	GameState.current_stage = 13
+	GameState.help_given = GameState.HELP_HEARTS
+	GameState.help_act = GameState.act_for_stage(GameState.current_stage)
 	for phone in [false, true]:
 		OrientationGuard._touch_cached = 1 if phone else 0
 		win.content_scale_factor = OrientationGuard.MENU_UI_SCALE if phone else 1.0
 		var least: float = INF
 		var worst: String = ""
+		var over: Array = [0.0, ""]        # 글 기둥보다 넓은 줄이 넘친 폭과 그 말
+		var turned: PackedStringArray = []
 		for tongues: Array in Loc.ready_langs():
 			var code: String = str(tongues[0])
 			Loc.use(code)
@@ -1862,13 +1867,22 @@ func _death_fit_case() -> void:
 					if (n as Label).text == "MISSION FAILED" and (n as Label).global_position.y < least:
 						least = (n as Label).global_position.y
 						worst = "%s %s" % [code, line]
+			if scr._tail.get_combined_minimum_size().x - scr._wide > float(over[0]):
+				over = [scr._tail.get_combined_minimum_size().x - scr._wide, code]
+			for n in scr._tail.find_children("*", "Label", true, false):
+				if (n as Label).get_line_count() > 1:
+					turned.append("%s %s" % [code, (n as Label).text])
 			scr.queue_free()
 			await _frames(2)
+		_check("%s: 다시 시작하는 자리와 하트를 알리는 줄이 글 기둥보다 넓지 않다" % ("폰" if phone else "컴퓨터"), float(over[0]) <= 1.0, "%.0f 넘침, %s" % over)
+		_check("%s: 하트를 알리는 두 줄은 어느 말로도 한 줄에 들어간다" % ("폰" if phone else "컴퓨터"), turned.is_empty(), ", ".join(turned))
 		_check("%s: 제목이 화면 위로 넘어가지 않는다" % ("폰" if phone else "컴퓨터"), least >= 4.0, "가장 높은 때 %.0f, %s" % [least, worst])
 	Loc.use(tongue)
 	OrientationGuard._touch_cached = finger
 	win.content_scale_factor = was
 	GameState.hurt_by = ""
+	GameState.current_stage = 0
+	GameState.help_given = 0
 	await _frames(1)
 
 # 쓰러진 화면이 마지막으로 맞은 것을 적는다. 지키던 코어를 잃었을 때는 그것을 적는다.
@@ -6111,21 +6125,128 @@ func _map_hearts_case() -> void:
 		var map: Node = await _open_map(14)
 		GameState.player_max_hp = 7
 		GameState.player_hp = 3
+		GameState.help_given = GameState.HELP_HEARTS      # 카드로 늘릴 수 있는 만큼 늘린 다음에 두 번 쓰러진 판
+		GameState.help_act = 4
 		var over: Array = []
 		var least: float = INF
 		for row in Loc.ready_langs():
 			Loc.use(str((row as Array)[0]))
 			map.call("_layout")
 			var box: Rect2 = (map.get("hearts") as Control).get_global_rect()
-			least = minf(least, box.size.x / 7.0)
+			least = minf(least, box.size.x / 9.0)
 			if box.position.x < (map.get("count") as Control).get_global_rect().end.x + 12.0 or box.end.x > (map as Control).size.x:
 				over.append("%s %d" % [str((row as Array)[0]), int(box.position.x)])
 		Loc.use("ko")
-		_check("하트 일곱 칸도 스테이지 번호와 겹치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(3, 5, 2),
+		_check("하트 아홉 칸도 스테이지 번호와 겹치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(5, 7, 2),
 			"화면 %s, 넘친 말 %s, 가장 작은 하트 %.0fpx" % [str((map as Control).size.round()), str(over), least])
 	OrientationGuard.set("_touch_cached", was)
 	get_tree().current_scene.queue_free()
 	RunStore.path = RunStore.RUN_PATH
+	GameState.start_main_game()
+	await get_tree().process_frame
+
+# 쓰러지면 그 막에서만 하트를 하나씩, 둘까지 더 받는다(GameState.help_hearts). 쓰러진 화면과 지도와 방이 같은 하트를 보여 준다.
+func _help_hearts_case() -> void:
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	get_tree().current_scene = null
+	GameState.start_main_game()
+	var got: Array = []
+	for i in 3:
+		GameState.current_stage = 2
+		GameState.player_hp = 0
+		GameState.register_death()
+		got.append([GameState.player_hp, GameState.effective_max_hp(), GameState.current_stage])
+	_check("쓰러질 때마다 하트가 하나씩, 둘까지 늘고 가득 찬 채로 막의 처음에 선다", got == [[4, 4, 0], [5, 5, 0], [5, 5, 0]], str(got))
+	GameState.reset()
+	GameState.continue_run()
+	_check("껐다가 이어 해도 그대로이다", GameState.help_hearts() == 2 and GameState.effective_max_hp() == 5, "더 받은 하트 %d" % GameState.help_hearts())
+	GameState.current_stage = 3
+	_check("다음 막에서는 원래 하트로 돌아간다", GameState.effective_max_hp() == 3 and RouteData.entry_hp() == 3, "하트 %d" % GameState.effective_max_hp())
+	GameState.register_death()
+	_check("다음 막에서 쓰러지면 다시 하나부터 받는다", GameState.help_hearts() == 1, "더 받은 하트 %d" % GameState.help_hearts())
+	# 스테이지, 하트의 수 / 쓰러지기 전과 쓰러진 뒤에 쓸 수 있는 하트. 막 4와 막 5에서는 라이벌이 하트를 잠근다. 잠긴 수는 그대로이다.
+	var odd: Array = []
+	for row in [[9, 3, 2], [9, 5, 4], [12, 3, 2], [12, 5, 3], [12, 7, 5]]:
+		GameState.start_main_game()
+		GameState.current_stage = int(row[0])
+		GameState.player_max_hp = int(row[1])
+		var locks: int = GameState.rival_locks_active()
+		var had: int = GameState.effective_max_hp()
+		GameState.register_death()
+		GameState.register_death()
+		if had != int(row[2]) or GameState.effective_max_hp() != had + 2 or GameState.rival_locks_active() != locks:
+			odd.append([row, had, GameState.effective_max_hp(), GameState.rival_locks_active()])
+	_check("하트가 잠긴 막에서도 쓸 수 있는 하트가 받은 만큼 는다", odd.is_empty(), str(odd))
+	GameState.start_main_game()
+	GameState.current_stage = 8
+	GameState.current_route_id = "route_lab"
+	GameState.register_death()
+	_check("보스전에서 쓰러져도 하나 더 받고 그 자리에 선다", GameState.current_stage == 8 and GameState.player_hp == 4, "스테이지 %d, 하트 %d" % [GameState.current_stage, GameState.player_hp])
+	got = []
+	for kind in ["story_mode", "playground_active"]:
+		GameState.start_main_game()
+		GameState.set(kind, true)
+		GameState.register_death()
+		got.append(GameState.effective_max_hp())
+		GameState.set(kind, false)
+	_check("스토리 모드와 연습장의 하트는 그대로이다", got == [3, 3], str(got))
+	# 화면. 쓰러진 다음에 보이는 세 곳의 하트 줄이 같아야 한다.
+	GameState.start_main_game()
+	GameState.current_stage = 1
+	GameState.register_death()
+	GameState.register_death()
+	SceneRouter.go(get_tree(), SceneRouter.DEATH)
+	var fell: Node = await _arrive(SceneRouter.DEATH)
+	fell.call("_finish_text")
+	await get_tree().process_frame
+	var rows: Array = fell.find_children("*", "HeartRow", true, false)
+	var said: Array = fell.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text.contains("2칸") and l.is_visible_in_tree())
+	_check("쓰러진 화면에 다시 시작할 때의 하트와 더 받은 수가 적힌다", rows.size() == 1 and _hearts_of(rows[0]) == Vector3i(5, 5, 0) and int(rows[0].get("extra")) == 2 and said.size() == 2,
+		"하트 줄 %d개, 글 %d개" % [rows.size(), said.size()])
+	GameState.save_run()
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
+	var on_map: HeartRow = map.get("hearts")
+	_check("지도의 하트에도 더 받은 둘이 표시된다", _hearts_of(on_map) == Vector3i(5, 5, 0) and on_map.extra == 2, "%s, 표시 %d" % [str(_hearts_of(on_map)), on_map.extra])
+	map.call("_on_button_pressed", 0)
+	var stage: Node = await _arrive(SceneRouter.STAGE)
+	for i in 6:
+		await get_tree().process_frame
+	var in_room: Object = (stage.get("hud") as StageHud).hp_hearts
+	_check("방의 하트에도 더 받은 둘이 표시된다", _hearts_of(in_room) == Vector3i(5, 5, 0) and int(in_room.get("extra")) == 2, "%s, 표시 %d" % [str(_hearts_of(in_room)), int(in_room.get("extra"))])
+	GameState.player_hp = 4
+	(stage.get("hud") as StageHud)._refresh_hud()
+	_check("맞으면 더 받은 하트부터 줄어든다", int(in_room.get("hp")) == 4 and int(in_room.get("max_hp")) - int(in_room.get("extra")) == 3, str(_hearts_of(in_room)))
+	# 새 맵에 들어설 때마다 받은 만큼 다시 찬다. 지도에서 하나씩 차는 것이 보인다
+	GameState.current_stage = 1
+	GameState.player_hp = 1
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	map = await _arrive(SceneRouter.ROUTE_MAP)
+	var low: Vector3i = _hearts_of(map.get("hearts"))
+	await _ticks(100)
+	var high: Vector3i = _hearts_of(map.get("hearts"))
+	_check("지도에서 하트가 받은 만큼 찬다", low == Vector3i(1, 5, 0) and high == Vector3i(3, 5, 0), "%s 에서 %s" % [str(low), str(high)])
+	map.call("_on_button_pressed", 0)
+	await _arrive(SceneRouter.STAGE)
+	_check("고른 맵에 채운 하트로 들어선다", GameState.player_hp == 3, "하트 %d" % GameState.player_hp)
+	GameState.player_hp = 4
+	_check("가득 차고도 남는 만큼은 버린다", GameState.next_refill() == 1 and RouteData.entry_hp() == 5, "%d, %d" % [GameState.next_refill(), RouteData.entry_hp()])
+	# 막 4가 있다는 것은 거기 닿기 전에 알리지 않는다
+	_check("스킬 트리가 막 4를 미리 말하지 않는다", SkillTreeOverlay.opens(2).contains("2") and not SkillTreeOverlay.opens(3).contains("4"), "%s %s" % [SkillTreeOverlay.opens(2), SkillTreeOverlay.opens(3)])
+	# 기록에서 다시 시작하는 판은 그때 받은 하트를 물려받지 않는다
+	GameState.start_main_game()
+	GameState.current_stage = 4
+	GameState.register_death()
+	SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
+	await _arrive(SceneRouter.ROUTE_MAP)
+	GameState.promote_act_snapshots()
+	var came: bool = GameState.start_reentry(1)
+	_check("기록에서 시작한 판은 원래 하트로 시작한다", came and GameState.current_stage == 3 and GameState.effective_max_hp() == 3 and GameState.help_hearts() == 0,
+		"스테이지 %d, 하트 %d" % [GameState.current_stage, GameState.effective_max_hp()])
+	get_tree().current_scene.queue_free()
+	RunStore.path = RunStore.RUN_PATH
+	PalimpsestStore.path = PalimpsestStore.PALIMPSEST_PATH
 	GameState.start_main_game()
 	await get_tree().process_frame
 

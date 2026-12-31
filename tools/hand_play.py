@@ -29,7 +29,7 @@ WHO = {"new": "처음 하는 사람", "usual": "보통 사람", "deft": "익숙�
 
 def one(hand: str, seed: int, a: argparse.Namespace, tmp: Path) -> dict:
     routes = ",".join("route_" + r.removeprefix("route_") for r in a.routes.split(",") if r)
-    env = isolated_env(tmp / f"{hand}{seed}", {"HAND_KIND": hand, "HAND_SEED": str(seed), "HAND_ACT": str(a.act - 1), "HAND_TRIES": str(a.tries), "HAND_ROUTES": routes, "HAND_HELP": str(a.help_hearts), "HAND_WHOLE": "1" if a.whole else "", "HAND_HERE": "1" if a.here else "",
+    env = isolated_env(tmp / f"{hand}{seed}", {"HAND_KIND": hand, "HAND_SEED": str(seed), "HAND_ACT": str(a.act - 1), "HAND_TRIES": str(a.tries), "HAND_ROUTES": routes, "HAND_PLAIN": "1" if a.plain else "", "HAND_WHOLE": "1" if a.whole else "", "HAND_HERE": "1" if a.here else "",
                                                        "HAND_ONLY": "route_" + a.only.removeprefix("route_") + (":" + a.room if a.room else "") if a.only else ""})
     try:
         _, log = run_headless(["--path", str(ROOT), "--audio-driver", "Dummy", "--fixed-fps", "60", "tools/hand_play.tscn"], env, a.timeout)
@@ -120,7 +120,7 @@ def main() -> int:
     ap.add_argument("--only", default="", help="이 맵 하나만 하트 셋으로 되풀이한다. 막은 이 맵이 나오는 막으로 적는다. <맵>:2 처럼 적으면 그 방(0부터) 하나만 잰다")
     ap.add_argument("--room", "--seg", dest="room", default="", help="--only <맵>:<방> 과 같다")
     ap.add_argument("--here", action="store_true", help="막의 처음이 아니라 쓰러진 방의 처음부터 다시 한다(아직 없는 규칙을 미리 재 본다)")
-    ap.add_argument("--help-hearts", type=int, default=0, help="쓰러질 때마다 하트를 하나씩, 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)")
+    ap.add_argument("--plain", action="store_true", help="쓰러져도 하트를 더 받지 않는다(그 규칙을 빼고 잴 때)")
     ap.add_argument("--whole", action="store_true", help="막 1부터 --act 의 막까지 이어서 한다. 아니면 그 막만, 앞의 막에서 받았을 카드를 쥐고 한다")
     ap.add_argument("--out", default="")
     ap.add_argument("--jobs", type=int, default=5)

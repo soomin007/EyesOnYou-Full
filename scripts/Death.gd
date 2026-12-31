@@ -21,6 +21,7 @@ var overlay_mode: bool = false
 var _page: Control = null
 var _text: Label = null
 var _tail: Control = null                # 말이 끝난 뒤에 드러나는 줄들
+var _wide: float = 0.0                   # 글 기둥의 폭. 이보다 넓은 줄이 있으면 글이 오른쪽에 붙는 배치에서 화면 밖으로 나간다
 var _hint: UiHint = null
 var _title_btn: Control = null           # 폰에서만 있다
 
@@ -78,6 +79,7 @@ func _layout() -> void:
 		pad = Vector2(22.0, 20.0) if not tight else Vector2(16.0, 15.0)
 	var wide: float = (COLUMN if not tight else 400.0) + pad.x * 2.0
 
+	_wide = wide
 	var body: Vector2 = _fallen_at(view)
 	var right: bool = overlay_mode and body.x < m + wide + 90.0
 	var x: float = view.x - m - wide if right else m
@@ -144,8 +146,12 @@ func _layout() -> void:
 		box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		box.add_child(UiKit.label(resume_text, UiKit.BODY, UiKit.TEXT, 1))
 		tail.add_child(box)
+	if GameState.help_hearts() > 0:
+		tail.add_child(_help_row(tight, fs0, wide))
 	# 스테이지 번호는 적지 않는다. current_stage 는 이미 되감긴 값이고, 다시 서는 곳은 바로 위 칸이 말한다.
-	tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, fs0, UiKit.SOFT, UiKit.SAY))
+	# 좁은 화면에서는 하트를 알리는 줄이 들어오면 횟수를 뺀다. 둘 다 두면 긴 말에서는 제목이 화면 위로 넘어간다.
+	if not tight or GameState.help_hearts() == 0:
+		tail.add_child(UiKit.label(Loc.t("사망 횟수  %d") % GameState.death_count, fs0, UiKit.SOFT, UiKit.SAY))
 	if UiKit.steel():
 		tail.add_child(UiKit.gap(2.0 if not tight else 0.0))
 	_title_btn = null
@@ -166,6 +172,25 @@ func _layout() -> void:
 		tail.add_child(_hint)
 	_show_text()
 	_tail.modulate.a = 1.0 if done else 0.0
+
+# 다시 시작할 때의 하트. 쓰러져서 더 받은 하트에는 더하기 표시가 있고, 방에 들어가면 화면 왼쪽 위에 같은 줄이 있다.
+# 하트를 글 옆에 두면 글이 오른쪽에 붙는 배치에서 둘째 줄이 화면 밖으로 나간다. 하트를 위에 두고 글은 기둥의 폭 안에서 줄을 바꾼다.
+func _help_row(tight: bool, px: int, wide: float) -> VBoxContainer:
+	var row: VBoxContainer = UiKit.column(2 if not tight else 0)
+	var hearts := HeartRow.new()
+	hearts.draw_scale = HeartRow.BASE_SCALE * (0.88 if not tight else 0.72)
+	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hearts.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var most: int = GameState.effective_max_hp()
+	hearts.set_state(most, most, GameState.rival_locks_active(), GameState.help_hearts())
+	row.add_child(hearts)
+	row.add_child(UiKit.gap(4.0 if not tight else 0.0))
+	for l: Label in [UiKit.label(Loc.t("이번 막이 끝날 때까지 체력 %d칸 추가") % GameState.help_hearts(), px, UiKit.TEXT, UiKit.SAY),
+			UiKit.label(Loc.t("그동안 스테이지를 시작할 때마다 체력 %d칸 회복") % GameState.help_hearts(), px, UiKit.SOFT, UiKit.SAY)]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = wide
+		row.add_child(l)
+	return row
 
 # 쓰러진 요원이 화면 어디에 있는지. 오버레이가 아니면 그림의 볼거리가 있는 오른쪽을 돌려준다.
 func _fallen_at(view: Vector2) -> Vector2:

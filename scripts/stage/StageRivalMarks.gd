@@ -155,7 +155,7 @@ func _open_rival_lock_cutscene(act_num: int) -> void:
 	var showcase := HeartRow.new()
 	showcase.draw_scale = 2.1
 	showcase.pulse_locks = true
-	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
+	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active(), GameState.help_hearts())
 	# 라이벌 초상은 은닉판 고정 · 이 비트의 라이벌은 실체 없는 무전 목소리다(정체 공개는 14-1).
 	# 다회차(공개 게이트 통과) 런에서 거대 눈이 뜨던 것도 함께 막는다(4차 피드백 "징그럽다").
 	if act_num == 4:

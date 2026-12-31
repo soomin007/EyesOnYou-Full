@@ -861,7 +861,7 @@ static func choose_veil_recommendation_with_reason(pool: Array, dark: String = "
 static func entry_hp() -> int:
 	if GameState.story_mode or GameState.playground_active or GameState.is_act_start(GameState.current_stage):
 		return GameState.effective_max_hp()
-	return mini(GameState.player_hp, GameState.effective_max_hp())
+	return mini(GameState.player_hp + GameState.next_refill(), GameState.effective_max_hp())
 
 # 카드에 적힌 위험 가운데 가장 낮은 것과 가장 높은 것. 숨은 방은 물음표로 적히므로 세지 않는다.
 static func _risk_span(pool: Array) -> Vector2i:

@@ -55,6 +55,8 @@ var buttons: Array = []              # 방 카드(PlaceCard). pool 과 차례가
 var page: Control = null
 var talk: Control = null             # VEIL 과 정체 모를 목소리의 말
 var hearts: HeartRow = null          # 다음 방에 들어설 때의 하트
+var _soon: int = 0                   # 다음 방에 들어서며 저절로 차는 하트(GameState.next_refill). 이 화면에서 하나씩 찬다
+var _poured: int = 0                 # 그 가운데 이미 찬 것. 창의 크기가 바뀌어 판을 다시 지어도 이어진다
 var count: Label = null              # 몇 번째 스테이지인가
 var go: Button = null                # 손가락으로 할 때만 있는, 켜진 방으로 들어가는 단추
 var _backs: Array[TextureRect] = []  # 바탕에 어둡게 깐 그림 둘. 번갈아 쓰며 겹쳐 바꾼다
@@ -101,11 +103,14 @@ func _ready() -> void:
 		back.modulate = Color(BACK, 0.0)
 		add_child(back)
 		_backs.append(back)
+	_soon = 0 if GameState.is_act_start(GameState.current_stage) else GameState.next_refill()
 	resized.connect(_layout)
 	_layout()
 	_settle = get_tree().create_timer(GameState.INPUT_LOCKOUT_DURATION)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)
 	_open()
+	if _soon > 0:
+		_pour()
 	if reveal:
 		_roll_count(GameState.stages_through_act3(), GameState.displayed_total_stages())
 
@@ -196,7 +201,7 @@ func _build_status(at: Rect2, tight: bool) -> void:
 	var life: Vector3i = _life()
 	hearts = HeartRow.new()
 	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hearts.set_state(life.x, life.y, life.z)
+	hearts.set_state(life.x - _soon + _poured, life.y, life.z, GameState.help_hearts())
 	hearts.size = hearts.custom_minimum_size
 	hearts.scale = Vector2.ONE * minf(0.84 if not tight else 0.64, (at.size.x * 0.6) / hearts.size.x)
 	hearts.position = Vector2(at.end.x - hearts.size.x * hearts.scale.x, at.position.y + (at.size.y - hearts.size.y * hearts.scale.y) * 0.5)
@@ -204,6 +209,18 @@ func _build_status(at: Rect2, tight: bool) -> void:
 
 func _stage_of(total: int) -> String:
 	return "STAGE %d / %d" % [GameState.current_stage + 1, total]
+
+# 쓰러져서 더 받은 하트가 다음 방에 들어서기 전에 하나씩 찬다. 회복 아이템을 얻을 때와 같은 소리가 난다.
+func _pour() -> void:
+	var tw: Tween = create_tween()
+	tw.tween_interval(0.5)
+	for i in _soon:
+		tw.tween_callback(func() -> void:
+			_poured += 1
+			var life: Vector3i = _life()
+			hearts.set_state(life.x - _soon + _poured, life.y, life.z, GameState.help_hearts())
+			SfxPlayer.play("hp_collect", -4.0))
+		tw.tween_interval(0.25)
 
 # 막 4에 처음 들어서면 숨어 있던 스테이지가 드러난다. 그림 위에 적힌 숫자가 그 자리에서 늘어난다.
 func _roll_count(from: int, to: int) -> void:

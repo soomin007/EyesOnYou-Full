@@ -269,6 +269,11 @@ var current_route_hidden: bool = false     # 히든 맵 여부 · 고비 판정�
 
 var player_max_hp: int = 3
 var player_hp: int = 3
+# 쓰러진 사람에게 더 주는 하트. 쓰러질 때마다 하나씩, HELP_HEARTS 개까지이고 그 막이 끝나면 없어진다(docs/design/balance_framework.md 14절).
+# 몇 막에서 받았는지를 함께 적어 두고 그 막에서만 센다. 막이 바뀔 때 지우는 자리를 따로 두면, 숨은 방처럼 다른 길로 막을 넘을 때 빠뜨리기 쉽다.
+const HELP_HEARTS: int = 2
+var help_given: int = 0
+var help_act: int = -1
 var hurt_by: String = ""       # 마지막으로 맞은 것의 이름(Player.take_hit). 쓰러진 화면이 보여 준다
 var core_lost: bool = false     # 요원이 아니라 지키던 코어가 부서져서 끝났다(StageDeath)
 # 회복 조각(docs/design/fun_pass.md 3.4). 가까이에서 잡은 적이나 대시로 흘려보낸 공격에서 하나씩 얻고, 네 개가 체력 한 칸이다.
@@ -592,9 +597,26 @@ func rival_locks_active() -> int:
 	locks = mini(locks, maxi(0, player_max_hp - 2))
 	return maxi(0, locks - rival_locks_broken)
 
-# 잠금 반영 실효 최대 HP · 회복·부활·HUD의 단일 상한(라이벌이 잠근 칸은 안 찬다).
+# 지금 막에서 쓰러져서 더 받은 하트. 스토리 모드는 하트가 닳지 않고, 연습장의 하트는 요원이 직접 정한다.
+func help_hearts() -> int:
+	if story_mode or playground_active or help_act != act_for_stage(current_stage):
+		return 0
+	return help_given
+
+func _give_help_heart() -> void:
+	var act: int = act_for_stage(current_stage)
+	help_given = mini((help_given if help_act == act else 0) + 1, HELP_HEARTS)
+	help_act = act
+
+# 새 맵에 들어설 때 저절로 차는 하트의 수. 쓰러져서 더 받은 만큼까지 찬다. 같은 도움을 회복 아이템으로 주는 것과 비교해 보니
+# 처음 하는 사람에게는 이쪽이 나았다. 아이템은 하트가 가득할 때는 쓸모가 없고, 집으러 가다가 맞는다(balance_framework 14절).
+func next_refill() -> int:
+	return clampi(effective_max_hp() - player_hp, 0, help_hearts())
+
+# 실제로 채울 수 있는 하트의 수. 회복, 다시 시작, 화면의 하트가 모두 이 값을 쓴다. 라이벌이 잠근 칸은 빠지고, 쓰러져서 더 받은 하트는 들어간다.
+# 잠글 수는 더 받은 하트를 빼고 정한다. 함께 세면 막 5에서는 더 받은 만큼 더 잠겨서 도움이 되지 않는다.
 func effective_max_hp() -> int:
-	return maxi(1, player_max_hp - rival_locks_active())
+	return maxi(1, player_max_hp - rival_locks_active()) + help_hearts()
 
 func reset() -> void:
 	current_stage = 0
@@ -623,6 +645,8 @@ func reset() -> void:
 	current_route_hidden = false
 	player_max_hp = 3
 	player_hp = 3
+	help_given = 0
+	help_act = -1
 	heal_shards = 0
 	player_xp = 0
 	player_level = 1
@@ -704,6 +728,8 @@ func start_main_game() -> void:
 	current_route_hidden = false
 	player_max_hp = 3
 	player_hp = player_max_hp
+	help_given = 0
+	help_act = -1
 	heal_shards = 0
 	player_xp = 0
 	player_level = 1
@@ -757,6 +783,7 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	route_history.append(rid)
 	current_route_id = rid
 	current_segment = 0
+	heal_player(next_refill())
 	dock_from = ""
 	leave_hall()
 	current_route_tags = route.get("tags", [])
@@ -983,6 +1010,7 @@ func register_death() -> void:
 	death_restart_in_place = false
 	if story_mode or playground_active:
 		return
+	_give_help_heart()
 	# 보스전 사망 = 그 자리(보스전 처음)부터 · 14-1과 SENTINEL(lab) 공통(2026-08-23 통일
 	# "보스전만 같은 자리"가 14-1에만 구현돼 lab은 막3 처음으로 끌려갔다 · 7차 갤러리 지적).
 	# 판정은 "죽은 맵"(되감기 전 current_route_id)으로만 · 결과는 플래그로 Death에 전달.

@@ -4,7 +4,7 @@ extends "res://tools/CampaignSmoke.gd"
 # 쓰러지면 게임의 규칙대로 막의 처음부터 다시 하며, 레벨업 카드도 실제로 받는다. 화면 전환은 CampaignSmoke 의 것을 그대로 쓴다.
 #
 # 환경: HAND_KIND=new|usual|deft (tools/BotHand.gd), HAND_SEED=<번호>, HAND_ACT=<막, 0부터>, HAND_TRIES=<이만큼 쓰러지면 그만둔다>,
-#       HAND_ROUTES=<맵,맵,...> 이면 갈림길에서 그 맵이 나왔을 때 고른다, HAND_HELP=<개> 이면 쓰러질 때마다 하트를 하나씩 이만큼까지 더 준다(아직 없는 규칙을 미리 재 본다)
+#       HAND_ROUTES=<맵,맵,...> 이면 갈림길에서 그 맵이 나왔을 때 고른다, HAND_PLAIN=1 이면 쓰러져도 하트를 더 받지 않는다(그 규칙을 빼고 잴 때. GameState.HELP_HEARTS)
 #       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다.
 #       <맵>:<방, 0부터> 로 적으면 그 방 하나만 한다. 건너뛴 방에서 받았을 카드를 방마다 두 장씩 받고 들어가고, 그 방을 끝내면 판이 끝난다
 #       HAND_HERE=1 이면 쓰러진 방의 처음부터 다시 한다(이것도 아직 없는 규칙이다)
@@ -209,10 +209,9 @@ func _gained() -> int:
 	return sum
 
 func _enter(sc: Node) -> void:
-	var more: int = mini(_falls.size(), int(OS.get_environment("HAND_HELP")))
-	if more > 0 and GameState.player_max_hp < 3 + more:
-		GameState.player_max_hp = 3 + more
-		GameState.player_hp = GameState.effective_max_hp()
+	if OS.get_environment("HAND_PLAIN") == "1":
+		GameState.help_given = 0
+		GameState.player_hp = mini(GameState.player_hp, GameState.effective_max_hp())
 	_hits = GameState.hits_taken
 	_shards = 0
 	_had = GameState.heal_shards

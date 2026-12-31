@@ -234,7 +234,7 @@ func _add_floors(room: Vector2, side: float, at: float, cx: float, tight: bool, 
 		line.top = (346.0 if t == 2 else 226.0) * k
 		line.drop = 34.0 * k
 		_page.add_child(line)
-		var tag: Label = UiKit.label(Loc.t("(%d막부터)") % (int(SkillTreeData.OPEN_ACT[t - 1]) + 1), UiKit.NOTE if not tight else 12, UiKit.TEXT)
+		var tag: Label = UiKit.label(opens(t), UiKit.NOTE if not tight else 12, UiKit.TEXT)
 		tag.text = tag.text.lstrip("(（").rstrip(")）")
 		UiKit.ground(tag, 5, 0.94)
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -439,7 +439,7 @@ func _show_line_desc(sid: String) -> void:
 			var td: Dictionary = SkillTreeData.find_tier(sid, t)
 			var shut: bool = t > owned and not SkillTreeData.is_open(t, act)
 			var state: String = "own" if t <= owned else ("next" if t == owned + 1 and not shut else "lock")
-			var lock: String = Loc.t("(%d막부터)") % (int(SkillTreeData.OPEN_ACT[t - 1]) + 1) if shut else "(잠김)"
+			var lock: String = opens(t) if shut else "(잠김)"
 			_step(state, hue, "T%d  %s" % [t, Loc.t(str(td.get("name", "")))], {"own": "", "next": "(다음에 나올 수 있음)", "lock": lock}[state], str(td.get("desc", "")), bool(td.get("active", false)), fs)
 	# 그림은 글을 다 앉히고 남은 높이로 짓는다. 글이 긴 말에서도 판이 "닫기"를 덮지 않는다.
 	var tall: float = (158.0 if get_viewport().get_visible_rect().size.y > 700.0 else 118.0) if wide else 96.0
@@ -464,6 +464,14 @@ func _stack(n: Control) -> float:
 	for c in n.get_children():
 		tall += _stack(c as Control)
 	return tall
+
+# 잠긴 단계가 언제 열리는지 적는다. 막 4가 있다는 것은 거기 닿기 전에 알리지 않는다. 지도도 그때까지는 막 3이 끝인 것처럼 보이고
+# (GameState.displayed_total_stages), 셋째 단계는 막 4에서 열리므로 이 글이 그것을 미리 알려 버렸다(2026-12-31 사용자의 지적).
+static func opens(t: int) -> String:
+	var act: int = int(SkillTreeData.OPEN_ACT[t - 1])
+	if GameState.act_start_stage(act) >= GameState.stages_through_act3():
+		return Loc.t("(나중에 열림)")
+	return Loc.t("(%d막부터)") % (act + 1)
 
 # 단계 하나. 이름까지는 상태색, 설명은 중립색으로 나눠 경계가 보이게 한다.
 func _step(state: String, hue: Color, title: String, after: String, desc: String, active: bool, fs: int) -> void:

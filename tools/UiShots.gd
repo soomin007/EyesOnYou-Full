@@ -30,7 +30,7 @@ const JOBS: Array = [
 	"subs_long", "subs_rival", "subs_arena", "alert", "alert_long", "wave", "destruct", "outage_dark", "outage_voice", "outage_marks",
 	"intro_alert", "lineup_ground", "lineup_elite", "lineup_player", "boss_sentinel", "fight_alley", "fight_roof",
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_sentinel",
-	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel",
+	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_grenade", "film_shard", "hud_shards", "hud_help", "film_death", "film_sentinel",
 	"film_faces", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
 	"pause_settings", "pause_tree", "pause_map",
 ]
@@ -1148,6 +1148,8 @@ func _job(id: String) -> void:
 					_fresh(6)
 					GameState.death_count = 2
 					GameState.story_mode = true
+			for i in GameState.death_count:
+				GameState._give_help_heart()      # 쓰러진 횟수만큼 하트를 더 받은 판
 			seed(SEED)
 			var n := _scene("res://scenes/death.tscn")
 			if id != "death":
@@ -2079,6 +2081,30 @@ func _job(id: String) -> void:
 						if f == 18:
 							p.set("facing", 1)
 							p.call("_try_dash")]], 9, Vector2i(210, 170), 1.5)
+			await _clean(s)
+		"hud_help":
+			# 쓰러져서 더 받은 하트. 하나, 둘, 하나 잃은 때, 모두 잃은 때, 막 5에서 하트가 잠긴 채로, 가장 많을 때(아홉).
+			var s := _stage("route_back_alley", 1)
+			await _frames(20)
+			_remove_enemies()
+			_protect()
+			var cut := Vector2i(400, 130)
+			var sheet := Image.create(cut.x * 3, cut.y * 2, false, Image.FORMAT_RGBA8)
+			var i: int = 0
+			for row in [[3, 1, 4, 0], [3, 2, 5, 0], [3, 2, 4, 0], [3, 2, 3, 0], [4, 2, 4, 13], [7, 2, 6, 13]]:      # 하트, 더 받은 하트, 남은 하트, 스테이지
+				GameState.current_stage = int(row[3])
+				GameState.player_max_hp = int(row[0])
+				GameState.help_given = int(row[1])
+				GameState.help_act = GameState.act_for_stage(int(row[3]))
+				GameState.player_hp = int(row[2])
+				await _frames(40)
+				await RenderingServer.frame_post_draw
+				var img: Image = get_viewport().get_texture().get_image()
+				img.convert(Image.FORMAT_RGBA8)
+				sheet.blit_rect(img, Rect2i(Vector2i.ZERO, cut), Vector2i((i % 3) * cut.x, (i / 3) * cut.y))
+				i += 1
+			if sheet.save_png("%s/%s.png" % [_out, id]) == OK:
+				_saved += 1
 			await _clean(s)
 		"hud_shards":
 			# 왼쪽 위 판. 조각 0~4개, 막 하나 얻은 순간, 체력이 한 칸 남았을 때.

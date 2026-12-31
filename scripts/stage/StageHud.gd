@@ -194,7 +194,7 @@ func _refresh_hud() -> void:
 		if canvas.visible and c.modulate.a > 0.1:
 			VeilFace.plates.append(c.get_global_rect())
 	# 실효 최대 체력(잠금 반영)만큼의 하트와, 잠긴 칸만큼의 보라 하트. 빼앗긴 칸은 사라지지 않고 보인다.
-	hp_hearts.set_state(GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
+	hp_hearts.set_state(GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active(), GameState.help_hearts())
 	level_label.text = "LV %d" % GameState.player_level
 	xp_bar.aim(float(GameState.player_xp) / maxf(1.0, float(GameState.xp_to_next())))
 	score_label.text = "SCORE %d" % GameState.score
