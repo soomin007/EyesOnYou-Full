@@ -332,7 +332,7 @@ msgid "드론"
 msgstr "Dron"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:142 cut/CutLoad.gd:347 enemy/BomberBehavior.gd:254
+#: BestiaryData.gd:9 VeilDialogue.gd:142 cut/CutLoad.gd:347 enemy/BomberBehavior.gd:258
 msgid "자폭병"
 msgstr "Robot bomba"
 
@@ -2376,12 +2376,12 @@ msgid "이 길로 가기"
 msgstr "Ir por esta ruta"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:366
+#: RouteMap.gd:374
 msgid "←/→ : 이동   ENTER : 선택   ESC : 메인 메뉴"
 msgstr "←/→ : Mover   ENTER : Elegir   ESC : Menú principal"
 
 #. 루트 선택 화면의 이름표와 안내
-#: RouteMap.gd:367
+#: RouteMap.gd:375
 msgid "D-Pad/스틱 : 이동   A : 선택   B : 메인 메뉴"
 msgstr "D-Pad/Stick : Mover   A : Elegir   B : Menú principal"
 
@@ -2796,7 +2796,7 @@ msgid "이어하기"
 msgstr "Continuar"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:253 Title.gd:482
+#: Title.gd:253 Title.gd:483
 msgid "새로 시작"
 msgstr "Nueva partida"
 
@@ -2831,7 +2831,7 @@ msgid "난이도는 게임 중에도 바꿀 수 있습니다."
 msgstr "La dificultad se puede cambiar durante la partida."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:385 Title.gd:448 Title.gd:518
+#: Title.gd:385 Title.gd:449 Title.gd:519
 msgid "뒤로"
 msgstr "Volver"
 
@@ -2846,62 +2846,62 @@ msgid "어디에서 시작할까요?"
 msgstr "¿Por dónde empezar?"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:426
+#: Title.gd:427
 msgid "튜토리얼부터"
 msgstr "Jugar tutorial"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:426
+#: Title.gd:427
 msgid "바로 시작"
 msgstr "Omitir tutorial"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:443
+#: Title.gd:444
 msgid "조작을 익힌 다음 첫 스테이지로 갑니다."
 msgstr "Primero los controles y después el primer nivel."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:443
+#: Title.gd:444
 msgid "첫 스테이지로 바로 갑니다."
 msgstr "Directamente al primer nivel."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:480
+#: Title.gd:481
 msgid "하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다."
 msgstr "Hay una partida en curso. Al empezar otra, se borrará."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:483
+#: Title.gd:484
 msgid "취소"
 msgstr "Cancelar"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:552
+#: Title.gd:553
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택"
 msgstr "↑/↓ : Mover   ENTER/SPACE : Elegir"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:552
+#: Title.gd:553
 msgid "D-Pad/스틱 : 이동   A : 선택"
 msgstr "D-Pad/Stick : Mover   A : Elegir"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:554
+#: Title.gd:555
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택   ESC : 뒤로"
 msgstr "↑/↓ : Mover   ENTER/SPACE : Elegir   ESC : Volver"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:554
+#: Title.gd:555
 msgid "D-Pad/스틱 : 이동   A : 선택   B : 뒤로"
 msgstr "D-Pad/Stick : Mover   A : Elegir   B : Volver"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:620
+#: Title.gd:621
 msgid "숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다."
 msgstr "Color secreto del traje desbloqueado. Se aplicará en la próxima partida."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:693
+#: Title.gd:694
 msgid "설정에 디버그 탭이 열렸습니다."
 msgstr "Pestaña de depuración desbloqueada en Ajustes."
 
@@ -4464,11 +4464,11 @@ msgstr "Se ha parado. Pero en una caja rota yo tampoco puedo entrar. La próxima
 msgid "방금 저 배전함이 하늘색으로 깜빡였어요. 제가 한 게 아닌데요."
 msgstr "Esa caja acaba de parpadear en celeste. Yo no he sido."
 
-#: enemy/BomberBehavior.gd:298
+#: enemy/BomberBehavior.gd:302
 msgid "한 발에 둘 쓰러졌습니다!"
 msgstr "Dos de un solo tiro."
 
-#: enemy/BomberBehavior.gd:299
+#: enemy/BomberBehavior.gd:303
 msgid "한 발에 다 쓰러졌습니다!"
 msgstr "Un tiro y han caído todos."
 
@@ -4476,7 +4476,7 @@ msgstr "Un tiro y han caído todos."
 msgid "방패 뒤에 하나 숨었어요. 뛰어넘어서 잡으세요."
 msgstr "Uno se escondió tras el escudo. Salte por encima y abátalo."
 
-#: enemy/PatrolBehavior.gd:593
+#: enemy/PatrolBehavior.gd:606
 msgid "이 거리에서는 로봇이 총알을 보고 피합니다. 더 가까이 가서 쏘세요."
 msgstr "A esta distancia el robot ve venir la bala y la esquiva. Acérquese más y dispare."
 
@@ -5838,7 +5838,7 @@ msgstr ""
 "Han bloqueado otro. Ahora tendrá que aguantar con los que quedan.\n"
 "...Y lo que ha dicho: he mirado los registros. Es verdad."
 
-#: stage/StageRush.gd:29
+#: stage/StageRush.gd:31
 msgid "위에서 내려옵니다! 바닥에 닿기 전에 쏘세요."
 msgstr "¡Vienen desde arriba! Dispare antes de que toquen el suelo."
 
@@ -5969,8 +5969,8 @@ msgid "맞아도 체력이 줄지 않고, 적이 적게 나옵니다."
 msgstr "Los golpes no quitan corazones y hay menos enemigos."
 
 #: state/Difficulty.gd:18
-msgid "체력이 5칸이고, 쓰러지면 그 스테이지부터 다시 시작합니다."
-msgstr "Hay 5 corazones. Al morir, se reinicia desde ese nivel."
+msgid "체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다."
+msgstr "Hay 5 corazones y algunos enemigos menos. Al morir, se reinicia desde ese nivel."
 
 #: state/Difficulty.gd:19
 msgid "체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다."

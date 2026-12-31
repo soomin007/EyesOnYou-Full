@@ -562,7 +562,7 @@
 | 보통 | Normal | `PLAIN` |
 | 어려움 | Hard | `PLAIN` |
 | 맞아도 체력이 줄지 않고, 적이 적게 나옵니다. | Hits don't cost you hearts, and there are fewer enemies. | `ABOUT` |
-| 체력이 5칸이고, 쓰러지면 그 스테이지부터 다시 시작합니다. | You have 5 hearts. If you go down, you restart from that stage. | `ABOUT` |
+| 체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다. | You have 5 hearts and face slightly fewer enemies. If you go down, you restart from that stage. | `ABOUT` |
 | 체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다. | You have 3 hearts. If you go down, the act starts over. | `ABOUT` |
 | 현장 요원과 규칙이 같고, 적이 더 많이 나옵니다. | Same rules as Field Agent, with more enemies. | `ABOUT` |
 
