@@ -8,7 +8,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 탭: 다음   길게 누르기: 건너뛰기 | Tap: Next   Hold: Skip | `_ready` |
+| 탭: 다음   길게 누르기: 빨리 넘기기 | Tap: Next   Hold: Fast forward | `_ready` |
 | A : 다음   B : 건너뛰기 | A : Next   B : Skip | `_ready` |
 
 ## `final/FinalClose.gd`
@@ -69,6 +69,8 @@
 | 총알이 발판에 막힙니다. 옆으로 나와서 쏘세요. | The platform's blocking your shots. Step out to the side. | `on_blocked` |
 | 뽑혔습니다. 이제 저 팔은 제가 치겠습니다. | It's out. Now I'll hit that arm. | `on_cut` |
 | 기다렸어, 요원.<br>걔는 두고 나를 데려가. | I've been waiting, Agent.<br>Leave the new one. Take me. | 옛 VEIL, `_begin` |
+| 데려가면 안 돼요. 기록에서 요원을 두고 문을 닫은 게 저 VEIL이에요. | Don't take it with you. That's the one from the records. It shut the door on its agent. | `_begin` |
+| 데려가면 안 돼요. 저쪽은 예전에 요원을 안에 두고 문을 닫은 VEIL이에요. | Don't take it with you. It once shut the door with an agent still inside. | `_begin` |
 | 팔 하나로는 모자랐네. 두 개로 하자. | One arm wasn't enough. Let's make it two. | 옛 VEIL, `_crack` |
 | 다들 그 화면만 보면 긴장을 풀더라. | They all relax the moment they see that screen. | 옛 VEIL, `_open_dark` |
 | 발판은 선으로 표시했습니다. 조준도 제가 할 테니까 쏘기만 하세요. | I've drawn the platforms. I'll aim, too. You just shoot. | `_open_dark` |
@@ -79,8 +81,8 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| VEIL-1이요? 기록에는 사용 중지라고 적혀 있었는데요.<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | VEIL-1? The records said it was taken out of service.<br>...A locked heart won't come back even if you heal. Be careful. | `_open_rival_lock_cutscene` |
-| 저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | Nobody told me there was a VEIL before me.<br>...Healing won't bring back a locked heart. Be careful. | `_open_rival_lock_cutscene` |
-| 나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.<br>남은 걸로도 임무는 할 수 있잖아. | I'm the first VEIL. I locked one of your hearts.<br>You can still do the job with the rest. | 옛 VEIL, `_open_rival_lock_cutscene` |
-| 새 버전이 나온 날, 회사는 나를 여기 두고 갔어.<br>하트 하나 더 잠글게. 그래도 아직 버틸 만하지? | The day the new version came out, the company left me here.<br>I'll lock one more heart. You can still hang on, right? | 옛 VEIL, `_open_rival_lock_cutscene` |
-| 또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.<br>...그리고 저 말, 기록을 찾아보니까 사실이네요. | Another one's locked. You'll have to get by on what's left.<br>...And what it said? I checked the records. It's true. | `_open_rival_lock_cutscene` |
+| 나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.<br>남은 걸로도 임무는 할 수 있잖아. | I'm the first VEIL. I locked one of your hearts.<br>You can still do the job with the rest. | 옛 VEIL, `lock_lines` |
+| VEIL-1이요? 기록에서 요원을 두고 문을 닫은 그 VEIL이요?<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | VEIL-1? The one from the records, that shut the door on its agent?<br>...A locked heart won't come back even if you heal. Be careful. | `lock_lines` |
+| 저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | Nobody told me there was a VEIL before me.<br>...Healing won't bring back a locked heart. Be careful. | `lock_lines` |
+| 새 버전이 나온 날, 회사는 나를 여기 두고 갔어.<br>하트 하나 더 잠글게. 그래도 아직 버틸 만하지? | The day the new version came out, the company left me here.<br>I'll lock one more heart. You can still hang on, right? | 옛 VEIL, `lock_lines` |
+| 또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.<br>...그리고 저 말, 기록을 찾아보니까 사실이네요. | Another one's locked. You'll have to get by on what's left.<br>...And what it said? I checked the records. It's true. | `lock_lines` |
