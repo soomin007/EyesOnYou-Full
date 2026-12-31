@@ -321,7 +321,7 @@ func _play() -> void:
 		await _press_at(Vector2(640.0, 360.0), "")
 	else:
 		await _press_key(KEY_ENTER, "")
-	for page in ["title", "mode"]:
+	for page in ["title", "level", "mode"]:      # 메뉴, 난이도, 튜토리얼부터 할지
 		await _until(func() -> bool: return sc.get("_first") != null and (sc.get("_first") as Button).is_inside_tree(), 3.0)
 		await _read()
 		var b: Button = sc.get("_first")
@@ -332,7 +332,7 @@ func _play() -> void:
 				await _ticks(3)
 				_key(KEY_RIGHT, false)
 				await _ticks(3)
-		await _press_on(b, {"title": "mode", "mode": "act" if path == "skip" else "1 move"}[page])
+		await _press_on(b, {"title": "level", "level": "mode", "mode": "act" if path == "skip" else "1 move"}[page])
 		await _ticks(6)
 	if path != "skip":
 		await _tutorial()

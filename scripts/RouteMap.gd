@@ -320,7 +320,15 @@ func _talk_height(wide: float, tight: bool) -> float:
 		remove_child(l)
 		l.free()
 	tall = maxf(tall, FACE if not tight else 40.0)
-	return tall + (0.0 if rival_rec_id == "" else (46.0 if not tight else 42.0))      # 옛 VEIL 의 글씨는 키가 3분의 1 더 크다(UiKit.PRIOR)
+	if rival_rec_id == "":
+		return tall
+	# 그 밑에 옛 VEIL 의 말이 한 줄이나 두 줄로 붙는다
+	var under: Label = _said(UiKit.plain(rival_rec_line), room, UiKit.RIVAL, UiKit.PRIOR)
+	add_child(under)
+	tall += (8.0 if not tight else 2.0) + maxf(38.0 if not tight else 26.0, under.get_combined_minimum_size().y)
+	remove_child(under)
+	under.free()
+	return tall
 
 func _speak() -> void:
 	if talk != null and is_instance_valid(talk):
