@@ -52,7 +52,7 @@ def _shard(i: int, n: int, args: argparse.Namespace, out: Path, tmp: Path) -> tu
     env["SHOT_NIGHT"] = "1" if args.night else ""
     env["SHOT_STAND"] = args.stand
     env["SHOT_SEAMS"] = "1" if args.seams else ""
-    env["SHOT_CUT"] = "torn" if args.torn else ("1" if args.cut else "")
+    env["SHOT_CUT"] = "torn" if getattr(args, "torn", False) else ("1" if args.cut else "")
     window = [args.size if a == "1280x720" else a for a in WINDOW_ARGS]
     return run_hidden(window + [f"tools/{args.scene}_shots.tscn"], env, args.timeout)
 

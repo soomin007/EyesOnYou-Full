@@ -26,10 +26,11 @@ SIZE = (752, 640)          # 화면에 놓는 크기의 두 배
 QUALITY = 82
 SHARDS = 3
 
-# 길마다 화면 가운데에 둘 자리와 담을 폭(방의 좌표). 그 방에만 있는 것이 한눈에 보이는 데를 고른다.
+# 길마다 화면 가운데에 둘 자리와 담을 폭(방의 좌표). 넷째 값은 몇째 방인가이고(0부터), 적지 않으면 첫 방이다. 그 길에만 있는 것이 한눈에 보이는 데를 고른다.
+# 방의 길이를 바꾸면 같은 좌표가 다른 데를 비춘다. 그때는 여기도 함께 고치고 --sheet 로 모아 본다.
 FRAMES = {
     "route_back_alley": (1501, 389, 640),
-    "route_blackout": (1520, 372, 640),      # 등이 세 개만 켜진 모습. 켜진 데와 꺼진 데가 한 장에 담긴다(SHOT_RUN)
+    "route_blackout": (2690, 372, 640),      # 등이 세 개만 켜진 모습. 켜진 데와 꺼진 데가 한 장에 담긴다(SHOT_RUN)
     "route_car_cover": (3098, 350, 640),
     "route_checkpoint": (1305, 360, 620),
     "route_collapse": (11703, 358, 620),
@@ -41,8 +42,8 @@ FRAMES = {
     "route_datacenter": (963, 305, 960),
     "route_demolition_zone": (948, 310, 600),
     "route_escape_conceal": (1984, 1179, 457),
-    "route_escape_destroy": (310, 1810, 640),
-    "route_escape_extract": (3131, 373, 640),
+    "route_escape_destroy": (310, 1810, 640, 2),
+    "route_escape_extract": (3131, 373, 640, 3),
     "route_escape_leave": (3349, 533, 560),
     "route_escape": (3333, 410, 560),
     "route_freight_lift": (917, 380, 620),
@@ -79,14 +80,18 @@ def _grade(im: Image.Image) -> Image.Image:
     return im.point([min(255, round(255 * (min(1.0, v / 255 * gain)) ** 0.92)) for v in range(256)] * 3)
 
 
+def _seg(name: str) -> int:
+    return FRAMES[name][3] if len(FRAMES[name]) > 3 else 0
+
+
 def shoot(names: list[str]) -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     os.environ["UI_CLEAN"] = "1"      # 화면 위의 DEBUG 표시를 뺀다
     os.environ["SHOT_RUN"] = "3"      # 통신 두절 구역의 등은 셋만 켠다
     only = []
     for n in names:
-        x, y, w = FRAMES[n]
-        only.append(f"{n}:0@{x}:{y}:{720.0 / (w * SIZE[1] / SIZE[0]):.4f}")
+        x, y, w = FRAMES[n][:3]
+        only.append(f"{n}:{_seg(n)}@{x}:{y}:{720.0 / (w * SIZE[1] / SIZE[0]):.4f}")
     args = argparse.Namespace(only=",".join(only), frames=40, no_hud=True, no_actors=True, no_words=True, act=0, touch=False, night=False,
                               stand="", seams=False, cut=False, size="1920x1080", scene="map", timeout=280)
     bad = 0
@@ -99,7 +104,7 @@ def shoot(names: list[str]) -> int:
                     print("[route_pics] rc", rc, log[-600:])
                     bad += 1
         for n in names:
-            src = raw / f"{n}_s0_0.png"
+            src = raw / f"{n}_s{_seg(n)}_0.png"
             if not src.exists():
                 print("[route_pics] 못 찍음", n)
                 bad += 1

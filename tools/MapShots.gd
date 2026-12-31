@@ -173,7 +173,6 @@ func _shoot(j: Dictionary) -> void:
 	if NightRules.on and OS.get_environment("SHOT_NIGHT") != "1":      # 어두운 방은 불을 켜고 구운 그림만 본다. --night 를 주면 게임에서 보이는 대로 찍는다
 		LightsOut.show(0.0)
 		var night: StageNight = NightRules.stage
-		stage.get("subtitles").call("_ensure_talk")      # 말풍선은 처음 말할 때 생긴다. 미리 지어 두어야 아래에서 함께 감춘다
 		(stage.get("camera") as Camera2D).limit_bottom = roundi(float(stage.get("GROUND_Y")) + 200.0)      # 폰에서는 바닥이 더 올라온다. 그보다 조금 아래까지 구웠으므로 거기까지 찍는다
 		for n in [night.marks, night.torch, night.aim, night._lines] + night.lamps + night._torches.values():
 			if is_instance_valid(n):
@@ -181,6 +180,8 @@ func _shoot(j: Dictionary) -> void:
 	if OS.get_environment("UI_CLEAN") == "1":   # 소개용 사진과 지도의 그림. 디버그 표시를 감춘다
 		(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
 	if not _hud:
+		if stage.get("subtitles") != null:      # 훈련장에는 없다
+			stage.get("subtitles").call("_ensure_talk")      # 말풍선은 처음 말할 때 생긴다. 미리 지어 두어야 함께 감춰진다
 		for c in stage.get_children():
 			if c is CanvasLayer:
 				(c as CanvasLayer).visible = c.name == "OutageDark"      # 통신 두절 구역의 어둠은 남긴다
@@ -232,7 +233,7 @@ func _shoot(j: Dictionary) -> void:
 
 # 벽의 글씨, 글이 적힌 표지, 주울 수 있는 물건을 숨긴다.
 func _hush(n: Node) -> void:
-	if n is CanvasItem and (n is TextPlate or n is Label or n.is_in_group("hp_orb") or n.is_in_group("exp_orb")):
+	if n is CanvasItem and (n is TextPlate or n is Label or n is CutMark or n.is_in_group("hp_orb") or n.is_in_group("exp_orb")):
 		(n as CanvasItem).visible = false
 	for c in n.get_children():
 		_hush(c)
