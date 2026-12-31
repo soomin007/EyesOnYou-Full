@@ -271,6 +271,7 @@ FAMILY: dict = {
     "케이블": ["box_knock", "box_loose", "line_cut", "veil_cut", "box_lid", "box_drop", "thread_tug", "thread_hit", "thread_cut", "plug_in", "thread_line", "thread_burn", "last_thread", "letter_pluck"],
     "이어받기": ["veil_take", "lamp_lit", "station_wake"],
     "치기": ["takedown"],
+    "적이 올라옴": ["robot_jump", "hook_catch"],
     "빼앗기": ["line_retake", "old_breath"],
     "포탑": ["turret_turn", "turret_aim"],
     "우리 편의 총": ["gun_ours"],

@@ -1074,6 +1074,8 @@ CUES: dict = {
     "boss_weak": [weak, 3, 64, "boss_hurt"],
     "boss_missile_launch": [rocket, 2, 56, ""],
     "boss_dash": [rush, 2, 56, "boss_missile_launch"],
+    "robot_jump": [rush, 3, 56, "boss_missile_launch"],
+    "hook_catch": [switch, 3, 56, "plate_step_active"],      # light_clunk 를 빌리면 어두운 방에서 불이 켜지는 소리로 바뀌어 난다(NightSound._tap)
     "boss_slam": [slam, 2, 64, "bomb_explode"],
     "collapse": [fallin, 2, 56, "bomb_explode"],
     "lock_break": [freed, 1, 64, "gate_unlock"],

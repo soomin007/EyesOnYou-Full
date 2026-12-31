@@ -33,10 +33,10 @@ const LAYERS: Array = [
 	["bullet_fire", "enemy_patrol_fire", "enemy_sniper_fire", "gun_ours", "bullet_impact_enemy", "enemy_hurt", "bullet_deflect_shield", "enemy_death", "boss_hurt",
 		"enemy_notice", "lamp_break", "drip_hit", "box_knock", "box_loose", "thread_hit", "cloth_hit", "letter_pluck", "turret_turn", "panel_fall",
 		"skill_active_use", "enemy_grenade_throw", "bomb_throw", "enemy_drone_drop", "near_dodge", "lever_pull", "plate_step_active", "takedown", "takedown_rush",
-		"levelup", "stage_clear_chime", "challenge_clear", "challenge_fail", "eyes_stand"],
+		"levelup", "stage_clear_chime", "challenge_clear", "challenge_fail", "eyes_stand", "robot_jump"],
 	# 4층. 이동, 줍기, 단추
 	["player_jump", "player_jump_air", "player_dash", "xp_collect", "heal_shard", "hp_collect", "skill_pick", "lamp_lit", "field_off", "envelope",
-		"plate_step_inactive", "torch_click", "bestiary_first_seen", "arcturus_enter", "ui_confirm", "ui_cancel", "ui_pause_open"],
+		"plate_step_inactive", "torch_click", "hook_catch", "bestiary_first_seen", "arcturus_enter", "ui_confirm", "ui_cancel", "ui_pause_open"],
 	# 5층. 발소리, 탄피와 잔해, 배경
 	["player_step", "player_land", "bullet_impact_wall", "body_fall", "shell_fall", "box_lid", "box_drop", "veil_subtitle_in", "terminal_typewrite", "ui_focus", "ui_slider_tick", "enemy_drone_hover"],
 ]
@@ -53,6 +53,7 @@ const NUDGE: Dictionary = {
 	"bomb_explode": 1.5,          # 이 게임에서 가장 요란해도 되는 폭발이다(2026-12-27 사용자)
 	"enemy_bomber_explode": 2.5,  # 자폭이 여느 폭탄보다 작으면 하찮게 들린다
 	"train_call": -2.0,           # 음이 고른 나팔이라 귀를 찌른다
+	"robot_jump": -3.0,           # 로봇이 여럿인 방에서는 자주 난다. 총소리보다 작아야 한다
 	"hatch_open": -2.0, "light_clunk": -2.5, "jet": -2.0,      # 위험하지 않은 장치이고 한 방에서 여러 번 난다
 	"enemy_sniper_fire": 3.0,     # 가장 위험한 총이 총 가운데 가장 커야 한다
 	"enemy_death": 1.5,           # 쓰러뜨린 한 발이 그냥 맞힌 한 발보다 또렷해야 한다
