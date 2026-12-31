@@ -23,7 +23,3 @@ func _interval() -> float:
 # 쏘고 나면 한참 다시 찾는다. 밝은 방에서처럼 곧바로 다시 겨누면, 싸우는 요원은 1.3초마다 한 발씩 맞는다.
 func _reaim_timer() -> float:
 	return FIRE_INTERVAL
-
-# 발밑에 붙은 요원도 어둠 속이면 모른다.
-func _at_foot(p: Node2D) -> bool:
-	return not LightsOut.hides() and super(p)

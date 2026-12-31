@@ -1319,24 +1319,28 @@ func _nest_and_step() -> void:
 	_plank(465.0, FLOOR_Y - 132.0, 110.0)
 	_spawn(SNIPER, Vector2(340.0, FLOOR_Y - 330.0))
 
-# 쉬지 않고 뛰어 올라온 요원이 발판에 올라서는 순간 저격수의 몸에 닿지 않는다. 멀어지면 저격수는 다시 끝으로 나와 쏜다.
+# 저격수가 지키는 발판 끝에 올라선 요원은 그의 몸에 닿아도 다치지 않고, 저격수는 요원이 다가와도 뒤로 물러나지 않는다.
 func _sc_rule_sniper_landing() -> void:
 	_nest_and_step()
 	var top: float = FLOOR_Y - 300.0
 	var step: float = FLOOR_Y - 132.0
-	var near: Array = [INF, 0.0]         # 올라서는 동안 가장 가까웠던 거리, 디딤판에 오를 때 저격수가 서 있던 자리
-	await _play(330, func(f: int) -> void:
-		_walk([[0, 800], [200, 800], [245, 620], [256, 580, step - 24.0], [267, 530, step], [279, 480, top - 20.0], [290, 437, top]], f)
+	var near: Array = [INF, 0.0, 0.0, 0]      # 가장 가까웠던 거리, 디딤판에 오를 때 저격수의 자리, 그 뒤로 물러난 거리, 그때까지 맞은 횟수
+	await _play(420, func(f: int) -> void:
+		_walk([[0, 800], [200, 800], [245, 620], [256, 580, step - 24.0], [267, 530, step], [279, 480, top - 20.0], [290, 437, top], [330, 400, top], [420, 400, top]], f)
 		if f == 245:
 			near[1] = _foe(0).global_position.x
+			near[3] = _player.hits
 		if f >= 267:
-			near[0] = minf(float(near[0]), _foe(0).global_position.distance_to(_player.global_position)))
+			near[0] = minf(float(near[0]), _foe(0).global_position.distance_to(_player.global_position))
+			near[2] = maxf(float(near[2]), float(near[1]) - _foe(0).global_position.x))
 	_expect(float(near[1]) > 400.0, "저격수가 발판 끝에 서 있지 않아 시험이 되지 않는다. x=%.0f" % float(near[1]))
-	_expect(float(near[0]) >= 45.0, "올라서는 요원과 저격수의 거리가 %.0fpx 까지 줄었다(36px 안이면 다친다)" % float(near[0]))
+	_expect(float(near[0]) < 30.0, "요원이 저격수에게 닿지 않아 시험이 되지 않는다. 가장 가까운 거리 %.0f" % float(near[0]))
+	_expect(float(near[2]) < 4.0, "저격수가 다가온 요원 앞에서 뒤로 %.0fpx 물러났다" % float(near[2]))
+	_expect(_player.hits - int(near[3]) <= _brain(0).shots, "저격수의 몸에 닿아 다쳤다. 맞은 횟수 %d, 쏜 횟수 %d" % [_player.hits - int(near[3]), _brain(0).shots])
 	var before: int = _brain(0).shots
 	_place(800.0)
 	await _play(300)
-	_expect(_brain(0).shots >= before + 2, "요원이 멀어졌는데 다시 끝으로 나와 쏘지 않는다. x=%.0f, 5초 동안 쏜 횟수 %d" % [
+	_expect(_brain(0).shots >= before + 2, "요원이 멀어졌는데 다시 쏘지 않는다. x=%.0f, 5초 동안 쏜 횟수 %d" % [
 			_foe(0).global_position.x, _brain(0).shots - before])
 
 # 디딤판에 서 있거나 그 언저리에서 뛰기만 하는 요원 위에서 저격수가 왔다 갔다 하지 않는다.

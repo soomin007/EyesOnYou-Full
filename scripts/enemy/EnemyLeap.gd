@@ -19,12 +19,15 @@ const BODY: Vector2 = Vector2(21.0, 64.0)      # 뛰어오를 길에 비어 있�
 const STEP: float = 28.0       # 뛸 자리를 이 간격으로 찾는다
 const STEPS: int = 11
 const LOOK: float = 0.4        # 뛸 자리를 이만큼에 한 번 다시 찾는다
+const HERE: float = 3.0        # 고른 자리에서 이만큼 안이면 다 온 것이다
+const KEEP: float = 3.0        # 고른 자리로 이만큼은 간다. 볼 때마다 새로 고르면 비슷한 두 자리 사이를 오락가락한다
 
 var e: Enemy = null
 var on: bool = false           # 뛰어서 쏘는 중이다. 겨눌 때부터 쏠 때까지
 var flying: bool = false       # 발이 떨어졌다
 var _to: float = INF           # 뛸 자리로 고른 x
 var _look: float = 0.0
+var _kept: float = 0.0
 
 func _init(owner: Enemy) -> void:
 	e = owner
@@ -71,6 +74,10 @@ func spot(delta: float, p: Node2D, want: float, fits: Callable = open) -> float:
 	if _look > 0.0:
 		return _to
 	_look = LOOK
+	_kept += LOOK
+	if is_finite(_to) and _kept < KEEP and absf(_to - e.global_position.x) > HERE and fits.call(_to, p):
+		return _to
+	_kept = 0.0
 	_to = INF
 	var here: Vector2 = e.global_position
 	var best: float = INF

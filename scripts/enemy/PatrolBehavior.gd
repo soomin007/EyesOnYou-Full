@@ -275,7 +275,7 @@ func _tick_manoeuvre(delta: float, p: Node2D) -> void:
 		pass
 	elif _can_find_shot(delta, p, low, level):
 		var to: float = _shot_spot(0.0, p) - e.global_position.x      # 머리 위가 트인 데로 나와서 뛰거나, 요원이 보이는 데로 물러나서 겨눈다
-		_fight_walk(0 if absf(to) <= 6.0 else int(signf(to)), p)
+		_fight_walk(0 if absf(to) <= EnemyLeap.HERE else int(signf(to)), p)
 	else:
 		# 다른 층에 있다. 옮겨 갈 자리를 찾아 요원 쪽으로 다가가되 바로 밑이나 위에서는 멈춘다.
 		_fight_walk(e.dir if gap > foot.land_gap + 30.0 else 0, p)

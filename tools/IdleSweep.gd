@@ -3,7 +3,7 @@ extends Node
 # 요원을 보고도 서 있기만 하는 적이 있는 자리를 찾는다. 방마다 발판 위와 떼가 오는 바닥에 요원을 가만히 세워 두고 지켜본다.
 #   python tools/hidden_desktop.py --timeout 290 -- --headless --fixed-fps 60 --path . tools/idle_sweep.tscn
 # IDLE_ONLY=back_alley:0 처럼 고르면 그 방만, IDLE_PART=0/5 는 나눠서 볼 때의 몫, IDLE_LOG=1 이면 모든 자리를 적는다.
-# IDLE_AT=4397:487 이면 그 자리만 본다. IDLE_FILM=<폴더> 를 함께 적고 --headless 를 빼면 4틱마다 화면을 저장한다.
+# IDLE_LOG=2 이면 가까운 적의 자리와 하는 일을 반 초마다 적는다. IDLE_AT=4397:487 이면 그 자리만 본다. IDLE_FILM=<폴더> 를 함께 적고 --headless 를 빼면 4틱마다 화면을 저장한다.
 #
 # 적이 요원을 알아채고 화면 안에 가까이 있는데 아무도 공격하지 않는 시간을 잰다. 4초를 넘으면 그 자리를 적는다.
 # 2026-12-31 사용자가 첫 방의 트럭 지붕에서 "이 상태인데 얘네 왜 공격을 안 하지?" 하고 물은 데서 나왔다. 발판이 41px 높아서 경비 셋이 바라보기만 했다.
@@ -122,6 +122,10 @@ func _stand(route: Dictionary, seg: int, at: Vector2) -> void:
 			if e.senses.mood == EnemySenses.Mood.ENGAGED and e.senses.sees:
 				near.append(e)
 		quiet = 0 if busy or near.is_empty() else quiet + 1
+		if OS.get_environment("IDLE_LOG") == "2" and t % 30 == 0:
+			for e: Enemy in near:
+				var b: Object = e.behavior
+				print("[IDLE] t %.1f %s (%d,%d) vx %d 상태 %s 웅크림 %s 갈 데 %s" % [float(t) / 60.0, e.behavior.id, int(e.global_position.x), int(e.global_position.y), int(e.velocity.x), str(b.get("state")), str(b.get("crouching")), str((b.get("leap") as EnemyLeap)._to) if b.get("leap") != null else "-"])
 		if quiet > most:
 			most = quiet
 			if quiet % 30 == 0:
