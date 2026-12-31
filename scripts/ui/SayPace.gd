@@ -5,9 +5,15 @@ extends RefCounted
 # (2026-12-29 사용자 "산나비처럼 단어가 나오는 속도나 크기가 바뀌면"). 모든 말에 힘을 주면 금방 무뎌지므로 문장부호가 시키는 만큼만 하고,
 # 더 세게 할 자리는 대사 옆에 문장마다 적는다(beats). 글자를 떨거나 번쩍이게 하지는 않는다(2026-08-14 "글씨를 읽을 수 없다").
 #
-# beats 에 적는 말: "" 문장부호대로, "quick" 급하게, "slow" 말을 고르며, "flat" 감정 없이 고르게, "firm" 한 글자씩 또박또박 크게, "loud" 가장 크게
+# beats 에 적는 말: "" 문장부호대로, "quick" 급하게, "slow" 말을 고르며, "flat" 감정 없이 고르게, "firm" 낱말마다 끊어서 크게, "loud" 가장 크게
+#
+# 빠르기는 읽는 속도와 비교되어야 느껴진다(2026-12-31 사용자 "속도는 잘 모르겠지만, 글씨 크기는 훨씬 와닿네"). 전에는 보통 말이 1초에 예순 글자,
+# 외치는 말이 백오십 글자여서 둘 다 한꺼번에 뜬 것처럼 보였다. 사람은 1초에 열두 글자쯤 읽는다. 그래서 보통 말은 그보다 조금 앞서 나오고,
+# 외치는 말은 낱말째로 쏟아지고, 말을 고르는 말은 읽는 사람을 기다리게 하고, 단호한 말은 낱말 사이가 끊긴다.
 
-const NATURAL: float = 0.016      # 자막에서 글자 하나가 나오는 사이(초)
+const NATURAL: float = 0.030      # 자막에서 글자 하나가 나오는 사이(초)
+const LONGEST: float = 1.5        # 자막 한 줄이 나오는 데 걸리는 가장 긴 시간(문장 사이의 숨은 빼고). 더 길면 그만큼 빨리 나온다
+const APART: String = " \n\u200b"
 const SHORT: float = 0.42         # 외치는 말은 이 폭(방의 몫)에 들어갈 때만 커진다. 길면 크기는 그대로 두고 빨리 나온다
 
 var raw: String = ""              # 줄을 나눈 글
@@ -71,6 +77,8 @@ static func _parts(said: String) -> PackedStringArray:
 	for k in said.length():
 		if _ends(said, k) or k == said.length() - 1:
 			var one: String = said.substr(from, k + 1 - from).lstrip(" \n\u200b").rstrip(" \n\u200b")
+			if one != "" and one.trim_prefix("...") == "" and k < said.length() - 1:
+				continue                    # 말을 여는 말줄임표는 뒤의 문장에 붙는다. 일본어와 중국어에서는 그 뒤에 줄을 나눌 자리가 있다
 			if one != "":
 				out.append(one)
 			from = k + 1
@@ -80,31 +88,46 @@ static func _parts(said: String) -> PackedStringArray:
 func _lay(said: String, parts: PackedStringArray, hows: PackedStringArray, sizes: PackedInt32Array, step: float) -> void:
 	var flat: String = ""
 	var of_part: PackedInt32Array = PackedInt32Array()
+	var opens: PackedByteArray = PackedByteArray()       # 문장 속에서 새 낱말이 시작되는 글자인가(문장의 첫 글자는 뺀다)
+	var words: PackedInt32Array = PackedInt32Array()     # 문장마다 낱말이 몇 개인가
 	for k in parts.size():
+		var gap: bool = false
+		words.append(1)
 		for c in parts[k]:
-			if not " \n\u200b".contains(c):
-				flat += c
-				of_part.append(k)
+			if APART.contains(c):
+				gap = true
+				continue
+			flat += c
+			of_part.append(k)
+			opens.append(1 if gap else 0)
+			words[k] += 1 if gap else 0
+			gap = false
 	var n: int = raw.length()
 	if step <= 0.0:
-		step = clampf(float(n) * NATURAL, 0.2, 0.85) / maxf(float(n), 1.0)
-	var breath: float = clampf(step * 9.0, 0.14, 0.42)
+		step = clampf(float(n) * NATURAL, 0.2, LONGEST) / maxf(float(n), 1.0)
+	# 한국어보다 글자가 두 배쯤 많은 말은 글자 사이를 반으로 줄여 부른다. 숨은 글자 수와 상관없이 같은 길이로 쉰다.
+	var breath: float = clampf(step * float(Loc.pace()) * 9.0, 0.16, 0.50)
 	var at: float = 0.0
 	var j: int = 0
 	var part: int = 0
 	for k in n:
 		var c: String = raw[k]
-		if not " \n\u200b".contains(c):
+		var open: bool = false
+		if not APART.contains(c):
 			var skip: int = 0
 			while skip < 4 and j + skip < flat.length() and flat[j + skip] != c:
 				skip += 1
 			if skip < 4 and j + skip < flat.length():
 				if of_part[j + skip] != part:
 					part = of_part[j + skip]
-					at += breath
+					at += breath * _before(hows[part])
+				open = opens[j + skip] == 1
 				j += skip + 1
 		var how: String = hows[part] if part < hows.size() else ""
-		at += clampf(step * 5.0, 0.08, 0.20) if c == "." and _dots(k) else _gap(how, step)
+		if c == "." and _dots(k):
+			at += clampf(step * 7.0, 0.12, 0.26)
+		else:
+			at += _gap(how, step, open, words[part] if part < words.size() else 1)
 		_px.append(sizes[part] if part < sizes.size() else _size)
 		_at.append(at)
 		if ",、，".contains(c):
@@ -125,19 +148,34 @@ func _lay(said: String, parts: PackedStringArray, hows: PackedStringArray, sizes
 func _dots(k: int) -> bool:
 	return (k > 0 and raw[k - 1] == ".") or (k + 1 < raw.length() and raw[k + 1] == ".")
 
-static func _gap(how: String, step: float) -> float:
+# 앞 글자가 나온 다음 이 글자가 나올 때까지(초). open 은 새 낱말이 시작되는 글자, words 는 이 문장의 낱말 수다.
+# 낱말째로 나오는 말은 낱말이 많은 언어에서도 문장 하나에 걸리는 시간이 비슷하게 사이를 나눈다.
+static func _gap(how: String, step: float, open: bool, words: int) -> float:
 	match how:
-		"shout", "loud":
-			return step * 0.4
-		"quick":
-			return step * 0.6
-		"doubt":
-			return step * 1.7
-		"slow":
-			return maxf(step * 1.8, 0.055)
+		"shout":
+			return minf(0.24 / float(words), 0.07) if open else 0.0
+		"loud":
+			return clampf(0.60 / float(words), 0.05, 0.18) if open else 0.0
 		"firm":
-			return maxf(step * 1.7, 0.060)
+			return clampf(1.40 / float(words), 0.14, 0.36) if open else 0.0
+		"quick":
+			return step * 0.42
+		"doubt":
+			return step * 1.9
+		"slow":
+			return step * 2.5
 	return step
+
+# 이 말투의 문장이 나오기 전에 쉬는 숨이 보통의 몇 배인가. 급한 말은 바로 잇고, 무거운 말은 뜸을 들인다.
+static func _before(how: String) -> float:
+	match how:
+		"quick":
+			return 0.5
+		"shout", "loud":
+			return 0.7
+		"slow", "firm":
+			return 1.6
+	return 1.0
 
 # 줄마다 같은 크기끼리 묶은 [글, 크기]
 func _runs() -> Array:

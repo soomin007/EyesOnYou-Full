@@ -158,18 +158,22 @@ func _open_rival_lock_cutscene(act_num: int) -> void:
 	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active(), GameState.help_hearts())
 	# 라이벌 초상은 은닉판 고정 · 이 비트의 라이벌은 실체 없는 무전 목소리다(정체 공개는 14-1).
 	# 다회차(공개 게이트 통과) 런에서 거대 눈이 뜨던 것도 함께 막는다(4차 피드백 "징그럽다").
+	host.subtitles._play_story_dialogue(lock_lines(act_num, GameState.truth_seen), Callable(), showcase)
+
+# "beat" 는 문장마다 어떻게 말하는지다(SayPace). 뒤의 문장은 적지 않으면 문장부호대로 나온다.
+# 옛 VEIL 은 제 이야기를 천천히 하고, VEIL 은 놀라면 말이 빨라진다.
+static func lock_lines(act_num: int, knows: bool) -> Array:
 	if act_num == 4:
 		# 물음표 방에서 VEIL-1의 기록을 본 판에서는 이미 아는 이름이다.
-		var warned: String = "VEIL-1이요? 기록에서 요원을 두고 문을 닫은 그 VEIL이요?\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요." if GameState.truth_seen else "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."
-		host.subtitles._play_story_dialogue([
-			{"who": "rival", "name": "?", "portrait": "hidden", "text": "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n남은 걸로도 임무는 할 수 있잖아."},
-			{"who": "veil", "mood": "worry", "text": warned},
-		], Callable(), showcase)
-	else:
-		host.subtitles._play_story_dialogue([
-			{"who": "rival", "portrait": "hidden", "text": "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?"},
-			{"who": "veil", "mood": "worry", "text": "또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.\n...그리고 저 말, 기록을 찾아보니까 사실이네요."},
-		], Callable(), showcase)
+		return [
+			{"who": "rival", "name": "?", "portrait": "hidden", "text": "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n남은 걸로도 임무는 할 수 있잖아.", "beat": ["slow"]},
+			{"who": "veil", "mood": "worry", "text": "VEIL-1이요? 기록에서 요원을 두고 문을 닫은 그 VEIL이요?\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요.", "beat": ["", "quick"]} if knows else
+			{"who": "veil", "mood": "worry", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."},
+		]
+	return [
+		{"who": "rival", "portrait": "hidden", "text": "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?", "beat": ["slow"]},
+		{"who": "veil", "mood": "worry", "text": "또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.\n...그리고 저 말, 기록을 찾아보니까 사실이네요.", "beat": ["quick"]},
+	]
 
 # 플레이어 주변에 살아 있는 적이 있는가 · 각본 발화의 "조용한 창" 판정.
 # (known_issues 준수: is_instance_valid 선행 · harmless는 truthiness로 · bool(null) 금지.)

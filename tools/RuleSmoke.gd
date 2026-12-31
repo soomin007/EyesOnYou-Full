@@ -3079,6 +3079,20 @@ func _say_pace_case() -> void:
 	var plain: SayPace = SayPace.of("경비가 소리를 들은 것 같아요. 이쪽으로 오니까 비키세요.", UiKit.SAID, 820.0, 2, UiKit.SAY)
 	_check("보통 말은 그대로다", not plain.swells() and plain.node(Color.WHITE) is Label, "%.2f초" % plain.total)
 	_check("작아지는 목소리는 외쳐도 커지지 않는다", not SayPace.of("쏘세요!", UiKit.BODY, 820.0, 2, UiKit.SAY, [], false).swells())
+	# 말투마다 빠르기가 달라 보이는가. 보통 말은 읽는 속도(1초에 열두 글자)보다 조금 앞서 나오고, 말을 고르는 말은 그보다 천천히 나온다.
+	const ONE: String = "이쪽으로 오니까 비키세요"
+	var took: Dictionary = {}
+	for how: String in ["", "quick", "slow", "firm", "loud"]:
+		took[how] = SayPace.of(ONE, UiKit.SAID, 1200.0, 2, UiKit.SAY, [how])
+	var rate: Callable = func(how: String) -> float: return float(ONE.length()) / maxf((took[how] as SayPace).total, 0.01)
+	_check("보통 말은 읽는 속도보다 조금 앞서 나온다", rate.call("") > 20.0 and rate.call("") < 45.0, "1초에 %.0f자" % rate.call(""))
+	_check("급한 말은 보통 말의 두 배로, 말을 고르는 말은 읽는 속도보다 천천히 나온다", rate.call("quick") > rate.call("") * 2.0 and rate.call("slow") < 14.0,
+		"급하게 %.0f자, 고르며 %.0f자" % [rate.call("quick"), rate.call("slow")])
+	for how: String in ["firm", "loud"]:
+		var times: Dictionary = {}
+		for t in (took[how] as SayPace)._at:
+			times[snappedf(t, 0.001)] = true
+		_check("%s: 낱말마다 끊어서 나온다" % how, times.size() == ONE.count(" ") + 1, "%d번에 나뉘어 %.2f초" % [times.size(), (took[how] as SayPace).total])
 	var hall := StageHiddenArchive.new(null)
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))
@@ -3097,6 +3111,32 @@ func _say_pace_case() -> void:
 				out.append("%d자 %.0f폭 %.1f초 %s" % [seen, on.size.x, p.total, p.raw])
 			on.queue_free()
 		_check("%s: 물음표 방의 말투가 문장마다 맞고 폭에 들어간다" % str(l[0]), out.is_empty(), " | ".join(out))
+	# 이야기가 나오는 장면에서 둘째 문장이나 그 뒤의 문장에 말투를 적은 줄은, 어느 말로 옮겨도 문장 수가 같아야 한다. 어긋나면 엉뚱한 문장이 느려진다.
+	var story: Array = StageRivalMarks.lock_lines(4, false) + StageRivalMarks.lock_lines(4, true) + StageRivalMarks.lock_lines(5, false) + SentinelDirector.REVEAL
+	for l: Array in Loc.ready_langs():
+		Loc.use(str(l[0]))
+		var off: PackedStringArray = PackedStringArray()
+		for line: Dictionary in story:
+			var want: int = SayPace._parts(str(line["text"])).size() if (line.get("beat", []) as Array).size() > 1 else 0
+			var got: int = SayPace._parts(Loc.t(str(line["text"]))).size()
+			var p: SayPace = SayPace.of(str(line["text"]), UiKit.SAID, ROOM, 0, UiKit.SAY, line.get("beat", []), true, 0.045 / float(Loc.pace()))
+			if (want > 0 and got != want) or p.total > 8.0:
+				off.append("%d/%d문장 %.1f초 %s" % [got, want, p.total, Loc.t(str(line["text"])).replace("\n", " ")])
+		_check("%s: 이야기 장면의 말투가 문장마다 맞다" % str(l[0]), off.is_empty(), " | ".join(off))
+		# 최종 보스의 마지막 장면에서 옛 VEIL 이 하는 말은 정해 둔 시간이 지나면 사라진다. 그 전에 다 나오고 읽을 틈이 남아야 한다.
+		var short: PackedStringArray = PackedStringArray()
+		for w: Array in FinalClose.WORDS:
+			var v := FinalVoice.new()
+			add_child(v)
+			v.pace = FinalClose.SLOWLY.y if w == FinalClose.WORDS[-1] else FinalClose.SLOWLY.x
+			v.say(str(w[1]), Vector2(600.0, 392.0), 1, 500.0, float(w[2]))
+			var out_at: float = 0.0
+			for g in v._glyphs:
+				out_at = maxf(out_at, -g.age)
+			if out_at > float(w[2]) - 1.2:
+				short.append("%.1f/%.1f초 %s" % [out_at, float(w[2]), Loc.t(str(w[1])).replace("\n", " ")])
+			v.free()
+		_check("%s: 옛 VEIL 의 말은 다 나온 다음에도 읽을 틈이 남는다" % str(l[0]), short.is_empty(), " | ".join(short))
 	Loc.use("ko")
 	hall.free()
 

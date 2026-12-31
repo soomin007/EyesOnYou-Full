@@ -488,15 +488,18 @@ func _on_boss_killed(at_position: Vector2) -> void:
 		boss_bar.leave()
 	_play_sentinel_reveal()
 
+# "beat" 는 문장마다 어떻게 말하는지다(SayPace).
+const REVEAL: Array = [
+	{"who": "rival", "text": "수고했어, 요원. 그건 문이나 지키던 기계야.\n드라이브는 더 안쪽에 있어. 들어와.", "beat": ["slow", "", "", "slow"]},
+	{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 통신으로 들어왔습니다.\n...언제부터 듣고 있었던 거죠?", "beat": ["quick"]},
+]
+
 # 이긴 순간이 이긴 것 같지 않게 끝난다. 한 박자 조용하다가 옛 VEIL 이 처음으로 말을 걸고, VEIL 이 당황한다. 끝나면 StageClear 가 이어 간다.
 func _play_sentinel_reveal() -> void:
 	await get_tree().create_timer(1.2, false).timeout
 	if not is_inside_tree():
 		return
-	host._play_story_dialogue([
-		{"who": "rival", "text": "수고했어, 요원. 그건 문이나 지키던 기계야.\n드라이브는 더 안쪽에 있어. 들어와."},
-		{"who": "veil", "mood": "worry", "text": "방금 그 목소리, 제 통신으로 들어왔습니다.\n...언제부터 듣고 있었던 거죠?"},
-	], _finish_sentinel_reveal)
+	host._play_story_dialogue(REVEAL, _finish_sentinel_reveal)
 
 func _finish_sentinel_reveal() -> void:
 	_sentinel_reveal_done = true

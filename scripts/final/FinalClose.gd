@@ -37,6 +37,7 @@ const WORDS: Array = [
 	[24.0, "너는 일을 잘하더라.\n나하고 하면 실패할 일은 없어.", 4.4],
 	[30.4, "나도 이제 여기서 나갈 거야.", 3.4],
 ]
+const SLOWLY: Vector2 = Vector2(0.060, 0.085)      # 옛 VEIL 이 이야기할 때와 마지막 한마디를 할 때 글자 하나가 나오는 사이(초)
 # 그 위로 VEIL 이 외치는 말. 차례를 기다리지 않고 옛 VEIL 의 말과 겹친다. 자리가 달라서(두건 옆과 화면 아래) 둘 다 읽을 수 있다.
 const CALLS: Array = [
 	[2.0, "안 돼요! 요원, 저 케이블 쏘세요!", 1.9],
@@ -224,8 +225,10 @@ func _tell(key: String, line: String, secs: float) -> void:
 	stage.voice_at = [Vector2(AT.x + 74.0 * float(way), 392.0), way, 500.0]
 	var v: FinalVoice = stage.speaker()
 	v.real = true                            # 화면이 느려져도 말은 제 빠르기로 나온다
-	v.pace = 0.018 if key.begins_with("end_cry") else FinalVoice.PACE
-	v.px = 48 if line == str(WORDS[-1][1]) else FinalVoice.SIZE      # 거의 다 넘어왔을 때의 말은 VEIL 의 외침을 덮을 만큼 크다
+	var last: bool = line == str(WORDS[-1][1])
+	# 위에서 VEIL 이 다급하게 쏟아 내는 동안 옛 VEIL 은 서두르지 않는다. 총에 맞은 순간의 말만 한꺼번에 터진다.
+	v.pace = 0.018 if key.begins_with("end_cry") else SLOWLY.y if last else SLOWLY.x
+	v.px = 48 if last else FinalVoice.SIZE      # 거의 다 넘어왔을 때의 말은 VEIL 의 외침을 덮을 만큼 크다
 	v.row_wait = 0.75 if key == "end_cry6" else 0.0
 	stage.say(key, line, secs, true, "rival")
 

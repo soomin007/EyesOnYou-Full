@@ -213,7 +213,7 @@ func _build_line(ln: Dictionary) -> void:
 	var room: float = get_viewport().get_visible_rect().size.x + panel.offset_right - panel.offset_left - box.content_margin_left - box.content_margin_right
 	var ink: int = UiKit.PRIOR if rival else UiKit.SAY
 	# 옛 VEIL 은 급할 것이 없는 목소리라 한 박자 느리게 말한다.
-	_pace = SayPace.of(str(ln.get("text", "")), UiKit.SAID, room, 0, ink, ln.get("beat", []), true, 0.030 if rival else 0.020)
+	_pace = SayPace.of(str(ln.get("text", "")), UiKit.SAID, room, 0, ink, ln.get("beat", []), true, (0.045 if rival else 0.032) / float(Loc.pace()))
 	_msg_label = _pace.node(Color(0.93, 0.86, 1.0) if rival else UiKit.TEXT)
 	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pace.put(_msg_label, 0.0)

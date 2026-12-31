@@ -55,6 +55,7 @@ func say(raw: String, at: Vector2, way: int, room: float, secs: float) -> void:
 	(material as ShaderMaterial).set_shader_parameter("dot_tall", float(px) / 12.0 * Loc.PRIOR_TALL)
 	var rows: PackedStringArray = UiKit.by_sentence(raw, px, room, UiKit.PRIOR).split("\n")
 	var due: float = 0.0
+	var each: float = pace / float(Loc.pace())      # 글자가 많은 언어에서는 그만큼 빨리 적는다. 그러지 않으면 다 나오기 전에 말이 사라진다
 	for k in rows.size():
 		var wide: float = _font.get_string_size(rows[k], HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		var x: float = roundf(at.x - wide * (0.5 if way == 0 else 0.0 if way > 0 else 1.0))
@@ -68,12 +69,12 @@ func say(raw: String, at: Vector2, way: int, room: float, secs: float) -> void:
 			g.half = Vector2(w * 0.5, -px / 9.0 * 4.0)      # 점 줄의 배수라야 가로줄이 점에 맞는다
 			n += 1
 			g.age = -due
-			due += pace + SayPace.rest(rows[k], n, pace)
+			due += each + SayPace.rest(rows[k], n, each)
 			g.end = secs
 			x += w
 			if c != " " and c != "\u200b":
 				_glyphs.append(g)
-		due += maxf(row_wait, pace * 5.0)
+		due += maxf(row_wait, each * 5.0)
 
 # 하던 말을 거둔다. 부서져 떨어지는 글자는 그대로 떨어지게 둔다.
 func leave() -> void:

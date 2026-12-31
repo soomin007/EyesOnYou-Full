@@ -74,7 +74,8 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE, rows
 
 # 나타나고, 치고, 머물고, 사라진다. cut 이 참이면 치는 시간만큼 더 기다려 주지 않는다(통신이 끊기는 연출).
 func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
-	due = hold if cut else 0.15 + _pace.total + minf(maxf(float(_raw.length()) / READ, 1.2), hold)
+	# 읽는 사람은 글이 나오는 동안에도 읽는다. 천천히 나온 말이라도 마지막 낱말을 읽을 틈은 준다.
+	due = hold if cut else 0.15 + maxf(_pace.total + 0.7, _pace.total * 0.5 + minf(maxf(float(_raw.length()) / READ, 1.2), hold))
 	var tw: Tween = create_tween()
 	tw.tween_method(func(v: float) -> void: modulate.a = v * fade_to, 0.0, 1.0, fade_in if not _band else minf(fade_in, 0.10))
 	if _band:
