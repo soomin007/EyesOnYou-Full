@@ -523,6 +523,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		if traits.has("ace"):              # 방이 정한 자리. 통신 두절 구역처럼 어두운 데에서 조준병이 겹치면 지나갈 수 없는 방에 적는다
 			aimer = bool(traits["ace"]) and not GameState.story_mode
 		e.set("ace", aimer or elite or host.night.plain())
+		e.set("robot", (aimer or elite) and not host.night.plain())
 	host.add_child(e)
 	# 접지 그림자 · 재머(장치)는 제외, 나머지 전 유닛(공중 드론 포함 = 지면 투영이 높이감).
 	if kind != 5:

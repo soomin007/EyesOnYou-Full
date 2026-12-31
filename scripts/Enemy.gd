@@ -32,6 +32,9 @@ enum EnemyType { PATROL, SNIPER, DRONE, BOMBER, SHIELD, JAMMER, CALLER, GRENADIE
 # 정찰병은 어느 막에서나 앞으로만 쏜다. 하는 일이 다르면 생김새도 다르다(2026-12-29 사용자 "아예 딱 봐도 달라 보이는 걸로").
 # 어두운 방의 경비와 정예 경비도 겨눠 쏘므로 모두 이 모습이다. StageWaves._spawn_enemy 가 add_child 전에 켠다.
 @export var ace: bool = false
+# 사람이 아니라 경비 로봇인가. 밝은 방의 조준병과 정예병이 그렇다(2026-12-31 사용자 "애초에 적 보스가 인공지능인데, 적군은 죄다 사람일 필요 없잖아?").
+# 어두운 방의 경비도 겨눠 쏘지만 사람이다. StageWaves._spawn_enemy 가 add_child 전에 켠다.
+@export var robot: bool = false
 # 이스터에그 · 황금 희귀 개체(shiny). StageWaves._spawn_enemy가 낮은 확률로 켠다. 처치 시 보너스 XP.
 # 색은 visual/self modulate가 텔레그래프·피격 플래시로 흰색 리셋되므로, 독립된 오라 자식으로 표현.
 var shiny: bool = false
