@@ -66,6 +66,8 @@ var balked: int = 0                  # 이번 틱에 장치 앞에서 걸음을 
 @export var deaf: bool = false    # 소리를 못 듣는다. 보거나 맞아야 알아챈다
 # 떼로 몰려오는 가벼운 차림의 경비(StageRush). 한 발이면 쓰러지고, 거리를 지키지 않고 바싹 다가온다.
 @export var swarm: bool = false
+# 싸우기에 앞서 걸어 나올 자리의 x. 문 너머에 서 있던 무리가 문이 열리면 여기까지 나온다(StageRush.burst). INF 이면 없다.
+var sally: float = INF
 # 처음부터 교전 상태로 나온다. 증원, 호출병이 부른 적, 탐조등 경비처럼 요원을 잡으러 나온 적에게 StageWaves 가 켠다.
 var roused: bool = false
 # 방에 처음부터 놓인 드론. 요원이 가까이 오거나 맞을 때까지 제자리에 떠 있는다(DroneBehavior.WAKE_DX). StageWaves 가 켠다.

@@ -52,7 +52,7 @@ func _spots(data: Dictionary) -> Array[Vector2]:
 		for m: Variant in row["men"]:
 			var x: float = float((m as Dictionary)["x"]) if m is Dictionary else float(m)
 			foes.append(Vector2(x, float(row.get("y", MapData.floor_top(data, x)))))
-		if row.has("x"):
+		if row.has("x") and not row.has("door"):      # 닫힌 문의 자리에는 설 수 없다
 			out.append(Vector2(float(row["x"]) + 20.0, MapData.floor_top(data, float(row["x"]) + 20.0)))
 	for p: Dictionary in data.get("platforms", []):
 		var at: Vector2 = p["pos"]
