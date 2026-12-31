@@ -774,7 +774,7 @@ static func rush_spot(layout: Dictionary, x: float, gate: bool = false) -> Strin
 	for s in _surfaces(layout):                 # 옆 발판의 끝에 어깨가 걸린다
 		if s != foot and float(s["top"]) < top and x + BODY_HALF_W > float(s["left"]) and x - BODY_HALF_W < float(s["right"]):
 			return "내려오는 길을 발판이 막는다"
-	for r: Vector2 in rush_perils(layout, gate):
+	for r: Vector2 in StageRush.perils(layout, gate):
 		if x > r.x - BODY_HALF_W - RUSH_CLEAR and x < r.y + BODY_HALF_W + RUSH_CLEAR:
 			return "장치의 자리다"
 	for u2 in _entries(layout.get("enemies", {})):
@@ -807,44 +807,6 @@ static func rush_ledge(layout: Dictionary, one: Dictionary, x: float) -> String:
 		if absf(o.x - x) < 44.0 and absf(o.y - top) < 40.0:
 			return "먼저 서 있는 적과 겹친다"
 	return ""
-
-# 사람이 내려서면 다치거나 이상해 보이는 x 의 구간들.
-static func rush_perils(layout: Dictionary, gate: bool = false) -> Array[Vector2]:
-	var out: Array[Vector2] = []
-	var at := func(v: Variant, half: float) -> void:
-		var x: float = (v as Vector2).x if v is Vector2 else float(v)
-		out.append(Vector2(x - half, x + half))
-	var all: Array = []
-	for one: Dictionary in layout.get("boxes", []) + layout.get("held", []):
-		all.append(one)
-		all.append_array(one.get("with", []))
-	for one: Dictionary in all:
-		for v in one.get("vents", []) + one.get("drips", []):
-			at.call(v, 24.0)
-		for v in one.get("weights", []):
-			at.call(v, 44.0)
-		for z in one.get("zones", []):
-			if z is Dictionary:
-				at.call((z as Dictionary)["x"], float((z as Dictionary)["w"]) * 0.5)
-	for key: String in ["steam_vents", "drips", "arc_zones", "traps", "discharge_jets", "tripwires", "moving_platforms", "spikes", "pits"]:
-		for v in layout.get(key, []):
-			var d: Dictionary = v if v is Dictionary else {}
-			if d.has("x"):
-				at.call(d["x"], float(d.get("w", 48.0)) * 0.5)
-			elif d.has("pos"):
-				at.call(d["pos"], float(d.get("w", 48.0)) * 0.5 + absf(float(d.get("range", 0.0))))
-			elif d.has("from"):                      # 오가는 승강대. 내려오는 길을 가로지른다
-				var span: Vector2 = Vector2(minf(d["from"].x, d["to"].x), maxf(d["from"].x, d["to"].x))
-				out.append(Vector2(span.x - float(d.get("w", 180.0)) * 0.5, span.y + float(d.get("w", 180.0)) * 0.5))
-			elif d.has("x_min"):
-				out.append(Vector2(float(d["x_min"]), float(d["x_max"])))
-	var g: Dictionary = layout.get("mid_gate", {})
-	if not g.is_empty():
-		at.call(g.get("x", 0.0), 40.0)
-		if str(g.get("mode", "lever")) == "clear" and not gate:      # 전멸 관문은 처음에 놓인 경비와 문 앞의 마지막 떼만 센다
-			var zone: Array = g.get("zone", [0.0, 0.0])
-			out.append(Vector2(float(zone[0]) - 40.0, float(g.get("x", 0.0))))
-	return out
 
 static func _check_rush(layout: Dictionary, units: Array) -> Array:
 	var bad: Array = []

@@ -23,10 +23,13 @@ const ABOUT: Array[String] = [
 const SCORE: Array[int] = [1, 2, 3, 5]
 const HEARTS: Array[int] = [0, 2, 0, 0]                    # 더 주는 체력
 const AIMERS: Array[int] = [0, -1, 0, 1]                   # 한 번에 겨누는 적의 수(EnemyTurns.AIM_LIMIT)에 더하는 값
-const APART: Array[float] = [1.0, 1.25, 1.0, 0.8]          # 겨누기와 겨누기 사이(EnemyTurns.AIM_APART)에 곱하는 값
-const ACES: Array[float] = [0.0, -0.15, 0.0, 0.2]          # 조준병의 비율(StageWaves.ACE_SHARE)에 더하는 값
+const APART: Array[float] = [1.0, 1.25, 1.0, 0.65]         # 겨누기와 겨누기 사이(EnemyTurns.AIM_APART)에 곱하는 값
+const ACES: Array[float] = [0.0, -0.15, 0.0, 0.3]          # 경비 로봇의 비율(StageWaves.ACE_SHARE)에 더하는 값
+const MORE: Array[int] = [0, 0, 0, 1]                      # 화면에 적이 이만큼 더 남아 있어도 다음 무리가 온다(StageRush.ROOM_FOR)
 const BOSS: Array[float] = [0.6, 1.0, 1.0, 1.0]            # 보스의 체력에 곱하는 값
 const STORY_MEN: int = 2                                   # "이야기"에서 한 무리에 오는 사람
+# 베테랑 요원에서 한 무리에 더 오는 적(막마다). ace 는 경비 로봇, elite 는 대형 로봇, 빈 칸은 줄을 타고 내려오는 사람이다.
+const EXTRA: Array[Array] = [["ace"], ["ace", ""], ["ace", ""], ["elite", ""], ["elite", ""]]
 
 # 화면에 적는 이름. 보통 쓰는 말을 괄호에 함께 적는다.
 static func title(k: int) -> String:
@@ -42,8 +45,12 @@ static func apart() -> float:
 	return APART[GameState.level]
 
 # 방에 적을 세우는 규칙은 그 방에 들어설 때의 난이도를 따른다. 방에서 난이도를 바꾸면 문이 미리 세어 둔 적의 수와 어긋나기 때문이다.
+# 막 1에는 로봇이 없다. 베테랑 요원에서만 막 1부터 선다.
 static func aces(share: float) -> float:
-	return clampf(share + ACES[GameState.level_here], 0.0, 0.95) if share > 0.0 else 0.0
+	return clampf(share + ACES[GameState.level_here], 0.0, 0.95) if share > 0.0 or GameState.level_here == VETERAN else 0.0
+
+static func more() -> int:
+	return MORE[GameState.level_here]
 
 # "이야기"로 들어온 방인가. 떼의 앞장도, 매복도, 위장한 적도 없다.
 static func calm() -> bool:
@@ -52,7 +59,7 @@ static func calm() -> bool:
 static func boss_share() -> float:
 	return BOSS[GameState.level]
 
-# 한 무리로 내려오는 사람들(StageRush). 하나 더 오는 사람은 맨 앞사람의 자리에 이어서 내려온다. 막 2부터는 조준병이다.
+# 한 무리로 내려오는 사람들(StageRush). 더 오는 적은 맨 나중에, 요원에게서 가장 먼 사람의 뒤로 내려온다(StageRush._behind).
 static func crew(men: Array) -> Array:
 	match GameState.level_here:
 		STORY:
@@ -61,7 +68,8 @@ static func crew(men: Array) -> Array:
 			return men.slice(0, maxi(STORY_MEN, men.size() - 1))
 		VETERAN when not men.is_empty():
 			var at: float = float((men[0] as Dictionary)["x"]) if men[0] is Dictionary else float(men[0])
-			return men + [{"x": at, "ace": GameState.act_for_stage(GameState.current_stage) > 0, "gem": false}]
+			return men + EXTRA[clampi(GameState.act_for_stage(GameState.current_stage), 0, EXTRA.size() - 1)].map(func(lead: String) -> Dictionary:
+				return {"x": at, "gem": false} if lead == "" else {"x": at, lead: true, "gem": false})
 	return men
 
 # 쓰러진 스테이지부터 다시 하는가. 아니면 그 막의 처음부터 한다.

@@ -8,6 +8,7 @@ extends Node
 
 const LAND_BY: int = 200                 # 선을 지난 뒤 이 틱 안에 모두 내려선다
 const WATCH: int = 330                   # 내려선 다음까지 지켜보는 시간
+const LATE: int = 900                    # 베테랑 요원에게만 더 오는 한 사람은 좁은 발판에 자리가 날 때까지 기다리므로 이만큼까지 기다려 준다
 const STRAY: float = 0.03                # 땅에 내려선 다음 요원을 쫓다가 함정을 밟는 경비는 서른에 하나까지 봐준다. 매달린 채로 죽는 것은 봐주지 않는다
 const OURS: String = "VEIL의 "           # VEIL 이 움직이는 장치에 맞은 것은 저절로 죽은 것이 아니다
 
@@ -115,7 +116,11 @@ func _group(room: String, row: Dictionary) -> void:
 	if row.has("wave"):
 		stage.rush._drop(row)
 	var men: Array = []                         # [적, 내려선 틱, 죽은 틱, 마지막 자리, 곁에 있던 것, 자폭병인가]
-	for t in WATCH:
+	var want: int = Difficulty.crew(row["men"]).size()
+	var late: int = want - (row["men"] as Array).size()      # 늦어도 되는 사람의 수
+	var t: int = -1
+	while t < WATCH - 1 or (late > 0 and t < LATE and (men.size() < want or men.any(func(m: Array) -> bool: return int(m[1]) < 0 and int(m[2]) < 0))):
+		t += 1
 		await get_tree().physics_frame
 		if stage.gimmicks._defense_core != null:
 			stage.gimmicks._defense_core._hp = 99.0    # 지켜야 할 코어가 무너지면 방이 끝나 버린다
@@ -131,7 +136,6 @@ func _group(room: String, row: Dictionary) -> void:
 			m[3] = (m[0] as Enemy).global_position
 			if int(m[1]) < 0 and (m[0] as Enemy).is_on_floor():
 				m[1] = t
-	var want: int = Difficulty.crew(row["men"]).size()
 	came += men.size()
 	if men.size() != want:
 		_bad("%s: %d명이 와야 하는데 %d명이 왔다" % [name, want, men.size()])
@@ -146,6 +150,8 @@ func _group(room: String, row: Dictionary) -> void:
 			print("[RUSH] %s: (%d,%d)에서 요원을 쫓다가 %d틱에 함정에 죽었다. 곁에 있던 것: %s" % [name, int(foot.x), int(foot.y), int(m[2]), m[4]])
 		elif int(m[2]) >= 0:
 			_bad("%s: (%d,%d)에서 줄에 매달린 채 %d틱에 저절로 죽었다. 곁에 있던 것: %s" % [name, int(foot.x), int(foot.y), int(m[2]), m[4]])
+		elif int(m[1]) >= LAND_BY and late > 0:
+			late -= 1
 		elif int(m[1]) < 0 or int(m[1]) > LAND_BY:
 			_bad("%s: (%d,%d)의 경비가 %d틱에 내려섰다" % [name, int(foot.x), int(foot.y), int(m[1])])
 		elif (m[0] as Enemy).swarm:

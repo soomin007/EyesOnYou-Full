@@ -26,6 +26,8 @@ const FEW: int = 2                                 # 이만큼만 남았으면 �
 const PATIENCE: float = 10.0                       # 이만큼 기다려도 자리가 나지 않으면 오지 않는다
 const HOLD: int = 120                              # 설 자리가 나지 않아도 12초 뒤에는 내려온다
 const CLEAR: float = 130.0                         # 요원의 머리 위로는 내려오지 않는다
+const IN_SIGHT: float = 600.0                      # 화면의 반. 자리를 새로 고를 때는 요원이 볼 수 있는 데로 고른다
+const PERIL: float = 46.0                          # 장치에 다치는 구간과 배전함에서 이만큼은 비켜 내려선다
 const SAY: String = "위에서 내려옵니다! 바닥에 닿기 전에 쏘세요."
 
 var _lines: Array = []                             # 아직 부르지 않은 무리
@@ -51,7 +53,7 @@ func tick(delta: float) -> void:
 		return
 	var first: Array = _due[0]
 	first[1] = float(first[1]) + delta
-	if fighting() > ROOM_FOR[_act()]:
+	if fighting() > ROOM_FOR[_act()] + Difficulty.more():
 		if float(first[1]) > PATIENCE and not (first[0] as Dictionary).has("wave") and not (first[0] as Dictionary).has("gate"):
 			_due.pop_front()
 			host.waves._wave_pending_spawns -= 1
@@ -119,8 +121,8 @@ func _drop(one: Dictionary) -> void:
 	var left: Array[Dictionary] = []
 	for m: Variant in men:
 		left.append(m if m is Dictionary else {"x": float(m)})
-	if left.size() > (one.get("men", []) as Array).size():
-		left[-1]["x"] = _beside(left, top)
+	for k in range((one.get("men", []) as Array).size(), left.size()):
+		left[k]["x"] = _behind(left.slice(0, k), top, gate)
 	var held: int = 0
 	while not left.is_empty():
 		var k: int = _open(left, top, held)
@@ -138,18 +140,26 @@ func _drop(one: Dictionary) -> void:
 			return
 	host.waves._wave_pending_spawns = maxi(0, host.waves._wave_pending_spawns - 1)
 
-# 베테랑 요원에게만 더 오는 한 사람의 자리. 방의 자료에는 이 사람의 자리가 없으므로, 앞사람과 같은 바닥에서 아무와도 겹치지 않는 가장 가까운 곳을 고른다.
-# 앞사람과 같은 자리에 두면 앞사람이 비켜날 때까지 줄에 오르지 못해, 싸움이 끝나 갈 때 혼자 내려온다.
-func _beside(left: Array[Dictionary], top: float) -> float:
-	var first: float = float(left[0]["x"])
-	var land: float = host.waves._land_under(Vector2(first, top))
-	for dx: float in [66.0, -66.0, 132.0, -132.0, 198.0, -198.0, 264.0, -264.0, 330.0, -330.0]:
-		var x: float = first + dx
-		if x < 60.0 or x > host._world_size.x - 60.0 or absf(host.waves._land_under(Vector2(x, top)) - land) > 4.0:
-			continue
-		if absf(host.player.global_position.x - x) >= CLEAR and left.slice(0, -1).all(func(m: Dictionary) -> bool: return absf(float(m["x"]) - x) >= 60.0):
-			return x
-	return first
+# 베테랑 요원에게만 더 오는 적의 자리. 방의 자료에는 이들의 자리가 없다. 맨 나중에 내려오므로 되도록 요원에게서 먼 쪽에 세운다.
+# 앞에 온 사람과 같은 자리에 두면 그 사람이 비켜날 때까지 줄에 오르지 못하고, 싸움이 끝나 갈 때 혼자 내려온다.
+func _behind(men: Array, top: float, gate: bool) -> float:
+	var me: float = host.player.global_position.x
+	var spots: Array = men.map(func(m: Dictionary) -> float: return float(m["x"]))
+	spots.sort_custom(func(a: float, b: float) -> bool: return absf(a - me) > absf(b - me))
+	var far: float = maxf(IN_SIGHT, absf(float(spots[0]) - me))
+	var bad: Array[Vector2] = perils(host._map_data, gate)
+	for box: Dictionary in host._map_data.get("boxes", []):
+		bad.append(Vector2.ONE * (box["box"] as Vector2).x)      # 배전함의 기둥에 걸린다
+	for way: float in [1.0, -1.0]:                     # 요원에게서 멀어지는 쪽을 먼저 보고, 자리가 없으면 다가서는 쪽을 본다
+		for from: float in spots:
+			for dx: float in [66.0, 44.0, 88.0, 110.0, 132.0, 154.0, 176.0, 198.0, 220.0]:
+				var x: float = from + dx * way * (signf(from - me) if from != me else 1.0)
+				if x > 60.0 and x < host._world_size.x - 60.0 and absf(x - me) >= CLEAR and absf(x - me) <= far \
+						and spots.all(func(other: float) -> bool: return absf(other - x) >= 40.0) \
+						and not bad.any(func(r: Vector2) -> bool: return x > r.x - PERIL and x < r.y + PERIL) \
+						and absf(host.waves._land_under(Vector2(x, top)) - host.waves._land_under(Vector2(from, top))) <= 4.0:
+					return x
+	return float(spots[0])                             # 좁은 발판이 꽉 찼다. 누가 비켜날 때까지 기다렸다가 온다(_open)
 
 # 지금 내려보낼 수 있는 첫 사람. 없으면 -1. held 는 아무도 내려보내지 못한 채 지난 시간(0.1초씩)이다.
 # 앞사람이 그 밑에 있거나 좁은 발판이 꽉 찼으면 다른 자리의 사람부터 내려온다. 그래도 자리가 나지 않으면 HOLD 뒤에는 그냥 내려온다.
@@ -190,3 +200,41 @@ func _lower(man: Dictionary, top: float, gem: bool, wave: int) -> Enemy:
 	host._enemies_remaining += 1
 	CutWire.of(host, e, top).pace = PACE
 	return e
+
+# 사람이 내려서면 다치거나 이상해 보이는 x 의 구간들. 표를 만드는 도구(tools/PlacementRules.gd)도 이것으로 자리를 거른다.
+static func perils(layout: Dictionary, gate: bool = false) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var at := func(v: Variant, half: float) -> void:
+		var x: float = (v as Vector2).x if v is Vector2 else float(v)
+		out.append(Vector2(x - half, x + half))
+	var all: Array = []
+	for one: Dictionary in layout.get("boxes", []) + layout.get("held", []):
+		all.append(one)
+		all.append_array(one.get("with", []))
+	for one: Dictionary in all:
+		for v in one.get("vents", []) + one.get("drips", []):
+			at.call(v, 24.0)
+		for v in one.get("weights", []):
+			at.call(v, 44.0)
+		for z in one.get("zones", []):
+			if z is Dictionary:
+				at.call((z as Dictionary)["x"], float((z as Dictionary)["w"]) * 0.5)
+	for key: String in ["steam_vents", "drips", "arc_zones", "traps", "discharge_jets", "tripwires", "moving_platforms", "spikes", "pits"]:
+		for v in layout.get(key, []):
+			var d: Dictionary = v if v is Dictionary else {}
+			if d.has("x"):
+				at.call(d["x"], float(d.get("w", 48.0)) * 0.5)
+			elif d.has("pos"):
+				at.call(d["pos"], float(d.get("w", 48.0)) * 0.5 + absf(float(d.get("range", 0.0))))
+			elif d.has("from"):                      # 오가는 승강대. 내려오는 길을 가로지른다
+				var span: Vector2 = Vector2(minf(d["from"].x, d["to"].x), maxf(d["from"].x, d["to"].x))
+				out.append(Vector2(span.x - float(d.get("w", 180.0)) * 0.5, span.y + float(d.get("w", 180.0)) * 0.5))
+			elif d.has("x_min"):
+				out.append(Vector2(float(d["x_min"]), float(d["x_max"])))
+	var g: Dictionary = layout.get("mid_gate", {})
+	if not g.is_empty():
+		at.call(g.get("x", 0.0), 40.0)
+		if str(g.get("mode", "lever")) == "clear" and not gate:      # 전멸 관문은 처음에 놓인 경비와 문 앞의 마지막 떼만 센다
+			var zone: Array = g.get("zone", [0.0, 0.0])
+			out.append(Vector2(float(zone[0]) - 40.0, float(g.get("x", 0.0))))
+	return out

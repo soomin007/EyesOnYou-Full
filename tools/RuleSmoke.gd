@@ -6614,7 +6614,7 @@ func _levels_case() -> void:
 		GameState.level_here = k
 		got.append([Difficulty.crew(FIVE).size(), Difficulty.aimers(2), snappedf(Difficulty.aces(0.5), 0.01), snappedf(Difficulty.apart(), 0.01)])
 	_check("난이도마다 적의 수와 겨누는 수, 강한 적의 비율이 다르다",
-		got.map(func(g: Array) -> int: return int(g[0])) == [Difficulty.STORY_MEN, 4, 5, 6] and int(got[1][1]) < int(got[2][1]) and int(got[2][1]) < int(got[3][1])
+		got.map(func(g: Array) -> int: return int(g[0])) == [Difficulty.STORY_MEN, 4, 5, 5 + (Difficulty.EXTRA[2] as Array).size()] and int(got[1][1]) < int(got[2][1]) and int(got[2][1]) < int(got[3][1])
 		and float(got[1][2]) < float(got[2][2]) and float(got[2][2]) < float(got[3][2]) and float(got[3][3]) < float(got[2][3]), str(got))
 	# 방에 들어선 다음에 바꾸면 그 방의 적은 그대로이고 다음 방부터 바뀐다
 	GameState.level = Difficulty.FIELD
