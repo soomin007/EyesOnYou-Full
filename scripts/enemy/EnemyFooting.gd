@@ -245,9 +245,12 @@ func _leave() -> void:
 	if _land != Vector2.INF:
 		step = Step.WIRE
 		_from = e.global_position
+		SfxPlayer.play_at("plate_step_active", hook, 0.0, 1.0, "hook_catch")
 		return
 	step = Step.AIR
 	if _rise > 0.0:
+		if e.robot:
+			SfxPlayer.play_at("boss_missile_launch", e.global_position, 0.0, 1.0, "robot_jump")
 		e.velocity.y = -EnemyLeap.kick(_rise + CLEAR_ABOVE)
 		return
 	_hole = _floor_body()

@@ -26,6 +26,8 @@
 | 케이블이 끊어질 때 | `thread_cut` | R25-12-Large Plucked Bow on Wood | [Red_Library_Foley_Props_3](https://archive.org/details/Red_Library_Foley_Props_3) | 9.69, 38.7초 |
 | 케이블에서 불꽃이 튈 때 | `thread_burn` | G32-08-Buzzing Sparks | [GOLD_TAPE_32_Electricity](https://archive.org/details/GOLD_TAPE_32_Electricity) | 2.65초 |
 | 붙은 적을 개머리판으로 칠 때 | `takedown` | R29-27-Short Impact Sweeteners | [Red_Library_Impacts](https://archive.org/details/Red_Library_Impacts) | 0.69초. 빠르기만 조금씩 달리한 세 가지 |
+| 로봇이 불꽃을 뿜으며 뛸 때 | `robot_jump` | FRWKComr_Fireworks rocket launching_CS_USC | [SSE_Library_FIREWORKS](https://archive.org/details/SSE_Library_FIREWORKS) | 0.07초. 빠르기만 조금씩 달리한 세 가지 |
+| 적이 쏜 고리가 발판에 걸릴 때 | `hook_catch` | MECHClik_Metal clicks; several takes_CS_USC | [SSE_Library_MECHANICAL](https://archive.org/details/SSE_Library_MECHANICAL) | 19.495, 15.835, 12.685초 |
 | 마지막 케이블이 끊어질 때 | `last_thread` | ELECSprk_Loud electrical effect; sparks and hum_CS_USC | [SSE_Library_ELECTRICITY](https://archive.org/details/SSE_Library_ELECTRICITY) | 0.04초 |
 | 무너지는 터널이 쫓아올 때(이어지는 소리) | `cave_rumble` | NATDAval_Boulders crashing down mountain [two speeds]_CS_USC | [SSE_Library_NATURAL_DISASTER](https://archive.org/details/SSE_Library_NATURAL_DISASTER) | 2.2초 |
 
