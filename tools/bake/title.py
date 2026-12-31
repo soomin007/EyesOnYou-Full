@@ -394,7 +394,7 @@ def outline(name: str) -> np.ndarray:
     if (raw_dir() / f"{name}.json").exists():
         return lit(name)[1][..., 0]
     s = cv2.imread(str(raw_dir() / f"{name}.png"), cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255.0
-    return whole(np.clip((s - 0.62) / 0.2, 0.0, 1.0), name.startswith("giant"))      # 몸 둘레의 옅은 그늘을 뺀다
+    return whole(np.clip((s - 0.62) / 0.2, 0.0, 1.0), name.startswith("giant"))      # 몸 가장자리의 옅은 그늘을 뺀다
 
 
 def cast(rows: list[tuple]) -> np.ndarray:
