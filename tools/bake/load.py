@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""게임을 받는 동안 보이는 화면의 그림을 만든다. 요원이 달리는 복도를 3D 로 구워 옆으로 이어 붙일 수 있게 하고, 게임 속 요원의 달리는 모습을 뽑는다.
+
+    python tools/bake/load.py hall [--res 1] [--spp 1]     복도 -> assets/web/hall.webp (위쪽은 등이 켜진 복도, 아래쪽은 꺼진 복도)
+    python tools/bake/load.py run                          달리는 요원 -> assets/ui/run.webp (웹의 첫 화면과 게임 속의 기다리는 화면이 함께 쓴다)
+
+장면은 LoadScene.gd, 굽는 하니스는 TitleBake.gd, 요원은 tools/RunStrip.gd 다. 그리는 쪽은 assets/web/load.js 와 scripts/ui/WaitCover.gd 다.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import tempfile
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import acts  # noqa: E402
+import bake  # noqa: E402
+from bake import ROOT, isolated_env, run_hidden  # noqa: E402
+from title import LAMP, SKY, ramp  # noqa: E402
+
+LONG, LAP = 640.0, 40.0                    # 되풀이되는 길이(LoadScene.gd 의 LONG)와 이음매를 겹치는 폭
+Y0, HIGH = 482.0, 140.0                    # 그림에 담는 높이
+SCALE = 3.5                                # 화면(1280x720)에서 게임의 1.75배로 보인다. 큰 화면에서도 또렷하게 그 두 배로 담는다. 요원(RunStrip.gd 의 ZOOM)과 같다
+SHOT = {"eye": (320.0, 400.0), "level": True, "box": [0, Y0, LONG + LAP, HIGH], "scale": SCALE, "see": ["hall"], "spp": 96}
+SHOTS = [{**SHOT, "name": "on", "lights": LAMP | SKY, "amb": [0.0030, 0.0040, 0.0058, 0.05]}, {**SHOT, "name": "off", "lights": SKY, "amb": [0.0048, 0.0072, 0.0115, 0.05], "set": {"dim": 1}}]
+LOOK = {"exposure": 1.5, "lift": 0.012, "halo": 0.12, "halo_from": 1.2, "halo_top": 7.0}
+PAGE = np.array([8, 10, 13], np.float32) / 255.0      # load.js 의 바탕색
+MOST = 90_000
+
+
+def loop(img: np.ndarray) -> np.ndarray:
+    """오른쪽 끝에 더 구운 폭을 왼쪽 끝에 겹쳐, 옆으로 이어 붙여도 이음매가 보이지 않게 한다"""
+    lap = round(LAP * SCALE)
+    n = img.shape[1] - lap
+    k = np.linspace(0.0, 1.0, lap, dtype=np.float32)[None, :, None]
+    out = img[:, :n].copy()
+    out[:, :lap] = img[:, :lap] * k + img[:, n:] * (1.0 - k)
+    return out
+
+
+def cmd_hall(a: argparse.Namespace) -> int:
+    d = acts.raw_dir("load")
+    rc = acts.shoot(d, "res://tools/bake/LoadScene.gd", SHOTS, a)
+    if rc:
+        return rc
+    rows = []
+    for name in ("on", "off"):
+        r = acts.Raw("load", name)
+        c = loop(r.c)
+        wide = np.concatenate([c, c, c], 1)
+        c = c + acts.glare(wide, r.scale, LOOK)[:, c.shape[1]:c.shape[1] * 2]
+        rgb = bake.tone(c, LOOK)
+        y = Y0 + (np.arange(r.h, dtype=np.float32) + 0.5) / r.scale
+        edge = (ramp(y, Y0, Y0 + 14.0) * (1.0 - ramp(y, Y0 + HIGH - 13.0, Y0 + HIGH)))[:, None, None]
+        rows.append(rgb * edge + PAGE * (1.0 - edge))
+    img = np.concatenate(rows, 0)
+    Image.fromarray((np.clip(img, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8)).save(ROOT / "assets/web/hall.webp", quality=a.quality, method=6)
+    size = (ROOT / "assets/web/hall.webp").stat().st_size
+    print(f"[load] hall.webp {img.shape[1]}x{img.shape[0]} {size / 1000:.1f} KB")
+    return 0 if size < MOST else 1
+
+
+def cmd_run(a: argparse.Namespace) -> int:
+    with tempfile.TemporaryDirectory(prefix="run_", ignore_cleanup_errors=True) as td:
+        png = Path(td) / "run.png"
+        args = ["--path", ".", "--audio-driver", "Dummy", "--windowed", "--resolution", "640x360", "--fixed-fps", "60", "--disable-vsync", "res://tools/run_strip.tscn"]
+        rc, log = run_hidden(args, isolated_env(Path(td), {"RUN_OUT": png.as_posix()}), 60.0)
+        if rc or not png.exists():
+            print(log[-2000:])
+            return 1
+        img = Image.open(png).convert("RGBA")
+        img.load()
+    # 칸마다 그림이 옆 칸으로 넘어가지 않았는지 본다
+    w = img.width // 16
+    for i in range(16):
+        box = img.crop((i * w, 0, (i + 1) * w, img.height)).getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
+        if box is None or box[0] < 2 or box[2] > w - 2:
+            print(f"[load] {i}째 칸의 그림이 끝에 닿는다: {box}")
+            return 1
+    img.save(ROOT / "assets/ui/run.webp", quality=min(a.quality, 70), method=6, alpha_quality=60)      # 테두리의 단계를 줄이면 용량이 3분의 1 넘게 준다. 눈으로는 구별되지 않는다
+    print(f"[load] run.webp {img.width}x{img.height} {(ROOT / 'assets/ui/run.webp').stat().st_size / 1000:.1f} KB")
+    return 0
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("what", choices=["hall", "run"])
+    ap.add_argument("--res", type=float, default=1.0)
+    ap.add_argument("--spp", type=float, default=1.0)
+    ap.add_argument("--quality", type=int, default=76)
+    ap.add_argument("--timeout", type=float, default=600.0)
+    ap.add_argument("--only")
+    a = ap.parse_args()
+    sys.exit(cmd_hall(a) if a.what == "hall" else cmd_run(a))

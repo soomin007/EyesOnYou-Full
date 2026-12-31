@@ -6092,7 +6092,8 @@ Stage.gd(8,898줄)를 `scripts/stage/`로 나누면서 배운 것. 화면과 봇
 
 ### 제목 화면을 바꾸고 그 사진은 그대로 두었다 (2026-12-29)
 - 증상: 게임을 받는 동안 보이는 `assets/splash.png` 에 없앤 눈알 그림이 남아 있었다.
-- 규칙: 제목 화면이 바뀌면 `tools/SplashShot.gd` 로 `assets/splash.png` 와 `assets/web/wall.webp` 를 다시 찍는다.
+- 규칙: 제목 화면이 바뀌면 `tools/SplashShot.gd` 로 `assets/splash.png` 와 `assets/web/wall.webp` 를 다시 찍는다. 뒤의 것은 `SHOT_FOR=web` 으로 찍는다.
+  요원의 모습이나 걸음이 바뀌면 `python tools/bake/load.py run` 으로 달리는 그림도 다시 뽑는다.
 
 ### 느린 기기에서 그림을 다 받기 전에 포기했다 (2026-12-29)
 - 증상: 느린 패드에서 새 그림 대신 예전 그림으로 게임이 시작되었다.

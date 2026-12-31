@@ -1,7 +1,7 @@
 class_name WaitCover
 extends CanvasLayer
 
-# 웹에서 방의 그림을 받는 동안 보이는 화면. 곧 들어갈 방의 그림에 등이 하나씩 켜지고, 다 켜지면 방으로 들어간다.
+# 웹에서 방의 그림을 받는 동안 보이는 화면. 곧 들어갈 방의 그림에 등이 하나씩 켜지고, 다 켜지면 방으로 들어간다. 오른쪽 아래에서는 요원이 달린다(RunMark).
 # 검은 화면 가운데에 가는 막대 하나만 있던 것을 바꿨다(2026-12-29 사용자 "바 하나만 뜨는 대신 볼 거리를 넣든지 꾸미기라도").
 # 금방 끝나는 기다림에는 그림을 꺼내지 않는다. 잠깐 떴다 사라지면 오히려 번쩍이는 것으로 보인다.
 
@@ -14,6 +14,7 @@ var place: String = ""
 var _dark: ColorRect = null
 var _page: CenterContainer = null
 var _mat: ShaderMaterial = null
+var _run: RunMark = null
 var _k: float = 0.0
 var _age: float = 0.0
 
@@ -37,6 +38,8 @@ func step(k: float, delta: float) -> void:
 	if _page == null:
 		_build()
 	_page.modulate.a = minf(_page.modulate.a + delta * 4.0, 1.0)
+	_run.modulate.a = _page.modulate.a
+	_run.step(k, delta)
 	_k = maxf(_k, lerpf(_k, k, 1.0 - exp(-delta * 6.0)))
 	_mat.set_shader_parameter("k", _k)
 
@@ -48,6 +51,7 @@ func leave() -> void:
 		var t: Tween = create_tween()
 		t.tween_method(func(v: float) -> void: _mat.set_shader_parameter("k", v), _k, 1.0, 0.18)
 		t.tween_property(_page, "modulate:a", 0.0, 0.22)
+		t.parallel().tween_property(_run, "modulate:a", 0.0, 0.22)
 		t.parallel().tween_property(_dark, "color:a", 0.0, 0.30)
 		await t.finished
 	queue_free()
@@ -60,6 +64,9 @@ func _build() -> void:
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_page.modulate.a = 0.0
 	add_child(_page)
+	_run = RunMark.of()
+	_run.modulate.a = 0.0
+	add_child(_run)
 	var v: VBoxContainer = UiKit.column(UiKit.S4)
 	_page.add_child(v)
 	_mat = ShaderMaterial.new()

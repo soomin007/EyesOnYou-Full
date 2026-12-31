@@ -34,8 +34,8 @@ def baked() -> dict[str, Path]:
 
 
 def page() -> dict[str, Path]:
-    """게임을 받는 동안 보이는 화면. export_presets.cfg 의 head_include 가 load/load.js 를 부른다."""
-    return {p.stem: p for p in sorted((ROOT / "assets" / "web").iterdir()) if p.suffix in (".js", ".webp")}
+    """게임을 받는 동안 보이는 화면. export_presets.cfg 의 head_include 가 load/load.js 를 부른다. 달리는 요원(run)은 게임 속의 기다리는 화면과 함께 쓴다."""
+    return {p.stem: p for p in [*sorted((ROOT / "assets" / "web").iterdir()), ROOT / "assets" / "ui" / "run.webp"] if p.suffix in (".js", ".webp")}
 
 
 def shut_out(files: list[Path]) -> list[str]:
@@ -75,7 +75,7 @@ def copy(out: Path) -> int:
     # 내보내기가 만든 index.png 는 색을 줄이지 않아 세 배쯤 크다. 게임보다 먼저 받는 파일이므로 줄여 둔 원본으로 바꾼다.
     if (out / "index.png").exists():
         shutil.copyfile(ROOT / "assets" / "splash.png", out / "index.png")
-    if not {"load", "wall"} <= page().keys():
+    if not {"load", "wall", "hall", "run"} <= page().keys():
         print("[web] 받는 동안 보이는 화면(assets/web)의 파일이 모자란다")
         return 1
     return _put(out, "bgm", tracks()) or _put(out, "baked", baked()) or _put(out, "load", page())
