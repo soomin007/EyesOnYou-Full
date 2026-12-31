@@ -10,6 +10,9 @@ extends StageModule
 const TOP_Y: float = 104.0
 
 var low: bool = false              # 한 화면에 담기는 방이어도 바닥 밑이 넉넉하면 아래에 둔다. 위쪽에 큰 보스가 있는 방이 쓴다. 첫 말보다 먼저 정한다
+# 0 이상이면 VEIL 의 글씨도 이름처럼 하늘색으로 적고, 그 몫만큼의 글자가 하나씩 보라색으로 넘어간다. 옛 VEIL 이 VEIL 의 자리로 옮겨 오는 장면(FinalClose)이 쓴다.
+# 보통 때의 흰 글씨에는 보랏빛이 조금만 섞여도 처음부터 옛 VEIL 의 말처럼 보였다(2026-12-31 지적).
+var taken: float = -1.0
 var _talk_layer: CanvasLayer = null
 var _talk: TalkBox = null
 
@@ -75,7 +78,10 @@ func _show_veil_subtitle(message: String, duration: float, _plain_prefix: bool =
 	SfxPlayer.play("veil_subtitle_in")
 	_ensure_talk()
 	VeilFace.blink()
-	_told = {"line": _talk.say("VEIL", message, duration, 0.12 if fast_in else 0.3, false, most_px)}
+	var t: TalkLine = _talk.say("VEIL", message, duration, 0.12 if fast_in else 0.3, false, most_px)
+	if taken >= 0.0:
+		t.turn(UiKit.VEIL, UiKit.RIVAL, taken)
+	_told = {"line": t}
 
 # VEIL 이 다른 말과 겹쳐 외친다. 떠 있던 다른 자막은 바로 거둔다(FinalClose).
 func shout(line: String, secs: float, most_px: int = 0) -> TalkLine:

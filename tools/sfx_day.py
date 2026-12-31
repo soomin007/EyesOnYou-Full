@@ -1014,6 +1014,7 @@ CUES: dict = {
     "body_fall": [body, 3, 56, ""],
     "shell_fall": [husk, 2, 64, ""],
     "cover_break": [crumble, 2, 64, ""],
+    "takedown": [body, 3, 64, ""],
     "lamp_break": [shatter, 2, 72, ""],
     "bomb_explode": [boom, 3, 96, ""],
     "enemy_bomber_explode": [burst, 3, 96, ""],

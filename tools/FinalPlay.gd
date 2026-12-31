@@ -989,7 +989,7 @@ func _rule_falls() -> void:
 	card.free()
 	_expect("쓰러지면 다시 열기를 청한다", await _until(func() -> bool: return FinalRun.want == "again", 6.0))
 	await _boot()
-	_expect("같은 장이 가득 찬 체력으로 다시 열린다", FinalRun.chapter == 1 and GameState.player_hp == hearts and _s().boss.hp == FinalRun.ENDS[0], "(체력 %d, 보스 %d)" % [GameState.player_hp, _s().boss.hp])
+	_expect("같은 장이 하트를 하나 더 받아 가득 찬 체력으로 다시 열린다", FinalRun.chapter == 1 and GameState.player_hp == hearts + 1 and GameState.player_hp == GameState.effective_max_hp() and _s().boss.hp == FinalRun.ENDS[0], "(체력 %d, 보스 %d)" % [GameState.player_hp, _s().boss.hp])
 
 # 불 꺼진 장에서는 VEIL 이 총구를 맞춘다. 막힌 것이 없는 자리에서 쏘면 맞는다.
 func _rule_dark() -> void:
@@ -1025,6 +1025,8 @@ func _rule_last() -> void:
 	await _until(func() -> bool: return s.close != null and s.close._knot.open, 8.0)
 	_put(Vector2(250.0, FinalStage.FLOOR))
 	_p().facing = 1
+	_expect("마지막 장면에서는 싸움의 음악이 나오지 않는다", BgmPlayer._current_track == "", "(%s)" % BgmPlayer._current_track)
+	_expect("처음에는 VEIL의 글씨가 모두 하늘색이다", s.close.called == 0 and s.host.subtitles.taken == 0.0, "(%.2f)" % s.host.subtitles.taken)
 	_expect("쏘지 않으면 하고 싶던 말을 한다", await _until(func() -> bool: return s.told().has("end_2"), 9.0), "(%d마디)" % s.close.said)
 	var was: float = s.close.moved
 	await _wait(0.6)
@@ -1050,6 +1052,7 @@ func _rule_last() -> void:
 		shots += 1
 		_poke("attack")
 		await _wait(0.5)
+	_expect("돌아온 VEIL의 첫마디에는 보라색 글자가 없다", s.host.subtitles.taken == 0.0, "(%.2f)" % s.host.subtitles.taken)
 	_expect("일곱 발을 맞으면 끊긴다", s.close.done and not s.close.taken and s.close.hits == FinalClose.STRANDS - 1, "(%d발)" % (s.close.hits + 1))      # 마지막 한 발은 끊는 발이라 hits 에 들지 않는다
 	await _wait(1.5)
 	_put(Vector2(530.0, FinalStage.FLOOR))
@@ -1060,6 +1063,7 @@ func _rule_last() -> void:
 	_walk(0)
 	_expect("천이 내려앉은 다음에는 한 번 뛰어 넘어간다", _p().global_position.x > 640.0 + 62.0, "(x %d)" % int(_p().global_position.x))
 	_expect("천이 다 내려앉고 불이 돌아오면 끝난다", await _until(func() -> bool: return FinalRun.want == "end", 9.0))
+	_expect("이긴 다음에도 싸움의 음악은 돌아오지 않는다", BgmPlayer._current_track == "", "(%s)" % BgmPlayer._current_track)
 	await _leave()
 	# 끝까지 끊지 않으면 옛 VEIL 이 VEIL 의 자리를 차지하고, 방이 이 장면의 처음부터 다시 열린다.
 	await _boot(3, true)
@@ -1067,6 +1071,7 @@ func _rule_last() -> void:
 	await _until(func() -> bool: return s.close != null and s.close._knot.open, 8.0)
 	_put(Vector2(300.0, FinalStage.FLOOR))
 	_expect("끝까지 끊지 않으면 자리를 빼앗긴다", await _until(func() -> bool: return s.close.taken, FinalClose.MOVE + 3.0), "(%.1f초)" % s.close.moved)
+	_expect("그때는 VEIL의 글씨가 거의 다 보라색이다", s.host.subtitles.taken > 0.9, "(%.2f)" % s.host.subtitles.taken)
 	_expect("하고 싶던 말을 끝까지 했다", s.close.said == FinalClose.WORDS.size(), "(%d/%d)" % [s.close.said, FinalClose.WORDS.size()])
 	_expect("인사를 하고 넘어간다", await _until(func() -> bool: return FinalRun.want == "taken", 14.0))
 

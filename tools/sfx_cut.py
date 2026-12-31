@@ -178,22 +178,13 @@ def filt_(x: np.ndarray, lo: float, hi: float) -> np.ndarray:
 
 
 def line_retake(_: int) -> np.ndarray:
-    """옛 VEIL 이 장치를 도로 빼앗는다. 이어받는 소리를 거꾸로 놓은 모양이다. 맑던 솔과 레가 한 옥타브 넘게 끌려 내려가며 거칠어지고, 무거운 접점이 철컹 떨어지는 순간
-    반음으로 부딪히는 보랏빛 울림이 솟아올라 0.7초에 뚝 멎는다. 이어받을 때는 실이 뽑혀 나가고, 빼앗길 때는 풀려 돌아온다."""
-    m = Made(2050)
-    n = int(1.25 * R)
-    t = clock(n)
-    u = np.clip(t / SEIZE, 0, 1) ** 1.2
-    a, b = SOL4 * 2 ** (-1.0 * u), RE5 * 2 ** (-1.497 * u)                                                      # 196Hz 와 208Hz 로 떨어져 서로 부딪힌다
-    pure = np.sin(TAU * np.cumsum(a) / R) + 0.9 * np.sin(TAU * np.cumsum(b) / R)
-    rough = voice(a, 9, 150, 2400) + voice(b, 9, 150, 2400)
-    dragged = ((1 - u) * pure / 1.4 + 0.8 * u * unit(rough)) * np.minimum(t / 0.010, 1) * np.clip((SEIZE + 0.03 - t) / 0.03, 0, 1)
-    s = later(t, SEIZE)
-    grip = violet(n, 1 + 0.26 * np.clip(s / 0.45, 0, 1), 1900) * np.clip(s / 0.012, 0, 1) * (0.42 + 0.58 * np.clip(s / 0.42, 0, 1) ** 1.6) * np.clip((0.70 - t) / 0.025, 0, 1)
-    clack = at_(one_(hinge(m, int(0.6 * R), 147.0, 0.060, 1.0) + 0.45 * metal(m, int(0.6 * R), 291, 470.0, 12, 0.050, 5.0, 0.3)), SEIZE, n)
-    silk = swoop(m, n, 4600 * 2 ** (-2.0 * u), 0.32) * flicker(m, n, 20, 70, 0.7) * hump(t, 0.05, 0.07)
-    out = 0.46 * dragged + 0.40 * grip + 0.80 * clack + 0.075 * silk
-    return here(filt(np.tanh(out * 1.1), 75, 7000, 2), 0.22, n, 2, True)
+    """옛 VEIL 이 장치를 도로 빼앗는다. 최종 보스가 장치에 플러그를 꽂는 소리(sfx_final.seat)에서 날아오는 대목을 뺀 것이다. 하는 일이 같으니 소리도 같다.
+    앞의 둘은 모두 거슬린다는 말을 들었다. 음이 끌려 내려가던 것(2026-12-28)과, 0.16초 사이로 두 번 울려 "thirty" 라는 말처럼 들리던 녹음(2026-12-31)이다."""
+    import sfx_final
+    x = sfx_final.seat(0)[int(0.288 * R):].copy()
+    m = int(0.004 * R)
+    x[:m] *= (np.linspace(0, 1, m) if x.ndim == 1 else np.linspace(0, 1, m)[:, None])
+    return x
 
 
 def old_breath(_: int) -> np.ndarray:

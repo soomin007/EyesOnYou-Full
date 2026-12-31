@@ -158,10 +158,10 @@ func swells() -> bool:
 			return true
 	return false
 
-# 글을 담을 노드. 크기가 섞인 말만 RichTextLabel 이다. 자리는 다 나온 글에 맞춰 두므로 나오는 동안 흔들리지 않는다.
-func node(col: Color) -> Control:
+# 글을 담을 노드. 크기가 섞이거나 글자마다 색이 바뀌는 말만 RichTextLabel 이다. 자리는 다 나온 글에 맞춰 두므로 나오는 동안 흔들리지 않는다.
+func node(col: Color, turn: Turn = null) -> Control:
 	var out: Control = null
-	if not swells():
+	if turn == null and not swells():
 		var l: Label = UiKit.para(raw, _size, col, 0.0, _ink)
 		l.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 		out = l
@@ -185,6 +185,10 @@ func node(col: Color) -> Control:
 				s += body if int(run[1]) == _size else "[font_size=%d]%s[/font_size]" % [int(run[1]), body]
 			lines.append(s)
 		r.text = "\n".join(lines)
+		if turn != null:
+			turn.many = raw.length()
+			r.install_effect(turn)
+			r.text = "[turn]%s[/turn]" % r.text
 		out = r
 	out.custom_minimum_size.x = wide + 2.0
 	return out
@@ -208,6 +212,23 @@ static func rest(full: String, n: int, step: float) -> float:
 	if _ends(full, n - 1):
 		return clampf(step * 7.0, 0.14, 0.36)
 	return clampf(step * 3.0, 0.06, 0.16) if ",、，".contains(c) else 0.0
+
+# 다 나온 글자가 하나씩 다른 색으로 넘어간다. 번쩍이지 않게 글자마다 천천히 바뀌고, 차례는 이웃한 글자가 잇달아 넘어가지 않게 흩어 놓는다.
+class Turn:
+	extends RichTextEffect
+	const EACH: float = 0.16          # 글자 하나가 넘어가는 시간
+	const ALL: float = 1.1            # 모두 넘어간다면 걸리는 시간. 넘어갈 글자가 적으면 그만큼 일찍 끝난다
+	var bbcode: String = "turn"
+	var to: Color = UiKit.RIVAL
+	var share: float = 0.0            # 넘어갈 글자의 몫(0~1)
+	var after: float = 0.0            # 넘어가기 시작하는 때(초)
+	var many: int = 1
+
+	func _process_custom_fx(c: CharFXTransform) -> bool:
+		var turn_at: float = fposmod(float(c.relative_index) * 0.618 + 0.37, 1.0)
+		if turn_at < share:
+			c.color = c.color.lerp(to, smoothstep(0.0, EACH, c.elapsed_time - after - turn_at * ALL))
+		return true
 
 # 이름표를 큰 글자의 글줄에 맞춘다.
 static func seat(tag: Control, down: float) -> void:

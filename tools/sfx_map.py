@@ -270,6 +270,7 @@ FAMILY: dict = {
     "종이": ["envelope"],
     "케이블": ["box_knock", "box_loose", "line_cut", "veil_cut", "box_lid", "box_drop", "thread_tug", "thread_hit", "thread_cut", "plug_in", "thread_line", "thread_burn", "last_thread", "letter_pluck"],
     "이어받기": ["veil_take", "lamp_lit", "station_wake"],
+    "치기": ["takedown"],
     "빼앗기": ["line_retake", "old_breath"],
     "포탑": ["turret_turn", "turret_aim"],
     "우리 편의 총": ["gun_ours"],
@@ -387,6 +388,7 @@ PICKED = {"bullet_impact_enemy", "enemy_hurt", "enemy_patrol_fire", "enemy_snipe
 PICKED_NEAR, PICKED_GUN = 0.70, 50.0
 # 일부러 가깝게 두는 짝. 까닭을 함께 적는다
 KNOWN: dict = {
+    ("plug_in", "line_retake"): "둘 다 옛 VEIL 이 케이블을 꽂는 소리다",
     ("enemy_bomber_explode", "boss_dash"): "자폭병은 중간 보스와 한 방에 서지 않는다",
     ("enemy_bomber_explode", "last_thread"): "자폭병은 최종 보스와 한 방에 서지 않는다",
     ("boss_hurt", "box_knock"): "배전함(CutBox)은 보스가 있는 방에 놓지 않는다",

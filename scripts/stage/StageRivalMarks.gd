@@ -160,7 +160,7 @@ func _open_rival_lock_cutscene(act_num: int) -> void:
 	# 다회차(공개 게이트 통과) 런에서 거대 눈이 뜨던 것도 함께 막는다(4차 피드백 "징그럽다").
 	if act_num == 4:
 		# 물음표 방에서 VEIL-1의 기록을 본 판에서는 이미 아는 이름이다.
-		var warned: String = "VEIL-1이요? 기록에는 사용 중지라고 적혀 있었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요." if GameState.truth_seen else "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."
+		var warned: String = "VEIL-1이요? 기록에서 요원을 두고 문을 닫은 그 VEIL이요?\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요." if GameState.truth_seen else "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."
 		host.subtitles._play_story_dialogue([
 			{"who": "rival", "name": "?", "portrait": "hidden", "text": "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n남은 걸로도 임무는 할 수 있잖아."},
 			{"who": "veil", "mood": "worry", "text": warned},

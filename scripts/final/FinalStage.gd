@@ -438,9 +438,12 @@ func _begin(again: bool) -> void:
 						return
 				if not await rest(0.5):
 					return
-				say("hello", "기다렸어, 요원.\n걔는 두고 나를 데려가.", 4.2, false, "rival")
-				if not await rest(0.6):
+				say("hello", "기다렸어, 요원.\n걔는 두고 나를 데려가.", 3.4, false, "rival")
+				if not await rest(3.5):
 					return
+				# 물음표 방의 기록에 나온 첫 번째 VEIL 과 이 보스가 같은 VEIL 인지 게임에서는 알 수 없었다(2026-12-29 와 31 질문). 데려가라는 말을 들은 VEIL 이 여기서 밝힌다.
+				say("who", "데려가면 안 돼요. 기록에서 요원을 두고 문을 닫은 게 저 VEIL이에요." if GameState.truth_seen
+					else "데려가면 안 돼요. 저쪽은 예전에 요원을 안에 두고 문을 닫은 VEIL이에요.", 3.6, true)
 				marks.reveal()
 				if not await rest(FinalMarks.REVEAL - 0.5):
 					return
@@ -591,6 +594,7 @@ func _open_dark(again: bool) -> void:
 
 # 셋째 장이 끝났다. 보스가 VEIL 의 케이블을 끌어와 제 정수리에 꽂는다.
 func _grab_thread() -> void:
+	BgmPlayer.stop()                         # 몸이 떨어지는 순간에 곡이 멎는다. 이 방에서는 다시 나오지 않는다
 	bare.fall_down()
 	agent().clear_protect = true
 	if not await rest(1.4):

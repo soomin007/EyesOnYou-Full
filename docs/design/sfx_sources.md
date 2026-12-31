@@ -25,7 +25,7 @@
 | 화물을 끌어 올릴 때 | `weight_hoist` | METLMvmt-GIRDERS_Steel girders wrench and tear; creaking metal_CS_USC | [SSE_Library_METAL](https://archive.org/details/SSE_Library_METAL) | 0.05초 |
 | 케이블이 끊어질 때 | `thread_cut` | R25-12-Large Plucked Bow on Wood | [Red_Library_Foley_Props_3](https://archive.org/details/Red_Library_Foley_Props_3) | 9.69, 38.7초 |
 | 케이블에서 불꽃이 튈 때 | `thread_burn` | G32-08-Buzzing Sparks | [GOLD_TAPE_32_Electricity](https://archive.org/details/GOLD_TAPE_32_Electricity) | 2.65초 |
-| 옛 VEIL이 장치를 도로 빼앗거나 케이블을 꽂을 때 | `line_retake` | R16-35-Metal Thump | [Red_Library_Metal](https://archive.org/details/Red_Library_Metal) | 1.27초 |
+| 붙은 적을 개머리판으로 칠 때 | `takedown` | R29-27-Short Impact Sweeteners | [Red_Library_Impacts](https://archive.org/details/Red_Library_Impacts) | 0.69초. 빠르기만 조금씩 달리한 세 가지 |
 | 마지막 케이블이 끊어질 때 | `last_thread` | ELECSprk_Loud electrical effect; sparks and hum_CS_USC | [SSE_Library_ELECTRICITY](https://archive.org/details/SSE_Library_ELECTRICITY) | 0.04초 |
 | 무너지는 터널이 쫓아올 때(이어지는 소리) | `cave_rumble` | NATDAval_Boulders crashing down mountain [two speeds]_CS_USC | [SSE_Library_NATURAL_DISASTER](https://archive.org/details/SSE_Library_NATURAL_DISASTER) | 2.2초 |
 
@@ -43,3 +43,11 @@
 - 보스가 팔을 내려찍는 소리는 1번을 골랐지만 날카로운 음이 섞여 있어 자주 들으면 귀가 아플 것 같다고 했다. 2200Hz 위를 10dB 줄였다(`sfx_rec.py` 의 `SOFT`).
 - 케이블이 끊기는 소리 셋(전기가 튀는 소리, 쇠고리, 불꽃)은 모두 별로라고 했다. 팽팽하던 굵은 줄이 튕기는 소리로 바꾸었다.
   채찍 소리도 넣어 보았으나 폭발음과 너무 가깝게 재어졌다. 비교할 수 있게 듣기 페이지에 함께 두었다.
+
+## 사용자가 듣고 답한 것 (2026-12-31)
+
+- 마지막 장면에서 케이블이 꽂힐 때의 소리(`line_retake`)가 "thirty"라는 말처럼 들리고, 보라색이 다 넘어온 다음에 한 번 더 나서 이상하다고 했다.
+  R16-35-Metal Thump 의 1.27초 자리였는데, 재어 보니 0.16초 사이로 두 번 울린다. 사람 말의 음절이 그만큼 떨어져 있어서 두 음절짜리 낱말로 들린다.
+  최종 보스가 장치에 플러그를 꽂을 때의 소리(`plug_in`)에서 날아오는 대목을 뺀 것으로 바꾸었고, 다 넘어온 다음에는 아무 소리도 내지 않는다.
+  새 소리를 고를 때는 몇 번 솟는지부터 센다. 같은 녹음의 4.17초 자리는 한 번만 울리지만 경비의 총소리와 너무 가까워서(0.58) 쓰지 않았다.
+- 케이블이 끊기는 소리(`thread_cut`, `last_thread`)는 조금만 줄여 달라고 해서 3dB 줄였다(`SfxTier.NUDGE`).

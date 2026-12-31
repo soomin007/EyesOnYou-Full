@@ -3,7 +3,9 @@ extends Node2D
 
 # 끝 장면 "마지막 케이블". 몸을 잃은 옛 VEIL 이 VEIL 의 케이블을 끌어와 제 정수리에 꽂고, 그 선을 타고 VEIL 의 자리로 옮겨 간다.
 # 요원의 단말에는 VEIL 이 하나만 들어간다. 그래서 옮기는 동안 화면의 표시와 가장자리의 빛이 하늘빛에서 보랏빛으로 하나씩 물들고,
-# VEIL 의 외침은 갈수록 흐려지고 짧게 끊긴다. 번쩍이는 것은 없다. 말할 때마다 화면이 켜졌다 꺼지면 눈이 아프다(2026-12-29).
+# VEIL 의 외침은 갈수록 흐려지고 짧게 끊긴다. 글씨도 하늘색으로 시작해서 한 글자씩 보라색으로 넘어간다(StageSubtitles.taken).
+# 번쩍이는 것은 없다. 말할 때마다 화면이 켜졌다 꺼지면 눈이 아프다(2026-12-29). 싸움의 음악도 여기서부터는 나오지 않는다. 이긴 다음에 긴박한 곡이
+# 다시 나오면 어울리지 않는다(2026-12-31).
 #
 # 보랏빛이 케이블을 거슬러 천장까지 오르면 다 옮긴 것이다(MOVE 초). 쏘면 가닥이 하나씩 끊기고 보랏빛이 그만큼 밀려나며, 일곱 가닥을 끊으면 끝난다.
 # 어디서 쏘든 한 발은 한 발이다. 두건이 매달려 있으므로 천에 맞아도 케이블이 당겨진다.
@@ -20,7 +22,7 @@ const ROOM: Rect2 = Rect2(640.0 - 54.0, FinalStage.FLOOR - 116.0, 108.0, 116.0) 
 const STRANDS: int = 7                   # 이만큼 맞으면 끊긴다. 쉬지 않고 쏘면 사 초 남짓이다
 const GAP: float = 0.26
 const PULL: Vector2 = Vector2(1.3, 1.5)  # 케이블이 끌려 내려오기 시작하는 때와, 정수리에 꽂힐 때까지 걸리는 시간. VEIL 의 말을 다 읽고 나서 꽂힌다
-const CLACK: float = 0.02                # 빼앗기는 소리(line_retake)에서 걸쇠가 물리는 때. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
+const CLACK: float = 0.01                # 꽂히는 소리(line_retake)의 앞머리. 이만큼 먼저 틀어 꽂히는 순간에 맞춘다
 const MOVE: float = 43.5                 # 다 옮겨 가는 데 걸리는 시간. 옛 VEIL 이 하고 싶던 말은 서른여섯쯤에 끝난다
 const PUSHED: float = 1.0                # 가닥이 하나 끊길 때마다 보랏빛이 밀려나는 시간. 쏘기 시작하면 늦지 않는다
 const LULL: float = 1.4                  # 총소리가 멎고 이만큼 지나면 하던 말을 잇는다
@@ -128,6 +130,8 @@ func _cable(low: float) -> CutCable:
 
 func play() -> void:
 	stage.silence()
+	BgmPlayer.stop()
+	stage.host.subtitles.taken = 0.0
 
 func _plug() -> void:
 	plugged = true
@@ -169,14 +173,14 @@ func _physics_process(delta: float) -> void:
 		stage.say("end_mute", "저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!", 3.4, true)
 	if not _heard and t >= PULL.x + PULL.y - CLACK:
 		_heard = true
-		SfxPlayer.play("line_retake", 0.0, 1.0, "boss_plug")        # 지하철 시험판에서 열차를 도로 빼앗길 때와 같은 소리다
+		SfxPlayer.play("line_retake", 0.0, 1.0, "boss_plug")        # 맡긴 장치를 도로 빼앗길 때와 같은 소리다
 	if not plugged:
 		if t >= PULL.x + PULL.y:
 			_plug()
 		return
 	stage.apart = true
 	_dye(moved / MOVE)
-	stage._duck_to = -26.0
+	stage.host.subtitles.taken = smoothstep(0.08, 0.95, moved / MOVE)
 	_sway = maxf(0.0, _sway - delta * 2.2)
 	_still += delta
 	moved += delta
@@ -208,14 +212,11 @@ func _dye(k: float) -> void:
 	if stage.host.dark._lines != null:           # 발판의 줄은 두건에서 가까운 쪽부터 물든다
 		(stage.host.dark._lines.material as ShaderMaterial).set_shader_parameter("taken", Vector3(AT.x, AT.y - 40.0, 800.0 * k))
 
-# VEIL 이 외친다. 옛 VEIL 의 말을 끊지 않고 그 위에 겹친다. 밀려날수록 글이 작아지고 흐려지고 보랏빛이 섞인다. 옛 VEIL 의 글씨는 그만큼 커진다(_tell).
+# VEIL 이 외친다. 옛 VEIL 의 말을 끊지 않고 그 위에 겹친다. 밀려날수록 글이 작아지고 흐려지고, 보라색으로 넘어가는 글자가 늘어난다. 옛 VEIL 의 글씨는 그만큼 커진다(_tell).
 func _call(line: String, secs: float) -> void:
 	var t_: TalkLine = stage.host.subtitles.shout(line, secs, 0 if moved < MOVE * 0.36 else UiKit.SAID if moved < MOVE * 0.65 else UiKit.BODY)
 	if t_ != null:
-		var k: float = clampf(moved / MOVE, 0.0, 1.0)
-		t_.fade_to = lerpf(1.0, 0.45, k)
-		var hue: Color = Color.WHITE.lerp(StageHud.DYED, k)
-		t_.modulate = Color(hue.r, hue.g, hue.b, t_.modulate.a)
+		t_.fade_to = lerpf(1.0, 0.6, clampf(moved / MOVE, 0.0, 1.0))
 
 # 말은 두건의 옆, 요원이 서 있지 않은 쪽의 어둠에 떠오른다.
 func _tell(key: String, line: String, secs: float) -> void:
@@ -283,6 +284,7 @@ func _on_cut() -> void:
 	if stage.voice != null:
 		stage.voice.shatter(stage.feet() + Vector2(0.0, -30.0), 1.4)
 	stage.silence()                          # 하던 말이 케이블과 함께 끊긴다
+	stage.host.subtitles.taken = 0.0         # 돌아온 VEIL 의 첫마디부터는 다시 온전히 하늘색이다
 	stage.boss.hp = 0
 	stage.bar.visible = false                # 화면의 표시가 돌아올 때 보스의 체력 막대는 돌아오지 않는다
 	var push: float = signf(AT.x - stage.feet().x)
@@ -300,7 +302,6 @@ func _on_cut() -> void:
 	SfxPlayer.play("last_thread")
 	if not await stage.rest(1.5):            # 아무도 말하지 않는 틈
 		return
-	stage._duck_to = 0.0
 	_back()
 	stage.light_up(2.6)
 	SfxPlayer.play("veil_take", -4.0, 1.0, "lights_back")      # 방의 불은 VEIL 이 되찾아 켠다. 장치를 이어받을 때와 같은 소리다
@@ -330,7 +331,6 @@ func _on_taken() -> void:
 	stage.agent().clear_protect = true
 	_cord.paint(FinalWork.VIOLET)
 	_whole.paint(FinalWork.VIOLET)
-	SfxPlayer.play("line_retake", 0.0, 0.84, "boss_plug")
 	if not await stage.rest(1.8):
 		return
 	stage.bar.visible = false                # 몸을 버리고 나갔다. 쏠 것이 없다

@@ -86,6 +86,19 @@ func run(hold: float, fade_in: float = 0.3, cut: bool = false) -> void:
 	tw.tween_callback(leave.bind(0.5))
 	type_in()
 
+# 글씨를 from 색으로 적고, 다 나온 다음 share 만큼의 글자를 하나씩 to 로 넘긴다. 뜨자마자 부른다. 두 목소리가 겹치는 장면에서만 쓴다(StageSubtitles.taken).
+func turn(from: Color, to: Color, share: float) -> void:
+	var fx := SayPace.Turn.new()
+	fx.to = to
+	fx.share = share
+	fx.after = 0.15 + _pace.total
+	var was: Control = _say
+	_say = _pace.node(from, fx)
+	was.add_sibling(_say)
+	was.get_parent().remove_child(was)      # 치던 것도 이 노드와 함께 멎는다(type_in)
+	was.queue_free()
+	type_in()
+
 # 검은 화면의 정산처럼 다른 것과 함께 나타나는 자리. 치지 않고 한 번에 보인다.
 func show_plain(wait: float) -> void:
 	add_theme_stylebox_override("panel", StyleBoxEmpty.new())

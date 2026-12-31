@@ -150,7 +150,8 @@ func _send(way: int, p: Player) -> void:
 	e.senses.rouse()
 	crew.append(e)
 	if crew.size() == 2:
-		night._say("gap", "밝으니까 방탄조끼 틈이 보여요. 앞에서 쏴도 한 발이면 됩니다.", 3.2)
+		# 불이 켜졌는데도 조준이 이어지는 것이 맞느냐는 질문을 받았다(2026-12-31). 조준은 VEIL 과 끊겼을 때만 사라진다. 가장 바쁜 순간에 조작이 바뀌면 안 된다.
+		night._say("gap", "밝아도 조준은 제가 할게요. 방탄조끼 틈이 보여서 앞에서 쏴도 한 발이면 됩니다.", 3.8)
 
 # 증원이 들어오는 자리. 화면 밖이고 요원에게서 떨어진 쪽이다.
 func _way_in(way: int, p: Player) -> float:
