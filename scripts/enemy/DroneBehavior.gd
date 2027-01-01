@@ -224,8 +224,9 @@ func _sync_hover_volume() -> void:
 	if _hover_audio == null:
 		return
 	# 슬라이더 0이면 -80dB로 완전 무음. 그 외엔 HOVER_VOLUME_DB + linear_to_db(slider).
+	# 요원이 문으로 나가면 방의 다른 소리와 함께 잦아든다.
 	var v: float = clampf(GameState.sfx_volume, 0.0, 1.0)
-	if v <= 0.001:
+	if v <= 0.001 or SfxPlayer.room_db() <= SfxPlayer.GONE_DB:
 		_hover_audio.volume_db = -80.0
 	else:
-		_hover_audio.volume_db = HOVER_VOLUME_DB + linear_to_db(v)
+		_hover_audio.volume_db = HOVER_VOLUME_DB + linear_to_db(v) + SfxPlayer.room_db()

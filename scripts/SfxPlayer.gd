@@ -225,11 +225,40 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _left_pace > 0.0:          # 방이 지워지면 _left 는 null 과 같아지므로 그것으로 재지 않는다
+		_sink(delta)
 	if _dip_left <= 0.0 and _dip <= 0.0:
 		return
 	_dip_left -= delta
 	_dip = move_toward(_dip, _dip_to, DIP_IN * delta) if _dip_left > 0.0 else move_toward(_dip, 0.0, DIP_OUT * delta)
 	BgmPlayer.lean(-_dip)
+
+# 요원이 문으로 나가면 방에서 나던 소리를 화면과 함께 줄인다. 요원은 이미 떠났는데 드론의 날개 소리만 검은 화면 위에 남아 있으면
+# 거슬린다(2027-01-01 사용자). 다음 장면이 열리면 저절로 돌아온다. 발소리와 메뉴의 소리처럼 자리 없이 나는 것은 그대로 둔다.
+const GONE_DB: float = -46.0             # 이만큼 줄면 내지 않는다
+var _left: Variant = null                # 나가고 있는 방
+var _left_db: float = 0.0
+var _left_pace: float = 0.0              # 1초에 줄이는 만큼(dB)
+
+func leave_room(room: Node, secs: float) -> void:
+	_left = room
+	_left_pace = maxf(_left_pace, -GONE_DB / maxf(secs, 0.05))
+
+# 방에서 나는 소리에 더할 크기(dB). 이어지는 소리를 제 재생기로 내는 쪽(드론, CutSound)도 이것을 더한다.
+func room_db() -> float:
+	return _left_db
+
+func _sink(delta: float) -> void:
+	if not is_instance_valid(_left) or not (_left as Node).is_inside_tree():
+		_left = null
+		_left_db = 0.0
+		_left_pace = 0.0
+		return
+	var was: float = _left_db
+	_left_db = maxf(_left_db - _left_pace * delta, GONE_DB)
+	for p in _players2d:
+		if p.playing:
+			p.volume_db += _left_db - was
 
 # 그 소리의 층. 남의 소리를 빌려 쓰는 자리는 자리의 이름으로 찾는다. 적어 두지 않은 소리는 총과 같은 가운데 층으로 친다.
 func tier_of(id: String, cue: String = "") -> int:
@@ -375,7 +404,7 @@ func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitc
 		return 0
 	var one: Array = _dressed(id, cue, [stream, like[1], like[2]])
 	var tier: int = tier_of(id, cue)
-	var i: int = _seat(1, _next_idx2d, tier, one[0].get_length() / (pitch * float(one[2]))) if one[0] != null else -1
+	var i: int = _seat(1, _next_idx2d, tier, one[0].get_length() / (pitch * float(one[2]))) if one[0] != null and _left_db > GONE_DB else -1
 	if i < 0:
 		sfx_played.emit(id if cue == "" else cue)
 		return 0
@@ -387,7 +416,7 @@ func play_at(id: String, world_pos: Vector2, volume_offset_db: float = 0.0, pitc
 	player.attenuation = Tier.FADE[tier]
 	player.global_position = world_pos
 	var preset_offset: float = float(VOLUME_OFFSETS.get(like[0], 0.0))
-	player.volume_db = _target_db() + BOTH_EARS + preset_offset + volume_offset_db + float(one[1]) + _crowded(id, cue, tier)
+	player.volume_db = _target_db() + BOTH_EARS + preset_offset + volume_offset_db + float(one[1]) + _crowded(id, cue, tier) + _left_db
 	player.pitch_scale = pitch * float(one[2])   # 풀 재사용 · 매 재생 무조건 대입
 	player.play()
 	_make_room(tier, cue)

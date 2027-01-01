@@ -33,6 +33,7 @@ var _steps: ExitSteps = null
 var _away: AgentAway = null
 var _from: Vector2 = Vector2.INF         # 옆모습으로 나갈 때 출발한 자리
 var _thud: float = 0.0                   # 문 앞에 내려앉은 세기
+var _came: float = -1.0                  # 문에 닿은 순간의 가로 빠르기. 달려왔는지 걸어왔는지를 이것으로 안다
 var _hold: float = HOLD
 var _deep: float = BakedRoom.recess()    # 문이 선 벽이 다른 방보다 더 물러난 깊이. 선로가 그 앞을 지나는 방이 그렇다
 
@@ -63,6 +64,7 @@ func step(dt: float) -> void:
 	var at: Vector2 = _p.global_position
 	if is_nan(_deck):
 		_deck = _floor()
+		_came = absf(_p.velocity.x)
 	if not _walking():
 		if not _p.is_on_floor() or absf(at.y - _deck) > 40.0 or absf(at.x - _x) > NEAR:
 			_come_down(dt)
@@ -106,6 +108,7 @@ func _set_out() -> void:
 	var now := ExitSteps.Start.new()
 	now.at = at
 	now.speed = _p.velocity.x
+	now.came = _came
 	now.face = _p.facing
 	now.soles = AgentAway.soles_of(rig)
 	now.phase = rig.phase

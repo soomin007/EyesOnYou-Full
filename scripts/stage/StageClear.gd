@@ -69,6 +69,7 @@ func _bolt(shut: bool) -> void:
 func _walk_out() -> ExitWalk:
 	if host.player == null or not is_instance_valid(host.player):
 		return null
+	SfxPlayer.leave_room(host, 0.7)
 	var own: ExitWalk = host.hall.walk_out()
 	if own != null or _door == Vector2.ZERO:
 		return own
@@ -450,6 +451,7 @@ func _begin_clear_sequence() -> void:
 # 화면 전체 검은색 페이드 · duration의 후반 60% 시간 동안 0 → 0.85로 진행.
 # 다음 씬 전환 전에 정리되지 않으니 자연스럽게 검은 화면 → BRIEFING/STAGE 전환.
 func _do_clear_fade(duration: float) -> void:
+	SfxPlayer.leave_room(host, duration)
 	var layer := CanvasLayer.new()
 	layer.layer = 38
 	host.add_child(layer)

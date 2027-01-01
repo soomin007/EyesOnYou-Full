@@ -20,10 +20,12 @@ const RAIL_R: Vector4 = Vector4(1.5, 0.9, 1.3, 1.3)
 const TREAD_AT: float = -3.6               # 첫 층계를 딛는 자리
 const LANE: float = 80.5                   # 오르는 줄의 깊이. 층계는 74.8 에서 110 까지다
 
-const CRUISE: float = 108.0                # 안으로 걸어 들어가는 빠르기. 56px 이 1.8m 이니 초속 3.5m, 서둘러 걷는 정도다
+# 앞의 값은 서 있다가 걸어 들어갈 때, 뒤의 값은 달려왔을 때의 것이다. 처음에는 달려와도 걸음으로 늦춰서 들어갔는데, 쫓기듯이 뛰다가
+# 계단 앞에서 갑자기 느긋하게 걷는 것으로 보였다(2027-01-01 사용자). 그래서 달려왔으면 계단까지 뛰어 올라간다.
+const CRUISE: Vector2 = Vector2(108.0, 212.0)      # 안으로 들어가는 빠르기. 108 은 초속 3.5m, 서둘러 걷는 정도다
 const SETTLE: float = 0.14                 # 달려온 빠르기가 가라앉는 시간
-const PACE: float = 0.25                   # 걸음 하나에 드는 시간
-const CLIMB: float = 0.20                  # 층계 하나에 드는 시간
+const PACE: Vector2 = Vector2(0.25, 0.19)  # 걸음 하나에 드는 시간
+const CLIMB: Vector2 = Vector2(0.20, 0.125)        # 층계 하나에 드는 시간
 const AHEAD: float = 9.0                   # 발이 몸보다 이만큼 앞에서 땅에 닿고, 이만큼 뒤에서 떨어진다
 const BEHIND: float = 15.0
 const APART: float = 2.4                   # 몸 가운데에서 발까지
@@ -34,6 +36,7 @@ const RUN_STRIDE: float = 112.0            # 옆모습이 달릴 때 한 바퀴(
 class Start:
 	var at: Vector2 = Vector2.ZERO
 	var speed: float = 0.0                 # 가로 빠르기. 왼쪽이면 음수다
+	var came: float = 0.0                  # 문에 닿은 순간의 빠르기. 떠서 닿았으면 문 앞에 내려앉느라 speed 는 그보다 느리다
 	var face: int = 1
 	var soles: PackedVector3Array = PackedVector3Array([Vector3.ZERO, Vector3.ZERO])      # 오른발과 왼발. x 는 몸에서 오른쪽, y 는 올라간 높이, z 는 뒤꿈치가 들린 각도
 	var phase: float = 0.0                 # 옆모습의 걸음 위상(HumanRig.phase)
@@ -53,11 +56,13 @@ class Print:
 
 var prints: Array[Print] = []
 var arrive: float = 0.0                    # 첫 층계를 딛고 서는 때
+var hurry: float = 0.0                     # 달려온 정도(0~1)
 var _door: Vector2 = Vector2.ZERO
 var _from: Start = null
 var _route: PackedVector2Array = PackedVector2Array()      # 바닥에서 몸이 지나는 길(x, z)
 var _far: PackedFloat32Array = PackedFloat32Array()        # 길의 처음에서 거기까지의 거리
 var _v0: float = 0.0
+var _cruise: float = CRUISE.x
 var _settle: float = SETTLE
 var _h0: float = 0.0                       # 문턱과 지금 딛고 선 바닥의 높이 차이
 var _face: float = 0.0
@@ -75,7 +80,9 @@ func plan(door: Vector2, eye: Vector2, from: Start) -> void:
 	_h0 = door.y - from.at.y
 	var s: float = float(from.face)
 	_v0 = clampf(from.speed * s, 0.0, 260.0)
-	_settle = SETTLE + deep * 0.006 if _v0 > CRUISE else 0.06      # 문까지 멀면 달려온 빠르기를 그만큼 오래 쓴다
+	hurry = smoothstep(130.0, 220.0, maxf(_v0, from.came))
+	_cruise = _by(CRUISE)
+	_settle = SETTLE + deep * 0.006 if _v0 > _cruise else 0.06 + 0.06 * hurry      # 문까지 멀면 달려온 빠르기를 그만큼 오래 쓴다
 	_face = 0.0 if s > 0.0 else PI
 	var x0: float = from.at.x - door.x
 	fence_at = RAIL_AT + deep
@@ -90,7 +97,7 @@ func plan(door: Vector2, eye: Vector2, from: Start) -> void:
 	var land: float = ((1.0 if from.phase >= 0.5 else 0.5) - from.phase) * RUN_STRIDE / maxf(_v0, 1.0)
 	if _v0 < 90.0:
 		next = 0 if (from.soles[0].x - from.soles[1].x) * s < 0.0 else 1
-		land = 0.19
+		land = lerpf(0.19, 0.13, hurry)
 	land = clampf(land, 0.05, 0.22)
 	_lay_prints(next, land)
 	_turn = clampf(absf(_course(0.10) - _face) * 0.17, 0.12, 0.27)
@@ -107,6 +114,9 @@ func plan(door: Vector2, eye: Vector2, from: Start) -> void:
 			if i == next:
 				p.off = minf(p.off, maxf(land - 0.17, 0.0))
 		_start.append(p)
+
+func _by(two: Vector2) -> float:
+	return lerpf(two.x, two.y, hurry)
 
 # 몸이 지나는 길. 난간의 왼쪽 끝을 돌아 계단에 오른다. 다만 문은 대개 화면의 오른쪽에 있어서 깊이 들어갈수록 왼쪽으로 당겨져 보인다.
 # 난간의 끝이 왼쪽 문설주 뒤에 있으면 몸이 가리지 않을 만큼만 왼쪽으로 간다. 그때는 난간이 어디서 시작하는지도 보이지 않는다.
@@ -143,7 +153,8 @@ func _shown(s: float, eye_x: float, z: float) -> float:
 
 func _lay_prints(next: int, land: float) -> void:
 	var first: float = land + AHEAD / _pace(land)
-	var n: int = maxi(1, roundi((arrive - first) / PACE))
+	var climb: float = _by(CLIMB)
+	var n: int = maxi(1, roundi((arrive - first) / _by(PACE)))
 	arrive = maxf(arrive, first + 0.17)
 	var step: float = (arrive - first) / float(n)
 	for k in STEPS:
@@ -162,9 +173,9 @@ func _lay_prints(next: int, land: float) -> void:
 			p.at = Vector3(at.x, _level(at.y), at.y)
 		else:
 			var i: int = k - n
-			p.mid = arrive + CLIMB * float(i)
-			p.on = p.mid - CLIMB * 0.52
-			p.off = p.mid + CLIMB * 0.55
+			p.mid = arrive + climb * float(i)
+			p.on = p.mid - climb * lerpf(0.52, 0.42, hurry)
+			p.off = p.mid + climb * lerpf(0.55, 0.50, hurry)
 			p.at = Vector3(TREAD_AT + TREAD.x * float(i), _tread(i), LANE - APART * side)
 			if i == 0:
 				p.at.z = 79.0 - APART * side * 0.6
@@ -198,10 +209,10 @@ func _tread(i: int) -> float:
 	return maxf(TREAD.y * float(i + 1), _from.sill)
 
 func _went(t: float) -> float:
-	return CRUISE * t + (_v0 - CRUISE) * _settle * (1.0 - exp(-t / _settle))
+	return _cruise * t + (_v0 - _cruise) * _settle * (1.0 - exp(-t / _settle))
 
 func _pace(t: float) -> float:
-	return maxf(CRUISE + (_v0 - CRUISE) * exp(-t / _settle), 60.0)
+	return maxf(_cruise + (_v0 - _cruise) * exp(-t / _settle), 60.0)
 
 func _when(far: float) -> float:
 	var t: float = 0.0
@@ -273,15 +284,15 @@ func _steps_of(i: int, t: float) -> Array[Print]:
 # 몇 번째 발 위를 지나고 있는가. 정수이면 바로 그 발 위다
 func _beat(t: float) -> float:
 	if t <= prints[0].mid:
-		return 1.0 - (prints[0].mid - t) / PACE
+		return 1.0 - (prints[0].mid - t) / _by(PACE)
 	for k in STEPS - 1:
 		if t < prints[k + 1].mid:
 			return float(k + 1) + (t - prints[k].mid) / (prints[k + 1].mid - prints[k].mid)
-	return float(STEPS) + (t - prints[STEPS - 1].mid) / CLIMB
+	return float(STEPS) + (t - prints[STEPS - 1].mid) / _by(CLIMB)
 
 func pose(t: float, g: AgentAway.Figure) -> void:
 	var climb: float = smoothstep(arrive - 0.14, arrive + 0.04, t)
-	var run: float = clampf(_v0 / 240.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.34, t))
+	var run: float = maxf(clampf(_v0 / 240.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.34, t)), 0.86 * hurry)
 	var fresh: float = 1.0 - smoothstep(0.0, 0.22, t)            # 옆모습의 자세가 남아 있는 정도
 	g.root = root(t)
 	g.way = way(t)
@@ -294,11 +305,12 @@ func pose(t: float, g: AgentAway.Figure) -> void:
 	g.bent = lerpf(0.62, 1.55, run)
 	g.held = lerpf(1.24, 1.60, run)
 	g.twist = 0.10 * g.swing[0]
-	g.lean = lerpf(0.16 + 0.13 * climb, _from.lean, fresh)
+	g.lean = lerpf(0.16 + 0.13 * climb + 0.12 * hurry, _from.lean, fresh)
 	g.ahead = _from.hip.x * fresh
 	g.drop = -0.35 * cos(TAU * (beat - 0.12))
 	var dip: float = _from.thud * 5.0 * t * 15.0 * exp(1.0 - t * 15.0)
-	var hip: float = lerpf(lerpf(23.9, 22.6, climb), _from.hip.y, fresh) - dip
+	var bounce: float = 1.1 * hurry * cos(TAU * beat)            # 뛰는 몸은 발을 딛고 지날 때 가장 낮다
+	var hip: float = lerpf(lerpf(23.9, 22.6, climb) - 0.9 * hurry - bounce, _from.hip.y, fresh) - dip
 	var f := Vector2(cos(g.way), sin(g.way))
 	var mid: Vector2 = Vector2(g.root.x, g.root.z) + f * g.ahead + Vector2(f.y, -f.x) * g.sway
 	for i in 2:
@@ -350,7 +362,7 @@ func _place_foot(i: int, t: float, g: AgentAway.Figure) -> void:
 		var rise: float = to.at.y - from.at.y
 		var hop: float = smoothstep(2.0, 8.0, rise)
 		at = at.lerp(from.at.lerp(to.at, smoothstep(0.12, 0.94, w)), hop)
-		up = from.at.y + rise * smoothstep(0.0, lerpf(1.0, 0.62, hop), w) + lerpf(5.2, 3.6, hop) * sin(PI * pow(w, 0.85))
+		up = from.at.y + rise * smoothstep(0.0, lerpf(1.0, 0.62, hop), w) + lerpf(lerpf(5.2, 8.4, hurry), lerpf(3.6, 5.0, hurry), hop) * sin(PI * pow(w, 0.85))
 		g.tilt[i] = lerpf(0.64, 0.95, sin(PI * minf(w * 2.0, 1.0))) * (1.0 - smoothstep(0.25, 0.80, w)) - 0.20 * smoothstep(0.70, 1.0, w)
 	at.y = up
 	g.sole[i] = _world(at)

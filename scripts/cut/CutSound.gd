@@ -95,7 +95,7 @@ func _play(id: String, at: Vector2, db: float, pitch: float, delta: float) -> vo
 		return
 	if at != Vector2.INF:
 		p.global_position = at if not p.playing else p.global_position.lerp(at, 1.0 - exp(-14.0 * delta))
-	p.volume_db = SfxPlayer._target_db() + float(one[1]) + float(one[2])
+	p.volume_db = SfxPlayer._target_db() + float(one[1]) + float(one[2]) + SfxPlayer.room_db()
 	p.pitch_scale = pitch
 	if not p.playing:
 		p.play()
