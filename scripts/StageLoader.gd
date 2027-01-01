@@ -38,6 +38,7 @@ const ORDER: Array = [
 	"scripts/gfx/RoomCtx.gd",
 	"scripts/stage/Flight.gd",
 	"scripts/gfx/BakedMachines.gd",
+	"scripts/ui/LightBox.gd",
 	"scripts/ui/SteelBox.gd",
 	"scripts/night/NightRules.gd",
 	"scripts/ui/VeilFace.gd",

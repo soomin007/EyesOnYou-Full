@@ -365,6 +365,7 @@
 | 이번에는 정말입니다. 이쪽이 안전합니다. | This time I mean it. This way is safe. | `_setup_rival_lure` |
 | VEIL에게 맡긴 장치와 끊은 장치 중 어느 쪽이 많은지에 따라 엔딩이 달라집니다 | The ending depends on whether you entrust more devices to VEIL or cut more of them | `_device_line` |
 | 이 길로 가기 | Take this route | `_build_foot` |
+| 메인 메뉴 | Main Menu | `_build_foot` |
 | ←/→ : 이동   ENTER : 선택   ESC : 메인 메뉴 | ←/→ : Move   ENTER : Select   ESC : Main Menu | `_refresh_hint` |
 | D-Pad/스틱 : 이동   A : 선택   B : 메인 메뉴 | D-Pad/Stick : Move   A : Select   B : Main Menu | `_refresh_hint` |
 
@@ -442,60 +443,60 @@ VEIL 의 말을 모아 두는 곳.
 | 이건 저보다 요원이 잘 아실 거예요. | You'd know this better than I do, Agent. | `SKILL_GENERIC_COMMENTS` |
 | 뭘 고르시든 거기에 맞추겠습니다. | Whatever you pick, I'll adjust. | `SKILL_GENERIC_COMMENTS` |
 | 급한 것부터 고르세요. 나머지는 다음에 또 나와요. | Take what you need most. The rest will come around again. | `SKILL_GENERIC_COMMENTS` |
-| 경비는 가까이 붙으면 총으로 때려요. 총을 치켜들면 물러나고, 달려오면 뛰어넘으세요. | Up close, a guard swings his gun at you. Back off when he raises it, and jump over when he charges. | `DEATH_TIP` |
+| 경비는 멀면 쏘고 가까우면 때려요. 계속 움직이면서 쏘세요. | Guards shoot from afar and hit you up close. Keep moving while you shoot. | `DEATH_TIP` |
 | 빨간 선이 따라오다 멈추면 곧 쏩니다. 그때 자리를 옮기세요. | The red line follows you, then stops. The shot comes right after, so move then. | `DEATH_TIP` |
 | 빨간 선이 하얘지면 곧 쏩니다. 그때 자리를 옮기세요. | When the red line turns white, the shot comes right after. That's when you move. | `DEATH_TIP` |
 | 빨간 선이 하얘지면 큰 로봇이 곧 쏩니다. 금방은 안 쓰러지니까 피하면서 쏘세요. | When the red line turns white, the big robot is about to fire. It won't go down fast, so keep dodging while you shoot. | `DEATH_TIP` |
-| 선이 하얘지면 더는 안 따라와요. 그때 비키시면 됩니다. | Once the line turns white, it stops following you. Move then. | `DEATH_TIP` |
-| 뛰는 쪽 앞에다 폭탄을 떨어뜨립니다. 떨어지는 게 보이면 돌아서세요. | It drops bombs ahead of where you're running. When you see one fall, turn around. | `DEATH_TIP` |
-| 총에 맞고도 몇 걸음은 더 와요. 멀리서 쏘고 물러나세요. | It keeps coming a few steps even after it's hit. Shoot from far away, then back off. | `DEATH_TIP` |
+| 저격수의 선은 하얘지면 안 따라와요. 그때 비키시면 됩니다. | Once a sniper's line turns white, it stops following you. Move then. | `DEATH_TIP` |
+| 드론은 요원 앞쪽에 폭탄을 떨어뜨려요. 떨어지는 게 보이면 돌아서세요. | Drones drop bombs ahead of you. When you see one fall, turn around. | `DEATH_TIP` |
+| 자폭병은 총에 맞고도 몇 걸음 더 와요. 멀리서 쏘고 물러나세요. | Bombers keep coming a few steps after they're hit. Shoot from far away, then back off. | `DEATH_TIP` |
 | 방패를 뒤로 빼면 곧 밀치려는 거예요. 그때 뛰어넘으세요. | When it pulls the shield back, it's about to shove you. Jump over it then. | `DEATH_TIP` |
 | 유탄은 엄폐물을 넘어옵니다. 숨는 것보다 붙는 게 나아요. | Grenades come right over cover. Getting close works better than hiding. | `DEATH_TIP` |
-| 포탑 밑에 배전함이 있습니다. 손을 대 주시면 제가 포탑을 움직이고, 쏘시면 그냥 멈춰요. | There's a junction box under the turret. Touch it and I'll run the turret. Shoot it and the turret just stops. | `DEATH_TIP` |
-| 저건 케이블이 없어서 저도 못 건드려요. 쉬는 틈에 지나가세요. | That one has no cable, so I can't touch it. Go while it pauses. | `DEATH_TIP` |
-| 양쪽에서 불꽃이 튀면 곧 전기가 흐릅니다. 그때 뛰세요. | When sparks fly at both ends, the current's about to run. Jump then. | `DEATH_TIP` |
-| 구멍이 주황색으로 달아오르면 곧 증기가 나와요. 그 위만 피하세요. | When the vent glows orange, it's about to blow. Just stay off it. | `DEATH_TIP` |
-| 밑에 들어가면 떨어집니다. 덜컹하면 바로 빠져나오세요. | It drops when you walk under it. If you hear it clunk, get out right away. | `DEATH_TIP` |
+| 포탑은 밑의 배전함을 쏘시면 멈춰요. 손을 대 주시면 제가 맡을게요. | Shoot the junction box under a turret and it stops. Touch the box and I'll take over. | `DEATH_TIP` |
+| 그 포탑은 케이블이 없어서 저도 못 꺼요. 쉬는 틈에 지나가세요. | That turret has no cable, so I can't shut it off. Go while it pauses. | `DEATH_TIP` |
+| 전기는 바닥에만 흘러요. 불꽃이 튀면 높은 데로 올라가세요. | The current only runs along the floor. When you see sparks, get up high. | `DEATH_TIP` |
+| 구멍이 달아오르면 곧 증기가 나와요. 그 위만 피하세요. | When a vent glows, steam is about to come out. Just stay off it. | `DEATH_TIP` |
+| 프레스는 밑에 들어가면 떨어집니다. 덜컹하면 바로 빠져나오세요. | That weight drops when you walk under it. If you hear a clunk, get out right away. | `DEATH_TIP` |
 | 열차는 소리가 먼저 들려요. 들리면 위로 올라가세요. | You'll hear the train before you see it. When you do, climb. | `DEATH_TIP` |
 | 노란 철골 | Yellow girder | `DEATH_TIP` |
 | 철골은 지붕 바로 위로 지나갑니다. 숙여도 맞으니까 점프하세요. | The girders pass right over the roof. Ducking won't help, so jump. | `DEATH_TIP` |
 | 구덩이에 떨어짐 | A fall into the pit | `DEATH_TIP` |
 | 끝까지 가서 뛰셔야 해요. 일찍 뛰면 못 건넙니다. | You have to jump from the very edge. Jump early and you won't make it. | `DEATH_TIP` |
 | 떨어지는 바위 | Falling rock | `DEATH_TIP` |
-| 떨어질 자리가 먼저 보여요. 거기만 피하시면 됩니다. | You can see where it will land. Just stay out of that spot. | `DEATH_TIP` |
-| 떨어질 자리에 그림자가 먼저 생겨요. 바닥을 보세요. | A shadow shows where it will land. Watch the floor. | `DEATH_TIP` |
+| 바위가 떨어질 자리는 먼저 보여요. 거기만 피하시면 됩니다. | You can see where a rock will land. Just stay out of that spot. | `DEATH_TIP` |
+| 잔해가 떨어질 자리에 그림자가 생겨요. 바닥을 보세요. | A shadow shows where debris will land. Watch the floor. | `DEATH_TIP` |
 | 가시 | Spikes | `DEATH_TIP` |
 | 가시는 저도 못 치워요. 대시로 지나가세요. | I can't move the spikes. Dash across them. | `DEATH_TIP` |
-| 천장에 방울이 맺히면 곧 떨어져요. 그 밑만 피하시면 됩니다. | When a drop forms on the ceiling, it's about to fall. Just don't stand under it. | `DEATH_TIP` |
-| 배수관이 덜컹거리면 곧 물이 쏟아집니다. 발판으로 올라가세요. | When the drain pipe rattles, water's about to come out. Get up on a platform. | `DEATH_TIP` |
+| 천장에 맺힌 물방울은 곧 떨어져요. 그 밑만 피하시면 됩니다. | Drops on the ceiling are about to fall. Just don't stand under them. | `DEATH_TIP` |
+| 배수관이 덜컹거리면 물이 쏟아집니다. 발판으로 올라가세요. | When the drain pipe rattles, water comes pouring out. Get up on a platform. | `DEATH_TIP` |
 | 차오른 물 | Rising water | `DEATH_TIP` |
 | 낮은 발판부터 잠깁니다. 물이 차오르면 바로 올라가세요. | The low platforms go under first. When the water rises, climb right away. | `DEATH_TIP` |
 | 붕괴에 휩쓸림 | The cave-in | `DEATH_TIP` |
 | 멈추면 따라잡힙니다. 뒤는 제가 볼 테니까 뛰기만 하세요. | If you stop, it catches up. I'll watch behind you. You just run. | `DEATH_TIP` |
-| 빔이 오면 파란 띠가 있는 칸에 서 계세요. 거기는 안 비쳐요. | When the beam comes, stand in one of the blue-striped alcoves. It doesn't reach in there. | `DEATH_TIP` |
-| 빨간 선이 뜨면 그 기계가 선을 따라 달려와요. 위나 아래로 피하세요. | When the red line shows up, that machine charges along it. Move above it or below it. | `DEATH_TIP` |
-| 바닥에 빨간 표시가 뜨면 거기를 내리찍어요. 찍고 나면 잠깐 박혀 있으니까 그때 쏘세요. | When a red mark shows on the floor, it slams down there. It gets stuck for a moment afterward. Shoot it then. | `DEATH_TIP` |
+| 빔은 파란 띠가 있는 칸을 못 비춰요. 빔이 오면 거기 계세요. | The beam can't reach the blue-striped alcoves. Stand in one when it comes. | `DEATH_TIP` |
+| 그 기계는 빨간 선을 따라 달려와요. 위나 아래로 피하세요. | That machine charges along the red line. Move above it or below it. | `DEATH_TIP` |
+| 바닥에 빨간 표시가 뜨면 비키세요. 내리찍은 기계가 박혀 있을 때 쏘세요. | When a red mark shows on the floor, move away. Shoot the machine while it's stuck there. | `DEATH_TIP` |
 | 그 기계는 돌아설 때마다 미사일을 쏴요. 돌진을 피하셨어도 계속 움직이세요. | It fires missiles every time it turns around. Even after you dodge the charge, keep moving. | `DEATH_TIP` |
 | 머리 위까지 와서 폭탄을 떨어뜨려요. 멈추지 말고 계속 움직이세요. | It comes right over your head and drops bombs. Don't stop moving. | `DEATH_TIP` |
-| 그 기계가 터질 때는 바닥이 위험해요. 빨간 선이 뜨면 선보다 높은 데로 올라가세요. | When that machine blows up, the floor isn't safe. When the red line shows up, climb above it. | `DEATH_TIP` |
+| 그 기계가 터질 때는 바닥이 위험해요. 빨간 선보다 높은 데로 올라가세요. | When that machine blows up, the floor isn't safe. Climb above the red line. | `DEATH_TIP` |
 | 불은 금방 꺼져요. 꺼지면 지나가세요. | The fire dies down quickly. Go once it's out. | `DEATH_TIP` |
-| 장치가 주황색으로 달아오르면 곧 터져요. 가까이 가지 마세요. | When a device glows orange, it's about to blow. Stay away from it. | `DEATH_TIP` |
+| 주황색으로 달아오른 장치는 곧 터져요. 가까이 가지 마세요. | A device glowing orange is about to blow. Stay away from it. | `DEATH_TIP` |
 | 불붙은 파편 | Burning debris | `DEATH_TIP` |
-| 바닥에 둥근 표시가 뜨면 거기로 불붙은 파편이 떨어집니다. 그 자리만 피하세요. | When a ring shows up on the floor, burning debris is about to land there. Just stay out of it. | `DEATH_TIP` |
+| 바닥에 둥근 표시가 뜨면 비키세요. 거기로 불붙은 파편이 떨어집니다. | When a ring shows up on the floor, move away. Burning debris lands there. | `DEATH_TIP` |
 | 차오르는 불 | Rising fire | `DEATH_TIP` |
 | 불이 한 층씩 올라옵니다. 밑은 보지 말고 계속 올라가세요. | The fire climbs one floor at a time. Don't look down. Keep climbing. | `DEATH_TIP` |
 | 보스의 팔 | Boss's arm | `DEATH_TIP` |
 | 팔이 머리 위에서 멈추면 곧 내려찍어요. 그때 비키세요. | When the arm stops above you, it's about to drop. Move then. | `DEATH_TIP` |
 | 보스의 머리 | Boss's head | `DEATH_TIP` |
-| 케이블이 팽팽해지면 머리가 그 줄을 타고 옵니다. 그때 옆으로 빠지세요. | When a cable pulls tight, the head comes riding down it. Step aside then. | `DEATH_TIP` |
+| 케이블이 팽팽해지면 머리가 날아와요. 그때 옆으로 빠지세요. | When a cable pulls tight, the head comes flying. Step aside then. | `DEATH_TIP` |
 | 보스의 총알 | Boss's gunfire | `DEATH_TIP` |
-| 눈에서 나오는 빛에 오래 걸려 있으면 저쪽이 쏴요. 빛에서 먼저 나오세요. | If the light from its eye stays on you, it shoots. Get out of the light first. | `DEATH_TIP` |
+| 눈에서 나온 빛 속에 있으면 저쪽이 쏴요. 얼른 빠져나오세요. | If you stay in the light from its eye, it shoots. Get out of there quickly. | `DEATH_TIP` |
 | 달아오른 케이블 | Red-hot cable | `DEATH_TIP` |
 | 흐린 선이 뜨면 곧 그 자리가 달아올라요. 그 전에 비키세요. | A faint line means that spot is about to heat up. Move before it does. | `DEATH_TIP` |
 | 경비는 요원보다 코어를 먼저 노립니다. 코어에 붙은 쪽부터 잡으세요. | The guards go for the core before they go for you. Take the ones on the core first. | `DEATH_TIP` |
 | ...요원? 들리세요? 아, 다행이다. 신호가 돌아왔어요. | ...Agent? Do you read me? Good. Your signal's back. | `death_tip` |
 | 신호가 잠깐 끊겼어요. 괜찮으세요? | I lost your signal for a moment. Are you all right? | `death_tip` |
-| 제가 추천한 길이었죠. ...죄송합니다. 다시 확인할게요. | That was the way I suggested. ...I'm sorry. Let me look at it again. | `death_tip` |
+| 제가 추천한 길이었죠. ...죄송합니다, 다시 확인할게요. | That was the way I suggested. ...I'm sorry, let me look at it again. | `death_tip` |
 | 제 말대로 하셨는데 이렇게 됐네요. 다음에는 더 빨리 말씀드릴게요. | You did what I said, and it ended like this. Next time I'll tell you sooner. | `death_tip` |
 | 어디서 막히는지는 알았어요. 다시 가시죠. | Now we know where it goes wrong. Let's try again. | `death_tip` |
 | 방금 건 저도 늦게 봤어요. 다음에는 먼저 말씀드릴게요. | I saw that one late, too. Next time I'll warn you first. | `death_tip` |

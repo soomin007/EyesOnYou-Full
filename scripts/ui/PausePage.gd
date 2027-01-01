@@ -97,6 +97,9 @@ func _menu(at: Vector2, tight: bool) -> void:
 		var says: String = str((a as Dictionary)["text"])
 		if (a as Dictionary).has("level"):
 			says = "%s: %s" % [Loc.t(says), Loc.t(Difficulty.NAMES[GameState.level])]
+			if Difficulty.one_life():
+				v.add_child(_locked(says))
+				continue
 		var b: Button = UiKit.button(says, UiKit.NORMAL if OrientationGuard.is_touch_device() else UiKit.QUIET, UiKit.BODY, 280.0)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -105,6 +108,22 @@ func _menu(at: Vector2, tight: bool) -> void:
 		v.add_child(b)
 		_buttons.append(b)
 	UiKit.ring_focus(_buttons)
+
+# 전설 요원으로 하는 판의 난이도 줄. 바꿀 수 없으므로 자물쇠를 붙여 적어 두기만 하고, 고르는 자리에서는 건너뛴다.
+func _locked(says: String) -> Control:
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", UiKit.S4)
+	pad.custom_minimum_size.y = UiKit.touch()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var r: HBoxContainer = UiKit.row(UiKit.S2)
+	pad.add_child(r)
+	var what: Label = UiKit.label(says, UiKit.BODY, UiKit.SOFT, 1)
+	what.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(what)
+	var lock: UiMark = UiMark.of("lock", 16.0, UiKit.SOFT)
+	lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(lock)
+	return pad
 
 func _status(pw: float, tight: bool) -> PanelContainer:
 	var pad: Vector2 = UiKit.inset(24.0, 20.0) if not tight else UiKit.inset(14.0, 12.0)

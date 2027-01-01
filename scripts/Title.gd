@@ -491,8 +491,8 @@ func _on_level_focused(k: int) -> void:
 	_level_table.visible = not shut
 	if _level_shut != null:
 		_level_shut.visible = shut
-	# 전설 요원은 도중에 고를 수 없는 단 하나의 난이도다. 고르기 전에 알려 준다.
-	_level_note.text = "게임 중에 난이도를 낮추면 전설 요원으로 되돌릴 수 없습니다." if k == Difficulty.LEGEND and not shut else "난이도는 게임 중에도 바꿀 수 있습니다."
+	# 시작하면 끝날 때까지 바꾸지 못하는 난이도는 전설 요원 하나다. 고르기 전에 알려 준다.
+	_level_note.text = "전설 요원으로 시작하면 도중에 난이도를 바꿀 수 없습니다." if k == Difficulty.LEGEND and not shut else "난이도는 게임 중에도 바꿀 수 있습니다."
 	UiKit.style(_level_note, UiKit.read_size(_tight()), UiKit.SOFT)
 	UiKit.fit(_level_note, art.to_ui(Vector2(700.0, 0.0)).x - _level_note.position.x)      # 벽에 비친 빛까지는 가지 않는다
 	if shut:

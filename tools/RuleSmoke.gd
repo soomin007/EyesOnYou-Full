@@ -2034,7 +2034,7 @@ func _ending_record_case() -> void:
 	RunStore.path = RunStore.RUN_PATH
 	await get_tree().process_frame
 
-# 쓰러진 화면은 아래에서 위로 쌓인다. VEIL 의 말이 가장 긴 때에도 제목이 화면 위로 넘어가지 않는다.
+# 쓰러진 화면은 아래에서 위로 쌓인다. VEIL 의 말이 가장 긴 때에도 제목이 화면 위로 넘어가지 않고, 고를 것은 셋까지이며 모두 글 기둥에 들어간다.
 func _death_fit_case() -> void:
 	var win: Window = get_window()
 	var was: float = win.content_scale_factor
@@ -2053,7 +2053,8 @@ func _death_fit_case() -> void:
 		var least: float = INF
 		var worst: String = ""
 		var over: Array = [0.0, ""]        # 글 기둥보다 넓은 줄이 넘친 폭과 그 말
-		var turned: PackedStringArray = []
+		var talk: Array = [0, ""]          # 우리말로 가장 여러 줄로 접히는 대사
+		var spare: PackedStringArray = []  # 제목과 대사 말고 따로 적힌 글
 		for tongues: Array in Loc.ready_langs():
 			var code: String = str(tongues[0])
 			Loc.use(code)
@@ -2065,21 +2066,24 @@ func _death_fit_case() -> void:
 				scr._layout()
 				await _frames(1)
 				for n in scr.find_children("*", "Label", true, false):
-					if (n as Label).text == "MISSION FAILED" and (n as Label).global_position.y < least:
-						least = (n as Label).global_position.y
-						worst = "%s %s" % [code, line]
-			for row: Control in scr._tail.get_children():
-				# 단추 셋은 글 기둥과 요원 사이의 빈자리(90)까지 나가도 된다
-				var out: float = row.get_combined_minimum_size().x - scr._wide - (0.0 if row.find_children("*", "Button", true, false).is_empty() else 90.0)
+					if (n as Label).text == "MISSION FAILED":
+						if (n as Label).global_position.y < least:
+							least = (n as Label).global_position.y
+							worst = "%s %s" % [code, line]
+					elif n != scr._text:
+						spare.append("%s %s" % [code, (n as Label).text])
+				if code == "ko" and scr._text.get_line_count() > int(talk[0]):
+					talk = [scr._text.get_line_count(), line]
+			_check("%s: 고를 것은 셋이고 첫 줄에 초점이 있다(%s)" % ["폰" if phone else "컴퓨터", code], scr._rows.size() == 3 and (scr._rows[0] as Button).has_focus())
+			for row: Button in scr._rows:
+				var out: float = row.get_combined_minimum_size().x - scr._wide
 				if out > float(over[0]):
-					over = [out, code]
-			for n in scr._tail.find_children("*", "Label", true, false):
-				if (n as Label).get_line_count() > 1:
-					turned.append("%s %s" % [code, (n as Label).text])
+					over = [out, "%s %s" % [code, row.text]]
 			scr.queue_free()
 			await _frames(2)
-		_check("%s: 다시 시작하는 자리와 난이도를 알리는 줄이 글 기둥보다 넓지 않다" % ("폰" if phone else "컴퓨터"), float(over[0]) <= 1.0, "%.0f 넘침, %s" % over)
-		_check("%s: 아래쪽의 줄들은 어느 말로도 한 줄에 들어간다" % ("폰" if phone else "컴퓨터"), turned.is_empty(), ", ".join(turned))
+		_check("%s: 고르는 줄이 글 기둥보다 넓지 않다" % ("폰" if phone else "컴퓨터"), float(over[0]) <= 1.0, "%.0f 넘침, %s" % over)
+		_check("%s: 글은 제목과 VEIL 의 말뿐이다" % ("폰" if phone else "컴퓨터"), spare.is_empty(), ", ".join(spare))
+		_check("%s: 우리말 대사는 두 줄을 넘지 않는다" % ("폰" if phone else "컴퓨터"), int(talk[0]) <= 2, "%d줄, %s" % talk)
 		_check("%s: 제목이 화면 위로 넘어가지 않는다" % ("폰" if phone else "컴퓨터"), least >= 4.0, "가장 높은 때 %.0f, %s" % [least, worst])
 	Loc.use(tongue)
 	OrientationGuard._touch_cached = finger
@@ -2088,7 +2092,7 @@ func _death_fit_case() -> void:
 	GameState.current_stage = 0
 	await _frames(1)
 
-# 쓰러진 화면이 마지막으로 맞은 것을 적는다. 지키던 코어를 잃었을 때는 그것을 적는다.
+# 마지막으로 맞은 것을 적어 두었다가, 쓰러진 화면에서 VEIL 이 그것을 피하는 법을 말한다. 지키던 코어를 잃었을 때는 늘 그것을 말한다.
 func _death_cause_case() -> void:
 	var stage: Stage = await _boot("route_back_alley", 0) as Stage
 	stage.death_transition_enabled = false
@@ -2118,18 +2122,22 @@ func _death_cause_case() -> void:
 	stage.queue_free()
 	await _frames(3)
 	GameState.death_count = 2
-	for row: Array in [["가시", false, "사망 원인", "가시"], ["", false, "", ""], ["가시", true, "", "지키던 코어가 부서짐"]]:
-		GameState.hurt_by = str(row[0])
-		GameState.core_lost = bool(row[1])
+	GameState.unlearn("fell:가시")
+	GameState.playground_active = false
+	# 마지막 칸은 말이 다 나오기 전에 넘겼는지이다. 넘긴 것은 다음에 다시 말한다
+	for row: Array in [["처음 당하면", "가시", false, "가시", true], ["다 듣지 않고 넘겼으면 다시", "가시", false, "가시", false], ["들은 것이면 다른 말을", "가시", false, "", false],
+			["모르는 것이면 다른 말을", "", false, "", false], ["코어를 잃으면", "가시", true, "코어", false], ["코어를 또 잃어도", "가시", true, "코어", false]]:
+		GameState.hurt_by = str(row[1])
+		GameState.core_lost = bool(row[2])
 		var scr: Node = (load(SceneRouter.DEATH) as PackedScene).instantiate()
 		add_child(scr)
 		await _frames(3)
-		var said: Array = []
-		for n in scr.find_children("*", "Label", true, false):
-			if (n as Label).text in ["사망 원인", "가시", "지키던 코어가 부서짐"]:
-				said.append((n as Label).text)
-		var want: Array = [row[2], row[3]].filter(func(s: String) -> bool: return s != "")
-		_check("쓰러진 화면이 까닭을 적는다: %s" % (str(row[3]) if row[3] != "" else "모르면 비워 둔다"), said == want, str(said))
+		var said: String = str(scr.get("full_text"))
+		var fits: bool = said == Loc.t(str(VeilDialogue.DEATH_TIP[row[3]])) if str(row[3]) != "" else said != "" and not VeilDialogue.DEATH_TIP.values().any(func(s: String) -> bool: return Loc.t(s) == said)
+		_check("쓰러진 화면에서 VEIL 이 피하는 법을 말한다: %s" % row[0], fits, said)
+		if not bool(row[4]):
+			scr.call("_finish_text")
+		scr.call("_heard")
 		scr.queue_free()
 		await _frames(3)
 	GameState.hurt_by = ""
@@ -6692,7 +6700,7 @@ func _levels_case() -> void:
 	await get_tree().process_frame
 
 # 전설 요원. 현장 요원이나 그 위로 엔딩을 보면 열리고, 새로 시작할 때만 고른다. 어디에서든 한 번 쓰러지면 저장이 지워지고 게임의 처음으로 간다.
-# 쓰러진 화면에서 난이도를 낮추면 하던 게임을 잇지만, 전설 요원으로 되돌리지는 못한다.
+# 하는 도중에는 어디에서도 난이도를 바꿀 수 없다(2027-01-01 사용자 지시, 할로우 나이트의 강철 영혼 모드처럼).
 func _legend_case() -> void:
 	RunStore.path = SMOKE_RUN
 	PalimpsestStore.path = SMOKE_PAGES
@@ -6773,6 +6781,19 @@ func _legend_case() -> void:
 	map.call("_on_button_pressed", 0)
 	var stage: Stage = await _arrive(SceneRouter.STAGE) as Stage
 	await _ticks(20)
+	# 일시정지 화면에는 난이도가 적혀 있기만 하고 고를 수 없다
+	stage.call("_show_pause")
+	for i in 20:
+		await get_tree().process_frame
+	var picks: Array = (stage.get("pause_overlay") as Node).find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).text.contains(Loc.t("난이도")))
+	var reads: Array = (stage.get("pause_overlay") as Node).find_children("*", "Label", true, false).filter(func(l: Node) -> bool: return (l as Label).text.contains(Loc.t("전설 요원")))
+	_check("일시정지 화면에서 난이도를 고를 수 없고, 전설 요원이라고 적혀 있다", picks.is_empty() and reads.size() == 1, "%d %d" % [picks.size(), reads.size()])
+	stage.call("_on_pause_resume")
+	for i in 10:
+		await get_tree().process_frame
+	for to in Difficulty.NAMES.size():
+		GameState.change_level(to)
+	_check("전설 요원으로 하는 판은 어떤 난이도로도 바뀌지 않는다", GameState.level == Difficulty.LEGEND and GameState.player_hp == 3, "난이도 %d, 하트 %d" % [GameState.level, GameState.player_hp])
 	GameState.earn(10)
 	GameState.current_stage = 2
 	_die_now()
@@ -6784,7 +6805,8 @@ func _legend_case() -> void:
 		var fell: Node = stage.death.screen.get_child(0)
 		fell.call("_finish_text")
 		await _real(0.4)
-		_check("게임 처음부터 다시 시작한다고 적는다", str(fell.get("resume_text")).contains(Loc.t("게임 처음부터 다시 시작")), str(fell.get("resume_text")))
+		var offers: Array = (fell.get("_rows") as Array).map(func(b: Button) -> String: return b.text)
+		_check("쓰러진 화면에는 처음부터 다시 하기와 메인 메뉴뿐이다", offers == ["게임 처음부터 다시 시작", "메인 메뉴로"], str(offers))
 		fell.call("_restart_stage")
 		await _arrive(SceneRouter.BRIEFING)
 		_check("같은 난이도로 게임의 처음에 선다", GameState.level == Difficulty.LEGEND and not GameState.run_over and GameState.current_stage == 0 and GameState.score == 0
@@ -6807,7 +6829,7 @@ func _legend_case() -> void:
 	GameState.playground_active = false
 	stage.queue_free()
 	await get_tree().process_frame
-	# 보스전과 탈출에서도 같다. 낮추면 그 난이도의 규칙대로 잇고, 그때부터는 되돌릴 수 없다
+	# 보스전과 탈출에서도 같고, 쓰러진 다음에도 바꿀 수 없다
 	got = []
 	for at: Array in [["route_lab", 8, 2], ["route_core_recovery", 13, 0], ["route_escape_destroy", 14, 0]]:
 		GameState.start_main_game()
@@ -6819,23 +6841,17 @@ func _legend_case() -> void:
 		GameState.boss_phase_reached = int(at[2])
 		GameState.save_run()
 		GameState.register_death()
-		var over: Array = [GameState.run_over, GameState.has_run(), GameState.death_restart_in_place, Difficulty.on_offer()]
+		GameState.change_level(Difficulty.STORY)
 		GameState.change_level(Difficulty.VETERAN)
 		GameState.settle_fall()
-		over.append_array([GameState.run_over, GameState.has_run(), GameState.death_restart_in_place, GameState.current_stage, GameState.boss_phase_reached, Difficulty.on_offer()])
-		GameState.change_level(Difficulty.LEGEND)
-		over.append(GameState.level)
-		got.append(over)
-	_check("보스전과 탈출에서 쓰러져도 판이 끝나고, 낮추면 그 자리에서 잇는다", got == [
-		[true, false, false, 5, false, true, true, 8, 2, 4, Difficulty.VETERAN],
-		[true, false, false, 5, false, true, true, 13, 0, 4, Difficulty.VETERAN],
-		[true, false, false, 5, false, true, true, 14, 0, 4, Difficulty.VETERAN]], str(got))
-	# 난이도 창의 줄. 폰에서도 다섯 줄과 단추가 화면에 다 들어간다
+		got.append([GameState.run_over, GameState.has_run(), GameState.death_restart_in_place, GameState.level])
+	_check("보스전과 탈출에서 쓰러져도 판이 끝나고, 쓰러진 다음에도 난이도는 그대로이다", got.all(func(g: Array) -> bool: return g == [true, false, false, Difficulty.LEGEND]), str(got))
+	# 난이도 창의 줄. 전설 요원은 도중에 고를 수 없으므로 줄이 없다. 폰에서도 네 줄과 단추가 화면에 다 들어간다
 	GameState.start_main_game()
 	got = []
 	var over_edge: Array = []
 	var touch: Variant = OrientationGuard.get("_touch_cached")
-	for how: Array in [[Vector2i(1280, 720), false, Difficulty.LEGEND], [Vector2i(1280, 720), false, Difficulty.FIELD], [Vector2i(1600, 740), true, Difficulty.LEGEND]]:
+	for how: Array in [[Vector2i(1280, 720), false, Difficulty.STORY], [Vector2i(1280, 720), false, Difficulty.FIELD], [Vector2i(1600, 740), true, Difficulty.VETERAN]]:
 		GameState.level = int(how[2])
 		OrientationGuard.set("_touch_cached", 1 if bool(how[1]) else 0)
 		get_window().size = how[0]
@@ -6851,7 +6867,7 @@ func _legend_case() -> void:
 		await get_tree().process_frame
 	OrientationGuard.set("_touch_cached", touch)
 	get_window().size = Vector2i(1280, 720)
-	_check("전설 요원으로 하는 판에서만 다섯째 줄이 보인다", got == [5, 4, 5], str(got))
+	_check("도중에 여는 난이도 창에는 전설 요원이 없다", got == [4, 4, 4], str(got))
 	_check("난이도 창이 화면을 벗어나지 않는다", over_edge.is_empty(), str(over_edge))
 	# 기록에서 잇는 판은 도중에서 시작하므로 전설 요원이 아니다
 	GameState.start_main_game()
@@ -6955,16 +6971,20 @@ func _level_pick_case() -> void:
 	GameState.register_death()
 	SceneRouter.go(get_tree(), SceneRouter.DEATH)
 	var fell: Node = await _arrive(SceneRouter.DEATH)
-	fell.call("_finish_text")
-	await _ticks(60)
+	_bind_like_main()
+	await _tap(_key(KEY_ENTER))
+	await _tap(_pad(JOY_BUTTON_A))
+	await _ticks(10)
+	_check("쓰러지기 전부터 두드리던 키가 첫 줄을 고르지 않는다", get_tree().current_scene == fell and is_instance_valid(fell))
+	await _ticks(70)
 	var was: String = str(fell.get("resume_text"))
-	var key := InputEventKey.new()
-	key.keycode = KEY_TAB
-	key.pressed = true
-	Input.parse_input_event(key)
+	_check("쓰러진 화면의 첫 줄에 초점이 있고, 다시 시작할 자리가 적혀 있다", (fell.get("_rows") as Array).size() == 3 and ((fell.get("_rows") as Array)[0] as Button).has_focus()
+		and ((fell.get("_rows") as Array)[0] as Button).text == Loc.t(was), was)
+	await _tap(_key(KEY_DOWN))
+	await _tap(_key(KEY_ENTER))
 	await _ticks(20)
 	lists = get_tree().root.find_children("*", "LevelList", true, false)
-	_check("쓰러진 화면에서 TAB 을 누르면 난이도 창이 열린다", lists.size() == 1)
+	_check("쓰러진 화면의 둘째 줄을 누르면 난이도 창이 열린다", lists.size() == 1)
 	if lists.size() == 1:
 		((lists[0] as LevelList)._rows[Difficulty.ROOKIE] as Button).pressed.emit()
 	await _ticks(10)

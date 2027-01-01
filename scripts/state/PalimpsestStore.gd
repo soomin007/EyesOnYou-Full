@@ -127,7 +127,9 @@ static func start_reentry(act: int) -> bool:
 		return false
 	GameState.reset()   # 런 파생 세션 상태 청소(체크포인트·터널 플래그 등) 후 스냅샷 복원
 	RunStore.restore_run_state(cf, sec)
-	var now: int = mini(GameState.level_last, Difficulty.VETERAN)      # 기록에는 그때의 난이도가 적혀 있다. 지금 하는 난이도로 이어 간다. 전설 요원은 처음부터 하는 판에만 있다
+	# 기록에는 그때의 난이도가 적혀 있다. 지금 하는 난이도로 이어 간다. 전설 요원은 처음부터 하는 판에만 있으므로, 그 기록에서 잇는 판은 베테랑 요원이다.
+	GameState.level = mini(GameState.level, Difficulty.VETERAN)
+	var now: int = mini(GameState.level_last, Difficulty.VETERAN)
 	if GameState.level != now:
 		GameState.change_level(now)
 	# 스냅샷은 막 시작 스테이지의 RouteMap 진입 시점 상태라 current_stage가 이미 막 경계지만,

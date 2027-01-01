@@ -3,7 +3,7 @@ extends CanvasLayer
 
 # 하는 도중에 난이도를 바꾸는 창. 일시정지 화면(PauseHelper)과 쓰러진 화면(Death)이 연다. 시작할 때 고르는 화면은 Title 에 있다.
 # 규칙을 한꺼번에 보여서 비교하고 고르게 한다. 지금 것을 다시 누르거나 뒤로 가면 아무것도 바뀌지 않고 닫힌다.
-# 전설 요원은 그것으로 시작한 판에서만 줄이 보이고, 한 번 낮추면 되돌리지 못한다. 어느 쪽이든 창의 아래에 적어 둔다.
+# 전설 요원은 도중에 고를 수 없으므로 줄이 없고, 창의 아래에 그렇게 적어 둔다. 전설 요원으로 하는 판에서는 이 창이 열리지 않는다.
 
 const HOLD: float = 0.25                 # 뜨자마자 눌리는 사고를 막는 시간
 
@@ -54,7 +54,7 @@ func _layout() -> void:
 		_page.queue_free()
 	_rows.clear()
 	var tight: bool = view.y < 600.0
-	var snug: bool = tight or OrientationGuard.is_touch_device()      # 손가락에 맞춰 줄이 높아지면 다섯 줄과 단추가 위아래로 다 들어가지 않는다
+	var snug: bool = tight or OrientationGuard.is_touch_device()      # 손가락에 맞춰 줄이 높아지면 네 줄과 단추가 위아래로 다 들어가지 않는다
 	_page = CenterContainer.new()
 	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -76,14 +76,14 @@ func _layout() -> void:
 		head.add_child(back)
 	v.add_child(head)
 	v.add_child(UiKit.gap(2.0 if not tight else 0.0))
-	for k in Difficulty.on_offer():
+	for k in Difficulty.LEGEND:
 		var b: Button = _row(k, tight)
 		v.add_child(b)
 		_rows.append(b)
 	v.add_child(UiKit.gap(2.0 if not tight else 0.0))
 	v.add_child(UiKit.para(_note, UiKit.read_size(tight), UiKit.SOFT))
 	if GameState.legend_open:
-		v.add_child(UiKit.para("난이도를 낮추면 전설 요원으로 되돌릴 수 없습니다." if Difficulty.one_life() else "전설 요원은 게임을 새로 시작할 때만 고를 수 있습니다.", UiKit.read_size(tight), UiKit.SOFT))
+		v.add_child(UiKit.para("전설 요원은 게임을 새로 시작할 때만 고를 수 있습니다.", UiKit.read_size(tight), UiKit.SOFT))
 	if snug:
 		v.add_child(UiKit.gap(4.0))
 	else:

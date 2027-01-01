@@ -117,27 +117,13 @@
 
 ## `Death.gd`
 
-사망 화면.
+쓰러진 화면.
 
 | 한국어 | English | 자리 |
 |---|---|---|
 | 코어 | Core | `_ready` |
-| 지키던 코어가 부서짐 | The core was destroyed | `_layout` |
-| 사망 원인 | Killed by | `_layout` |
-| 난이도 | Difficulty | `_layout` |
-| 깬 스테이지  %d | Stages cleared  %d | `_layout` |
-| 난이도를 낮추면 하던 게임을 이어서 할 수 있습니다. | Lower the difficulty to continue this game. | `_layout` |
-| 사망 횟수  %d | Deaths  %d | `_layout` |
-| 처음부터 | Start Over | `_layout` |
 | 다시 시도 | Try Again | `_layout` |
-| 메인 메뉴 | Main Menu | `_layout` |
-| 난이도 낮추기 | Lower Difficulty | `_layout` |
-| SPACE : 처음부터   TAB : 난이도 낮추기   ESC : 메인 메뉴 | SPACE : Start Over   TAB : Lower Difficulty   ESC : Main Menu | `_done_hint` |
-| A : 처음부터   Y : 난이도 낮추기   B : 메인 메뉴 | A : Start Over   Y : Lower Difficulty   B : Main Menu | `_done_hint` |
-| SPACE : 다시 시도   TAB : 난이도 바꾸기   ESC : 메인 메뉴 | SPACE : Try Again   TAB : Difficulty   ESC : Main Menu | `_done_hint` |
-| A : 다시 시도   Y : 난이도 바꾸기   B : 메인 메뉴 | A : Try Again   Y : Difficulty   B : Main Menu | `_done_hint` |
-| SPACE : 다시 시도   ESC : 메인 메뉴 | SPACE : Try Again   ESC : Main Menu | `_done_hint` |
-| A : 다시 시도   B : 메인 메뉴 | A : Try Again   B : Main Menu | `_done_hint` |
+| 난이도 | Difficulty | `_layout` |
 | 이미 얻은 점수는 그대로입니다. | Points you already have stay as they are. | `_change_level` |
 | 게임 처음부터 다시 시작 | Restart the game from the beginning | `_resume_line` |
 | %d막 첫 스테이지부터 다시 시작 | Restart from the first stage of Act %d | `_resume_line` |
@@ -384,7 +370,7 @@
 | F11 : 전체 화면 | F11 : Fullscreen | `_build_hint` |
 | 뒤로 | Back | `_build_level` |
 | 현장 요원이나 베테랑 요원으로 엔딩을 보면 열립니다. | Reach an ending as Field Agent or Veteran Agent to unlock this. | `_build_rules` |
-| 게임 중에 난이도를 낮추면 전설 요원으로 되돌릴 수 없습니다. | If you lower the difficulty during the game, you can't go back to Legendary Agent. | `_on_level_focused` |
+| 전설 요원으로 시작하면 도중에 난이도를 바꿀 수 없습니다. | If you start as Legendary Agent, you can't change the difficulty later. | `_on_level_focused` |
 | 난이도는 게임 중에도 바꿀 수 있습니다. | You can change the difficulty during the game. | `_on_level_focused` |
 | 어디에서 시작할까요? | Where do you want to start? | `_build_doors` |
 | 튜토리얼부터 | Play Tutorial | `_build_doors` |
@@ -576,7 +562,7 @@
 | 체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다. | You have 5 hearts and face slightly fewer enemies. If you go down, you restart from that stage. | `ABOUT` |
 | 체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다. | You have 3 hearts. If you go down, the act starts over. | `ABOUT` |
 | 현장 요원과 규칙이 같고, 적이 더 많이 나옵니다. | Same rules as Field Agent, with more enemies. | `ABOUT` |
-| 적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다. | As many enemies as Veteran Agent. If you go down, the whole game starts over. | `ABOUT` |
+| 적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다. | As many enemies as Veteran Agent. One fall restarts the game. | `ABOUT` |
 | 체력 | Hearts | `RULES` |
 | 쓰러지면 | If downed | `RULES` |
 | 적 | Enemies | `RULES` |
@@ -598,7 +584,6 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 난이도를 낮추면 전설 요원으로 되돌릴 수 없습니다. | If you lower the difficulty, you can't go back to Legendary Agent. | `_layout` |
 | 전설 요원은 게임을 새로 시작할 때만 고를 수 있습니다. | Legendary Agent can only be chosen when starting a new game. | `_layout` |
 | 점수 %d배 | Score x%d | `_row` |
 

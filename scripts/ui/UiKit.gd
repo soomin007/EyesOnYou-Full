@@ -28,6 +28,12 @@ const XP: Color = Color(0.36, 0.92, 0.56)
 const HEAL: Color = Color(0.93, 0.98, 1.0)       # 회복하는 것. 화면 위 하트와 같은 흰빛이다
 const HURT: Color = Color(0.98, 0.42, 0.40)      # 잃은 칸과 마지막 한 칸
 const RECON: Color = Color(0.62, 0.82, 1.0)
+# 고른 것에 들어온 빛과 누르는 동안의 빛, 마우스가 스칠 때의 빛, 고르지 않은 버튼의 바탕(LightBox).
+const GLOW: Color = Color(0.15, 0.36, 0.42, 0.92)
+const GLOW_DOWN: Color = Color(0.25, 0.52, 0.60, 0.96)
+const GLOW_NEAR: Color = Color(0.50, 0.88, 0.98, 0.14)
+const REST_FILL: Color = Color(0.70, 0.85, 1.0, 0.075)
+const LIT: Color = Color(0.93, 1.0, 1.0)         # 빛이 들어온 글. GLOW 위에서 대비 7:1 이다
 # 위험도 0~3. 높을수록 주황이 짙어진다.
 const RISK: Array = [Color(0.604, 0.651, 0.710), Color(0.71, 0.74, 0.78), Color(0.98, 0.76, 0.50), Color(1.0, 0.56, 0.27)]
 
@@ -413,6 +419,39 @@ static func button(body: String, kind: int = NORMAL, size: int = BODY, min_w: fl
 		b.add_theme_color_override(k, col)
 	b.add_theme_color_override("font_disabled_color", FAINT)
 	return b
+
+# 그림 위에 글만 적는 목록의 한 줄. 글이 위의 제목과 같은 자리에서 시작하고, 고른 줄에만 빛이 들어온다. 빛은 글의 양옆으로 S4 만큼 넘친다.
+# 폰에는 켜진 빛(초점)이 없으므로 고르지 않은 줄에도 옅은 바탕을 깔아 누르는 것임을 알린다.
+static func line_button(body: String, size: int = BODY, weight: int = 1) -> Button:
+	var b := Button.new()
+	b.text = body
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.custom_minimum_size.y = touch()
+	b.add_theme_font_override("font", font(weight))
+	b.add_theme_font_size_override("font_size", size)
+	var hand: bool = OrientationGuard.is_touch_device()
+	lights(b, 0.0, S2, S4, REST_FILL if hand else Color.TRANSPARENT)
+	b.add_theme_color_override("font_color", TEXT if hand else SOFT)
+	return b
+
+# 빛으로 그리는 버튼의 상태들(LightBox). rest 는 고르지 않았을 때의 바탕이고, bleed 는 빛이 양옆으로 넘치는 폭이다.
+static func lights(b: Button, pad_x: float, pad_y: float, bleed: float = 0.0, rest: Color = REST_FILL) -> void:
+	var lit: LightBox = LightBox.of(GLOW, pad_x, pad_y, 4.0, VEIL.lightened(0.25))
+	var down: LightBox = LightBox.of(GLOW_DOWN, pad_x, pad_y, 4.0, VEIL.lightened(0.45))
+	var near: LightBox = LightBox.of(GLOW_NEAR, pad_x, pad_y)
+	var idle: LightBox = LightBox.of(rest, pad_x, pad_y)
+	for box: LightBox in [lit, down, near, idle]:
+		box.bleed = bleed
+	for e: Array in [["normal", idle], ["hover", near], ["focus", lit], ["pressed", down], ["hover_pressed", down], ["disabled", idle]]:
+		b.add_theme_stylebox_override(str(e[0]), e[1])
+	for k in ["font_focus_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, LIT)
+	b.add_theme_color_override("font_disabled_color", FAINT)
+	b.focus_entered.connect(lit.close_in.bind(b))
+	# 초점의 그림은 다른 상태 위에 덧그려진다. 누르는 동안에는 초점의 그림도 눌린 것으로 바꾼다.
+	b.button_down.connect(func() -> void: b.add_theme_stylebox_override("focus", down))
+	b.button_up.connect(func() -> void: b.add_theme_stylebox_override("focus", lit))
 
 # 한 줄에 여러 개를 늘어놓는 작은 버튼. now 는 지금 값이다. 체크를 그려 넣고 글을 시안으로 적는다.
 # lock 이 참이면 지금 값은 다시 누를 일이 없으므로 잠근다.

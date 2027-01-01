@@ -2,13 +2,14 @@ class_name Difficulty
 extends RefCounted
 
 # 난이도. 시작할 때 고르고(Title), 하는 도중에도 일시정지 화면과 쓰러진 화면에서 바꾼다(ui/LevelList.gd). 바꿔서 잃는 것은 없다.
+# 전설 요원으로 시작한 판만은 도중에 바꾸지 못한다.
 # 난이도마다 다른 숫자는 모두 여기에 있다. 정한 이유는 docs/design/balance_framework.md 14절에 적었다.
 # - 이야기: 체력이 줄지 않고 적이 적고 순하다(GameState.story_mode). 방과 이야기는 다른 난이도와 똑같다.
 # - 신입 요원: 체력이 두 칸 많고, 쓰러지면 그 스테이지부터 다시 한다. 떼가 한 사람 적게 온다.
 # - 현장 요원: 다른 난이도의 기준이 된다.
 # - 베테랑 요원: 떼마다 로봇이 더 오고(EXTRA), 경비 로봇이 막 1부터 더 자주 서고, 한 번에 겨누는 적이 하나 더 많다.
 # - 전설 요원: 적은 베테랑 요원과 같다. 한 번이라도 쓰러지면 게임을 처음부터 다시 한다. 현장 요원이나 베테랑 요원으로 엔딩을 본 다음에 열리고
-#   (GameState.legend_open), 새로 시작할 때만 고른다. 도중에 낮추면 되돌리지 못한다(2027-01-01 사용자 제안).
+#   (GameState.legend_open), 새로 시작할 때만 고른다. 시작하면 끝날 때까지 바꾸지 못한다(2027-01-01 사용자 결정, Hollow Knight 의 강철 영혼 모드처럼).
 # 같은 모습의 적은 어느 난이도에서나 똑같이 단단하고 똑같이 빠르다. 어려움은 눈에 보이는 것, 곧 적의 수와 강한 적의 비율로만 올린다.
 
 enum { STORY, ROOKIE, FIELD, VETERAN, LEGEND }
@@ -92,7 +93,3 @@ static func near_retry() -> bool:
 # 한 번 쓰러지면 게임이 끝나는가. 어두운 방과 보스전과 나가는 길도 예외가 아니다(GameState.settle_fall, StageDeath). 연습장과 시험판은 끝날 판이 없으므로 그 방을 다시 한다.
 static func one_life() -> bool:
 	return GameState.level == LEGEND and not GameState.is_side_trip()
-
-# 하는 도중에 고를 수 있는 난이도의 수(ui/LevelList). 전설 요원은 처음부터 그것으로 시작한 판에서만 보인다.
-static func on_offer() -> int:
-	return LEGEND + 1 if GameState.level == LEGEND else LEGEND

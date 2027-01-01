@@ -102,18 +102,9 @@ static func _dot_tile() -> ImageTexture:
 		_dots = ImageTexture.create_from_image(img)
 	return _dots
 
-# 가운데가 부푼 가로선의 점들. lift 가 음수면 위로 부푼다.
-static func _bowed(r: Rect2, x0: float, x1: float, y: float, lift: float, n: int) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for k in n + 1:
-		var x: float = lerpf(x0, x1, float(k) / float(n))
-		var u: float = (x - r.position.x) / maxf(1.0, r.size.x) * 2.0 - 1.0
-		pts.append(Vector2(x, y + lift * (1.0 - u * u)))
-	return pts
-
 func _draw() -> void:
 	var all := Rect2(Vector2.ZERO, size)
-	band(get_canvas_item(), all.grow(over), BOW, Vector2.ONE * SOFT_EDGE, Color(GROUND, fill * _show))
+	LightBox.band(get_canvas_item(), all.grow(over), BOW, Vector2.ONE * SOFT_EDGE, Color(GROUND, fill * _show))
 	var uv := PackedVector2Array()
 	var box := PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)])
 	for p in box:
@@ -122,8 +113,8 @@ func _draw() -> void:
 	var gap: float = ARM * arm + 8.0
 	var after: float = gap if _head == null else _head.position.x + _head.size.x + 12.0
 	var line := Color(tone.r, tone.g, tone.b, 0.26 * _show)
-	draw_polyline(_bowed(all, after, size.x - gap, 0.0, -BOW, 28), line, 1.5, true)
-	draw_polyline(_bowed(all, gap, size.x - gap, size.y, BOW, 28), line, 1.5, true)
+	draw_polyline(LightBox.bowed(all, after, size.x - gap, 0.0, -BOW, 28), line, 1.5, true)
+	draw_polyline(LightBox.bowed(all, gap, size.x - gap, size.y, BOW, 28), line, 1.5, true)
 	corners(self, all.grow(_wide), arm, Color(tone, _show), stolen)
 
 # 네 귀퉁이만 있는 조준틀. 빛이라 둘레가 번진다. k 는 크기이고, skew 면 오른쪽 위가 어긋난다(라이벌이 빼앗은 화면).
@@ -135,36 +126,6 @@ static func corners(ci: CanvasItem, r: Rect2, k: float, col: Color, skew: bool =
 		if off:
 			at += Vector2(9.0, -7.0) * k
 		SteelBox.stamp(ci, "bracket_cut" if off else "bracket", at - side * 8.0 * k, col, k, Vector2(-side.x, -side.y))
-
-# 어두운 띠. r 의 바깥으로 soft 만큼 흐려지며 사라진다. bow 면 위아래가 그만큼 부푼다.
-# 가로는 부푼 만큼 잘게 나누고, 세로는 네 줄(흐린 위, 위, 아래, 흐린 아래)이다. 한 번에 그린다.
-static func band(ci: RID, r: Rect2, bow: float, soft: Vector2, full: Color) -> void:
-	var n: int = 24 if bow > 0.0 else 1
-	var top: PackedVector2Array = _bowed(r, r.position.x, r.end.x, r.position.y, -bow, n)
-	var low: PackedVector2Array = _bowed(r, r.position.x, r.end.x, r.end.y, bow, n)
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
-	var none := Color(full, 0.0)
-	for k in n + 1:
-		var x: float = top[k].x
-		for e in [[top[k].y - soft.y, none], [top[k].y, full], [low[k].y, full], [low[k].y + soft.y, none]]:
-			pts.append(Vector2(x, e[0]))
-			cols.append(e[1])
-	for k in n:
-		for q in 3:
-			var a: int = k * 4 + q
-			idx.append_array([a, a + 4, a + 5, a, a + 5, a + 1])
-	for s in 2:
-		var base: int = 0 if s == 0 else n * 4
-		var x2: float = r.position.x - soft.x if s == 0 else r.end.x + soft.x
-		var at: int = pts.size()
-		for q in 4:
-			pts.append(Vector2(x2, pts[base + q].y))
-			cols.append(none)
-		for q in 3:
-			idx.append_array([base + q, at + q, at + q + 1, base + q, at + q + 1, base + q + 1])
-	RenderingServer.canvas_item_add_triangle_array(ci, idx, pts, cols)
 
 # 이름 앞의 작은 얼굴. 라이벌이면 눈동자다. 눈동자는 고리라서 얼굴보다 조금 작아야 같은 크기로 보인다.
 class Badge extends Control:

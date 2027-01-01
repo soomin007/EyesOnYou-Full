@@ -346,13 +346,14 @@ var story_mode: bool:
 # 전설 요원이 열렸는가와, 열렸다고 제목 화면이 알렸는가. 둘 다 settings.cfg 에 남는다.
 var legend_open: bool = false
 var legend_told: bool = false
-# 전설 요원으로 쓰러져 판이 끝났는가(settle_fall). 쓰러진 화면에서 다시 시도하면 첫 스테이지로 가고, 난이도를 낮추면 꺼지고 하던 데서 잇는다.
+# 전설 요원으로 쓰러져 판이 끝났는가(settle_fall). 쓰러진 화면에서 다시 시작하면 첫 스테이지로 간다.
 var run_over: bool = false
 
-# 하는 도중에 난이도를 바꾼다. 도중에 전설 요원으로 올릴 수는 없다. 늘어난 하트는 찬 채로 늘고, 줄어들 때는 적어도 한 칸은 남긴다. 그때 빼지 못한 칸은 적어 두었다가
-# 다시 낮출 때 그만큼 덜 준다. 오르내리기만 해서 체력이 차면 안 된다.
+# 하는 도중에 난이도를 바꾼다. 전설 요원은 도중에 올라갈 수도, 내려올 수도 없다(2027-01-01 사용자 결정).
+# 늘어난 하트는 찬 채로 늘고, 줄어들 때는 적어도 한 칸은 남긴다. 그때 빼지 못한 칸은 적어 두었다가 다시 낮출 때 그만큼 덜 준다.
+# 오르내리기만 해서 체력이 차면 안 된다.
 func change_level(to: int) -> void:
-	if to == Difficulty.LEGEND:
+	if to == Difficulty.LEGEND or Difficulty.one_life():
 		return
 	var was: int = effective_max_hp()
 	level = to
@@ -1053,7 +1054,7 @@ func settle_fall() -> void:
 	# 이미 엔딩을 고르고 나가는 길도 같다. 되짚는 방이 넷이라, 막의 처음으로 보내면 마지막 싸움과 고른 것까지 다시 해야 한다(docs/design/escapes.md).
 	# "이야기"와 신입 요원은 어느 스테이지에서든 그 스테이지부터 다시 한다(Difficulty.near_retry).
 	var here: bool = hall_place > 0 or leaving() or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
-	# 전설 요원은 어디에서 쓰러지든 판이 끝난다. 저장은 여기에서 바로 지우고, 하던 판의 값은 그대로 둔다. 난이도를 낮추면 그 값으로 잇기 때문이다.
+	# 전설 요원은 어디에서 쓰러지든 판이 끝난다. 저장을 여기에서 바로 지우므로, 이 화면에서 게임을 꺼도 되돌아오지 못한다.
 	run_over = Difficulty.one_life()
 	if run_over:
 		death_restart_in_place = false

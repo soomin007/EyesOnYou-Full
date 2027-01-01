@@ -125,7 +125,7 @@ func _draw() -> void:
 	if not _band:
 		return
 	var all := Rect2(Vector2.ZERO, size)
-	VisorPane.band(get_canvas_item(), all, 0.0, Vector2(22.0, 4.0), Color(0.07, 0.03, 0.11, 0.88) if _stolen else Color(VisorPane.GROUND, 0.84))
+	LightBox.band(get_canvas_item(), all, 0.0, Vector2(22.0, 4.0), Color(0.07, 0.03, 0.11, 0.88) if _stolen else Color(VisorPane.GROUND, 0.84))
 	if _frame < 1.0:
 		var near: float = 1.0 - clampf(_frame / 0.55, 0.0, 1.0)
 		VisorPane.corners(self, all.grow(1.0 + 9.0 * near * near), 0.6, Color(_tone, 1.0 - smoothstep(0.62, 1.0, _frame)), _stolen)

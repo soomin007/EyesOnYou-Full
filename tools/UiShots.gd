@@ -32,7 +32,7 @@ const JOBS: Array = [
 	"fight_server", "fight_checkpoint", "fight_datacenter", "fight_holdout", "fight_robots", "fight_sentinel",
 	"enemy_icons", "lineup_marks", "film_agent", "film_enemies", "film_enemies2", "film_robots", "film_grenade", "film_shard", "hud_shards", "film_death", "film_sentinel",
 	"film_faces", "tutorial_double", "tutorial_double_pad", "kit", "skillart", "skillart_survival", "film_skillart",
-	"pause_settings", "pause_tree", "pause_map", "pause_level", "pause_level_legend", "death_level", "death_level_legend",
+	"pause_settings", "pause_tree", "pause_map", "pause_level", "pause_level_legend", "death_level",
 ]
 # 이름을 콕 짚어 부를 때만 찍는 것. style_* 는 그림체를 재는 사진(tools/style_check.py), intro_sentinel 은 보스가 깨어나는 장면 열두 장,
 # turn_faces 는 옛 VEIL 과 지금의 VEIL 의 얼굴이 고개를 끝에서 끝까지 돌리는 것을 늘어놓은 것이다.
@@ -1143,7 +1143,7 @@ func _job(id: String) -> void:
 			await _save(id)
 			GameState.alt_skin_unlocked = false
 			await _clean(n)
-		"death", "death_boss", "death_many", "death_rookie", "death_legend", "death_level", "death_level_legend":
+		"death", "death_boss", "death_many", "death_rookie", "death_legend", "death_level":
 			_fresh(3)
 			GameState.death_count = 1
 			GameState.hurt_by = "저격수"
@@ -1165,7 +1165,7 @@ func _job(id: String) -> void:
 					GameState.death_count = 2
 					GameState.level = Difficulty.ROOKIE
 					GameState.death_restart_in_place = true
-				"death_legend", "death_level_legend":
+				"death_legend":
 					_fresh(6)
 					GameState.legend_open = true
 					GameState.level = Difficulty.LEGEND
@@ -1178,7 +1178,7 @@ func _job(id: String) -> void:
 				await _frames(40)
 			else:
 				await _frames(260)
-			if id.begins_with("death_level"):
+			if id == "death_level":
 				n.call("_change_level")
 				await _frames(40)
 			await _save(id)
@@ -1700,7 +1700,7 @@ func _job(id: String) -> void:
 			await _frames(30)
 			await _save(id)
 			await _clean(s)
-		"pause_level", "pause_level_legend":
+		"pause_level", "pause_level_legend":      # 전설 요원으로 하는 판에는 난이도를 누르는 줄이 없으므로 일시정지 화면이 그대로 찍힌다
 			var s := _stage("route_back_alley", 1)
 			if id == "pause_level_legend":
 				GameState.legend_open = true
