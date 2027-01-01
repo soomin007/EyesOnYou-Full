@@ -6,7 +6,7 @@ extends RefCounted
 # day_fx 는 게임이 켜진 뒤에 받고, 나머지는 그 소리가 나는 곳에 들어갈 때 SfxPlayer.bring 으로 받는다.
 
 const BYTES: Dictionary = {"day_fx": 1111516, "day_line": 163142, "day_cut": 511889, "day_thread": 386392}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
-const MARK: Dictionary = {"day_fx": "941c3126", "day_line": "4c317bfd", "day_cut": "93fa1a92", "day_thread": "cefeca7e"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
+const MARK: Dictionary = {"day_fx": "ac2a52d7", "day_line": "4c317bfd", "day_cut": "93fa1a92", "day_thread": "cefeca7e"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 const PACK: Dictionary = {
 	"day_fx": {
 		"bullet_fire": [[0, 7940, 2.1], [7940, 7940, 2.0], [15880, 7940, 1.5], [23820, 7940, 3.0]],
@@ -73,7 +73,7 @@ const PACK: Dictionary = {
 		"field_off": [[861019, 6425, -27.7]],
 		"plate_step_inactive": [[867444, 2924, -0.3]],
 		"plate_step_active": [[870368, 5484, -4.0]],
-		"light_clunk": [[875852, 8227, -1.1]],
+		"light_clunk": [[875852, 8227, -0.7]],
 		"power_cut": [[884079, 11702, 0.8]],
 		"blackout_fade_in": [[895781, 11702, -4.9]],
 		"boss_hurt": [[907483, 7130, 1.4], [914613, 7130, 2.2]],

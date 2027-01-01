@@ -742,17 +742,15 @@ def plate_on(_: int) -> np.ndarray:
 
 
 def switch(_: int) -> np.ndarray:
-    """전등의 큰 스위치가 올라가는 소리. 철컥 하고 붙은 다음 형광등이 두 번 깜박이며 징 하고 운다. 넓은 데서 벽이 답한다."""
+    """전등의 큰 스위치가 올라가는 소리. 철컥 하고 붙고 넓은 데서 벽이 답한다.
+    전에는 이 위에 형광등이 징 하고 우는 소리를 겹쳤다. 두 소리가 함께 나서 거슬린다는 말을 듣고 뺐다(2027-01-01)."""
     m = Made(1700)
     n = int(1.10 * R)
-    t = clock(n)
-    clack = hinge(m, n, 262.0, 0.042, 0.9)
+    clack = hinge(m, n, 262.0, 0.066, 0.9)
     out = 1.0 * clack
-    lit = np.convolve((((t > 0.10) & (t < 0.125)) | ((t > 0.17) & (t < 0.19)) | (t > 0.235)) * 1.0, np.hanning(200) / np.hanning(200).sum(), "same")
-    out += 0.26 * voice(np.full(n, 120.0), 26, 700, 3400) * lit * np.exp(-later(t, 0.235) / 0.20)
     for sec, g in ((0.23, 0.26), (0.46, 0.13)):
         out += at_(filt(clack, 200, 1500, 1), sec, n) * g
-    return here(filt(out, 120, 5200, 2), 0.22, n, 1)
+    return here(filt(out, 190, 5600, 2), 0.22, n, 1)
 
 
 def outage(_: int) -> np.ndarray:
