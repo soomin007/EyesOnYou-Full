@@ -7,10 +7,9 @@ extends RefCounted
 
 static func begin(tree: SceneTree) -> void:
 	GameState.start_main_game()
-	GameState.debug_preview_run = true
+	CorridorTrial.past_the_boss()
 	GameState.hold(GameState.DEVICES, 1)
 	GameState.disposal_choice = GameState.DISPOSAL_LEAVE
-	GameState.current_stage = 14
 	GameState.record_route_choice(RouteData.get_route_by_id("route_escape_leave"), "")
 	GameState.current_segment = MapData.segment_count("route_escape_leave") - 1
 	SceneRouter.go(tree, SceneRouter.STAGE)

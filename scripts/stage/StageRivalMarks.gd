@@ -8,9 +8,10 @@ extends StageModule
 # 막4(추적)부터 라이벌이 렌더를 만지기 시작한다: 월드 전체에 옅은 바이올렛 캐스트(CanvasModulate ·
 # HUD·자막은 CanvasLayer라 무관) + 드물게 화면 간섭 밴드. 거짓-렌더 tell(대상 지정·붉은 혼합)과 달리
 # 화면 전체·바이올렛 단독이라 구별된다. 막5(대면)는 캐스트·빈도 모두 강화. 막1~3은 깨끗(대비 좌표).
+# 탈출하는 방도 번호로는 막 5 이지만 옛 VEIL 이 사라진 다음이다. 거기서도 보랏빛 띠가 지나가고 있었다(2027-01-01).
 func _apply_act_rival_tint() -> void:
 	var act: int = GameState.act_for_stage(GameState.current_stage)
-	if act < 3:   # 0-based: 3=막4, 4=막5
+	if act < 3 or GameState.leaving():   # 0-based: 3=막4, 4=막5
 		return
 	var final_act: bool = act >= 4
 	# 구운 방은 막의 색까지 그림에 담겨 있다. 그 위에 한 번 더 얹으면 막4의 잿빛이 자줏빛으로 탁해진다.
