@@ -10,7 +10,7 @@ uniform vec2 size = vec2(1280.0, 720.0);
 uniform vec2 center = vec2(640.0, 374.0);
 uniform float focal = 620.0;
 uniform float cam_z = 0.0;
-uniform float lamps[6];
+uniform float lamps[5];
 uniform float end_lamp = 0.0;  // 끝 방의 등(0~1). 걸음을 멈추면 켜진다
 uniform float fade = 0.0;
 uniform float clock = 0.0;
@@ -29,16 +29,16 @@ const float RIB0 = 140.0;
 const float RIB_W = 32.0;      // 기둥의 앞뒤 두께
 const float RW = 226.0;        // 기둥 안쪽 반폭
 const float RT = -143.0;       // 기둥 안쪽 높이
-const float PORTAL = 3400.0;   // 끝 방의 입구
+const float PORTAL = 2900.0;   // 끝 방의 입구
 const float CHW = 470.0;       // 끝 방
 const float CHT = -360.0;
-const float END_Z = 3960.0;
+const float END_Z = 3460.0;
 const float LAMP_Y = -156.0;
 
 // 받침에 꽂힌 드라이브(CoreEnd.DRIVE_Z). 너비 28, 높이 17 이고 그림의 192x116 px 에 해당한다
-const vec3 DRIVE = vec3(0.0, 40.83, 3526.0);
+const vec3 DRIVE = vec3(0.0, 40.83, 3026.0);
 const float UNIT = 6.857;
-const vec3 END_LAMP = vec3(0.0, -230.0, 3516.0);
+const vec3 END_LAMP = vec3(0.0, -230.0, 3016.0);
 
 float sq(float v) { return v * v; }
 
@@ -59,7 +59,7 @@ float groove(float v, float period, float w, float fw) {
 // 전등과 끝 방의 등과 드라이브가 그 자리에 주는 빛
 vec3 lit(vec3 p, vec3 n) {
 	vec3 sum = vec3(0.0);
-	for (int i = 0; i < 6; i++) {
+	for (int i = 0; i < 5; i++) {
 		if (lamps[i] <= 0.0) continue;
 		vec3 l = vec3(0.0, LAMP_Y + 14.0, 500.0 + 500.0 * float(i)) - p;
 		float d2 = dot(l, l);
@@ -123,8 +123,8 @@ vec4 drive(vec2 u, float pw) {
 }
 
 // 드라이브를 꽂아 둔 받침. 앞면이 x 21.6, 윗면이 y 49.9 이고 드라이브보다 11.4 앞으로 나와 있다
-const vec3 STAND_LO = vec3(-21.6, 49.9, 3514.6);
-const vec3 STAND_HI = vec3(21.6, 185.0, 3550.5);
+const vec3 STAND_LO = vec3(-21.6, 49.9, 3014.6);
+const vec3 STAND_HI = vec3(21.6, 185.0, 3050.5);
 
 vec3 trace(vec2 px) {
 	vec3 rd = vec3((px - center) / focal, 1.0);
@@ -142,7 +142,7 @@ vec3 trace(vec2 px) {
 	}
 	// 기둥. 가까운 것부터 살핀다.
 	int k0 = int(ceil((cam_z + 4.0 - RIB0) / RIB));
-	for (int i = 0; i < 13; i++) {
+	for (int i = 0; i < 11; i++) {
 		float z0 = RIB0 + RIB * float(k0 + i);
 		float d0 = z0 - cam_z;
 		if (z0 > PORTAL || d0 > t) break;
@@ -271,7 +271,7 @@ vec3 trace(vec2 px) {
 		}
 		// 전등. 긴 등관 한 쌍이 철제 갓에 들어 있다.
 		float li = round((p.z - 500.0) / 500.0);
-		if (li >= 0.0 && li <= 5.0) {
+		if (li >= 0.0 && li <= 4.0) {
 			float lz = abs(p.z - (500.0 + 500.0 * li));
 			if (lz < 74.0 && abs(p.x) < 34.0) {
 				n = vec3(0.0, 1.0, 0.0);
@@ -294,7 +294,7 @@ vec3 trace(vec2 px) {
 		vec3 h = p + rl * up;
 		float fres = 0.10 + 0.90 * pow(1.0 - ay / length(rd), 4.0);
 		float sheen = 0.0;
-		for (int i = 0; i < 6; i++) {
+		for (int i = 0; i < 5; i++) {
 			if (lamps[i] <= 0.0) continue;
 			float dz = h.z - (500.0 + 500.0 * float(i));
 			sheen += lamps[i] * exp(-sq((h.x + rough * 70.0) / 40.0) - sq((dz + rough * 300.0) / (150.0 + 0.16 * up)));
@@ -335,7 +335,7 @@ vec3 trace(vec2 px) {
 	// 공기에 번지는 빛
 	float far = t * length(rd);
 	vec3 dir = rd / length(rd);
-	for (int i = 0; i < 6; i++) {
+	for (int i = 0; i < 5; i++) {
 		if (lamps[i] <= 0.0) continue;
 		vec3 l = vec3(0.0, LAMP_Y + 10.0, 500.0 + 500.0 * float(i));
 		if (l.z < cam_z - 500.0) continue;

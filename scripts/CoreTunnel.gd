@@ -14,18 +14,20 @@ extends Control
 
 # ── 비트 좌표 (z = 전방 거리, 월드 단위) ─────────────────────────────────────
 # 복도의 치수와 전등, 드라이브의 자리는 assets/shaders/tunnel.gdshader 에 상수로 있다. 전등을 옮기면 두 곳을 함께 고친다.
-# 2026-08-12 실플레이에서 "생각보다 조금 길다"는 말을 듣고 복도를 줄였다. 전등은 여섯이다.
-const WITNESS_Z: float = 3380.0         # 받침 앞. 여기에서 멈춰 선다(끝 방의 그림을 구운 자리이므로 story.py 의 core_end 와 함께 고친다)
+# 2026-08-12 실플레이에서 "생각보다 조금 길다"는 말을 듣고 복도를 줄였고, 2027-01-01 에 "긴 거에 비해서 너무 지루하고 느려서"라는 말을 듣고 전등 한 칸(500)을 더 줄였다.
+# 느린 걸음은 끝에 무엇이 있는지 겁나게 하려던 것인데, 이제는 싸움이 다 끝난 다음이라 기다리게만 했다. 걸음도 게임에서 달리는 빠르기로 맞췄다. 전등은 다섯이다.
+const WITNESS_Z: float = 2880.0         # 받침 앞. 여기에서 멈춰 선다(끝 방의 그림을 구운 자리이므로 story.py 의 core_end 와 함께 고친다)
 # 멈춘 다음의 차례(초). 어둠 속에 드라이브의 빛만 보이다가 천장의 등이 켜지고, 요원이 드라이브를 내려다본다.
 const END_LAMP_AT: float = 0.55
 const LOOK_AT: float = 1.25
 const LOOK_TIME: float = 2.0
 const WITNESS_TIME: float = 3.3
-const WALK_SPEED: float = 200.0         # 전진 속도 · 긴장 걸음(인게임 240보다 느리게)
-const BACK_SPEED: float = 130.0
+const WALK_SPEED: float = 240.0         # 전진 속도. 게임에서 달리는 빠르기(Player.SPEED)와 같다
+const BACK_SPEED: float = 150.0
+const STEP_BEAT: float = 7.2            # 걸음의 박자(1초에 도는 라디안). 반 바퀴에 한 걸음이다
 
-const LIGHT_ZS: Array[float] = [500.0, 1000.0, 1500.0, 2000.0, 2500.0, 3000.0]
-const LIGHT_AHEAD: float = 820.0        # 이만큼 앞의 전등이 켜진다 · 항상 한 걸음 앞을 비춤
+const LIGHT_ZS: Array[float] = [500.0, 1000.0, 1500.0, 2000.0, 2500.0]
+const LIGHT_AHEAD: float = 720.0        # 이만큼 앞의 전등이 켜진다 · 항상 한 걸음 앞을 비춤
 const LIGHT_CASCADE_GAP: float = 0.5    # 연속 점등 최소 간격 · 빨리 걸어도 텅…텅…텅 리듬 유지
 
 # ── 상태 (렌더러가 읽는다) ──────────────────────────────────────────────────
@@ -207,7 +209,7 @@ func _update_walk(delta: float) -> void:
 func _update_bob(delta: float) -> void:
 	var amp: float = clampf(absf(_speed) / WALK_SPEED, 0.0, 1.0)
 	if amp > 0.03:
-		_bob_phase += delta * 6.2 * amp
+		_bob_phase += delta * STEP_BEAT * amp
 		var cycle: int = int(_bob_phase / PI)
 		if cycle != _last_step_cycle:
 			_last_step_cycle = cycle
