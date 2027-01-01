@@ -5,6 +5,7 @@
   "DecoyTrial.gd",
   "DecoyStage.gd",
   "drill/*",
+  "arms/*",
   "FinalTrial.gd",
   "AimTrial.gd",
   "AimStage.gd",

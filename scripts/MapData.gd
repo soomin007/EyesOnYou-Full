@@ -66,7 +66,12 @@ static func get_layout(route_id: String) -> Dictionary:
 	var data: Dictionary = _layout_raw(route_id)
 	var segs: Array = data.get("segments", [])
 	if segs.is_empty():
-		return _rushed(route_id, 0, data)
+		var one: Dictionary = _rushed(route_id, 0, data)
+		if not dress.is_valid():
+			return one
+		one = one.duplicate()
+		one.merge({"segment_index": 0, "segment_count": 1})      # 시험판은 이것이 있는지를 보고 방을 세우는 쪽에 주는 자료인지 안다
+		return dress.call(route_id, 0, one)
 	var idx: int = clampi(GameState.current_segment, 0, segs.size() - 1)
 	var seg: Dictionary = segs[idx]
 	var out: Dictionary = seg.duplicate()
