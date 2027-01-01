@@ -476,8 +476,8 @@ VEIL 의 말을 모아 두는 곳.
 | 빔은 파란 띠가 있는 칸을 못 비춰요. 빔이 오면 거기 계세요. | The beam can't reach the blue-striped alcoves. Stand in one when it comes. | `DEATH_TIP` |
 | 그 기계는 빨간 선을 따라 달려와요. 위나 아래로 피하세요. | That machine charges along the red line. Move above it or below it. | `DEATH_TIP` |
 | 바닥에 빨간 표시가 뜨면 비키세요. 내리찍은 기계가 박혀 있을 때 쏘세요. | When a red mark shows on the floor, move away. Shoot the machine while it's stuck there. | `DEATH_TIP` |
-| 그 기계는 돌아설 때마다 미사일을 쏴요. 돌진을 피하셨어도 계속 움직이세요. | It fires missiles every time it turns around. Even after you dodge the charge, keep moving. | `DEATH_TIP` |
-| 머리 위까지 와서 폭탄을 떨어뜨려요. 멈추지 말고 계속 움직이세요. | It comes right over your head and drops bombs. Don't stop moving. | `DEATH_TIP` |
+| 그 기계는 돌아설 때마다 미사일을 쏴요. 돌진을 피하셨어도 계속 움직이세요. | That machine fires missiles each time it turns. Even after you dodge a charge, keep moving. | `DEATH_TIP` |
+| 기계가 머리 위로 오면 폭탄이 떨어져요. 그때는 서 있지 말고 옆으로 피하세요. | When the machine is right above you, bombs drop. Don't stand there, move aside. | `DEATH_TIP` |
 | 그 기계가 터질 때는 바닥이 위험해요. 빨간 선보다 높은 데로 올라가세요. | When that machine blows up, the floor isn't safe. Climb above the red line. | `DEATH_TIP` |
 | 불은 금방 꺼져요. 꺼지면 지나가세요. | The fire dies down quickly. Go once it's out. | `DEATH_TIP` |
 | 주황색으로 달아오른 장치는 곧 터져요. 가까이 가지 마세요. | A device glowing orange is about to blow. Stay away from it. | `DEATH_TIP` |
