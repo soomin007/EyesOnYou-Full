@@ -118,10 +118,8 @@ func near_hum(near: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	# 위쪽 화살표는 걷는 키이면서 뛰는 키라서, 걸어온 그대로 누르고 있으면 안내를 읽기도 전에 뽑힌다. 그것은 새로 눌러야 센다.
-	# 걷는 데 쓰지 않는 키(스페이스, 패드의 A)는 미리 누르고 있었어도 센다. 안내대로 누르고 있는데 아무 일도 없으면 고장 난 것으로 보인다
 	if not _armed and part in ["find", "pull"]:
-		_armed = LineKey.KEYS.any(func(k: StringName) -> bool: return Input.is_action_just_pressed(k)) or (_held() and not Input.is_action_pressed("ui_up"))
+		_armed = LineKey.KEYS.any(func(k: StringName) -> bool: return Input.is_action_just_pressed(k)) or _early_hand()
 	match part:
 		"find":
 			if _key.tick(delta):
@@ -170,6 +168,23 @@ func _pushing() -> bool:
 
 func _held() -> bool:
 	return LineKey.KEYS.any(func(k: StringName) -> bool: return Input.is_action_pressed(k))
+
+# 받침에 다 오기 전부터 누르고 있던 손. 걷는 데 쓰지 않는 단추(스페이스, 패드의 A)면 그대로 센다. 안내대로 누르고 있는데 아무 일도 없으면
+# 고장 난 것으로 보인다. 위쪽 화살표는 걷는 키이면서 뛰는 키라서, 걸어온 그대로 누르고 있으면 안내를 읽기도 전에 뽑힌다. 그것은 새로 눌러야 센다
+static func _early_hand() -> bool:
+	for k: StringName in LineKey.KEYS:
+		for e: InputEvent in InputMap.action_get_events(k):
+			if e is InputEventKey:
+				var code: Key = (e as InputEventKey).physical_keycode
+				if code == KEY_NONE:
+					code = (e as InputEventKey).keycode
+				if code != KEY_UP and Input.is_physical_key_pressed(code):
+					return true
+			elif e is InputEventJoypadButton and (e as InputEventJoypadButton).button_index != JOY_BUTTON_DPAD_UP:
+				for pad: int in Input.get_connected_joypads():
+					if Input.is_joy_button_pressed(pad, (e as InputEventJoypadButton).button_index):
+						return true
+	return false
 
 func _pull(delta: float) -> void:
 	_p = clampf(_p + (delta / HOLD if _pushing() else -delta / HOLD * BACK), 0.0, 1.0)
