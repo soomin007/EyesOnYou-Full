@@ -133,7 +133,7 @@ func _floor() -> float:
 # 걸어 들어가는 발소리. 멀어질수록 작아진다. 판이 끝난 뒤에 나는 소리라서 게임이 함께 쓰는 주사위를 굴리지 않게 제 이름을 붙인다
 # (SfxPlayer.BY_PICTURE).
 func _sound(id: String) -> void:
-	SfxPlayer.play(id, -2.0 - 0.05 * _p.inward - 0.25 * risen, 1.0, "exit_step")
+	SfxPlayer.play(id, _p.tread - 2.0 - 0.05 * _p.inward - 0.25 * risen, 1.0, "exit_step")
 
 func _walk(dt: float) -> void:
 	var was: float = _p.global_position.x

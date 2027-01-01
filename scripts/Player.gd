@@ -228,6 +228,7 @@ class _BarrierAura extends Node2D:
 var _was_on_floor: bool = true
 const _STEP_INTERVAL: float = 0.32
 var _step_t: float = 0.0
+var tread: float = 0.0            # 발소리를 이만큼(dB) 키운다. 음악이 사라진 마지막 골목에서 쓴다(CutParting)
 
 # 이동 발판 탑승 보정(2026-08-30 사용자 "방향 전환 앞뒤로 반대로 미끄러진다") · 엔진은 발판 속도를
 # 직전 물리 스텝의 이동량으로 계산해 실어 나르므로, 가속 중엔 한 스텝만큼 뒤처지고 감속 중엔 앞선다
@@ -334,7 +335,7 @@ func _step(delta: float) -> void:
 		_step_t += delta
 		if _step_t >= _STEP_INTERVAL:
 			_step_t = 0.0
-			SfxPlayer.play("player_step")
+			SfxPlayer.play("player_step", tread)
 	else:
 		_step_t = _STEP_INTERVAL  # 다시 걷기 시작하면 즉시 첫 step 트리거되도록.
 	_update_visual()

@@ -65,6 +65,7 @@ func _go_on(delta: float) -> void:
 	var sight: VeilSight = host.veil_beats._veil_sight
 	sight.rim = (1.0 - smoothstep(0.0, 0.92, far)) * _lit
 	sight.away = 0.6 * smoothstep(0.62, 1.0, far) * _lit
+	agent().tread = 5.0 * smoothstep(0.3, 1.0, far)      # 음악이 잦아드는 만큼 발소리가 앞으로 나온다
 
 # 말이 끝나기 전에 끊긴다. 말이 뜰 때마다 나던 소리를 낮게 한 번 더 내고, 그 뒤로는 발소리뿐이다.
 func _cut() -> void:

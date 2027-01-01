@@ -1486,6 +1486,7 @@ func _parting_case() -> void:
 		_check("골목에서 하는 말의 차례", shown == said.map(func(w: Array) -> String: return Loc.bare(str(w[0])).replace("\n", " ")), str(shown))
 		_check("마지막 말은 읽을 만큼 떠 있다가 끊긴다", heard >= CutParting.HEARD and heard < float(CutParting.CALLING[1]), "%.1f초, x %.0f" % [heard, p.global_position.x])
 		await _ticks(20)
+		_check("음악이 사라진 골목에서는 발소리가 커진다", p.tread > 4.5, "%.1f dB" % p.tread)
 		_check("끊기면 표시가 하나도 남지 않고 말도 걷힌다", not signs.call().has(true) and stage.subtitles._talk.newest() == null, str(signs.call()))
 		if kept:                   # 되돌아오면 다시 연결된다. 멀어진 만큼만 보고 정하므로 표시도 자리마다 정해져 있다
 			Input.action_release("move_left")

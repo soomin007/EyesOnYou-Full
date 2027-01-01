@@ -42,7 +42,8 @@ const JOBS: Array = [
 # film_jump 는 높은 데 선 요원에게 경비가 뛰어올라 쏘는 것, 발로 뛰어 오르는 것, 줄을 쏘아 오르는 것, 로봇이 불꽃을 뿜으며 뛰는 것이다. 한 장면이 사진 한 장이다.
 # film_jab 은 요원이 붙은 적을 개머리로 치는 것이다.
 # film_strike 는 붙은 요원을 경비, 떼, 조준병이 총을 들어 치는 것과, 달려든 경비가 치는 동작으로 끝나는 것이다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jab", "film_jump", "film_drop", "shot_look", "cable_glow"]
+# film_parting 은 드라이브를 두고 나온 판의 마지막 골목(CutParting)이다. 걸어 나가는 동안 표시가 꺼지고 마지막 말이 뜬 채로 끊기는 것을 차례로 찍는다.
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jab", "film_jump", "film_drop", "shot_look", "cable_glow", "film_parting", "film_parting_lo"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -2078,6 +2079,44 @@ func _job(id: String) -> void:
 						Input.action_press(str(k).substr(1))
 					else:
 						Input.action_release(str(k).substr(1))]], 8, Vector2i(160, 136), 1.6)
+			await _clean(s)
+		"film_parting", "film_parting_lo":
+			_fresh(14)
+			GameState.disposal_choice = GameState.DISPOSAL_LEAVE
+			GameState.held = {"train": 1, "steam": 1, "gun": 1} if id == "film_parting" else {"train": 2, "steam": 2, "gun": 2}
+			GameState.record_route_choice(_route("route_escape_leave"), "")
+			GameState.current_segment = 2
+			seed(SEED)
+			var s := _scene(STAGE_SCENE)
+			await _frames(30)
+			var p := _player()
+			var room: CutParting = s.get("hall") as CutParting
+			var at: Array = [4640.0, 3300.0, 2420.0, 1950.0, 1500.0, 1180.0, 980.0, 700.0]
+			var n: int = 0
+			for i in 3000:
+				Input.action_press("move_left")
+				if p.is_on_floor() and p.is_on_wall():
+					Input.action_press("jump")
+				elif p.velocity.y > 0.0:
+					Input.action_release("jump")
+				await _frames(1)
+				if n < at.size() and p.global_position.x < float(at[n]):
+					await _save("%s_%02d" % [id, n])
+					n += 1
+				if room.part == CutParting.CUT:
+					break
+			for wait: int in [4, 30]:            # 끊긴 바로 다음과 반 초 뒤
+				await _frames(wait)
+				await _save("%s_%02d" % [id, n])
+				n += 1
+			for i in 400:
+				if bool(s.get("goal_reached")):
+					break
+				await _frames(1)
+			Input.action_release("move_left")
+			Input.action_release("jump")
+			await _frames(70)                    # 요원이 나간 뒤의 빈 골목
+			await _save("%s_%02d" % [id, n])
 			await _clean(s)
 		"film_jab":                      # 요원이 붙은 적을 개머리로 치는 것. 서서, 달리며, 떠서
 			var s := _stage("route_back_alley", 1)
