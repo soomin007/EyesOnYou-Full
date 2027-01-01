@@ -251,7 +251,7 @@ def mean(v: list) -> dict:
 # 집안 -> 그 집안의 소리들(docs/design/sfx_map.md 의 표와 같다). 집안이 다르면 소리도 뚜렷이 달라야 한다.
 # 이름은 SfxPlayer 의 것이고, 다른 소리를 빌려 쓰던 자리에 제 소리를 준 것은 자막 이름(cue)이다.
 FAMILY: dict = {
-    "요원의 총": ["bullet_fire"],
+    "요원의 총": ["bullet_fire", "mg_fire"],
     "적의 총": ["enemy_patrol_fire", "enemy_sniper_fire"],
     "총알이 닿은 것": ["bullet_impact_wall", "bullet_impact_enemy", "enemy_hurt", "bullet_deflect_shield"],
     "쓰러지고 부서짐": ["enemy_death", "body_fall", "shell_fall", "cover_break", "lamp_break", "collapse", "cave_fall"],
@@ -275,6 +275,7 @@ FAMILY: dict = {
     "빼앗기": ["line_retake", "old_breath"],
     "포탑": ["turret_turn", "turret_aim"],
     "우리 편의 총": ["gun_ours"],
+    "총을 줍고 버림": ["arms_pick", "arms_out", "arms_drop"],
     "멈춤": ["station_rest"],
     "옛 VEIL 의 몸": ["arm_run", "arm_sweep", "hand_slam", "hand_break", "mask_crack", "eye_wake", "head_fall", "hood_shed", "head_swoop", "eye_gaze", "eyes_stand", "cloth_hit"],
     "배선 고리": ["ring_snap", "ring_smash", "ring_land"],

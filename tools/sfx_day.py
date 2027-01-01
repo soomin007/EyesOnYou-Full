@@ -33,6 +33,7 @@ import numpy as np
 
 import ear
 import night_sound as ns
+import sfx_arms
 import sfx_cut
 import sfx_final
 import sfx_gear
@@ -42,9 +43,9 @@ from night_sound import R, ROOT, SFX, TAU, Made, at_, conv, db, drop, filt
 from sfx_kit import *                # 재료. night_sound.py 가 day.strike 처럼 이 파일의 이름으로도 부른다
 
 DAY = ROOT / "assets" / "bgm" / "day"
-OUT = {"day_fx": DAY / "fx.mp3", "day_line": DAY / "line.mp3", "day_cut": DAY / "cut.mp3", "day_thread": DAY / "thread.mp3"}      # 이름은 BgmPlayer.TRACKS 의 것이다
+OUT = {"day_fx": DAY / "fx.mp3", "day_line": DAY / "line.mp3", "day_cut": DAY / "cut.mp3", "day_thread": DAY / "thread.mp3", "day_arms": DAY / "arms.mp3"}      # 이름은 BgmPlayer.TRACKS 의 것이다
 TABLE = ROOT / "scripts" / "DayCues.gd"
-LIMIT = {"day_fx": 1_200_000, "day_line": 260_000, "day_cut": 520_000, "day_thread": 420_000}      # 묶음은 이 크기(바이트)를 넘지 않는다
+LIMIT = {"day_fx": 1_200_000, "day_line": 260_000, "day_cut": 520_000, "day_thread": 420_000, "day_arms": 80_000}      # 묶음은 이 크기(바이트)를 넘지 않는다
 SONGS = {"Cold Gear": -8.0, "Cold Wire": -8.0, "Chrome Grit": -8.0}      # 소리가 얹히는 곡과 그 크기(BgmPlayer.BASE_DB). 곡마다 AT 초에서 한 토막씩 쓴다
 AT = (38.0, 71.0, 109.0)
 SONG: list[ear.Song] = []           # 곡 토막 아홉. main 에서 채운다
@@ -1110,7 +1111,7 @@ LOOPS: dict = {}                    # 끊이지 않고 되풀이되는 소리 ->
 
 
 def _join() -> None:
-    for part in (sfx_cut, sfx_final):
+    for part in (sfx_cut, sfx_final, sfx_arms):
         for table, into in ((part.PACKS, CUES), (getattr(part, "LOOPS", {}), LOOPS)):
             for pack, rows in table.items():
                 into.update(rows)

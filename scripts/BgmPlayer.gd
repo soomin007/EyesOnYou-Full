@@ -37,6 +37,7 @@ const TRACKS: Dictionary = {
 	"day_line":      "res://assets/bgm/day/line.mp3",        # 케이블을 끊고 VEIL 이 잇는 소리. 지하철 시험판과 최종 보스전이 시작될 때 받는다
 	"day_cut":       "res://assets/bgm/day/cut.mp3",         # 지하철 시험판에서만 나는 소리(열차, 셔터, 역)
 	"day_thread":    "res://assets/bgm/day/thread.mp3",      # 최종 보스전에서만 나는 소리. 그 싸움이 시작될 때 받는다
+	"day_arms":      "res://assets/bgm/day/arms.mp3",        # 적의 총을 주워 쓰는 소리. 시험 방이 열릴 때 받는다
 }
 
 # 루프 복귀 지점(초) · confront는 0~25s가 조용한 빌드업(보스 인트로 전용)이라, 곡이 끝나고

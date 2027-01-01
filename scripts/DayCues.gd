@@ -5,8 +5,8 @@ extends RefCounted
 # 묶음(assets/bgm/day/)마다, 소리마다 [시작 바이트, 바이트 수, 제 층의 크기에 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
 # day_fx 는 게임이 켜진 뒤에 받고, 나머지는 그 소리가 나는 곳에 들어갈 때 SfxPlayer.bring 으로 받는다.
 
-const BYTES: Dictionary = {"day_fx": 1111516, "day_line": 163142, "day_cut": 511889, "day_thread": 386392}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
-const MARK: Dictionary = {"day_fx": "ac2a52d7", "day_line": "4c317bfd", "day_cut": "93fa1a92", "day_thread": "cefeca7e"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
+const BYTES: Dictionary = {"day_fx": 1111516, "day_line": 163142, "day_cut": 511889, "day_thread": 386392, "day_arms": 27782}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
+const MARK: Dictionary = {"day_fx": "ac2a52d7", "day_line": "4c317bfd", "day_cut": "93fa1a92", "day_thread": "cefeca7e", "day_arms": "69bbfcaa"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 const PACK: Dictionary = {
 	"day_fx": {
 		"bullet_fire": [[0, 7940, 2.1], [7940, 7940, 2.0], [15880, 7940, 1.5], [23820, 7940, 3.0]],
@@ -153,6 +153,12 @@ const PACK: Dictionary = {
 		"ring_land": [[348463, 18494, -8.7]],
 		"weight_hoist": [[366957, 19435, -3.5]],
 	},
+	"day_arms": {
+		"mg_fire": [[0, 2506, 2.5], [2506, 2506, 2.5], [5012, 2506, 3.8], [7518, 2506, 2.8]],
+		"arms_pick": [[10024, 4596, 6.8]],
+		"arms_out": [[14620, 3656, -0.8]],
+		"arms_drop": [[18276, 4753, -6.7], [23029, 4753, -5.9]],
+	},
 }
 # 끊이지 않고 되풀이되는 소리. 묶음의 끝에 16비트 한 줄로 붙어 있다. [시작 바이트, 바이트 수, 1초에 몇 개, 더하는 dB] 이고 SfxPlayer.loop 로 꺼내 쓴다.
 const LOOP: Dictionary = {
@@ -249,4 +255,8 @@ const STAND: Dictionary = {
 	"ring_smash": ["bomb_explode", 0.0, 0.70],
 	"ring_land": ["", 0.0, 1.00],
 	"weight_hoist": ["shutter", 5.0, 1.20],
+	"mg_fire": ["bullet_fire", -2.0, 0.80],
+	"arms_pick": ["lever_pull", -2.0, 1.40],
+	"arms_out": ["lever_pull", -5.0, 1.70],
+	"arms_drop": ["cover_break", -8.0, 1.40],
 }

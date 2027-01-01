@@ -30,13 +30,13 @@ const LAYERS: Array = [
 		"shutter", "gate_up", "gate_down", "gate_land", "weight_hoist", "hatch_open", "gate_unlock", "drop_platform_descend", "water_rise", "power_cut", "blackout_fade_in",
 		"light_clunk", "plug_in", "lock_break", "veil_take", "old_breath", "enemy_call", "station_wake", "station_rest"],
 	# 3층. 요원의 총, 적의 총, 맞은 적과 쓰러진 적, 던지기, 판의 결과
-	["bullet_fire", "enemy_patrol_fire", "enemy_sniper_fire", "gun_ours", "bullet_impact_enemy", "enemy_hurt", "bullet_deflect_shield", "enemy_death", "boss_hurt",
+	["bullet_fire", "mg_fire", "enemy_patrol_fire", "enemy_sniper_fire", "gun_ours", "bullet_impact_enemy", "enemy_hurt", "bullet_deflect_shield", "enemy_death", "boss_hurt",
 		"enemy_notice", "lamp_break", "drip_hit", "box_knock", "box_loose", "thread_hit", "cloth_hit", "letter_pluck", "turret_turn", "panel_fall",
 		"skill_active_use", "enemy_grenade_throw", "bomb_throw", "enemy_drone_drop", "near_dodge", "lever_pull", "plate_step_active", "takedown", "takedown_rush",
-		"levelup", "stage_clear_chime", "challenge_clear", "challenge_fail", "eyes_stand", "robot_jump"],
+		"levelup", "stage_clear_chime", "challenge_clear", "challenge_fail", "eyes_stand", "robot_jump", "arms_pick", "arms_out"],
 	# 4층. 이동, 줍기, 단추
 	["player_jump", "player_jump_air", "player_dash", "xp_collect", "heal_shard", "hp_collect", "skill_pick", "lamp_lit", "field_off", "envelope",
-		"plate_step_inactive", "torch_click", "hook_catch", "bestiary_first_seen", "arcturus_enter", "ui_confirm", "ui_cancel", "ui_pause_open"],
+		"plate_step_inactive", "torch_click", "hook_catch", "bestiary_first_seen", "arcturus_enter", "arms_drop", "ui_confirm", "ui_cancel", "ui_pause_open"],
 	# 5층. 발소리, 탄피와 잔해, 배경
 	["player_step", "player_land", "bullet_impact_wall", "body_fall", "shell_fall", "box_lid", "box_drop", "veil_subtitle_in", "terminal_typewrite", "ui_focus", "ui_slider_tick", "enemy_drone_hover"],
 ]
@@ -61,6 +61,7 @@ const NUDGE: Dictionary = {
 	"thread_cut": -3.0, "last_thread": -3.0,      # 케이블이 끊기는 소리가 조금 크다는 말을 들었다(2026-12-31)
 	"box_loose": 1.0, "box_knock": -1.0,      # 한 발 남은 배전함이 더 또렷해야 한다
 	"thread_hit": 1.0,
+	"mg_fire": -2.0,              # 1초에 열 번 난다
 	"gun_ours": -3.0,             # 우리 편의 총은 위험하지 않다. 적의 총보다 먼저 귀에 들어오면 안 된다
 	"bullet_deflect_shield": -2.0,      # 연달아 쏘는 동안 계속 난다
 	"letter_pluck": -2.0, "eyes_stand": -3.0,      # 곡이 꺼진 화면에서도 난다. 놀라게 하지 않는다
