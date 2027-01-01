@@ -330,13 +330,14 @@ A안 손맛(유도 중앙탄 1발 · 관통 감쇠).
 정하면서 따른 것은 다섯이다.
 1. 같은 모습의 적은 어느 난이도에서나 똑같이 단단하고 똑같이 빠르다. 어려움은 눈에 보이는 것, 곧 적의 수와 센 적의 비율로만 올린다("이야기"만 다르다).
 2. 이름과 설명은 고르는 사람을 놀리지 않는다. 울펜슈타인 3D는 가장 쉬운 난이도에 "Can I play, Daddy?"라는 이름과 아기 모자를 쓴 주인공 얼굴을 붙였다([MobyGames](https://www.mobygames.com/game/306)). 요즘의 지침은 난이도의 이름이 사람을 깎아내리지 않고 무엇이 달라지는지 말하라고 한다([XAG 108](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/108)). 셀레스트는 도움 모드의 설명이 사람을 상하게 한다는 말을 듣고 글을 고쳤다([Vice](https://www.vice.com/en/article/celeste-assist-mode-change-and-accessibility)).
-3. 도중에 바꾸어도 잃는 것이 없다. 일시정지 화면과 쓰러진 화면에서 바꾼다. 33 원정대도 전투 중만 아니면 언제든지 바꾼다([Gamepressure](https://www.gamepressure.com/clair-obscur-expedition-33/difficulty-levels/z011950)). 쓰러진 화면이 난이도를 낮추라고 먼저 권하지는 않는다. 바꾸는 키만 안내에 적어 둔다.
+3. 도중에 바꾸어도 잃는 것이 없다. 일시정지 화면과 쓰러진 화면에서 바꾼다. 33 원정대도 전투 중만 아니면 언제든지 바꾼다([Gamepressure](https://www.gamepressure.com/clair-obscur-expedition-33/difficulty-levels/z011950)). 쓰러진 화면이 난이도를 낮추라고 먼저 권하지는 않는다. 지금 난이도가 적힌 줄을 누르면 바꿀 수 있다.
 4. 점수는 얻는 순간의 난이도로 곱한다. 마지막에 한꺼번에 곱하면 보스 앞에서 난이도를 올려 점수를 불릴 수 있고, 낮춘 사람은 이미 얻은 것까지 잃는다. 헤일로의 점수제도 난이도마다 배율이 다르다([Halopedia](https://www.halopedia.org/Campaign_scoring)). 다만 헤일로 3은 쉬움을 0.25배로 깎는데, 우리는 가장 낮은 것을 1배로 두고 위로 올린다. 깎인 숫자는 벌로 보인다.
 5. "이야기"를 고른 사람도 끝까지 간다. 예전의 스토리 모드는 스테이지가 다섯뿐이고 막 4와 막 5와 최종 보스가 없었다. "쓰러지지 않고 이야기를 끝까지 볼 수 있다"고 적어 놓고 이야기의 절반을 보여 주지 않은 것이라, 모드째 없애고 난이도 하나로 바꾸었다. 예전 저장은 "이야기"로 읽는다.
 
 하트는 바꾸는 즉시 달라지고, 적의 수는 다음 방부터 달라진다. 문은 방에 들어설 때 세어 둔 적의 수로 열리기 때문이다. 하트가 하나 남았을 때 어려운 쪽으로 바꾸어도 쓰러지지 않고, 빼지 못한 칸은 적어 두었다가 다시 낮출 때 그만큼 덜 준다. 오르내리기만 해서 하트를 채울 수는 없다.
+
 **전설 요원 (2027-01-01).** 사용자가 "아예 한 번 보통 난이도 이상으로 클리어했을 경우 전설 난이도를 해금하게" 하고 "한 번 죽으면 아예 처음부터 하는 하드코어 난이도"로 만들자고 했다. 적은 베테랑 요원과 똑같이 나온다. 달라지는 것은 쓰러진 다음뿐이다.
-다른 게임을 먼저 찾아보았다. 할로우 나이트의 강철 영혼은 엔딩을 한 번 봐야 열리고 쓰러지면 저장이 지워진다([위키](https://hollowknight.wiki/w/Steel_Soul_Mode_%28Hollow_Knight%29)). 둠 이터널의 추가 목숨 모드는 새로 시작할 때만 고를 수 있다([Gamepressure](https://www.gamepressure.com/doom-eternal/extra-life-mode/z2d149)). 데드 스페이스 리메이크의 가장 높은 난이도는 한 번 쓰러지면 끝나는데, 그때까지 한 것을 버리지 않고 한 단계 낮은 난이도의 저장으로 남겨 준다는 설명이 있다([Inverse](https://inverse.com/gaming/dead-space-remake-impossible-mode-tips-recommended-weapons-rewards)). 셋에서 가져온 것은 이렇다.
+다른 게임을 먼저 찾아보았다. 할로우 나이트의 강철 영혼은 엔딩을 한 번 봐야 열리고 쓰러지면 저장이 지워진다([위키](https://hollowknight.wiki/w/Steel_Soul_Mode_%28Hollow_Knight%29)). 둠 이터널의 추가 목숨 모드는 새로 시작할 때만 고를 수 있다([Gamepressure](https://www.gamepressure.com/doom-eternal/extra-life-mode/z2d149)). 데드 스페이스 리메이크의 가장 높은 난이도는 한 번 쓰러지면 끝나는데, 그때까지 한 것을 버리지 않고 한 단계 낮은 난이도의 저장으로 남겨 준다는 설명이 있다([Inverse](https://inverse.com/gaming/dead-space-remake-impossible-mode-tips-recommended-weapons-rewards)). 이 마지막 것은 따르지 않는다(4번). 규칙은 이렇다.
 1. 현장 요원이나 베테랑 요원으로 엔딩을 봐야 열린다. 그전에는 이름을 글리치로 가려 두고, 그 줄에 서면 여는 방법만 적는다. 벽의 그림도 끈다. 막 4가 있다는 것이나 최종 보스의 모습을 미리 알리지 않으려는 것이다. 전에 엔딩을 본 사람에게는 처음부터 열려 있다.
 2. 새로 시작할 때만 고른다. 게임 중에 이 난이도로 올릴 수 있으면 마지막 보스 앞에서 올려 점수를 여덟 배로 받을 수 있다.
 3. 어디에서 쓰러지든 판이 끝난다. 어두운 방과 보스전과 탈출도 같다. 쓰러지는 순간 저장을 지우므로 게임을 껐다 켜도 되돌릴 수 없다.
