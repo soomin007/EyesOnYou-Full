@@ -458,51 +458,51 @@ msgstr "Автотурель"
 msgid "배관의 뜨거운 물"
 msgstr "Кипяток из труб"
 
-#: CoreTunnel.gd:89
+#: CoreTunnel.gd:96
 msgid "전진"
 msgstr "Вперед"
 
-#: CoreTunnel.gd:121
+#: CoreTunnel.gd:128
 msgid "건너뛰기"
 msgstr "Пропустить"
 
-#: CoreTunnel.gd:126
+#: CoreTunnel.gd:133
 msgid "ENTER : 건너뛰기"
 msgstr "ENTER : Пропустить"
 
-#: CoreTunnel.gd:126
+#: CoreTunnel.gd:133
 msgid "START : 건너뛰기"
 msgstr "START : Пропустить"
 
-#: CoreTunnel.gd:439 stage/RecordKey.gd:19
+#: CoreTunnel.gd:452 stage/RecordKey.gd:19
 msgid "다음"
 msgstr "Дальше"
 
-#: CoreTunnel.gd:445
+#: CoreTunnel.gd:458
 msgid "SPACE : 다음"
 msgstr "SPACE : Дальше"
 
-#: CoreTunnel.gd:445
+#: CoreTunnel.gd:458
 msgid "A : 다음"
 msgstr "A : Дальше"
 
-#: CoreTunnel.gd:531
+#: CoreTunnel.gd:546
 msgid "터널 시험 구간의 끝입니다"
 msgstr "Здесь заканчивается пробный участок тоннеля"
 
-#: CoreTunnel.gd:532
+#: CoreTunnel.gd:547
 msgid "본편에서는 여기에서 드라이브를 어떻게 할지 고릅니다."
 msgstr "В полной игре здесь выбирают, что делать с накопителем."
 
-#: CoreTunnel.gd:534
+#: CoreTunnel.gd:549
 msgid "선택 화면 보기"
 msgstr "Посмотреть выбор"
 
-#: CoreTunnel.gd:537
+#: CoreTunnel.gd:552
 msgid "처음부터 다시"
 msgstr "Начать сначала"
 
-#: CoreTunnel.gd:540 Credits.gd:355 Death.gd:103 PauseHelper.gd:30
+#: CoreTunnel.gd:555 Credits.gd:355 Death.gd:103 PauseHelper.gd:30
 msgid "메인 메뉴로"
 msgstr "В главное меню"
 

@@ -101,10 +101,10 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV,
 | 정찰병 | patrol guard | 巡回兵 | 巡逻兵 | guardia de patrulla | guarda de patrulha | garde en patrouille | Patrouille | патрульный |
 | 저격수 | sniper | 狙撃兵 | 狙击手 | francotirador | sniper | tireur d'élite | Scharfschütze | снайпер |
 | 드론 | drone | ドローン | 无人机 | dron | drone | drone | Drohne | дрон |
-| 방패병 | shield guard | 盾兵 | 盾卫 | guardia con escudo | guarda com escudo | garde au bouclier | Schildwache | щитоносец |
+| 방패병 | shield guard | 盾兵 | 盾卫 | guardia con escudo | guarda com escudo | garde au bouclier | Schildträger | щитоносец |
 | 자폭병 | bomber | 自爆兵 | 自爆兵 | robot bomba | robô-bomba | robot-bombe | Sprengroboter | робот-камикадзе |
 | 유탄병 | grenadier | 擲弾兵 | 掷弹兵 | granadero | granadeiro | grenadier | Grenadier | гренадер |
-| 통신병 | radio guard | 通信兵 | 呼叫兵 | guardia con radio | guarda com rádio | signaleur | Funker | связист |
+| 통신병 | radio guard | 通信兵 | 通信兵 | guardia con radio | guarda com rádio | opérateur radio | Funker | связист |
 | 경비 로봇 | guard robot | 警備ロボット | 守卫机器人 | robot de guardia | robô de guarda | robot de garde | Wachroboter | робот-охранник |
 | 대형 로봇 | heavy robot | 大型ロボット | 大型机器人 | robot pesado | robô pesado | robot lourd | schwerer Roboter | тяжелый робот |
 | 조준선 | laser sight | レーザーサイト | 瞄准线 | mira láser | mira laser | visée laser | Ziellaser | лазерный прицел |

@@ -458,51 +458,51 @@ msgstr "Torreta automática"
 msgid "배관의 뜨거운 물"
 msgstr "Água fervendo dos canos"
 
-#: CoreTunnel.gd:89
+#: CoreTunnel.gd:96
 msgid "전진"
 msgstr "Avançar"
 
-#: CoreTunnel.gd:121
+#: CoreTunnel.gd:128
 msgid "건너뛰기"
 msgstr "Pular cena"
 
-#: CoreTunnel.gd:126
+#: CoreTunnel.gd:133
 msgid "ENTER : 건너뛰기"
 msgstr "ENTER : Pular cena"
 
-#: CoreTunnel.gd:126
+#: CoreTunnel.gd:133
 msgid "START : 건너뛰기"
 msgstr "START : Pular cena"
 
-#: CoreTunnel.gd:439 stage/RecordKey.gd:19
+#: CoreTunnel.gd:452 stage/RecordKey.gd:19
 msgid "다음"
 msgstr "Avançar"
 
-#: CoreTunnel.gd:445
+#: CoreTunnel.gd:458
 msgid "SPACE : 다음"
 msgstr "SPACE : Avançar"
 
-#: CoreTunnel.gd:445
+#: CoreTunnel.gd:458
 msgid "A : 다음"
 msgstr "A : Avançar"
 
-#: CoreTunnel.gd:531
+#: CoreTunnel.gd:546
 msgid "터널 시험 구간의 끝입니다"
 msgstr "Aqui termina o trecho de teste do túnel"
 
-#: CoreTunnel.gd:532
+#: CoreTunnel.gd:547
 msgid "본편에서는 여기에서 드라이브를 어떻게 할지 고릅니다."
 msgstr "No jogo completo, é aqui que se decide o que fazer com o drive."
 
-#: CoreTunnel.gd:534
+#: CoreTunnel.gd:549
 msgid "선택 화면 보기"
 msgstr "Prévia da escolha"
 
-#: CoreTunnel.gd:537
+#: CoreTunnel.gd:552
 msgid "처음부터 다시"
 msgstr "Recomeçar"
 
-#: CoreTunnel.gd:540 Credits.gd:355 Death.gd:103 PauseHelper.gd:30
+#: CoreTunnel.gd:555 Credits.gd:355 Death.gd:103 PauseHelper.gd:30
 msgid "메인 메뉴로"
 msgstr "Menu principal"
 
