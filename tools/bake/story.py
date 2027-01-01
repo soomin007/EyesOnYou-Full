@@ -94,7 +94,7 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
     ]),
     "core_end": (21, (640.0, 24.0), [{**s, "dist": 1000.0, "near": 880.0, "far": 5600.0, "phase": 0} for s in (
         {"name": "hall", "box": STORE, "scale": 0.9, "spp": 96, "see": ["hall", "stand", "drive"], "lights": LAMP | SKY},
-        {"name": "near", "box": [420, 180, 440, 660], "scale": 2.2, "spp": 128, "see": ["stand", "drive"], "lights": LAMP | SKY},
+        {"name": "near", "box": [420, 180, 440, 660], "scale": 2.8, "spp": 128, "see": ["stand", "drive"], "lights": LAMP | SKY},
         {"name": "cone", "box": STORE, "scale": 0.4, "spp": 192, "see": ["hall", "stand", "drive"], "lights": LAMP, "fog": 0.00020, "fog_lights": LAMP, "room": FULL, "air": True},
         {"name": "eye", "box": [380, 150, 520, 420], "scale": 1.0, "spp": 128, "see": ["stand", "drive", "thread"], "lights": EYE},
     )]),

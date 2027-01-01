@@ -10,6 +10,7 @@ const ID: String = "story/core_end"
 const DRIVE_Z: float = 3526.0          # 셰이더의 DRIVE.z 와 같아야 한다
 const UNIT: float = 6.857              # 복도의 1 이 그림의 몇 px 인가
 const EYE: Vector2 = Vector2(640.0, 24.0)      # 그림에서 눈높이가 닿는 자리
+const GLOW: float = 2.6
 
 var _sheet: BakedSheet = null
 var _dark: ColorRect = null            # 그림 바깥. 옆으로 긴 화면에서 드러난다
@@ -23,7 +24,8 @@ func _ready() -> void:
 	_dark.size = Vector2(7300.0, 6600.0)
 	add_child(_dark)
 	var far := Node2D.new()
-	var near := Node2D.new()
+	var near := Node2D.new()                  # 드라이브에서 새는 빛. 이 방에서 색이 있는 것은 이것뿐이라 구운 것보다 밝게 켠다
+	near.modulate = Color(GLOW, GLOW, GLOW)
 	add_child(far)
 	add_child(near)
 	_sheet = BakedSheet.new(ID, far, near)
