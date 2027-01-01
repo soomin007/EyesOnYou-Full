@@ -549,11 +549,12 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 이야기 | Story | `NAMES` |
+| 견습 요원 | Trainee Agent | `NAMES` |
 | 신입 요원 | Rookie Agent | `NAMES` |
 | 현장 요원 | Field Agent | `NAMES` |
 | 베테랑 요원 | Veteran Agent | `NAMES` |
 | 전설 요원 | Legendary Agent | `NAMES` |
+| 매우 쉬움 | Very Easy | `PLAIN` |
 | 쉬움 | Easy | `PLAIN` |
 | 보통 | Normal | `PLAIN` |
 | 어려움 | Hard | `PLAIN` |

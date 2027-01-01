@@ -65,7 +65,7 @@ func _place_enemies() -> void:
 func _spawn_deceits() -> void:
 	var deceits: Array = _deceit_slots("deceits")
 	if deceits.is_empty() or Difficulty.calm():
-		return   # "이야기"에는 거짓으로 보이는 것이 없다
+		return   # "견습 요원"에는 거짓으로 보이는 것이 없다
 	for item in deceits:
 		var d: Dictionary = item
 		var true_kind: int = int(KIND_IDS.get(str(d.get("true", "bomber")), 3))
@@ -77,7 +77,7 @@ func _spawn_deceits() -> void:
 func _spawn_feigns() -> void:
 	var feigns: Array = _deceit_slots("feigns")
 	if feigns.is_empty() or Difficulty.calm():
-		return   # "이야기"에는 거짓으로 보이는 것이 없다
+		return   # "견습 요원"에는 거짓으로 보이는 것이 없다
 	for item in feigns:
 		var d: Dictionary = item
 		var pos: Vector2 = d.get("pos", Vector2.ZERO)
@@ -89,7 +89,7 @@ func _spawn_feigns() -> void:
 # 발판 위의 저격수가 허공에 생겨 떨어지고 짜 놓은 조우가 깨졌다. 위험도의 차이는 방 자료의 적 수와 구성이 직접 담는다.
 func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
 	for kind_name in enemies.keys():
-		# "이야기"에는 드론이 없다. 위에서 떨어지는 폭탄은 읽기 어렵다.
+		# "견습 요원"에는 드론이 없다. 위에서 떨어지는 폭탄은 읽기 어렵다.
 		if Difficulty.calm() and str(kind_name) == "drone":
 			continue
 		var kind_int: int = int(KIND_IDS.get(kind_name, 0))
@@ -106,7 +106,7 @@ func _spawn_from_enemies_dict(enemies: Dictionary, wave_idx: int) -> void:
 # - 방마다 하나까지, 그 방의 절정에 쓴다. 자주 쓰면 요원이 걸음마다 뒤를 보게 되고 놀라움도 사라진다.
 # - 선을 넘는 순간 바닥 예고(웨이브 증원과 같은 그림과 소리)가 뜨고 0.85초 뒤에 나온다. 예고가 안 보이면 억울한 매복이라
 #   나올 자리는 그 순간의 화면 안이어야 하고, 요원과 너무 가까워도 안 된다. 두 조건은 InvariantSweep 이 본다.
-# - 난이도가 "이야기"이면 나오지 않는다(위장한 적과 같은 이유).
+# - 난이도가 "견습 요원"이면 나오지 않는다(위장한 적과 같은 이유).
 var _ambushes: Array = []   # 아직 터지지 않은 것
 const LANDING: float = 36.0   # 뛰어내리는 적과 먼저 있던 적 사이
 
@@ -309,7 +309,7 @@ func _do_spawn_wave(idx: int) -> void:
 	var wave: Dictionary = _waves_data[idx]
 	var enemies: Dictionary = wave.get("enemies", {})
 	_spawn_from_enemies_dict(enemies, idx)
-	# 실제로 나온 수. 그룹 크기의 차이로 세어, "이야기"에서 빠지는 드론까지 맞게 센다.
+	# 실제로 나온 수. 그룹 크기의 차이로 세어, "견습 요원"에서 빠지는 드론까지 맞게 센다.
 	var after: int = host.get_tree().get_nodes_in_group("enemy").size()
 	var spawned: int = after - before
 	_wave_initial_count[idx] = spawned
@@ -512,7 +512,7 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		e.set("hunt", true)
 	# 정예병. 대형 로봇의 모습이다. 방이 자리를 정한다("elite": true). 막 3에서 혼자 선 것을 먼저 만나고, 막 4와 막 5에서는 떼의 절반 남짓에 하나씩 앞장을 선다(StageRush).
 	# 우연에 맡겨 섞으면 포탑이나 저격수와 겹쳐 지나갈 수 없는 판이 나오고, 다시 와도 같은 자리에 같은 적이 서지 않는다.
-	# 방해 장치와 호출병, 둥지 저격수, 위장하거나 못 본 척하는 적은 정예병이 되지 않는다(계급장이 거짓을 깬다). "이야기"와 어두운 방에도 없다.
+	# 방해 장치와 호출병, 둥지 저격수, 위장하거나 못 본 척하는 적은 정예병이 되지 않는다(계급장이 거짓을 깬다). "견습 요원"과 어두운 방에도 없다.
 	# 연습장에서는 "정예 강제"를 켜면 모두 정예병이다.
 	var elite: bool = traits.get("elite") == true or (GameState.playground_active and GameState.debug_force_elite)
 	elite = elite and kind != 5 and kind != 6 and disguise_kind < 0 and not feign and not traits.has("swarm") \

@@ -3,7 +3,7 @@ extends RefCounted
 
 # 방패병을 앞세우는 일. 요원을 본 순찰병과 자폭병이 곁의 방패병 뒤로 들어가 함께 다가온다(docs/design/encounters.md).
 # 요원의 총알은 앞에서 방패에 막히므로 뛰어넘거나, 위에서 치거나, 뒤에 붙은 자폭병을 터뜨려야 한다.
-# "이야기"와 어두운 방에서는 쓰지 않는다. 농성 방의 웨이브는 나올 때 이미 짝을 지어 나온다(StageWaves._assign_wave_escorts).
+# "견습 요원"과 어두운 방에서는 쓰지 않는다. 농성 방의 웨이브는 나올 때 이미 짝을 지어 나온다(StageWaves._assign_wave_escorts).
 # 제자리 경비(post)는 자리를 지킨다. 그 앞으로 방패병이 나오면 저절로 뒤에 선 셈이 된다.
 
 const NEAR: float = 420.0       # 이 안에 있는 방패병을 찾는다

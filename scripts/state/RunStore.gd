@@ -250,7 +250,7 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 		# 구버전 세이브 폴백 · 현재(복원 직후) 값을 기준점으로 삼는다 - 종전과 동일 동작.
 		GameState.capture_act_checkpoint()
 
-# 예전의 스토리 모드는 스테이지가 다섯뿐인 짧은 판이었다(2026-12-31에 없앴다). 첫 스테이지만 지금의 것과 같으므로 그다음부터 "이야기"로 잇는다.
+# 예전의 스토리 모드는 스테이지가 다섯뿐인 짧은 판이었다(2026-12-31에 없앴다). 첫 스테이지만 지금의 것과 같으므로 그다음부터 "견습 요원"으로 잇는다.
 static func _from_old_story() -> void:
 	GameState.level = Difficulty.STORY
 	GameState.current_stage = mini(GameState.current_stage, 1)

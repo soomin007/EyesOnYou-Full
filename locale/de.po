@@ -458,51 +458,51 @@ msgstr "Automatikgeschütz"
 msgid "배관의 뜨거운 물"
 msgstr "Heißes Wasser aus den Rohren"
 
-#: CoreTunnel.gd:96
+#: CoreTunnel.gd:98
 msgid "전진"
 msgstr "Vorwärts"
 
-#: CoreTunnel.gd:128
+#: CoreTunnel.gd:130
 msgid "건너뛰기"
 msgstr "Überspringen"
 
-#: CoreTunnel.gd:133
+#: CoreTunnel.gd:135
 msgid "ENTER : 건너뛰기"
 msgstr "ENTER : Überspringen"
 
-#: CoreTunnel.gd:133
+#: CoreTunnel.gd:135
 msgid "START : 건너뛰기"
 msgstr "START : Überspringen"
 
-#: CoreTunnel.gd:452 stage/RecordKey.gd:19
+#: CoreTunnel.gd:454 stage/RecordKey.gd:19
 msgid "다음"
 msgstr "Weiter"
 
-#: CoreTunnel.gd:458
+#: CoreTunnel.gd:460
 msgid "SPACE : 다음"
 msgstr "SPACE : Weiter"
 
-#: CoreTunnel.gd:458
+#: CoreTunnel.gd:460
 msgid "A : 다음"
 msgstr "A : Weiter"
 
-#: CoreTunnel.gd:546
+#: CoreTunnel.gd:548
 msgid "터널 시험 구간의 끝입니다"
 msgstr "Hier endet der Testabschnitt im Tunnel"
 
-#: CoreTunnel.gd:547
+#: CoreTunnel.gd:549
 msgid "본편에서는 여기에서 드라이브를 어떻게 할지 고릅니다."
 msgstr "In der Vollversion entscheiden Sie hier, was mit dem Laufwerk geschieht."
 
-#: CoreTunnel.gd:549
+#: CoreTunnel.gd:551
 msgid "선택 화면 보기"
 msgstr "Entscheidung ansehen"
 
-#: CoreTunnel.gd:552
+#: CoreTunnel.gd:554
 msgid "처음부터 다시"
 msgstr "Von vorn beginnen"
 
-#: CoreTunnel.gd:555 Credits.gd:355 Death.gd:103 PauseHelper.gd:30
+#: CoreTunnel.gd:557 Credits.gd:357 Death.gd:103 PauseHelper.gd:30
 msgid "메인 메뉴로"
 msgstr "Zum Hauptmenü"
 
@@ -607,27 +607,27 @@ msgid "남은 기록 찾으러 가기"
 msgstr "Übrige Akten suchen"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:158 Settings.gd:68 SkillTreeOverlay.gd:118
+#: Credits.gd:160 Settings.gd:68 SkillTreeOverlay.gd:118
 msgid "닫기"
 msgstr "Schließen"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:199
+#: Credits.gd:201
 msgid "SPACE : 빨리 감기   ESC : 닫기"
 msgstr "SPACE : Vorspulen   ESC : Schließen"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:200
+#: Credits.gd:202
 msgid "A : 빨리 감기   B : 닫기"
 msgstr "A : Vorspulen   B : Schließen"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:352 Title.gd:294
+#: Credits.gd:354 Title.gd:294
 msgid "피드백 보내기"
 msgstr "Feedback senden"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:374
+#: Credits.gd:376
 msgid ""
 "기록 보관 완료.\n"
 "감시 종료. 대상: VEIL-3, 현장 요원.\n"
@@ -817,7 +817,7 @@ msgstr "Wahl"
 msgid "사망"
 msgstr "Tode"
 
-#: Ending.gd:202 state/Difficulty.gd:27
+#: Ending.gd:202 state/Difficulty.gd:28
 msgid "점수"
 msgstr "Punkte"
 
@@ -5840,115 +5840,119 @@ msgstr "Berühren Sie den Laser dort, schießt das Geschütz. Lösen Sie ihn ein
 msgid "위에 있는 저격수는 밑에서 못 잡아요. 조준선만 피하면서 지나가세요."
 msgstr "Den Schützen da oben erwischen Sie von unten nicht. Weichen Sie nur dem Ziellaser aus und gehen Sie weiter."
 
-#: state/Difficulty.gd:17
-msgid "이야기"
-msgstr "Story"
+#: state/Difficulty.gd:18
+msgid "견습 요원"
+msgstr "Anwärter"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "신입 요원"
 msgstr "Neuling"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "현장 요원"
 msgstr "Feldagent"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "베테랑 요원"
 msgstr "Veteran"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "전설 요원"
 msgstr "Legende"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
+msgid "매우 쉬움"
+msgstr "Sehr leicht"
+
+#: state/Difficulty.gd:19
 msgid "쉬움"
 msgstr "Leicht"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "보통"
 msgstr "Normal"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "어려움"
 msgstr "Schwer"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "하드코어"
 msgstr "Hardcore"
 
-#: state/Difficulty.gd:20
+#: state/Difficulty.gd:21
 msgid "맞아도 체력이 줄지 않고, 적이 적게 나옵니다."
 msgstr "Treffer kosten keine Herzen, und es gibt weniger Gegner."
 
-#: state/Difficulty.gd:21
+#: state/Difficulty.gd:22
 msgid "체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다."
 msgstr "5 Herzen und etwas weniger Gegner. Nach dem Tod zurück zum Beginn der Stage."
 
-#: state/Difficulty.gd:22
+#: state/Difficulty.gd:23
 msgid "체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다."
 msgstr "3 Herzen. Nach dem Tod zurück zum Aktbeginn."
 
-#: state/Difficulty.gd:23
+#: state/Difficulty.gd:24
 msgid "현장 요원과 규칙이 같고, 적이 더 많이 나옵니다."
 msgstr "Gleiche Regeln wie bei Feldagent, aber mehr Gegner."
 
-#: state/Difficulty.gd:24
+#: state/Difficulty.gd:25
 msgid "적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다."
 msgstr "Gegner wie bei Veteran. Nach dem Tod beginnt das Spiel von vorn."
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "체력"
 msgstr "Herzen"
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "쓰러지면"
 msgstr "Nach dem Tod"
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "적"
 msgstr "Gegner"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "해당 없음"
 msgstr "Kein Tod möglich"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "그 스테이지부터 다시 시작합니다."
 msgstr "Zurück zum Beginn der Stage"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "그 막의 첫 스테이지부터 다시 시작합니다."
 msgstr "Zurück zum Aktbeginn"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "게임을 처음부터 다시 시작합니다."
 msgstr "Zurück zum Spielbeginn"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "적게 나옵니다."
 msgstr "Weniger"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "조금 적게 나옵니다."
 msgstr "Etwas weniger"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "기본 수만큼 나옵니다."
 msgstr "Normale Anzahl"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "더 많이 나옵니다."
 msgstr "Mehr"
 
-#: state/Difficulty.gd:49
+#: state/Difficulty.gd:50
 msgid "맞아도 줄지 않습니다."
 msgstr "Treffer kosten keine"
 
-#: state/Difficulty.gd:49
+#: state/Difficulty.gd:50
 msgid "%d칸"
 msgstr "%d"
 
-#: state/Difficulty.gd:50
+#: state/Difficulty.gd:51
 msgid "%d배"
 msgstr "x%d"
 

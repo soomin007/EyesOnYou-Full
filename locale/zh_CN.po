@@ -458,51 +458,51 @@ msgstr "自​动​炮​塔"
 msgid "배관의 뜨거운 물"
 msgstr "管​道​的​热​水"
 
-#: CoreTunnel.gd:96
+#: CoreTunnel.gd:98
 msgid "전진"
 msgstr "前​进"
 
-#: CoreTunnel.gd:128
+#: CoreTunnel.gd:130
 msgid "건너뛰기"
 msgstr "跳​过"
 
-#: CoreTunnel.gd:133
+#: CoreTunnel.gd:135
 msgid "ENTER : 건너뛰기"
 msgstr "ENTER : 跳​过"
 
-#: CoreTunnel.gd:133
+#: CoreTunnel.gd:135
 msgid "START : 건너뛰기"
 msgstr "START : 跳​过"
 
-#: CoreTunnel.gd:452 stage/RecordKey.gd:19
+#: CoreTunnel.gd:454 stage/RecordKey.gd:19
 msgid "다음"
 msgstr "下​一​句"
 
-#: CoreTunnel.gd:458
+#: CoreTunnel.gd:460
 msgid "SPACE : 다음"
 msgstr "SPACE : 下​一​句"
 
-#: CoreTunnel.gd:458
+#: CoreTunnel.gd:460
 msgid "A : 다음"
 msgstr "A : 下​一​句"
 
-#: CoreTunnel.gd:546
+#: CoreTunnel.gd:548
 msgid "터널 시험 구간의 끝입니다"
 msgstr "隧​道​测​试​区​段​到​此​结​束"
 
-#: CoreTunnel.gd:547
+#: CoreTunnel.gd:549
 msgid "본편에서는 여기에서 드라이브를 어떻게 할지 고릅니다."
 msgstr "在​正​式​版​中，​会​在​这​里​选​择​如​何​处​置​硬​盘。"
 
-#: CoreTunnel.gd:549
+#: CoreTunnel.gd:551
 msgid "선택 화면 보기"
 msgstr "预​览​处​理​选​项"
 
-#: CoreTunnel.gd:552
+#: CoreTunnel.gd:554
 msgid "처음부터 다시"
 msgstr "从​头​再​来"
 
-#: CoreTunnel.gd:555 Credits.gd:355 Death.gd:103 PauseHelper.gd:30
+#: CoreTunnel.gd:557 Credits.gd:357 Death.gd:103 PauseHelper.gd:30
 msgid "메인 메뉴로"
 msgstr "返​回​主​菜​单"
 
@@ -607,27 +607,27 @@ msgid "남은 기록 찾으러 가기"
 msgstr "去​找​剩​下​的​记​录"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:158 Settings.gd:68 SkillTreeOverlay.gd:118
+#: Credits.gd:160 Settings.gd:68 SkillTreeOverlay.gd:118
 msgid "닫기"
 msgstr "关​闭"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:199
+#: Credits.gd:201
 msgid "SPACE : 빨리 감기   ESC : 닫기"
 msgstr "SPACE : 快​进   ESC : 关​闭"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:200
+#: Credits.gd:202
 msgid "A : 빨리 감기   B : 닫기"
 msgstr "A : 快​进   B : 关​闭"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:352 Title.gd:294
+#: Credits.gd:354 Title.gd:294
 msgid "피드백 보내기"
 msgstr "发​送​反​馈"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:374
+#: Credits.gd:376
 msgid ""
 "기록 보관 완료.\n"
 "감시 종료. 대상: VEIL-3, 현장 요원.\n"
@@ -817,7 +817,7 @@ msgstr "硬​盘​处​理"
 msgid "사망"
 msgstr "死​亡"
 
-#: Ending.gd:202 state/Difficulty.gd:27
+#: Ending.gd:202 state/Difficulty.gd:28
 msgid "점수"
 msgstr "得​分"
 
@@ -5840,115 +5840,119 @@ msgstr "碰​到​那​道​激​光，​炮​塔​就​会​开​火
 msgid "위에 있는 저격수는 밑에서 못 잡아요. 조준선만 피하면서 지나가세요."
 msgstr "上​面​的​狙​击​手​从​下​面​打​不​到。​避​开​瞄​准​线​过​去​就​行。"
 
-#: state/Difficulty.gd:17
-msgid "이야기"
-msgstr "剧​情"
+#: state/Difficulty.gd:18
+msgid "견습 요원"
+msgstr "见​习​特​工"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "신입 요원"
 msgstr "新​手​特​工"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "현장 요원"
 msgstr "外​勤​特​工"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "베테랑 요원"
 msgstr "资​深​特​工"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "전설 요원"
 msgstr "传​奇​特​工"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
+msgid "매우 쉬움"
+msgstr "非​常​简​单"
+
+#: state/Difficulty.gd:19
 msgid "쉬움"
 msgstr "简​单"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "보통"
 msgstr "普​通"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "어려움"
 msgstr "困​难"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "하드코어"
 msgstr "硬​核"
 
-#: state/Difficulty.gd:20
+#: state/Difficulty.gd:21
 msgid "맞아도 체력이 줄지 않고, 적이 적게 나옵니다."
 msgstr "被​击​中​也​不​会​掉​心，​敌​人​也​比​较​少。"
 
-#: state/Difficulty.gd:21
+#: state/Difficulty.gd:22
 msgid "체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다."
 msgstr "有​5​颗​心，​敌​人​也​会​少​一​些，​倒​下​后​从​该​关​重​新​开​始。"
 
-#: state/Difficulty.gd:22
+#: state/Difficulty.gd:23
 msgid "체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다."
 msgstr "有​3​颗​心，​倒​下​后​从​该​幕​的​第​一​关​重​新​开​始。"
 
-#: state/Difficulty.gd:23
+#: state/Difficulty.gd:24
 msgid "현장 요원과 규칙이 같고, 적이 더 많이 나옵니다."
 msgstr "规​则​与​外​勤​特​工​相​同，​但​敌​人​更​多。"
 
-#: state/Difficulty.gd:24
+#: state/Difficulty.gd:25
 msgid "적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다."
 msgstr "敌​人​数​量​与​资​深​特​工​相​同，​倒​下​后​从​头​重​新​开​始​游​戏。"
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "체력"
 msgstr "生​命"
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "쓰러지면"
 msgstr "倒​下​后"
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "적"
 msgstr "敌​人"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "해당 없음"
 msgstr "不​会​倒​下。"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "그 스테이지부터 다시 시작합니다."
 msgstr "从​该​关​重​新​开​始。"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "그 막의 첫 스테이지부터 다시 시작합니다."
 msgstr "从​该​幕​的​第​一​关​重​新​开​始。"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "게임을 처음부터 다시 시작합니다."
 msgstr "从​头​重​新​开​始​游​戏。"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "적게 나옵니다."
 msgstr "比​较​少。"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "조금 적게 나옵니다."
 msgstr "会​少​一​些。"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "기본 수만큼 나옵니다."
 msgstr "数​量​正​常。"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "더 많이 나옵니다."
 msgstr "更​多。"
 
-#: state/Difficulty.gd:49
+#: state/Difficulty.gd:50
 msgid "맞아도 줄지 않습니다."
 msgstr "被​击​中​也​不​会​减​少。"
 
-#: state/Difficulty.gd:49
+#: state/Difficulty.gd:50
 msgid "%d칸"
 msgstr "%d​颗​心"
 
-#: state/Difficulty.gd:50
+#: state/Difficulty.gd:51
 msgid "%d배"
 msgstr "%d​倍"
 

@@ -4,7 +4,8 @@ extends RefCounted
 # 난이도. 시작할 때 고르고(Title), 하는 도중에도 일시정지 화면과 쓰러진 화면에서 바꾼다(ui/LevelList.gd). 바꿔서 잃는 것은 없다.
 # 전설 요원으로 시작한 판만은 도중에 바꾸지 못한다.
 # 난이도마다 다른 숫자는 모두 여기에 있다. 정한 이유는 docs/design/balance_framework.md 14절에 적었다.
-# - 이야기: 체력이 줄지 않고 적이 적고 순하다(GameState.story_mode). 방과 이야기는 다른 난이도와 똑같다.
+# - 견습 요원: 체력이 줄지 않고 적이 적고 순하다(GameState.story_mode). 방과 이야기는 다른 난이도와 똑같다. 전에는 이름이 "이야기"였는데, 혼자만 사람이 아니고
+#   괄호도 없어서 고를 수 있는 난이도로 보이지 않는다는 말을 듣고 바꿨다(2027-01-01).
 # - 신입 요원: 체력이 두 칸 많고, 쓰러지면 그 스테이지부터 다시 한다. 떼가 한 사람 적게 온다.
 # - 현장 요원: 다른 난이도의 기준이 된다.
 # - 베테랑 요원: 떼마다 로봇이 더 오고(EXTRA), 경비 로봇이 막 1부터 더 자주 서고, 한 번에 겨누는 적이 하나 더 많다.
@@ -14,8 +15,8 @@ extends RefCounted
 
 enum { STORY, ROOKIE, FIELD, VETERAN, LEGEND }
 
-const NAMES: Array[String] = ["이야기", "신입 요원", "현장 요원", "베테랑 요원", "전설 요원"]
-const PLAIN: Array[String] = ["", "쉬움", "보통", "어려움", "하드코어"]
+const NAMES: Array[String] = ["견습 요원", "신입 요원", "현장 요원", "베테랑 요원", "전설 요원"]
+const PLAIN: Array[String] = ["매우 쉬움", "쉬움", "보통", "어려움", "하드코어"]
 const ABOUT: Array[String] = [
 	"맞아도 체력이 줄지 않고, 적이 적게 나옵니다.",
 	"체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다.",
@@ -36,13 +37,13 @@ const APART: Array[float] = [1.0, 1.25, 1.0, 0.65, 0.65]   # 겨누기와 겨누
 const ACES: Array[float] = [0.0, -0.15, 0.0, 0.3, 0.3]     # 경비 로봇의 비율(StageWaves.ACE_SHARE)에 더하는 값
 const MORE: Array[int] = [0, 0, 0, 1, 1]                   # 화면에 적이 이만큼 더 남아 있어도 다음 무리가 온다(StageRush.ROOM_FOR)
 const BOSS: Array[float] = [0.6, 1.0, 1.0, 1.0, 1.0]       # 보스의 체력에 곱하는 값
-const STORY_MEN: int = 2                                   # "이야기"에서 한 무리에 오는 사람
+const STORY_MEN: int = 2                                   # "견습 요원"에서 한 무리에 오는 사람
 # 베테랑 요원과 전설 요원에서 한 무리에 더 오는 적(막마다). ace 는 경비 로봇, elite 는 대형 로봇, 빈 칸은 줄을 타고 내려오는 사람이다.
 const EXTRA: Array[Array] = [["ace"], ["ace", ""], ["ace", ""], ["elite", ""], ["elite", ""]]
 
 # 화면에 적는 이름. 보통 쓰는 말을 괄호에 함께 적는다.
 static func title(k: int) -> String:
-	return Loc.t(NAMES[k]) if PLAIN[k] == "" else "%s (%s)" % [Loc.t(NAMES[k]), Loc.t(PLAIN[k])]
+	return "%s (%s)" % [Loc.t(NAMES[k]), Loc.t(PLAIN[k])]
 
 # 표의 오른쪽에 적는 것. RULES 와 차례가 같다.
 static func rules(k: int) -> Array[String]:
@@ -66,7 +67,7 @@ static func aces(share: float) -> float:
 static func more() -> int:
 	return MORE[GameState.level_here]
 
-# "이야기"로 들어온 방인가. 떼의 앞장도, 매복도, 위장한 적도 없다.
+# "견습 요원"으로 들어온 방인가. 떼의 앞장도, 매복도, 위장한 적도 없다.
 static func calm() -> bool:
 	return GameState.level_here == STORY
 

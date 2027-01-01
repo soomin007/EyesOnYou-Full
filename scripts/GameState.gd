@@ -336,7 +336,7 @@ var level: int = Difficulty.FIELD
 var level_last: int = Difficulty.FIELD     # 지난번에 고른 난이도. 새로 시작할 때 거기부터 골라져 있다(settings.cfg)
 var level_here: int = Difficulty.FIELD     # 지금 방에 들어설 때의 난이도. 방의 적은 이것을 따른다(Stage 가 적는다)
 var _level_owed: int = 0                   # 난이도를 올릴 때 체력이 모자라 빼지 못한 칸
-# "이야기"인가. 체력이 줄지 않고 적이 적고 순하다. 방과 이야기는 다른 난이도와 똑같다.
+# "견습 요원"인가. 체력이 줄지 않고 적이 적고 순하다. 방과 이야기는 다른 난이도와 똑같다.
 var story_mode: bool:
 	get:
 		return level == Difficulty.STORY
@@ -846,7 +846,7 @@ func record_route_choice(route: Dictionary, recommended_id: String) -> void:
 	_metrics.begin_stage_metrics()
 
 # 피격 1회 등록 · Player.take_hit이 invuln을 통과한 실제 타격마다 호출.
-# ("이야기"는 체력이 줄지 않지만 맞은 것은 센다. 실력을 보는 값이다.)
+# ("견습 요원"은 체력이 줄지 않지만 맞은 것은 센다. 실력을 보는 값이다.)
 func register_hit() -> void:
 	hits_taken += 1
 
@@ -995,7 +995,7 @@ func add_skill(id: String) -> void:
 	emit_signal("skills_changed")
 
 func damage_player(amount: int) -> void:
-	# "이야기"에서는 체력이 줄지 않는다. 맞는 모습과 잠깐의 무적(Player.take_hit)은 그대로다.
+	# "견습 요원"에서는 체력이 줄지 않는다. 맞는 모습과 잠깐의 무적(Player.take_hit)은 그대로다.
 	if story_mode:
 		return
 	profile_note_damage(amount)   # 플레이 습관 프로필(실플레이만 · _ps_active 게이트)
@@ -1005,7 +1005,7 @@ func heal_player(amount: int) -> void:
 	# 상한 = 실효 최대(라이벌 잠금 반영) · 잠긴 칸은 회복으로도 안 찬다(잠금이 잠금이려면).
 	player_hp = min(effective_max_hp(), player_hp + amount)
 
-# 회복 조각을 하나 얻는다. "이야기"는 체력이 줄지 않으므로 조각도 없다.
+# 회복 조각을 하나 얻는다. "견습 요원"은 체력이 줄지 않으므로 조각도 없다.
 func gain_heal_shard() -> void:
 	if not story_mode:
 		heal_shards = mini(heal_shards + 1, HEAL_SHARDS_PER_HP)
@@ -1052,7 +1052,7 @@ func settle_fall() -> void:
 	# 판정은 "죽은 맵"(되감기 전 current_route_id)으로만 · 결과는 플래그로 Death에 전달.
 	# 드라이브 앞에서 처리만 다시 고른 판은 탈출로만 다시 한다. 막의 처음으로 보내면 이미 이긴 마지막 싸움을 또 해야 한다.
 	# 이미 엔딩을 고르고 나가는 길도 같다. 되짚는 방이 넷이라, 막의 처음으로 보내면 마지막 싸움과 고른 것까지 다시 해야 한다(docs/design/escapes.md).
-	# "이야기"와 신입 요원은 어느 스테이지에서든 그 스테이지부터 다시 한다(Difficulty.near_retry).
+	# "견습 요원"과 신입 요원은 어느 스테이지에서든 그 스테이지부터 다시 한다(Difficulty.near_retry).
 	var here: bool = hall_place > 0 or leaving() or current_route_id == "route_core_recovery" or current_route_id == "route_lab" or reentry_act == PalimpsestStore.DRIVE
 	# 전설 요원은 어디에서 쓰러지든 판이 끝난다. 저장을 여기에서 바로 지우므로, 이 화면에서 게임을 꺼도 되돌아오지 못한다.
 	run_over = Difficulty.one_life()

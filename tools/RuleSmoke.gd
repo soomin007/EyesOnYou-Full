@@ -23,10 +23,10 @@ extends Node
 #   ⑫ 탈출로의 음악: 터널 안에서는 제 음량이고, 터널을 나서면 골까지 서서히 잦아든다. 다음 방은 다시 제 음량이다.
 #   ⑬ 회복 조각(12-23): 200px 안에서 잡으면 하나, 멀리서 잡으면 없음 · 네 개 = 체력 한 칸 · 가득하면 네 개까지 모아 두었다가
 #      맞은 뒤의 무적이 끝날 때 쓴다 · 저장과 막 되감기 · 대시로 적의 공격을 흘려보내면 0.25초 느려지고 하나(1.5초에 한 번) ·
-#      장치의 피해와 맞은 뒤의 무적은 세지 않는다 · "이야기"에는 없다
+#      장치의 피해와 맞은 뒤의 무적은 세지 않는다 · "견습 요원"에는 없다
 #   ⑭ 호출병이 증원을 부르고 0.6초 안에 죽어도 증원은 온다(12-23)
 #   ⑮ 매복(12-23): 선을 넘기 전에는 없고, 넘으면 예고가 먼저 뜬 뒤 0.85초에 요원을 보며 나온다. 한 번 터진 매복은
-#      되돌아와도 다시 터지지 않고, "이야기"에서는 걸리지 않는다.
+#      되돌아와도 다시 터지지 않고, "견습 요원"에서는 걸리지 않는다.
 #   ⑯ 부서지는 엄폐물(12-23): 한 번의 사격은 몇 발이든 한 번만 깎는다. 방벽은 곁에서 쏜 요원의 탄을 틈으로 내보내고,
 #      멀리서 쏜 탄과 적의 탄은 막는다. 차는 요원의 탄을 내보내지 않는다.
 #   ⑰ 웨이브의 적은 위험도와 상관없이 자료에 적힌 수만큼, 적힌 자리에 나온다(12-23).
@@ -465,7 +465,7 @@ func _heal_shards_case() -> void:
 	_dash_through(p, true)
 	_check("무적이 끝난 뒤에는 다시 센다", GameState.heal_shards == 2, "n=%d" % GameState.heal_shards)
 	await get_tree().create_timer(0.4, true, false, true).timeout
-	# "이야기"
+	# "견습 요원"
 	GameState.level = Difficulty.STORY
 	GameState.heal_shards = 0
 	await _kill_at(stage, p, 120.0)
@@ -699,7 +699,7 @@ func _ace_case() -> void:
 		await get_tree().process_frame
 	GameState.playground_active = false
 	_check("막 2에는 정찰병과 조준병이 섞이고, 다시 들어가도 같다", str(stood[1]) == str(stood[2]) and stood[1].any(func(w: Array) -> bool: return w[1]) and stood[1].any(func(w: Array) -> bool: return not w[1]), str(stood[1]))
-	# 체력을 올린 것은 "이야기"가 아닐 때뿐이다. "이야기"의 경비는 전처럼 두 발에 쓰러진다.
+	# 체력을 올린 것은 "견습 요원"이 아닐 때뿐이다. "견습 요원"의 경비는 전처럼 두 발에 쓰러진다.
 	var easy: Node = await _boot("route_back_alley", 0, func() -> void: GameState.level = Difficulty.STORY, 0)
 	var soft: Array = get_tree().get_nodes_in_group("enemy").filter(func(n: Node) -> bool: return n is Enemy and (n as Enemy).behavior.id == "patrol").map(func(n: Node) -> int: return (n as Enemy).hp)
 	_check("\"이야기\"의 경비는 두 발에 쓰러진다", not soft.is_empty() and soft.all(func(h: int) -> bool: return h == 2), str(soft))
@@ -6616,7 +6616,7 @@ func _map_hearts_case() -> void:
 		["신입 요원의 막 안", 1, 4, 3, Difficulty.ROOKIE, Vector3i(4, 5, 0), Vector3i(4, 5, 0)],
 		["신입 요원의 막5 첫 지도", 12, 1, 5, Difficulty.ROOKIE, Vector3i(6, 6, 1), Vector3i(5, 5, 2)],
 		["베테랑 요원의 막2 첫 지도", 3, 1, 3, Difficulty.VETERAN, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
-		["이야기의 막 안", 1, 3, 3, Difficulty.STORY, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
+		["견습 요원의 막 안", 1, 3, 3, Difficulty.STORY, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
 	]:
 		var c: Array = row
 		GameState.start_main_game()

@@ -458,51 +458,51 @@ msgstr "自動​タレット"
 msgid "배관의 뜨거운 물"
 msgstr "配管の​熱湯"
 
-#: CoreTunnel.gd:96
+#: CoreTunnel.gd:98
 msgid "전진"
 msgstr "進む"
 
-#: CoreTunnel.gd:128
+#: CoreTunnel.gd:130
 msgid "건너뛰기"
 msgstr "スキップ"
 
-#: CoreTunnel.gd:133
+#: CoreTunnel.gd:135
 msgid "ENTER : 건너뛰기"
 msgstr "ENTER : スキップ"
 
-#: CoreTunnel.gd:133
+#: CoreTunnel.gd:135
 msgid "START : 건너뛰기"
 msgstr "START : スキップ"
 
-#: CoreTunnel.gd:452 stage/RecordKey.gd:19
+#: CoreTunnel.gd:454 stage/RecordKey.gd:19
 msgid "다음"
 msgstr "次へ"
 
-#: CoreTunnel.gd:458
+#: CoreTunnel.gd:460
 msgid "SPACE : 다음"
 msgstr "SPACE : 次へ"
 
-#: CoreTunnel.gd:458
+#: CoreTunnel.gd:460
 msgid "A : 다음"
 msgstr "A : 次へ"
 
-#: CoreTunnel.gd:546
+#: CoreTunnel.gd:548
 msgid "터널 시험 구간의 끝입니다"
 msgstr "トンネルの​試験区間はここまでです"
 
-#: CoreTunnel.gd:547
+#: CoreTunnel.gd:549
 msgid "본편에서는 여기에서 드라이브를 어떻게 할지 고릅니다."
 msgstr "本編では、​ここで​ドライブをどうするかを​選びます。"
 
-#: CoreTunnel.gd:549
+#: CoreTunnel.gd:551
 msgid "선택 화면 보기"
 msgstr "選択画面の​プレビュー"
 
-#: CoreTunnel.gd:552
+#: CoreTunnel.gd:554
 msgid "처음부터 다시"
 msgstr "最初からもう​一度"
 
-#: CoreTunnel.gd:555 Credits.gd:355 Death.gd:103 PauseHelper.gd:30
+#: CoreTunnel.gd:557 Credits.gd:357 Death.gd:103 PauseHelper.gd:30
 msgid "메인 메뉴로"
 msgstr "タイトルへ​戻る"
 
@@ -607,27 +607,27 @@ msgid "남은 기록 찾으러 가기"
 msgstr "残りの​記録を​探す"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:158 Settings.gd:68 SkillTreeOverlay.gd:118
+#: Credits.gd:160 Settings.gd:68 SkillTreeOverlay.gd:118
 msgid "닫기"
 msgstr "閉じる"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:199
+#: Credits.gd:201
 msgid "SPACE : 빨리 감기   ESC : 닫기"
 msgstr "SPACE : 早​送​り   ESC : 閉​じ​る"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:200
+#: Credits.gd:202
 msgid "A : 빨리 감기   B : 닫기"
 msgstr "A : 早​送​り   B : 閉​じ​る"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:352 Title.gd:294
+#: Credits.gd:354 Title.gd:294
 msgid "피드백 보내기"
 msgstr "フィードバックを​送る"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:374
+#: Credits.gd:376
 msgid ""
 "기록 보관 완료.\n"
 "감시 종료. 대상: VEIL-3, 현장 요원.\n"
@@ -817,7 +817,7 @@ msgstr "ドライブ"
 msgid "사망"
 msgstr "死亡"
 
-#: Ending.gd:202 state/Difficulty.gd:27
+#: Ending.gd:202 state/Difficulty.gd:28
 msgid "점수"
 msgstr "スコア"
 
@@ -5840,115 +5840,119 @@ msgstr "あの​レーザーに​触れると、​タレットが​撃って
 msgid "위에 있는 저격수는 밑에서 못 잡아요. 조준선만 피하면서 지나가세요."
 msgstr "上にいる​狙撃兵は​下からは​倒せません。​レーザーサイトだけよけながら​通り​抜けて​ください。"
 
-#: state/Difficulty.gd:17
-msgid "이야기"
-msgstr "ストーリー"
+#: state/Difficulty.gd:18
+msgid "견습 요원"
+msgstr "見習い​エージェント"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "신입 요원"
 msgstr "新人​エージェント"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "현장 요원"
 msgstr "現場​エージェント"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "베테랑 요원"
 msgstr "ベテランエージェント"
 
-#: state/Difficulty.gd:17
+#: state/Difficulty.gd:18
 msgid "전설 요원"
 msgstr "伝説の​エージェント"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
+msgid "매우 쉬움"
+msgstr "とてもやさしい"
+
+#: state/Difficulty.gd:19
 msgid "쉬움"
 msgstr "やさしい"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "보통"
 msgstr "ふつう"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "어려움"
 msgstr "むずかしい"
 
-#: state/Difficulty.gd:18
+#: state/Difficulty.gd:19
 msgid "하드코어"
 msgstr "ハードコア"
 
-#: state/Difficulty.gd:20
+#: state/Difficulty.gd:21
 msgid "맞아도 체력이 줄지 않고, 적이 적게 나옵니다."
 msgstr "攻撃を​受けても​ハートは​減らず、​敵も​少なくなります。"
 
-#: state/Difficulty.gd:21
+#: state/Difficulty.gd:22
 msgid "체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다."
 msgstr "ハートは​5つで​敵が​少し​減り、​倒れるとその​ステージから​再開します。"
 
-#: state/Difficulty.gd:22
+#: state/Difficulty.gd:23
 msgid "체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다."
 msgstr "ハートは​3つで、​倒れるとその​ACTの​最初の​ステージから​再開します。"
 
-#: state/Difficulty.gd:23
+#: state/Difficulty.gd:24
 msgid "현장 요원과 규칙이 같고, 적이 더 많이 나옵니다."
 msgstr "ルールは​現場​エージェントと​同じで、​敵が​多く​出てきます。"
 
-#: state/Difficulty.gd:24
+#: state/Difficulty.gd:25
 msgid "적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다."
 msgstr "敵の​数は​ベテランエージェントと​同じで、​倒れると​ゲームを​最初から​始めます。"
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "체력"
 msgstr "ハート"
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "쓰러지면"
 msgstr "倒れると"
 
-#: state/Difficulty.gd:27
+#: state/Difficulty.gd:28
 msgid "적"
 msgstr "敵"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "해당 없음"
 msgstr "倒れることはありません。"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "그 스테이지부터 다시 시작합니다."
 msgstr "その​ステージから​再開します。"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "그 막의 첫 스테이지부터 다시 시작합니다."
 msgstr "その​ACTの​最初の​ステージから​再開します。"
 
-#: state/Difficulty.gd:29
+#: state/Difficulty.gd:30
 msgid "게임을 처음부터 다시 시작합니다."
 msgstr "ゲームを​最初から​始めます。"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "적게 나옵니다."
 msgstr "少なくなります。"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "조금 적게 나옵니다."
 msgstr "少し​減ります。"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "기본 수만큼 나옵니다."
 msgstr "通常どおり​出てきます。"
 
-#: state/Difficulty.gd:30
+#: state/Difficulty.gd:31
 msgid "더 많이 나옵니다."
 msgstr "多く​出てきます。"
 
-#: state/Difficulty.gd:49
+#: state/Difficulty.gd:50
 msgid "맞아도 줄지 않습니다."
 msgstr "攻撃を​受けても​減りません。"
 
-#: state/Difficulty.gd:49
+#: state/Difficulty.gd:50
 msgid "%d칸"
 msgstr "%dつ"
 
-#: state/Difficulty.gd:50
+#: state/Difficulty.gd:51
 msgid "%d배"
 msgstr "%d倍"
 

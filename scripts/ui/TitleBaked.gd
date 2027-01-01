@@ -120,9 +120,10 @@ func torch(at: Vector2, wide: float, tall: float, power: float) -> void:
 			(n.material as ShaderMaterial).set_shader_parameter("spot", Vector4(at.x, at.y, maxf(wide, 1.0), tall))
 
 # 난이도를 고르는 벽. 같은 벽인데 오른쪽 불빛 앞에 서 있는 몸과 빛의 색이 난이도마다 다르다. 그림자가 그 난이도를 한눈에 알려 준다.
-# 이야기는 따뜻한 빛에 요원 혼자이고, 신입 요원은 경비 하나, 현장 요원은 둘이 맞서며, 베테랑 요원은 붉은 빛에 대형 로봇이 덮쳐 온다.
-# 전설 요원은 보랏빛에 옛 VEIL 이 두 팔을 내린다. 아직 열리지 않았으면 불이 꺼진다(DARK).
-const LEVEL_TINT: PackedVector3Array = [Vector3(1.32, 1.06, 0.74), Vector3(1.04, 1.02, 0.98), Vector3(1.10, 0.88, 0.67), Vector3(1.16, 0.56, 0.46), Vector3(1.00, 0.70, 1.42)]
+# 견습 요원은 초록 빛에 요원 혼자이고, 신입 요원은 흰 빛에 경비 하나, 현장 요원은 노란 빛에 둘이 맞서며, 베테랑 요원은 붉은 빛에 대형 로봇이 덮쳐 온다.
+# 전설 요원은 보랏빛에 옛 VEIL 이 두 팔을 내린다. 아직 열리지 않았으면 불이 꺼진다(DARK). 다섯 빛은 한눈에 달라야 한다. 견습 요원도 노랬는데
+# 현장 요원과 겹쳐 보인다는 말을 듣고 바꿨다(2027-01-01).
+const LEVEL_TINT: PackedVector3Array = [Vector3(0.66, 1.20, 0.72), Vector3(1.04, 1.02, 0.98), Vector3(1.10, 0.88, 0.67), Vector3(1.16, 0.56, 0.46), Vector3(1.00, 0.70, 1.42)]
 const DARK: int = 99
 const LEVEL_EASE: float = 9.0     # 0.35초쯤에 다 넘어간다
 var level_now: int = -1           # 보이고 있는 난이도. -1 이면 메뉴의 벽이다
