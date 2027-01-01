@@ -29,8 +29,8 @@ static func of(rid: String) -> WaitCover:
 	c.add_child(c._dark)
 	return c
 
-# 프레임마다 부른다. k 는 받은 만큼(0~1).
-func step(k: float, delta: float) -> void:
+# 프레임마다 부른다. k 는 받은 만큼(0~1), far 는 아직 다 오지 않은 파일이 있는가이다.
+func step(k: float, delta: float, far: bool = false) -> void:
 	_age += delta
 	_dark.color.a = minf(_dark.color.a + delta * 6.0, 1.0)
 	if _age < AFTER:
@@ -39,7 +39,7 @@ func step(k: float, delta: float) -> void:
 		_build()
 	_page.modulate.a = minf(_page.modulate.a + delta * 4.0, 1.0)
 	_run.modulate.a = _page.modulate.a
-	_run.step(k, delta)
+	_run.step(k, delta, far)
 	_k = maxf(_k, lerpf(_k, k, 1.0 - exp(-delta * 6.0)))
 	_mat.set_shader_parameter("k", _k)
 

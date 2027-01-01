@@ -607,6 +607,14 @@
 | 누군가의 추천 | Someone's pick | 옛 VEIL, `_badge` |
 | 시간 제한 | Time limit | 옛 VEIL, `_badge` |
 
+## `ui/RunMark.gd`
+
+기다리는 화면의 오른쪽 아래에서 달리는 요원과, 그 옆의 받은 만큼(%).
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 네트워크 연결이 원활하지 않습니다 | Your connection is unstable | `of` |
+
 ## `ui/WaitCover.gd`
 
 웹에서 방의 그림을 받는 동안 보이는 화면.

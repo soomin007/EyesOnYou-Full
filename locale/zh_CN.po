@@ -5702,7 +5702,7 @@ msgstr "连​接​完​全​恢​复​了。​我​只​是​一​直
 msgid "경험치 %d배"
 msgstr "经​验​值%d​倍"
 
-#: stage/StageRivalMarks.gd:167
+#: stage/StageRivalMarks.gd:168
 msgid ""
 "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n"
 "남은 걸로도 임무는 할 수 있잖아."
@@ -5710,7 +5710,7 @@ msgstr ""
 "我​是​第​一​个​VEIL。​你​的​一​颗​心​是​我​锁​的。\n"
 "剩​下​的​也​够​你​做​任​务​了​吧。"
 
-#: stage/StageRivalMarks.gd:168
+#: stage/StageRivalMarks.gd:169
 msgid ""
 "VEIL-1이요? 요원을 두고 문을 닫은 그 VEIL이요?\n"
 "...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."
@@ -5718,7 +5718,7 @@ msgstr ""
 "VEIL-1？​就​是​记​录​里​丢​下​特​工、​关​上​门​的​那​个​VEIL？\n"
 "... 锁​住​的​心，​回​血​也​回​不​来。​请​小​心。"
 
-#: stage/StageRivalMarks.gd:169
+#: stage/StageRivalMarks.gd:170
 msgid ""
 "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n"
 "...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."
@@ -5726,7 +5726,7 @@ msgstr ""
 "从​没​听​说​在​我​之​前​还​造​过​一​个​VEIL。\n"
 "...​锁​住​的​心，​回​血​也​回​不​来。​请​小​心。"
 
-#: stage/StageRivalMarks.gd:172
+#: stage/StageRivalMarks.gd:173
 msgid ""
 "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n"
 "하트 하나 더 잠글게. 그래도 아직 버틸 만하지?"
@@ -5734,7 +5734,7 @@ msgstr ""
 "新​版​本​出​来​那​天，​公​司​把​我​扔​在​了​这​儿。\n"
 "再​锁​你​一​颗​心。​这​样​也​还​撑​得​住​吧？"
 
-#: stage/StageRivalMarks.gd:173
+#: stage/StageRivalMarks.gd:174
 msgid ""
 "또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.\n"
 "...그리고 저 말, 기록을 찾아보니까 사실이네요."
@@ -5983,6 +5983,10 @@ msgstr "某​人​推​荐"
 #: ui/PlaceCard.gd:113
 msgid "시간 제한"
 msgstr "限​时"
+
+#: ui/RunMark.gd:27
+msgid "네트워크 연결이 원활하지 않습니다"
+msgstr "连​接​不​稳​定"
 
 #: ui/WaitCover.gd:93
 msgid "훈련장"

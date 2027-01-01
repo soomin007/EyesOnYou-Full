@@ -3,7 +3,7 @@
 
     python tools/bake/load.py hall [--res 1] [--spp 1]     복도 -> assets/web/hall.webp (위쪽은 등이 켜진 복도, 아래쪽은 꺼진 복도)
     python tools/bake/load.py run                          달리는 요원 -> assets/web/run.webp (웹의 첫 화면), assets/ui/run.webp (게임 속의 기다리는 화면. 작게 나온다)
-    python tools/bake/load.py stand                        서 있는 요원 -> assets/web/stand.webp (받는 것이 멈췄을 때)
+    python tools/bake/load.py stand                        받는 것이 멈췄을 때 서 있는 요원 -> assets/web/stand.webp, 그리고 assets/ui/run.webp 의 끝 칸
 
 장면은 LoadScene.gd, 굽는 하니스는 TitleBake.gd, 요원은 tools/RunStrip.gd 다. 그리는 쪽은 assets/web/load.js 와 scripts/ui/WaitCover.gd 다.
 """
@@ -68,14 +68,14 @@ def cmd_hall(a: argparse.Namespace) -> int:
     return 0 if size < MOST else 1
 
 
-def strip(zoom: float, to: Path, quality: int, still: bool = False) -> int:
+def strip(zoom: float, still: bool = False) -> Image.Image | None:
     with tempfile.TemporaryDirectory(prefix="run_", ignore_cleanup_errors=True) as td:
         png = Path(td) / "run.png"
         args = ["--path", ".", "--audio-driver", "Dummy", "--windowed", "--resolution", "640x360", "--fixed-fps", "60", "--disable-vsync", "res://tools/run_strip.tscn"]
         rc, log = run_hidden(args, isolated_env(Path(td), {"RUN_OUT": png.as_posix(), "RUN_ZOOM": str(zoom), "RUN_STAND": "1" if still else "0"}), 120.0)
         if rc or not png.exists():
             print(log[-2000:])
-            return 1
+            return None
         img = Image.open(png).convert("RGBA")
         img.load()
     # 칸마다 그림이 옆 칸으로 넘어가지 않았는지 본다
@@ -85,18 +85,35 @@ def strip(zoom: float, to: Path, quality: int, still: bool = False) -> int:
         box = img.crop((i * w, 0, (i + 1) * w, img.height)).getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
         if box is None or box[0] < 2 or box[2] > w - 2:
             print(f"[load] {i}째 칸의 그림이 끝에 닿는다: {box}")
-            return 1
+            return None
+    return img
+
+
+def keep(img: Image.Image | None, to: Path, quality: int) -> int:
+    if img is None:
+        return 1
     img.save(to, quality=min(quality, 70), method=6, alpha_quality=60)      # 테두리의 단계를 줄이면 용량이 3분의 1 넘게 준다. 눈으로는 구별되지 않는다
     print(f"[load] {to.relative_to(ROOT).as_posix()} {img.width}x{img.height} {to.stat().st_size / 1000:.1f} KB")
     return 0
 
 
+def small(a: argparse.Namespace) -> int:
+    """게임 속에서 쓰는 작은 띠. 달리는 열여섯 칸 뒤에 서 있는 모습을 한 칸 붙인다"""
+    run, stand = strip(3.5), strip(3.5, True)
+    if run is None or stand is None:
+        return 1
+    img = Image.new("RGBA", (run.width + stand.width, run.height))
+    img.paste(run, (0, 0))
+    img.paste(stand, (run.width, 0))
+    return keep(img, ROOT / "assets/ui/run.webp", a.quality)
+
+
 def cmd_run(a: argparse.Namespace) -> int:
-    return strip(SCALE, ROOT / "assets/web/run.webp", a.quality) or strip(3.5, ROOT / "assets/ui/run.webp", a.quality)
+    return keep(strip(SCALE), ROOT / "assets/web/run.webp", a.quality) or small(a)
 
 
 def cmd_stand(a: argparse.Namespace) -> int:
-    return strip(SCALE, ROOT / "assets/web/stand.webp", a.quality, True)
+    return keep(strip(SCALE, True), ROOT / "assets/web/stand.webp", a.quality) or small(a)
 
 
 if __name__ == "__main__":

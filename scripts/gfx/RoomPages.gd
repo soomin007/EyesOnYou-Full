@@ -34,6 +34,7 @@ const GIVE_UP: float = 15.0        # 이만큼 아무것도 오지 않으면 예
 #   inside  Worker 속에서 돈다. 그림을 풀어 화소를 그대로 돌려주고, half 면 2x2 를 고르게 섞어 반으로 줄인다
 #           다 푼 그림이 텅 비었으면(그래픽 메모리가 모자라 그림판을 잃은 기기) 압축된 그대로 넘겨 엔진이 풀게 한다
 #   test    투명한 곳의 색까지 그대로 나오는 브라우저인지 작은 그림으로 먼저 본다. 아니면(plain) 압축된 그대로 넘겨 엔진이 풀게 한다
+#   bring   받지 못했으면 2초마다 다시 받아 본다. GIVE_UP 이 다 되도록 안 되면 받지 못한 것으로 친다. 없는 파일(404)은 다시 물어도 없다
 #   state   0 없음, 1 받는 중, 2 받음, 3 푸는 중, 5 받지 못함(8초 뒤에 지워 다시 받을 수 있게 한다)
 const JS: String = """
 (function () {
@@ -156,36 +157,42 @@ const JS: String = """
 			});
 		});
 	}
+	function bring(id, url, r, left) {
+		r.got = 0;
+		fetch(url).then(function (a) {
+			if (!a.ok) { left = a.status < 500 ? 0 : left; throw new Error('HTTP ' + a.status); }
+			if (!a.body || !a.body.getReader) { return a.arrayBuffer(); }
+			var from = a.body.getReader(), parts = [];
+			return (function next() {
+				return from.read().then(function (c) {
+					if (!c.done) { parts.push(c.value); r.got += c.value.length; return next(); }
+					var all = new Uint8Array(r.got), at = 0;
+					parts.forEach(function (p) { all.set(p, at); at += p.length; });
+					return all.buffer;
+				});
+			})();
+		}).then(function (b) {
+			var v = new DataView(b);
+			if (b.byteLength < 8 || v.getUint32(0, true) !== 0x52594f45) { throw new Error('format'); }
+			var n = v.getUint32(4, true);
+			r.text = new TextDecoder().decode(new Uint8Array(b, 8, n));
+			r.head = JSON.parse(r.text);
+			r.file = b;
+			r.base = 8 + n;
+			r.state = 2;
+			if (r.eager) { start(id, r.half); }
+			trim();
+		}).catch(function (e) {
+			if (left > 0) { setTimeout(function () { bring(id, url, r, left - 1); }, 2000); } else { lose(id, e); }
+		});
+	}
 	window.eoyRooms = {
 		fetch: function (id, url) {
 			order = order.filter(function (k) { return k !== id; });
 			order.push(id);
 			if (rooms[id]) { return; }
-			var r = rooms[id] = { state: 1, got: 0 };
-			fetch(url).then(function (a) {
-				if (!a.ok) { throw new Error('HTTP ' + a.status); }
-				if (!a.body || !a.body.getReader) { return a.arrayBuffer(); }
-				var from = a.body.getReader(), parts = [];
-				return (function next() {
-					return from.read().then(function (c) {
-						if (!c.done) { parts.push(c.value); r.got += c.value.length; return next(); }
-						var all = new Uint8Array(r.got), at = 0;
-						parts.forEach(function (p) { all.set(p, at); at += p.length; });
-						return all.buffer;
-					});
-				})();
-			}).then(function (b) {
-				var v = new DataView(b);
-				if (b.byteLength < 8 || v.getUint32(0, true) !== 0x52594f45) { throw new Error('format'); }
-				var n = v.getUint32(4, true);
-				r.text = new TextDecoder().decode(new Uint8Array(b, 8, n));
-				r.head = JSON.parse(r.text);
-				r.file = b;
-				r.base = 8 + n;
-				r.state = 2;
-				if (r.eager) { start(id, r.half); }
-				trim();
-			}).catch(function (e) { lose(id, e); });
+			rooms[id] = { state: 1, got: 0 };
+			bring(id, url, rooms[id], 7);
 		},
 		open: function (id, half) {
 			var r = rooms[id];
@@ -556,6 +563,7 @@ func _step_wait(delta: float) -> void:
 	var whole: float = 0.0
 	var got: float = 0.0
 	var late: bool = false
+	var far: bool = false                      # 아직 다 오지 않은 파일이 있다
 	for id in _waiting:
 		var size: float = float((RoomList.FILES[id] as Array)[0])
 		var r: Room = _room(id)
@@ -564,11 +572,12 @@ func _step_wait(delta: float) -> void:
 			got += size
 			continue
 		late = true
+		far = far or int(_js.state(id)) == COMING
 		var opened: float = 1.0 - float(r.left) / maxf(float(r.total), 1.0) if r.left >= 0 else 0.0
 		got += size * (0.6 * minf(float(_js.got(id)) / size, 1.0) + 0.4 * opened)      # 받는 데 든 만큼과 푸는 데 든 만큼
 	_still = 0.0 if got > _had else _still + delta
 	_had = maxf(_had, got)
-	_cover.call("step", got / maxf(whole, 1.0), delta)
+	_cover.call("step", got / maxf(whole, 1.0), delta, far)
 	if late and _still < GIVE_UP:
 		return
 	for id in _waiting:

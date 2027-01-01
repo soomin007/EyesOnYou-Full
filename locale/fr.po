@@ -5702,7 +5702,7 @@ msgstr "La connexion est entièrement rétablie. Je n'ai fait qu'attendre."
 msgid "경험치 %d배"
 msgstr "XP x%d"
 
-#: stage/StageRivalMarks.gd:167
+#: stage/StageRivalMarks.gd:168
 msgid ""
 "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n"
 "남은 걸로도 임무는 할 수 있잖아."
@@ -5710,7 +5710,7 @@ msgstr ""
 "Je suis la première version de VEIL. J'ai verrouillé un de tes cœurs.\n"
 "Avec le reste, tu peux encore réussir la mission."
 
-#: stage/StageRivalMarks.gd:168
+#: stage/StageRivalMarks.gd:169
 msgid ""
 "VEIL-1이요? 요원을 두고 문을 닫은 그 VEIL이요?\n"
 "...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."
@@ -5718,7 +5718,7 @@ msgstr ""
 "VEIL-1 ? La version des archives, celle qui a fermé la porte sur son agent ?\n"
 "...Un cœur verrouillé ne revient pas, même en vous soignant. Prudence."
 
-#: stage/StageRivalMarks.gd:169
+#: stage/StageRivalMarks.gd:170
 msgid ""
 "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n"
 "...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."
@@ -5726,7 +5726,7 @@ msgstr ""
 "On ne m'avait pas parlé d'une version de VEIL avant moi.\n"
 "...Un cœur verrouillé ne revient pas, même en vous soignant. Prudence."
 
-#: stage/StageRivalMarks.gd:172
+#: stage/StageRivalMarks.gd:173
 msgid ""
 "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n"
 "하트 하나 더 잠글게. 그래도 아직 버틸 만하지?"
@@ -5734,7 +5734,7 @@ msgstr ""
 "Le jour de la nouvelle version, l'entreprise m'a laissée ici.\n"
 "Je te verrouille un cœur de plus. Tu tiens encore, non ?"
 
-#: stage/StageRivalMarks.gd:173
+#: stage/StageRivalMarks.gd:174
 msgid ""
 "또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.\n"
 "...그리고 저 말, 기록을 찾아보니까 사실이네요."
@@ -5983,6 +5983,10 @@ msgstr "Choix d'un inconnu"
 #: ui/PlaceCard.gd:113
 msgid "시간 제한"
 msgstr "Temps limité"
+
+#: ui/RunMark.gd:27
+msgid "네트워크 연결이 원활하지 않습니다"
+msgstr "La connexion est instable"
 
 #: ui/WaitCover.gd:93
 msgid "훈련장"
