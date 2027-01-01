@@ -165,7 +165,7 @@ def main() -> int:
             if want("camp"):
                 # 타이틀에서 결말을 지나 다시 타이틀까지. 결말 아홉 가지와 스토리 모드, 갈림길에 나오는 모든 맵을 지나간다.
                 for c in campaign.CASES:
-                    fs.append(ex.submit(godot_job, f"camp:{c}", "tools/campaign_smoke.tscn", campaign.env_of(c, 120), tmp, 120))
+                    fs.append(ex.submit(godot_job, f"camp:{c}", "tools/campaign_smoke.tscn", campaign.env_of(c, 180), tmp, 180))
             if want("mash"):
                 # 아무 키나 마구 누르며 돌아다니는 사람. 셋째는 폰처럼 손가락으로 누른다.
                 for seed, touch in (("1", ""), ("2", ""), ("3", "1")):
