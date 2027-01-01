@@ -51,6 +51,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV,
 부르는 말을 고르는 언어에서는 한 언어 안에서 섞지 않는다. 메뉴와 단추처럼 명령이 필요한 자리는 부르는 말이 드러나지 않게
 이름씨나 으뜸꼴로 쓴다(독일어 `Leertaste drücken`, 스페인어 `Mantener para salir`). 그래야 VEIL 의 높임말과 부딪히지 않는다.
 요원과 VEIL 의 성별이 드러나는 꼴은 피한다. 과거형이나 형용사에 성이 붙는 언어에서는 문장을 바꾼다.
+관사나 대명사 때문에 VEIL 의 성을 꼭 골라야 하면 여성형 하나로 맞춘다(프랑스어 elle, 스페인어 la otra, 포르투갈어 a VEIL, 러시아어 версия). 독일어는 das VEIL, 영어는 it 이다.
 
 | 말 | 부르는 말 | 문장부호와 꼴 | 조심할 것 |
 |---|---|---|---|
@@ -61,7 +62,7 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV,
 | pt_BR | você, agente | 제목은 첫 글자만 대문자 | 포르투갈식 표현(telemóvel, ecrã)을 쓰지 않는다. VEIL 이 obrigado/obrigada 라고 말하지 않게 "Agradeço" 로 돌린다 |
 | fr | vous, Agent | ; ! ? 앞에는 좁은 붙임 빈칸(U+202F), : 앞과 « » 안쪽에는 붙임 빈칸(U+00A0). 조작 안내의 `키 : 하는 일` 은 원문의 빈칸을 그대로 둔다 | prêt(e) 처럼 성이 갈리는 말을 피한다. 대문자에도 악센트를 붙인다(É, À) |
 | de | Sie, Agent | 따옴표는 „ “ | 이어 붙인 긴 낱말은 단추를 넘친다. 짧은 다른 말을 찾거나 줄표로 나눈다. 단추는 으뜸꼴 |
-| ru | вы(소문자), агент | 따옴표는 « ». ё 는 뜻이 갈릴 때만 | "A 는 B 다" 를 긴 줄표로 잇는 꼴은 쓰지 못하므로 동사가 있는 문장으로 쓴다. VEIL 의 과거형(заметил/заметила)은 성이 드러나니 "есть сигнал", "вижу" 처럼 현재나 이름씨로 돌린다 |
+| ru | вы(소문자), агент | 따옴표는 « ». ё 는 뜻이 갈릴 때만 | "A 는 B 다" 를 긴 줄표로 잇는 꼴은 쓰지 못하므로 동사가 있는 문장으로 쓴다. VEIL 의 과거형(заметил/заметила)은 성이 드러나니 "есть сигнал", "вижу" 처럼 현재나 이름씨로 돌린다. 메뉴에서 칸을 옮기는 것은 Навигация 이다 |
 
 참고한 자료: [독일어에서 du 와 Sie](https://inlingogames.com/blog/8-important-factors-when-localizing-games-into-german/),
 [프랑스어의 붙임 빈칸](https://gamedeveloper.com/production/that-magic-character-only-french-translators-use),

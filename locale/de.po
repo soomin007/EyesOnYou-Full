@@ -1363,7 +1363,7 @@ msgstr "Ein Ausrufezeichen über einem Gegner heißt: entdeckt. Von hinten kommt
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:13
 msgid "대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다."
-msgstr "Beim Sprinten ist man unverwundbar. Ist eine Kugel ganz nah, einfach hindurchsprinten."
+msgstr "Zu Beginn eines Sprints ist man unverwundbar. Ist eine Kugel ganz nah, einfach hindurchsprinten."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:14
