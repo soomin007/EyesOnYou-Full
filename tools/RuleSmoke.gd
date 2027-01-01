@@ -96,7 +96,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_bump", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "gate_orbs", "ace", "practice", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "hush", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "hush", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "drive_pull", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
@@ -3859,6 +3859,73 @@ func _stinger_case() -> void:
 	GameState.playthrough_count = 0
 	GameState.observer_stinger_seen = false
 	RunStore.path = RunStore.RUN_PATH
+	await get_tree().process_frame
+
+# 드라이브를 뽑는 장면(DriveReveal). 드라이브에 VEIL 이 들었다는 것을 글이 아니라 손으로 겪는다. 새로 눌러야 뽑히고, 떼면 되돌아가고,
+# 뽑히는 순간 VEIL 이 말을 하다 꺼진다. 드라이브의 빛이 먼저 돌아오고, 한 번 누를 때마다 말이 한 줄씩 넘어가 고르는 화면에 닿는다.
+func _drive_pull_case() -> void:
+	GameState.start_main_game()
+	GameState.core_tunnel_live = true
+	var hall: CoreTunnel = (load(SceneRouter.CORE_TUNNEL) as PackedScene).instantiate()
+	add_child(hall)
+	await get_tree().process_frame
+	var show: DriveReveal = hall._reveal
+	var key := func(down: bool) -> void:
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_SPACE
+		e.keycode = KEY_SPACE
+		e.pressed = down
+		Input.parse_input_event(e)
+	var wait := func(ok: Callable, most: float) -> bool:
+		var t: float = 0.0
+		while not ok.call() and t < most:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		return ok.call()
+	hall.player_z = CoreTunnel.WITNESS_Z - 1.0
+	hall._phase = "walk"
+	hall.debug_auto_walk = true
+	await get_tree().create_timer(0.3).timeout
+	hall.debug_auto_walk = false
+	key.call(true)                                   # 걸을 때부터 누르고 있던 손
+	_check("받침 앞에 서면 드라이브를 찾았다고 말한다", await wait.call(func() -> bool: return show.part == "pull", 8.0), show.part)
+	await get_tree().create_timer(0.6).timeout
+	_check("전부터 누르고 있던 키로는 뽑히지 않는다", show._p <= 0.0, "%.2f" % show._p)
+	key.call(false)
+	await get_tree().create_timer(0.1).timeout
+	key.call(true)
+	await wait.call(func() -> bool: return show._p > 0.6, 3.0)
+	var got: float = show._p
+	key.call(false)
+	await get_tree().create_timer(0.3).timeout
+	_check("떼면 드라이브가 도로 내려간다", got > 0.6 and show._p < got - 0.05 and show.part == "pull", "%.2f → %.2f" % [got, show._p])
+	_check("당기는 동안 VEIL 이 말을 하고 있다", show._cut_line != null and show._heard > 0.0)
+	key.call(true)
+	_check("누르고 있으면 뽑힌다", await wait.call(func() -> bool: return show.part == "dark", 3.0), show.part)
+	key.call(false)
+	await get_tree().create_timer(0.3).timeout
+	_check("뽑히면 드라이브의 빛과 바이저와 말이 모두 꺼진다", show.end.live <= 0.0 and show._visor.modulate.a <= 0.0 and show._talk.get_child_count() == 0,
+		"빛 %.2f, 바이저 %.2f, 말 %d" % [show.end.live, show._visor.modulate.a, show._talk.get_child_count()])
+	await wait.call(func() -> bool: return show.end.live > 0.3, 6.0)
+	_check("드라이브의 빛이 VEIL 보다 먼저 돌아온다", show.end.live > 0.3 and show._visor.modulate.a < 0.5, "빛 %.2f, 바이저 %.2f" % [show.end.live, show._visor.modulate.a])
+	await wait.call(func() -> bool: return show.part == "talk", 4.0)
+	var steps: Array = []
+	for i in 40:
+		if show.part != "talk":
+			break
+		var was: int = show._at
+		key.call(true)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		key.call(false)
+		steps.append(show._at - was)
+		await get_tree().create_timer(0.12).timeout
+	_check("한 번 누를 때 말은 많아야 한 줄 넘어간다", steps.max() == 1 and steps.size() >= VeilDialogue.DRIVE_BACK.size(), str(steps))
+	_check("VEIL 이 드라이브를 제 이름으로 짚는다", show._locked and is_instance_valid(show._tag))
+	var asked := func() -> bool: return not hall.get_children().filter(func(n: Node) -> bool: return n is CanvasLayer and (n as CanvasLayer).layer == 42).is_empty()
+	_check("말이 끝나면 드라이브를 어떻게 할지 고른다", await wait.call(asked, 3.0))
+	hall.queue_free()
+	GameState.core_tunnel_live = false
 	await get_tree().process_frame
 
 # ㉚ 코어 앞 복도. 이 장면에서 할 수 있는 것은 걷는 것뿐이라, 안내대로 눌러도 걷지 않으면 게임이 멈춘 것으로 보인다.

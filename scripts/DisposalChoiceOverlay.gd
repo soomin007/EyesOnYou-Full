@@ -20,7 +20,7 @@ static func _choices() -> Array:
 		{"id": GameState.DISPOSAL_EXTRACT, "name": "반출", "desc": "의뢰인에게 넘긴다. 처음에 받은 임무 그대로다."},
 		{"id": GameState.DISPOSAL_DESTROY, "name": "파기", "desc": "여기서 태운다. 아무도 가질 수 없게 된다."},
 		{"id": GameState.DISPOSAL_CONCEAL, "name": "은닉", "desc": "빼돌려서 요원이 직접 보관한다. 보고하지 않는다."},
-		{"id": GameState.DISPOSAL_LEAVE, "name": "잔류", "desc": "있던 자리에 둔다. 요원은 빈손으로 나간다."},
+		{"id": GameState.DISPOSAL_LEAVE, "name": "잔류", "desc": "제자리에 다시 꽂는다. 빈손으로 나간다."},
 	]
 
 static func show(host: Node, on_picked: Callable) -> CanvasLayer:
@@ -131,7 +131,7 @@ class Page:
 		var mid: float = view.y - (106.0 if not tight else 76.0) - tell
 		var line: float = 20.0 if not tight else 18.0
 		var gap: float = 14.0 if not tight else 9.0
-		var ask: Label = _centered("드라이브를 어떻게 처리하시겠습니까?", fs, UiKit.SOFT.lerp(UiKit.TEXT, 0.35))
+		var ask: Label = _centered("VEIL이 든 드라이브를 어떻게 하시겠습니까?", fs, UiKit.SOFT.lerp(UiKit.TEXT, 0.35))
 		ask.position.y = mid - line - gap - ask.get_combined_minimum_size().y
 		_say.position.y = mid + line + gap
 		_how = _hint(view, tight)

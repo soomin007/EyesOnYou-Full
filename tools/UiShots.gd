@@ -22,7 +22,7 @@ const JOBS: Array = [
 	"ending_leave_hi", "ending_leave_lo", "ending_truth", "ending_swap", "ending_choice", "credits", "credits_late", "credits_menu", "credits_log",
 	"credits_over", "reentry", "reentry_last", "reentry_few", "endingbook", "endingbook_full", "ending_again", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
 	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "disposal_room", "archive",
-	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_readout", "core_tunnel_talk",
+	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_ask", "core_tunnel_grab", "core_tunnel_pull", "core_tunnel_dark", "core_tunnel_wake", "core_tunnel_seek", "core_tunnel_talk",
 	"lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal",
 	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "playground", "playground_goal",
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
@@ -1438,8 +1438,8 @@ func _job(id: String) -> void:
 				await _frames(3)
 			await _save(id)
 			await _clean(n)
-		"core_tunnel_readout", "core_tunnel_talk":
-			# 본편의 회수 장면. 다회차라 건너뛰기 안내도 함께 뜬다.
+		"core_tunnel_ask", "core_tunnel_grab", "core_tunnel_pull", "core_tunnel_dark", "core_tunnel_wake", "core_tunnel_seek", "core_tunnel_talk":
+			# 본편에서 드라이브를 뽑는 장면을 정해진 때에 멈춰 놓고 찍는다. 다회차라 건너뛰기 안내도 함께 뜬다.
 			_fresh(14)
 			GameState.core_tunnel_live = true
 			var was: int = GameState.playthrough_count
@@ -1448,15 +1448,21 @@ func _job(id: String) -> void:
 			await _frames(20)
 			n.set("player_z", float(n.get("WITNESS_Z")) - 4.0)
 			n.set("debug_auto_walk", true)
-			Engine.time_scale = 6.0
+			var r: DriveReveal = n.get("_reveal")
 			for k in 3000:
-				if id == "core_tunnel_readout" and int(n.get("_readout_idx")) >= (n.get("_readout_lines") as Array).size() and (n.get("_readout_lines") as Array).size() > 0:
+				if r.part == "pull" and id == "core_tunnel_ask":
+					r.by_itself = false
+					await _frames(40)
 					break
-				if id == "core_tunnel_talk" and int(n.get("_conf_idx")) >= 1:
+				if (id == "core_tunnel_grab" and r._p >= 0.20) or (id == "core_tunnel_pull" and r._p >= 0.80):
+					break
+				if (id == "core_tunnel_dark" and r.part == "dark" and r._t >= 2.7) or (id == "core_tunnel_wake" and r.part == "dark" and r._t >= 3.9):
+					break
+				if (id == "core_tunnel_seek" and r._seek >= 1.25) or (id == "core_tunnel_talk" and r._at == 4 and r._wait < 2.2):
 					break
 				await _frames(1)
-			Engine.time_scale = 1.0
-			await _frames(70)
+			r.process_mode = Node.PROCESS_MODE_DISABLED
+			await _frames(2)
 			await _save(id)
 			GameState.playthrough_count = was
 			GameState.core_tunnel_live = false

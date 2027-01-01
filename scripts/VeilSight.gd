@@ -110,20 +110,26 @@ func _fit_to_viewport() -> void:
 # 화면 비네트 · 셰이더로 픽셀 단위 계산(텍스처 업스케일 밴딩 없음 + 디더).
 # 기본=시안 테두리(VEIL이 함께 본다), degradation=검정 + 반경 축소(시야 좁아짐). vig 유니폼이 전환.
 func _build_vignette() -> void:
-	_vignette = ColorRect.new()
-	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vig_mat = ShaderMaterial.new()
-	_vig_mat.shader = load("res://assets/shaders/veil_vignette.gdshader")
-	_vig_mat.set_shader_parameter("calm_color", Color(CALM.r, CALM.g, CALM.b, VIG_CALM_A))
-	_vig_mat.set_shader_parameter("dark_color", Color(0.0, 0.0, 0.02, VIG_DARK_A))
-	_vig_mat.set_shader_parameter("radius_far", VIG_RADIUS_FAR)
-	_vig_mat.set_shader_parameter("inner_far", VIG_INNER_FAR)
-	_vig_mat.set_shader_parameter("radius_near", VIG_RADIUS_NEAR)
-	_vig_mat.set_shader_parameter("vig", 0.0)
-	_vig_mat.set_shader_parameter("time", 0.0)
-	_vignette.material = _vig_mat
+	_vignette = still_rim()
+	_vig_mat = _vignette.material
 	add_child(_vignette)
+
+# 아무 일도 없을 때의 바이저 테두리. 마지막 복도(DriveReveal)는 이것만 빌려 쓴다
+static func still_rim() -> ColorRect:
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/veil_vignette.gdshader")
+	m.set_shader_parameter("calm_color", Color(CALM.r, CALM.g, CALM.b, VIG_CALM_A))
+	m.set_shader_parameter("dark_color", Color(0.0, 0.0, 0.02, VIG_DARK_A))
+	m.set_shader_parameter("radius_far", VIG_RADIUS_FAR)
+	m.set_shader_parameter("inner_far", VIG_INNER_FAR)
+	m.set_shader_parameter("radius_near", VIG_RADIUS_NEAR)
+	m.set_shader_parameter("vig", 0.0)
+	m.set_shader_parameter("time", 0.0)
+	r.material = m
+	return r
 
 # 무너져 있던 화면이 이 방에서만은 멀쩡하다. 최종 보스전(FinalStage)이 부른다. 가장자리가 어두우면 양쪽 벽의 장치와 케이블이 보이지 않는다.
 func clear_up() -> void:

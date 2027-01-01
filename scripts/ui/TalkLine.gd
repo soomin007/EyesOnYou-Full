@@ -98,6 +98,16 @@ func type_in(wait: float = 0.15) -> void:
 	_typing.tween_interval(wait)
 	_typing.tween_method(func(v: float) -> void: _pace.put(_say, v), 0.0, _pace.total, _pace.total)
 
+# 지금 글이 나오고 있는가
+func typing() -> bool:
+	return not gone and _typing != null and _typing.is_running()
+
+# 글이 나온 정도(0~1)를 부르는 쪽이 정한다. 드라이브를 뽑는 만큼 말이 나오다가 끊긴다(DriveReveal).
+func scrub(u: float) -> void:
+	if _typing != null:
+		_typing.kill()
+	_pace.put(_say, _pace.total * clampf(u, 0.0, 1.0))
+
 # 나오던 글을 한 번에 다 보인다. 이미 다 나와 있으면 거짓을 준다.
 func hurry() -> bool:
 	if gone or _typing == null or not _typing.is_running():

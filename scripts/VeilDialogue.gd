@@ -39,9 +39,9 @@ const BRIEFINGS: Array = [
 # 나가는 길의 브리핑은 드라이브를 어떻게 했는지에 따라 다르다. 길도 그에 따라 다르다(scripts/maps/MapsEscape.gd).
 const LEAVING: Dictionary = {
 	"extract": "드라이브 챙기셨죠? 들어온 길로 다시 나갈게요. 경비들도 그럴 줄 알고 있을 거예요.",
-	"destroy": "드라이브가 부서졌으니까 시설도 오래 못 버텨요. 바로 나가셔야 합니다.",
+	"destroy": "드라이브가 타 버려서 시설도 오래 못 버팁니다. 바이저에는 제가 아직 조금 남아 있어요. 다 꺼지기 전에 출구까지 안내할게요.",
 	"conceal": "드라이브가 없어진 걸 아직 아무도 몰라요. 모르는 동안에 나가야 합니다.",
-	"leave": "드라이브는 그대로 뒀으니까 아무도 안 쫓아와요. 천천히 나가시죠.",
+	"leave": "드라이브가 제자리에 있으니까 아무도 안 쫓아와요. 천천히 나가시죠.",
 }
 
 # 막이 바뀐 뒤의 첫마디. 막 1 은 첫인사가 대신한다. 열쇠는 막의 번호(act_for_stage)다.
@@ -238,23 +238,21 @@ static func get_briefing(stage_index: int) -> String:
 static func _line_of(pool: Array) -> String:
 	return str(pool[0]) if pool.size() == 1 or not GameState.is_replay_run() else _pick(pool)
 
-# ─── 회수 비트 대사(단일 소스) · 스토리 lab 경로(Stage, 종이 문서)와 14-2 터널(CoreTunnel,
-# 터미널 리드아웃)이 공유한다. 문구는 플레이스홀더(전수 검토 대상). ────────────────────
-# 복호화 리드아웃 라인. {text, kind(title/kv/blank), label?, delay}. 기록체만 · 해설·대사 혼입 금지.
-# 2026-08-30 서식 리뉴얼: "라벨: 값" 줄은 kv(label + text)로 분리 · 뷰어는 열 정렬, 터널 리드아웃은
-# CoreTunnel이 "라벨: 값"으로 다시 합쳐 한 줄로 찍는다(문구 동일).
-# 15차 리뉴얼(2026-08-31): 납득 사다리. "자료가 아니라 실행 파일" → "지금 실행 중이고
-# 연결 대상이 요원" → 그제서야 "빌드 서명: VEIL"(slow · 글자 하나씩 + 틱 SFX + 스팅·틴트).
-# 서명이 충격인 이유(드라이브 = 켜져서 나와 붙어 있는 프로그램 = VEIL 본체)를 서명 전에 다 준다.
-static func get_recovery_doc_lines() -> Array:
-	return [
-		{"text": "회수 데이터: 암호 해제 완료", "kind": "title", "delay": 0.6},
-		{"text": "", "kind": "blank", "delay": 0.2},
-		{"kind": "kv", "label": "회수 대상", "text": "핵심 데이터 드라이브 (확보)", "delay": 0.6},
-		{"kind": "kv", "label": "드라이브 내용물", "text": "실행 파일 1건. 자료 없음.", "delay": 0.8},
-		{"kind": "kv", "label": "상태", "text": "[[실행 중]] (세션 1, 연결 대상: 요원)", "delay": 1.2},
-		{"kind": "kv", "label": "빌드 서명", "text": "[[VEIL]]", "slow": true, "t_int": 0.26, "delay": 1.4},
-	]
+# ─── 드라이브를 뽑는 장면의 말(DriveReveal) ─────────────────────
+# 드라이브에 무엇이 들었는지는 표나 번호로 알리지 않는다. 뽑는 순간 VEIL 이 말을 하다 꺼지고, 돌아와서 제 신호가 나오는 곳을 찾아 드라이브를 짚는다.
+# 돌아와서 하는 첫마디는 맨 처음에 연결됐을 때의 첫마디(INTRO_VEIL)와 같다. VEIL 은 켜질 때마다 이 말부터 한다.
+const DRIVE_FOUND: String = "찾았습니다. 이게 회수할 드라이브예요."
+# 뽑는 동안 누른 만큼 글이 나오고, 끝까지 나오기 전에 끊긴다
+const DRIVE_PULL: String = "뽑아서 챙기시면 됩니다. 안에 뭐가 들었는지는 저도 못 들었어요."
+# {text, dur}. seek 가 있는 줄에서 조준틀이 VEIL 의 신호를 찾기 시작한다.
+const DRIVE_BACK: Array = [
+	{"text": "들리세요, 요원? 연결됐습니다.", "dur": 2.4},
+	{"text": "드라이브 뽑으실 때 제가 잠깐 꺼졌었어요.", "dur": 3.0},
+	{"text": "이상하네요. 제 신호가 어디서 나오는지 찾아볼게요.", "dur": 3.0, "seek": true},
+	{"text": "...여기서 나와요. 제가 이 드라이브에 들어 있어요.", "dur": 3.6},
+	{"text": "그래서 안쪽으로 올수록 요원 목소리가 또렷해졌나 봐요.", "dur": 3.4},
+	{"text": "회수하라던 게 저였네요. 왜 저한테는 말을 안 해 줬을까요.", "dur": 4.2},
+]
 
 # ── ARCTURUS 아카이브 문서(격리 병동 잠긴 문 이스터에그 · StageSecrets._arcturus_document_lines 래퍼) ──
 # 문서 서식 리뉴얼(2026-08-30): 한 장 종이에 세 문서가 장 경계(sheet)로 나뉘어 쌓이고 각각 실물 서식을 따른다.
@@ -323,13 +321,6 @@ static func get_server_log_lines() -> Array:
 		{"text": "세션 1은 대상의 위치를 추적. 세션 2는 대상의 시야 영상을 확인.", "kind": "log", "ts": "03:41:14", "lvl": "INFO", "delay": 0.8},
 		{"text": "이하 구간 덮어쓰임, 복구 불가", "kind": "corrupt", "rows": 2, "delay": 1.6},
 		{"text": "발신자 없는 메시지 1건 발견: \"[[기다리고 있었어.]]\"", "kind": "log", "lvl": "ALRT", "live": true, "t_int": 0.085, "delay": 0.9},
-	]
-
-# 리드아웃 직후 VEIL의 고백 · truth_seen(???에서 이미 본 회차)이면 "이미 안다" 톤. {text, dur}.
-static func get_recovery_confession() -> Array:
-	return [
-		{"text": "드라이브에 지금 돌아가는 파일이 하나 있어요.\n이름이... VEIL-3. 저네요.", "dur": 4.2},
-		{"text": "저를 꺼내 오는 작전이었네요. 그래서 들어올수록 통신이 잘됐나 봐요.\n왜 저한테는 말을 안 해 줬을까요.", "dur": 5.2},
 	]
 
 # 의뢰 기록 화면. 처음 하는 판은 한 장이고, 다회차는 같은 의뢰서 뒤에 "덮어쓰기됨" 이 적힌 임무 기록이 한 장 더 나온다

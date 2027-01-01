@@ -213,6 +213,10 @@ func _setup_veil_sight() -> void:
 	sight.veil_calls_threat.connect(_on_veil_calls_threat)
 	layer.add_child(sight)
 	_veil_sight = sight
+	if GameState.current_route_id == "route_escape_destroy":      # 드라이브가 탔다. 바이저에 남은 VEIL 은 방을 지날 때마다 희미해진다(VeilDialogue.LEAVING)
+		var gone: float = float(GameState.current_segment) / float(maxi(MapData.segment_count(GameState.current_route_id) - 1, 1))
+		sight.rim = lerpf(0.90, 0.30, gone)
+		sight.away = lerpf(0.12, 0.55, gone)
 	# degradation은 ACT3 자막 트리거(_fire_act3_vision)에 동기화한다 · 같은 맵 안에서
 	# 안정→붕괴 대비를 만들어 역전을 체감시키기 위해(B). 여기선 baseline(안정)으로만 시작.
 

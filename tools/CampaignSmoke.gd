@@ -114,7 +114,11 @@ func _physics_process(_delta: float) -> void:
 			_on_stage(sc)
 		"core_tunnel":
 			_hold("move_right", str(sc.get("_phase")) == "walk")
-			_push_on()
+			if (sc.get("_reveal") as DriveReveal).part == "pull":
+				_hold("jump", true)       # 길게 눌러 드라이브를 뽑는다
+			else:
+				_hold("jump", false)
+				_push_on()
 		"death":
 			_finish(false, "다치지 않아야 하는데 사망 화면이 떴다: " + _describe(sc))
 		"credits":

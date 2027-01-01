@@ -355,6 +355,11 @@ func _calm(sc: Node) -> void:
 				up.keycode = KEY_W
 				up.pressed = true
 				_send(up, 120, "얌전히 W")
+				var pull := InputEventKey.new()      # 드라이브는 길게 눌러야 뽑힌다
+				pull.physical_keycode = KEY_SPACE
+				pull.keycode = KEY_SPACE
+				pull.pressed = true
+				_send(pull, 120, "얌전히 길게 SPACE")
 		5:
 			var es := InputEventKey.new()
 			es.physical_keycode = KEY_ESCAPE

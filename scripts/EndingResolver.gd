@@ -68,7 +68,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 	match ending:
 		"extract_hi":
 			return [
-				{"speaker": "VEIL", "text": "드라이브를 넘기면 저는 지워져요. 원래 절차가 그렇습니다.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "드라이브를 넘기면 저는 지워져요. 의뢰서 7조가 그 얘기였네요.", "delay": 3.0},
 				{"speaker": "VEIL", "text": "보고서는 써 뒀어요. 서명만 하시면 됩니다.", "delay": 2.6},
 				{"speaker": "VEIL", "text": "다음 임무에는 새 VEIL이 갈 거예요. 처음엔 잘 모를 테니까, 요원이 좀 알려 주세요.", "delay": 3.2},
 				{"speaker": "SUB",  "text": "요원은 드라이브를 넘기고 서명했다.", "delay": 2.0},

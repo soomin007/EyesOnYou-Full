@@ -18,7 +18,7 @@ var level: int = 1
 var _mat: ShaderMaterial = null
 var _port: SubViewport = null
 var _pane: ColorRect = null
-var _end: CoreEnd = null
+var the_end: CoreEnd = null     # 끝 방의 그림. 드라이브를 뽑는 장면(DriveReveal)이 손과 드라이브를 움직인다
 var _took: float = 0.0
 var _seen: int = -30             # 장면이 막 떴을 때의 느린 프레임은 세지 않는다
 var _before: float = 0.0         # 화질을 낮추기 전의 프레임 시간
@@ -48,8 +48,8 @@ func _ready() -> void:
 	_pane.material = _mat
 	_port.add_child(_pane)
 	texture = _port.get_texture()
-	_end = CoreEnd.new()
-	add_child(_end)
+	the_end = CoreEnd.new()
+	add_child(the_end)
 	if OrientationGuard.is_touch_device():
 		level = 3
 	elif get_window().size.y >= 1000:
@@ -111,5 +111,5 @@ func _push() -> void:
 	_mat.set_shader_parameter("fade", float(t.call("fade_alpha")))
 	_mat.set_shader_parameter("clock", float(t.get("_elapsed")))
 	# 끝 방의 그림이 화면을 다 덮으면 그 밑의 복도는 그리지 않는다
-	var over: bool = _end.seat(eye, focal, float(t.get("player_z")), lamp)
+	var over: bool = the_end.seat(eye, focal, float(t.get("player_z")), lamp)
 	_port.render_target_update_mode = SubViewport.UPDATE_DISABLED if over else SubViewport.UPDATE_ALWAYS

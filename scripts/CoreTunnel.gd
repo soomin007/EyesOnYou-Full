@@ -8,8 +8,8 @@ extends Control
 #
 # 구조: 비트 컨트롤러(이 노드 · 상태·진행·사운드)와 렌더러(TunnelView · 화면 전체 셰이더)를
 # 분리한다. 손맛이 안 나오면 렌더러만 소실점 2D로 교체 가능(회의 결정: 비트는 렌더러와 분리).
-# 진입 2경로(④): ① 실런 · 14-1 보스 클리어 → core_tunnel_live로 직결, 목격 비트에서 회수
-# 리드아웃·고백·처리 선택 후 탈출 브리핑. ② 연습장 프로토 버튼 · 종료 패널(손맛 검증용).
+# 진입 2경로(④): ① 실런 · 14-1 보스 클리어 → core_tunnel_live로 직결, 드라이브를 뽑고(DriveReveal)
+# 처리를 고른 다음 탈출 브리핑. ② 연습장 프로토 버튼 · 드라이브를 뽑은 다음 종료 패널(손맛 검증용).
 # BGM: 무음 + 환경음(발소리·점등·목격 스팅)만 · 14-2 확정 사양. 현재 SFX는 기존 자산 대타.
 
 # ── 비트 좌표 (z = 전방 거리, 월드 단위) ─────────────────────────────────────
@@ -52,28 +52,16 @@ var _touch_back: bool = false
 var _view: Control = null
 var _hint: KeySign = null
 var _end_panel: PanelContainer = null
-# 실런 모드(④) · Stage 보스 클리어에서 core_tunnel_live로 진입. 목격 비트가 프로토 패널 대신
-# 회수 리드아웃 → VEIL 고백 → 처리 선택(DisposalChoiceOverlay)을 실행하고 브리핑(탈출)으로 잇는다.
+# 실런 모드(④) · Stage 보스 클리어에서 core_tunnel_live로 진입. 드라이브를 뽑은 다음 연습장의 판 대신
+# 처리 선택(DisposalChoiceOverlay)을 띄우고 브리핑(탈출)으로 잇는다.
 var _live: bool = false
-const READOUT_W: float = 392.0           # 단말 글씨(16px)로 헥스 한 줄(열두 바이트)이 들어가는 폭
-var _readout_panel: PanelContainer = null
-var _readout_box: VBoxContainer = null
-var _readout_lines: Array = []
-var _readout_idx: int = 0
-var _mono_font: Font = null   # 리드아웃 터미널 폰트(네오둥근모) · 15차
-var _conf_lines: Array = []
-var _conf_idx: int = 0
-var _talk: TalkBox = null
+var _reveal: DriveReveal = null
 # 다회차 스킵(2026-08-19 사용자 "거기까지 걸어가는 거 여러 번 보려니 답답하다").
 # 첫 완주 전에는 못 건너뛴다 · 이 구간이 처음 보는 사람에겐 클라이맥스이기 때문.
 # 건너뛰어도 처리 선택(disposal_choice)은 반드시 통과한다: 엔딩 분기가 여기서 갈린다.
 var _skip_allowed: bool = false
 var _skipped: bool = false
 var _skip: Control = null
-var _key: LineKey = LineKey.new()    # VEIL 의 말을 한 줄씩 넘긴다
-var _next: Control = null
-var _line: TalkLine = null
-var _wait: float = 0.0               # 다음 줄까지 남은 시간
 
 func _ready() -> void:
 	# 진입 안전판 · 직전 화면(연습장 등)의 paused 누수 차단(SceneRouter.go와 동일 규약).
@@ -86,6 +74,8 @@ func _ready() -> void:
 		_light_states.append({"on": false, "t": 0.0})
 	_view = TunnelView.of(self)
 	add_child(_view)
+	_reveal = DriveReveal.of((_view as TunnelView).the_end)
+	_reveal.done.connect(_on_drive_out)
 	# 상하 비네트 · 셰이더(픽셀 단위 smoothstep+디더). draw_rect 6단 띠는 계단 줄무늬가
 	# 보였다(사용자 지적 2026-08-14). 뷰 위, 라벨 아래.
 	var vig := ColorRect.new()
@@ -95,6 +85,7 @@ func _ready() -> void:
 	vig_mat.shader = load("res://assets/shaders/tunnel_vignette.gdshader") as Shader
 	vig.material = vig_mat
 	add_child(vig)
+	add_child(_reveal)
 	_hint = KeySign.of(["↑", "/", KeyNames.of(KEY_W)], ["↑"], ["move_up"], "전진", Vector2.ZERO)
 	_hint.modulate.a = 0.0
 	add_child(_hint)
@@ -116,13 +107,6 @@ func _seat() -> void:
 	if _hint != null and is_instance_valid(_hint):
 		# 터치 기기는 화면 오른쪽 절반을 누르면 나아가므로 그쪽에 띄운다.
 		_hint.move_to(Vector2(vs.x * (0.75 if OrientationGuard.is_touch_device() else 0.5), vs.y - 110.0))
-	if _readout_panel != null and is_instance_valid(_readout_panel):
-		# 글이 긴 말의 폰에서는 판이 아래로 길어진다. 밑에 뜨는 VEIL 의 말에 닿지 않을 만큼 위로 올린다.
-		var tall: float = _readout_panel.get_combined_minimum_size().y
-		var k: float = minf(1.0, (vs.y * 0.81 - 8.0) / tall)
-		_readout_panel.scale = Vector2(k, k)
-		var low: float = vs.y * 0.81 - tall * k
-		_readout_panel.position = Vector2(roundf(vs.x * 0.05), roundf(clampf(low, 8.0, vs.y * 0.16)))
 
 # 다회차 건너뛰기 안내. 터치 기기에는 글쇠가 없으므로 누르는 단추를 둔다.
 func _build_skip() -> void:
@@ -145,8 +129,8 @@ func _build_skip() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
-	if _next != null and not _skipped:
-		_hear(delta)
+	_reveal.modulate.a = 1.0 - _fade_alpha
+	_reveal.near_hum(smoothstep(900.0, WITNESS_Z, player_z))
 	_clunk_kick = maxf(0.0, _clunk_kick - delta * 3.2)
 	for i in _light_states.size():
 		var st: Dictionary = _light_states[i]
@@ -170,10 +154,9 @@ func _process(delta: float) -> void:
 				_light_end()
 			if _witness_t >= WITNESS_TIME:
 				_phase = "done"
-				if _live:
-					_begin_recovery_beat()
-				else:
-					_show_end_panel()
+				_reveal.skip_room = 0.0 if _skip == null else _skip.size.x + 28.0
+				_reveal.by_itself = debug_auto_walk
+				_reveal.begin()
 		"done":
 			_witness_t += delta
 	_update_bob(delta)
@@ -272,7 +255,7 @@ func end_lamp() -> float:
 func look_down() -> float:
 	return smoothstep(0.0, 1.0, (_witness_t - LOOK_AT) / LOOK_TIME) if _end_on else 0.0
 
-# 다 내려다보면 드라이브가 화면의 가운데에서 조금 오른쪽 위에 온다. 왼쪽에는 단말의 글이, 아래에는 VEIL 의 말이 뜬다.
+# 다 내려다보면 드라이브가 화면의 가운데에서 조금 위에 온다. 오른쪽 아래에서 요원의 손이 들어오고, 맨 아래에는 VEIL 의 말이 뜬다.
 func current_focal() -> float:
 	return lerpf(620.0, 1.5 * get_viewport_rect().size.y, look_down())
 
@@ -280,9 +263,9 @@ func current_focal() -> float:
 func eye_line() -> float:
 	return lerpf(0.52, -0.025, look_down())
 
-# 눈이 향한 곳이 화면의 어디에 오는가(왼쪽에서부터의 비율). 터치 기기는 단말 창이 커서 더 비켜난다.
+# 눈이 향한 곳이 화면의 어디에 오는가(왼쪽에서부터의 비율)
 func eye_side() -> float:
-	return lerpf(0.5, 0.67 if OrientationGuard.is_touch_device() else 0.6, look_down())
+	return 0.5
 
 func fade_alpha() -> float:
 	return _fade_alpha
@@ -305,196 +288,17 @@ func _update_hint(delta: float) -> void:
 	var goal: float = 1.0 if want else 0.0
 	_hint.modulate.a = lerpf(_hint.modulate.a, goal, minf(1.0, delta * 3.0))
 
-# ── 실런 회수 비트(④) · 목격 → 복호화 리드아웃 → VEIL 고백 → 처리 선택 ──────────
-# 회수 "문서"의 14-2 리디자인: 종이 오버레이(ArcturusDocumentOverlay) 대신 드라이브 곁 터미널
-# 리드아웃(좌측, 줄 단위 타이핑 + terminal_typewrite). 문구 단일 소스 = VeilDialogue
-# (스토리 lab 경로와 공유). 전 구간 타이머 체인(입력 불요) · 소프트락 안전판.
-# 15차 리뉴얼(2026-08-31): 3단 복호화. ① 암호문 헥스가 빠르게 지나가고(자료가 아니라 해독
-# 대상) ② DECRYPT 게이지가 차오른 뒤 ③ 평문 리드아웃. 마지막 빌드 서명(slow 플래그 단일
-# 소스)은 글자 하나씩 + 틱 SFX + 스팅 + 시안 틴트 홀드 · 서명 공개가 이 비트의 정점이다.
-func _begin_recovery_beat() -> void:
-	_mono_font = load("res://assets/fonts/NeoDunggeunmo.ttf")
-	# 드라이브 옆에 켜지는 단말 화면. 뒤의 방이 글자 사이로 비치지 않게 어두운 판을 깐다.
-	_readout_panel = UiKit.screen(UiKit.S5, UiKit.S4, 0.90)
-	_readout_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_readout_panel)
-	_readout_box = UiKit.column(8)
-	_readout_box.custom_minimum_size = Vector2(READOUT_W, 0.0)
-	_readout_panel.add_child(_readout_box)
-	UiKit.enter(_readout_panel, 0.0, 0.0, 0.3)
-	var pre: Array = []
-	for i in 4:
-		var line: String = "%04x  " % (i * 12)
-		for j in 12:
-			line += "%02x " % (randi() % 256)
-		pre.append({"kind": "hex", "text": line.strip_edges(), "delay": 0.14})
-	pre.append({"kind": "gauge", "delay": 1.7})
-	_readout_lines = pre + VeilDialogue.get_recovery_doc_lines()
-	# 줄이 찍힐 때마다 판이 자라지 않게 다 찍힌 높이를 미리 잡는다.
-	var full_h: float = 8.0 * (_readout_lines.size() - 1)
-	for d0 in _readout_lines:
-		full_h += _readout_height(d0 as Dictionary)
-	_readout_box.custom_minimum_size.y = full_h
-	_seat()
-	_readout_idx = 0
-	get_tree().create_timer(0.8, false).timeout.connect(_advance_readout)
+# ── 드라이브를 뽑은 다음 ──────────────────────────────────
 
-# 한 줄이 차지할 높이. 말마다 글꼴의 높이가 다르고 긴 줄은 둘로 감기므로 그 글을 한 번 앉혀 보고 잰다.
-func _readout_height(d: Dictionary) -> float:
-	if str(d.get("kind", "")) == "blank":
-		return 6.0
-	var l: Label = _readout_label(_readout_text(d) if d.has("text") else "DECRYPT", Color.WHITE)
-	_readout_box.add_child(l)
-	l.size.x = READOUT_W
-	var tall: float = l.get_minimum_size().y
-	l.free()
-	return tall
-
-# 라벨과 값은 한 줄로 합친다. [[강조]] 표식은 종이 문서에서만 쓰므로 벗긴다.
-func _readout_text(d: Dictionary) -> String:
-	var body: String = Loc.t(str(d.get("text", ""))).replace("[[", "").replace("]]", "")
-	return body if not d.has("label") else "%s: %s" % [Loc.t(str(d.get("label", ""))), body]
-
-func _advance_readout() -> void:
-	if _skipped or not is_inside_tree():
+func _on_drive_out() -> void:
+	if _skipped:
 		return
-	if _readout_idx >= _readout_lines.size():
-		get_tree().create_timer(1.0, false).timeout.connect(_begin_confession)
-		return
-	var d: Dictionary = _readout_lines[_readout_idx]
-	_readout_idx += 1
-	var kind: String = str(d.get("kind", "body"))
-	var wait: float = float(d.get("delay", 0.6)) + 0.45
-	if kind == "blank":
-		var spacer := Control.new()
-		spacer.custom_minimum_size = Vector2(0, 6)
-		_readout_box.add_child(spacer)
-	elif kind == "hex":
-		# ① 암호문 · 의미 없는 바이트가 빠르게 지나간다(읽으라고 있는 줄이 아니다).
-		_readout_box.add_child(_readout_label(str(d.get("text", "")), Color(0.45, 0.55, 0.66)))
-		wait = float(d.get("delay", 0.14))
-		SfxPlayer.play("terminal_typewrite", -8.0)
-	elif kind == "gauge":
-		# ② 복호화 게이지 · 블록 게이지 + % 카운트업(1.4s) · 해독이 지금 일어난다.
-		var gl: Label = _readout_label("DECRYPT", Color(0.62, 0.92, 1.0))
-		_readout_box.add_child(gl)
-		var steps: int = 18
-		var tw := gl.create_tween()
-		tw.tween_method(func(v: float) -> void:
-			if is_instance_valid(gl):
-				var filled: int = int(round(v * float(steps) / 100.0))
-				gl.text = "DECRYPT  %s%s  %d%%" % ["▓".repeat(filled), "░".repeat(steps - filled), int(v)]
-		, 0.0, 100.0, 1.4)
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(gl):
-				gl.text = "DECRYPT  %s  100%%  OK" % "▓".repeat(steps))
-		SfxPlayer.play("terminal_typewrite", -4.0)
-	elif bool(d.get("slow", false)):
-		# ③ 빌드 서명 · 라벨을 먼저 놓고 서명 글자를 하나씩 새긴다. 체인은 _type_signature가 이어감.
-		var sig: String = Loc.t(str(d.get("text", ""))).replace("[[", "").replace("]]", "")
-		var sl: Label = _readout_label("", Color(0.62, 0.92, 1.0))
-		_readout_box.add_child(sl)
-		_type_signature(sl, Loc.t(str(d.get("label", ""))), sig, 0)
-		return
+	if _live:
+		_show_live_choice()
 	else:
-		var l: Label = _readout_label(_readout_text(d),
-			Color(0.62, 0.92, 1.0) if kind == "title" else Color(0.80, 0.88, 0.94))
-		_readout_box.add_child(l)
-		SfxPlayer.play("terminal_typewrite", -4.0)
-	get_tree().create_timer(wait, false).timeout.connect(_advance_readout)
+		_show_end_panel()
 
-# 리드아웃 공용 라벨 · 터미널 폰트(픽셀 16px 격자) + 외곽선.
-func _readout_label(text: String, col: Color) -> Label:
-	var l := Label.new()
-	l.text = UiKit.plain(text)
-	if _mono_font != null:
-		l.add_theme_font_override("font", _mono_font)
-	l.add_theme_font_size_override("font_size", 16)
-	l.add_theme_color_override("font_color", col)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0))
-	l.add_theme_constant_override("outline_size", 4)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return l
-
-# 빌드 서명 · 글자 하나씩(0.32s) + 틱 SFX. 완성 시 스팅 + 시안 틴트가 한 번 차올라 유지
-# (점멸 아님 · 광과민 규칙) + 홀드 후 고백으로.
-func _type_signature(l: Label, lab: String, full: String, i: int) -> void:
-	if _skipped or not is_inside_tree() or not is_instance_valid(l):
-		return
-	l.text = "%s: %s" % [lab, full.substr(0, i)]
-	if i > 0:
-		SfxPlayer.play("ui_slider_tick", -2.0)
-	if i >= full.length():
-		SfxPlayer.play("veil_subtitle_in")
-		var tint := ColorRect.new()
-		tint.color = Color(0.30, 0.75, 1.0, 0.0)
-		tint.set_anchors_preset(Control.PRESET_FULL_RECT)
-		tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(tint)
-		var tw := tint.create_tween()
-		tw.tween_property(tint, "color:a", 0.10, 0.7)
-		get_tree().create_timer(1.6, false).timeout.connect(_begin_confession)
-		return
-	get_tree().create_timer(0.32, false).timeout.connect(_type_signature.bind(l, lab, full, i + 1))
-
-func _begin_confession() -> void:
-	if _skipped or not is_inside_tree():
-		return
-	_conf_lines = VeilDialogue.get_recovery_confession()
-	_conf_idx = 0
-	_talk = TalkBox.bottom()
-	_talk.thumbs = false
-	add_child(_talk)
-	_build_next()
-	_advance_confession()
-
-# 넘기는 안내. 회차를 거듭해 복도를 통째로 건너뛸 수 있는 판에서는 그 안내의 왼쪽에 선다.
-func _build_next() -> void:
-	if OrientationGuard.is_touch_device():
-		var b: Button = UiKit.button("다음", UiKit.QUIET)
-		b.focus_mode = Control.FOCUS_NONE
-		b.button_down.connect(func() -> void: _key.touch = true)
-		b.button_up.connect(func() -> void: _key.touch = false)
-		_next = b
-	else:
-		_next = UiHint.two("SPACE : 다음", "A : 다음", 1.0, UiKit.NOTE)
-	_next.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_next.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_next.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_next.offset_right = -24.0 if _skip == null else _skip.offset_right - _skip.size.x - 28.0
-	_next.offset_left = _next.offset_right
-	_next.offset_bottom = -20.0 if not OrientationGuard.is_touch_device() else -104.0
-	_next.offset_top = _next.offset_bottom
-	add_child(_next)
-
-func _advance_confession() -> void:
-	if _skipped or not is_inside_tree():
-		return
-	if _conf_idx >= _conf_lines.size():
-		_next.queue_free()
-		_next = null
-		_line = null
-		get_tree().create_timer(0.7, false).timeout.connect(_show_live_choice)
-		return
-	var ln: Dictionary = _conf_lines[_conf_idx]
-	_conf_idx += 1
-	var dur: float = float(ln.get("dur", 3.8))
-	var line: String = str(ln.get("text", ""))
-	SfxPlayer.play("veil_subtitle_in")
-	# 다음 줄까지의 시간(_wait)이 따로 있으므로 치는 시간만큼 더 머무르지 않는다(cut).
-	_line = _talk.say("VEIL", line, dur, 0.4, true)
-	_wait = dur + 1.0
-
-# 고백의 한 줄이 지나가기를 기다린다. 스페이스를 누르면 나오던 글이 다 나오고, 한 번 더 누르면 다음 줄이다.
-func _hear(delta: float) -> void:
-	_wait -= delta
-	if _key.tick(delta) and not (is_instance_valid(_line) and _line.hurry()):
-		_wait = 0.0
-	if _wait <= 0.0:
-		_advance_confession()
-
-# 건너뛰기 · 걷기·목격·리드아웃·고백을 접고 처리 선택으로 직행한다. 진행 중이던 타이머
-# 체인은 취소 핸들이 없으므로(설계상 입력 불요 체인) _skipped 가드로 무력화한다.
+# 건너뛰기 · 걷기와 드라이브를 뽑는 장면을 접고 처리 선택으로 직행한다.
 func _do_skip() -> void:
 	if _skipped:
 		return
@@ -510,16 +314,12 @@ func _do_skip() -> void:
 		st["on"] = true
 		st["t"] = 2.0
 	_lights_on = _light_states.size()
-	for n in [_skip, _next, _hint, _readout_panel, _talk]:
+	for n in [_skip, _hint]:
 		if n != null and is_instance_valid(n):
 			(n as Node).queue_free()
 	_skip = null
-	_next = null
-	_line = null
 	_hint = null
-	_readout_panel = null
-	_readout_box = null
-	_talk = null
+	_reveal.hush()
 	_show_live_choice()
 
 func _show_live_choice() -> void:
@@ -590,6 +390,12 @@ func _restart() -> void:
 	if _end_panel != null:
 		_end_panel.get_parent().queue_free()
 		_end_panel = null
+	var at: int = _reveal.get_index()
+	_reveal.queue_free()
+	_reveal = DriveReveal.of((_view as TunnelView).the_end)
+	_reveal.done.connect(_on_drive_out)
+	add_child(_reveal)
+	move_child(_reveal, at)
 
 func _exit_to_title() -> void:
 	GameState.reset()
