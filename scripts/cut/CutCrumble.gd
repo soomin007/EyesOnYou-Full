@@ -27,12 +27,8 @@ func run(delta: float) -> void:
 	var p: Player = agent()
 	chase.speed = PACE
 	chase.press(p, delta)
-	for e in foes():
-		if not e.flees and e.global_position.x - p.global_position.x < RUN_AT:
-			e.flees = true
-			e.dir = 1
-		elif e.flees and e.global_position.x > host._goal_pos.x - 14.0:
-			e.queue_free()
+	flee(1, RUN_AT)
 
 func run_out(_delta: float) -> void:
 	chase.speed = 0.0
+	flee(1, RUN_AT)

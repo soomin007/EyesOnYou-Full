@@ -64,12 +64,10 @@ func run(delta: float) -> void:
 	if _still_t > LINGER:
 		_still_t = LINGER - 1.5
 		_fling(x)
-	for e in foes():
-		if not e.flees and e.global_position.x > x - RUN_AT:
-			e.flees = true
-			e.dir = -1
-		elif e.flees and e.global_position.x < host._goal_pos.x + 14.0:
-			e.queue_free()                       # 먼저 빠져나갔다
+	flee(-1, RUN_AT)
+
+func run_out(_delta: float) -> void:
+	flee(-1, RUN_AT)
 
 func _go_off(at: Vector2, size: float, db: float = 0.0) -> void:
 	_last = at

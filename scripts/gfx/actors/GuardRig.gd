@@ -38,6 +38,7 @@ var _glare: float = 0.0            # 눈이 부신 정도(어두운 방). 고개
 var _tell: float = 0.0
 var _rush: float = 0.0
 var _rest: float = 0.0
+var _flee: float = 0.0             # 무너지는 방에서 달아나는 정도(Enemy.flees)
 var _kick: float = 0.0
 var _tell_t: float = 0.0
 var _dip: float = 0.0
@@ -444,6 +445,7 @@ func _pose(dt: float) -> void:
 	_tell = ease_to(_tell, 1.0 if state == TELL else 0.0, 18.0, dt)
 	_rush = ease_to(_rush, 1.0 if state == CHARGE else 0.0, 20.0, dt)
 	_rest = ease_to(_rest, 1.0 if state == REST else 0.0, 9.0, dt)
+	_flee = ease_to(_flee, 1.0 if b("flees") else 0.0, 12.0, dt)
 	_dip = ease_to(_dip, 1.0 if mb("crouching") else 0.0, 22.0, dt)
 	if not mb("swinging"):               # 내리치는 동안에는 치켜든 자리에서 이어진다
 		_wind = ease_to(_wind, 1.0 if mb("winding") else 0.0, 12.0 if mb("winding") else 30.0, dt)
@@ -458,7 +460,8 @@ func _pose(dt: float) -> void:
 	var moved: float = gone(v.x, dt) * face() + sidle * dt
 	# 어두운 방에서 소리를 듣고 오거나 자리를 옮길 때는 걷기에 빠른 속도라 가볍게 뛴다. 걸음으로 그리면 발이 종종거린다.
 	_jog = b("lantern") and fwd > (100.0 if _jog else 112.0)
-	var rush: bool = _rush > 0.5
+	var rush: bool = _rush > 0.5 or _flee > 0.3
+	var bolt: float = maxf(_rush, _flee)
 	var run: bool = rush or _jog
 	var stride: float = stair_stride(112.0 if rush else (88.0 if _jog else lerpf(50.0, 58.0, alert)), 3.0 if rush or _jog else 2.0)
 	stir(fwd, 240.0 if rush else (125.0 if _jog else 66.0), run, stride, ground, dt)
@@ -493,7 +496,7 @@ func _pose(dt: float) -> void:
 		stride_into(_g, run, moved, stride, _walk)
 	var s: float = cos(TAU * (phase - (0.32 if run else 0.54)))      # 1 이면 보는 쪽 팔이 앞, -1 이면 뒤
 	var thud: float = cos(2.0 * TAU * (phase - 0.11))                # 디딜 때마다 손이 덜컥 내려앉는다
-	var calm: float = _walk * (1.0 - alert) * (1.0 - _rush)
+	var calm: float = _walk * (1.0 - alert) * (1.0 - bolt)
 	var ahead: float = fore(run, stride, fwd, dt)
 	_g.hip = _g.hip.lerp(Vector2(0.6 + ahead, lerpf(-22.8, -20.6, alert)), _walk)
 	_g.lean = lerpf(_g.lean, lerpf(0.12, 0.22, alert), _walk)
@@ -514,17 +517,26 @@ func _pose(dt: float) -> void:
 		_g.off = _g.off.lerp(hand_at(-0.05 - 1.05 * s, 1.45 - 0.25 * s), _rush)
 		_g.two = lerpf(_g.two, 0.0, _rush)
 		_g.turn += 0.18 * _rush
+	# 달아난다. 몸을 앞으로 기울이고 보폭을 넓혀 두 팔을 크게 젓는다. 총은 앞손에 쥔 채 함께 흔들린다.
+	if _flee > 0.01:
+		_g.hip = _g.hip.lerp(Vector2(-1.6 + ahead, -20.4), _flee)
+		_g.lean = lerpf(_g.lean, 0.50, _flee)
+		_g.head = lerpf(_g.head, -0.16, _flee)
+		_g.gun = _g.gun.lerp(hand_at(0.10 + 0.86 * s, 1.20 + 0.22 * s), _flee)
+		_g.ga = lerpf(_g.ga, 0.62 - 0.42 * s, _flee)
+		_g.off = _g.off.lerp(hand_at(-0.05 - 1.05 * s, 1.40 - 0.25 * s), _flee)
+		_g.two = lerpf(_g.two, 0.0, _flee)
 	var soft: float = STIFF if robo else 1.0
 	sway_into(_g, _patrol, calm * soft)
-	sway_into(_g, _hunt, _walk * alert * (1.0 - _rush) * soft)
-	sway_into(_g, _charge, _walk * _rush)
+	sway_into(_g, _hunt, _walk * alert * (1.0 - bolt) * soft)
+	sway_into(_g, _charge, _walk * bolt)
 
 	st.copy(_g)
 	hover(24.8, lerpf(1.3, 0.95, _level), 1.0)      # 뛰어올라 쏠 때는 무릎을 덜 당긴다. 웅크린 채 떠 있는 것처럼 보이지 않게 한다
 	if robo:
 		st.hip.y += land * 4.0        # 무거운 몸이라 뛰어내리면 무릎을 더 깊이 굽힌다
 		st.lean += land * 0.12
-	look_after(1.0 - _rush, 0.80)
+	look_after(1.0 - bolt, 0.80)
 	st.toward(_start_pose, start)
 	st.toward(_dip_pose, _dip)
 	st.toward(_glare_pose, _glare)
@@ -547,7 +559,7 @@ func _pose(dt: float) -> void:
 	# 요원을 알고 있는 동안에는 개머리를 어깨에 붙이고 총구를 내린 채 고개를 들고 걷는다(움직이거나 돌아설 때의 로 레디 자세).
 	# 쏘기 전에는 무릎을 꿇으며 총구를 수평으로 올리고 뺨을 총에 댄다. 몸과 총구와 고개가 함께 바뀌어 쏠 때를 미리 알 수 있다.
 	# 다른 동작을 하는 동안에는 그 동작의 자리에 총을 둔다.
-	var busy: float = maxf(maxf(maxf(_rush, _tell), maxf(_rest, _dip)), maxf(maxf(start, maxf(_wind, _blow)), maxf(_call, _glare)))
+	var busy: float = maxf(maxf(maxf(bolt, _tell), maxf(_rest, _dip)), maxf(maxf(start, maxf(_wind, _blow)), maxf(_call, _glare)))
 	# 손전등을 켜고 있으면 총을 수평으로 들고 비춘다(어두운 방).
 	var held: float = maxf(maxf(alert, _beam) * (1.0 - busy), maxf(_fire, _level * (1.0 - _dip))) * (1.0 - 0.7 * turned * turned)
 	brace(0.6 - 0.3 * held)

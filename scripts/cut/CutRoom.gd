@@ -518,6 +518,35 @@ func saying(key: String) -> bool:
 func points_at(b: CutBox) -> bool:
 	return _lesson(b) != "" and saying(_lesson(b))
 
+# 무너지는 방에서는 경비가 요원과 같은 쪽으로 달아난다. way 는 출구가 있는 쪽, near 는 달아나기 시작하는 거리다.
+func flee(way: int, near: float) -> void:
+	for e in foes():
+		if e.flees:
+			out_by_door(e)
+		elif (e.global_position.x - agent().global_position.x) * float(way) < near:
+			e.flees = true
+			e.dir = way
+
+# 달아나던 경비가 출구의 문으로 뛰어 들어간다. 옆모습 그대로 문 앞을 비스듬히 가로질러 문설주 뒤로 사라진다.
+# 요원을 옆모습으로 내보낼 때와 같은 길이다(ExitWalk._run_by). 문 앞에서 그냥 지우면 눈앞에서 없어진다(2027-01-01 사용자).
+func out_by_door(e: Enemy) -> void:
+	var way: float = float(e.dir)
+	var mid: float = host._goal_pos.x
+	var by: float = (e.global_position.x - mid) * way            # 문 가운데를 지난 만큼
+	if by < -ExitSteps.HALF - 34.0 or not (e.visual is ActorRig):
+		return
+	var back: float = BakedRoom.recess()
+	var deep: float = (ExitWalk.SHALLOW + back) * smoothstep(-ExitSteps.HALF - 34.0, 0.0, by)
+	var eye: Vector2 = Depth.eye(e)
+	var hole: Vector2 = Depth.gap(mid - ExitSteps.HALF, mid + ExitSteps.HALF, ExitSteps.FRONT + back, ExitSteps.REAR + back, eye)
+	# 문설주에 다 가려지면 없앤다. 그대로 두면 벽에 부딪힌 로봇이 뛰어오르려고 뿜는 불꽃이 문 옆으로 비친다.
+	var past: float = (Depth.seen(e.global_position, deep, eye).x - (hole.y if way > 0.0 else hole.x)) * way
+	if past > 20.0 or by > ExitSteps.HALF + 44.0:
+		e.queue_free()
+		return
+	e.z_index = 1                # 되짚어 나가는 방의 문은 경비보다 나중에 그려진다. 문 앞을 지나는 몸이 문에 덮이지 않게 한다
+	(e.visual as ActorRig).go_in(deep, Vector2(Player.OPEN.x, hole.y) if way > 0.0 else Vector2(hole.x, Player.OPEN.y))
+
 # 뜯긴 함이 떨어질 바닥. 위아래로 난 방에서는 바로 밑의 발판이다.
 func ground_under(at: Vector2) -> float:
 	var q := PhysicsRayQueryParameters2D.create(at, at + Vector2(0.0, 1400.0), 1)

@@ -304,7 +304,14 @@ func _step_aside(delta: float) -> void:
 		return
 	_yield = move_toward(_yield, 0.0 if int(acts.call("turn")) == RUSH else 1.0, delta * 6.0)
 	_let_by(delta)
-	_set_aside(maxf(LANE * _yield, LET_BY * _let))
+	_set_aside(maxf(maxf(LANE * _yield, LET_BY * _let), _into))
+
+# 문으로 뛰어 들어가는 몸. deep 은 물러난 깊이이고 gap 은 문설주에 가리지 않고 보이는 가로의 자리다(CutRoom.out_by_door).
+var _into: float = 0.0
+
+func go_in(deep: float, gap: Vector2) -> void:
+	_into = deep
+	show_through(gap)
 
 func _let_by(delta: float) -> void:
 	var calm: bool = host.get("truce") == true
