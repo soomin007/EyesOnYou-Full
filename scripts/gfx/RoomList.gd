@@ -11,7 +11,7 @@ const FILES: Dictionary = {
 	"actors/caller": [162266, "80c46d84"],
 	"actors/chase": [380682, "1aa195e2"],
 	"actors/defense_core": [136674, "fa8b89ae"],
-	"actors/drone": [31036, "d6b97a04"],
+	"actors/drone": [29514, "df20fd7a"],
 	"actors/dummy": [48370, "329da7d5"],
 	"actors/gear": [216410, "df269948"],
 	"actors/grenadier": [198762, "ccd1c934"],

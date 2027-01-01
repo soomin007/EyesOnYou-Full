@@ -1,4 +1,4 @@
-// 드론. 남보라로 칠한 여섯모 기체의 앞뒤로 팔을 뻗어 회전날개를 달고, 배 밑 집게로 폭탄을 문다. 앞쪽의 큰 외눈은 짐벌에 든 카메라다.
+// 드론. 남보라로 칠한 여섯모 기체의 앞뒤로 팔을 뻗어 회전날개를 달고, 배 밑 집게로 폭탄을 문다. 앞쪽의 둥근 검은 유리 속에 가로로 긴 탐지등이 켜져 있다.
 // 치수와 뼈의 자리는 scripts/gfx/actors/DroneRig.gd 와 같다. 원점은 몸 가운데이고 오른쪽이 앞이다.
 
 #include "res://tools/bake/machine_parts.gdshaderinc"
@@ -31,7 +31,7 @@ float hexa(vec3 q, float grow) {
 	return d;
 }
 
-// ── 몸통. 팔, 눈구멍, 눈꺼풀 덮개, 옆 틈, 안테나까지 한 덩어리 ──
+// ── 몸통. 팔, 탐지등이 든 유리, 그 위의 덮개, 옆 틈, 안테나까지 한 덩어리 ──
 #ifdef DRONE_HULL
 vec2 shape(vec3 p) {
 	vec3 q = above(p, 6.0);
@@ -55,7 +55,7 @@ vec2 shape(vec3 p) {
 		float x = i == 0 ? -9.4 : 9.6;
 		r = both(r, vec2(drum(q, vec3(x - 0.6, -5.45, 0.0), vec3(x + 0.6, -5.6, 0.0), 2.55, 0.3), 3.0));      // 팔을 죄는 고리
 	}
-	// 눈구멍. 쇠 테 안에 검은 유리가 들어앉았다.
+	// 탐지등이 드는 자리. 쇠 테 안에 검은 유리가 들어앉았다.
 	vec3 e = q - vec3(EYE_AT, 0.0);
 	float rim = length(e.xy);
 	float ring = max(max(rim - 6.2, 4.7 - rim), max(e.z - 10.4, 3.0 - e.z));
@@ -68,7 +68,7 @@ vec2 shape(vec3 p) {
 		float g = 0.55 + 1.05 * float(i);
 		r = both(r, vec2(bolt(e, vec3(cos(g) * 5.45, sin(g) * 5.45, 10.3), 0.52), 4.0));
 	}
-	// 눈 위로 내려온 덮개. 눈두덩처럼 앞으로 나와 그늘을 드리운다. 몸과 사이가 떠 있고 양 끝을 볼트로 잡았다.
+	// 유리 위로 내려온 덮개. 앞으로 나와 그늘을 드리운다. 몸과 사이가 떠 있고 양 끝을 볼트로 잡았다.
 	vec2 h = e.xy - vec2(0.2, 0.4);
 	float lid = max(abs(length(h) - 7.15) - 1.05, side_of(e.xy, vec2(0.0, -2.7), vec2(-0.20, 0.98)));
 	r.x = max(r.x, -max(lid - 0.70, 2.0 - e.z));
@@ -140,25 +140,20 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 }
 #endif
 
-// ── 눈. 조리개 둘레가 희게 빛난다. 원점은 눈동자 가운데 ──
+// ── 탐지등. 가로로 긴 등 하나가 희게 켜져 있다. 원점은 등의 가운데 ──
+// 둥근 흰 판에 검은 구멍을 뚫으면 카메라로 그려도 눈알로 읽힌다. 그래서 둥글게 하지 않고, 가운데에 어두운 점을 두지 않는다.
 #ifdef DRONE_IRIS
 vec2 shape(vec3 p) {
-	float rim = length(p.xy);
-	float d = max(rim - 3.15, abs(p.z) - 1.2 + 0.07 * rim * rim);
-	d += 0.7 * smoothstep(1.45, 1.10, rim) * step(0.0, p.z);
-	return vec2(d, 1.0);
+	vec2 k = abs(p.xy) - vec2(3.05, 1.22) + 1.05;
+	float flat_ = length(max(k, 0.0)) + min(max(k.x, k.y), 0.0) - 1.05;
+	return vec2(max(flat_, abs(p.z) - 0.9), 1.0);
 }
 
 void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out float shine, out float glow) {
-	float rim = length(p.xy);
-	float leaf = abs(fract(atan(p.y, p.x) / PI2 * 9.0 + rim * 0.10) - 0.5) * 2.0;           // 조리개 날
-	float spot = smoothstep(0.80, 0.50, length(p.xy - vec2(-0.85, -0.95)));
-	float hole = smoothstep(1.35, 1.15, rim) * (1.0 - spot);
-	col = IRIS * mix(0.52, 0.92, smoothstep(3.1, 1.7, rim)) * mix(0.72, 1.0, smoothstep(0.04, 0.26, leaf));
-	col = mix(col, vec3(0.020, 0.024, 0.050), hole);
-	col = mix(col, vec3(1.0), spot);
+	float core = smoothstep(1.15, 0.30, abs(p.y)) * smoothstep(3.05, 1.8, abs(p.x));          // 등의 속은 희고 가장자리는 푸르스름하다
+	col = mix(IRIS * vec3(0.62, 0.68, 0.96), vec3(1.0), core);
 	shine = 0.95;
-	glow = 1.0 - hole;
+	glow = 1.0;
 }
 #endif
 

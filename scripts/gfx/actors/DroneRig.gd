@@ -1,7 +1,7 @@
 class_name DroneRig
 extends MachineRig
 
-# 드론. 양옆 회전날개로 떠 있는 남보라 육각 기체. 앞쪽에 큰 외눈이 달려 요원을 따라 눈동자를 굴린다.
+# 드론. 양옆 회전날개로 떠 있는 남보라 육각 기체. 앞쪽의 둥근 검은 유리 속에서 가로로 긴 탐지등이 요원 쪽으로 움직인다.
 # 배 밑 집게에 폭탄이 보이면 곧 떨어뜨린다는 뜻이다. 떨어뜨리고 나면 다시 차오를 때까지 집게가 비어 있다.
 # 가는 쪽으로 몸을 기울이므로 멈춰 서는 순간(투하)이 눈에 보인다.
 
@@ -91,7 +91,7 @@ func _paint_hull(p: ActorPainter) -> void:
 	p.limb(Vector2(6.0, -4.6), Vector2(14.0, -6.6), 1.9, 1.4, INDIGO_DEEP)
 	p.stroke([Vector2(-7.4, -4.0), Vector2(-12.6, 2.6)], 0.8, STEEL)
 	p.disc(Vector2(-12.8, 2.9), 1.1, 1.1, STEEL, 0.0, 8)
-	# 육각 기체. 위쪽 덮개가 눈썹처럼 눈 위로 나온다.
+	# 육각 기체. 위쪽 덮개가 유리 위로 나온다.
 	p.sep = 0.4
 	p.plate(1.8)
 	p.dome = 0.7
@@ -102,20 +102,18 @@ func _paint_hull(p: ActorPainter) -> void:
 	p.stroke([Vector2(-9.0, -0.6), Vector2(-4.6, -1.0), Vector2(-2.6, -7.4)], 0.6, INDIGO_DEEP.darkened(0.4))
 	for i in 3:
 		p.stroke([Vector2(-8.0 + 1.5 * float(i), 0.6), Vector2(-6.6 + 1.5 * float(i), 3.2)], 0.7, INDIGO_DEEP.darkened(0.55))
-	# 눈구멍
+	# 탐지등이 든 검은 유리
 	p.plate(0.8)
 	p.disc(Vector2(3.4, -0.4), 5.9, 5.9, STEEL.darkened(0.25))
 	p.dome = 0.0
 	p.disc(Vector2(3.4, -0.4), 4.9, 4.9, Color(0.05, 0.055, 0.09))
 	p.bone = EYE_BONE
 	p.lit()
-	p.disc(Vector2.ZERO, 3.0, 3.0, IRIS)
-	p.disc(Vector2.ZERO, 1.35, 1.35, Color(0.10, 0.12, 0.22))
-	p.disc(Vector2(-0.8, -0.9), 0.7, 0.7, Color.WHITE, 0.0, 8)
+	p.shape(p.rounded([Vector2(-3.05, -1.22), Vector2(3.05, -1.22), Vector2(3.05, 1.22), Vector2(-3.05, 1.22)], 1.05), IRIS)
 	p.chan = 1
 	p.glow(Vector2.ZERO, 9.5, 9.5, Color(IRIS.r * 0.8, IRIS.g * 0.85, IRIS.b, 0.50), 2.0)
 	p.chan = 0
-	# 눈 위로 내려온 덮개
+	# 유리 위로 내려온 덮개
 	p.bone = HULL
 	p.emit = 0.0
 	p.outline = true
@@ -166,7 +164,7 @@ func _pose(dt: float) -> void:
 	var fwd: float = v.x * face()
 	_lean = ease_to(_lean, clampf(fwd / 125.0, -1.0, 1.0) * 0.30, 6.0, dt)
 	_bob = sin(clock * 3.1) * 1.3
-	# 눈동자는 요원을 따라간다.
+	# 탐지등은 요원이 있는 쪽으로 움직인다.
 	var to := Vector2(1.0, 0.25)
 	if is_inside_tree():
 		var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
@@ -213,7 +211,7 @@ func _place(at: Vector2, ang: float) -> void:
 		put(BLADE_L, tip(ROTOR_L, Vector2(0.0, -5.0)), ang * 0.6)
 		put(BLADE_R, tip(ROTOR_R, Vector2(0.0, -5.0)), ang * 0.6 + 0.12)
 	if _dying >= 0.0 and glow.x < 0.30:
-		hide_bone(EYE_BONE)          # 눈이 꺼지면 검은 유리만 남는다
+		hide_bone(EYE_BONE)          # 등이 꺼지면 검은 유리만 남는다
 
 # 날개가 멎으며 빙글 돌아 떨어지고, 바닥에서 한 번 튄다.
 func _pose_dying(t: float, dt: float) -> void:
@@ -233,6 +231,6 @@ func _pose_dying(t: float, dt: float) -> void:
 	_dead_ang += _dead_w * dt
 	_spin += dt * 34.0 * exp(-t * 4.0)
 	_open = 0.4
-	# 눈빛은 두 번 흔들리고 꺼진다.
+	# 탐지등은 두 번 깜빡이고 꺼진다.
 	glow.x = maxf(0.0, 1.0 - t * 1.6) * (0.55 + 0.45 * cos(t * 15.0))
 	_place(Vector2.ZERO, _dead_ang)
