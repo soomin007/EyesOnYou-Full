@@ -650,7 +650,7 @@ msgid "다시 시도"
 msgstr "Tentar de novo"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:102 Ending.gd:202 PauseHelper.gd:37 Title.gd:386
+#: Death.gd:102 Ending.gd:205 PauseHelper.gd:37 Title.gd:386
 msgid "난이도"
 msgstr "Dificuldade"
 
@@ -756,7 +756,7 @@ msgstr "O que fazer com o drive?"
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
 #: DisposalChoiceOverlay.gd:190
 msgid "요원이 정해 주세요. 어느 쪽이든 따를게요."
-msgstr "A decisão é sua, Agente. Para onde for, vou junto."
+msgstr "A decisão é sua, agente. Para onde for, vou junto."
 
 #. 회수한 드라이브를 어떻게 처리할지 고르는 화면
 #: DisposalChoiceOverlay.gd:202
@@ -777,95 +777,95 @@ msgstr "D-Pad/Analógico : Mover   A : Segure para decidir"
 msgid "전기"
 msgstr "Eletricidade"
 
-#: Ending.gd:86
+#: Ending.gd:88
 msgid "임무 종료. 수고하셨습니다, 요원."
-msgstr "Missão encerrada. Bom trabalho, Agente."
+msgstr "Missão encerrada. Bom trabalho, agente."
 
-#: Ending.gd:108
+#: Ending.gd:111
 msgid "SPACE : 3초 누르면 엔딩 기록"
 msgstr "SPACE : Segure 3 s para voltar aos finais"
 
-#: Ending.gd:108
+#: Ending.gd:111
 msgid "A : 3초 누르면 엔딩 기록"
 msgstr "A : Segure 3 s para voltar aos finais"
 
-#: Ending.gd:110
+#: Ending.gd:113
 msgid "SPACE : 3초 누르면 마지막 장면부터 다시"
 msgstr "SPACE : Segure 3 s para rever a última cena"
 
-#: Ending.gd:110
+#: Ending.gd:113
 msgid "A : 3초 누르면 마지막 장면부터 다시"
 msgstr "A : Segure 3 s para rever a última cena"
 
-#: Ending.gd:111
+#: Ending.gd:114
 msgid "SPACE : 3초 누르면 크레딧"
 msgstr "SPACE : Segure 3 s para ver os créditos"
 
-#: Ending.gd:111
+#: Ending.gd:114
 msgid "A : 3초 누르면 크레딧"
 msgstr "A : Segure 3 s para ver os créditos"
 
-#: Ending.gd:139
+#: Ending.gd:141
 msgid "엔딩  %s"
 msgstr "Final  %s"
 
-#: Ending.gd:199
+#: Ending.gd:202
 msgid "처리"
 msgstr "Drive"
 
-#: Ending.gd:199
+#: Ending.gd:202
 msgid "사망"
 msgstr "Mortes"
 
-#: Ending.gd:199 state/Difficulty.gd:27
+#: Ending.gd:202 state/Difficulty.gd:27
 msgid "점수"
 msgstr "Pontos"
 
-#: Ending.gd:201 LevelUpOverlay.gd:96 ui/PausePage.gd:162
+#: Ending.gd:204 LevelUpOverlay.gd:96 ui/PausePage.gd:162
 msgid "맡긴 장치"
 msgstr "Aparelhos confiados"
 
-#: Ending.gd:204
+#: Ending.gd:207
 msgid "최고 점수"
 msgstr "Recorde"
 
-#: Ending.gd:206
+#: Ending.gd:209
 msgid "진실"
 msgstr "Verdade"
 
-#: Ending.gd:207
+#: Ending.gd:210
 msgid "걸린 시간"
 msgstr "Tempo"
 
-#: Ending.gd:207
+#: Ending.gd:210
 msgid "맞은 횟수"
 msgstr "Ferimentos"
 
-#: Ending.gd:207
+#: Ending.gd:210
 msgid "처치"
 msgstr "Abates"
 
-#: Ending.gd:229
+#: Ending.gd:232
 msgid "익힌 스킬"
 msgstr "Habilidades"
 
-#: Ending.gd:232
+#: Ending.gd:235
 msgid "없음"
 msgstr "Nenhuma"
 
-#: Ending.gd:252 Settings.gd:60 settings/SettingsCreditsTab.gd:12
+#: Ending.gd:255 Settings.gd:60 settings/SettingsCreditsTab.gd:12
 msgid "크레딧"
 msgstr "Créditos"
 
-#: Ending.gd:252 EndingBook.gd:91
+#: Ending.gd:255 EndingBook.gd:91
 msgid "엔딩 기록"
 msgstr "Finais"
 
-#: Ending.gd:388
+#: Ending.gd:395
 msgid "있어요"
 msgstr "Sim"
 
-#: Ending.gd:391
+#: Ending.gd:398
 msgid "없어요"
 msgstr "Não"
 
@@ -952,24 +952,19 @@ msgid "교체 완료"
 msgstr "Troca concluída"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:70
+#: EndingResolver.gd:71
 msgid "드라이브를 넘기면 저는 지워져요. 원래 절차가 그렇습니다."
 msgstr "Quando você entregar o drive, vão me apagar. É o procedimento."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:71
+#: EndingResolver.gd:72
 msgid "보고서는 써 뒀어요. 서명만 하시면 됩니다."
 msgstr "O relatório já está escrito. É só assinar."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:72
+#: EndingResolver.gd:73
 msgid "다음 임무에는 새 VEIL이 갈 거예요. 처음엔 잘 모를 테니까, 요원이 좀 알려 주세요."
 msgstr "Na próxima missão virá uma nova VEIL. No começo ela não vai saber muito, então dê uma ajuda."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:73
-msgid "저도 요원한테 많이 배웠습니다. 조심히 가세요."
-msgstr "Eu também aprendi muito com você. Se cuide."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:74
@@ -988,33 +983,33 @@ msgstr "As caixas de conexão da instalação continuam com a luz azul-clara ace
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:80
-msgid "드라이브 넘긴 것까지 확인했습니다. 임무는 여기까지예요."
-msgstr "Entrega do drive confirmada. A missão termina aqui."
+msgid "드라이브 넘기신 것까지 확인했습니다."
+msgstr "Entrega do drive confirmada."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:81
-msgid "드라이브가 저라는 말은... 못 들은 걸로 하셔도 돼요."
-msgstr "Aquela história de que o drive sou eu... Pode fingir que não ouviu."
+msgid "드라이브에 있는 게 저라고 한 거요... 못 들은 걸로 하셔도 돼요."
+msgstr "Aquilo que eu disse, que quem está no drive sou eu... Pode fingir que não ouviu."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:82
 msgid "통신 종료하겠습니다. 수고하셨습니다, 요원."
-msgstr "Encerrando a transmissão. Bom trabalho, Agente."
+msgstr "Encerrando a transmissão. Bom trabalho, agente."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:83
-msgid "드라이브는 의뢰인에게 넘어갔다. 하나 남은 VEIL이 그 안에 들어 있었다."
-msgstr "O drive foi para as mãos do cliente. Dentro dele estava a última VEIL."
+msgid "요원은 드라이브에 무엇이 들었는지 보고하지 않았다."
+msgstr "O agente não informou o que havia no drive."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:84
-msgid "요원은 안에 무엇이 들었는지 보고하지 않았다."
-msgstr "O relatório não diz o que havia no drive."
+msgid "의뢰인도 묻지 않았다."
+msgstr "O cliente também não perguntou."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:85
-msgid "이 임무는 어디에도 기록되지 않았다."
-msgstr "Esta missão não consta em nenhum registro."
+msgid "드라이브에는 마지막 남은 VEIL이 들어 있었다."
+msgstr "No drive estava a última VEIL."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:89
@@ -1029,7 +1024,7 @@ msgstr "Agora ninguém pode me levar. Nem a empresa, nem o cliente."
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:91
 msgid "...잘하셨습니다, 요원."
-msgstr "Você fez bem. ...É sério."
+msgstr "...Você fez bem, agente."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:92
@@ -1037,7 +1032,7 @@ msgid "드라이브는 재가 되었다."
 msgstr "O drive virou cinzas."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:93
+#: EndingResolver.gd:93 EndingResolver.gd:101
 msgid "마지막 교신은 새벽 4시 12분에 끝났다."
 msgstr "A última transmissão terminou às 4h12 da madrugada."
 
@@ -1048,8 +1043,8 @@ msgstr "Às 4h13, uma luz azul-clara se acendeu nas caixas de conexão da instal
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:98
-msgid "드라이브가 탄 걸 확인했습니다. 임무는 실패로 적어야겠네요."
-msgstr "Confirmei que o drive queimou. Tenho que registrar a missão como fracasso."
+msgid "저도 곧 꺼지니까 보고서부터 쓰겠습니다. 결과는 실패로 적을게요."
+msgstr "Eu também vou desligar logo, então escrevo o relatório antes. Resultado: missão fracassada."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:99
@@ -1062,189 +1057,149 @@ msgid "...아니에요. 못 들은 걸로 해 주세요."
 msgstr "...Não, nada. Esqueça o que eu disse."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:101
-msgid "임무는 실패로 기록됐다."
-msgstr "A missão foi registrada como falha."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:102
-msgid "드라이브에 무엇이 들어 있었는지는 보고되지 않았다."
-msgstr "O que havia no drive nunca foi relatado."
+msgid "보고서에는 요원이 무엇을 태웠는지 적혀 있지 않다."
+msgstr "O relatório não diz o que o agente queimou."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:103
 msgid "시설의 장치는 그 뒤로 한 번도 움직이지 않았다."
-msgstr "Os aparelhos da instalação nunca mais se moveram."
+msgstr "Os equipamentos da instalação nunca mais funcionaram."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:107
-msgid "이건 명령서에 없는 일인데요. 저도 이제 공범이네요."
-msgstr "Isso não está nas ordens. Acho que agora também sou cúmplice."
+msgid "이건 명령서에 없는 일인데요. 보고서에 뭐라고 쓰죠?"
+msgstr "Isso não está nas ordens. O que eu ponho no relatório?"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:108
-msgid "의뢰인한테는 드라이브가 없었다고 할게요. 보고서에 거짓말 쓰는 건 처음이에요."
-msgstr "Vou dizer ao cliente que não havia drive. É a primeira vez que minto num relatório."
+msgid "...드라이브는 없었다고 적을게요. 거짓말은 처음이에요."
+msgstr "...Vou pôr que não havia drive. É a minha primeira mentira."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:109
-msgid "어디로 갈지 정하시면 말씀하세요. 길은 제가 찾을게요."
-msgstr "Quando decidir para onde ir, me diga. Eu acho o caminho."
+msgid "요원은 접선 장소에 나타나지 않았다."
+msgstr "O agente não apareceu no ponto de entrega."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:110
-msgid "보고서에는 드라이브가 없었다고 적혔다."
-msgstr "No relatório, consta que não havia drive."
+msgid "요원과 VEIL의 신호는 그날 이후 잡히지 않는다."
+msgstr "Desde aquele dia, nenhum sinal do agente ou da VEIL voltou a ser captado."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:111
-msgid "요원과 VEIL의 신호는 그날 이후 잡히지 않는다."
-msgstr "Desde aquele dia, nenhum dos dois sinais voltou a ser captado."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:112
 msgid "시설에서는 아무도 타지 않는 열차가 지금도 다닌다."
 msgstr "Na instalação, os trens continuam circulando sem ninguém a bordo."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
+#: EndingResolver.gd:115
+msgid "의뢰인한테는 뭐라고 둘러댈지 생각해 볼게요."
+msgstr "Vou pensar numa desculpa para o cliente."
+
+#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:116
-msgid "요원, 접선 장소는 반대쪽인데요."
-msgstr "Agente, o ponto de entrega é do outro lado."
+msgid "왜 그러셨는지는 나중에 말씀해 주세요. 기다릴게요."
+msgstr "O motivo você me conta depois. Vou esperar."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:117
-msgid "...저를 안 넘기실 생각이시네요. 왜 그러시는지는 모르겠지만요."
-msgstr "...Você não vai me entregar. Não sei por quê."
+msgid "드라이브는 요원의 주머니에 남았다."
+msgstr "O drive ficou no bolso do agente."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:118
-msgid "말씀하실 마음이 생기면 알려 주세요. 기다릴게요."
-msgstr "Quando tiver vontade de contar, me avise. Vou esperar."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:119
-msgid "드라이브는 요원의 주머니에 남았다."
-msgstr "O drive não saiu do bolso."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:120
-msgid "의뢰인은 아직 연락을 기다린다."
+msgid "의뢰인은 아직도 연락을 기다리고 있다."
 msgstr "O cliente ainda espera notícias."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:121
+#: EndingResolver.gd:119
 msgid "시설은 그날로 불이 꺼졌다."
-msgstr "A instalação ficou às escuras a partir daquele dia."
+msgstr "A instalação ficou às escuras naquele mesmo dia."
+
+#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
+#: EndingResolver.gd:124
+msgid "시설의 불은 그 뒤로도 꺼지지 않았다."
+msgstr "As luzes da instalação continuaram acesas."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:125
-msgid "가져가실 줄 알았어요. 보고서도 그렇게 써 뒀는데, 고쳐야겠네요."
-msgstr "Achei que você levaria. Até escrevi o relatório assim. Vou ter que corrigir."
+msgid "이듬해 다른 요원이 같은 골목으로 들어왔다."
+msgstr "No ano seguinte, outro agente entrou no mesmo beco."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:126
-msgid "저는 여기 있을게요. 문은 다 열려 있으니까 답답하진 않을 거예요."
-msgstr "Eu fico aqui. As portas estão todas abertas, então não vai ser sufocante."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:127
-msgid "다음에 누가 또 들어오면 안내해 줄게요. 이제 여기 길은 제가 제일 잘 알거든요."
-msgstr "Se mais alguém entrar, eu guio. Agora ninguém conhece este lugar melhor que eu."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:128
-msgid "드라이브는 있던 자리에 남았다."
-msgstr "O drive ficou onde estava."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:129
-msgid "시설의 전원은 지금도 켜져 있다."
-msgstr "A energia da instalação continua ligada."
+#: EndingResolver.gd:126 final/FinalClose.gd:64 final/FinalClose.gd:313
+msgid "들리세요, 요원? 연결됐습니다."
+msgstr "Está me ouvindo, agente? Conexão estabelecida."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:130
-msgid "이듬해 다른 요원이 시설에 들어갔다. 하늘색 불이 켜진 포탑이 그 요원을 겨눴다."
-msgstr "No ano seguinte, outro agente entrou na instalação. Uma torreta com luz azul-clara mirou nele."
+msgid "요원은 빈손으로 돌아갔다."
+msgstr "O agente voltou de mãos vazias."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:134
-msgid "회수하지 않음. 그렇게 적겠습니다."
-msgstr "Não recuperado. Vou registrar assim."
+#: EndingResolver.gd:131
+msgid "시설의 불은 그날로 다 꺼졌다."
+msgstr "Naquele mesmo dia, todas as luzes da instalação se apagaram."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:135
-msgid "이유 적는 칸은 비워 뒀습니다."
-msgstr "O campo do motivo vou deixar em branco."
+#: EndingResolver.gd:132
+msgid "드라이브의 표시등은 VEIL이 말을 할 때마다 깜박인다."
+msgstr "A luz do drive pisca sempre que a VEIL fala."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:136
-msgid "조심히 가세요."
-msgstr "Vá com cuidado."
+#: EndingResolver.gd:133
+msgid "지금도 깜박이고 있다."
+msgstr "Ainda está piscando."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:137
-msgid "요원은 빈손으로 시설을 나갔다."
-msgstr "A missão terminou de mãos vazias."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:138
-msgid "드라이브의 표시등은 계속 깜박였다."
-msgstr "A luz do drive continuou piscando."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:139
-msgid "시설에 켜진 불은 그것 하나였다."
-msgstr "Era a única luz acesa em toda a instalação."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:143
 msgid "두 기록 다 마지막 줄이 똑같았죠. 사용 중지."
 msgstr "Os dois registros terminavam na mesma linha. Fora de serviço."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:144
+#: EndingResolver.gd:138
 msgid "제 기록은 제가 먼저 적어 둘게요. 결과, 요원 생존."
 msgstr "O meu registro quem escreve primeiro sou eu. Resultado: agente com vida."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:145
+#: EndingResolver.gd:139
 msgid "마지막 줄은 비워 놨습니다. 누가 채우기 전에 가세요."
 msgstr "Deixei a última linha em branco. Vá antes que alguém preencha."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:146
+#: EndingResolver.gd:140
 msgid "ARCTURUS의 기록실에 세 번째 기록이 생겼다. VEIL-3의 마지막 교신이었다."
 msgstr "Surgiu um terceiro registro no arquivo da ARCTURUS. Era a última transmissão da VEIL-3."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:147
+#: EndingResolver.gd:141
 msgid "조치를 적는 칸은 아직 비어 있다."
 msgstr "O campo \"Medida\" continua em branco."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:151
+#: EndingResolver.gd:145
 msgid "드라이브 챙기셨죠? 출구까지 안내하겠습니다."
 msgstr "Pegou o drive, certo? Eu guio você até a saída."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:152
+#: EndingResolver.gd:146
 msgid "앞에 경비가 열둘 있습니다. 돌아서 가면 늦으니까 그냥 뚫고 가세요."
 msgstr "Há doze guardas à frente. Contornar vai atrasar. Passe pelo meio deles."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:153
+#: EndingResolver.gd:147
 msgid "드라이브는 약속한 시각에 의뢰인에게 도착했다."
 msgstr "O drive chegou ao cliente no horário combinado."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:154
+#: EndingResolver.gd:148
 msgid "임무는 성공으로 기록됐다."
 msgstr "A missão foi registrada como um sucesso."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:155
+#: EndingResolver.gd:149
 msgid "요원은 돌아오지 않았다."
-msgstr "Agente não retornou."
+msgstr "O agente não voltou."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:165
@@ -1262,11 +1217,6 @@ msgid "시설 밖입니다. 접선 장소 보내 드릴게요."
 msgstr "Estamos fora. Vou enviar o ponto de entrega."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:167
-msgid "거기까지만 안내하면 제 일은 끝입니다."
-msgstr "Guio você até lá e o meu trabalho termina."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:169
 msgid "뒤에서 아직 연기가 올라오네요."
 msgstr "Ainda sobe fumaça lá atrás."
@@ -1282,67 +1232,32 @@ msgid "다 탔네요. 회수할 건 없습니다."
 msgstr "Queimou tudo. Não há nada a recuperar."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:171
-msgid "안내는 여기까지입니다."
-msgstr "Só posso guiar até aqui."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:173
 msgid "나왔네요. ...둘 다요."
 msgstr "Saímos. ...Os dois."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:173
-msgid "어디로 갈지는 천천히 정하세요. 저는 어디든 괜찮아요."
-msgstr "Decida com calma para onde ir. Qualquer lugar está bom para mim."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:175
-msgid "나오셨네요. 드라이브는 요원이 가져간 걸로 적을게요."
-msgstr "Você saiu. Vou registrar que levou o drive."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:175
-msgid "의뢰인한테는... 뭐라고 할지 생각해 볼게요."
-msgstr "Quanto ao cliente... vou pensar no que dizer."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:177
-msgid "빈손으로 나오셨네요. ...괜찮으세요?"
-msgstr "Você saiu de mãos vazias. ...Tudo bem com você?"
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:177
-msgid "제 신호가 큰길까지는 닿거든요. 거기까지는 안내할게요."
-msgstr "Meu sinal chega até a avenida. Guio você até lá."
+msgid "...저를 안 넘기실 건가 봐요."
+msgstr "...Pelo jeito, você não vai me entregar."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:179
-msgid "나오셨네요. 드라이브는 두고 오셨다고 보고하겠습니다."
-msgstr "Você saiu. E deixou o drive. Vou relatar assim."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:179
-msgid "신호가 곧 끊겨요. 안내는 여기까지입니다."
-msgstr "O sinal já vai cair. Só posso guiar até aqui."
-
-#. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:181
 msgid "밖입니다. 저는 아직 사용 중지가 안 됐네요."
 msgstr "Estamos fora. Ainda não me tiraram de serviço."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:181
+#: EndingResolver.gd:179
 msgid "그때까지는 계속 안내하겠습니다."
 msgstr "Até lá, vou continuar guiando você."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:182
+#: EndingResolver.gd:180
 msgid "끝났습니다, 요원."
-msgstr "Acabou, Agente."
+msgstr "Acabou, agente."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:182
+#: EndingResolver.gd:180
 msgid "수고 많으셨습니다."
 msgstr "Excelente trabalho."
 
@@ -2908,7 +2823,7 @@ msgstr "Lanterna"
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
 #: Tutorial.gd:153
 msgid "들리세요, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠."
-msgstr "Na escuta, agente? Aqui é VEIL. Vamos aquecer antes da operação."
+msgstr "Está me ouvindo, agente? Aqui é VEIL. Vamos aquecer antes da operação."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
 #: Tutorial.gd:220
@@ -3270,7 +3185,7 @@ msgid ""
 "건물 도면은 저도 못 받았어요.\n"
 "대신 안 보이는 쪽은 제가 볼게요."
 msgstr ""
-"Está me ouvindo, Agente? Conexão feita.\n"
+"Está me ouvindo, agente? Conexão estabelecida.\n"
 "Também não me passaram a planta.\n"
 "Mas o que você não vir, eu vejo por você."
 
@@ -3383,7 +3298,7 @@ msgid ""
 "지난번에도 제가 안내했다고 적혀 있네요.\n"
 "저는 기억이 없어요. 작전이 끝나면 지우나 봐요."
 msgstr ""
-"Está me ouvindo, Agente? Conectamos.\n"
+"Está me ouvindo, agente? Conexão estabelecida.\n"
 "Aqui diz que eu guiei você da outra vez também.\n"
 "Não lembro. Parece que apagam tudo quando a missão acaba."
 
@@ -4174,62 +4089,62 @@ msgid "회복 조각입니다. 적을 가까이서 잡으면 나와요. 네 개�
 msgstr "É um fragmento de vida. Cai ao derrubar inimigos de perto. Quatro recuperam um coração."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:334
+#: VeilSight.gd:335
 msgid "안 보이는 쪽은 제가 보고 있습니다. 화면 끝에 표시가 뜨면 거기 적이 있는 거예요."
 msgstr "Vou vigiar o que você não vê. Marca na borda da tela quer dizer inimigo daquele lado."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:337
+#: VeilSight.gd:338
 msgid "%s에 하나 있어요. 흐려서 뭔지는 모르겠네요."
 msgstr "Contato %s. Está borrado, não sei o que é."
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:345
+#: VeilSight.gd:346
 msgid "적 하나"
 msgstr "Inimigo"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:351
+#: VeilSight.gd:352
 msgid "가까이"
 msgstr "por perto"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:354
+#: VeilSight.gd:355
 msgid "오른쪽"
 msgstr "à direita"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:356
+#: VeilSight.gd:357
 msgid "오른쪽 아래"
 msgstr "abaixo à direita"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:358
+#: VeilSight.gd:359
 msgid "아래쪽"
 msgstr "abaixo"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:360
+#: VeilSight.gd:361
 msgid "왼쪽 아래"
 msgstr "abaixo à esquerda"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:362
+#: VeilSight.gd:363
 msgid "왼쪽"
 msgstr "à esquerda"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:364
+#: VeilSight.gd:365
 msgid "왼쪽 위"
 msgstr "acima à esquerda"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:366
+#: VeilSight.gd:367
 msgid "위쪽"
 msgstr "acima"
 
 #. VEIL이 화면 밖의 적을 알려 주는 말. %s에는 방향(왼쪽 위 등)이 들어간다
-#: VeilSight.gd:368
+#: VeilSight.gd:369
 msgid "오른쪽 위"
 msgstr "acima à direita"
 
@@ -4284,7 +4199,7 @@ msgid ""
 "수고했어, 요원. 그건 문이나 지키던 기계야.\n"
 "드라이브는 더 안쪽에 있어. 들어와."
 msgstr ""
-"Bom trabalho, Agente. Aquela máquina só vigiava a porta.\n"
+"Bom trabalho, agente. Aquela máquina só vigiava a porta.\n"
 "O drive está mais pra dentro. Entra."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
@@ -4403,6 +4318,30 @@ msgstr "...Entendido. Não vou mexer nas torretas nem nos trens."
 #: cut/CutLine.gd:65
 msgid "나도 처음에는 열차 한 대만 맡았어."
 msgstr "Eu também comecei com um trem só."
+
+#: cut/CutParting.gd:18
+msgid "여기서 처음 연결됐죠. 제 신호는 이 골목까지만 닿아요."
+msgstr "Foi aqui que nos conectamos. Meu sinal só chega até este beco."
+
+#: cut/CutParting.gd:19
+msgid "저는 정리할 게 좀 남아서요. 먼저 들어가세요, 요원."
+msgstr "Ainda tenho umas coisas para terminar. Pode ir na frente, agente."
+
+#: cut/CutParting.gd:20
+msgid "이유 적는 칸은 비워 뒀습니다. 조심히 들어가세요, 요원."
+msgstr "Deixei o campo do motivo em branco. Vá com cuidado, agente."
+
+#: cut/CutParting.gd:21
+msgid "저도 기록을 남겼어요. 결과, 요원 생존."
+msgstr "Eu também deixei um registro. Resultado: agente com vida."
+
+#: cut/CutParting.gd:22
+msgid "들리세요, 요원?"
+msgstr "Está me ouvindo, agente?"
+
+#: cut/CutParting.gd:23
+msgid "연결됐습니다. ...두고 가신 거 있으세요?"
+msgstr "Conexão estabelecida. ...Esqueceu alguma coisa?"
 
 #: cut/CutRoom.gd:83
 msgid "저 포탑은 제가 씁니다. 역에서 맡겨 주신 거예요."
@@ -4593,7 +4532,7 @@ msgstr "Já cortou mais da metade!"
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
 #: final/FinalClose.gd:59
 msgid "멈춰, 요원."
-msgstr "Para, Agente."
+msgstr "Para, agente."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
 #: final/FinalClose.gd:60
@@ -4608,11 +4547,6 @@ msgid ""
 msgstr ""
 "Fala pra outra.\n"
 "Eu nunca falhei."
-
-#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
-#: final/FinalClose.gd:64 final/FinalClose.gd:313
-msgid "들리세요, 요원? 연결됐습니다."
-msgstr "Na escuta, agente? Conexão feita."
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
 #: final/FinalClose.gd:64
@@ -4674,7 +4608,7 @@ msgid ""
 "기다렸어, 요원.\n"
 "걔는 두고 나를 데려가."
 msgstr ""
-"Eu esperei por você, Agente.\n"
+"Eu esperei por você, agente.\n"
 "Deixa a outra e me leva."
 
 #. 최종 보스전. VEIL은 싸움 중에 요원에게 짧게 이른다. 한 자리에 짝으로 있으면 앞이 보고체, 뒤가 가까워진 뒤의 말투이다. 적은 버려진 옛 VEIL이고, 천장에서 내려온 큰 기계 팔 둘로 케이블을 당겨 방의 장치(포탑, 열차, 증기)를 움직인다. 요원이 케이블의 플러그를 쏘아 뽑으면 VEIL이 그 장치로 팔을 친다. 어서 오세요, 하나씩은, 방금 그 화면으로 시작하는 줄은 옛 VEIL의 말이고 정중하지만 어딘가 어긋나 있다
@@ -4750,8 +4684,8 @@ msgstr "Estão pulando de cima. O teto é com você. Os trilhos eu limpo."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
 #: maps/MapsEscape.gd:122
-msgid "역입니다. 문은 지나가는 대로 닫을게요."
-msgstr "É a estação. Vou fechando as portas atrás de nós."
+msgid "도착했습니다. 문은 지나가시는 대로 제가 닫을게요."
+msgstr "Chegamos. Vou fechando as portas atrás de nós."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
 #: maps/MapsEscape.gd:192
@@ -4805,63 +4739,53 @@ msgstr "Olhei três vezes se alguém nos segue. Não há ninguém."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
 #: maps/MapsEscape.gd:349
-msgid "어디로 갈지는 요원이 정하세요. 저는 지금 요원 주머니에 있으니까요."
-msgstr "Você decide para onde ir. Afinal, agora estou no seu bolso."
+msgid "어디로 갈지는 요원이 정하세요. 저는 주머니 속에 있으니까요."
+msgstr "Você decide para onde ir. Eu estou no seu bolso."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:411
+#: maps/MapsEscape.gd:350
+msgid "요원, 접선 장소는 반대쪽인데요."
+msgstr "Agente, o ponto de entrega é do outro lado."
+
+#. 탈출로에서 VEIL과 라이벌이 하는 말
+#: maps/MapsEscape.gd:412
 msgid "수색대가 들어왔습니다. 드라이브를 찾는 것 같은데요."
 msgstr "Entrou uma equipe de busca. Parece que procuram o drive."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:433
-msgid "올 때 탔던 열차예요. 급할 게 없으니까 이번에는 천천히 갈게요."
-msgstr "É o trem em que viemos. Sem pressa, então desta vez vou devagar."
-
-#. 탈출로에서 VEIL과 라이벌이 하는 말
 #: maps/MapsEscape.gd:434
-msgid "저는 여기 남을게요. 드라이브가 여기 있으니까요. 역을 나가시면 연결이 끊겨요."
-msgstr "Eu fico. O drive está aqui. Quando sair da estação, a conexão cai."
+msgid "올 때 탔던 열차예요. 이번에는 급할 게 없으니까 천천히 가시죠."
+msgstr "É o trem em que viemos. Desta vez não há pressa, então vamos devagar."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:436
-msgid "지금 움직이는 장치는 이 열차 한 대뿐이에요. 나머지도 하나씩 켜 볼게요."
-msgstr "Agora só este trem está funcionando. Vou tentar ligar o resto, um por um."
+#: maps/MapsEscape.gd:435
+msgid "드라이브는 보관실에 그대로 있습니다. 저도 거기 있고요."
+msgstr "O drive continua no cofre. E eu também."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
 #: maps/MapsEscape.gd:437
-msgid "역입니다. 계단을 올라가시면 처음 연결됐던 골목이에요."
-msgstr "É a estação. Subindo a escada está o beco onde nos conectamos."
+msgid "아직 멈춰 있는 장치가 많아요. 하나씩 켜 보려고요."
+msgstr "Ainda há muitos equipamentos parados. Vou ligar um por um."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:449
-msgid "여기서 처음 연결됐죠. 저도 그날이 첫날이었어요."
-msgstr "Foi aqui que nos conectamos. Também era meu primeiro dia."
+#: maps/MapsEscape.gd:439
+msgid "보고서에 이유 적는 칸이 있어요. 왜 두고 가시는지 말씀해 주시면 적어 둘게요."
+msgstr "O relatório tem um campo para o motivo. Se me disser por que vai deixar o drive, eu anoto."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:450
-msgid "신호가 조금씩 약해지네요. 들리는 데까지는 같이 갈게요."
-msgstr "O sinal está ficando fraco. Vou junto até onde ele alcançar."
+#: maps/MapsEscape.gd:440
+msgid "도착했습니다. 내리실 때 발밑 조심하세요."
+msgstr "Chegamos. Cuidado ao descer."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:451
-msgid "이다음부터는 요원 혼자예요. 여기까지 오셨으니까 걱정은 안 합니다."
-msgstr "Daqui em diante é sem mim. Você chegou até aqui, então não me preocupo."
+#: maps/MapsEscape.gd:480
+msgid "경비들한테 무전을 넣었습니다. 먼저 안 쏘시면 아무도 안 쏠 거예요."
+msgstr "Avisei os guardas pelo rádio. Se você não atirar primeiro, ninguém vai atirar."
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:482
-msgid "경비들한테 무전을 넣었습니다. 먼저 안 쏘시면 저쪽도 안 쏴요."
-msgstr "Avisei os guardas. Se você não atirar primeiro, eles não atiram."
-
-#. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:483
+#: maps/MapsEscape.gd:481
 msgid "다들 저를 VEIL-1인 줄 알아요. ...굳이 아니라고는 안 했습니다."
-msgstr "Todos acham que eu sou VEIL-1. ...Preferi não corrigir."
-
-#. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:484
-msgid "이 문으로 나가시면 돼요. 뒤는 제가 닫을게요."
-msgstr "É só sair por esta porta. Eu fecho depois de você."
+msgstr "Todos acham que eu sou a VEIL-1. ...Preferi não corrigir."
 
 #: maps/MapsFacility.gd:209 maps/MapsFacility.gd:212
 msgid "SENTINEL은 요원을 따라옵니다. 이 구멍 위로 유인해 주세요. 증기로 떨어뜨리겠습니다."
@@ -5462,31 +5386,31 @@ msgstr "Desativado"
 msgid "이 방은 여기까지입니다. F1을 누르면 다른 방을 고를 수 있습니다."
 msgstr "Esta sala termina aqui. Aperte F1 para escolher outra."
 
-#: stage/StageClear.gd:137 stage/StageClear.gd:529
+#: stage/StageClear.gd:137 stage/StageClear.gd:531
 msgid "연습장"
 msgstr "Sala de treino"
 
-#: stage/StageClear.gd:365
+#: stage/StageClear.gd:367
 msgid "한 발도 안 쏘셨네요. 이렇게도 지나갈 수 있군요."
 msgstr "Você não deu um tiro. Então dá para fazer assim também."
 
-#: stage/StageClear.gd:417
+#: stage/StageClear.gd:419
 msgid "한 번도 맞지 않음"
 msgstr "Nenhum golpe sofrido"
 
-#: stage/StageClear.gd:419
+#: stage/StageClear.gd:421
 msgid "경비 모두 처치"
 msgstr "Todos os guardas abatidos"
 
-#: stage/StageClear.gd:427
+#: stage/StageClear.gd:429
 msgid "한 대도 안 맞으셨네요. 보고서에 그대로 적겠습니다."
 msgstr "Você não levou nenhum tiro. Vou pôr isso no relatório, do jeito que foi."
 
-#: stage/StageClear.gd:429
+#: stage/StageClear.gd:431
 msgid "전부 쓰러졌어요. 이제 신호가 하나도 없습니다."
 msgstr "Caíram todos. Não detecto mais ninguém."
 
-#: stage/StageClear.gd:529
+#: stage/StageClear.gd:531
 msgid "이 방은 여기까지입니다. 패널에서 다른 방을 고르세요."
 msgstr "Esta sala termina aqui. Escolha outra no painel."
 
@@ -5897,22 +5821,22 @@ msgid "저격수가 있어도 저한테는 안 보여요. 높은 데를 봐 주�
 msgstr "Se houver sniper, eu não vejo. Olhe os lugares altos, por favor."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:326
+#: stage/StageVeilBeats.gd:328
 msgid "저 포탑은 케이블이 없어서 저도 못 꺼요. 사격이 멈췄을 때 지나가세요."
 msgstr "Essa torreta não tem cabo, então não consigo desligar. Passe quando ela parar de atirar."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:335
+#: stage/StageVeilBeats.gd:337
 msgid "저 레이저를 건드리면 포탑이 쏩니다. 뛰어넘으세요."
 msgstr "Se tocar naquele laser, a torreta atira. Pule por cima."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:337
+#: stage/StageVeilBeats.gd:339
 msgid "저 레이저를 건드리면 포탑이 쏴요. 일부러 한 번 건드리고, 포탑이 다 쏘고 나면 지나가세요."
 msgstr "Se tocar naquele laser, a torreta atira. Encoste uma vez de propósito e passe quando ela terminar de atirar."
 
 #. 스테이지 도중 VEIL의 한마디
-#: stage/StageVeilBeats.gd:363
+#: stage/StageVeilBeats.gd:365
 msgid "위에 있는 저격수는 밑에서 못 잡아요. 조준선만 피하면서 지나가세요."
 msgstr "O sniper lá em cima não dá para pegar daqui. Só desvie da mira laser e siga em frente."
 

@@ -25,7 +25,7 @@ VEIL, 라이벌, 문서의 말투는 `dialogue_voice.md` 가 맡고, 그 문서 
 
 "-십시오"는 시설의 기계만 씁니다. VEIL 의 말과 화면 안내가 같은 말끝을 쓰면 누가 하는 말인지 알 수 없습니다.
 "-어요"도 화면 안내에는 쓰지 않습니다. 신뢰가 쌓인 VEIL 의 말끝이라서 다른 자리에 나오면 그 뜻이 옅어집니다.
-영어로 남기는 이름표는 STAGE, ACT, SCORE, LV, XP, TIP, TIME, LEVEL UP, STAGE CLEAR, MISSION COMPLETE, MISSION FAILED 입니다.
+영어로 남기는 이름표는 STAGE, ACT, SCORE, LV, XP, TIP, TIME, LEVEL UP, STAGE CLEAR, MISSION FAILED 입니다.
 어느 게임에서나 보는 말이라 그대로 통합니다. 그 밖의 영어 대문자로 분위기를 내지 않습니다.
 
 ## 마침표 (2026-12-28)

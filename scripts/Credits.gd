@@ -113,7 +113,9 @@ func _ready() -> void:
 		var alley := ActScene.new(0, true)
 		add_child(alley)
 	else:
-		add_child(EndingArt.new(EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.facility_kept())))
+		var art := EndingArt.new(EndingResolver.resolve(GameState.disposal_choice, GameState.truth_seen, GameState.facility_kept()))
+		add_child(art)
+		art.go(1.0, 0.0)          # 엔딩이 끝난 모습에서 이어진다
 	_layout()
 	get_viewport().size_changed.connect(_layout)
 	GameState.input_kind_changed.connect(_on_input_kind_changed)

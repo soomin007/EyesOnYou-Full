@@ -268,6 +268,8 @@ class _RouteLineTriggers extends Node:
 			elif ppos.x < float(d.get("x", 0.0)):
 				continue
 			_fired.append(i)
+			if d.has("kept") and bool(d["kept"]) != GameState.facility_kept():      # 시설이 VEIL 의 손에 남은 판과 아닌 판에서 달리 하는 말
+				continue
 			if d.has("ours"):          # 이어받은 장치가 있을 때만 하는 말(MapsHome)
 				var own: Variant = host.hall.get("devices")
 				if own == null or (own as Array).is_empty():

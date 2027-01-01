@@ -24,7 +24,7 @@ var part: int = WALK
 var calm: bool = false
 var _drops: Array = []                    # 다리에서 지붕으로 뛰어내릴 경비 [적, 요원보다 이만큼 앞에 내려선다]
 var _lead: float = 0.0
-var _words: Array = []                    # 달리는 동안 할 말 [요원이 이 x 를 지나면, 누가, 말, 초]
+var _words: Array = []                    # 달리는 동안 할 말 [요원이 이 x 를 지나면, 누가, 말, 초, 시설이 VEIL 의 손에 남은 판에서만 하는가(적지 않으면 늘 한다)]
 
 func place() -> bool:
 	calm = host._map_data.has("calm")
@@ -57,7 +57,7 @@ func furnish() -> void:
 			b.position = Vector2(x, 0.0)
 			b.z_index = 3
 			host.add_child(b)
-	_words = (host._map_data.get("ride_lines", []) as Array).duplicate()
+	_words = (host._map_data.get("ride_lines", []) as Array).filter(func(w: Array) -> bool: return w.size() < 5 or bool(w[4]) == GameState.facility_kept())
 
 func _open_gate(x: float) -> CutGate:
 	var g := CutGate.new()

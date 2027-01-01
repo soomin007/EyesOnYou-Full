@@ -628,7 +628,7 @@ VEIL 의 말을 모아 두는 곳.
 | 지붕에 타세요. 이번에는 뒤로 갑니다. | Get on the roof. This time we're going backward. | `_extract_rails` |
 | 후진은 처음이에요. 철골이 왼쪽에서 오니까 조심하세요. | I've never driven one in reverse. The girders come from the left now, so watch out. | `_extract_rails` |
 | 위에서 내려옵니다! 지붕은 요원이 맡아 주세요. 선로는 제가 치울게요. | They're jumping down from above. You take the roof. I'll clear the tracks. | `_extract_rails` |
-| 역입니다. 문은 지나가는 대로 닫을게요. | That's the station. I'll shut the gates behind us. | `_extract_rails` |
+| 도착했습니다. 문은 지나가시는 대로 제가 닫을게요. | We're here. I'll shut the gates behind us. | `_extract_rails` |
 
 ## route_extract_gates, `_extract_gates`
 
@@ -669,7 +669,8 @@ VEIL 의 말을 모아 두는 곳.
 |---|---|---|
 | 담 밖입니다. 여기서부터는 숲이고, 지도에는 길이 없네요. | We're past the wall. It's woods from here, and there's no path on the map. | `_conceal_woods` |
 | 따라오는 사람이 있는지 세 번 봤어요. 없습니다. | I've checked three times if anyone's following us. There's nobody. | `_conceal_woods` |
-| 어디로 갈지는 요원이 정하세요. 저는 지금 요원 주머니에 있으니까요. | You decide where we go. I'm in your pocket now, after all. | `_conceal_woods` |
+| 어디로 갈지는 요원이 정하세요. 저는 주머니 속에 있으니까요. | You decide where we go. I'm in your pocket, after all. | `_conceal_woods` |
+| 요원, 접선 장소는 반대쪽인데요. | Agent, the handover point is the other way. | `_conceal_woods` |
 
 ## route_conceal_dark, `_conceal_dark`
 
@@ -681,26 +682,18 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 올 때 탔던 열차예요. 급할 게 없으니까 이번에는 천천히 갈게요. | It's the train we came in on. There's no hurry, so I'll take it slow this time. | `_leave_rails` |
-| 저는 여기 남을게요. 드라이브가 여기 있으니까요. 역을 나가시면 연결이 끊겨요. | I'm staying here. This is where the drive is. We'll lose the connection once you leave the station. | `_leave_rails` |
-| 지금 움직이는 장치는 이 열차 한 대뿐이에요. 나머지도 하나씩 켜 볼게요. | This train is the only thing running right now. I'll try turning the rest back on, one at a time. | `_leave_rails` |
-| 역입니다. 계단을 올라가시면 처음 연결됐던 골목이에요. | That's the station. Up the stairs is the alley where we first connected. | `_leave_rails` |
-
-## route_leave_alley, `_leave_alley`
-
-| 한국어 | English | 자리 |
-|---|---|---|
-| 여기서 처음 연결됐죠. 저도 그날이 첫날이었어요. | This is where we first connected. It was my first day, too. | `_leave_alley` |
-| 신호가 조금씩 약해지네요. 들리는 데까지는 같이 갈게요. | The signal's getting weaker. I'll stay with you as far as it reaches. | `_leave_alley` |
-| 이다음부터는 요원 혼자예요. 여기까지 오셨으니까 걱정은 안 합니다. | You're on your own from here. You've made it this far, so I'm not worried. | `_leave_alley` |
+| 올 때 탔던 열차예요. 이번에는 급할 게 없으니까 천천히 가시죠. | It's the train we came in on. No rush this time, so let's take it slow. | `_leave_rails` |
+| 드라이브는 보관실에 그대로 있습니다. 저도 거기 있고요. | The drive is still in the vault. And so am I. | `_leave_rails` |
+| 아직 멈춰 있는 장치가 많아요. 하나씩 켜 보려고요. | A lot of the machines here are still down. I'm going to start them up, one by one. | `_leave_rails` |
+| 보고서에 이유 적는 칸이 있어요. 왜 두고 가시는지 말씀해 주시면 적어 둘게요. | The report has a space for the reason. Tell me why you're leaving the drive, and I'll write it down. | `_leave_rails` |
+| 도착했습니다. 내리실 때 발밑 조심하세요. | We're here. Watch your step getting off. | `_leave_rails` |
 
 ## route_leave_hall, `_leave_hall`
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 경비들한테 무전을 넣었습니다. 먼저 안 쏘시면 저쪽도 안 쏴요. | I radioed the guards. They won't shoot unless you do. | `_leave_hall` |
+| 경비들한테 무전을 넣었습니다. 먼저 안 쏘시면 아무도 안 쏠 거예요. | I radioed the guards. Nobody will shoot unless you shoot first. | `_leave_hall` |
 | 다들 저를 VEIL-1인 줄 알아요. ...굳이 아니라고는 안 했습니다. | They all think I'm VEIL-1. ...I didn't correct them. | `_leave_hall` |
-| 이 문으로 나가시면 돼요. 뒤는 제가 닫을게요. | You can go out through this door. I'll close it behind you. | `_leave_hall` |
 
 ## route_server_stacks, `_server_stacks`
 

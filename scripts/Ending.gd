@@ -7,6 +7,8 @@ const LINE_BLOCK: float = 0.765          # 자막이 앉는 높이. 화면 높�
 
 var _page: Control = null
 var _speaker: Control = null             # 말하는 이가 VEIL 일 때만 보이는 얼굴과 이름
+var _head: Control = null                # 결말의 이름. 말이 다 끝난 뒤에 보인다
+var _art: EndingArt = null
 var _record: Control = null              # 이번 임무의 기록
 var _hold: Control = null                # 크레딧으로 가는 안내
 var text_label: Label = null
@@ -84,7 +86,8 @@ func _ready() -> void:
 		push_warning("[Ending] lines is EMPTY for ending_id='%s' · fallback line 표시" % ending_id)
 		# 안전판, 빈 결말이면 최소한 마무리 한 줄 보여주기.
 		_take([{"speaker": "VEIL", "text": "임무 종료. 수고하셨습니다, 요원.", "delay": 3.0}])
-	add_child(EndingArt.new(ending_id))
+	_art = EndingArt.new(ending_id)
+	add_child(_art)
 	# 진실 엔딩, 정적과 노이즈 분위기(구 결말 D 연출 재사용). "다 알고도" 톤에 맞음.
 	if ending_id == EndingResolver.ENDING_TRUTH:
 		_setup_ending_d_atmosphere()
@@ -133,17 +136,17 @@ func _layout() -> void:
 
 	var head: VBoxContainer = UiKit.column(UiKit.S1)
 	head.position = Vector2(m, 44.0 if not tight else 20.0)
-	head.add_child(UiKit.label("MISSION COMPLETE", UiKit.LOUD if not tight else UiKit.SAID, UiKit.SOFT if quiet else UiKit.TEXT, UiKit.SAY))
-	var named: HBoxContainer = UiKit.row(UiKit.S5)
-	head.add_child(named)
-	named.add_child(UiKit.label(Loc.t("엔딩  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY))
+	# 전에는 첫 줄부터 이 자리에 MISSION COMPLETE 와 결말의 이름이 크게 떠 있었다. 어떻게 끝나는지를 이야기보다 먼저 알려 주는 셈이라
+	# 말이 다 끝난 뒤에 이름만 보인다(2027-01-01).
+	head.add_child(UiKit.label(Loc.t("엔딩  %s") % Loc.t(EndingResolver.get_ending_title(ending_id)), UiKit.LOUD if not tight else UiKit.SAID, UiKit.SOFT if quiet else UiKit.TEXT, UiKit.SAY))
 	# 처음 본 결말에서는 몇 개 가운데 하나인지 알리지 않는다. 그 사람에게는 그것이 진짜 결말이다. 둘째부터 센다(docs/design/new_spine.md 8절).
 	var seen: int = EndingResolver.counted(GameState.endings_seen)
 	if seen > 1 and not GameState.debug_preview_run and ending_id != EndingResolver.ENDING_SWAP:
-		var nth: Label = UiKit.label("%d / %d" % [seen, EndingBook.ORDER.size()], UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY)
-		nth.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		named.add_child(nth)
+		head.add_child(UiKit.label("%d / %d" % [seen, EndingBook.ORDER.size()], UiKit.SAID if not tight else UiKit.BODY, UiKit.SOFT, UiKit.SAY))
 	_page.add_child(head)
+	UiKit.fit(head.get_child(0) as Control, view.x * 0.5)
+	head.visible = sequence_complete
+	_head = head
 
 	# 자막. 줄 전체의 자리를 먼저 잡고 글자만 드러내므로 가운데 정렬이 흔들리지 않는다.
 	var talk := HBoxContainer.new()
@@ -308,6 +311,10 @@ func _start_line() -> void:
 	t = 0.0
 	typing_done = false
 	silent_timer = 0.0
+	if line.has("dip"):
+		_art.dip()
+	if line.has("art"):
+		_art.go(float(line["art"]))
 	if line.get("silent", false):
 		_put_line({}, 0)
 		typing_done = true
@@ -411,6 +418,7 @@ func _pick_choice(asked: bool) -> void:
 	# 안전판, 어떤 경로로든 sequence_complete=true가 됐으면 다시 풀어줘야
 	# _process의 typing 분기가 동작함 (이전 버그: hold_to_quit 분기로만 감).
 	sequence_complete = false
+	_head.visible = false
 	_record.visible = false
 	_hold.visible = false
 	_start_line()
@@ -422,7 +430,10 @@ func _on_sequence_done() -> void:
 		var last: Dictionary = lines[lines.size() - 1]
 		revealed = str(last.get("text", "")).length()
 		_put_line(last, revealed)
-	for c in [_record, _hold] if GameState.run_play_secs > 0.0 and ending_id != EndingResolver.ENDING_SWAP else [_hold]:
+	for l in lines:
+		if (l as Dictionary).has("art"):
+			_art.go(float(l["art"]))          # 건너뛴 사람에게도 그림은 끝까지 나아간다
+	for c in [_head, _record, _hold] if GameState.run_play_secs > 0.0 and ending_id != EndingResolver.ENDING_SWAP else [_head, _hold]:
 		(c as Control).visible = true
 		(c as Control).modulate.a = 0.0
 		(c as Control).create_tween().tween_property(c, "modulate:a", 1.0, 0.6)

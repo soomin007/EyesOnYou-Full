@@ -328,6 +328,8 @@ func _trigger_stage_clear() -> void:
 func _begin_clear_sequence() -> void:
 	if GameState.current_route_id == "route_lab":
 		pass   # §7 SENTINEL reveal · 승리 챔 억제(한 박자 정적). 보스 죽는 소리만 여운으로 남긴다.
+	elif GameState.leaving():
+		pass   # 나가는 길의 끝은 스테이지를 깬 자리가 아니라 이야기가 끝나는 자리다. 음악도 그 앞에서 잦아들었다(StageBackdrop)
 	else:
 		SfxPlayer.play("stage_clear_chime")
 	GameState.restrict_combat_input = true

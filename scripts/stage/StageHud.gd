@@ -203,6 +203,30 @@ func _refresh_hud() -> void:
 	trust_mark.mark(GameState.device_marks())
 	trust_mark.modulate.a = 0.0 if GameState.held.is_empty() else 1.0      # 하나도 정하지 않은 눈금은 무엇인지 알 길이 없다. 처음 맡기거나 끊는 순간에 나타난다
 	_refresh_slots()
+	if _weak:
+		_thin_out()
+
+# VEIL 의 신호가 멀어진 만큼 표시가 하나씩 꺼진다(CutParting). 방의 이름과 점수, 스킬, 체력, 장치의 눈금의 차례로 꺼지고, 얼굴은 끊기는 순간까지 남는다.
+# 멀어진 정도(far, 0~1)만 보고 정하므로 되돌아가면 거꾸로 켜진다. lit 은 얼굴의 밝기이고, 0 이면 화면에 아무 표시도 남지 않는다.
+const GOES: Array[float] = [0.14, 0.36, 0.58, 0.76]      # 차례마다 꺼지는 때. 그 앞뒤로 GOING 만큼 걸려 흐려진다
+const GOING: float = 0.05
+var _weak: bool = false
+var _far: float = 0.0
+var _lit: float = 1.0
+
+func weaken(far: float, lit: float) -> void:
+	_weak = true
+	_far = far
+	_lit = lit
+
+func _thin_out() -> void:
+	var left: Array = GOES.map(func(at: float) -> float: return (1.0 - smoothstep(at - GOING, at + GOING, _far)) * _lit)
+	var row: Array = [map_label.get_parent(), (slots["dash"] as Control).get_parent(), hp_hearts.get_parent(), trust_mark]
+	for i in row.size():
+		(row[i] as CanvasItem).modulate.a = float(left[i]) * (trust_mark.modulate.a if row[i] == trust_mark else 1.0)
+	_corners[0].self_modulate.a = float(left[2])      # 판은 그 위의 것이 모두 꺼질 때 함께 꺼진다
+	_corners[1].self_modulate.a = float(left[0])
+	face.modulate.a = _lit * lerpf(1.0, 0.62, smoothstep(0.7, 1.0, _far))
 
 # 이름이 긴 말에서는 보통 글씨로 적는다. 점 글씨로는 화면의 귀퉁이를 너무 많이 차지한다.
 func _name_room(body: String) -> void:

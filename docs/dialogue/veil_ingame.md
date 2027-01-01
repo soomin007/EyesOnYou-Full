@@ -92,6 +92,19 @@
 | ...알겠습니다. 포탑하고 열차는 안 쓰겠습니다. | ...Understood. I won't touch the turrets or the trains. | `LINES` |
 | 나도 처음에는 열차 한 대만 맡았어. | I started out with one train too. | `LINES` |
 
+## `cut/CutParting.gd`
+
+드라이브를 두고 나온 판의 마지막 방.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 여기서 처음 연결됐죠. 제 신호는 이 골목까지만 닿아요. | This is where we first connected. My signal only reaches as far as this alley. | `MET` |
+| 저는 정리할 게 좀 남아서요. 먼저 들어가세요, 요원. | I've got a few things left to finish up. You go on home, Agent. | `STAY` |
+| 이유 적는 칸은 비워 뒀습니다. 조심히 들어가세요, 요원. | I left the reason blank. Get home safe, Agent. | `BLANK` |
+| 저도 기록을 남겼어요. 결과, 요원 생존. | I left a record, too. Result: agent alive. | `RECORD` |
+| 들리세요, 요원? | Do you read me, Agent? | `CALLING` |
+| 연결됐습니다. ...두고 가신 거 있으세요? | We're connected. ...Did you forget something? | `RETURNED` |
+
 ## `cut/CutRoom.gd`
 
 방에 놓인 배전함과 장치.

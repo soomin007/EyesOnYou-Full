@@ -79,6 +79,7 @@ var _last_call_t: float = -999.0
 var _vignette: ColorRect = null               # 비네트 표면 (셰이더가 색/반경/디더를 계산)
 var _vig_mat: ShaderMaterial = null
 var rim: float = 1.0                           # 테두리의 빛. VEIL 이 곁에 있다는 뜻이라, VEIL 이 끊기면 거둔다(FinalClose)
+var away: float = 0.0                          # VEIL 의 신호가 멀어져 얼굴이 흐려지는 정도. 잔류의 마지막 골목에서 쓴다(CutParting)
 var tone: Color = CALM                         # 그 빛의 색. 옛 VEIL 이 자리를 차지하면 보랏빛이 된다
 var _vig: float = 0.0                          # 0=기본(시안 테두리) → 1=degradation(검정 축소)
 
@@ -469,7 +470,7 @@ func _look(delta: float) -> void:
 		_met[f[1]] = maxf(_t, _mark_free)
 		_mark_free = float(_met[f[1]]) + MARK_GAP
 	# 화면 귀퉁이의 눈도 같은 것을 본다. 공격하려는 적이 먼저이고, 없으면 방금 짚은 적이다.
-	VeilFace.lose(smoothstep(0.0, 0.4, maxf(jam, intf)))
+	VeilFace.lose(maxf(smoothstep(0.0, 0.4, maxf(jam, intf)), away))
 	var worst: float = 0.25
 	for m in _marks:
 		if m["on"] and float(m["hot"]) > worst:

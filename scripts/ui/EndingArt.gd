@@ -5,7 +5,7 @@ extends UiBackdrop
 #   extract  새벽 도로의 인계. 전조등 앞에 멈춰 섬 / 떠나는 차와 홀로 남은 요원
 #   destroy  담장 뒤 드럼통의 불 / 꺼진 재와 연기
 #   conceal  새벽으로 난 길 / 불 하나 켜진 정류장
-#   leave    열린 문과 배웅하는 카메라 / 닫힌 방에 남은 드라이브
+#   leave    불 켜진 복도로 문이 열린 방에 남은 드라이브 / 닫힌 방에 남은 드라이브. 요원은 이미 떠났다
 #   truth    올이 끊어진 거대한 장막, 곧 VEIL 앞에 선 요원
 # 글은 왼쪽 위와 아래쪽에 앉는다. 볼거리는 가운데와 오른쪽, 발밑은 y 490 언저리에 둔다.
 #
@@ -54,6 +54,26 @@ func _ready() -> void:
 func _appear() -> void:
 	root.modulate = Color(0.0, 0.0, 0.0)
 	create_tween().tween_property(root, "modulate", Color.WHITE, 0.4)
+
+# 이야기가 나아간 만큼 그림도 나아간다(Ending 의 art). 잔류의 두 장면이 쓴다. 무엇이 켜지고 꺼지는지는 그림의 자리표에 적혀 있다(BakedSheet 의 on, 굽는 도구는 story.py).
+var _at: float = 0.0
+var _going: Tween = null
+func go(p: float, secs: float = 1.2) -> void:
+	if _baked == null or is_equal_approx(p, _at):
+		return
+	if _going != null:
+		_going.kill()
+	_going = create_tween()
+	_going.tween_method(func(v: float) -> void:
+		_at = v
+		_baked.to(v), _at, p, secs)
+
+# 해가 바뀐다. 그림이 잠깐 어두워졌다가 같은 자리가 다시 밝아진다.
+func dip() -> void:
+	var tw: Tween = create_tween()
+	tw.tween_property(root, "modulate", Color.BLACK, 0.8)
+	tw.tween_interval(0.5)
+	tw.tween_property(root, "modulate", Color.WHITE, 1.2)
 
 # 옛 VEIL 이 자리를 차지했다. 얼굴은 VEIL 의 것이고 빛깔만 다르다.
 func _taken_face() -> void:

@@ -96,7 +96,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_bump", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "gate_orbs", "ace", "practice", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
@@ -1460,6 +1460,113 @@ func _truce_case() -> void:      # 아래 _way_out_case 와 함께 드라이브�
 	await _ticks(2)
 	_check("요원이 먼저 쏘면 모두 싸운다", men.all(func(e: Variant) -> bool: return not is_instance_valid(e) or not (e as Enemy).truce))
 	await _shut(stage)
+
+# 드라이브를 두고 나온 판의 마지막 골목(CutParting). 걸어 나갈수록 화면의 표시가 하나씩 꺼지고 되돌아가면 켜진다.
+# 마지막 말이 떠 있는 채로 연결이 끊기고, 그 뒤로는 엔딩이 끝날 때까지 VEIL 이 요원에게 말하지 않는다.
+func _parting_case() -> void:
+	for kept: bool in [true, false]:
+		var stage: Stage = await _alley(kept, not kept)
+		var p: Player = stage.player as Player
+		var room: CutParting = stage.hall as CutParting
+		var hud: StageHud = stage.hud
+		var signs: Callable = func() -> Array:      # 방의 이름, 스킬, 체력, 장치의 눈금, 얼굴이 켜져 있는가
+			return [hud.map_label.get_parent(), (hud.slots["dash"] as Control).get_parent(), hud.hp_hearts.get_parent(), hud.trust_mark, hud.face].map(func(c: CanvasItem) -> bool: return c.modulate.a > 0.5)
+		_check("처음에는 표시가 모두 켜져 있다", signs.call() == [true, true, true, true, true], str(signs.call()))
+		var shown: Array = []      # 떴던 말
+		var heard: float = 0.0
+		for i in 2400:
+			if room.part == CutParting.CUT:
+				break
+			await _walk_on(p)
+			_hear(stage, shown)
+			heard += 1.0 / 60.0 if not shown.is_empty() and shown.back() == "들리세요, 요원?" else 0.0
+		var said: Array = [CutParting.MET, CutParting.STAY if kept else CutParting.BLANK, CutParting.CALLING]
+		if not kept:               # 숨은 기록실을 본 판으로 걷게 했다
+			said.insert(1, CutParting.RECORD)
+		_check("골목에서 하는 말의 차례", shown == said.map(func(w: Array) -> String: return Loc.bare(str(w[0])).replace("\n", " ")), str(shown))
+		_check("마지막 말은 읽을 만큼 떠 있다가 끊긴다", heard >= CutParting.HEARD and heard < float(CutParting.CALLING[1]), "%.1f초, x %.0f" % [heard, p.global_position.x])
+		await _ticks(20)
+		_check("끊기면 표시가 하나도 남지 않고 말도 걷힌다", not signs.call().has(true) and stage.subtitles._talk.newest() == null, str(signs.call()))
+		if kept:                   # 되돌아오면 다시 연결된다. 멀어진 만큼만 보고 정하므로 표시도 자리마다 정해져 있다
+			Input.action_release("move_left")
+			shown.clear()
+			p.global_position.x = 1700.0
+			await _ticks(60)
+			_hear(stage, shown)
+			_check("되돌아오면 다시 연결된다", room.part == CutParting.LINKED and shown == [Loc.bare(str(CutParting.RETURNED[0])).replace("\n", " ")], str(shown))
+			for at: Array in [[3300.0, [false, true, true, true, true]], [2600.0, [false, false, true, true, true]], [1900.0, [false, false, false, true, true]], [1300.0, [false, false, false, false, true]], [4900.0, [true, true, true, true, true]]]:
+				p.global_position.x = float(at[0])
+				await _ticks(4)
+				_check("%.0f 에서 켜져 있는 표시" % float(at[0]), signs.call() == at[1], str(signs.call()))
+			p.global_position.x = 1200.0
+			for i in 600:
+				if room.part == CutParting.CUT:
+					break
+				await _walk_on(p)
+				_hear(stage, shown)
+			_check("다시 나가도 마지막으로 듣는 말은 같다", room.part == CutParting.CUT and shown.back() == "들리세요, 요원?", str(shown))
+			await _ticks(20)
+		shown.clear()
+		for i in 400:
+			if stage.goal_reached:
+				break
+			await _walk_on(p)
+			_hear(stage, shown)
+		Input.action_release("move_left")
+		for i in 120:
+			await _ticks(1)
+			_hear(stage, shown)
+		_check("끊긴 뒤에는 골목을 다 나갈 때까지 아무 말도 하지 않는다", shown.is_empty() and stage.goal_reached, str(shown))
+		_check("검은 화면에도 말이 없다", EndingResolver.get_epilogue_lines("leave_hi" if kept else EndingResolver.ENDING_TRUTH).is_empty())
+		await _shut(stage)
+	# 말을 다 듣기 전에 뛰어나간 사람도 마지막 말과 끊기는 순간은 본다.
+	var late: Stage = await _alley(true, false)
+	(late.player as Player).global_position.x = 160.0
+	for i in 60:
+		await _walk_on(late.player as Player)
+	Input.action_release("move_left")
+	_check("뛰어나가도 연결되어 있는 동안에는 화면이 닫히지 않는다", late.goal_reached and (late.hall as CutParting).part == CutParting.LINKED)
+	var over: Array = [false]
+	_watch_last(late, over)
+	for i in 900:
+		if over[0]:
+			break
+		await _ticks(1)
+	_check("마지막 말을 하고 끊긴 다음에 닫힌다", (late.hall as CutParting).part == CutParting.CUT and over[0])
+	await _shut(late)
+	GameState.truth_seen = true
+	GameState.disposal_choice = GameState.DISPOSAL_LEAVE
+	_check("숨은 기록실을 본 판에서도 끊긴 다음에는 말하지 않는다", EndingResolver.get_ending_lines(EndingResolver.ENDING_TRUTH).all(func(l: Dictionary) -> bool: return l["speaker"] == "SUB"))
+	GameState.disposal_choice = GameState.DISPOSAL_DESTROY
+	_check("다른 선택에서는 그대로 말한다", EndingResolver.get_ending_lines(EndingResolver.ENDING_TRUTH).any(func(l: Dictionary) -> bool: return l["speaker"] == "VEIL"))
+	GameState.start_main_game()
+
+func _alley(kept: bool, truth: bool) -> Stage:
+	return await _boot("route_escape_leave", 14, func() -> void:
+		GameState.disposal_choice = GameState.DISPOSAL_LEAVE
+		GameState.truth_seen = truth
+		GameState.held = {"train": 1 if kept else 2, "steam": 1 if kept else 2}, 2) as Stage
+
+# 왼쪽으로 한 틱 걷는다. 걸리면 뛰어넘는다.
+func _walk_on(p: Player) -> void:
+	Input.action_press("move_left")
+	if p.is_on_floor() and p.is_on_wall():
+		Input.action_press("jump")
+	elif p.velocity.y > 0.0:
+		Input.action_release("jump")
+	await _ticks(1)
+
+func _hear(stage: Stage, shown: Array) -> void:
+	var top: TalkLine = stage.subtitles._talk.newest() if is_instance_valid(stage.subtitles._talk) else null
+	if top == null or top.gone:
+		return
+	var line: String = top._raw.replace("\n", " ")
+	if shown.is_empty() or shown.back() != line:
+		shown.append(line)
+
+func _watch_last(stage: Stage, over: Array) -> void:
+	over[0] = await stage.hall.last_words()
+
 func _gun_cover_case() -> void:
 	var stage: Stage = await _boot("route_back_alley", 0) as Stage
 	var room: CutRoom = stage.hall as CutRoom
