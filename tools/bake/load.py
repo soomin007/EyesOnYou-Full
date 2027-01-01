@@ -3,6 +3,7 @@
 
     python tools/bake/load.py hall [--res 1] [--spp 1]     복도 -> assets/web/hall.webp (위쪽은 등이 켜진 복도, 아래쪽은 꺼진 복도)
     python tools/bake/load.py run                          달리는 요원 -> assets/web/run.webp (웹의 첫 화면), assets/ui/run.webp (게임 속의 기다리는 화면. 작게 나온다)
+    python tools/bake/load.py stand                        서 있는 요원 -> assets/web/stand.webp (받는 것이 멈췄을 때)
 
 장면은 LoadScene.gd, 굽는 하니스는 TitleBake.gd, 요원은 tools/RunStrip.gd 다. 그리는 쪽은 assets/web/load.js 와 scripts/ui/WaitCover.gd 다.
 """
@@ -67,19 +68,20 @@ def cmd_hall(a: argparse.Namespace) -> int:
     return 0 if size < MOST else 1
 
 
-def strip(zoom: float, to: Path, quality: int) -> int:
+def strip(zoom: float, to: Path, quality: int, still: bool = False) -> int:
     with tempfile.TemporaryDirectory(prefix="run_", ignore_cleanup_errors=True) as td:
         png = Path(td) / "run.png"
         args = ["--path", ".", "--audio-driver", "Dummy", "--windowed", "--resolution", "640x360", "--fixed-fps", "60", "--disable-vsync", "res://tools/run_strip.tscn"]
-        rc, log = run_hidden(args, isolated_env(Path(td), {"RUN_OUT": png.as_posix(), "RUN_ZOOM": str(zoom)}), 60.0)
+        rc, log = run_hidden(args, isolated_env(Path(td), {"RUN_OUT": png.as_posix(), "RUN_ZOOM": str(zoom), "RUN_STAND": "1" if still else "0"}), 120.0)
         if rc or not png.exists():
             print(log[-2000:])
             return 1
         img = Image.open(png).convert("RGBA")
         img.load()
     # 칸마다 그림이 옆 칸으로 넘어가지 않았는지 본다
-    w = img.width // 16
-    for i in range(16):
+    n = 1 if still else 16
+    w = img.width // n
+    for i in range(n):
         box = img.crop((i * w, 0, (i + 1) * w, img.height)).getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()
         if box is None or box[0] < 2 or box[2] > w - 2:
             print(f"[load] {i}째 칸의 그림이 끝에 닿는다: {box}")
@@ -93,15 +95,19 @@ def cmd_run(a: argparse.Namespace) -> int:
     return strip(SCALE, ROOT / "assets/web/run.webp", a.quality) or strip(3.5, ROOT / "assets/ui/run.webp", a.quality)
 
 
+def cmd_stand(a: argparse.Namespace) -> int:
+    return strip(SCALE, ROOT / "assets/web/stand.webp", a.quality, True)
+
+
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=["hall", "run"])
+    ap.add_argument("what", choices=["hall", "run", "stand"])
     ap.add_argument("--res", type=float, default=1.0)
     ap.add_argument("--spp", type=float, default=1.0)
     ap.add_argument("--quality", type=int, default=76)
     ap.add_argument("--timeout", type=float, default=600.0)
     ap.add_argument("--only")
     a = ap.parse_args()
-    sys.exit(cmd_hall(a) if a.what == "hall" else cmd_run(a))
+    sys.exit({"hall": cmd_hall, "run": cmd_run, "stand": cmd_stand}[a.what](a))
