@@ -59,7 +59,7 @@ func _setup_veil_mistakes() -> void:
 # 막1→막2 문턱(B-4) · 막1은 인간 경비만(드론 0)이라, 런에서 드론이 처음 깔린 맵(막2+)에 들어서면
 # "기계가 깨어났다"를 VEIL이 1회 짚어준다. 진입 멘트(4.5s)와 안 겹치게 지연. 플래그는 *발동 시* 세워
 # 발동 전 사망/재시도엔 다시 armed → 살아남으면 그때 1회 발동(한 번 떴으면 런 내내 재발동 없음).
-const DRONE_LINE: String = "드론입니다. 뛰는 쪽 앞에다 폭탄을 떨어뜨려요. 떨어지는 걸 보고 방향을 바꾸세요."
+const DRONE_LINE: String = "드론입니다. 달리는 방향 앞쪽에 폭탄을 떨어뜨려요. 폭탄이 보이면 방향을 바꾸세요."
 
 func _arm_drone_intro() -> void:
 	if GameState.story_mode or GameState.playground_active:
@@ -323,7 +323,7 @@ func _warn_gun(gun: BulletTrap) -> void:
 	_trap_warned = true
 	if GameState.veil_degraded or _covered("turret"):      # VEIL 의 화면이 꺼진 방에서는 방에 들어설 때 이미 말했다(_arm_degraded_hazard_warning)
 		return
-	host.subtitles.tell("저 포탑은 케이블이 없어서 저도 못 건드려요. 쉬는 틈에 지나가세요.", 3.6, gun, {"first": true, "topic": "turret"})
+	host.subtitles.tell("저 포탑은 케이블이 없어서 저도 못 꺼요. 사격이 멈췄을 때 지나가세요.", 3.6, gun, {"first": true, "topic": "turret"})
 
 # 감지선은 포탑과 따로 말한다. 지하철의 포탑 둘은 붉은 빛을 건드리기 전에는 쏘지 않는데 "쏘고 나서 쉴 때 지나가십시오"라고만 해서,
 # 처음 하는 사람은 쏘지 않는 포탑 앞에서 기다렸다(2026-12-26).
@@ -332,9 +332,9 @@ func _warn_wire(wire: LaserTripwire) -> void:
 	if GameState.veil_degraded or _covered("wire"):
 		return
 	if wire.length < WIRE_LOW:
-		host.subtitles.tell("저 빨간 줄은 건드리면 포탑이 쏩니다. 뛰어넘으세요.", 3.2, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
+		host.subtitles.tell("저 레이저를 건드리면 포탑이 쏩니다. 뛰어넘으세요.", 3.2, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
 	else:
-		host.subtitles.tell("저 빨간 줄은 건드리면 포탑이 쏴요. 한 번 건드려 놓고, 포탑이 다 쏘면 지나가세요.", 4.0, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
+		host.subtitles.tell("저 레이저를 건드리면 포탑이 쏴요. 일부러 한 번 건드리고, 포탑이 다 쏘고 나면 지나가세요.", 4.0, wire, {"first": true, "topic": "wire", "off": wire.direction * wire.length * 0.5})
 
 # 뻗은 실을 거둔다. 다음 말이 나올 때마다 부른다.
 func let_go() -> void:
@@ -360,5 +360,5 @@ func _tick_avoid_warning() -> void:
 		if host.player.global_position.distance_to(en.global_position) < 430.0 and host.subtitles._in_view(en.global_position) and not host.hall.covers(en as Enemy):
 			_avoid_warned = true
 			if not GameState.veil_degraded:
-				host.subtitles.tell("저 저격수는 밑에서 못 잡아요. 선만 피해서 지나가세요.", 3.6, en, {"first": true, "topic": "nest"})
+				host.subtitles.tell("위에 있는 저격수는 밑에서 못 잡아요. 조준선만 피하면서 지나가세요.", 3.6, en, {"first": true, "topic": "nest"})
 			return

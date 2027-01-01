@@ -104,7 +104,7 @@ func _on_boss_fell(_at: Vector2) -> void:
 # 다시 떠올랐다. 깔고 누웠던 구멍은 망가졌고 반대쪽에 하나가 남았다. EN: "That vent's done for. Get to the one on the other side."
 func _on_boss_rose() -> void:
 	if GameState.boss_holes.size() == 1:
-		_teach("sentinel_other", "이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다.", 3.0)
+		_teach("sentinel_other", "이쪽은 이제 증기가 안 나와요. 반대쪽에 하나 더 있습니다.", 3.0)
 
 func _on_boss_lunge_slam(_pos: Vector2) -> void:
 	host._camera_shake(10.0, 0.3)

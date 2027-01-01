@@ -26,7 +26,7 @@ static func _warehouse_dock() -> Dictionary:
 		"devices": ["link", "weight"],
 		"boxes": [
 			{"what": "weight", "box": Vector2(1400, 512), "weights": [880, Vector2(1610, 238), 2498],
-				"won": ["cut_weight", "프레스 내려놨습니다. 올라타시면 위로 올립니다.", 3.0],
+				"won": ["cut_weight", "프레스 내려놨습니다. 위에 서시면 올려 드릴게요.", 3.0],
 				"crowd": [["patrol", Vector2(490, 600), {"face": 1, "ace": false}, 1.4], ["patrol", Vector2(760, 600), {"face": 1, "ace": false}, 2.6]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(1500, 290), "wake": 930.0}],      # 막 1 의 끝에서 맡긴 포탑

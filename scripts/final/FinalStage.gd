@@ -371,7 +371,7 @@ func fall() -> bool:
 
 func on_tug(w: FinalWork) -> void:
 	if not w.kept:
-		say("tug", "표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 합니다.", 4.2, true)
+		say("tug", "표시한 플러그를 쏘면 뽑힙니다. 그다음은 제가 할게요.", 4.2, true)
 
 func on_face_down() -> void:
 	while saying("kept_word"):                   # 하던 말을 끊지 않는다. 얼굴은 5초 동안 내려와 있다
@@ -382,7 +382,7 @@ func on_face_down() -> void:
 
 # 셋째 장에서 눈이 방을 비추기 시작한다.
 func on_gaze() -> void:
-	say("gaze", "저 빛에 걸리면 바로 총이 날아와요. 발판 밑에는 빛이 안 닿아요.", 3.0, true)
+	say("gaze", "저 빛에 걸리면 바로 총알이 날아와요. 발판 밑에는 빛이 안 닿아요.", 3.0, true)
 
 # 셋째 장에서 쏜 탄이 보스 앞의 발판에 막혔다.
 func on_blocked() -> void:
@@ -406,7 +406,7 @@ func on_cut(w: FinalWork) -> void:
 	freeze(0.05)
 	if w.kept:                                   # VEIL 은 손대지 않는다(FinalWork.backfire)
 		return
-	say("cut", "뽑혔습니다. 이제 저 팔은 제가 치겠습니다.", 2.8, true)
+	say("cut", "뽑혔습니다! 이제 이 장치로 저 팔을 치겠습니다.", 2.8, true)
 	_reach(at)
 
 # 장치가 팔을 부러뜨렸다. 요원이 끊은 장치에는 VEIL 이 손대지 않았는데도 팔이 탔다. 한 판에 한 번 그 까닭을 말한다.

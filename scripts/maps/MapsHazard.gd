@@ -19,7 +19,7 @@ static func _testing_grounds() -> Dictionary:
 		# 시험용 누름틀이 천장에 줄지어 매달려 있다. 앞의 배전함이 다섯을, 6번 시험실 앞의 배전함이 셋을 거느린다
 		"boxes": [
 			{"what": "weight", "box": Vector2(1325, 512), "weights": [Vector2(795, 438), Vector2(1170, 330), Vector2(1660, 330), Vector2(2130, 438), Vector2(2685, 330)],
-				"won": ["cut_weight", "프레스 내려놨습니다. 올라타시면 위로 올립니다.", 3.0]},
+				"won": ["cut_weight", "프레스 내려놨습니다. 위에 서시면 올려 드릴게요.", 3.0]},
 			# 5번의 끝에 선 방해 장치가 이 배전함까지 막는다. 그것을 지나쳐 왔으면 손을 대도 아무 일이 없다.
 			# 이어받는 순간 추 밑에 선 셋이 깔리고, 그다음 떼는 둘째 추의 건너편에 내려와 요원에게 걸어오다가 차례로 깔린다.
 			{"what": "weight", "box": Vector2(3840, 512), "weights": [Vector2(4030, 438), Vector2(4300, 330), Vector2(4570, 330)],
@@ -138,7 +138,7 @@ static func _gauntlet_entry() -> Dictionary:
 		"devices": ["link", "weight"],
 		"boxes": [
 			{"what": "weight", "box": Vector2(1430, 512), "weights": [785, 908, Vector2(1097, 438), Vector2(1610, 448), Vector2(2070, 448), 2220], "early": [2220],
-				"won": ["cut_weight", "프레스 내려놨습니다. 올라타시면 위로 올립니다.", 3.0],
+				"won": ["cut_weight", "프레스 내려놨습니다. 위에 서시면 올려 드릴게요.", 3.0],
 				"crowd": [["patrol", Vector2(2145, 600), {"face": -1, "ace": false}, 1.4], ["patrol", Vector2(2320, 600), {"face": -1, "ace": false}, 2.6]]},
 		],
 		"platforms": [

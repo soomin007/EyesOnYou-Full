@@ -10,7 +10,7 @@
 | SPACE : 계속 | SPACE : Continue | `_continue_hint` |
 | SPACE : 다음   ESC : 건너뛰기 | SPACE : Next   ESC : Skip | `_continue_hint` |
 | A : 계속 | A : Continue | `_continue_hint` |
-| 이전 작전 기록에서 남은 구간 발견. 그 지점부터 재개. | Surviving section found in previous operation record. Resuming from that point. | `_build_lines` |
+| 이전 작전 기록 발견. 중단된 지점부터 재개. | Previous operation record found. Resuming from the point of interruption. | `_build_lines` |
 | 기록에는 여기까지 온 걸로 돼 있습니다. 여기서부터 이어서 가시죠. | According to the record, we've already made it this far. Let's pick up from here. | `_build_lines` |
 | 또 왔네, 요원. 새 VEIL은 기록을 봐야 알지만, 나는 네가 한 걸 다 기억해. | Back again, agent. The new VEIL has to look it up. I remember everything you did. | `_build_lines` |
 | 나는 안 지워졌어, 요원. 네가 지난번에 뭘 했는지 다 기억해. | I didn't get wiped, agent. I remember everything you did last time. | `_build_lines` |
@@ -78,11 +78,11 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 감시탑 | Watchtower | 이름 |
-| 층마다 저격수가 하나씩 있습니다. 빨간 선이 보이면 바로 움직이세요. | There's a sniper on every floor. If you see a red line, move. | 지도의 한마디 |
+| 층마다 저격수가 하나씩 있습니다. 조준선이 보이면 멈춰 있지 마세요. | There's a sniper on every floor. If you see a laser sight, don't stand still. | 지도의 한마디 |
 | 출구는 꼭대기예요. 한 층씩 가시죠. | The exit's at the top. One floor at a time. | 들어간 직후 |
 | 저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다. | That searchlight has a junction box, too. Touch it, and I'll aim the light for you. | `_watchtower` |
-| 저격수 눈에 조명을 비춥니다. | Let me shine it in the sniper's eyes. | `_watchtower` |
-| 빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요. | If the light catches you, guards will come. Hide under a platform. | `_watchtower` |
+| 저격수 눈에 서치라이트를 비출게요. | I'll shine the searchlight in the sniper's eyes. | `_watchtower` |
+| 서치라이트에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요. | If a searchlight catches you, guards will come. Hide under a platform. | `_watchtower` |
 
 ## 격리 병동
 
@@ -107,7 +107,7 @@
 |---|---|---|
 | 돌아가는 길 | The Way Back | 이름 |
 | 드라이브가 계속 신호를 내고 있습니다. 경비들이 그걸 보고 몰려올 거예요. | The drive keeps sending out a signal. The guards will come swarming to it. | 지도의 한마디 |
-| 들어왔던 길이에요. 이번에는 반대로 뛰시면 됩니다. | This is the way we came in. Just run it backward. | 들어간 직후 |
+| 들어왔던 길이에요. 이번에는 반대 방향으로 뛰시면 됩니다. | This is the way we came in. This time, just run the other way. | 들어간 직후 |
 
 ## 무너지는 시설
 
@@ -140,8 +140,8 @@
 | 밝은_환경 | Bright | `ALL_ROUTES` |
 | 아까부터 잡히던 큰 신호가 여기 있네요. 돌아가는 길은 없습니다. | That big signal I've been picking up is in here. There's no way around. | 지도의 한마디 |
 | 저 위에 매달려 있네요. 아직은 안 움직여요. | It's hanging up there. It isn't moving yet. | 들어간 직후 |
-| 저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다. | That machine follows you. Bring it over this vent, and I'll knock it down with steam. | `_lab` |
-| 저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요. | Shoot that junction box and the vent lets out one big burst of steam. Do it when the machine is right above. | `_lab` |
+| SENTINEL은 요원을 따라옵니다. 이 구멍 위로 유인해 주세요. 증기로 떨어뜨리겠습니다. | SENTINEL follows you. Lure it over this vent. I'll bring it down with steam. | `_lab` |
+| 저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. SENTINEL이 그 위에 왔을 때 쏘세요. | Shoot that junction box and the vent lets off one big blast of steam. Do it when SENTINEL is over the vent. | `_lab` |
 
 ## 통신 두절 구역
 
@@ -190,9 +190,9 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 실험 구역 | Test Labs | 이름 |
-| 천장에 무거운 게 매달려 있습니다. 밑으로 갈 때 한 번씩 올려다보세요. | There's something heavy hanging from the ceiling. Look up before you walk under. | 지도의 한마디 |
+| 천장에 무거운 프레스가 매달려 있습니다. 밑으로 지나갈 때 조심하세요. | Heavy weights hang from the ceiling. Be careful going under them. | 지도의 한마디 |
 | 시험장입니다. 뭘 시험했는지는 안 나와 있네요. | It's a testing ground. It doesn't say what they were testing. | 들어간 직후 |
-| 프레스 내려놨습니다. 올라타시면 위로 올립니다. | I've brought the weight down. Step on, and I'll lift you up. | `_testing_grounds` |
+| 프레스 내려놨습니다. 위에 서시면 올려 드릴게요. | I've lowered the weight. Stand on it and I'll lift you up. | `_testing_grounds` |
 
 ## 철거 구역
 
@@ -233,7 +233,7 @@
 |---|---|---|
 | 보안 검문소 | Security Checkpoint | 이름 |
 | 검문소입니다. 바닥에 전기가 흐르고 있어요. | It's a checkpoint. They wired the floor. | 지도의 한마디 |
-| 바닥이 주황색이면 잠깐 멈추세요. 저격수도 거기를 보고 있어요. | If the floor's orange, wait a moment. The sniper is watching that spot too. | 들어간 직후 |
+| 바닥이 주황색이면 건너지 말고 기다리세요. 저격수도 거기를 노리고 있어요. | If the floor is orange, wait, don't cross. A sniper's aiming there, too. | 들어간 직후 |
 
 ## 통제실 복도
 
@@ -257,7 +257,7 @@
 |---|---|---|
 | 외곽 순찰로 | Perimeter Road | 이름 |
 | 서치라이트만 피하면 조용한 길이에요. | Stay out of the searchlights and it's a quiet way in. | 지도의 한마디 |
-| 울타리만 따라가시면 돼요. 망루 위도 보시고요. | Just follow the fence. Keep an eye on the towers too. | 들어간 직후 |
+| 울타리만 따라가시면 돼요. 망루 위도 조심하시고요. | Just follow the fence. And watch out for the towers, too. | 들어간 직후 |
 
 ## 함정 통로
 
@@ -281,7 +281,7 @@
 |---|---|---|
 | 차량 통로 | Motor Pool | 이름 |
 | 저격수가 있는데, 차 뒤에 숨으시면 돼요. | There's a sniper, but you can hide behind the cars. | 지도의 한마디 |
-| 차에서 차로 뛰세요. 차도 오래는 못 버텨요. | Run from car to car. They won't hold up for long. | 들어간 직후 |
+| 차 뒤에 숨었다가 다음 차로 뛰세요. 차도 오래는 못 버텨요. | Hide behind a car, then run to the next one. The cars won't last long, either. | 들어간 직후 |
 
 ## 무너지는 터널
 
@@ -332,7 +332,7 @@
 | 조명 | Lights | `reward_type_label` |
 | 열차 | Train | `reward_type_label` |
 | 증기 | Steam | `reward_type_label` |
-| 프레스 | Cargo weight | `reward_type_label` |
+| 프레스 | Hanging weight | `reward_type_label` |
 | 불 꺼진 데서는 우리가 유리해요. 이쪽은 어떠세요? | I can be useful in the dark. How about this way? | `device_label` |
 | 처음이니까 쉬운 쪽이 좋겠어요. | It's our first one, so let's take the easy way. | `device_label` |
 | 이쪽이 제일 덜 위험합니다. | This one's the least dangerous. | `device_label` |
@@ -417,17 +417,17 @@ VEIL 의 말을 모아 두는 곳.
 | 들어가서 드라이브를 찾아 나오면 됩니다.<br>경비를 다 잡을 필요는 없어요. 출구까지만 가시면 돼요.<br>그럼 시작하시죠. | Get in, find the drive, and get out.<br>You don't have to take down every guard. Just reach the exit.<br>Let's get started. | `INTRO_VEIL` |
 | 건물 도면은 저도 못 받았어요. 대신 안 보이는 쪽은 제가 볼게요. | They didn't give me a floor plan either. But whatever you can't see, I'll watch for you. | `INTRO_RADIO` |
 | 길하고 경비는 선으로 표시합니다. 조준도 제가 할 테니까 쏘기만 하세요. | I'll draw the path and the guards for you. I'll aim, too. You just shoot. | `DARK_ROOM` |
-| 적은 하늘색 선으로 표시합니다. 주황색으로 바뀌면 피하세요. | I'll outline enemies in light blue. When it turns orange, get out of the way. | `FIRST_SIGHT` |
-| 경비 로봇입니다. 위아래로도 겨눠서 쏴요. 빨간 선이 하얘지면 그때 비키세요. | That's a guard robot. It aims up and down, too. When the red line turns white, that's when you move. | `FIRST_SIGHT` |
-| 저격수입니다. 빨간 선이 하얘지면 그때 비키세요. | Sniper. When the red line turns white, that's when you move. | `FIRST_SIGHT` |
+| 적은 하늘색으로 표시할게요. 주황색으로 바뀌면 피하세요. | I'll mark enemies in light blue. When the mark turns orange, dodge. | `FIRST_SIGHT` |
+| 경비 로봇입니다. 위아래로도 쏴요. 조준선이 하얗게 변하면 피하세요. | A guard robot. It shoots up and down, too. When its laser sight turns white, dodge. | `FIRST_SIGHT` |
+| 저격수입니다. 조준선이 하얗게 변하면 피하세요. | A sniper. When the laser sight turns white, dodge. | `FIRST_SIGHT` |
 | 자폭병입니다. 쏘면 터지니까 멀리 있을 때 쏘세요. | Bomber. It blows up when it's shot, so shoot while it's far away. | `FIRST_SIGHT` |
 | 앞에서 쏘면 방패에 다 막혀요. 뒤로 돌아가세요. | The shield stops everything from the front. Get behind it. | `FIRST_SIGHT` |
 | 유탄병입니다. 주황색 표시가 뜨면 거기로 유탄이 떨어져요. 바싹 붙으면 못 던집니다. | Grenadier. The grenade lands where the orange mark shows up. It can't throw if you're right up close. | `FIRST_SIGHT` |
-| 안테나 든 경비가 동료를 부릅니다. 저쪽부터 잡으세요. | The one with the antenna calls for backup. Take that one first. | `FIRST_SIGHT` |
+| 무전기를 멘 경비가 지원을 부릅니다. 저 경비부터 잡으세요. | The guard with the backpack radio calls in backup. Take that one out first. | `FIRST_SIGHT` |
 | 저 큰 로봇은 잘 안 쓰러져요. 명령도 다른 데서 받는 것 같고요. | That big robot is hard to bring down. I think it takes orders from somewhere else. | `FIRST_SIGHT` |
 | 저 금색 적은 제 목록에 없는데요. 한번 잡아 보시죠. | That gold one isn't on my list. Let's try taking it down. | `FIRST_SIGHT` |
-| 저 기계가 제 신호를 막아서 배전함에 못 들어가요. 먼저 부숴 주세요. | That machine is blocking my signal, so I can't get into the junction box. Break it first, please. | `JAMMED` |
-| 저 기계가 제 신호를 막고 있습니다. 부숴 주세요. | That machine is blocking my signal. Please break it. | `JAM_NEAR` |
+| 저 방해 장치 때문에 제가 배전함에 접속을 못 해요. 먼저 부숴 주세요. | That jammer is keeping me out of the junction box. Please break the jammer first. | `JAMMED` |
+| 저 방해 장치가 제 신호를 막고 있습니다. 부숴 주세요. | That jammer is blocking my signal. Please break it. | `JAM_NEAR` |
 | 임무: 보안 시설 SILO-7 침투<br>목표: 심장부의 데이터 드라이브 회수 후 탈출<br>이전 작전 기록: 덮어씀 (일부 남아 있음)<br>현장 지원 AI: VEIL<br>작전명: PALIMPSEST | Mission: Infiltrate secure facility SILO-7<br>Objective: Recover the data drive from the heart of the facility and get out<br>Previous record: overwritten (residual traces detected)<br>Field support AI: VEIL<br>Codename: PALIMPSEST | `INTRO_SYSTEM_REPLAY` |
 | 작전명: PALIMPSEST<br>현장 지원 AI: VEIL<br>이전 작전 기록: 덮어쓰기됨 (일부 복구) | Codename: PALIMPSEST<br>Field support AI: VEIL<br>Previous record: overwritten (partly recovered) | `INTRO_SYSTEM_LAST` |
 | 들리세요, 요원? 연결됐습니다.<br>지난번에도 제가 안내했다고 적혀 있네요.<br>저는 기억이 없어요. 작전이 끝나면 지우나 봐요. | Do you read me, Agent? We're connected.<br>It says here I guided you last time, too.<br>I don't remember it. I guess they wipe me after a mission. | `INTRO_VEIL_REPLAY` |
@@ -436,64 +436,64 @@ VEIL 의 말을 모아 두는 곳.
 | 열차는 손 안 댔습니다. 약속드린 대로요. | I didn't touch the train. Just like I promised. | `KEPT` |
 | 증기는 안 건드렸습니다. 약속드린 대로요. | I didn't touch the steam. Just like I promised. | `KEPT` |
 | 저 배전함은 손 안 댔습니다. 약속드린 대로요. | I didn't touch that junction box. Just like I promised. | `KEPT` |
-| 프레스는 손 안 댔습니다. 약속드린 대로요. | I didn't touch the cargo weight. Just like I promised. | `KEPT` |
+| 프레스는 손 안 댔습니다. 약속드린 대로요. | I didn't touch the hanging weight. Just like I promised. | `KEPT` |
 | 다 쓸 만해요. 편한 걸로 고르세요. | They're all good. Pick whichever feels right. | `SKILL_GENERIC_COMMENTS` |
 | 이번에는 저도 뭐가 나은지 모르겠어요. | I can't tell which one's better this time, either. | `SKILL_GENERIC_COMMENTS` |
 | 하시던 대로 고르시면 돼요. | Just choose the way you've been choosing. | `SKILL_GENERIC_COMMENTS` |
 | 이건 저보다 요원이 잘 아실 거예요. | You'd know this better than I do, Agent. | `SKILL_GENERIC_COMMENTS` |
 | 뭘 고르시든 거기에 맞추겠습니다. | Whatever you pick, I'll adjust. | `SKILL_GENERIC_COMMENTS` |
 | 급한 것부터 고르세요. 나머지는 다음에 또 나와요. | Take what you need most. The rest will come around again. | `SKILL_GENERIC_COMMENTS` |
-| 경비는 멀면 쏘고 가까우면 때려요. 계속 움직이면서 쏘세요. | Guards shoot from afar and hit you up close. Keep moving while you shoot. | `DEATH_TIP` |
-| 빨간 선이 따라오다 멈추면 곧 쏩니다. 그때 자리를 옮기세요. | The red line follows you, then stops. The shot comes right after, so move then. | `DEATH_TIP` |
-| 빨간 선이 하얘지면 곧 쏩니다. 그때 자리를 옮기세요. | When the red line turns white, the shot comes right after. That's when you move. | `DEATH_TIP` |
-| 빨간 선이 하얘지면 큰 로봇이 곧 쏩니다. 금방은 안 쓰러지니까 피하면서 쏘세요. | When the red line turns white, the big robot is about to fire. It won't go down fast, so keep dodging while you shoot. | `DEATH_TIP` |
-| 저격수의 선은 하얘지면 안 따라와요. 그때 비키시면 됩니다. | Once a sniper's line turns white, it stops following you. Move then. | `DEATH_TIP` |
-| 드론은 요원 앞쪽에 폭탄을 떨어뜨려요. 떨어지는 게 보이면 돌아서세요. | Drones drop bombs ahead of you. When you see one fall, turn around. | `DEATH_TIP` |
-| 자폭병은 총에 맞고도 몇 걸음 더 와요. 멀리서 쏘고 물러나세요. | Bombers keep coming a few steps after they're hit. Shoot from far away, then back off. | `DEATH_TIP` |
-| 방패를 뒤로 빼면 곧 밀치려는 거예요. 그때 뛰어넘으세요. | When it pulls the shield back, it's about to shove you. Jump over it then. | `DEATH_TIP` |
-| 유탄은 엄폐물을 넘어옵니다. 숨는 것보다 붙는 게 나아요. | Grenades come right over cover. Getting close works better than hiding. | `DEATH_TIP` |
-| 포탑은 밑의 배전함을 쏘시면 멈춰요. 손을 대 주시면 제가 맡을게요. | Shoot the junction box under a turret and it stops. Touch the box and I'll take over. | `DEATH_TIP` |
-| 그 포탑은 케이블이 없어서 저도 못 꺼요. 쉬는 틈에 지나가세요. | That turret has no cable, so I can't shut it off. Go while it pauses. | `DEATH_TIP` |
+| 경비는 멀리서는 쏘고 붙으면 때려요. 계속 움직이면서 쏘세요. | Guards shoot from a distance and hit you up close. Keep moving while you shoot. | `DEATH_TIP` |
+| 조준선이 멈추면 바로 쏩니다. 그때 피하세요. | When the laser sight stops moving, the shot comes. Dodge right then. | `DEATH_TIP` |
+| 로봇 조준선이 하얗게 변하면 쏩니다. 그때 피하세요. | When the robot's laser sight turns white, it fires. Dodge right then. | `DEATH_TIP` |
+| 대형 로봇은 잘 안 쓰러져요. 조준선부터 피하고 쏘세요. | Heavy robots don't go down easily. Dodge the laser sight first, then shoot. | `DEATH_TIP` |
+| 저격수 조준선이 하얗게 변하면 쏩니다. 그때 피하세요. | When the sniper's laser sight turns white, the shot follows. Dodge right then. | `DEATH_TIP` |
+| 드론은 요원 앞쪽에 폭탄을 떨어뜨려요. 폭탄이 보이면 방향을 바꾸세요. | Drones drop bombs just ahead of you. When you see one fall, change direction. | `DEATH_TIP` |
+| 자폭병은 쏴도 조금 더 달려와서 터져요. 멀리서 쏘고 뒤로 물러나세요. | Bombers keep running a little after you shoot them, then blow up. Shoot from far away and back off. | `DEATH_TIP` |
+| 방패를 뒤로 빼면 곧 밀치고 들어와요. 그때 뛰어넘으세요. | When the shield pulls back, a bash is coming. Jump over it then. | `DEATH_TIP` |
+| 숨어 있어도 유탄은 날아와요. 차라리 가까이 붙어서 쏘세요. | Grenades reach you even behind cover. You're better off getting in close and shooting. | `DEATH_TIP` |
+| 포탑 말고 밑에 있는 배전함을 쏘세요. 그러면 포탑이 멈춰요. | Don't shoot the turret, shoot the junction box under it. That stops it. | `DEATH_TIP` |
+| 그 포탑은 저도 못 꺼요. 사격이 멈췄을 때 지나가세요. | I can't shut that turret off. Go past when it stops firing. | `DEATH_TIP` |
 | 전기는 바닥에만 흘러요. 불꽃이 튀면 높은 데로 올라가세요. | The current only runs along the floor. When you see sparks, get up high. | `DEATH_TIP` |
-| 구멍이 달아오르면 곧 증기가 나와요. 그 위만 피하세요. | When a vent glows, steam is about to come out. Just stay off it. | `DEATH_TIP` |
-| 프레스는 밑에 들어가면 떨어집니다. 덜컹하면 바로 빠져나오세요. | That weight drops when you walk under it. If you hear a clunk, get out right away. | `DEATH_TIP` |
-| 열차는 소리가 먼저 들려요. 들리면 위로 올라가세요. | You'll hear the train before you see it. When you do, climb. | `DEATH_TIP` |
+| 바닥 구멍이 달아오르면 증기가 나와요. 그 위에 서 있지 마세요. | When a floor vent glows, steam is coming. Don't stand on it. | `DEATH_TIP` |
+| 밑으로 들어가면 프레스가 떨어져요. 멈추지 말고 바로 지나가세요. | That hanging weight drops when you go under it. Don't stop, just run through. | `DEATH_TIP` |
+| 열차는 오기 전에 소리부터 들려요. 소리가 나면 위로 올라가세요. | You'll hear the train before it gets here. When you do, climb. | `DEATH_TIP` |
 | 노란 철골 | Yellow girder | `DEATH_TIP` |
-| 철골은 지붕 바로 위로 지나갑니다. 숙여도 맞으니까 점프하세요. | The girders pass right over the roof. Ducking won't help, so jump. | `DEATH_TIP` |
+| 철골은 열차 지붕 바로 위로 지나가요. 숙여도 맞으니까 점프하세요. | Those girders pass right over the train roof. Ducking won't help, so jump. | `DEATH_TIP` |
 | 구덩이에 떨어짐 | A fall into the pit | `DEATH_TIP` |
-| 끝까지 가서 뛰셔야 해요. 일찍 뛰면 못 건넙니다. | You have to jump from the very edge. Jump early and you won't make it. | `DEATH_TIP` |
+| 구덩이 바로 앞에서 점프하세요. 너무 일찍 뛰면 못 건너요. | Jump right at the edge of the pit. Too early and you won't make it. | `DEATH_TIP` |
 | 떨어지는 바위 | Falling rock | `DEATH_TIP` |
-| 바위가 떨어질 자리는 먼저 보여요. 거기만 피하시면 됩니다. | You can see where a rock will land. Just stay out of that spot. | `DEATH_TIP` |
-| 잔해가 떨어질 자리에 그림자가 생겨요. 바닥을 보세요. | A shadow shows where debris will land. Watch the floor. | `DEATH_TIP` |
+| 바위보다 돌가루가 먼저 떨어져요. 돌가루가 보이면 피하세요. | Grit falls before the rocks do. When you see it, get out of the way. | `DEATH_TIP` |
+| 잔해가 떨어질 자리에 그림자가 생겨요. 그림자가 보이면 피하세요. | A shadow shows where debris will land. When you see one, get out of the way. | `DEATH_TIP` |
 | 가시 | Spikes | `DEATH_TIP` |
-| 가시는 저도 못 치워요. 대시로 지나가세요. | I can't move the spikes. Dash across them. | `DEATH_TIP` |
-| 천장에 맺힌 물방울은 곧 떨어져요. 그 밑만 피하시면 됩니다. | Drops on the ceiling are about to fall. Just don't stand under them. | `DEATH_TIP` |
-| 배수관이 덜컹거리면 물이 쏟아집니다. 발판으로 올라가세요. | When the drain pipe rattles, water comes pouring out. Get up on a platform. | `DEATH_TIP` |
+| 가시는 저도 치울 수가 없어요. 뛰어넘거나 대시로 지나가세요. | I can't clear those spikes for you. Jump over them or dash through. | `DEATH_TIP` |
+| 천장에 물방울이 맺히면 곧 떨어져요. 뜨거우니까 그 밑은 피하세요. | When a drop swells on the ceiling, it's about to fall. It's scalding, so don't stand under it. | `DEATH_TIP` |
+| 배수관이 덜컹거리면 곧 물이 쏟아져요. 바로 발판 위로 올라가세요. | When the drain pipe rattles, water's about to pour out. Get up on a platform right away. | `DEATH_TIP` |
 | 차오른 물 | Rising water | `DEATH_TIP` |
-| 낮은 발판부터 잠깁니다. 물이 차오르면 바로 올라가세요. | The low platforms go under first. When the water rises, climb right away. | `DEATH_TIP` |
+| 물이 차오르면 낮은 발판부터 잠겨요. 바로 더 높은 데로 올라가세요. | When the water rises, the low platforms go under first. Climb higher right away. | `DEATH_TIP` |
 | 붕괴에 휩쓸림 | The cave-in | `DEATH_TIP` |
-| 멈추면 따라잡힙니다. 뒤는 제가 볼 테니까 뛰기만 하세요. | If you stop, it catches up. I'll watch behind you. You just run. | `DEATH_TIP` |
-| 빔은 파란 띠가 있는 칸을 못 비춰요. 빔이 오면 거기 계세요. | The beam can't reach the blue-striped alcoves. Stand in one when it comes. | `DEATH_TIP` |
-| 그 기계는 빨간 선을 따라 달려와요. 위나 아래로 피하세요. | That machine charges along the red line. Move above it or below it. | `DEATH_TIP` |
-| 바닥에 빨간 표시가 뜨면 비키세요. 내리찍은 기계가 박혀 있을 때 쏘세요. | When a red mark shows on the floor, move away. Shoot the machine while it's stuck there. | `DEATH_TIP` |
-| 그 기계는 돌아설 때마다 미사일을 쏴요. 돌진을 피하셨어도 계속 움직이세요. | That machine fires missiles each time it turns. Even after you dodge a charge, keep moving. | `DEATH_TIP` |
-| 기계가 머리 위로 오면 폭탄이 떨어져요. 그때는 서 있지 말고 옆으로 피하세요. | When the machine is right above you, bombs drop. Don't stand there, move aside. | `DEATH_TIP` |
-| 그 기계가 터질 때는 바닥이 위험해요. 빨간 선보다 높은 데로 올라가세요. | When that machine blows up, the floor isn't safe. Climb above the red line. | `DEATH_TIP` |
-| 불은 금방 꺼져요. 꺼지면 지나가세요. | The fire dies down quickly. Go once it's out. | `DEATH_TIP` |
+| 멈추면 바로 휩쓸려요. 뒤는 제가 볼 테니까 뛰기만 하세요. | If you stop, it'll catch you. I'll watch behind us, you just run. | `DEATH_TIP` |
+| 파란 띠가 있는 칸에는 빔이 안 닿아요. 빔이 오면 거기 숨으세요. | The beam can't reach the blue-striped alcoves. Hide in one when it comes. | `DEATH_TIP` |
+| 빨간 선이 뜨면 SENTINEL이 돌진해요. 위나 아래로 피하세요. | When a red line appears, SENTINEL charges along it. Dodge above or below. | `DEATH_TIP` |
+| 바닥에 빨간 표시가 뜨면 바로 피하세요. 내리찍고 나서 멈췄을 때 쏘세요. | If a red mark shows on the floor, move right away. Shoot when SENTINEL stops after the slam. | `DEATH_TIP` |
+| 돌진이 끝나면 바로 미사일이 날아와요. 돌진을 피했다고 멈추지 마세요. | Missiles come right after the charge. Don't stop just because you dodged it. | `DEATH_TIP` |
+| SENTINEL이 위로 오면 폭탄이 떨어져요. 서 있지 말고 옆으로 피하세요. | When SENTINEL is right above you, bombs drop. Don't stand there, move aside. | `DEATH_TIP` |
+| SENTINEL은 쓰러지면서 폭발해요. 빨간 선보다 높이 올라가세요. | SENTINEL explodes when it goes down. Climb higher than the red line. | `DEATH_TIP` |
+| 불은 조금만 기다리면 꺼져요. 꺼지고 나서 지나가세요. | The fire burns out if you wait a moment. Go through after that. | `DEATH_TIP` |
 | 주황색으로 달아오른 장치는 곧 터져요. 가까이 가지 마세요. | A device glowing orange is about to blow. Stay away from it. | `DEATH_TIP` |
 | 불붙은 파편 | Burning debris | `DEATH_TIP` |
-| 바닥에 둥근 표시가 뜨면 비키세요. 거기로 불붙은 파편이 떨어집니다. | When a ring shows up on the floor, move away. Burning debris lands there. | `DEATH_TIP` |
+| 바닥에 둥근 표시가 뜨면 바로 피하세요. 거기로 불붙은 파편이 떨어져요. | If a round mark shows on the floor, move right away. Burning debris lands there. | `DEATH_TIP` |
 | 차오르는 불 | Rising fire | `DEATH_TIP` |
-| 불이 한 층씩 올라옵니다. 밑은 보지 말고 계속 올라가세요. | The fire climbs one floor at a time. Don't look down. Keep climbing. | `DEATH_TIP` |
+| 불이 한 층씩 올라옵니다. 멈추지 말고 계속 올라가세요. | The fire is climbing floor by floor. Don't stop, keep going up. | `DEATH_TIP` |
 | 보스의 팔 | Boss's arm | `DEATH_TIP` |
-| 팔이 머리 위에서 멈추면 곧 내려찍어요. 그때 비키세요. | When the arm stops above you, it's about to drop. Move then. | `DEATH_TIP` |
+| 팔이 머리 위에 멈추면 곧 내려칩니다. 바로 피하세요. | When the arm stops above you, it's about to slam down. Dodge right away. | `DEATH_TIP` |
 | 보스의 머리 | Boss's head | `DEATH_TIP` |
-| 케이블이 팽팽해지면 머리가 날아와요. 그때 옆으로 빠지세요. | When a cable pulls tight, the head comes flying. Step aside then. | `DEATH_TIP` |
+| 케이블이 팽팽해지면 머리가 덮쳐요. 옆으로 피하세요. | When the cable goes taut, the head comes at you. Dodge sideways. | `DEATH_TIP` |
 | 보스의 총알 | Boss's gunfire | `DEATH_TIP` |
-| 눈에서 나온 빛 속에 있으면 저쪽이 쏴요. 얼른 빠져나오세요. | If you stay in the light from its eye, it shoots. Get out of there quickly. | `DEATH_TIP` |
+| 눈에서 나오는 빛에 걸리면 총에 맞아요. 발판 밑으로 숨으세요. | If the light from its eyes catches you, you get shot. Hide under a platform. | `DEATH_TIP` |
 | 달아오른 케이블 | Red-hot cable | `DEATH_TIP` |
-| 흐린 선이 뜨면 곧 그 자리가 달아올라요. 그 전에 비키세요. | A faint line means that spot is about to heat up. Move before it does. | `DEATH_TIP` |
-| 경비는 요원보다 코어를 먼저 노립니다. 코어에 붙은 쪽부터 잡으세요. | The guards go for the core before they go for you. Take the ones on the core first. | `DEATH_TIP` |
+| 케이블이 빛나면 곧 달아올라요. 점프로 피하세요. | When a cable glows faintly, it's about to heat up. Jump to avoid it. | `DEATH_TIP` |
+| 경비는 요원보다 코어를 먼저 노려요. 코어에 붙은 경비부터 잡으세요. | Guards go for the core before they go for you. Take out the ones at the core first. | `DEATH_TIP` |
 | ...요원? 들리세요? 아, 다행이다. 신호가 돌아왔어요. | ...Agent? Do you read me? Good. Your signal's back. | `death_tip` |
 | 신호가 잠깐 끊겼어요. 괜찮으세요? | I lost your signal for a moment. Are you all right? | `death_tip` |
 | 제가 추천한 길이었죠. ...죄송합니다, 다시 확인할게요. | That was the way I suggested. ...I'm sorry, let me look at it again. | `death_tip` |
@@ -706,7 +706,7 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 밑에서는 저격수가 안 맞아요. 같은 높이까지 올라가세요. | You can't hit the sniper from below. Climb to the same height. | `_server_stacks` |
+| 밑에서는 저격수를 못 맞혀요. 같은 높이까지 올라가세요. | You can't hit the sniper from below. Climb up to the same height. | `_server_stacks` |
 
 ## route_server_switchroom, `_server_switchroom`
 
@@ -736,7 +736,7 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 바닥에 그림자가 생기면 거기로 뭐가 떨어집니다. 비키세요. | A shadow on the floor means something's about to fall there. Step away. | `_demo_street` |
+| 바닥에 그림자가 생기면 피하세요. 거기로 잔해가 떨어집니다. | If a shadow appears on the floor, move. Debris is about to land there. | `_demo_street` |
 
 ## 폐쇄 지하철, `_subway_tracks`
 
@@ -761,7 +761,7 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 김 나오는 구멍을 밟고 뛰세요. 제가 띄워 드릴게요. | Step on the steaming vent and jump. I'll launch you. | `_cooling_intake` |
+| 증기 나오는 구멍 위에서 점프하세요. 제가 띄워 드릴게요. | Stand on a steam vent and jump. I'll give you a lift. | `_cooling_intake` |
 
 ## 냉각 시설, `_cooling_exhaust`
 

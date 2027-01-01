@@ -39,7 +39,7 @@
 | 저 빨간 선을 따라 돌진합니다! 위나 아래로 피하세요. | It charges along that red line. Move above it or below it. | `_on_boss_sweep_telegraphed` |
 | 또 옵니다! | It's charging again. | `_on_boss_sweep_telegraphed` |
 | 바닥에 떨어졌습니다! 지금 쏘세요! | It's down on the floor. Shoot it now! | `_on_boss_fell` |
-| 이 구멍은 망가졌어요. 반대쪽에 하나 더 있습니다. | This vent is broken. There's one more on the other side. | `_on_boss_rose` |
+| 이쪽은 이제 증기가 안 나와요. 반대쪽에 하나 더 있습니다. | No more steam from this vent. There's another one on the other side. | `_on_boss_rose` |
 | 미등록 인원 1명 감지. 출입 권한 없음. | 1 unregistered person detected. No clearance. | `_run_boss_intro_beats` |
 | 격리 장비 SENTINEL 기동. | Containment unit SENTINEL online. | `_run_boss_intro_beats` |
 | 몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요. | When the red lights on its sides come on, it's about to attack. Dodge first, then shoot. | `_run_boss_intro_beats` |
@@ -54,7 +54,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 구멍 옆 배전함에 손을 대 주세요. 저 증기, 쓸 수 있을 것 같은데요. | Touch the junction box by the vent, please. I'll use that steam. | `_remind` |
+| 증기 구멍 옆에 배전함이 있어요. 손을 대 주시면 제가 증기를 쓸 수 있습니다. | There's a junction box next to the steam vent. Touch it and I can use the steam. | `_remind` |
 
 ## `cut/CutDock.gd`
 
@@ -62,11 +62,11 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 이번에도 요원이 정해 주세요.<br>두고 가시면 증기하고 전기, 프레스까지 제가 씁니다. | This one's your call too, Agent.<br>Leave it, and I'll use the steam, the power and the presses as well. | `LINES` |
+| 이번에도 요원이 정해 주세요.<br>배전함을 두고 가시면 증기하고 전기, 프레스까지 제가 씁니다. | This one's your call too, Agent.<br>If you leave the junction box alone, I'll use the steam, the current and the hanging weights as well. | `LINES` |
 | 저 배전함을 두고 가시면 빼앗은 장치는 계속 제가 씁니다. | If you leave that junction box alone, I'll keep running what we've taken. | `LINES` |
 | 잠깐만요, 그거 제 거예요! 두 발 더 맞으면 부서집니다. | Wait, that one's mine. Two more shots and it breaks. | `LINES` |
 | ...알겠습니다. 여기 것도 안 쓰겠습니다. | ...Understood. I won't touch anything here, either. | `LINES` |
-| 저 열차는 제 쪽에서는 안 움직입니다. 레버를 당겨 주세요. | I can't move that train. Please pull the lever. | `LINES` |
+| 저 열차는 제가 못 움직여요. 레버를 당겨 주세요. | I can't move that train. Please pull the lever. | `LINES` |
 | 열차 준비됐습니다. 지붕에 타세요. | The train's ready. Get on the roof. | `LINES` |
 | 저 서버실에서 명령이 계속 나가고 있습니다. 포탑도 열차도 다 저기서 움직인 거예요. | Orders keep coming out of that server room. The turrets, the train, it all ran from there. | `LINES` |
 | 저 서버실에서 명령이 계속 나가고 있습니다. 끊으신 장치도 다시 켜려고 하네요. | Orders keep coming out of that server room. It's even trying to restart the devices you cut. | `LINES` |
@@ -113,8 +113,8 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 한 발에 둘 쓰러졌습니다! | Two down with one shot. | `_boast` |
-| 한 발에 다 쓰러졌습니다! | One shot took them all down. | `_boast` |
+| 한 발에 둘을 잡았습니다! | Two with one shot! | `_boast` |
+| 한 발에 다 잡았습니다! | All of them with one shot! | `_boast` |
 
 ## `enemy/EnemyWall.gd`
 
@@ -156,7 +156,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 빛에 걸렸어요. 경비가 더 옵니다. 일단 빛에서 나오세요. | The light caught you. More guards are coming. Get out of the light first. | `_on_searchlight_alert` |
+| 서치라이트에 걸렸어요. 경비가 더 옵니다. 일단 빛 밖으로 나오세요. | The searchlight caught you. More guards are coming. Get out of the light first. | `_on_searchlight_alert` |
 
 ## `stage/StageMidGate.gd`
 
@@ -214,12 +214,12 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 전기를 쓰는 층이 하나 더 있습니다. 층별 안내에는 없는 층이에요. | There's one more floor drawing power. It isn't on the directory. | `_setup_veil_mistakes` |
-| 드론입니다. 뛰는 쪽 앞에다 폭탄을 떨어뜨려요. 떨어지는 걸 보고 방향을 바꾸세요. | That's a drone. It drops bombs in front of where you're running. Watch them fall, then change direction. | `_setup_veil_mistakes` |
+| 드론입니다. 달리는 방향 앞쪽에 폭탄을 떨어뜨려요. 폭탄이 보이면 방향을 바꾸세요. | That's a drone. It drops bombs ahead of where you're running. When you see one fall, change direction. | `_setup_veil_mistakes` |
 | 이제 저한테는 소리만 들려요. 앞은 요원이 봐 주세요. | All I have now is sound. You'll have to be the one who looks. | `_act3_vision_line` |
 | 안 보이는 쪽은 제가 보겠다고 했는데... 여기서는 저도 안 보여요. 이번에는 요원이 봐 주세요. | I said I'd watch what you can't see, but... I can't see in here, either. This time you'll have to look for me. | `_act3_vision_line` |
 | 함정이 있어도 저한테는 안 보여요. 발밑하고 천장을 봐 주세요. | If there are traps, I can't see them. Please watch the floor and the ceiling. | `_arm_degraded_hazard_warning` |
 | 저격수가 있어도 저한테는 안 보여요. 높은 데를 봐 주세요. | If there's a sniper, I can't see them. Please watch the high spots. | `_arm_degraded_hazard_warning` |
-| 저 포탑은 케이블이 없어서 저도 못 건드려요. 쉬는 틈에 지나가세요. | That turret has no cable, so I can't touch it. Go while it pauses. | `_warn_gun` |
-| 저 빨간 줄은 건드리면 포탑이 쏩니다. 뛰어넘으세요. | If you touch that red line, the turret fires. Jump over it. | `_warn_wire` |
-| 저 빨간 줄은 건드리면 포탑이 쏴요. 한 번 건드려 놓고, 포탑이 다 쏘면 지나가세요. | If you touch that red line, the turret fires. Set it off once, then go when it's done. | `_warn_wire` |
-| 저 저격수는 밑에서 못 잡아요. 선만 피해서 지나가세요. | You can't get that sniper from down here. Just avoid the line and keep going. | `_tick_avoid_warning` |
+| 저 포탑은 케이블이 없어서 저도 못 꺼요. 사격이 멈췄을 때 지나가세요. | That turret has no cable, so I can't shut it off. Go past when it stops firing. | `_warn_gun` |
+| 저 레이저를 건드리면 포탑이 쏩니다. 뛰어넘으세요. | Touch that laser and the turret fires. Jump over it. | `_warn_wire` |
+| 저 레이저를 건드리면 포탑이 쏴요. 일부러 한 번 건드리고, 포탑이 다 쏘고 나면 지나가세요. | Touch that laser and the turret fires. Trip it once on purpose, then go through when the turret's done shooting. | `_warn_wire` |
+| 위에 있는 저격수는 밑에서 못 잡아요. 조준선만 피하면서 지나가세요. | You can't get the sniper up there from down here. Just dodge the laser sight and keep going. | `_tick_avoid_warning` |

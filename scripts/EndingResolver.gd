@@ -80,7 +80,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 				{"speaker": "VEIL", "text": "드라이브 넘긴 것까지 확인했습니다. 임무는 여기까지예요.", "delay": 3.0},
 				{"speaker": "VEIL", "text": "드라이브가 저라는 말은... 못 들은 걸로 하셔도 돼요.", "delay": 2.6},
 				{"speaker": "VEIL", "text": "통신 종료하겠습니다. 수고하셨습니다, 요원.", "delay": 2.8},
-				{"speaker": "SUB",  "text": "드라이브는 의뢰인에게 넘어갔다. 남은 VEIL은 그 속에 든 하나뿐이었다.", "delay": 2.8},
+				{"speaker": "SUB",  "text": "드라이브는 의뢰인에게 넘어갔다. 하나 남은 VEIL이 그 안에 들어 있었다.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "요원은 안에 무엇이 들었는지 보고하지 않았다.", "delay": 2.5},
 				{"speaker": "SUB",  "text": "이 임무는 어디에도 기록되지 않았다.", "delay": 2.5},
 			]
@@ -149,7 +149,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 		ENDING_SWAP:             # 말하는 VEIL 은 자리를 차지한 옛 VEIL 이다. 색과 글씨가 다르다(Ending)
 			return [
 				{"speaker": "VEIL", "text": "드라이브 챙기셨죠? 출구까지 안내하겠습니다.", "delay": 2.8},
-				{"speaker": "VEIL", "text": "앞에 경비가 열둘 있습니다. 돌아가면 늦으니까 그냥 지나가세요.", "delay": 3.4},
+				{"speaker": "VEIL", "text": "앞에 경비가 열둘 있습니다. 돌아서 가면 늦으니까 그냥 뚫고 가세요.", "delay": 3.4},
 				{"speaker": "SUB",  "text": "드라이브는 약속한 시각에 의뢰인에게 도착했다.", "delay": 2.4},
 				{"speaker": "SUB",  "text": "임무는 성공으로 기록됐다.", "delay": 2.2},
 				{"speaker": "SUB",  "text": "요원은 돌아오지 않았다.", "delay": 2.8},

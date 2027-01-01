@@ -731,7 +731,7 @@ func on_lamp_broken(l: NightLamp) -> void:
 func on_held(e: Enemy) -> void:
 	if e.behavior is ShieldBehavior:
 		return
-	_say("plate", "앞은 방탄조끼가 막아요. 뒤에서는 한 발이면 됩니다.", 3.4)
+	_say("plate", "앞에서 쏘면 방탄조끼에 막혀요. 뒤에서는 한 발이면 됩니다.", 3.4)
 
 # 경비가 요원을 알아챘다.
 func on_seen(e: Enemy) -> void:
@@ -1044,7 +1044,7 @@ func _speak(p: Player, delta: float) -> void:
 		return
 	for e in living():
 		if e.senses.seeking() and absf(e.velocity.x) > 10.0 and not e.has_meta("haste") and host.subtitles._in_view(e.global_position) and p.global_position.distance_to(e.global_position) < 520.0 and (blasts == null or not blasts.busy()) and (breaker == null or breaker.heard(e)):
-			_say("seek", "경비가 소리를 들은 것 같아요. 이쪽으로 오니까 비키세요.", 3.2, false, e)
+			_say("seek", "경비가 소리를 들은 것 같아요. 이쪽으로 오니까 자리를 옮기세요.", 3.2, false, e)
 			return
 	if aim.target is NightScreen:
 		_say("screen", "저 화면을 쏘면 어두워져요. 대신 깨지는 소리가 큽니다.", 3.2)

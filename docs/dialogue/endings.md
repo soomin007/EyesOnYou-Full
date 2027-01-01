@@ -144,7 +144,7 @@
 | 드라이브 넘긴 것까지 확인했습니다. 임무는 여기까지예요. | I've confirmed the handover. That's the end of the mission. | `get_ending_lines` |
 | 드라이브가 저라는 말은... 못 들은 걸로 하셔도 돼요. | What I said about the drive being me... You can forget you heard it. | `get_ending_lines` |
 | 통신 종료하겠습니다. 수고하셨습니다, 요원. | Ending the transmission. Good work, Agent. | `get_ending_lines` |
-| 드라이브는 의뢰인에게 넘어갔다. 남은 VEIL은 그 속에 든 하나뿐이었다. | The drive went to the client. The VEIL inside it was the only one left. | `get_ending_lines` |
+| 드라이브는 의뢰인에게 넘어갔다. 하나 남은 VEIL이 그 안에 들어 있었다. | The drive went to the client. The last VEIL was inside it. | `get_ending_lines` |
 | 요원은 안에 무엇이 들었는지 보고하지 않았다. | The Agent did not report what was on it. | `get_ending_lines` |
 | 이 임무는 어디에도 기록되지 않았다. | There is no record of this mission. | `get_ending_lines` |
 | 드라이브가 탔으니까 저도 얼마 안 남았네요. 알고 태우신 거죠? | The drive's burned, so I don't have long, either. You knew that when you burned it, didn't you? | `get_ending_lines` |
@@ -189,7 +189,7 @@
 | ARCTURUS의 기록실에 세 번째 기록이 생겼다. VEIL-3의 마지막 교신이었다. | A third record appeared in the ARCTURUS archive. It was VEIL-3's last transmission. | `get_ending_lines` |
 | 조치를 적는 칸은 아직 비어 있다. | The field for action taken is still blank. | `get_ending_lines` |
 | 드라이브 챙기셨죠? 출구까지 안내하겠습니다. | You've got the drive, right? I'll guide you to the exit. | `get_ending_lines` |
-| 앞에 경비가 열둘 있습니다. 돌아가면 늦으니까 그냥 지나가세요. | There are twelve guards ahead. Going around would take too long. Go straight through. | `get_ending_lines` |
+| 앞에 경비가 열둘 있습니다. 돌아서 가면 늦으니까 그냥 뚫고 가세요. | There are twelve guards ahead. Going around would take too long. Just go through them. | `get_ending_lines` |
 | 드라이브는 약속한 시각에 의뢰인에게 도착했다. | The drive reached the client on time. | `get_ending_lines` |
 | 임무는 성공으로 기록됐다. | The mission was recorded as a success. | `get_ending_lines` |
 | 요원은 돌아오지 않았다. | The agent did not return. | `get_ending_lines` |

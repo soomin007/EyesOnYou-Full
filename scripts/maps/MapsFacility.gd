@@ -206,11 +206,11 @@ static func _lab() -> Dictionary:
 		# hint 는 앞선 막에서 증기를 끊기로 한 요원에게만 한다(SentinelSteam.cue). EN: "Shoot that box and the steam blows once, hard. Do it when the enemy's right over it."
 		"boxes": [
 			{"what": "steam_boss", "box": Vector2(720.0, 1174.0), "vents": [480.0],
-				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.", 4.0],
-				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
+				"won": ["sentinel_lure", "SENTINEL은 요원을 따라옵니다. 이 구멍 위로 유인해 주세요. 증기로 떨어뜨리겠습니다.", 4.0],
+				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. SENTINEL이 그 위에 왔을 때 쏘세요.", 4.4]},
 			{"what": "steam_boss", "box": Vector2(1480.0, 1174.0), "vents": [1720.0], "late": 1.6,
-				"won": ["sentinel_lure", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.", 4.0],
-				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.", 4.4]},
+				"won": ["sentinel_lure", "SENTINEL은 요원을 따라옵니다. 이 구멍 위로 유인해 주세요. 증기로 떨어뜨리겠습니다.", 4.0],
+				"hint": ["sentinel_burn", "저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. SENTINEL이 그 위에 왔을 때 쏘세요.", 4.4]},
 		],
 	}
 
@@ -298,7 +298,7 @@ static func _server_stacks() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 1540.0, "about": "sniper", "who": "veil", "text": "밑에서는 저격수가 안 맞아요. 같은 높이까지 올라가세요.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
+			{"x": 1540.0, "about": "sniper", "who": "veil", "text": "밑에서는 저격수를 못 맞혀요. 같은 높이까지 올라가세요.", "dur": 3.4, "topic": "sniper_level", "hint": 4.0},
 		],
 	}
 

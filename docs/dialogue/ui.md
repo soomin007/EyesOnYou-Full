@@ -173,7 +173,7 @@
 | 적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 칩니다. 맞은 적은 뒤로 밀려납니다. | Attack right up against an enemy and you hit them with the gunstock instead of firing. The hit knocks them back. | `TIPS` |
 | 가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다. | Take down an enemy up close and a heal shard flies to you. Four of them restore one heart. | `TIPS` |
 | 적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다. | Dash right before an enemy's attack lands and time slows for a moment. You also get a heal shard. | `TIPS` |
-| 저격수의 조준선이 하얗게 변하며 멈추면 곧 쏩니다. 그때 뛰거나 발판에서 내려서면 빗나갑니다. | When a sniper's aim line stops and turns white, it fires. Jump or drop off the platform and it misses. | `TIPS` |
+| 저격수의 조준선이 하얗게 변하면 곧 쏩니다. 그때 점프하거나 발판에서 내려오면 맞지 않습니다. | When a sniper's laser sight turns white, the shot is about to come. Jump or drop off the platform then, and it will miss. | `TIPS` |
 | 총알은 똑바로 앞으로만 나갑니다. 머리 위의 드론은 더블 점프로 같은 높이까지 뛰어올라 쏘세요. | Bullets only go straight ahead. For a drone overhead, double jump up to its height and shoot. | `TIPS` |
 | 방패병이 방패로 밀친 직후에는 빈틈이 생깁니다. 피한 다음 바로 쏘세요. | A shield guard's front is open right after it shoves. Dodge the shove, then shoot. | `TIPS` |
 | 레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다. | When you level up, the card marked "VEIL's pick" is a skill that suits the stage you're in. | `TIPS` |

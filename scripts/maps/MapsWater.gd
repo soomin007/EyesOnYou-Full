@@ -230,7 +230,7 @@ static func _cooling_intake() -> Dictionary:
 		"devices": ["link"],
 		"boxes": [
 			{"what": "steam", "box": Vector2(860, 512), "vents": [520, 1050, 1600],
-				"won": ["cut_steam", "김 나오는 구멍을 밟고 뛰세요. 제가 띄워 드릴게요.", 3.0],
+				"won": ["cut_steam", "증기 나오는 구멍 위에서 점프하세요. 제가 띄워 드릴게요.", 3.0],
 				"crowd": [["patrol", Vector2(1680, 600), {"face": -1, "ace": false}, 1.6]]},
 		],
 		"held": [{"what": "gun", "at": Vector2(2150, 290), "wake": 1640.0}],      # 막 1 의 끝에서 맡긴 포탑

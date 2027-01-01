@@ -63,11 +63,11 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 표시한 데를 쏘세요. 케이블이 거기 꽂혀 있어요. | Shoot where I've marked. That's where the cable's plugged in. | `tick` |
-| 표시한 플러그를 쏴서 뽑아 주세요. 그다음은 제가 합니다. | Shoot the plug I've marked and knock it loose. I'll do the rest. | `on_tug` |
+| 표시한 플러그를 쏘면 뽑힙니다. 그다음은 제가 할게요. | Shoot the plug I've marked and it'll come out. I'll do the rest. | `on_tug` |
 | 머리가 내려왔습니다! 올라가기 전에 쏘세요! | Its head is down! Shoot before it goes back up! | `on_face_down` |
-| 저 빛에 걸리면 바로 총이 날아와요. 발판 밑에는 빛이 안 닿아요. | Touch that light and it shoots right away. It doesn't reach under the platforms. | `on_gaze` |
+| 저 빛에 걸리면 바로 총알이 날아와요. 발판 밑에는 빛이 안 닿아요. | If that light catches you, bullets come right away. It can't reach under the platforms. | `on_gaze` |
 | 총알이 발판에 막힙니다. 옆으로 나와서 쏘세요. | The platform's blocking your shots. Step out to the side. | `on_blocked` |
-| 뽑혔습니다. 이제 저 팔은 제가 치겠습니다. | It's out. Now I'll hit that arm. | `on_cut` |
+| 뽑혔습니다! 이제 이 장치로 저 팔을 치겠습니다. | It's out! Now I'll hit that arm with this machine. | `on_cut` |
 | 기다렸어, 요원.<br>걔는 두고 나를 데려가. | I've been waiting, Agent.<br>Leave the new one. Take me. | 옛 VEIL, `_begin` |
 | 데려가면 안 돼요. 기록에서 보셨잖아요. 요원을 두고 문을 닫은 게 저쪽이에요. | Don't take it with you. You saw the records. That's the one that shut the door on its agent. | `_begin` |
 | 데려가면 안 돼요. 저쪽은 예전에 요원을 안에 두고 문을 닫은 VEIL이에요. | Don't take it with you. It once shut the door with an agent still inside. | `_begin` |

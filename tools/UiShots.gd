@@ -1860,7 +1860,7 @@ func _job(id: String) -> void:
 			await _frames(30)
 			_protect()
 			s.call("_purge_subtitles")
-			s.call("_show_veil_subtitle", "저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.", 6.0)
+			s.call("_show_veil_subtitle", "SENTINEL은 요원을 따라옵니다. 이 구멍 위로 유인해 주세요. 증기로 떨어뜨리겠습니다.", 6.0)
 			await _frames(70)
 			if id == "subs_rival":
 				(s.get("subtitles") as Object).call("_show_rival_subtitle", "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?", 6.0)

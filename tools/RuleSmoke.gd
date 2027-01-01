@@ -1738,7 +1738,7 @@ func _sentinel_nudge_case() -> void:
 			b._last_at = b.global_position
 			var line: TalkLine = subs._talk.newest() if subs._talk != null else null
 			var now: String = line._raw if line != null else ""
-			if now.begins_with("구멍 옆 배전함에") and heard.is_empty():
+			if now.begins_with("증기 구멍 옆에 배전함이") and heard.is_empty():
 				heard = [float(i) / 60.0, _steams(lab).map(func(g: SentinelSteam) -> bool: return g.box.sought)]
 			await get_tree().physics_frame
 		if how == "그냥 버틴 요원":
@@ -3015,7 +3015,7 @@ func _title_press_case() -> void:
 # 한국어, 일본어, 중국어의 화면 글에는 마침표를 찍지 않는다. 문장마다 줄이 바뀌고 말줄임표는 남는다. 다른 말은 그대로다.
 func _full_stops_case() -> void:
 	var stop := RegEx.create_from_string("。|(?<![.])[.](?![.0-9A-Za-z])")
-	var pair: String = "프레스 내려놨습니다. 올라타시면 위로 올립니다."
+	var pair: String = "프레스 내려놨습니다. 위에 서시면 올려 드릴게요."
 	for code in ["ko", "ja", "zh_CN", "en"]:
 		Loc.use(code)
 		var left: Array = []
@@ -3195,11 +3195,11 @@ func _say_pace_case() -> void:
 	var shout: SayPace = SayPace.of("들켰어요! 5초만 버티세요. 불 끕니다!", UiKit.SAID, 820.0, 2, UiKit.SAY)
 	_check("짧은 외침은 커진다", shout.swells() and shout.drop > 0.0, "내림 %.1f" % shout.drop)
 	_check("외치는 말도 금방 다 나온다", shout.total < 1.2, "%.2f초" % shout.total)
-	var plain: SayPace = SayPace.of("경비가 소리를 들은 것 같아요. 이쪽으로 오니까 비키세요.", UiKit.SAID, 820.0, 2, UiKit.SAY)
+	var plain: SayPace = SayPace.of("경비가 소리를 들은 것 같아요. 이쪽으로 오니까 자리를 옮기세요.", UiKit.SAID, 820.0, 2, UiKit.SAY)
 	_check("보통 말은 그대로다", not plain.swells() and plain.node(Color.WHITE) is Label, "%.2f초" % plain.total)
 	# 색과 떨림
-	var red: PackedInt32Array = HueWords.of("빨간 선이 하얘지면 비키세요. 보라색 배전함은 VEIL-1의 것입니다.")
-	_check("색을 부르는 낱말과 첫 번째 VEIL의 이름에만 색을 입힌다", red.count(0) == 2 and red.count(1) == 9 and red.count(-1) == red.size() - 11 and HueWords.of("이쪽으로 오니까 비키세요").is_empty(), str(red))
+	var red: PackedInt32Array = HueWords.of("빨간 레이저는 피하세요. 보라색 배전함은 VEIL-1의 것입니다.")
+	_check("색을 부르는 낱말과 첫 번째 VEIL의 이름에만 색을 입힌다", red.count(0) == 2 and red.count(1) == 9 and red.count(-1) == red.size() - 11 and HueWords.of("이쪽으로 오니까 피하세요").is_empty(), str(red))
 	_check("외치는 말만 떨린다", shout._shaky and not plain._shaky and shout._jolt[0] > 0.0 and shout._jolt[-1] > 0.0 and shout._jolt[8] == 0.0)
 	var was: bool = GameState.camera_shake_enabled
 	GameState.camera_shake_enabled = false
@@ -3207,7 +3207,7 @@ func _say_pace_case() -> void:
 	GameState.camera_shake_enabled = was
 	_check("작아지는 목소리는 외쳐도 커지지 않는다", not SayPace.of("쏘세요!", UiKit.BODY, 820.0, 2, UiKit.SAY, [], false).swells())
 	# 말투마다 빠르기가 달라 보이는가. 보통 말은 읽는 속도(1초에 열두 글자)보다 조금 앞서 나오고, 말을 고르는 말은 그보다 천천히 나온다.
-	const ONE: String = "이쪽으로 오니까 비키세요"
+	const ONE: String = "이쪽으로 오니까 피하세요"
 	var took: Dictionary = {}
 	for how: String in ["", "quick", "slow", "firm", "loud"]:
 		took[how] = SayPace.of(ONE, UiKit.SAID, 1200.0, 2, UiKit.SAY, [how])
@@ -3270,9 +3270,9 @@ func _say_pace_case() -> void:
 # 바닥이 화면 끝에 가까운 방(중간 보스)의 자막은 바닥 선 아래에 든다. 위로 올라오면 바닥에 선 요원의 다리를 가린다.
 func _talk_low_case() -> void:
 	const FLOOR: float = 668.0         # 1280x720 화면에서 그 방의 바닥 선
-	const LINES: Array = ["저 기계는 요원을 따라옵니다. 이 구멍 위로 끌고 오세요. 증기로 떨어뜨리겠습니다.",
-		"저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. 기계가 그 위에 왔을 때 쏘세요.",
-		"구멍 옆 배전함에 손을 대 주세요. 저 증기, 쓸 수 있을 것 같은데요.",
+	const LINES: Array = ["SENTINEL은 요원을 따라옵니다. 이 구멍 위로 유인해 주세요. 증기로 떨어뜨리겠습니다.",
+		"저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. SENTINEL이 그 위에 왔을 때 쏘세요.",
+		"증기 구멍 옆에 배전함이 있어요. 손을 대 주시면 제가 증기를 쓸 수 있습니다.",
 		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", "바닥에 떨어졌습니다! 지금 쏘세요!",
 		"VEIL-1이 저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!"]
 	get_window().size = Vector2i(1280, 720)

@@ -293,7 +293,7 @@ func _build_lines() -> Array:
 	# 기록 재진입(팔림프세스트), 재개 직후 첫 브리핑에만 1회. 오프닝 "덮어쓰기됨" 문법의 연장.
 	if GameState.reentry_line_pending:
 		GameState.reentry_line_pending = false
-		out.append({"speaker": "SYS", "text": "이전 작전 기록에서 남은 구간 발견. 그 지점부터 재개."})
+		out.append({"speaker": "SYS", "text": "이전 작전 기록 발견. 중단된 지점부터 재개."})
 		out.append({"speaker": "VEIL", "text": "기록에는 여기까지 온 걸로 돼 있습니다. 여기서부터 이어서 가시죠."})
 		# 라이벌 기억(축 C), 재진입 = 라이벌과 같은 짓(기록을 뒤지는 것). 그는 알아본다.
 		out.append({"speaker": "RIVAL", "text": "또 왔네, 요원. 새 VEIL은 기록을 봐야 알지만, 나는 네가 한 걸 다 기억해."})

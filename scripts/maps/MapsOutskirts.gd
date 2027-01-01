@@ -294,15 +294,15 @@ static func _watchtower() -> Dictionary:
 				"feed": [Vector2(1262, 1770), Vector2(1208, 1800), Vector2(1150, 1808), Vector2(1090, 1808), Vector2(1032, 1821), Vector2(975, 1825), Vector2(915, 1818),
 					Vector2(846, 1798), Vector2(847, 1842)], "grips": [2, 3],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
-				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4]},
+				"won": ["cut_blind", "저격수 눈에 서치라이트를 비출게요.", 2.4]},
 			{"what": "beam", "at": Vector2(40, 1100), "box": Vector2(181, 1350),
 				"feed": [Vector2(18, 1110), Vector2(66, 1160), Vector2(118, 1189), Vector2(150, 1189), Vector2(181, 1193), Vector2(181, 1216)], "grips": [3],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
-				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4]},
+				"won": ["cut_blind", "저격수 눈에 서치라이트를 비출게요.", 2.4]},
 		],
 		# 꼭대기의 등이 보일 때 한다. 아래에서는 배전함을 두고 하는 말이 먼저다. 빛에 걸리면 무엇이 오는지는 그 순간에 따로 말한다.
 		"route_lines": [
-			{"y": 900.0, "about": "light", "who": "veil", "text": "빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요.", "dur": 4.0, "topic": "light"},
+			{"y": 900.0, "about": "light", "who": "veil", "text": "서치라이트에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요.", "dur": 4.0, "topic": "light"},
 		],
 		# 저격수가 전부 측면 단독 둥지(회피 전용) · VEIL "못 잡는 적 안내"(_tick_avoid_warning)가 이 플래그로 발화.
 		"nest_snipers": true,
@@ -616,7 +616,7 @@ static func _demo_street() -> Dictionary:
 		# 방패병과 포탑이 있는 가운데에는 떼를 부르지 않는다. 거기에서는 배전함이 부르는 둘로 넉넉하다
 		"rush": [{"x": 560.0, "men": [850.0, 900.0]}, {"x": 2510.0, "men": [2800.0, 2850.0]}],
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "바닥에 그림자가 생기면 거기로 뭐가 떨어집니다. 비키세요.", "dur": 3.8, "topic": "debris"},
+			{"x": 300.0, "who": "veil", "text": "바닥에 그림자가 생기면 피하세요. 거기로 잔해가 떨어집니다.", "dur": 3.8, "topic": "debris"},
 		],
 	}
 
@@ -758,22 +758,22 @@ static func _perimeter() -> Dictionary:
 			{"what": "beam", "at": Vector2(1400, 316), "box": Vector2(1400, 470),
 				"feed": [Vector2(1400, 326), Vector2(1412, 342), Vector2(1412, 358), Vector2(1412, 386)], "grips": [2],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
-				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4]},
+				"won": ["cut_blind", "저격수 눈에 서치라이트를 비출게요.", 2.4]},
 			{"what": "beam", "at": Vector2(2620, 316), "box": Vector2(2620, 400),
 				"feed": [Vector2(2620, 326)], "calm": [428.0],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
-				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4]},
+				"won": ["cut_blind", "저격수 눈에 서치라이트를 비출게요.", 2.4]},
 			{"what": "beam", "at": Vector2(4300, 316), "box": Vector2(4590, 250), "stand": 350.0,
 				"feed": [Vector2(4306, 306), Vector2(4326, 296), Vector2(4326, 206), Vector2(4392, 211), Vector2(4458, 210), Vector2(4524, 202), Vector2(4590, 186)], "grips": [2, 6],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
-				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4]},
+				"won": ["cut_blind", "저격수 눈에 서치라이트를 비출게요.", 2.4]},
 			{"what": "beam", "at": Vector2(5140, 316), "box": Vector2(4810, 250), "stand": 350.0,
 				"feed": [Vector2(5134, 306), Vector2(5114, 296), Vector2(5114, 206), Vector2(5038, 212), Vector2(4962, 211), Vector2(4886, 202), Vector2(4810, 186)], "grips": [2, 6],
 				"hint": ["cut_light", "저 서치라이트에도 배전함이 있네요. 손만 대 주세요. 비추는 건 제가 합니다.", 3.0],
-				"won": ["cut_blind", "저격수 눈에 조명을 비춥니다.", 2.4],
+				"won": ["cut_blind", "저격수 눈에 서치라이트를 비출게요.", 2.4],
 				"crowd": [["patrol", Vector2(4640, 350), {"face": 1}, 0.9]]},
 		],
 		"route_lines": [
-			{"x": 300.0, "about": "light", "who": "veil", "text": "빛에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요.", "dur": 4.0, "topic": "light"},
+			{"x": 300.0, "about": "light", "who": "veil", "text": "서치라이트에 걸리면 경비가 옵니다. 발판 밑으로 숨으세요.", "dur": 4.0, "topic": "light"},
 		],
 	}

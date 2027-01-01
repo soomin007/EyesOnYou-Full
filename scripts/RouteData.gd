@@ -113,7 +113,7 @@ const ALL_ROUTES: Array = [
 		# 막 1 의 곁길 가운데 가장 어렵다. 위험 셋이라고 적혀 있고, 곁에는 늘 쉬운 길이 둘 있다.
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["원거리", "전투", "노출"],
-		"veil_comment": "층마다 저격수가 하나씩 있습니다. 빨간 선이 보이면 바로 움직이세요.",
+		"veil_comment": "층마다 저격수가 하나씩 있습니다. 조준선이 보이면 멈춰 있지 마세요.",
 		"entry_comment": "출구는 꼭대기예요. 한 층씩 가시죠.",
 	},
 	{
@@ -156,7 +156,7 @@ const ALL_ROUTES: Array = [
 		"disposal": "extract",
 		"tags": ["전투", "노출"],
 		"veil_comment": "드라이브가 계속 신호를 내고 있습니다. 경비들이 그걸 보고 몰려올 거예요.",
-		"entry_comment": "들어왔던 길이에요. 이번에는 반대로 뛰시면 됩니다.",
+		"entry_comment": "들어왔던 길이에요. 이번에는 반대 방향으로 뛰시면 됩니다.",
 	},
 	{
 		"id": "route_escape_destroy",
@@ -290,7 +290,7 @@ const ALL_ROUTES: Array = [
 		# 막2 잠입 혼합 전투 · 시설 내부 단계(s3~5) 풀.
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["근접전", "함정", "전투"],
-		"veil_comment": "천장에 무거운 게 매달려 있습니다. 밑으로 갈 때 한 번씩 올려다보세요.",
+		"veil_comment": "천장에 무거운 프레스가 매달려 있습니다. 밑으로 지나갈 때 조심하세요.",
 		"entry_comment": "시험장입니다. 뭘 시험했는지는 안 나와 있네요.",
 	},
 	{
@@ -356,7 +356,7 @@ const ALL_ROUTES: Array = [
 		"min_stage": 3, "max_stage": 5,
 		"tags": ["함정", "원거리", "전투"],
 		"veil_comment": "검문소입니다. 바닥에 전기가 흐르고 있어요.",
-		"entry_comment": "바닥이 주황색이면 잠깐 멈추세요. 저격수도 거기를 보고 있어요.",
+		"entry_comment": "바닥이 주황색이면 건너지 말고 기다리세요. 저격수도 거기를 노리고 있어요.",
 	},
 	{
 		"id": "route_control_corridor",
@@ -394,7 +394,7 @@ const ALL_ROUTES: Array = [
 		"min_stage": 1, "max_stage": 1,
 		"tags": ["우회", "이동"],
 		"veil_comment": "서치라이트만 피하면 조용한 길이에요.",
-		"entry_comment": "울타리만 따라가시면 돼요. 망루 위도 보시고요.",
+		"entry_comment": "울타리만 따라가시면 돼요. 망루 위도 조심하시고요.",
 	},
 	{
 		"id": "route_gauntlet",
@@ -432,7 +432,7 @@ const ALL_ROUTES: Array = [
 		"min_stage": 10, "max_stage": 12,
 		"tags": ["원거리", "이동", "전투"],
 		"veil_comment": "저격수가 있는데, 차 뒤에 숨으시면 돼요.",
-		"entry_comment": "차에서 차로 뛰세요. 차도 오래는 못 버텨요.",
+		"entry_comment": "차 뒤에 숨었다가 다음 차로 뛰세요. 차도 오래는 못 버텨요.",
 	},
 	{
 		"id": "route_collapse",

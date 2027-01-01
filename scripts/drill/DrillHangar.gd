@@ -65,7 +65,7 @@ func enter_boss(again: bool) -> void:
 		say("core", "SENTINEL의 갑옷이 모두 떨어졌습니다. 몸이 가벼워져서 더 빠릅니다.", 3.2)
 
 func hint() -> String:
-	return "김이 새는 바닥이나 푸른 불꽃이 튀는 두 기둥 사이에 서 있다가 비키세요. SENTINEL이 거기에 내려앉으면 붙들립니다."
+	return "김이 새는 바닥이나 푸른 불꽃이 튀는 두 기둥 사이에 서 있다가 피하세요. SENTINEL이 거기에 내려앉으면 붙들립니다."
 
 func on_slam(at: Vector2, _hit: bool) -> bool:
 	for v in vents:

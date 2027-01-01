@@ -676,7 +676,7 @@ func _trick(t: DecoyTrap) -> String:
 	var where: String = "왼쪽" if t.side < 0 else "오른쪽"
 	match t.kind:
 		DecoyTrap.Kind.VENT:
-			return "%s 분출구 위에서 쏘고, 바로 비키세요." % where
+			return "%s 분출구 위에서 쏘고, 바로 피하세요." % where
 		DecoyTrap.Kind.DECK:
 			return "%s 위 발판에서 쏘고, 바로 뛰어내리세요." % where
 	return "가운데 전선 쪽으로 두 번 잇달아 피하세요. 그러면 적이 앞질러 뛰다가 전선에 걸립니다."

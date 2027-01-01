@@ -50,7 +50,7 @@ func calls(e: Enemy) -> bool:
 		e.calling = true
 		SfxPlayer.play_at("torch_click", e.global_position, -1.0, 1.32)
 		if not night.unlit and (night.blasts == null or not night.blasts.doomed(e)):
-			night._say("call", "저 경비가 무전을 쳐요. 끝나기 전에 쏘세요. 안 그러면 더 와요.", 3.4, true, e)
+			night._say("call", "저 경비가 무전으로 지원을 부르고 있어요. 끝나기 전에 쏘세요.", 3.4, true, e)
 	return e == caller
 
 # 들켜서 쫓기는 동안인가. 음악이 이것을 듣는다(NightSound).

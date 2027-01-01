@@ -8,7 +8,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 저 경비가 무전을 쳐요. 끝나기 전에 쏘세요. 안 그러면 더 와요. | That guard's on the radio. Shoot before the call ends, or more will come. | `calls` |
+| 저 경비가 무전으로 지원을 부르고 있어요. 끝나기 전에 쏘세요. | That guard is radioing for backup. Shoot before the call ends. | `calls` |
 | 들켰어요! 5초만 버티세요. 불 끕니다! | They've seen you! Hold out for five seconds. I'll get the lights off. | `_raise` |
 | 들켰어요! 10초만 버티세요. 불 끕니다! | They've seen you! Hold out for ten seconds. I'll get the lights off. | `_raise` |
 | 밝아도 조준은 제가 할게요. 방탄조끼 틈이 보여서 앞에서 쏴도 한 발이면 됩니다. | I'll keep aiming even with the lights on. I can see the gaps in their armor, so one shot will do, even from the front. | `_send` |
@@ -21,7 +21,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 방패에 튕기는 소리도 커요. 자폭병이 그쪽으로 뛰어갑니다. | Hitting the shield makes noise, too. The bomber's running toward it. | `clang` |
+| 방패에 총알 튕기는 소리도 커요. 자폭병이 그쪽으로 뛰어갑니다. | Bullets bouncing off a shield are loud, too. The bomber is running toward the noise. | `clang` |
 | 자폭병이 이쪽으로 옵니다! 빨간 표시 밖으로 나가세요! | The bomber's coming this way. Get out of the red mark! | `speak` |
 | 자폭병은 소리가 난 데로 뛰어가서 터집니다. 거기 자기편이 있어도 그래요. | The bomber runs to wherever it hears a noise and blows up. Even if its own side is standing there. | `speak` |
 
@@ -31,7 +31,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 문 앞에 선 셋은 안 움직입니다. 멀리서 한 발 쏘면 나와 볼 거예요. | The three by the door aren't moving. Fire one shot from far away, and they'll come out to look. | `speak` |
+| 문 앞의 경비 셋은 자리를 안 비워요. 멀리서 한 발 쏘면 보러 나올 거예요. | The three guards at the door won't leave their post. Fire a shot from far away and they'll come to look. | `speak` |
 | 경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 합니다. | A guard's coming to check the breaker. Let them pass, then shoot from behind. I'll aim. | `speak` |
 
 ## `night/NightJam.gd`
@@ -112,9 +112,9 @@ VEIL 의 조준.
 | 경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 거예요. | They saw the one on the floor. They'll search around there. | `_find_bodies` |
 | 방금 그 표시, 제가 한 게 아니에요. | That outline just now. I didn't draw that. | `_tear` |
 | 문 엽니다. 그동안 주위를 봐 주세요. | I'll open the door. Keep an eye out while I do, please. | `_open_door` |
-| 앞은 방탄조끼가 막아요. 뒤에서는 한 발이면 됩니다. | Their armor covers the front. From behind, one shot will do. | `on_held` |
+| 앞에서 쏘면 방탄조끼에 막혀요. 뒤에서는 한 발이면 됩니다. | From the front, the vest stops your shots. From behind, one is enough. | `on_held` |
 | 경비가 등을 돌리고 있어요. '제압'이 뜰 때까지 다가가서 공격하세요. | The guard's back is turned. Get close until you see "Take down," then attack. | `finish` |
-| 경비가 소리를 들은 것 같아요. 이쪽으로 오니까 비키세요. | I think they heard that. They're coming this way. Move. | `_speak` |
+| 경비가 소리를 들은 것 같아요. 이쪽으로 오니까 자리를 옮기세요. | I think a guard heard that. They're coming this way, so move somewhere else. | `_speak` |
 | 저 화면을 쏘면 어두워져요. 대신 깨지는 소리가 큽니다. | Shoot that screen and it'll be dark. But it's loud when it breaks. | `_speak` |
 | 저 전등을 쏘면 어두워져요. 대신 깨지는 소리가 큽니다. | Shoot that lamp and it'll be dark. But it's loud when it breaks. | `_speak` |
 | 발소리는 나는데 저한테는 안 보여요. 손전등으로 비춰 주세요. | I can hear footsteps, but I can't see anyone. Shine your flashlight over there, please. | `_speak` |
