@@ -346,11 +346,12 @@ def prior(_res):
     into = (hole - np.abs(a)) * r * u
     v = np.where(into > 0.0, 0.03, v)
     v = np.maximum(v, 0.72 * np.exp(-((into + 0.35) / 0.55) ** 2) * (hole > 0.05))
-    burn = np.hypot((x - 0.33) / 0.165, (y - 0.03) / 0.265)          # 타는 눈
-    fade = np.hypot((x + 0.33) / 0.120, (y - 0.10) / 0.070)          # 꺼져 가는 눈
-    v = np.maximum(v, np.where(into > 0.0, 0.50 * np.exp(-np.maximum(burn - 1.0, 0.0) * 1.3), 0.0))
+    # 두 눈이 나란히 보여야 얼굴로 읽힌다. 켜진 눈 하나만 보이고 안이 그 빛으로 차면 이 크기에서는 눈알이 된다
+    burn = np.hypot((x - 0.33) / 0.155, (y - 0.03) / 0.255)          # 타는 눈
+    fade = np.hypot((x + 0.33) / 0.150, (y - 0.06) / 0.205)          # 꺼져 가는 눈
+    v = np.maximum(v, np.where(into > 0.0, 0.26 * np.exp(-np.maximum(burn - 1.0, 0.0) * 2.6), 0.0))
     v = np.where(burn < 1.0, 1.0, v)
-    v = np.where(fade < 1.0, 0.62, v)
+    v = np.where(fade < 1.0, 0.56, v)
     jag = lambda q, f: np.abs((q * f) % 2.0 - 1.0)                   # 뜯긴 단
     top = -0.80 - 0.13 * jag(x + 0.13, 4.3)
     low = 0.90 + 0.24 * jag(x + 0.31, 2.7)
