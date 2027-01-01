@@ -715,7 +715,9 @@ func _fall() -> void:
 		if _death_page() == null:
 			break
 		if hand == "touch":
-			await _press_at(get_viewport().get_visible_rect().size * Vector2(0.5, 0.4))
+			var rows: Array = []
+			_buttons(_death_page(), rows)
+			await _press_on(rows[0])      # 첫 줄이 다시 시작이다
 		else:
 			await _press_key(_next_key())
 		await _ticks(12)
