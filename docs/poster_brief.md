@@ -1,5 +1,7 @@
 # Eyes on You · 포스터 제작 브리프
 
+> 2027-01-01: 모티프로 적힌 감시 조리개와 눈동자는 예전 것이다. 눈알 그림은 게임에서 모두 뺐으므로, 다시 쓸 때는 두건을 쓴 VEIL 로 바꾼다.
+
 > 이 문서는 **Claude/GPT 챗에 그대로 붙여넣어** 게임 소개 포스터를 만들게 하기 위한 자료다.
 > 인엔진으로 렌더한 버전은 `scenes/poster.tscn`(스크립트 `Poster.gd`/`PosterCanvas.gd`)이 만들고,
 > 출력 PNG는 `poster_out/eyes_on_you_poster.png`에 있다. 스크린샷은 `poster_out/shots/`.
