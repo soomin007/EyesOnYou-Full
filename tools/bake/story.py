@@ -148,13 +148,13 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
         {"name": "who", "box": [480, 320, 200, 210], "scale": 1.5, "spp": 192, "see": ["who"], "lights": LAMP | SKY | EYE, "who": 1, "near": 1240.0, "far": 6000.0},
     ]),
     "end_leave_hi": (16, (700.0, 360.0), [
-        {"name": "near", "box": ALL, "scale": 1.5, "spp": 96, "see": ["near", "who"], "lights": LAMP | SKY, "who": 1, "near": 1240.0, "far": 3000.0},
+        {"name": "near", "box": ALL, "scale": 1.5, "spp": 128, "see": ["near"], "lights": LAMP | SKY, "near": 1240.0, "far": 3000.0},
         {"name": "eye", "box": [340, 100, 480, 460], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0},
         {"name": "lamp", "box": [600, 100, 230, 190], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE2, "near": 1240.0},
-        {"name": "ray", "box": [420, 130, 760, 460], "scale": 0.5, "spp": 256, "see": ["near", "who"], "lights": LAMP, "who": 1, "near": 1240.0, "far": 800.0, "fog": 0.0014, "fog_lights": LAMP, "room": FULL, "air": True},
     ]),
     "end_leave_lo": (17, (700.0, 360.0), [
-        {"name": "near", "box": ALL, "scale": 1.5, "spp": 96, "see": ["near"], "lights": LAMP | SKY, "near": 1240.0, "far": 3000.0},
+        {"name": "near", "box": ALL, "scale": 1.5, "spp": 96, "see": ["near"], "lights": SKY, "near": 1240.0, "far": 3000.0},
+        {"name": "sill", "box": [760, 400, 420, 220], "scale": 1.0, "spp": 192, "see": ["near"], "lights": LAMP, "near": 1240.0, "far": 3000.0},
         {"name": "eye", "box": [340, 100, 480, 460], "scale": 0.75, "spp": 128, "see": ["near"], "lights": EYE, "near": 1240.0},
         {"name": "led", "box": [414, 300, 160, 150], "scale": 1.5, "spp": 256, "see": ["near"], "lights": EYE2, "near": 1240.0, "phase": 1},
     ]),
@@ -182,16 +182,6 @@ def drive() -> list[Pic]:
     return pics
 
 
-def swell(x: np.ndarray, seed: int, long_: float) -> np.ndarray:
-    """부드럽게 오르내리는 능선(-1 ~ 1). 같은 seed 면 같은 모양이다"""
-    d = np.random.default_rng(seed)
-    out = np.zeros_like(x)
-    for i in range(5):
-        k = 1.7 ** i
-        out += np.sin(x / long_ * k * 6.2832 + d.uniform(0.0, 6.28)) / k
-    return out / 2.2
-
-
 def rgb(*v: float) -> np.ndarray:
     return np.array(v, np.float32)
 
@@ -211,38 +201,6 @@ def eyes(name: str, under: np.ndarray, base: Raw, look: dict, gain: float = 1.0,
     x, y = r.grid()
     edge = ramp(x - r.x, 0.0, 50.0) * ramp(r.x + r.w / r.scale - x, 0.0, 50.0) * ramp(y - r.y, 0.0, 40.0) * ramp(r.y + r.h / r.scale - y, 0.0, 40.0)
     return Pic("eye", r, over_light(c, base.onto(r, under), look) * edge[..., None], None, "near", "light", 85, wave=BREATH)
-
-
-def morning(r: Raw, horizon: float, x0: float, x1: float) -> np.ndarray:
-    """열린 문 너머의 아침. 산 두 겹과 젖은 마당이 옅은 안개에 잠겨 있다(선형 빛)"""
-    x, y = r.grid()
-    x, y = np.broadcast_arrays(x, y)
-    up = np.clip((horizon - y) / 90.0, 0.0, 1.0)[..., None]
-    sky = rgb(0.92, 0.62, 0.36) * (1.0 - up) ** 1.8 + rgb(0.23, 0.33, 0.47) * (1.0 - (1.0 - up) ** 1.8)
-    sun = lerp(x0, x1, 0.60)
-    glow = np.exp(-(((x - sun) / 46.0) ** 2 + ((y - horizon + 22.0) / 26.0) ** 2))[..., None]
-    c = sky + glow * rgb(1.7, 1.05, 0.50)
-    for high, long_, seed, tone in ((34.0, 170.0, 3, rgb(0.44, 0.33, 0.27)), (19.0, 92.0, 8, rgb(0.20, 0.155, 0.135))):
-        top = horizon - high * (0.62 + 0.38 * swell(x, seed, long_))
-        c = np.where((y > top)[..., None], tone * (0.7 + 0.6 * glow) + 0.12 * glow, c)
-    # 마당. 가까울수록 어둡고, 해가 비친 물기가 이쪽으로 길게 번들거린다
-    d = np.clip((y - horizon) / 113.0, 0.0, 1.0)
-    near = 1.0 / np.maximum(d, 0.012)
-    rough = np.pad(np.random.default_rng(12).normal(0.0, 1.0, (256, 256)).astype(np.float32), 8, mode="wrap")
-    rough = cv2.GaussianBlur(rough, (0, 0), 1.6)[8:-8, 8:-8] * 3.0
-    u = ((x - 900.0) * near * 0.06).astype(np.int64) % 256
-    v = (near * 34.0).astype(np.int64) % 256
-    grain = rough[v, u] * np.clip(d * 6.0, 0.0, 1.0)
-    wet = np.exp(-((x - lerp(sun, 1010.0, 1.0) - (sun - 1010.0) * (1.0 - d)) / (18.0 + 60.0 * d)) ** 2) * (0.75 + 0.35 * grain)
-    yard = rgb(0.30, 0.225, 0.16) * ((1.0 - d) ** 3)[..., None] + rgb(0.062, 0.057, 0.055) * (1.0 + 0.16 * grain)[..., None] + rgb(0.95, 0.60, 0.33) * (np.clip(wet, 0.0, 2.0) * (0.30 + 0.70 * (1.0 - d) ** 1.5))[..., None]
-    c = np.where((y > horizon)[..., None], yard, c)
-    # 마당 끝의 울타리와 말뚝
-    rail = np.zeros_like(x)
-    for top, thick in ((horizon - 9.0, 0.8), (horizon - 3.0, 0.7), (horizon + 3.0, 0.8)):
-        rail = np.maximum(rail, np.clip(1.2 - np.abs(y - top - 0.02 * (x - x0)) / thick, 0.0, 1.0))
-    for post in (988.0, 1011.0, 1035.0, 1060.0, 1086.0, 1113.0, 1141.0):
-        rail = np.maximum(rail, np.clip(1.6 - np.abs(x - post) / 1.0, 0.0, 1.0) * (y > horizon - 13.0 + 0.02 * (x - x0)) * (y < horizon + 7.0 + 0.02 * (x - x0)))
-    return (c * (1.0 - 0.72 * rail[..., None])).astype(np.float32)
 
 
 def lerp(a: float, b: float, t: float) -> float:
@@ -586,20 +544,27 @@ def outside(x: float, y: float, w: float, h: float, scale: float = 1.0) -> Raw:
 
 
 def leave_hi() -> list[Pic]:
+    """불 켜진 복도로 문이 열린 방에 드라이브가 남아 있다. p 가 1 이 되면 VEIL 이 깨어난다. 틈의 빛이 밝아지고 벽의 카메라에 하늘빛 등이 켜진다"""
     look = {**NIGHT, "exposure": 1.95, "halo": 0.16}
-    near, ray, lamp = (Raw("end_leave_hi", n) for n in ("near", "ray", "lamp"))
-    sky = outside(852.0, 140.0, 232.0, 344.0, 1.5)
-    sky.c = morning(sky, 360.0, 880.0, 1056.0)
-    return [Pic("far", sky, bake.tone(sky.c, look), None, "far", quality=88), ahead("near", near, look, sky, ray, 0.55), eyes("end_leave_hi", near.c * near.al, near, look, 0.9, 1.1),
-            Pic("lamp", lamp, over_light(lamp.c * lamp.al, near.onto(lamp, near.c * near.al), look), None, "near", "light", 85)]      # 배웅하는 카메라의 표시등
+    near, lamp = (Raw("end_leave_hi", n) for n in ("near", "lamp"))
+    c = near.c * near.al
+    glow = eyes("end_leave_hi", c, near, look, 1.25, 1.5)
+    glow.more["on"] = [[0.0, 0.42], [1.0, 1.0]]
+    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=86), glow,
+            Pic("lamp", lamp, over_light(lamp.c * lamp.al, near.onto(lamp, c), look), None, "near", "light", 85, on=[[0.0, 0.0], [0.25, 0.0], [1.0, 1.0]])]
 
 
 def leave_lo() -> list[Pic]:
     look = {**NIGHT, "exposure": 1.95, "halo": 0.14}
-    near = Raw("end_leave_lo", "near")
+    near, sill = Raw("end_leave_lo", "near"), Raw("end_leave_lo", "sill")
     c = near.c * near.al
+    # p 가 0.5 가 되면 문 밑으로 새던 복도의 빛이 꺼지고, 1 이 되면 방까지 어둠에 잠겨 드라이브의 표시등만 남는다
+    x, y = sill.grid()
+    soft = ramp(x - sill.x, 0.0, 60.0) * ramp(sill.x + sill.w / sill.scale - x, 0.0, 60.0) * ramp(y - sill.y, 0.0, 40.0) * ramp(sill.y + sill.h / sill.scale - y, 0.0, 40.0)
+    under = Pic("sill", sill, over_light(sill.c * sill.al + glare(sill.c * sill.al, sill.scale, look), near.onto(sill, c), look) * soft[..., None], None, "near", "light", 88, on=[[0.0, 1.0], [0.3, 0.0]])
     glow = eyes("end_leave_lo", c, near, look, 1.0, 1.3)
     glow.more["wave"] = [0.76, 0.24, 1.25, 0.0]
+    glow.more["on"] = [[0.0, 1.0], [0.5, 1.0], [1.0, 0.30]]
     # 자막이 말하는 드라이브의 표시등. 스스로 빛나는 틈도 함께 찍히므로 호박색인 몫만 고른다
     led = Raw("end_leave_lo", "led")
     a = led.c * led.al
@@ -608,7 +573,7 @@ def leave_lo() -> list[Pic]:
     x, y = led.grid()
     edge = ramp(x - led.x, 0.0, 30.0) * ramp(led.x + led.w / led.scale - x, 0.0, 30.0) * ramp(y - led.y, 0.0, 30.0) * ramp(led.y + led.h / led.scale - y, 0.0, 30.0)
     blink = Pic("led", led, over_light(a, near.onto(led, c), look) * edge[..., None], None, "near", "light", 94, wave=[0.5, 0.5, 3.6, 0.0])
-    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=85), glow, blink]
+    return [Pic("near", near, bake.tone(c + glare(c, near.scale, look), look), None, "near", quality=85, on=[[0.0, 1.0], [0.5, 1.0], [1.0, 0.22]]), under, glow, blink]
 
 
 def truth() -> list[Pic]:

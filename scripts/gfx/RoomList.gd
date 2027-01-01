@@ -116,8 +116,8 @@ const FILES: Dictionary = {
 	"story/end_destroy_lo": [105690, "d27d5cd0"],
 	"story/end_extract_hi": [83108, "8f444669"],
 	"story/end_extract_lo": [71144, "b72a406a"],
-	"story/end_leave_hi": [97846, "53d33675"],
-	"story/end_leave_lo": [45190, "2444b167"],
+	"story/end_leave_hi": [56436, "3b7fdbc3"],
+	"story/end_leave_lo": [44344, "ed7d354c"],
 	"story/end_truth": [130082, "2d2a34a1"],
 }
 
