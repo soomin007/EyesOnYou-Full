@@ -24,6 +24,7 @@
 | | 위험한 길을 고르면 무엇을 받는가 | [`design/reward_redesign.md`](design/reward_redesign.md) |
 | | 체력과 회복을 왜 이렇게 정했는가 | [`design/hp_survival_economy.md`](design/hp_survival_economy.md) |
 | | 요원과 적의 세기는 어떤 기준으로 맞췄는가 | [`design/balance_framework.md`](design/balance_framework.md) |
+| | 적의 총을 주워 쓰는 방식을 왜, 어떻게 넣으려 하는가(아직 만들지 않은 제안) | [`design/weapon_pickups.md`](design/weapon_pickups.md) |
 | 보스와 라이벌 | SENTINEL 과의 싸움은 어떻게 짜여 있는가 | [`design/sentinel_rework.md`](design/sentinel_rework.md) 9절 |
 | | 마지막 보스전은 어떻게 짜여 있는가 | [`design/final_boss_rework.md`](design/final_boss_rework.md) 11절 |
 | | 라이벌은 누구이고 무엇을 속이는가 | [`design/rival_veil_concept.md`](design/rival_veil_concept.md) |
@@ -52,4 +53,4 @@
 | | 대사집과 지난 문서 정리는 어떤 지시로 했는가 | [`archive/dialogue_collection_workorder.md`](archive/dialogue_collection_workorder.md), [`archive/doc_cleanup_workorder.md`](archive/doc_cleanup_workorder.md), [`archive/doc_cleanup_report.md`](archive/doc_cleanup_report.md) |
 
 문서를 만들거나 옮기면 이 표도 함께 고친다. 새 설계 문서는 `docs/design/` 에 영어 소문자와 밑줄로 된 이름으로 만든다.
-할 일이 끝난 계획은 `git mv` 로 `archive/` 에 옮기고, 옮긴 까닭을 `archive/README.md` 에 적고, 옛 이름을 가리키던 곳을 저장소 전체에서 찾아 고친다.
+할 일이 끝난 계획은 `git mv` 로 `archive/` 에 옮기고, 옮긴 이유를 `archive/README.md` 에 적고, 옛 이름을 가리키던 곳을 저장소 전체에서 찾아 고친다.
