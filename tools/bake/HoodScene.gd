@@ -1,11 +1,12 @@
 extends "res://tools/bake/StoryScene.gd"
 
-# 버려진 옛 VEIL 의 작은 두건. 대화의 얼굴이 쓴다. tools/bake/hood.py 가 SkinBake.gd 로 굽고, 최종 보스의 몸(ShroudScene, BareScene)이 이 장면을 물려받는다.
+# 천을 올 하나하나로 짜는 바탕. 옛 VEIL 의 두건(ShroudScene, BareScene)이 이 장면을 물려받는다. tools/bake/shroud.py 가 SkinBake.gd 로 굽는다.
+# 2026년까지 대화 창에 쓰던 작은 두건도 이 장면 하나로 지었다. 지금 대화 창의 얼굴은 최종 보스의 두건이다.
 # 형태는 지금의 VEIL 과 같은 줄(VeilFace.ROWS)과 같은 주름(VeilFace._point)에서 나온다. 같은 두건이 낡아 처지고 뜯긴 것이라, 저쪽을 고치면 이쪽도 따라 바뀐다.
 # 다른 점은 셋이다: 뼈 빛깔로 바랬고, 매달려 있어서 큰 주름이 깊고, 군데군데 뜯겼다(worn 이 클수록 많이).
 #
 # 그림체의 기준은 docs/design/art_style.md 다. 큰 주름과 덩어리가 먼저 읽혀야 하므로 올은 굵고, 올 사이의 골은 얕다. 머리카락 같은 잔올은 쓰지 않는다.
-# 머리의 한가운데가 원점이고, 머리의 반지름이 SKULL 이다. 속의 어둠과 두 눈은 굽지 않는다. 게임의 셰이더(assets/shaders/old_veil.gdshader)가 그려야 눈이 움직인다.
+# 머리의 한가운데가 원점이고, 머리의 반지름이 SKULL 이다. 속의 어둠과 두 눈은 굽지 않는다. 게임의 셰이더(assets/shaders/big_hood.gdshader)가 그려야 눈이 움직인다.
 
 var worn: int = 0
 var bust: int = 0                # 1 이면 대화의 얼굴이다. 천이 그림의 아래 끝까지 한 장으로 흘러내리고, 천장으로 이어진 타래까지 짓는다
@@ -536,7 +537,7 @@ func cage(what: String) -> Dictionary:
 		way.append(-out[i])
 	return {"nu": nu, "from": from, "way": way, "see": [how[2]], "far": high + float(how[1]) - float(how[0]) * (1.0 if bust == 0 or kind_ != "cloth" else -1.0)}
 
-# 게임이 그릴 형태. 단위는 장면의 것이고 hood.py 가 게임의 px 로 옮긴다
+# 게임이 그릴 형태. 단위는 장면의 것이고 shroud.py 가 게임의 px 로 옮긴다
 func form() -> Dictionary:
 	var all: Dictionary = {}
 	for e in [["cloth", 65, 37], ["brim", LOOP + 1, 13], ["wall", LOOP + 1, 4]]:

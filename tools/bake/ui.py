@@ -12,10 +12,14 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import json
 import math
 import re
+import struct
 import sys
 import time
+import zlib
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -331,38 +335,40 @@ def veil(_res):
     return s, 2.0
 
 
+def shroud():
+    """최종 보스가 뒤집어쓴 두건의 옆선(높이와 반너비)과 얼굴이 열린 자리의 둘레. 게임이 그리는 메시(assets/title/shroud.room)에서 읽는다."""
+    raw = (ROOT / "assets" / "title" / "shroud.room").read_bytes()
+    plan = json.loads(raw[8:8 + struct.unpack("<I", raw[4:8])[0]])["plan"]
+    b = np.frombuffer(zlib.decompress(base64.b64decode(plan["form"])), np.uint8).reshape(6, -1).astype(np.int64)
+    p = np.stack([((np.cumsum(b[2 * i] + b[2 * i + 1] * 256) + 32768) % 65536 - 32768) / 32.0 for i in range(3)], 1)
+    return np.array(plan["shape"]), p[-plan["rim"]:, :2]
+
+
 def prior(_res):
-    """옛 VEIL 의 이름 앞에 앉는 작은 얼굴. 정수리가 뜯겨 타래가 일어서 있고 아랫단도 해졌다. 한쪽 눈만 타고 다른 눈은 꺼져 간다(OldVeilFace)."""
+    """옛 VEIL 의 이름 앞에 앉는 작은 얼굴. 최종 보스의 두건(BigHood)을 22px 에 맞게 줄여 그린 것이다.
+    정수리는 대화 창의 얼굴(ui/OldVeilFace.gd)처럼 둥글게 오므렸다. 한쪽 눈만 타고 다른 눈은 꺼져 가지만, 둘이 나란히 보여야 얼굴로 읽힌다."""
     n, k = 26 * int(DOTS), 8
     yy, xx = (np.mgrid[0:n * k, 0:n * k] + 0.5) / (DOTS * k)
-    u = 8.4
-    x, y = (xx - 13.0) / u, (yy - 15.6) / u
-    at, wide, gape = hood_rows()
-    r = np.interp(y, at, wide, left=0.0) * 1.04
-    a = np.arcsin(np.clip(x / np.maximum(r, 1e-3), -1.0, 1.0))
-    lit = np.clip(np.sin(a) * KEY_DIR[0] + np.cos(a) * KEY_DIR[2] - 0.42 * y * -KEY_DIR[1], 0.0, 1.0)
-    v = (0.34 + 0.54 * lit) * (0.72 + 0.28 * np.cos(a * 11.0))
-    hole = np.interp(y, at, gape, left=0.0) * 1.05
-    into = (hole - np.abs(a)) * r * u
-    v = np.where(into > 0.0, 0.03, v)
-    v = np.maximum(v, 0.72 * np.exp(-((into + 0.35) / 0.55) ** 2) * (hole > 0.05))
-    # 두 눈이 나란히 보여야 얼굴로 읽힌다. 켜진 눈 하나만 보이고 안이 그 빛으로 차면 이 크기에서는 눈알이 된다
-    burn = np.hypot((x - 0.33) / 0.155, (y - 0.03) / 0.255)          # 타는 눈
-    fade = np.hypot((x + 0.33) / 0.150, (y - 0.06) / 0.205)          # 꺼져 가는 눈
-    v = np.maximum(v, np.where(into > 0.0, 0.26 * np.exp(-np.maximum(burn - 1.0, 0.0) * 2.6), 0.0))
-    v = np.where(burn < 1.0, 1.0, v)
-    v = np.where(fade < 1.0, 0.56, v)
-    jag = lambda q, f: np.abs((q * f) % 2.0 - 1.0)                   # 뜯긴 단
-    top = -0.80 - 0.13 * jag(x + 0.13, 4.3)
-    low = 0.90 + 0.24 * jag(x + 0.31, 2.7)
-    on = (np.abs(x) < r) * smooth(top - 0.04, top + 0.04, y) * smooth(low + 0.05, low - 0.05, y)
-    for x0, lean, tall, w in ((-0.50, -0.20, 1.26, 0.13), (-0.27, -0.07, 1.48, 0.11), (-0.02, 0.10, 1.32, 0.12), (0.22, 0.09, 1.58, 0.11), (0.46, 0.26, 1.34, 0.13)):      # 일어선 타래
-        rise = np.clip((-y - 0.74) / (tall - 0.74), 0.0, 1.0)
-        mid = x0 + lean * rise ** 1.4
-        strand = smooth(1.0, 0.72, np.abs(x - mid) / np.maximum(w * (1.0 - 0.82 * rise), 1e-3)) * (y < -0.70) * (y > -tall)
-        v = np.where(strand > on, 0.50 + 0.34 * rise, v)
-        on = np.maximum(on, strand)
-    on = on.astype(np.float32)
+    u = 0.092                                                   # 게임의 두건 1px 이 화면에서 차지하는 길이
+    x, y = (xx - 13.0) / u, (yy - 14.8) / u
+    side, rim = shroud()
+    r = np.interp(y, side[:, 0], side[:, 1])
+    r = np.where(y < -84.0, 66.5 * np.sqrt(np.clip(1.0 + (y + 84.0) / 40.0, 1e-4, 1.0)), r)      # 셰이더의 gathered 와 같은 둥근 정수리
+    a = np.arcsin(np.clip(x / r, -1.0, 1.0))
+    lit = np.clip(np.sin(a) * KEY_DIR[0] + np.cos(a) * KEY_DIR[2] - 0.0042 * y * -KEY_DIR[1], 0.0, 1.0)
+    v = (0.36 + 0.60 * lit) * (0.88 + 0.12 * np.cos(a * 9.0))
+    # 목에 감은 천. 겹겹이 늘어진 주름이 먼저 보인다
+    sag = y - 15.0 * (1.0 - (x / 62.0) ** 2)
+    wrap = smooth(68.0, 58.0, np.abs(x)) * smooth(36.0, 42.0, y)
+    v = v + (0.13 + 0.30 * smooth(-0.4, 0.9, np.cos(sag * 2.0 * math.pi / 21.0)) - v) * wrap
+    hole = np.zeros(x.shape, np.uint8)
+    cv2.fillPoly(hole, [np.round((rim * u + [13.0, 14.8]) * DOTS * k).astype(np.int32)], 1)
+    v = np.where(hole > 0, 0.03, v)
+    for at, size, glow in ((-30.0, 1.16, 1.0), (30.0, 1.04, 0.56)):      # 타는 눈과 꺼져 가는 눈
+        q = np.hypot((x - at) / (12.6 * size), (y - 4.0) / (20.5 * size))
+        v = np.maximum(v, np.where(hole > 0, 0.34 * glow * np.exp(-np.maximum(q - 1.0, 0.0) * 1.8), 0.0))
+        v = np.where(q < 1.0, glow, v)
+    on = ((np.abs(x) < r) * (y > -124.0) * smooth(119.0, 100.0, y)).astype(np.float32)
     s = _shrink(np.dstack([v * on] * 3 + [on]).astype(np.float32), k)
     s[..., :3] /= np.maximum(s[..., 3:], 1e-4)
     return s, 2.0

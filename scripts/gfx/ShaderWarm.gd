@@ -35,7 +35,7 @@ const LIST: Array = [
 	["veil_vignette", [Mode.RECT]],
 	["veil_cloth", [Mode.MESH]],
 	["veil_eyes", [Mode.RECT]],
-	["old_veil", [Mode.MESH]],
+	["big_hood", [Mode.MESH]],
 	["veil_ground", [Mode.MESH]],
 	["smear", [Mode.RECT]],
 	["body_tear", [Mode.RECT]],
@@ -55,11 +55,10 @@ const LIST: Array = [
 # 시험판에서만 쓰는 것. 본편을 하는 사람이 기다리지 않도록 게임이 뜰 때는 그리지 않고, 그 시험판을 열 때 warm_trial 이 그려 둔다.
 const TRIAL: Array = [
 	["decoy_husk", [Mode.MESH]],
-	["big_hood", [Mode.MESH]],
 ]
 
 # 구운 그림에만 쓰는 것. 스위치(TexLook)가 꺼져 있으면 만들지 않는다.
-const BAKED: Array[String] = ["actor_baked", "night_hollow", "device_baked", "flood", "title_pic", "title_light", "title_level", "film_pic", "flame_film", "fire", "smear", "body_tear", "decoy_husk", "big_hood"]
+const BAKED: Array[String] = ["actor_baked", "night_hollow", "device_baked", "flood", "title_pic", "title_light", "title_level", "film_pic", "flame_film", "fire", "smear", "body_tear", "decoy_husk"]
 
 # 셰이더를 놓아주면 컴파일한 것도 함께 사라진다. 게임이 끝날 때까지 붙잡아 둔다.
 var _kept: Array[Shader] = []

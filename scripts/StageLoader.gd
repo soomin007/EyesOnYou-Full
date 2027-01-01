@@ -180,6 +180,8 @@ func _process(delta: float) -> void:
 	if _skip or _rest > 0.0:
 		return
 	if _i >= ORDER.size():
+		if Shroud.ahead():                # 옛 VEIL 의 두건
+			return
 		_keep("res://scenes/stage.tscn")
 		queue_free()
 		return

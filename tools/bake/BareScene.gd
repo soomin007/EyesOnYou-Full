@@ -257,7 +257,6 @@ func form() -> Dictionary:
 	all["rim"] = _flat(hollow)
 	all["fall"] = []
 	all["shape"] = []
-	all["plug"] = []
 	_plain = false
 	var top: Vector3 = _sock_at(0.0, 0.0, 9.0)
 	all["crown"] = [top.x, top.y, top.z]

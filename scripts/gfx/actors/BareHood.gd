@@ -90,20 +90,7 @@ func _build() -> void:
 		_mesh = Pile.new(page.plan).done()
 	var c: Array = page.plan["crown"]
 	_crown = Vector3(float(c[0]), float(c[1]), float(c[2]))
-	mat = ShaderMaterial.new()
-	mat.shader = BigHood.LOOK
-	mat.set_shader_parameter("sheet", page.tex["a"])
-	mat.set_shader_parameter("dim", Vector2(float(page.plan["dim"][0]), float(page.plan["dim"][1])))
-	var still := PackedVector4Array()
-	var none := PackedVector4Array()
-	var pins := PackedVector3Array()
-	for i in BigHood.MANY:
-		still.append(Vector4(0.0, 0.0, 0.0, 1.0))
-		none.append(Vector4.ZERO)
-		pins.append(Vector3.ZERO)
-	mat.set_shader_parameter("pin", pins)
-	mat.set_shader_parameter("loose", still)
-	mat.set_shader_parameter("slid", none)
+	mat = Shroud.skin(page.plan, page.tex["a"])
 	mat.set_shader_parameter("neck", NECK)
 	mat.set_shader_parameter("spill", 640.0)
 	mat.set_shader_parameter("deep", 0.0)
@@ -349,7 +336,7 @@ func _wear() -> void:
 
 # 구운 겉면은 한 폭이다. 머리의 뒤에서 앞으로 그리고, 소켓을 맨 나중에 얹는다
 class Pile:
-	extends BigHood.Pile
+	extends Shroud.Pile
 
 	func done() -> ArrayMesh:
 		var at_: Dictionary = _seats()

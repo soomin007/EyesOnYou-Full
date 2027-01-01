@@ -3,13 +3,15 @@
 
     python tools/bake/shroud.py form                                    형태만 짓는다. 조각마다의 크기가 여기서 나온다
     python tools/bake/shroud.py skin [--only p0,r1] [--tags 0,eye] [--res 1] [--spp 1]     날것은 BAKE_RAW/shroud 에
-    python tools/bake/shroud.py pack                                    assets/baked/actors/shroud.room
+    python tools/bake/shroud.py pack                                    assets/title/shroud.room (작은 두건은 assets/baked/actors/bare.room)
     python tools/bake/shroud.py view 그림.png                           겉면을 펼친 그림을 모아 본다
     python tools/bake/shroud.py look 그림.png [--spins 0,-34]           다 입은 모습을 앞에서 한 번에 찍어 본다. 형태와 빛을 고를 때 쓴다
     모두 앞에 --suit bare 를 붙이면 작은 두건의 것이 된다
 
-장면은 ShroudScene.gd 와 BareScene.gd 다. 옛 VEIL 의 두건(hood.py)과 같은 길로 굽는다. 다른 점은 겉이 한 장이 아니라 여러 폭이라는 것이다.
-폭마다 겉면을 따로 펼쳐 구우므로, 게임(scripts/gfx/actors/BigHood.gd)에서 폭이 저마다 벌어지고 흘러내린다.
+큰 두건은 대화 창에 나오는 옛 VEIL 의 얼굴(scripts/ui/OldVeilFace.gd)도 쓰므로, 처음에 받는 파일(pck)에 든다.
+
+장면은 ShroudScene.gd 와 BareScene.gd 다. 그림을 찍지 않고 겉면을 펼쳐 굽는다. 게임은 같은 겉면을 삼각형으로 갖고 있다가 돌리므로(scripts/gfx/Shroud.gd)
+천과 얼굴의 단과 속의 어둠이 한 물건으로 돈다. 큰 두건은 폭마다 겉면을 따로 구우므로, 보스전(scripts/gfx/actors/BigHood.gd)에서 폭이 따로따로 벌어지고 흘러내린다.
 이름이 i 로 시작하는 겉면은 그 폭의 속이다. 벌어진 틈으로 보이는 먼 쪽의 천이라 절반의 크기로 굽는다.
 빛은 여섯을 굽는다. 고개를 왼쪽, 앞, 오른쪽으로 돌렸을 때의 방의 빛 셋과, 두 눈이 하나씩 천에 던지는 빛 둘과,
 폭 하나만 따로 놓았을 때의 빛이다. 마지막 것이 없으면 다른 폭에 덮여 있던 데가 벌어졌을 때 새카맣게 나온다.
@@ -18,12 +20,16 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import io
 import json
 import sys
+import zlib
 from pathlib import Path
 
 import cv2
 import numpy as np
+from PIL import Image
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -31,17 +37,34 @@ import acts  # noqa: E402
 import bake  # noqa: E402
 import roomfile  # noqa: E402
 from acts import Raw  # noqa: E402
-from hood import LOOK, UNIT, packed, webp  # noqa: E402
 from title import EYE, EYE2, LAMP, SKY  # noqa: E402
 
 # 장면, 그림의 왼쪽 칸의 너비(오른쪽에 절반 크기의 칸이 붙는다), 묶음의 한도, 속까지 굽는 폭, 폭 하나만 놓았을 때의 빛을 굽는가
 SUITS = {"shroud": ("res://tools/bake/ShroudScene.gd", 1024, 440_000, ("p3", "p4"), True),
          "bare": ("res://tools/bake/BareScene.gd", 640, 150_000, ("p0",), False)}
 SUIT = "shroud"
+UNIT = 10.0 / 3.0                # 장면의 몇이 게임의 1px 인가
+LOOK = {"exposure": 1.9, "lift": 0.0, "halo": 0.0}
 TEXEL = 1.6                      # 게임의 1px 에 화소 몇을 담는가
 SPP = 900
 SPINS = (-40, 0, 40)
 PUT = {"page": 19, "who": 0, "phase": -1, "worn": 1, "skin": 1}
+
+
+def packed(planes: list[np.ndarray]) -> str:
+    """정수의 줄들을 이웃과의 차이로 바꿔 누른다. 게임에서는 Shroud.Pile 이 푼다"""
+    out = b""
+    for v in planes:
+        d = np.diff(v.astype(np.int64), prepend=0) % 65536
+        out += (d % 256).astype(np.uint8).tobytes() + (d // 256).astype(np.uint8).tobytes()
+    return base64.b64encode(zlib.compress(out, 9)).decode("ascii")
+
+
+def webp(img: np.ndarray, quality: int) -> bytes:
+    """투명도도 조금 눌러 담는다. 올의 가장자리는 어차피 게임에서 줄여 그리며 뭉개진다"""
+    b = io.BytesIO()
+    Image.fromarray((img * 255.0 + 0.5).astype(np.uint8)).save(b, "WEBP", quality=quality, alpha_quality=80, method=6, exact=True)
+    return b.getvalue()
 
 
 def scene() -> str:
@@ -63,7 +86,6 @@ def sizes(f: dict) -> dict[str, tuple[int, int]]:
         out["i" + n[1:]] = (out[n][0] // 2, out[n][1] // 2)
     if SUIT == "shroud":
         out["tress"] = (round(64 * TEXEL), round(180 * TEXEL))
-        out["cord"] = (28, round(96 * TEXEL))
     for i, row in enumerate(f["fall"]):
         out[f"fall{i}"] = (100, 10)
     return out
@@ -142,14 +164,19 @@ def cmd_pack(a: argparse.Namespace) -> int:
     points = [np.array(f[n]["p"], np.float64) for n in grids] + [np.array(row[0], np.float64) for row in f["fall"]] + [np.array(f["rim"], np.float64)]
     every = np.concatenate([p.reshape(-1, 3) for p in points]) / UNIT
     rim = points[-1].reshape(-1, 3) / UNIT
-    plan = {"n": len(every), "shape": f["shape"], "plug": [[round(v, 3) for v in row] for row in f["plug"]], "grids": [[n, int(f[n]["nu"]), int(f[n]["nv"])] for n in grids], "wide": [[round(v / UNIT * 1.30, 2) for v in row[1]] for row in f["fall"]], "rim": len(rim),
+    plan = {"n": len(every), "shape": f["shape"], "grids": [[n, int(f[n]["nu"]), int(f[n]["nv"])] for n in grids], "wide": [[round(v / UNIT * 1.30, 2) for v in row[1]] for row in f["fall"]], "rim": len(rim),
             "axis": [round(float(v), 2) for v in rim.mean(0)], "dim": [round(WIDE / wide, 6), 0.0],
             "cells": {n: [round(v, 6) for v in (x / wide, y / tall, (x + w) / wide, (y + h) / tall)] for n, (x, y, w, h) in at.items()},
             "form": packed([np.round(every[:, i] * 32.0) for i in range(3)])}
     if "crown" in f:
         plan["crown"] = [round(v, 2) for v in f["crown"]]
     body = webp(img, a.quality)
-    size = roomfile.bundle(SUIT, plan, {"a": body}, "actors", mips=True)
+    if SUIT == "shroud":
+        whole = roomfile.wrap(plan, {"a": body}, mips=True)
+        (acts.ROOT / "assets" / "title" / "shroud.room").write_bytes(whole)
+        size = len(whole)
+    else:
+        size = roomfile.bundle(SUIT, plan, {"a": body}, "actors", mips=True)
     print(f"[{SUIT}] 그림 {wide}x{tall}, {len(body)} B, 점 {len(every)}, 모두 {size} B")
     return 0 if size <= SUITS[SUIT][2] else 1
 
@@ -164,7 +191,7 @@ def cmd_view(a: argparse.Namespace) -> int:
 
 
 def cmd_look(a: argparse.Namespace) -> int:
-    see = [f"p{i}" for i in range(7)] + ["stitch", "tie", "drip", "tress", "cord", "void"] if SUIT == "shroud" else ["p0", "p1", "stitch", "sock", "void"]
+    see = [f"p{i}" for i in range(7)] + ["stitch", "tie", "drip", "tress", "void"] if SUIT == "shroud" else ["p0", "p1", "stitch", "sock", "void"]
     spins = [int(v) for v in a.spins.split(",")]
     every = [{"name": f"look{i}", "eye": (0.0, 45.0 * UNIT), "box": [-150 * UNIT, -215 * UNIT, 300 * UNIT, 380 * UNIT], "scale": a.scale / UNIT, "spp": 64, "near": 700.0, "far": 6000.0,
               "see": see, "lights": LAMP | SKY | EYE, "set": {**PUT, "spin": v}, "clean": [[0, 1], [1, 4], [2, 2], [3, 5]]} for i, v in enumerate(spins)]

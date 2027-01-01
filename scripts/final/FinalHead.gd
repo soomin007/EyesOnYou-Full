@@ -51,7 +51,7 @@ var _dice := RandomNumberGenerator.new()
 var _glance_at: Vector2 = Vector2.ZERO   # 요원 말고 잠깐 바라보는 곳
 var _glance_t: float = 0.0
 var _tilt: float = 0.0                   # 고개를 갸웃한 정도(0~1)
-var hood: BigHood = null                 # 그림. 큰 두건이 머리의 자리를 따라온다. 그림이 오지 않았으면 동그라미로 그린다
+var hood: BigHood = null                 # 그림. 큰 두건이 머리의 자리를 따라온다
 
 # 끊어진 케이블의 토막. 머리보다 먼저 떨어질 자리에 떨어져 한 번 튀고 사라진다.
 class Bit:
@@ -255,9 +255,8 @@ func _physics_process(delta: float) -> void:
 			back = move_toward(back, DEEP + 60.0, delta * 260.0)
 
 func _ready() -> void:
-	if BigHood.able():
-		hood = BigHood.of(self)
-		stage.host.add_child(hood)
+	hood = BigHood.of(self)
+	stage.host.add_child(hood)
 	_shade = Node2D.new()
 	_shade.name = "HeadShade"
 	_shade.z_index = -3                      # 가운데 발판(-4)의 앞이고 요원의 뒤다
@@ -266,8 +265,6 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_shade.queue_redraw()
-	if hood == null:
-		queue_redraw()
 
 # 떨어질 자리의 그늘이 짙은 정도. 첫 다발이 끊길 때 나타나 떨어질 때까지 짙어진다. 닿은 다음에는 두건의 밑에 지는 그늘(big_hood.gdshader 의 rest)이 잇는다.
 func dark() -> float:
@@ -315,24 +312,6 @@ func _paint_shade() -> void:
 		var q: int = first + i * 2
 		idx.append_array([q, q + 1, q + 2, q + 1, q + 3, q + 2])
 	RenderingServer.canvas_item_add_triangle_array(_shade.get_canvas_item(), idx, pts, cols)
-
-# 네모로 그린 모습. 얼굴은 바라보는 쪽으로 함께 옮겨 간다.
-func _draw() -> void:
-	if hood != null:
-		return
-	var eye := Vector2(640.0, 170.0)
-	var k: float = 1.0 - Depth.pull(back)
-	draw_set_transform(Depth.seen(global_position, back, eye) - global_position, lean, Vector2(k, k))
-	var far: float = clampf(back / DEEP, 0.0, 1.0)
-	draw_circle(Vector2.ZERO, R + 6.0, Color(0.20, 0.16, 0.27).lerp(Color(0.11, 0.09, 0.16), far).lerp(Color.WHITE, flash * 0.5))
-	var face: Vector2 = (look - global_position).limit_length(260.0) / 260.0 * Vector2(30.0, 18.0)
-	draw_set_transform(Depth.seen(global_position, back, eye) - global_position + face * k, lean, Vector2(k * 0.78, k))
-	draw_circle(Vector2(0.0, 6.0), 70.0, Color(0.93, 0.92, 0.94).lerp(Color(0.62, 0.58, 0.70), far))
-	for s: float in [-1.0, 1.0]:
-		if worn == 0 or s < 0.0:
-			draw_line(Vector2(s * 40.0, 0.0), Vector2(s * 14.0, 4.0), Color(0.2, 0.16, 0.26), 4.0)
-		else:
-			draw_circle(Vector2(s * 27.0, 0.0), 11.0, Color(1.0, 0.55, 0.95))
 
 func _land() -> void:
 	_to(Act.DOWN)

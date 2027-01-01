@@ -19,7 +19,6 @@ const FILES: Dictionary = {
 	"actors/robo": [236560, "4cffba3b"],
 	"actors/sentinel": [363002, "f502252f"],
 	"actors/shield": [246000, "74729f89"],
-	"actors/shroud": [157722, "19574836"],
 	"actors/sniper": [197296, "7a59697d"],
 	"actors/swarm": [187476, "032f98df"],
 	"acts/act1": [239058, "ad6061e1"],

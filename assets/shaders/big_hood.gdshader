@@ -2,9 +2,9 @@ shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
 
 // 최종 보스가 첫째 장과 둘째 장에 뒤집어쓴 큰 두건(scripts/gfx/actors/BigHood.gd)과, 그것이 흘러내린 뒤의 작은 두건(BareHood.gd).
-// 옛 VEIL 의 두건(old_veil.gdshader)과 같은 천이고, 꼭짓점을 여기서 돌리는 것도 같다.
-// 다른 점은 둘이다. 천이 한 장이 아니라 여러 폭이라 폭마다 매달린 자리를 축으로 벌어지고 흘러내린다(pin, loose, slid).
-// 또 보는 눈이 방의 눈(화면 앞 1300px)이라 방과 정비 팔과 같은 원근으로 보인다(seat).
+// 대화 창에 나오는 옛 VEIL 의 얼굴(scripts/ui/OldVeilFace.gd)도 큰 두건이라 이것으로 그린다.
+// 머리는 납작한 그림이 아니라 겉면의 삼각형이고 꼭짓점을 여기서 돌린다. 천이 여러 폭이라 폭마다 매달린 자리를 축으로 벌어지고 흘러내린다(pin, loose, slid).
+// 보는 눈이 방의 눈(화면 앞 1300px)이라 방과 정비 팔과 같은 원근으로 보인다(seat).
 //   VERTEX  = 머리의 한가운데에서 잰 자리(px)
 //   CUSTOM0 = x 앞뒤 자리, y 바깥을 보는 쪽(올에서는 올이 가는 쪽), zw 양옆에 붙은 두 면이 보는 쪽. 방향은 수 하나에 접혀 있다(unfold)
 //   CUSTOM1 = x 올의 반너비, y 매달린 자리에서 먼 정도(0~1), z 눈의 판에서 세로 자리, w 갈래 + 16 * 폭의 번호
@@ -12,7 +12,7 @@ render_mode unshaded, blend_premul_alpha;
 //             어둠에서는 UV.x 가(UV.y 가 1 이면 또렷하게 끊지 않고 그대로 스러진다), 눈의 판에서는 x 와 z 가 판 위의 자리이고 UV.x 가, 가장자리로 가며 옅어지는 몫이다
 //   천장으로 오르는 케이블은 다르게 적는다: VERTEX.x 는 천에서 천장까지의 몫, CUSTOM0 은 꽂힌 자리와 거기서 뻗어 나온 쪽,
 //             CUSTOM1 은 x 가운데에서 옆으로 벌린 거리, y 뻗어 나온 길이 + 1000 * 줄의 번호, z 천장에서 옆으로 비켜난 거리다
-//             줄의 번호는 1~3 이 머리를 매단 굵은 다발이고, 4~6 이 천에 꽂힌 가는 케이블의 천 앞에 놓인 토막이고, 7~9 가 그 케이블의 천장 쪽 토막이다. 천장 쪽은 머리의 뒤에 그려야 팔의 레일에 가려진다
+//             줄의 번호는 1~3 이고, 머리를 천장에 매단 굵은 다발이다. 머리의 뒤에 그린다
 //   천에서는 CUSTOM1.z 가 1 이면 천의 속이다. 등을 돌린 면만 그린다. 벌어진 두건과 속이 빈 두건에서 먼 쪽의 천이 이것으로 보인다.
 //             3 이면 바닥에 누운 뒤쪽 자락이다. 몸의 뒤에 있으므로 속의 어둠보다 먼저 그린다
 //             2 이면 밑에 받친 천이다. 겉과 같은 그림을 조금 작고 어둡게 먼저 깔아, 주름과 주름 사이의 가는 틈이 접힌 그늘로 보이게 한다
@@ -20,8 +20,50 @@ render_mode unshaded, blend_premul_alpha;
 //   그늘에서는 VERTEX 가 발판 위의 자리(x, 깊이)이고 UV.x 가 짙기다
 //   COLOR   = 흰색으로 둔다. 노드와 부모의 modulate 가 여기로 온다
 
-#include "res://assets/shaders/old_veil_common.gdshaderinc"
-#include "res://assets/shaders/old_veil_eye.gdshaderinc"
+#include "res://assets/shaders/fx_light.gdshaderinc"
+
+const vec3 BONE = vec3(0.96, 0.925, 0.885);
+const vec3 TONE = vec3(0.62, 0.30, 1.0);                 // 보라는 빛에만 쓴다
+
+uniform vec4 pose = vec4(0.0);                           // 고개를 옆으로, 위로 돌린 각, 갸웃한 각, 부푼 정도
+global uniform float lights_out;                         // 방의 불이 꺼진 정도. 천만 어두워지고 스스로 내는 빛은 남는다
+
+// 옆으로 먼저 돌리고 그다음 끄덕인다
+vec3 turned(vec3 p, vec2 a) {
+	float c = cos(a.x), s = sin(a.x);
+	p = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+	c = cos(a.y);
+	s = sin(a.y);
+	return vec3(p.x, c * p.y + s * p.z, c * p.z - s * p.y);
+}
+
+// 바랜 뼈 빛깔의 천. l 은 투명도를 곱한 밝기와 투명도다. 그늘에는 방의 푸른 기가 든다
+vec3 cloth(vec4 l) {
+	return BONE * mix(vec3(0.74, 0.80, 1.0), vec3(1.0), smoothstep(0.10, 0.62, l.r)) * (l.r * 0.95 + l.a * 0.035);
+}
+
+float hash(float n) { return fract(sin(n * 12.9898 + 4.1) * 43758.5453); }
+
+float soft_noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash(i.x + i.y * 57.0), b = hash(i.x + 1.0 + i.y * 57.0), c = hash(i.x + (i.y + 1.0) * 57.0), d = hash(i.x + 1.0 + (i.y + 1.0) * 57.0);
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// 수 하나에 접어 둔 방향을 편다. 접는 쪽은 Shroud.Pile._fold 다
+vec3 unfold(float f) {
+	float up = floor(f / 4096.0);
+	vec2 e = vec2(f - up * 4096.0, up) / 4095.0 * 2.0 - 1.0;
+	vec3 n = vec3(e, 1.0 - abs(e.x) - abs(e.y));
+	float t = clamp(-n.z, 0.0, 1.0);
+	return normalize(n + vec3(n.x >= 0.0 ? -t : t, n.y >= 0.0 ? -t : t, 0.0));
+}
+
+float lump(vec2 q, vec2 r) {
+	vec2 u = pow(abs(q) / r, vec2(2.35));
+	return (pow(u.x + u.y, 1.0 / 2.35) - 1.0) * min(r.x, r.y);
+}
 
 const int MANY = 8;
 const float FAR = 1300.0;                                // 방의 눈에서 요원의 줄까지. Depth.EYE_D 와 같다
@@ -56,9 +98,11 @@ uniform vec4 inner = vec4(0.0);                          // 속천의 그림이 
 uniform vec4 soak = vec4(0.0);                           // 정수리의 소켓으로 흘러드는 남의 빛. 빛깔과 세기
 uniform vec3 crown = vec3(0.0, -84.0, -21.0);            // 소켓의 자리
 uniform float cut = 0.0;                                 // 천장으로 오르던 다발이 끊겨 말려 올라간 정도
-uniform vec4 hang[6];                                    // 줄마다 끊어진 끝이 매달려 있는 자리(머리에서 잰다)와 끊긴 정도. 0 이면 제자리에 꽂혀 있다. 앞의 셋이 굵은 다발이고 뒤의 셋이 가는 케이블이다
-uniform vec3 front = vec3(1.0);                          // 가는 케이블이 천의 앞에 보이는가
+uniform vec4 hang[3];                                    // 다발마다 끊어진 끝이 매달려 있는 자리(머리에서 잰다)와 끊긴 정도. 0 이면 제자리에 이어져 있다
 uniform float clock = 0.0;
+uniform float shut = 0.0;                                // 다발이 지나가던 정수리를 둥글게 오므려 닫은 정도. 다발 없이 그리는 얼굴에만 쓴다
+uniform float ring = 0.0;                                // 뒤에서 오는 빛. 모습을 드러내지 않은 얼굴에만 쓴다
+uniform vec4 window = vec4(-20000.0, -10000.0, 10000.0, 20000.0);      // 보이는 높이(머리에서 잰 px). 위의 둘과 아래의 둘 사이에서 스러진다
 
 // 꼭짓점에서 화소로 넘기는 값은 넷씩 묶는다. 오래된 그래픽 칩은 15줄까지만 넘길 수 있고 엔진이 그중 9줄을 쓴다(tools/shader_rows.py)
 varying vec4 v_pw;
@@ -75,7 +119,7 @@ varying vec4 v_fo;
 varying flat vec4 v_km;
 #define v_kind v_km.w
 #define v_mix v_km.xyz                                 // 세 빛을 섞는 몫
-#define v_near v_un.zw                                     // 두 눈에 가까운 정도. 눈의 빛은 가까운 천에만 번진다. 테두리를 다 물들이면 커다란 눈알로 보인다. 줄에서는 보이는 토막의 처음과 끝이다
+#define v_near v_un.zw                                     // 두 눈에 가까운 정도. 눈의 빛은 가까운 천에만 번진다. 테두리를 다 물들이면 커다란 눈알로 보인다.
 varying vec4 v_lk;
 #define v_keep v_lk.w                                    // 천의 폭이 붙어 있는 정도. 한 폭의 꼭짓점은 모두 같은 값이다
 #define v_lie v_lk.xyz                                      // 바닥에 누운 자락인가와, 구겨져 접힌 자리의 그늘과, 정수리의 소켓에 가까운 정도(속천에서는 얼굴에서 먼 정도). 줄에서는 끊어진 끝의 무늬와 가닥의 수와 해진 길이다
@@ -102,6 +146,25 @@ vec2 on_glass(vec3 q) {
 vec3 hung(vec3 p) {
 	float up = p.y / min(crown.y, -1.0), thin = 1.0 - drawn * (0.32 * smoothstep(-0.05, 0.55, up) + 0.30 * smoothstep(0.45, 0.95, up));
 	return vec3(p.x * thin, p.y, p.z * thin - crown.z * thin * drawn * smoothstep(0.25, 1.0, up));
+}
+
+// 다발이 지나가던 정수리를 둥글게 오므린다. 눈썹 위(-84)로 h 만큼 올라간 천을 몇 배로 오므리는가
+float drawn_in(float h) {
+	float wide = 30.0 + 38.0 * (1.0 - smoothstep(-6.0, 44.0, h));        // 그 높이에서 다발을 감싼 천의 반너비(Shroud 의 shape)
+	return 66.5 * (1.0 - min(h / 50.0, 1.0)) / wide;
+}
+
+// 오므린 다음의 자리. 머리 꼭대기의 한 점으로 모인다. lap 은 두 폭이 솔기에서 겹친 거리다
+vec3 gathered(vec3 p, float lap) {
+	float h = max(-84.0 - p.y, 0.0), left = 1.0 - min(h / 50.0, 1.0), m = drawn_in(h), back = 14.0 * (left - 1.0);
+	return mix(p, vec3((p.x - lap) * m + lap, -124.0 + 40.0 * left * left, back + (p.z - back) * m), shut * step(0.001, h));
+}
+
+// 그 자리(p 는 오므리기 전이다)에서 겉이 보는 쪽
+vec3 crowned(vec3 n, vec3 p) {
+	float h = max(-84.0 - p.y, 0.0), rise = 1.6 * (1.0 - min(h / 50.0, 1.0));
+	vec3 up = vec3(n.x * rise, n.y * drawn_in(h) + dot(p.xz, n.xz) * (drawn_in(h + 0.5) - drawn_in(h - 0.5)), n.z * rise);
+	return normalize(mix(n, normalize(up + vec3(0.0, -0.0001, 0.0)), shut * smoothstep(0.0, 6.0, h)));
 }
 
 // 속이 빈 천이 제 무게로 내려앉은 모양. 옆은 접혀 겹겹이 불룩해지고, 이마는 처지고, 정수리는 한쪽으로 넘어간다.
@@ -158,25 +221,19 @@ void vertex() {
 		from = rolled(turned(from, a));
 		out_ = rolled(turned(out_, a));
 		float arm = mod(CUSTOM1.y, 1000.0), half_ = CUSTOM1.x;
-		int one = int(CUSTOM1.y * 0.001) - 1, two = one > 5 ? one - 3 : one;
-		vec4 off = hang[two];
-		// 끊긴 줄은 천장에서 곧게 늘어진다. 굵은 다발은 속의 가닥마다 끊어진 길이가 다르다
+		int one = int(CUSTOM1.y * 0.001) - 1;
+		vec4 off = hang[one];
+		// 끊긴 다발은 천장에서 곧게 늘어지고, 속의 가닥마다 끊어진 길이가 다르다
 		from = mix(from, off.xyz, off.w);
 		out_ = normalize(mix(out_, vec3(0.0, -1.0, 0.0), off.w));
 		half_ *= mix(1.0, 0.70 + 0.30 * smoothstep(0.0, 0.10, t), off.w);
-		v_lie = vec3(float(two) * 11.0, two < 3 ? 9.0 : 2.0, (two < 3 ? 0.20 : 0.07) * off.w);
+		v_lie = vec3(float(one) * 11.0, 9.0, 0.20 * off.w);
 		vec3 q = rope(t, from, out_, arm, CUSTOM1.z);
 		vec2 at = on_glass(q), way = on_glass(rope(t + 0.02, from, out_, arm, CUSTOM1.z)) - at;
 		way = normalize(way + vec2(0.0, -0.0001));
 		at += vec2(-way.y, way.x) * half_ * FAR / (seat.z - q.z);
 		v_at = vec3(t, sign(CUSTOM1.x), off.w);
 		v_keep = 1.0 - max(step(1.5, slid[id].w) * step(cut, 0.0), step(0.99, cut));      // 폭이 떨어져 나가면 거기 꽂힌 케이블도 끊긴다
-		v_near = vec2(-1.0, 2.0);
-		if (two > 2) {
-			bool near_ = front[two - 3] > 0.5, whole = off.w > 0.0;
-			if (one < 6) v_near = near_ ? vec2(-1.0, whole ? 2.0 : 0.35) : vec2(2.0, -1.0);
-			else if (near_) v_near = whole ? vec2(2.0, -1.0) : vec2(0.35, 2.0);
-		}
 		VERTEX = at;
 	} else if (kind > 0.5 && kind < 1.5) {
 		v_at = vec3(0.0);
@@ -193,6 +250,12 @@ void vertex() {
 			near = spun(near, r);
 			past = spun(past, r);
 			big = spun(big, r);
+			if (shut > 0.0) {
+				near = crowned(near, p);
+				past = crowned(past, p);
+				big = crowned(big, p);
+				p = gathered(p, id == 4 || id == 5 ? 3.5 : (id == 3 || id == 6 ? -3.5 : 0.0));
+			}
 			v_open = s.w;
 			v_keep = l.w;
 			vec2 d0 = p.xy - at0.xy, d1 = p.xy - at1.xy;
@@ -298,7 +361,6 @@ void fragment() {
 		float wide = (v_at.y * 0.5 + 0.5) * v_lie.y * 0.999, strand = floor(wide), tip = fract(wide) * 2.0 - 1.0;
 		float worn = v_lie.z * (0.25 + 0.75 * fract(sin((strand + v_lie.x) * 12.9898) * 43758.5453) + 0.20 * tip * tip);
 		float left = v_lie.z > 0.0 ? smoothstep(worn, worn + 0.012, v_at.x) : 1.0;      // 끊어진 끝은 가닥마다 들쭉날쭉하고 끝이 둥글다
-		left *= step(v_near.x, v_at.x) * step(v_at.x, v_near.y);
 		a = pic.a * v_keep * left;
 		c *= mix(0.45, 1.0, fade) * v_keep * left;        // 천장으로 갈수록 방의 그늘에 잠긴다
 	} else if (v_kind < 3.5 && v_at.y > 0.5 && v_at.y < 1.5) {      // 먼 쪽 천의 속
@@ -319,9 +381,11 @@ void fragment() {
 		c += TONE * dot(off.rg * lit.yz * v_near, 0.10 + 0.90 * crest) * edge;
 		c += TONE * dot(lit.yz * v_near, vec2(0.16)) * (0.25 + l) * inside * pic.a;
 		c += soak.rgb * soak.a * v_lie.z * (0.06 * pic.a + 1.1 * l) * cover;
+		float brink = 1.0 - clamp(v_face, 0.0, 1.0);
+		c += TONE * ring * brink * brink * brink * (0.10 * pic.a + 1.6 * max(lamp.r, lamp.b)) * edge;
 		c += vec3(1.0, 0.90, 1.0) * lit.w * (0.10 + 0.55 * l) * q.a;
 		a = q.a * v_keep;
 		c *= v_keep;
 	}
-	COLOR = vec4(c * COLOR.rgb, a) * COLOR.a;
+	COLOR = vec4(c * COLOR.rgb, a) * COLOR.a * smoothstep(window.x, window.y, v_p.y) * smoothstep(window.w, window.z, v_p.y);
 }

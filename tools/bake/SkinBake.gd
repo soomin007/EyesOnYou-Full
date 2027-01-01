@@ -1,6 +1,6 @@
 extends "res://tools/bake/TitleBake.gd"
 
-# 겉면을 펼쳐서 굽는 하니스. tools/bake/hood.py 의 skin 이 띄운다(acts.SKIN_ARGS). 그림의 목록은 TitleBake 와 같고 두 가지를 더 안다.
+# 겉면을 펼쳐서 굽는 하니스. tools/bake/shroud.py 의 skin 이 띄운다(acts.SKIN_ARGS). 그림의 목록은 TitleBake 와 같고 두 가지를 더 안다.
 #   skin  장면의 cage(이름)이 주는 격자를 따라 겉면을 굽는다. w, h 가 화소 수다(배율이 1일 때). with 는 함께 보일 층이다
 #   form  장면의 form() 이 주는 형태를 <name>.json 에 그대로 적는다. 게임의 메시가 여기서 나온다
 

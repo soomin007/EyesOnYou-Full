@@ -42,8 +42,6 @@ const PATCHES: Array[Array] = [
 	[-1.10, 66.0, 42.0, 54.0, 7.0, 12.0, 0.84],
 	[1.02, -48.0, 40.0, 44.0, -14.0, 11.0, 0.88],
 ]
-# 케이블이 천을 뚫고 들어간 자리. [각, 높이, 뻗어 나온 쪽(앞, 위, 옆)]
-const PLUGS: Array[Array] = [[-0.62, -86.0, Vector3(-0.30, -0.80, 0.45)], [0.34, -98.0, Vector3(0.10, -0.90, 0.40)], [-1.20, -44.0, Vector3(-0.70, -0.60, 0.25)]]
 # 천의 등성이. 정수리에서 자락까지 길게 내려온다. [각, 아래로 100px 내려가며 기우는 각, 높이(px), 너비(라디안), 시작, 끝]
 const RIDGES: Array[Array] = [
 	[-2.30, 0.06, 8.0, 0.15, -118.0, 260.0], [-1.94, -0.05, 9.0, 0.13, -118.0, 260.0], [-1.60, 0.07, 9.0, 0.12, -118.0, 260.0], [-1.27, -0.04, 7.0, 0.10, -118.0, 60.0], [-1.18, -0.03, 9.0, 0.10, 40.0, 260.0],
@@ -79,7 +77,6 @@ func build(kit: RefCounted) -> void:
 		_as("tie", _lacing)
 		_as("drip", _drip)
 		_as("tress", _tress)
-		_as("cord", _lone)
 		_as("void", _gloom)
 	var far: float = 1.75                       # 옛 두건보다 큰 만큼 빛을 멀리 둔다
 	_spotlight(_swung(Vector3(1250.0, -1050.0, -760.0) * far), _swung(Vector3(150.0, -100.0, 0.0)), 130.0 * far, 3.8, Color(0.82, 0.86, 1.0), Vector2(18.0, 30.0))      # 옆과 뒤가 하얗게 타면 주름이 사라진다
@@ -214,11 +211,6 @@ func _shell_at(i: int, a: float, y: float, rise: float) -> Vector3:
 		r += 4.6 * exp(-d / 34.0) * (cos((d + 5.0 * sin(y * 0.031 + side_)) / 23.0 * TAU) - 0.35) * smoothstep(-112.0, -76.0, y)      # 얼굴의 둘레로 나란한 주름
 		var fade: float = smoothstep(-108.0, -70.0, y) * (1.0 - 0.45 * smoothstep(60.0, 110.0, y))
 		fore = (11.0 + 2.2 * sin(y * 0.055 + 1.7 * side_)) * hem * fade
-		var near_: Vector2 = _near_plug(a, y)
-		var hole: float = near_.x
-		var pin_: Array = PLUGS[int(near_.y)]
-		var way_: float = atan2(y - float(pin_[1]), (a - float(pin_[0])) * 80.0)
-		r += 6.5 * exp(-pow(hole / 7.5, 2.0)) + 1.6 * exp(-hole / 15.0) * cos(7.0 * way_)            # 뚫린 자리의 천이 케이블을 따라 솟아 있고, 둘레로 주름이 뻗는다
 		if y < -68.0 and absf(a) < 0.2:                        # 솔기에서 두 폭이 겹쳐 도드라진다
 			r += 1.6 * exp(-pow(a * _half(y) / 5.0, 2.0))
 	r = maxf(r, 6.0)
@@ -236,15 +228,6 @@ func _patches() -> Array:
 
 func _count() -> int:
 	return _many() + _patches().size()
-
-# 케이블이 뚫고 들어간 자리까지의 거리(px)와 그 번호
-static func _near_plug(a: float, y: float) -> Vector2:
-	var best := Vector2(999.0, -1.0)
-	for i in PLUGS.size():
-		var d: float = Vector2((a - float(PLUGS[i][0])) * maxf(_half(y), 40.0), y - float(PLUGS[i][1])).length()
-		if d < best.x:
-			best = Vector2(d, float(i))
-	return best
 
 func _where(i: int, u: float, v: float) -> Vector2:
 	var a: Vector2 = _row(i)["a"]
@@ -308,7 +291,7 @@ func _there(i: int, a: float, y: float, rough: float) -> bool:
 	for e in RIPS:
 		if int(e[0]) == i and Vector2((a - float(e[1])) * 100.0 / float(e[3]), (y - float(e[2])) / float(e[4])).length() < rough:
 			return false
-	return _near_plug(a, y).x > 3.6 * rough or i in [IN_L, IN_R]
+	return true
 
 # 뜯긴 자리. [폭, 각, 높이, 반너비, 반높이(px)]
 const RIPS: Array[Array] = [[SIDE_R, 1.12, 96.0, 8.0, 15.0], [SIDE_R, 1.42, 150.0, 6.0, 20.0], [SIDE_L, -1.52, 34.0, 7.0, 13.0], [SIDE_R, 0.86, -78.0, 7.0, 8.0]]
@@ -517,15 +500,6 @@ func _stitches() -> void:
 			var side_: int = SIDE_L if f < 0.0 else SIDE_R
 			pts.append(_shell_at(side_, f * 9.5 / _half(at_y), at_y, 3.6 * (1.0 - f * f) + (0.6 if side_ == SIDE_L else 2.0) - (4.0 if absf(f) > 0.99 else 0.0)) * U)
 		_black_line(pts, 1.75)
-	for i in PLUGS.size():                                   # 천을 뚫고 들어간 케이블의 밑동
-		var row: PackedVector3Array = _plug(i)
-		_black_line(PackedVector3Array([(row[0] - row[1] * 9.0) * U, (row[0] + row[1] * 9.0) * U]), 3.3)
-
-# 케이블이 뚫고 들어간 자리와, 거기서 뻗어 나온 쪽
-func _plug(i: int) -> PackedVector3Array:
-	var e: Array = PLUGS[i]
-	var a: float = float(e[0])
-	return PackedVector3Array([_shell_at(SIDE_L if a < 0.0 else SIDE_R, a, float(e[1]), -4.0), (e[2] as Vector3).normalized()])
 
 # 가슴 앞에서 두 폭을 얽은 검은 케이블. 느슨해서 가운데가 처져 있다. [왼쪽 높이, 오른쪽 높이, 처진 깊이]
 const LACES: Array[Array] = [[70.0, 78.0, 15.0], [94.0, 88.0, 26.0]]
@@ -597,18 +571,6 @@ func _tress() -> void:
 	for v: float in [0.25, 0.75]:                       # 다발을 묶은 띠
 		k.block(AWAY + Vector3(-26.0, -120.0 - LONG * v - 3.4, -12.0) * U, AWAY + Vector3(25.0, -120.0 - LONG * v + 3.4, 14.5) * U, Kit.M.PLAIN, {"tint": Color(0.075, 0.077, 0.084), "b": Vector4(0.9, 0.40, 0.0, 0.0), "r": 10.0})
 
-# 따로 꽂힌 케이블 한 줄. 이것도 길이로 잇대어 쓴다. 겉에 줄무늬가 있고 한 군데에 쇠테를 물렸다
-const LINE_L: float = 96.0
-const LINE_R: float = 4.0
-
-func _lone() -> void:
-	var at_: Vector3 = AWAY * 1.12 + Vector3(0.0, -130.0, 0.0) * U
-	k.bar(Kit.S.CYL, at_ + Vector3(0.0, 12.0, 0.0) * U, at_ - Vector3(0.0, LINE_L + 12.0, 0.0) * U, LINE_R * U, LINE_R * U, Kit.M.PLAIN, {"tint": RUBBER, "b": Vector4(0.0, 0.42, 0.0, 0.0)})
-	for q in 7:
-		var y: float = -LINE_L * (0.08 + 0.055 * float(q))
-		k.bar(Kit.S.CYL, at_ + Vector3(0.0, y, 0.0) * U, at_ + Vector3(0.0, y - 2.6, 0.0) * U, (LINE_R + 0.7) * U, (LINE_R + 0.7) * U, Kit.M.PLAIN, {"tint": RUBBER * 1.5, "b": Vector4(0.0, 0.36, 0.0, 0.0)})
-	k.bar(Kit.S.CYL, at_ - Vector3(0.0, LINE_L * 0.72 - 4.0, 0.0) * U, at_ - Vector3(0.0, LINE_L * 0.72 + 4.0, 0.0) * U, (LINE_R + 1.5) * U, (LINE_R + 1.5) * U, Kit.M.PLAIN, {"tint": Color(0.10, 0.102, 0.11), "b": Vector4(0.9, 0.36, 0.0, 0.0)})
-
 # 속의 어둠. 빛만 막고 그림에는 담지 않는다
 func _gloom() -> void:
 	k.put(Kit.S.BALL, Vector3(0.0, -8.0, -26.0) * U, Vector3(80.0, 92.0, 46.0) * U, Kit.M.PLAIN, {"tint": Color(0.005, 0.004, 0.007), "b": Vector4(0.0, 1.0, 0.0, 0.6)})
@@ -661,13 +623,11 @@ func _spread(what: String, nu: int, nv: int) -> Dictionary:
 					pts.append((top_.lerp(low_, v) + Vector3(0.0, 0.0, COIL * 0.5)) * U)
 					out.append(Vector3(0.35 * (t * 2.0 - 1.0), 0.0, 1.0).normalized())
 			return {"p": pts, "out": out}
-		"tress", "cord":
-			var half: float = 32.0 if kind_ == "tress" else 7.0
-			var long: float = LONG if kind_ == "tress" else LINE_L
-			var mid: Vector3 = AWAY + Vector3(0.0, -120.0, 0.0) * U if kind_ == "tress" else AWAY * 1.12 + Vector3(0.0, -130.0, 0.0) * U
+		"tress":
+			var mid: Vector3 = AWAY + Vector3(0.0, -120.0, 0.0) * U
 			for j in nv:
 				for i in nu:
-					pts.append(mid + Vector3(lerpf(-half, half, float(i) / float(nu - 1)), -long + long * float(j) / float(nv - 1), 0.0) * U)
+					pts.append(mid + Vector3(lerpf(-32.0, 32.0, float(i) / float(nu - 1)), -LONG + LONG * float(j) / float(nv - 1), 0.0) * U)
 					out.append(Vector3(0.0, 0.0, 1.0))
 			return {"p": pts, "out": out}
 		"fall":
@@ -705,8 +665,6 @@ func _net(what: String) -> Array:
 			return [81, 25, 9.0, 13.0, ["tie"]]
 		"tress":
 			return [33, 65, 24.0, 40.0, ["tress"]]
-		"cord":
-			return [9, 33, 10.0, 16.0, ["cord"]]
 	return [33, 3, 7.0, 12.0, ["drip"]]
 
 # 이름이 i 로 시작하면 그 폭의 속이다. 같은 격자를 속에서 겉으로 내다본다. 벌어진 두건의 틈으로 보이는 먼 쪽의 천이 이것이다
@@ -744,9 +702,4 @@ func form() -> Dictionary:
 	all["rim"] = _flat(hollow)
 	all["fall"] = fell.map(func(e: Array) -> Array: return [_flat(e[0]), Array(e[1] as PackedFloat32Array)])
 	all["shape"] = SHAPE.map(func(e: Vector2) -> Array: return [e.x, e.y])
-	var plugs: Array = []
-	for i in PLUGS.size():
-		var row: PackedVector3Array = _plug(i)
-		plugs.append([row[0].x, row[0].y, row[0].z, row[1].x, row[1].y, row[1].z])
-	all["plug"] = plugs
 	return all
