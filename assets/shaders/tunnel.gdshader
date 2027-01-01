@@ -11,8 +11,7 @@ uniform vec2 center = vec2(640.0, 374.0);
 uniform float focal = 620.0;
 uniform float cam_z = 0.0;
 uniform float lamps[6];
-uniform float core = 0.0;      // 코어가 드러난 정도(0~1)
-uniform float look = 0.0;      // 목격 진행(0~1). 눈동자가 열리고 그 안의 드라이브가 켜진다
+uniform float end_lamp = 0.0;  // 끝 방의 등(0~1). 걸음을 멈추면 켜진다
 uniform float fade = 0.0;
 uniform float clock = 0.0;
 uniform int samples = 2;       // 계단을 없애려고 한 픽셀에 쏘는 광선 수(1, 2, 4)
@@ -20,7 +19,6 @@ uniform sampler2D grain_tex : repeat_enable, filter_linear_mipmap;
 uniform sampler2D cloud_tex : repeat_enable, filter_linear_mipmap;
 
 const vec3 LAMP = vec3(0.80, 0.88, 1.0);
-const vec3 VIOLET = vec3(0.46, 0.24, 1.0);
 const vec3 CYAN = vec3(0.30, 0.86, 1.0);
 
 const float HW = 250.0;        // 복도 반폭
@@ -37,8 +35,10 @@ const float CHT = -360.0;
 const float END_Z = 3960.0;
 const float LAMP_Y = -156.0;
 
-const vec3 EYE = vec3(0.0, 4.0, 3660.0);
-const float ER = 128.0;        // 눈의 기준 반지름
+// 받침에 꽂힌 드라이브(CoreEnd.DRIVE_Z). 너비 28, 높이 17 이고 그림의 192x116 px 에 해당한다
+const vec3 DRIVE = vec3(0.0, 40.83, 3526.0);
+const float UNIT = 6.857;
+const vec3 END_LAMP = vec3(0.0, -230.0, 3516.0);
 
 float sq(float v) { return v * v; }
 
@@ -56,7 +56,7 @@ float groove(float v, float period, float w, float fw) {
 	return (1.0 - smoothstep(ww * 0.5, ww * 0.5 + fw, d)) * (w / ww);
 }
 
-// 전등과 코어가 그 자리에 주는 빛
+// 전등과 끝 방의 등과 드라이브가 그 자리에 주는 빛
 vec3 lit(vec3 p, vec3 n) {
 	vec3 sum = vec3(0.0);
 	for (int i = 0; i < 6; i++) {
@@ -68,11 +68,14 @@ vec3 lit(vec3 p, vec3 n) {
 		float win = sq(max(0.0, 1.0 - d2 / 640000.0));
 		sum += LAMP * lamps[i] * nl * win * 5.4 / (1.0 + d2 / 26000.0);
 	}
-	if (core > 0.0) {
-		vec3 l = EYE - vec3(0.0, 0.0, 30.0) - p;
+	if (p.z > PORTAL - 500.0) {
+		vec3 l = END_LAMP - p;
 		float d2 = dot(l, l);
-		float nl = max(dot(n, l) * inversesqrt(d2), 0.0);
-		sum += mix(VIOLET, CYAN, 0.10 + 0.20 * look) * core * nl * (1.7 + 1.3 * look) / (1.0 + d2 / 52000.0);
+		float away = -l.y * inversesqrt(d2);        // 바로 아래로 쏟아지는 빛이라 옆으로는 금세 어두워진다
+		sum += LAMP * end_lamp * max(dot(n, l) * inversesqrt(d2), 0.0) * (0.06 + smoothstep(0.80, 0.97, away)) * 9.0 / (1.0 + d2 / 60000.0);
+		l = DRIVE - vec3(0.0, 0.0, 8.0) - p;
+		d2 = dot(l, l);
+		sum += CYAN * max(dot(n, l) * inversesqrt(d2), 0.0) * 0.55 / (1.0 + d2 / 1400.0);
 	}
 	return sum;
 }
@@ -91,153 +94,37 @@ vec3 steel(vec2 uv, float tone, float w) {
 	return vec3(0.215, 0.232, 0.262) * tone * (1.0 + g * 0.42 + c * 0.70);
 }
 
-// 코어. 벽에 박힌 기계 눈이다. 눈꺼풀은 반쯤 감겨 있다가 목격하는 순간 천천히 뜨이고,
-// 눈동자 자리에 회수할 드라이브가 물려 있는 것이 그때 드러난다. 다음 화면에서 어떻게 할지 고르는 바로 그 물건이다.
-// q 는 반지름을 1 로 본 좌표, fw 는 한 픽셀의 크기. 돌려주는 w 가 0 이면 눈 바깥이다.
-vec3 iris(vec2 q, float r, float a, float fw, float glowing) {
-	float turn = clock * 0.05;
-	float seam = fw * 1.4;
-	vec3 col = vec3(0.003, 0.003, 0.006);
-	if (r > 0.80) {
-		// 천천히 도는 눈금 고리
-		float b = a + turn;
-		float g = grain(vec2(b * 1.3, r * 1.4), fw * 1.5);
-		float bevel = smoothstep(0.80, 0.83, r) * (1.0 - smoothstep(0.955, 0.985, r));
-		col = vec3(0.050, 0.052, 0.070) * (0.5 + g) * (0.35 + 0.65 * bevel);
-		col += vec3(0.050, 0.052, 0.070) * VIOLET * 4.0 * glowing * (1.0 - smoothstep(0.80, 0.90, r));
-		float fine = groove(b, 0.08727, 0.010, seam) * step(0.875, r) * step(r, 0.930);
-		float bold = groove(b, 0.5236, 0.020, seam) * step(0.850, r) * step(r, 0.950);
-		return col + VIOLET * 0.42 * glowing * max(fine * 0.5, bold);
-	}
-	// 홍채. 판이 네 겹으로 겹치고 안쪽일수록 뜨겁다.
-	float open = mix(0.200, 0.340, smoothstep(0.25, 1.0, look));
-	if (r > open) {
-		float k = (r - open) / (0.80 - open);
-		float ringi = floor(k * 4.0);
-		float rk = fract(k * 4.0);
-		float n = 14.0 + ringi * 5.0;
-		float b = a + turn * (mod(ringi, 2.0) < 0.5 ? -1.6 : 1.1) + ringi * 0.7;
-		float seg = 6.2832 / n;
-		float cell = floor(b / seg);
-		float plate = 0.70 + 0.40 * hash(cell + ringi * 17.0);
-		float fib = grain(vec2(b * 2.6, k * 0.20 + ringi * 0.31), fw * 3.6);
-		float heat = exp(-k * 3.1);
-		vec3 glow = mix(VIOLET * 0.80, vec3(0.80, 0.62, 1.0), sq(heat) * 0.66);
-		col = glow * (0.055 + 0.95 * heat) * plate * (0.45 + 0.95 * fib) * glowing;
-		float edge = groove(b, seg, 0.014, seam);
-		edge = max(edge, 1.0 - smoothstep(0.0, 0.09, min(rk, 1.0 - rk)));
-		col *= 1.0 - 0.78 * edge;
-		return col + vec3(0.74, 0.58, 1.0) * glowing * 0.75 * (1.0 - smoothstep(0.0, 0.014 + seam, r - open));
-	}
-	// 눈동자 구멍과 드라이브. 회수할 것은 손에 쥐는 납작한 쇠 카트리지다. 치수는 구운 그림의 것(StoryScene.gd 의 _drive)을 그대로 줄였다.
-	col = VIOLET * 0.10 * glowing * smoothstep(open * 0.80, open, r);
-	vec2 u = q / 0.00214;                                          // 드라이브의 자리(px). 가운데가 0 이고 반 크기가 (96, 58)이다
-	float pw = fw / 0.00214;
+// 회수할 드라이브. 손에 쥐는 납작한 쇠 카트리지다. 치수는 구운 그림의 것(StoryScene.gd 의 _drive)을 그대로 줄였다.
+// u 는 드라이브의 자리(px). 가운데가 0 이고 반 크기가 (96, 58)이다. 돌려주는 w 가 0 이면 바깥이다.
+vec4 drive(vec2 u, float pw) {
 	float rim = max(max(abs(u.x) - 96.0, abs(u.y) - 58.0), (u.x + u.y - 140.0) * 0.707);
-	if (rim < 0.0) {
-		float on = 0.10 + 0.90 * look;
-		float dim_ = 0.30 + 0.70 * look;
-		float g = grain(vec2(u.x * 0.0030, u.y * 0.034), pw * 0.012);      // 가로로 깎은 결
-		float sky = 1.0 - 0.0055 * (u.y + 58.0);                   // 위쪽이 조금 밝다
-		vec3 shell = vec3(0.030, 0.033, 0.040) * (0.8 + 0.4 * g) * dim_;       // 검게 구운 틀
-		shell += vec3(0.17, 0.19, 0.23) * (1.0 - smoothstep(0.0, 1.6 + pw, -rim)) * (u.y < 0.0 ? 1.0 : 0.30) * dim_;
-		float face_ = max(abs(u.x) - 88.0, max(-52.0 - u.y, u.y - 41.0));      // 앞판
-		vec3 plate = vec3(0.190, 0.203, 0.226) * (0.55 + 0.90 * g) * sky * dim_;
-		plate += vec3(0.26, 0.29, 0.34) * (1.0 - smoothstep(0.0, 1.4 + pw, -face_)) * (u.y < 0.0 ? 1.0 : 0.25) * dim_;
-		float bolt = length(abs(vec2(u.x, u.y + 5.5)) - vec2(80.0, 38.5));
-		plate *= 1.0 - 0.65 * (1.0 - smoothstep(4.0, 4.0 + pw, bolt));
-		shell = mix(shell, plate, 1.0 - smoothstep(-pw, 0.0, face_));
-		// 아래의 금빛 단자
-		float pin = max(max(-58.0 - u.x, u.x - 30.0), max(47.0 - u.y, u.y - 57.0));
-		float gap_ = 1.0 - groove(u.x + 58.0, 7.3, 1.8, pw);
-		shell = mix(shell, vec3(0.42, 0.29, 0.10) * dim_, (1.0 - smoothstep(-pw, 0.0, pin)) * gap_ * 0.9);
-		// 가운데의 좁은 틈. 빛의 실이 촘촘히 들어 있고 숨 쉬듯 밝아졌다 어두워진다
-		float slot = length(vec2(max(abs(u.x) - 64.0, 0.0), u.y + 3.5)) - 7.5;
-		float breath = 0.80 + 0.20 * sin(clock * 1.35);
-		shell += CYAN * 0.20 * on * breath * exp(-max(slot, 0.0) / 9.0);
-		if (slot < 0.0) {
-			float wire = 0.30 + 1.20 * grain(vec2(u.x * 0.055, 0.37), pw * 0.055);
-			float band = smoothstep(5.2 + pw, 4.0, abs(u.y + 3.5)) * smoothstep(66.0, 60.0, abs(u.x));
-			vec3 c = vec3(0.004, 0.012, 0.016);
-			c += mix(CYAN, vec3(0.80, 0.97, 1.0), 0.55 * smoothstep(0.7, 1.3, wire)) * wire * band * 1.25 * breath;
-			shell = mix(shell, c * on, 1.0 - smoothstep(-1.2 - pw, -1.2, slot));
-		}
-		col = mix(col, shell, 1.0 - smoothstep(-pw, 0.0, rim));
+	if (rim > 0.0) return vec4(0.0);
+	float dim_ = 0.03 + 0.97 * end_lamp;
+	float g = grain(vec2(u.x * 0.0030, u.y * 0.034), pw * 0.012);      // 가로로 깎은 결
+	float sky = 1.0 - 0.0055 * (u.y + 58.0);                   // 위쪽이 조금 밝다
+	vec3 shell = vec3(0.030, 0.033, 0.040) * (0.8 + 0.4 * g) * dim_;       // 검게 구운 틀
+	shell += vec3(0.17, 0.19, 0.23) * (1.0 - smoothstep(0.0, 1.6 + pw, -rim)) * (u.y < 0.0 ? 1.0 : 0.30) * dim_;
+	float face_ = max(abs(u.x) - 88.0, max(-52.0 - u.y, u.y - 41.0));      // 앞판
+	vec3 plate = vec3(0.190, 0.203, 0.226) * (0.55 + 0.90 * g) * sky * dim_;
+	plate += vec3(0.26, 0.29, 0.34) * (1.0 - smoothstep(0.0, 1.4 + pw, -face_)) * (u.y < 0.0 ? 1.0 : 0.25) * dim_;
+	shell = mix(shell, plate, 1.0 - smoothstep(-pw, 0.0, face_));
+	// 가운데의 좁은 틈. 빛의 실이 촘촘히 들어 있고 숨 쉬듯 밝아졌다 어두워진다
+	float slot = length(vec2(max(abs(u.x) - 64.0, 0.0), u.y + 3.5)) - 7.5;
+	float breath = 0.80 + 0.20 * sin(clock * 1.35);
+	shell += CYAN * 0.20 * breath * exp(-max(slot, 0.0) / 9.0);
+	if (slot < 0.0) {
+		float wire = 0.30 + 1.20 * grain(vec2(u.x * 0.055, 0.37), pw * 0.055);
+		float band = smoothstep(5.2 + pw, 4.0, abs(u.y + 3.5)) * smoothstep(66.0, 60.0, abs(u.x));
+		vec3 c = vec3(0.004, 0.012, 0.016);
+		c += mix(CYAN, vec3(0.80, 0.97, 1.0), 0.55 * smoothstep(0.7, 1.3, wire)) * wire * band * 1.25 * breath;
+		shell = mix(shell, c, 1.0 - smoothstep(-1.2 - pw, -1.2, slot));
 	}
-	return col;
+	return vec4(shell, 1.0 - smoothstep(-pw, 0.0, rim));
 }
 
-vec4 machine_eye(vec2 q, float fw) {
-	float r = length(q);
-	if (r > 1.34) return vec4(0.0);
-	float a = atan(q.y, q.x);
-	vec2 dir = q / max(r, 1e-4);
-	float glowing = 0.30 + 0.70 * core;
-	float seam = fw * 1.4;
-	vec3 col = vec3(0.002, 0.002, 0.004);
-	// 뜬 정도. 멀리서는 가는 틈이고 목격하는 동안 크게 열린다.
-	float lift = smoothstep(0.0, 0.85, look);
-	float up = mix(0.250, 0.800, lift);
-	float dn = mix(0.150, 0.640, lift);
-	float curve = 1.0 - sq(q.x / 1.06);
-	float du = -up * curve - q.y;          // 윗눈꺼풀 가장자리에서 위로 떨어진 거리
-	float dd = q.y - dn * curve;           // 아랫눈꺼풀
-	if (r > 1.03) {
-		// 바깥 틀. 둥근 단면이라 위쪽만 희미하게 빛을 받는다.
-		float h = clamp((r - 1.185) / 0.155, -1.0, 1.0);
-		float nz = sqrt(max(0.0, 1.0 - h * h));
-		float g = grain(vec2(a * 1.6, r * 0.9), fw * 1.3);
-		vec3 base = vec3(0.118, 0.126, 0.152) * (0.55 + 0.90 * g);
-		col = base * (0.12 + 0.72 * max(0.0, -dir.y * h * 0.9 + nz * 0.36));
-		col += base * VIOLET * 2.2 * glowing * lift * sq(max(0.0, -h));
-		col *= 1.0 - 0.86 * groove(a, 0.3927, 0.016, seam);
-		float ba = (fract(a / 0.3927) - 0.5) * 0.3927 * r;
-		vec2 bv = vec2(ba, r - 1.215);
-		col = mix(col, vec3(0.012), 1.0 - smoothstep(0.024, 0.024 + seam, length(bv)));
-		col += vec3(0.06, 0.066, 0.082) * (1.0 - smoothstep(0.012, 0.012 + seam, length(bv + vec2(0.004, -0.006))));
-	} else if (r < 1.0 && max(du, dd) < 0.0) {
-		col = iris(q, r, a, fw, glowing);
-		// 눈꺼풀이 드리우는 그늘
-		col *= smoothstep(0.0, 0.17, -du) * smoothstep(0.0, 0.07, -dd);
-	} else if (r < 1.0) {
-		// 눈꺼풀. 공의 겉면을 따라 휜 강판이 세 겹으로 겹친다.
-		float d = max(du, dd);
-		bool top = du > dd;
-		float nz = sqrt(max(0.0, 1.0 - r * r));
-		float g = grain(vec2(q.x * 0.9, d * 1.3 + (top ? 0.0 : 0.5)), fw * 1.3);
-		float c = cloud(q * 0.5, fw * 0.5);
-		float band = d < 0.075 ? d / 0.075 : (d < 0.300 ? (d - 0.075) / 0.225 : clamp((d - 0.300) / 0.40, 0.0, 1.0));
-		vec3 base = vec3(0.128, 0.137, 0.166) * (0.42 + 0.72 * g + 0.40 * c);
-		float light = top ? 0.10 + 0.62 * max(0.0, -q.y) * (0.45 + 0.55 * nz) : 0.06 + 0.16 * nz * (1.0 - q.y);
-		col = base * light;
-		// 판마다 아래쪽 모서리가 빛을 받고 그 밑에 그늘이 진다
-		float lipw = 0.012 + seam;
-		float ws = d < 0.075 ? 0.075 : (d < 0.300 ? 0.225 : 0.40);
-		col += vec3(0.115, 0.125, 0.150) * (1.0 - smoothstep(0.0, lipw, band * ws)) * (top ? 0.75 : 0.30);
-		col *= 1.0 - 0.72 * smoothstep(1.0 - (0.030 + seam) / ws, 1.0, band) * step(d, 0.300);
-		// 틈에서 새는 보랏빛이 가장자리를 물들인다
-		col += VIOLET * glowing * (0.34 + 0.30 * lift) * exp(-d * 26.0) * smoothstep(1.0, 0.72, abs(q.x));
-		// 세로 이음매와 볼트
-		float sx = abs(abs(q.x + (top ? 0.06 : -0.10)) - (top ? 0.36 : 0.30));
-		col *= 1.0 - 0.70 * (1.0 - smoothstep(0.003, 0.003 + seam, sx)) * step(0.075, d);
-		vec2 bv = vec2(abs(abs(q.x) - 0.52), d - 0.19);
-		col = mix(col, vec3(0.010), 1.0 - smoothstep(0.020, 0.020 + seam, length(bv)));
-		col *= smoothstep(1.0, 0.965, r) * 0.7 + 0.3;
-	}
-	return vec4(col, 1.0 - smoothstep(1.34 - fw * 1.5, 1.34, r));
-}
-
-// 눈을 붙드는 굵은 전선과 버팀대. 눈보다 조금 뒤의 세로 평면에 놓인다.
-float cable(vec2 p, vec2 a, vec2 b, float sag, float w, float fw, out float h) {
-	float t = clamp((p.x - a.x) / (b.x - a.x + 1e-4), 0.0, 1.0);
-	if (abs(b.x - a.x) < abs(b.y - a.y)) t = clamp((p.y - a.y) / (b.y - a.y + 1e-4), 0.0, 1.0);
-	vec2 c = mix(a, b, t) + vec2(0.0, sag * 4.0 * t * (1.0 - t));
-	vec2 along = normalize(b - a);
-	float d = dot(p - c, vec2(-along.y, along.x));
-	h = clamp(d / w, -1.0, 1.0);
-	float ends = step(0.001, t) * step(t, 0.999);
-	return (1.0 - smoothstep(w - fw, w + fw, abs(d))) * ends;
-}
+// 드라이브를 꽂아 둔 받침. 앞면이 x 21.6, 윗면이 y 49.9 이고 드라이브보다 11.4 앞으로 나와 있다
+const vec3 STAND_LO = vec3(-21.6, 49.9, 3514.6);
+const vec3 STAND_HI = vec3(21.6, 185.0, 3550.5);
 
 vec3 trace(vec2 px) {
 	vec3 rd = vec3((px - center) / focal, 1.0);
@@ -299,9 +186,9 @@ vec3 trace(vec2 px) {
 			kind = 6;
 			n = vec3(0.0, 0.0, -1.0);
 			col = steel(p.xy * 1.1, 0.70, fp);
-			float rr = length(p.xy - EYE.xy);
-			col *= 1.0 - 0.60 * groove(rr, 74.0, 3.0, fp);
-			col *= 1.0 - 0.50 * groove(atan(p.y - EYE.y, p.x), 0.5236, 0.012, fp / max(rr, 60.0));
+			vec2 cell = abs(fract(vec2(p.x / 34.4, p.y / 23.0)) - 0.5) * vec2(34.4, 23.0);
+			float hole = max(cell.x - 15.0, cell.y - 9.6);
+			col *= mix(0.16, 1.0, smoothstep(-0.5 * fp, 0.5 * fp, hole)) * step(p.y, 150.0) + 0.5 * step(150.0, p.y);
 		} else if (abs(p.x) > CHW - 1.0) {
 			kind = 5;
 			n = vec3(-sign(p.x), 0.0, 0.0);
@@ -373,7 +260,7 @@ vec3 trace(vec2 px) {
 		kind = 3;
 		n = vec3(0.0, 1.0, 0.0);
 		col = steel(p.xz, 0.66, fm) * (1.0 - 0.55 * groove(p.z, 140.0, 3.0, fz));
-		// 코어까지 이어지는 굵은 전선 다발
+		// 끝 방까지 이어지는 굵은 전선 다발
 		for (int j = 0; j < 5; j++) {
 			float cx = -150.0 + 62.0 * float(j) + (j > 1 ? 52.0 : 0.0) + 5.0 * sin(p.z * 0.006 + float(j) * 2.0);
 			float h = (p.x - cx) / (7.0 + 3.0 * hash(float(j) + 3.0));
@@ -398,7 +285,7 @@ vec3 trace(vec2 px) {
 
 	vec3 res = col * (lit(p, n) + vec3(0.010, 0.012, 0.018)) + emit;
 
-	// 젖은 바닥에 비친 등과 코어
+	// 젖은 바닥에 비친 등
 	if (kind == 2) {
 		vec3 rl = vec3(rd.x, -rd.y, 1.0);
 		float wet = smoothstep(0.34, 0.66, cloud(p.xz / 760.0 + 0.3, sqrt(fz * fp) / 760.0));
@@ -413,37 +300,36 @@ vec3 trace(vec2 px) {
 			sheen += lamps[i] * exp(-sq((h.x + rough * 70.0) / 40.0) - sq((dz + rough * 300.0) / (150.0 + 0.16 * up)));
 		}
 		res += LAMP * sheen * fres * (0.55 + 1.15 * wet) * 1.05;
-		if (core > 0.0) {
-			vec2 e = p.xy + rl.xy * (EYE.z - p.z) - EYE.xy + vec2(rough * 46.0, 0.0);
-			float dd = length(e * vec2(1.0, 0.55)) / ER;
-			vec3 refl = VIOLET * exp(-sq(dd * 0.95)) * 1.5 + CYAN * exp(-sq(dd * 4.2)) * (0.4 + 1.8 * look);
-			res += refl * core * (0.45 + 0.55 * look) * fres * (0.30 + 0.90 * wet) * 0.85;
+		// 멀리 드라이브의 빛이 바닥에 길게 어린다
+		if (p.z < DRIVE.z) {
+			vec2 e = p.xy + rl.xy * (DRIVE.z - p.z) - DRIVE.xy;
+			float gap = DRIVE.z - p.z;
+			vec2 wide = vec2(9.0 + gap * 0.012, 14.0 + gap * 0.075);
+			e.x += rough * wide.x * 1.6;
+			res += CYAN * exp(-dot(e / wide, e / wide)) * fres * (0.25 + 0.75 * wet) * 420.0 / (wide.x * wide.y + 120.0);
 		}
 	}
 
-	// 코어와 그것을 붙든 전선
-	float de = EYE.z - cam_z;
-	if (t > de && core > 0.0) {
-		vec2 e = rd.xy * de - EYE.xy;
-		float fw = de / focal;
-		if (kind >= 2) {
-			float h;
-			for (int j = 0; j < 8; j++) {
-				float s = j < 4 ? -1.0 : 1.0;
-				float m = float(j % 4);
-				vec2 a = vec2(s * (118.0 + 16.0 * m), -96.0 + 38.0 * m);
-				vec2 b = vec2(s * (470.0 - 60.0 * m * step(m, 1.5)), -360.0 + 128.0 * m);
-				float w = 9.0 - 1.4 * m;
-				float c = cable(e, a, b, 30.0 + 18.0 * m, w, fw, h);
-				if (c > 0.0) {
-					vec3 body = vec3(0.030, 0.031, 0.040) + VIOLET * 0.20 * core * exp(-length(e) / 260.0) * max(0.0, 0.3 + 0.7 * h);
-					res = mix(res, body, c);
-				}
-			}
+	// 받침과 드라이브
+	if (room) {
+		vec3 inv = 1.0 / vec3(abs(rd.x) < 1e-5 ? 1e-5 : rd.x, abs(rd.y) < 1e-5 ? 1e-5 : rd.y, 1.0);
+		vec3 a = (STAND_LO - o) * inv, b = (STAND_HI - o) * inv;
+		vec3 lo = min(a, b), hi = max(a, b);
+		float in_ = max(lo.x, max(lo.y, lo.z));
+		if (in_ > 0.0 && in_ < min(hi.x, min(hi.y, hi.z)) && in_ < t) {
+			t = in_;
+			p = o + rd * t;
+			n = lo.z >= in_ ? vec3(0.0, 0.0, -1.0) : (lo.y >= in_ ? vec3(0.0, -1.0, 0.0) : vec3(-sign(rd.x), 0.0, 0.0));
+			col = steel(p.xy * 5.0 + 40.0, n.y < 0.0 ? 0.9 : 0.5, t / focal * 5.0);
+			if (n.z < 0.0) col *= 1.0 - 0.6 * (1.0 - smoothstep(0.25, 0.25 + t / focal, abs(p.y - 53.4)));
+			res = col * (lit(p, n) + vec3(0.004, 0.005, 0.007) + LAMP * 0.05 * end_lamp);
 		}
-		vec4 m = machine_eye(e / ER, fw / ER);
-		res = mix(res, m.rgb * (0.40 + 1.30 * core), m.a);
-		t = mix(t, de, m.a);
+		float de = DRIVE.z - cam_z;
+		if (de > 0.0 && de < t + 24.0) {
+			vec4 m = drive((rd.xy * de - DRIVE.xy) * UNIT, de / focal * UNIT);
+			res = mix(res, m.rgb, m.a);
+			t = mix(t, de, m.a);
+		}
 	}
 
 	// 공기에 번지는 빛
@@ -455,14 +341,8 @@ vec3 trace(vec2 px) {
 		if (l.z < cam_z - 500.0) continue;
 		res += LAMP * lamps[i] * haze(o, dir, far, l) * 2.6;
 	}
-	if (core > 0.0) {
-		float g = haze(o, dir, far, EYE - vec3(0.0, 0.0, 24.0));
-		// 빛은 눈꺼풀 틈에서 새므로, 눈앞에서는 옅고 둘레로 갈수록 번진다
-		vec2 e = (rd.xy * de - EYE.xy) / ER;
-		float er = length(e);
-		res += VIOLET * core * g * (1.1 + 1.3 * look) * (0.18 + 0.82 * smoothstep(0.35, 1.25, er));
-		res += CYAN * core * look * 0.16 * exp(-sq(er / 0.30));
-	}
+	res += CYAN * haze(o, dir, far, DRIVE - vec3(0.0, 0.0, 6.0)) * 0.085;
+	res += LAMP * end_lamp * haze(o, dir, far, END_LAMP) * 1.6;
 	return res;
 }
 

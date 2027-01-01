@@ -1430,8 +1430,11 @@ func _job(id: String) -> void:
 				n.set("_elapsed", 5.0)   # 4초를 머뭇거리면 조작 표지가 뜬다
 			await _frames(100)
 			if id == "core_tunnel_deep":
-				n.set("player_z", float(n.get("WITNESS_Z")) - 1.0)
-				await _frames(120)
+				n.set("player_z", CoreTunnel.WITNESS_Z)
+				n.set("_phase", "witness")
+				n.set("_end_on", true)
+				n.set("_witness_t", CoreTunnel.WITNESS_TIME - 0.15)
+				await _frames(3)
 			await _save(id)
 			await _clean(n)
 		"core_tunnel_readout", "core_tunnel_talk":

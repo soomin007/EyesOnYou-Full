@@ -1,9 +1,10 @@
 class_name CoreTunnel
 extends Control
 
-# 14-2 코어 대면 · 2.5D 유사 1인칭 터널 프로토타입 (rival_veil_concept §7.1, 2026-08-12 회의 확정).
+# 14-2 드라이브 앞으로 가는 복도 · 2.5D 유사 1인칭 터널 프로토타입 (rival_veil_concept §7.1, 2026-08-12 회의 확정).
 # 캄캄한 복도를 전방(↑/W)으로 걸으면 천장 전등이 하나씩 텅…텅…텅 순차 점등하고,
-# 복도 끝에서 코어(드라이브·라이벌의 몸)가 서서히 드러난다. 목격 순간 = 처리 선택의 새 집.
+# 복도 끝에는 불 꺼진 보관실이 있고, 드라이브에서 새는 푸른빛만 보인다. 그 앞에 서면 마지막 등이 켜지고 드라이브를 내려다본다.
+# 여기에는 눈이 달린 기계가 있었다. 옛 VEIL 은 바로 앞의 싸움에서 끝났고 눈 모양은 쓰지 않기로 해서 드라이브만 남겼다(2027-01-01).
 #
 # 구조: 비트 컨트롤러(이 노드 · 상태·진행·사운드)와 렌더러(TunnelView · 화면 전체 셰이더)를
 # 분리한다. 손맛이 안 나오면 렌더러만 소실점 2D로 교체 가능(회의 결정: 비트는 렌더러와 분리).
@@ -12,9 +13,14 @@ extends Control
 # BGM: 무음 + 환경음(발소리·점등·목격 스팅)만 · 14-2 확정 사양. 현재 SFX는 기존 자산 대타.
 
 # ── 비트 좌표 (z = 전방 거리, 월드 단위) ─────────────────────────────────────
-# 복도의 치수와 전등, 코어의 자리는 assets/shaders/tunnel.gdshader 에 상수로 있다. 전등을 옮기면 두 곳을 함께 고친다.
-# 2026-08-12 실플레이: 목격 지점 4040→3240 단축("생각보다 조금 길다"), 전등 7→6개.
-const WITNESS_Z: float = 3240.0         # 이 지점 도달 = 목격 비트(강제 정지)
+# 복도의 치수와 전등, 드라이브의 자리는 assets/shaders/tunnel.gdshader 에 상수로 있다. 전등을 옮기면 두 곳을 함께 고친다.
+# 2026-08-12 실플레이에서 "생각보다 조금 길다"는 말을 듣고 복도를 줄였다. 전등은 여섯이다.
+const WITNESS_Z: float = 3380.0         # 받침 앞. 여기에서 멈춰 선다(끝 방의 그림을 구운 자리이므로 story.py 의 core_end 와 함께 고친다)
+# 멈춘 다음의 차례(초). 어둠 속에 드라이브의 빛만 보이다가 천장의 등이 켜지고, 요원이 드라이브를 내려다본다.
+const END_LAMP_AT: float = 0.55
+const LOOK_AT: float = 1.25
+const LOOK_TIME: float = 2.0
+const WITNESS_TIME: float = 3.3
 const WALK_SPEED: float = 200.0         # 전진 속도 · 긴장 걸음(인게임 240보다 느리게)
 const BACK_SPEED: float = 130.0
 
@@ -38,6 +44,7 @@ var _lights_on: int = 0
 var _last_light_time: float = -10.0
 var _clunk_kick: float = 0.0            # 점등 순간 시야가 살짝 내려앉는 충격
 var _witness_t: float = 0.0
+var _end_on: bool = false               # 끝 방의 등이 켜졌는가
 var _touch_forward: bool = false
 var _touch_back: bool = false
 var _view: Control = null
@@ -157,7 +164,9 @@ func _process(delta: float) -> void:
 			_speed = lerpf(_speed, 0.0, minf(1.0, delta * 5.0))
 			player_z = minf(WITNESS_Z, player_z + _speed * delta)
 			_witness_t += delta
-			if _witness_t >= 2.6:
+			if not _end_on and _witness_t >= END_LAMP_AT:
+				_light_end()
+			if _witness_t >= WITNESS_TIME:
 				_phase = "done"
 				if _live:
 					_begin_recovery_beat()
@@ -241,7 +250,7 @@ func _update_lights() -> void:
 # 전등 밝기(0~1) · 점등은 완만한 단일 램프(블룸), 안정 후 미세한 형광등 숨결.
 # ⚠ 고대비 스트로브 금지 · 초기 구현(21Hz 점멸)이 광과민성 발작 위험 + 눈 피로로 반려됨
 # (사용자 2026-08-12). 점등 임팩트는 사운드(light_clunk)와 시야 킥이 담당한다.
-# 목격 비트에선 세계가 뒤로 물러나도록 감광(코어만 남는다). 렌더러가 매 프레임 호출(결정적).
+# 렌더러가 매 프레임 부른다.
 func lamp_intensity(idx: int) -> float:
 	var st: Dictionary = _light_states[idx]
 	if not bool(st.get("on", false)):
@@ -251,27 +260,23 @@ func lamp_intensity(idx: int) -> float:
 	var v: float = settle
 	if tt < 0.45:
 		v = lerpf(0.30, settle, tt / 0.45)
-	if _phase == "witness" or _phase == "done":
-		v *= 1.0 - 0.45 * clampf(_witness_t / 2.0, 0.0, 1.0)
 	return v
 
-# 코어 가시성(0~1) · 접근할수록 드러나고, 목격 비트에서 마저 밝아진다.
-# 램프는 목격 지점(WITNESS_Z)에서 1.0에 닿도록 터널 길이와 함께 조정할 것.
-func core_vis() -> float:
-	var v: float = clampf((player_z - 2100.0) / 1100.0, 0.0, 1.0)
-	if _phase == "witness" or _phase == "done":
-		v = minf(1.0, v + _witness_t * 0.25)
-	return v
+# 끝 방의 등(0~1). 복도의 등처럼 켜지는 순간 어느 만큼 밝고 나서 마저 차오른다.
+func end_lamp() -> float:
+	return lerpf(0.30, 1.0, clampf((_witness_t - END_LAMP_AT) / 0.45, 0.0, 1.0)) if _end_on else 0.0
 
-# 목격 비트의 진행(0~1) · 렌더러 줌(초점거리) 보간용.
-func witness_progress() -> float:
-	if _phase == "witness" or _phase == "done":
-		return clampf(_witness_t / 2.2, 0.0, 1.0)
-	return 0.0
+# 드라이브를 내려다본 정도(0~1)
+func look_down() -> float:
+	return smoothstep(0.0, 1.0, (_witness_t - LOOK_AT) / LOOK_TIME) if _end_on else 0.0
 
+# 다 내려다보면 드라이브가 화면의 가운데에서 조금 위에 온다. 왼쪽에는 단말의 글이, 아래에는 VEIL 의 말이 뜬다.
 func current_focal() -> float:
-	var w: float = witness_progress()
-	return 620.0 + 150.0 * (w * w * (3.0 - 2.0 * w))   # smoothstep · 코어로 서서히 밀착
+	return lerpf(620.0, 1.25 * get_viewport_rect().size.y, look_down())
+
+# 눈높이가 화면의 어디에 오는가(위에서부터의 비율)
+func eye_line() -> float:
+	return lerpf(0.52, 0.108, look_down())
 
 func fade_alpha() -> float:
 	return _fade_alpha
@@ -280,7 +285,11 @@ func fade_alpha() -> float:
 func _begin_witness() -> void:
 	_phase = "witness"
 	_witness_t = 0.0
-	SfxPlayer.play("arcturus_enter", -2.0)
+
+func _light_end() -> void:
+	_end_on = true
+	_clunk_kick = 1.0
+	SfxPlayer.play("light_clunk", 1.0)
 
 func _update_hint(delta: float) -> void:
 	if _hint == null:
@@ -291,7 +300,7 @@ func _update_hint(delta: float) -> void:
 	_hint.modulate.a = lerpf(_hint.modulate.a, goal, minf(1.0, delta * 3.0))
 
 # ── 실런 회수 비트(④) · 목격 → 복호화 리드아웃 → VEIL 고백 → 처리 선택 ──────────
-# 회수 "문서"의 14-2 리디자인: 종이 오버레이(ArcturusDocumentOverlay) 대신 코어 곁 터미널
+# 회수 "문서"의 14-2 리디자인: 종이 오버레이(ArcturusDocumentOverlay) 대신 드라이브 곁 터미널
 # 리드아웃(좌측, 줄 단위 타이핑 + terminal_typewrite). 문구 단일 소스 = VeilDialogue
 # (스토리 lab 경로와 공유). 전 구간 타이머 체인(입력 불요) · 소프트락 안전판.
 # 15차 리뉴얼(2026-08-31): 3단 복호화. ① 암호문 헥스가 빠르게 지나가고(자료가 아니라 해독
@@ -299,7 +308,7 @@ func _update_hint(delta: float) -> void:
 # 소스)은 글자 하나씩 + 틱 SFX + 스팅 + 시안 틴트 홀드 · 서명 공개가 이 비트의 정점이다.
 func _begin_recovery_beat() -> void:
 	_mono_font = load("res://assets/fonts/NeoDunggeunmo.ttf")
-	# 코어 앞에 켜지는 단말 화면. 코어의 빛이 글자 뒤로 비치지 않게 어두운 판을 깐다.
+	# 드라이브 옆에 켜지는 단말 화면. 뒤의 방이 글자 사이로 비치지 않게 어두운 판을 깐다.
 	_readout_panel = UiKit.screen(UiKit.S5, UiKit.S4, 0.90)
 	_readout_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_readout_panel)
@@ -488,6 +497,8 @@ func _do_skip() -> void:
 	_fade_alpha = 0.0
 	_speed = 0.0
 	player_z = WITNESS_Z
+	_witness_t = WITNESS_TIME
+	_end_on = true
 	for st0 in _light_states:
 		var st: Dictionary = st0
 		st["on"] = true
@@ -562,6 +573,7 @@ func _restart() -> void:
 	_last_light_time = -10.0
 	_elapsed = 0.0
 	_witness_t = 0.0
+	_end_on = false
 	_clunk_kick = 0.0
 	_phase = "fade_in"
 	_fade_alpha = 1.0

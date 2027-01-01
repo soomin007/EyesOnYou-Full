@@ -32,7 +32,7 @@ extends Node
 signal came
 signal lost
 
-const INNER: Dictionary = {"acts/act0": "res://assets/title/act0.room", "story/drive": "res://assets/title/drive.room"}
+const INNER: Dictionary = {"acts/act0": "res://assets/title/act0.room", "story/drive": "res://assets/title/drive.room", "story/core_end": "res://assets/title/core_end.room"}
 const MAGIC: int = 0x52594f45      # "EOYR"
 const WAIT: float = 6.0            # 이만큼 기다려도 오지 않으면 예전 그림을 그린다(초)
 const PIC: Shader = preload("res://assets/shaders/title_pic.gdshader")

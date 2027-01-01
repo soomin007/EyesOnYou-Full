@@ -90,7 +90,7 @@ func _shoot(e: Dictionary, job: Dictionary) -> bool:
 	var box := Rect2(e["box"][0], e["box"][1], e["box"][2], e["box"][3])
 	var scale: float = float(e["scale"]) * float(job["res"])
 	var amb: Array = e.get("amb", [0.0030, 0.0046, 0.0074, 0.05])
-	_tr.option(0, Vector4(eye.y, Kit.EYE_D, eye.x, 0.0 if bool(e.get("level", false)) else 1.0))      # level 이면 줄마다 바로 앞에서 본다. 옆으로 이어 붙일 그림(LoadScene.gd)에 쓴다
+	_tr.option(0, Vector4(eye.y, float(e.get("dist", Kit.EYE_D)), eye.x, 0.0 if bool(e.get("level", false)) else 1.0))      # level 이면 줄마다 바로 앞에서 본다. 옆으로 이어 붙일 그림(LoadScene.gd)에 쓴다
 	_tr.option(1, Vector4(0.0, 0.0, 0.0, float(e.get("near", 1200.0))))
 	_tr.option(2, Vector4(float(int(_data["n_lamp"])), float(Kit.SEE), float(Kit.SOLID), float(int(e["lights"]))))
 	_tr.option(3, Vector4(float(e.get("fog", 0.0)), 0.42, float(int(e.get("fog_lights", 0))), float(e.get("far", 9000.0))))

@@ -3,9 +3,9 @@ extends Node
 # 코어로 가는 복도를 정해진 자리마다 멈춰 놓고 찍는다. 걷는 시간을 기다리지 않는다.
 # 실행: python tools/hidden_desktop.py --timeout 60 --env SHOT_OUT=<폴더> -- --path . --audio-driver Dummy
 #       --windowed --resolution 1280x720 tools/tunnel_shots.tscn
-# 걸어온 거리, 켜진 전등 수, 목격 진행(0~1)
+# 걸어온 거리, 켜진 전등 수, 받침 앞에 멈춘 뒤로 지난 시간(초)
 
-const SPOTS: Array = [[0.0, 1, 0.0], [420.0, 3, 0.0], [1500.0, 5, 0.0], [2480.0, 6, 0.0], [3240.0, 6, 0.0], [3240.0, 6, 0.45], [3240.0, 6, 1.0], [3040.0, 6, 0.0]]
+const SPOTS: Array = [[0.0, 1, 0.0], [420.0, 3, 0.0], [1500.0, 5, 0.0], [2480.0, 6, 0.0], [3040.0, 6, 0.0], [3260.0, 6, 0.0], [3380.0, 6, 0.3], [3380.0, 6, 0.7], [3380.0, 6, 1.2], [3380.0, 6, 2.2], [3380.0, 6, 3.3]]
 
 func _ready() -> void:
 	GameState.persist_blocked = true   # 하니스 의무 플래그(실사용자 저장 보호)
@@ -29,7 +29,8 @@ func _run() -> void:
 		for i in st.size():
 			st[i] = {"on": i < int(e[1]), "t": 5.0}
 		s.set("_phase", "witness" if float(e[2]) > 0.0 else "walk")
-		s.set("_witness_t", float(e[2]) * 2.2)
+		s.set("_witness_t", float(e[2]))
+		s.set("_end_on", float(e[2]) >= CoreTunnel.END_LAMP_AT)
 		for i in 4:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

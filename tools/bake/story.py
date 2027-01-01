@@ -41,6 +41,7 @@ NEAR = [340, 150, 600, 340]                                        # 틈의 빛�
 
 CASE = [448, 16, 384, 436]                                         # 운반함과 여닫는 뚜껑이 지나는 자리
 SHADE = [-24, -24, 872, 612]                                       # 뚜껑의 그늘이 지나는 작업대
+STORE = [-410, -660, 2100, 1490]                                   # 마지막 복도의 끝 방. 걸음을 멈춘 자리에서 화각을 좁히는 동안 보이는 데를 모두 담는다
 KILN = [340, 150, 600, 350]                                        # 소각로의 아가리로 보이는 굴
 RACK = [340, 340, 600, 100]                                        # 드라이브 앞쪽의 쇠살
 POUCH = [500, 300, 280, 344]                                       # 주머니의 앞자락
@@ -91,6 +92,12 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
         {"name": "eye", "box": [380, 190, 520, 300], "scale": 0.75, "spp": 128, "see": ["stand", "drive", "thread"], "lights": EYE, "phase": 0},
         *({"name": f"w{i:02d}", "box": WAY, "scale": 1.5, "spp": 48, "see": ["hall", "who"], "lights": MOON | SKY, "who": 1, "phase": i, "far": 26000.0} for i in range(GONE + 1)),
     ]),
+    "core_end": (21, (640.0, 24.0), [{**s, "dist": 1000.0, "near": 880.0, "far": 5600.0, "phase": 0} for s in (
+        {"name": "hall", "box": STORE, "scale": 0.9, "spp": 96, "see": ["hall", "stand", "drive"], "lights": LAMP | SKY},
+        {"name": "near", "box": [420, 180, 440, 660], "scale": 2.2, "spp": 128, "see": ["stand", "drive"], "lights": LAMP | SKY},
+        {"name": "cone", "box": STORE, "scale": 0.4, "spp": 192, "see": ["hall", "stand", "drive"], "lights": LAMP, "fog": 0.00020, "fog_lights": LAMP, "room": FULL, "air": True},
+        {"name": "eye", "box": [380, 150, 520, 420], "scale": 1.0, "spp": 128, "see": ["stand", "drive", "thread"], "lights": EYE},
+    )]),
     "end_extract_hi": (10, (700.0, 424.0), [
         {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 48, "see": ["far"], "lights": SKY, "far": 110000.0},
         {"name": "near", "box": LANDBOX, "scale": 1.5, "spp": 96, "see": ["near", "who"], "lights": SKY | MOON | HEAD | TAIL | EYE, "who": 1, "near": 1240.0, "far": 26000.0},
@@ -485,6 +492,25 @@ def disposal_leave() -> list[Pic]:
     return pics
 
 
+def core_end() -> list[Pic]:
+    """마지막 복도의 끝. 등이 켜지기 전에는 드라이브의 틈에서 새는 빛만 보인다(scripts/gfx/CoreEnd.gd)."""
+    look = {**NIGHT, "exposure": 1.95, "cool": [0.95, 0.98, 1.07], "warm": [0.99, 1.0, 1.01]}
+    hall, near, cone = (Raw("core_end", n) for n in ("hall", "near", "cone"))
+    air = 0.8 * cv2.GaussianBlur(cone.c, (0, 0), 1.4)
+    c = hall.c * hall.al + soft_onto(cone, air, hall)
+    c = c + glare(c, hall.scale, look)
+    x, y = hall.grid()
+    # 구운 데가 끝나는 가장자리는 어둠에 묻는다. 옆으로 긴 화면에서 그림의 끝이 드러나지 않는다
+    edge = (ramp(x, -404.0, -230.0) * ramp(1684.0 - x, 0.0, 174.0) * ramp(826.0 - y, 0.0, 50.0))[..., None].astype(np.float32)
+    lit = [[0.0, 0.0], [1.0, 1.0]]
+    pics = [Pic("hall", hall, bake.tone(c, look) * edge, None, "far", quality=80, on=lit)]
+    near.c = near.c + soft_onto(cone, air, near)
+    pics.append(cut_out("near", near, look, "far", shine=False, quality=88, on=lit))
+    glow = eyes("core_end", c, hall, look)
+    glow.more["on"] = lit
+    return [*pics, glow]
+
+
 def beyond(r: Raw, look: dict) -> Pic:
     """하늘과 먼 도시"""
     return Pic("far", r, bake.tone(r.c, look), None, "far", quality=84)
@@ -622,7 +648,7 @@ def sentinel() -> list[Pic]:
             cut_out("who", who, look, shine=False, quality=92)]
 
 
-MAKE = {"sentinel": sentinel, "rival_old": rival_old, "end_truth": truth, "end_conceal_hi": conceal_hi, "end_conceal_lo": conceal_lo, "end_leave_hi": leave_hi, "end_leave_lo": leave_lo, "end_destroy_hi": destroy_hi, "end_destroy_lo": destroy_lo, "drive": drive, "end_extract_hi": extract_hi, "end_extract_lo": extract_lo, "disposal_extract": disposal_extract, "disposal_destroy": disposal_destroy, "disposal_conceal": disposal_conceal, "disposal_leave": disposal_leave}
+MAKE = {"core_end": core_end, "sentinel": sentinel, "rival_old": rival_old, "end_truth": truth, "end_conceal_hi": conceal_hi, "end_conceal_lo": conceal_lo, "end_leave_hi": leave_hi, "end_leave_lo": leave_lo, "end_destroy_hi": destroy_hi, "end_destroy_lo": destroy_lo, "drive": drive, "end_extract_hi": extract_hi, "end_extract_lo": extract_lo, "disposal_extract": disposal_extract, "disposal_destroy": disposal_destroy, "disposal_conceal": disposal_conceal, "disposal_leave": disposal_leave}
 
 
 def cmd_view(a: argparse.Namespace) -> int:
@@ -630,7 +656,7 @@ def cmd_view(a: argparse.Namespace) -> int:
 
 
 def home(what: str) -> Path:
-    return ROOT / "assets" / ("title" if what == "drive" else "baked/story") / f"{what}.room"
+    return ROOT / "assets" / ("title" if what in ("drive", "core_end") else "baked/story") / f"{what}.room"      # 꼭 나와야 하는 작은 그림은 pck 에 넣는다
 
 
 def cmd_pack(a: argparse.Namespace) -> int:

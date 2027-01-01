@@ -7,13 +7,14 @@ extends "res://tools/bake/ActsScene.gd"
 #   10 ~ 18  결말(extract, destroy, conceal, leave 의 hi 와 lo 를 차례로, 끝이 truth)
 #   19       옛 VEIL(최종 보스)
 #   20       SENTINEL(막 3의 보스)의 새 모습
+#   21       마지막 복도의 끝. 드라이브만 남은 보관실
 #
 # 드라이브는 어느 화면에서나 _drive 하나로 짓는다. 앞판(z 0)이 화면과 나란하면 눈이 어디에 있어도 같은 자리에 같은 크기로 보이므로,
 # 처리 화면은 장마다 눈을 달리 두어도 드라이브의 앞판이 어긋나지 않는다.
 
 const SEEN: Array[Vector2] = [Vector2(464.0, 264.0), Vector2(640.0, 330.0), Vector2(640.0, 130.0), Vector2(640.0, 250.0), Vector2(560.0, 262.0)]
 const LAST_SEEN: Array[Vector2] = [Vector2(700.0, 424.0), Vector2(700.0, 424.0), Vector2(700.0, 420.0), Vector2(700.0, 420.0), Vector2(850.0, 398.0), Vector2(780.0, 404.0),
-	Vector2(700.0, 360.0), Vector2(700.0, 360.0), Vector2(720.0, 432.0), Vector2(720.0, 432.0), Vector2(640.0, 400.0)]      # 결말의 눈
+	Vector2(700.0, 360.0), Vector2(700.0, 360.0), Vector2(720.0, 432.0), Vector2(720.0, 432.0), Vector2(640.0, 400.0), Vector2(640.0, 24.0)]      # 결말의 눈
 const CYAN := Color(0.13, 0.76, 1.0)
 const AMBER := Color(1.0, 0.50, 0.12)
 
@@ -39,6 +40,7 @@ func build(kit: RefCounted) -> void:
 		18: _the_veil()
 		19: _the_old()
 		20: _hulk_page()
+		21: _store_room()
 	if body.is_empty():            # 격자에는 몸이 하나 있어야 한다. 아무도 없는 화면에서는 담기만 하고 세우지 않는다
 		who = 0
 		_person(Vector3(0.0, 2000.0, 0.0), 200.0, 0.0, 0.0)
@@ -484,6 +486,82 @@ func _stand() -> void:
 	for sx in [-1.0, 1.0]:
 		for i in 5:
 			k.block(Vector3(640.0 + 92.0 * float(sx) - 30.0, y + 40.0 + 8.0 * float(i), 73.6), Vector3(640.0 + 92.0 * float(sx) + 30.0, y + 43.0 + 8.0 * float(i), 74.6), Kit.M.PLAIN, {"tint": Color(0.008, 0.009, 0.010)})
+
+# ── 마지막 복도의 끝 ──────────────────────────────────────
+# 다 비워 간 보관실이다. 벽을 채운 칸마다 드라이브가 꽂혀 있었고 지금은 하나만 받침에 남아 있다. 시설이 마지막까지 붙들고 있던 케이블은 모두 잘려 있다.
+# 눈은 받침 앞에 멈춰 선 요원의 눈이다(scripts/gfx/CoreEnd.gd). 복도의 1 이 여기의 6.857 이라 드라이브의 너비 28 이 192 가 된다.
+
+const STORE_Z: float = -2977.0
+const STORE_TOP: float = -2445.0
+const STORE_X := Vector2(-2583.0, 3863.0)
+const CELL := Vector2(236.0, 158.0)      # 드라이브 하나가 들어가는 칸
+
+func _store_room() -> void:
+	org = Vector3(640.0, 304.0, 0.0)
+	_as("hall", _store)
+	_as("stand", _stand)
+	_as("drive", _drive.bind(0.95, 0.0))
+	_as("thread", _lit.bind(1.0))
+	# 받침 위의 등. 등은 언제나 화면 위쪽 밖에 있다
+	k.rect_light(Vector3(640.0, -1500.0, -60.0), Vector3(130.0, 0.0, 0.0), Vector3(0.0, 0.0, 90.0), Vector3(0.0, 1.0, 0.0), LAST, 190.0, 5.0, 12.5, G.LAMP)
+	k.rect_light(Vector3(640.0, -1500.0, -60.0), Vector3(130.0, 0.0, 0.0), Vector3(0.0, 0.0, 90.0), Vector3(0.0, 1.0, 0.0), LAST, 120.0, 12.0, 24.0, G.LAMP)
+	# 앞면을 밝히는 빛. 드라이브에만 닿고 받침의 아래쪽은 어둠에 잠긴다
+	var from := Vector3(250.0, -60.0, 800.0)
+	var way: Vector3 = (Vector3(640.0, 300.0, 0.0) - from).normalized()
+	k.rect_light(from, way.cross(Vector3.RIGHT).normalized() * 60.0, way.cross(way.cross(Vector3.RIGHT)).normalized() * 60.0, way, LAST, 96.0, 3.0, 11.0, G.LAMP)
+	# 요원의 등 뒤, 복도의 마지막 등에서 문으로 넘어 들어온 빛
+	_soft(Vector3(640.0, -1107.0, 3607.0), Vector3(640.0, 300.0, 0.0), 120.0, 0.34, LAST, G.SKY)
+	k.rect_light(Vector3(640.0, 326.0, 50.0), Vector3(62.0, 0.0, 0.0), Vector3(0.0, 0.0, 16.0), Vector3(0.0, 1.0, 0.05).normalized(), CYAN, 1.5, 22.0, 60.0, G.EYE)
+	# 바닥에서 되비친 빛이 벽의 칸을 겨우 드러낸다
+	_soft(Vector3(640.0, -1900.0, -500.0), Vector3(640.0, 260.0, STORE_Z + 400.0), 420.0, 0.10, Color(0.78, 0.87, 1.0), G.SKY)
+	_soft(Vector3(-900.0, -2200.0, 200.0), Vector3(900.0, 300.0, STORE_Z), 500.0, 0.035, Color(0.66, 0.79, 1.0), G.SKY)
+
+func _store() -> void:
+	var d: RandomNumberGenerator = st.dice(Vector3(3.0, 11.0, 7.0))
+	var skin := {"tint": COLD * 0.5, "wear": 0.3, "r": 5.0, "takes": true}
+	k.block(Vector3(STORE_X.x - 200.0, STORE_TOP - 200.0, STORE_Z - 60.0), Vector3(STORE_X.y + 200.0, HALL + 40.0, STORE_Z), Kit.M.PLAIN, {"tint": COLD * 0.20, "r": 0.0})
+	k.block(Vector3(STORE_X.x - 60.0, STORE_TOP, STORE_Z), Vector3(STORE_X.x, HALL, 863.0), Kit.M.PAINT, skin.merged({"tint": COLD * 0.3}, true))
+	k.block(Vector3(STORE_X.y, STORE_TOP, STORE_Z), Vector3(STORE_X.y + 60.0, HALL, 863.0), Kit.M.PAINT, skin.merged({"tint": COLD * 0.3}, true))
+	k.block(Vector3(STORE_X.x - 200.0, HALL, STORE_Z - 60.0), Vector3(STORE_X.y + 200.0, HALL + 40.0, 900.0), Kit.M.TILE, {"tint": Color(0.150, 0.156, 0.178), "b": Vector4(800.0, 800.0, 0.42, -0.5), "r": 0.0, "takes": true, "seed": 23})
+	# 벽에 붙은 보관함. [왼쪽, 가로 칸 수, 위 끝, 앞으로 나온 만큼, 덮개가 닫힌 칸의 비율]
+	for e: Array in [[-2540.0, 4, -1560.0, 360.0, 0.10], [-1470.0, 3, -2070.0, 430.0, 0.05], [-520.0, 6, -2230.0, 400.0, 0.08], [1030.0, 2, -1180.0, 520.0, 0.18], [1830.0, 5, -1880.0, 380.0, 0.06], [3120.0, 3, -1400.0, 440.0, 0.14]]:
+		_cabinet(float(e[0]), int(e[1]), float(e[2]), STORE_Z + float(e[3]), float(e[4]), d)
+	# 천장에서 늘어진 잘린 케이블. 길이와 굵기가 다르고 왼쪽과 오른쪽에 몰려 있다
+	for e: Array in [[330.0, -230.0, -66.0, 13.0, -34.0], [262.0, -300.0, 60.0, 10.0, -60.0], [372.0, -380.0, -230.0, 15.0, 26.0], [120.0, -760.0, 150.0, 17.0, -50.0], [-330.0, -1300.0, 420.0, 20.0, 64.0], [-420.0, -1380.0, 130.0, 15.0, -44.0],
+			[968.0, -190.0, -20.0, 14.0, 52.0], [1046.0, -330.0, 96.0, 11.0, 30.0], [1150.0, -700.0, -150.0, 16.0, -40.0], [1690.0, -1200.0, 330.0, 19.0, 70.0]]:
+		_cut_cable(Vector3(float(e[0]), STORE_TOP, float(e[1])), float(e[2]), float(e[3]), float(e[4]))
+
+# 드라이브를 꽂아 두던 보관함 하나. 칸은 모두 비어 있고 몇 칸만 덮개가 닫혀 있다.
+func _cabinet(x: float, cols: int, top: float, front: float, shut: float, d: RandomNumberGenerator) -> void:
+	var skin := {"tint": COLD * d.randf_range(0.46, 0.62), "wear": 0.32, "r": 4.0, "takes": true, "seed": d.randi() % 90}
+	var wide: float = CELL.x * float(cols) + 60.0
+	var low: float = HALL - 130.0
+	k.block(Vector3(x, top, STORE_Z), Vector3(x + wide, HALL, STORE_Z + 50.0), Kit.M.PLAIN, {"tint": COLD * 0.16, "r": 0.0})
+	k.block(Vector3(x, low, STORE_Z), Vector3(x + wide, HALL, front + 20.0), Kit.M.PAINT, skin.merged({"tint": COLD * 0.36}, true))
+	k.block(Vector3(x - 12.0, top - 60.0, STORE_Z), Vector3(x + wide + 12.0, top, front + 24.0), Kit.M.PAINT, skin)
+	for c in range(cols + 1):
+		var at_: float = x + 30.0 + CELL.x * float(c)
+		var half: float = 30.0 if c == 0 or c == cols else 11.0
+		k.block(Vector3(at_ - half, top, STORE_Z), Vector3(at_ + half, low, front + (8.0 if half > 20.0 else 0.0)), Kit.M.PAINT, skin)
+	var y: float = low
+	while y > top + CELL.y * 0.6:
+		k.block(Vector3(x + 30.0, y - 16.0, STORE_Z), Vector3(x + wide - 30.0, y, front - 3.0), Kit.M.PAINT, skin)
+		for c in cols:
+			if d.randf() < shut:
+				var left: float = x + 30.0 + CELL.x * float(c)
+				k.block(Vector3(left + 15.0, maxf(y - CELL.y + 4.0, top + 4.0), front - 26.0), Vector3(left + CELL.x - 15.0, y - 20.0, front - 10.0), Kit.M.PAINT, skin.merged({"tint": COLD * 0.5, "seed": d.randi() % 90}, true))
+		y -= CELL.y
+
+# 천장에서 곧게 늘어져 있다가 잘린 끝만 감겨 있던 쪽(curl)으로 휘어 있다
+func _cut_cable(top: Vector3, low: float, r: float, curl: float) -> void:
+	var skin := Color(0.046, 0.049, 0.056)
+	var knee := Vector3(top.x + curl * 0.12, low - absf(curl) * 3.4, top.z)
+	var end := Vector3(top.x + curl, low, top.z + absf(curl) * 0.5)
+	_curve([top, top + Vector3(curl * 0.3, (knee.y - top.y) * 0.4, 0.0), knee - Vector3(0.0, (knee.y - top.y) * 0.3, 0.0), knee], r, skin)
+	_curve([knee, knee + Vector3(0.0, absf(curl) * 1.3, 0.0), end - Vector3(curl * 0.7, absf(curl) * 0.9, 0.0), end], r, skin)
+	# 잘린 자리. 피복이 벗겨져 구리가 드러나 있다
+	var way: Vector3 = Vector3(curl * 0.7, absf(curl) * 0.9, 0.0).normalized()
+	k.bar(Kit.S.CYL, end - way * r * 0.3, end + way * r * 1.7, r * 0.62, r * 0.62, Kit.M.PLAIN, {"tint": GOLD * 0.5, "b": Vector4(0.35, 0.5, 0.0, 0.0)})
 
 # 네 점을 지나 부드럽게 휘는 줄
 func _curve(pts: Array, r: float, tint: Color) -> void:
