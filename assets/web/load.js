@@ -1,6 +1,7 @@
 /* 게임을 받는 동안 보이는 화면(웹). 화면 가운데를 가로지르는 복도를 요원이 달린다. 요원이 서 있는 자리가 받은 만큼이고, 지나온 쪽이 밝다.
    밝은 쪽의 끝과 요원과 숫자는 늘 같은 자리에 있다. 전에는 등이 한 칸씩 켜져 밝은 쪽이 요원보다 화면 너비의 40% 까지 앞서 나갔고,
    숫자는 오른쪽 구석에 따로 있어서, 요원과 불빛 가운데 어느 것이 받은 만큼인지 알 수 없었다(2027-01-01).
+   숫자는 받은 만큼이 아니라 요원이 지금 서 있는 자리를 적는다. 빨리 받을 때는 요원이 달려가는 동안 숫자만 앞서 가서, 화면의 35% 자리에 63% 라고 적혀 있었다.
    처음에는 제목이 적힌 벽을 위에 두고 그 밑에 복도를 깔았는데, 상관없는 그림 둘을 쌓은 것으로 보인다는 지적을 받고 복도만 크게 남겼다(2027-01-01).
    다 받으면 90% 이고, 엔진이 켜지는 동안 99% 까지 오른다. 다 받은 때를 100% 로 적었더니 게임이 켜질 때까지 몇 초씩 100% 에 멈춰 있었다(2027-01-01).
    켜진 복도(on)와 꺼진 복도(off)는 같은 빠르기로 흐르는 같은 그림이고, 켜진 쪽은 요원의 앞에서 흐려지며 끝난다.
@@ -35,8 +36,7 @@
 		'#load .who{left:calc(var(--h)*-35);top:calc(var(--h)*105);width:calc(var(--h)*108.5);height:calc(var(--h)*108.5)}' +
 		'#load .who i{position:absolute;left:0;top:0;width:1600%;height:100%;background:url(load/run.webp) 0 0/100% 100% no-repeat;animation:load-run ' + BAY * 0.7 + 'ms steps(16) infinite;will-change:transform}' +
 		'#load .num{position:absolute;left:calc(var(--h)*12);top:calc(var(--h)*236);width:4em;margin-left:-2em;font:24px/1 LoadNum,sans-serif;font-size:max(16px,calc(var(--u)*32));font-feature-settings:"tnum";color:#e8ddc8;height:1em;overflow:hidden;text-align:center}' +
-		'#load .num b{display:block;font-weight:400;animation:load-num ' + WAKE + 's steps(9) forwards;will-change:transform}' +
-		'@keyframes load-num{to{transform:translateY(-90%)}}' +
+		'#load .num b{display:block;font-weight:400;will-change:transform}' +
 		'@keyframes load-end{to{transform:translateX(' + (FAR * (0.99 - GOT)).toFixed(2) + '%)}}' +
 		'@keyframes load-hall{to{transform:translateX(calc(var(--h)*-1120))}}' +
 		'@keyframes load-run{to{transform:translateX(-100%)}}' +
@@ -50,29 +50,37 @@
 
 	function clock() { return window.performance && performance.now ? performance.now() : Date.now(); }
 
-	// 받은 만큼을 숫자로 적고, 요원을 그 자리로 보낸다. 요원은 달리는 빠르기보다 빨리 가지 않는다.
+	// 요원이 지금 서 있는 자리(0~1).
+	function here(t) { return dur > 0 ? from + (to - from) * Math.min(1, (t - since) / dur) : to; }
+
+	// 요원을 받은 만큼의 자리로 보내고, 서 있는 자리를 숫자로 적는다. 요원은 달리는 빠르기보다 빨리 가지 않는다.
 	// 다 받자마자 엔진이 켜지느라 자바스크립트가 멈춘다. 그 바로 앞에 걸어 둔 움직임은 멈추지 않고 끝까지 이어진다.
 	function show() {
-		var part = k * GOT;
-		if (!last) { num.textContent = Math.floor(part * 100 + 0.001) + '%'; }
+		var part = k * GOT, t = clock(), at = here(t);
+		if (!last) { num.textContent = Math.floor(at * 100 + 0.001) + '%'; }
 		if (part - to < 0.002 && !(k >= 1 && to < GOT)) { return; }
-		var t = clock(), wide = window.innerWidth || 1280, h = (box.firstChild.offsetHeight || 406) / 245;
-		var at = dur > 0 ? from + (to - from) * Math.min(1, (t - since) / dur) : to;
+		var wide = window.innerWidth || 1280, h = (box.firstChild.offsetHeight || 406) / 245;
 		from = at;
 		to = part;
 		since = t;
 		dur = Math.max(600, (to - from) * FAR / 100 * wide / (RUN * h) * 1000);
 		go.style.transition = 'transform ' + Math.round(dur) + 'ms linear';
 		go.style.transform = 'translateX(' + (LEFT + FAR * to) + '%)';
-		if (k >= 1 && !last) { wake(); }
+		if (k >= 1 && !last) { wake(Math.floor(at * 100 + 0.001)); }
 	}
 
-	// 숫자는 90% 부터 99% 까지를 세로로 늘어놓고 한 칸씩 올린다. 자바스크립트로 고쳐 쓰면 엔진이 켜지는 동안 멈춘다.
-	function wake() {
-		var rows = [];
+	// 숫자는 now 부터 99 까지를 세로로 늘어놓고 한 칸씩 올린다. 자바스크립트로 고쳐 쓰면 엔진이 켜지는 동안 멈춘다.
+	// 요원이 90% 자리까지 달려가는 동안(dur) 거기까지 오르고, 나머지 아홉은 엔진이 켜지는 동안 오른다.
+	function wake(now) {
+		var rows = [], n = 100 - now, run = 90 - now, all = dur + WAKE * 1000, st = d.createElement('style');
 		last = true;
-		for (var i = 90; i < 100; i++) { rows.push(i + '%'); }
+		for (var i = now; i < 100; i++) { rows.push(i + '%'); }
 		num.innerHTML = '<b>' + rows.join('<br>') + '</b>';
+		st.textContent = '@keyframes load-num{0%{transform:none;animation-timing-function:' + (run > 0 ? 'steps(' + run + ')' : 'linear') + '}' +
+			(dur / all * 100).toFixed(3) + '%{transform:translateY(' + (-run / n * 100).toFixed(4) + '%);animation-timing-function:steps(9)}' +
+			'100%{transform:translateY(' + (-(n - 1) / n * 100).toFixed(4) + '%)}}';
+		d.head.appendChild(st);
+		num.firstChild.style.animation = 'load-num ' + Math.round(all) + 'ms forwards';
 		box.querySelector('.end').style.animation = 'load-end ' + WAKE + 's linear ' + Math.round(dur) + 'ms forwards';
 	}
 
@@ -102,7 +110,7 @@
 		}
 		if (pics[0].complete && pics[1].complete) { box.className = 'seen'; }
 		read(p);
-		setTimeout(tick, 120);
+		setTimeout(tick, 60);
 	}
 
 	function build() {
