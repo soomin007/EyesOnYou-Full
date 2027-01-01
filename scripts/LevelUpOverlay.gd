@@ -110,15 +110,11 @@ static func show(host: Node, advice: Variant, on_picked: Callable, forced_picks:
 		var words: Label = UiKit.label(TextUtil.keep_all(line), fs, tone.lerp(UiKit.TEXT, 0.35), UiKit.SAY)
 		words.add_theme_constant_override("line_spacing", 4)
 		say.add_child(words)
-		if UiKit.steel():
-			# VEIL 의 말은 조작반에 적힌 글이 아니라 요원의 바이저에 뜬 말이다.
-			var pane: VisorPane = VisorPane.small(tone, 14.0, 2.0)
-			pane.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			say.add_child(UiKit.gap(0.0, 10.0))
-			pane.body.add_child(say)
-			v.add_child(pane)
-		else:
-			v.add_child(say)
+		var pane: VisorPane = VisorPane.small(tone, 14.0, 2.0)
+		pane.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		say.add_child(UiKit.gap(0.0, 10.0))
+		pane.body.add_child(say)
+		v.add_child(pane)
 
 	var hb: HBoxContainer = UiKit.row(int(gap))
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -168,22 +164,10 @@ static func _band(root: Control, tight: bool, pad: float) -> PanelContainer:
 	var fill: bool = tight or OrientationGuard.is_touch_device()
 	band.set_anchors_and_offsets_preset(Control.PRESET_HCENTER_WIDE if not fill else Control.PRESET_FULL_RECT)
 	band.grow_vertical = Control.GROW_DIRECTION_BOTH
-	if UiKit.steel():
-		# 조작반의 판. PC 에서는 네 귀퉁이의 볼트까지 보이게 양옆을 띄운다.
-		var side: float = 0.0 if fill else pad - 36.0
-		band.offset_left = side
-		band.offset_right = -side
-		band.add_theme_stylebox_override("panel", UiKit.console(pad - side, 30.0 if not tight else 18.0))
-	else:
-		var ground: StyleBoxFlat = UiKit.plate("normal", pad, 26.0 if not tight else 14.0)
-		ground.bg_color = Color(UiKit.INK.r, UiKit.INK.g, UiKit.INK.b, 0.96)
-		ground.set_corner_radius_all(0)
-		ground.border_width_left = 0
-		ground.border_width_right = 0
-		if fill:
-			ground.border_width_top = 0
-			ground.border_width_bottom = 0
-		band.add_theme_stylebox_override("panel", ground)
+	# 창은 화면의 왼쪽 끝에서 오른쪽 끝까지 이어진다. 흐려지는 양 끝은 화면 밖으로 나가 보이지 않는다.
+	var ground: LightBox = UiKit.glass(pad, 30.0 if not tight else 18.0)
+	ground.bleed = 40.0
+	band.add_theme_stylebox_override("panel", ground)
 	root.add_child(band)
 	var v: VBoxContainer = UiKit.column(UiKit.S5 - 4 if not tight else UiKit.S3)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -211,30 +195,26 @@ static func _card(skill: Dictionary, starred: bool, tight: bool, w: float, alone
 	var tier: int = int(skill.get("tier", 1))
 	var overflow: bool = sid == OVERFLOW_PICK_ID
 	var hue: Color = SkillTreeData.FAMILY_COLORS.get(family, UiKit.TEXT)
-	var rim: float = UiKit.KEY_RIM + 2.0 if UiKit.steel() else 2.0
-	# 등이 켜진 뚜껑은 예전 판보다 밝다. 그 위에서도 대비 4.5:1 을 지키게 작은 글을 조금 밝힌다.
-	var lift: float = 0.30 if UiKit.steel() else 0.0
-	var pic: Vector2 = Vector2(w - rim * 2.0, 158.0 if not tight else 94.0)
-	var b: Button = UiKit.card()
+	var lift: float = 0.30      # 고른 카드는 바탕이 밝아진다. 그 위에서도 작은 글의 대비가 4.5:1 을 넘게 조금 밝힌다
+	var pic: Vector2 = Vector2(w, 164.0 if not tight else 98.0)
+	var b: Button = UiKit.card(5.0)
 	b.custom_minimum_size = Vector2(w, 306.0 if not tight else 216.0)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if alone else Control.SIZE_EXPAND_FILL
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
 	var key: String = str(skill.get("art", sid))
 	if overflow:
 		key = "hp" if str(skill.get("name", "")) != "추가 점수" else ""
-	var art: Control = _portrait(pic) if key == "veil" else SkillArt.view(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, pic, tier)
+	var art: Control = _portrait(pic) if key == "veil" else SkillScene.of(key, family if not overflow else SkillTreeData.FAMILY_SURVIVAL, tier, pic)
 	if art is SkillScene:
 		# 고른 카드의 장면만 움직인다. 나머지는 멈춰 있어 글을 읽는 눈을 끌지 않는다.
 		b.focus_entered.connect((art as SkillScene).play.bind(true))
 		b.focus_exited.connect((art as SkillScene).play.bind(false))
-	art.position = Vector2(rim, rim)
 	art.size = pic
 	b.add_child(art)
-	if UiKit.steel():
-		b.add_child(UiKit.key_window(art))
+	UiKit.lit_when_chosen(b, art)
 	var pad: float = 20.0 if not tight else 14.0
 	var v: VBoxContainer = UiKit.column(UiKit.S2 if not tight else 5)
-	v.position = Vector2(pad, pic.y + rim - 2.0 + (16.0 if not tight else 10.0))
+	v.position = Vector2(pad, pic.y + (16.0 if not tight else 10.0))
 	v.size = Vector2(w - pad * 2.0, 0.0)
 	b.add_child(v)
 	var top: HBoxContainer = UiKit.row(UiKit.S3)

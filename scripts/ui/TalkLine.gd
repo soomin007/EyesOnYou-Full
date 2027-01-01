@@ -38,32 +38,20 @@ static func of(who: String, body: String, room: float, size_px: int = SIZE, rows
 	var ink: int = UiKit.PRIOR if rival else UiKit.SAY
 	t._tone = tone
 	t._stolen = rival
-	t._band = UiKit.steel()
+	t._band = true
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var h: HBoxContainer = UiKit.row(18 if t._band else 12)
+	var h: HBoxContainer = UiKit.row(18)
 	t.add_child(h)
 	var name_l: Label = UiKit.label(who, size_px, tone, ink)
 	name_l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	if t._band:
-		var room_: StyleBox = StyleBoxEmpty.new()
-		room_.content_margin_left = 14.0
-		room_.content_margin_right = 14.0
-		room_.content_margin_top = 7.0
-		room_.content_margin_bottom = 7.0
-		t.add_theme_stylebox_override("panel", room_)
-		h.add_child(VisorPane.named(name_l, tone, size_px, rival))
-	else:
-		var box: StyleBoxFlat = UiKit.shade(18.0, 8.0, 0.84)
-		if rival:
-			box.bg_color = Color(0.07, 0.03, 0.11, 0.88)
-			box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
-			box.set_border_width_all(1)
-		t.add_theme_stylebox_override("panel", box)
-		h.add_child(name_l)
-		var bar: ColorRect = UiKit.divider(Color(tone.r, tone.g, tone.b, 0.45))
-		bar.custom_minimum_size = Vector2(1.0, 0.0)
-		h.add_child(bar)
+	var room_ := StyleBoxEmpty.new()
+	room_.content_margin_left = 14.0
+	room_.content_margin_right = 14.0
+	room_.content_margin_top = 7.0
+	room_.content_margin_bottom = 7.0
+	t.add_theme_stylebox_override("panel", room_)
+	h.add_child(VisorPane.named(name_l, tone, size_px, rival))
 	t._pace = SayPace.of(body, size_px, room, rows_most if rows_most > 0 else most(), ink, beats, swell)
 	t._raw = t._pace.raw
 	t.rows = t._pace.rows

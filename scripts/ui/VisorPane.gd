@@ -4,7 +4,7 @@ extends PanelContainer
 # 요원의 바이저에 뜨는 말의 창. 판이 아니라 빛이라서 테두리가 없고 가장자리가 흐려진다.
 # VEIL 이 적을 짚을 때 쓰는 네 귀퉁이 조준틀(VeilSight)이 바깥에서 조여들어 자리를 잡고, 그 속에 어두운 띠와 아주 옅은 점 격자만 깐다.
 # 말하는 이의 이름은 윗선이 끊긴 자리에 앉는다. 이름을 다는 창에는 늘 큰 얼굴이 곁에 있으므로 이름만 적는다.
-# 얼굴이 없는 자막과 말줄(TalkLine)에는 이름 앞에 작은 얼굴(Badge)을 둔다. 눈동자는 라이벌만의 것이다.
+# 얼굴이 없는 자막과 말줄(TalkLine)에는 이름 앞에 작은 얼굴(Badge)을 둔다.
 # 바이저가 둥글어 위아래의 가는 선이 조금 휜다. 글은 휘지도 흔들리지도 않는다.
 # 라이벌이 말하면 같은 화면을 빼앗긴 것이다. 보라색이고 귀퉁이 하나가 어긋나 있다.
 
@@ -125,19 +125,18 @@ static func corners(ci: CanvasItem, r: Rect2, k: float, col: Color, skew: bool =
 		var off: bool = skew and q == 1
 		if off:
 			at += Vector2(9.0, -7.0) * k
-		SteelBox.stamp(ci, "bracket_cut" if off else "bracket", at - side * 8.0 * k, col, k, Vector2(-side.x, -side.y))
+		UiStamp.put(ci, "bracket_cut" if off else "bracket", at - side * 8.0 * k, col, k, Vector2(-side.x, -side.y))
 
-# 이름 앞의 작은 얼굴. 라이벌이면 눈동자다. 눈동자는 고리라서 얼굴보다 조금 작아야 같은 크기로 보인다.
+# 이름 앞의 작은 얼굴. 옛 VEIL 이면 정수리가 뜯긴 두건이고 한쪽 눈만 탄다.
 class Badge extends Control:
 	var tone: Color = UiKit.VEIL
 	var art: String = "veil"
 	func _init(tone_: Color, d: float, rival: bool) -> void:
 		tone = tone_
 		if rival:
-			art = "lens"
-			d = roundf(d * 0.82)
+			art = "prior"
 		custom_minimum_size = Vector2(d, d)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		SteelBox.stamp(self, art, size * 0.5, tone, minf(size.x, size.y) / 24.0)
+		UiStamp.put(self, art, size * 0.5, tone, minf(size.x, size.y) / 24.0)

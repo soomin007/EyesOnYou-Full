@@ -105,9 +105,4 @@ func _fit() -> void:
 	_stand.process_mode = Node.PROCESS_MODE_INHERIT if _whole() else Node.PROCESS_MODE_DISABLED
 
 func _draw() -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = PLATE
-	box.border_color = UiKit.EDGE
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(4)
-	draw_style_box(box, Rect2(Vector2.ZERO, size))
+	LightBox.band(get_canvas_item(), Rect2(Vector2.ZERO, size).grow(-1.5), 0.0, Vector2.ONE * 3.0, PLATE)

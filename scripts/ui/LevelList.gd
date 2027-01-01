@@ -59,7 +59,7 @@ func _layout() -> void:
 	_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_page.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_page)
-	var pad: Vector2 = UiKit.inset(14.0, 8.0) if tight else UiKit.inset(28.0, 10.0 if snug else 22.0)
+	var pad: Vector2 = Vector2(20.0, 14.0) if tight else Vector2(32.0, 16.0 if snug else 28.0)
 	var box: PanelContainer = UiKit.panel(pad.x, pad.y)
 	box.custom_minimum_size.x = minf(800.0, view.x - 40.0)
 	_page.add_child(box)
@@ -97,8 +97,7 @@ func _layout() -> void:
 # 난이도 하나가 한 줄이다. 왼쪽에 이름과 규칙, 오른쪽 끝에 점수의 배율을 적는다.
 func _row(k: int, tight: bool) -> Button:
 	var now: bool = k == GameState.level
-	var b := Button.new()
-	UiKit.sunken(b, 0.0, 0.0)
+	var b: Button = UiKit.card()
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var line: HBoxContainer = UiKit.row(UiKit.S3)
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

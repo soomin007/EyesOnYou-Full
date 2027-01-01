@@ -98,7 +98,7 @@ func _layout() -> void:
 	rule.custom_minimum_size = Vector2(span, 44.0 if not tight else 30.0)
 	_page.add_child(rule)
 
-	_pad = UiKit.inset(22.0, 20.0) if not tight else UiKit.inset(14.0, 12.0)
+	_pad = Vector2(26.0, 24.0) if not tight else Vector2(18.0, 15.0)
 	_panel = UiKit.panel(_pad.x, _pad.y)
 	_panel.position = Vector2(view.x - pw - m, m)
 	_panel.custom_minimum_size = Vector2(pw, 0.0)
@@ -174,13 +174,7 @@ func _build_tree(room: Vector2, tight: bool) -> void:
 		x += gap
 		_wires.trunks.append({"root": Vector2(cx + (f - 1) * 19.0 * k, ground), "split": 622.0 * k, "to": fork + Vector2(0.0, 15.0 * k), "hue": hue})
 		var box: PanelContainer = UiKit.panel(12.0 * k, 0.0, 1.0)
-		if UiKit.steel():
-			# 전선이 모이는 낮은 쇠상자. 글쇠보다 어두워 누르는 것으로 보이지 않는다
-			var tin: SteelBox = SteelBox.of("cap", 12.0 * k, 0.0)
-			tin.tint = Color(0.62, 0.62, 0.64)
-			box.add_theme_stylebox_override("panel", tin)
-		else:
-			box.add_theme_stylebox_override("panel", UiKit.plate("normal", 12.0 * k, 0.0, hue.darkened(0.35)))
+		box.add_theme_stylebox_override("panel", LightBox.of(Color(0.046, 0.058, 0.074), 12.0 * k, 0.0, 3.0))
 		var fl: Label = UiKit.label(fam, UiKit.BODY if not tight else UiKit.NOTE, hue, 1)
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -444,12 +438,10 @@ func _show_line_desc(sid: String) -> void:
 	# 그림은 글을 다 앉히고 남은 높이로 짓는다. 글이 긴 말에서도 판이 "닫기"를 덮지 않는다.
 	var tall: float = (158.0 if get_viewport().get_visible_rect().size.y > 700.0 else 118.0) if wide else 96.0
 	var left: float = _foot - _panel.position.y - _pad.y * 2.0 - _stack(_detail) - _detail.get_theme_constant("separation")
-	var pic: Control = SkillArt.view(sid, fam, Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, clampf(floorf(left), 56.0, tall)), maxi(1, owned))
-	if pic is SkillScene:
-		(pic as SkillScene).play(true)
-	var shown: Control = UiKit.framed(pic)
-	_detail.add_child(shown)
-	_detail.move_child(shown, 0)
+	var pic: SkillScene = SkillScene.of(sid, fam, maxi(1, owned), Vector2(_panel.custom_minimum_size.x - _pad.x * 2.0, clampf(floorf(left), 56.0, tall)))
+	pic.play(true)
+	_detail.add_child(pic)
+	_detail.move_child(pic, 0)
 	_panel.reset_size()
 
 # 세로로 쌓인 것의 높이. 줄이 감기는 글은 제 폭으로 먼저 늘려 놓고 잰다. 컨테이너가 자리를 잡기 전에도 맞다.
@@ -484,14 +476,23 @@ func _step(state: String, hue: Color, title: String, after: String, desc: String
 		r.add_child(UiMark.of({"own": "check", "next": "right", "lock": "lock"}[state], fs, col))
 		if title != "":
 			r.add_child(UiKit.label(title, fs, col, 1))
+		var notes: Array[Control] = []
 		if after != "":
-			r.add_child(UiKit.label(after, UiKit.NOTE, col))
+			notes.append(UiKit.label(after, UiKit.NOTE, col))
 		if active:
 			var tag := PanelContainer.new()
-			tag.add_theme_stylebox_override("panel", UiKit.plate("normal", 7.0, 1.0, UiKit.SOFT) if not UiKit.steel() else SteelBox.of("slot", 7.0, 1.0))
+			tag.add_theme_stylebox_override("panel", LightBox.of(UiKit.REST, 7.0, 1.0))
 			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			tag.add_child(UiKit.label("눌러서 사용", UiKit.NOTE, UiKit.TEXT))
-			r.add_child(tag)
+			notes.append(tag)
+		for n: Control in notes:
+			r.add_child(n)
+		if r.get_combined_minimum_size().x > _panel.custom_minimum_size.x - _pad.x * 2.0:      # 글이 긴 말에서는 덧붙인 말을 다음 줄로 내린다
+			var low: HBoxContainer = UiKit.row(UiKit.S2)
+			pair.add_child(low)
+			for n: Control in notes:
+				r.remove_child(n)
+				low.add_child(n)
 	pair.add_child(_say(desc, UiKit.TEXT if state != "lock" else UiKit.SOFT))
 
 func _input(event: InputEvent) -> void:
@@ -606,7 +607,7 @@ class Wires:
 	func _draw() -> void:
 		for e in limbs + buds:
 			if str(e["sid"]) == lit:
-				draw_style_box(UiKit.plate("focus") if not UiKit.steel() else SteelBox.of("slot_on"), e["box"])
+				draw_style_box(LightBox.of(Color(UiKit.GLOW_DEEP, 0.62), 0.0, 0.0, 6.0, UiKit.HOLD), e["box"])
 		for e in buds:
 			var a: Vector2 = e["from"]
 			var b: Vector2 = e["to"]

@@ -73,10 +73,7 @@ static func draw(ci: CanvasItem, t: String, mid: Vector2, h: float) -> void:
 static func _face(ci: CanvasItem, t: String, mid: Vector2, h: float, line: float) -> void:
 	var b: String = brand()
 	var tone: Color = PS_TONE[t] if b == "ps" else RIM if b == "nin" else TONE[t]
-	if h > 40.0 and UiKit.steel():
-		SteelBox.stamp(ci, "round", mid)
-	else:
-		ci.draw_circle(mid, h * 0.47, tone.darkened(0.80), true, -1.0, true)
+	ci.draw_circle(mid, h * 0.47, tone.darkened(0.80), true, -1.0, true)
 	ci.draw_arc(mid, h * 0.47 - line * 0.5, 0.0, TAU, 44, tone, line * 1.15, true)
 	if b != "ps":
 		_write(ci, str(SWAPPED[t]) if b == "nin" else t, mid, h * 0.60, tone.lightened(0.45))

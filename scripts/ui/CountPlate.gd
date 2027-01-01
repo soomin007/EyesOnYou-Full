@@ -2,7 +2,6 @@ class_name CountPlate
 extends PanelContainer
 
 # 줄어드는 시간. 이름과 숫자를 한 줄에 두고, 할 일이 있으면 그 밑에 쓴다. 보스의 자폭이 쓴다.
-# 시설이 붙여 둔 작은 강철판이고, 숫자는 거기 끼운 유리 화면에 뜬다.
 # 글도 숫자도 시설의 점 글씨(UiKit.OLD)다. 숫자는 폭이 모두 같아 줄어드는 동안 흔들리지 않는다.
 
 const HURRY: float = 5.0           # 이만큼 남으면 숫자가 붉어진다. 깜빡이지 않는다
@@ -15,13 +14,7 @@ var _shown: String = ""
 static func of(what: String, tone: Color, todo: String = "") -> CountPlate:
 	var p := CountPlate.new()
 	p._tone = tone
-	if UiKit.steel():
-		p.add_theme_stylebox_override("panel", UiKit.console(16.0, 9.0, false))
-	else:
-		var box: StyleBoxFlat = UiKit.shade(18.0, 6.0, 0.86)
-		box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
-		box.set_border_width_all(1)
-		p.add_theme_stylebox_override("panel", box)
+	p.add_theme_stylebox_override("panel", UiKit.glass(22.0, 12.0, false, 0.88))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var v: VBoxContainer = UiKit.column(2)
@@ -32,15 +25,10 @@ static func of(what: String, tone: Color, todo: String = "") -> CountPlate:
 	r.add_child(UiKit.label(what, UiKit.SAID, tone, UiKit.OLD))
 	p._num = UiKit.label("0.0", UiKit.SAID, UiKit.TEXT, UiKit.OLD)
 	p._num.add_theme_font_override("font", UiKit.digits(UiKit.OLD))
-	if UiKit.steel():
-		var glass: PanelContainer = UiKit.screen(13.0, 4.0)
-		# 두 자리에서 한 자리로 줄어도 화면의 폭은 그대로다
-		p._num.custom_minimum_size.x = UiKit.digits(UiKit.OLD).get_string_size("00.0", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SAID).x
-		p._num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		glass.add_child(p._num)
-		r.add_child(glass)
-	else:
-		r.add_child(p._num)
+	# 두 자리에서 한 자리로 줄어도 판의 폭은 그대로다
+	p._num.custom_minimum_size.x = UiKit.digits(UiKit.OLD).get_string_size("00.0", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.SAID).x
+	p._num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	r.add_child(p._num)
 	if todo != "":
 		var l: Label = UiKit.label(todo, UiKit.SAID, UiKit.TEXT, UiKit.OLD)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

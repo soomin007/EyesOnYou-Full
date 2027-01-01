@@ -194,17 +194,6 @@ static func lever_handle(host: Node) -> Array[Node2D]:
 	b.halo(Vector2(0.0, -37.0), 11.0, 11.0, Color(1.0, 1.0, 1.0, 0.34), 1.1)      # 유리알에서 번지는 빛
 	return [root, b.commit(root, 0, "Knob")]
 
-# 줄 두 가닥에 매단 철판. 글은 부르는 쪽이 얹는다.
-static func sign_board(host: Node, at: Vector2, size: Vector2, hang: float, z: int) -> Node2D:
-	var b := BakedDevice.new()
-	var area := Rect2(at - size * 0.5, size)
-	b.shade(at + Vector2(5.0, 9.0), size.x * 0.62, size.y * 0.72, 0.34, 0.9)
-	if hang > 1.0:
-		for t in [0.13, 0.87]:
-			b.column("rope", Vector2(area.position.x + size.x * float(t), area.position.y - hang), hang + 2.0)
-	b.panel("board", area.grow(1.0), 13.0)
-	return b.commit(host, z, "SignBoard")
-
 # ── 셔터 ──────────────────────────────────────────────────
 
 # 문짝. 원점은 문 가운데. roof 는 문이 들어가 숨는 구동함의 아랫변(월드 y)이다.

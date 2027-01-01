@@ -2,7 +2,7 @@ class_name PlaceCard
 extends Button
 
 # 맵 선택 화면에 거는 한 장소. 게임에서 찍은 그 방의 그림이 거의 전부이고, 밑에 이름과 보상과 위험만 적는다.
-# 고른 카드에만 불이 켜진다. 나머지는 불 꺼진 방처럼 어둡다. 그림은 tools/route_pics.py 가 찍는다.
+# 고른 카드에만 불이 켜지고 네 귀퉁이가 그것을 잡는다. 나머지는 불 꺼진 방처럼 어둡다. 그림은 tools/route_pics.py 가 찍는다.
 
 const PICS: String = "res://assets/routes/%s.webp"
 const REWARD_MARK: Dictionary = {"xp": "xp", "record": "heal", "recon": "recon"}
@@ -13,9 +13,10 @@ const GROW: float = 1.03
 var pic: TextureRect = null
 var on: bool = false
 var _cap: Panel = null
-var _rim: Panel = null
+var _rim: Panel = null                            # 고른 카드를 잡는 네 귀퉁이
 var _words: VBoxContainer = null
 var _plain: bool = false                          # 점 글씨가 카드에 들어가지 않는 말
+var _tight: bool = false                          # 낮은 화면. 카드 바로 위에 글이 있다
 var _tw: Tween = null
 
 static func picture(id: String) -> Texture2D:
@@ -30,6 +31,7 @@ static func caption(tight: bool) -> float:
 static func of(route: Dictionary, urged: String, box: Vector2, tight: bool, name_px: int, plain: bool = false) -> PlaceCard:
 	var c := PlaceCard.new()
 	c._plain = plain
+	c._tight = tight
 	c.size = box
 	c.custom_minimum_size = box
 	c.pivot_offset = box * 0.5
@@ -111,14 +113,7 @@ func _badge(who: String, tight: bool) -> PanelContainer:
 	var says: String = {"veil": "VEIL 추천", "rival": "누군가의 추천"}.get(who, "시간 제한")
 	var b := PanelContainer.new()
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(UiKit.INK, 0.86)
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 9.0
-	s.content_margin_right = 10.0
-	s.content_margin_top = 2.0
-	s.content_margin_bottom = 3.0
-	b.add_theme_stylebox_override("panel", s)
+	b.add_theme_stylebox_override("panel", LightBox.of(Color(UiKit.INK, 0.86), 10.0, 3.0, 3.0))
 	var r: HBoxContainer = UiKit.row(9)
 	if who != "timed":
 		r.add_child(UiMark.of("star" if who == "veil" else "unknown", 18.0, hue))
@@ -149,12 +144,10 @@ func lit(now: bool, dur: float = 0.14) -> void:
 	_tw.tween_property(pic, "modulate", hue, dur)
 
 func _paint(bright: bool) -> void:
-	var low := StyleBoxFlat.new()
-	low.bg_color = UiKit.PLATE_HI if bright else Color(UiKit.PLATE, 0.92)
-	_cap.add_theme_stylebox_override("panel", low)
+	_cap.add_theme_stylebox_override("panel", LightBox.of(UiKit.GLOW_DEEP if bright else UiKit.REST, 0.0, 0.0, 2.0))
 	_words.modulate = Color.WHITE if bright else Color(0.74, 0.78, 0.84)
-	var edge := StyleBoxFlat.new()
-	edge.draw_center = false
-	edge.set_border_width_all(3 if bright else 1)
-	edge.border_color = UiKit.VEIL if bright else UiKit.EDGE
-	_rim.add_theme_stylebox_override("panel", edge)
+	var held := LightBox.of(Color.TRANSPARENT, 0.0, 0.0, 0.0, UiKit.HOLD if bright else Color.TRANSPARENT)
+	held.reach = 5.0 if not _tight else 1.0
+	_rim.add_theme_stylebox_override("panel", held)
+	if bright:
+		held.close_in(_rim)

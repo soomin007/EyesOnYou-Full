@@ -227,18 +227,12 @@ func _build_signs() -> void:
 	sign_attack.visible = false
 	sign_dash.visible = false
 
-# 훈련장의 조작 표지. 벽의 관에 매달고, 발판 아래에 있는 것은 그 발판에 매단다.
+# 훈련장의 조작 표지. 그 동작이 필요한 자리에 VEIL 이 띄운다.
 func _sign(kb: Array, pad: Array, acts: Array, word: String, at: Vector2) -> KeySign:
-	return _hang(KeySign.of(kb, pad, acts, word, at), at)
+	return _put_sign(KeySign.of(kb, pad, acts, word, at))
 
-func _hang(s: KeySign, at: Vector2) -> KeySign:
+func _put_sign(s: KeySign) -> KeySign:
 	add_child(s)
-	var from_y: float = Training.PIPE_Y
-	for e in [JUMP_PLATFORM_2, JUMP_PLATFORM_3]:
-		var deck: Vector2 = e
-		if absf(at.x - deck.x) < 60.0 and at.y > deck.y:
-			from_y = deck.y + 12.0
-	s.hang(from_y)
 	return s
 
 func _build_hud() -> void:
@@ -578,7 +572,7 @@ func _watch_climb() -> void:
 func _teach_double() -> void:
 	climb = Climb.DOUBLE
 	var at := Vector2(JUMP_PLATFORM_2.x, JUMP_PLATFORM_2.y + 96.0)
-	sign_double = _hang(KeySign.twice(jump_cap, "A", "jump", "더블 점프", at), at)
+	sign_double = _put_sign(KeySign.twice(jump_cap, "A", "jump", "더블 점프", at))
 	_refresh_hud()
 	_veil_say("저기는 한 번 뛰어서는 못 올라가요. 공중에서 한 번 더 뛰세요.", 5.0)
 
@@ -690,7 +684,7 @@ func _build_skill_sign() -> void:
 		sign_skill = _sign(kb_keys, pad_keys, [key_action if TouchControls.LOOK.has(key_action) else "skill"], skill_label, pos)
 	else:
 		var sname: String = str(skill.get("name", "패시브"))
-		sign_skill = _hang(KeySign.words(Loc.t("%s 자동 적용\n표적 둘 쏘기") % Loc.t(sname), pos), pos)
+		sign_skill = _put_sign(KeySign.words(Loc.t("%s 자동 적용\n표적 둘 쏘기") % Loc.t(sname), pos))
 
 func _spawn_skill_dummies() -> void:
 	for pos in [SKILL_DUMMY_A, SKILL_DUMMY_B]:
@@ -740,7 +734,7 @@ func _update_levelup_sign(picked_id: String) -> void:
 	if sign_levelup != null and is_instance_valid(sign_levelup):
 		sign_levelup.queue_free()
 	var at := Vector2(2420.0, GROUND_Y - 280.0)
-	sign_levelup = _hang(KeySign.words(Loc.t("%s 획득\n%s") % [Loc.t(sname), Loc.t(how)], at), at)
+	sign_levelup = _put_sign(KeySign.words(Loc.t("%s 획득\n%s") % [Loc.t(sname), Loc.t(how)], at))
 
 func _label_for_action(action: String) -> String:
 	return GameState.action_label(action)

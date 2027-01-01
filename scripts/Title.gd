@@ -569,20 +569,12 @@ func _build_confirm() -> void:
 	var v: VBoxContainer = UiKit.column(UiKit.S3)
 	var w: float = minf(460.0, size.x - 40.0)
 	var at := Vector2(art.to_ui(Vector2(MID, 0.0)).x - w * 0.5, art.to_ui(Vector2(0.0, 236.0 if not _tight() else 214.0)).y).round()
-	if UiKit.steel():
-		# 벽에 볼트로 붙인 조작반. 글과 누름쇠 둘이 한 판에 있다.
-		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", UiKit.console(26.0, 24.0 if not _tight() else 18.0))
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.position = at
-		box.custom_minimum_size.x = w
-		buttons_box.add_child(box)
-		box.add_child(v)
-		w -= 52.0
-	else:
-		v.position = at
-		v.custom_minimum_size.x = w
-		buttons_box.add_child(v)
+	var box: PanelContainer = UiKit.panel(26.0, 24.0 if not _tight() else 18.0)
+	box.position = at
+	box.custom_minimum_size.x = w
+	buttons_box.add_child(box)
+	box.add_child(v)
+	w -= 52.0
 	var fs: int = UiKit.read_size(_tight())
 	v.add_child(UiKit.para(UiKit.break_sentence("하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다.", fs, w), fs, Color(1.0, 0.82, 0.66), w))
 	v.add_child(UiKit.gap(2.0))

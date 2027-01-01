@@ -23,11 +23,4 @@ func follow(r: Rect2, delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var arm: float = clampf(_at.size.y * 0.30, 8.0, 17.0)
-	var w: float = clampf(_at.size.y * 0.055, 2.0, 3.4)
-	for sx: float in [0.0, 1.0]:
-		for sy: float in [0.0, 1.0]:
-			var c: Vector2 = _at.position + _at.size * Vector2(sx, sy)
-			var pts := PackedVector2Array([c + Vector2(0.0, arm if sy == 0.0 else -arm), c, c + Vector2(arm if sx == 0.0 else -arm, 0.0)])
-			draw_polyline(pts, Color(0.0, 0.0, 0.0, 0.45 * _on), w + 2.4, true)
-			draw_polyline(pts, Color(UiKit.VEIL.lightened(0.25), _on), w, true)
+	LightBox.corners(get_canvas_item(), _at, Color(UiKit.HOLD, _on))

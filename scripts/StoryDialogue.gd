@@ -197,9 +197,8 @@ func _build_line(ln: Dictionary) -> void:
 	_row.add_child(_halo(tone))
 
 	var who: String = str(ln.get("name", UiKit.prior_name())) if rival else "VEIL"
-	var panel: PanelContainer = VisorPane.of(tone, 24.0, 28.0, who, rival) if UiKit.steel() else _flat_box(rival, tone)
-	if panel is VisorPane:
-		(panel as VisorPane).fill = 0.95      # 멈춘 화면의 자막이 뒤에서 비치지 않게 한다
+	var panel: VisorPane = VisorPane.of(tone, 24.0, 28.0, who, rival)
+	panel.fill = 0.95      # 멈춘 화면의 자막이 뒤에서 비치지 않게 한다
 	var box: StyleBox = panel.get_theme_stylebox("panel")
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -216,10 +215,7 @@ func _build_line(ln: Dictionary) -> void:
 	_msg_label = _pace.node(Color(0.93, 0.86, 1.0) if rival else UiKit.TEXT)
 	_msg_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pace.put(_msg_label, 0.0)
-	if panel is VisorPane:
-		(panel as VisorPane).body.add_child(_msg_label)
-	else:
-		panel.add_child(_msg_label)
+	panel.body.add_child(_msg_label)
 
 	# 초상은 판 위에 그린다. 판의 윗변을 넘어온 자리는 셰이더 글리치가 잇는다(2026-08-25 사용자 아이디어).
 	var face := TextureRect.new()
@@ -255,18 +251,11 @@ func _build_line(ln: Dictionary) -> void:
 		_glitch_burst = 1.0   # 줄 시작 버스트 · 경계를 뚫고 들어오는 순간감, _process에서 감쇠
 	_row.add_child(face)
 
-	# 판이 글을 따라 자라면 이름표와 글리치의 경계도 따라간다.
-	if panel is VisorPane:
-		panel.resized.connect(_seat_edge.bind(panel))
-		_seat_edge(panel)
-		(panel as VisorPane).close_in(26.0 if _said != tone else 10.0, _said != tone)
-		_said = tone
-	else:
-		var plate: PanelContainer = _name_tag(who, tone, box as StyleBoxFlat)
-		_row.add_child(plate)
-		panel.resized.connect(_seat_tag.bind(panel, plate))
-		plate.resized.connect(_seat_tag.bind(panel, plate))
-		_seat_tag(panel, plate)
+	# 판이 글을 따라 자라면 글리치의 경계도 따라간다.
+	panel.resized.connect(_seat_edge.bind(panel))
+	_seat_edge(panel)
+	panel.close_in(26.0 if _said != tone else 10.0, _said != tone)
+	_said = tone
 
 	_typing = true
 	_type_t = 0.0
@@ -279,36 +268,6 @@ func _seat_bottom_left(c: Control, r: Rect2) -> void:
 	c.offset_right = r.end.x
 	c.offset_top = r.position.y
 	c.offset_bottom = r.end.y
-
-# 예전의 납작한 창(EOY_UI=0).
-func _flat_box(rival: bool, tone: Color) -> PanelContainer:
-	var box: StyleBoxFlat = UiKit.plate("normal", 20.0, 28.0, UiKit.EDGE.lightened(0.14), 0.95)
-	if rival:
-		box.bg_color = Color(0.07, 0.03, 0.11, 0.95)
-		box.border_color = Color(tone.r, tone.g, tone.b, 0.55)
-	box.content_margin_right = 40.0
-	box.content_margin_bottom = 26.0
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", box)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return panel
-
-func _name_tag(who: String, tone: Color, box: StyleBoxFlat) -> PanelContainer:
-	var plate := PanelContainer.new()
-	var tag_box: StyleBoxFlat = box.duplicate() as StyleBoxFlat
-	tag_box.bg_color.a = 1.0
-	tag_box.content_margin_left = 16.0
-	tag_box.content_margin_right = 16.0
-	tag_box.content_margin_top = 4.0
-	tag_box.content_margin_bottom = 4.0
-	plate.add_theme_stylebox_override("panel", tag_box)
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_child(UiKit.label(who, UiKit.BODY, tone, 1))
-	return plate
-
-func _seat_tag(panel: Control, plate: Control) -> void:
-	plate.position = panel.position + Vector2(20.0, -plate.size.y * 0.55)
-	_seat_edge(panel)
 
 func _seat_edge(panel: Control) -> void:
 	if _portrait_mat != null and _row != null:

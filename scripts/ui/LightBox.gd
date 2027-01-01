@@ -16,6 +16,8 @@ var soft: float = 0.0                   # 가장자리가 흐려지는 폭
 var rails: Color = Color.TRANSPARENT    # 위아래의 가는 선
 var hold: Color = Color.TRANSPARENT     # 네 귀퉁이
 var bleed: float = 0.0                  # 양옆으로 넘쳐 그리는 폭. 자리의 크기는 바뀌지 않는다
+var bow: float = 0.0                    # 위아래가 가운데에서 부푸는 높이. 바이저가 둥글어 큰 창은 조금 휜다
+var reach: float = 0.0                  # 귀퉁이가 바탕 바깥으로 나가 있는 거리
 var _wide: float = 0.0                  # 귀퉁이가 아직 벌어져 있는 거리
 
 static func of(fill_: Color, pad_x: float, pad_y: float, soft_: float = 3.0, hold_: Color = Color.TRANSPARENT) -> LightBox:
@@ -43,16 +45,24 @@ func close_in(on: Control) -> void:
 func _draw(to: RID, at: Rect2) -> void:
 	var r: Rect2 = at.grow_individual(bleed, 0.0, bleed, 0.0)
 	if fill.a > 0.0:
-		band(to, r.grow(-soft * 0.5), 0.0, Vector2.ONE * soft, fill)
+		band(to, r.grow(-soft * 0.5), bow, Vector2.ONE * soft, fill)
 	if rails.a > 0.0:
-		for y: float in [r.position.y, r.end.y]:
-			RenderingServer.canvas_item_add_line(to, Vector2(r.position.x, y), Vector2(r.end.x, y), rails, 1.0)
+		rail(to, bowed(r, r.position.x, r.end.x, r.position.y, -bow, 24), rails)
+		rail(to, bowed(r, r.position.x, r.end.x, r.end.y, bow, 24), rails)
 	if hold.a > 0.0:
-		corners(to, r.grow(_wide), hold)
+		corners(to, r.grow(reach + _wide), hold)
 
-# 네 귀퉁이만 있는 틀. 높이가 낮으면 팔이 짧고 가늘다.
+# 창의 위아래에 긋는 가는 선. 양 끝으로 갈수록 옅어져 사라진다.
+static func rail(to: RID, pts: PackedVector2Array, col: Color) -> void:
+	var cols := PackedColorArray()
+	for k in pts.size():
+		var u: float = absf(float(k) / float(pts.size() - 1) * 2.0 - 1.0)
+		cols.append(Color(col, col.a * (1.0 - smoothstep(0.45, 1.0, u))))
+	RenderingServer.canvas_item_add_polyline(to, pts, cols, 1.5, true)
+
+# 네 귀퉁이만 있는 틀. 작은 버튼에서는 팔이 짧고 가늘다. 위아래의 팔이 이어져 보이면 테두리가 되어 버린다.
 static func corners(to: RID, r: Rect2, col: Color) -> void:
-	var arm: float = clampf(r.size.y * 0.28, 7.0, 20.0)
+	var arm: float = minf(clampf(r.size.y * 0.24, 6.0, 18.0) + clampf((r.size.y - 160.0) * 0.05, 0.0, 9.0), r.size.x * 0.28)
 	var w: float = clampf(r.size.y * 0.05, 1.8, 3.0)
 	for q in 4:
 		var side := Vector2(1.0 if q & 1 else -1.0, 1.0 if q & 2 else -1.0)

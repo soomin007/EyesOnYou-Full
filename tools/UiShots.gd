@@ -95,7 +95,7 @@ func _run() -> void:
 	print("[SHOTS] DONE saved=", _saved)
 	get_tree().quit()
 
-# 판과 누름쇠와 바이저 창을 상태마다 한 장에 모은다. 창의 그림을 고칠 때 이것부터 본다.
+# 창과 버튼과 말의 창을 상태마다 한 장에 모은다. 창의 모양을 고칠 때 이것부터 본다.
 func _kit(id: String) -> void:
 	var n := Control.new()
 	n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -113,7 +113,7 @@ func _kit(id: String) -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	box.add_child(grid)
 	var states: Array = [["normal", "보통"], ["hover", "올림"], ["focus", "고름"], ["pressed", "누름"], ["disabled", "잠김"]]
-	for kind in [UiKit.NORMAL, UiKit.RISKY, UiKit.QUIET]:
+	for kind in [UiKit.NORMAL, UiKit.STRONG, UiKit.RISKY, UiKit.QUIET]:
 		for e in states:
 			var b: Button = UiKit.button(str(e[1]), kind, UiKit.BODY, 190.0)
 			b.add_theme_stylebox_override("normal", b.get_theme_stylebox(str(e[0])))
@@ -129,11 +129,11 @@ func _kit(id: String) -> void:
 		rule.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(rule)
 	var held: Button = UiKit.button("열린 탭", UiKit.QUIET)
-	held.add_theme_stylebox_override("normal", UiKit.held(UiKit.S4, UiKit.S2))
+	held.add_theme_stylebox_override("normal", UiKit.open_tab(UiKit.S4, UiKit.S2))
 	grid.add_child(held)
 	grid.add_child(UiSwitch.of("끔", false, "꺼짐", "켜짐"))
 	var on: UiSwitch = UiSwitch.of("켬", true, "꺼짐", "켜짐")
-	on.add_theme_stylebox_override("pressed", UiKit.row_plate("focus"))
+	on.add_theme_stylebox_override("pressed", UiKit.row_light(true))
 	grid.add_child(on)
 	var side: PanelContainer = UiKit.panel(20.0, 16.0, 1.0, false)
 	side.position = Vector2(40.0, 440.0)
@@ -145,7 +145,7 @@ func _kit(id: String) -> void:
 	n.add_child(side)
 	var glass: PanelContainer = UiKit.screen()
 	glass.position = Vector2(40.0, 600.0)
-	glass.add_child(UiKit.label("시설이 글을 띄우는 유리 화면", UiKit.BODY))
+	glass.add_child(UiKit.label("시설이 글을 띄우는 화면", UiKit.BODY))
 	n.add_child(glass)
 	n.add_child(KeySign.of(["A", "/", "SPACE"], [], [], "", Vector2(440.0, 650.0)))
 	n.add_child(KeySign.press("SPACE", "A", "jump", Vector2(600.0, 650.0)))
@@ -195,9 +195,9 @@ func _skill_art(id: String) -> void:
 	for e in cells:
 		var sid: String = str(e[0])
 		var fam: String = str((SkillTreeData.BASELINE.get(sid, SkillTreeData.find_line(sid)) as Dictionary).get("family", SkillTreeData.FAMILY_SURVIVAL))
-		var c: SkillScene = SkillArt.view(sid, fam, Vector2(344.0, 158.0), int(e[1])) as SkillScene
+		var c: SkillScene = SkillScene.of(sid, fam, int(e[1]), Vector2(344.0, 158.0))
 		acts.append(c)
-		grid.add_child(UiKit.framed(c))
+		grid.add_child(c)
 	await _frames(40)
 	for i in acts.size():
 		var c: SkillScene = acts[i]

@@ -46,7 +46,7 @@ func _init() -> void:
 		for i in MAX_KEYS_PER_ACTION:
 			# 폭을 고정한다. 글 길이에 따라 열의 폭이 흔들리면 위아래 이동이 두 번 눌러야 되던 일이 있었다.
 			var btn: Button = UiKit.button("", UiKit.NORMAL, SettingsWidgets.read_size(), 172.0 if not touch else 132.0)
-			UiKit.sunken(btn, UiKit.S2, UiKit.S2)   # 좁은 칸에 긴 이름("마우스 오른쪽")이 들어가도록 안쪽 여백을 줄인다
+			UiKit.lights(btn, UiKit.S2, UiKit.S2)   # 좁은 칸에 긴 이름("마우스 오른쪽")이 들어가도록 안쪽 여백을 줄인다
 			btn.custom_minimum_size.y = 44.0 if not touch else UiKit.touch()
 			btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			btn.clip_text = true

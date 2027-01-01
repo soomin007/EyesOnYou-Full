@@ -627,25 +627,6 @@ static func plate(host: Node, w: float, t: float) -> Array[Node2D]:
 	var strip: Node2D = q.commit(host, 0, "PlateLight")
 	return [body, strip]
 
-# 조작 표지를 거는 판. at 은 판의 가운데, hang 은 위쪽 관까지 이어지는 줄의 길이.
-static func sign_board(host: Node, at: Vector2, size: Vector2, hang: float, z: int = 0) -> Node2D:
-	if BakedDevice.here("common"):
-		return DeviceBaked.sign_board(host, at, size, hang, z)
-	var p := MeshPainter.new()
-	var x: float = at.x - size.x * 0.5
-	var y: float = at.y - size.y * 0.5
-	for k in [0.13, 0.87]:
-		p.rect(x + size.x * float(k) - 1.0, y - hang, 2.0, hang, Color(0.066, 0.078, 0.096))
-	p.rect(x + 5.0, y + 7.0, size.x, size.y, Color(0, 0, 0, 0.36))
-	p.grain = MeshPainter.grain_of(MeshPainter.GRAIN_METAL, 0.12)
-	p.rect_v(x, y, size.x, size.y, Color(0.094, 0.108, 0.134), Color(0.060, 0.070, 0.090))
-	p.grain = 0.0
-	for e in [[x, y, size.x, 1.6], [x, y + size.y - 1.6, size.x, 1.6], [x, y, 1.6, size.y], [x + size.x - 1.6, y, 1.6, size.y]]:
-		p.rect(float(e[0]), float(e[1]), float(e[2]), float(e[3]), Color(0.250, 0.284, 0.340))
-	for q in [Vector2(x + 8.0, y + 8.0), Vector2(x + size.x - 8.0, y + 8.0), Vector2(x + 8.0, y + size.y - 8.0), Vector2(x + size.x - 8.0, y + size.y - 8.0)]:
-		p.disc(q, 1.9, Color(0.300, 0.340, 0.400))
-	return p.commit(host, z, "SignBoard")
-
 # 집으면 다음으로 넘어가는 표식. 경험치와 같은 초록이다. 원점은 가운데.
 static func token(host: Node) -> Node2D:
 	if BakedDevice.here("common"):

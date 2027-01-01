@@ -228,7 +228,7 @@ func _build_cards(from: Vector2, box: Vector2, gap: float, tight: bool, plain: b
 	buttons.clear()
 	for i in pool.size():
 		var route: Dictionary = pool[i]
-		# 별은 까닭이 있는 진짜 추천일 때만 붙인다. 갈 데가 하나뿐인데 추천이 붙으면 앞뒤가 맞지 않는다.
+		# 별은 이유가 있는 진짜 추천일 때만 붙인다. 갈 데가 하나뿐인데 추천이 붙으면 앞뒤가 맞지 않는다.
 		var b: PlaceCard = PlaceCard.of(route, _urged(route), box, tight, px, plain)
 		b.position = Vector2(from.x + (box.x + gap) * float(i), from.y).round()
 		b.pressed.connect(_on_button_pressed.bind(i))
@@ -287,7 +287,7 @@ func _build_foot(at: Rect2, hand: bool) -> void:
 
 const FACE: float = 60.0
 
-# 추천하는 길에서는 추천하는 까닭을, 다른 길에서는 그 방을 두고 하는 말을 VEIL 이 직접 한다.
+# 추천하는 길에서는 추천하는 이유를, 다른 길에서는 그 방을 두고 하는 말을 VEIL 이 직접 한다.
 func _veil_line(route: Dictionary) -> String:
 	if route.get("id", "") == recommended_id and recommended_reason != "":
 		return UiKit.plain(recommended_reason)
@@ -473,7 +473,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif awake and on_spot and pick:
 		_on_button_pressed(hovered_idx)
 	if awake and not on_spot and (pick or ["ui_up", "ui_down", "ui_left", "ui_right"].any(event.is_action_pressed)):
-		_refocus()   # 어떤 까닭으로든 초점을 잃었으면 한 번 눌러 되찾는다
+		_refocus()   # 어떤 이유로든 초점을 잃었으면 한 번 눌러 되찾는다
 
 # 고르던 길로 초점을 돌려놓는다.
 func _refocus() -> void:

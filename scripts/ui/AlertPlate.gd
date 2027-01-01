@@ -3,7 +3,7 @@ extends PanelContainer
 
 # 위 가운데에 잠깐 뜨는 큰 말. 보스의 경고와 웨이브 알림이 쓴다. 자막보다 한 단계 크다(24).
 # VEIL 의 말이면 바이저에 뜨는 창이고, 조준틀의 색이 위험한 정도(노랑에서 빨강)다. 적이 공격하려 할 때 조준틀이 주황으로 바뀌는 것과 같은 말이다.
-# 시설이 하는 말(SENTINEL, 웨이브 알림)은 강철 표지판이고 양 끝에 같은 색의 등이 켜져 있다. 등은 깜빡이지 않는다.
+# 시설이 하는 말(SENTINEL, 웨이브 알림)은 어두운 바탕에 글만 있고 양 끝에 같은 색의 등이 켜져 있다. 등은 깜빡이지 않는다.
 
 var _row: HBoxContainer = null
 var _pane: VisorPane = null
@@ -23,15 +23,7 @@ static func of(body: String, line: Color, who: String = "", tone: Color = UiKit.
 	if who != "":
 		name_l = UiKit.label(who, UiKit.SAID, tone, p._ink)
 		name_l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	if not UiKit.steel():
-		var box: StyleBoxFlat = UiKit.shade(20.0, 10.0, 0.90)
-		box.border_color = Color(line.r, line.g, line.b, 0.85)
-		box.set_border_width_all(1)
-		p.add_theme_stylebox_override("panel", box)
-		p.add_child(r)
-		if name_l != null:
-			r.add_child(name_l)
-	elif who == "VEIL":
+	if who == "VEIL":
 		p._pane = VisorPane.of(line, 20.0, 9.0)
 		p._pane.over = 5.0
 		p._pane.fill = 0.90
@@ -43,7 +35,7 @@ static func of(body: String, line: Color, who: String = "", tone: Color = UiKit.
 		p.add_child(p._pane)
 		r.add_child(VisorPane.named(name_l, tone, UiKit.SAID))
 	else:
-		p.add_theme_stylebox_override("panel", UiKit.console(18.0 if line != UiKit.EDGE else 24.0, 10.0, false))
+		p.add_theme_stylebox_override("panel", UiKit.glass(22.0 if line != UiKit.EDGE else 28.0, 12.0, false, 0.90))
 		p.add_child(r)
 		if line != UiKit.EDGE:
 			r.add_child(UiMark.of("lamp", 14.0, line))

@@ -62,7 +62,7 @@ class Page:
 	var _art: DisposalArt = null
 	var _face: Control = null           # 글과 이름. 화면 크기가 바뀌면 다시 놓는다
 	var _names: Array[Button] = []
-	var _rail: Rail = null
+	var _rail: Rail = null              # 초점이 온 이름의 빛
 	var _say: Label = null              # 초점이 온 처리가 무엇을 하는 일인가
 	var _how: Control = null            # 조작 안내
 	var _held: String = ""              # 초점이 온 처리
@@ -119,7 +119,7 @@ class Page:
 		var tight: bool = view.y < 600.0
 		_seat_veil(tight)
 
-		# 이름 넷의 가운데 줄에서 위아래로 물음, 선, 설명, 조작 안내를 놓는다
+		# 이름 넷의 가운데 줄에서 위아래로 물음, 설명, 조작 안내를 놓는다
 		var fs: int = UiKit.read_size(tight)
 		# 설명은 문장마다 줄이 바뀐다. 가장 긴 설명의 높이만큼 비워 두어야 고를 때마다 안내가 오르내리지 않는다.
 		_say = _centered("", fs, UiKit.TEXT)
@@ -158,10 +158,14 @@ class Page:
 			_names.append(b)
 		UiKit.ring_focus(_names, false)
 		_rail = Rail.new()
-		_rail.size = Vector2(minf(wide - 48.0, 120.0), 4.0)
-		_rail.position.y = mid + line - 2.0
+		var broad: float = 128.0
+		for b in _names:
+			broad = maxf(broad, b.get_combined_minimum_size().x + 36.0)
+		_rail.size = Vector2(minf(broad, wide - 10.0), 44.0 if not tight else 38.0)
+		_rail.position.y = mid - _rail.size.y * 0.5
 		_rail.p = _p
 		_face.add_child(_rail)
+		_face.move_child(_rail, 0)
 		_seat(false)
 		# 이름은 별도 SFX 라 wire_sfx=false. 초점 소리는 _on_focus 가 낸다.
 		GameState.arm_focus_with_delay(self, _button(_held), hold, false)
@@ -175,13 +179,10 @@ class Page:
 		var say: HBoxContainer = UiKit.row(UiKit.S3)
 		say.alignment = BoxContainer.ALIGNMENT_CENTER
 		var tone: Color = GameState.veil_tone_color()
-		if UiKit.steel():
-			var pane: VisorPane = VisorPane.small(tone, 14.0, 4.0 if not tight else 1.0)
-			pane.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			pane.body.add_child(say)
-			top.add_child(pane)
-		else:
-			top.add_child(say)
+		var pane: VisorPane = VisorPane.small(tone, 14.0, 4.0 if not tight else 1.0)
+		pane.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		pane.body.add_child(say)
+		top.add_child(pane)
 		say.add_child(UiKit.face("veil", 40.0 if not tight else 28.0))
 		var fs: int = UiKit.SAID if not tight else UiKit.BODY
 		say.add_child(UiKit.label("VEIL", fs, tone, UiKit.SAY))
@@ -228,12 +229,12 @@ class Page:
 		_art.to(0.0)
 		_seat(true)
 
-	# 초점이 온 이름을 밝히고, 그 밑으로 선을 옮기고, 설명을 바꾼다.
+	# 초점이 온 이름을 밝히고, 그리로 빛을 옮기고, 설명을 바꾼다.
 	func _seat(slide: bool) -> void:
 		for b in _names:
 			var on: bool = str(b.get_meta("id")) == _held
 			for k in ["font_color", "font_focus_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color", "font_disabled_color"]:
-				b.add_theme_color_override(k, UiKit.TEXT if on else (UiKit.SOFT if "hover" in k else UiKit.FAINT))
+				b.add_theme_color_override(k, UiKit.LIT if on else (UiKit.TEXT if "hover" in k else UiKit.SOFT))
 		var now: Button = _button(_held)
 		_say.text = str(now.get_meta("desc"))
 		var x: float = now.position.x + (now.size.x - _rail.size.x) * 0.5
@@ -268,7 +269,7 @@ class Page:
 		tw.tween_interval(0.15)
 		tw.tween_callback(func() -> void: DisposalChoiceOverlay._finish(host_layer, _held, on_picked))
 
-# 초점이 온 이름 밑의 가는 선. 누르고 있는 만큼 왼쪽부터 찬다.
+# 초점이 온 이름에 들어오는 빛. 누르고 있는 만큼 왼쪽부터 밝아진다.
 class Rail:
 	extends Control
 
@@ -282,6 +283,8 @@ class Rail:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
-		draw_rect(Rect2(0.0, 1.0, size.x, 2.0), Color(UiKit.TEXT.r, UiKit.TEXT.g, UiKit.TEXT.b, 0.26))
+		var box := Rect2(Vector2.ZERO, size)
+		LightBox.band(get_canvas_item(), box.grow(-1.5), 0.0, Vector2.ONE * 3.0, UiKit.GLOW_DEEP)
 		if p > 0.0:
-			draw_rect(Rect2(0.0, 0.0, size.x * minf(p, 1.0), 4.0), UiKit.VEIL)
+			LightBox.band(get_canvas_item(), Rect2(0.0, 0.0, maxf(4.0, size.x * minf(p, 1.0)), size.y).grow(-1.5), 0.0, Vector2.ONE * 3.0, UiKit.GLOW_DOWN)
+		LightBox.corners(get_canvas_item(), box, UiKit.HOLD)

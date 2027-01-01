@@ -126,7 +126,7 @@ func _locked(says: String) -> Control:
 	return pad
 
 func _status(pw: float, tight: bool) -> PanelContainer:
-	var pad: Vector2 = UiKit.inset(24.0, 20.0) if not tight else UiKit.inset(14.0, 12.0)
+	var pad: Vector2 = Vector2(28.0, 24.0) if not tight else Vector2(18.0, 15.0)
 	var p: PanelContainer = UiKit.panel(pad.x, pad.y)
 	p.custom_minimum_size.x = pw
 	var v: VBoxContainer = UiKit.column(UiKit.S4 if not tight else UiKit.S2)
@@ -140,7 +140,7 @@ func _status(pw: float, tight: bool) -> PanelContainer:
 		where.add_child(r)
 		r.add_child(UiKit.label("STAGE %d/%d" % [GameState.current_stage + 1, GameState.displayed_total_stages()], UiKit.NOTE, UiKit.SOFT))
 		if GameState.is_high_risk():
-			r.add_child(UiKit.label("고위험", UiKit.NOTE, UiKit.on_steel(UiKit.RISK[3], 0.18), 1))
+			r.add_child(UiKit.label("고위험", UiKit.NOTE, UiKit.RISK[3], 1))
 		r.add_child(UiKit.label("SCORE %d" % GameState.score, UiKit.NOTE, UiKit.SOFT))
 		v.add_child(UiKit.divider())
 	# 성장

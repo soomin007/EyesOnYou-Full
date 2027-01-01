@@ -1,9 +1,9 @@
 class_name SkillScene
 extends Control
 
-# 스킬 하나가 하는 일을 작은 무대에서 보여 준다. 레벨업 카드와 스킬 트리의 그림 자리에 쓰고, SkillArt.view 가 만든다.
+# 스킬 하나가 하는 일을 작은 무대에서 보여 준다. 레벨업 카드와 스킬 트리의 그림 자리에 쓴다.
 # 서 있는 것은 싸울 때의 그 요원(AgentRig)이고 총알과 폭발과 방어막도 싸울 때와 같은 그림(Fx)이다. 그 스킬을 익히면 달라지는 장비도 입는다.
-# 벽과 과녁과 하트는 조작반과 같은 재질로 구운 조각이다(tools/bake/ui.py 의 stage, target, heart).
+# 벽과 과녁은 구운 그림이고(tools/bake/ui.py 의 stage, target) 하트는 화면 왼쪽 위의 것과 같은 모양이다(HeartRow).
 #
 # 평소에는 그 스킬이 한눈에 보이는 순간에 멈춰 있다. play(true) 면 거기서부터 천천히 움직이고, play(false) 면 하던 동작을 마저 하다가
 # 같은 순간에 다시 와서 멈춘다. 한 화면에서 움직이는 것은 고른 카드 하나뿐이다.
@@ -564,52 +564,53 @@ func _new_heart() -> float:
 # 벽과 바닥과 놓인 물건. 모두 한 그림판에서 나와 한 번에 그려진다.
 func _draw() -> void:
 	var s: float = size.y / TALL
-	var src: Rect2 = SteelSheet.AT["stage"][0]
-	src = Rect2(src.position / SteelSheet.DOTS, src.size / SteelSheet.DOTS)
+	var src: Rect2 = UiStamp.place("stage")
 	var wide: float = minf(size.x / s, src.size.x)
 	src = Rect2(src.position + Vector2((src.size.x - wide) * 0.5, 0.0), Vector2(wide, src.size.y))
 	var dim: float = _over(0.50, 0.54) * (1.0 - _over(0.90, 1.05)) if _kind == "slow" else 0.0      # 시간이 느려진 동안 둘레가 푸르게 가라앉는다
-	draw_texture_rect_region(SteelBox.sheet(), Rect2(Vector2.ZERO, size), src, tint.lerp(Color(0.46, 0.60, 0.86), dim * 0.7))
+	draw_texture_rect_region(UiStamp.sheet(), Rect2(Vector2.ZERO, size), src, tint.lerp(Color(0.46, 0.60, 0.86), dim * 0.7))
 	if _world == null:
 		return
 	var ground: Vector2 = _world.position
 	match _kind:
 		"fire", "seek":
 			# 과녁의 한가운데가 총구와 같은 높이에 온다. 맞으면 받침을 축으로 떤다
-			var part: Rect2 = SteelSheet.AT["target"][0]
-			var half: Vector2 = part.size / SteelSheet.DOTS
+			var part: Rect2 = UiStamp.place("target")
 			var spots: Array = _targets()
 			for n in spots.size():
 				var hit: float = float(_struck[n])
 				var turn: float = (0.13 if id == "fire_boost" and tier == 3 else 0.07) * sin(hit * 40.0) * exp(-hit * 6.0)
 				draw_set_transform(ground + Vector2(float(spots[n]) * _k, 0.0), turn, Vector2.ONE * _k * 33.0 / 59.0)
-				draw_texture_rect_region(SteelBox.sheet(), Rect2(Vector2(-21.0, -100.0), half), Rect2(part.position / SteelSheet.DOTS, half))
+				draw_texture_rect_region(UiStamp.sheet(), Rect2(Vector2(-21.0, -100.0), part.size), part)
 			draw_set_transform(Vector2.ZERO)
 		"hearts":
-			var tray: Vector2 = Vector2(HEART * _hearts() + 24.0, 66.0) * s
-			draw_style_box(SteelBox.of("slab"), Rect2(ground + Vector2(0.0, -68.0 * s) - tray * 0.5, tray))
 			for i in _hearts():
-				var at: Vector2 = ground + _heart_at(i) * s
-				var fresh: bool = i == _hearts() - 1
-				SteelBox.stamp(self, "heart" if fresh else "heart_on", at, Color.WHITE, s)
-				if fresh and _new_heart() > 0.0:
-					SteelBox.stamp(self, "heart_on", at, Color(1.0, 1.0, 1.0, _new_heart()), s)
+				_heart(ground + _heart_at(i) * s, 1.18 * s, _new_heart() if i == _hearts() - 1 else 1.0)
 		"revive":
 			# 벽에 달린 체력 표시. 마지막 한 칸이 꺼졌다가, 단계만큼 다시 켜진다
 			var n: int = mini(tier, 2)
 			var box: Rect2 = Rect2(ground + Vector2(34.0, -112.0) * s, Vector2(104.0, 40.0) * s)
-			draw_style_box(SteelBox.of("slot"), box)
 			for i in 3:
 				var lit: float = (_over(1.08, 1.22) if i < n else 0.0) * (1.0 - _over(3.2, 3.38))
 				if i == 0:
 					lit = maxf(lit, 1.0 - _over(0.36, 0.46) + _over(3.2, 3.38))
-				var at: Vector2 = box.get_center() + Vector2((i - 1) * 31.0 * s, 0.0)
-				SteelBox.stamp(self, "heart", at, Color.WHITE, 0.66 * s)
-				if lit > 0.0:
-					SteelBox.stamp(self, "heart_on", at, Color(1.0, 1.0, 1.0, minf(1.0, lit)), 0.66 * s)
+				_heart(box.get_center() + Vector2((i - 1) * 31.0 * s, 0.0), 0.80 * s, minf(1.0, lit))
 		"gem":
 			var foot: Vector2 = Vector2(96.0 * s, maxf(36.0 * s, 36.0))
-			draw_style_box(SteelBox.of("slab"), Rect2(ground - Vector2(foot.x * 0.5, foot.y - 4.0 * s), foot))
+			var stand := Rect2(ground - Vector2(foot.x * 0.5, foot.y - 4.0 * s), foot)
+			draw_rect(stand, Color(0.070, 0.082, 0.098))
+			draw_rect(Rect2(stand.position, Vector2(foot.x, 2.0)), Color(0.30, 0.35, 0.41))
+
+# 체력 한 칸. lit 은 켜진 정도이고, 꺼진 칸은 윤곽만 보인다.
+func _heart(at: Vector2, k: float, lit: float) -> void:
+	var edge: PackedVector2Array = HeartRow.heart_points(at, k * 0.94)
+	draw_colored_polygon(edge, Color(0.0, 0.0, 0.0, 0.42))
+	draw_polyline(edge, HeartRow.EMPTY_COL, 1.9 * k + 1.25, true)
+	if lit <= 0.0:
+		return
+	var full: PackedVector2Array = HeartRow.heart_points(at, k)
+	draw_colored_polygon(full, Color(HeartRow.FULL_COL, lit))
+	draw_polyline(full, Color(HeartRow.FULL_COL, lit), 2.25, true)
 
 func _draw_air(ci: Node2D) -> void:
 	for e in _bolts:

@@ -108,22 +108,21 @@ class Page:
 		var pad: Vector2 = Vector2(28.0, 22.0) if not tight else Vector2(20.0, 14.0)
 		var gap: float = 14.0 if not tight else 8.0
 		var aside: float = 34.0 if not tight else 20.0
-		var rim: float = UiKit.KEY_RIM + 2.0 if UiKit.steel() else 2.0
 		var w: float = floorf((view.x - m * 2.0 - pad.x * 2.0 - gap * 3.0 - aside) / 5.0)
-		var pic: Vector2 = Vector2(w - rim * 2.0, roundf((w - rim * 2.0) * (0.5625 if not tight else 0.42)))
-		var cell: Vector2 = Vector2(w, pic.y + rim + (40.0 if not tight else 32.0))
+		var pic: Vector2 = Vector2(w, roundf(w * (0.5625 if not tight else 0.42)))
+		var cell: Vector2 = Vector2(w, pic.y + (36.0 if not tight else 28.0))
 		var line: float = 30.0 if not tight else 23.0
 		var y: float = pad.y
 		for k in 4:
 			var id: String = str(ORDER[k]).trim_suffix("_hi")
 			var top: Label = UiKit.label(EndingResolver.disposal_label(id), UiKit.BODY if not tight else fs, UiKit.TEXT, 1)
-			top.position = Vector2(pad.x + (w + gap) * k + rim, y)
+			top.position = Vector2(pad.x + (w + gap) * k, y)
 			on.add_child(top)
 		y += line
 		var seen: Array = []
 		for kept in [true, false]:
 			var side: HBoxContainer = UiKit.row(UiKit.S3)
-			side.position = Vector2(pad.x + rim, y)
+			side.position = Vector2(pad.x, y)
 			var marks: UiMark = UiMark.devices(13.0 if not tight else 11.0, UiKit.VEIL if kept else UiKit.SOFT)
 			marks.mark([1, 1, 1, 1, 1] if kept else [2, 2, 2, 2, 2])
 			side.add_child(marks)
@@ -131,35 +130,35 @@ class Page:
 			on.add_child(side)
 			y += line - (4.0 if not tight else 1.0)
 			for k in 4:
-				var b: Button = _cell(str(ORDER[k + (0 if kept else 4)]), cell, pic, rim, tight)
+				var b: Button = _cell(str(ORDER[k + (0 if kept else 4)]), cell, pic, tight)
 				if b == null:
 					on.add_child(_blank(Vector2(pad.x + (w + gap) * k, y), cell))
 				else:
 					b.position = Vector2(pad.x + (w + gap) * k, y)
 					on.add_child(b)
-					UiKit.fit(b.get_node("Name") as Control, pic.x - 8.0, 9)
+					UiKit.fit(b.get_node("Name") as Control, pic.x - 20.0, 9)
 					seen.append(b)
 			y += cell.y + (18.0 if not tight else 8.0)
 		var last: float = y - (18.0 if not tight else 8.0)
-		var nine: Button = _cell(EndingResolver.ENDING_TRUTH, cell, pic, rim, tight)
+		var nine: Button = _cell(EndingResolver.ENDING_TRUTH, cell, pic, tight)
 		if nine != null or GameState.hidden_visit_count > 0:
 			var at := Vector2(pad.x + (w + gap) * 3.0 + w + aside, roundf((pad.y + line + last - cell.y) * 0.5) if not EndingResolver.ENDING_SWAP in GameState.endings_seen else pad.y + line)
 			var how9: Label = UiKit.label("??? 방에 다녀온 작전", fs, UiKit.SOFT)
-			how9.position = at + Vector2(rim, -line + 4.0)
+			how9.position = at + Vector2(0.0, -line + 4.0)
 			on.add_child(how9)
-			UiKit.fit(how9, w - rim)
+			UiKit.fit(how9, w)
 			if nine == null:
 				on.add_child(_blank(at, cell))
 			else:
 				nine.position = at
 				on.add_child(nine)
-				UiKit.fit(nine.get_node("Name") as Control, pic.x - 8.0, 9)
+				UiKit.fit(nine.get_node("Name") as Control, pic.x - 20.0, 9)
 				seen.append(nine)
-		var ten: Button = _cell(EndingResolver.ENDING_SWAP, cell, pic, rim, tight)      # 본 사람에게만 보인다. 몇 개라고 세지 않는다
+		var ten: Button = _cell(EndingResolver.ENDING_SWAP, cell, pic, tight)      # 본 사람에게만 보인다. 몇 개라고 세지 않는다
 		if ten != null:
 			ten.position = Vector2(pad.x + (w + gap) * 3.0 + w + aside, last - cell.y)
 			on.add_child(ten)
-			UiKit.fit(ten.get_node("Name") as Control, pic.x - 8.0, 9)
+			UiKit.fit(ten.get_node("Name") as Control, pic.x - 20.0, 9)
 			seen.append(ten)
 		on.custom_minimum_size = Vector2(view.x - m * 2.0, last + pad.y)
 
@@ -195,10 +194,10 @@ class Page:
 		GameState.arm_focus_with_delay(self, rows[0] as Button, hold)
 
 	# 본 결말의 칸. 아직 보지 못했으면 null 이다.
-	func _cell(id: String, box: Vector2, pic: Vector2, rim: float, tight: bool) -> Button:
+	func _cell(id: String, box: Vector2, pic: Vector2, tight: bool) -> Button:
 		if not (id in GameState.endings_seen):
 			return null
-		var b: Button = UiKit.card()
+		var b: Button = UiKit.card(4.0)
 		b.custom_minimum_size = box
 		b.size = box
 		b.set_meta("ending", id)
@@ -219,15 +218,13 @@ class Page:
 			shot.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			art = shot
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		art.position = Vector2(rim, rim)
 		art.size = pic
 		art.clip_contents = true
 		b.add_child(art)
-		if UiKit.steel():
-			b.add_child(UiKit.key_window(art))
+		UiKit.lit_when_chosen(b, art)
 		var name_: Label = UiKit.label(EndingResolver.get_ending_title(id), UiKit.BODY if not tight else UiKit.read_size(tight), UiKit.TEXT, 1)
-		name_.position = Vector2(rim + 4.0, rim + pic.y)
-		name_.size = Vector2(pic.x - 8.0, box.y - pic.y - rim * 1.5)
+		name_.position = Vector2(10.0, pic.y)
+		name_.size = Vector2(pic.x - 20.0, box.y - pic.y)
 		name_.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		name_.name = "Name"
 		b.add_child(name_)
@@ -236,7 +233,7 @@ class Page:
 
 	func _blank(at: Vector2, box: Vector2) -> Panel:
 		var p := Panel.new()
-		p.add_theme_stylebox_override("panel", SteelBox.of("slot") if UiKit.steel() else UiKit.plate("disabled"))
+		p.add_theme_stylebox_override("panel", LightBox.of(Color(UiKit.REST, 0.34), 0.0, 0.0, 4.0))
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		p.position = at
 		p.size = box

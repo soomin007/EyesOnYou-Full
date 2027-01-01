@@ -55,14 +55,9 @@ func _build_visual() -> void:
 	# 근접 안내 프롬프트(평소 숨김) · 레버가 상호작용 대상임을 글자로 명시(피드백: "정체불명 상자").
 	var say: Label = UiKit.label("사격 버튼으로 당기기", UiKit.NOTE, Color(0.88, 0.96, 1.0), 1)
 	var wide: float = UiKit.text_width(say.text, UiKit.NOTE, 1)
-	if UiKit.steel():
-		# 스위치 함 위에 붙은 작은 안내판
-		_prompt = UiKit.panel(14.0, 10.0, 1.0, false)
-		_prompt.add_child(say)
-		_prompt.position = Vector2(-wide * 0.5 - 14.0, -86.0)
-	else:
-		_prompt = UiKit.ground(say, 6, 0.86)
-		_prompt.position = Vector2(-wide * 0.5, -66.0)
+	_prompt = UiKit.panel(14.0, 10.0, 0.90, false)
+	_prompt.add_child(say)
+	_prompt.position = Vector2(-wide * 0.5 - 14.0, -86.0)
 	_prompt.modulate.a = 0.0
 	add_child(_prompt)
 

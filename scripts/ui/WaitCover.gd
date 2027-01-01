@@ -89,7 +89,7 @@ func _build() -> void:
 		cut.filter_clip = true
 		pic.texture = cut
 		_mat.set_shader_parameter("part", Vector4(0.0, cut.region.position.y / whole.y, 1.0, tall / whole.y))
-	v.add_child(UiKit.framed(pic))
+	v.add_child(pic)
 	var name_l: Label = UiKit.label("훈련장" if place == LESSON else str(RouteData.get_route_by_id(place).get("name", "")), UiKit.HEAD if tight else UiKit.SIGN, UiKit.TEXT, UiKit.SAY)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(name_l)

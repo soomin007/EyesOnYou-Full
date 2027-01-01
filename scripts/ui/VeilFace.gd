@@ -367,12 +367,8 @@ func _draw_eyes() -> void:
 	_lamp.draw_rect(Rect2(-u * 1.25, -u * 1.1, u * 2.5, u * 2.2), Color.WHITE)
 
 func _draw() -> void:
-	if not framed:
-		return
-	var b := StyleBoxFlat.new()
-	b.bg_color = Color(0.024, 0.034, 0.046, 0.94)
-	b.set_corner_radius_all(7)
-	draw_style_box(b, Rect2(Vector2.ZERO, size))
+	if framed:
+		LightBox.band(get_canvas_item(), Rect2(Vector2.ZERO, size).grow(-2.5), 0.0, Vector2.ONE * 5.0, Color(0.024, 0.034, 0.046, 0.94))
 
 # ── 두건의 메시. 게임에 하나만 만들어 나눠 쓴다 ─────────────────────
 

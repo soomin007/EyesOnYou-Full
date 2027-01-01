@@ -95,7 +95,7 @@ func _build_page() -> void:
 	_face.material = VeilFace.plain_film()
 	_page.add_child(_face)
 	speaker_label = UiKit.label("", UiKit.HEAD, UiKit.VEIL, 1)
-	speaker_label.visible = not UiKit.steel()      # 바이저 창에는 이름이 틀의 윗선에 있다
+	speaker_label.visible = false      # 바이저 창에는 이름이 틀의 윗선에 있다
 	_page.add_child(speaker_label)
 	text_label = UiKit.para("", UiKit.HEAD, UiKit.TEXT, 100.0)
 	text_label.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
@@ -138,7 +138,7 @@ func _seat_tip(x: float, tight: bool) -> void:
 
 # 첫 임무에만 뜨는 목표물 카드. 무엇을 빼 오는지 그림으로 먼저 보여 준다.
 func _build_target() -> void:
-	_target = UiKit.panel(18.0, 14.0 if not UiKit.steel() else 18.0, 0.94, false)
+	_target = UiKit.panel(18.0, 18.0, 0.94, false)
 	var v: VBoxContainer = UiKit.column(UiKit.S2)
 	_target.add_child(v)
 	var box := Control.new()
@@ -151,14 +151,10 @@ func _build_target() -> void:
 	box.add_child(baked)
 	if not baked.open():
 		var p := MeshPainter.new()
-		if UiKit.steel():
-			p.rect_v(-116.0, -68.0, 232.0, 132.0, Color(0.020, 0.027, 0.036), Color(0.042, 0.053, 0.067))
+		p.rect_v(-116.0, -68.0, 232.0, 132.0, Color(0.020, 0.027, 0.036), Color(0.042, 0.053, 0.067))
 		_draw_drive(p)
 		var m: MeshInstance2D = p.commit(pic, 0, "Drive")
 		m.position = Vector2(116.0, 68.0)
-	if UiKit.steel():
-		box.size = box.custom_minimum_size
-		box.add_child(UiKit.key_window(box))
 	var l: Label = UiKit.label("목표: 핵심 데이터", UiKit.SAID, UiKit.TEXT, UiKit.SAY)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
@@ -239,10 +235,9 @@ func _seat_text() -> void:
 	if sys:
 		_plate.position = Vector2(x, top)
 		_plate.size = Vector2(text_label.custom_minimum_size.x + 48.0, text_label.size.y + 40.0)
-	if UiKit.steel():
-		# 다음 말이 있다는 표시는 말이 적힌 창의 오른쪽 아래 옆에 붙인다. 글과 도움말 어느 쪽에도 겹치지 않는다.
-		var box: Rect2 = Rect2(_plate.position, _plate.size) if sys or _pane == null else Rect2(_pane.position, _pane.size)
-		_next.position = box.end + Vector2(12.0, -_next.size.y - 6.0)
+	# 다음 말이 있다는 표시는 말이 적힌 창의 오른쪽 아래 옆에 붙인다. 글과 도움말 어느 쪽에도 겹치지 않는다.
+	var box: Rect2 = Rect2(_plate.position, _plate.size) if sys or _pane == null else Rect2(_pane.position, _pane.size)
+	_next.position = box.end + Vector2(12.0, -_next.size.y - 6.0)
 
 # --- 막 진입 카드 (B-1) ---
 # 페이드인(0.4), 유지(1.1), 페이드아웃(0.5) 후 브리핑 타이핑 시작. 입력으로 건너뛸 수 있다.
@@ -363,18 +358,17 @@ func _start_line() -> void:
 		speaker_label.add_theme_color_override("font_color", GameState.veil_tone_color())
 		_face.texture = _live.film_texture()
 		_live.speak(true, "worry" if GameState.veil_degraded else "calm")
-	if UiKit.steel():
-		var before: String = "" if _pane == null else str(_pane.get_meta("who"))
-		if _pane != null:
-			_pane.queue_free()
-			_pane = null
-		if sp != "SYS":
-			_pane = VisorPane.of(speaker_label.get_theme_color("font_color"), 0.0, 0.0, speaker_label.text, sp == "RIVAL", UiKit.SAID if not _tight() else UiKit.BODY)
-			_pane.set_meta("who", sp)
-			_pane.fill = 0.74
-			_page.add_child(_pane)
-			_page.move_child(_pane, _plate.get_index())
-			_pane.close_in(26.0 if before != sp else 10.0, before != sp)
+	var before: String = "" if _pane == null else str(_pane.get_meta("who"))
+	if _pane != null:
+		_pane.queue_free()
+		_pane = null
+	if sp != "SYS":
+		_pane = VisorPane.of(speaker_label.get_theme_color("font_color"), 0.0, 0.0, speaker_label.text, sp == "RIVAL", UiKit.SAID if not _tight() else UiKit.BODY)
+		_pane.set_meta("who", sp)
+		_pane.fill = 0.74
+		_page.add_child(_pane)
+		_page.move_child(_pane, _plate.get_index())
+		_pane.close_in(26.0 if before != sp else 10.0, before != sp)
 	_shake_face(sp == "RIVAL" or (sp == "VEIL" and GameState.veil_degraded), sp)
 	_ink = UiKit.SAY if sp == "VEIL" else UiKit.PRIOR if sp == "RIVAL" else UiKit.OLD
 	UiKit.style(text_label, text_label.get_theme_font_size("font_size"), tone, _ink)

@@ -4,7 +4,7 @@ extends Control
 # 조작 안내 한 줄. "←/→ : 이동   ENTER : 선택" 처럼 적힌 글을 받아 글쇠 모양과 설명으로 나눠 그린다.
 # 묶음 사이는 띄어쓰기 세 칸, 글쇠와 설명 사이는 " : " 이다.
 # 화살표는 글자가 아니라 도형으로 그린다. 폭이 모자라면 두 줄로 나눈다. 원문은 text 에 그대로 남는다.
-# 글쇠는 누를 수 있는 버튼과 헷갈리지 않게 낮고 작다. 쇠테와 등이 없다.
+# 글쇠는 누를 수 있는 버튼과 헷갈리지 않게 작고 둥근 네모에 가는 테두리를 둘렀다. 버튼에는 테두리가 없다.
 
 const ARROWS: String = "←→↑↓"
 const DIR: Dictionary = {"→": 0.0, "↓": PI * 0.5, "←": PI, "↑": -PI * 0.5}
@@ -24,7 +24,7 @@ var _pads_only: bool = false
 var _groups: Array = []           # [{keys: [..], say: ".."}]
 var _kb: String = ""
 var _pad: String = ""             # two() 로 만들었을 때만 있다
-var _cap_box: StyleBox = _make_cap()
+var _cap_box: StyleBox = UiKit.keycap()
 
 static func of(body: String, at: float = 0.0, size_px: int = UiKit.BODY) -> UiHint:
 	var h := UiHint.new()
@@ -55,14 +55,6 @@ func _follow(_kind: String) -> void:
 		_parse()
 	text = GameState.hint(_kb, _pad)
 	custom_minimum_size.x = natural_width()
-
-static func _make_cap() -> StyleBox:
-	if UiKit.steel():
-		return SteelBox.of("cap")
-	var b: StyleBoxFlat = UiKit.plate("hover")
-	b.set_corner_radius_all(4)
-	b.border_color = UiKit.EDGE.lightened(0.16)
-	return b
 
 func _ready() -> void:
 	resized.connect(_remeasure)

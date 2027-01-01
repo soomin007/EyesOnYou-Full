@@ -87,13 +87,10 @@ class Page:
 		if GameState.has_run():
 			v.add_child(UiKit.label("저장된 진행 상황은 지워집니다", UiKit.read_size(tight), UiKit.DANGER))
 		v.add_child(UiKit.gap(4.0 if not tight else 0.0))
-		# 막 다섯은 큰 판 하나에 판 얕은 홈이다. 저마다 두꺼운 누름쇠로 두면 산만하다.
-		var into: VBoxContainer = v
-		if UiKit.steel():
-			var board: PanelContainer = UiKit.panel(20.0 if not tight else 18.0, 20.0 if not tight else 17.0)
-			into = UiKit.column(UiKit.S1)
-			board.add_child(into)
-			v.add_child(board)
+		var board: PanelContainer = UiKit.panel(16.0 if not tight else 12.0, 16.0 if not tight else 12.0)
+		var into: VBoxContainer = UiKit.column(UiKit.S1)
+		board.add_child(into)
+		v.add_child(board)
 		for act in GameState.ACTS.size():
 			var row: Button = _make_row(act, wide, tight)
 			into.add_child(row)
@@ -136,8 +133,7 @@ class Page:
 	func _make_row(act: int, wide: float, tight: bool) -> Button:
 		var snap: Dictionary = GameState.get_act_snapshot_summary(act)
 		var have: bool = not snap.is_empty()
-		var b := Button.new()
-		UiKit.sunken(b, 0.0, 0.0)
+		var b: Button = UiKit.card()
 		b.set_meta("act", act)
 		b.custom_minimum_size = Vector2(wide, 62.0 if not tight else 50.0)
 		b.disabled = not have

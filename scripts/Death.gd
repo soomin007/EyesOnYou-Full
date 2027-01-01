@@ -127,6 +127,10 @@ func _add_row(to: Control, says: String, act: Callable, tight: bool) -> void:
 	UiKit.hover_focus(b, GameState.INPUT_LOCKOUT_DURATION)
 	to.add_child(b)
 	_rows.append(b)
+	if OrientationGuard.is_touch_device():      # 폰에서는 줄마다 바탕이 보인다. 폭이 서로 다르면 너저분하다
+		for r: Button in _rows:
+			r.custom_minimum_size.x = maxf(r.custom_minimum_size.x, b.get_combined_minimum_size().x)
+			b.custom_minimum_size.x = maxf(b.custom_minimum_size.x, r.get_combined_minimum_size().x)
 
 # 쓰러진 요원이 화면 어디에 있는지. 오버레이가 아니면 그림의 볼거리가 있는 오른쪽을 돌려준다.
 func _fallen_at(view: Vector2) -> Vector2:

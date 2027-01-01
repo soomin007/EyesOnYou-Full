@@ -7,7 +7,7 @@ extends PanelContainer
 const WIDE: float = 206.0
 
 var _turn: UiSwitch = null
-var _box: StyleBoxFlat = null
+var _box: LightBox = null
 
 static func of(key: String) -> AimPlate:
 	var p := AimPlate.new()
@@ -16,7 +16,6 @@ static func of(key: String) -> AimPlate:
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p._box = UiKit.shade(14.0, 4.0, 0.84)
-	p._box.set_border_width_all(1)
 	p.add_theme_stylebox_override("panel", p._box)
 	var line: HBoxContainer = UiKit.row(UiKit.S4)
 	p.add_child(line)
@@ -39,4 +38,5 @@ static func of(key: String) -> AimPlate:
 
 func follow() -> void:
 	_turn.follow(AimRun.on)
-	_box.border_color = Color(UiKit.VEIL, 0.75) if AimRun.on else Color(UiKit.FAINT, 0.55)
+	_box.hold = UiKit.HOLD if AimRun.on else Color.TRANSPARENT
+	queue_redraw()

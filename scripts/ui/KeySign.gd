@@ -1,7 +1,7 @@
 class_name KeySign
 extends PanelContainer
 
-# 훈련 구역에 세우는 조작 표지. 글쇠나 패드 단추를 크게 그리고 그 밑에 낱말 하나를 둔다.
+# 훈련 구역에서 VEIL 이 바이저에 띄워 주는 조작 표지. 글쇠나 패드 단추를 크게 그리고 그 밑에 낱말 하나를 둔다.
 # 터치 기기에서는 글쇠 대신 화면의 단추(TouchControls)와 같은 그림을 보여 준다.
 # 입력 장치가 바뀌면 refresh() 로 다시 그린다. 폭이 달라져도 처음 잡은 가운데는 움직이지 않는다.
 
@@ -18,9 +18,6 @@ var _mid: Vector2 = Vector2.ZERO
 var _items: Array = []    # [{kind, text, w}]
 var _rise: float = 0.0
 var _key_box: StyleBox = null
-var _now: bool = false    # 지금 누르라는 표지. 둘레에 등이 켜진다
-var _from: float = INF    # 판을 매단 자리의 높이. INF 면 매달지 않고 어두운 판만 깐다
-var _board: Node2D = null
 
 static func of(kb_keys: Array, pad_keys: Array, touch_acts: Array, word: String, at: Vector2) -> KeySign:
 	var s := KeySign.new()
@@ -29,7 +26,7 @@ static func of(kb_keys: Array, pad_keys: Array, touch_acts: Array, word: String,
 	s.acts = touch_acts
 	s._mid = at
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	s.add_theme_stylebox_override("panel", UiKit.console(20.0, 16.0, false) if UiKit.steel() else UiKit.shade(16.0, 12.0, 0.86))
+	s.add_theme_stylebox_override("panel", UiKit.glass(20.0, 14.0, false, 0.86))
 	var v: VBoxContainer = UiKit.column(8)
 	s.add_child(v)
 	s._caps = Control.new()
@@ -51,15 +48,11 @@ static func twice(kb_key: String, pad_key: String, act: String, word: String, at
 	s.refresh()
 	return s
 
-# 지금 누르라고 요원 곁에 잠깐 띄우는 글쇠 하나. 테두리가 밝다.
+# 지금 누르라고 요원 곁에 잠깐 띄우는 글쇠 하나. 네 귀퉁이가 잡고 있다.
 static func press(kb_key: String, pad_key: String, act: String, at: Vector2) -> KeySign:
 	var s: KeySign = of([kb_key], [pad_key], [act], "", at)
-	var box: StyleBoxFlat = UiKit.shade(8.0, 8.0, 0.90)
-	if UiKit.steel():
-		s._now = true
-	else:
-		box.border_color = UiKit.VEIL
-		box.set_border_width_all(2)
+	var box: LightBox = UiKit.glass(10.0, 10.0, false, 0.90)
+	box.hold = UiKit.HOLD
 	s.add_theme_stylebox_override("panel", box)
 	s.reset_size()
 	return s
@@ -69,7 +62,7 @@ static func words(body: String, at: Vector2, col: Color = UiKit.TEXT) -> KeySign
 	var s := KeySign.new()
 	s._mid = at
 	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	s.add_theme_stylebox_override("panel", UiKit.console(20.0, 12.0, false) if UiKit.steel() else UiKit.shade(16.0, 10.0, 0.86))
+	s.add_theme_stylebox_override("panel", UiKit.glass(20.0, 12.0, false, 0.86))
 	var l: Label = UiKit.label(UiKit.fold(body, UiKit.BODY, 420.0), UiKit.BODY, col, 1)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s.add_child(l)
@@ -79,30 +72,8 @@ func _ready() -> void:
 	resized.connect(_seat)
 	_seat()
 
-func _draw() -> void:
-	if _now:
-		draw_style_box(SteelBox.of("slot_on"), Rect2(Vector2.ZERO, size))
-
-# 벽의 관이나 발판(높이 from_y)에 판을 매달고 그 위에 적는다. 판은 훈련장의 다른 장치와 같은 그림이다.
-func hang(from_y: float) -> void:
-	_from = from_y
-	var bare := StyleBoxEmpty.new()
-	bare.content_margin_left = 20.0
-	bare.content_margin_right = 20.0
-	bare.content_margin_top = 14.0
-	bare.content_margin_bottom = 12.0
-	add_theme_stylebox_override("panel", bare)
-	reset_size()
-	_seat()
-
 func _seat() -> void:
 	position = _mid - size * 0.5
-	if _from == INF or not is_inside_tree():
-		return
-	if _board != null and is_instance_valid(_board):
-		_board.queue_free()
-	_board = DeviceArt.sign_board(self, size * 0.5, size, maxf(0.0, position.y - _from))
-	_board.show_behind_parent = true
 
 func move_to(mid: Vector2) -> void:
 	_mid = mid
@@ -147,10 +118,7 @@ func _fs(k: String) -> int:
 
 func _draw_caps() -> void:
 	if _key_box == null:
-		_key_box = UiHint._make_cap()
-		if _key_box is StyleBoxFlat:
-			(_key_box as StyleBoxFlat).set_corner_radius_all(UiKit.RADIUS)
-			(_key_box as StyleBoxFlat).border_color = UiKit.EDGE.lightened(0.34)
+		_key_box = UiKit.keycap()
 	var x: float = 0.0
 	var h: float = _caps.size.y - _rise
 	for i in _items.size():
@@ -164,10 +132,7 @@ func _draw_caps() -> void:
 			"or":
 				_write(t, c, UiKit.HEAD, UiKit.SOFT)
 			"mouse":
-				if UiKit.steel():
-					SteelBox.stamp(_caps, "mouse_l" if t == "LMB" else "mouse_r", c)
-				else:
-					_mouse(c, t == "LMB")
+				_mouse(c, t == "LMB")
 			"dir":
 				_caps.draw_style_box(_key_box, Rect2(x, c.y - CAP * 0.5, w, CAP))
 				TouchControls.draw_sign(_caps, str(DIR[t]), c, CAP * 0.5, UiKit.TEXT)
@@ -197,8 +162,8 @@ func _write(t: String, c: Vector2, fs: int, col: Color) -> void:
 # 마우스. 누를 단추만 사격의 노랑으로 칠한다.
 func _mouse(c: Vector2, left: bool) -> void:
 	var body := StyleBoxFlat.new()
-	body.bg_color = UiKit.PLATE_HI
-	body.border_color = UiKit.EDGE.lightened(0.34)
+	body.bg_color = UiKit.CAP
+	body.border_color = UiKit.CAP_RIM
 	body.set_border_width_all(1)
 	body.set_corner_radius_all(16)
 	var r := Rect2(c - Vector2(17.0, 23.0), Vector2(34.0, 46.0))
