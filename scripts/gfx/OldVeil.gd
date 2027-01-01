@@ -61,7 +61,7 @@ func wear_look() -> void:
 	_h.set_shader_parameter("at0", Vector4(-EYE.x + look.x, EYE.y + look.y, EYE.z, EYE.w * up * clampf(1.0 - 0.50 * squint, 0.1, 1.0)))
 	_h.set_shader_parameter("at1", Vector4(EYE.x + 4.0 + look.x * 0.7, EYE.y + 5.0 + look.y * 0.8, EYE.z * 0.95, EYE.w * 0.66 * up))
 	_h.set_shader_parameter("lid0", Vector4(0.08 + 0.20 * squint, 0.20 + 0.20 * squint, burn, 1.0 - 0.75 * squint))
-	_h.set_shader_parameter("lid1", Vector4(0.40 + 0.10 * squint, -0.12, ember, -4.5))
+	_h.set_shader_parameter("lid1", Vector4(0.34 + 0.10 * squint, -0.12, ember, -1.0))
 	_h.set_shader_parameter("lit", Vector3(cloth, burn * up * (0.94 + 0.04 * sin(clock * 1.9) + 0.02 * sin(clock * 4.3)), ring))
 	_h.set_shader_parameter("clock", clock)
 

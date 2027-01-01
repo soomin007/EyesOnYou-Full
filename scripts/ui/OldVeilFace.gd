@@ -95,7 +95,7 @@ func _process(delta: float) -> void:
 	o.lid = 0.96 * sin(PI * _blink / BLINK)
 	_burn = lerpf(_burn, 1.12 if talking else 0.92, 1.0 - exp(-delta * 4.0))
 	o.burn = _burn * on
-	o.ember = o.burn * (0.42 + 0.10 * sin(_t * 0.9))
+	o.ember = o.burn * (0.80 + 0.10 * sin(_t * 0.9))
 	o.cloth = lerpf(0.045, 0.58, on)
 	o.ring = lerpf(0.62, 0.26, on)
 	o.squint = 0.22

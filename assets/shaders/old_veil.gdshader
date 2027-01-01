@@ -92,7 +92,7 @@ void fragment() {
 	} else if (v_kind > 1.5 && v_kind < 2.5) {            // 두 눈. 속의 어둠 위에 빛만 얹는다
 		vec2 fine = vec2(dFdx(v_at.x), dFdy(v_at.x));
 		vec3 a0 = eye(v_at.xy, at0, lid0, max(length(fine), 0.02), clock), a1 = eye(v_at.xy, at1, lid1, max(length(fine), 0.02), clock);
-		float body = max(a0.x, a1.x), core = max(a0.y, a1.y), glow = a0.z + a1.z;
+		float body = max(a0.x, a1.x), core = max(a0.y, a1.y), glow = (a0.z + a1.z) * 0.22;
 		c = (TONE * (body * 1.12 + glow * (1.0 - body)) + core * vec3(0.34, 0.52, 0.02)) * v_at.z;
 		a = body * v_at.z;
 	} else {
