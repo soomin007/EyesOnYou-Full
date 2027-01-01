@@ -3866,32 +3866,46 @@ func _stinger_case() -> void:
 func _drive_pull_case() -> void:
 	GameState.start_main_game()
 	GameState.core_tunnel_live = true
-	var hall: CoreTunnel = (load(SceneRouter.CORE_TUNNEL) as PackedScene).instantiate()
-	add_child(hall)
-	await get_tree().process_frame
-	var show: DriveReveal = hall._reveal
-	var key := func(down: bool) -> void:
+	var press := func(code: Key, down: bool) -> void:
 		var e := InputEventKey.new()
-		e.physical_keycode = KEY_SPACE
-		e.keycode = KEY_SPACE
+		e.physical_keycode = code
+		e.keycode = code
 		e.pressed = down
 		Input.parse_input_event(e)
+	var key := func(down: bool) -> void: press.call(KEY_SPACE, down)
 	var wait := func(ok: Callable, most: float) -> bool:
 		var t: float = 0.0
 		while not ok.call() and t < most:
 			await get_tree().process_frame
 			t += get_process_delta_time()
 		return ok.call()
-	hall.player_z = CoreTunnel.WITNESS_Z - 1.0
-	hall._phase = "walk"
-	hall.debug_auto_walk = true
-	await get_tree().create_timer(0.3).timeout
-	hall.debug_auto_walk = false
-	key.call(true)                                   # 걸을 때부터 누르고 있던 손
-	_check("받침 앞에 서면 드라이브를 찾았다고 말한다", await wait.call(func() -> bool: return show.part == "pull", 8.0), show.part)
-	await get_tree().create_timer(0.6).timeout
-	_check("전부터 누르고 있던 키로는 뽑히지 않는다", show._p <= 0.0, "%.2f" % show._p)
-	key.call(false)
+	var hall: CoreTunnel = null
+	var show: DriveReveal = null
+	# 위쪽 화살표로 걸어와 그대로 누르고 있는 사람과, 걸어오면서 스페이스를 미리 누른 사람. 앞의 손은 세지 않고 뒤의 손은 센다.
+	# 안내대로 누르고 있는데 아무 일도 없으면 고장 난 것으로 보인다(2027-01-01 웹에서 해 보고 알았다)
+	for early: bool in [true, false]:
+		hall = (load(SceneRouter.CORE_TUNNEL) as PackedScene).instantiate()
+		add_child(hall)
+		await get_tree().process_frame
+		show = hall._reveal
+		hall.player_z = CoreTunnel.WITNESS_Z - 1.0
+		hall._phase = "walk"
+		press.call(KEY_UP, true)
+		if early:
+			key.call(true)
+		var came: bool = await wait.call(func() -> bool: return show.part != "", 8.0)
+		if early:
+			press.call(KEY_UP, false)
+		_check("받침 앞에 서면 드라이브를 찾았다고 말한다", came and await wait.call(func() -> bool: return show.part == "pull", 8.0), show.part)
+		await get_tree().create_timer(0.6).timeout
+		if early:
+			_check("미리 누르고 있던 스페이스는 안내가 뜨면 그대로 뽑는다", show._p > 0.1, "%.2f" % show._p)
+			key.call(false)
+			hall.queue_free()
+			await get_tree().process_frame
+		else:
+			_check("걷느라 누르고 있던 키로는 뽑히지 않는다", show._p <= 0.0, "%.2f" % show._p)
+			press.call(KEY_UP, false)
 	await get_tree().create_timer(0.1).timeout
 	key.call(true)
 	await wait.call(func() -> bool: return show._p > 0.6, 3.0)

@@ -37,7 +37,7 @@ var part: String = ""                  # 걷는 동안은 비어 있다. find, p
 var _t: float = 0.0
 var _p: float = 0.0
 var _touch: bool = false
-var _armed: bool = false               # 이 장면에서 새로 누른 적이 있는가. 걷던 손이 그대로 뽑지 않게 한다
+var _armed: bool = false               # 누르고 있는 키를 세어도 되는가. 걷던 손이 그대로 뽑지 않게 한다
 var _gripped: bool = false
 var _lit: float = 1.0
 var _voice: float = 0.0
@@ -118,8 +118,10 @@ func near_hum(near: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if _armed == false and part in ["find", "pull"]:
-		_armed = LineKey.KEYS.any(func(k: StringName) -> bool: return Input.is_action_just_pressed(k))
+	# 위쪽 화살표는 걷는 키이면서 뛰는 키라서, 걸어온 그대로 누르고 있으면 안내를 읽기도 전에 뽑힌다. 그것은 새로 눌러야 센다.
+	# 걷는 데 쓰지 않는 키(스페이스, 패드의 A)는 미리 누르고 있었어도 센다. 안내대로 누르고 있는데 아무 일도 없으면 고장 난 것으로 보인다
+	if not _armed and part in ["find", "pull"]:
+		_armed = LineKey.KEYS.any(func(k: StringName) -> bool: return Input.is_action_just_pressed(k)) or (_held() and not Input.is_action_pressed("ui_up"))
 	match part:
 		"find":
 			if _key.tick(delta):
@@ -164,7 +166,10 @@ func _on_input_kind(_kind: String) -> void:
 		_sign.refresh()
 
 func _pushing() -> bool:
-	return by_itself or _touch or (_armed and LineKey.KEYS.any(func(k: StringName) -> bool: return Input.is_action_pressed(k)))
+	return by_itself or _touch or (_armed and _held())
+
+func _held() -> bool:
+	return LineKey.KEYS.any(func(k: StringName) -> bool: return Input.is_action_pressed(k))
 
 func _pull(delta: float) -> void:
 	_p = clampf(_p + (delta / HOLD if _pushing() else -delta / HOLD * BACK), 0.0, 1.0)
@@ -344,7 +349,7 @@ static func _between(a: Rect2, b: Rect2, u: float) -> Rect2:
 
 # 터치 기기에서는 화면의 어디를 눌러도 뽑는다. 마우스로 누르는 사람도 받아 준다
 func _input(event: InputEvent) -> void:
-	if part == "pull":
+	if part in ["find", "pull"]:
 		if event is InputEventScreenTouch:
 			_touch = event.pressed
 		elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
