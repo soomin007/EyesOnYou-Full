@@ -96,7 +96,7 @@ func _judge(frame: float) -> void:
 func _push() -> void:
 	if t == null or size.x < 2.0:
 		return
-	var eye: Vector2 = Vector2(size.x * 0.5, size.y * float(t.call("eye_line"))) + (t.get("view_bob") as Vector2)
+	var eye: Vector2 = Vector2(size.x * float(t.call("eye_side")), size.y * float(t.call("eye_line"))) + (t.get("view_bob") as Vector2)
 	var focal: float = float(t.call("current_focal"))
 	var lamp: float = float(t.call("end_lamp"))
 	var lamps := PackedFloat32Array()

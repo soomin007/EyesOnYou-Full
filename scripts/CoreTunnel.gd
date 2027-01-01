@@ -270,13 +270,17 @@ func end_lamp() -> float:
 func look_down() -> float:
 	return smoothstep(0.0, 1.0, (_witness_t - LOOK_AT) / LOOK_TIME) if _end_on else 0.0
 
-# 다 내려다보면 드라이브가 화면의 가운데에서 조금 위에 온다. 왼쪽에는 단말의 글이, 아래에는 VEIL 의 말이 뜬다.
+# 다 내려다보면 드라이브가 화면의 가운데에서 조금 오른쪽에 온다. 왼쪽에는 단말의 글이, 아래에는 VEIL 의 말이 뜬다.
 func current_focal() -> float:
 	return lerpf(620.0, 1.25 * get_viewport_rect().size.y, look_down())
 
 # 눈높이가 화면의 어디에 오는가(위에서부터의 비율)
 func eye_line() -> float:
 	return lerpf(0.52, 0.108, look_down())
+
+# 눈이 향한 곳이 화면의 어디에 오는가(왼쪽에서부터의 비율). 터치 기기는 단말 창이 커서 더 비켜난다.
+func eye_side() -> float:
+	return lerpf(0.5, 0.67 if OrientationGuard.is_touch_device() else 0.6, look_down())
 
 func fade_alpha() -> float:
 	return _fade_alpha
