@@ -73,6 +73,9 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV,
 ## 함께 쓰는 낱말
 
 번역하는 사람이 달라도 같은 것을 같은 말로 부르기 위한 표다. 더 나은 말이 있으면 표와 번역 파일을 함께 고친다.
+낱말은 뜻이 맞는지보다 그 언어의 플레이어가 게임에서 쓰는 말인지를 보고 고른다. 2026년 말까지 조준선이 "aim line", "Ziellinie", "照準線"이었고,
+가시가 일본어로 바늘(針)이었고, 증기가 나오는 구멍이 스페인어와 포르투갈어로 "출구"(salida, saída)였다. 셋 다 낱말마다 옮겨서 생긴 일이다.
+대명사가 무엇을 가리키는지도 본다. "먼저 부숴 주세요"의 그것이 방해 장치인지 배전함인지 여섯 언어에서 알 수 없었다.
 
 | 한국어 | en | ja | zh_CN | es | pt_BR | fr | de | ru |
 |---|---|---|---|---|---|---|---|---|
@@ -94,13 +97,28 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV,
 | 요원 | Agent | エージェント | 特工 | agente | agente | Agent | Agent | агент |
 | 구역 | sector | 区画 | 区域 | sector | setor | secteur | Sektor | сектор |
 | 표시 | marker | マーカー | 标记 | marca | marcador | marqueur | Markierung | метка |
-| 경비 | guard | 警備 | 守卫 | guardia | guarda | garde | Wache | охранник |
+| 경비 | guard | 警備兵 | 守卫 | guardia | guarda | garde | Wache | охранник |
 | 정찰병 | patrol guard | 巡回兵 | 巡逻兵 | guardia de patrulla | guarda de patrulha | garde en patrouille | Patrouille | патрульный |
-| 저격수 | sniper | 狙撃兵 | 狙击手 | francotirador | atirador de elite | tireur d'élite | Scharfschütze | снайпер |
+| 저격수 | sniper | 狙撃兵 | 狙击手 | francotirador | sniper | tireur d'élite | Scharfschütze | снайпер |
 | 드론 | drone | ドローン | 无人机 | dron | drone | drone | Drohne | дрон |
 | 방패병 | shield guard | 盾兵 | 盾卫 | guardia con escudo | guarda com escudo | garde au bouclier | Schildwache | щитоносец |
-| 자폭병 | bomber | 自爆兵 | 自爆兵 | robot bomba | robô-bomba | robot-bombe | Sprengroboter | подрывник |
-| 유탄병 | grenadier | 擲弾兵 | 掷弹兵 | granadero | granadeiro | grenadier | Grenadier | гренадёр |
+| 자폭병 | bomber | 自爆兵 | 自爆兵 | robot bomba | robô-bomba | robot-bombe | Sprengroboter | робот-камикадзе |
+| 유탄병 | grenadier | 擲弾兵 | 掷弹兵 | granadero | granadeiro | grenadier | Grenadier | гренадер |
+| 통신병 | radio guard | 通信兵 | 呼叫兵 | guardia con radio | guarda com rádio | signaleur | Funker | связист |
+| 경비 로봇 | guard robot | 警備ロボット | 守卫机器人 | robot de guardia | robô de guarda | robot de garde | Wachroboter | робот-охранник |
+| 대형 로봇 | heavy robot | 大型ロボット | 大型机器人 | robot pesado | robô pesado | robot lourd | schwerer Roboter | тяжелый робот |
+| 조준선 | laser sight | レーザーサイト | 瞄准线 | mira láser | mira laser | visée laser | Ziellaser | лазерный прицел |
+| 레이저 (건드리면 포탑이 쏘는 선) | laser | レーザー | 激光 | láser | laser | laser | Laser | лазер |
+| 배전함 | junction box | 配電盤 | 配电箱 | caja | caixa | boîtier | Kasten | щиток |
+| 포탑 | turret | タレット | 炮塔 | torreta | torreta | tourelle | Geschütz | турель |
+| 서치라이트 | searchlight | サーチライト | 探照灯 | reflector | holofote | projecteur | Suchscheinwerfer | прожектор |
+| 프레스 | hanging weight | 吊り荷 | 吊锤 | contrapeso | contrapeso | contrepoids | hängende Last | груз |
+| 증기 구멍 | steam vent | 蒸気の噴き出し口 | 蒸汽喷口 | rejilla de vapor | grade de vapor | bouche de vapeur | Dampfdüse | паровая решетка |
+| 가시 | spikes | トゲ | 尖刺 | pinchos | espinhos | pics | Stacheln | шипы |
+| 유탄 | grenade | グレネード | 榴弹 | granada | granada | grenade | Granate | граната |
+| 발판 | platform | 足場 | 平台 | plataforma | plataforma | plateforme | Plattform | платформа |
+| 코어 | core | コア | 核心 | reactor | núcleo | réacteur | Kern | ядро |
+| 엔딩 | ending | エンディング | 结局 | final | final | fin | Ende | концовка |
 | 방해 장치 | jammer | 妨害装置 | 干扰器 | inhibidor | bloqueador de sinal | brouilleur | Störsender | глушилка |
 | 엄폐물 | cover | 遮蔽物 | 掩体 | cobertura | cobertura | abri | Deckung | укрытие |
 | 핵심부 (막3의 이름, SENTINEL 이 지키는 방) | The Core | 中枢区画 | 核心区 | Núcleo | Núcleo | Noyau | Kernsektor | Ядро |

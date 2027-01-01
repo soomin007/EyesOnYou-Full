@@ -72,17 +72,18 @@ VEIL 의 얼굴은 털실로 짠 두건이고 옛 VEIL 의 얼굴은 해진 털�
 | 체력, 체력 한 칸, 회복 조각 (인물이 말할 때는 보이는 대로 하트) | health, heart, heal shard | HP |
 | 점수, 경험치 | score, XP | 스코어 |
 | 적, 방 안의 표시에서는 경비 | enemy, guard | 개체, 유닛, 병력 |
-| 정찰병, 조준병, 저격수, 드론, 자폭병 | Patrol Guard, Marksman, Sniper, Drone, Bomber | 공습 드론 |
-| 방패병, 유탄병, 호출병, 방해 장치 | Shield Guard, Grenadier, Radio Guard, Jammer | 교란기 |
-| 정예, 황금색 경비 | elite, gold guard | 강화 개체, 황금 개체 |
+| 정찰병, 경비 로봇, 저격수, 드론, 자폭병 (조준병은 어두운 방에서 겨누는 사람에게만 씁니다) | Patrol Guard, Guard Robot, Sniper, Drone, Bomber | 공습 드론 |
+| 방패병, 유탄병, 통신병, 대형 로봇, 방해 장치 | Shield Guard, Grenadier, Radio Guard, Heavy Robot, Jammer | 호출병, 정예, 재머, 교란기 |
+| 조준선(저격수와 로봇이 겨눌 때 뜨는 선), 레이저(건드리면 포탑이 쏘는 선) | laser sight, laser | 선, 빨간 줄 |
+| 황금색 경비 | gold guard | 황금 개체 |
 | 총알, 폭발물(요원), 유탄(유탄병), 폭탄(드론과 보스) | bullet, explosive, grenade, bomb | 탄 |
 | 맞다, 다치지 않다 | get hit, take no damage | 피격, 무피격, 피해 무효 |
 | 대시, 더블 점프, 활강, 방어막 | dash, double jump, glide, barrier | 이중 점프, 2단 점프, 글라이드, 공중 활강 |
 | 스테이지, 방, 막 (VEIL 은 스테이지를 구역이라고 부릅니다) | stage, room, act (sector) | 맵, 구간 |
-| 클리어(스테이지), 완주(한 판), 출구 | clear, complete a run, exit | 골, 도달 |
-| 결말, 결말 기록(지금까지 본 결말의 표) | ending, Endings | 엔딩, 엔딩 도감 |
+| 클리어, 출구 | clear, exit | 완주, 골, 도달 |
+| 엔딩, 엔딩 기록(지금까지 본 엔딩의 표) | ending, Endings | 결말, 엔딩 도감 |
 | 배전함, 케이블 | junction box, cable | 단자함, 제어함, 전선 |
-| 포탑, 탐조등, 조명, 열차, 증기, 전기, 화물 추, 스캔 빔 (지도의 카드에서 "빼앗을 장치" 옆에 적는 이름) | turret, searchlight, lights, train, steam, electricity, cargo weight, scan beam | 터렛, 서치라이트, 스팀, 추 |
+| 포탑, 서치라이트, 조명, 열차, 증기, 전기, 프레스, 스캔 빔 (지도의 카드에서 "빼앗을 장치" 옆에 적는 이름) | turret, searchlight, lights, train, steam, electricity, hanging weight, scan beam | 터렛, 탐조등, 스팀, 추 |
 | 맡기다, 끊다 (배전함을 두고 가는 것과 쏘아 부수는 것) | entrust, cut | 위임하다, 차단하다, 해제하다 |
 | 폐쇄 지하철, 지하 승강장 | Closed Subway, Lower Platform | 역사, 플랫폼 |
 | 메인 메뉴, 조작법, 진행 기록 | main menu, controls, save data | 타이틀, 처음으로, 키 설정, 데이터 |
@@ -107,7 +108,6 @@ VEIL 의 얼굴은 털실로 짠 두건이고 옛 VEIL 의 얼굴은 해진 털�
 
 ## 지킬 꼴
 
-화물 추는 문장 맨 앞에서 "추가"라고 쓰지 않습니다. 소리로 들으면 "더한다"는 뜻의 추가로 들립니다. "추를", "추는", "추 밑을"처럼 씁니다.
 지도의 카드에는 그 판에서 정말 빼앗을 수 있는 장치만 적습니다. 막 1에서 열차를 끊은 판의 무너지는 터널에는 배전함이 없으므로 아무것도 적지 않습니다(`RouteData.device_label`).
 
 수나 이름을 끼우는 글은 `Loc.t("...") % 값` 으로 쓰고 `%d`, `%s` 의 수와 차례를 바꾸지 않습니다. 조작 안내는 `키 : 하는 일   키 : 하는 일` 꼴이며
