@@ -16,6 +16,8 @@ const KINDS: Dictionary = {
 	"new": {"react": 0.50, "tries": 0.35, "off": 0.12, "rest": Vector3(0.35, 0.20, 0.90), "slip": 0.12, "twice": Vector2(0.24, 0.52), "near": 0.62, "hop": 4.0, "wary": 0.60, "gap": 90.0},
 	"usual": {"react": 0.33, "tries": 0.65, "off": 0.07, "rest": Vector3(0.15, 0.12, 0.50), "slip": 0.04, "twice": Vector2(0.26, 0.40), "near": 0.75, "hop": 3.0, "wary": 0.88, "gap": 130.0},
 	"deft": {"react": 0.20, "tries": 0.94, "off": 0.025, "rest": Vector3(0.0, 0.0, 0.0), "slip": 0.0, "twice": Vector2(0.28, 0.32), "near": 0.92, "hop": 1.5, "wary": 1.0, "gap": 170.0},
+	# 공격을 누른 채 앞으로만 달려드는 사람(2027-01-01). 피하지도 물러서지도 않아서 근접 공격이 얼마나 센지 드러난다
+	"hold": {"react": 0.20, "tries": 0.10, "off": 0.07, "rest": Vector3(0.05, 0.12, 0.40), "slip": 0.0, "twice": Vector2(0.26, 0.40), "near": 0.0, "hop": 8.0, "wary": 0.0, "gap": 0.0},
 }
 const BODY: Vector2 = Vector2(14.0, 28.0)      # 요원 몸의 반폭과 반높이(Stage._build_player)
 const JUMP_LEAD: float = 0.20                  # 총알이 닿기 이만큼 앞에 뛰면 발밑으로 지나간다

@@ -305,24 +305,34 @@ func _physics_process(delta: float) -> void:
 		behavior.tick(delta)
 
 # 요원의 개머리에 맞았다(CloseHit). way 쪽으로 far 만큼 미끄러지듯 밀려난다. 하던 공격이 끊긴다. 방패로 막았으면
-# 덜 밀린다. 발판의 끝에서는 멈춘다.
+# 덜 밀린다. 발판의 끝에서는 멈춘다. 로봇은 무거워서 밀리지도 끊기지도 않는다.
 const SHOVE_TIME: float = 0.24
 var shoved: float = 0.0              # 밀려나는 시간이 남은 만큼. 그림(HumanRig)이 읽는다
 var _shove_v: float = 0.0
 var butted: bool = false             # 지금 맞는 것이 총알이 아니라 개머리인가. 총알 박히는 소리를 내지 않는다
 
 func shove(way: int, far: float, harm: int) -> void:
-	var firm: bool = behavior.rushing() or behavior.flies or not behavior.wakes
+	var firm: bool = behavior.rushing() or behavior.flies or not behavior.wakes or robot
 	butted = true
 	var held: bool = take_damage(harm, way)
 	butted = false
 	if spent():
 		return
 	if firm:
+		if robot and not held:
+			_clang(way)
 		return
 	shoved = SHOVE_TIME
 	_shove_v = float(way) * (far * 0.6 if held else far) * 2.0 / SHOVE_TIME
 	Fx.skid_dust(get_parent(), global_position, way)
+
+# 쇠로 된 몸에 개머리가 튕긴다. 처음 쳤을 때 VEIL 이 이유를 알려 준다.
+func _clang(way: int) -> void:
+	SfxPlayer.play_at("bullet_deflect_shield", global_position)
+	Fx.hit_sparks(get_parent(), global_position + Vector2(-12.0 * float(way), -34.0), -way)
+	var stage_node := get_tree().get_first_node_in_group("stage")
+	if stage_node != null:
+		stage_node.call("_tell", "로봇은 무거워서 안 밀려요. 떨어져서 쏘세요.", 2.8, self, {"first": true, "topic": "heavy"})
 
 # 밀려나는 빠르기. 뒤로 갈수록 느려진다.
 func drift() -> float:

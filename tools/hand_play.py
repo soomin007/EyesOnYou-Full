@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hidden_desktop import ROOT, isolated_env, run_headless  # noqa: E402
 
-WHO = {"new": "처음 하는 사람", "usual": "보통 사람", "deft": "익숙한 사람"}
+WHO = {"new": "처음 하는 사람", "usual": "보통 사람", "deft": "익숙한 사람", "hold": "공격을 누른 채 달려드는 사람"}
 LEVELS = ["story", "rookie", "field", "veteran"]      # 난이도. scripts/state/Difficulty.gd 의 차례와 같다
 
 
@@ -55,6 +55,9 @@ def show(runs: list[dict]) -> None:
         falls = [len(r["falls"]) for r in rs]
         print(f"\n{WHO[hand]} {len(rs)}판: 막을 끝낸 판 {len(ok)}, 쓰러진 횟수 평균 {st.mean(falls):.1f} (가운데 {st.median(falls):.0f}, 한 번도 안 쓰러진 판 {falls.count(0)}), "
               f"방 안에서 보낸 시간 {st.mean(r['play'] for r in rs):.0f}초")
+        felled = [sum(r.get("felled", {}).get(k, 0) for r in rs) for k in ("butt", "gun")]
+        if sum(felled):
+            print(f"  쓰러뜨린 적 {sum(felled)}: 개머리로 {felled[0]} ({100 * felled[0] / sum(felled):.0f}%), 나머지 {felled[1]}")
         odd = [f"{r['seed']}:{r['end'][:120]}" for r in rs if r["end"] not in ("PASS", "GAVE_UP")] + [e for r in rs for e in r.get("errs", [])][:3]
         if odd:
             print("  끝까지 못 잰 판", odd)

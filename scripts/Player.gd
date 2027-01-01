@@ -638,10 +638,10 @@ func aim_from(angle: float) -> Vector2:
 
 # 붙어 있는 적은 쏘지 않고 개머리로 친다. 총을 막 쏜 다음이어도 바로 나간다. 기다리게 하면 그사이에 적이 먼저 친다.
 func _jab() -> bool:
-	if jab_cd > 0.0 or dash_timer > 0.0 or not CloseHit.strike(self, (NightSkills.bite() if NightRules.on else _harm()) + 1):
+	if jab_cd > 0.0 or dash_timer > 0.0 or not CloseHit.strike(self, NightSkills.bite() + 1 if NightRules.on else _harm()):
 		return false
 	jab_t = CloseHit.SWING
-	jab_cd = CloseHit.AGAIN
+	jab_cd = CloseHit.AGAIN_DARK if NightRules.on else CloseHit.AGAIN
 	felling = true
 	attack_cd = get_attack_cd_max()
 	fire_slow_t = _FIRE_SLOW_DURATION

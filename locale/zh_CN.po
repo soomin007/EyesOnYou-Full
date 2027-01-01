@@ -1267,6 +1267,10 @@ msgstr "结​束​了，​特​工。"
 msgid "수고 많으셨습니다."
 msgstr "您​辛​苦​了。"
 
+#: Enemy.gd:335
+msgid "로봇은 무거워서 안 밀려요. 떨어져서 쏘세요."
+msgstr "机​器​人​太​重，​推​不​动。​拉​开​距​离​再​开​枪。"
+
 #: FallingDebris.gd:176 VeilDialogue.gd:155
 msgid "떨어지는 잔해"
 msgstr "坠​落​的​碎​块"

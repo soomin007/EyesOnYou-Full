@@ -151,6 +151,14 @@
 |---|---|---|
 | 전기 | Electricity | `_check_hit` |
 
+## `Enemy.gd`
+
+모든 적의 공통 몸체.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 로봇은 무거워서 안 밀려요. 떨어져서 쏘세요. | Robots are too heavy to push. Back off and shoot. | `_clang` |
+
 ## `FallingDebris.gd`
 
 철거구역 시그니처 해저드 · 낙하 잔해(map_identity_rework §5 확산, 2026-08-17).

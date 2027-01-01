@@ -1267,6 +1267,10 @@ msgstr "C'est fini, Agent."
 msgid "수고 많으셨습니다."
 msgstr "Beau travail."
 
+#: Enemy.gd:335
+msgid "로봇은 무거워서 안 밀려요. 떨어져서 쏘세요."
+msgstr "Les robots sont trop lourds pour être repoussés. Éloignez-vous et tirez."
+
 #: FallingDebris.gd:176 VeilDialogue.gd:155
 msgid "떨어지는 잔해"
 msgstr "Chute de débris"

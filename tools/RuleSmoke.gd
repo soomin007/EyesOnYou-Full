@@ -739,7 +739,7 @@ func _close_hit_case() -> void:
 	var waves: StageWaves = stage.waves
 	# [이름, 적의 종류, 요원에게서 떨어진 거리, 적이 보는 쪽(요원을 보면 -1), 달려드는 중인가]
 	for one: Array in [["앞에 겹친 경비", 0, 14.0, -1, false], ["등 쪽에 겹친 경비", 0, -20.0, 1, false], ["몸이 닿은 경비", 0, 36.0, -1, false],
-			["돌진하는 경비", 0, 40.0, -1, true], ["방패병의 앞", 4, 34.0, -1, false], ["방패병의 등", 4, 34.0, 1, false], ["떨어져 있는 경비", 0, 90.0, -1, false]]:
+			["돌진하는 경비", 0, 40.0, -1, true], ["붙어 있는 로봇", 0, 30.0, -1, false], ["방패병의 앞", 4, 34.0, -1, false], ["방패병의 등", 4, 34.0, 1, false], ["떨어져 있는 경비", 0, 90.0, -1, false]]:
 		_clear_foes()
 		get_tree().call_group("player_bullet", "queue_free")
 		p.global_position = Vector2(760.0, stage.GROUND_Y - 1.0)
@@ -748,7 +748,8 @@ func _close_hit_case() -> void:
 		p.invuln = 9999.0
 		p.attack_cd = 0.0
 		await _ticks(30)
-		var e := waves._spawn_enemy(int(one[1]), Vector2(p.global_position.x + float(one[2]), p.global_position.y)) as Enemy
+		var metal: Dictionary = {"ace": true} if str(one[0]) == "붙어 있는 로봇" else {}
+		var e := waves._spawn_enemy(int(one[1]), Vector2(p.global_position.x + float(one[2]), p.global_position.y), -1, -1, false, false, metal) as Enemy
 		await _ticks(2)
 		e.dir = int(one[3])
 		e.global_position.x = p.global_position.x + float(one[2])
@@ -766,7 +767,7 @@ func _close_hit_case() -> void:
 		var flew: int = get_tree().get_nodes_in_group("player_bullet").size()
 		Input.action_release("attack")
 		var way: int = p.facing
-		await _ticks(24)
+		await _ticks(24 if metal.is_empty() else 70)      # 로봇은 하던 대로 총을 들었다가 내리친다
 		var lost: int = hp - e.hp if is_instance_valid(e) else hp
 		var moved: float = e.global_position.x - at if is_instance_valid(e) else 0.0
 		var said: String = "깎인 체력 %d, 밀려난 거리 %.0f, 총알 %d, 요원이 잃은 하트 %d, 보는 쪽 %d" % [lost, moved, flew, hearts - GameState.player_hp, way]
@@ -774,13 +775,15 @@ func _close_hit_case() -> void:
 			"떨어져 있는 경비":
 				_check("%s: 쏜다" % one[0], flew == 1 and p.jab_t <= 0.0, said)
 			"돌진하는 경비":
-				_check("%s: 맞기는 하지만 밀리지 않고 하던 대로 요원을 친다" % one[0], lost == 2 and flew == 0 and moved < 5.0 and GameState.player_hp == hearts - 1, said)
+				_check("%s: 맞기는 하지만 밀리지 않고 하던 대로 요원을 친다" % one[0], lost == 1 and flew == 0 and moved < 5.0 and GameState.player_hp == hearts - 1, said)
+			"붙어 있는 로봇":
+				_check("%s: 밀리지 않고 하던 공격도 끊기지 않아서 요원을 친다" % one[0], e.robot and lost == 1 and flew == 0 and absf(moved) < 12.0 and GameState.player_hp == hearts - 1, said)
 			"방패병의 앞":
 				_check("%s: 다치지 않고 방패째로 조금 밀리며, 요원도 다치지 않는다" % one[0], lost == 0 and flew == 0 and moved > 15.0 and GameState.player_hp == hearts, said)
 			"등 쪽에 겹친 경비":
-				_check("%s: 돌아서서 치고 그쪽으로 밀어낸다" % one[0], lost == 2 and flew == 0 and moved < -40.0 and way == -1 and GameState.player_hp == hearts, said)
+				_check("%s: 돌아서서 치고 그쪽으로 밀어낸다" % one[0], lost == 1 and flew == 0 and moved < -40.0 and way == -1 and GameState.player_hp == hearts, said)
 			_:
-				_check("%s: 두 칸을 깎고 밀어내며, 요원은 다치지 않는다" % one[0], lost == 2 and flew == 0 and moved > 40.0 and GameState.player_hp == hearts, said)
+				_check("%s: 총알만큼 깎고 밀어내며, 요원은 다치지 않는다" % one[0], lost == 1 and flew == 0 and moved > 40.0 and GameState.player_hp == hearts, said)
 		_check("%s: 공격한 것으로 센다" % one[0], p.shots_fired == shots + 1)
 		p.invuln = 9999.0
 	stage.queue_free()

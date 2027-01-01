@@ -3,7 +3,7 @@ extends "res://tools/CampaignSmoke.gd"
 # 방마다 하트를 넉넉히 주고 재는 tools/FunProbe.gd 로는 처음 하는 사람이 막을 넘기는지 알 수 없었다. 여기서는 하트 셋을 막의 끝까지 들고 가고,
 # 쓰러지면 게임의 규칙대로 막의 처음부터 다시 하며, 레벨업 카드도 실제로 받는다. 화면 전환은 CampaignSmoke 의 것을 그대로 쓴다.
 #
-# 환경: HAND_KIND=new|usual|deft (tools/BotHand.gd), HAND_SEED=<번호>, HAND_ACT=<막, 0부터>, HAND_TRIES=<이만큼 쓰러지면 그만둔다>,
+# 환경: HAND_KIND=new|usual|deft|hold (tools/BotHand.gd), HAND_SEED=<번호>, HAND_ACT=<막, 0부터>, HAND_TRIES=<이만큼 쓰러지면 그만둔다>,
 #       HAND_ROUTES=<맵,맵,...> 이면 갈림길에서 그 맵이 나왔을 때 고른다, HAND_LEVEL=<난이도, 0부터. 적지 않으면 현장 요원>
 #       HAND_ONLY=<맵> 이면 막을 처음부터 하지 않고 그 맵 하나만 한다. 하트 셋으로 들어가고, 쓰러지면 쓰러진 방의 처음부터 하트를 채워 다시 한다. 방을 고치면서 빨리 재는 데 쓴다.
 #       <맵>:<방, 0부터> 로 적으면 그 방 하나만 한다. 건너뛴 방에서 받았을 카드를 방마다 두 장씩 받고 들어가고, 그 방을 끝내면 판이 끝난다
@@ -37,6 +37,7 @@ var _had: int = 0
 var _for: int = 0                 # 봇을 넣은 방 장면
 var _back: Dictionary = {}        # HAND_HERE 로 되돌아갈 자리
 var _play_t: int = 0              # 방 안에서 움직인 프레임
+var _felled: Dictionary = {"butt": 0, "gun": 0}      # 무엇으로 쓰러뜨렸는가. butt 는 개머리(CloseHit)
 var _luck: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -49,6 +50,9 @@ func _ready() -> void:
 		var want: PackedStringArray = OS.get_environment("HAND_ONLY").split(":")
 		_only = RouteData.get_route_by_id(want[0])
 		_seg = int(want[1]) if want.size() > 1 else -1
+	get_tree().node_added.connect(func(n: Node) -> void:
+		if n is Enemy:
+			(n as Enemy).killed.connect(func(_at: Vector2) -> void: _felled["butt" if (n as Enemy).butted else "gun"] += 1))
 	_luck.seed = 4001 + _dice * 7919
 	seed(20261230 + _dice * 7919)
 	super()
@@ -289,5 +293,5 @@ func _done(how: String) -> void:
 	if _over:
 		return
 	_over = true
-	print("[HAND] DONE ", JSON.stringify({"hand": _hand, "seed": _dice, "act": _act, "end": how, "falls": _falls, "blows": _blows, "rooms": _rooms, "play": snappedf(_play_t / 60.0, 0.1), "level": GameState.player_level}))
+	print("[HAND] DONE ", JSON.stringify({"hand": _hand, "felled": _felled, "seed": _dice, "act": _act, "end": how, "falls": _falls, "blows": _blows, "rooms": _rooms, "play": snappedf(_play_t / 60.0, 0.1), "level": GameState.player_level}))
 	get_tree().quit()

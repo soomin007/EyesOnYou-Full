@@ -1267,6 +1267,10 @@ msgstr "終わりました、​エージェント。"
 msgid "수고 많으셨습니다."
 msgstr "本当にお​疲れさまでした。"
 
+#: Enemy.gd:335
+msgid "로봇은 무거워서 안 밀려요. 떨어져서 쏘세요."
+msgstr "ロボットは​重くて​押し​返せません。​離れて​撃って​ください。"
+
 #: FallingDebris.gd:176 VeilDialogue.gd:155
 msgid "떨어지는 잔해"
 msgstr "落ちてきた​瓦礫"
