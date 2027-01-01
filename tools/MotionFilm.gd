@@ -19,6 +19,7 @@ extends Node
 # FILM_HP=<n> 으로 치이는 적의 체력을 고른다.
 # keys(적어 준 글쇠대로)는 FILM_KEYS="10:+move_right 60:-move_right 62:+jump" 를 따라 하며 게임의 카메라 그대로 화면을 통째로 찍는다. FILM_AT=<x>,<y> 에서 출발하고,
 # FILM_LEN(프레임 수), FILM_STEP(몇 프레임마다 찍을지), FILM_FOES=1(방의 적을 그대로 둔다)도 줄 수 있다. 장치를 쓰는 재미를 볼 때 쓴다.
+# SHOT_LEVEL=0~4 는 난이도다. 옷과 하트가 달라진다.
 # SHOT_TOUCH=1 이면 폰의 화면으로 찍는다. 카메라가 멈춘 방의 바닥이 올라온 채로 본다.
 
 const Gait = preload("res://tools/GaitSheet.gd")
@@ -101,6 +102,8 @@ func _run() -> void:
 # 방 하나를 열고 적을 치운다.
 func _open(room: PackedStringArray) -> Node:
 	GameState.start_main_game()
+	if OS.get_environment("SHOT_LEVEL") != "":
+		GameState.level = int(OS.get_environment("SHOT_LEVEL"))
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.skills = _skills()

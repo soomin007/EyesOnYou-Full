@@ -19,6 +19,13 @@ const VISOR := Color(0.52, 0.94, 1.0)
 const HOT := Color(1.0, 0.56, 0.18)
 const REVIVE := Color(0.35, 0.95, 0.60)
 
+# 난이도마다 다른 옷. 견습 요원은 연두색 훈련 조끼를 입고, 전설 요원은 검은 전투복에 쇠로 된 조끼와 보호대를 찬다(2027-01-01 사용자 제안).
+# 그림을 따로 굽지 않고 셰이더가 물들인다(actor_baked 의 dye_). [밝은 천에 곱하는 색, 조끼와 무릎 보호대의 색, 쇠처럼 되비치는 정도]. 색의 a 는 그 정도다.
+const CLOTHES: Dictionary = {
+	Difficulty.STORY: [Vector4(1.0, 1.0, 1.0, 0.0), Vector4(0.30, 0.72, 0.16, 1.0), 0.0],
+	Difficulty.LEGEND: [Vector4(0.070, 0.076, 0.095, 1.0), Vector4(0.50, 0.55, 0.62, 1.0), 1.0],
+}
+
 const GUN_LEN: float = 15.8          # 손잡이에서 총구까지. 화력 강화로 조금 길어진다(_tip_x). 개머리까지 모두 24.6 이고, 사람 키로 치면 83cm 다
 const BORE: float = -1.8             # 총에서 총열의 높이
 const STRIDE: float = 112.0          # 달리기 한 바퀴(두 걸음)에 가는 거리. 초당 네 걸음쯤이다
@@ -178,7 +185,18 @@ func rise() -> void:
 	_down = -1.0
 	_drop = null
 
+var _clad: int = Difficulty.FIELD      # 지금 입은 옷의 난이도. 일시정지 화면에서 난이도를 바꾸면 그 자리에서 갈아입는다
+
+func _clothe() -> void:
+	_clad = GameState.level
+	var how: Array = CLOTHES.get(_clad, [Vector4.ZERO, Vector4.ZERO, 0.0])
+	mat.set_shader_parameter("dye_cloth", how[0])
+	mat.set_shader_parameter("dye_vest", how[1])
+	mat.set_shader_parameter("dye_steel", how[2])
+
 func _process(delta: float) -> void:
+	if _clad != GameState.level and baked != "":
+		_clothe()
 	super._process(delta)
 	if clock < 0.25:
 		return

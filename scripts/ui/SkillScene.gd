@@ -603,14 +603,12 @@ func _draw() -> void:
 
 # 체력 한 칸. lit 은 켜진 정도이고, 꺼진 칸은 윤곽만 보인다.
 func _heart(at: Vector2, k: float, lit: float) -> void:
-	var edge: PackedVector2Array = HeartRow.heart_points(at, k * 0.94)
+	var edge: PackedVector2Array = HeartRow.outline(at, k * 0.94)
 	draw_colored_polygon(edge, Color(0.0, 0.0, 0.0, 0.42))
 	draw_polyline(edge, HeartRow.EMPTY_COL, 1.9 * k + 1.25, true)
 	if lit <= 0.0:
 		return
-	var full: PackedVector2Array = HeartRow.heart_points(at, k)
-	draw_colored_polygon(full, Color(HeartRow.FULL_COL, lit))
-	draw_polyline(full, Color(HeartRow.FULL_COL, lit), 2.25, true)
+	HeartRow.fill(self, at, k, HeartRow.FULL_COL, lit)
 
 func _draw_air(ci: Node2D) -> void:
 	for e in _bolts:

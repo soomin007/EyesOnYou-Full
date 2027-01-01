@@ -49,6 +49,10 @@ uniform float tall = 56.0;
 uniform float turn = 0.0;                          // 가슴이 돈 각도. 돌아간 몸통을 여러 장 구운 부품이 이것으로 장을 고른다
 global uniform float lights_out;                    // 방의 불이 꺼진 정도(0~1). VEIL 의 윤곽과 몸에 달린 등은 그대로 남는다
 uniform float night_lit = 0.0;                     // 불이 꺼졌을 때의 밝기. 요원만 0 보다 크다(StageDark)
+uniform vec4 dye_cloth = vec4(0.0);                // 밝은 천에 곱하는 색. a 는 그 정도(0~1). 난이도에 따라 요원의 옷이 달라진다(AgentRig.dress)
+uniform vec4 dye_vest = vec4(0.0);                 // 조끼와 무릎 보호대의 색. a 는 그 정도
+uniform float dye_steel = 0.0;                     // 조끼와 보호대가 쇠처럼 되비치는 정도
+uniform float dye_not = 13.0;                      // 물들이지 않는 뼈. 총이 달린 뼈이다(옆모습은 13, 등을 돌린 그림은 3)
 uniform float calm = 1.0;                          // 큰 불빛에 눈이 부신 정도에 곱하는 값. 제 몸에서 방전이 튀는 기계는 작게 준다. 그대로 두면 불꽃이 튈 때마다 온몸이 꺼졌다 켜진다
 
 // 방의 빛. 값이 없으면 왼쪽 위에서 오는 흰 빛 하나와 푸른 그늘이다(scripts/gfx/RoomLight.gd).
@@ -288,6 +292,18 @@ void fragment() {
 			float ao = tb.a;
 			vec3 base = to_linear(ta.rgb) * (1.0 - 0.05 * floor(kind - 99.5));
 			float metal = smoothstep(0.60, 0.70, shine) * (1.0 - smoothstep(0.88, 0.95, shine));
+			if (dye_cloth.a + dye_vest.a > 0.0) {
+				// 요원의 그림은 흰 천, 회청색 조끼, 검은 장갑과 가리개의 밝기가 뚜렷이 갈린다. 밝기로 자리를 고르고 칠은 그대로 둔다.
+				float l = dot(ta.rgb, vec3(0.30, 0.59, 0.11));
+				float mine = (1.0 - own) * step(0.5, abs(float(int(v_col.x + 0.5) & 31) - dye_not));
+				float cloth = smoothstep(0.50, 0.58, l) * mine;
+				float vest = smoothstep(0.25, 0.31, l) * (1.0 - smoothstep(0.50, 0.58, l)) * mine;
+				float hard = smoothstep(0.36, 0.44, shine);                                            // 어깨와 가슴의 단단한 보호대
+				base = mix(base, base * dye_cloth.rgb, dye_cloth.a * cloth * (1.0 - hard * dye_steel));
+				base = mix(base, dye_vest.rgb * (l * l / 0.16), dye_vest.a * vest);
+				shine = mix(shine, 0.74, dye_steel * max(vest, cloth * hard));
+				metal = mix(metal, 0.85, dye_steel * max(vest, cloth * hard));
+			}
 			// 빛 채널을 따르는 등(종류의 소수 첫째 자리가 채널 1~4, MachinePainter.put). 꺼지면 식은 쇠나 유리처럼 어둡게 남고 켜질수록 달아오른다.
 			int by = int(fract(kind + 0.05) * 10.0);
 			if (by > 0) base *= mix(1.0, exp2(5.8 * clamp(chan[min(by, 4) - 1], 0.0, 1.0) - 5.8), own);

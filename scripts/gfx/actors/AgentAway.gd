@@ -262,6 +262,7 @@ func _borrow(rig: AgentRig) -> void:
 	rig.mat.set_shader_parameter("tex_a", tex["a"])
 	rig.mat.set_shader_parameter("tex_b", tex["b"])
 	rig.mat.set_shader_parameter("sheet", BakedParts.SIZE[SHEET])
+	rig.mat.set_shader_parameter("dye_not", float(GUN))
 	var none: PackedVector4Array = PackedVector4Array()
 	none.resize(8)
 	rig.mat.set_shader_parameter("bars", none)
