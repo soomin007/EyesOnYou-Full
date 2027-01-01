@@ -24,7 +24,7 @@ BOOKS = [
     ("briefing_routes", "브리핑과 지도와 방에서 하는 말", r"VeilDialogue|RouteData|RouteMap|Briefing|maps/"),
     ("dark_rooms", "불 꺼진 방에서 하는 말", r"night/|stage/StageNight|stage/StageDark"),
     ("rival", "옛 VEIL 과 최종 보스", r"final/|stage/StageRivalMarks|StoryDialogue"),
-    ("endings", "드라이브를 고르는 일과 결말", r"EndingResolver|EndingBook|Ending|Credits|DisposalChoiceOverlay|CoreTunnel"),
+    ("endings", "드라이브를 고르는 일과 결말", r"EndingResolver|EndingBook|Ending|Credits|DisposalChoiceOverlay|CoreTunnel|DriveReveal"),
     ("story_docs", "문서와 숨은 방과 기록 재진입", r"ArcturusDocumentOverlay|stage/StageHiddenArchive|stage/StageSecrets|Reentry"),
     ("veil_ingame", "방에서 하는 무전", r"stage/|enemy/|cut/|boss/|BossSentinel|VeilSight"),
     ("ui", "화면의 문구", r""),

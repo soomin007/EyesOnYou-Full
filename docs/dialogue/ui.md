@@ -157,7 +157,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 로봇은 무거워서 안 밀려요. 떨어져서 쏘세요. | Robots are too heavy to push. Back off and shoot. | `_clang` |
+| 로봇은 무거워서 안 밀려요. 떨어져서 쏘세요. | Robots are too heavy to knock back. Back off and shoot. | `_clang` |
 
 ## `FallingDebris.gd`
 

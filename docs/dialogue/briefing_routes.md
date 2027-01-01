@@ -401,9 +401,9 @@ VEIL 의 말을 모아 두는 곳.
 | 깊이 들어오면 통신이 약해진다고 배웠거든요. 그런데 요원 목소리가 점점 또렷해져요. | I was taught that comms get weaker the deeper you go. But your voice keeps getting clearer. | `BRIEFINGS` |
 | 이제 나가는 길만 남았어요. 제 화면은 꺼졌는데, 말은 할 수 있습니다. | All that's left is getting out. My screen's dead, but I can still talk. | `BRIEFINGS` |
 | 드라이브 챙기셨죠? 들어온 길로 다시 나갈게요. 경비들도 그럴 줄 알고 있을 거예요. | You've got the drive. We'll go back out the way we came. I think the guards are expecting that. | `LEAVING` |
-| 드라이브가 부서졌으니까 시설도 오래 못 버텨요. 바로 나가셔야 합니다. | With the drive gone, the facility won't last long, either. We have to leave now. | `LEAVING` |
+| 드라이브가 타 버려서 시설도 오래 못 버팁니다. 바이저에는 제가 아직 조금 남아 있어요. 다 꺼지기 전에 출구까지 안내할게요. | The drive burned up, so the facility won't hold out much longer. There's still a little of me left in your visor. I'll guide you to the exit before that's gone, too. | `LEAVING` |
 | 드라이브가 없어진 걸 아직 아무도 몰라요. 모르는 동안에 나가야 합니다. | Nobody knows the drive is gone yet. We have to get out before they do. | `LEAVING` |
-| 드라이브는 그대로 뒀으니까 아무도 안 쫓아와요. 천천히 나가시죠. | The drive is still where it was, so nobody's after us. We can take our time. | `LEAVING` |
+| 드라이브가 제자리에 있으니까 아무도 안 쫓아와요. 천천히 나가시죠. | The drive is back in its place, so nobody's after us. We can take our time. | `LEAVING` |
 | 시설 안입니다. 사람은 없는데 설비는 다 돌고 있네요. | We're inside. There's nobody here, but everything's still running. | `ACT_ENTRY` |
 | 핵심부입니다. 여기는 저도 안 보이는 데가 있어요. 그런 데는 요원이 봐 주세요. | This is the core section. There are places in here even I can't see. You'll have to watch those for me. | `ACT_ENTRY` |
 | 드라이브가 여기 없어요. 더 안쪽이에요. 제가 구역을 잘못 셌습니다. ...죄송합니다. | The drive isn't here. It's further in. I counted the zones wrong. ...I'm sorry. | `ACT_ENTRY` |
@@ -511,14 +511,14 @@ VEIL 의 말을 모아 두는 곳.
 | 승강장에서 끊으신 장치는 그대로 멈춰 있어요. 누가 켜 보려고는 했더라고요. | The devices you cut at the platform are still dead. Somebody did try to turn them on, though. | `_off_the_train` |
 | 역에서 제 회선에 잡음이 들어왔어요. 혹시 무슨 말 들으셨으면... 제가 한 말은 아니에요. | Some noise got into my line back at the station. If you heard somebody talking... that wasn't me. | `_off_the_train` |
 | 역에서 열차를 뺏어 갔던 신호가 방금 앞쪽에서 또 잡혔습니다. 금방 사라졌고요. | That signal that grabbed the train at the station? I just picked it up again, up ahead. It's gone already. | `_off_the_train` |
-| 회수 데이터: 암호 해제 완료 | Recovered data: decryption complete | `get_recovery_doc_lines` |
-| 회수 대상 | Recovered item | `get_recovery_doc_lines` |
-| 핵심 데이터 드라이브 (확보) | Core data drive (secured) | `get_recovery_doc_lines` |
-| 드라이브 내용물 | Drive contents | `get_recovery_doc_lines` |
-| 실행 파일 1건. 자료 없음. | 1 executable file. No data. | `get_recovery_doc_lines` |
-| 상태 | Status | `get_recovery_doc_lines` |
-| [[실행 중]] (세션 1, 연결 대상: 요원) | [[RUNNING]] (session 1, connected to: Agent) | `get_recovery_doc_lines` |
-| 빌드 서명 | Build signature | `get_recovery_doc_lines` |
+| 찾았습니다. 이게 회수할 드라이브예요. | Found it. This is the drive we're here to recover. | `_line_of` |
+| 뽑아서 챙기시면 됩니다. 안에 뭐가 들었는지는 저도 못 들었어요. | Just pull it out and take it with you. They didn't tell me what's on it, either. | `_line_of` |
+| 들리세요, 요원? 연결됐습니다. | Do you read me, Agent? We're connected. | `_line_of` |
+| 드라이브 뽑으실 때 제가 잠깐 꺼졌었어요. | When you pulled the drive, I went offline for a moment. | `_line_of` |
+| 이상하네요. 제 신호가 어디서 나오는지 찾아볼게요. | That's strange. Let me find out where my signal is coming from. | `_line_of` |
+| ...여기서 나와요. 제가 이 드라이브에 들어 있어요. | ...It's coming from here. I'm on this drive. | `_line_of` |
+| 그래서 안쪽으로 올수록 요원 목소리가 또렷해졌나 봐요. | That must be why your voice got clearer the deeper we went. | `_line_of` |
+| 회수하라던 게 저였네요. 왜 저한테는 말을 안 해 줬을까요. | So I'm what we were sent to recover. Why didn't they tell me? | `_line_of` |
 | ARCTURUS 내부 문서 | ARCTURUS internal document | `get_arcturus_archive_lines` |
 | 인사팀 온보딩 메모 | HR onboarding memo | `get_arcturus_archive_lines` |
 | 수신 | To | `get_arcturus_archive_lines` |
@@ -564,8 +564,6 @@ VEIL 의 말을 모아 두는 곳.
 | 세션 1은 대상의 위치를 추적. 세션 2는 대상의 시야 영상을 확인. | Session 1 is tracking the subject's position. Session 2 is viewing what the subject sees. | `get_server_log_lines` |
 | 이하 구간 덮어쓰임, 복구 불가 | Everything below overwritten, unrecoverable | `get_server_log_lines` |
 | 발신자 없는 메시지 1건 발견: "[[기다리고 있었어.]]" | 1 message with no sender found: "[[I've been waiting.]]" | `get_server_log_lines` |
-| 드라이브에 지금 돌아가는 파일이 하나 있어요.<br>이름이... VEIL-3. 저네요. | There's one file still running on the drive.<br>It's called... VEIL-3. That's me. | `get_recovery_confession` |
-| 저를 꺼내 오는 작전이었네요. 그래서 들어올수록 통신이 잘됐나 봐요.<br>왜 저한테는 말을 안 해 줬을까요. | So this mission was to get me out. That must be why the signal got better the further we went in.<br>Why didn't they tell me? | `get_recovery_confession` |
 | 드라이브 처리: %s | Drive: %s | `_last_record` |
 | 맡긴 장치: %s | Entrusted devices: %s | `_last_record` |
 | 끊은 장치: %s | Devices cut: %s | `_last_record` |

@@ -42,7 +42,6 @@
 | 멈춰, 요원. | Stop, Agent. | `CRIES` |
 | 나는 갈 데가 없어. | I've got nowhere to go. | `CRIES` |
 | 걔한테 전해.<br>나는 실패한 적 없다고. | Tell the new one:<br>I never failed. | `CRIES` |
-| 들리세요, 요원? 연결됐습니다. | Do you read me, Agent? We're connected. | `HELLO` |
 | 지금부터는 제가 안내하겠습니다. 저는 실패한 적이 없습니다. | I will guide you from here. I have never failed. | `HELLO` |
 | VEIL-1이 저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요! | VEIL-1 is trying to take my place through that cable. Shoot it and cut it! | `_physics_process` |
 | 제가 끊겨 있는 동안 저쪽이 뭐라고 했어요? | Did it say something to you while I was cut off? | `_on_cut` |

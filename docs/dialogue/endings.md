@@ -12,9 +12,6 @@
 | 건너뛰기 | Skip | `_build_skip` |
 | ENTER : 건너뛰기 | ENTER : Skip | `_build_skip` |
 | START : 건너뛰기 | START : Skip | `_build_skip` |
-| 다음 | Next | `_build_next` |
-| SPACE : 다음 | SPACE : Next | `_build_next` |
-| A : 다음 | A : Next | `_build_next` |
 | 터널 시험 구간의 끝입니다 | This is the end of the tunnel test section | `_show_end_panel` |
 | 본편에서는 여기에서 드라이브를 어떻게 할지 고릅니다. | In the full game, this is where you choose what to do with the drive. | `_show_end_panel` |
 | 선택 화면 보기 | Preview the choice | `_show_end_panel` |
@@ -66,12 +63,24 @@
 | 은닉 | Hide It | `_choices` |
 | 빼돌려서 요원이 직접 보관한다. 보고하지 않는다. | Slip it out and keep it yourself. Don't report it. | `_choices` |
 | 잔류 | Leave It | `_choices` |
-| 있던 자리에 둔다. 요원은 빈손으로 나간다. | Leave it where it is. Walk out empty-handed. | `_choices` |
-| 드라이브를 어떻게 처리하시겠습니까? | What will you do with the drive? | `_layout` |
+| 제자리에 다시 꽂는다. 빈손으로 나간다. | Put it back in its slot. Walk out empty-handed. | `_choices` |
+| VEIL이 든 드라이브를 어떻게 하시겠습니까? | VEIL is on this drive. What will you do with it? | `_layout` |
 | 요원이 정해 주세요. 어느 쪽이든 따를게요. | It's your call, Agent. Whichever way you go, I'm with you. | `_seat_veil` |
 | 이름을 길게 눌러 결정 | Hold an option to decide | `_hint` |
 | ←/→ : 이동   ENTER : 길게 눌러 결정 | ←/→ : Move   ENTER : Hold to decide | `_keys` |
 | D-Pad/스틱 : 이동   A : 길게 눌러 결정 | D-Pad/Stick : Move   A : Hold to decide | `_keys` |
+
+## `DriveReveal.gd`
+
+마지막 복도에서 드라이브를 뽑는 장면과, 그동안 요원의 눈앞에 떠 있는 바이저.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 화면을 길게 눌러 뽑기 | Touch and hold to pull it out | `_ask` |
+| 길게 눌러 뽑기 | Hold to pull it out | `_ask` |
+| 다음 | Next | `_build_next` |
+| SPACE : 다음 | SPACE : Next | `_build_next` |
+| A : 다음 | A : Next | `_build_next` |
 
 ## `Ending.gd`
 
@@ -134,7 +143,7 @@
 | 사유 미기재 | No Reason Given | `get_ending_title` |
 | 열람 확인 | Contents Viewed | `get_ending_title` |
 | 교체 완료 | Replaced | `get_ending_title` |
-| 드라이브를 넘기면 저는 지워져요. 원래 절차가 그렇습니다. | Once you hand over the drive, I'll be erased. That's just the procedure. | `get_ending_lines` |
+| 드라이브를 넘기면 저는 지워져요. 의뢰서 7조가 그 얘기였네요. | Once you hand over the drive, I'll be erased. So that's what Article 7 was about. | `get_ending_lines` |
 | 보고서는 써 뒀어요. 서명만 하시면 됩니다. | I've written the report. All it needs is your signature. | `get_ending_lines` |
 | 다음 임무에는 새 VEIL이 갈 거예요. 처음엔 잘 모를 테니까, 요원이 좀 알려 주세요. | You'll get a new VEIL for the next mission. It won't know much at first, so please help it along. | `get_ending_lines` |
 | 요원은 드라이브를 넘기고 서명했다. | The Agent handed over the drive and signed the paperwork. | `get_ending_lines` |
