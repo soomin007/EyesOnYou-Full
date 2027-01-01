@@ -8,6 +8,7 @@ const TRIALS: Dictionary = {
 	"aim": "res://scripts/aim/AimTrial.gd",      # 밝은 방에서 VEIL 이 겨눠 주는 총구
 	"final": "res://scripts/final/FinalTrial.gd", # 새로 지은 최종 보스전
 	"corridor": "res://scripts/final/CorridorTrial.gd", # 최종 보스전이 끝난 다음의 복도
+	"leave": "res://scripts/final/LeaveTrial.gd", # 잔류 엔딩의 마지막 골목
 }
 
 func _ready() -> void:
