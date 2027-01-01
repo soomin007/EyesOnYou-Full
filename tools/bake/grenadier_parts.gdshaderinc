@@ -392,12 +392,12 @@ void paint(vec3 p, vec3 n, float id, float worn, float pit, out vec3 col, out fl
 #endif
 
 // ── 두꺼운 장갑 ───────────────────────────────────────────
-// opt.x 0 은 유탄 뒤로 감아 받친 손가락, 1 은 유탄 앞을 누르는 손등과 엄지, 3 은 빈손이다.
+// opt.x 0 은 유탄 뒤로 감아 받친 손가락, 1 은 유탄 앞을 누르는 손등과 엄지, 3 은 빈손이다. 10 은 총의 손잡이를 쥔 손, 11 은 총을 받친 손이다.
 // 유탄을 두 부품 사이에 끼워 그려서 쥔 손이 띠의 불빛을 가리지 않는다. 유탄의 가운데는 손에서 (2.0, 2.8) 에 놓인다.
 #ifdef GRENADIER_HAND
 vec2 shape(vec3 p) {
 	if (opt.x > 2.5) {
-		vec2 h = hand_form(p / 1.28, 3.0);
+		vec2 h = hand_form(p / 1.28, opt.x > 9.5 ? opt.x - 10.0 : 3.0);
 		return vec2(h.x * 1.28 - 0.22, h.y);
 	}
 	if (opt.x < 0.5) {

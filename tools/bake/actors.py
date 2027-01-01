@@ -2,6 +2,7 @@
 
     python tools/bake/actors.py agent [--only head,leg] [--draft]     부품을 굽고 다시 모은다(--only 는 그 부품만 새로 굽는다)
     python tools/bake/actors.py agent --pack                          굽지 않고 모으기만 한다
+    python tools/bake/actors.py agent --add arm_mg,arm_tube           이 부품만 굽거나(--pack 이면 굽지 않고) 지금 그림의 아래에 붙인다
     python tools/bake/actors.py agent --view <그림.png> [--only leg]  구운 부품을 빛을 비춰 크게 늘어놓은 표
 
 만드는 순서는 셋이다. 부품 모양은 거리 함수로 적혀 있다(sdf.gdshaderinc 가 도구함, *_parts.gdshaderinc 가 부품).
@@ -98,6 +99,11 @@ for _fb in range(4):
     for _ms in range(4):
         AGENT[f"gun{_fb}{_ms}"] = ("AGENT_GUN", [-14, -11, 38, 21], [0.0], [_fb, _ms, 0, 0])
 
+# 주워 쓰는 총(scripts/arms). 모양이 다른 파일에 있으면 다섯째 칸에 그 파일을 적는다.
+MACHINE_GUN = ("MACHINE_GUN", [-13, -10, 40, 19], [0.0], [0, 0, 0, 0], "gun_parts.gdshaderinc")
+LAUNCHER = ("LAUNCHER", [-13, -11, 34, 18], [0.0], [0, 0, 0, 0], "gun_parts.gdshaderinc")
+AGENT |= {"arm_mg": MACHINE_GUN, "arm_tube": LAUNCHER, "arm_rifle": ("SNIPER_GUN", [-13, -10, 46, 16], [0.0], [0, 0, 0, 0], "sniper_parts.gdshaderinc")}
+
 GUARD: dict[str, tuple] = {
     "helmet": ("GUARD_HELMET", [-10, -15, 21, 19], [0.0], [0, 0, 0, 0]),
     "torso": ("GUARD_TORSO", [-11, -21, 24, 29], turns(28, 5), [0, 0, 0, 0]),
@@ -127,6 +133,7 @@ SWARM = {**{k: GUARD[k] for k in ("belt", "boot", "grip", "palm", "tips", "gun")
 ROBO: dict[str, tuple] = {
     **{k: ("ROBO_HAND", *GUARD[k][1:]) for k in ("grip", "palm", "tips")},
     "gun": ACE["gun"],
+    "arm_mg": MACHINE_GUN,
     "helmet": ("ROBO_HEAD", [-10, -17, 20, 21], [0.0], [0, 0, 0, 0]),
     "big_helmet": ("ROBO_HEAD", [-11, -17, 21, 21], [0.0], [1, 0, 0, 0]),
     "torso": ("ROBO_TORSO", [-11, -20, 22, 26], turns(28, 5), [0, 0, 0, 0]),
@@ -260,6 +267,9 @@ AGENT_BACK |= {
 for _n, _v, _fb, _ms in (("gun00_a", 30, 0, 0), ("gun10_a", 30, 3, 0), ("gun01_a", 30, 0, 2), ("gun11_a", 30, 3, 2), ("gun00_b", 60, 0, 0), ("gun11_b", 60, 3, 2), ("gun00_c", 90, 0, 0)):
     AGENT_BACK[_n] = ("BACK_GUN", [-12, -12, 32, 32], [0.0], [math.radians(_v), _fb, _ms, 0])
 
+GRENADIER |= {"arm_tube": LAUNCHER, "grip": ("GRENADIER_HAND", [-9, -9, 19, 19], bends(45, 150, 8), [10, 0, 0, 0]),
+    "palm": ("GRENADIER_HAND", [-9, -9, 19, 19], bends(30, 150, 9), [11, 0, 0, 0])}
+
 # 인물을 더할 때는 부품 파일과 부품 표를 하나씩 만들고 여기에 한 줄을 적는다. 끝의 수는 게임 픽셀 하나에 찍을 점 수이고, 적지 않으면 DOTS 다.
 # 적은 점 셋으로 찍는다. 2560x1440 에서도 화면 점보다 촘촘해 넷과 구별되지 않고, 그림과 메모리는 절반이 된다. 컷신에서 크게 보는 요원만 넷이다.
 ACTORS = {
@@ -306,13 +316,13 @@ def bake(actor: str, only: set[str], draft: bool) -> None:
     out = CACHE / actor
     out.mkdir(parents=True, exist_ok=True)
     jobs = []
-    for name, (part, box, angles, opt) in parts.items():
+    for name, (part, box, angles, opt, *other) in parts.items():
         if only and name not in only:
             continue
         rect = frame(actor, box)
         for old in out.glob(f"{name}_[0-9][0-9]_*.png"):
             old.unlink()
-        jobs.append({"name": name, "file": file, "part": part, "rect": rect, "dots": [int(rect[2] * dots), int(rect[3] * dots)], "bends": angles,
+        jobs.append({"name": name, "file": other[0] if other else file, "part": part, "rect": rect, "dots": [int(rect[2] * dots), int(rect[3] * dots)], "bends": angles,
                      "opt": opt, "fine": 2 if draft else 4, "rays": 12 if draft else 28})
     with tempfile.TemporaryDirectory(prefix="partbake_", ignore_cleanup_errors=True) as td:
         spec = Path(td) / "jobs.json"
@@ -365,10 +375,12 @@ def coarse(ch: np.ndarray, step: int, blur: float = 0.0) -> np.ndarray:
     return np.clip(np.round(v / step) * step, 0, 255).astype(np.uint8)
 
 
-def cells(actor: str) -> dict[str, dict]:
+def cells(actor: str, only: set[str] | None = None) -> dict[str, dict]:
     _, parts, dots = plan(actor)
     out: dict[str, dict] = {}
-    for name, (_, rect, angles, _) in parts.items():
+    for name, (_, rect, angles, *_) in parts.items():
+        if only and name not in only:
+            continue
         a_list, b_list, lo, hi = [], [], np.array([10**6] * 2), np.array([-1, -1])
         for k in range(len(angles)):
             raw = read(actor, name, k)
@@ -477,6 +489,42 @@ def pack(actor: str) -> dict:
     return {"size": [width, tall], "parts": table}
 
 
+def add(actor: str, names: set[str]) -> dict:
+    """새 부품만 지금 그림의 아래에 붙인다. 다른 부품의 찍은 그림이 이 컴퓨터에 없을 때 쓴다. 이미 있던 부품의 점은 그대로 옮긴다."""
+    old = read_table()[actor]
+    width, tall = old["size"]
+    parts = {k: v for k, v in old["parts"].items() if k not in names}
+    _, pages = roomfile.read(f"actors/{actor}")
+    was = {k: np.asarray(Image.open(io.BytesIO(pages[k])).convert("RGBA")) for k in ("a", "b")}
+    floor = max((row[1] + row[3] * -(-row[5] // row[4]) for row in parts.values()), default=0)
+    got = cells(actor, names)
+    for c in got.values():
+        c["cell"] = tuple((v + 3) // 4 * 4 for v in c["size"])
+    at, more = place([(n, c["cell"][0] * c["n"], c["cell"][1]) for n, c in got.items()], width)
+    side = 64
+    high = -(-(floor + more) // side) * side
+    sheet_a = np.zeros((high, width, 4), np.uint8)
+    sheet_b = np.zeros((high, width, 4), np.uint8)
+    sheet_b[..., :2] = 128
+    sheet_b[..., 3] = 255
+    sheet_a[:floor], sheet_b[:floor] = was["a"][:floor], was["b"][:floor]
+    for name, c in got.items():
+        w, h = c["cell"]
+        x0, y0 = at[name][0], at[name][1] + floor
+        for k in range(c["n"]):
+            ch, cw = c["a"][k].shape[:2]
+            sheet_a[y0:y0 + ch, x0 + k * w:x0 + k * w + cw] = c["a"][k]
+            sheet_b[y0:y0 + ch, x0 + k * w:x0 + k * w + cw] = c["b"][k]
+        parts[name] = [x0, y0, w, h, c["n"], c["n"], round(c["at"][0], 3), round(c["at"][1], 3), round(c["b0"], 5), round(c["db"], 5)]
+        if c["dots"] != DOTS:
+            parts[name].append(c["dots"])
+    # 색은 한 번 더 손실 압축을 거치므로 처음 모을 때(90)보다 곱게 담는다
+    out = {"a": webp(sheet_a, quality=94, alpha_quality=100), "b": webp(sheet_b, lossless=True, quality=100)}
+    size = roomfile.bundle(actor, {}, out, "actors", True)
+    print(f"[add] {actor} {width}x{tall} -> {width}x{high}, 더한 부품 {', '.join(got)}, {size // 1024} KB")
+    return {"size": [width, high], "parts": parts}
+
+
 def read_table() -> dict[str, dict]:
     """자리표에 이미 적힌 인물들. 구운 부품이 이 컴퓨터에 없어도 다른 인물의 자리를 그대로 남긴다."""
     if not TABLE.exists():
@@ -545,8 +593,8 @@ def light(a: dict[str, np.ndarray], zoom: int, dots: float) -> Image.Image:
 def view(actor: str, only: set[str], path: str, zoom: int, every: int) -> None:
     _, parts, dots = plan(actor)
     shots = []
-    for name, (_, _, angles, _) in parts.items():
-        if only and name not in only:
+    for name, (_, _, angles, *_) in parts.items():
+        if only and name not in only or not (CACHE / actor / f"{name}_00_col.png").exists():
             continue
         for k in range(0, len(angles), every if len(angles) > 1 else 1):
             shots.append((f"{name} {math.degrees(angles[k]):.0f}" if len(angles) > 1 else name, light(read(actor, name, k), zoom, dots)))
@@ -573,6 +621,7 @@ def main() -> int:
     ap.add_argument("--only", default="")
     ap.add_argument("--draft", action="store_true", help="거칠게 굽는다. 모양을 고치는 동안 쓴다")
     ap.add_argument("--pack", action="store_true", help="굽지 않고 모으기만 한다")
+    ap.add_argument("--add", default="", help="이 부품들만 굽고 지금 그림의 아래에 붙인다")
     ap.add_argument("--view", default="", help="구운 부품을 늘어놓은 그림을 만든다(모으지 않는다)")
     ap.add_argument("--zoom", type=int, default=2)
     ap.add_argument("--every", type=int, default=3)
@@ -580,6 +629,12 @@ def main() -> int:
     only = {s for s in a.only.split(",") if s}
     if a.view:
         view(a.actor, only, a.view, a.zoom, a.every)
+        return 0
+    if a.add:
+        names = set(a.add.split(","))
+        if not a.pack:
+            bake(a.actor, names, a.draft)
+        write_table({a.actor: add(a.actor, names)})
         return 0
     if not a.pack:
         bake(a.actor, only, a.draft)

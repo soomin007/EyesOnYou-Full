@@ -4,7 +4,7 @@ class_name RoomList
 # tools/bake/roomfile.py 가 적는다. 손으로 고치지 않는다.
 const FILES: Dictionary = {
 	"actors/ace": [247004, "ca9c43e8"],
-	"actors/agent": [440184, "cd010bba"],
+	"actors/agent": [474384, "2884c68b"],
 	"actors/agent_back": [164030, "65c281bf"],
 	"actors/bare": [67198, "b8b85855"],
 	"actors/bomber": [160566, "d4c0c509"],
@@ -14,9 +14,9 @@ const FILES: Dictionary = {
 	"actors/drone": [29514, "df20fd7a"],
 	"actors/dummy": [48370, "329da7d5"],
 	"actors/gear": [216410, "df269948"],
-	"actors/grenadier": [198762, "ccd1c934"],
+	"actors/grenadier": [241458, "a20bec72"],
 	"actors/guard": [250244, "67f0afeb"],
-	"actors/robo": [236560, "4cffba3b"],
+	"actors/robo": [252100, "5811a9de"],
 	"actors/sentinel": [363002, "f502252f"],
 	"actors/shield": [246000, "74729f89"],
 	"actors/sniper": [197296, "7a59697d"],
