@@ -167,7 +167,7 @@ msgid "불이 다시 켜짐"
 msgstr "灯​光​恢​复"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:72 VeilDialogue.gd:168 cut/CutBlaze.gd:90
+#: Accessibility.gd:72 VeilDialogue.gd:168 cut/CutBlaze.gd:88
 msgid "폭발"
 msgstr "爆​炸"
 
@@ -650,7 +650,7 @@ msgid "다시 시도"
 msgstr "重​试"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:102 Ending.gd:205 PauseHelper.gd:37 Title.gd:386
+#: Death.gd:102 Ending.gd:206 PauseHelper.gd:37 Title.gd:386
 msgid "난이도"
 msgstr "难​度"
 
@@ -777,95 +777,95 @@ msgstr "D-Pad/​摇​杆 : 移​动   A : 长​按​确​定"
 msgid "전기"
 msgstr "电​流"
 
-#: Ending.gd:88
+#: Ending.gd:89
 msgid "임무 종료. 수고하셨습니다, 요원."
 msgstr "任​务​结​束。​您​辛​苦​了，​特​工。"
 
-#: Ending.gd:111
+#: Ending.gd:112
 msgid "SPACE : 3초 누르면 엔딩 기록"
 msgstr "SPACE : 长​按​3​秒​查​看​结​局​记​录"
 
-#: Ending.gd:111
+#: Ending.gd:112
 msgid "A : 3초 누르면 엔딩 기록"
 msgstr "A : 长​按​3​秒​查​看​结​局​记​录"
 
-#: Ending.gd:113
+#: Ending.gd:114
 msgid "SPACE : 3초 누르면 마지막 장면부터 다시"
 msgstr "SPACE : 长​按​3​秒​从​最​后​一​幕​重​来"
 
-#: Ending.gd:113
+#: Ending.gd:114
 msgid "A : 3초 누르면 마지막 장면부터 다시"
 msgstr "A : 长​按​3​秒​从​最​后​一​幕​重​来"
 
-#: Ending.gd:114
+#: Ending.gd:115
 msgid "SPACE : 3초 누르면 크레딧"
 msgstr "SPACE : 长​按​3​秒​查​看​制​作​人​员"
 
-#: Ending.gd:114
+#: Ending.gd:115
 msgid "A : 3초 누르면 크레딧"
 msgstr "A : 长​按​3​秒​查​看​制​作​人​员"
 
-#: Ending.gd:141
+#: Ending.gd:142
 msgid "엔딩  %s"
 msgstr "结​局  %s"
 
-#: Ending.gd:202
+#: Ending.gd:203
 msgid "처리"
 msgstr "硬​盘​处​理"
 
-#: Ending.gd:202
+#: Ending.gd:203
 msgid "사망"
 msgstr "死​亡"
 
-#: Ending.gd:202 state/Difficulty.gd:28
+#: Ending.gd:203 state/Difficulty.gd:28
 msgid "점수"
 msgstr "得​分"
 
-#: Ending.gd:204 LevelUpOverlay.gd:96 ui/PausePage.gd:162
+#: Ending.gd:205 LevelUpOverlay.gd:96 ui/PausePage.gd:162
 msgid "맡긴 장치"
 msgstr "托​付​的​设​备"
 
-#: Ending.gd:207
+#: Ending.gd:208
 msgid "최고 점수"
 msgstr "最​高​分"
 
-#: Ending.gd:209
+#: Ending.gd:210
 msgid "진실"
 msgstr "真​相"
 
-#: Ending.gd:210
+#: Ending.gd:211
 msgid "걸린 시간"
 msgstr "用​时"
 
-#: Ending.gd:210
+#: Ending.gd:211
 msgid "맞은 횟수"
 msgstr "受​击​次​数"
 
-#: Ending.gd:210
+#: Ending.gd:211
 msgid "처치"
 msgstr "击​败​数"
 
-#: Ending.gd:232
+#: Ending.gd:233
 msgid "익힌 스킬"
 msgstr "已​学​技​能"
 
-#: Ending.gd:235
+#: Ending.gd:236
 msgid "없음"
 msgstr "无"
 
-#: Ending.gd:255 Settings.gd:60 settings/SettingsCreditsTab.gd:12
+#: Ending.gd:256 Settings.gd:60 settings/SettingsCreditsTab.gd:12
 msgid "크레딧"
 msgstr "制​作​人​员"
 
-#: Ending.gd:255 EndingBook.gd:91
+#: Ending.gd:256 EndingBook.gd:91
 msgid "엔딩 기록"
 msgstr "结​局​记​录"
 
-#: Ending.gd:395
+#: Ending.gd:412
 msgid "있어요"
 msgstr "有"
 
-#: Ending.gd:398
+#: Ending.gd:415
 msgid "없어요"
 msgstr "没​有"
 
@@ -1073,8 +1073,8 @@ msgstr "这​可​不​在​任​务​指​令​里。​报​告​上
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:108
-msgid "...드라이브는 없었다고 적을게요. 거짓말은 처음이에요."
-msgstr "...​我​就​写​没​有​硬​盘。​这​是​我​第​一​次​撒​谎。"
+msgid "...드라이브는 처음부터 없었다고 적겠습니다."
+msgstr "...​我​就​写，​硬​盘​从​一​开​始​就​不​存​在。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:109
@@ -1098,8 +1098,8 @@ msgstr "委​托​人​那​边​怎​么​搪​塞，​我​来​想
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:116
-msgid "왜 그러셨는지는 나중에 말씀해 주세요. 기다릴게요."
-msgstr "为​什​么​这​么​做，​您​以​后​再​告​诉​我​吧。​我​等​着。"
+msgid "왜 그러셨는지는 나중에 말씀해 주세요."
+msgstr "为​什​么​这​么​做，​您​以​后​再​告​诉​我​吧。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
 #: EndingResolver.gd:117
@@ -1117,147 +1117,153 @@ msgid "시설은 그날로 불이 꺼졌다."
 msgstr "从​那​天​起，​设​施​里​再​也​没​有​灯​光。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:124
+#: EndingResolver.gd:125
 msgid "시설의 불은 그 뒤로도 꺼지지 않았다."
 msgstr "从​那​以​后，​设​施​的​灯​一​直​亮​着。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:125
-msgid "이듬해 다른 요원이 같은 골목으로 들어왔다."
-msgstr "第​二​年，​另​一​名​特​工​走​进​了​同​一​条​小​巷。"
+#: EndingResolver.gd:126
+msgid "이듬해 다른 요원이 같은 의뢰를 받고 들어왔다."
+msgstr "第​二​年，​另​一​名​特​工​接​下​同​样​的​委​托，​走​了​进​来。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:126 final/FinalClose.gd:64 final/FinalClose.gd:313
-msgid "들리세요, 요원? 연결됐습니다."
-msgstr "听​得​到​吗，​特​工？​接​通​了。"
+#: EndingResolver.gd:127
+msgid ""
+"들리세요, 요원? 연결됐습니다.\n"
+"건물 도면은 없어도 돼요.\n"
+"길은 제가 다 알아요."
+msgstr ""
+"听​得​到​吗，​特​工？​接​通​了。\n"
+"没​有​建​筑​图​纸​也​没​关​系。\n"
+"这​里​的​路​我​都​认​得。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:130
+#: EndingResolver.gd:131
 msgid "요원은 빈손으로 돌아갔다."
 msgstr "特​工​空​着​手​回​去​了。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:131
+#: EndingResolver.gd:132
 msgid "시설의 불은 그날로 다 꺼졌다."
 msgstr "设​施​的​灯​当​天​就​全​灭​了。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:132
+#: EndingResolver.gd:133
 msgid "드라이브의 표시등은 VEIL이 말을 할 때마다 깜박인다."
 msgstr "每​当​VEIL​说​话，​硬​盘​的​指​示​灯​就​会​闪。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:133
+#: EndingResolver.gd:134
 msgid "지금도 깜박이고 있다."
 msgstr "它​现​在​还​在​闪。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:137
+#: EndingResolver.gd:138
 msgid "두 기록 다 마지막 줄이 똑같았죠. 사용 중지."
 msgstr "两​份​记​录​的​最​后​一​行​都​一​样。​停​用。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:138
+#: EndingResolver.gd:139
 msgid "제 기록은 제가 먼저 적어 둘게요. 결과, 요원 생존."
 msgstr "我​的​记​录，​我​先​自​己​写​好。​结​果：​特​工​生​还。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:139
+#: EndingResolver.gd:140
 msgid "마지막 줄은 비워 놨습니다. 누가 채우기 전에 가세요."
 msgstr "最​后​一​行​我​空​着​了。​趁​还​没​人​填​上，​快​走​吧。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:140
+#: EndingResolver.gd:141
 msgid "ARCTURUS의 기록실에 세 번째 기록이 생겼다. VEIL-3의 마지막 교신이었다."
 msgstr "ARCTURUS​的​档​案​室​里​多​了​第​三​份​记​录。​那​是​VEIL-3​的​最​后​一​次​通​信。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:141
+#: EndingResolver.gd:142
 msgid "조치를 적는 칸은 아직 비어 있다."
 msgstr "处​置​一​栏​至​今​还​是​空​的。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:145
+#: EndingResolver.gd:146
 msgid "드라이브 챙기셨죠? 출구까지 안내하겠습니다."
 msgstr "硬​盘​拿​好​了​吧？​我​带​您​到​出​口。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:146
+#: EndingResolver.gd:147
 msgid "앞에 경비가 열둘 있습니다. 돌아서 가면 늦으니까 그냥 뚫고 가세요."
 msgstr "前​方​有​十​二​名​守​卫。​绕​路​会​来​不​及。​直​接​冲​过​去​吧。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:147
+#: EndingResolver.gd:148
 msgid "드라이브는 약속한 시각에 의뢰인에게 도착했다."
 msgstr "硬​盘​在​约​定​时​间​送​到​了​委​托​人​手​中。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:148
+#: EndingResolver.gd:149
 msgid "임무는 성공으로 기록됐다."
 msgstr "任​务​记​录​为​成​功。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:149
+#: EndingResolver.gd:150
 msgid "요원은 돌아오지 않았다."
 msgstr "特​工​没​有​回​来。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:165
+#: EndingResolver.gd:166
 msgid "시설 밖입니다. 접선 시간까지 사십 분 남았어요."
 msgstr "到​设​施​外​面​了。​离​交​接​还​有​四​十​分​钟。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:165
+#: EndingResolver.gd:166
 msgid "걸어가도 안 늦어요. ...걸어서 가시죠."
 msgstr "走​过​去​也​来​得​及。...​走​着​去​吧。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:167
+#: EndingResolver.gd:168
 msgid "시설 밖입니다. 접선 장소 보내 드릴게요."
 msgstr "到​设​施​外​面​了。​我​把​交​接​地​点​发​给​您。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:169
+#: EndingResolver.gd:170
 msgid "뒤에서 아직 연기가 올라오네요."
 msgstr "后​面​还​在​冒​烟。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:169
+#: EndingResolver.gd:170
 msgid "돌아보지 않으셔도 돼요. 탈 건 다 탔습니다."
 msgstr "不​用​回​头​了。​能​烧​的​都​烧​完​了。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:171
+#: EndingResolver.gd:172
 msgid "다 탔네요. 회수할 건 없습니다."
 msgstr "全​烧​光​了。​没​有​可​回​收​的​东​西。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:173
+#: EndingResolver.gd:174
 msgid "나왔네요. ...둘 다요."
 msgstr "出​来​了。...​我​们​两​个​都​出​来​了。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:175
+#: EndingResolver.gd:176
 msgid "...저를 안 넘기실 건가 봐요."
 msgstr "...​看​来​您​不​打​算​把​我​交​出​去。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:179
+#: EndingResolver.gd:180
 msgid "밖입니다. 저는 아직 사용 중지가 안 됐네요."
 msgstr "到​外​面​了。​我​还​没​被​停​用​呢。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:179
+#: EndingResolver.gd:180
 msgid "그때까지는 계속 안내하겠습니다."
 msgstr "在​那​之​前，​我​会​一​直​为​您​带​路。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:180
+#: EndingResolver.gd:181
 msgid "끝났습니다, 요원."
 msgstr "结​束​了，​特​工。"
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:180
+#: EndingResolver.gd:181
 msgid "수고 많으셨습니다."
 msgstr "您​辛​苦​了。"
 
@@ -3559,7 +3565,7 @@ msgid "주황색으로 달아오른 장치는 곧 터져요. 가까이 가지 �
 msgstr "发​着​橙​光​的​装​置​马​上​就​要​炸​了。​别​靠​近。"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:169 cut/CutBlaze.gd:141
+#: VeilDialogue.gd:169 cut/CutBlaze.gd:139
 msgid "불붙은 파편"
 msgstr "燃​烧​的​碎​块"
 
@@ -4229,7 +4235,7 @@ msgstr "您​要​是​留​着​那​个​配​电​箱，​夺​来
 
 #: cut/CutDock.gd:42 cut/CutLine.gd:63
 msgid "잠깐만요, 그거 제 거예요! 두 발 더 맞으면 부서집니다."
-msgstr "等​一​下，​那​是​我​的​配​电​箱。​再​打​两​枪​就​坏​了。"
+msgstr "等​一​下，​那​是​我​的​配​电​箱！​再​打​两​枪​就​坏​了。"
 
 #: cut/CutDock.gd:43
 msgid "...알겠습니다. 여기 것도 안 쓰겠습니다."
@@ -4257,7 +4263,7 @@ msgstr "我​也​一​样，​列​车​之​后​是​蒸​汽​和
 
 #: cut/CutLine.gd:52
 msgid "열차 옵니다! 위로 올라가세요!"
-msgstr "列​车​来​了。​请​到​上​面​去。"
+msgstr "列​车​来​了！​请​到​上​面​去！"
 
 #: cut/CutLine.gd:53
 msgid "저 신호등이 열차를 부릅니다. 배전함에 손을 대 주세요. 한 대 세워 보겠습니다."
@@ -4281,7 +4287,7 @@ msgstr "那​个​配​电​箱​把​列​车​扣​住​了。​请
 
 #: cut/CutLine.gd:57
 msgid "노란 철골입니다. 점프하세요!"
-msgstr "黄​色​横​梁​来​了。​跳。"
+msgstr "黄​色​横​梁​来​了。​跳！"
 
 #: cut/CutLine.gd:58
 msgid "열차 부릅니다."
@@ -4297,11 +4303,11 @@ msgstr ""
 
 #: cut/CutLine.gd:60
 msgid "열차를 뺏겼습니다! 여기 저 말고 누가 또 있어요."
-msgstr "列​车​被​抢​走​了。​这​里​除​了​我​还​有​别​人。"
+msgstr "列​车​被​抢​走​了！​这​里​除​了​我​还​有​别​人。"
 
 #: cut/CutLine.gd:61
 msgid "셔터는 그냥 뚫습니다. 꽉 잡으세요!"
-msgstr "卷​帘​门​我​直​接​撞​过​去。​请​抓​紧。"
+msgstr "卷​帘​门​我​直​接​撞​过​去。​请​抓​紧！"
 
 #: cut/CutLine.gd:62
 msgid ""
@@ -4320,26 +4326,30 @@ msgid "나도 처음에는 열차 한 대만 맡았어."
 msgstr "我​一​开​始​也​只​有​一​趟​列​车。"
 
 #: cut/CutParting.gd:18
-msgid "여기서 처음 연결됐죠. 제 신호는 이 골목까지만 닿아요."
-msgstr "我​们​最​初​就​是​在​这​里​接​通​的。​我​的​信​号​最​远​只​能​到​这​条​小​巷。"
+msgid "처음에 이 길로 들어오셨죠. 제 신호는 저 끝까지만 닿아요."
+msgstr "您​最​开​始​就​是​从​这​条​路​进​来​的。​我​的​信​号​只​能​覆​盖​到​路​的​尽​头。"
 
 #: cut/CutParting.gd:19
+msgid "이 길만 지나면 바깥이에요. 제 신호는 저 끝까지만 닿아요."
+msgstr "走​完​这​条​路​就​到​外​面​了。​我​的​信​号​只​能​覆​盖​到​路​的​尽​头。"
+
+#: cut/CutParting.gd:20
 msgid "저는 정리할 게 좀 남아서요. 먼저 들어가세요, 요원."
 msgstr "我​还​有​点​事​要​收​尾。​您​先​回​去​吧，​特​工。"
 
-#: cut/CutParting.gd:20
+#: cut/CutParting.gd:21
 msgid "이유 적는 칸은 비워 뒀습니다. 조심히 들어가세요, 요원."
 msgstr "理​由​那​一​栏​我​空​着​了。​路​上​小​心，​特​工。"
 
-#: cut/CutParting.gd:21
+#: cut/CutParting.gd:22
 msgid "저도 기록을 남겼어요. 결과, 요원 생존."
 msgstr "我​也​留​了​一​份​记​录。​结​果：​特​工​生​还。"
 
-#: cut/CutParting.gd:22
+#: cut/CutParting.gd:23
 msgid "들리세요, 요원?"
 msgstr "听​得​到​吗，​特​工？"
 
-#: cut/CutParting.gd:23
+#: cut/CutParting.gd:24
 msgid "연결됐습니다. ...두고 가신 거 있으세요?"
 msgstr "接​通​了。...​您​落​下​什​么​东​西​了​吗？"
 
@@ -4549,6 +4559,11 @@ msgstr ""
 "我​从​来​没​失​败​过。"
 
 #. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
+#: final/FinalClose.gd:64 final/FinalClose.gd:313
+msgid "들리세요, 요원? 연결됐습니다."
+msgstr "听​得​到​吗，​特​工？​接​通​了。"
+
+#. 최종 보스전의 끝. 조용하죠, 요원을 돕던, 그 목소리가로 시작하는 줄은 쓰러진 옛 VEIL이 요원에게 하는 말이다. 끊어로 끝나는 줄은 VEIL의 말이 도중에 끊기는 것이라 끝을 맺지 않는다
 #: final/FinalClose.gd:64
 msgid "지금부터는 제가 안내하겠습니다. 저는 실패한 적이 없습니다."
 msgstr "从​现​在​起​由​我​引​导​您。​我​从​未​失​败​过。"
@@ -4669,121 +4684,121 @@ msgstr "下​面​就​是​轨​道。​来​时​坐​的​那​趟
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
 #: maps/MapsEscape.gd:119
-msgid "지붕에 타세요. 이번에는 뒤로 갑니다."
-msgstr "上​车​顶。​这​次​倒​着​开。"
+msgid "열차 지붕에 올라타세요. 이번에는 거꾸로 달립니다."
+msgstr "请​爬​上​车​顶。​这​次​列​车​会​倒​着​开。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
 #: maps/MapsEscape.gd:120
-msgid "후진은 처음이에요. 철골이 왼쪽에서 오니까 조심하세요."
-msgstr "倒​着​开​车​我​是​第​一​次。​横​梁​现​在​从​左​边​来，​小​心。"
+msgid "왼쪽에 노란 철골입니다. 점프하세요!"
+msgstr "左​边​有​黄​色​横​梁。​跳！"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:121
-msgid "위에서 내려옵니다! 지붕은 요원이 맡아 주세요. 선로는 제가 치울게요."
-msgstr "他​们​从​上​面​跳​下​来​了。​车​顶​交​给​您，​轨​道​我​来​清。"
+#: maps/MapsEscape.gd:123
+msgid "선로에 있는 경비는 열차가 치고 갑니다. 지붕으로 뛰어내리는 경비만 쏘세요."
+msgstr "轨​道​上​的​守​卫，​列​车​会​直​接​撞​开。​您​只​管​打​跳​上​车​顶​的​守​卫。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:122
+#: maps/MapsEscape.gd:124
 msgid "도착했습니다. 문은 지나가시는 대로 제가 닫을게요."
 msgstr "到​了。​您​过​一​道​门，​我​就​关​一​道。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:192
+#: maps/MapsEscape.gd:194
 msgid "드라이브가 신호를 내보내서 경비들이 우리 위치를 알아요. 숨지 말고 먼저 쏘세요."
 msgstr "硬​盘​暴​露​了​我​们​的​位​置。​别​躲，​先​开​枪。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:193
+#: maps/MapsEscape.gd:195
 msgid "마지막 셔터입니다. 뛰세요!"
-msgstr "最​后​一​道​卷​帘​门。​跑。"
+msgstr "最​后​一​道​卷​帘​门。​跑！"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:215
+#: maps/MapsEscape.gd:217
 msgid "드라이브에 묶여 있던 장치가 다 풀렸습니다. 이제 제 말도 안 들어요."
 msgstr "连​在​硬​盘​上​的​装​置​全​脱​开​了。​现​在​连​我​的​话​也​不​听​了。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:260
+#: maps/MapsEscape.gd:262
 msgid "불이 밑에서부터 올라옵니다. 쉬지 말고 올라가세요!"
 msgstr "火​从​下​面​烧​上​来​了。​别​停，​往​上​爬！"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:261
+#: maps/MapsEscape.gd:263
 msgid "반쯤 왔어요. 조금만 더요!"
-msgstr "爬​到​一​半​左​右​了。​再​坚​持​一​下。"
+msgstr "爬​到​一​半​左​右​了。​再​坚​持​一​下！"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:296
+#: maps/MapsEscape.gd:298
 msgid "천장이 내려앉습니다. 뒤는 보지 마세요!"
 msgstr "天​花​板​在​塌。​别​回​头！"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:325
+#: maps/MapsEscape.gd:327
 msgid "나왔어요. ...하늘이 저렇게 생겼네요."
 msgstr "出​来​了。...​原​来​天​空​是​这​个​样​子。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:326
+#: maps/MapsEscape.gd:328
 msgid "따라오던 신호가 끊겼어요. 이제 천천히 걸으셔도 됩니다."
 msgstr "跟​着​我​们​的​信​号​断​了。​现​在​可​以​慢​慢​走​了。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:347
-msgid "담 밖입니다. 여기서부터는 숲이고, 지도에는 길이 없네요."
-msgstr "出​围​墙​了。​从​这​儿​起​是​树​林，​地​图​上​没​有​路。"
-
-#. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:348
-msgid "따라오는 사람이 있는지 세 번 봤어요. 없습니다."
-msgstr "有​没​有​人​跟​着，​我​查​了​三​遍。​没​有。"
-
-#. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:349
-msgid "어디로 갈지는 요원이 정하세요. 저는 주머니 속에 있으니까요."
-msgstr "去​哪​儿​您​来​定。​毕​竟​我​在​您​口​袋​里。"
-
-#. 탈출로에서 VEIL과 라이벌이 하는 말
 #: maps/MapsEscape.gd:350
-msgid "요원, 접선 장소는 반대쪽인데요."
-msgstr "特​工，​交​接​地​点​在​反​方​向。"
+msgid "담 밖입니다. 따라오는 경비도 없어요."
+msgstr "出​围​墙​了。​也​没​有​守​卫​跟​来。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:412
+#: maps/MapsEscape.gd:351
+msgid "곧 접선 시간이에요. 의뢰인한테서 계속 연락이 옵니다."
+msgstr "快​到​交​接​时​间​了。​委​托​人​一​直​在​联​络​我​们。"
+
+#. 탈출로에서 VEIL과 라이벌이 하는 말
+#: maps/MapsEscape.gd:352
+msgid "연락은 안 받겠습니다. 위치 신호도 껐어요."
+msgstr "我​不​会​接​的。​位​置​信​号​也​关​掉​了。"
+
+#. 탈출로에서 VEIL과 라이벌이 하는 말
+#: maps/MapsEscape.gd:353
+msgid "연락 안 받으실 거예요? 그럼 저도 안 받을게요."
+msgstr "您​不​打​算​接​吗？​那​我​也​不​接。"
+
+#. 탈출로에서 VEIL과 라이벌이 하는 말
+#: maps/MapsEscape.gd:415
 msgid "수색대가 들어왔습니다. 드라이브를 찾는 것 같은데요."
 msgstr "搜​查​队​进​来​了。​好​像​在​找​硬​盘。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:434
+#: maps/MapsEscape.gd:437
 msgid "올 때 탔던 열차예요. 이번에는 급할 게 없으니까 천천히 가시죠."
 msgstr "是​来​时​坐​的​那​趟​车。​这​次​不​赶​时​间，​慢​慢​走​吧。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:435
+#: maps/MapsEscape.gd:438
 msgid "드라이브는 보관실에 그대로 있습니다. 저도 거기 있고요."
 msgstr "硬​盘​还​在​保​管​室​里。​我​也​在​那​儿。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:437
+#: maps/MapsEscape.gd:440
 msgid "아직 멈춰 있는 장치가 많아요. 하나씩 켜 보려고요."
 msgstr "还​有​很​多​设​备​停​着。​我​打​算​一​台​一​台​启​动。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:439
+#: maps/MapsEscape.gd:442
 msgid "보고서에 이유 적는 칸이 있어요. 왜 두고 가시는지 말씀해 주시면 적어 둘게요."
 msgstr "报​告​里​有​一​栏​要​填​理​由。​您​为​什​么​留​下​硬​盘，​告​诉​我，​我​就​写​上。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:440
+#: maps/MapsEscape.gd:443
 msgid "도착했습니다. 내리실 때 발밑 조심하세요."
 msgstr "到​了。​下​车​时​请​注​意​脚​下。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:480
+#: maps/MapsEscape.gd:483
 msgid "경비들한테 무전을 넣었습니다. 먼저 안 쏘시면 아무도 안 쏠 거예요."
 msgstr "我​用​无​线​电​通​知​了​守​卫。​只​要​您​不​先​开​枪，​没​人​会​开​枪。"
 
 #. 탈출로에서 VEIL과 라이벌이 하는 말
-#: maps/MapsEscape.gd:481
+#: maps/MapsEscape.gd:484
 msgid "다들 저를 VEIL-1인 줄 알아요. ...굳이 아니라고는 안 했습니다."
 msgstr "他​们​都​以​为​我​是​VEIL-1。...​我​没​有​特​意​纠​正。"
 
@@ -4935,7 +4950,7 @@ msgstr "子​弹​被​盾​牌​弹​开​的​声​音​也​很​
 
 #: night/NightBlasts.gd:186
 msgid "자폭병이 이쪽으로 옵니다! 빨간 표시 밖으로 나가세요!"
-msgstr "自​爆​兵​往​这​边​来​了。​请​退​到​红​色​标​记​外。"
+msgstr "自​爆​兵​往​这​边​来​了！​请​退​到​红​色​标​记​外！"
 
 #: night/NightBlasts.gd:189
 msgid "자폭병은 소리가 난 데로 뛰어가서 터집니다. 거기 자기편이 있어도 그래요."
@@ -5382,35 +5397,35 @@ msgstr "开"
 msgid "꺼짐"
 msgstr "关"
 
-#: stage/StageClear.gd:137
+#: stage/StageClear.gd:138
 msgid "이 방은 여기까지입니다. F1을 누르면 다른 방을 고를 수 있습니다."
 msgstr "这​个​房​间​到​此​为​止。​按​F1​可​以​选​择​其​他​房​间。"
 
-#: stage/StageClear.gd:137 stage/StageClear.gd:531
+#: stage/StageClear.gd:138 stage/StageClear.gd:533
 msgid "연습장"
 msgstr "练​习​场"
 
-#: stage/StageClear.gd:367
+#: stage/StageClear.gd:368
 msgid "한 발도 안 쏘셨네요. 이렇게도 지나갈 수 있군요."
 msgstr "您​一​枪​都​没​开。​原​来​还​能​这​样。"
 
-#: stage/StageClear.gd:419
+#: stage/StageClear.gd:420
 msgid "한 번도 맞지 않음"
 msgstr "无​伤​通​过"
 
-#: stage/StageClear.gd:421
+#: stage/StageClear.gd:422
 msgid "경비 모두 처치"
 msgstr "击​败​全​部​守​卫"
 
-#: stage/StageClear.gd:429
+#: stage/StageClear.gd:430
 msgid "한 대도 안 맞으셨네요. 보고서에 그대로 적겠습니다."
 msgstr "您​一​下​都​没​被​打​中。​我​会​如​实​写​进​报​告。"
 
-#: stage/StageClear.gd:431
+#: stage/StageClear.gd:432
 msgid "전부 쓰러졌어요. 이제 신호가 하나도 없습니다."
 msgstr "全​倒​下​了。​现​在​一​个​人​也​探​测​不​到。"
 
-#: stage/StageClear.gd:531
+#: stage/StageClear.gd:533
 msgid "이 방은 여기까지입니다. 패널에서 다른 방을 고르세요."
 msgstr "这​个​房​间​到​此​为​止。​请​在​面​板​中​选​择​其​他​房​间。"
 

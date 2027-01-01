@@ -1,7 +1,7 @@
 class_name CutParting
 extends CutAway
 
-# 드라이브를 두고 나온 판의 마지막 방. 맨 처음에 VEIL 과 연결됐던 골목을 거꾸로 걸어 나간다(scripts/maps/MapsEscape.gd 의 _leave_alley).
+# 드라이브를 두고 나온 판의 마지막 방. 맨 처음의 방인 외곽 진입로를 거꾸로 걸어 나간다(scripts/maps/MapsEscape.gd 의 _leave_alley).
 # VEIL 은 드라이브와 함께 시설에 남고, 신호는 이 골목까지만 닿는다. 멀어질수록 바이저에 띄운 표시가 하나씩 꺼지고, 되돌아가면 거꾸로 켜진다(StageHud.weaken).
 # 마지막 말은 게임에서 맨 처음에 들은 말이다. 그 말이 떠 있는 채로 연결이 끊기고, 그다음부터 엔딩이 끝날 때까지 VEIL 은 요원에게 말하지 않는다.
 # 연결을 끊는 것은 시간이 아니라 요원의 걸음이다. 서 있으면 아무 일도 일어나지 않는다.
@@ -15,7 +15,8 @@ const AGAIN: float = 1500.0       # 여기까지 되돌아오면 신호가 다�
 const EMPTY: float = 1.8          # 요원이 나간 뒤에 아무도 없는 골목을 보여 주는 시간
 const QUIET: Vector2 = Vector2(3400.0, 900.0)      # 음악이 잦아들기 시작하는 자리와 다 사라지는 자리
 
-const MET: Array = ["여기서 처음 연결됐죠. 제 신호는 이 골목까지만 닿아요.", 3.6]
+const MET: Array = ["처음에 이 길로 들어오셨죠. 제 신호는 저 끝까지만 닿아요.", 3.6]
+const ELSEWHERE: Array = ["이 길만 지나면 바깥이에요. 제 신호는 저 끝까지만 닿아요.", 3.6]      # 처음에 외곽 옥상으로 들어온 판. 이 방을 처음 보는 사람이다
 const STAY: Array = ["저는 정리할 게 좀 남아서요. 먼저 들어가세요, 요원.", 3.6]                 # 시설이 VEIL 의 손에 남은 판
 const BLANK: Array = ["이유 적는 칸은 비워 뒀습니다. 조심히 들어가세요, 요원.", 3.8]            # 장치를 더 많이 끊은 판. 열차에서 물은 것에 이어진다
 const RECORD: Array = ["저도 기록을 남겼어요. 결과, 요원 생존.", 3.4]                           # 기록실에서 앞의 두 VEIL 이 남긴 기록을 본 판에서 인사에 앞서 한다
@@ -31,7 +32,8 @@ var _lit: float = 1.0             # VEIL 의 얼굴의 밝기. 끊기면 꺼지�
 
 func open_room() -> bool:
 	var out: bool = super()
-	_lines = [[4700.0] + MET, [2500.0] + (STAY if GameState.facility_kept() else BLANK), [CALL] + CALLING]
+	var came: bool = not GameState.route_history.is_empty() and str(GameState.route_history[0]) == "route_back_alley"
+	_lines = [[4700.0] + (MET if came else ELSEWHERE), [2500.0] + (STAY if GameState.facility_kept() else BLANK), [CALL] + CALLING]
 	if GameState.truth_seen:
 		_lines.insert(1, [3600.0] + RECORD)
 	host.backdrop.fade_from = QUIET.x

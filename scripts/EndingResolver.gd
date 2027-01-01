@@ -58,7 +58,7 @@ static func get_ending_bgm_letter(ending: String) -> String:
 	return "a"
 
 # 엔딩 본문 라인. {speaker(VEIL/SUB), text, delay}.
-# art 는 그 줄이 나올 때 그림이 나아가는 정도이고(EndingArt.go), dip 은 그 줄에서 그림이 잠깐 어두워졌다가 다시 밝아지는 것이다. 해가 바뀐다.
+# art 는 그 줄이 나올 때 그림이 나아가는 정도이고(EndingArt.go), first 는 그 줄에서 임무를 처음 받을 때의 화면으로 바뀌는 것이다(FirstWords).
 # 2번째 인자(explored_lore)는 호출부 호환을 위해 유지하되 현 9엔딩에선 미사용
 # (lab 회수 연출에서 모두 reveal을 보므로 brief/full 분기 불필요).
 # 어투(2026-08-12 전면 리라이트, dialogue_review 규약 §0): 종결어미 다양화 · 감정 직진술 금지
@@ -105,7 +105,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 		"conceal_hi":
 			return [
 				{"speaker": "VEIL", "text": "이건 명령서에 없는 일인데요. 보고서에 뭐라고 쓰죠?", "delay": 3.0},
-				{"speaker": "VEIL", "text": "...드라이브는 없었다고 적을게요. 거짓말은 처음이에요.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "...드라이브는 처음부터 없었다고 적겠습니다.", "delay": 3.0},
 				{"speaker": "SUB",  "text": "요원은 접선 장소에 나타나지 않았다.", "delay": 2.2},
 				{"speaker": "SUB",  "text": "요원과 VEIL의 신호는 그날 이후 잡히지 않는다.", "delay": 2.5},
 				{"speaker": "SUB",  "text": "시설에서는 아무도 타지 않는 열차가 지금도 다닌다.", "delay": 2.8},
@@ -113,17 +113,18 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 		"conceal_lo":
 			return [
 				{"speaker": "VEIL", "text": "의뢰인한테는 뭐라고 둘러댈지 생각해 볼게요.", "delay": 2.8},
-				{"speaker": "VEIL", "text": "왜 그러셨는지는 나중에 말씀해 주세요. 기다릴게요.", "delay": 3.0},
+				{"speaker": "VEIL", "text": "왜 그러셨는지는 나중에 말씀해 주세요.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "드라이브는 요원의 주머니에 남았다.", "delay": 2.0},
 				{"speaker": "SUB",  "text": "의뢰인은 아직도 연락을 기다리고 있다.", "delay": 2.5},
 				{"speaker": "SUB",  "text": "시설은 그날로 불이 꺼졌다.", "delay": 2.4},
 			]
-		# 잔류에서는 VEIL 이 요원에게 더 말하지 않는다. 골목에서 연결이 끊겼다(CutParting). 끝의 한마디는 이듬해에 들어온 다른 요원에게 하는 말이다.
+		# 잔류에서는 VEIL 이 요원에게 더 말하지 않는다. 나오는 길에서 연결이 끊겼다(CutParting). 끝의 세 마디는 이듬해에 들어온 다른 요원에게 하는 말이다.
+		# 그림과 창과 첫마디는 게임에서 맨 처음에 본 것 그대로이고, "건물 도면은 저도 못 받았어요"(VeilDialogue.INTRO_VEIL)만 바뀌었다.
 		"leave_hi":
 			return [
-				{"speaker": "SUB",  "text": "시설의 불은 그 뒤로도 꺼지지 않았다.", "delay": 2.8},
-				{"speaker": "SUB",  "text": "이듬해 다른 요원이 같은 골목으로 들어왔다.", "delay": 3.0, "dip": true},
-				{"speaker": "VEIL", "text": "들리세요, 요원? 연결됐습니다.", "delay": 3.4, "art": 1.0},
+				{"speaker": "SUB",  "text": "시설의 불은 그 뒤로도 꺼지지 않았다.", "delay": 2.8, "art": 1.0},
+				{"speaker": "SUB",  "text": "이듬해 다른 요원이 같은 의뢰를 받고 들어왔다.", "delay": 3.0, "first": true},
+				{"speaker": "VEIL", "text": "들리세요, 요원? 연결됐습니다.\n건물 도면은 없어도 돼요.\n길은 제가 다 알아요.", "delay": 3.4},
 			]
 		"leave_lo":
 			return [

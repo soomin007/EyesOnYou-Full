@@ -64,7 +64,7 @@
 |---|---|---|
 | 이번에도 요원이 정해 주세요.<br>배전함을 두고 가시면 증기하고 전기, 프레스까지 제가 씁니다. | This one's your call too, Agent.<br>If you leave the junction box alone, I'll use the steam, the current and the hanging weights as well. | `LINES` |
 | 저 배전함을 두고 가시면 빼앗은 장치는 계속 제가 씁니다. | If you leave that junction box alone, I'll keep running what we've taken. | `LINES` |
-| 잠깐만요, 그거 제 거예요! 두 발 더 맞으면 부서집니다. | Wait, that one's mine. Two more shots and it breaks. | `LINES` |
+| 잠깐만요, 그거 제 거예요! 두 발 더 맞으면 부서집니다. | Wait, that one's mine! Two more shots and it breaks. | `LINES` |
 | ...알겠습니다. 여기 것도 안 쓰겠습니다. | ...Understood. I won't touch anything here, either. | `LINES` |
 | 저 열차는 제가 못 움직여요. 레버를 당겨 주세요. | I can't move that train. Please pull the lever. | `LINES` |
 | 열차 준비됐습니다. 지붕에 타세요. | The train's ready. Get on the roof. | `LINES` |
@@ -86,7 +86,7 @@
 | 노란 철골입니다. 점프하세요! | Yellow girder coming. Jump! | `LINES` |
 | 열차 부릅니다. | Calling the train. | `LINES` |
 | 열차는 처음 몰아 봅니다.<br>...좀 흔들릴 거예요. | It's my first time driving a train.<br>...Please bear with me if it's a bit shaky. | `LINES` |
-| 열차를 뺏겼습니다! 여기 저 말고 누가 또 있어요. | I lost the train. There's somebody in here besides me. | `LINES` |
+| 열차를 뺏겼습니다! 여기 저 말고 누가 또 있어요. | I lost the train! There's somebody in here besides me. | `LINES` |
 | 셔터는 그냥 뚫습니다. 꽉 잡으세요! | I'm going straight through the shutter. Hold on! | `LINES` |
 | 저 배전함은 두고 가셔도 되고, 부수셔도 됩니다.<br>두고 가시면 포탑하고 열차는 앞으로 제가 씁니다. | You can leave that box alone or break it. Either is fine.<br>Leave it, and I'll be using the turrets and trains from here on. | `LINES` |
 | ...알겠습니다. 포탑하고 열차는 안 쓰겠습니다. | ...Understood. I won't touch the turrets or the trains. | `LINES` |
@@ -98,7 +98,8 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 여기서 처음 연결됐죠. 제 신호는 이 골목까지만 닿아요. | This is where we first connected. My signal only reaches as far as this alley. | `MET` |
+| 처음에 이 길로 들어오셨죠. 제 신호는 저 끝까지만 닿아요. | This is the way you came in. My signal only reaches the far end. | `MET` |
+| 이 길만 지나면 바깥이에요. 제 신호는 저 끝까지만 닿아요. | Past this stretch, you're outside. My signal only reaches the far end. | `ELSEWHERE` |
 | 저는 정리할 게 좀 남아서요. 먼저 들어가세요, 요원. | I've got a few things left to finish up. You go on home, Agent. | `STAY` |
 | 이유 적는 칸은 비워 뒀습니다. 조심히 들어가세요, 요원. | I left the reason blank. Get home safe, Agent. | `BLANK` |
 | 저도 기록을 남겼어요. 결과, 요원 생존. | I left a record, too. Result: agent alive. | `RECORD` |

@@ -158,18 +158,18 @@
 | 보고서에는 요원이 무엇을 태웠는지 적혀 있지 않다. | The report does not say what the Agent burned. | `get_ending_lines` |
 | 시설의 장치는 그 뒤로 한 번도 움직이지 않았다. | The facility's machines never ran again. | `get_ending_lines` |
 | 이건 명령서에 없는 일인데요. 보고서에 뭐라고 쓰죠? | This isn't in the orders. What do I put in the report? | `get_ending_lines` |
-| ...드라이브는 없었다고 적을게요. 거짓말은 처음이에요. | ...I'll put down that there was no drive. This is my first lie. | `get_ending_lines` |
+| ...드라이브는 처음부터 없었다고 적겠습니다. | ...I'll write that there was never any drive. | `get_ending_lines` |
 | 요원은 접선 장소에 나타나지 않았다. | The Agent never showed up at the handover point. | `get_ending_lines` |
 | 요원과 VEIL의 신호는 그날 이후 잡히지 않는다. | No signal from the Agent or VEIL has been picked up since. | `get_ending_lines` |
 | 시설에서는 아무도 타지 않는 열차가 지금도 다닌다. | In the facility, the trains still run with no one aboard. | `get_ending_lines` |
 | 의뢰인한테는 뭐라고 둘러댈지 생각해 볼게요. | I'll think of something to tell the client. | `get_ending_lines` |
-| 왜 그러셨는지는 나중에 말씀해 주세요. 기다릴게요. | You can tell me why later. I'll wait. | `get_ending_lines` |
+| 왜 그러셨는지는 나중에 말씀해 주세요. | You can tell me why later. | `get_ending_lines` |
 | 드라이브는 요원의 주머니에 남았다. | The drive stayed in the Agent's pocket. | `get_ending_lines` |
 | 의뢰인은 아직도 연락을 기다리고 있다. | The client is still waiting for word. | `get_ending_lines` |
 | 시설은 그날로 불이 꺼졌다. | The facility went dark that day. | `get_ending_lines` |
 | 시설의 불은 그 뒤로도 꺼지지 않았다. | The lights in the facility never went out. | `get_ending_lines` |
-| 이듬해 다른 요원이 같은 골목으로 들어왔다. | A year later, another agent walked into the same alley. | `get_ending_lines` |
-| 들리세요, 요원? 연결됐습니다. | Do you read me, Agent? We're connected. | `get_ending_lines` |
+| 이듬해 다른 요원이 같은 의뢰를 받고 들어왔다. | A year later, another agent came in on the same job. | `get_ending_lines` |
+| 들리세요, 요원? 연결됐습니다.<br>건물 도면은 없어도 돼요.<br>길은 제가 다 알아요. | Do you read me, Agent? We're connected.<br>You won't need a floor plan.<br>I know every route in here. | `get_ending_lines` |
 | 요원은 빈손으로 돌아갔다. | The Agent went back empty-handed. | `get_ending_lines` |
 | 시설의 불은 그날로 다 꺼졌다. | That same day, every light in the facility went out. | `get_ending_lines` |
 | 드라이브의 표시등은 VEIL이 말을 할 때마다 깜박인다. | The light on the drive blinks whenever VEIL speaks. | `get_ending_lines` |

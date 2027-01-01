@@ -68,13 +68,6 @@ func go(p: float, secs: float = 1.2) -> void:
 		_at = v
 		_baked.to(v), _at, p, secs)
 
-# 해가 바뀐다. 그림이 잠깐 어두워졌다가 같은 자리가 다시 밝아진다.
-func dip() -> void:
-	var tw: Tween = create_tween()
-	tw.tween_property(root, "modulate", Color.BLACK, 0.8)
-	tw.tween_interval(0.5)
-	tw.tween_property(root, "modulate", Color.WHITE, 1.2)
-
 # 옛 VEIL 이 자리를 차지했다. 얼굴은 VEIL 의 것이고 빛깔만 다르다.
 func _taken_face() -> void:
 	var p: MeshPainter = layer()

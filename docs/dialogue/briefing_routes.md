@@ -625,9 +625,9 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 지붕에 타세요. 이번에는 뒤로 갑니다. | Get on the roof. This time we're going backward. | `_extract_rails` |
-| 후진은 처음이에요. 철골이 왼쪽에서 오니까 조심하세요. | I've never driven one in reverse. The girders come from the left now, so watch out. | `_extract_rails` |
-| 위에서 내려옵니다! 지붕은 요원이 맡아 주세요. 선로는 제가 치울게요. | They're jumping down from above. You take the roof. I'll clear the tracks. | `_extract_rails` |
+| 열차 지붕에 올라타세요. 이번에는 거꾸로 달립니다. | Get on the roof of the train. This time it runs in reverse. | `_extract_rails` |
+| 왼쪽에 노란 철골입니다. 점프하세요! | Yellow girder on the left. Jump! | `_extract_rails` |
+| 선로에 있는 경비는 열차가 치고 갑니다. 지붕으로 뛰어내리는 경비만 쏘세요. | The train will run down the guards on the tracks. Only shoot the ones who jump onto the roof. | `_extract_rails` |
 | 도착했습니다. 문은 지나가시는 대로 제가 닫을게요. | We're here. I'll shut the gates behind us. | `_extract_rails` |
 
 ## route_extract_gates, `_extract_gates`
@@ -648,7 +648,7 @@ VEIL 의 말을 모아 두는 곳.
 | 한국어 | English | 자리 |
 |---|---|---|
 | 불이 밑에서부터 올라옵니다. 쉬지 말고 올라가세요! | The fire's climbing from below. Don't stop. Keep going up! | `_escape_destroy_shaft` |
-| 반쯤 왔어요. 조금만 더요! | We're about halfway up. Just a bit more. | `_escape_destroy_shaft` |
+| 반쯤 왔어요. 조금만 더요! | We're about halfway up. Just a bit more! | `_escape_destroy_shaft` |
 
 ## 무너지는 시설, `_escape_destroy_mezz`
 
@@ -667,10 +667,10 @@ VEIL 의 말을 모아 두는 곳.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 담 밖입니다. 여기서부터는 숲이고, 지도에는 길이 없네요. | We're past the wall. It's woods from here, and there's no path on the map. | `_conceal_woods` |
-| 따라오는 사람이 있는지 세 번 봤어요. 없습니다. | I've checked three times if anyone's following us. There's nobody. | `_conceal_woods` |
-| 어디로 갈지는 요원이 정하세요. 저는 주머니 속에 있으니까요. | You decide where we go. I'm in your pocket, after all. | `_conceal_woods` |
-| 요원, 접선 장소는 반대쪽인데요. | Agent, the handover point is the other way. | `_conceal_woods` |
+| 담 밖입니다. 따라오는 경비도 없어요. | We're past the wall. No guards following us. | `_conceal_woods` |
+| 곧 접선 시간이에요. 의뢰인한테서 계속 연락이 옵니다. | It's almost time for the handover. The client keeps calling. | `_conceal_woods` |
+| 연락은 안 받겠습니다. 위치 신호도 껐어요. | I won't answer. I've turned off our location signal, too. | `_conceal_woods` |
+| 연락 안 받으실 거예요? 그럼 저도 안 받을게요. | You're not going to answer? Then I won't either. | `_conceal_woods` |
 
 ## route_conceal_dark, `_conceal_dark`
 

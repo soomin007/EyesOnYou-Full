@@ -9,6 +9,7 @@ var _page: Control = null
 var _speaker: Control = null             # 말하는 이가 VEIL 일 때만 보이는 얼굴과 이름
 var _head: Control = null                # 결말의 이름. 말이 다 끝난 뒤에 보인다
 var _art: EndingArt = null
+var _first: FirstWords = null            # 잔류의 끝에서 다시 나오는, 임무를 처음 받을 때의 화면
 var _record: Control = null              # 이번 임무의 기록
 var _hold: Control = null                # 크레딧으로 가는 안내
 var text_label: Label = null
@@ -289,6 +290,13 @@ func _put_line(line: Dictionary, shown: int) -> void:
 		return
 	var full: String = str(line.get("text", ""))
 	var veil: bool = str(line.get("speaker", "")) == "VEIL"
+	if veil and _first != null:
+		_speaker.visible = false
+		text_label.text = ""
+		_first.put(full, shown)
+		return
+	# 처음의 그림에서는 요원이 가운데에서 조금 오른쪽에 서 있으므로 지문을 왼쪽에 붙인다
+	(text_label.get_parent() as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER if _first == null else BoxContainer.ALIGNMENT_BEGIN
 	_speaker.visible = veil and full != ""
 	var old: bool = ending_id == EndingResolver.ENDING_SWAP
 	var ink: int = (UiKit.PRIOR if old else UiKit.SAY) if veil else 0
@@ -311,8 +319,9 @@ func _start_line() -> void:
 	t = 0.0
 	typing_done = false
 	silent_timer = 0.0
-	if line.has("dip"):
-		_art.dip()
+	if line.has("first"):
+		_open_first()
+		_first.rise()
 	if line.has("art"):
 		_art.go(float(line["art"]))
 	if line.get("silent", false):
@@ -320,6 +329,14 @@ func _start_line() -> void:
 		typing_done = true
 		return
 	_put_line(line, 0)
+
+# 임무를 처음 받을 때의 화면을 지금 그림 위에 얹는다
+func _open_first() -> void:
+	if _first != null:
+		return
+	_first = FirstWords.new()
+	add_child(_first)
+	move_child(_first, _art.get_index() + 1)
 
 func _process(delta: float) -> void:
 	if input_lockout_t > 0.0:
@@ -425,6 +442,9 @@ func _pick_choice(asked: bool) -> void:
 
 func _on_sequence_done() -> void:
 	sequence_complete = true
+	if lines.any(func(l: Dictionary) -> bool: return l.has("first")):
+		_open_first()
+		_first.settle()
 	# 건너뛰어 끝냈으면 마지막 줄을 남긴다.
 	if lines.size() > 0:
 		var last: Dictionary = lines[lines.size() - 1]

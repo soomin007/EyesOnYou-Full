@@ -96,7 +96,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"boss_phases", "sentinel_steam", "sentinel_beside", "sentinel_bump", "sentinel_nudge", "sentinel_guns", "sentinel_burn", "doc_format", "settings_docs", "title_pause", "escape_music",
 	"heal_shards", "caller_summon", "drone_wait", "drone_shot", "ambush", "sweep_beam",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "gate_orbs", "ace", "practice", "slow_time", "run_start", "early_click", "pause_keys",
-	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
+	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "hush", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
 	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
@@ -507,6 +507,29 @@ func _way_out_case() -> void:
 	GameState.add_xp(500)
 	_check("경험치도 레벨도 오르지 않는다", [GameState.player_xp, GameState.player_level] == was, "%d, %d" % [GameState.player_xp, GameState.player_level])
 	_check("화면에서 경험치 막대를 감춘다", not (stage.get("hud") as StageHud).xp_bar.is_visible_in_tree())
+
+# 요원이 문으로 나가면 방에서 이어지던 소리가 화면과 함께 잦아들고, 방이 바뀌면 제 크기로 돌아온다.
+# 전에는 문 가까이에 드론이 있으면 날개 소리가 엔딩 화면이 나올 때까지 검은 화면 위에 남았다(2027-01-01 사용자).
+func _hush_case() -> void:
+	var stage: Stage = await _boot("route_escape_extract", 14, Callable(), 3) as Stage
+	var p: Player = stage.player as Player
+	var wings: AudioStreamPlayer2D = null
+	for n in get_tree().get_nodes_in_group("enemy"):
+		if (n as Enemy).enemy_type == Enemy.EnemyType.DRONE:
+			for c in n.get_children():
+				if c is AudioStreamPlayer2D:
+					wings = c
+	_check("드론의 날개 소리가 난다", wings != null and wings.volume_db > -40.0, "%.1f dB" % (wings.volume_db if wings != null else -99.0))
+	var was: float = wings.volume_db
+	p.global_position = stage._goal_pos
+	stage.stage_clear._on_goal_reached(p)
+	await _ticks(24)
+	_check("문으로 들어가면 줄어들기 시작한다", wings.volume_db < was - 10.0 and wings.volume_db > -80.0, "%.1f dB" % wings.volume_db)
+	await _ticks(28)
+	_check("화면이 어두워지기 전에 들리지 않는다", wings.volume_db <= -80.0, "%.1f dB" % wings.volume_db)
+	await _shut(stage)
+	await _ticks(3)
+	_check("방이 바뀌면 소리가 제 크기로 돌아온다", SfxPlayer.room_db() == 0.0, "%.1f dB" % SfxPlayer.room_db())
 
 # 대시를 시작하자마자 한 대 맞는다.
 func _dash_through(p: Player, attack: bool) -> void:
@@ -1480,7 +1503,8 @@ func _parting_case() -> void:
 			await _walk_on(p)
 			_hear(stage, shown)
 			heard += 1.0 / 60.0 if not shown.is_empty() and shown.back() == "들리세요, 요원?" else 0.0
-		var said: Array = [CutParting.MET, CutParting.STAY if kept else CutParting.BLANK, CutParting.CALLING]
+		# 이 방으로 들어왔던 사람에게만 "처음에 이 길로 들어오셨죠"라고 한다
+		var said: Array = [CutParting.MET if kept else CutParting.ELSEWHERE, CutParting.STAY if kept else CutParting.BLANK, CutParting.CALLING]
 		if not kept:               # 숨은 기록실을 본 판으로 걷게 했다
 			said.insert(1, CutParting.RECORD)
 		_check("골목에서 하는 말의 차례", shown == said.map(func(w: Array) -> String: return Loc.bare(str(w[0])).replace("\n", " ")), str(shown))
@@ -1546,6 +1570,7 @@ func _alley(kept: bool, truth: bool) -> Stage:
 	return await _boot("route_escape_leave", 14, func() -> void:
 		GameState.disposal_choice = GameState.DISPOSAL_LEAVE
 		GameState.truth_seen = truth
+		GameState.route_history = ["route_back_alley" if kept else "route_rooftops"]      # 처음에 들어온 길
 		GameState.held = {"train": 1 if kept else 2, "steam": 1 if kept else 2}, 2) as Stage
 
 # 왼쪽으로 한 틱 걷는다. 걸리면 뛰어넘는다.

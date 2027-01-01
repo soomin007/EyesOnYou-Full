@@ -43,7 +43,7 @@ const JOBS: Array = [
 # film_jab 은 요원이 붙은 적을 개머리로 치는 것이다.
 # film_strike 는 붙은 요원을 경비, 떼, 조준병이 총을 들어 치는 것과, 달려든 경비가 치는 동작으로 끝나는 것이다.
 # film_parting 은 드라이브를 두고 나온 판의 마지막 골목(CutParting)이다. 걸어 나가는 동안 표시가 꺼지고 마지막 말이 뜬 채로 끊기는 것을 차례로 찍는다.
-const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jab", "film_jump", "film_drop", "shot_look", "cable_glow", "film_parting", "film_parting_lo"]
+const ASKED_JOBS: Array[String] = ["style_family", "style_small", "intro_sentinel", "turn_faces", "film_sentinel_near", "ending_tiles", "film_strike", "film_jab", "film_jump", "film_drop", "shot_look", "cable_glow", "film_parting", "film_ending_leave", "film_parting_lo"]
 
 var _out: String = "user://ui_shots"
 var _out_of_page: Array = []      # 화면 밖으로 나간 판. [나간 거리, 자리]
@@ -2119,6 +2119,22 @@ func _job(id: String) -> void:
 			await _frames(70)                    # 요원이 나간 뒤의 빈 골목
 			await _save("%s_%02d" % [id, n])
 			await _clean(s)
+		"film_ending_leave":             # 잔류 엔딩을 처음부터 끝까지. 임무를 처음 받을 때의 화면으로 돌아오는 것을 본다
+			_fresh(14)
+			GameState.disposal_choice = GameState.DISPOSAL_LEAVE
+			GameState.hold(GameState.DEVICES, 1)
+			GameState.debug_preview_run = true
+			var n := _scene("res://scenes/ending.tscn")
+			for i in 30:
+				await _frames(40)
+				await _save("%s_%02d" % [id, i])
+				if bool(n.get("sequence_complete")) and i > 4:
+					await _frames(70)
+					await _save(id + "_done")
+					break
+			await _clean(n)
+			GameState.debug_preview_run = false
+			GameState.disposal_choice = ""
 		"film_jab":                      # 요원이 붙은 적을 개머리로 치는 것. 서서, 달리며, 떠서
 			var s := _stage("route_back_alley", 1)
 			await _frames(20)
