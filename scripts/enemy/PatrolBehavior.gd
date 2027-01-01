@@ -427,16 +427,16 @@ func _tick_firing(delta: float, p: Node2D) -> void:
 		e.untint()
 		if not e.harmless:
 			_fire()
-			if e.elite:
-				# 2발째 · 짧은 지연 뒤 생존/트리 확인 후 발사(콜백 안전 가드, known_issues).
-				e.get_tree().create_timer(ELITE_BURST_GAP, false).timeout.connect(_fire_second_shot)
+			# 대형 로봇은 두 발, 기관총을 든 로봇은 세 발을 잇달아 쏜다. 짧은 지연 뒤 생존/트리 확인 후 발사(콜백 안전 가드, known_issues).
+			for i in (2 if e.arms == Arms.MG else 1 if e.elite else 0):
+				e.get_tree().create_timer(ELITE_BURST_GAP * float(i + 1), false).timeout.connect(_fire_second_shot)
 		fire_armed = false
 		leap.shot()
 		if aslant:
 			leaned += 1
 			line.queue_free()       # 총은 자세를 풀 때까지 기울인 채로 둔다
 			line = null
-		state_timer = FIRE_FOLLOW
+		state_timer = FIRE_FOLLOW + (ELITE_BURST_GAP if e.arms == Arms.MG else 0.0)
 		volley += 1
 		boxed = false
 		gap_slot = (gap_slot + 1) % GAPS.size()

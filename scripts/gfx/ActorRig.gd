@@ -512,6 +512,8 @@ func _on_killed(_at: Vector2) -> void:
 	var at: Vector2 = global_position
 	var hero: Node2D = get_tree().get_first_node_in_group("player") as Node2D
 	var side: float = face()          # 옮겨 단 뒤에는 scale.x 의 부호가 사라져 보는 쪽을 알 수 없다
+	if host.get("arms") is String and host.get("arms") != "":
+		set("disarmed", true)
 	var away: float = -side
 	if flung != null:
 		away = flung.way

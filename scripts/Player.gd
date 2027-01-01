@@ -74,6 +74,8 @@ var pouncing: bool = false       # 그 가운데 뛰어드는 동안
 var felling: bool = false        # 닿아서 치고 거두는 동안
 var jab_t: float = 0.0            # 붙은 적을 개머리로 치고(CloseHit) 거두기까지 남은 시간. 그동안 felling 이다
 var jab_cd: float = 0.0
+var down_taken: int = -1           # 이 틱까지는 ▼ 를 다른 일에 쓴다(FallenArm 이 총을 바꿀 때). 그동안은 발판을 내려가지 않는다
+var arm: Node2D = null            # 적에게서 주워 든 총(scripts/arms/HeldArm.gd). 있는 동안에는 공격 버튼을 이 총이 받는다
 var torch_on: bool = false       # 손전등을 켜고 있는가. 켜면 겨눈 채 천천히 걷는다
 var haste: float = 1.0           # 발의 빠르기에 곱한다(NightSkills 의 가속)
 # hp T3 "피격 슬로모" · 피격 시 짧게 Engine.time_scale 감소.
@@ -527,7 +529,7 @@ func _handle_input(delta: float) -> void:
 		if _charging:
 			# 수류탄 차징 중 ▼ = 투척 취소(충전/쿨다운 소모 없음). 각도 고정이라 ▼가 비어 취소로 씀.
 			_cancel_grenade_charge()
-		else:
+		elif Engine.get_physics_frames() > down_taken:
 			# 바닥: 원웨이 발판 통과. (공중 ▼는 비어 있음 · 활강은 점프 홀드 방식이라 취소 키 불필요.)
 			_try_drop_through()
 	# 대피 칸 숨기 · 칸 안 + 지상 + ▼ 홀드 + 이동/대시/넉백 없음. 이동 입력이 자연스럽게 푼다.
@@ -650,6 +652,9 @@ func _jab() -> bool:
 
 func _try_attack() -> void:
 	if NightRules.on and NightRules.stage.holds_fire():
+		return
+	if arm != null:
+		arm.call("pull")
 		return
 	if attack_cd > 0.0:
 		_jab()

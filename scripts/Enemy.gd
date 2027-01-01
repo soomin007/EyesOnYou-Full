@@ -356,6 +356,7 @@ func dazzle(secs: float, from_x: float) -> void:
 # 뒤의 적을 죽이는" 모순 차단(2026-08-21 사용자 지적). 폭발/스킬 호출자는 반환값 무시해도 된다.
 # 총을 내리고 요원을 보내 준다(드라이브를 두고 나가는 복도). 한 명이라도 맞으면 그 방의 모두가 싸우기 시작한다.
 var truce: bool = false
+var arms: String = ""                # 들고 있는 특별한 총(scripts/arms/Arms.gd 의 이름). 쓰러지면 떨어뜨린다
 
 func keep_truce() -> void:
 	truce = true

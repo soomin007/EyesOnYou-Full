@@ -250,8 +250,8 @@ func _traits(man: Dictionary, gem: bool) -> Dictionary:
 	var kind: String = str(man.get("kind", "patrol"))
 	var lead: String = _lead_of(man)
 	if lead != "":
-		return {"gem": man.get("gem", true), lead: true}
-	var traits: Dictionary = {"gem": gem or kind != "patrol"}
+		return {"gem": man.get("gem", true), lead: true, "arms": str(man.get("arms", ""))}
+	var traits: Dictionary = {"gem": gem or kind != "patrol", "arms": str(man.get("arms", ""))}
 	if kind == "patrol" and not man.has("tough"):
 		traits["swarm"] = true
 	return traits

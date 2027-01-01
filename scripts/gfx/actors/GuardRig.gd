@@ -183,6 +183,7 @@ const STIFF: float = 0.35                     # 걸을 때 윗몸이 흔들리�
 const NOTCH: float = 0.20                     # 고개가 한 번에 도는 각도. 로봇은 요원을 부드럽게 따라 보지 않고 나누어 돌아본다
 var robo: bool = false
 var big: bool = false
+var mg: bool = false              # 기관총을 들었다(Enemy.arms). 로봇만 든다
 var _notch: float = 0.0            # 고개가 지금 멈춰 있는 칸
 var _shorts: int = 0               # 지금까지 튄 불꽃의 수
 
@@ -216,13 +217,19 @@ func mount(parent: Node2D, key: String) -> ActorRig:
 	ace = parent.get("ace") == true
 	if parent.get("robot") == true:
 		make_robot(parent.get("elite") == true)
+		if parent.get("arms") == Arms.MG:
+			mg = true
+			var gun: Dictionary = Arms.KINDS[Arms.MG]
+			grip_b = gun["hold"]
+			butt = gun["butt"]
+			gun_ends = gun["ends"]
 	return super(parent, key)
 
 func _mesh_id(key: String) -> String:
-	return super(key + (("*" if big else "%") if robo else ("-" if light else ("+" if ace else ""))))
+	return super(key + (("*" if big else "%") + ("m" if mg else "") if robo else ("-" if light else ("+" if ace else ""))))
 
 func _end() -> Vector2:
-	return ACE_TIP if ace else TIP
+	return (Arms.KINDS[Arms.MG]["tip"] as Vector2) if mg else (ACE_TIP if ace else TIP)
 
 func _paint(p: ActorPainter) -> void:
 	_paint_arm(p, false, 0.74)
@@ -300,7 +307,7 @@ func _paint_robot(p: BakedPainter) -> void:
 	p.chan = 0
 	if big:
 		p.part("chest_plate", CHEST, HIP, 0.0, 4.4, 3.4, true)
-	p.part("gun", GUN, -1, 0.0, 5.4, 0.0, true)
+	p.part("arm_mg" if mg else "gun", GUN, -1, 0.0, 5.4, 0.0, true)
 	p.part("tips", TIPS, -1, 0.0, 6.0)
 	p.part("sleeve", UARM_F, FARM_F, uarm, 7.0, 1.9, true)
 	p.part("grip", FARM_F, HAND_F, farm, 7.6, 1.2, true)

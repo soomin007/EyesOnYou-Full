@@ -33,6 +33,8 @@ var _since: float = 9.0         # 마지막으로 던진 뒤 지난 시간
 var _start_pose: Stance = Stance.new()
 var _wind_pose: Stance = Stance.new()
 var _cast_pose: Stance = Stance.new()
+var tube: bool = false          # 유탄 발사기를 들었다(Enemy.arms). 손으로 던지지 않는다
+var _raise: float = 0.0
 var _waddle: Gait = Gait.new(1.5, 0.05, 0.045, 0.40, 0.50, 1.8)     # 옷이 두꺼워 뒤뚱거리는 걸음
 
 func _init() -> void:
@@ -87,14 +89,28 @@ func _init() -> void:
 func _sheet() -> String:
 	return "grenadier"
 
+func mount(parent: Node2D, key: String) -> ActorRig:
+	tube = parent.get("arms") == Arms.TUBE and RoomPages.known("actors/grenadier")
+	if tube:
+		var gun: Dictionary = Arms.KINDS[Arms.TUBE]
+		grip_b = gun["hold"]
+		butt = gun["butt"]
+		gun_ends = gun["ends"]
+		sight = Vector2(-2.0, -6.0)
+	return super(parent, key)
+
+func _mesh_id(key: String) -> String:
+	return super(key + ("t" if tube else ""))
+
 func _paint_baked(p: BakedPainter) -> void:
 	p.bone = SHADE
 	p.shade(Vector2(0.0, 0.7), 27.0, 4.0, 0.80)
-	_paint_orb(p, SPARE, -7.4)
+	if not tube:
+		_paint_orb(p, SPARE, -7.4)
 	p.tone = 0.85
 	p.part("sleeve", UARM_B, FARM_B, uarm, -7.5, 2.2)
 	p.part("pauldron", UARM_B, -1, 0.0, -7.2)
-	p.part("open", FARM_B, HAND_B, farm, -7.0, 1.3)
+	p.part("palm" if tube else "open", FARM_B, HAND_B, farm, -7.0, 1.3)
 	p.part("boot", SHIN_B, FOOT_B, shin, -5.0, 2.0)
 	p.part("leg", THIGH_B, SHIN_B, thigh, -4.5, 3.0)
 	p.tone = 1.0
@@ -105,11 +121,16 @@ func _paint_baked(p: BakedPainter) -> void:
 	p.part("belt", HIP, -1, 0.0, 5.2, 0.0, true)
 	p.part("helmet", HEAD, -1, 0.0, 1.8, 0.0, true)
 	p.part("collar", CHEST, -1, 0.0, 4.6, 0.0, true)
-	p.part("cup", CUP, -1, 0.0, 6.4)
-	_paint_orb(p, HELD, 7.0)
-	p.part("thumb", HAND_F, -1, 0.0, 9.4)
-	p.part("open", TIPS, -1, 0.0, 9.4)
+	if tube:
+		p.part("arm_tube", GUN, -1, 0.0, 6.6, 0.0, true)
+	else:
+		p.part("cup", CUP, -1, 0.0, 6.4)
+		_paint_orb(p, HELD, 7.0)
+		p.part("thumb", HAND_F, -1, 0.0, 9.4)
+		p.part("open", TIPS, -1, 0.0, 9.4)
 	p.part("sleeve", UARM_F, FARM_F, uarm, 8.2, 2.2, true)
+	if tube:
+		p.part("grip", FARM_F, HAND_F, farm, 8.6, 1.3, true)
 	p.part("pauldron", UARM_F, -1, 0.0, 9.8, 0.0, true)
 	p.bone = HEAD
 	p.glow(Vector2(6.4, -5.4), 6.8, 5.4, Color(AMBER.r, AMBER.g, AMBER.b, 0.45), 2.0)
@@ -378,6 +399,8 @@ func _pose(dt: float) -> void:
 	if cast > 0.0:
 		_cast_pose.gun = Vector2(12.6, -7.0).lerp(Vector2(7.6, 9.6), smoothstep(0.05, 0.24, _since))
 		st.toward(_cast_pose, cast)
+	if tube:
+		_shoulder_tube(dt, breath, s, thud)
 	st.lean -= hurt * 0.32
 	st.head -= hurt * 0.28
 	st.hip.x -= hurt * 1.6
@@ -385,6 +408,15 @@ func _pose(dt: float) -> void:
 	trail(dt)
 	plant(moved, dt, ground)
 	solve()
+	if tube:
+		hide_bone(HELD)
+		hide_bone(SPARE)
+		hide_bone(CUP)
+		glow.x = 0.45
+		show_flash(Arms.KINDS[Arms.TUBE]["tip"], exp(-_since * 9.0), Fx.ENEMY_FLASH, 24.0)
+		haul(7.6, 2.8, 0.7, dt)
+		put(TAIL, tip(PACK, Vector2(-8.6, -3.2)), st.lean * 0.4)
+		return
 	if baked != "":
 		put(HAND_F, tip(FARM_F, Vector2(0.0, farm)), bone_angle(FARM_F))      # 유탄을 받친 손은 총이 아니라 아래팔을 따라 돈다
 
@@ -406,7 +438,32 @@ func _pose(dt: float) -> void:
 	haul(7.6, 2.8, 0.7, dt)
 	put(TAIL, tip(PACK, Vector2(-8.6, -3.2)), st.lean * 0.4 + spring(clampf(-fwd * 0.002, -0.2, 0.2) + (s * 0.12 + thud * 0.08) * _walk, 90.0, 9.0, dt))
 
+# 발사기를 두 손으로 든다. 평소에는 배 앞에 비스듬히 안고, 쏘기 전에 어깨에 대고 총구를 든다. 쏘면 몸이 뒤로 밀린다.
+func _shoulder_tube(dt: float, breath: float, s: float, thud: float) -> void:
+	var back: float = exp(-_since * 7.0)
+	_raise = ease_to(_raise, 1.0 if _wind > 0.02 or _since < 0.35 else 0.0, 13.0, dt)
+	st.two = 1.0
+	st.hip = st.hip.lerp(Vector2(-1.6, -19.4), _raise)
+	st.ff = st.ff.lerp(Vector2(-8.4, 0.0), _raise)
+	st.bf = st.bf.lerp(Vector2(7.6, 0.0), _raise)
+	st.fa = lerpf(st.fa, 0.0, _raise)
+	st.ba = lerpf(st.ba, 0.0, _raise)
+	st.lean = lerpf(lerpf(0.02, 0.10, alert), -0.06, _raise) - back * 0.16
+	st.head = lerpf(0.0, -0.10, _raise)
+	st.gun = Vector2(1.4, 9.4 + breath * 0.3) + Vector2(s * 0.7, thud * 0.7) * _walk
+	st.ga = lerpf(0.34, 0.06, alert) + s * 0.04 * _walk
+	shoulder_gun(_raise, -0.60 + back * -0.12, back * 2.4, 1.6)
+
 func _pose_dying(t: float, dt: float) -> void:
+	if tube:
+		super._pose_dying(t, dt)
+		var low: Vector2 = tip(CHEST, Vector2(-8.6, -3.2))
+		put(TAIL, Vector2(low.x, minf(low.y, -BAG_LOW)), bone_angle(CHEST))
+		hide_bone(SPARE)
+		hide_bone(HELD)
+		hide_bone(CUP)
+		glow.x = maxf(0.0, 0.45 - t * 1.6)
+		return
 	var armed: bool = _since >= DRAWN
 	var first: bool = _drop == null
 	super._pose_dying(t, dt)

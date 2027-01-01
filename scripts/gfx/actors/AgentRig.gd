@@ -28,6 +28,10 @@ const CLOTHES: Dictionary = {
 
 const GUN_LEN: float = 15.8          # 손잡이에서 총구까지. 화력 강화로 조금 길어진다(_tip_x). 개머리까지 모두 24.6 이고, 사람 키로 치면 83cm 다
 const BORE: float = -1.8             # 총에서 총열의 높이
+const HOLD_AT := Vector2(6.8, -0.1)  # 받치는 손의 자리
+const BUTT := Vector2(-8.8, -1.9)    # 개머리의 끝
+const SIGHT := Vector2(-3.0, -4.6)   # 눈이 오는 자리
+const ENDS: Array = [Vector2(-8.8, -2.9), Vector2(-8.8, 1.5), Vector2(GUN_LEN, -0.8), Vector2(GUN_LEN, -2.8), Vector2(4.6, 5.0), Vector2(2.0, -5.2), Vector2(-1.2, 3.4)]
 const STRIDE: float = 112.0          # 달리기 한 바퀴(두 걸음)에 가는 거리. 초당 네 걸음쯤이다
 const STALK: float = 70.0            # 겨누고 걸을 때의 한 바퀴. 보폭을 줄여 발을 자주 옮긴다
 const WALK: float = 58.0             # 스틱을 조금만 기울여 천천히 걸을 때의 한 바퀴
@@ -38,6 +42,8 @@ const WING_FAR: int = X2
 
 const PART_SKILLS: Array = ["fire_boost", "multishot", "explosive", "glide", "dash_boost", "shield", "hp"]
 var tiers: Dictionary = {}
+var _arm: Dictionary = {}            # 주워 든 총(Arms.KINDS 의 한 줄). 비어 있으면 원래 총이다
+var _worn: Dictionary = {}           # 마지막으로 입은 스킬
 var _air: float = 0.0
 var _dash: float = 0.0
 var _hide: float = 0.0
@@ -92,9 +98,9 @@ func _init() -> void:
 	keep_scale = true
 	limp = deg_to_rad(30.0)
 	edge_light = Vector3(0.62, 1.30, 2.00)
-	grip_b = Vector2(6.8, -0.1)
-	butt = Vector2(-8.8, -1.9)
-	gun_ends = [Vector2(-8.8, -2.9), Vector2(-8.8, 1.5), Vector2(GUN_LEN, -0.8), Vector2(GUN_LEN, -2.8), Vector2(4.6, 5.0), Vector2(2.0, -5.2), Vector2(-1.2, 3.4)]
+	grip_b = HOLD_AT
+	butt = BUTT
+	gun_ends = ENDS
 	# 겨눈 자세. 무릎을 굽혀 몸을 낮추고 앞으로 기댄다. 먼 쪽 어깨가 앞으로 나가 총열 덮개를 받친다.
 	_fire_pose.hip = Vector2(0.2, -21.2)
 	_fire_pose.lean = 0.35
@@ -246,10 +252,22 @@ func wear(skills: Dictionary) -> void:
 	for id in PART_SKILLS:
 		tiers[id] = int(skills.get(id, 0))
 		kit += str(tiers[id])
+	_worn = skills.duplicate()
 	var key: String = "agent" if int(kit) == 0 else "agent" + kit
+	if not _arm.is_empty():
+		key += "/" + str(_arm["part"])
 	if key != _key:
 		_key = key
 		repaint(key)
+
+# 주운 총을 든다. 비우면 원래 총으로 돌아온다. 두 손과 어깨가 닿는 자리가 총마다 다르다.
+func take_arm(row: Dictionary) -> void:
+	_arm = row
+	grip_b = row.get("hold", HOLD_AT)
+	butt = row.get("butt", BUTT)
+	sight = row.get("sight", SIGHT)
+	gun_ends = row.get("ends", ENDS)
+	wear(_worn)
 
 func tier(id: String) -> int:
 	return int(tiers.get(id, 0))
@@ -350,7 +368,7 @@ func _paint_baked(p: BakedPainter) -> void:
 		p.part("casque", HEAD, -1, 0.0, 1.8, 0.0, true)
 	p.part("cowl", CHEST, -1, 0.0, 2.2, 0.0, true)
 	p.part("core", BREAST, -1, 0.0, 3.4)
-	p.part("gun%d%d" % [tier("fire_boost"), tier("multishot")], GUN, -1, 0.0, 5.0, 0.0, true)
+	p.part("gun%d%d" % [tier("fire_boost"), tier("multishot")] if _arm.is_empty() else str(_arm["part"]), GUN, -1, 0.0, 5.0, 0.0, true)
 	p.part("tips", TIPS, -1, 0.0, 5.6)
 	p.part("sleeve", UARM_F, FARM_F, uarm, 6.4, 1.8, true)
 	if tier("hp") >= 1:
@@ -395,7 +413,7 @@ func _bake_lights(p: BakedPainter) -> void:
 	p.bone = HEAD
 	p.glow(Vector2(4.6, -6.0), 7.0, 4.6, Color(VISOR.r * 0.7, VISOR.g, VISOR.b, 0.42), 2.4)
 	var fb: int = tier("fire_boost")
-	if fb >= 1:
+	if fb >= 1 and _arm.is_empty():
 		var hot: Color = CORE if fb >= 3 else HOT
 		p.bone = GUN
 		p.glow(Vector2(_tip_x() - 1.6, BORE), 4.6, 3.8, Color(hot.r, hot.g, hot.b, 0.45))
@@ -701,13 +719,18 @@ func _paint_gun(p: ActorPainter) -> void:
 	p.outline = true
 
 # 총 기준으로 총구가 있는 자리
+func _tip() -> Vector2:
+	return Vector2(_tip_x(), BORE) if _arm.is_empty() else _arm["tip"]
+
 func _tip_x() -> float:
+	if not _arm.is_empty():
+		return (_arm["tip"] as Vector2).x
 	var fb: int = tier("fire_boost")
 	return GUN_LEN + (1.0 if fb >= 1 else 0.0) + (1.0 if fb >= 3 else 0.0)
 
 # 지금 그려진 총구의 자리(월드). 총알의 그림이 여기서 시작한다.
 func muzzle_at() -> Vector2:
-	return to_global(_on_body(tip(GUN, Vector2(_tip_x(), BORE))))
+	return to_global(_on_body(tip(GUN, _tip())))
 
 func _pose(dt: float) -> void:
 	if _down >= 0.0:
@@ -827,7 +850,8 @@ func _pose(dt: float) -> void:
 		st.head += tilt * 0.62
 	trail(dt, 1.0 - 0.75 * _low)
 	# 겨눈 채 돌아서면 총구를 내렸다가 새 방향으로 다시 올린다. 막 쏘았으면 내리지 않는다.
-	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), tilt - _kick * 0.05, _kick * 1.1 + _press * 0.42, 4.2)
+	var jolt: float = _kick * float(_arm.get("kick", 1.0))
+	shoulder_gun(_aim * (1.0 - pivot * 0.9 * smoothstep(0.0, 0.06, _since)), tilt - jolt * 0.05, jolt * 1.1 + _press * 0.42, 4.2)
 	if away != null:
 		st.turn = lerpf(st.turn, 0.55, away.turned)
 	climb_into()
@@ -849,7 +873,7 @@ func _pose(dt: float) -> void:
 	_smear_body(dt, v)
 	if _flip > 0.0 and flung == null:
 		tumble(Vector2(1.0, -25.0), _flip_angle())
-	show_flash(Vector2(_tip_x(), BORE), _kick, Fx.PLAYER_SHOT, 18.5 + 1.5 * float(tier("fire_boost")))
+	show_flash(_tip(), _kick, Fx.PLAYER_SHOT, 18.5 + 1.5 * float(tier("fire_boost")) if _arm.is_empty() else float(_arm["flash"]))
 
 # 앞이 막혀 있으면 거기까지의 거리. 총구가 벽을 뚫고 나가 보이지 않게, 벽에 다가서면 총을 어깨 위로 물리고 몸을 뒤로 뺀다.
 func _room_ahead(far: float) -> float:
@@ -1045,7 +1069,7 @@ func _pose_dying(t: float, dt: float) -> void:
 func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_land_t += dt
 	_hop = maxf(0.0, _hop - dt * 7.0)
-	_kick = maxf(0.0, _kick - dt * 9.0)
+	_kick = maxf(0.0, _kick - dt * 9.0 * float(_arm.get("settle", 1.0)))
 	var left: bool = not ground and _was_ground
 	if ground and not _was_ground:
 		_land_t = 0.0

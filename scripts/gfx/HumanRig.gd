@@ -687,6 +687,7 @@ var _gun_v: Vector2 = Vector2.ZERO
 var _gun_a: float = 0.0
 var _gun_w: float = 0.0
 var fling: float = 1.0               # 놓친 물건이 튀어 오르는 세기. 무거운 총은 작게 한다
+var disarmed: bool = false           # 들고 있던 총이 주울 수 있는 것으로 따로 떨어졌다(FallenArm). 쓰러진 몸에는 그리지 않는다
 var gun_ends: PackedVector2Array = [Vector2(-3.0, -1.2), Vector2(-3.0, 1.2), Vector2(3.0, -1.2), Vector2(3.0, 1.2)]   # 떨어진 물건이 바닥에 닿는 귀퉁이들
 
 # 뒤로(등 뒤에서 맞았으면 앞으로) 넘어가 눕고, 총은 손에서 빠져 따로 떨어진다.
@@ -740,6 +741,8 @@ func _pose_dying(t: float, dt: float) -> void:
 		solve()
 	_fall_gun(dt)
 	put(GUN, _gun_at, _gun_a)
+	if disarmed:
+		hide_bone(GUN)
 	put(PACK, tip(CHEST, Vector2.ZERO), bone_angle(CHEST))
 	put(BREAST, tip(CHEST, Vector2.ZERO), bone_angle(CHEST))
 	if baked != "":

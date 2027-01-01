@@ -43,6 +43,21 @@ static func make(machine: String, key: String, build: Callable, tall: float = 60
 		var p := MachinePainter.new(machine)
 		build.call(p)
 		_meshes[key] = p.to_mesh(bounds)
+	return _of(page, key, BakedMachines.SIZE[machine], tall, edge)
+
+# 인물의 그림에 들어 있는 부품 하나만 물건으로 놓는다(바닥에 떨어진 총).
+static func piece(actor: String, part: String, tall: float = 16.0) -> BakedProp:
+	var page: RoomPages.Room = RoomPages.now("actors/" + actor)
+	if page == null:
+		return null
+	var key: String = actor + "/" + part
+	if not _meshes.has(key):
+		var p := BakedPainter.new(actor)
+		p.part(part, 0)
+		_meshes[key] = p.to_mesh()
+	return _of(page, key, BakedParts.SIZE[actor], tall, EDGE)
+
+static func _of(page: RoomPages.Room, key: String, sheet: Vector2, tall: float, edge: Vector3) -> BakedProp:
 	var n := BakedProp.new()
 	n.name = "Baked"
 	n.mesh = _meshes[key] as ArrayMesh
@@ -54,7 +69,7 @@ static func make(machine: String, key: String, build: Callable, tall: float = 60
 	n.mat.shader = load(ActorRig.BAKED_SHADER) as Shader
 	n.mat.set_shader_parameter("tex_a", page.tex["a"])
 	n.mat.set_shader_parameter("tex_b", page.tex["b"])
-	n.mat.set_shader_parameter("sheet", BakedMachines.SIZE[machine])
+	n.mat.set_shader_parameter("sheet", sheet)
 	n.mat.set_shader_parameter("tall", tall)
 	n.material = n.mat
 	n._lit = Seat.new(n.mat, edge)

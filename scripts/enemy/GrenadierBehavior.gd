@@ -170,6 +170,8 @@ func _step(way: int, speed: float) -> void:
 # ─── 던지기 ───
 
 func _hand() -> Vector2:
+	if e.arms == Arms.TUBE:
+		return e.global_position + Vector2(float(e.dir) * 21.0, -50.0)      # 발사기의 총구
 	return e.global_position + Vector2(float(e.dir) * 5.0, -47.0)
 
 # x 에서 y 아래로 내려가며 처음 만나는 바닥. 움직이는 발판은 표시한 자리가 어긋나므로 고르지 않는다.
@@ -195,7 +197,7 @@ func _aim_spot(p: Node2D) -> Vector2:
 
 func _throw(p: Node2D) -> void:
 	shots += 1
-	SfxPlayer.play_at("enemy_grenade_throw", e.global_position)
+	SfxPlayer.play_at("bomb_throw" if e.arms == Arms.TUBE else "enemy_grenade_throw", e.global_position)
 	var spot: Vector2 = _aim_spot(p)
 	if spot == Vector2.INF:
 		spot = _spot
