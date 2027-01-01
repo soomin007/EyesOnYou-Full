@@ -243,7 +243,7 @@
 | 계속하기 | Resume | `build` |
 | 스킬 트리 | Skill Tree | `build` |
 | 설정 | Settings | `build` |
-| 체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻은 점수는 그대로입니다. | Your hearts change right away, the number of enemies from the next room on. Points you already have stay as they are. | `build` |
+| 체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻은 점수는 그대로입니다. | Hearts change right away. Enemy count changes from the next room. Points you already have stay as they are. | `build` |
 
 ## `Settings.gd`
 
@@ -273,7 +273,7 @@
 | 사격 강화 | Firepower | `is_open` |
 | 총알 피해가 1에서 2로 늘어납니다. | Bullet damage goes up from 1 to 2. | `is_open` |
 | 세 갈래 사격 | Triple Shot | `is_open` |
-| 총알 세 발을 부채꼴로 쏩니다. 적 한 명에게는 한 발만 맞습니다. | Fires three bullets in a fan. Only one can hit the same enemy. | `is_open` |
+| 총알 세 발을 부채꼴로 쏩니다. 적 한 명에게는 한 발만 맞습니다. | Fires three bullets in a fan. Only one of them can hit each enemy. | `is_open` |
 | 다섯 갈래 사격 | Five-Way Shot | `is_open` |
 | 총알 다섯 발을 부채꼴로 쏩니다. | Fires five bullets in a fan. | `is_open` |
 | 사거리 연장 | Long Barrel | `is_open` |
@@ -414,11 +414,11 @@
 | 표적입니다. 편하게 쏘세요. | These are targets. Take your time. | `_advance_to` |
 | 저 둘을 잡으면 레벨이 올라요. 그때마다 스킬을 하나씩 고르시면 됩니다. | Take down those two and you'll level up. Every time you do, you get to choose a skill. | `_advance_to` |
 | 폭발물이에요. 꾹 눌렀다가 떼면 던집니다. | That's an explosive. Hold, then let go to throw it. | `_advance_to` |
-| 오래 누를수록 멀리 날아갑니다. 안 던지시려면 아래를 누르세요. | The longer you hold, the farther it goes. If you change your mind, press down. | `_advance_to` |
+| 오래 누를수록 멀리 날아갑니다. 안 던지시려면 아래를 누르세요. | The longer you hold, the farther it goes. If you change your mind, press Down. | `_advance_to` |
 | 가시는 대시로 지나가세요. ...훈련장인데 진짜 가시네요. | Dash across the spikes. ...This is a training room, and those are real spikes. | `_advance_to` |
 | 다 됐어요. 출구로 나가면 바로 SILO-7입니다.<br>저도 준비됐습니다. ...아마도요. | That's everything. SILO-7 is right outside the exit.<br>I'm ready, too. ...I think. | `_advance_to` |
 | 저기는 한 번 뛰어서는 못 올라가요. 공중에서 한 번 더 뛰세요. | You can't reach that in one jump. Jump again in midair. | `_teach_double` |
-| 제일 높이 떴을 때 한 번 더 누르세요. | Press it again at the top of your jump. | `_miss` |
+| 제일 높이 떴을 때 한 번 더 누르세요. | Press jump again at the top of your jump. | `_miss` |
 | 맨 위에 있는 초록색 보석을 가져와야 문이 열립니다. | The door opens once you grab the green gem at the top. | `_physics_process` |
 | 이 스킬은 훈련용이라 작전에는 못 가져갑니다. | This skill's only for training. You can't take it on the mission. | `_show_levelup` |
 | 표적 둘 더 쏘기 | Shoot two more targets | `_build_skill_sign` |
@@ -439,7 +439,7 @@
 | 화면 밝기 | Screen Brightness | `_init` |
 | 회색 칸 여섯 개가 모두 구분되도록 맞추세요. 기본값은 100%입니다. | Adjust it until you can tell all six gray boxes apart. The default is 100%. | `_init` |
 | 배경 그림 | Background Art | `_init` |
-| 배경이 산만하거나 눈이 피로하면 낮추세요. 요원과 적, 발판은 그대로 보입니다. 기본값은 100%입니다. | Lower this if the background is distracting or tiring on the eyes. The agent, enemies and platforms look the same. The default is 100%. | `_init` |
+| 배경이 산만하거나 눈이 피로하면 낮추세요. 요원과 적, 발판은 그대로 보입니다. 기본값은 100%입니다. | Lower this if the background is distracting or tiring on the eyes. The agent, enemies and platforms don't change. The default is 100%. | `_init` |
 | 선명도 | Clarity | `_init` |
 | 효과음 자막 | Sound Captions | `_init` |
 | 적의 총소리나 폭발처럼 중요한 소리를 화면 오른쪽 위에 글로 보여 줍니다. 소리를 끄고 할 때 켜세요. | Shows important sounds, like gunfire and explosions, as text in the top right corner. Turn this on if you play with the sound off. | `_init` |
@@ -562,7 +562,7 @@
 | 체력이 5칸이고 적이 조금 적게 나오며, 쓰러지면 그 스테이지부터 다시 시작합니다. | You have 5 hearts and face slightly fewer enemies. If you go down, you restart from that stage. | `ABOUT` |
 | 체력이 3칸이고, 쓰러지면 그 막의 첫 스테이지부터 다시 시작합니다. | You have 3 hearts. If you go down, the act starts over. | `ABOUT` |
 | 현장 요원과 규칙이 같고, 적이 더 많이 나옵니다. | Same rules as Field Agent, with more enemies. | `ABOUT` |
-| 적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다. | As many enemies as Veteran Agent. One fall restarts the game. | `ABOUT` |
+| 적의 수는 베테랑 요원과 같고, 쓰러지면 게임을 처음부터 다시 시작합니다. | As many enemies as Veteran Agent. Go down once and the game starts over. | `ABOUT` |
 | 체력 | Hearts | `RULES` |
 | 쓰러지면 | If downed | `RULES` |
 | 적 | Enemies | `RULES` |

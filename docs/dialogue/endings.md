@@ -4,7 +4,7 @@
 
 ## `CoreTunnel.gd`
 
-14-2 코어 대면 · 2.5D 유사 1인칭 터널 프로토타입 (rival_veil_concept §7.1, 2026-08-12 회의 확정).
+14-2 드라이브 앞으로 가는 복도 · 2.5D 유사 1인칭 터널 프로토타입 (rival_veil_concept §7.1, 2026-08-12 회의 확정).
 
 | 한국어 | English | 자리 |
 |---|---|---|
@@ -69,7 +69,7 @@
 | 있던 자리에 둔다. 요원은 빈손으로 나간다. | Leave it where it is. Walk out empty-handed. | `_choices` |
 | 드라이브를 어떻게 처리하시겠습니까? | What will you do with the drive? | `_layout` |
 | 요원이 정해 주세요. 어느 쪽이든 따를게요. | It's your call, Agent. Whichever way you go, I'm with you. | `_seat_veil` |
-| 이름을 길게 눌러 결정 | Hold a name to decide | `_hint` |
+| 이름을 길게 눌러 결정 | Hold an option to decide | `_hint` |
 | ←/→ : 이동   ENTER : 길게 눌러 결정 | ←/→ : Move   ENTER : Hold to decide | `_keys` |
 | D-Pad/스틱 : 이동   A : 길게 눌러 결정 | D-Pad/Stick : Move   A : Hold to decide | `_keys` |
 
@@ -112,9 +112,9 @@
 | 본 엔딩을 고르면 다시 볼 수 있습니다. | Pick an ending you have seen to watch it again. | `_layout` |
 | 맡긴 장치가 더 많은 작전 | Runs with more devices entrusted | `_layout` |
 | 끊은 장치가 더 많은 작전 | Runs with more devices cut | `_layout` |
-| ??? 방에 다녀온 작전 | Visited room ??? | `_layout` |
+| ??? 방에 다녀온 작전 | Runs that visited room ??? | `_layout` |
 | 돌아가기 | Back | `_layout` |
-| 드라이브 처리부터 다시 시작 | Restart from the drive's fate | `_layout` |
+| 드라이브 처리부터 다시 시작 | Restart from the drive choice | `_layout` |
 | 진행 중인 작전이 있습니다. 여기서 다시 시작하면 그 작전은 지워집니다. | You have a game in progress. Restarting from this record will erase it. | `_layout` |
 | 드라이브를 어떻게 할지 다시 고르고 시설을 빠져나갑니다. | Decide the drive's fate again, then escape the facility. | `_layout` |
 
@@ -192,7 +192,7 @@
 | 앞에 경비가 열둘 있습니다. 돌아서 가면 늦으니까 그냥 뚫고 가세요. | There are twelve guards ahead. Going around would take too long. Just go through them. | `get_ending_lines` |
 | 드라이브는 약속한 시각에 의뢰인에게 도착했다. | The drive reached the client on time. | `get_ending_lines` |
 | 임무는 성공으로 기록됐다. | The mission was recorded as a success. | `get_ending_lines` |
-| 요원은 돌아오지 않았다. | The agent did not return. | `get_ending_lines` |
+| 요원은 돌아오지 않았다. | The Agent did not return. | `get_ending_lines` |
 | 시설 밖입니다. 접선 시간까지 사십 분 남았어요. | We're outside. Forty minutes until the handover. | `get_epilogue_lines` |
 | 걸어가도 안 늦어요. ...걸어서 가시죠. | We won't be late on foot. ...Let's walk. | `get_epilogue_lines` |
 | 시설 밖입니다. 접선 장소 보내 드릴게요. | We're outside. I'm sending you the handover point. | `get_epilogue_lines` |

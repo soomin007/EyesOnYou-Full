@@ -21,14 +21,14 @@
 | %s에 하나 있어요. 흐려서 뭔지는 모르겠네요. | There's one %s. It's too blurry to tell what it is. | `_call_threat` |
 | 적 하나 | Enemy | `_kind_of` |
 | 가까이 | close by | `_direction_word` |
-| 오른쪽 | right | `_direction_word` |
-| 오른쪽 아래 | lower right | `_direction_word` |
+| 오른쪽 | to the right | `_direction_word` |
+| 오른쪽 아래 | to the lower right | `_direction_word` |
 | 아래쪽 | below | `_direction_word` |
-| 왼쪽 아래 | lower left | `_direction_word` |
-| 왼쪽 | left | `_direction_word` |
-| 왼쪽 위 | upper left | `_direction_word` |
+| 왼쪽 아래 | to the lower left | `_direction_word` |
+| 왼쪽 | to the left | `_direction_word` |
+| 왼쪽 위 | to the upper left | `_direction_word` |
 | 위쪽 | above | `_direction_word` |
-| 오른쪽 위 | upper right | `_direction_word` |
+| 오른쪽 위 | to the upper right | `_direction_word` |
 
 ## `boss/SentinelDirector.gd`
 
@@ -36,16 +36,16 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 저 빨간 선을 따라 돌진합니다! 위나 아래로 피하세요. | It charges along that red line. Move above it or below it. | `_on_boss_sweep_telegraphed` |
-| 또 옵니다! | It's charging again. | `_on_boss_sweep_telegraphed` |
-| 바닥에 떨어졌습니다! 지금 쏘세요! | It's down on the floor. Shoot it now! | `_on_boss_fell` |
+| 저 빨간 선을 따라 돌진합니다! 위나 아래로 피하세요. | It's charging along that red line! Move above it or below it. | `_on_boss_sweep_telegraphed` |
+| 또 옵니다! | Here it comes again! | `_on_boss_sweep_telegraphed` |
+| 바닥에 떨어졌습니다! 지금 쏘세요! | It's down! Shoot it now! | `_on_boss_fell` |
 | 이쪽은 이제 증기가 안 나와요. 반대쪽에 하나 더 있습니다. | No more steam from this vent. There's another one on the other side. | `_on_boss_rose` |
 | 미등록 인원 1명 감지. 출입 권한 없음. | 1 unregistered person detected. No clearance. | `_run_boss_intro_beats` |
 | 격리 장비 SENTINEL 기동. | Containment unit SENTINEL online. | `_run_boss_intro_beats` |
 | 몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요. | When the red lights on its sides come on, it's about to attack. Dodge first, then shoot. | `_run_boss_intro_beats` |
 | 퇴거 불응. 제거 개시. | Failure to vacate. Commencing removal. | `_run_boss_intro_beats` |
 | 빨간 선 위로 올라가세요 | Climb above the red line | `_on_boss_self_destruct_started` |
-| 수고했어, 요원. 그건 문이나 지키던 기계야.<br>드라이브는 더 안쪽에 있어. 들어와. | Nice work, Agent. That machine just watched the door.<br>The drive's further in. Come on in. | 옛 VEIL, `_on_boss_killed` |
+| 수고했어, 요원. 그건 문이나 지키던 기계야.<br>드라이브는 더 안쪽에 있어. 들어와. | Nice work, Agent. That machine only guarded the door.<br>The drive's further in. Come on in. | 옛 VEIL, `_on_boss_killed` |
 | 방금 그 목소리, 제 통신으로 들어왔습니다.<br>...언제부터 듣고 있었던 거죠? | That voice just now came in over my line.<br>...How long has it been listening? | `_on_boss_killed` |
 
 ## `boss/SentinelSteam.gd`
@@ -79,8 +79,8 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 열차 옵니다! 위로 올라가세요! | Train coming. Get up high! | `LINES` |
-| 저 신호등이 열차를 부릅니다. 배전함에 손을 대 주세요. 한 대 세워 보겠습니다. | That signal is what calls the trains. Touch its junction box, and I'll try to stop one for you. | `LINES` |
-| 열차가 와야 열리는 문입니다.<br>아까 그 신호등 배전함에 손을 대 주세요. 열차는 제가 부릅니다. | That gate only opens for a train.<br>Touch the junction box on the signal we passed, and I'll call one. | `LINES` |
+| 저 신호등이 열차를 부릅니다. 배전함에 손을 대 주세요. 한 대 세워 보겠습니다. | That signal light is what calls the trains. Touch its junction box, and I'll try to stop one for you. | `LINES` |
+| 열차가 와야 열리는 문입니다.<br>아까 그 신호등 배전함에 손을 대 주세요. 열차는 제가 부릅니다. | That gate only opens for a train.<br>Touch the junction box on the signal light we passed, and I'll call one. | `LINES` |
 | 열차 세웠습니다. 지붕에 타세요. | I stopped it. Get on the roof. | `LINES` |
 | 저 배전함이 열차를 붙잡고 있어요. 부숴 주세요! | That junction box is holding our train. Break it! | `LINES` |
 | 노란 철골입니다. 점프하세요! | Yellow girder coming. Jump! | `LINES` |
@@ -165,9 +165,9 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 노란 선 안 | Inside the yellow lines | `_build_mid_gate_zone` |
-| 남은 경비 %d | Guards left %d | `_set_mid_gate_zone_count` |
+| 남은 경비 %d | Guards left: %d | `_set_mid_gate_zone_count` |
 | 모두 처치 | All clear | `_set_mid_gate_zone_count` |
-| 전기가 끊겨서 문이 안 열려요. 근처에 배전함이 하나 더 있을 거예요. | The power's out, so the door won't open. There should be one more box nearby. | `_tick_mid_gate` |
+| 전기가 끊겨서 문이 안 열려요. 근처에 배전함이 하나 더 있을 거예요. | The power's out, so the door won't open. There should be one more junction box nearby. | `_tick_mid_gate` |
 | 차단기는 왼쪽 발판 위에 있습니다. | The breaker's up on the platform to the left. | `_tick_mid_gate` |
 | 문이 잠겼네요. 근처에 레버가 있을 거예요. | The door's locked. There should be a lever nearby. | `_tick_mid_gate` |
 | 빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요. | That door only opens while the beam goes by. Stay right behind the beam. | `_tick_mid_gate` |

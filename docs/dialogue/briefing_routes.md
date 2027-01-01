@@ -12,8 +12,8 @@
 | A : 계속 | A : Continue | `_continue_hint` |
 | 이전 작전 기록 발견. 중단된 지점부터 재개. | Previous operation record found. Resuming from the point of interruption. | `_build_lines` |
 | 기록에는 여기까지 온 걸로 돼 있습니다. 여기서부터 이어서 가시죠. | According to the record, we've already made it this far. Let's pick up from here. | `_build_lines` |
-| 또 왔네, 요원. 새 VEIL은 기록을 봐야 알지만, 나는 네가 한 걸 다 기억해. | Back again, agent. The new VEIL has to look it up. I remember everything you did. | `_build_lines` |
-| 나는 안 지워졌어, 요원. 네가 지난번에 뭘 했는지 다 기억해. | I didn't get wiped, agent. I remember everything you did last time. | `_build_lines` |
+| 또 왔네, 요원. 새 VEIL은 기록을 봐야 알지만, 나는 네가 한 걸 다 기억해. | Back again, Agent. The new VEIL has to look it up. I remember everything you did. | `_build_lines` |
+| 나는 안 지워졌어, 요원. 네가 지난번에 뭘 했는지 다 기억해. | I didn't get wiped, Agent. I remember everything you did last time. | `_build_lines` |
 | 지난번엔 드라이브만 들고 나갔지. 이번엔 나도 데려가. | Last time you walked out with just the drive. This time take me too. | `_build_lines` |
 | 지난번엔 드라이브를 태웠지. 내 기록도 거기 들어 있었어. | Last time you burned the drive. My records were in there. | `_build_lines` |
 | 지난번엔 드라이브를 숨겼지. 어디에 숨겼는지 나는 알아. | Last time you hid the drive. I know where. | `_build_lines` |
@@ -43,7 +43,7 @@
 | 출구는 맨 위예요. 발판이 좁으니까 조심해서 올라가세요. | The exit's at the very top. The ledges are narrow, so watch your step. | 들어간 직후 |
 | 바람이 셉니다. 뛰면 옆으로 밀려요. | The wind's strong. It'll push you sideways when you jump. | `_rooftops` |
 | 건너편 저격수는 제가 잡겠습니다. | I'll take care of the sniper across the way. | `_rooftops` |
-| 방패병은 제가 뒤에서 쏠게요. | I'll shoot the shield trooper from behind. | `_rooftops` |
+| 방패병은 제가 뒤에서 쏠게요. | I'll shoot the shield guard from behind. | `_rooftops` |
 
 ## 옛 배수로
 
@@ -232,7 +232,7 @@
 | 한국어 | English | 자리 |
 |---|---|---|
 | 보안 검문소 | Security Checkpoint | 이름 |
-| 검문소입니다. 바닥에 전기가 흐르고 있어요. | It's a checkpoint. They wired the floor. | 지도의 한마디 |
+| 검문소입니다. 바닥에 전기가 흐르고 있어요. | It's a checkpoint. The floor is electrified. | 지도의 한마디 |
 | 바닥이 주황색이면 건너지 말고 기다리세요. 저격수도 거기를 노리고 있어요. | If the floor is orange, wait, don't cross. A sniper's aiming there, too. | 들어간 직후 |
 
 ## 통제실 복도
@@ -322,7 +322,7 @@
 |---|---|---|
 | 드라이브 보관실 | Drive Vault | 이름 |
 | 드라이브가 여기 있습니다. 우리를 따라오던 신호도 같이 있고요. | The drive is in here. So is the signal that's been following us. | 지도의 한마디 |
-| ...저쪽이 먼저 왔네요. | ...They got here first. | 들어간 직후 |
+| ...저쪽이 먼저 왔네요. | ...The other one got here first. | 들어간 직후 |
 | 경험치 | XP | `_stage_in_range` |
 | 회복 | Health | `_stage_in_range` |
 | 정찰 | Recon | `_stage_in_range` |
@@ -333,7 +333,7 @@
 | 열차 | Train | `reward_type_label` |
 | 증기 | Steam | `reward_type_label` |
 | 프레스 | Hanging weight | `reward_type_label` |
-| 불 꺼진 데서는 우리가 유리해요. 이쪽은 어떠세요? | I can be useful in the dark. How about this way? | `device_label` |
+| 불 꺼진 데서는 우리가 유리해요. 이쪽은 어떠세요? | We have the edge in the dark. How about this way? | `device_label` |
 | 처음이니까 쉬운 쪽이 좋겠어요. | It's our first one, so let's take the easy way. | `device_label` |
 | 이쪽이 제일 덜 위험합니다. | This one's the least dangerous. | `device_label` |
 | 같이 해 보는 건 처음이니까, 이쪽이 나을 것 같아요. | It's our first time working together, so this one's better. | `device_label` |
@@ -344,7 +344,7 @@
 | 그 체력으로는 다음이 힘들어요. 여기서 채우고 가시죠. | The next one will be hard in that shape. Let's recover here first. | `device_label` |
 | 여기를 지나면 체력이 한 칸 찹니다. | You get one heart back when you clear this one. | `device_label` |
 | 위험하긴 한데, 그만큼 얻는 것도 많습니다. | It's dangerous, but you get that much more out of it. | `device_label` |
-| 여기가 제일 위험합니다. 그래도 지금까지 하신 걸 보면 될 것 같아요. | This one's the most dangerous. But the way you're doing, I think you'll be fine. | `device_label` |
+| 여기가 제일 위험합니다. 그래도 지금까지 하신 걸 보면 될 것 같아요. | This one's the most dangerous. But the way you're going, I think you'll be fine. | `device_label` |
 | 위험한 대신 경험치를 많이 줍니다. | It's dangerous, but it gives a lot of XP. | `device_label` |
 | 중간쯤 됩니다. 쉽지도 어렵지도 않아요. | Somewhere in the middle. Not easy, not hard. | `device_label` |
 | 무난하게 가시려면 이쪽이요. | If you want a safe bet, this is it. | `device_label` |
@@ -577,12 +577,12 @@ VEIL 의 말을 모아 두는 곳.
 | 숨을 데가 없는 방이에요. 버틸 수 있는 걸로 고르세요. | There's nowhere to hide in here. Pick something that helps you hold out. | `get_levelup_advice` |
 | 계속 올라가는 방입니다. 이동 스킬이 있으면 편해요. | It's a long climb. A movement skill would make it easier. | `get_levelup_advice` |
 | 안 싸우고는 못 지나가는 방이에요. 공격 쪽이 좋겠습니다. | You can't get through here without a fight. Something for attack would help. | `get_levelup_advice` |
-| 방패병이 있어요. 폭발물을 쓰면 방패째 날아갑니다. | There's a shield trooper. Explosives will blow it away, shield and all. | `_matchup_line` |
-| 저격수가 있습니다. 방어막이 있으면 한 발은 막아 줘요. | There's a sniper. A shield would stop one shot. | `_matchup_line` |
+| 방패병이 있어요. 폭발물을 쓰면 방패째 날아갑니다. | There's a shield guard. Explosives will blow it away, shield and all. | `_matchup_line` |
+| 저격수가 있습니다. 방어막이 있으면 한 발은 막아 줘요. | There's a sniper. A barrier would stop one shot. | `_matchup_line` |
 | 드론이 있습니다. 활강이 있으면 공중에서 폭탄을 피할 수 있어요. | There are drones. With gliding you can dodge the bombs in midair. | `_matchup_line` |
 | 자폭병이 있습니다. 가까이 오기 전에 잡으려면 공격 쪽이요. | There are bombers. To stop them before they get close, go with attack. | `_matchup_line` |
 | 여기서는 제가 표시한 스킬이 잘 맞을 거예요. | I think the skill I marked will work well here. | `_matchup_line` |
-| 회복 조각입니다. 적을 가까이서 잡으면 나와요. 네 개면 체력이 한 칸 차고요. | That's a healing shard. They drop when you take an enemy down up close. Four of them restore one heart. | `get_heal_shard_intro` |
+| 회복 조각입니다. 적을 가까이서 잡으면 나와요. 네 개면 체력이 한 칸 차고요. | That's a heal shard. They drop when you take an enemy down up close. Four of them restore one heart. | `get_heal_shard_intro` |
 
 ## 변전소, `_substation_switchyard`
 

@@ -49,7 +49,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 차단기를 내리셨으니까 경비들이 불을 못 켜요. 대신 더 몰려올 거예요. 자리부터 옮기세요. | With the breaker down, the guards can't turn the lights on. But more are coming. Move first. | `_raise` |
+| 차단기를 내리셨으니까 경비들이 불을 못 켜요. 대신 더 몰려올 거예요. 자리부터 옮기세요. | With the breaker down, the guards can't turn the lights on. But more are coming. Change position first. | `_raise` |
 
 ## `night/NightRail.gd`
 
@@ -59,7 +59,7 @@
 |---|---|---|
 | 서치라이트가 켜졌습니다. 누가 경보를 울린 것 같아요. 불빛 바로 뒤에 붙어 가세요. | The searchlight's on. I think someone raised the alarm. Stay right behind the light. | `_power` |
 | 불빛이 따라붙었어요. 대시로 따돌리세요. | The light's on you. Dash to shake it off. | `_watch` |
-| 불빛이 돌아와요. 파란 띠가 있는 칸에 숨거나, 대시로 뚫고 가세요. | The light's coming back. Hide in a blue-striped alcove, or dash through it. | `_teach` |
+| 불빛이 돌아와요. 파란 띠가 있는 칸에 숨거나, 대시로 뚫고 가세요. | The light's coming back. Hide in a blue-striped alcove, or dash through the light. | `_teach` |
 | 뒤에서 발소리가 나요! 출구 쪽에서 소리를 낼 테니까 그쪽으로 뛰세요! | I hear footsteps behind you. I'll make a noise by the exit. Run toward it! | `_teach` |
 
 ## `night/NightShafts.gd`
@@ -109,7 +109,7 @@ VEIL 의 조준.
 | 다시 연결됐습니다. 이제 보여요. | We're connected again. I can see now. | `_back` |
 | 앞에 방해 장치가 있습니다. 가까이 가면 저하고 연결이 끊기니까, 그것부터 부수세요. | There's a jammer ahead. Get close and you'll lose me, so break it first. | `_cut_off` |
 | 보입니다. 조준은 제가 합니다. | I see them. I'm aiming now. | `_carry` |
-| 경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 거예요. | They saw the one on the floor. They'll search around there. | `_find_bodies` |
+| 경비가 쓰러진 동료를 봤습니다. 저 근처를 뒤질 거예요. | They found the downed guard. They'll search around there. | `_find_bodies` |
 | 방금 그 표시, 제가 한 게 아니에요. | That outline just now. I didn't draw that. | `_tear` |
 | 문 엽니다. 그동안 주위를 봐 주세요. | I'll open the door. Keep an eye out while I do, please. | `_open_door` |
 | 앞에서 쏘면 방탄조끼에 막혀요. 뒤에서는 한 발이면 됩니다. | From the front, the vest stops your shots. From behind, one is enough. | `on_held` |

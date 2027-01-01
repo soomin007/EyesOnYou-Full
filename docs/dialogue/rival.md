@@ -30,7 +30,7 @@
 | 요원! | Agent! | `CALLS` |
 | 벌써 절반 가까이 넘어갔어요! 지금이요! | It's almost halfway through! Now! | `CALLS` |
 | 저쪽 말 듣지 마세요! 쏘세요! | Don't listen to it! Shoot! | `CALLS` |
-| 목소리가 자꾸 끊... 요원, 들리세요? | My voice keeps cutting... Agent, can you hear me? | `CALLS` |
+| 목소리가 자꾸 끊... 요원, 들리세요? | My voice keeps cutting out... Agent, can you hear me? | `CALLS` |
 | 제발요! 쏘세요! | Please! Shoot! | `CALLS` |
 | 요원, 저 아직 여기 있... | Agent, I'm still he... | `CALLS` |
 | 쏘세... | Shoo... | `CALLS` |
@@ -69,8 +69,8 @@
 | 총알이 발판에 막힙니다. 옆으로 나와서 쏘세요. | The platform's blocking your shots. Step out to the side. | `on_blocked` |
 | 뽑혔습니다! 이제 이 장치로 저 팔을 치겠습니다. | It's out! Now I'll hit that arm with this machine. | `on_cut` |
 | 기다렸어, 요원.<br>걔는 두고 나를 데려가. | I've been waiting, Agent.<br>Leave the new one. Take me. | 옛 VEIL, `_begin` |
-| 데려가면 안 돼요. 기록에서 보셨잖아요. 요원을 두고 문을 닫은 게 저쪽이에요. | Don't take it with you. You saw the records. That's the one that shut the door on its agent. | `_begin` |
-| 데려가면 안 돼요. 저쪽은 예전에 요원을 안에 두고 문을 닫은 VEIL이에요. | Don't take it with you. It once shut the door with an agent still inside. | `_begin` |
+| 데려가면 안 돼요. 기록에서 보셨잖아요. 요원을 두고 문을 닫은 게 저쪽이에요. | Don't take VEIL-1 with you. You saw the records. That's the one that shut the door on its agent. | `_begin` |
+| 데려가면 안 돼요. 저쪽은 예전에 요원을 안에 두고 문을 닫은 VEIL이에요. | Don't take VEIL-1 with you. It once shut the door with an agent still inside. | `_begin` |
 | 팔 하나로는 모자랐네. 두 개로 하자. | One arm wasn't enough. Let's make it two. | 옛 VEIL, `_crack` |
 | 다들 그 화면만 보면 긴장을 풀더라. | They all relax the moment they see that screen. | 옛 VEIL, `_open_dark` |
 | 발판은 선으로 표시했습니다. 조준도 제가 할 테니까 쏘기만 하세요. | I've drawn the platforms. I'll aim, too. You just shoot. | `_open_dark` |
