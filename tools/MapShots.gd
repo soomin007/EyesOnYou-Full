@@ -123,7 +123,7 @@ func _shoot(j: Dictionary) -> void:
 		Trial.arm()
 	elif rid != LESSON:
 		GameState.current_stage = _stage_index_for(route)
-		GameState.rival_locks_broken = 2 if route.begins_with("route_escape") else 0      # 탈출하는 길은 마지막 싸움에서 잠긴 하트를 모두 되찾은 다음이다
+		GameState.rival_locks_broken = 2 if rid.begins_with("route_escape") else 0      # 탈출하는 길은 마지막 싸움에서 잠긴 하트를 모두 되찾은 다음이다
 		GameState.record_route_choice(route, "")
 	GameState.current_segment = seg
 	if OS.get_environment("SHOT_SEAMS") == "1":
