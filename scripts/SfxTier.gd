@@ -28,7 +28,7 @@ const LAYERS: Array = [
 	["bomb_explode", "enemy_bomber_explode", "boss_slam", "hand_slam", "collapse", "blast_layer", "cave_fall", "ring_smash", "ring_land", "shutter_burst", "cover_break",
 		"boss_missile_launch", "boss_stall", "boss_steam", "jet", "train_pass", "train_call", "train_go", "train_stop", "train_slam", "beam_knock",
 		"shutter", "gate_up", "gate_down", "gate_land", "weight_hoist", "hatch_open", "gate_unlock", "drop_platform_descend", "water_rise", "power_cut", "blackout_fade_in",
-		"light_clunk", "plug_in", "lock_break", "veil_take", "old_breath", "enemy_call", "station_wake", "station_rest"],
+		"light_clunk", "plug_in", "lock_break", "drive_out", "veil_take", "old_breath", "enemy_call", "station_wake", "station_rest"],
 	# 3층. 요원의 총, 적의 총, 맞은 적과 쓰러진 적, 던지기, 판의 결과
 	["bullet_fire", "mg_fire", "enemy_patrol_fire", "enemy_sniper_fire", "gun_ours", "bullet_impact_enemy", "enemy_hurt", "bullet_deflect_shield", "enemy_death", "boss_hurt",
 		"enemy_notice", "lamp_break", "drip_hit", "box_knock", "box_loose", "thread_hit", "cloth_hit", "letter_pluck", "turret_turn", "panel_fall",
@@ -36,7 +36,7 @@ const LAYERS: Array = [
 		"levelup", "stage_clear_chime", "challenge_clear", "challenge_fail", "eyes_stand", "robot_jump", "arms_pick", "arms_out"],
 	# 4층. 이동, 줍기, 단추
 	["player_jump", "player_jump_air", "player_dash", "xp_collect", "heal_shard", "hp_collect", "skill_pick", "lamp_lit", "field_off", "envelope",
-		"plate_step_inactive", "torch_click", "hook_catch", "bestiary_first_seen", "arcturus_enter", "arms_drop", "ui_confirm", "ui_cancel", "ui_pause_open"],
+		"plate_step_inactive", "torch_click", "drive_grip", "hook_catch", "bestiary_first_seen", "arcturus_enter", "arms_drop", "ui_confirm", "ui_cancel", "ui_pause_open"],
 	# 5층. 발소리, 탄피와 잔해, 배경
 	["player_step", "player_land", "bullet_impact_wall", "body_fall", "shell_fall", "box_lid", "box_drop", "veil_subtitle_in", "terminal_typewrite", "ui_focus", "ui_slider_tick", "enemy_drone_hover"],
 ]

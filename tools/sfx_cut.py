@@ -145,6 +145,41 @@ def box_drop(i: int) -> np.ndarray:
     return here(filt(out, 80, 6000, 2), 0.18, n, i)
 
 
+# ── 드라이브를 뽑는다(DriveReveal) ─────────────────────────────
+
+def drive_grip(_: int) -> np.ndarray:
+    """장갑 낀 손가락이 드라이브를 집는다. 가죽이 쇠판에 톡톡 닿고, 힘을 주자 짧게 뿌득 눌린다. 작고 둔하다."""
+    m = Made(2050)
+    n = int(0.34 * R)
+    t = clock(n)
+    out = np.zeros(n)
+    for sec, g, u in ((0.0, 0.80, 1.0), (0.052, 1.0, 0.86)):
+        out += at_(g * one_(mass(m, int(0.14 * R), 291, 210, 1100, 9, 0.014, 4.2, 0.35, 0.7, u)), sec, n)
+        out += at_(0.34 * g * one_(strike(m, int(0.14 * R), [[1340 * u, 0.020, 1.0], [2110 * u, 0.014, 0.6]], 1.6)), sec, n)
+    rub = groan(m, n, 300 * 2 ** (0.5 * np.clip(later(t, 0.10) / 0.12, 0, 1)), [1.0, 1.93, 3.1, 4.7], 0.20) * hump(later(t, 0.095), 0.045, 0.030)
+    out += 0.50 * one_(rub)
+    return here(filt(out, 120, 4200, 2), 0.10, n)
+
+
+def drive_out(_: int) -> np.ndarray:
+    """물려 있던 드라이브가 빠진다. 걸쇠가 철컥 튕기고, 쇠판이 받침의 홈을 스릉 긁고 올라오고, 켜져 있던 우리 VEIL 의 울림이 낮아지며 꺼진다.
+    꺼지고 나면 아무 소리도 나지 않는다. 그다음 3초의 고요가 이 장면의 뜻이므로 꼬리를 남기지 않는다."""
+    m = Made(2055)
+    n = int(0.60 * R)
+    t = clock(n)
+    snap = one_(hinge(m, n, 480.0, 0.030, 0.35)) + 0.70 * one_(strike(m, n, [[2460, 0.030, 1.0], [3530, 0.022, 0.8], [5180, 0.012, 0.5]], 0.25)) + 0.25 * one_(thud(m, n, 190, 88, 45, 30, 0.3))
+    u = np.clip(later(t, 0.020) / 0.13, 0, 1)
+    slide = one_(swoop(m, n, 1500 * 2 ** (1.1 * u), 0.30)) * hump(later(t, 0.018), 0.070, 0.030) * (0.62 + 0.38 * np.sign(np.sin(TAU * 74 * t)))
+    free = at_(0.80 * one_(strike(m, int(0.2 * R), [[1180, 0.036, 0.9], [1770, 0.030, 1.0], [2650, 0.018, 0.6]], 0.4)), 0.128, n)
+    fall = np.clip(later(t, 0.012) / 0.34, 0, 1)
+    dying = np.zeros(n)
+    for hz, g in ((SOL4, 1.0), (RE5, 0.7), (SOL5, 0.35)):
+        dying += g * np.sin(TAU * np.cumsum(hz * 2 ** (-1.9 * fall**1.4)) / R)
+    dying = one_(dying) * np.minimum(t / 0.004, 1) * (1 - fall) ** 1.3
+    out = 0.95 * snap + 0.30 * slide + free + 0.46 * dying
+    return here(filt(np.tanh(out * 1.05), 70, 8000, 2), 0.05, n)
+
+
 # ── VEIL 이 이어받는다 ────────────────────────────────────────
 
 def veil_take(_: int) -> np.ndarray:
@@ -617,6 +652,8 @@ PACKS: dict = {
         "veil_cut": [veil_cut, 1, 72, ""],
         "box_lid": [box_lid, 2, 56, ""],
         "box_drop": [box_drop, 2, 56, ""],
+        "drive_grip": [drive_grip, 1, 56, ""],
+        "drive_out": [drive_out, 1, 80, ""],
         "veil_take": [veil_take, 1, 112, ""],
         "line_retake": [line_retake, 1, 88, ""],
         "old_breath": [old_breath, 1, 56, ""],
@@ -655,6 +692,8 @@ STAND: dict = {
     "veil_cut": ["lamp_break", 2.0, 0.85],
     "box_lid": ["", 0.0, 1.0],
     "box_drop": ["", 0.0, 1.0],
+    "drive_grip": ["", 0.0, 1.0],
+    "drive_out": ["lever_pull", 0.0, 0.8],
     "veil_take": ["ui_confirm", -4.0, 1.5],
     "line_retake": ["power_cut", 0.0, 0.8],
     "old_breath": ["power_cut", -8.0, 0.62],

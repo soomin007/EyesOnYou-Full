@@ -5,8 +5,8 @@ extends RefCounted
 # 묶음(assets/bgm/day/)마다, 소리마다 [시작 바이트, 바이트 수, 제 층의 크기에 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
 # day_fx 는 게임이 켜진 뒤에 받고, 나머지는 그 소리가 나는 곳에 들어갈 때 SfxPlayer.bring 으로 받는다.
 
-const BYTES: Dictionary = {"day_fx": 1111516, "day_line": 163142, "day_cut": 511889, "day_thread": 386392, "day_arms": 27782}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
-const MARK: Dictionary = {"day_fx": "ac2a52d7", "day_line": "4c317bfd", "day_cut": "93fa1a92", "day_thread": "cefeca7e", "day_arms": "69bbfcaa"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
+const BYTES: Dictionary = {"day_fx": 1111516, "day_line": 172597, "day_cut": 511889, "day_thread": 386392, "day_arms": 27782}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
+const MARK: Dictionary = {"day_fx": "ac2a52d7", "day_line": "98d3d3cc", "day_cut": "93fa1a92", "day_thread": "cefeca7e", "day_arms": "69bbfcaa"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 const PACK: Dictionary = {
 	"day_fx": {
 		"bullet_fire": [[0, 7940, 2.1], [7940, 7940, 2.0], [15880, 7940, 1.5], [23820, 7940, 3.0]],
@@ -102,12 +102,14 @@ const PACK: Dictionary = {
 		"veil_cut": [[33010, 8149, 6.6]],
 		"box_lid": [[41159, 4753, -15.1], [45912, 4753, -14.8]],
 		"box_drop": [[50665, 3656, -16.8], [54321, 3656, -16.0]],
-		"veil_take": [[57977, 24868, -18.5]],
-		"line_retake": [[82845, 3396, 3.8]],
-		"old_breath": [[86241, 10448, -0.3]],
-		"turret_turn": [[96689, 3760, -9.6]],
-		"turret_aim": [[100449, 6059, -7.6]],
-		"gun_ours": [[106508, 4178, 3.4], [110686, 4178, 3.3], [114864, 4178, 3.2]],
+		"drive_grip": [[57977, 2924, -8.1]],
+		"drive_out": [[60901, 6531, 6.0]],
+		"veil_take": [[67432, 24868, -18.5]],
+		"line_retake": [[92300, 3396, 4.7]],
+		"old_breath": [[95696, 10448, -0.3]],
+		"turret_turn": [[106144, 3760, -9.6]],
+		"turret_aim": [[109904, 6059, -7.6]],
+		"gun_ours": [[115963, 4178, 3.4], [120141, 4178, 3.3], [124319, 4178, 3.2]],
 	},
 	"day_cut": {
 		"train_call": [[0, 9665, 3.3]],
@@ -163,8 +165,8 @@ const PACK: Dictionary = {
 # 끊이지 않고 되풀이되는 소리. 묶음의 끝에 16비트 한 줄로 붙어 있다. [시작 바이트, 바이트 수, 1초에 몇 개, 더하는 dB] 이고 SfxPlayer.loop 로 꺼내 쓴다.
 const LOOP: Dictionary = {
 	"day_line": {
-		"hum_violet": [119042, 22050, 11025, -10.0],
-		"hum_cyan": [141092, 22050, 11025, -6.0],
+		"hum_violet": [128497, 22050, 11025, -10.0],
+		"hum_cyan": [150547, 22050, 11025, -6.0],
 	},
 	"day_cut": {
 		"train_roll": [326669, 39690, 11025, -13.0],
@@ -209,6 +211,8 @@ const STAND: Dictionary = {
 	"veil_cut": ["lamp_break", 2.0, 0.85],
 	"box_lid": ["", 0.0, 1.00],
 	"box_drop": ["", 0.0, 1.00],
+	"drive_grip": ["", 0.0, 1.00],
+	"drive_out": ["lever_pull", 0.0, 0.80],
 	"veil_take": ["ui_confirm", -4.0, 1.50],
 	"line_retake": ["power_cut", 0.0, 0.80],
 	"old_breath": ["power_cut", -8.0, 0.62],

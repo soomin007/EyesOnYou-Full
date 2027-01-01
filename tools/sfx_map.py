@@ -269,6 +269,7 @@ FAMILY: dict = {
     "메뉴": ["ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open", "ui_slider_tick"],
     "종이": ["envelope"],
     "케이블": ["box_knock", "box_loose", "line_cut", "veil_cut", "box_lid", "box_drop", "thread_tug", "thread_hit", "thread_cut", "plug_in", "thread_line", "thread_burn", "last_thread", "letter_pluck"],
+    "드라이브": ["drive_grip", "drive_out"],
     "이어받기": ["veil_take", "lamp_lit", "station_wake"],
     "치기": ["takedown"],
     "적이 올라옴": ["robot_jump", "hook_catch"],
