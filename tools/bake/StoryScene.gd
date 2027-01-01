@@ -468,14 +468,23 @@ func _long_hall() -> void:
 
 # 드라이브를 꽂아 두던 받침. 단자가 있는 아래쪽이 홈에 물려 있다
 func _stand() -> void:
-	var y: float = 366.0
-	var low := {"tint": Color(0.074, 0.080, 0.092), "wear": 0.35}
+	_stand_body()
+	_stand_lip()
+
+const STAND_TOP: float = 366.0
+const CLAMP := Color(0.074, 0.080, 0.092)
+
+# 드라이브의 아래를 앞에서 무는 턱. 마지막 복도의 끝에서는 드라이브가 이 뒤로 빠져나오므로 따로 담는다
+func _stand_lip() -> void:
+	_mass(Vector3(526.0, 349.0, 1.6), Vector3(754.0, STAND_TOP, 22.0), 7, 0.0, {"tint": CLAMP, "wear": 0.35, "seed": 8})
+
+func _stand_body() -> void:
+	var y: float = STAND_TOP
+	var low := {"tint": CLAMP, "wear": 0.35}
 	_mass(Vector3(492.0, y, -168.0), Vector3(788.0, y + 24.0, 78.0), 7, 0.0, {"tint": Color(0.128, 0.136, 0.152), "wear": 0.35, "seed": 5, "r": 3.0, "takes": true})
 	k.block(Vector3(500.0, y + 24.0, -160.0), Vector3(780.0, y + 27.0, 70.0), Kit.M.PLAIN, {"tint": Color(0.012, 0.013, 0.015)})
 	_mass(Vector3(496.0, y + 27.0, -164.0), Vector3(784.0, 1300.0, 74.0), 7, 0.0, {"tint": Color(0.092, 0.099, 0.112), "wear": 0.3, "seed": 6, "r": 3.0, "takes": true})
-	# 물리는 자리. 앞의 턱이 드라이브의 아래를 문다
-	_mass(Vector3(526.0, 349.0, -46.0), Vector3(754.0, y, -25.6), 7, 0.0, low.merged({"seed": 7}))
-	_mass(Vector3(526.0, 349.0, 1.6), Vector3(754.0, y, 22.0), 7, 0.0, low.merged({"seed": 8}))
+	_mass(Vector3(526.0, 349.0, -46.0), Vector3(754.0, y, -25.6), 7, 0.0, low.merged({"seed": 7}))      # 드라이브의 뒤를 받치는 턱
 	for sx in [-1.0, 1.0]:
 		var x: float = 640.0 + 105.5 * float(sx)
 		_mass(Vector3(x - 8.5, 349.0, -46.0), Vector3(x + 8.5, y, 22.0), 7, 0.0, low.merged({"seed": 9}))
@@ -495,13 +504,33 @@ const STORE_Z: float = -2977.0
 const STORE_TOP: float = -2445.0
 const STORE_X := Vector2(-2583.0, 3863.0)
 const CELL := Vector2(236.0, 158.0)      # 드라이브 하나가 들어가는 칸
+const GRAB: int = 5                      # 손이 오므리는 장수. 1 은 벌린 손, GRAB 은 다 집은 손이다(story.py 와 같아야 한다). 0 이면 손이 없고 그보다 크면 드라이브도 없다
+
+# 드라이브를 집은 오른손. 엄지는 앞판에, 집게와 가운데 손가락은 뒤판에 닿는다. 자리와 기운 각도는 gl/shape_drive.comp 의 마디와 함께 푼 값이다
+func _grasp(open: float) -> void:
+	var lay := Basis(Vector3(-0.42130, -0.53087, -0.73531), Vector3(0.31218, 0.67635, -0.66716), Vector3(0.85150, -0.51062, -0.11922)).orthonormalized()
+	var wrist: Vector3 = org + Vector3(313.6, 103.7, 121.8)
+	k.put(Tracer.DRIVE, wrist + lay * Vector3(120.8, -5.6, -44.8) * HAND, Vector3(208.8, 105.7, 130.8) * HAND, Tracer.DRIVE_SKIN,
+		{"quat": lay.get_rotation_quaternion(), "a": Vector4(HAND, 10.0, open, 0.0), "b": Vector4(0.0, 0.16, 0.0, 9.0), "tint": Color(0.026, 0.028, 0.033), "wear": 0.0, "seed": 6})
+	var way: Vector3 = Vector3(0.50, 0.58, 0.64).normalized()
+	var side: Vector3 = (lay.z - way * lay.z.dot(way)).normalized()
+	var arm := Basis(way, side.cross(way), side)
+	k.put(Tracer.DRIVE, wrist + lay * Vector3(-26.0, 1.0, 0.0) * HAND + arm * Vector3(400.0, 0.0, 0.0) * HAND, Vector3(404.0, 168.0, 158.0) * HAND, Tracer.DRIVE_SKIN,
+		{"quat": arm.get_rotation_quaternion(), "a": Vector4(HAND, 9.0, 0.0, 0.0), "b": Vector4(0.0, 0.0, 0.0, 8.0), "tint": WEAVE * 0.94, "wear": 0.0, "seed": 14})
 
 func _store_room() -> void:
 	org = Vector3(640.0, 304.0, 0.0)
 	_as("hall", _store)
-	_as("stand", _stand)
-	_as("drive", _drive.bind(0.95, 0.0))
-	_as("thread", _lit.bind(1.0))
+	if who == 0:      # 1 이면 받침이 없다. 뽑아 든 드라이브를 찍는다
+		_as("stand", _stand_body)
+		_as("lip", _stand_lip)
+	if phase <= GRAB:
+		_as("drive", _drive.bind(0.95, 0.0))
+		_as("thread", _lit.bind(1.0))
+	if phase > 0 and phase <= GRAB:
+		_as("hand", _grasp.bind(1.0 - float(phase - 1) / float(GRAB - 1)))
+	# 손의 바깥선을 세우는 빛. 오른쪽 위의 뒤에서 들고 손에만 닿는다
+	_soft(Vector3(1560.0, -640.0, -900.0), Vector3(900.0, 380.0, 60.0), 200.0, 0.40, LAST, G.RIM)
 	# 받침 위의 등. 등은 언제나 화면 위쪽 밖에 있다
 	k.rect_light(Vector3(640.0, -1500.0, -60.0), Vector3(130.0, 0.0, 0.0), Vector3(0.0, 0.0, 90.0), Vector3(0.0, 1.0, 0.0), LAST, 190.0, 5.0, 12.5, G.LAMP)
 	k.rect_light(Vector3(640.0, -1500.0, -60.0), Vector3(130.0, 0.0, 0.0), Vector3(0.0, 0.0, 90.0), Vector3(0.0, 1.0, 0.0), LAST, 120.0, 12.0, 24.0, G.LAMP)

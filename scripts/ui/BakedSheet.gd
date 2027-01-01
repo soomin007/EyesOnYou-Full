@@ -44,6 +44,7 @@ const FLAME: String = "res://assets/shaders/flame_film.gdshader"
 var id: String = ""
 var far: Node2D = null
 var near: Node2D = null
+var also: Dictionary = {}          # 층의 이름 → Node2D. 그림의 일부만 따로 움직여야 해서 층이 둘로 모자랄 때 쓴다(CoreEnd)
 var people: bool = true
 var laid: bool = false             # 구운 그림을 얹었거나 곧 얹는다
 var _wait: float = 0.0
@@ -230,7 +231,7 @@ func _lay(plan: Dictionary, tex: Dictionary) -> void:
 				_moves.append([n, how, e[how]])
 		if e.has("on") or e.has("go") or e.has("reel") or e.has("rise"):
 			_steps.append([n, e])
-		(far if str(e["layer"]) == "far" else near).add_child(n)
+		_layer(e).add_child(n)
 	to(_p)
 	set_process(not (_moves.is_empty() and _fires.is_empty() and _flames.is_empty()))
 
@@ -249,7 +250,10 @@ func _burn(e: Dictionary) -> void:
 	n.size = size
 	n.material = m
 	_fires.append(m)
-	(far if str(e["layer"]) == "far" else near).add_child(n)
+	_layer(e).add_child(n)
+
+func _layer(e: Dictionary) -> Node2D:
+	return also.get(str(e["layer"]), far if str(e["layer"]) == "far" else near)
 
 # pck 에 든 묶음 하나를 읽어 그림까지 푼다. {"plan", "tex"}
 static func read(path: String) -> Dictionary:

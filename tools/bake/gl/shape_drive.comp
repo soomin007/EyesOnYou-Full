@@ -353,6 +353,106 @@ float sleeve(vec3 p) {
 	return smax(d, -p.x, 3.0) * 0.62;
 }
 
+// ── 드라이브를 집은 손 ────────────────────────────────────
+// 같은 장갑이 엄지와 두 손가락으로 드라이브를 집고 나머지 둘은 굽히고 있다(StoryScene.gd 의 _pinch). 손바닥과 손목은 glove 와 같고 마디의 자리만 다르다.
+// 마디의 길이와 굽는 각도를 지키면서 엄지 끝은 앞판에, 집게와 가운데 손가락 끝은 뒤판에 닿게 풀어 낸 값이다. open 이 1 이면 다가올 때의 벌린 손이다.
+// 엄지, 집게, 가운데, 약지, 새끼의 차례로 손목 쪽에서 끝까지 네 자리씩 적는다. y 는 손을 옆으로 넓힌 다음의 값이다
+const vec3 GRIP_AT = vec3(120.8, -5.6, -44.8);
+const vec3 GRIP_SHUT[20] = vec3[20](
+	vec3(34.0, -38.8, -14.0), vec3(101.4, -52.5, -58.7), vec3(152.1, -59.5, -91.9), vec3(185.7, -75.3, -115.4),
+	vec3(184.0, -65.0, 9.0), vec3(245.9, -65.2, -34.4), vec3(254.1, -65.3, -80.7), vec3(249.5, -65.2, -110.3),
+	vec3(195.0, -20.5, 15.0), vec3(238.3, -31.9, -55.4), vec3(233.9, -30.8, -108.7), vec3(223.8, -28.1, -139.7),
+	vec3(187.0, 23.9, 12.0), vec3(187.0, 23.9, -65.5), vec3(138.2, 19.7, -58.6), vec3(123.8, 18.4, -30.3),
+	vec3(168.0, 63.8, 4.0), vec3(165.8, 63.3, -60.5), vec3(128.4, 54.7, -53.7), vec3(117.5, 52.2, -29.7));
+const vec3 GRIP_WIDE[20] = vec3[20](
+	vec3(34.0, -38.8, -14.0), vec3(104.3, -53.1, -53.8), vec3(157.8, -45.7, -82.1), vec3(196.5, -42.4, -102.7),
+	vec3(184.0, -65.0, 9.0), vec3(255.9, -65.3, -14.4), vec3(284.2, -65.4, -51.9), vec3(293.6, -65.4, -80.4),
+	vec3(195.0, -20.5, 15.0), vec3(256.3, -36.7, -39.2), vec3(275.8, -41.8, -88.8), vec3(280.4, -43.0, -121.1),
+	vec3(187.0, 23.9, 12.0), vec3(191.0, 24.3, -65.4), vec3(141.8, 20.0, -63.7), vec3(124.5, 18.5, -37.0),
+	vec3(168.0, 63.8, 4.0), vec3(169.1, 64.1, -60.5), vec3(131.2, 55.3, -57.8), vec3(117.9, 52.3, -35.1));
+// 마디의 반지름. 2 가 1mm 이다. 어른의 손가락은 굵기가 20mm, 엄지는 23mm 이고 장갑을 끼면 4mm 쯤 굵어진다
+const vec4 GRIP_R[5] = vec4[5](vec4(34.0, 29.0, 25.0, 21.4), vec4(26.0, 24.2, 21.6, 18.4), vec4(26.5, 24.8, 22.2, 18.8), vec4(25.4, 23.6, 21.0, 18.0), vec4(23.0, 21.0, 19.0, 16.2));
+
+// 굽은 관절의 주름. 손등 쪽에는 가로 주름이 세 줄 잡히고, 접힌 안쪽은 한 줄이 깊다
+float wrinkle(vec3 p, vec3 a, vec3 b, vec3 c) {
+	vec3 u = normalize(b - a), v = normalize(c - b), way = normalize(u + v), fold_ = v - u, o = p - b;
+	float bend = length(fold_), s = dot(o, way), side = dot(o, fold_ / max(bend, 1e-3)) / max(length(o), 1e-3);
+	float w = exp(-sq(s / 1.35)) + 0.7 * (exp(-sq((s - 5.4) / 1.35)) + exp(-sq((s + 5.4) / 1.35)));
+	return w * smoothstep(0.35, -0.4, side) * (1.0 - 0.45 * sat(bend)) + 1.7 * exp(-sq(s / 2.4)) * smoothstep(0.1, 0.7, side) * sat(bend * 1.6);
+}
+
+// 손가락의 등과 옆을 잇는 솔기 두 줄. back 은 손등 쪽이다
+float finger_seam(vec3 p, vec3 a, vec3 b, vec3 back, float r) {
+	vec3 ba = b - a, pa = p - a;
+	float h = dot(pa, ba) / dot(ba, ba);
+	vec3 o = pa - ba * h;
+	vec3 up = normalize(back - ba * dot(back, ba) / dot(ba, ba));
+	return exp(-sq((dot(o, up) / max(length(o), 1e-3) - 0.42) * r / 1.25)) * smoothstep(-0.05, 0.05, h) * smoothstep(1.05, 0.95, h);
+}
+
+// 마디 하나. back(손등 쪽)으로는 얇고 옆으로는 넓다. 마지막 마디는 끝도 뭉툭하다
+float phalanx(vec3 p, vec3 a, vec3 b, float ra, float rb, vec3 back, float thin, float wide, float blunt) {
+	vec3 ba = b - a, pa = p - a, u = normalize(ba), up = normalize(back - u * dot(back, u));
+	float h = sat(dot(pa, ba) / dot(ba, ba));
+	vec3 o = pa - ba * h;
+	return (length(vec3(dot(o, u) * (h >= 1.0 ? blunt : 1.0), dot(o, up) * thin, dot(o, cross(u, up)) * wide)) - mix(ra, rb, h)) / max(thin, blunt);
+}
+
+// 드라이브를 집은 손. 뼈마디만 이으면 뼈만 남은 손이 되므로 엄지 밑의 살과 엄지에서 집게손가락까지 이어진 살을 따로 채운다
+float grip(vec3 p, float open) {
+	p += GRIP_AT;
+	vec3 q = p + 1.6 * (vec3(noise(p * 0.045), noise(p * 0.045 + 31.0), noise(p * 0.045 + 57.0)) - 0.5) * 2.0;
+	vec3 w = vec3(q.x, q.y / GLOVE_W, q.z);
+	float palm = bone(w, vec3(6.0, -26.0, -5.0), vec3(176.0, -52.0, -4.0), 37.0, 30.0).x;
+	palm = smin_(palm, bone(w, vec3(4.0, -5.0, 1.0), vec3(188.0, -18.0, 1.0), 39.0, 31.0).x, 22.0);
+	palm = smin_(palm, bone(w, vec3(4.0, 13.0, -1.0), vec3(180.0, 20.0, -1.0), 39.0, 30.0).x, 22.0);
+	palm = smin_(palm, bone(w, vec3(6.0, 30.0, -8.0), vec3(160.0, 52.0, -8.0), 37.0, 28.0).x, 22.0);
+	vec3 g[20];
+	for (int i = 0; i < 20; i++) g[i] = mix(GRIP_SHUT[i], GRIP_WIDE[i], open);
+	// 엄지 밑의 두툼한 살
+	vec3 heel = mix(g[0], g[1], 0.72);
+	palm = smin_(palm, bone(q, vec3(30.0, -36.0, -18.0), heel, 40.0, 37.0).x, 30.0);
+	palm = smin_(palm, bone(q, heel, g[1], 37.0, 30.0).x, 20.0);
+	// 엄지와 집게손가락 사이에 걸친 살. 손목 쪽은 두껍고 끝은 얇다
+	vec3 n0 = vec3(6.0, -26.0 * GLOVE_W, -5.0), n1 = vec3(176.0, -52.0 * GLOVE_W, -4.0);
+	palm = smin_(palm, bone(q, mix(g[0], g[1], 0.55), mix(n0, n1, 0.45), 32.0, 32.0).x, 26.0);
+	palm = smin_(palm, bone(q, mix(g[0], g[1], 0.80), mix(n0, n1, 0.66), 30.0, 30.0).x, 26.0);
+	palm = smin_(palm, bone(q, g[1], mix(n0, n1, 0.86), 25.0, 27.0).x, 26.0);
+	palm = smin_(palm, bone(q, mix(g[1], g[2], 0.22), mix(g[4], g[5], 0.06), 18.0, 20.0).x, 30.0);
+	float d = 1e3;
+	for (int i = 0; i < 5; i++) {
+		vec3 a = g[i * 4], b = g[i * 4 + 1], c = g[i * 4 + 2], e = g[i * 4 + 3];
+		vec4 r = GRIP_R[i];
+		vec3 bent = cross(b - a, c - b) + vec3(0.0, 1e-3, 0.0);                                                  // 굽는 면의 수직
+		vec3 b1 = cross(bent, b - a), b2 = cross(bent, c - b), b3 = cross(bent, e - c);                          // 마디마다 바깥쪽(손등 쪽)
+		float m2 = phalanx(q, b, c, r.y, r.z, b2, 1.03, 0.97, 1.0), m3 = phalanx(q, c, e, r.z, r.w, b3, i == 0 ? 1.13 : 1.10, i == 0 ? 0.93 : 0.95, i == 0 ? 1.07 : 1.05);
+		float f = i == 0 ? smin_(m2, m3, 14.0) : smin_(smin_(bone(q, a, b, r.x, r.y).x, m2, 14.0), m3, 12.0);
+		f += 1.5 * wrinkle(q, b, c, e) + (i == 0 ? 1.1 : 1.7) * wrinkle(q, a, b, c);
+		f += 0.75 * (finger_seam(q, b, c, normalize(b2), r.z) + finger_seam(q, c, e, normalize(b3), r.w));
+		palm = smin_(palm, f, i == 0 ? 17.0 : 20.0);
+		d = min(d, f);
+	}
+	d = min(d, palm);
+	// 손마디를 덮은 보강재와 손등의 세로 솔기
+	float arc = w.x - (194.0 - 0.0052 * sq(w.y + 14.0)), pad = max(abs(arc) - 17.0, abs(w.y - 18.0) - 54.0);      // 집게손가락의 옆에서는 끝이 깨진 것처럼 보여 그 앞에서 그친다
+	float cut_ = min(abs(w.y - 1.0), abs(w.y - 39.0));
+	d -= 3.0 * smoothstep(1.5, -2.5, pad) * smoothstep(0.6, 2.6, cut_) * smoothstep(0.0, 14.0, w.z);
+	// 손등과 손바닥의 가죽을 이은 솔기가 집게손가락의 옆에서 손목까지 내려오고, 엄지를 이어 붙인 솔기가 거기서 갈라진다
+	float side = w.z - 11.0 - 5.0 * sin(w.x * 0.018), run = smoothstep(-30.0, -42.0, w.y) * smoothstep(12.0, 30.0, w.x) * smoothstep(196.0, 178.0, w.x);
+	vec3 tu = normalize(g[1] - g[0]), to = q - mix(g[0], g[1], 0.58);
+	float ring = dot(to, tu) + 0.10 * (w.z + 30.0), near_ = smoothstep(4.0, -2.0, side) * smoothstep(104.0, 96.0, length(to - tu * dot(to, tu)));
+	d += 1.1 * exp(-sq(side / 1.25)) * run + 1.0 * exp(-sq(ring / 1.25)) * near_;
+	d -= 0.42 * exp(-sq((side - 5.5) / 1.0)) * run * smoothstep(-0.1, 0.5, sin(w.x * 1.15)) + 0.5 * exp(-sq((ring - 5.5) / 1.0)) * near_ * smoothstep(-0.1, 0.5, sin(atan(to.y, to.z) * 46.0));      // 실땀
+	// 손목에 가까울수록 가로 주름이 잡힌다
+	d += 1.5 * smoothstep(74.0, 18.0, w.x) * sin(w.x * 0.42 + 2.2 * noise(q * 0.05) + 0.03 * w.y);
+	// 손목을 조이는 띠
+	float s = length((w - vec3(0.0, 2.0, -3.0)).yz * vec2(0.74, 1.0)) - 50.0;
+	d = max(d, s - 1.5 - 4.0 * max(w.x - 7.0, 0.0));      // 띠가 조인 만큼 들어간다
+	d = min(d, smax(s - 3.8, abs(w.x + 6.0) - 13.0, 2.0));
+	d = min(d, smax(s - 0.6 + 1.2 * sin(w.x * 0.5), abs(w.x + 30.0) - 30.0, 2.0));
+	return d * 0.74;
+}
+
 float drive_any(vec3 p, int what) {
 	if (what == 5) return coal_bed(p);
 	if (what == 6) return coat(p);

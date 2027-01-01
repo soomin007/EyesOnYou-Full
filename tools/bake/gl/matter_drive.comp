@@ -277,24 +277,23 @@ void cloth_skin(uint i, vec3 lp, vec3 wn, float seed, vec4 b, inout Skin s) {
 }
 
 // 장갑. 고운 알갱이가 있는 검은 가죽이고, 손마디의 보강재는 결이 다르다
-void glove_skin(vec3 lp, vec3 wn, float seed, inout Skin s) {
-	lp += GLOVE_AT;
+void glove_skin(vec3 lp, vec3 wn, float seed, float dull, inout Skin s) {
 	lp.y /= GLOVE_W;
 	float mid = fbm(lp * 0.055 + seed, 3), grain = noise(lp * 1.05 + seed), arc = lp.x - (194.0 - 0.0052 * sq(lp.y + 14.0));
-	bool pad = max(abs(arc) - 16.0, abs(lp.y + 2.0) - 73.0) < 0.0 && lp.z > 8.0, strap = lp.x < 8.0;
+	bool pad = max(abs(arc) - 16.0, dull > 0.0 ? abs(lp.y - 18.0) - 53.0 : abs(lp.y + 2.0) - 73.0) < 0.0 && lp.z > 8.0, strap = lp.x < 8.0;      // 집은 손(dull)에서는 집게손가락의 옆이 보이므로 그 앞에서 그친다
 	s.alb *= 0.86 + 0.28 * mid;
-	s.rough = 0.47 + 0.12 * mid;
+	s.rough = 0.47 + 0.12 * mid + dull;      // dull 은 머리 위의 등을 바로 받는 자리에서 쇠처럼 번들거리지 않게 죽이는 몫이다
 	s.metal = 0.0;
 	s.hgt = 0.22 * grain;
 	if (pad) { s.alb *= 0.86; s.rough = 0.60; s.hgt = 0.16 * (sin(lp.x * 1.5) * sin(lp.y * 1.5)); }
-	if (strap) { s.alb *= 0.80; s.rough = 0.72; s.hgt = 0.25 * sin(lp.y * 1.6); }
+	if (strap) { s.alb *= 0.80; s.rough = 0.72; s.hgt = (dull > 0.0 ? 0.09 : 0.25) * sin(lp.y * 1.6); }
 }
 
 void drive_skin(uint i, vec3 lp, vec3 wp, vec3 wn, float edge, float seed, vec4 b, float wear, inout Skin s) {
 	int what = int(prim[i].a.y + 0.5), of = int(b.w + 0.5);
 	if (of == 4) { kiln_skin(wp, wn, seed, b, s); return; }
 	if (of == 8) { cloth_skin(i, lp, wn, seed, b, s); return; }
-	if (of == 9) { glove_skin(lp / prim[i].a.x, wn, seed, s); return; }
+	if (of == 9) { glove_skin(lp / prim[i].a.x + (what == 10 ? GRIP_AT : GLOVE_AT), wn, seed, b.y, s); return; }
 	if (of == 5) { coal_skin(lp, wp, wn, seed, b, s); return; }
 	if (of == 6) { grate_skin(lp, wp, wn, seed, b, s); return; }
 	if (of == 7) { iron_skin(lp, wp, edge, seed, b, wear, int(prim[i].pos.w) == 65, s); return; }

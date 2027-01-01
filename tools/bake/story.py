@@ -50,6 +50,11 @@ TUCK = 84.0                                                        # 드라이�
 WAY = [208, 200, 114, 204]                                         # 요원이 걸어 나가는 문의 구멍
 GONE = 15                                                          # 문이 다 닫힌 장의 번호(StoryScene.gd 와 같다)
 BREATH = [0.80, 0.20, 1.35, 0.0]                                   # 드라이브의 틈에서 새는 빛이 숨 쉬는 결. 한 번에 4.7초쯤 걸린다
+GRAB = 5                                                           # 드라이브를 집는 손이 오므리는 장수(StoryScene.gd 와 같다)
+CARD = [530, 230, 220, 148]                                         # 마지막 복도의 끝에 꽂힌 드라이브
+LIP = [512, 336, 256, 40]                                           # 그 아래를 앞에서 무는 턱
+FIST = [620, 120, 690, 670]                                         # 드라이브를 집은 손과 소매
+TIPS = [620, 184, 180, 200]                                         # 그 가운데 드라이브와 턱을 가리는 데
 SHUT = 23                                                          # 뚜껑이 다 닫힌 장의 번호(StoryScene.gd 와 같다)
 
 # 이름 → (StoryScene.gd 의 page, 눈의 자리(SEEN 과 같다), 굽는 그림들)
@@ -92,11 +97,23 @@ PAGES: dict[str, tuple[int, tuple[float, float], list[dict]]] = {
         {"name": "eye", "box": [380, 190, 520, 300], "scale": 0.75, "spp": 128, "see": ["stand", "drive", "thread"], "lights": EYE, "phase": 0},
         *({"name": f"w{i:02d}", "box": WAY, "scale": 1.5, "spp": 48, "see": ["hall", "who"], "lights": MOON | SKY, "who": 1, "phase": i, "far": 26000.0} for i in range(GONE + 1)),
     ]),
-    "core_end": (21, (640.0, 24.0), [{**s, "dist": 1000.0, "near": 880.0, "far": 5600.0, "phase": 0} for s in (
-        {"name": "hall", "box": STORE, "scale": 0.9, "spp": 96, "see": ["hall", "stand", "drive"], "lights": LAMP | SKY},
-        {"name": "near", "box": [420, 180, 440, 660], "scale": 2.8, "spp": 128, "see": ["stand", "drive"], "lights": LAMP | SKY},
-        {"name": "cone", "box": STORE, "scale": 0.4, "spp": 192, "see": ["hall", "stand", "drive"], "lights": LAMP, "fog": 0.00020, "fog_lights": LAMP, "room": FULL, "air": True},
-        {"name": "eye", "box": [380, 150, 520, 420], "scale": 1.0, "spp": 128, "see": ["stand", "drive", "thread"], "lights": EYE},
+    "core_end": (21, (640.0, 24.0), [{"phase": 0, **s, "dist": 1000.0, "near": 880.0, "far": 5600.0} for s in (
+        {"name": "hall", "box": STORE, "scale": 0.9, "spp": 96, "see": ["hall", "stand", "lip"], "lights": LAMP | SKY, "phase": GRAB + 1},
+        {"name": "near", "box": [420, 180, 440, 660], "scale": 2.8, "spp": 128, "see": ["stand"], "lights": LAMP | SKY, "phase": GRAB + 1},
+        {"name": "shut", "box": [430, 290, 420, 200], "scale": 1.4, "spp": 192, "see": ["stand"], "lights": LAMP | SKY},
+        {"name": "lip", "box": LIP, "scale": 4.0, "spp": 192, "see": ["lip"], "lights": LAMP | SKY},
+        {"name": "cone", "box": STORE, "scale": 0.4, "spp": 192, "see": ["hall", "stand", "lip"], "lights": LAMP, "fog": 0.00020, "fog_lights": LAMP, "room": FULL, "air": True, "phase": GRAB + 1},
+        {"name": "drive", "box": CARD, "scale": 4.0, "spp": 192, "see": ["drive"], "lights": LAMP | SKY},
+        {"name": "eye", "box": CARD, "scale": 4.0, "spp": 192, "see": ["drive", "thread"], "lights": EYE},
+        {"name": "pool", "box": [380, 150, 520, 420], "scale": 1.0, "spp": 192, "see": ["stand"], "lights": EYE},
+        {"name": "pool_lip", "box": LIP, "scale": 2.0, "spp": 192, "see": ["lip"], "lights": EYE},
+    )]),
+    # 거기서 드라이브를 뽑는 손. 다 집은 손은 받침이 없는 데서 찍는다(who 1). 뽑아 든 다음에 크게 보이는 모습이라서다
+    "core_hand": (21, (640.0, 24.0), [{"dist": 1000.0, "near": 880.0, "far": 5600.0, **s} for s in (
+        {"name": "held", "box": CARD, "scale": 4.0, "spp": 192, "see": ["drive"], "lights": LAMP | SKY, "phase": GRAB, "who": 1},
+        *({"name": f"h{i}", "box": FIST, "scale": 1.5, "spp": 96, "see": ["hand"], "lights": LAMP | SKY | RIM, "phase": i} for i in range(1, GRAB)),
+        {"name": f"h{GRAB}", "box": FIST, "scale": 3.0, "spp": 128, "see": ["hand"], "lights": LAMP | SKY | RIM, "phase": GRAB, "who": 1},
+        {"name": "glow", "box": [600, 180, 360, 260], "scale": 1.5, "spp": 192, "see": ["hand"], "lights": EYE, "phase": GRAB, "who": 1},
     )]),
     "end_extract_hi": (10, (700.0, 424.0), [
         {"name": "far", "box": SKYBOX, "scale": 1.0, "spp": 48, "see": ["far"], "lights": SKY, "far": 110000.0},
@@ -450,10 +467,14 @@ def disposal_leave() -> list[Pic]:
     return pics
 
 
+CORE = {**NIGHT, "exposure": 1.95, "cool": [0.95, 0.98, 1.07], "warm": [0.99, 1.0, 1.01]}      # 마지막 복도의 끝 방
+
+
 def core_end() -> list[Pic]:
-    """마지막 복도의 끝. 등이 켜지기 전에는 드라이브의 틈에서 새는 빛만 보인다(scripts/gfx/CoreEnd.gd)."""
-    look = {**NIGHT, "exposure": 1.95, "cool": [0.95, 0.98, 1.07], "warm": [0.99, 1.0, 1.01]}
-    hall, near, cone = (Raw("core_end", n) for n in ("hall", "near", "cone"))
+    """마지막 복도의 끝. 등이 켜지기 전에는 드라이브의 틈에서 새는 빛만 보인다(scripts/gfx/CoreEnd.gd).
+    드라이브를 뽑아 들므로 방과 빈 받침, 드라이브, 그 아래를 앞에서 무는 턱, 드라이브가 내는 빛을 따로 담는다"""
+    look = CORE
+    hall, near, cone, lip, drive, eye, pool, pool_lip, shut = (Raw("core_end", n) for n in ("hall", "near", "cone", "lip", "drive", "eye", "pool", "pool_lip", "shut"))
     air = 0.8 * cv2.GaussianBlur(cone.c, (0, 0), 1.4)
     c = hall.c * hall.al + soft_onto(cone, air, hall)
     c = c + glare(c, hall.scale, look)
@@ -461,12 +482,107 @@ def core_end() -> list[Pic]:
     # 구운 데가 끝나는 가장자리는 어둠에 묻는다. 옆으로 긴 화면에서 그림의 끝이 드러나지 않는다
     edge = (ramp(x, -404.0, -230.0) * ramp(1684.0 - x, 0.0, 174.0) * ramp(826.0 - y, 0.0, 50.0))[..., None].astype(np.float32)
     lit = [[0.0, 0.0], [1.0, 1.0]]
-    pics = [Pic("hall", hall, bake.tone(c, look) * edge, None, "far", quality=80, on=lit)]
-    near.c = near.c + soft_onto(cone, air, near)
-    pics.append(cut_out("near", near, look, "far", shine=False, quality=88, on=lit))
-    glow = eyes("core_end", c, hall, look)
-    glow.more["on"] = lit
-    return [*pics, glow]
+    pics = [Pic("hall", hall, bake.tone(c, look) * edge, None, "room", quality=80, on=lit)]
+    for r in (near, lip, drive):
+        r.c = r.c + soft_onto(cone, air, r)
+    pics.append(cut_out("stand", near, look, "room", shine=False, quality=88, on=lit))
+    # 꽂힌 드라이브가 받침에 드리운 그늘. 뽑으면 걷힌다
+    bare = bake.tone(near.onto(shut, near.c), look) @ bake.LUM
+    dark = bake.tone(shut.c + soft_onto(cone, air, shut), look) @ bake.LUM
+    al = np.clip((1.0 - dark / np.maximum(bare, 1e-3) - 0.03) / 0.97, 0.0, 1.0)[..., None].astype(np.float32) * shut.al
+    pics.append(Pic("shade", shut, np.zeros(al.shape[:2] + (3,), np.float32), al, "shade", quality=70, on=lit))
+    pics.append(cut_out("drive", drive, look, "card", shine=False, quality=90, on=lit))
+    pics.append(cut_out("lip", lip, look, "lip", shine=False, quality=88, on=lit))
+    # 드라이브의 틈에서 새는 빛. 올은 드라이브와 함께 움직이고, 받침에 떨어진 것은 그 자리에 남는다
+    seam = cv2.GaussianBlur(eye.c * eye.al, (0, 0), 0.5)
+    pics.append(Pic("thread", eye, over_light(seam, drive.c * drive.al, look), None, "thread", "light", 90, wave=BREATH, on=lit))
+    pics.append(halo(eye, drive, look))
+    for name, r, under, layer in (("pool", pool, near, "pool"), ("pool_lip", pool_lip, lip, "pool_lip")):
+        x, y = r.grid()
+        soft = ramp(x - r.x, 0.0, 50.0) * ramp(r.x + r.w / r.scale - x, 0.0, 50.0) * ramp(y - r.y, 0.0, 40.0) * ramp(r.y + r.h / r.scale - y, 0.0, 40.0) if name == "pool" else np.ones((r.h, r.w), np.float32)
+        pics.append(Pic(name, r, over_light(cv2.GaussianBlur(r.c * r.al, (0, 0), 0.7), under.onto(r, under.c * under.al), look) * soft[..., None], None, layer, "light", 85, wave=BREATH, on=lit))
+    return pics
+
+
+def halo(eye: Raw, drive: Raw, look: dict) -> Pic:
+    """드라이브의 틈 둘레의 공기에 번진 빛. 판 밖까지 나가므로 넓게 잡아 성기게 담는다"""
+    r = Raw.__new__(Raw)
+    r.dir, r.name = eye.dir, "halo"
+    r.x, r.y, r.scale = CARD[0] - 150.0, CARD[1] - 130.0, 1.0
+    r.w, r.h = CARD[2] + 300, CARD[3] + 260
+    k = r.scale / eye.scale
+    small = cv2.resize(np.minimum(eye.c * eye.al, 1.6), (round(eye.w * k), round(eye.h * k)), interpolation=cv2.INTER_AREA)
+    c = np.zeros((r.h, r.w, 3), np.float32)
+    c[130:130 + small.shape[0], 150:150 + small.shape[1]] = small
+    c = sum(cv2.GaussianBlur(c, (0, 0), s) * w for s, w in ((7.0, 0.30), (20.0, 0.34), (46.0, 0.30)))
+    x, y = r.grid()
+    edge = ramp(x - r.x, 0.0, 60.0) * ramp(r.x + r.w - x, 0.0, 60.0) * ramp(y - r.y, 0.0, 50.0) * ramp(r.y + r.h - y, 0.0, 50.0)
+    return Pic("halo", r, over_light(c, np.full_like(c, 0.01), look) * edge[..., None], None, "thread", "light", 85, wave=BREATH, on=[[0.0, 0.0], [1.0, 1.0]])
+
+
+def core_hand() -> list[Pic]:
+    """드라이브를 뽑는 손. 진행(0~1)은 손이 다가와 다 집을 때까지다. 드라이브보다 앞에 온 손가락은 깊이로 갈라 한 번 더 담는다"""
+    look = CORE
+    held, glow = Raw("core_hand", "held"), Raw("core_hand", "glow")
+    step = [[0.0, 0.0], [0.45, 0.0], [1.0, GRAB - 1.0]]
+    sharp, soft = [[0.97, 0.0], [1.0, 1.0]], [[0.0, 1.0], [0.999, 1.0], [1.0, 0.0]]
+
+    def fist(name: str) -> Raw:
+        """깊이 접힌 주름에서는 광선이 가끔 빗나가 실금이 난다. 주변의 색으로 메운다"""
+        r = Raw("core_hand", name)
+        n = round(1.5 * r.scale) * 2 + 1
+        al = cv2.morphologyEx(r.al[..., 0], cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)))[..., None]
+        near_ = cv2.GaussianBlur(r.c * r.al, (0, 0), 1.2 * r.scale) / np.maximum(cv2.GaussianBlur(r.al[..., 0], (0, 0), 1.2 * r.scale)[..., None], 1e-3)
+        hole = ramp(al - r.al, 0.02, 0.20)
+        r.c = r.c * (1.0 - hole) + near_ * hole
+        r.al = al
+        return r
+
+    def front(r: Raw) -> np.ndarray:
+        """드라이브의 앞판보다 앞에 있는 몫"""
+        z = bake.read(r.dir, r.name, "shape")[..., 3]
+        hit = Raw(r.dir.name, r.name).al[..., 0]           # 메운 실금에는 깊이가 없으므로 주변의 깊이를 쓴다
+        near_ = cv2.GaussianBlur(z * hit, (0, 0), r.scale) / np.maximum(cv2.GaussianBlur(hit, (0, 0), r.scale), 1e-3)
+        return ramp(np.where(hit > 0.9, z, near_), -7.0, -1.0)[..., None].astype(np.float32)      # 드라이브 뒤에 댄 손끝은 -10 까지 나온다
+
+    def crop(p: Pic, box: list[int], scale: float) -> Pic:
+        """그림에서 box 만 잘라 낸다"""
+        x, y = round((box[0] - p.at[0]) * scale), round((box[1] - p.at[1]) * scale)
+        w, h = round(box[2] * scale), round(box[3] * scale)
+        p.rgb, p.al = p.rgb[y:y + h, x:x + w], p.al[y:y + h, x:x + w]
+        p.at, p.size = [box[0], box[1]], [w / scale, h / scale]
+        return p
+
+    frames, tips = [], []
+    for i in range(1, GRAB + 1):
+        r = fist(f"h{i}")
+        whole = cut_out("", r, look, shine=False, quality=80)
+        tip = cut_out("", r, look, shine=False, quality=84)
+        m = front(r)
+        tip.rgb, tip.al = tip.rgb * m, tip.al * m
+        if r.scale > 1.5:
+            size = (round(r.w * 1.5 / r.scale), round(r.h * 1.5 / r.scale))
+            for p in (whole, tip):
+                p.rgb, p.al = cv2.resize(p.rgb, size, interpolation=cv2.INTER_AREA), cv2.resize(p.al, size, interpolation=cv2.INTER_AREA)[..., None]
+        frames.append(whole)
+        tips.append(crop(tip, TIPS, 1.5))
+    hand = film("reach", frames, 3, step, on=soft)
+    near = film("reach_tips", tips, 3, step, on=soft)
+    hand.layer, near.layer = "back", "tips"
+    shut = fist(f"h{GRAB}")
+    still_ = cut_out("fist", shut, look, "back", shine=False, quality=84, on=sharp)
+    tip = cut_out("fist_tips", shut, look, "tips", shine=False, quality=88, on=sharp)
+    m = front(shut)
+    tip.rgb, tip.al = tip.rgb * m, tip.al * m
+    c = cv2.GaussianBlur(glow.c * glow.al, (0, 0), 0.8)
+    al = np.clip(held.onto(glow, held.al), 0.0, 1.0)
+    if al.ndim == 2:
+        al = al[..., None]
+    gx, gy = glow.grid()
+    inside = ((gx > held.x) & (gx < held.x + held.w / held.scale) & (gy > held.y) & (gy < held.y + held.h / held.scale))[..., None]
+    seen = np.maximum(1.0 - al * inside, front(glow))                 # 드라이브에 가린 손가락의 빛은 뺀다
+    return [hand, still_, cut_out("held", held, look, "card", shine=False, quality=90, on=[[0.45, 0.0], [0.95, 1.0]]), near, crop(tip, TIPS, shut.scale),
+            Pic("shine", glow, over_light(c, shut.onto(glow, shut.c * shut.al), look) * seen, None, "shine", "light", 85, wave=BREATH, on=[[0.45, 0.0], [1.0, 1.0]])]
 
 
 def beyond(r: Raw, look: dict) -> Pic:
@@ -613,7 +729,7 @@ def sentinel() -> list[Pic]:
             cut_out("who", who, look, shine=False, quality=92)]
 
 
-MAKE = {"core_end": core_end, "sentinel": sentinel, "rival_old": rival_old, "end_truth": truth, "end_conceal_hi": conceal_hi, "end_conceal_lo": conceal_lo, "end_leave_hi": leave_hi, "end_leave_lo": leave_lo, "end_destroy_hi": destroy_hi, "end_destroy_lo": destroy_lo, "drive": drive, "end_extract_hi": extract_hi, "end_extract_lo": extract_lo, "disposal_extract": disposal_extract, "disposal_destroy": disposal_destroy, "disposal_conceal": disposal_conceal, "disposal_leave": disposal_leave}
+MAKE = {"core_end": core_end, "core_hand": core_hand, "sentinel": sentinel, "rival_old": rival_old, "end_truth": truth, "end_conceal_hi": conceal_hi, "end_conceal_lo": conceal_lo, "end_leave_hi": leave_hi, "end_leave_lo": leave_lo, "end_destroy_hi": destroy_hi, "end_destroy_lo": destroy_lo, "drive": drive, "end_extract_hi": extract_hi, "end_extract_lo": extract_lo, "disposal_extract": disposal_extract, "disposal_destroy": disposal_destroy, "disposal_conceal": disposal_conceal, "disposal_leave": disposal_leave}
 
 
 def cmd_view(a: argparse.Namespace) -> int:
