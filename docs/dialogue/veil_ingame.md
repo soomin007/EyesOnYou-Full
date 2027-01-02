@@ -172,6 +172,14 @@
 |---|---|---|
 | 서치라이트에 걸렸어요. 경비가 더 옵니다. 일단 빛 밖으로 나오세요. | The searchlight caught you. More guards are coming. Get out of the light first. | `_on_searchlight_alert` |
 
+## `stage/StageHud.gd`
+
+전투 화면의 정보.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 하늘색 하트 두 칸은 제가 드린 거예요. 빨간 하트보다 먼저 깎입니다. | The two light-blue hearts are from me. You lose those before the red ones. | `tell_gift` |
+
 ## `stage/StageMidGate.gd`
 
 중간 관문: 통과형 맵의 길목을 막는 문과, 그 문을 여는 세 가지 조건(레버, 구역 경비, 스캔 빔).
@@ -219,7 +227,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 파란 띠가 있는 칸에는 숨을 수 있어요. 거기서 아래를 누르고 계세요. | You can hide in the blue-striped alcoves. Hold the down button. | `_tick_hide_zone` |
+| 파란 띠가 있는 칸에서 아래를 누르고 계세요. 숨어 있으면 총에도 안 맞아요. | Hold the down button in a blue-striped alcove. Bullets can't hit you while you hide. | `_tick_hide_zone` |
 
 ## `stage/StageVeilBeats.gd`
 

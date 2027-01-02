@@ -23,7 +23,7 @@ const JOBS: Array = [
 	"credits_over", "reentry", "reentry_last", "reentry_few", "endingbook", "endingbook_full", "ending_again", "disposal", "disposal_destroy", "disposal_conceal", "disposal_leave",
 	"disposal_hold_extract", "disposal_hold_destroy", "disposal_hold_conceal", "disposal_hold_leave", "disposal_room", "archive",
 	"archive_log", "tutorial", "core_tunnel", "core_tunnel_deep", "core_tunnel_ask", "core_tunnel_grab", "core_tunnel_pull", "core_tunnel_dark", "core_tunnel_wake", "core_tunnel_seek", "core_tunnel_talk",
-	"lock_cutscene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal",
+	"rival_scene", "talk_veil", "talk_rival", "talk_long", "fake_clear", "doc_paper", "doc_terminal",
 	"epilogue", "mid_gate", "shiny", "secret_door", "archive_hint", "lever_prompt", "core_tag", "playground", "playground_goal",
 	"orientation", "caption", "tutorial_jump", "tutorial_attack", "tutorial_levelup", "tutorial_skill", "tutorial_dash", "tutorial_done", "pause",
 	"pause_late", "clear_banner", "combat", "explosion", "hud_skills", "hud_first", "hud_low", "hud_bright", "hud_dawn", "hud_boss_room",
@@ -476,8 +476,8 @@ func _route_map(id: String, stage_idx: int, want: String) -> void:
 	# 하트. 막 안에서는 깎인 채로 보이고, 막이 바뀌는 지도에서는 깎인 채로 왔어도 가득 차 보여야 한다. 마지막 지도에는 가장 많은 일곱 칸을 놓는다.
 	GameState.player_max_hp = 7 if stage_idx == 14 else (3 if stage_idx < 4 else 4)
 	GameState.player_hp = int([3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 2, 2, 1, 2, 3][stage_idx])
-	GameState.rival_lock_beat4_shown = stage_idx > 9
-	GameState.rival_lock_beat5_shown = stage_idx > 12
+	GameState.rival_talk4_shown = stage_idx > 9
+	GameState.rival_talk5_shown = stage_idx > 12
 	if stage_idx == 0:
 		GameState.seen_enemies = []
 	elif stage_idx < 3:
@@ -1509,9 +1509,9 @@ func _job(id: String) -> void:
 			GameState.rival_kills = 1
 			var dlg := StoryDialogue.new()
 			var lines: Array = {
-				"talk_veil": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}, {"who": "veil", "text": "하트가 또 잠겼습니다. 남은 하트로 버티세요.\n...그리고 방금 그 말, 기록을 찾아보니까 사실이네요."}],
-				"talk_rival": [{"who": "rival", "text": "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n남은 걸로도 임무는 할 수 있잖아."}, {"who": "rival", "text": "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?"}],
-				"talk_long": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}],
+				"talk_veil": StageRivalMarks.talk_lines(4, false).slice(1, 2) + StageRivalMarks.talk_lines(5, false).slice(1),
+				"talk_rival": StageRivalMarks.talk_lines(4, false).slice(0, 1) + StageRivalMarks.talk_lines(5, false).slice(0, 1),
+				"talk_long": StageRivalMarks.talk_lines(4, false).slice(1, 2),
 			}[id]
 			dlg.open(lines)
 			s.add_child(dlg)
@@ -1700,11 +1700,11 @@ func _job(id: String) -> void:
 			await _frames(110)
 			await _save(id)
 			await _clean(n)
-		"lock_cutscene":
+		"rival_scene":
 			var s := _stage("route_pump_station", GameState.act_start_stage(3))
 			await _frames(40)
 			_protect()
-			s.call("_play_rival_lock_beat", 4, 0)
+			s.call("_play_rival_talk", 4, 0)
 			await _frames(170)
 			await _save(id)
 			await _clean(s)
@@ -1887,9 +1887,9 @@ func _job(id: String) -> void:
 			s.call("_show_veil_subtitle", "SENTINEL은 요원을 따라옵니다. 이 구멍 위로 유인해 주세요. 증기로 떨어뜨리겠습니다.", 6.0)
 			await _frames(70)
 			if id == "subs_rival":
-				(s.get("subtitles") as Object).call("_show_rival_subtitle", "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?", 6.0)
+				(s.get("subtitles") as Object).call("_show_rival_subtitle", str((StageRivalMarks.talk_lines(5, false)[0] as Dictionary)["text"]), 6.0)
 			else:
-				s.call("_show_veil_subtitle", "파란 띠가 있는 칸에는 숨을 수 있어요. 거기서 아래를 누르고 계세요.", 6.0)
+				s.call("_show_veil_subtitle", "파란 띠가 있는 칸에서 아래를 누르고 계세요. 숨어 있으면 총에도 안 맞아요.", 6.0)
 			await _frames(90)
 			await _save(id)
 			await _clean(s)
@@ -2103,7 +2103,6 @@ func _job(id: String) -> void:
 		"film_parting", "film_parting_lo":
 			_fresh(14)
 			GameState.disposal_choice = GameState.DISPOSAL_LEAVE
-			GameState.rival_locks_broken = 2
 			GameState.held = {"train": 1, "steam": 1, "gun": 1} if id == "film_parting" else {"train": 2, "steam": 2, "gun": 2}
 			GameState.record_route_choice(_route("route_escape_leave"), "")
 			GameState.current_segment = 2

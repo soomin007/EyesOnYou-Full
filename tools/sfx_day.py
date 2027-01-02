@@ -862,17 +862,6 @@ def fallin(i: int) -> np.ndarray:
     return here(filt(np.tanh(out * 0.9), 70, 4200, 2), 0.24, n, i)
 
 
-def freed(_: int) -> np.ndarray:
-    """잠겨 있던 체력 칸이 풀리는 소리. 쇠고리가 철컥 끊어지고, 회복할 때의 음이 그 뒤로 올라간다."""
-    m = Made(1355)
-    n = int(1.15 * R)
-    snap = 0.8 * hinge(m, n, 330.0, 0.045, 0.5) + 0.45 * strike(m, n, [[1240, 0.050, 1.0], [1960, 0.040, 0.9], [2890, 0.026, 0.7], [4130, 0.015, 0.4]], 0.3)
-    out = 0.80 * snap + at_(0.50 * strike(m, n, [[1510, 0.034, 1.0], [2380, 0.024, 0.8], [3490, 0.015, 0.5]], 0.3), 0.070, n)
-    for sec, hz, g in ((0.150, SOL4, 0.70), (0.225, RE5, 0.80), (0.300, SOL5, 1.0)):
-        out += at_(g * wood(n, hz, 0.20, 0.8), sec, n)
-    return here(out + at_(0.30 * air(n, SOL4, 0.10, 0.22, 1356).mean(1), 0.150, n), 0.18, n, 1)
-
-
 def shift(_: int) -> np.ndarray:
     """보스가 모습을 바꾸는 소리. 장갑판이 철컥, 철컥, 철컥 자리를 옮기고 그 밑에서 모터가 차오른다."""
     m = Made(1610)
@@ -1077,7 +1066,6 @@ CUES: dict = {
     "hook_catch": [switch, 3, 56, "plate_step_active"],      # light_clunk 를 빌리면 어두운 방에서 불이 켜지는 소리로 바뀌어 난다(NightSound._tap)
     "boss_slam": [slam, 2, 64, "bomb_explode"],
     "collapse": [fallin, 2, 56, "bomb_explode"],
-    "lock_break": [freed, 1, 64, "gate_unlock"],
     "boss_phase_change": [shift, 1, 64, ""],
     "boss_death": [wreck, 1, 64, ""],
     "boss_stall": [stall, 1, 48, "hatch_open"],

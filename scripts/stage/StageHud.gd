@@ -34,7 +34,7 @@ func _build_hud() -> void:
 	_build_place()
 	_build_strip()
 	_refresh_hud()
-	host.rival_marks._maybe_rival_lock_beat()
+	host.rival_marks._maybe_rival_talk()
 	_build_keys()
 
 # 화면 모서리에 붙는 어두운 판. 안의 글이 길어지면 화면 안쪽으로만 늘어난다.
@@ -193,8 +193,7 @@ func _refresh_hud() -> void:
 	for c in _corners:
 		if canvas.visible and c.modulate.a > 0.1:
 			VeilFace.plates.append(c.get_global_rect())
-	# 실효 최대 체력(잠금 반영)만큼의 하트와, 잠긴 칸만큼의 보라 하트. 빼앗긴 칸은 사라지지 않고 보인다.
-	hp_hearts.set_state(GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
+	hp_hearts.set_state(GameState.player_hp, GameState.effective_max_hp(), Difficulty.hearts())
 	level_label.text = "LV %d" % GameState.player_level
 	xp_bar.aim(float(GameState.player_xp) / maxf(1.0, float(GameState.xp_to_next())))
 	score_label.text = "SCORE %d" % GameState.score
@@ -247,11 +246,10 @@ static func route_name() -> String:
 		_named = PackedStringArray([rid, RouteData.place_name(rid)])
 	return _named[1]
 
-# 잠금 컷씬 뒤의 맥동을 멈춘다(StageRivalMarks 의 타이머가 부른다).
-func _calm_hearts() -> void:
-	if is_instance_valid(hp_hearts):
-		hp_hearts.pulse_locks = false
-		hp_hearts.queue_redraw()
+# 난이도가 더 주는 칸(신입 요원)은 줄의 끝에 있어서 맨 먼저 깎인다. 그것이 처음 꺼지는 순간에 무엇인지 말한다. 요원이 하트를 보고 있을 때다.
+func tell_gift() -> void:
+	if Difficulty.hearts() > 0 and GameState.player_hp == GameState.effective_max_hp() - 1 and not NightRules.on:
+		host.subtitles.tell("하늘색 하트 두 칸은 제가 드린 거예요. 빨간 하트보다 먼저 깎입니다.", 3.6, null, {"topic": "gift_heart", "wait": 6.0})
 
 # 폰에서 화면 위의 두 칸을 줄인다. 중요한 것이 그 뒤에 놓이는 방에서 부른다. 체력과 VEIL 의 얼굴은 남고, 단추가 이미 알려 주는 스킬과
 # 경험치와 방의 이름은 거둔다. 방의 이름과 번호는 일시정지 화면에도 있다.

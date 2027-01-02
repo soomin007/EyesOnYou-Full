@@ -95,7 +95,6 @@ const CAPTION_MAP: Dictionary = {
 	"player_hurt": "요원이 다침",
 	"player_death": "요원이 쓰러짐",
 	"hp_collect": "체력을 회복함",
-	"lock_break": "잠긴 체력 칸이 풀림",
 }
 
 func _ready() -> void:

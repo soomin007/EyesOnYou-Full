@@ -417,6 +417,7 @@ func _on_player_damaged() -> void:
 	_edge_flash(Color(0.84, 0.07, 0.10, 0.36), 0.05, 0.34)
 	_camera_shake(6.0, 0.18)
 	VeilFace.feel("worry", 1.4)
+	hud.tell_gift()
 
 func _on_player_revived() -> void:
 	# 부활 · 강한 흰 플래시 (전체 화면이 잠깐 밝아짐)
@@ -673,11 +674,8 @@ func _debris_mark_platforms() -> Array:
 func _run_glitch(duration: float, peak: float) -> void:
 	rival_marks._run_glitch(duration, peak)
 
-func _break_rival_lock(count: int) -> void:
-	rival_marks._break_rival_lock(count)
-
-func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
-	rival_marks._play_rival_lock_beat(act_num, tries_left)
+func _play_rival_talk(act_num: int, tries_left: int = 24) -> void:
+	rival_marks._play_rival_talk(act_num, tries_left)
 
 func _show_clear_banner(lines: Array, veil_line: String) -> void:
 	stage_clear._show_clear_banner(lines, veil_line)

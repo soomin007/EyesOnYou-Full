@@ -193,10 +193,9 @@ func _build_status(at: Rect2, tight: bool) -> void:
 	count.position = at.position
 	count.size.y = at.size.y
 	page.add_child(count)
-	var life: Vector3i = _life()
 	hearts = HeartRow.new()
 	hearts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hearts.set_state(life.x, life.y, life.z)
+	hearts.set_state(RouteData.entry_hp(), GameState.effective_max_hp(), Difficulty.hearts())      # 다음 방에 들어설 때의 하트
 	hearts.size = hearts.custom_minimum_size
 	hearts.scale = Vector2.ONE * minf(0.84 if not tight else 0.64, (at.size.x * 0.6) / hearts.size.x)
 	hearts.position = Vector2(at.end.x - hearts.size.x * hearts.scale.x, at.position.y + (at.size.y - hearts.size.y * hearts.scale.y) * 0.5)
@@ -211,17 +210,6 @@ func _roll_count(from: int, to: int) -> void:
 	var tw: Tween = create_tween()
 	tw.tween_interval(0.8)
 	tw.tween_method(func(v: float) -> void: count.text = _stage_of(roundi(v)), float(from), float(to), 1.2)
-
-# 다음 방에 들어설 때의 하트. 차례대로 지금 칸, 최대 칸, 라이벌이 잠근 칸이다.
-# 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸을 멀쩡한 하트로 둔다. 잠그는 장면은 방에 들어간 뒤에 나온다(StageRivalMarks).
-func _life() -> Vector3i:
-	var locks: int = GameState.rival_locks_active()
-	var act: int = GameState.act_for_stage(GameState.current_stage)
-	var soon: int = 0
-	if GameState.is_act_start(GameState.current_stage) \
-			and ((act == 3 and locks >= 1 and not GameState.rival_lock_beat4_shown) or (act == 4 and locks >= 2 and not GameState.rival_lock_beat5_shown)):
-		soon = 1
-	return Vector3i(RouteData.entry_hp() + soon, GameState.effective_max_hp() + soon, locks - soon)
 
 func _build_cards(from: Vector2, box: Vector2, gap: float, tight: bool, plain: bool = false) -> void:
 	var px: int = _name_size(box.x, tight)

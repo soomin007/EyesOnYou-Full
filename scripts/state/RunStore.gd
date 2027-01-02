@@ -54,14 +54,12 @@ static func store_run_state(cf: ConfigFile, section: String) -> void:
 	# §9 간파율 축적 · 기존 run.cfg 미저장 필드였음(이어하기 시 소실). 스냅샷 정합을 위해 추가.
 	cf.set_value(section, "rival_lure_shown", GameState.rival_lure_shown)
 	cf.set_value(section, "rival_lure_followed", GameState.rival_lure_followed)
-	cf.set_value(section, "rival_locks_broken", GameState.rival_locks_broken)
 	cf.set_value(section, "kills_total", GameState.kills_total)
 	cf.set_value(section, "run_play_secs", GameState.run_play_secs)
 	cf.set_value(section, "stage_time_log", GameState.stage_time_log)
-	# 2026-08-25 감사 B-3 · 잠금 컷씬 플래그가 rival_locks_broken과 짝인데 미저장이라
-	# 이어하기마다 컷씬이 재생됐다. 보스 인트로 1회 가드도 동반 저장.
-	cf.set_value(section, "rival_lock_beat4_shown", GameState.rival_lock_beat4_shown)
-	cf.set_value(section, "rival_lock_beat5_shown", GameState.rival_lock_beat5_shown)
+	# 이 판에서 이미 본 장면. 적어 두지 않으면 이어 할 때마다 다시 나온다.
+	cf.set_value(section, "rival_talk4_shown", GameState.rival_talk4_shown)
+	cf.set_value(section, "rival_talk5_shown", GameState.rival_talk5_shown)
 	cf.set_value(section, "boss_intro_seen_run", GameState.boss_intro_seen_run)
 	# 보스전에서 닿은 단계(§9.4, 2026-09-04). 이어하기도 닿은 단계에서 다시 선다.
 	cf.set_value(section, "rival_phase_reached", GameState.rival_phase_reached)
@@ -226,15 +224,13 @@ static func restore_run_state(cf: ConfigFile, section: String) -> void:
 	GameState.last_stage_secs = float(cf.get_value(section, "last_stage_secs", 0.0))
 	GameState.rival_lure_shown = int(cf.get_value(section, "rival_lure_shown", 0))
 	GameState.rival_lure_followed = int(cf.get_value(section, "rival_lure_followed", 0))
-	GameState.rival_locks_broken = int(cf.get_value(section, "rival_locks_broken", 0))
 	GameState.kills_total = int(cf.get_value(section, "kills_total", 0))
 	GameState.run_play_secs = float(cf.get_value(section, "run_play_secs", 0.0))
 	GameState.stage_time_log = []
 	for t in cf.get_value(section, "stage_time_log", []):
 		GameState.stage_time_log.append(str(t))
-	# 2026-08-25 감사 B-3/A-1 · 잠금 컷씬 플래그·보스 인트로 가드·막 검문 스냅샷 복원.
-	GameState.rival_lock_beat4_shown = bool(cf.get_value(section, "rival_lock_beat4_shown", false))
-	GameState.rival_lock_beat5_shown = bool(cf.get_value(section, "rival_lock_beat5_shown", false))
+	GameState.rival_talk4_shown = bool(cf.get_value(section, "rival_talk4_shown", cf.get_value(section, "rival_lock_beat4_shown", false)))      # 뒤엣것은 예전 저장 파일의 이름
+	GameState.rival_talk5_shown = bool(cf.get_value(section, "rival_talk5_shown", cf.get_value(section, "rival_lock_beat5_shown", false)))
 	GameState.boss_intro_seen_run = bool(cf.get_value(section, "boss_intro_seen_run", false))
 	GameState.rival_phase_reached = int(cf.get_value(section, "rival_phase_reached", 0))
 	GameState.boss_phase_reached = mini(int(cf.get_value(section, "boss_phase_reached", 0)), 3)      # 예전 판에는 넷째 페이즈가 있었다

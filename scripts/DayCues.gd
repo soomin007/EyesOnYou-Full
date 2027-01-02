@@ -5,8 +5,8 @@ extends RefCounted
 # 묶음(assets/bgm/day/)마다, 소리마다 [시작 바이트, 바이트 수, 제 층의 크기에 맞추는 dB] 들이다. 여럿이면 번갈아 튼다.
 # day_fx 는 게임이 켜진 뒤에 받고, 나머지는 그 소리가 나는 곳에 들어갈 때 SfxPlayer.bring 으로 받는다.
 
-const BYTES: Dictionary = {"day_fx": 1111516, "day_line": 172597, "day_cut": 511889, "day_thread": 386392, "day_arms": 27782}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
-const MARK: Dictionary = {"day_fx": "ac2a52d7", "day_line": "98d3d3cc", "day_cut": "93fa1a92", "day_thread": "cefeca7e", "day_arms": "69bbfcaa"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
+const BYTES: Dictionary = {"day_fx": 1101695, "day_line": 172597, "day_cut": 511889, "day_thread": 386392, "day_arms": 27782}          # 묶음의 크기. 받은 것이 이와 다르면 표와 짝이 맞지 않는 다른 판의 파일이다
+const MARK: Dictionary = {"day_fx": "c8d4e472", "day_line": "98d3d3cc", "day_cut": "93fa1a92", "day_thread": "cefeca7e", "day_arms": "69bbfcaa"}          # 묶음의 내용으로 지은 글자. 받는 주소에 붙여서, 소리를 고치면 브라우저가 쥐고 있던 것을 쓰지 않게 한다
 const PACK: Dictionary = {
 	"day_fx": {
 		"bullet_fire": [[0, 7940, 2.1], [7940, 7940, 2.0], [15880, 7940, 1.5], [23820, 7940, 3.0]],
@@ -84,16 +84,15 @@ const PACK: Dictionary = {
 		"hook_catch": [[990381, 2507, -18.9], [992888, 2507, -12.5], [995395, 1880, -11.9]],
 		"boss_slam": [[997275, 8985, -4.8], [1006260, 8985, -4.1]],
 		"collapse": [[1015245, 9142, -5.5], [1024387, 9142, -6.1]],
-		"lock_break": [[1033529, 9821, -0.6]],
-		"boss_phase_change": [[1043350, 12537, 2.9]],
-		"boss_death": [[1055887, 19643, -0.4]],
-		"boss_stall": [[1075530, 9586, -5.0]],
-		"blast_layer": [[1085116, 11701, -10.2]],
-		"envelope": [[1096817, 6477, -18.7]],
-		"ui_focus": [[1103294, 1096, -37.6], [1104390, 1096, -38.0]],
-		"ui_confirm": [[1105486, 1827, -22.3]],
-		"ui_cancel": [[1107313, 1827, -14.8]],
-		"ui_pause_open": [[1109140, 2376, -23.2]],
+		"boss_phase_change": [[1033529, 12537, 2.9]],
+		"boss_death": [[1046066, 19643, -0.4]],
+		"boss_stall": [[1065709, 9586, -5.0]],
+		"blast_layer": [[1075295, 11701, -10.2]],
+		"envelope": [[1086996, 6477, -18.7]],
+		"ui_focus": [[1093473, 1096, -37.6], [1094569, 1096, -38.0]],
+		"ui_confirm": [[1095665, 1827, -22.3]],
+		"ui_cancel": [[1097492, 1827, -14.8]],
+		"ui_pause_open": [[1099319, 2376, -23.2]],
 	},
 	"day_line": {
 		"box_knock": [[0, 3760, -3.9], [3760, 3760, -4.0]],
@@ -197,7 +196,6 @@ const LIKE: Dictionary = {
 	"hook_catch": "plate_step_active",
 	"boss_slam": "bomb_explode",
 	"collapse": "bomb_explode",
-	"lock_break": "gate_unlock",
 	"boss_stall": "hatch_open",
 	"blast_layer": "hatch_open",
 	"envelope": "hatch_open",

@@ -28,7 +28,7 @@ const LAYERS: Array = [
 	["bomb_explode", "enemy_bomber_explode", "boss_slam", "hand_slam", "collapse", "blast_layer", "cave_fall", "ring_smash", "ring_land", "shutter_burst", "cover_break",
 		"boss_missile_launch", "boss_stall", "boss_steam", "jet", "train_pass", "train_call", "train_go", "train_stop", "train_slam", "beam_knock",
 		"shutter", "gate_up", "gate_down", "gate_land", "weight_hoist", "hatch_open", "gate_unlock", "drop_platform_descend", "water_rise", "power_cut", "blackout_fade_in",
-		"light_clunk", "plug_in", "lock_break", "drive_out", "veil_take", "old_breath", "enemy_call", "station_wake", "station_rest"],
+		"light_clunk", "plug_in", "drive_out", "veil_take", "old_breath", "enemy_call", "station_wake", "station_rest"],
 	# 3층. 요원의 총, 적의 총, 맞은 적과 쓰러진 적, 던지기, 판의 결과
 	["bullet_fire", "mg_fire", "enemy_patrol_fire", "enemy_sniper_fire", "gun_ours", "bullet_impact_enemy", "enemy_hurt", "bullet_deflect_shield", "enemy_death", "boss_hurt",
 		"enemy_notice", "lamp_break", "drip_hit", "box_knock", "box_loose", "thread_hit", "cloth_hit", "letter_pluck", "turret_turn", "panel_fall",

@@ -34,8 +34,8 @@ static func start(from: int = 0) -> void:
 	GameState.start_main_game()
 	GameState.playground_active = true
 	GameState.seen_enemies = BestiaryData.all_ids()
-	GameState.rival_lock_beat4_shown = true
-	GameState.rival_lock_beat5_shown = true
+	GameState.rival_talk4_shown = true
+	GameState.rival_talk5_shown = true
 	GameState.learn("marks")
 	for id: String in ["dash", "double_jump", "fire_boost", "fire_boost", "fire_boost"]:
 		GameState.add_skill(id)

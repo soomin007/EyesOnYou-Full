@@ -16,7 +16,7 @@ extends Node
 # 예전 소리로 되돌릴 것. 사용자가 새것을 고르지 않은 소리의 이름을 여기에 적는다. 소리의 이름(예: "bullet_fire")과 자리의 이름(예: "boss_slam")을 모두 받는다
 const SKIP: Array[String] = []
 # 음이 있는 소리. 높이를 흔들면 음이 어긋난다
-const TUNED: Array[String] = ["xp_collect", "lock_break", "levelup", "stage_clear_chime", "challenge_clear", "siren_flash",
+const TUNED: Array[String] = ["xp_collect", "levelup", "stage_clear_chime", "challenge_clear", "siren_flash",
 	"enemy_notice", "enemy_sniper_charge", "enemy_call", "boss_alert_text", "ui_focus", "ui_confirm", "ui_cancel", "ui_pause_open",
 	"thread_hit", "thread_cut", "letter_pluck", "last_thread", "eye_wake", "eyes_stand",
 	"veil_take", "line_retake", "old_breath", "turret_turn", "turret_aim", "gun_ours", "train_call", "lamp_lit", "station_wake", "station_rest"]

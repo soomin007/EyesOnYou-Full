@@ -1124,7 +1124,6 @@ func _anew(last: int) -> bool:
 # 이 장까지 넘긴 판으로 그 장을 연다.
 func _open_at(chapter: int) -> void:
 	GameState.rival_phase_reached = chapter
-	GameState.rival_locks_broken = mini(chapter, 2)
 	GameState.player_hp = GameState.effective_max_hp()
 	var last: int = _stage.get_instance_id()
 	SceneRouter.go(get_tree(), SceneRouter.STAGE)

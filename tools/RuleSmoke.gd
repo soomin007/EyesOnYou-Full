@@ -98,8 +98,8 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"cover", "wave_count", "side_trip", "ending_record", "last_run", "death_cause", "death_fit", "golden", "gate_orbs", "ace", "practice", "slow_time", "run_start", "early_click", "pause_keys",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "hush", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "drive_pull", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
-	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "gold_gear", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lob_back", "fallen_gun", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
+	"tap_fullscreen", "rival_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "gold_gear", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lob_back", "fallen_gun", "bay_cover", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -112,8 +112,8 @@ func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: in
 	GameState.start_main_game()
 	GameState.current_stage = stage_idx
 	# 막 4와 막 5의 첫 방에서 하트가 잠기는 장면이 재는 도중에 게임을 멈추지 않게 한다. 그 장면을 보는 규칙(lock_scene, cable_wait)은 pre 에서 되돌린다.
-	GameState.rival_lock_beat4_shown = true
-	GameState.rival_lock_beat5_shown = true
+	GameState.rival_talk4_shown = true
+	GameState.rival_talk5_shown = true
 	if pre.is_valid():
 		pre.call()
 	GameState.seen_enemies = BestiaryData.all_ids()
@@ -2691,7 +2691,7 @@ func _slow_time_case() -> void:
 	# 체력을 잠그는 사이에 쓰러진다
 	var pump: Node = await _boot("route_pump_station", 9)
 	_clear_enemies()
-	(pump.get("rival_marks") as StageRivalMarks)._play_rival_lock_beat(4, 0)
+	(pump.get("rival_marks") as StageRivalMarks)._play_rival_talk(4, 0)
 	await get_tree().create_timer(0.3, true, false, true).timeout
 	_die_now()
 	await get_tree().create_timer(1.6, true, false, true).timeout
@@ -2761,7 +2761,7 @@ func _slow_by(stage: Node, kind: String) -> void:
 		"보스의 한 장이 끝남":
 			(stage.get("hall") as FinalStage).freeze(0.12, 0.35, 0.5)
 		"체력 잠금":
-			(stage.get("rival_marks") as StageRivalMarks)._play_rival_lock_beat(4, 0)
+			(stage.get("rival_marks") as StageRivalMarks)._play_rival_talk(4, 0)
 		"사망":
 			(stage.get("death") as StageDeath)._on_player_died()
 	stage.set("goal_reached", true)   # 박자 뒤에 오는 컷씬은 열지 않는다
@@ -3552,7 +3552,7 @@ func _say_pace_case() -> void:
 			on.queue_free()
 		_check("%s: 물음표 방의 말투가 문장마다 맞고 폭에 들어간다" % str(l[0]), out.is_empty(), " | ".join(out))
 	# 이야기가 나오는 장면에서 둘째 문장이나 그 뒤의 문장에 말투를 적은 줄은, 어느 말로 옮겨도 문장 수가 같아야 한다. 어긋나면 엉뚱한 문장이 느려진다.
-	var story: Array = StageRivalMarks.lock_lines(4, false) + StageRivalMarks.lock_lines(4, true) + StageRivalMarks.lock_lines(5, false) + SentinelDirector.REVEAL
+	var story: Array = StageRivalMarks.talk_lines(4, false) + StageRivalMarks.talk_lines(4, true) + StageRivalMarks.talk_lines(5, false) + SentinelDirector.REVEAL
 	for l: Array in Loc.ready_langs():
 		Loc.use(str(l[0]))
 		var off: PackedStringArray = PackedStringArray()
@@ -3776,7 +3776,7 @@ func _pause_holds_case() -> void:
 	# 라이벌이 체력을 잠그기 직전, 세계가 느려지는 1초
 	stage = await _hold_at("route_pump_station", 9)
 	Engine.time_scale = 1.0
-	stage.call("_play_rival_lock_beat", 4, 0)
+	stage.call("_play_rival_talk", 4, 0)
 	for step in ["멈춘 동안에는 체력을 잠그는 장면이 메뉴 밑에서 열리지 않는다", "메뉴를 닫으면 그 장면이 처음부터 열린다"]:
 		await get_tree().create_timer(0.2, true, false, true).timeout
 		await _tap(_key(KEY_ESCAPE))
@@ -4535,9 +4535,9 @@ func _pressed(code: Key) -> InputEventKey:
 	return e
 
 # ㊵ 하트가 왜 잠겼는지 말해 주는 장면은 이것뿐이다. 첫 방에서 못 봤으면 다음 방에서 나와야 한다.
-func _lock_scene_case() -> void:
+func _rival_scene_case() -> void:
 	RunStore.path = SMOKE_RUN
-	for pair in [["route_freight_lift", 9, 3, "rival_lock_beat4_shown"], ["route_relay_station", 12, 5, "rival_lock_beat5_shown"]]:
+	for pair in [["route_freight_lift", 9, 3, "rival_talk4_shown"], ["route_relay_station", 12, 5, "rival_talk5_shown"]]:
 		var flag: String = pair[3]
 		get_tree().current_scene = null
 		var stage: Node = await _boot(str(pair[0]), int(pair[1]), func() -> void:
@@ -5289,7 +5289,7 @@ func _cable_wait_case() -> void:
 	stage.queue_free()
 	await get_tree().process_frame
 	stage = await _boot("route_freight_lift", 9, func() -> void:
-		GameState.rival_lock_beat4_shown = false
+		GameState.rival_talk4_shown = false
 		GameState.player_max_hp = 3) as Stage
 	p = stage.player as Player
 	for e in get_tree().get_nodes_in_group("enemy"):
@@ -6900,20 +6900,73 @@ func _fire_floor_case() -> void:
 	yard.queue_free()
 	await get_tree().process_frame
 
+# 대피 칸에 숨으면 빛줄기만이 아니라 총알도, 저격도, 개머리판도 닿지 않는다. 그 대신 숨은 채로는 쏘지 못한다.
+func _bay_cover_case() -> void:
+	var stage: Stage = await _boot("route_scanner_sweep", 9) as Stage
+	_clear_foes()
+	var p := stage.player as Player
+	p.global_position = Vector2(900.0, stage.GROUND_Y - 1.0)
+	p.facing = 1
+	for hid: bool in [false, true]:
+		if hid:
+			Input.action_press("move_down")
+		await _ticks(40)
+		var what: String = "숨었을 때" if hid else "서 있을 때"
+		_check("%s, 숨은 것으로 친다" % what if hid else "%s, 숨은 것이 아니다" % what, p.hiding == hid)
+		var lost: Array[int] = []
+		var shot := EnemyBullet.new()
+		shot.velocity = Vector2(-620.0, 0.0)
+		shot.position = p.global_position + Vector2(150.0, -30.0)
+		stage.add_child(shot)
+		p.invuln = 0.0
+		GameState.player_hp = 3
+		await _ticks(24)
+		lost.append(3 - GameState.player_hp)
+		var flew: bool = is_instance_valid(shot) and shot.global_position.x < p.global_position.x - 40.0
+		if is_instance_valid(shot):
+			shot.queue_free()
+		for kind: int in [1, 0]:                       # 저격수, 경비
+			var foe: Enemy = stage.waves._spawn_enemy(kind, p.global_position + Vector2(300.0 if kind == 1 else 40.0, 0.0), 0, -1, false, true, {"post": true})
+			foe.set_physics_process(false)
+			p.invuln = 0.0
+			GameState.player_hp = 3
+			if kind == 1:
+				var sniper := foe.behavior as SniperBehavior
+				sniper.aim_lock_point = p.global_position + Vector2(0.0, -28.0)
+				await _ticks(2)
+				sniper._fire()
+			else:
+				foe.dir = -1
+				lost.append(0 if (foe.behavior as PatrolBehavior).strike.meets(p) else -1)
+			if kind == 1:
+				lost.append(3 - GameState.player_hp)
+			foe.queue_free()
+			await _ticks(2)
+		_check("%s, 총알과 저격" % what, lost[0] == (0 if hid else 1) and lost[1] == (0 if hid else 1) and flew == hid, str(lost))
+		_check("%s, 바로 앞의 경비가 개머리판을 %s" % [what, "휘두르지 않는다" if hid else "휘두른다"], lost[2] == (-1 if hid else 0), str(lost))
+		p.attack_cd = 0.0
+		var mine: int = get_tree().get_nodes_in_group("player_bullet").size()
+		Input.action_press("attack")
+		await _ticks(6)
+		Input.action_release("attack")
+		_check("%s, 총을 %s" % [what, "쏘지 못한다" if hid else "쏜다"], (get_tree().get_nodes_in_group("player_bullet").size() > mine) != hid)
+	Input.action_release("move_down")
+	stage.queue_free()
+
 # 지도의 하트. 고른 길로 들어가 게임 화면의 하트와 견준다. 막 안에서는 깎인 채로, 막이 바뀌는 지도에서는 가득 찬 채로 보여야 한다.
-# 막4와 막5의 첫 지도에서는 라이벌이 곧 잠글 칸이 아직 멀쩡하다. 하트가 가장 많고 갈 방이 하나뿐이어도 스테이지 번호와 겹치지 않는지도 잰다.
+# 체력의 칸은 어느 막에서나 그대로다. 하트가 가장 많고 갈 방이 하나뿐이어도 스테이지 번호와 겹치지 않는지도 잰다.
 func _map_hearts_case() -> void:
 	RunStore.path = SMOKE_RUN
 	get_tree().current_scene = null
-	# 이름, 스테이지, 지금 칸, 카드로 늘린 최대 칸, 난이도 / 지도와 방에 보일 하트(찬 칸, 최대 칸, 잠긴 칸)
+	# 이름, 스테이지, 지금 칸, 카드로 늘린 최대 칸, 난이도 / 지도와 방에 보일 하트(찬 칸, 최대 칸, 그 가운데 난이도가 더 준 하늘색 칸)
 	for row in [
 		["막 안", 1, 1, 3, Difficulty.FIELD, Vector3i(1, 3, 0), Vector3i(1, 3, 0)],
 		["막2의 첫 지도", 3, 1, 3, Difficulty.FIELD, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
-		["막4의 첫 지도", 9, 1, 4, Difficulty.FIELD, Vector3i(4, 4, 0), Vector3i(3, 3, 1)],
-		["막4 안", 10, 2, 4, Difficulty.FIELD, Vector3i(2, 3, 1), Vector3i(2, 3, 1)],
-		["막5의 첫 지도", 12, 1, 5, Difficulty.FIELD, Vector3i(4, 4, 1), Vector3i(3, 3, 2)],
-		["신입 요원의 막 안", 1, 4, 3, Difficulty.ROOKIE, Vector3i(4, 5, 0), Vector3i(4, 5, 0)],
-		["신입 요원의 막5 첫 지도", 12, 1, 5, Difficulty.ROOKIE, Vector3i(6, 6, 1), Vector3i(5, 5, 2)],
+		["막4의 첫 지도", 9, 1, 4, Difficulty.FIELD, Vector3i(4, 4, 0), Vector3i(4, 4, 0)],
+		["막4 안", 10, 2, 4, Difficulty.FIELD, Vector3i(2, 4, 0), Vector3i(2, 4, 0)],
+		["막5의 첫 지도", 12, 1, 5, Difficulty.FIELD, Vector3i(5, 5, 0), Vector3i(5, 5, 0)],
+		["신입 요원의 막 안", 1, 4, 3, Difficulty.ROOKIE, Vector3i(4, 5, 2), Vector3i(4, 5, 2)],
+		["신입 요원의 막5 첫 지도", 12, 1, 5, Difficulty.ROOKIE, Vector3i(7, 7, 2), Vector3i(7, 7, 2)],
 		["베테랑 요원의 막2 첫 지도", 3, 1, 3, Difficulty.VETERAN, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
 		["견습 요원의 막 안", 1, 3, 3, Difficulty.STORY, Vector3i(3, 3, 0), Vector3i(3, 3, 0)],
 	]:
@@ -6923,7 +6976,7 @@ func _map_hearts_case() -> void:
 		GameState.player_max_hp = int(c[3])
 		GameState.player_hp = int(c[2])
 		GameState.level = int(c[4])
-		GameState.rival_lock_beat4_shown = int(c[1]) > 9
+		GameState.rival_talk4_shown = int(c[1]) > 9
 		SceneRouter.go(get_tree(), SceneRouter.ROUTE_MAP)
 		var map: Node = await _arrive(SceneRouter.ROUTE_MAP)
 		var on_map: Vector3i = _hearts_of(map.get("hearts"))
@@ -6956,7 +7009,7 @@ func _map_hearts_case() -> void:
 			if box.position.x < (map.get("count") as Control).get_global_rect().end.x + 12.0 or box.end.x > (map as Control).size.x:
 				over.append("%s %d" % [str((row as Array)[0]), int(box.position.x)])
 		Loc.use("ko")
-		_check("하트 아홉 칸도 스테이지 번호와 겹치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(3, 7, 2),
+		_check("하트 아홉 칸도 스테이지 번호와 겹치지 않는다(%s)" % ("폰" if hand == 1 else "컴퓨터"), over.is_empty() and _hearts_of(map.get("hearts")) == Vector3i(3, 9, 2),
 			"화면 %s, 넘친 말 %s, 가장 작은 하트 %.0fpx" % [str((map as Control).size.round()), str(over), least])
 	OrientationGuard.set("_touch_cached", was)
 	get_tree().current_scene.queue_free()
@@ -7481,7 +7534,7 @@ func _level_pick_case() -> void:
 	await get_tree().process_frame
 
 func _hearts_of(row: Object) -> Vector3i:
-	return Vector3i(int(row.get("hp")), int(row.get("max_hp")), int(row.get("locks")))
+	return Vector3i(int(row.get("hp")), int(row.get("max_hp")), int(row.get("extra")))
 
 # 방마다 깨고 나서 받는 경험치의 가장 적은 값(x)과 가장 많은 값(y). 게임이 클리어를 처리하는 함수를 그대로 부른다.
 # 회복 방은 체력이 가득할 때, 도전 방은 제때 나왔을 때 더 준다.

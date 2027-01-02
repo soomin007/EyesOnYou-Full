@@ -14,6 +14,5 @@ static func begin(tree: SceneTree) -> void:
 static func past_the_boss() -> void:
 	GameState.debug_preview_run = true
 	GameState.current_stage = 14
-	GameState.rival_lock_beat4_shown = true
-	GameState.rival_lock_beat5_shown = true
-	GameState.rival_locks_broken = 2
+	GameState.rival_talk4_shown = true
+	GameState.rival_talk5_shown = true

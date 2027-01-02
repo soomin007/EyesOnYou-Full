@@ -136,14 +136,14 @@ func _shot(d: Dictionary) -> void:
 			for i in 8:
 				await get_tree().process_frame
 		"cutscene_lock":
-			stage.call("_play_rival_lock_beat", 4, 0)
+			stage.call("_play_rival_talk", 4, 0)
 			await _wait_cutscene_open()
 			for i in 80:
 				await get_tree().process_frame
 		"cutscene_lock_revealed":
 			# 정체 공개 게이트 통과 상태 · 라이벌 초상이 공개판(눈)으로 나온다.
 			GameState.rival_kills = 1
-			stage.call("_play_rival_lock_beat", 4, 0)
+			stage.call("_play_rival_talk", 4, 0)
 			await _wait_cutscene_open()
 			for i in 80:
 				await get_tree().process_frame
@@ -397,7 +397,7 @@ func _anim_prepare(setup: String, p: Node, stage: Node) -> void:
 		"anim_lock_buffer":
 			# 잠금 비트 감속 완충 · 세계가 계단식으로 늘어지다 컷씬이 열리는 전 과정(~2.8s).
 			if stage != null:
-				stage.call("_play_rival_lock_beat", 4, 0)
+				stage.call("_play_rival_talk", 4, 0)
 		"anim_death_beat":
 			# 사망 한 박자 · 씬 전환은 끄고(하니스 소멸 방지) 박자만 촬영.
 			if stage != null:

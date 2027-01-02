@@ -397,4 +397,4 @@ func _tick_hide_zone() -> void:
 	host.player.set("hide_zone", inz)
 	if inz and not _hide_hint_shown:
 		_hide_hint_shown = true
-		host.subtitles.tell("파란 띠가 있는 칸에는 숨을 수 있어요. 거기서 아래를 누르고 계세요.", 3.6, null, {"first": true, "topic": "bay", "wait": 5.0})
+		host.subtitles.tell("파란 띠가 있는 칸에서 아래를 누르고 계세요. 숨어 있으면 총에도 안 맞아요.", 3.8, null, {"first": true, "topic": "bay_cover", "wait": 5.0})

@@ -15,13 +15,13 @@
 
 | 책 | 실린 것 | 글자열 수 |
 |---|---|---|
-| [briefing_routes.md](briefing_routes.md) | 브리핑과 지도와 방에서 하는 말 | 433 |
+| [briefing_routes.md](briefing_routes.md) | 브리핑과 지도와 방에서 하는 말 | 434 |
 | [dark_rooms.md](dark_rooms.md) | 불 꺼진 방에서 하는 말 | 40 |
-| [rival.md](rival.md) | 옛 VEIL 과 최종 보스 | 50 |
+| [rival.md](rival.md) | 옛 VEIL 과 최종 보스 | 51 |
 | [endings.md](endings.md) | 드라이브를 고르는 일과 결말 | 155 |
 | [story_docs.md](story_docs.md) | 문서와 숨은 방과 기록 재진입 | 51 |
-| [veil_ingame.md](veil_ingame.md) | 방에서 하는 무전 | 106 |
-| [ui.md](ui.md) | 화면의 문구 | 391 |
+| [veil_ingame.md](veil_ingame.md) | 방에서 하는 무전 | 107 |
+| [ui.md](ui.md) | 화면의 문구 | 390 |
 
 <!-- 여기까지 -->
 

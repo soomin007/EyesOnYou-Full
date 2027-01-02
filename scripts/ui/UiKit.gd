@@ -316,7 +316,7 @@ const PRIOR_NAME: String = "VEIL-1"
 const PRIOR_TAKEN: String = "VEIL\u200b"
 
 static func prior_name() -> String:
-	return PRIOR_NAME if GameState.rival_lock_beat4_shown or GameState.rival_kills > 0 else "?"
+	return PRIOR_NAME if GameState.rival_talk4_shown or GameState.rival_kills > 0 else "?"
 
 static func is_prior(who: String) -> bool:
 	return who == "?" or who == PRIOR_NAME or who == PRIOR_TAKEN

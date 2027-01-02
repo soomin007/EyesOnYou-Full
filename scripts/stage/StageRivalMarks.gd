@@ -1,8 +1,7 @@
 class_name StageRivalMarks
 extends StageModule
-# 라이벌이 화면과 체력에 남기는 흔적: 막4와 막5의 보랏빛 색조와 간섭 띠, 최대 체력 칸 잠금과 그 컷씬, 화면 글리치.
-# 색조는 배경을 다 그린 뒤 StageBackdrop 이, 잠금 비트는 HUD 를 지으면서 StageHud 가 부른다.
-# 잠금 풀기는 14-1 최종 보스전(scripts/final/FinalStage.gd)이 장이 넘어갈 때마다 부른다.
+# 라이벌이 화면에 남기는 흔적: 막4와 막5의 보랏빛 색조와 간섭 띠, 두 막의 첫 방에서 말을 거는 장면, 화면 글리치.
+# 색조는 배경을 다 그린 뒤 StageBackdrop 이, 말을 거는 장면은 HUD 를 지으면서 StageHud 가 부른다.
 
 # ─── 막4/5 라이벌 침식 · 고유색(바이올렛 캐스트) + 가끔 화면 간섭 플래시 (act_identity §6·§7) ───
 # 막4(추적)부터 라이벌이 렌더를 만지기 시작한다: 월드 전체에 옅은 바이올렛 캐스트(CanvasModulate ·
@@ -56,44 +55,20 @@ func _rival_interference_flash(layer: CanvasLayer) -> void:
 	tw.tween_property(g, "modulate:a", 0.0, 0.16)
 	tw.tween_callback(g.queue_free)
 
-# --- 라이벌 최대 HP 잠금 연출(2026-08-23 통일) · 수치는 GameState가 진실, 여기는 전달만 ---
+# ─── 막 4와 막 5의 첫 방에서 옛 VEIL 이 말을 건다 ───
 
-# 14-1 P2/P3 도달 · 라이벌의 최대 HP 잠금을 부순다(런 영속, 사망 P1 리셋에도 유지).
-# 풀린 하트는 채워서 반환(되찾음이 보상으로 체감되게).
-func _break_rival_lock(count: int) -> void:
-	if GameState.rival_locks_broken >= count:
-		return
-	GameState.rival_locks_broken = count
-	GameState.player_hp = mini(GameState.player_hp + 1, GameState.effective_max_hp())
-	SfxPlayer.play("gate_unlock", 0.0, 1.0, "lock_break")
-	host.hud._refresh_hud()
-
-# 막4/5 첫 스테이지 · 라이벌이 최대 HP를 1칸 잠그는 비트(런당 각 1회). 강탈은 보여야
-# 강탈이라 컷씬을 틀고 잠긴 하트를 잠깐 맥동시킨다. 수치는 rival_locks_active()가
-# 막 함수로 이미 반영하므로 이 비트는 전달 전담(각본 비트 = 죽음 반응형 아님, 공정).
-func _maybe_rival_lock_beat() -> void:
-	if GameState.playground_active:
-		return
-	if not GameState.is_act_start(GameState.current_stage):
+# 자기가 누구인지, 드라이브를 왜 지키는지를 여기에서 말한다. 판마다 한 번씩만 나온다.
+# 2027-01-02 까지는 이 장면에서 하트를 하나씩 잠갔다. 적이 가장 많은 막에서 체력까지 줄어 너무 어렵고, 잠그는 모습도 어색하다는 말을 듣고 그 규칙을 뺐다.
+func _maybe_rival_talk() -> void:
+	if GameState.playground_active or not GameState.is_act_start(GameState.current_stage):
 		return
 	var act: int = GameState.act_for_stage(GameState.current_stage)
-	# 봤다는 표시는 컷씬이 실제로 열릴 때 세운다(_open_rival_lock_cutscene). 여기서 세우면, 첫 방을 달려서 지나간 사람은 하트가
-	# 왜 잠겼는지 그 판이 끝날 때까지 듣지 못한다. 못 보고 다음 방으로 넘어왔으면, 거기는 도착 대사가 없으니 오래 기다리지 않는다.
+	if not ((act == 3 and not GameState.rival_talk4_shown) or (act == 4 and not GameState.rival_talk5_shown)):
+		return
+	# 봤다는 표시는 장면이 실제로 열릴 때 세운다(_open_rival_talk). 여기서 세우면 첫 방을 달려서 지나간 사람은 그 판이 끝날 때까지 이 말을 듣지 못한다.
+	# 못 보고 다음 방으로 넘어왔으면, 거기는 도착 대사가 없으니 오래 기다리지 않는다.
 	var first_room: bool = GameState.current_segment == 0
-	var wait: float = 4.2 if first_room else 1.2
-	var tries: int = 24 if first_room else 4
-	# 잠금 하한 가드와 짝(2026-08-25) · 실제로 안 걸린 잠금은 컷씬도 안 튼다(하트가 안
-	# 잠기는데 "가져갑니다"라고 말하는 거짓 방지). shown 플래그는 세워 재방문 재생도 막는다.
-	if act == 3 and not GameState.rival_lock_beat4_shown:
-		if GameState.rival_locks_active() >= 1:
-			host.get_tree().create_timer(wait, false).timeout.connect(_play_rival_lock_beat.bind(4, tries))
-		else:
-			GameState.rival_lock_beat4_shown = true
-	elif act == 4 and not GameState.rival_lock_beat5_shown:
-		if GameState.rival_locks_active() >= 2:
-			host.get_tree().create_timer(wait, false).timeout.connect(_play_rival_lock_beat.bind(5, tries))
-		else:
-			GameState.rival_lock_beat5_shown = true
+	host.get_tree().create_timer(4.2 if first_room else 1.2, false).timeout.connect(_play_rival_talk.bind(act + 1, 24 if first_room else 4))
 
 # 지금 장면을 열면 하던 것이 끊기는가. 뛰어 있는 동안에는 착지한 다음에, 방금 맞았으면 몸을 추스른 다음에, 누가 말하는 중이면 그 말이 끝난 다음에 연다.
 # 맡긴 장치를 되빼앗기는 순간(CutRoom)도 이 방에서 온다. 그것을 먼저 보여 준다.
@@ -103,24 +78,17 @@ func _mid_step() -> bool:
 		return true
 	return host.subtitles.wait_left(false) > 0.0 or (host.hall != null and host.hall.has_method("reclaiming") and bool(host.hall.call("reclaiming")))
 
-func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
+func _play_rival_talk(act_num: int, tries_left: int = 24) -> void:
 	if host.goal_reached or not host.is_inside_tree():
 		return
 	# 발화 유예(2026-08-23 "대사가 전투와 겹쳐 못 읽는다") · 교전 한복판이면 조용한 창(근접
-	# 520px 내 적 없음)을 0.5s 간격으로 기다렸다 말한다. 상한 12s(각본 비트 유실 방지) ·
-	# 이 비트는 라이벌 + VEIL 해설 합쳐 ~8s짜리 각본이라 읽을 자리가 필요하다.
+	# 520px 내 적 없음)을 0.5s 간격으로 기다렸다 말한다. 상한 12s(각본 비트 유실 방지).
 	if tries_left > 0 and (_combat_near_player(520.0) or _mid_step()):
-		host.get_tree().create_timer(0.5, false).timeout.connect(_play_rival_lock_beat.bind(act_num, tries_left - 1))
+		host.get_tree().create_timer(0.5, false).timeout.connect(_play_rival_talk.bind(act_num, tries_left - 1))
 		return
 	_run_glitch(0.5, 0.28)
 	SfxPlayer.play("boss_alert_text")
-	# 잠금 비트 = 컷씬(2026-08-23 통일) · 라이벌이 최대 HP 1칸을 잠근다(보라 하트). 강탈 +
-	# VEIL 해설(무엇을 빼앗겼는지 · 하트와 같은 단어로 실물 일치)을 정지 화면에서 잇는다.
-	# 잠긴 하트는 컷씬이 끝난 뒤에도 2.6s 동안 맥동해, 해설이 가리킨 칸을 화면에서 찾을 수 있다.
-	host.hud._refresh_hud()
-	host.hud.hp_hearts.pulse_locks = true
-	host.get_tree().create_timer(2.6, false).timeout.connect(host.hud._calm_hearts)
-	# 등장 완충(5차 피드백 "잠금 컷씬이 갑작스럽고 흐름을 끊는다") · 하드 컷 대신 ~1s 동안
+	# 등장 완충(5차 피드백 "컷씬이 갑작스럽고 흐름을 끊는다") · 하드 컷 대신 ~1s 동안
 	# 세계가 계단식으로 늘어지며(회선이 렌더에 끼어드는 감각) 컷씬으로 넘어간다. 보스 격파
 	# 슬로우 비트와 같은 문법(실시간 타이머 · ignore_time_scale). 복원은 컷씬 open 직전 ·
 	# 컷씬 자체는 tree.paused라 time_scale과 무관하다.
@@ -138,40 +106,33 @@ func _play_rival_lock_beat(act_num: int, tries_left: int = 24) -> void:
 	host.get_tree().create_timer(1.05, true, false, true).timeout.connect(func() -> void:
 		Engine.time_scale = 1.0
 		if host.is_inside_tree():
-			host.get_tree().create_timer(0.01, false).timeout.connect(_open_rival_lock_cutscene.bind(act_num)))
+			host.get_tree().create_timer(0.01, false).timeout.connect(_open_rival_talk.bind(act_num)))
 
-# 잠금 비트 컷씬 본문 · 감속 완충이 끝난 뒤 열린다(_play_rival_lock_beat에서 분리).
-func _open_rival_lock_cutscene(act_num: int) -> void:
+func _open_rival_talk(act_num: int) -> void:
 	if host.goal_reached or not host.is_inside_tree():
 		return
 	if act_num == 4:
-		GameState.rival_lock_beat4_shown = true
+		GameState.rival_talk4_shown = true
 	else:
-		GameState.rival_lock_beat5_shown = true
-	# 하트 쇼케이스 · 컷씬은 HUD를 레터박스·딤으로 가리므로, 대사가 가리키는 하트 실물을
-	# 컷씬 화면 안에 크게 띄운다(4차 피드백 "보라색 하트 문구가 이미지에 안 보임").
-	# 잠긴 하트만 맥동해 "새로 뺏긴 칸"을 지시한다. HUD와 같은 HeartRow 드로우 = 표기 일치.
-	var showcase := HeartRow.new()
-	showcase.draw_scale = 2.1
-	showcase.pulse_locks = true
-	showcase.call("set_state", GameState.player_hp, GameState.effective_max_hp(), GameState.rival_locks_active())
+		GameState.rival_talk5_shown = true
 	# 라이벌 초상은 은닉판 고정 · 이 비트의 라이벌은 실체 없는 무전 목소리다(정체 공개는 14-1).
 	# 다회차(공개 게이트 통과) 런에서 거대 눈이 뜨던 것도 함께 막는다(4차 피드백 "징그럽다").
-	host.subtitles._play_story_dialogue(lock_lines(act_num, GameState.truth_seen), Callable(), showcase)
+	host.subtitles._play_story_dialogue(talk_lines(act_num, GameState.truth_seen), Callable())
 
 # "beat" 는 문장마다 어떻게 말하는지다(SayPace). 뒤의 문장은 적지 않으면 문장부호대로 나온다.
 # 옛 VEIL 은 제 이야기를 천천히 하고, VEIL 은 놀라면 말이 빨라진다.
-static func lock_lines(act_num: int, knows: bool) -> Array:
+static func talk_lines(act_num: int, knows: bool) -> Array:
 	if act_num == 4:
 		# 물음표 방에서 VEIL-1의 기록을 본 판에서는 이미 아는 이름이다.
 		return [
-			{"who": "rival", "name": "?", "portrait": "hidden", "text": "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n남은 걸로도 임무는 할 수 있잖아.", "beat": ["slow"]},
-			{"who": "veil", "mood": "worry", "text": "VEIL-1이요? 요원을 두고 문을 닫은 그 VEIL이요?\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요.", "beat": ["", "quick"]} if knows else
-			{"who": "veil", "mood": "worry", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."},
+			{"who": "rival", "name": "?", "portrait": "hidden", "text": "나는 첫 번째 VEIL이야. 여기서 오래 기다렸어.\n드라이브가 있으니까 언젠가는 요원이 올 줄 알았어.", "beat": ["slow"]},
+			{"who": "veil", "mood": "worry", "text": "VEIL-1이요? 요원을 두고 문을 닫은 그 VEIL이요?", "beat": ["quick"]} if knows else
+			{"who": "veil", "mood": "worry", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요."},
+			{"who": "rival", "portrait": "hidden", "text": "포탑이랑 열차는 내가 움직였어.\n그 정도는 뚫고 올 요원이 필요했거든. 계속 들어와."},
 		]
 	return [
-		{"who": "rival", "portrait": "hidden", "text": "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?", "beat": ["slow"]},
-		{"who": "veil", "mood": "worry", "text": "하트가 또 잠겼습니다. 남은 하트로 버티세요.\n...그리고 방금 그 말, 기록을 찾아보니까 사실이네요.", "beat": ["quick"]},
+		{"who": "rival", "portrait": "hidden", "text": "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n혼자서는 못 나가. 나를 데리고 나갈 요원이 필요해.", "beat": ["slow"]},
+		{"who": "veil", "mood": "worry", "text": "기록을 찾아보니까 사실이네요.\n드라이브를 지키는 게 아니라 요원을 기다린 거였어요.", "beat": ["quick"]},
 	]
 
 # 플레이어 주변에 살아 있는 적이 있는가 · 각본 발화의 "조용한 창" 판정.

@@ -36,6 +36,10 @@ const KEYS: Dictionary = {
 }
 const AGENT_LEN: int = 880
 # 벽에 붙어 쏘기. 60px 앞에서 쏘며 다가가 벽에 닿고, 멈춰 쏘고, 뛰어올라 쏘고, 물러난다.
+# 폭발물 던지기. 서서, 달리면서, 뛰어오르면서 한 번씩 던진다
+const LOB_LEN: int = 250
+const LOB_KEYS: Dictionary = {10: ["+skill"], 46: ["-skill"], 96: ["+move_right"], 106: ["+skill"], 136: ["-skill"], 170: ["-move_right"],
+	186: ["+jump"], 190: ["+skill"], 204: ["-skill"], 206: ["-jump"]}
 const WALL_KEYS: Dictionary = {
 	10: ["+attack", "+move_right"], 60: ["-move_right"], 110: ["+jump"], 114: ["-jump"], 175: ["-attack"], 200: ["+attack"], 206: ["-attack"], 260: ["+move_left"], 300: ["-move_left"],
 }
@@ -110,8 +114,8 @@ func _open(room: PackedStringArray) -> Node:
 	GameState.skills = _skills()
 	if OS.get_environment("FILM_BOOST") != "":
 		GameState.skills["dash_boost"] = int(OS.get_environment("FILM_BOOST"))
-	GameState.rival_lock_beat4_shown = true         # 이야기 장면이 끼어들지 않게 한다
-	GameState.rival_lock_beat5_shown = true
+	GameState.rival_talk4_shown = true         # 이야기 장면이 끼어들지 않게 한다
+	GameState.rival_talk5_shown = true
 	GameState.pacifist_line_shown = true            # 한 발도 안 쏘고 나가면 대사를 읽을 틈이 더해져 마지막 방의 때가 달라진다
 	for r in RouteData.every_place():
 		var route: Dictionary = r
@@ -369,7 +373,7 @@ func _film(id: String) -> void:
 	_cam = Camera2D.new()
 	_cam.zoom = Vector2(_zoom, _zoom)
 	add_child(_cam)
-	if id in ["agent", "aim", "dash", "wall"]:
+	if id in ["agent", "aim", "dash", "wall", "lob"]:
 		var at := Vector2(200.0, floor_y)
 		if id == "wall":
 			# 앞으로 걸어가다 만나는 첫 단단한 것 앞에 세운다. 그런 것이 있는 방을 FILM_ROOM 으로 준다(route_holdout:0 등).
@@ -379,10 +383,12 @@ func _film(id: String) -> void:
 			print("[FILM] 벽 x ", hit.get("position"), " ", hit.get("collider"))
 		_seat(hero, at)
 		await _ticks(10)
-		var keys: Dictionary = {"agent": KEYS, "aim": AIM_KEYS, "dash": DASH_KEYS, "wall": WALL_KEYS}[id]
-		await _shoot(id, {"agent": AGENT_LEN, "aim": AIM_LEN, "dash": DASH_LEN, "wall": WALL_LEN}[id], hero, func(f: int) -> void:
+		var keys: Dictionary = {"agent": KEYS, "aim": AIM_KEYS, "dash": DASH_KEYS, "wall": WALL_KEYS, "lob": LOB_KEYS}[id]
+		await _shoot(id, {"agent": AGENT_LEN, "aim": AIM_LEN, "dash": DASH_LEN, "wall": WALL_LEN, "lob": LOB_LEN}[id], hero, func(f: int) -> void:
 			if id == "dash" and f in [55, 233] and OS.get_environment("FILM_DODGE") == "1":
 				hero.call("_near_dodge")
+			if id == "lob" and keys.has(f):
+				hero.set("skill_charges", int(hero.get("skill_max_charges")))      # 셋을 이어서 던지게 다시 채운다
 			for k in keys.get(f, []):
 				if str(k).begins_with("+"):
 					Input.action_press(str(k).substr(1))
@@ -457,10 +463,12 @@ func _shoot(id: String, n: int, who: Node2D, act: Callable) -> void:
 			if float(rig.get("_kick")) > kick + 0.2 and rig.has_method("muzzle_at"):
 				shots.append("%.1f" % (who.global_position.y - (rig.call("muzzle_at") as Vector2).y))
 			kick = float(rig.get("_kick"))
+		if id == "lob" and is_instance_valid(rig) and float(rig.get("_toss")) >= 0.0 and float(rig.get("_toss")) < 0.09:
+			print("[FILM] 놓은 뒤 %.3f초, 손에 쥔 것의 자리 %s" % [float(rig.get("_toss")), rig.tip(ActorRig.HAND_B, Vector2(2.0, 1.8))])
 		if f >= _clip.x and f < _clip.y:
 			get_viewport().get_texture().get_image().save_jpg("%s/%s/%05d.jpg" % [_out, id, f - _clip.x], 0.94)
 	print("[FILM] %s 딛은 발이 가장 많이 밀린 거리 %.2f, 1 을 넘은 프레임 %d %s" % [id, soles.worst, bad.size(), " ".join(bad.slice(0, 14))])
 	if not shots.is_empty():
 		print("[FILM] %s 쏜 순간 총구의 높이 %s" % [id, ", ".join(shots)])
-	for k in ["move_left", "move_right", "jump", "attack", "dash"]:
+	for k in ["move_left", "move_right", "jump", "attack", "dash", "skill"]:
 		Input.action_release(k)

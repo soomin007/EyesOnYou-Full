@@ -19,8 +19,8 @@ static func ready_run() -> void:
 	GameState.start_main_game()
 	GameState.playground_active = true
 	GameState.seen_enemies = BestiaryData.all_ids()
-	GameState.rival_lock_beat4_shown = true
-	GameState.rival_lock_beat5_shown = true
+	GameState.rival_talk4_shown = true
+	GameState.rival_talk5_shown = true
 	GameState.learn("marks")
 	GameState.current_stage = 8
 	GameState.record_route_choice({"id": "route_lab", "tags": [], "risk": 1}, "")

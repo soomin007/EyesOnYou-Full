@@ -491,7 +491,6 @@ func _on_ch14_phase(phase: int) -> void:
 	GameState.current_route_reward_type = "xp"
 	GameState.current_route_tags = ["전투"]
 	GameState.rival_phase_reached = phase
-	GameState.rival_locks_broken = mini(phase, 2)
 	GameState.leave_hall()                   # 단추로 다시 열 때마다 처음 온 것처럼 인사와 이야기의 말까지 본다
 	GameState.said_this_run = []
 	_reload()

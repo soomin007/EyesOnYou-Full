@@ -56,7 +56,7 @@ const ACT_CHECKPOINT_FIELDS: Array = [
 	"rec_count", "followed_count", "aggression_score", "trust_score", "shared_hardship",
 	"score", "rival_lure_shown", "rival_lure_followed",
 	"veilsight_recon_active", "veilsight_recon_next", "recon_note_pending",
-	"rival_lock_beat4_shown", "rival_lock_beat5_shown", "bonus_line_last_stage", "heal_shards", "held", "taken",
+	"rival_talk4_shown", "rival_talk5_shown", "bonus_line_last_stage", "heal_shards", "held", "taken",
 ]
 var act_checkpoint: Dictionary = {}
 
@@ -589,12 +589,9 @@ func _ready() -> void:
 # 보스전(같은 스테이지의 닿은 단계부터, 보스 자체 체크포인트 문법, 08-15 확정 유지). 배경: 사용자
 # 2026-08-23 "HP와 별개의 두 번째 자원은 첫 플레이어가 이해 불가 · 데모식 무페널티 회귀는
 # 반려 · 어차피 깰 사람은 어려워도 깬다" · 자원은 HP 하나, 페널티는 막 되감기로 무겁게.
-# 라이벌 강탈은 최대 HP 잠금으로 이식: 막4/5 진입 시 1칸씩 잠기고(보라 하트), 14-1 의 단계가
-# 넘어갈 때마다 부순다. rival_locks_broken은 런 영속이다. 한 번 부순 잠금은 사망에도 다시
-# 안 잠긴다(팔림프세스트: 지워도 흔적은 남는다). 연습장에는 없다.
-var rival_locks_broken: int = 0
-var rival_lock_beat4_shown: bool = false
-var rival_lock_beat5_shown: bool = false
+# 막 4와 막 5의 첫 방에서 옛 VEIL 이 말을 거는 장면을 이 판에서 보았는가(StageRivalMarks).
+var rival_talk4_shown: bool = false
+var rival_talk5_shown: bool = false
 var last_clear_flawless: bool = false   # (2026-08-23 통일로 상시 false · 호환 위해 변수만 유지)
 # 스테이지 수행 보너스(2026-08-23 사용자 "노히트·전원 사살에 추가 점수와 VEIL 멘트") ·
 # 펌프장 양자택일 구조(무피격 vs 몰살)의 보상판. 판정·가산은 _finalize_stage_metrics.
@@ -625,23 +622,10 @@ func run_time_text() -> String:
 	var total: int = int(run_play_secs)
 	return "%d:%02d" % [total / 60, total % 60]
 
-# 라이벌이 잠근 칸 수 · 막4부터 1, 막5부터 2. 부순 잠금(rival_locks_broken)만큼 돌아온다.
-func rival_locks_active() -> int:
-	var act: int = act_for_stage(current_stage)
-	var locks: int = 0
-	if act >= 3:
-		locks += 1
-	if act >= 4:
-		locks += 1
-	# 하한 가드(2026-08-25 사용자 보고): 최대 HP를 안 키운 런(기본 3)은 막5에서 3-2=1칸이
-	# 되어 저격 밸런스와 겹쳐 즉사 루프였다. 잠금은 실효 최대가 2칸 밑으론 못 내려간다 ·
-	# 안 걸린 잠금은 컷씬도 생략된다(StageRivalMarks._maybe_rival_lock_beat 게이트).
-	locks = mini(locks, maxi(0, player_max_hp + Difficulty.hearts() - 2))
-	return maxi(0, locks - rival_locks_broken)
-
-# 실제로 채울 수 있는 하트의 수. 회복, 다시 시작, 화면의 하트가 모두 이 값을 쓴다. 난이도가 더 주는 칸이 들어가고 라이벌이 잠근 칸은 빠진다.
+# 지금 채울 수 있는 하트의 수. 회복, 다시 시작, 화면의 하트가 모두 이 값을 쓴다. 난이도가 더 주는 칸이 들어간다.
+# 막 4와 막 5에서 옛 VEIL 이 하트를 하나씩 잠그던 규칙은 2027-01-02 에 뺐다. 적이 가장 많아지는 막에서 체력까지 줄어 너무 어렵다는 말을 들었다.
 func effective_max_hp() -> int:
-	return maxi(1, player_max_hp + Difficulty.hearts() - rival_locks_active())
+	return maxi(1, player_max_hp + Difficulty.hearts())
 
 func reset() -> void:
 	current_stage = 0
@@ -706,9 +690,8 @@ func reset() -> void:
 	reentry_run = false
 	reentry_act = -1
 	reentry_line_pending = false
-	rival_locks_broken = 0
-	rival_lock_beat4_shown = false
-	rival_lock_beat5_shown = false
+	rival_talk4_shown = false
+	rival_talk5_shown = false
 	last_clear_flawless = false
 	kills_total = 0
 	run_play_secs = 0.0
@@ -790,9 +773,8 @@ func start_main_game() -> void:
 	reentry_run = false
 	reentry_act = -1
 	reentry_line_pending = false
-	rival_locks_broken = 0
-	rival_lock_beat4_shown = false
-	rival_lock_beat5_shown = false
+	rival_talk4_shown = false
+	rival_talk5_shown = false
 	last_clear_flawless = false
 	kills_total = 0
 	run_play_secs = 0.0
@@ -993,7 +975,6 @@ func add_skill(id: String) -> void:
 	match id:
 		"hp":
 			# T1: max_hp +1, T2: 추가 +1 (총 +2), T3: max_hp 변화 없음 (슬로모만)
-			# 즉시 회복 상한은 effective_max_hp · 잠금 활성 중 잠긴 칸 너머로 차지 않게.
 			if new_tier == 1 or new_tier == 2:
 				player_max_hp += 1
 				player_hp = min(player_hp + 1, effective_max_hp())
@@ -1007,7 +988,6 @@ func damage_player(amount: int) -> void:
 	player_hp = max(0, player_hp - amount)
 
 func heal_player(amount: int) -> void:
-	# 상한 = 실효 최대(라이벌 잠금 반영) · 잠긴 칸은 회복으로도 안 찬다(잠금이 잠금이려면).
 	player_hp = min(effective_max_hp(), player_hp + amount)
 
 # 회복 조각을 하나 얻는다. "견습 요원"은 체력이 줄지 않으므로 조각도 없다.
@@ -1223,8 +1203,7 @@ func displayed_total_stages() -> int:
 # 만렙 이후 레벨업 보상 지급 · LevelUpOverlay 오버플로 카드에서 호출. 반환: 지급 종류("hp"|"heal"|"score").
 # 우선순위: 최대 체력(상한까지) → 응급 처치(회복 여지 있으면) → 점수(가득일 때만 폴백).
 func grant_overflow_reward() -> String:
-	# 상한은 항상 effective_max_hp(잠금 반영) · player_max_hp를 쓰면 잠금 활성 중
-	# 잠긴 칸 너머로 채우거나(hp), 채울 수 없는데 회복을 지급했다고 알리는(heal) 오보가 난다.
+	# 상한은 언제나 effective_max_hp 이다. player_max_hp 에는 난이도가 더 주는 칸이 들어 있지 않다.
 	if overflow_hp_bonus < OVERFLOW_HP_CAP:
 		overflow_hp_bonus += 1
 		player_max_hp += 1

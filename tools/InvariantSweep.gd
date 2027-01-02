@@ -33,7 +33,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_sweep_death_invariant()
 	_sweep_pool_floor()
-	_sweep_hp_locks()
+	_sweep_hp_kept()
 	_sweep_run_roundtrip()
 	_sweep_placement()
 	_sweep_exits()
@@ -158,22 +158,17 @@ func _sweep_pool_floor() -> void:
 		_check("B. 그리디 완주 풀 하한(%s)" % disposal, empty_at < 0,
 			"stage %d 풀 0" % empty_at)
 
-# C. 잠금·HP 하한.
-func _sweep_hp_locks() -> void:
+# C. 막이 넘어가도 체력의 칸은 줄지 않는다. 막 4와 막 5에서 칸을 잠그던 규칙은 2027-01-02 에 뺐다.
+func _sweep_hp_kept() -> void:
 	GameState.start_main_game()
 	var bad: Array = []
 	for max_hp in [3, 4, 5, 6]:
 		GameState.player_max_hp = max_hp
-		GameState.rival_locks_broken = 0
 		for act in 5:
 			GameState.current_stage = GameState.act_start_stage(act)
-			var eff: int = GameState.effective_max_hp()
-			var locks: int = GameState.rival_locks_active()
-			if eff < 2:
-				bad.append("max%d act%d 실효 %d" % [max_hp, act + 1, eff])
-			if eff + locks != max_hp and locks < (1 if act >= 3 else 0):
-				bad.append("max%d act%d 잠금 정합 locks=%d" % [max_hp, act + 1, locks])
-	_check("C. 실효 최대 HP ≥ 2 (max 3~6 × 전 막)", bad.is_empty(), str(bad))
+			if GameState.effective_max_hp() != max_hp + Difficulty.hearts():
+				bad.append("max%d act%d %d" % [max_hp, act + 1, GameState.effective_max_hp()])
+	_check("C. 체력의 칸은 어느 막에서나 그대로다 (max 3~6)", bad.is_empty(), str(bad))
 
 # D. 런 직렬화 왕복(인메모리).
 func _sweep_run_roundtrip() -> void:

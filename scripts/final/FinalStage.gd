@@ -497,7 +497,6 @@ func _crack() -> void:
 	if not await rest(0.8):
 		return
 	boss.head.worn = 1
-	host._break_rival_lock(1)                # 막 4와 막 5에서 옛 VEIL 이 잠근 하트를 장이 넘어갈 때마다 하나씩 돌려받는다
 	_give_heart(Vector2(640.0, FinalDeck.AT.z - 40.0))
 	if not await rest(0.3):
 		return
@@ -535,7 +534,6 @@ func _ring_falls() -> void:
 		w.wires.clear()
 	ring.struck.connect(func() -> void:
 		deck.shatter()
-		host._break_rival_lock(2)
 		SfxPlayer.play("ring_smash", 0.0, 1.0, "collapse")
 		quake(18.0, 0.7))
 	ring.drop()

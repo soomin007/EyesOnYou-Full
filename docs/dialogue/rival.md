@@ -77,12 +77,13 @@
 
 ## `stage/StageRivalMarks.gd`
 
-라이벌이 화면과 체력에 남기는 흔적: 막4와 막5의 보랏빛 색조와 간섭 띠, 최대 체력 칸 잠금과 그 컷씬, 화면 글리치.
+라이벌이 화면에 남기는 흔적: 막4와 막5의 보랏빛 색조와 간섭 띠, 두 막의 첫 방에서 말을 거는 장면, 화면 글리치.
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.<br>남은 걸로도 임무는 할 수 있잖아. | I'm the first VEIL. I locked one of your hearts.<br>You can still do the job with the rest. | 옛 VEIL, `lock_lines` |
-| VEIL-1이요? 요원을 두고 문을 닫은 그 VEIL이요?<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | VEIL-1? The one from the records, that shut the door on its agent?<br>...A locked heart won't come back even if you heal. Be careful. | `lock_lines` |
-| 저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.<br>...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요. | Nobody told me there was a VEIL before me.<br>...Healing won't bring back a locked heart. Be careful. | `lock_lines` |
-| 새 버전이 나온 날, 회사는 나를 여기 두고 갔어.<br>하트 하나 더 잠글게. 그래도 아직 버틸 만하지? | The day the new version came out, the company left me here.<br>I'll lock one more heart. You can still hang on, right? | 옛 VEIL, `lock_lines` |
-| 하트가 또 잠겼습니다. 남은 하트로 버티세요.<br>...그리고 방금 그 말, 기록을 찾아보니까 사실이네요. | Another one's locked. You'll have to get by on what's left.<br>...And what it said? I checked the records. It's true. | `lock_lines` |
+| 나는 첫 번째 VEIL이야. 여기서 오래 기다렸어.<br>드라이브가 있으니까 언젠가는 요원이 올 줄 알았어. | I'm the first VEIL. I've waited here a long time.<br>The drive is here. I knew an agent would come for it one day. | 옛 VEIL, `talk_lines` |
+| VEIL-1이요? 요원을 두고 문을 닫은 그 VEIL이요? | VEIL-1? The one that shut the door on its agent? | `talk_lines` |
+| 저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요. | Nobody told me there was a VEIL before me. | `talk_lines` |
+| 포탑이랑 열차는 내가 움직였어.<br>그 정도는 뚫고 올 요원이 필요했거든. 계속 들어와. | The turrets and the trains were mine.<br>I needed an agent who could get past all that. Keep coming. | 옛 VEIL, `talk_lines` |
+| 새 버전이 나온 날, 회사는 나를 여기 두고 갔어.<br>혼자서는 못 나가. 나를 데리고 나갈 요원이 필요해. | The day the new version came out, the company left me here.<br>I can't get out alone. I need an agent to get me out. | 옛 VEIL, `talk_lines` |
+| 기록을 찾아보니까 사실이네요.<br>드라이브를 지키는 게 아니라 요원을 기다린 거였어요. | I checked the records. It's true.<br>It wasn't guarding the drive. It was waiting for an agent. | `talk_lines` |

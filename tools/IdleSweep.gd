@@ -70,8 +70,8 @@ func _ticks(n: int) -> void:
 func _stand(route: Dictionary, seg: int, at: Vector2) -> void:
 	spots += 1
 	GameState.start_main_game()
-	GameState.rival_lock_beat4_shown = true
-	GameState.rival_lock_beat5_shown = true
+	GameState.rival_talk4_shown = true
+	GameState.rival_talk5_shown = true
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.player_level = 99
 	GameState.current_stage = int(route.get("min_stage", (route.get("available_stages", [0]) as Array)[0]))

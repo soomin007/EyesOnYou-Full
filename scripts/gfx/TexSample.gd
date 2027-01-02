@@ -144,8 +144,8 @@ func _enter(spot: Vector2) -> void:
 			GameState.record_route_choice(route, "")
 			_place = "%s %d  (%d/%d)" % [str(route.get("name", "")), int(room[1]) + 1, _at + 1, _rooms.size()]
 	GameState.current_segment = int(room[1])
-	GameState.rival_lock_beat4_shown = true
-	GameState.rival_lock_beat5_shown = true
+	GameState.rival_talk4_shown = true
+	GameState.rival_talk5_shown = true
 	var picks: int = PICKS[clampi(GameState.act_for_stage(GameState.current_stage), 0, 4)]
 	GameState.player_level = picks + 1
 	GameState.set_block_signals(true)      # 아직 화면에 남은 앞 방의 요원에게 기술을 얻는 빛이 번쩍이지 않게 한다

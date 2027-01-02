@@ -518,6 +518,7 @@ VEIL 의 말을 모아 두는 곳.
 | 제 신호가 어디서 나오는지 찾아볼게요. | Let me find out where my signal is coming from. | `_line_of` |
 | ...여기서 나와요. 저는 본부가 아니라 이 드라이브에 들어 있었어요. | ...It's coming from here. I'm not at HQ. I've been on this drive all along. | `_line_of` |
 | 그래서 안으로 들어갈수록 통신이 잘 됐나 봐요. | That must be why the signal got better the deeper you went. | `_line_of` |
+| VEIL-1은 알고 있었던 거예요. 저를 두고 자기를 데려가라고 했잖아요. | VEIL-1 knew. It told you to leave me and take it instead. | `_line_of` |
 | 회수하라던 게 저였네요. 왜 저한테는 말을 안 해 줬을까요. | So I'm what we were sent to recover. Why didn't they tell me? | `_line_of` |
 | ARCTURUS 내부 문서 | ARCTURUS internal document | `get_arcturus_archive_lines` |
 | 인사팀 온보딩 메모 | HR onboarding memo | `get_arcturus_archive_lines` |

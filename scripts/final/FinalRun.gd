@@ -47,12 +47,11 @@ static func arm(from: int = 0, skills: Dictionary = {}, how: int = 0) -> void:
 			GameState.player_level += 1
 	if how > 0:
 		GameState.hold(GameState.DEVICES, how)
-	GameState.rival_lock_beat4_shown = true
-	GameState.rival_lock_beat5_shown = true
+	GameState.rival_talk4_shown = true
+	GameState.rival_talk5_shown = true
 	GameState.veil_degraded = true           # 막 4부터 VEIL 의 화면은 무너져 있다
 	GameState.record_route_choice(RouteData.get_route_by_id(ROOM), "")
 	GameState.rival_phase_reached = from
-	GameState.rival_locks_broken = mini(from, 2)      # 장이 넘어갈 때마다 하나씩 풀린다(FinalStage)
 	GameState.player_hp = GameState.effective_max_hp()
 
 # 이 장에 들어설 때 보스의 체력.

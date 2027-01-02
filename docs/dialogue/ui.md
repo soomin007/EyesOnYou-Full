@@ -62,7 +62,6 @@
 | 요원이 다침 | You're hit | `CAPTION_MAP` |
 | 요원이 쓰러짐 | You're down | `CAPTION_MAP` |
 | 체력을 회복함 | Health restored | `CAPTION_MAP` |
-| 잠긴 체력 칸이 풀림 | Heart unlocked | `CAPTION_MAP` |
 | 효과음 자막 예시 | Sample caption | `preview_caption` |
 
 ## `BestiaryData.gd`

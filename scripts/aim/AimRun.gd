@@ -24,8 +24,8 @@ static func start(aim: bool) -> void:
 	GameState.start_main_game()
 	GameState.playground_active = true
 	GameState.seen_enemies = BestiaryData.all_ids()
-	GameState.rival_lock_beat4_shown = true
-	GameState.rival_lock_beat5_shown = true
+	GameState.rival_talk4_shown = true
+	GameState.rival_talk5_shown = true
 	GameState.learn("marks")
 	GameState.player_max_hp = HEARTS
 	enter(0)

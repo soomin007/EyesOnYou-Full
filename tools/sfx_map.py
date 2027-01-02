@@ -259,7 +259,7 @@ FAMILY: dict = {
     "몸의 움직임": ["player_step", "player_jump", "player_jump_air", "player_land", "player_dash", "near_dodge"],
     "던지고 떨어뜨림": ["skill_active_use", "enemy_grenade_throw", "bomb_throw", "enemy_drone_drop"],
     "다침": ["player_hurt", "player_death"],
-    "줍기와 보상": ["xp_collect", "heal_shard", "hp_collect", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear", "lock_break"],
+    "줍기와 보상": ["xp_collect", "heal_shard", "hp_collect", "levelup", "skill_pick", "stage_clear_chime", "challenge_clear"],
     "예고": ["enemy_notice", "enemy_sniper_charge", "sniper_quick", "sniper_nest", "boss_windup", "boss_lock", "enemy_call", "enemy_bomber_beep", "train_near", "beam_near", "debris_near", "cave_creak", "boss_alert_text", "siren_flash", "boss_self_destruct_alarm"],
     "전기와 증기와 물과 불": ["spike_hit", "arc_hit", "steam_hit", "water_hit", "drip_hit", "fire_hit", "rock_hit", "jet", "boss_steam", "water_rise"],
     "문과 기계": ["hatch_open", "gate_unlock", "field_off", "lever_pull", "plate_step_inactive", "plate_step_active", "light_clunk", "shutter", "drop_platform_descend", "power_cut", "weight_hoist",
