@@ -64,7 +64,9 @@
 		'#load .who i{position:absolute;left:0;top:0;width:1600%;height:100%;background:url(load/run.webp) 0 0/100% 100% no-repeat;animation:load-run ' + BAY * 0.7 + 'ms steps(16) infinite;will-change:transform;transition:opacity .18s}' +
 		'#load .who u{position:absolute;left:0;top:0;width:100%;height:100%;background:url(load/stand.webp) 0 0/100% 100% no-repeat;opacity:0;transition:opacity .18s}' +
 		'#load.halt .who i{opacity:0}#load.halt .who u{opacity:1}#load.halt i{animation-play-state:paused}' +
-		'#load.halt .off,#load.halt .on{opacity:.4}' +                     // 멈춰 서면 지나가던 복도도 어두워진다. 번진 채로 환하게 멈춰 있으면 잘못 나온 것처럼 보인다
+		// 멈춰 서면 지나가던 복도도 어두워진다. 번진 채로 환하게 멈춰 있으면 잘못 나온 것처럼 보인다.
+		// 두 겹을 옅게 만들면 밑에 겹친 자리의 끝이 세로줄로 비치므로, 요원의 뒤에 바탕색을 한 겹 덮는다
+		'#load .dim{position:absolute;left:-125vw;top:0;width:250vw;height:100%;background:#080a0d;opacity:0;transition:opacity .35s ease}#load.halt .dim{opacity:.6}' +
 		'#load .low{position:absolute;left:0;right:0;top:calc(50% + var(--h)*115 + 1.3em);text-align:center;font-size:max(16px,calc(var(--u)*17))}' +
 		'#load .say{margin:.8em 1em 0;font:500 1em/1.5 ' + SANS + ';color:#b9c4cf;opacity:0;visibility:hidden;transition:opacity .25s}' +
 		'#load .again{margin-top:.8em;padding:.7em 1.8em;border:0;outline:0;font:600 1.06em/1.2 ' + SANS + ';color:#edffff;cursor:pointer;visibility:hidden;pointer-events:auto;background:' +
@@ -179,7 +181,7 @@
 		d.head.appendChild(st);
 		box = d.createElement('div');
 		box.id = 'load';
-		box.innerHTML = '<div class="hall"><div class="end"><div class="go"><div class="off"><i></i><b></b></div><div class="on"><i></i><b></b></div><div class="who"><i></i><u></u></div></div></div></div>' +
+		box.innerHTML = '<div class="hall"><div class="end"><div class="go"><div class="off"><i></i><b></b></div><div class="on"><i></i><b></b></div><div class="dim"></div><div class="who"><i></i><u></u></div></div></div></div>' +
 			'<div class="low"><div class="num">0%</div><p class="say" role="status"></p><button type="button" class="again"></button></div>';
 		box.querySelector('.say').textContent = say[0];
 		box.querySelector('.again').textContent = say[1];
