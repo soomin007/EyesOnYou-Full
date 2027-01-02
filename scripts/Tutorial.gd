@@ -150,7 +150,7 @@ func _ready() -> void:
 		add_child(pad)
 	# 어투 아크의 출발점 · 튜토리얼은 첫 접촉이라 가장 차갑고 격식 있는 격식체(~습니다).
 	# 후반으로 갈수록 ~해요체로 풀린다(친근함). 동시에 SILO-7/요원/작전이라는 세계를 도입.
-	_veil_say("들리세요, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠.", 5.0)
+	_veil_say("여기는 본부, VEIL입니다. 들리세요, 요원? 작전 전에 몸부터 푸세요.", 5.0)
 
 # ─── 배경 / 지면 ───────────────────────────────────────────────
 
@@ -529,7 +529,7 @@ func _advance_to(next: int) -> void:
 			_veil_say("표적입니다. 편하게 쏘세요.", 3.0)
 		Step.LEVELUP:
 			_spawn_levelup_dummies()
-			_veil_say("저 둘을 잡으면 레벨이 올라요. 그때마다 스킬을 하나씩 고르시면 됩니다.", 4.0)
+			_veil_say("저 둘을 잡으면 레벨이 올라요. 그때마다 스킬을 하나씩 고르세요.", 4.0)
 		Step.SKILL:
 			_build_skill_sign()
 			_spawn_skill_dummies()

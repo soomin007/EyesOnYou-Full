@@ -299,7 +299,7 @@ func _build_datacenter_secret() -> void:
 		run.send(DeviceArt.GO, 0.35, 0.45)
 		host.terrain._set_spike_group_active(spike_a, false, run.due(1))
 		host.terrain._set_spike_group_active(spike_b, false, run.due(2))
-		host.subtitles.tell("가시가 들어갔어요. 이제 지나가셔도 됩니다.", 3.0)
+		host.subtitles.tell("가시가 바닥으로 들어갔어요. 이제 지나가세요.", 3.0)
 	)
 
 # ── back_alley 비밀칸 ─────────────────────────────────────────
@@ -328,7 +328,7 @@ func _build_back_alley_secret() -> void:
 			_unveil(host.rewards._spawn_orb(p, true), run.due(0))
 		# 첫 레버 튜토리얼: 레버↔해치가 1000px 떨어져 인과가 한 화면에 안 보임 → VEIL이
 		# 무엇을/어디를 열었는지 방향까지 짚어준다(사용자: "뭘 여는 건지 알려주는 기능이 모자람").
-		host.subtitles.tell("오른쪽 위에서 뭐가 열렸어요. 올라가 보시죠.", 3.2)
+		host.subtitles.tell("오른쪽 위에서 뭐가 열렸어요. 올라가 보세요.", 3.2)
 	)
 
 # ── cooling 비밀칸 (후반 맵 레버 강화 · back_alley 인과를 한 번 더) ──────────────
@@ -397,7 +397,7 @@ func _on_arcturus_lines_done() -> void:
 		GameState.save_settings()
 	GameState.restrict_combat_input = false
 	# VEIL outro · VEIL-1/VEIL-2 시퀀스 직후라 em dash 없이 화자 라벨만(시각 일관성).
-	host.subtitles.tell("'협력도 측정 중'이라고 적혀 있네요. 우리를 누가 보고 있나 봐요.\n...일단 가시죠.", 3.2)
+	host.subtitles.tell("'협력도 측정 중'이라고 적혀 있네요. 누가 우리를 보고 있나 봐요.\n...일단 가세요.", 3.2)
 
 # ARCTURUS 아카이브 문서 · 3 단말기. 문구·행 구조의 단일 소스 = VeilDialogue.get_arcturus_archive_lines
 # (설정 디버그 탭 "문서 열람"과 공유). VEIL outro는 문서 안이 아니라 _on_arcturus_lines_done에서 자막으로.

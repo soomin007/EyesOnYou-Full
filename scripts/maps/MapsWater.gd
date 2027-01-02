@@ -102,7 +102,7 @@ static func _sewers_junction() -> Dictionary:
 		"water_level": {"low_y": 3500.0, "high_y": 2520.0, "rise": 2.6, "hold_high": 5.0,
 			"fall": 2.2, "hold_low": 9.0, "start_delay": 4.5},
 		"route_lines": [
-			{"y_down": 200.0, "who": "veil", "text": "출구는 맨 밑이에요. 내려가시면 됩니다.", "dur": 3.4, "topic": "down"},
+			{"y_down": 200.0, "who": "veil", "text": "출구는 맨 밑이에요. 아래로 내려가세요.", "dur": 3.4, "topic": "down"},
 			# 세 갈래가 끝나고 합류 발판에 내려서는 때다. 물은 가장 높이 차도 이 발판보다 80px 아래에 머문다.
 			{"y_down": 1900.0, "who": "veil", "text": "물이 찼다가 빠졌다가 합니다. 차오르면 위로 올라가세요.", "dur": 4.0, "topic": "water"},
 		],

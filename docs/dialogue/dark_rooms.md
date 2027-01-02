@@ -23,7 +23,7 @@
 |---|---|---|
 | 방패에 총알 튕기는 소리도 커요. 자폭병이 그쪽으로 뛰어갑니다. | Bullets bouncing off a shield are loud, too. The bomber is running toward the noise. | `clang` |
 | 자폭병이 이쪽으로 옵니다! 빨간 표시 밖으로 나가세요! | The bomber's coming this way. Get out of the red mark! | `speak` |
-| 자폭병은 소리가 난 데로 뛰어가서 터집니다. 거기 자기편이 있어도 그래요. | The bomber runs to wherever it hears a noise and blows up. Even if its own side is standing there. | `speak` |
+| 자폭병은 소리를 듣고 총알이 맞은 곳으로 뛰어갑니다. 그리고 폭발은 아군 적군을 가리지 않죠. | Bombers hear where your bullets land and run there. And the blast doesn't care whose side anyone's on. | `speak` |
 
 ## `night/NightBreaker.gd`
 
@@ -40,7 +40,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 저 장치 옆은 저도 안 보여요. 부숴 주시면 보일 거예요. | I can't see anything near that device. Break it, and I should be able to. | `tick` |
+| 저 장치 옆은 저도 안 보여요. 장치부터 부수세요. | I can't see anything near that device. Break it, and I should be able to. | `tick` |
 | 다시 연결됐습니다. 지금 쏘시면 한 번에 셋까지 맞습니다. | We're connected again. Shoot now, and I can hit up to three at once. | `_smashed` |
 
 ## `night/NightRadio.gd`

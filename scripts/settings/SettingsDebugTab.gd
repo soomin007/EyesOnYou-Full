@@ -66,7 +66,7 @@ func _init(p_host: Control, p_data_tab: SettingsDataTab) -> void:
 		var mb := SettingsWidgets.small(str(d.get("label", "")))
 		mb.pressed.connect(d.get("cb"))
 		meta_grid.add_child(mb)
-	v.add_child(SettingsWidgets.warn("누르면 바로 지워지고 되돌릴 수 없습니다. 모두 지운 뒤에는 게임을 다시 켜 주세요. 웹에서는 새로고침하시면 됩니다. 조작 키와 소리 크기는 그대로 남습니다."))
+	v.add_child(SettingsWidgets.warn("누르면 바로 지워지고 되돌릴 수 없습니다. 모두 지운 뒤에는 게임을 다시 켜 주세요. 웹에서는 새로고침하세요. 조작 키와 소리 크기는 그대로 남습니다."))
 
 	# ── 검증 직행(2026-09-04 · 검증 부담 상한 정책) · 갤러리 카드마다 2분 안에 그 장면에 닿는 점프. ──
 	# 연습장 모드(playground_active)로 들어가 죽어도 그 자리에서 다시 시작하고 진행 데이터를 건드리지 않는다.

@@ -62,7 +62,7 @@
 | 직접 보시면 왜 말씀을 안 드렸는지 아실 겁니다. | When you see it for yourself, you'll know why I didn't tell you. | `_client_letter` |
 | 저보다 먼저 만들어진 VEIL이 있었네요. 요원을 살렸다는 이유로 사용이 중지됐고요. | So there was a VEIL made before me. And it was taken out of service for saving an agent. | `_veil_self_lines` |
 | 의뢰인은 드라이브에 뭐가 들었는지 말을 안 해 줬어요. 저한테도요. | The client never told you what's on the drive. They didn't tell me, either. | `_veil_self_lines` |
-| 문 열었어요. 일단 나가시죠. | The door's open. Let's get out first. | `_veil_self_lines` |
+| 문은 제가 열었어요. 일단 나가세요. | I opened the door. Get out first. | `_veil_self_lines` |
 | 저 말고도 VEIL이 둘이나 있었네요. 저한테는 아무도 말을 안 해 줬는데요. | They were both VEILs made before me. I never heard about either one. | `_veil_self_lines` |
 | 하나는 요원을 버렸다고 사용이 중지됐고, 하나는 요원을 살렸다고 중지됐어요.<br>...그럼 저는 어떻게 해야 하는 거죠? | One was taken out of service for abandoning an agent, and one for saving an agent.<br>...So what am I supposed to do? | `_veil_self_lines` |
 
@@ -76,7 +76,7 @@
 | 아까 그 문, 잠금이 풀렸습니다. 문 앞의 발판을 밟아 보세요. | That door from before just unlocked. Try stepping on the plate in front of it. | `_on_arcturus_lever_pulled` |
 | 잠금 해제 | Unlocked | `_unlock_door_visual` |
 | ...이 기록, 제가 남긴 게 아니에요. | ...I didn't leave this record. | `_build_server_hall_secret` |
-| 가시가 들어갔어요. 이제 지나가셔도 됩니다. | The spikes are down. You can cross now. | `_build_datacenter_secret` |
-| 오른쪽 위에서 뭐가 열렸어요. 올라가 보시죠. | Something opened up above you on the right. Let's have a look. | `_build_back_alley_secret` |
+| 가시가 바닥으로 들어갔어요. 이제 지나가세요. | The spikes are down. You can cross now. | `_build_datacenter_secret` |
+| 오른쪽 위에서 뭐가 열렸어요. 올라가 보세요. | Something opened up above you on the right. Go up and have a look. | `_build_back_alley_secret` |
 | 레버 옆에 뭘 숨겨 뒀네요. 챙기세요. | Somebody hid something by the lever. Take it. | `_build_cooling_secret` |
-| '협력도 측정 중'이라고 적혀 있네요. 우리를 누가 보고 있나 봐요.<br>...일단 가시죠. | It says "measuring cooperation." Looks like someone's watching us.<br>...Let's go for now. | `_on_arcturus_lines_done` |
+| '협력도 측정 중'이라고 적혀 있네요. 누가 우리를 보고 있나 봐요.<br>...일단 가세요. | It says "measuring cooperation." Looks like someone's watching us.<br>...Keep going for now. | `_on_arcturus_lines_done` |

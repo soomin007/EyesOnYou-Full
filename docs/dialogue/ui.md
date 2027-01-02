@@ -411,7 +411,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 들리세요, 요원? VEIL입니다. 작전 전에 몸부터 푸시죠. | Do you read me, Agent? This is VEIL. Let's warm up before the mission. | `_ready` |
+| 여기는 본부, VEIL입니다. 들리세요, 요원? 작전 전에 몸부터 푸세요. | This is VEIL at HQ. Do you read me, Agent? Warm up before the mission. | `_ready` |
 | 내려가기 | Drop Down | `_build_signs` |
 | 레벨 업 | Level Up | `_refresh_hud` |
 | 스킬 사용 | Use a Skill | `_refresh_hud` |
@@ -420,7 +420,7 @@
 | 튜토리얼 %d/%d | Tutorial %d/%d | `_refresh_hud` |
 | 발판으로 올라가 보세요. | Try getting up on the platform. | `_advance_to` |
 | 표적입니다. 편하게 쏘세요. | These are targets. Take your time. | `_advance_to` |
-| 저 둘을 잡으면 레벨이 올라요. 그때마다 스킬을 하나씩 고르시면 됩니다. | Take down those two and you'll level up. Every time you do, you get to choose a skill. | `_advance_to` |
+| 저 둘을 잡으면 레벨이 올라요. 그때마다 스킬을 하나씩 고르세요. | Take down those two and you'll level up. Every time you do, you get to choose a skill. | `_advance_to` |
 | 폭발물이에요. 꾹 눌렀다가 떼면 던집니다. | That's an explosive. Hold, then let go to throw it. | `_advance_to` |
 | 오래 누를수록 멀리 날아갑니다. 안 던지시려면 아래를 누르세요. | The longer you hold, the farther it goes. If you change your mind, press Down. | `_advance_to` |
 | 가시는 대시로 지나가세요. ...훈련장인데 진짜 가시네요. | Dash across the spikes. ...This is a training room, and those are real spikes. | `_advance_to` |

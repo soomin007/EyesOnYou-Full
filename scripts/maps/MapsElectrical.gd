@@ -27,7 +27,7 @@ static func _substation_switchyard() -> Dictionary:
 		# 끊고 나면 하나는 하늘빛 구역 위로, 하나는 그 너머로 줄을 타고 내려온다. 적이 밟으면 흐른다는 것을 이때 본다.
 		"boxes": [
 			{"what": "spark", "box": Vector2(840, 512), "zones": [0, 1],
-				"won": ["cut_spark", "하늘색 바닥은 밟으셔도 돼요. 경비한테만 전기를 흘릴게요.", 2.6],
+				"won": ["cut_spark", "하늘색 바닥은 밟고 지나가세요. 전기는 경비한테만 흘릴게요.", 2.6],
 				"crowd": [["patrol", Vector2(1110, 600), {"face": -1, "ace": false}, 1.2], ["patrol", Vector2(1230, 600), {"face": -1, "ace": false}, 1.9]]},
 		],
 		"platforms": [
@@ -257,7 +257,7 @@ static func _relay_yard() -> Dictionary:
 		"spikes": [],
 		"no_spike_fallback": true,
 		"route_lines": [
-			{"x": 300.0, "who": "veil", "text": "안테나가 신호를 보낼 때마다 제 표시가 흐려져요. 그때는 직접 보셔야 합니다.", "dur": 4.0, "topic": "antenna"},
+			{"x": 300.0, "who": "veil", "text": "안테나가 신호를 보낼 때마다 제 표시가 흐려져요. 그때는 직접 보고 움직이세요.", "dur": 4.0, "topic": "antenna"},
 		],
 	}
 

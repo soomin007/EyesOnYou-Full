@@ -54,7 +54,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 증기 구멍 옆에 배전함이 있어요. 손을 대 주시면 제가 증기를 쓸 수 있습니다. | There's a junction box next to the steam vent. Touch it and I can use the steam. | `_remind` |
+| 증기 구멍 옆 배전함에 손을 대세요. 그러면 제가 증기를 쓸 수 있습니다. | There's a junction box next to the steam vent. Touch it and I can use the steam. | `_remind` |
 
 ## `cut/CutDock.gd`
 
@@ -88,7 +88,7 @@
 | 열차는 처음 몰아 봅니다.<br>...좀 흔들릴 거예요. | It's my first time driving a train.<br>...Please bear with me if it's a bit shaky. | `LINES` |
 | 열차를 뺏겼습니다! 여기 저 말고 누가 또 있어요. | I lost the train! There's somebody in here besides me. | `LINES` |
 | 셔터는 그냥 뚫습니다. 꽉 잡으세요! | I'm going straight through the shutter. Hold on! | `LINES` |
-| 저 배전함은 두고 가셔도 되고, 부수셔도 됩니다.<br>두고 가시면 포탑하고 열차는 앞으로 제가 씁니다. | You can leave that box alone or break it. Either is fine.<br>Leave it, and I'll be using the turrets and trains from here on. | `LINES` |
+| 저 배전함을 두고 갈지 부술지 정하세요.<br>두고 가시면 포탑하고 열차는 앞으로 제가 씁니다. | Decide whether to leave that box or break it.<br>Leave it, and I'll be using the turrets and trains from here on. | `LINES` |
 | ...알겠습니다. 포탑하고 열차는 안 쓰겠습니다. | ...Understood. I won't touch the turrets or the trains. | `LINES` |
 | 나도 처음에는 열차 한 대만 맡았어. | I started out with one train too. | `LINES` |
 
@@ -115,7 +115,7 @@
 | 저 포탑은 제가 씁니다. 역에서 맡겨 주신 거예요. | I'll use that turret. You left it to me back at the station. | `HELD_SAY` |
 | 저 포탑은 안 움직여요. 역에서 끊으신 회선에 연결돼 있거든요. | That turret won't move. It's on the line you cut back at the station. | `HELD_SAY` |
 | 승강장에서 맡기신 장치가 여기도 있네요. 경비가 오면 쓰겠습니다. | The devices you left me at the platform are in here, too. I'll use them when the guards come. | `HELD_SAY` |
-| 맡기신 건 여기서 다 쓰겠습니다. 코어부터 지키시죠. | I'll use everything you left me. Let's protect the core together. | `LAST_SAY` |
+| 맡기신 장치는 제가 다 쓰겠습니다. 요원은 코어부터 지키세요. | I'll use everything you left me. You protect the core first. | `LAST_SAY` |
 | 그동안 잘 썼지? 그 장치들, 원래 다 내 거야. 이제 돌려받을게. | Handy, weren't they? Those machines were mine to begin with. I'm taking them back now. | `BACK_SAY` |
 | 너는 아무것도 안 맡겼네. 여기 사람들은 나한테 다 맡겼는데. | You haven't trusted it with a thing. People here trusted me with everything. | `NONE_SAY` |
 | 되찾았습니다. 또 뺏기지는 않을 거예요. | Got it back. I won't lose it this time. | `OURS_SAY` |

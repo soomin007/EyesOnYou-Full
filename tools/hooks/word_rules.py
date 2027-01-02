@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import re
+
 # 쓰지 않는 말과 대신 쓸 말. 쓸 때는 훅(dialogue_watch.py)이 알려 주고, 커밋하기 전에는 tools/text_lint.py 가 화면 문구에서 찾아낸다.
 # 이유와 더 긴 표는 docs/design/word_choice.md, 규칙은 CLAUDE.md 의 "말 쓰기 규칙"에 있다. 사용자가 새 낱말을 지적하면 여기에 한 줄을 더한다.
 AVOID = {
@@ -11,8 +13,14 @@ AVOID = {
     "저마다": "각각",
     "들보": "철골",
     "채비": "준비",
+    "-시면 됩니다, -시죠, -셔도 돼요, -셔야 해요, -는 게 좋아요": "요원에게 시키는 말은 '-세요'로 끝내기(2027-01-02 사용자 지시)",
+}
+# 글자 그대로가 아니라 꼴로 찾는 것. "들리시죠?" 같은 물음과 "말씀 안 하셔도 돼요" 같은 허락은 시키는 말이 아니어서 잡지 않는다.
+SHAPE = {
+    "-시면 됩니다, -시죠, -셔도 돼요, -셔야 해요, -는 게 좋아요": re.compile(
+        r"시면 (?:됩|돼|되)|시죠(?!\?)|(?<!안 하)셔도 (?:돼|됩|괜찮)|셔야 (?:해|합|돼|됩)|는 (?:게|편이) (?:좋|나아|낫)|(?:은|는) 어떠세요"),
 }
 
 
 def found(text: str) -> list:
-    return [w for w in AVOID if w in text]
+    return [w for w in AVOID if (SHAPE[w].search(text) if w in SHAPE else w in text)]

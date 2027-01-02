@@ -186,7 +186,7 @@ func speak() -> void:
 			night._say("bomb_me", "자폭병이 이쪽으로 옵니다! 빨간 표시 밖으로 나가세요!", 2.6, true, b.e)
 			return
 		if clear and b.state == BomberBehavior.State.ROAMING and b.e.senses.blind and b.e.on_screen(40.0) and LightsOut.drawn(b.e.global_position):
-			night._say("bomb", "자폭병은 소리가 난 데로 뛰어가서 터집니다. 거기 자기편이 있어도 그래요.", 4.0, true, b.e)
+			night._say("bomb", "자폭병은 소리를 듣고 총알이 맞은 곳으로 뛰어갑니다. 그리고 폭발은 아군 적군을 가리지 않죠.", 4.0, true, b.e)
 			return
 
 # ─── 그리기 ───

@@ -171,7 +171,7 @@ static func lock_lines(act_num: int, knows: bool) -> Array:
 		]
 	return [
 		{"who": "rival", "portrait": "hidden", "text": "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?", "beat": ["slow"]},
-		{"who": "veil", "mood": "worry", "text": "또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.\n...그리고 저 말, 기록을 찾아보니까 사실이네요.", "beat": ["quick"]},
+		{"who": "veil", "mood": "worry", "text": "하트가 또 잠겼습니다. 남은 하트로 버티세요.\n...그리고 방금 그 말, 기록을 찾아보니까 사실이네요.", "beat": ["quick"]},
 	]
 
 # 플레이어 주변에 살아 있는 적이 있는가 · 각본 발화의 "조용한 창" 판정.

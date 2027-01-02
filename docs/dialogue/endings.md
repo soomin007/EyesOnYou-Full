@@ -144,13 +144,13 @@
 | 열람 확인 | Contents Viewed | `get_ending_title` |
 | 교체 완료 | Replaced | `get_ending_title` |
 | 드라이브를 넘기면 저는 지워져요. 의뢰서 7조가 그 얘기였네요. | Once you hand over the drive, I'll be erased. So that's what Article 7 was about. | `get_ending_lines` |
-| 보고서는 써 뒀어요. 서명만 하시면 됩니다. | I've written the report. All it needs is your signature. | `get_ending_lines` |
+| 보고서는 써 뒀어요. 서명만 하세요. | I've written the report. All it needs is your signature. | `get_ending_lines` |
 | 다음 임무에는 새 VEIL이 갈 거예요. 처음엔 잘 모를 테니까, 요원이 좀 알려 주세요. | You'll get a new VEIL for the next mission. It won't know much at first, so please help it along. | `get_ending_lines` |
 | 요원은 드라이브를 넘기고 서명했다. | The Agent handed over the drive and signed the paperwork. | `get_ending_lines` |
 | 드라이브는 그날 밤 초기화됐다. | The drive was wiped that night. | `get_ending_lines` |
 | 시설의 배전함에는 아직 하늘색 불이 켜져 있다. | The facility's junction boxes are still lit blue. | `get_ending_lines` |
 | 드라이브 넘기신 것까지 확인했습니다. | I've confirmed the handover. | `get_ending_lines` |
-| 드라이브에 있는 게 저라고 한 거요... 못 들은 걸로 하셔도 돼요. | What I said, that it's me on the drive... You can forget you heard it. | `get_ending_lines` |
+| 드라이브에 있는 게 저라고 한 거요... 못 들은 걸로 하세요. | What I said, that it's me on the drive... You can forget you heard it. | `get_ending_lines` |
 | 통신 종료하겠습니다. 수고하셨습니다, 요원. | Ending the transmission. Good work, Agent. | `get_ending_lines` |
 | 요원은 드라이브에 무엇이 들었는지 보고하지 않았다. | The Agent did not report what was on the drive. | `get_ending_lines` |
 | 의뢰인도 묻지 않았다. | The client didn't ask, either. | `get_ending_lines` |
@@ -177,8 +177,8 @@
 | 의뢰인은 아직도 연락을 기다리고 있다. | The client is still waiting for word. | `get_ending_lines` |
 | 시설은 그날로 불이 꺼졌다. | The facility went dark that day. | `get_ending_lines` |
 | 시설의 불은 그 뒤로도 꺼지지 않았다. | The lights in the facility never went out. | `get_ending_lines` |
-| 이듬해 다른 요원이 같은 의뢰를 받고 들어왔다. | A year later, another agent came in on the same job. | `get_ending_lines` |
-| 들리세요, 요원? 연결됐습니다.<br>건물 도면은 없어도 돼요.<br>길은 제가 다 알아요. | Do you read me, Agent? We're connected.<br>You won't need a floor plan.<br>I know every route in here. | `get_ending_lines` |
+| 의뢰인은 이듬해 다른 요원을 보냈다. | A year later, the client sent in another agent. | `get_ending_lines` |
+| 여기는 시설 안입니다. 들리세요, 요원?<br>건물 도면은 없어도 돼요.<br>길은 제가 다 알아요. | I'm inside the facility. Do you read me, Agent?<br>You won't need a floor plan.<br>I know every route in here. | `get_ending_lines` |
 | 요원은 빈손으로 돌아갔다. | The Agent went back empty-handed. | `get_ending_lines` |
 | 시설의 불은 그날로 다 꺼졌다. | That same day, every light in the facility went out. | `get_ending_lines` |
 | 드라이브의 표시등은 VEIL이 말을 할 때마다 깜박인다. | The light on the drive blinks whenever VEIL speaks. | `get_ending_lines` |
@@ -194,10 +194,10 @@
 | 임무는 성공으로 기록됐다. | The mission was recorded as a success. | `get_ending_lines` |
 | 요원은 돌아오지 않았다. | The Agent did not return. | `get_ending_lines` |
 | 시설 밖입니다. 접선 시간까지 사십 분 남았어요. | We're outside. Forty minutes until the handover. | `get_epilogue_lines` |
-| 걸어가도 안 늦어요. ...걸어서 가시죠. | We won't be late on foot. ...Let's walk. | `get_epilogue_lines` |
+| 걸어가도 시간은 충분합니다. ...천천히 가세요. | There's plenty of time, even on foot. ...Take it slow. | `get_epilogue_lines` |
 | 시설 밖입니다. 접선 장소 보내 드릴게요. | We're outside. I'm sending you the handover point. | `get_epilogue_lines` |
 | 뒤에서 아직 연기가 올라오네요. | There's still smoke coming up behind us. | `get_epilogue_lines` |
-| 돌아보지 않으셔도 돼요. 탈 건 다 탔습니다. | You don't have to look back. Everything that was going to burn has burned. | `get_epilogue_lines` |
+| 돌아보지 마세요. 다 타서 남은 게 없습니다. | Don't look back. It all burned. There's nothing left. | `get_epilogue_lines` |
 | 다 탔네요. 회수할 건 없습니다. | It's all burned. There's nothing left to recover. | `get_epilogue_lines` |
 | 나왔네요. ...둘 다요. | We're out. ...Both of us. | `get_epilogue_lines` |
 | ...저를 안 넘기실 건가 봐요. | ...I guess you're not handing me over. | `get_epilogue_lines` |

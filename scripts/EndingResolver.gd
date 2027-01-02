@@ -69,7 +69,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 		"extract_hi":
 			return [
 				{"speaker": "VEIL", "text": "드라이브를 넘기면 저는 지워져요. 의뢰서 7조가 그 얘기였네요.", "delay": 3.0},
-				{"speaker": "VEIL", "text": "보고서는 써 뒀어요. 서명만 하시면 됩니다.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "보고서는 써 뒀어요. 서명만 하세요.", "delay": 2.6},
 				{"speaker": "VEIL", "text": "다음 임무에는 새 VEIL이 갈 거예요. 처음엔 잘 모를 테니까, 요원이 좀 알려 주세요.", "delay": 3.2},
 				{"speaker": "SUB",  "text": "요원은 드라이브를 넘기고 서명했다.", "delay": 2.0},
 				{"speaker": "SUB",  "text": "드라이브는 그날 밤 초기화됐다.", "delay": 2.5},
@@ -78,7 +78,7 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 		"extract_lo":
 			return [
 				{"speaker": "VEIL", "text": "드라이브 넘기신 것까지 확인했습니다.", "delay": 2.4},
-				{"speaker": "VEIL", "text": "드라이브에 있는 게 저라고 한 거요... 못 들은 걸로 하셔도 돼요.", "delay": 2.6},
+				{"speaker": "VEIL", "text": "드라이브에 있는 게 저라고 한 거요... 못 들은 걸로 하세요.", "delay": 2.6},
 				{"speaker": "VEIL", "text": "통신 종료하겠습니다. 수고하셨습니다, 요원.", "delay": 2.8},
 				{"speaker": "SUB",  "text": "요원은 드라이브에 무엇이 들었는지 보고하지 않았다.", "delay": 2.6},
 				{"speaker": "SUB",  "text": "의뢰인도 묻지 않았다.", "delay": 2.2},
@@ -119,12 +119,13 @@ static func get_ending_lines(ending: String, _explored_lore: bool = true) -> Arr
 				{"speaker": "SUB",  "text": "시설은 그날로 불이 꺼졌다.", "delay": 2.4},
 			]
 		# 잔류에서는 VEIL 이 요원에게 더 말하지 않는다. 나오는 길에서 연결이 끊겼다(CutParting). 끝의 세 마디는 이듬해에 들어온 다른 요원에게 하는 말이다.
-		# 그림과 창과 첫마디는 게임에서 맨 처음에 본 것 그대로이고, "건물 도면은 저도 못 받았어요"(VeilDialogue.INTRO_VEIL)만 바뀌었다.
+		# 그림과 창은 게임에서 맨 처음에 본 것 그대로이고, 첫마디(VeilDialogue.INTRO_VEIL)의 "본부"가 "시설 안"으로, 도면 이야기가 "없어도 돼요"로 바뀌었다.
+		# 누가 어디에서 누구를 맞는지가 이 두 줄로 드러난다. 전에는 "들리세요, 요원? 연결됐습니다"를 그대로 되풀이해서 누구에게 하는 말인지 알 수 없었다(2027-01-02).
 		"leave_hi":
 			return [
 				{"speaker": "SUB",  "text": "시설의 불은 그 뒤로도 꺼지지 않았다.", "delay": 2.8, "art": 1.0},
-				{"speaker": "SUB",  "text": "이듬해 다른 요원이 같은 의뢰를 받고 들어왔다.", "delay": 3.0, "first": true},
-				{"speaker": "VEIL", "text": "들리세요, 요원? 연결됐습니다.\n건물 도면은 없어도 돼요.\n길은 제가 다 알아요.", "delay": 3.4},
+				{"speaker": "SUB",  "text": "의뢰인은 이듬해 다른 요원을 보냈다.", "delay": 3.0, "first": true},
+				{"speaker": "VEIL", "text": "여기는 시설 안입니다. 들리세요, 요원?\n건물 도면은 없어도 돼요.\n길은 제가 다 알아요.", "delay": 3.4},
 			]
 		"leave_lo":
 			return [
@@ -163,11 +164,11 @@ static func get_epilogue_lines(ending: String) -> Array:
 		return []             # 골목에서 끊긴 연결은 다시 이어지지 않는다
 	match ending:
 		"extract_hi":
-			return ["시설 밖입니다. 접선 시간까지 사십 분 남았어요.", "걸어가도 안 늦어요. ...걸어서 가시죠."]
+			return ["시설 밖입니다. 접선 시간까지 사십 분 남았어요.", "걸어가도 시간은 충분합니다. ...천천히 가세요."]
 		"extract_lo":
 			return ["시설 밖입니다. 접선 장소 보내 드릴게요."]
 		"destroy_hi":
-			return ["뒤에서 아직 연기가 올라오네요.", "돌아보지 않으셔도 돼요. 탈 건 다 탔습니다."]
+			return ["뒤에서 아직 연기가 올라오네요.", "돌아보지 마세요. 다 타서 남은 게 없습니다."]
 		"destroy_lo":
 			return ["다 탔네요. 회수할 건 없습니다."]
 		"conceal_hi":
