@@ -8,7 +8,11 @@
    켜진 복도(on)와 꺼진 복도(off)는 같은 빠르기로 흐르는 같은 그림이고, 켜진 쪽은 요원의 앞에서 흐려지며 끝난다.
    받는 것이 멈추면 요원도 멈춰 서고 연결이 원활하지 않다고 알린다. 더 오래 멈춰 있거나 받다가 끊기면 다시 시도하는 단추가 나온다. 다시 들어오기 시작하면 요원이 이어서 달린다.
    엔진이 켜지는 동안에는 자바스크립트가 멈추므로, 그때도 움직여야 하는 것은 CSS 의 transform 과 opacity 로만 움직인다.
-   복도는 요원에 붙어서 흐른다. 요원이 화면에서 앞으로 나가는 동안에도 발밑의 바닥은 늘 달리는 빠르기로 지나가므로 발이 미끄러지지 않는다.
+   복도는 요원에 붙어서 흐른다. 옆으로 흘려 찍은 사진처럼 번진 그림이고, 달리는 빠르기의 6할로 지나간다.
+   또렷한 복도를 달리는 빠르기 그대로 흘렸더니 기둥과 등 끝이 한 프레임에 17픽셀씩 건너뛰어 번쩍였고, 엔진이 켜지느라 프레임이 떨어지면 더 심해져서
+   눈이 아프다는 말을 들었다(2027-01-02). 지금은 15프레임까지 떨어져도 번진 폭이 건너뛴 거리보다 넓어서 이어져 보인다.
+   다 받고 엔진이 켜지는 몇 초 동안에는 화면이 1초에 3~40장밖에 그려지지 않고 0.5초씩 멈추기도 한다. 그래서 거의 다 받으면(RUSH)
+   옆으로 달라지는 데가 하나도 없는 그림(rush.webp)으로 바뀐다. 가로줄만 남으므로 몇 장을 건너뛰어도 배경에서는 표가 나지 않는다.
    tools/web_files.py 가 index.html 옆의 load/ 로 옮기고, export_presets.cfg 의 head_include 가 부른다.
    이 파일이 오지 않아도 엔진의 기본 화면(그림과 막대)이 그대로 나온다.
    복도와 요원은 tools/bake/load.py 가 만든다. 숫자의 글꼴은 Pretendard 에서 숫자와 % 만 남긴 것이다. */
@@ -21,6 +25,8 @@
 	var last = false;                              // 다 받고 엔진이 켜지기를 기다리는 중이다
 	var BAY = 670;                                 // 기둥과 기둥 사이 한 칸을 달리는 시간(ms)
 	var EDGE = 74, FADE = 76;                      // 밝은 쪽이 끝나는 자리와 흐려지는 폭(h). 요원의 등 뒤에서는 다 밝고, 총구 앞에서 어두워진다
+	var RUSH = 0.88;                               // 이만큼 받으면 복도가 가로줄만 남을 만큼 번진다
+	var WALL = 250;                                // 뒤의 복도가 지나가는 빠르기. 1초에 몇 h
 	var RUN = 418;                                 // 요원이 달리는 빠르기. 1초에 몇 h (h 는 복도를 245로 나눈 높이다)
 	var STOP = 5000, ASK = 15000;                  // 새로 들어온 것이 없으면 요원이 멈추는 때와, 단추가 나오는 때(ms)
 	var was = -1, came = 0;                        // 마지막으로 본 받은 양과, 그것이 바뀐 때
@@ -36,6 +42,8 @@
 		ru: ['Нестабильное соединение', 'Повторить']
 	};
 	var SANS = 'Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+	// 요원의 발밑 그늘. 그림에 담으면 옅은 단계가 나이테처럼 보여서 여기서 부드럽게 그린다
+	var SHADE = 'radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.36) 38%,rgba(0,0,0,.1) 74%,transparent) calc(var(--h)*6) calc(var(--h)*90.5)/calc(var(--h)*74) calc(var(--h)*13) no-repeat';
 	var TICK = 'linear-gradient(#9fe8fb,#9fe8fb) ';  // 단추의 네 귀퉁이. 게임 속의 고른 단추와 같은 모양이다
 	var css =
 		'@font-face{font-family:LoadNum;src:url(data:font/woff;base64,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) format("woff")}' +
@@ -47,13 +55,16 @@
 		'#load.seen .off,#load.seen .on,#load.seen .who{opacity:1}' +      // 그림이 아직 오지 않았을 때도 숫자는 보인다
 		'#load .off{left:calc(var(--h)*-220);width:calc(100vw + var(--h)*220)}' +
 		'#load .on{left:calc(var(--h)*' + EDGE + ' - 125vw);width:125vw;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 calc(var(--h)*' + FADE + '));mask-image:linear-gradient(to left,transparent 0,#000 calc(var(--h)*' + FADE + '))}' +
-		'#load .off i,#load .on i{position:absolute;left:0;top:0;height:100%;width:calc(100% + var(--h)*1120);background:url(load/hall.webp) repeat-x;background-size:calc(var(--h)*1120) calc(var(--h)*490);animation:load-hall ' + BAY * 4 + 'ms linear infinite;will-change:transform}' +
+		'#load .off i,#load .on i{position:absolute;left:0;top:0;height:100%;width:calc(100% + var(--h)*1120);background:url(load/hall.webp) repeat-x;background-size:calc(var(--h)*1120) calc(var(--h)*490);animation:load-hall ' + Math.round(1120 / WALL * 1000) + 'ms linear infinite;will-change:transform}' +
 		'#load .off i{background-position:0 calc(var(--h)*-245)}' +
+		'#load .off b,#load .on b{position:absolute;left:0;top:0;width:100%;height:100%;background:url(load/rush.webp) repeat-x;background-size:calc(var(--h)*8) calc(var(--h)*490);opacity:0;transition:opacity .8s linear;will-change:opacity}' +
+		'#load .off b{background-position:0 calc(var(--h)*-245)}#load.rush .off b,#load.rush .on b{opacity:1}' +
 		'#load .on i{background-position:calc(125vw - var(--h)*' + (220 + EDGE) + ') 0}' +
-		'#load .who{left:calc(var(--h)*-35);top:calc(var(--h)*105);width:calc(var(--h)*108.5);height:calc(var(--h)*108.5)}' +
+		'#load .who{left:calc(var(--h)*-35);top:calc(var(--h)*105);width:calc(var(--h)*108.5);height:calc(var(--h)*108.5);background:' + SHADE + '}' +
 		'#load .who i{position:absolute;left:0;top:0;width:1600%;height:100%;background:url(load/run.webp) 0 0/100% 100% no-repeat;animation:load-run ' + BAY * 0.7 + 'ms steps(16) infinite;will-change:transform;transition:opacity .18s}' +
 		'#load .who u{position:absolute;left:0;top:0;width:100%;height:100%;background:url(load/stand.webp) 0 0/100% 100% no-repeat;opacity:0;transition:opacity .18s}' +
 		'#load.halt .who i{opacity:0}#load.halt .who u{opacity:1}#load.halt i{animation-play-state:paused}' +
+		'#load.halt .off,#load.halt .on{opacity:.4}' +                     // 멈춰 서면 지나가던 복도도 어두워진다. 번진 채로 환하게 멈춰 있으면 잘못 나온 것처럼 보인다
 		'#load .low{position:absolute;left:0;right:0;top:calc(50% + var(--h)*115 + 1.3em);text-align:center;font-size:max(16px,calc(var(--u)*17))}' +
 		'#load .say{margin:.8em 1em 0;font:500 1em/1.5 ' + SANS + ';color:#b9c4cf;opacity:0;visibility:hidden;transition:opacity .25s}' +
 		'#load .again{margin-top:.8em;padding:.7em 1.8em;border:0;outline:0;font:600 1.06em/1.2 ' + SANS + ';color:#edffff;cursor:pointer;visibility:hidden;pointer-events:auto;background:' +
@@ -68,7 +79,7 @@
 		'@keyframes load-run{to{transform:translateX(-100%)}}' +
 		'@media (prefers-reduced-motion:reduce){#load i{animation:none!important}#load .who i{transform:translateX(-31.25%)}}';
 
-	var pics = ['hall', 'run', 'stand'].map(function (n) {
+	var pics = ['hall', 'run', 'stand', 'rush'].map(function (n) {
 		var im = new Image();
 		im.src = 'load/' + n + '.webp';
 		return im;
@@ -114,6 +125,7 @@
 		var v = p && p.hasAttribute('value') ? p.value : 0, t = clock();
 		if (v !== was) { was = v; came = t; }
 		if (v && p.max > 0) { k = Math.max(k, Math.min(1, v / p.max)); }
+		if (k > RUSH) { box.classList.add('rush'); }
 		show();
 		rest(k < 1 && t - since >= dur ? t - came : 0);                      // 받은 만큼의 자리까지 다 달려간 다음에만 멈춘다
 	}
@@ -167,7 +179,7 @@
 		d.head.appendChild(st);
 		box = d.createElement('div');
 		box.id = 'load';
-		box.innerHTML = '<div class="hall"><div class="end"><div class="go"><div class="off"><i></i></div><div class="on"><i></i></div><div class="who"><i></i><u></u></div></div></div></div>' +
+		box.innerHTML = '<div class="hall"><div class="end"><div class="go"><div class="off"><i></i><b></b></div><div class="on"><i></i><b></b></div><div class="who"><i></i><u></u></div></div></div></div>' +
 			'<div class="low"><div class="num">0%</div><p class="say" role="status"></p><button type="button" class="again"></button></div>';
 		box.querySelector('.say').textContent = say[0];
 		box.querySelector('.again').textContent = say[1];

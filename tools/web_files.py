@@ -75,7 +75,7 @@ def copy(out: Path) -> int:
     # 내보내기가 만든 index.png 는 색을 줄이지 않아 세 배쯤 크다. 게임보다 먼저 받는 파일이므로 줄여 둔 원본으로 바꾼다.
     if (out / "index.png").exists():
         shutil.copyfile(ROOT / "assets" / "splash.png", out / "index.png")
-    if not {"load", "hall", "run", "stand"} <= page().keys():
+    if not {"load", "hall", "rush", "run", "stand"} <= page().keys():
         print("[web] 받는 동안 보이는 화면(assets/web)의 파일이 모자란다")
         return 1
     return _put(out, "bgm", tracks()) or _put(out, "baked", baked()) or _put(out, "load", page())
