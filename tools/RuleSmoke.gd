@@ -99,7 +99,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "hush", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "drive_pull", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "gold_gear", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "gold_gear", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lob_back", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -744,6 +744,66 @@ func _ace_case() -> void:
 	easy.queue_free()
 	await get_tree().process_frame
 	_check("조준병의 총알이 정찰병의 것보다 빠르다", EnemyBullet.pace(true) > EnemyBullet.pace(false) * 1.3, "%.0f, %.0f" % [EnemyBullet.pace(true), EnemyBullet.pace(false)])
+
+# 폭발물을 겨누는 동안 떨어질 자리는 끝까지 멀어졌다가 다시 가까워진다. 아래쪽 글쇠는 던지지 않고 그만두며, 그 글쇠가 화면에 적혀 있다(2027-01-02).
+func _lob_back_case() -> void:
+	var stage: Stage = await _boot("route_back_alley", 0) as Stage
+	_clear_enemies()
+	var p := stage.player as Player
+	p.invuln = 9999.0
+	GameState.skills = {"explosive": 1}
+	p._refresh_skill_charges()
+	var board: Node2D = null              # 아래로 내려갈 수 있는 발판. 취소하는 글쇠가 내려가는 글쇠이기도 하다
+	for n in get_tree().get_nodes_in_group("platform"):
+		if board == null and n is Node2D and (n as Node2D).global_position.y < stage.GROUND_Y - 60.0:
+			board = n
+	p.global_position = (board.find_children("*", "CollisionShape2D", true, false)[0] as Node2D).global_position + Vector2(0.0, -40.0)
+	p.velocity = Vector2.ZERO
+	await _ticks(60)
+	var stood: float = p.global_position.y
+	_check("발판 위에 섰다", p.is_on_floor() and stood < stage.GROUND_Y - 60.0, "%.0f" % stood)
+	Input.action_press("skill")
+	await _ticks(8)
+	_check("바로 던질 때는 취소 안내가 뜨지 않는다", p._charging and not p._grenade_sign.visible)
+	var far: Array[float] = []            # 떨어질 자리까지의 거리를 따르는 값(빠르기의 제곱)
+	var spot: Callable = func() -> float: return p._grenade_launch_velocity().length_squared()
+	for i in int((Player.GRENADE_CHARGE_TIME * 1.5 + Player.GRENADE_STAY) * 60.0) - 8:
+		await _ticks(1)
+		far.append(spot.call())
+	var top: float = Player.GRENADE_MAX_SPEED * Player.GRENADE_MAX_SPEED
+	_check("누르고 있으면 끝까지 멀어진다", is_equal_approx(far.max(), top))
+	_check("끝까지 가면 다시 가까워진다", far[-1] < top * 0.75 and far[-1] < far[-10], "%.2f" % (far[-1] / top))
+	var steps: Array[float] = []
+	for i in range(1, 40):
+		steps.append(far[i] - far[i - 1])
+	_check("떨어질 자리는 고른 빠르기로 멀어진다", steps.max() - steps.min() < steps.max() * 0.02)
+	_check("취소하는 글쇠를 알려 준다", p._grenade_sign.visible and p._grenade_sign.position.x + p._grenade_sign.size.x <= -30.0, str(p._grenade_sign.position))
+	# 그림이 물리보다 먼저 도는 화면에서는 안내가 글쇠를 먼저 받는다. 그래도 발판을 내려가면 안 된다.
+	p._grenade_sign._press()
+	Input.action_press("move_down")
+	await _ticks(20)
+	_check("아래쪽 글쇠를 누르면 던지지 않는다", not p._charging and p.skill_charges == p.skill_max_charges and not p._grenade_sign.visible)
+	_check("취소하면서 발판을 내려가지 않는다", absf(p.global_position.y - stood) < 2.0, "%.0f" % p.global_position.y)
+	Input.action_release("move_down")
+	Input.action_release("skill")
+	await _ticks(4)
+	_check("취소한 다음에 손을 떼도 던지지 않는다", p.skill_charges == p.skill_max_charges)
+	Input.action_press("skill")
+	await _ticks(30)
+	Input.action_press("move_down")
+	await _ticks(2)
+	_check("물리가 먼저 돌아도 취소된다", not p._charging and p.skill_charges == p.skill_max_charges)
+	Input.action_release("move_down")
+	Input.action_release("skill")
+	await _ticks(4)
+	Input.action_press("skill")
+	await _ticks(20)
+	Input.action_release("skill")
+	await _ticks(2)
+	_check("떼면 던진다", not p._charging and p.skill_charges == p.skill_max_charges - 1 and not p._grenade_sign.visible)
+	GameState.skills = {}
+	stage.queue_free()
+	await _frames(3)
 
 # 몸이 겹친 적은 총알이 지나쳐 버리므로 개머리로 친다(CloseHit). 맞은 적은 밀려나고, 요원이 먼저 쳤으면 다치지 않는다.
 func _close_hit_case() -> void:

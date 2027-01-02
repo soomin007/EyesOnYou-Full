@@ -19,8 +19,12 @@ const INVULN_AFTER_HIT: float = 0.8
 const SKILL_COOLDOWN: float = 3.5  # explosive 재사용 대기 (너프: 3.0→3.5, "만능" 억제)
 
 # 수류탄 투척(explosive 스킬) · 몸에서 터지는 근접기 대신 포물선 투척으로 재설계(엄폐 뒤에서 먼 적 타격).
-# 홀드로 사거리 차징(0→최대), 놓으면 투척. 궤도/착탄/폭발반경 미리보기를 그린다.
+# 누르고 있으면 떨어질 자리가 멀어지고, 끝까지 가면 다시 가까워진다. 놓으면 던진다. 궤도/착탄/폭발반경 미리보기를 그린다.
+# 예전에는 멀어지기만 해서 한 번 지나치면 되돌릴 방법이 없었고, ▼ 로 취소한다는 것도 튜토리얼에서 한 번 말할 뿐이었다(2027-01-02 사용자).
 const GRENADE_CHARGE_TIME: float = 1.1   # 0 → 최대 사거리까지 홀드 시간 (제어 여유 위해 0.8→1.1로 완화)
+const GRENADE_STAY: float = 0.35         # 가장 멀 때와 가장 가까울 때 머무는 시간
+const GRENADE_SIGN: float = 0.3          # 이만큼 겨누고 있으면 취소하는 글쇠를 알려 준다. 바로 던지는 사람에게는 뜨지 않는다
+const GRENADE_SIGN_AT := Vector2(34.0, -62.0)   # 그 안내가 뜨는 자리. 날아갈 길과 겹치지 않게 등 뒤다
 const GRENADE_MIN_SPEED: float = 430.0
 const GRENADE_MAX_SPEED: float = 840.0
 const GRENADE_LAUNCH_ANGLE: float = 0.98  # rad(~56°) · 엄폐물을 넘기는 로브 각도(고정)
@@ -150,6 +154,8 @@ func apply_knockback(v: Vector2, dur: float = 0.25) -> void:
 # 수류탄 차징 상태
 var _charging: bool = false
 var _grenade_charge: float = 0.0
+var _grenade_t: float = 0.0       # 겨누고 있은 시간
+var _grenade_sign: RecordKey = null
 var _aim_preview: Node2D = null
 var _press_t: float = -1.0       # 어두운 방에서 스킬 단추를 누르고 있은 시간. 음수이면 누르기 시작하지 않은 것이다(_night_button)
 var _volley: int = 0             # 여러 갈래로 쏠 때마다 하나씩 오르는 번호. 한 번에 나간 총알은 한 몸에 하나만 박힌다(Bullet.volley)
@@ -516,8 +522,7 @@ func _handle_input(delta: float) -> void:
 			if _tapped(&"skill"):
 				_begin_grenade_charge()
 			elif _charging and Input.is_action_pressed("skill"):
-				_grenade_charge = minf(_grenade_charge + delta / GRENADE_CHARGE_TIME, 1.0)
-				_update_aim_preview()
+				_hold_grenade(delta)
 			if _charging and Input.is_action_just_released("skill"):
 				_throw_grenade()
 	if Input.is_action_just_pressed("move_down"):
@@ -547,8 +552,7 @@ func _night_button(delta: float) -> void:
 				_press_t = -1.0
 				_begin_grenade_charge()
 		elif _charging:
-			_grenade_charge = minf(_grenade_charge + delta / GRENADE_CHARGE_TIME, 1.0)
-			_update_aim_preview()
+			_hold_grenade(delta)
 	if Input.is_action_just_released("skill"):
 		if _charging:
 			_throw_grenade()
@@ -786,12 +790,35 @@ func _begin_grenade_charge() -> void:
 		return
 	_charging = true
 	_grenade_charge = 0.0
+	_grenade_t = 0.0
 	_ensure_aim_preview()
 	_update_aim_preview()
+
+# 누르고 있는 동안 떨어질 자리가 끝까지 멀어졌다가 다시 가까워지기를 되풀이한다.
+func _hold_grenade(delta: float) -> void:
+	_grenade_t += delta
+	_grenade_charge = grenade_charge_at(_grenade_t)
+	_update_aim_preview()
+	if _grenade_sign == null:
+		_grenade_sign = RecordKey.of("취소")
+		_grenade_sign.z_index = 8
+		_grenade_sign.pressed.connect(func() -> void:
+			down_taken = Engine.get_physics_frames() + 2      # 취소한 글쇠가 이어서 발판을 내려가게 하지 않는다
+			_cancel_grenade_charge())
+		add_child(_grenade_sign)
+	_grenade_sign.offer(_grenade_t >= GRENADE_SIGN)
+	_grenade_sign.position = Vector2(-GRENADE_SIGN_AT.x - _grenade_sign.size.x if facing > 0 else GRENADE_SIGN_AT.x, GRENADE_SIGN_AT.y)
+
+static func grenade_charge_at(t: float) -> float:
+	var u: float = fposmod(t, (GRENADE_CHARGE_TIME + GRENADE_STAY) * 2.0)
+	if u <= GRENADE_CHARGE_TIME + GRENADE_STAY:
+		return minf(u / GRENADE_CHARGE_TIME, 1.0)
+	return maxf(0.0, 1.0 - (u - GRENADE_CHARGE_TIME - GRENADE_STAY) / GRENADE_CHARGE_TIME)
 
 # 차징 취소(전투 차단 등) · 충전 소모/투척 없이 미리보기만 정리.
 func _cancel_grenade_charge() -> void:
 	_charging = false
+	_hide_grenade_sign()
 	_press_t = -1.0
 	_grenade_charge = 0.0
 	_clear_aim_preview()
@@ -799,6 +826,7 @@ func _cancel_grenade_charge() -> void:
 # 투척 · 충전 1 소모, 쿨다운 시작, 차징한 사거리로 Grenade 생성.
 func _throw_grenade() -> void:
 	_charging = false
+	_hide_grenade_sign()
 	_clear_aim_preview()
 	if skill_charges <= 0:
 		return
@@ -816,11 +844,16 @@ func _throw_grenade() -> void:
 	g.global_position = _grenade_origin()
 	g.reset_physics_interpolation()
 
+func _hide_grenade_sign() -> void:
+	if _grenade_sign != null:
+		_grenade_sign.offer(false)
+
 func _grenade_origin() -> Vector2:
 	return global_position + Vector2(float(facing) * 14.0, -30.0)
 
 func _grenade_launch_velocity() -> Vector2:
-	var speed: float = lerpf(GRENADE_MIN_SPEED, GRENADE_MAX_SPEED, _grenade_charge)
+	# 날아가는 거리는 빠르기의 제곱을 따른다. 빠르기를 고르게 올리면 떨어질 자리가 뒤로 갈수록 빨리 달아나 지나치기 쉬워서, 거리가 고르게 늘도록 제곱근을 쓴다.
+	var speed: float = sqrt(lerpf(GRENADE_MIN_SPEED * GRENADE_MIN_SPEED, GRENADE_MAX_SPEED * GRENADE_MAX_SPEED, _grenade_charge))
 	return Vector2(cos(GRENADE_LAUNCH_ANGLE) * float(facing), -sin(GRENADE_LAUNCH_ANGLE)) * speed
 
 func _grenade_blast_radius() -> float:
