@@ -252,6 +252,9 @@ func room_ahead() -> Array:
 		return [current_route_id, current_segment + 1]
 	return [DOCK, 0] if dock_due() else []
 
+# 이어지는 방으로 들고 가는 총 [총, 남은 탄, 길, 방](HeldArm.carry). 그 방에 들어설 때만 꺼내 쓴다. 저장하지 않는다.
+var carried_arm: Array = []
+
 # 방 하나가 통째로 한 장면인 곳(StageHall, scripts/cut/CutLine.gd)에서 쓰러졌을 때 다시 설 자리. 0 이면 보통 방이라 막의 첫 스테이지로 돌아간다.
 # 저장하지 않는다. 게임을 껐다가 이어 하면 그 스테이지의 첫 방부터다.
 var hall_place: int = 0
@@ -729,6 +732,7 @@ func reset() -> void:
 # (이전엔 튜토리얼에서 고른 스킬을 본편에 들고갔지만, 사용자 피드백으로 분리)
 func start_main_game() -> void:
 	current_stage = 0
+	carried_arm = []
 	hurt_by = ""
 	core_lost = false
 	death_count = 0

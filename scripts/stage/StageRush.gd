@@ -9,7 +9,7 @@ extends StageModule
 #   {"x": 2620.0, "door": true, "men": […]}      레버로 여는 문(mid_gate) 너머에 처음부터 서 있다가, 문이 열리는 순간 요원 쪽으로 쏟아져 나온다. x 는 문의 자리이고, 문에서 가까운 사람부터 적는다
 #   {"wave": 1, "after": 5.0, "men": […]}      문이 잠긴 방(웨이브)에서는 그 웨이브가 시작되고 after 초 뒤에 온다. 첫 웨이브가 0 이다
 #   {"x": 1700.0, "elite": true} 는 무리의 앞장이다. 대형 로봇이 줄 없이 함께 뛰어내린다(막 4부터). 난이도가 "견습 요원"이면 여느 떼와 같다
-#   {"x": 1700.0, "ace": true} 는 경비 로봇이 앞장서는 무리다(막 2부터)
+#   {"x": 1700.0, "ace": true} 는 경비 로봇이 앞장서는 무리다(막 2부터). "arms": "mg" 를 함께 적으면 기관총을 들고 있다가 떨어뜨린다
 #   {"x": 1700.0, "tough": true} 는 가벼운 차림이 아니라 여느 경비다
 #   "next": true 는 앞 무리의 나머지다. 둘씩 나누어 자주 내리는 방에서 쓴다. 경험치를 또 남기지 않고, 난이도가 "견습 요원"이면 오지 않는다
 #
@@ -241,9 +241,9 @@ func _aside(x: float, top: float) -> float:
 			return there
 	return x
 
-# 무리의 앞장이면 어느 로봇인가. 앞장이 아니면 빈 글자다. "견습 요원"에는 앞장이 없다.
+# 무리의 앞장이면 어느 로봇인가. 앞장이 아니면 빈 글자다. "견습 요원"에는 기관총을 든 로봇만 앞장을 선다.
 func _lead_of(man: Dictionary) -> String:
-	return "" if Difficulty.calm() else ("elite" if man.get("elite") == true else ("ace" if man.get("ace") == true else ""))
+	return "" if Difficulty.calm() and not man.has("arms") else ("elite" if man.get("elite") == true else ("ace" if man.get("ace") == true else ""))
 
 # 표에 적힌 한 사람의 성질. 경험치는 무리에서 하나만 남긴다(gem). 떼가 저마다 남기면 카드를 고르느라 싸움이 끊긴다. 앞장은 제 몫을 따로 남긴다.
 func _traits(man: Dictionary, gem: bool) -> Dictionary:

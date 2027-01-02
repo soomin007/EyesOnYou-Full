@@ -6,6 +6,7 @@ extends Node2D
 #
 # 버튼을 누르고 있는 동안에는 적이 맞을 자리에 있을 때만 쏜다. 이 게임은 버튼을 누른 채로 달리는 사람이 많아서, 누르는 대로 쏘게 두면
 # 저격총 여섯 발이 5초 만에 허공으로 나간다. 버튼을 새로 누르면 적이 없어도 쏜다.
+# 탄이 남아 있으면 이어지는 방으로 그대로 들고 간다(carry, resume). 스테이지가 끝나거나 다음이 어두운 방이면 문 앞에 버리고 들어간다.
 # 저격총은 조준선이, 유탄 발사기는 날아갈 길과 터질 자리가 늘 보인다. 적이 그 위에 있으면 밝아진다. 그때 누르고 있으면 나간다는 뜻이다.
 
 signal fired                                      # 한 발 쏘았다
@@ -49,6 +50,24 @@ static func give(p: Player, which: String, rounds: int) -> HeldArm:
 	p.arm = h
 	p.add_child(h)
 	return h
+
+# 방을 나간다(StageClear). 같은 스테이지의 다음 방에서도 총을 쓸 수 있으면 들고 가고, 아니면 버린다.
+# 들고 간 것은 그 방에서만 꺼낸다. 쓰러지면 막의 처음으로 돌아가므로 저절로 쓸모가 없어진다.
+static func carry(p: Player, ahead: Array) -> void:
+	GameState.carried_arm = []
+	var held := p.arm as HeldArm
+	if held == null or held._gone >= 0.0:
+		return
+	if ahead.size() == 2 and str(ahead[0]) == GameState.current_route_id and Arms.live(MapData.room(str(ahead[0]), int(ahead[1]))):
+		GameState.carried_arm = [held.kind, held.left, ahead[0], ahead[1]]
+	else:
+		held.let_go()
+
+# 방에 들어선다(Stage). 연습장에 다녀와서 같은 방을 다시 열 때도 들어올 때 들고 있던 그대로다.
+static func resume(p: Player) -> void:
+	var had: Array = GameState.carried_arm
+	if had.size() == 4 and str(had[2]) == GameState.current_route_id and int(had[3]) == GameState.current_segment:
+		give(p, str(had[0]), int(had[1]))._count.wake()
 
 func can_take(which: String) -> bool:
 	return _gone < 0.0 and which == kind

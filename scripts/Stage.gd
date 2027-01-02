@@ -108,6 +108,9 @@ func _ready() -> void:
 	secrets._build_lever_puzzles()
 	var taken: bool = night.open_room()          # 어두운 방에 배전함이 있을 수도 있어 둘 다 묻는다
 	taken = hall.open_room() or taken
+	if Arms.live(_map_data):
+		SfxPlayer.bring("day_arms")              # 적의 총을 줍고 쏘는 소리
+	(load(Arms.HELD) as GDScript).call("resume", player)
 	if not taken and GameState.playground_active:      # 시험판의 방에는 연습장의 판을 띄우지 않는다
 		add_child(PlaygroundOverlay.new())
 	if GameState.cards_due > 0:

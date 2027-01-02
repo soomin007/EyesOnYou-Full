@@ -78,14 +78,22 @@ static func boss_share() -> float:
 static func crew(men: Array) -> Array:
 	match GameState.level_here:
 		STORY:
-			return men.slice(0, STORY_MEN)
+			return _fewer(men, STORY_MEN)
 		ROOKIE:
-			return men.slice(0, maxi(STORY_MEN, men.size() - 1))
+			return _fewer(men, maxi(STORY_MEN, men.size() - 1))
 		VETERAN, LEGEND when not men.is_empty():
 			var at: float = float((men[0] as Dictionary)["x"]) if men[0] is Dictionary else float(men[0])
 			return men + EXTRA[clampi(GameState.act_for_stage(GameState.current_stage), 0, EXTRA.size() - 1)].map(func(lead: String) -> Dictionary:
 				return {"x": at, "gem": false} if lead == "" else {"x": at, lead: true, "gem": false})
 	return men
+
+# 뒤에서부터 덜어 낸다. 기관총을 든 로봇은 남긴다. 총을 주워 쓰는 재미는 어느 난이도에서나 있어야 한다.
+static func _fewer(men: Array, most: int) -> Array:
+	var kept: Array = men.slice(0, most)
+	for m: Variant in men.slice(most):
+		if m is Dictionary and (m as Dictionary).has("arms"):
+			kept[-1] = m
+	return kept
 
 # 쓰러진 스테이지부터 다시 하는가. 아니면 그 막의 처음부터 한다.
 static func near_retry() -> bool:

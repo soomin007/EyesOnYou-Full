@@ -385,7 +385,9 @@ func _pose() -> void:
 	GunRun.start(0)
 	await _boot(true)
 	GunStage.live.host.subtitles.hush()
-	GunRun.told = {"room0": true, "drop": true}
+	GunRun.told = {"room0": true}
+	GameState.learn("arms")
+	GameState.learn("arms_rifle")
 	var p := _p()
 	p.global_position.x = 420.0
 	var which: String = OS.get_environment("GUN_SCENE")

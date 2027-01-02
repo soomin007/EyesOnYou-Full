@@ -177,6 +177,7 @@ func _begin_segment_transition() -> void:
 			if orb is Node2D and not orb.is_queued_for_deletion() and not (orb as Node2D).get("placed"):
 				(orb as Node2D).set("spawn_anim_t", 1.0)
 				(orb as Node2D).set("attract_range", 999999.0)
+	_take_arm(GameState.room_ahead())
 	SfxPlayer.play("hatch_open")
 	RoomPages.open(RoomPages.ahead())      # 화면이 어두워지는 동안 다음 방의 그림을 푼다
 	if not await _leave(0.55):
@@ -198,6 +199,11 @@ func _begin_segment_transition() -> void:
 	if GameState.bot_headless:
 		return
 	SceneRouter.go(host.get_tree(), SceneRouter.STAGE)
+
+# 주운 총을 들고 갈지 문 앞에 버릴지 정한다. ahead 는 이어지는 방이고, 스테이지가 끝나면 비어 있다.
+func _take_arm(ahead: Array) -> void:
+	if is_instance_valid(host.player):
+		(load(Arms.HELD) as GDScript).call("carry", host.player, ahead)
 
 func _setup_arena_clear_tracking() -> void:
 	# ARENA · _spawn_enemies가 끝난 시점이라 group에 등록된 적 수가 곧 카운트.
@@ -334,6 +340,7 @@ func _begin_clear_sequence() -> void:
 	else:
 		SfxPlayer.play("stage_clear_chime")
 	GameState.restrict_combat_input = true
+	_take_arm([])
 	# 클리어 연출 보호: 연출 동안 pause가 없어 잔여 위협(무너지는 천장, 탄, 빔, 증기)이 플레이어를
 	# 죽일 수 있다(사용자 2026-08-16, 붕괴 회랑 엔딩 멘트 중 사망). 씬 전환까지 피격 무시.
 	if host.player != null and is_instance_valid(host.player):

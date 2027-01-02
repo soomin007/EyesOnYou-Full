@@ -109,6 +109,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 				bad.append("웨이브 %d의 %s" % [i + 1, line])
 		bad.append_array(_check_rush(layout, []))
 		bad.append_array(_check_swept(layout, act))
+		bad.append_array(_check_arms(layout, act, []))
 		return bad
 	var standing: Array = _entries(layout.get("enemies", {}))
 	for d in layout.get("deceits", []):
@@ -133,6 +134,7 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 	bad.append_array(_check_swept(layout, act))
 	bad.append_array(_check_late(layout))
 	bad.append_array(_check_leads(layout, act))
+	bad.append_array(_check_arms(layout, act, standing))
 	bad.append_array(_check_night(layout))
 	return bad
 
@@ -967,6 +969,45 @@ static func _check_leads(layout: Dictionary, act: int) -> Array:
 	for u: Dictionary in _entries(layout.get("enemies", {})):
 		if (u.get("traits", {}) as Dictionary).get("elite") == true and act < ELITE_ALONE:
 			bad.append("%s: 혼자 서는 정예병은 막 %d부터 나온다" % [_name(u), ELITE_ALONE + 1])
+	return bad
+
+const ARMS_ACT: int = 1             # 기관총을 든 로봇은 막 2부터 나온다
+const ARMS_AFTER: int = 5           # 기관총을 주운 자리에서 출구까지 적이 이만큼은 더 있어야 한다. 쏠 데가 없으면 주운 보람이 없다
+const ARMS_APART: float = 1200.0    # 기관총 두 자루 사이
+
+# 기관총({"arms": "mg"})을 든 로봇의 자리. 저격총은 저격수마다 떨어뜨리므로 적지 않는다.
+static func _check_arms(layout: Dictionary, act: int, standing: Array) -> Array:
+	var bad: Array = []
+	var guns: Array = []                     # [x, 적힌 것]
+	var foes: Array = standing.map(func(u: Dictionary) -> float: return (u["at"] as Vector2).x)
+	for u: Dictionary in standing:
+		if (u.get("traits", {}) as Dictionary).has("arms"):
+			guns.append([(u["at"] as Vector2).x, u["traits"]])
+	for one: Dictionary in layout.get("rush", []):
+		for m: Variant in one.get("men", []):
+			foes.append(man_x(m))
+			if m is Dictionary and (m as Dictionary).has("arms"):
+				guns.append([man_x(m), m])
+	for w: Dictionary in layout.get("waves", []):
+		for u: Dictionary in _entries(w.get("enemies", {})):
+			if (u.get("traits", {}) as Dictionary).has("arms"):
+				guns.append([(u["at"] as Vector2).x, u["traits"]])
+	var ahead: float = way(layout)
+	for i in guns.size():
+		var x: float = guns[i][0]
+		var who: Dictionary = guns[i][1]
+		if str(who["arms"]) != Arms.MG or not (who.get("ace") == true or who.get("elite") == true):
+			bad.append("총을 든 적(%d): 기관총을 든 로봇만 적는다" % int(x))
+		if act < ARMS_ACT or not Arms.live(layout):
+			bad.append("총을 든 적(%d): 막 1과 어두운 방에는 놓지 않는다" % int(x))
+		if layout.has("waves"):
+			continue
+		var left: int = foes.filter(func(f: float) -> bool: return (f - x) * ahead > 0.0).size()
+		if left < ARMS_AFTER:
+			bad.append("총을 든 적(%d): 그 뒤로 적이 %d명뿐이다(%d명은 있어야 한다)" % [int(x), left, ARMS_AFTER])
+		for j in range(i + 1, guns.size()):
+			if absf(float(guns[j][0]) - x) < ARMS_APART:
+				bad.append("총을 든 적 둘이 가깝다(%d, %d)" % [int(x), int(guns[j][0])])
 	return bad
 
 # 뒤에서 나온 적은 걸어가는 요원을 따라잡지 못한다. 적탄은 480px 를 나는 동안 요원(240)보다 130px 밖에 더 가지 못하고,

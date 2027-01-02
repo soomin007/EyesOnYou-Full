@@ -99,7 +99,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "hush", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "drive_pull", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "gold_gear", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lob_back", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "gold_gear", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lob_back", "fallen_gun", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -804,6 +804,101 @@ func _lob_back_case() -> void:
 	GameState.skills = {}
 	stage.queue_free()
 	await _frames(3)
+
+# 저격수는 누구나 저격총을, 기관총을 든 로봇은 기관총을 떨어뜨린다. 탄이 남은 총은 이어지는 방으로 들고 가고, 스테이지가 끝나거나 다음이 어두운 방이면 버린다(2027-01-02).
+func _fallen_gun_case() -> void:
+	var guns: Callable = func() -> Array: return get_tree().get_nodes_in_group("fallen_arm").filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+	var stage: Stage = await _boot("route_pump_station", 1) as Stage
+	var p := stage.player as Player
+	p.invuln = 9999.0
+	p.global_position = Vector2(1240.0, stage.GROUND_Y - 1.0)
+	var sniper: Enemy = null
+	for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+		if e.behavior.id == "sniper" and absf(e.global_position.x - 1500.0) < 30.0:
+			sniper = e
+	var high: float = sniper.global_position.y
+	_clear_enemies.call_deferred()
+	sniper.remove_from_group("enemy")
+	await _ticks(20)
+	sniper.take_damage(9)
+	await _ticks(110)
+	var found: Array = guns.call()
+	_check("발판 위의 저격수가 쓰러지면 저격총이 요원이 있는 바닥까지 떨어진다", found.size() == 1 and (found[0] as FallenArm).kind == Arms.RIFLE and (found[0] as FallenArm)._rest
+			and (found[0] as FallenArm).global_position.y > high + 200.0 and (found[0] as FallenArm).global_position.x < 1500.0, str(found.map(func(f: FallenArm) -> Vector2: return f.global_position)))
+	if found.size() == 1:
+		p.global_position = Vector2((found[0] as FallenArm).global_position.x, stage.GROUND_Y - 1.0)
+	await _ticks(4)
+	_check("그 위로 지나가면 줍는다", p.arm is HeldArm and (p.arm as HeldArm).kind == Arms.RIFLE and (p.arm as HeldArm).left == Arms.full(Arms.RIFLE))
+	HeldArm.carry(p, GameState.room_ahead())
+	await _ticks(30)
+	_check("스테이지의 마지막 방에서는 나가면서 버린다", GameState.room_ahead().is_empty() and p.arm == null and GameState.carried_arm.is_empty())
+	stage.queue_free()
+	await _frames(3)
+	# 이어지는 방. 게임이 방을 옮기는 길 그대로 간다
+	stage = await _boot("route_server_hall", 6) as Stage
+	p = stage.player as Player
+	p.invuln = 9999.0
+	HeldArm.give(p, Arms.MG, 20)
+	GameState.bot_headless = true
+	stage.stage_clear._begin_segment_transition()
+	for i in 300:
+		await _ticks(1)
+		if GameState.current_segment == 1:
+			break
+	GameState.bot_headless = false
+	_check("들고 있던 총은 다음 방으로 가져간다", GameState.carried_arm == [Arms.MG, 20, "route_server_hall", 1], str(GameState.carried_arm))
+	stage.queue_free()
+	await _frames(3)
+	var had: Array = GameState.carried_arm.duplicate()
+	for seg: int in [1, 0]:
+		stage = await _boot("route_server_hall", 6, func() -> void: GameState.carried_arm = had.duplicate(), seg) as Stage
+		p = stage.player as Player
+		if seg == 1:
+			_check("다음 방에 남은 탄 그대로 들고 선다", p.arm is HeldArm and (p.arm as HeldArm).kind == Arms.MG and (p.arm as HeldArm).left == 20)
+		else:
+			_check("쓰러져서 첫 방부터 다시 할 때는 들고 있지 않다", p.arm == null)
+		stage.queue_free()
+		await _frames(3)
+	# 다음이 어두운 방이면 버리고, 어두운 방의 저격수는 떨어뜨리지 않는다
+	stage = await _boot("route_substation", 4, Callable(), 1) as Stage
+	p = stage.player as Player
+	HeldArm.give(p, Arms.MG, 20)
+	HeldArm.carry(p, GameState.room_ahead())
+	await _ticks(30)
+	_check("다음이 어두운 방이면 버리고 간다", p.arm == null and GameState.carried_arm.is_empty())
+	stage.queue_free()
+	await _frames(3)
+	stage = await _boot("route_substation", 4, Callable(), 2) as Stage
+	for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+		if e.behavior.id == "sniper":
+			e.take_damage(99)
+	await _ticks(20)
+	_check("어두운 방의 저격수는 총을 떨어뜨리지 않는다", (guns.call() as Array).is_empty())
+	stage.queue_free()
+	await _frames(3)
+	# 어느 난이도에서나 기관총을 든 로봇이 온다
+	for level: int in [Difficulty.STORY, Difficulty.ROOKIE, Difficulty.LEGEND]:
+		_rushed = true
+		stage = await _boot("route_cooling", 3, func() -> void: GameState.level = level) as Stage
+		_rushed = false
+		(stage.player as Player).invuln = 9999.0
+		(stage.player as Player).global_position = Vector2(1380.0, stage.GROUND_Y - 1.0)
+		var robot: Enemy = null
+		for i in 400:
+			await _ticks(1)
+			for e: Enemy in get_tree().get_nodes_in_group("enemy"):
+				if e.arms == Arms.MG:
+					robot = e
+			if robot != null:
+				break
+		_check("%s: 기관총을 든 로봇이 온다" % Difficulty.NAMES[level], robot != null and robot.robot and not robot.elite)
+		if robot != null:
+			robot.take_damage(99)
+			await _ticks(10)
+			_check("%s: 쓰러지면 기관총을 떨어뜨린다" % Difficulty.NAMES[level], (guns.call() as Array).any(func(f: FallenArm) -> bool: return f.kind == Arms.MG))
+		stage.queue_free()
+		await _frames(3)
+	GameState.level = Difficulty.FIELD
 
 # 몸이 겹친 적은 총알이 지나쳐 버리므로 개머리로 친다(CloseHit). 맞은 적은 밀려나고, 요원이 먼저 쳤으면 다치지 않는다.
 func _close_hit_case() -> void:

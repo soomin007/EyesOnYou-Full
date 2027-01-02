@@ -39,6 +39,7 @@ const ORDER: Array = [
 	"scripts/gfx/RoomCtx.gd",
 	"scripts/stage/Flight.gd",
 	"scripts/gfx/BakedMachines.gd",
+	"scripts/arms/Arms.gd",
 	"scripts/state/Difficulty.gd",
 	"scripts/night/NightRules.gd",
 	"scripts/ui/VeilFace.gd",
@@ -114,9 +115,9 @@ const ORDER: Array = [
 	"scripts/WindGust.gd",
 	"scripts/HealShard.gd",
 	"scripts/ExpOrb.gd",
+	"scripts/cut/CutWire.gd",
 	"scripts/EnemyIcon.gd",
 	"scripts/stage/RecordGhost.gd",
-	"scripts/cut/CutWire.gd",
 	"scripts/ArcturusDocumentOverlay.gd",
 	"scripts/LeverInteractable.gd",
 	"scripts/BulletTrap.gd",
@@ -153,6 +154,7 @@ const ORDER: Array = [
 	"scripts/cut/CutDock.gd",
 	"scripts/cut/CutProp.gd",
 	"scripts/cut/CutMine.gd",
+	"scripts/arms/HeldArm.gd",
 ]
 
 static var _begun: bool = false

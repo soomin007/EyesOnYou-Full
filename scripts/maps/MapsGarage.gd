@@ -157,7 +157,7 @@ static func _checkpoint() -> Dictionary:
 				{"pos": Vector2(1545, 600), "face": -1, "post": true, "ace": false},
 				{"pos": Vector2(2205, 438), "face": -1, "post": true, "range": 20.0, "ace": false},   # 뛰어오르는 쪽을 비운다
 				{"pos": Vector2(2900, 600), "face": -1, "ace": false}, {"pos": Vector2(3200, 600), "face": -1, "ace": false},
-				{"pos": Vector2(3060, 600), "face": -1, "post": true, "ace": true},   # 발판(3120)에는 아무도 세우지 않는다. 저격수의 조준선은 유탄병과 싸우는 자리까지 닿고, 경비는 문 앞에서 맞힐 수 없는 자리에 선다
+				{"pos": Vector2(3060, 600), "face": -1, "post": true, "ace": true, "arms": "mg"},   # 발판(3120)에는 아무도 세우지 않는다. 저격수의 조준선은 유탄병과 싸우는 자리까지 닿고, 경비는 문 앞에서 맞힐 수 없는 자리에 선다
 				{"pos": Vector2(3780, 600), "face": -1},
 				{"pos": Vector2(4735, 600), "face": -1, "post": true},
 				{"pos": Vector2(5420, 600), "face": -1, "post": true},
@@ -261,7 +261,7 @@ static func _carcover_row() -> Dictionary:
 			{"x": 970.0, "men": [{"x": 1380.0, "elite": true}, 1430.0, 1475.0, 740.0]},
 			{"x": 1810.0, "men": [2035.0, 2080.0, 1470.0, {"kind": "grenadier", "x": 2175.0}]},
 			{"x": 2550.0, "men": [2900.0, 2950.0, {"x": 3000.0, "elite": true}]},
-			{"x": 3060.0, "men": [3285.0, {"x": 3375.0, "ace": true}, {"kind": "bomber", "x": 3600.0}, 2480.0, 2525.0]},
+			{"x": 3060.0, "men": [{"x": 3285.0, "ace": true, "arms": "mg"}, 3375.0, {"kind": "bomber", "x": 3600.0}, 2480.0, 2525.0]},
 			{"x": 3730.0, "men": [4075.0, {"x": 4120.0, "elite": true}, 3285.0, 3240.0]},
 			{"x": 4320.0, "men": [{"x": 4750.0, "elite": true}, 4795.0, 4840.0, 4885.0, 4098.0]},
 		],

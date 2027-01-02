@@ -55,9 +55,13 @@ def show(runs: list[dict]) -> None:
         falls = [len(r["falls"]) for r in rs]
         print(f"\n{WHO[hand]} {len(rs)}판: 막을 끝낸 판 {len(ok)}, 쓰러진 횟수 평균 {st.mean(falls):.1f} (가운데 {st.median(falls):.0f}, 한 번도 안 쓰러진 판 {falls.count(0)}), "
               f"방 안에서 보낸 시간 {st.mean(r['play'] for r in rs):.0f}초")
-        felled = [sum(r.get("felled", {}).get(k, 0) for r in rs) for k in ("butt", "gun")]
-        if sum(felled):
-            print(f"  쓰러뜨린 적 {sum(felled)}: 개머리로 {felled[0]} ({100 * felled[0] / sum(felled):.0f}%), 나머지 {felled[1]}")
+        felled = {k: sum(r.get("felled", {}).get(k, 0) for r in rs) for k in ("butt", "gun", "mg", "rifle")}
+        most = sum(felled.values())
+        if most:
+            print(f"  쓰러뜨린 적 {most}: " + ", ".join(f"{w} {felled[k]} ({100 * felled[k] / most:.0f}%)" for k, w in {"gun": "기본 총", "mg": "기관총", "rifle": "저격총", "butt": "개머리"}.items()))
+        guns = {k: sum(r.get("guns", {}).get(k, 0) for r in rs) / len(rs) for k in ("fell", "took", "left")}
+        if guns["fell"]:
+            print(f"  한 판에 떨어진 총 {guns['fell']:.1f}, 주운 총 {guns['took']:.1f}, 쏘지 않고 버린 탄 {guns['left']:.0f}")
         odd = [f"{r['seed']}:{r['end'][:120]}" for r in rs if r["end"] not in ("PASS", "GAVE_UP")] + [e for r in rs for e in r.get("errs", [])][:3]
         if odd:
             print("  끝까지 못 잰 판", odd)

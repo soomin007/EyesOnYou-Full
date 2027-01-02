@@ -37,7 +37,8 @@ var _had: int = 0
 var _for: int = 0                 # 봇을 넣은 방 장면
 var _back: Dictionary = {}        # HAND_HERE 로 되돌아갈 자리
 var _play_t: int = 0              # 방 안에서 움직인 프레임
-var _felled: Dictionary = {"butt": 0, "gun": 0}      # 무엇으로 쓰러뜨렸는가. butt 는 개머리(CloseHit)
+var _felled: Dictionary = {"butt": 0, "gun": 0, "mg": 0, "rifle": 0}      # 무엇으로 쓰러뜨렸는가. butt 는 개머리(CloseHit), mg 와 rifle 은 주운 총
+var _guns: Dictionary = {"fell": 0, "took": 0, "left": 0}      # 바닥에 떨어진 총, 주운 총, 다 쏘지 않고 버린 탄
 var _luck: RandomNumberGenerator = RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -52,7 +53,10 @@ func _ready() -> void:
 		_seg = int(want[1]) if want.size() > 1 else -1
 	get_tree().node_added.connect(func(n: Node) -> void:
 		if n is Enemy:
-			(n as Enemy).killed.connect(func(_at: Vector2) -> void: _felled["butt" if (n as Enemy).butted else "gun"] += 1))
+			(n as Enemy).killed.connect(func(_at: Vector2) -> void: _felled["butt" if (n as Enemy).butted else _in_hand()] += 1)
+		elif n is FallenArm and (n as FallenArm)._life < 0.0:
+			_guns["fell"] += 1
+			(n as FallenArm).taken.connect(func(_kind: String) -> void: _guns["took"] += 1))
 	_luck.seed = 4001 + _dice * 7919
 	seed(20261230 + _dice * 7919)
 	super()
@@ -183,6 +187,10 @@ func _on_stage(sc: Node) -> void:
 		_leave("STUCK")
 		_done("STUCK")
 
+func _in_hand() -> String:
+	var p := get_tree().get_first_node_in_group("player") as Player
+	return (p.arm as HeldArm).kind if p != null and p.arm is HeldArm else "gun"
+
 # 무엇에 어떻게 맞았는가. near 는 가장 가까운 적까지의 거리다. 가까우면 총알이 아니라 개머리나 방패에 맞은 것이다.
 func _blow(sc: Node) -> Dictionary:
 	var p := sc.get("player") as CharacterBody2D
@@ -239,6 +247,9 @@ func _leave(how: String) -> void:
 	if _room.is_empty():
 		return
 	_room["end"] = how
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if how == "GOAL" and GameState.room_ahead().is_empty() and p != null and p.arm is HeldArm:
+		_guns["left"] += (p.arm as HeldArm).left
 	_room["t"] = snappedf(float(_room["t"]) / 60.0, 0.1)
 	_room["left"] = GameState.player_hp
 	_room["shards"] = _shards
@@ -293,5 +304,5 @@ func _done(how: String) -> void:
 	if _over:
 		return
 	_over = true
-	print("[HAND] DONE ", JSON.stringify({"hand": _hand, "felled": _felled, "seed": _dice, "act": _act, "end": how, "falls": _falls, "blows": _blows, "rooms": _rooms, "play": snappedf(_play_t / 60.0, 0.1), "level": GameState.player_level}))
+	print("[HAND] DONE ", JSON.stringify({"hand": _hand, "felled": _felled, "guns": _guns, "seed": _dice, "act": _act, "end": how, "falls": _falls, "blows": _blows, "rooms": _rooms, "play": snappedf(_play_t / 60.0, 0.1), "level": GameState.player_level}))
 	get_tree().quit()

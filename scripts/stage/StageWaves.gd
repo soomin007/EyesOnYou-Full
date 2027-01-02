@@ -453,6 +453,8 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	for key: String in ["face", "post", "deaf", "hunt", "swarm", "arms"]:
 		if traits.has(key):
 			e.set(key, traits[key])
+	if kind == 1 and Arms.live(host._map_data):     # 저격수는 누구나 저격총을 떨어뜨린다
+		e.set("arms", Arms.RIFLE)
 	if traits.has("reach"):                         # 재머가 신호를 막는 범위
 		e.set_meta("jam_reach", float(traits["reach"]))
 	if traits.has("range"):
@@ -521,7 +523,9 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 	e.set("elite", elite)
 	if kind == 0 and disguise_kind < 0 and not feign and not traits.has("swarm"):
 		var aimer: bool = _ace_next()      # 정예가 뽑히든 말든 차례는 센다. 그래야 다시 와도 같은 자리에 선다
-		if traits.has("ace"):              # 방이 정한 자리. 통신 두절 구역처럼 어두운 데에서 조준병이 겹치면 지나갈 수 없는 방에 적는다
+		if traits.get("arms", "") == Arms.MG:      # 기관총은 언제나 로봇이 든다. 로봇이 없는 "견습 요원"에도 나온다
+			aimer = true
+		elif traits.has("ace"):            # 방이 정한 자리. 통신 두절 구역처럼 어두운 데에서 조준병이 겹치면 지나갈 수 없는 방에 적는다
 			aimer = bool(traits["ace"]) and not Difficulty.calm()
 		e.set("ace", aimer or elite or host.night.plain())
 		var robot: bool = (aimer or elite) and not host.night.plain()
@@ -554,8 +558,38 @@ func _spawn_enemy(kind: int, pos: Vector2, wave_idx: int = -1, disguise_kind: in
 		_on_enemy_killed(at_pos, wave_idx, shiny, elite, suppressed, bare, is_instance_valid(e) and (e as Enemy).robot)
 		# 회복 조각은 요원이 잡은 적만 낸다. 스스로 터진 자폭병은 맞아 준 것이지 잡은 것이 아니다.
 		if not suppressed and is_instance_valid(e) and not (e as Enemy).behavior.blew_up():
-			HealShard.drop(host, at_pos, host.player))
+			HealShard.drop(host, at_pos, host.player)
+		if is_instance_valid(e) and (e as Enemy).arms != "" and not host.goal_reached:
+			_leave_arm(e))
 	return e
+
+const LEDGE: float = 190.0          # 발판의 끝이 이보다 멀면 총은 발판 위에 그대로 떨어진다
+const OFF: float = 34.0             # 발판의 끝에서 이만큼 나간 데로 떨어뜨린다
+
+# 총을 든 적이 쓰러졌다. 발판 위에서 쓰러졌고 요원이 그 아래에 있으면, 총이 요원 쪽으로 발판 밖까지 튀어 나온다.
+# 저격수는 거의 다 발판 위에 있어서, 그 자리에 두면 총을 주우려고 발판마다 되돌아 올라가게 된다.
+func _leave_arm(e: Enemy) -> void:
+	var at: Vector2 = e.global_position
+	var me: Vector2 = host.player.global_position
+	var way: float = 1.0 if me.x > at.x else -1.0
+	var f: Node2D = (load(Arms.FALLEN) as GDScript).call("drop", host, e.arms, at, way)
+	if me.y > at.y + 60.0 and host._camera_mode != "VERTICAL":
+		var far: float = _past_ledge(at, way)
+		if far > 0.0:
+			f.call("fling", far)
+
+# 선 자리에서 way 쪽 발판의 끝을 지나 떨어질 데까지의 거리. 끝이 멀거나 그 밑이 총을 주우러 갈 수 없는 자리면 0 이다.
+func _past_ledge(at: Vector2, way: float) -> float:
+	var space: PhysicsDirectSpaceState2D = host.get_world_2d().direct_space_state
+	var bare: Callable = func(x: float, deep: float) -> bool:
+		return space.intersect_ray(PhysicsRayQueryParameters2D.create(Vector2(x, at.y - 12.0), Vector2(x, at.y + deep), 1)).is_empty()
+	var dx: float = 12.0
+	while dx <= LEDGE and not bare.call(at.x + dx * way, 26.0):
+		dx += 12.0
+	var x: float = at.x + (dx + OFF) * way
+	if dx > LEDGE or bare.call(x, 620.0) or StageRush.perils(host._map_data).any(func(r: Vector2) -> bool: return x > r.x - 30.0 and x < r.y + 30.0):
+		return 0.0
+	return dx + OFF
 
 func _on_enemy_killed(at_position: Vector2, wave_idx: int = -1, shiny: bool = false, elite: bool = false, no_reward: bool = false, skip_orb: bool = false, robot: bool = false) -> void:
 	# 처치 파편(그래픽 패키지 1차) · 보상 여부와 무관한 그림(환경 처치도 부서지는 건 같다).

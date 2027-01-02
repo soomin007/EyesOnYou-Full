@@ -2,7 +2,7 @@ class_name GunStage
 extends StageHall
 
 # 적의 총을 주워 쓰는 시험 방 하나. GunTrial 이 연 방에서만 StageHall.of 가 이것을 세운다. 방과 적은 GunRooms 에 적혀 있다.
-# 총을 든 적이 쓰러지면 그 자리에 총을 떨어뜨리고(FallenArm), 무엇으로 몇을 쓰러뜨렸는지 센다.
+# 총을 떨어뜨리고 줍는 일은 본편과 같다(StageWaves, FallenArm). 여기서는 무엇으로 몇을 쓰러뜨렸는지 센다.
 # 쓰러지면 사망 화면으로 가지 않고 그 방의 처음에서 다시 선다. 방마다 원래 총으로 시작한다.
 
 const DAWN: float = 0.18                 # 방을 새로 열 때 어둠이 걷히는 시간
@@ -13,7 +13,6 @@ var falling: bool = false
 var _shells: Array = []                  # 발사기로 쏜 유탄
 var _t: float = 0.0
 var _hush: float = 0.0
-var _fell: bool = false                  # 이 방에서 총이 떨어진 적이 있는가
 
 func place() -> bool:
 	host.child_entered_tree.connect(_on_child)
@@ -64,10 +63,6 @@ func _on_killed(_where: Vector2, e: Enemy) -> void:
 	if e.behavior.blew_up() or host.goal_reached:
 		return
 	GunRun.add(_by())
-	if e.arms != "":
-		_fell = true
-		var p: Node2D = host.player
-		FallenArm.drop.call_deferred(host, e.arms, e.global_position, 1.0 if p.global_position.x > e.global_position.x else -1.0)
 
 # 방금 쓰러뜨린 것이 무엇인가. 유탄은 총을 버린 다음에 터지기도 하므로 터지는 중인 유탄부터 본다.
 func _by() -> String:
@@ -163,7 +158,7 @@ func _go(what: String) -> void:
 		SceneRouter.go(host.get_tree(), SceneRouter.STAGE)
 
 # ─── VEIL 의 말 ───
-# 방마다 한 줄, 총이 처음 떨어졌을 때 한 줄이다.
+# 방마다 한 줄이다. 총이 처음 떨어졌을 때 하는 말은 본편의 것이다(FallenArm).
 
 const FIRST: Array[String] = [
 	"앞에 있는 로봇이 기관총을 들고 있습니다. 쓰러뜨리면 그 총을 쓸 수 있어요.",
@@ -177,8 +172,6 @@ func _talk(delta: float) -> void:
 	if _hush > 0.0 or _t < 0.7:
 		return
 	_say("room%d" % GunRun.at, FIRST[GunRun.at], 4.2)
-	if _fell and _hush <= 0.0:
-		_say("drop", "총의 잠금은 제가 풀었습니다. 지나가면서 주우세요.", 3.8)
 
 func _say(key: String, line: String, secs: float) -> void:
 	if GunRun.told.has(key):

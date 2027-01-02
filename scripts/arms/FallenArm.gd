@@ -14,6 +14,7 @@ const SIGN: float = -172.0                        # 바꾸라는 안내가 뜨�
 const READ: float = 300.0                         # 이만큼 가까이 오면 이름이 뜬다
 const LAMP := Vector2(-1.0, -2.6)                 # 총에서 잠금 불의 자리
 const BIG: float = 1.15                           # 손에 든 총보다 조금 크게 그린다. 로봇이 든 총의 크기다
+const AIR: float = 0.58                           # 튀어 오른 총이 발판의 높이로 다시 내려오기까지
 
 signal taken(kind: String)
 
@@ -43,6 +44,10 @@ static func drop(world: Node, which: String, at: Vector2, way: float, rounds_lef
 	world.add_child(f)
 	return f
 
+# 발판 밖으로 떨어지게 옆으로 더 멀리 튀어 나간다(StageWaves._leave_arm). far 는 발판의 높이로 다시 내려올 때까지 갈 거리다.
+func fling(far: float) -> void:
+	_v.x = far / AIR * _way
+
 # 다 쓴 총을 등 뒤로 던진다. 주울 수 없고 곧 사라진다.
 static func toss(world: Node, which: String, at: Vector2, facing: int) -> FallenArm:
 	var f := FallenArm.new()
@@ -67,18 +72,20 @@ func _ready() -> void:
 		add_child(_art)
 	if _life >= 0.0:
 		return
-	_name = UiKit.ground(UiKit.label("%s %d발" % [Arms.named(kind), rounds], UiKit.SAID, UiKit.VEIL, UiKit.SAY), 8, 0.85)
+	_name = UiKit.ground(UiKit.label(Arms.tag(kind, rounds), UiKit.SAID, UiKit.VEIL, UiKit.SAY), 8, 0.85)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name.size = Vector2(320.0, 30.0)
 	_name.position = Vector2(-160.0, -74.0)
 	_name.modulate.a = 0.0
 	add_child(_name)
-	_key = RecordKey.of("%s 바꾸기 (%d발)" % [Arms.into(kind), rounds])
+	_key = RecordKey.of(Arms.swap(kind, rounds))
 	_key.z_index = 8
 	_key.pressed.connect(_swap)
 	add_child(_key)
 
 func _process(delta: float) -> void:
+	if _life < 0.0 and _t < UNLOCK and _t + delta >= UNLOCK:
+		_tell("총의 잠금은 제가 풀었습니다. 지나가면서 주우세요.", 3.6, "arms", self)
 	_t += delta
 	if not _rest:
 		_fly(delta)
@@ -118,6 +125,11 @@ func _fly(delta: float) -> void:
 	if _art != null:
 		_art.rotation = lerp_angle(_art.rotation, LEAN * _way, 1.0 - exp(-delta * 22.0)) if _bounced else _art.rotation + _spin * delta
 
+# 총에 대한 설명은 둘뿐이고, 한 번 들은 사람에게는 다시 하지 않는다. 스테이지가 아닌 데에서는 하지 않는다.
+func _tell(line: String, secs: float, topic: String, about: Variant) -> void:
+	if get_parent().has_method("_tell"):
+		get_parent().call("_tell", line, secs, about, {"topic": topic, "reply": true})
+
 # 잠금 불과 윤곽.
 func _look() -> void:
 	if _art == null:
@@ -154,6 +166,8 @@ func _swap() -> void:
 
 func _take(p: Player) -> void:
 	HeldArm.give(p, kind, rounds)
+	if kind == Arms.RIFLE:
+		_tell("저격총은 방패도 뚫습니다. 적이 일렬로 섰을 때 쏘세요.", 3.6, "arms_rifle", null)
 	SfxPlayer.play("arms_pick")
 	Fx.pickup(get_parent(), global_position + Vector2(0.0, -8.0), UiKit.VEIL)
 	taken.emit(kind)
