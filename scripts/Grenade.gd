@@ -16,6 +16,9 @@ var damage: int = 2
 var max_hits: int = 3
 var _fuse: float = FUSE
 var _dead: bool = false
+var _hand: Callable = Callable()
+var _from: Vector2 = Vector2.ZERO
+var _gap: Vector2 = Vector2.ZERO      # 보이는 손과 판정이 시작하는 자리의 차이
 
 func _ready() -> void:
 	collision_layer = 0
@@ -31,15 +34,24 @@ func _ready() -> void:
 
 # 외형: 어두운 쇠구슬에 요원의 탄과 같은 노란 불빛 띠. 적의 유탄(EnemyGrenade)은 붉은 주황이다. 퓨즈가 탈수록 불빛이 빨라지고, 날아온 쪽으로 옅은 꼬리가 남는다.
 func _draw() -> void:
+	if _hand.is_valid():
+		_gap = (_hand.call() as Vector2) - _from
+	_hand = Callable()
 	var speed: float = velocity.length()
+	var burnt: float = FUSE - _fuse
+	var at: Vector2 = (_gap * (1.0 - smoothstep(0.0, 0.10, burnt))).rotated(-rotation)
 	if speed > 60.0:
-		draw_set_transform(Vector2.ZERO, velocity.angle() - rotation, Vector2.ONE)
-		var reach: float = clampf(speed * 0.045, 10.0, 34.0)
+		draw_set_transform(at, velocity.angle() - rotation, Vector2.ONE)
+		var reach: float = minf(clampf(speed * 0.045, 10.0, 34.0), speed * burnt * 0.5)      # 꼬리는 날아온 만큼만 자란다
 		Fx.shape(self, FxRecipes.K_STREAK, Vector2(-reach, 0.0), Vector2(reach, 4.5), Color(Fx.PLAYER_SHOT, 0.42))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var burnt: float = FUSE - _fuse
 	var beat: float = 0.5 + 0.5 * sin(burnt * (8.0 + 2.0 * burnt))   # 터지기 직전에도 초당 2.9회를 넘지 않는다
-	Fx.shape(self, FxRecipes.K_ORB, Vector2.ZERO, Vector2(20.0, 20.0), Fx.PLAYER_SHOT, beat)
+	Fx.shape(self, FxRecipes.K_ORB, at, Vector2(20.0, 20.0) * lerpf(0.50, 1.0, smoothstep(0.0, 0.12, burnt)), Fx.PLAYER_SHOT, beat)      # 손에 쥐고 있던 크기에서 커진다
+
+# 던진 몸의 기울기에 따라 손의 자리가 조금씩 다르다. 판정은 겨눌 때 보인 길로 가고, 그림만 손에서 나와 그 길로 들어선다.
+func leave(hand: Callable) -> void:
+	_hand = hand
+	_from = global_position
 
 func _physics_process(delta: float) -> void:
 	if _dead:

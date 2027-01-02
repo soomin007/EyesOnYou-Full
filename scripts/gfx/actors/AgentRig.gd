@@ -79,12 +79,12 @@ var _wave: float = 0.0
 var _glide: float = 0.0
 var _jet: float = 0.0
 var _windup: float = 0.0
-var _throw: float = 0.0
+var _toss: float = -1.0              # 던지는 단추를 놓은 뒤의 시간. 던지지 않으면 음수다
+var _toss_from: float = 0.0          # 놓는 순간에 팔을 당기고 있던 정도
 var _was_charging: bool = false
 var _down: float = -1.0             # 0 이상이면 쓰러지는 중(실제 시간)
 static var _to_warm: Array = ["patrol", "sniper", "drone", "bomber", "shield", "grenadier", "caller", "jammer", "swarm", "ace", "robo", "robo_big"]
 var _glide_pose: Stance = Stance.new()
-var _throw_pose: Stance = Stance.new()
 var _fell_pose: Stance = Stance.new()
 var _club: float = 0.0               # 뛰어드는 동안 총을 돌려 잡은 정도(NightPounce)
 var _fell: float = 0.0               # 개머리로 치는 자세
@@ -177,12 +177,6 @@ func _init() -> void:
 	_fell_pose.gun = Vector2(13.4, 0.2)
 	_fell_pose.ga = 3.30
 	_fell_pose.grasp = 1.0
-	# 수류탄을 어깨 뒤로 당긴 자세. 뒤쪽 손이 던지고 앞쪽 손은 총을 내려 잡는다.
-	_throw_pose.lean = -0.16
-	_throw_pose.gun = Vector2(4.0, 10.6)
-	_throw_pose.ga = 0.95
-	_throw_pose.off = Vector2(-12.5, -6.0)
-	_throw_pose.two = 0.0
 
 func mount(parent: Node2D, key: String) -> ActorRig:
 	super.mount(parent, key)
@@ -350,8 +344,7 @@ func _paint_baked(p: BakedPainter) -> void:
 	_bake_wing(p, WING_FAR, -7.0)
 	p.part("sleeve", UARM_B, FARM_B, uarm, -5.5, 1.8)
 	p.part("palm", FARM_B, HAND_B, farm, -4.0, 1.2)
-	p.bone = X3
-	p.part("frag", X3, -1, 0.0, -3.5)
+	_paint_ball(p)
 	p.part("leg_far", THIGH_B, SHIN_B, thigh, -4.5)
 	p.part("boot", SHIN_B, FOOT_B, shin, -4.5, 1.6)
 	_bake_jet(p, SHIN_B, -4.6)
@@ -542,6 +535,21 @@ func _paint_arm(p: ActorPainter, u: int, a: int, tone: float) -> void:
 	p.tone = 1.0
 
 # 던질 때만 뒤쪽 손에 보이는 수류탄
+# 구운 그림의 손에 쥔 폭발물. 던진 뒤의 그림(FxRecipes.K_ORB)과 같은 어두운 쇠구슬에 노란 불빛 띠다.
+func _paint_ball(p: BakedPainter) -> void:
+	p.bone = X3
+	p.outline = true
+	p.plate(1.4)
+	p.puff = 1.0
+	p.dome = 0.8
+	p.disc(Vector2.ZERO, 3.1, 3.1, Color(0.20, 0.21, 0.25))
+	p.outline = false
+	p.lit(1.0)
+	p.shape([Vector2(-2.9, 0.9), Vector2(2.9, 0.0), Vector2(2.9, -1.0), Vector2(-2.9, -0.1)], Color(1.0, 0.86, 0.40))
+	p.disc(Vector2(-1.0, -1.7), 0.6, 0.45, Color(0.85, 0.88, 0.95), 0.0, 8)
+	p.emit = 0.0
+	p.outline = true
+
 func _paint_grenade(p: ActorPainter) -> void:
 	p.bone = X3
 	p.plate(0.8)
@@ -743,6 +751,10 @@ func _tip_x() -> float:
 func muzzle_at() -> Vector2:
 	return to_global(_on_body(tip(GUN, _tip())))
 
+# 던지는 손에 쥔 것이 보이는 자리
+func ball_at() -> Vector2:
+	return to_global(_on_body(tip(HAND_B, Vector2(2.0, 1.8))))
+
 func _pose(dt: float) -> void:
 	if _down >= 0.0:
 		# 사망 박자(Stage._play_death_beat)는 시간을 아주 느리게 돌린다. 쓰러지는 그림은 느려지지 않은 시간으로 진행해
@@ -821,17 +833,7 @@ func _pose(dt: float) -> void:
 		st.ff.y -= 5.0 * maxf(0.0, sin(TAU * minf(_bay * 1.1, 0.5)))
 		st.bf.y -= 5.0 * maxf(0.0, sin(TAU * clampf(_bay * 1.1 - 0.5, 0.0, 0.5)))
 	flung = host.get("flung") as Flung
-	if _windup > 0.0 or _throw > 0.0:
-		# 당겼다가 놓으면 팔이 앞으로 넘어간다. 다리는 하던 대로 둔다.
-		var swing: float = 1.0 - _throw
-		var arm: Vector2 = _throw_pose.off if _throw <= 0.0 else _throw_pose.off.lerp(Vector2(11.0, -3.0), 1.0 - swing * swing) if swing < 0.5 else Vector2(9.0, 4.0)
-		var w: float = maxf(_windup, minf(_throw * 2.0, 1.0))
-		st.lean = lerpf(st.lean, st.lean + (_throw_pose.lean if _throw <= 0.0 else 0.22), w)
-		st.gun = st.gun.lerp(_throw_pose.gun, w)
-		st.ga = lerpf(st.ga, _throw_pose.ga, w)
-		st.off = arm
-		st.two = lerpf(st.two, 0.0, w)
-		st.turn = lerpf(st.turn, -0.25 if _throw <= 0.0 else 0.30, w)
+	_toss_body((1.0 - _run) * (1.0 - _air))
 
 	brace(0.70 - 0.50 * _low)
 	var pivot: float = turned * turned
@@ -876,6 +878,7 @@ func _pose(dt: float) -> void:
 	plant(moved, dt, ground and _dash < 0.3)
 	on_treads(ground and _dash < 0.3)
 	solve()
+	_toss_arm()
 	if _swept != null:
 		if _fell_t > 0.0 and _fell < 0.999 and _sprung <= 0.0 and b("felling"):      # 튕겨 오를 때에는 잔상을 남기지 않는다
 			_swept.feed(_on_body(tip(HAND_F, Vector2.ZERO)), _on_body(tip(GUN, butt)))
@@ -888,6 +891,71 @@ func _pose(dt: float) -> void:
 	if _flip > 0.0 and flung == null:
 		tumble(Vector2(1.0, -25.0), _flip_angle())
 	show_flash(_tip(), _kick, Fx.PLAYER_SHOT, 18.5 + 1.5 * float(tier("fire_boost")) if _arm.is_empty() else float(_arm["flash"]))
+
+# ── 폭발물 던지기 ──
+# 당긴 동안에는 몸무게를 뒷발에 싣고 던지는 쪽 어깨를 물린다. 놓으면 골반과 가슴이 먼저 돌고, 팔꿈치가 넘어오고, 손이 머리 위를 지나 앞에 왔을 때 손에서 떠난다.
+# 그다음에는 팔이 몸 앞으로 내려오며 힘을 뺀다. 2027-01-02 까지는 팔이 한 프레임 만에 뒤에서 앞으로 바뀌었고, 폭발물은 손이 아니라 배 앞에서 나왔다.
+const LET_GO: float = 0.066                          # 단추를 놓고 손에서 떠나기까지(Player._lob_t 가 이만큼 기다린다)
+const LET_GO_AT := Vector2(13.0, -47.0)              # 그때의 손. 발밑 기준
+const TOSS_LEN: float = 0.46
+# [시간, 위팔, 아래팔]. 늘어뜨린 팔이 0 이고 앞으로 들수록 크다. 뒤로 돌아 머리 위를 넘으므로 음수로 이어 적는다
+const TOSS_ARM: Array[Vector3] = [Vector3(0.0, -1.95, -3.05), Vector3(0.033, -2.75, -2.75), Vector3(0.066, -3.62, -3.52), Vector3(0.10, -4.50, -4.60), Vector3(0.14, -4.98, -5.12), Vector3(0.22, -5.45, -5.15), Vector3(0.46, -5.75, -5.20)]
+# [시간, 기울기, 가슴이 도는 각도]와 [시간, 골반이 앞으로, 골반이 아래로]
+const TOSS_TURN: Array[Vector3] = [Vector3(0.0, -0.20, 0.50), Vector3(0.033, 0.02, 0.05), Vector3(0.067, 0.24, -0.42), Vector3(0.12, 0.38, -0.60), Vector3(0.21, 0.40, -0.55), Vector3(0.46, 0.20, -0.30)]
+const TOSS_HIP: Array[Vector3] = [Vector3(0.0, -2.2, 1.6), Vector3(0.033, 0.8, 1.8), Vector3(0.067, 2.8, 1.9), Vector3(0.12, 3.6, 2.2), Vector3(0.21, 3.4, 2.1), Vector3(0.46, 1.4, 0.8)]
+
+static func _swing(list: Array[Vector3], at: float) -> Vector2:
+	for i in range(1, list.size()):
+		if at <= list[i].x:
+			var u: float = (at - list[i - 1].x) / (list[i].x - list[i - 1].x)
+			return Vector2(lerpf(list[i - 1].y, list[i].y, u), lerpf(list[i - 1].z, list[i].z, u))
+	return Vector2(list[-1].y, list[-1].z)
+
+# 던진 팔이 내려오는 사이에 다시 당길 수도 있어서, 던지는 자세를 먼저 얹고 그 위에 당기는 자세를 얹는다.
+# still 은 서 있는 정도다. 달리거나 떠 있으면 다리는 하던 대로 둔다.
+func _toss_body(still: float) -> void:
+	if _toss >= 0.0:
+		_toss_pose(_toss, _toss_w(), still)
+	if _windup > 0.001:
+		_toss_pose(0.0, _windup, still)
+
+func _toss_w() -> float:
+	return lerpf(_toss_from, 1.0, smoothstep(0.0, 0.035, _toss)) * (1.0 - smoothstep(0.24, TOSS_LEN, _toss))
+
+func _toss_pose(at: float, w: float, still: float) -> void:
+	var twist: Vector2 = _swing(TOSS_TURN, at)
+	st.lean += twist.x * w
+	st.head -= twist.x * 0.62 * w
+	st.turn = lerpf(st.turn, twist.y, w)
+	st.hip += _swing(TOSS_HIP, at) * w * lerpf(0.35, 1.0, still)
+	# 총을 든 손은 당길 때 앞으로 나가 균형을 잡고, 던질 때 허리로 당긴다
+	var gone_by: float = smoothstep(0.0, 0.10, at)
+	st.gun = st.gun.lerp(Vector2(8.6, 6.0).lerp(Vector2(1.2, 10.0), gone_by), w)
+	st.ga = lerpf(st.ga, lerpf(0.55, 1.02, gone_by), w)
+	st.two = lerpf(st.two, 0.0, w)
+	if still > 0.0:
+		var step: float = smoothstep(0.0, 0.05, at)
+		st.ff = st.ff.lerp(Vector2(lerpf(6.4, 11.0, step), 0.0), w * still)
+		st.bf = st.bf.lerp(Vector2(lerpf(-10.0, -8.6, step), 0.0), w * still)
+		st.ba = lerpf(st.ba, lerpf(0.12, 0.85, smoothstep(0.04, 0.12, at)), w * still)
+
+# 관절을 다 푼 다음에 던지는 팔을 각도로 다시 놓는다. 손의 자리로 적으면 팔꿈치가 늘 몸 아래로 꺾여, 손이 머리를 뚫고 지나간다.
+func _toss_arm() -> void:
+	if _toss < 0.0 and _windup <= 0.001:
+		return
+	var upper: float = -bone_angle(UARM_B)
+	var lower: float = -bone_angle(FARM_B)
+	if _toss >= 0.0:
+		var now: Vector2 = _swing(TOSS_ARM, _toss)
+		upper = lerp_angle(upper, now.x, _toss_w())
+		lower = lerp_angle(lower, now.y, _toss_w())
+	upper = lerp_angle(upper, TOSS_ARM[0].y, _windup)
+	lower = lerp_angle(lower, TOSS_ARM[0].z, _windup)
+	put(UARM_B, tip(UARM_B, Vector2.ZERO), -upper)
+	put(FARM_B, tip(UARM_B, Vector2(0.0, uarm)), -lower)
+	put(HAND_B, tip(FARM_B, Vector2(0.0, farm)), -lower)
+	bones[TIPS] = bones[HAND_B]
+	hide_bone(TIPS)
 
 # 앞이 막혀 있으면 거기까지의 거리. 총구가 벽을 뚫고 나가 보이지 않게, 벽에 다가서면 총을 어깨 위로 물리고 몸을 뒤로 뺀다.
 func _room_ahead(far: float) -> float:
@@ -1047,8 +1115,8 @@ func _flip_angle() -> float:
 
 # 몸에 얹힌 것들. 배낭은 어깨를 타고 덜컥거리고, 옷자락은 가는 쪽 반대로 날리며 걸음마다 펄럭인다.
 func _trail(dt: float, v: Vector2, fwd: float) -> void:
-	if _windup > 0.5 and _throw <= 0.0:
-		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)) if baked == "" else tip(HAND_B, Vector2(2.0, 1.8)), 0.0 if baked == "" else bone_angle(HAND_B), 1.0 if baked == "" else 1.2)
+	if _windup > 0.5 or (_toss >= 0.0 and _toss < LET_GO):
+		put(X3, tip(FARM_B, Vector2(0.4, farm + 1.6)) if baked == "" else tip(HAND_B, Vector2(2.0, 1.8)), 0.0)
 	else:
 		hide_bone(X3)
 	var late: float = haul(5.3, 5.2, 0.42, dt)
@@ -1134,11 +1202,14 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	var push: float = 1.0 if rush else clampf((v.length() - 60.0) / 180.0, 0.0, 1.0) * 0.4
 	_jet = move_toward(_jet, push, dt * 9.0)
 	var charging: bool = b("_charging")
-	if _was_charging and not charging:
-		_throw = 1.0
+	if _was_charging and not charging and not b("aim_dropped"):
+		_toss = 0.0
+		_toss_from = _windup
+		_windup = 0.0                    # 여기서부터는 던지는 자세가 이어받는다
+	elif _toss >= 0.0:
+		_toss = _toss + dt if _toss < TOSS_LEN else -1.0
 	_was_charging = charging
-	_windup = ease_to(_windup, 1.0 if charging else 0.0, 22.0, dt)
-	_throw = maxf(0.0, _throw - dt * 4.5)
+	_windup = ease_to(_windup, 1.0 if charging else 0.0, 14.0, dt)
 	# 쏘는 동안에는 총을 어깨에 올리고 몸을 낮춰 짧게 걷는다. VEIL 이 겨눠 줄 적이 있으면 쏘지 않아도 총을 올려 그 적을 따라가되,
 	# 다리는 하던 대로 달린다. 멈춰 서면 그때 몸을 낮춘다.
 	var firing: bool = _since < HOLD

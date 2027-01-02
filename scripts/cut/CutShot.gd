@@ -53,6 +53,8 @@ func _on_body(body: Node) -> void:
 	if is_queued_for_deletion():
 		return
 	if body.is_in_group("player"):
+		if (body as Player).hiding:
+			return
 		(body as Player).take_hit(1, false, "포탑")
 		queue_free()
 	elif body is Enemy:

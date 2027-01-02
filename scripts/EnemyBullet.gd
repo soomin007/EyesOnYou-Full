@@ -104,6 +104,8 @@ func _process(delta: float) -> void:
 
 func _on_body_entered(body: Node) -> void:
 	if body.is_in_group("player"):
+		if body.get("hiding") == true:      # 대피 칸에 숨은 요원의 앞으로 지나간다
+			return
 		if body.has_method("take_hit"):
 			body.take_hit(damage, by_enemy, from)
 		queue_free()

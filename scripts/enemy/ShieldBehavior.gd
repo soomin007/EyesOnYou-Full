@@ -155,7 +155,7 @@ func lower(secs: float) -> void:
 
 # 방패 면이 요원을 쳤는가. 요원이 대시 무적으로 흘려보내면 맞지 않은 것이고 방패병은 그대로 지나간다.
 func _shove_lands(p: Node2D) -> bool:
-	if p == null or e.harmless or not p.has_method("take_hit"):
+	if p == null or e.harmless or not p.has_method("take_hit") or p.get("hiding") == true:
 		return false
 	var to: Vector2 = p.global_position - e.global_position
 	if to.x * float(e.dir) < -8.0 or absf(to.x) > SHOVE_REACH or absf(to.y) > LEVEL_DY:

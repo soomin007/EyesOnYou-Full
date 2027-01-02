@@ -116,6 +116,8 @@ var skill_cd: float = 0.0
 var invuln: float = 0.0
 # 대피 칸 숨기(2026-08-22 사용자 안: "뒤로 숨는 공간" + 능동 입력) · Stage가 hide_zone을
 # 매 물리틱 세팅(칠해진 칸 x밴드 안), 칸 안에서 ▼ 홀드 + 이동 입력 없음이면 hiding.
+# 숨어 있는 동안에는 아무것에도 맞지 않는다. 몸이 벽 속으로 100 넘게 물러나 있으므로 통로를 날아가는 총알은 앞으로 지나간다(2027-01-02 사용자 지적).
+# 그 대신 숨은 채로는 쏘지 못한다. 쏘려면 나와야 한다. Blackthorne(1994)의 벽에 붙기가 같은 규칙이다.
 # 몸을 칸 속으로 물리는 연출(뒷벽 앞에 서고 어두워짐)은 _step_back이 _bay_k 램프로 만든다.
 # 빔(SweepBeam)·열차(TrainHazard)의 세이프 판정 조건 = 밴드 안 + hiding.
 var stairs: Flight.Feet = Flight.Feet.new()      # 계단을 딛는 발. 그림(HumanRig)도 이것을 읽어 발을 디딤판에 놓는다
@@ -155,6 +157,9 @@ func apply_knockback(v: Vector2, dur: float = 0.25) -> void:
 var _charging: bool = false
 var _grenade_charge: float = 0.0
 var _grenade_t: float = 0.0       # 겨누고 있은 시간
+var aim_dropped: bool = false     # 겨누다 그만두었다. 팔을 휘두르지 않고 내린다(AgentRig)
+var _lob_t: float = 0.0           # 단추를 놓은 뒤 폭발물이 손에서 떠나기까지 남은 시간
+var _lob_v: Vector2 = Vector2.ZERO
 var _grenade_sign: RecordKey = null
 var _aim_preview: Node2D = null
 var _press_t: float = -1.0       # 어두운 방에서 스킬 단추를 누르고 있은 시간. 음수이면 누르기 시작하지 않은 것이다(_night_button)
@@ -374,6 +379,10 @@ func _tick_timers(delta: float) -> void:
 	_update_dash_visuals(delta)
 	if dash_cd > 0.0:
 		dash_cd -= delta
+	if _lob_t > 0.0:
+		_lob_t -= delta
+		if _lob_t <= 0.0:
+			_let_go()
 	if skill_cd > 0.0:
 		skill_cd -= delta
 		# 쿨다운 종료 · charges 미만이면 +1 (T3 2회 충전).
@@ -511,7 +520,7 @@ func _handle_input(delta: float) -> void:
 			if Input.is_action_just_pressed("attack") and nearby_lever.has_method("try_pull"):
 				nearby_lever.try_pull()
 		# 공격 · 꾹 누르면 쿨다운마다 자동 연발. _try_attack이 cd 체크해 자체 무시.
-		elif Input.is_action_pressed("attack"):
+		elif Input.is_action_pressed("attack") and not hiding:
 			_try_attack()
 		if _tapped(&"dash"):
 			_try_dash()
@@ -519,7 +528,7 @@ func _handle_input(delta: float) -> void:
 		if NightRules.on:
 			_night_button(delta)
 		elif GameState.get_skill_tier("explosive") > 0:
-			if _tapped(&"skill"):
+			if _tapped(&"skill") and not hiding:
 				_begin_grenade_charge()
 			elif _charging and Input.is_action_pressed("skill"):
 				_hold_grenade(delta)
@@ -789,6 +798,7 @@ func _begin_grenade_charge() -> void:
 	if skill_charges <= 0:
 		return
 	_charging = true
+	aim_dropped = false
 	_grenade_charge = 0.0
 	_grenade_t = 0.0
 	_ensure_aim_preview()
@@ -817,6 +827,7 @@ static func grenade_charge_at(t: float) -> float:
 
 # 차징 취소(전투 차단 등) · 충전 소모/투척 없이 미리보기만 정리.
 func _cancel_grenade_charge() -> void:
+	aim_dropped = true
 	_charging = false
 	_hide_grenade_sign()
 	_press_t = -1.0
@@ -835,21 +846,29 @@ func _throw_grenade() -> void:
 		skill_cd = get_skill_cd_max()
 	SfxPlayer.play("skill_active_use")
 	GameState.profile_note_grenade()
+	_lob_v = _grenade_launch_velocity()
+	_lob_t = AgentRig.LET_GO
+
+# 팔이 넘어와 손에서 떠나는 때
+func _let_go() -> void:
 	var g := Grenade.new()
-	g.velocity = _grenade_launch_velocity()
+	g.velocity = _lob_v
 	g.radius = EXPLOSION_RADIUS * (1.3 if GameState.get_skill_tier("explosive") >= 2 else 1.0)
 	g.damage = EXPLOSION_DAMAGE
 	g.max_hits = MAX_EXPLOSION_HITS
 	get_parent().add_child(g)
-	g.global_position = _grenade_origin()
+	g.global_position = global_position + Vector2(signf(_lob_v.x) * AgentRig.LET_GO_AT.x, AgentRig.LET_GO_AT.y)      # 팔이 넘어오는 사이에 돌아서도 겨눈 쪽으로 나간다
 	g.reset_physics_interpolation()
+	if visual.has_method("ball_at"):
+		g.leave(Callable(visual, "ball_at"))
+	g._physics_process(get_physics_process_delta_time())      # 손을 떠난 자리에 한 박자 멈춰 있지 않게 바로 움직인다
 
 func _hide_grenade_sign() -> void:
 	if _grenade_sign != null:
 		_grenade_sign.offer(false)
 
 func _grenade_origin() -> Vector2:
-	return global_position + Vector2(float(facing) * 14.0, -30.0)
+	return global_position + Vector2(float(facing) * AgentRig.LET_GO_AT.x, AgentRig.LET_GO_AT.y)
 
 func _grenade_launch_velocity() -> Vector2:
 	# 날아가는 거리는 빠르기의 제곱을 따른다. 빠르기를 고르게 올리면 떨어질 자리가 뒤로 갈수록 빨리 달아나 지나치기 쉬워서, 거리가 고르게 늘도록 제곱근을 쓴다.
@@ -979,8 +998,8 @@ func take_hit(amount: int, attack: bool = false, by: String = "") -> void:
 		return
 	if GameState.debug_invincible and GameState.playground_active:
 		return   # 디버그 무적 · 연습장에서만 적용(일반 모드엔 영향 없음). 데미지·피격카운트·barrier 스킵
-	if clear_protect:
-		return   # 클리어 연출 중: 피해·피격카운트·barrier 전부 스킵(위 var 주석)
+	if clear_protect or hiding:
+		return   # 클리어 연출 중이거나 대피 칸 속: 피해·피격카운트·barrier 전부 스킵(위 var 주석)
 	if invuln > 0.0:
 		if attack and _dash_guard_t > 0.0:
 			_near_dodge()

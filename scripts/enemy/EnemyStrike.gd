@@ -106,6 +106,8 @@ func drop() -> void:
 
 # 요원이 보는 쪽으로 ahead, 등 쪽으로 behind 안에 있고 사이가 트여 있는가
 func _within(p: Node2D, ahead: float, behind: float) -> bool:
+	if p.get("hiding") == true:      # 벽 속으로 물러나 있어 손이 닿지 않는다
+		return false
 	var to: Vector2 = p.global_position - e.global_position
 	var fore: float = to.x * float(e.dir)
 	return fore <= ahead and fore >= -behind and absf(to.y) <= HIGH and e.is_clear(e.global_position + CHEST, p.global_position + CHEST)

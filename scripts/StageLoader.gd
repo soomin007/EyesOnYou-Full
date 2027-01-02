@@ -68,6 +68,7 @@ const ORDER: Array = [
 	"scripts/ui/WaitCover.gd",
 	"scripts/ui/LevelList.gd",
 	"scripts/ui/PausePage.gd",
+	"scripts/Grenade.gd",
 	"scripts/night/NightBomber.gd",
 	"scripts/night/NightLamp.gd",
 	"scripts/night/NightBlasts.gd",

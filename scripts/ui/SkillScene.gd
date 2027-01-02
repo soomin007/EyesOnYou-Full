@@ -322,7 +322,7 @@ func _throws() -> Array:
 
 func _do_throw() -> void:
 	var last: float = float((_throws()[-1] as Array)[0])
-	_body._charging = (_t > last + 0.40) or (_t > 0.10 and _t < last)
+	_body._charging = (_t > last + 0.40 and _t < _long - AgentRig.LET_GO) or (_t > 0.10 and _t < last - AgentRig.LET_GO)      # 손에서 떠나는 때가 날아가기 시작하는 때다
 	for e in _throws():
 		var one: Array = e
 		if _now(float(one[0]) + FLY):
@@ -332,7 +332,7 @@ func _do_throw() -> void:
 			_before.spawn(FxRecipes.R.BLAST, at, r, 0.6, Color.WHITE, -at.y)
 
 func _nade_at(to: Vector2, t: float) -> Vector2:
-	var o: Vector2 = _body.position + Vector2(9.0, -47.0)
+	var o: Vector2 = _body.position + AgentRig.LET_GO_AT
 	var v: Vector2 = (to - o - Vector2(0.0, 0.5 * 1400.0 * FLY * FLY)) / FLY
 	return o + v * t + Vector2(0.0, 0.5 * 1400.0 * t * t)
 
@@ -608,7 +608,7 @@ func _heart(at: Vector2, k: float, lit: float) -> void:
 	draw_polyline(edge, HeartRow.EMPTY_COL, 1.9 * k + 1.25, true)
 	if lit <= 0.0:
 		return
-	HeartRow.fill(self, at, k, HeartRow.FULL_COL, lit)
+	HeartRow.fill(self, at, k, HeartRow.OWN, lit)
 
 func _draw_air(ci: Node2D) -> void:
 	for e in _bolts:

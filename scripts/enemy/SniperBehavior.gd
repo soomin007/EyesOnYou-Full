@@ -211,7 +211,7 @@ func _fire() -> void:
 		return
 	var to: Vector2 = from + dirv.normalized() * (shot_range() + 240.0)
 	var query := PhysicsRayQueryParameters2D.create(from, to, 1 | 2)
-	query.exclude = [e.get_rid()]
+	query.exclude = [e.get_rid()] if player.get("hiding") != true else [e.get_rid(), (player as CollisionObject2D).get_rid()]      # 대피 칸에 숨은 요원의 앞으로 지나간다
 	var result: Dictionary = e.get_world_2d().direct_space_state.intersect_ray(query)
 	var end: Vector2 = to
 	var hit: bool = false
