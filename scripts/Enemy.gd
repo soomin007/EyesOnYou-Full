@@ -341,7 +341,7 @@ func _clang(way: int) -> void:
 		Fx.hit_sparks(get_parent(), global_position + Vector2(-12.0 * float(way), -34.0), -way)).set_delay(CLANG_LATE)
 	var stage_node := get_tree().get_first_node_in_group("stage")
 	if stage_node != null:
-		stage_node.call("_tell", "로봇은 때려도 소용없어요. 떨어져서 쏘세요.", 2.8, self, {"first": true, "topic": "heavy"})
+		stage_node.call("_tell", "로봇은 때려도 소용없어요. 떨어져서 쏘세요.", 2.8, self, {"first": true, "topic": "robot_hit"})
 
 # 밀려나는 빠르기. 뒤로 갈수록 느려진다.
 func drift() -> float:
