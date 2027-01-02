@@ -133,7 +133,20 @@ func _boot(route_id: String, stage_idx: int, pre: Callable = Callable(), seg: in
 		await get_tree().process_frame
 	return stage
 
+# 앞의 규칙이 남긴 것을 치운다. 폰을 시험한 규칙이 1.4배를 남기면 뒤의 규칙에서는 화면이 좁아져서, 화면에 든 것만 말하는 VEIL 이 입을 다문다.
+# 방을 닫지 않고 끝난 규칙의 다음에는 요원 둘이 같은 입력으로 움직인다(2027-01-02).
+func _tidy() -> void:
+	get_window().size = Vector2i(1280, 720)
+	get_window().content_scale_factor = 1.0
+	for n in get_tree().root.get_children() + get_children():
+		if n != self and not _home.has(n) and (n.scene_file_path != "" or n.get_parent() == self):
+			n.queue_free()
+	await get_tree().process_frame
+
+var _home: Array[Node] = []          # 처음부터 있던 노드(오토로드)
+
 func _ready() -> void:
+	_home = get_tree().root.get_children() + get_children()
 	GameState.persist_blocked = true
 	GameState.title_passed = true      # 타이틀을 거치는 항목은 메뉴부터 시작한다. 제목은 title_press 가 따로 본다
 	# 감시견. 어떤 이유로든 150s 안에 못 끝나면 종료(멈춤 방지). 엔진을 여덟 배로 돌리는 항목도 있고 느려지는 연출을 되풀이하는 항목도 있어서, 게임의 시간이 아니라 시계로 잰다.
@@ -147,6 +160,7 @@ func _ready() -> void:
 	for id in CASES:
 		if only != "" and not only.split(",").has(str(id)):
 			continue
+		await _tidy()
 		await call("_%s_case" % str(id))
 	print("[RULE] %s" % ("ALL PASS" if fails == 0 else "%d FAIL" % fails))
 	get_tree().quit(0 if fails == 0 else 1)
@@ -767,6 +781,7 @@ func _close_hit_case() -> void:
 		var flew: int = get_tree().get_nodes_in_group("player_bullet").size()
 		Input.action_release("attack")
 		var way: int = p.facing
+		_check("%s: 로봇이나 방패를 쳤을 때만 총이 튕긴다" % one[0], p.bounced == (str(one[0]) in ["붙어 있는 로봇", "방패병의 앞"]))
 		await _ticks(24 if metal.is_empty() else 70)      # 로봇은 하던 대로 총을 들었다가 내리친다
 		var lost: int = hp - e.hp if is_instance_valid(e) else hp
 		var moved: float = e.global_position.x - at if is_instance_valid(e) else 0.0
@@ -777,7 +792,7 @@ func _close_hit_case() -> void:
 			"돌진하는 경비":
 				_check("%s: 맞기는 하지만 밀리지 않고 하던 대로 요원을 친다" % one[0], lost == 1 and flew == 0 and moved < 5.0 and GameState.player_hp == hearts - 1, said)
 			"붙어 있는 로봇":
-				_check("%s: 밀리지 않고 하던 공격도 끊기지 않아서 요원을 친다" % one[0], e.robot and lost == 1 and flew == 0 and absf(moved) < 12.0 and GameState.player_hp == hearts - 1, said)
+				_check("%s: 다치지도 밀리지도 않고, 하던 공격도 끊기지 않아서 요원을 친다" % one[0], e.robot and lost == 0 and flew == 0 and absf(moved) < 12.0 and GameState.player_hp == hearts - 1, said)
 			"방패병의 앞":
 				_check("%s: 다치지 않고 방패째로 조금 밀리며, 요원도 다치지 않는다" % one[0], lost == 0 and flew == 0 and moved > 15.0 and GameState.player_hp == hearts, said)
 			"등 쪽에 겹친 경비":
@@ -4607,10 +4622,10 @@ func _held_gun_case() -> void:
 		var said: bool = GameState.said_this_run.has(["", "held_gun", "held_gun_cut"][how])
 		if how == 1:
 			_check("맡긴 판: 깨어나서 경비를 쏘고, 쓰러진 경비는 요원의 몫이다", gun.ours and GameState.kills_total > kills, "우리 편 %s, 쓰러진 적 %d" % [gun.ours, GameState.kills_total - kills])
-			_check("맡긴 판: 까닭을 한 번 말한다", said)
+			_check("맡긴 판: 이유를 한 번 말한다", said, str(GameState.said_this_run))
 		else:
 			_check("%s: 다가가도 움직이지 않는다" % what, not gun.ours and gun.st == CutGun.S.LIMP and is_instance_valid(mark) and not mark.dead)
-			_check("%s" % ("끊은 판: 까닭을 한 번 말한다" if how == 2 else "정하지 않은 판: 아무 말도 하지 않는다"), said == (how == 2))
+			_check("%s" % ("끊은 판: 이유를 한 번 말한다" if how == 2 else "정하지 않은 판: 아무 말도 하지 않는다"), said == (how == 2), str(GameState.said_this_run))
 		stage.queue_free()
 		await _frames(3)
 
