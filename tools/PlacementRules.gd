@@ -59,8 +59,11 @@ const PLATE_HALF: float = 12.0    # 발판의 가운데에서 윗면까지
 const HOP: float = 100.0          # 한 번 뛰어 오르는 높이(104)에서 조금 뺐다
 const TWICE: float = 172.0        # 두 번 뛰어 오르는 높이. 꼭대기에 닿아야만 되는 자리는 치지 않는다
 
-static func check(rid: String, act: int, layout: Dictionary) -> Array:
+# seg 는 그 방의 차례다. 적지 않으면 총을 든 적의 자리는 보지 않는다(다음 방을 알아야 잴 수 있다).
+static func check(rid: String, act: int, layout: Dictionary, seg: int = -1) -> Array:
 	var bad: Array = _check_room(rid, act, layout)
+	if seg >= 0 and not layout.is_empty() and not layout.has("boss"):
+		bad.append_array(_check_arms(layout, act, _foes_next(rid, seg)))
 	# 완주한 횟수가 홀수인 판에는 거짓 표시가 다른 자리에 선다(StageWaves._deceit_slots). 그 배치도 같은 규칙을 지켜야 한다.
 	var again: Dictionary = _replay_layout(layout)
 	if again.is_empty():
@@ -109,13 +112,8 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 				bad.append("웨이브 %d의 %s" % [i + 1, line])
 		bad.append_array(_check_rush(layout, []))
 		bad.append_array(_check_swept(layout, act))
-		bad.append_array(_check_arms(layout, act, []))
 		return bad
-	var standing: Array = _entries(layout.get("enemies", {}))
-	for d in layout.get("deceits", []):
-		standing.append(_unit(str((d as Dictionary).get("true", "bomber")), d))
-	for f in layout.get("feigns", []):
-		standing.append(_unit("patrol", f))
+	var standing: Array = _standing(layout)
 	for u in standing:
 		bad.append_array(_check_spot(layout, u))
 		bad.append_array(_check_start(layout, u))
@@ -134,7 +132,6 @@ static func _check_room(rid: String, act: int, layout: Dictionary) -> Array:
 	bad.append_array(_check_swept(layout, act))
 	bad.append_array(_check_late(layout))
 	bad.append_array(_check_leads(layout, act))
-	bad.append_array(_check_arms(layout, act, standing))
 	bad.append_array(_check_night(layout))
 	return bad
 
@@ -971,13 +968,33 @@ static func _check_leads(layout: Dictionary, act: int) -> Array:
 			bad.append("%s: 혼자 서는 정예병은 막 %d부터 나온다" % [_name(u), ELITE_ALONE + 1])
 	return bad
 
+# 그 방에 처음부터 서 있는 적. 다른 모습으로 꾸민 적도 함께 적는다.
+static func _standing(layout: Dictionary) -> Array:
+	var out: Array = _entries(layout.get("enemies", {}))
+	for d in layout.get("deceits", []):
+		out.append(_unit(str((d as Dictionary).get("true", "bomber")), d))
+	for f in layout.get("feigns", []):
+		out.append(_unit("patrol", f))
+	return out
+
+# 주운 총을 들고 들어갈 다음 방의 적이 몇인가. 스테이지가 끝나거나 다음이 어두운 방이면 총을 버리고 가므로 없는 셈이다(HeldArm.carry).
+static func _foes_next(rid: String, seg: int) -> int:
+	var next: Dictionary = MapData.room(rid, seg + 1) if seg + 1 < MapData.segment_count(rid) else {}
+	if next.is_empty() or not Arms.live(next):
+		return 0
+	var n: int = _standing(next).size()
+	for one: Dictionary in next.get("rush", []):
+		n += (one.get("men", []) as Array).size()
+	return n
+
 const ARMS_ACT: int = 1             # 기관총을 든 로봇은 막 2부터 나온다
-const ARMS_AFTER: int = 5           # 기관총을 주운 자리에서 출구까지 적이 이만큼은 더 있어야 한다. 쏠 데가 없으면 주운 보람이 없다
+const ARMS_AFTER: int = 5           # 기관총을 주운 다음에 적이 이만큼은 더 있어야 한다. 쏠 데가 없으면 주운 보람이 없다
 const ARMS_APART: float = 1200.0    # 기관총 두 자루 사이
 
 # 기관총({"arms": "mg"})을 든 로봇의 자리. 저격총은 저격수마다 떨어뜨리므로 적지 않는다.
-static func _check_arms(layout: Dictionary, act: int, standing: Array) -> Array:
+static func _check_arms(layout: Dictionary, act: int, next: int) -> Array:
 	var bad: Array = []
+	var standing: Array = [] if layout.has("waves") else _standing(layout)
 	var guns: Array = []                     # [x, 적힌 것]
 	var foes: Array = standing.map(func(u: Dictionary) -> float: return (u["at"] as Vector2).x)
 	for u: Dictionary in standing:
@@ -1002,7 +1019,7 @@ static func _check_arms(layout: Dictionary, act: int, standing: Array) -> Array:
 			bad.append("총을 든 적(%d): 막 1과 어두운 방에는 놓지 않는다" % int(x))
 		if layout.has("waves"):
 			continue
-		var left: int = foes.filter(func(f: float) -> bool: return (f - x) * ahead > 0.0).size()
+		var left: int = next + foes.filter(func(f: float) -> bool: return (f - x) * ahead > 0.0).size()
 		if left < ARMS_AFTER:
 			bad.append("총을 든 적(%d): 그 뒤로 적이 %d명뿐이다(%d명은 있어야 한다)" % [int(x), left, ARMS_AFTER])
 		for j in range(i + 1, guns.size()):

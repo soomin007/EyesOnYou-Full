@@ -1482,7 +1482,7 @@ func _rush_men_case() -> void:
 		await _shut(stage)
 	_rushed = false
 
-# 떼의 앞장. 막 2의 방에는 조준병이, 막 4의 방에는 정예병이 무리에 하나 섞여 내려온다. 이야기 모드에서는 여느 떼만 온다.
+# 떼의 앞장. 막 2의 방에는 경비 로봇이, 막 4의 방에는 대형 로봇이 무리에 하나 섞여 내려온다. "견습 요원"에는 기관총을 든 로봇만 온다.
 func _crowd_lead_case() -> void:
 	_rushed = true
 	for one: Array in [["route_testing_grounds", 4, "ace", 5], ["route_freight_lift", 9, "elite", 9]]:
@@ -1506,11 +1506,13 @@ func _crowd_lead_case() -> void:
 			await _ticks(260)
 			var men: Array = get_tree().get_nodes_in_group("enemy").filter(func(e: Node) -> bool: return e.has_meta("rush") and not (e as Enemy).dead)
 			var leads: Array = men.filter(func(e: Enemy) -> bool: return e.get(key) == true)
-			_check("%s 앞장이 %s" % [key, "오지 않는다" if easy else "하나 온다"], leads.size() == (0 if easy else 1), "%d/%d" % [leads.size(), men.size()])
-			_check("앞장은 한 발에 쓰러지지 않는다", leads.all(func(e: Enemy) -> bool: return not e.swarm and e.hp == int(one[3])), str(leads.map(func(e: Enemy) -> int: return e.hp)))
+			var armed := func(m: Variant) -> bool: return m is Dictionary and (m as Dictionary).has("arms")
+			var come: int = 1 if not easy or (row["men"] as Array).any(armed) else 0
+			_check("%s 앞장이 %s" % [key, "하나 온다" if come == 1 else "오지 않는다"], leads.size() == come, "%d/%d" % [leads.size(), men.size()])
+			_check("앞장은 한 발에 쓰러지지 않는다", leads.all(func(e: Enemy) -> bool: return not e.swarm and e.hp == (2 if easy else int(one[3]))), str(leads.map(func(e: Enemy) -> int: return e.hp)))
 			# 앞의 선을 건너뛰어 왔으므로 앞줄의 떼도 함께 내려온다. 떼마다 앞장은 하나까지다
-			var led: int = 0 if easy else (stage._map_data.get("rush", []) as Array).filter(func(r: Dictionary) -> bool:
-				return float(r.get("x", INF)) <= float(row["x"]) and (r["men"] as Array).any(func(m: Variant) -> bool: return m is Dictionary and ((m as Dictionary).has("ace") or (m as Dictionary).has("elite")))).size()
+			var led: int = (stage._map_data.get("rush", []) as Array).filter(func(r: Dictionary) -> bool:
+				return float(r.get("x", INF)) <= float(row["x"]) and (r["men"] as Array).any(func(m: Variant) -> bool: return m is Dictionary and (armed.call(m) or not easy and ((m as Dictionary).has("ace") or (m as Dictionary).has("elite"))))).size()
 			var heavy: Array = men.filter(func(e: Enemy) -> bool: return not e.swarm and e.behavior.id == "patrol")
 			_check("나머지는 한 발에 쓰러지는 떼다", not men.is_empty() and heavy.size() <= led, "%d/%d" % [heavy.size(), led])
 			GameState.level = Difficulty.FIELD

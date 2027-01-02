@@ -62,9 +62,12 @@ func _draw() -> void:
 			pts.append(_between(_out, i, k))
 			cols.append(Color(col, 0.0))
 			cols.append(Color(col, col.a * a * a))
+	# 삼각형을 직접 적는다. draw_polygon 은 날이 멈춘 순간의 납작한 조각을 나누지 못해 프레임마다 오류를 찍는다.
+	var tris := PackedInt32Array()
 	for i in pts.size() / 2 - 1:
 		var q: int = i * 2
-		draw_polygon(PackedVector2Array([pts[q], pts[q + 1], pts[q + 3], pts[q + 2]]), PackedColorArray([cols[q], cols[q + 1], cols[q + 3], cols[q + 2]]))
+		tris.append_array([q, q + 1, q + 3, q, q + 3, q + 2])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), tris, pts, cols)
 
 func _between(line: PackedVector2Array, i: int, k: float) -> Vector2:
 	var last: int = line.size() - 1
