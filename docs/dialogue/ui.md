@@ -176,6 +176,7 @@
 | 공중에서 점프를 한 번 더 누르면 더 높이 뜁니다. 높은 발판은 더블 점프로 오르세요. | Press jump again in midair to go higher. Use a double jump for the high platforms. | `TIPS` |
 | 적의 머리 위에 느낌표가 뜨면 들킨 것입니다. 등 뒤로 돌아가면 들키지 않고 가까이 갈 수 있습니다. | An exclamation mark over an enemy means it has seen you. Come up behind it and you won't be noticed. | `TIPS` |
 | 대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다. | You can't be hurt at the start of a dash. Dash just as a bullet reaches you and it passes right through. | `TIPS` |
+| 저격수를 잡으면 저격총을, 기관총을 든 로봇을 잡으면 기관총을 주울 수 있습니다. 주운 총은 스테이지가 끝나면 사라지니 아끼지 말고 쏘세요. | Take out a sniper to get a sniper rifle, or a robot carrying a machine gun to get the machine gun. You lose them when the stage ends, so don't save your shots. | `TIPS` |
 | 적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다. | You don't have to take down every enemy. In most rooms, getting to the exit is enough. | `TIPS` |
 | 방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요. | Shield guards block bullets from the front. Get behind them and shoot, or throw an explosive if you have one. | `TIPS` |
 | 적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 쳐서 밀어냅니다. 로봇에게는 통하지 않습니다. | Attack right up against an enemy and you shove them back with the gunstock instead of firing. It doesn't work on robots. | `TIPS` |
@@ -185,7 +186,6 @@
 | 총알은 똑바로 앞으로만 나갑니다. 머리 위의 드론은 더블 점프로 같은 높이까지 뛰어올라 쏘세요. | Bullets only go straight ahead. For a drone overhead, double jump up to its height and shoot. | `TIPS` |
 | 방패병이 방패로 밀친 직후에는 빈틈이 생깁니다. 피한 다음 바로 쏘세요. | A shield guard's front is open right after it shoves. Dodge the shove, then shoot. | `TIPS` |
 | 레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다. | When you level up, the card marked "VEIL's pick" is a skill that suits the stage you're in. | `TIPS` |
-| 쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요. | You move slower while you shoot. When you need to move fast, stop shooting for a moment. | `TIPS` |
 | 체력이 가득할 때 모은 회복 조각은 네 개까지 남아 있다가, 다친 뒤에 저절로 쓰입니다. | Heal shards you pick up at full health are saved, up to four, and used automatically once you get hurt. | `TIPS` |
 | 엔딩은 하나가 아닙니다. 다음번에는 드라이브를 다르게 처리해 보세요. | There's more than one ending. Next time, try doing something else with the drive. | `TIPS` |
 
@@ -252,6 +252,12 @@
 | 스킬 트리 | Skill Tree | `build` |
 | 설정 | Settings | `build` |
 | 체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻은 점수는 그대로입니다. | Hearts change right away. Enemy count changes from the next room. Points you already have stay as they are. | `build` |
+
+## `Player.gd`
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 취소 | Cancel | `_hold_grenade` |
 
 ## `Settings.gd`
 
@@ -389,7 +395,6 @@
 | 조작을 익힌 다음 첫 스테이지로 갑니다. | Learn the controls, then go to the first stage. | `_build_doors` |
 | 첫 스테이지로 바로 갑니다. | Go straight to the first stage. | `_build_doors` |
 | 하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다. | You have a game in progress. Starting a new one erases it. | `_build_confirm` |
-| 취소 | Cancel | `_build_confirm` |
 | ↑/↓ : 이동   ENTER/SPACE : 선택 | ↑/↓ : Move   ENTER/SPACE : Select | `_refresh_hint` |
 | D-Pad/스틱 : 이동   A : 선택 | D-Pad/Stick : Move   A : Select | `_refresh_hint` |
 | ↑/↓ : 이동   ENTER/SPACE : 선택   ESC : 뒤로 | ↑/↓ : Move   ENTER/SPACE : Select   ESC : Back | `_refresh_hint` |
@@ -425,7 +430,7 @@
 | 표적입니다. 편하게 쏘세요. | These are targets. Take your time. | `_advance_to` |
 | 저 둘을 잡으면 레벨이 올라요. 그때마다 스킬을 하나씩 고르세요. | Take down those two and you'll level up. Every time you do, you get to choose a skill. | `_advance_to` |
 | 폭발물이에요. 꾹 눌렀다가 떼면 던집니다. | That's an explosive. Hold, then let go to throw it. | `_advance_to` |
-| 오래 누를수록 멀리 날아갑니다. 안 던지시려면 아래를 누르세요. | The longer you hold, the farther it goes. If you change your mind, press Down. | `_advance_to` |
+| 누르고 있으면 떨어질 곳이 멀어졌다가 다시 가까워집니다. 원하는 곳에 왔을 때 떼세요. | While you hold, the landing spot moves away, then comes back. Let go when it's where you want it. | `_advance_to` |
 | 가시는 대시로 지나가세요. ...훈련장인데 진짜 가시네요. | Dash across the spikes. ...This is a training room, and those are real spikes. | `_advance_to` |
 | 다 됐어요. 출구로 나가면 바로 SILO-7입니다.<br>저도 준비됐습니다. ...아마도요. | That's everything. SILO-7 is right outside the exit.<br>I'm ready, too. ...I think. | `_advance_to` |
 | 저기는 한 번 뛰어서는 못 올라가요. 공중에서 한 번 더 뛰세요. | You can't reach that in one jump. Jump again in midair. | `_teach_double` |
@@ -440,6 +445,26 @@
 | 스킬 버튼으로 사용 | Use with the skill button | `_update_levelup_sign` |
 | 누르지 않아도 적용됨 | Always on | `_update_levelup_sign` |
 | %s 획득<br>%s | Got %s<br>%s | `_update_levelup_sign` |
+
+## `arms/Arms.gd`
+
+적이 들고 있다가 떨어뜨리는 총 셋.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 기관총 %d발 | Machine gun (%d) | `KINDS` |
+| 기관총으로 바꾸기 (%d발) | Swap for machine gun (%d) | `KINDS` |
+| 저격총 %d발 | Sniper rifle (%d) | `KINDS` |
+| 저격총으로 바꾸기 (%d발) | Swap for sniper rifle (%d) | `KINDS` |
+
+## `arms/FallenArm.gd`
+
+바닥에 떨어진 총.
+
+| 한국어 | English | 자리 |
+|---|---|---|
+| 총의 잠금은 제가 풀었습니다. 지나가면서 주우세요. | I've unlocked that gun. Pick it up on your way past. | `_process` |
+| 저격총은 방패도 뚫고 뒤에 있는 적까지 맞힙니다. 적이 한 줄로 섰을 때 쏘세요. | The sniper rifle goes through shields and hits whoever is behind. Fire when they line up. | `_take` |
 
 ## `settings/SettingsAccessTab.gd`
 

@@ -167,7 +167,7 @@ func _swap() -> void:
 func _take(p: Player) -> void:
 	HeldArm.give(p, kind, rounds)
 	if kind == Arms.RIFLE:
-		_tell("저격총은 방패도 뚫습니다. 적이 일렬로 섰을 때 쏘세요.", 3.6, "arms_rifle", null)
+		_tell("저격총은 방패도 뚫고 뒤에 있는 적까지 맞힙니다. 적이 한 줄로 섰을 때 쏘세요.", 4.4, "arms_rifle", null)
 	SfxPlayer.play("arms_pick")
 	Fx.pickup(get_parent(), global_position + Vector2(0.0, -8.0), UiKit.VEIL)
 	taken.emit(kind)

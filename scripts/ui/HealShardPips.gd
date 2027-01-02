@@ -72,8 +72,9 @@ static func pop_over(who: Node2D) -> void:
 	if p == null:
 		p = Pop.new()
 		p.name = "HealPop"
-		p.position = Vector2(0.0, Pop.HIGH)
 		who.add_child(p)
+	var arm: Variant = who.get("arm")      # 주운 총에 남은 탄이 같은 자리에 떠 있으면 그 위에 띄운다
+	p.position = Vector2(0.0, float(arm.call("top")) - 18.0 if arm is Node and is_instance_valid(arm) else Pop.HIGH)
 	p.restart()
 
 class Pop extends Node2D:

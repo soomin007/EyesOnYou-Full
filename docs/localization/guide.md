@@ -117,6 +117,8 @@ VEIL, ARCTURUS, SENTINEL, SILO-7, PALIMPSEST, Eyes on You, STAGE, SCORE, XP, LV,
 | 증기 구멍 | steam vent | 蒸気の噴き出し口 | 蒸汽喷口 | rejilla de vapor | grade de vapor | bouche de vapeur | Dampfdüse | паровая решетка |
 | 가시 | spikes | トゲ | 尖刺 | pinchos | espinhos | pics | Stacheln | шипы |
 | 유탄 | grenade | グレネード | 榴弹 | granada | granada | grenade | Granate | граната |
+| 기관총 | machine gun | マシンガン | 机枪 | ametralladora | metralhadora | mitrailleuse | Maschinengewehr | пулемет |
+| 저격총 | sniper rifle | 狙撃銃 | 狙击枪 | rifle de francotirador | rifle de precisão | fusil de précision | Scharfschützengewehr | снайперская винтовка |
 | 발판 | platform | 足場 | 平台 | plataforma | plataforma | plateforme | Plattform | платформа |
 | 코어 | core | コア | 核心 | reactor | núcleo | réacteur | Kern | ядро |
 | 엔딩 | ending | エンディング | 结局 | final | final | fin | Ende | концовка |

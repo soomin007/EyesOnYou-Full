@@ -72,6 +72,10 @@ static func resume(p: Player) -> void:
 func can_take(which: String) -> bool:
 	return _gone < 0.0 and which == kind
 
+# 남은 탄 표시(RoundsMark)의 윗끝. 머리 위에 뜨는 다른 표시가 이 위로 비켜난다(HealShardPips.pop_over).
+func top() -> float:
+	return RoundsMark.AT.y - (27.0 if kind == Arms.MG else 8.0)
+
 func _ready() -> void:
 	z_index = 5
 	material = Fx.material()

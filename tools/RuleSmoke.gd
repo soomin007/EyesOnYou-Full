@@ -828,6 +828,9 @@ func _fallen_gun_case() -> void:
 	if found.size() == 1:
 		p.global_position = Vector2((found[0] as FallenArm).global_position.x, stage.GROUND_Y - 1.0)
 	await _ticks(4)
+	HealShardPips.pop_over(p)
+	var pips := p.get_node("HealPop") as Node2D
+	_check("회복 조각 표시가 남은 탄 표시를 가리지 않는다", pips.position.y + 15.0 < RoundsMark.AT.y - 8.0, str(pips.position))
 	_check("그 위로 지나가면 줍는다", p.arm is HeldArm and (p.arm as HeldArm).kind == Arms.RIFLE and (p.arm as HeldArm).left == Arms.full(Arms.RIFLE))
 	HeldArm.carry(p, GameState.room_ahead())
 	await _ticks(30)

@@ -1275,7 +1275,7 @@ msgstr "Es ist vorbei, Agent."
 msgid "수고 많으셨습니다."
 msgstr "Stark gemacht."
 
-#: Enemy.gd:340
+#: Enemy.gd:344
 msgid "로봇은 때려도 소용없어요. 떨어져서 쏘세요."
 msgstr "Schläge bringen bei Robotern nichts. Gehen Sie auf Abstand und schießen Sie."
 
@@ -1300,53 +1300,53 @@ msgstr "Zu Beginn eines Sprints ist man unverwundbar. Ist eine Kugel ganz nah, e
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:14
+msgid "저격수를 잡으면 저격총을, 기관총을 든 로봇을 잡으면 기관총을 주울 수 있습니다. 주운 총은 스테이지가 끝나면 사라지니 아끼지 말고 쏘세요."
+msgstr "Scharfschützen lassen ihr Gewehr fallen, Roboter mit Maschinengewehr das Maschinengewehr. Am Ende der Stage sind die Waffen weg, also keine Munition sparen."
+
+#. 브리핑 화면 아래에 뜨는 요령 한 줄
+#: GameInfo.gd:15
 msgid "적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다."
 msgstr "Nicht jeder Gegner muss ausgeschaltet werden. In den meisten Räumen genügt es, den Ausgang zu erreichen."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:15
+#: GameInfo.gd:16
 msgid "방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요."
 msgstr "Schildträger halten Kugeln von vorn ab. Also von hinten schießen oder, falls vorhanden, einen Sprengsatz werfen."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:16
+#: GameInfo.gd:17
 msgid "적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 쳐서 밀어냅니다. 로봇에게는 통하지 않습니다."
 msgstr "Wenn Sie direkt am Gegner angreifen, schlagen Sie mit dem Gewehrkolben zu, statt zu schießen, und stoßen ihn zurück. Bei Robotern wirkt das nicht."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:17
+#: GameInfo.gd:18
 msgid "가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다."
 msgstr "Wird ein Gegner aus der Nähe ausgeschaltet, fliegt ein Heilsplitter heran. Vier davon füllen ein Herz auf."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:18
+#: GameInfo.gd:19
 msgid "적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다."
 msgstr "Wer einem Angriff im letzten Moment per Sprint ausweicht, verlangsamt kurz die Zeit und erhält einen Heilsplitter."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:19
+#: GameInfo.gd:20
 msgid "저격수의 조준선이 하얗게 변하면 곧 쏩니다. 그때 점프하거나 발판에서 내려오면 맞지 않습니다."
 msgstr "Wird der Ziellaser eines Scharfschützen weiß, schießt er gleich. Dann springen oder von der Plattform gehen, und der Schuss geht daneben."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:20
+#: GameInfo.gd:21
 msgid "총알은 똑바로 앞으로만 나갑니다. 머리 위의 드론은 더블 점프로 같은 높이까지 뛰어올라 쏘세요."
 msgstr "Kugeln fliegen nur geradeaus. Bei einer Drohne über Ihnen: per Doppelsprung auf ihre Höhe und schießen."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:21
+#: GameInfo.gd:22
 msgid "방패병이 방패로 밀친 직후에는 빈틈이 생깁니다. 피한 다음 바로 쏘세요."
 msgstr "Direkt nach einem Schildstoß ist der Schildträger vorn ungeschützt. Erst ausweichen, dann sofort schießen."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:22
+#: GameInfo.gd:23
 msgid "레벨이 올랐을 때 'VEIL 추천'이 붙은 카드는 지금 스테이지에 잘 맞는 스킬입니다."
 msgstr "Beim Stufenaufstieg steht „VEIL empfiehlt“ auf der Fähigkeit, die gut zur aktuellen Stage passt."
-
-#. 브리핑 화면 아래에 뜨는 요령 한 줄
-#: GameInfo.gd:23
-msgid "쏘는 동안에는 발이 느려집니다. 빨리 움직여야 할 때는 잠깐 사격을 멈추세요."
-msgstr "Beim Schießen läuft man langsamer. Wenn es schnell gehen muss, kurz das Feuer einstellen."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:24
@@ -1378,31 +1378,31 @@ msgstr "Verfolgung"
 msgid "대면"
 msgstr "Auge in Auge"
 
-#: GameState.gd:545 settings/SettingsKeybindTab.gd:149
+#: GameState.gd:548 settings/SettingsKeybindTab.gd:149
 msgid "마우스 왼쪽"
 msgstr "Linksklick"
 
-#: GameState.gd:546 settings/SettingsKeybindTab.gd:150
+#: GameState.gd:549 settings/SettingsKeybindTab.gd:150
 msgid "마우스 오른쪽"
 msgstr "Rechtsklick"
 
-#: GameState.gd:547 settings/SettingsKeybindTab.gd:151
+#: GameState.gd:550 settings/SettingsKeybindTab.gd:151
 msgid "마우스 가운데"
 msgstr "Mittelklick"
 
-#: GameState.gd:554
+#: GameState.gd:557
 msgid "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
 msgstr "Linker Stick/D-Pad : Bewegen   A : Springen   ↓ : Runter   X/RT : Schießen   B/RB : Sprint   Y : Fähigkeit   START : Pause"
 
-#: GameState.gd:560
+#: GameState.gd:563
 msgid "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지"
 msgstr "%s/%s : Bewegen   %s : Springen   %s : Runter   %s : Schießen   %s : Sprint   %s : Fähigkeit   %s : Pause"
 
-#: GameState.gd:1155
+#: GameState.gd:1159
 msgid "체력 한 칸 회복"
 msgstr "Ein Herz aufgefüllt"
 
-#: GameState.gd:1161
+#: GameState.gd:1165
 msgid ""
 "정찰 자료 획득\n"
 "다음 스테이지의 숨은 레버와 보급품 표시"
@@ -1477,6 +1477,10 @@ msgstr "Einstellungen"
 #: PauseHelper.gd:36
 msgid "체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻은 점수는 그대로입니다."
 msgstr "Die Herzen ändern sich sofort, die Zahl der Gegner ab dem nächsten Raum. Bereits verdiente Punkte bleiben erhalten."
+
+#: Player.gd:803 Title.gd:602
+msgid "취소"
+msgstr "Abbrechen"
 
 #. 완주한 기록의 막 경계에서 다시 시작하는 화면
 #: ReentryOverlay.gd:85 Title.gd:283
@@ -2661,7 +2665,7 @@ msgstr "(ab Akt %d)"
 msgid "눌러서 사용"
 msgstr "Aktiv"
 
-#: Stage.gd:124
+#: Stage.gd:127
 msgid "아까 정찰한 게 도움이 됐네요. 숨은 레버하고 보급품은 파란색으로 표시했습니다."
 msgstr "Die Erkundung hat sich gelohnt. Verborgene Hebel und Vorräte sind blau."
 
@@ -2799,11 +2803,6 @@ msgid "하던 게임이 있습니다. 새로 시작하면 그 기록은 지워�
 msgstr "Es gibt ein laufendes Spiel. Ein neues Spiel löscht diesen Spielstand."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:602
-msgid "취소"
-msgstr "Abbrechen"
-
-#. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
 #: Title.gd:667
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택"
 msgstr "↑/↓ : Bewegen   ENTER/SPACE : Auswählen"
@@ -2910,8 +2909,8 @@ msgstr "Ein Sprengsatz. Halten, dann loslassen zum Werfen."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
 #: Tutorial.gd:537
-msgid "오래 누를수록 멀리 날아갑니다. 안 던지시려면 아래를 누르세요."
-msgstr "Je länger Sie halten, desto weiter fliegt er. Zum Abbrechen nach unten drücken."
+msgid "누르고 있으면 떨어질 곳이 멀어졌다가 다시 가까워집니다. 원하는 곳에 왔을 때 떼세요."
+msgstr "Solange Sie gedrückt halten, wandert der Aufschlagpunkt weg und kommt dann zurück. Lassen Sie los, wenn er richtig liegt."
 
 #. 훈련장 표지와 VEIL의 안내. 표지는 아주 짧게
 #: Tutorial.gd:540
@@ -4162,6 +4161,30 @@ msgstr "oben"
 #: VeilSight.gd:375
 msgid "오른쪽 위"
 msgstr "rechts oben"
+
+#: arms/Arms.gd:28
+msgid "기관총 %d발"
+msgstr "Maschinengewehr (%d)"
+
+#: arms/Arms.gd:28
+msgid "기관총으로 바꾸기 (%d발)"
+msgstr "Maschinengewehr nehmen (%d)"
+
+#: arms/Arms.gd:34
+msgid "저격총 %d발"
+msgstr "Scharfschützengewehr (%d)"
+
+#: arms/Arms.gd:34
+msgid "저격총으로 바꾸기 (%d발)"
+msgstr "Scharfschützengewehr nehmen (%d)"
+
+#: arms/FallenArm.gd:88
+msgid "총의 잠금은 제가 풀었습니다. 지나가면서 주우세요."
+msgstr "Ich habe die Waffe entsperrt. Heben Sie sie im Vorbeigehen auf."
+
+#: arms/FallenArm.gd:170
+msgid "저격총은 방패도 뚫고 뒤에 있는 적까지 맞힙니다. 적이 한 줄로 섰을 때 쏘세요."
+msgstr "Das Scharfschützengewehr durchschlägt Schilde und trifft auch den Gegner dahinter. Schießen Sie, wenn mehrere hintereinander stehen."
 
 #. 3막 보스전. SENTINEL은 기계의 통보문, VEIL은 짧은 전투 보고
 #: boss/SentinelDirector.gd:95
@@ -5425,31 +5448,31 @@ msgstr "Aus"
 msgid "이 방은 여기까지입니다. F1을 누르면 다른 방을 고를 수 있습니다."
 msgstr "Dieser Raum ist hier zu Ende. Mit F1 wählen Sie einen anderen."
 
-#: stage/StageClear.gd:138 stage/StageClear.gd:533
+#: stage/StageClear.gd:138 stage/StageClear.gd:540
 msgid "연습장"
 msgstr "Übungsraum"
 
-#: stage/StageClear.gd:368
+#: stage/StageClear.gd:375
 msgid "한 발도 안 쏘셨네요. 이렇게도 지나갈 수 있군요."
 msgstr "Nicht ein Schuss. So geht es also auch."
 
-#: stage/StageClear.gd:420
+#: stage/StageClear.gd:427
 msgid "한 번도 맞지 않음"
 msgstr "Kein Treffer eingesteckt"
 
-#: stage/StageClear.gd:422
+#: stage/StageClear.gd:429
 msgid "경비 모두 처치"
 msgstr "Alle Wachen ausgeschaltet"
 
-#: stage/StageClear.gd:430
+#: stage/StageClear.gd:437
 msgid "한 대도 안 맞으셨네요. 보고서에 그대로 적겠습니다."
 msgstr "Kein einziger Treffer bei Ihnen. Das schreibe ich genau so in den Bericht."
 
-#: stage/StageClear.gd:432
+#: stage/StageClear.gd:439
 msgid "전부 쓰러졌어요. 이제 신호가 하나도 없습니다."
 msgstr "Alle am Boden. Ich erfasse niemanden mehr."
 
-#: stage/StageClear.gd:533
+#: stage/StageClear.gd:540
 msgid "이 방은 여기까지입니다. 패널에서 다른 방을 고르세요."
 msgstr "Dieser Raum ist hier zu Ende. Wählen Sie im Menü einen anderen."
 

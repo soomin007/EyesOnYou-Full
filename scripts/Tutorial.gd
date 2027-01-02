@@ -534,7 +534,7 @@ func _advance_to(next: int) -> void:
 			_build_skill_sign()
 			_spawn_skill_dummies()
 			_veil_say("폭발물이에요. 꾹 눌렀다가 떼면 던집니다.", 3.5)
-			_veil_after(4.3, "오래 누를수록 멀리 날아갑니다. 안 던지시려면 아래를 누르세요.", 3.5)
+			_veil_after(4.3, "누르고 있으면 떨어질 곳이 멀어졌다가 다시 가까워집니다. 원하는 곳에 왔을 때 떼세요.", 4.2)      # 그만두는 키는 겨누는 동안 화면에 뜬다(Player._hold_grenade)
 		Step.DASH:
 			sign_dash.visible = true
 			_veil_say("가시는 대시로 지나가세요. ...훈련장인데 진짜 가시네요.", 3.5)
