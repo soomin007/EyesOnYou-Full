@@ -390,9 +390,17 @@ func _pose() -> void:
 	p.global_position.x = 420.0
 	var which: String = OS.get_environment("GUN_SCENE")
 	await _frames(20)
-	_put("patrol", Vector2(760.0, 600.0), {"ace": true, "arms": "mg", "deaf": true, "post": true, "face": -1}).harmless = true
-	_put("grenadier", Vector2(900.0, 600.0), {"arms": "tube", "deaf": true, "post": true, "face": -1}).harmless = true
-	_put("sniper", Vector2(1020.0, 600.0), {"arms": "rifle", "deaf": true, "post": true, "face": -1}).harmless = true
+	# 저격총은 한 발에 셋까지 맞으므로 경비 넷을 한 줄로 세운다. 적은 쏘는 순간에만 맞는 몸이 된다. 그 전부터 맞는 몸이면 먼저 쏘며 다가온다.
+	var foes: Array = []
+	if which == "rifle":
+		for i in 4:
+			foes.append(_put("patrol", Vector2(660.0 + 90.0 * float(i), 600.0), {"ace": false, "deaf": true, "post": true, "face": -1}))
+	else:
+		foes.append(_put("patrol", Vector2(760.0, 600.0), {"ace": true, "arms": "mg", "deaf": true, "post": true, "face": -1}))
+		foes.append(_put("grenadier", Vector2(900.0, 600.0), {"arms": "tube", "deaf": true, "post": true, "face": -1}))
+		foes.append(_put("sniper", Vector2(1020.0, 600.0), {"arms": "rifle", "deaf": true, "post": true, "face": -1}))
+	for e: Node in foes:
+		e.set("harmless", true)
 	if which == "swap":
 		HeldArm.give(p, "mg", 42)
 		FallenArm.drop(_stage, "rifle", p.global_position + Vector2(-20.0, 0.0), 1.0)
@@ -403,12 +411,17 @@ func _pose() -> void:
 			FallenArm.drop(_stage, ["mg", "rifle", "tube"][i], Vector2(560.0 + 70.0 * float(i), 600.0), 1.0)
 	await _frames(90)
 	await _shoot("still")
+	for e: Node in foes:
+		e.set("harmless", false)
 	Input.action_press("attack")
 	await _frames(2)
 	Input.action_release("attack")
 	for i in 6:
 		await _shoot("fire%d" % i)
 		await _tick()
+	for i in 6:                      # 맞은 적이 쓰러지고 유탄이 터지는 동안
+		await _frames(5)
+		await _shoot("hit%d" % i)
 	Input.action_press("move_right")
 	for i in 5:
 		await _frames(5)
