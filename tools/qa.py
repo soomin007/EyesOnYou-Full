@@ -36,8 +36,10 @@ from hidden_desktop import ROOT, isolated_env, run_headless
 RULES = re.findall(r'"([a-z0-9_]+)"', re.search(r"const CASES: Array = \[(.*?)\]",
                                                (ROOT / "tools/RuleSmoke.gd").read_text(encoding="utf-8"), re.S)[1])
 KEEP = ("FAIL", "SCRIPT ERROR", "Parse Error", "WATCHDOG", "ERROR: Failed to load script", "SHADER ERROR", "shader_compiler.cpp",
-        "Error calling from signal", "already has a parent", "Invalid polygon data")
-BROKEN = ("SCRIPT ERROR", "SHADER ERROR", "shader_compiler.cpp", "Error calling from signal", "already has a parent", "Invalid polygon data")      # 한 줄만 나와도 떨어진다. 셰이더와 그리기 오류는 게임이 멈추지 않아 놓치기 쉽다
+        "Error calling from signal", "already has a parent")
+BROKEN = ("SCRIPT ERROR", "SHADER ERROR", "shader_compiler.cpp", "Error calling from signal", "already has a parent")      # 한 줄만 나와도 떨어진다. 셰이더 오류는 게임이 멈추지 않아 놓치기 쉽다
+# 끝날 때 늘 나오는 줄. 이것이 아닌 ERROR 는 한 줄만 나와도 떨어진다. 휘두른 자국을 그리다 나는 오류가 이틀 동안 기록에만 남고 아무도 몰랐다(2027-01-02).
+NOISE = ("still in use at exit", "leaked at exit", "Attempted to free invalid ID", "Unreferenced static string")
 # 보스 감사: 보스, 빌드, 한 번만 돌리는 항목, 여러 판을 모으는 항목
 BOSSES = [("sentinel", "base", "LAST,STORY,HURTS", "STEAM,GUN,BURN"), ("sentinel", "standard", "", "STEAM,GUN")]
 # 봇이 방 하나나 싸움 하나를 끝까지 해 보는 검사. 저마다 여러 판을 동시에 띄우므로 하나씩 차례로 돌린다.
@@ -49,6 +51,10 @@ BOSS_STARTS = int(os.environ.get("AUDIT_STARTS")
 logs: Path | None = None
 
 
+def odd(line: str) -> bool:
+    return line.startswith("ERROR:") and not any(k in line for k in NOISE)
+
+
 def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int, *extra: str) -> tuple[str, bool, str, float]:
     env = isolated_env(tmp / name.replace(":", "_"), env_extra)
     t0 = time.time()
@@ -58,8 +64,8 @@ def godot_job(name: str, scene: str, env_extra: dict, tmp: Path, timeout: int, *
         return name, False, f"{timeout}초 안에 끝나지 않았다", time.time() - t0
     if logs:
         (logs / (name.replace(":", "_") + ".log")).write_text(log, encoding="utf-8")
-    bad = [ln.strip() for ln in log.splitlines() if any(k in ln for k in KEEP)]
-    n_err = sum(any(k in ln for k in BROKEN) for ln in bad)
+    bad = [ln.strip() for ln in log.splitlines() if odd(ln) or any(k in ln for k in KEEP)]
+    n_err = sum(odd(ln) or any(k in ln for k in BROKEN) for ln in bad)
     ok = rc == 0 and n_err == 0 and not any("FAIL" in ln and "fails=0" not in ln and "0 FAIL" not in ln for ln in bad)
     known = [ln.strip() for ln in log.splitlines() if "[AUDIT] KNOWN" in ln]
     # 재지 못하고 넘어간 항목도 적는다. 감사가 앞 단계에 갇혀 뒤를 통째로 건너뛴 것을 하루 동안 통과로만 알고 있었다(2026-12-24).
