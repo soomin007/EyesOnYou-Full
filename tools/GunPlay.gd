@@ -32,6 +32,7 @@ var _why: Dictionary = {}
 
 func _ready() -> void:
 	GameState.persist_blocked = true
+	GameState.gear = OS.get_environment("SHOT_GEAR")      # 스킨(sky, gold)을 입고 찍는다
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().current_scene = null
 	(get_node("/root/DebugOverlay").get("_layer") as CanvasLayer).visible = false
@@ -185,19 +186,19 @@ func _rules() -> void:
 	_expect("멀리서는 줍지 않는다", p.arm == null)
 	p.global_position.x = guns[0].global_position.x - 20.0
 	await _frames(3)
-	_expect("위로 지나가면 줍는다", p.arm != null and (p.arm as HeldArm).kind == "mg" and (p.arm as HeldArm).left == 60)
+	_expect("위로 지나가면 줍는다", p.arm != null and (p.arm as HeldArm).kind == "mg" and (p.arm as HeldArm).left == Arms.full("mg"))
 	# 기관총
 	var held := p.arm as HeldArm
 	await _frames(30)
 	Input.action_press("attack")
 	await _frames(40)
-	var used: int = 60 - held.left
+	var used: int = Arms.full("mg") - held.left
 	_expect("적이 없으면 누르고 있어도 처음 몇 발만 나간다", used >= 2 and used <= 4, str(used))
 	var mob: Array = []
 	for i in 5:
 		mob.append(_put("patrol", p.global_position + Vector2(260.0 + 50.0 * float(i), 0.0), {"swarm": true, "deaf": true, "post": true}))
 	await _frames(70)
-	_expect("떼 다섯이 1.2초 안에 쓰러진다", mob.all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead), str(60 - held.left))
+	_expect("떼 다섯이 1.2초 안에 쓰러진다", mob.all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead), str(Arms.full("mg") - held.left))
 	Input.action_release("attack")
 	var robot := _put("patrol", p.global_position + Vector2(300.0, 0.0), {"elite": true, "deaf": true, "post": true})
 	held.left = 5
@@ -224,10 +225,44 @@ func _rules() -> void:
 		_put("patrol", p.global_position + Vector2(380.0, 0.0), {"ace": true, "deaf": true, "post": true})]
 	await _frames(6)
 	_expect("줄 위에 적이 있는 것을 안다", held._sees())
+	var full: Array = row.map(func(e: Enemy) -> int: return e.hp)
 	Input.action_press("attack")
 	await _frames(3)
 	Input.action_release("attack")
-	_expect("한 발에 방패병과 뒤의 적이 함께 쓰러진다", held.left == 5 and row.all(func(e: Variant) -> bool: return not is_instance_valid(e) or (e as Enemy).dead))
+	var stands := func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Enemy).dead
+	_expect("방패병과 뒤의 경비가 한 발에 쓰러지고, 셋째는 덜 다친다", held.left == 5 and not stands.call(row[0]) and not stands.call(row[1]) and stands.call(row[2]) and row[2].hp == full[2] - 2, "%d" % row.filter(stands).size())
+	for e: Variant in row:
+		if is_instance_valid(e):
+			(e as Node).queue_free()
+	# 한 줄로 선 다섯. 셋까지 맞고 피해는 5, 3, 2 로 준다
+	row = []
+	for i in 5:
+		row.append(_put("patrol", p.global_position + Vector2(200.0 + 55.0 * float(i), 0.0), {"face": -1, "deaf": true, "post": true, "ace": false}))
+	await _frames(60)
+	row.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.x < b.global_position.x)      # 서로 밀려 차례가 바뀌기도 한다
+	var life: int = row[0].hp
+	Input.action_press("attack")
+	await _frames(3)
+	Input.action_release("attack")
+	var lost: Array = row.map(func(e: Variant) -> int: return life - ((e as Enemy).hp if stands.call(e) else 0))
+	_expect("한 줄로 선 적은 셋까지 맞고 뒤로 갈수록 덜 다친다", lost == [life, mini(life, 3), mini(life, 2), 0, 0], str(lost))
+	for e: Variant in row:
+		if is_instance_valid(e):
+			(e as Node).queue_free()
+	# 단단한 적에서 멈춘다
+	row = [_put("patrol", p.global_position + Vector2(240.0, 0.0), {"face": -1, "elite": true, "deaf": true, "post": true}), _put("patrol", p.global_position + Vector2(320.0, 0.0), {"face": -1, "deaf": true, "post": true, "ace": false})]
+	await _frames(60)
+	full = row.map(func(e: Enemy) -> int: return e.hp)
+	_expect("조준선은 탄이 멈추는 적까지만 뻗는다", absf(held._stop_at(held._struck(held._from(), held._line_end(held._from())), held._line_end(held._from())).x - row[0].global_position.x) < 2.0)
+	Input.action_press("attack")
+	await _frames(3)
+	Input.action_release("attack")
+	_expect("한 발에 쓰러지지 않는 적에서 탄이 멈춘다", stands.call(row[0]) and row[0].hp == full[0] - 5 and stands.call(row[1]) and row[1].hp == full[1], "%d %d" % [row[0].hp, row[1].hp])
+	for e: Variant in row:
+		if is_instance_valid(e):
+			(e as Node).queue_free()
+	held.left = 5
+	await _frames(50)
 	Input.action_press("attack")
 	await _frames(120)
 	Input.action_release("attack")
@@ -242,7 +277,7 @@ func _rules() -> void:
 	await _frames(2)
 	Input.action_release("move_down")
 	await _frames(40)
-	_expect("아래쪽 글쇠를 누르면 바꿔 든다", (p.arm as HeldArm).kind == "mg" and (p.arm as HeldArm).left == 60)
+	_expect("아래쪽 글쇠를 누르면 바꿔 든다", (p.arm as HeldArm).kind == "mg" and (p.arm as HeldArm).left == Arms.full("mg"))
 	_expect("들고 있던 총은 탄이 남은 채로 바닥에 있다", _stage.get_children().any(func(n: Node) -> bool: return n is FallenArm and n.kind == "rifle" and n.rounds == had))
 	_expect("발판 밑으로 내려가지 않았다", absf(p.global_position.y - at_y) < 4.0)
 	await _frames(40)          # 내려놓은 총이 바닥에 눕고 안내가 뜬 다음에야 듣는다
@@ -264,7 +299,7 @@ func _rules() -> void:
 	await _frames(30)
 	_expect("내려놓으면 빈손이 아니라 원래 총이다", p.arm == null)
 	# 유탄 발사기
-	HeldArm.give(p, "tube", 6)
+	HeldArm.give(p, "tube", Arms.full("tube"))
 	held = p.arm as HeldArm
 	p.global_position.x = 2330.0           # 앞에 발판이 없는 자리
 	p.facing = 1
@@ -278,7 +313,7 @@ func _rules() -> void:
 	Input.action_release("attack")
 	await _frames(75)
 	_expect("유탄이 방패병을 쓰러뜨린다", not is_instance_valid(wall) or wall.dead)
-	_expect("한 발만 썼다", held.left == 5, str(held.left))
+	_expect("한 발만 썼다", held.left == Arms.full("tube") - 1, str(held.left))
 	print("[GUN] DONE %d" % _bad)
 	get_tree().quit()
 

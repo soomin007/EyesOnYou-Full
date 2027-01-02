@@ -132,19 +132,22 @@ func _spray() -> void:
 	b.muzzle = Callable(_p.visual, "muzzle_at")
 	_p.get_parent().add_child(b)
 
-# 저격총. 쏘는 순간 줄 위의 적이 모두 맞는다. 방패도 막지 못한다.
+# 저격총. 쏘는 순간 조준선에 걸린 적이 맞는다.
 func _pierce() -> void:
 	var from: Vector2 = _from()
-	var to: Vector2 = _line_end(from)
+	var wall: Vector2 = _line_end(from)
+	var struck: Array = _struck(from, wall)
+	var to: Vector2 = _stop_at(struck, wall)
 	var tip: Vector2 = _tip()
 	var world: Node = _p.get_parent()
 	Fx.tracer(world, tip, to, Fx.PLAYER_SHOT)
 	Fx.tracer(world, tip, to, Color(1.0, 0.95, 0.78))
-	if from.distance_to(to) < Arms.LINE - 1.0:
+	if to == wall and from.distance_to(to) < Arms.LINE - 1.0:
 		Fx.impact(world, to, Vector2(-float(_p.facing), 0.0), Fx.Mat.WALL)
-	for body: Node2D in _on_line(from, to):
+	for hit: Array in struck:
+		var body: Node2D = hit[0]
 		Fx.impact(world, Vector2(body.global_position.x - 8.0 * float(_p.facing), from.y), Vector2(-float(_p.facing), 0.0), Fx.Mat.METAL)
-		body.call("take_damage", int(row["harm"]))
+		body.call("take_damage", int(hit[1]))
 	_shake(5.0, 0.16)
 
 # 유탄 발사기. 요원이 던지는 폭발물과 같은 것이 정해진 각으로 날아가 닿는 곳에서 터진다.
@@ -214,6 +217,26 @@ func _foes() -> Array:
 func _middle(e: Node2D) -> Vector2:
 	return e.global_position + Vector2(0.0, -26.0)
 
+# 저격총 한 발에 맞을 적과 그 피해. 가까운 차례로 셋까지이고, 하나를 지날 때마다 피해가 반으로 준다.
+# 방패는 막지 못한다. 한 발에 쓰러지지 않는 적과 장치에서는 멈춘다.
+func _struck(from: Vector2, wall: Vector2) -> Array:
+	var out: Array = []
+	var harm: int = int(row["harm"])
+	for body: Node2D in _on_line(from, wall):
+		var e := body as Enemy
+		var stays: bool = e == null or e.hp > harm
+		out.append([body, harm, stays])
+		if stays or out.size() >= Arms.THROUGH:
+			break
+		harm = maxi(1, ceili(harm * 0.5))
+	return out
+
+# 그 탄이 멈추는 자리. 조준선도 여기까지만 그려서, 어디까지 뚫는지 쏘기 전에 보인다.
+func _stop_at(struck: Array, wall: Vector2) -> Vector2:
+	if struck.is_empty() or not struck[-1][2] and struck.size() < Arms.THROUGH:
+		return wall
+	return Vector2((struck[-1][0] as Node2D).global_position.x, wall.y)
+
 # 벽이나 발판에 막히는 데까지 뻗은 줄의 끝.
 func _line_end(from: Vector2, reach: float = Arms.LINE) -> Vector2:
 	var to: Vector2 = from + Vector2(reach * float(_p.facing), 0.0)
@@ -276,14 +299,16 @@ func _draw() -> void:
 # 저격총의 조준선. 요원의 탄과 같은 노랑이다. 적의 붉은 레이저와 섞이지 않는다.
 func _draw_line() -> void:
 	var from: Vector2 = _tip()
-	var to: Vector2 = _line_end(_from())
+	var wall: Vector2 = _line_end(_from())
+	var struck: Array = _struck(_from(), wall)
+	var to: Vector2 = _stop_at(struck, wall)
 	if (to.x - from.x) * float(_p.facing) < 4.0:
 		return
 	var ready_k: float = 1.0 if _cd <= 0.0 else 0.35
 	var c: Color = Fx.PLAYER_SHOT
 	Fx.thread(self, to_local(from), to_local(to), lerpf(1.6, 3.6, _hot), Color(c, lerpf(0.26, 0.85, _hot) * ready_k), lerpf(0.0, 0.9, _hot))
-	for e: Node2D in _on_line(_from(), to):
-		Fx.shape(self, FxRecipes.K_GLOW, to_local(Vector2(e.global_position.x - 10.0 * float(_p.facing), to.y)), Vector2(11.0, 11.0), Color(c, 0.75 * _hot * ready_k))
+	for hit: Array in struck:
+		Fx.shape(self, FxRecipes.K_GLOW, to_local(Vector2((hit[0] as Node2D).global_position.x - 10.0 * float(_p.facing), to.y)), Vector2(11.0, 11.0), Color(c, 0.75 * _hot * ready_k))
 
 # 그 자리에서 바닥까지의 높이. 폭발이 닿는 거리보다 멀면 그 거리를 준다.
 func _drop_under(spot: Vector2) -> float:
