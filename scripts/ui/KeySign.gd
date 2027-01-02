@@ -18,6 +18,7 @@ var _mid: Vector2 = Vector2.ZERO
 var _items: Array = []    # [{kind, text, w}]
 var _rise: float = 0.0
 var _key_box: StyleBox = null
+var _filled: float = 0.0  # 길게 누르는 표지에 빛이 찬 만큼(0~1)
 
 static func of(kb_keys: Array, pad_keys: Array, touch_acts: Array, word: String, at: Vector2) -> KeySign:
 	var s := KeySign.new()
@@ -67,6 +68,26 @@ static func words(body: String, at: Vector2, col: Color = UiKit.TEXT) -> KeySign
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	s.add_child(l)
 	return s
+
+# 길게 눌러야 하는 표지. 누르고 있는 동안 글쇠에 빛이 차오른다. 패드의 둥근 단추는 둘레로 돌고, 글쇠가 없는 표지는 판 전체가 찬다.
+func fill(u: float) -> void:
+	if is_equal_approx(u, _filled):
+		return
+	_filled = u
+	if _caps != null:
+		_caps.queue_redraw()
+	else:
+		queue_redraw()
+
+func _draw() -> void:
+	if _caps == null and _filled > 0.0:
+		draw_style_box(_light(8), Rect2(Vector2.ZERO, Vector2(size.x * _filled, size.y)))
+
+static func _light(round_: int) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(UiKit.VEIL, 0.42)
+	box.set_corner_radius_all(round_)
+	return box
 
 func _ready() -> void:
 	resized.connect(_seat)
@@ -138,6 +159,8 @@ func _draw_caps() -> void:
 				TouchControls.draw_sign(_caps, str(DIR[t]), c, CAP * 0.5, UiKit.TEXT)
 			"pad":
 				PadMark.draw(_caps, t, c, CAP)
+				if _filled > 0.0:
+					_caps.draw_arc(c, CAP * 0.5 + 4.0, -PI * 0.5, -PI * 0.5 + TAU * _filled, 48, UiKit.VEIL, 4.25, true)
 			"touch":
 				var look: Array = TouchControls.LOOK[t]
 				_caps.draw_circle(c, w * 0.5, UiKit.INK, true, -1.0, true)
@@ -145,6 +168,8 @@ func _draw_caps() -> void:
 				TouchControls.draw_sign(_caps, str(look[0]), c, w * 0.5, look[1])
 			_:
 				_caps.draw_style_box(_key_box, Rect2(x, c.y - CAP * 0.5, w, CAP))
+				if _filled > 0.0:
+					_caps.draw_style_box(_light(6), Rect2(x + 1.0, c.y - CAP * 0.5 + 1.0, (w - 2.0) * _filled, CAP - 2.0))
 				_write(t, c, _fs(t), UiKit.TEXT)
 		x += w + _gap()
 

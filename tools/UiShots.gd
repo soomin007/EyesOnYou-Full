@@ -1072,13 +1072,13 @@ func _job(id: String) -> void:
 			GameState.rec_count = 5
 			GameState.followed_count = 3
 			var picks: Array = []
-			var advice: Dictionary = {"line": "자폭병이 있습니다. 가까이 오기 전에 잡으려면 공격 쪽이요.", "family": "", "skill_id": "fire_boost"}
+			var advice: Dictionary = {"line": "자폭병이 있습니다. 가까이 오기 전에 잡을 수 있게 공격 스킬을 고르세요.", "family": "", "skill_id": "fire_boost"}
 			match id:
 				"levelup_first":
 					advice = {}
 					picks = [SkillTreeData.make_card("glide", 1)]                    # 튜토리얼의 한 장짜리
 				"levelup_long":
-					advice = {"line": "드론이 있습니다. 활강이 있으면 공중에서 폭탄을 피할 수 있어요.", "family": SkillTreeData.FAMILY_MOBILITY}
+					advice = {"line": "드론이 폭탄을 떨어뜨립니다. 활강을 고르세요. 공중에서 피할 수 있어요.", "family": SkillTreeData.FAMILY_MOBILITY}
 					picks = [SkillTreeData.make_card("glide", 3), SkillTreeData.make_card("fire_boost", 3), SkillTreeData.make_card("dash_boost", 2)]
 				"levelup_overflow":
 					for l in SkillTreeData.LINES:
@@ -1450,9 +1450,12 @@ func _job(id: String) -> void:
 			n.set("debug_auto_walk", true)
 			var r: DriveReveal = n.get("_reveal")
 			for k in 3000:
-				if r.part == "pull" and id == "core_tunnel_ask":
+				if r.part == "ask" and id == "core_tunnel_ask":      # 절반쯤 눌렀을 때의 모습
 					r.by_itself = false
-					await _frames(40)
+					await _frames(30)
+					r._hold = 0.6
+					r.set_process(false)
+					r._sign.fill(0.6)
 					break
 				if (id == "core_tunnel_grab" and r._p >= 0.20) or (id == "core_tunnel_pull" and r._p >= 0.80):
 					break
@@ -1495,7 +1498,7 @@ func _job(id: String) -> void:
 			GameState.rival_kills = 1
 			var dlg := StoryDialogue.new()
 			var lines: Array = {
-				"talk_veil": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}, {"who": "veil", "text": "또 잠겼습니다. 이제 남은 하트로 버티셔야 해요.\n...그리고 저 말, 기록을 찾아보니까 사실이네요."}],
+				"talk_veil": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}, {"who": "veil", "text": "하트가 또 잠겼습니다. 남은 하트로 버티세요.\n...그리고 방금 그 말, 기록을 찾아보니까 사실이네요."}],
 				"talk_rival": [{"who": "rival", "text": "나는 첫 번째 VEIL이야. 네 하트 하나는 내가 잠갔어.\n남은 걸로도 임무는 할 수 있잖아."}, {"who": "rival", "text": "새 버전이 나온 날, 회사는 나를 여기 두고 갔어.\n하트 하나 더 잠글게. 그래도 아직 버틸 만하지?"}],
 				"talk_long": [{"who": "veil", "text": "저보다 먼저 만들어진 VEIL이 있다는 말은 못 들었는데요.\n...잠긴 하트는 회복해도 안 돌아옵니다. 조심하세요."}],
 			}[id]

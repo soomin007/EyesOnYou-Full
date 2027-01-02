@@ -5,13 +5,16 @@ extends Control
 # 전에는 왼쪽의 작은 표에 "빌드 서명: VEIL" 이 찍히고 VEIL 이 그것을 읽어 주었다. 표를 지나친 사람은 드라이브에 VEIL 이 들었다는 것을
 # 끝까지 몰랐다(2027-01-01 사용자 "저 드라이브 내용이 veil-3 얘기였어? 몰랐네"). 그래서 글로 알리지 않고 플레이어가 제 손으로 겪게 한다.
 # 길게 누르면 요원의 손이 드라이브를 뽑고, 그 순간 드라이브의 빛과 바이저와 VEIL 의 말이 한꺼번에 꺼진다.
+# 처음에는 누르고 있는 동안에만 손이 움직였다. 중간에 떼면 손이 뒤로 돌아가고 VEIL 이 하던 말도 멈춰서 장면이 깨졌다(2027-01-02 사용자).
+# 누르는 일이 "정말 뽑을 것인가"를 묻는 것과 장면을 돌리는 것을 함께 맡고 있었기 때문이다. 이제는 짧게 누르고 있으면 안내에 빛이 차고, 다 차면 그다음은 저절로 이어진다.
 # 아무 소리도 없이 3초가 지나면 드라이브의 빛이 먼저 돌아오고 VEIL 이 뒤따라 돌아온다. VEIL 은 제 신호가 나오는 곳을 찾다가 손에 든 드라이브를 짚는다.
 # 그때부터 드라이브의 빛은 VEIL 이 말할 때마다 함께 밝아진다. 결말의 "VEIL이 말을 할 때마다 깜박인다"가 여기에서 이어진다.
 
 signal done
 
-const HOLD: float = 1.8                # 누르고 있어야 하는 시간(초)
-const BACK: float = 0.8                # 떼면 이 빠르기로 되돌아간다. 오래 누르고 있기 어려운 사람은 여러 번 눌러서도 뽑는다
+const SURE: float = 0.6                # 뽑겠다고 누르고 있어야 하는 시간(초). 글을 넘기려고 짧게 누른 것과 구별한다. 이동안 움직이는 것은 안내의 빛뿐이다
+const DRAIN: float = 2.0               # 다 차기 전에 떼면 이 빠르기로 빛이 빠진다
+const RUN: float = 2.4                 # 손이 나와서 뽑을 때까지 걸리는 시간(초). 시작하면 단추를 떼어도 멈추지 않는다
 const REACH: float = 0.42              # 여기까지는 손이 다가와 집고, 그 뒤로는 당긴다
 const TUG: float = 11.0                # 걸린 채로 끌려 올라오는 높이(px)
 const OUT: float = 36.0                # 빠져나온 높이(px)
@@ -33,8 +36,9 @@ var end: CoreEnd = null                # 끝 방의 그림. 손과 드라이브�
 var by_itself: bool = false            # 봇과 사진이 쓴다. 저절로 눌러 뽑고 말을 넘긴다
 var skip_room: float = 0.0             # 오른쪽 아래에 건너뛰기 안내가 차지한 폭
 
-var part: String = ""                  # 걷는 동안은 비어 있다. find, pull, dark, talk, leave 의 차례로 간다
+var part: String = ""                  # 걷는 동안은 비어 있다. find, ask, pull, dark, talk, leave 의 차례로 간다
 var _t: float = 0.0
+var _hold: float = 0.0                 # 안내에 빛이 찬 만큼(0~1)
 var _p: float = 0.0
 var _touch: bool = false
 var _armed: bool = false               # 누르고 있는 키를 세어도 되는가. 걷던 손이 그대로 뽑지 않게 한다
@@ -118,7 +122,7 @@ func near_hum(near: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	if not _armed and part in ["find", "pull"]:
+	if not _armed and part in ["find", "ask"]:
 		_armed = LineKey.KEYS.any(func(k: StringName) -> bool: return Input.is_action_just_pressed(k)) or _early_hand()
 	match part:
 		"find":
@@ -126,6 +130,8 @@ func _process(delta: float) -> void:
 				_line.hurry()
 			if not _line.typing() and _t > 0.4:
 				_ask()
+		"ask":
+			_wait_hold(delta)
 		"pull":
 			_pull(delta)
 		"dark":
@@ -148,7 +154,7 @@ func _tell(body: String, hold: float) -> TalkLine:
 # ── 뽑기 ──────────────────────────────────────────────────
 
 func _ask() -> void:
-	part = "pull"
+	part = "ask"
 	_sign = KeySign.words("화면을 길게 눌러 뽑기", Vector2.ZERO) if OrientationGuard.is_touch_device() else KeySign.of(["SPACE"], ["A"], [], "길게 눌러 뽑기", Vector2.ZERO)
 	_sign.modulate.a = 0.0
 	add_child(_sign)
@@ -186,8 +192,20 @@ static func _early_hand() -> bool:
 						return true
 	return false
 
+func _wait_hold(delta: float) -> void:
+	_hold = clampf(_hold + (delta / SURE if _pushing() else -delta / SURE * DRAIN), 0.0, 1.0)
+	_sign.fill(_hold)
+	if _hold < 1.0:
+		return
+	part = "pull"
+	var gone: KeySign = _sign
+	_sign = null
+	var tw := gone.create_tween()
+	tw.tween_property(gone, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(gone.queue_free)
+
 func _pull(delta: float) -> void:
-	_p = clampf(_p + (delta / HOLD if _pushing() else -delta / HOLD * BACK), 0.0, 1.0)
+	_p = minf(_p + delta / RUN, 1.0)
 	end.grab = clampf(_p / REACH, 0.0, 1.0)
 	var u: float = clampf((_p - REACH) / (1.0 - REACH), 0.0, 1.0)
 	end.up = TUG * u * u
@@ -196,8 +214,7 @@ func _pull(delta: float) -> void:
 	if end.grab >= 1.0 and not _gripped:
 		SfxPlayer.play("drive_grip")
 	_gripped = end.grab >= 1.0
-	_sign.modulate.a = minf(_sign.modulate.a, 1.0 - smoothstep(0.30, 0.55, _p)) if _p > 0.30 else move_toward(_sign.modulate.a, 1.0, delta * 4.0)
-	# 당기는 동안 VEIL 이 말을 한다. 누른 만큼 글이 나오므로 뽑히는 순간에는 늘 말을 하던 중이다
+	# 당기는 동안 VEIL 이 말을 한다. 글은 손과 함께 나아가므로 뽑히는 순간에는 늘 말을 하던 중이다
 	if _p > 0.10 and _cut_line == null:
 		_cut_line = _tell(VeilDialogue.DRIVE_PULL, 600.0)
 	if _cut_line != null:
@@ -210,8 +227,6 @@ func _cut() -> void:
 	part = "dark"
 	_t = 0.0
 	_lit = 0.0
-	_sign.queue_free()
-	_sign = null
 	for c in _talk.get_children():
 		(c as CanvasItem).hide()
 		c.queue_free()
@@ -364,7 +379,7 @@ static func _between(a: Rect2, b: Rect2, u: float) -> Rect2:
 
 # 터치 기기에서는 화면의 어디를 눌러도 뽑는다. 마우스로 누르는 사람도 받아 준다
 func _input(event: InputEvent) -> void:
-	if part in ["find", "pull"]:
+	if part in ["find", "ask"]:
 		if event is InputEventScreenTouch:
 			_touch = event.pressed
 		elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:

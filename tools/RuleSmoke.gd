@@ -283,7 +283,7 @@ func _outage_case() -> void:
 	await get_tree().create_timer(StageOutage.HEARD + 0.8).timeout
 	_check("첫 등 밑을 지나면 불이 모두 꺼진다", gone.out and Array(gone.bulbs).max() == 0.0, str(gone.bulbs))
 	_check("VEIL 의 말과 표시가 사라진다", gone.cut_off() and gone.unseen() and not sight.visible)
-	(stage.get("subtitles") as StageSubtitles)._show_veil_subtitle("들리세요, 요원? 연결됐습니다.", 2.0)
+	(stage.get("subtitles") as StageSubtitles)._show_veil_subtitle("들리세요, 요원? 다시 연결됐습니다.", 2.0)
 	_check("끊긴 동안의 말은 뜨지 않는다", (stage.get("subtitles") as StageSubtitles)._talk == null or (stage.get("subtitles") as StageSubtitles)._talk.get_children().all(func(c: Node) -> bool: return not c is TalkLine or (c as TalkLine).gone))
 	var boxes: Array = hall.boxes
 	_check("배전함은 셋이다", boxes.size() == 3, str(boxes.size()))
@@ -1874,7 +1874,7 @@ func _sentinel_nudge_case() -> void:
 			b._last_at = b.global_position
 			var line: TalkLine = subs._talk.newest() if subs._talk != null else null
 			var now: String = line._raw if line != null else ""
-			if now.begins_with("증기 구멍 옆에 배전함이") and heard.is_empty():
+			if now.begins_with("증기 구멍 옆 배전함에") and heard.is_empty():
 				heard = [float(i) / 60.0, _steams(lab).map(func(g: SentinelSteam) -> bool: return g.box.sought)]
 			await get_tree().physics_frame
 		if how == "그냥 버틴 요원":
@@ -3408,7 +3408,7 @@ func _talk_low_case() -> void:
 	const FLOOR: float = 668.0         # 1280x720 화면에서 그 방의 바닥 선
 	const LINES: Array = ["SENTINEL은 요원을 따라옵니다. 이 구멍 위로 유인해 주세요. 증기로 떨어뜨리겠습니다.",
 		"저 배전함을 쏘면 구멍에서 증기가 한 번 크게 터집니다. SENTINEL이 그 위에 왔을 때 쏘세요.",
-		"증기 구멍 옆에 배전함이 있어요. 손을 대 주시면 제가 증기를 쓸 수 있습니다.",
+		"증기 구멍 옆 배전함에 손을 대세요. 그러면 제가 증기를 쓸 수 있습니다.",
 		"몸통 양쪽에 빨간불이 켜지면 곧 공격합니다. 먼저 피하고 쏘세요.", "바닥에 떨어졌습니다! 지금 쏘세요!",
 		"VEIL-1이 저 케이블로 제 자리에 들어오려고 해요. 쏴서 끊어 주세요!"]
 	get_window().size = Vector2i(1280, 720)
@@ -3894,8 +3894,8 @@ func _drive_pull_case() -> void:
 		if early:
 			key.call(true)
 		var came: bool = await wait.call(func() -> bool: return show.part != "", 8.0)
-		_check("받침 앞에 서면 드라이브를 찾았다고 말한다", came and await wait.call(func() -> bool: return show.part == "pull", 8.0), show.part)
-		await get_tree().create_timer(0.6).timeout
+		_check("받침 앞에 서면 드라이브를 찾았다고 말한다", came and await wait.call(func() -> bool: return show.part in ["ask", "pull"], 8.0), show.part)
+		await get_tree().create_timer(1.1).timeout
 		if early:
 			_check("미리 누르고 있던 스페이스는 안내가 뜨면 그대로 뽑는다", show._p > 0.1, "%.2f" % show._p)
 			key.call(false)
@@ -3906,16 +3906,30 @@ func _drive_pull_case() -> void:
 			_check("걷느라 누르고 있던 키로는 뽑히지 않는다", show._p <= 0.0, "%.2f" % show._p)
 			press.call(KEY_UP, false)
 	await get_tree().create_timer(0.1).timeout
+	# 글을 넘기려고 짧게 누른 손은 아무것도 움직이지 않는다
 	key.call(true)
-	await wait.call(func() -> bool: return show._p > 0.6, 3.0)
-	var got: float = show._p
+	await get_tree().create_timer(0.2).timeout
 	key.call(false)
-	await get_tree().create_timer(0.3).timeout
-	_check("떼면 드라이브가 도로 내려간다", got > 0.6 and show._p < got - 0.05 and show.part == "pull", "%.2f → %.2f" % [got, show._p])
-	_check("당기는 동안 VEIL 이 말을 하고 있다", show._cut_line != null and show._heard > 0.0)
+	await get_tree().create_timer(0.5).timeout
+	_check("짧게 누르면 손도 말도 나오지 않는다", show.end.grab <= 0.0 and show.end.up <= 0.0 and show._cut_line == null and show.part != "pull", "손 %.2f, %s" % [show.end.grab, show.part])
+	# 손이 나온 다음에 바로 떼어도 되돌아가지 않고 끝까지 간다(2027-01-02 사용자 "중간에 떼버렸을 때 연출이 확 깨버리는 문제")
 	key.call(true)
-	_check("누르고 있으면 뽑힌다", await wait.call(func() -> bool: return show.part == "dark", 3.0), show.part)
+	await wait.call(func() -> bool: return show.end.grab > 0.25, 3.0)
 	key.call(false)
+	var least: float = 0.0
+	var back: float = 0.0
+	var spoke: bool = false
+	var ran: float = 0.0
+	while show.part != "dark" and ran < 4.0:
+		var now: float = show.end.grab + show.end.up + show._heard
+		back = maxf(back, least - now)
+		least = maxf(least, now)
+		spoke = spoke or (show._cut_line != null and show._heard > 0.0)
+		await get_tree().process_frame
+		ran += get_process_delta_time()
+	_check("손을 떼도 손과 드라이브와 말이 되돌아가지 않는다", back <= 0.001 and least > 0.0, "되돌아간 만큼 %.3f" % back)
+	_check("당기는 동안 VEIL 이 말을 하고 있다", spoke)
+	_check("손을 떼도 끝까지 뽑힌다", show.part == "dark", show.part)
 	await get_tree().create_timer(0.3).timeout
 	_check("뽑히면 드라이브의 빛과 바이저와 말이 모두 꺼진다", show.end.live <= 0.0 and show._visor.modulate.a <= 0.0 and show._talk.get_child_count() == 0,
 		"빛 %.2f, 바이저 %.2f, 말 %d" % [show.end.live, show._visor.modulate.a, show._talk.get_child_count()])
@@ -5636,8 +5650,8 @@ func _veil_call_case() -> void:
 func _phone_words_case() -> void:
 	const LINES: Array = ["문이 잠겼어요. 경비가 들어오는 문마다 배전함이 하나씩 있네요.", "경비가 차단기를 보러 옵니다. 지나가게 두고 뒤에서 쏘세요. 조준은 제가 합니다.",
 		"심장부입니다. 드라이브 옆에 신호가 하나 더 있어요. 먼저 와 있었네요.", "저격수가 있어도 저한테는 안 보여요. 높은 데를 봐 주세요.",
-		"총소리가 나면 경비가 모여들어요. 안 쏘고 지나갈 수 있으면 그것도 좋고요.", "빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요.",
-		"드라이브가 여기 없어요. 더 안쪽이에요. 제가 구역을 잘못 셌습니다. ...죄송합니다."]
+		"총소리가 나면 경비가 모여들어요. 굳이 안 쏴도 되는 데서는 그냥 지나가세요.", "빔이 지나갈 때만 열리는 문입니다. 빔 바로 뒤에 붙어 가세요.",
+		"드라이브가 여기 없어요. 더 안쪽이에요. 제가 위치를 잘못 알았습니다. ...죄송합니다."]
 	const TIED: Array = ["지나갈|수", "안|쏘고", "하나|더", "안|보입니다.", "지나가게|두고", "봐|주세요.", "지나갈|때만", "바로|뒤에"]
 	var win: Window = get_window()
 	var was: float = win.content_scale_factor

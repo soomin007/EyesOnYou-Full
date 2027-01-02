@@ -114,8 +114,8 @@ func _physics_process(_delta: float) -> void:
 			_on_stage(sc)
 		"core_tunnel":
 			_hold("move_right", str(sc.get("_phase")) == "walk")
-			if (sc.get("_reveal") as DriveReveal).part == "pull":
-				_hold("jump", true)       # 길게 눌러 드라이브를 뽑는다
+			if (sc.get("_reveal") as DriveReveal).part == "ask":
+				_hold("jump", true)       # 안내가 떠 있는 동안 눌러서 드라이브를 뽑는다. 뽑히기 시작하면 손을 떼어도 이어진다
 			else:
 				_hold("jump", false)
 				_push_on()
