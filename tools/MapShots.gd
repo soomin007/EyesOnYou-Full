@@ -116,6 +116,7 @@ func _shoot(j: Dictionary) -> void:
 	HeldPlan.from_env(_stage_index_for(route))
 	if OS.get_environment("SHOT_LEVEL") != "":       # 난이도마다 다른 하트와 요원의 옷을 찍는다
 		GameState.level = int(OS.get_environment("SHOT_LEVEL"))
+	GameState.gear = OS.get_environment("SHOT_GEAR")      # 스킨(sky, gold). 비우면 난이도를 따른다
 	GameState.player_level = 99   # 레벨업 오버레이 pause 차단(하니스 표준 가드)
 	GameState.seen_enemies = BestiaryData.all_ids()
 	if rid == NightRules.ROUTE or rid == NightRules.ALLEY:

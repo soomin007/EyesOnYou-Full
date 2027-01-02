@@ -375,8 +375,11 @@
 | 검증 갤러리 | QA Gallery | `_build_main` |
 | 언어 (Language) | Language | `_build_main` |
 | 전설 요원 난이도가 열렸습니다. | Legendary Agent difficulty unlocked. | `_build_main` |
+| 금색 스킨을 얻었습니다. 설정에서 바꾸세요. | Gold skin earned. Switch to it in Settings. | `_build_main` |
 | F11 : 전체 화면 | F11 : Fullscreen | `_build_hint` |
 | 뒤로 | Back | `_build_level` |
+| 엔딩을 보면 금색 스킨을 얻습니다. | Reach an ending to earn the gold skin. | `_build_rules` |
+| 보상 | Reward | `_build_rules` |
 | 현장 요원이나 베테랑 요원으로 엔딩을 보면 열립니다. | Reach an ending as Field Agent or Veteran Agent to unlock this. | `_build_rules` |
 | 전설 요원으로 시작하면 도중에 난이도를 바꿀 수 없습니다. | If you start as Legendary Agent, you can't change the difficulty later. | `_on_level_focused` |
 | 난이도는 게임 중에도 바꿀 수 있습니다. | You can change the difficulty during the game. | `_on_level_focused` |
@@ -391,7 +394,7 @@
 | D-Pad/스틱 : 이동   A : 선택 | D-Pad/Stick : Move   A : Select | `_refresh_hint` |
 | ↑/↓ : 이동   ENTER/SPACE : 선택   ESC : 뒤로 | ↑/↓ : Move   ENTER/SPACE : Select   ESC : Back | `_refresh_hint` |
 | D-Pad/스틱 : 이동   A : 선택   B : 뒤로 | D-Pad/Stick : Move   A : Select   B : Back | `_refresh_hint` |
-| 숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다. | Hidden gear color unlocked. You'll wear it from your next game on. | `_show_skin_unlock_toast` |
+| 하늘색 스킨을 얻었습니다. 지금부터 적용됩니다. | Sky blue skin earned. You're wearing it now. | `_show_skin_unlock_toast` |
 | 설정에 디버그 탭이 열렸습니다. | Debug tab unlocked in Settings. | `_show_debug_unlock_toast` |
 
 ## `TouchControls.gd`
@@ -464,8 +467,11 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
+| 기본 | Default | `GEARS` |
+| 하늘색 | Sky Blue | `GEARS` |
+| 금색 | Gold | `GEARS` |
 | 요원 | Agent | `_init` |
-| 숨은 장비 색 | Hidden Gear Color | `_init` |
+| 스킨 | Skin | `_init` |
 | 소리 | Audio | `_init` |
 | 배경 음악 | Music | `_init` |
 | 효과음 | Sound Effects | `_init` |

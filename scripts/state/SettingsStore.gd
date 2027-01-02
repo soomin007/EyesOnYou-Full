@@ -57,8 +57,14 @@ static func load_settings() -> void:
 	GameState.legend_open = bool(cf.get_value("flags", "legend_open", EndingResolver.counted(GameState.endings_seen) > 0))
 	GameState.legend_told = bool(cf.get_value("flags", "legend_told", false))
 	GameState.level_last = clampi(int(cf.get_value("flags", "level_last", Difficulty.FIELD)), Difficulty.STORY, Difficulty.LEGEND if GameState.legend_open else Difficulty.VETERAN)
-	GameState.alt_skin_unlocked = bool(cf.get_value("flags", "alt_skin_unlocked", false))
-	GameState.alt_skin_enabled = bool(cf.get_value("flags", "alt_skin_on", false))      # 황금색 적으로 저절로 켜졌던 옛 기록(alt_skin_enabled)은 잇지 않는다
+	GameState.gears = []
+	for g: String in ["sky", "gold"]:
+		if g in cf.get_value("flags", "gears", []) or g == "sky" and bool(cf.get_value("flags", "alt_skin_unlocked", false)):      # 뒤의 것은 2027년 1월 2일 전의 파일이다
+			GameState.gears.append(g)
+	GameState.gear = str(cf.get_value("flags", "gear", "sky" if bool(cf.get_value("flags", "alt_skin_on", false)) else ""))
+	if not GameState.gears.has(GameState.gear):
+		GameState.gear = ""
+	GameState.gold_told = bool(cf.get_value("flags", "gold_told", false))
 	GameState.found_server_log = bool(cf.get_value("flags", "found_server_log", false))
 	GameState.observer_stinger_seen = bool(cf.get_value("flags", "observer_stinger_seen", false))
 	RivalMemory.load_from(cf)
@@ -146,8 +152,9 @@ static func save_settings() -> void:
 	cf.set_value("flags", "legend_open", GameState.legend_open)
 	cf.set_value("flags", "legend_told", GameState.legend_told)
 	cf.set_value("flags", "level_last", GameState.level_last)
-	cf.set_value("flags", "alt_skin_unlocked", GameState.alt_skin_unlocked)
-	cf.set_value("flags", "alt_skin_on", GameState.alt_skin_enabled)
+	cf.set_value("flags", "gears", GameState.gears)
+	cf.set_value("flags", "gear", GameState.gear)
+	cf.set_value("flags", "gold_told", GameState.gold_told)
 	cf.set_value("flags", "found_server_log", GameState.found_server_log)
 	cf.set_value("flags", "observer_stinger_seen", GameState.observer_stinger_seen)
 	RivalMemory.save_to(cf)

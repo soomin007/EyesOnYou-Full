@@ -104,6 +104,7 @@ func _open(room: PackedStringArray) -> Node:
 	GameState.start_main_game()
 	if OS.get_environment("SHOT_LEVEL") != "":
 		GameState.level = int(OS.get_environment("SHOT_LEVEL"))
+	GameState.gear = OS.get_environment("SHOT_GEAR")      # 스킨(sky, gold)
 	GameState.player_level = 99
 	GameState.seen_enemies = BestiaryData.all_ids()
 	GameState.skills = _skills()

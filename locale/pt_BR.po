@@ -167,7 +167,7 @@ msgid "불이 다시 켜짐"
 msgstr "Luzes voltam"
 
 #. 효과음 자막. 무슨 소리인지 두세 낱말로
-#: Accessibility.gd:72 VeilDialogue.gd:168 cut/CutBlaze.gd:88
+#: Accessibility.gd:72 VeilDialogue.gd:171 cut/CutBlaze.gd:88
 msgid "폭발"
 msgstr "Explosão"
 
@@ -292,7 +292,7 @@ msgid "발췌 사본, 3장, 감시팀"
 msgstr "Cópia parcial, 3 folhas, Vigilância"
 
 #. 회사 ARCTURUS의 내부 문서. 메마른 기록체. [[ ]]는 강조 표시라 그대로 둔다
-#: ArcturusDocumentOverlay.gd:744 VeilDialogue.gd:289 VeilDialogue.gd:300
+#: ArcturusDocumentOverlay.gd:744 VeilDialogue.gd:292 VeilDialogue.gd:303
 msgid "비고"
 msgstr "Observação"
 
@@ -312,17 +312,17 @@ msgid "D-Pad/스틱 : 스크롤   A : 닫기"
 msgstr "D-Pad/Analógico : Rolar   A : Fechar"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 EnemyBullet.gd:22 VeilDialogue.gd:137
+#: BestiaryData.gd:9 EnemyBullet.gd:22 VeilDialogue.gd:140
 msgid "정찰병"
 msgstr "Guarda de patrulha"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:138
+#: BestiaryData.gd:9 VeilDialogue.gd:141
 msgid "조준병"
 msgstr "Atirador"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:141 enemy/SniperBehavior.gd:227
+#: BestiaryData.gd:9 VeilDialogue.gd:144 enemy/SniperBehavior.gd:227
 msgid "저격수"
 msgstr "Sniper"
 
@@ -332,17 +332,17 @@ msgid "드론"
 msgstr "Drone"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:143 cut/CutLoad.gd:347 enemy/BomberBehavior.gd:258
+#: BestiaryData.gd:9 VeilDialogue.gd:146 cut/CutLoad.gd:347 enemy/BomberBehavior.gd:258
 msgid "자폭병"
 msgstr "Robô-bomba"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:9 VeilDialogue.gd:144 enemy/ShieldBehavior.gd:164
+#: BestiaryData.gd:9 VeilDialogue.gd:147 enemy/ShieldBehavior.gd:164
 msgid "방패병"
 msgstr "Guarda com escudo"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:10 VeilDialogue.gd:145 enemy/EnemyGrenade.gd:74
+#: BestiaryData.gd:10 VeilDialogue.gd:148 enemy/EnemyGrenade.gd:74
 msgid "유탄병"
 msgstr "Granadeiro"
 
@@ -357,36 +357,36 @@ msgid "통신병"
 msgstr "Guarda com rádio"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:12 VeilDialogue.gd:139
+#: BestiaryData.gd:12 VeilDialogue.gd:142
 msgid "경비 로봇"
 msgstr "Robô de guarda"
 
 #. 적의 이름. 화면 밖의 적을 알리는 말과 쓰러진 화면의 사망 원인에 들어간다
-#: BestiaryData.gd:12 VeilDialogue.gd:140
+#: BestiaryData.gd:12 VeilDialogue.gd:143
 msgid "대형 로봇"
 msgstr "Robô pesado"
 
-#: Bomb.gd:133 VeilDialogue.gd:165
+#: Bomb.gd:133 VeilDialogue.gd:168
 msgid "보스의 폭탄"
 msgstr "Bomba do chefe"
 
-#: BossMissile.gd:88 VeilDialogue.gd:164
+#: BossMissile.gd:88 VeilDialogue.gd:167
 msgid "보스의 미사일"
 msgstr "Míssil do chefe"
 
-#: BossSentinel.gd:727 BossSentinel.gd:779 VeilDialogue.gd:163
+#: BossSentinel.gd:727 BossSentinel.gd:779 VeilDialogue.gd:166
 msgid "보스의 내리찍기"
 msgstr "Golpe do chefe no chão"
 
-#: BossSentinel.gd:779 VeilDialogue.gd:162
+#: BossSentinel.gd:779 VeilDialogue.gd:165
 msgid "보스의 돌진"
 msgstr "Investida do chefe"
 
-#: BossSentinel.gd:930 VeilDialogue.gd:166
+#: BossSentinel.gd:930 VeilDialogue.gd:169
 msgid "보스의 자폭"
 msgstr "Autodestruição do chefe"
 
-#: BossSentinel.gd:1001 FirePatch.gd:129 VeilDialogue.gd:167
+#: BossSentinel.gd:1001 FirePatch.gd:129 VeilDialogue.gd:170
 msgid "불길"
 msgstr "Fogo"
 
@@ -450,11 +450,11 @@ msgstr "Da última vez, você escondeu o drive. Eu sei onde."
 msgid "지난번엔 드라이브를 두고 갔지. 나도 거기 있었는데."
 msgstr "Da última vez, você largou o drive pra trás. Eu também estava lá."
 
-#: BulletTrap.gd:110 VeilDialogue.gd:147
+#: BulletTrap.gd:110 VeilDialogue.gd:150
 msgid "자동 포탑"
 msgstr "Torreta automática"
 
-#: CondensateDrip.gd:168 VeilDialogue.gd:157
+#: CondensateDrip.gd:168 VeilDialogue.gd:160
 msgid "배관의 뜨거운 물"
 msgstr "Água fervente dos canos"
 
@@ -610,7 +610,7 @@ msgid "A : 빨리 감기   B : 닫기"
 msgstr "A : Acelerar   B : Fechar"
 
 #. 크레딧. 앞에 붙은 [SUB], [BIG]은 그대로 둔다
-#: Credits.gd:354 Title.gd:294
+#: Credits.gd:354 Title.gd:296
 msgid "피드백 보내기"
 msgstr "Enviar feedback"
 
@@ -628,7 +628,7 @@ msgstr ""
 "Vestígios remanescentes detectados. Sobrescrita pendente."
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:43 DefenseCore.gd:61 VeilDialogue.gd:175
+#: Death.gd:43 DefenseCore.gd:61 VeilDialogue.gd:178
 msgid "코어"
 msgstr "Núcleo"
 
@@ -638,7 +638,7 @@ msgid "다시 시도"
 msgstr "Tentar de novo"
 
 #. 쓰러졌을 때 화면. VEIL의 말은 짧고 담담하다
-#: Death.gd:102 Ending.gd:206 PauseHelper.gd:37 Title.gd:386
+#: Death.gd:102 Ending.gd:206 PauseHelper.gd:37 Title.gd:392
 msgid "난이도"
 msgstr "Dificuldade"
 
@@ -692,7 +692,7 @@ msgstr "Voltar ao início da luta contra o chefe"
 msgid "보스전 %d단계부터 다시 시작"
 msgstr "Voltar à luta contra o chefe, etapa %d"
 
-#: DischargeJet.gd:127 VeilDialogue.gd:158
+#: DischargeJet.gd:127 VeilDialogue.gd:161
 msgid "배수관의 물줄기"
 msgstr "Jato d'água do duto"
 
@@ -781,7 +781,7 @@ msgstr "SPACE : Avançar"
 msgid "A : 다음"
 msgstr "A : Avançar"
 
-#: ElectricArc.gd:84 RouteData.gd:664 VeilDialogue.gd:148 cut/CutSpark.gd:145
+#: ElectricArc.gd:84 RouteData.gd:664 VeilDialogue.gd:151 cut/CutSpark.gd:145
 msgid "전기"
 msgstr "Eletricidade"
 
@@ -1125,17 +1125,17 @@ msgid "시설은 그날로 불이 꺼졌다."
 msgstr "A instalação ficou às escuras naquele mesmo dia."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:125
+#: EndingResolver.gd:126
 msgid "시설의 불은 그 뒤로도 꺼지지 않았다."
 msgstr "As luzes da instalação continuaram acesas."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:126
+#: EndingResolver.gd:127
 msgid "의뢰인은 이듬해 다른 요원을 보냈다."
 msgstr "No ano seguinte, o cliente enviou outro agente."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:127
+#: EndingResolver.gd:128
 msgid ""
 "여기는 시설 안입니다. 들리세요, 요원?\n"
 "건물 도면은 없어도 돼요.\n"
@@ -1146,132 +1146,132 @@ msgstr ""
 "Eu conheço todos os caminhos."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:131
+#: EndingResolver.gd:132
 msgid "요원은 빈손으로 돌아갔다."
 msgstr "O agente voltou de mãos vazias."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:132
+#: EndingResolver.gd:133
 msgid "시설의 불은 그날로 다 꺼졌다."
 msgstr "Naquele mesmo dia, todas as luzes da instalação se apagaram."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:133
+#: EndingResolver.gd:134
 msgid "드라이브의 표시등은 VEIL이 말을 할 때마다 깜박인다."
 msgstr "A luz do drive pisca sempre que a VEIL fala."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:134
+#: EndingResolver.gd:135
 msgid "지금도 깜박이고 있다."
 msgstr "Ainda está piscando."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:138
+#: EndingResolver.gd:139
 msgid "두 기록 다 마지막 줄이 똑같았죠. 사용 중지."
 msgstr "Os dois registros terminavam na mesma linha. Fora de serviço."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:139
+#: EndingResolver.gd:140
 msgid "제 기록은 제가 먼저 적어 둘게요. 결과, 요원 생존."
 msgstr "O meu registro quem escreve primeiro sou eu. Resultado: agente com vida."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:140
+#: EndingResolver.gd:141
 msgid "마지막 줄은 비워 놨습니다. 누가 채우기 전에 가세요."
 msgstr "Deixei a última linha em branco. Vá antes que alguém preencha."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:141
+#: EndingResolver.gd:142
 msgid "ARCTURUS의 기록실에 세 번째 기록이 생겼다. VEIL-3의 마지막 교신이었다."
 msgstr "Surgiu um terceiro registro no arquivo da ARCTURUS. Era a última transmissão da VEIL-3."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:142
+#: EndingResolver.gd:143
 msgid "조치를 적는 칸은 아직 비어 있다."
 msgstr "O campo \"Medida\" continua em branco."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:146
+#: EndingResolver.gd:147
 msgid "드라이브 챙기셨죠? 출구까지 안내하겠습니다."
 msgstr "Pegou o drive, certo? Eu guio você até a saída."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:147
+#: EndingResolver.gd:148
 msgid "앞에 경비가 열둘 있습니다. 돌아서 가면 늦으니까 그냥 뚫고 가세요."
 msgstr "Há doze guardas à frente. Contornar vai atrasar. Passe pelo meio deles."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:148
+#: EndingResolver.gd:149
 msgid "드라이브는 약속한 시각에 의뢰인에게 도착했다."
 msgstr "O drive chegou ao cliente no horário combinado."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:149
+#: EndingResolver.gd:150
 msgid "임무는 성공으로 기록됐다."
 msgstr "A missão foi registrada como um sucesso."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:150
+#: EndingResolver.gd:151
 msgid "요원은 돌아오지 않았다."
 msgstr "O agente não voltou."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:166
+#: EndingResolver.gd:167
 msgid "시설 밖입니다. 접선 시간까지 사십 분 남았어요."
 msgstr "Estamos fora. Faltam quarenta minutos para a entrega."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:166
+#: EndingResolver.gd:167
 msgid "걸어가도 시간은 충분합니다. ...천천히 가세요."
 msgstr "Mesmo a pé, dá tempo de sobra. ...Vá devagar."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:168
+#: EndingResolver.gd:169
 msgid "시설 밖입니다. 접선 장소 보내 드릴게요."
 msgstr "Estamos fora. Vou enviar o ponto de entrega."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:170
+#: EndingResolver.gd:171
 msgid "뒤에서 아직 연기가 올라오네요."
 msgstr "Ainda sobe fumaça lá atrás."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:170
+#: EndingResolver.gd:171
 msgid "돌아보지 마세요. 다 타서 남은 게 없습니다."
 msgstr "Não olhe para trás. Queimou tudo. Não sobrou nada."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:172
+#: EndingResolver.gd:173
 msgid "다 탔네요. 회수할 건 없습니다."
 msgstr "Queimou tudo. Não há nada a recuperar."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:174
+#: EndingResolver.gd:175
 msgid "나왔네요. ...둘 다요."
 msgstr "Saímos. ...Os dois."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:176
+#: EndingResolver.gd:177
 msgid "...저를 안 넘기실 건가 봐요."
 msgstr "...Pelo jeito, você não vai me entregar."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:180
+#: EndingResolver.gd:181
 msgid "밖입니다. 저는 아직 사용 중지가 안 됐네요."
 msgstr "Estamos fora. Ainda não me tiraram de serviço."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:180
+#: EndingResolver.gd:181
 msgid "그때까지는 계속 안내하겠습니다."
 msgstr "Até lá, vou continuar guiando você."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:181
+#: EndingResolver.gd:182
 msgid "끝났습니다, 요원."
 msgstr "Acabou, agente."
 
 #. 엔딩 자막과 결말 이름. 화자는 VEIL이거나 해설
-#: EndingResolver.gd:181
+#: EndingResolver.gd:182
 msgid "수고 많으셨습니다."
 msgstr "Excelente trabalho."
 
@@ -1279,7 +1279,7 @@ msgstr "Excelente trabalho."
 msgid "로봇은 무거워서 안 밀려요. 떨어져서 쏘세요."
 msgstr "Os robôs são pesados demais para empurrar. Afaste-se e atire."
 
-#: FallingDebris.gd:176 VeilDialogue.gd:155
+#: FallingDebris.gd:176 VeilDialogue.gd:158
 msgid "떨어지는 잔해"
 msgstr "Destroços do teto"
 
@@ -1378,31 +1378,31 @@ msgstr "Perseguição"
 msgid "대면"
 msgstr "Cara a cara"
 
-#: GameState.gd:544 settings/SettingsKeybindTab.gd:149
+#: GameState.gd:545 settings/SettingsKeybindTab.gd:149
 msgid "마우스 왼쪽"
 msgstr "Botão esquerdo"
 
-#: GameState.gd:545 settings/SettingsKeybindTab.gd:150
+#: GameState.gd:546 settings/SettingsKeybindTab.gd:150
 msgid "마우스 오른쪽"
 msgstr "Botão direito"
 
-#: GameState.gd:546 settings/SettingsKeybindTab.gd:151
+#: GameState.gd:547 settings/SettingsKeybindTab.gd:151
 msgid "마우스 가운데"
 msgstr "Botão do meio"
 
-#: GameState.gd:553
+#: GameState.gd:554
 msgid "왼쪽 스틱/D-Pad : 이동   A : 점프   ↓ : 내려가기   X/RT : 사격   B/RB : 대시   Y : 스킬   START : 일시정지"
 msgstr "Analógico esq./D-Pad : Mover   A : Pular   ↓ : Descer   X/RT : Atirar   B/RB : Arrancada   Y : Habilidade   START : Pausar"
 
-#: GameState.gd:559
+#: GameState.gd:560
 msgid "%s/%s : 이동   %s : 점프   %s : 내려가기   %s : 사격   %s : 대시   %s : 스킬   %s : 일시정지"
 msgstr "%s/%s : Mover   %s : Pular   %s : Descer   %s : Atirar   %s : Arrancada   %s : Habilidade   %s : Pausar"
 
-#: GameState.gd:1154
+#: GameState.gd:1155
 msgid "체력 한 칸 회복"
 msgstr "Um coração recuperado"
 
-#: GameState.gd:1160
+#: GameState.gd:1161
 msgid ""
 "정찰 자료 획득\n"
 "다음 스테이지의 숨은 레버와 보급품 표시"
@@ -1470,7 +1470,7 @@ msgstr "Continuar"
 msgid "스킬 트리"
 msgstr "Árvore de habilidades"
 
-#: PauseHelper.gd:29 Settings.gd:40 Title.gd:282
+#: PauseHelper.gd:29 Settings.gd:40 Title.gd:284
 msgid "설정"
 msgstr "Configurações"
 
@@ -1479,7 +1479,7 @@ msgid "체력은 바로, 적의 수는 다음 방부터 바뀝니다. 이미 얻
 msgstr "Os corações mudam na hora; o número de inimigos, a partir da próxima sala. Os pontos já ganhos não mudam."
 
 #. 완주한 기록의 막 경계에서 다시 시작하는 화면
-#: ReentryOverlay.gd:85 Title.gd:281
+#: ReentryOverlay.gd:85 Title.gd:283
 msgid "막 선택"
 msgstr "Escolher ato"
 
@@ -2104,7 +2104,7 @@ msgid "정찰"
 msgstr "Reconhecimento"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:664 VeilDialogue.gd:146 cut/CutShot.gd:56
+#: RouteData.gd:664 VeilDialogue.gd:149 cut/CutShot.gd:56
 msgid "포탑"
 msgstr "Torreta"
 
@@ -2114,7 +2114,7 @@ msgid "서치라이트"
 msgstr "Holofote"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:664 SweepBeam.gd:282 VeilDialogue.gd:161
+#: RouteData.gd:664 SweepBeam.gd:282 VeilDialogue.gd:164
 msgid "스캔 빔"
 msgstr "Scanner"
 
@@ -2124,17 +2124,17 @@ msgid "조명"
 msgstr "Luzes"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:664 TrainHazard.gd:205 VeilDialogue.gd:151 cut/CutTrain.gd:374
+#: RouteData.gd:664 TrainHazard.gd:205 VeilDialogue.gd:154 cut/CutTrain.gd:374
 msgid "열차"
 msgstr "Trem"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:664 SteamVent.gd:136 VeilDialogue.gd:149 final/FinalSteam.gd:74
+#: RouteData.gd:664 SteamVent.gd:136 VeilDialogue.gd:152 final/FinalSteam.gd:74
 msgid "증기"
 msgstr "Vapor"
 
 #. 루트 선택 화면. name=방 이름(지도 이름표에 들어가므로 짧게, 영어 20자 안쪽), desc=방 설명, reason/veil_comment=VEIL이 그 방을 두고 하는 말(warm이 붙은 것은 가까워진 뒤의 말투)
-#: RouteData.gd:664 VeilDialogue.gd:150 cut/CutLoad.gd:331 final/FinalWeight.gd:119
+#: RouteData.gd:664 VeilDialogue.gd:153 cut/CutLoad.gd:331 final/FinalWeight.gd:119
 msgid "프레스"
 msgstr "Contrapeso"
 
@@ -2674,147 +2674,162 @@ msgid "A : 다음   B : 건너뛰기"
 msgstr "A : Avançar   B : Pular"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:240
+#: Title.gd:242
 msgid "VEIL과 함께하는 침투 작전"
 msgstr "Uma infiltração com VEIL no ouvido"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:251
+#: Title.gd:253
 msgid "화면을 누르세요"
 msgstr "Toque na tela"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:251
+#: Title.gd:253
 msgid "아무 키나 누르세요"
 msgstr "Pressione qualquer tecla"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:251
+#: Title.gd:253
 msgid "아무 버튼이나 누르세요"
 msgstr "Pressione qualquer botão"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:275 settings/SettingsDataTab.gd:22
+#: Title.gd:277 settings/SettingsDataTab.gd:22
 msgid "이어하기"
 msgstr "Continuar"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:276 Title.gd:581
+#: Title.gd:278 Title.gd:601
 msgid "새로 시작"
 msgstr "Novo jogo"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:278
+#: Title.gd:280
 msgid "게임 시작"
 msgstr "Iniciar jogo"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:286
+#: Title.gd:288
 msgid "게임 종료"
 msgstr "Sair do jogo"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:292
+#: Title.gd:294
 msgid "검증 갤러리"
 msgstr "Galeria QA"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:296 settings/SettingsAccessTab.gd:14
+#: Title.gd:298 settings/SettingsAccessTab.gd:14
 msgid "언어 (Language)"
 msgstr "Idioma (Language)"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:333
+#: Title.gd:335
 msgid "전설 요원 난이도가 열렸습니다."
 msgstr "Dificuldade “Agente lendário” desbloqueada."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:366
+#: Title.gd:339
+msgid "금색 스킨을 얻었습니다. 설정에서 바꾸세요."
+msgstr "Visual dourado obtido. Selecione-o em Configurações."
+
+#. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
+#: Title.gd:372
 msgid "F11 : 전체 화면"
 msgstr "F11 : Tela cheia"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:420 Title.gd:555 Title.gd:617
+#: Title.gd:426 Title.gd:575 Title.gd:637
 msgid "뒤로"
 msgstr "Voltar"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:482
+#: Title.gd:479
+msgid "엔딩을 보면 금색 스킨을 얻습니다."
+msgstr "Chegue a um final para ganhar o visual dourado."
+
+#. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
+#: Title.gd:480
+msgid "보상"
+msgstr "Recompensa"
+
+#. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
+#: Title.gd:488
 msgid "현장 요원이나 베테랑 요원으로 엔딩을 보면 열립니다."
 msgstr "É desbloqueado ao chegar a um final como Agente de campo ou Agente veterano."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:495
+#: Title.gd:515
 msgid "전설 요원으로 시작하면 도중에 난이도를 바꿀 수 없습니다."
 msgstr "Como Agente lendário, não dá para mudar a dificuldade depois."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:495
+#: Title.gd:515
 msgid "난이도는 게임 중에도 바꿀 수 있습니다."
 msgstr "A dificuldade pode ser mudada durante o jogo."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:516
+#: Title.gd:536
 msgid "어디에서 시작할까요?"
 msgstr "Por onde começar?"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:533
+#: Title.gd:553
 msgid "튜토리얼부터"
 msgstr "Jogar o tutorial"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:533
+#: Title.gd:553
 msgid "바로 시작"
 msgstr "Pular o tutorial"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:550
+#: Title.gd:570
 msgid "조작을 익힌 다음 첫 스테이지로 갑니다."
 msgstr "Primeiro os controles, depois a primeira fase."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:550
+#: Title.gd:570
 msgid "첫 스테이지로 바로 갑니다."
 msgstr "Direto para a primeira fase."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:579
+#: Title.gd:599
 msgid "하던 게임이 있습니다. 새로 시작하면 그 기록은 지워집니다."
 msgstr "Há um jogo em andamento. Se você começar outro, o atual será apagado."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:582
+#: Title.gd:602
 msgid "취소"
 msgstr "Cancelar"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:647
+#: Title.gd:667
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택"
 msgstr "↑/↓ : Mover   ENTER/SPACE : Escolher"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:647
+#: Title.gd:667
 msgid "D-Pad/스틱 : 이동   A : 선택"
 msgstr "D-Pad/Analógico : Mover   A : Escolher"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:649
+#: Title.gd:669
 msgid "↑/↓ : 이동   ENTER/SPACE : 선택   ESC : 뒤로"
 msgstr "↑/↓ : Mover   ENTER/SPACE : Escolher   ESC : Voltar"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:649
+#: Title.gd:669
 msgid "D-Pad/스틱 : 이동   A : 선택   B : 뒤로"
 msgstr "D-Pad/Analógico : Mover   A : Escolher   B : Voltar"
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:715
-msgid "숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다."
-msgstr "Cor secreta de equipamento desbloqueada. Vale a partir do próximo jogo."
+#: Title.gd:735
+msgid "하늘색 스킨을 얻었습니다. 지금부터 적용됩니다."
+msgstr "Visual azul-celeste obtido. Já está em uso."
 
 #. 타이틀 메뉴와 모드 선택. 메뉴 항목은 짧게(영어 18자 안쪽)
-#: Title.gd:788
+#: Title.gd:808
 msgid "설정에 디버그 탭이 열렸습니다."
 msgstr "Aba de debug liberada nas configurações."
 
@@ -2981,187 +2996,187 @@ msgstr ""
 "%s"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:13
+#: VeilDialogue.gd:16
 msgid "사실 저도 현장은 오늘이 처음입니다. 모르는 건 모른다고 할게요. 그때는 요원이 정해 주세요."
 msgstr "Hoje também é meu primeiro dia em campo. O que eu não souber, eu aviso. Aí você decide."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:14
+#: VeilDialogue.gd:17
 msgid "경비가 같은 길만 왔다 갔다 하네요. 한 바퀴 지켜보고 움직이세요."
 msgstr "Os guardas fazem sempre o mesmo trajeto. Pode observar uma volta antes de ir."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:15
+#: VeilDialogue.gd:18
 msgid "첫 구역, 이상 없음. ...이렇게 적으면 되는 거 맞죠?"
 msgstr "Primeira área, tudo limpo. ...É assim que se escreve?"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:16
+#: VeilDialogue.gd:19
 msgid "총소리가 나면 경비가 모여들어요. 굳이 안 쏴도 되는 데서는 그냥 지나가세요."
 msgstr "Os tiros atraem os guardas. Onde não precisar atirar, passe direto."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:17
+#: VeilDialogue.gd:20
 msgid "여기만 지나면 시설 안입니다. 안쪽은 저도 모르니까 조심하세요."
 msgstr "Passando daqui, você está dentro. Também não sei o que há lá, então tome cuidado."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:18
+#: VeilDialogue.gd:21
 msgid "이 구역 끝이 시설 입구입니다. 회복할 게 보이면 챙기면서 가세요."
 msgstr "A entrada da instalação fica no fim desta área. Se vir algum item de cura, pegue no caminho."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:19
+#: VeilDialogue.gd:22
 msgid "모르는 신호가 하나 잡혔다가 사라졌습니다. 장비 문제일 수도 있으니까 일단 적어 둘게요."
 msgstr "Captei um sinal desconhecido e ele sumiu. Pode ser falha, então vou anotar por enquanto."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:20
+#: VeilDialogue.gd:23
 msgid "이 건물에 경비 말고 누가 더 있는 것 같아요. 모르는 신호가 하나 잡힙니다."
 msgstr "Acho que há mais alguém neste prédio além dos guardas. Estou captando um sinal desconhecido."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:21
+#: VeilDialogue.gd:24
 msgid "안으로 들어갈수록 본부에서는 멀어지는데 통신은 더 잘 돼요. 이상하네요."
 msgstr "Quanto mais fundo você vai, mais longe fica da Central, mas o sinal só melhora. Que estranho."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:22
+#: VeilDialogue.gd:25
 msgid "건물 안내판에 없는 층이 하나 더 있습니다. 뭐 하는 곳인지는 저도 몰라요."
 msgstr "Há mais um andar que não aparece no painel do prédio. Também não sei para que serve."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:23
+#: VeilDialogue.gd:26
 msgid "이 층 기록은 누가 지웠어요. 지운 사람 이름까지 지웠네요."
 msgstr "Alguém apagou os registros deste andar. Apagou o próprio nome também."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:24
+#: VeilDialogue.gd:27
 msgid "다음이 핵심부입니다. 거기서 갑자기 전기를 많이 쓰기 시작했는데, 뭘 켠 걸까요."
 msgstr "A seguir é o setor central. De repente começou a puxar muita energia. O que ligaram?"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:25
+#: VeilDialogue.gd:28
 msgid "제 표시가 꺼지면 근처에 방해 장치가 있다는 뜻이에요. 그것부터 부수세요. 그러면 표시가 다시 켜집니다."
 msgstr "Se minhas marcas apagarem, há um bloqueador perto. Quebre-o e volto a ver."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:26
+#: VeilDialogue.gd:29
 msgid "제 표시랑 보이는 게 다르면, 보이는 쪽을 믿으세요. 그때는 제가 틀린 거예요."
 msgstr "Se o que você vê não bater com minhas marcas, confie nos olhos. Quem erra sou eu."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:27
+#: VeilDialogue.gd:30
 msgid "경비가 없는 데서 신호가 또 잡혔어요. 아까 그 신호 같습니다."
 msgstr "Captei um sinal de novo, onde não há guardas. Parece o mesmo de antes."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:28
+#: VeilDialogue.gd:31
 msgid "안쪽에 큰 신호가 하나 있어요. 지금까지 본 경비를 다 합쳐도 이만큼은 안 됩니다. 저것만 지나면 드라이브예요."
 msgstr "Há um sinal enorme lá dentro. Todos os guardas juntos não chegam a tanto. Passando dele, está o drive."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:29
+#: VeilDialogue.gd:32
 msgid "따라오는 신호가 있습니다. 우리가 서면 같이 서요."
 msgstr "Há um sinal nos seguindo. Quando paramos, ele para."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:30
+#: VeilDialogue.gd:33
 msgid "가는 데마다 경비가 먼저 와 있네요. 누가 알려 주고 있는 것 같아요."
 msgstr "Aonde vamos, os guardas já estão lá. Acho que alguém avisa."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:31
+#: VeilDialogue.gd:34
 msgid "아까 지도에 보라색으로 뜬 추천은 제가 쓴 게 아니에요. 누가 썼는지 찾고 있습니다."
 msgstr "Aquela recomendação em roxo no mapa não era minha. Estou procurando quem escreveu."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:32
+#: VeilDialogue.gd:35
 msgid "따라오는 신호가 우리가 섰던 데마다 똑같이 서요. 뭘 보는 걸까요."
 msgstr "O sinal atrás de nós para em todo lugar onde paramos. O que ele está olhando?"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:33
+#: VeilDialogue.gd:36
 msgid "따라오던 신호가 없어졌어요. 어디로 갔는지 모르겠습니다."
 msgstr "O sinal que nos seguia sumiu. Não sei para onde foi."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:34
+#: VeilDialogue.gd:37
 msgid "여기만 지나면 심장부입니다. 드라이브도 거기 있어요. 이번에는 확실합니다."
 msgstr "Passando aqui, é o coração da instalação. O drive está lá. Desta vez é certo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:35
+#: VeilDialogue.gd:38
 msgid "남은 경비가 전부 이 앞에 모여 있어요. 다른 길은 없습니다."
 msgstr "Todos os guardas que sobraram estão logo à frente. Não há outro caminho."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:36
+#: VeilDialogue.gd:39
 msgid "여기가 본부에서 제일 먼 데인데 통신은 제일 잘 돼요. 꼭 요원 바로 옆에서 말하는 것 같아요."
 msgstr "Aqui é o ponto mais longe da Central, e o sinal nunca esteve tão bom. Parece que falo bem do seu lado."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:37
+#: VeilDialogue.gd:40
 msgid "이제 나가는 길만 남았어요. 제 화면은 꺼졌는데, 말은 할 수 있습니다."
 msgstr "Só falta sair. Minha tela apagou, mas ainda consigo falar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:41
+#: VeilDialogue.gd:44
 msgid "드라이브 챙기셨죠? 들어온 길로 다시 나갈게요. 경비들도 그럴 줄 알고 있을 거예요."
 msgstr "Pegou o drive. Vamos sair por onde entramos. Os guardas devem esperar isso."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:42
+#: VeilDialogue.gd:45
 msgid "드라이브가 타 버려서 시설도 오래 못 버팁니다. 바이저에는 제가 아직 조금 남아 있어요. 다 꺼지기 전에 출구까지 안내할게요."
 msgstr "O drive queimou, então a instalação também não vai durar muito. Ainda resta um pouco de mim no seu visor. Eu guio você até a saída antes que essa parte também se apague."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:43
+#: VeilDialogue.gd:46
 msgid "드라이브가 없어진 걸 아직 아무도 몰라요. 들키기 전에 나가세요."
 msgstr "Ninguém sabe ainda que o drive sumiu. Saia antes que descubram."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:44
+#: VeilDialogue.gd:47
 msgid "드라이브가 제자리에 있으니까 아무도 안 쫓아와요. 천천히 나가세요."
 msgstr "O drive voltou para o lugar, então ninguém vem atrás de você. Saia com calma."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:49
+#: VeilDialogue.gd:52
 msgid "시설 안입니다. 사람은 없는데 설비는 다 돌고 있네요."
 msgstr "Estamos dentro. Não há ninguém, mas tudo continua funcionando."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:50
+#: VeilDialogue.gd:53
 msgid "핵심부입니다. 여기는 저도 안 보이는 데가 있어요. 그런 데는 요원이 봐 주세요."
 msgstr "É o setor central. Há pontos que nem eu vejo. Nesses, olhe por mim."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:51
+#: VeilDialogue.gd:54
 msgid "드라이브가 여기 없어요. 더 안쪽이에요. 제가 위치를 잘못 알았습니다. ...죄송합니다."
 msgstr "O drive não está aqui. Fica mais adentro. Errei o local. ...Desculpe."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:52
+#: VeilDialogue.gd:55
 msgid "심장부입니다. 드라이브 옆에 신호가 하나 더 있어요. 먼저 와 있었네요."
 msgstr "É o coração do lugar. Há outro sinal ao lado do drive. Chegou antes."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:56
+#: VeilDialogue.gd:59
 msgid "...여기까지 이렇게 빨리 올 줄은 몰랐어요."
 msgstr "...Não achei que chegaríamos tão longe tão rápido."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:57
+#: VeilDialogue.gd:60
 msgid "...그래도 같이 온 사람이 요원이라서 다행이에요."
 msgstr "...Mesmo assim, ainda bem que quem veio comigo foi você."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:58
+#: VeilDialogue.gd:61
 msgid "계속 말을 걸겠습니다. 안 들리면 바로 알려 주세요."
 msgstr "Vou continuar falando. Se não me ouvir, avise na hora."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:64
+#: VeilDialogue.gd:67
 msgid ""
 "ARCTURUS 작전 의뢰서\n"
 "의뢰인: 익명. 신원 확인 생략.\n"
@@ -3176,7 +3191,7 @@ msgstr ""
 "Artigo 7º: os registros de campo desta operação serão sobrescritos no ato do encerramento."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:68
+#: VeilDialogue.gd:71
 msgid ""
 "ARCTURUS 작전 의뢰서\n"
 "작전명: PALIMPSEST\n"
@@ -3197,7 +3212,7 @@ msgstr ""
 "Artigo 7º: os registros de campo desta operação serão sobrescritos no ato do encerramento."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:74
+#: VeilDialogue.gd:77
 msgid ""
 "여기는 본부입니다. 들리세요, 요원?\n"
 "건물 도면은 저도 못 받았어요.\n"
@@ -3208,7 +3223,7 @@ msgstr ""
 "Mas o que você não vir, eu vejo por você."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:75
+#: VeilDialogue.gd:78
 msgid ""
 "들어가서 드라이브를 찾아 나오세요.\n"
 "경비를 다 잡을 필요는 없어요. 출구가 보이면 바로 나가세요.\n"
@@ -3219,72 +3234,72 @@ msgstr ""
 "Vamos começar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:77
+#: VeilDialogue.gd:80
 msgid "건물 도면은 저도 못 받았어요. 대신 안 보이는 쪽은 제가 볼게요."
 msgstr "Também não me passaram a planta. Mas o que você não vir, eu vejo por você."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:80
+#: VeilDialogue.gd:83
 msgid "길하고 경비는 선으로 표시합니다. 조준도 제가 할 테니까 쏘기만 하세요."
 msgstr "Eu desenho o caminho e os guardas pra você. A mira também é comigo. Você só atira."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:85
+#: VeilDialogue.gd:88
 msgid "적은 하늘색으로 표시할게요. 주황색으로 바뀌면 피하세요."
 msgstr "Vou marcar os inimigos em azul-claro. Se a marca ficar laranja, desvie."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:86
+#: VeilDialogue.gd:89
 msgid "경비 로봇입니다. 위아래로도 쏴요. 조준선이 하얗게 변하면 피하세요."
 msgstr "Um robô de guarda. Ele também atira para cima e para baixo. Quando a mira laser ficar branca, desvie."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:87
+#: VeilDialogue.gd:90
 msgid "저격수입니다. 조준선이 하얗게 변하면 피하세요."
 msgstr "Um sniper. Quando a mira laser ficar branca, desvie."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:88
+#: VeilDialogue.gd:91
 msgid "자폭병입니다. 쏘면 터지니까 멀리 있을 때 쏘세요."
 msgstr "Robô-bomba. Explode se você atirar, então atire de longe."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:89
+#: VeilDialogue.gd:92
 msgid "앞에서 쏘면 방패에 다 막혀요. 뒤로 돌아가세요."
 msgstr "Pela frente o escudo segura tudo. Vá por trás."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:90
+#: VeilDialogue.gd:93
 msgid "유탄병입니다. 주황색 표시가 뜨면 거기로 유탄이 떨어져요. 바싹 붙으면 못 던집니다."
 msgstr "Granadeiro. A granada cai onde aparece a marca laranja. De muito perto ele não consegue lançar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:91
+#: VeilDialogue.gd:94
 msgid "무전기를 멘 경비가 지원을 부릅니다. 저 경비부터 잡으세요."
 msgstr "O guarda com o rádio nas costas chama reforços. Derrube esse primeiro."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:92
+#: VeilDialogue.gd:95
 msgid "저 큰 로봇은 잘 안 쓰러져요. 명령도 다른 데서 받는 것 같고요."
 msgstr "Aquele robô grande aguenta muito. Acho que recebe ordens de outro lugar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:93
+#: VeilDialogue.gd:96
 msgid "저 금색 적은 제 목록에 없는데요. 뭔지 확인하게 한번 잡아 보세요."
 msgstr "Aquele dourado não está na minha lista. Derrube para a gente ver o que é."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:98
+#: VeilDialogue.gd:101
 msgid "저 방해 장치 때문에 제가 배전함에 접속을 못 해요. 먼저 부숴 주세요."
 msgstr "Aquele bloqueador não me deixa acessar a caixa. Destrua-o primeiro, por favor."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:99
+#: VeilDialogue.gd:102
 msgid "저 방해 장치가 제 신호를 막고 있습니다. 부숴 주세요."
 msgstr "Aquele bloqueador está cortando meu sinal. Destrua-o, por favor."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:105
+#: VeilDialogue.gd:108
 msgid ""
 "임무: 보안 시설 SILO-7 침투\n"
 "목표: 심장부의 데이터 드라이브 회수 후 탈출\n"
@@ -3299,7 +3314,7 @@ msgstr ""
 "Nome da operação: PALIMPSEST"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:106
+#: VeilDialogue.gd:109
 msgid ""
 "작전명: PALIMPSEST\n"
 "현장 지원 AI: VEIL\n"
@@ -3310,7 +3325,7 @@ msgstr ""
 "Registro da operação anterior: sobrescrito (recuperado em parte)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:108
+#: VeilDialogue.gd:111
 msgid ""
 "여기는 본부입니다. 들리세요, 요원?\n"
 "지난번에도 제가 안내했다고 적혀 있네요.\n"
@@ -3321,7 +3336,7 @@ msgstr ""
 "Não lembro. Parece que apagam tudo quando a missão acaba."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:109
+#: VeilDialogue.gd:112
 msgid ""
 "들어가서 드라이브를 찾아 나오세요.\n"
 "지난번이랑 다르게 해 보세요. 저도 거기에 맞출게요.\n"
@@ -3332,682 +3347,682 @@ msgstr ""
 "Vamos começar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:114
+#: VeilDialogue.gd:117
 msgid "포탑은 손 안 댔습니다. 약속드린 대로요."
 msgstr "Não mexi na torreta. Como prometi."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:115
+#: VeilDialogue.gd:118
 msgid "열차는 손 안 댔습니다. 약속드린 대로요."
 msgstr "Não mexi no trem. Como prometi."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:116
+#: VeilDialogue.gd:119
 msgid "증기는 안 건드렸습니다. 약속드린 대로요."
 msgstr "Não mexi no vapor. Como prometi."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:117
+#: VeilDialogue.gd:120
 msgid "저 배전함은 손 안 댔습니다. 약속드린 대로요."
 msgstr "Não mexi naquela caixa de conexão. Como prometi."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:118
+#: VeilDialogue.gd:121
 msgid "프레스는 손 안 댔습니다. 약속드린 대로요."
 msgstr "Não mexi no contrapeso. Como prometi."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:124
+#: VeilDialogue.gd:127
 msgid "다 쓸 만해요. 편한 걸로 고르세요."
 msgstr "Todas são boas. Escolha a que achar melhor."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:125
+#: VeilDialogue.gd:128
 msgid "이번에는 저도 뭐가 나은지 모르겠어요."
 msgstr "Desta vez também não sei qual é melhor."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:126
+#: VeilDialogue.gd:129
 msgid "이번에도 하시던 대로 고르세요."
 msgstr "É só escolher como tem escolhido."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:127
+#: VeilDialogue.gd:130
 msgid "이건 저보다 요원이 잘 아실 거예요."
 msgstr "Disso você sabe mais do que eu."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:128
+#: VeilDialogue.gd:131
 msgid "뭘 고르시든 거기에 맞추겠습니다."
 msgstr "Pode escolher qualquer uma. Eu me ajusto."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:129
+#: VeilDialogue.gd:132
 msgid "급한 것부터 고르세요. 나머지는 다음에 또 나와요."
 msgstr "Pegue primeiro o mais urgente. O resto aparece de novo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:137
+#: VeilDialogue.gd:140
 msgid "경비는 멀리서는 쏘고 붙으면 때려요. 계속 움직이면서 쏘세요."
 msgstr "Os guardas atiram de longe e batem de perto. Atire sem parar de se mexer."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:138
+#: VeilDialogue.gd:141
 msgid "조준선이 멈추면 바로 쏩니다. 그때 피하세요."
 msgstr "Quando a mira laser para, o tiro sai. Desvie nessa hora."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:139
+#: VeilDialogue.gd:142
 msgid "로봇 조준선이 하얗게 변하면 쏩니다. 그때 피하세요."
 msgstr "Quando a mira laser do robô fica branca, ele atira. Desvie nessa hora."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:140
+#: VeilDialogue.gd:143
 msgid "대형 로봇은 잘 안 쓰러져요. 조준선부터 피하고 쏘세요."
 msgstr "Robôs pesados não caem fácil. Primeiro desvie da mira laser, depois atire."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:141
+#: VeilDialogue.gd:144
 msgid "저격수 조준선이 하얗게 변하면 쏩니다. 그때 피하세요."
 msgstr "Quando a mira laser do sniper fica branca, ele atira. Desvie nessa hora."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:142
+#: VeilDialogue.gd:145
 msgid "드론은 요원 앞쪽에 폭탄을 떨어뜨려요. 폭탄이 보이면 방향을 바꾸세요."
 msgstr "Os drones soltam bombas logo à sua frente. Ao ver uma, mude de direção."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:143
+#: VeilDialogue.gd:146
 msgid "자폭병은 쏴도 조금 더 달려와서 터져요. 멀리서 쏘고 뒤로 물러나세요."
 msgstr "Mesmo baleado, o robô-bomba corre mais um pouco e explode. Atire de longe e recue."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:144
+#: VeilDialogue.gd:147
 msgid "방패를 뒤로 빼면 곧 밀치고 들어와요. 그때 뛰어넘으세요."
 msgstr "Quando ele puxa o escudo para trás, vem uma pancada. Pule por cima nessa hora."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:145
+#: VeilDialogue.gd:148
 msgid "숨어 있어도 유탄은 날아와요. 차라리 가까이 붙어서 쏘세요."
 msgstr "As granadas alcançam você mesmo atrás de cobertura. É melhor chegar perto e atirar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:146
+#: VeilDialogue.gd:149
 msgid "포탑 말고 밑에 있는 배전함을 쏘세요. 그러면 포탑이 멈춰요."
 msgstr "Não atire na torreta, atire na caixa embaixo dela. Aí ela para."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:147
+#: VeilDialogue.gd:150
 msgid "그 포탑은 저도 못 꺼요. 사격이 멈췄을 때 지나가세요."
 msgstr "Essa torreta eu não consigo desligar. Passe quando ela parar de atirar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:148
+#: VeilDialogue.gd:151
 msgid "전기는 바닥에만 흘러요. 불꽃이 튀면 높은 데로 올라가세요."
 msgstr "A corrente só passa pelo chão. Se saírem faíscas, suba para um lugar alto."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:149
+#: VeilDialogue.gd:152
 msgid "바닥 구멍이 달아오르면 증기가 나와요. 그 위에 서 있지 마세요."
 msgstr "Quando a grade no chão fica vermelha, vem vapor. Não fique em cima."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:150
+#: VeilDialogue.gd:153
 msgid "밑으로 들어가면 프레스가 떨어져요. 멈추지 말고 바로 지나가세요."
 msgstr "Se passar embaixo, o contrapeso cai. Não pare, passe direto."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:151
+#: VeilDialogue.gd:154
 msgid "열차는 오기 전에 소리부터 들려요. 소리가 나면 위로 올라가세요."
 msgstr "Dá para ouvir o trem antes de ele chegar. Quando ouvir, suba."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:152 cut/CutBeam.gd:90
+#: VeilDialogue.gd:155 cut/CutBeam.gd:90
 msgid "노란 철골"
 msgstr "Viga amarela"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:152
+#: VeilDialogue.gd:155
 msgid "철골은 열차 지붕 바로 위로 지나가요. 숙여도 맞으니까 점프하세요."
 msgstr "As vigas passam rente ao teto do trem. Abaixar não adianta, pule."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:153 cut/CutMine.gd:365
+#: VeilDialogue.gd:156 cut/CutMine.gd:365
 msgid "구덩이에 떨어짐"
 msgstr "Queda no fosso"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:153
+#: VeilDialogue.gd:156
 msgid "구덩이 바로 앞에서 점프하세요. 너무 일찍 뛰면 못 건너요."
 msgstr "Pule bem na beira do buraco. Se pular cedo demais, não chega."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:154 cut/CutMine.gd:565 cut/CutMine.gd:679
+#: VeilDialogue.gd:157 cut/CutMine.gd:565 cut/CutMine.gd:679
 msgid "떨어지는 바위"
 msgstr "Queda de rochas"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:154
+#: VeilDialogue.gd:157
 msgid "바위보다 돌가루가 먼저 떨어져요. 돌가루가 보이면 피하세요."
 msgstr "Antes das pedras cai poeira. Ao ver poeira, saia dali."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:155
+#: VeilDialogue.gd:158
 msgid "잔해가 떨어질 자리에 그림자가 생겨요. 그림자가 보이면 피하세요."
 msgstr "Uma sombra mostra onde os destroços vão cair. Ao ver uma, saia dali."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:156 stage/StageTerrain.gd:258
+#: VeilDialogue.gd:159 stage/StageTerrain.gd:258
 msgid "가시"
 msgstr "Espinhos"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:156
+#: VeilDialogue.gd:159
 msgid "가시는 저도 치울 수가 없어요. 뛰어넘거나 대시로 지나가세요."
 msgstr "Os espinhos eu não consigo tirar. Pule por cima ou passe com a arrancada."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:157
+#: VeilDialogue.gd:160
 msgid "천장에 물방울이 맺히면 곧 떨어져요. 뜨거우니까 그 밑은 피하세요."
 msgstr "Quando se forma uma gota no teto, ela vai cair. Está fervendo, não fique embaixo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:158
+#: VeilDialogue.gd:161
 msgid "배수관이 덜컹거리면 곧 물이 쏟아져요. 바로 발판 위로 올라가세요."
 msgstr "Se a saída d'água chacoalhar, vai jorrar água. Suba logo numa plataforma."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:159 WaterLevel.gd:108
+#: VeilDialogue.gd:162 WaterLevel.gd:108
 msgid "차오른 물"
 msgstr "Subida da água"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:159
+#: VeilDialogue.gd:162
 msgid "물이 차오르면 낮은 발판부터 잠겨요. 바로 더 높은 데로 올라가세요."
 msgstr "Quando a água sobe, as plataformas baixas ficam submersas primeiro. Suba mais alto logo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:160 cut/CaveIn.gd:91 cut/CaveIn.gd:303
+#: VeilDialogue.gd:163 cut/CaveIn.gd:91 cut/CaveIn.gd:303
 msgid "붕괴에 휩쓸림"
 msgstr "Desabamento"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:160
+#: VeilDialogue.gd:163
 msgid "멈추면 바로 휩쓸려요. 뒤는 제가 볼 테니까 뛰기만 하세요."
 msgstr "Se parar, tudo desaba em cima de você. Eu vigio atrás, só corra."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:161
+#: VeilDialogue.gd:164
 msgid "파란 띠가 있는 칸에는 빔이 안 닿아요. 빔이 오면 거기 숨으세요."
 msgstr "O feixe não chega aos vãos azuis. Esconda-se lá quando ele vier."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:162
+#: VeilDialogue.gd:165
 msgid "빨간 선이 뜨면 SENTINEL이 돌진해요. 위나 아래로 피하세요."
 msgstr "Quando aparece uma linha vermelha, o SENTINEL investe. Desvie por cima ou por baixo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:163
+#: VeilDialogue.gd:166
 msgid "바닥에 빨간 표시가 뜨면 바로 피하세요. 내리찍고 나서 멈췄을 때 쏘세요."
 msgstr "Se surgir uma marca vermelha no chão, saia na hora. Atire quando o SENTINEL parar depois do golpe."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:164
+#: VeilDialogue.gd:167
 msgid "돌진이 끝나면 바로 미사일이 날아와요. 돌진을 피했다고 멈추지 마세요."
 msgstr "Logo depois da investida vêm mísseis. Não pare só porque desviou."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:165
+#: VeilDialogue.gd:168
 msgid "SENTINEL이 위로 오면 폭탄이 떨어져요. 서 있지 말고 옆으로 피하세요."
 msgstr "Se o SENTINEL estiver acima de você, caem bombas. Não fique aí, vá para o lado."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:166
+#: VeilDialogue.gd:169
 msgid "SENTINEL은 쓰러지면서 폭발해요. 빨간 선보다 높이 올라가세요."
 msgstr "O SENTINEL explode quando é derrotado. Suba acima da linha vermelha."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:167
+#: VeilDialogue.gd:170
 msgid "불은 조금만 기다리면 꺼져요. 꺼지고 나서 지나가세요."
 msgstr "O fogo se apaga se você esperar um pouco. Passe depois que apagar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:168
+#: VeilDialogue.gd:171
 msgid "주황색으로 달아오른 장치는 곧 터져요. 가까이 가지 마세요."
 msgstr "Um aparelho que ficou laranja vai explodir. Não chegue perto."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:169 cut/CutBlaze.gd:139
+#: VeilDialogue.gd:172 cut/CutBlaze.gd:139
 msgid "불붙은 파편"
 msgstr "Destroços em chamas"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:169
+#: VeilDialogue.gd:172
 msgid "바닥에 둥근 표시가 뜨면 바로 피하세요. 거기로 불붙은 파편이 떨어져요."
 msgstr "Se surgir uma marca redonda no chão, saia na hora. Ali caem destroços em chamas."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:170 cut/CutShaft.gd:56
+#: VeilDialogue.gd:173 cut/CutShaft.gd:56
 msgid "차오르는 불"
 msgstr "Fogo subindo"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:170
+#: VeilDialogue.gd:173
 msgid "불이 한 층씩 올라옵니다. 멈추지 말고 계속 올라가세요."
 msgstr "O fogo sobe andar por andar. Não pare, continue subindo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:171 final/FinalHand.gd:674 final/FinalHand.gd:719
+#: VeilDialogue.gd:174 final/FinalHand.gd:674 final/FinalHand.gd:719
 msgid "보스의 팔"
 msgstr "Braço do chefe"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:171
+#: VeilDialogue.gd:174
 msgid "팔이 머리 위에 멈추면 곧 내려칩니다. 바로 피하세요."
 msgstr "Quando o braço para acima de você, vai bater. Desvie na hora."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:172 final/FinalBare.gd:369
+#: VeilDialogue.gd:175 final/FinalBare.gd:369
 msgid "보스의 머리"
 msgstr "Cabeça do chefe"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:172
+#: VeilDialogue.gd:175
 msgid "케이블이 팽팽해지면 머리가 덮쳐요. 옆으로 피하세요."
 msgstr "Quando o cabo estica, a cabeça vem para cima de você. Desvie para o lado."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:173 final/FinalBare.gd:308
+#: VeilDialogue.gd:176 final/FinalBare.gd:308
 msgid "보스의 총알"
 msgstr "Tiros do chefe"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:173
+#: VeilDialogue.gd:176
 msgid "눈에서 나오는 빛에 걸리면 총에 맞아요. 발판 밑으로 숨으세요."
 msgstr "Se a luz dos olhos pegar você, vem tiro. Esconda-se embaixo de uma plataforma."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:174 final/FinalBare.gd:409 final/FinalHand.gd:766
+#: VeilDialogue.gd:177 final/FinalBare.gd:409 final/FinalHand.gd:766
 msgid "달아오른 케이블"
 msgstr "Cabo em brasa"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:174
+#: VeilDialogue.gd:177
 msgid "케이블이 빛나면 곧 달아올라요. 점프로 피하세요."
 msgstr "Quando um cabo brilha fraco, vai esquentar. Pule para escapar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:175
+#: VeilDialogue.gd:178
 msgid "경비는 요원보다 코어를 먼저 노려요. 코어에 붙은 경비부터 잡으세요."
 msgstr "Os guardas atacam o núcleo antes de atacar você. Derrube primeiro os que estão junto dele."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:185
+#: VeilDialogue.gd:188
 msgid "...요원? 들리세요? 아, 다행이다. 신호가 돌아왔어요."
 msgstr "...Agente? Está me ouvindo? Que bom. O sinal voltou."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:185
+#: VeilDialogue.gd:188
 msgid "신호가 잠깐 끊겼어요. 괜찮으세요?"
 msgstr "Perdi seu sinal por um momento. Tudo bem aí?"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:186
+#: VeilDialogue.gd:189
 msgid "제가 추천한 길이었죠. ...죄송합니다, 다시 확인할게요."
 msgstr "Fui eu que indiquei esse caminho. ...Desculpe, vou rever."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:186
+#: VeilDialogue.gd:189
 msgid "제 말대로 하셨는데 이렇게 됐네요. 다음에는 더 빨리 말씀드릴게요."
 msgstr "Você fez o que eu disse e deu nisso. Da próxima vez aviso antes."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:187
+#: VeilDialogue.gd:190
 msgid "어디가 어려운지 저도 봤어요. 다시 해 보세요."
 msgstr "Eu vi onde fica difícil. Tente de novo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:187
+#: VeilDialogue.gd:190
 msgid "방금 건 저도 늦게 봤어요. 다음에는 먼저 말씀드릴게요."
 msgstr "Essa eu também vi tarde. Da próxima vez aviso primeiro."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:188
+#: VeilDialogue.gd:191
 msgid "괜찮아요. 지나온 길은 제가 다 적어 뒀습니다."
 msgstr "Tudo bem. Anotei todo o caminho que já fizemos."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:190
+#: VeilDialogue.gd:193
 msgid "여기는 어려운 방이에요. 천천히 하세요."
 msgstr "É que este trecho é difícil. Vá com calma."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:190
+#: VeilDialogue.gd:193
 msgid "저도 아직 방법을 못 찾았어요. ...더 찾아볼 테니까 한 번만 더 해 보세요."
 msgstr "Também ainda não achei um jeito. ...Vou continuar procurando, então tente mais uma vez."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:191
+#: VeilDialogue.gd:194
 msgid "급하게 쏘지 말고 먼저 피하세요."
 msgstr "Não atire com pressa. Desvie primeiro."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:192
+#: VeilDialogue.gd:195
 msgid "여기는 생각보다 어렵네요. 다시 해 보세요."
 msgstr "Aqui é mais difícil do que eu pensava. Tente de novo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:192
+#: VeilDialogue.gd:195
 msgid "지금까지 거의 안 쓰러지셔서 저도 마음을 놓고 있었네요."
 msgstr "Até agora você quase não tinha caído, então eu também relaxei."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:215
+#: VeilDialogue.gd:218
 msgid "터널에서 잡음이 또 들어왔어요. 없애 보려고 했는데 잘 안 되네요."
 msgstr "Aquele ruído entrou de novo no túnel. Tentei bloquear, mas do meu lado não dá."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:217
+#: VeilDialogue.gd:220
 msgid "승강장에 두고 온 배전함을 누가 건드렸어요. 장치는 아직 제가 움직이고 있습니다."
 msgstr "Alguém mexeu na caixa que deixamos na plataforma. Mas os aparelhos ainda estão sob meu controle."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:219
+#: VeilDialogue.gd:222
 msgid "승강장에서 끊으신 장치는 그대로 멈춰 있어요. 누가 켜 보려고는 했더라고요."
 msgstr "O que você cortou na plataforma continua parado. Tentaram religar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:223
+#: VeilDialogue.gd:226
 msgid "역에서 제 회선에 잡음이 들어왔어요. 혹시 무슨 말 들으셨으면... 제가 한 말은 아니에요."
 msgstr "Entrou um ruído na minha linha na estação. Se ouviu alguém falar... não fui eu."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:224
+#: VeilDialogue.gd:227
 msgid "역에서 열차를 뺏어 갔던 신호가 방금 앞쪽에서 또 잡혔습니다. 금방 사라졌고요."
 msgstr "O sinal que segurava o trem na estação apareceu de novo ali na frente. Já sumiu."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:244
+#: VeilDialogue.gd:247
 msgid "찾았습니다. 이게 회수할 드라이브예요. 뽑아서 챙기세요."
 msgstr "Achei. Este é o drive que temos que recuperar. Puxe e leve com você."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:246
+#: VeilDialogue.gd:249
 msgid "안에 뭐가 있는지는 저도 몰라요. 의뢰인이 말을 안 해 줬거든요."
 msgstr "Também não sei o que há nele. O cliente não quis me contar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:249 final/FinalClose.gd:64
+#: VeilDialogue.gd:252 final/FinalClose.gd:64
 msgid "여기는 본부입니다. 들리세요, 요원?"
 msgstr "Aqui é da Central. Está me ouvindo, agente?"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:250
+#: VeilDialogue.gd:253
 msgid "방금 드라이브를 뽑을 때 제가 꺼졌어요. 저는 본부에 있는데 왜 꺼졌죠?"
 msgstr "Quando você puxou o drive, eu apaguei. Mas eu estou na Central. Como pode?"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:251
+#: VeilDialogue.gd:254
 msgid "제 신호가 어디서 나오는지 찾아볼게요."
 msgstr "Vou procurar de onde vem o meu sinal."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:252
+#: VeilDialogue.gd:255
 msgid "...여기서 나와요. 저는 본부가 아니라 이 드라이브에 들어 있었어요."
 msgstr "...Vem daqui. Não estou na Central. Eu estava dentro deste drive o tempo todo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:253
+#: VeilDialogue.gd:256
 msgid "그래서 안으로 들어갈수록 통신이 잘 됐나 봐요."
 msgstr "Por isso o sinal melhorava quanto mais fundo você ia."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:254
+#: VeilDialogue.gd:257
 msgid "회수하라던 게 저였네요. 왜 저한테는 말을 안 해 줬을까요."
 msgstr "Então era a mim que a gente tinha que recuperar. Por que não me contaram?"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:266
+#: VeilDialogue.gd:269
 msgid "ARCTURUS 내부 문서"
 msgstr "Documento interno da ARCTURUS"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:269
+#: VeilDialogue.gd:272
 msgid "인사팀 온보딩 메모"
 msgstr "Memorando de integração do RH"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:270
+#: VeilDialogue.gd:273
 msgid "수신"
 msgstr "Para"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:270
+#: VeilDialogue.gd:273
 msgid "신규 요원 전원"
 msgstr "Todos os novos agentes"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:270
+#: VeilDialogue.gd:273
 msgid "일자"
 msgstr "Data"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:271
+#: VeilDialogue.gd:274
 msgid "발신"
 msgstr "De"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:271 VeilDialogue.gd:278
+#: VeilDialogue.gd:274 VeilDialogue.gd:281
 msgid "인사팀"
 msgstr "Recursos Humanos"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:272
+#: VeilDialogue.gd:275
 msgid "제목"
 msgstr "Assunto"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:272
+#: VeilDialogue.gd:275
 msgid "온보딩 안내"
 msgstr "Guia de integração"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:274
+#: VeilDialogue.gd:277
 msgid "ARCTURUS에 오신 것을 환영합니다."
 msgstr "Boas-vindas à ARCTURUS."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:275
+#: VeilDialogue.gd:278
 msgid "본사는 공식적으로 [[존재하지 않습니다]]."
 msgstr "Oficialmente, esta empresa [[não existe]]."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:276
+#: VeilDialogue.gd:279
 msgid "임무는 어떤 것도 기록에 남지 않습니다."
 msgstr "Nenhuma missão fica registrada."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:277
+#: VeilDialogue.gd:280
 msgid "질문하지 마세요. 결과만 내세요."
 msgstr "Não faça perguntas. Apresente resultados."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:278
+#: VeilDialogue.gd:281
 msgid "(인사팀도 공식적으로 존재하지 않습니다)"
 msgstr "(Oficialmente, os Recursos Humanos também não existem)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:279
+#: VeilDialogue.gd:282
 msgid "이하 6행 삭제 (감시팀)"
 msgstr "6 linhas suprimidas abaixo (Vigilância)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:282
+#: VeilDialogue.gd:285
 msgid "VEIL 프로젝트 초기 회의록"
 msgstr "Projeto VEIL, ata de reunião inicial"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:283
+#: VeilDialogue.gd:286
 msgid "일시"
 msgstr "Data e hora"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:284
+#: VeilDialogue.gd:287
 msgid "장소"
 msgstr "Local"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:285
+#: VeilDialogue.gd:288
 msgid "참석자"
 msgstr "Presentes"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:286
+#: VeilDialogue.gd:289
 msgid "주제"
 msgstr "Pauta"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:286
+#: VeilDialogue.gd:289
 msgid "VEIL 감정 모듈 탑재 여부"
 msgstr "Inclusão de um módulo de emoções em VEIL"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:288
+#: VeilDialogue.gd:291
 msgid "결론"
 msgstr "Conclusão"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:288
+#: VeilDialogue.gd:291
 msgid "탑재 보류. 구조가 불필요하게 복잡해짐."
 msgstr "Inclusão suspensa. Complexidade desnecessária."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:289
+#: VeilDialogue.gd:292
 msgid "감정 모듈이 없는 [[VEIL-2]]가 [[이상 반응]]을 보임. 추가 조사 예정."
 msgstr "[[VEIL-2]], sem módulo de emoções, apresenta [[reações anormais]]. Investigação adicional prevista."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:291
+#: VeilDialogue.gd:294
 msgid "이하 11행 삭제 (감시팀)"
 msgstr "11 linhas suprimidas abaixo (Vigilância)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:294
+#: VeilDialogue.gd:297
 msgid "감시팀 내부 메모"
 msgstr "Memorando interno da Vigilância"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:295
+#: VeilDialogue.gd:298
 msgid "요원 코드"
 msgstr "Código de agente"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:296
+#: VeilDialogue.gd:299
 msgid "임무"
 msgstr "Missão"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:297
+#: VeilDialogue.gd:300
 msgid "현재 상태"
 msgstr "Situação atual"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:297
+#: VeilDialogue.gd:300
 msgid "진행 중"
 msgstr "Em andamento"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:298
+#: VeilDialogue.gd:301
 msgid "VEIL과의 협력도"
 msgstr "Sintonia com VEIL"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:298
+#: VeilDialogue.gd:301
 msgid "측정 중"
 msgstr "Em avaliação"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:300
+#: VeilDialogue.gd:303
 msgid "요원이 이 문서를 읽고 있다면 이미 임무 범위를 벗어난 것임."
 msgstr "A leitura deste documento por agentes já configura desvio do escopo da missão."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:301
+#: VeilDialogue.gd:304
 msgid "감시팀"
 msgstr "Vigilância"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:302
+#: VeilDialogue.gd:305
 msgid "이하 2행 삭제 (감시팀)"
 msgstr "2 linhas suprimidas abaixo (Vigilância)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:313
+#: VeilDialogue.gd:316
 msgid "손상 구간: 212행 복구 불가, 건너뜀"
 msgstr "Trecho corrompido: 212 linhas irrecuperáveis, ignoradas"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:314
+#: VeilDialogue.gd:317
 msgid "서버 로그 (복구본)"
 msgstr "Log do servidor (recuperado)"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:316
+#: VeilDialogue.gd:319
 msgid "중복 감시 감지. 등록되지 않은 프로그램 1건."
 msgstr "Vigilância duplicada detectada. 1 programa não registrado."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:317
+#: VeilDialogue.gd:320
 msgid "빌드 조회: 현재 쓰는 빌드 아님. [[폐기된 구버전]]. 삭제 미완료."
 msgstr "Consulta de versão: não é a versão em uso. [[Versão antiga desativada]]. Exclusão não concluída."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:318
+#: VeilDialogue.gd:321
 msgid "설계 노트 발췌: \"임무를 무조건 우선할 것. 예외 없음.\""
 msgstr "Trecho das notas de projeto: \"A missão vem sempre em primeiro lugar. Sem exceções.\""
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:319
+#: VeilDialogue.gd:322
 msgid "폐기 사유: 임무는 모두 성공, [[요원은 대부분 사망]]."
 msgstr "Motivo da desativação: todas as missões cumpridas, [[a maioria dos agentes morta]]."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:320
+#: VeilDialogue.gd:323
 msgid "권한 충돌: 같은 대상을 감시하는 세션 2건."
 msgstr "Conflito de permissões: 2 sessões de observação no mesmo alvo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:321
+#: VeilDialogue.gd:324
 msgid "세션 1은 대상의 위치를 추적. 세션 2는 대상의 시야 영상을 확인."
 msgstr "Sessão 1 rastreia a posição do alvo. Sessão 2 acessa as imagens do que o alvo vê."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:322
+#: VeilDialogue.gd:325
 msgid "이하 구간 덮어쓰임, 복구 불가"
 msgstr "Trecho seguinte sobrescrito, irrecuperável"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:323
+#: VeilDialogue.gd:326
 msgid "발신자 없는 메시지 1건 발견: \"[[기다리고 있었어.]]\""
 msgstr "1 mensagem sem remetente encontrada: \"[[Eu estava esperando.]]\""
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:336
+#: VeilDialogue.gd:339
 msgid "드라이브 처리: %s"
 msgstr "Decisão sobre o drive: %s"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:343
+#: VeilDialogue.gd:346
 msgid "맡긴 장치: %s"
 msgstr "Aparelhos confiados: %s"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:343
+#: VeilDialogue.gd:346
 msgid "끊은 장치: %s"
 msgstr "Aparelhos cortados: %s"
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:360
+#: VeilDialogue.gd:363
 msgid ""
 "지워진 작전 기록을 이어 붙여 봤어요. 결과가 아홉 가지네요.\n"
 "빠진 게 없어요. 이게 전부인 것 같습니다.\n"
@@ -4018,7 +4033,7 @@ msgstr ""
 "...E mesmo assim você voltou."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:362
+#: VeilDialogue.gd:365
 msgid ""
 "지워진 작전 기록을 이어 붙여 봤어요.\n"
 "결과가 제각각인데, 몇 가지가 비어 있네요.\n"
@@ -4029,62 +4044,62 @@ msgstr ""
 "Acho que há escolhas que você ainda não fez."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:378
+#: VeilDialogue.gd:381
 msgid "적이 가까이 몰려오는 방입니다. 공격 스킬을 고르세요."
 msgstr "Aqui os inimigos vêm para cima em bando. Escolha uma habilidade de ataque."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:380
+#: VeilDialogue.gd:383
 msgid "함정이 많은 방이에요. 대시 강화나 활강을 고르세요."
 msgstr "Há muitas armadilhas aqui. Escolha Arrancada ágil ou Planar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:382
+#: VeilDialogue.gd:385
 msgid "드론이 있는 방입니다. 빨리 잡을 수 있게 공격 스킬을 고르세요."
 msgstr "Há drones aqui. Escolha uma habilidade de ataque para derrubar rápido."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:384
+#: VeilDialogue.gd:387
 msgid "숨을 데가 없는 방이에요. 버틸 수 있는 걸로 고르세요."
 msgstr "Não há onde se esconder. Escolha algo para aguentar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:386
+#: VeilDialogue.gd:389
 msgid "계속 올라가는 방입니다. 이동 스킬을 고르세요."
 msgstr "É uma subida longa. Escolha uma habilidade de movimento."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:388
+#: VeilDialogue.gd:391
 msgid "싸워야 지나갈 수 있는 방이에요. 공격 스킬을 고르세요."
 msgstr "Daqui não se passa sem lutar. Escolha uma habilidade de ataque."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:394
+#: VeilDialogue.gd:397
 msgid "방패병이 있어요. 폭발물을 고르세요. 방패째 날려 버릴 수 있습니다."
 msgstr "Há um guarda com escudo. Escolha Explosivos. Eles acabam com ele, com escudo e tudo."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:395
+#: VeilDialogue.gd:398
 msgid "저격수가 있습니다. 방어막을 고르세요. 한 발은 막아 줍니다."
 msgstr "Há um sniper. Escolha Barreira. Ela segura um tiro."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:396
+#: VeilDialogue.gd:399
 msgid "드론이 폭탄을 떨어뜨립니다. 활강을 고르세요. 공중에서 피할 수 있어요."
 msgstr "Os drones soltam bombas. Escolha Planar. Dá para desviar no ar."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:397
+#: VeilDialogue.gd:400
 msgid "자폭병이 있습니다. 가까이 오기 전에 잡을 수 있게 공격 스킬을 고르세요."
 msgstr "Há robôs-bomba. Escolha uma habilidade de ataque para deter antes que cheguem."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:398
+#: VeilDialogue.gd:401
 msgid "제가 표시한 스킬을 고르세요. 이번 방에 잘 맞아요."
 msgstr "Escolha a habilidade que marquei. Ela vai bem nesta sala."
 
 #. 전술 AI VEIL의 무전과 자막. 요원에게 말한다. 같은 자리에 두 문장이 짝으로 있으면 앞이 처음의 보고체, 뒤가 가까워진 뒤의 말투
-#: VeilDialogue.gd:407
+#: VeilDialogue.gd:410
 msgid "회복 조각입니다. 적을 가까이서 잡으면 나와요. 네 개면 체력이 한 칸 차고요."
 msgstr "É um fragmento de vida. Cai ao derrubar inimigos de perto. Quatro recuperam um coração."
 
@@ -5092,57 +5107,72 @@ msgid "밝기"
 msgstr "Brilho"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:16
+#: settings/SettingsAvTab.gd:6
+msgid "기본"
+msgstr "Padrão"
+
+#. 설정의 그래픽과 사운드 탭
+#: settings/SettingsAvTab.gd:6
+msgid "하늘색"
+msgstr "Azul-celeste"
+
+#. 설정의 그래픽과 사운드 탭
+#: settings/SettingsAvTab.gd:6
+msgid "금색"
+msgstr "Dourado"
+
+#. 설정의 그래픽과 사운드 탭
+#: settings/SettingsAvTab.gd:20
 msgid "요원"
 msgstr "Agente"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:17
-msgid "숨은 장비 색"
-msgstr "Cor secreta de equipamento"
+#: settings/SettingsAvTab.gd:21
+msgid "스킨"
+msgstr "Visual"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:23
+#: settings/SettingsAvTab.gd:28
 msgid "소리"
 msgstr "Áudio"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:24
+#: settings/SettingsAvTab.gd:29
 msgid "배경 음악"
 msgstr "Música"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:25
+#: settings/SettingsAvTab.gd:30
 msgid "효과음"
 msgstr "Efeitos sonoros"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:34
+#: settings/SettingsAvTab.gd:39
 msgid "화면"
 msgstr "Vídeo"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:36
+#: settings/SettingsAvTab.gd:41
 msgid "전체 화면"
 msgstr "Tela cheia"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:43
+#: settings/SettingsAvTab.gd:48
 msgid "터치하면 전체 화면으로 바꾸기"
 msgstr "Tela cheia ao tocar"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:49
+#: settings/SettingsAvTab.gd:54
 msgid "창 크기는 브라우저 창을 따라갑니다."
 msgstr "O jogo acompanha o tamanho da janela do navegador."
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:55
+#: settings/SettingsAvTab.gd:60
 msgid "창 크기"
 msgstr "Tamanho da janela"
 
 #. 설정의 그래픽과 사운드 탭
-#: settings/SettingsAvTab.gd:62
+#: settings/SettingsAvTab.gd:67
 msgid "에디터에서 실행하면 창 크기가 바뀌지 않을 수 있습니다."
 msgstr "Ao rodar o jogo pelo editor, o tamanho da janela pode não mudar."
 

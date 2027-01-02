@@ -165,8 +165,9 @@ func _on_meta_reset_found() -> void:
 	GameState.hidden_visit_count = 0
 	GameState.visited_arcturus = false
 	GameState.found_server_log = false
-	GameState.alt_skin_unlocked = false
-	GameState.alt_skin_enabled = false
+	GameState.gears = []
+	GameState.gear = ""
+	GameState.gold_told = false
 	GameState.save_settings()
 	_refresh_meta_status()
 

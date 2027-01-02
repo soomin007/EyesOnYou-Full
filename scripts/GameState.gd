@@ -427,10 +427,11 @@ var swapped: bool = false
 var playthrough_count: int = 0
 # 이번에 켠 뒤로 제목 화면을 지나왔는가. 저장하지 않는다. 게임에서 돌아왔을 때는 제목을 건너뛰고 메뉴부터 보인다.
 var title_passed: bool = false
-# 요원의 하늘색 장비. 제목 화면에서 숨은 키 차례(Title._KONAMI)를 누른 사람에게만 열린다. 회차를 넘어 남는다.
-var alt_skin_unlocked: bool = false
-# 그 장비를 입고 있는가. 숨은 키를 누르면 켜지고, 설정에서 끄고 켠다. 고르지 않은 사람의 요원은 파래지지 않는다.
-var alt_skin_enabled: bool = false
+# 얻은 스킨. "sky"(하늘색)는 제목 화면에서 숨은 키 차례(Title._KONAMI)를 누르면, "gold"(금색)는 전설 요원으로 엔딩을 보면 얻는다. 회차를 넘어 남는다.
+var gears: Array = []
+# 지금 입은 스킨. 비어 있으면 난이도마다 정해진 옷이다. 설정에서 고르고, 얻었다고 저절로 바뀌지 않는다(숨은 키는 스스로 누른 것이라 바로 입는다).
+var gear: String = ""
+var gold_told: bool = false      # 금색 스킨을 얻었다고 제목 화면이 알렸는가
 # 이스터에그 · 서버 복도 숨은 터미널 로그(라이벌 VEIL 복선)를 본 적 있는가(숨은 발견 기록). 영속.
 var found_server_log: bool = false
 # 첫 완주 스팅어(관측 로그, lore_expansion §3-4)를 본 적 있는가 · Credits 끝에서 1회만. 영속.
@@ -1281,6 +1282,8 @@ func record_ending(id: String) -> void:
 		endings_seen.append(id)
 	if level >= Difficulty.FIELD:
 		legend_open = true
+	if level == Difficulty.LEGEND and not gears.has("gold"):
+		gears.append("gold")
 	playthrough_count += 1
 	best_score = maxi(best_score, score)
 	# 라이벌 기억 적립(축 C) · 처리 이력 + 상충 추천 간파율(런 누적 → 영속 합산).
@@ -1308,8 +1311,9 @@ func reset_meta_memory() -> void:
 	playthrough_count = 0
 	legend_open = false
 	legend_told = false
-	alt_skin_unlocked = false
-	alt_skin_enabled = false
+	gears = []
+	gear = ""
+	gold_told = false
 	found_server_log = false
 	observer_stinger_seen = false
 	replaying = false

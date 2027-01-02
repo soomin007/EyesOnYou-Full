@@ -99,7 +99,7 @@ const CASES: Array = ["discharge", "sniper", "outage", "platform", "death_beat",
 	"map_hands", "double_pick", "title_press", "full_stops", "lobby_order", "lobby_langs", "ending_langs", "parting", "hush", "voice_langs", "say_pace", "talk_low", "reentry_hands", "drive_door", "drive_pull", "pause_holds", "held_skip", "stinger", "tunnel_pad",
 	"portrait", "key_capture", "any_pad", "bgm_wait", "bgm_duck", "new_sfx", "broken_save", "demo_save", "fullscreen_switch",
 	"tap_fullscreen", "lock_scene", "fake_clear", "touch_laptop", "key_guide", "map_finger", "pad_place", "two_keys", "veil_call", "speech", "lights_out",
-	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
+	"caption_halt", "route_mix", "trust_dots", "veil_reason", "map_hearts", "levels", "level_pick", "legend", "gold_gear", "fire_floor", "dark_fall", "dark_shots", "dark_words", "dark_call", "dark_rail", "cable_room", "box_broke", "close_hit", "lane", "rush_men", "crowd_lead", "door_rush", "last_crowd", "growth", "gun_cover", "jam_box", "truce", "way_out", "cable_light", "cable_yard", "cable_lamps", "phone_words", "held_gun", "dock", "pad_words", "map_back", "cable_steam", "cable_drip", "taken_back", "out_of_reach", "cable_weight", "cable_spark", "cable_scan", "cable_wait", "cable_core", "cable_pair", "mine", "cave", "archive_room"]
 var fails: int = 0
 var _rushed: bool = false
 
@@ -2285,14 +2285,14 @@ func _death_cause_case() -> void:
 	for id: String in ["patrol", "sniper", "drone", "bomber", "shield", "grenadier"]:
 		_check("그 적에게 쓰러졌을 때 할 말이 있다: %s" % id, VeilDialogue.DEATH_TIP.has(BestiaryData.title(id)))
 
-# 황금색 적은 한 판에 한 번만 나오고 경험치만 준다. 요원의 장비 색은 저절로 바뀌지 않고, 처음 본 적을 두고 게임을 멈추지 않는다(2026-12-27).
+# 황금색 적은 한 판에 한 번만 나오고 경험치만 준다. 요원의 모습은 저절로 바뀌지 않고, 처음 본 적을 두고 게임을 멈추지 않는다(2026-12-27).
 func _golden_case() -> void:
 	var stage: Stage = await _boot("route_back_alley", 0) as Stage
 	_clear_foes()
 	(stage.player as Player).clear_protect = true
 	GameState.player_level = 1
-	GameState.alt_skin_unlocked = false
-	GameState.alt_skin_enabled = false
+	GameState.gears = []
+	GameState.gear = ""
 	GameState.unlearn("shiny")
 	stage.subtitles._purge_subtitles()
 	await _frames(3)
@@ -2313,7 +2313,7 @@ func _golden_case() -> void:
 	await _frames(3)
 	var orbs: Array = get_tree().get_nodes_in_group("exp_orb").filter(func(o: Node) -> bool: return int(o.get("value")) == StageRewards.SHINY_ORB_VALUE)
 	_check("황금색 적은 경험치 구슬 하나를 남긴다", orbs.size() == 1, str(orbs.size()))
-	_check("요원의 장비 색이 저절로 바뀌지 않는다", not GameState.alt_skin_unlocked and not GameState.alt_skin_enabled)
+	_check("요원의 모습이 저절로 바뀌지 않는다", GameState.gears.is_empty() and GameState.gear == "")
 	RunStore.path = "user://zz_golden.cfg"
 	GameState.shiny_met = false
 	GameState.start_main_game()
@@ -6928,6 +6928,77 @@ func _levels_case() -> void:
 	GameState.level = Difficulty.FIELD
 	GameState.start_main_game()
 	await get_tree().process_frame
+
+# 금색 스킨. 전설 요원으로 엔딩을 보면 얻고, 설정에서 고른 사람만 입는다(2027-01-02 사용자 제안. 고르지 않은 보상으로 모습을 바꾸지 않는다).
+func _gold_gear_case() -> void:
+	RunStore.path = SMOKE_RUN
+	PalimpsestStore.path = SMOKE_PAGES
+	SettingsStore.path = "user://smoke_settings.cfg"
+	get_window().size = Vector2i(1280, 720)
+	var seen: Array = GameState.endings_seen.duplicate()
+	var finished: int = GameState.playthrough_count
+	var got: Array = []
+	for k in Difficulty.NAMES.size():
+		GameState.start_main_game()
+		GameState.gears = []
+		GameState.gear = ""
+		GameState.level = k
+		GameState.record_ending("extract_hi")
+		got.append(GameState.gears.has("gold"))
+	_check("전설 요원으로 엔딩을 봐야 금색 스킨을 얻는다", got == [false, false, false, false, true], str(got))
+	_check("얻었다고 저절로 입지는 않는다", GameState.gear == "" and AgentRig.suit() == Difficulty.LEGEND)
+	got = []
+	# 저장한 파일, 하늘색만 있던 때의 파일, 얻지 않은 색이 적힌 파일
+	for with: Dictionary in [{}, {"gears": null, "gear": null, "alt_skin_unlocked": true, "alt_skin_on": true}, {"gears": ["sky"], "gear": "gold"}]:
+		GameState.gears = ["gold"]
+		GameState.gear = "gold"
+		GameState.save_settings()
+		var cf := ConfigFile.new()
+		cf.load(SettingsStore.path)
+		for key: String in with:
+			cf.set_value("flags", key, with[key])
+		cf.save(SettingsStore.path)
+		GameState.gears = []
+		GameState.gear = ""
+		GameState.load_settings()
+		got.append([GameState.gears.duplicate(), GameState.gear])
+	_check("껐다 켜도 남고, 옛 파일의 하늘색을 잇고, 얻지 않은 색은 입히지 않는다", got == [[["gold"], "gold"], [["sky"], "sky"], [["sky"], ""]], str(got))
+	# 방 안의 요원과 설정 화면
+	GameState.gears = ["gold"]
+	GameState.gear = ""
+	var stage: Stage = await _boot("route_back_alley", 0) as Stage
+	_clear_foes()
+	GameState.level = Difficulty.LEGEND
+	var rig := (stage.player as Player).visual as AgentRig
+	got = []
+	var page: Node = load("res://scenes/settings.tscn").instantiate()
+	stage.add_child(page)
+	page.call("_go_tab", 1)
+	await _ticks(10)
+	var chips: Dictionary = {}
+	for b in page.find_children("*", "Button", true, false):
+		if b.has_meta("gear"):
+			chips[str(b.get_meta("gear"))] = b
+	_check("설정에는 얻은 색만 나온다", chips.keys() == ["", "gold"], str(chips.keys()))
+	for id: String in ["gold", ""]:
+		for b in page.find_children("*", "Button", true, false):
+			if b.has_meta("gear") and str(b.get_meta("gear")) == id:
+				(b as Button).pressed.emit()
+				break
+		await _ticks(6)
+		got.append([GameState.gear, float(rig.mat.get_shader_parameter("dye_gold")), float(rig.mat.get_shader_parameter("dye_rim")) > 0.0])
+	_check("고르면 그 자리에서 갈아입고, 기본을 고르면 난이도의 옷으로 돌아온다", got == [["gold", 1.0, false], ["", 0.0, true]], str(got))
+	page.queue_free()
+	GameState.gears = []
+	GameState.gear = ""
+	GameState.gold_told = false
+	GameState.endings_seen.assign(seen)
+	GameState.playthrough_count = finished
+	GameState.legend_open = false
+	GameState.legend_told = false
+	GameState.level = Difficulty.FIELD
+	GameState.level_last = Difficulty.FIELD
+	GameState.save_settings()
 
 # 전설 요원. 현장 요원이나 그 위로 엔딩을 보면 열리고, 새로 시작할 때만 고른다. 어디에서든 한 번 쓰러지면 저장이 지워지고 게임의 처음으로 간다.
 # 하는 도중에는 어디에서도 난이도를 바꿀 수 없다(2027-01-01 사용자 지시, 할로우 나이트의 강철 영혼 모드처럼).

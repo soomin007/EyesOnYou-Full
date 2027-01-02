@@ -20,10 +20,14 @@ const HOT := Color(1.0, 0.56, 0.18)
 const REVIVE := Color(0.35, 0.95, 0.60)
 
 # 난이도마다 다른 옷. 견습 요원은 연두색 훈련 조끼를 입고, 전설 요원은 검은 전투복에 쇠로 된 조끼와 보호대를 찬다(2027-01-01 사용자 제안).
-# 그림을 따로 굽지 않고 셰이더가 물들인다(actor_baked 의 dye_). [밝은 천에 곱하는 색, 조끼와 무릎 보호대의 색, 쇠처럼 되비치는 정도]. 색의 a 는 그 정도다.
+# 그림을 따로 굽지 않고 셰이더가 물들인다(actor_baked 의 dye_). cloth 는 밝은 천에 곱하는 색, vest 는 조끼와 무릎 보호대의 색이고, a 는 그 정도다.
+# 검은 옷은 어두운 방에서 윤곽의 17%가 배경에 묻혔다. 천을 조금 밝히고 윤곽에 빛(rim)을 걸어 8%로 줄였다. 흰 옷은 3%다(2027-01-02).
+# 금색(GOLD)은 전설 요원으로 엔딩을 보고 설정에서 고른 사람이 난이도와 관계없이 입는다(GameState.gear).
+const GOLD: int = 100
 const CLOTHES: Dictionary = {
-	Difficulty.STORY: [Vector4(1.0, 1.0, 1.0, 0.0), Vector4(0.30, 0.72, 0.16, 1.0), 0.0],
-	Difficulty.LEGEND: [Vector4(0.070, 0.076, 0.095, 1.0), Vector4(0.50, 0.55, 0.62, 1.0), 1.0],
+	Difficulty.STORY: {"vest": Vector4(0.30, 0.72, 0.16, 1.0)},
+	Difficulty.LEGEND: {"cloth": Vector4(0.10, 0.11, 0.14, 1.0), "vest": Vector4(0.60, 0.66, 0.74, 1.0), "steel": 1.0, "rim": 1.8},
+	GOLD: {"gold": 1.0},
 }
 
 const GUN_LEN: float = 15.8          # 손잡이에서 총구까지. 화력 강화로 조금 길어진다(_tip_x). 개머리까지 모두 24.6 이고, 사람 키로 치면 83cm 다
@@ -191,17 +195,21 @@ func rise() -> void:
 	_down = -1.0
 	_drop = null
 
-var _clad: int = Difficulty.FIELD      # 지금 입은 옷의 난이도. 일시정지 화면에서 난이도를 바꾸면 그 자리에서 갈아입는다
+var _clad: int = Difficulty.FIELD      # 지금 입은 옷(CLOTHES 의 이름). 일시정지 화면에서 난이도나 스킨을 바꾸면 그 자리에서 갈아입는다
+
+static func suit() -> int:
+	return GOLD if GameState.gear == "gold" else GameState.level
 
 func _clothe() -> void:
-	_clad = GameState.level
-	var how: Array = CLOTHES.get(_clad, [Vector4.ZERO, Vector4.ZERO, 0.0])
-	mat.set_shader_parameter("dye_cloth", how[0])
-	mat.set_shader_parameter("dye_vest", how[1])
-	mat.set_shader_parameter("dye_steel", how[2])
+	_clad = suit()
+	var how: Dictionary = CLOTHES.get(_clad, {})
+	mat.set_shader_parameter("dye_cloth", how.get("cloth", Vector4.ZERO))
+	mat.set_shader_parameter("dye_vest", how.get("vest", Vector4.ZERO))
+	for k: String in ["steel", "gold", "rim"]:
+		mat.set_shader_parameter("dye_" + k, float(how.get(k, 0.0)))
 
 func _process(delta: float) -> void:
-	if _clad != GameState.level and baked != "":
+	if _clad != suit() and baked != "":
 		_clothe()
 	super._process(delta)
 	if clock < 0.25:

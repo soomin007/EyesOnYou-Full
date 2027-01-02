@@ -1,7 +1,11 @@
 class_name SettingsAvTab
 extends MarginContainer
 
-# 설정 창의 그래픽 / 사운드 탭. 전체화면, 창 크기, 숨은 스킨, 볼륨.
+# 설정 창의 그래픽 / 사운드 탭. 전체화면, 창 크기, 요원의 스킨, 볼륨.
+
+const GEARS: Dictionary = {"": "기본", "sky": "하늘색", "gold": "금색"}
+
+var _gear_row: HFlowContainer = null
 
 func _init() -> void:
 	name = "Av"
@@ -9,14 +13,15 @@ func _init() -> void:
 
 	v.add_child(_make_display_section())
 
-	# 하늘색 장비를 연 사람에게만 보인다. 모르는 사람에게는 있다는 것을 알리지 않는다.
-	if GameState.alt_skin_unlocked:
-		var skin_section := SettingsWidgets.column(UiKit.S1)
-		v.add_child(skin_section)
-		skin_section.add_child(SettingsWidgets.header("요원"))
-		var sk: UiSwitch = SettingsWidgets.toggle("숨은 장비 색", GameState.alt_skin_enabled)
-		sk.toggled.connect(_on_skin_toggled)
-		skin_section.add_child(sk)
+	# 스킨을 하나라도 얻은 사람에게만 보이고, 얻은 것만 늘어놓는다.
+	if not GameState.gears.is_empty():
+		var gear := SettingsWidgets.column(UiKit.S2)
+		v.add_child(gear)
+		gear.add_child(SettingsWidgets.header("요원"))
+		gear.add_child(UiKit.label("스킨", SettingsWidgets.read_size(), UiKit.TEXT))
+		_gear_row = SettingsWidgets.wrap()
+		gear.add_child(_gear_row)
+		_refresh_gear_buttons()
 
 	var section_b := SettingsWidgets.column(UiKit.S1)
 	v.add_child(section_b)
@@ -115,15 +120,34 @@ func _on_auto_fullscreen_toggled(pressed: bool) -> void:
 	GameState.save_settings()
 	SfxPlayer.play("ui_slider_tick")
 
-# 숨은 스킨(대체 색) 입기 토글: 해금 플래그는 건드리지 않는다. 살아있는 플레이어가 있으면
-# 즉시 반영. "다음 스테이지부터"는 안 바뀐 걸로 오인됨(사용자 2026-08-16).
-func _on_skin_toggled(pressed: bool) -> void:
-	GameState.alt_skin_enabled = pressed
+# 스킨 단추. 지금 입은 것에는 체크를 그려 넣는다.
+func _refresh_gear_buttons() -> void:
+	var held: String = "-"
+	for c in _gear_row.get_children():
+		if (c as Control).has_focus():
+			held = str(c.get_meta("gear"))
+		_gear_row.remove_child(c)
+		c.queue_free()
+	for id: String in GEARS:
+		if id != "" and not GameState.gears.has(id):
+			continue
+		var btn: Button = SettingsWidgets.small(GEARS[id], id == GameState.gear)
+		btn.set_meta("gear", id)
+		btn.pressed.connect(_on_gear_pressed.bind(id))
+		_gear_row.add_child(btn)
+		if id == held:
+			UiKit.focus_soon(btn)
+
+# 이름(Player)으로 부르면 설정 창이 스테이지의 스크립트까지 읽으므로 무리 이름으로 찾아 부른다(tools/load_order.py).
+# 게임 중에 바꾸면 그 자리에서 갈아입는다. "다음 스테이지부터"로 하면 바뀌지 않은 것으로 오인된다(2026-08-16 사용자 지적).
+func _on_gear_pressed(id: String) -> void:
+	GameState.gear = id
 	var p := get_tree().get_first_node_in_group("player")
-	if p != null and p.has_method("refresh_alt_skin"):
-		p.call("refresh_alt_skin")
+	if p != null and p.has_method("refresh_gear"):
+		p.call("refresh_gear")
 	GameState.save_settings()
 	SfxPlayer.play("ui_slider_tick")
+	_refresh_gear_buttons()
 
 func _on_window_size_pressed(index: int) -> void:
 	GameState.window_size_index = index

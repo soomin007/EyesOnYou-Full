@@ -35,6 +35,7 @@ var _level: int = Difficulty.FIELD    # 고르고 있는 난이도
 var _level_says: Array = []           # 그 난이도의 규칙을 적는 칸 넷(Difficulty.RULES 와 차례가 같다)
 var _level_table: Control = null      # 그 칸들이 든 표
 var _level_shut: Control = null       # 아직 열리지 않은 난이도에 초점이 있을 때 표 대신 보이는 글
+var _level_prize: Control = null      # 표의 마지막 줄. 전설 요원으로 엔딩을 보면 얻는 것을 적는다. 다른 난이도에는 없다
 var _level_note: Label = null         # 제목 밑의 한 줄. 전설 요원에서만 다른 말을 한다
 var _level_mask: GlitchWord = null    # 아직 열리지 않은 이름을 가리는 글리치
 var _leaving: bool = false            # 시작을 눌러 문이 열린 뒤
@@ -115,6 +116,7 @@ func _rebuild() -> void:
 	_level_says.clear()
 	_level_table = null
 	_level_shut = null
+	_level_prize = null
 	_level_note = null
 	_level_mask = null
 	match state:
@@ -331,6 +333,10 @@ func _build_main() -> void:
 		GameState.legend_told = true
 		GameState.save_settings()
 		_toast("전설 요원 난이도가 열렸습니다.", UiKit.VEIL, 3.6)
+	elif GameState.gears.has("gold") and not GameState.gold_told:
+		GameState.gold_told = true
+		GameState.save_settings()
+		_toast("금색 스킨을 얻었습니다. 설정에서 바꾸세요.", UiKit.VEIL, 5.0)
 
 # 초점이 옮겨 가는 길. rows 는 위에서 아래로 놓인 줄이고 줄마다 왼쪽부터 담는다. 위아래로는 이웃한 줄로, 좌우로는 같은 줄에서 옮겨 간다.
 # 맨 위와 맨 아래는 서로 이어진다. 칸의 수가 다른 줄로 갈 때는 늘 첫 칸으로 간다. 전에는 한 칸짜리 줄에 이웃을 두 번 적어
@@ -462,17 +468,17 @@ func _build_rules(at: Vector2, mid: float) -> void:
 		var most: int = 1
 		for lv in Difficulty.NAMES.size():
 			most = maxi(most, UiKit.by_sentence(Difficulty.rules(lv)[k], px, room).count("\n") + 1)
-		var row: HBoxContainer = UiKit.row(0)
-		row.custom_minimum_size.y = roundf(px * 1.34 * most + (26.0 if not tight else 14.0))
-		tall += row.custom_minimum_size.y + 1.0
-		var what: Label = UiKit.label(Difficulty.RULES[k], px, REST.lightened(0.12))
-		what.custom_minimum_size.x = name_w
-		row.add_child(what)
-		var says: Label = UiKit.para("", px, LIT, room)
-		row.add_child(says)
-		_level_says.append(says)
-		list.add_child(row)
+		var high: float = roundf(px * 1.34 * most + (26.0 if not tight else 14.0))
+		tall += high + 1.0
+		_level_says.append(_rule_row(list, Difficulty.RULES[k], "", px, name_w, room, high))
 		list.add_child(UiKit.divider(line))
+	# 얻은 사람에게는 더 적지 않는다. 줄이 하나 늘어도 위의 네 줄은 제자리에 있도록 높이(tall)에 넣지 않는다.
+	if not GameState.gears.has("gold"):
+		_level_prize = UiKit.column(0)
+		list.add_child(_level_prize)
+		var what: String = UiKit.by_sentence(Loc.t("엔딩을 보면 금색 스킨을 얻습니다."), px, room)
+		_rule_row(_level_prize, "보상", what, px, name_w, room, roundf(px * 1.34 * (what.count("\n") + 1) + (26.0 if not tight else 14.0)))
+		_level_prize.add_child(UiKit.divider(line))
 	list.position = Vector2(at.x, mid - tall * 0.5).round()
 	if not _shut(Difficulty.LEGEND):
 		return
@@ -484,11 +490,25 @@ func _build_rules(at: Vector2, mid: float) -> void:
 	how.position = Vector2(at.x, mid - how.get_combined_minimum_size().y * 0.5).round()
 	_level_shut = how
 
+# 표의 한 줄. 왼쪽에 이름을, 오른쪽에 값을 적고 값을 적는 칸을 돌려준다.
+func _rule_row(into: Control, title: String, says: String, px: int, name_w: float, room: float, high: float) -> Label:
+	var row: HBoxContainer = UiKit.row(0)
+	row.custom_minimum_size.y = high
+	var what: Label = UiKit.label(title, px, REST.lightened(0.12))
+	what.custom_minimum_size.x = name_w
+	row.add_child(what)
+	var l: Label = UiKit.para(says, px, LIT, room)
+	row.add_child(l)
+	into.add_child(row)
+	return l
+
 func _on_level_focused(k: int) -> void:
 	_level = k
 	var shut: bool = _shut(k)
 	art.level(TitleBaked.DARK if shut else k)
 	_level_table.visible = not shut
+	if _level_prize != null:
+		_level_prize.visible = k == Difficulty.LEGEND
 	if _level_shut != null:
 		_level_shut.visible = shut
 	# 시작하면 끝날 때까지 바꾸지 못하는 난이도는 전설 요원 하나다. 고르기 전에 알려 준다.
@@ -697,14 +717,14 @@ const _KONAMI: Array = [KEY_UP, KEY_UP, KEY_DOWN, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
 var _konami_idx: int = 0
 
 func _track_konami(ev: InputEventKey) -> void:
-	if GameState.alt_skin_unlocked:
+	if GameState.gears.has("sky"):
 		return
 	if ev.keycode == int(_KONAMI[_konami_idx]):
 		_konami_idx += 1
 		if _konami_idx >= _KONAMI.size():
 			_konami_idx = 0
-			GameState.alt_skin_unlocked = true
-			GameState.alt_skin_enabled = true
+			GameState.gears.append("sky")
+			GameState.gear = "sky"
 			GameState.save_settings()
 			_show_skin_unlock_toast()
 	else:
@@ -712,7 +732,7 @@ func _track_konami(ev: InputEventKey) -> void:
 		_konami_idx = 1 if ev.keycode == int(_KONAMI[0]) else 0
 
 func _show_skin_unlock_toast() -> void:
-	_toast("숨은 장비 색이 열렸습니다. 다음 게임부터 적용됩니다.", UiKit.VEIL, 2.8)
+	_toast("하늘색 스킨을 얻었습니다. 지금부터 적용됩니다.", UiKit.VEIL, 2.8)
 
 func _toast(body: String, col: Color, hold: float) -> void:
 	var p: PanelContainer = UiKit.panel(UiKit.S4, UiKit.S2 + 2, 0.97, false)

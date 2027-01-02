@@ -12,7 +12,7 @@ const SEED: int = 20261222
 const STAGE_SCENE: String = "res://scenes/stage.tscn"
 
 const JOBS: Array = [
-	"title", "title_menu", "title_continue", "title_level", "title_level_rookie", "title_level_story", "title_level_veteran", "title_level_shut", "title_level_legend", "title_opened", "title_doors", "title_doors_again", "title_confirm", "title_language",
+	"title", "title_menu", "title_continue", "title_level", "title_level_rookie", "title_level_story", "title_level_veteran", "title_level_shut", "title_level_legend", "title_opened", "title_gold", "title_doors", "title_doors_again", "title_confirm", "title_language",
 	"routemap_first", "routemap", "routemap_s2", "routemap_held", "routemap_act2", "routemap_outage", "routemap_act3", "routemap_lab", "routemap_act4",
 	"routemap_lure", "routemap_act5", "routemap_exit", "routemap_names", "briefing_first", "briefing_last", "briefing_talk", "briefing_act2", "briefing_act3",
 	"briefing_act4", "briefing_act5", "levelup", "levelup_first", "levelup_long", "levelup_overflow", "levelup_all", "skilltree",
@@ -974,6 +974,14 @@ func _job(id: String) -> void:
 			await _save(id)
 			await _clean(n)
 			GameState.legend_open = false
+		"title_gold":                               # 전설 요원으로 엔딩을 보고 메뉴에 처음 돌아온 때
+			_fake_saves(false, [])
+			GameState.gears = ["gold"]
+			GameState.gold_told = false
+			var n: Node = await _title("")
+			await _save(id)
+			await _clean(n)
+			GameState.gears = []
 		"title_doors_again":
 			GameState.tutorial_done = true        # 튜토리얼을 마친 사람에게는 "바로 시작"을 먼저 권한다
 			var n: Node = await _title("STATE_DOORS")
@@ -1125,7 +1133,9 @@ func _job(id: String) -> void:
 		"settings", "settings_av", "settings_access", "settings_data", "settings_credits", "settings_debug", "settings_debug_low", "settings_capture":
 			_fresh(0)
 			GameState.debug_unlocked = id.begins_with("settings_debug")
-			GameState.alt_skin_unlocked = id == "settings_av"
+			if id == "settings_av":
+				GameState.gears = ["sky", "gold"]
+				GameState.gear = "gold"
 			var n := _scene("res://scenes/settings.tscn")
 			await _frames(20)
 			var t: TabContainer = n.get("tabs") as TabContainer
@@ -1142,7 +1152,8 @@ func _job(id: String) -> void:
 				(n.get("keybind_tab") as SettingsKeybindTab).first_button().pressed.emit()
 				await _frames(4)
 			await _save(id)
-			GameState.alt_skin_unlocked = false
+			GameState.gears = []
+			GameState.gear = ""
 			await _clean(n)
 		"death", "death_boss", "death_many", "death_rookie", "death_legend", "death_level":
 			_fresh(3)

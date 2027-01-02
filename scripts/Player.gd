@@ -94,7 +94,7 @@ var jumps_used: int = 0
 var shots_fired: int = 0   # 이 스테이지 발포 수(스테이지마다 새 Player라 0에서 시작). 평화주의 이스터에그 판정.
 # 이스터에그 · 숨은 대체 색(스킨). 잠금 해제 시 visual.modulate로 시안 틴트 적용.
 # 플래시(부활 등)가 visual.modulate를 리셋할 때 흰색이 아니라 이 값으로 되돌려 스킨이 유지되게 한다.
-const ALT_SKIN_TINT: Color = Color(0.68, 1.0, 1.22)
+const SKY_TINT: Color = Color(0.68, 1.0, 1.22)
 var _skin_tint: Color = Color(1, 1, 1)
 var _coyote_t: float = 0.0       # 바닥을 떠난 뒤 지상 점프가 아직 유효한 잔여 시간
 var _jump_buffer_t: float = 0.0  # 착지 직전 누른 점프 입력을 기억하는 잔여 시간
@@ -176,14 +176,11 @@ var _veiled: float = 1.0         # 어둠에 숨은 동안 막이 옅어지는 �
 var shield_spent: bool = false
 var shield_recharge_t: float = 0.0
 
-# 숨은 스킨 토글 즉시 반영: 설정 오버레이에서 그룹 "player" 경유로 호출. 플래시 리셋 목표
+# 설정에서 스킨을 바꾸면 바로 반영한다. 설정 창이 그룹 "player" 로 찾아 부른다. 금색은 AgentRig 가 스스로 갈아입고, 여기서는 하늘색만 맡는다. 플래시 리셋 목표
 # (_skin_tint)까지 함께 바꿔야 이후 부활·피격 플래시가 옛 색으로 되돌리지 않는다.
 # 알파는 보존: invuln 깜빡임(modulate.a)이 진행 중일 수 있다.
-func refresh_alt_skin() -> void:
-	if GameState.alt_skin_unlocked and GameState.alt_skin_enabled:
-		_skin_tint = ALT_SKIN_TINT
-	else:
-		_skin_tint = Color(1, 1, 1)
+func refresh_gear() -> void:
+	_skin_tint = SKY_TINT if GameState.gear == "sky" else Color(1, 1, 1)
 	if visual != null:
 		visual.modulate = Color(_skin_tint.r, _skin_tint.g, _skin_tint.b, visual.modulate.a)
 
@@ -197,11 +194,7 @@ func _ready() -> void:
 	add_child(listener)
 	listener.make_current()
 	visual = CharacterArt.build_player(self)
-	# 이스터에그 · 대체 색 잠금 해제 + 설정에서 켜져 있을 때만 시안 틴트 적용(visual.modulate).
-	# 이후 플래시 리셋도 이 값으로. 토글 = 설정 그래픽 탭(해금 시에만 노출).
-	if GameState.alt_skin_unlocked and GameState.alt_skin_enabled and visual != null:
-		_skin_tint = ALT_SKIN_TINT
-		visual.modulate = _skin_tint
+	refresh_gear()
 	torso = visual.get_node_or_null("Torso")
 	_refresh_skill_charges()
 	# 스킬 부착물(파우치·윙 등) · 초기 1회 + 스킬 변경 시 갱신(성장 가시화).
