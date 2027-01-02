@@ -493,7 +493,7 @@ def core_end() -> list[Pic]:
     pics.append(Pic("shade", shut, np.zeros(al.shape[:2] + (3,), np.float32), al, "shade", quality=70, on=lit))
     pics.append(cut_out("drive", drive, look, "card", shine=False, quality=90, on=lit))
     pics.append(cut_out("lip", lip, look, "lip", shine=False, quality=88, on=lit))
-    # 드라이브의 틈에서 새는 빛. 올은 드라이브와 함께 움직이고, 받침에 떨어진 것은 그 자리에 남는다
+    # 드라이브의 표시등 열다섯 개가 내는 빛. 등은 드라이브와 함께 움직이고, 받침에 떨어진 빛은 그 자리에 남는다
     seam = cv2.GaussianBlur(eye.c * eye.al, (0, 0), 0.5)
     pics.append(Pic("thread", eye, over_light(seam, drive.c * drive.al, look), None, "thread", "light", 90, wave=BREATH, on=lit))
     pics.append(halo(eye, drive, look))
