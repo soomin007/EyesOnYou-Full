@@ -38,7 +38,6 @@ const ROOMS: Array = [
 			],
 			"shield": [
 				{"pos": Vector2(1160, 600), "face": -1},
-				{"pos": Vector2(2240, 600), "face": -1},
 				{"pos": Vector2(2300, 600), "face": -1},
 			],
 			"patrol": [
@@ -51,12 +50,12 @@ const ROOMS: Array = [
 		},
 		"rush": [
 			{"x": 1240.0, "men": [{"kind": "shield", "x": 1560.0}, 1610.0, 860.0]},
-			{"x": 2200.0, "men": [{"x": 2560.0, "ace": true}, {"kind": "shield", "x": 2610.0}, 2660.0, 1820.0]},
+			{"x": 2200.0, "men": [{"kind": "shield", "x": 2600.0}, 2660.0, 1820.0]},
 		],
 	},
 	{
 		"route": "route_warehouse", "seg": 1, "stage": 4,
-		"heal": [Vector2(2480, 570), Vector2(3540, 570)],
+		"heal": [Vector2(1640, 570), Vector2(2480, 570), Vector2(3540, 570)],
 		"enemies": {
 			"grenadier": [
 				{"pos": Vector2(880, 600), "face": -1, "arms": "tube"},
@@ -85,14 +84,14 @@ const ROOMS: Array = [
 			],
 		},
 		"rush": [
-			{"x": 1440.0, "men": [{"x": 1700.0, "tough": true}, 1745.0, 1790.0, 1230.0]},
+			{"x": 1440.0, "men": [{"x": 1700.0, "tough": true}, 1745.0, 1230.0]},
 			{"x": 2400.0, "men": [{"x": 2640.0, "tough": true}, {"x": 2685.0, "tough": true}, 2730.0, 2160.0]},
 			{"x": 3360.0, "men": [{"kind": "shield", "x": 3640.0}, 3690.0, 3735.0, 3070.0]},
 		],
 	},
 	{
 		"route": "route_testing_grounds", "seg": 0, "stage": 5,
-		"heal": [Vector2(2820, 570), Vector2(4560, 570)],
+		"heal": [Vector2(1760, 570), Vector2(2820, 570), Vector2(4560, 570)],
 		"enemies": {
 			"patrol": [
 				{"pos": Vector2(900, 600), "face": -1, "ace": true, "arms": "mg"},
@@ -104,12 +103,12 @@ const ROOMS: Array = [
 			],
 			"sniper": [{"pos": Vector2(1980, 428), "face": -1, "post": true, "arms": "rifle"}, {"pos": Vector2(4960, 448), "face": -1, "post": true, "arms": "rifle"}],
 			"grenadier": [{"pos": Vector2(2560, 600), "face": -1, "arms": "tube"}],
-			"shield": [{"pos": Vector2(3240, 600), "face": -1}, {"pos": Vector2(3300, 600), "face": -1}],
+			"shield": [{"pos": Vector2(3240, 600), "face": -1}],
 		},
 		"rush": [
 			{"x": 920.0, "men": [1300.0, 1350.0, 1400.0, 520.0]},
 			{"x": 960.0, "men": [1360.0, 1410.0, 1460.0, 560.0]},
-			{"x": 2020.0, "men": [{"kind": "shield", "x": 2330.0}, {"x": 2390.0, "tough": true}, 2440.0, 1640.0]},
+			{"x": 2020.0, "men": [{"kind": "shield", "x": 2330.0}, 2390.0]},
 			{"x": 2960.0, "men": [{"kind": "shield", "x": 3360.0}, 3410.0, 2600.0]},
 			{"x": 3880.0, "men": [4240.0, 4290.0, 4340.0, 4390.0, 3500.0]},
 			{"x": 3920.0, "men": [{"x": 4290.0, "ace": true}, 4340.0, 4390.0, 3560.0]},
