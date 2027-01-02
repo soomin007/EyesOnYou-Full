@@ -825,12 +825,14 @@ func _fallen_gun_case() -> void:
 	var found: Array = guns.call()
 	_check("발판 위의 저격수가 쓰러지면 저격총이 요원이 있는 바닥까지 떨어진다", found.size() == 1 and (found[0] as FallenArm).kind == Arms.RIFLE and (found[0] as FallenArm)._rest
 			and (found[0] as FallenArm).global_position.y > high + 200.0 and (found[0] as FallenArm).global_position.x < 1500.0, str(found.map(func(f: FallenArm) -> Vector2: return f.global_position)))
+	HealShardPips.pop_over(p)                        # 가까이에서 쓰러뜨리면 조각을 얻자마자 총을 집는다
 	if found.size() == 1:
 		p.global_position = Vector2((found[0] as FallenArm).global_position.x, stage.GROUND_Y - 1.0)
 	await _ticks(4)
-	HealShardPips.pop_over(p)
 	var pips := p.get_node("HealPop") as Node2D
-	_check("회복 조각 표시가 남은 탄 표시를 가리지 않는다", pips.position.y + 15.0 < RoundsMark.AT.y - 8.0, str(pips.position))
+	_check("떠 있던 회복 조각 표시가 남은 탄 표시 위로 비켜난다", pips.position.y + 15.0 < RoundsMark.AT.y - 8.0, str(pips.position))
+	HealShardPips.pop_over(p)
+	_check("총을 든 채로 얻은 조각의 표시도 남은 탄 표시를 가리지 않는다", pips.position.y + 15.0 < RoundsMark.AT.y - 8.0, str(pips.position))
 	_check("그 위로 지나가면 줍는다", p.arm is HeldArm and (p.arm as HeldArm).kind == Arms.RIFLE and (p.arm as HeldArm).left == Arms.full(Arms.RIFLE))
 	HeldArm.carry(p, GameState.room_ahead())
 	await _ticks(30)

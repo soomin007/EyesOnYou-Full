@@ -73,8 +73,6 @@ static func pop_over(who: Node2D) -> void:
 		p = Pop.new()
 		p.name = "HealPop"
 		who.add_child(p)
-	var arm: Variant = who.get("arm")      # 주운 총에 남은 탄이 같은 자리에 떠 있으면 그 위에 띄운다
-	p.position = Vector2(0.0, float(arm.call("top")) - 18.0 if arm is Node and is_instance_valid(arm) else Pop.HIGH)
 	p.restart()
 
 class Pop extends Node2D:
@@ -88,12 +86,18 @@ class Pop extends Node2D:
 	func restart() -> void:
 		_left = LIFE
 		_n = GameState.heal_shards
+		position = Vector2(0.0, _spot())
 		queue_redraw()
+	# 주운 총에 남은 탄이 같은 자리에 떠 있으면 그 위다. 조각을 얻자마자 총을 집기도 하므로 떠 있는 동안 계속 본다.
+	func _spot() -> float:
+		var arm: Variant = get_parent().get("arm")
+		return float(arm.call("top")) - 18.0 if arm is Node and is_instance_valid(arm) else HIGH
 	func _process(delta: float) -> void:
 		_left -= delta
 		if _left <= 0.0:
 			queue_free()
 			return
+		position.y = minf(position.y, _spot())
 		modulate.a = minf(1.0, _left / FADE)
 		queue_redraw()
 	func _draw() -> void:
