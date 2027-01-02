@@ -4337,7 +4337,7 @@ func _fullscreen_switch_case() -> void:
 	var sw: UiSwitch = all.filter(func(b: Button) -> bool: return b is UiSwitch)[0]
 	_check("전체 화면이 아니면 꺼짐으로 보인다", not sw.button_pressed)
 	sw.set_pressed_no_signal(true)
-	get_window().size = Vector2i(1280, 720)
+	get_window().size = Vector2i(1200, 700)      # 지금과 다른 크기여야 바뀌었다는 신호가 나간다. 규칙은 모두 1280x720 에서 시작한다(_tidy)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_check("스위치를 거치지 않고 화면이 바뀌면 따라간다", not sw.button_pressed)
