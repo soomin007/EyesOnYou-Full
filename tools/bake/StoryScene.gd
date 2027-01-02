@@ -53,8 +53,10 @@ func _soft(from: Vector3, to: Vector3, wide: float, e: float, col: Color, group:
 
 # ── 드라이브 ──────────────────────────────────────────────
 # 서버에서 뽑아 손에 쥐고 나올 수 있는 납작한 쇠 카트리지다. 단위는 처리 화면의 1px 이고 너비 192, 높이 116, 두께 24 다. 원점은 앞판의 가운데다.
-# 모양과 겉은 gl/shape_drive.comp 와 gl/matter_drive.comp 에 있다. 얼굴도 손잡이도 없다. 가운데의 좁은 틈 속에 VEIL 의 천과 같은 올이 촘촘히 늘어져 있다.
-# 꺼진 올은 _drive 가 걸고 빛나는 올은 _lit 이 건다. 빛나는 올만 다른 층에 담아야 게임에서 숨 쉬게 할 수 있다.
+# 모양과 겉은 gl/shape_drive.comp 와 gl/matter_drive.comp 에 있다. 얼굴도 손잡이도 없다. 가운데의 좁은 창 속에 네모난 표시등이 같은 간격으로 늘어서 있다.
+# 꺼진 표시등은 _drive 가, 켜진 것은 _lit 이 놓는다. 켜진 것만 다른 층에 담아야 게임에서 밝기를 바꿀 수 있다.
+# 전에는 VEIL 의 천과 같은 빛의 올을 이 속에 늘어뜨렸다. 올마다 조금씩 기울어 있어서, 크게 보면 곧은 것과 기운 것이 섞인 빗금일 뿐이었다.
+# "어떤 건 수직이고 어떤 건 기울어져있는 건 뭘 표현하고자 한 거야?"(2027-01-02 사용자). 서버 장비에서 늘 보는 것으로 바꿨다.
 
 var org := Vector3.ZERO
 var turn := Basis.IDENTITY
@@ -63,6 +65,11 @@ var big: float = 1.0
 const SHELL := Color(0.088, 0.098, 0.114)
 const SLIT_Y: float = -3.0       # 틈의 가운데
 const GOLD := Color(0.80, 0.55, 0.23)
+# 창 속의 표시등. 몇 개인가, 하나의 너비와 높이, 가운데에서 가운데까지의 거리, 앞판에서 들어간 깊이
+const PIPS: int = 15
+const PIP := Vector2(5.6, 4.6)
+const PIP_STEP: float = 7.7
+const PIP_Z: float = -7.0
 
 func _to(v: Vector3) -> Vector3:
 	return org + turn * (v * big)
@@ -92,24 +99,17 @@ func _drive(seen: float, led: float, hot: float = 0.0, soot: float = 0.0) -> voi
 	var gold: Color = GOLD.lerp(Color(0.030, 0.026, 0.022), 0.9 * clampf(soot - 0.4, 0.0, 1.0))      # 불에 그을리면 단자도 검어진다
 	k.put(Tracer.DRIVE, _to(Vector3(0.0, 0.0, -12.0)), Vector3(96.0, 58.0, 12.0) * big, Tracer.DRIVE_SKIN,
 		{"quat": turn.get_rotation_quaternion(), "a": Vector4(big, 0.0, 0.0, 0.0), "tint": Color(0.385, 0.392, 0.405), "wear": 0.62, "seed": 11, "b": Vector4(hot, soot, 0.0, 0.0)})
-	if big < 0.3:      # 결말에서는 손톱만 하게 보인다. 올을 낱낱이 걸지 않고 빛나는 줄 하나로 둔다
+	if big < 0.3:      # 결말에서는 손톱만 하게 보인다. 표시등을 낱낱이 놓지 않고 빛나는 줄 하나로 둔다
 		if seen > 0.0:
 			var keep: int = k.kind
 			k.kind = Kit.LENS
 			_db(Vector3(-57.0, SLIT_Y - 6.0, -4.0), Vector3(57.0, SLIT_Y + 6.0, 1.0), Kit.M.LAMP, {"tint": Color(0.30, 0.86, 1.0), "b": Vector4(1.9 * seen, 0.0, 0.0, 0.0), "r": 0.0})
 			k.kind = keep
 	else:
-		var d: RandomNumberGenerator = st.dice(Vector3(5.0, 8.0, 1.0))
-		var x: float = -61.0
-		while x < 61.0:      # 꺼진 올. 두 겹으로 촘촘하다
-			for z in [-15.5, -11.0]:
-				var r: float = d.randf_range(0.42, 0.74)
-				var lean: float = d.randf_range(-1.1, 1.1)
-				k.bar(Kit.S.CYL, _to(Vector3(x - lean, SLIT_Y - 5.0, float(z) + d.randf_range(-1.6, 1.6))), _to(Vector3(x + lean, SLIT_Y + 5.0, float(z) + d.randf_range(-1.6, 1.6))), r * big, r * big, Kit.M.PLAIN, {"tint": Color(0.045, 0.118, 0.138) * d.randf_range(0.6, 1.4), "b": Vector4(0.0, 0.8, 0.0, 0.0)})
-			x += d.randf_range(1.05, 1.75)
-	if seen > 0.0:      # 틈의 아가리에서 새는 빛. 올이 몰린 데가 밝다
-		for e in [[-48.0, 0.6], [-24.0, 1.3], [0.0, 0.8], [24.0, 1.1], [48.0, 0.7]]:
-			k.rect_light(_to(Vector3(float(e[0]), SLIT_Y, -7.0)), turn.x * 12.0 * big, turn.y * 3.2 * big, turn.z, CYAN, 2.2 * seen * float(e[1]), 70.0, 89.0, G.EYE)
+		_pips(Kit.M.PLAIN, {"tint": Color(0.030, 0.052, 0.060)}, PIP_Z - 1.2)
+	if seen > 0.0:      # 틈의 아가리에서 새는 빛. 어느 자리나 고르다
+		for x: float in [-48.0, -24.0, 0.0, 24.0, 48.0]:
+			k.rect_light(_to(Vector3(x, SLIT_Y, -7.0)), turn.x * 12.0 * big, turn.y * 3.2 * big, turn.z, CYAN, 1.98 * seen, 70.0, 89.0, G.EYE)
 	# 서버에 꽂히던 금빛 단자. 전원이 지나는 것은 길고 넓다
 	var fx: float = -56.0
 	for i in 12:
@@ -124,30 +124,18 @@ func _drive(seen: float, led: float, hot: float = 0.0, soot: float = 0.0) -> voi
 	else:
 		k.put(Kit.S.BALL, _to(Vector3(56.0, 50.0, -2.8)), Vector3(2.3, 2.3, 1.6) * big, Kit.M.PLAIN, {"tint": Color(0.10, 0.052, 0.018)})
 
-# 빛나는 올. 가는 올이 촘촘히 깔리고, 굵고 밝은 올 몇 가닥이 고르지 않게 섞여 그 앞을 지난다. 천의 주름처럼 몰린 데는 더 밝다
+# 켜진 표시등. 빛은 표시등이 내고, 사이의 바탕에도 조금 번진다
 func _lit(seen: float) -> void:
-	var d: RandomNumberGenerator = st.dice(Vector3(7.0, 3.0, 12.0))
 	var keep: int = k.kind
 	k.kind = Kit.LENS
-	var x: float = -60.6
-	while x < 60.6:
-		var fold: float = _fold(x)
-		_ray(d, x, -9.6 + 2.0 * fold, d.randf_range(0.26, 0.40), (0.05 + 0.42 * fold) * d.randf_range(0.3, 1.4) * seen, 0.7)
-		x += d.randf_range(1.2, 2.1)
-	x = -58.0
-	while x < 59.0:
-		var fold: float = _fold(x)
-		_ray(d, x, -6.6, d.randf_range(0.46, 0.80), (0.16 + 1.15 * fold) * d.randf_range(0.5, 1.35) * seen, 0.5)
-		x += d.randf_range(2.6, 7.6) * lerpf(1.35, 0.7, fold)
+	_db(Vector3(-58.5, SLIT_Y - 3.4, PIP_Z - 2.4), Vector3(58.5, SLIT_Y + 3.4, PIP_Z - 1.4), Kit.M.LAMP, {"tint": CYAN, "b": Vector4(0.16 * seen, 0.0, 0.0, 0.0), "r": 0.4})
+	_pips(Kit.M.LAMP, {"tint": CYAN.lerp(Color(0.72, 0.96, 1.0), 0.35), "b": Vector4(1.25 * seen, 0.0, 0.0, 0.0)}, PIP_Z)
 	k.kind = keep
 
-func _fold(x: float) -> float:
-	return pow(0.5 + 0.5 * sin(x * 0.131 + 1.7 * sin(x * 0.041 + 2.0) + 0.9), 1.6)
-
-func _ray(d: RandomNumberGenerator, x: float, z: float, r: float, power: float, stray: float) -> void:
-	var lean: float = 0.9 * sin(x * 0.09 + 1.0) + d.randf_range(-stray, stray)
-	k.bar(Kit.S.CYL, _to(Vector3(x - lean, SLIT_Y - 5.0, z)), _to(Vector3(x + lean, SLIT_Y + 5.0, z + d.randf_range(-0.8, 0.8))), r * big, r * big, Kit.M.LAMP,
-		{"tint": CYAN.lerp(Color(0.72, 0.96, 1.0), clampf(power * 0.45, 0.0, 0.8)), "b": Vector4(power, 0.0, 0.0, 0.0)})
+func _pips(mat: int, look: Dictionary, z: float) -> void:
+	for i in PIPS:
+		var x: float = (float(i) - 0.5 * float(PIPS - 1)) * PIP_STEP
+		_db(Vector3(x - PIP.x * 0.5, SLIT_Y - PIP.y * 0.5, z - 1.0), Vector3(x + PIP.x * 0.5, SLIT_Y + PIP.y * 0.5, z), mat, look.merged({"r": 0.9}))
 
 # ── 0. 목표 카드 ──────────────────────────────────────────
 # 어두운 작업대에 눕혀 둔 드라이브를 비스듬히 위에서 본다. 틈은 꺼져 있고 상태등만 켜져 있다. 카드(232x132)의 네 배로 짓는다.
