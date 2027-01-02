@@ -1275,9 +1275,9 @@ msgstr "C'est fini, Agent."
 msgid "수고 많으셨습니다."
 msgstr "Beau travail."
 
-#: Enemy.gd:335
-msgid "로봇은 무거워서 안 밀려요. 떨어져서 쏘세요."
-msgstr "Les robots sont trop lourds pour être repoussés. Éloignez-vous et tirez."
+#: Enemy.gd:340
+msgid "로봇은 때려도 소용없어요. 떨어져서 쏘세요."
+msgstr "Frapper les robots ne sert à rien. Éloignez-vous et tirez."
 
 #: FallingDebris.gd:176 VeilDialogue.gd:158
 msgid "떨어지는 잔해"
@@ -1310,8 +1310,8 @@ msgstr "Le garde au bouclier bloque les balles de face. Tirez-lui dans le dos ou
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:16
-msgid "적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 칩니다. 맞은 적은 뒤로 밀려납니다."
-msgstr "Collé à un ennemi, vous frappez à coups de crosse au lieu de tirer. Le choc le fait reculer."
+msgid "적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 쳐서 밀어냅니다. 로봇에게는 통하지 않습니다."
+msgstr "Collé à un ennemi, vous le repoussez à coups de crosse au lieu de tirer. Sans effet sur les robots."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:17

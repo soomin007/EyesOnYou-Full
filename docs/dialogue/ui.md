@@ -157,7 +157,7 @@
 
 | 한국어 | English | 자리 |
 |---|---|---|
-| 로봇은 무거워서 안 밀려요. 떨어져서 쏘세요. | Robots are too heavy to knock back. Back off and shoot. | `_clang` |
+| 로봇은 때려도 소용없어요. 떨어져서 쏘세요. | Hitting robots does nothing. Back off and shoot. | `_clang` |
 
 ## `FallingDebris.gd`
 
@@ -178,7 +178,7 @@
 | 대시하는 순간에는 다치지 않습니다. 총알이 코앞에 왔을 때 대시하면 그대로 지나갑니다. | You can't be hurt at the start of a dash. Dash just as a bullet reaches you and it passes right through. | `TIPS` |
 | 적을 모두 잡지 않아도 됩니다. 대부분의 방은 출구까지만 가면 지나갈 수 있습니다. | You don't have to take down every enemy. In most rooms, getting to the exit is enough. | `TIPS` |
 | 방패병은 앞에서 쏜 총알을 막습니다. 뒤로 돌아가서 쏘거나, 폭발물이 있으면 던지세요. | Shield guards block bullets from the front. Get behind them and shoot, or throw an explosive if you have one. | `TIPS` |
-| 적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 칩니다. 맞은 적은 뒤로 밀려납니다. | Attack right up against an enemy and you hit them with the gunstock instead of firing. The hit knocks them back. | `TIPS` |
+| 적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 쳐서 밀어냅니다. 로봇에게는 통하지 않습니다. | Attack right up against an enemy and you shove them back with the gunstock instead of firing. It doesn't work on robots. | `TIPS` |
 | 가까이에서 적을 잡으면 회복 조각이 날아옵니다. 네 개를 모으면 체력 한 칸이 찹니다. | Take down an enemy up close and a heal shard flies to you. Four of them restore one heart. | `TIPS` |
 | 적의 공격이 닿기 직전에 대시하면 시간이 잠깐 느려지고 회복 조각을 하나 얻습니다. | Dash right before an enemy's attack lands and time slows for a moment. You also get a heal shard. | `TIPS` |
 | 저격수의 조준선이 하얗게 변하면 곧 쏩니다. 그때 점프하거나 발판에서 내려오면 맞지 않습니다. | When a sniper's laser sight turns white, the shot is about to come. Jump or drop off the platform then, and it will miss. | `TIPS` |

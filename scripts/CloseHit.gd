@@ -9,7 +9,7 @@ extends RefCounted
 #   세기         총알 한 발과 같다. 치기는 붙은 적을 떼어 놓는 것이고, 쓰러뜨리는 일은 총이 한다
 #   밀려나기     맞은 적은 하던 공격이 끊기고 PUSH 만큼 밀려난다(Enemy.shove)
 #   달려드는 적  돌진하는 경비와 방패를 내밀고 달려오는 방패병은 맞기만 하고 밀리지 않는다. 밀린다면 공격을 누르고만 있어도 다 막힌다
-#   로봇         무거워서 밀리지 않고 하던 공격도 끊기지 않는다. 붙어 있으면 맞으므로 떨어져서 쏴야 한다
+#   로봇         쇠로 된 몸이라 통하지 않는다. 쇳소리와 불꽃이 나고 다치지도 밀리지도 않는다. 붙어 있으면 맞으므로 떨어져서 쏴야 한다
 #
 # 2027-01-01 에 약하게 했다. "누르고만 있어도 근접 공격이 다 처리한다, 상성 없이 가장 강하다"는 사용자의 말을 듣고 재 보니,
 # 한 번에 셋까지 총알의 두 배를 깎으면서 0.42초마다 나갔다. 경비가 총을 드는 데 0.55초가 걸리므로 붙어 있는 적은 한 번도 반격하지 못했다.
@@ -40,9 +40,12 @@ static func strike(p: Node2D, harm: int) -> bool:
 		p.set("facing", 1 if side > 0.0 else -1)
 	SfxPlayer.play("takedown")
 	EnemySenses.make_noise(p, p.global_position, EnemySenses.HEAR_IMPACT)
+	var bounced: bool = true           # 친 것이 모두 쇠나 방패여서 총이 튕겼는가
 	for n: Node in near.slice(0, MOST):
 		var gap: float = _off(p, n).x
-		n.call("shove", int(p.get("facing")) if absf(gap) <= 6.0 else (1 if gap > 0.0 else -1), PUSH, harm)
+		if not n.call("shove", int(p.get("facing")) if absf(gap) <= 6.0 else (1 if gap > 0.0 else -1), PUSH, harm):
+			bounced = false
+	p.set("bounced", bounced)
 	return true
 
 # 요원의 가슴에서 적의 가슴까지. 나는 적은 원점이 몸의 가운데에 있다.

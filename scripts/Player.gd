@@ -74,6 +74,7 @@ var pouncing: bool = false       # 그 가운데 뛰어드는 동안
 var felling: bool = false        # 닿아서 치고 거두는 동안
 var jab_t: float = 0.0            # 붙은 적을 개머리로 치고(CloseHit) 거두기까지 남은 시간. 그동안 felling 이다
 var jab_cd: float = 0.0
+var bounced: bool = false        # 친 것이 쇠나 방패에 튕겼는가. 그림(AgentRig)이 읽어서 총을 튕겨 올린다
 var down_taken: int = -1           # 이 틱까지는 ▼ 를 다른 일에 쓴다(FallenArm 이 총을 바꿀 때). 그동안은 발판을 내려가지 않는다
 var arm: Node2D = null            # 적에게서 주워 든 총(scripts/arms/HeldArm.gd). 있는 동안에는 공격 버튼을 이 총이 받는다
 var torch_on: bool = false       # 손전등을 켜고 있는가. 켜면 겨눈 채 천천히 걷는다
@@ -359,6 +360,7 @@ func _tick_timers(delta: float) -> void:
 		jab_t -= delta
 		if jab_t <= 0.0:
 			felling = false
+			bounced = false
 	if dash_timer > 0.0:
 		dash_timer -= delta
 		if dash_timer <= 0.0 and is_on_floor():

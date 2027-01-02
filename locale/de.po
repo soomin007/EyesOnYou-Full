@@ -1275,9 +1275,9 @@ msgstr "Es ist vorbei, Agent."
 msgid "수고 많으셨습니다."
 msgstr "Stark gemacht."
 
-#: Enemy.gd:335
-msgid "로봇은 무거워서 안 밀려요. 떨어져서 쏘세요."
-msgstr "Roboter sind zu schwer zum Zurückstoßen. Gehen Sie auf Abstand und schießen Sie."
+#: Enemy.gd:340
+msgid "로봇은 때려도 소용없어요. 떨어져서 쏘세요."
+msgstr "Schläge bringen bei Robotern nichts. Gehen Sie auf Abstand und schießen Sie."
 
 #: FallingDebris.gd:176 VeilDialogue.gd:158
 msgid "떨어지는 잔해"
@@ -1310,8 +1310,8 @@ msgstr "Schildträger halten Kugeln von vorn ab. Also von hinten schießen oder,
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:16
-msgid "적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 칩니다. 맞은 적은 뒤로 밀려납니다."
-msgstr "Direkt am Gegner wird mit dem Gewehrkolben zugeschlagen statt geschossen. Der Schlag stößt ihn zurück."
+msgid "적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 쳐서 밀어냅니다. 로봇에게는 통하지 않습니다."
+msgstr "Wenn Sie direkt am Gegner angreifen, schlagen Sie mit dem Gewehrkolben zu, statt zu schießen, und stoßen ihn zurück. Bei Robotern wirkt das nicht."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:17

@@ -1275,9 +1275,9 @@ msgstr "Acabou, agente."
 msgid "수고 많으셨습니다."
 msgstr "Excelente trabalho."
 
-#: Enemy.gd:335
-msgid "로봇은 무거워서 안 밀려요. 떨어져서 쏘세요."
-msgstr "Os robôs são pesados demais para empurrar. Afaste-se e atire."
+#: Enemy.gd:340
+msgid "로봇은 때려도 소용없어요. 떨어져서 쏘세요."
+msgstr "Bater nos robôs não adianta. Afaste-se e atire."
 
 #: FallingDebris.gd:176 VeilDialogue.gd:158
 msgid "떨어지는 잔해"
@@ -1310,8 +1310,8 @@ msgstr "O guarda com escudo bloqueia as balas que vêm de frente. Dê a volta e 
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:16
-msgid "적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 칩니다. 맞은 적은 뒤로 밀려납니다."
-msgstr "Ataque colado no inimigo e você bate com a coronha em vez de atirar. A pancada joga o inimigo pra trás."
+msgid "적에게 바짝 붙어서 공격하면 총을 쏘는 대신 개머리판으로 쳐서 밀어냅니다. 로봇에게는 통하지 않습니다."
+msgstr "Ataque colado no inimigo e, em vez de atirar, você bate com a coronha e o joga para trás. Não funciona com robôs."
 
 #. 브리핑 화면 아래에 뜨는 요령 한 줄
 #: GameInfo.gd:17

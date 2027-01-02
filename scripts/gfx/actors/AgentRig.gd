@@ -91,6 +91,8 @@ var _fell: float = 0.0               # 개머리로 치는 자세
 var _fell_t: float = 0.0             # 내리친 정도(0~1)
 var _swept: SwingTrail = null
 const FELL: float = 0.085            # 머리 위의 개머리가 앞에 닿기까지
+const SPRING: float = 0.055          # 쇠나 방패에 닿은 총이 튕겨 오르기까지
+var _sprung: float = 0.0             # 튕겨 오른 정도(0~1)
 var _dash_pose: Stance = Stance.new()
 var _hide_pose: Stance = Stance.new()        # 몸을 낮춘 자세. 스킬을 보여 주는 장면이 쓴다
 var _bay_pose: Stance = Stance.new()         # 대피 칸의 뒷벽 앞에 선 자세
@@ -440,6 +442,7 @@ func _dress_baked() -> void:
 
 # 겨누면 두 팔이 가슴 장치 앞을 가린다. 가려진 빛이 팔을 뚫고 비치지 않게 줄인다.
 func _fell_into(dt: float) -> void:
+	_sprung = minf(_sprung + dt / SPRING, 1.0) if b("felling") and b("bounced") and _fell_t >= 1.0 else ease_to(_sprung, 0.0, 12.0, dt)
 	if not b("felling"):
 		_fell_t = 0.0
 		_fell = ease_to(_fell, 0.0, 10.0, dt)
@@ -449,7 +452,7 @@ func _fell_into(dt: float) -> void:
 			_swept = SwingTrail.on(self, Color(0.74, 0.94, 1.0, 0.85))
 		_swept.clear()
 	_fell_t = minf(_fell_t + dt / FELL, 1.0)
-	_fell = pow(_fell_t, 1.4)
+	_fell = pow(_fell_t, 1.4) * (1.0 - 0.72 * sin(_sprung * PI * 0.5))
 
 func _shine_core() -> void:
 	glow.x = 1.0 - 0.62 * _aim
@@ -845,6 +848,9 @@ func _pose(dt: float) -> void:
 	st.head -= hurt * 0.19
 	st.hip += Vector2(-hurt * 1.6, hurt * 0.8)
 
+	if _sprung > 0.0:                    # 쇠를 친 몸은 뒤로 젖혀진다
+		st.hip.x -= 2.4 * _sprung
+		st.lean -= 0.20 * _sprung
 	# 겨눔. 반동은 총과 어깨와 윗몸이 함께 뒤로 밀리며 받고, 총구는 조금만 들린다.
 	if _aim > 0.0:
 		_press = ease_to(_press, maxf(0.0, 13.0 + _tip_x() - _room_ahead(13.0 + _tip_x())), 30.0, dt)
@@ -871,7 +877,7 @@ func _pose(dt: float) -> void:
 	on_treads(ground and _dash < 0.3)
 	solve()
 	if _swept != null:
-		if _fell_t > 0.0 and _fell < 0.999 and b("felling"):
+		if _fell_t > 0.0 and _fell < 0.999 and _sprung <= 0.0 and b("felling"):      # 튕겨 오를 때에는 잔상을 남기지 않는다
 			_swept.feed(_on_body(tip(HAND_F, Vector2.ZERO)), _on_body(tip(GUN, butt)))
 		_swept.step(dt)
 
@@ -1111,7 +1117,7 @@ func _read_states(dt: float, v: Vector2, ground: bool) -> void:
 	_air = ease_to(_air, 0.0 if ground else 1.0, 26.0 if ground else lerpf(18.0, 30.0, _hop), dt)
 	var rush: bool = f("dash_timer") > 0.0 or b("pouncing")
 	_dash = ease_to(_dash, 1.0 if rush else 0.0, 52.0 if rush else (34.0 if b("felling") else 14.0), dt)
-	var lift: bool = b("pouncing") or (b("felling") and _fell_t < 0.55)      # 뛰어드는 동안, 그리고 내리치기 시작할 때 개머리를 머리 위로 든다
+	var lift: bool = b("pouncing") or (b("felling") and (_fell_t < 0.55 or _sprung > 0.0))      # 뛰어드는 동안, 그리고 내리치기 시작할 때 개머리를 머리 위로 든다. 튕기면 다시 올라온다
 	_club = ease_to(_club, 1.0 if lift else 0.0, 48.0 if lift else 26.0, dt)
 	_fell_into(dt)
 	_hide = clampf(f("_hide_k"), 0.0, 1.0)
