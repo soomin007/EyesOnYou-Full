@@ -52,7 +52,7 @@ uniform float night_lit = 0.0;                     // 불이 꺼졌을 때의 �
 uniform vec4 dye_cloth = vec4(0.0);                // 밝은 천에 곱하는 색. a 는 그 정도(0~1). 난이도에 따라 요원의 옷이 달라진다(AgentRig.dress)
 uniform vec4 dye_vest = vec4(0.0);                 // 조끼와 무릎 보호대의 색. a 는 그 정도
 uniform float dye_steel = 0.0;                     // 조끼와 보호대가 쇠처럼 되비치는 정도
-uniform float dye_gold = 0.0;                      // 조끼와 보호대를 금으로 입히는 정도. 황금색 적(gild)과 같은 금이고, 천은 흰색 그대로 둔다
+uniform float dye_gold = 0.0;                      // 온몸을 금으로 입히는 정도. 조끼와 보호대는 닦은 금이고, 천은 그보다 덜 반짝이는 금이라 몸의 생김새가 남는다
 uniform float dye_rim = 0.0;                       // 윤곽에 걸리는 빛을 천의 밝기와 관계없이 더하는 정도. 검은 천은 빛을 거의 되비치지 않아서 이것이 없으면 어두운 방에서 몸이 배경에 묻힌다
 uniform float dye_not = 13.0;                      // 물들이지 않는 뼈. 총이 달린 뼈이다(옆모습은 13, 등을 돌린 그림은 3)
 uniform float calm = 1.0;                          // 큰 불빛에 눈이 부신 정도에 곱하는 값. 제 몸에서 방전이 튀는 기계는 작게 준다. 그대로 두면 불꽃이 튈 때마다 온몸이 꺼졌다 켜진다
@@ -295,6 +295,9 @@ void fragment() {
 			vec3 base = to_linear(ta.rgb) * (1.0 - 0.05 * floor(kind - 99.5));
 			float metal = smoothstep(0.60, 0.70, shine) * (1.0 - smoothstep(0.88, 0.95, shine));
 			float gilt = gild;
+			float noble = 0.0;                                             // 요원이 입은 금. 황금색 적의 붉은 금보다 옅고, 밝은 데와 그늘의 차이가 크다
+			float satin = 0.0;                                             // 그 가운데 천인 자리
+			float worked = 0.0;                                            // 그 가운데 조끼와 무릎 보호대. 한 톤 어두워서 몸의 생김새가 보인다
 			if (dye_cloth.a + dye_vest.a + dye_gold > 0.0) {
 				// 요원의 그림은 흰 천, 회청색 조끼, 검은 장갑과 가리개의 밝기가 뚜렷이 갈린다. 밝기로 자리를 고르고 칠은 그대로 둔다.
 				float l = dot(ta.rgb, vec3(0.30, 0.59, 0.11));
@@ -306,7 +309,10 @@ void fragment() {
 				base = mix(base, dye_vest.rgb * (l * l / 0.16), dye_vest.a * vest);
 				shine = mix(shine, 0.74, dye_steel * max(vest, cloth * hard));
 				metal = mix(metal, 0.85, dye_steel * max(vest, cloth * hard));
-				gilt = max(gilt, dye_gold * max(vest, cloth * hard));
+				gilt = max(gilt, dye_gold * mine);
+				noble = dye_gold * mine;
+				satin = noble * cloth * (1.0 - hard);
+				worked = noble * vest;
 			}
 			// 빛 채널을 따르는 등(종류의 소수 첫째 자리가 채널 1~4, MachinePainter.put). 꺼지면 식은 쇠나 유리처럼 어둡게 남고 켜질수록 달아오른다.
 			int by = int(fract(kind + 0.05) * 10.0);
@@ -316,9 +322,10 @@ void fragment() {
 			if (gilt > 0.0) {
 				// 황금 개체. 옷의 어두운 자리는 붉은 금, 밝은 자리는 노란 금이 된다.
 				float l = dot(ta.rgb, vec3(0.34, 0.50, 0.16));
-				base = mix(base, mix(vec3(0.36, 0.12, 0.010), vec3(1.0, 0.56, 0.10), smoothstep(0.02, 0.50, l)), gilt);
-				shine = mix(shine, max(shine, 0.70), gilt * (1.0 - own));
-				metal = mix(metal, 0.72, gilt * (1.0 - own));
+				base = mix(base, mix(mix(vec3(0.36, 0.12, 0.010), vec3(0.16, 0.075, 0.018), noble), mix(vec3(1.0, 0.56, 0.10), vec3(1.0, 0.61, 0.16), noble), smoothstep(0.02, 0.50, l)), gilt);
+				base *= 1.0 - 0.46 * worked;
+				shine = mix(shine, max(shine, mix(mix(0.70, 0.80, noble), 0.62, satin)), gilt * (1.0 - own));
+				metal = mix(metal, mix(0.72, 0.85, noble), gilt * (1.0 - own));
 			}
 
 			if (burnt > 0.0) {
@@ -386,8 +393,8 @@ void fragment() {
 			c += rc * (wide * 0.20 + line * 1.15) * mix(0.12 + 0.88 * base, vec3(1.0), dye_rim) * mix(ao, 1.0, 0.4) * (1.0 - 0.75 * deep) * mix(0.50, 1.0, high);
 			if (gilt > 0.0) {
 				// 금은 천보다 밝은 곳과 어두운 곳의 차이가 크다. 그늘은 붉은 갈색으로 가라앉히고, 금에 비치는 방에서는 푸른 기를 뺀다.
-				float k = smoothstep(0.10, 0.70, dot(c, vec3(0.30, 0.60, 0.10)));
-				c *= mix(vec3(1.0), mix(vec3(0.46, 0.24, 0.07), vec3(1.60, 1.06, 0.34), k), gilt);
+				float k = smoothstep(0.10, mix(0.70, 0.60, noble), dot(c, vec3(0.30, 0.60, 0.10)));
+				c *= mix(vec3(1.0), mix(mix(vec3(0.46, 0.24, 0.07), vec3(0.34, 0.18, 0.062), noble), mix(vec3(1.60, 1.06, 0.34), vec3(1.72, 1.20, 0.50), noble), k), gilt);
 			}
 
 			c *= mix(vec3(1.0), mix(vec3(0.050, 0.062, 0.085), vec3(1.0), night_lit), lights_out);
