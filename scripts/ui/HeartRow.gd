@@ -5,10 +5,12 @@ extends Control
 # 잠금 컷씬의 큰 하트도 같은 클래스를 draw_scale 만 키워 쓴다(화면의 하트와 같은 물건으로 보이게).
 # 경로 지도와 일시정지 화면도 쓰므로 StageHud 에서 떼어 두었다. 거기 두면 그 화면들이 스테이지의 스크립트를 모두 읽는다.
 #
-# 규칙이 크게 다른 두 난이도는 하트의 모양부터 다르다(2027-01-01 사용자 제안). Minecraft 의 하드코어 세계가 하트를 다르게 그리고
+# 하트는 난이도와 상관없이 같은 모양으로 깎여 있고 재질만 다르다. 쇠 하트가 마음에 든다는 말을 듣고, 둥글납작하던 보통 하트도 같은 윤곽으로 깎았다(2027-01-02).
+# 규칙이 크게 다른 두 난이도는 재질이 눈에 띄게 다르다(2027-01-01 사용자 제안). Minecraft 의 하드코어 세계가 하트를 다르게 그리고
 # Hollow Knight 의 강철 영혼 모드가 영혼 그릇의 테두리를 다르게 그리듯이, 지금 어떤 규칙으로 하는지가 늘 보이는 자리에서 보인다.
-#   견습 요원  연두색 하트를 테가 감싼다. 맞아도 줄지 않고, 맞는 순간 테가 번쩍인다
-#   전설 요원  쇠를 깎은 하트. 한 번 쓰러지면 끝이다
+#   견습 요원            연두색 유리 하트를 테가 감싼다. 맞아도 줄지 않고, 맞는 순간 테가 번쩍인다
+#   신입, 현장, 베테랑    속에서 빛이 나는 유리 하트. VEIL 이 바이저에 띄우는 빛과 같은 색이다
+#   전설 요원            쇠를 깎은 하트. 한 번 쓰러지면 끝이다
 
 const LOCK_COL: Color = Color(0.72, 0.42, 1.0)
 const FULL_COL: Color = UiKit.TEXT
@@ -16,13 +18,17 @@ const EMPTY_COL: Color = Color(0.60, 0.64, 0.70, 0.75)
 const BASE_STEP: float = 34.0
 const BASE_SCALE: float = 0.92
 const LOSS_SEC: float = 0.35       # 잃은 칸의 붉은빛이 가시는 시간
-const SAFE_COL: Color = Color(0.66, 0.93, 0.44)      # 견습 요원의 하트. 경험치의 초록보다 노란 쪽이다
-const SAFE_IN: float = 0.62        # 테 속의 하트의 크기
-const STEEL: Color = Color(0.90, 0.945, 1.0)         # 쇠 하트의 가장 밝은 면
-# 쇠 하트의 바깥 꼭짓점과, 가운데의 평평한 면이 그보다 작은 정도. 둘 사이의 비스듬한 면마다 밝기가 다르다
+const SAFE_IN: float = 0.66        # 테 속의 하트의 크기
+# 깎은 하트의 바깥 꼭짓점. 여기서 가운데의 평평한 면까지 비스듬한 면 열 개가 둘러싸고, 면마다 밝기가 다르다
 const CUT: Array[Vector2] = [Vector2(0.0, -6.2), Vector2(4.8, -11.6), Vector2(11.0, -11.6), Vector2(15.8, -6.4), Vector2(15.8, -1.0), Vector2(0.0, 13.2),
 	Vector2(-15.8, -1.0), Vector2(-15.8, -6.4), Vector2(-11.0, -11.6), Vector2(-4.8, -11.6)]
-const TABLE: float = 0.54
+const SUN := Vector2(-0.55, -0.835)           # 빛이 드는 쪽. 왼쪽 위다
+# 유리 하트의 색. [빛을 받는 면, 빛을 등진 면, 가운데]. 쇠와 달리 등진 면도 어둡지 않고 푸르게 깊어진다
+const GLASS: Array[Color] = [Color(0.93, 0.98, 1.0), Color(0.36, 0.74, 0.92), Color(1.0, 1.0, 1.0)]
+const LAST: Array[Color] = [Color(1.0, 0.60, 0.56), Color(0.70, 0.09, 0.11), Color(1.0, 0.86, 0.83)]      # 마지막 한 칸
+const SAFE: Array[Color] = [Color(0.86, 1.0, 0.64), Color(0.36, 0.70, 0.20), Color(0.95, 1.0, 0.84)]      # 견습 요원. 경험치의 초록보다 노란 쪽이다
+const SAFE_COL: Color = Color(0.66, 0.93, 0.44)      # 그 테
+const STEEL: Color = Color(0.90, 0.945, 1.0)         # 쇠 하트의 가장 밝은 면
 const ROOMY: int = 7               # 이보다 많으면 줄의 폭은 그대로 두고 하트를 작게 그린다. 가운데의 자막과 겹치지 않는 폭이다
 
 var hp: int = 0
@@ -67,23 +73,8 @@ func _process(delta: float) -> void:
 		_loss_t = maxf(0.0, _loss_t - delta)
 		queue_redraw()
 
-static func heart_points(c: Vector2, s: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for k in 41:
-		var t: float = TAU * float(k) / 40.0
-		var hx: float = 16.0 * pow(sin(t), 3.0)
-		var hy: float = -(13.0 * cos(t) - 5.0 * cos(2.0 * t) - 2.0 * cos(3.0 * t) - cos(4.0 * t))
-		# 수학 하트 곡선은 아래 꼬리(+17)가 로브(-11)의 1.5배로 길고 뾰족하다, 아래쪽만
-		# tanh 소프트 클램프로 압축해 짧고 둥근 게임 하트로(갤러리 지적 2026-08-25).
-		if hy > 0.0:
-			hy = 11.5 * tanh(hy / 11.5)
-		pts.append(c + Vector2(hx, hy) * s)
-	return pts
-
-# 지금 난이도의 하트의 바깥 윤곽. 빈 칸과 잠긴 칸이 이것을 두른다.
+# 하트의 바깥 윤곽. 빈 칸과 잠긴 칸이 이것을 두르고, 회복 조각을 세는 작은 하트도 이것을 갈라 쓴다.
 static func outline(c: Vector2, s: float) -> PackedVector2Array:
-	if GameState.level != Difficulty.LEGEND:
-		return heart_points(c, s)
 	var pts := PackedVector2Array()
 	for p in CUT:
 		pts.append(c + p * s)
@@ -92,31 +83,43 @@ static func outline(c: Vector2, s: float) -> PackedVector2Array:
 
 # 채운 하트 하나. hue 는 보통 난이도의 색이고(마지막 한 칸은 붉다), lit 은 켜진 정도, guard 는 견습 요원의 테가 번쩍이는 정도다.
 static func fill(ci: CanvasItem, c: Vector2, s: float, hue: Color, lit: float = 1.0, guard: float = 0.0) -> void:
+	var last: bool = hue.g < 0.8                     # 마지막 한 칸
 	match GameState.level:
 		Difficulty.STORY:
-			var heart: PackedVector2Array = heart_points(c, s * SAFE_IN)
-			var col := Color(SAFE_COL, lit)
-			ci.draw_colored_polygon(heart, col)
-			ci.draw_polyline(heart, col, 2.0, true)
-			ci.draw_polyline(heart_points(c, s * (0.97 + 0.10 * guard)), col.lerp(Color(1.0, 1.0, 1.0, lit), guard), (1.5 + 1.3 * guard) * s + 0.9, true)
+			_glass(ci, c, s * SAFE_IN, SAFE, lit)
+			var ring: Color = Color(SAFE_COL, lit).lerp(Color(1.0, 1.0, 1.0, lit), guard)
+			ci.draw_polyline(outline(c, s * (0.97 + 0.10 * guard)), ring, (1.5 + 1.3 * guard) * s + 0.9, true)
 		Difficulty.LEGEND:
-			var hot: bool = hue.g < 0.8                 # 마지막 한 칸
-			var steel: Color = (hue if hot else STEEL) * Color(1.0, 1.0, 1.0, lit)
-			var out: PackedVector2Array = outline(c, s)
-			var flat := PackedVector2Array()
-			for p in CUT:
-				flat.append(c + (p * TABLE + Vector2(0.0, -0.8)) * s)
-			for i in CUT.size():
-				var j: int = (i + 1) % CUT.size()
-				var way: Vector2 = (CUT[j] - CUT[i]).orthogonal().normalized()       # 이 면이 기울어진 쪽
-				var tone: float = 0.66 + 0.34 * way.dot(Vector2(-0.55, -0.835))
-				ci.draw_colored_polygon(PackedVector2Array([out[i], out[j], flat[j], flat[i]]), Color(steel.r * tone, steel.g * tone, steel.b * tone, steel.a))
-			ci.draw_colored_polygon(flat, Color(steel.r * 0.80, steel.g * 0.80, steel.b * 0.80, steel.a))
-			ci.draw_polyline(out, Color(steel.r * 0.72, steel.g * 0.72, steel.b * 0.72, steel.a), 1.0 + 0.5 * s, true)
+			var steel: Color = (hue if last else STEEL) * Color(1.0, 1.0, 1.0, lit)
+			var flat: PackedVector2Array = _table(c, s, 0.54, -0.8)
+			_facets(ci, outline(c, s), flat, func(k: float) -> Color: return _dim(steel, 0.66 + 0.34 * k))
+			ci.draw_colored_polygon(flat, _dim(steel, 0.80))
+			ci.draw_polyline(outline(c, s), _dim(steel, 0.72), 1.0 + 0.5 * s, true)
 		_:
-			var pts: PackedVector2Array = heart_points(c, s)
-			ci.draw_colored_polygon(pts, Color(hue, hue.a * lit))
-			ci.draw_polyline(pts, Color(hue, hue.a * lit), 2.25, true)
+			_glass(ci, c, s, LAST if last else GLASS, lit)
+
+static func _glass(ci: CanvasItem, c: Vector2, s: float, tones: Array[Color], lit: float) -> void:
+	var flat: PackedVector2Array = _table(c, s, 0.50, -0.9)
+	_facets(ci, outline(c, s), flat, func(k: float) -> Color: return Color(tones[1].lerp(tones[0], 0.25 + 0.75 * (0.5 + 0.5 * k)), lit))
+	ci.draw_colored_polygon(flat, Color(tones[2], lit))
+	ci.draw_polyline(outline(c, s), Color(tones[0], lit), 1.5 * s, true)
+
+# 가운데의 평평한 면. 바깥 윤곽을 줄여 조금 위로 올린 것이다.
+static func _table(c: Vector2, s: float, small: float, up: float) -> PackedVector2Array:
+	var flat := PackedVector2Array()
+	for p in CUT:
+		flat.append(c + (p * small + Vector2(0.0, up)) * s)
+	return flat
+
+# 가운데를 둘러싼 비스듬한 면들. tone 은 그 면이 빛을 마주하는 정도(-1 ~ 1)를 받아 색을 준다.
+static func _facets(ci: CanvasItem, out: PackedVector2Array, flat: PackedVector2Array, tone: Callable) -> void:
+	for i in CUT.size():
+		var j: int = (i + 1) % CUT.size()
+		var way: Vector2 = (CUT[j] - CUT[i]).orthogonal().normalized()
+		ci.draw_colored_polygon(PackedVector2Array([out[i], out[j], flat[j], flat[i]]), tone.call(way.dot(SUN)) as Color)
+
+static func _dim(c: Color, k: float) -> Color:
+	return Color(c.r * k, c.g * k, c.b * k, c.a)
 
 func _draw() -> void:
 	var k: float = _fit()
